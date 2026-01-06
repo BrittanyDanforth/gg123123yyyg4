@@ -6807,25 +6807,18 @@ end
 local genderData = {
 	{ gender = "Male",   icon = "♂", color = C.Male   },
 	{ gender = "Female", icon = "♀", color = C.Female },
-	-- CRITICAL FIX: Add Nonbinary option - internally uses random Male/Female for names/relationships
-	-- CRITICAL FIX: Made Nonbinary button smaller per user request
-	{ gender = "Nonbinary", icon = "⚧", color = Color3.fromRGB(168, 85, 247), isNonbinary = true, smaller = true }, -- Purple, smaller
 }
 
 for _, g in ipairs(genderData) do
 	local btn = Instance.new("TextButton")
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- Nonbinary button is just a tad smaller than Male/Female
-	-- Regular: 0.85 width, 46px height | Nonbinary: 0.80 width, 42px height
-	-- Hover is minimal - just a tiny size bump
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	local btnWidth = g.smaller and 0.80 or 0.85
-	local btnHeight = g.smaller and 42 or 46
-	local btnTextSize = g.smaller and 16 or 18
+	
+	local btnWidth = 0.85
+	local btnHeight = 46
+	local btnTextSize = 18
 	
 	-- Store original size for stable reset
 	local originalSize = UDim2.new(btnWidth, 0, 0, btnHeight)
-	-- Minimal hover increase - just +0.02 width and +2px height
+	-- Minimal hover increase
 	local hoverSize = UDim2.new(btnWidth + 0.02, 0, 0, btnHeight + 2)
 	
 	btn.Size = originalSize
@@ -6845,37 +6838,21 @@ for _, g in ipairs(genderData) do
 	btn:SetAttribute("OriginalWidth", btnWidth)
 	btn:SetAttribute("OriginalHeight", btnHeight)
 	
-	-- Text size constraint for mobile - using safe constraint
-	local textConstraint = safeTextConstraint(btn, g.smaller and 11 or 12, g.smaller and 18 or 20)
+	-- Text size constraint for mobile
+	local textConstraint = safeTextConstraint(btn, 12, 20)
 
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Stable hover system - no more stuck buttons!
-	-- User complaint: "hovering gets stuck small or big"
-	-- Solution: Direct size set instead of tweens, always reset to stored original
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	local isHovered = false
-	
+	-- Stable hover system
 	btn.MouseEnter:Connect(function()
-		isHovered = true
 		btn.Size = hoverSize
 	end)
 	
 	btn.MouseLeave:Connect(function()
-		isHovered = false
 		btn.Size = originalSize
 	end)
 
 	btn.MouseButton1Click:Connect(function()
-		-- CRITICAL FIX: For Nonbinary, randomly pick Male or Female internally
-		-- This is used for name generation and relationship matching
-		if g.isNonbinary then
-			selectedGender = math.random() < 0.5 and "Male" or "Female"
-			-- Store that they chose nonbinary for display purposes
-			currentState.DisplayGender = "Nonbinary"
-		else
-			selectedGender = g.gender
-			currentState.DisplayGender = g.gender
-		end
+		selectedGender = g.gender
+		currentState.DisplayGender = g.gender
 		IntroUI.genderTitle.Text = "Where were you born?"
 
 		-- CRITICAL FIX: Reset button size to original before fade transition
