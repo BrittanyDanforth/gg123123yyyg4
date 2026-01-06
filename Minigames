@@ -266,21 +266,21 @@ function Minigames:createDebateGame()
 	corner(self.debateCard, isTinyPhone() and 12 or 20)
 
 	-- Stage background
-	-- CRITICAL FIX: Mobile-responsive stage header
-	local stageHeight = isTinyPhone() and 50 or (isSmallScreen() and 60 or 80)
-	local stageFixHeight = isTinyPhone() and 25 or (isSmallScreen() and 30 or 40)
-	local stageFixY = isTinyPhone() and 28 or (isSmallScreen() and 35 or 45)
+	-- CRITICAL FIX: Mobile-responsive stage header - SCALE-based!
+	local stageHeight = isTinyPhone() and 0.10 or (isSmallScreen() and 0.11 or 0.12)
+	local stageFixHeight = isTinyPhone() and 0.05 or (isSmallScreen() and 0.055 or 0.06)
+	local stageFixY = isTinyPhone() and 0.055 or (isSmallScreen() and 0.06 or 0.07)
 	
 	local stage = Instance.new("Frame")
-	stage.Size = UDim2.new(1, 0, 0, stageHeight)
+	stage.Size = UDim2.new(1, 0, stageHeight, 0)
 	stage.BackgroundColor3 = C.Navy
 	stage.ZIndex = 202
 	stage.Parent = self.debateCard
 	corner(stage, isTinyPhone() and 12 or 20)
 
 	local stageFix = Instance.new("Frame")
-	stageFix.Size = UDim2.new(1, 0, 0, stageFixHeight)
-	stageFix.Position = UDim2.new(0, 0, 0, stageFixY)
+	stageFix.Size = UDim2.new(1, 0, stageFixHeight, 0)
+	stageFix.Position = UDim2.new(0, 0, stageFixY, 0)
 	stageFix.BackgroundColor3 = C.Navy
 	stageFix.ZIndex = 202
 	stageFix.Parent = stage
@@ -298,13 +298,14 @@ function Minigames:createDebateGame()
 
 	-- Score display
 	-- CRITICAL FIX: Mobile-responsive score display
-	local scoreHeight = isTinyPhone() and 35 or (isSmallScreen() and 40 or 50)
-	local scoreY = isTinyPhone() and 55 or (isSmallScreen() and 65 or 90)
+	-- Use SCALE-based positioning to work with scale-based card size!
+	local scoreHeight = isTinyPhone() and 0.08 or (isSmallScreen() and 0.08 or 0.09)
+	local scoreY = isTinyPhone() and 0.11 or (isSmallScreen() and 0.12 or 0.14)
 	
 	self.debateScoreFrame = Instance.new("Frame")
-	self.debateScoreFrame.Size = UDim2.new(0.95, 0, 0, scoreHeight)
+	self.debateScoreFrame.Size = UDim2.new(0.95, 0, scoreHeight, 0)
 	self.debateScoreFrame.AnchorPoint = Vector2.new(0.5, 0)
-	self.debateScoreFrame.Position = UDim2.new(0.5, 0, 0, scoreY)
+	self.debateScoreFrame.Position = UDim2.new(0.5, 0, scoreY, 0)
 	self.debateScoreFrame.BackgroundTransparency = 1
 	self.debateScoreFrame.ZIndex = 202
 	self.debateScoreFrame.Parent = self.debateCard
@@ -369,14 +370,14 @@ function Minigames:createDebateGame()
 	self.oppScoreLabel.Parent = oppScoreBox
 
 	-- Timer bar
-	-- CRITICAL FIX: Mobile-responsive timer bar
-	local timerHeight = isTinyPhone() and 8 or (isSmallScreen() and 10 or 12)
-	local timerY = isTinyPhone() and 120 or (isSmallScreen() and 130 or 150)
+	-- CRITICAL FIX: Mobile-responsive timer bar - SCALE-based for proper scaling!
+	local timerHeight = isTinyPhone() and 0.02 or (isSmallScreen() and 0.022 or 0.025)
+	local timerY = isTinyPhone() and 0.20 or (isSmallScreen() and 0.22 or 0.24)
 	
 	self.debateTimerBg = Instance.new("Frame")
-	self.debateTimerBg.Size = UDim2.new(0.95, 0, 0, timerHeight)
+	self.debateTimerBg.Size = UDim2.new(0.95, 0, timerHeight, 0)
 	self.debateTimerBg.AnchorPoint = Vector2.new(0.5, 0)
-	self.debateTimerBg.Position = UDim2.new(0.5, 0, 0, timerY)
+	self.debateTimerBg.Position = UDim2.new(0.5, 0, timerY, 0)
 	self.debateTimerBg.BackgroundColor3 = C.Gray700
 	self.debateTimerBg.ZIndex = 202
 	self.debateTimerBg.Parent = self.debateCard
@@ -390,15 +391,15 @@ function Minigames:createDebateGame()
 	pill(self.debateTimerFill)
 
 	-- Question display
-	-- CRITICAL FIX: Mobile-responsive question sizing
-	local questionHeight = isTinyPhone() and 55 or (isSmallScreen() and 65 or 80)
-	local questionY = isTinyPhone() and 135 or (isSmallScreen() and 150 or 175)
+	-- CRITICAL FIX: Mobile-responsive question sizing - SCALE-based positioning!
+	local questionHeight = isTinyPhone() and 0.12 or (isSmallScreen() and 0.13 or 0.14)
+	local questionY = isTinyPhone() and 0.23 or (isSmallScreen() and 0.25 or 0.28)
 	local questionTextSize = isTinyPhone() and 12 or (isSmallScreen() and 14 or 16)
 	
 	self.debateQuestion = Instance.new("TextLabel")
-	self.debateQuestion.Size = UDim2.new(0.95, 0, 0, questionHeight)
+	self.debateQuestion.Size = UDim2.new(0.95, 0, questionHeight, 0)
 	self.debateQuestion.AnchorPoint = Vector2.new(0.5, 0)
-	self.debateQuestion.Position = UDim2.new(0.5, 0, 0, questionY)
+	self.debateQuestion.Position = UDim2.new(0.5, 0, questionY, 0)
 	self.debateQuestion.BackgroundColor3 = C.Gray800
 	self.debateQuestion.Font = F.Medium
 	self.debateQuestion.TextSize = questionTextSize
@@ -412,43 +413,47 @@ function Minigames:createDebateGame()
 	-- Answer buttons container
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Mobile-responsive answer buttons!
-	-- User complaint: "I CAN SEE ALL 4 OPTIONS ETC BUT ON MOBILE ITS SO BIG"
-	-- Tiny phones: smaller buttons, less padding, more compact layout
+	-- User complaint: "I CAN SEE 3 BUTTONS NOW BUT NOT THE BOTTOM ONE"
+	-- SCALE-based positioning ensures buttons fit regardless of screen size!
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local answersHeight = isTinyPhone() and 160 or (isSmallScreen() and 180 or 200)
-	local answersY = isTinyPhone() and 200 or (isSmallScreen() and 230 or 270)
-	local buttonPadding = isTinyPhone() and 6 or (isSmallScreen() and 8 or 10)
-	local buttonHeight = isTinyPhone() and 34 or (isSmallScreen() and 38 or 44)
-	local buttonTextSize = isTinyPhone() and 11 or (isSmallScreen() and 12 or 14)
+	local answersHeight = isTinyPhone() and 0.58 or (isSmallScreen() and 0.55 or 0.50)
+	local answersY = isTinyPhone() and 0.37 or (isSmallScreen() and 0.40 or 0.44)
+	local buttonPadding = isTinyPhone() and 4 or (isSmallScreen() and 6 or 8)
+	local buttonHeight = isTinyPhone() and 0.22 or (isSmallScreen() and 0.21 or 0.20)  -- Scale of answers container
+	local buttonTextSize = isTinyPhone() and 10 or (isSmallScreen() and 11 or 13)
 	
 	self.debateAnswers = Instance.new("Frame")
-	self.debateAnswers.Size = UDim2.new(0.95, 0, 0, answersHeight)
+	self.debateAnswers.Size = UDim2.new(0.95, 0, answersHeight, 0)
 	self.debateAnswers.AnchorPoint = Vector2.new(0.5, 0)
-	self.debateAnswers.Position = UDim2.new(0.5, 0, 0, answersY)
+	self.debateAnswers.Position = UDim2.new(0.5, 0, answersY, 0)
 	self.debateAnswers.BackgroundTransparency = 1
 	self.debateAnswers.ZIndex = 202
 	self.debateAnswers.Parent = self.debateCard
 
 	local answerLayout = Instance.new("UIListLayout")
 	answerLayout.Padding = UDim.new(0, buttonPadding)
+	answerLayout.FillDirection = Enum.FillDirection.Vertical
 	answerLayout.Parent = self.debateAnswers
 
 	self.debateAnswerBtns = {}
 	for i = 1, 4 do
 		local btn = Instance.new("TextButton")
-		btn.Size = UDim2.new(1, 0, 0, buttonHeight)
+		-- CRITICAL FIX: Use SCALE-based height so all 4 buttons fit on any screen!
+		-- Button height is a fraction of the answers container
+		btn.Size = UDim2.new(1, 0, buttonHeight, -buttonPadding)
 		btn.BackgroundColor3 = C.Blue
 		btn.Font = F.Button
 		btn.TextSize = buttonTextSize
 		btn.TextColor3 = C.White
 		btn.Text = "Answer " .. i
 		btn.TextWrapped = true
-		btn.TextTruncate = Enum.TextTruncate.AtEnd  -- CRITICAL FIX: Truncate long text
+		btn.TextScaled = isTinyPhone()  -- CRITICAL FIX: Auto-scale text on tiny phones
+		btn.TextTruncate = Enum.TextTruncate.AtEnd
 		btn.AutoButtonColor = false
 		btn.LayoutOrder = i
 		btn.ZIndex = 203
 		btn.Parent = self.debateAnswers
-		corner(btn, isTinyPhone() and 8 or 12)
+		corner(btn, isTinyPhone() and 6 or 10)
 
 		self.debateAnswerBtns[i] = btn
 	end

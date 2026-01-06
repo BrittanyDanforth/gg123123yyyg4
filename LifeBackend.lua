@@ -24602,7 +24602,7 @@ function LifeBackend:handleMobOperation(player, operationId, modifiers)
 	
 	modifiers = modifiers or {}
 	
-	-- CRITICAL FIX: If client already completed a minigame (combat/heist), respect that result!
+	-- CRITICAL FIX: If client already completed a minigame (combat/heist/intimidation), respect that result!
 	-- Don't re-roll success - the minigame already determined the outcome
 	local forcedSuccess = nil
 	if modifiers.combatCompleted then
@@ -24613,6 +24613,10 @@ function LifeBackend:handleMobOperation(player, operationId, modifiers)
 		-- Heist minigame was played - respect that result
 		forcedSuccess = modifiers.heistSuccess
 		print("[MobOperation] Heist minigame completed. Won:", forcedSuccess)
+	elseif modifiers.intimidationCompleted then
+		-- Intimidation/confrontation minigame was played - respect that result
+		forcedSuccess = modifiers.intimidationWon
+		print("[MobOperation] Intimidation minigame completed. Won:", forcedSuccess)
 	end
 	
 	local success, message, opResult

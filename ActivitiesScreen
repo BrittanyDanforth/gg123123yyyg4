@@ -5095,17 +5095,79 @@ function ActivitiesScreen:showMinigame(item, accentColor)
 				
 				self._minigamesInstance:play(minigameType, function(won, stats)
 					log("Minigame result - Won:", won)
-					if won then
-						self:doActivity(item, true)  -- Bonus for winning minigame
+					
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					-- CRITICAL FIX: Check if this is a MAFIA operation (heist, intimidate, etc.)
+					-- User bug: "I DID HEIST SUCCESSFULLY AND STILL GO TO JAIL"
+					-- The issue was: Mafia operations were going through doActivity instead of doMobOp!
+					-- Mafia operations MUST use DoMobOp with proper heistCompleted/heistSuccess flags!
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					local mafiaOpIds = {
+						heist = true, intimidate = true, collect_protection = true,
+						contraband_run = true, hit_job = true, recruit = true,
+						bribe_cops = true, lay_low = true,
+					}
+					
+					if mafiaOpIds[item.id] then
+						log("MAFIA OPERATION detected! Routing to DoMobOp with minigame result")
+						local modifiers = { minigameResult = stats }
+						
+						if minigameType == "heist" then
+							modifiers.heistCompleted = true
+							modifiers.heistSuccess = won
+						elseif minigameType == "confrontation" then
+							modifiers.intimidationCompleted = true
+							modifiers.intimidationWon = won
+						elseif minigameType == "combat" then
+							modifiers.combatCompleted = true
+							modifiers.combatWon = won
+						end
+						
+						-- Call the mafia operation handler instead of activity handler!
+						local DoMobOp = game.ReplicatedStorage:WaitForChild("LifeRemotes"):FindFirstChild("DoMobOperation")
+						if DoMobOp then
+							local success, result = pcall(function()
+								return DoMobOp:InvokeServer(item.id, modifiers)
+							end)
+							
+							if success and result then
+								if won and result.success then
+									self:showActivityResult(true, result.message or "Operation successful!", item, "💰")
+								elseif not won then
+									self:showActivityResult(false, result.message or "The operation failed...", item, "💨")
+								else
+									-- Won minigame but server said fail? Show what server says
+									local emoji = result.arrested and "🚔" or "❌"
+									self:showActivityResult(false, result.message or "Something went wrong...", item, emoji)
+								end
+							else
+								-- Server call failed, but player won minigame - show success anyway
+								if won then
+									self:showActivityResult(true, "Operation completed!", item, "💰")
+								else
+									self:showActivityResult(false, "Operation failed!", item, "💨")
+								end
+							end
+						else
+							-- No DoMobOp remote, fallback to showing result
+							if won then
+								self:showActivityResult(true, "Success!", item, "💰")
+							else
+								self:showActivityResult(false, "Failed!", item, "😅")
+							end
+						end
+					elseif won then
+						self:doActivity(item, true)  -- Regular activity - bonus for winning minigame
 					else
 						-- CRITICAL FIX: Use BitLife-style result card
 						self:showActivityResult(false, "You didn't complete the challenge. No gains today!", item, "😅")
 					end
 				end, {
-					difficulty = item.id == "gym" and "medium" or "easy",
+					difficulty = (item.id == "gym" and "medium") or (item.id == "heist" and "hard") or "easy",
 					taps = item.id == "gym" and 25 or 15,
 					context = debateContext,
 					title = debateTitle,
+					risk = item.risk,
 				})
 				return
 			end
@@ -5396,12 +5458,63 @@ function ActivitiesScreen:completeMinigame(success)
 				self:doPrisonActivityAfterMinigame(false)
 			end
 		else
-			-- Tap minigame
-			if success then
-				self:doActivity(self.currentMinigameItem, true)
+			-- Tap minigame (fallback for when Minigames module not available)
+			local item = self.currentMinigameItem
+			
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Check if this is a MAFIA operation in fallback path too!
+			-- User bug: "heist success still go to jail" - fallback path was calling doActivity
+			-- Mafia operations MUST use DoMobOp even in the fallback tap minigame!
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			local mafiaOpIds = {
+				heist = true, intimidate = true, collect_protection = true,
+				contraband_run = true, hit_job = true, recruit = true,
+				bribe_cops = true, lay_low = true,
+			}
+			
+			if item and mafiaOpIds[item.id] then
+				log("MAFIA OPERATION (fallback path)! Routing to DoMobOp")
+				local modifiers = {
+					heistCompleted = item.id == "heist",
+					heistSuccess = success and item.id == "heist",
+					combatCompleted = item.id == "intimidate" or item.id == "hit_job",
+					combatWon = success and (item.id == "intimidate" or item.id == "hit_job"),
+				}
+				
+				local DoMobOp = game.ReplicatedStorage:WaitForChild("LifeRemotes"):FindFirstChild("DoMobOperation")
+				if DoMobOp then
+					local ok, result = pcall(function()
+						return DoMobOp:InvokeServer(item.id, modifiers)
+					end)
+					
+					if ok and result then
+						if success and result.success then
+							self:showActivityResult(true, result.message or "Operation successful!", item, "💰")
+						elseif not success then
+							self:showActivityResult(false, result.message or "The operation failed...", item, "💨")
+						else
+							local emoji = result.arrested and "🚔" or "❌"
+							self:showActivityResult(false, result.message or "Something went wrong...", item, emoji)
+						end
+					else
+						if success then
+							self:showActivityResult(true, "Operation completed!", item, "💰")
+						else
+							self:showActivityResult(false, "Operation failed!", item, "💨")
+						end
+					end
+				else
+					if success then
+						self:showActivityResult(true, "Success!", item, "💰")
+					else
+						self:showActivityResult(false, "Failed!", item, "😅")
+					end
+				end
+			elseif success then
+				self:doActivity(item, true)
 			else
 				-- CRITICAL FIX: Use BitLife-style result card
-				self:showActivityResult(false, "You gave up halfway through. No gains today!", self.currentMinigameItem, "😅")
+				self:showActivityResult(false, "You gave up halfway through. No gains today!", item, "😅")
 			end
 		end
 	end)
