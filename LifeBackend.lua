@@ -11933,86 +11933,87 @@ function LifeBackend:tickCareer(state)
 							for i, jobId in ipairs(trackJobs) do
 								if jobId == currentJobId then
 									local nextJobId = trackJobs[i + 1]
-								if nextJobId then
-									local nextJob = JobCatalog[nextJobId]
-									if nextJob then
-										-- Grant flags from current job first
-										local currentJob = JobCatalog[currentJobId]
-										if currentJob and currentJob.grantsFlags then
-											state.Flags = state.Flags or {}
-											for _, flag in ipairs(currentJob.grantsFlags) do
-												state.Flags[flag] = true
-											end
-										end
-										
-										-- Check requirements for next job
-										local canPromote = true
-										if nextJob.minAge and (state.Age or 0) < nextJob.minAge then
-											canPromote = false
-										end
-										if nextJob.requiresFlags then
-											state.Flags = state.Flags or {}
-											local hasFlag = false
-											for _, flagName in ipairs(nextJob.requiresFlags) do
-												if state.Flags[flagName] then
-													hasFlag = true
-													break
-												end
-											end
-											if not hasFlag then
-												canPromote = false
-											end
-										end
-										
-										if canPromote then
-											-- Apply the promotion!
-											local oldJobName = state.CurrentJob.name or "your old job"
-											local salaryIncrease = math.floor((nextJob.salary or state.CurrentJob.salary or 30000) * 0.15)
-											
-											state.CurrentJob = {
-												id = nextJob.id,
-												name = nextJob.name,
-												company = nextJob.company or state.CurrentJob.company,
-												salary = nextJob.salary or math.floor((state.CurrentJob.salary or 30000) * 1.20),
-												category = nextJob.category or state.CurrentJob.category,
-												emoji = nextJob.emoji,
-											}
-											
-											-- Reset promotion progress
-											info.promotionProgress = 0
-											info.yearsAtJob = 0
-											info.promotions = (info.promotions or 0) + 1
-											
-											-- Set promotion flags
-											state.Flags = state.Flags or {}
-											state.Flags.just_promoted = true
-											state.Flags.promoted_recently = true
-											
-											-- Grant flags from new job
-											if nextJob.grantsFlags then
-												for _, flag in ipairs(nextJob.grantsFlags) do
+									if nextJobId then
+										local nextJob = JobCatalog[nextJobId]
+										if nextJob then
+											-- Grant flags from current job first
+											local currentJob = JobCatalog[currentJobId]
+											if currentJob and currentJob.grantsFlags then
+												state.Flags = state.Flags or {}
+												for _, flag in ipairs(currentJob.grantsFlags) do
 													state.Flags[flag] = true
 												end
 											end
 											
-											-- Log the promotion
-											-- CRITICAL FIX: Handle nil values
-											state.YearLog = state.YearLog or {}
-											local safeOldName = tostring(oldJobName or "previous position")
-											local safeNextName = tostring(nextJob.name or "new position")
-											local safeSalary = formatMoney((state.CurrentJob and state.CurrentJob.salary) or 0)
-											table.insert(state.YearLog, {
-												type = "promotion",
-												emoji = "🎉",
-												text = string.format("Promoted from %s to %s! New salary: $%s", safeOldName, safeNextName, safeSalary),
-											})
+											-- Check requirements for next job
+											local canPromote = true
+											if nextJob.minAge and (state.Age or 0) < nextJob.minAge then
+												canPromote = false
+											end
+											if nextJob.requiresFlags then
+												state.Flags = state.Flags or {}
+												local hasFlag = false
+												for _, flagName in ipairs(nextJob.requiresFlags) do
+													if state.Flags[flagName] then
+														hasFlag = true
+														break
+													end
+												end
+												if not hasFlag then
+													canPromote = false
+												end
+											end
 											
-											promoted = true
-											break
+											if canPromote then
+												-- Apply the promotion!
+												local oldJobName = state.CurrentJob.name or "your old job"
+												local salaryIncrease = math.floor((nextJob.salary or state.CurrentJob.salary or 30000) * 0.15)
+												
+												state.CurrentJob = {
+													id = nextJob.id,
+													name = nextJob.name,
+													company = nextJob.company or state.CurrentJob.company,
+													salary = nextJob.salary or math.floor((state.CurrentJob.salary or 30000) * 1.20),
+													category = nextJob.category or state.CurrentJob.category,
+													emoji = nextJob.emoji,
+												}
+												
+												-- Reset promotion progress
+												info.promotionProgress = 0
+												info.yearsAtJob = 0
+												info.promotions = (info.promotions or 0) + 1
+												
+												-- Set promotion flags
+												state.Flags = state.Flags or {}
+												state.Flags.just_promoted = true
+												state.Flags.promoted_recently = true
+												
+												-- Grant flags from new job
+												if nextJob.grantsFlags then
+													for _, flag in ipairs(nextJob.grantsFlags) do
+														state.Flags[flag] = true
+													end
+												end
+												
+												-- Log the promotion
+												-- CRITICAL FIX: Handle nil values
+												state.YearLog = state.YearLog or {}
+												local safeOldName = tostring(oldJobName or "previous position")
+												local safeNextName = tostring(nextJob.name or "new position")
+												local safeSalary = formatMoney((state.CurrentJob and state.CurrentJob.salary) or 0)
+												table.insert(state.YearLog, {
+													type = "promotion",
+													emoji = "🎉",
+													text = string.format("Promoted from %s to %s! New salary: $%s", safeOldName, safeNextName, safeSalary),
+												})
+												
+												promoted = true
+												break
+											end
 										end
 									end
+									break
 								end
-								break
 							end
 						end
 						if promoted then break end
