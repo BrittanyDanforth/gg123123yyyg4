@@ -839,12 +839,14 @@ Milestones.events = {
 			-- This prevents players from being promoted into incompatible career tracks
 			-- (e.g., entry worker shouldn't suddenly become a tech lead)
 			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Updated to use ALL separate medical tracks - prevents dentist-to-vet bug!
 			local categoryToTracks = {
 				entry = { "entry", "entry_service", "entry_food", "office" },
 				service = { "entry_service", "entry_food" },
 				office = { "office" },
 				tech = { "tech_dev", "tech_web" },
-				medical = { "medical_nursing", "medical_doctor" },
+				-- CRITICAL FIX: Include ALL separate medical tracks so promotions stay in correct path!
+				medical = { "medical_nursing", "medical_doctor", "medical_emt", "medical_therapy", "medical_pharmacy", "medical_dental", "medical_veterinary", "medical_psych" },
 				legal = { "legal" },
 				finance = { "finance_banking", "finance_invest" },
 				creative = { "creative_design", "creative_media", "creative_marketing", "creative_acting", "creative_music" },

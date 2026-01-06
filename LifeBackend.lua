@@ -20426,7 +20426,8 @@ function LifeBackend:handlePromotion(player)
 		service = { "entry_service", "entry_food" },
 		office = { "office" },
 		tech = { "tech_dev", "tech_web", "tech_mobile", "tech_data", "tech_security", "tech_devops" },
-		medical = { "medical_nursing", "medical_doctor", "medical_other" },
+		-- CRITICAL FIX: Updated to use new separate medical tracks - NO more dentist-to-vet promotions!
+		medical = { "medical_nursing", "medical_doctor", "medical_emt", "medical_therapy", "medical_pharmacy", "medical_dental", "medical_veterinary", "medical_psych" },
 		legal = { "legal", "legal_gov" },
 		finance = { "finance_banking", "finance_invest" },
 		creative = { "creative_design", "creative_media", "creative_marketing", "creative_acting", "creative_music" },

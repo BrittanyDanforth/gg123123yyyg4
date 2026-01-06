@@ -1248,7 +1248,9 @@ RelationshipsExpanded.events = {
 				feedText = "Planning the royal wedding...",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
+					-- CRITICAL FIX: Set ALL royal flags for consistency!
 					state.Flags.is_royalty = true -- Become royalty through marriage!
+					state.Flags.is_royal = true  -- CRITICAL: Both flags needed!
 					state.Flags.royal_by_marriage = true
 					state.Flags.married = true
 					state.Flags.engaged = nil
@@ -1287,7 +1289,9 @@ RelationshipsExpanded.events = {
 				feedText = "A quiet royal wedding...",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
+					-- CRITICAL FIX: Set ALL royal flags for consistency!
 					state.Flags.is_royalty = true
+					state.Flags.is_royal = true  -- CRITICAL: Both flags needed!
 					state.Flags.royal_by_marriage = true
 					state.Flags.dating_royalty = nil
 					state.Money = (state.Money or 0) + 5000000

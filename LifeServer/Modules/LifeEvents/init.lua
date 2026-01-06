@@ -5032,6 +5032,7 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 			if state.CurrentJob then
 				state.CurrentJob = nil
 				state.Flags.employed = nil
+				state.Flags.has_job = nil  -- CRITICAL FIX: Also clear has_job flag!
 			end
 		end
 	end

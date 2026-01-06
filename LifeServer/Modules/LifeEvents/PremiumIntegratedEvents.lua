@@ -2741,7 +2741,9 @@ PremiumIntegratedEvents.events = {
 					
 					modifyStat("Happiness", 30)
 					state.Flags = state.Flags or {}
+					-- CRITICAL FIX: Set ALL royal flags for consistency!
 					state.Flags.is_royalty = true
+					state.Flags.is_royal = true
 					state.Flags.royal_by_marriage = true
 					state.Flags.married = true
 					state.Flags.engaged = nil
