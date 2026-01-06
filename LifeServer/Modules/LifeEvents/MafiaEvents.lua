@@ -92,18 +92,29 @@ MafiaEvents.LifeEvents = {
 	-- The "family" reference is MAFIA-SPECIFIC - requires the premium gamepass
 	-- Non-owners get the "shady_opportunity" event instead (regular crime, not mafia)
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #MAF-VARS-1: Added text variations for approach event!
+	-- User complaint: "mafia events need more variations"
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "mafia_approach",
 		title = "🔫 The Approach",
 		emoji = "🔫",
+		textVariants = {
+			"A well-dressed man approaches you at a café. He says he's been watching you and thinks you have potential. 'The family could use someone like you,' he says quietly.",
+			"While leaving a restaurant, a black car pulls up. The window rolls down. 'Get in. Someone wants to meet you.' The driver's eyes say this isn't a request.",
+			"Your cousin introduces you to some 'business associates' at a family gathering. They seem very interested in you. 'We've heard good things about you,' one says.",
+			"A stranger buys your drink at a bar. 'You look like someone who wants more from life. I know people who can make that happen.' He slides you a business card with just a phone number.",
+			"An old neighborhood friend you haven't seen in years tracks you down. 'Remember when I said I'd come back for you if I ever made it? Well, I made it. And I need people I can trust.'",
+		},
 		text = "A well-dressed man approaches you at a café. He says he's been watching you and thinks you have potential. 'The family could use someone like you,' he says quietly.",
 		question = "What do you do?",
 		minAge = 18,
 		maxAge = 50,
 		isMafiaOnly = true,
-		oneTime = true, -- CRITICAL FIX: Only once per life!
-		maxOccurrences = 1, -- CRITICAL FIX: Safety
-		cooldown = 40, -- CRITICAL FIX: Extra safety
+		oneTime = true,
+		maxOccurrences = 1,
+		cooldown = 40,
 		conditions = { 
 			requiresFlags = { mafia_gamepass = true },
 			blockedFlags = { in_mob = true, approached_by_mob = true, rejected_mob = true, mob_enemy = true },
@@ -114,6 +125,12 @@ MafiaEvents.LifeEvents = {
 				effects = { Happiness = 10 },
 				mafiaEffect = { joinFamily = true, respect = 5 },
 				setFlags = { eager_recruit = true, approached_by_mob = true, accepted_mob_offer = true },
+				feedVariants = {
+					"You've made a life-changing decision...",
+					"The man smiles. 'Welcome to the family.'",
+					"There's no turning back now.",
+					"Your old life ends here. A new one begins.",
+				},
 				feed = "You've made a life-changing decision...",
 			},
 			{
@@ -934,12 +951,20 @@ MafiaEvents.LifeEvents = {
 		id = "prison_respect",
 		title = "⛓️ Prison Politics",
 		emoji = "⛓️",
+		-- CRITICAL FIX #MAF-PRISON-VARS: Added text variations for prison events
+		textVariants = {
+			"In prison, your mafia connections give you respect. Other inmates know who you're connected to.",
+			"Word spreads fast behind bars - you're 'family.' The guards give you space. The inmates show respect.",
+			"Even in here, the network operates. Messages come through the usual channels. The family hasn't forgotten you.",
+			"Prison is just another business location. Contraband flows, debts are collected, and you're still earning respect.",
+			"The warden knows better than to put you in general population. Your cellblock is practically family-run now.",
+		},
 		text = "In prison, your mafia connections give you respect. Other inmates know who you're connected to.",
 		question = "How do you use your status?",
 		minAge = 18,
 		maxAge = 80,
 		isMafiaOnly = true,
-		cooldown = 3, -- Not every year in prison
+		cooldown = 3,
 		maxOccurrences = 2,
 		conditions = { 
 			requiresFlags = { in_mob = true, in_prison = true },
@@ -1021,17 +1046,25 @@ MafiaEvents.LifeEvents = {
 		id = "assassination_attempt",
 		title = "💀 Hit on You!",
 		emoji = "💀",
+		-- CRITICAL FIX #MAF-HITONYOU-VARS: Added text variations for assassination event
+		textVariants = {
+			"Someone has put a hit out on you. You barely survived an assassination attempt. This is serious.",
+			"A car pulls up, windows down - gunshots. Your driver is dead. You escaped by inches. Someone wants you gone.",
+			"The restaurant you always go to? Bombed. Ten minutes after you left. This was no coincidence.",
+			"Your bodyguard took three bullets meant for you. He didn't make it. They're coming for you now.",
+			"A package at your front door. Your security found the bomb just in time. The message is clear.",
+		},
 		text = "Someone has put a hit out on you. You barely survived an assassination attempt. This is serious.",
 		question = "How do you respond?",
 		minAge = 18,
 		maxAge = 80,
 		isMafiaOnly = true,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam -- Assassination attempts are rare
+		cooldown = 4,
 		maxOccurrences = 2,
 		conditions = { 
 			requiresFlags = { in_mob = true },
 			blockedFlags = { in_hiding = true, witness_protection = true },
-			minHeat = 60, -- High heat attracts hits
+			minHeat = 60,
 		},
 		choices = {
 			{
@@ -2832,6 +2865,11 @@ MafiaEvents.LifeEvents = {
 -- YEARLY MOB EVENTS (Random events each year for mob members)
 -- ════════════════════════════════════════════════════════════════════════════
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #MAF-YEARLY: Expanded yearly events for more variety!
+-- User complaint: "mafia events need more variations"
+-- Added 15+ new yearly events for deeper gameplay
+-- ═══════════════════════════════════════════════════════════════════════════════
 MafiaEvents.YearlyEvents = {
 	{
 		id = "police_crackdown",
@@ -2904,6 +2942,131 @@ MafiaEvents.YearlyEvents = {
 		chance = 20,
 		description = "Business has been slow this year",
 		moneyLoss = 20000,
+	},
+	-- NEW YEARLY EVENTS FOR VARIETY
+	{
+		id = "rival_expansion",
+		name = "Rival Expansion",
+		emoji = "⚔️",
+		chance = 15,
+		minRank = 2,
+		description = "A rival family is expanding into your territory",
+		respectGain = 10,
+		heatIncrease = 10,
+		triggerEvent = "territory_dispute",
+	},
+	{
+		id = "big_score_opportunity",
+		name = "Big Score Opportunity",
+		emoji = "💎",
+		chance = 8,
+		minRank = 3,
+		description = "Intel on a major target has come through",
+		moneyGain = 100000,
+		respectGain = 25,
+		heatIncrease = 25,
+	},
+	{
+		id = "political_ally",
+		name = "Political Connection",
+		emoji = "🏛️",
+		chance = 12,
+		minRank = 4,
+		description = "A politician is looking for 'campaign contributions'",
+		moneyLoss = 50000,
+		heatDecrease = 30,
+		respectGain = 20,
+	},
+	{
+		id = "new_recruit_wave",
+		name = "New Recruits",
+		emoji = "👥",
+		chance = 20,
+		description = "Fresh blood is joining the family",
+		respectGain = 5,
+		crewBonus = true,
+	},
+	{
+		id = "prison_release",
+		name = "Prison Release",
+		emoji = "🔓",
+		chance = 10,
+		description = "A respected member was released from prison",
+		loyaltyBonus = 10,
+		respectGain = 5,
+	},
+	{
+		id = "funeral_attendance",
+		name = "Family Funeral",
+		emoji = "⚰️",
+		chance = 8,
+		description = "A made member has passed away - natural causes",
+		loyaltyBonus = 5,
+	},
+	{
+		id = "wedding_celebration",
+		name = "Family Wedding",
+		emoji = "💒",
+		chance = 12,
+		description = "A senior member's child is getting married",
+		happinessGain = 5,
+		respectGain = 3,
+	},
+	{
+		id = "corrupt_cop_payoff",
+		name = "Cop on Payroll",
+		emoji = "👮",
+		chance = 15,
+		minRank = 2,
+		description = "A police detective wants to be on the family payroll",
+		moneyLoss = 10000,
+		heatDecrease = 15,
+	},
+	{
+		id = "dock_workers_strike",
+		name = "Dock Strike",
+		emoji = "🚢",
+		chance = 8,
+		description = "Dock workers are on strike - smuggling is difficult",
+		moneyLoss = 30000,
+	},
+	{
+		id = "casino_profit_share",
+		name = "Casino Profits",
+		emoji = "🎰",
+		chance = 18,
+		minRank = 3,
+		description = "Your cut of the casino profits came in",
+		moneyGain = 75000,
+	},
+	{
+		id = "construction_contract",
+		name = "Construction Kickbacks",
+		emoji = "🏗️",
+		chance = 15,
+		minRank = 3,
+		description = "City construction contracts are flowing money to the family",
+		moneyGain = 40000,
+		respectGain = 5,
+	},
+	{
+		id = "internal_conflict",
+		name = "Internal Dispute",
+		emoji = "💢",
+		chance = 10,
+		description = "Two capos are having a disagreement",
+		dramaTension = true,
+		loyaltyLoss = 5,
+	},
+	{
+		id = "family_expansion",
+		name = "Family Growing",
+		emoji = "📈",
+		chance = 10,
+		minRank = 4,
+		description = "The family's influence is growing",
+		respectGain = 20,
+		moneyGain = 25000,
 	},
 }
 

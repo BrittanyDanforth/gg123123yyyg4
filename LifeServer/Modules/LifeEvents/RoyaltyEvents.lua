@@ -1203,16 +1203,27 @@ RoyaltyEvents.LifeEvents = {
 	},
 	
 	-- ROMANCE AND MARRIAGE
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-VARS: Added text variations for variety!
+	-- User complaint: "royalty events need more variations"
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "royal_courtship",
 		title = "💕 Royal Romance",
 		emoji = "💕",
+		textVariants = {
+			"You've fallen in love! But royal relationships come with scrutiny. The whole world is watching.",
+			"Love has found you, even within the palace walls. The press is already writing stories about your mystery partner.",
+			"Your heart flutters every time they enter the room. But as royalty, every relationship is political.",
+			"They say royals can't marry for love. But looking into their eyes, you know you'll try anyway.",
+			"Whispers spread through the court - you've been seen with someone special. What happens next is your choice.",
+		},
 		text = "You've fallen in love! But royal relationships come with scrutiny. The whole world is watching.",
 		minAge = 18,
 		maxAge = 40,
 		isRoyalOnly = true,
-		oneTime = true, -- CRITICAL FIX #308: Only trigger once to prevent duplicate romance events
-		cooldown = 4, -- CRITICAL FIX: 10 year cooldown as extra safety
+		oneTime = true,
+		cooldown = 4,
 		maxOccurrences = 1,
 		conditions = {
 			-- CRITICAL FIX: Removed "married = nil" (doesn't work in Lua tables)
@@ -1789,6 +1800,13 @@ RoyaltyEvents.LifeEvents = {
 		id = "abdication_consideration",
 		title = "⚠️ Consider Abdication",
 		emoji = "⚠️",
+		textVariants = {
+			"The pressures of royal life have become overwhelming. You're seriously considering stepping back from your duties.",
+			"Late at night, alone in your chambers, you find yourself dreaming of a simpler life. Is the crown worth the cost?",
+			"The weight of the crown feels heavier each day. Your advisors notice you've been withdrawn. Perhaps it's time to make a choice.",
+			"A quiet voice inside asks: do you even want this anymore? The palace feels more like a prison than a home.",
+			"You've served your country well, but at what personal cost? The thought of walking away grows more tempting.",
+		},
 		text = "The pressures of royal life have become overwhelming. You're seriously considering stepping back from your duties.",
 		minAge = 25,
 		maxAge = 90,
@@ -1865,6 +1883,13 @@ RoyaltyEvents.LifeEvents = {
 		id = "royal_legacy",
 		title = "📜 Your Royal Legacy",
 		emoji = "📜",
+		textVariants = {
+			"As you enter your later years, historians are already writing about your reign. What will you be remembered for?",
+			"A biographer approaches you for interviews. They're writing 'the definitive account' of your life. What story will they tell?",
+			"Museums are planning exhibits about your era. What will the plaques say about your reign?",
+			"Your grandchildren ask you about your life. Looking back across the decades, what matters most to you?",
+			"A documentary is being made about the royal family. The producer asks: how do you want to be remembered?",
+		},
 		text = "As you enter your later years, historians are already writing about your reign. What will you be remembered for?",
 		minAge = 65,
 		maxAge = 90,
