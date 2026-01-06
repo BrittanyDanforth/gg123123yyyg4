@@ -4997,6 +4997,30 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		local mEffect = choice.mafiaEffect
 		state.MobState = state.MobState or {}
 		
+		-- CRITICAL FIX: Handle joinFamily to actually join the mafia!
+		if mEffect.joinFamily then
+			state.MobState.inMob = true
+			state.MobState.yearsInMob = 0
+			state.MobState.rankLevel = 1
+			state.MobState.rankIndex = 1
+			state.MobState.rankName = "Associate"
+			state.MobState.rankEmoji = "🔰"
+			state.MobState.respect = state.MobState.respect or 0
+			state.MobState.heat = 0
+			state.MobState.loyalty = 60
+			state.Flags.in_mob = true
+			state.Flags.mafia_member = true
+			-- Set family info if provided
+			if type(mEffect.joinFamily) == "table" then
+				state.MobState.familyId = mEffect.joinFamily.id or "italian"
+				state.MobState.familyName = mEffect.joinFamily.name or "La Cosa Nostra"
+				state.MobState.familyEmoji = mEffect.joinFamily.emoji or "🇮🇹"
+			else
+				state.MobState.familyId = "italian"
+				state.MobState.familyName = "La Cosa Nostra"
+				state.MobState.familyEmoji = "🇮🇹"
+			end
+		end
 		if mEffect.respect then
 			state.MobState.respect = (state.MobState.respect or 0) + mEffect.respect
 		end
@@ -5034,6 +5058,28 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 				state.Flags.employed = nil
 				state.Flags.has_job = nil  -- CRITICAL FIX: Also clear has_job flag!
 			end
+		end
+		-- CRITICAL FIX: Handle initiated (become a made member)
+		if mEffect.initiated then
+			state.Flags.initiated = true
+			state.MobState.rankName = "Soldier"
+			state.MobState.rankEmoji = "🔫"
+			state.MobState.rankIndex = math.max(state.MobState.rankIndex or 1, 2)
+			state.MobState.rankLevel = state.MobState.rankIndex
+		end
+		-- CRITICAL FIX: Handle madeMember
+		if mEffect.madeMember then
+			state.Flags.made_member = true
+			state.MobState.rankName = "Made Man"
+			state.MobState.rankEmoji = "💀"
+			state.MobState.rankIndex = math.max(state.MobState.rankIndex or 1, 3)
+			state.MobState.rankLevel = state.MobState.rankIndex
+		end
+		-- CRITICAL FIX: Handle kicked from mob
+		if mEffect.kicked then
+			state.MobState.inMob = false
+			state.Flags.in_mob = nil
+			state.Flags.kicked_from_mob = true
 		end
 	end
 	
