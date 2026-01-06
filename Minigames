@@ -1302,7 +1302,7 @@ end
 -- NEW SYSTEM: 3 digits are shown as GREEN (correct), only guess 1 missing digit!
 -- The missing digit position is random (1st, 2nd, 3rd, or 4th)
 -- Player gets 3 attempts to guess the single missing digit
--- Mobile-friendly with scale-based UI
+-- Mobile-friendly with scale-based UI (modeled after confrontation UI)
 -- ═══════════════════════════════════════════════════════════════════════════════
 ----------------------------------------------------------------
 
@@ -1315,100 +1315,131 @@ function Minigames:createHeistGame()
 	self.heistOverlay.ZIndex = 200
 	self.heistOverlay.Parent = self.screenGui
 
-	-- MOBILE-FRIENDLY: Use scale-based card sizing
-	local cardWidth = isTinyPhone() and 0.98 or (isSmallScreen() and 0.95 or 0.90)
-	local cardHeight = isTinyPhone() and 0.75 or (isSmallScreen() and 0.70 or 0.65)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MOBILE-FRIENDLY: Use scale-based card sizing (like confrontation UI)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local cardWidth = isTinyPhone() and 0.98 or (isSmallScreen() and 0.96 or 0.95)
+	local cardHeight = isTinyPhone() and 0.88 or (isSmallScreen() and 0.85 or 0.80)
 	
 	self.heistCard = Instance.new("Frame")
 	self.heistCard.Size = UDim2.new(cardWidth, 0, cardHeight, 0)
 	self.heistCard.ClipsDescendants = true
 	self.heistCard.AnchorPoint = Vector2.new(0.5, 0.5)
 	self.heistCard.Position = UDim2.fromScale(0.5, 0.5)
-	self.heistCard.BackgroundColor3 = Color3.fromRGB(20, 25, 35)
+	self.heistCard.BackgroundColor3 = Color3.fromRGB(20, 30, 50)  -- Match debate bg
 	self.heistCard.ZIndex = 201
 	self.heistCard.Parent = self.heistOverlay
-	corner(self.heistCard, isTinyPhone() and 16 or 24)
+	corner(self.heistCard, isTinyPhone() and 12 or 20)
 
-	-- Title - SCALE-BASED
-	local titleHeight = isTinyPhone() and 0.12 or 0.14
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- TITLE HEADER - Like confrontation stage header
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local stageHeight = isTinyPhone() and 0.10 or (isSmallScreen() and 0.11 or 0.12)
 	local titleTextSize = isTinyPhone() and 18 or (isSmallScreen() and 22 or 26)
 	
+	local stage = Instance.new("Frame")
+	stage.Size = UDim2.new(1, 0, stageHeight, 0)
+	stage.BackgroundColor3 = Color3.fromRGB(180, 50, 50)  -- Red for heist theme
+	stage.ZIndex = 202
+	stage.Parent = self.heistCard
+	corner(stage, isTinyPhone() and 12 or 20)
+
+	-- Fix bottom corners of stage
+	local stageFix = Instance.new("Frame")
+	stageFix.Size = UDim2.new(1, 0, 0.5, 0)
+	stageFix.Position = UDim2.new(0, 0, 0.5, 0)
+	stageFix.BackgroundColor3 = Color3.fromRGB(180, 50, 50)
+	stageFix.ZIndex = 202
+	stageFix.Parent = stage
+
 	self.heistTitle = Instance.new("TextLabel")
-	self.heistTitle.Size = UDim2.new(1, 0, titleHeight, 0)
-	self.heistTitle.BackgroundColor3 = Color3.fromRGB(180, 50, 50)
+	self.heistTitle.Size = UDim2.new(1, 0, 1, 0)
+	self.heistTitle.BackgroundTransparency = 1
 	self.heistTitle.Font = F.Title
 	self.heistTitle.TextSize = titleTextSize
 	self.heistTitle.TextColor3 = C.White
 	self.heistTitle.Text = "🔓 CRACK THE SAFE"
-	self.heistTitle.ZIndex = 202
-	self.heistTitle.Parent = self.heistCard
-	corner(self.heistTitle, isTinyPhone() and 16 or 24)
+	self.heistTitle.ZIndex = 203
+	self.heistTitle.Parent = stage
 
-	local titleFix = Instance.new("Frame")
-	titleFix.Size = UDim2.new(1, 0, 0.5, 0)
-	titleFix.Position = UDim2.new(0, 0, 0.5, 0)
-	titleFix.BackgroundColor3 = Color3.fromRGB(180, 50, 50)
-	titleFix.ZIndex = 202
-	titleFix.Parent = self.heistTitle
-
-	-- Instructions - SCALE-BASED
-	local instructTextSize = isTinyPhone() and 12 or (isSmallScreen() and 14 or 16)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ATTEMPTS BADGE - Like score display in confrontation
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local attemptsY = isTinyPhone() and 0.12 or (isSmallScreen() and 0.13 or 0.14)
+	local attemptsHeight = isTinyPhone() and 0.07 or 0.08
 	
-	self.heistInstructions = Instance.new("TextLabel")
-	self.heistInstructions.Size = UDim2.new(0.9, 0, 0.12, 0)
-	self.heistInstructions.AnchorPoint = Vector2.new(0.5, 0)
-	self.heistInstructions.Position = UDim2.new(0.5, 0, 0.15, 0)
-	self.heistInstructions.BackgroundTransparency = 1
-	self.heistInstructions.Font = F.Body
-	self.heistInstructions.TextSize = instructTextSize
-	self.heistInstructions.TextColor3 = C.Gray300
-	self.heistInstructions.TextWrapped = true
-	self.heistInstructions.Text = "🎯 Guess the MISSING digit! The green digits are correct."
-	self.heistInstructions.ZIndex = 202
-	self.heistInstructions.Parent = self.heistCard
+	self.heistAttemptsFrame = Instance.new("Frame")
+	self.heistAttemptsFrame.Size = UDim2.new(0.6, 0, attemptsHeight, 0)
+	self.heistAttemptsFrame.AnchorPoint = Vector2.new(0.5, 0)
+	self.heistAttemptsFrame.Position = UDim2.new(0.5, 0, attemptsY, 0)
+	self.heistAttemptsFrame.BackgroundColor3 = C.Amber
+	self.heistAttemptsFrame.ZIndex = 202
+	self.heistAttemptsFrame.Parent = self.heistCard
+	corner(self.heistAttemptsFrame, 12)
 
-	-- Attempts remaining - SCALE-BASED
 	self.heistAttempts = Instance.new("TextLabel")
-	self.heistAttempts.Size = UDim2.new(0.9, 0, 0.08, 0)
-	self.heistAttempts.AnchorPoint = Vector2.new(0.5, 0)
-	self.heistAttempts.Position = UDim2.new(0.5, 0, 0.27, 0)
+	self.heistAttempts.Size = UDim2.fromScale(1, 1)
 	self.heistAttempts.BackgroundTransparency = 1
 	self.heistAttempts.Font = F.Button
 	self.heistAttempts.TextSize = isTinyPhone() and 14 or 16
-	self.heistAttempts.TextColor3 = C.Amber
-	self.heistAttempts.Text = "🎲 3 Guesses Remaining"
-	self.heistAttempts.ZIndex = 202
-	self.heistAttempts.Parent = self.heistCard
+	self.heistAttempts.TextColor3 = C.White
+	self.heistAttempts.Text = "🎲 3 Guesses Left"
+	self.heistAttempts.ZIndex = 203
+	self.heistAttempts.Parent = self.heistAttemptsFrame
 
-	-- Code display - SCALE-BASED, LARGER DIGITS
-	local digitSize = isTinyPhone() and 50 or (isSmallScreen() and 60 or 70)
-	local digitTextSize = isTinyPhone() and 24 or (isSmallScreen() and 30 or 36)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- INSTRUCTIONS - Clear and readable
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local instructY = isTinyPhone() and 0.21 or (isSmallScreen() and 0.23 or 0.24)
+	local instructTextSize = isTinyPhone() and 13 or (isSmallScreen() and 15 or 17)
+	
+	self.heistInstructions = Instance.new("TextLabel")
+	self.heistInstructions.Size = UDim2.new(0.9, 0, 0.08, 0)
+	self.heistInstructions.AnchorPoint = Vector2.new(0.5, 0)
+	self.heistInstructions.Position = UDim2.new(0.5, 0, instructY, 0)
+	self.heistInstructions.BackgroundTransparency = 1
+	self.heistInstructions.Font = F.Medium
+	self.heistInstructions.TextSize = instructTextSize
+	self.heistInstructions.TextColor3 = C.White
+	self.heistInstructions.TextWrapped = true
+	self.heistInstructions.Text = "🎯 Find the MISSING digit! Tap a number to guess."
+	self.heistInstructions.ZIndex = 202
+	self.heistInstructions.Parent = self.heistCard
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CODE DISPLAY - 4 big digit boxes
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local codeY = isTinyPhone() and 0.30 or (isSmallScreen() and 0.33 or 0.35)
+	local codeHeight = isTinyPhone() and 0.15 or 0.16
+	local digitSize = isTinyPhone() and 52 or (isSmallScreen() and 62 or 72)
+	local digitTextSize = isTinyPhone() and 26 or (isSmallScreen() and 32 or 38)
 	
 	self.heistCodeDisplay = Instance.new("Frame")
-	self.heistCodeDisplay.Size = UDim2.new(0.9, 0, 0.18, 0)
+	self.heistCodeDisplay.Size = UDim2.new(0.95, 0, codeHeight, 0)
 	self.heistCodeDisplay.AnchorPoint = Vector2.new(0.5, 0)
-	self.heistCodeDisplay.Position = UDim2.new(0.5, 0, 0.35, 0)
-	self.heistCodeDisplay.BackgroundColor3 = C.Gray800
+	self.heistCodeDisplay.Position = UDim2.new(0.5, 0, codeY, 0)
+	self.heistCodeDisplay.BackgroundColor3 = Color3.fromRGB(30, 40, 60)
 	self.heistCodeDisplay.ZIndex = 202
 	self.heistCodeDisplay.Parent = self.heistCard
-	corner(self.heistCodeDisplay, 12)
+	corner(self.heistCodeDisplay, 14)
 
 	local codeLayout = Instance.new("UIListLayout")
 	codeLayout.FillDirection = Enum.FillDirection.Horizontal
 	codeLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	codeLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-	codeLayout.Padding = UDim.new(0, isTinyPhone() and 8 or 12)
+	codeLayout.Padding = UDim.new(0, isTinyPhone() and 10 or 14)
 	codeLayout.Parent = self.heistCodeDisplay
 
 	self.heistDigitLabels = {}
 	for i = 1, 4 do
 		local digitFrame = Instance.new("Frame")
+		digitFrame.Name = "Digit" .. i
 		digitFrame.Size = UDim2.new(0, digitSize, 0, digitSize)
 		digitFrame.BackgroundColor3 = C.Gray700
 		digitFrame.LayoutOrder = i
 		digitFrame.ZIndex = 203
 		digitFrame.Parent = self.heistCodeDisplay
-		corner(digitFrame, isTinyPhone() and 8 or 12)
+		corner(digitFrame, isTinyPhone() and 10 or 14)
 
 		local digitLabel = Instance.new("TextLabel")
 		digitLabel.Size = UDim2.fromScale(1, 1)
@@ -1423,30 +1454,35 @@ function Minigames:createHeistGame()
 		self.heistDigitLabels[i] = { frame = digitFrame, label = digitLabel }
 	end
 
-	-- Number buttons (0-9) - BIG MOBILE-FRIENDLY BUTTONS
-	local btnSize = isTinyPhone() and 55 or (isSmallScreen() and 65 or 75)
-	local btnTextSize = isTinyPhone() and 22 or (isSmallScreen() and 26 or 30)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- NUMBER PAD - Big mobile-friendly buttons in 2 rows
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local numpadY = isTinyPhone() and 0.48 or (isSmallScreen() and 0.52 or 0.54)
+	local numpadHeight = isTinyPhone() and 0.48 or 0.44
+	local btnTextSize = isTinyPhone() and 24 or (isSmallScreen() and 28 or 32)
 	
 	self.heistNumpad = Instance.new("Frame")
-	self.heistNumpad.Size = UDim2.new(0.95, 0, 0.40, 0)
+	self.heistNumpad.Size = UDim2.new(0.95, 0, numpadHeight, 0)
 	self.heistNumpad.AnchorPoint = Vector2.new(0.5, 0)
-	self.heistNumpad.Position = UDim2.new(0.5, 0, 0.55, 0)
+	self.heistNumpad.Position = UDim2.new(0.5, 0, numpadY, 0)
 	self.heistNumpad.BackgroundTransparency = 1
 	self.heistNumpad.ZIndex = 202
 	self.heistNumpad.Parent = self.heistCard
 
 	local numpadLayout = Instance.new("UIGridLayout")
-	numpadLayout.CellSize = UDim2.new(0.18, 0, 0.45, 0)
-	numpadLayout.CellPadding = UDim2.new(0.02, 0, 0.05, 0)
+	numpadLayout.CellSize = UDim2.new(0.18, 0, 0.42, 0)
+	numpadLayout.CellPadding = UDim2.new(0.02, 0, 0.06, 0)
 	numpadLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	numpadLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	numpadLayout.Parent = self.heistNumpad
 
-	-- Only numbers 0-9, no backspace or confirm - just tap to guess!
+	-- Numbers 1-9, then 0 (like a phone keypad)
 	local numOrder = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" }
 	self.heistNumBtns = {}
 	for i, num in ipairs(numOrder) do
 		local btn = Instance.new("TextButton")
-		btn.BackgroundColor3 = Color3.fromRGB(60, 70, 90)
+		btn.Name = "Num" .. num
+		btn.BackgroundColor3 = Color3.fromRGB(50, 60, 80)
 		btn.Font = F.Title
 		btn.TextSize = btnTextSize
 		btn.TextColor3 = C.White
@@ -1455,7 +1491,7 @@ function Minigames:createHeistGame()
 		btn.LayoutOrder = i
 		btn.ZIndex = 203
 		btn.Parent = self.heistNumpad
-		corner(btn, isTinyPhone() and 10 or 14)
+		corner(btn, isTinyPhone() and 12 or 16)
 
 		self.heistNumBtns[num] = btn
 	end
@@ -1465,6 +1501,12 @@ function Minigames:startHeist(callback)
 	self.callback = callback
 	self.heistOverlay.Visible = true
 	self.activeGame = "heist"
+
+	-- Stop any existing pulse animation
+	if self._heistPulseConnection then
+		self._heistPulseConnection:Disconnect()
+		self._heistPulseConnection = nil
+	end
 
 	-- Generate secret 4-digit code
 	self.heistSecretCode = ""
@@ -1487,16 +1529,16 @@ function Minigames:startHeist(callback)
 	self.heistAttemptsLeft = 3
 	self.heistGuessedDigits = {}
 
-	self.heistAttempts.Text = "🎲 " .. self.heistAttemptsLeft .. " Guesses Remaining"
+	self.heistAttempts.Text = "🎲 " .. self.heistAttemptsLeft .. " Guesses Left"
 
 	-- Show all digits EXCEPT the missing one (which shows as "?")
 	for i, data in ipairs(self.heistDigitLabels) do
 		local digit = string.sub(self.heistSecretCode, i, i)
 		if i == self.heistMissingPosition then
-			-- This is the missing digit - show "?" in red
+			-- This is the missing digit - show "?" with bright red background
 			data.label.Text = "?"
 			data.label.TextColor3 = C.White
-			data.frame.BackgroundColor3 = Color3.fromRGB(180, 60, 60) -- Red for mystery
+			data.frame.BackgroundColor3 = Color3.fromRGB(220, 50, 50) -- Bright red
 		else
 			-- Show this digit as GREEN (correct and locked in)
 			data.label.Text = digit
@@ -1505,16 +1547,57 @@ function Minigames:startHeist(callback)
 		end
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Add STRONG pulsing animation to the mystery digit!
+	-- User complaint: "THE RED ISNT FLICKERING ENOUGH INDICATING ITS INCORRECT"
+	-- Creates a very noticeable pulse effect that alternates between bright & dark red
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local pulseState = 0
+	local pulseColors = {
+		Color3.fromRGB(255, 50, 50),   -- Bright red
+		Color3.fromRGB(200, 40, 40),   -- Medium red
+		Color3.fromRGB(150, 30, 30),   -- Dark red
+		Color3.fromRGB(200, 40, 40),   -- Medium red (back)
+	}
+	
+	local RunService = game:GetService("RunService")
+	local pulseTime = 0
+	self._heistPulseConnection = RunService.Heartbeat:Connect(function(dt)
+		if self.activeGame ~= "heist" then
+			self._heistPulseConnection:Disconnect()
+			self._heistPulseConnection = nil
+			return
+		end
+		
+		pulseTime = pulseTime + dt
+		if pulseTime >= 0.25 then  -- Pulse every 0.25 seconds (fast & noticeable)
+			pulseTime = 0
+			pulseState = (pulseState % 4) + 1
+			
+			local data = self.heistDigitLabels[self.heistMissingPosition]
+			if data and data.frame then
+				data.frame.BackgroundColor3 = pulseColors[pulseState]
+				
+				-- Also pulse the "?" size for extra visibility
+				if pulseState == 1 then
+					data.label.TextSize = (isTinyPhone() and 30 or (isSmallScreen() and 38 or 44))
+				else
+					data.label.TextSize = (isTinyPhone() and 26 or (isSmallScreen() and 32 or 38))
+				end
+			end
+		end
+	end)
+	
 	-- Update instructions to show which position is missing
 	local positionNames = { "1st", "2nd", "3rd", "4th" }
-	self.heistInstructions.Text = "🎯 The " .. positionNames[self.heistMissingPosition] .. " digit is hidden. Tap to guess it!"
+	self.heistInstructions.Text = "🎯 The " .. positionNames[self.heistMissingPosition] .. " digit is hidden!"
 
 	disconnectAll(self._heistNumConnections)
 	self._heistNumConnections = {}
 
 	for num, btn in pairs(self.heistNumBtns) do
 		-- Reset button colors
-		btn.BackgroundColor3 = Color3.fromRGB(60, 70, 90)
+		btn.BackgroundColor3 = Color3.fromRGB(50, 60, 80)
 		btn.TextColor3 = C.White
 		
 		self._heistNumConnections[num] = btn.MouseButton1Click:Connect(function()
@@ -1536,18 +1619,30 @@ function Minigames:handleHeistGuess(guessedDigit)
 	-- Is this the correct digit?
 	if guessedDigit == self.heistMissingDigit then
 		-- CORRECT! Player wins!
+		-- Stop the pulse animation
+		if self._heistPulseConnection then
+			self._heistPulseConnection:Disconnect()
+			self._heistPulseConnection = nil
+		end
+		
 		local data = self.heistDigitLabels[self.heistMissingPosition]
 		data.label.Text = guessedDigit
+		data.label.TextSize = (isTinyPhone() and 26 or (isSmallScreen() and 32 or 38))
 		data.frame.BackgroundColor3 = Color3.fromRGB(34, 197, 94) -- Green!
 		
-		-- Mark the button as correct
+		-- Mark the button as correct with bright green
 		local btn = self.heistNumBtns[guessedDigit]
 		if btn then
 			btn.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
 		end
 		
+		-- Flash all digits green for success feedback
+		for i, d in ipairs(self.heistDigitLabels) do
+			d.frame.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
+		end
+		
 		-- Small delay then end with win
-		task.delay(0.5, function()
+		task.delay(0.6, function()
 			self:endHeist(true)
 		end)
 		return
@@ -1556,36 +1651,72 @@ function Minigames:handleHeistGuess(guessedDigit)
 	-- WRONG guess
 	self.heistAttemptsLeft -= 1
 	
-	-- Mark the button as wrong (gray it out)
+	-- Mark the button as wrong with an X and dark color
 	local btn = self.heistNumBtns[guessedDigit]
 	if btn then
-		btn.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
-		btn.TextColor3 = Color3.fromRGB(120, 120, 120)
+		btn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+		btn.TextColor3 = Color3.fromRGB(100, 100, 100)
+		btn.Text = "✕"  -- Show X to indicate wrong
 	end
 	
-	-- Update attempts display
-	self.heistAttempts.Text = "🎲 " .. self.heistAttemptsLeft .. " Guesses Remaining"
+	-- Update attempts display with warning color if low
+	if self.heistAttemptsLeft <= 1 then
+		self.heistAttempts.Text = "⚠️ LAST GUESS!"
+		self.heistAttemptsFrame.BackgroundColor3 = Color3.fromRGB(220, 50, 50)  -- Red warning
+	else
+		self.heistAttempts.Text = "🎲 " .. self.heistAttemptsLeft .. " Guesses Left"
+	end
 	
 	if self.heistAttemptsLeft <= 0 then
+		-- Stop the pulse animation
+		if self._heistPulseConnection then
+			self._heistPulseConnection:Disconnect()
+			self._heistPulseConnection = nil
+		end
+		
 		-- Out of attempts - show the answer and fail
 		local data = self.heistDigitLabels[self.heistMissingPosition]
 		data.label.Text = self.heistMissingDigit
-		data.frame.BackgroundColor3 = Color3.fromRGB(180, 60, 60) -- Red for failure
+		data.label.TextSize = (isTinyPhone() and 26 or (isSmallScreen() and 32 or 38))
+		data.frame.BackgroundColor3 = Color3.fromRGB(180, 50, 50)
 		
-		task.delay(1, function()
+		-- Flash screen red for dramatic failure effect
+		self.heistCard.BackgroundColor3 = Color3.fromRGB(60, 20, 20)
+		task.delay(0.3, function()
+			if self.heistCard then
+				self.heistCard.BackgroundColor3 = Color3.fromRGB(20, 30, 50)
+			end
+		end)
+		
+		task.delay(1.2, function()
 			self:endHeist(false)
 		end)
 		return
 	end
 	
-	-- Flash the mystery digit red to indicate wrong
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Very noticeable wrong guess feedback!
+	-- Flash the mystery digit rapidly between bright red and white
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	local data = self.heistDigitLabels[self.heistMissingPosition]
-	data.frame.BackgroundColor3 = Color3.fromRGB(220, 50, 50)
-	task.delay(0.3, function()
-		if self.activeGame == "heist" then
-			data.frame.BackgroundColor3 = Color3.fromRGB(180, 60, 60)
+	local flashCount = 0
+	
+	-- Rapid flash sequence: white -> red -> white -> red
+	local function doFlash()
+		if flashCount >= 6 then return end
+		flashCount = flashCount + 1
+		
+		if flashCount % 2 == 1 then
+			data.frame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)  -- White flash
+			data.label.TextColor3 = Color3.fromRGB(255, 50, 50)  -- Red text
+		else
+			data.frame.BackgroundColor3 = Color3.fromRGB(255, 50, 50)  -- Red
+			data.label.TextColor3 = C.White
 		end
-	end)
+		
+		task.delay(0.08, doFlash)
+	end
+	doFlash()
 end
 
 -- Keep old functions for compatibility but they won't be used with new system
@@ -1602,13 +1733,31 @@ function Minigames:endHeist(won)
 	self.activeGame = nil
 	self.heistOverlay.Visible = false
 
+	-- Stop the pulse animation
+	if self._heistPulseConnection then
+		self._heistPulseConnection:Disconnect()
+		self._heistPulseConnection = nil
+	end
+
 	disconnectAll(self._heistNumConnections)
 	self._heistNumConnections = {}
+
+	-- Reset button text (in case any show "✕")
+	for num, btn in pairs(self.heistNumBtns or {}) do
+		btn.Text = num
+		btn.BackgroundColor3 = Color3.fromRGB(50, 60, 80)
+		btn.TextColor3 = C.White
+	end
+	
+	-- Reset attempts frame color
+	if self.heistAttemptsFrame then
+		self.heistAttemptsFrame.BackgroundColor3 = C.Amber
+	end
 
 	if self.callback then
 		self.callback(won, {
 			secretCode = self.heistSecretCode,
-			attempts = 6 - self.heistAttemptsLeft,
+			attempts = 3 - (self.heistAttemptsLeft or 0),
 		})
 		self.callback = nil
 	end
