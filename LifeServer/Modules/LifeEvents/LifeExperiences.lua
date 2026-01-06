@@ -1145,11 +1145,15 @@ LifeExperiences.events = {
 		},
 	},
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: TOS-COMPLIANT VERSION - No "affair" or "blackmail" language!
+	-- Changed: "affair" -> "unfaithful behavior", removed blackmail option
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "conseq_cheating_exposed",
 		title = "Your Secret is Out",
-		emoji = "💣",
-		text = "That affair you thought no one knew about? Someone found out...",
+		emoji = "💔",
+		text = "Your partner discovered that you've been unfaithful. Someone found out about your secret...",
 		question = "What happens now?",
 		minAge = 21, maxAge = 70,
 		baseChance = 0.45,
@@ -1159,8 +1163,8 @@ LifeExperiences.events = {
 		ageBand = "adult",
 		category = "consequence",
 		tags = { "consequence", "romance", "past_actions", "cheating" },
-		-- CRITICAL FIX: Check for ANY cheating flag - affair, cheater, emotional_affair
-		requiresAnyFlags = { cheater = true, affair = true, emotional_affair = true },
+		-- CRITICAL FIX: Check for ANY cheating flag
+		requiresAnyFlags = { cheater = true, affair = true, emotional_affair = true, unfaithful = true },
 		blockedByFlags = { affair_exposed = true, in_prison = true },
 		
 		choices = {
@@ -1168,15 +1172,15 @@ LifeExperiences.events = {
 				text = "Your partner confronts you",
 				effects = { Happiness = -15 },
 				setFlags = { affair_exposed = true },
-				feedText = "💣 The trust is shattered. Your relationship may not survive this.",
+				feedText = "💔 The trust is shattered. Your relationship may not survive this.",
 				onResolve = function(state)
 					local roll = math.random()
 					if roll < 0.6 then
-						state:AddFeed("💣 They left you. The affair cost you your marriage.")
+						state:AddFeed("💔 They left you. Your unfaithfulness cost you your marriage.")
 						state.Flags.divorced = true
 						state.Flags.married = nil
 					else
-						state:AddFeed("💣 They're devastated but want to try counseling. Trust will take years to rebuild.")
+						state:AddFeed("💔 They're devastated but want to try counseling. Trust will take years to rebuild.")
 						state.Flags.in_couples_therapy = true
 					end
 				end,
@@ -1185,13 +1189,22 @@ LifeExperiences.events = {
 				text = "The other person's partner finds out",
 				effects = { Happiness = -10 },
 				setFlags = { affair_exposed = true },
-				feedText = "💣 They showed up at your door. Scene was made. Everyone knows now.",
+				feedText = "💔 They showed up at your door. A scene was made. Everyone knows now.",
 			},
 			{
-				text = "Blackmail attempt",
-				effects = { Happiness = -8 },
-				feedText = "💣 Someone knows and wants money to stay quiet. Pay or be exposed?",
-				setFlags = { being_blackmailed = true },
+				text = "Try to explain yourself",
+				effects = { Happiness = -12 },
+				setFlags = { affair_exposed = true },
+				feedText = "💔 Your explanation fell flat. The damage is done.",
+				onResolve = function(state)
+					if math.random() < 0.3 then
+						state:AddFeed("😔 They're giving you one more chance. Don't mess it up.")
+					else
+						state:AddFeed("💔 They couldn't forgive you. The relationship is over.")
+						state.Flags.divorced = true
+						state.Flags.married = nil
+					end
+				end,
 			},
 		},
 	},

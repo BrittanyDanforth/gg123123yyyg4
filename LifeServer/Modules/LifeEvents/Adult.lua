@@ -1778,7 +1778,7 @@ Adult.events = {
 				eligibility = function(state) return (state.Money or 0) >= 3000, "💸 Need $3,000" end,
 				feedText = "🛍️ Bought something expensive. Retail therapy!",
 			},
-			{ text = "Have an affair", effects = { Happiness = 5 }, setFlags = { cheater = true, affair = true }, feedText = "You made a terrible decision..." },
+			{ text = "Be unfaithful", effects = { Happiness = 3 }, setFlags = { cheater = true, unfaithful = true }, feedText = "You made a terrible decision that will have consequences..." },
 			{ 
 				text = "Make a dramatic career change", 
 				effects = { Happiness = 10 },

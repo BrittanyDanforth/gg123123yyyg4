@@ -135,7 +135,12 @@ local AWARDS = {
 	{ id = "married", icon = "💒", name = "Married", desc = "Get married", check = function(state) return state and state.Flags and state.Flags.married end },
 	{ id = "royalty", icon = "👑", name = "Royal Blood", desc = "Become royalty", check = function(state) return state and state.Flags and (state.Flags.is_royalty or state.Flags.royal_birth) end },
 	{ id = "mafia_boss", icon = "🔫", name = "Crime Boss", desc = "Become a mafia boss", check = function(state) return state and state.MobState and state.MobState.rank == "Boss" end },
-	{ id = "athlete", icon = "🏅", name = "Pro Athlete", desc = "Become a professional athlete", check = function(state) return state and state.Flags and state.Flags.signed_athlete end },
+	-- CRITICAL FIX: Check multiple athlete flags, not just signed_athlete!
+	{ id = "athlete", icon = "🏅", name = "Pro Athlete", desc = "Become a professional athlete", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.signed_athlete or state.Flags.pro_athlete or state.Flags.professional_athlete or 
+			state.Flags.nfl_player or state.Flags.nba_player or state.Flags.nfl_drafted or state.Flags.nba_drafted
+	end },
 	{ id = "actor", icon = "🎬", name = "Movie Star", desc = "Win an Oscar", check = function(state) return state and state.Flags and state.Flags.oscar_winner end },
 	{ id = "musician", icon = "🎵", name = "Music Legend", desc = "Win a Grammy", check = function(state) return state and state.Flags and state.Flags.grammy_winner end },
 	-- Military & War achievements

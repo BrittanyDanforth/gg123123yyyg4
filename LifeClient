@@ -1313,20 +1313,34 @@ local function createResultPopup()
 	ResultUI.emoji.ZIndex = 84
 	ResultUI.emoji.Parent = ResultUI.card
 
-	-- Title - CRITICAL UI FIX: Smaller title on tiny phones
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Title uses AutomaticSize to prevent overlap with body!
+	-- User bug: "RELATIONSHIP ENDED TOP PART IS ON TOP OF THE YOU AND BLABLA"
+	-- Fixed height was causing text to appear to overlap with body below
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	ResultUI.title = Instance.new("TextLabel")
-	ResultUI.title.Size = UDim2.new(1, 0, 0, Device.IS_TINY_PHONE and 22 or px(32))
+	ResultUI.title.Size = UDim2.new(1, 0, 0, 0)  -- CHANGED: Zero height, use auto-size
+	ResultUI.title.AutomaticSize = Enum.AutomaticSize.Y  -- ADDED: Auto-size height
 	ResultUI.title.BackgroundTransparency = 1
 	ResultUI.title.Font = F.Title
 	ResultUI.title.TextSize = Device.IS_TINY_PHONE and 16 or textSize(24)
 	ResultUI.title.TextColor3 = C.Gray900
 	ResultUI.title.Text = "Result"
 	ResultUI.title.TextWrapped = true
+	ResultUI.title.TextXAlignment = Enum.TextXAlignment.Center  -- ADDED: Center align
 	ResultUI.title.LayoutOrder = 2
 	ResultUI.title.ZIndex = 84
 	ResultUI.title.Parent = ResultUI.card
 
-	-- Body - CRITICAL UI FIX: Smaller text on tiny phones
+	-- Add min/max constraints to title to prevent it being too big or too small
+	local titleConstraint = Instance.new("UISizeConstraint")
+	titleConstraint.MinSize = Vector2.new(0, Device.IS_TINY_PHONE and 18 or 24)
+	titleConstraint.MaxSize = Vector2.new(math.huge, Device.IS_TINY_PHONE and 50 or 70)
+	titleConstraint.Parent = ResultUI.title
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- Body - CRITICAL UI FIX: Smaller text on tiny phones, proper spacing from title
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	ResultUI.body = Instance.new("TextLabel")
 	ResultUI.body.Size = UDim2.new(1, 0, 0, 0)
 	ResultUI.body.AutomaticSize = Enum.AutomaticSize.Y
@@ -1513,10 +1527,11 @@ local function showResultPopup(data, callback)
 	local maxAvailableHeight = screenHeight - topReserved - bottomReserved
 	
 	-- Reserve space for fixed elements (emoji, title, button, padding, margins)
+	-- CRITICAL FIX: Title now auto-sizes, estimate max height
 	local emojiHeight = Device.IS_TINY_PHONE and 28 or 52
-	local titleHeight = Device.IS_TINY_PHONE and 22 or 32
+	local titleHeight = Device.IS_TINY_PHONE and 35 or 50  -- INCREASED: Title can wrap now
 	local okBtnHeight = Device.IS_TINY_PHONE and 32 or 40
-	local paddingAndMargins = Device.IS_TINY_PHONE and 60 or 100  -- All padding, margins, layout gaps
+	local paddingAndMargins = Device.IS_TINY_PHONE and 70 or 110  -- INCREASED: More margin for layout gaps
 	local reservedHeight = emojiHeight + titleHeight + okBtnHeight + paddingAndMargins
 	
 	-- Calculate max space for body text + stats
@@ -5765,9 +5780,14 @@ IntroUI.genderTitleConstraint = safeTextConstraint(IntroUI.genderTitle, 12, 20)
 -- Shows on intro screen - PASSIVE DISPLAY (not a button)
 -- Bonus is AUTOMATICALLY activated when player joins - no click needed!
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Made +25% Income button BIGGER per user request!
+-- User: "the +25% INCOME! JOIN GROUP & LIKE! have it be a bit bigger"
+-- Increased size from 30px to 40px height, and text from 11 to 14
+-- ═══════════════════════════════════════════════════════════════════════════════
 IntroUI.bonusPrompt = Instance.new("Frame") -- CHANGED: Frame instead of TextButton
 IntroUI.bonusPrompt.Name = "BonusPrompt"
-IntroUI.bonusPrompt.Size = UDim2.new(0.85, 0, 0, 30) -- Smaller since not clickable
+IntroUI.bonusPrompt.Size = UDim2.new(0.90, 0, 0, 42) -- BIGGER: was 0.85/30, now 0.90/42
 IntroUI.bonusPrompt.BackgroundColor3 = Color3.fromRGB(34, 197, 94) -- Green
 IntroUI.bonusPrompt.BackgroundTransparency = 0
 IntroUI.bonusPrompt.LayoutOrder = 1.5 -- Between title and gender buttons
@@ -5775,7 +5795,7 @@ IntroUI.bonusPrompt.ZIndex = 72
 IntroUI.bonusPrompt.Parent = IntroUI.content
 
 IntroUI.bonusPromptCorner = Instance.new("UICorner")
-IntroUI.bonusPromptCorner.CornerRadius = UDim.new(0, 8)
+IntroUI.bonusPromptCorner.CornerRadius = UDim.new(0, 10) -- Slightly larger corner
 IntroUI.bonusPromptCorner.Parent = IntroUI.bonusPrompt
 
 IntroUI.bonusPromptStroke = Instance.new("UIStroke")
@@ -5788,15 +5808,15 @@ IntroUI.bonusPromptText.Name = "BonusText"
 IntroUI.bonusPromptText.Size = UDim2.fromScale(1, 1)
 IntroUI.bonusPromptText.BackgroundTransparency = 1
 IntroUI.bonusPromptText.Font = F.Title or Enum.Font.GothamBold or Enum.Font.SourceSansBold
-IntroUI.bonusPromptText.TextSize = 11
+IntroUI.bonusPromptText.TextSize = 16  -- BIGGER: was 11, now 16
 IntroUI.bonusPromptText.TextColor3 = Color3.fromRGB(255, 255, 255)
 IntroUI.bonusPromptText.Text = "⭐ +25% Income! Join Group & Like! 💰"
 IntroUI.bonusPromptText.TextScaled = true
 IntroUI.bonusPromptText.ZIndex = 73
 IntroUI.bonusPromptText.Parent = IntroUI.bonusPrompt
 
--- Constrain text scaling - using safe constraint helper
-IntroUI.bonusPromptTextConstraint = safeTextConstraint(IntroUI.bonusPromptText, 8, 12)
+-- Constrain text scaling - BIGGER range: was 8-12, now 10-18
+IntroUI.bonusPromptTextConstraint = safeTextConstraint(IntroUI.bonusPromptText, 10, 18)
 
 -- Add padding to the text
 IntroUI.bonusPromptPadding = Instance.new("UIPadding")
@@ -6790,15 +6810,25 @@ local genderData = {
 	{ gender = "Male",   icon = "♂", color = C.Male   },
 	{ gender = "Female", icon = "♀", color = C.Female },
 	-- CRITICAL FIX: Add Nonbinary option - internally uses random Male/Female for names/relationships
-	{ gender = "Nonbinary", icon = "⚧", color = Color3.fromRGB(168, 85, 247), isNonbinary = true }, -- Purple
+	-- CRITICAL FIX: Made Nonbinary button smaller per user request
+	{ gender = "Nonbinary", icon = "⚧", color = Color3.fromRGB(168, 85, 247), isNonbinary = true, smaller = true }, -- Purple, smaller
 }
 
 for _, g in ipairs(genderData) do
 	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(0.85, 0, 0, 48) -- Slightly bigger for better touch targets
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Nonbinary button is smaller per user request!
+	-- User: "make the nonbinary button like a bit smaller"
+	-- Nonbinary: 0.70 width, 38px height vs Regular: 0.85 width, 48px height
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local btnWidth = g.smaller and 0.70 or 0.85
+	local btnHeight = g.smaller and 38 or 48
+	local btnTextSize = g.smaller and 14 or 18
+	
+	btn.Size = UDim2.new(btnWidth, 0, 0, btnHeight)
 	btn.BackgroundColor3 = g.color
 	btn.Font = F.Title or Enum.Font.GothamBold
-	btn.TextSize = 18
+	btn.TextSize = btnTextSize
 	btn.TextScaled = true
 	btn.TextColor3 = C.White
 	btn.Text = g.icon .. " " .. g.gender
@@ -6809,13 +6839,15 @@ for _, g in ipairs(genderData) do
 	stroke(btn, 2, 0.5, C.White)
 	
 	-- Text size constraint for mobile - using safe constraint
-	local textConstraint = safeTextConstraint(btn, 12, 20)
+	local textConstraint = safeTextConstraint(btn, g.smaller and 10 or 12, g.smaller and 16 or 20)
 
 	btn.MouseEnter:Connect(function()
-		tween(btn, TweenInfo.new(0.1), { Size = UDim2.new(0.88, 0, 0, 52) })
+		local hoverWidth = g.smaller and 0.73 or 0.88
+		local hoverHeight = g.smaller and 42 or 52
+		tween(btn, TweenInfo.new(0.1), { Size = UDim2.new(hoverWidth, 0, 0, hoverHeight) })
 	end)
 	btn.MouseLeave:Connect(function()
-		tween(btn, TweenInfo.new(0.1), { Size = UDim2.new(0.85, 0, 0, 48) })
+		tween(btn, TweenInfo.new(0.1), { Size = UDim2.new(btnWidth, 0, 0, btnHeight) })
 	end)
 
 	btn.MouseButton1Click:Connect(function()

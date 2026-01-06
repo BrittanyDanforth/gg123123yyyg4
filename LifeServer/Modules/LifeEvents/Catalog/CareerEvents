@@ -1295,18 +1295,22 @@ local events = {
 			},
 		},
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: TOS-COMPLIANT VERSION - Changed "affair" to "secret relationship"
+	-- Removed leverage/blackmail option
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "office_affair_gossip",
 		emoji = "💋",
-		title = "Office Affair Rumor",
-		text = "You accidentally stumbled onto evidence that two executives are having an affair. This is JUICY gossip. But also dangerous information.",
+		title = "Office Romance Rumor",
+		text = "You accidentally stumbled onto evidence that two executives have a secret relationship. This is JUICY gossip. But also potentially dangerous information.",
 		question = "What do you do?",
 		category = "career",
 		weight = 5,
 		minAge = 21,
 		maxAge = 60,
 		baseChance = 0.45,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		cooldown = 4,
 		requiresJob = true,
 		requiresJobCategory = "office",
 		blockedByFlags = { in_prison = true },
@@ -1316,7 +1320,7 @@ local events = {
 				index = 1,
 				text = "Pretend you saw nothing",
 				effects = { Smarts = 2 },
-				feedText = "What affair? You didn't see anything.",
+				feedText = "What relationship? You didn't see anything.",
 			},
 			{
 				index = 2,
@@ -1340,10 +1344,9 @@ local events = {
 			},
 			{
 				index = 3,
-				text = "Use it as leverage... eventually",
-				effects = { Smarts = -5 },
-				setFlags = { has_blackmail = true },
-				feedText = "You filed this away for later. Dangerous game.",
+				text = "Mind your own business",
+				effects = { Smarts = 3, Happiness = 2 },
+				feedText = "Their personal life is their own. Good choice.",
 			},
 		},
 	},

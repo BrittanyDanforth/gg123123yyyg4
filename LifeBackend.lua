@@ -351,7 +351,12 @@ local AWARD_DEFINITIONS = {
 	{ id = "married", check = function(state) return state and state.Flags and state.Flags.married end },
 	{ id = "royalty", check = function(state) return state and state.Flags and (state.Flags.is_royalty or state.Flags.royal_birth) end },
 	{ id = "mafia_boss", check = function(state) return state and state.MobState and state.MobState.rank == "Boss" end },
-	{ id = "athlete", check = function(state) return state and state.Flags and state.Flags.signed_athlete end },
+	-- CRITICAL FIX: Check multiple athlete flags, not just signed_athlete!
+	{ id = "athlete", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.signed_athlete or state.Flags.pro_athlete or state.Flags.professional_athlete or 
+			state.Flags.nfl_player or state.Flags.nba_player or state.Flags.nfl_drafted or state.Flags.nba_drafted
+	end },
 	{ id = "actor", check = function(state) return state and state.Flags and state.Flags.oscar_winner end },
 	{ id = "musician", check = function(state) return state and state.Flags and state.Flags.grammy_winner end },
 	{ id = "veteran", check = function(state) return state and state.Flags and (state.Flags.veteran or state.Flags.combat_veteran) end },
@@ -6242,13 +6247,18 @@ local ActivityCatalog = {
 		skipCompletionTracking = true,
 		oneTime = true,
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Added blockedByFlags array to prevent re-enrollment after graduation!
+	-- User bug: "I can repeatedly get a degree over and over"
+	-- Now blocks if: in school OR already graduated with that degree
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	medical_school = {
 		stats = { Smarts = 15, Happiness = 3, Health = -5 },
 		feed = "enrolled in medical school! Becoming a doctor!",
 		cost = 50000,
 		requiresAge = 22,
 		requiresFlag = "has_degree",
-		blockedByFlag = "in_med_school",
+		blockedByFlags = { "in_med_school", "medical_degree", "is_doctor", "completed_medical_school" },
 		setFlags = { in_med_school = true },
 		educationProgram = "medical",
 		skipCompletionTracking = true,
@@ -6260,7 +6270,7 @@ local ActivityCatalog = {
 		cost = 40000,
 		requiresAge = 22,
 		requiresFlag = "has_degree",
-		blockedByFlag = "in_law_school",
+		blockedByFlags = { "in_law_school", "law_degree", "is_lawyer", "completed_law_school", "legal_education" },
 		setFlags = { in_law_school = true },
 		educationProgram = "law",
 		skipCompletionTracking = true,
@@ -6272,7 +6282,7 @@ local ActivityCatalog = {
 		cost = 35000,
 		requiresAge = 22,
 		requiresFlag = "has_degree",
-		blockedByFlag = "in_business_school",
+		blockedByFlags = { "in_business_school", "has_mba", "mba_degree", "completed_business_school" },
 		setFlags = { in_business_school = true },
 		educationProgram = "business",
 		skipCompletionTracking = true,
@@ -11772,11 +11782,24 @@ function LifeBackend:updateEducationProgress(state)
 					state.Flags.has_degree = true
 					state.Flags.bar_eligible = true
 					state.Flags.legal_education = true
+					state.Flags.is_lawyer = true  -- CRITICAL FIX: Block law_school re-enrollment
+					state.Flags.completed_law_school = true  -- CRITICAL FIX: Block re-enrollment
+					state.Flags.in_law_school = nil  -- Clear enrollment flag
 				elseif level == "medical" then
 					state.Flags.medical_degree = true
 					state.Flags.has_degree = true
 					state.Flags.medical_education = true
 					state.Flags.can_practice_medicine = true
+					state.Flags.is_doctor = true  -- CRITICAL FIX: Block medical_school re-enrollment
+					state.Flags.completed_medical_school = true  -- CRITICAL FIX: Block re-enrollment
+					state.Flags.in_med_school = nil  -- Clear enrollment flag
+				elseif level == "business" or level == "mba" then
+					-- CRITICAL FIX: Handle business school graduation
+					state.Flags.has_mba = true
+					state.Flags.mba_degree = true
+					state.Flags.has_degree = true
+					state.Flags.completed_business_school = true  -- Block re-enrollment
+					state.Flags.in_business_school = nil  -- Clear enrollment flag
 				elseif level == "phd" or level == "doctorate" then
 					state.Flags.doctorate = true
 					state.Flags.has_degree = true
@@ -13329,11 +13352,23 @@ function LifeBackend:applyRelationshipDecay(state)
 							happiness = -25,
 						})
 						
-						-- Clear partner status
+						-- ═══════════════════════════════════════════════════════════════════════════════
+						-- CRITICAL FIX: Fully clear relationship state when relationship ends!
+						-- User bug: "still getting relationship events after breakup"
+						-- Must clear BOTH flags AND the relationship object itself!
+						-- ═══════════════════════════════════════════════════════════════════════════════
 						if relId == "partner" then
 							state.Flags = state.Flags or {}
 							state.Flags.has_partner = nil
 							state.Flags.dating = nil
+							state.Flags.engaged = nil
+							state.Flags.committed_relationship = nil
+							state.Flags.recently_single = true  -- Block immediate new relationship events
+							
+							-- CRITICAL: Clear the relationship object to prevent event eligibility
+							if state.Relationships then
+								state.Relationships.partner = nil
+							end
 						end
 					end
 				end
@@ -15308,9 +15343,30 @@ function LifeBackend:handleAgeUp(player)
 		local currentTime = os.clock()
 		
 		if pendingTimestamp and (currentTime - pendingTimestamp) > 60 then
-			-- CRITICAL FIX: Include event ID in softlock log for debugging!
-			local stuckEventId = pending and pending.eventId or "unknown"
-			local stuckEventTitle = pending and pending.event and pending.event.title or "unknown"
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Better event info extraction for softlock debugging!
+			-- User bug: "SOFTLOCK DETECTED shows 'unknown' for event"
+			-- Now properly extracts event from queue[cursor] structure
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			local stuckEventId = "unknown"
+			local stuckEventTitle = "unknown"
+			
+			if pending then
+				-- Try to get event from queue at current cursor position
+				local currentEvent = pending.queue and pending.queue[pending.cursor or 1]
+				if currentEvent then
+					stuckEventId = currentEvent.id or currentEvent.eventId or "no_id"
+					stuckEventTitle = currentEvent.title or currentEvent.name or "no_title"
+				end
+				-- Fallback to direct event field if available
+				if stuckEventId == "unknown" and pending.eventId then
+					stuckEventId = pending.eventId
+				end
+				if stuckEventTitle == "unknown" and pending.event and pending.event.title then
+					stuckEventTitle = pending.event.title
+				end
+			end
+			
 			warn("[LifeBackend] ⚠️ SOFTLOCK DETECTED! Clearing awaitingDecision after 60s timeout for", player.Name, "- Stuck on event:", stuckEventId, "(", stuckEventTitle, ")")
 			state.awaitingDecision = false
 			self.pendingEvents[player.UserId] = nil
@@ -15910,10 +15966,16 @@ function LifeBackend:handleAgeUp(player)
 		debugPrint(string.format("Event for %s: %s", player.Name, queue[1].id or "unknown"))
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Store timestamp for softlock detection!
+	-- User bug: "SOFTLOCK DETECTED shows 'unknown' for event"
+	-- Now we track when the event started for proper timeout detection
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	self.pendingEvents[player.UserId] = {
 		queue = queue,
 		cursor = 1,
 		feedText = feedText,
+		timestamp = os.clock(),  -- CRITICAL: Track when event started
 	}
 	state.awaitingDecision = true
 	self:presentEvent(player, queue[1], feedText)
@@ -17383,6 +17445,19 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	-- CRITICAL FIX: Handle second blockedByFlag check
 	if activity.blockedByFlag2 and state.Flags[activity.blockedByFlag2] then
 		return { success = false, message = "You've already done this!" }
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Check blockedByFlags ARRAY for degree activities!
+	-- User bug: "I can repeatedly get a degree over and over"
+	-- Activities like medical_school have multiple blocking flags (in_med_school, medical_degree, etc.)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if activity.blockedByFlags then
+		for _, flagName in ipairs(activity.blockedByFlags) do
+			if state.Flags[flagName] then
+				return { success = false, message = "You've already completed this education!" }
+			end
+		end
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════

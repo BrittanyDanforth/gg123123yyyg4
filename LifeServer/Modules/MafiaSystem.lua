@@ -100,7 +100,7 @@ MafiaSystem.Families = {
 		operations = {
 			{ id = "pachinko", name = "Pachinko Parlors", emoji = "🎰", risk = 15, reward = { min = 1000, max = 5000 }, respect = 8, description = "Siphon coins from arcades.", rankRequired = 1, category = "income" },
 			{ id = "night_market", name = "Night Market Fees", emoji = "🀄", risk = 20, reward = { min = 1500, max = 6000 }, respect = 10, description = "Tax the street vendors.", rankRequired = 1, category = "income" },
-			{ id = "blackmail", name = "Corporate Blackmail", emoji = "📂", risk = 35, reward = { min = 5000, max = 25000 }, respect = 20, description = "Leak photos unless they pay.", rankRequired = 2, category = "finance" },
+			{ id = "corporate_leverage", name = "Corporate Leverage", emoji = "📂", risk = 35, reward = { min = 5000, max = 25000 }, respect = 20, description = "Use sensitive information for business deals.", rankRequired = 2, category = "finance" },
 			{ id = "construction", name = "Construction Bid Rigging", emoji = "🏗️", risk = 25, reward = { min = 3000, max = 15000 }, respect = 15, description = "Control major contracts.", rankRequired = 3, category = "logistics" },
 			-- CRITICAL FIX: Added heist operation so client fallback works!
 			{ id = "heist", name = "Casino Heist", emoji = "🏦", risk = 60, reward = { min = 10000, max = 100000 }, respect = 50, description = "Hit a casino vault for major score.", rankRequired = 4, category = "score" },
