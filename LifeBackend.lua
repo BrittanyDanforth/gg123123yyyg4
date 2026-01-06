@@ -716,6 +716,11 @@ end
 -- Runs on every state sync to catch and fix any inconsistent states
 -- Prevents: multiple paths active, conflicting relationship states, ghost flags
 -- ════════════════════════════════════════════════════════════════════════════
+
+-- CRITICAL FIX: Track when we last warned about conflicts to prevent log spam
+local _lastConflictWarn = {}
+local CONFLICT_WARN_COOLDOWN = 30 -- Only warn once per 30 seconds per player
+
 function LifeBackend:validateStateConsistency(state)
 	if not state then return end
 	state.Flags = state.Flags or {}
@@ -736,7 +741,13 @@ function LifeBackend:validateStateConsistency(state)
 	
 	-- If multiple paths are active, use primary_wish_type to determine which to keep
 	if activePaths > 1 then
-		warn("[StateValidator] CONFLICT: Multiple premium paths active! Resolving based on primary_wish_type")
+		-- CRITICAL FIX: Rate-limit warning logs to prevent spam
+		local playerId = state.PlayerId or state.Name or "unknown"
+		local now = os.clock()
+		if not _lastConflictWarn[playerId] or (now - _lastConflictWarn[playerId]) > CONFLICT_WARN_COOLDOWN then
+			warn("[StateValidator] CONFLICT: Multiple premium paths active! Resolving for", playerId)
+			_lastConflictWarn[playerId] = now
+		end
 		local primaryWish = flags.primary_wish_type
 		
 		if primaryWish == "royalty" then
