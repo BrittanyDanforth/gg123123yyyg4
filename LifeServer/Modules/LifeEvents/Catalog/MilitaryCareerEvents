@@ -1237,6 +1237,8 @@ MilitaryCareerEvents.events = {
 					state.Flags.military_experience = true
 					state.Flags.enlisted = true
 					state.Flags.combat_training = true
+					state.Flags.employed = true -- CRITICAL FIX: Set job flags
+					state.Flags.has_job = true -- CRITICAL FIX: Set job flags
 					state.Money = (state.Money or 0) + 10000 -- Signing bonus
 					if state.AddFeed then state:AddFeed("🪖 Enlisted! Boot camp ahead. $10,000 signing bonus in the bank! Hooah!") end
 				end,
@@ -1258,6 +1260,8 @@ MilitaryCareerEvents.events = {
 					state.Flags.enlisted = true
 					state.Flags.marine = true
 					state.Flags.combat_training = true
+					state.Flags.employed = true -- CRITICAL FIX: Set job flags
+					state.Flags.has_job = true -- CRITICAL FIX: Set job flags
 					state.Money = (state.Money or 0) + 8000
 					if state.AddFeed then state:AddFeed("🪖 A Marine! Toughest boot camp ahead. Semper Fi!") end
 				end,
@@ -1278,6 +1282,8 @@ MilitaryCareerEvents.events = {
 					state.Flags.military_experience = true
 					state.Flags.enlisted = true
 					state.Flags.navy = true
+					state.Flags.employed = true -- CRITICAL FIX: Set job flags
+					state.Flags.has_job = true -- CRITICAL FIX: Set job flags
 					state.Money = (state.Money or 0) + 12000
 					if state.AddFeed then state:AddFeed("⚓ Joined the Navy! See the world from the deck of a ship!") end
 				end,
@@ -1298,6 +1304,8 @@ MilitaryCareerEvents.events = {
 					state.Flags.military_experience = true
 					state.Flags.enlisted = true
 					state.Flags.air_force = true
+					state.Flags.employed = true -- CRITICAL FIX: Set job flags
+					state.Flags.has_job = true -- CRITICAL FIX: Set job flags
 					state.Money = (state.Money or 0) + 15000
 					if state.AddFeed then state:AddFeed("✈️ Joined the Air Force! Best facilities and tech in the military!") end
 				end,
