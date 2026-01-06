@@ -801,9 +801,9 @@ TechCareerEvents.events = {
 
 	{
 		id = "security_ransomware_attack",
-		title = "Ransomware Attack",
+		title = "Cyber Attack",
 		emoji = "💀",
-		text = "The company's systems have been hit with ransomware. The attackers want $500,000 in Bitcoin.",
+		text = "The company's systems have been compromised by hackers. They want $500,000 to restore access.",
 		category = "career_tech",
 		weight = 10,
 		minAge = 24, maxAge = 60,

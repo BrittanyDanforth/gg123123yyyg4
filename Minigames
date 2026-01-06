@@ -247,27 +247,40 @@ function Minigames:createDebateGame()
 	self.debateOverlay.ZIndex = 200
 	self.debateOverlay.Parent = self.screenGui
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Mobile-responsive debate card sizing!
+	-- User complaint: "ON MOBILE ITS SO BIG ETC ITS NOT MOBILE READY AT ALL"
+	-- Tiny phones need smaller card, less padding, compact buttons
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local cardWidth = isTinyPhone() and 0.98 or (isSmallScreen() and 0.96 or 0.95)
+	local cardHeight = isTinyPhone() and 0.92 or (isSmallScreen() and 0.88 or 0.85)
+	
 	self.debateCard = Instance.new("Frame")
-	self.debateCard.Size = UDim2.new(0.95, 0, 0.85, 0)
+	self.debateCard.Size = UDim2.new(cardWidth, 0, cardHeight, 0)
 	self.debateCard.AnchorPoint = Vector2.new(0.5, 0.5)
 	self.debateCard.Position = UDim2.fromScale(0.5, 0.5)
 	self.debateCard.BackgroundColor3 = Color3.fromRGB(20, 30, 50)
 	self.debateCard.ClipsDescendants = true  -- Prevent overflow on mobile
 	self.debateCard.ZIndex = 201
 	self.debateCard.Parent = self.debateOverlay
-	corner(self.debateCard, 20)
+	corner(self.debateCard, isTinyPhone() and 12 or 20)
 
 	-- Stage background
+	-- CRITICAL FIX: Mobile-responsive stage header
+	local stageHeight = isTinyPhone() and 50 or (isSmallScreen() and 60 or 80)
+	local stageFixHeight = isTinyPhone() and 25 or (isSmallScreen() and 30 or 40)
+	local stageFixY = isTinyPhone() and 28 or (isSmallScreen() and 35 or 45)
+	
 	local stage = Instance.new("Frame")
-	stage.Size = UDim2.new(1, 0, 0, 80)
+	stage.Size = UDim2.new(1, 0, 0, stageHeight)
 	stage.BackgroundColor3 = C.Navy
 	stage.ZIndex = 202
 	stage.Parent = self.debateCard
-	corner(stage, 20)
+	corner(stage, isTinyPhone() and 12 or 20)
 
 	local stageFix = Instance.new("Frame")
-	stageFix.Size = UDim2.new(1, 0, 0, 40)
-	stageFix.Position = UDim2.new(0, 0, 0, 45)
+	stageFix.Size = UDim2.new(1, 0, 0, stageFixHeight)
+	stageFix.Position = UDim2.new(0, 0, 0, stageFixY)
 	stageFix.BackgroundColor3 = C.Navy
 	stageFix.ZIndex = 202
 	stageFix.Parent = stage
@@ -284,10 +297,14 @@ function Minigames:createDebateGame()
 	self.debateStageTitle.Parent = stage
 
 	-- Score display
+	-- CRITICAL FIX: Mobile-responsive score display
+	local scoreHeight = isTinyPhone() and 35 or (isSmallScreen() and 40 or 50)
+	local scoreY = isTinyPhone() and 55 or (isSmallScreen() and 65 or 90)
+	
 	self.debateScoreFrame = Instance.new("Frame")
-	self.debateScoreFrame.Size = UDim2.new(0.9, 0, 0, 50)
+	self.debateScoreFrame.Size = UDim2.new(0.95, 0, 0, scoreHeight)
 	self.debateScoreFrame.AnchorPoint = Vector2.new(0.5, 0)
-	self.debateScoreFrame.Position = UDim2.new(0.5, 0, 0, 90)
+	self.debateScoreFrame.Position = UDim2.new(0.5, 0, 0, scoreY)
 	self.debateScoreFrame.BackgroundTransparency = 1
 	self.debateScoreFrame.ZIndex = 202
 	self.debateScoreFrame.Parent = self.debateCard
@@ -352,10 +369,14 @@ function Minigames:createDebateGame()
 	self.oppScoreLabel.Parent = oppScoreBox
 
 	-- Timer bar
+	-- CRITICAL FIX: Mobile-responsive timer bar
+	local timerHeight = isTinyPhone() and 8 or (isSmallScreen() and 10 or 12)
+	local timerY = isTinyPhone() and 120 or (isSmallScreen() and 130 or 150)
+	
 	self.debateTimerBg = Instance.new("Frame")
-	self.debateTimerBg.Size = UDim2.new(0.9, 0, 0, 12)
+	self.debateTimerBg.Size = UDim2.new(0.95, 0, 0, timerHeight)
 	self.debateTimerBg.AnchorPoint = Vector2.new(0.5, 0)
-	self.debateTimerBg.Position = UDim2.new(0.5, 0, 0, 150)
+	self.debateTimerBg.Position = UDim2.new(0.5, 0, 0, timerY)
 	self.debateTimerBg.BackgroundColor3 = C.Gray700
 	self.debateTimerBg.ZIndex = 202
 	self.debateTimerBg.Parent = self.debateCard
@@ -369,48 +390,65 @@ function Minigames:createDebateGame()
 	pill(self.debateTimerFill)
 
 	-- Question display
+	-- CRITICAL FIX: Mobile-responsive question sizing
+	local questionHeight = isTinyPhone() and 55 or (isSmallScreen() and 65 or 80)
+	local questionY = isTinyPhone() and 135 or (isSmallScreen() and 150 or 175)
+	local questionTextSize = isTinyPhone() and 12 or (isSmallScreen() and 14 or 16)
+	
 	self.debateQuestion = Instance.new("TextLabel")
-	self.debateQuestion.Size = UDim2.new(0.9, 0, 0, 80)
+	self.debateQuestion.Size = UDim2.new(0.95, 0, 0, questionHeight)
 	self.debateQuestion.AnchorPoint = Vector2.new(0.5, 0)
-	self.debateQuestion.Position = UDim2.new(0.5, 0, 0, 175)
+	self.debateQuestion.Position = UDim2.new(0.5, 0, 0, questionY)
 	self.debateQuestion.BackgroundColor3 = C.Gray800
 	self.debateQuestion.Font = F.Medium
-	self.debateQuestion.TextSize = 16
+	self.debateQuestion.TextSize = questionTextSize
 	self.debateQuestion.TextColor3 = C.White
 	self.debateQuestion.TextWrapped = true
 	self.debateQuestion.Text = "Question loading..."
 	self.debateQuestion.ZIndex = 202
 	self.debateQuestion.Parent = self.debateCard
-	corner(self.debateQuestion, 12)
+	corner(self.debateQuestion, isTinyPhone() and 8 or 12)
 
 	-- Answer buttons container
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Mobile-responsive answer buttons!
+	-- User complaint: "I CAN SEE ALL 4 OPTIONS ETC BUT ON MOBILE ITS SO BIG"
+	-- Tiny phones: smaller buttons, less padding, more compact layout
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local answersHeight = isTinyPhone() and 160 or (isSmallScreen() and 180 or 200)
+	local answersY = isTinyPhone() and 200 or (isSmallScreen() and 230 or 270)
+	local buttonPadding = isTinyPhone() and 6 or (isSmallScreen() and 8 or 10)
+	local buttonHeight = isTinyPhone() and 34 or (isSmallScreen() and 38 or 44)
+	local buttonTextSize = isTinyPhone() and 11 or (isSmallScreen() and 12 or 14)
+	
 	self.debateAnswers = Instance.new("Frame")
-	self.debateAnswers.Size = UDim2.new(0.9, 0, 0, 200)
+	self.debateAnswers.Size = UDim2.new(0.95, 0, 0, answersHeight)
 	self.debateAnswers.AnchorPoint = Vector2.new(0.5, 0)
-	self.debateAnswers.Position = UDim2.new(0.5, 0, 0, 270)
+	self.debateAnswers.Position = UDim2.new(0.5, 0, 0, answersY)
 	self.debateAnswers.BackgroundTransparency = 1
 	self.debateAnswers.ZIndex = 202
 	self.debateAnswers.Parent = self.debateCard
 
 	local answerLayout = Instance.new("UIListLayout")
-	answerLayout.Padding = UDim.new(0, 10)
+	answerLayout.Padding = UDim.new(0, buttonPadding)
 	answerLayout.Parent = self.debateAnswers
 
 	self.debateAnswerBtns = {}
 	for i = 1, 4 do
 		local btn = Instance.new("TextButton")
-		btn.Size = UDim2.new(1, 0, 0, 44)
+		btn.Size = UDim2.new(1, 0, 0, buttonHeight)
 		btn.BackgroundColor3 = C.Blue
 		btn.Font = F.Button
-		btn.TextSize = 14
+		btn.TextSize = buttonTextSize
 		btn.TextColor3 = C.White
 		btn.Text = "Answer " .. i
 		btn.TextWrapped = true
+		btn.TextTruncate = Enum.TextTruncate.AtEnd  -- CRITICAL FIX: Truncate long text
 		btn.AutoButtonColor = false
 		btn.LayoutOrder = i
 		btn.ZIndex = 203
 		btn.Parent = self.debateAnswers
-		corner(btn, 12)
+		corner(btn, isTinyPhone() and 8 or 12)
 
 		self.debateAnswerBtns[i] = btn
 	end
@@ -1182,6 +1220,23 @@ function Minigames:showNextDebateQuestion()
 end
 
 function Minigames:handleDebateAnswer(correct)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Prevent button spam giving multiple points!
+	-- User complaint: "WHEN I SPAM LIKE THE CORRECT OPTIONS IN CONFRONTATION MINIGAME 
+	-- IF I CAN CLICK THE CORRECT OPTION QUICKLY IT GIVES THE POINTS MULTIPLETIMES"
+	-- Solution: Disconnect ALL button connections IMMEDIATELY when answer is handled!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- IMMEDIATELY disconnect all buttons to prevent double-clicks!
+	disconnectAll(self._debateButtonConnections)
+	self._debateButtonConnections = {}
+	
+	-- Also disable all buttons visually to prevent further clicks
+	for _, btn in ipairs(self.debateAnswerBtns) do
+		btn.Active = false
+		btn.AutoButtonColor = false
+	end
+	
 	if self._debateTimerConnection then
 		pcall(function() task.cancel(self._debateTimerConnection) end)
 		self._debateTimerConnection = nil
@@ -1207,6 +1262,11 @@ function Minigames:handleDebateAnswer(correct)
 
 	task.delay(0.8, function()
 		if self.activeGame == "debate" then
+			-- Re-enable buttons for next question
+			for _, btn in ipairs(self.debateAnswerBtns) do
+				btn.Active = true
+				btn.AutoButtonColor = false
+			end
 			self:showNextDebateQuestion()
 		end
 	end)

@@ -70,7 +70,7 @@ MafiaSystem.Families = {
 		operations = {
 			{ id = "intimidation", name = "Street Intimidation", emoji = "🤐", risk = 25, reward = { min = 800, max = 3000 }, respect = 8, description = "Shake down kiosks for protection cash.", rankRequired = 1, category = "income" },
 			{ id = "black_market", name = "Black Market Deal", emoji = "🛰️", risk = 35, reward = { min = 2000, max = 9000 }, respect = 15, description = "Move counterfeit goods through the ports.", rankRequired = 1, category = "logistics" },
-			{ id = "cyber", name = "Cyber Crime", emoji = "💻", risk = 30, reward = { min = 2000, max = 20000 }, respect = 15, description = "Deploy a ransomware payload.", rankRequired = 2, category = "tech" },
+			{ id = "cyber", name = "Data Theft", emoji = "💻", risk = 30, reward = { min = 2000, max = 20000 }, respect = 15, description = "Steal valuable business data.", rankRequired = 2, category = "tech" },
 			{ id = "weapons", name = "Arms Dealing", emoji = "🔫", risk = 45, reward = { min = 3000, max = 15000 }, respect = 25, description = "Broker a weapons shipment.", rankRequired = 3, category = "logistics" },
 			-- CRITICAL FIX: Added heist operation so client fallback works!
 			{ id = "heist", name = "Bank Heist", emoji = "🏦", risk = 60, reward = { min = 10000, max = 100000 }, respect = 50, description = "Coordinate a high-stakes bank robbery.", rankRequired = 4, category = "score" },
@@ -161,7 +161,7 @@ MafiaSystem.Families = {
 		},
 		operations = {
 			{ id = "counterfeiting", name = "Counterfeit Bills", emoji = "💷", risk = 25, reward = { min = 1500, max = 6000 }, respect = 10, description = "Print stacks of fake cash.", rankRequired = 1, category = "income" },
-			{ id = "piracy", name = "Software Piracy", emoji = "💾", risk = 20, reward = { min = 2000, max = 10000 }, respect = 8, description = "Duplicate movies and games.", rankRequired = 1, category = "tech" },
+			{ id = "piracy", name = "Bootleg Sales", emoji = "💾", risk = 20, reward = { min = 2000, max = 10000 }, respect = 8, description = "Sell knockoff goods and copies.", rankRequired = 1, category = "tech" },
 			{ id = "loan_sharking", name = "Loan Sharking", emoji = "📉", risk = 30, reward = { min = 3000, max = 12000 }, respect = 15, description = "Collect brutal interest payments.", rankRequired = 2, category = "finance" },
 			{ id = "nightclub_take", name = "Nightclub Takeover", emoji = "🎤", risk = 35, reward = { min = 5000, max = 22000 }, respect = 22, description = "Seize control of a nightclub.", rankRequired = 3, category = "violence" },
 			-- CRITICAL FIX: Added heist operation so client fallback works!

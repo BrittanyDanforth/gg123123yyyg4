@@ -680,8 +680,8 @@ local events = {
 	{
 		id = "ransomware_attack",
 		emoji = "☠️",
-		title = "Ransomware Operation",
-		text = "Your organization wants to deploy ransomware against a hospital. Millions at stake.",
+		title = "Major Data Heist",
+		text = "Your organization wants to steal data from a major corporation. Millions at stake.",
 		category = "career_hacker",
 		weight = 6,
 		minAge = 22,
@@ -691,9 +691,9 @@ local events = {
 		choices = {
 			{
 				index = 1,
-				text = "Deploy the ransomware!",
+				text = "Execute the data heist!",
 				effects = { Happiness = -5 },
-				feedText = "This is dark... but the money...",
+				feedText = "This is risky... but the money...",
 				triggerMinigame = "hacking",
 				minigameOptions = { codes = 5, time = 25 },
 				onResolve = function(state, minigameResult)
@@ -704,25 +704,25 @@ local events = {
 						-- CRITICAL FIX: Clamp stats to valid range (0-100)
 						state.Stats.Happiness = math.max(0, (state.Stats.Happiness or 50) - 10) -- Guilt
 						state.Flags = state.Flags or {}
-						state.Flags.ransomware_criminal = true
+						state.Flags.cyber_criminal = true
 						state.Flags.heat_level = (state.Flags.heat_level or 0) + 5
 						state.Flags.most_wanted = true
 						if state.AddFeed then
-							state:AddFeed("💀 Ransomware deployed. $" .. payout .. " extorted. You're a monster now.")
+							state:AddFeed("💀 Data stolen. $" .. payout .. " earned selling it. You've crossed a line.")
 						end
 					else
 						state.Stats = state.Stats or {}
 						-- CRITICAL FIX: Clamp stats to valid range (0-100)
 						state.Stats.Health = math.max(0, (state.Stats.Health or 50) - 10)
 						if state.AddFeed then
-							state:AddFeed("The ransomware failed. Your reputation takes a hit.")
+							state:AddFeed("The hack failed. Your reputation takes a hit.")
 						end
 					end
 				end,
 			},
 			{
 				index = 2,
-				text = "I won't attack a hospital",
+				text = "This is too risky, pass",
 				effects = { Happiness = 5 },
 				setFlags = { has_ethics = true },
 				feedText = "Even criminals have limits. You refused.",
