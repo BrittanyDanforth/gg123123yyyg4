@@ -5781,13 +5781,11 @@ IntroUI.genderTitleConstraint = safeTextConstraint(IntroUI.genderTitle, 12, 20)
 -- Bonus is AUTOMATICALLY activated when player joins - no click needed!
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- ═══════════════════════════════════════════════════════════════════════════════
--- CRITICAL FIX: Made +25% Income button 10% BIGGER per user request!
--- User: "the +25% income! button 10% bigger"
--- Increased size from 0.90/42 to 0.99/46 (10% bigger)
+-- +25% Income display - sized appropriately per user feedback
 -- ═══════════════════════════════════════════════════════════════════════════════
-IntroUI.bonusPrompt = Instance.new("Frame") -- CHANGED: Frame instead of TextButton
+IntroUI.bonusPrompt = Instance.new("Frame")
 IntroUI.bonusPrompt.Name = "BonusPrompt"
-IntroUI.bonusPrompt.Size = UDim2.new(0.99, 0, 0, 46) -- 10% BIGGER: was 0.90/42, now 0.99/46
+IntroUI.bonusPrompt.Size = UDim2.new(0.79, 0, 0, 36) -- Compact size
 IntroUI.bonusPrompt.BackgroundColor3 = Color3.fromRGB(34, 197, 94) -- Green
 IntroUI.bonusPrompt.BackgroundTransparency = 0
 IntroUI.bonusPrompt.LayoutOrder = 1.5 -- Between title and gender buttons
@@ -5795,7 +5793,7 @@ IntroUI.bonusPrompt.ZIndex = 72
 IntroUI.bonusPrompt.Parent = IntroUI.content
 
 IntroUI.bonusPromptCorner = Instance.new("UICorner")
-IntroUI.bonusPromptCorner.CornerRadius = UDim.new(0, 11) -- Slightly larger corner
+IntroUI.bonusPromptCorner.CornerRadius = UDim.new(0, 9)
 IntroUI.bonusPromptCorner.Parent = IntroUI.bonusPrompt
 
 IntroUI.bonusPromptStroke = Instance.new("UIStroke")
@@ -5808,15 +5806,15 @@ IntroUI.bonusPromptText.Name = "BonusText"
 IntroUI.bonusPromptText.Size = UDim2.fromScale(1, 1)
 IntroUI.bonusPromptText.BackgroundTransparency = 1
 IntroUI.bonusPromptText.Font = F.Title or Enum.Font.GothamBold or Enum.Font.SourceSansBold
-IntroUI.bonusPromptText.TextSize = 18  -- 10% BIGGER: was 16, now 18
+IntroUI.bonusPromptText.TextSize = 14
 IntroUI.bonusPromptText.TextColor3 = Color3.fromRGB(255, 255, 255)
 IntroUI.bonusPromptText.Text = "⭐ +25% Income! Join Group & Like! 💰"
 IntroUI.bonusPromptText.TextScaled = true
 IntroUI.bonusPromptText.ZIndex = 73
 IntroUI.bonusPromptText.Parent = IntroUI.bonusPrompt
 
--- Constrain text scaling - 10% BIGGER range: was 10-18, now 11-20
-IntroUI.bonusPromptTextConstraint = safeTextConstraint(IntroUI.bonusPromptText, 11, 20)
+-- Constrain text scaling
+IntroUI.bonusPromptTextConstraint = safeTextConstraint(IntroUI.bonusPromptText, 9, 16)
 
 -- Add padding to the text
 IntroUI.bonusPromptPadding = Instance.new("UIPadding")
