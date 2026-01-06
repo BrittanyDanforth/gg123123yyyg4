@@ -6823,7 +6823,11 @@ for _, g in ipairs(genderData) do
 	local btnHeight = g.smaller and 34 or 48
 	local btnTextSize = g.smaller and 13 or 18
 	
-	btn.Size = UDim2.new(btnWidth, 0, 0, btnHeight)
+	-- Store original size for stable reset
+	local originalSize = UDim2.new(btnWidth, 0, 0, btnHeight)
+	local hoverSize = UDim2.new(g.smaller and 0.66 or 0.88, 0, 0, g.smaller and 38 or 52)
+	
+	btn.Size = originalSize
 	btn.BackgroundColor3 = g.color
 	btn.Font = F.Title or Enum.Font.GothamBold
 	btn.TextSize = btnTextSize
@@ -6836,16 +6840,28 @@ for _, g in ipairs(genderData) do
 	pill(btn)
 	stroke(btn, 2, 0.5, C.White)
 	
+	-- Store original size as attributes for stable reset
+	btn:SetAttribute("OriginalWidth", btnWidth)
+	btn:SetAttribute("OriginalHeight", btnHeight)
+	
 	-- Text size constraint for mobile - using safe constraint
 	local textConstraint = safeTextConstraint(btn, g.smaller and 9 or 12, g.smaller and 14 or 20)
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Stable hover system - no more stuck buttons!
+	-- User complaint: "hovering gets stuck small or big"
+	-- Solution: Direct size set instead of tweens, always reset to stored original
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isHovered = false
+	
 	btn.MouseEnter:Connect(function()
-		local hoverWidth = g.smaller and 0.66 or 0.88
-		local hoverHeight = g.smaller and 38 or 52
-		tween(btn, TweenInfo.new(0.1), { Size = UDim2.new(hoverWidth, 0, 0, hoverHeight) })
+		isHovered = true
+		btn.Size = hoverSize
 	end)
+	
 	btn.MouseLeave:Connect(function()
-		tween(btn, TweenInfo.new(0.1), { Size = UDim2.new(btnWidth, 0, 0, btnHeight) })
+		isHovered = false
+		btn.Size = originalSize
 	end)
 
 	btn.MouseButton1Click:Connect(function()
@@ -6861,9 +6877,17 @@ for _, g in ipairs(genderData) do
 		end
 		IntroUI.genderTitle.Text = "Where were you born?"
 
+		-- CRITICAL FIX: Reset button size to original before fade transition
+		-- This prevents buttons from staying stuck at hover size
+		btn.Size = originalSize
+		
 		-- Smooth fade transition from gender to country selection
 		for _, genderBtn in ipairs(IntroUI.genderBtns:GetChildren()) do
 			if genderBtn:IsA("TextButton") then
+				-- Reset to original size stored in attribute
+				local origW = genderBtn:GetAttribute("OriginalWidth") or 0.85
+				local origH = genderBtn:GetAttribute("OriginalHeight") or 48
+				genderBtn.Size = UDim2.new(origW, 0, 0, origH)
 				tween(genderBtn, TweenInfo.new(0.15), { BackgroundTransparency = 1, TextTransparency = 1 })
 			end
 		end
@@ -6872,11 +6896,15 @@ for _, g in ipairs(genderData) do
 			IntroUI.genderBtns.Visible = false
 			IntroUI.countryBtns.Visible = true
 
-			-- Reset gender buttons for next time
+			-- Reset gender buttons for next time (size + transparency)
 			for _, genderBtn in ipairs(IntroUI.genderBtns:GetChildren()) do
 				if genderBtn:IsA("TextButton") then
 					genderBtn.BackgroundTransparency = 0
 					genderBtn.TextTransparency = 0
+					-- Ensure size is reset to original
+					local origW = genderBtn:GetAttribute("OriginalWidth") or 0.85
+					local origH = genderBtn:GetAttribute("OriginalHeight") or 48
+					genderBtn.Size = UDim2.new(origW, 0, 0, origH)
 				end
 			end
 
