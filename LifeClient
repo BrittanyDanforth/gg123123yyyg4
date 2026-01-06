@@ -5781,13 +5781,13 @@ IntroUI.genderTitleConstraint = safeTextConstraint(IntroUI.genderTitle, 12, 20)
 -- Bonus is AUTOMATICALLY activated when player joins - no click needed!
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- ═══════════════════════════════════════════════════════════════════════════════
--- CRITICAL FIX: Made +25% Income button BIGGER per user request!
--- User: "the +25% INCOME! JOIN GROUP & LIKE! have it be a bit bigger"
--- Increased size from 30px to 40px height, and text from 11 to 14
+-- CRITICAL FIX: Made +25% Income button 10% BIGGER per user request!
+-- User: "the +25% income! button 10% bigger"
+-- Increased size from 0.90/42 to 0.99/46 (10% bigger)
 -- ═══════════════════════════════════════════════════════════════════════════════
 IntroUI.bonusPrompt = Instance.new("Frame") -- CHANGED: Frame instead of TextButton
 IntroUI.bonusPrompt.Name = "BonusPrompt"
-IntroUI.bonusPrompt.Size = UDim2.new(0.90, 0, 0, 42) -- BIGGER: was 0.85/30, now 0.90/42
+IntroUI.bonusPrompt.Size = UDim2.new(0.99, 0, 0, 46) -- 10% BIGGER: was 0.90/42, now 0.99/46
 IntroUI.bonusPrompt.BackgroundColor3 = Color3.fromRGB(34, 197, 94) -- Green
 IntroUI.bonusPrompt.BackgroundTransparency = 0
 IntroUI.bonusPrompt.LayoutOrder = 1.5 -- Between title and gender buttons
@@ -5795,7 +5795,7 @@ IntroUI.bonusPrompt.ZIndex = 72
 IntroUI.bonusPrompt.Parent = IntroUI.content
 
 IntroUI.bonusPromptCorner = Instance.new("UICorner")
-IntroUI.bonusPromptCorner.CornerRadius = UDim.new(0, 10) -- Slightly larger corner
+IntroUI.bonusPromptCorner.CornerRadius = UDim.new(0, 11) -- Slightly larger corner
 IntroUI.bonusPromptCorner.Parent = IntroUI.bonusPrompt
 
 IntroUI.bonusPromptStroke = Instance.new("UIStroke")
@@ -5808,15 +5808,15 @@ IntroUI.bonusPromptText.Name = "BonusText"
 IntroUI.bonusPromptText.Size = UDim2.fromScale(1, 1)
 IntroUI.bonusPromptText.BackgroundTransparency = 1
 IntroUI.bonusPromptText.Font = F.Title or Enum.Font.GothamBold or Enum.Font.SourceSansBold
-IntroUI.bonusPromptText.TextSize = 16  -- BIGGER: was 11, now 16
+IntroUI.bonusPromptText.TextSize = 18  -- 10% BIGGER: was 16, now 18
 IntroUI.bonusPromptText.TextColor3 = Color3.fromRGB(255, 255, 255)
 IntroUI.bonusPromptText.Text = "⭐ +25% Income! Join Group & Like! 💰"
 IntroUI.bonusPromptText.TextScaled = true
 IntroUI.bonusPromptText.ZIndex = 73
 IntroUI.bonusPromptText.Parent = IntroUI.bonusPrompt
 
--- Constrain text scaling - BIGGER range: was 8-12, now 10-18
-IntroUI.bonusPromptTextConstraint = safeTextConstraint(IntroUI.bonusPromptText, 10, 18)
+-- Constrain text scaling - 10% BIGGER range: was 10-18, now 11-20
+IntroUI.bonusPromptTextConstraint = safeTextConstraint(IntroUI.bonusPromptText, 11, 20)
 
 -- Add padding to the text
 IntroUI.bonusPromptPadding = Instance.new("UIPadding")
@@ -6817,13 +6817,13 @@ local genderData = {
 for _, g in ipairs(genderData) do
 	local btn = Instance.new("TextButton")
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Nonbinary button is smaller per user request!
-	-- User: "make the nonbinary button like a bit smaller"
-	-- Nonbinary: 0.70 width, 38px height vs Regular: 0.85 width, 48px height
+	-- CRITICAL FIX: Nonbinary button is 10% smaller per user request!
+	-- User: "make the nonbinary button like 10% smaller"
+	-- Nonbinary: 0.63 width, 34px height vs Regular: 0.85 width, 48px height
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local btnWidth = g.smaller and 0.70 or 0.85
-	local btnHeight = g.smaller and 38 or 48
-	local btnTextSize = g.smaller and 14 or 18
+	local btnWidth = g.smaller and 0.63 or 0.85
+	local btnHeight = g.smaller and 34 or 48
+	local btnTextSize = g.smaller and 13 or 18
 	
 	btn.Size = UDim2.new(btnWidth, 0, 0, btnHeight)
 	btn.BackgroundColor3 = g.color
@@ -6839,11 +6839,11 @@ for _, g in ipairs(genderData) do
 	stroke(btn, 2, 0.5, C.White)
 	
 	-- Text size constraint for mobile - using safe constraint
-	local textConstraint = safeTextConstraint(btn, g.smaller and 10 or 12, g.smaller and 16 or 20)
+	local textConstraint = safeTextConstraint(btn, g.smaller and 9 or 12, g.smaller and 14 or 20)
 
 	btn.MouseEnter:Connect(function()
-		local hoverWidth = g.smaller and 0.73 or 0.88
-		local hoverHeight = g.smaller and 42 or 52
+		local hoverWidth = g.smaller and 0.66 or 0.88
+		local hoverHeight = g.smaller and 38 or 52
 		tween(btn, TweenInfo.new(0.1), { Size = UDim2.new(hoverWidth, 0, 0, hoverHeight) })
 	end)
 	btn.MouseLeave:Connect(function()
