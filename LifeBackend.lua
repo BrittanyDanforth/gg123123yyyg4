@@ -728,7 +728,17 @@ function LifeBackend:validateStateConsistency(state)
 	local age = state.Age or 0
 	
 	-- ═══════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: GOD MODE EXCEPTION - Allow multiple premium paths!
+	-- User feedback: "GODMODE IS SUPPOSED TO LET YOU BE ROYALTY AND MAFIA"
+	-- God Mode users can be royalty + mafia + celebrity all at once!
+	-- ═══════════════════════════════════════════════════════════════════════
+	local hasGodMode = flags.god_mode_gamepass or flags.god_mode or 
+		(state.GamepassOwnership and state.GamepassOwnership.godMode) or
+		(state.GodModeState and state.GodModeState.enabled)
+	
+	-- ═══════════════════════════════════════════════════════════════════════
 	-- FIX #1: PREMIUM PATH MUTEX - Only ONE premium path can be active
+	-- EXCEPTION: God Mode users can have multiple paths!
 	-- ═══════════════════════════════════════════════════════════════════════
 	local isRoyalty = flags.is_royalty or flags.royal_birth or (state.RoyalState and state.RoyalState.isRoyal)
 	local isInMob = flags.in_mob or (state.MobState and state.MobState.inMob)
@@ -740,7 +750,8 @@ function LifeBackend:validateStateConsistency(state)
 	if isFamous then activePaths = activePaths + 1 end
 	
 	-- If multiple paths are active, use primary_wish_type to determine which to keep
-	if activePaths > 1 then
+	-- CRITICAL FIX: SKIP for God Mode users - they can have all paths!
+	if activePaths > 1 and not hasGodMode then
 		-- CRITICAL FIX: Rate-limit warning logs to prevent spam
 		local playerId = state.PlayerId or state.Name or "unknown"
 		local now = os.clock()

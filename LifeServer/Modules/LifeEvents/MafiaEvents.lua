@@ -33,10 +33,39 @@ local function isInMob(state)
 end
 
 local function isMadeMan(state)
-	return state.Flags and state.Flags.initiated == true
+	-- CRITICAL FIX: Check both MobState AND Flags for made member status!
+	-- MobState.rankIndex >= 2 means promoted past associate (made member)
+	-- Flags.initiated and Flags.made_member are the flag-based checks
+	
+	-- First check MobState (authoritative source for rank)
+	local mobState = state.MobState
+	if mobState and mobState.inMob and mobState.rankIndex then
+		-- Rank 2+ means promoted past associate (made member)
+		return mobState.rankIndex >= 2
+	end
+	
+	-- Fallback to flags (for backwards compatibility)
+	if not state.Flags then return false end
+	return state.Flags.initiated == true or state.Flags.made_member == true
 end
 
 local function getMobRank(state)
+	-- CRITICAL FIX: Check both Flags AND MobState for rank!
+	-- MafiaSystem uses MobState.rankIndex but events use Flags
+	-- This ensures both systems work together properly
+	
+	-- First check MobState (authoritative source)
+	local mobState = state.MobState
+	if mobState and mobState.inMob and mobState.rankIndex then
+		local rankIndex = mobState.rankIndex
+		if rankIndex >= 5 then return "boss" end
+		if rankIndex == 4 then return "underboss" end
+		if rankIndex == 3 then return "capo" end
+		if rankIndex == 2 then return "soldier" end
+		return "associate"
+	end
+	
+	-- Fallback to flags (for backwards compatibility)
 	if not state.Flags then return "none" end
 	if state.Flags.mob_boss then return "boss" end
 	if state.Flags.mob_underboss then return "underboss" end
@@ -47,6 +76,16 @@ local function getMobRank(state)
 end
 
 local function getMobRespect(state)
+	-- CRITICAL FIX: Check both MobState AND Flags for respect!
+	-- MobState.respect is the authoritative source, Flags is fallback
+	
+	-- First check MobState (authoritative source)
+	local mobState = state.MobState
+	if mobState and mobState.inMob and mobState.respect then
+		return mobState.respect
+	end
+	
+	-- Fallback to flags (for backwards compatibility)
 	if not state.Flags then return 0 end
 	return state.Flags.mob_respect or 0
 end
@@ -255,10 +294,13 @@ MafiaEvents.LifeEvents = {
 		isMafiaOnly = true,
 		oneTime = true, -- CRITICAL FIX: Only once!
 		maxOccurrences = 1,
+		cooldown = 99, -- CRITICAL FIX: Never repeat after once
 		conditions = { 
-			requiresFlags = { in_mob = true },
+			requiresFlags = { in_mob = true, mafia_gamepass = true },
 			blockedFlags = { initiated = true, initiation_completed = true, mob_enemy = true },
 		},
+		-- CRITICAL FIX #INIT-1: Eligibility check ensures player is actually in mob
+		eligibility = function(state) return isInMob(state) and not isMadeMan(state) end,
 		choices = {
 			{
 				text = "Beat up someone who owes money",
@@ -312,9 +354,11 @@ MafiaEvents.LifeEvents = {
 		-- CRITICAL FIX: Also use top-level blockedByFlags for extra safety
 		blockedByFlags = { made_member = true, blood_oath_taken = true, mob_fugitive = true, sworn_oath = true },
 		conditions = { 
-			requiresFlags = { in_mob = true, initiated = true },
+			requiresFlags = { in_mob = true, initiated = true, mafia_gamepass = true },
 			blockedFlags = { made_member = true, blood_oath_taken = true, mob_fugitive = true },
 		},
+		-- CRITICAL FIX #OATH-1: Ensure player is in mob AND initiated AND not already made
+		-- User complaint: "blood oath pops up even though I been in mafia for awhile"
 		-- CRITICAL FIX: Double-check with eligibility function
 		eligibility = function(state)
 			local flags = state.Flags or {}

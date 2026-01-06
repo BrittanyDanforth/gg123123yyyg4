@@ -813,6 +813,15 @@ function MafiaSystem:joinFamily(lifeState, familyId)
 	lifeState.Flags.mafia_gamepass = true  -- CRITICAL: Mark they have gamepass
 	lifeState.Flags.primary_wish_type = "mafia"  -- CRITICAL: Set primary wish type
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #RANK-FLAGS-INIT: Set initial rank flag for new members!
+	-- MafiaEvents.lua uses getMobRank() which checks these flags for eligibility
+	-- Without this, events checking for rank requirements would fail incorrectly
+	-- User complaint: "mafia events pop up randomly, doesn't progress nicely"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	lifeState.Flags.mob_associate = true
+	lifeState.Flags.mob_respect = 0
+	
 	return true, "You've joined " .. family.name .. " as a " .. family.ranks[1].name .. "!"
 end
 
@@ -854,6 +863,17 @@ function MafiaSystem:leaveFamily(lifeState)
 		lifeState.Flags.mafia_member = nil
 		lifeState.Flags.primary_wish_type = nil  -- Clear primary wish
 		-- NOTE: Keep mafia_gamepass - they still own it, can rejoin later
+		
+		-- CRITICAL FIX #RANK-FLAGS-CLEAR: Clear rank flags when leaving mafia!
+		-- Prevents mafia events from firing after player left the family
+		lifeState.Flags.mob_associate = nil
+		lifeState.Flags.mob_soldier = nil
+		lifeState.Flags.mob_capo = nil
+		lifeState.Flags.mob_underboss = nil
+		lifeState.Flags.mob_boss = nil
+		lifeState.Flags.mob_respect = nil
+		lifeState.Flags.made_member = nil
+		lifeState.Flags.initiated = nil
 	end
 	
 	return true, "You've left " .. family.name .. ". Watch your back...", consequences
@@ -1044,6 +1064,40 @@ function MafiaSystem:checkRankUp(lifeState)
 		mobState.rankLevel = mobState.rankIndex
 		mobState.rankName = nextRank.name
 		mobState.rankEmoji = nextRank.emoji
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #RANK-FLAGS: Sync rank flags for MafiaEvents eligibility checks!
+		-- MafiaEvents.lua uses flags like mob_boss, mob_underboss, mob_capo, mob_soldier
+		-- to determine which events can fire. These MUST be set when rank changes!
+		-- User complaint: "mafia events pop up randomly, doesn't progress nicely"
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local flags = lifeState.Flags or {}
+		lifeState.Flags = flags
+		
+		-- Clear old rank flags
+		flags.mob_associate = nil
+		flags.mob_soldier = nil
+		flags.mob_capo = nil
+		flags.mob_underboss = nil
+		flags.mob_boss = nil
+		
+		-- Set new rank flag based on rank level
+		local rankId = nextRank.id or ""
+		if rankId:find("boss") or rankId:find("oyabun") or rankId:find("pakhan") or rankId:find("dragonhead") or rankId:find("jefe") then
+			flags.mob_boss = true
+		elseif rankId:find("underboss") or rankId:find("wakagashira") or rankId:find("brigadier") or rankId:find("incense") or rankId:find("segundo") then
+			flags.mob_underboss = true
+		elseif rankId:find("capo") or rankId:find("shateigashira") or rankId:find("authority") or rankId:find("vanguard") or rankId:find("teniente") then
+			flags.mob_capo = true
+		elseif rankId:find("soldier") or rankId:find("wakashu") or rankId:find("bratok") or rankId:find("fortyNiner") or rankId:find("sicario") then
+			flags.mob_soldier = true
+		else
+			flags.mob_associate = true
+		end
+		
+		-- Set mob_respect flag for MafiaEvents eligibility
+		flags.mob_respect = mobState.respect
+		
 		return string.format(
 			"🎉 You've been promoted to %s %s!",
 			nextRank.emoji,

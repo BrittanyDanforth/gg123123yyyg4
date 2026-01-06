@@ -5461,8 +5461,12 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 	-- User feedback: "GODMODE IS SUPPOSED TO LET YOU BE ROYALTY AND MAFIA IF U WANT AT SAME TIME"
 	-- Only clear conflicting states for non-God-Mode players
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local hasGodMode = flags.god_mode or flags.godmode_owner or 
-		(state.GamepassOwnership and state.GamepassOwnership.GOD_MODE)
+	-- CRITICAL FIX: Consistent GodMode detection across all files!
+	-- Check ALL possible GodMode flags for consistency with LifeBackend.lua
+	local hasGodMode = flags.god_mode_gamepass or flags.god_mode or flags.godmode_owner or 
+		(state.GamepassOwnership and state.GamepassOwnership.GOD_MODE) or
+		(state.GamepassOwnership and state.GamepassOwnership.godMode) or
+		(state.GodModeState and state.GodModeState.enabled)
 	
 	-- Check if player just became royalty through this event
 	-- CRITICAL FIX: Only run conflict resolution ONCE per state change to prevent spam
@@ -5479,8 +5483,9 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 			-- God Mode: Allow both! Just log once for debugging
 			flags._godmode_dual_logged = true
 		end
-		-- Ensure primary_wish_type is correct
-		if flags.primary_wish_type ~= "royalty" then
+		-- Ensure primary_wish_type is correct for non-GodMode
+		-- CRITICAL FIX: GodMode users can have multiple paths, so don't override their primary_wish_type
+		if not hasGodMode and flags.primary_wish_type ~= "royalty" then
 			flags.primary_wish_type = "royalty"
 		end
 		-- Update housing to palace
@@ -5510,16 +5515,17 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		elseif hasGodMode and (flags.is_royalty or state.RoyalState) and not flags._godmode_dual_logged then
 			flags._godmode_dual_logged = true
 		end
-		-- Clear conflicting celebrity state (only once)
-		if flags.fame_career and not flags.mob_fame and not flags._mafia_fame_conflict_resolved then
+		-- Clear conflicting celebrity state (only once) - SKIP for GodMode
+		if not hasGodMode and flags.fame_career and not flags.mob_fame and not flags._mafia_fame_conflict_resolved then
 			if not (state.FameState and state.FameState.careerPath == "crime_boss") then
 				flags._mafia_fame_conflict_resolved = true
 				flags.fame_career = nil
 				flags.is_famous = nil
 			end
 		end
-		-- Ensure primary_wish_type is correct
-		if flags.primary_wish_type ~= "mafia" then
+		-- Ensure primary_wish_type is correct for non-GodMode
+		-- CRITICAL FIX: GodMode users can have multiple paths, so don't override their primary_wish_type
+		if not hasGodMode and flags.primary_wish_type ~= "mafia" then
 			flags.primary_wish_type = "mafia"
 		end
 	end
