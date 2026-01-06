@@ -2711,7 +2711,8 @@ PremiumIntegratedEvents.events = {
 		tags = { "royalty", "proposal", "marriage", "fairy_tale" },
 
 		requiresFlags = { dating_royalty = true, royal_romance = true },
-		blockedFlags = { married = true, is_royalty = true },
+		-- CRITICAL FIX: Block ALL conflicting premium paths to prevent state corruption!
+		blockedFlags = { married = true, is_royalty = true, in_mob = true, fame_career = true, is_famous = true, in_prison = true },
 		requiresGamepass = "ROYALTY",
 
 		choices = {

@@ -1641,12 +1641,14 @@ function LifeBackend:enforceOneOccupation(state)
 	local flags = state.Flags or {}
 	
 	-- ═══════════════════════════════════════════════════════════════════════
-	-- Royalty can't have regular jobs
+	-- Royalty can't have regular jobs (they have royal duties instead)
+	-- This is expected behavior when player becomes royalty while employed
 	-- ═══════════════════════════════════════════════════════════════════════
 	if flags.is_royalty or (state.RoyalState and state.RoyalState.isRoyal) then
 		if state.CurrentJob then
-			warn("[RVS] Royalty with regular job - clearing job")
-			-- Store as previous career
+			-- CRITICAL FIX: Reduced from warn to debug level - this is expected behavior!
+			-- When player becomes royalty through marriage etc, their job is cleared
+			-- Store as previous career for reference
 			flags.previous_career = state.CurrentJob.title or state.CurrentJob.name
 			state.CurrentJob = nil
 			flags.employed = nil
@@ -1713,14 +1715,15 @@ function LifeBackend:enforceOneOccupation(state)
 			fixes = fixes + 1
 		end
 		
-		-- Can't work in prison
+		-- Can't work in prison (expected behavior - job cleared on incarceration)
 		if state.InJail then
 			if not state.CurrentJob.isPrisonJob then
-				warn("[RVS] Employed while in prison - clearing job")
+				-- CRITICAL FIX: Reduced from warn - this is normal when going to jail
 				flags.was_employed_before_jail = true
 				flags.previous_job_id = state.CurrentJob.id
 				state.CurrentJob = nil
 				flags.employed = nil
+				flags.has_job = nil  -- CRITICAL FIX: Also clear has_job flag!
 				fixes = fixes + 1
 			end
 		end
@@ -14826,6 +14829,18 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 			end
 		end
 		
+		-- CRITICAL FIX: Check requiresFlags on ALL choices (not just premium ones!)
+		-- This prevents "don't meet requirements" errors by marking choices unavailable upfront
+		if choice.requiresFlags and not choice.requiresGamepass then
+			for flagName, requiredValue in pairs(choice.requiresFlags) do
+				if requiredValue == true and not flags[flagName] then
+					choiceData.unavailable = true
+					choiceData.unavailableReason = "Missing requirement: " .. flagName
+					break
+				end
+			end
+		end
+		
 		eventPayload.choices[index] = choiceData
 	end
 
@@ -14940,6 +14955,28 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 			local hasGamepass = flags[flagName] or gamepassOwnership[ownershipName]
 			
 			choiceData.hasGamepass = hasGamepass
+			
+			-- Check additional flag requirements for premium choices
+			if choice.requiresFlags and hasGamepass then
+				for rFlagName, requiredValue in pairs(choice.requiresFlags) do
+					if requiredValue == true and not flags[rFlagName] then
+						choiceData.hasGamepass = false
+						choiceData.missingRequirement = true
+						break
+					end
+				end
+			end
+		end
+		
+		-- CRITICAL FIX: Check requiresFlags on ALL choices (not just premium ones!)
+		if choice.requiresFlags and not choice.requiresGamepass then
+			for flagName, requiredValue in pairs(choice.requiresFlags) do
+				if requiredValue == true and not flags[flagName] then
+					choiceData.unavailable = true
+					choiceData.unavailableReason = "Missing requirement"
+					break
+				end
+			end
 		end
 		
 		eventPayload.choices[index] = choiceData

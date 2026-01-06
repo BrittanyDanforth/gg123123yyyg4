@@ -1878,7 +1878,10 @@ local showBabyNamingPopup -- Forward declaration
 					babyNamingVisible = false
 					inp.Text = ""
 					err.Text = ""
-					addFeedEntry("👶 Welcome " .. (res.name or name) .. " to the family! 🎉")
+					-- CRITICAL FIX: Check if addFeedEntry exists before calling (defined later in script)
+					if addFeedEntry and type(addFeedEntry) == "function" then
+						addFeedEntry("👶 Welcome " .. (res.name or name) .. " to the family! 🎉")
+					end
 				else
 					err.Text = "❌ " .. ((res and res.message) or "Try again!")
 				end

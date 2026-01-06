@@ -1151,6 +1151,8 @@ RelationshipsExpanded.events = {
 		category = "romance",
 		tags = { "royalty", "fairy_tale", "romance", "prince", "princess" },
 		weight = 5,
+		-- CRITICAL FIX: Block players who are already on a premium path to prevent conflicts!
+		blockedByFlags = { in_mob = true, fame_career = true, is_famous = true, is_royalty = true, in_prison = true },
 		
 		-- CRITICAL: This is the fairy tale event!
 		choices = {
@@ -1234,6 +1236,8 @@ RelationshipsExpanded.events = {
 		oneTime = true,
 		maxOccurrences = 1,
 		requiresFlags = { dating_royalty = true, royal_romance = true },
+		-- CRITICAL FIX: Block players who are already on a conflicting premium path!
+		blockedByFlags = { in_mob = true, fame_career = true, is_famous = true, is_royalty = true, in_prison = true },
 		stage = STAGE,
 		ageBand = "adult",
 		category = "romance",

@@ -600,8 +600,12 @@ function StoryPathsScreen:createActivePathView(path)
 
 	-- Current stage
 	local progress = self:getPathProgress(path.id)
-	local stageIdx = math.clamp(progress + 1, 1, #path.stages)
-	local currentStage = path.stages[stageIdx]
+	-- CRITICAL FIX: Ensure path.stages exists and has entries before accessing
+	local stageIdx = 1
+	if path.stages and #path.stages > 0 then
+		stageIdx = math.clamp(progress + 1, 1, #path.stages)
+	end
+	local currentStage = path.stages and path.stages[stageIdx]
 
 	local stageLabel = Instance.new("TextLabel")
 	stageLabel.Size = UDim2.new(0.6, 0, 0, 22)
@@ -612,7 +616,8 @@ function StoryPathsScreen:createActivePathView(path)
 	stageLabel.TextColor3 = C.White
 	stageLabel.TextTransparency = 0.2
 	stageLabel.TextXAlignment = Enum.TextXAlignment.Left
-	stageLabel.Text = currentStage.emoji .. " " .. currentStage.name
+	-- CRITICAL FIX: Add nil check to prevent "attempt to index nil with 'emoji'" error
+	stageLabel.Text = (currentStage and currentStage.emoji or "📜") .. " " .. (currentStage and currentStage.name or "Loading...")
 	stageLabel.ZIndex = 83
 	stageLabel.Parent = headerCard
 
