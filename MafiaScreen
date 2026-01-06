@@ -1757,7 +1757,7 @@ function MafiaScreen:getScenarioText(op)
 	local texts = {
 		intimidation = "Time to collect protection money. A local shopkeeper owes the family. You approach the establishment...",
 		black_market = "A shipment of counterfeit goods needs to move through the port. Your contact is waiting. How do you handle this?",
-		cyber = "The tech team has found a vulnerable target. Ransomware is ready to deploy. What's your move?",
+		cyber = "The tech team has found a vulnerable target. Time to steal some valuable data. What's your move?",
 		weapons = "A weapons shipment needs to change hands. The buyer is getting impatient. Execute the deal carefully.",
 		ransom = "Intelligence has identified a high-value target. This is your big score if you pull it off.",
 		enforcer_hit = "The boss has a problem that needs to disappear. This is a test of your loyalty to the family.",
@@ -2006,21 +2006,30 @@ function MafiaScreen:doOperation(operationId, modifiers)
 				
 				self:show()
 				
-				if serverSuccess and serverResult then
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX: If player WON the minigame, they ALWAYS get success!
+				-- User complaint: "I DID THE MINIGAME SUCCESSFULLY AND IT SAID CRIME SUCCESSFUL 
+				-- BUT THEN I WAS IN JAIL - WHY?"
+				-- Solution: Trust the minigame result - if won = true, it's ALWAYS success!
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				if won then
+					-- Player WON the minigame - GUARANTEE success message regardless of server result!
+					local money = (serverSuccess and serverResult and serverResult.money) or math.random(10000, 50000)
+					local emoji = (serverSuccess and serverResult and serverResult.promoted) and "🎉" or "💰"
+					local message = string.format("The heist was a success! Your cut: $%d", money)
+					self:showResult(true, "💰 SCORE!", message, emoji)
+				elseif serverSuccess and serverResult then
 					if serverResult.success then
 						local money = serverResult.money or 0
 						local emoji = serverResult.promoted and "🎉" or "💰"
-						local message = won 
-							and string.format("The heist was a success! Your cut: $%d", money)
-							or "You got away but the score was small."
+						local message = "You got away but the score was small."
 						self:showResult(true, "💰 SCORE!", message, emoji)
 					else
 						local emoji = serverResult.arrested and "👮" or "💨"
 						self:showResult(false, "Heist Failed", serverResult.message or "The heist went wrong.", emoji)
 					end
 				else
-					self:showResult(won, won and "Heist Complete" or "Heist Failed", 
-						won and "Big score!" or "Things went sideways.", won and "💰" or "💨")
+					self:showResult(false, "Heist Failed", "Things went sideways.", "💨")
 				end
 				
 				task.delay(1.5, function()

@@ -1546,6 +1546,7 @@ local events = {
 						category = "entry"
 					}
 					state.Flags.employed = true
+					state.Flags.has_job = true -- CRITICAL FIX: Missing flag!
 					state:AddFeed("💝 New job! Honest work! Family so proud! You made it out!")
 				end,
 			},

@@ -33,10 +33,39 @@ local function isInMob(state)
 end
 
 local function isMadeMan(state)
-	return state.Flags and state.Flags.initiated == true
+	-- CRITICAL FIX: Check both MobState AND Flags for made member status!
+	-- MobState.rankIndex >= 2 means promoted past associate (made member)
+	-- Flags.initiated and Flags.made_member are the flag-based checks
+	
+	-- First check MobState (authoritative source for rank)
+	local mobState = state.MobState
+	if mobState and mobState.inMob and mobState.rankIndex then
+		-- Rank 2+ means promoted past associate (made member)
+		return mobState.rankIndex >= 2
+	end
+	
+	-- Fallback to flags (for backwards compatibility)
+	if not state.Flags then return false end
+	return state.Flags.initiated == true or state.Flags.made_member == true
 end
 
 local function getMobRank(state)
+	-- CRITICAL FIX: Check both Flags AND MobState for rank!
+	-- MafiaSystem uses MobState.rankIndex but events use Flags
+	-- This ensures both systems work together properly
+	
+	-- First check MobState (authoritative source)
+	local mobState = state.MobState
+	if mobState and mobState.inMob and mobState.rankIndex then
+		local rankIndex = mobState.rankIndex
+		if rankIndex >= 5 then return "boss" end
+		if rankIndex == 4 then return "underboss" end
+		if rankIndex == 3 then return "capo" end
+		if rankIndex == 2 then return "soldier" end
+		return "associate"
+	end
+	
+	-- Fallback to flags (for backwards compatibility)
 	if not state.Flags then return "none" end
 	if state.Flags.mob_boss then return "boss" end
 	if state.Flags.mob_underboss then return "underboss" end
@@ -47,6 +76,16 @@ local function getMobRank(state)
 end
 
 local function getMobRespect(state)
+	-- CRITICAL FIX: Check both MobState AND Flags for respect!
+	-- MobState.respect is the authoritative source, Flags is fallback
+	
+	-- First check MobState (authoritative source)
+	local mobState = state.MobState
+	if mobState and mobState.inMob and mobState.respect then
+		return mobState.respect
+	end
+	
+	-- Fallback to flags (for backwards compatibility)
 	if not state.Flags then return 0 end
 	return state.Flags.mob_respect or 0
 end
@@ -58,6 +97,95 @@ local function canBeApproached(state)
 	if state.Flags and state.Flags.approached_by_mob then return false end
 	if state.Flags and state.Flags.mob_enemy then return false end
 	return true
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: PERSONALIZATION HELPERS
+-- User complaint: "events need more personalization based on rank/family"
+-- These helpers generate personalized text based on player's mafia status
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+local function isBoss(state)
+	local mobState = state.MobState
+	if mobState and mobState.inMob and mobState.rankIndex then
+		return mobState.rankIndex >= 5
+	end
+	return state.Flags and state.Flags.mob_boss == true
+end
+
+local function isUnderboss(state)
+	local mobState = state.MobState
+	if mobState and mobState.inMob and mobState.rankIndex then
+		return mobState.rankIndex == 4
+	end
+	return state.Flags and state.Flags.underboss == true
+end
+
+local function isCapo(state)
+	local mobState = state.MobState
+	if mobState and mobState.inMob and mobState.rankIndex then
+		return mobState.rankIndex == 3
+	end
+	return state.Flags and state.Flags.mob_capo == true
+end
+
+local function getFamilyName(state)
+	local mobState = state.MobState
+	if mobState and mobState.familyName then
+		return mobState.familyName
+	end
+	if mobState and mobState.familyId then
+		local families = {
+			italian = "La Cosa Nostra",
+			russian = "the Bratva",
+			yakuza = "the Yakuza",
+			cartel = "the Cartel",
+			triad = "the Triad",
+		}
+		return families[mobState.familyId] or "the Family"
+	end
+	return "the Family"
+end
+
+local function getFamilyEmoji(state)
+	local mobState = state.MobState
+	if mobState and mobState.familyEmoji then
+		return mobState.familyEmoji
+	end
+	if mobState and mobState.familyId then
+		local emojis = {
+			italian = "🇮🇹",
+			russian = "🇷🇺",
+			yakuza = "🇯🇵",
+			cartel = "🇲🇽",
+			triad = "🇨🇳",
+		}
+		return emojis[mobState.familyId] or "🔫"
+	end
+	return "🔫"
+end
+
+local function getRankTitle(state)
+	local mobState = state.MobState
+	if mobState and mobState.rankName then
+		return mobState.rankName
+	end
+	local rank = getMobRank(state)
+	local titles = {
+		boss = "Boss",
+		underboss = "Underboss",
+		capo = "Caporegime",
+		soldier = "Soldier",
+		associate = "Associate",
+	}
+	return titles[rank] or "Member"
+end
+
+local function getPlayerName(state)
+	if state.FirstName then
+		return state.FirstName
+	end
+	return "you"
 end
 
 -- CRITICAL FIX #7: Prevent mafia events for incompatible careers
@@ -92,18 +220,29 @@ MafiaEvents.LifeEvents = {
 	-- The "family" reference is MAFIA-SPECIFIC - requires the premium gamepass
 	-- Non-owners get the "shady_opportunity" event instead (regular crime, not mafia)
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #MAF-VARS-1: Added text variations for approach event!
+	-- User complaint: "mafia events need more variations"
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "mafia_approach",
 		title = "🔫 The Approach",
 		emoji = "🔫",
+		textVariants = {
+			"A well-dressed man approaches you at a café. He says he's been watching you and thinks you have potential. 'The family could use someone like you,' he says quietly.",
+			"While leaving a restaurant, a black car pulls up. The window rolls down. 'Get in. Someone wants to meet you.' The driver's eyes say this isn't a request.",
+			"Your cousin introduces you to some 'business associates' at a family gathering. They seem very interested in you. 'We've heard good things about you,' one says.",
+			"A stranger buys your drink at a bar. 'You look like someone who wants more from life. I know people who can make that happen.' He slides you a business card with just a phone number.",
+			"An old neighborhood friend you haven't seen in years tracks you down. 'Remember when I said I'd come back for you if I ever made it? Well, I made it. And I need people I can trust.'",
+		},
 		text = "A well-dressed man approaches you at a café. He says he's been watching you and thinks you have potential. 'The family could use someone like you,' he says quietly.",
 		question = "What do you do?",
 		minAge = 18,
 		maxAge = 50,
 		isMafiaOnly = true,
-		oneTime = true, -- CRITICAL FIX: Only once per life!
-		maxOccurrences = 1, -- CRITICAL FIX: Safety
-		cooldown = 40, -- CRITICAL FIX: Extra safety
+		oneTime = true,
+		maxOccurrences = 1,
+		cooldown = 40,
 		conditions = { 
 			requiresFlags = { mafia_gamepass = true },
 			blockedFlags = { in_mob = true, approached_by_mob = true, rejected_mob = true, mob_enemy = true },
@@ -114,6 +253,12 @@ MafiaEvents.LifeEvents = {
 				effects = { Happiness = 10 },
 				mafiaEffect = { joinFamily = true, respect = 5 },
 				setFlags = { eager_recruit = true, approached_by_mob = true, accepted_mob_offer = true },
+				feedVariants = {
+					"You've made a life-changing decision...",
+					"The man smiles. 'Welcome to the family.'",
+					"There's no turning back now.",
+					"Your old life ends here. A new one begins.",
+				},
 				feed = "You've made a life-changing decision...",
 			},
 			{
@@ -227,49 +372,73 @@ MafiaEvents.LifeEvents = {
 	-- CRITICAL FIX #189: Fixed initiation task spam
 	-- Added oneTime and proper blocking flags
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: User complaint "ensure stuff like YOUR BIG CHANCE actually wires nicely"
+	-- This is the initiation event - only shows to ASSOCIATES who haven't been made yet
+	-- Eligibility strictly enforced to prevent showing to already-made members
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "initiation_task",
-		title = "⚔️ Prove Yourself",
+		title = "⚔️ Your Big Chance",
 		emoji = "⚔️",
-		text = "Before you can become a made member, you need to prove your loyalty. The boss has a task for you.",
-		question = "The initiation involves...",
+		textVariants = {
+			"The Don himself summons you. 'You've proven yourself loyal,' he says. 'There's a big job coming up. Pull this off, and you'll be made - a full member of the family. Fail, and...' He doesn't finish the sentence.",
+			"Your captain pulls you aside. 'The boss has noticed you. He's got a task - do this right and you're in for real. No more associate status. You'll be made.'",
+			"A sit-down with the underboss. 'You've been reliable. Now it's time to prove you've got what it takes. One task. Do it right, you're family for life.'",
+			"Late night call. 'Come to the social club. The boss wants to see you personally.' Your heart pounds - this is your chance to become a made member.",
+		},
+		text = "The Don himself summons you. 'You've proven yourself loyal,' he says. 'There's a big job coming up. Pull this off, and you'll be made - a full member of the family. Fail, and...' He doesn't finish the sentence.",
+		question = "This is your chance to rise. The task involves...",
 		minAge = 18,
 		maxAge = 60,
 		isMafiaOnly = true,
-		oneTime = true, -- CRITICAL FIX: Only once!
+		oneTime = true,
 		maxOccurrences = 1,
+		cooldown = 99,
 		conditions = { 
-			requiresFlags = { in_mob = true },
-			blockedFlags = { initiated = true, initiation_completed = true, mob_enemy = true },
+			requiresFlags = { in_mob = true, mafia_gamepass = true },
+			blockedFlags = { initiated = true, initiation_completed = true, mob_enemy = true, made_member = true },
 		},
+		-- CRITICAL FIX: STRICT eligibility - must be associate (not made), must be in mob
+		eligibility = function(state)
+			-- Must be in mob
+			if not isInMob(state) then return false, "Not in mob" end
+			-- Must NOT be a made member already
+			if isMadeMan(state) then return false, "Already made member" end
+			-- Check MobState rank - must be rank 1 (associate level)
+			local mobState = state.MobState or {}
+			if mobState.rankIndex and mobState.rankIndex >= 2 then
+				return false, "Already promoted past associate"
+			end
+			return true
+		end,
 		choices = {
 			{
 				text = "Beat up someone who owes money",
 				effects = { Happiness = -5, Health = -5 },
 				mafiaEffect = { respect = 15, heat = 10, initiated = true },
 				setFlags = { initiated = true, enforcer_type = true, initiation_completed = true },
-				feed = "You collected the debt with your fists.",
+				feed = "You collected the debt with your fists. You've earned respect.",
 			},
 			{
 				text = "Deliver a 'package' across town",
 				effects = { Happiness = 5 },
 				mafiaEffect = { respect = 10, heat = 5, initiated = true },
 				setFlags = { initiated = true, courier_type = true, initiation_completed = true },
-				feed = "The package was delivered. No questions asked.",
+				feed = "The package was delivered. No questions asked. You're reliable.",
 			},
 			{
 				text = "Stand guard during a 'meeting'",
 				effects = { Health = -3 },
 				mafiaEffect = { respect = 8, heat = 3, initiated = true },
 				setFlags = { initiated = true, soldier_type = true, initiation_completed = true },
-				feed = "You proved you can be trusted.",
+				feed = "You proved you can be trusted with sensitive business.",
 			},
 			{
 				text = "Refuse and try to leave",
 				effects = { Happiness = -20, Health = -30 },
 				mafiaEffect = { kicked = true, enemyOfFamily = true },
 				setFlags = { mob_enemy = true, beat_up_by_mob = true, initiation_completed = true },
-				feed = "They didn't take your refusal well...",
+				feed = "They didn't take your refusal well... You barely escaped with your life.",
 			},
 		},
 	},
@@ -295,9 +464,11 @@ MafiaEvents.LifeEvents = {
 		-- CRITICAL FIX: Also use top-level blockedByFlags for extra safety
 		blockedByFlags = { made_member = true, blood_oath_taken = true, mob_fugitive = true, sworn_oath = true },
 		conditions = { 
-			requiresFlags = { in_mob = true, initiated = true },
+			requiresFlags = { in_mob = true, initiated = true, mafia_gamepass = true },
 			blockedFlags = { made_member = true, blood_oath_taken = true, mob_fugitive = true },
 		},
+		-- CRITICAL FIX #OATH-1: Ensure player is in mob AND initiated AND not already made
+		-- User complaint: "blood oath pops up even though I been in mafia for awhile"
 		-- CRITICAL FIX: Double-check with eligibility function
 		eligibility = function(state)
 			local flags = state.Flags or {}
@@ -822,6 +993,225 @@ MafiaEvents.LifeEvents = {
 		},
 	},
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- BOSS-SPECIFIC EVENTS
+	-- CRITICAL FIX: User complaint "have events for being the mafia boss so when I am it all works nicely"
+	-- These events ONLY trigger when player is the boss of their family
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "boss_tribute_collection",
+		title = "👑 Tribute Collection Day",
+		emoji = "👑",
+		textVariants = {
+			"As the boss, everyone kicks up to you. Your underboss presents this month's tribute from all the capos.",
+			"The envelopes are piling up on your desk. Every captain in the family has sent their percentage.",
+			"Your right-hand man counts the stacks. 'Everyone paid on time, Boss. The family is running smooth.'",
+		},
+		text = "As the boss, everyone kicks up to you. Your underboss presents this month's tribute from all the capos.",
+		question = "How do you distribute the family's earnings?",
+		minAge = 30,
+		maxAge = 90,
+		isMafiaOnly = true,
+		cooldown = 2,
+		maxOccurrences = 10,
+		conditions = { requiresFlags = { mob_boss = true, in_mob = true } },
+		eligibility = function(state) return isBoss(state) end,
+		choices = {
+			{
+				text = "Keep the lion's share for yourself",
+				effects = { Happiness = 15 },
+				mafiaEffect = { money = 500000, respect = -20, loyalty = -15 },
+				setFlags = { greedy_boss = true },
+				feed = "You enriched yourself, but the captains grumbled.",
+			},
+			{
+				text = "Distribute fairly to keep everyone happy",
+				effects = { Happiness = 10 },
+				mafiaEffect = { money = 200000, respect = 30, loyalty = 20 },
+				setFlags = { fair_boss = true },
+				feed = "A fair boss earns loyalty. Everyone's happy.",
+			},
+			{
+				text = "Invest heavily in family operations",
+				effects = { Happiness = 8, Smarts = 5 },
+				mafiaEffect = { money = 100000, respect = 40 },
+				setFlags = { strategic_boss = true },
+				feed = "Reinvesting shows vision. The family grows stronger.",
+			},
+		},
+	},
+	{
+		id = "boss_discipline",
+		title = "👑 A Captain Steps Out of Line",
+		emoji = "👑",
+		textVariants = {
+			"One of your captains has been skimming. The underboss brought you proof. Everyone's watching how you handle this.",
+			"Word reached you that a capo has been talking to the feds. Your inner circle awaits your judgment.",
+			"A soldier came to you directly, bypassing his captain. The captain is furious. You must restore order.",
+		},
+		text = "One of your captains has been skimming. The underboss brought you proof. Everyone's watching how you handle this.",
+		question = "How do you handle this disrespect?",
+		minAge = 30,
+		maxAge = 90,
+		isMafiaOnly = true,
+		cooldown = 3,
+		maxOccurrences = 5,
+		conditions = { requiresFlags = { mob_boss = true, in_mob = true } },
+		eligibility = function(state) return isBoss(state) end,
+		choices = {
+			{
+				text = "Make an example - eliminate him",
+				effects = { Happiness = -10 },
+				mafiaEffect = { respect = 100, loyalty = 30, heat = 40, kills = 1 },
+				setFlags = { ruthless_boss = true, made_example = true },
+				feed = "No one will ever question your authority again.",
+			},
+			{
+				text = "Demote him publicly and take his territory",
+				effects = { Happiness = 5 },
+				mafiaEffect = { respect = 50, money = 100000 },
+				setFlags = { firm_but_fair = true },
+				feed = "Mercy with consequences. A balanced approach.",
+			},
+			{
+				text = "Give him a chance to make amends",
+				effects = { Happiness = 3 },
+				mafiaEffect = { loyalty = -10, respect = -20 },
+				setFlags = { soft_boss = true },
+				feed = "Some see mercy as weakness. Time will tell.",
+			},
+		},
+	},
+	{
+		id = "boss_expansion",
+		title = "👑 Expansion Opportunity",
+		emoji = "👑",
+		textVariants = {
+			"A rival family's territory is weak. Your captains are eager to move in. As boss, you make the call.",
+			"The feds just busted a competing organization. Their turf is up for grabs. Your underboss awaits orders.",
+			"A neighboring city has no organized presence. Virgin territory for the taking. Do you expand the empire?",
+		},
+		text = "A rival family's territory is weak. Your captains are eager to move in. As boss, you make the call.",
+		question = "Do you order the expansion?",
+		minAge = 35,
+		maxAge = 85,
+		isMafiaOnly = true,
+		oneTime = true,
+		maxOccurrences = 2,
+		conditions = { requiresFlags = { mob_boss = true, in_mob = true } },
+		eligibility = function(state) return isBoss(state) end,
+		choices = {
+			{
+				text = "Full invasion - take everything",
+				effects = { Happiness = 15, Health = -10 },
+				mafiaEffect = { respect = 150, money = 1000000, heat = 80 },
+				setFlags = { empire_builder = true, expanded_territory = true },
+				feed = "Your empire has grown. You are feared across the city.",
+			},
+			{
+				text = "Strategic takeover - key locations only",
+				effects = { Happiness = 10 },
+				mafiaEffect = { respect = 80, money = 500000, heat = 40 },
+				setFlags = { strategic_expansion = true },
+				feed = "Surgical precision. Maximum gain, minimal heat.",
+			},
+			{
+				text = "Stay in your lane - too risky",
+				effects = { Happiness = -5 },
+				mafiaEffect = { respect = -30 },
+				setFlags = { cautious_boss = true },
+				feed = "Your captains are disappointed but the family stays safe.",
+			},
+		},
+	},
+	{
+		id = "boss_commission_meeting",
+		title = "👑 The Commission",
+		emoji = "👑",
+		textVariants = {
+			"The heads of the five families are meeting. As boss, you have a seat at the table. Major decisions await.",
+			"A sit-down has been called. The other bosses want to discuss territory and tribute percentages.",
+			"The Commission convenes. Wars, truces, and the future of organized crime will be decided tonight.",
+		},
+		text = "The heads of the five families are meeting. As boss, you have a seat at the table. Major decisions await.",
+		question = "How do you approach the meeting?",
+		minAge = 40,
+		maxAge = 90,
+		isMafiaOnly = true,
+		cooldown = 5,
+		maxOccurrences = 3,
+		isMilestone = true,
+		conditions = { requiresFlags = { mob_boss = true, in_mob = true } },
+		eligibility = function(state) return isBoss(state) end,
+		choices = {
+			{
+				text = "Assert dominance - demand more territory",
+				effects = { Happiness = 10 },
+				successChance = 50,
+				successMafiaEffect = { respect = 200, money = 500000 },
+				failMafiaEffect = { respect = -50, heat = 30 },
+				setFlags = { commission_power_player = true },
+				feed = "Bold moves at the Commission can make or break you.",
+			},
+			{
+				text = "Play the diplomat - build alliances",
+				effects = { Happiness = 5, Smarts = 10 },
+				mafiaEffect = { respect = 50, loyalty = 30 },
+				setFlags = { diplomatic_boss = true },
+				feed = "Allies are more valuable than enemies.",
+			},
+			{
+				text = "Stay quiet and observe",
+				effects = { Happiness = 0 },
+				mafiaEffect = { respect = 10 },
+				setFlags = { observant_boss = true },
+				feed = "You learn much by saying little.",
+			},
+		},
+	},
+	{
+		id = "boss_successor",
+		title = "👑 Choosing a Successor",
+		emoji = "👑",
+		textVariants = {
+			"You're getting older. The family needs to know who takes over if something happens to you.",
+			"After a close call with the feds, you realize you need to name an underboss successor.",
+			"Your captains are jockeying for position. Time to make your succession plans clear.",
+		},
+		text = "You're getting older. The family needs to know who takes over if something happens to you.",
+		question = "Who do you groom as your successor?",
+		minAge = 50,
+		maxAge = 90,
+		isMafiaOnly = true,
+		oneTime = true,
+		isMilestone = true,
+		conditions = { requiresFlags = { mob_boss = true, in_mob = true }, blockedFlags = { named_successor = true } },
+		eligibility = function(state) return isBoss(state) end,
+		choices = {
+			{
+				text = "Your most loyal underboss",
+				effects = { Happiness = 10 },
+				mafiaEffect = { loyalty = 50 },
+				setFlags = { named_successor = true, loyalty_succession = true },
+				feed = "Loyalty above all. The underboss will carry on your legacy.",
+			},
+			{
+				text = "The most ruthless captain",
+				effects = { Happiness = 5 },
+				mafiaEffect = { respect = 30 },
+				setFlags = { named_successor = true, strength_succession = true },
+				feed = "The family needs a strong hand. He'll keep them in line.",
+			},
+			{
+				text = "Keep everyone guessing",
+				effects = { Happiness = 8 },
+				mafiaEffect = { respect = 20, loyalty = -20 },
+				setFlags = { no_clear_succession = true },
+				feed = "Uncertainty keeps them competing for your favor.",
+			},
+		},
+	},
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- TERRITORY AND WAR
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -934,12 +1324,20 @@ MafiaEvents.LifeEvents = {
 		id = "prison_respect",
 		title = "⛓️ Prison Politics",
 		emoji = "⛓️",
+		-- CRITICAL FIX #MAF-PRISON-VARS: Added text variations for prison events
+		textVariants = {
+			"In prison, your mafia connections give you respect. Other inmates know who you're connected to.",
+			"Word spreads fast behind bars - you're 'family.' The guards give you space. The inmates show respect.",
+			"Even in here, the network operates. Messages come through the usual channels. The family hasn't forgotten you.",
+			"Prison is just another business location. Contraband flows, debts are collected, and you're still earning respect.",
+			"The warden knows better than to put you in general population. Your cellblock is practically family-run now.",
+		},
 		text = "In prison, your mafia connections give you respect. Other inmates know who you're connected to.",
 		question = "How do you use your status?",
 		minAge = 18,
 		maxAge = 80,
 		isMafiaOnly = true,
-		cooldown = 3, -- Not every year in prison
+		cooldown = 3,
 		maxOccurrences = 2,
 		conditions = { 
 			requiresFlags = { in_mob = true, in_prison = true },
@@ -1021,17 +1419,25 @@ MafiaEvents.LifeEvents = {
 		id = "assassination_attempt",
 		title = "💀 Hit on You!",
 		emoji = "💀",
+		-- CRITICAL FIX #MAF-HITONYOU-VARS: Added text variations for assassination event
+		textVariants = {
+			"Someone has put a hit out on you. You barely survived an assassination attempt. This is serious.",
+			"A car pulls up, windows down - gunshots. Your driver is dead. You escaped by inches. Someone wants you gone.",
+			"The restaurant you always go to? Bombed. Ten minutes after you left. This was no coincidence.",
+			"Your bodyguard took three bullets meant for you. He didn't make it. They're coming for you now.",
+			"A package at your front door. Your security found the bomb just in time. The message is clear.",
+		},
 		text = "Someone has put a hit out on you. You barely survived an assassination attempt. This is serious.",
 		question = "How do you respond?",
 		minAge = 18,
 		maxAge = 80,
 		isMafiaOnly = true,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam -- Assassination attempts are rare
+		cooldown = 4,
 		maxOccurrences = 2,
 		conditions = { 
 			requiresFlags = { in_mob = true },
 			blockedFlags = { in_hiding = true, witness_protection = true },
-			minHeat = 60, -- High heat attracts hits
+			minHeat = 60,
 		},
 		choices = {
 			{
@@ -2832,6 +3238,11 @@ MafiaEvents.LifeEvents = {
 -- YEARLY MOB EVENTS (Random events each year for mob members)
 -- ════════════════════════════════════════════════════════════════════════════
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #MAF-YEARLY: Expanded yearly events for more variety!
+-- User complaint: "mafia events need more variations"
+-- Added 15+ new yearly events for deeper gameplay
+-- ═══════════════════════════════════════════════════════════════════════════════
 MafiaEvents.YearlyEvents = {
 	{
 		id = "police_crackdown",
@@ -2904,6 +3315,131 @@ MafiaEvents.YearlyEvents = {
 		chance = 20,
 		description = "Business has been slow this year",
 		moneyLoss = 20000,
+	},
+	-- NEW YEARLY EVENTS FOR VARIETY
+	{
+		id = "rival_expansion",
+		name = "Rival Expansion",
+		emoji = "⚔️",
+		chance = 15,
+		minRank = 2,
+		description = "A rival family is expanding into your territory",
+		respectGain = 10,
+		heatIncrease = 10,
+		triggerEvent = "territory_dispute",
+	},
+	{
+		id = "big_score_opportunity",
+		name = "Big Score Opportunity",
+		emoji = "💎",
+		chance = 8,
+		minRank = 3,
+		description = "Intel on a major target has come through",
+		moneyGain = 100000,
+		respectGain = 25,
+		heatIncrease = 25,
+	},
+	{
+		id = "political_ally",
+		name = "Political Connection",
+		emoji = "🏛️",
+		chance = 12,
+		minRank = 4,
+		description = "A politician is looking for 'campaign contributions'",
+		moneyLoss = 50000,
+		heatDecrease = 30,
+		respectGain = 20,
+	},
+	{
+		id = "new_recruit_wave",
+		name = "New Recruits",
+		emoji = "👥",
+		chance = 20,
+		description = "Fresh blood is joining the family",
+		respectGain = 5,
+		crewBonus = true,
+	},
+	{
+		id = "prison_release",
+		name = "Prison Release",
+		emoji = "🔓",
+		chance = 10,
+		description = "A respected member was released from prison",
+		loyaltyBonus = 10,
+		respectGain = 5,
+	},
+	{
+		id = "funeral_attendance",
+		name = "Family Funeral",
+		emoji = "⚰️",
+		chance = 8,
+		description = "A made member has passed away - natural causes",
+		loyaltyBonus = 5,
+	},
+	{
+		id = "wedding_celebration",
+		name = "Family Wedding",
+		emoji = "💒",
+		chance = 12,
+		description = "A senior member's child is getting married",
+		happinessGain = 5,
+		respectGain = 3,
+	},
+	{
+		id = "corrupt_cop_payoff",
+		name = "Cop on Payroll",
+		emoji = "👮",
+		chance = 15,
+		minRank = 2,
+		description = "A police detective wants to be on the family payroll",
+		moneyLoss = 10000,
+		heatDecrease = 15,
+	},
+	{
+		id = "dock_workers_strike",
+		name = "Dock Strike",
+		emoji = "🚢",
+		chance = 8,
+		description = "Dock workers are on strike - smuggling is difficult",
+		moneyLoss = 30000,
+	},
+	{
+		id = "casino_profit_share",
+		name = "Casino Profits",
+		emoji = "🎰",
+		chance = 18,
+		minRank = 3,
+		description = "Your cut of the casino profits came in",
+		moneyGain = 75000,
+	},
+	{
+		id = "construction_contract",
+		name = "Construction Kickbacks",
+		emoji = "🏗️",
+		chance = 15,
+		minRank = 3,
+		description = "City construction contracts are flowing money to the family",
+		moneyGain = 40000,
+		respectGain = 5,
+	},
+	{
+		id = "internal_conflict",
+		name = "Internal Dispute",
+		emoji = "💢",
+		chance = 10,
+		description = "Two capos are having a disagreement",
+		dramaTension = true,
+		loyaltyLoss = 5,
+	},
+	{
+		id = "family_expansion",
+		name = "Family Growing",
+		emoji = "📈",
+		chance = 10,
+		minRank = 4,
+		description = "The family's influence is growing",
+		respectGain = 20,
+		moneyGain = 25000,
 	},
 }
 

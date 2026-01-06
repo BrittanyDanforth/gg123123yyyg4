@@ -697,6 +697,8 @@ NBACareerEvents.events = {
 							salary = salary,
 							category = "sports",
 						}
+						state.Flags.employed = true -- CRITICAL FIX: Set job flags
+						state.Flags.has_job = true -- CRITICAL FIX: Set job flags
 						
 						state:AddFeed(string.format("🏀 LOTTERY PICK #%d!!! %s signing bonus! %s/year! YOU'RE AN NBA PLAYER!!!", pickNum, formatMoney(signBonus), formatMoney(salary)))
 						
@@ -720,6 +722,8 @@ NBACareerEvents.events = {
 							salary = salary,
 							category = "sports",
 						}
+						state.Flags.employed = true -- CRITICAL FIX: Set job flags
+						state.Flags.has_job = true -- CRITICAL FIX: Set job flags
 						
 						state:AddFeed(string.format("🏀 FIRST ROUND PICK #%d! %s bonus! You're in the NBA!", pickNum, formatMoney(signBonus)))
 						
@@ -743,6 +747,8 @@ NBACareerEvents.events = {
 							salary = salary,
 							category = "sports",
 						}
+						state.Flags.employed = true -- CRITICAL FIX: Set job flags
+						state.Flags.has_job = true -- CRITICAL FIX: Set job flags
 						
 						state:AddFeed(string.format("🏀 Second round #%d! Not lottery but YOU'RE IN THE NBA! Prove yourself!", pickNum))
 						
@@ -760,6 +766,8 @@ NBACareerEvents.events = {
 							salary = 400000, -- Reduced minimum
 							category = "sports",
 						}
+						state.Flags.employed = true -- CRITICAL FIX: Set job flags
+						state.Flags.has_job = true -- CRITICAL FIX: Set job flags
 						
 						state:AddFeed("🏀 Undrafted but signed a two-way contract! Long shot but you're in!")
 					else
@@ -795,6 +803,8 @@ NBACareerEvents.events = {
 						salary = salary,
 						category = "sports",
 					}
+					state.Flags.employed = true -- CRITICAL FIX: Set job flags
+					state.Flags.has_job = true -- CRITICAL FIX: Set job flags
 					state:AddFeed(string.format("🌍 Signed overseas for %s! Building experience for NBA shot later!", formatMoney(salary)))
 				end,
 			},

@@ -1014,6 +1014,8 @@ NFLCareerEvents.events = {
 							salary = salary,
 							category = "sports",
 						}
+						state.Flags.employed = true -- CRITICAL FIX: Set job flags
+						state.Flags.has_job = true -- CRITICAL FIX: Set job flags
 						
 						state:AddFeed(string.format("🏈 TOP %d PICK!!! %s guaranteed! FRANCHISE PLAYER! Welcome to the NFL!", pickNum, formatMoney(signBonus)))
 						
@@ -1037,6 +1039,8 @@ NFLCareerEvents.events = {
 							salary = salary,
 							category = "sports",
 						}
+						state.Flags.employed = true -- CRITICAL FIX: Set job flags
+						state.Flags.has_job = true -- CRITICAL FIX: Set job flags
 						
 						state:AddFeed(string.format("🏈 FIRST ROUND #%d! %s bonus! You're in the NFL!", pickNum, formatMoney(signBonus)))
 						
@@ -1061,6 +1065,8 @@ NFLCareerEvents.events = {
 							salary = salary,
 							category = "sports",
 						}
+						state.Flags.employed = true -- CRITICAL FIX: Set job flags
+						state.Flags.has_job = true -- CRITICAL FIX: Set job flags
 						
 						state:AddFeed(string.format("🏈 Round %d pick! %s bonus! Time to prove yourself!", round, formatMoney(signBonus)))
 						
@@ -1081,6 +1087,8 @@ NFLCareerEvents.events = {
 							salary = salary,
 							category = "sports",
 						}
+						state.Flags.employed = true -- CRITICAL FIX: Set job flags
+						state.Flags.has_job = true -- CRITICAL FIX: Set job flags
 						
 						state:AddFeed(string.format("🏈 Round %d pick! Long odds but you're IN! Time to be a steal!", round))
 						
@@ -1097,6 +1105,8 @@ NFLCareerEvents.events = {
 							salary = 500000, -- Minimum salary
 							category = "sports",
 						}
+						state.Flags.employed = true -- CRITICAL FIX: Set job flags
+						state.Flags.has_job = true -- CRITICAL FIX: Set job flags
 						
 						state:AddFeed("🏈 Undrafted but signed as UDFA! Many legends started here! PROVE THEM WRONG!")
 					else

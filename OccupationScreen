@@ -612,7 +612,7 @@ local Jobs = {
 	{ id = "black_hat_hacker", name = "Black Hat Hacker", company = "Underground", emoji = "🎭", salary = 200000, minAge = 22, requirement = nil, category = "hacker", illegal = true, difficulty = 7, minStats = { Smarts = 75 }, requiresExp = "Coding experience required" },
 	{ id = "elite_hacker", name = "Elite Hacker", company = "Anonymous Collective", emoji = "👤", salary = 500000, minAge = 26, requirement = nil, category = "hacker", illegal = true, difficulty = 8, minStats = { Smarts = 85 }, requiresExp = "Hacking experience required" },
 	{ id = "cyber_crime_boss", name = "Cyber Crime Boss", company = "The Syndicate", emoji = "💀", salary = 2000000, minAge = 32, requirement = nil, category = "hacker", illegal = true, difficulty = 9, minStats = { Smarts = 90 }, requiresExp = "Elite hacker reputation required" },
-	{ id = "ransomware_kingpin", name = "Ransomware Kingpin", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true, difficulty = 10, minStats = { Smarts = 95 }, requiresExp = "Cyber crime history required" },
+	{ id = "ransomware_kingpin", name = "Cyber Crime Boss", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true, difficulty = 10, minStats = { Smarts = 95 }, requiresExp = "Cyber crime history required" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- RACING CAREERS - CRITICAL FIX #340: Requires racing experience!

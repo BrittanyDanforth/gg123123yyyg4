@@ -28,7 +28,9 @@ local function hasRoyaltyGamepass(state)
 end
 
 local function isRoyal(state)
-	return state.Flags and (state.Flags.is_royal == true or state.Flags.born_royal == true)
+	-- CRITICAL FIX: Check BOTH is_royal AND is_royalty flags for consistency
+	-- Some code uses is_royal, others use is_royalty - both should work!
+	return state.Flags and (state.Flags.is_royal == true or state.Flags.is_royalty == true or state.Flags.born_royal == true)
 end
 
 local function isMonarch(state)
@@ -569,6 +571,8 @@ RoyaltyEvents.LifeEvents = {
 		oneTime = true,
 		maxOccurrences = 1,
 		priority = "critical",
+		-- CRITICAL FIX: Eligibility function to block non-royals!
+		eligibility = function(state) return isRoyal(state) end,
 		choices = {
 			{
 				text = "Born to rule! (Embrace destiny)",
@@ -598,6 +602,8 @@ RoyaltyEvents.LifeEvents = {
 		oneTime = true,
 		maxOccurrences = 1,
 		conditions = { blockedFlags = { christened = true } },
+		-- CRITICAL FIX: Eligibility function to block non-royals!
+		eligibility = function(state) return isRoyal(state) end,
 		choices = {
 			{
 				text = "Sleep through the whole thing",
@@ -627,6 +633,8 @@ RoyaltyEvents.LifeEvents = {
 		oneTime = true,
 		maxOccurrences = 1,
 		conditions = { blockedFlags = { first_appearance_done = true } },
+		-- CRITICAL FIX: Block non-royals!
+		eligibility = function(state) return isRoyal(state) end,
 		choices = {
 			{
 				text = "Wave enthusiastically to the crowd",
@@ -663,6 +671,8 @@ RoyaltyEvents.LifeEvents = {
 		oneTime = true,
 		maxOccurrences = 1,
 		conditions = { blockedFlags = { elite_education = true, palace_tutors = true, normal_school = true } },
+		-- CRITICAL FIX: Block non-royals!
+		eligibility = function(state) return isRoyal(state) end,
 		choices = {
 			{
 				text = "Attend Eton/exclusive boarding school",
@@ -1082,6 +1092,8 @@ RoyaltyEvents.LifeEvents = {
 		maxOccurrences = 1,
 		priority = "critical",
 		conditions = { blockedFlags = { came_of_age = true } },
+		-- CRITICAL FIX: Block non-royals!
+		eligibility = function(state) return isRoyal(state) end,
 		choices = {
 			{
 				text = "Embrace your new responsibilities",
@@ -1118,6 +1130,8 @@ RoyaltyEvents.LifeEvents = {
 		oneTime = true,
 		maxOccurrences = 1,
 		conditions = { blockedFlags = { military_service = true, declined_service = true } },
+		-- CRITICAL FIX: Block non-royals!
+		eligibility = function(state) return isRoyal(state) end,
 		choices = {
 			{
 				text = "Join the Army",
@@ -1161,6 +1175,8 @@ RoyaltyEvents.LifeEvents = {
 		oneTime = true,
 		maxOccurrences = 1,
 		conditions = { blockedFlags = { solo_success = true, learned_from_mistake = true, public_disaster = true } },
+		-- CRITICAL FIX: Block non-royals!
+		eligibility = function(state) return isRoyal(state) end,
 		choices = {
 			{
 				text = "Nail it with charm and grace",
@@ -1187,21 +1203,33 @@ RoyaltyEvents.LifeEvents = {
 	},
 	
 	-- ROMANCE AND MARRIAGE
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-VARS: Added text variations for variety!
+	-- User complaint: "royalty events need more variations"
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "royal_courtship",
 		title = "💕 Royal Romance",
 		emoji = "💕",
+		textVariants = {
+			"You've fallen in love! But royal relationships come with scrutiny. The whole world is watching.",
+			"Love has found you, even within the palace walls. The press is already writing stories about your mystery partner.",
+			"Your heart flutters every time they enter the room. But as royalty, every relationship is political.",
+			"They say royals can't marry for love. But looking into their eyes, you know you'll try anyway.",
+			"Whispers spread through the court - you've been seen with someone special. What happens next is your choice.",
+		},
 		text = "You've fallen in love! But royal relationships come with scrutiny. The whole world is watching.",
 		minAge = 18,
 		maxAge = 40,
 		isRoyalOnly = true,
-		oneTime = true, -- CRITICAL FIX #308: Only trigger once to prevent duplicate romance events
-		cooldown = 4, -- CRITICAL FIX: 10 year cooldown as extra safety
+		oneTime = true,
+		cooldown = 4,
 		maxOccurrences = 1,
 		conditions = {
 			-- CRITICAL FIX: Removed "married = nil" (doesn't work in Lua tables)
 			-- blockedFlags handles the "not married" requirement
-			blockedByFlags = { royal_courtship_done = true, engaged = true, married = true }
+			-- CRITICAL FIX: Can't date while in prison!
+			blockedByFlags = { royal_courtship_done = true, engaged = true, married = true, in_prison = true, incarcerated = true }
 		},
 		choices = {
 			{
@@ -1311,8 +1339,9 @@ RoyaltyEvents.LifeEvents = {
 						and {"Alex", "Jordan", "Morgan", "Taylor", "Casey"}
 						or {"Sam", "Jordan", "Morgan", "Taylor", "Casey"}  -- Different names for female partners
 					local partnerName = secretNames[math.random(1, #secretNames)]
+					-- CRITICAL FIX: Use unique ID to avoid conflict with event ID "partner_secret"
 					state.Relationships.partner = {
-						id = "partner_secret",
+						id = "royal_secret_lover",
 						name = partnerName,
 						type = "romantic",
 						role = "Secret Lover",
@@ -1771,6 +1800,13 @@ RoyaltyEvents.LifeEvents = {
 		id = "abdication_consideration",
 		title = "⚠️ Consider Abdication",
 		emoji = "⚠️",
+		textVariants = {
+			"The pressures of royal life have become overwhelming. You're seriously considering stepping back from your duties.",
+			"Late at night, alone in your chambers, you find yourself dreaming of a simpler life. Is the crown worth the cost?",
+			"The weight of the crown feels heavier each day. Your advisors notice you've been withdrawn. Perhaps it's time to make a choice.",
+			"A quiet voice inside asks: do you even want this anymore? The palace feels more like a prison than a home.",
+			"You've served your country well, but at what personal cost? The thought of walking away grows more tempting.",
+		},
 		text = "The pressures of royal life have become overwhelming. You're seriously considering stepping back from your duties.",
 		minAge = 25,
 		maxAge = 90,
@@ -1847,6 +1883,13 @@ RoyaltyEvents.LifeEvents = {
 		id = "royal_legacy",
 		title = "📜 Your Royal Legacy",
 		emoji = "📜",
+		textVariants = {
+			"As you enter your later years, historians are already writing about your reign. What will you be remembered for?",
+			"A biographer approaches you for interviews. They're writing 'the definitive account' of your life. What story will they tell?",
+			"Museums are planning exhibits about your era. What will the plaques say about your reign?",
+			"Your grandchildren ask you about your life. Looking back across the decades, what matters most to you?",
+			"A documentary is being made about the royal family. The producer asks: how do you want to be remembered?",
+		},
 		text = "As you enter your later years, historians are already writing about your reign. What will you be remembered for?",
 		minAge = 65,
 		maxAge = 90,
@@ -3174,8 +3217,12 @@ function RoyaltyEvents.initializeRoyalState(lifeState, countryId, gender)
 	lifeState.Money = startingWealth
 	
 	-- Set flags
+	-- CRITICAL FIX: Set BOTH is_royalty AND is_royal for consistency!
+	-- Some helper functions check is_royal, others check is_royalty
 	lifeState.Flags = lifeState.Flags or {}
 	lifeState.Flags.is_royalty = true
+	lifeState.Flags.is_royal = true  -- CRITICAL FIX: Also set is_royal!
+	lifeState.Flags.born_royal = true  -- CRITICAL FIX: Born into royalty flag
 	lifeState.Flags.royal_birth = true
 	lifeState.Flags.royal_country = country.id
 	lifeState.Flags.wealthy_family = true
@@ -5331,6 +5378,170 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 				setFlags = { family_focused_legacy = true },
 				feed = "Your greatest legacy is the family you've raised.",
 			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- NEW SENIOR ROYAL EVENTS (Ages 55+)
+	-- CRITICAL FIX: All events MUST have eligibility function to prevent non-royals from seeing them!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_grandchildren_celebration",
+		title = "👶 Royal Grandchildren",
+		emoji = "👶",
+		text = "Your child has had a baby! A new generation of royals. The nation celebrates!",
+		minAge = 50,
+		maxAge = 90,
+		isRoyalOnly = true,
+		cooldown = 4,
+		-- CRITICAL FIX: Eligibility function REQUIRED to block non-royals!
+		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
+		choices = {
+			{ text = "Host a grand celebration", effects = { Happiness = 20, Money = -500000 }, royaltyEffect = { popularity = 15 }, setFlags = { proud_grandparent = true }, feed = "The palace celebrations were spectacular!", eligibility = function(state) return (state.Money or 0) >= 500000, "💸 Need $500K for celebration" end },
+			{ text = "Welcome them with a private family gathering", effects = { Happiness = 15 }, royaltyEffect = { popularity = 8 }, feed = "A warm, intimate family moment." },
+			{ text = "Establish a trust fund for them ($2M)", effects = { Happiness = 12, Money = -2000000 }, royaltyEffect = { popularity = 10 }, setFlags = { generous_grandparent = true }, feed = "You've secured their future!", eligibility = function(state) return (state.Money or 0) >= 2000000, "💸 Need $2M for trust fund" end },
+		},
+	},
+	{
+		id = "royal_stepping_back_duties",
+		title = "👑 Stepping Back",
+		emoji = "👑",
+		text = "The demands of royal life are weighing on you. Perhaps it's time to reduce your official duties?",
+		minAge = 65,
+		maxAge = 100,
+		isRoyalOnly = true,
+		oneTime = true,
+		-- CRITICAL FIX: Eligibility function REQUIRED!
+		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
+		choices = {
+			{ text = "Reduce duties but remain active", effects = { Happiness = 10, Health = 5 }, royaltyEffect = { popularity = 5 }, setFlags = { semi_retired_royal = true }, feed = "A graceful transition to fewer responsibilities." },
+			{ text = "Continue at full capacity", effects = { Happiness = -5, Health = -10 }, royaltyEffect = { popularity = 12 }, setFlags = { dedicated_royal = true }, feed = "Your dedication to duty is admirable." },
+			{ text = "Pass major duties to the next generation", effects = { Happiness = 15, Health = 8 }, royaltyEffect = { popularity = 15 }, setFlags = { wise_elder = true }, feed = "The transition strengthens the monarchy." },
+		},
+	},
+	{
+		id = "royal_wisdom_speech_event",
+		title = "📢 Words of Wisdom",
+		emoji = "📢",
+		text = "You've been asked to give a major speech reflecting on your years of service. The world is listening.",
+		minAge = 60,
+		maxAge = 100,
+		isRoyalOnly = true,
+		cooldown = 6,
+		-- CRITICAL FIX: Eligibility function REQUIRED!
+		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
+		choices = {
+			{ text = "Reflect on tradition and continuity", effects = { Happiness = 8, Smarts = 3 }, royaltyEffect = { popularity = 12 }, feed = "Your respect for history resonated deeply." },
+			{ text = "Call for unity and hope", effects = { Happiness = 12 }, royaltyEffect = { popularity = 18 }, feed = "Your message of hope inspired the nation." },
+			{ text = "Share personal stories and lessons", effects = { Happiness = 15 }, royaltyEffect = { popularity = 22 }, feed = "Your authenticity touched millions of hearts." },
+			{ text = "Focus on the achievements of your reign", effects = { Happiness = 5 }, royaltyEffect = { popularity = 8 }, feed = "A proud look back at your accomplishments." },
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- NEW MID-LIFE ROYAL EVENTS (Ages 35-55)
+	-- CRITICAL FIX: All events MUST have eligibility function!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_midlife_reflection",
+		title = "💭 Royal Reflection",
+		emoji = "💭",
+		text = "You're at a crossroads in your royal life. The weight of expectation is heavy. What does the future hold?",
+		minAge = 35,
+		maxAge = 50,
+		isRoyalOnly = true,
+		oneTime = true,
+		-- CRITICAL FIX: Eligibility function REQUIRED!
+		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
+		choices = {
+			{ text = "Recommit to royal duty with vigor", effects = { Happiness = 8, Health = 5 }, royaltyEffect = { popularity = 15 }, setFlags = { renewed_purpose = true }, feed = "You found renewed purpose in service." },
+			{ text = "Take a sabbatical to find yourself", effects = { Happiness = 15, Health = 8 }, royaltyEffect = { popularity = -10 }, setFlags = { royal_sabbatical = true }, feed = "Time away gave you clarity." },
+			{ text = "Focus on a passion project ($3M)", effects = { Happiness = 20, Money = -3000000 }, royaltyEffect = { popularity = 18 }, setFlags = { passion_project = true }, feed = "Your passion project became a legacy!", eligibility = function(state) return (state.Money or 0) >= 3000000, "💸 Need $3M for passion project" end },
+		},
+	},
+	{
+		id = "royal_commerce_decision",
+		title = "💼 Royal Business",
+		emoji = "💼",
+		text = "You have an opportunity to invest in a business venture. But should royalty be involved in commerce?",
+		minAge = 30,
+		maxAge = 60,
+		isRoyalOnly = true,
+		cooldown = 5,
+		-- CRITICAL FIX: Eligibility function REQUIRED!
+		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
+		choices = {
+			{ 
+				text = "Invest quietly through a trust ($5M)", 
+				effects = { Happiness = 5 }, 
+				setFlags = { royal_investor = true }, 
+				feed = "A discrete investment for the future.",
+				eligibility = function(state) return (state.Money or 0) >= 5000000, "💸 Need $5M to invest" end,
+				onResolve = function(state)
+					local roll = math.random()
+					if roll < 0.6 then
+						state.Money = (state.Money or 0) + 3000000
+						state:AddFeed("💰 The investment paid off! +$3M return.")
+					else
+						state:AddFeed("📉 The investment didn't pan out as hoped.")
+					end
+				end,
+			},
+			{ text = "Publicly champion a green business ($2M)", effects = { Happiness = 10, Money = -2000000 }, royaltyEffect = { popularity = 15 }, setFlags = { eco_entrepreneur = true }, feed = "Your eco-investment makes headlines!", eligibility = function(state) return (state.Money or 0) >= 2000000, "💸 Need $2M to invest" end },
+			{ text = "Decline - Royalty shouldn't do business", effects = { Happiness = 3 }, royaltyEffect = { popularity = 5 }, feed = "Traditional values preserved." },
+		},
+	},
+	{
+		id = "royal_extended_family_gathering",
+		title = "👪 Royal Family Reunion",
+		emoji = "👪",
+		text = "Extended family from across the globe is gathering at the palace. It's a rare moment of togetherness.",
+		minAge = 25,
+		maxAge = 90,
+		isRoyalOnly = true,
+		cooldown = 5,
+		-- CRITICAL FIX: Eligibility function REQUIRED!
+		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
+		choices = {
+			{ text = "Host an extravagant celebration ($1M)", effects = { Happiness = 20, Money = -1000000 }, royaltyEffect = { popularity = 12 }, setFlags = { family_host = true }, feed = "A magnificent family gathering!", eligibility = function(state) return (state.Money or 0) >= 1000000, "💸 Need $1M for celebration" end },
+			{ text = "Keep it intimate and private", effects = { Happiness = 15 }, royaltyEffect = { popularity = 5 }, feed = "Precious private family time." },
+			{ text = "Use it for a charity event - combine family and philanthropy", effects = { Happiness = 12, Money = -500000 }, royaltyEffect = { popularity = 20 }, feed = "Family and charity made a powerful combination!", eligibility = function(state) return (state.Money or 0) >= 500000, "💸 Need $500K for charity event" end },
+		},
+	},
+	{
+		id = "royal_residence_choice",
+		title = "🏰 Palace Life",
+		emoji = "🏰",
+		text = "Living in the palace can be isolating. Should you spend more time in a smaller royal residence?",
+		minAge = 25,
+		maxAge = 70,
+		isRoyalOnly = true,
+		oneTime = true,
+		-- CRITICAL FIX: Eligibility function REQUIRED!
+		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
+		choices = {
+			{ text = "Stay in the main palace - duty first", effects = { Happiness = -5 }, royaltyEffect = { popularity = 8 }, setFlags = { palace_resident = true }, feed = "Duty before comfort." },
+			{ text = "Move to a country estate - peace and privacy", effects = { Happiness = 15, Health = 5 }, royaltyEffect = { popularity = -5 }, setFlags = { country_royal = true }, feed = "Fresh air and freedom at last!" },
+			{ text = "Split time between both locations", effects = { Happiness = 10 }, royaltyEffect = { popularity = 3 }, setFlags = { flexible_royal = true }, feed = "Best of both worlds." },
+		},
+	},
+	{
+		id = "royal_media_gaffe",
+		title = "🎙️ Royal Slip of Tongue",
+		emoji = "🎙️",
+		text = "A microphone caught you making an off-the-cuff comment. It's been taken out of context and is trending online!",
+		minAge = 18,
+		maxAge = 90,
+		isRoyalOnly = true,
+		cooldown = 4,
+		baseChance = 0.4,
+		-- CRITICAL FIX: Eligibility function REQUIRED!
+		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
+		choices = {
+			{ text = "Issue a formal apology immediately", effects = { Happiness = -5 }, royaltyEffect = { popularity = 5 }, setFlags = { apologized_gaffe = true }, feed = "Your quick apology limited the damage." },
+			{ text = "Explain the context - double down", effects = { Happiness = 3 }, royaltyEffect = { popularity = -10 }, setFlags = { defiant_royal = true }, feed = "Some appreciated your honesty, others didn't." },
+			{ text = "Laugh it off with humor", effects = { Happiness = 10 }, royaltyEffect = { popularity = 15 }, feed = "Your sense of humor won the day!" },
+			{ text = "Stay silent and let it blow over", effects = { Happiness = -3 }, royaltyEffect = { popularity = -5 }, feed = "The controversy eventually faded." },
 		},
 	},
 }

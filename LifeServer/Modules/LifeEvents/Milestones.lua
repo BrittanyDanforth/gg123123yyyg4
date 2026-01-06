@@ -839,23 +839,35 @@ Milestones.events = {
 			-- This prevents players from being promoted into incompatible career tracks
 			-- (e.g., entry worker shouldn't suddenly become a tech lead)
 			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Updated to use ALL separate tracks - MUST match LifeBackend.lua exactly!
 			local categoryToTracks = {
 				entry = { "entry", "entry_service", "entry_food", "office" },
 				service = { "entry_service", "entry_food" },
 				office = { "office" },
-				tech = { "tech_dev", "tech_web" },
-				medical = { "medical_nursing", "medical_doctor" },
-				legal = { "legal" },
+				-- CRITICAL FIX #1: tech was missing most tracks!
+				tech = { "tech_dev", "tech_web", "tech_mobile", "tech_data", "tech_security", "tech_devops" },
+				-- CRITICAL FIX #2: Include ALL separate medical tracks so promotions stay in correct path!
+				medical = { "medical_nursing", "medical_doctor", "medical_emt", "medical_therapy", "medical_pharmacy", "medical_dental", "medical_veterinary", "medical_psych" },
+				-- CRITICAL FIX #3: legal was missing legal_gov track!
+				legal = { "legal", "legal_gov" },
 				finance = { "finance_banking", "finance_invest" },
 				creative = { "creative_design", "creative_media", "creative_marketing", "creative_acting", "creative_music" },
-				government = { "gov_police" },
+				-- CRITICAL FIX #4: government was missing gov_fire, gov_politics, gov_federal!
+				government = { "gov_police", "gov_fire", "gov_politics", "gov_federal" },
 				education = { "education_school", "education_university" },
 				science = { "science" },
 				sports = { "sports_player", "sports_coach" },
 				military = { "military_enlisted", "military_officer" },
 				esports = { "esports" },
 				racing = { "racing" },
-				hacker = { "hacker_whitehat" },
+				-- CRITICAL FIX #5: hacker was missing hacker_blackhat!
+				hacker = { "hacker_whitehat", "hacker_blackhat" },
+				-- CRITICAL FIX #6: criminal was completely missing!
+				criminal = { "criminal_street", "criminal_crew" },
+				-- CRITICAL FIX #7: trades was completely missing!
+				trades = { "trades_electric", "trades_plumb", "trades_construct" },
+				-- CRITICAL FIX #8: entertainment/celebrity tracks were completely missing!
+				entertainment = { "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
 			}
 			
 			-- Get current job category

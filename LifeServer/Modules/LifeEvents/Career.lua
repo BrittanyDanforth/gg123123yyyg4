@@ -2194,6 +2194,11 @@ Career.events = {
 					end
 				else
 					state.CurrentJob = nil
+					-- CRITICAL FIX: Clear employment flags when fired!
+					state.Flags = state.Flags or {}
+					state.Flags.employed = nil
+					state.Flags.has_job = nil
+					state.Flags.blacklisted = true
 					if state.AddFeed then
 						state:AddFeed("🔥 Fired. Blacklisted. Nobody will hire you now.")
 					end

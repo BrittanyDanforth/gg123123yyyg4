@@ -70,7 +70,7 @@ MafiaSystem.Families = {
 		operations = {
 			{ id = "intimidation", name = "Street Intimidation", emoji = "🤐", risk = 25, reward = { min = 800, max = 3000 }, respect = 8, description = "Shake down kiosks for protection cash.", rankRequired = 1, category = "income" },
 			{ id = "black_market", name = "Black Market Deal", emoji = "🛰️", risk = 35, reward = { min = 2000, max = 9000 }, respect = 15, description = "Move counterfeit goods through the ports.", rankRequired = 1, category = "logistics" },
-			{ id = "cyber", name = "Cyber Crime", emoji = "💻", risk = 30, reward = { min = 2000, max = 20000 }, respect = 15, description = "Deploy a ransomware payload.", rankRequired = 2, category = "tech" },
+			{ id = "cyber", name = "Data Theft", emoji = "💻", risk = 30, reward = { min = 2000, max = 20000 }, respect = 15, description = "Steal valuable business data.", rankRequired = 2, category = "tech" },
 			{ id = "weapons", name = "Arms Dealing", emoji = "🔫", risk = 45, reward = { min = 3000, max = 15000 }, respect = 25, description = "Broker a weapons shipment.", rankRequired = 3, category = "logistics" },
 			-- CRITICAL FIX: Added heist operation so client fallback works!
 			{ id = "heist", name = "Bank Heist", emoji = "🏦", risk = 60, reward = { min = 10000, max = 100000 }, respect = 50, description = "Coordinate a high-stakes bank robbery.", rankRequired = 4, category = "score" },
@@ -100,7 +100,7 @@ MafiaSystem.Families = {
 		operations = {
 			{ id = "pachinko", name = "Pachinko Parlors", emoji = "🎰", risk = 15, reward = { min = 1000, max = 5000 }, respect = 8, description = "Siphon coins from arcades.", rankRequired = 1, category = "income" },
 			{ id = "night_market", name = "Night Market Fees", emoji = "🀄", risk = 20, reward = { min = 1500, max = 6000 }, respect = 10, description = "Tax the street vendors.", rankRequired = 1, category = "income" },
-			{ id = "blackmail", name = "Corporate Blackmail", emoji = "📂", risk = 35, reward = { min = 5000, max = 25000 }, respect = 20, description = "Leak photos unless they pay.", rankRequired = 2, category = "finance" },
+			{ id = "corporate_leverage", name = "Corporate Leverage", emoji = "📂", risk = 35, reward = { min = 5000, max = 25000 }, respect = 20, description = "Use sensitive information for business deals.", rankRequired = 2, category = "finance" },
 			{ id = "construction", name = "Construction Bid Rigging", emoji = "🏗️", risk = 25, reward = { min = 3000, max = 15000 }, respect = 15, description = "Control major contracts.", rankRequired = 3, category = "logistics" },
 			-- CRITICAL FIX: Added heist operation so client fallback works!
 			{ id = "heist", name = "Casino Heist", emoji = "🏦", risk = 60, reward = { min = 10000, max = 100000 }, respect = 50, description = "Hit a casino vault for major score.", rankRequired = 4, category = "score" },
@@ -161,7 +161,7 @@ MafiaSystem.Families = {
 		},
 		operations = {
 			{ id = "counterfeiting", name = "Counterfeit Bills", emoji = "💷", risk = 25, reward = { min = 1500, max = 6000 }, respect = 10, description = "Print stacks of fake cash.", rankRequired = 1, category = "income" },
-			{ id = "piracy", name = "Software Piracy", emoji = "💾", risk = 20, reward = { min = 2000, max = 10000 }, respect = 8, description = "Duplicate movies and games.", rankRequired = 1, category = "tech" },
+			{ id = "piracy", name = "Bootleg Sales", emoji = "💾", risk = 20, reward = { min = 2000, max = 10000 }, respect = 8, description = "Sell knockoff goods and copies.", rankRequired = 1, category = "tech" },
 			{ id = "loan_sharking", name = "Loan Sharking", emoji = "📉", risk = 30, reward = { min = 3000, max = 12000 }, respect = 15, description = "Collect brutal interest payments.", rankRequired = 2, category = "finance" },
 			{ id = "nightclub_take", name = "Nightclub Takeover", emoji = "🎤", risk = 35, reward = { min = 5000, max = 22000 }, respect = 22, description = "Seize control of a nightclub.", rankRequired = 3, category = "violence" },
 			-- CRITICAL FIX: Added heist operation so client fallback works!
@@ -802,6 +802,26 @@ function MafiaSystem:joinFamily(lifeState, familyId)
 	mobState.earnings = 0
 	mobState.kills = 0
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #MAF-1: Set lifeState.Flags for event eligibility!
+	-- This was MISSING - joining via MafiaScreen didn't set proper flags
+	-- Events use Flags.in_mob and Flags.mafia_member for eligibility checks!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	lifeState.Flags = lifeState.Flags or {}
+	lifeState.Flags.in_mob = true
+	lifeState.Flags.mafia_member = true
+	lifeState.Flags.mafia_gamepass = true  -- CRITICAL: Mark they have gamepass
+	lifeState.Flags.primary_wish_type = "mafia"  -- CRITICAL: Set primary wish type
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #RANK-FLAGS-INIT: Set initial rank flag for new members!
+	-- MafiaEvents.lua uses getMobRank() which checks these flags for eligibility
+	-- Without this, events checking for rank requirements would fail incorrectly
+	-- User complaint: "mafia events pop up randomly, doesn't progress nicely"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	lifeState.Flags.mob_associate = true
+	lifeState.Flags.mob_respect = 0
+	
 	return true, "You've joined " .. family.name .. " as a " .. family.ranks[1].name .. "!"
 end
 
@@ -833,6 +853,28 @@ function MafiaSystem:leaveFamily(lifeState)
 	mobState.rankIndex = 1
 	mobState.respect = 0
 	mobState.loyalty = 0
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #MAF-2: Clear lifeState.Flags when leaving mafia!
+	-- This was MISSING - events still thought player was in mob after leaving!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if lifeState.Flags then
+		lifeState.Flags.in_mob = nil
+		lifeState.Flags.mafia_member = nil
+		lifeState.Flags.primary_wish_type = nil  -- Clear primary wish
+		-- NOTE: Keep mafia_gamepass - they still own it, can rejoin later
+		
+		-- CRITICAL FIX #RANK-FLAGS-CLEAR: Clear rank flags when leaving mafia!
+		-- Prevents mafia events from firing after player left the family
+		lifeState.Flags.mob_associate = nil
+		lifeState.Flags.mob_soldier = nil
+		lifeState.Flags.mob_capo = nil
+		lifeState.Flags.mob_underboss = nil
+		lifeState.Flags.mob_boss = nil
+		lifeState.Flags.mob_respect = nil
+		lifeState.Flags.made_member = nil
+		lifeState.Flags.initiated = nil
+	end
 	
 	return true, "You've left " .. family.name .. ". Watch your back...", consequences
 end
@@ -1022,6 +1064,40 @@ function MafiaSystem:checkRankUp(lifeState)
 		mobState.rankLevel = mobState.rankIndex
 		mobState.rankName = nextRank.name
 		mobState.rankEmoji = nextRank.emoji
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #RANK-FLAGS: Sync rank flags for MafiaEvents eligibility checks!
+		-- MafiaEvents.lua uses flags like mob_boss, mob_underboss, mob_capo, mob_soldier
+		-- to determine which events can fire. These MUST be set when rank changes!
+		-- User complaint: "mafia events pop up randomly, doesn't progress nicely"
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local flags = lifeState.Flags or {}
+		lifeState.Flags = flags
+		
+		-- Clear old rank flags
+		flags.mob_associate = nil
+		flags.mob_soldier = nil
+		flags.mob_capo = nil
+		flags.mob_underboss = nil
+		flags.mob_boss = nil
+		
+		-- Set new rank flag based on rank level
+		local rankId = nextRank.id or ""
+		if rankId:find("boss") or rankId:find("oyabun") or rankId:find("pakhan") or rankId:find("dragonhead") or rankId:find("jefe") then
+			flags.mob_boss = true
+		elseif rankId:find("underboss") or rankId:find("wakagashira") or rankId:find("brigadier") or rankId:find("incense") or rankId:find("segundo") then
+			flags.mob_underboss = true
+		elseif rankId:find("capo") or rankId:find("shateigashira") or rankId:find("authority") or rankId:find("vanguard") or rankId:find("teniente") then
+			flags.mob_capo = true
+		elseif rankId:find("soldier") or rankId:find("wakashu") or rankId:find("bratok") or rankId:find("fortyNiner") or rankId:find("sicario") then
+			flags.mob_soldier = true
+		else
+			flags.mob_associate = true
+		end
+		
+		-- Set mob_respect flag for MafiaEvents eligibility
+		flags.mob_respect = mobState.respect
+		
 		return string.format(
 			"🎉 You've been promoted to %s %s!",
 			nextRank.emoji,

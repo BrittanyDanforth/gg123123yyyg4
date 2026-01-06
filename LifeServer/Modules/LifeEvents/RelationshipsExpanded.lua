@@ -109,6 +109,8 @@ RelationshipsExpanded.events = {
 		baseChance = 0.4,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresPartner = true,
+		-- CRITICAL FIX: Can't go on dates while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		stage = STAGE,
 		ageBand = "adult",
 		category = "romance",
@@ -178,6 +180,8 @@ RelationshipsExpanded.events = {
 		baseChance = 0.455,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresPartner = true,
+		-- CRITICAL FIX: Can't meet family while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		stage = STAGE,
 		ageBand = "adult",
 		category = "romance",
@@ -239,6 +243,8 @@ RelationshipsExpanded.events = {
 		baseChance = 0.555,
 		cooldown = 3,
 		requiresPartner = true,
+		-- CRITICAL FIX: Can't celebrate anniversary while in prison (limited options)
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		stage = STAGE,
 		ageBand = "adult",
 		category = "romance",
@@ -1145,6 +1151,8 @@ RelationshipsExpanded.events = {
 		category = "romance",
 		tags = { "royalty", "fairy_tale", "romance", "prince", "princess" },
 		weight = 5,
+		-- CRITICAL FIX: Block players who are already on a premium path to prevent conflicts!
+		blockedByFlags = { in_mob = true, fame_career = true, is_famous = true, is_royalty = true, in_prison = true },
 		
 		-- CRITICAL: This is the fairy tale event!
 		choices = {
@@ -1228,6 +1236,8 @@ RelationshipsExpanded.events = {
 		oneTime = true,
 		maxOccurrences = 1,
 		requiresFlags = { dating_royalty = true, royal_romance = true },
+		-- CRITICAL FIX: Block players who are already on a conflicting premium path!
+		blockedByFlags = { in_mob = true, fame_career = true, is_famous = true, is_royalty = true, in_prison = true },
 		stage = STAGE,
 		ageBand = "adult",
 		category = "romance",
@@ -1242,7 +1252,9 @@ RelationshipsExpanded.events = {
 				feedText = "Planning the royal wedding...",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
+					-- CRITICAL FIX: Set ALL royal flags for consistency!
 					state.Flags.is_royalty = true -- Become royalty through marriage!
+					state.Flags.is_royal = true  -- CRITICAL: Both flags needed!
 					state.Flags.royal_by_marriage = true
 					state.Flags.married = true
 					state.Flags.engaged = nil
@@ -1281,7 +1293,9 @@ RelationshipsExpanded.events = {
 				feedText = "A quiet royal wedding...",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
+					-- CRITICAL FIX: Set ALL royal flags for consistency!
 					state.Flags.is_royalty = true
+					state.Flags.is_royal = true  -- CRITICAL: Both flags needed!
 					state.Flags.royal_by_marriage = true
 					state.Flags.dating_royalty = nil
 					state.Money = (state.Money or 0) + 5000000

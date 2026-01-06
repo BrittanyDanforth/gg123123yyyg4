@@ -135,7 +135,12 @@ local AWARDS = {
 	{ id = "married", icon = "💒", name = "Married", desc = "Get married", check = function(state) return state and state.Flags and state.Flags.married end },
 	{ id = "royalty", icon = "👑", name = "Royal Blood", desc = "Become royalty", check = function(state) return state and state.Flags and (state.Flags.is_royalty or state.Flags.royal_birth) end },
 	{ id = "mafia_boss", icon = "🔫", name = "Crime Boss", desc = "Become a mafia boss", check = function(state) return state and state.MobState and state.MobState.rank == "Boss" end },
-	{ id = "athlete", icon = "🏅", name = "Pro Athlete", desc = "Become a professional athlete", check = function(state) return state and state.Flags and state.Flags.signed_athlete end },
+	-- CRITICAL FIX: Check multiple athlete flags, not just signed_athlete!
+	{ id = "athlete", icon = "🏅", name = "Pro Athlete", desc = "Become a professional athlete", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.signed_athlete or state.Flags.pro_athlete or state.Flags.professional_athlete or 
+			state.Flags.nfl_player or state.Flags.nba_player or state.Flags.nfl_drafted or state.Flags.nba_drafted
+	end },
 	{ id = "actor", icon = "🎬", name = "Movie Star", desc = "Win an Oscar", check = function(state) return state and state.Flags and state.Flags.oscar_winner end },
 	{ id = "musician", icon = "🎵", name = "Music Legend", desc = "Win a Grammy", check = function(state) return state and state.Flags and state.Flags.grammy_winner end },
 	-- Military & War achievements
@@ -162,6 +167,13 @@ function ProgressScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc, 
 	self.isVisible = false
 	self.currentTab = "awards"
 	self.pastLivesCards = {}
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #LEADERBOARD-DEBOUNCE: Add debounce for leaderboard fetching
+	-- User complaint: "WHEN I SPAM SWITCH TABS IT ATTEMPTS LOAD LIKE 5 OF THEM"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	self._leaderboardDebounce = 0 -- Timestamp of last fetch
+	self._leaderboardFetching = false -- Flag to prevent concurrent fetches
+	self._debounceDelay = 1.5 -- Minimum seconds between fetches
 	self:createUI()
 	return self
 end
@@ -1126,6 +1138,23 @@ function ProgressScreen:refreshLeaderboards()
 	-- This now shows ALL players' records, not just local past lives!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #LEADERBOARD-DEBOUNCE: Prevent rapid-fire leaderboard requests!
+	-- User complaint: "WHEN I SPAM SWITCH TABS IT ATTEMPTS LOAD LIKE 5 OF THEM"
+	-- Only allow one fetch every 1.5 seconds, ignore duplicate requests
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local now = tick()
+	if self._leaderboardFetching then
+		-- Already fetching, ignore this request
+		return
+	end
+	if now - (self._leaderboardDebounce or 0) < (self._debounceDelay or 1.5) then
+		-- Too soon since last fetch, ignore this request
+		return
+	end
+	self._leaderboardDebounce = now
+	self._leaderboardFetching = true
+	
 	-- Clear both columns (destroy ALL children except UIListLayout)
 	for _, scroll in ipairs({ self.richestScroll, self.oldestScroll }) do
 		for _, c in ipairs(scroll:GetChildren()) do
@@ -1159,11 +1188,24 @@ function ProgressScreen:refreshLeaderboards()
 	if not getLeaderboard then
 		-- Fallback to local data if remote not available
 		warn("[ProgressScreen] GetGlobalLeaderboard remote not found, using local data")
+		self._leaderboardFetching = false -- Reset flag
 		self:refreshLeaderboardsLocal()
 		return
 	end
 	
 	-- Fetch both leaderboards asynchronously
+	-- CRITICAL FIX: Track completion of both fetches before resetting debounce flag
+	local fetchesComplete = 0
+	local totalFetches = 2
+	
+	local function onFetchComplete()
+		fetchesComplete = fetchesComplete + 1
+		if fetchesComplete >= totalFetches then
+			-- Both fetches complete, reset the fetching flag
+			self._leaderboardFetching = false
+		end
+	end
+	
 	task.spawn(function()
 		-- Fetch richest leaderboard (TOP 50!)
 		local richestSuccess, richestData = pcall(function()
@@ -1200,6 +1242,8 @@ function ProgressScreen:refreshLeaderboards()
 			msg.ZIndex = 86
 			msg.Parent = self.richestScroll
 		end
+		
+		onFetchComplete() -- Mark this fetch as complete
 	end)
 	
 	task.spawn(function()
@@ -1238,6 +1282,8 @@ function ProgressScreen:refreshLeaderboards()
 			msg.ZIndex = 86
 			msg.Parent = self.oldestScroll
 		end
+		
+		onFetchComplete() -- Mark this fetch as complete
 	end)
 end
 

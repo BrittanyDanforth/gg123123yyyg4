@@ -632,8 +632,9 @@ events[#events + 1] = {
 			feedText = "You have a job! This changes everything!",
 			onResolve = function(state)
 				-- Give them a basic job
+				-- CRITICAL FIX: Unique job ID to avoid duplicate ID issues
 				state.CurrentJob = {
-					id = "entry_level_comeback",
+					id = "entry_level_comeback_fulltime",
 					name = "General Worker",
 					company = "Local Business",
 					salary = 28000,
@@ -651,8 +652,9 @@ events[#events + 1] = {
 			effects = { Happiness = 15 },
 			feedText = "You'll try, but it feels like a lot...",
 			onResolve = function(state)
+				-- CRITICAL FIX: Unique job ID to avoid duplicate ID issues
 				state.CurrentJob = {
-					id = "entry_level_comeback",
+					id = "entry_level_comeback_parttime",
 					name = "Part-time Worker",
 					company = "Local Business",
 					salary = 18000,

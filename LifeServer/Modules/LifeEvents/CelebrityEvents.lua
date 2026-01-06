@@ -2925,6 +2925,8 @@ function CelebrityEvents.initializeFameCareer(lifeState, careerPath, subType)
 	lifeState.Flags = lifeState.Flags or {}
 	lifeState.Flags.fame_career = true
 	lifeState.Flags["career_" .. careerPath] = true
+	lifeState.Flags.employed = true   -- CRITICAL FIX: Set employment flags!
+	lifeState.Flags.has_job = true    -- CRITICAL FIX: Set employment flags!
 	
 	return true, string.format("Started career as %s!", firstStage.name)
 end

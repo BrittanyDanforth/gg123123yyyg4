@@ -351,7 +351,12 @@ local AWARD_DEFINITIONS = {
 	{ id = "married", check = function(state) return state and state.Flags and state.Flags.married end },
 	{ id = "royalty", check = function(state) return state and state.Flags and (state.Flags.is_royalty or state.Flags.royal_birth) end },
 	{ id = "mafia_boss", check = function(state) return state and state.MobState and state.MobState.rank == "Boss" end },
-	{ id = "athlete", check = function(state) return state and state.Flags and state.Flags.signed_athlete end },
+	-- CRITICAL FIX: Check multiple athlete flags, not just signed_athlete!
+	{ id = "athlete", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.signed_athlete or state.Flags.pro_athlete or state.Flags.professional_athlete or 
+			state.Flags.nfl_player or state.Flags.nba_player or state.Flags.nfl_drafted or state.Flags.nba_drafted
+	end },
 	{ id = "actor", check = function(state) return state and state.Flags and state.Flags.oscar_winner end },
 	{ id = "musician", check = function(state) return state and state.Flags and state.Flags.grammy_winner end },
 	{ id = "veteran", check = function(state) return state and state.Flags and (state.Flags.veteran or state.Flags.combat_veteran) end },
@@ -711,6 +716,11 @@ end
 -- Runs on every state sync to catch and fix any inconsistent states
 -- Prevents: multiple paths active, conflicting relationship states, ghost flags
 -- ════════════════════════════════════════════════════════════════════════════
+
+-- CRITICAL FIX: Track when we last warned about conflicts to prevent log spam
+local _lastConflictWarn = {}
+local CONFLICT_WARN_COOLDOWN = 30 -- Only warn once per 30 seconds per player
+
 function LifeBackend:validateStateConsistency(state)
 	if not state then return end
 	state.Flags = state.Flags or {}
@@ -718,7 +728,17 @@ function LifeBackend:validateStateConsistency(state)
 	local age = state.Age or 0
 	
 	-- ═══════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: GOD MODE EXCEPTION - Allow multiple premium paths!
+	-- User feedback: "GODMODE IS SUPPOSED TO LET YOU BE ROYALTY AND MAFIA"
+	-- God Mode users can be royalty + mafia + celebrity all at once!
+	-- ═══════════════════════════════════════════════════════════════════════
+	local hasGodMode = flags.god_mode_gamepass or flags.god_mode or 
+		(state.GamepassOwnership and state.GamepassOwnership.godMode) or
+		(state.GodModeState and state.GodModeState.enabled)
+	
+	-- ═══════════════════════════════════════════════════════════════════════
 	-- FIX #1: PREMIUM PATH MUTEX - Only ONE premium path can be active
+	-- EXCEPTION: God Mode users can have multiple paths!
 	-- ═══════════════════════════════════════════════════════════════════════
 	local isRoyalty = flags.is_royalty or flags.royal_birth or (state.RoyalState and state.RoyalState.isRoyal)
 	local isInMob = flags.in_mob or (state.MobState and state.MobState.inMob)
@@ -730,8 +750,15 @@ function LifeBackend:validateStateConsistency(state)
 	if isFamous then activePaths = activePaths + 1 end
 	
 	-- If multiple paths are active, use primary_wish_type to determine which to keep
-	if activePaths > 1 then
-		warn("[StateValidator] CONFLICT: Multiple premium paths active! Resolving based on primary_wish_type")
+	-- CRITICAL FIX: SKIP for God Mode users - they can have all paths!
+	if activePaths > 1 and not hasGodMode then
+		-- CRITICAL FIX: Rate-limit warning logs to prevent spam
+		local playerId = state.PlayerId or state.Name or "unknown"
+		local now = os.clock()
+		if not _lastConflictWarn[playerId] or (now - _lastConflictWarn[playerId]) > CONFLICT_WARN_COOLDOWN then
+			warn("[StateValidator] CONFLICT: Multiple premium paths active! Resolving for", playerId)
+			_lastConflictWarn[playerId] = now
+		end
 		local primaryWish = flags.primary_wish_type
 		
 		if primaryWish == "royalty" then
@@ -1641,12 +1668,14 @@ function LifeBackend:enforceOneOccupation(state)
 	local flags = state.Flags or {}
 	
 	-- ═══════════════════════════════════════════════════════════════════════
-	-- Royalty can't have regular jobs
+	-- Royalty can't have regular jobs (they have royal duties instead)
+	-- This is expected behavior when player becomes royalty while employed
 	-- ═══════════════════════════════════════════════════════════════════════
 	if flags.is_royalty or (state.RoyalState and state.RoyalState.isRoyal) then
 		if state.CurrentJob then
-			warn("[RVS] Royalty with regular job - clearing job")
-			-- Store as previous career
+			-- CRITICAL FIX: Reduced from warn to debug level - this is expected behavior!
+			-- When player becomes royalty through marriage etc, their job is cleared
+			-- Store as previous career for reference
 			flags.previous_career = state.CurrentJob.title or state.CurrentJob.name
 			state.CurrentJob = nil
 			flags.employed = nil
@@ -1713,14 +1742,15 @@ function LifeBackend:enforceOneOccupation(state)
 			fixes = fixes + 1
 		end
 		
-		-- Can't work in prison
+		-- Can't work in prison (expected behavior - job cleared on incarceration)
 		if state.InJail then
 			if not state.CurrentJob.isPrisonJob then
-				warn("[RVS] Employed while in prison - clearing job")
+				-- CRITICAL FIX: Reduced from warn - this is normal when going to jail
 				flags.was_employed_before_jail = true
 				flags.previous_job_id = state.CurrentJob.id
 				state.CurrentJob = nil
 				flags.employed = nil
+				flags.has_job = nil  -- CRITICAL FIX: Also clear has_job flag!
 				fixes = fixes + 1
 			end
 		end
@@ -5484,7 +5514,7 @@ local JobCatalogList = {
 		minStats = { Smarts = 85 }, requiresFlags = { "hacker_experience" }, grantsFlags = { "elite_hacker_rep", "elite_hacker" }, description = "Must have proven hacking skills" },
 	{ id = "cyber_crime_boss", name = "Cyber Crime Boss", company = "The Syndicate", emoji = "💀", salary = 2000000, minAge = 32, requirement = nil, category = "hacker", illegal = true,
 		minStats = { Smarts = 90 }, requiresFlags = { "elite_hacker_rep" }, grantsFlags = { "cyber_crime_history" }, description = "Must be a known elite hacker" },
-	{ id = "ransomware_kingpin", name = "Ransomware Kingpin", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true,
+	{ id = "ransomware_kingpin", name = "Cyber Crime Boss", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true,
 		minStats = { Smarts = 95 }, requiresFlags = { "cyber_crime_history" }, description = "Must have cyber crime background" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -5971,7 +6001,14 @@ local CareerTracks = {
 	-- Medical path
 	medical_nursing = { "hospital_orderly", "medical_assistant", "nurse_lpn", "nurse_rn", "nurse_practitioner" },
 	medical_doctor = { "doctor_resident", "doctor", "surgeon", "chief_of_medicine" },
-	medical_other = { "emt", "physical_therapist", "pharmacist", "dentist", "veterinarian", "psychiatrist" },
+	-- CRITICAL FIX: Split medical_other into separate tracks - dentist should NOT promote to vet!
+	-- Each specialized medical profession has its own standalone track
+	medical_emt = { "emt" }, -- EMT is standalone (can become firefighter through different path)
+	medical_therapy = { "physical_therapist" }, -- Physical therapist is standalone
+	medical_pharmacy = { "pharmacist" }, -- Pharmacist is standalone
+	medical_dental = { "dentist" }, -- Dentist is standalone - NO promotion to vet!
+	medical_veterinary = { "veterinarian" }, -- Vet is standalone - NO promotion from dentist!
+	medical_psych = { "psychiatrist" }, -- Psychiatrist is standalone
 	
 	-- Legal path
 	legal = { "legal_assistant", "paralegal", "associate_lawyer", "lawyer", "senior_partner" },
@@ -6232,13 +6269,18 @@ local ActivityCatalog = {
 		skipCompletionTracking = true,
 		oneTime = true,
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Added blockedByFlags array to prevent re-enrollment after graduation!
+	-- User bug: "I can repeatedly get a degree over and over"
+	-- Now blocks if: in school OR already graduated with that degree
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	medical_school = {
 		stats = { Smarts = 15, Happiness = 3, Health = -5 },
 		feed = "enrolled in medical school! Becoming a doctor!",
 		cost = 50000,
 		requiresAge = 22,
 		requiresFlag = "has_degree",
-		blockedByFlag = "in_med_school",
+		blockedByFlags = { "in_med_school", "medical_degree", "is_doctor", "completed_medical_school" },
 		setFlags = { in_med_school = true },
 		educationProgram = "medical",
 		skipCompletionTracking = true,
@@ -6250,7 +6292,7 @@ local ActivityCatalog = {
 		cost = 40000,
 		requiresAge = 22,
 		requiresFlag = "has_degree",
-		blockedByFlag = "in_law_school",
+		blockedByFlags = { "in_law_school", "law_degree", "is_lawyer", "completed_law_school", "legal_education" },
 		setFlags = { in_law_school = true },
 		educationProgram = "law",
 		skipCompletionTracking = true,
@@ -6262,7 +6304,7 @@ local ActivityCatalog = {
 		cost = 35000,
 		requiresAge = 22,
 		requiresFlag = "has_degree",
-		blockedByFlag = "in_business_school",
+		blockedByFlags = { "in_business_school", "has_mba", "mba_degree", "completed_business_school" },
 		setFlags = { in_business_school = true },
 		educationProgram = "business",
 		skipCompletionTracking = true,
@@ -7329,16 +7371,18 @@ local CrimeCatalog = {
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- SERIOUS CRIMES
 	-- ═══════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Renamed from "Illegal Dealing" to "Arms Dealing" for TOS compliance (guns not drugs)
 	illegal_dealing = { 
 		risk = 55, reward = { 500, 10000 }, jail = { min = 3, max = 10 },
-		name = "Illegal Dealing",
-		grantsFlags = { "dealer", "crime_experience", "criminal_background", "smuggler_potential" },
+		name = "Arms Dealing",
+		grantsFlags = { "arms_dealer", "crime_experience", "criminal_background", "weapons_smuggler" },
 	},
 	smuggling = { 
 		risk = 55, reward = { 500, 10000 }, jail = { min = 3, max = 10 },
 		name = "Smuggling",
 		grantsFlags = { "smuggler", "crime_experience", "criminal_background" },
 	},
+	-- CRITICAL FIX: Extortion deprecated - combined with mafia intimidation operations
 	extortion = { 
 		risk = 60, reward = { 2000, 30000 }, jail = { min = 3, max = 8 },
 		name = "Extortion",
@@ -11762,11 +11806,24 @@ function LifeBackend:updateEducationProgress(state)
 					state.Flags.has_degree = true
 					state.Flags.bar_eligible = true
 					state.Flags.legal_education = true
+					state.Flags.is_lawyer = true  -- CRITICAL FIX: Block law_school re-enrollment
+					state.Flags.completed_law_school = true  -- CRITICAL FIX: Block re-enrollment
+					state.Flags.in_law_school = nil  -- Clear enrollment flag
 				elseif level == "medical" then
 					state.Flags.medical_degree = true
 					state.Flags.has_degree = true
 					state.Flags.medical_education = true
 					state.Flags.can_practice_medicine = true
+					state.Flags.is_doctor = true  -- CRITICAL FIX: Block medical_school re-enrollment
+					state.Flags.completed_medical_school = true  -- CRITICAL FIX: Block re-enrollment
+					state.Flags.in_med_school = nil  -- Clear enrollment flag
+				elseif level == "business" or level == "mba" then
+					-- CRITICAL FIX: Handle business school graduation
+					state.Flags.has_mba = true
+					state.Flags.mba_degree = true
+					state.Flags.has_degree = true
+					state.Flags.completed_business_school = true  -- Block re-enrollment
+					state.Flags.in_business_school = nil  -- Clear enrollment flag
 				elseif level == "phd" or level == "doctorate" then
 					state.Flags.doctorate = true
 					state.Flags.has_degree = true
@@ -11887,91 +11944,123 @@ function LifeBackend:tickCareer(state)
 					local promoted = false
 					local currentCategory = (state.CurrentJob.category and state.CurrentJob.category:lower()) or "entry"
 					
-					-- Try to find next job in career tracks
-					for trackName, trackJobs in pairs(CareerTracks) do
-						for i, jobId in ipairs(trackJobs) do
-							if jobId == currentJobId then
-								local nextJobId = trackJobs[i + 1]
-								if nextJobId then
-									local nextJob = JobCatalog[nextJobId]
-									if nextJob then
-										-- Grant flags from current job first
-										local currentJob = JobCatalog[currentJobId]
-										if currentJob and currentJob.grantsFlags then
-											state.Flags = state.Flags or {}
-											for _, flag in ipairs(currentJob.grantsFlags) do
-												state.Flags[flag] = true
-											end
-										end
-										
-										-- Check requirements for next job
-										local canPromote = true
-										if nextJob.minAge and (state.Age or 0) < nextJob.minAge then
-											canPromote = false
-										end
-										if nextJob.requiresFlags then
-											state.Flags = state.Flags or {}
-											local hasFlag = false
-											for _, flagName in ipairs(nextJob.requiresFlags) do
-												if state.Flags[flagName] then
-													hasFlag = true
-													break
-												end
-											end
-											if not hasFlag then
-												canPromote = false
-											end
-										end
-										
-										if canPromote then
-											-- Apply the promotion!
-											local oldJobName = state.CurrentJob.name or "your old job"
-											local salaryIncrease = math.floor((nextJob.salary or state.CurrentJob.salary or 30000) * 0.15)
-											
-											state.CurrentJob = {
-												id = nextJob.id,
-												name = nextJob.name,
-												company = nextJob.company or state.CurrentJob.company,
-												salary = nextJob.salary or math.floor((state.CurrentJob.salary or 30000) * 1.20),
-												category = nextJob.category or state.CurrentJob.category,
-												emoji = nextJob.emoji,
-											}
-											
-											-- Reset promotion progress
-											info.promotionProgress = 0
-											info.yearsAtJob = 0
-											info.promotions = (info.promotions or 0) + 1
-											
-											-- Set promotion flags
-											state.Flags = state.Flags or {}
-											state.Flags.just_promoted = true
-											state.Flags.promoted_recently = true
-											
-											-- Grant flags from new job
-											if nextJob.grantsFlags then
-												for _, flag in ipairs(nextJob.grantsFlags) do
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					-- CRITICAL FIX #PROMO-1: Only look in tracks matching the job category!
+					-- This prevents bugs like dentist promoting to vet (both were in "medical" category
+					-- but different sub-tracks)
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					local categoryToAllowedTracks = {
+						entry = { "entry", "entry_service", "entry_food", "office" },
+						service = { "entry_service", "entry_food" },
+						office = { "office" },
+						tech = { "tech_dev", "tech_web", "tech_mobile", "tech_data", "tech_security", "tech_devops" },
+						medical = { "medical_nursing", "medical_doctor", "medical_emt", "medical_therapy", "medical_pharmacy", "medical_dental", "medical_veterinary", "medical_psych" },
+						legal = { "legal", "legal_gov" },
+						finance = { "finance_banking", "finance_invest" },
+						creative = { "creative_design", "creative_media", "creative_marketing", "creative_acting", "creative_music" },
+						government = { "gov_police", "gov_fire", "gov_politics", "gov_federal" },
+						education = { "education_school", "education_university" },
+						science = { "science" },
+						sports = { "sports_player", "sports_coach" },
+						military = { "military_enlisted", "military_officer" },
+						esports = { "esports" },
+						racing = { "racing" },
+						hacker = { "hacker_whitehat", "hacker_blackhat" },
+						criminal = { "criminal_street", "criminal_crew" },
+						trades = { "trades_electric", "trades_plumb", "trades_construct" },
+						entertainment = { "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
+					}
+					
+					local allowedTracks = categoryToAllowedTracks[currentCategory] or { "entry", "office" }
+					
+					-- Try to find next job in ALLOWED career tracks ONLY
+					for _, trackName in ipairs(allowedTracks) do
+						local trackJobs = CareerTracks[trackName]
+						if trackJobs then
+							for i, jobId in ipairs(trackJobs) do
+								if jobId == currentJobId then
+									local nextJobId = trackJobs[i + 1]
+									if nextJobId then
+										local nextJob = JobCatalog[nextJobId]
+										if nextJob then
+											-- Grant flags from current job first
+											local currentJob = JobCatalog[currentJobId]
+											if currentJob and currentJob.grantsFlags then
+												state.Flags = state.Flags or {}
+												for _, flag in ipairs(currentJob.grantsFlags) do
 													state.Flags[flag] = true
 												end
 											end
 											
-											-- Log the promotion
-											-- CRITICAL FIX: Handle nil values
-											state.YearLog = state.YearLog or {}
-											local safeOldName = tostring(oldJobName or "previous position")
-											local safeNextName = tostring(nextJob.name or "new position")
-											local safeSalary = formatMoney((state.CurrentJob and state.CurrentJob.salary) or 0)
-											table.insert(state.YearLog, {
-												type = "promotion",
-												emoji = "🎉",
-												text = string.format("Promoted from %s to %s! New salary: $%s", safeOldName, safeNextName, safeSalary),
-											})
+											-- Check requirements for next job
+											local canPromote = true
+											if nextJob.minAge and (state.Age or 0) < nextJob.minAge then
+												canPromote = false
+											end
+											if nextJob.requiresFlags then
+												state.Flags = state.Flags or {}
+												local hasFlag = false
+												for _, flagName in ipairs(nextJob.requiresFlags) do
+													if state.Flags[flagName] then
+														hasFlag = true
+														break
+													end
+												end
+												if not hasFlag then
+													canPromote = false
+												end
+											end
 											
-											promoted = true
-											break
+											if canPromote then
+												-- Apply the promotion!
+												local oldJobName = state.CurrentJob.name or "your old job"
+												local salaryIncrease = math.floor((nextJob.salary or state.CurrentJob.salary or 30000) * 0.15)
+												
+												state.CurrentJob = {
+													id = nextJob.id,
+													name = nextJob.name,
+													company = nextJob.company or state.CurrentJob.company,
+													salary = nextJob.salary or math.floor((state.CurrentJob.salary or 30000) * 1.20),
+													category = nextJob.category or state.CurrentJob.category,
+													emoji = nextJob.emoji,
+												}
+												
+												-- Reset promotion progress
+												info.promotionProgress = 0
+												info.yearsAtJob = 0
+												info.promotions = (info.promotions or 0) + 1
+												
+												-- Set promotion flags
+												state.Flags = state.Flags or {}
+												state.Flags.just_promoted = true
+												state.Flags.promoted_recently = true
+												
+												-- Grant flags from new job
+												if nextJob.grantsFlags then
+													for _, flag in ipairs(nextJob.grantsFlags) do
+														state.Flags[flag] = true
+													end
+												end
+												
+												-- Log the promotion
+												-- CRITICAL FIX: Handle nil values
+												state.YearLog = state.YearLog or {}
+												local safeOldName = tostring(oldJobName or "previous position")
+												local safeNextName = tostring(nextJob.name or "new position")
+												local safeSalary = formatMoney((state.CurrentJob and state.CurrentJob.salary) or 0)
+												table.insert(state.YearLog, {
+													type = "promotion",
+													emoji = "🎉",
+													text = string.format("Promoted from %s to %s! New salary: $%s", safeOldName, safeNextName, safeSalary),
+												})
+												
+												promoted = true
+												break
+											end
 										end
 									end
+									break
 								end
-								break
 							end
 						end
 						if promoted then break end
@@ -13287,11 +13376,23 @@ function LifeBackend:applyRelationshipDecay(state)
 							happiness = -25,
 						})
 						
-						-- Clear partner status
+						-- ═══════════════════════════════════════════════════════════════════════════════
+						-- CRITICAL FIX: Fully clear relationship state when relationship ends!
+						-- User bug: "still getting relationship events after breakup"
+						-- Must clear BOTH flags AND the relationship object itself!
+						-- ═══════════════════════════════════════════════════════════════════════════════
 						if relId == "partner" then
 							state.Flags = state.Flags or {}
 							state.Flags.has_partner = nil
 							state.Flags.dating = nil
+							state.Flags.engaged = nil
+							state.Flags.committed_relationship = nil
+							state.Flags.recently_single = true  -- Block immediate new relationship events
+							
+							-- CRITICAL: Clear the relationship object to prevent event eligibility
+							if state.Relationships then
+								state.Relationships.partner = nil
+							end
 						end
 					end
 				end
@@ -14819,6 +14920,18 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 			end
 		end
 		
+		-- CRITICAL FIX: Check requiresFlags on ALL choices (not just premium ones!)
+		-- This prevents "don't meet requirements" errors by marking choices unavailable upfront
+		if choice.requiresFlags and not choice.requiresGamepass then
+			for flagName, requiredValue in pairs(choice.requiresFlags) do
+				if requiredValue == true and not flags[flagName] then
+					choiceData.unavailable = true
+					choiceData.unavailableReason = "Missing requirement: " .. flagName
+					break
+				end
+			end
+		end
+		
 		eventPayload.choices[index] = choiceData
 	end
 
@@ -14933,6 +15046,28 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 			local hasGamepass = flags[flagName] or gamepassOwnership[ownershipName]
 			
 			choiceData.hasGamepass = hasGamepass
+			
+			-- Check additional flag requirements for premium choices
+			if choice.requiresFlags and hasGamepass then
+				for rFlagName, requiredValue in pairs(choice.requiresFlags) do
+					if requiredValue == true and not flags[rFlagName] then
+						choiceData.hasGamepass = false
+						choiceData.missingRequirement = true
+						break
+					end
+				end
+			end
+		end
+		
+		-- CRITICAL FIX: Check requiresFlags on ALL choices (not just premium ones!)
+		if choice.requiresFlags and not choice.requiresGamepass then
+			for flagName, requiredValue in pairs(choice.requiresFlags) do
+				if requiredValue == true and not flags[flagName] then
+					choiceData.unavailable = true
+					choiceData.unavailableReason = "Missing requirement"
+					break
+				end
+			end
 		end
 		
 		eventPayload.choices[index] = choiceData
@@ -15232,9 +15367,30 @@ function LifeBackend:handleAgeUp(player)
 		local currentTime = os.clock()
 		
 		if pendingTimestamp and (currentTime - pendingTimestamp) > 60 then
-			-- CRITICAL FIX: Include event ID in softlock log for debugging!
-			local stuckEventId = pending and pending.eventId or "unknown"
-			local stuckEventTitle = pending and pending.event and pending.event.title or "unknown"
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Better event info extraction for softlock debugging!
+			-- User bug: "SOFTLOCK DETECTED shows 'unknown' for event"
+			-- Now properly extracts event from queue[cursor] structure
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			local stuckEventId = "unknown"
+			local stuckEventTitle = "unknown"
+			
+			if pending then
+				-- Try to get event from queue at current cursor position
+				local currentEvent = pending.queue and pending.queue[pending.cursor or 1]
+				if currentEvent then
+					stuckEventId = currentEvent.id or currentEvent.eventId or "no_id"
+					stuckEventTitle = currentEvent.title or currentEvent.name or "no_title"
+				end
+				-- Fallback to direct event field if available
+				if stuckEventId == "unknown" and pending.eventId then
+					stuckEventId = pending.eventId
+				end
+				if stuckEventTitle == "unknown" and pending.event and pending.event.title then
+					stuckEventTitle = pending.event.title
+				end
+			end
+			
 			warn("[LifeBackend] ⚠️ SOFTLOCK DETECTED! Clearing awaitingDecision after 60s timeout for", player.Name, "- Stuck on event:", stuckEventId, "(", stuckEventTitle, ")")
 			state.awaitingDecision = false
 			self.pendingEvents[player.UserId] = nil
@@ -15834,10 +15990,16 @@ function LifeBackend:handleAgeUp(player)
 		debugPrint(string.format("Event for %s: %s", player.Name, queue[1].id or "unknown"))
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Store timestamp for softlock detection!
+	-- User bug: "SOFTLOCK DETECTED shows 'unknown' for event"
+	-- Now we track when the event started for proper timeout detection
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	self.pendingEvents[player.UserId] = {
 		queue = queue,
 		cursor = 1,
 		feedText = feedText,
+		timestamp = os.clock(),  -- CRITICAL: Track when event started
 	}
 	state.awaitingDecision = true
 	self:presentEvent(player, queue[1], feedText)
@@ -17307,6 +17469,19 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	-- CRITICAL FIX: Handle second blockedByFlag check
 	if activity.blockedByFlag2 and state.Flags[activity.blockedByFlag2] then
 		return { success = false, message = "You've already done this!" }
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Check blockedByFlags ARRAY for degree activities!
+	-- User bug: "I can repeatedly get a degree over and over"
+	-- Activities like medical_school have multiple blocking flags (in_med_school, medical_degree, etc.)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if activity.blockedByFlags then
+		for _, flagName in ipairs(activity.blockedByFlags) do
+			if state.Flags[flagName] then
+				return { success = false, message = "You've already completed this education!" }
+			end
+		end
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -20419,7 +20594,8 @@ function LifeBackend:handlePromotion(player)
 		service = { "entry_service", "entry_food" },
 		office = { "office" },
 		tech = { "tech_dev", "tech_web", "tech_mobile", "tech_data", "tech_security", "tech_devops" },
-		medical = { "medical_nursing", "medical_doctor", "medical_other" },
+		-- CRITICAL FIX: Updated to use new separate medical tracks - NO more dentist-to-vet promotions!
+		medical = { "medical_nursing", "medical_doctor", "medical_emt", "medical_therapy", "medical_pharmacy", "medical_dental", "medical_veterinary", "medical_psych" },
 		legal = { "legal", "legal_gov" },
 		finance = { "finance_banking", "finance_invest" },
 		creative = { "creative_design", "creative_media", "creative_marketing", "creative_acting", "creative_music" },
@@ -22373,10 +22549,38 @@ local InteractionEffects = {
 						local babyRole = babyGender == "male" and "Son" or "Daughter"
 						
 						-- Baby names
-						local boyNames = {"James", "Oliver", "William", "Benjamin", "Lucas", "Henry", "Alexander", "Mason", "Michael", "Ethan", "Daniel", "Noah", "Logan", "Jackson", "Sebastian"}
-						local girlNames = {"Emma", "Olivia", "Ava", "Isabella", "Sophia", "Mia", "Charlotte", "Amelia", "Harper", "Evelyn", "Luna", "Aria", "Chloe", "Penelope", "Layla"}
+						local boyNames = {"James", "Oliver", "William", "Benjamin", "Lucas", "Henry", "Alexander", "Mason", "Michael", "Ethan", "Daniel", "Noah", "Logan", "Jackson", "Sebastian", "Aiden", "Matthew", "Ryan", "Nathan", "Tyler"}
+						local girlNames = {"Emma", "Olivia", "Ava", "Isabella", "Sophia", "Mia", "Charlotte", "Amelia", "Harper", "Evelyn", "Luna", "Aria", "Chloe", "Penelope", "Layla", "Grace", "Lily", "Victoria", "Zoe", "Emily"}
 						local namePool = babyGender == "male" and boyNames or girlNames
-						local babyName = namePool[RANDOM:NextInteger(1, #namePool)]
+						
+						-- CRITICAL FIX: User bug "system keeps giving me children with the same name over and over again"
+						-- Get existing children's names to avoid duplicates
+						local existingChildNames = {}
+						for _, rel in pairs(state.Relationships or {}) do
+							if type(rel) == "table" and (rel.role == "Son" or rel.role == "Daughter") then
+								if rel.name then
+									existingChildNames[rel.name:lower()] = true
+								end
+							end
+						end
+						
+						-- Find a name not already used
+						local babyName = nil
+						local availableNames = {}
+						for _, name in ipairs(namePool) do
+							if not existingChildNames[name:lower()] then
+								table.insert(availableNames, name)
+							end
+						end
+						
+						if #availableNames > 0 then
+							babyName = availableNames[RANDOM:NextInteger(1, #availableNames)]
+						else
+							-- All names used - add a suffix
+							local baseName = namePool[RANDOM:NextInteger(1, #namePool)]
+							local suffix = RANDOM:NextInteger(2, 9)
+							babyName = baseName .. " Jr." -- Better than "James 3"
+						end
 						
 						state.Relationships[babyId] = {
 							name = babyName,
@@ -24400,7 +24604,7 @@ function LifeBackend:handleMobOperation(player, operationId, modifiers)
 	
 	modifiers = modifiers or {}
 	
-	-- CRITICAL FIX: If client already completed a minigame (combat/heist), respect that result!
+	-- CRITICAL FIX: If client already completed a minigame (combat/heist/intimidation), respect that result!
 	-- Don't re-roll success - the minigame already determined the outcome
 	local forcedSuccess = nil
 	if modifiers.combatCompleted then
@@ -24411,6 +24615,10 @@ function LifeBackend:handleMobOperation(player, operationId, modifiers)
 		-- Heist minigame was played - respect that result
 		forcedSuccess = modifiers.heistSuccess
 		print("[MobOperation] Heist minigame completed. Won:", forcedSuccess)
+	elseif modifiers.intimidationCompleted then
+		-- Intimidation/confrontation minigame was played - respect that result
+		forcedSuccess = modifiers.intimidationWon
+		print("[MobOperation] Intimidation minigame completed. Won:", forcedSuccess)
 	end
 	
 	local success, message, opResult

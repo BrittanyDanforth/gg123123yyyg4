@@ -353,6 +353,8 @@ AdultExpanded.events = {
 		baseChance = 0.3,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresPartner = true,
+		-- CRITICAL FIX: Can't have relationship milestones in prison
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		stage = STAGE,
 		ageBand = "adult",
 		category = "romance",
@@ -375,6 +377,8 @@ AdultExpanded.events = {
 		baseChance = 0.35,
 		cooldown = 4,
 		requiresPartner = true,
+		-- CRITICAL FIX: Can't have normal relationship issues while in prison
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		stage = STAGE,
 		ageBand = "adult",
 		category = "romance",
@@ -1341,7 +1345,7 @@ AdultExpanded.events = {
 				feedText = "Quit job, moved cities, started over. Bold move.",
 				eligibility = function(state) return (state.Money or 0) >= 500, "💸 Can't afford major change ($500)" end,
 			},
-			{ text = "Have an affair", effects = { Happiness = 3 }, setFlags = { affair = true }, feedText = "Made a terrible choice. Exciting but destructive." },
+			{ text = "Be unfaithful", effects = { Happiness = 2 }, setFlags = { unfaithful = true }, feedText = "Made a terrible choice. Exciting but destructive." },
 			{ text = "Channel it productively", effects = { Happiness = 6, Health = 4, Smarts = 2 }, setFlags = { productive_midlife = true }, feedText = "New fitness routine, new hobby, better version of you." },
 			{ text = "Accept and appreciate what you have", effects = { Happiness = 8, Smarts = 3 }, setFlags = { grateful_midlife = true }, feedText = "Gratitude over regret. Peace with the journey." },
 		},

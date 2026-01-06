@@ -1313,20 +1313,34 @@ local function createResultPopup()
 	ResultUI.emoji.ZIndex = 84
 	ResultUI.emoji.Parent = ResultUI.card
 
-	-- Title - CRITICAL UI FIX: Smaller title on tiny phones
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Title uses AutomaticSize to prevent overlap with body!
+	-- User bug: "RELATIONSHIP ENDED TOP PART IS ON TOP OF THE YOU AND BLABLA"
+	-- Fixed height was causing text to appear to overlap with body below
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	ResultUI.title = Instance.new("TextLabel")
-	ResultUI.title.Size = UDim2.new(1, 0, 0, Device.IS_TINY_PHONE and 22 or px(32))
+	ResultUI.title.Size = UDim2.new(1, 0, 0, 0)  -- CHANGED: Zero height, use auto-size
+	ResultUI.title.AutomaticSize = Enum.AutomaticSize.Y  -- ADDED: Auto-size height
 	ResultUI.title.BackgroundTransparency = 1
 	ResultUI.title.Font = F.Title
 	ResultUI.title.TextSize = Device.IS_TINY_PHONE and 16 or textSize(24)
 	ResultUI.title.TextColor3 = C.Gray900
 	ResultUI.title.Text = "Result"
 	ResultUI.title.TextWrapped = true
+	ResultUI.title.TextXAlignment = Enum.TextXAlignment.Center  -- ADDED: Center align
 	ResultUI.title.LayoutOrder = 2
 	ResultUI.title.ZIndex = 84
 	ResultUI.title.Parent = ResultUI.card
 
-	-- Body - CRITICAL UI FIX: Smaller text on tiny phones
+	-- Add min/max constraints to title to prevent it being too big or too small
+	local titleConstraint = Instance.new("UISizeConstraint")
+	titleConstraint.MinSize = Vector2.new(0, Device.IS_TINY_PHONE and 18 or 24)
+	titleConstraint.MaxSize = Vector2.new(math.huge, Device.IS_TINY_PHONE and 50 or 70)
+	titleConstraint.Parent = ResultUI.title
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- Body - CRITICAL UI FIX: Smaller text on tiny phones, proper spacing from title
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	ResultUI.body = Instance.new("TextLabel")
 	ResultUI.body.Size = UDim2.new(1, 0, 0, 0)
 	ResultUI.body.AutomaticSize = Enum.AutomaticSize.Y
@@ -1513,10 +1527,11 @@ local function showResultPopup(data, callback)
 	local maxAvailableHeight = screenHeight - topReserved - bottomReserved
 	
 	-- Reserve space for fixed elements (emoji, title, button, padding, margins)
+	-- CRITICAL FIX: Title now auto-sizes, estimate max height
 	local emojiHeight = Device.IS_TINY_PHONE and 28 or 52
-	local titleHeight = Device.IS_TINY_PHONE and 22 or 32
+	local titleHeight = Device.IS_TINY_PHONE and 35 or 50  -- INCREASED: Title can wrap now
 	local okBtnHeight = Device.IS_TINY_PHONE and 32 or 40
-	local paddingAndMargins = Device.IS_TINY_PHONE and 60 or 100  -- All padding, margins, layout gaps
+	local paddingAndMargins = Device.IS_TINY_PHONE and 70 or 110  -- INCREASED: More margin for layout gaps
 	local reservedHeight = emojiHeight + titleHeight + okBtnHeight + paddingAndMargins
 	
 	-- Calculate max space for body text + stats
@@ -1878,7 +1893,10 @@ local showBabyNamingPopup -- Forward declaration
 					babyNamingVisible = false
 					inp.Text = ""
 					err.Text = ""
-					addFeedEntry("👶 Welcome " .. (res.name or name) .. " to the family! 🎉")
+					-- CRITICAL FIX: Check if addFeedEntry exists before calling (defined later in script)
+					if addFeedEntry and type(addFeedEntry) == "function" then
+						addFeedEntry("👶 Welcome " .. (res.name or name) .. " to the family! 🎉")
+					end
 				else
 					err.Text = "❌ " .. ((res and res.message) or "Try again!")
 				end
@@ -3220,10 +3238,16 @@ local function buildEventModal()
 	local screenHeight = Device.ViewportSize.Y
 	local screenWidth = Device.ViewportSize.X
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: AGGRESSIVE mobile card sizing to prevent cutoff on long cards!
+	-- User feedback: "long cards with lots of text and buttons get cut off on mobile"
+	-- Solution: LOWER max heights + MORE aggressive safe height calculations
+	-- This forces the dynamic scaling (later in showEvent) to kick in sooner!
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- Calculate SAFE height for cards (accounting for UI chrome)
 	-- On tiny phones, we need to be very conservative
-	local topReserved = Device.IS_TINY_PHONE and 80 or (Device.IS_SMALL_PHONE and 90 or 100)
-	local bottomReserved = Device.IS_TINY_PHONE and 40 or (Device.IS_SMALL_PHONE and 50 or 60)
+	local topReserved = Device.IS_TINY_PHONE and 90 or (Device.IS_SMALL_PHONE and 100 or 110)
+	local bottomReserved = Device.IS_TINY_PHONE and 50 or (Device.IS_SMALL_PHONE and 60 or 70)
 	local safeHeight = screenHeight - topReserved - bottomReserved
 	
 	local eventWidth
@@ -3231,28 +3255,33 @@ local function buildEventModal()
 	
 	if Device.IS_TINY_PHONE then
 		-- ULTRA COMPACT: Tiny phones (iPhone 6: 667x375, iPhone SE: 568x320)
-		-- MOBILE FIX: Even smaller cards for tiny screens
+		-- MOBILE FIX: SMALLER cards for tiny screens - reduced from 450 to 380
 		eventWidth = math.min(screenWidth - 16, 260)
-		maxEventHeight = math.min(safeHeight * 0.82, 450) -- 82% of safe height, max 450px
+		maxEventHeight = math.min(safeHeight * 0.78, 380) -- 78% of safe height, max 380px (was 450)
 	elseif Device.IS_SMALL_PHONE then
 		-- Small phones (under 750px height)
-		-- MOBILE FIX: More compact cards
+		-- MOBILE FIX: SMALLER cards - reduced from 500 to 420
 		eventWidth = math.min(screenWidth - 20, 290)
-		maxEventHeight = math.min(safeHeight * 0.82, 500) -- 82% of safe height, max 500px
+		maxEventHeight = math.min(safeHeight * 0.78, 420) -- 78% of safe height, max 420px (was 500)
 	elseif Device.IS_MOBILE then
 		-- Regular phones - compact cards
+		-- MOBILE FIX: SMALLER max - reduced from 580 to 500
 		eventWidth = modalWidth(310)
-		maxEventHeight = math.min(safeHeight * 0.80, 580) -- 80% of safe height, max 580px
+		maxEventHeight = math.min(safeHeight * 0.76, 500) -- 76% of safe height, max 500px (was 580)
 	else
-		-- Tablet/Desktop - full size
+		-- Tablet/Desktop - full size (unchanged)
 		eventWidth = modalWidth(360)
 		maxEventHeight = math.min(safeHeight - 10, 900)
 	end
 	
-	-- Calculate responsive corner radii and margins (slightly larger for cleaner look)
-	local eventCornerRadius = Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 18 or px(24))
-	local shellMargin = Device.IS_TINY_PHONE and 3 or (Device.IS_SMALL_PHONE and 4 or 4)
-	local cardMargin = Device.IS_TINY_PHONE and 6 or (Device.IS_SMALL_PHONE and 8 or 8)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: SMALLER corners and margins on mobile for more content space!
+	-- User feedback: "long cards get cut off on mobile"
+	-- Smaller corners = slightly more content space
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local eventCornerRadius = Device.IS_TINY_PHONE and 10 or (Device.IS_SMALL_PHONE and 12 or (Device.IS_MOBILE and 16 or px(24)))
+	local shellMargin = Device.IS_TINY_PHONE and 2 or (Device.IS_SMALL_PHONE and 3 or (Device.IS_MOBILE and 3 or 4))
+	local cardMargin = Device.IS_TINY_PHONE and 4 or (Device.IS_SMALL_PHONE and 5 or (Device.IS_MOBILE and 6 or 8))
 	
 	-- Shadow frame: fixed width, autosize height
 	EventUI.shadowFrame = Instance.new("Frame")
@@ -3311,8 +3340,11 @@ local function buildEventModal()
 	eventLayout.SortOrder = Enum.SortOrder.LayoutOrder  -- CRITICAL: Force correct order
 	eventLayout.Parent = EventUI.card
 
-	-- TINY PHONE FIX: MUCH smaller header for tiny phones
-	local eventHeaderHeight = Device.IS_TINY_PHONE and 36 or (Device.IS_SMALL_PHONE and 48 or px(70))
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Smaller header on all mobile devices!
+	-- User feedback: "long cards get cut off"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local eventHeaderHeight = Device.IS_TINY_PHONE and 28 or (Device.IS_SMALL_PHONE and 36 or (Device.IS_MOBILE and 48 or px(70)))
 	EventUI.header = Instance.new("Frame")
 	EventUI.header.Name = "Header"
 	EventUI.header.Size = UDim2.new(1, 0, 0, eventHeaderHeight)
@@ -3387,10 +3419,13 @@ local function buildEventModal()
 	titleSection.ZIndex = 64
 	titleSection.Parent = EventUI.card
 
-	-- MOBILE FIX: Ultra tight padding for compact mobile cards
-	local titlePadTop = Device.IS_TINY_PHONE and 1 or (Device.IS_SMALL_PHONE and 2 or padSize(10))
-	local titlePadBottom = Device.IS_TINY_PHONE and 1 or (Device.IS_SMALL_PHONE and 2 or padSize(6))
-	local titlePadSide = Device.IS_TINY_PHONE and 4 or (Device.IS_SMALL_PHONE and 6 or padSize(12))
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Even tighter padding on mobile to prevent cutoff!
+	-- User feedback: "long cards get cut off on mobile"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local titlePadTop = Device.IS_TINY_PHONE and 0 or (Device.IS_SMALL_PHONE and 1 or (Device.IS_MOBILE and 4 or padSize(10)))
+	local titlePadBottom = Device.IS_TINY_PHONE and 0 or (Device.IS_SMALL_PHONE and 1 or (Device.IS_MOBILE and 3 or padSize(6)))
+	local titlePadSide = Device.IS_TINY_PHONE and 3 or (Device.IS_SMALL_PHONE and 4 or (Device.IS_MOBILE and 8 or padSize(12)))
 	local titlePadding = Instance.new("UIPadding")
 	titlePadding.PaddingTop = UDim.new(0, titlePadTop)
 	titlePadding.PaddingBottom = UDim.new(0, titlePadBottom)
@@ -3404,10 +3439,13 @@ local function buildEventModal()
 	titleLayout.Padding = UDim.new(0, Device.IS_TINY_PHONE and 1 or (Device.IS_SMALL_PHONE and 2 or padSize(6)))
 	titleLayout.Parent = titleSection
 
-	-- MOBILE FIX: Responsive emoji sizing - SMALLER on tiny phones to save vertical space
-	-- BUG FIX: Even smaller emoji to leave room for buttons
-	local eventEmojiSize = Device.IS_TINY_PHONE and 22 or (Device.IS_SMALL_PHONE and 32 or px(56))
-	local eventEmojiTextSize = Device.IS_TINY_PHONE and 18 or (Device.IS_SMALL_PHONE and 28 or textSize(46))
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: SMALLER emoji on mobile to prevent card cutoff!
+	-- User feedback: "make emoji on top smaller a tiny bit"
+	-- Reduced sizes: tiny 22->18, small 32->26, regular mobile 56->40
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local eventEmojiSize = Device.IS_TINY_PHONE and 18 or (Device.IS_SMALL_PHONE and 26 or (Device.IS_MOBILE and 40 or px(56)))
+	local eventEmojiTextSize = Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 22 or (Device.IS_MOBILE and 34 or textSize(46)))
 	EventUI.emoji = Instance.new("TextLabel")
 	EventUI.emoji.Size = UDim2.new(0, eventEmojiSize, 0, eventEmojiSize)
 	EventUI.emoji.BackgroundTransparency = 1
@@ -3418,10 +3456,12 @@ local function buildEventModal()
 	EventUI.emoji.ZIndex = 65
 	EventUI.emoji.Parent = titleSection
 
-	-- MOBILE FIX: Responsive title text - scaled for tiny phones
-	-- CRITICAL FIX: SMALLER title on tiny phones to fit card better
-	-- BUG FIX: Even smaller title so buttons always visible
-	local eventTitleTextSize = Device.IS_TINY_PHONE and 12 or (Device.IS_SMALL_PHONE and 15 or textSize(24))
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: SMALLER title on mobile to prevent card cutoff!
+	-- User feedback: "make card sizing smaller for mobile"
+	-- Reduced sizes: tiny 12->11, small 15->13, regular mobile added 18 (was using textSize(24))
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local eventTitleTextSize = Device.IS_TINY_PHONE and 11 or (Device.IS_SMALL_PHONE and 13 or (Device.IS_MOBILE and 18 or textSize(24)))
 	EventUI.title = Instance.new("TextLabel")
 	EventUI.title.Size = UDim2.new(1, 0, 0, 0)
 	EventUI.title.AutomaticSize = Enum.AutomaticSize.Y
@@ -4936,35 +4976,62 @@ showEvent = function(payload)
 			maxCardHeight = math.min(maxCardHeight, safeHeight)
 		end
 		
-		-- Base button sizing - PC gets appropriate values (not too big, not too small)
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: SMALLER base button sizes on mobile to prevent card cutoff!
+		-- User feedback: "make buttons smaller on mobile"
+		-- Reduced button heights: tiny 36->30, small 42->34, regular 52->42
+		-- This prevents long cards from being cut off
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		local baseButtonHeight, baseSpacing, baseTextSize, baseCorner
 		if isPC or isLargeScreen then
-			-- CRITICAL FIX: Reduced by 20% - user said buttons were too big
-			baseButtonHeight = 48  -- Was 56, now more reasonable
+			-- PC/Tablet unchanged - user said they work fine
+			baseButtonHeight = 48
 			baseSpacing = 8
-			baseTextSize = 15  -- Was 18, now more readable
+			baseTextSize = 15
 			baseCorner = 10
 		elseif Device.IS_TINY_PHONE then
-			baseButtonHeight = 36  -- CRITICAL FIX: Increased for readability
-			baseSpacing = 3
-			baseTextSize = 13  -- CRITICAL FIX: 30% larger (was 10) - user said "pretty hard to read"
-			baseCorner = 5
+			-- CRITICAL FIX: Smaller buttons for tiny phones (was 36, now 30)
+			baseButtonHeight = 30
+			baseSpacing = 2
+			baseTextSize = 11  -- Slightly smaller (was 13) for better fit
+			baseCorner = 4
 		elseif Device.IS_SMALL_PHONE then
-			baseButtonHeight = 42  -- CRITICAL FIX: Increased for readability
-			baseSpacing = 5
-			baseTextSize = 16  -- CRITICAL FIX: 30% larger (was 12) - user said "pretty hard to read"
-			baseCorner = 7
+			-- CRITICAL FIX: Smaller buttons for small phones (was 42, now 34)
+			baseButtonHeight = 34
+			baseSpacing = 3
+			baseTextSize = 13  -- Slightly smaller (was 16) for better fit
+			baseCorner = 5
+		elseif Device.IS_MOBILE then
+			-- CRITICAL FIX: Smaller buttons for regular phones (was 52, now 42)
+			baseButtonHeight = 42
+			baseSpacing = 4
+			baseTextSize = 15  -- Slightly smaller (was 20) for better fit
+			baseCorner = 8
 		else
-			-- Tablets and larger phones
-			baseButtonHeight = 52  -- CRITICAL FIX: Slightly larger
+			-- Tablets and larger phones - unchanged
+			baseButtonHeight = 52
 			baseSpacing = 8
-			baseTextSize = 20  -- CRITICAL FIX: 30% larger (was 15) - user said "pretty hard to read"
+			baseTextSize = 20
 			baseCorner = 10
 		end
 		
-		-- Estimate content height to determine if we need to scale
-		local estimatedBodyHeight = math.min(200, textLen * 0.5)
-		local fixedContentHeight = 60 + 50 + 30 + 40
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Better height estimation including emoji/title/padding!
+		-- User feedback: "long cards with lots of text and buttons get cut off"
+		-- Now accounts for ALL card elements, not just body + buttons
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local emojiHeight = Device.IS_TINY_PHONE and 20 or (Device.IS_SMALL_PHONE and 28 or (Device.IS_MOBILE and 44 or 60))
+		local titleHeight = Device.IS_TINY_PHONE and 16 or (Device.IS_SMALL_PHONE and 20 or (Device.IS_MOBILE and 28 or 36))
+		local questionHeight = Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 18 or (Device.IS_MOBILE and 24 or 30))
+		local paddingAndMargins = Device.IS_TINY_PHONE and 30 or (Device.IS_SMALL_PHONE and 40 or (Device.IS_MOBILE and 50 or 80))
+		local fixedContentHeight = emojiHeight + titleHeight + questionHeight + paddingAndMargins
+		
+		-- Better body height estimation based on text length and line height
+		local charsPerLine = Device.IS_TINY_PHONE and 30 or (Device.IS_SMALL_PHONE and 35 or 45)
+		local lineHeightPx = Device.IS_TINY_PHONE and 16 or (Device.IS_SMALL_PHONE and 20 or 26)
+		local estimatedLines = math.ceil(textLen / charsPerLine)
+		local estimatedBodyHeight = math.min(150, estimatedLines * lineHeightPx)
+		
 		local estimatedButtonsHeight = (baseButtonHeight + baseSpacing) * totalButtons
 		local estimatedTotalHeight = fixedContentHeight + estimatedBodyHeight + estimatedButtonsHeight
 		
@@ -4973,8 +5040,28 @@ showEvent = function(payload)
 		if estimatedTotalHeight > maxCardHeight then
 			scaleFactor = maxCardHeight / estimatedTotalHeight
 			-- PC has a higher minimum scale (don't shrink as much)
-			local minScale = (isPC or isLargeScreen) and 0.75 or 0.55
+			-- MOBILE: Lower minimum to allow more aggressive scaling (0.55->0.45)
+			local minScale = (isPC or isLargeScreen) and 0.75 or 0.45
 			scaleFactor = math.max(minScale, scaleFactor)
+		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Additional scaling for LONG TEXT on mobile!
+		-- User feedback: "cards with lots of text get cut off"
+		-- Even if buttons are few, very long text needs scaling
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if not isPC and not isLargeScreen and textLen > 200 then
+			local textScaleFactor = 1.0
+			if textLen > 500 then
+				textScaleFactor = 0.70  -- Very long text
+			elseif textLen > 400 then
+				textScaleFactor = 0.80
+			elseif textLen > 300 then
+				textScaleFactor = 0.88
+			elseif textLen > 200 then
+				textScaleFactor = 0.94
+			end
+			scaleFactor = math.min(scaleFactor, textScaleFactor)
 		end
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
@@ -4987,9 +5074,13 @@ showEvent = function(payload)
 		-- - Title size
 		-- - Padding/spacing
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		local isManyChoices = totalButtons >= 5
-		local isVeryManyChoices = totalButtons >= 7
-		local isExtremeChoices = totalButtons >= 9
+		local isManyChoices = totalButtons >= 4  -- Lowered from 5 for earlier scaling
+		local isVeryManyChoices = totalButtons >= 6  -- Lowered from 7
+		local isExtremeChoices = totalButtons >= 8  -- Lowered from 9
+		
+		-- Track if we have long text for combined scaling
+		local hasLongText = textLen > 200
+		local hasVeryLongText = textLen > 350
 		
 		-- Additional scaling for many choices - LESS AGGRESSIVE ON PC
 		if isPC or isLargeScreen then
@@ -5001,19 +5092,36 @@ showEvent = function(payload)
 			end
 			-- 6 or fewer choices on PC = NO additional scaling needed
 		else
-			-- Mobile: Scale AGGRESSIVELY for screen fit
-			-- User bug: "8 choices goes off screen"
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: EVEN MORE AGGRESSIVE scaling for long text + many buttons!
+			-- User feedback: "long cards with lots of text and buttons get cut off"
+			-- Combination of both requires more scaling than either alone
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			
+			-- Base scaling for button count
+			local buttonScale = 1.0
 			if isExtremeChoices then
-				scaleFactor = math.min(scaleFactor, 0.48)  -- 9+ choices: 48% scale
-			elseif totalButtons >= 8 then
-				scaleFactor = math.min(scaleFactor, 0.52)  -- 8 choices: 52% scale
+				buttonScale = 0.42  -- 8+ choices: 42% (was 48%)
 			elseif totalButtons >= 7 then
-				scaleFactor = math.min(scaleFactor, 0.58)  -- 7 choices: 58% scale
+				buttonScale = 0.48  -- 7 choices: 48% (was 52%)
 			elseif totalButtons >= 6 then
-				scaleFactor = math.min(scaleFactor, 0.68)  -- 6 choices: 68% scale
+				buttonScale = 0.55  -- 6 choices: 55% (was 58%)
 			elseif totalButtons >= 5 then
-				scaleFactor = math.min(scaleFactor, 0.78)  -- 5 choices: 78% scale
+				buttonScale = 0.65  -- 5 choices: 65% (was 68%)
+			elseif totalButtons >= 4 then
+				buttonScale = 0.75  -- 4 choices: 75% (was 78%)
+			elseif totalButtons >= 3 then
+				buttonScale = 0.88  -- 3 choices: 88% (NEW)
 			end
+			
+			-- Apply additional penalty for long text COMBINED with buttons
+			if hasVeryLongText and totalButtons >= 3 then
+				buttonScale = buttonScale * 0.85  -- Extra 15% reduction
+			elseif hasLongText and totalButtons >= 4 then
+				buttonScale = buttonScale * 0.90  -- Extra 10% reduction
+			end
+			
+			scaleFactor = math.min(scaleFactor, buttonScale)
 		end
 		
 		-- Apply scale factor to button sizing with device-appropriate minimums
@@ -5028,49 +5136,84 @@ showEvent = function(payload)
 		local choiceBtnPadV = (isPC or isLargeScreen) and 6 or (Device.IS_TINY_PHONE and 1 or (Device.IS_SMALL_PHONE and 1 or 3))
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Scale EVERYTHING on mobile for many choices, not just buttons!
-		-- User bug: "top of card and bottom cut off on mobile with 8 choices"
+		-- CRITICAL FIX: Scale EVERYTHING on mobile for long cards!
+		-- User bug: "top of card and bottom cut off on mobile with lots of text/buttons"
 		-- We need to scale body text, emoji, title, etc. to fit everything
+		-- Now triggers for EITHER many choices OR long text (or both)
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		if not isPC and isManyChoices then
-			-- Scale body text more aggressively
+		local needsScaling = not isPC and (isManyChoices or hasLongText or scaleFactor < 0.90)
+		
+		if needsScaling then
+			-- Scale body text based on scale factor
 			local bodyScaleFactor = scaleFactor
-			if isExtremeChoices then
-				bodyScaleFactor = math.min(bodyScaleFactor, 0.55)
-			elseif isVeryManyChoices then
-				bodyScaleFactor = math.min(bodyScaleFactor, 0.65)
+			if isExtremeChoices or hasVeryLongText then
+				bodyScaleFactor = math.min(bodyScaleFactor, 0.50)
+			elseif isVeryManyChoices or (hasLongText and totalButtons >= 4) then
+				bodyScaleFactor = math.min(bodyScaleFactor, 0.60)
+			elseif isManyChoices or hasLongText then
+				bodyScaleFactor = math.min(bodyScaleFactor, 0.75)
 			end
 			adjustedBodyTextSize = math.max(8, math.floor(adjustedBodyTextSize * bodyScaleFactor))
 			adjustedLineHeight = math.max(0.95, 1.0)  -- Tighter line height
 			safeSetTextSize(EventUI.body, adjustedBodyTextSize)
 			EventUI.body.LineHeight = adjustedLineHeight
 			
-			-- Scale emoji size for many choices
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Scale emoji size for long cards!
+			-- User feedback: "make emoji on top smaller a tiny bit"
+			-- Smaller emoji leaves more room for text and buttons
+			-- ═══════════════════════════════════════════════════════════════════════════════
 			if EventUI.emoji then
-				local emojiScale = isExtremeChoices and 0.5 or (isVeryManyChoices and 0.6 or 0.75)
-				local baseEmojiSize = 48
-				EventUI.emoji.TextSize = math.floor(baseEmojiSize * emojiScale)
+				local emojiScale = 1.0
+				if isExtremeChoices or hasVeryLongText then
+					emojiScale = 0.45  -- Much smaller for extreme cases
+				elseif isVeryManyChoices or (hasLongText and totalButtons >= 4) then
+					emojiScale = 0.55
+				elseif isManyChoices or hasLongText then
+					emojiScale = 0.70
+				elseif scaleFactor < 0.85 then
+					emojiScale = 0.80
+				end
+				-- Use device-appropriate base size
+				local baseEmojiSize = Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 22 or 34)
+				EventUI.emoji.TextSize = math.max(10, math.floor(baseEmojiSize * emojiScale))
+				-- Also scale the emoji frame size
+				local frameSize = math.max(12, math.floor((Device.IS_TINY_PHONE and 18 or (Device.IS_SMALL_PHONE and 26 or 40)) * emojiScale))
+				EventUI.emoji.Size = UDim2.new(0, frameSize, 0, frameSize)
 			end
 			
-			-- Scale title for many choices
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Scale title for long cards!
+			-- Smaller title leaves more room for content
+			-- ═══════════════════════════════════════════════════════════════════════════════
 			if EventUI.title then
-				local titleScale = isExtremeChoices and 0.65 or (isVeryManyChoices and 0.75 or 0.85)
-				local baseTitleSize = 20
-				safeSetTextSize(EventUI.title, math.max(12, math.floor(baseTitleSize * titleScale)))
+				local titleScale = 1.0
+				if isExtremeChoices or hasVeryLongText then
+					titleScale = 0.60
+				elseif isVeryManyChoices or (hasLongText and totalButtons >= 4) then
+					titleScale = 0.70
+				elseif isManyChoices or hasLongText then
+					titleScale = 0.85
+				elseif scaleFactor < 0.85 then
+					titleScale = 0.90
+				end
+				local baseTitleSize = Device.IS_TINY_PHONE and 11 or (Device.IS_SMALL_PHONE and 13 or 18)
+				safeSetTextSize(EventUI.title, math.max(9, math.floor(baseTitleSize * titleScale)))
 			end
 			
-			-- Scale question text for many choices
+			-- Scale question text for long cards
 			if EventUI.question then
-				local questionScale = isExtremeChoices and 0.65 or (isVeryManyChoices and 0.75 or 0.85)
-				local baseQuestionSize = 14
-				safeSetTextSize(EventUI.question, math.max(10, math.floor(baseQuestionSize * questionScale)))
+				local questionScale = 1.0
+				if isExtremeChoices or hasVeryLongText then
+					questionScale = 0.60
+				elseif isVeryManyChoices or (hasLongText and totalButtons >= 4) then
+					questionScale = 0.70
+				elseif isManyChoices or hasLongText then
+					questionScale = 0.85
+				end
+				local baseQuestionSize = Device.IS_TINY_PHONE and 10 or (Device.IS_SMALL_PHONE and 12 or 16)
+				safeSetTextSize(EventUI.question, math.max(8, math.floor(baseQuestionSize * questionScale)))
 			end
-		elseif scaleFactor < 0.85 and not isPC then
-			-- Standard scaling for fewer choices but still need some reduction
-			adjustedBodyTextSize = math.max(9, math.floor(adjustedBodyTextSize * scaleFactor))
-			adjustedLineHeight = math.max(1.0, adjustedLineHeight * 0.9)
-			safeSetTextSize(EventUI.body, adjustedBodyTextSize)
-			EventUI.body.LineHeight = adjustedLineHeight
 		end
 		
 		-- Tighten spacing based on scale factor (but keep generous on PC)
@@ -5637,9 +5780,12 @@ IntroUI.genderTitleConstraint = safeTextConstraint(IntroUI.genderTitle, 12, 20)
 -- Shows on intro screen - PASSIVE DISPLAY (not a button)
 -- Bonus is AUTOMATICALLY activated when player joins - no click needed!
 -- ═══════════════════════════════════════════════════════════════════════════════
-IntroUI.bonusPrompt = Instance.new("Frame") -- CHANGED: Frame instead of TextButton
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- +25% Income display - sized appropriately per user feedback
+-- ═══════════════════════════════════════════════════════════════════════════════
+IntroUI.bonusPrompt = Instance.new("Frame")
 IntroUI.bonusPrompt.Name = "BonusPrompt"
-IntroUI.bonusPrompt.Size = UDim2.new(0.85, 0, 0, 30) -- Smaller since not clickable
+IntroUI.bonusPrompt.Size = UDim2.new(0.79, 0, 0, 36) -- Compact size
 IntroUI.bonusPrompt.BackgroundColor3 = Color3.fromRGB(34, 197, 94) -- Green
 IntroUI.bonusPrompt.BackgroundTransparency = 0
 IntroUI.bonusPrompt.LayoutOrder = 1.5 -- Between title and gender buttons
@@ -5647,7 +5793,7 @@ IntroUI.bonusPrompt.ZIndex = 72
 IntroUI.bonusPrompt.Parent = IntroUI.content
 
 IntroUI.bonusPromptCorner = Instance.new("UICorner")
-IntroUI.bonusPromptCorner.CornerRadius = UDim.new(0, 8)
+IntroUI.bonusPromptCorner.CornerRadius = UDim.new(0, 9)
 IntroUI.bonusPromptCorner.Parent = IntroUI.bonusPrompt
 
 IntroUI.bonusPromptStroke = Instance.new("UIStroke")
@@ -5660,15 +5806,15 @@ IntroUI.bonusPromptText.Name = "BonusText"
 IntroUI.bonusPromptText.Size = UDim2.fromScale(1, 1)
 IntroUI.bonusPromptText.BackgroundTransparency = 1
 IntroUI.bonusPromptText.Font = F.Title or Enum.Font.GothamBold or Enum.Font.SourceSansBold
-IntroUI.bonusPromptText.TextSize = 11
+IntroUI.bonusPromptText.TextSize = 14
 IntroUI.bonusPromptText.TextColor3 = Color3.fromRGB(255, 255, 255)
 IntroUI.bonusPromptText.Text = "⭐ +25% Income! Join Group & Like! 💰"
 IntroUI.bonusPromptText.TextScaled = true
 IntroUI.bonusPromptText.ZIndex = 73
 IntroUI.bonusPromptText.Parent = IntroUI.bonusPrompt
 
--- Constrain text scaling - using safe constraint helper
-IntroUI.bonusPromptTextConstraint = safeTextConstraint(IntroUI.bonusPromptText, 8, 12)
+-- Constrain text scaling
+IntroUI.bonusPromptTextConstraint = safeTextConstraint(IntroUI.bonusPromptText, 9, 16)
 
 -- Add padding to the text
 IntroUI.bonusPromptPadding = Instance.new("UIPadding")
@@ -6015,7 +6161,13 @@ end)()
 	gLayout.Parent = gFrame
 	
 	IntroUI.genderBtnsCustom = {}
-	for _, gData in ipairs({{id="Male", icon="♂", color=C.Male}, {id="Female", icon="♀", color=C.Female}}) do
+	-- CRITICAL FIX: Added Nonbinary option to God Mode customization
+	local genderOptions = {
+		{id="Male", icon="♂", color=C.Male}, 
+		{id="Female", icon="♀", color=C.Female},
+		{id="Nonbinary", icon="⚧", color=Color3.fromRGB(168, 85, 247), isNonbinary=true}
+	}
+	for _, gData in ipairs(genderOptions) do
 		local btn = Instance.new("TextButton")
 		btn.Size = UDim2.new(0, 100, 0, 36)
 		btn.BackgroundColor3 = gData.id == "Male" and gData.color or C.Gray200
@@ -6028,11 +6180,21 @@ end)()
 		corner(btn, 8)
 		IntroUI.genderBtnsCustom[gData.id] = btn
 		btn.MouseButton1Click:Connect(function()
-			GodModeCreateData.gender = gData.id
-			selectedGender = gData.id
+			-- CRITICAL FIX: For Nonbinary, randomly assign Male/Female internally
+			if gData.isNonbinary then
+				GodModeCreateData.gender = math.random() < 0.5 and "Male" or "Female"
+				GodModeCreateData.displayGender = "Nonbinary"
+				selectedGender = GodModeCreateData.gender
+			else
+				GodModeCreateData.gender = gData.id
+				GodModeCreateData.displayGender = gData.id
+				selectedGender = gData.id
+			end
 			for id, b in pairs(IntroUI.genderBtnsCustom) do
-				b.BackgroundColor3 = id == gData.id and (id == "Male" and C.Male or C.Female) or C.Gray200
-				b.TextColor3 = id == gData.id and C.White or C.Gray600
+				local isSelected = id == gData.id
+				local btnColor = isSelected and (id == "Male" and C.Male or (id == "Female" and C.Female or Color3.fromRGB(168, 85, 247))) or C.Gray200
+				b.BackgroundColor3 = btnColor
+				b.TextColor3 = isSelected and C.White or C.Gray600
 			end
 		end)
 	end
@@ -6629,7 +6791,9 @@ end
 
 updateNameButtons = function()
 	local names = selectedGender == "Male" and NameData.currentMaleNames or NameData.currentFemaleNames
-	local emoji = selectedGender == "Male" and "👨" or "👩"
+	-- CRITICAL FIX: For nonbinary display, use a neutral emoji
+	local displayGender = currentState.DisplayGender or selectedGender
+	local emoji = displayGender == "Nonbinary" and "🧑" or (selectedGender == "Male" and "👨" or "👩")
 	for _, child in ipairs(IntroUI.nameBtns:GetChildren()) do
 		if child:IsA("TextButton") and child.Name:match("^NameBtn") then
 			local idx = tonumber(child.Name:match("%d+"))
@@ -6647,10 +6811,20 @@ local genderData = {
 
 for _, g in ipairs(genderData) do
 	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(0.85, 0, 0, 48) -- Slightly bigger for better touch targets
+	
+	local btnWidth = 0.85
+	local btnHeight = 46
+	local btnTextSize = 18
+	
+	-- Store original size for stable reset
+	local originalSize = UDim2.new(btnWidth, 0, 0, btnHeight)
+	-- Minimal hover increase
+	local hoverSize = UDim2.new(btnWidth + 0.02, 0, 0, btnHeight + 2)
+	
+	btn.Size = originalSize
 	btn.BackgroundColor3 = g.color
 	btn.Font = F.Title or Enum.Font.GothamBold
-	btn.TextSize = 18
+	btn.TextSize = btnTextSize
 	btn.TextScaled = true
 	btn.TextColor3 = C.White
 	btn.Text = g.icon .. " " .. g.gender
@@ -6660,23 +6834,38 @@ for _, g in ipairs(genderData) do
 	pill(btn)
 	stroke(btn, 2, 0.5, C.White)
 	
-	-- Text size constraint for mobile - using safe constraint
+	-- Store original size as attributes for stable reset
+	btn:SetAttribute("OriginalWidth", btnWidth)
+	btn:SetAttribute("OriginalHeight", btnHeight)
+	
+	-- Text size constraint for mobile
 	local textConstraint = safeTextConstraint(btn, 12, 20)
 
+	-- Stable hover system
 	btn.MouseEnter:Connect(function()
-		tween(btn, TweenInfo.new(0.1), { Size = UDim2.new(0.88, 0, 0, 52) })
+		btn.Size = hoverSize
 	end)
+	
 	btn.MouseLeave:Connect(function()
-		tween(btn, TweenInfo.new(0.1), { Size = UDim2.new(0.85, 0, 0, 48) })
+		btn.Size = originalSize
 	end)
 
 	btn.MouseButton1Click:Connect(function()
 		selectedGender = g.gender
+		currentState.DisplayGender = g.gender
 		IntroUI.genderTitle.Text = "Where were you born?"
 
+		-- CRITICAL FIX: Reset button size to original before fade transition
+		-- This prevents buttons from staying stuck at hover size
+		btn.Size = originalSize
+		
 		-- Smooth fade transition from gender to country selection
 		for _, genderBtn in ipairs(IntroUI.genderBtns:GetChildren()) do
 			if genderBtn:IsA("TextButton") then
+				-- Reset to original size stored in attribute
+				local origW = genderBtn:GetAttribute("OriginalWidth") or 0.85
+				local origH = genderBtn:GetAttribute("OriginalHeight") or 48
+				genderBtn.Size = UDim2.new(origW, 0, 0, origH)
 				tween(genderBtn, TweenInfo.new(0.15), { BackgroundTransparency = 1, TextTransparency = 1 })
 			end
 		end
@@ -6685,11 +6874,15 @@ for _, g in ipairs(genderData) do
 			IntroUI.genderBtns.Visible = false
 			IntroUI.countryBtns.Visible = true
 
-			-- Reset gender buttons for next time
+			-- Reset gender buttons for next time (size + transparency)
 			for _, genderBtn in ipairs(IntroUI.genderBtns:GetChildren()) do
 				if genderBtn:IsA("TextButton") then
 					genderBtn.BackgroundTransparency = 0
 					genderBtn.TextTransparency = 0
+					-- Ensure size is reset to original
+					local origW = genderBtn:GetAttribute("OriginalWidth") or 0.85
+					local origH = genderBtn:GetAttribute("OriginalHeight") or 48
+					genderBtn.Size = UDim2.new(origW, 0, 0, origH)
 				end
 			end
 

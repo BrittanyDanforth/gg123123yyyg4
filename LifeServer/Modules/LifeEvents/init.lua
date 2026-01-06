@@ -4997,6 +4997,30 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		local mEffect = choice.mafiaEffect
 		state.MobState = state.MobState or {}
 		
+		-- CRITICAL FIX: Handle joinFamily to actually join the mafia!
+		if mEffect.joinFamily then
+			state.MobState.inMob = true
+			state.MobState.yearsInMob = 0
+			state.MobState.rankLevel = 1
+			state.MobState.rankIndex = 1
+			state.MobState.rankName = "Associate"
+			state.MobState.rankEmoji = "🔰"
+			state.MobState.respect = state.MobState.respect or 0
+			state.MobState.heat = 0
+			state.MobState.loyalty = 60
+			state.Flags.in_mob = true
+			state.Flags.mafia_member = true
+			-- Set family info if provided
+			if type(mEffect.joinFamily) == "table" then
+				state.MobState.familyId = mEffect.joinFamily.id or "italian"
+				state.MobState.familyName = mEffect.joinFamily.name or "La Cosa Nostra"
+				state.MobState.familyEmoji = mEffect.joinFamily.emoji or "🇮🇹"
+			else
+				state.MobState.familyId = "italian"
+				state.MobState.familyName = "La Cosa Nostra"
+				state.MobState.familyEmoji = "🇮🇹"
+			end
+		end
 		if mEffect.respect then
 			state.MobState.respect = (state.MobState.respect or 0) + mEffect.respect
 		end
@@ -5032,7 +5056,30 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 			if state.CurrentJob then
 				state.CurrentJob = nil
 				state.Flags.employed = nil
+				state.Flags.has_job = nil  -- CRITICAL FIX: Also clear has_job flag!
 			end
+		end
+		-- CRITICAL FIX: Handle initiated (become a made member)
+		if mEffect.initiated then
+			state.Flags.initiated = true
+			state.MobState.rankName = "Soldier"
+			state.MobState.rankEmoji = "🔫"
+			state.MobState.rankIndex = math.max(state.MobState.rankIndex or 1, 2)
+			state.MobState.rankLevel = state.MobState.rankIndex
+		end
+		-- CRITICAL FIX: Handle madeMember
+		if mEffect.madeMember then
+			state.Flags.made_member = true
+			state.MobState.rankName = "Made Man"
+			state.MobState.rankEmoji = "💀"
+			state.MobState.rankIndex = math.max(state.MobState.rankIndex or 1, 3)
+			state.MobState.rankLevel = state.MobState.rankIndex
+		end
+		-- CRITICAL FIX: Handle kicked from mob
+		if mEffect.kicked then
+			state.MobState.inMob = false
+			state.Flags.in_mob = nil
+			state.Flags.kicked_from_mob = true
 		end
 	end
 	
@@ -5414,8 +5461,12 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 	-- User feedback: "GODMODE IS SUPPOSED TO LET YOU BE ROYALTY AND MAFIA IF U WANT AT SAME TIME"
 	-- Only clear conflicting states for non-God-Mode players
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local hasGodMode = flags.god_mode or flags.godmode_owner or 
-		(state.GamepassOwnership and state.GamepassOwnership.GOD_MODE)
+	-- CRITICAL FIX: Consistent GodMode detection across all files!
+	-- Check ALL possible GodMode flags for consistency with LifeBackend.lua
+	local hasGodMode = flags.god_mode_gamepass or flags.god_mode or flags.godmode_owner or 
+		(state.GamepassOwnership and state.GamepassOwnership.GOD_MODE) or
+		(state.GamepassOwnership and state.GamepassOwnership.godMode) or
+		(state.GodModeState and state.GodModeState.enabled)
 	
 	-- Check if player just became royalty through this event
 	-- CRITICAL FIX: Only run conflict resolution ONCE per state change to prevent spam
@@ -5432,8 +5483,9 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 			-- God Mode: Allow both! Just log once for debugging
 			flags._godmode_dual_logged = true
 		end
-		-- Ensure primary_wish_type is correct
-		if flags.primary_wish_type ~= "royalty" then
+		-- Ensure primary_wish_type is correct for non-GodMode
+		-- CRITICAL FIX: GodMode users can have multiple paths, so don't override their primary_wish_type
+		if not hasGodMode and flags.primary_wish_type ~= "royalty" then
 			flags.primary_wish_type = "royalty"
 		end
 		-- Update housing to palace
@@ -5463,16 +5515,17 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		elseif hasGodMode and (flags.is_royalty or state.RoyalState) and not flags._godmode_dual_logged then
 			flags._godmode_dual_logged = true
 		end
-		-- Clear conflicting celebrity state (only once)
-		if flags.fame_career and not flags.mob_fame and not flags._mafia_fame_conflict_resolved then
+		-- Clear conflicting celebrity state (only once) - SKIP for GodMode
+		if not hasGodMode and flags.fame_career and not flags.mob_fame and not flags._mafia_fame_conflict_resolved then
 			if not (state.FameState and state.FameState.careerPath == "crime_boss") then
 				flags._mafia_fame_conflict_resolved = true
 				flags.fame_career = nil
 				flags.is_famous = nil
 			end
 		end
-		-- Ensure primary_wish_type is correct
-		if flags.primary_wish_type ~= "mafia" then
+		-- Ensure primary_wish_type is correct for non-GodMode
+		-- CRITICAL FIX: GodMode users can have multiple paths, so don't override their primary_wish_type
+		if not hasGodMode and flags.primary_wish_type ~= "mafia" then
 			flags.primary_wish_type = "mafia"
 		end
 	end
