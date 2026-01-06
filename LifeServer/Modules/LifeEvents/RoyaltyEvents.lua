@@ -1311,8 +1311,9 @@ RoyaltyEvents.LifeEvents = {
 						and {"Alex", "Jordan", "Morgan", "Taylor", "Casey"}
 						or {"Sam", "Jordan", "Morgan", "Taylor", "Casey"}  -- Different names for female partners
 					local partnerName = secretNames[math.random(1, #secretNames)]
+					-- CRITICAL FIX: Use unique ID to avoid conflict with event ID "partner_secret"
 					state.Relationships.partner = {
-						id = "partner_secret",
+						id = "royal_secret_lover",
 						name = partnerName,
 						type = "romantic",
 						role = "Secret Lover",

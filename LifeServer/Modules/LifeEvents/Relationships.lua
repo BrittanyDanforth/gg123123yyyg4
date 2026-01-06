@@ -229,6 +229,8 @@ Relationships.events = {
 		oneTime = true,
 		requiresPartner = true,
 		requiresFlags = { committed_relationship = true },
+		-- CRITICAL FIX: Can't move in together while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		choices = {
 			{ 
 			text = "Yes! Let's do it!", 

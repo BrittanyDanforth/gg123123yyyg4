@@ -5971,7 +5971,14 @@ local CareerTracks = {
 	-- Medical path
 	medical_nursing = { "hospital_orderly", "medical_assistant", "nurse_lpn", "nurse_rn", "nurse_practitioner" },
 	medical_doctor = { "doctor_resident", "doctor", "surgeon", "chief_of_medicine" },
-	medical_other = { "emt", "physical_therapist", "pharmacist", "dentist", "veterinarian", "psychiatrist" },
+	-- CRITICAL FIX: Split medical_other into separate tracks - dentist should NOT promote to vet!
+	-- Each specialized medical profession has its own standalone track
+	medical_emt = { "emt" }, -- EMT is standalone (can become firefighter through different path)
+	medical_therapy = { "physical_therapist" }, -- Physical therapist is standalone
+	medical_pharmacy = { "pharmacist" }, -- Pharmacist is standalone
+	medical_dental = { "dentist" }, -- Dentist is standalone - NO promotion to vet!
+	medical_veterinary = { "veterinarian" }, -- Vet is standalone - NO promotion from dentist!
+	medical_psych = { "psychiatrist" }, -- Psychiatrist is standalone
 	
 	-- Legal path
 	legal = { "legal_assistant", "paralegal", "associate_lawyer", "lawyer", "senior_partner" },
@@ -22373,10 +22380,38 @@ local InteractionEffects = {
 						local babyRole = babyGender == "male" and "Son" or "Daughter"
 						
 						-- Baby names
-						local boyNames = {"James", "Oliver", "William", "Benjamin", "Lucas", "Henry", "Alexander", "Mason", "Michael", "Ethan", "Daniel", "Noah", "Logan", "Jackson", "Sebastian"}
-						local girlNames = {"Emma", "Olivia", "Ava", "Isabella", "Sophia", "Mia", "Charlotte", "Amelia", "Harper", "Evelyn", "Luna", "Aria", "Chloe", "Penelope", "Layla"}
+						local boyNames = {"James", "Oliver", "William", "Benjamin", "Lucas", "Henry", "Alexander", "Mason", "Michael", "Ethan", "Daniel", "Noah", "Logan", "Jackson", "Sebastian", "Aiden", "Matthew", "Ryan", "Nathan", "Tyler"}
+						local girlNames = {"Emma", "Olivia", "Ava", "Isabella", "Sophia", "Mia", "Charlotte", "Amelia", "Harper", "Evelyn", "Luna", "Aria", "Chloe", "Penelope", "Layla", "Grace", "Lily", "Victoria", "Zoe", "Emily"}
 						local namePool = babyGender == "male" and boyNames or girlNames
-						local babyName = namePool[RANDOM:NextInteger(1, #namePool)]
+						
+						-- CRITICAL FIX: User bug "system keeps giving me children with the same name over and over again"
+						-- Get existing children's names to avoid duplicates
+						local existingChildNames = {}
+						for _, rel in pairs(state.Relationships or {}) do
+							if type(rel) == "table" and (rel.role == "Son" or rel.role == "Daughter") then
+								if rel.name then
+									existingChildNames[rel.name:lower()] = true
+								end
+							end
+						end
+						
+						-- Find a name not already used
+						local babyName = nil
+						local availableNames = {}
+						for _, name in ipairs(namePool) do
+							if not existingChildNames[name:lower()] then
+								table.insert(availableNames, name)
+							end
+						end
+						
+						if #availableNames > 0 then
+							babyName = availableNames[RANDOM:NextInteger(1, #availableNames)]
+						else
+							-- All names used - add a suffix
+							local baseName = namePool[RANDOM:NextInteger(1, #namePool)]
+							local suffix = RANDOM:NextInteger(2, 9)
+							babyName = baseName .. " Jr." -- Better than "James 3"
+						end
 						
 						state.Relationships[babyId] = {
 							name = babyName,

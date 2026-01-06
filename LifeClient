@@ -6015,7 +6015,13 @@ end)()
 	gLayout.Parent = gFrame
 	
 	IntroUI.genderBtnsCustom = {}
-	for _, gData in ipairs({{id="Male", icon="♂", color=C.Male}, {id="Female", icon="♀", color=C.Female}}) do
+	-- CRITICAL FIX: Added Nonbinary option to God Mode customization
+	local genderOptions = {
+		{id="Male", icon="♂", color=C.Male}, 
+		{id="Female", icon="♀", color=C.Female},
+		{id="Nonbinary", icon="⚧", color=Color3.fromRGB(168, 85, 247), isNonbinary=true}
+	}
+	for _, gData in ipairs(genderOptions) do
 		local btn = Instance.new("TextButton")
 		btn.Size = UDim2.new(0, 100, 0, 36)
 		btn.BackgroundColor3 = gData.id == "Male" and gData.color or C.Gray200
@@ -6028,11 +6034,21 @@ end)()
 		corner(btn, 8)
 		IntroUI.genderBtnsCustom[gData.id] = btn
 		btn.MouseButton1Click:Connect(function()
-			GodModeCreateData.gender = gData.id
-			selectedGender = gData.id
+			-- CRITICAL FIX: For Nonbinary, randomly assign Male/Female internally
+			if gData.isNonbinary then
+				GodModeCreateData.gender = math.random() < 0.5 and "Male" or "Female"
+				GodModeCreateData.displayGender = "Nonbinary"
+				selectedGender = GodModeCreateData.gender
+			else
+				GodModeCreateData.gender = gData.id
+				GodModeCreateData.displayGender = gData.id
+				selectedGender = gData.id
+			end
 			for id, b in pairs(IntroUI.genderBtnsCustom) do
-				b.BackgroundColor3 = id == gData.id and (id == "Male" and C.Male or C.Female) or C.Gray200
-				b.TextColor3 = id == gData.id and C.White or C.Gray600
+				local isSelected = id == gData.id
+				local btnColor = isSelected and (id == "Male" and C.Male or (id == "Female" and C.Female or Color3.fromRGB(168, 85, 247))) or C.Gray200
+				b.BackgroundColor3 = btnColor
+				b.TextColor3 = isSelected and C.White or C.Gray600
 			end
 		end)
 	end
@@ -6629,7 +6645,9 @@ end
 
 updateNameButtons = function()
 	local names = selectedGender == "Male" and NameData.currentMaleNames or NameData.currentFemaleNames
-	local emoji = selectedGender == "Male" and "👨" or "👩"
+	-- CRITICAL FIX: For nonbinary display, use a neutral emoji
+	local displayGender = currentState.DisplayGender or selectedGender
+	local emoji = displayGender == "Nonbinary" and "🧑" or (selectedGender == "Male" and "👨" or "👩")
 	for _, child in ipairs(IntroUI.nameBtns:GetChildren()) do
 		if child:IsA("TextButton") and child.Name:match("^NameBtn") then
 			local idx = tonumber(child.Name:match("%d+"))
@@ -6643,6 +6661,8 @@ end
 local genderData = {
 	{ gender = "Male",   icon = "♂", color = C.Male   },
 	{ gender = "Female", icon = "♀", color = C.Female },
+	-- CRITICAL FIX: Add Nonbinary option - internally uses random Male/Female for names/relationships
+	{ gender = "Nonbinary", icon = "⚧", color = Color3.fromRGB(168, 85, 247), isNonbinary = true }, -- Purple
 }
 
 for _, g in ipairs(genderData) do
@@ -6671,7 +6691,16 @@ for _, g in ipairs(genderData) do
 	end)
 
 	btn.MouseButton1Click:Connect(function()
-		selectedGender = g.gender
+		-- CRITICAL FIX: For Nonbinary, randomly pick Male or Female internally
+		-- This is used for name generation and relationship matching
+		if g.isNonbinary then
+			selectedGender = math.random() < 0.5 and "Male" or "Female"
+			-- Store that they chose nonbinary for display purposes
+			currentState.DisplayGender = "Nonbinary"
+		else
+			selectedGender = g.gender
+			currentState.DisplayGender = g.gender
+		end
 		IntroUI.genderTitle.Text = "Where were you born?"
 
 		-- Smooth fade transition from gender to country selection
