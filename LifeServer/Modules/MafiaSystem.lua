@@ -802,6 +802,17 @@ function MafiaSystem:joinFamily(lifeState, familyId)
 	mobState.earnings = 0
 	mobState.kills = 0
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #MAF-1: Set lifeState.Flags for event eligibility!
+	-- This was MISSING - joining via MafiaScreen didn't set proper flags
+	-- Events use Flags.in_mob and Flags.mafia_member for eligibility checks!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	lifeState.Flags = lifeState.Flags or {}
+	lifeState.Flags.in_mob = true
+	lifeState.Flags.mafia_member = true
+	lifeState.Flags.mafia_gamepass = true  -- CRITICAL: Mark they have gamepass
+	lifeState.Flags.primary_wish_type = "mafia"  -- CRITICAL: Set primary wish type
+	
 	return true, "You've joined " .. family.name .. " as a " .. family.ranks[1].name .. "!"
 end
 
@@ -833,6 +844,17 @@ function MafiaSystem:leaveFamily(lifeState)
 	mobState.rankIndex = 1
 	mobState.respect = 0
 	mobState.loyalty = 0
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #MAF-2: Clear lifeState.Flags when leaving mafia!
+	-- This was MISSING - events still thought player was in mob after leaving!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if lifeState.Flags then
+		lifeState.Flags.in_mob = nil
+		lifeState.Flags.mafia_member = nil
+		lifeState.Flags.primary_wish_type = nil  -- Clear primary wish
+		-- NOTE: Keep mafia_gamepass - they still own it, can rejoin later
+	end
 	
 	return true, "You've left " .. family.name .. ". Watch your back...", consequences
 end

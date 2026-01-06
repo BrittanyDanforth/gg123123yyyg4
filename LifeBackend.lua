@@ -11897,11 +11897,42 @@ function LifeBackend:tickCareer(state)
 					local promoted = false
 					local currentCategory = (state.CurrentJob.category and state.CurrentJob.category:lower()) or "entry"
 					
-					-- Try to find next job in career tracks
-					for trackName, trackJobs in pairs(CareerTracks) do
-						for i, jobId in ipairs(trackJobs) do
-							if jobId == currentJobId then
-								local nextJobId = trackJobs[i + 1]
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					-- CRITICAL FIX #PROMO-1: Only look in tracks matching the job category!
+					-- This prevents bugs like dentist promoting to vet (both were in "medical" category
+					-- but different sub-tracks)
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					local categoryToAllowedTracks = {
+						entry = { "entry", "entry_service", "entry_food", "office" },
+						service = { "entry_service", "entry_food" },
+						office = { "office" },
+						tech = { "tech_dev", "tech_web", "tech_mobile", "tech_data", "tech_security", "tech_devops" },
+						medical = { "medical_nursing", "medical_doctor", "medical_emt", "medical_therapy", "medical_pharmacy", "medical_dental", "medical_veterinary", "medical_psych" },
+						legal = { "legal", "legal_gov" },
+						finance = { "finance_banking", "finance_invest" },
+						creative = { "creative_design", "creative_media", "creative_marketing", "creative_acting", "creative_music" },
+						government = { "gov_police", "gov_fire", "gov_politics", "gov_federal" },
+						education = { "education_school", "education_university" },
+						science = { "science" },
+						sports = { "sports_player", "sports_coach" },
+						military = { "military_enlisted", "military_officer" },
+						esports = { "esports" },
+						racing = { "racing" },
+						hacker = { "hacker_whitehat", "hacker_blackhat" },
+						criminal = { "criminal_street", "criminal_crew" },
+						trades = { "trades_electric", "trades_plumb", "trades_construct" },
+						entertainment = { "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
+					}
+					
+					local allowedTracks = categoryToAllowedTracks[currentCategory] or { "entry", "office" }
+					
+					-- Try to find next job in ALLOWED career tracks ONLY
+					for _, trackName in ipairs(allowedTracks) do
+						local trackJobs = CareerTracks[trackName]
+						if trackJobs then
+							for i, jobId in ipairs(trackJobs) do
+								if jobId == currentJobId then
+									local nextJobId = trackJobs[i + 1]
 								if nextJobId then
 									local nextJob = JobCatalog[nextJobId]
 									if nextJob then
