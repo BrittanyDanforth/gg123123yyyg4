@@ -6815,17 +6815,18 @@ local genderData = {
 for _, g in ipairs(genderData) do
 	local btn = Instance.new("TextButton")
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Nonbinary button is 10% smaller per user request!
-	-- User: "make the nonbinary button like 10% smaller"
-	-- Nonbinary: 0.63 width, 34px height vs Regular: 0.85 width, 48px height
+	-- Nonbinary button is just a tad smaller than Male/Female
+	-- Regular: 0.85 width, 46px height | Nonbinary: 0.80 width, 42px height
+	-- Hover is minimal - just a tiny size bump
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local btnWidth = g.smaller and 0.63 or 0.85
-	local btnHeight = g.smaller and 34 or 48
-	local btnTextSize = g.smaller and 13 or 18
+	local btnWidth = g.smaller and 0.80 or 0.85
+	local btnHeight = g.smaller and 42 or 46
+	local btnTextSize = g.smaller and 16 or 18
 	
 	-- Store original size for stable reset
 	local originalSize = UDim2.new(btnWidth, 0, 0, btnHeight)
-	local hoverSize = UDim2.new(g.smaller and 0.66 or 0.88, 0, 0, g.smaller and 38 or 52)
+	-- Minimal hover increase - just +0.02 width and +2px height
+	local hoverSize = UDim2.new(btnWidth + 0.02, 0, 0, btnHeight + 2)
 	
 	btn.Size = originalSize
 	btn.BackgroundColor3 = g.color
@@ -6845,7 +6846,7 @@ for _, g in ipairs(genderData) do
 	btn:SetAttribute("OriginalHeight", btnHeight)
 	
 	-- Text size constraint for mobile - using safe constraint
-	local textConstraint = safeTextConstraint(btn, g.smaller and 9 or 12, g.smaller and 14 or 20)
+	local textConstraint = safeTextConstraint(btn, g.smaller and 11 or 12, g.smaller and 18 or 20)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Stable hover system - no more stuck buttons!
