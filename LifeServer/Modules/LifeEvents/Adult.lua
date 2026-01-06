@@ -1230,6 +1230,8 @@ Adult.events = {
 		-- CRITICAL FIX: Must have partner AND be trying for baby - user reported baby without partner!
 		requiresPartner = true,
 		requiresFlags = { trying_for_baby = true },
+		-- CRITICAL FIX: Can't have baby while incarcerated!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 
 		choices = {
 			{ 

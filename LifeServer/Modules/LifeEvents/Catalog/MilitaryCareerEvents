@@ -1974,6 +1974,8 @@ MilitaryCareerEvents.events = {
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.enlisted = true
+					state.Flags.employed = true  -- CRITICAL FIX: Set employment flags!
+					state.Flags.has_job = true   -- CRITICAL FIX: Set employment flags!
 					
 					-- Signing bonus
 					local bonus = math.random(10000, 25000)

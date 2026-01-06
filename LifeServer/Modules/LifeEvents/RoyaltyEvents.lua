@@ -571,6 +571,8 @@ RoyaltyEvents.LifeEvents = {
 		oneTime = true,
 		maxOccurrences = 1,
 		priority = "critical",
+		-- CRITICAL FIX: Eligibility function to block non-royals!
+		eligibility = function(state) return isRoyal(state) end,
 		choices = {
 			{
 				text = "Born to rule! (Embrace destiny)",
@@ -600,6 +602,8 @@ RoyaltyEvents.LifeEvents = {
 		oneTime = true,
 		maxOccurrences = 1,
 		conditions = { blockedFlags = { christened = true } },
+		-- CRITICAL FIX: Eligibility function to block non-royals!
+		eligibility = function(state) return isRoyal(state) end,
 		choices = {
 			{
 				text = "Sleep through the whole thing",
@@ -629,6 +633,8 @@ RoyaltyEvents.LifeEvents = {
 		oneTime = true,
 		maxOccurrences = 1,
 		conditions = { blockedFlags = { first_appearance_done = true } },
+		-- CRITICAL FIX: Block non-royals!
+		eligibility = function(state) return isRoyal(state) end,
 		choices = {
 			{
 				text = "Wave enthusiastically to the crowd",
@@ -665,6 +671,8 @@ RoyaltyEvents.LifeEvents = {
 		oneTime = true,
 		maxOccurrences = 1,
 		conditions = { blockedFlags = { elite_education = true, palace_tutors = true, normal_school = true } },
+		-- CRITICAL FIX: Block non-royals!
+		eligibility = function(state) return isRoyal(state) end,
 		choices = {
 			{
 				text = "Attend Eton/exclusive boarding school",
@@ -1084,6 +1092,8 @@ RoyaltyEvents.LifeEvents = {
 		maxOccurrences = 1,
 		priority = "critical",
 		conditions = { blockedFlags = { came_of_age = true } },
+		-- CRITICAL FIX: Block non-royals!
+		eligibility = function(state) return isRoyal(state) end,
 		choices = {
 			{
 				text = "Embrace your new responsibilities",
@@ -1120,6 +1130,8 @@ RoyaltyEvents.LifeEvents = {
 		oneTime = true,
 		maxOccurrences = 1,
 		conditions = { blockedFlags = { military_service = true, declined_service = true } },
+		-- CRITICAL FIX: Block non-royals!
+		eligibility = function(state) return isRoyal(state) end,
 		choices = {
 			{
 				text = "Join the Army",
@@ -1163,6 +1175,8 @@ RoyaltyEvents.LifeEvents = {
 		oneTime = true,
 		maxOccurrences = 1,
 		conditions = { blockedFlags = { solo_success = true, learned_from_mistake = true, public_disaster = true } },
+		-- CRITICAL FIX: Block non-royals!
+		eligibility = function(state) return isRoyal(state) end,
 		choices = {
 			{
 				text = "Nail it with charm and grace",
@@ -5344,26 +5358,10 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- NEW SENIOR ROYAL EVENTS (Ages 55+)
-	-- User feedback: "Not enough content for older royals"
+	-- CRITICAL FIX: All events MUST have eligibility function to prevent non-royals from seeing them!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
-		id = "royal_health_scare",
-		title = "🏥 Royal Health Concern",
-		emoji = "🏥",
-		text = "Your health has become a topic of national concern. The palace must issue a statement.",
-		minAge = 55,
-		maxAge = 100,
-		isRoyalOnly = true,
-		cooldown = 5,
-		conditions = { requiresFlags = { is_royalty = true } },
-		choices = {
-			{ text = "Be fully transparent about your health", effects = { Health = 5, Happiness = 8 }, royaltyEffect = { popularity = 20 }, setFlags = { transparent_royal = true }, feed = "Your honesty earned public admiration." },
-			{ text = "Give a vague reassurance", effects = { Happiness = 3 }, royaltyEffect = { popularity = 5 }, feed = "The public accepted your statement." },
-			{ text = "Keep it completely private", effects = { Happiness = -5 }, royaltyEffect = { popularity = -10 }, feed = "The mystery only fueled more speculation." },
-		},
-	},
-	{
-		id = "royal_grandchildren_announcement",
+		id = "royal_grandchildren_celebration",
 		title = "👶 Royal Grandchildren",
 		emoji = "👶",
 		text = "Your child has had a baby! A new generation of royals. The nation celebrates!",
@@ -5371,15 +5369,16 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		maxAge = 90,
 		isRoyalOnly = true,
 		cooldown = 4,
-		conditions = { requiresFlags = { is_royalty = true } },
+		-- CRITICAL FIX: Eligibility function REQUIRED to block non-royals!
+		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
 		choices = {
-			{ text = "Host a grand celebration", effects = { Happiness = 20, Money = -500000 }, royaltyEffect = { popularity = 15 }, setFlags = { proud_grandparent = true }, feed = "The palace celebrations were spectacular!" },
+			{ text = "Host a grand celebration", effects = { Happiness = 20, Money = -500000 }, royaltyEffect = { popularity = 15 }, setFlags = { proud_grandparent = true }, feed = "The palace celebrations were spectacular!", eligibility = function(state) return (state.Money or 0) >= 500000, "💸 Need $500K for celebration" end },
 			{ text = "Welcome them with a private family gathering", effects = { Happiness = 15 }, royaltyEffect = { popularity = 8 }, feed = "A warm, intimate family moment." },
 			{ text = "Establish a trust fund for them ($2M)", effects = { Happiness = 12, Money = -2000000 }, royaltyEffect = { popularity = 10 }, setFlags = { generous_grandparent = true }, feed = "You've secured their future!", eligibility = function(state) return (state.Money or 0) >= 2000000, "💸 Need $2M for trust fund" end },
 		},
 	},
 	{
-		id = "royal_stepping_back",
+		id = "royal_stepping_back_duties",
 		title = "👑 Stepping Back",
 		emoji = "👑",
 		text = "The demands of royal life are weighing on you. Perhaps it's time to reduce your official duties?",
@@ -5387,7 +5386,8 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		maxAge = 100,
 		isRoyalOnly = true,
 		oneTime = true,
-		conditions = { requiresFlags = { is_royalty = true } },
+		-- CRITICAL FIX: Eligibility function REQUIRED!
+		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
 		choices = {
 			{ text = "Reduce duties but remain active", effects = { Happiness = 10, Health = 5 }, royaltyEffect = { popularity = 5 }, setFlags = { semi_retired_royal = true }, feed = "A graceful transition to fewer responsibilities." },
 			{ text = "Continue at full capacity", effects = { Happiness = -5, Health = -10 }, royaltyEffect = { popularity = 12 }, setFlags = { dedicated_royal = true }, feed = "Your dedication to duty is admirable." },
@@ -5395,7 +5395,7 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		},
 	},
 	{
-		id = "royal_wisdom_speech",
+		id = "royal_wisdom_speech_event",
 		title = "📢 Words of Wisdom",
 		emoji = "📢",
 		text = "You've been asked to give a major speech reflecting on your years of service. The world is listening.",
@@ -5403,7 +5403,8 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		maxAge = 100,
 		isRoyalOnly = true,
 		cooldown = 6,
-		conditions = { requiresFlags = { is_royalty = true } },
+		-- CRITICAL FIX: Eligibility function REQUIRED!
+		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
 		choices = {
 			{ text = "Reflect on tradition and continuity", effects = { Happiness = 8, Smarts = 3 }, royaltyEffect = { popularity = 12 }, feed = "Your respect for history resonated deeply." },
 			{ text = "Call for unity and hope", effects = { Happiness = 12 }, royaltyEffect = { popularity = 18 }, feed = "Your message of hope inspired the nation." },
@@ -5414,10 +5415,10 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- NEW MID-LIFE ROYAL EVENTS (Ages 35-55)
-	-- User feedback: "Gap between young adult and senior events"
+	-- CRITICAL FIX: All events MUST have eligibility function!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
-		id = "royal_mid_life_crisis",
+		id = "royal_midlife_reflection",
 		title = "💭 Royal Reflection",
 		emoji = "💭",
 		text = "You're at a crossroads in your royal life. The weight of expectation is heavy. What does the future hold?",
@@ -5425,7 +5426,8 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		maxAge = 50,
 		isRoyalOnly = true,
 		oneTime = true,
-		conditions = { requiresFlags = { is_royalty = true } },
+		-- CRITICAL FIX: Eligibility function REQUIRED!
+		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
 		choices = {
 			{ text = "Recommit to royal duty with vigor", effects = { Happiness = 8, Health = 5 }, royaltyEffect = { popularity = 15 }, setFlags = { renewed_purpose = true }, feed = "You found renewed purpose in service." },
 			{ text = "Take a sabbatical to find yourself", effects = { Happiness = 15, Health = 8 }, royaltyEffect = { popularity = -10 }, setFlags = { royal_sabbatical = true }, feed = "Time away gave you clarity." },
@@ -5433,7 +5435,7 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		},
 	},
 	{
-		id = "royal_business_venture",
+		id = "royal_commerce_decision",
 		title = "💼 Royal Business",
 		emoji = "💼",
 		text = "You have an opportunity to invest in a business venture. But should royalty be involved in commerce?",
@@ -5441,7 +5443,8 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		maxAge = 60,
 		isRoyalOnly = true,
 		cooldown = 5,
-		conditions = { requiresFlags = { is_royalty = true } },
+		-- CRITICAL FIX: Eligibility function REQUIRED!
+		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
 		choices = {
 			{ 
 				text = "Invest quietly through a trust ($5M)", 
@@ -5464,7 +5467,7 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		},
 	},
 	{
-		id = "royal_family_reunion",
+		id = "royal_extended_family_gathering",
 		title = "👪 Royal Family Reunion",
 		emoji = "👪",
 		text = "Extended family from across the globe is gathering at the palace. It's a rare moment of togetherness.",
@@ -5472,7 +5475,8 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		maxAge = 90,
 		isRoyalOnly = true,
 		cooldown = 5,
-		conditions = { requiresFlags = { is_royalty = true } },
+		-- CRITICAL FIX: Eligibility function REQUIRED!
+		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
 		choices = {
 			{ text = "Host an extravagant celebration ($1M)", effects = { Happiness = 20, Money = -1000000 }, royaltyEffect = { popularity = 12 }, setFlags = { family_host = true }, feed = "A magnificent family gathering!", eligibility = function(state) return (state.Money or 0) >= 1000000, "💸 Need $1M for celebration" end },
 			{ text = "Keep it intimate and private", effects = { Happiness = 15 }, royaltyEffect = { popularity = 5 }, feed = "Precious private family time." },
@@ -5480,7 +5484,7 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		},
 	},
 	{
-		id = "royal_palace_life_decision",
+		id = "royal_residence_choice",
 		title = "🏰 Palace Life",
 		emoji = "🏰",
 		text = "Living in the palace can be isolating. Should you spend more time in a smaller royal residence?",
@@ -5488,7 +5492,8 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		maxAge = 70,
 		isRoyalOnly = true,
 		oneTime = true,
-		conditions = { requiresFlags = { is_royalty = true } },
+		-- CRITICAL FIX: Eligibility function REQUIRED!
+		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
 		choices = {
 			{ text = "Stay in the main palace - duty first", effects = { Happiness = -5 }, royaltyEffect = { popularity = 8 }, setFlags = { palace_resident = true }, feed = "Duty before comfort." },
 			{ text = "Move to a country estate - peace and privacy", effects = { Happiness = 15, Health = 5 }, royaltyEffect = { popularity = -5 }, setFlags = { country_royal = true }, feed = "Fresh air and freedom at last!" },
@@ -5496,7 +5501,7 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		},
 	},
 	{
-		id = "royal_controversial_comment",
+		id = "royal_media_gaffe",
 		title = "🎙️ Royal Slip of Tongue",
 		emoji = "🎙️",
 		text = "A microphone caught you making an off-the-cuff comment. It's been taken out of context and is trending online!",
@@ -5505,7 +5510,8 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		isRoyalOnly = true,
 		cooldown = 4,
 		baseChance = 0.4,
-		conditions = { requiresFlags = { is_royalty = true } },
+		-- CRITICAL FIX: Eligibility function REQUIRED!
+		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
 		choices = {
 			{ text = "Issue a formal apology immediately", effects = { Happiness = -5 }, royaltyEffect = { popularity = 5 }, setFlags = { apologized_gaffe = true }, feed = "Your quick apology limited the damage." },
 			{ text = "Explain the context - double down", effects = { Happiness = 3 }, royaltyEffect = { popularity = -10 }, setFlags = { defiant_royal = true }, feed = "Some appreciated your honesty, others didn't." },

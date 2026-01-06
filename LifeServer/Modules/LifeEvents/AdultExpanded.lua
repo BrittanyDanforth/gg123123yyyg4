@@ -353,6 +353,8 @@ AdultExpanded.events = {
 		baseChance = 0.3,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresPartner = true,
+		-- CRITICAL FIX: Can't have relationship milestones in prison
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		stage = STAGE,
 		ageBand = "adult",
 		category = "romance",
@@ -375,6 +377,8 @@ AdultExpanded.events = {
 		baseChance = 0.35,
 		cooldown = 4,
 		requiresPartner = true,
+		-- CRITICAL FIX: Can't have normal relationship issues while in prison
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		stage = STAGE,
 		ageBand = "adult",
 		category = "romance",
