@@ -1580,10 +1580,8 @@ function Minigames:startHeist(callback)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- SUPER AGGRESSIVE PULSE ANIMATION!
-	-- User complaint: "THE RED ISNT FLICKERING ENOUGH"
-	-- This creates a VERY obvious pulse: white flash -> bright red -> dark -> repeat
-	-- Also pulses the text size and border for maximum visibility
+	-- GENTLE PULSE ANIMATION
+	-- Subtle pulsing effect - just enough to draw attention without being distracting
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local pulsePhase = 0
 	local RunService = game:GetService("RunService")
@@ -1600,51 +1598,28 @@ function Minigames:startHeist(callback)
 		
 		pulseTimer = pulseTimer + dt
 		
-		-- Very fast pulse: 0.15 seconds per phase
-		if pulseTimer >= 0.15 then
+		-- Gentle pulse: 0.4 seconds per phase (slower, calmer)
+		if pulseTimer >= 0.4 then
 			pulseTimer = 0
-			pulsePhase = (pulsePhase % 4) + 1
+			pulsePhase = (pulsePhase % 2) + 1
 			
 			local data = self.heistDigitLabels[self.heistMissingPosition]
 			if data and data.frame and data.label then
-				-- Phase 1: WHITE FLASH (super bright!)
-				-- Phase 2: BRIGHT RED
-				-- Phase 3: MEDIUM RED  
-				-- Phase 4: DARK RED (contrast)
+				-- Simple 2-phase pulse: bright red <-> medium red
 				if pulsePhase == 1 then
-					data.frame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)  -- WHITE FLASH!
-					data.label.TextColor3 = Color3.fromRGB(255, 0, 0)  -- Red text on white
-					data.label.TextSize = bigSize + 6
-					data.label.Text = "?"
-					if data.stroke then
-						data.stroke.Color = Color3.fromRGB(255, 100, 100)
-						data.stroke.Thickness = 4
-					end
-				elseif pulsePhase == 2 then
-					data.frame.BackgroundColor3 = Color3.fromRGB(255, 50, 50)  -- BRIGHT RED
+					data.frame.BackgroundColor3 = Color3.fromRGB(220, 50, 50)  -- Bright red
 					data.label.TextColor3 = C.White
-					data.label.TextSize = bigSize
-					data.label.Text = "?"
+					data.label.TextSize = baseSize + 4  -- Slightly bigger
 					if data.stroke then
-						data.stroke.Color = Color3.fromRGB(255, 150, 150)
+						data.stroke.Color = Color3.fromRGB(255, 120, 120)
 						data.stroke.Thickness = 3
 					end
-				elseif pulsePhase == 3 then
-					data.frame.BackgroundColor3 = Color3.fromRGB(200, 40, 40)  -- MEDIUM RED
-					data.label.TextColor3 = C.White
-					data.label.TextSize = baseSize + 4
-					data.label.Text = "?"
-					if data.stroke then
-						data.stroke.Color = Color3.fromRGB(255, 100, 100)
-						data.stroke.Thickness = 2
-					end
 				else
-					data.frame.BackgroundColor3 = Color3.fromRGB(120, 20, 20)  -- DARK RED
-					data.label.TextColor3 = Color3.fromRGB(255, 200, 200)
-					data.label.TextSize = baseSize
-					data.label.Text = "?"
+					data.frame.BackgroundColor3 = Color3.fromRGB(180, 40, 40)  -- Medium red
+					data.label.TextColor3 = C.White
+					data.label.TextSize = baseSize  -- Normal size
 					if data.stroke then
-						data.stroke.Color = Color3.fromRGB(180, 60, 60)
+						data.stroke.Color = Color3.fromRGB(220, 80, 80)
 						data.stroke.Thickness = 2
 					end
 				end
@@ -1774,30 +1749,19 @@ function Minigames:handleHeistGuess(guessedDigit)
 		return
 	end
 	
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- VERY noticeable wrong guess feedback!
-	-- Rapid white/red flash sequence, then resume normal pulsing
-	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- Quick red flash to indicate wrong guess
 	local data = self.heistDigitLabels[self.heistMissingPosition]
-	local flashCount = 0
 	
-	local function doFlash()
-		if flashCount >= 6 then return end
-		flashCount = flashCount + 1
-		
-		if flashCount % 2 == 1 then
-			data.frame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)  -- WHITE flash!
-			data.label.TextColor3 = Color3.fromRGB(255, 0, 0)  -- Red text
-			data.label.TextSize = baseSize + 8
-		else
-			data.frame.BackgroundColor3 = Color3.fromRGB(255, 50, 50)  -- RED
-			data.label.TextColor3 = C.White
+	-- Brief darker flash, then back to normal pulse
+	data.frame.BackgroundColor3 = Color3.fromRGB(255, 80, 80)  -- Brighter red briefly
+	data.label.TextSize = baseSize + 6
+	
+	task.delay(0.2, function()
+		if self.activeGame == "heist" and data and data.frame then
+			data.frame.BackgroundColor3 = Color3.fromRGB(200, 45, 45)
 			data.label.TextSize = baseSize
 		end
-		
-		task.delay(0.07, doFlash)
-	end
-	doFlash()
+	end)
 end
 
 -- Keep old functions for compatibility but they won't be used with new system
