@@ -347,9 +347,9 @@ local Crimes = {
 	{ id = "identity_theft", name = "Identity Theft", emoji = "👤", risk = 40, reward = "$1K-$20K", minAge = 16, hasMinigame = true, minigameType = "hacking" },
 	-- SERIOUS CRIMES
 	-- CRITICAL FIX: Dealing now has QTE minigame (make the deal!)
-	{ id = "illegal_dealing", name = "Illegal Dealing", emoji = "💊", risk = 55, reward = "$500-$10K", minAge = 16, hasMinigame = true, minigameType = "qte" },
-	-- CRITICAL FIX: Extortion now has debate minigame (intimidation!)
-	{ id = "extortion", name = "Extortion", emoji = "🤫", risk = 60, reward = "$2K-$30K", minAge = 18, hasMinigame = true, minigameType = "debate" },
+	-- CRITICAL FIX: Changed from 💊 pill to 🔫 gun for TOS compliance (arms dealing, not drugs)
+	{ id = "illegal_dealing", name = "Arms Dealing", emoji = "🔫", risk = 55, reward = "$500-$10K", minAge = 18, hasMinigame = true, minigameType = "qte" },
+	-- REMOVED: Extortion (combined with intimidation in mafia operations)
 	-- CRITICAL FIX: Arson now has QTE minigame (set the fire and run!)
 	{ id = "arson", name = "Arson", emoji = "🔥", risk = 70, reward = "$0-$1K", minAge = 18, hasMinigame = true, minigameType = "qte" },
 	-- MAJOR CRIMES
@@ -5278,8 +5278,10 @@ function ActivitiesScreen:showCrimeMinigame(item)
 				-- CRITICAL FIX: Add context for debate minigame (extortion)
 				local crimeContext = nil
 				local crimeTitle = nil
-				if minigameType == "debate" and item.id == "extortion" then
-					crimeContext = "extortion"
+				-- CRITICAL FIX: Extortion removed - intimidation is now mafia-only operation
+				-- Keep this for backwards compatibility in case old crime calls come through
+				if minigameType == "debate" then
+					crimeContext = "intimidation"
 					crimeTitle = "😤 INTIMIDATION"
 				end
 				
@@ -7965,7 +7967,7 @@ function ActivitiesScreen:showActivityResult(success, message, item, emoji, wasC
 			mob_protection = { Money = 500, Respect = 3 },
 			mob_heist = { Money = 5000, Respect = 10 },
 			mob_hit = { Respect = 15 },
-			extortion = { Money = 2000, Respect = 5 },
+			-- extortion removed - combined with mafia intimidation operations
 			smuggling = { Money = 3000, Respect = 5 },
 			bribery = { Respect = 3 },
 			

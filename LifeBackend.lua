@@ -7371,16 +7371,18 @@ local CrimeCatalog = {
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- SERIOUS CRIMES
 	-- ═══════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Renamed from "Illegal Dealing" to "Arms Dealing" for TOS compliance (guns not drugs)
 	illegal_dealing = { 
 		risk = 55, reward = { 500, 10000 }, jail = { min = 3, max = 10 },
-		name = "Illegal Dealing",
-		grantsFlags = { "dealer", "crime_experience", "criminal_background", "smuggler_potential" },
+		name = "Arms Dealing",
+		grantsFlags = { "arms_dealer", "crime_experience", "criminal_background", "weapons_smuggler" },
 	},
 	smuggling = { 
 		risk = 55, reward = { 500, 10000 }, jail = { min = 3, max = 10 },
 		name = "Smuggling",
 		grantsFlags = { "smuggler", "crime_experience", "criminal_background" },
 	},
+	-- CRITICAL FIX: Extortion deprecated - combined with mafia intimidation operations
 	extortion = { 
 		risk = 60, reward = { 2000, 30000 }, jail = { min = 3, max = 8 },
 		name = "Extortion",
