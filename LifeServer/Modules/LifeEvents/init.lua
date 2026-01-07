@@ -1313,6 +1313,42 @@ local function canEventTrigger(event, state)
 			hater = 3,         -- At least 3 years between hater events
 			career_workplace = 4, -- CRITICAL FIX: At least 4 years between office drama events
 			career_office = 4,    -- CRITICAL FIX: At least 4 years between office-specific events
+			-- CRITICAL FIX: Fast food / service career events were spamming
+			career_service = 2,   -- At least 2 years between fast food/service events
+			career_food = 2,      -- At least 2 years between food service events
+			career_retail = 2,    -- At least 2 years between retail events
+			career_entry = 2,     -- At least 2 years between entry-level job events
+			-- Other career categories
+			career_tech = 3,      -- At least 3 years between tech events
+			career_medical = 3,   -- At least 3 years between medical events
+			career_science = 3,   -- At least 3 years between science/lab events
+			career_military = 3,  -- At least 3 years between military events
+			career_police = 3,    -- At least 3 years between police events
+			career_creative = 2,  -- At least 2 years between creative career events
+			career_trades = 3,    -- At least 3 years between trades events
+			-- CRITICAL FIX #DEEP-1: Added more category cooldowns
+			career_finance = 3,   -- At least 3 years between finance events
+			career_law = 3,       -- At least 3 years between law events
+			career_education = 3, -- At least 3 years between education events
+			career_racing = 3,    -- At least 3 years between racing events
+			career_hacker = 3,    -- At least 3 years between hacker events
+			career_gaming = 2,    -- At least 2 years between gaming/esports events
+			career_acting = 2,    -- At least 2 years between acting events
+			career_music = 2,     -- At least 2 years between music events
+			career_sports = 2,    -- At least 2 years between sports events
+			career_influencer = 2, -- At least 2 years between influencer events
+			career_streaming = 2,  -- At least 2 years between streaming events
+			-- Life category cooldowns
+			family = 2,           -- At least 2 years between family events
+			romance = 2,          -- At least 2 years between romance events
+			friends = 2,          -- At least 2 years between friend events
+			pets = 3,             -- At least 3 years between pet events
+			hobbies = 2,          -- At least 2 years between hobby events
+			travel = 2,           -- At least 2 years between travel events
+			financial = 3,        -- At least 3 years between financial crisis events
+			legal = 4,            -- At least 4 years between legal events
+			housing = 3,          -- At least 3 years between housing events
+			homeless = 2,         -- At least 2 years between homeless events
 		}
 		
 		local catCooldown = categoryCooldowns[eventCategory]
@@ -1340,6 +1376,45 @@ local function canEventTrigger(event, state)
 			toxic = 8,      -- CRITICAL FIX: At least 8 years between toxic boss/coworker events
 			terrible = 8,   -- CRITICAL FIX: At least 8 years between terrible boss events
 			sabotag = 8,    -- CRITICAL FIX: At least 8 years between sabotage events
+			-- CRITICAL FIX: Fast food/service event keyword cooldowns
+			karen = 4,      -- At least 4 years between Karen events
+			rude_customer = 3, -- At least 3 years between rude customer events
+			rush = 3,       -- At least 3 years between rush hour events
+			tipper = 4,     -- At least 4 years between tipper events
+			coworker_drama = 3, -- At least 3 years between coworker drama events
+			burnout = 5,    -- At least 5 years between burnout events
+			shift_lead = 99, -- Shift lead promotion is basically one-time
+			escape_fast = 4, -- At least 4 years between "escape fast food" existential crises
+			-- CRITICAL FIX #DEEP-2: Added MORE keyword cooldowns for common spam patterns
+			jackpot = 10,    -- At least 10 years between jackpot events
+			lottery = 10,    -- At least 10 years between lottery wins
+			inheritance = 10, -- At least 10 years between inheritance events
+			windfall = 10,   -- At least 10 years between windfall events
+			layoff = 5,      -- At least 5 years between layoff events
+			fired = 4,       -- At least 4 years between getting fired
+			bankrupt = 10,   -- At least 10 years between bankruptcy events
+			accident = 4,    -- At least 4 years between accidents
+			disaster = 8,    -- At least 8 years between disasters
+			robbery = 4,     -- At least 4 years between robbery events
+			mugged = 5,      -- At least 5 years between mugging events
+			stalker = 8,     -- At least 8 years between stalker events
+			lawsuit = 6,     -- At least 6 years between lawsuits
+			audit = 6,       -- At least 6 years between audit events
+			scandal = 5,     -- At least 5 years between scandal events
+			affair = 8,      -- At least 8 years between affair events
+			divorce = 10,    -- At least 10 years between divorce events
+			propose = 5,     -- At least 5 years between proposal events (shouldn't spam)
+			wedding = 10,    -- At least 10 years between wedding events
+			pregnant = 3,    -- At least 3 years between pregnancy events
+			baby = 3,        -- At least 3 years between baby events
+			illness = 3,     -- At least 3 years between illness events
+			disease = 4,     -- At least 4 years between disease events
+			surgery = 5,     -- At least 5 years between surgery events
+			hospital = 4,    -- At least 4 years between hospital events
+			paparazzi = 3,   -- At least 3 years between paparazzi events
+			stalker_fan = 5, -- At least 5 years between stalker fan events
+			award = 4,       -- At least 4 years between award events
+			nomination = 3,  -- At least 3 years between nomination events
 		}
 		
 		for keyword, keywordCooldown in pairs(spamKeywords) do
@@ -1635,6 +1710,114 @@ local function canEventTrigger(event, state)
 		
 		if isEntertainment and isCorporateEvent then
 			return false -- Entertainment careers don't get corporate events
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Block career-specific events for players NOT in that career!
+	-- User bug: "RANDOM CARDS POPPIN UP AND IM NOT EVEN IN THOSE JOBS"
+	-- Career events should ONLY fire for players actually in that career!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local eventCategory = event.category or event._category or ""
+	local eventId = event.id or ""
+	
+	-- Define career-specific categories and their required job patterns
+	local careerSpecificCategories = {
+		career_military = { "military", "enlisted", "sergeant", "officer", "captain", "colonel", "general", "army", "navy", "marines", "air_force" },
+		career_medical = { "medical", "doctor", "nurse", "surgeon", "physician", "dentist", "therapist", "hospital", "clinic", "healthcare" },
+		career_education = { "education", "teacher", "professor", "principal", "dean", "instructor", "tutor", "school" },
+		career_tech = { "tech", "software", "developer", "programmer", "engineer", "it_", "data", "cyber", "web" },
+		career_finance = { "finance", "bank", "invest", "accountant", "analyst", "trader", "broker", "cfo", "financial" },
+		career_police = { "police", "cop", "detective", "officer", "sheriff", "law_enforcement", "fbi", "cia", "agent" },
+		career_sports = { "sport", "athlete", "player", "coach", "basketball", "football", "soccer", "baseball", "hockey", "tennis", "golf" },
+		career_gaming = { "game", "gamer", "esport", "streamer", "pro_gamer", "twitch" },
+		career_acting = { "actor", "actress", "acting", "movie", "film", "hollywood", "theater", "theatre", "tv_star" },
+		career_racing = { "racing", "racer", "driver", "formula", "nascar", "motorsport" },
+		career_hacker = { "hacker", "hack", "cyber_criminal", "black_hat" },
+		career_coach = { "coach", "coaching", "trainer", "manager_sports" },
+		career_trades = { "trade", "plumber", "electrician", "mechanic", "carpenter", "construction", "hvac", "welder" },
+		career_service = { "service", "fast_food", "retail", "cashier", "server", "waiter", "bartender", "barista" },
+		career_science = { "science", "scientist", "research", "lab", "chemistry", "biology", "physics" },
+		career_office = { "office", "corporate", "admin", "secretary", "receptionist", "clerk", "manager" },
+		career_creative = { "creative", "artist", "designer", "photographer", "writer", "author", "journalist" },
+		career_music = { "music", "musician", "singer", "rapper", "dj", "producer", "band", "rock_star" },
+		career_mafia = { "mafia", "mob", "crime_boss", "gangster", "organized_crime" },
+		career_intelligence = { "intelligence", "spy", "agent", "cia", "fbi", "secret_service" },
+	}
+	
+	-- Check if this is a career-specific event
+	for careerCat, jobPatterns in pairs(careerSpecificCategories) do
+		if eventCategory == careerCat or eventId:find(careerCat:gsub("career_", "")) then
+			-- This is a career-specific event - check if player is in this career!
+			if state.CurrentJob then
+				local playerJobId = (state.CurrentJob.id or ""):lower()
+				local playerJobCat = (state.CurrentJob.category or ""):lower()
+				
+				local jobMatch = false
+				for _, pattern in ipairs(jobPatterns) do
+					if playerJobId:find(pattern) or playerJobCat:find(pattern) then
+						jobMatch = true
+						break
+					end
+				end
+				
+				-- If no match AND event has requiresJob, block it
+				if not jobMatch and event.requiresJob then
+					-- Allow events that have custom eligibility functions (they do their own check)
+					if not event.eligibility then
+						return false -- Player is not in the required career!
+					end
+				end
+			else
+				-- No job but career event requires job
+				if event.requiresJob then
+					return false
+				end
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Block job-specific events based on event ID keywords
+	-- Events with keywords like "mechanic_", "teacher_", "doctor_" should only fire for those jobs
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local jobKeywords = {
+		["mechanic_"] = { "mechanic", "auto", "garage" },
+		["teacher_"] = { "teacher", "education", "school", "professor" },
+		["doctor_"] = { "doctor", "medical", "hospital", "physician" },
+		["nurse_"] = { "nurse", "medical", "hospital", "healthcare" },
+		["lawyer_"] = { "lawyer", "attorney", "legal", "law_firm" },
+		["cop_"] = { "police", "cop", "detective", "officer" },
+		["soldier_"] = { "military", "soldier", "army", "marine" },
+		["chef_"] = { "chef", "cook", "restaurant", "kitchen" },
+		["pilot_"] = { "pilot", "aviation", "airline", "flight" },
+		["plumber_"] = { "plumber", "plumbing", "trades" },
+		["electrician_"] = { "electrician", "electrical", "trades" },
+		["athlete_"] = { "athlete", "sports", "player", "basketball", "football" },
+		["actor_"] = { "actor", "actress", "acting", "hollywood" },
+		["gamer_"] = { "gamer", "esports", "streamer", "pro_gamer" },
+		["rapper_"] = { "rapper", "music", "hip_hop", "artist" },
+		["farmer_"] = { "farmer", "farm", "agriculture", "ranch" },
+		["firefighter_"] = { "firefighter", "fire_department", "emt" },
+	}
+	
+	if state.CurrentJob then
+		local playerJobId = (state.CurrentJob.id or ""):lower()
+		local playerJobCat = (state.CurrentJob.category or ""):lower()
+		
+		for keyword, allowedJobs in pairs(jobKeywords) do
+			if eventId:find(keyword) then
+				local jobMatch = false
+				for _, allowedJob in ipairs(allowedJobs) do
+					if playerJobId:find(allowedJob) or playerJobCat:find(allowedJob) then
+						jobMatch = true
+						break
+					end
+				end
+				if not jobMatch then
+					return false -- Event is for a different job type!
+				end
+			end
 		end
 	end
 	
@@ -2256,6 +2439,94 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 		if not hasCreatorCat then
 			table.insert(categories, "career_creative")
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #GAMER-1: ADD GAMING/ESPORTS CAREER CATEGORY INJECTION!
+	-- BUG: GamerCareerEvents NEVER triggered because career_gaming category wasn't injected!
+	-- User complaint: "GAMER CAREER DOESN'T EVEN CALL SOMETIMES AND ISN'T LINKED NICELY"
+	-- FIX: Check for gaming job or gamer flags and inject career_gaming category
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isGamerFlags = state.Flags and (
+		state.Flags.pro_gamer or state.Flags.esports_player or state.Flags.gaming_streamer or
+		state.Flags.signed_to_org or state.Flags.competitive_player or state.Flags.tournament_champion
+	)
+	local hasGamerJob = state.CurrentJob and (
+		(state.CurrentJob.id or ""):lower():find("gamer") or
+		(state.CurrentJob.id or ""):lower():find("esports") or
+		(state.CurrentJob.id or ""):lower():find("gaming") or
+		(state.CurrentJob.category or ""):lower() == "gaming" or
+		(state.CurrentJob.category or ""):lower() == "esports"
+	)
+	
+	if isGamerFlags or hasGamerJob then
+		local hasGamerCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "career_gaming" or cat == "career_esports" then hasGamerCat = true break end
+		end
+		if not hasGamerCat then
+			table.insert(categories, "career_gaming")
+			table.insert(categories, "career_esports")
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ACTOR-1: ADD ACTOR/ACTING CAREER CATEGORY INJECTION!
+	-- BUG: ActorCareerEvents had issues because career_acting category wasn't always injected!
+	-- FIX: Check for acting job or actor flags and inject career_acting category
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isActorFlags = state.Flags and (
+		state.Flags.landed_big_role or state.Flags.a_list_actor or state.Flags.tv_regular or
+		state.Flags.oscar_winner or state.Flags.franchise_star or state.Flags.superhero_actor
+	)
+	local hasActorJob = state.CurrentJob and (
+		(state.CurrentJob.id or ""):lower():find("actor") or
+		(state.CurrentJob.id or ""):lower():find("actress") or
+		(state.CurrentJob.id or ""):lower():find("movie") or
+		(state.CurrentJob.id or ""):lower():find("director") or
+		(state.CurrentJob.category or ""):lower() == "acting" or
+		(state.CurrentJob.category or ""):lower() == "film"
+	)
+	
+	if isActorFlags or hasActorJob then
+		local hasActorCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "career_acting" then hasActorCat = true break end
+		end
+		if not hasActorCat then
+			table.insert(categories, "career_acting")
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ATHLETE-1: ADD ATHLETE/SPORTS CAREER CATEGORY INJECTION!
+	-- BUG: AthleteCareerEvents had issues because career_sports category wasn't always injected!
+	-- FIX: Check for sports job or athlete flags and inject career_sports category
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isAthleteFlags = state.Flags and (
+		state.Flags.signed_athlete or state.Flags.pro_athlete or state.Flags.champion_athlete or
+		state.Flags.hall_of_famer or state.Flags.endorsed_athlete or state.Flags.franchise_player
+	)
+	local hasAthleteJob = state.CurrentJob and (
+		(state.CurrentJob.id or ""):lower():find("athlete") or
+		(state.CurrentJob.id or ""):lower():find("player") or
+		(state.CurrentJob.id or ""):lower():find("football") or
+		(state.CurrentJob.id or ""):lower():find("basketball") or
+		(state.CurrentJob.id or ""):lower():find("baseball") or
+		(state.CurrentJob.id or ""):lower():find("soccer") or
+		(state.CurrentJob.id or ""):lower():find("mma") or
+		(state.CurrentJob.id or ""):lower():find("boxing") or
+		(state.CurrentJob.category or ""):lower() == "sports"
+	)
+	
+	if isAthleteFlags or hasAthleteJob then
+		local hasAthleteCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "career_sports" then hasAthleteCat = true break end
+		end
+		if not hasAthleteCat then
+			table.insert(categories, "career_sports")
 		end
 	end
 	

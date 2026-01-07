@@ -321,12 +321,15 @@ local function isAliveFromRel(rel)
 end
 
 -- Robust categorizer so new backend shapes don't break UI
+-- CRITICAL FIX: Friend was showing in Romance tab because flags-based detection was too aggressive
 local function categorizeRelationship(rel, flags)
 	if type(rel) ~= "table" then
 		return nil
 	end
 
-	-- Explicit category from backend
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #REL-1: Check explicit category FIRST - this is most reliable
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	if typeof(rel.category) == "string" then
 		local cat = safeLower(rel.category)
 		if cat == "family" or cat == "romance" or cat == "friend" or cat == "enemy" then
@@ -334,12 +337,15 @@ local function categorizeRelationship(rel, flags)
 		end
 	end
 
-	-- Old-school "type"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #REL-2: Check explicit type - backend sets this on creation
+	-- This MUST come before any role-based or flag-based detection!
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	local t = safeLower(rel.type or "")
 
 	if t == "family" then
 		return "family"
-	elseif t == "romance" or t == "partner" or t == "lover" or t == "spouse" then
+	elseif t == "romance" or t == "partner" or t == "lover" or t == "spouse" or t == "fiance" then
 		return "romance"
 	elseif t == "friend" or t == "friends" then
 		return "friend"
@@ -347,14 +353,29 @@ local function categorizeRelationship(rel, flags)
 		return "enemy"
 	end
 
-	-- Flags from backend
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #REL-3: Check isFamily/isFriend/isRomance explicit flags
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	if rel.isFamily or rel.is_family then
 		return "family"
 	end
+	if rel.isFriend or rel.is_friend then
+		return "friend"
+	end
+	if rel.isRomance or rel.is_romance or rel.isPartner or rel.is_partner then
+		return "romance"
+	end
+	if rel.isEnemy or rel.is_enemy then
+		return "enemy"
+	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #REL-4: Role-based detection for family members
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	local roleLower = safeLower(rel.role or "")
 
 	if roleLower ~= "" then
+		-- Family roles - be comprehensive
 		if roleLower:find("mother") or roleLower:find("mom") then
 			return "family"
 		end
@@ -370,15 +391,43 @@ local function categorizeRelationship(rel, flags)
 		if roleLower:find("son") or roleLower:find("daughter") or roleLower:find("child") then
 			return "family"
 		end
-		if roleLower:find("wife") or roleLower:find("husband") or roleLower:find("spouse") or roleLower:find("partner") then
+		if roleLower:find("aunt") or roleLower:find("uncle") or roleLower:find("cousin") then
+			return "family"
+		end
+		
+		-- Romance roles - only explicit romantic titles
+		if roleLower:find("wife") or roleLower:find("husband") or roleLower:find("spouse") then
 			return "romance"
+		end
+		if roleLower:find("fianc") or roleLower:find("boyfriend") or roleLower:find("girlfriend") then
+			return "romance"
+		end
+		if roleLower:find("partner") and not roleLower:find("business") then
+			return "romance"
+		end
+		
+		-- Friend role - CRITICAL FIX: Check this BEFORE falling through to flags
+		if roleLower:find("friend") then
+			return "friend"
+		end
+		
+		-- Enemy role
+		if roleLower:find("enemy") or roleLower:find("rival") or roleLower:find("nemesis") then
+			return "enemy"
 		end
 	end
 
-	local f = flags or {}
-	if f.married or f.has_partner or f.committed_relationship then
-		return "romance"
-	end
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #REL-5: REMOVED broken flag-based detection!
+	-- OLD BUG: If flags.has_partner was true, ALL uncategorized relationships 
+	-- were being put in romance tab - even friends!
+	-- The flags should NOT determine where a SPECIFIC relationship goes,
+	-- they only indicate the player's overall status.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- REMOVED: local f = flags or {}
+	-- REMOVED: if f.married or f.has_partner or f.committed_relationship then
+	-- REMOVED:     return "romance"
+	-- REMOVED: end
 
 	return nil
 end
@@ -410,7 +459,18 @@ local RomanceActions = {
 	{ id = "date",       name = "Go on Date",   emoji = "Date",  effect = "+Relationship", cost = 100 },
 	{ id = "gift",       name = "Give Gift",    emoji = "Gift",  effect = "+Relationship", cost = 200 },
 	{ id = "kiss",       name = "Kiss",         emoji = "Kiss",  effect = "+Relationship" },
-	{ id = "propose",    name = "Propose",      emoji = "Ring",  effect = "Marriage", cost = 5000 },
+	{ id = "propose",    name = "Propose",      emoji = "Ring",  effect = "Engagement", cost = 5000 },
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Added "Get Married" option for engaged couples!
+	-- After proposing and getting engaged, players need to actually get married!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{ id = "get_married", name = "Get Married", emoji = "Wedding", effect = "Marriage!", cost = 10000, requiresEngaged = true },
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Added "Have a Kid" option!
+	-- User bug: "I DONT HAVE A HAVE A KID OPTION IN RELASHONSHIP"
+	-- Partner can accept or decline, then you have a baby!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{ id = "try_baby",   name = "Have a Kid",   emoji = "Baby",  effect = "Maybe Baby!" },
 	{ id = "breakup",    name = "Break Up",     emoji = "Break", effect = "End Relationship" },
 	{ id = "flirt",      name = "Flirt",        emoji = "Flirt", effect = "+Relationship" },
 	{ id = "compliment", name = "Compliment",   emoji = "Nice",  effect = "+Relationship" },
@@ -910,21 +970,149 @@ local FamilyEmojis = {
 	husband     = "👨",
 }
 
-function RelationshipsScreen:getFamilyEmoji(role)
+function RelationshipsScreen:getFamilyEmoji(role, gender, age)
 	local lowerRole = safeLower(role or "")
+	local lowerGender = safeLower(gender or "")
+	local personAge = age or 25
+	
+	-- Mother/Father
 	if lowerRole:find("mother")   or lowerRole:find("mom")   then return "👩" end
 	if lowerRole:find("father")   or lowerRole:find("dad")   then return "👨" end
+	-- Grandparents
 	if lowerRole:find("grandmother") or lowerRole:find("grandma") then return "👵" end
 	if lowerRole:find("grandfather") or lowerRole:find("grandpa") then return "👴" end
+	-- Siblings
 	if lowerRole:find("brother")  then return "👦" end
 	if lowerRole:find("sister")   then return "👧" end
-	if lowerRole:find("son")      then return "👦" end
-	if lowerRole:find("daughter") then return "👧" end
+	-- Children
+	if lowerRole:find("son")      then return personAge < 3 and "👶" or "👦" end
+	if lowerRole:find("daughter") then return personAge < 3 and "👶" or "👧" end
+	if lowerRole:find("child")    then return personAge < 3 and "👶" or "👧" end
 	if lowerRole:find("baby")     then return "👶" end
+	-- Spouse
 	if lowerRole:find("wife")     then return "👩" end
 	if lowerRole:find("husband")  then return "👨" end
 	if lowerRole:find("spouse")   then return "💑" end
+	-- Extended family
+	if lowerRole:find("aunt")     then return "👩" end
+	if lowerRole:find("uncle")    then return "👨" end
+	if lowerRole:find("cousin")   then return lowerGender == "female" and "👧" or "👦" end
+	if lowerRole:find("niece")    then return "👧" end
+	if lowerRole:find("nephew")   then return "👦" end
+	-- Step-relations
+	if lowerRole:find("step") and lowerRole:find("mother") then return "👩" end
+	if lowerRole:find("step") and lowerRole:find("father") then return "👨" end
+	if lowerRole:find("step") and lowerRole:find("brother") then return "👦" end
+	if lowerRole:find("step") and lowerRole:find("sister") then return "👧" end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Use gender field when role doesn't match
+	-- User bug: "FAMILY NOT LIKE DAD OR MOM... JUST SAYS FAMILY"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if lowerGender == "female" or lowerGender == "f" then return "👩" end
+	if lowerGender == "male" or lowerGender == "m" then return "👨" end
+	
 	return "👤"
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Helper to get proper emoji for romance partners
+-- User bug: "PARTNER... NO EMOJI IT JUST BLANK PERSON EMOJI INSTEAD OF GUY OR GIRL"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function RelationshipsScreen:getPartnerEmoji(person)
+	local gender = safeLower(person.gender or person.Gender or "")
+	local role = safeLower(person.role or "")
+	
+	-- Check explicit gender field
+	if gender == "female" or gender == "f" then return "👩" end
+	if gender == "male" or gender == "m" then return "👨" end
+	
+	-- Check role for gender hints
+	if role:find("girlfriend") or role:find("wife") then return "👩" end
+	if role:find("boyfriend") or role:find("husband") then return "👨" end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Determine partner gender based on PLAYER's gender (opposite sex)
+	-- User bug: "ENSURE IF A GUY U GET A GIRL AND IF GIRL U GET GUYS"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local playerGender = safeLower(self.playerState and self.playerState.Gender or "")
+	if playerGender == "male" or playerGender == "m" then
+		return "👩"  -- Male player gets female partner
+	elseif playerGender == "female" or playerGender == "f" then
+		return "👨"  -- Female player gets male partner
+	end
+	
+	return "👤"
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Helper to determine proper family role label
+-- User bug: "OTHER FAMILY SAYS JUST FAMILY FAMILY FAMILY"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function RelationshipsScreen:determineFamilyRole(rel, playerAge)
+	local role = rel.role or ""
+	local type_ = rel.type or ""
+	local id = safeLower(rel.id or "")
+	local name = safeLower(rel.name or "")
+	local gender = safeLower(rel.gender or rel.Gender or "")
+	local relAge = rel.age or 25
+	
+	-- If role is already set and meaningful, use it
+	if role ~= "" and role ~= "Family" and role ~= "family" then
+		return role
+	end
+	
+	-- Try to determine from type
+	if type_ ~= "" and type_ ~= "family" then
+		if type_:lower():find("mother") then return "Mother" end
+		if type_:lower():find("father") then return "Father" end
+		if type_:lower():find("son") then return "Son" end
+		if type_:lower():find("daughter") then return "Daughter" end
+		if type_:lower():find("brother") then return "Brother" end
+		if type_:lower():find("sister") then return "Sister" end
+	end
+	
+	-- Try to determine from id
+	if id:find("mother") or id:find("mom") then return "Mother" end
+	if id:find("father") or id:find("dad") then return "Father" end
+	if id:find("son") then return "Son" end
+	if id:find("daughter") then return "Daughter" end
+	if id:find("brother") then return "Brother" end
+	if id:find("sister") then return "Sister" end
+	if id:find("grandma") or id:find("grandmother") then return "Grandmother" end
+	if id:find("grandpa") or id:find("grandfather") then return "Grandfather" end
+	if id:find("child") or id:find("kid") then 
+		return gender == "female" and "Daughter" or "Son"
+	end
+	
+	-- Try to determine from name
+	if name:find("mom") or name:find("mother") then return "Mother" end
+	if name:find("dad") or name:find("father") then return "Father" end
+	
+	-- Try to determine from age difference
+	if playerAge then
+		local ageDiff = relAge - playerAge
+		if ageDiff >= 18 then
+			-- Could be a parent
+			return gender == "female" and "Mother" or "Father"
+		elseif ageDiff <= -18 then
+			-- Could be a child
+			return gender == "female" and "Daughter" or "Son"
+		elseif math.abs(ageDiff) <= 10 then
+			-- Could be a sibling
+			if ageDiff > 0 then
+				return gender == "female" and "Older Sister" or "Older Brother"
+			else
+				return gender == "female" and "Younger Sister" or "Younger Brother"
+			end
+		end
+	end
+	
+	-- Last resort - use gender for generic label
+	if gender == "female" then return "Female Relative" end
+	if gender == "male" then return "Male Relative" end
+	
+	return "Family"
 end
 
 function RelationshipsScreen:getFamily()
@@ -942,13 +1130,20 @@ function RelationshipsScreen:getFamily()
 			log("  Checking:", id, "-> category:", cat, "name:", rel.name, "type:", rel.type, "isFamily:", rel.isFamily)
 			if cat == "family" then
 				log("    -> ADDING to family list")
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX: Use improved role detection instead of defaulting to "Family"
+				-- User bug: "OTHER FAMILY SAYS JUST FAMILY FAMILY FAMILY"
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				local determinedRole = self:determineFamilyRole(rel, age)
+				local relAge = rel.age or age
+				local relGender = rel.gender or rel.Gender or ""
 				table.insert(family, {
 					id           = rel.id or id,
 					name         = rel.name,
-					role         = rel.role or "Family",
-					emoji        = self:getFamilyEmoji(rel.role or ""),
+					role         = determinedRole,
+					emoji        = self:getFamilyEmoji(determinedRole, relGender, relAge),
 					relationship = rel.relationship or 75,
-					age          = rel.age or age,
+					age          = relAge,
 					alive        = isAliveFromRel(rel),
 				})
 			end
@@ -1138,6 +1333,210 @@ function RelationshipsScreen:populateFamily()
 			self:createPersonCard(section, person, i, C.Cyan, C.CyanPale, "family")
 		end
 	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Show pets at the bottom of the Family tab!
+	-- User bug: "FOR RELASHONSHIPS HAVE PETS BE IN FAMILY AT THE BOTTOM"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local pets = self:getPets()
+	if #pets > 0 then
+		-- Pet section header
+		local petSection = Instance.new("Frame")
+		petSection.Name = "PetSection"
+		petSection.Size = UDim2.new(1, 0, 0, 0)
+		petSection.AutomaticSize = Enum.AutomaticSize.Y
+		petSection.BackgroundColor3 = C.White
+		petSection.LayoutOrder = 100 -- Put at bottom
+		petSection.ZIndex = 82
+		petSection.Parent = self.contentScroll
+		UI.corner(petSection, 18)
+		UI.stroke(petSection, 1, 0.88, C.Gray200)
+		UI.pad(petSection, 14, 14, 14, 16)
+
+		local petLayout = Instance.new("UIListLayout")
+		petLayout.Padding = UDim.new(0, 10)
+		petLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		petLayout.Parent = petSection
+
+		-- Pet header
+		local petHeader = Instance.new("Frame")
+		petHeader.Size = UDim2.new(1, 0, 0, 36)
+		petHeader.BackgroundTransparency = 1
+		petHeader.LayoutOrder = 0
+		petHeader.ZIndex = 83
+		petHeader.Parent = petSection
+
+		local petBadge = Instance.new("Frame")
+		petBadge.Size = UDim2.new(0, 100, 0, 32)
+		petBadge.BackgroundColor3 = Color3.fromRGB(255, 152, 0) -- Orange for pets
+		petBadge.ZIndex = 84
+		petBadge.Parent = petHeader
+		UI.pill(petBadge)
+
+		local petBadgeLabel = Instance.new("TextLabel")
+		petBadgeLabel.Size = UDim2.fromScale(1, 1)
+		petBadgeLabel.BackgroundTransparency = 1
+		petBadgeLabel.Font = F.Button
+		petBadgeLabel.TextSize = 14
+		petBadgeLabel.TextColor3 = C.White
+		petBadgeLabel.Text = "🐾 Pets"
+		petBadgeLabel.ZIndex = 85
+		petBadgeLabel.Parent = petBadge
+
+		local petCountLabel = Instance.new("TextLabel")
+		petCountLabel.Size = UDim2.new(0, 80, 1, 0)
+		petCountLabel.Position = UDim2.new(0, 110, 0, 0)
+		petCountLabel.BackgroundTransparency = 1
+		petCountLabel.Font = F.Medium
+		petCountLabel.TextSize = 13
+		petCountLabel.TextColor3 = C.Gray400
+		petCountLabel.TextXAlignment = Enum.TextXAlignment.Left
+		petCountLabel.Text = #pets .. " pet" .. (#pets > 1 and "s" or "")
+		petCountLabel.ZIndex = 84
+		petCountLabel.Parent = petHeader
+
+		-- Create pet cards
+		for i, pet in ipairs(pets) do
+			self:createPetCard(petSection, pet, i)
+		end
+	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Get pets from player state
+-- User bug: "FOR RELASHONSHIPS HAVE PETS BE IN FAMILY AT THE BOTTOM"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function RelationshipsScreen:getPets()
+	local pets = {}
+	local flags = (self.playerState and self.playerState.Flags) or {}
+	local petData = (self.playerState and self.playerState.PetData) or {}
+	
+	-- Check for dog
+	if flags.has_dog then
+		table.insert(pets, {
+			id = "dog",
+			name = petData.dogName or "Buddy",
+			type = "Dog",
+			emoji = "🐕",
+			age = petData.dogAge or 1,
+			alive = true,
+		})
+	end
+	
+	-- Check for cat
+	if flags.has_cat then
+		table.insert(pets, {
+			id = "cat",
+			name = petData.catName or "Whiskers",
+			type = "Cat",
+			emoji = "🐱",
+			age = petData.catAge or 1,
+			alive = true,
+		})
+	end
+	
+	-- Check for small pet
+	if flags.has_small_pet then
+		table.insert(pets, {
+			id = "small_pet",
+			name = petData.smallPetName or "Little One",
+			type = "Small Pet",
+			emoji = "🐹",
+			age = petData.smallPetAge or 1,
+			alive = true,
+		})
+	end
+	
+	-- Check for fish
+	if flags.has_fish then
+		table.insert(pets, {
+			id = "fish",
+			name = petData.fishName or "Goldie",
+			type = "Fish",
+			emoji = "🐠",
+			age = petData.fishAge or 1,
+			alive = true,
+		})
+	end
+	
+	-- Check for bird
+	if flags.has_bird then
+		table.insert(pets, {
+			id = "bird",
+			name = petData.birdName or "Tweety",
+			type = "Bird",
+			emoji = "🐦",
+			age = petData.birdAge or 1,
+			alive = true,
+		})
+	end
+	
+	return pets
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Create pet card for Family tab
+-- ═══════════════════════════════════════════════════════════════════════════════
+function RelationshipsScreen:createPetCard(parent, pet, index)
+	local card = Instance.new("Frame")
+	card.Name = "PetCard_" .. pet.id
+	card.Size = UDim2.new(1, 0, 0, 70)
+	card.BackgroundColor3 = Color3.fromRGB(255, 248, 225) -- Warm orange-ish
+	card.LayoutOrder = index
+	card.ZIndex = 83
+	card.Parent = parent
+	UI.corner(card, 14)
+	UI.stroke(card, 1, 0.85, Color3.fromRGB(255, 200, 100))
+
+	-- Pet emoji
+	local emojiLabel = Instance.new("TextLabel")
+	emojiLabel.Size = UDim2.new(0, 50, 0, 50)
+	emojiLabel.Position = UDim2.new(0, 12, 0.5, -25)
+	emojiLabel.BackgroundTransparency = 1
+	emojiLabel.Font = F.Body
+	emojiLabel.TextSize = 32
+	emojiLabel.Text = pet.emoji or "🐾"
+	emojiLabel.ZIndex = 84
+	emojiLabel.Parent = card
+
+	-- Pet name
+	local nameLabel = Instance.new("TextLabel")
+	nameLabel.Size = UDim2.new(0.5, -70, 0, 24)
+	nameLabel.Position = UDim2.new(0, 70, 0, 12)
+	nameLabel.BackgroundTransparency = 1
+	nameLabel.Font = F.Bold
+	nameLabel.TextSize = 16
+	nameLabel.TextColor3 = C.Black
+	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+	nameLabel.Text = pet.name or "Pet"
+	nameLabel.ZIndex = 84
+	nameLabel.Parent = card
+
+	-- Pet type and age
+	local infoLabel = Instance.new("TextLabel")
+	infoLabel.Size = UDim2.new(0.5, -70, 0, 18)
+	infoLabel.Position = UDim2.new(0, 70, 0, 38)
+	infoLabel.BackgroundTransparency = 1
+	infoLabel.Font = F.Medium
+	infoLabel.TextSize = 13
+	infoLabel.TextColor3 = C.Gray500
+	infoLabel.TextXAlignment = Enum.TextXAlignment.Left
+	infoLabel.Text = string.format("%s • %d year%s old", pet.type or "Pet", pet.age or 1, pet.age == 1 and "" or "s")
+	infoLabel.ZIndex = 84
+	infoLabel.Parent = card
+
+	-- Heart/love indicator
+	local loveLabel = Instance.new("TextLabel")
+	loveLabel.Size = UDim2.new(0, 30, 0, 30)
+	loveLabel.Position = UDim2.new(1, -50, 0.5, -15)
+	loveLabel.BackgroundTransparency = 1
+	loveLabel.Font = F.Body
+	loveLabel.TextSize = 24
+	loveLabel.Text = "❤️"
+	loveLabel.ZIndex = 84
+	loveLabel.Parent = card
+
+	return card
 end
 
 -- ROMANCE ----------------------------------------------------------------------
@@ -1171,10 +1570,32 @@ function RelationshipsScreen:populateRomance()
 				local key = getRelKey(id, rel)
 				if key and not seen[key] then
 					seen[key] = true
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					-- CRITICAL FIX: Determine partner role and emoji properly
+					-- User bug: "PARTNER... NO EMOJI IT JUST BLANK PERSON EMOJI INSTEAD OF GUY OR GIRL"
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					local partnerRole = rel.role or "Partner"
+					local partnerGender = rel.gender or rel.Gender or ""
+					
+					-- If role is generic "Partner", try to make it more specific based on relationship state
+					if partnerRole == "Partner" or partnerRole == "" then
+						if rel.isSpouse or rel.married or flags.married then
+							partnerRole = safeLower(partnerGender) == "female" and "Wife" or "Husband"
+						elseif rel.isEngaged or rel.engaged or flags.engaged then
+							partnerRole = "Fiancé"
+						elseif safeLower(partnerGender) == "female" then
+							partnerRole = "Girlfriend"
+						elseif safeLower(partnerGender) == "male" then
+							partnerRole = "Boyfriend"
+						end
+					end
+					
 					table.insert(romances, {
 						id           = rel.id or id,
 						name         = rel.name,
-						role         = rel.role or "Partner",
+						role         = partnerRole,
+						emoji        = self:getPartnerEmoji(rel), -- CRITICAL FIX: Add emoji!
+						gender       = partnerGender, -- Store gender for later use
 						relationship = rel.relationship or 50,
 						age          = rel.age or age,
 						alive        = isAliveFromRel(rel),
@@ -1323,10 +1744,24 @@ function RelationshipsScreen:populateFriends()
 				local key = getRelKey(id, rel)
 				if key and not seen[key] then
 					seen[key] = true
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					-- CRITICAL FIX: Add emoji for friends based on gender
+					-- User bug: "NO EMOJI IT JUST BLANK PERSON EMOJI"
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					local friendGender = safeLower(rel.gender or rel.Gender or "")
+					local friendEmoji = "👤"
+					if friendGender == "female" or friendGender == "f" then
+						friendEmoji = "👩"
+					elseif friendGender == "male" or friendGender == "m" then
+						friendEmoji = "👨"
+					end
+					
 					table.insert(friends, {
 						id           = rel.id or id,
 						name         = rel.name,
 						role         = rel.role or "Friend",
+						emoji        = friendEmoji,  -- CRITICAL FIX: Add emoji!
+						gender       = friendGender,
 						relationship = rel.relationship or 60,
 						age          = rel.age or self:getAge(),
 						alive        = isAliveFromRel(rel),
@@ -1472,10 +1907,23 @@ function RelationshipsScreen:populateEnemies()
 				local key = getRelKey(id, rel)
 				if key and not seen[key] then
 					seen[key] = true
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					-- CRITICAL FIX: Add emoji for enemies based on gender
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					local enemyGender = safeLower(rel.gender or rel.Gender or "")
+					local enemyEmoji = "👤"
+					if enemyGender == "female" or enemyGender == "f" then
+						enemyEmoji = "👩"
+					elseif enemyGender == "male" or enemyGender == "m" then
+						enemyEmoji = "👨"
+					end
+					
 					table.insert(enemies, {
 						id           = rel.id or id,
 						name         = rel.name,
 						role         = "Enemy",
+						emoji        = enemyEmoji,  -- CRITICAL FIX: Add emoji!
+						gender       = enemyGender,
 						relationship = rel.relationship or 20,
 						age          = rel.age or self:getAge(),
 						alive        = isAliveFromRel(rel),
@@ -1545,6 +1993,22 @@ end
 -- PERSON CARD ------------------------------------------------------------------
 
 function RelationshipsScreen:createPersonCard(parent, person, order, accentColor, paleColor, relType)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Validate person parameter to prevent nil errors
+	-- User reported: "Unable to assign property Text. string expected, got nil"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if not person or type(person) ~= "table" then
+		logWarn("createPersonCard called with invalid person:", type(person))
+		return nil
+	end
+	
+	-- Ensure required fields have defaults
+	person.id = person.id or ("person_" .. tostring(order))
+	person.name = person.name or person.Name or "Unknown"
+	person.role = person.role or person.type or "Person"
+	person.relationship = person.relationship or 50
+	person.age = person.age or 0
+	
 	local isAlive = person.alive ~= false
 	local accentDark = accentColor:Lerp(C.Black, 0.2)
 	
@@ -1562,7 +2026,7 @@ function RelationshipsScreen:createPersonCard(parent, person, order, accentColor
 	
 	-- Container (holds everything, manages layout)
 	local container = Instance.new("Frame")
-	container.Name = person.id .. "_Container"
+	container.Name = tostring(person.id) .. "_Container"
 	container.Size = UDim2.new(1, 0, 0, PERSON_CARD_HEIGHT)
 	container.BackgroundTransparency = 1
 	container.LayoutOrder = order
@@ -1705,7 +2169,18 @@ function RelationshipsScreen:createPersonCard(parent, person, order, accentColor
 		avatarGrad.Parent = avatarFrame
 	end
 
-	local emoji = person.emoji or self:getFamilyEmoji(person.role or "")
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Use proper emoji helper based on relationship type
+	-- User bug: "PARTNER... NO EMOJI IT JUST BLANK PERSON EMOJI INSTEAD OF GUY OR GIRL"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local emoji = person.emoji
+	if not emoji or emoji == "" or emoji == "👤" then
+		if relType == "romance" then
+			emoji = self:getPartnerEmoji(person)
+		else
+			emoji = self:getFamilyEmoji(person.role or "", person.gender, person.age)
+		end
+	end
 
 	local avatarLabel = Instance.new("TextLabel")
 	avatarLabel.Size = UDim2.fromScale(1, 1)
@@ -1730,6 +2205,7 @@ function RelationshipsScreen:createPersonCard(parent, person, order, accentColor
 	local roleY = IS_TINY_PHONE and 26 or (IS_SMALL_PHONE and 32 or 36)
 
 	-- Name (bolder) - SCALED
+	-- CRITICAL FIX: Nil safety for person.name - prevents "string expected, got nil" error
 	local nameLabel = Instance.new("TextLabel")
 	nameLabel.Size = UDim2.new(1, -TEXT_START - (IS_TINY_PHONE and 50 or 100), 0, IS_TINY_PHONE and 18 or 24)
 	nameLabel.Position = UDim2.new(0, TEXT_START, 0, nameY)
@@ -1738,7 +2214,7 @@ function RelationshipsScreen:createPersonCard(parent, person, order, accentColor
 	nameLabel.TextSize = NAME_SIZE
 	nameLabel.TextColor3 = isAlive and C.Gray900 or C.Gray500
 	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
-	nameLabel.Text = person.name
+	nameLabel.Text = person.name or person.Name or person.role or "Unknown"
 	nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	nameLabel.ZIndex = 85
 	nameLabel.Parent = card
@@ -2217,8 +2693,36 @@ function RelationshipsScreen:showInteractionModal(person, relType, accentColor, 
 		actions = {}
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Filter actions based on requirements!
+	-- Some actions (like "Get Married") require specific conditions
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local flags = (self.playerState and self.playerState.Flags) or {}
+	local actionIndex = 0
+	
 	for i, action in ipairs(actions) do
-		self:createActionButton(action, i, accentColor, paleColor, person)
+		local shouldShow = true
+		
+		-- Check requiresEngaged
+		if action.requiresEngaged and not flags.engaged then
+			shouldShow = false
+		end
+		
+		-- Check requiresMarried
+		if action.requiresMarried and not flags.married then
+			shouldShow = false
+		end
+		
+		-- Check requiresSingle
+		if action.requiresSingle and (flags.married or flags.engaged or flags.has_partner) then
+			shouldShow = false
+		end
+		
+		-- Only create button if requirements are met
+		if shouldShow then
+			actionIndex = actionIndex + 1
+			self:createActionButton(action, actionIndex, accentColor, paleColor, person)
+		end
 	end
 
 	-- Animate show
