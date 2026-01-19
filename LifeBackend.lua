@@ -25491,7 +25491,12 @@ function LifeBackend:handleGodModeEdit(player, payload)
 	-- Calling both causes the message to appear TWICE (now + Age 1)
 	self:pushState(player, feedText)
 
-	return { success = true, message = feedText, changes = summaries }
+	-- CRITICAL FIX #DUPE-1: Return success without repeating message in response
+	-- User bug: "IT SAYS IT TWICE GODMODE UPDATE REVIVED 2 BLA BLA"
+	-- The pushState already sends feedText to the client via SyncState
+	-- If we also return feedText as message, client may show it twice
+	-- Return minimal response - client already got the update via pushState
+	return { success = true, message = "Applied!", changes = summaries }
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
