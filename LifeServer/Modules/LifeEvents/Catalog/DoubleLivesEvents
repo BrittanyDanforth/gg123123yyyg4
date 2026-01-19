@@ -235,6 +235,7 @@ This is how it starts. The double life.]], company)
 	
 	-- ══════════════════════════════════════════════════════════════════════════════
 	-- INFORMANT DISCOVERY
+	-- CRITICAL FIX: Made much more restrictive - requires specific trigger conditions
 	-- ══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "double_life_informant_discovery",
@@ -255,9 +256,9 @@ They slide a card across your kitchen table.
 		end,
 		category = "career",
 		tags = { "double_life", "discovery", "informant", "secret", "fbi" },
-		weight = 6,
-		minAge = 21, maxAge = 55,
-		baseChance = 0.20,
+		weight = 4, -- CRITICAL FIX: Lower weight
+		minAge = 25, maxAge = 55, -- CRITICAL FIX: Raised minAge
+		baseChance = 0.12, -- CRITICAL FIX: Lower chance - this should be RARE
 		cooldown = 999,
 		oneTime = true,
 		eligibility = function(state)
@@ -266,14 +267,23 @@ They slide a card across your kitchen table.
 			if isOnBlockingPremiumPath(state) then return false end
 			-- Can't be in mafia - conflict of interest
 			if isInMafia(state) then return false end
-			-- More likely if you've witnessed crime or reported things
-			if state.Flags and (state.Flags.witnessed_crime or state.Flags.good_citizen or state.Flags.reported_spy_attempt) then
-				return true
+			
+			-- CRITICAL FIX: MUST have at least ONE of these triggering conditions
+			-- Random people don't just get recruited by FBI!
+			local flags = state.Flags or {}
+			local hasTriggeredCondition = flags.witnessed_crime or flags.good_citizen or 
+				flags.reported_spy_attempt or flags.neighborhood_watch or
+				flags.reported_suspicious or flags.helped_police or
+				flags.crime_victim or flags.testified_in_court
+			
+			if not hasTriggeredCondition then
+				return false -- CRITICAL: Must have a reason for FBI to approach
 			end
-			-- General eligibility - need some smarts
-			return (state.Stats and state.Stats.Smarts >= 45)
+			
+			-- Also need decent smarts
+			return (state.Stats and state.Stats.Smarts >= 50)
 		end,
-		blockedByFlags = { in_prison = true, underground_informant = true, has_secret_identity = true, criminal_record = true, is_royalty = true, in_mob = true },
+		blockedByFlags = { in_prison = true, underground_informant = true, has_secret_identity = true, criminal_record = true, is_royalty = true, in_mob = true, ex_convict = true },
 		
 		choices = {
 			{
@@ -322,6 +332,7 @@ They slide a card across your kitchen table.
 	
 	-- ══════════════════════════════════════════════════════════════════════════════
 	-- VIGILANTE DISCOVERY
+	-- CRITICAL FIX: Made much more restrictive - requires traumatic event
 	-- ══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "double_life_vigilante_discovery",
@@ -344,23 +355,34 @@ Maybe it's time someone did something about it.]]
 		end,
 		category = "career",
 		tags = { "double_life", "discovery", "vigilante", "secret", "justice" },
-		weight = 5,
-		minAge = 21, maxAge = 45,
-		baseChance = 0.18,
+		weight = 3, -- CRITICAL FIX: Very low weight - vigilante path should be rare
+		minAge = 23, maxAge = 45, -- CRITICAL FIX: Raised minAge
+		baseChance = 0.10, -- CRITICAL FIX: Very low chance - this is extreme
 		cooldown = 999,
 		oneTime = true,
 		eligibility = function(state)
 			if hasSecretIdentity(state) then return false end
 			-- Can't be royalty - too high profile for vigilante work
 			if isOnBlockingPremiumPath(state) then return false end
-			-- More likely if you've been a victim or witnessed injustice
-			if state.Flags and (state.Flags.crime_victim or state.Flags.witnessed_crime or state.Flags.family_murdered or state.Flags.injustice_witnessed) then
-				return true
+			
+			-- CRITICAL FIX: MUST have experienced personal trauma/injustice
+			-- You don't just become a vigilante randomly!
+			local flags = state.Flags or {}
+			local hasTrauma = flags.crime_victim or flags.family_murdered or 
+				flags.injustice_witnessed or flags.loved_one_killed or
+				flags.mugged or flags.assaulted or flags.home_invaded or
+				flags.witnessed_murder or flags.stalking_victim
+			
+			if not hasTrauma then
+				return false -- CRITICAL: Must have personal reason
 			end
-			-- Need high stats for this path
-			return (state.Stats and state.Stats.Health >= 60 and state.Stats.Smarts >= 50)
+			
+			-- Need VERY high stats for vigilante work
+			local health = (state.Stats and state.Stats.Health) or 50
+			local smarts = (state.Stats and state.Stats.Smarts) or 50
+			return health >= 65 and smarts >= 55
 		end,
-		blockedByFlags = { in_prison = true, vigilante = true, has_secret_identity = true, is_royalty = true },
+		blockedByFlags = { in_prison = true, vigilante = true, has_secret_identity = true, is_royalty = true, disabled = true },
 		
 		choices = {
 			{
@@ -414,6 +436,7 @@ Maybe it's time someone did something about it.]]
 	
 	-- ══════════════════════════════════════════════════════════════════════════════
 	-- FIXER DISCOVERY
+	-- CRITICAL FIX: Made more restrictive - need to actually be connected to elites
 	-- ══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "double_life_fixer_discovery",
@@ -436,21 +459,35 @@ The Fixer. Someone who makes problems disappear for the elite.]]
 		end,
 		category = "career",
 		tags = { "double_life", "discovery", "fixer", "secret", "elite" },
-		weight = 5,
-		minAge = 28, maxAge = 55,
-		baseChance = 0.15,
+		weight = 4, -- CRITICAL FIX: Lower weight
+		minAge = 30, maxAge = 55, -- CRITICAL FIX: Raised minAge - need life experience
+		baseChance = 0.12, -- CRITICAL FIX: Lower chance
 		cooldown = 999,
 		oneTime = true,
 		eligibility = function(state)
 			if hasSecretIdentity(state) then return false end
 			-- Can't be in mafia - different network
 			if isInMafia(state) then return false end
-			-- Need to be successful/connected
+			-- Can't be royalty
+			if isOnBlockingPremiumPath(state) then return false end
+			
+			-- CRITICAL FIX: Need to actually be wealthy AND have elite connections
 			local money = state.Money or 0
 			local smarts = (state.Stats and state.Stats.Smarts) or 50
-			return money >= 50000 and smarts >= 60
+			
+			-- Need significant wealth to be at "exclusive events"
+			if money < 100000 then return false end
+			if smarts < 60 then return false end
+			
+			-- CRITICAL FIX: Check for elite connections/experience
+			local flags = state.Flags or {}
+			local hasEliteAccess = flags.executive or flags.wealthy or flags.upper_class or
+				flags.gala_attended or flags.country_club or flags.luxury_lifestyle or
+				flags.connected or flags.knows_wealthy or (state.CurrentJob and state.CurrentJob.salary and state.CurrentJob.salary >= 150000)
+			
+			return hasEliteAccess
 		end,
-		blockedByFlags = { in_prison = true, fixer = true, has_secret_identity = true, in_mob = true },
+		blockedByFlags = { in_prison = true, fixer = true, has_secret_identity = true, in_mob = true, criminal_record = true },
 		
 		choices = {
 			{

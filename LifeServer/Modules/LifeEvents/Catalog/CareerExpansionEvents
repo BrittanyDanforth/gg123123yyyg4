@@ -39,6 +39,66 @@ local function isExecutive(state)
 	return cat == "executive" or cat == "management" or (state.Flags and state.Flags.executive)
 end
 
+-- CRITICAL FIX: Check if player has an entertainment/influencer career
+-- These careers should NOT get corporate/office events like promotions, downsizing, etc.
+local function isEntertainmentCareer(state)
+	if not state.CurrentJob then return false end
+	local jobId = (state.CurrentJob.id or ""):lower()
+	local jobName = (state.CurrentJob.name or ""):lower()
+	local cat = getJobCategory(state)
+	
+	-- Check job category
+	if cat == "entertainment" or cat == "influencer" or cat == "streaming" or 
+	   cat == "gaming" or cat == "music" or cat == "acting" or cat == "sports" or
+	   cat == "celebrity" or cat == "creative" then
+		return true
+	end
+	
+	-- Check job ID/name for entertainment keywords
+	if jobId:find("rapper") or jobId:find("streamer") or jobId:find("influencer") or
+	   jobId:find("youtuber") or jobId:find("musician") or jobId:find("actor") or
+	   jobId:find("athlete") or jobId:find("celebrity") or jobId:find("content") or
+	   jobId:find("gamer") or jobId:find("esports") then
+		return true
+	end
+	
+	if jobName:find("rapper") or jobName:find("streamer") or jobName:find("influencer") or
+	   jobName:find("content creator") or jobName:find("musician") or jobName:find("actor") or
+	   jobName:find("athlete") then
+		return true
+	end
+	
+	-- Check flags
+	local flags = state.Flags or {}
+	if flags.isRapper or flags.isStreamer or flags.isInfluencer or 
+	   flags.isActor or flags.isAthlete or flags.isFameCareer then
+		return true
+	end
+	
+	return false
+end
+
+-- CRITICAL FIX: Check if player has a traditional corporate job (office, tech, finance, etc.)
+-- NOT entertainment, service, trades, street, etc.
+local function hasCorporateJob(state)
+	if not state.CurrentJob then return false end
+	if isEntertainmentCareer(state) then return false end
+	
+	local cat = getJobCategory(state)
+	-- These are "corporate" type jobs that get office events
+	return cat == "office" or cat == "tech" or cat == "finance" or 
+	       cat == "management" or cat == "executive" or cat == "medical" or
+	       cat == "science" or cat == "education"
+end
+
+-- CRITICAL FIX: Check if player is self-employed (no company events like layoffs)
+local function isSelfEmployed(state)
+	if not state.CurrentJob then return false end
+	local flags = state.Flags or {}
+	return flags.self_employed or flags.freelancer or flags.entrepreneur or
+	       flags.startup_ceo or flags.business_owner
+end
+
 -- ═══════════════════════════════════════════════════════════════════════════════════
 -- CAREER EXPANSION EVENTS
 -- ═══════════════════════════════════════════════════════════════════════════════════
@@ -75,8 +135,15 @@ Each path leads somewhere different. This decision will shape the next decade of
 		cooldown = 15, -- Longer cooldown
 		oneTime = true,
 		requiresJob = true,
+		-- CRITICAL FIX: Only for corporate jobs - NOT entertainment, service, etc.
+		requiresJobCategory = { "office", "tech", "finance", "management", "medical", "science" },
 		-- CRITICAL FIX: More specific eligibility to not overlap with existing events
 		eligibility = function(state)
+			-- CRITICAL: Entertainment careers don't get corporate crossroads events
+			if isEntertainmentCareer(state) then return false end
+			-- CRITICAL: Self-employed people don't get "rival company" offers
+			if isSelfEmployed(state) then return false end
+			
 			local salary = getJobSalary(state)
 			local yearsAtJob = (state.CareerInfo and state.CareerInfo.yearsAtJob) or 0
 			-- Only triggers if: mid-career salary, been at job 3+ years, no recent career change
@@ -87,7 +154,7 @@ Each path leads somewhere different. This decision will shape the next decade of
 			end
 			return true
 		end,
-		blockedByFlags = { in_prison = true, career_changer = true, mba_holder = true, startup_cofounder = true },
+		blockedByFlags = { in_prison = true, career_changer = true, mba_holder = true, startup_cofounder = true, isRapper = true, isStreamer = true, isInfluencer = true },
 		
 		choices = {
 			{
@@ -246,7 +313,17 @@ This is a defining moment. How you respond matters.]]
 		baseChance = 0.30,
 		cooldown = 6,
 		requiresJob = true,
-		blockedByFlags = { in_prison = true, executive = true },
+		-- CRITICAL FIX: Only for corporate/office jobs with traditional promotion structures
+		requiresJobCategory = { "office", "tech", "finance", "management", "medical", "education", "science" },
+		-- CRITICAL FIX: Must have corporate job, not entertainment/self-employed
+		eligibility = function(state)
+			if isEntertainmentCareer(state) then return false end
+			if isSelfEmployed(state) then return false end
+			-- Need at least 1 year at the job
+			if state.CareerInfo and (state.CareerInfo.yearsAtJob or 0) < 1 then return false end
+			return true
+		end,
+		blockedByFlags = { in_prison = true, executive = true, isRapper = true, isStreamer = true, self_employed = true },
 		
 		choices = {
 			{
@@ -346,7 +423,17 @@ The axe is falling. Where will it land?]], company)
 		baseChance = 0.25,
 		cooldown = 8,
 		requiresJob = true,
-		blockedByFlags = { in_prison = true },
+		-- CRITICAL FIX: Only for company jobs - NOT self-employed, entertainment, etc.
+		requiresJobCategory = { "office", "tech", "finance", "management", "medical", "education", "science", "trades" },
+		-- CRITICAL FIX: Must work for a company, not be self-employed or entertainment
+		eligibility = function(state)
+			if isEntertainmentCareer(state) then return false end
+			if isSelfEmployed(state) then return false end
+			-- Need a company to have layoffs
+			if not state.CurrentJob or not state.CurrentJob.company then return false end
+			return true
+		end,
+		blockedByFlags = { in_prison = true, self_employed = true, freelancer = true, entrepreneur = true, isRapper = true, isStreamer = true },
 		
 		choices = {
 			{
@@ -595,8 +682,21 @@ Your manager also mentioned they're impressed with your performance. They might 
 		category = "career",
 		tags = { "career", "finance", "bonus" },
 		weight = 10,
-		minAge = 23, maxAge = 55,
-		baseChance = 0.40,
+		minAge = 25, maxAge = 55, -- CRITICAL FIX: Raised minAge - need to be in career for a while
+		baseChance = 0.35, -- Slightly reduced
+		-- CRITICAL FIX: Only for finance jobs with bonus structures
+		requiresJobCategory = { "finance", "tech", "management", "executive" },
+		-- CRITICAL FIX: Must have appropriate job with bonus potential
+		eligibility = function(state)
+			if isEntertainmentCareer(state) then return false end
+			if isSelfEmployed(state) then return false end
+			-- Need decent salary for bonus to make sense
+			local salary = getJobSalary(state)
+			if salary < 60000 then return false end
+			-- Need at least 1 year at job
+			if state.CareerInfo and (state.CareerInfo.yearsAtJob or 0) < 1 then return false end
+			return true
+		end,
 		cooldown = 4,
 		requiresJob = true,
 		requiresJobCategory = { "finance" },
