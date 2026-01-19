@@ -910,54 +910,14 @@ task.delay(1.5, function()
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #NAV-EARLY: Early navbar size verification
-	-- Check and fix navbar sizing at 1.5 seconds for faster UI stabilization
+	-- Uses viewport-based calculation instead of Device flags
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if navBar and ageBtnContainer then
-		local expectedNavHeight = Device.IS_TINY_PHONE and 55 or (Device.IS_SMALL_PHONE and 65 or px(85))
-		local currentNavHeight = navBar.Size.Y.Offset
-		
-		if math.abs(currentNavHeight - expectedNavHeight) > 5 then
-			print("[LifeClient] ⚠️ Early navbar fix: Correcting size mismatch...")
-			
-			local newNavBarHeight = expectedNavHeight
-			local newAgeBtnSize = Device.IS_TINY_PHONE and 54 or (Device.IS_SMALL_PHONE and 65 or px(90))
-			local newAgeBtnOffset = Device.IS_TINY_PHONE and 6 or padSize(10)
-			local newAgeBtnGap = Device.IS_TINY_PHONE and 28 or (Device.IS_SMALL_PHONE and 36 or px(50))
-			local newNavBtnWidth = Device.IS_TINY_PHONE and 38 or (Device.IS_SMALL_PHONE and 46 or px(56))
-			local newNavBtnHeight = Device.IS_TINY_PHONE and 36 or (Device.IS_SMALL_PHONE and 44 or btnHeight(52))
-			
-			navBar.Size = UDim2.new(1, 0, 0, newNavBarHeight)
-			
-			local navLeft = navBar:FindFirstChild("NavLeft")
-			local navRight = navBar:FindFirstChild("NavRight")
-			if navLeft then navLeft.Size = UDim2.new(0.5, -newAgeBtnGap, 1, 0) end
-			if navRight then
-				navRight.Size = UDim2.new(0.5, -newAgeBtnGap, 1, 0)
-				navRight.Position = UDim2.new(0.5, newAgeBtnGap, 0, 0)
-			end
-			
-			if navBtnRefs then
-				for _, btnData in pairs(navBtnRefs) do
-					if btnData and btnData.btn then
-						btnData.btn.Size = UDim2.new(0, newNavBtnWidth, 0, newNavBtnHeight)
-					end
-				end
-			end
-			
-			ageBtnContainer.Size = UDim2.new(0, newAgeBtnSize, 0, newAgeBtnSize)
-			ageBtnContainer.Position = UDim2.new(0.5, 0, 1, -(newNavBarHeight/2 + newAgeBtnOffset))
-			
-			if ageOuterRing then
-				local corner = ageOuterRing:FindFirstChildOfClass("UICorner")
-				if corner then corner.CornerRadius = UDim.new(0, newAgeBtnSize/2) end
-			end
-			if ageButton then
-				local corner = ageButton:FindFirstChildOfClass("UICorner")
-				if corner then corner.CornerRadius = UDim.new(0, newAgeBtnSize/2 - (Device.IS_TINY_PHONE and 2 or 3)) end
-			end
-			
-			print("[LifeClient] ✅ Early navbar fix applied")
+		-- Trigger the viewport callbacks to apply correct sizing
+		for _, callback in ipairs(viewportChangeCallbacks) do
+			pcall(callback, Device.ViewportSize)
 		end
+		print("[LifeClient] ✅ Early navbar stabilization check complete")
 	end
 end)
 task.delay(3.0, function()
@@ -969,69 +929,14 @@ task.delay(3.0, function()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #NAV-INIT: Force navbar update after initial stabilization
 	-- User complaint: "sometimes loads correctly, sometimes doesn't"
-	-- BUG: Navbar may be created with stale Device values if viewport wasn't stable
-	-- FIX: After 3 seconds (when viewport should be fully stable), verify navbar sizing
-	-- This runs for ALL platforms, not just PC, to catch any initialization issues
+	-- FIX: Trigger viewport callbacks to apply correct sizing based on current viewport
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if navBar and ageBtnContainer then
-		local expectedNavHeight = Device.IS_TINY_PHONE and 55 or (Device.IS_SMALL_PHONE and 65 or px(85))
-		local currentNavHeight = navBar.Size.Y.Offset
-		
-		-- If navbar height doesn't match expected, force update
-		if math.abs(currentNavHeight - expectedNavHeight) > 5 then
-			print("[LifeClient] ⚠️ Navbar size mismatch detected, forcing direct update...")
-			
-			-- Directly update navbar and age button sizes
-			local newNavBarHeight = expectedNavHeight
-			local newAgeBtnSize = Device.IS_TINY_PHONE and 54 or (Device.IS_SMALL_PHONE and 65 or px(90))
-			local newAgeBtnOffset = Device.IS_TINY_PHONE and 6 or padSize(10)
-			local newAgeBtnGap = Device.IS_TINY_PHONE and 28 or (Device.IS_SMALL_PHONE and 36 or px(50))
-			local newNavBtnWidth = Device.IS_TINY_PHONE and 38 or (Device.IS_SMALL_PHONE and 46 or px(56))
-			local newNavBtnHeight = Device.IS_TINY_PHONE and 36 or (Device.IS_SMALL_PHONE and 44 or btnHeight(52))
-			
-			-- Update navbar
-			navBar.Size = UDim2.new(1, 0, 0, newNavBarHeight)
-			
-			-- Update navLeft and navRight
-			local navLeft = navBar:FindFirstChild("NavLeft")
-			local navRight = navBar:FindFirstChild("NavRight")
-			if navLeft then
-				navLeft.Size = UDim2.new(0.5, -newAgeBtnGap, 1, 0)
-			end
-			if navRight then
-				navRight.Size = UDim2.new(0.5, -newAgeBtnGap, 1, 0)
-				navRight.Position = UDim2.new(0.5, newAgeBtnGap, 0, 0)
-			end
-			
-			-- Update nav button sizes
-			if navBtnRefs then
-				for _, btnData in pairs(navBtnRefs) do
-					if btnData and btnData.btn then
-						btnData.btn.Size = UDim2.new(0, newNavBtnWidth, 0, newNavBtnHeight)
-					end
-				end
-			end
-			
-			-- Update age button
-			ageBtnContainer.Size = UDim2.new(0, newAgeBtnSize, 0, newAgeBtnSize)
-			ageBtnContainer.Position = UDim2.new(0.5, 0, 1, -(newNavBarHeight/2 + newAgeBtnOffset))
-			
-			if ageOuterRing then
-				local cornerObj = ageOuterRing:FindFirstChildOfClass("UICorner")
-				if cornerObj then
-					cornerObj.CornerRadius = UDim.new(0, newAgeBtnSize/2)
-				end
-			end
-			
-			if ageButton then
-				local cornerObj = ageButton:FindFirstChildOfClass("UICorner")
-				if cornerObj then
-					cornerObj.CornerRadius = UDim.new(0, newAgeBtnSize/2 - (Device.IS_TINY_PHONE and 2 or 3))
-				end
-			end
-			
-			print("[LifeClient] ✅ Navbar and age button sizes corrected")
+		print("[LifeClient] 📐 Final navbar stabilization check...")
+		for _, callback in ipairs(viewportChangeCallbacks) do
+			pcall(callback, Device.ViewportSize)
 		end
+		print("[LifeClient] ✅ Final navbar stabilization complete")
 	end
 end)
 
@@ -3194,7 +3099,9 @@ local function createNavButton(info, parent, order)
 		end
 	end)
 
-	navBtnRefs[info.screen] = btn
+	-- CRITICAL FIX #NAV-REFS: Store full reference object for resize support
+	-- Previously stored just btn, but resize code expects { btn = btn, icon = iconLbl, text = textLbl }
+	navBtnRefs[info.screen] = { btn = btn, icon = iconLbl, text = textLbl }
 	return btn
 end
 
@@ -3394,25 +3301,46 @@ end
 end)() -- End Age Button/Tutorial IIFE
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- CRITICAL FIX #NAV-RESIZE: Update navbar and age button on PC viewport resize
--- User complaint: "UI is unstable, bar at bottom is small and weird on PC"
--- BUG: Navbar and age button sizes were calculated once at startup and never updated
--- when PC users resize their window. This caused the UI to look broken/tiny.
--- FIX: Add viewport change callback to recalculate and apply correct sizes
+-- CRITICAL FIX #NAV-RESIZE: Update navbar and age button on viewport resize
+-- User complaint: "UI is unstable, bar at bottom mushing together and going off screen"
+-- BUG 1: Was using Device.IS_TINY_PHONE which is set at startup and never updates
+-- BUG 2: Was blocking on IS_MOBILE which can flag PC as mobile-ish
+-- BUG 3: navBtnRefs structure mismatch (was storing btn, accessing btnData.btn)
+-- BUG 4: Fixed width buttons caused overlap on narrow windows
+-- FIX: Compute isTiny/isSmall from newViewport, remove IS_MOBILE check, flex button widths
 -- ═══════════════════════════════════════════════════════════════════════════════
 table.insert(viewportChangeCallbacks, function(newViewport)
-	-- Only matters for PC where users can resize windows
-	if Device.IS_MOBILE then return end
+	-- REMOVED: if Device.IS_MOBILE then return end -- This blocked resize fix on some setups
 	
-	print("[LifeClient] 📐 Updating navbar and age button for new viewport size...")
+	print("[LifeClient] 📐 Updating navbar for viewport:", math.floor(newViewport.X), "x", math.floor(newViewport.Y))
 	
-	-- Recalculate sizes based on new viewport
-	local newNavBarHeight = Device.IS_TINY_PHONE and 55 or (Device.IS_SMALL_PHONE and 65 or px(85))
-	local newAgeBtnSize = Device.IS_TINY_PHONE and 54 or (Device.IS_SMALL_PHONE and 65 or px(90))
-	local newAgeBtnOffset = Device.IS_TINY_PHONE and 6 or padSize(10)
-	local newNavBtnWidth = Device.IS_TINY_PHONE and 38 or (Device.IS_SMALL_PHONE and 46 or px(56))
-	local newNavBtnHeight = Device.IS_TINY_PHONE and 36 or (Device.IS_SMALL_PHONE and 44 or btnHeight(52))
-	local newAgeBtnGap = Device.IS_TINY_PHONE and 28 or (Device.IS_SMALL_PHONE and 36 or px(50))
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Compute isTiny/isSmall from CURRENT viewport, not Device flags!
+	-- Device flags are set at startup and never update when window size changes
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local minDim = math.min(newViewport.X, newViewport.Y)
+	local isTinyNow = minDim <= 375
+	local isSmallNow = minDim <= 450 and not isTinyNow
+	
+	-- Calculate scale for this viewport
+	local function localPx(baseValue)
+		local scale
+		if minDim <= 320 then scale = 0.50
+		elseif minDim <= 375 then scale = 0.58
+		elseif minDim <= 400 then scale = 0.68
+		elseif minDim <= 450 then scale = 0.78
+		elseif minDim <= 550 then scale = 0.88
+		elseif minDim < 768 then scale = 0.95
+		else scale = 1.0 end
+		return math.floor(baseValue * scale)
+	end
+	
+	-- Recalculate sizes based on CURRENT viewport dimensions
+	local newNavBarHeight = isTinyNow and 55 or (isSmallNow and 65 or localPx(85))
+	local newAgeBtnSize = isTinyNow and 54 or (isSmallNow and 65 or localPx(90))
+	local newAgeBtnOffset = isTinyNow and 6 or (isSmallNow and 8 or localPx(10))
+	local newAgeBtnGap = isTinyNow and 28 or (isSmallNow and 36 or localPx(50))
+	local newNavBtnHeight = isTinyNow and 36 or (isSmallNow and 44 or localPx(52))
 	
 	-- Update navbar if it exists
 	if navBar then
@@ -3429,11 +3357,33 @@ table.insert(viewportChangeCallbacks, function(newViewport)
 			navRight.Position = UDim2.new(0.5, newAgeBtnGap, 0, 0)
 		end
 		
-		-- Update nav button sizes
-		if navBtnRefs then
-			for _, btnData in pairs(navBtnRefs) do
-				if btnData and btnData.btn then
-					btnData.btn.Size = UDim2.new(0, newNavBtnWidth, 0, newNavBtnHeight)
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Flexible nav button width to prevent overlap!
+		-- Instead of fixed 38/46/56, compute from available space
+		-- Each side has 3 buttons, need to fit without colliding
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if navBtnRefs and navLeft then
+			-- Calculate available width for buttons (account for padding)
+			local availableWidth = navLeft.AbsoluteSize.X
+			if availableWidth < 10 then
+				-- Fallback if AbsoluteSize not ready
+				availableWidth = (newViewport.X / 2) - newAgeBtnGap - 30
+			end
+			
+			local paddingPerBtn = isTinyNow and 4 or (isSmallNow and 8 or 12)
+			local numButtons = 3 -- 3 buttons per side
+			local totalPadding = paddingPerBtn * (numButtons + 1)
+			local flexBtnWidth = math.floor((availableWidth - totalPadding) / numButtons)
+			
+			-- Clamp to reasonable range (never too small or too big)
+			local minBtnW = isTinyNow and 32 or (isSmallNow and 38 or 44)
+			local maxBtnW = isTinyNow and 50 or (isSmallNow and 60 or 70)
+			flexBtnWidth = math.max(minBtnW, math.min(maxBtnW, flexBtnWidth))
+			
+			-- Update all nav buttons with flexible width
+			for _, ref in pairs(navBtnRefs) do
+				if ref and ref.btn then
+					ref.btn.Size = UDim2.new(0, flexBtnWidth, 0, newNavBtnHeight)
 				end
 			end
 		end
@@ -3455,12 +3405,12 @@ table.insert(viewportChangeCallbacks, function(newViewport)
 		if ageButton then
 			local cornerObj = ageButton:FindFirstChildOfClass("UICorner")
 			if cornerObj then
-				cornerObj.CornerRadius = UDim.new(0, newAgeBtnSize/2 - (Device.IS_TINY_PHONE and 2 or 3))
+				cornerObj.CornerRadius = UDim.new(0, newAgeBtnSize/2 - (isTinyNow and 2 or 3))
 			end
 		end
 	end
 	
-	print("[LifeClient] ✅ Navbar and age button updated for new viewport size")
+	print("[LifeClient] ✅ Navbar updated: height=", newNavBarHeight, "ageBtn=", newAgeBtnSize)
 end)
 
 ----------------------------------------------------------------
