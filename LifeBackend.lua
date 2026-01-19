@@ -6311,6 +6311,49 @@ local ActivityCatalog = {
 		oneTime = true,
 	},
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: STUDENT LOAN PAYMENT ACTIVITIES
+	-- User request: "I still don't know how to pay my student debt"
+	-- "THIS MEANS LIKE HAVE A PAY LOAN BUTTON IN EDUCATIONSCREEN"
+	-- These activities allow players to manually pay off their student loans!
+	-- ═══════════════════════════════════════════════════════════════════════════════════
+	pay_student_loan_small = {
+		stats = { Happiness = 3 },
+		feed = "made a $1,000 payment on student loans!",
+		cost = 0,  -- Cost is handled specially via isLoanPayment
+		requiresAge = 18,
+		requiresFlag = "has_student_loans",
+		isLoanPayment = true,
+		loanAmount = 1000,
+	},
+	pay_student_loan_medium = {
+		stats = { Happiness = 5 },
+		feed = "made a $5,000 payment on student loans!",
+		cost = 0,
+		requiresAge = 18,
+		requiresFlag = "has_student_loans",
+		isLoanPayment = true,
+		loanAmount = 5000,
+	},
+	pay_student_loan_large = {
+		stats = { Happiness = 8 },
+		feed = "made a $10,000 payment on student loans!",
+		cost = 0,
+		requiresAge = 18,
+		requiresFlag = "has_student_loans",
+		isLoanPayment = true,
+		loanAmount = 10000,
+	},
+	pay_off_student_loan = {
+		stats = { Happiness = 25 },
+		feed = "paid off all student loans! DEBT FREE!",
+		cost = 0,
+		requiresAge = 18,
+		requiresFlag = "has_student_loans",
+		isLoanPayment = true,
+		loanAmount = "all",
+	},
+	
 	party = { stats = { Happiness = 5 }, feed = "partied with friends", cost = 0 },
 	hangout = { stats = { Happiness = 3 }, feed = "hung out with friends", cost = 0 },
 	nightclub = { stats = { Happiness = 6, Health = -2 }, feed = "went clubbing", cost = 50 },
@@ -17574,6 +17617,83 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		end
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: STUDENT LOAN PAYMENT HANDLING
+	-- User request: "I still don't know how to pay my student debt"
+	-- Process loan payment activities specially - they don't follow normal cost flow
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if activity.isLoanPayment then
+		state.EducationData = state.EducationData or {}
+		local currentDebt = state.EducationData.Debt or 0
+		
+		if currentDebt <= 0 then
+			return { success = false, message = "You don't have any student loans to pay!" }
+		end
+		
+		local paymentAmount
+		if activity.loanAmount == "all" then
+			paymentAmount = currentDebt
+		else
+			paymentAmount = tonumber(activity.loanAmount) or 0
+		end
+		
+		-- Check if player can afford the payment
+		local playerMoney = state.Money or 0
+		if paymentAmount > playerMoney then
+			return { 
+				success = false, 
+				message = string.format("You can't afford this payment! You need $%s but only have $%s.", 
+					formatMoney(paymentAmount), formatMoney(playerMoney))
+			}
+		end
+		
+		-- Check if payment exceeds debt (shouldn't happen with UI filtering, but safety check)
+		if paymentAmount > currentDebt then
+			paymentAmount = currentDebt
+		end
+		
+		-- Process the payment using LifeState's PayEducationDebt
+		local success, actualPayment = state:PayEducationDebt(paymentAmount)
+		
+		if success then
+			-- Calculate new debt
+			local newDebt = state.EducationData.Debt or 0
+			local resultMessage
+			local statChanges = { Happiness = activity.stats and activity.stats.Happiness or 5 }
+			
+			if newDebt <= 0 then
+				-- Fully paid off!
+				resultMessage = string.format("💳 DEBT FREE! You paid off your entire student loan of $%s! 🎉", 
+					formatMoney(actualPayment))
+				statChanges.Happiness = 25  -- Big happiness boost for paying off all debt!
+				state.Flags.student_debt_paid = true
+				state.Flags.debt_free_education = true
+				
+				-- Log this milestone
+				self:logYearEvent(state, "financial", 
+					string.format("🎉 Paid off all student loans! Total paid: $%s", formatMoney(actualPayment)), "💰")
+			else
+				resultMessage = string.format("💳 Made a $%s payment on student loans! Remaining balance: $%s", 
+					formatMoney(actualPayment), formatMoney(newDebt))
+			end
+			
+			-- Apply happiness boost
+			self:applyStatChanges(state, statChanges)
+			
+			-- Push state update to client
+			self:pushState(player)
+			
+			return {
+				success = true,
+				message = resultMessage,
+				statChanges = statChanges,
+				feed = activity.feed,
+			}
+		else
+			return { success = false, message = actualPayment or "Payment failed." }
+		end
+	end
+	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #30: Health insurance reduces medical costs
 	-- Activities with usesInsurance = true get a discount if player has insurance

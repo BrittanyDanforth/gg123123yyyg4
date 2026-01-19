@@ -278,6 +278,15 @@ local Education = {
 	{ id = "medical_school", name = "Medical School", emoji = "🏥", effect = "+15 Smarts +3 Happiness", minAge = 22, cost = 50000, requiresFlag = "has_degree", hasMinigame = true, minigameType = "debate" },
 	{ id = "law_school", name = "Law School", emoji = "⚖️", effect = "+14 Smarts +2 Happiness", minAge = 22, cost = 40000, requiresFlag = "has_degree", hasMinigame = true, minigameType = "debate" },
 	{ id = "business_school", name = "Business School", emoji = "💼", effect = "+12 Smarts +4 Happiness", minAge = 22, cost = 35000, requiresFlag = "has_degree", hasMinigame = true, minigameType = "debate" },
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: STUDENT LOAN PAYMENT OPTIONS
+	-- User request: "I still don't know how to pay my student debt"
+	-- "THIS MEANS LIKE HAVE A PAY LOAN BUTTON IN EDUCATIONSCREEN OR SOMETHING"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{ id = "pay_student_loan_small", name = "Pay Student Loan ($1,000)", emoji = "💳", effect = "-$1,000 Debt", minAge = 18, cost = 1000, requiresFlag = "has_student_loans", isLoanPayment = true, loanAmount = 1000 },
+	{ id = "pay_student_loan_medium", name = "Pay Student Loan ($5,000)", emoji = "💳", effect = "-$5,000 Debt", minAge = 18, cost = 5000, requiresFlag = "has_student_loans", isLoanPayment = true, loanAmount = 5000 },
+	{ id = "pay_student_loan_large", name = "Pay Student Loan ($10,000)", emoji = "💳", effect = "-$10,000 Debt", minAge = 18, cost = 10000, requiresFlag = "has_student_loans", isLoanPayment = true, loanAmount = 10000 },
+	{ id = "pay_off_student_loan", name = "Pay Off Entire Loan", emoji = "🎉", effect = "Clear all student debt!", minAge = 18, cost = 0, requiresFlag = "has_student_loans", isLoanPayment = true, loanAmount = "all" },
 }
 
 -- CRITICAL FIX: Added minigames to social activities for more engaging gameplay!
@@ -1407,6 +1416,13 @@ end
 function ActivitiesScreen:populateEducation()
 	self:updateInfoBar()
 
+	-- Get player state for filtering
+	local state = self.playerState or {}
+	local flags = state.Flags or {}
+	local educationData = state.EducationData or {}
+	local studentDebt = educationData.Debt or 0
+	local playerMoney = state.Money or 0
+
 	local section = Instance.new("Frame")
 	section.Name = "EducationSection"
 	section.Size = UDim2.new(1, 0, 0, 0)
@@ -1475,8 +1491,90 @@ function ActivitiesScreen:populateEducation()
 	infoText.ZIndex = 83
 	infoText.Parent = section
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: STUDENT LOAN DISPLAY
+	-- User request: "I still don't know how to pay my student debt"
+	-- Show student loan balance and payment options prominently!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if studentDebt > 0 then
+		local loanSection = Instance.new("Frame")
+		loanSection.Name = "StudentLoanSection"
+		loanSection.Size = UDim2.new(1, 0, 0, 80)
+		loanSection.BackgroundColor3 = C.RedPale
+		loanSection.LayoutOrder = 2
+		loanSection.ZIndex = 83
+		loanSection.Parent = section
+		UI.corner(loanSection, 12)
+		UI.stroke(loanSection, 2, 0.7, C.Red)
+		UI.pad(loanSection, 12, 12, 12, 12)
+
+		local loanTitle = Instance.new("TextLabel")
+		loanTitle.Size = UDim2.new(1, 0, 0, 24)
+		loanTitle.BackgroundTransparency = 1
+		loanTitle.Font = F.Bold
+		loanTitle.TextSize = 16
+		loanTitle.TextColor3 = C.RedDark
+		loanTitle.TextXAlignment = Enum.TextXAlignment.Left
+		loanTitle.Text = "💳 Student Loan Balance"
+		loanTitle.ZIndex = 84
+		loanTitle.Parent = loanSection
+
+		local loanAmount = Instance.new("TextLabel")
+		loanAmount.Size = UDim2.new(1, 0, 0, 28)
+		loanAmount.Position = UDim2.new(0, 0, 0, 24)
+		loanAmount.BackgroundTransparency = 1
+		loanAmount.Font = F.Bold
+		loanAmount.TextSize = 22
+		loanAmount.TextColor3 = C.Red
+		loanAmount.TextXAlignment = Enum.TextXAlignment.Left
+		loanAmount.Text = formatMoneyShort(studentDebt)
+		loanAmount.ZIndex = 84
+		loanAmount.Parent = loanSection
+
+		local loanHint = Instance.new("TextLabel")
+		loanHint.Size = UDim2.new(1, 0, 0, 16)
+		loanHint.Position = UDim2.new(0, 0, 0, 54)
+		loanHint.BackgroundTransparency = 1
+		loanHint.Font = F.Body
+		loanHint.TextSize = 11
+		loanHint.TextColor3 = C.Gray600
+		loanHint.TextXAlignment = Enum.TextXAlignment.Left
+		loanHint.Text = "⬇️ Scroll down for payment options"
+		loanHint.ZIndex = 84
+		loanHint.Parent = loanSection
+	end
+
+	local layoutOrder = 3
 	for i, item in ipairs(Education) do
-		self:createActivityCard(section, item, i + 1, C.Amber, C.AmberPale)
+		-- Filter loan payment options based on actual debt
+		local shouldShow = true
+		
+		if item.isLoanPayment then
+			-- Only show loan payment options if player has student loans
+			if studentDebt <= 0 then
+				shouldShow = false
+			elseif item.loanAmount ~= "all" then
+				-- Hide specific payment amounts if they exceed the debt
+				local payAmount = tonumber(item.loanAmount) or 0
+				if payAmount > studentDebt then
+					shouldShow = false
+				end
+				-- Also check if player can afford it
+				if payAmount > playerMoney then
+					shouldShow = false
+				end
+			else
+				-- "Pay off entire loan" - check if player can afford it
+				if studentDebt > playerMoney then
+					shouldShow = false
+				end
+			end
+		end
+		
+		if shouldShow then
+			self:createActivityCard(section, item, layoutOrder, C.Amber, C.AmberPale)
+			layoutOrder = layoutOrder + 1
+		end
 	end
 end
 
