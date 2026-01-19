@@ -320,6 +320,28 @@ local events = {
 		id = "high_school_graduation",
 		emoji = "🎓",
 		title = "High School Graduation Day",
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Added priority=critical and isMilestone=true
+		-- User bug: "AT 18 I DIDNT GET ASKED GO TO COLLEGE" - graduation wasn't triggering!
+		-- This event MUST trigger at age 18 before any other adult events!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		priority = "critical",
+		isMilestone = true,
+		mustTrigger = true,  -- CRITICAL: Force this event to happen at the right age
+		-- CRITICAL FIX: Block if royalty with boarding school (they get royal_graduation)
+		-- But still trigger for royalty WITHOUT boarding school!
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			-- Already graduated? Don't trigger again
+			if flags.graduated_high_school or flags.high_school_graduate then
+				return false, "Already graduated"
+			end
+			-- Royalty with boarding school gets royal_graduation instead
+			if (flags.is_royalty or flags.born_royal) and flags.in_boarding_school then
+				return false, "Royalty uses royal_graduation"
+			end
+			return true
+		end,
 		textVariants = {
 			"You're sitting in an auditorium wearing a cap and gown. You've been here since 8am. It's been 3 HOURS of speeches and names. Finally: 'And now, graduating... [YOUR NAME]!' You walk across the stage. Your family is SCREAMING your name. Your mom is crying. Your dad is filming vertically (tragic). You grab your diploma. High school is OVER. What now?",
 			"Graduation day has arrived! The gymnasium is packed with families. Someone's baby won't stop crying. The valedictorian's speech is putting everyone to sleep. But then YOUR name is called and suddenly none of that matters. You did it. You actually did it. Four years of drama, tests, and cafeteria food - all for this moment.",
@@ -330,10 +352,17 @@ local events = {
 			"Graduation! The principal calls your name - they somehow STILL mispronounce it. Classic. But you don't care. You're done! DONE! No more early mornings. No more boring assemblies. Well, until college at least. But that's future you's problem.",
 			"The ceremony is over and reality hits - you're actually graduating. No more high school hallways. No more locker combinations. No more weird lunch schedules. You're holding your diploma and your whole family is ugly-crying with pride. Even your dad.",
 		},
-		text = "You're sitting in an auditorium wearing a cap and gown. Finally: your name is called! You walk across the stage. Your family is cheering. You grab your diploma. High school is OVER. What now?",
+		-- CRITICAL FIX: Royalty gets different text!
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "The royal graduation ceremony is upon you! Cameras flash everywhere as you receive your diploma from an exclusive private school. The entire nation watches as you complete this milestone. Your path to higher education (or royal duties) awaits!"
+			end
+			return "You're sitting in an auditorium wearing a cap and gown. Finally: your name is called! You walk across the stage. Your family is cheering. You grab your diploma. High school is OVER. What now?"
+		end,
 		question = "What's your next chapter?",
 		category = "milestone",
-		weight = 10,
+		weight = 100,  -- CRITICAL FIX: Maximum weight to ensure priority
 		minAge = 17,
 		maxAge = 19,
 		oneTime = true,

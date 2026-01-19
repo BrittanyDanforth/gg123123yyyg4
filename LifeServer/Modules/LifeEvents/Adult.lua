@@ -4316,6 +4316,38 @@ Adult.events = {
 		tags = { "adult", "money", "hustle" },
 		careerTags = { "business", "tech", "entertainment" },
 		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Don't show side hustle to wealthy people or royalty!
+		-- User bug: "IM ROYALTY WITH MILLIONS WHY WOULD I NEED A SIDE HUSTLE??"
+		-- This event should only trigger for people who actually NEED extra income!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		eligibility = function(state)
+			local money = state.Money or 0
+			local flags = state.Flags or {}
+			
+			-- BLOCK: Royalty doesn't need side hustles (they have royal income)
+			if flags.is_royalty or flags.born_royal or flags.is_royal then
+				return false, "Royalty doesn't need side hustles"
+			end
+			
+			-- BLOCK: Wealthy people don't need side hustles (over $500k)
+			if money >= 500000 then
+				return false, "Already wealthy"
+			end
+			
+			-- BLOCK: Famous people with endorsements don't need side hustles
+			if (state.Fame or 0) >= 50 then
+				return false, "Famous people get endorsements"
+			end
+			
+			-- BLOCK: Mafia members have "other" income sources
+			if flags.in_mob or flags.mafia_member then
+				return false, "Has mob income"
+			end
+			
+			return true
+		end,
+		
 		choices = {
 			{
 				text = "🚗 Gig economy (driving/delivery)",
@@ -5207,6 +5239,33 @@ Adult.events = {
 		cooldown = 5,
 		category = "finance",
 		tags = { "money", "stress", "bills" },
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Don't show "surprise expense" stress to wealthy/royalty!
+		-- User bug: "IM ROYALTY SURPRISE EXPENSE ISNT UPDATED FOR ROYALTY"
+		-- This event makes no sense for people with millions - they just pay it!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		eligibility = function(state)
+			local money = state.Money or 0
+			local flags = state.Flags or {}
+			
+			-- BLOCK: Royalty has staff to handle expenses
+			if flags.is_royalty or flags.born_royal or flags.is_royal then
+				return false, "Royalty has staff for this"
+			end
+			
+			-- BLOCK: Wealthy people don't stress about small bills (over $100k)
+			if money >= 100000 then
+				return false, "Wealthy enough to not worry"
+			end
+			
+			-- BLOCK: Famous people with money
+			if (state.Fame or 0) >= 60 and money >= 50000 then
+				return false, "Famous and wealthy"
+			end
+			
+			return true
+		end,
 		
 		choices = {
 			{

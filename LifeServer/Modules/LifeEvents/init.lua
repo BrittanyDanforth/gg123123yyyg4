@@ -951,6 +951,11 @@ local function canEventTrigger(event, state)
 				"financial_crisis", "broke", "debt_collector", "payday_loan",
 				"bounced_check", "overdraft", "credit_card_debt", "bill_overdue",
 				"student_loan", "asking_parents_money", "pawn_shop",
+				-- CRITICAL FIX: Added more money-related events royalty shouldn't see
+				"adult_side_gig_opportunity", "adult_side_hustle", "side_gig", "side_hustle",
+				"adult_unexpected_bill", "unexpected_expense", "surprise_expense",
+				"adult_financial_emergency", "financial_emergency", "money_trouble",
+				"gig_economy", "delivery_driver", "uber_driver",
 				-- Public transport (royals have private transport)
 				"public_transit", "bus_ride", "subway", "commute", "carpool",
 				-- Dating app / regular dating (royals have arranged meetings, galas, etc.)
@@ -3260,13 +3265,79 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #MILESTONE-1: GUARANTEED MILESTONE EVENT SELECTION FIRST!!!
+	-- User bug: "AT 18 I DIDNT GET ASKED GO TO COLLEGE" - milestones weren't prioritized!
+	-- Milestone events (graduation, turning 18, etc.) MUST trigger before other events!
+	-- This check runs BEFORE all other event selections to guarantee milestones fire!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local history = getEventHistory(state)
+	local RANDOM_LOCAL = Random.new()
+	
+	-- Check ALL events for milestone flags: isMilestone, mustTrigger, priority="critical"
+	local milestonePriority = {
+		-- Age-specific critical milestones by age
+		[5] = { "first_day_kindergarten", "first_day_school" },
+		[6] = { "first_day_kindergarten", "first_grade_start" },
+		[7] = { "learning_to_ride_bike" },
+		[13] = { "becoming_teenager", "teen_transition" },
+		[15] = { "learning_to_drive", "drivers_license_prep" },
+		[16] = { "drivers_license_test", "sweet_sixteen" },
+		[17] = { "high_school_graduation", "royal_graduation", "college_application_stress" },
+		[18] = { "high_school_graduation", "royal_graduation", "turning_18", "legal_adult", "coming_of_age_ball" },
+		[21] = { "turning_21", "royal_graduation", "college_graduation" },
+		[22] = { "college_graduation", "degree_celebration" },
+		[30] = { "turning_30" },
+		[40] = { "turning_40", "midlife_crisis" },
+		[50] = { "turning_50" },
+		[65] = { "retirement_approaching", "senior_transition" },
+	}
+	
+	-- Check for age-specific milestones FIRST
+	local agesMilestones = milestonePriority[age]
+	if agesMilestones then
+		for _, milestoneId in ipairs(agesMilestones) do
+			local milestoneEvent = AllEvents[milestoneId]
+			if milestoneEvent then
+				-- Check if this milestone hasn't already triggered
+				local occurCount = (history.occurrences[milestoneId] or 0)
+				local isOneTime = milestoneEvent.oneTime
+				
+				if (occurCount == 0 or not isOneTime) and canEventTrigger(milestoneEvent, state) then
+					-- This milestone should trigger!
+					table.insert(selectedEvents, milestoneEvent)
+					recordEventShown(state, milestoneEvent)
+					return selectedEvents -- Milestone takes ABSOLUTE priority!
+				end
+			end
+		end
+	end
+	
+	-- ALSO check for events with isMilestone=true or priority="critical" that are eligible
+	for eventId, event in pairs(AllEvents) do
+		if event.isMilestone or event.mustTrigger or event.priority == "critical" then
+			-- Check age eligibility
+			local minAge = event.minAge or 0
+			local maxAge = event.maxAge or 999
+			if age >= minAge and age <= maxAge then
+				local occurCount = (history.occurrences[eventId] or 0)
+				local isOneTime = event.oneTime
+				
+				if (occurCount == 0 or not isOneTime) and canEventTrigger(event, state) then
+					-- Priority milestone event should trigger!
+					table.insert(selectedEvents, event)
+					recordEventShown(state, event)
+					return selectedEvents -- Critical priority!
+				end
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #WISH-1: CHILDHOOD WISH FOLLOW-UP EVENT INJECTION
 	-- If player made a childhood wish (palace_wish, power_wish, fame_wish, etc.)
 	-- we need to inject the wish follow-up events into the pool with HIGH priority!
 	-- These events make the wishes come true (meet royalty, join mafia, get discovered)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local history = getEventHistory(state)
-	local RANDOM_LOCAL = Random.new()
 	
 	-- Check for childhood wish flags
 	local hasRoyaltyWish = flags.palace_wish or flags.royal_fantasies

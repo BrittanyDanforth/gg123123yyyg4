@@ -4769,47 +4769,141 @@ RoyaltyEvents.RoyalEducationEvents = {
 		id = "royal_graduation",
 		title = "🎓 Royal Graduation Day",
 		emoji = "🎓",
-		text = "Graduation day! The press and cameras are everywhere as you complete your education. This is a major royal milestone.",
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Royal graduation now works for ALL royalty, not just boarding school!
+		-- User bug: "AT 18 I DIDNT GET ASKED GO TO COLLEGE" - graduation wasn't triggering!
+		-- Royalty who didn't go to boarding school still need a graduation event!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.in_boarding_school then
+				return "Graduation day at the prestigious boarding school! The press and cameras are everywhere as you complete your elite education. The Queen (or King) themselves have come to watch. This is a major royal milestone."
+			else
+				return "You've completed your royal education! Whether through private tutors, exclusive day schools, or the finest academies, you've reached this milestone. The nation celebrates as you prepare for the next chapter of your royal life."
+			end
+		end,
 		minAge = 18,
 		maxAge = 22,
 		oneTime = true,
 		isRoyalOnly = true,
 		isMilestone = true,
-		conditions = { requiresFlags = { in_boarding_school = true } },
-		blockedByFlags = { royal_graduated = true },
+		priority = "critical",  -- CRITICAL FIX: Ensure this triggers before other events
+		mustTrigger = true,  -- CRITICAL FIX: Force trigger for royalty
+		-- CRITICAL FIX: Removed in_boarding_school requirement! Royalty can graduate without it!
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			-- Already graduated? Don't trigger again
+			if flags.royal_graduated or flags.graduated_high_school or flags.high_school_graduate then
+				return false, "Already graduated"
+			end
+			-- Must be royalty
+			if not (flags.is_royalty or flags.born_royal) then
+				return false, "Not royalty"
+			end
+			return true
+		end,
+		blockedByFlags = { royal_graduated = true, graduated_high_school = true },
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Royal graduation now includes university/next step choices!
+		-- User bug: "AT 18 I DIDNT GET ASKED GO TO COLLEGE" - must offer university path!
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		choices = {
 			{
-				text = "Graduate with honors - Make the family proud",
-				effects = { Smarts = 5, Happiness = 12 },
-				royaltyEffect = { popularity = 10 },
-				setFlags = { royal_graduated = true, graduated_with_honors = true },
-				feed = "You graduate with distinction! The nation celebrates!",
+				text = "🎓 Graduate and attend Oxford/Cambridge - Royal treasury funds it!",
+				effects = { Smarts = 8, Happiness = 15 },
+				royaltyEffect = { popularity = 12 },
+				setFlags = { 
+					royal_graduated = true, 
+					graduated_with_honors = true, 
+					in_college = true, 
+					elite_university = true,
+					plans_for_college = true,
+					higher_education_path = true
+				},
+				feed = "You're off to the world's most prestigious university!",
 				onResolve = function(state)
 					state.EducationData = state.EducationData or {}
-					state.EducationData.Status = "graduated"
-					state.Education = "royal_boarding_school"
+					state.EducationData.Status = "enrolled"
+					state.EducationData.Level = "university"
+					state.EducationData.Institution = "Royal University"
+					state.EducationData.Duration = 4
+					state.EducationData.Progress = 0
+					state.EducationData.isRoyalEducation = true
+					state.Education = "university"
 					state.Flags = state.Flags or {}
 					state.Flags.high_school_graduate = true
 					state.Flags.private_education = true
 					state.Flags.in_boarding_school = nil
 					if state.AddFeed then
-						state:AddFeed("🎓 You've graduated from one of the world's most elite institutions!")
+						state:AddFeed("🎓 You've enrolled at an elite university! Your education is fully funded by the royal treasury.")
 					end
 				end,
 			},
 			{
-				text = "Graduate quietly - Avoid the spotlight",
-				effects = { Smarts = 3, Happiness = 8 },
-				royaltyEffect = { popularity = 3 },
-				setFlags = { royal_graduated = true, quiet_graduation = true },
-				feed = "A private graduation ceremony, away from the press.",
+				text = "🎖️ Graduate and join the Royal Military Academy",
+				effects = { Health = 8, Smarts = 4, Happiness = 10 },
+				royaltyEffect = { popularity = 15 },
+				setFlags = { 
+					royal_graduated = true, 
+					military_training = true,
+					royal_military = true,
+					officer_candidate = true
+				},
+				feed = "Following royal tradition, you join the military!",
 				onResolve = function(state)
 					state.EducationData = state.EducationData or {}
-					state.EducationData.Status = "graduated"
-					state.Education = "royal_boarding_school"
+					state.EducationData.Status = "enrolled"
+					state.EducationData.Level = "military_academy"
+					state.EducationData.Institution = "Royal Military Academy"
+					state.EducationData.Duration = 2
+					state.EducationData.isRoyalEducation = true
 					state.Flags = state.Flags or {}
 					state.Flags.high_school_graduate = true
 					state.Flags.in_boarding_school = nil
+					if state.AddFeed then
+						state:AddFeed("🎖️ You're training to become a military officer - a noble royal tradition!")
+					end
+				end,
+			},
+			{
+				text = "✈️ Graduate and take a gap year - Travel and charity work",
+				effects = { Happiness = 18, Looks = 3 },
+				royaltyEffect = { popularity = 10, dutiesCompleted = 3 },
+				setFlags = { 
+					royal_graduated = true, 
+					gap_year = true,
+					charity_work = true,
+					world_traveler = true
+				},
+				feed = "A year of adventure and giving back before university!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.high_school_graduate = true
+					state.Flags.in_boarding_school = nil
+					state.Flags.royal_gap_year = true
+					if state.AddFeed then
+						state:AddFeed("✈️ You'll spend a year traveling and doing charity work around the world!")
+					end
+				end,
+			},
+			{
+				text = "👑 Graduate and focus on royal duties - Serve the crown now",
+				effects = { Smarts = 3, Happiness = 8 },
+				royaltyEffect = { popularity = 8, dutiesCompleted = 5 },
+				setFlags = { 
+					royal_graduated = true, 
+					full_time_royal = true,
+					dedicated_to_crown = true
+				},
+				feed = "You dedicate yourself fully to royal service!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.high_school_graduate = true
+					state.Flags.in_boarding_school = nil
+					state.Flags.working_royal = true
+					if state.AddFeed then
+						state:AddFeed("👑 You've chosen to skip university and serve the crown immediately! A noble sacrifice.")
+					end
 				end,
 			},
 		},
