@@ -70,8 +70,10 @@ end
 RoyalActivityEvents.RoyalDuty = {
 	-- CRITICAL FIX: Category-wide eligibility - must be royalty!
 	eligibility = canDoRoyalActivities,
-	blockedByFlags = { in_prison = true, incarcerated = true, in_jail = true },
-	requiresFlags = { is_royalty = true }, -- or royal_by_marriage or born_royal
+	blockedByFlags = { in_prison = true, incarcerated = true, in_jail = true, dead = true, is_dead = true },
+	-- CRITICAL FIX: Accept ALL royalty flags, not just is_royalty!
+	requiresFlags = { is_royalty = true, born_royal = true, royal_by_marriage = true, is_royal = true },
+	minAge = 16, -- Must be at least 16 for royal duties
 	{
 		id = "royal_charity_gala",
 		title = "👑 Royal Charity Gala",
@@ -178,7 +180,10 @@ RoyalActivityEvents.RoyalDuty = {
 RoyalActivityEvents.RoyalLeisure = {
 	-- CRITICAL FIX: Category-wide eligibility - must be royalty!
 	eligibility = canDoRoyalActivities,
-	blockedByFlags = { in_prison = true, incarcerated = true, in_jail = true },
+	blockedByFlags = { in_prison = true, incarcerated = true, in_jail = true, dead = true, is_dead = true },
+	-- CRITICAL FIX: Accept ALL royalty flags!
+	requiresFlags = { is_royalty = true, born_royal = true, royal_by_marriage = true, is_royal = true },
+	minAge = 10, -- Leisure activities from age 10
 	{
 		id = "royal_polo",
 		title = "🏇 Polo Match",
@@ -249,7 +254,10 @@ RoyalActivityEvents.RoyalLeisure = {
 RoyalActivityEvents.RoyalPolitics = {
 	-- CRITICAL FIX: Category-wide eligibility - must be royalty!
 	eligibility = canDoRoyalActivities,
-	blockedByFlags = { in_prison = true, incarcerated = true, in_jail = true },
+	blockedByFlags = { in_prison = true, incarcerated = true, in_jail = true, dead = true, is_dead = true },
+	-- CRITICAL FIX: Accept ALL royalty flags!
+	requiresFlags = { is_royalty = true, born_royal = true, royal_by_marriage = true, is_royal = true },
+	minAge = 18, -- Must be adult for political activities
 	{
 		id = "royal_council",
 		title = "🏛️ Royal Council",
@@ -271,17 +279,41 @@ RoyalActivityEvents.RoyalPolitics = {
 		title = "📜 Royal Decree",
 		emoji = "📜",
 		weight = 15,
-		-- CRITICAL FIX: Use helper function for rank check
-		condition = function(state) return getRoyalRank(state) >= 3 end,  -- Higher ranking royals
+		-- CRITICAL FIX: Lower requirement to rank 1+ so new royalty can participate
+		-- (Higher ranks get more impactful decrees)
+		condition = function(state) return getRoyalRank(state) >= 1 end,
+		minAge = 21, -- Must be adult to issue decrees
 		texts = {
 			"You have the opportunity to issue a royal decree.",
 			"The people await your royal proclamation.",
+			"Your advisors have prepared options for a new royal decree.",
 		},
 		effects = { Fame = {5, 15} },
 		choices = {
-			{ text = "💰 Lower taxes", feed = "The people rejoice!", effects = { Fame = 15, Happiness = 10 } },
-			{ text = "🏛️ Fund public works", feed = "Infrastructure improves.", effects = { Fame = 10 } },
-			{ text = "🎉 Declare a holiday", feed = "Everyone celebrates!", effects = { Fame = 12, Happiness = 15 } },
+			{ 
+				text = "💰 Lower taxes", 
+				feed = "The people rejoice at your generosity!", 
+				effects = { Fame = 15, Happiness = 10 },
+				setFlags = { issued_tax_decree = true },
+			},
+			{ 
+				text = "🏛️ Fund public works", 
+				feed = "Infrastructure improves across the kingdom.", 
+				effects = { Fame = 10 },
+				setFlags = { issued_public_works_decree = true },
+			},
+			{ 
+				text = "🎉 Declare a holiday", 
+				feed = "Everyone celebrates the new royal holiday!", 
+				effects = { Fame = 12, Happiness = 15 },
+				setFlags = { issued_holiday_decree = true },
+			},
+			{
+				text = "📚 Expand education access",
+				feed = "New schools and scholarships for the people!",
+				effects = { Fame = 12, Smarts = 3 },
+				setFlags = { issued_education_decree = true },
+			},
 		},
 	},
 	{
@@ -309,7 +341,11 @@ RoyalActivityEvents.RoyalPolitics = {
 RoyalActivityEvents.RoyalEducation = {
 	-- CRITICAL FIX: Category-wide eligibility - must be royalty!
 	eligibility = canDoRoyalActivities,
-	blockedByFlags = { in_prison = true, incarcerated = true, in_jail = true },
+	blockedByFlags = { in_prison = true, incarcerated = true, in_jail = true, dead = true, is_dead = true },
+	-- CRITICAL FIX: Accept ALL royalty flags!
+	requiresFlags = { is_royalty = true, born_royal = true, royal_by_marriage = true, is_royal = true },
+	minAge = 5, -- Education starts young for royalty
+	maxAge = 25, -- Education activities until mid-20s
 	{
 		id = "royal_tutor",
 		title = "📚 Royal Tutor Session",
@@ -334,12 +370,34 @@ RoyalActivityEvents.RoyalEducation = {
 		texts = {
 			"Time for your foreign language instruction.",
 			"Diplomatic relations require linguistic skills.",
+			"Your royal language tutor has arrived for today's lesson.",
 		},
 		effects = { Smarts = {3, 8} },
 		choices = {
-			{ text = "🇫🇷 Learn French", feed = "Très bien!", effects = { Smarts = 5 } },
-			{ text = "🇪🇸 Learn Spanish", feed = "¡Excelente!", effects = { Smarts = 5 } },
-			{ text = "🇯🇵 Learn Japanese", feed = "素晴らしい!", effects = { Smarts = 6 } },
+			{ 
+				text = "🇫🇷 Learn French", 
+				feed = "Très bien! You're becoming fluent in the language of diplomacy.", 
+				effects = { Smarts = 5 },
+				setFlags = { speaks_french = true, multilingual = true },
+			},
+			{ 
+				text = "🇪🇸 Learn Spanish", 
+				feed = "¡Excelente! Spanish will serve you well in many countries.", 
+				effects = { Smarts = 5 },
+				setFlags = { speaks_spanish = true, multilingual = true },
+			},
+			{ 
+				text = "🇯🇵 Learn Japanese", 
+				feed = "素晴らしい! A challenging but rewarding language.", 
+				effects = { Smarts = 6 },
+				setFlags = { speaks_japanese = true, multilingual = true },
+			},
+			{
+				text = "🇩🇪 Learn German",
+				feed = "Wunderbar! German opens doors in business and diplomacy.",
+				effects = { Smarts = 5 },
+				setFlags = { speaks_german = true, multilingual = true },
+			},
 		},
 	},
 	{
@@ -367,6 +425,9 @@ function RoyalActivityEvents.getRandomEvent(activityType, state)
 	local events = RoyalActivityEvents[activityType]
 	if not events then return nil end
 	
+	-- Get player age for age-based filtering
+	local playerAge = state and (state.Age or (state.Stats and state.Stats.Age) or 18) or 18
+	
 	-- CRITICAL FIX: Check category-wide eligibility first
 	if events.eligibility and not events.eligibility(state) then
 		return nil
@@ -381,16 +442,25 @@ function RoyalActivityEvents.getRandomEvent(activityType, state)
 		end
 	end
 	
-	-- CRITICAL FIX: Check required flags
+	-- CRITICAL FIX: Check category-wide age restrictions
+	if events.minAge and playerAge < events.minAge then
+		return nil -- Too young for this category
+	end
+	if events.maxAge and playerAge > events.maxAge then
+		return nil -- Too old for this category
+	end
+	
+	-- CRITICAL FIX: Check required flags (any of them)
 	if events.requiresFlags and state then
 		local flags = state.Flags or {}
 		local hasRequired = false
 		for flag, _ in pairs(events.requiresFlags) do
-			if flags[flag] or flags.royal_by_marriage or flags.born_royal then
+			if flags[flag] then
 				hasRequired = true
 				break
 			end
 		end
+		-- Also check via isActiveRoyal helper
 		if not hasRequired and not isActiveRoyal(state) then
 			return nil
 		end
@@ -401,7 +471,17 @@ function RoyalActivityEvents.getRandomEvent(activityType, state)
 	
 	for _, event in ipairs(events) do
 		local valid = true
+		
+		-- Check event-level condition function
 		if event.condition and not event.condition(state) then
+			valid = false
+		end
+		
+		-- CRITICAL FIX: Check event-level age restrictions
+		if valid and event.minAge and playerAge < event.minAge then
+			valid = false
+		end
+		if valid and event.maxAge and playerAge > event.maxAge then
 			valid = false
 		end
 		
@@ -412,6 +492,20 @@ function RoyalActivityEvents.getRandomEvent(activityType, state)
 					valid = false
 					break
 				end
+			end
+		end
+		
+		-- CRITICAL FIX: Check event-level required flags
+		if valid and event.requiresFlags and state and state.Flags then
+			local hasFlag = false
+			for flag, _ in pairs(event.requiresFlags) do
+				if state.Flags[flag] then
+					hasFlag = true
+					break
+				end
+			end
+			if not hasFlag then
+				valid = false
 			end
 		end
 		
@@ -483,18 +577,125 @@ end
 
 -- CRITICAL FIX: Process choice costs safely
 function RoyalActivityEvents.processChoiceCost(state, choice)
+	if not choice or not choice.cost then return true, nil end
+	if not state then return false, "Invalid state" end
+	
+	local cost = choice.cost
+	local money = state.Money or 0
+	
+	if money < cost then
+		return false, string.format("You need $%s but only have $%s", 
+			tostring(cost), tostring(math.floor(money)))
+	end
+	
+	state.Money = money - cost
+	return true, nil
+end
+
+-- CRITICAL FIX: Check if player can afford a choice (without deducting)
+function RoyalActivityEvents.canAffordChoice(state, choice)
 	if not choice or not choice.cost then return true end
 	if not state then return false end
 	
 	local cost = choice.cost
 	local money = state.Money or 0
 	
-	if money < cost then
-		return false -- Can't afford
+	return money >= cost
+end
+
+-- CRITICAL FIX: Check choice eligibility with proper error messages
+function RoyalActivityEvents.checkChoiceEligibility(state, choice)
+	if not choice then return false, "Invalid choice" end
+	if not state then return false, "Invalid state" end
+	
+	-- Check cost eligibility
+	if choice.cost then
+		local money = state.Money or 0
+		if money < choice.cost then
+			return false, string.format("💸 You need $%s (you have $%s)", 
+				tostring(choice.cost), tostring(math.floor(money)))
+		end
 	end
 	
-	state.Money = money - cost
-	return true
+	-- Check custom eligibility function
+	if choice.eligibility then
+		local eligible = choice.eligibility(state)
+		if not eligible then
+			return false, choice.eligibilityMessage or "You don't meet the requirements"
+		end
+	end
+	
+	-- Check required flags
+	if choice.requiresFlags and state.Flags then
+		for flag, _ in pairs(choice.requiresFlags) do
+			if not state.Flags[flag] then
+				return false, choice.requiresFlagsMessage or "Missing requirement"
+			end
+		end
+	end
+	
+	-- Check blocked flags
+	if choice.blockedByFlags and state.Flags then
+		for flag, _ in pairs(choice.blockedByFlags) do
+			if state.Flags[flag] then
+				return false, choice.blockedMessage or "This option is not available"
+			end
+		end
+	end
+	
+	-- Check age requirement
+	local playerAge = state.Age or (state.Stats and state.Stats.Age) or 18
+	if choice.minAge and playerAge < choice.minAge then
+		return false, string.format("You must be at least %d years old", choice.minAge)
+	end
+	if choice.maxAge and playerAge > choice.maxAge then
+		return false, string.format("You must be under %d years old", choice.maxAge)
+	end
+	
+	return true, nil
+end
+
+-- CRITICAL FIX: Process choice and apply all effects
+function RoyalActivityEvents.processChoice(state, choice)
+	if not state or not choice then return false, "Invalid parameters" end
+	
+	-- Check eligibility first
+	local eligible, errorMsg = RoyalActivityEvents.checkChoiceEligibility(state, choice)
+	if not eligible then
+		return false, errorMsg
+	end
+	
+	-- Deduct cost if any
+	if choice.cost then
+		local success, costError = RoyalActivityEvents.processChoiceCost(state, choice)
+		if not success then
+			return false, costError
+		end
+	end
+	
+	-- Apply effects
+	if choice.effects then
+		RoyalActivityEvents.applyEffects(state, choice.effects)
+	end
+	
+	-- Set flags
+	if choice.setFlags and state.Flags then
+		for flag, value in pairs(choice.setFlags) do
+			state.Flags[flag] = value
+		end
+	end
+	
+	-- Apply royalty-specific effects
+	if choice.royaltyEffect and state.RoyalState then
+		if choice.royaltyEffect.popularity then
+			state.RoyalState.popularity = (state.RoyalState.popularity or 50) + choice.royaltyEffect.popularity
+		end
+		if choice.royaltyEffect.dutiesCompleted then
+			state.RoyalState.dutiesCompleted = (state.RoyalState.dutiesCompleted or 0) + choice.royaltyEffect.dutiesCompleted
+		end
+	end
+	
+	return true, choice.feed or "Action completed."
 end
 
 return RoyalActivityEvents
