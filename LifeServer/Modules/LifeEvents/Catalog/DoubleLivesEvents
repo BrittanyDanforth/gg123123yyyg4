@@ -39,6 +39,23 @@ local function hasSecretIdentity(state)
 		state.Flags.double_agent == true
 end
 
+-- CRITICAL: Check if player is on a premium path that blocks double life discovery
+local function isOnBlockingPremiumPath(state)
+	if not state.Flags then return false end
+	-- Royalty path players should NOT get double life recruitment
+	if state.Flags.is_royalty or state.Flags.royal_birth then return true end
+	if state.RoyalState and state.RoyalState.isRoyal then return true end
+	-- High-profile celebrities shouldn't be recruited as spies
+	if state.Fame and state.Fame >= 70 then return true end
+	return false
+end
+
+-- Check if player is in active mafia - they already have a "double life"
+local function isInMafia(state)
+	if not state.MobState then return false end
+	return state.MobState.inMob == true
+end
+
 local function getSecretIdentityName(state)
 	if not state.Flags then return nil end
 	if state.Flags.corporate_spy then return "Corporate Spy" end
@@ -138,11 +155,15 @@ This is how it starts. The double life.]], company)
 			if not hasCorporateAccess(state) then return false end
 			-- Can't already have a secret identity
 			if hasSecretIdentity(state) then return false end
+			-- Can't be on blocking premium paths (royalty, high fame)
+			if isOnBlockingPremiumPath(state) then return false end
+			-- Can't already be in mafia (they have their own double life)
+			if isInMafia(state) then return false end
 			-- Need to be at the job for a while
 			if state.CareerInfo and (state.CareerInfo.yearsAtJob or 0) < 1 then return false end
 			return true
 		end,
-		blockedByFlags = { in_prison = true, corporate_spy = true, has_secret_identity = true },
+		blockedByFlags = { in_prison = true, corporate_spy = true, has_secret_identity = true, is_royalty = true, royal_birth = true },
 		
 		choices = {
 			{
@@ -241,14 +262,18 @@ They slide a card across your kitchen table.
 		oneTime = true,
 		eligibility = function(state)
 			if hasSecretIdentity(state) then return false end
+			-- Can't be royalty or famous - too high profile
+			if isOnBlockingPremiumPath(state) then return false end
+			-- Can't be in mafia - conflict of interest
+			if isInMafia(state) then return false end
 			-- More likely if you've witnessed crime or reported things
 			if state.Flags and (state.Flags.witnessed_crime or state.Flags.good_citizen or state.Flags.reported_spy_attempt) then
 				return true
 			end
-			-- General eligibility
+			-- General eligibility - need some smarts
 			return (state.Stats and state.Stats.Smarts >= 45)
 		end,
-		blockedByFlags = { in_prison = true, underground_informant = true, has_secret_identity = true, criminal_record = true },
+		blockedByFlags = { in_prison = true, underground_informant = true, has_secret_identity = true, criminal_record = true, is_royalty = true, in_mob = true },
 		
 		choices = {
 			{
@@ -326,6 +351,8 @@ Maybe it's time someone did something about it.]]
 		oneTime = true,
 		eligibility = function(state)
 			if hasSecretIdentity(state) then return false end
+			-- Can't be royalty - too high profile for vigilante work
+			if isOnBlockingPremiumPath(state) then return false end
 			-- More likely if you've been a victim or witnessed injustice
 			if state.Flags and (state.Flags.crime_victim or state.Flags.witnessed_crime or state.Flags.family_murdered or state.Flags.injustice_witnessed) then
 				return true
@@ -333,7 +360,7 @@ Maybe it's time someone did something about it.]]
 			-- Need high stats for this path
 			return (state.Stats and state.Stats.Health >= 60 and state.Stats.Smarts >= 50)
 		end,
-		blockedByFlags = { in_prison = true, vigilante = true, has_secret_identity = true },
+		blockedByFlags = { in_prison = true, vigilante = true, has_secret_identity = true, is_royalty = true },
 		
 		choices = {
 			{
@@ -416,12 +443,14 @@ The Fixer. Someone who makes problems disappear for the elite.]]
 		oneTime = true,
 		eligibility = function(state)
 			if hasSecretIdentity(state) then return false end
+			-- Can't be in mafia - different network
+			if isInMafia(state) then return false end
 			-- Need to be successful/connected
 			local money = state.Money or 0
 			local smarts = (state.Stats and state.Stats.Smarts) or 50
 			return money >= 50000 and smarts >= 60
 		end,
-		blockedByFlags = { in_prison = true, fixer = true, has_secret_identity = true },
+		blockedByFlags = { in_prison = true, fixer = true, has_secret_identity = true, in_mob = true },
 		
 		choices = {
 			{
@@ -486,6 +515,8 @@ What kind of person are you?]], company)
 		eligibility = function(state)
 			if hasSecretIdentity(state) then return false end
 			if not hasCorporateAccess(state) then return false end
+			-- Need some time at the company to find corruption
+			if state.CareerInfo and (state.CareerInfo.yearsAtJob or 0) < 1 then return false end
 			return true
 		end,
 		blockedByFlags = { in_prison = true, whistleblower = true, has_secret_identity = true },

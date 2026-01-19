@@ -50,56 +50,79 @@ local events = {
 	-- ╚════════════════════════════════════════════════════════════════════════════╝
 	
 	{
-		id = "career_crossroads",
+		-- CRITICAL FIX: Unique ID to avoid conflict with existing career_crossroads events
+		id = "career_expansion_triple_opportunity",
 		emoji = "🔀",
-		title = "Career Crossroads",
+		title = "Three Paths Forward",
 		text = function(state)
 			local company = (state.CurrentJob and state.CurrentJob.company) or "your company"
 			local salary = getJobSalary(state)
 			return string.format([[You've been at %s for a while now, making $%s. You've built skills and connections.
 
-Three opportunities have emerged:
+Three unexpected opportunities have emerged at the same time:
 
-1. A rival company is offering you a senior role with 40%% more pay
-2. You could go back to school for an MBA and pivot to leadership
+1. A competitor is offering you a senior role with 40%% more pay
+2. You could pursue an MBA and pivot to leadership
 3. A friend wants you to co-found a startup with them
 
 Each path leads somewhere different. This decision will shape the next decade of your career.]], company, salary)
 		end,
 		category = "career",
-		tags = { "career", "major_decision", "crossroads" },
-		weight = 8,
+		tags = { "career", "major_decision", "triple_opportunity", "expansion" },
+		weight = 6, -- Lower weight to not compete with existing crossroads
 		minAge = 28, maxAge = 45,
-		baseChance = 0.25,
-		cooldown = 10,
+		baseChance = 0.18, -- Lower chance since there are similar events
+		cooldown = 15, -- Longer cooldown
 		oneTime = true,
 		requiresJob = true,
+		-- CRITICAL FIX: More specific eligibility to not overlap with existing events
 		eligibility = function(state)
 			local salary = getJobSalary(state)
-			return salary >= 50000 and salary <= 150000 -- Mid-career range
+			local yearsAtJob = (state.CareerInfo and state.CareerInfo.yearsAtJob) or 0
+			-- Only triggers if: mid-career salary, been at job 3+ years, no recent career change
+			if salary < 50000 or salary > 150000 then return false end
+			if yearsAtJob < 3 then return false end
+			if state.Flags and (state.Flags.career_changer or state.Flags.mba_holder or state.Flags.startup_cofounder) then
+				return false
+			end
+			return true
 		end,
-		blockedByFlags = { in_prison = true },
+		blockedByFlags = { in_prison = true, career_changer = true, mba_holder = true, startup_cofounder = true },
 		
 		choices = {
 			{
-				text = "💰 Take the rival company offer - money talks",
+				text = "💰 Take the competitor offer - money talks",
 				effects = { Happiness = 8 },
 				feedText = "Making the jump...",
 				onResolve = function(state)
 					local currentSalary = getJobSalary(state)
 					local newSalary = math.floor(currentSalary * 1.4)
+					local oldJobName = (state.CurrentJob and state.CurrentJob.name) or "Associate"
+					local oldCategory = (state.CurrentJob and state.CurrentJob.category) or "office"
 					
-					state.CurrentJob = state.CurrentJob or {}
-					state.CurrentJob.salary = newSalary
-					state.CurrentJob.company = "Rival Corp"
-					state.CurrentJob.name = "Senior " .. (state.CurrentJob.name or "Associate")
+					-- Generate dynamic company name
+					local companyPrefixes = {"Global", "Premier", "Elite", "Summit", "Apex", "Pinnacle", "Horizon"}
+					local companySuffixes = {"Industries", "Solutions", "Group", "Partners", "Corp", "Holdings"}
+					local newCompany = companyPrefixes[RANDOM:NextInteger(1, #companyPrefixes)] .. " " .. companySuffixes[RANDOM:NextInteger(1, #companySuffixes)]
+					
+					-- Use proper SetCareer method
+					if state.SetCareer then
+						state:SetCareer({
+							id = "senior_" .. (oldJobName:lower():gsub(" ", "_")),
+							name = "Senior " .. oldJobName,
+							company = newCompany,
+							salary = newSalary,
+							category = oldCategory,
+							emoji = "💼",
+						})
+					end
 					
 					state.Flags = state.Flags or {}
 					state.Flags.job_hopper = true
 					state.Flags.salary_focused = true
 					
 					if state.AddFeed then
-						state:AddFeed(string.format("💰 Jumped ship for $%d! 40%% raise! New company, new challenges. Old bridges: slightly burned.", newSalary))
+						state:AddFeed(string.format("💰 Jumped to %s for $%d! 40%% raise! New challenges ahead.", newCompany, newSalary))
 					end
 				end,
 			},
@@ -125,27 +148,35 @@ Each path leads somewhere different. This decision will shape the next decade of
 				effects = { Happiness = 15 },
 				feedText = "Taking the entrepreneurial leap...",
 				onResolve = function(state)
-					-- Leave current job
-					state.CurrentJob = nil
+					-- Use proper LeaveJob method if available
+					if state.LeaveJob then
+						state:LeaveJob("quit_for_startup")
+					else
+						state.CurrentJob = nil
+						state.Flags = state.Flags or {}
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
+					end
+					
 					state.Flags = state.Flags or {}
-					state.Flags.employed = nil
-					state.Flags.has_job = nil
 					state.Flags.startup_cofounder = true
 					state.Flags.entrepreneur = true
+					state.Flags.left_job_for_startup = true
 					
-					-- Startup journey begins
+					-- Startup journey begins - outcome varies
 					local roll = RANDOM:NextNumber()
 					if roll < 0.3 then
-						-- Early success
-						state.Money = (state.Money or 0) + RANDOM:NextInteger(50000, 200000)
-						state.Flags.startup_success = true
+						-- Early success - get some seed funding
+						local funding = RANDOM:NextInteger(50000, 200000)
+						state.Money = (state.Money or 0) + funding
+						state.Flags.startup_funded = true
 						if state.AddFeed then
-							state:AddFeed("🚀 LEFT TO CO-FOUND STARTUP! Early traction is AMAZING! Funding secured! This might actually work!")
+							state:AddFeed(string.format("🚀 LEFT TO CO-FOUND STARTUP! Early traction is AMAZING! $%d seed funding secured!", funding))
 						end
 					else
-						-- Typical startup struggle
+						-- Typical startup struggle - bootstrapping
 						if state.AddFeed then
-							state:AddFeed("🚀 LEFT TO CO-FOUND STARTUP! It's hard. Long hours. No salary yet. But you believe in the vision!")
+							state:AddFeed("🚀 LEFT TO CO-FOUND STARTUP! Long hours, no salary yet. But the vision keeps you going!")
 						end
 					end
 				end,
@@ -303,24 +334,38 @@ The axe is falling. Where will it land?]], company)
 						-- Found new job
 						local currentSalary = getJobSalary(state)
 						local newSalary = math.floor(currentSalary * (0.9 + RANDOM:NextNumber() * 0.3)) -- 90%-120% of current
+						local oldJobName = (state.CurrentJob and state.CurrentJob.name) or "Associate"
+						local oldCategory = (state.CurrentJob and state.CurrentJob.category) or "office"
 						
-						state.CurrentJob = {
-							id = "new_position",
-							name = state.CurrentJob.name or "Associate",
-							company = "New Company Inc",
-							salary = newSalary,
-							category = state.CurrentJob.category or "office",
-						}
+						-- Generate dynamic company name
+						local companyPrefixes = {"Nexus", "Vanguard", "Sterling", "Atlas", "Pacific", "Metro"}
+						local companySuffixes = {"Technologies", "Services", "Group", "International", "Solutions"}
+						local newCompany = companyPrefixes[RANDOM:NextInteger(1, #companyPrefixes)] .. " " .. companySuffixes[RANDOM:NextInteger(1, #companySuffixes)]
+						
+						if state.SetCareer then
+							state:SetCareer({
+								id = oldJobName:lower():gsub(" ", "_") .. "_new",
+								name = oldJobName,
+								company = newCompany,
+								salary = newSalary,
+								category = oldCategory,
+								emoji = "💼",
+							})
+						end
 						
 						if state.AddFeed then
-							state:AddFeed(string.format("🏃 Left on your own terms! New job at $%d. Smart move - your old company laid off 200 people a month later.", newSalary))
+							state:AddFeed(string.format("🏃 Left on your own terms! New job at %s for $%d. Smart - your old company laid off 200 people later.", newCompany, newSalary))
 						end
 					else
 						-- Couldn't find job fast enough
-						state.CurrentJob = nil
-						state.Flags = state.Flags or {}
-						state.Flags.employed = nil
-						state.Flags.has_job = nil
+						if state.LeaveJob then
+							state:LeaveJob("quit_during_downsizing")
+						else
+							state.CurrentJob = nil
+							state.Flags = state.Flags or {}
+							state.Flags.employed = nil
+							state.Flags.has_job = nil
+						end
 						if state.AddFeed then
 							state:AddFeed("🏃 Quit but couldn't find a new job fast enough. Now unemployed. Risky gamble didn't pay off.")
 						end
@@ -457,31 +502,51 @@ Your future is suddenly uncertain. And potentially very profitable.]]
 				feedText = "Riding it out...",
 				onResolve = function(state)
 					local roll = RANDOM:NextNumber()
+					-- Generate acquirer company name dynamically
+					local techGiants = {"TechGiant", "MegaCorp", "DataDyne", "Omninet", "SysCorp", "NexGen Tech"}
+					local acquirer = techGiants[RANDOM:NextInteger(1, #techGiants)]
+					
 					if roll < 0.4 then
 						-- Promoted in new structure
-						state.CurrentJob = state.CurrentJob or {}
-						state.CurrentJob.salary = math.floor((state.CurrentJob.salary or 80000) * 1.3)
-						state.CurrentJob.company = "BigTech Corp"
+						local currentSalary = (state.CurrentJob and state.CurrentJob.salary) or 80000
+						local newSalary = math.floor(currentSalary * 1.3)
+						local jobName = (state.CurrentJob and state.CurrentJob.name) or "Engineer"
+						
+						if state.SetCareer then
+							state:SetCareer({
+								id = "senior_" .. jobName:lower():gsub(" ", "_"),
+								name = "Senior " .. jobName,
+								company = acquirer,
+								salary = newSalary,
+								category = "tech",
+								emoji = "💻",
+							})
+						end
 						if state.AddFeed then
-							state:AddFeed("⏳ Merger complete. You were promoted in the new structure! 30% raise! Sometimes patience wins.")
+							state:AddFeed(string.format("⏳ Merger complete. Promoted at %s! 30%% raise to $%d! Sometimes patience wins.", acquirer, newSalary))
 						end
 					elseif roll < 0.7 then
-						-- Just kept job
-						state.CurrentJob = state.CurrentJob or {}
-						state.CurrentJob.company = "BigTech Corp"
+						-- Just kept job with new company
+						if state.CurrentJob then
+							state.CurrentJob.company = acquirer
+						end
 						if state.AddFeed then
-							state:AddFeed("⏳ Survived the merger. Same job, new overlords. Could be worse.")
+							state:AddFeed(string.format("⏳ Survived the %s merger. Same job, new overlords. Could be worse.", acquirer))
 						end
 					else
 						-- Laid off
 						local severance = RANDOM:NextInteger(20000, 50000)
-						state.CurrentJob = nil
-						state.Flags = state.Flags or {}
-						state.Flags.employed = nil
-						state.Flags.has_job = nil
+						if state.LeaveJob then
+							state:LeaveJob("laid_off_merger")
+						else
+							state.CurrentJob = nil
+							state.Flags = state.Flags or {}
+							state.Flags.employed = nil
+							state.Flags.has_job = nil
+						end
 						state.Money = (state.Money or 0) + severance
 						if state.AddFeed then
-							state:AddFeed(string.format("⏳ 'Your role was made redundant.' Laid off with $%d severance. Thanks, BigTech.", severance))
+							state:AddFeed(string.format("⏳ 'Your role was redundant.' Laid off with $%d severance. Thanks, %s.", severance, acquirer))
 						end
 					end
 				end,
@@ -619,10 +684,14 @@ What do you choose?]]
 					state.Flags.millionaire = true
 					state.Fame = math.min(100, (state.Fame or 0) + 10)
 					
-					-- Now unemployed but rich
-					state.CurrentJob = nil
-					state.Flags.employed = nil
-					state.Flags.has_job = nil
+					-- Now unemployed but rich - use LeaveJob if available
+					if state.LeaveJob then
+						state:LeaveJob("sold_startup")
+					else
+						state.CurrentJob = nil
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
+					end
 					state.Flags.entrepreneur = nil
 					state.Flags.startup_cofounder = nil
 					
@@ -641,20 +710,26 @@ What do you choose?]]
 					state.Flags.vc_funded = true
 					state.Flags.startup_ceo = true
 					
-					-- Set as CEO with salary
-					state.CurrentJob = {
-						id = "startup_ceo",
-						name = "CEO",
-						company = "Your Startup",
-						salary = 150000,
-						category = "executive",
-					}
-					state.Flags.employed = true
-					state.Flags.has_job = true
+					-- Generate startup name
+					local startupPrefixes = {"Tech", "Neo", "Next", "Cloud", "Data", "Smart", "AI"}
+					local startupSuffixes = {"Labs", "Dynamics", "Solutions", "Systems", "Works", "Logic"}
+					local startupName = startupPrefixes[RANDOM:NextInteger(1, #startupPrefixes)] .. startupSuffixes[RANDOM:NextInteger(1, #startupSuffixes)]
+					
+					-- Set as CEO with salary using proper method
+					if state.SetCareer then
+						state:SetCareer({
+							id = "startup_ceo",
+							name = "CEO & Co-Founder",
+							company = startupName,
+							salary = 150000,
+							category = "executive",
+							emoji = "🚀",
+						})
+					end
 					
 					-- Future outcome will be determined by later events
 					if state.AddFeed then
-						state:AddFeed("📈 RAISED $2M! Valuation: $10M! You're officially a venture-backed CEO! Now the real pressure begins...")
+						state:AddFeed(string.format("📈 RAISED $2M for %s! Valuation: $10M! You're officially a venture-backed CEO!", startupName))
 					end
 				end,
 			},
@@ -751,21 +826,26 @@ The MBA network is opening doors you couldn't have imagined.]]
 				effects = { Happiness = 10, Smarts = 5 },
 				feedText = "Joining the consulting world...",
 				onResolve = function(state)
-					state.CurrentJob = {
-						id = "management_consultant",
-						name = "Management Consultant",
-						company = "Top Consulting Firm",
-						salary = 200000,
-						category = "management",
-					}
+					-- Generate consulting firm name
+					local consultingFirms = {"McKinley & Partners", "Bain Consulting", "BCG Advisory", "Deloitte Strategy", "Accenture Elite"}
+					local firm = consultingFirms[RANDOM:NextInteger(1, #consultingFirms)]
+					
+					if state.SetCareer then
+						state:SetCareer({
+							id = "management_consultant",
+							name = "Management Consultant",
+							company = firm,
+							salary = 200000,
+							category = "management",
+							emoji = "💼",
+						})
+					end
 					state.Flags = state.Flags or {}
-					state.Flags.employed = true
-					state.Flags.has_job = true
 					state.Flags.mba_used = true
 					state.Flags.consultant = true
 					
 					if state.AddFeed then
-						state:AddFeed("💼 Joined a top consulting firm! $200K! Travel, prestige, and brutal hours. The MBA paid off!")
+						state:AddFeed(string.format("💼 Joined %s! $200K! Travel, prestige, and brutal hours. The MBA paid off!", firm))
 					end
 				end,
 			},
@@ -774,21 +854,26 @@ The MBA network is opening doors you couldn't have imagined.]]
 				effects = { Money = 50000 },
 				feedText = "Entering high finance...",
 				onResolve = function(state)
-					state.CurrentJob = {
-						id = "investment_banker",
-						name = "Investment Banking Associate",
-						company = "Goldman Brothers",
-						salary = 180000,
-						category = "finance",
-					}
+					-- Generate bank name
+					local banks = {"Morgan Stanley", "Goldman Partners", "JP Morgan", "Credit Suisse", "Bank of America Merrill"}
+					local bank = banks[RANDOM:NextInteger(1, #banks)]
+					
+					if state.SetCareer then
+						state:SetCareer({
+							id = "investment_banker",
+							name = "Investment Banking Associate",
+							company = bank,
+							salary = 180000,
+							category = "finance",
+							emoji = "🏦",
+						})
+					end
 					state.Flags = state.Flags or {}
-					state.Flags.employed = true
-					state.Flags.has_job = true
 					state.Flags.mba_used = true
 					state.Flags.wall_street = true
 					
 					if state.AddFeed then
-						state:AddFeed("🏦 Investment banking! $180K + $50K signing bonus! 80-hour weeks but massive bonuses await!")
+						state:AddFeed(string.format("🏦 Investment banking at %s! $180K + $50K signing bonus! 80-hour weeks but massive bonuses await!", bank))
 					end
 				end,
 			},
@@ -797,22 +882,27 @@ The MBA network is opening doors you couldn't have imagined.]]
 				effects = { Happiness = 12 },
 				feedText = "Taking the corporate leadership path...",
 				onResolve = function(state)
-					state.CurrentJob = {
-						id = "strategy_director",
-						name = "Director of Strategy",
-						company = "Fortune 500",
-						salary = 175000,
-						category = "executive",
-					}
+					-- Generate Fortune 500 company name
+					local companies = {"Microsoft", "Apple", "Amazon", "Google", "Johnson & Johnson", "Procter & Gamble", "Coca-Cola"}
+					local company = companies[RANDOM:NextInteger(1, #companies)]
+					
+					if state.SetCareer then
+						state:SetCareer({
+							id = "strategy_director",
+							name = "Director of Strategy",
+							company = company,
+							salary = 175000,
+							category = "executive",
+							emoji = "🏢",
+						})
+					end
 					state.Flags = state.Flags or {}
-					state.Flags.employed = true
-					state.Flags.has_job = true
 					state.Flags.mba_used = true
 					state.Flags.executive = true
 					state.Flags.has_equity = true
 					
 					if state.AddFeed then
-						state:AddFeed("🏢 Director of Strategy at a Fortune 500! $175K + equity! This is the leadership track!")
+						state:AddFeed(string.format("🏢 Director of Strategy at %s! $175K + equity! This is the leadership track!", company))
 					end
 				end,
 			},
@@ -860,22 +950,30 @@ Are you ready?]]
 				effects = { Happiness = 30, Money = 500000 },
 				feedText = "Taking the helm...",
 				onResolve = function(state)
-					state.CurrentJob = {
-						id = "ceo",
-						name = "Chief Executive Officer",
-						company = "Major Corporation",
-						salary = 500000,
-						category = "executive",
-					}
+					-- Generate company name based on current job or random
+					local company = (state.CurrentJob and state.CurrentJob.company) or "Apex Industries"
+					local companyNames = {"Apex Industries", "Meridian Corp", "Titan Holdings", "Zenith Group", "Paramount Inc"}
+					if not state.CurrentJob then
+						company = companyNames[RANDOM:NextInteger(1, #companyNames)]
+					end
+					
+					if state.SetCareer then
+						state:SetCareer({
+							id = "ceo",
+							name = "Chief Executive Officer",
+							company = company,
+							salary = 500000,
+							category = "executive",
+							emoji = "👔",
+						})
+					end
 					state.Flags = state.Flags or {}
-					state.Flags.employed = true
-					state.Flags.has_job = true
 					state.Flags.ceo = true
 					state.Flags.career_pinnacle = true
 					state.Fame = math.min(100, (state.Fame or 0) + 30)
 					
 					if state.AddFeed then
-						state:AddFeed("👔 YOU ARE NOW CEO! $500K salary + $2M stock! Your face on the company website! THE TOP!")
+						state:AddFeed(string.format("👔 YOU ARE NOW CEO of %s! $500K salary + $2M stock! THE TOP!", company))
 					end
 				end,
 			},
@@ -885,24 +983,27 @@ Are you ready?]]
 				feedText = "Even at the top, you negotiate...",
 				onResolve = function(state)
 					local roll = RANDOM:NextNumber()
+					local company = (state.CurrentJob and state.CurrentJob.company) or "Apex Industries"
+					
 					if roll < 0.6 then
-						state.CurrentJob = {
-							id = "ceo",
-							name = "Chief Executive Officer",
-							company = "Major Corporation",
-							salary = 750000,
-							category = "executive",
-						}
+						if state.SetCareer then
+							state:SetCareer({
+								id = "ceo",
+								name = "Chief Executive Officer",
+								company = company,
+								salary = 750000,
+								category = "executive",
+								emoji = "👔",
+							})
+						end
 						state.Flags = state.Flags or {}
-						state.Flags.employed = true
-						state.Flags.has_job = true
 						state.Flags.ceo = true
 						state.Flags.career_pinnacle = true
 						state.Fame = math.min(100, (state.Fame or 0) + 30)
 						state.Money = (state.Money or 0) + 1000000 -- Extra stock
 						
 						if state.AddFeed then
-							state:AddFeed("👔 NEGOTIATED $750K + $3M stock! Board agreed. YOU ARE CEO! Even better terms!")
+							state:AddFeed(string.format("👔 NEGOTIATED $750K + $3M stock at %s! YOU ARE CEO! Even better terms!", company))
 						end
 					else
 						if state.AddFeed then
