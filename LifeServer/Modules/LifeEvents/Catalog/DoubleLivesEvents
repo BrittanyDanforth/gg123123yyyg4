@@ -1846,6 +1846,1126 @@ What do you do?]]
 		},
 	},
 	
+	-- ╔════════════════════════════════════════════════════════════════════════════╗
+	-- ║                    PART 4: HIDING FROM YOUR FAMILY                         ║
+	-- ║           The hardest part of a double life - keeping it from loved ones   ║
+	-- ╚════════════════════════════════════════════════════════════════════════════╝
+	
+	-- SPOUSE GETS SUSPICIOUS
+	{
+		id = "double_life_spouse_suspicious",
+		emoji = "🤔",
+		title = "Your Partner Has Questions",
+		text = function(state)
+			local partnerName = "Your partner"
+			if state.Relationships and state.Relationships.partner then
+				partnerName = state.Relationships.partner.name or partnerName
+			elseif state.Relationships and state.Relationships.spouse then
+				partnerName = state.Relationships.spouse.name or partnerName
+			end
+			return string.format([[%s has been watching you lately.
+
+"You've been coming home late a lot. You always have your phone face down. You've got new passwords I don't know."
+
+They're staring at you, waiting for an explanation.
+
+"Is there something going on? Are you... seeing someone else?"
+
+If only it were that simple. How do you handle this?]], partnerName)
+		end,
+		category = "career",
+		tags = { "double_life", "spouse", "suspicion", "relationship" },
+		weight = 10,
+		minAge = 24, maxAge = 60,
+		baseChance = 0.35,
+		cooldown = 6,
+		eligibility = function(state)
+			if not hasSecretIdentity(state) then return false end
+			-- Need to have a partner/spouse
+			if not state.Flags then return false end
+			local hasPartner = state.Flags.married or state.Flags.has_partner or state.Flags.dating or
+				(state.Relationships and state.Relationships.partner) or
+				(state.Relationships and state.Relationships.spouse)
+			return hasPartner
+		end,
+		blockedByFlags = { in_prison = true, exposed = true, spouse_knows_truth = true },
+		
+		choices = {
+			{
+				text = "🤥 Lie - 'I've been stressed at work'",
+				effects = { Happiness = -5 },
+				feedText = "Spinning a story...",
+				onResolve = function(state)
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					local roll = RANDOM:NextInteger(1, 100)
+					
+					if roll + smarts/3 >= 50 then
+						state.Flags = state.Flags or {}
+						state.Flags.spouse_bought_lie = true
+						if state.AddFeed then
+							state:AddFeed("🤥 They seemed to accept it. But the doubt is still there. You can feel it.")
+						end
+					else
+						state.Flags = state.Flags or {}
+						state.Flags.spouse_more_suspicious = true
+						if state.AddFeed then
+							state:AddFeed("🤥 They didn't believe you. The trust is eroding. 'You're hiding something.'")
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", -10)
+						end
+					end
+				end,
+			},
+			{
+				text = "💕 Partial truth - 'I have a side project'",
+				effects = { Smarts = 2 },
+				feedText = "Sharing half the truth...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.6 then
+						state.Flags = state.Flags or {}
+						state.Flags.spouse_knows_project = true
+						if state.AddFeed then
+							state:AddFeed("💕 'A side project? Why didn't you tell me?' At least they're not as suspicious now.")
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed("💕 'What kind of project?' They want details. Details you can't give.")
+						end
+						state.Flags = state.Flags or {}
+						state.Flags.spouse_wants_answers = true
+					end
+				end,
+			},
+			{
+				text = "💔 Tell them EVERYTHING",
+				effects = { Happiness = -10 },
+				feedText = "The truth comes out...",
+				onResolve = function(state)
+					local identity = getSecretIdentityName(state) or "operative"
+					local roll = RANDOM:NextNumber()
+					
+					state.Flags = state.Flags or {}
+					state.Flags.spouse_knows_truth = true
+					
+					if roll < 0.3 then
+						-- They accept it
+						state.Flags.spouse_supportive = true
+						if state.AddFeed then
+							state:AddFeed(string.format("💕 Shockingly, they understood. 'I knew you weren't cheating. A %s though? That's... kind of hot?' They'll keep your secret.", identity))
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", 15)
+						end
+					elseif roll < 0.7 then
+						-- They're angry but stay
+						state.Flags.spouse_angry = true
+						if state.AddFeed then
+							state:AddFeed(string.format("💢 'You're a %s?! And you never told me?!' They're furious. But they didn't leave. Yet.", identity))
+						end
+					else
+						-- They leave
+						state.Flags.spouse_left = true
+						state.Flags.married = nil
+						state.Flags.has_partner = nil
+						state.Flags.dating = nil
+						if state.AddFeed then
+							state:AddFeed(string.format("💔 'Our whole life was a lie.' They packed their bags and left. Your double life cost you your relationship.", identity))
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", -30)
+						end
+					end
+				end,
+			},
+			{
+				text = "🔥 Get angry - 'Stop interrogating me!'",
+				effects = { Happiness = -8 },
+				feedText = "Getting defensive...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.spouse_fight = true
+					if state.AddFeed then
+						state:AddFeed("🔥 You turned it around on them. It worked, but at what cost? The wall between you grows higher.")
+					end
+					if state.ModifyStat then
+						state:ModifyStat("Happiness", -5)
+					end
+				end,
+			},
+		},
+	},
+	
+	-- LATE NIGHT MISSION - MUST CREATE ALIBI
+	{
+		id = "double_life_alibi_needed",
+		emoji = "🌙",
+		title = "The Midnight Mission",
+		text = function(state)
+			local identity = getSecretIdentityName(state) or "handler"
+			return string.format([[Your %s contact just called. There's a critical mission tonight at 2 AM.
+
+The problem? You're supposed to be home. Your family will notice if you're gone.
+
+You need an alibi. Fast.
+
+How do you handle this?]], identity)
+		end,
+		category = "career",
+		tags = { "double_life", "alibi", "mission", "night" },
+		weight = 9,
+		minAge = 24, maxAge = 55,
+		baseChance = 0.30,
+		cooldown = 4,
+		eligibility = function(state)
+			if not hasSecretIdentity(state) then return false end
+			-- Better if has family
+			local hasFamily = state.Flags and (state.Flags.married or state.Flags.has_partner or state.Flags.has_children)
+			return hasFamily or RANDOM:NextNumber() < 0.3
+		end,
+		blockedByFlags = { in_prison = true, exposed = true },
+		
+		choices = {
+			{
+				text = "🤫 Sneak out after they're asleep",
+				effects = {},
+				feedText = "Waiting for them to sleep...",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					local reward = RANDOM:NextInteger(8000, 20000)
+					
+					if roll >= 25 then
+						-- Success
+						completeMission(state, reward, 15)
+						if state.AddFeed then
+							state:AddFeed(string.format("🤫 Mission complete. $%d earned. Slipped back into bed at 4 AM. They never knew.", reward))
+						end
+					else
+						-- Caught sneaking back
+						state.Flags = state.Flags or {}
+						state.Flags.caught_sneaking = true
+						if state.AddFeed then
+							state:AddFeed("🤫 The mission was successful... but they woke up when you came back. 'Where WERE you?!'")
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", -10)
+						end
+					end
+				end,
+			},
+			{
+				text = "🍺 Fake a 'night out with friends'",
+				effects = { Smarts = 1 },
+				feedText = "Building the cover story...",
+				onResolve = function(state)
+					local reward = RANDOM:NextInteger(8000, 20000)
+					completeMission(state, reward, 15)
+					
+					local roll = RANDOM:NextNumber()
+					if roll < 0.8 then
+						if state.AddFeed then
+							state:AddFeed(string.format("🍺 'Beer with the guys ran late.' They believed it. Mission earned you $%d.", reward))
+						end
+					else
+						state.Flags = state.Flags or {}
+						state.Flags.alibi_suspicious = true
+						if state.AddFeed then
+							state:AddFeed(string.format("🍺 'Really? Which bar? I texted your friend and they said they were home.' Your alibi has holes. $%d earned though.", reward))
+						end
+					end
+				end,
+			},
+			{
+				text = "📱 Fake a work emergency",
+				effects = {},
+				feedText = "Manufacturing a crisis...",
+				onResolve = function(state)
+					local reward = RANDOM:NextInteger(8000, 20000)
+					completeMission(state, reward, 15)
+					
+					if state.AddFeed then
+						state:AddFeed(string.format("📱 'Server crashed, had to go in.' Believable enough. Mission done. $%d added to the secret stash.", reward))
+					end
+				end,
+			},
+			{
+				text = "❌ Skip the mission - too risky tonight",
+				effects = { Happiness = -5 },
+				feedText = "Standing down...",
+				setFlags = { missed_mission = true },
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.handler_disappointed = (state.Flags.handler_disappointed or 0) + 1
+					if state.AddFeed then
+						state:AddFeed("❌ You stayed home. Your handler isn't happy. 'Don't make a habit of this.'")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- CHILD DISCOVERS YOUR SECRET
+	{
+		id = "double_life_child_discovers",
+		emoji = "👶",
+		title = "Your Child Knows Something",
+		text = function(state)
+			return [[Your kid was up late doing homework when you left last night.
+
+Today at breakfast, they casually mentioned: "Dad/Mom, why were you wearing all black and talking to someone in a van at 2 AM?"
+
+The whole table went silent. Your partner is staring at you.
+
+How do you handle this?]]
+		end,
+		category = "career",
+		tags = { "double_life", "child", "exposure", "family" },
+		weight = 7,
+		minAge = 30, maxAge = 55,
+		baseChance = 0.20,
+		cooldown = 8,
+		oneTime = true,
+		eligibility = function(state)
+			if not hasSecretIdentity(state) then return false end
+			-- Need children
+			local hasKids = state.Flags and state.Flags.has_children
+			if not hasKids and state.Relationships then
+				hasKids = state.Relationships.children and #state.Relationships.children > 0
+			end
+			return hasKids
+		end,
+		blockedByFlags = { in_prison = true, exposed = true },
+		
+		choices = {
+			{
+				text = "😂 Laugh it off - 'You were dreaming, kiddo!'",
+				effects = {},
+				feedText = "Playing it cool...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.5 then
+						if state.AddFeed then
+							state:AddFeed("😂 The kid looked confused but accepted it. Your partner... less convinced. But the moment passed.")
+						end
+					else
+						state.Flags = state.Flags or {}
+						state.Flags.kid_saw_something = true
+						if state.AddFeed then
+							state:AddFeed("😂 'I wasn't dreaming! I saw it!' Kid's not letting this go. Your partner is asking questions.")
+						end
+					end
+				end,
+			},
+			{
+				text = "🎮 Bribe with a new video game",
+				effects = { Money = -60 },
+				feedText = "Time for distraction...",
+				onResolve = function(state)
+					if state.AddFeed then
+						state:AddFeed("🎮 'How about we go get that game you wanted?' Kid immediately forgot everything. Crisis averted. For now.")
+					end
+				end,
+			},
+			{
+				text = "🤫 Pull kid aside later - 'Keep our secret?'",
+				effects = { Happiness = 5 },
+				feedText = "Having a private chat...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.7 then
+						state.Flags = state.Flags or {}
+						state.Flags.kid_in_on_secret = true
+						if state.AddFeed then
+							state:AddFeed("🤫 'You're like a superhero?!' They think it's the coolest thing ever. They'll keep your secret.")
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", 10)
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed("🤫 Kids can't keep secrets. They told their best friend at school. Who told THEIR parents. Whispers are spreading...")
+						end
+						state.Flags = state.Flags or {}
+						state.Flags.secret_spreading = true
+					end
+				end,
+			},
+			{
+				text = "😤 'Mind your own business!'",
+				effects = { Happiness = -10 },
+				feedText = "Shutting it down...",
+				onResolve = function(state)
+					if state.AddFeed then
+						state:AddFeed("😤 You snapped. Now your kid's crying, your partner's furious, and everyone knows something is VERY wrong.")
+					end
+					state.Flags = state.Flags or {}
+					state.Flags.family_tension = true
+				end,
+			},
+		},
+	},
+	
+	-- PARTNER FOLLOWS YOU
+	{
+		id = "double_life_followed",
+		emoji = "🚗",
+		title = "You Were Followed",
+		text = function(state)
+			local partnerName = "Your partner"
+			if state.Relationships and state.Relationships.partner then
+				partnerName = state.Relationships.partner.name or partnerName
+			elseif state.Relationships and state.Relationships.spouse then
+				partnerName = state.Relationships.spouse.name or partnerName
+			end
+			local identity = getSecretIdentityName(state) or "contact"
+			return string.format([[You finished a meeting with your %s contact and got in your car.
+
+Then your phone buzzed. It's %s:
+
+"I followed you. I saw everything. The parking garage. The man in the suit. The envelope.
+
+I'm parked two rows away. We need to talk. NOW."
+
+There's no lie that covers this. What do you do?]], identity, partnerName)
+		end,
+		category = "career",
+		tags = { "double_life", "caught", "spouse", "exposure" },
+		weight = 6,
+		minAge = 26, maxAge = 55,
+		baseChance = 0.20,
+		cooldown = 12,
+		eligibility = function(state)
+			if not hasSecretIdentity(state) then return false end
+			if state.Flags and state.Flags.spouse_knows_truth then return false end
+			local hasPartner = state.Flags and (state.Flags.married or state.Flags.has_partner or state.Flags.dating)
+			if not hasPartner then
+				hasPartner = state.Relationships and (state.Relationships.partner or state.Relationships.spouse)
+			end
+			return hasPartner and (state.Flags.spouse_more_suspicious or state.Flags.alibi_suspicious or RANDOM:NextNumber() < 0.3)
+		end,
+		blockedByFlags = { in_prison = true, exposed = true, spouse_knows_truth = true },
+		
+		choices = {
+			{
+				text = "💕 Tell them everything - no more lies",
+				effects = { Happiness = 5 },
+				feedText = "Coming clean...",
+				onResolve = function(state)
+					local identity = getSecretIdentityName(state) or "operative"
+					local roll = RANDOM:NextNumber()
+					
+					state.Flags = state.Flags or {}
+					state.Flags.spouse_knows_truth = true
+					
+					if roll < 0.5 then
+						state.Flags.spouse_accepts = true
+						if state.AddFeed then
+							state:AddFeed(string.format("💕 You told them everything. The %s life. The missions. The money. 'I thought you were cheating. This is... honestly better?' They're in.", identity))
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", 20)
+						end
+					else
+						state.Flags.spouse_conflicted = true
+						if state.AddFeed then
+							state:AddFeed(string.format("💕 They listened to everything. Then sat in silence for 10 minutes. 'I need time to process this.' They didn't leave. But they're not okay.", identity))
+						end
+					end
+				end,
+			},
+			{
+				text = "🔐 'It's classified. Trust me.'",
+				effects = { Smarts = 2 },
+				feedText = "Playing the mystery card...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.4 then
+						state.Flags = state.Flags or {}
+						state.Flags.spouse_trusts = true
+						if state.AddFeed then
+							state:AddFeed("🔐 'Classified? Are you... a spy?' The intrigue actually excited them. They trust you. For now.")
+						end
+					else
+						state.Flags = state.Flags or {}
+						state.Flags.spouse_demands_truth = true
+						if state.AddFeed then
+							state:AddFeed("🔐 'Classified?! I'm your SPOUSE! I deserve to know!' They're not backing down.")
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", -10)
+						end
+					end
+				end,
+			},
+			{
+				text = "🏃 Drive away - deal with it later",
+				effects = { Happiness = -15 },
+				feedText = "Running...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.ran_from_spouse = true
+					if state.AddFeed then
+						state:AddFeed("🏃 You drove off. 15 missed calls. 30 texts. 'We're DONE.' Running made everything worse.")
+					end
+					if state.ModifyStat then
+						state:ModifyStat("Happiness", -20)
+					end
+				end,
+			},
+			{
+				text = "⚠️ Warn them - 'Forget what you saw. For your safety.'",
+				effects = { Happiness = -5 },
+				feedText = "Playing the danger card...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.6 then
+						state.Flags = state.Flags or {}
+						state.Flags.spouse_scared = true
+						if state.AddFeed then
+							state:AddFeed("⚠️ 'What kind of people are you involved with?!' They're scared. But fear keeps them quiet.")
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed("⚠️ 'Don't threaten me!' They're not scared - they're ANGRY. And now they're calling someone...")
+						end
+						state.Flags = state.Flags or {}
+						state.Flags.spouse_calling_someone = true
+					end
+				end,
+			},
+		},
+	},
+	
+	-- CLOSE CALL - ALMOST CAUGHT AT HOME
+	{
+		id = "double_life_close_call_home",
+		emoji = "😰",
+		title = "Too Close For Comfort",
+		text = function(state)
+			local identity = getSecretIdentityName(state) or "secret contact"
+			return string.format([[You're in your home office reviewing mission files from your %s work.
+
+Suddenly, the door handle turns - someone's coming in!
+
+You have 2 seconds. The documents are on screen. The burner phone is on your desk. Evidence of everything.
+
+WHAT DO YOU DO?!]], identity)
+		end,
+		category = "career",
+		tags = { "double_life", "close_call", "suspense", "home" },
+		weight = 10,
+		minAge = 24, maxAge = 60,
+		baseChance = 0.30,
+		cooldown = 5,
+		eligibility = function(state)
+			return hasSecretIdentity(state)
+		end,
+		blockedByFlags = { in_prison = true, exposed = true },
+		
+		choices = {
+			{
+				text = "⚡ SLAM the laptop shut!",
+				effects = {},
+				feedText = "Acting fast...",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll >= 30 then
+						if state.AddFeed then
+							state:AddFeed("⚡ Laptop slammed. Phone swept into drawer. 'Just checking emails!' They looked suspicious but left. THAT WAS CLOSE.")
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed("⚡ Too slow! They saw... something. 'What was that? Why did you close it so fast?' Now you need an explanation.")
+						end
+						state.Flags = state.Flags or {}
+						state.Flags.they_saw_something = true
+					end
+				end,
+			},
+			{
+				text = "🎭 Alt+Tab to fake spreadsheet",
+				effects = { Smarts = 3 },
+				feedText = "Quick fingers...",
+				onResolve = function(state)
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					local roll = RANDOM:NextInteger(1, 100)
+					
+					if roll + smarts/2 >= 40 then
+						if state.AddFeed then
+							state:AddFeed("🎭 Alt+Tab! Boring spreadsheet appears. 'Just doing some work stuff.' They yawned and left. CRISIS AVERTED.")
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", 5)
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed("🎭 Wrong tab! You switched to your mission briefing! 'What is THAT?!' Time to explain...")
+						end
+						state.Flags = state.Flags or {}
+						state.Flags.caught_with_documents = true
+					end
+				end,
+			},
+			{
+				text = "🚪 Stand up and BLOCK their view!",
+				effects = { Health = 2 },
+				feedText = "Physical barrier...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.7 then
+						if state.AddFeed then
+							state:AddFeed("🚪 You jumped up so fast you knocked over your chair. 'Whoa, what's wrong?' 'Nothing! Stretching!' Weird but it worked.")
+						end
+					else
+						state.Flags = state.Flags or {}
+						state.Flags.acting_suspicious = true
+						if state.AddFeed then
+							state:AddFeed("🚪 'Why are you standing in front of your computer like that?' Your defensive posture made it worse.")
+						end
+					end
+				end,
+			},
+			{
+				text = "😤 'KNOCK FIRST!'",
+				effects = { Happiness = -5 },
+				feedText = "Anger as defense...",
+				onResolve = function(state)
+					if state.AddFeed then
+						state:AddFeed("😤 'PRIVACY!' You yelled. They backed off shocked. It worked but now they KNOW something's up.")
+					end
+					state.Flags = state.Flags or {}
+					state.Flags.family_tension = true
+				end,
+			},
+		},
+	},
+	
+	-- SECRET STASH DISCOVERED
+	{
+		id = "double_life_stash_found",
+		emoji = "💰",
+		title = "They Found The Money",
+		text = function(state)
+			local secretMoney = RANDOM:NextInteger(50000, 200000)
+			return string.format([[Your family was cleaning the house and found your secret stash.
+
+$%s in cash. A burner phone. False documents.
+
+They're standing in the living room holding it all. Waiting for you.
+
+"What. Is. This."
+
+There's no easy way out of this one.]], tostring(secretMoney))
+		end,
+		category = "career",
+		tags = { "double_life", "exposure", "money", "confrontation" },
+		weight = 6,
+		minAge = 26, maxAge = 55,
+		baseChance = 0.20,
+		cooldown = 12,
+		oneTime = true,
+		eligibility = function(state)
+			if not hasSecretIdentity(state) then return false end
+			local missions = (state.Flags and state.Flags.missions_completed) or 0
+			return missions >= 3
+		end,
+		blockedByFlags = { in_prison = true, exposed = true, spouse_knows_truth = true },
+		
+		choices = {
+			{
+				text = "💔 Full confession - 'I live a double life'",
+				effects = { Happiness = -10 },
+				feedText = "The truth comes out...",
+				onResolve = function(state)
+					local identity = getSecretIdentityName(state) or "operative"
+					state.Flags = state.Flags or {}
+					state.Flags.spouse_knows_truth = true
+					state.Flags.family_knows = true
+					
+					local roll = RANDOM:NextNumber()
+					if roll < 0.4 then
+						if state.AddFeed then
+							state:AddFeed(string.format("💔 You told them everything. '%s?!' They're shocked. But they're also... impressed? 'We'll figure this out together.'", identity))
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", 15)
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed(string.format("💔 Full confession. A %s. 'Our whole marriage is a LIE!' Tears. Screaming. This will take a long time to heal.", identity))
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", -20)
+						end
+					end
+				end,
+			},
+			{
+				text = "🎰 Lie - 'I won it gambling'",
+				effects = { Smarts = -2 },
+				feedText = "Desperate cover story...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.3 then
+						if state.AddFeed then
+							state:AddFeed("🎰 'Gambling? You have a gambling problem?!' Not great, but better than the truth. They bought it. Sort of.")
+						end
+						state.Flags = state.Flags or {}
+						state.Flags.family_thinks_gambler = true
+					else
+						if state.AddFeed then
+							state:AddFeed("🎰 'Gambling doesn't explain the FAKE PASSPORT!' They're not buying it. This lie made it worse.")
+						end
+						state.Flags = state.Flags or {}
+						state.Flags.lies_falling_apart = true
+					end
+				end,
+			},
+			{
+				text = "🔥 Destroy the evidence now!",
+				effects = { Happiness = -5 },
+				feedText = "Going scorched earth...",
+				onResolve = function(state)
+					if state.AddFeed then
+						state:AddFeed("🔥 You grabbed everything and ran to the backyard. Burned it all. 'WHAT ARE YOU DOING?!' Drastic. But the evidence is gone.")
+					end
+					state.Flags = state.Flags or {}
+					state.Flags.destroyed_evidence = true
+					state.Flags.family_terrified = true
+				end,
+			},
+			{
+				text = "🏃 Grab it and LEAVE",
+				effects = { Happiness = -25 },
+				feedText = "Running...",
+				onResolve = function(state)
+					if state.AddFeed then
+						state:AddFeed("🏃 You grabbed the stash and walked out the door. No explanation. Just gone. Your old life is over.")
+					end
+					state.Flags = state.Flags or {}
+					state.Flags.abandoned_family = true
+					state.Flags.on_the_run = true
+					state.Flags.married = nil
+					state.Flags.has_partner = nil
+				end,
+			},
+		},
+	},
+	
+	-- ╔════════════════════════════════════════════════════════════════════════════╗
+	-- ║                    PART 5: HIGH-STAKES SECRET MISSIONS                     ║
+	-- ║           The most dangerous assignments with the biggest rewards          ║
+	-- ╚════════════════════════════════════════════════════════════════════════════╝
+	
+	-- INTERNATIONAL MISSION
+	{
+		id = "double_life_international_mission",
+		emoji = "✈️",
+		title = "The International Assignment",
+		text = function(state)
+			local identity = getSecretIdentityName(state) or "handler"
+			local countries = { "Switzerland", "Singapore", "Monaco", "Dubai", "Hong Kong" }
+			local country = countries[RANDOM:NextInteger(1, #countries)]
+			return string.format([[Your %s handler has an urgent request.
+
+"We need you in %s. 72 hours. A high-value target is making a move."
+
+This isn't optional. They're sending a private jet. Your family thinks you're at a work conference.
+
+This is the big leagues. Are you ready?]], identity, country)
+		end,
+		category = "career",
+		tags = { "double_life", "mission", "international", "high_stakes" },
+		weight = 6,
+		minAge = 28, maxAge = 55,
+		baseChance = 0.25,
+		cooldown = 8,
+		eligibility = function(state)
+			if not hasSecretIdentity(state) then return false end
+			local missions = (state.Flags and state.Flags.missions_completed) or 0
+			return missions >= 5
+		end,
+		blockedByFlags = { in_prison = true, exposed = true },
+		
+		choices = {
+			{
+				text = "✈️ Board the jet - accept the mission",
+				effects = { Smarts = 3 },
+				feedText = "Wheels up...",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					
+					if roll + smarts/3 >= 40 then
+						-- Success
+						local reward = RANDOM:NextInteger(75000, 150000)
+						completeMission(state, reward, 30)
+						if state.AddFeed then
+							state:AddFeed(string.format("✈️ 72 hours of pure adrenaline. The mission was a success. $%d wired to your offshore account. You made it home just in time.", reward))
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", 15)
+						end
+					else
+						-- Complications
+						local reward = RANDOM:NextInteger(25000, 50000)
+						completeMission(state, reward, 15)
+						state.Flags = state.Flags or {}
+						state.Flags.mission_complications = true
+						if state.AddFeed then
+							state:AddFeed(string.format("✈️ Things went sideways. You barely made it out. $%d partial payment. Your family is asking why you came back with a black eye.", reward))
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Health", -10)
+						end
+					end
+				end,
+			},
+			{
+				text = "📞 'I can't leave on such short notice'",
+				effects = { Happiness = -5 },
+				feedText = "Declining...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.handler_very_disappointed = true
+					if state.AddFeed then
+						state:AddFeed("📞 'This was a career-making opportunity. We won't forget this.' You stayed home. But at what cost?")
+					end
+				end,
+			},
+			{
+				text = "👨‍👩‍👧 Bring family - disguise as vacation",
+				effects = { Money = -5000 },
+				feedText = "Making it a family trip...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.6 then
+						local reward = RANDOM:NextInteger(50000, 100000)
+						completeMission(state, reward, 20)
+						if state.AddFeed then
+							state:AddFeed(string.format("👨‍👩‍👧 Family vacation by day, secret mission by night. Kids loved the 5-star hotel. Mission paid $%d. Best. Trip. Ever.", reward))
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", 20)
+						end
+					else
+						completeMission(state, 0, 10)
+						state.Flags = state.Flags or {}
+						state.Flags.family_saw_mission = true
+						if state.AddFeed then
+							state:AddFeed("👨‍👩‍👧 Your kid wandered off from the pool and saw you... doing something you can't explain. 'Daddy, why were you meeting that scary man?'")
+						end
+					end
+				end,
+			},
+		},
+	},
+	
+	-- DOUBLE CROSS OPPORTUNITY
+	{
+		id = "double_life_double_cross",
+		emoji = "🎭",
+		title = "The Double Cross",
+		text = function(state)
+			local identity = getSecretIdentityName(state) or "current employers"
+			return string.format([[A rival organization has approached you.
+
+"We know you work for %s. We want you to work for US. Double your pay. Protection. A new identity if things go wrong."
+
+They're offering you a chance to play both sides. Double agent status.
+
+The money is incredible. But the risk is lethal. If either side finds out...
+
+What do you do?]], identity)
+		end,
+		category = "career",
+		tags = { "double_life", "double_agent", "betrayal", "high_stakes" },
+		weight = 4,
+		minAge = 30, maxAge = 55,
+		baseChance = 0.15,
+		cooldown = 15,
+		oneTime = true,
+		eligibility = function(state)
+			if not hasSecretIdentity(state) then return false end
+			if state.Flags and state.Flags.double_agent then return false end
+			local missions = (state.Flags and state.Flags.missions_completed) or 0
+			return missions >= 6
+		end,
+		blockedByFlags = { in_prison = true, exposed = true, double_agent = true },
+		
+		choices = {
+			{
+				text = "🎭 Accept - become a double agent",
+				effects = { Smarts = 5 },
+				feedText = "Playing both sides...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.double_agent = true
+					state.Flags.working_multiple_sides = true
+					
+					local bonus = RANDOM:NextInteger(100000, 200000)
+					state.Money = (state.Money or 0) + bonus
+					
+					if state.AddFeed then
+						state:AddFeed(string.format("🎭 You're now playing BOTH sides. $%d signing bonus. Double the money. Double the danger. One slip and you're dead.", bonus))
+					end
+				end,
+			},
+			{
+				text = "🚨 Report them to your current handler",
+				effects = { Happiness = 10 },
+				feedText = "Staying loyal...",
+				onResolve = function(state)
+					local reward = RANDOM:NextInteger(30000, 75000)
+					state.Money = (state.Money or 0) + reward
+					
+					state.Flags = state.Flags or {}
+					state.Flags.proven_loyalty = true
+					
+					if state.AddFeed then
+						state:AddFeed(string.format("🚨 You reported the approach. Your handler was impressed. $%d loyalty bonus. 'We can trust you. Remember that.'", reward))
+					end
+				end,
+			},
+			{
+				text = "🤐 Decline but don't report it",
+				effects = {},
+				feedText = "Keeping options open...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.rival_contact = true
+					if state.AddFeed then
+						state:AddFeed("🤐 You said no. But you kept their number. Just in case. Options are always good.")
+					end
+				end,
+			},
+			{
+				text = "🏃 Walk away from EVERYTHING",
+				effects = { Happiness = 5 },
+				feedText = "Getting out...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.trying_to_leave = true
+					if state.AddFeed then
+						state:AddFeed("🏃 'I want out. All of it.' They looked at you coldly. 'Nobody just walks away. Think carefully.'")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- LIFE THREATENING MISSION
+	{
+		id = "double_life_life_or_death",
+		emoji = "💀",
+		title = "The Point of No Return",
+		text = function(state)
+			return [[Your handler's voice is different. Serious.
+
+"We've never asked you to do something like this before. This mission... there's a real chance you don't come back."
+
+The target is high-profile. The security is military-grade. The payout is life-changing.
+
+"We understand if you say no. But if you do this... you'll never have to do another mission again. Set for life."
+
+This could be your last mission. One way or another.]]
+		end,
+		category = "career",
+		tags = { "double_life", "mission", "life_death", "ultimate" },
+		weight = 3,
+		minAge = 35, maxAge = 55,
+		baseChance = 0.12,
+		cooldown = 999,
+		oneTime = true,
+		eligibility = function(state)
+			if not hasSecretIdentity(state) then return false end
+			local missions = (state.Flags and state.Flags.missions_completed) or 0
+			local xp = (state.Flags and state.Flags.mission_xp) or 0
+			return missions >= 8 and xp >= 70
+		end,
+		blockedByFlags = { in_prison = true, exposed = true },
+		
+		choices = {
+			{
+				text = "💀 Accept - one last mission",
+				effects = {},
+				feedText = "Going all in...",
+				onResolve = function(state)
+					local health = (state.Stats and state.Stats.Health) or 50
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					local roll = RANDOM:NextInteger(1, 100)
+					
+					local successChance = 30 + (health / 4) + (smarts / 4)
+					
+					if roll < successChance then
+						-- LEGENDARY SUCCESS
+						local payout = RANDOM:NextInteger(2000000, 5000000)
+						state.Money = (state.Money or 0) + payout
+						
+						state.Flags = state.Flags or {}
+						state.Flags.legendary_mission_complete = true
+						state.Flags.legendary_operative = true
+						state.Fame = math.min(100, (state.Fame or 0) + 15)
+						
+						if state.AddFeed then
+							state:AddFeed(string.format("💀 Against all odds, you made it. The mission was a success. $%d deposited. You're a LEGEND. Retired. Free.", payout))
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", 30)
+						end
+					else
+						-- Barely survived
+						local payout = RANDOM:NextInteger(100000, 500000)
+						state.Money = (state.Money or 0) + payout
+						
+						state.Flags = state.Flags or {}
+						state.Flags.nearly_died = true
+						
+						if state.ModifyStat then
+							state:ModifyStat("Health", -30)
+						end
+						
+						if state.AddFeed then
+							state:AddFeed(string.format("💀 You barely survived. Months of recovery. $%d 'survival pay.' You'll carry the scars forever. But you're alive.", payout))
+						end
+					end
+				end,
+			},
+			{
+				text = "✋ 'I have a family. I can't risk it.'",
+				effects = { Happiness = 10 },
+				feedText = "Choosing life...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.chose_family = true
+					
+					if state.AddFeed then
+						state:AddFeed("✋ 'Understood. Family comes first.' Your handler's voice softened. 'You've served well. Go home to them.'")
+					end
+					if state.ModifyStat then
+						state:ModifyStat("Happiness", 15)
+					end
+				end,
+			},
+			{
+				text = "💰 'Not for any amount of money'",
+				effects = { Smarts = 3 },
+				feedText = "Walking away...",
+				onResolve = function(state)
+					if state.AddFeed then
+						state:AddFeed("💰 'Smart. Most people who take this mission don't come back.' You dodged a bullet. Literally.")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- IDENTITY ALMOST DISCOVERED BY PROFESSIONAL
+	{
+		id = "double_life_professional_hunter",
+		emoji = "🎯",
+		title = "Someone's Looking For You",
+		text = function(state)
+			local identity = getSecretIdentityName(state) or "operative"
+			return string.format([[A private investigator has been hired to look into you.
+
+Someone - you don't know who - is paying big money to uncover your secret life as a %s.
+
+The PI is good. They've already found your secondary bank account. They're digging deeper every day.
+
+You have a narrow window to act. How do you handle this threat?]], identity)
+		end,
+		category = "career",
+		tags = { "double_life", "exposure", "investigator", "threat" },
+		weight = 6,
+		minAge = 28, maxAge = 58,
+		baseChance = 0.22,
+		cooldown = 10,
+		eligibility = function(state)
+			if not hasSecretIdentity(state) then return false end
+			local missions = (state.Flags and state.Flags.missions_completed) or 0
+			return missions >= 4
+		end,
+		blockedByFlags = { in_prison = true, exposed = true },
+		
+		choices = {
+			{
+				text = "💰 Bribe the investigator",
+				effects = { Money = -50000 },
+				feedText = "Making an offer...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.7 then
+						if state.AddFeed then
+							state:AddFeed("💰 $50,000 in cash. The PI took it and 'lost' the evidence. 'I never found anything.' Case closed.")
+						end
+					else
+						state.Flags = state.Flags or {}
+						state.Flags.pi_turned_you_down = true
+						if state.AddFeed then
+							state:AddFeed("💰 'I don't take bribes.' The PI is principled. And now they're even MORE suspicious. $50K wasted.")
+						end
+					end
+				end,
+			},
+			{
+				text = "🕵️ Counter-investigate - find out who hired them",
+				effects = { Smarts = 5 },
+				feedText = "Turning the tables...",
+				onResolve = function(state)
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					local roll = RANDOM:NextInteger(1, 100)
+					
+					if roll + smarts/2 >= 55 then
+						local sources = { "a jealous coworker", "your ex-partner", "a business rival", "someone from a past mission" }
+						local source = sources[RANDOM:NextInteger(1, #sources)]
+						state.Flags = state.Flags or {}
+						state.Flags.knows_who_hired_pi = true
+						if state.AddFeed then
+							state:AddFeed(string.format("🕵️ You traced it back. The PI was hired by %s. Now you know who your enemy is. Time to deal with them.", source))
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed("🕵️ You tried to trace it but hit a wall. Whoever hired them covered their tracks well.")
+						end
+					end
+				end,
+			},
+			{
+				text = "🏃 Go dark - disappear for a while",
+				effects = { Happiness = -10 },
+				feedText = "Going underground...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.went_dark = true
+					if state.AddFeed then
+						state:AddFeed("🏃 You vanished. New phone. Different routes. Stayed away from home for 2 weeks. The PI lost your trail. But your family is worried sick.")
+					end
+				end,
+			},
+			{
+				text = "⚠️ Report to your handler - let them handle it",
+				effects = {},
+				feedText = "Calling in support...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.8 then
+						if state.AddFeed then
+							state:AddFeed("⚠️ Your handler 'took care of it.' You don't know how. You don't want to know. The PI dropped the case.")
+						end
+					else
+						state.Flags = state.Flags or {}
+						state.Flags.handler_angry = true
+						if state.AddFeed then
+							state:AddFeed("⚠️ 'You should have handled this yourself. Don't bring problems to us.' Your handler isn't happy about the exposure risk.")
+						end
+					end
+				end,
+			},
+		},
+	},
+	
 	-- ══════════════════════════════════════════════════════════════════════════════
 	-- RARE LEGENDARY EVENT - THE ULTIMATE CHOICE
 	-- ══════════════════════════════════════════════════════════════════════════════
