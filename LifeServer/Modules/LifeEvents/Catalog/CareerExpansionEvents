@@ -1053,6 +1053,404 @@ Are you ready?]]
 			},
 		},
 	},
+	
+	-- ╔════════════════════════════════════════════════════════════════════════════╗
+	-- ║                    CAREER COMEBACK & RECOVERY EVENTS                       ║
+	-- ║              Bouncing back after setbacks - second chances                 ║
+	-- ╚════════════════════════════════════════════════════════════════════════════╝
+	
+	{
+		id = "career_comeback_after_layoff",
+		emoji = "💪",
+		title = "Rising from the Ashes",
+		text = function(state)
+			return [[It's been a few months since the layoff. You've had time to reflect, network, and improve your skills.
+
+A former colleague reaches out: "I heard you're available. We're building something new. I think you'd be perfect."
+
+It's less money than before, but it's a chance to rebuild. And they remember what you're capable of.
+
+Sometimes setbacks lead to better things.]]
+		end,
+		category = "career",
+		tags = { "career", "comeback", "recovery" },
+		weight = 12,
+		minAge = 25, maxAge = 55,
+		baseChance = 0.40,
+		cooldown = 999,
+		oneTime = true,
+		eligibility = function(state)
+			-- Only for people who were laid off
+			if not state.Flags then return false end
+			if not (state.Flags.laid_off or state.Flags.downsized) then return false end
+			-- Only if currently unemployed
+			if state.CurrentJob then return false end
+			return true
+		end,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "🤝 Take the chance - let's rebuild",
+				effects = { Happiness = 15 },
+				feedText = "New beginning...",
+				onResolve = function(state)
+					-- Generate dynamic company name
+					local companyPrefixes = {"Venture", "New Horizon", "Phoenix", "Rising Star", "Catalyst"}
+					local companySuffixes = {"Labs", "Dynamics", "Group", "Ventures", "Partners"}
+					local company = companyPrefixes[RANDOM:NextInteger(1, #companyPrefixes)] .. " " .. companySuffixes[RANDOM:NextInteger(1, #companySuffixes)]
+					
+					-- Start at 80% of previous salary
+					local previousSalary = (state.Flags and state.Flags.last_salary) or 50000
+					local newSalary = math.floor(previousSalary * 0.8)
+					
+					if state.SetCareer then
+						state:SetCareer({
+							id = "comeback_role",
+							name = "Team Lead",
+							company = company,
+							salary = newSalary,
+							category = "general",
+							emoji = "💪",
+						})
+					end
+					
+					state.Flags = state.Flags or {}
+					state.Flags.made_comeback = true
+					state.Flags.laid_off = nil
+					state.Flags.downsized = nil
+					
+					if state.AddFeed then
+						state:AddFeed(string.format("💪 COMEBACK! Joined %s at $%d. Lower salary but they value you. This is a fresh start!", company, newSalary))
+					end
+				end,
+			},
+			{
+				text = "📚 Use this time to get more education",
+				effects = { Smarts = 5 },
+				feedText = "Going back to school...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.continuing_education = true
+					
+					if state.AddFeed then
+						state:AddFeed("📚 Using the layoff as an opportunity to upgrade your skills. Enrolled in a certification program. Investment in yourself!")
+					end
+				end,
+			},
+			{
+				text = "🚀 This is my sign to start something myself",
+				effects = { Happiness = 10 },
+				feedText = "Entrepreneurial spirit...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.post_layoff_entrepreneur = true
+					state.Flags.entrepreneur = true
+					
+					if state.AddFeed then
+						state:AddFeed("🚀 That layoff was the push you needed. Time to bet on yourself. You're starting your own thing!")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- CAREER MILESTONE: Work anniversary reflection
+	{
+		id = "career_work_anniversary",
+		emoji = "🎂",
+		title = "Work Anniversary",
+		text = function(state)
+			local yearsAtJob = (state.CareerInfo and state.CareerInfo.yearsAtJob) or 1
+			local company = (state.CurrentJob and state.CurrentJob.company) or "your company"
+			local salary = getJobSalary(state)
+			return string.format([[You just marked %d years at %s!
+
+Your current salary: $%d
+
+HR sent a generic email. Your boss... forgot. But you remember.
+
+%d years. Is this where you want to be? Or is it time to make a change?]], 
+				yearsAtJob, company, salary, yearsAtJob)
+		end,
+		category = "career",
+		tags = { "career", "milestone", "anniversary", "reflection" },
+		weight = 8,
+		minAge = 23, maxAge = 60,
+		baseChance = 0.35,
+		cooldown = 5,
+		requiresJob = true,
+		eligibility = function(state)
+			local yearsAtJob = (state.CareerInfo and state.CareerInfo.yearsAtJob) or 0
+			-- Only trigger on year milestones (3, 5, 7, 10+ years)
+			return yearsAtJob == 3 or yearsAtJob == 5 or yearsAtJob == 7 or yearsAtJob >= 10
+		end,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "💰 Ask for a raise - I've earned it",
+				effects = {},
+				feedText = "Making your case...",
+				onResolve = function(state)
+					local yearsAtJob = (state.CareerInfo and state.CareerInfo.yearsAtJob) or 1
+					local performance = (state.CareerInfo and state.CareerInfo.performance) or 50
+					local roll = RANDOM:NextInteger(1, 100)
+					
+					-- Higher years + performance = better odds
+					if roll + yearsAtJob * 2 + performance/3 >= 60 then
+						local raisePercent = 0.05 + yearsAtJob * 0.01 + RANDOM:NextNumber() * 0.05
+						if state.ApplyRaise then
+							local success, newSalary = state:ApplyRaise(raisePercent)
+							if success then
+								if state.AddFeed then
+									state:AddFeed(string.format("💰 Your loyalty paid off! %.0f%% raise to $%d! They value you.", raisePercent * 100, newSalary))
+								end
+							end
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed("💰 They said no. 'Budget constraints.' Feels bad after all these years.")
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", -8)
+						end
+					end
+				end,
+			},
+			{
+				text = "📤 Update my resume - see what's out there",
+				effects = { Smarts = 2 },
+				feedText = "Exploring options...",
+				setFlags = { job_hunting = true },
+				onResolve = function(state)
+					if state.AddFeed then
+						state:AddFeed("📤 Resume updated. Applications sent. Time to see what you're worth on the market.")
+					end
+				end,
+			},
+			{
+				text = "🎯 Set new career goals here",
+				effects = { Happiness = 5 },
+				feedText = "Recommitting...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.career_focused = true
+					
+					-- Boost performance
+					if state.CareerInfo then
+						state.CareerInfo.performance = math.min(100, (state.CareerInfo.performance or 50) + 10)
+					end
+					
+					if state.AddFeed then
+						state:AddFeed("🎯 You've recommitted to growing here. New goals set. Renewed energy. Let's see what's possible!")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- EDUCATION MEETS CAREER: Certificate/skill boost opportunity
+	{
+		id = "career_skill_upgrade_opportunity",
+		emoji = "📜",
+		title = "Professional Development Opportunity",
+		text = function(state)
+			local company = (state.CurrentJob and state.CurrentJob.company) or "your company"
+			local category = (state.CurrentJob and state.CurrentJob.category) or "professional"
+			
+			local certTypes = {
+				tech = "AWS/Azure Cloud Certification",
+				finance = "CFA (Chartered Financial Analyst)",
+				management = "PMP (Project Management Professional)",
+				office = "Six Sigma Green Belt",
+				medical = "Advanced Clinical Certificate",
+			}
+			
+			local cert = certTypes[category] or "Industry-Specific Certification"
+			
+			return string.format([[%s is offering to sponsor your professional development.
+
+They'll pay 50%% of the cost for you to get your %s.
+
+This could boost your salary potential by 15-20%% and open doors to senior roles.
+
+But it requires 6 months of studying on top of your regular work.
+
+Do you take it?]], company, cert)
+		end,
+		category = "career",
+		tags = { "career", "education", "certification", "development" },
+		weight = 10,
+		minAge = 24, maxAge = 50,
+		baseChance = 0.25,
+		cooldown = 8,
+		requiresJob = true,
+		eligibility = function(state)
+			-- Need to be performing well
+			local performance = (state.CareerInfo and state.CareerInfo.performance) or 50
+			local yearsAtJob = (state.CareerInfo and state.CareerInfo.yearsAtJob) or 0
+			return performance >= 55 and yearsAtJob >= 1
+		end,
+		blockedByFlags = { in_prison = true, in_school = true, pursuing_mba = true },
+		
+		choices = {
+			{
+				text = "📚 Yes! I'll put in the work ($3,000)",
+				effects = { Money = -3000, Smarts = 8, Health = -3 },
+				feedText = "Signing up...",
+				eligibility = function(state) return (state.Money or 0) >= 3000, "💸 Need $3,000 for your half" end,
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.has_certification = true
+					state.Flags.continuous_learner = true
+					
+					-- Immediate boost
+					if state.CareerInfo then
+						state.CareerInfo.performance = math.min(100, (state.CareerInfo.performance or 50) + 15)
+					end
+					
+					if state.AddFeed then
+						state:AddFeed("📚 6 months of late nights but you DID IT! Certification earned! Your value just increased!")
+					end
+				end,
+			},
+			{
+				text = "⏰ Not right now - life is too busy",
+				effects = {},
+				feedText = "Passing on it...",
+				onResolve = function(state)
+					if state.AddFeed then
+						state:AddFeed("⏰ You passed on the certification. Maybe next time. Your boss looked a little disappointed.")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- CAREER PIVOT: Using education to change fields
+	{
+		id = "career_pivot_with_education",
+		emoji = "🔄",
+		title = "Career Pivot Opportunity",
+		text = function(state)
+			local currentJob = (state.CurrentJob and state.CurrentJob.name) or "your current job"
+			return string.format([[After years as a %s, you're feeling burned out.
+
+A bootcamp advertisement catches your eye: "Switch to tech in 12 weeks!"
+
+Friends have done it. Some succeeded. Some struggled.
+
+It's risky. You'd have to quit your stable job. Spend $15,000. And compete with younger candidates.
+
+But the potential upside is huge. Tech salaries are 40%% higher on average.
+
+Is it time for a complete reinvention?]], currentJob)
+		end,
+		category = "career",
+		tags = { "career", "pivot", "education", "bootcamp" },
+		weight = 6,
+		minAge = 28, maxAge = 45,
+		baseChance = 0.20,
+		cooldown = 12,
+		oneTime = true,
+		requiresJob = true,
+		eligibility = function(state)
+			-- Can't already be in tech
+			local jobCat = (state.CurrentJob and state.CurrentJob.category) or ""
+			if jobCat:lower() == "tech" then return false end
+			-- Need enough money to survive
+			if (state.Money or 0) < 25000 then return false end
+			return true
+		end,
+		blockedByFlags = { in_prison = true, tech_worker = true },
+		
+		choices = {
+			{
+				text = "🚀 Do it! Time for a reinvention ($15,000)",
+				effects = { Money = -15000, Happiness = 10 },
+				feedText = "Taking the leap...",
+				eligibility = function(state) return (state.Money or 0) >= 15000, "💸 Need $15,000 for bootcamp" end,
+				onResolve = function(state)
+					-- Leave current job
+					if state.LeaveJob then
+						state:LeaveJob("quit_for_bootcamp")
+					else
+						state.CurrentJob = nil
+						state.Flags = state.Flags or {}
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
+					end
+					
+					state.Flags = state.Flags or {}
+					state.Flags.bootcamp_graduate = true
+					state.Flags.career_pivoter = true
+					
+					local roll = RANDOM:NextNumber()
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					
+					if roll + smarts/100 >= 0.5 then
+						-- Success! New tech job
+						local techCompanies = {"TechFlow", "DataPrime", "CloudNine", "InnoTech", "CyberWave"}
+						local company = techCompanies[RANDOM:NextInteger(1, #techCompanies)]
+						local newSalary = RANDOM:NextInteger(75000, 110000)
+						
+						if state.SetCareer then
+							state:SetCareer({
+								id = "junior_developer",
+								name = "Junior Software Developer",
+								company = company,
+								salary = newSalary,
+								category = "tech",
+								emoji = "💻",
+							})
+						end
+						
+						state.Flags.tech_worker = true
+						
+						if state.AddFeed then
+							state:AddFeed(string.format("🚀 CAREER PIVOT SUCCESS! Hired at %s for $%d! You're a tech worker now!", company, newSalary))
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Smarts", 10)
+						end
+					else
+						-- Bootcamp done but struggling to find work
+						if state.AddFeed then
+							state:AddFeed("🚀 Completed the bootcamp but the job market is tough. Still looking. Keep grinding!")
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Smarts", 5)
+							state:ModifyStat("Happiness", -10)
+						end
+					end
+				end,
+			},
+			{
+				text = "📖 Take an online course instead - slower but safer",
+				effects = { Smarts = 5, Money = -500 },
+				feedText = "Baby steps...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.learning_tech = true
+					
+					if state.AddFeed then
+						state:AddFeed("📖 Started learning to code in your spare time. It's slow but you're keeping your income while you learn.")
+					end
+				end,
+			},
+			{
+				text = "🤔 Too risky - I'll stay where I am",
+				effects = {},
+				feedText = "Playing it safe...",
+				onResolve = function(state)
+					if state.AddFeed then
+						state:AddFeed("🤔 You decided against the career pivot. Stability has value too.")
+					end
+				end,
+			},
+		},
+	},
 }
 
 return events
