@@ -4774,16 +4774,23 @@ RoyaltyEvents.RoyalEducationEvents = {
 		-- User bug: "AT 18 I DIDNT GET ASKED GO TO COLLEGE" - graduation wasn't triggering!
 		-- Royalty who didn't go to boarding school still need a graduation event!
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Updated royal graduation text with more variety and detail
+		-- User bug: "IM ROYALTY AND IT SAYS HIGH SCHOOL GRADUATION BLABLA"
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		text = function(state)
 			local flags = state.Flags or {}
+			local title = (state.RoyalState and state.RoyalState.title) or "Your Royal Highness"
+			
 			if flags.in_boarding_school then
-				return "Graduation day at the prestigious boarding school! The press and cameras are everywhere as you complete your elite education. The Queen (or King) themselves have come to watch. This is a major royal milestone."
+				return "Graduation day at the prestigious royal boarding school! The press and cameras are everywhere as " .. title .. " completes their elite education. The entire royal family has gathered to celebrate this milestone. The nation watches as you receive your diploma with honors."
 			else
-				return "You've completed your royal education! Whether through private tutors, exclusive day schools, or the finest academies, you've reached this milestone. The nation celebrates as you prepare for the next chapter of your royal life."
+				return "A momentous day for the royal family! " .. title .. " has completed their exceptional education - whether through private tutors at the palace, exclusive day schools, or the finest academies in the land. The kingdom celebrates as you prepare for the next chapter of your royal life. What path will you choose?"
 			end
 		end,
-		minAge = 18,
-		maxAge = 22,
+		-- CRITICAL FIX: Same age range as high_school_graduation so royalty doesn't miss out
+		minAge = 17,
+		maxAge = 19,
 		oneTime = true,
 		isRoyalOnly = true,
 		isMilestone = true,

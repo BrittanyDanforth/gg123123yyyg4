@@ -328,16 +328,19 @@ local events = {
 		priority = "critical",
 		isMilestone = true,
 		mustTrigger = true,  -- CRITICAL: Force this event to happen at the right age
-		-- CRITICAL FIX: Block if royalty with boarding school (they get royal_graduation)
-		-- But still trigger for royalty WITHOUT boarding school!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Block ALL royalty - they get royal_graduation instead!
+		-- User bug: "IM ROYALTY AND IT SAYS HIGH SCHOOL GRADUATION BLABLA"
+		-- Royalty should NEVER see the generic high_school_graduation event!
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		eligibility = function(state)
 			local flags = state.Flags or {}
 			-- Already graduated? Don't trigger again
-			if flags.graduated_high_school or flags.high_school_graduate then
+			if flags.graduated_high_school or flags.high_school_graduate or flags.royal_graduated then
 				return false, "Already graduated"
 			end
-			-- Royalty with boarding school gets royal_graduation instead
-			if (flags.is_royalty or flags.born_royal) and flags.in_boarding_school then
+			-- CRITICAL FIX: ALL royalty gets royal_graduation instead - not just boarding school!
+			if flags.is_royalty or flags.born_royal or flags.is_royal or flags.royal_by_marriage then
 				return false, "Royalty uses royal_graduation"
 			end
 			return true

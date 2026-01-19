@@ -926,6 +926,9 @@ local function canEventTrigger(event, state)
 				"sick_day_school", "school_nurse", "class_clown", "school_bus",
 				"new_school", "school_talent", "spelling_bee", "show_and_tell",
 				"science_fair", "group_project", "recess", "playground",
+				-- CRITICAL FIX: Block generic graduation for royalty - they get royal_graduation!
+				-- User bug: "IM ROYALTY AND IT SAYS HIGH SCHOOL GRADUATION BLABLA"
+				"high_school_graduation",
 				-- Childhood events that are for "normal" kids
 				"lemonade_stand", "paper_route", "babysitting_job", "mowing_lawns",
 				"allowance", "chores", "pocket_money", "garage_sale",
