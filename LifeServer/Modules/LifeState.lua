@@ -1614,26 +1614,107 @@ function LifeState:BecomeMonarch()
 	self.RoyalState.isMonarch = true
 	self.RoyalState.lineOfSuccession = 0
 	self.RoyalState.reignYears = 0
+	self.RoyalState.coronationYear = self.Year
+	self.RoyalState.coronationAge = self.Age
 	
-	-- Determine title
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Use country-specific monarch titles instead of generic King/Queen
+	-- User complaint: "have stuff actually personalized like what the card text says"
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	local gender = (self.Gender or "Male"):lower()
-	if gender == "male" then
-		self.RoyalState.title = "King"
-	else
-		self.RoyalState.title = "Queen"
-	end
+	local countryId = self.RoyalState.country or "uk"
+	
+	-- Country-specific monarch titles
+	local monarchTitles = {
+		uk = { male = "King", female = "Queen" },
+		japan = { male = "Emperor", female = "Empress" },
+		monaco = { male = "Sovereign Prince", female = "Sovereign Princess" },
+		saudi = { male = "King", female = "Queen" },
+		spain = { male = "Rey", female = "Reina" },
+		sweden = { male = "Kung", female = "Drottning" },
+		norway = { male = "Kong", female = "Dronning" },
+		denmark = { male = "Konge", female = "Dronning" },
+		netherlands = { male = "Koning", female = "Koningin" },
+		belgium = { male = "Roi", female = "Reine" },
+		thailand = { male = "King", female = "Queen" },
+		morocco = { male = "King", female = "Queen" },
+		jordan = { male = "King", female = "Queen" },
+		bahrain = { male = "King", female = "Queen" },
+		qatar = { male = "Emir", female = "Emira" },
+		uae = { male = "Sheikh", female = "Sheikha" },
+		kuwait = { male = "Emir", female = "Emira" },
+		brunei = { male = "Sultan", female = "Sultana" },
+		liechtenstein = { male = "Prince", female = "Princess" },
+		luxembourg = { male = "Grand Duke", female = "Grand Duchess" },
+	}
+	
+	-- Get the appropriate title
+	local countryTitles = monarchTitles[countryId] or monarchTitles.uk
+	local newTitle = (gender == "male" or gender == "Male") and countryTitles.male or countryTitles.female
+	
+	-- Store both the generic and display titles
+	self.RoyalState.title = newTitle
+	self.RoyalState.monarchTitle = newTitle
+	self.RoyalState.isKingOrQueen = (newTitle == "King" or newTitle == "Queen" or 
+		newTitle == "Rey" or newTitle == "Reina" or 
+		newTitle == "Kung" or newTitle == "Drottning")
+	self.RoyalState.isEmperor = (newTitle == "Emperor" or newTitle == "Empress")
+	self.RoyalState.isPrince = (newTitle:find("Prince") or newTitle:find("Sheikh") or newTitle:find("Emir"))
 	
 	self.Flags = self.Flags or {}
 	self.Flags.is_monarch = true
+	self.Flags.became_monarch = true
 	self.Flags.ascended_throne = true
+	self.Flags.crowned = true
+	
+	-- Set specific monarch type flags
+	if self.RoyalState.isEmperor then
+		self.Flags.is_emperor = true
+	elseif self.RoyalState.isKingOrQueen then
+		self.Flags.is_king = (gender == "male")
+		self.Flags.is_queen = (gender == "female")
+	end
 	
 	-- Boost fame and popularity
-	-- CRITICAL FIX: Ensure values are numbers for math.min
 	local currentFame = tonumber(self.Fame) or 0
 	self.Fame = math.min(100, currentFame + 30)
 	self:ModifyRoyalPopularity(20)
 	
-	return true, "You are now the " .. self.RoyalState.title .. "!"
+	-- Generate personalized message
+	local countryName = self.RoyalState.countryName or "the kingdom"
+	local message = string.format("Long live %s %s of %s!", newTitle, self.Name or "Your Majesty", countryName)
+	
+	return true, message
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Get personalized royal title with name
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeState:GetRoyalTitle()
+	if not self.RoyalState or not self.RoyalState.isRoyal then
+		return nil
+	end
+	
+	local title = self.RoyalState.title or "Royal"
+	local name = self.Name or ""
+	
+	return string.format("%s %s", title, name)
+end
+
+function LifeState:GetRoyalTitleWithCountry()
+	if not self.RoyalState or not self.RoyalState.isRoyal then
+		return nil
+	end
+	
+	local title = self.RoyalState.title or "Royal"
+	local name = self.Name or ""
+	local country = self.RoyalState.countryName or ""
+	
+	if self.RoyalState.isMonarch then
+		return string.format("%s %s of %s", title, name, country)
+	else
+		return string.format("%s %s of %s", title, name, country)
+	end
 end
 
 function LifeState:Abdicate()
@@ -1743,112 +1824,26 @@ function LifeState:GetActiveDiseases()
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
--- CRITICAL FIX #351-360: ADDICTION FLAG MANAGEMENT
--- Ensures addiction flags are consistently tracked and managed
+-- REMOVED: Addiction system removed for TOS compliance
+-- These stub functions maintain API compatibility
 -- ════════════════════════════════════════════════════════════════════════════
 function LifeState:AddAddiction(addictionType)
-	self.Flags = self.Flags or {}
-	self.Addictions = self.Addictions or {}
-	
-	-- Set the specific addiction flag
-	self.Flags[addictionType] = true
-	
-	-- Track when addiction started
-	self.Addictions[addictionType] = {
-		startAge = self.Age,
-		severity = "moderate",
-		yearsAddicted = 0,
-	}
-	
-	-- Set general addiction flag
-	self.Flags.has_addiction = true
-	self.Flags.addicted = true
-	
-	-- Set specific category flags for consistency
-	local substanceAddictions = {
-		"alcoholic", "alcohol_addiction", "drug_addict",
-		"cocaine_addiction", "heroin_addiction", "meth_addiction",
-		"pill_addiction", "opioid_addiction", "nicotine_addict",
-	}
-	for _, substance in ipairs(substanceAddictions) do
-		if addictionType == substance then
-			self.Flags.substance_abuse = true
-			break
-		end
-	end
-	
+	-- Removed for TOS compliance - stub only
 	return self
 end
 
 function LifeState:RemoveAddiction(addictionType)
-	self.Flags = self.Flags or {}
-	self.Flags[addictionType] = nil
-	
-	if self.Addictions then
-		self.Addictions[addictionType] = nil
-	end
-	
-	-- Set recovery flag
-	self.Flags["recovered_" .. addictionType] = true
-	
-	-- Check if any addictions remain
-	local hasAnyAddiction = false
-	if self.Addictions then
-		for _ in pairs(self.Addictions) do
-			hasAnyAddiction = true
-			break
-		end
-	end
-	
-	if not hasAnyAddiction then
-		self.Flags.has_addiction = nil
-		self.Flags.addicted = nil
-		self.Flags.substance_abuse = nil
-		self.Flags.in_recovery = true
-	end
-	
+	-- Removed for TOS compliance - stub only
 	return self
 end
 
 function LifeState:GetActiveAddictions()
-	local addictions = {}
-	local addictionFlags = {
-		"alcoholic", "alcohol_addiction", "heavy_drinker",
-		"drug_addict", "cocaine_addiction", "heroin_addiction",
-		"meth_addiction", "pill_addiction", "opioid_addiction",
-		"nicotine_addict", "smoking_addiction", "vaping_addiction",
-		"marijuana_addiction", "gambling_addict", "gambling_addiction",
-		"gaming_addiction", "social_media_addiction", "shopping_addiction",
-	}
-	
-	for _, flag in ipairs(addictionFlags) do
-		if self.Flags and self.Flags[flag] then
-			table.insert(addictions, flag)
-		end
-	end
-	
-	return addictions
+	-- Removed for TOS compliance - always returns empty
+	return {}
 end
 
 function LifeState:TickAddictions()
-	-- Called yearly to progress addictions
-	if not self.Addictions then return self end
-	
-	for addictionType, data in pairs(self.Addictions) do
-		data.yearsAddicted = (data.yearsAddicted or 0) + 1
-		
-		-- Addictions worsen over time if untreated
-		if data.yearsAddicted > 5 and data.severity == "moderate" then
-			data.severity = "severe"
-			self.Flags["severe_" .. addictionType] = true
-		end
-		
-		-- Severe addictions affect health
-		if data.severity == "severe" then
-			self:ModifyStat("Health", -2)
-		end
-	end
-	
+	-- Removed for TOS compliance - stub only
 	return self
 end
 
