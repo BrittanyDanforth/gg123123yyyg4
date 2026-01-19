@@ -929,6 +929,8 @@ local function canEventTrigger(event, state)
 				-- CRITICAL FIX: Block generic graduation for royalty - they get royal_graduation!
 				-- User bug: "IM ROYALTY AND IT SAYS HIGH SCHOOL GRADUATION BLABLA"
 				"high_school_graduation",
+				-- Block sweet sixteen for royalty - they get royal_sixteenth_birthday instead
+				"sweet_sixteen",
 				-- Childhood events that are for "normal" kids
 				"lemonade_stand", "paper_route", "babysitting_job", "mowing_lawns",
 				"allowance", "chores", "pocket_money", "garage_sale",
