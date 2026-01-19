@@ -9617,11 +9617,25 @@ function LifeBackend:buildCareerEvent(state)
 		end
 		
 		-- CRITICAL FIX: Check blockedByFlags
+		-- BUG FIX: Was using pairs() which doesn't work with array-style { "flag1", "flag2" }!
+		-- pairs() iterates keys (1, 2, 3) not values ("flag1", "flag2")
+		-- Now handles BOTH array-style AND table-style blockedByFlags
 		if isEligible and template.blockedByFlags then
-			for flagName, _ in pairs(template.blockedByFlags) do
+			-- Try array-style first (most common)
+			for i, v in ipairs(template.blockedByFlags) do
+				local flagName = v
 				if state.Flags and state.Flags[flagName] then
 					isEligible = false
 					break
+				end
+			end
+			-- Also check table-style { flagname = true } for backwards compatibility
+			if isEligible then
+				for flagName, _ in pairs(template.blockedByFlags) do
+					if type(flagName) == "string" and state.Flags and state.Flags[flagName] then
+						isEligible = false
+						break
+					end
 				end
 			end
 		end
@@ -17883,6 +17897,17 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	if activity.setFlags then
 		for flagName, flagValue in pairs(activity.setFlags) do
 			state.Flags[flagName] = flagValue
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Handle clearFlags for activities!
+	-- BUG: clearFlags was defined on retire, complete_rehab, etc. but NEVER processed!
+	-- This caused players to remain "employed" after retiring!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if activity.clearFlags then
+		for flagName, _ in pairs(activity.clearFlags) do
+			state.Flags[flagName] = nil
 		end
 	end
 	
