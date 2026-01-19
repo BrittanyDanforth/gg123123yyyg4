@@ -393,7 +393,25 @@ Milestones.events = {
 		id = "college_graduation",
 		title = "🎓 College Graduation!",
 		emoji = "🎓",
-		text = "You did it! Four years of hard work paid off.",
+		-- CRITICAL FIX: Dynamic text based on player situation
+		-- User complaint: "WHY DOES IT SAY SAME THING FOR EVERYONE"
+		text = function(state)
+			local flags = state.Flags or {}
+			local isRoyal = flags.is_royalty or flags.born_royal
+			local hasScholarship = flags.has_scholarship or flags.full_scholarship or flags.academic_scholarship
+			local hadLoans = (state.EducationData and state.EducationData.Debt and state.EducationData.Debt > 0)
+			local institutionName = (state.EducationData and state.EducationData.Institution) or "the university"
+			
+			if isRoyal then
+				return string.format("The royal family watched proudly as you received your diploma from %s! Press coverage was extensive. You've proven that royalty can excel academically.", institutionName)
+			elseif hasScholarship then
+				return string.format("Your academic excellence paid off! You graduated from %s debt-free thanks to your scholarship. Your hard work and dedication were recognized.", institutionName)
+			elseif hadLoans then
+				return string.format("You did it! Four years at %s and a degree in your hands. Yes, there's student debt, but your education was worth it. Time to start your career!", institutionName)
+			else
+				return string.format("Graduation day at %s! Four years of hard work, late nights, and growth. You made it! Bachelor's degree earned. The future awaits.", institutionName)
+			end
+		end,
 		question = "How do you feel about graduating?",
 		minAge = 21, maxAge = 26,
 		oneTime = true,
