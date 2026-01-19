@@ -1597,12 +1597,15 @@ Milestones.events = {
 		isMilestone = true,
 		
 		-- CRITICAL FIX: Can't move out if already moved out or broke!
+		-- CRITICAL FIX #ROYAL-10: Royalty lives in palace - no renting apartments!
 		blockedByFlags = {
 			moved_out = true,
 			has_own_place = true,
 			has_apartment = true,
 			in_prison = true,
 			homeless = true,
+			is_royalty = true,
+			born_royal = true,
 		},
 		
 		-- CRITICAL FIX: Must be able to AFFORD to move out!

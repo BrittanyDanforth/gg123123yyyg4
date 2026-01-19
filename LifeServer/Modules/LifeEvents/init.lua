@@ -1035,6 +1035,13 @@ local function canEventTrigger(event, state)
 				-- Everyday mundane (royals have staff for this)
 				"grocery_shopping", "laundromat", "doing_laundry", "cooking_dinner",
 				"cleaning_house", "mowing_lawn", "taking_trash", "diy_repair",
+				-- CRITICAL FIX #ROYAL-11: More commoner events that royalty shouldn't see
+				-- Milestone moving out (royalty lives in palace)
+				"milestone_moving_out", "young_adult_move_out", "young_adult_first_apartment",
+				-- Regular teen/young adult experiences
+				"teen_first_job_offer", "teen_car_purchase_dream", "teen_part_time",
+				-- College financial struggles (royalty has treasury-funded education)
+				"college_financial_aid", "fafsa", "college_loans", "work_study",
 			}
 			
 			-- ═══════════════════════════════════════════════════════════════════════════════

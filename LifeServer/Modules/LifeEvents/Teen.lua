@@ -1919,6 +1919,8 @@ Teen.events = {
 		baseChance = 0.4,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresFlags = { has_license = true },
+		-- CRITICAL FIX #ROYAL-9: Royalty has chauffeurs and royal fleet - no buying cheap cars!
+		blockedByFlags = { is_royalty = true, born_royal = true },
 		-- CRITICAL FIX: Check money requirement!
 		eligibility = function(state)
 			local money = state.Money or 0
