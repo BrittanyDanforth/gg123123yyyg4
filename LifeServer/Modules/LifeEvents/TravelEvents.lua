@@ -14,9 +14,21 @@ TravelEvents.events = {
 	-- ══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "travel_beach_vacation",
-		title = "Beach Getaway",
+		title = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "Royal Beach Holiday"
+			end
+			return "Beach Getaway"
+		end,
 		emoji = "🏖️",
-		text = "Opportunity for a beach vacation!",
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "The royal family has access to private beaches and exclusive resorts around the world. Where shall you vacation?"
+			end
+			return "Opportunity for a beach vacation!"
+		end,
 		-- CRITICAL FIX: Added text variations for beach trip!
 		textVariants = {
 			"You've been working hard. A beach vacation sounds perfect right now.",
@@ -26,7 +38,13 @@ TravelEvents.events = {
 			"You found cheap flights to a tropical destination. Book now?",
 			"Summer is here! Time to hit the beach?",
 		},
-		question = "Do you take the trip?",
+		question = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "What kind of royal holiday appeals to you?"
+			end
+			return "Do you take the trip?"
+		end,
 		minAge = 15, maxAge = 90,
 		baseChance = 0.4,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
@@ -45,57 +63,65 @@ TravelEvents.events = {
 		end,
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		
-		-- CRITICAL: Random vacation outcome
-		choices = {
-			{
-				-- MINOR FIX: Show price in choice text
-				text = "Book the trip! ($800)",
-				effects = { Money = -800 },
-				feedText = "Heading to the beach...",
-				-- MINOR FIX: Add eligibility check
-				eligibility = function(state)
-					if (state.Money or 0) < 800 then
-						return false, "Can't afford $800 vacation"
-					end
-					return true
-				end,
-				onResolve = function(state)
-					local roll = math.random()
-					if roll < 0.60 then
-						-- AAA FIX: Nil check for all state methods
-						if state.ModifyStat then
-							state:ModifyStat("Happiness", 15)
-							state:ModifyStat("Health", 5)
-						end
-						state.Flags = state.Flags or {}
-						state.Flags.beach_lover = true
-						if state.AddFeed then state:AddFeed("🏖️ PARADISE! Perfect weather, perfect beach! Refreshed!") end
-					elseif roll < 0.85 then
-						if state.ModifyStat then
-							state:ModifyStat("Happiness", 10)
-							state:ModifyStat("Health", 3)
-						end
-						if state.AddFeed then state:AddFeed("🏖️ Great trip! Some rain but still wonderful!") end
-					else
-						if state.ModifyStat then
-							state:ModifyStat("Happiness", 4)
-							state:ModifyStat("Health", -2)
-						end
-						if state.AddFeed then state:AddFeed("🏖️ Got sunburned and sick. Still needed the break.") end
-					end
-				end,
-			},
-			-- MINOR FIX: Show price in choice text
-		{ text = "Budget staycation ($100)", effects = { Money = -100, Happiness = 5, Health = 2 }, feedText = "🏖️ Relaxing at home. Not as exciting but restful.",
-			eligibility = function(state)
-				if (state.Money or 0) < 100 then
-					return false, "Can't afford $100 staycation"
-				end
-				return true
-			end,
-		},
-			{ text = "Skip it - save money", effects = { Happiness = -2 }, feedText = "🏖️ Money over memories. Maybe next time." },
-		},
+		-- CRITICAL: Dynamic choices for royalty
+		choices = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return {
+					{ text = "Private island retreat (free)", effects = { Happiness = 18, Health = 6 }, feedText = "👑🏖️ The royal yacht takes you to your private island. Pure luxury, total privacy. Paradise!" },
+					{ text = "Mediterranean royal yacht cruise (free)", effects = { Happiness = 16, Health = 5 }, feedText = "👑🏖️ Sailing the French Riviera! Every port welcomes you with ceremony. Exquisite!" },
+					{ text = "Official state visit to coastal nation", effects = { Happiness = 12, Health = 3 }, feedText = "👑🏖️ Combined royal duties with beach time. Diplomatic AND relaxing!" },
+					{ text = "Stay at the palace - too many duties", effects = { Happiness = -3 }, feedText = "👑🏖️ The crown weighs heavy. Perhaps next season..." },
+				}
+			else
+				return {
+					{
+						text = "Book the trip! ($800)",
+						effects = { Money = -800 },
+						feedText = "Heading to the beach...",
+						eligibility = function(s)
+							if (s.Money or 0) < 800 then
+								return false, "Can't afford $800 vacation"
+							end
+							return true
+						end,
+						onResolve = function(s)
+							local roll = math.random()
+							if roll < 0.60 then
+								if s.ModifyStat then
+									s:ModifyStat("Happiness", 15)
+									s:ModifyStat("Health", 5)
+								end
+								s.Flags = s.Flags or {}
+								s.Flags.beach_lover = true
+								if s.AddFeed then s:AddFeed("🏖️ PARADISE! Perfect weather, perfect beach! Refreshed!") end
+							elseif roll < 0.85 then
+								if s.ModifyStat then
+									s:ModifyStat("Happiness", 10)
+									s:ModifyStat("Health", 3)
+								end
+								if s.AddFeed then s:AddFeed("🏖️ Great trip! Some rain but still wonderful!") end
+							else
+								if s.ModifyStat then
+									s:ModifyStat("Happiness", 4)
+									s:ModifyStat("Health", -2)
+								end
+								if s.AddFeed then s:AddFeed("🏖️ Got sunburned and sick. Still needed the break.") end
+							end
+						end,
+					},
+					{ text = "Budget staycation ($100)", effects = { Money = -100, Happiness = 5, Health = 2 }, feedText = "🏖️ Relaxing at home. Not as exciting but restful.",
+						eligibility = function(s)
+							if (s.Money or 0) < 100 then
+								return false, "Can't afford $100 staycation"
+							end
+							return true
+						end,
+					},
+					{ text = "Skip it - save money", effects = { Happiness = -2 }, feedText = "🏖️ Money over memories. Maybe next time." },
+				}
+			end
+		end,
 	},
 	{
 		id = "travel_mountain_trip",
