@@ -442,20 +442,39 @@ Adult.events = {
 		id = "buying_home",
 		title = "Buying a Home",
 		emoji = "🏡",
-		text = "You're considering buying your first home.",
+		-- CRITICAL FIX: Dynamic text for royalty vs commoners
+		-- User complaint: "IM ROYALTY WHY AM I BUYING A STARTER HOME LOL"
+		text = function(state)
+			local flags = state.Flags or {}
+			local isRoyal = flags.is_royalty or flags.born_royal
+			
+			if isRoyal then
+				return "As a member of the royal family, you have access to various estates and properties. The royal treasury can fund the acquisition of a new residence for you. What type of property interests you?"
+			else
+				return "You're considering buying your first home."
+			end
+		end,
 		question = "What's your approach?",
 		minAge = 25, maxAge = 50,
 		oneTime = true,
 		-- CRITICAL FIX #2: Don't show home buying if you have no money OR already own a home!
+		-- CRITICAL FIX: Royalty has has_royal_residence so they can still acquire additional properties
 		blockedByFlags = { homeowner = true, has_property = true, in_prison = true },
 		eligibility = function(state)
+			local flags = state.Flags or {}
+			local isRoyal = flags.is_royalty or flags.born_royal
+			
+			-- Royalty always can acquire properties (royal treasury)
+			if isRoyal then
+				return true
+			end
+			
 			-- Need at least $5000 for cheapest option down payment
 			local money = state.Money or 0
 			if money < 5000 then
 				return false, "Not enough money for a down payment"
 			end
 			-- Can't already own property
-			local flags = state.Flags or {}
 			if flags.homeowner or flags.has_property then
 				return false, "Already owns a home"
 			end
@@ -558,6 +577,34 @@ Adult.events = {
 							isEventAcquired = true,
 						})
 					end
+				end,
+			},
+			-- CRITICAL FIX: Royal estate option!
+			-- User complaint: "IM ROYALTY WHY AM I BUYING A STARTER HOME LOL"
+			{
+				text = "👑 Acquire a royal estate (funded by treasury)",
+				effects = { Happiness = 20 },
+				eligibility = function(state)
+					local flags = state.Flags or {}
+					local isRoyal = flags.is_royalty or flags.born_royal
+					return isRoyal, "This option is for royalty only"
+				end,
+				setFlags = { homeowner = true, has_property = true, has_royal_estate = true },
+				feedText = "👑 A magnificent royal estate has been added to your portfolio!",
+				onResolve = function(state)
+					if state.AddAsset then
+						state:AddAsset("Properties", {
+							id = "royal_estate_" .. tostring(state.Age or 0),
+							name = "Royal Estate",
+							emoji = "🏰",
+							price = 0, -- Royal treasury covers it
+							value = 5000000,
+							income = 50000, -- Generates income from events/rentals
+							isEventAcquired = true,
+							isRoyalProperty = true,
+						})
+					end
+					state:AddFeed("👑 The Crown has acquired a stunning royal estate for you. Staff and maintenance are covered by the treasury!")
 				end,
 			},
 		},
