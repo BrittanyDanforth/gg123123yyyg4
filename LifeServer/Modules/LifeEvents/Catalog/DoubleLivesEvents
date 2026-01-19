@@ -2020,9 +2020,14 @@ How do you handle this?]], identity)
 		cooldown = 4,
 		eligibility = function(state)
 			if not hasSecretIdentity(state) then return false end
-			-- Better if has family
-			local hasFamily = state.Flags and (state.Flags.married or state.Flags.has_partner or state.Flags.has_children)
-			return hasFamily or RANDOM:NextNumber() < 0.3
+			-- CRITICAL FIX: Must have family/partner to need an alibi!
+			if not state.Flags then return false end
+			local hasFamily = state.Flags.married or state.Flags.has_partner or state.Flags.has_children or state.Flags.dating
+			if not hasFamily and state.Relationships then
+				hasFamily = state.Relationships.partner ~= nil or state.Relationships.spouse ~= nil or
+					(state.Relationships.children and #state.Relationships.children > 0)
+			end
+			return hasFamily == true
 		end,
 		blockedByFlags = { in_prison = true, exposed = true },
 		
@@ -2237,12 +2242,19 @@ There's no lie that covers this. What do you do?]], identity, partnerName)
 		cooldown = 12,
 		eligibility = function(state)
 			if not hasSecretIdentity(state) then return false end
-			if state.Flags and state.Flags.spouse_knows_truth then return false end
-			local hasPartner = state.Flags and (state.Flags.married or state.Flags.has_partner or state.Flags.dating)
-			if not hasPartner then
-				hasPartner = state.Relationships and (state.Relationships.partner or state.Relationships.spouse)
+			if not state.Flags then return false end
+			if state.Flags.spouse_knows_truth then return false end
+			-- CRITICAL FIX: Must have a partner to be followed by them!
+			local hasPartner = state.Flags.married or state.Flags.has_partner or state.Flags.dating
+			if not hasPartner and state.Relationships then
+				hasPartner = state.Relationships.partner ~= nil or state.Relationships.spouse ~= nil
 			end
-			return hasPartner and (state.Flags.spouse_more_suspicious or state.Flags.alibi_suspicious or RANDOM:NextNumber() < 0.3)
+			if not hasPartner then return false end
+			-- Only trigger if there's already suspicion OR been doing missions for a while
+			local missions = (state.Flags.missions_completed) or 0
+			local hasSuspicion = state.Flags.spouse_more_suspicious or state.Flags.alibi_suspicious or 
+				state.Flags.spouse_wants_answers or state.Flags.caught_sneaking
+			return hasSuspicion or missions >= 4
 		end,
 		blockedByFlags = { in_prison = true, exposed = true, spouse_knows_truth = true },
 		
@@ -2344,13 +2356,28 @@ There's no lie that covers this. What do you do?]], identity, partnerName)
 		title = "Too Close For Comfort",
 		text = function(state)
 			local identity = getSecretIdentityName(state) or "secret contact"
+			-- CRITICAL FIX: Dynamic text based on who might walk in
+			local whoWalksIn = "someone"
+			if state.Flags then
+				if state.Flags.married or (state.Relationships and state.Relationships.spouse) then
+					whoWalksIn = "your spouse"
+				elseif state.Flags.has_partner or state.Flags.dating or (state.Relationships and state.Relationships.partner) then
+					whoWalksIn = "your partner"
+				elseif state.Flags.has_children or (state.Relationships and state.Relationships.children and #state.Relationships.children > 0) then
+					whoWalksIn = "your kid"
+				elseif state.HousingState and state.HousingState.type == "renting" then
+					whoWalksIn = "your roommate"
+				elseif state.Flags.living_with_family or state.Age < 22 then
+					whoWalksIn = "your parent"
+				end
+			end
 			return string.format([[You're in your home office reviewing mission files from your %s work.
 
-Suddenly, the door handle turns - someone's coming in!
+Suddenly, the door handle turns - %s is coming in!
 
 You have 2 seconds. The documents are on screen. The burner phone is on your desk. Evidence of everything.
 
-WHAT DO YOU DO?!]], identity)
+WHAT DO YOU DO?!]], identity, whoWalksIn)
 		end,
 		category = "career",
 		tags = { "double_life", "close_call", "suspense", "home" },
@@ -2359,7 +2386,18 @@ WHAT DO YOU DO?!]], identity)
 		baseChance = 0.30,
 		cooldown = 5,
 		eligibility = function(state)
-			return hasSecretIdentity(state)
+			if not hasSecretIdentity(state) then return false end
+			-- CRITICAL FIX: Must have someone who could walk in on you!
+			if not state.Flags then return false end
+			local hasSomeoneAtHome = state.Flags.married or state.Flags.has_partner or state.Flags.dating or
+				state.Flags.has_children or state.Flags.living_with_family or
+				(state.HousingState and state.HousingState.type == "renting") or
+				(state.Age and state.Age < 22) -- Young people likely live with parents
+			if not hasSomeoneAtHome and state.Relationships then
+				hasSomeoneAtHome = state.Relationships.partner ~= nil or state.Relationships.spouse ~= nil or
+					(state.Relationships.children and #state.Relationships.children > 0)
+			end
+			return hasSomeoneAtHome == true
 		end,
 		blockedByFlags = { in_prison = true, exposed = true },
 		
@@ -2448,7 +2486,20 @@ WHAT DO YOU DO?!]], identity)
 		title = "They Found The Money",
 		text = function(state)
 			local secretMoney = RANDOM:NextInteger(50000, 200000)
-			return string.format([[Your family was cleaning the house and found your secret stash.
+			-- CRITICAL FIX: Dynamic text based on who found it
+			local whoFound = "Your family"
+			if state.Flags then
+				if state.Flags.married or (state.Relationships and state.Relationships.spouse) then
+					whoFound = "Your spouse"
+				elseif state.Flags.has_partner or state.Flags.dating or (state.Relationships and state.Relationships.partner) then
+					whoFound = "Your partner"
+				elseif state.Flags.has_children or (state.Relationships and state.Relationships.children and #state.Relationships.children > 0) then
+					whoFound = "Your kids"
+				elseif state.Flags.living_with_family or state.Age < 25 then
+					whoFound = "Your parents"
+				end
+			end
+			return string.format([[%s was cleaning the house and found your secret stash.
 
 $%s in cash. A burner phone. False documents.
 
@@ -2456,7 +2507,7 @@ They're standing in the living room holding it all. Waiting for you.
 
 "What. Is. This."
 
-There's no easy way out of this one.]], tostring(secretMoney))
+There's no easy way out of this one.]], whoFound, tostring(secretMoney))
 		end,
 		category = "career",
 		tags = { "double_life", "exposure", "money", "confrontation" },
@@ -2467,10 +2518,21 @@ There's no easy way out of this one.]], tostring(secretMoney))
 		oneTime = true,
 		eligibility = function(state)
 			if not hasSecretIdentity(state) then return false end
-			local missions = (state.Flags and state.Flags.missions_completed) or 0
+			-- CRITICAL FIX: Must have family/partner who could find the stash!
+			if not state.Flags then return false end
+			local hasSomeoneAtHome = state.Flags.married or state.Flags.has_partner or state.Flags.dating or
+				state.Flags.has_children or state.Flags.living_with_family or
+				(state.Age and state.Age < 25) -- Young people likely live with parents
+			if not hasSomeoneAtHome and state.Relationships then
+				hasSomeoneAtHome = state.Relationships.partner ~= nil or state.Relationships.spouse ~= nil or
+					(state.Relationships.children and #state.Relationships.children > 0)
+			end
+			if not hasSomeoneAtHome then return false end
+			-- Also need some missions done to have a stash
+			local missions = (state.Flags.missions_completed) or 0
 			return missions >= 3
 		end,
-		blockedByFlags = { in_prison = true, exposed = true, spouse_knows_truth = true },
+		blockedByFlags = { in_prison = true, exposed = true, spouse_knows_truth = true, family_knows = true },
 		
 		choices = {
 			{
@@ -2567,13 +2629,22 @@ There's no easy way out of this one.]], tostring(secretMoney))
 			local identity = getSecretIdentityName(state) or "handler"
 			local countries = { "Switzerland", "Singapore", "Monaco", "Dubai", "Hong Kong" }
 			local country = countries[RANDOM:NextInteger(1, #countries)]
+			-- CRITICAL FIX: Dynamic text based on cover story
+			local coverStory = "You'll need a good cover story."
+			if state.Flags then
+				if state.Flags.married or state.Flags.has_partner or state.Flags.has_children then
+					coverStory = "Your family thinks you're at a work conference."
+				elseif state.CurrentJob then
+					coverStory = "You'll tell work it's a family emergency."
+				end
+			end
 			return string.format([[Your %s handler has an urgent request.
 
 "We need you in %s. 72 hours. A high-value target is making a move."
 
-This isn't optional. They're sending a private jet. Your family thinks you're at a work conference.
+This isn't optional. They're sending a private jet. %s
 
-This is the big leagues. Are you ready?]], identity, country)
+This is the big leagues. Are you ready?]], identity, country, coverStory)
 		end,
 		category = "career",
 		tags = { "double_life", "mission", "international", "high_stakes" },
@@ -2581,12 +2652,14 @@ This is the big leagues. Are you ready?]], identity, country)
 		minAge = 28, maxAge = 55,
 		baseChance = 0.25,
 		cooldown = 8,
+		requiresFlags = { has_secret_identity = true },
 		eligibility = function(state)
 			if not hasSecretIdentity(state) then return false end
-			local missions = (state.Flags and state.Flags.missions_completed) or 0
+			if not state.Flags then return false end
+			local missions = (state.Flags.missions_completed) or 0
 			return missions >= 5
 		end,
-		blockedByFlags = { in_prison = true, exposed = true },
+		blockedByFlags = { in_prison = true, exposed = true, on_the_run = true },
 		
 		choices = {
 			{
@@ -2638,13 +2711,23 @@ This is the big leagues. Are you ready?]], identity, country)
 				text = "👨‍👩‍👧 Bring family - disguise as vacation",
 				effects = { Money = -5000 },
 				feedText = "Making it a family trip...",
+				-- CRITICAL FIX: Only show this option if you have family!
+				eligibility = function(state)
+					if not state.Flags then return false end
+					local hasFamily = state.Flags.married or state.Flags.has_partner or state.Flags.has_children
+					if not hasFamily and state.Relationships then
+						hasFamily = state.Relationships.partner ~= nil or state.Relationships.spouse ~= nil or
+							(state.Relationships.children and #state.Relationships.children > 0)
+					end
+					return hasFamily == true
+				end,
 				onResolve = function(state)
 					local roll = RANDOM:NextNumber()
 					if roll < 0.6 then
 						local reward = RANDOM:NextInteger(50000, 100000)
 						completeMission(state, reward, 20)
 						if state.AddFeed then
-							state:AddFeed(string.format("👨‍👩‍👧 Family vacation by day, secret mission by night. Kids loved the 5-star hotel. Mission paid $%d. Best. Trip. Ever.", reward))
+							state:AddFeed(string.format("👨‍👩‍👧 Family vacation by day, secret mission by night. They loved the 5-star hotel. Mission paid $%d. Best. Trip. Ever.", reward))
 						end
 						if state.ModifyStat then
 							state:ModifyStat("Happiness", 20)
@@ -2654,7 +2737,7 @@ This is the big leagues. Are you ready?]], identity, country)
 						state.Flags = state.Flags or {}
 						state.Flags.family_saw_mission = true
 						if state.AddFeed then
-							state:AddFeed("👨‍👩‍👧 Your kid wandered off from the pool and saw you... doing something you can't explain. 'Daddy, why were you meeting that scary man?'")
+							state:AddFeed("👨‍👩‍👧 Someone wandered off from the pool and saw you... doing something you can't explain. 'Why were you meeting that scary man?'")
 						end
 					end
 				end,
@@ -2686,13 +2769,15 @@ What do you do?]], identity)
 		baseChance = 0.15,
 		cooldown = 15,
 		oneTime = true,
+		requiresFlags = { has_secret_identity = true },
 		eligibility = function(state)
 			if not hasSecretIdentity(state) then return false end
-			if state.Flags and state.Flags.double_agent then return false end
-			local missions = (state.Flags and state.Flags.missions_completed) or 0
+			if not state.Flags then return false end
+			if state.Flags.double_agent then return false end
+			local missions = (state.Flags.missions_completed) or 0
 			return missions >= 6
 		end,
-		blockedByFlags = { in_prison = true, exposed = true, double_agent = true },
+		blockedByFlags = { in_prison = true, exposed = true, double_agent = true, on_the_run = true },
 		
 		choices = {
 			{
@@ -2778,10 +2863,12 @@ This could be your last mission. One way or another.]]
 		baseChance = 0.12,
 		cooldown = 999,
 		oneTime = true,
+		requiresFlags = { has_secret_identity = true },
 		eligibility = function(state)
 			if not hasSecretIdentity(state) then return false end
-			local missions = (state.Flags and state.Flags.missions_completed) or 0
-			local xp = (state.Flags and state.Flags.mission_xp) or 0
+			if not state.Flags then return false end
+			local missions = (state.Flags.missions_completed) or 0
+			local xp = (state.Flags.mission_xp) or 0
 			return missions >= 8 and xp >= 70
 		end,
 		blockedByFlags = { in_prison = true, exposed = true },
@@ -2836,6 +2923,16 @@ This could be your last mission. One way or another.]]
 				text = "✋ 'I have a family. I can't risk it.'",
 				effects = { Happiness = 10 },
 				feedText = "Choosing life...",
+				-- CRITICAL FIX: Only show this if you actually have family!
+				eligibility = function(state)
+					if not state.Flags then return false end
+					local hasFamily = state.Flags.married or state.Flags.has_partner or state.Flags.has_children
+					if not hasFamily and state.Relationships then
+						hasFamily = state.Relationships.partner ~= nil or state.Relationships.spouse ~= nil or
+							(state.Relationships.children and #state.Relationships.children > 0)
+					end
+					return hasFamily == true
+				end,
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.chose_family = true
@@ -2882,12 +2979,14 @@ You have a narrow window to act. How do you handle this threat?]], identity)
 		minAge = 28, maxAge = 58,
 		baseChance = 0.22,
 		cooldown = 10,
+		requiresFlags = { has_secret_identity = true },
 		eligibility = function(state)
 			if not hasSecretIdentity(state) then return false end
-			local missions = (state.Flags and state.Flags.missions_completed) or 0
+			if not state.Flags then return false end
+			local missions = (state.Flags.missions_completed) or 0
 			return missions >= 4
 		end,
-		blockedByFlags = { in_prison = true, exposed = true },
+		blockedByFlags = { in_prison = true, exposed = true, on_the_run = true },
 		
 		choices = {
 			{
@@ -2939,8 +3038,18 @@ You have a narrow window to act. How do you handle this threat?]], identity)
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.went_dark = true
+					-- CRITICAL FIX: Dynamic message based on whether you have family
+					local hasFamily = state.Flags and (state.Flags.married or state.Flags.has_partner or state.Flags.has_children)
+					if not hasFamily and state.Relationships then
+						hasFamily = state.Relationships.partner ~= nil or state.Relationships.spouse ~= nil or
+							(state.Relationships.children and #state.Relationships.children > 0)
+					end
 					if state.AddFeed then
-						state:AddFeed("🏃 You vanished. New phone. Different routes. Stayed away from home for 2 weeks. The PI lost your trail. But your family is worried sick.")
+						if hasFamily then
+							state:AddFeed("🏃 You vanished. New phone. Different routes. Stayed away from home for 2 weeks. The PI lost your trail. But your family is worried sick.")
+						else
+							state:AddFeed("🏃 You vanished. New phone. Different routes. Laid low for 2 weeks. The PI lost your trail. You're safe for now.")
+						end
 					end
 				end,
 			},
