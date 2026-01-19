@@ -11299,6 +11299,25 @@ function LifeBackend:onPlayerAdded(player)
 		if savedData.Education then
 			state.Education = savedData.Education
 		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Restore EducationData for detailed education tracking!
+		-- User bug: "AT 18 I DIDNT GET ASKED GO TO COLLEGE" - education state was lost on rejoin!
+		-- This includes: enrollment status, institution, duration, progress, loans, etc.
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if savedData.EducationData then
+			state.EducationData = savedData.EducationData
+			print("[LifeBackend] 📚 Restored EducationData - Status:", savedData.EducationData.Status or "none", "Level:", savedData.EducationData.Level or "none")
+		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Restore HousingState for housing status!
+		-- User bug: Housing status was getting reset on rejoin
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if savedData.HousingState then
+			state.HousingState = savedData.HousingState
+			print("[LifeBackend] 🏠 Restored HousingState - Status:", savedData.HousingState.status or "unknown")
+		end
 
 		-- Restore assets
 		if savedData.Assets then

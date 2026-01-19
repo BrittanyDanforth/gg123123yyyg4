@@ -327,6 +327,42 @@ local Paths = {
 			{ id = "decree", name = "Royal Decree", emoji = "📜", effect = "Change laws" },
 		}
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Born Royal path - different from marrying into royalty!
+	-- User bug: "IM ROYALTY AND STUFF ISNT UPDATED FOR ROYALTY"
+	-- Born royals need their own path that reflects their life from birth
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	royal_born = {
+		id = "royal_born",
+		name = "Born Royal",
+		emoji = "👑",
+		description = "You were born into royalty! Navigate palace life and prepare to rule.",
+		color = Color3.fromRGB(139, 92, 246), -- Purple
+		colorPale = Color3.fromRGB(237, 233, 254),
+		colorDark = Color3.fromRGB(109, 40, 217),
+		minAge = 0, -- Born into it!
+		requirements = {}, -- No requirements - you're born royal!
+		isPremium = true,
+		gamepassKey = "ROYALTY",
+		gamepassName = "Royalty Pass",
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL: Born royal stages are different - they start at heir, not commoner!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		stages = {
+			{ id = "heir", name = "Royal Heir", emoji = "👶", description = "Prince/Princess in training" },
+			{ id = "young_royal", name = "Young Royal", emoji = "🎓", description = "Education and duty" },
+			{ id = "working_royal", name = "Working Royal", emoji = "📋", description = "Full royal duties" },
+			{ id = "heir_apparent", name = "Heir Apparent", emoji = "⭐", description = "Next in line!" },
+			{ id = "monarch", name = "Monarch", emoji = "👑", description = "Rule the kingdom!" },
+		},
+		actions = {
+			{ id = "royal_duty", name = "Royal Duty", emoji = "📋", effect = "+Popularity" },
+			{ id = "charity", name = "Charity Event", emoji = "💝", effect = "+Love", cost = 0 }, -- Free for royals!
+			{ id = "diplomacy", name = "Diplomacy", emoji = "🤝", effect = "+Alliances" },
+			{ id = "succession", name = "Advance Succession", emoji = "📈", effect = "Move up the line" },
+			{ id = "decree", name = "Royal Decree", emoji = "📜", effect = "Change laws" },
+		}
+	},
 }
 
 function StoryPathsScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc, playerState)
@@ -422,6 +458,42 @@ function StoryPathsScreen:getActivePath()
 	local state = self.playerState
 	if not state then return nil end
 	return state.ActivePath or (state.Paths and state.Paths.active)
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Helper functions to check royalty status for personalized UI
+-- User bug: "IM ROYALTY AND STUFF ISNT UPDATED FOR ROYALTY"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function StoryPathsScreen:isBornRoyal()
+	local state = self.playerState
+	if not state then return false end
+	local flags = state.Flags or {}
+	return flags.born_royal == true or flags.is_royalty == true
+end
+
+function StoryPathsScreen:isMarriedRoyalty()
+	local state = self.playerState
+	if not state then return false end
+	local flags = state.Flags or {}
+	return flags.royal_by_marriage == true or flags.married_to_royalty == true
+end
+
+function StoryPathsScreen:isRoyal()
+	return self:isBornRoyal() or self:isMarriedRoyalty()
+end
+
+function StoryPathsScreen:getRoyalTitle()
+	local state = self.playerState
+	if not state or not state.RoyalState then return nil end
+	return state.RoyalState.title
+end
+
+function StoryPathsScreen:isMonarch()
+	local state = self.playerState
+	if not state then return false end
+	local flags = state.Flags or {}
+	if state.RoyalState and state.RoyalState.isMonarch then return true end
+	return flags.is_monarch == true
 end
 
 function StoryPathsScreen:getPathProgress(pathId)
@@ -521,6 +593,20 @@ function StoryPathsScreen:populatePaths()
 	end
 
 	local activePath = self:getActivePath()
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Determine which royal path to show based on player status
+	-- User bug: "IM ROYALTY AND STUFF ISNT UPDATED FOR ROYALTY"
+	-- Born royals see royal_born path, commoners see royal (marry into) path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isBornRoyal = self:isBornRoyal()
+	local isMonarch = self:isMonarch()
+	
+	-- If player is a born royal, automatically set their active path to royal_born
+	-- (if they don't have another active path)
+	if isBornRoyal and not activePath then
+		activePath = "royal_born"
+	end
 
 	-- Show active path detail if there is one
 	if activePath and Paths[activePath] then
@@ -547,8 +633,27 @@ function StoryPathsScreen:populatePaths()
 	local order = 1
 	for pathId, path in pairs(Paths) do
 		if pathId ~= activePath then
-			self:createPathCard(section, path, order)
-			order = order + 1
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Show correct royal path based on player status
+			-- User bug: "IM ROYALTY AND STUFF ISNT UPDATED FOR ROYALTY"
+			-- Born royals see royal_born, commoners see royal (marry into)
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			local shouldSkip = false
+			
+			-- Born royals shouldn't see "marry into royalty" path - they're ALREADY royal!
+			if pathId == "royal" and isBornRoyal then
+				shouldSkip = true
+			end
+			
+			-- Commoners shouldn't see the "born royal" path - they can't be born royal!
+			if pathId == "royal_born" and not isBornRoyal then
+				shouldSkip = true
+			end
+			
+			if not shouldSkip then
+				self:createPathCard(section, path, order)
+				order = order + 1
+			end
 		end
 	end
 end
