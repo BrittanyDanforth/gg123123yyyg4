@@ -5001,8 +5001,29 @@ Adult.events = {
 		cooldown = 5,
 		category = "career",
 		tags = { "career", "office", "drama" },
+		-- CRITICAL FIX: Only trigger for OFFICE jobs, not military/medical/service/etc.
+		requiresJobCategory = { "office", "tech", "finance", "management", "executive", "business" },
 		requiresAnyFlags = { employed = true, has_job = true, career_started = true },
-		blockedByFlags = { self_employed = true, freelancer = true },
+		blockedByFlags = { self_employed = true, freelancer = true, is_military = true, in_military = true },
+		-- CRITICAL FIX: Eligibility check to exclude military, medical, police, fire, service jobs
+		eligibility = function(state)
+			if not state.CurrentJob then return false, "Need an office job" end
+			local jobId = (state.CurrentJob.id or ""):lower()
+			local jobCat = (state.CurrentJob.category or ""):lower()
+			-- Block for non-office careers
+			if jobCat == "military" or jobCat == "medical" or jobCat == "police" or jobCat == "fire" 
+				or jobCat == "service" or jobCat == "trades" or jobCat == "creative" 
+				or jobCat == "entertainment" or jobCat == "sports" then
+				return false, "Not an office job"
+			end
+			if jobId:find("military") or jobId:find("soldier") or jobId:find("enlisted") 
+				or jobId:find("sergeant") or jobId:find("lieutenant") or jobId:find("captain")
+				or jobId:find("general") or jobId:find("admiral") or jobId:find("doctor")
+				or jobId:find("nurse") or jobId:find("police") or jobId:find("fire") then
+				return false, "Not an office job"
+			end
+			return true
+		end,
 		
 		choices = {
 			{

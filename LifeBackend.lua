@@ -20320,6 +20320,52 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	state.FameState = state.FameState or {}
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #MILITARY-1: Set military flags for military jobs
+	-- User bug: "I BECAME A MILITARY PERSON AND IT SAYS OFFICE POLITICS DRAMA"
+	-- Military jobs need proper flags so military events trigger and office events don't
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if jobCategory == "military" or jobIdLower:find("enlisted") or jobIdLower:find("sergeant") 
+		or jobIdLower:find("soldier") or jobIdLower:find("military") or jobIdLower:find("colonel")
+		or jobIdLower:find("general") or jobIdLower:find("army") or jobIdLower:find("navy")
+		or jobIdLower:find("marines") or jobIdLower:find("air_force") then
+		state.Flags.is_military = true
+		state.Flags.in_military = true
+		state.Flags.military = true
+		state.Flags.military_career = true
+		state.Flags.soldier = true
+		-- Set branch based on job
+		if jobIdLower:find("navy") then
+			state.Flags.military_branch = "Navy"
+		elseif jobIdLower:find("marines") then
+			state.Flags.military_branch = "Marines"
+		elseif jobIdLower:find("air_force") then
+			state.Flags.military_branch = "Air Force"
+		else
+			state.Flags.military_branch = "Army"
+		end
+		-- Set rank info
+		if jobIdLower:find("enlisted") or jobIdLower:find("private") then
+			state.Flags.enlisted = true
+			state.Flags.military_rank_index = 1
+		elseif jobIdLower:find("sergeant") then
+			state.Flags.nco = true
+			state.Flags.military_rank_index = 5
+		elseif jobIdLower:find("officer") or jobIdLower:find("lieutenant") then
+			state.Flags.is_officer = true
+			state.Flags.military_rank_index = 1
+		elseif jobIdLower:find("captain") then
+			state.Flags.is_officer = true
+			state.Flags.military_rank_index = 3
+		elseif jobIdLower:find("colonel") then
+			state.Flags.is_officer = true
+			state.Flags.military_rank_index = 6
+		elseif jobIdLower:find("general") then
+			state.Flags.is_officer = true
+			state.Flags.military_rank_index = 10
+		end
+	end
+	
 	-- CRITICAL FIX #563: Set rapper flags for rapper jobs
 	if jobIdLower:find("rapper") or jobNameLower:find("rapper") or jobNameLower:find("hip.?hop") then
 		state.Flags.rapper = true
