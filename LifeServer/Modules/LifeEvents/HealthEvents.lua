@@ -17,9 +17,21 @@ HealthEvents.events = {
 	-- ══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "health_common_illness",
-		title = "Under the Weather",
+		title = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "Royal Health Concern"
+			end
+			return "Under the Weather"
+		end,
 		emoji = "🤒",
-		text = "You're not feeling well!",
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "You're feeling unwell. The royal physician has been summoned immediately to your chambers."
+			end
+			return "You're not feeling well!"
+		end,
 		-- CRITICAL FIX: Text variations for more variety
 		textVariants = {
 			"You woke up feeling terrible. Head pounding, body aching...",
@@ -29,7 +41,13 @@ HealthEvents.events = {
 			"Your body is telling you to slow down. You feel miserable.",
 			"That tickle in your throat turned into full-blown sickness.",
 		},
-		question = "What's wrong?",
+		question = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "What does the royal physician recommend?"
+			end
+			return "What's wrong?"
+		end,
 		minAge = 3, maxAge = 100,
 		baseChance = 0.555,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
@@ -59,63 +77,81 @@ HealthEvents.events = {
 			return 100
 		end,
 		
-		-- CRITICAL: Random illness severity
-		choices = {
-			{
-				text = "Rest and recover",
-				effects = {},
-				feedText = "Taking it easy...",
-				onResolve = function(state)
-					local health = (state.Stats and state.Stats.Health) or 50
-					local roll = math.random()
-					local recoveryChance = 0.40 + (health / 150)
-					
-					if roll < recoveryChance then
-						-- AAA FIX: Nil check for all state methods
-						if state.ModifyStat then
-							state:ModifyStat("Health", 2)
-							state:ModifyStat("Happiness", 3)
-						end
-						if state.AddFeed then state:AddFeed("🤒 Quick recovery! Back on your feet!") end
-					elseif roll < 0.85 then
-						if state.ModifyStat then
-							state:ModifyStat("Health", -2)
-							state:ModifyStat("Happiness", -3)
-						end
-						if state.AddFeed then state:AddFeed("🤒 Rough few days but getting better.") end
-					else
-						if state.ModifyStat then
-							state:ModifyStat("Health", -5)
-							state:ModifyStat("Happiness", -5)
-						end
-						state.Flags = state.Flags or {}
-						state.Flags.prolonged_illness = true
-						if state.AddFeed then state:AddFeed("🤒 This is lasting longer than expected. Worry setting in.") end
-					end
-				end,
-			},
-		{ text = "Push through it", effects = { Health = -3, Happiness = -2, Smarts = 1 }, feedText = "🤒 Working sick. Spreading germs. Delayed recovery." },
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Children under 18 shouldn't pay for medical care - parents pay!
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		{ 
-			text = "Go to doctor ($50)", 
-			effects = { Health = 3 }, 
-			feedText = "🤒 Got proper treatment. Meds helping.", 
-			eligibility = function(state) 
-				local age = state.Age or 0
-				if age < 18 then return true, nil end -- Kids don't pay
-				return (state.Money or 0) >= 50, "💸 Need $50 for doctor" 
-			end,
-			onResolve = function(state)
-				local age = state.Age or 0
-				if age >= 18 then
-					state.Money = math.max(0, (state.Money or 0) - 50) -- Adults pay
-				end
-				-- Kids: parents pay, no cost deducted
-			end,
-		},
-		},
+		-- CRITICAL: Random illness severity - dynamic choices for royalty
+		choices = function(state)
+			local flags = state.Flags or {}
+			local isRoyal = flags.is_royalty or flags.born_royal
+			
+			if isRoyal then
+				-- Royalty gets royal physician care immediately
+				return {
+					{
+						text = "Let the royal physician treat you",
+						effects = { Health = 5, Happiness = 3 },
+						feedText = "👑🏥 The royal physician provides immediate treatment with the finest medicines. Quick recovery!",
+						onResolve = function(s)
+							if s.AddFeed then s:AddFeed("👑🏥 The royal physician provides excellent care. Recovery is swift with the best treatment available.") end
+						end,
+					},
+					{ text = "Rest in the royal chambers", effects = { Health = 2, Happiness = 2 }, feedText = "👑🤒 Bed rest in luxury. Servants attend to your every need." },
+					{ text = "Continue royal duties despite illness", effects = { Health = -3, Happiness = -2 }, feedText = "👑🤒 The realm needs you. Pushed through despite feeling terrible." },
+				}
+			else
+				return {
+					{
+						text = "Rest and recover",
+						effects = {},
+						feedText = "Taking it easy...",
+						onResolve = function(s)
+							local health = (s.Stats and s.Stats.Health) or 50
+							local roll = math.random()
+							local recoveryChance = 0.40 + (health / 150)
+							
+							if roll < recoveryChance then
+								if s.ModifyStat then
+									s:ModifyStat("Health", 2)
+									s:ModifyStat("Happiness", 3)
+								end
+								if s.AddFeed then s:AddFeed("🤒 Quick recovery! Back on your feet!") end
+							elseif roll < 0.85 then
+								if s.ModifyStat then
+									s:ModifyStat("Health", -2)
+									s:ModifyStat("Happiness", -3)
+								end
+								if s.AddFeed then s:AddFeed("🤒 Rough few days but getting better.") end
+							else
+								if s.ModifyStat then
+									s:ModifyStat("Health", -5)
+									s:ModifyStat("Happiness", -5)
+								end
+								s.Flags = s.Flags or {}
+								s.Flags.prolonged_illness = true
+								if s.AddFeed then s:AddFeed("🤒 This is lasting longer than expected. Worry setting in.") end
+							end
+						end,
+					},
+					{ text = "Push through it", effects = { Health = -3, Happiness = -2, Smarts = 1 }, feedText = "🤒 Working sick. Spreading germs. Delayed recovery." },
+					-- CRITICAL FIX: Children under 18 shouldn't pay for medical care - parents pay!
+					{ 
+						text = "Go to doctor ($50)", 
+						effects = { Health = 3 }, 
+						feedText = "🤒 Got proper treatment. Meds helping.", 
+						eligibility = function(s) 
+							local age = s.Age or 0
+							if age < 18 then return true, nil end -- Kids don't pay
+							return (s.Money or 0) >= 50, "💸 Need $50 for doctor" 
+						end,
+						onResolve = function(s)
+							local age = s.Age or 0
+							if age >= 18 then
+								s.Money = math.max(0, (s.Money or 0) - 50) -- Adults pay
+							end
+							-- Kids: parents pay, no cost deducted
+						end,
+					},
+				}
+			end
+		end,
 	},
 	{
 		id = "health_injury_accident",
@@ -223,9 +259,24 @@ HealthEvents.events = {
 	},
 	{
 		id = "health_doctor_checkup",
-		title = "Doctor Visit",
+		title = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "Royal Physician Visit"
+			end
+			return "Doctor Visit"
+		end,
 		emoji = "🏥",
-		text = "Time for a health checkup!",
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "The royal physician has arrived for your annual wellness examination. The best medical care available awaits you."
+			elseif (state.Money or 0) >= 500000 then
+				return "Your concierge doctor is ready for your annual checkup. Premium healthcare at its finest."
+			else
+				return "Time for a health checkup!"
+			end
+		end,
 		-- CRITICAL FIX: Added text variations for more realistic doctor visits!
 		textVariants = {
 			"Your annual physical is due. Time to see what the doctor finds.",
@@ -235,7 +286,13 @@ HealthEvents.events = {
 			"Work requires an annual physical. Here we go.",
 			"Haven't seen a doctor in a while. Probably should check in.",
 		},
-		question = "What do the results show?",
+		question = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "What does the royal physician report?"
+			end
+			return "What do the results show?"
+		end,
 		minAge = 18, maxAge = 100,
 		baseChance = 0.455,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam

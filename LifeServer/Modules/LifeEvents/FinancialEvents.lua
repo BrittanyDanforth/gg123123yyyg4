@@ -101,6 +101,34 @@ FinancialEvents.events = {
 		tags = { "side_hustle", "income", "work" },
 		blockedByFlags = { in_prison = true, incarcerated = true }, -- CRITICAL FIX #326: Can't do side hustles from prison
 		
+		-- CRITICAL FIX: Royalty and wealthy people don't need side hustles!
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			local money = state.Money or 0
+			
+			-- Royalty doesn't need side hustles - they have royal income!
+			if flags.is_royalty or flags.born_royal or flags.is_royal or flags.royal_by_marriage then
+				return false, "Royalty has royal income"
+			end
+			
+			-- Very wealthy people don't need side hustles
+			if money >= 500000 then
+				return false, "Already wealthy - no need for side hustles"
+			end
+			
+			-- Famous people get endorsement deals instead
+			if (state.Fame or 0) >= 50 then
+				return false, "Famous people don't need side hustles"
+			end
+			
+			-- Mafia members have their own income streams
+			if flags.in_mob or flags.mafia_member or flags.mob_boss then
+				return false, "Has other income sources"
+			end
+			
+			return true
+		end,
+		
 		choices = {
 			{
 				text = "Gig economy work (delivery/rideshare)",
@@ -230,6 +258,18 @@ FinancialEvents.events = {
 		
 		eligibility = function(state)
 			local money = state.Money or 0
+			local flags = state.Flags or {}
+			
+			-- CRITICAL FIX: Royalty has staff to handle expenses - no stress!
+			if flags.is_royalty or flags.born_royal or flags.is_royal then
+				return false, "Royalty has staff for expenses"
+			end
+			
+			-- Wealthy people can easily afford any expense without stress
+			if money >= 100000 then
+				return false, "Wealthy enough to not stress about expenses"
+			end
+			
 			if money < 50 then
 				return false, "Already broke"
 			end
@@ -712,10 +752,22 @@ FinancialEvents.events = {
 		-- CRITICAL FIX: Only trigger if player has SOME debt or could plausibly have debt
 		eligibility = function(state)
 			local flags = state.Flags or {}
+			local money = state.Money or 0
+			
+			-- CRITICAL FIX: Royalty doesn't get debt notices - they have royal treasury!
+			if flags.is_royalty or flags.born_royal or flags.is_royal or flags.royal_by_marriage then
+				return false, "Royalty has royal treasury"
+			end
+			
+			-- Wealthy people don't get debt notices
+			if money >= 200000 then
+				return false, "Too wealthy for debt problems"
+			end
+			
 			-- Trigger if: has student loans, has credit card debt, has medical debt, went to college, or has low money
 			if flags.has_student_loans or flags.student_loans or flags.credit_card_debt or 
 			   flags.medical_debt or flags.in_debt or flags.went_to_college or flags.attended_college or
-			   (state.Money or 0) < 500 then
+			   money < 500 then
 				return true
 			end
 			-- Also trigger randomly for adults who might have accumulated debt
@@ -980,7 +1032,19 @@ FinancialEvents.events = {
 		
 		eligibility = function(state)
 			local money = state.Money or 0
-			local inDebt = state.Flags and state.Flags.in_debt
+			local flags = state.Flags or {}
+			local inDebt = flags.in_debt
+			
+			-- CRITICAL FIX: Royalty NEVER faces bankruptcy - royal treasury!
+			if flags.is_royalty or flags.born_royal or flags.is_royal or flags.royal_by_marriage then
+				return false, "Royalty can't go bankrupt"
+			end
+			
+			-- Famous wealthy people have other options
+			if (state.Fame or 0) >= 50 and money >= 10000 then
+				return false, "Famous with options"
+			end
+			
 			if money < 100 or inDebt then
 				return true
 			end
@@ -1271,10 +1335,36 @@ FinancialEvents.events = {
 	-- ══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "fin_tax_season",
-		title = "Tax Season",
+		title = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "Royal Financial Report"
+			end
+			return "Tax Season"
+		end,
 		emoji = "📋",
-		text = "It's tax season! Time to file!",
-		question = "How do you approach taxes?",
+		text = function(state)
+			local flags = state.Flags or {}
+			local money = state.Money or 0
+			
+			if flags.is_royalty or flags.born_royal then
+				return "The royal accountants are preparing the annual financial statements. They handle everything, but you should be aware of the realm's financial health."
+			elseif money >= 500000 then
+				return "Your accountant called - time to file taxes. With your income level, they're handling the complexity."
+			else
+				return "It's tax season! Time to file!"
+			end
+		end,
+		question = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "How do you want to be informed?"
+			elseif (state.Money or 0) >= 500000 then
+				return "Any special instructions for your accountant?"
+			else
+				return "How do you approach taxes?"
+			end
+		end,
 		minAge = 18, maxAge = 90,
 		baseChance = 0.555,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
@@ -1283,8 +1373,27 @@ FinancialEvents.events = {
 		category = "finance",
 		tags = { "taxes", "IRS", "filing" },
 		
-		-- CRITICAL: Random tax outcome
-		choices = {
+		-- CRITICAL: Dynamic choices based on status
+		choices = function(state)
+			local flags = state.Flags or {}
+			local money = state.Money or 0
+			local isRoyal = flags.is_royalty or flags.born_royal
+			local isWealthy = money >= 500000
+			
+			if isRoyal then
+				return {
+					{ text = "Let the royal accountants handle everything", effects = { Happiness = 5 }, feedText = "📋 The royal treasury team manages all financial matters seamlessly." },
+					{ text = "Review the financial summary", effects = { Smarts = 3, Happiness = 2 }, feedText = "📋 A wise royal understands the realm's finances. Good governance!" },
+					{ text = "Increase charitable donations", effects = { Happiness = 8, Money = -10000 }, feedText = "📋 Your generosity will be appreciated by the people!", eligibility = function(s) return (s.Money or 0) >= 10000, "Need funds to donate" end },
+				}
+			elseif isWealthy then
+				return {
+					{ text = "Let your accountant handle it", effects = { Money = -500, Happiness = 3 }, feedText = "📋 That's what you pay them for! Stress-free tax season.", eligibility = function(s) return (s.Money or 0) >= 500, "Need $500 for accountant" end },
+					{ text = "Review their strategy", effects = { Smarts = 2, Happiness = 2 }, feedText = "📋 Good to know where your money is going. Tax optimization complete." },
+					{ text = "Maximize charitable deductions", effects = { Happiness = 5, Money = -5000 }, feedText = "📋 Doing good while reducing taxes. Everyone wins!", eligibility = function(s) return (s.Money or 0) >= 5000, "Need $5000 to donate" end },
+				}
+			else
+				return {
 			{
 				text = "File yourself",
 				effects = { Smarts = 2 },
@@ -1332,7 +1441,9 @@ FinancialEvents.events = {
 				end,
 			},
 			{ text = "File late/extension", effects = { Happiness = -2 }, feedText = "📋 Procrastinated. Extension filed. Get it together." },
-		},
+				}
+			end
+		end,
 	},
 	{
 		id = "fin_audit",
@@ -1430,6 +1541,12 @@ FinancialEvents.events = {
 		eligibility = function(state)
 			local flags = state.Flags or {}
 			local age = state.Age or 25
+			local money = state.Money or 0
+			
+			-- CRITICAL FIX: Royalty has palaces! They don't need housing suggestions!
+			if flags.is_royalty or flags.born_royal or flags.is_royal or flags.royal_by_marriage then
+				return false, "Royalty has palaces"
+			end
 			
 			-- Skip if already owns home
 			if flags.homeowner or flags.has_house or flags.owns_property then return false end
@@ -1443,7 +1560,6 @@ FinancialEvents.events = {
 			if flags.homeless then return false end
 			
 			-- Only trigger if player has money to do something about it
-			local money = state.Money or 0
 			return age >= 25 and money > 1000
 		end,
 		
@@ -1538,6 +1654,12 @@ FinancialEvents.events = {
 	eligibility = function(state)
 		local flags = state.Flags or {}
 		local housing = state.HousingState or {}
+		
+		-- CRITICAL FIX: Royalty doesn't pay rent - they live in palaces!
+		if flags.is_royalty or flags.born_royal or flags.is_royal or flags.royal_by_marriage then
+			return false, "Royalty lives in palaces"
+		end
+		
 		-- Must be renting AND not living with family
 		if flags.lives_with_parents or flags.living_with_family or flags.boomerang_kid then
 			return false, "Live with family - no rent"

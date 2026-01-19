@@ -1465,22 +1465,42 @@ AdultExpanded.events = {
 	},
 	{
 		id = "adult_having_children",
-		title = "Children Discussion",
+		title = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "Royal Succession"
+			end
+			return "Children Discussion"
+		end,
 		emoji = "👶",
-		text = "The question of having children comes up with your partner.",
-		question = "What are your thoughts on kids?",
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Dynamic text for royalty vs commoners
+		-- Royalty faces pressure to produce heirs for succession!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "The question of royal succession weighs heavily. Your family and the nation expect an heir to continue the dynasty. This isn't just about personal choice - it's about duty to the crown."
+			end
+			return "The question of having children comes up with your partner."
+		end,
+		question = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "What about an heir to the throne?"
+			end
+			return "What are your thoughts on kids?"
+		end,
 		minAge = 25, maxAge = 45,
 		baseChance = 0.3,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		cooldown = 4,
 		stage = STAGE,
 		ageBand = "adult",
 		category = "family",
 		tags = { "children", "family", "future" },
-		-- CRITICAL FIX: Must have a partner to discuss having children!
 		requiresFlags = { has_partner = true },
 		blockedByFlags = { single = true, recently_single = true, divorced = true },
 		
-		-- CRITICAL FIX: Double-check with eligibility
 		eligibility = function(state)
 			local flags = state.Flags or {}
 			if not (flags.has_partner or flags.married or flags.engaged or flags.dating or flags.committed_relationship) then
@@ -1489,29 +1509,72 @@ AdultExpanded.events = {
 			return true
 		end,
 		
-		choices = {
-			{ text = "Definitely want kids", effects = { Happiness = 3 }, setFlags = { wants_kids = true }, feedText = "Can't wait to be a parent. It's the dream." },
-			{ text = "Definitely don't want kids", effects = { Happiness = 4 }, setFlags = { childfree = true }, feedText = "Kid-free life is the life for you. No regrets." },
-			{ text = "On the fence about it", effects = { Happiness = -2 }, setFlags = { undecided_kids = true }, feedText = "Pros and cons. Huge decision. Not ready to decide." },
-			{ text = "Want them but can't afford them", effects = { Happiness = -5 }, setFlags = { wants_kids_broke = true }, feedText = "Kids are expensive. Maybe someday..." },
-			{ text = "Trying but struggling", effects = { Happiness = -6 }, setFlags = { fertility_struggle = true }, feedText = "The journey is harder than expected. Emotionally draining." },
-		},
+		-- CRITICAL FIX: Dynamic choices for royalty
+		choices = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return {
+					{ index = 1, text = "An heir is essential - start trying immediately", effects = { Happiness = 3 }, royaltyEffect = { popularity = 5 }, setFlags = { wants_heir = true, trying_for_baby = true }, feedText = "The dynasty must continue. This is your duty." },
+					{ index = 2, text = "When the time is right - don't rush", effects = { Happiness = 4 }, setFlags = { patient_royal = true }, feedText = "You'll produce an heir when you're ready. The crown can wait." },
+					{ index = 3, text = "Considering adoption - any heir is valid", effects = { Happiness = 5, Smarts = 3 }, royaltyEffect = { popularity = -5 }, setFlags = { considering_adoption = true }, feedText = "Some may object, but adopted children can inherit. Progressive stance." },
+					{ index = 4, text = "My sibling can continue the line", effects = { Happiness = 6 }, royaltyEffect = { popularity = -3 }, setFlags = { no_heir_intended = true }, feedText = "You'll pass succession to your siblings. Controversial but liberating." },
+				}
+			else
+				return {
+					{ index = 1, text = "Definitely want kids", effects = { Happiness = 3 }, setFlags = { wants_kids = true }, feedText = "Can't wait to be a parent. It's the dream." },
+					{ index = 2, text = "Definitely don't want kids", effects = { Happiness = 4 }, setFlags = { childfree = true }, feedText = "Kid-free life is the life for you. No regrets." },
+					{ index = 3, text = "On the fence about it", effects = { Happiness = -2 }, setFlags = { undecided_kids = true }, feedText = "Pros and cons. Huge decision. Not ready to decide." },
+					{ index = 4, text = "Want them but can't afford them", effects = { Happiness = -5 }, setFlags = { wants_kids_broke = true }, feedText = "Kids are expensive. Maybe someday..." },
+					{ index = 5, text = "Trying but struggling", effects = { Happiness = -6 }, setFlags = { fertility_struggle = true }, feedText = "The journey is harder than expected. Emotionally draining." },
+				}
+			end
+		end,
 	},
 	{
 		id = "adult_home_ownership",
-		title = "Homeownership Dream",
+		title = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "Royal Estate Matters"
+			end
+			return "Homeownership Dream"
+		end,
 		emoji = "🏡",
-		text = "Thinking about buying a home.",
-		question = "What's your housing situation?",
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Dynamic text for royalty vs commoners
+		-- Royalty already lives in palaces and considers acquiring additional estates!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "As a royal, your housing situation is... unique. You have access to palaces, country estates, and royal residences. But you've been thinking about acquiring a private retreat of your own."
+			end
+			return "Thinking about buying a home."
+		end,
+		question = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "Consider a private estate?"
+			end
+			return "What's your housing situation?"
+		end,
 		minAge = 25, maxAge = 50,
 		baseChance = 0.455,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		cooldown = 4,
 		stage = STAGE,
 		ageBand = "adult",
 		category = "finance",
 		tags = { "home", "property", "money" },
 		
+		-- CRITICAL FIX: Royalty doesn't need down payment!
 		eligibility = function(state)
+			local flags = state.Flags or {}
+			
+			-- Royalty always has money for property
+			if flags.is_royalty or flags.born_royal then
+				return true
+			end
+			
 			local money = state.Money or 0
 			if money < 2000 then
 				return false, "Not enough for a down payment"
