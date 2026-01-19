@@ -5636,14 +5636,14 @@ local BITLIFE_GREEN = Color3.fromRGB(76, 217, 100)
 -- Current version/update info
 local CURRENT_VERSION = "1.4.0"
 local UPDATES_TEXT = [[
-🎉 What's New in v1.4:
+🎉 What's New in v1.4 - PLAYER FEEDBACK UPDATE!
 
-✅ Fixed Story Paths - clear "ACTIVE" indicator & can't start multiple!
-✅ Fixed Royalty graduation - no more duplicate events!
-✅ Fixed royal driving training - now properly gives license!
-✅ Fixed God Mode - can now be Royalty + Mafia + Celebrity!
-✅ Fixed game crash on age up (function index error)
-✅ Improved royal activities - age limits & better flag checks!
+✅ Story Paths - clear "ACTIVE" badge & can't start multiple!
+✅ Royalty gets personalized events (no more side hustles/chores!)
+✅ Fixed education flow - graduation & college work properly now!
+✅ Fixed 25+ event bugs - relationships, saving, progression!
+✅ Major crash fixes - game no longer breaks on age up!
+✅ THANK YOU for all the feedback - keep it coming! 💜
 
 ━━━━━━━━━━━━━━━━━━━━━━
 📣 SUBMIT FEEDBACK PLEASE!
