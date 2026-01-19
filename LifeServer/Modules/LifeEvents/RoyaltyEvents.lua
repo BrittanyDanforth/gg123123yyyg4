@@ -3711,7 +3711,26 @@ function RoyaltyEvents.updateRoyalTitle(lifeState)
 	local age = lifeState.Age or 0
 	local line = royalState.lineOfSuccession or 99
 	
-	-- Find appropriate title
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Handle consorts (people who married INTO royalty)
+	-- User bug: "I married royalty but my title never changes"
+	-- Consorts (lineOfSuccession = 99) need special title handling
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if royalState.marriedIntoRoyalty or line >= 99 then
+		-- Check if spouse is monarch - if so, player becomes King/Queen Consort
+		local partner = lifeState.Relationships and (lifeState.Relationships.spouse or lifeState.Relationships.partner)
+		if partner and partner.isMonarch then
+			royalState.title = (gender == "male") and "King Consort" or "Queen Consort"
+			return royalState.title
+		end
+		-- Otherwise, consort title based on who they married
+		if royalState.title == nil or royalState.title == "" then
+			royalState.title = (gender == "male") and "Prince Consort" or "Princess Consort"
+		end
+		return royalState.title
+	end
+	
+	-- Find appropriate title for born royals
 	for _, rank in ipairs(progression) do
 		if line <= rank.lineOfSuccession and age >= rank.ageMin then
 			royalState.title = rank.title

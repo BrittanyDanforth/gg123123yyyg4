@@ -15709,18 +15709,16 @@ function LifeBackend:handleAgeUp(player)
 			end
 		end
 		
-		-- CRITICAL FIX #10: Check for throne succession (become monarch if next in line)
-		if state.RoyalState.lineOfSuccession == 1 and not state.RoyalState.isMonarch then
-			-- 3% chance per year the monarch passes and you inherit
-			if state.Age >= 25 and RANDOM:NextNumber() < 0.03 then
-				local success, msg = RoyaltyEvents.becomeMonarch(state)
-				if success then
-					appendFeed(state, msg)
-					state.Flags.throne_ready = nil
-					state.Flags.became_monarch = true
-				end
-			end
-		end
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Removed duplicate succession logic!
+		-- User bug: "CORONATION TRIGGERED RANDOMLY / PARENT DIDNT DIE YET"
+		-- The processYearlyRoyalUpdates already handles succession with proper age-based
+		-- death chances and sets throne_ready + parent_monarch_deceased flags.
+		-- DO NOT add another random chance here - it causes race conditions and bypasses
+		-- the event system that gives players the proper coronation experience!
+		-- The coronation EVENT will trigger when throne_ready is set by processYearlyRoyalUpdates.
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- (Removed duplicate 3% chance code that was bypassing the flag system)
 		
 		-- CRITICAL FIX #19: Royal wealth management - allowance/expenses
 		if state.RoyalState.isRoyal then
