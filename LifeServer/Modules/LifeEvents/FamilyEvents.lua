@@ -1076,12 +1076,16 @@ FamilyEvents.events = {
 	category = "health",
 	tags = { "grief", "depression", "mental_health", "loss" },
 	
-	-- CRITICAL: Only show if player recently lost partner/spouse!
+	-- CRITICAL FIX: Only show if player lost PARTNER/SPOUSE - NOT any family member!
+	-- Bug: recently_bereaved was being set for ANY death, causing this to trigger for
+	-- sibling/parent deaths. Event text says "partner" so must check partner-specific flags!
 	eligibility = function(state)
 		local flags = state.Flags or {}
-		-- Must be widowed AND recently bereaved
-		if not flags.widowed and not flags.lost_spouse and not flags.recently_bereaved then
-			return false, "Haven't lost a partner"
+		-- CRITICAL: Must have lost a PARTNER/SPOUSE specifically!
+		-- widowed = spouse died, lost_spouse = partner/spouse died
+		-- Do NOT use recently_bereaved - that triggers on ANY family death!
+		if not flags.widowed and not flags.lost_spouse then
+			return false, "Haven't lost a partner/spouse"
 		end
 		-- Don't show if already diagnosed with depression
 		if flags.diagnosed_depression or flags.grief_depression then
