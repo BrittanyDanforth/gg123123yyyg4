@@ -99,6 +99,10 @@ function LifeState.new(player)
 	-- Flags (story/behavior tracking)
 	self.Flags = {}
 	
+	-- CRITICAL FIX: Activity cooldown tracking for repeatable activities
+	-- User bug: "Add cooldown validation for repeatable activities"
+	self.ActivityHistory = {}
+	
 	-- CRITICAL FIX: Pet data for pet lifecycle tracking
 	self.PetData = {}
 	
@@ -3512,6 +3516,247 @@ function LifeState:CreatePartner(partnerData)
 	self.Flags.dating = true
 	
 	return partner
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Safe relationship access with error handling
+-- User bug: "Add proper error handling for missing relationships"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeState:GetRelationshipSafe(relId)
+	if not self.Relationships then
+		return nil, "No relationships exist"
+	end
+	
+	local rel = self.Relationships[relId]
+	if not rel then
+		-- Try to find by name or role
+		for id, r in pairs(self.Relationships) do
+			if type(r) == "table" then
+				if r.name == relId or r.role == relId then
+					return r, nil
+				end
+			end
+		end
+		return nil, string.format("Relationship '%s' not found", tostring(relId))
+	end
+	
+	return rel, nil
+end
+
+function LifeState:ModifyRelationship(relId, delta, reason)
+	local rel, err = self:GetRelationshipSafe(relId)
+	if not rel then
+		return false, err
+	end
+	
+	if type(rel) ~= "table" then
+		return false, "Invalid relationship data"
+	end
+	
+	-- Apply the delta
+	local oldValue = rel.relationship or 50
+	rel.relationship = math.max(0, math.min(100, oldValue + delta))
+	
+	-- Track the change
+	rel.lastChangeReason = reason or "interaction"
+	rel.lastChangeAge = self.Age
+	
+	-- Check for relationship status changes
+	if rel.relationship >= 90 and not rel.bestFriend and rel.type == "friend" then
+		rel.bestFriend = true
+		self.Flags = self.Flags or {}
+		self.Flags.has_best_friend = true
+	elseif rel.relationship <= 10 and rel.type == "friend" then
+		-- Friend became enemy
+		rel.type = "enemy"
+		rel.role = "Former Friend"
+	end
+	
+	return true, rel.relationship
+end
+
+function LifeState:GetAllRelationshipsByType(relType)
+	local results = {}
+	if not self.Relationships then return results end
+	
+	for id, rel in pairs(self.Relationships) do
+		if type(rel) == "table" then
+			local matchType = (rel.type or ""):lower() == (relType or ""):lower()
+			local matchRole = (rel.role or ""):lower():find((relType or ""):lower())
+			if matchType or matchRole then
+				table.insert(results, rel)
+			end
+		end
+	end
+	
+	return results
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Generate feed messages for important events
+-- User bug: "Add missing feed messages for important events"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeState:GenerateFeedMessage(eventType, data)
+	data = data or {}
+	local messages = {
+		-- Relationship events
+		new_partner = string.format("💕 You started dating %s!", data.name or "someone special"),
+		breakup = string.format("💔 You and %s broke up.", data.name or "your partner"),
+		marriage = string.format("💒 You married %s!", data.name or "the love of your life"),
+		divorce = string.format("📜 You divorced %s.", data.name or "your spouse"),
+		child_born = string.format("👶 Welcome to the world, %s!", data.name or "your baby"),
+		
+		-- Career events
+		got_job = string.format("💼 You got hired as a %s at %s!", data.job or "employee", data.company or "a company"),
+		fired = "📦 You were fired from your job.",
+		quit_job = "👋 You quit your job.",
+		promotion = string.format("🎉 Promoted to %s!", data.title or "a new position"),
+		raise = string.format("💰 You got a raise! New salary: %s", data.salary or "more money"),
+		
+		-- Education events
+		graduated = string.format("🎓 You graduated from %s!", data.school or "school"),
+		enrolled = string.format("📚 You enrolled at %s!", data.school or "school"),
+		dropped_out = "📕 You dropped out of school.",
+		
+		-- Major life events
+		moved = string.format("🏠 You moved to %s!", data.location or "a new place"),
+		bought_house = string.format("🏡 You bought a %s!", data.property or "new home"),
+		bought_car = string.format("🚗 You bought a %s!", data.vehicle or "new car"),
+		had_accident = "🚑 You were in an accident!",
+		got_sick = string.format("🤒 You were diagnosed with %s.", data.illness or "an illness"),
+		recovered = "💪 You made a full recovery!",
+		
+		-- Financial events
+		won_lottery = string.format("🎰 You won %s in the lottery!", data.amount or "money"),
+		inheritance = string.format("📜 You inherited %s from %s.", data.amount or "money", data.from or "a relative"),
+		went_broke = "💸 You went bankrupt.",
+		
+		-- Legal events
+		arrested = string.format("🚔 You were arrested for %s.", data.crime or "a crime"),
+		released = "🆓 You were released from prison!",
+		
+		-- Pet events
+		got_pet = string.format("🐾 You adopted %s, a %s!", data.name or "a pet", data.species or "pet"),
+		pet_died = string.format("🌈 %s crossed the rainbow bridge.", data.name or "Your pet"),
+	}
+	
+	return messages[eventType] or ""
+end
+
+function LifeState:AddImportantFeed(eventType, data)
+	local message = self:GenerateFeedMessage(eventType, data)
+	if message and message ~= "" then
+		self:AddFeed(message)
+		
+		-- Also log in year log for summary
+		self.YearLog = self.YearLog or {}
+		table.insert(self.YearLog, {
+			type = eventType,
+			message = message,
+			age = self.Age,
+			data = data,
+		})
+	end
+	return self
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Activity cooldown validation for repeatable activities
+-- User bug: "Add cooldown validation for repeatable activities"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeState:CanDoActivity(activityId, cooldownYears)
+	self.ActivityHistory = self.ActivityHistory or {}
+	
+	-- No cooldown specified = can always do it
+	if not cooldownYears or cooldownYears <= 0 then
+		return true
+	end
+	
+	local lastDone = self.ActivityHistory[activityId]
+	if not lastDone then
+		return true  -- Never done before
+	end
+	
+	local yearsSinceLast = (self.Age or 0) - (lastDone.age or 0)
+	if yearsSinceLast >= cooldownYears then
+		return true
+	end
+	
+	return false, string.format("You need to wait %d more year(s) before doing this again.", cooldownYears - yearsSinceLast)
+end
+
+function LifeState:RecordActivity(activityId)
+	self.ActivityHistory = self.ActivityHistory or {}
+	
+	self.ActivityHistory[activityId] = {
+		age = self.Age or 0,
+		year = self.Year or 2025,
+		count = (self.ActivityHistory[activityId] and self.ActivityHistory[activityId].count or 0) + 1,
+	}
+	
+	return self
+end
+
+function LifeState:GetActivityCount(activityId)
+	self.ActivityHistory = self.ActivityHistory or {}
+	local record = self.ActivityHistory[activityId]
+	return record and record.count or 0
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Education progress reset when dropping out or starting new program
+-- User bug: "Fix education progress not resetting properly"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeState:ResetEducationProgress()
+	if not self.EducationData then return self end
+	
+	-- Preserve debt if any
+	local existingDebt = self.EducationData.Debt or 0
+	
+	-- Reset education tracking
+	self.EducationData.Status = nil
+	self.EducationData.Progress = 0
+	self.EducationData.Year = 0
+	self.EducationData.GPA = nil
+	self.EducationData.CreditsEarned = 0
+	self.EducationData.Institution = nil
+	self.EducationData.Level = nil
+	
+	-- Keep the debt
+	self.EducationData.Debt = existingDebt
+	
+	-- Clear enrollment flags but keep completion flags
+	self.Flags = self.Flags or {}
+	self.Flags.in_school = nil
+	self.Flags.in_college = nil
+	self.Flags.college_student = nil
+	self.Flags.enrolled_college = nil
+	self.Flags.college_bound = nil
+	
+	return self
+end
+
+function LifeState:DropOutOfEducation(reason)
+	if not self.EducationData or self.EducationData.Status ~= "enrolled" then
+		return false, "Not currently enrolled"
+	end
+	
+	local level = self.EducationData.Level or "unknown"
+	local institution = self.EducationData.Institution or "school"
+	
+	-- Mark as dropped out
+	self.EducationData.Status = "dropped_out"
+	self.Flags = self.Flags or {}
+	self.Flags["dropped_out_" .. level] = true
+	self.Flags.dropout = true
+	
+	-- Reset progress
+	self:ResetEducationProgress()
+	
+	-- Generate feed message
+	self:AddImportantFeed("dropped_out", { school = institution, reason = reason })
+	
+	return true
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
