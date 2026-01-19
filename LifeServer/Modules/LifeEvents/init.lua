@@ -3622,6 +3622,66 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #MIL-BASE: REGULAR MILITARY PERSONNEL GET MILITARY EVENTS!
+	-- BUG: Only deployed/at-war soldiers were getting military events.
+	-- Regular enlisted soldiers had NO guaranteed military event check!
+	-- FIX: Add 70% chance for ANY military personnel to get military events.
+	-- NEW SOLDIERS (first 3 years): 90% chance to get military events!
+	-- This ensures soldiers get training, PT tests, promotions, barracks life, etc.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Check how long player has been in military
+	local militaryYears = flags.military_years or 0
+	local isNewSoldier = militaryYears < 3 or (not flags.basic_training_complete)
+	
+	-- NEW SOLDIERS get 90% chance, veterans get 70% chance for military events
+	local militaryEventChance = isNewSoldier and 0.90 or 0.70
+	
+	if isMilitary and not isDeployed and not isAtWar and RANDOM_LOCAL:NextNumber() < militaryEventChance then
+		local militaryEvents = EventsByCategory["career_military"] or {}
+		local eligibleMilitaryEvents = {}
+		local priorityEvents = {} -- For high-weight early career events
+		
+		for _, event in ipairs(militaryEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					-- Prioritize high-weight events for new soldiers
+					if event.weight and event.weight >= 80 then
+						table.insert(priorityEvents, event)
+					else
+						table.insert(eligibleMilitaryEvents, event)
+					end
+				end
+			end
+		end
+		
+		-- NEW SOLDIERS: Prioritize basic training and early career events!
+		if isNewSoldier and #priorityEvents > 0 then
+			local chosenEvent = priorityEvents[RANDOM_LOCAL:NextInteger(1, #priorityEvents)]
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			-- Increment military years
+			flags.military_years = (flags.military_years or 0) + 1
+			return selectedEvents -- Priority military event for new soldier
+		end
+		
+		if #eligibleMilitaryEvents > 0 then
+			local chosenEvent = eligibleMilitaryEvents[RANDOM_LOCAL:NextInteger(1, #eligibleMilitaryEvents)]
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			-- Increment military years
+			flags.military_years = (flags.military_years or 0) + 1
+			return selectedEvents -- Military career event for active duty soldier
+		end
+	end
+	
+	-- Track military service years even if no event triggered
+	if isMilitary then
+		flags.military_years = (flags.military_years or 0) + 1
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #NBA-2: NBA players get NBA career events frequently
 	-- When you're in the NBA, your career should be the focus of your life!
 	-- ═══════════════════════════════════════════════════════════════════════════════

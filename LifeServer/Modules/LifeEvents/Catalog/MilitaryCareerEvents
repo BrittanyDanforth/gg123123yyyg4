@@ -291,6 +291,193 @@ end
 
 MilitaryCareerEvents.events = {
 	-- ══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: GUARANTEED EARLY MILITARY EVENTS
+	-- These MUST fire for new soldiers! High weight, no baseChance = guaranteed!
+	-- User complaint: "NO MILITARY POPUPS BUT IM MILITARY????"
+	-- ══════════════════════════════════════════════════════════════════════════════
+	
+	{
+		id = "mil_basic_training",
+		title = "🎖️ BASIC TRAINING",
+		emoji = "🎖️",
+		text = function(state)
+			local branch = (state.Flags and state.Flags.military_branch) or "Army"
+			return "Welcome to Basic Training, recruit! For the next 10 weeks, you'll be transformed from a civilian into a soldier. Drill sergeants will push you to your absolute limits."
+		end,
+		category = "career_military",
+		weight = 100, -- MAXIMUM weight - always selected first!
+		minAge = 18, maxAge = 35,
+		-- NO baseChance = guaranteed to trigger!
+		cooldown = 0, -- Can fire immediately
+		oneTime = true, -- Only once per life
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true, basic_training_complete = true },
+		
+		choices = {
+			{
+				text = "💪 Push through every obstacle",
+				effects = { Health = 10 },
+				feedText = "Giving 110%...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					state.Flags = state.Flags or {}
+					state.Flags.basic_training_complete = true
+					state.Flags.soldier = true
+					
+					if roll <= 30 then
+						state:ModifyStat("Happiness", 15)
+						state:ModifyStat("Health", 10)
+						state.Flags.honor_graduate = true
+						state:AddFeed("🎖️ HONOR GRADUATE! Top of your class! Drill sergeants respect you. Your military career is off to an AMAZING start!")
+					elseif roll <= 70 then
+						state:ModifyStat("Happiness", 8)
+						state:ModifyStat("Health", 5)
+						state:AddFeed("🎖️ GRADUATED BASIC! You're officially a soldier. The transformation is complete. Ready for duty!")
+					else
+						state:ModifyStat("Happiness", 3)
+						state:AddFeed("🎖️ Scraped through basic training. It was brutal but you made it. You're a soldier now!")
+					end
+				end,
+			},
+			{
+				text = "😤 Just survive it",
+				effects = { Happiness = -5 },
+				feedText = "Counting down the days...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					state.Flags = state.Flags or {}
+					state.Flags.basic_training_complete = true
+					state.Flags.soldier = true
+					
+					if roll <= 70 then
+						state:AddFeed("🎖️ Basic complete. Nothing special, but you didn't quit. That counts for something.")
+					else
+						state:ModifyStat("Happiness", -10)
+						state.Flags.recycled_trainee = true
+						state:AddFeed("🎖️ Got recycled once for PT failures, but eventually graduated. Extra 4 weeks of hell.")
+					end
+				end,
+			},
+			{
+				text = "❌ This isn't for me - quit",
+				effects = { Happiness = -15 },
+				feedText = "Requesting discharge...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.military_washout = true
+					state.CurrentJob = nil
+					state.Flags.employed = nil
+					state.Flags.has_job = nil
+					state.Flags.is_military = nil
+					state.Flags.in_military = nil
+					state:AddFeed("❌ Entry-level separation. Your military career ended before it really began. Back to civilian life.")
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_first_assignment",
+		title = "📍 First Duty Station",
+		emoji = "📍",
+		text = function(state)
+			local stations = { "Fort Bragg, North Carolina", "Fort Hood, Texas", "Fort Campbell, Kentucky", "Joint Base Lewis-McChord, Washington", "Fort Riley, Kansas", "Camp Pendleton, California", "Naval Station Norfolk, Virginia", "Ramstein Air Base, Germany", "Okinawa, Japan" }
+			local station = stations[math.random(1, #stations)]
+			return "Your orders came in! You're being assigned to " .. station .. ". Time to report to your new unit and start your real military career!"
+		end,
+		category = "career_military",
+		weight = 90, -- High priority
+		minAge = 18, maxAge = 35,
+		cooldown = 0,
+		oneTime = true,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		requiresFlags = { basic_training_complete = true },
+		blockedByFlags = { in_prison = true, first_assignment_complete = true },
+		
+		choices = {
+			{
+				text = "🎒 Report for duty with enthusiasm",
+				effects = { Happiness = 10 },
+				feedText = "New beginnings...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.first_assignment_complete = true
+					state.Flags.active_duty = true
+					state:AddFeed("📍 Checked into your new unit! Met your squad. This is where the real Army begins. Let's do this!")
+				end,
+			},
+			{
+				text = "😬 Show up nervous but ready",
+				effects = { Happiness = 3 },
+				feedText = "Reporting in...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.first_assignment_complete = true
+					state.Flags.active_duty = true
+					state:AddFeed("📍 First day was intimidating but you're settling in. Time to prove yourself to your new unit.")
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_barracks_life",
+		title = "🏠 Barracks Life",
+		emoji = "🏠",
+		text = "Life in the barracks is... interesting. Your roommate snores, the inspections never end, and the chow hall food is questionable. But you're part of something bigger now.",
+		category = "career_military",
+		weight = 60,
+		minAge = 18, maxAge = 30,
+		baseChance = 0.8, -- HIGH chance to fire
+		cooldown = 2,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		requiresFlags = { active_duty = true },
+		blockedByFlags = { in_prison = true, married = true },
+		
+		choices = {
+			{
+				text = "🤝 Bond with your battle buddies",
+				effects = { Happiness = 8 },
+				feedText = "Building brotherhood...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.military_brotherhood = true
+					state:AddFeed("🤝 Your squad is like family now. You'd take a bullet for these guys, and they'd do the same.")
+				end,
+			},
+			{
+				text = "📚 Focus on career advancement",
+				effects = { Smarts = 5 },
+				feedText = "Studying military doctrine...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.promotion_focused = true
+					state:AddFeed("📚 Spent evenings studying for promotion boards. Knowledge is power in the military too.")
+				end,
+			},
+			{
+				text = "🍺 Party on weekends",
+				effects = { Happiness = 5, Health = -3 },
+				feedText = "What happens on pass stays on pass...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 80 then
+						state:AddFeed("🍺 Blew off some steam. Back to the grind Monday morning. Balance is key.")
+					else
+						state:ModifyStat("Happiness", -10)
+						state.Flags = state.Flags or {}
+						state.Flags.article_15 = true
+						state:AddFeed("🍺 Got caught drinking underage / past curfew. Article 15! Pay docked and extra duty. Oops.")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- ══════════════════════════════════════════════════════════════════════════════
 	-- BASIC TRAINING / EARLY MILITARY
 	-- ══════════════════════════════════════════════════════════════════════════════
 	{
