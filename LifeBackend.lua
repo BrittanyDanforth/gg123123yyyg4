@@ -12861,11 +12861,36 @@ function LifeBackend:applyLivingExpenses(state)
 		state.Money = currentMoney - totalExpenses
 		
 		-- CRITICAL FIX #139: Log expenses to YearLog so user sees where money went
+		-- CRITICAL FIX #RENT-1: Made messages more kid-friendly and clear
+		-- User request: "make the rent/living payments more understandable"
 		state.YearLog = state.YearLog or {}
+		
+		-- Create a clearer, more understandable message
+		local expenseText
+		if expenseDescription:find("living with family") then
+			expenseText = string.format("💵 Annual Expenses: $%s (Food, phone, etc. - Parents cover rent!)", formatMoney(totalExpenses))
+		elseif expenseDescription:find("rent and living") then
+			-- Calculate approximate monthly rent for clarity
+			local monthlyRent = math.floor((totalExpenses - 5000) / 12) -- Subtract base living costs
+			if monthlyRent > 0 then
+				expenseText = string.format("🏠 Annual Costs: $%s (Rent ~$%s/month + food, bills)", formatMoney(totalExpenses), formatMoney(monthlyRent))
+			else
+				expenseText = string.format("🏠 Annual Costs: $%s (Rent + food, bills, utilities)", formatMoney(totalExpenses))
+			end
+		elseif expenseDescription:find("college") then
+			expenseText = string.format("🎓 College Expenses: $%s (Dorm, food, books)", formatMoney(totalExpenses))
+		elseif expenseDescription:find("homeowner") then
+			expenseText = string.format("🏡 Homeowner Costs: $%s (Utilities, repairs, taxes)", formatMoney(totalExpenses))
+		elseif expenseDescription:find("homeless") or expenseDescription:find("survival") then
+			expenseText = string.format("🏚️ Survival Costs: $%s (Food, staying warm)", formatMoney(totalExpenses))
+		else
+			expenseText = string.format("💵 Living Expenses: $%s (%s)", formatMoney(totalExpenses), expenseDescription)
+		end
+		
 		table.insert(state.YearLog, {
 			type = "expenses",
 			emoji = "🏠",
-			text = string.format("Paid $%s in %s", formatMoney(totalExpenses), expenseDescription),
+			text = expenseText,
 			amount = -totalExpenses,
 		})
 	else
@@ -12942,11 +12967,25 @@ function LifeBackend:applyLivingExpenses(state)
 		end
 		
 		-- CRITICAL FIX #140: Log when player goes broke
+		-- CRITICAL FIX #RENT-2: Clearer broke message with explanation
 		state.YearLog = state.YearLog or {}
+		
+		-- Create clearer "can't afford" message based on situation
+		local brokeText
+		if expenseDescription:find("rent and living") then
+			brokeText = string.format("💸 CAN'T PAY RENT! Owed $%s but only had $%s. Behind on bills!", formatMoney(totalExpenses), formatMoney(paidAmount))
+		elseif expenseDescription:find("college") then
+			brokeText = string.format("💸 Can't afford college costs ($%s). Struggling to pay tuition!", formatMoney(totalExpenses))
+		elseif expenseDescription:find("homeowner") then
+			brokeText = string.format("💸 Can't afford homeowner costs ($%s). Bills piling up!", formatMoney(totalExpenses))
+		else
+			brokeText = string.format("💸 Couldn't pay all expenses ($%s needed, only had $%s)", formatMoney(totalExpenses), formatMoney(paidAmount))
+		end
+		
 		table.insert(state.YearLog, {
 			type = "expenses",
 			emoji = "💸",
-			text = string.format("Couldn't afford $%s in %s - struggling!", formatMoney(totalExpenses), expenseDescription),
+			text = brokeText,
 			amount = -paidAmount,
 		})
 	end
