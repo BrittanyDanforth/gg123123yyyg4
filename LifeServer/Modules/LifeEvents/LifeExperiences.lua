@@ -880,8 +880,8 @@ LifeExperiences.events = {
 				return "A face from your heist days has spotted you. The past never stays buried for long."
 			elseif flags.burglar or flags.committed_burglary then
 				return "Someone from one of the homes you broke into has recognized you on the street..."
-			elseif flags.drug_dealer or flags.sold_drugs then
-				return "An old customer from your drug dealing days has found you. The streets have long memories."
+			elseif flags.street_dealer or flags.sold_contraband then
+				return "An old customer from your street dealing days has found you. The streets have long memories."
 			elseif flags.assault_conviction or flags.committed_assault then
 				return "Someone you hurt in the past is standing right there. They haven't forgotten."
 			elseif flags.car_thief or flags.stole_car then

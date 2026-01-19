@@ -5545,12 +5545,12 @@ local JobCatalogList = {
 	{ id = "illegal_dealer_street", name = "Street Hustler", company = "The Streets", emoji = "💰", salary = 35000, minAge = 16, requirement = nil, category = "criminal", illegal = true,
 		difficulty = 3, 
 		requiresFlags = { "petty_criminal", "street_smart", "vandal", "shoplifter", "delinquent", "criminal_tendencies", "bully", "troublemaker" }, -- CRITICAL: Need some criminal background
-		grantsFlags = { "street_hustler", "drug_dealer_experience", "criminal_path", "criminal" },
+		grantsFlags = { "street_hustler", "street_dealer_experience", "criminal_path", "criminal" },
 		description = "Entry to crime life - requires history of petty crimes (shoplifting, vandalism, etc.)" },
 	{ id = "illegal_dealer", name = "Illegal Dealer", company = "The Organization", emoji = "💰", salary = 100000, minAge = 20, requirement = nil, category = "criminal", illegal = true,
 		difficulty = 5,
-		requiresFlags = { "street_hustler", "drug_dealer_experience", "criminal_path" }, -- CRITICAL: Must have street hustler experience
-		grantsFlags = { "established_dealer", "drug_network", "criminal_connections" },
+		requiresFlags = { "street_hustler", "street_dealer_experience", "criminal_path" }, -- CRITICAL: Must have street hustler experience
+		grantsFlags = { "established_dealer", "contraband_network", "criminal_connections" },
 		description = "Established dealer - requires street hustler experience" },
 	{ id = "enforcer", name = "Enforcer", company = "Unknown", emoji = "💪", salary = 180000, minAge = 25, requirement = nil, category = "criminal", illegal = true,
 		difficulty = 6, minStats = { Health = 60 },
@@ -7592,7 +7592,7 @@ local CrimeCatalog = {
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- SERIOUS CRIMES
 	-- ═══════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Renamed from "Illegal Dealing" to "Arms Dealing" for TOS compliance (guns not drugs)
+	-- CRITICAL FIX: Renamed from "Illegal Dealing" to "Arms Dealing" for TOS compliance
 	illegal_dealing = { 
 		risk = 55, reward = { 500, 10000 }, jail = { min = 3, max = 10 },
 		name = "Arms Dealing",
@@ -14296,7 +14296,7 @@ function LifeBackend:processAddictions(state)
 	state.Flags = state.Flags or {}
 	state.Stats = state.Stats or {}
 	
-	-- TOS-COMPLIANT lifestyle habits (nothing about drugs, alcohol, or substances!)
+	-- TOS-COMPLIANT lifestyle habits (nothing inappropriate!)
 	local lifestyleHabits = {
 		-- Overeating/junk food habit
 		junk_food_habit = {
@@ -19512,7 +19512,7 @@ function LifeBackend:getJobEligibility(player)
 					bully = "History of aggressive behavior",
 					troublemaker = "Troublemaker reputation",
 					street_hustler = "Street hustling experience",
-					drug_dealer_experience = "Street trading experience",
+					street_dealer_experience = "Street trading experience",
 					criminal_path = "Criminal lifestyle commitment",
 					criminal = "Criminal background",
 					criminal_connections = "Criminal network connections",
@@ -19874,7 +19874,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 				bully = "aggressive behavior history (intimidate others)",
 				troublemaker = "troublemaker reputation (cause problems in your community)",
 				street_hustler = "street hustling experience (work as a street hustler first)",
-				drug_dealer_experience = "street trading experience (sell items on the street)",
+				street_dealer_experience = "street trading experience (sell items on the street)",
 				criminal_path = "criminal lifestyle (commit to a life of crime)",
 				criminal = "criminal background (engage in criminal activities)",
 				criminal_connections = "criminal network (build connections in the underworld)",
@@ -20698,7 +20698,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 	
 	-- Criminal/Underground careers
 	if jobCategory == "crime" or jobCategory == "criminal"
-		or jobIdLower:find("drug") or jobIdLower:find("dealer") or jobIdLower:find("hustler")
+		or jobIdLower:find("contraband") or jobIdLower:find("dealer") or jobIdLower:find("hustler")
 		or jobIdLower:find("thief") or jobIdLower:find("smuggler") then
 		state.Flags.is_criminal = true
 		state.Flags.in_crime = true

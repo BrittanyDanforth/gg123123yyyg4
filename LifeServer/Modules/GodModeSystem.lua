@@ -143,7 +143,7 @@ GodModeSystem.ClearableFlags = {
 		name = "All Addictions",
 		description = "Remove all addictions",
 		category = "health",
-		relatedFlags = { "alcoholic", "drug_addict", "gambling_addict", "nicotine_addict" },
+		relatedFlags = { "alcoholic", "substance_issues", "gambling_addict", "nicotine_addict" },
 	},
 	{
 		key = "debt",
@@ -364,9 +364,9 @@ function GodModeSystem:clearCriminalRecord(lifeState)
 		"on_probation", "on_parole", "warrant", "fugitive", "felon",
 		"sex_offender", "registered_offender",
 		-- Crime types
-		"murderer", "thief", "drug_dealer", "violent_criminal",
+		"murderer", "thief", "street_dealer", "violent_criminal",
 		"assault_conviction", "robbery_conviction", "fraud_conviction",
-		"dui_conviction", "drug_conviction", "theft_conviction",
+		"dui_conviction", "contraband_conviction", "theft_conviction",
 		"burglary_conviction", "arson_conviction", "kidnapping_conviction",
 		-- General criminal flags
 		"in_prison", "jail_time", "prison_time", "incarcerated",
@@ -440,10 +440,10 @@ function GodModeSystem:removeAddictions(lifeState)
 	
 	-- CRITICAL FIX #170: Expanded addiction list to cover all substances
 	local addictionFlags = {
-		-- Substance addictions
+		-- Substance addictions (TOS-safe naming)
 		"alcoholic", "alcohol_addiction", "heavy_drinker",
-		"drug_addict", "cocaine_addiction", "heroin_addiction", "meth_addiction",
-		"pill_addiction", "prescription_addiction", "opioid_addiction",
+		"substance_issues", "substance_addiction", "bad_habits_severe", "habit_addiction",
+		"pill_issues", "prescription_issues", "painkiller_issues",
 		"nicotine_addict", "smoking_addiction", "vaping_addiction",
 		"marijuana_addiction", "weed_addiction",
 		-- Behavioral addictions
@@ -1623,13 +1623,13 @@ function GodModeSystem:getAddictions(lifeState)
 	local addictions = {}
 	local flags = lifeState.Flags or {}
 	
-	-- CRITICAL: Roblox TOS compliant - no explicit drug names
+	-- CRITICAL: Roblox TOS compliant - no explicit substance names
 	local addictionMap = {
 		alcoholic = { name = "Bad Habits", emoji = "🍺", severity = "serious" },
 		alcohol_addiction = { name = "Bad Habits", emoji = "🍺", severity = "serious" },
-		drug_addict = { name = "Substance Issues", emoji = "💊", severity = "critical" },
-		cocaine_addiction = { name = "Substance Issues", emoji = "💊", severity = "critical" },
-		heroin_addiction = { name = "Substance Issues", emoji = "💊", severity = "critical" },
+		substance_issues = { name = "Substance Issues", emoji = "💊", severity = "critical" },
+		substance_addiction = { name = "Substance Issues", emoji = "💊", severity = "critical" },
+		bad_habits_severe = { name = "Substance Issues", emoji = "💊", severity = "critical" },
 		meth_addiction = { name = "Substance Issues", emoji = "💊", severity = "critical" },
 		pill_addiction = { name = "Medication Issues", emoji = "💊", severity = "serious" },
 		opioid_addiction = { name = "Medication Issues", emoji = "💊", severity = "critical" },
@@ -1759,7 +1759,7 @@ function GodModeSystem:resetLife(lifeState)
 		"in_prison", "incarcerated", "in_jail", "on_probation", "on_parole",
 		"criminal_record", "convicted_felon", "fugitive", "warrant",
 		"has_std", "has_cancer", "chronic_illness", "terminal_illness",
-		"alcoholic", "drug_addict", "gambling_addict",
+		"alcoholic", "substance_issues", "gambling_addict",
 		"depressed", "anxious", "stressed", "burned_out",
 		"homeless", "bankrupt", "bad_credit", "in_debt",
 		"fired", "unemployed", "blacklisted",
