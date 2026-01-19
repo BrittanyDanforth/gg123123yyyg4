@@ -599,24 +599,72 @@ function GodModeSystem:maxAllRelationships(lifeState)
 end
 
 -- CRITICAL FIX #179: Add function to resurrect dead family members
+-- User bug: "reviving the family with the god mode gamepass thingie doesn't really bring them back"
+-- Fix: Clear ALL death-related flags and restore relationship status properly
 function GodModeSystem:reviveDeadRelatives(lifeState)
 	if not lifeState.Relationships then
 		return false, "No relationships"
 	end
 	
 	local count = 0
+	local revivedNames = {}
+	
 	for id, rel in pairs(lifeState.Relationships) do
-		if type(rel) == "table" and rel.alive == false then
+		if type(rel) == "table" and (rel.alive == false or rel.deceased == true or rel.dead == true) then
+			-- CRITICAL FIX: Clear ALL death-related flags comprehensively
 			rel.alive = true
+			rel.deceased = nil
+			rel.dead = nil
 			rel.deathAge = nil
 			rel.deathCause = nil
+			rel.deathYear = nil
+			rel.causeOfDeath = nil
+			rel.diedAt = nil
+			rel.passedAway = nil
+			rel.isDeceased = nil
+			rel.isDead = nil
+			
+			-- Restore relationship level to at least 50
 			rel.relationship = math.max(rel.relationship or 50, 50)
+			
+			-- Clear any grief-related flags on the relationship
+			rel.mourning = nil
+			rel.grieving = nil
+			rel.attended_funeral = nil
+			
+			-- Track revived name for feedback
+			if rel.name then
+				table.insert(revivedNames, rel.name)
+			end
+			
 			count = count + 1
 		end
 	end
 	
+	-- CRITICAL FIX: Also clear player's grief flags related to family deaths
+	if lifeState.Flags and count > 0 then
+		lifeState.Flags.parent_died = nil
+		lifeState.Flags.mother_dead = nil
+		lifeState.Flags.father_dead = nil
+		lifeState.Flags.parents_dead = nil
+		lifeState.Flags.both_parents_dead = nil
+		lifeState.Flags.sibling_died = nil
+		lifeState.Flags.child_died = nil
+		lifeState.Flags.spouse_died = nil
+		lifeState.Flags.partner_died = nil
+		lifeState.Flags.grandparent_died = nil
+		lifeState.Flags.pet_died = nil
+		lifeState.Flags.grieving = nil
+		lifeState.Flags.in_mourning = nil
+		lifeState.Flags.lost_loved_one = nil
+	end
+	
 	if count > 0 then
-		return true, string.format("✨ Revived %d deceased family members!", count)
+		local message = string.format("✨ Revived %d deceased family members!", count)
+		if #revivedNames > 0 and #revivedNames <= 5 then
+			message = message .. " (" .. table.concat(revivedNames, ", ") .. ")"
+		end
+		return true, message
 	else
 		return false, "No deceased relatives to revive"
 	end

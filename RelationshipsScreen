@@ -523,19 +523,30 @@ local DoInteraction = getRemote("DoInteraction")
 
 -- Relationship Actions ---------------------------------------------------------
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- FAMILY ACTIONS
+-- CRITICAL FIX: For family, minAge refers to the TARGET's age (the family member)
+-- This prevents bugs like "asking a 3 year old for life advice" or "asking newborn for money"
+-- User bugs fixed:
+--   "How did I ask my 3 year old daughter for life advice"
+--   "ask them for money or have deep conversations even though their just newborns"
+-- 
+-- Use playerMinAge when the PLAYER needs to meet an age requirement
+-- ═══════════════════════════════════════════════════════════════════════════════
 local FamilyActions = {
-	{ id = "hug",       name = "Hug",           emoji = "Hug",   effect = "+Relationship", minAge = 0 },
-	{ id = "talk",      name = "Talk",          emoji = "Talk",  effect = "+Relationship", minAge = 3 },
-	{ id = "gift",      name = "Give Gift",     emoji = "Gift",  effect = "+Relationship", cost = 100, minAge = 8 },
-	{ id = "argue",     name = "Argue",         emoji = "Argue", effect = "-Relationship", minAge = 5 },
-	{ id = "money",     name = "Ask for Money", emoji = "Money", effect = "+Money maybe", minAge = 10 },
-	{ id = "vacation",  name = "Vacation",      emoji = "Travel",effect = "+Relationship", cost = 2000, minAge = 5 },
-	{ id = "apologize", name = "Apologize",     emoji = "Sorry", effect = "+Relationship", minAge = 4 },
+	{ id = "hug",       name = "Hug",           emoji = "Hug",   effect = "+Relationship", minAge = 0 },  -- Can hug anyone
+	{ id = "talk",      name = "Talk",          emoji = "Talk",  effect = "+Relationship", minAge = 3 },  -- Target must be 3+ to talk
+	{ id = "gift",      name = "Give Gift",     emoji = "Gift",  effect = "+Relationship", cost = 100, minAge = 1 },  -- Can gift anyone 1+
+	{ id = "argue",     name = "Argue",         emoji = "Argue", effect = "-Relationship", minAge = 5 },  -- Target must be 5+ to argue
+	{ id = "money",     name = "Ask for Money", emoji = "Money", effect = "+Money maybe", minAge = 18 },  -- Target must be 18+ to ask for money
+	{ id = "vacation",  name = "Vacation",      emoji = "Travel",effect = "+Relationship", cost = 2000, minAge = 0 },  -- Can vacation with anyone
+	{ id = "apologize", name = "Apologize",     emoji = "Sorry", effect = "+Relationship", minAge = 3 },  -- Target must be 3+ to understand apology
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- BITLIFE FEATURE: Eliminate option
 	-- User request: "feature where i can [eliminate] my own loved ones"
+	-- minAge = 0 (can target anyone), playerMinAge = 18 (player must be adult)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	{ id = "eliminate", name = "Eliminate...",  emoji = "💀",    effect = "VERY RISKY!", minAge = 18, isDangerous = true },
+	{ id = "eliminate", name = "Eliminate...",  emoji = "💀",    effect = "VERY RISKY!", minAge = 0, playerMinAge = 18, isDangerous = true },
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -657,11 +668,11 @@ local ActivityChoices = {
 		emoji = "💬",
 		question = "What do you want to talk about?",
 		choices = {
-			{ id = "life", text = "🌟 Life updates", effect = "+Relationship" },
-			{ id = "memories", text = "📸 Old memories", effect = "+Happiness +Nostalgia" },
-			{ id = "advice", text = "💡 Ask for advice", effect = "+Smarts" },
-			{ id = "deep", text = "🧠 Deep conversation", effect = "+Relationship +Bond" },
-			{ id = "surprise", text = "✨ Random topic", effect = "Random!" },
+			{ id = "life", text = "🌟 Life updates", effect = "+Relationship", targetMinAge = 3 },
+			{ id = "memories", text = "📸 Old memories", effect = "+Happiness +Nostalgia", targetMinAge = 5 },
+			{ id = "advice", text = "💡 Ask for advice", effect = "+Smarts", targetMinAge = 16 },  -- CRITICAL FIX: Can't ask a child for life advice!
+			{ id = "deep", text = "🧠 Deep conversation", effect = "+Relationship +Bond", targetMinAge = 12 },  -- CRITICAL FIX: Need maturity for deep talks
+			{ id = "surprise", text = "✨ Random topic", effect = "Random!", targetMinAge = 3 },
 		},
 	},
 	kiss = {
@@ -3222,19 +3233,40 @@ function RelationshipsScreen:showInteractionModal(person, relType, accentColor, 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local flags = (self.playerState and self.playerState.Flags) or {}
 	local playerAge = (self.playerState and self.playerState.Age) or 0
+	local targetAge = person.age or 0  -- CRITICAL FIX: Get target person's age for family checks
 	local actionIndex = 0
 	
 	for i, action in ipairs(actions) do
 		local shouldShow = true
 		
-		-- CRITICAL FIX: Check minAge for actions (e.g., 8 year olds can't party!)
-		if action.minAge and playerAge < action.minAge then
-			shouldShow = false
-		end
-		
-		-- CRITICAL FIX: Check maxAge for actions
-		if action.maxAge and playerAge > action.maxAge then
-			shouldShow = false
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: For FAMILY relationships, minAge refers to the TARGET's age
+		-- User bug: "How did I ask my 3 year old daughter for life advice"
+		-- User bug: "ask them for money or have deep conversations even though their just newborns"
+		-- 
+		-- For FAMILY: minAge = target must be at least this old (e.g., can't ask baby for money)
+		-- For OTHERS: minAge = player must be at least this old (e.g., must be 16 to date)
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if relType == "family" then
+			-- For family members, check the TARGET's age (the family member we're interacting with)
+			if action.minAge and targetAge < action.minAge then
+				shouldShow = false
+			end
+			if action.maxAge and targetAge > action.maxAge then
+				shouldShow = false
+			end
+			-- Also check if player needs to be a certain age (e.g., "eliminate" requires player 18+)
+			if action.playerMinAge and playerAge < action.playerMinAge then
+				shouldShow = false
+			end
+		else
+			-- For romance/friend/enemy, check the PLAYER's age
+			if action.minAge and playerAge < action.minAge then
+				shouldShow = false
+			end
+			if action.maxAge and playerAge > action.maxAge then
+				shouldShow = false
+			end
 		end
 		
 		-- Check requiresEngaged
@@ -3808,15 +3840,45 @@ function RelationshipsScreen:showRelationshipChoiceEvent(actionId, person, relTy
 	local personName = person and person.name or "them"
 	local eventText = activityData.question .. "\n\nYou're spending time with " .. personName .. "."
 	
+	-- CRITICAL FIX: Get target's age for family sub-choice filtering
+	-- User bug: "How did I ask my 3 year old daughter for life advice"
+	local targetAge = (person and person.age) or 0
+	local currentRelType = self.currentInteractType or "family"
+	
 	-- Convert our choices to LifeClient's event choice format
+	-- CRITICAL FIX: Filter out inappropriate sub-choices based on target's age for family
 	local eventChoices = {}
+	local choiceIndex = 0
 	for i, choice in ipairs(activityData.choices) do
+		local shouldInclude = true
+		
+		-- For family relationships, filter sub-choices by target's minimum age
+		if currentRelType == "family" and choice.targetMinAge then
+			if targetAge < choice.targetMinAge then
+				shouldInclude = false
+			end
+		end
+		
+		if shouldInclude then
+			choiceIndex = choiceIndex + 1
+			table.insert(eventChoices, {
+				text = choice.text,
+				index = choiceIndex,
+				originalIndex = i,  -- Keep track of original index
+				-- Store the choice id so we can retrieve it in the callback
+				choiceId = choice.id,
+				effect = choice.effect,
+			})
+		end
+	end
+	
+	-- If all choices were filtered out, add a generic "Just spend time together" option
+	if #eventChoices == 0 then
 		table.insert(eventChoices, {
-			text = choice.text,
-			index = i,
-			-- Store the choice id so we can retrieve it in the callback
-			choiceId = choice.id,
-			effect = choice.effect,
+			text = "✨ Spend time together",
+			index = 1,
+			choiceId = "generic",
+			effect = "+Relationship",
 		})
 	end
 	

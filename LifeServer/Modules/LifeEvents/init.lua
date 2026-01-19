@@ -5276,20 +5276,33 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 	-- CRITICAL FIX #8: Universal breakup handler
 	-- Any event that sets recently_single should FULLY clear all relationship state
 	-- This prevents bugs where player is "single" but still has has_partner flag
+	-- User bugs fixed:
+	--   "broke up with my boyfriend but he still was on the romantic list"
+	--   "when I break up it still says I'm in a relationship"
+	--   "I do not have a romance but it is not letting me 'find' someone"
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if choice.setFlags and choice.setFlags.recently_single then
 		local partnerName = "your partner"
-		if state.Relationships and state.Relationships.partner then
-			partnerName = state.Relationships.partner.name or state.Relationships.partner.Name or "your partner"
-			
-			-- Move to ex-partner storage for potential "ex returns" events later
-			state.Relationships.last_ex = state.Relationships.partner
-			state.Relationships.last_ex.breakupAge = state.Age
-			state.Relationships.partner = nil
+		if state.Relationships then
+			-- Check both partner AND spouse
+			if state.Relationships.partner then
+				partnerName = state.Relationships.partner.name or state.Relationships.partner.Name or "your partner"
+				-- Move to ex-partner storage for potential "ex returns" events later
+				state.Relationships.last_ex = state.Relationships.partner
+				state.Relationships.last_ex.breakupAge = state.Age
+				state.Relationships.partner = nil
+			end
+			if state.Relationships.spouse then
+				partnerName = state.Relationships.spouse.name or state.Relationships.spouse.Name or "your spouse"
+				state.Relationships.ex_spouse = state.Relationships.spouse
+				state.Relationships.ex_spouse.divorceAge = state.Age
+				state.Relationships.spouse = nil
+			end
 		end
 		
-		-- Clear ALL relationship flags to prevent inconsistent state
+		-- CRITICAL FIX: Clear ALL relationship flags to prevent inconsistent state
 		state.Flags.has_partner = nil
+		state.Flags.has_spouse = nil
 		state.Flags.dating = nil
 		state.Flags.committed_relationship = nil
 		state.Flags.married = nil
@@ -5297,6 +5310,12 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		state.Flags.lives_with_partner = nil
 		state.Flags.office_romance = nil
 		state.Flags.long_distance = nil
+		state.Flags.dating_royalty = nil
+		state.Flags.royal_romance = nil
+		state.Flags.back_with_ex = nil
+		state.Flags.met_cute = nil
+		state.Flags.great_first_date = nil
+		state.Flags.years_engaged = nil
 		
 		-- Ensure feedText includes the partner name
 		if not outcome.feedText or outcome.feedText == "" then
@@ -5304,7 +5323,8 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		end
 	end
 	
-	-- MINOR FIX: Also handle divorce specifically (sets divorced flag)
+	-- CRITICAL FIX: Also handle divorce specifically (sets divorced flag)
+	-- User bug: "when I divorce my partner it still says I'm in a relationship"
 	if choice.setFlags and choice.setFlags.divorced then
 		local partnerName = "your spouse"
 		-- CRITICAL FIX: Check BOTH partner and spouse (partner becomes spouse after marriage!)
@@ -5314,23 +5334,35 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 				partnerName = state.Relationships.spouse.name or state.Relationships.spouse.Name or "your spouse"
 				state.Relationships.ex_spouse = state.Relationships.spouse
 				state.Relationships.ex_spouse.divorceAge = state.Age
+				state.Relationships.ex_spouse.divorceYear = state.Year
 				state.Relationships.spouse = nil
-			elseif state.Relationships.partner then
+			end
+			if state.Relationships.partner then
 				-- Fallback: Some code paths still use partner
 				partnerName = state.Relationships.partner.name or state.Relationships.partner.Name or "your spouse"
 				state.Relationships.ex_spouse = state.Relationships.partner
 				state.Relationships.ex_spouse.divorceAge = state.Age
+				state.Relationships.ex_spouse.divorceYear = state.Year
 				state.Relationships.partner = nil
 			end
 		end
 		
-		-- Clear relationship flags
+		-- CRITICAL FIX: Clear ALL relationship flags comprehensively
 		state.Flags.has_partner = nil
+		state.Flags.has_spouse = nil
 		state.Flags.married = nil
 		state.Flags.engaged = nil
 		state.Flags.lives_with_partner = nil
 		state.Flags.dating = nil
 		state.Flags.committed_relationship = nil
+		state.Flags.office_romance = nil
+		state.Flags.long_distance = nil
+		state.Flags.dating_royalty = nil
+		state.Flags.royal_romance = nil
+		state.Flags.years_engaged = nil
+		-- Set post-divorce flags
+		state.Flags.recently_divorced = true
+		state.Flags.recently_single = true
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════

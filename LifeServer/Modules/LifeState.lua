@@ -3185,18 +3185,98 @@ end
 function LifeState:EndRelationship(relationshipId)
 	relationshipId = relationshipId or "partner"
 	
-	if self.Relationships and self.Relationships[relationshipId] then
-		self.Relationships[relationshipId] = nil
+	-- CRITICAL FIX: Clear both partner AND spouse relationships when ending romantic relationship
+	-- User bug: "broke up with my boyfriend but he still was on the romantic list"
+	-- User bug: "when I divorce it still says I'm in a relationship"
+	if self.Relationships then
+		-- Store as ex for potential "ex returns" events
+		if relationshipId == "partner" or relationshipId == "spouse" then
+			if self.Relationships.partner then
+				self.Relationships.last_ex = self.Relationships.partner
+				self.Relationships.last_ex.breakupAge = self.Age
+				self.Relationships.partner = nil
+			end
+			if self.Relationships.spouse then
+				self.Relationships.ex_spouse = self.Relationships.spouse
+				self.Relationships.ex_spouse.divorceAge = self.Age
+				self.Relationships.spouse = nil
+			end
+		elseif self.Relationships[relationshipId] then
+			self.Relationships[relationshipId] = nil
+		end
 	end
 	
-	-- Clear partner flags if ending partner relationship
-	if relationshipId == "partner" and self.Flags then
+	-- CRITICAL FIX: Clear ALL romantic relationship flags comprehensively
+	-- User bug: "broke up but still says I'm in a relationship when trying to find love"
+	if (relationshipId == "partner" or relationshipId == "spouse") and self.Flags then
+		-- Clear ALL relationship-related flags
 		self.Flags.has_partner = nil
+		self.Flags.has_spouse = nil
 		self.Flags.dating = nil
 		self.Flags.engaged = nil
 		self.Flags.married = nil
+		self.Flags.committed_relationship = nil
+		self.Flags.lives_with_partner = nil
+		self.Flags.long_distance = nil
+		self.Flags.office_romance = nil
+		self.Flags.dating_royalty = nil
+		self.Flags.royal_romance = nil
+		self.Flags.back_with_ex = nil
+		self.Flags.met_through_friend = nil
+		self.Flags.great_first_date = true
+		-- Set recently single flag
 		self.Flags.recently_single = true
 	end
+end
+
+-- CRITICAL FIX: New function to comprehensively clear ALL romantic relationship state
+-- Call this when breaking up or divorcing to ensure clean state
+function LifeState:ClearRomanticRelationship(reason)
+	reason = reason or "breakup"
+	
+	-- Store ex for potential future events
+	if self.Relationships then
+		if self.Relationships.partner then
+			self.Relationships.last_ex = self.Relationships.partner
+			self.Relationships.last_ex.breakupAge = self.Age
+			self.Relationships.last_ex.breakupReason = reason
+			self.Relationships.partner = nil
+		end
+		if self.Relationships.spouse then
+			self.Relationships.ex_spouse = self.Relationships.spouse
+			self.Relationships.ex_spouse.divorceAge = self.Age
+			self.Relationships.ex_spouse.divorceReason = reason
+			self.Relationships.spouse = nil
+		end
+	end
+	
+	-- Clear ALL relationship flags
+	self.Flags = self.Flags or {}
+	self.Flags.has_partner = nil
+	self.Flags.has_spouse = nil
+	self.Flags.dating = nil
+	self.Flags.engaged = nil
+	self.Flags.married = nil
+	self.Flags.committed_relationship = nil
+	self.Flags.lives_with_partner = nil
+	self.Flags.long_distance = nil
+	self.Flags.office_romance = nil
+	self.Flags.dating_royalty = nil
+	self.Flags.royal_romance = nil
+	self.Flags.back_with_ex = nil
+	self.Flags.met_through_friend = nil
+	self.Flags.met_cute = true
+	self.Flags.great_first_date = nil
+	self.Flags.years_engaged = nil
+	
+	-- Set post-breakup flags
+	if reason == "divorce" then
+		self.Flags.divorced = true
+		self.Flags.recently_divorced = true
+	end
+	self.Flags.recently_single = true
+	
+	return true
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
@@ -3317,6 +3397,49 @@ function LifeState:ClearCareer(reason)
 	self.Flags = self.Flags or {}
 	self.Flags.employed = nil
 	self.Flags.has_job = nil
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Validate and sync career state
+-- User bug: "I would get hired at jobs and it would say that I'm unemployed"
+-- This ensures CurrentJob and employed flags are always in sync
+-- ═══════════════════════════════════════════════════════════════════════════════════
+function LifeState:ValidateCareerState()
+	self.Flags = self.Flags or {}
+	
+	-- CRITICAL FIX: If we have a CurrentJob, ensure employed flags are set
+	if self.CurrentJob and self.CurrentJob.id and self.CurrentJob.name then
+		self.Flags.employed = true
+		self.Flags.has_job = true
+		return true
+	end
+	
+	-- CRITICAL FIX: If we don't have a CurrentJob, clear employed flags
+	if not self.CurrentJob or not self.CurrentJob.id then
+		self.Flags.employed = nil
+		self.Flags.has_job = nil
+		return false
+	end
+	
+	return self.Flags.employed == true
+end
+
+-- CRITICAL FIX: Force-set career with validation
+-- Use this when hiring from events to ensure proper state sync
+function LifeState:ForceSetCareer(jobData)
+	-- Call normal SetCareer
+	self:SetCareer(jobData)
+	
+	-- Validate that it was set correctly
+	self:ValidateCareerState()
+	
+	-- Double-check: if CurrentJob exists, flags MUST be set
+	if self.CurrentJob and self.CurrentJob.id then
+		self.Flags.employed = true
+		self.Flags.has_job = true
+	end
+	
+	return self.CurrentJob
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
