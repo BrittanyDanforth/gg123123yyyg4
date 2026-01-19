@@ -15601,7 +15601,14 @@ function LifeBackend:handleAgeUp(player)
 					stuckEventId = pending.eventId
 				end
 				if stuckEventTitle == "unknown" and pending.event and pending.event.title then
-					stuckEventTitle = pending.event.title
+					-- CRITICAL FIX #DYNAMIC-7: Handle function-based title
+					local rawTitle = pending.event.title
+					if type(rawTitle) == "function" then
+						local success, result = pcall(rawTitle, state)
+						stuckEventTitle = (success and type(result) == "string") and result or "dynamic_event"
+					else
+						stuckEventTitle = rawTitle
+					end
 				end
 			end
 			
