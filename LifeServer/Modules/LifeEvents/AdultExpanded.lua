@@ -1586,7 +1586,14 @@ AdultExpanded.events = {
 			{
 				text = "Try to buy a house ($5,000 down)",
 				effects = { Money = -5000 },
-				eligibility = function(state) return (state.Money or 0) >= 5000, "💸 Need $5,000 for down payment" end,
+				-- CRITICAL FIX #ROYAL-HOUSING-1: Hide commoner down payment from royalty!
+				eligibility = function(state)
+					local flags = state.Flags or {}
+					if flags.is_royalty or flags.born_royal or flags.royal_birth then
+						return false, "👑 Royalty uses the treasury for property"
+					end
+					return (state.Money or 0) >= 5000, "💸 Need $5,000 for down payment"
+				end,
 				feedText = "House hunting, mortgage applications...",
 				onResolve = function(state)
 					local roll = math.random()
@@ -1600,6 +1607,91 @@ AdultExpanded.events = {
 						state:AddFeed("🏡 Application rejected. Down payment returned, but housing is tough.")
 						state.Money = (state.Money or 0) + 5000 -- Refund
 					end
+				end,
+			},
+			-- CRITICAL FIX #ROYAL-HOUSING-2: Royal estate options with MASSIVE down payments!
+			{
+				text = "👑 Acquire a countryside estate ($500K down)",
+				effects = { Money = -500000, Happiness = 20 },
+				eligibility = function(state)
+					local flags = state.Flags or {}
+					local isRoyal = flags.is_royalty or flags.born_royal or flags.royal_birth
+					if not isRoyal then
+						return false, "👑 Royal option only"
+					end
+					return (state.Money or 0) >= 500000, "💸 Need $500,000 for royal down payment"
+				end,
+				setFlags = { homeowner = true, has_property = true, has_royal_estate = true },
+				feedText = "👑 A magnificent countryside estate! Befitting royalty!",
+				onResolve = function(state)
+					if state.AddAsset then
+						state:AddAsset("Properties", {
+							id = "royal_countryside_" .. tostring(state.Age or 0),
+							name = "Royal Countryside Estate",
+							emoji = "🏰",
+							price = 15000000,
+							value = 15000000,
+							income = 200000,
+							isEventAcquired = true,
+							isRoyalProperty = true,
+						})
+					end
+					state:AddFeed("👑 Your new countryside estate spans hundreds of acres with a historic manor house!")
+				end,
+			},
+			{
+				text = "👑 Purchase a private penthouse ($1M down)",
+				effects = { Money = -1000000, Happiness = 25 },
+				eligibility = function(state)
+					local flags = state.Flags or {}
+					local isRoyal = flags.is_royalty or flags.born_royal or flags.royal_birth
+					if not isRoyal then
+						return false, "👑 Royal option only"
+					end
+					return (state.Money or 0) >= 1000000, "💸 Need $1,000,000 for luxury down payment"
+				end,
+				setFlags = { homeowner = true, has_property = true, has_royal_penthouse = true },
+				feedText = "👑 A stunning penthouse with skyline views!",
+				onResolve = function(state)
+					if state.AddAsset then
+						state:AddAsset("Properties", {
+							id = "royal_penthouse_" .. tostring(state.Age or 0),
+							name = "Royal Penthouse",
+							emoji = "🏙️",
+							price = 25000000,
+							value = 25000000,
+							income = 0,
+							isEventAcquired = true,
+							isRoyalProperty = true,
+						})
+					end
+					state:AddFeed("👑 Your private penthouse has panoramic city views and world-class security!")
+				end,
+			},
+			{
+				text = "👑 Use royal treasury for a new residence (free)",
+				effects = { Happiness = 15 },
+				eligibility = function(state)
+					local flags = state.Flags or {}
+					local isRoyal = flags.is_royalty or flags.born_royal or flags.royal_birth
+					return isRoyal, "👑 Royal option only"
+				end,
+				setFlags = { homeowner = true, has_property = true, treasury_funded = true },
+				feedText = "👑 The Crown has funded your new residence!",
+				onResolve = function(state)
+					if state.AddAsset then
+						state:AddAsset("Properties", {
+							id = "royal_residence_" .. tostring(state.Age or 0),
+							name = "Royal Residence",
+							emoji = "🏛️",
+							price = 0,
+							value = 8000000,
+							income = 100000,
+							isEventAcquired = true,
+							isRoyalProperty = true,
+						})
+					end
+					state:AddFeed("👑 A elegant royal residence has been prepared for you. All expenses covered by the Crown!")
 				end,
 			},
 			{
