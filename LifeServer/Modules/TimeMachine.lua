@@ -501,16 +501,32 @@ function TimeMachine.buildPartialResetState(currentState, targetAge)
 	
 	-- Clear assets purchased after target age
 	-- (simplified: scale down assets)
+	-- CRITICAL FIX: Use correct capitalization (Properties/Vehicles not properties/vehicles)
 	if currentState.Assets then
 		newState.Assets = {
-			properties = {},
-			vehicles = {},
+			Properties = {},
+			Vehicles = {},
+			Items = {},
+			Investments = {},
+			Crypto = {},
+			Businesses = {},
 		}
 		-- Keep some properties if adult
-		if targetAge >= 25 and currentState.Assets.properties then
-			for i, prop in ipairs(currentState.Assets.properties) do
+		-- CRITICAL FIX: Check both capitalizations for backwards compatibility
+		local props = currentState.Assets.Properties or currentState.Assets.properties or {}
+		if targetAge >= 25 and #props > 0 then
+			for i, prop in ipairs(props) do
 				if i <= 1 then -- Keep first property
-					table.insert(newState.Assets.properties, prop)
+					table.insert(newState.Assets.Properties, prop)
+				end
+			end
+		end
+		-- CRITICAL FIX: Also preserve some vehicles if adult
+		local vehicles = currentState.Assets.Vehicles or currentState.Assets.vehicles or {}
+		if targetAge >= 18 and #vehicles > 0 then
+			for i, vehicle in ipairs(vehicles) do
+				if i <= 1 then -- Keep first vehicle
+					table.insert(newState.Assets.Vehicles, vehicle)
 				end
 			end
 		end

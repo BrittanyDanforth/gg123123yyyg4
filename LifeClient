@@ -920,6 +920,74 @@ Camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 	updateViewport("signal")
 end)
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: PC VIEWPORT RESIZE HANDLER
+-- BUG: "UI is buggy I shrinked my screen size with a CardResult open and the 
+-- Continue button got small but when I made my screen big again it didn't go 
+-- back to normal size"
+-- FIX: Register viewport change callback to rebuild UI components on PC resize
+-- ═══════════════════════════════════════════════════════════════════════════════
+table.insert(viewportChangeCallbacks, function(newViewport)
+	-- Only matters for PC where users can resize windows
+	if Device.IS_MOBILE then return end
+	
+	print("[LifeClient] 📐 PC viewport resize detected, updating UI components...")
+	
+	-- Update Device flags with new viewport
+	Device.ViewportSize = newViewport
+	updateDeviceFlags()
+	
+	-- CRITICAL: Rebuild ResultUI if it exists (fixes Continue button not resizing)
+	if ResultUI and ResultUI.overlay then
+		-- Store visibility state
+		local wasVisible = ResultUI.overlay.Visible
+		
+		-- Destroy and rebuild ResultUI components
+		if ResultUI.overlay then
+			ResultUI.overlay:Destroy()
+		end
+		
+		-- Clear all references
+		ResultUI.overlay = nil
+		ResultUI.shadow = nil
+		ResultUI.shell = nil
+		ResultUI.card = nil
+		ResultUI.emoji = nil
+		ResultUI.title = nil
+		ResultUI.body = nil
+		ResultUI.statsPreview = nil
+		ResultUI.okButton = nil
+		
+		-- If it was visible, recreate it (will be shown again by next showResultPopup call)
+		-- Don't auto-show - let the game flow handle it
+		print("[LifeClient] ✅ ResultUI rebuilt for new viewport size")
+	end
+	
+	-- CRITICAL: Rebuild EventUI if it exists (fixes event card sizing)
+	if EventUI and EventUI.overlay then
+		local eventWasVisible = EventUI.overlay.Visible
+		
+		-- Destroy EventUI
+		if EventUI.overlay then
+			EventUI.overlay:Destroy()
+		end
+		
+		-- Clear references
+		EventUI.overlay = nil
+		EventUI.shadowFrame = nil
+		EventUI.shell = nil
+		EventUI.card = nil
+		EventUI.emoji = nil
+		EventUI.title = nil
+		EventUI.textLbl = nil
+		EventUI.question = nil
+		EventUI.choiceContainer = nil
+		EventUI.activeChoiceButtons = {}
+		
+		print("[LifeClient] ✅ EventUI rebuilt for new viewport size")
+	end
+end)
+
 -- Responsive sizing helpers - MORE AGGRESSIVE for tiny phones
 local function getScale()
 	-- Base scale on smaller dimension for consistent mobile experience

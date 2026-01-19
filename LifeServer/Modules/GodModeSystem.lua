@@ -183,6 +183,11 @@ function GodModeSystem:canEdit(player, gamepassSystem)
 end
 
 function GodModeSystem:editStat(lifeState, statKey, newValue)
+	-- CRITICAL FIX: Nil check for lifeState
+	if not lifeState then
+		return false, "No life state provided"
+	end
+	
 	-- Validate stat key
 	local statConfig = nil
 	for _, stat in ipairs(self.EditableStats) do
@@ -289,6 +294,10 @@ end
 -- ════════════════════════════════════════════════════════════════════════════
 
 function GodModeSystem:editName(lifeState, newName)
+	-- CRITICAL FIX: Nil check
+	if not lifeState then
+		return false, "No life state provided"
+	end
 	if not newName or type(newName) ~= "string" then
 		return false, "Invalid name"
 	end
@@ -306,6 +315,11 @@ function GodModeSystem:editName(lifeState, newName)
 end
 
 function GodModeSystem:editGender(lifeState, newGender)
+	-- CRITICAL FIX: Nil check
+	if not lifeState then
+		return false, "No life state provided"
+	end
+	
 	local validGenders = { Male = true, Female = true, Nonbinary = true }
 	
 	if not newGender or type(newGender) ~= "string" then
@@ -325,6 +339,11 @@ function GodModeSystem:editGender(lifeState, newGender)
 end
 
 function GodModeSystem:editMoney(lifeState, newAmount)
+	-- CRITICAL FIX: Nil check
+	if not lifeState then
+		return false, "No life state provided"
+	end
+	
 	local amount = tonumber(newAmount)
 	if not amount then
 		return false, "Invalid amount"
@@ -672,19 +691,37 @@ end
 
 -- CRITICAL FIX #180: Add function to fix negative stats
 function GodModeSystem:fixNegativeStats(lifeState)
+	-- CRITICAL FIX: Nil check for lifeState before accessing properties
+	if not lifeState then
+		return false, "No life state provided"
+	end
+	
 	lifeState.Stats = lifeState.Stats or {}
 	local fixed = 0
 	
 	-- Fix any negative or out-of-range stats
 	for _, stat in ipairs({"Happiness", "Health", "Smarts", "Looks"}) do
-		if lifeState.Stats[stat] and lifeState.Stats[stat] < 0 then
-			lifeState.Stats[stat] = 0
-			lifeState[stat] = 0
-			fixed = fixed + 1
-		elseif lifeState.Stats[stat] and lifeState.Stats[stat] > 100 then
-			lifeState.Stats[stat] = 100
-			lifeState[stat] = 100
-			fixed = fixed + 1
+		-- Check Stats table
+		local statValue = lifeState.Stats[stat]
+		if statValue ~= nil then
+			if statValue < 0 then
+				lifeState.Stats[stat] = 0
+				lifeState[stat] = 0
+				fixed = fixed + 1
+			elseif statValue > 100 then
+				lifeState.Stats[stat] = 100
+				lifeState[stat] = 100
+				fixed = fixed + 1
+			end
+		-- Also check root-level stat
+		elseif lifeState[stat] ~= nil then
+			if lifeState[stat] < 0 then
+				lifeState[stat] = 0
+				fixed = fixed + 1
+			elseif lifeState[stat] > 100 then
+				lifeState[stat] = 100
+				fixed = fixed + 1
+			end
 		end
 	end
 	
