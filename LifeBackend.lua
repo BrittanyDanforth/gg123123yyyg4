@@ -17278,7 +17278,15 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 	end
 
 	-- CRITICAL FIX: Use feedText (what events use), then feed, then text
-	local feedText = choice.feedText or choice.feed or choice.text or "Life continues..."
+	-- CRITICAL FIX: Handle function-based text (some choices use text = function(state))
+	local rawFeedText = choice.feedText or choice.feed or choice.text or "Life continues..."
+	local feedText
+	if type(rawFeedText) == "function" then
+		local success, result = pcall(rawFeedText, state)
+		feedText = (success and type(result) == "string") and result or "Life continues..."
+	else
+		feedText = rawFeedText
+	end
 	local resultData
 	local effectsSummary = choice.deltas or {}
 
@@ -17473,7 +17481,15 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 	-- This ensures the year summary says what ACTUALLY happened, not random text
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if eventDef.id and eventDef.title then
-		local logText = choice.feedText or choice.feed or choice.text or eventDef.title
+		-- CRITICAL FIX: Handle function-based text
+		local rawLogText = choice.feedText or choice.feed or choice.text or eventDef.title
+		local logText
+		if type(rawLogText) == "function" then
+			local success, result = pcall(rawLogText, state)
+			logText = (success and type(result) == "string") and result or eventDef.title
+		else
+			logText = rawLogText
+		end
 		if logText and logText ~= "" then
 			self:logYearEvent(state, eventDef.id, logText, eventDef.emoji)
 		end
@@ -24810,6 +24826,17 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 		-- User complaint: "RESULT LIKE FROM MINIGAMES THE CARD POP UPS TWO TYPES POPUP"
 		-- The minigame already showed its own result screen (VICTORY!/YOU LOST)
 		-- So we set skipClientPopup = true to prevent a SECOND popup from ShowResult
+		
+		-- CRITICAL FIX: Handle function-based feedText
+		local rawFeedTextBody = choice.feedText
+		local bodyText
+		if type(rawFeedTextBody) == "function" then
+			local success, result = pcall(rawFeedTextBody, state)
+			bodyText = (success and type(result) == "string") and result or (won and "You succeeded at the challenge!" or "You failed the challenge.")
+		else
+			bodyText = rawFeedTextBody or (won and "You succeeded at the challenge!" or "You failed the challenge.")
+		end
+		
 		local resultData = {
 			showPopup = false, -- CRITICAL FIX: Don't show extra popup - minigame already showed result
 			skipClientPopup = true, -- CRITICAL FIX: Explicit flag to skip client popup
@@ -24817,7 +24844,7 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 			wasMinigame = true, -- Flag to indicate this was a minigame result
 			emoji = won and "🎉" or "😓",
 			title = won and "Success!" or "Failed!",
-			body = choice.feedText or (won and "You succeeded at the challenge!" or "You failed the challenge."),
+			body = bodyText,
 			happiness = postStats.Happiness - preStats.Happiness,
 			health = postStats.Health - preStats.Health,
 			smarts = postStats.Smarts - preStats.Smarts,
@@ -24830,7 +24857,15 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 		
 		-- Complete the age cycle with ACTUAL stat changes
 		state.awaitingDecision = false
-		local feedText = choice.feedText or (won and "You succeeded!" or "You failed.")
+		-- CRITICAL FIX: Handle function-based feedText
+		local rawFeedText = choice.feedText
+		local feedText
+		if type(rawFeedText) == "function" then
+			local success, result = pcall(rawFeedText, state)
+			feedText = (success and type(result) == "string") and result or (won and "You succeeded!" or "You failed.")
+		else
+			feedText = rawFeedText or (won and "You succeeded!" or "You failed.")
+		end
 		self:completeAgeCycle(player, state, feedText, resultData)
 		
 		return
