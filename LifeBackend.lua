@@ -4614,11 +4614,9 @@ local function getLifestyleSummary(flags)
 	local lifestyles = {}
 	flags = flags or {}
 	
-	if flags.heavy_drinker then table.insert(lifestyles, "enjoyed drinking heavily") end
-	if flags.substance_issue then table.insert(lifestyles, "struggled with substance abuse") end
+	-- TOS-COMPLIANT lifestyle summaries (removed addiction references)
 	if flags.fitness_enthusiast then table.insert(lifestyles, "was dedicated to fitness") end
 	if flags.vegan or flags.vegetarian then table.insert(lifestyles, "followed a plant-based diet") end
-	if flags.smoker then table.insert(lifestyles, "was a smoker") end
 	if flags.workaholic then table.insert(lifestyles, "was a workaholic") end
 	if flags.adventurous then table.insert(lifestyles, "loved adventure") end
 	if flags.homebody then table.insert(lifestyles, "preferred staying home") end
@@ -4626,6 +4624,12 @@ local function getLifestyleSummary(flags)
 	if flags.criminal_path then table.insert(lifestyles, "walked the path of crime") end
 	if flags.entrepreneur then table.insert(lifestyles, "had an entrepreneurial spirit") end
 	if flags.philanthropist then table.insert(lifestyles, "was known for charitable giving") end
+	if flags.healthy_lifestyle then table.insert(lifestyles, "lived a healthy lifestyle") end
+	if flags.social_media_obsessed then table.insert(lifestyles, "spent a lot of time on social media") end
+	if flags.practices_meditation then table.insert(lifestyles, "practiced meditation regularly") end
+	if flags.bookworm then table.insert(lifestyles, "was an avid reader") end
+	if flags.tech_enthusiast then table.insert(lifestyles, "was passionate about technology") end
+	if flags.family_oriented then table.insert(lifestyles, "was deeply family-oriented") end
 	
 	return lifestyles
 end
@@ -6198,9 +6202,49 @@ local ActivityCatalog = {
 	therapist = { stats = { Happiness = 8, Health = 2 }, feed = "saw a therapist", cost = 200, usesInsurance = true, setFlags = { visited_doctor = true, has_therapist = true } },
 	chiropractor = { stats = { Health = 5, Happiness = 2 }, feed = "saw the chiropractor", cost = 100, usesInsurance = true, setFlags = { visited_doctor = true } },
 	acupuncture = { stats = { Health = 4, Happiness = 3 }, feed = "tried acupuncture", cost = 100, setFlags = { visited_doctor = true } },
-	diet = { stats = { Health = 5, Looks = 3 }, feed = "went on a diet", cost = 0 },
-	quit_smoking = { stats = { Health = 10, Happiness = -5 }, feed = "quit smoking!", cost = 0, setFlags = { smoker = nil, quit_smoking = true } },
-	quit_drinking = { stats = { Health = 8, Happiness = -3 }, feed = "quit drinking!", cost = 0, setFlags = { drinker = nil, quit_drinking = true } },
+	diet = { stats = { Health = 5, Looks = 3 }, feed = "went on a diet", cost = 0, cooldown = 3, cooldownKey = "diet_cooldown" },
+	-- CRITICAL FIX: Replaced quit_smoking/quit_drinking with TOS-safe alternatives
+	-- These activities have proper cooldowns to prevent spam/exploitation
+	meditation = { 
+		stats = { Health = 3, Happiness = 5 }, 
+		feed = "practiced meditation. Inner peace achieved!", 
+		cost = 0,
+		cooldown = 1, -- Can only meditate once per year (prevents spam)
+		cooldownKey = "meditation_cooldown",
+		setFlags = { practices_meditation = true, mindful = true },
+	},
+	stress_management = { 
+		stats = { Health = 4, Happiness = 4 }, 
+		feed = "attended a stress management workshop!", 
+		cost = 50,
+		cooldown = 2, -- Once every 2 years
+		cooldownKey = "stress_workshop_cooldown",
+		setFlags = { manages_stress = true },
+	},
+	sleep_better = { 
+		stats = { Health = 5, Happiness = 3 }, 
+		feed = "improved sleep habits. Feeling more rested!", 
+		cost = 0,
+		cooldown = 2, -- Once every 2 years
+		cooldownKey = "sleep_improvement_cooldown",
+		setFlags = { good_sleep_habits = true },
+	},
+	healthy_cooking = { 
+		stats = { Health = 4, Smarts = 2 }, 
+		feed = "learned healthy cooking techniques!", 
+		cost = 30,
+		cooldown = 1, -- Can learn new recipes yearly
+		cooldownKey = "healthy_cooking_cooldown",
+		setFlags = { knows_healthy_cooking = true },
+	},
+	breathing_exercises = { 
+		stats = { Health = 2, Happiness = 4 }, 
+		feed = "practiced breathing exercises. So relaxing!", 
+		cost = 0,
+		cooldown = 1, -- Once per year
+		cooldownKey = "breathing_cooldown",
+		setFlags = { does_breathing_exercises = true },
+	},
 	-- CRITICAL FIX: Driver's license activity - sets all license flags
 	drivers_license = { 
 		stats = { Happiness = 5, Smarts = 2 }, 
@@ -6321,7 +6365,10 @@ local ActivityCatalog = {
 		feed = "enrolled in trade school! Learning practical skills!",
 		cost = 3000,
 		requiresAge = 18,
-		setFlags = { in_trade_school = true, learning_trade = true },
+		-- CRITICAL FIX: Added blockedByFlags to prevent re-enrollment!
+		-- User bug: "I can enroll in trade school forever"
+		blockedByFlags = { "in_trade_school", "trade_certified", "trade_school_graduate" },
+		setFlags = { in_trade_school = true, learning_trade = true, pursuing_trade = true },
 		educationProgram = "trade",
 		skipCompletionTracking = true,
 		oneTime = true,
@@ -6331,7 +6378,10 @@ local ActivityCatalog = {
 		feed = "enrolled in a coding bootcamp! Tech skills incoming!",
 		cost = 8000,
 		requiresAge = 18,
-		setFlags = { coding_bootcamp = true, tech_skills = true },
+		-- CRITICAL FIX: Added blockedByFlags to prevent re-enrollment!
+		-- User bug: "I can spam coding bootcamp"
+		blockedByFlags = { "in_bootcamp", "bootcamp_graduate", "bootcamp_enrolled" },
+		setFlags = { in_bootcamp = true, coding_bootcamp = true, tech_skills = true, pursuing_bootcamp = true },
 		educationProgram = "bootcamp",
 		skipCompletionTracking = true,
 		oneTime = true,
@@ -6898,10 +6948,15 @@ local ActivityCatalog = {
 		risk = 30, riskConsequence = "you crashed it! Your parents are furious.", riskFlag = "in_trouble" },
 	break_curfew = { stats = { Happiness = 4 }, feed = "broke curfew", cost = 0,
 		risk = 20, riskConsequence = "your parents were waiting up for you!" },
-	drink_underage = { stats = { Happiness = 3, Health = -3 }, feed = "drank alcohol underage", cost = 0,
-		risk = 25, riskConsequence = "you got sick and your parents found out!" },
-	smoke = { stats = { Happiness = 1, Health = -4 }, feed = "tried smoking", cost = 0, setFlag = "smoker",
-		risk = 20, riskConsequence = "your parents smelled it on your clothes!" },
+	-- TOS-COMPLIANT: Replaced underage drinking/smoking with safe alternatives
+	prank_call = { stats = { Happiness = 4 }, feed = "made some prank calls", cost = 0,
+		risk = 15, riskConsequence = "someone traced the call back to you!" },
+	pull_fire_alarm = { stats = { Happiness = 5, Health = -1 }, feed = "pulled a fire alarm as a prank", cost = 0,
+		risk = 40, riskConsequence = "you got caught on camera! Serious trouble.", riskFlag = "in_trouble" },
+	food_fight = { stats = { Happiness = 6 }, feed = "started an epic food fight", cost = 0,
+		risk = 25, riskConsequence = "the principal wants to see you!" },
+	hack_school_wifi = { stats = { Happiness = 4, Smarts = 2 }, feed = "hacked the school WiFi", cost = 0, setFlag = "hacker_skills",
+		risk = 30, riskConsequence = "the IT admin tracked you down!", riskFlag = "in_trouble" },
 	
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: ROYAL DUTIES (Was causing "Unknown Activity" errors)
@@ -11890,11 +11945,20 @@ function LifeBackend:updateEducationProgress(state)
 					state.Flags.trade_certified = true
 					state.Flags.trades_experience = true
 					state.Flags.skilled_worker = true
+					state.Flags.trade_school_graduate = true
+					-- CRITICAL FIX: Clear enrollment flags on graduation
+					state.Flags.in_trade_school = nil
+					state.Flags.learning_trade = nil
+					state.Flags.pursuing_trade = nil
 				elseif level == "bootcamp" then
 					state.Flags.bootcamp_graduate = true
 					state.Flags.coder = true
 					state.Flags.tech_experience = true
 					state.Flags.coding_bootcamp = true
+					-- CRITICAL FIX: Clear enrollment flags on graduation
+					state.Flags.in_bootcamp = nil
+					state.Flags.pursuing_bootcamp = nil
+					state.Flags.bootcamp_enrolled = nil
 				elseif level == "community" or level == "associate" then
 					state.Flags.college_graduate = true
 					state.Flags.has_associates = true
@@ -12878,9 +12942,9 @@ function LifeBackend:applyLivingExpenses(state)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- CRITICAL FIX #13: Health Decay from Unhealthy Habits
--- Smoking, drinking, and other bad habits should actually affect health
--- Without this, flags like "smoker" are just cosmetic
+-- CRITICAL FIX: Health Effects from Lifestyle Habits (TOS Compliant)
+-- Replaced smoking/drinking/substance with TOS-safe habits
+-- User request: "REMOVE THAT? ADDICTION STUFF THATS AGENST TOS"
 -- ═══════════════════════════════════════════════════════════════════════════════
 function LifeBackend:applyHabitEffects(state)
 	state.Stats = state.Stats or {}
@@ -12889,31 +12953,31 @@ function LifeBackend:applyHabitEffects(state)
 	local healthChange = 0
 	local happinessChange = 0
 	
-	-- Smoking: -1 to -3 health per year, cumulative damage
-	if state.Flags.smoker then
-		healthChange = healthChange - RANDOM:NextInteger(1, 3)
-		-- 5% chance per year of serious illness from smoking
-		if RANDOM:NextNumber() < 0.05 then
-			state.Flags.smoking_related_illness = true
-			healthChange = healthChange - 10
-		end
-	end
-	
-	-- Heavy drinking: -1 to -2 health, -2 to +1 happiness (addiction)
-	if state.Flags.heavy_drinker then
+	-- TOS-COMPLIANT: Junk food habit affects health
+	if state.Flags.junk_food_habit then
 		healthChange = healthChange - RANDOM:NextInteger(1, 2)
-		happinessChange = happinessChange + RANDOM:NextInteger(-2, 1)
-		-- 3% chance of liver problems
-		if RANDOM:NextNumber() < 0.03 then
-			state.Flags.liver_problems = true
-			healthChange = healthChange - 8
+		-- 5% chance of weight-related issues
+		if RANDOM:NextNumber() < 0.05 then
+			state.Flags.weight_issues = true
+			healthChange = healthChange - 5
 		end
 	end
 	
-	-- Substance abuse: serious health impact
-	if state.Flags.substance_issue or state.Flags.substance_addict then
-		healthChange = healthChange - RANDOM:NextInteger(2, 5)
-		happinessChange = happinessChange - RANDOM:NextInteger(1, 3)
+	-- TOS-COMPLIANT: Sedentary lifestyle affects health
+	if state.Flags.sedentary_lifestyle then
+		healthChange = healthChange - RANDOM:NextInteger(1, 2)
+		happinessChange = happinessChange - RANDOM:NextInteger(0, 1)
+	end
+	
+	-- TOS-COMPLIANT: Workaholic tendencies cause stress
+	if state.Flags.workaholic then
+		healthChange = healthChange - RANDOM:NextInteger(1, 3)
+		happinessChange = happinessChange - RANDOM:NextInteger(1, 2)
+	end
+	
+	-- TOS-COMPLIANT: Social media overuse affects mental health
+	if state.Flags.social_media_obsessed then
+		happinessChange = happinessChange - RANDOM:NextInteger(1, 2)
 	end
 	
 	-- Fitness enthusiast: positive health
@@ -14096,147 +14160,117 @@ function LifeBackend:applyCarLoanPayments(state)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- CRITICAL FIX #32: Addiction System with Consequences
--- Addictions should have escalating consequences over time
--- Without this, addictions are just flags with no gameplay impact
+-- CRITICAL FIX: Lifestyle Habits System (TOS Compliant)
+-- Replaced addiction system with TOS-safe lifestyle habits (overeating, overspending, etc.)
+-- User request: "REMOVE THAT? ADDICTION STUFF THATS AGENST TOS"
 -- ═══════════════════════════════════════════════════════════════════════════════
 function LifeBackend:processAddictions(state)
 	state.Flags = state.Flags or {}
 	state.Stats = state.Stats or {}
 	
-	-- CRITICAL FIX #29: Increased addiction recovery chances (were too low!)
-	-- Old chances made recovery nearly impossible, frustrating players
-	local addictions = {
-		smoking = {
+	-- TOS-COMPLIANT lifestyle habits (nothing about drugs, alcohol, or substances!)
+	local lifestyleHabits = {
+		-- Overeating/junk food habit
+		junk_food_habit = {
 			healthCost = 2,
-			moneyCost = 1500, -- Pack-a-day habit
-			quitDifficulty = 0.18, -- CRITICAL FIX #29: Was 0.15, now 18% chance
+			happinessBonus = 1, -- Comfort food makes you a bit happier
+			moneyCost = 800, -- Fast food adds up
+			breakChance = 0.20, -- 20% chance to break the habit each year
+			message = "🍔 Your junk food habit is affecting your health.",
 		},
-		heavy_drinking = {
-			healthCost = 3,
-			happinessCost = 2,
-			moneyCost = 2500,
-			quitDifficulty = 0.15, -- CRITICAL FIX #29: Was 0.12, now 15% chance
+		-- Sedentary lifestyle (too much screen time)
+		sedentary_lifestyle = {
+			healthCost = 2,
+			happinessCost = 1,
+			moneyCost = 0,
+			breakChance = 0.25, -- 25% chance to get active
+			message = "📺 Your sedentary lifestyle is catching up to you.",
 		},
-		alcoholic = {
-			healthCost = 5,
-			happinessCost = 4,
-			moneyCost = 4000,
-			quitDifficulty = 0.12, -- CRITICAL FIX #29: Was 0.08, now 12% chance
-			canLoseJob = true,
+		-- Overspending habit
+		spending_problem = {
+			healthCost = 0,
+			happinessCost = 3, -- Stress from finances
+			moneyCost = function(state) return math.floor((state.Money or 0) * 0.08) end, -- 8% of wealth
+			breakChance = 0.18, -- 18% chance to develop better habits
+			message = "💸 Your overspending habit is draining your savings.",
 		},
-		-- REMOVED: gambling_addiction (against Roblox TOS)
-		spending_addiction = {
-			happinessCost = 5,
-			moneyCost = function(state) return math.floor((state.Money or 0) * 0.10) end, -- Compulsive spending
-			quitDifficulty = 0.14,
+		-- Workaholic tendencies
+		workaholic = {
+			healthCost = 3, -- Burnout affects health
+			happinessCost = 4, -- Work-life imbalance
+			moneyCost = 0, -- Actually earns money, but the emotional cost
+			breakChance = 0.15, -- Hard to break
+			message = "💼 Your workaholic tendencies are affecting your wellbeing.",
 		},
-		substance_user = {
-			healthCost = 4,
-			happinessCost = 3,
-			moneyCost = 3000,
-			quitDifficulty = 0.12, -- CRITICAL FIX #29: Was 0.10, now 12% chance
-			canGetArrested = true,
+		-- Social media overuse
+		social_media_obsessed = {
+			healthCost = 1, -- Eye strain, posture
+			happinessCost = 2, -- Comparison anxiety
+			moneyCost = 200, -- Premium subscriptions
+			breakChance = 0.22,
+			message = "📱 Your social media obsession is affecting your mental health.",
 		},
-		substance_addict = {
-			healthCost = 8,
-			happinessCost = 6,
-			smartsCost = 2,
-			moneyCost = 8000,
-			quitDifficulty = 0.08, -- CRITICAL FIX #29: Was 0.05, now 8% chance (still hard, but possible)
-			canGetArrested = true,
-			canOverdose = true,
+		-- Energy drink dependency (caffeine)
+		caffeine_dependency = {
+			healthCost = 1,
+			happinessCost = 1,
+			moneyCost = 600, -- Coffee/energy drinks
+			breakChance = 0.25,
+			message = "☕ Your caffeine dependency is costing you.",
 		},
 	}
 	
-	-- CRITICAL FIX #29B: Boost recovery chance if player has been to rehab or is actively trying to quit
-	local rehabBoost = 0
-	if state.Flags.in_rehab or state.Flags.attending_aa or state.Flags.seeking_help then
-		rehabBoost = 0.15 -- 15% bonus to quit chance if actively seeking help
+	-- CRITICAL FIX: Boost recovery chance if player is actively trying to improve
+	local improvementBoost = 0
+	if state.Flags.self_improvement or state.Flags.therapy or state.Flags.practices_meditation then
+		improvementBoost = 0.15 -- 15% bonus if working on self
 	end
-	if state.Flags.completed_rehab then
-		rehabBoost = rehabBoost + 0.10 -- Additional 10% if completed rehab
+	if state.Flags.fitness_enthusiast or state.Flags.healthy_lifestyle then
+		improvementBoost = improvementBoost + 0.10 -- Additional 10% if healthy
 	end
 	
-	for addictionName, addiction in pairs(addictions) do
-		if state.Flags[addictionName] then
+	for habitName, habit in pairs(lifestyleHabits) do
+		if state.Flags[habitName] then
 			-- Apply health cost
-			if addiction.healthCost then
-				state.Stats.Health = clamp((state.Stats.Health or 50) - addiction.healthCost, 0, 100)
+			if habit.healthCost then
+				state.Stats.Health = clamp((state.Stats.Health or 50) - habit.healthCost, 0, 100)
 			end
 			
-			-- Apply happiness cost
-			if addiction.happinessCost then
-				state.Stats.Happiness = clamp((state.Stats.Happiness or 50) - addiction.happinessCost, 0, 100)
-			end
-			
-			-- Apply smarts cost (brain damage from substance abuse)
-			if addiction.smartsCost then
-				state.Stats.Smarts = clamp((state.Stats.Smarts or 50) - addiction.smartsCost, 0, 100)
+			-- Apply happiness cost (or bonus)
+			if habit.happinessCost then
+				state.Stats.Happiness = clamp((state.Stats.Happiness or 50) - habit.happinessCost, 0, 100)
+			elseif habit.happinessBonus then
+				state.Stats.Happiness = clamp((state.Stats.Happiness or 50) + habit.happinessBonus, 0, 100)
 			end
 			
 			-- Apply money cost
-			local moneyCost = addiction.moneyCost
+			local moneyCost = habit.moneyCost
 			if type(moneyCost) == "function" then
 				moneyCost = moneyCost(state)
 			end
 			state.Money = math.max(0, (state.Money or 0) - moneyCost)
 			
-			-- Chance to lose job
-			if addiction.canLoseJob and state.CurrentJob and RANDOM:NextNumber() < 0.15 then
-				state.CurrentJob = nil
-				state.Flags.employed = nil
-				state.Flags.has_job = nil
-				state.Flags.fired_for_addiction = true
-				self:logYearEvent(state, "career",
-					"💼 Lost job due to addiction problems.", "😔")
-			end
+			-- Random chance to break the habit
+			local finalBreakChance = habit.breakChance + improvementBoost
 			
-			-- Chance to get arrested (illegal substances)
-			if addiction.canGetArrested and RANDOM:NextNumber() < 0.08 then
-				state.Flags.arrested = true
-				state.Flags.criminal_record = true
-				self:logYearEvent(state, "legal",
-					"🚔 Arrested for illegal activity!", "⚠️")
-			end
+			-- High health and happiness help
+			local healthBonus = ((state.Stats.Health or 50) - 50) / 500
+			local happinessBonus = ((state.Stats.Happiness or 50) - 50) / 500
+			finalBreakChance = finalBreakChance + healthBonus + happinessBonus
 			
-			-- Chance to overdose (severe addiction)
-			if addiction.canOverdose and RANDOM:NextNumber() < 0.03 then
-				state.Stats.Health = clamp((state.Stats.Health or 50) - 30, 0, 100)
-				if state.Stats.Health <= 0 then
-					state.Flags.dead = true
-					state.DeathReason = "Substance overdose"
-				else
-					state.Flags.overdose_survivor = true
-					self:logYearEvent(state, "health",
-						"💊 Overdosed but survived. Wake-up call.", "🏥")
-				end
-			end
+			-- Cap at 60% max chance
+			finalBreakChance = math.min(0.60, finalBreakChance)
 			
-			-- Random chance to try to quit (with rehab boost)
-			-- CRITICAL FIX #29: Apply rehab boost to recovery chance
-			local finalQuitChance = addiction.quitDifficulty + rehabBoost
-			
-			-- CRITICAL FIX #29C: High health and happiness also help recovery
-			local healthBonus = ((state.Stats.Health or 50) - 50) / 500 -- Up to +10% at 100 health
-			local happinessBonus = ((state.Stats.Happiness or 50) - 50) / 500 -- Up to +10% at 100 happiness
-			finalQuitChance = finalQuitChance + healthBonus + happinessBonus
-			
-			-- Cap at 50% max chance (still need some difficulty)
-			finalQuitChance = math.min(0.50, finalQuitChance)
-			
-			if RANDOM:NextNumber() < finalQuitChance then
-				state.Flags[addictionName] = nil
-				state.Flags[addictionName .. "_recovered"] = true
-				-- Clear rehab flags after successful recovery
-				state.Flags.in_rehab = nil
+			if RANDOM:NextNumber() < finalBreakChance then
+				state.Flags[habitName] = nil
+				state.Flags[habitName .. "_overcome"] = true
 				self:logYearEvent(state, "health",
-					string.format("🎉 Overcame %s! A new chapter begins.", addictionName:gsub("_", " ")), "💪")
+					string.format("🎉 You broke your %s habit! Feeling better.", habitName:gsub("_", " ")), "💪")
 			end
 		end
 	end
 	
-	-- CRITICAL FIX #151: Sync Stats to top-level state after addiction processing
+	-- CRITICAL FIX #151: Sync Stats to top-level state after processing
 	state.Health = state.Stats.Health
 	state.Happiness = state.Stats.Happiness
 	state.Smarts = state.Stats.Smarts
@@ -17668,20 +17702,25 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Check activity cooldown to prevent spam (like proposal spam)
-	-- User bug: "I CAN SPAM PROPOSE??"
+	-- CRITICAL FIX: Check activity cooldown to prevent spam/exploitation
+	-- User bug: "I CAN SPAM PROPOSE??" / "SPAM CLICKING GIVES FULL HEALTH"
+	-- Supports both cooldownYears and cooldown/cooldownKey fields
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	if activity.cooldownYears and activity.cooldownYears > 0 then
+	local cooldownPeriod = activity.cooldownYears or activity.cooldown
+	if cooldownPeriod and cooldownPeriod > 0 then
 		state.ActivityCooldowns = state.ActivityCooldowns or {}
-		local lastUsedAge = state.ActivityCooldowns[activityId]
+		local cooldownKey = activity.cooldownKey or activityId
+		local lastUsedAge = state.ActivityCooldowns[cooldownKey]
 		local currentAge = state.Age or 0
-		if lastUsedAge and (currentAge - lastUsedAge) < activity.cooldownYears then
-			local yearsLeft = activity.cooldownYears - (currentAge - lastUsedAge)
+		if lastUsedAge and (currentAge - lastUsedAge) < cooldownPeriod then
+			local yearsLeft = cooldownPeriod - (currentAge - lastUsedAge)
 			return { 
 				success = false, 
 				message = string.format("You need to wait %d more year(s) before you can do this again.", math.ceil(yearsLeft))
 			}
 		end
+		-- Record this activity for cooldown tracking (will be set again after success but early record for safety)
+		state.ActivityCooldowns[cooldownKey] = currentAge
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════

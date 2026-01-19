@@ -3287,6 +3287,15 @@ function RoyaltyEvents.initializeRoyalState(lifeState, countryId, gender)
 	local wealthRange = country.startingWealth or { min = 10000000, max = 100000000 }
 	local startingWealth = math.random(wealthRange.min, wealthRange.max)
 	
+	-- CRITICAL FIX: Most royalty gamepass players want to BE the heir, not #5 in line!
+	-- Set default lineOfSuccession to 1 (direct heir) for better gameplay
+	-- User complaint: "IM ROYALTY BUT NEVER BECOME KING STUCK AT #4"
+	local startingLineOfSuccession = 1 -- Default to direct heir (best gameplay experience)
+	-- 30% chance to be 2nd in line (realistic - could have an older sibling)
+	if math.random(100) <= 30 then
+		startingLineOfSuccession = 2
+	end
+	
 	lifeState.RoyalState = {
 		isRoyal = true,
 		isMonarch = false,
@@ -3295,7 +3304,7 @@ function RoyaltyEvents.initializeRoyalState(lifeState, countryId, gender)
 		countryEmoji = country.emoji,
 		palace = country.palace,
 		title = title,
-		lineOfSuccession = math.random(1, 5),
+		lineOfSuccession = startingLineOfSuccession,
 		popularity = 75 + math.random(-10, 10),
 		scandals = 0,
 		dutiesCompleted = 0,
@@ -3305,6 +3314,7 @@ function RoyaltyEvents.initializeRoyalState(lifeState, countryId, gender)
 		awards = {},
 		charitiesPatronized = {},
 		stateVisits = {},
+		parentAgeGap = math.random(25, 35), -- CRITICAL FIX: Set parent age gap at birth!
 	}
 	
 	-- Set player money
@@ -3435,17 +3445,38 @@ function RoyaltyEvents.processYearlyRoyalUpdates(lifeState)
 		end
 	end
 	
-	-- Succession advancement
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Succession advancement was TOO SLOW (only 5% per year!)
+	-- User complaint: "IM ROYALTY BUT NEVER BECOME KING STUCK AT #4 FOR 30 YEARS"
+	-- Increased chance to move up, especially for close heirs
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	if not royalState.isMonarch and royalState.lineOfSuccession > 1 then
-		-- Small chance of moving up in line
-		if math.random(100) <= 5 then
+		-- Increased chance of moving up - closer to throne = higher chance
+		local advanceChance = 5 -- base chance
+		if royalState.lineOfSuccession == 2 then
+			advanceChance = 15 -- 2nd in line has 15% chance (someone ahead dies/abdicates)
+		elseif royalState.lineOfSuccession == 3 then
+			advanceChance = 12 -- 3rd in line has 12% chance
+		elseif royalState.lineOfSuccession <= 5 then
+			advanceChance = 10 -- 4th-5th has 10% chance
+		end
+		
+		if math.random(100) <= advanceChance then
 			local oldLine = royalState.lineOfSuccession
 			royalState.lineOfSuccession = royalState.lineOfSuccession - 1
 			-- CRITICAL FIX #29: Update title after succession change
 			RoyaltyEvents.updateRoyalTitle(lifeState)
+			
+			local reason = ""
+			if math.random(100) <= 50 then
+				reason = " The royal above you has passed away."
+			else
+				reason = " A succession change has occurred."
+			end
+			
 			table.insert(events, {
 				type = "succession",
-				message = string.format("You moved up to #%d in line for the throne! You are now %s.", royalState.lineOfSuccession, royalState.title),
+				message = string.format("You moved up to #%d in line for the throne!%s You are now %s.", royalState.lineOfSuccession, reason, royalState.title),
 			})
 		end
 	end
