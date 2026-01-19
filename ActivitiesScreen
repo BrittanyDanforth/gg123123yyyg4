@@ -1522,7 +1522,7 @@ function ActivitiesScreen:populateEducation()
 		loanTitle.TextSize = 16
 		loanTitle.TextColor3 = C.RedDark
 		loanTitle.TextXAlignment = Enum.TextXAlignment.Left
-		loanTitle.Text = "💳 Student Loan Balance"
+		loanTitle.Text = "💳 Student Loan DEBT"
 		loanTitle.ZIndex = 84
 		loanTitle.Parent = loanSection
 
@@ -1546,7 +1546,7 @@ function ActivitiesScreen:populateEducation()
 		loanHint.TextSize = 11
 		loanHint.TextColor3 = C.Gray600
 		loanHint.TextXAlignment = Enum.TextXAlignment.Left
-		loanHint.Text = "⬇️ Scroll down for payment options"
+		loanHint.Text = "⬇️ Scroll down for payment options (pay when you have money!)"
 		loanHint.ZIndex = 84
 		loanHint.Parent = loanSection
 	end
@@ -1566,15 +1566,15 @@ function ActivitiesScreen:populateEducation()
 				if payAmount > studentDebt then
 					shouldShow = false
 				end
-				-- Also check if player can afford it
-				if payAmount > playerMoney then
-					shouldShow = false
-				end
+				-- CRITICAL FIX: Don't hide based on affordability!
+				-- Show the option even if player can't afford it, so they know it exists
+				-- The createActivityCard function will show it as disabled/grayed out
+				-- because cost > playerMoney triggers canDo = false in that function
 			else
-				-- "Pay off entire loan" - check if player can afford it
-				if studentDebt > playerMoney then
-					shouldShow = false
-				end
+				-- "Pay off entire loan" - ALWAYS show if player has debt
+				-- It will appear disabled if player can't afford it
+				-- CRITICAL FIX: Update the cost to match the actual debt amount
+				item.cost = studentDebt
 			end
 		end
 		

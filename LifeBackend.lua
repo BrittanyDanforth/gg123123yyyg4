@@ -20464,6 +20464,210 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		state.FameState.isFamous = true
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #UNIVERSAL-1: Set career flags for ALL job categories
+	-- User bug: "Military events not showing" was happening for MANY job types
+	-- This ensures career-specific events trigger for every career path!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Medical/Healthcare careers
+	if jobCategory == "medical" or jobCategory == "healthcare" 
+		or jobIdLower:find("doctor") or jobIdLower:find("nurse") or jobIdLower:find("surgeon")
+		or jobIdLower:find("physician") or jobIdLower:find("medical") or jobIdLower:find("hospital")
+		or jobIdLower:find("dentist") or jobIdLower:find("pharmacist") or jobIdLower:find("therapist")
+		or jobIdLower:find("paramedic") or jobIdLower:find("emt") then
+		state.Flags.is_medical = true
+		state.Flags.in_medical = true
+		state.Flags.medical_career = true
+		state.Flags.healthcare_worker = true
+		if jobIdLower:find("doctor") or jobIdLower:find("physician") or jobIdLower:find("surgeon") then
+			state.Flags.is_doctor = true
+		end
+		if jobIdLower:find("nurse") then
+			state.Flags.is_nurse = true
+		end
+	end
+	
+	-- Police/Law Enforcement careers
+	if jobCategory == "police" or jobCategory == "law_enforcement" 
+		or jobIdLower:find("police") or jobIdLower:find("officer") or jobIdLower:find("detective")
+		or jobIdLower:find("sheriff") or jobIdLower:find("cop") or jobIdLower:find("patrol")
+		or jobIdLower:find("swat") or jobIdLower:find("chief") then
+		state.Flags.is_police = true
+		state.Flags.in_police = true
+		state.Flags.police_career = true
+		state.Flags.law_enforcement = true
+		if jobIdLower:find("detective") then
+			state.Flags.is_detective = true
+		end
+		if jobIdLower:find("chief") then
+			state.Flags.police_chief = true
+		end
+	end
+	
+	-- Tech/IT careers
+	if jobCategory == "tech" or jobCategory == "it" or jobCategory == "software"
+		or jobIdLower:find("developer") or jobIdLower:find("engineer") or jobIdLower:find("programmer")
+		or jobIdLower:find("software") or jobIdLower:find("coder") or jobIdLower:find("tech")
+		or jobIdLower:find("data") or jobIdLower:find("analyst") or jobIdLower:find("cyber")
+		or jobIdLower:find("devops") or jobIdLower:find("admin") then
+		state.Flags.is_tech = true
+		state.Flags.in_tech = true
+		state.Flags.tech_career = true
+		state.Flags.computer_skills = true
+		if jobIdLower:find("senior") or jobIdLower:find("lead") or jobIdLower:find("principal") then
+			state.Flags.senior_tech = true
+		end
+	end
+	
+	-- Finance/Banking careers
+	if jobCategory == "finance" or jobCategory == "banking"
+		or jobIdLower:find("banker") or jobIdLower:find("accountant") or jobIdLower:find("financial")
+		or jobIdLower:find("investment") or jobIdLower:find("analyst") or jobIdLower:find("trader")
+		or jobIdLower:find("broker") or jobIdLower:find("cfo") then
+		state.Flags.is_finance = true
+		state.Flags.in_finance = true
+		state.Flags.finance_career = true
+		state.Flags.financial_experience = true
+	end
+	
+	-- Law/Legal careers
+	if jobCategory == "law" or jobCategory == "legal"
+		or jobIdLower:find("lawyer") or jobIdLower:find("attorney") or jobIdLower:find("paralegal")
+		or jobIdLower:find("judge") or jobIdLower:find("legal") or jobIdLower:find("counsel") then
+		state.Flags.is_lawyer = true
+		state.Flags.in_law = true
+		state.Flags.law_career = true
+		state.Flags.legal_experience = true
+		if jobIdLower:find("judge") then
+			state.Flags.is_judge = true
+		end
+	end
+	
+	-- Education/Teaching careers
+	if jobCategory == "education" or jobCategory == "teaching"
+		or jobIdLower:find("teacher") or jobIdLower:find("professor") or jobIdLower:find("instructor")
+		or jobIdLower:find("principal") or jobIdLower:find("tutor") or jobIdLower:find("educator") then
+		state.Flags.is_teacher = true
+		state.Flags.in_education = true
+		state.Flags.education_career = true
+		state.Flags.teaching_experience = true
+		if jobIdLower:find("professor") then
+			state.Flags.is_professor = true
+		end
+		if jobIdLower:find("principal") then
+			state.Flags.is_principal = true
+		end
+	end
+	
+	-- Trades/Construction careers
+	if jobCategory == "trades" or jobCategory == "construction"
+		or jobIdLower:find("plumber") or jobIdLower:find("electrician") or jobIdLower:find("carpenter")
+		or jobIdLower:find("mechanic") or jobIdLower:find("welder") or jobIdLower:find("hvac")
+		or jobIdLower:find("contractor") or jobIdLower:find("construction") then
+		state.Flags.is_trades = true
+		state.Flags.in_trades = true
+		state.Flags.trades_career = true
+		state.Flags.skilled_labor = true
+	end
+	
+	-- Sports/Athletic careers
+	if jobCategory == "sports" or jobCategory == "athletic"
+		or jobIdLower:find("athlete") or jobIdLower:find("player") or jobIdLower:find("coach")
+		or jobIdLower:find("trainer") or jobIdLower:find("nba") or jobIdLower:find("nfl")
+		or jobIdLower:find("mlb") or jobIdLower:find("soccer") or jobIdLower:find("football") then
+		state.Flags.is_sports = true
+		state.Flags.in_sports = true
+		state.Flags.sports_career = true
+		state.Flags.athlete = true
+		state.Flags.pro_athlete = true
+	end
+	
+	-- Office/Corporate careers
+	if jobCategory == "office" or jobCategory == "corporate" or jobCategory == "business"
+		or jobIdLower:find("manager") or jobIdLower:find("executive") or jobIdLower:find("ceo")
+		or jobIdLower:find("director") or jobIdLower:find("supervisor") or jobIdLower:find("hr")
+		or jobIdLower:find("admin") or jobIdLower:find("clerk") or jobIdLower:find("secretary") then
+		state.Flags.is_office = true
+		state.Flags.in_office = true
+		state.Flags.office_career = true
+		state.Flags.corporate_worker = true
+		if jobIdLower:find("ceo") or jobIdLower:find("executive") or jobIdLower:find("director") then
+			state.Flags.is_executive = true
+		end
+		if jobIdLower:find("manager") or jobIdLower:find("supervisor") then
+			state.Flags.is_manager = true
+		end
+	end
+	
+	-- Service/Retail careers
+	if jobCategory == "service" or jobCategory == "retail" or jobCategory == "food"
+		or jobIdLower:find("cashier") or jobIdLower:find("waiter") or jobIdLower:find("waitress")
+		or jobIdLower:find("barista") or jobIdLower:find("bartender") or jobIdLower:find("server")
+		or jobIdLower:find("retail") or jobIdLower:find("store") or jobIdLower:find("fast_food") then
+		state.Flags.is_service = true
+		state.Flags.in_service = true
+		state.Flags.service_career = true
+		state.Flags.customer_service = true
+	end
+	
+	-- Science/Research careers
+	if jobCategory == "science" or jobCategory == "research"
+		or jobIdLower:find("scientist") or jobIdLower:find("researcher") or jobIdLower:find("lab")
+		or jobIdLower:find("biologist") or jobIdLower:find("chemist") or jobIdLower:find("physicist") then
+		state.Flags.is_science = true
+		state.Flags.in_science = true
+		state.Flags.science_career = true
+		state.Flags.research_experience = true
+	end
+	
+	-- Government/Politics careers
+	if jobCategory == "government" or jobCategory == "politics"
+		or jobIdLower:find("mayor") or jobIdLower:find("senator") or jobIdLower:find("governor")
+		or jobIdLower:find("president") or jobIdLower:find("politician") or jobIdLower:find("congressman") then
+		state.Flags.is_politician = true
+		state.Flags.in_politics = true
+		state.Flags.politics_career = true
+		state.Flags.government_official = true
+	end
+	
+	-- Firefighter/Emergency careers
+	if jobIdLower:find("firefighter") or jobIdLower:find("fire_fighter") or jobIdLower:find("fireman")
+		or jobIdLower:find("fire_chief") or jobIdLower:find("rescue") then
+		state.Flags.is_firefighter = true
+		state.Flags.in_emergency_services = true
+		state.Flags.firefighter_career = true
+		state.Flags.first_responder = true
+	end
+	
+	-- Criminal/Underground careers
+	if jobCategory == "crime" or jobCategory == "criminal"
+		or jobIdLower:find("drug") or jobIdLower:find("dealer") or jobIdLower:find("hustler")
+		or jobIdLower:find("thief") or jobIdLower:find("smuggler") then
+		state.Flags.is_criminal = true
+		state.Flags.in_crime = true
+		state.Flags.criminal_career = true
+		state.Flags.street_smart = true
+	end
+	
+	-- Pilot/Aviation careers
+	if jobIdLower:find("pilot") or jobIdLower:find("aviation") or jobIdLower:find("flight")
+		or jobIdLower:find("airline") or jobIdLower:find("captain") then
+		state.Flags.is_pilot = true
+		state.Flags.in_aviation = true
+		state.Flags.aviation_career = true
+		state.Flags.pilot_license = true
+	end
+	
+	-- Journalism/Writing careers
+	if jobIdLower:find("journalist") or jobIdLower:find("reporter") or jobIdLower:find("writer")
+		or jobIdLower:find("editor") or jobIdLower:find("author") or jobIdLower:find("news") then
+		state.Flags.is_journalist = true
+		state.Flags.in_journalism = true
+		state.Flags.journalism_career = true
+		state.Flags.writing_experience = true
+	end
+	
 	-- Clear application history for this job (fresh start)
 	state.JobApplications[actualJobId] = nil
 

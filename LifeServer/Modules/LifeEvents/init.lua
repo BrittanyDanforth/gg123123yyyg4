@@ -5074,9 +5074,35 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 				state.Money = math.max(0, (state.Money or 0) + choice.successMoney)
 				outcome.moneyChange = choice.successMoney
 			end
-		if choice.successFame then
-			state.Fame = math.min(100, (state.Fame or 0) + choice.successFame) -- CRITICAL FIX: Cap fame at 100
-		end
+			if choice.successFame then
+				state.Fame = math.min(100, (state.Fame or 0) + choice.successFame) -- CRITICAL FIX: Cap fame at 100
+			end
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Handle successEffects for stat changes on success
+			-- User bug: "fame_audition didn't tell me if I got the job"
+			-- Events like fame_audition use successEffects = { Happiness = 20 }
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			if choice.successEffects then
+				for stat, change in pairs(choice.successEffects) do
+					local delta = change
+					if type(change) == "table" then
+						local min = change.min or change[1] or 0
+						local max = change.max or change[2] or 0
+						delta = RANDOM:NextInteger(math.min(min, max), math.max(min, max))
+					end
+					outcome.statChanges[stat] = delta
+					if stat == "Money" or stat == "money" then
+						state.Money = math.max(0, (state.Money or 0) + delta)
+						outcome.moneyChange = (outcome.moneyChange or 0) + delta
+					else
+						state.Stats = state.Stats or {}
+						local current = state.Stats[stat] or state[stat] or 50
+						local newValue = math.clamp(current + delta, 0, 100)
+						state.Stats[stat] = newValue
+						state[stat] = newValue
+					end
+				end
+			end
 			-- CRITICAL FIX #474: Handle successMafiaEffect
 			if choice.successMafiaEffect and state.MobState then
 				local mEffect = choice.successMafiaEffect
@@ -5126,6 +5152,32 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 			end
 			if choice.failFame then
 				state.Fame = math.max(0, (state.Fame or 0) + choice.failFame)
+			end
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Handle failEffects for stat changes on failure
+			-- User bug: "fame_audition didn't tell me if I got the job"
+			-- Events like fame_audition use failEffects = { Happiness = -10 }
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			if choice.failEffects then
+				for stat, change in pairs(choice.failEffects) do
+					local delta = change
+					if type(change) == "table" then
+						local min = change.min or change[1] or 0
+						local max = change.max or change[2] or 0
+						delta = RANDOM:NextInteger(math.min(min, max), math.max(min, max))
+					end
+					outcome.statChanges[stat] = delta
+					if stat == "Money" or stat == "money" then
+						state.Money = math.max(0, (state.Money or 0) + delta)
+						outcome.moneyChange = (outcome.moneyChange or 0) + delta
+					else
+						state.Stats = state.Stats or {}
+						local current = state.Stats[stat] or state[stat] or 50
+						local newValue = math.clamp(current + delta, 0, 100)
+						state.Stats[stat] = newValue
+						state[stat] = newValue
+					end
+				end
 			end
 			-- CRITICAL FIX #475: Handle failMafiaEffect
 			if choice.failMafiaEffect and state.MobState then
