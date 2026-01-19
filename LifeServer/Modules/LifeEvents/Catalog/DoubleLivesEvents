@@ -1442,6 +1442,373 @@ You're becoming a legend in the underground.]], identity, missions)
 		},
 	},
 	
+	-- ╔════════════════════════════════════════════════════════════════════════════╗
+	-- ║                 PART 5: ADDITIONAL MISSIONS & CONSEQUENCES                 ║
+	-- ║              More variety based on player choices and history              ║
+	-- ╚════════════════════════════════════════════════════════════════════════════╝
+	
+	-- CORPORATE SPY: ADDITIONAL MISSION - COMPETITOR INTEL
+	{
+		id = "mission_corporate_spy_competitor_intel",
+		emoji = "🔎",
+		title = "🔎 MISSION: Competitor Intelligence",
+		text = function(state)
+			local company = (state.CurrentJob and state.CurrentJob.company) or "your company"
+			return string.format([[Your handler has a new assignment. A major competitor of %s is about to announce something big.
+
+"We need to know what it is BEFORE they announce. Quarterly earnings? New product? Acquisition?"
+
+The information could be worth millions on the stock market. But trading on it would be securities fraud.
+
+Your handler doesn't care how you get it. Just get it.]], company)
+		end,
+		category = "career",
+		tags = { "double_life", "mission", "corporate_spy", "insider" },
+		weight = 12,
+		minAge = 26, maxAge = 55,
+		baseChance = 0.35,
+		cooldown = 8,
+		requiresFlags = { corporate_spy = true },
+		blockedByFlags = { in_prison = true, exposed = true },
+		
+		choices = {
+			{
+				text = "🥂 Wine and dine an insider",
+				effects = { Money = -500 },
+				feedText = "Taking them out for drinks...",
+				onResolve = function(state)
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					local roll = RANDOM:NextInteger(1, 100)
+					
+					if roll + smarts/3 >= 55 then
+						completeMission(state, RANDOM:NextInteger(30000, 80000), 15)
+						if state.AddFeed then
+							state:AddFeed("🥂 Loose lips after three martinis. You got the intel. Handler is pleased.")
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed("🥂 They were suspicious. Got nothing but a hangover. Mission failed.")
+						end
+					end
+				end,
+			},
+			{
+				text = "💻 Hack their systems",
+				effects = {},
+				feedText = "Attempting digital infiltration...",
+				triggerMinigame = "hacking",
+				minigameOptions = { codes = 4, time = 40 },
+				onResolve = function(state, minigameResult)
+					local success = minigameResult and minigameResult.success
+					if success then
+						completeMission(state, RANDOM:NextInteger(50000, 100000), 20)
+						if state.AddFeed then
+							state:AddFeed("💻 Clean breach. Downloaded everything. BIG payday!")
+						end
+					else
+						state.Flags = state.Flags or {}
+						state.Flags.hack_traced = true
+						if state.AddFeed then
+							state:AddFeed("💻 Their security was better than expected. You left traces. Be careful.")
+						end
+					end
+				end,
+			},
+			{
+				text = "⛔ Too risky right now",
+				effects = {},
+				feedText = "Passing...",
+				onResolve = function(state)
+					if state.AddFeed then
+						state:AddFeed("⛔ You declined. Handler was disappointed but understood.")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- INFORMANT: ADDITIONAL MISSION - INTERNAL CORRUPTION
+	{
+		id = "mission_informant_internal_corruption",
+		emoji = "🏛️",
+		title = "🏛️ MISSION: Dirty Cop",
+		text = function(state)
+			return [[Your FBI handler contacts you with something delicate.
+
+"We have reason to believe a local police officer is on the take. Tipping off criminals. Maybe even involved in... worse."
+
+They can't investigate their own without tipping him off.
+
+"We need you to get close. Gather evidence. This has to be airtight."
+
+Taking down a dirty cop could make you a hero. Or a target.]]
+		end,
+		category = "career",
+		tags = { "double_life", "mission", "informant", "corruption" },
+		weight = 10,
+		minAge = 25, maxAge = 55,
+		baseChance = 0.30,
+		cooldown = 10,
+		requiresFlags = { underground_informant = true },
+		blockedByFlags = { in_prison = true, exposed = true },
+		
+		choices = {
+			{
+				text = "🎭 Go undercover as a criminal contact",
+				effects = { Health = -3 },
+				feedText = "Playing a dangerous role...",
+				onResolve = function(state)
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					local roll = RANDOM:NextInteger(1, 100)
+					
+					if roll + smarts/2 >= 60 then
+						completeMission(state, RANDOM:NextInteger(30000, 60000), 25)
+						state.Flags = state.Flags or {}
+						state.Flags.took_down_dirty_cop = true
+						if state.AddFeed then
+							state:AddFeed("🎭 Got him on tape taking a bribe. He's going to prison. You're a secret hero!")
+						end
+					elseif roll >= 25 then
+						if state.AddFeed then
+							state:AddFeed("🎭 He got suspicious. Had to abort. No evidence but you're safe.")
+						end
+					else
+						state.Flags = state.Flags or {}
+						state.Flags.marked_by_dirty_cop = true
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", -15)
+						end
+						if state.AddFeed then
+							state:AddFeed("🎭 He made you as an informant. Now a corrupt cop has you in his sights...")
+						end
+					end
+				end,
+			},
+			{
+				text = "📹 Surveillance only - no direct contact",
+				effects = { Smarts = 2 },
+				feedText = "Watching from a distance...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.6 then
+						completeMission(state, RANDOM:NextInteger(15000, 30000), 12)
+						if state.AddFeed then
+							state:AddFeed("📹 Got photos of him meeting known criminals. Enough to start an internal investigation.")
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed("📹 Couldn't get anything solid from surveillance. Case goes cold.")
+						end
+					end
+				end,
+			},
+			{
+				text = "⛔ This is above my pay grade",
+				effects = {},
+				feedText = "Declining...",
+				onResolve = function(state)
+					if state.AddFeed then
+						state:AddFeed("⛔ You told them this was too dangerous. They found someone else.")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- CONSEQUENCE EVENT: Your double life affects your day job
+	{
+		id = "double_life_job_impact",
+		emoji = "😰",
+		title = "Burning the Candle at Both Ends",
+		text = function(state)
+			local identity = getSecretIdentityName(state) or "secret role"
+			return string.format([[Your %s activities are starting to affect your day job.
+
+You've been tired. Distracted. Missed a few meetings. Your boss pulled you aside.
+
+"Is everything okay? You've seemed... off lately."
+
+You're living two lives. It's taking a toll.]], identity)
+		end,
+		category = "career",
+		tags = { "double_life", "consequence", "work" },
+		weight = 10,
+		minAge = 24, maxAge = 60,
+		baseChance = 0.30,
+		cooldown = 8,
+		requiresJob = true,
+		eligibility = function(state)
+			if not hasSecretIdentity(state) then return false end
+			-- More likely with more missions
+			local missions = (state.Flags and state.Flags.missions_completed) or 0
+			return missions >= 2
+		end,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "☕ Push through - work harder at both",
+				effects = { Health = -8 },
+				feedText = "Burning out...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.4 then
+						if state.AddFeed then
+							state:AddFeed("☕ You're running on fumes but keeping both lives going. For now.")
+						end
+					else
+						state.Flags = state.Flags or {}
+						state.Flags.work_performance_suffered = true
+						if state.AddFeed then
+							state:AddFeed("☕ The stress is showing. Performance review wasn't great. Something has to give.")
+						end
+					end
+				end,
+			},
+			{
+				text = "💼 Focus on the day job for now",
+				effects = { Happiness = 5 },
+				feedText = "Pulling back from secret activities...",
+				setFlags = { laying_low = true },
+				onResolve = function(state)
+					if state.AddFeed then
+						state:AddFeed("💼 You're putting the secret life on hold. Your boss noticed the improvement immediately.")
+					end
+				end,
+			},
+			{
+				text = "🌙 Quit the day job - go full secret life",
+				effects = { Happiness = 10 },
+				feedText = "Making a choice...",
+				onResolve = function(state)
+					-- Leave the day job
+					if state.LeaveJob then
+						state:LeaveJob("quit_for_secret_life")
+					else
+						state.CurrentJob = nil
+						state.Flags = state.Flags or {}
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
+					end
+					
+					state.Flags = state.Flags or {}
+					state.Flags.full_time_operative = true
+					
+					-- Better mission income now
+					local bonus = RANDOM:NextInteger(20000, 50000)
+					state.Money = (state.Money or 0) + bonus
+					
+					if state.AddFeed then
+						state:AddFeed(string.format("🌙 Quit your day job. You're a full-time operative now. $%d sign-on bonus for going exclusive.", bonus))
+					end
+				end,
+			},
+		},
+	},
+	
+	-- CONSEQUENCE EVENT: Past mission comes back
+	{
+		id = "double_life_past_haunts",
+		emoji = "👻",
+		title = "A Ghost from the Past",
+		text = function(state)
+			return [[Someone from a past mission has tracked you down.
+
+They're not happy. Something you did - or didn't do - affected their life.
+
+"I know who you really are. What you did."
+
+They could expose you. Or they want something.
+
+What do you do?]]
+		end,
+		category = "career",
+		tags = { "double_life", "consequence", "past" },
+		weight = 8,
+		minAge = 26, maxAge = 60,
+		baseChance = 0.25,
+		cooldown = 12,
+		eligibility = function(state)
+			if not hasSecretIdentity(state) then return false end
+			local missions = (state.Flags and state.Flags.missions_completed) or 0
+			return missions >= 4
+		end,
+		blockedByFlags = { in_prison = true, exposed = true },
+		
+		choices = {
+			{
+				text = "💰 Pay them off",
+				effects = {},
+				feedText = "Making a deal...",
+				onResolve = function(state)
+					local cost = RANDOM:NextInteger(20000, 50000)
+					if (state.Money or 0) >= cost then
+						state.Money = state.Money - cost
+						local roll = RANDOM:NextNumber()
+						if roll < 0.7 then
+							if state.AddFeed then
+								state:AddFeed(string.format("💰 Paid $%d for their silence. They took it and disappeared. For now.", cost))
+							end
+						else
+							state.Flags = state.Flags or {}
+							state.Flags.being_blackmailed = true
+							if state.AddFeed then
+								state:AddFeed(string.format("💰 Paid $%d but they want more. You're being blackmailed now.", cost))
+							end
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed("💰 You don't have enough to pay them off. This is a problem.")
+						end
+					end
+				end,
+			},
+			{
+				text = "🤝 Try to reason with them",
+				effects = { Smarts = 2 },
+				feedText = "Talking it out...",
+				onResolve = function(state)
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					local roll = RANDOM:NextInteger(1, 100)
+					
+					if roll + smarts/2 >= 60 then
+						if state.AddFeed then
+							state:AddFeed("🤝 You explained. Apologized. They understood. Crisis averted. For now.")
+						end
+					else
+						state.Flags = state.Flags or {}
+						state.Flags.someone_knows = true
+						if state.AddFeed then
+							state:AddFeed("🤝 They weren't convinced. They're going to tell someone. Be careful.")
+						end
+					end
+				end,
+			},
+			{
+				text = "😤 Threaten them back",
+				effects = { Happiness = -5 },
+				feedText = "Playing hardball...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.5 then
+						if state.AddFeed then
+							state:AddFeed("😤 Your threat worked. They're scared. They won't talk. But you made an enemy.")
+						end
+					else
+						state.Flags = state.Flags or {}
+						state.Flags.exposed = true
+						if state.AddFeed then
+							state:AddFeed("😤 Your threat backfired. They went straight to the authorities. You're EXPOSED.")
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", -20)
+						end
+					end
+				end,
+			},
+		},
+	},
+	
 	-- ══════════════════════════════════════════════════════════════════════════════
 	-- RARE LEGENDARY EVENT - THE ULTIMATE CHOICE
 	-- ══════════════════════════════════════════════════════════════════════════════

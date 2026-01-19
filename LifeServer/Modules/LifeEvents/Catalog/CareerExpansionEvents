@@ -130,14 +130,39 @@ Each path leads somewhere different. This decision will shape the next decade of
 				text = "🎓 Get an MBA - invest in leadership path ($50,000)",
 				effects = { Smarts = 10, Money = -50000 },
 				feedText = "Going back to school...",
-				eligibility = function(state) return (state.Money or 0) >= 50000, "💸 Need $50,000 for MBA" end,
+				eligibility = function(state)
+					-- Need money and must have at least a bachelor's degree
+					if (state.Money or 0) < 50000 then return false, "💸 Need $50,000 for MBA" end
+					-- Check education level - MBA requires bachelor's
+					local currentEdu = state.Education or "none"
+					if currentEdu == "none" or currentEdu == "high_school" then
+						return false, "📚 Need a bachelor's degree for MBA"
+					end
+					-- Can't already be enrolled in education
+					if state.EducationData and state.EducationData.Status == "enrolled" then
+						return false, "📚 Already enrolled in education"
+					end
+					return true
+				end,
 				onResolve = function(state)
+					-- Use the proper EnrollEducation method if available
+					if state.EnrollEducation then
+						state:EnrollEducation({
+							type = "master",
+							level = "master",
+							name = "MBA Program",
+							institution = "Business School",
+							duration = 2,
+							cost = 50000,
+						})
+					end
+					
 					state.Flags = state.Flags or {}
-					state.Flags.mba_holder = true
+					state.Flags.mba_holder = true -- Set immediately so payoff event can trigger after 2 years
 					state.Flags.leadership_track = true
 					state.Flags.education_invested = true
+					state.Flags.pursuing_mba = true
 					
-					-- Future events will check mba_holder flag for executive opportunities
 					if state.AddFeed then
 						state:AddFeed("🎓 Enrolled in MBA program! 2 years of hard work ahead. But this opens doors to leadership roles.")
 					end
