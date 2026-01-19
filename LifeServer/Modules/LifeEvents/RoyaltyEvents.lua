@@ -5214,36 +5214,75 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		},
 	},
 	
-	-- AGE 15: Driving training
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- AGE 15: Royal Driving Training
+	-- CRITICAL FIX: Must set ALL driver license flags so vehicle purchase works!
+	-- User bug: "THE ROYALTY LEARNING TO DRIVE DOSENT EVEN GIVE U DRIVER LICENCE"
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "royal_drivers_training",
 		title = "🚗 Royal Driving Lessons",
 		emoji = "🚗",
-		text = "Even royals must learn to drive! Though you'll usually have a chauffeur, driving is an important skill.",
+		text = "Even royals must learn to drive! Your private instructor arrives at the palace with a fleet of luxury vehicles. Though you'll usually have a chauffeur, driving is an essential royal skill - security protocols, emergency situations, and the freedom to drive yourself when desired.",
 		minAge = 15,
 		maxAge = 17,
 		oneTime = true,
 		isRoyalOnly = true,
 		isMilestone = true,
+		-- CRITICAL FIX: Block if already has license
+		blockedByFlags = { driver_license = true, has_license = true, drivers_license = true },
 		conditions = { requiresFlags = { is_royalty = true } },
 		choices = {
 			{
-				text = "Learn in a luxury vehicle",
-				effects = { Happiness = 10 },
-				setFlags = { can_drive = true, learned_in_luxury = true },
-				feed = "Learning to drive in a Bentley? Very royal of you!",
+				text = "🏎️ Learn in a luxury vehicle (Bentley, Rolls-Royce)",
+				effects = { Happiness = 12 },
+				-- CRITICAL FIX: Set ALL license flags so vehicle purchase works!
+				setFlags = { 
+					can_drive = true, 
+					learned_in_luxury = true,
+					driver_license = true,
+					has_license = true,
+					drivers_license = true,
+					royal_driving_trained = true
+				},
+				feed = "🚗 You earned your royal driver's license in a Bentley! You can now drive and purchase vehicles.",
 			},
 			{
-				text = "Learn defensive driving like security",
-				effects = { Happiness = 5, Health = 5 },
-				setFlags = { can_drive = true, defensive_driver = true },
-				feed = "You learned advanced driving techniques!",
+				text = "🛡️ Learn defensive/security driving techniques",
+				effects = { Happiness = 8, Health = 5 },
+				-- CRITICAL FIX: Set ALL license flags so vehicle purchase works!
+				setFlags = { 
+					can_drive = true, 
+					defensive_driver = true,
+					driver_license = true,
+					has_license = true,
+					drivers_license = true,
+					royal_driving_trained = true,
+					advanced_driver = true
+				},
+				feed = "🚗 You learned advanced evasive driving techniques! License earned. You can now drive and purchase vehicles.",
 			},
 			{
-				text = "Let the chauffeur handle it",
-				effects = { Happiness = 3 },
-				setFlags = { prefers_chauffeur = true },
-				feed = "Why drive when you have staff for that?",
+				text = "🎩 Let the chauffeur handle driving (still get license)",
+				effects = { Happiness = 5 },
+				-- CRITICAL FIX: Still give license even if they prefer chauffeur!
+				setFlags = { 
+					prefers_chauffeur = true,
+					driver_license = true,
+					has_license = true,
+					drivers_license = true,
+					royal_driving_trained = true
+				},
+				feed = "🚗 You passed your test but prefer the chauffeur. License earned anyway - you never know when you'll need it!",
+			},
+			{
+				text = "❌ Skip driving lessons entirely (no license)",
+				effects = { Happiness = 2 },
+				setFlags = { 
+					refused_driving = true,
+					prefers_chauffeur = true
+				},
+				feed = "You declined to learn driving. The chauffeur will always be available, but you won't be able to drive or purchase vehicles yourself.",
 			},
 		},
 	},
