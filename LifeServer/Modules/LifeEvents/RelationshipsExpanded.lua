@@ -101,10 +101,28 @@ RelationshipsExpanded.events = {
 	},
 	{
 		id = "rel_date_night_dilemma",
-		title = "Date Night Dilemma",
+		title = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "Royal Date Night"
+			end
+			return "Date Night Dilemma"
+		end,
 		emoji = "🌃",
-		text = "Planning a date night. Where do you go?",
-		question = "Pick the perfect date activity.",
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "You want to spend quality time with your partner. As royalty, the options are... unique."
+			end
+			return "Planning a date night. Where do you go?"
+		end,
+		question = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "What kind of royal date shall you plan?"
+			end
+			return "Pick the perfect date activity."
+		end,
 		minAge = 18, maxAge = 70,
 		baseChance = 0.4,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
@@ -116,59 +134,71 @@ RelationshipsExpanded.events = {
 		category = "romance",
 		tags = { "date", "relationship", "romance" },
 		
-		-- CRITICAL: Random date outcome
-		choices = {
-		{
-			text = "Fancy restaurant ($150)",
-			effects = { Money = -150 },
-			feedText = "Dressing up for a nice dinner...",
-			eligibility = function(state) return (state.Money or 0) >= 150, "💸 Need $150 for fancy dinner" end,
-			onResolve = function(state)
-					local roll = math.random()
-					if roll < 0.70 then
-						state:ModifyStat("Happiness", 8)
-						state:AddFeed("🌃 Romantic dinner! Perfect evening together.")
-					else
-						state:ModifyStat("Happiness", 2)
-						state:AddFeed("🌃 Food was meh but the company was good.")
-					end
-				end,
-			},
-		{
-			text = "Movie and couch cuddles ($20)",
-			effects = { Money = -20, Happiness = 6 },
-			feedText = "Low-key and perfect. Just being together.",
-			eligibility = function(state) return (state.Money or 0) >= 20, "💸 Need $20 for movie night" end,
-		},
-		{
-			text = "Adventure activity together ($100)",
-			effects = { Money = -100 },
-			feedText = "Trying something new together...",
-			eligibility = function(state) return (state.Money or 0) >= 100, "💸 Need $100 for adventure" end,
-			onResolve = function(state)
-					local roll = math.random()
-					if roll < 0.60 then
-						state:ModifyStat("Happiness", 10)
-						state:ModifyStat("Health", 2)
-						state:AddFeed("🌃 Adventure bonding! Best date ever!")
-					else
-						state:ModifyStat("Happiness", 3)
-						state:AddFeed("🌃 Fun but one of you was scared the whole time.")
-					end
-				end,
-			},
-		{
-			text = "Cook dinner at home ($30)",
-			effects = { Money = -30, Happiness = 7 },
-			feedText = "Homemade meal and quality time. Perfect.",
-			eligibility = function(state) return (state.Money or 0) >= 30, "💸 Need $30 for groceries" end,
-		},
-		{
-			text = "Free walk in the park",
-			effects = { Happiness = 5, Health = 2 },
-			feedText = "Simple and romantic. Just enjoying each other's company.",
-		},
-		},
+		-- CRITICAL: Dynamic choices for royalty
+		choices = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return {
+					{ text = "Private palace dinner (free)", effects = { Happiness = 10 }, feedText = "👑🌃 The palace chef prepared an exquisite meal. Romantic candlelit dinner in the royal dining room." },
+					{ text = "Royal gala appearance together", effects = { Happiness = 8 }, feedText = "👑🌃 A night of elegance! Waltzing together at a grand event. Photos will be everywhere tomorrow." },
+					{ text = "Escape to a private estate", effects = { Happiness = 12 }, feedText = "👑🌃 Away from the public eye, just the two of you. Perfect romantic getaway." },
+					{ text = "Disguise and go out incognito ($100)", effects = { Money = -100, Happiness = 15 }, feedText = "👑🌃 Snuck out! Experienced a normal date like regular people. Thrilling!", eligibility = function(s) return (s.Money or 0) >= 100, "Need $100 for disguise and outing" end },
+				}
+			else
+				return {
+					{
+						text = "Fancy restaurant ($150)",
+						effects = { Money = -150 },
+						feedText = "Dressing up for a nice dinner...",
+						eligibility = function(s) return (s.Money or 0) >= 150, "💸 Need $150 for fancy dinner" end,
+						onResolve = function(s)
+							local roll = math.random()
+							if roll < 0.70 then
+								s:ModifyStat("Happiness", 8)
+								s:AddFeed("🌃 Romantic dinner! Perfect evening together.")
+							else
+								s:ModifyStat("Happiness", 2)
+								s:AddFeed("🌃 Food was meh but the company was good.")
+							end
+						end,
+					},
+					{
+						text = "Movie and couch cuddles ($20)",
+						effects = { Money = -20, Happiness = 6 },
+						feedText = "Low-key and perfect. Just being together.",
+						eligibility = function(s) return (s.Money or 0) >= 20, "💸 Need $20 for movie night" end,
+					},
+					{
+						text = "Adventure activity together ($100)",
+						effects = { Money = -100 },
+						feedText = "Trying something new together...",
+						eligibility = function(s) return (s.Money or 0) >= 100, "💸 Need $100 for adventure" end,
+						onResolve = function(s)
+							local roll = math.random()
+							if roll < 0.60 then
+								s:ModifyStat("Happiness", 10)
+								s:ModifyStat("Health", 2)
+								s:AddFeed("🌃 Adventure bonding! Best date ever!")
+							else
+								s:ModifyStat("Happiness", 3)
+								s:AddFeed("🌃 Fun but one of you was scared the whole time.")
+							end
+						end,
+					},
+					{
+						text = "Cook dinner at home ($30)",
+						effects = { Money = -30, Happiness = 7 },
+						feedText = "Homemade meal and quality time. Perfect.",
+						eligibility = function(s) return (s.Money or 0) >= 30, "💸 Need $30 for groceries" end,
+					},
+					{
+						text = "Free walk in the park",
+						effects = { Happiness = 5, Health = 2 },
+						feedText = "Simple and romantic. Just enjoying each other's company.",
+					},
+				}
+			end
+		end,
 	},
 	{
 		id = "rel_meeting_their_family",

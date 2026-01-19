@@ -43,6 +43,11 @@ events[#events + 1] = {
 		local hasJob = state.CurrentJob ~= nil
 		local flags = state.Flags or {}
 		
+		-- CRITICAL FIX: Royalty NEVER gets evicted - they have palaces and royal treasury!
+		if flags.is_royalty or flags.born_royal or flags.is_royal or flags.royal_by_marriage then
+			return false, "Royalty cannot be evicted - royal treasury"
+		end
+		
 		-- CRITICAL CHECK 1: Must be old enough to have established independent living
 		if age < 21 then return false, "Too young to be evicted from own place" end
 		
