@@ -393,13 +393,72 @@ Milestones.events = {
 		id = "college_graduation",
 		title = "🎓 College Graduation!",
 		emoji = "🎓",
-		text = "You did it! Four years of hard work paid off.",
+		-- CRITICAL FIX: Dynamic text based on player situation
+		-- User complaint: "WHY DOES IT SAY SAME THING FOR EVERYONE"
+		text = function(state)
+			local flags = state.Flags or {}
+			local isRoyal = flags.is_royalty or flags.born_royal
+			local hasScholarship = flags.has_scholarship or flags.full_scholarship or flags.academic_scholarship
+			local hadLoans = (state.EducationData and state.EducationData.Debt and state.EducationData.Debt > 0)
+			local institutionName = (state.EducationData and state.EducationData.Institution) or "the university"
+			
+			if isRoyal then
+				return string.format("The royal family watched proudly as you received your diploma from %s! Press coverage was extensive. You've proven that royalty can excel academically.", institutionName)
+			elseif hasScholarship then
+				return string.format("Your academic excellence paid off! You graduated from %s debt-free thanks to your scholarship. Your hard work and dedication were recognized.", institutionName)
+			elseif hadLoans then
+				return string.format("You did it! Four years at %s and a degree in your hands. Yes, there's student debt, but your education was worth it. Time to start your career!", institutionName)
+			else
+				return string.format("Graduation day at %s! Four years of hard work, late nights, and growth. You made it! Bachelor's degree earned. The future awaits.", institutionName)
+			end
+		end,
 		question = "How do you feel about graduating?",
 		minAge = 21, maxAge = 26,
 		oneTime = true,
 		priority = "high",
 		isMilestone = true,
 		requiresFlags = { college_bound = true },
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Ensure player has actually BEEN in college long enough!
+		-- User bug: "SAID I GRADUATED FROM COLLEGE BUT AT 18 I DIDNT GET ASKD GO TO COLLEGE"
+		-- If player just enrolled, they shouldn't graduate immediately!
+		-- Check EducationData or require they've been in college at least 3 years.
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			
+			-- Must have college_bound flag
+			if not flags.college_bound and not flags.in_college and not flags.college_student then
+				return false, "Not in college"
+			end
+			
+			-- Check if they've actually completed enough time
+			local eduData = state.EducationData or {}
+			local enrolledAge = eduData.enrolledAge
+			local duration = eduData.Duration or 4
+			local currentAge = state.Age or 0
+			
+			-- If we know when they enrolled, check time
+			if enrolledAge then
+				local yearsInSchool = currentAge - enrolledAge
+				if yearsInSchool < duration then
+					return false, string.format("Still in college (%d/%d years)", yearsInSchool, duration)
+				end
+			else
+				-- Fallback: Check EducationData.Progress or just assume 4 years
+				local progress = eduData.Progress or 0
+				if progress < (duration or 4) then
+					-- If no enrolledAge, estimate: if they're 21 and enrolled at 18, that's 3 years
+					-- Standard 4-year degree means they should be at least 22
+					if currentAge < 22 then
+						return false, "Too early to graduate"
+					end
+				end
+			end
+			
+			return true
+		end,
 
 		-- META
 		stage = "adult",

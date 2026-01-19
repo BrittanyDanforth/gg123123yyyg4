@@ -926,6 +926,11 @@ local function canEventTrigger(event, state)
 				"sick_day_school", "school_nurse", "class_clown", "school_bus",
 				"new_school", "school_talent", "spelling_bee", "show_and_tell",
 				"science_fair", "group_project", "recess", "playground",
+				-- CRITICAL FIX: Block generic graduation for royalty - they get royal_graduation!
+				-- User bug: "IM ROYALTY AND IT SAYS HIGH SCHOOL GRADUATION BLABLA"
+				"high_school_graduation",
+				-- Block sweet sixteen for royalty - they get royal_sixteenth_birthday instead
+				"sweet_sixteen",
 				-- Childhood events that are for "normal" kids
 				"lemonade_stand", "paper_route", "babysitting_job", "mowing_lawns",
 				"allowance", "chores", "pocket_money", "garage_sale",
@@ -933,10 +938,12 @@ local function canEventTrigger(event, state)
 				"life_assessment", "approaching_30", "quarter_life_crisis", "midlife_reflection",
 				"life_crossroads", "turning_30", "turning_40", "dirty_thirty",
 				"late_20s_life", "late_20s_health", "health_wake_up",
-				-- Driving events (royals have chauffeurs)
+				-- Driving events (royals have chauffeurs and get royal_drivers_training)
 				"learning_to_drive", "driver_ed", "first_drive", "parking_disaster",
 				"driving_test", "car_accident_minor", "road_rage", "speeding_ticket",
 				"first_car", "used_car", "car_payment", "car_broke_down",
+				-- CRITICAL FIX: Block generic driver's license events for royalty
+				"driving_license", "drivers_license", "dmv_visit", "license_renewal",
 				-- Job hunting (royals don't need normal jobs)
 				"job_interview", "job_search", "unemployment", "fired", "laid_off",
 				"first_job", "part_time", "minimum_wage", "fast_food",
@@ -951,6 +958,18 @@ local function canEventTrigger(event, state)
 				"financial_crisis", "broke", "debt_collector", "payday_loan",
 				"bounced_check", "overdraft", "credit_card_debt", "bill_overdue",
 				"student_loan", "asking_parents_money", "pawn_shop",
+				-- CRITICAL FIX: Added more money-related events royalty shouldn't see
+				"adult_side_gig_opportunity", "adult_side_hustle", "side_gig", "side_hustle",
+				"adult_unexpected_bill", "unexpected_expense", "surprise_expense",
+				"adult_financial_emergency", "financial_emergency", "money_trouble",
+				"gig_economy", "delivery_driver", "uber_driver",
+				-- CRITICAL FIX: Student loans - royalty has treasury-funded education!
+				"adult_student_loans", "student_loan", "loan_payment", "debt_collector",
+				-- CRITICAL FIX: Salary negotiation - royalty doesn't need to negotiate for money!
+				"adult_salary_negotiation", "salary_negotiation", "asking_for_raise",
+				-- CRITICAL FIX: Career hunting - royalty has royal duties, not job hunts!
+				"adult_career_choice", "career_choice", "career_crossroads",
+				"adult_job_interview", "adult_first_apartment",
 				-- Public transport (royals have private transport)
 				"public_transit", "bus_ride", "subway", "commute", "carpool",
 				-- Dating app / regular dating (royals have arranged meetings, galas, etc.)
@@ -963,8 +982,34 @@ local function canEventTrigger(event, state)
 				"cleaning_house", "mowing_lawn", "taking_trash", "diy_repair",
 			}
 			
-			local eventId = event.id and event.id:lower() or ""
-			local eventTitle = event.title and event.title:lower() or ""
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Safely get event ID and title (handle functions!)
+			-- Error was: "attempt to index function with 'lower'"
+			-- Some events have dynamic id/title/category as functions, must handle that!
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			local eventId = ""
+			if event.id then
+				if type(event.id) == "string" then
+					eventId = event.id:lower()
+				elseif type(event.id) == "function" then
+					local success, result = pcall(event.id, state)
+					if success and type(result) == "string" then
+						eventId = result:lower()
+					end
+				end
+			end
+			
+			local eventTitle = ""
+			if event.title then
+				if type(event.title) == "string" then
+					eventTitle = event.title:lower()
+				elseif type(event.title) == "function" then
+					local success, result = pcall(event.title, state)
+					if success and type(result) == "string" then
+						eventTitle = result:lower()
+					end
+				end
+			end
 			
 			-- Check if this is a "normal life" event by ID
 			for _, normalId in ipairs(normalLifeEventIds) do
@@ -973,18 +1018,29 @@ local function canEventTrigger(event, state)
 				end
 			end
 			
-			-- CRITICAL FIX: Also block by event category/tags
+			-- CRITICAL FIX: Also block by event category/tags (safely handle functions!)
 			if event.category then
-				local cat = event.category:lower()
+				local cat = ""
+				if type(event.category) == "string" then
+					cat = event.category:lower()
+				elseif type(event.category) == "function" then
+					local success, result = pcall(event.category, state)
+					if success and type(result) == "string" then
+						cat = result:lower()
+					end
+				end
 				if cat == "school" or cat == "public_school" or cat == "normal_school" then
 					return false -- Block all school-category events for royalty
 				end
 			end
 			
-			-- CRITICAL FIX: Block events with school tags for royalty
-			if event.tags then
+			-- CRITICAL FIX: Block events with school tags for royalty (safely!)
+			if event.tags and type(event.tags) == "table" then
 				for _, tag in ipairs(event.tags) do
-					local t = tag:lower()
+					local t = ""
+					if type(tag) == "string" then
+						t = tag:lower()
+					end
 					if t == "school" or t == "public_school" or t == "classroom" or t == "cafeteria" then
 						-- Check if it's a royal school variant
 						if not event.isRoyalEducation and not eventId:find("royal") then
@@ -3161,8 +3217,18 @@ function LifeEvents.buildYearQueue(state, options)
 	local flags = state.Flags or {}
 	local primaryWish = flags.primary_wish_type
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Check for God Mode FIRST!
+	-- God Mode allows players to have multiple premium paths (royalty + mafia, etc.)
+	-- User feedback: "GOD MODE GAMEPASS ALLOWS U BE ROYALTY AND A MAFIA IF YOU WANTED"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasGodMode = flags.god_mode_gamepass or flags.god_mode or flags.godmode_owner or 
+		(state.GamepassOwnership and state.GamepassOwnership.GOD_MODE) or
+		(state.GamepassOwnership and state.GamepassOwnership.godMode) or
+		(state.GodModeState and state.GodModeState.enabled)
+	
 	-- Validate premium path state and block conflicting event injection
-	local isRoyalty = flags.is_royalty or flags.royal_birth or (state.RoyalState and state.RoyalState.isRoyal)
+	local isRoyalty = flags.is_royalty or flags.royal_birth or flags.born_royal or (state.RoyalState and state.RoyalState.isRoyal)
 	local isDatingRoyalty = flags.dating_royalty or flags.royal_romance
 	local isInMob = flags.in_mob or (state.MobState and state.MobState.inMob)
 	local isFamous = flags.fame_career or flags.is_famous or (state.FameState and state.FameState.careerPath)
@@ -3173,24 +3239,48 @@ function LifeEvents.buildYearQueue(state, options)
 	if isInMob then activePaths = activePaths + 1 end
 	if isFamous then activePaths = activePaths + 1 end
 	
-	-- If multiple premium paths are active, this is a CORRUPT state that should be cleaned
-	-- Log warning but continue - the RVS in LifeBackend will clean this up
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Only warn/resolve conflicts if player DOESN'T have God Mode!
+	-- God Mode players CAN have multiple premium paths active simultaneously
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	if activePaths > 1 then
-		warn("[LifeEvents] CORRUPT STATE: Multiple premium paths active! Primary wish:", tostring(primaryWish))
-		warn("[LifeEvents] isRoyalty:", isRoyalty, "isDatingRoyalty:", isDatingRoyalty, "isInMob:", isInMob, "isFamous:", isFamous)
-		-- Force the primary_wish_type to be the correct one if available
-		if primaryWish == "royalty" then
-			-- Clear conflicting flags locally for this event selection
-			isInMob = false
-			isFamous = false
-		elseif primaryWish == "mafia" then
-			isRoyalty = false
-			isDatingRoyalty = false
-			isFamous = false
-		elseif primaryWish == "celebrity" then
-			isRoyalty = false
-			isDatingRoyalty = false
-			isInMob = false
+		if hasGodMode then
+			-- God Mode: Allow multiple paths! Just log for debugging (only once)
+			if not flags._godmode_multi_path_logged then
+				flags._godmode_multi_path_logged = true
+				print("[LifeEvents] God Mode active - allowing multiple premium paths:", 
+					"Royalty:", tostring(isRoyalty), "Mafia:", tostring(isInMob), "Famous:", tostring(isFamous))
+			end
+		else
+			-- NO God Mode: This is a CORRUPT state that should be cleaned
+			warn("[LifeEvents] CORRUPT STATE: Multiple premium paths without God Mode! Primary wish:", tostring(primaryWish))
+			warn("[LifeEvents] isRoyalty:", isRoyalty, "isDatingRoyalty:", isDatingRoyalty, "isInMob:", isInMob, "isFamous:", isFamous)
+			-- Force the primary_wish_type to be the correct one if available
+			if primaryWish == "royalty" then
+				-- Clear conflicting flags locally for this event selection
+				isInMob = false
+				isFamous = false
+			elseif primaryWish == "mafia" then
+				isRoyalty = false
+				isDatingRoyalty = false
+				isFamous = false
+			elseif primaryWish == "celebrity" then
+				isRoyalty = false
+				isDatingRoyalty = false
+				isInMob = false
+			else
+				-- No primary wish set - use royalty as default if royal, otherwise first available
+				if isRoyalty then
+					isInMob = false
+					isFamous = false
+					flags.primary_wish_type = "royalty"
+				elseif isInMob then
+					isFamous = false
+					flags.primary_wish_type = "mafia"
+				elseif isFamous then
+					flags.primary_wish_type = "celebrity"
+				end
+			end
 		end
 	end
 	
@@ -3260,13 +3350,79 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #MILESTONE-1: GUARANTEED MILESTONE EVENT SELECTION FIRST!!!
+	-- User bug: "AT 18 I DIDNT GET ASKED GO TO COLLEGE" - milestones weren't prioritized!
+	-- Milestone events (graduation, turning 18, etc.) MUST trigger before other events!
+	-- This check runs BEFORE all other event selections to guarantee milestones fire!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local history = getEventHistory(state)
+	local RANDOM_LOCAL = Random.new()
+	
+	-- Check ALL events for milestone flags: isMilestone, mustTrigger, priority="critical"
+	local milestonePriority = {
+		-- Age-specific critical milestones by age
+		[5] = { "first_day_kindergarten", "first_day_school" },
+		[6] = { "first_day_kindergarten", "first_grade_start" },
+		[7] = { "learning_to_ride_bike" },
+		[13] = { "becoming_teenager", "teen_transition" },
+		[15] = { "learning_to_drive", "drivers_license_prep" },
+		[16] = { "drivers_license_test", "sweet_sixteen" },
+		[17] = { "high_school_graduation", "royal_graduation", "college_application_stress" },
+		[18] = { "high_school_graduation", "royal_graduation", "turning_18", "legal_adult", "coming_of_age_ball" },
+		[21] = { "turning_21", "royal_graduation", "college_graduation" },
+		[22] = { "college_graduation", "degree_celebration" },
+		[30] = { "turning_30" },
+		[40] = { "turning_40", "midlife_crisis" },
+		[50] = { "turning_50" },
+		[65] = { "retirement_approaching", "senior_transition" },
+	}
+	
+	-- Check for age-specific milestones FIRST
+	local agesMilestones = milestonePriority[age]
+	if agesMilestones then
+		for _, milestoneId in ipairs(agesMilestones) do
+			local milestoneEvent = AllEvents[milestoneId]
+			if milestoneEvent then
+				-- Check if this milestone hasn't already triggered
+				local occurCount = (history.occurrences[milestoneId] or 0)
+				local isOneTime = milestoneEvent.oneTime
+				
+				if (occurCount == 0 or not isOneTime) and canEventTrigger(milestoneEvent, state) then
+					-- This milestone should trigger!
+					table.insert(selectedEvents, milestoneEvent)
+					recordEventShown(state, milestoneEvent)
+					return selectedEvents -- Milestone takes ABSOLUTE priority!
+				end
+			end
+		end
+	end
+	
+	-- ALSO check for events with isMilestone=true or priority="critical" that are eligible
+	for eventId, event in pairs(AllEvents) do
+		if event.isMilestone or event.mustTrigger or event.priority == "critical" then
+			-- Check age eligibility
+			local minAge = event.minAge or 0
+			local maxAge = event.maxAge or 999
+			if age >= minAge and age <= maxAge then
+				local occurCount = (history.occurrences[eventId] or 0)
+				local isOneTime = event.oneTime
+				
+				if (occurCount == 0 or not isOneTime) and canEventTrigger(event, state) then
+					-- Priority milestone event should trigger!
+					table.insert(selectedEvents, event)
+					recordEventShown(state, event)
+					return selectedEvents -- Critical priority!
+				end
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #WISH-1: CHILDHOOD WISH FOLLOW-UP EVENT INJECTION
 	-- If player made a childhood wish (palace_wish, power_wish, fame_wish, etc.)
 	-- we need to inject the wish follow-up events into the pool with HIGH priority!
 	-- These events make the wishes come true (meet royalty, join mafia, get discovered)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local history = getEventHistory(state)
-	local RANDOM_LOCAL = Random.new()
 	
 	-- Check for childhood wish flags
 	local hasRoyaltyWish = flags.palace_wish or flags.royal_fantasies
@@ -4882,7 +5038,19 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 					state.MobState.kills = (state.MobState.kills or 0) + mEffect.kills
 				end
 				if mEffect.rankUp then
-					state.MobState.rankLevel = (state.MobState.rankLevel or 1) + 1
+					-- CRITICAL FIX: Update ALL rank fields properly when ranking up
+					local newRankIndex = (state.MobState.rankIndex or 1) + 1
+					state.MobState.rankLevel = newRankIndex
+					state.MobState.rankIndex = newRankIndex
+					
+					-- Update rank name and emoji from MafiaSystem if available
+					if MafiaSystem and state.MobState.familyId then
+						local family = MafiaSystem.Families and MafiaSystem.Families[state.MobState.familyId]
+						if family and family.ranks and family.ranks[newRankIndex] then
+							state.MobState.rankName = family.ranks[newRankIndex].name
+							state.MobState.rankEmoji = family.ranks[newRankIndex].emoji
+						end
+					end
 				end
 			end
 		else
@@ -5039,8 +5207,34 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 			state.MobState.kills = (state.MobState.kills or 0) + mEffect.kills
 		end
 		if mEffect.rankUp then
-			state.MobState.rankLevel = (state.MobState.rankLevel or 1) + 1
-			state.MobState.rankIndex = (state.MobState.rankIndex or 1) + 1
+			-- CRITICAL FIX: Update ALL rank fields properly when ranking up
+			-- User bug: "mafia rank not displaying correctly"
+			local newRankIndex = (state.MobState.rankIndex or 1) + 1
+			state.MobState.rankLevel = newRankIndex
+			state.MobState.rankIndex = newRankIndex
+			
+			-- Update rank name and emoji from MafiaSystem if available
+			if MafiaSystem and state.MobState.familyId then
+				local family = MafiaSystem.Families and MafiaSystem.Families[state.MobState.familyId]
+				if family and family.ranks and family.ranks[newRankIndex] then
+					state.MobState.rankName = family.ranks[newRankIndex].name
+					state.MobState.rankEmoji = family.ranks[newRankIndex].emoji
+				end
+			end
+			
+			-- Set rank achievement flags
+			state.Flags = state.Flags or {}
+			if newRankIndex >= 5 then
+				state.Flags.mob_boss = true
+			elseif newRankIndex >= 4 then
+				state.Flags.mob_underboss = true
+			elseif newRankIndex >= 3 then
+				state.Flags.mob_capo = true
+			elseif newRankIndex >= 2 then
+				state.Flags.mob_soldier = true
+			else
+				state.Flags.mob_associate = true
+			end
 		end
 		if mEffect.loyalty then
 			state.MobState.loyalty = math.clamp((state.MobState.loyalty or 50) + mEffect.loyalty, 0, 100)
@@ -5276,20 +5470,33 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 	-- CRITICAL FIX #8: Universal breakup handler
 	-- Any event that sets recently_single should FULLY clear all relationship state
 	-- This prevents bugs where player is "single" but still has has_partner flag
+	-- User bugs fixed:
+	--   "broke up with my boyfriend but he still was on the romantic list"
+	--   "when I break up it still says I'm in a relationship"
+	--   "I do not have a romance but it is not letting me 'find' someone"
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if choice.setFlags and choice.setFlags.recently_single then
 		local partnerName = "your partner"
-		if state.Relationships and state.Relationships.partner then
-			partnerName = state.Relationships.partner.name or state.Relationships.partner.Name or "your partner"
-			
-			-- Move to ex-partner storage for potential "ex returns" events later
-			state.Relationships.last_ex = state.Relationships.partner
-			state.Relationships.last_ex.breakupAge = state.Age
-			state.Relationships.partner = nil
+		if state.Relationships then
+			-- Check both partner AND spouse
+			if state.Relationships.partner then
+				partnerName = state.Relationships.partner.name or state.Relationships.partner.Name or "your partner"
+				-- Move to ex-partner storage for potential "ex returns" events later
+				state.Relationships.last_ex = state.Relationships.partner
+				state.Relationships.last_ex.breakupAge = state.Age
+				state.Relationships.partner = nil
+			end
+			if state.Relationships.spouse then
+				partnerName = state.Relationships.spouse.name or state.Relationships.spouse.Name or "your spouse"
+				state.Relationships.ex_spouse = state.Relationships.spouse
+				state.Relationships.ex_spouse.divorceAge = state.Age
+				state.Relationships.spouse = nil
+			end
 		end
 		
-		-- Clear ALL relationship flags to prevent inconsistent state
+		-- CRITICAL FIX: Clear ALL relationship flags to prevent inconsistent state
 		state.Flags.has_partner = nil
+		state.Flags.has_spouse = nil
 		state.Flags.dating = nil
 		state.Flags.committed_relationship = nil
 		state.Flags.married = nil
@@ -5297,6 +5504,12 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		state.Flags.lives_with_partner = nil
 		state.Flags.office_romance = nil
 		state.Flags.long_distance = nil
+		state.Flags.dating_royalty = nil
+		state.Flags.royal_romance = nil
+		state.Flags.back_with_ex = nil
+		state.Flags.met_cute = nil
+		state.Flags.great_first_date = nil
+		state.Flags.years_engaged = nil
 		
 		-- Ensure feedText includes the partner name
 		if not outcome.feedText or outcome.feedText == "" then
@@ -5304,7 +5517,8 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		end
 	end
 	
-	-- MINOR FIX: Also handle divorce specifically (sets divorced flag)
+	-- CRITICAL FIX: Also handle divorce specifically (sets divorced flag)
+	-- User bug: "when I divorce my partner it still says I'm in a relationship"
 	if choice.setFlags and choice.setFlags.divorced then
 		local partnerName = "your spouse"
 		-- CRITICAL FIX: Check BOTH partner and spouse (partner becomes spouse after marriage!)
@@ -5314,23 +5528,35 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 				partnerName = state.Relationships.spouse.name or state.Relationships.spouse.Name or "your spouse"
 				state.Relationships.ex_spouse = state.Relationships.spouse
 				state.Relationships.ex_spouse.divorceAge = state.Age
+				state.Relationships.ex_spouse.divorceYear = state.Year
 				state.Relationships.spouse = nil
-			elseif state.Relationships.partner then
+			end
+			if state.Relationships.partner then
 				-- Fallback: Some code paths still use partner
 				partnerName = state.Relationships.partner.name or state.Relationships.partner.Name or "your spouse"
 				state.Relationships.ex_spouse = state.Relationships.partner
 				state.Relationships.ex_spouse.divorceAge = state.Age
+				state.Relationships.ex_spouse.divorceYear = state.Year
 				state.Relationships.partner = nil
 			end
 		end
 		
-		-- Clear relationship flags
+		-- CRITICAL FIX: Clear ALL relationship flags comprehensively
 		state.Flags.has_partner = nil
+		state.Flags.has_spouse = nil
 		state.Flags.married = nil
 		state.Flags.engaged = nil
 		state.Flags.lives_with_partner = nil
 		state.Flags.dating = nil
 		state.Flags.committed_relationship = nil
+		state.Flags.office_romance = nil
+		state.Flags.long_distance = nil
+		state.Flags.dating_royalty = nil
+		state.Flags.royal_romance = nil
+		state.Flags.years_engaged = nil
+		-- Set post-divorce flags
+		state.Flags.recently_divorced = true
+		state.Flags.recently_single = true
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════

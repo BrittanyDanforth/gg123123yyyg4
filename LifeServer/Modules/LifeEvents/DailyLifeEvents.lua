@@ -66,9 +66,21 @@ DailyLifeEvents.events = {
 	},
 	{
 		id = "daily_breakfast_decision",
-		title = "Breakfast Decision",
+		title = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "Royal Morning Meal"
+			end
+			return "Breakfast Decision"
+		end,
 		emoji = "🍳",
-		text = "Time for breakfast!",
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "The palace kitchen has prepared your morning meal. The servants await your preference."
+			end
+			return "Time for breakfast!"
+		end,
 		-- CRITICAL FIX: Added text variations for breakfast!
 		textVariants = {
 			"Your stomach is growling. What's for breakfast?",
@@ -78,7 +90,13 @@ DailyLifeEvents.events = {
 			"Morning hunger hits. What's on the breakfast menu today?",
 			"Time to eat something before starting the day.",
 		},
-		question = "What do you eat?",
+		question = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "What will Your Highness have this morning?"
+			end
+			return "What do you eat?"
+		end,
 		minAge = 8, maxAge = 100,
 		baseChance = 0.455,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
@@ -89,12 +107,24 @@ DailyLifeEvents.events = {
 		-- AAA FIX: Can't choose breakfast in prison!
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		
-		choices = {
-			{ text = "Healthy breakfast ($5)", effects = { Health = 3, Happiness = 3, Money = -5 }, feedText = "🍳 Eggs, fruit, good stuff! Fueled for the day!", eligibility = function(state) return (state.Money or 0) >= 5, "💸 Need $5" end },
-			{ text = "Quick cereal/toast ($2)", effects = { Happiness = 2, Money = -2 }, feedText = "🍳 Basic breakfast. Does the job.", eligibility = function(state) return (state.Money or 0) >= 2, "💸 Need $2" end },
-			{ text = "Skip breakfast", effects = { Health = -2, Happiness = -1 }, feedText = "🍳 No time! Running on empty. Coffee will do." },
-			{ text = "Fancy brunch ($25)", effects = { Happiness = 8, Money = -25, Health = 1 }, feedText = "🍳 Treating yourself! Avocado toast energy!", eligibility = function(state) return (state.Money or 0) >= 25, "💸 Need $25" end },
-		},
+		choices = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return {
+					{ text = "Full royal breakfast (free)", effects = { Health = 4, Happiness = 5 }, feedText = "👑🍳 Exquisite! Fresh fruits, pastries, eggs prepared by the palace chef!" },
+					{ text = "Light continental breakfast", effects = { Health = 2, Happiness = 3 }, feedText = "👑🍳 A delicate selection of breads and preserves. Refined." },
+					{ text = "Skip - too busy with royal duties", effects = { Health = -1, Happiness = 0 }, feedText = "👑🍳 No time for breakfast. Affairs of state await." },
+					{ text = "Breakfast with the staff", effects = { Happiness = 6 }, feedText = "👑🍳 A kind gesture! Morale among the servants rises." },
+				}
+			else
+				return {
+					{ text = "Healthy breakfast ($5)", effects = { Health = 3, Happiness = 3, Money = -5 }, feedText = "🍳 Eggs, fruit, good stuff! Fueled for the day!", eligibility = function(s) return (s.Money or 0) >= 5, "💸 Need $5" end },
+					{ text = "Quick cereal/toast ($2)", effects = { Happiness = 2, Money = -2 }, feedText = "🍳 Basic breakfast. Does the job.", eligibility = function(s) return (s.Money or 0) >= 2, "💸 Need $2" end },
+					{ text = "Skip breakfast", effects = { Health = -2, Happiness = -1 }, feedText = "🍳 No time! Running on empty. Coffee will do." },
+					{ text = "Fancy brunch ($25)", effects = { Happiness = 8, Money = -25, Health = 1 }, feedText = "🍳 Treating yourself! Avocado toast energy!", eligibility = function(s) return (s.Money or 0) >= 25, "💸 Need $25" end },
+				}
+			end
+		end,
 	},
 	{
 		id = "daily_getting_dressed",
@@ -145,10 +175,28 @@ DailyLifeEvents.events = {
 	-- ══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "daily_commute_car",
-		title = "Daily Commute",
+		title = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "Royal Motorcade"
+			end
+			return "Daily Commute"
+		end,
 		emoji = "🚗",
-		text = "Time for your daily commute!",
-		question = "How does the commute go?",
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "The royal motorcade is prepared. Your security team awaits."
+			end
+			return "Time for your daily commute!"
+		end,
+		question = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "How shall you travel today?"
+			end
+			return "How does the commute go?"
+		end,
 		minAge = 18, maxAge = 75,
 		baseChance = 0.25,  -- CRITICAL FIX: Reduced from 0.55 to prevent car event spam
 		cooldown = 5, -- CRITICAL FIX: Increased to space out commute events
@@ -159,9 +207,15 @@ DailyLifeEvents.events = {
 		requiresJob = true,
 		blockedByFlags = { in_prison = true, incarcerated = true, homeless = true },  -- CRITICAL FIX: Can't commute from prison!
 		
-		-- CRITICAL FIX #4: Daily car commute requires owning a car!
+		-- CRITICAL FIX #4: Daily car commute requires owning a car (but royalty always has transportation)
 		eligibility = function(state)
 			local flags = state.Flags or {}
+			
+			-- Royalty always has transportation available
+			if flags.is_royalty or flags.born_royal or flags.is_royal then
+				return true
+			end
+			
 			-- Check car-related flags
 			if flags.has_car or flags.owns_car or flags.has_vehicle or flags.has_first_car then
 				return true
@@ -603,6 +657,15 @@ DailyLifeEvents.events = {
 		category = "daily",
 		tags = { "chores", "cleaning", "home" },
 		
+		-- CRITICAL FIX: Royalty has servants - they don't do chores!
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal or flags.is_royal then
+				return false, "Royalty has servants"
+			end
+			return true
+		end,
+		
 		choices = {
 			{ text = "Get them all done", effects = { Happiness = 5, Health = 1, Smarts = 1 }, feedText = "🧹 Productive! Clean house! Adult accomplishment!" },
 			{ text = "Do the bare minimum", effects = { Happiness = 2 }, feedText = "🧹 Did enough. Not spotless but livable." },
@@ -623,6 +686,15 @@ DailyLifeEvents.events = {
 		ageBand = "any",
 		category = "daily",
 		tags = { "laundry", "chores", "home" },
+		
+		-- CRITICAL FIX: Royalty has servants for laundry!
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal or flags.is_royal then
+				return false, "Palace staff handles laundry"
+			end
+			return true
+		end,
 		
 		-- CRITICAL: Random laundry outcome
 		choices = {
@@ -666,6 +738,15 @@ DailyLifeEvents.events = {
 		category = "daily",
 		tags = { "groceries", "shopping", "food" },
 		blockedByFlags = { in_prison = true, incarcerated = true },  -- CRITICAL FIX: Can't shop in prison!
+		
+		-- CRITICAL FIX: Royalty doesn't go grocery shopping! Palace staff handles it!
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal or flags.is_royal then
+				return false, "Palace staff handles provisions"
+			end
+			return true
+		end,
 		
 		-- CRITICAL: Random grocery outcome
 		choices = {

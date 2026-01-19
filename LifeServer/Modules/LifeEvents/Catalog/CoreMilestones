@@ -320,6 +320,31 @@ local events = {
 		id = "high_school_graduation",
 		emoji = "🎓",
 		title = "High School Graduation Day",
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Added priority=critical and isMilestone=true
+		-- User bug: "AT 18 I DIDNT GET ASKED GO TO COLLEGE" - graduation wasn't triggering!
+		-- This event MUST trigger at age 18 before any other adult events!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		priority = "critical",
+		isMilestone = true,
+		mustTrigger = true,  -- CRITICAL: Force this event to happen at the right age
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Block ALL royalty - they get royal_graduation instead!
+		-- User bug: "IM ROYALTY AND IT SAYS HIGH SCHOOL GRADUATION BLABLA"
+		-- Royalty should NEVER see the generic high_school_graduation event!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			-- Already graduated? Don't trigger again
+			if flags.graduated_high_school or flags.high_school_graduate or flags.royal_graduated then
+				return false, "Already graduated"
+			end
+			-- CRITICAL FIX: ALL royalty gets royal_graduation instead - not just boarding school!
+			if flags.is_royalty or flags.born_royal or flags.is_royal or flags.royal_by_marriage then
+				return false, "Royalty uses royal_graduation"
+			end
+			return true
+		end,
 		textVariants = {
 			"You're sitting in an auditorium wearing a cap and gown. You've been here since 8am. It's been 3 HOURS of speeches and names. Finally: 'And now, graduating... [YOUR NAME]!' You walk across the stage. Your family is SCREAMING your name. Your mom is crying. Your dad is filming vertically (tragic). You grab your diploma. High school is OVER. What now?",
 			"Graduation day has arrived! The gymnasium is packed with families. Someone's baby won't stop crying. The valedictorian's speech is putting everyone to sleep. But then YOUR name is called and suddenly none of that matters. You did it. You actually did it. Four years of drama, tests, and cafeteria food - all for this moment.",
@@ -330,10 +355,17 @@ local events = {
 			"Graduation! The principal calls your name - they somehow STILL mispronounce it. Classic. But you don't care. You're done! DONE! No more early mornings. No more boring assemblies. Well, until college at least. But that's future you's problem.",
 			"The ceremony is over and reality hits - you're actually graduating. No more high school hallways. No more locker combinations. No more weird lunch schedules. You're holding your diploma and your whole family is ugly-crying with pride. Even your dad.",
 		},
-		text = "You're sitting in an auditorium wearing a cap and gown. Finally: your name is called! You walk across the stage. Your family is cheering. You grab your diploma. High school is OVER. What now?",
+		-- CRITICAL FIX: Royalty gets different text!
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "The royal graduation ceremony is upon you! Cameras flash everywhere as you receive your diploma from an exclusive private school. The entire nation watches as you complete this milestone. Your path to higher education (or royal duties) awaits!"
+			end
+			return "You're sitting in an auditorium wearing a cap and gown. Finally: your name is called! You walk across the stage. Your family is cheering. You grab your diploma. High school is OVER. What now?"
+		end,
 		question = "What's your next chapter?",
 		category = "milestone",
-		weight = 10,
+		weight = 100,  -- CRITICAL FIX: Maximum weight to ensure priority
 		minAge = 17,
 		maxAge = 19,
 		oneTime = true,
@@ -346,10 +378,35 @@ local events = {
 			state.Flags.has_diploma = true
 			state.Flags.has_ged_or_diploma = true
 		end,
-		choices = {
+		-- CRITICAL FIX: Dynamic choices based on player's financial situation
+	-- User complaint: "WHY DOES IT SAY PAY TUITION IF YOU CAN WHEN I CANT AFFORD IT"
+	-- Royalty and wealthy players see different text than broke players
+	choices = function(state)
+		local money = state.Money or 0
+		local isRoyal = state.Flags and (state.Flags.is_royalty or state.Flags.born_royal)
+		local isWealthy = money >= 50000
+		local canAfford = money >= 5000
+		
+		-- Dynamic text based on financial situation
+		local universityText, tradeText
+		if isRoyal then
+			universityText = "🎓 University - The royal treasury covers tuition!"
+			tradeText = "🔧 Trade school - Learn a practical skill (fully funded)"
+		elseif isWealthy then
+			universityText = "🎓 University - Pay $5,000 tuition (you can easily afford this!)"
+			tradeText = "🔧 Trade school - Pay $2,000 tuition (pocket change for you!)"
+		elseif canAfford then
+			universityText = "🎓 University - Pay $5,000 tuition from savings"
+			tradeText = "🔧 Trade school - Pay $2,000 tuition from savings"
+		else
+			universityText = "🎓 University - Take out student loans (financial aid available!)"
+			tradeText = "🔧 Trade school - Apprenticeship available (no cost!)"
+		end
+		
+		return {
 			{
 				index = 1,
-				text = "University (pay tuition if you can)",
+				text = universityText,
 				effects = { Happiness = 7, Smarts = 5 },
 				setFlags = { plans_for_college = true, higher_education_path = true, in_college = true },
 				feedText = "Enrolled in college!",
@@ -359,8 +416,14 @@ local events = {
 					local loanNeeded = 0
 					local tuitionPaid = 0
 					local collegeName = "State University"
+					local isRoyal = state.Flags.is_royalty or state.Flags.born_royal
 					
-					if money >= 5000 then
+					-- Royalty gets free education
+					if isRoyal then
+						state.Flags.royal_education = true
+						collegeName = "Royal University"
+						if state.AddFeed then state:AddFeed("🎓 The royal family is funding your prestigious education!") end
+					elseif money >= 5000 then
 						tuitionPaid = 5000
 						state.Money = money - tuitionPaid
 						if state.AddFeed then state:AddFeed("🎓 Paid $5,000 tuition! Starting university!") end
@@ -370,12 +433,15 @@ local events = {
 						loanNeeded = 5000 - tuitionPaid
 						state.Flags.financial_aid = true
 						state.Flags.student_loans = true
-						if state.AddFeed then state:AddFeed(string.format("🎓 Paid $%d and took $%d in loans for university!", tuitionPaid, loanNeeded)) end
+						state.Flags.has_student_loans = true
+						if state.AddFeed then state:AddFeed(string.format("🎓 Paid $%d and took $%d in student loans!", tuitionPaid, loanNeeded)) end
 					else
 						loanNeeded = 5000
 						state.Flags.work_study = true
 						state.Flags.student_loans = true
-						if state.AddFeed then state:AddFeed("🎓 Full financial aid! Student loans cover tuition.") end
+						state.Flags.has_student_loans = true
+						state.Flags.financial_aid = true
+						if state.AddFeed then state:AddFeed("🎓 Financial aid covers tuition! Student loans: $5,000") end
 					end
 					
 					state.EducationData = state.EducationData or {}
@@ -399,7 +465,7 @@ local events = {
 			},
 			{
 				index = 2,
-				text = "Trade school (pay what you can)",
+				text = tradeText,
 				effects = { Happiness = 6, Smarts = 4 },
 				setFlags = { trade_school = true, practical_path = true, in_trade_school = true },
 				feedText = "Enrolled in trade school!",
@@ -409,8 +475,14 @@ local events = {
 					local loanNeeded = 0
 					local tuitionPaid = 0
 					local schoolName = "Technical Institute"
+					local isRoyal = state.Flags.is_royalty or state.Flags.born_royal
 					
-					if money >= 2000 then
+					-- Royalty gets free education
+					if isRoyal then
+						state.Flags.royal_education = true
+						schoolName = "Royal Technical Academy"
+						if state.AddFeed then state:AddFeed("🔧 The royal family supports your practical education!") end
+					elseif money >= 2000 then
 						tuitionPaid = 2000
 						state.Money = money - tuitionPaid
 						if state.AddFeed then state:AddFeed("🔧 Paid $2,000 tuition! Starting trade school!") end
@@ -419,11 +491,12 @@ local events = {
 						state.Money = 0
 						loanNeeded = 2000 - tuitionPaid
 						state.Flags.financial_aid = true
-						if state.AddFeed then state:AddFeed(string.format("🔧 Paid $%d and took $%d in loans for trade school!", tuitionPaid, loanNeeded)) end
+						state.Flags.has_student_loans = true
+						if state.AddFeed then state:AddFeed(string.format("🔧 Paid $%d and took $%d in loans!", tuitionPaid, loanNeeded)) end
 					else
 						state.Flags.apprentice = true
 						schoolName = "Apprenticeship Program"
-						if state.AddFeed then state:AddFeed("🔧 Starting apprenticeship program! Learn while you earn!") end
+						if state.AddFeed then state:AddFeed("🔧 Starting FREE apprenticeship! Learn while you earn!") end
 					end
 					
 					state.EducationData = state.EducationData or {}
@@ -441,53 +514,51 @@ local events = {
 					state.Education = state.Education or "high_school"
 				end,
 			},
-		{
-			index = 3,
-			text = "Get a job - start earning immediately",
-			effects = { Happiness = 5 },
-			setFlags = { working_class = true, hustler = true },
-			feedText = "Time to start your career...",
-			-- CRITICAL FIX: User complained "IT SAYS YOU GOT HIRED AT TARGET,STARBUCKS OR A LOCAL SHOP ???"
-			-- Don't hardcode job names! Actually assign a real entry-level job from the job system
-			onResolve = function(state)
-				local entryJobs = {
-					{ id = "fastfood", name = "Fast Food Worker", company = "Burger Palace", salary = 22000, category = "entry" },
-					{ id = "retail", name = "Retail Associate", company = "MegaMart", salary = 26000, category = "entry" },
-					{ id = "cashier", name = "Cashier", company = "QuickMart", salary = 24000, category = "entry" },
-					{ id = "barista", name = "Barista", company = "Coffee House", salary = 25000, category = "entry" },
-					{ id = "server", name = "Server", company = "Local Restaurant", salary = 28000, category = "service" },
-					{ id = "grocery", name = "Grocery Stocker", company = "Fresh Foods", salary = 23000, category = "entry" },
-					{ id = "movie_theater", name = "Theater Staff", company = "Cinema World", salary = 21000, category = "entry" },
-					{ id = "warehouse", name = "Warehouse Worker", company = "Distribution Co", salary = 30000, category = "entry" },
-				}
-				local job = entryJobs[math.random(1, #entryJobs)]
-				
-				state.CurrentJob = {
-					id = job.id,
-					name = job.name,
-					company = job.company,
-					salary = job.salary,
-					category = job.category,
-				}
-				state.Flags = state.Flags or {}
-				state.Flags.employed = true
-				state.Flags.has_job = true
-				state.Flags.first_job = true
-				state.CareerInfo = state.CareerInfo or {}
-				state.CareerInfo.yearsAtJob = 0
-				state.CareerInfo.jobStartAge = state.Age
-				
-				-- Give first paycheck bonus
-				state.Money = (state.Money or 0) + 2000
-				
-				if state.AddFeed then
-					state:AddFeed(string.format("🎉 You got hired as a %s at %s! Making $%d/year. No debt! Living at home and stacking cash!", job.name, job.company, job.salary))
-				end
-			end,
-		},
+			{
+				index = 3,
+				text = "💼 Get a job - start earning immediately (no debt!)",
+				effects = { Happiness = 5 },
+				setFlags = { working_class = true, hustler = true },
+				feedText = "Time to start your career...",
+				onResolve = function(state)
+					local entryJobs = {
+						{ id = "fastfood", name = "Fast Food Worker", company = "Burger Palace", salary = 22000, category = "entry" },
+						{ id = "retail", name = "Retail Associate", company = "MegaMart", salary = 26000, category = "entry" },
+						{ id = "cashier", name = "Cashier", company = "QuickMart", salary = 24000, category = "entry" },
+						{ id = "barista", name = "Barista", company = "Coffee House", salary = 25000, category = "entry" },
+						{ id = "server", name = "Server", company = "Local Restaurant", salary = 28000, category = "service" },
+						{ id = "grocery", name = "Grocery Stocker", company = "Fresh Foods", salary = 23000, category = "entry" },
+						{ id = "movie_theater", name = "Theater Staff", company = "Cinema World", salary = 21000, category = "entry" },
+						{ id = "warehouse", name = "Warehouse Worker", company = "Distribution Co", salary = 30000, category = "entry" },
+					}
+					local job = entryJobs[math.random(1, #entryJobs)]
+					
+					state.CurrentJob = {
+						id = job.id,
+						name = job.name,
+						company = job.company,
+						salary = job.salary,
+						category = job.category,
+					}
+					state.Flags = state.Flags or {}
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					state.Flags.first_job = true
+					state.CareerInfo = state.CareerInfo or {}
+					state.CareerInfo.yearsAtJob = 0
+					state.CareerInfo.jobStartAge = state.Age
+					
+					-- Give first paycheck bonus
+					state.Money = (state.Money or 0) + 2000
+					
+					if state.AddFeed then
+						state:AddFeed(string.format("🎉 You got hired as a %s at %s! Making $%d/year. No debt! Saving money!", job.name, job.company, job.salary))
+					end
+				end,
+			},
 			{
 				index = 4,
-				text = "Gap year road trip ($1,000)",
+				text = "🚗 Gap year road trip ($1,000)",
 				effects = { Happiness = 10, Health = 4, Money = -1000 },
 				setFlags = { gap_year = true, free_spirit = true, wanderlust = true },
 				eligibility = function(state) return (state.Money or 0) >= 1000, "💸 Need $1,000 for travel" end,
@@ -495,12 +566,13 @@ local events = {
 			},
 			{
 				index = 5,
-				text = "Volunteer gap year",
+				text = "🌍 Volunteer gap year (FREE - room & board included!)",
 				effects = { Happiness = 8, Health = 3, Smarts = 2 },
 				setFlags = { gap_year = true, volunteer_gap_year = true },
 				feedText = "🎓 Volunteer gap year! Free room and board while helping others!",
 			},
-		},
+		}
+	end,
 	},
 
 	-- ══════════════════════════════════════════════════════════════════════════════

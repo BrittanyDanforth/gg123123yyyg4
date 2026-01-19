@@ -3,16 +3,240 @@
 	AAA-quality events with random BitLife-style outcomes
 	User CANNOT control outcomes - everything is randomized
 	
+	CRITICAL FIX: Added realistic military ranks per user request
+	"can you add realistic military ranks if possible?"
+	
 	Careers covered:
-	- Enlisted Soldier
-	- Sergeant
-	- Officer
-	- Captain
-	- Colonel
-	- General
+	ENLISTED RANKS:
+	- E-1: Private (Army/Marines) / Seaman Recruit (Navy) / Airman Basic (Air Force)
+	- E-2: Private (Army) / Private First Class (Marines) / Seaman Apprentice (Navy) / Airman (Air Force)
+	- E-3: Private First Class (Army) / Lance Corporal (Marines) / Seaman (Navy) / Airman First Class (Air Force)
+	- E-4: Specialist/Corporal (Army) / Corporal (Marines) / Petty Officer 3rd Class (Navy) / Senior Airman (Air Force)
+	- E-5: Sergeant (Army/Marines) / Petty Officer 2nd Class (Navy) / Staff Sergeant (Air Force)
+	- E-6: Staff Sergeant (Army) / Staff Sergeant (Marines) / Petty Officer 1st Class (Navy) / Technical Sergeant (Air Force)
+	- E-7: Sergeant First Class (Army) / Gunnery Sergeant (Marines) / Chief Petty Officer (Navy) / Master Sergeant (Air Force)
+	- E-8: Master Sergeant/First Sergeant (Army) / Master Sergeant (Marines) / Senior Chief Petty Officer (Navy) / Senior Master Sergeant (Air Force)
+	- E-9: Sergeant Major (Army) / Master Gunnery Sergeant (Marines) / Master Chief Petty Officer (Navy) / Chief Master Sergeant (Air Force)
+	
+	OFFICER RANKS:
+	- O-1: Second Lieutenant / Ensign (Navy)
+	- O-2: First Lieutenant / Lieutenant Junior Grade (Navy)
+	- O-3: Captain / Lieutenant (Navy)
+	- O-4: Major / Lieutenant Commander (Navy)
+	- O-5: Lieutenant Colonel / Commander (Navy)
+	- O-6: Colonel / Captain (Navy)
+	- O-7: Brigadier General / Rear Admiral Lower Half (Navy)
+	- O-8: Major General / Rear Admiral (Navy)
+	- O-9: Lieutenant General / Vice Admiral (Navy)
+	- O-10: General / Admiral (Navy)
 ]]
 
 local MilitaryCareerEvents = {}
+
+-- ═══════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: REALISTIC MILITARY RANKS
+-- User request: "can you add realistic military ranks if possible?"
+-- Full authentic US Military rank progression for all branches
+-- ═══════════════════════════════════════════════════════════════════════════════════
+
+local MilitaryRanks = {
+	-- ARMY ENLISTED RANKS
+	army_enlisted = {
+		{ grade = "E-1", rank = "Private", abbrev = "PVT", salary = 24000, emoji = "🪖" },
+		{ grade = "E-2", rank = "Private", abbrev = "PV2", salary = 27000, emoji = "🪖" },
+		{ grade = "E-3", rank = "Private First Class", abbrev = "PFC", salary = 30000, emoji = "🪖" },
+		{ grade = "E-4", rank = "Specialist", abbrev = "SPC", salary = 35000, emoji = "🪖" },
+		{ grade = "E-5", rank = "Sergeant", abbrev = "SGT", salary = 42000, emoji = "🎖️" },
+		{ grade = "E-6", rank = "Staff Sergeant", abbrev = "SSG", salary = 48000, emoji = "🎖️" },
+		{ grade = "E-7", rank = "Sergeant First Class", abbrev = "SFC", salary = 55000, emoji = "🎖️" },
+		{ grade = "E-8", rank = "Master Sergeant", abbrev = "MSG", salary = 65000, emoji = "⭐" },
+		{ grade = "E-9", rank = "Sergeant Major", abbrev = "SGM", salary = 80000, emoji = "⭐" },
+	},
+	
+	-- ARMY OFFICER RANKS
+	army_officer = {
+		{ grade = "O-1", rank = "Second Lieutenant", abbrev = "2LT", salary = 55000, emoji = "🎖️" },
+		{ grade = "O-2", rank = "First Lieutenant", abbrev = "1LT", salary = 65000, emoji = "🎖️" },
+		{ grade = "O-3", rank = "Captain", abbrev = "CPT", salary = 80000, emoji = "⭐" },
+		{ grade = "O-4", rank = "Major", abbrev = "MAJ", salary = 100000, emoji = "⭐" },
+		{ grade = "O-5", rank = "Lieutenant Colonel", abbrev = "LTC", salary = 120000, emoji = "⭐" },
+		{ grade = "O-6", rank = "Colonel", abbrev = "COL", salary = 150000, emoji = "🌟" },
+		{ grade = "O-7", rank = "Brigadier General", abbrev = "BG", salary = 180000, emoji = "🌟" },
+		{ grade = "O-8", rank = "Major General", abbrev = "MG", salary = 200000, emoji = "🌟" },
+		{ grade = "O-9", rank = "Lieutenant General", abbrev = "LTG", salary = 220000, emoji = "🌟" },
+		{ grade = "O-10", rank = "General", abbrev = "GEN", salary = 250000, emoji = "👑" },
+	},
+	
+	-- MARINES ENLISTED RANKS
+	marines_enlisted = {
+		{ grade = "E-1", rank = "Private", abbrev = "Pvt", salary = 24000, emoji = "🪖" },
+		{ grade = "E-2", rank = "Private First Class", abbrev = "PFC", salary = 27000, emoji = "🪖" },
+		{ grade = "E-3", rank = "Lance Corporal", abbrev = "LCpl", salary = 30000, emoji = "🪖" },
+		{ grade = "E-4", rank = "Corporal", abbrev = "Cpl", salary = 35000, emoji = "🎖️" },
+		{ grade = "E-5", rank = "Sergeant", abbrev = "Sgt", salary = 42000, emoji = "🎖️" },
+		{ grade = "E-6", rank = "Staff Sergeant", abbrev = "SSgt", salary = 48000, emoji = "🎖️" },
+		{ grade = "E-7", rank = "Gunnery Sergeant", abbrev = "GySgt", salary = 55000, emoji = "🎖️" },
+		{ grade = "E-8", rank = "Master Sergeant", abbrev = "MSgt", salary = 65000, emoji = "⭐" },
+		{ grade = "E-9", rank = "Master Gunnery Sergeant", abbrev = "MGySgt", salary = 80000, emoji = "⭐" },
+	},
+	
+	-- NAVY ENLISTED RANKS
+	navy_enlisted = {
+		{ grade = "E-1", rank = "Seaman Recruit", abbrev = "SR", salary = 24000, emoji = "⚓" },
+		{ grade = "E-2", rank = "Seaman Apprentice", abbrev = "SA", salary = 27000, emoji = "⚓" },
+		{ grade = "E-3", rank = "Seaman", abbrev = "SN", salary = 30000, emoji = "⚓" },
+		{ grade = "E-4", rank = "Petty Officer Third Class", abbrev = "PO3", salary = 35000, emoji = "⚓" },
+		{ grade = "E-5", rank = "Petty Officer Second Class", abbrev = "PO2", salary = 42000, emoji = "🎖️" },
+		{ grade = "E-6", rank = "Petty Officer First Class", abbrev = "PO1", salary = 48000, emoji = "🎖️" },
+		{ grade = "E-7", rank = "Chief Petty Officer", abbrev = "CPO", salary = 55000, emoji = "🎖️" },
+		{ grade = "E-8", rank = "Senior Chief Petty Officer", abbrev = "SCPO", salary = 65000, emoji = "⭐" },
+		{ grade = "E-9", rank = "Master Chief Petty Officer", abbrev = "MCPO", salary = 80000, emoji = "⭐" },
+	},
+	
+	-- NAVY OFFICER RANKS
+	navy_officer = {
+		{ grade = "O-1", rank = "Ensign", abbrev = "ENS", salary = 55000, emoji = "🎖️" },
+		{ grade = "O-2", rank = "Lieutenant Junior Grade", abbrev = "LTJG", salary = 65000, emoji = "🎖️" },
+		{ grade = "O-3", rank = "Lieutenant", abbrev = "LT", salary = 80000, emoji = "⭐" },
+		{ grade = "O-4", rank = "Lieutenant Commander", abbrev = "LCDR", salary = 100000, emoji = "⭐" },
+		{ grade = "O-5", rank = "Commander", abbrev = "CDR", salary = 120000, emoji = "⭐" },
+		{ grade = "O-6", rank = "Captain", abbrev = "CAPT", salary = 150000, emoji = "🌟" },
+		{ grade = "O-7", rank = "Rear Admiral Lower Half", abbrev = "RDML", salary = 180000, emoji = "🌟" },
+		{ grade = "O-8", rank = "Rear Admiral", abbrev = "RADM", salary = 200000, emoji = "🌟" },
+		{ grade = "O-9", rank = "Vice Admiral", abbrev = "VADM", salary = 220000, emoji = "🌟" },
+		{ grade = "O-10", rank = "Admiral", abbrev = "ADM", salary = 250000, emoji = "👑" },
+	},
+	
+	-- AIR FORCE ENLISTED RANKS
+	airforce_enlisted = {
+		{ grade = "E-1", rank = "Airman Basic", abbrev = "AB", salary = 24000, emoji = "✈️" },
+		{ grade = "E-2", rank = "Airman", abbrev = "Amn", salary = 27000, emoji = "✈️" },
+		{ grade = "E-3", rank = "Airman First Class", abbrev = "A1C", salary = 30000, emoji = "✈️" },
+		{ grade = "E-4", rank = "Senior Airman", abbrev = "SrA", salary = 35000, emoji = "✈️" },
+		{ grade = "E-5", rank = "Staff Sergeant", abbrev = "SSgt", salary = 42000, emoji = "🎖️" },
+		{ grade = "E-6", rank = "Technical Sergeant", abbrev = "TSgt", salary = 48000, emoji = "🎖️" },
+		{ grade = "E-7", rank = "Master Sergeant", abbrev = "MSgt", salary = 55000, emoji = "🎖️" },
+		{ grade = "E-8", rank = "Senior Master Sergeant", abbrev = "SMSgt", salary = 65000, emoji = "⭐" },
+		{ grade = "E-9", rank = "Chief Master Sergeant", abbrev = "CMSgt", salary = 80000, emoji = "⭐" },
+	},
+	
+	-- AIR FORCE OFFICER RANKS
+	airforce_officer = {
+		{ grade = "O-1", rank = "Second Lieutenant", abbrev = "2d Lt", salary = 55000, emoji = "🎖️" },
+		{ grade = "O-2", rank = "First Lieutenant", abbrev = "1st Lt", salary = 65000, emoji = "🎖️" },
+		{ grade = "O-3", rank = "Captain", abbrev = "Capt", salary = 80000, emoji = "⭐" },
+		{ grade = "O-4", rank = "Major", abbrev = "Maj", salary = 100000, emoji = "⭐" },
+		{ grade = "O-5", rank = "Lieutenant Colonel", abbrev = "Lt Col", salary = 120000, emoji = "⭐" },
+		{ grade = "O-6", rank = "Colonel", abbrev = "Col", salary = 150000, emoji = "🌟" },
+		{ grade = "O-7", rank = "Brigadier General", abbrev = "Brig Gen", salary = 180000, emoji = "🌟" },
+		{ grade = "O-8", rank = "Major General", abbrev = "Maj Gen", salary = 200000, emoji = "🌟" },
+		{ grade = "O-9", rank = "Lieutenant General", abbrev = "Lt Gen", salary = 220000, emoji = "🌟" },
+		{ grade = "O-10", rank = "General", abbrev = "Gen", salary = 250000, emoji = "👑" },
+	},
+}
+
+-- Helper function to get the rank table for a branch and track (enlisted/officer)
+local function getRankTable(branch, isOfficer)
+	local branchKey = (branch or "army"):lower():gsub(" ", "_")
+	local trackKey = isOfficer and "_officer" or "_enlisted"
+	
+	-- Map branch names to keys
+	if branchKey:find("marine") then branchKey = "marines"
+	elseif branchKey:find("navy") then branchKey = "navy"
+	elseif branchKey:find("air") then branchKey = "airforce"
+	else branchKey = "army" end
+	
+	return MilitaryRanks[branchKey .. trackKey] or MilitaryRanks.army_enlisted
+end
+
+-- Helper function to get current rank index (1-based, returns 0 if not found)
+local function getCurrentRankIndex(state)
+	if not state.Flags then return 1 end
+	return state.Flags.military_rank_index or 1
+end
+
+-- Helper function to get the next rank
+local function getNextRank(state)
+	local isOfficer = state.Flags and state.Flags.is_officer
+	local branch = state.Flags and state.Flags.military_branch or "Army"
+	local rankTable = getRankTable(branch, isOfficer)
+	local currentIndex = getCurrentRankIndex(state)
+	
+	if currentIndex < #rankTable then
+		return rankTable[currentIndex + 1], currentIndex + 1
+	end
+	return nil, currentIndex  -- Already at max rank
+end
+
+-- Helper function to promote to the next rank
+local function promoteToNextRank(state)
+	local isOfficer = state.Flags and state.Flags.is_officer
+	local branch = state.Flags and state.Flags.military_branch or "Army"
+	local rankTable = getRankTable(branch, isOfficer)
+	local currentIndex = getCurrentRankIndex(state)
+	
+	if currentIndex < #rankTable then
+		local newRank = rankTable[currentIndex + 1]
+		state.Flags = state.Flags or {}
+		state.Flags.military_rank_index = currentIndex + 1
+		state.Flags.military_rank = newRank.rank
+		state.Flags.military_grade = newRank.grade
+		
+		-- Update job with new rank
+		if state.CurrentJob then
+			state.CurrentJob.name = newRank.rank
+			state.CurrentJob.title = newRank.rank
+			state.CurrentJob.salary = newRank.salary
+			state.CurrentJob.emoji = newRank.emoji
+		end
+		
+		return newRank, true
+	end
+	return nil, false  -- Already at max rank
+end
+
+-- Helper function to set initial rank when enlisting
+local function setInitialEnlistedRank(state, branch)
+	branch = branch or "Army"
+	state.Flags = state.Flags or {}
+	state.Flags.military_branch = branch
+	state.Flags.military_rank_index = 1
+	state.Flags.is_officer = false
+	
+	local rankTable = getRankTable(branch, false)
+	local initialRank = rankTable[1]
+	
+	state.Flags.military_rank = initialRank.rank
+	state.Flags.military_grade = initialRank.grade
+	
+	return initialRank
+end
+
+-- Helper function to set initial officer rank
+local function setInitialOfficerRank(state, branch)
+	branch = branch or state.Flags.military_branch or "Army"
+	state.Flags = state.Flags or {}
+	state.Flags.military_branch = branch
+	state.Flags.military_rank_index = 1
+	state.Flags.is_officer = true
+	
+	local rankTable = getRankTable(branch, true)
+	local initialRank = rankTable[1]
+	
+	state.Flags.military_rank = initialRank.rank
+	state.Flags.military_grade = initialRank.grade
+	
+	return initialRank
+end
+
+-- Export rank functions for other modules
+MilitaryCareerEvents.MilitaryRanks = MilitaryRanks
+MilitaryCareerEvents.getRankTable = getRankTable
+MilitaryCareerEvents.getCurrentRankIndex = getCurrentRankIndex
+MilitaryCareerEvents.getNextRank = getNextRank
+MilitaryCareerEvents.promoteToNextRank = promoteToNextRank
+MilitaryCareerEvents.setInitialEnlistedRank = setInitialEnlistedRank
+MilitaryCareerEvents.setInitialOfficerRank = setInitialOfficerRank
 
 local function hasMilitaryJob(state)
 	if not state.CurrentJob then return false end
@@ -1222,92 +1446,120 @@ MilitaryCareerEvents.events = {
 		requiresStats = { Health = 40 },
 		choices = {
 			{
-				text = "Enlist in the Army!",
+				text = "🪖 Enlist in the Army!",
 				effects = { Happiness = 10, Health = 5 },
 				feedText = "Signing up for service...",
 				onResolve = function(state)
+					-- CRITICAL FIX: Use realistic rank system
+					local initialRank = setInitialEnlistedRank(state, "Army")
 					state.CurrentJob = {
-						id = "enlisted",
-						name = "Enlisted Soldier",
+						id = "army_enlisted",
+						name = initialRank.rank,
+						title = initialRank.rank .. " (" .. initialRank.grade .. ")",
 						company = "US Army",
-						salary = 35000,
+						salary = initialRank.salary,
 						category = "military",
+						emoji = initialRank.emoji,
 					}
 					state.Flags = state.Flags or {}
 					state.Flags.military_experience = true
 					state.Flags.enlisted = true
 					state.Flags.combat_training = true
-					state.Flags.employed = true -- CRITICAL FIX: Set job flags
-					state.Flags.has_job = true -- CRITICAL FIX: Set job flags
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					state.Money = (state.Money or 0) + 10000 -- Signing bonus
-					if state.AddFeed then state:AddFeed("🪖 Enlisted! Boot camp ahead. $10,000 signing bonus in the bank! Hooah!") end
+					if state.AddFeed then 
+						state:AddFeed(string.format("🪖 Enlisted as %s (%s)! Boot camp ahead. $10,000 signing bonus! Hooah!", 
+							initialRank.rank, initialRank.grade)) 
+					end
 				end,
 			},
 			{
-				text = "Join the Marines!",
+				text = "🎖️ Join the Marines!",
 				effects = { Happiness = 8, Health = 8 },
 				feedText = "The few, the proud...",
 				onResolve = function(state)
+					-- CRITICAL FIX: Use realistic rank system
+					local initialRank = setInitialEnlistedRank(state, "Marines")
 					state.CurrentJob = {
-						id = "enlisted_marines",
-						name = "Marine",
-						company = "US Marines",
-						salary = 35000,
+						id = "marines_enlisted",
+						name = initialRank.rank,
+						title = initialRank.rank .. " (" .. initialRank.grade .. ")",
+						company = "US Marine Corps",
+						salary = initialRank.salary,
 						category = "military",
+						emoji = initialRank.emoji,
 					}
 					state.Flags = state.Flags or {}
 					state.Flags.military_experience = true
 					state.Flags.enlisted = true
 					state.Flags.marine = true
 					state.Flags.combat_training = true
-					state.Flags.employed = true -- CRITICAL FIX: Set job flags
-					state.Flags.has_job = true -- CRITICAL FIX: Set job flags
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					state.Money = (state.Money or 0) + 8000
-					if state.AddFeed then state:AddFeed("🪖 A Marine! Toughest boot camp ahead. Semper Fi!") end
+					if state.AddFeed then 
+						state:AddFeed(string.format("🎖️ Enlisted as %s (%s)! Toughest boot camp ahead. Semper Fi!", 
+							initialRank.rank, initialRank.grade)) 
+					end
 				end,
 			},
 			{
-				text = "Join the Navy!",
+				text = "⚓ Join the Navy!",
 				effects = { Happiness = 10, Smarts = 2 },
 				feedText = "Setting sail...",
 				onResolve = function(state)
+					-- CRITICAL FIX: Use realistic rank system
+					local initialRank = setInitialEnlistedRank(state, "Navy")
 					state.CurrentJob = {
-						id = "enlisted_navy",
-						name = "Seaman",
+						id = "navy_enlisted",
+						name = initialRank.rank,
+						title = initialRank.rank .. " (" .. initialRank.grade .. ")",
 						company = "US Navy",
-						salary = 34000,
+						salary = initialRank.salary,
 						category = "military",
+						emoji = initialRank.emoji,
 					}
 					state.Flags = state.Flags or {}
 					state.Flags.military_experience = true
 					state.Flags.enlisted = true
 					state.Flags.navy = true
-					state.Flags.employed = true -- CRITICAL FIX: Set job flags
-					state.Flags.has_job = true -- CRITICAL FIX: Set job flags
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					state.Money = (state.Money or 0) + 12000
-					if state.AddFeed then state:AddFeed("⚓ Joined the Navy! See the world from the deck of a ship!") end
+					if state.AddFeed then 
+						state:AddFeed(string.format("⚓ Enlisted as %s (%s)! See the world from the deck of a ship!", 
+							initialRank.rank, initialRank.grade)) 
+					end
 				end,
 			},
 			{
-				text = "Join the Air Force!",
+				text = "✈️ Join the Air Force!",
 				effects = { Happiness = 12, Smarts = 3 },
 				feedText = "Taking to the skies...",
 				onResolve = function(state)
+					-- CRITICAL FIX: Use realistic rank system
+					local initialRank = setInitialEnlistedRank(state, "Air Force")
 					state.CurrentJob = {
-						id = "enlisted_airforce",
-						name = "Airman",
+						id = "airforce_enlisted",
+						name = initialRank.rank,
+						title = initialRank.rank .. " (" .. initialRank.grade .. ")",
 						company = "US Air Force",
-						salary = 36000,
+						salary = initialRank.salary,
 						category = "military",
+						emoji = initialRank.emoji,
 					}
 					state.Flags = state.Flags or {}
 					state.Flags.military_experience = true
 					state.Flags.enlisted = true
 					state.Flags.air_force = true
-					state.Flags.employed = true -- CRITICAL FIX: Set job flags
-					state.Flags.has_job = true -- CRITICAL FIX: Set job flags
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					state.Money = (state.Money or 0) + 15000
-					if state.AddFeed then state:AddFeed("✈️ Joined the Air Force! Best facilities and tech in the military!") end
+					if state.AddFeed then 
+						state:AddFeed(string.format("✈️ Enlisted as %s (%s)! Best facilities and tech in the military!", 
+							initialRank.rank, initialRank.grade)) 
+					end
 				end,
 			},
 			{
@@ -1373,61 +1625,103 @@ MilitaryCareerEvents.events = {
 		},
 	},
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: REALISTIC ENLISTED PROMOTION EVENT
+	-- Uses authentic military rank progression system
+	-- User request: "can you add realistic military ranks if possible?"
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
-		id = "mil_promotion_e5",
+		id = "mil_enlisted_promotion",
 		title = "Promotion Board",
 		emoji = "⬆️",
-		text = "Your commander recommends you for promotion to Sergeant! You'll need to pass a promotion board.",
+		text = function(state)
+			local nextRank = getNextRank(state)
+			local currentRank = (state.Flags and state.Flags.military_rank) or "your current rank"
+			if nextRank then
+				return string.format("You're up for promotion from %s to %s (%s)! Time to appear before the promotion board.", 
+					currentRank, nextRank.rank, nextRank.grade)
+			else
+				return "You're being considered for promotion. The board will evaluate your record."
+			end
+		end,
 		category = "career_military",
-		weight = 15,
-		minAge = 22, maxAge = 45,
-		baseChance = 0.4,
-		cooldown = 8,
+		weight = 18,
+		minAge = 19, maxAge = 55,
+		baseChance = 0.45,
+		cooldown = 3, -- Can promote frequently through lower ranks
 		requiresJob = true,
-		eligibility = hasMilitaryJob,
-		blockedByFlags = { in_prison = true, is_sergeant = true, is_officer = true },
+		eligibility = function(state)
+			if not hasMilitaryJob(state) then return false end
+			if state.Flags and state.Flags.is_officer then return false end -- Officers have separate promotion track
+			-- Check if there's a rank to promote to
+			local nextRank = getNextRank(state)
+			return nextRank ~= nil
+		end,
+		blockedByFlags = { in_prison = true, is_officer = true },
 		requiresFlags = { boot_camp_complete = true },
 		choices = {
 			{
-				text = "Attend the promotion board",
-				effects = { Smarts = 3 },
-				feedText = "Facing the board...",
+				text = "Present myself to the board",
+				effects = { Smarts = 2 },
+				feedText = "Standing at attention before the board...",
 				onResolve = function(state)
 					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					local performance = (state.CareerInfo and state.CareerInfo.performance) or 60
 					local roll = math.random(1, 100)
+					local bonus = smarts/4 + performance/4
 					
-					if roll + smarts/2 >= 70 then
-						state.CurrentJob = {
-							id = "sergeant",
-							name = "Sergeant",
-							company = state.CurrentJob and state.CurrentJob.company or "US Armed Forces",
-							salary = 55000,
-							category = "military",
-						}
-						state.Flags = state.Flags or {}
-						state.Flags.is_sergeant = true
-						state.Flags.nco = true
-						state:ModifyStat("Happiness", 15)
-						if state.AddFeed then state:AddFeed("⬆️ PROMOTED TO SERGEANT! E-5! Now you're leading soldiers!") end
+					-- Higher ranks are harder to achieve
+					local currentIndex = getCurrentRankIndex(state)
+					local difficultyPenalty = currentIndex * 5  -- Gets harder each rank
+					
+					if roll + bonus - difficultyPenalty >= 50 then
+						local newRank, promoted = promoteToNextRank(state)
+						if promoted and newRank then
+							state:ModifyStat("Happiness", 20)
+							state.Money = (state.Money or 0) + math.random(2000, 5000) -- Promotion bonus
+							
+							-- Set NCO flag for E-5 and above
+							if newRank.grade:find("E%-[5-9]") then
+								state.Flags.nco = true
+							end
+							
+							if state.AddFeed then 
+								state:AddFeed(string.format("⬆️ PROMOTED TO %s (%s)! New rank, new pay grade, new responsibilities!", 
+									newRank.rank:upper(), newRank.grade)) 
+							end
+						end
 					else
 						state:ModifyStat("Happiness", -5)
-						if state.AddFeed then state:AddFeed("⬆️ Didn't make the cut. Try again next cycle.") end
+						if state.AddFeed then 
+							state:AddFeed("⬆️ Passed over for promotion this time. 'Continue developing your skills.'") 
+						end
 					end
 				end,
 			},
 			{
-				text = "Decline - not ready yet",
-				effects = { Happiness = -2 },
-				feedText = "Passed on the opportunity for now.",
+				text = "Request more time before promotion",
+				effects = { Happiness = 2 },
+				feedText = "⬆️ Deferred for now. The opportunity will come again.",
 			},
 		},
 	},
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: REALISTIC OFFICER COMMISSION EVENT
+	-- Uses authentic military rank progression system
+	-- User request: "can you add realistic military ranks if possible?"
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "mil_officer_commission",
 		title = "Officer Candidate School",
 		emoji = "🎖️",
-		text = "With your education and service record, you qualify for Officer Candidate School. You could become a commissioned officer.",
+		text = function(state)
+			local branch = (state.Flags and state.Flags.military_branch) or "Army"
+			local officerRanks = getRankTable(branch, true)
+			local firstOfficerRank = officerRanks[1]
+			return string.format("With your education and service record, you qualify for Officer Candidate School. Complete OCS and you'll be commissioned as a %s (%s).", 
+				firstOfficerRank.rank, firstOfficerRank.grade)
+		end,
 		category = "career_military",
 		weight = 10,
 		minAge = 22, maxAge = 35,
@@ -1449,19 +1743,28 @@ MilitaryCareerEvents.events = {
 					local roll = math.random(1, 100)
 					
 					if roll <= 60 + (smarts - 50)/2 then
+						-- CRITICAL FIX: Use realistic rank system for officers
+						local branch = (state.Flags and state.Flags.military_branch) or "Army"
+						local initialRank = setInitialOfficerRank(state, branch)
+						
 						state.CurrentJob = {
-							id = "officer",
-							name = "Military Officer",
-							company = "US Armed Forces",
-							salary = 75000,
+							id = branch:lower():gsub(" ", "_") .. "_officer",
+							name = initialRank.rank,
+							title = initialRank.rank .. " (" .. initialRank.grade .. ")",
+							company = state.CurrentJob and state.CurrentJob.company or ("US " .. branch),
+							salary = initialRank.salary,
 							category = "military",
+							emoji = initialRank.emoji,
 						}
 						state.Flags = state.Flags or {}
 						state.Flags.is_officer = true
 						state.Flags.commissioned = true
 						state.Flags.military_officer = true
 						state:ModifyStat("Happiness", 20)
-						if state.AddFeed then state:AddFeed("🎖️ COMMISSIONED AS AN OFFICER! Lieutenant bars on your shoulders! Lead with honor!") end
+						if state.AddFeed then 
+							state:AddFeed(string.format("🎖️ COMMISSIONED AS %s (%s)! Lead with honor!", 
+								initialRank.rank:upper(), initialRank.grade)) 
+						end
 					else
 						state:ModifyStat("Happiness", -8)
 						if state.AddFeed then state:AddFeed("🎖️ Washed out of OCS. Returned to enlisted ranks. It happens.") end
@@ -1472,6 +1775,99 @@ MilitaryCareerEvents.events = {
 				text = "Stay enlisted - happy where I am",
 				effects = { Happiness = 3 },
 				feedText = "NCOs are the backbone of the military anyway.",
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: REALISTIC OFFICER PROMOTION EVENT
+	-- Allows officers to advance through authentic rank structure
+	-- User request: "can you add realistic military ranks if possible?"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mil_officer_promotion",
+		title = "Officer Promotion Board",
+		emoji = "⭐",
+		text = function(state)
+			local nextRank = getNextRank(state)
+			local currentRank = (state.Flags and state.Flags.military_rank) or "your current rank"
+			if nextRank then
+				return string.format("You've been selected for promotion consideration from %s to %s (%s). The selection board will review your record.", 
+					currentRank, nextRank.rank, nextRank.grade)
+			else
+				return "You're being considered for promotion to a higher command."
+			end
+		end,
+		category = "career_military",
+		weight = 12,
+		minAge = 25, maxAge = 60,
+		baseChance = 0.35,
+		cooldown = 4,
+		requiresJob = true,
+		eligibility = function(state)
+			if not hasMilitaryJob(state) then return false end
+			if not (state.Flags and state.Flags.is_officer) then return false end
+			-- Check if there's a rank to promote to
+			local nextRank = getNextRank(state)
+			return nextRank ~= nil
+		end,
+		blockedByFlags = { in_prison = true },
+		requiresFlags = { is_officer = true },
+		choices = {
+			{
+				text = "Appear before the selection board",
+				effects = { Smarts = 2 },
+				feedText = "Your record is under review...",
+				onResolve = function(state)
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					local performance = (state.CareerInfo and state.CareerInfo.performance) or 60
+					local roll = math.random(1, 100)
+					local bonus = smarts/3 + performance/3
+					
+					-- Higher officer ranks are MUCH harder to achieve
+					local currentIndex = getCurrentRankIndex(state)
+					local difficultyPenalty = currentIndex * 8  -- Officers face steeper competition
+					
+					-- Special bonuses for combat decorations
+					if state.Flags and state.Flags.war_hero then bonus = bonus + 15 end
+					if state.Flags and state.Flags.combat_veteran then bonus = bonus + 5 end
+					if state.Flags and state.Flags.medal_of_honor then bonus = bonus + 25 end
+					
+					if roll + bonus - difficultyPenalty >= 55 then
+						local newRank, promoted = promoteToNextRank(state)
+						if promoted and newRank then
+							state:ModifyStat("Happiness", 25)
+							state.Money = (state.Money or 0) + math.random(5000, 15000) -- Officer promotion bonus
+							
+							-- Special titles for flag officers (O-7+)
+							if newRank.grade:find("O%-[7-9]") or newRank.grade == "O-10" then
+								state.Flags.flag_officer = true
+								state.Flags.general = true
+								state.Fame = math.min(100, (state.Fame or 0) + 20)
+							end
+							
+							if state.AddFeed then 
+								if newRank.grade:find("O%-[7-9]") or newRank.grade == "O-10" then
+									state:AddFeed(string.format("⭐ PROMOTED TO %s (%s)! You've reached GENERAL OFFICER rank! A rare achievement!", 
+										newRank.rank:upper(), newRank.grade))
+								else
+									state:AddFeed(string.format("⭐ PROMOTED TO %s (%s)! Increased responsibility and leadership!", 
+										newRank.rank:upper(), newRank.grade)) 
+								end
+							end
+						end
+					else
+						state:ModifyStat("Happiness", -8)
+						if state.AddFeed then 
+							state:AddFeed("⭐ Not selected for promotion. Competition at this level is fierce.") 
+						end
+					end
+				end,
+			},
+			{
+				text = "Withdraw from consideration",
+				effects = { Happiness = 3 },
+				feedText = "⭐ Sometimes staying where you are is the right choice.",
 			},
 		},
 	},

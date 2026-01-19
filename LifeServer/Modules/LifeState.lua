@@ -99,6 +99,10 @@ function LifeState.new(player)
 	-- Flags (story/behavior tracking)
 	self.Flags = {}
 	
+	-- CRITICAL FIX: Activity cooldown tracking for repeatable activities
+	-- User bug: "Add cooldown validation for repeatable activities"
+	self.ActivityHistory = {}
+	
 	-- CRITICAL FIX: Pet data for pet lifecycle tracking
 	self.PetData = {}
 	
@@ -460,6 +464,65 @@ function LifeState:ModifyStat(statName, delta)
 	end
 	self.Stats[statName] = math.clamp(self.Stats[statName] + delta, 0, 100)
 	self[statName] = self.Stats[statName]
+	
+	-- CRITICAL FIX: Check for death when health reaches 0
+	-- User bug: "health going negative without triggering death"
+	if statName == "Health" and self.Stats.Health <= 0 then
+		self:TriggerDeath("Health depleted")
+	end
+	
+	return self
+end
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Trigger death properly when health reaches 0
+-- Ensures consistent death handling across the game
+-- ════════════════════════════════════════════════════════════════════════════
+function LifeState:TriggerDeath(cause)
+	self.IsDead = true
+	self.DeathReason = cause or "Unknown causes"
+	self.DeathAge = self.Age
+	self.DeathYear = self.Year
+	self.Stats.Health = 0
+	self.Health = 0
+	
+	-- Set death flags
+	self.Flags = self.Flags or {}
+	self.Flags.dead = true
+	self.Flags.deceased = true
+	
+	return self
+end
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Validate all stats are within proper ranges (0-100)
+-- Call this periodically to fix any corrupted stat values
+-- ════════════════════════════════════════════════════════════════════════════
+function LifeState:ValidateStats()
+	self.Stats = self.Stats or {}
+	
+	-- Ensure all stats are numbers and within range
+	local statNames = { "Happiness", "Health", "Smarts", "Looks" }
+	for _, statName in ipairs(statNames) do
+		local value = self.Stats[statName]
+		if type(value) ~= "number" then
+			value = 50  -- Default to 50 if corrupted
+		end
+		self.Stats[statName] = math.clamp(math.floor(value), 0, 100)
+		self[statName] = self.Stats[statName]
+	end
+	
+	-- Validate money (can't be negative)
+	if type(self.Money) ~= "number" then
+		self.Money = 0
+	end
+	self.Money = math.max(0, math.floor(self.Money))
+	
+	-- Validate age
+	if type(self.Age) ~= "number" or self.Age < 0 then
+		self.Age = 0
+	end
+	
 	return self
 end
 
@@ -816,6 +879,27 @@ end
 function LifeState:EnrollEducation(eduData)
 	if type(eduData) ~= "table" then return self end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Prevent re-enrollment while already enrolled
+	-- User bug: "education enrollment allowing re-enrollment while already enrolled"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if self.EducationData and self.EducationData.Status == "enrolled" then
+		-- Already enrolled - check if it's the same level (duplicate enrollment)
+		local currentLevel = self.EducationData.Level or ""
+		local newLevel = eduData.type or eduData.level or "bachelor"
+		
+		if currentLevel == newLevel then
+			-- Trying to enroll in same program - reject
+			return self, "Already enrolled in this program"
+		end
+		
+		-- Enrolling in different program - drop out of current first
+		if not eduData.forceEnroll then
+			-- Set dropped out flags for current program
+			self.Flags["dropped_out_" .. currentLevel] = true
+		end
+	end
+	
 	-- CRITICAL FIX #558: Preserve existing debt when enrolling
 	local existingDebt = (self.EducationData and self.EducationData.Debt) or 0
 	
@@ -845,6 +929,20 @@ function LifeState:EnrollEducation(eduData)
 	self.Education = eduData.type or eduData.level or "bachelor"
 	
 	return self
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Check if player is currently enrolled in education
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeState:IsEnrolledInEducation()
+	return self.EducationData and self.EducationData.Status == "enrolled"
+end
+
+function LifeState:GetCurrentEducationLevel()
+	if self.EducationData and self.EducationData.Status == "enrolled" then
+		return self.EducationData.Level
+	end
+	return nil
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
@@ -927,22 +1025,43 @@ end
 -- ════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #261-270: JAIL RELEASE - CLEAR ALL FLAGS
 -- When released from jail, need to clear ALL prison-related flags
+-- CRITICAL FIX: Expanded to clear ALL prison-related state and flags
 -- ════════════════════════════════════════════════════════════════════════════
 function LifeState:ReleaseFromJail()
 	self.InJail = false
 	self.JailYearsLeft = 0
 	
-	-- Clear all prison-related flags
+	-- CRITICAL FIX: Clear ALL prison-related flags comprehensively
 	local jailFlags = {
+		-- Core prison status
 		"in_prison", "incarcerated", "serving_time", "jail_time",
-		"on_death_row", "life_sentence", "awaiting_trial",
-		"in_solitary", "prison_gang", "prison_politics",
-		"escaped_prisoner", "attempted_escape", "prison_informant",
+		"on_death_row", "life_sentence", "awaiting_trial", "in_jail",
+		"imprisoned", "locked_up", "behind_bars", "doing_time",
+		-- Prison conditions
+		"in_solitary", "solitary_confinement", "max_security", "min_security",
+		"prison_hospital", "prison_infirmary",
+		-- Prison social
+		"prison_gang", "prison_politics", "prison_informant", "prison_snitch",
+		"prison_bitch", "prison_respect", "prison_feared",
+		-- Escape related
+		"escaped_prisoner", "attempted_escape", "escape_planned", "tunnel_progress",
+		-- Current sentence tracking
+		"current_sentence", "sentence_years", "years_served",
+		-- Prison activities
+		"prison_job", "prison_education", "prison_workout",
+		"prison_library", "prison_yard_access",
+		-- Parole related (not permanent flags)
+		"parole_pending", "parole_hearing_scheduled",
 	}
 	
+	self.Flags = self.Flags or {}
 	for _, flag in ipairs(jailFlags) do
 		self.Flags[flag] = nil
 	end
+	
+	-- CRITICAL FIX: Clear prison-specific state data
+	self.PrisonState = nil
+	self.PrisonData = nil
 	
 	-- Restore education if it was suspended
 	if self.EducationData and self.EducationData.StatusBeforeJail then
@@ -950,9 +1069,53 @@ function LifeState:ReleaseFromJail()
 		self.EducationData.StatusBeforeJail = nil
 	end
 	
-	-- Set released flag
+	-- CRITICAL FIX: Restore job if it was suspended (not fired)
+	if self.CareerInfo and self.CareerInfo.jobBeforeJail and not self.Flags.fired_due_to_arrest then
+		self.CurrentJob = self.CareerInfo.jobBeforeJail
+		self.CareerInfo.jobBeforeJail = nil
+		self.Flags.employed = true
+		self.Flags.has_job = true
+	end
+	
+	-- Set released flag (permanent criminal record flags)
 	self.Flags.released_from_prison = true
 	self.Flags.ex_convict = true
+	self.Flags.criminal_record = true
+	self.Flags.has_served_time = true
+	
+	return self
+end
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Clear homeless state when player gets stable housing/job
+-- User bug: "homeless flags get stuck even after getting a job and home"
+-- ════════════════════════════════════════════════════════════════════════════
+function LifeState:ClearHomelessState()
+	self.Flags = self.Flags or {}
+	
+	local homelessFlags = {
+		"homeless", "is_homeless", "became_homeless",
+		"living_on_street", "street_homeless", "sleeping_rough",
+		"couch_surfing", "living_in_car", "car_homeless",
+		"shelter_resident", "in_shelter", "homeless_shelter",
+		"panhandling", "begging", "dumpster_diving",
+		"no_address", "no_home", "evicted",
+		"facing_eviction", "eviction_notice",
+	}
+	
+	for _, flag in ipairs(homelessFlags) do
+		self.Flags[flag] = nil
+	end
+	
+	-- Clear financial distress tracking
+	if self.FinancialState then
+		self.FinancialState.yearsBroke = 0
+		self.FinancialState.yearsStruggling = 0
+	end
+	
+	-- Set recovery flags
+	self.Flags.was_homeless = true  -- Track for achievements
+	self.Flags.housing_stable = true
 	
 	return self
 end
@@ -1451,26 +1614,107 @@ function LifeState:BecomeMonarch()
 	self.RoyalState.isMonarch = true
 	self.RoyalState.lineOfSuccession = 0
 	self.RoyalState.reignYears = 0
+	self.RoyalState.coronationYear = self.Year
+	self.RoyalState.coronationAge = self.Age
 	
-	-- Determine title
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Use country-specific monarch titles instead of generic King/Queen
+	-- User complaint: "have stuff actually personalized like what the card text says"
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	local gender = (self.Gender or "Male"):lower()
-	if gender == "male" then
-		self.RoyalState.title = "King"
-	else
-		self.RoyalState.title = "Queen"
-	end
+	local countryId = self.RoyalState.country or "uk"
+	
+	-- Country-specific monarch titles
+	local monarchTitles = {
+		uk = { male = "King", female = "Queen" },
+		japan = { male = "Emperor", female = "Empress" },
+		monaco = { male = "Sovereign Prince", female = "Sovereign Princess" },
+		saudi = { male = "King", female = "Queen" },
+		spain = { male = "Rey", female = "Reina" },
+		sweden = { male = "Kung", female = "Drottning" },
+		norway = { male = "Kong", female = "Dronning" },
+		denmark = { male = "Konge", female = "Dronning" },
+		netherlands = { male = "Koning", female = "Koningin" },
+		belgium = { male = "Roi", female = "Reine" },
+		thailand = { male = "King", female = "Queen" },
+		morocco = { male = "King", female = "Queen" },
+		jordan = { male = "King", female = "Queen" },
+		bahrain = { male = "King", female = "Queen" },
+		qatar = { male = "Emir", female = "Emira" },
+		uae = { male = "Sheikh", female = "Sheikha" },
+		kuwait = { male = "Emir", female = "Emira" },
+		brunei = { male = "Sultan", female = "Sultana" },
+		liechtenstein = { male = "Prince", female = "Princess" },
+		luxembourg = { male = "Grand Duke", female = "Grand Duchess" },
+	}
+	
+	-- Get the appropriate title
+	local countryTitles = monarchTitles[countryId] or monarchTitles.uk
+	local newTitle = (gender == "male" or gender == "Male") and countryTitles.male or countryTitles.female
+	
+	-- Store both the generic and display titles
+	self.RoyalState.title = newTitle
+	self.RoyalState.monarchTitle = newTitle
+	self.RoyalState.isKingOrQueen = (newTitle == "King" or newTitle == "Queen" or 
+		newTitle == "Rey" or newTitle == "Reina" or 
+		newTitle == "Kung" or newTitle == "Drottning")
+	self.RoyalState.isEmperor = (newTitle == "Emperor" or newTitle == "Empress")
+	self.RoyalState.isPrince = (newTitle:find("Prince") or newTitle:find("Sheikh") or newTitle:find("Emir"))
 	
 	self.Flags = self.Flags or {}
 	self.Flags.is_monarch = true
+	self.Flags.became_monarch = true
 	self.Flags.ascended_throne = true
+	self.Flags.crowned = true
+	
+	-- Set specific monarch type flags
+	if self.RoyalState.isEmperor then
+		self.Flags.is_emperor = true
+	elseif self.RoyalState.isKingOrQueen then
+		self.Flags.is_king = (gender == "male")
+		self.Flags.is_queen = (gender == "female")
+	end
 	
 	-- Boost fame and popularity
-	-- CRITICAL FIX: Ensure values are numbers for math.min
 	local currentFame = tonumber(self.Fame) or 0
 	self.Fame = math.min(100, currentFame + 30)
 	self:ModifyRoyalPopularity(20)
 	
-	return true, "You are now the " .. self.RoyalState.title .. "!"
+	-- Generate personalized message
+	local countryName = self.RoyalState.countryName or "the kingdom"
+	local message = string.format("Long live %s %s of %s!", newTitle, self.Name or "Your Majesty", countryName)
+	
+	return true, message
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Get personalized royal title with name
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeState:GetRoyalTitle()
+	if not self.RoyalState or not self.RoyalState.isRoyal then
+		return nil
+	end
+	
+	local title = self.RoyalState.title or "Royal"
+	local name = self.Name or ""
+	
+	return string.format("%s %s", title, name)
+end
+
+function LifeState:GetRoyalTitleWithCountry()
+	if not self.RoyalState or not self.RoyalState.isRoyal then
+		return nil
+	end
+	
+	local title = self.RoyalState.title or "Royal"
+	local name = self.Name or ""
+	local country = self.RoyalState.countryName or ""
+	
+	if self.RoyalState.isMonarch then
+		return string.format("%s %s of %s", title, name, country)
+	else
+		return string.format("%s %s of %s", title, name, country)
+	end
 end
 
 function LifeState:Abdicate()
@@ -1580,112 +1824,26 @@ function LifeState:GetActiveDiseases()
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
--- CRITICAL FIX #351-360: ADDICTION FLAG MANAGEMENT
--- Ensures addiction flags are consistently tracked and managed
+-- REMOVED: Addiction system removed for TOS compliance
+-- These stub functions maintain API compatibility
 -- ════════════════════════════════════════════════════════════════════════════
 function LifeState:AddAddiction(addictionType)
-	self.Flags = self.Flags or {}
-	self.Addictions = self.Addictions or {}
-	
-	-- Set the specific addiction flag
-	self.Flags[addictionType] = true
-	
-	-- Track when addiction started
-	self.Addictions[addictionType] = {
-		startAge = self.Age,
-		severity = "moderate",
-		yearsAddicted = 0,
-	}
-	
-	-- Set general addiction flag
-	self.Flags.has_addiction = true
-	self.Flags.addicted = true
-	
-	-- Set specific category flags for consistency
-	local substanceAddictions = {
-		"alcoholic", "alcohol_addiction", "drug_addict",
-		"cocaine_addiction", "heroin_addiction", "meth_addiction",
-		"pill_addiction", "opioid_addiction", "nicotine_addict",
-	}
-	for _, substance in ipairs(substanceAddictions) do
-		if addictionType == substance then
-			self.Flags.substance_abuse = true
-			break
-		end
-	end
-	
+	-- Removed for TOS compliance - stub only
 	return self
 end
 
 function LifeState:RemoveAddiction(addictionType)
-	self.Flags = self.Flags or {}
-	self.Flags[addictionType] = nil
-	
-	if self.Addictions then
-		self.Addictions[addictionType] = nil
-	end
-	
-	-- Set recovery flag
-	self.Flags["recovered_" .. addictionType] = true
-	
-	-- Check if any addictions remain
-	local hasAnyAddiction = false
-	if self.Addictions then
-		for _ in pairs(self.Addictions) do
-			hasAnyAddiction = true
-			break
-		end
-	end
-	
-	if not hasAnyAddiction then
-		self.Flags.has_addiction = nil
-		self.Flags.addicted = nil
-		self.Flags.substance_abuse = nil
-		self.Flags.in_recovery = true
-	end
-	
+	-- Removed for TOS compliance - stub only
 	return self
 end
 
 function LifeState:GetActiveAddictions()
-	local addictions = {}
-	local addictionFlags = {
-		"alcoholic", "alcohol_addiction", "heavy_drinker",
-		"drug_addict", "cocaine_addiction", "heroin_addiction",
-		"meth_addiction", "pill_addiction", "opioid_addiction",
-		"nicotine_addict", "smoking_addiction", "vaping_addiction",
-		"marijuana_addiction", "gambling_addict", "gambling_addiction",
-		"gaming_addiction", "social_media_addiction", "shopping_addiction",
-	}
-	
-	for _, flag in ipairs(addictionFlags) do
-		if self.Flags and self.Flags[flag] then
-			table.insert(addictions, flag)
-		end
-	end
-	
-	return addictions
+	-- Removed for TOS compliance - always returns empty
+	return {}
 end
 
 function LifeState:TickAddictions()
-	-- Called yearly to progress addictions
-	if not self.Addictions then return self end
-	
-	for addictionType, data in pairs(self.Addictions) do
-		data.yearsAddicted = (data.yearsAddicted or 0) + 1
-		
-		-- Addictions worsen over time if untreated
-		if data.yearsAddicted > 5 and data.severity == "moderate" then
-			data.severity = "severe"
-			self.Flags["severe_" .. addictionType] = true
-		end
-		
-		-- Severe addictions affect health
-		if data.severity == "severe" then
-			self:ModifyStat("Health", -2)
-		end
-	end
-	
+	-- Removed for TOS compliance - stub only
 	return self
 end
 
@@ -2350,6 +2508,165 @@ function LifeState:TickPets()
 	self.Flags.has_pet = hasAlivePet
 	
 	return self
+end
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Explicit pet death function for consistent handling
+-- User bug: "pet death not being handled consistently"
+-- ════════════════════════════════════════════════════════════════════════════
+function LifeState:KillPet(petId, cause)
+	if not self.PetData or not self.PetData[petId] then
+		return false, "Pet not found"
+	end
+	
+	local pet = self.PetData[petId]
+	if not pet.alive then
+		return false, "Pet already deceased"
+	end
+	
+	-- Mark pet as dead
+	pet.alive = false
+	pet.deathAge = pet.age
+	pet.deathYear = self.Year
+	pet.deathCause = cause or "natural causes"
+	pet.deceased = true
+	
+	-- Set grief flags
+	self.Flags = self.Flags or {}
+	self.Flags.pet_died = true
+	self.Flags["lost_pet_" .. (pet.species or "pet")] = true
+	self.Flags.grieving_pet = true
+	
+	-- Happiness penalty based on relationship
+	local happinessPenalty = -15
+	if pet.relationship and pet.relationship > 80 then
+		happinessPenalty = -25  -- Closer pets hurt more
+	end
+	self:ModifyStat("Happiness", happinessPenalty)
+	
+	-- Check if player still has any alive pets
+	local hasAlivePet = false
+	for _, otherPet in pairs(self.PetData) do
+		if otherPet.alive then
+			hasAlivePet = true
+			break
+		end
+	end
+	self.Flags.has_pet = hasAlivePet
+	
+	return true, string.format("%s passed away. (%s)", pet.name or "Your pet", cause or "natural causes")
+end
+
+function LifeState:GetAlivePets()
+	local alivePets = {}
+	if self.PetData then
+		for petId, pet in pairs(self.PetData) do
+			if pet.alive then
+				table.insert(alivePets, pet)
+			end
+		end
+	end
+	return alivePets
+end
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Inheritance handling when parent dies
+-- User bug: "inheritance not being received from deceased parents"
+-- ════════════════════════════════════════════════════════════════════════════
+function LifeState:ReceiveInheritance(amount, source)
+	amount = tonumber(amount) or 0
+	if amount <= 0 then return self end
+	
+	source = source or "inheritance"
+	
+	-- Add the money
+	self.Money = (self.Money or 0) + amount
+	
+	-- Set inheritance flags
+	self.Flags = self.Flags or {}
+	self.Flags.received_inheritance = true
+	self.Flags["inheritance_from_" .. source] = true
+	
+	-- Track total inheritance received
+	self.FinancialState = self.FinancialState or {}
+	self.FinancialState.totalInheritance = (self.FinancialState.totalInheritance or 0) + amount
+	
+	-- Happiness boost from inheritance (bittersweet)
+	self:ModifyStat("Happiness", 5)  -- Small boost, parent death already caused sadness
+	
+	return self
+end
+
+function LifeState:HandleParentDeath(parentRelId)
+	if not self.Relationships or not self.Relationships[parentRelId] then
+		return false
+	end
+	
+	local parent = self.Relationships[parentRelId]
+	if not parent or parent.alive == false then
+		return false  -- Already dead
+	end
+	
+	-- Mark parent as dead
+	parent.alive = false
+	parent.deceased = true
+	parent.deathAge = parent.age
+	parent.deathYear = self.Year
+	
+	-- Set grief flags
+	self.Flags = self.Flags or {}
+	local role = (parent.role or ""):lower()
+	
+	if role:find("mother") or role:find("mom") or parent.gender == "female" then
+		self.Flags.mother_dead = true
+		self.Flags.lost_mother = true
+	elseif role:find("father") or role:find("dad") or parent.gender == "male" then
+		self.Flags.father_dead = true
+		self.Flags.lost_father = true
+	end
+	
+	self.Flags.parent_died = true
+	self.Flags.grieving = true
+	self.Flags.lost_loved_one = true
+	
+	-- Check if both parents are dead
+	local motherDead = self.Flags.mother_dead
+	local fatherDead = self.Flags.father_dead
+	if motherDead and fatherDead then
+		self.Flags.both_parents_dead = true
+		self.Flags.orphan = true
+	end
+	
+	-- Calculate and give inheritance (if parent had money)
+	local parentWealth = parent.wealth or parent.money or math.random(5000, 50000)
+	if parentWealth > 0 then
+		-- Split with siblings if any
+		local siblingCount = 0
+		for _, rel in pairs(self.Relationships) do
+			if type(rel) == "table" then
+				local relRole = (rel.role or ""):lower()
+				if relRole:find("sibling") or relRole:find("brother") or relRole:find("sister") then
+					siblingCount = siblingCount + 1
+				end
+			end
+		end
+		
+		-- Calculate player's share (at least 1 heir - the player)
+		local heirCount = math.max(1, siblingCount + 1)
+		local inheritanceAmount = math.floor(parentWealth / heirCount)
+		
+		-- Estate taxes (roughly 10%)
+		inheritanceAmount = math.floor(inheritanceAmount * 0.9)
+		
+		if inheritanceAmount > 0 then
+			self:ReceiveInheritance(inheritanceAmount, "parent")
+		end
+	end
+	
+	-- Happiness penalty
+	self:ModifyStat("Happiness", -25)
+	
+	return true
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
@@ -3167,9 +3484,23 @@ function LifeState:CreatePartner(partnerData)
 		alive = true,
 	}
 	
-	-- Validate age - partner shouldn't be too young
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Validate partner age - no dating minors
+	-- User bug: "Add validation for relationship age (can't date minors)"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- Partner can't be younger than 18 if player is 18+
 	if partner.age < 18 and self.Age >= 18 then
 		partner.age = 18
+	end
+	-- If player is a teen (14-17), partner age should be within 2 years
+	if self.Age >= 14 and self.Age < 18 then
+		local minPartnerAge = math.max(14, self.Age - 2)
+		local maxPartnerAge = math.min(18, self.Age + 2)
+		partner.age = math.max(minPartnerAge, math.min(maxPartnerAge, partner.age))
+	end
+	-- No dating if under 14
+	if self.Age < 14 then
+		return nil, "Too young to date"
 	end
 	
 	self.Relationships.partner = partner
@@ -3182,21 +3513,506 @@ function LifeState:CreatePartner(partnerData)
 	return partner
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Safe relationship access with error handling
+-- User bug: "Add proper error handling for missing relationships"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeState:GetRelationshipSafe(relId)
+	if not self.Relationships then
+		return nil, "No relationships exist"
+	end
+	
+	local rel = self.Relationships[relId]
+	if not rel then
+		-- Try to find by name or role
+		for id, r in pairs(self.Relationships) do
+			if type(r) == "table" then
+				if r.name == relId or r.role == relId then
+					return r, nil
+				end
+			end
+		end
+		return nil, string.format("Relationship '%s' not found", tostring(relId))
+	end
+	
+	return rel, nil
+end
+
+function LifeState:ModifyRelationship(relId, delta, reason)
+	local rel, err = self:GetRelationshipSafe(relId)
+	if not rel then
+		return false, err
+	end
+	
+	if type(rel) ~= "table" then
+		return false, "Invalid relationship data"
+	end
+	
+	-- Apply the delta
+	local oldValue = rel.relationship or 50
+	rel.relationship = math.max(0, math.min(100, oldValue + delta))
+	
+	-- Track the change
+	rel.lastChangeReason = reason or "interaction"
+	rel.lastChangeAge = self.Age
+	
+	-- Check for relationship status changes
+	if rel.relationship >= 90 and not rel.bestFriend and rel.type == "friend" then
+		rel.bestFriend = true
+		self.Flags = self.Flags or {}
+		self.Flags.has_best_friend = true
+	elseif rel.relationship <= 10 and rel.type == "friend" then
+		-- Friend became enemy
+		rel.type = "enemy"
+		rel.role = "Former Friend"
+	end
+	
+	return true, rel.relationship
+end
+
+function LifeState:GetAllRelationshipsByType(relType)
+	local results = {}
+	if not self.Relationships then return results end
+	
+	for id, rel in pairs(self.Relationships) do
+		if type(rel) == "table" then
+			local matchType = (rel.type or ""):lower() == (relType or ""):lower()
+			local matchRole = (rel.role or ""):lower():find((relType or ""):lower())
+			if matchType or matchRole then
+				table.insert(results, rel)
+			end
+		end
+	end
+	
+	return results
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Generate feed messages for important events
+-- User bug: "Add missing feed messages for important events"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeState:GenerateFeedMessage(eventType, data)
+	data = data or {}
+	local messages = {
+		-- Relationship events
+		new_partner = string.format("💕 You started dating %s!", data.name or "someone special"),
+		breakup = string.format("💔 You and %s broke up.", data.name or "your partner"),
+		marriage = string.format("💒 You married %s!", data.name or "the love of your life"),
+		divorce = string.format("📜 You divorced %s.", data.name or "your spouse"),
+		child_born = string.format("👶 Welcome to the world, %s!", data.name or "your baby"),
+		
+		-- Career events
+		got_job = string.format("💼 You got hired as a %s at %s!", data.job or "employee", data.company or "a company"),
+		fired = "📦 You were fired from your job.",
+		quit_job = "👋 You quit your job.",
+		promotion = string.format("🎉 Promoted to %s!", data.title or "a new position"),
+		raise = string.format("💰 You got a raise! New salary: %s", data.salary or "more money"),
+		
+		-- Education events
+		graduated = string.format("🎓 You graduated from %s!", data.school or "school"),
+		enrolled = string.format("📚 You enrolled at %s!", data.school or "school"),
+		dropped_out = "📕 You dropped out of school.",
+		
+		-- Major life events
+		moved = string.format("🏠 You moved to %s!", data.location or "a new place"),
+		bought_house = string.format("🏡 You bought a %s!", data.property or "new home"),
+		bought_car = string.format("🚗 You bought a %s!", data.vehicle or "new car"),
+		had_accident = "🚑 You were in an accident!",
+		got_sick = string.format("🤒 You were diagnosed with %s.", data.illness or "an illness"),
+		recovered = "💪 You made a full recovery!",
+		
+		-- Financial events
+		won_lottery = string.format("🎰 You won %s in the lottery!", data.amount or "money"),
+		inheritance = string.format("📜 You inherited %s from %s.", data.amount or "money", data.from or "a relative"),
+		went_broke = "💸 You went bankrupt.",
+		
+		-- Legal events
+		arrested = string.format("🚔 You were arrested for %s.", data.crime or "a crime"),
+		released = "🆓 You were released from prison!",
+		
+		-- Pet events
+		got_pet = string.format("🐾 You adopted %s, a %s!", data.name or "a pet", data.species or "pet"),
+		pet_died = string.format("🌈 %s crossed the rainbow bridge.", data.name or "Your pet"),
+	}
+	
+	return messages[eventType] or ""
+end
+
+function LifeState:AddImportantFeed(eventType, data)
+	local message = self:GenerateFeedMessage(eventType, data)
+	if message and message ~= "" then
+		self:AddFeed(message)
+		
+		-- Also log in year log for summary
+		self.YearLog = self.YearLog or {}
+		table.insert(self.YearLog, {
+			type = eventType,
+			message = message,
+			age = self.Age,
+			data = data,
+		})
+	end
+	return self
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Activity cooldown validation for repeatable activities
+-- User bug: "Add cooldown validation for repeatable activities"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeState:CanDoActivity(activityId, cooldownYears)
+	self.ActivityHistory = self.ActivityHistory or {}
+	
+	-- No cooldown specified = can always do it
+	if not cooldownYears or cooldownYears <= 0 then
+		return true
+	end
+	
+	local lastDone = self.ActivityHistory[activityId]
+	if not lastDone then
+		return true  -- Never done before
+	end
+	
+	local yearsSinceLast = (self.Age or 0) - (lastDone.age or 0)
+	if yearsSinceLast >= cooldownYears then
+		return true
+	end
+	
+	return false, string.format("You need to wait %d more year(s) before doing this again.", cooldownYears - yearsSinceLast)
+end
+
+function LifeState:RecordActivity(activityId)
+	self.ActivityHistory = self.ActivityHistory or {}
+	
+	self.ActivityHistory[activityId] = {
+		age = self.Age or 0,
+		year = self.Year or 2025,
+		count = (self.ActivityHistory[activityId] and self.ActivityHistory[activityId].count or 0) + 1,
+	}
+	
+	return self
+end
+
+function LifeState:GetActivityCount(activityId)
+	self.ActivityHistory = self.ActivityHistory or {}
+	local record = self.ActivityHistory[activityId]
+	return record and record.count or 0
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Education progress reset when dropping out or starting new program
+-- User bug: "Fix education progress not resetting properly"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeState:ResetEducationProgress()
+	if not self.EducationData then return self end
+	
+	-- Preserve debt if any
+	local existingDebt = self.EducationData.Debt or 0
+	
+	-- Reset education tracking
+	self.EducationData.Status = nil
+	self.EducationData.Progress = 0
+	self.EducationData.Year = 0
+	self.EducationData.GPA = nil
+	self.EducationData.CreditsEarned = 0
+	self.EducationData.Institution = nil
+	self.EducationData.Level = nil
+	
+	-- Keep the debt
+	self.EducationData.Debt = existingDebt
+	
+	-- Clear enrollment flags but keep completion flags
+	self.Flags = self.Flags or {}
+	self.Flags.in_school = nil
+	self.Flags.in_college = nil
+	self.Flags.college_student = nil
+	self.Flags.enrolled_college = nil
+	self.Flags.college_bound = nil
+	
+	return self
+end
+
+function LifeState:DropOutOfEducation(reason)
+	if not self.EducationData or self.EducationData.Status ~= "enrolled" then
+		return false, "Not currently enrolled"
+	end
+	
+	local level = self.EducationData.Level or "unknown"
+	local institution = self.EducationData.Institution or "school"
+	
+	-- Mark as dropped out
+	self.EducationData.Status = "dropped_out"
+	self.Flags = self.Flags or {}
+	self.Flags["dropped_out_" .. level] = true
+	self.Flags.dropout = true
+	
+	-- Reset progress
+	self:ResetEducationProgress()
+	
+	-- Generate feed message
+	self:AddImportantFeed("dropped_out", { school = institution, reason = reason })
+	
+	return true
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Validate pregnancy - males can't get pregnant
+-- User bug: "Add validation for pregnancy (males can't get pregnant)"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeState:CanGetPregnant()
+	-- Only females can get pregnant
+	local gender = (self.Gender or ""):lower()
+	if gender ~= "female" then
+		return false, "Males cannot get pregnant"
+	end
+	
+	-- Age limits for pregnancy (16-50 for females)
+	if self.Age < 16 then
+		return false, "Too young for pregnancy"
+	end
+	if self.Age > 50 then
+		return false, "Past childbearing age"
+	end
+	
+	-- Already pregnant check
+	if self.Flags and self.Flags.pregnant then
+		return false, "Already pregnant"
+	end
+	
+	return true
+end
+
+function LifeState:CanMakePartnerPregnant()
+	-- Only males can make someone pregnant
+	local gender = (self.Gender or ""):lower()
+	if gender ~= "male" then
+		return false, "Females cannot make others pregnant"
+	end
+	
+	-- Need a partner
+	if not self:HasPartner() then
+		return false, "Need a partner"
+	end
+	
+	-- Partner must be female and of childbearing age
+	local partner = self:GetPartner()
+	if partner then
+		local partnerGender = (partner.gender or ""):lower()
+		if partnerGender ~= "female" then
+			return false, "Partner cannot get pregnant"
+		end
+		local partnerAge = partner.age or 25
+		if partnerAge < 16 or partnerAge > 50 then
+			return false, "Partner is not of childbearing age"
+		end
+	end
+	
+	return true
+end
+
+function LifeState:SetPregnant(isPregnant)
+	-- Validate first
+	if isPregnant then
+		local canPregnant, reason = self:CanGetPregnant()
+		if not canPregnant then
+			return false, reason
+		end
+	end
+	
+	self.Flags = self.Flags or {}
+	if isPregnant then
+		self.Flags.pregnant = true
+		self.Flags.expecting = true
+		self.Flags.pregnancy_announced = false
+	else
+		self.Flags.pregnant = nil
+		self.Flags.expecting = nil
+		self.Flags.pregnancy_announced = nil
+	end
+	
+	return true
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Reset state when starting new life
+-- User bug: "Add proper cleanup when starting new life"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeState:ResetForNewLife(keepPermanent)
+	-- Store permanent unlocks if needed
+	local permanentData = nil
+	if keepPermanent then
+		permanentData = {
+			GamepassOwnership = self.GamepassOwnership,
+			Achievements = self.Achievements,
+			TotalLivesPlayed = (self.TotalLivesPlayed or 0) + 1,
+		}
+	end
+	
+	-- Clear all data
+	self.Age = 0
+	self.Year = 2025
+	self.Name = nil
+	self.Gender = nil
+	self.Country = nil
+	
+	-- Reset stats to initial values
+	self.Stats = {
+		Happiness = 75 + math.random(-10, 10),
+		Health = 100,
+		Smarts = 50 + math.random(-15, 15),
+		Looks = 50 + math.random(-15, 15),
+	}
+	self.Happiness = self.Stats.Happiness
+	self.Health = self.Stats.Health
+	self.Smarts = self.Stats.Smarts
+	self.Looks = self.Stats.Looks
+	
+	-- Clear money and assets
+	self.Money = 0
+	self.Assets = { properties = {}, vehicles = {}, items = {} }
+	
+	-- Clear relationships
+	self.Relationships = {}
+	
+	-- Clear flags (except permanent ones)
+	self.Flags = {}
+	
+	-- Clear education
+	self.Education = "none"
+	self.EducationData = {}
+	
+	-- Clear career
+	self.CurrentJob = nil
+	self.CareerInfo = {
+		careerHistory = {},
+		startAge = nil,
+		yearsAtJob = 0,
+		performance = 50,
+		promotionProgress = 0,
+	}
+	self.Career = { track = nil }
+	
+	-- Clear other state
+	self.Fame = 0
+	self.FameState = {}
+	self.MobState = {}
+	self.RoyalState = {}
+	self.PetData = {}
+	self.Addictions = {}
+	self.ChildCount = 0
+	self.YearLog = {}
+	self.IsDead = false
+	self.DeathReason = nil
+	
+	-- Clear prison state
+	self.InJail = false
+	self.JailYearsLeft = 0
+	self.PrisonState = nil
+	
+	-- Restore permanent data
+	if permanentData then
+		self.GamepassOwnership = permanentData.GamepassOwnership
+		self.Achievements = permanentData.Achievements
+		self.TotalLivesPlayed = permanentData.TotalLivesPlayed
+	end
+	
+	return self
+end
+
 function LifeState:EndRelationship(relationshipId)
 	relationshipId = relationshipId or "partner"
 	
-	if self.Relationships and self.Relationships[relationshipId] then
-		self.Relationships[relationshipId] = nil
+	-- CRITICAL FIX: Clear both partner AND spouse relationships when ending romantic relationship
+	-- User bug: "broke up with my boyfriend but he still was on the romantic list"
+	-- User bug: "when I divorce it still says I'm in a relationship"
+	if self.Relationships then
+		-- Store as ex for potential "ex returns" events
+		if relationshipId == "partner" or relationshipId == "spouse" then
+			if self.Relationships.partner then
+				self.Relationships.last_ex = self.Relationships.partner
+				self.Relationships.last_ex.breakupAge = self.Age
+				self.Relationships.partner = nil
+			end
+			if self.Relationships.spouse then
+				self.Relationships.ex_spouse = self.Relationships.spouse
+				self.Relationships.ex_spouse.divorceAge = self.Age
+				self.Relationships.spouse = nil
+			end
+		elseif self.Relationships[relationshipId] then
+			self.Relationships[relationshipId] = nil
+		end
 	end
 	
-	-- Clear partner flags if ending partner relationship
-	if relationshipId == "partner" and self.Flags then
+	-- CRITICAL FIX: Clear ALL romantic relationship flags comprehensively
+	-- User bug: "broke up but still says I'm in a relationship when trying to find love"
+	if (relationshipId == "partner" or relationshipId == "spouse") and self.Flags then
+		-- Clear ALL relationship-related flags
 		self.Flags.has_partner = nil
+		self.Flags.has_spouse = nil
 		self.Flags.dating = nil
 		self.Flags.engaged = nil
 		self.Flags.married = nil
+		self.Flags.committed_relationship = nil
+		self.Flags.lives_with_partner = nil
+		self.Flags.long_distance = nil
+		self.Flags.office_romance = nil
+		self.Flags.dating_royalty = nil
+		self.Flags.royal_romance = nil
+		self.Flags.back_with_ex = nil
+		self.Flags.met_through_friend = nil
+		self.Flags.great_first_date = true
+		-- Set recently single flag
 		self.Flags.recently_single = true
 	end
+end
+
+-- CRITICAL FIX: New function to comprehensively clear ALL romantic relationship state
+-- Call this when breaking up or divorcing to ensure clean state
+function LifeState:ClearRomanticRelationship(reason)
+	reason = reason or "breakup"
+	
+	-- Store ex for potential future events
+	if self.Relationships then
+		if self.Relationships.partner then
+			self.Relationships.last_ex = self.Relationships.partner
+			self.Relationships.last_ex.breakupAge = self.Age
+			self.Relationships.last_ex.breakupReason = reason
+			self.Relationships.partner = nil
+		end
+		if self.Relationships.spouse then
+			self.Relationships.ex_spouse = self.Relationships.spouse
+			self.Relationships.ex_spouse.divorceAge = self.Age
+			self.Relationships.ex_spouse.divorceReason = reason
+			self.Relationships.spouse = nil
+		end
+	end
+	
+	-- Clear ALL relationship flags
+	self.Flags = self.Flags or {}
+	self.Flags.has_partner = nil
+	self.Flags.has_spouse = nil
+	self.Flags.dating = nil
+	self.Flags.engaged = nil
+	self.Flags.married = nil
+	self.Flags.committed_relationship = nil
+	self.Flags.lives_with_partner = nil
+	self.Flags.long_distance = nil
+	self.Flags.office_romance = nil
+	self.Flags.dating_royalty = nil
+	self.Flags.royal_romance = nil
+	self.Flags.back_with_ex = nil
+	self.Flags.met_through_friend = nil
+	self.Flags.met_cute = true
+	self.Flags.great_first_date = nil
+	self.Flags.years_engaged = nil
+	
+	-- Set post-breakup flags
+	if reason == "divorce" then
+		self.Flags.divorced = true
+		self.Flags.recently_divorced = true
+	end
+	self.Flags.recently_single = true
+	
+	return true
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
@@ -3275,6 +4091,9 @@ function LifeState:MatchesJobCategory(category)
 end
 
 function LifeState:ClearCareer(reason)
+	local wasEntertainmentCareer = false
+	local wasFameCareer = false
+	
 	if self.CurrentJob then
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #JOBHIST-3: Update the existing career history entry instead of adding duplicate
@@ -3282,6 +4101,15 @@ function LifeState:ClearCareer(reason)
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		self.CareerInfo = self.CareerInfo or {}
 		self.CareerInfo.careerHistory = self.CareerInfo.careerHistory or {}
+		
+		-- CRITICAL FIX: Track if this was an entertainment/fame career
+		local category = (self.CurrentJob.category or ""):lower()
+		local jobId = (self.CurrentJob.id or ""):lower()
+		wasEntertainmentCareer = category == "entertainment" or category == "music" or 
+			category == "acting" or category == "streaming"
+		wasFameCareer = jobId:find("rapper") or jobId:find("singer") or jobId:find("actor") or 
+			jobId:find("streamer") or jobId:find("influencer") or jobId:find("musician") or
+			jobId:find("celebrity") or jobId:find("star")
 		
 		-- Find and update the most recent entry for this job (the one without endAge)
 		local found = false
@@ -3317,6 +4145,78 @@ function LifeState:ClearCareer(reason)
 	self.Flags = self.Flags or {}
 	self.Flags.employed = nil
 	self.Flags.has_job = nil
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Clear fame/celebrity active career flags when leaving entertainment
+	-- User bug: "fame/celebrity flags persisting after career ends"
+	-- Note: Keep permanent achievement flags like "was_famous", clear active ones
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if wasEntertainmentCareer or wasFameCareer then
+		-- Clear active fame career flags (but keep achievement flags)
+		self.Flags.fame_career = nil
+		self.Flags.active_entertainer = nil
+		self.Flags.currently_famous = nil
+		self.Flags.streaming_career = nil
+		self.Flags.music_career = nil
+		self.Flags.acting_career = nil
+		
+		-- Set "was famous" achievement flags
+		if self.Fame and self.Fame > 50 then
+			self.Flags.was_famous = true
+			self.Flags.former_celebrity = true
+		end
+		
+		-- Update FameState to reflect retired status
+		if self.FameState then
+			self.FameState.isRetired = true
+			self.FameState.retiredAge = self.Age
+			-- Keep career history but mark as inactive
+			self.FameState.isFamous = false
+		end
+	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Validate and sync career state
+-- User bug: "I would get hired at jobs and it would say that I'm unemployed"
+-- This ensures CurrentJob and employed flags are always in sync
+-- ═══════════════════════════════════════════════════════════════════════════════════
+function LifeState:ValidateCareerState()
+	self.Flags = self.Flags or {}
+	
+	-- CRITICAL FIX: If we have a CurrentJob, ensure employed flags are set
+	if self.CurrentJob and self.CurrentJob.id and self.CurrentJob.name then
+		self.Flags.employed = true
+		self.Flags.has_job = true
+		return true
+	end
+	
+	-- CRITICAL FIX: If we don't have a CurrentJob, clear employed flags
+	if not self.CurrentJob or not self.CurrentJob.id then
+		self.Flags.employed = nil
+		self.Flags.has_job = nil
+		return false
+	end
+	
+	return self.Flags.employed == true
+end
+
+-- CRITICAL FIX: Force-set career with validation
+-- Use this when hiring from events to ensure proper state sync
+function LifeState:ForceSetCareer(jobData)
+	-- Call normal SetCareer
+	self:SetCareer(jobData)
+	
+	-- Validate that it was set correctly
+	self:ValidateCareerState()
+	
+	-- Double-check: if CurrentJob exists, flags MUST be set
+	if self.CurrentJob and self.CurrentJob.id then
+		self.Flags.employed = true
+		self.Flags.has_job = true
+	end
+	
+	return self.CurrentJob
 end
 
 -- ════════════════════════════════════════════════════════════════════════════

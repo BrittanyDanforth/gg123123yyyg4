@@ -1542,87 +1542,131 @@ RoyaltyEvents.LifeEvents = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "coronation",
-		title = "👑 You're Becoming Ruler!",
+		title = "👑 Your Coronation Day!",
 		emoji = "👑",
-		-- CRITICAL FIX #307: Simplified text for younger audience
-		textVariants = {
-			"It's finally happening! After the passing of the monarch, you are about to become the new King or Queen! The whole kingdom watches as you prepare to wear the crown and lead your people!",
-			"The day has come. Following the monarch's death, the crown passes to you. Billions will watch as you take your place on the throne. Are you ready for this responsibility?",
-			"A nation mourns, but a new era begins. With the passing of your parent, you are to be crowned. The weight of history rests on your shoulders now.",
-			"The throne awaits. After your parent's passing, it's time for your coronation. Crowds gather, cameras roll, and history is about to be made.",
-			"From heir to monarch. The crown that once sat on your parent's head will soon be yours. The coronation preparations are complete - your reign begins today.",
-		},
-		text = "It's finally happening! You are about to become the new King or Queen! Everyone is watching as you get ready to wear the crown and rule the kingdom!",
-		minAge = 21, -- Can be crowned as young as 21 in some kingdoms
-		maxAge = 90,
+		-- CRITICAL FIX: Dynamic personalized text based on player's country and title
+		text = function(state)
+			local rs = state.RoyalState or {}
+			local countryName = rs.countryName or "the kingdom"
+			local palace = rs.palace or "the palace"
+			local gender = (state.Gender or "Male"):lower()
+			
+			-- Get appropriate title based on country
+			local titles = {
+				uk = { male = "King", female = "Queen" },
+				japan = { male = "Emperor", female = "Empress" },
+				monaco = { male = "Sovereign Prince", female = "Sovereign Princess" },
+				spain = { male = "Rey", female = "Reina" },
+				sweden = { male = "Kung", female = "Drottning" },
+				thailand = { male = "King", female = "Queen" },
+				saudi = { male = "King", female = "Queen" },
+				qatar = { male = "Emir", female = "Emira" },
+				brunei = { male = "Sultan", female = "Sultana" },
+			}
+			
+			local countryId = rs.country or "uk"
+			local countryTitles = titles[countryId] or titles.uk
+			local newTitle = (gender == "male") and countryTitles.male or countryTitles.female
+			local name = state.Name or "Your Highness"
+			
+			return string.format(
+				"The moment has arrived! After the passing of the monarch, you, %s %s, are about to be crowned as the new %s of %s! The ceremony at %s will be watched by millions. This is your destiny!",
+				(gender == "male") and "Prince" or "Princess",
+				name,
+				newTitle,
+				countryName,
+				palace
+			)
+		end,
+		minAge = 18, -- Can be crowned younger in some kingdoms
+		maxAge = 95,
 		isRoyalOnly = true,
 		isMilestone = true,
 		oneTime = true,
 		maxOccurrences = 1,
-		cooldown = 40,
+		cooldown = 50,
 		priority = "critical",
 		conditions = { 
-			-- CRITICAL FIX: throne_ready is set ONLY when parent monarch dies (in advanceYearly)
 			requiresFlags = { throne_ready = true },
 			blockedFlags = { is_monarch = true, crowned = true, coronation_completed = true },
 		},
-		-- CRITICAL FIX #501: STRICT eligibility - parent monarch MUST be dead!
 		eligibility = function(state)
 			local flags = state.Flags or {}
 			
-			-- CRITICAL: throne_ready flag MUST be set (set only when parent dies)
 			if not flags.throne_ready then 
-				return false, "Not ready for throne (throne_ready flag not set)"
+				return false, "Not ready for throne"
 			end
 			
-			-- CRITICAL: parent_monarch_deceased flag MUST be set!
-			-- This flag is set ONLY in advanceYearly when parent actually dies
 			if not flags.parent_monarch_deceased then
-				return false, "Parent monarch has not died yet!"
+				return false, "Parent monarch has not died yet"
 			end
 			
-			-- Double-check RoyalState for monarch parent status
 			if state.RoyalState then
 				local rs = state.RoyalState
-				
-				-- Must be first in line of succession
-				if (rs.lineOfSuccession or 99) ~= 1 then
-					return false, "Not first in line for succession"
+				if (rs.lineOfSuccession or 99) > 2 then
+					return false, "Not in direct line of succession"
 				end
-				
-				-- parentMonarchDeceased flag in RoyalState must also be true
 				if not rs.parentMonarchDeceased then
 					return false, "Parent monarch status doesn't confirm death"
 				end
 			else
-				return false, "No RoyalState - not royalty"
+				return false, "No RoyalState"
 			end
 			
 			return true
 		end,
-		choices = {
-			{
-				text = "Accept the crown proudly! 👑",
-				effects = { Happiness = 20, Smarts = 5 },
-				royaltyEffect = { popularity = 25, becomeMonarch = true },
-				setFlags = { is_monarch = true, crowned = true, coronation_completed = true },
-				feed = "Long live the King/Queen! You are now the ruler!",
-			},
-			{
-				text = "Make it a fun, modern ceremony! 🎉",
-				effects = { Happiness = 15 },
-				royaltyEffect = { popularity = 30, becomeMonarch = true },
-				setFlags = { is_monarch = true, crowned = true, modern_monarch = true, coronation_completed = true },
-				feed = "Your fun ceremony started a new era!",
-			},
-			{
-				text = "Say no - I don't want to rule",
-				effects = { Happiness = -20 },
-				royaltyEffect = { popularity = -50, abdicated = true },
-				setFlags = { abdicated = true, coronation_declined = true, coronation_completed = true },
-				feed = "You shocked everyone by refusing the crown!",
-			},
-		},
+		-- CRITICAL FIX: Dynamic choices based on country
+		choices = function(state)
+			local rs = state.RoyalState or {}
+			local countryName = rs.countryName or "the kingdom"
+			local gender = (state.Gender or "Male"):lower()
+			local countryId = rs.country or "uk"
+			
+			local titles = {
+				uk = { male = "King", female = "Queen" },
+				japan = { male = "Emperor", female = "Empress" },
+				monaco = { male = "Sovereign Prince", female = "Sovereign Princess" },
+				spain = { male = "Rey", female = "Reina" },
+				sweden = { male = "Kung", female = "Drottning" },
+				thailand = { male = "King", female = "Queen" },
+				qatar = { male = "Emir", female = "Emira" },
+				brunei = { male = "Sultan", female = "Sultana" },
+			}
+			local countryTitles = titles[countryId] or titles.uk
+			local newTitle = (gender == "male") and countryTitles.male or countryTitles.female
+			local name = state.Name or "Your Majesty"
+			
+			return {
+				{
+					text = string.format("Accept the crown proudly! Long live %s %s! 👑", newTitle, name),
+					effects = { Happiness = 25, Smarts = 5 },
+					royaltyEffect = { popularity = 30, becomeMonarch = true },
+					setFlags = { is_monarch = true, became_monarch = true, crowned = true, coronation_completed = true },
+					feedText = string.format("Long live %s %s of %s! Your reign begins!", newTitle, name, countryName),
+				},
+				{
+					text = "Host a modern, inclusive ceremony! 🎉",
+					effects = { Happiness = 20 },
+					royaltyEffect = { popularity = 35, becomeMonarch = true },
+					setFlags = { is_monarch = true, became_monarch = true, crowned = true, modern_monarch = true, coronation_completed = true },
+					feedText = string.format("A new era begins! %s %s promises a modern reign.", newTitle, name),
+				},
+				{
+					text = "Keep it traditional and solemn",
+					effects = { Happiness = 15, Smarts = 3 },
+					royaltyEffect = { popularity = 25, becomeMonarch = true },
+					setFlags = { is_monarch = true, became_monarch = true, crowned = true, traditional_monarch = true, coronation_completed = true },
+					feedText = string.format("%s %s was crowned in a beautiful traditional ceremony.", newTitle, name),
+				},
+				{
+					text = "I'm not ready... refuse the crown",
+					effects = { Happiness = -25 },
+					royaltyEffect = { popularity = -40, abdicated = true },
+					setFlags = { abdicated = true, coronation_declined = true, refused_throne = true, coronation_completed = true },
+					feedText = string.format("Shocking! %s refused the throne of %s!", name, countryName),
+				},
+			}
+		end,
 	},
 	{
 		id = "first_speech_as_monarch",
@@ -2426,16 +2470,66 @@ RoyaltyEvents.LifeEvents = {
 		id = "royal_heir_born",
 		title = "👶 Royal Heir Born!",
 		emoji = "👶",
-		text = "A new heir has been born! The nation celebrates!",
+		-- CRITICAL FIX: Personalized text based on player's country and title
+		text = function(state)
+			local rs = state.RoyalState or {}
+			local countryName = rs.countryName or "the kingdom"
+			local palace = rs.palace or "the palace"
+			local gender = (state.Gender or "Male"):lower()
+			local name = state.Name or "Your Highness"
+			local isMonarch = state.Flags and state.Flags.is_monarch
+			
+			-- Random baby gender
+			local babyGender = math.random() > 0.5 and "son" or "daughter"
+			local babyTitle = (babyGender == "son") and "Prince" or "Princess"
+			
+			if isMonarch then
+				return string.format(
+					"Wonderful news from %s! You and your spouse have welcomed a beautiful baby %s into the world. The new %s will be celebrated across %s! Crowds are already gathering outside %s!",
+					palace, babyGender, babyTitle, countryName, palace
+				)
+			else
+				return string.format(
+					"Congratulations! Your family has grown with the birth of a new baby %s. As a member of the royal family of %s, your child will be a %s!",
+					babyGender, countryName, babyTitle
+				)
+			end
+		end,
 		minAge = 22,
 		maxAge = 50,
 		isRoyalOnly = true,
-		oneTime = true,
-		conditions = { requiresFlags = { married = true }, blockedFlags = { has_heir = true } },
-		choices = {
-			{ text = "Grand announcement", effects = { Happiness = 30 }, royaltyEffect = { popularity = 25 }, setFlags = { has_heir = true }, feed = "The nation celebrates!" },
-			{ text = "Private time first", effects = { Happiness = 35 }, royaltyEffect = { popularity = 15 }, setFlags = { has_heir = true }, feed = "Precious private moments." },
-		},
+		maxOccurrences = 4, -- Allow up to 4 children
+		cooldown = 2,
+		conditions = { requiresFlags = { married = true } },
+		eligibility = function(state) return canHaveRoyalEvents(state) and state.Flags and state.Flags.married end,
+		choices = function(state)
+			local rs = state.RoyalState or {}
+			local countryName = rs.countryName or "the kingdom"
+			
+			return {
+				{ 
+					text = string.format("Grand royal announcement to all of %s!", countryName), 
+					effects = { Happiness = 30 }, 
+					royaltyEffect = { popularity = 25 }, 
+					setFlags = { has_heir = true, royal_parent = true }, 
+					feedText = string.format("All of %s celebrates the royal birth!", countryName),
+				},
+				{ 
+					text = "Private bonding time with the baby first", 
+					effects = { Happiness = 35 }, 
+					royaltyEffect = { popularity = 15 }, 
+					setFlags = { has_heir = true, royal_parent = true, private_birth = true }, 
+					feedText = "Precious private moments with your newborn.",
+				},
+				{
+					text = "Modern, low-key announcement on social media",
+					effects = { Happiness = 25 },
+					royaltyEffect = { popularity = 20 },
+					setFlags = { has_heir = true, royal_parent = true, social_media_royal = true },
+					feedText = "Your cute baby announcement broke the internet!",
+				},
+			}
+		end,
 	},
 	{
 		id = "constitutional_crisis",
@@ -3193,6 +3287,15 @@ function RoyaltyEvents.initializeRoyalState(lifeState, countryId, gender)
 	local wealthRange = country.startingWealth or { min = 10000000, max = 100000000 }
 	local startingWealth = math.random(wealthRange.min, wealthRange.max)
 	
+	-- CRITICAL FIX: Most royalty gamepass players want to BE the heir, not #5 in line!
+	-- Set default lineOfSuccession to 1 (direct heir) for better gameplay
+	-- User complaint: "IM ROYALTY BUT NEVER BECOME KING STUCK AT #4"
+	local startingLineOfSuccession = 1 -- Default to direct heir (best gameplay experience)
+	-- 30% chance to be 2nd in line (realistic - could have an older sibling)
+	if math.random(100) <= 30 then
+		startingLineOfSuccession = 2
+	end
+	
 	lifeState.RoyalState = {
 		isRoyal = true,
 		isMonarch = false,
@@ -3201,7 +3304,7 @@ function RoyaltyEvents.initializeRoyalState(lifeState, countryId, gender)
 		countryEmoji = country.emoji,
 		palace = country.palace,
 		title = title,
-		lineOfSuccession = math.random(1, 5),
+		lineOfSuccession = startingLineOfSuccession,
 		popularity = 75 + math.random(-10, 10),
 		scandals = 0,
 		dutiesCompleted = 0,
@@ -3211,6 +3314,7 @@ function RoyaltyEvents.initializeRoyalState(lifeState, countryId, gender)
 		awards = {},
 		charitiesPatronized = {},
 		stateVisits = {},
+		parentAgeGap = math.random(25, 35), -- CRITICAL FIX: Set parent age gap at birth!
 	}
 	
 	-- Set player money
@@ -3341,17 +3445,38 @@ function RoyaltyEvents.processYearlyRoyalUpdates(lifeState)
 		end
 	end
 	
-	-- Succession advancement
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Succession advancement was TOO SLOW (only 5% per year!)
+	-- User complaint: "IM ROYALTY BUT NEVER BECOME KING STUCK AT #4 FOR 30 YEARS"
+	-- Increased chance to move up, especially for close heirs
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	if not royalState.isMonarch and royalState.lineOfSuccession > 1 then
-		-- Small chance of moving up in line
-		if math.random(100) <= 5 then
+		-- Increased chance of moving up - closer to throne = higher chance
+		local advanceChance = 5 -- base chance
+		if royalState.lineOfSuccession == 2 then
+			advanceChance = 15 -- 2nd in line has 15% chance (someone ahead dies/abdicates)
+		elseif royalState.lineOfSuccession == 3 then
+			advanceChance = 12 -- 3rd in line has 12% chance
+		elseif royalState.lineOfSuccession <= 5 then
+			advanceChance = 10 -- 4th-5th has 10% chance
+		end
+		
+		if math.random(100) <= advanceChance then
 			local oldLine = royalState.lineOfSuccession
 			royalState.lineOfSuccession = royalState.lineOfSuccession - 1
 			-- CRITICAL FIX #29: Update title after succession change
 			RoyaltyEvents.updateRoyalTitle(lifeState)
+			
+			local reason = ""
+			if math.random(100) <= 50 then
+				reason = " The royal above you has passed away."
+			else
+				reason = " A succession change has occurred."
+			end
+			
 			table.insert(events, {
 				type = "succession",
-				message = string.format("You moved up to #%d in line for the throne! You are now %s.", royalState.lineOfSuccession, royalState.title),
+				message = string.format("You moved up to #%d in line for the throne!%s You are now %s.", royalState.lineOfSuccession, reason, royalState.title),
 			})
 		end
 	end
@@ -3586,7 +3711,26 @@ function RoyaltyEvents.updateRoyalTitle(lifeState)
 	local age = lifeState.Age or 0
 	local line = royalState.lineOfSuccession or 99
 	
-	-- Find appropriate title
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Handle consorts (people who married INTO royalty)
+	-- User bug: "I married royalty but my title never changes"
+	-- Consorts (lineOfSuccession = 99) need special title handling
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if royalState.marriedIntoRoyalty or line >= 99 then
+		-- Check if spouse is monarch - if so, player becomes King/Queen Consort
+		local partner = lifeState.Relationships and (lifeState.Relationships.spouse or lifeState.Relationships.partner)
+		if partner and partner.isMonarch then
+			royalState.title = (gender == "male") and "King Consort" or "Queen Consort"
+			return royalState.title
+		end
+		-- Otherwise, consort title based on who they married
+		if royalState.title == nil or royalState.title == "" then
+			royalState.title = (gender == "male") and "Prince Consort" or "Princess Consort"
+		end
+		return royalState.title
+	end
+	
+	-- Find appropriate title for born royals
 	for _, rank in ipairs(progression) do
 		if line <= rank.lineOfSuccession and age >= rank.ageMin then
 			royalState.title = rank.title
@@ -4625,47 +4769,148 @@ RoyaltyEvents.RoyalEducationEvents = {
 		id = "royal_graduation",
 		title = "🎓 Royal Graduation Day",
 		emoji = "🎓",
-		text = "Graduation day! The press and cameras are everywhere as you complete your education. This is a major royal milestone.",
-		minAge = 18,
-		maxAge = 22,
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Royal graduation now works for ALL royalty, not just boarding school!
+		-- User bug: "AT 18 I DIDNT GET ASKED GO TO COLLEGE" - graduation wasn't triggering!
+		-- Royalty who didn't go to boarding school still need a graduation event!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Updated royal graduation text with more variety and detail
+		-- User bug: "IM ROYALTY AND IT SAYS HIGH SCHOOL GRADUATION BLABLA"
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		text = function(state)
+			local flags = state.Flags or {}
+			local title = (state.RoyalState and state.RoyalState.title) or "Your Royal Highness"
+			
+			if flags.in_boarding_school then
+				return "Graduation day at the prestigious royal boarding school! The press and cameras are everywhere as " .. title .. " completes their elite education. The entire royal family has gathered to celebrate this milestone. The nation watches as you receive your diploma with honors."
+			else
+				return "A momentous day for the royal family! " .. title .. " has completed their exceptional education - whether through private tutors at the palace, exclusive day schools, or the finest academies in the land. The kingdom celebrates as you prepare for the next chapter of your royal life. What path will you choose?"
+			end
+		end,
+		-- CRITICAL FIX: Same age range as high_school_graduation so royalty doesn't miss out
+		minAge = 17,
+		maxAge = 19,
 		oneTime = true,
 		isRoyalOnly = true,
 		isMilestone = true,
-		conditions = { requiresFlags = { in_boarding_school = true } },
-		blockedByFlags = { royal_graduated = true },
+		priority = "critical",  -- CRITICAL FIX: Ensure this triggers before other events
+		mustTrigger = true,  -- CRITICAL FIX: Force trigger for royalty
+		-- CRITICAL FIX: Removed in_boarding_school requirement! Royalty can graduate without it!
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			-- Already graduated? Don't trigger again
+			if flags.royal_graduated or flags.graduated_high_school or flags.high_school_graduate then
+				return false, "Already graduated"
+			end
+			-- Must be royalty
+			if not (flags.is_royalty or flags.born_royal) then
+				return false, "Not royalty"
+			end
+			return true
+		end,
+		blockedByFlags = { royal_graduated = true, graduated_high_school = true },
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Royal graduation now includes university/next step choices!
+		-- User bug: "AT 18 I DIDNT GET ASKED GO TO COLLEGE" - must offer university path!
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		choices = {
 			{
-				text = "Graduate with honors - Make the family proud",
-				effects = { Smarts = 5, Happiness = 12 },
-				royaltyEffect = { popularity = 10 },
-				setFlags = { royal_graduated = true, graduated_with_honors = true },
-				feed = "You graduate with distinction! The nation celebrates!",
+				text = "🎓 Graduate and attend Oxford/Cambridge - Royal treasury funds it!",
+				effects = { Smarts = 8, Happiness = 15 },
+				royaltyEffect = { popularity = 12 },
+				setFlags = { 
+					royal_graduated = true, 
+					graduated_with_honors = true, 
+					in_college = true, 
+					elite_university = true,
+					plans_for_college = true,
+					higher_education_path = true
+				},
+				feed = "You're off to the world's most prestigious university!",
 				onResolve = function(state)
 					state.EducationData = state.EducationData or {}
-					state.EducationData.Status = "graduated"
-					state.Education = "royal_boarding_school"
+					state.EducationData.Status = "enrolled"
+					state.EducationData.Level = "university"
+					state.EducationData.Institution = "Royal University"
+					state.EducationData.Duration = 4
+					state.EducationData.Progress = 0
+					state.EducationData.isRoyalEducation = true
+					state.Education = "university"
 					state.Flags = state.Flags or {}
 					state.Flags.high_school_graduate = true
 					state.Flags.private_education = true
 					state.Flags.in_boarding_school = nil
 					if state.AddFeed then
-						state:AddFeed("🎓 You've graduated from one of the world's most elite institutions!")
+						state:AddFeed("🎓 You've enrolled at an elite university! Your education is fully funded by the royal treasury.")
 					end
 				end,
 			},
 			{
-				text = "Graduate quietly - Avoid the spotlight",
-				effects = { Smarts = 3, Happiness = 8 },
-				royaltyEffect = { popularity = 3 },
-				setFlags = { royal_graduated = true, quiet_graduation = true },
-				feed = "A private graduation ceremony, away from the press.",
+				text = "🎖️ Graduate and join the Royal Military Academy",
+				effects = { Health = 8, Smarts = 4, Happiness = 10 },
+				royaltyEffect = { popularity = 15 },
+				setFlags = { 
+					royal_graduated = true, 
+					military_training = true,
+					royal_military = true,
+					officer_candidate = true
+				},
+				feed = "Following royal tradition, you join the military!",
 				onResolve = function(state)
 					state.EducationData = state.EducationData or {}
-					state.EducationData.Status = "graduated"
-					state.Education = "royal_boarding_school"
+					state.EducationData.Status = "enrolled"
+					state.EducationData.Level = "military_academy"
+					state.EducationData.Institution = "Royal Military Academy"
+					state.EducationData.Duration = 2
+					state.EducationData.isRoyalEducation = true
 					state.Flags = state.Flags or {}
 					state.Flags.high_school_graduate = true
 					state.Flags.in_boarding_school = nil
+					if state.AddFeed then
+						state:AddFeed("🎖️ You're training to become a military officer - a noble royal tradition!")
+					end
+				end,
+			},
+			{
+				text = "✈️ Graduate and take a gap year - Travel and charity work",
+				effects = { Happiness = 18, Looks = 3 },
+				royaltyEffect = { popularity = 10, dutiesCompleted = 3 },
+				setFlags = { 
+					royal_graduated = true, 
+					gap_year = true,
+					charity_work = true,
+					world_traveler = true
+				},
+				feed = "A year of adventure and giving back before university!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.high_school_graduate = true
+					state.Flags.in_boarding_school = nil
+					state.Flags.royal_gap_year = true
+					if state.AddFeed then
+						state:AddFeed("✈️ You'll spend a year traveling and doing charity work around the world!")
+					end
+				end,
+			},
+			{
+				text = "👑 Graduate and focus on royal duties - Serve the crown now",
+				effects = { Smarts = 3, Happiness = 8 },
+				royaltyEffect = { popularity = 8, dutiesCompleted = 5 },
+				setFlags = { 
+					royal_graduated = true, 
+					full_time_royal = true,
+					dedicated_to_crown = true
+				},
+				feed = "You dedicate yourself fully to royal service!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.high_school_graduate = true
+					state.Flags.in_boarding_school = nil
+					state.Flags.working_royal = true
+					if state.AddFeed then
+						state:AddFeed("👑 You've chosen to skip university and serve the crown immediately! A noble sacrifice.")
+					end
 				end,
 			},
 		},
@@ -4969,36 +5214,75 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		},
 	},
 	
-	-- AGE 15: Driving training
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- AGE 15: Royal Driving Training
+	-- CRITICAL FIX: Must set ALL driver license flags so vehicle purchase works!
+	-- User bug: "THE ROYALTY LEARNING TO DRIVE DOSENT EVEN GIVE U DRIVER LICENCE"
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "royal_drivers_training",
 		title = "🚗 Royal Driving Lessons",
 		emoji = "🚗",
-		text = "Even royals must learn to drive! Though you'll usually have a chauffeur, driving is an important skill.",
+		text = "Even royals must learn to drive! Your private instructor arrives at the palace with a fleet of luxury vehicles. Though you'll usually have a chauffeur, driving is an essential royal skill - security protocols, emergency situations, and the freedom to drive yourself when desired.",
 		minAge = 15,
 		maxAge = 17,
 		oneTime = true,
 		isRoyalOnly = true,
 		isMilestone = true,
+		-- CRITICAL FIX: Block if already has license
+		blockedByFlags = { driver_license = true, has_license = true, drivers_license = true },
 		conditions = { requiresFlags = { is_royalty = true } },
 		choices = {
 			{
-				text = "Learn in a luxury vehicle",
-				effects = { Happiness = 10 },
-				setFlags = { can_drive = true, learned_in_luxury = true },
-				feed = "Learning to drive in a Bentley? Very royal of you!",
+				text = "🏎️ Learn in a luxury vehicle (Bentley, Rolls-Royce)",
+				effects = { Happiness = 12 },
+				-- CRITICAL FIX: Set ALL license flags so vehicle purchase works!
+				setFlags = { 
+					can_drive = true, 
+					learned_in_luxury = true,
+					driver_license = true,
+					has_license = true,
+					drivers_license = true,
+					royal_driving_trained = true
+				},
+				feed = "🚗 You earned your royal driver's license in a Bentley! You can now drive and purchase vehicles.",
 			},
 			{
-				text = "Learn defensive driving like security",
-				effects = { Happiness = 5, Health = 5 },
-				setFlags = { can_drive = true, defensive_driver = true },
-				feed = "You learned advanced driving techniques!",
+				text = "🛡️ Learn defensive/security driving techniques",
+				effects = { Happiness = 8, Health = 5 },
+				-- CRITICAL FIX: Set ALL license flags so vehicle purchase works!
+				setFlags = { 
+					can_drive = true, 
+					defensive_driver = true,
+					driver_license = true,
+					has_license = true,
+					drivers_license = true,
+					royal_driving_trained = true,
+					advanced_driver = true
+				},
+				feed = "🚗 You learned advanced evasive driving techniques! License earned. You can now drive and purchase vehicles.",
 			},
 			{
-				text = "Let the chauffeur handle it",
-				effects = { Happiness = 3 },
-				setFlags = { prefers_chauffeur = true },
-				feed = "Why drive when you have staff for that?",
+				text = "🎩 Let the chauffeur handle driving (still get license)",
+				effects = { Happiness = 5 },
+				-- CRITICAL FIX: Still give license even if they prefer chauffeur!
+				setFlags = { 
+					prefers_chauffeur = true,
+					driver_license = true,
+					has_license = true,
+					drivers_license = true,
+					royal_driving_trained = true
+				},
+				feed = "🚗 You passed your test but prefer the chauffeur. License earned anyway - you never know when you'll need it!",
+			},
+			{
+				text = "❌ Skip driving lessons entirely (no license)",
+				effects = { Happiness = 2 },
+				setFlags = { 
+					refused_driving = true,
+					prefers_chauffeur = true
+				},
+				feed = "You declined to learn driving. The chauffeur will always be available, but you won't be able to drive or purchase vehicles yourself.",
 			},
 		},
 	},
@@ -5548,6 +5832,209 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 
 -- Add expanded events to main list
 for _, event in ipairs(RoyaltyEvents.ExpandedRoyalEvents) do
+	table.insert(RoyaltyEvents.LifeEvents, event)
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: ADDITIONAL PERSONALIZED ROYAL EVENTS
+-- User feedback: "expand more variety" and "have stuff actually personalized"
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+local AdditionalRoyalEvents = {
+	-- LINE OF SUCCESSION EVENTS
+	{
+		id = "royal_sibling_rivalry",
+		title = "👑 Sibling Rivalry",
+		emoji = "👑",
+		text = function(state)
+			local rs = state.RoyalState or {}
+			local linePos = rs.lineOfSuccession or 1
+			if linePos == 1 then
+				return "Your younger sibling is envious of your position as heir to the throne. Rumors of palace intrigue are spreading."
+			else
+				return "As the spare, you sometimes wonder what life would be like if you were first in line. Your older sibling seems to get all the attention."
+			end
+		end,
+		minAge = 16,
+		maxAge = 40,
+		isRoyalOnly = true,
+		cooldown = 5,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{ text = "Maintain a close bond", effects = { Happiness = 10 }, royaltyEffect = { popularity = 8 }, setFlags = { close_siblings = true }, feedText = "Family unity wins the day." },
+			{ text = "Focus on your own path", effects = { Happiness = 5, Smarts = 5 }, royaltyEffect = { popularity = 3 }, feedText = "You're carving your own identity." },
+			{ text = "Compete for attention", effects = { Happiness = -5 }, royaltyEffect = { popularity = -10 }, setFlags = { competitive_royal = true }, feedText = "The rivalry becomes public knowledge." },
+		},
+	},
+	
+	-- MONARCH DAILY LIFE
+	{
+		id = "royal_morning_routine",
+		title = "☀️ A Day in Royal Life",
+		emoji = "☀️",
+		text = function(state)
+			local rs = state.RoyalState or {}
+			local palace = rs.palace or "the palace"
+			local country = rs.countryName or "the kingdom"
+			local isMonarch = state.Flags and state.Flags.is_monarch
+			
+			if isMonarch then
+				return string.format("Another day as ruler of %s. Your schedule at %s is packed with meetings, ceremonies, and official duties. How do you approach the day?", country, palace)
+			else
+				return string.format("Life at %s has its routines. As a member of the royal family of %s, you have some flexibility in how you spend your time.", palace, country)
+			end
+		end,
+		minAge = 18,
+		maxAge = 80,
+		isRoyalOnly = true,
+		cooldown = 2,
+		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
+		choices = {
+			{ text = "Embrace every duty with energy", effects = { Happiness = 5, Health = -3 }, royaltyEffect = { popularity = 10 }, feedText = "Your dedication is admired." },
+			{ text = "Balance work and personal time", effects = { Happiness = 10 }, royaltyEffect = { popularity = 5 }, feedText = "A healthy balance keeps you going." },
+			{ text = "Delegate to staff and relax", effects = { Happiness = 15, Health = 5 }, royaltyEffect = { popularity = -5 }, feedText = "Some call it lazy, you call it self-care." },
+			{ text = "Skip duties for a secret adventure", effects = { Happiness = 20 }, royaltyEffect = { popularity = -15 }, setFlags = { rebellious_royal = true }, feedText = "What happens outside the palace stays outside!" },
+		},
+	},
+	
+	-- INTERNATIONAL RELATIONS
+	{
+		id = "royal_diplomatic_visit",
+		title = "🌍 Diplomatic Visit",
+		emoji = "🌍",
+		text = function(state)
+			local rs = state.RoyalState or {}
+			local country = rs.countryName or "your country"
+			local destinations = { "France", "Germany", "Japan", "the United States", "Brazil", "India", "South Korea" }
+			local destination = destinations[math.random(#destinations)]
+			
+			return string.format("You're representing %s on an official visit to %s! This diplomatic trip could strengthen international relations.", country, destination)
+		end,
+		minAge = 21,
+		maxAge = 85,
+		isRoyalOnly = true,
+		cooldown = 3,
+		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
+		choices = {
+			{ text = "Focus on formal diplomacy", effects = { Smarts = 5 }, royaltyEffect = { popularity = 15 }, feedText = "Your diplomatic skills impressed world leaders." },
+			{ text = "Connect with local people", effects = { Happiness = 10 }, royaltyEffect = { popularity = 20 }, feedText = "The locals loved meeting you!" },
+			{ text = "Promote trade and business", effects = { Money = 500000 }, royaltyEffect = { popularity = 10 }, feedText = "Your economic diplomacy paid off!" },
+			{ text = "Have too much fun and cause a scandal", effects = { Happiness = 15 }, royaltyEffect = { popularity = -25 }, setFlags = { diplomatic_scandal = true }, feedText = "The tabloids have a field day!" },
+		},
+	},
+	
+	-- ROYAL FASHION
+	{
+		id = "royal_fashion_moment",
+		title = "👗 Fashion Statement",
+		emoji = "👗",
+		text = function(state)
+			local gender = (state.Gender or "Male"):lower()
+			if gender == "male" then
+				return "A major royal event is coming up. Your choice of outfit will be analyzed by fashion critics worldwide!"
+			else
+				return "All eyes will be on you at the upcoming state event. Your fashion choice could set trends across the world!"
+			end
+		end,
+		minAge = 18,
+		maxAge = 70,
+		isRoyalOnly = true,
+		cooldown = 2,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{ text = "Wear a classic, timeless outfit", effects = { Looks = 3 }, royaltyEffect = { popularity = 10 }, feedText = "Elegant and sophisticated!" },
+			{ text = "Take a fashion risk with bold choices", effects = { Looks = 5, Happiness = 5 }, royaltyEffect = { popularity = 15 }, feedText = "Fashion magazines are obsessed!" },
+			{ text = "Support a local designer", effects = { Happiness = 8, Money = -50000 }, royaltyEffect = { popularity = 20 }, feedText = "Your patriotic fashion choice wins hearts!", eligibility = function(state) return (state.Money or 0) >= 50000 end },
+			{ text = "Repeat an outfit to reduce waste", effects = { Happiness = 5 }, royaltyEffect = { popularity = 12 }, feedText = "Sustainable royalty! The eco-conscious love it." },
+		},
+	},
+	
+	-- ROYAL PARENTING (for royals with children)
+	{
+		id = "royal_parenting_choice",
+		title = "👨‍👩‍👧 Royal Parenting",
+		emoji = "👨‍👩‍👧",
+		text = "As a royal parent, you must balance tradition with modern parenting. How will you raise your children?",
+		minAge = 25,
+		maxAge = 60,
+		isRoyalOnly = true,
+		oneTime = true,
+		conditions = { requiresFlags = { has_heir = true } },
+		eligibility = function(state) return canHaveRoyalEvents(state) and state.Flags and state.Flags.has_heir end,
+		choices = {
+			{ text = "Traditional royal upbringing", effects = { Smarts = 3 }, royaltyEffect = { popularity = 8 }, setFlags = { traditional_parent = true }, feedText = "Maintaining centuries of tradition." },
+			{ text = "Send them to regular school", effects = { Happiness = 10 }, royaltyEffect = { popularity = 15 }, setFlags = { modern_parent = true }, feedText = "A more normal childhood for the next generation." },
+			{ text = "Homeschool with the best tutors", effects = { Smarts = 5, Money = -200000 }, royaltyEffect = { popularity = 5 }, feedText = "The finest education money can buy!", eligibility = function(state) return (state.Money or 0) >= 200000 end },
+			{ text = "Let them choose their own path", effects = { Happiness = 8 }, royaltyEffect = { popularity = 10 }, setFlags = { relaxed_parent = true }, feedText = "Freedom within the palace walls." },
+		},
+	},
+	
+	-- ROYAL AGING
+	{
+		id = "royal_milestone_birthday",
+		title = "🎂 Royal Milestone Birthday",
+		emoji = "🎂",
+		text = function(state)
+			local age = state.Age or 50
+			local rs = state.RoyalState or {}
+			local country = rs.countryName or "the nation"
+			
+			if age >= 70 then
+				return string.format("Your %dth birthday! %s honors your long life and service. How will you celebrate?", age, country)
+			elseif age >= 50 then
+				return string.format("Your %dth birthday! A significant milestone. %s watches to see how you mark this occasion.", age, country)
+			else
+				return string.format("Your %dth birthday is approaching! As royalty, even your birthday is a public affair.", age)
+			end
+		end,
+		minAge = 30,
+		maxAge = 100,
+		isRoyalOnly = true,
+		cooldown = 10,
+		eligibility = function(state) 
+			local age = state.Age or 0
+			return canHaveRoyalEvents(state) and (age == 30 or age == 40 or age == 50 or age == 60 or age == 70 or age == 80 or age == 90)
+		end,
+		choices = {
+			{ text = "Grand national celebration", effects = { Happiness = 20, Money = -5000000 }, royaltyEffect = { popularity = 25 }, feedText = "An unforgettable celebration!", eligibility = function(state) return (state.Money or 0) >= 5000000 end },
+			{ text = "Charity gala in your honor", effects = { Happiness = 15, Money = -1000000 }, royaltyEffect = { popularity = 30 }, feedText = "Celebrating by giving back!", eligibility = function(state) return (state.Money or 0) >= 1000000 end },
+			{ text = "Private family gathering", effects = { Happiness = 15 }, royaltyEffect = { popularity = 5 }, feedText = "Precious time with loved ones." },
+			{ text = "Work as usual - no fuss", effects = { Happiness = 5 }, royaltyEffect = { popularity = 10 }, feedText = "Your humility is admired." },
+		},
+	},
+	
+	-- ROYAL LEGACY
+	{
+		id = "royal_legacy_planning",
+		title = "📜 Planning Your Legacy",
+		emoji = "📜",
+		text = function(state)
+			local rs = state.RoyalState or {}
+			local reignYears = rs.reignYears or 0
+			local isMonarch = state.Flags and state.Flags.is_monarch
+			
+			if isMonarch and reignYears >= 10 then
+				return string.format("After %d years on the throne, you're thinking about your legacy. What do you want to be remembered for?", reignYears)
+			else
+				return "As a member of the royal family, you wonder how history will remember you. What mark will you leave?"
+			end
+		end,
+		minAge = 50,
+		maxAge = 95,
+		isRoyalOnly = true,
+		oneTime = true,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{ text = "Champion modernization", effects = { Smarts = 10 }, royaltyEffect = { popularity = 15 }, setFlags = { legacy_modernizer = true }, feedText = "A monarch of progress!" },
+			{ text = "Preserve traditions", effects = { Happiness = 5 }, royaltyEffect = { popularity = 12 }, setFlags = { legacy_traditionalist = true }, feedText = "Guardian of heritage." },
+			{ text = "Focus on charitable works", effects = { Happiness = 15 }, royaltyEffect = { popularity = 25 }, setFlags = { legacy_philanthropist = true }, feedText = "A legacy of compassion." },
+			{ text = "Build monuments and institutions", effects = { Money = -10000000 }, royaltyEffect = { popularity = 20 }, setFlags = { legacy_builder = true }, feedText = "Your name will endure in stone!", eligibility = function(state) return (state.Money or 0) >= 10000000 end },
+		},
+	},
+}
+
+-- Add additional personalized events to main list
+for _, event in ipairs(AdditionalRoyalEvents) do
 	table.insert(RoyaltyEvents.LifeEvents, event)
 end
 

@@ -240,108 +240,195 @@ AdultExpanded.events = {
 	
 	-- ══════════════════════════════════════════════════════════════════════════════
 	-- RELATIONSHIPS & DATING (Ages 18-50)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Dynamic text and choices for royalty vs commoners
+	-- User bug: Dating scene should be different for royalty (media scrutiny, nobles, etc.)
 	-- ══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "adult_dating_scene",
-		title = "Dating Scene",
+		title = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "Royal Romance Prospects"
+			end
+			return "Dating Scene"
+		end,
 		emoji = "💕",
-		text = "Navigating adult dating life.",
-		question = "How's your dating life going?",
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "As a royal, your love life is under constant media scrutiny. Every potential partner is vetted by the palace. Your family has opinions. The public has opinions. But you still want to find real love... right?"
+			elseif (state.Fame or 0) >= 50 then
+				return "Dating as a celebrity is complicated. Everyone wants to date you, but do they like YOU or your fame? Paparazzi follow your every date. Privacy is a luxury."
+			end
+			return "Navigating adult dating life."
+		end,
+		question = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "How do you approach royal romance?"
+			end
+			return "How's your dating life going?"
+		end,
 		minAge = 18, maxAge = 45,
 		baseChance = 0.4,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		cooldown = 4,
 		requiresSingle = true,
 		stage = STAGE,
 		ageBand = "adult",
 		category = "romance",
 		tags = { "dating", "relationships", "love" },
 		
-		-- CRITICAL: Random dating outcome
-		choices = {
-			{
-				text = "Try dating apps",
-				effects = {},
-				feedText = "Swiping left, swiping right...",
-				onResolve = function(state)
-					local looks = (state.Stats and state.Stats.Looks) or 50
-					local roll = math.random()
-					local successChance = 0.25 + (looks / 150)
-					if roll < successChance then
-						-- AAA FIX: Nil check for all state methods
-						if state.ModifyStat then state:ModifyStat("Happiness", 8) end
-						state.Flags = state.Flags or {}
-						state.Flags.found_partner_apps = true
-						state.Flags.has_partner = true
-						if state.AddFeed then state:AddFeed("💕 Found someone special! Dating apps worked!") end
-						-- AAA FIX: Check if AddRelationship exists before calling
-						if state.AddRelationship then
-							state:AddRelationship("Partner", "romantic", 0.70)
-						else
-							-- Fallback: Create partner directly
-							state.Relationships = state.Relationships or {}
-							state.Relationships.partner = {
-								id = "partner_" .. tostring(state.Age or 0),
-								name = "Partner",
-								type = "romantic",
-								relationship = 70,
-								alive = true,
-							}
-						end
-					elseif roll < 0.65 then
-						if state.ModifyStat then state:ModifyStat("Happiness", 2) end
-						if state.AddFeed then state:AddFeed("💕 Some okay dates. Nothing special yet.") end
-					else
-						if state.ModifyStat then state:ModifyStat("Happiness", -4) end
-						if state.AddFeed then state:AddFeed("💕 Dating app burnout. Soul-crushing experience.") end
-					end
-				end,
-			},
-			{
-				text = "Meet people organically",
-				effects = {},
-				feedText = "Through friends, hobbies, work...",
-				onResolve = function(state)
-					local roll = math.random()
-					if roll < 0.35 then
-						-- AAA FIX: Nil check for all state methods
-						if state.ModifyStat then state:ModifyStat("Happiness", 10) end
-						state.Flags = state.Flags or {}
-						state.Flags.found_partner_organic = true
-						state.Flags.has_partner = true
-						if state.AddFeed then state:AddFeed("💕 Met someone amazing naturally! Real connection!") end
-						-- AAA FIX: Check if AddRelationship exists before calling
-						if state.AddRelationship then
-							state:AddRelationship("Partner", "romantic", 0.80)
-						else
-							-- Fallback: Create partner directly
-							state.Relationships = state.Relationships or {}
-							state.Relationships.partner = {
-								id = "partner_" .. tostring(state.Age or 0),
-								name = "Partner",
-								type = "romantic",
-								relationship = 80,
-								alive = true,
-							}
-						end
-					else
-						if state.ModifyStat then state:ModifyStat("Happiness", 2) end
-						if state.AddFeed then state:AddFeed("💕 Still looking but enjoying life.") end
-					end
-				end,
-			},
-			{
-				text = "Focus on yourself instead",
-				effects = { Happiness = 4, Smarts = 2, Health = 2 },
-				setFlags = { self_focused = true },
-				feedText = "Working on yourself first. That's healthy.",
-			},
-			{
-				text = "Burnt out from dating",
-				effects = { Happiness = -3 },
-				setFlags = { dating_exhausted = true },
-				feedText = "Taking a break. It's exhausting out there.",
-			},
-		},
+		-- CRITICAL FIX: Dynamic choices based on royalty/fame status
+		choices = function(state)
+			local flags = state.Flags or {}
+			local isRoyal = flags.is_royalty or flags.born_royal
+			local isFamous = (state.Fame or 0) >= 50
+			
+			if isRoyal then
+				-- Royal dating choices - arranged marriages, noble suitors, etc.
+				return {
+					{
+						index = 1,
+						text = "👑 Attend a royal ball - meet other nobles",
+						effects = { Happiness = 8 },
+						feedText = "A formal event with potential suitors...",
+						onResolve = function(state)
+							local looks = (state.Stats and state.Stats.Looks) or 50
+							local roll = math.random()
+							local successChance = 0.40 + (looks / 200) -- Higher chance for royals
+							if roll < successChance then
+								if state.ModifyStat then state:ModifyStat("Happiness", 12) end
+								state.Flags = state.Flags or {}
+								state.Flags.met_noble_suitor = true
+								state.Flags.has_partner = true
+								state.Flags.dating_aristocrat = true
+								if state.AddFeed then state:AddFeed("💕 You met a charming noble at the ball! The palace approves!") end
+								if state.AddRelationship then
+									state:AddRelationship("Noble Partner", "romantic", 0.75)
+								end
+							else
+								if state.ModifyStat then state:ModifyStat("Happiness", 3) end
+								if state.AddFeed then state:AddFeed("💕 No spark at the ball, but you made good political connections.") end
+							end
+						end,
+					},
+					{
+						index = 2,
+						text = "💒 Consider an arranged match",
+						effects = { Happiness = 3, Smarts = 2 },
+						setFlags = { considering_arranged = true },
+						feedText = "Reviewing the family's suggested matches...",
+						onResolve = function(state)
+							state.Flags = state.Flags or {}
+							state.Flags.arranged_options = true
+							if state.AddFeed then 
+								state:AddFeed("💕 Your family has several suitable matches in mind. Perhaps love will grow?") 
+							end
+						end,
+					},
+					{
+						index = 3,
+						text = "❤️ Date a commoner secretly",
+						effects = { Happiness = 10 },
+						setFlags = { secret_relationship = true },
+						feedText = "A forbidden romance...",
+						onResolve = function(state)
+							local roll = math.random()
+							if roll < 0.60 then
+								if state.ModifyStat then state:ModifyStat("Happiness", 15) end
+								state.Flags = state.Flags or {}
+								state.Flags.has_partner = true
+								state.Flags.commoner_love = true
+								if state.AddFeed then state:AddFeed("💕 Found true love outside the palace walls! But you'll have to keep it secret...") end
+								if state.AddRelationship then
+									state:AddRelationship("Secret Love", "romantic", 0.85)
+								end
+							else
+								if state.ModifyStat then state:ModifyStat("Happiness", -3) end
+								state.Flags.scandal_risk = true
+								if state.AddFeed then state:AddFeed("💕 The tabloids are suspicious. Someone might have seen you...") end
+							end
+						end,
+					},
+					{
+						index = 4,
+						text = "📵 Focus on royal duties - love can wait",
+						effects = { Happiness = 2, Smarts = 3 },
+						royaltyEffect = { dutiesCompleted = 2, popularity = 3 },
+						setFlags = { duty_focused = true },
+						feedText = "Putting the crown before the heart.",
+					},
+				}
+			else
+				-- Regular dating choices for commoners
+				return {
+					{
+						index = 1,
+						text = "Try dating apps",
+						effects = {},
+						feedText = "Swiping left, swiping right...",
+						onResolve = function(state)
+							local looks = (state.Stats and state.Stats.Looks) or 50
+							local roll = math.random()
+							local successChance = 0.25 + (looks / 150)
+							if roll < successChance then
+								if state.ModifyStat then state:ModifyStat("Happiness", 8) end
+								state.Flags = state.Flags or {}
+								state.Flags.found_partner_apps = true
+								state.Flags.has_partner = true
+								if state.AddFeed then state:AddFeed("💕 Found someone special! Dating apps worked!") end
+								if state.AddRelationship then
+									state:AddRelationship("Partner", "romantic", 0.70)
+								end
+							elseif roll < 0.65 then
+								if state.ModifyStat then state:ModifyStat("Happiness", 2) end
+								if state.AddFeed then state:AddFeed("💕 Some okay dates. Nothing special yet.") end
+							else
+								if state.ModifyStat then state:ModifyStat("Happiness", -4) end
+								if state.AddFeed then state:AddFeed("💕 Dating app burnout. Soul-crushing experience.") end
+							end
+						end,
+					},
+					{
+						index = 2,
+						text = "Meet people organically",
+						effects = {},
+						feedText = "Through friends, hobbies, work...",
+						onResolve = function(state)
+							local roll = math.random()
+							if roll < 0.35 then
+								if state.ModifyStat then state:ModifyStat("Happiness", 10) end
+								state.Flags = state.Flags or {}
+								state.Flags.found_partner_organic = true
+								state.Flags.has_partner = true
+								if state.AddFeed then state:AddFeed("💕 Met someone amazing naturally! Real connection!") end
+								if state.AddRelationship then
+									state:AddRelationship("Partner", "romantic", 0.80)
+								end
+							else
+								if state.ModifyStat then state:ModifyStat("Happiness", 2) end
+								if state.AddFeed then state:AddFeed("💕 Still looking but enjoying life.") end
+							end
+						end,
+					},
+					{
+						index = 3,
+						text = "Focus on yourself instead",
+						effects = { Happiness = 4, Smarts = 2, Health = 2 },
+						setFlags = { self_focused = true },
+						feedText = "Working on yourself first. That's healthy.",
+					},
+					{
+						index = 4,
+						text = "Burnt out from dating",
+						effects = { Happiness = -3 },
+						setFlags = { dating_exhausted = true },
+						feedText = "Taking a break. It's exhausting out there.",
+					},
+				}
+			end
+		end,
 	},
 	{
 		id = "adult_serious_relationship",
@@ -696,6 +783,33 @@ AdultExpanded.events = {
 		category = "finance",
 		tags = { "money", "emergency", "stress" },
 		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Block financial emergency for wealthy/royalty players!
+		-- User bug: "IM ROYALTY AND RICH WHY AM I GETTING FINANCIAL EMERGENCY"
+		-- Rich people and royalty don't stress about $200-800 expenses!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		eligibility = function(state)
+			local money = state.Money or 0
+			local flags = state.Flags or {}
+			
+			-- Royalty has staff to handle emergencies
+			if flags.is_royalty or flags.born_royal then
+				return false, "Royalty has staff for emergencies"
+			end
+			
+			-- Rich people can absorb small emergencies without stress
+			if money >= 50000 then
+				return false, "Too wealthy to stress about this"
+			end
+			
+			-- Famous people with money also don't worry
+			if (state.Fame or 0) >= 40 and money >= 20000 then
+				return false, "Famous and wealthy"
+			end
+			
+			return true
+		end,
+		
 		-- CRITICAL: Random emergency - player doesn't choose what happens
 		choices = {
 			{
@@ -806,8 +920,29 @@ AdultExpanded.events = {
 		id = "adult_tax_situation",
 		title = "Tax Time",
 		emoji = "📋",
-		text = "Tax season has arrived.",
-		question = "How does it go?",
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Dynamic text for royalty vs commoners
+		-- User bug: "IM ROYALTY WHY IS TAX EVENT SHOWING" - Royalty has accountants!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		text = function(state)
+			local flags = state.Flags or {}
+			local money = state.Money or 0
+			
+			if flags.is_royalty or flags.born_royal then
+				return "Your royal accountants have prepared the annual financial review. As a member of the royal family, your finances are handled by a dedicated staff - but you still need to sign off on major decisions."
+			elseif money >= 500000 then
+				return "Tax season has arrived. With your level of wealth, you have accountants to handle most of it - but there are still some decisions to make."
+			else
+				return "Tax season has arrived. Time to gather your receipts, W-2s, and stress."
+			end
+		end,
+		question = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "How do you handle the royal finances?"
+			end
+			return "How does it go?"
+		end,
 		minAge = 18, maxAge = 70,
 		baseChance = 0.4,
 		cooldown = 4,
@@ -816,32 +951,133 @@ AdultExpanded.events = {
 		category = "finance",
 		tags = { "taxes", "money", "adult" },
 		
-		-- CRITICAL: Random tax outcome
-		choices = {
-			{
-				text = "File your taxes",
-				effects = {},
-				feedText = "Going through the forms...",
-				onResolve = function(state)
-					local roll = math.random()
-					if roll < 0.35 then
-						local refund = math.random(500, 1500)
-						state.Money = (state.Money or 0) + refund
-						state:ModifyStat("Happiness", 6)
-						state:AddFeed(string.format("📋 REFUND! $%d back! Tax return surprise!", refund))
-					elseif roll < 0.65 then
-						local owed = math.random(100, 400)
-						-- CRITICAL FIX: Prevent negative money
-						state.Money = math.max(0, (state.Money or 0) - owed)
-						state:ModifyStat("Happiness", -3)
-						state:AddFeed(string.format("📋 Owed $%d. Ugh. At least it's done.", owed))
-					else
-						state:ModifyStat("Happiness", -1)
-						state:AddFeed("📋 Broke even. No refund, no payment. Boring.")
-					end
-				end,
-			},
-		},
+		-- CRITICAL FIX: Dynamic choices based on wealth/royalty status
+		choices = function(state)
+			local flags = state.Flags or {}
+			local money = state.Money or 0
+			local isRoyal = flags.is_royalty or flags.born_royal
+			local isWealthy = money >= 500000
+			
+			if isRoyal then
+				-- Royal tax choices - they have a team of accountants!
+				return {
+					{
+						index = 1,
+						text = "👑 Let the royal accountants handle it (as usual)",
+						effects = { Happiness = 5 },
+						setFlags = { royal_finances_handled = true },
+						feedText = "📋 The royal staff expertly manages your finances. You just sign where they point.",
+						onResolve = function(state)
+							state:AddFeed("📋 Your royal accountants have everything under control. Living the royal life!")
+						end,
+					},
+					{
+						index = 2,
+						text = "📊 Review the finances personally - stay informed",
+						effects = { Happiness = 3, Smarts = 3 },
+						setFlags = { financially_aware_royal = true },
+						feedText = "📋 You review the documents yourself. Knowledge is power!",
+						onResolve = function(state)
+							state:AddFeed("📋 You're one of the more hands-on royals - your accountants appreciate your interest!")
+						end,
+					},
+					{
+						index = 3,
+						text = "💰 Donate more to charity this year (tax benefits)",
+						effects = { Happiness = 10, Money = -5000 },
+						royaltyEffect = { popularity = 8 },
+						setFlags = { charitable_royal = true },
+						feedText = "📋 Your charitable donation makes headlines - great PR!",
+						onResolve = function(state)
+							state:AddFeed("📋 Your generous donation boosts your public image! The nation loves a giving royal.")
+						end,
+					},
+				}
+			elseif isWealthy then
+				-- Wealthy people have accountants too
+				return {
+					{
+						index = 1,
+						text = "💼 Let your accountant handle it ($500 fee)",
+						effects = { Happiness = 8, Money = -500 },
+						setFlags = { has_accountant = true },
+						feedText = "📋 Money well spent. Zero stress.",
+						onResolve = function(state)
+							local roll = math.random()
+							if roll < 0.6 then
+								local savings = math.random(1000, 5000)
+								state.Money = (state.Money or 0) + savings
+								state:AddFeed(string.format("📋 Your accountant found $%d in deductions! Worth the fee!", savings))
+							else
+								state:AddFeed("📋 Taxes handled professionally. No surprises, no stress.")
+							end
+						end,
+					},
+					{
+						index = 2,
+						text = "📋 File yourself - you can handle it",
+						effects = {},
+						feedText = "Doing it yourself...",
+						onResolve = function(state)
+							local roll = math.random()
+							if roll < 0.4 then
+								local refund = math.random(2000, 8000)
+								state.Money = (state.Money or 0) + refund
+								state:ModifyStat("Happiness", 8)
+								state:AddFeed(string.format("📋 Nice refund! $%d back! Your DIY skills paid off!", refund))
+							else
+								state:ModifyStat("Happiness", -2)
+								state:AddFeed("📋 Probably should have hired the accountant. That took forever.")
+							end
+						end,
+					},
+				}
+			else
+				-- Regular tax experience for normal people
+				return {
+					{
+						index = 1,
+						text = "📋 File your taxes",
+						effects = {},
+						feedText = "Going through the forms...",
+						onResolve = function(state)
+							local roll = math.random()
+							if roll < 0.35 then
+								local refund = math.random(500, 1500)
+								state.Money = (state.Money or 0) + refund
+								state:ModifyStat("Happiness", 6)
+								state:AddFeed(string.format("📋 REFUND! $%d back! Tax return surprise!", refund))
+							elseif roll < 0.65 then
+								local owed = math.random(100, 400)
+								state.Money = math.max(0, (state.Money or 0) - owed)
+								state:ModifyStat("Happiness", -3)
+								state:AddFeed(string.format("📋 Owed $%d. Ugh. At least it's done.", owed))
+							else
+								state:ModifyStat("Happiness", -1)
+								state:AddFeed("📋 Broke even. No refund, no payment. Boring.")
+							end
+						end,
+					},
+					{
+						index = 2,
+						text = "🆘 Use free tax help service",
+						effects = { Happiness = 2 },
+						feedText = "Getting help from volunteers...",
+						onResolve = function(state)
+							local roll = math.random()
+							if roll < 0.5 then
+								local refund = math.random(300, 800)
+								state.Money = (state.Money or 0) + refund
+								state:ModifyStat("Happiness", 4)
+								state:AddFeed(string.format("📋 The volunteer found a $%d refund you would have missed!", refund))
+							else
+								state:AddFeed("📋 Taxes filed correctly. Free help FTW!")
+							end
+						end,
+					},
+				}
+			end
+		end,
 	},
 	{
 		id = "adult_salary_negotiation",
@@ -1229,22 +1465,42 @@ AdultExpanded.events = {
 	},
 	{
 		id = "adult_having_children",
-		title = "Children Discussion",
+		title = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "Royal Succession"
+			end
+			return "Children Discussion"
+		end,
 		emoji = "👶",
-		text = "The question of having children comes up with your partner.",
-		question = "What are your thoughts on kids?",
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Dynamic text for royalty vs commoners
+		-- Royalty faces pressure to produce heirs for succession!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "The question of royal succession weighs heavily. Your family and the nation expect an heir to continue the dynasty. This isn't just about personal choice - it's about duty to the crown."
+			end
+			return "The question of having children comes up with your partner."
+		end,
+		question = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "What about an heir to the throne?"
+			end
+			return "What are your thoughts on kids?"
+		end,
 		minAge = 25, maxAge = 45,
 		baseChance = 0.3,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		cooldown = 4,
 		stage = STAGE,
 		ageBand = "adult",
 		category = "family",
 		tags = { "children", "family", "future" },
-		-- CRITICAL FIX: Must have a partner to discuss having children!
 		requiresFlags = { has_partner = true },
 		blockedByFlags = { single = true, recently_single = true, divorced = true },
 		
-		-- CRITICAL FIX: Double-check with eligibility
 		eligibility = function(state)
 			local flags = state.Flags or {}
 			if not (flags.has_partner or flags.married or flags.engaged or flags.dating or flags.committed_relationship) then
@@ -1253,29 +1509,72 @@ AdultExpanded.events = {
 			return true
 		end,
 		
-		choices = {
-			{ text = "Definitely want kids", effects = { Happiness = 3 }, setFlags = { wants_kids = true }, feedText = "Can't wait to be a parent. It's the dream." },
-			{ text = "Definitely don't want kids", effects = { Happiness = 4 }, setFlags = { childfree = true }, feedText = "Kid-free life is the life for you. No regrets." },
-			{ text = "On the fence about it", effects = { Happiness = -2 }, setFlags = { undecided_kids = true }, feedText = "Pros and cons. Huge decision. Not ready to decide." },
-			{ text = "Want them but can't afford them", effects = { Happiness = -5 }, setFlags = { wants_kids_broke = true }, feedText = "Kids are expensive. Maybe someday..." },
-			{ text = "Trying but struggling", effects = { Happiness = -6 }, setFlags = { fertility_struggle = true }, feedText = "The journey is harder than expected. Emotionally draining." },
-		},
+		-- CRITICAL FIX: Dynamic choices for royalty
+		choices = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return {
+					{ index = 1, text = "An heir is essential - start trying immediately", effects = { Happiness = 3 }, royaltyEffect = { popularity = 5 }, setFlags = { wants_heir = true, trying_for_baby = true }, feedText = "The dynasty must continue. This is your duty." },
+					{ index = 2, text = "When the time is right - don't rush", effects = { Happiness = 4 }, setFlags = { patient_royal = true }, feedText = "You'll produce an heir when you're ready. The crown can wait." },
+					{ index = 3, text = "Considering adoption - any heir is valid", effects = { Happiness = 5, Smarts = 3 }, royaltyEffect = { popularity = -5 }, setFlags = { considering_adoption = true }, feedText = "Some may object, but adopted children can inherit. Progressive stance." },
+					{ index = 4, text = "My sibling can continue the line", effects = { Happiness = 6 }, royaltyEffect = { popularity = -3 }, setFlags = { no_heir_intended = true }, feedText = "You'll pass succession to your siblings. Controversial but liberating." },
+				}
+			else
+				return {
+					{ index = 1, text = "Definitely want kids", effects = { Happiness = 3 }, setFlags = { wants_kids = true }, feedText = "Can't wait to be a parent. It's the dream." },
+					{ index = 2, text = "Definitely don't want kids", effects = { Happiness = 4 }, setFlags = { childfree = true }, feedText = "Kid-free life is the life for you. No regrets." },
+					{ index = 3, text = "On the fence about it", effects = { Happiness = -2 }, setFlags = { undecided_kids = true }, feedText = "Pros and cons. Huge decision. Not ready to decide." },
+					{ index = 4, text = "Want them but can't afford them", effects = { Happiness = -5 }, setFlags = { wants_kids_broke = true }, feedText = "Kids are expensive. Maybe someday..." },
+					{ index = 5, text = "Trying but struggling", effects = { Happiness = -6 }, setFlags = { fertility_struggle = true }, feedText = "The journey is harder than expected. Emotionally draining." },
+				}
+			end
+		end,
 	},
 	{
 		id = "adult_home_ownership",
-		title = "Homeownership Dream",
+		title = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "Royal Estate Matters"
+			end
+			return "Homeownership Dream"
+		end,
 		emoji = "🏡",
-		text = "Thinking about buying a home.",
-		question = "What's your housing situation?",
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Dynamic text for royalty vs commoners
+		-- Royalty already lives in palaces and considers acquiring additional estates!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "As a royal, your housing situation is... unique. You have access to palaces, country estates, and royal residences. But you've been thinking about acquiring a private retreat of your own."
+			end
+			return "Thinking about buying a home."
+		end,
+		question = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "Consider a private estate?"
+			end
+			return "What's your housing situation?"
+		end,
 		minAge = 25, maxAge = 50,
 		baseChance = 0.455,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		cooldown = 4,
 		stage = STAGE,
 		ageBand = "adult",
 		category = "finance",
 		tags = { "home", "property", "money" },
 		
+		-- CRITICAL FIX: Royalty doesn't need down payment!
 		eligibility = function(state)
+			local flags = state.Flags or {}
+			
+			-- Royalty always has money for property
+			if flags.is_royalty or flags.born_royal then
+				return true
+			end
+			
 			local money = state.Money or 0
 			if money < 2000 then
 				return false, "Not enough for a down payment"
@@ -1657,23 +1956,60 @@ AdultExpanded.events = {
 		id = "adult_work_life_balance",
 		title = "Work-Life Balance",
 		emoji = "⚖️",
-		text = "Struggling to find balance between work and life.",
-		question = "How's your work-life balance?",
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "Royal duties are demanding! Public appearances, charity events, diplomatic meetings... Finding time for yourself is a challenge."
+			end
+			return "Struggling to find balance between work and life."
+		end,
+		question = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "How do you manage royal duties?"
+			end
+			return "How's your work-life balance?"
+		end,
 		minAge = 25, maxAge = 55,
 		baseChance = 0.4,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
-		requiresJob = true,
+		cooldown = 4,
+		-- CRITICAL FIX: Royalty has duties, not jobs - modify requiresJob
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			-- Royalty always has "duties" to balance
+			if flags.is_royalty or flags.born_royal then
+				return true
+			end
+			-- Non-royalty needs a job
+			if not state.CurrentJob then
+				return false, "Need a job"
+			end
+			return true
+		end,
 		stage = STAGE,
 		ageBand = "adult",
 		category = "lifestyle",
 		tags = { "balance", "work", "life" },
 		
-		choices = {
-			{ text = "Work is consuming everything", effects = { Happiness = -6, Money = 200, Health = -4 }, setFlags = { workaholic = true }, feedText = "All work, no life. Making money but at what cost?" },
-			{ text = "Found a good balance", effects = { Happiness = 6, Health = 2 }, setFlags = { balanced_life = true }, feedText = "Work stays at work. Life stays rich." },
-			{ text = "Prioritizing life over work", effects = { Happiness = 5 }, setFlags = { life_prioritizer = true }, feedText = "Career taking backseat but happier." },
-			{ text = "Boundaries constantly violated", effects = { Happiness = -4, Health = -2 }, setFlags = { bad_boundaries = true }, feedText = "Work calls at night, emails on vacation. Toxic." },
-		},
+		-- CRITICAL FIX: Dynamic choices for royalty vs commoners
+		choices = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return {
+					{ index = 1, text = "Royal duties are overwhelming", effects = { Happiness = -5, Health = -3 }, royaltyEffect = { dutiesCompleted = 3, popularity = 5 }, setFlags = { dedicated_royal = true }, feedText = "The crown weighs heavy. Every day is scheduled to the minute." },
+					{ index = 2, text = "Found a good balance between duty and leisure", effects = { Happiness = 6, Health = 2 }, royaltyEffect = { popularity = 3 }, setFlags = { balanced_royal = true }, feedText = "You've mastered the art of royal time management." },
+					{ index = 3, text = "Prioritizing personal time - fewer public appearances", effects = { Happiness = 5 }, royaltyEffect = { popularity = -3 }, setFlags = { private_royal = true }, feedText = "You're choosing privacy. The public is disappointed." },
+					{ index = 4, text = "The paparazzi never stop - no real privacy", effects = { Happiness = -6, Health = -4 }, royaltyEffect = { scandals = 1 }, setFlags = { no_privacy = true }, feedText = "Even on vacation, cameras find you. Exhausting." },
+				}
+			else
+				return {
+					{ index = 1, text = "Work is consuming everything", effects = { Happiness = -6, Money = 200, Health = -4 }, setFlags = { workaholic = true }, feedText = "All work, no life. Making money but at what cost?" },
+					{ index = 2, text = "Found a good balance", effects = { Happiness = 6, Health = 2 }, setFlags = { balanced_life = true }, feedText = "Work stays at work. Life stays rich." },
+					{ index = 3, text = "Prioritizing life over work", effects = { Happiness = 5 }, setFlags = { life_prioritizer = true }, feedText = "Career taking backseat but happier." },
+					{ index = 4, text = "Boundaries constantly violated", effects = { Happiness = -4, Health = -2 }, setFlags = { bad_boundaries = true }, feedText = "Work calls at night, emails on vacation. Toxic." },
+				}
+			end
+		end,
 	},
 	-- ══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #33: Car Shopping with Loan Financing

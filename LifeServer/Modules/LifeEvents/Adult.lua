@@ -69,8 +69,18 @@ Adult.events = {
 		id = "adult_moving_out",  -- CRITICAL FIX: Renamed to avoid duplicate ID with Milestones.lua
 		title = "Time to Leave the Nest",
 		emoji = "🏠",
-		-- CRITICAL FIX: Better text explaining the financial implications
-		text = "You're considering moving out of your parents' house. Getting your own place means rent, bills, and responsibility!",
+		-- CRITICAL FIX: Dynamic text based on royalty status
+		-- User complaint: "WHY DOES IT SAY MOVING OUT OF PARENTS HOUSE IM ROYALTY LOL"
+		text = function(state)
+			local flags = state.Flags or {}
+			local isRoyal = flags.is_royalty or flags.born_royal
+			
+			if isRoyal then
+				return "As you come of age, it's time to consider your own royal residence. The palace has several options for you, from a private wing to your own estate. The royal family is ready to establish your independent household."
+			else
+				return "You're considering moving out of your parents' house. Getting your own place means rent, bills, and responsibility!"
+			end
+		end,
 		-- CRITICAL FIX: Added text variations for moving out scenarios!
 		textVariants = {
 			"Your parents have been hinting that maybe it's time to get your own place.",
@@ -94,7 +104,16 @@ Adult.events = {
 		},
 		
 		-- CRITICAL FIX: Must be able to afford rent! No more broke people moving out!
+		-- CRITICAL FIX: Royalty doesn't need money - royal treasury pays!
 		eligibility = function(state)
+			local flags = state.Flags or {}
+			local isRoyal = flags.is_royalty or flags.born_royal
+			
+			-- Royalty always can move out (royal treasury covers it)
+			if isRoyal then
+				return true
+			end
+			
 			local money = state.Money or 0
 			-- Need at least $1000 to move out (first month rent + deposit)
 			if money < 1000 then
@@ -220,6 +239,36 @@ Adult.events = {
 					state.Flags.has_own_place = nil
 					state.Flags.has_apartment = nil
 					state.Flags.renting = nil
+				end,
+			},
+			-- CRITICAL FIX: Royal-specific housing option!
+			-- User complaint: "IM ROYALTY WHY AM I PAYING FOR APARTMENT LOL"
+			{
+				text = "👑 Royal residence (funded by treasury)",
+				effects = { Happiness = 15 },
+				eligibility = function(state)
+					local flags = state.Flags or {}
+					local isRoyal = flags.is_royalty or flags.born_royal
+					return isRoyal, "This option is for royalty only"
+				end,
+				setFlags = { 
+					lives_alone = true, 
+					independent = true,
+					moved_out = true,
+					has_own_place = true,
+					has_royal_residence = true,
+					royal_independent = true,
+				},
+				feedText = "👑 You moved into your own royal residence! The treasury covers all expenses.",
+				onResolve = function(state)
+					state.HousingState = state.HousingState or {}
+					state.HousingState.status = "owner"
+					state.HousingState.type = "royal_residence"
+					state.HousingState.rent = 0 -- Royal treasury covers it
+					state.HousingState.yearsWithoutPayingRent = 0
+					state.HousingState.moveInYear = state.Year or 2025
+					state.Flags.living_with_parents = nil
+					state:AddFeed("👑 Your own royal residence! Staff, security, and all expenses covered by the crown.")
 				end,
 			},
 		},
@@ -393,20 +442,39 @@ Adult.events = {
 		id = "buying_home",
 		title = "Buying a Home",
 		emoji = "🏡",
-		text = "You're considering buying your first home.",
+		-- CRITICAL FIX: Dynamic text for royalty vs commoners
+		-- User complaint: "IM ROYALTY WHY AM I BUYING A STARTER HOME LOL"
+		text = function(state)
+			local flags = state.Flags or {}
+			local isRoyal = flags.is_royalty or flags.born_royal
+			
+			if isRoyal then
+				return "As a member of the royal family, you have access to various estates and properties. The royal treasury can fund the acquisition of a new residence for you. What type of property interests you?"
+			else
+				return "You're considering buying your first home."
+			end
+		end,
 		question = "What's your approach?",
 		minAge = 25, maxAge = 50,
 		oneTime = true,
 		-- CRITICAL FIX #2: Don't show home buying if you have no money OR already own a home!
+		-- CRITICAL FIX: Royalty has has_royal_residence so they can still acquire additional properties
 		blockedByFlags = { homeowner = true, has_property = true, in_prison = true },
 		eligibility = function(state)
+			local flags = state.Flags or {}
+			local isRoyal = flags.is_royalty or flags.born_royal
+			
+			-- Royalty always can acquire properties (royal treasury)
+			if isRoyal then
+				return true
+			end
+			
 			-- Need at least $5000 for cheapest option down payment
 			local money = state.Money or 0
 			if money < 5000 then
 				return false, "Not enough money for a down payment"
 			end
 			-- Can't already own property
-			local flags = state.Flags or {}
 			if flags.homeowner or flags.has_property then
 				return false, "Already owns a home"
 			end
@@ -509,6 +577,34 @@ Adult.events = {
 							isEventAcquired = true,
 						})
 					end
+				end,
+			},
+			-- CRITICAL FIX: Royal estate option!
+			-- User complaint: "IM ROYALTY WHY AM I BUYING A STARTER HOME LOL"
+			{
+				text = "👑 Acquire a royal estate (funded by treasury)",
+				effects = { Happiness = 20 },
+				eligibility = function(state)
+					local flags = state.Flags or {}
+					local isRoyal = flags.is_royalty or flags.born_royal
+					return isRoyal, "This option is for royalty only"
+				end,
+				setFlags = { homeowner = true, has_property = true, has_royal_estate = true },
+				feedText = "👑 A magnificent royal estate has been added to your portfolio!",
+				onResolve = function(state)
+					if state.AddAsset then
+						state:AddAsset("Properties", {
+							id = "royal_estate_" .. tostring(state.Age or 0),
+							name = "Royal Estate",
+							emoji = "🏰",
+							price = 0, -- Royal treasury covers it
+							value = 5000000,
+							income = 50000, -- Generates income from events/rentals
+							isEventAcquired = true,
+							isRoyalProperty = true,
+						})
+					end
+					state:AddFeed("👑 The Crown has acquired a stunning royal estate for you. Staff and maintenance are covered by the treasury!")
 				end,
 			},
 		},
@@ -4220,6 +4316,38 @@ Adult.events = {
 		tags = { "adult", "money", "hustle" },
 		careerTags = { "business", "tech", "entertainment" },
 		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Don't show side hustle to wealthy people or royalty!
+		-- User bug: "IM ROYALTY WITH MILLIONS WHY WOULD I NEED A SIDE HUSTLE??"
+		-- This event should only trigger for people who actually NEED extra income!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		eligibility = function(state)
+			local money = state.Money or 0
+			local flags = state.Flags or {}
+			
+			-- BLOCK: Royalty doesn't need side hustles (they have royal income)
+			if flags.is_royalty or flags.born_royal or flags.is_royal then
+				return false, "Royalty doesn't need side hustles"
+			end
+			
+			-- BLOCK: Wealthy people don't need side hustles (over $500k)
+			if money >= 500000 then
+				return false, "Already wealthy"
+			end
+			
+			-- BLOCK: Famous people with endorsements don't need side hustles
+			if (state.Fame or 0) >= 50 then
+				return false, "Famous people get endorsements"
+			end
+			
+			-- BLOCK: Mafia members have "other" income sources
+			if flags.in_mob or flags.mafia_member then
+				return false, "Has mob income"
+			end
+			
+			return true
+		end,
+		
 		choices = {
 			{
 				text = "🚗 Gig economy (driving/delivery)",
@@ -5111,6 +5239,33 @@ Adult.events = {
 		cooldown = 5,
 		category = "finance",
 		tags = { "money", "stress", "bills" },
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Don't show "surprise expense" stress to wealthy/royalty!
+		-- User bug: "IM ROYALTY SURPRISE EXPENSE ISNT UPDATED FOR ROYALTY"
+		-- This event makes no sense for people with millions - they just pay it!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		eligibility = function(state)
+			local money = state.Money or 0
+			local flags = state.Flags or {}
+			
+			-- BLOCK: Royalty has staff to handle expenses
+			if flags.is_royalty or flags.born_royal or flags.is_royal then
+				return false, "Royalty has staff for this"
+			end
+			
+			-- BLOCK: Wealthy people don't stress about small bills (over $100k)
+			if money >= 100000 then
+				return false, "Wealthy enough to not worry"
+			end
+			
+			-- BLOCK: Famous people with money
+			if (state.Fame or 0) >= 60 and money >= 50000 then
+				return false, "Famous and wealthy"
+			end
+			
+			return true
+		end,
 		
 		choices = {
 			{

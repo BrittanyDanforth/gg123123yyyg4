@@ -88,21 +88,62 @@ local function getFriendName(friendData)
 end
 
 -- Calculate years since last interaction
+-- CRITICAL FIX: User bug "I will get an event that says (Friend) is mad that you haven't 
+-- reached out in (big number) years. Even when I had interacted with them the previous year"
+-- This was happening because lastContact wasn't being tracked properly
 local function getYearsSinceContact(friendData, currentAge)
 	if not friendData then return 0 end
-	-- CRITICAL FIX: metAt can be a string like "childhood" or "randomly"!
-	-- Only use numeric values for calculations
-	local lastContact = friendData.lastContact or friendData.lastInteraction
-	if type(lastContact) ~= "number" then
-		-- Try metAt if it's numeric
-		if type(friendData.metAt) == "number" then
-			lastContact = friendData.metAt
-		else
-			-- Default to 0 (means they haven't contacted in a while)
-			lastContact = 0
+	if not currentAge or currentAge < 0 then return 0 end
+	
+	-- CRITICAL FIX: Check multiple possible field names for last contact
+	local lastContact = friendData.lastContact 
+		or friendData.lastInteraction 
+		or friendData.lastContactAge
+		or friendData.lastInteractedAge
+	
+	-- If lastContact is a valid number, use it
+	if type(lastContact) == "number" and lastContact > 0 then
+		-- CRITICAL FIX: Sanity check - lastContact can't be in the future
+		if lastContact > currentAge then
+			lastContact = currentAge
+		end
+		return math.max(0, currentAge - lastContact)
+	end
+	
+	-- If no valid lastContact, try metAt (when friendship started)
+	local metAt = friendData.metAt or friendData.metAge or friendData.friendSince
+	if type(metAt) == "number" and metAt > 0 then
+		-- CRITICAL FIX: If they were met recently, assume they're still in contact
+		-- Don't show "haven't reached out in X years" for new friendships
+		local yearsSinceMet = currentAge - metAt
+		if yearsSinceMet <= 2 then
+			-- Recently met friend, assume in contact
+			return 0
+		end
+		-- Cap at a reasonable max (not infinite years)
+		return math.min(yearsSinceMet, 20)
+	end
+	
+	-- If metAt is a string like "childhood", estimate based on current age
+	if type(metAt) == "string" then
+		if metAt == "childhood" or metAt == "school" then
+			-- Childhood friends - assume met around age 8
+			-- But if player is young, they're probably still in contact
+			if currentAge < 20 then
+				return 0 -- Still in school, seeing them regularly
+			else
+				-- Assume 2 years since contact by default for childhood friends
+				-- unless explicitly tracked
+				return 2
+			end
+		elseif metAt == "randomly" or metAt == "work" or metAt == "recent" then
+			return 1 -- Recently met, assume 1 year max
 		end
 	end
-	return math.max(0, (currentAge or 0) - (tonumber(lastContact) or 0))
+	
+	-- CRITICAL FIX: Default to a small number (2 years) instead of huge numbers
+	-- This prevents the "hasn't reached out in 50 years" bug
+	return 2
 end
 
 -- Check if player has any friends
@@ -110,21 +151,63 @@ local function hasFriends(state)
 	return getRandomFriend(state) ~= nil
 end
 
--- Check if player has neglected friends (2+ years no contact)
-local function hasNeglectedFriend(state)
-	local friend = getRandomFriend(state)
-	if not friend then return false end
-	local years = getYearsSinceContact(friend.data, state.Age)
-	return years >= 2
+-- CRITICAL FIX: Helper function to update friend's lastContact when they interact
+-- Call this whenever player does something with a friend!
+local function updateFriendContact(state, friendId)
+	if not state or not state.Relationships then return end
+	if not friendId then return end
+	
+	local rel = state.Relationships[friendId]
+	if rel and type(rel) == "table" then
+		rel.lastContact = state.Age or 0
+		rel.lastInteraction = state.Age or 0
+		rel.lastContactAge = state.Age or 0
+	end
 end
 
--- Check if player has very neglected friends (5+ years no contact)
-local function hasVeryNeglectedFriend(state)
-	local friend = getRandomFriend(state)
-	if not friend then return false end
-	local years = getYearsSinceContact(friend.data, state.Age)
-	return years >= 5
+-- CRITICAL FIX: Check if player has neglected friends (3+ years no contact)
+-- Changed from 2 to 3 years to match the decay system and reduce spam
+local function hasNeglectedFriend(state)
+	local relationships = ensureRelationships(state)
+	for id, rel in pairs(relationships) do
+		if type(rel) == "table" then
+			if rel.type == "friend" or rel.role == "Friend" or (type(id) == "string" and id:find("friend")) then
+				if rel.alive ~= false and not rel.estranged then
+					local years = getYearsSinceContact(rel, state.Age)
+					-- CRITICAL FIX: Only return true if years is actually >= 3
+					-- and the relationship is getting low
+					local relationship = rel.relationship or 50
+					if years >= 3 and relationship < 60 then
+						return true
+					end
+				end
+			end
+		end
+	end
+	return false
 end
+
+-- CRITICAL FIX: Check if player has very neglected friends (5+ years no contact)
+local function hasVeryNeglectedFriend(state)
+	local relationships = ensureRelationships(state)
+	for id, rel in pairs(relationships) do
+		if type(rel) == "table" then
+			if rel.type == "friend" or rel.role == "Friend" or (type(id) == "string" and id:find("friend")) then
+				if rel.alive ~= false and not rel.estranged then
+					local years = getYearsSinceContact(rel, state.Age)
+					local relationship = rel.relationship or 50
+					if years >= 5 and relationship < 40 then
+						return true
+					end
+				end
+			end
+		end
+	end
+	return false
+end
+
+-- Export the update function so other modules can use it
+FriendshipDecayEvents.updateFriendContact = updateFriendContact
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- EVENTS

@@ -247,8 +247,13 @@ local MindBody = {
 	{ id = "swimming", name = "Go Swimming", emoji = "🏊", effect = "+7 Health +4 Happiness", minAge = 6, cost = 0 },
 	{ id = "cycling", name = "Go Cycling", emoji = "🚴", effect = "+7 Health +3 Happiness", minAge = 8, cost = 0 },
 	{ id = "walk", name = "Take a Walk", emoji = "🚶", effect = "+4 Health +3 Happiness", minAge = 3, cost = 0 },
-	{ id = "quit_smoking", name = "Quit Smoking", emoji = "🚭", effect = "+10 Health", minAge = 14, cost = 0 },
-	{ id = "quit_drinking", name = "Quit Drinking", emoji = "🍺❌", effect = "+8 Health", minAge = 18, cost = 0 },
+	-- CRITICAL FIX: Replaced addiction-related activities with TOS-safe alternatives
+	-- Old quit_smoking/quit_drinking removed per TOS compliance
+	{ id = "meditation", name = "Meditation", emoji = "🧘", effect = "+3 Health +5 Happiness", minAge = 10, cost = 0 },
+	{ id = "stress_management", name = "Stress Management", emoji = "🌿", effect = "+4 Health +4 Happiness", minAge = 14, cost = 50 },
+	{ id = "sleep_better", name = "Improve Sleep Habits", emoji = "😴", effect = "+5 Health +3 Happiness", minAge = 12, cost = 0 },
+	{ id = "healthy_cooking", name = "Healthy Cooking", emoji = "🥦", effect = "+4 Health +2 Smarts", minAge = 14, cost = 30 },
+	{ id = "breathing_exercises", name = "Breathing Exercises", emoji = "🌬️", effect = "+2 Health +4 Happiness", minAge = 8, cost = 0 },
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════
@@ -278,6 +283,15 @@ local Education = {
 	{ id = "medical_school", name = "Medical School", emoji = "🏥", effect = "+15 Smarts +3 Happiness", minAge = 22, cost = 50000, requiresFlag = "has_degree", hasMinigame = true, minigameType = "debate" },
 	{ id = "law_school", name = "Law School", emoji = "⚖️", effect = "+14 Smarts +2 Happiness", minAge = 22, cost = 40000, requiresFlag = "has_degree", hasMinigame = true, minigameType = "debate" },
 	{ id = "business_school", name = "Business School", emoji = "💼", effect = "+12 Smarts +4 Happiness", minAge = 22, cost = 35000, requiresFlag = "has_degree", hasMinigame = true, minigameType = "debate" },
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: STUDENT LOAN PAYMENT OPTIONS
+	-- User request: "I still don't know how to pay my student debt"
+	-- "THIS MEANS LIKE HAVE A PAY LOAN BUTTON IN EDUCATIONSCREEN OR SOMETHING"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{ id = "pay_student_loan_small", name = "Pay Student Loan ($1,000)", emoji = "💳", effect = "-$1,000 Debt", minAge = 18, cost = 1000, requiresFlag = "has_student_loans", isLoanPayment = true, loanAmount = 1000 },
+	{ id = "pay_student_loan_medium", name = "Pay Student Loan ($5,000)", emoji = "💳", effect = "-$5,000 Debt", minAge = 18, cost = 5000, requiresFlag = "has_student_loans", isLoanPayment = true, loanAmount = 5000 },
+	{ id = "pay_student_loan_large", name = "Pay Student Loan ($10,000)", emoji = "💳", effect = "-$10,000 Debt", minAge = 18, cost = 10000, requiresFlag = "has_student_loans", isLoanPayment = true, loanAmount = 10000 },
+	{ id = "pay_off_student_loan", name = "Pay Off Entire Loan", emoji = "🎉", effect = "Clear all student debt!", minAge = 18, cost = 0, requiresFlag = "has_student_loans", isLoanPayment = true, loanAmount = "all" },
 }
 
 -- CRITICAL FIX: Added minigames to social activities for more engaging gameplay!
@@ -408,17 +422,19 @@ local ChildMischief = {
 -- TEEN MISCHIEF (Ages 13-17) - Rebellious teen stuff
 -- CRITICAL FIX: Effects now show what actually happens!
 -- ═══════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Teen Mischief now TOS-compliant (removed smoking/drinking references)
 local TeenMischief = {
 	{ id = "sneak_out", name = "Sneak Out at Night", emoji = "🌃", effect = "+6 Happiness", minAge = 13, maxAge = 17, risk = 20 },
 	{ id = "skip_class", name = "Skip Class", emoji = "🏫", effect = "+4 Happiness -2 Smarts", minAge = 13, maxAge = 17, risk = 15 },
 	{ id = "party_crash", name = "Crash a Party", emoji = "🎉", effect = "+8 Happiness", minAge = 14, maxAge = 17, risk = 25 },
-	{ id = "fake_id", name = "Get a Fake ID", emoji = "🪪", effect = "Opens doors... (Risky)", minAge = 15, maxAge = 17, risk = 40 },
+	{ id = "prank_call", name = "Prank Call", emoji = "📞", effect = "+4 Happiness (Risky)", minAge = 13, maxAge = 17, risk = 15 },
 	{ id = "vandalize", name = "Vandalize Something", emoji = "🎨", effect = "+3 Happiness (if caught: Jail)", minAge = 13, maxAge = 17, risk = 35 },
 	{ id = "bully", name = "Bully Someone", emoji = "😠", effect = "-5 Happiness (Karma)", minAge = 13, maxAge = 17, risk = 20 },
 	{ id = "steal_parents_car", name = "Steal Parents' Car", emoji = "🚗", effect = "+10 Happiness (Very risky!)", minAge = 14, maxAge = 17, risk = 50 },
 	{ id = "break_curfew", name = "Break Curfew", emoji = "⏰", effect = "+4 Happiness", minAge = 13, maxAge = 17, risk = 15 },
-	{ id = "drink_underage", name = "Underage Drinking", emoji = "🍺", effect = "+5 Happiness -3 Health", minAge = 14, maxAge = 17, risk = 30 },
-	{ id = "smoke", name = "Try Smoking", emoji = "🚬", effect = "-5 Health (Bad habit!)", minAge = 13, maxAge = 17, risk = 10 },
+	{ id = "pull_fire_alarm", name = "Pull Fire Alarm", emoji = "🚨", effect = "+5 Happiness (VERY risky!)", minAge = 13, maxAge = 17, risk = 40 },
+	{ id = "food_fight", name = "Start Food Fight", emoji = "🍕", effect = "+6 Happiness", minAge = 13, maxAge = 17, risk = 25 },
+	{ id = "hack_school_wifi", name = "Hack School WiFi", emoji = "💻", effect = "+4 Happiness +2 Smarts", minAge = 14, maxAge = 17, risk = 30 },
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════
@@ -1407,6 +1423,13 @@ end
 function ActivitiesScreen:populateEducation()
 	self:updateInfoBar()
 
+	-- Get player state for filtering
+	local state = self.playerState or {}
+	local flags = state.Flags or {}
+	local educationData = state.EducationData or {}
+	local studentDebt = educationData.Debt or 0
+	local playerMoney = state.Money or 0
+
 	local section = Instance.new("Frame")
 	section.Name = "EducationSection"
 	section.Size = UDim2.new(1, 0, 0, 0)
@@ -1475,8 +1498,90 @@ function ActivitiesScreen:populateEducation()
 	infoText.ZIndex = 83
 	infoText.Parent = section
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: STUDENT LOAN DISPLAY
+	-- User request: "I still don't know how to pay my student debt"
+	-- Show student loan balance and payment options prominently!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if studentDebt > 0 then
+		local loanSection = Instance.new("Frame")
+		loanSection.Name = "StudentLoanSection"
+		loanSection.Size = UDim2.new(1, 0, 0, 80)
+		loanSection.BackgroundColor3 = C.RedPale
+		loanSection.LayoutOrder = 2
+		loanSection.ZIndex = 83
+		loanSection.Parent = section
+		UI.corner(loanSection, 12)
+		UI.stroke(loanSection, 2, 0.7, C.Red)
+		UI.pad(loanSection, 12, 12, 12, 12)
+
+		local loanTitle = Instance.new("TextLabel")
+		loanTitle.Size = UDim2.new(1, 0, 0, 24)
+		loanTitle.BackgroundTransparency = 1
+		loanTitle.Font = F.Bold
+		loanTitle.TextSize = 16
+		loanTitle.TextColor3 = C.RedDark
+		loanTitle.TextXAlignment = Enum.TextXAlignment.Left
+		loanTitle.Text = "💳 Student Loan Balance"
+		loanTitle.ZIndex = 84
+		loanTitle.Parent = loanSection
+
+		local loanAmount = Instance.new("TextLabel")
+		loanAmount.Size = UDim2.new(1, 0, 0, 28)
+		loanAmount.Position = UDim2.new(0, 0, 0, 24)
+		loanAmount.BackgroundTransparency = 1
+		loanAmount.Font = F.Bold
+		loanAmount.TextSize = 22
+		loanAmount.TextColor3 = C.Red
+		loanAmount.TextXAlignment = Enum.TextXAlignment.Left
+		loanAmount.Text = formatMoneyShort(studentDebt)
+		loanAmount.ZIndex = 84
+		loanAmount.Parent = loanSection
+
+		local loanHint = Instance.new("TextLabel")
+		loanHint.Size = UDim2.new(1, 0, 0, 16)
+		loanHint.Position = UDim2.new(0, 0, 0, 54)
+		loanHint.BackgroundTransparency = 1
+		loanHint.Font = F.Body
+		loanHint.TextSize = 11
+		loanHint.TextColor3 = C.Gray600
+		loanHint.TextXAlignment = Enum.TextXAlignment.Left
+		loanHint.Text = "⬇️ Scroll down for payment options"
+		loanHint.ZIndex = 84
+		loanHint.Parent = loanSection
+	end
+
+	local layoutOrder = 3
 	for i, item in ipairs(Education) do
-		self:createActivityCard(section, item, i + 1, C.Amber, C.AmberPale)
+		-- Filter loan payment options based on actual debt
+		local shouldShow = true
+		
+		if item.isLoanPayment then
+			-- Only show loan payment options if player has student loans
+			if studentDebt <= 0 then
+				shouldShow = false
+			elseif item.loanAmount ~= "all" then
+				-- Hide specific payment amounts if they exceed the debt
+				local payAmount = tonumber(item.loanAmount) or 0
+				if payAmount > studentDebt then
+					shouldShow = false
+				end
+				-- Also check if player can afford it
+				if payAmount > playerMoney then
+					shouldShow = false
+				end
+			else
+				-- "Pay off entire loan" - check if player can afford it
+				if studentDebt > playerMoney then
+					shouldShow = false
+				end
+			end
+		end
+		
+		if shouldShow then
+			self:createActivityCard(section, item, layoutOrder, C.Amber, C.AmberPale)
+			layoutOrder = layoutOrder + 1
+		end
 	end
 end
 
@@ -3258,8 +3363,11 @@ function ActivitiesScreen:doMischief(item)
 				bully = "You pick on someone smaller...",
 				steal_parents_car = "You take the car for a joyride!",
 				break_curfew = "It's way past curfew and you're still out!",
-				drink_underage = "You drink at a party... hope no one tells!",
-				smoke = "You try a cigarette. Gross!",
+			-- TOS-COMPLIANT: Replaced with safe alternatives
+			prank_call = "You make some prank calls... hilarious!",
+			pull_fire_alarm = "You pulled the fire alarm... chaos ensues!",
+			food_fight = "Food is flying everywhere!",
+			hack_school_wifi = "You're in the system... elite hacker moves!",
 			}
 			
 			local msg = messages[item.id] or ("You " .. string.lower(item.name) .. "!")
@@ -5665,10 +5773,13 @@ local FULL_EVENT_ACTIVITIES = {
 	bully = true,
 	steal_parents_car = true,
 	break_curfew = true,
-	drink_underage = true,
+	-- TOS-COMPLIANT: Removed drink_underage, added safe alternatives
+	prank_call = true,
+	pull_fire_alarm = true,
+	food_fight = true,
+	hack_school_wifi = true,
 	toilet_paper_house = true,
 	ring_doorbell_run = true,
-	fake_id = true,
 	cheat_test = true,
 	prank_sibling = true,
 }
@@ -7513,21 +7624,57 @@ local ActivityEventTemplates = {
 			},
 		},
 	},
-	drink_underage = {
+	-- TOS-COMPLIANT: Replaced underage drinking with safe alternatives
+	prank_call = {
 		{
-			title = "🍺 Underage Drinking!",
-			emoji = "🍺",
+			title = "📞 Prank Calling!",
+			emoji = "📞",
 			texts = {
-				"Someone offers you a drink at the party...",
-				"There's alcohol at this party. Do you try some?",
-				"Peer pressure is real. Everyone else is drinking.",
+				"You've got a phone and some free time...",
+				"Time to make some prank calls!",
+				"Who should you call and prank?",
 			},
-			question = "What do you do?",
+			question = "What prank do you pull?",
 			choices = {
-				{ text = "🍺 Just one drink", feed = "This tastes... weird.", triggersTrouble = true, troubleChance = 25 },
-				{ text = "🥴 Go all out", feed = "You're gonna regret this...", triggersTrouble = true, troubleChance = 55 },
-				{ text = "🥤 Pretend to drink", feed = "Smart! Fit in without the risk." },
-				{ text = "🙅 No thanks", feed = "You stood your ground." },
+				{ text = "🍕 Order fake pizza to neighbor's house", feed = "Classic!", triggersTrouble = true, troubleChance = 20 },
+				{ text = "👻 Pretend to be a ghost", feed = "Ooooooooh spooky!", triggersTrouble = true, troubleChance = 15 },
+				{ text = "🎤 Do a funny voice", feed = "Your impression was hilarious!", triggersTrouble = true, troubleChance = 10 },
+				{ text = "📵 Actually... nevermind", feed = "You hung up." },
+			},
+		},
+	},
+	pull_fire_alarm = {
+		{
+			title = "🚨 The Fire Alarm!",
+			emoji = "🚨",
+			texts = {
+				"You're standing near the fire alarm...",
+				"The temptation is real...",
+				"One pull and chaos erupts!",
+			},
+			question = "Do you do it?",
+			choices = {
+				{ text = "🚨 PULL IT!", feed = "ALARM BLARING! Everyone evacuates!", triggersTrouble = true, troubleChance = 50 },
+				{ text = "🤔 Look around first", feed = "You check for cameras...", triggersTrouble = true, troubleChance = 35 },
+				{ text = "🚶 Walk away", feed = "Not worth the risk." },
+			},
+		},
+	},
+	food_fight = {
+		{
+			title = "🍕 Food Fight Time!",
+			emoji = "🍕",
+			texts = {
+				"The cafeteria is buzzing with energy...",
+				"Someone's mashed potatoes look like a perfect projectile...",
+				"It's now or never!",
+			},
+			question = "How do you start it?",
+			choices = {
+				{ text = "🥧 Throw a pie!", feed = "PIE TO THE FACE! It's ON!", triggersTrouble = true, troubleChance = 40 },
+				{ text = "🍝 Fling some spaghetti", feed = "Noodles flying everywhere!", triggersTrouble = true, troubleChance = 35 },
+				{ text = "🥗 Toss a salad", feed = "Healthy chaos!", triggersTrouble = true, troubleChance = 30 },
+				{ text = "😇 Keep eating", feed = "You're a good kid." },
 			},
 		},
 	},
@@ -7567,21 +7714,22 @@ local ActivityEventTemplates = {
 			},
 		},
 	},
-	fake_id = {
+	-- TOS-COMPLIANT: Removed alcohol and gambling references
+	hack_school_wifi = {
 		{
-			title = "🪪 Using a Fake ID!",
-			emoji = "🪪",
+			title = "💻 Hacking the WiFi!",
+			emoji = "💻",
 			texts = {
-				"You got your hands on a fake ID...",
-				"Time to test if this fake ID actually works.",
-				"The bouncer doesn't know your real age...",
+				"You've been studying network security...",
+				"The school WiFi password is too easy...",
+				"Time to show off your hacker skills!",
 			},
-			question = "Where do you try it?",
+			question = "What do you do once you're in?",
 			choices = {
-				{ text = "🍺 At a liquor store", feed = "Buying alcohol underage!", triggersTrouble = true, troubleChance = 40 },
-				{ text = "🎰 At a casino", feed = "Gambling while underage!", triggersTrouble = true, troubleChance = 50 },
-				{ text = "🎵 At a 21+ concert", feed = "Got in to see the show!", triggersTrouble = true, troubleChance = 30 },
-				{ text = "🗑️ Throw it away", feed = "Too risky." },
+				{ text = "📶 Just use free WiFi", feed = "Unlimited data!", triggersTrouble = true, troubleChance = 15 },
+				{ text = "🎵 Change the playlist", feed = "Rick Roll the whole school!", triggersTrouble = true, troubleChance = 30 },
+				{ text = "🖥️ Access the admin panel", feed = "You're in deep now...", triggersTrouble = true, troubleChance = 50 },
+				{ text = "🚫 Log out immediately", feed = "You got scared." },
 			},
 		},
 	},

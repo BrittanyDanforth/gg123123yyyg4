@@ -17,9 +17,21 @@ HealthEvents.events = {
 	-- ══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "health_common_illness",
-		title = "Under the Weather",
+		title = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "Royal Health Concern"
+			end
+			return "Under the Weather"
+		end,
 		emoji = "🤒",
-		text = "You're not feeling well!",
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "You're feeling unwell. The royal physician has been summoned immediately to your chambers."
+			end
+			return "You're not feeling well!"
+		end,
 		-- CRITICAL FIX: Text variations for more variety
 		textVariants = {
 			"You woke up feeling terrible. Head pounding, body aching...",
@@ -29,7 +41,13 @@ HealthEvents.events = {
 			"Your body is telling you to slow down. You feel miserable.",
 			"That tickle in your throat turned into full-blown sickness.",
 		},
-		question = "What's wrong?",
+		question = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "What does the royal physician recommend?"
+			end
+			return "What's wrong?"
+		end,
 		minAge = 3, maxAge = 100,
 		baseChance = 0.555,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
@@ -59,63 +77,81 @@ HealthEvents.events = {
 			return 100
 		end,
 		
-		-- CRITICAL: Random illness severity
-		choices = {
-			{
-				text = "Rest and recover",
-				effects = {},
-				feedText = "Taking it easy...",
-				onResolve = function(state)
-					local health = (state.Stats and state.Stats.Health) or 50
-					local roll = math.random()
-					local recoveryChance = 0.40 + (health / 150)
-					
-					if roll < recoveryChance then
-						-- AAA FIX: Nil check for all state methods
-						if state.ModifyStat then
-							state:ModifyStat("Health", 2)
-							state:ModifyStat("Happiness", 3)
-						end
-						if state.AddFeed then state:AddFeed("🤒 Quick recovery! Back on your feet!") end
-					elseif roll < 0.85 then
-						if state.ModifyStat then
-							state:ModifyStat("Health", -2)
-							state:ModifyStat("Happiness", -3)
-						end
-						if state.AddFeed then state:AddFeed("🤒 Rough few days but getting better.") end
-					else
-						if state.ModifyStat then
-							state:ModifyStat("Health", -5)
-							state:ModifyStat("Happiness", -5)
-						end
-						state.Flags = state.Flags or {}
-						state.Flags.prolonged_illness = true
-						if state.AddFeed then state:AddFeed("🤒 This is lasting longer than expected. Worry setting in.") end
-					end
-				end,
-			},
-		{ text = "Push through it", effects = { Health = -3, Happiness = -2, Smarts = 1 }, feedText = "🤒 Working sick. Spreading germs. Delayed recovery." },
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Children under 18 shouldn't pay for medical care - parents pay!
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		{ 
-			text = "Go to doctor ($50)", 
-			effects = { Health = 3 }, 
-			feedText = "🤒 Got proper treatment. Meds helping.", 
-			eligibility = function(state) 
-				local age = state.Age or 0
-				if age < 18 then return true, nil end -- Kids don't pay
-				return (state.Money or 0) >= 50, "💸 Need $50 for doctor" 
-			end,
-			onResolve = function(state)
-				local age = state.Age or 0
-				if age >= 18 then
-					state.Money = math.max(0, (state.Money or 0) - 50) -- Adults pay
-				end
-				-- Kids: parents pay, no cost deducted
-			end,
-		},
-		},
+		-- CRITICAL: Random illness severity - dynamic choices for royalty
+		choices = function(state)
+			local flags = state.Flags or {}
+			local isRoyal = flags.is_royalty or flags.born_royal
+			
+			if isRoyal then
+				-- Royalty gets royal physician care immediately
+				return {
+					{
+						text = "Let the royal physician treat you",
+						effects = { Health = 5, Happiness = 3 },
+						feedText = "👑🏥 The royal physician provides immediate treatment with the finest medicines. Quick recovery!",
+						onResolve = function(s)
+							if s.AddFeed then s:AddFeed("👑🏥 The royal physician provides excellent care. Recovery is swift with the best treatment available.") end
+						end,
+					},
+					{ text = "Rest in the royal chambers", effects = { Health = 2, Happiness = 2 }, feedText = "👑🤒 Bed rest in luxury. Servants attend to your every need." },
+					{ text = "Continue royal duties despite illness", effects = { Health = -3, Happiness = -2 }, feedText = "👑🤒 The realm needs you. Pushed through despite feeling terrible." },
+				}
+			else
+				return {
+					{
+						text = "Rest and recover",
+						effects = {},
+						feedText = "Taking it easy...",
+						onResolve = function(s)
+							local health = (s.Stats and s.Stats.Health) or 50
+							local roll = math.random()
+							local recoveryChance = 0.40 + (health / 150)
+							
+							if roll < recoveryChance then
+								if s.ModifyStat then
+									s:ModifyStat("Health", 2)
+									s:ModifyStat("Happiness", 3)
+								end
+								if s.AddFeed then s:AddFeed("🤒 Quick recovery! Back on your feet!") end
+							elseif roll < 0.85 then
+								if s.ModifyStat then
+									s:ModifyStat("Health", -2)
+									s:ModifyStat("Happiness", -3)
+								end
+								if s.AddFeed then s:AddFeed("🤒 Rough few days but getting better.") end
+							else
+								if s.ModifyStat then
+									s:ModifyStat("Health", -5)
+									s:ModifyStat("Happiness", -5)
+								end
+								s.Flags = s.Flags or {}
+								s.Flags.prolonged_illness = true
+								if s.AddFeed then s:AddFeed("🤒 This is lasting longer than expected. Worry setting in.") end
+							end
+						end,
+					},
+					{ text = "Push through it", effects = { Health = -3, Happiness = -2, Smarts = 1 }, feedText = "🤒 Working sick. Spreading germs. Delayed recovery." },
+					-- CRITICAL FIX: Children under 18 shouldn't pay for medical care - parents pay!
+					{ 
+						text = "Go to doctor ($50)", 
+						effects = { Health = 3 }, 
+						feedText = "🤒 Got proper treatment. Meds helping.", 
+						eligibility = function(s) 
+							local age = s.Age or 0
+							if age < 18 then return true, nil end -- Kids don't pay
+							return (s.Money or 0) >= 50, "💸 Need $50 for doctor" 
+						end,
+						onResolve = function(s)
+							local age = s.Age or 0
+							if age >= 18 then
+								s.Money = math.max(0, (s.Money or 0) - 50) -- Adults pay
+							end
+							-- Kids: parents pay, no cost deducted
+						end,
+					},
+				}
+			end
+		end,
 	},
 	{
 		id = "health_injury_accident",
@@ -223,9 +259,24 @@ HealthEvents.events = {
 	},
 	{
 		id = "health_doctor_checkup",
-		title = "Doctor Visit",
+		title = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "Royal Physician Visit"
+			end
+			return "Doctor Visit"
+		end,
 		emoji = "🏥",
-		text = "Time for a health checkup!",
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "The royal physician has arrived for your annual wellness examination. The best medical care available awaits you."
+			elseif (state.Money or 0) >= 500000 then
+				return "Your concierge doctor is ready for your annual checkup. Premium healthcare at its finest."
+			else
+				return "Time for a health checkup!"
+			end
+		end,
 		-- CRITICAL FIX: Added text variations for more realistic doctor visits!
 		textVariants = {
 			"Your annual physical is due. Time to see what the doctor finds.",
@@ -235,7 +286,13 @@ HealthEvents.events = {
 			"Work requires an annual physical. Here we go.",
 			"Haven't seen a doctor in a while. Probably should check in.",
 		},
-		question = "What do the results show?",
+		question = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "What does the royal physician report?"
+			end
+			return "What do the results show?"
+		end,
 		minAge = 18, maxAge = 100,
 		baseChance = 0.455,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
@@ -1318,37 +1375,106 @@ HealthEvents.events = {
 					end
 				end,
 			},
-			{
-				text = "Refuse treatment (accept fate)",
-				effects = { Happiness = -30, Health = -40 },
-				setFlags = { has_cancer = true, terminal_illness = true, refusing_treatment = true },
-				feedText = "🎗️ Choosing to live remaining time without treatment.",
-				-- CRITICAL FIX: Clear doctor visit flags after diagnosis
-				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					state.Flags.went_to_doctor = nil
-					state.Flags.doctor_checkup = nil
-					state.Flags.recent_checkup = nil
-				end,
-			},
-			-- ⚡ GOD MODE PREMIUM OPTION
-			{
-				text = "⚡ [God Mode] Cure it instantly",
-				effects = { Happiness = 30, Health = 20 },
-				setFlags = { cancer_survivor = true, miraculous_recovery = true },
-				requiresGamepass = "GOD_MODE",
-				gamepassEmoji = "⚡",
-				feedText = "⚡ GOD MODE ACTIVATED! The cancer has completely vanished! Miraculous recovery!",
-				-- CRITICAL FIX: Clear doctor visit flags
-				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					state.Flags.went_to_doctor = nil
-					state.Flags.doctor_checkup = nil
-					state.Flags.recent_checkup = nil
-				end,
-			},
+		{
+			text = "Refuse treatment (accept fate)",
+			effects = { Happiness = -30, Health = -40 },
+			setFlags = { has_cancer = true, terminal_illness = true, refusing_treatment = true },
+			feedText = "🎗️ Choosing to live remaining time without treatment.",
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.went_to_doctor = nil
+				state.Flags.doctor_checkup = nil
+				state.Flags.recent_checkup = nil
+			end,
+		},
+		-- CRITICAL FIX: FREE OPTIONS FOR BROKE PLAYERS
+		-- User complaint: "WHY DOES IT COST SO MUCH I CANT AFFORD IT"
+		{
+			text = "🏥 Seek charity hospital treatment (FREE but long wait)",
+			effects = { Happiness = -15, Health = -20 },
+			setFlags = { has_cancer = true, cancer = true, in_treatment = true, charity_care = true },
+			feedText = "🎗️ Charity hospital accepted you! Treatment is free but the wait is longer.",
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.went_to_doctor = nil
+				state.Flags.doctor_checkup = nil
+				state.Flags.recent_checkup = nil
+				-- 30% cure chance with charity care (lower than paid)
+				local roll = math.random()
+				state.Flags.cancer_treatment_rounds = 1
+				if roll < 0.30 then
+					state.Flags.treatment_responding = true
+					if state.AddFeed then state:AddFeed("🎗️ Charity treatment started. Early signs look promising!") end
+				else
+					state.Flags.treatment_uncertain = true
+					if state.AddFeed then state:AddFeed("🎗️ Free treatment underway. It's going to be a long fight.") end
+				end
+			end,
+		},
+		{
+			text = "💰 Start a GoFundMe for treatment",
+			effects = { Happiness = -10, Health = -15 },
+			setFlags = { has_cancer = true, cancer = true, fundraising_treatment = true },
+			feedText = "🎗️ Your community is rallying around you!",
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.went_to_doctor = nil
+				state.Flags.doctor_checkup = nil
+				state.Flags.recent_checkup = nil
+				-- Fundraiser success varies
+				local raised = math.random(3000, 15000)
+				state.Money = (state.Money or 0) + raised
+				state.Flags.in_treatment = true
+				state.Flags.cancer_treatment_rounds = 1
+				if raised >= 10000 then
+					state.Flags.treatment_responding = true
+					if state.AddFeed then state:AddFeed(string.format("🎗️ Amazing! Your community raised $%d! Full treatment funded!", raised)) end
+				else
+					state.Flags.treatment_uncertain = true
+					if state.AddFeed then state:AddFeed(string.format("🎗️ Raised $%d for treatment. Every dollar helps!", raised)) end
+				end
+			end,
+		},
+		{
+			text = "📋 Apply for medical payment plan (no upfront cost)",
+			effects = { Happiness = -12, Health = -18 },
+			setFlags = { has_cancer = true, cancer = true, in_treatment = true, payment_plan = true, medical_debt = true },
+			feedText = "🎗️ Hospital approved payment plan. Treatment starts now, pay later.",
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.went_to_doctor = nil
+				state.Flags.doctor_checkup = nil
+				state.Flags.recent_checkup = nil
+				-- Add medical debt
+				state.Flags.total_debt = (state.Flags.total_debt or 0) + 10000
+				state.Flags.cancer_treatment_rounds = 1
+				local roll = math.random()
+				if roll < 0.35 then
+					state.Flags.treatment_responding = true
+					if state.AddFeed then state:AddFeed("🎗️ Treatment starting immediately! $10,000 payment plan approved.") end
+				else
+					state.Flags.treatment_uncertain = true
+					if state.AddFeed then state:AddFeed("🎗️ Treatment begins. You'll owe $10,000 but your life is worth it.") end
+				end
+			end,
+		},
+		-- ⚡ GOD MODE PREMIUM OPTION
+		{
+			text = "⚡ [God Mode] Cure it instantly",
+			effects = { Happiness = 30, Health = 20 },
+			setFlags = { cancer_survivor = true, miraculous_recovery = true },
+			requiresGamepass = "GOD_MODE",
+			gamepassEmoji = "⚡",
+			feedText = "⚡ GOD MODE ACTIVATED! The cancer has completely vanished! Miraculous recovery!",
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.went_to_doctor = nil
+				state.Flags.doctor_checkup = nil
+				state.Flags.recent_checkup = nil
+			end,
 		},
 	},
+},
 	-- CRITICAL FIX: Cancer follow-up treatment events - allow retry at doctor
 	{
 		id = "health_cancer_treatment_followup",
@@ -1461,18 +1587,63 @@ HealthEvents.events = {
 					end
 				end,
 			},
-			{
-				text = "Take a break from treatment",
-				effects = { Happiness = 5, Health = -5 },
-				feedText = "🎗️ Your body needs rest...",
-				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					state.Flags.treatment_paused = true
-					state:AddFeed("🎗️ Taking a break to recover strength. Will resume treatment later.")
-				end,
-			},
+		{
+			text = "Take a break from treatment",
+			effects = { Happiness = 5, Health = -5 },
+			feedText = "🎗️ Your body needs rest...",
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.treatment_paused = true
+				state:AddFeed("🎗️ Taking a break to recover strength. Will resume treatment later.")
+			end,
+		},
+		-- CRITICAL FIX: FREE OPTIONS FOR BROKE PLAYERS
+		{
+			text = "🏥 Continue at charity hospital (FREE)",
+			effects = { Happiness = -8, Health = -8 },
+			feedText = "🎗️ Free treatment continues at the charity ward.",
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				local rounds = (state.Flags.cancer_treatment_rounds or 1) + 1
+				state.Flags.cancer_treatment_rounds = rounds
+				state.Flags.charity_care = true
+				-- Lower chance than paid treatment (20% vs 25% base)
+				local baseChance = 0.20 + (rounds * 0.08)
+				local roll = math.random()
+				
+				if roll < baseChance then
+					state.Flags.cancer_survivor = true
+					state.Flags.in_remission = true
+					state.Flags.in_treatment = nil
+					state:ModifyStat("Happiness", 25)
+					state:AddFeed("🎗️ REMISSION! Charity care saved your life! 🎉")
+				elseif roll < baseChance + 0.25 then
+					state.Flags.treatment_responding = true
+					state:AddFeed("🎗️ Free treatment is working! Keep going!")
+				else
+					state:AddFeed("🎗️ Charity treatment continues. It's a slow process.")
+				end
+			end,
+		},
+		{
+			text = "💪 Try home remedies and rest (FREE)",
+			effects = { Happiness = 3, Health = -10 },
+			feedText = "🎗️ Focusing on rest and natural healing.",
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				-- Very low chance to help, but it's free
+				local roll = math.random()
+				if roll < 0.10 then
+					state.Flags.treatment_responding = true
+					state:AddFeed("🎗️ Rest is helping. Your body is fighting back.")
+				else
+					state:ModifyStat("Health", -5)
+					state:AddFeed("🎗️ Cancer requires medical treatment. Please seek help when you can.")
+				end
+			end,
 		},
 	},
+},
 	{
 		id = "health_diagnosis_depression",
 		title = "😔 Diagnosis: Clinical Depression",
@@ -1522,17 +1693,36 @@ HealthEvents.events = {
 				feedText = "😔 Depression diagnosed. Starting treatment. It gets better.",
 				eligibility = function(state) return (state.Money or 0) >= 100, "💸 Need $100 for treatment" end,
 			},
-			{
-				-- CRITICAL FIX: Show price and add eligibility!
-				text = "Try therapy only ($80)",
-				effects = { Money = -80, Happiness = 3 },
-				setFlags = { depression = true, mental_illness = true, therapy = true },
-				feedText = "😔 Starting therapy for depression. Taking the first step.",
-				eligibility = function(state) return (state.Money or 0) >= 80, "💸 Need $80 for therapy" end,
-			},
-			{
-				text = "Deny the diagnosis",
-				effects = { Happiness = -10, Health = -5 },
+		{
+			-- CRITICAL FIX: Show price and add eligibility!
+			text = "Try therapy only ($80)",
+			effects = { Money = -80, Happiness = 3 },
+			setFlags = { depression = true, mental_illness = true, therapy = true },
+			feedText = "😔 Starting therapy for depression. Taking the first step.",
+			eligibility = function(state) return (state.Money or 0) >= 80, "💸 Need $80 for therapy" end,
+		},
+		-- CRITICAL FIX: FREE OPTIONS FOR BROKE PLAYERS
+		{
+			text = "📞 Use free mental health hotline",
+			effects = { Happiness = 4 },
+			setFlags = { depression = true, mental_illness = true, seeking_help = true },
+			feedText = "😔 Called a free crisis line. Someone listened. That helped.",
+		},
+		{
+			text = "🤝 Join a FREE support group",
+			effects = { Happiness = 5 },
+			setFlags = { depression = true, mental_illness = true, support_group = true },
+			feedText = "😔 Joined a free depression support group. You're not alone.",
+		},
+		{
+			text = "🏥 Apply for free community mental health services",
+			effects = { Happiness = 3, Health = 2 },
+			setFlags = { depression = true, mental_illness = true, depression_treatment = true, community_health = true },
+			feedText = "😔 Approved for free community mental health care. Treatment begins.",
+		},
+		{
+			text = "Deny the diagnosis",
+			effects = { Happiness = -10, Health = -5 },
 				setFlags = { depression = true, untreated_depression = true },
 				feedText = "😔 Refusing to accept the diagnosis. The struggle continues.",
 			},

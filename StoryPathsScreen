@@ -327,6 +327,42 @@ local Paths = {
 			{ id = "decree", name = "Royal Decree", emoji = "📜", effect = "Change laws" },
 		}
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Born Royal path - different from marrying into royalty!
+	-- User bug: "IM ROYALTY AND STUFF ISNT UPDATED FOR ROYALTY"
+	-- Born royals need their own path that reflects their life from birth
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	royal_born = {
+		id = "royal_born",
+		name = "Born Royal",
+		emoji = "👑",
+		description = "You were born into royalty! Navigate palace life and prepare to rule.",
+		color = Color3.fromRGB(139, 92, 246), -- Purple
+		colorPale = Color3.fromRGB(237, 233, 254),
+		colorDark = Color3.fromRGB(109, 40, 217),
+		minAge = 0, -- Born into it!
+		requirements = {}, -- No requirements - you're born royal!
+		isPremium = true,
+		gamepassKey = "ROYALTY",
+		gamepassName = "Royalty Pass",
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL: Born royal stages are different - they start at heir, not commoner!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		stages = {
+			{ id = "heir", name = "Royal Heir", emoji = "👶", description = "Prince/Princess in training" },
+			{ id = "young_royal", name = "Young Royal", emoji = "🎓", description = "Education and duty" },
+			{ id = "working_royal", name = "Working Royal", emoji = "📋", description = "Full royal duties" },
+			{ id = "heir_apparent", name = "Heir Apparent", emoji = "⭐", description = "Next in line!" },
+			{ id = "monarch", name = "Monarch", emoji = "👑", description = "Rule the kingdom!" },
+		},
+		actions = {
+			{ id = "royal_duty", name = "Royal Duty", emoji = "📋", effect = "+Popularity" },
+			{ id = "charity", name = "Charity Event", emoji = "💝", effect = "+Love", cost = 0 }, -- Free for royals!
+			{ id = "diplomacy", name = "Diplomacy", emoji = "🤝", effect = "+Alliances" },
+			{ id = "succession", name = "Advance Succession", emoji = "📈", effect = "Move up the line" },
+			{ id = "decree", name = "Royal Decree", emoji = "📜", effect = "Change laws" },
+		}
+	},
 }
 
 function StoryPathsScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc, playerState)
@@ -424,6 +460,42 @@ function StoryPathsScreen:getActivePath()
 	return state.ActivePath or (state.Paths and state.Paths.active)
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Helper functions to check royalty status for personalized UI
+-- User bug: "IM ROYALTY AND STUFF ISNT UPDATED FOR ROYALTY"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function StoryPathsScreen:isBornRoyal()
+	local state = self.playerState
+	if not state then return false end
+	local flags = state.Flags or {}
+	return flags.born_royal == true or flags.is_royalty == true
+end
+
+function StoryPathsScreen:isMarriedRoyalty()
+	local state = self.playerState
+	if not state then return false end
+	local flags = state.Flags or {}
+	return flags.royal_by_marriage == true or flags.married_to_royalty == true
+end
+
+function StoryPathsScreen:isRoyal()
+	return self:isBornRoyal() or self:isMarriedRoyalty()
+end
+
+function StoryPathsScreen:getRoyalTitle()
+	local state = self.playerState
+	if not state or not state.RoyalState then return nil end
+	return state.RoyalState.title
+end
+
+function StoryPathsScreen:isMonarch()
+	local state = self.playerState
+	if not state then return false end
+	local flags = state.Flags or {}
+	if state.RoyalState and state.RoyalState.isMonarch then return true end
+	return flags.is_monarch == true
+end
+
 function StoryPathsScreen:getPathProgress(pathId)
 	local state = self.playerState
 	if not state or not state.Paths then return 0 end
@@ -496,15 +568,40 @@ function StoryPathsScreen:createUI()
 	self:populatePaths()
 end
 
-function StoryPathsScreen:updateInfoBar()
+function StoryPathsScreen:updateInfoBar(animate)
 	self.ageChip.text.Text = "Age " .. self:getAge()
 	self.moneyChip.text.Text = UI.formatMoney(self:getMoney())
 
 	local activePath = self:getActivePath()
 	if activePath and Paths[activePath] then
-		self.pathChip.text.Text = Paths[activePath].name:sub(1, 8)
-		self.pathChip.chip.BackgroundColor3 = Paths[activePath].colorPale
-		self.pathChip.text.TextColor3 = Paths[activePath].colorDark
+		local pathData = Paths[activePath]
+		self.pathChip.text.Text = pathData.name:sub(1, 8)
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Animate path chip when path changes
+		-- User bug: "ISNT RLLY LIKE ANY LIKE INDICATING IT STARTED"
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if animate then
+			-- Pop animation to draw attention
+			self.pathChip.chip.BackgroundColor3 = pathData.color
+			self.pathChip.text.TextColor3 = C.White
+			
+			UI.tween(self.pathChip.chip, TweenInfo.new(0.15, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+				Size = UDim2.new(0, 100, 1, 4)
+			})
+			task.delay(0.15, function()
+				UI.tween(self.pathChip.chip, TweenInfo.new(0.3, Enum.EasingStyle.Quad), {
+					Size = UDim2.new(0, 85, 1, 0),
+					BackgroundColor3 = pathData.colorPale
+				})
+				UI.tween(self.pathChip.text, TweenInfo.new(0.3), {
+					TextColor3 = pathData.colorDark
+				})
+			end)
+		else
+			self.pathChip.chip.BackgroundColor3 = pathData.colorPale
+			self.pathChip.text.TextColor3 = pathData.colorDark
+		end
 	else
 		self.pathChip.text.Text = "None"
 		self.pathChip.chip.BackgroundColor3 = C.Gray200
@@ -521,10 +618,72 @@ function StoryPathsScreen:populatePaths()
 	end
 
 	local activePath = self:getActivePath()
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Determine which royal path to show based on player status
+	-- User bug: "IM ROYALTY AND STUFF ISNT UPDATED FOR ROYALTY"
+	-- Born royals see royal_born path, commoners see royal (marry into) path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isBornRoyal = self:isBornRoyal()
+	local isMonarch = self:isMonarch()
+	
+	-- If player is a born royal, automatically set their active path to royal_born
+	-- (if they don't have another active path)
+	if isBornRoyal and not activePath then
+		activePath = "royal_born"
+	end
 
-	-- Show active path detail if there is one
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Show active path with clear section header
+	-- User bug: "ISNT RLLY LIKE ANY LIKE INDICATING IT STARTED OTHER THAN THE TEXT ON TOP"
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	if activePath and Paths[activePath] then
-		self:createActivePathView(Paths[activePath])
+		local pathData = Paths[activePath]
+		
+		-- Create "Your Active Path" section title
+		local sectionHeader = Instance.new("Frame")
+		sectionHeader.Name = "ActivePathSectionHeader"
+		sectionHeader.Size = UDim2.new(1, 0, 0, IS_TINY_PHONE and 36 or 44)
+		sectionHeader.BackgroundTransparency = 1
+		sectionHeader.LayoutOrder = -1 -- Before the active path card
+		sectionHeader.ZIndex = 82
+		sectionHeader.Parent = self.contentScroll
+		
+		-- Section title with emoji
+		local sectionTitle = Instance.new("TextLabel")
+		sectionTitle.Size = UDim2.new(0.65, 0, 1, 0)
+		sectionTitle.Position = UDim2.new(0, 4, 0, 0)
+		sectionTitle.BackgroundTransparency = 1
+		sectionTitle.Font = F.Title
+		sectionTitle.TextSize = IS_TINY_PHONE and 16 or 18
+		sectionTitle.TextColor3 = pathData.colorDark
+		sectionTitle.TextXAlignment = Enum.TextXAlignment.Left
+		sectionTitle.Text = "🎯 Your Active Path"
+		sectionTitle.ZIndex = 83
+		sectionTitle.Parent = sectionHeader
+		
+		-- "In Progress" badge
+		local progressBadge = Instance.new("Frame")
+		progressBadge.Size = UDim2.new(0, IS_TINY_PHONE and 85 or 100, 0, IS_TINY_PHONE and 22 or 26)
+		progressBadge.AnchorPoint = Vector2.new(1, 0.5)
+		progressBadge.Position = UDim2.new(1, -4, 0.5, 0)
+		progressBadge.BackgroundColor3 = pathData.color
+		progressBadge.ZIndex = 83
+		progressBadge.Parent = sectionHeader
+		UI.pill(progressBadge)
+		
+		local progressLabel = Instance.new("TextLabel")
+		progressLabel.Size = UDim2.fromScale(1, 1)
+		progressLabel.BackgroundTransparency = 1
+		progressLabel.Font = F.Medium
+		progressLabel.TextSize = IS_TINY_PHONE and 10 or 12
+		progressLabel.TextColor3 = C.White
+		progressLabel.Text = "▶ IN PROGRESS"
+		progressLabel.ZIndex = 84
+		progressLabel.Parent = progressBadge
+		
+		-- Create the active path view
+		self:createActivePathView(pathData)
 	end
 
 	-- Available paths section
@@ -547,16 +706,41 @@ function StoryPathsScreen:populatePaths()
 	local order = 1
 	for pathId, path in pairs(Paths) do
 		if pathId ~= activePath then
-			self:createPathCard(section, path, order)
-			order = order + 1
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Show correct royal path based on player status
+			-- User bug: "IM ROYALTY AND STUFF ISNT UPDATED FOR ROYALTY"
+			-- Born royals see royal_born, commoners see royal (marry into)
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			local shouldSkip = false
+			
+			-- Born royals shouldn't see "marry into royalty" path - they're ALREADY royal!
+			if pathId == "royal" and isBornRoyal then
+				shouldSkip = true
+			end
+			
+			-- Commoners shouldn't see the "born royal" path - they can't be born royal!
+			if pathId == "royal_born" and not isBornRoyal then
+				shouldSkip = true
+			end
+			
+			if not shouldSkip then
+				self:createPathCard(section, path, order)
+				order = order + 1
+			end
 		end
 	end
 end
 
 function StoryPathsScreen:createActivePathView(path)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Active path header card with clear visual indicator
+	-- User bug: "ISNT RLLY LIKE ANY LIKE INDICATING IT STARTED OTHER THAN THE TEXT ON TOP"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
 	-- Active path header card
 	local headerCard = Instance.new("Frame")
-	headerCard.Size = UDim2.new(1, 0, 0, 140)
+	headerCard.Name = "ActivePathHeader"
+	headerCard.Size = UDim2.new(1, 0, 0, 150) -- Slightly taller to fit active badge
 	headerCard.BackgroundColor3 = path.color
 	headerCard.LayoutOrder = 0
 	headerCard.ZIndex = 82
@@ -564,11 +748,52 @@ function StoryPathsScreen:createActivePathView(path)
 	UI.corner(headerCard, 20)
 	UI.createShadow(headerCard, 4, 12, C.Black, 0.9)
 	UI.gradient(headerCard, path.color, path.colorDark, 160)
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Add animated "ACTIVE" badge at top of card
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local activeBadge = Instance.new("Frame")
+	activeBadge.Name = "ActiveBadge"
+	activeBadge.Size = UDim2.new(0, IS_TINY_PHONE and 90 or 110, 0, IS_TINY_PHONE and 24 or 28)
+	activeBadge.Position = UDim2.new(1, IS_TINY_PHONE and -100 or -120, 0, 8)
+	activeBadge.BackgroundColor3 = C.White
+	activeBadge.ZIndex = 86
+	activeBadge.Parent = headerCard
+	UI.pill(activeBadge)
+	
+	-- Active badge glow (pulsing animation)
+	local badgeGlow = Instance.new("Frame")
+	badgeGlow.Name = "BadgeGlow"
+	badgeGlow.Size = UDim2.new(1, 6, 1, 6)
+	badgeGlow.AnchorPoint = Vector2.new(0.5, 0.5)
+	badgeGlow.Position = UDim2.fromScale(0.5, 0.5)
+	badgeGlow.BackgroundColor3 = C.Green
+	badgeGlow.BackgroundTransparency = 0.7
+	badgeGlow.ZIndex = 85
+	badgeGlow.Parent = activeBadge
+	UI.pill(badgeGlow)
+	
+	-- Pulse animation for active badge glow
+	local pulseIn = TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+	UI.tween(badgeGlow, pulseIn, {
+		Size = UDim2.new(1, 12, 1, 12),
+		BackgroundTransparency = 0.4
+	})
+	
+	local activeBadgeLabel = Instance.new("TextLabel")
+	activeBadgeLabel.Size = UDim2.fromScale(1, 1)
+	activeBadgeLabel.BackgroundTransparency = 1
+	activeBadgeLabel.Font = F.Bold or F.Title
+	activeBadgeLabel.TextSize = IS_TINY_PHONE and 11 or 13
+	activeBadgeLabel.TextColor3 = C.Green
+	activeBadgeLabel.Text = "✓ ACTIVE PATH"
+	activeBadgeLabel.ZIndex = 87
+	activeBadgeLabel.Parent = activeBadge
 
 	-- Emoji
 	local emojiFrame = Instance.new("Frame")
 	emojiFrame.Size = UDim2.new(0, 70, 0, 70)
-	emojiFrame.Position = UDim2.new(0, 18, 0.5, -35)
+	emojiFrame.Position = UDim2.new(0, 18, 0.5, -30) -- Adjusted for larger card
 	emojiFrame.BackgroundColor3 = C.White
 	emojiFrame.BackgroundTransparency = 0.1
 	emojiFrame.ZIndex = 83
@@ -587,7 +812,7 @@ function StoryPathsScreen:createActivePathView(path)
 	-- Title (CRITICAL FIX: Added truncation to prevent overflow)
 	local titleLabel = Instance.new("TextLabel")
 	titleLabel.Size = UDim2.new(0.6, -100, 0, 28)  -- Adjusted width
-	titleLabel.Position = UDim2.new(0, 100, 0, 20)
+	titleLabel.Position = UDim2.new(0, 100, 0, 28) -- Adjusted position
 	titleLabel.BackgroundTransparency = 1
 	titleLabel.Font = F.Title
 	titleLabel.TextSize = 20  -- Slightly smaller for longer names
@@ -609,7 +834,7 @@ function StoryPathsScreen:createActivePathView(path)
 
 	local stageLabel = Instance.new("TextLabel")
 	stageLabel.Size = UDim2.new(0.6, 0, 0, 22)
-	stageLabel.Position = UDim2.new(0, 100, 0, 50)
+	stageLabel.Position = UDim2.new(0, 100, 0, 56) -- Adjusted position
 	stageLabel.BackgroundTransparency = 1
 	stageLabel.Font = F.Medium
 	stageLabel.TextSize = 15
@@ -624,7 +849,7 @@ function StoryPathsScreen:createActivePathView(path)
 	-- Progress bar
 	local progressBg = Instance.new("Frame")
 	progressBg.Size = UDim2.new(0.55, 0, 0, 12)
-	progressBg.Position = UDim2.new(0, 100, 0, 80)
+	progressBg.Position = UDim2.new(0, 100, 0, 86) -- Adjusted position
 	progressBg.BackgroundColor3 = C.White
 	progressBg.BackgroundTransparency = 0.7
 	progressBg.ZIndex = 83
@@ -642,7 +867,7 @@ function StoryPathsScreen:createActivePathView(path)
 	-- Progress text
 	local progressLabel = Instance.new("TextLabel")
 	progressLabel.Size = UDim2.new(0, 100, 0, 18)
-	progressLabel.Position = UDim2.new(0, 100, 0, 98)
+	progressLabel.Position = UDim2.new(0, 100, 0, 104) -- Adjusted position
 	progressLabel.BackgroundTransparency = 1
 	progressLabel.Font = F.Body
 	progressLabel.TextSize = 12
@@ -697,6 +922,14 @@ end
 function StoryPathsScreen:createPathCard(parent, path, order)
 	local age = self:getAge()
 	local canStart = age >= path.minAge
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Check if player already has an active path
+	-- User bug: "NOT LET ME START OTHER STORY PATHS WHEN I LEGIT STARTED ONE ALREADY"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local activePath = self:getActivePath()
+	local hasActivePath = activePath ~= nil and activePath ~= ""
+	local isThisPathActive = activePath == path.id
 
 	-- Check requirements
 	local reqsMet = true
@@ -721,8 +954,25 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 	card.ZIndex = 83
 	card.Parent = parent
 	UI.corner(card, 18)
-	UI.stroke(card, canStart and reqsMet and 2 or 1, canStart and reqsMet and 0.7 or 0.88, canStart and reqsMet and path.color or C.Gray200)
-	UI.createShadow(card, 2, 6, C.Black, 0.95)
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Dim cards when player has an active path (different from this one)
+	-- User bug: "NOT LET ME START OTHER STORY PATHS WHEN I LEGIT STARTED ONE ALREADY"
+	-- Visual indicator that these paths are not the active one
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local strokeThickness = canStart and reqsMet and 2 or 1
+	local strokeTransparency = canStart and reqsMet and 0.7 or 0.88
+	local strokeColor = canStart and reqsMet and path.color or C.Gray200
+	
+	-- Dim the card if player has active path and this isn't it
+	if hasActivePath and not isThisPathActive then
+		strokeTransparency = 0.9
+		strokeColor = C.Gray300
+		card.BackgroundColor3 = Color3.fromRGB(250, 250, 252) -- Slightly grayed
+	end
+	
+	UI.stroke(card, strokeThickness, strokeTransparency, strokeColor)
+	UI.createShadow(card, 2, 6, C.Black, hasActivePath and not isThisPathActive and 0.97 or 0.95)
 	
 	-- CRITICAL FIX: Check gamepass ownership for premium badge display
 	local ownsGamepassForBadge = true
@@ -830,14 +1080,24 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 		ownsGamepass = self:checkGamepassOwnership(path.gamepassKey)
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Premium paths should show "Get Pass" only if player doesn't own the pass
+	-- AND block starting other paths when one is already active!
+	-- User bug: "NOT LET ME START OTHER STORY PATHS WHEN I LEGIT STARTED ONE ALREADY"
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isUnlockable = canStart and reqsMet and ownsGamepass
 	local needsGamepass = isPremiumPath and not ownsGamepass
 	local buttonText = "Start"
 	local buttonColor = path.color
 	local buttonTextColor = C.White
 	
-	if needsGamepass then
+	-- CRITICAL FIX: If player has an active path (and it's not this one), show different UI
+	if hasActivePath and not isThisPathActive then
+		-- Player already has a different path active - show "Switch?" button
+		buttonText = "Switch?"
+		buttonColor = C.Amber
+		buttonTextColor = Color3.fromRGB(100, 70, 0)
+	elseif needsGamepass then
 		-- Premium path - player doesn't own gamepass - show Get Pass button
 		buttonText = "Get Pass"
 		buttonColor = Color3.fromRGB(255, 215, 0) -- Gold color
@@ -863,7 +1123,24 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 	actionBtn.Parent = card
 	UI.corner(actionBtn, 14)
 
-	if isUnlockable then
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Handle button interactions based on state
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if hasActivePath and not isThisPathActive and isUnlockable then
+		-- Player wants to switch paths - show confirmation
+		actionBtn.MouseEnter:Connect(function()
+			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.AmberDark or Color3.fromRGB(200, 130, 0) })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.AmberPale:Lerp(C.White, 0.7) })
+		end)
+		actionBtn.MouseLeave:Connect(function()
+			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.Amber })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
+		end)
+		actionBtn.MouseButton1Click:Connect(function()
+			-- Show switch confirmation modal
+			self:showSwitchPathModal(path)
+		end)
+	elseif isUnlockable and not hasActivePath then
 		-- Normal start path interaction - player owns gamepass and meets requirements
 		actionBtn.MouseEnter:Connect(function()
 			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = path.colorDark })
@@ -1268,6 +1545,84 @@ function StoryPathsScreen:hidePathModal(callback)
 		modal.closeArea.Visible = false
 		if callback then callback() end
 	end)
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Switch path confirmation modal
+-- User bug: "NOT LET ME START OTHER STORY PATHS WHEN I LEGIT STARTED ONE ALREADY"
+-- This shows a warning when trying to switch from one active path to another
+-- ═══════════════════════════════════════════════════════════════════════════════
+function StoryPathsScreen:showSwitchPathModal(newPath)
+	local activePath = self:getActivePath()
+	local currentPathData = activePath and Paths[activePath]
+	
+	self.selectedPath = newPath
+	local modal = self.pathModal
+	if not modal then return end
+	
+	-- Update modal appearance with warning colors (amber/orange)
+	modal.shell.BackgroundColor3 = C.Amber
+	modal.shellStroke.Color = C.AmberDark or Color3.fromRGB(200, 130, 0)
+	modal.emojiFrame.BackgroundColor3 = C.AmberPale
+	modal.emojiLabel.Text = "⚠️"
+	modal.titleLabel.Text = "Switch Paths?"
+	modal.titleLabel.TextColor3 = C.AmberDark or Color3.fromRGB(180, 100, 0)
+	
+	-- Update stages pill
+	if modal.stagesPill then
+		modal.stagesPill.BackgroundColor3 = newPath.colorPale
+	end
+	if modal.stagesLabel then
+		modal.stagesLabel.Text = "📊 " .. #newPath.stages .. " stages"
+		modal.stagesLabel.TextColor3 = newPath.colorDark
+	end
+	
+	-- Hide premium badge for switch modal
+	if modal.premiumBadge then
+		modal.premiumBadge.Visible = false
+	end
+	
+	-- Warning message about switching
+	local currentPathName = currentPathData and currentPathData.name or "your current path"
+	modal.messageLabel.Text = "You're currently on " .. currentPathName .. ".\n\nSwitching to " .. newPath.name .. " will reset your progress on " .. currentPathName .. ". Are you sure?"
+	
+	-- Update confirm button to warning style
+	modal.confirmBtn.BackgroundColor3 = newPath.color
+	modal.confirmBtn.Text = "🔄 Switch to " .. newPath.name:sub(1, 10)
+
+	-- CRITICAL FIX: Disconnect previous handler to prevent memory leak
+	if self.confirmConnection then
+		self.confirmConnection:Disconnect()
+		self.confirmConnection = nil
+	end
+	
+	-- Update confirm handler for switch action
+	self.confirmConnection = modal.confirmBtn.MouseButton1Click:Connect(function()
+		self:hidePathModal(function()
+			self:startPath(newPath.id)
+		end)
+	end)
+
+	-- Show modal with animation
+	modal.closeArea.Visible = true
+	modal.closeArea.BackgroundTransparency = 1
+	modal.shell.Position = UDim2.new(0.5, 0, 0.5, 40)
+	modal.shell.BackgroundTransparency = 0.3
+	modal.shadow.Position = UDim2.new(0.5, 5, 0.5, 45)
+	modal.shadow.BackgroundTransparency = 1
+	
+	-- Animate in
+	UI.tween(modal.closeArea, TweenInfo.new(0.2), {
+		BackgroundTransparency = 0.35
+	})
+	UI.tween(modal.shell, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		Position = UDim2.fromScale(0.5, 0.5),
+		BackgroundTransparency = 0
+	})
+	UI.tween(modal.shadow, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		Position = UDim2.new(0.5, 5, 0.5, 5),
+		BackgroundTransparency = 0.65
+	})
 end
 
 function StoryPathsScreen:showPathModal(path)
@@ -2088,6 +2443,29 @@ function StoryPathsScreen:startPath(pathId)
 			return
 		end
 		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Animate and scroll after successful path start
+		-- User bug: "ISNT RLLY LIKE ANY LIKE INDICATING IT STARTED"
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if result.success then
+			-- Update the player state with new active path
+			if self.playerState then
+				self.playerState.ActivePath = pathId
+			end
+			
+			-- Animate the info bar chip to show the change
+			self:updateInfoBar(true) -- true = animate
+			
+			-- Scroll to top after modal is dismissed to show active path
+			task.delay(0.3, function()
+				if self.contentScroll then
+					UI.tween(self.contentScroll, TweenInfo.new(0.3, Enum.EasingStyle.Quad), {
+						CanvasPosition = Vector2.new(0, 0)
+					})
+				end
+			end)
+		end
+		
 		self:showResult(result.success, result.message, result.success and "Started!" or "Failed")
 	else
 		logWarn("Server returned nil!")
@@ -2134,6 +2512,26 @@ function StoryPathsScreen:showResult(success, message, emoji)
 	local shellColor = success and C.Green or C.Red
 	local shellStroke = success and C.GreenDark or C.RedDark
 	local pale = success and C.GreenPale or C.RedPale
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Better result modal for path start confirmation
+	-- User bug: "ISNT RLLY LIKE ANY LIKE INDICATING IT STARTED"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isPathStarted = emoji == "Started!"
+	local title = success and "Path Progress!" or "Uh oh..."
+	local buttonText = success and "📖 Continue" or "😔 Okay..."
+	
+	-- Special handling for path started
+	if isPathStarted and success then
+		title = "🎉 Path Started!"
+		buttonText = "🚀 Let's Go!"
+		-- Use the selected path's color if available
+		if self.selectedPath then
+			shellColor = self.selectedPath.color
+			shellStroke = self.selectedPath.colorDark
+			pale = self.selectedPath.colorPale
+		end
+	end
 
 	self.resultModal.shell.BackgroundColor3 = shellColor
 	self.resultModal.shellStroke.Color = shellStroke
@@ -2154,12 +2552,24 @@ function StoryPathsScreen:showResult(success, message, emoji)
 	end
 	self.resultModal.emojiLabel.Text = displayEmoji
 	
-	-- CRITICAL UI FIX: More descriptive titles
-	self.resultModal.titleLabel.Text = success and "Path Progress!" or "Uh oh..."
-	self.resultModal.titleLabel.TextColor3 = success and C.GreenDark or C.RedDark
-	self.resultModal.messageLabel.Text = message or (success and "Your story advances!" or "Something went wrong...")
+	-- CRITICAL UI FIX: More descriptive titles and messages
+	self.resultModal.titleLabel.Text = title
+	self.resultModal.titleLabel.TextColor3 = success and (self.selectedPath and self.selectedPath.colorDark or C.GreenDark) or C.RedDark
+	
+	-- Enhanced message for path started
+	local displayMessage = message
+	if isPathStarted and success and self.selectedPath then
+		displayMessage = "You've started the " .. self.selectedPath.name .. " path!\n\nUse the Actions button to progress through stages and advance your story."
+	end
+	self.resultModal.messageLabel.Text = displayMessage or (success and "Your story advances!" or "Something went wrong...")
+	
 	self.resultModal.okButton.BackgroundColor3 = shellColor
-	self.resultModal.okButton.Text = success and "📖 Continue" or "😔 Okay..."
+	self.resultModal.okButton.Text = buttonText
+	
+	-- Update button shadow color to match
+	if self.resultModal.okBtnShadow then
+		self.resultModal.okBtnShadow.BackgroundColor3 = shellStroke
+	end
 
 	-- Use custom show method if available
 	if self.resultModal.show then

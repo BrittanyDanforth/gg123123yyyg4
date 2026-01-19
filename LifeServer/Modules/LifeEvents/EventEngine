@@ -228,6 +228,7 @@ local function applyRoyaltyEffect(state, royaltyEffect)
 	end
 	
 	-- CRITICAL FIX #92: Handle becoming monarch
+	-- CRITICAL FIX: Also update title to monarch title (King/Queen/etc.)
 	if royaltyEffect.becomeMonarch then
 		royalState.isMonarch = true
 		royalState.lineOfSuccession = 0
@@ -235,6 +236,29 @@ local function applyRoyaltyEffect(state, royaltyEffect)
 		state.Flags = state.Flags or {}
 		state.Flags.is_monarch = true
 		state.Flags.became_monarch = true
+		state.Flags.crowned = true
+		
+		-- CRITICAL FIX: Update royal title to monarch title!
+		-- User complaint: "I BECAME MONARCH BUT STILL SAYS PRINCE"
+		local gender = (state.Gender or "Male"):lower()
+		local countryId = royalState.country or "uk"
+		local monarchTitles = {
+			uk = { male = "King", female = "Queen" },
+			japan = { male = "Emperor", female = "Empress" },
+			monaco = { male = "Sovereign Prince", female = "Sovereign Princess" },
+			spain = { male = "King", female = "Queen" },
+			sweden = { male = "King", female = "Queen" },
+			thailand = { male = "King", female = "Queen" },
+			qatar = { male = "Emir", female = "Emira" },
+			brunei = { male = "Sultan", female = "Sultana" },
+			netherlands = { male = "King", female = "Queen" },
+			belgium = { male = "King", female = "Queen" },
+			norway = { male = "King", female = "Queen" },
+			denmark = { male = "King", female = "Queen" },
+			saudi = { male = "King", female = "Queen" },
+		}
+		local titles = monarchTitles[countryId] or monarchTitles.uk
+		royalState.title = (gender == "male") and titles.male or titles.female
 	end
 	
 	-- CRITICAL FIX #99: Handle coronation
