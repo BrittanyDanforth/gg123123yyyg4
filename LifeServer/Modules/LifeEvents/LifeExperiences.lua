@@ -767,6 +767,7 @@ LifeExperiences.events = {
 				feedText = "Eating humble pie...",
 				onResolve = function(state)
 					local roll = math.random()
+					state.Flags = state.Flags or {} -- CRITICAL FIX: Nil check before flag access
 					if roll < 0.4 then
 						state:ModifyStat("Happiness", 8)
 						state.Flags.made_amends = true
@@ -802,6 +803,7 @@ LifeExperiences.events = {
 				eligibility = function(state) return (state.Money or 0) >= 1000, "💸 Need $1,000 to make amends" end,
 				onResolve = function(state)
 					state:ModifyStat("Happiness", 5)
+					state.Flags = state.Flags or {} -- CRITICAL FIX: Nil check before flag access
 					state.Flags.betrayed_friend = nil
 					state:AddFeed("😤 It cost you, but you've made amends. Debt settled.")
 				end,
