@@ -2828,6 +2828,454 @@ JobSpecificEvents.events = {
 			},
 		},
 	},
+	
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- CYBER SECURITY EVENTS
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "cyber_breach_alert",
+		title = "🔒 Security Breach!",
+		emoji = "🔒",
+		text = "Your monitoring detected suspicious activity. Someone's trying to infiltrate the network!",
+		question = "How do you respond?",
+		minAge = 20, maxAge = 65, baseChance = 0.6, cooldown = 3,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local t = (state.CurrentJob.title or ""):lower()
+			return t:find("cyber") or t:find("security") or t:find("infosec")
+		end,
+		stage = STAGE, ageBand = "working_age", category = "career_tech",
+		choices = {
+			{ text = "Isolate systems immediately", effects = {}, feedText = "Quarantining...",
+				onResolve = function(state)
+					if math.random() < 0.55 then
+						state:ModifyStat("Happiness", 15); state:ModifyStat("Smarts", 5)
+						state.Money = (state.Money or 0) + math.random(2000, 5000)
+						state:AddFeed("🔒 BREACH CONTAINED! Saved millions!")
+					else state:ModifyStat("Happiness", -10); state:AddFeed("🔒 Wrong systems! Attack continued elsewhere!") end
+				end },
+			{ text = "Trace the attacker", effects = { Smarts = 4 }, feedText = "Running forensics..." },
+			{ text = "Escalate to team", effects = { Happiness = 2 }, feedText = "Following protocol." },
+		},
+	},
+	{
+		id = "cyber_phishing",
+		title = "🎣 Phishing Attack",
+		emoji = "🎣",
+		text = "Employees clicked suspicious email links!",
+		question = "How do you handle it?",
+		minAge = 20, maxAge = 65, baseChance = 0.55, cooldown = 4,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local t = (state.CurrentJob.title or ""):lower()
+			return t:find("cyber") or t:find("security") or t:find("it ")
+		end,
+		stage = STAGE, ageBand = "working_age", category = "career_tech",
+		choices = {
+			{ text = "Force company-wide password reset", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.65 then state:ModifyStat("Happiness", 10); state:AddFeed("🎣 Crisis averted!")
+					else state:ModifyStat("Happiness", -5); state:AddFeed("🎣 Executives complained.") end
+				end },
+			{ text = "Analyze the attack", effects = { Smarts = 5 }, feedText = "Dissecting vectors..." },
+			{ text = "Send warning to staff", effects = { Happiness = 3 }, feedText = "Alert sent." },
+		},
+	},
+	{
+		id = "cyber_ransomware",
+		title = "💀 Ransomware Crisis!",
+		emoji = "💀",
+		text = "Ransomware encrypted everything! Attackers want $500K!",
+		question = "What's your recommendation?",
+		minAge = 22, maxAge = 65, baseChance = 0.4, cooldown = 6, oneTime = true,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local t = (state.CurrentJob.title or ""):lower()
+			return t:find("cyber") or t:find("security") or t:find("infosec")
+		end,
+		stage = STAGE, ageBand = "working_age", category = "career_tech",
+		choices = {
+			{ text = "Restore from backups", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.50 then
+						state:ModifyStat("Happiness", 25); state:ModifyStat("Smarts", 10)
+						state.Money = (state.Money or 0) + math.random(10000, 25000)
+						state:AddFeed("💀 HERO! Full recovery from backups!")
+					else state:ModifyStat("Happiness", -15); state:AddFeed("💀 Backups also encrypted!") end
+				end },
+			{ text = "Negotiate", effects = { Happiness = -5 }, feedText = "Risky..." },
+			{ text = "Call FBI", effects = { Happiness = 2 }, feedText = "Bringing in the feds." },
+		},
+	},
+	
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- GROCERY BAGGER EVENTS
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "grocery_speed_challenge",
+		title = "🛒 Bagging Contest!",
+		emoji = "🛒",
+		text = "Store's having a bagging speed competition!",
+		question = "Do you compete?",
+		minAge = 14, maxAge = 25, baseChance = 0.5, cooldown = 4,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local t = (state.CurrentJob.title or ""):lower()
+			return t:find("bagger") or t:find("grocery") or t:find("cashier")
+		end,
+		stage = STAGE, ageBand = "teen", category = "career_service",
+		choices = {
+			{ text = "Go for the win!", effects = {},
+				onResolve = function(state)
+					local r = math.random()
+					if r < 0.40 then state:ModifyStat("Happiness", 15); state.Money = (state.Money or 0) + 100; state:AddFeed("🛒 YOU WON!")
+					elseif r < 0.75 then state:ModifyStat("Happiness", 5); state:AddFeed("🛒 Second place!")
+					else state:ModifyStat("Happiness", -3); state:AddFeed("🛒 Last. Broke some eggs.") end
+				end },
+			{ text = "Pace myself", effects = { Happiness = 3 }, feedText = "Accuracy over speed." },
+			{ text = "Skip it", effects = {}, feedText = "Not my thing." },
+		},
+	},
+	{
+		id = "grocery_spill",
+		title = "🧹 Aisle Cleanup!",
+		emoji = "🧹",
+		text = "Pickles shattered! Glass and juice everywhere!",
+		question = "How do you handle it?",
+		minAge = 14, maxAge = 25, baseChance = 0.55, cooldown = 3,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local t = (state.CurrentJob.title or ""):lower()
+			return t:find("bagger") or t:find("grocery") or t:find("stock")
+		end,
+		stage = STAGE, ageBand = "teen", category = "career_service",
+		choices = {
+			{ text = "Clean it fast", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.70 then state:ModifyStat("Happiness", 5); state:AddFeed("🧹 Manager impressed!")
+					else state:AddFeed("🧹 That smell won't go away...") end
+				end },
+			{ text = "Page someone else", effects = { Happiness = -2 }, feedText = "Not your problem." },
+			{ text = "Block aisle, take time", effects = { Happiness = -2 }, feedText = "Slow approach." },
+		},
+	},
+	{
+		id = "grocery_cart_rain",
+		title = "🛒 Cart Duty in Rain!",
+		emoji = "🛒",
+		text = "Cart duty but it's pouring rain!",
+		question = "How do you handle it?",
+		minAge = 14, maxAge = 22, baseChance = 0.5, cooldown = 3,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local t = (state.CurrentJob.title or ""):lower()
+			return t:find("bagger") or t:find("grocery") or t:find("courtesy")
+		end,
+		stage = STAGE, ageBand = "teen", category = "career_service",
+		choices = {
+			{ text = "Power through!", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.60 then state:ModifyStat("Happiness", 8); state:ModifyStat("Health", -2); state:AddFeed("🛒 Got an early break!")
+					else state:ModifyStat("Health", -5); state:AddFeed("🛒 Soaked and sneezing.") end
+				end },
+			{ text = "Wait for rain to stop", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.50 then state:ModifyStat("Happiness", 3); state:AddFeed("🛒 Rain stopped!")
+					else state:ModifyStat("Happiness", -5); state:AddFeed("🛒 Manager caught you waiting!") end
+				end },
+			{ text = "Ask for umbrella cart", effects = { Happiness = 2 }, feedText = "Smart." },
+		},
+	},
+	{
+		id = "grocery_tip",
+		title = "💵 Customer Tip!",
+		emoji = "💵",
+		text = "Elderly customer wants to tip you $20!",
+		question = "Accept it?",
+		minAge = 14, maxAge = 25, baseChance = 0.45, cooldown = 4,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local t = (state.CurrentJob.title or ""):lower()
+			return t:find("bagger") or t:find("grocery")
+		end,
+		stage = STAGE, ageBand = "teen", category = "career_service",
+		choices = {
+			{ text = "Accept gratefully", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.80 then state.Money = (state.Money or 0) + 20; state:ModifyStat("Happiness", 10); state:AddFeed("💵 $20 tip!")
+					else state:ModifyStat("Happiness", -10); state:AddFeed("💵 Manager saw - against policy!") end
+				end },
+			{ text = "Politely decline", effects = { Happiness = 5 }, feedText = "Just doing my job." },
+			{ text = "Donate to charity", effects = { Happiness = 8 }, feedText = "Feel-good vibes." },
+		},
+	},
+	
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- MOVIE USHER EVENTS
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "usher_phone",
+		title = "📱 Phone Troublemaker",
+		emoji = "📱",
+		text = "Someone won't stop using their phone in the theater!",
+		question = "How do you handle it?",
+		minAge = 16, maxAge = 28, baseChance = 0.55, cooldown = 3,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local t = (state.CurrentJob.title or ""):lower()
+			return t:find("usher") or t:find("theater") or t:find("cinema")
+		end,
+		stage = STAGE, ageBand = "teen", category = "career_service",
+		choices = {
+			{ text = "Ask politely to put away", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.65 then state:ModifyStat("Happiness", 5); state:AddFeed("📱 They apologized!")
+					else state:ModifyStat("Happiness", -5); state:AddFeed("📱 They argued. Manager involved.") end
+				end },
+			{ text = "One warning then kick out", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.50 then state:ModifyStat("Happiness", 8); state:AddFeed("📱 Crowd applauded!")
+					else state:ModifyStat("Happiness", -8); state:AddFeed("📱 They made a scene.") end
+				end },
+			{ text = "Flashlight signal", effects = { Happiness = 3 }, feedText = "Universal hint." },
+		},
+	},
+	{
+		id = "usher_premiere",
+		title = "🌟 Premiere Night!",
+		emoji = "🌟",
+		text = "Opening night of the biggest movie! Theater is PACKED!",
+		question = "How do you handle it?",
+		minAge = 16, maxAge = 28, baseChance = 0.4, cooldown = 5,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local t = (state.CurrentJob.title or ""):lower()
+			return t:find("usher") or t:find("theater") or t:find("cinema")
+		end,
+		stage = STAGE, ageBand = "teen", category = "career_service",
+		choices = {
+			{ text = "Go above and beyond!", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.55 then state:ModifyStat("Happiness", 15); state.Money = (state.Money or 0) + 75; state:AddFeed("🌟 Tips and overtime!")
+					else state:ModifyStat("Happiness", 5); state:AddFeed("🌟 Exhausting but fans loved it!") end
+				end },
+			{ text = "Just survive", effects = { Happiness = -3 }, feedText = "So many people..." },
+			{ text = "Sneak peeks of movie", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.60 then state:ModifyStat("Happiness", 10); state:AddFeed("🌟 Saw the whole movie in chunks!")
+					else state:ModifyStat("Happiness", -8); state:AddFeed("🌟 Manager caught you!") end
+				end },
+		},
+	},
+	{
+		id = "usher_wallet",
+		title = "💳 Found Wallet",
+		emoji = "💳",
+		text = "Found a wallet with $200 cash while cleaning!",
+		question = "What do you do?",
+		minAge = 16, maxAge = 28, baseChance = 0.4, cooldown = 5, oneTime = true,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local t = (state.CurrentJob.title or ""):lower()
+			return t:find("usher") or t:find("theater") or t:find("cinema")
+		end,
+		stage = STAGE, ageBand = "teen", category = "career_service",
+		choices = {
+			{ text = "Turn in to lost and found", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.60 then state:ModifyStat("Happiness", 15); state.Money = (state.Money or 0) + 30; state:AddFeed("💳 Owner gave reward!")
+					else state:ModifyStat("Happiness", 8); state:AddFeed("💳 Never claimed. Conscience clear.") end
+				end },
+			{ text = "Keep the cash", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.40 then state.Money = (state.Money or 0) + 200; state:AddFeed("💳 $200 richer...")
+					else state:ModifyStat("Happiness", -20); state:AddFeed("💳 Cameras caught you! FIRED!") end
+				end },
+			{ text = "Find owner yourself", effects = { Happiness = 5 }, feedText = "Using the ID." },
+		},
+	},
+	{
+		id = "usher_popcorn",
+		title = "🍿 Popcorn Disaster",
+		emoji = "🍿",
+		text = "Kid knocked over giant popcorn bucket!",
+		question = "How to clean?",
+		minAge = 16, maxAge = 25, baseChance = 0.5, cooldown = 3,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local t = (state.CurrentJob.title or ""):lower()
+			return t:find("usher") or t:find("theater") or t:find("cinema")
+		end,
+		stage = STAGE, ageBand = "teen", category = "career_service",
+		choices = {
+			{ text = "Silent ninja cleanup", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.70 then state:ModifyStat("Happiness", 5); state:AddFeed("🍿 Nobody noticed!")
+					else state:AddFeed("🍿 CRUNCH echoed everywhere.") end
+				end },
+			{ text = "Get parents to help", effects = { Happiness = 3 }, feedText = "Their mess." },
+			{ text = "Wait til after movie", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.50 then state:AddFeed("🍿 Easier with lights on.")
+					else state:ModifyStat("Happiness", -5); state:AddFeed("🍿 Someone slipped!") end
+				end },
+		},
+	},
+	
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- HOTEL RECEPTIONIST EVENTS
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "hotel_vip",
+		title = "⭐ VIP Guest!",
+		emoji = "⭐",
+		text = "Celebrity checking in under fake name!",
+		question = "How do you handle it?",
+		minAge = 18, maxAge = 45, baseChance = 0.4, cooldown = 5,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local t = (state.CurrentJob.title or ""):lower()
+			return t:find("receptionist") or t:find("front desk") or t:find("hotel") or t:find("concierge")
+		end,
+		stage = STAGE, ageBand = "working_age", category = "career_service",
+		choices = {
+			{ text = "Complete discretion", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.65 then state:ModifyStat("Happiness", 15); state.Money = (state.Money or 0) + 200; state:AddFeed("⭐ Big tip for being pro!")
+					else state:ModifyStat("Happiness", 8); state:AddFeed("⭐ They appreciated it!") end
+				end },
+			{ text = "Ask for autograph", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.40 then state:ModifyStat("Happiness", 12); state:AddFeed("⭐ Got it! They were nice!")
+					else state:ModifyStat("Happiness", -10); state:AddFeed("⭐ They were annoyed.") end
+				end },
+			{ text = "Tip off paparazzi", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.25 then state.Money = (state.Money or 0) + 1000; state:AddFeed("⭐ Payday!")
+					else state:ModifyStat("Happiness", -25); state:AddFeed("⭐ FIRED! Privacy breach traced to you!") end
+				end },
+		},
+	},
+	{
+		id = "hotel_overbook",
+		title = "😰 Overbooking Crisis!",
+		emoji = "😰",
+		text = "Hotel overbooked! Angry family has no room!",
+		question = "How do you handle it?",
+		minAge = 18, maxAge = 50, baseChance = 0.5, cooldown = 4,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local t = (state.CurrentJob.title or ""):lower()
+			return t:find("receptionist") or t:find("front desk") or t:find("hotel")
+		end,
+		stage = STAGE, ageBand = "working_age", category = "career_service",
+		choices = {
+			{ text = "Free upgrade!", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.70 then state:ModifyStat("Happiness", 12); state:AddFeed("😰 Glowing review!")
+					else state:ModifyStat("Happiness", 3); state:AddFeed("😰 Still complained to corporate.") end
+				end },
+			{ text = "Book nearby hotel on us", effects = { Happiness = 5 }, feedText = "Making it right." },
+			{ text = "Blame the computer", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.40 then state:AddFeed("😰 They bought it.")
+					else state:ModifyStat("Happiness", -8); state:AddFeed("😰 They demanded the manager!") end
+				end },
+		},
+	},
+	{
+		id = "hotel_proposal",
+		title = "💍 Proposal Setup!",
+		emoji = "💍",
+		text = "Guest needs help setting up romantic proposal!",
+		question = "How do you help?",
+		minAge = 18, maxAge = 45, baseChance = 0.45, cooldown = 5,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local t = (state.CurrentJob.title or ""):lower()
+			return t:find("receptionist") or t:find("front desk") or t:find("hotel") or t:find("concierge")
+		end,
+		stage = STAGE, ageBand = "working_age", category = "career_service",
+		choices = {
+			{ text = "Go all out - candles, champagne!", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.75 then state:ModifyStat("Happiness", 20); state.Money = (state.Money or 0) + 200; state:AddFeed("💍 SHE SAID YES! Huge tip!")
+					else state:ModifyStat("Happiness", -5); state:AddFeed("💍 She said no. Awkward.") end
+				end },
+			{ text = "Basic rose petals", effects = { Happiness = 8 }, feedText = "Simple but sweet." },
+			{ text = "Just give directions", effects = { Happiness = 2 }, feedText = "Not really your job." },
+		},
+	},
+	{
+		id = "hotel_emergency",
+		title = "🌙 Night Emergency!",
+		emoji = "🌙",
+		text = "3 AM - guest reports medical emergency!",
+		question = "What do you do?",
+		minAge = 18, maxAge = 55, baseChance = 0.4, cooldown = 5, oneTime = true,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local t = (state.CurrentJob.title or ""):lower()
+			return t:find("receptionist") or t:find("front desk") or t:find("hotel")
+		end,
+		stage = STAGE, ageBand = "working_age", category = "career_service",
+		choices = {
+			{ text = "Call 911 immediately!", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.60 then state:ModifyStat("Happiness", 20); state:ModifyStat("Smarts", 5); state:AddFeed("🌙 Saved their life! Hero!")
+					else state:ModifyStat("Happiness", -5); state:AddFeed("🌙 False alarm. Better safe.") end
+				end },
+			{ text = "Check it out first", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.50 then state:ModifyStat("Happiness", 8); state:AddFeed("🌙 Just needed first aid!")
+					else state:ModifyStat("Happiness", -15); state:AddFeed("🌙 Should've called 911 first!") end
+				end },
+			{ text = "Wake the manager", effects = { Happiness = -3 }, feedText = "Above my paygrade." },
+		},
+	},
+	{
+		id = "hotel_suspicious",
+		title = "🕵️ Suspicious Guest",
+		emoji = "🕵️",
+		text = "Guest paying cash, no ID, wants room far from cameras...",
+		question = "What do you do?",
+		minAge = 18, maxAge = 55, baseChance = 0.4, cooldown = 5, oneTime = true,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local t = (state.CurrentJob.title or ""):lower()
+			return t:find("receptionist") or t:find("front desk") or t:find("hotel")
+		end,
+		stage = STAGE, ageBand = "working_age", category = "career_service",
+		choices = {
+			{ text = "Refuse - trust your gut", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.50 then state:ModifyStat("Happiness", 15); state:AddFeed("🕵️ Was a fugitive! Police thanked you!")
+					else state:ModifyStat("Happiness", -5); state:AddFeed("🕵️ Just a paranoid PI. Oops.") end
+				end },
+			{ text = "Alert security quietly", effects = { Happiness = 5, Smarts = 3 }, feedText = "Safe choice." },
+			{ text = "Proceed normally", effects = {},
+				onResolve = function(state)
+					if math.random() < 0.70 then state:AddFeed("🕵️ Checked out fine.")
+					else state:ModifyStat("Happiness", -12); state:AddFeed("🕵️ Police came asking questions!") end
+				end },
+		},
+	},
 }
 
 return JobSpecificEvents

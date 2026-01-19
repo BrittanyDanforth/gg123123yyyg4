@@ -4057,20 +4057,24 @@ function RoyaltyEvents.processYearlyRoyalUpdates(lifeState)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Succession advancement was TOO SLOW (only 5% per year!)
-	-- User complaint: "IM ROYALTY BUT NEVER BECOME KING STUCK AT #4 FOR 30 YEARS"
-	-- Increased chance to move up, especially for close heirs
+	-- CRITICAL FIX: Improved succession advancement for better gameplay!
+	-- User complaint: "progression into king/prince is pretty buggy"
+	-- Increased chances significantly so players don't wait decades
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if not royalState.isMonarch and royalState.lineOfSuccession > 1 then
-		-- Increased chance of moving up - closer to throne = higher chance
-		local advanceChance = 5 -- base chance
+		-- IMPROVED: Much higher chances to move up!
+		local advanceChance = 8 -- base chance (was 5)
 		if royalState.lineOfSuccession == 2 then
-			advanceChance = 15 -- 2nd in line has 15% chance (someone ahead dies/abdicates)
+			advanceChance = 25 -- 2nd in line has 25% chance (was 15) - fast path to crown!
 		elseif royalState.lineOfSuccession == 3 then
-			advanceChance = 12 -- 3rd in line has 12% chance
+			advanceChance = 18 -- 3rd in line has 18% chance (was 12)
 		elseif royalState.lineOfSuccession <= 5 then
-			advanceChance = 10 -- 4th-5th has 10% chance
+			advanceChance = 14 -- 4th-5th has 14% chance (was 10)
 		end
+		
+		-- BONUS: Older heirs advance faster (older siblings more likely to pass/abdicate)
+		if age >= 40 then advanceChance = advanceChance + 5 end
+		if age >= 50 then advanceChance = advanceChance + 5 end
 		
 		if math.random(100) <= advanceChance then
 			local oldLine = royalState.lineOfSuccession
@@ -4078,56 +4082,87 @@ function RoyaltyEvents.processYearlyRoyalUpdates(lifeState)
 			-- CRITICAL FIX #29: Update title after succession change
 			RoyaltyEvents.updateRoyalTitle(lifeState)
 			
-			local reason = ""
-			if math.random(100) <= 50 then
-				reason = " The royal above you has passed away."
-			else
-				reason = " A succession change has occurred."
-			end
+			-- Varied reasons for succession
+			local reasons = {
+				" Your older sibling has passed away unexpectedly.",
+				" The royal ahead of you renounced their claim.",
+				" A succession scandal removed the heir before you.",
+				" Your sibling has abdicated their position in line.",
+				" The previous heir married a commoner and lost their place.",
+				" A constitutional change altered the line of succession.",
+			}
+			local reason = reasons[math.random(#reasons)]
 			
 			table.insert(events, {
 				type = "succession",
-				message = string.format("You moved up to #%d in line for the throne!%s You are now %s.", royalState.lineOfSuccession, reason, royalState.title),
+				message = string.format("👑 You moved up to #%d in line for the throne!%s You are now %s.", royalState.lineOfSuccession, reason, royalState.title),
 			})
 		end
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Coronation requires ACTUAL parent monarch death!
-	-- User complaint: "IT SAYS BECOMING RULER BUT MY PARENT HASNT DIED"
-	-- Changed: Only set throne_ready when parent monarch actually dies
-	-- Monarch death now requires age-based probability with actual death event
+	-- CRITICAL FIX: Improved coronation timing for better gameplay!
+	-- User complaint: "progression into king/prince is pretty buggy"
+	-- Problem: Parent death chances were TOO LOW (3% at 60+, waiting 30+ years)
+	-- Solution: Increased chances AND added abdication possibility
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if not royalState.isMonarch and royalState.lineOfSuccession == 1 and age >= 21 then
 		-- Get parent monarch's estimated age (player age + ~25-30 years)
 		local parentMonarchAge = age + (royalState.parentAgeGap or 28)
 		
-		-- Check if monarch parent could pass away based on realistic age
-		-- Parents typically shouldn't die before age 60, increases after
+		-- IMPROVED: Higher chances for better gameplay experience!
+		-- Still realistic, but won't make players wait 40+ years
 		local deathChance = 0
-		if parentMonarchAge >= 90 then
-			deathChance = 40 -- High chance at 90+
-		elseif parentMonarchAge >= 80 then
-			deathChance = 20 -- Moderate chance at 80+
-		elseif parentMonarchAge >= 70 then
-			deathChance = 8  -- Lower chance at 70+
-		elseif parentMonarchAge >= 60 then
-			deathChance = 3  -- Small chance at 60+
-		end
-		-- Note: No chance below 60 - parents should live reasonably long
+		local abdicationChance = 0  -- New: parent can abdicate too!
 		
+		if parentMonarchAge >= 95 then
+			deathChance = 70 -- Very high at 95+
+		elseif parentMonarchAge >= 90 then
+			deathChance = 50 -- High at 90+
+			abdicationChance = 10  -- May choose to abdicate
+		elseif parentMonarchAge >= 85 then
+			deathChance = 35 -- Moderate-high at 85+
+			abdicationChance = 15  -- More likely to abdicate
+		elseif parentMonarchAge >= 80 then
+			deathChance = 25 -- Moderate at 80+
+			abdicationChance = 10
+		elseif parentMonarchAge >= 75 then
+			deathChance = 15 -- Decent chance at 75+
+			abdicationChance = 8
+		elseif parentMonarchAge >= 70 then
+			deathChance = 10 -- Some chance at 70+
+			abdicationChance = 5
+		elseif parentMonarchAge >= 65 then
+			deathChance = 6  -- Small chance at 65+
+		elseif parentMonarchAge >= 60 then
+			deathChance = 3  -- Rare at 60+
+		end
+		
+		-- Check for death first
 		if deathChance > 0 and math.random(100) <= deathChance then
 			lifeState.Flags = lifeState.Flags or {}
 			lifeState.Flags.throne_ready = true
 			lifeState.Flags.is_heir = true
-			lifeState.Flags.parent_monarch_deceased = true -- Mark parent as deceased!
-			royalState.parentMonarchDeceased = true -- Track in royal state
+			lifeState.Flags.parent_monarch_deceased = true
+			royalState.parentMonarchDeceased = true
 			table.insert(events, {
 				type = "monarch_death",
 				message = "👑 The monarch has passed away. You are now heir to the throne and coronation awaits!",
 			})
-		elseif parentMonarchAge >= 75 and not lifeState.Flags.monarch_health_warned and math.random(100) <= 15 then
-			-- Warning about declining health (no coronation yet)
+		-- Check for abdication (alternative path!)
+		elseif abdicationChance > 0 and not lifeState.Flags.parent_abdicated and math.random(100) <= abdicationChance then
+			lifeState.Flags = lifeState.Flags or {}
+			lifeState.Flags.throne_ready = true
+			lifeState.Flags.is_heir = true
+			lifeState.Flags.parent_abdicated = true
+			lifeState.Flags.parent_monarch_deceased = true  -- Flag for coronation eligibility
+			royalState.parentMonarchDeceased = true
+			table.insert(events, {
+				type = "monarch_abdication",
+				message = "👑 The monarch has decided to abdicate! They have chosen to step down and pass the crown to you. Your coronation awaits!",
+			})
+		-- Health warning (teaser)
+		elseif parentMonarchAge >= 70 and not lifeState.Flags.monarch_health_warned and math.random(100) <= 20 then
 			lifeState.Flags = lifeState.Flags or {}
 			lifeState.Flags.monarch_health_warned = true
 			table.insert(events, {
