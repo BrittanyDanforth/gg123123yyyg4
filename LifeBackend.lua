@@ -14752,13 +14752,24 @@ end
 -- Replaces placeholders like {{PARTNER_NAME}}, {{PLAYER_NAME}}, {{AGE}}, etc.
 -- ============================================================================
 function LifeBackend:replaceTextVariables(text, state)
-	if not text or type(text) ~= "string" then
-		return text
-	end
-	
 	-- CRITICAL FIX: Handle nil state to prevent crashes
 	if not state then
-		return text
+		return text or ""
+	end
+	
+	-- CRITICAL FIX: Handle function-based text (events use text = function(state) for dynamic content)
+	if type(text) == "function" then
+		local success, result = pcall(text, state)
+		if success and type(result) == "string" then
+			text = result
+		else
+			warn("[LifeBackend] Failed to evaluate text function:", result)
+			return ""
+		end
+	end
+	
+	if not text or type(text) ~= "string" then
+		return text or ""
 	end
 	
 	local result = text
