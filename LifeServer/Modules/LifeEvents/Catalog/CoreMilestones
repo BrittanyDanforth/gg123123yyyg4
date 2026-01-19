@@ -73,6 +73,8 @@ local events = {
 		minAge = 5,
 		maxAge = 6,
 		oneTime = true,
+		-- CRITICAL FIX #ROYAL-BLOCK-12: Royals have private palace education!
+		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true },
 		choices = {
 			{
 				index = 1,
@@ -127,6 +129,8 @@ local events = {
 		minAge = 7,
 		maxAge = 10,
 		oneTime = true,
+		-- CRITICAL FIX #ROYAL-BLOCK-7: Royals learn to ride in palace grounds!
+		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true },
 	choices = {
 		{
 			index = 1,

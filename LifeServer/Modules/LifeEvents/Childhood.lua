@@ -77,6 +77,8 @@ Childhood.events = {
 		oneTime = true,
 		priority = "high",
 		isMilestone = true,
+		-- CRITICAL FIX #ROYAL-BLOCK-1: Royals have their own palace first steps event!
+		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true },
 
 		-- META
 		stage = STAGE,
@@ -110,6 +112,8 @@ Childhood.events = {
 	minAge = 2, maxAge = 3,
 	baseChance = 0.35, -- CRITICAL FIX: Reduced from 0.8 to prevent spam
 	cooldown = 5, -- CRITICAL FIX: Increased to prevent spam
+	-- CRITICAL FIX #ROYAL-BLOCK-9: Royals have their own tantrum event in the palace!
+	blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true },
 
 		-- META
 		stage = STAGE,
@@ -144,6 +148,8 @@ Childhood.events = {
 		minAge = 3, maxAge = 4,
 		oneTime = true,
 		priority = "high",
+		-- CRITICAL FIX #ROYAL-BLOCK-10: Royals have private palace tutors, not preschool!
+		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true },
 
 		-- META
 		stage = STAGE,
@@ -248,6 +254,8 @@ Childhood.events = {
 		minAge = 5, maxAge = 7,
 		oneTime = true,
 		isMilestone = true,
+		-- CRITICAL FIX #ROYAL-BLOCK-2: Royals have their own fancy tooth fairy event!
+		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true },
 
 		-- META
 		stage = STAGE,
@@ -272,6 +280,8 @@ Childhood.events = {
 		minAge = 5, maxAge = 8,
 		oneTime = true,
 		isMilestone = true,
+		-- CRITICAL FIX #ROYAL-BLOCK-3: Royals learn to ride in palace gardens with staff!
+		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true },
 
 		-- META
 		stage = STAGE,
@@ -446,6 +456,8 @@ Childhood.events = {
 		minAge = 6, maxAge = 12,
 		oneTime = true,
 		isMilestone = true,
+		-- CRITICAL FIX #ROYAL-BLOCK-6: Royals have their own passion discovery event!
+		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true },
 
 		-- META
 		stage = STAGE,
@@ -1685,6 +1697,8 @@ Childhood.events = {
 		oneTime = true,
 		priority = "high",
 		isMilestone = true,
+		-- CRITICAL FIX #ROYAL-BLOCK-4: Royals have private tutors for reading!
+		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true },
 		
 		stage = STAGE,
 		ageBand = "early_childhood",
@@ -1773,6 +1787,8 @@ Childhood.events = {
 		oneTime = true,
 		priority = "high",
 		isMilestone = true,
+		-- CRITICAL FIX #ROYAL-BLOCK-11: Royals have palace education, not public kindergarten!
+		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true },
 		
 		stage = STAGE,
 		ageBand = "early_childhood",
@@ -1805,6 +1821,8 @@ Childhood.events = {
 		minAge = 2, maxAge = 4,
 		oneTime = true,
 		isMilestone = true,
+		-- CRITICAL FIX #ROYAL-BLOCK-5: Royals have nannies for this milestone!
+		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true },
 		
 		stage = STAGE,
 		ageBand = "baby_toddler",

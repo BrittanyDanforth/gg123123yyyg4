@@ -153,6 +153,8 @@ ProgressiveLifeEvents.events = {
 		minAge = 2, maxAge = 3,
 		oneTime = true,
 		isMilestone = true,
+		-- CRITICAL FIX #ROYAL-BLOCK-8: Royals have royal nannies for this!
+		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true },
 		category = "childhood",
 		tags = { "toddler", "milestone", "development" },
 		choices = {

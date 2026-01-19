@@ -2287,7 +2287,9 @@ local AgeMilestoneEvents = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	[0] = { 
 		-- Birth & first moments - 25+ options!
-		"royal_birth_announcement", "baby_first_smile", "baby_first_laugh", "newborn_checkup", 
+		-- CRITICAL FIX #ROYAL-STAGE-0: Royal events FIRST for ages 0!
+		"royal_birth_announcement", "royal_christening", "royal_nursery_life",
+		"baby_first_smile", "baby_first_laugh", "newborn_checkup", 
 		"first_photo", "naming_ceremony", "baby_personality_emerging", "baby_doctor_visit",
 		"baby_sleep_schedule", "baby_crawling", "baby_first_word", "baby_first_steps",
 		"baby_secret_power", "baby_celebrity_encounter", "baby_discovered_talent",
@@ -2297,6 +2299,8 @@ local AgeMilestoneEvents = {
 	},
 	[1] = { 
 		-- Age 1: Walking, talking, exploring - 30+ options!
+		-- CRITICAL FIX #ROYAL-STAGE-1: Royal events for age 1!
+		"royal_first_steps", "royal_potty_training", "royal_nursery_life",
 		"royal_christening", "first_words", "first_steps", "baby_first_food", "baby_teething_pain", 
 		"first_birthday", "walk_talk_milestone", "baby_discovered_talent", "baby_laugh_attack",
 		"baby_sibling_arrival", "baby_doctor_visit", "baby_sleep_schedule", "baby_crawling",
@@ -2309,6 +2313,8 @@ local AgeMilestoneEvents = {
 	},
 	[2] = { 
 		-- Age 2: Terrible twos, independence - 40+ options!
+		-- CRITICAL FIX #ROYAL-STAGE-2: Royal events for age 2!
+		"royal_potty_training", "royal_toddler_tantrum",
 		"toddler_potty_training", "toddler_tantrum", "toddler_language_explosion", "terrible_twos", 
 		"playground_adventure", "toddler_art_masterpiece", "toddler_big_choice", "toddler_picky_eater",
 		"toddler_favorite_toy", "toddler_separation_anxiety", "toddler_first_haircut", "toddler_potty_milestone",
@@ -2322,6 +2328,8 @@ local AgeMilestoneEvents = {
 	},
 	[3] = { 
 		-- Age 3: Preschool prep, imagination - 40+ options!
+		-- CRITICAL FIX #ROYAL-STAGE-3: Royal events for age 3!
+		"royal_learning_to_read", "royal_palace_exploration", "royal_toddler_tantrum",
 		"first_public_appearance", "preschool_start", "imaginary_friend", "toddler_fear_dark", 
 		"first_pet_encounter", "bedtime_stories", "princess_prince_phase", "toddler_imaginary_friend",
 		"toddler_sibling_moment", "toddler_learning_shapes", "toddler_playground_slide", "toddler_broken_toy",
@@ -2336,6 +2344,8 @@ local AgeMilestoneEvents = {
 	},
 	[4] = { 
 		-- Age 4: Pre-K, social skills - 40+ options!
+		-- CRITICAL FIX #ROYAL-STAGE-4: Royal events for age 4!
+		"royal_learning_to_read", "royal_palace_exploration", "royal_media_debut",
 		"toddler_curiosity_incident", "toddler_sibling_dynamics", "toddler_picky_eater", "first_playdate", 
 		"learning_colors", "hide_and_seek_champion", "child_superpower_discovery", "preschool_first_day",
 		"toddler_birthday_party", "classmate_birthday", "art_project", "lunchbox_disaster", "snack_time_drama",
@@ -2353,6 +2363,8 @@ local AgeMilestoneEvents = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	[5] = { 
 		-- Age 5: Kindergarten, new world - 45+ options!
+		-- CRITICAL FIX #ROYAL-STAGE-5: Royal events for age 5!
+		"royal_losing_tooth", "royal_first_bike", "royal_media_debut", "royal_palace_exploration",
 		"first_day_kindergarten", "royal_education_choice", "stage_transition_child", "child_reading_discovery", 
 		"lost_first_tooth", "first_homework", "making_friends", "child_adventure_call", "kindergarten_simple",
 		"first_day_anxiety", "losing_tooth", "learned_bike", "school_bully", "class_pet", "playground_accident",
@@ -2367,6 +2379,8 @@ local AgeMilestoneEvents = {
 	},
 	[6] = { 
 		-- Age 6: First grade, friendships - 45+ options!
+		-- CRITICAL FIX #ROYAL-STAGE-6: Royal events for age 6!
+		"royal_losing_tooth", "royal_first_bike", "royal_passion_discovery", "royal_education_choice",
 		"first_day_school", "first_best_friend", "child_show_and_tell", "child_music_lesson", "elementary_adventure", 
 		"learning_to_read", "playground_king", "premium_career_day_dream", "child_adventure_call", "school_lunch",
 		"class_project_partner", "sick_day_school", "homework_struggle", "recess_choices", "new_sibling_adjustment",
@@ -2381,6 +2395,8 @@ local AgeMilestoneEvents = {
 	},
 	[7] = { 
 		-- Age 7: Growing confidence - 45+ options!
+		-- CRITICAL FIX #ROYAL-STAGE-7: Royal events for age 7!
+		"royal_passion_discovery", "royal_first_bike", "royal_charity_visit",
 		"child_playground_adventure", "child_sports_tryout", "sports_talent_discovered", "child_allowance_lesson", 
 		"science_project", "first_crush_maybe", "school_play", "summer_reading", "premium_magic_wish", 
 		"child_superpower_discovery", "discovered_passion", "science_fair", "summer_camp", "pet_encounter",
@@ -2394,6 +2410,8 @@ local AgeMilestoneEvents = {
 	},
 	[8] = { 
 		-- Age 8: Independence growing - 45+ options!
+		-- CRITICAL FIX #ROYAL-STAGE-8: Royal events for age 8!
+		"royal_friends", "royal_charity_visit", "royal_passion_discovery", "royal_pony_lessons",
 		"learning_to_ride_bike", "child_video_games_discovery", "sports_first_competition", "child_summer_camp", 
 		"sleepover_first", "collector_hobby", "tree_climbing", "neighborhood_explorer", "premium_dream_big",
 		"learned_ride_scooter", "childhood_sports_tryout", "childhood_sleepover", "childhood_reading_discovery",

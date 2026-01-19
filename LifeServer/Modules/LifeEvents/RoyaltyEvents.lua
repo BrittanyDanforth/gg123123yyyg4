@@ -619,6 +619,401 @@ RoyaltyEvents.LifeEvents = {
 			},
 		},
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-BABY-1: Royal first steps in the palace!
+	-- Age 1 event - replaces normal first_steps for royalty
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_first_steps",
+		title = "👑 Royal First Steps",
+		emoji = "👶",
+		text = "In the grand halls of the palace, you take your very first steps! Royal nannies and palace staff gasp in delight as you wobble across the ornate carpet. The Queen Mother herself witnesses this momentous occasion!",
+		question = "How do you take your first royal steps?",
+		minAge = 0,
+		maxAge = 1,
+		isRoyalOnly = true,
+		isMilestone = true,
+		oneTime = true,
+		priority = "high",
+		eligibility = function(state) return isRoyal(state) end,
+		choices = {
+			{
+				text = "Walk towards the golden throne",
+				effects = { Happiness = 10 },
+				setFlags = { royal_first_steps = true, destined_ruler = true },
+				feed = "👑 You walked straight towards the throne! A born ruler!",
+			},
+			{
+				text = "Toddle to your royal nanny",
+				effects = { Happiness = 8 },
+				setFlags = { royal_first_steps = true, affectionate_royal = true },
+				feed = "👑 You walked to your loving nanny. The palace staff adored you!",
+			},
+			{
+				text = "Fall gracefully on the royal carpet",
+				effects = { Happiness = 5 },
+				setFlags = { royal_first_steps = true, determined_spirit = true },
+				feed = "👑 You fell, but got right back up! True royal determination!",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-BABY-2: Royal potty training with nannies!
+	-- Age 2 event - replaces normal potty_training for royalty
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_potty_training",
+		title = "👑 Royal Potty Milestone",
+		emoji = "🚽",
+		text = "Your team of royal nannies has been working with you on a very important milestone - using the royal potty! Even a prince or princess must learn this skill. The palace nursery has a special gold-trimmed training seat just for you!",
+		question = "How does your royal potty training go?",
+		minAge = 1,
+		maxAge = 2,
+		isRoyalOnly = true,
+		isMilestone = true,
+		oneTime = true,
+		eligibility = function(state) return isRoyal(state) end,
+		choices = {
+			{
+				text = "Master it quickly like a true royal",
+				effects = { Happiness = 8, Smarts = 3 },
+				setFlags = { royal_potty_trained = true, quick_learner = true, potty_trained = true },
+				feed = "👑 You mastered this milestone with royal grace! The nannies are impressed!",
+			},
+			{
+				text = "Take your time - royalty isn't rushed",
+				effects = { Happiness = 5 },
+				setFlags = { royal_potty_trained = true, patient_royal = true, potty_trained = true },
+				feed = "👑 In your own royal time, you achieved this milestone!",
+			},
+			{
+				text = "Have a few royal accidents",
+				effects = { Happiness = 2 },
+				setFlags = { royal_potty_trained = true, potty_trained = true },
+				feed = "👑 Even royals have accidents! The palace laundry understands.",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-BABY-3: Royal learning to read with private tutors!
+	-- Age 3-4 event - replaces normal learning_to_read for royalty
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_learning_to_read",
+		title = "👑 Royal Reading Lessons",
+		emoji = "📚",
+		text = "Your private tutor, a renowned scholar, begins teaching you to read in the palace library. Surrounded by ancient royal texts and first-edition books, you start your literacy journey. Learning to read is essential for a future monarch!",
+		question = "How do your royal reading lessons progress?",
+		minAge = 3,
+		maxAge = 4,
+		isRoyalOnly = true,
+		isMilestone = true,
+		oneTime = true,
+		priority = "high",
+		eligibility = function(state) return isRoyal(state) end,
+		choices = {
+			{
+				text = "Read ahead of schedule - natural scholar!",
+				effects = { Smarts = 10, Happiness = 8 },
+				setFlags = { royal_reader = true, can_read = true, advanced_reader = true, scholarly_royal = true },
+				feed = "👑 You're reading above your age level! Your tutors are amazed!",
+			},
+			{
+				text = "Learn at a steady royal pace",
+				effects = { Smarts = 6, Happiness = 5 },
+				setFlags = { royal_reader = true, can_read = true },
+				feed = "👑 You're progressing well with your reading. The library awaits!",
+			},
+			{
+				text = "Prefer picture books about royal history",
+				effects = { Smarts = 4, Happiness = 7 },
+				setFlags = { royal_reader = true, can_read = true, history_buff = true },
+				feed = "👑 You love the pictures of your royal ancestors! Reading will come!",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-BABY-4: Royal losing tooth - fancy tooth fairy!
+	-- Age 5-6 event - replaces normal losing_tooth for royalty
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_losing_tooth",
+		title = "👑 Royal Tooth Fairy Visit",
+		emoji = "🦷",
+		text = "Your first baby tooth has fallen out! In the palace, this is a special occasion. Tradition says the Royal Tooth Fairy visits young royals and leaves something truly special under the silk pillow. The palace staff is buzzing with excitement!",
+		question = "What do you do with your royal baby tooth?",
+		minAge = 5,
+		maxAge = 6,
+		isRoyalOnly = true,
+		isMilestone = true,
+		oneTime = true,
+		eligibility = function(state) return isRoyal(state) end,
+		choices = {
+			{
+				text = "Place it in the royal tooth box",
+				effects = { Happiness = 10, Money = 500 },
+				setFlags = { royal_tooth_lost = true, follows_tradition = true },
+				feed = "👑 The Royal Tooth Fairy left you a golden coin worth $500!",
+			},
+			{
+				text = "Keep it as a royal keepsake",
+				effects = { Happiness = 7 },
+				setFlags = { royal_tooth_lost = true, sentimental_royal = true },
+				feed = "👑 You added it to your collection of precious memories!",
+			},
+			{
+				text = "Show it off to palace visitors",
+				effects = { Happiness = 8 },
+				royaltyEffect = { popularity = 3 },
+				setFlags = { royal_tooth_lost = true, sociable_royal = true },
+				feed = "👑 Everyone thought your gap-toothed royal smile was adorable!",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-BABY-5: Royal learning to ride (pony first!)
+	-- Age 5-6 event - replaces normal learned_bike for royalty
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_first_bike",
+		title = "👑 Royal Cycling Lessons",
+		emoji = "🚲",
+		text = "In the palace gardens, your personal instructor teaches you to ride a beautiful custom bicycle. The palace grounds provide the perfect setting - no cars, no strangers, just manicured paths and cheering staff. Your bike even has the royal crest!",
+		question = "How do you approach learning to ride?",
+		minAge = 5,
+		maxAge = 7,
+		isRoyalOnly = true,
+		isMilestone = true,
+		oneTime = true,
+		eligibility = function(state) return isRoyal(state) end,
+		choices = {
+			{
+				text = "Take to it naturally - born athlete!",
+				effects = { Happiness = 10, Health = 5 },
+				setFlags = { royal_cyclist = true, bike_rider = true, athletic_royal = true },
+				feed = "👑 You rode through the palace gardens like the wind! Natural talent!",
+			},
+			{
+				text = "Learn carefully with royal patience",
+				effects = { Happiness = 6, Smarts = 3 },
+				setFlags = { royal_cyclist = true, bike_rider = true, cautious_royal = true },
+				feed = "👑 With patience befitting royalty, you mastered the bicycle!",
+			},
+			{
+				text = "Fall a few times but never give up",
+				effects = { Happiness = 5, Health = -2 },
+				setFlags = { royal_cyclist = true, bike_rider = true, determined_royal = true },
+				feed = "👑 Even royals fall! But you showed true determination!",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-BABY-6: Royal passion discovery
+	-- Age 6-7 event - replaces normal discovered_passion for royalty
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_passion_discovery",
+		title = "👑 Royal Passion Emerges",
+		emoji = "⭐",
+		text = "Your tutors and the palace staff have noticed you have a special interest! As a young royal, your passions will be nurtured with the finest resources. What captures your royal imagination?",
+		question = "What is your royal passion?",
+		minAge = 6,
+		maxAge = 8,
+		isRoyalOnly = true,
+		isMilestone = true,
+		oneTime = true,
+		eligibility = function(state) return isRoyal(state) end,
+		choices = {
+			{
+				text = "Equestrian sports - horses are magnificent!",
+				effects = { Happiness = 10, Health = 5 },
+				setFlags = { discovered_passion = true, equestrian_passion = true, loves_horses = true },
+				feed = "👑 Your love of horses is very royal! Polo lessons await!",
+			},
+			{
+				text = "Arts and culture - music, painting, theatre!",
+				effects = { Happiness = 8, Smarts = 5 },
+				setFlags = { discovered_passion = true, artistic_royal = true, patron_of_arts = true },
+				feed = "👑 You'll be a great patron of the arts! The finest teachers are summoned!",
+			},
+			{
+				text = "Sciences and discovery - how things work!",
+				effects = { Smarts = 12, Happiness = 5 },
+				setFlags = { discovered_passion = true, scientific_royal = true, curious_mind = true },
+				feed = "👑 A scientific royal! The palace laboratory will be your playground!",
+			},
+			{
+				text = "Sports and athletics - competition excites me!",
+				effects = { Health = 10, Happiness = 8 },
+				setFlags = { discovered_passion = true, athletic_royal = true, competitive_spirit = true },
+				feed = "👑 An athletic royal! Personal trainers from around the world await!",
+			},
+			{
+				text = "Charity work - helping people matters!",
+				effects = { Happiness = 12 },
+				royaltyEffect = { popularity = 10 },
+				setFlags = { discovered_passion = true, charitable_royal = true, loves_charity = true },
+				feed = "👑 Your compassionate heart will make you a beloved royal!",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-BABY-7: Royal nursery adventures (age 0-1)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_nursery_life",
+		title = "👑 Royal Nursery Days",
+		emoji = "🍼",
+		text = "Life in the royal nursery is quite different from ordinary babies! You have nannies around the clock, the finest toys, and visitors from foreign dignitaries who all want to see the little prince/princess!",
+		question = "How do you spend your days in the royal nursery?",
+		minAge = 0,
+		maxAge = 1,
+		isRoyalOnly = true,
+		oneTime = true,
+		eligibility = function(state) return isRoyal(state) end,
+		choices = {
+			{
+				text = "Play with expensive royal toys",
+				effects = { Happiness = 8 },
+				setFlags = { pampered_royal = true },
+				feed = "👑 Your toys are fit for a future monarch!",
+			},
+			{
+				text = "Charm all the palace visitors",
+				effects = { Happiness = 10 },
+				royaltyEffect = { popularity = 5 },
+				setFlags = { charming_baby = true },
+				feed = "👑 Everyone who visits the nursery falls in love with you!",
+			},
+			{
+				text = "Cry at inappropriate diplomatic moments",
+				effects = { Happiness = 3 },
+				royaltyEffect = { popularity = -2 },
+				setFlags = { fussy_royal_baby = true },
+				feed = "👑 You interrupted an important meeting with your cries! Babies will be babies.",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-BABY-8: Royal toddler tantrums (age 2-3)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_toddler_tantrum",
+		title = "👑 Royal Tantrum",
+		emoji = "😤",
+		text = "Even royal toddlers have tantrums! You want something and you want it NOW. The palace nannies exchange worried glances as you start to fuss. A prince/princess throwing a fit could make the papers!",
+		question = "How do you handle your royal frustration?",
+		minAge = 2,
+		maxAge = 3,
+		isRoyalOnly = true,
+		oneTime = true,
+		eligibility = function(state) return isRoyal(state) end,
+		choices = {
+			{
+				text = "Throw a magnificent royal tantrum",
+				effects = { Happiness = 3 },
+				royaltyEffect = { popularity = -3 },
+				setFlags = { royal_tantrum = true, strong_willed = true },
+				feed = "👑 The palace echoed with your royal displeasure! Nannies scrambled!",
+			},
+			{
+				text = "Pout regally but maintain composure",
+				effects = { Happiness = 5, Smarts = 2 },
+				setFlags = { dignified_even_young = true },
+				feed = "👑 Even at this age, you showed royal restraint. Impressive!",
+			},
+			{
+				text = "Get distracted by a shiny crown",
+				effects = { Happiness = 7 },
+				setFlags = { easily_pleased = true, loves_crowns = true },
+				feed = "👑 The sparkly crown made everything better! Crisis averted!",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-BABY-9: Royal palace exploration (age 3-4)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_palace_exploration",
+		title = "👑 Exploring the Palace",
+		emoji = "🏰",
+		text = "The palace is HUGE and full of wonders! Today you managed to slip away from your nanny and explore the grand halls. Secret passages, ancient armor, forbidden rooms - so much to discover!",
+		question = "What do you discover in your royal exploration?",
+		minAge = 3,
+		maxAge = 5,
+		isRoyalOnly = true,
+		oneTime = true,
+		eligibility = function(state) return isRoyal(state) end,
+		choices = {
+			{
+				text = "Find a secret passage!",
+				effects = { Happiness = 12, Smarts = 3 },
+				setFlags = { found_secret_passage = true, adventurous_royal = true },
+				feed = "👑 You discovered a secret passage in the palace! Your own private shortcut!",
+			},
+			{
+				text = "Visit the royal kitchens for snacks",
+				effects = { Happiness = 10, Health = 2 },
+				setFlags = { kitchen_friend = true, loves_food = true },
+				feed = "👑 The royal chefs spoiled you with treats! You're always welcome in the kitchens now!",
+			},
+			{
+				text = "Get lost and cause a palace-wide search",
+				effects = { Happiness = 5 },
+				royaltyEffect = { popularity = 2 },
+				setFlags = { caused_panic = true, adventurous_royal = true },
+				feed = "👑 The palace guard searched everywhere! You were found napping in the throne room!",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-BABY-10: Royal media attention (age 4-5)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_media_debut",
+		title = "👑 Media Fascination",
+		emoji = "📷",
+		text = "The media is OBSESSED with you! Photographers camp outside the palace gates hoping for a glimpse of the young royal. Magazines want to write about your every move. You're a tiny celebrity!",
+		question = "How do you handle the media attention?",
+		minAge = 4,
+		maxAge = 6,
+		isRoyalOnly = true,
+		oneTime = true,
+		eligibility = function(state) return isRoyal(state) end,
+		choices = {
+			{
+				text = "Wave and smile - you love the cameras!",
+				effects = { Happiness = 10 },
+				royaltyEffect = { popularity = 8 },
+				setFlags = { media_darling = true, photogenic = true },
+				feed = "👑 Your photos go viral! The public adores you!",
+			},
+			{
+				text = "Hide from the cameras - it's scary!",
+				effects = { Happiness = 3 },
+				royaltyEffect = { popularity = 2 },
+				setFlags = { camera_shy = true, private_royal = true },
+				feed = "👑 Your shyness makes the media want pictures even more!",
+			},
+			{
+				text = "Make silly faces at the paparazzi",
+				effects = { Happiness = 12 },
+				royaltyEffect = { popularity = 5 },
+				setFlags = { playful_with_media = true, funny_royal = true },
+				feed = "👑 Your silly face became a meme! The internet thinks you're hilarious!",
+			},
+		},
+	},
+	
 	-- CRITICAL FIX #289: Added oneTime to first public appearance
 	{
 		id = "first_public_appearance",
