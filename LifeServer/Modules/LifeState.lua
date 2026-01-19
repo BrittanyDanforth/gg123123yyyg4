@@ -460,6 +460,65 @@ function LifeState:ModifyStat(statName, delta)
 	end
 	self.Stats[statName] = math.clamp(self.Stats[statName] + delta, 0, 100)
 	self[statName] = self.Stats[statName]
+	
+	-- CRITICAL FIX: Check for death when health reaches 0
+	-- User bug: "health going negative without triggering death"
+	if statName == "Health" and self.Stats.Health <= 0 then
+		self:TriggerDeath("Health depleted")
+	end
+	
+	return self
+end
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Trigger death properly when health reaches 0
+-- Ensures consistent death handling across the game
+-- ════════════════════════════════════════════════════════════════════════════
+function LifeState:TriggerDeath(cause)
+	self.IsDead = true
+	self.DeathReason = cause or "Unknown causes"
+	self.DeathAge = self.Age
+	self.DeathYear = self.Year
+	self.Stats.Health = 0
+	self.Health = 0
+	
+	-- Set death flags
+	self.Flags = self.Flags or {}
+	self.Flags.dead = true
+	self.Flags.deceased = true
+	
+	return self
+end
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Validate all stats are within proper ranges (0-100)
+-- Call this periodically to fix any corrupted stat values
+-- ════════════════════════════════════════════════════════════════════════════
+function LifeState:ValidateStats()
+	self.Stats = self.Stats or {}
+	
+	-- Ensure all stats are numbers and within range
+	local statNames = { "Happiness", "Health", "Smarts", "Looks" }
+	for _, statName in ipairs(statNames) do
+		local value = self.Stats[statName]
+		if type(value) ~= "number" then
+			value = 50  -- Default to 50 if corrupted
+		end
+		self.Stats[statName] = math.clamp(math.floor(value), 0, 100)
+		self[statName] = self.Stats[statName]
+	end
+	
+	-- Validate money (can't be negative)
+	if type(self.Money) ~= "number" then
+		self.Money = 0
+	end
+	self.Money = math.max(0, math.floor(self.Money))
+	
+	-- Validate age
+	if type(self.Age) ~= "number" or self.Age < 0 then
+		self.Age = 0
+	end
+	
 	return self
 end
 
@@ -816,6 +875,27 @@ end
 function LifeState:EnrollEducation(eduData)
 	if type(eduData) ~= "table" then return self end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Prevent re-enrollment while already enrolled
+	-- User bug: "education enrollment allowing re-enrollment while already enrolled"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if self.EducationData and self.EducationData.Status == "enrolled" then
+		-- Already enrolled - check if it's the same level (duplicate enrollment)
+		local currentLevel = self.EducationData.Level or ""
+		local newLevel = eduData.type or eduData.level or "bachelor"
+		
+		if currentLevel == newLevel then
+			-- Trying to enroll in same program - reject
+			return self, "Already enrolled in this program"
+		end
+		
+		-- Enrolling in different program - drop out of current first
+		if not eduData.forceEnroll then
+			-- Set dropped out flags for current program
+			self.Flags["dropped_out_" .. currentLevel] = true
+		end
+	end
+	
 	-- CRITICAL FIX #558: Preserve existing debt when enrolling
 	local existingDebt = (self.EducationData and self.EducationData.Debt) or 0
 	
@@ -845,6 +925,20 @@ function LifeState:EnrollEducation(eduData)
 	self.Education = eduData.type or eduData.level or "bachelor"
 	
 	return self
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Check if player is currently enrolled in education
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeState:IsEnrolledInEducation()
+	return self.EducationData and self.EducationData.Status == "enrolled"
+end
+
+function LifeState:GetCurrentEducationLevel()
+	if self.EducationData and self.EducationData.Status == "enrolled" then
+		return self.EducationData.Level
+	end
+	return nil
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
@@ -927,22 +1021,43 @@ end
 -- ════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #261-270: JAIL RELEASE - CLEAR ALL FLAGS
 -- When released from jail, need to clear ALL prison-related flags
+-- CRITICAL FIX: Expanded to clear ALL prison-related state and flags
 -- ════════════════════════════════════════════════════════════════════════════
 function LifeState:ReleaseFromJail()
 	self.InJail = false
 	self.JailYearsLeft = 0
 	
-	-- Clear all prison-related flags
+	-- CRITICAL FIX: Clear ALL prison-related flags comprehensively
 	local jailFlags = {
+		-- Core prison status
 		"in_prison", "incarcerated", "serving_time", "jail_time",
-		"on_death_row", "life_sentence", "awaiting_trial",
-		"in_solitary", "prison_gang", "prison_politics",
-		"escaped_prisoner", "attempted_escape", "prison_informant",
+		"on_death_row", "life_sentence", "awaiting_trial", "in_jail",
+		"imprisoned", "locked_up", "behind_bars", "doing_time",
+		-- Prison conditions
+		"in_solitary", "solitary_confinement", "max_security", "min_security",
+		"prison_hospital", "prison_infirmary",
+		-- Prison social
+		"prison_gang", "prison_politics", "prison_informant", "prison_snitch",
+		"prison_bitch", "prison_respect", "prison_feared",
+		-- Escape related
+		"escaped_prisoner", "attempted_escape", "escape_planned", "tunnel_progress",
+		-- Current sentence tracking
+		"current_sentence", "sentence_years", "years_served",
+		-- Prison activities
+		"prison_job", "prison_education", "prison_workout",
+		"prison_library", "prison_yard_access",
+		-- Parole related (not permanent flags)
+		"parole_pending", "parole_hearing_scheduled",
 	}
 	
+	self.Flags = self.Flags or {}
 	for _, flag in ipairs(jailFlags) do
 		self.Flags[flag] = nil
 	end
+	
+	-- CRITICAL FIX: Clear prison-specific state data
+	self.PrisonState = nil
+	self.PrisonData = nil
 	
 	-- Restore education if it was suspended
 	if self.EducationData and self.EducationData.StatusBeforeJail then
@@ -950,9 +1065,53 @@ function LifeState:ReleaseFromJail()
 		self.EducationData.StatusBeforeJail = nil
 	end
 	
-	-- Set released flag
+	-- CRITICAL FIX: Restore job if it was suspended (not fired)
+	if self.CareerInfo and self.CareerInfo.jobBeforeJail and not self.Flags.fired_due_to_arrest then
+		self.CurrentJob = self.CareerInfo.jobBeforeJail
+		self.CareerInfo.jobBeforeJail = nil
+		self.Flags.employed = true
+		self.Flags.has_job = true
+	end
+	
+	-- Set released flag (permanent criminal record flags)
 	self.Flags.released_from_prison = true
 	self.Flags.ex_convict = true
+	self.Flags.criminal_record = true
+	self.Flags.has_served_time = true
+	
+	return self
+end
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Clear homeless state when player gets stable housing/job
+-- User bug: "homeless flags get stuck even after getting a job and home"
+-- ════════════════════════════════════════════════════════════════════════════
+function LifeState:ClearHomelessState()
+	self.Flags = self.Flags or {}
+	
+	local homelessFlags = {
+		"homeless", "is_homeless", "became_homeless",
+		"living_on_street", "street_homeless", "sleeping_rough",
+		"couch_surfing", "living_in_car", "car_homeless",
+		"shelter_resident", "in_shelter", "homeless_shelter",
+		"panhandling", "begging", "dumpster_diving",
+		"no_address", "no_home", "evicted",
+		"facing_eviction", "eviction_notice",
+	}
+	
+	for _, flag in ipairs(homelessFlags) do
+		self.Flags[flag] = nil
+	end
+	
+	-- Clear financial distress tracking
+	if self.FinancialState then
+		self.FinancialState.yearsBroke = 0
+		self.FinancialState.yearsStruggling = 0
+	end
+	
+	-- Set recovery flags
+	self.Flags.was_homeless = true  -- Track for achievements
+	self.Flags.housing_stable = true
 	
 	return self
 end
@@ -2353,6 +2512,165 @@ function LifeState:TickPets()
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Explicit pet death function for consistent handling
+-- User bug: "pet death not being handled consistently"
+-- ════════════════════════════════════════════════════════════════════════════
+function LifeState:KillPet(petId, cause)
+	if not self.PetData or not self.PetData[petId] then
+		return false, "Pet not found"
+	end
+	
+	local pet = self.PetData[petId]
+	if not pet.alive then
+		return false, "Pet already deceased"
+	end
+	
+	-- Mark pet as dead
+	pet.alive = false
+	pet.deathAge = pet.age
+	pet.deathYear = self.Year
+	pet.deathCause = cause or "natural causes"
+	pet.deceased = true
+	
+	-- Set grief flags
+	self.Flags = self.Flags or {}
+	self.Flags.pet_died = true
+	self.Flags["lost_pet_" .. (pet.species or "pet")] = true
+	self.Flags.grieving_pet = true
+	
+	-- Happiness penalty based on relationship
+	local happinessPenalty = -15
+	if pet.relationship and pet.relationship > 80 then
+		happinessPenalty = -25  -- Closer pets hurt more
+	end
+	self:ModifyStat("Happiness", happinessPenalty)
+	
+	-- Check if player still has any alive pets
+	local hasAlivePet = false
+	for _, otherPet in pairs(self.PetData) do
+		if otherPet.alive then
+			hasAlivePet = true
+			break
+		end
+	end
+	self.Flags.has_pet = hasAlivePet
+	
+	return true, string.format("%s passed away. (%s)", pet.name or "Your pet", cause or "natural causes")
+end
+
+function LifeState:GetAlivePets()
+	local alivePets = {}
+	if self.PetData then
+		for petId, pet in pairs(self.PetData) do
+			if pet.alive then
+				table.insert(alivePets, pet)
+			end
+		end
+	end
+	return alivePets
+end
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Inheritance handling when parent dies
+-- User bug: "inheritance not being received from deceased parents"
+-- ════════════════════════════════════════════════════════════════════════════
+function LifeState:ReceiveInheritance(amount, source)
+	amount = tonumber(amount) or 0
+	if amount <= 0 then return self end
+	
+	source = source or "inheritance"
+	
+	-- Add the money
+	self.Money = (self.Money or 0) + amount
+	
+	-- Set inheritance flags
+	self.Flags = self.Flags or {}
+	self.Flags.received_inheritance = true
+	self.Flags["inheritance_from_" .. source] = true
+	
+	-- Track total inheritance received
+	self.FinancialState = self.FinancialState or {}
+	self.FinancialState.totalInheritance = (self.FinancialState.totalInheritance or 0) + amount
+	
+	-- Happiness boost from inheritance (bittersweet)
+	self:ModifyStat("Happiness", 5)  -- Small boost, parent death already caused sadness
+	
+	return self
+end
+
+function LifeState:HandleParentDeath(parentRelId)
+	if not self.Relationships or not self.Relationships[parentRelId] then
+		return false
+	end
+	
+	local parent = self.Relationships[parentRelId]
+	if not parent or parent.alive == false then
+		return false  -- Already dead
+	end
+	
+	-- Mark parent as dead
+	parent.alive = false
+	parent.deceased = true
+	parent.deathAge = parent.age
+	parent.deathYear = self.Year
+	
+	-- Set grief flags
+	self.Flags = self.Flags or {}
+	local role = (parent.role or ""):lower()
+	
+	if role:find("mother") or role:find("mom") or parent.gender == "female" then
+		self.Flags.mother_dead = true
+		self.Flags.lost_mother = true
+	elseif role:find("father") or role:find("dad") or parent.gender == "male" then
+		self.Flags.father_dead = true
+		self.Flags.lost_father = true
+	end
+	
+	self.Flags.parent_died = true
+	self.Flags.grieving = true
+	self.Flags.lost_loved_one = true
+	
+	-- Check if both parents are dead
+	local motherDead = self.Flags.mother_dead
+	local fatherDead = self.Flags.father_dead
+	if motherDead and fatherDead then
+		self.Flags.both_parents_dead = true
+		self.Flags.orphan = true
+	end
+	
+	-- Calculate and give inheritance (if parent had money)
+	local parentWealth = parent.wealth or parent.money or math.random(5000, 50000)
+	if parentWealth > 0 then
+		-- Split with siblings if any
+		local siblingCount = 0
+		for _, rel in pairs(self.Relationships) do
+			if type(rel) == "table" then
+				local relRole = (rel.role or ""):lower()
+				if relRole:find("sibling") or relRole:find("brother") or relRole:find("sister") then
+					siblingCount = siblingCount + 1
+				end
+			end
+		end
+		
+		-- Calculate player's share (at least 1 heir - the player)
+		local heirCount = math.max(1, siblingCount + 1)
+		local inheritanceAmount = math.floor(parentWealth / heirCount)
+		
+		-- Estate taxes (roughly 10%)
+		inheritanceAmount = math.floor(inheritanceAmount * 0.9)
+		
+		if inheritanceAmount > 0 then
+			self:ReceiveInheritance(inheritanceAmount, "parent")
+		end
+	end
+	
+	-- Happiness penalty
+	self:ModifyStat("Happiness", -25)
+	
+	return true
+end
+
+-- ════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #407-408: EDUCATION GPA CALCULATIONS
 -- Proper GPA tracking and academic performance
 -- ════════════════════════════════════════════════════════════════════════════
@@ -3355,6 +3673,9 @@ function LifeState:MatchesJobCategory(category)
 end
 
 function LifeState:ClearCareer(reason)
+	local wasEntertainmentCareer = false
+	local wasFameCareer = false
+	
 	if self.CurrentJob then
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #JOBHIST-3: Update the existing career history entry instead of adding duplicate
@@ -3362,6 +3683,15 @@ function LifeState:ClearCareer(reason)
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		self.CareerInfo = self.CareerInfo or {}
 		self.CareerInfo.careerHistory = self.CareerInfo.careerHistory or {}
+		
+		-- CRITICAL FIX: Track if this was an entertainment/fame career
+		local category = (self.CurrentJob.category or ""):lower()
+		local jobId = (self.CurrentJob.id or ""):lower()
+		wasEntertainmentCareer = category == "entertainment" or category == "music" or 
+			category == "acting" or category == "streaming"
+		wasFameCareer = jobId:find("rapper") or jobId:find("singer") or jobId:find("actor") or 
+			jobId:find("streamer") or jobId:find("influencer") or jobId:find("musician") or
+			jobId:find("celebrity") or jobId:find("star")
 		
 		-- Find and update the most recent entry for this job (the one without endAge)
 		local found = false
@@ -3397,6 +3727,35 @@ function LifeState:ClearCareer(reason)
 	self.Flags = self.Flags or {}
 	self.Flags.employed = nil
 	self.Flags.has_job = nil
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Clear fame/celebrity active career flags when leaving entertainment
+	-- User bug: "fame/celebrity flags persisting after career ends"
+	-- Note: Keep permanent achievement flags like "was_famous", clear active ones
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if wasEntertainmentCareer or wasFameCareer then
+		-- Clear active fame career flags (but keep achievement flags)
+		self.Flags.fame_career = nil
+		self.Flags.active_entertainer = nil
+		self.Flags.currently_famous = nil
+		self.Flags.streaming_career = nil
+		self.Flags.music_career = nil
+		self.Flags.acting_career = nil
+		
+		-- Set "was famous" achievement flags
+		if self.Fame and self.Fame > 50 then
+			self.Flags.was_famous = true
+			self.Flags.former_celebrity = true
+		end
+		
+		-- Update FameState to reflect retired status
+		if self.FameState then
+			self.FameState.isRetired = true
+			self.FameState.retiredAge = self.Age
+			-- Keep career history but mark as inactive
+			self.FameState.isFamous = false
+		end
+	end
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════════
