@@ -1480,7 +1480,8 @@ Milestones.events = {
 		tags = { "birthday", "milestone", "growing_up" },
 
 		choices = {
-			{ text = "HUGE birthday party! ($100)", effects = { Happiness = 15, Money = -100 }, setFlags = { party_person = true }, feedText = "The party of the decade! Everyone came!", eligibility = function(state) return (state.Money or 0) >= 100, "💸 Family needs $100 for the party" end },
+			-- CRITICAL FIX: Children don't pay for their own parties - parents do! Removed money cost
+			{ text = "HUGE birthday party!", effects = { Happiness = 15 }, setFlags = { party_person = true }, feedText = "The party of the decade! Everyone came!" },
 			{ text = "Special trip with family!", effects = { Happiness = 12, Health = 2 }, setFlags = { family_oriented = true }, feedText = "Made amazing memories with the family!" },
 			{ text = "Get a pet as a gift!", effects = { Happiness = 18 }, setFlags = { has_pet = true, animal_lover = true }, feedText = "THE BEST BIRTHDAY GIFT EVER!" },
 			{ text = "New gaming console!", effects = { Happiness = 14, Smarts = 1 }, setFlags = { gamer = true }, feedText = "Hours of gaming ahead! Best gift!" },

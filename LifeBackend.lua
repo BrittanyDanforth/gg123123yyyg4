@@ -17638,10 +17638,17 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		end
 	end
 	
+	-- CRITICAL FIX #DYNAMIC-6: Safely resolve eventDef.title (can be function)
+	local resolvedTitle = eventDef.title
+	if type(resolvedTitle) == "function" then
+		local success, result = pcall(resolvedTitle, state)
+		resolvedTitle = (success and type(result) == "string") and result or "Life Event"
+	end
+	
 	resultData = {
 		showPopup = true,
 		emoji = jailPopupEmoji or eventDef.emoji,
-		title = jailPopupTitle or eventDef.title,
+		title = jailPopupTitle or resolvedTitle,
 		body = popupBody,
 		happiness = effectsSummary.Happiness,
 		health = effectsSummary.Health,

@@ -32,6 +32,46 @@ local EventsByCategory = {}
 local LoadedModules = {}
 
 -- ════════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #DYNAMIC-1: Safe Dynamic Field Access Helpers
+-- Many event fields (title, text, category, choices) can be FUNCTIONS that return
+-- dynamic content based on state. These helpers safely resolve them.
+-- ════════════════════════════════════════════════════════════════════════════════════
+
+-- Safely get a string field that might be a function
+-- Returns: string (resolved value or empty string on failure)
+local function safeGetString(value, state)
+	if type(value) == "string" then
+		return value
+	elseif type(value) == "function" then
+		local success, result = pcall(value, state)
+		if success and type(result) == "string" then
+			return result
+		end
+	end
+	return ""
+end
+
+-- Safely get a table field that might be a function (for choices, tags, etc.)
+-- Returns: table (resolved value or empty table on failure)
+local function safeGetTable(value, state)
+	if type(value) == "table" then
+		return value
+	elseif type(value) == "function" then
+		local success, result = pcall(value, state)
+		if success and type(result) == "table" then
+			return result
+		end
+	end
+	return {}
+end
+
+-- Safely get string and lowercase it (for comparisons)
+-- Returns: lowercase string
+local function safeGetLower(value, state)
+	return safeGetString(value, state):lower()
+end
+
+-- ════════════════════════════════════════════════════════════════════════════════════
 -- LIFE STAGES CONFIGURATION
 -- ════════════════════════════════════════════════════════════════════════════════════
 
@@ -639,10 +679,11 @@ local function canEventTrigger(event, state)
 	local isIncarcerated = state.InJail or flags.in_prison or flags.incarcerated
 	
 	if isIncarcerated then
+		-- CRITICAL FIX #DYNAMIC-2: Use safe helpers - event fields can be functions!
 		-- Check if this is a prison-specific event (allowed while incarcerated)
-		local eventId = (event.id or ""):lower()
-		local eventCategory = (event.category or ""):lower()
-		local eventTitle = (event.title or ""):lower()
+		local eventId = safeGetLower(event.id, state)
+		local eventCategory = safeGetLower(event.category, state)
+		local eventTitle = safeGetLower(event.title, state)
 		
 		-- Events explicitly marked as prison events are allowed
 		if event.isPrisonEvent or event.allowInPrison then
@@ -1729,9 +1770,10 @@ local function canEventTrigger(event, state)
 	-- CRITICAL FIX #QUIT-1: Events in career categories AUTOMATICALLY require a job
 	-- User complaint: "WHEN I QUIT IM STILL GETTING THE CARDS FOR JOBS I QUIT"
 	-- Events with category starting with "career_" should not trigger without a job
-	local eventCategory = (event.category or event._category or ""):lower()
-	local eventId = (event.id or ""):lower()
-	local eventTitle = (event.title or ""):lower()
+	-- CRITICAL FIX #DYNAMIC-3: Use safe helpers - these fields CAN be functions!
+	local eventCategory = safeGetLower(event.category or event._category, state)
+	local eventId = safeGetLower(event.id, state)
+	local eventTitle = safeGetLower(event.title, state)
 	
 	-- CRITICAL FIX #QUIT-2: MUCH more comprehensive career event detection
 	-- Check if this is a career-related event that should require a job
@@ -4829,13 +4871,21 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		return nil
 	end
 	
-	-- CRITICAL FIX #116: Validate choiceIndex is within bounds
-	if type(choiceIndex) ~= "number" or choiceIndex < 1 or choiceIndex > #eventDef.choices then
-		warn("[EventEngine] Invalid choice index:", choiceIndex, "for event:", eventDef.id, "max:", #eventDef.choices)
+	-- CRITICAL FIX #DYNAMIC-4: Resolve dynamic choices (choices can be a function!)
+	-- User error: "attempt to get length of a function value"
+	local resolvedChoices = safeGetTable(eventDef.choices, state)
+	if #resolvedChoices == 0 then
+		warn("[EventEngine] Event has no choices after resolution:", eventDef.id or "unknown")
 		return nil
 	end
 	
-	local choice = eventDef.choices[choiceIndex]
+	-- CRITICAL FIX #116: Validate choiceIndex is within bounds
+	if type(choiceIndex) ~= "number" or choiceIndex < 1 or choiceIndex > #resolvedChoices then
+		warn("[EventEngine] Invalid choice index:", choiceIndex, "for event:", eventDef.id, "max:", #resolvedChoices)
+		return nil
+	end
+	
+	local choice = resolvedChoices[choiceIndex]
 	if not choice then
 		warn("[EventEngine] Choice at index is nil:", choiceIndex)
 		return nil
@@ -4983,12 +5033,13 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 	end
 	
 	-- Initialize outcome
+	-- CRITICAL FIX #DYNAMIC-5: Safely resolve potentially dynamic fields
 	local outcome = {
 		eventId = eventDef.id,
-		eventTitle = eventDef.title,
+		eventTitle = safeGetString(eventDef.title, state),
 		choiceIndex = choiceIndex,
-		choiceText = choice.text,
-		feedText = choice.feedText or choice.feed or choice.text,
+		choiceText = safeGetString(choice.text, state),
+		feedText = safeGetString(choice.feedText or choice.feed or choice.text, state),
 		statChanges = {},
 		flagChanges = {},
 		moneyChange = 0,
