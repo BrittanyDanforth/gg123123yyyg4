@@ -4356,14 +4356,46 @@ showDeathOverlay = function(causeText, age, canContinueAsKid, continueAsKidData)
 	local itemCount = assets.Items and #assets.Items or 0
 	
 	-- Count relationships
+	-- CRITICAL FIX: User bug "I did have 5 children but when i died it didnt show"
+	-- The check was using rel.Type == "Child" but children use:
+	--   - rel.role = "Son"/"Daughter"/"Child"
+	--   - rel.isChild = true
+	--   - rel.type = "family" (lowercase)
 	local relationships = currentState.Relationships or {}
 	local relationshipCount = 0
 	local childCount = 0
 	local marriageCount = 0
-	for _, rel in pairs(relationships) do
-		relationshipCount = relationshipCount + 1
-		if rel.Type == "Child" then childCount = childCount + 1 end
-		if rel.Type == "Spouse" then marriageCount = marriageCount + 1 end
+	for id, rel in pairs(relationships) do
+		if type(rel) == "table" then
+			relationshipCount = relationshipCount + 1
+			
+			-- CRITICAL FIX: Check multiple ways to identify children
+			local role = (rel.role or ""):lower()
+			local relType = (rel.type or rel.Type or ""):lower()
+			local isChild = rel.isChild == true or
+				role == "child" or role == "son" or role == "daughter" or
+				relType == "child" or
+				(type(id) == "string" and (id:find("child") or id:find("son") or id:find("daughter")))
+			
+			if isChild then
+				childCount = childCount + 1
+			end
+			
+			-- CRITICAL FIX: Check multiple ways to identify spouse
+			local isSpouse = rel.role == "Spouse" or rel.role == "spouse" or
+				rel.Type == "Spouse" or rel.type == "spouse" or
+				relType == "spouse" or role == "spouse" or role == "husband" or role == "wife" or
+				(type(id) == "string" and (id:find("spouse") or id == "partner"))
+			
+			if isSpouse or rel.married then
+				marriageCount = marriageCount + 1
+			end
+		end
+	end
+	
+	-- CRITICAL FIX: Also check ChildCount field if available
+	if currentState.ChildCount and currentState.ChildCount > childCount then
+		childCount = currentState.ChildCount
 	end
 	
 	-- CRITICAL FIX: Calculate actual Net Worth (cash + assets)
