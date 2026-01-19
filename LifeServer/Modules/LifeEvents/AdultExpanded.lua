@@ -1893,23 +1893,60 @@ AdultExpanded.events = {
 		id = "adult_work_life_balance",
 		title = "Work-Life Balance",
 		emoji = "⚖️",
-		text = "Struggling to find balance between work and life.",
-		question = "How's your work-life balance?",
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "Royal duties are demanding! Public appearances, charity events, diplomatic meetings... Finding time for yourself is a challenge."
+			end
+			return "Struggling to find balance between work and life."
+		end,
+		question = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return "How do you manage royal duties?"
+			end
+			return "How's your work-life balance?"
+		end,
 		minAge = 25, maxAge = 55,
 		baseChance = 0.4,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
-		requiresJob = true,
+		cooldown = 4,
+		-- CRITICAL FIX: Royalty has duties, not jobs - modify requiresJob
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			-- Royalty always has "duties" to balance
+			if flags.is_royalty or flags.born_royal then
+				return true
+			end
+			-- Non-royalty needs a job
+			if not state.CurrentJob then
+				return false, "Need a job"
+			end
+			return true
+		end,
 		stage = STAGE,
 		ageBand = "adult",
 		category = "lifestyle",
 		tags = { "balance", "work", "life" },
 		
-		choices = {
-			{ text = "Work is consuming everything", effects = { Happiness = -6, Money = 200, Health = -4 }, setFlags = { workaholic = true }, feedText = "All work, no life. Making money but at what cost?" },
-			{ text = "Found a good balance", effects = { Happiness = 6, Health = 2 }, setFlags = { balanced_life = true }, feedText = "Work stays at work. Life stays rich." },
-			{ text = "Prioritizing life over work", effects = { Happiness = 5 }, setFlags = { life_prioritizer = true }, feedText = "Career taking backseat but happier." },
-			{ text = "Boundaries constantly violated", effects = { Happiness = -4, Health = -2 }, setFlags = { bad_boundaries = true }, feedText = "Work calls at night, emails on vacation. Toxic." },
-		},
+		-- CRITICAL FIX: Dynamic choices for royalty vs commoners
+		choices = function(state)
+			local flags = state.Flags or {}
+			if flags.is_royalty or flags.born_royal then
+				return {
+					{ index = 1, text = "Royal duties are overwhelming", effects = { Happiness = -5, Health = -3 }, royaltyEffect = { dutiesCompleted = 3, popularity = 5 }, setFlags = { dedicated_royal = true }, feedText = "The crown weighs heavy. Every day is scheduled to the minute." },
+					{ index = 2, text = "Found a good balance between duty and leisure", effects = { Happiness = 6, Health = 2 }, royaltyEffect = { popularity = 3 }, setFlags = { balanced_royal = true }, feedText = "You've mastered the art of royal time management." },
+					{ index = 3, text = "Prioritizing personal time - fewer public appearances", effects = { Happiness = 5 }, royaltyEffect = { popularity = -3 }, setFlags = { private_royal = true }, feedText = "You're choosing privacy. The public is disappointed." },
+					{ index = 4, text = "The paparazzi never stop - no real privacy", effects = { Happiness = -6, Health = -4 }, royaltyEffect = { scandals = 1 }, setFlags = { no_privacy = true }, feedText = "Even on vacation, cameras find you. Exhausting." },
+				}
+			else
+				return {
+					{ index = 1, text = "Work is consuming everything", effects = { Happiness = -6, Money = 200, Health = -4 }, setFlags = { workaholic = true }, feedText = "All work, no life. Making money but at what cost?" },
+					{ index = 2, text = "Found a good balance", effects = { Happiness = 6, Health = 2 }, setFlags = { balanced_life = true }, feedText = "Work stays at work. Life stays rich." },
+					{ index = 3, text = "Prioritizing life over work", effects = { Happiness = 5 }, setFlags = { life_prioritizer = true }, feedText = "Career taking backseat but happier." },
+					{ index = 4, text = "Boundaries constantly violated", effects = { Happiness = -4, Health = -2 }, setFlags = { bad_boundaries = true }, feedText = "Work calls at night, emails on vacation. Toxic." },
+				}
+			end
+		end,
 	},
 	-- ══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #33: Car Shopping with Loan Financing

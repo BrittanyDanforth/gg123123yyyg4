@@ -956,6 +956,13 @@ local function canEventTrigger(event, state)
 				"adult_unexpected_bill", "unexpected_expense", "surprise_expense",
 				"adult_financial_emergency", "financial_emergency", "money_trouble",
 				"gig_economy", "delivery_driver", "uber_driver",
+				-- CRITICAL FIX: Student loans - royalty has treasury-funded education!
+				"adult_student_loans", "student_loan", "loan_payment", "debt_collector",
+				-- CRITICAL FIX: Salary negotiation - royalty doesn't need to negotiate for money!
+				"adult_salary_negotiation", "salary_negotiation", "asking_for_raise",
+				-- CRITICAL FIX: Career hunting - royalty has royal duties, not job hunts!
+				"adult_career_choice", "career_choice", "career_crossroads",
+				"adult_job_interview", "adult_first_apartment",
 				-- Public transport (royals have private transport)
 				"public_transit", "bus_ride", "subway", "commute", "carpool",
 				-- Dating app / regular dating (royals have arranged meetings, galas, etc.)
