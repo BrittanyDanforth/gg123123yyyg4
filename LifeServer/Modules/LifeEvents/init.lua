@@ -4882,7 +4882,19 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 					state.MobState.kills = (state.MobState.kills or 0) + mEffect.kills
 				end
 				if mEffect.rankUp then
-					state.MobState.rankLevel = (state.MobState.rankLevel or 1) + 1
+					-- CRITICAL FIX: Update ALL rank fields properly when ranking up
+					local newRankIndex = (state.MobState.rankIndex or 1) + 1
+					state.MobState.rankLevel = newRankIndex
+					state.MobState.rankIndex = newRankIndex
+					
+					-- Update rank name and emoji from MafiaSystem if available
+					if MafiaSystem and state.MobState.familyId then
+						local family = MafiaSystem.Families and MafiaSystem.Families[state.MobState.familyId]
+						if family and family.ranks and family.ranks[newRankIndex] then
+							state.MobState.rankName = family.ranks[newRankIndex].name
+							state.MobState.rankEmoji = family.ranks[newRankIndex].emoji
+						end
+					end
 				end
 			end
 		else
@@ -5039,8 +5051,34 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 			state.MobState.kills = (state.MobState.kills or 0) + mEffect.kills
 		end
 		if mEffect.rankUp then
-			state.MobState.rankLevel = (state.MobState.rankLevel or 1) + 1
-			state.MobState.rankIndex = (state.MobState.rankIndex or 1) + 1
+			-- CRITICAL FIX: Update ALL rank fields properly when ranking up
+			-- User bug: "mafia rank not displaying correctly"
+			local newRankIndex = (state.MobState.rankIndex or 1) + 1
+			state.MobState.rankLevel = newRankIndex
+			state.MobState.rankIndex = newRankIndex
+			
+			-- Update rank name and emoji from MafiaSystem if available
+			if MafiaSystem and state.MobState.familyId then
+				local family = MafiaSystem.Families and MafiaSystem.Families[state.MobState.familyId]
+				if family and family.ranks and family.ranks[newRankIndex] then
+					state.MobState.rankName = family.ranks[newRankIndex].name
+					state.MobState.rankEmoji = family.ranks[newRankIndex].emoji
+				end
+			end
+			
+			-- Set rank achievement flags
+			state.Flags = state.Flags or {}
+			if newRankIndex >= 5 then
+				state.Flags.mob_boss = true
+			elseif newRankIndex >= 4 then
+				state.Flags.mob_underboss = true
+			elseif newRankIndex >= 3 then
+				state.Flags.mob_capo = true
+			elseif newRankIndex >= 2 then
+				state.Flags.mob_soldier = true
+			else
+				state.Flags.mob_associate = true
+			end
 		end
 		if mEffect.loyalty then
 			state.MobState.loyalty = math.clamp((state.MobState.loyalty or 50) + mEffect.loyalty, 0, 100)

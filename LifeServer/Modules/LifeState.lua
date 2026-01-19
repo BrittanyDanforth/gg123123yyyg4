@@ -3485,9 +3485,23 @@ function LifeState:CreatePartner(partnerData)
 		alive = true,
 	}
 	
-	-- Validate age - partner shouldn't be too young
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Validate partner age - no dating minors
+	-- User bug: "Add validation for relationship age (can't date minors)"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- Partner can't be younger than 18 if player is 18+
 	if partner.age < 18 and self.Age >= 18 then
 		partner.age = 18
+	end
+	-- If player is a teen (14-17), partner age should be within 2 years
+	if self.Age >= 14 and self.Age < 18 then
+		local minPartnerAge = math.max(14, self.Age - 2)
+		local maxPartnerAge = math.min(18, self.Age + 2)
+		partner.age = math.max(minPartnerAge, math.min(maxPartnerAge, partner.age))
+	end
+	-- No dating if under 14
+	if self.Age < 14 then
+		return nil, "Too young to date"
 	end
 	
 	self.Relationships.partner = partner
@@ -3498,6 +3512,170 @@ function LifeState:CreatePartner(partnerData)
 	self.Flags.dating = true
 	
 	return partner
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Validate pregnancy - males can't get pregnant
+-- User bug: "Add validation for pregnancy (males can't get pregnant)"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeState:CanGetPregnant()
+	-- Only females can get pregnant
+	local gender = (self.Gender or ""):lower()
+	if gender ~= "female" then
+		return false, "Males cannot get pregnant"
+	end
+	
+	-- Age limits for pregnancy (16-50 for females)
+	if self.Age < 16 then
+		return false, "Too young for pregnancy"
+	end
+	if self.Age > 50 then
+		return false, "Past childbearing age"
+	end
+	
+	-- Already pregnant check
+	if self.Flags and self.Flags.pregnant then
+		return false, "Already pregnant"
+	end
+	
+	return true
+end
+
+function LifeState:CanMakePartnerPregnant()
+	-- Only males can make someone pregnant
+	local gender = (self.Gender or ""):lower()
+	if gender ~= "male" then
+		return false, "Females cannot make others pregnant"
+	end
+	
+	-- Need a partner
+	if not self:HasPartner() then
+		return false, "Need a partner"
+	end
+	
+	-- Partner must be female and of childbearing age
+	local partner = self:GetPartner()
+	if partner then
+		local partnerGender = (partner.gender or ""):lower()
+		if partnerGender ~= "female" then
+			return false, "Partner cannot get pregnant"
+		end
+		local partnerAge = partner.age or 25
+		if partnerAge < 16 or partnerAge > 50 then
+			return false, "Partner is not of childbearing age"
+		end
+	end
+	
+	return true
+end
+
+function LifeState:SetPregnant(isPregnant)
+	-- Validate first
+	if isPregnant then
+		local canPregnant, reason = self:CanGetPregnant()
+		if not canPregnant then
+			return false, reason
+		end
+	end
+	
+	self.Flags = self.Flags or {}
+	if isPregnant then
+		self.Flags.pregnant = true
+		self.Flags.expecting = true
+		self.Flags.pregnancy_announced = false
+	else
+		self.Flags.pregnant = nil
+		self.Flags.expecting = nil
+		self.Flags.pregnancy_announced = nil
+	end
+	
+	return true
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Reset state when starting new life
+-- User bug: "Add proper cleanup when starting new life"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeState:ResetForNewLife(keepPermanent)
+	-- Store permanent unlocks if needed
+	local permanentData = nil
+	if keepPermanent then
+		permanentData = {
+			GamepassOwnership = self.GamepassOwnership,
+			Achievements = self.Achievements,
+			TotalLivesPlayed = (self.TotalLivesPlayed or 0) + 1,
+		}
+	end
+	
+	-- Clear all data
+	self.Age = 0
+	self.Year = 2025
+	self.Name = nil
+	self.Gender = nil
+	self.Country = nil
+	
+	-- Reset stats to initial values
+	self.Stats = {
+		Happiness = 75 + math.random(-10, 10),
+		Health = 100,
+		Smarts = 50 + math.random(-15, 15),
+		Looks = 50 + math.random(-15, 15),
+	}
+	self.Happiness = self.Stats.Happiness
+	self.Health = self.Stats.Health
+	self.Smarts = self.Stats.Smarts
+	self.Looks = self.Stats.Looks
+	
+	-- Clear money and assets
+	self.Money = 0
+	self.Assets = { properties = {}, vehicles = {}, items = {} }
+	
+	-- Clear relationships
+	self.Relationships = {}
+	
+	-- Clear flags (except permanent ones)
+	self.Flags = {}
+	
+	-- Clear education
+	self.Education = "none"
+	self.EducationData = {}
+	
+	-- Clear career
+	self.CurrentJob = nil
+	self.CareerInfo = {
+		careerHistory = {},
+		startAge = nil,
+		yearsAtJob = 0,
+		performance = 50,
+		promotionProgress = 0,
+	}
+	self.Career = { track = nil }
+	
+	-- Clear other state
+	self.Fame = 0
+	self.FameState = {}
+	self.MobState = {}
+	self.RoyalState = {}
+	self.PetData = {}
+	self.Addictions = {}
+	self.ChildCount = 0
+	self.YearLog = {}
+	self.IsDead = false
+	self.DeathReason = nil
+	
+	-- Clear prison state
+	self.InJail = false
+	self.JailYearsLeft = 0
+	self.PrisonState = nil
+	
+	-- Restore permanent data
+	if permanentData then
+		self.GamepassOwnership = permanentData.GamepassOwnership
+		self.Achievements = permanentData.Achievements
+		self.TotalLivesPlayed = permanentData.TotalLivesPlayed
+	end
+	
+	return self
 end
 
 function LifeState:EndRelationship(relationshipId)
