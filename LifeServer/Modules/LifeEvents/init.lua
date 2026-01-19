@@ -3812,6 +3812,64 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CAREER-UNIVERSAL: ALL CAREER TYPES GET CAREER-SPECIFIC EVENTS!
+	-- BUG: Only special careers (NBA, NFL, Military, Mafia, etc) had priority boosts.
+	-- Regular careers (medical, police, tech, finance, trades, education, service)
+	-- were getting drowned out by generic Adult events!
+	-- FIX: 40% chance for ANY employed player to get their career-category event.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.CurrentJob and state.CurrentJob.category then
+		local jobCategory = (state.CurrentJob.category or ""):lower()
+		
+		-- Map job categories to event categories
+		local careerEventCategories = {
+			medical = "career_medical",
+			police = "career_police",
+			tech = "career_tech",
+			finance = "career_finance",
+			trades = "career_trades",
+			education = "career_education",
+			service = "career_service",
+			science = "career_science",
+			office = "career_office",
+			creative = "career_creative",
+			racing = "career_racing",
+			hacker = "career_hacker",
+			gaming = "career_gaming",
+			acting = "career_acting",
+			sports = "career_sports",
+			-- Note: military, nba, nfl, mafia, celebrity, rapper handled above
+		}
+		
+		local eventCategoryName = careerEventCategories[jobCategory]
+		
+		-- Skip if already handled by a more specific check above
+		local alreadyHandled = (jobCategory == "military" or jobCategory == "mafia" or 
+							   jobCategory == "celebrity" or jobCategory == "royalty")
+		
+		if eventCategoryName and not alreadyHandled and RANDOM_LOCAL:NextNumber() < 0.40 then
+			local careerEvents = EventsByCategory[eventCategoryName] or {}
+			local eligibleCareerEvents = {}
+			
+			for _, event in ipairs(careerEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleCareerEvents, event)
+					end
+				end
+			end
+			
+			if #eligibleCareerEvents > 0 then
+				local chosenEvent = eligibleCareerEvents[RANDOM_LOCAL:NextInteger(1, #eligibleCareerEvents)]
+				table.insert(selectedEvents, chosenEvent)
+				recordEventShown(state, chosenEvent)
+				return selectedEvents -- Career-specific event for this job category
+			end
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #HOMELESS-3: GUARANTEED HOMELESS EVENT SELECTION
 	-- If player is homeless, they should get homeless events FREQUENTLY (70% chance)
 	-- If player is in financial distress (broke 2+ years), GUARANTEE eviction event!
