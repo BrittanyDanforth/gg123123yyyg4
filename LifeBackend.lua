@@ -11653,6 +11653,16 @@ function LifeBackend:setLifeInfo(player, nameOrPayload, genderArg, countryArg)
 			state.Flags.wealthy_family = true
 			state.Flags.upper_class = true
 			state.Flags.famous_family = true
+			-- CRITICAL FIX #ROYAL-2: Set royalty_gamepass flag!
+			-- Bug: "born royal doesn't seem to work" - many royalty events require this flag
+			-- but it was NEVER being set in setLifeInfo, only in handleGodModeEdit
+			state.Flags.royalty_gamepass = true
+			-- CRITICAL FIX #ROYAL-3: Also set primary_wish_type to prevent other premium paths
+			-- Bug: Royals were getting mafia/celebrity events because primary_wish wasn't set
+			state.Flags.primary_wish_type = "royalty"
+			-- GamepassOwnership for UI consistency
+			state.GamepassOwnership = state.GamepassOwnership or {}
+			state.GamepassOwnership.royalty = true
 			
 			-- Send royal birth message
 			-- CRITICAL FIX: Properly handle nil values to prevent string.format errors
@@ -25596,6 +25606,12 @@ function LifeBackend:handleGodModeEdit(player, payload)
 			state.Flags.upper_class = true
 			state.Flags.famous_family = true
 			state.Flags.royalty_gamepass = true
+			-- CRITICAL FIX #ROYAL-4: Set primary_wish_type to prevent other premium path events
+			-- Bug: Born royals were getting mafia recruitment and celebrity discovery events
+			state.Flags.primary_wish_type = "royalty"
+			-- CRITICAL FIX #ROYAL-5: GamepassOwnership for UI consistency
+			state.GamepassOwnership = state.GamepassOwnership or {}
+			state.GamepassOwnership.royalty = true
 			
 			-- CRITICAL FIX: Properly handle nil values to prevent string.format errors
 			local safeTitle = tostring(title or "Royal")

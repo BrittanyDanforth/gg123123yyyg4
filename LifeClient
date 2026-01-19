@@ -7710,14 +7710,27 @@ do
 				currentState.Flags.royal_country = country.id
 				currentState.Flags.royal_country_name = country.name
 				
-				-- CRITICAL FIX: Send proper format to server
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX #ROYAL-1: Send royal birth info THROUGH SetLifeInfo as table payload!
+				-- Bug: "Whenever I click born royal, I don't think I become royal"
+				-- The OLD code sent SetLifeInfo(name, gender) which NEVER initialized royalty!
+				-- The isRoyalBirth flag was only sent to GodModeEdit but SetLifeInfo ran first
+				-- and created a non-royal state. Now we send the FULL payload to SetLifeInfo.
+				-- ═══════════════════════════════════════════════════════════════════════════════
 				if SetLifeInfo then
 					pcall(function()
-						SetLifeInfo:FireServer(finalName, IntroUI.RoyalBirthData.gender)
+						-- CRITICAL: Send as TABLE payload with isRoyalBirth flag!
+						SetLifeInfo:FireServer({
+							name = finalName,
+							gender = IntroUI.RoyalBirthData.gender,
+							isRoyalBirth = true,
+							royalCountry = country.id,
+							ethnicity = IntroUI.RoyalBirthData.ethnicity,
+						})
 					end)
 				end
 				
-				-- Send detailed royal info if GodModeEdit available
+				-- ALSO send to GodModeEdit for redundancy and additional setup
 				if GodModeEdit then
 					pcall(function()
 						GodModeEdit:InvokeServer({

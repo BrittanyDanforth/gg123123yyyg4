@@ -395,7 +395,8 @@ Teen.events = {
 		category = "teen", -- CRITICAL FIX: Proper category
 		tags = { "job", "money", "teen" },
 		-- CRITICAL FIX: Only block by ACTUAL employment flags, not experience flags
-		blockedByFlags = { employed = true, has_job = true, has_teen_job = true, in_prison = true },
+		-- CRITICAL FIX #ROYAL-7: Block for royalty - they don't need part-time jobs!
+		blockedByFlags = { employed = true, has_job = true, has_teen_job = true, in_prison = true, is_royalty = true, born_royal = true },
 		requiresNoJob = true,
 		choices = {
 			{ text = "Work at a fast food place", effects = { Money = 200, Health = -2, Happiness = -1 }, setFlags = { has_teen_job = true, fast_food_experience = true }, feedText = "You got a job flipping burgers. Money incoming!" },
@@ -2837,7 +2838,8 @@ Teen.events = {
 		baseChance = 0.555,
 		oneTime = true,
 		maxOccurrences = 1,
-		blockedByFlags = { has_part_time_job = true },
+		-- CRITICAL FIX #ROYAL-8: Block for royalty - they have royal duties, not part-time jobs!
+		blockedByFlags = { has_part_time_job = true, is_royalty = true, born_royal = true },
 		choices = {
 			{
 				text = "Take the job eagerly",

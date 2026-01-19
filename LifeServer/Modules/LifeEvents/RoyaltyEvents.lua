@@ -6254,6 +6254,157 @@ for _, event in ipairs(AdditionalRoyalEvents) do
 	table.insert(RoyaltyEvents.LifeEvents, event)
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #ROYAL-6: ROYAL RECOGNITION EVENTS
+-- User bug: "I don't think I become royal because it just seems I am a normal person"
+-- These events make royalty feel SPECIAL - people recognize and treat you differently!
+-- ═══════════════════════════════════════════════════════════════════════════════
+local RoyalRecognitionEvents = {
+	{
+		id = "royal_public_outing",
+		title = "👑 Recognized in Public",
+		emoji = "👑",
+		text = function(state)
+			local title = (state.RoyalState and state.RoyalState.title) or "Your Highness"
+			local country = (state.RoyalState and state.RoyalState.countryName) or "the Kingdom"
+			return string.format("While out in public, someone spots you and bows respectfully. 'Is that %s %s?!' Soon a small crowd gathers, phones out, wanting photos with royalty from %s!", title, state.Name or "Your Highness", country)
+		end,
+		question = "How do you handle the attention?",
+		minAge = 5,
+		maxAge = 90,
+		isRoyalOnly = true,
+		cooldown = 2,
+		maxOccurrences = 15,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{ text = "Wave gracefully and pose for photos", effects = { Happiness = 8 }, royaltyEffect = { popularity = 5 }, setFlags = { photogenic_royal = true }, feed = "You handled the attention like a true royal! The photos will be all over social media." },
+			{ text = "Stop and chat with your subjects warmly", effects = { Happiness = 10, Looks = 2 }, royaltyEffect = { popularity = 10 }, setFlags = { people_person_royal = true }, feed = "Your warmth and accessibility made everyone's day! 'The royal actually talked to me!'" },
+			{ text = "Politely excuse yourself - duty calls", effects = { Happiness = 3 }, royaltyEffect = { popularity = -2 }, feed = "You maintained your privacy but seemed a bit aloof." },
+			{ text = "Security escorts you away quickly", effects = { Happiness = -2 }, royaltyEffect = { popularity = -5 }, setFlags = { privacy_focused = true }, feed = "Your security team swept you away. 'Too good for us commoners?' some muttered." },
+		},
+	},
+	{
+		id = "royal_vip_treatment",
+		title = "✨ VIP Royal Treatment",
+		emoji = "✨",
+		text = function(state)
+			local title = (state.RoyalState and state.RoyalState.title) or "Your Highness"
+			local venues = { "a luxury restaurant", "an exclusive nightclub", "a high-end boutique", "a five-star hotel", "a premiere event" }
+			local venue = venues[math.random(1, #venues)]
+			return string.format("You arrive at %s and immediately the staff recognizes you. 'Your %s! Right this way!' They clear the VIP area instantly.", venue, title)
+		end,
+		question = "How do you enjoy this royal privilege?",
+		minAge = 16,
+		maxAge = 80,
+		isRoyalOnly = true,
+		cooldown = 3,
+		maxOccurrences = 12,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{ text = "Accept the VIP treatment graciously", effects = { Happiness = 12 }, royaltyEffect = { popularity = 3 }, feed = "Being royalty has its perks! The VIP treatment was divine." },
+			{ text = "Invite some regular people to join you", effects = { Happiness = 10 }, royaltyEffect = { popularity = 8 }, setFlags = { generous_royal = true }, feed = "You made some lucky commoners' night by inviting them to the VIP section!" },
+			{ text = "Leave a massive tip for the staff", effects = { Happiness = 8, Money = -5000 }, royaltyEffect = { popularity = 5 }, feed = "Your generosity will be talked about for weeks!" },
+			{ text = "Ask to be treated like everyone else", effects = { Happiness = 5 }, royaltyEffect = { popularity = 10 }, setFlags = { humble_royal = true }, feed = "Your humility impressed everyone. 'A royal who wants to be normal!'" },
+		},
+	},
+	{
+		id = "royal_child_encounter",
+		title = "👧 Child Asks for Royal Blessing",
+		emoji = "👧",
+		text = function(state)
+			local title = (state.RoyalState and state.RoyalState.title) or "Your Highness"
+			return string.format("A small child approaches you with wide eyes. 'Are you a REAL %s?!' Their parent looks mortified but the child is awestruck.", title)
+		end,
+		question = "How do you respond to the child?",
+		minAge = 10,
+		maxAge = 85,
+		isRoyalOnly = true,
+		cooldown = 4,
+		maxOccurrences = 8,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{ text = "Kneel down and chat with them warmly", effects = { Happiness = 15 }, royaltyEffect = { popularity = 12 }, setFlags = { loves_children = true }, feed = "The child was speechless with joy! This moment will be a core memory for them." },
+			{ text = "Give them a royal pin or small gift", effects = { Happiness = 12, Money = -100 }, royaltyEffect = { popularity = 10 }, feed = "The child screamed with joy! 'I got a gift from royalty!'" },
+			{ text = "Pose for a photo with them", effects = { Happiness = 10 }, royaltyEffect = { popularity = 8 }, feed = "That photo is going to be framed on their wall forever!" },
+			{ text = "Have security move them along", effects = { Happiness = -3 }, royaltyEffect = { popularity = -8 }, feed = "The child burst into tears. The parent gave you a dirty look. Not your finest moment." },
+		},
+	},
+	{
+		id = "royal_media_attention",
+		title = "📰 Royal News Coverage",
+		emoji = "📰",
+		text = function(state)
+			local title = (state.RoyalState and state.RoyalState.title) or "Your Highness"
+			local country = (state.RoyalState and state.RoyalState.countryName) or "the Kingdom"
+			local topics = { "your fashion choices", "your recent outing", "your charitable work", "your love life speculation", "your future royal duties" }
+			local topic = topics[math.random(1, #topics)]
+			return string.format("The tabloids and news are buzzing about %s! As %s of %s, your every move is scrutinized.", topic, title, country)
+		end,
+		question = "How do you handle the media attention?",
+		minAge = 13,
+		maxAge = 90,
+		isRoyalOnly = true,
+		cooldown = 2,
+		maxOccurrences = 20,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{ text = "Embrace it - post more on royal social media", effects = { Happiness = 5 }, royaltyEffect = { popularity = 5 }, setFlags = { media_savvy = true }, feed = "Your social media engagement is through the roof!" },
+			{ text = "Give an exclusive interview", effects = { Happiness = 3 }, royaltyEffect = { popularity = 8 }, feed = "The interview humanized you. Public approval rises." },
+			{ text = "No comment - maintain royal mystery", effects = { Happiness = 2 }, royaltyEffect = { popularity = 0 }, feed = "The mystery continues. Some respect it, others want more." },
+			{ text = "Release a stern statement demanding privacy", effects = { Happiness = -2 }, royaltyEffect = { popularity = -5 }, feed = "Your statement backfired. 'They chose to be royal!'" },
+		},
+	},
+	{
+		id = "royal_staff_interaction",
+		title = "🧹 Palace Staff Moment",
+		emoji = "🧹",
+		text = function(state)
+			local palace = (state.RoyalState and state.RoyalState.palace) or "the Palace"
+			return string.format("One of the loyal staff members at %s approaches you with a nervous request. They've served the royal family for decades.", palace)
+		end,
+		question = "What do they want?",
+		minAge = 8,
+		maxAge = 90,
+		isRoyalOnly = true,
+		cooldown = 5,
+		maxOccurrences = 6,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{ text = "They want a photo with you - grant it warmly", effects = { Happiness = 8 }, royaltyEffect = { popularity = 5 }, setFlags = { kind_to_staff = true }, feed = "The staff member was overjoyed! 'The royal family are so kind!'" },
+			{ text = "They need help with a family medical bill - help them", effects = { Happiness = 12, Money = -10000 }, royaltyEffect = { popularity = 8 }, setFlags = { generous_employer = true }, feed = "You changed their life. Word spread about your generosity." },
+			{ text = "They have a suggestion for improving palace operations - listen", effects = { Happiness = 5, Smarts = 3 }, royaltyEffect = { popularity = 3 }, feed = "Their suggestion was actually brilliant! Staff feel valued." },
+			{ text = "Tell them to go through proper channels", effects = { Happiness = -2 }, royaltyEffect = { popularity = -3 }, feed = "Bureaucracy wins. The staff member looked disappointed." },
+		},
+	},
+	{
+		id = "royal_luxury_car",
+		title = "🚗 Royal Motorcade",
+		emoji = "🚗",
+		text = function(state)
+			local title = (state.RoyalState and state.RoyalState.title) or "Your Highness"
+			return string.format("Your royal motorcade speeds through the city. People stop on sidewalks, pointing and waving as the %s passes!", title)
+		end,
+		question = "How do you handle the motorcade experience?",
+		minAge = 5,
+		maxAge = 90,
+		isRoyalOnly = true,
+		cooldown = 3,
+		maxOccurrences = 10,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{ text = "Wave regally to the crowds from the window", effects = { Happiness = 10 }, royaltyEffect = { popularity = 8 }, setFlags = { loves_motorcades = true }, feed = "The crowds went wild when you waved! Photos everywhere!" },
+			{ text = "Roll down the window and really connect with people", effects = { Happiness = 12 }, royaltyEffect = { popularity = 12 }, feed = "Security was nervous but the people LOVED your accessibility!" },
+			{ text = "Read a book - it's just transport", effects = { Happiness = 2, Smarts = 3 }, royaltyEffect = { popularity = -2 }, feed = "Efficient use of time, but missed an opportunity to connect." },
+			{ text = "Ask the driver to take a scenic detour", effects = { Happiness = 6 }, royaltyEffect = { popularity = 3 }, feed = "You got to see parts of the kingdom you'd never noticed before!" },
+		},
+	},
+}
+
+-- Add royal recognition events to main list
+for _, event in ipairs(RoyalRecognitionEvents) do
+	table.insert(RoyaltyEvents.LifeEvents, event)
+end
+
 -- ════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #576: Helper function to check if education is royal
 -- Prevents royals from getting normal school events
