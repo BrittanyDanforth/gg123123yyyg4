@@ -69,8 +69,18 @@ Adult.events = {
 		id = "adult_moving_out",  -- CRITICAL FIX: Renamed to avoid duplicate ID with Milestones.lua
 		title = "Time to Leave the Nest",
 		emoji = "🏠",
-		-- CRITICAL FIX: Better text explaining the financial implications
-		text = "You're considering moving out of your parents' house. Getting your own place means rent, bills, and responsibility!",
+		-- CRITICAL FIX: Dynamic text based on royalty status
+		-- User complaint: "WHY DOES IT SAY MOVING OUT OF PARENTS HOUSE IM ROYALTY LOL"
+		text = function(state)
+			local flags = state.Flags or {}
+			local isRoyal = flags.is_royalty or flags.born_royal
+			
+			if isRoyal then
+				return "As you come of age, it's time to consider your own royal residence. The palace has several options for you, from a private wing to your own estate. The royal family is ready to establish your independent household."
+			else
+				return "You're considering moving out of your parents' house. Getting your own place means rent, bills, and responsibility!"
+			end
+		end,
 		-- CRITICAL FIX: Added text variations for moving out scenarios!
 		textVariants = {
 			"Your parents have been hinting that maybe it's time to get your own place.",
@@ -94,7 +104,16 @@ Adult.events = {
 		},
 		
 		-- CRITICAL FIX: Must be able to afford rent! No more broke people moving out!
+		-- CRITICAL FIX: Royalty doesn't need money - royal treasury pays!
 		eligibility = function(state)
+			local flags = state.Flags or {}
+			local isRoyal = flags.is_royalty or flags.born_royal
+			
+			-- Royalty always can move out (royal treasury covers it)
+			if isRoyal then
+				return true
+			end
+			
 			local money = state.Money or 0
 			-- Need at least $1000 to move out (first month rent + deposit)
 			if money < 1000 then
@@ -220,6 +239,36 @@ Adult.events = {
 					state.Flags.has_own_place = nil
 					state.Flags.has_apartment = nil
 					state.Flags.renting = nil
+				end,
+			},
+			-- CRITICAL FIX: Royal-specific housing option!
+			-- User complaint: "IM ROYALTY WHY AM I PAYING FOR APARTMENT LOL"
+			{
+				text = "👑 Royal residence (funded by treasury)",
+				effects = { Happiness = 15 },
+				eligibility = function(state)
+					local flags = state.Flags or {}
+					local isRoyal = flags.is_royalty or flags.born_royal
+					return isRoyal, "This option is for royalty only"
+				end,
+				setFlags = { 
+					lives_alone = true, 
+					independent = true,
+					moved_out = true,
+					has_own_place = true,
+					has_royal_residence = true,
+					royal_independent = true,
+				},
+				feedText = "👑 You moved into your own royal residence! The treasury covers all expenses.",
+				onResolve = function(state)
+					state.HousingState = state.HousingState or {}
+					state.HousingState.status = "owner"
+					state.HousingState.type = "royal_residence"
+					state.HousingState.rent = 0 -- Royal treasury covers it
+					state.HousingState.yearsWithoutPayingRent = 0
+					state.HousingState.moveInYear = state.Year or 2025
+					state.Flags.living_with_parents = nil
+					state:AddFeed("👑 Your own royal residence! Staff, security, and all expenses covered by the crown.")
 				end,
 			},
 		},
