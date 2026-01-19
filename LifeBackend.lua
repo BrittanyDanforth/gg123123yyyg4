@@ -15026,7 +15026,20 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 	local flags = state and state.Flags or {}
 	local gamepassOwnership = state and state.GamepassOwnership or {}
 	
-	for index, choice in ipairs(eventDef.choices or {}) do
+	-- CRITICAL FIX: Handle dynamic choices (choices can be a function in some events)
+	local choicesList = eventDef.choices
+	if type(choicesList) == "function" then
+		local success, result = pcall(choicesList, state)
+		if success and type(result) == "table" then
+			choicesList = result
+		else
+			warn("[LifeBackend] Failed to evaluate dynamic choices for event:", eventDef.id)
+			choicesList = {}
+		end
+	end
+	choicesList = choicesList or {}
+	
+	for index, choice in ipairs(choicesList) do
 		local choiceData = {
 			index = index,
 			text = self:replaceTextVariables(choice.text or ("Choice " .. index), state),
@@ -15115,7 +15128,7 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 	local pending = self.pendingEvents[player.UserId] or {}
 	pending.activeEventId = eventId
 	pending.definition = eventDef
-	pending.choices = eventDef.choices
+	pending.choices = choicesList -- CRITICAL FIX: Store resolved choices, not the function
 	pending.timestamp = os.clock()
 	pending.feedText = feedText or pending.feedText
 	self.pendingEvents[player.UserId] = pending
@@ -15181,7 +15194,20 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 	local flags = state.Flags or {}
 	local gamepassOwnership = state.GamepassOwnership or {}
 	
-	for index, choice in ipairs(eventDef.choices or {}) do
+	-- CRITICAL FIX: Handle dynamic choices (choices can be a function in some events)
+	local retryChoicesList = eventDef.choices
+	if type(retryChoicesList) == "function" then
+		local success, result = pcall(retryChoicesList, state)
+		if success and type(result) == "table" then
+			retryChoicesList = result
+		else
+			warn("[LifeBackend] Failed to evaluate dynamic choices for retry event:", eventDef.id)
+			retryChoicesList = {}
+		end
+	end
+	retryChoicesList = retryChoicesList or {}
+	
+	for index, choice in ipairs(retryChoicesList) do
 		local unavailableReason = unavailableChoices[index]
 		
 		local choiceData = {
@@ -17186,7 +17212,20 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		return
 	end
 
-	local choices = eventDef.choices or {}
+	-- CRITICAL FIX: Handle dynamic choices (choices can be a function in some events)
+	local choices = eventDef.choices
+	if type(choices) == "function" then
+		local state = self:getState(player)
+		local success, result = pcall(choices, state)
+		if success and type(result) == "table" then
+			choices = result
+		else
+			warn("[LifeBackend] Failed to evaluate dynamic choices for event:", eventDef.id)
+			choices = {}
+		end
+	end
+	choices = choices or {}
+	
 	local choice = choices[choiceIndex]
 	if not choice then
 		warn("[LifeBackend] Invalid choice index", choiceIndex, "- clearing to prevent softlock")
