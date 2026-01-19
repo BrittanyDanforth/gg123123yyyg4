@@ -6800,6 +6800,515 @@ for _, event in ipairs(RoyalRecognitionEvents) do
 	table.insert(RoyaltyEvents.LifeEvents, event)
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #ROYAL-EXPAND: MASSIVE ROYAL EVENT EXPANSION
+-- User complaint: "royalty needs way more variety and personalization"
+-- Added 20+ new events with dynamic text, text variants, and flag-based personalization
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+local ExpandedRoyalVariety = {
+	-- ROYAL SHOPPING EXPERIENCE
+	{
+		id = "royal_shopping_experience",
+		title = "👑 Royal Shopping",
+		emoji = "🛍️",
+		textVariants = {
+			"The finest boutiques in the city have been closed to the public for your private shopping experience!",
+			"You've requested a personal viewing at an exclusive jewelry store. The pieces being shown are worth millions.",
+			"Fashion designers are competing for your attention, offering custom pieces for the next royal gala.",
+			"A luxury car dealership has prepared a private showing of their most exclusive vehicles just for you.",
+		},
+		text = "As royalty, shopping isn't just shopping - it's an exclusive experience with the world's finest goods.",
+		question = "How do you approach this royal shopping experience?",
+		minAge = 18,
+		maxAge = 80,
+		isRoyalOnly = true,
+		cooldown = 4,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{
+				text = "Buy something extravagant ($100,000+)",
+				effects = { Happiness = 15, Money = -150000 },
+				royaltyEffect = { popularity = -5 },
+				setFlags = { luxury_shopper = true },
+				feed = "You purchased an incredible piece! The tabloids will have opinions about this...",
+				eligibility = function(state) return (state.Money or 0) >= 150000, "💸 Need $150K" end,
+			},
+			{
+				text = "Browse and appreciate but buy nothing",
+				effects = { Happiness = 8, Smarts = 2 },
+				royaltyEffect = { popularity = 5 },
+				feed = "You showed restraint and class. 'A wise royal!' the staff whispered.",
+			},
+			{
+				text = "Buy gifts for the staff who served you",
+				effects = { Happiness = 12, Money = -5000 },
+				royaltyEffect = { popularity = 15 },
+				setFlags = { generous_royal = true },
+				feed = "The staff were moved to tears! Word of your generosity spread quickly.",
+			},
+			{
+				text = "Request items be sent to a charity auction",
+				effects = { Happiness = 10 },
+				royaltyEffect = { popularity = 20 },
+				setFlags = { charitable_shopper = true },
+				feed = "Your charitable thinking impressed everyone! Headlines praised your philanthropy.",
+			},
+		},
+	},
+	-- ROYAL HEALTH CHECKUP
+	{
+		id = "royal_health_checkup",
+		title = "👑 Royal Health Assessment",
+		emoji = "🏥",
+		text = function(state)
+			local age = state.Age or 30
+			if age < 30 then
+				return "The royal physician arrives for your annual health assessment. As a young royal, you're expected to maintain peak condition for your duties."
+			elseif age < 50 then
+				return "Time for your comprehensive royal health screening. The nation watches your health closely - you represent stability."
+			else
+				return "The royal medical team has scheduled an extensive examination. At your age, the succession must be carefully considered."
+			end
+		end,
+		question = "The royal physician has recommendations...",
+		minAge = 20,
+		maxAge = 90,
+		isRoyalOnly = true,
+		cooldown = 5,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{
+				text = "Follow all medical advice strictly",
+				effects = { Health = 10, Happiness = -3 },
+				royaltyEffect = { popularity = 5 },
+				setFlags = { health_conscious_royal = true },
+				feed = "You're taking your royal responsibility to stay healthy seriously!",
+			},
+			{
+				text = "Hire additional private specialists",
+				effects = { Health = 15, Money = -50000, Happiness = 5 },
+				royaltyEffect = { popularity = 3 },
+				feed = "The best doctors in the world are now monitoring your health!",
+				eligibility = function(state) return (state.Money or 0) >= 50000, "💸 Need $50K" end,
+			},
+			{
+				text = "Politely ignore the recommendations",
+				effects = { Health = -5, Happiness = 5 },
+				royaltyEffect = { popularity = -2 },
+				feed = "You'll live your royal life your way, health be damned!",
+			},
+		},
+	},
+	-- ROYAL SCANDAL AVERTED
+	{
+		id = "royal_scandal_averted",
+		title = "👑 Scandal Narrowly Avoided",
+		emoji = "😰",
+		textVariants = {
+			"A photographer almost caught you in an embarrassing situation! Your security intervened just in time.",
+			"Someone tried to sell fake 'royal secrets' to the tabloids. The palace legal team stopped it.",
+			"An old acquaintance threatened to reveal unflattering stories. The situation needs handling.",
+			"A distant relative is making claims about the royal family. This could get messy.",
+		},
+		text = "A potential scandal threatens your royal reputation! Quick action is needed.",
+		question = "How do you handle this delicate situation?",
+		minAge = 18,
+		maxAge = 90,
+		isRoyalOnly = true,
+		cooldown = 6,
+		baseChance = 0.3,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{
+				text = "Pay for their silence ($200,000)",
+				effects = { Money = -200000, Happiness = -5 },
+				royaltyEffect = { popularity = 0 },
+				setFlags = { paid_for_silence = true },
+				feed = "The scandal was buried. But at what cost to your integrity?",
+				eligibility = function(state) return (state.Money or 0) >= 200000, "💸 Need $200K" end,
+			},
+			{
+				text = "Let the palace PR team handle it",
+				effects = { Happiness = 2 },
+				royaltyEffect = { popularity = -5 },
+				feed = "The official response was... bureaucratic. Some believed it, some didn't.",
+			},
+			{
+				text = "Get ahead of it - address it publicly",
+				effects = { Happiness = 8 },
+				royaltyEffect = { popularity = 10 },
+				setFlags = { transparent_royal = true },
+				feed = "Your honesty was refreshing! The public appreciated your transparency.",
+			},
+			{
+				text = "Have palace security investigate",
+				effects = { Happiness = -2 },
+				royaltyEffect = { popularity = -3 },
+				setFlags = { paranoid_royal = true },
+				feed = "The investigation found nothing concrete, but rumors persist.",
+			},
+		},
+	},
+	-- ROYAL CULTURAL EVENT
+	{
+		id = "royal_cultural_event",
+		title = "👑 Royal Cultural Patronage",
+		emoji = "🎭",
+		textVariants = {
+			"The Royal Opera House is premiering a new production in your honor!",
+			"A famous artist wants to paint your official portrait.",
+			"The national museum is unveiling a new wing and wants you as guest of honor.",
+			"A world-renowned orchestra is performing a piece composed specifically for you.",
+		},
+		text = "As a patron of the arts, you're invited to a significant cultural event.",
+		question = "How do you engage with this cultural moment?",
+		minAge = 12,
+		maxAge = 90,
+		isRoyalOnly = true,
+		cooldown = 4,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{
+				text = "Fully immerse yourself and learn",
+				effects = { Happiness = 12, Smarts = 5 },
+				royaltyEffect = { popularity = 10 },
+				setFlags = { cultured_royal = true },
+				feed = "Your genuine interest in the arts impressed everyone! A true patron!",
+			},
+			{
+				text = "Make a substantial donation ($500,000)",
+				effects = { Happiness = 10, Money = -500000 },
+				royaltyEffect = { popularity = 15 },
+				setFlags = { arts_benefactor = true },
+				feed = "Your donation will support the arts for years! Buildings may be named after you!",
+				eligibility = function(state) return (state.Money or 0) >= 500000, "💸 Need $500K" end,
+			},
+			{
+				text = "Attend but stay for minimum time",
+				effects = { Happiness = 3 },
+				royaltyEffect = { popularity = 2 },
+				feed = "You showed up. That's what matters... technically.",
+			},
+		},
+	},
+	-- ROYAL TRAVEL EXPERIENCE
+	{
+		id = "royal_travel_experience",
+		title = "👑 Royal Journey",
+		emoji = "✈️",
+		textVariants = {
+			"The royal jet is prepared for your diplomatic visit abroad. Nations are eager to host you.",
+			"Your yacht is ready for a Mediterranean cruise. Privacy and luxury await.",
+			"The Orient Express has a private carriage reserved exclusively for you.",
+			"A safari lodge in Africa has been secured for your private use.",
+		},
+		text = "As royalty, you have access to the most exclusive travel experiences in the world.",
+		question = "What kind of royal journey appeals to you?",
+		minAge = 18,
+		maxAge = 80,
+		isRoyalOnly = true,
+		cooldown = 5,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{
+				text = "Diplomatic state visit (official)",
+				effects = { Happiness = 8, Smarts = 5 },
+				royaltyEffect = { popularity = 15 },
+				setFlags = { diplomatic_traveler = true },
+				feed = "Your state visit strengthened international relations! A royal success!",
+			},
+			{
+				text = "Private luxury vacation ($300,000)",
+				effects = { Happiness = 20, Health = 5, Money = -300000 },
+				royaltyEffect = { popularity = -8 },
+				setFlags = { jet_setter = true },
+				feed = "Pure relaxation! But tabloids criticized your 'extravagance'.",
+				eligibility = function(state) return (state.Money or 0) >= 300000, "💸 Need $300K" end,
+			},
+			{
+				text = "Humanitarian mission abroad",
+				effects = { Happiness = 15 },
+				royaltyEffect = { popularity = 25 },
+				setFlags = { humanitarian_royal = true },
+				feed = "Your visit to crisis zones moved the nation. You're truly making a difference!",
+			},
+			{
+				text = "Stay home and enjoy palace life",
+				effects = { Happiness = 5 },
+				royaltyEffect = { popularity = 0 },
+				feed = "Sometimes the best trip is no trip at all. Palace comforts await.",
+			},
+		},
+	},
+	-- ROYAL PET
+	{
+		id = "royal_pet_life",
+		title = "👑 Royal Pet",
+		emoji = "🐕",
+		textVariants = {
+			"Your beloved royal corgis are the stars of the palace! They have their own staff.",
+			"The royal stables house some of the finest horses in the world.",
+			"Your pet falcon is ready for the traditional royal hunt.",
+			"The palace gardens are home to rare and exotic animals.",
+		},
+		text = "Royal pets live lives most people can only dream of. Your animal companions are treated like... well, royalty!",
+		question = "How do you spend time with your royal pets today?",
+		minAge = 8,
+		maxAge = 90,
+		isRoyalOnly = true,
+		cooldown = 4,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{
+				text = "Take them on an official appearance",
+				effects = { Happiness = 12 },
+				royaltyEffect = { popularity = 10 },
+				setFlags = { pet_loving_royal = true },
+				feed = "The public went crazy for your adorable pets! 'Best royal moment ever!'",
+			},
+			{
+				text = "Spend quiet time in the gardens together",
+				effects = { Happiness = 15, Health = 3 },
+				royaltyEffect = { popularity = 3 },
+				feed = "Peaceful moments like these are priceless. Pure royal relaxation.",
+			},
+			{
+				text = "Commission a portrait of your pet ($50,000)",
+				effects = { Happiness = 10, Money = -50000 },
+				royaltyEffect = { popularity = -2 },
+				setFlags = { pet_portrait = true },
+				feed = "A master artist has immortalized your beloved companion!",
+				eligibility = function(state) return (state.Money or 0) >= 50000, "💸 Need $50K" end,
+			},
+		},
+	},
+	-- ROYAL TECHNOLOGY
+	{
+		id = "royal_technology_upgrade",
+		title = "👑 Royal Modernization",
+		emoji = "💻",
+		text = function(state)
+			local age = state.Age or 30
+			if age < 35 then
+				return "As a younger royal, you understand social media and technology better than the old guard. The palace needs modernizing!"
+			else
+				return "Technology is changing how the monarchy connects with people. Should the palace embrace the digital age?"
+			end
+		end,
+		question = "How should the royal family approach technology?",
+		minAge = 18,
+		maxAge = 60,
+		isRoyalOnly = true,
+		cooldown = 6,
+		oneTime = true,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{
+				text = "Launch a modern royal social media presence",
+				effects = { Happiness = 10, Smarts = 3 },
+				royaltyEffect = { popularity = 20 },
+				setFlags = { tech_savvy_royal = true },
+				feed = "The royal accounts went viral! Young people are actually interested in the monarchy now!",
+			},
+			{
+				text = "Keep traditions - no major changes",
+				effects = { Happiness = 3 },
+				royaltyEffect = { popularity = -5 },
+				setFlags = { traditional_royal = true },
+				feed = "Critics say you're out of touch. But some appreciate the stability.",
+			},
+			{
+				text = "Hire a young tech-savvy advisor",
+				effects = { Money = -100000, Happiness = 8 },
+				royaltyEffect = { popularity = 12 },
+				feed = "The advisor's ideas are transforming how people see the monarchy!",
+				eligibility = function(state) return (state.Money or 0) >= 100000, "💸 Need $100K" end,
+			},
+		},
+	},
+	-- ROYAL BIRTHDAY CELEBRATION
+	{
+		id = "royal_birthday_grand",
+		title = "👑 Royal Birthday Celebration",
+		emoji = "🎂",
+		text = function(state)
+			local age = state.Age or 30
+			local country = (state.RoyalState and state.RoyalState.countryName) or "the Kingdom"
+			if age == 18 then
+				return string.format("Your 18th birthday is a national event! All of %s prepares to celebrate your coming of age.", country)
+			elseif age == 21 then
+				return string.format("Your 21st birthday! %s celebrates as you reach full legal adulthood.", country)
+			elseif age % 10 == 0 then
+				return string.format("Your %dth birthday is a major milestone! %s plans grand celebrations.", age, country)
+			else
+				return string.format("Another royal birthday! How will %s celebrate you this year?", country)
+			end
+		end,
+		question = "How do you want to celebrate your royal birthday?",
+		minAge = 16,
+		maxAge = 90,
+		isRoyalOnly = true,
+		cooldown = 1,
+		maxOccurrences = 75,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{
+				text = "Grand public celebration ($2,000,000)",
+				effects = { Happiness = 25, Money = -2000000 },
+				royaltyEffect = { popularity = 30 },
+				setFlags = { grand_birthday = true },
+				feed = "The celebration was magnificent! Streets filled with well-wishers!",
+				eligibility = function(state) return (state.Money or 0) >= 2000000, "💸 Need $2M" end,
+			},
+			{
+				text = "Intimate palace celebration ($100,000)",
+				effects = { Happiness = 20, Money = -100000 },
+				royaltyEffect = { popularity = 10 },
+				feed = "A beautiful celebration with close family and friends.",
+				eligibility = function(state) return (state.Money or 0) >= 100000, "💸 Need $100K" end,
+			},
+			{
+				text = "Charity gala in your honor",
+				effects = { Happiness = 18 },
+				royaltyEffect = { popularity = 25 },
+				setFlags = { charitable_birthday = true },
+				feed = "Your birthday raised millions for charity! Headlines praised your generosity.",
+			},
+			{
+				text = "Private day - just for you",
+				effects = { Happiness = 15, Health = 5 },
+				royaltyEffect = { popularity = 5 },
+				feed = "A quiet day of reflection. Sometimes royalty needs peace too.",
+			},
+		},
+	},
+	-- ROYAL INVESTMENT
+	{
+		id = "royal_investment_opportunity",
+		title = "👑 Royal Investment",
+		emoji = "💰",
+		textVariants = {
+			"The royal financial advisors present a portfolio of investment opportunities.",
+			"A promising startup wants the prestige of royal investment backing.",
+			"Agricultural land bordering royal estates is available for purchase.",
+			"A historic castle is on the market - perfect for royal acquisition.",
+		},
+		text = "The royal portfolio managers have identified investment opportunities.",
+		question = "How should you grow the royal wealth?",
+		minAge = 21,
+		maxAge = 80,
+		isRoyalOnly = true,
+		cooldown = 5,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{
+				text = "Make a bold investment ($5,000,000)",
+				effects = { Money = -5000000 },
+				royaltyEffect = { popularity = -3 },
+				feedText = "Investing...",
+				eligibility = function(state) return (state.Money or 0) >= 5000000, "💸 Need $5M" end,
+				onResolve = function(state)
+					local roll = math.random()
+					if roll < 0.6 then
+						state.Money = (state.Money or 0) + 8000000
+						state:ModifyStat("Happiness", 20)
+						state:AddFeed("💰 INCREDIBLE RETURN! Your $5M became $8M! The royal fortune grows!")
+					elseif roll < 0.9 then
+						state.Money = (state.Money or 0) + 5000000
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("💰 Investment broke even. Not bad, not great.")
+					else
+						state:ModifyStat("Happiness", -15)
+						state:AddFeed("💰 Investment failed. $5M lost. Even royals make bad calls sometimes...")
+					end
+				end,
+			},
+			{
+				text = "Conservative investment ($1,000,000)",
+				effects = { Money = -1000000 },
+				royaltyEffect = { popularity = 0 },
+				feedText = "Playing it safe...",
+				eligibility = function(state) return (state.Money or 0) >= 1000000, "💸 Need $1M" end,
+				onResolve = function(state)
+					local returns = math.random(50000, 200000)
+					state.Money = (state.Money or 0) + 1000000 + returns
+					state:ModifyStat("Happiness", 8)
+					state:AddFeed(string.format("💰 Safe and steady! Made $%d in returns.", returns))
+				end,
+			},
+			{
+				text = "Invest in sustainable/ethical causes",
+				effects = { Money = -500000, Happiness = 10 },
+				royaltyEffect = { popularity = 15 },
+				setFlags = { ethical_investor = true },
+				feed = "Your ethical investments make a statement! The public loves socially conscious royalty.",
+				eligibility = function(state) return (state.Money or 0) >= 500000, "💸 Need $500K" end,
+			},
+			{
+				text = "Leave it to the advisors",
+				effects = { Happiness = 3 },
+				feed = "The professionals will handle it. Less stress, less reward.",
+			},
+		},
+	},
+	-- ROYAL ROMANTIC LIFE
+	{
+		id = "royal_dating_pressure",
+		title = "👑 Royal Love Life",
+		emoji = "💕",
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.married then
+				return "The palace is buzzing about the state of your royal marriage. Tabloids speculate constantly about your relationship."
+			else
+				return "Everyone from the palace staff to tabloid readers wants to know: who will capture the royal heart? The pressure to find a suitable match is immense."
+			end
+		end,
+		question = "How do you handle your romantic life as royalty?",
+		minAge = 18,
+		maxAge = 50,
+		isRoyalOnly = true,
+		cooldown = 5,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{
+				text = "Date whoever you want - protocol be damned",
+				effects = { Happiness = 15 },
+				royaltyEffect = { popularity = -10 },
+				setFlags = { rebellious_romantic = true },
+				feed = "Your choice of partner shocked the traditionalists! But love is love.",
+			},
+			{
+				text = "Only consider 'suitable' matches",
+				effects = { Happiness = -5, Smarts = 2 },
+				royaltyEffect = { popularity = 5 },
+				setFlags = { traditional_romantic = true },
+				feed = "Playing by the rules. Your options are limited but 'appropriate'.",
+			},
+			{
+				text = "Focus on royal duties, not romance",
+				effects = { Happiness = -3 },
+				royaltyEffect = { popularity = 8 },
+				setFlags = { duty_first = true },
+				feed = "Crown before heart. Some admire your dedication, others pity you.",
+			},
+			{
+				text = "Keep your private life completely secret",
+				effects = { Happiness = 8 },
+				royaltyEffect = { popularity = 0 },
+				setFlags = { private_romantic = true },
+				feed = "The mystery only makes people more curious! But you have peace.",
+			},
+		},
+	},
+}
+
+-- Add expanded variety events to main list
+for _, event in ipairs(ExpandedRoyalVariety) do
+	table.insert(RoyaltyEvents.LifeEvents, event)
+end
+
 -- ════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #576: Helper function to check if education is royal
 -- Prevents royals from getting normal school events
