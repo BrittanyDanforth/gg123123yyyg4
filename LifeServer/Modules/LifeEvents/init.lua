@@ -417,8 +417,8 @@ function LifeEvents.init()
 		-- Corporate Spy, Informant, Vigilante, Fixer, Whistleblower, Double Agent
 		-- Your career now shapes your money, status, and hidden opportunities
 		-- ══════════════════════════════════════════════════════════════════════════════
-		{ name = "DoubleLivesEvents", category = "career" },          -- 30+ double life/secret identity events
-		{ name = "CareerExpansionEvents", category = "career" },      -- 25+ career expansion events (MBA, CEO, setbacks)
+		{ name = "DoubleLivesEvents", category = "career" },          -- 18 double life/secret identity events (spy, informant, vigilante, fixer, whistleblower missions)
+		{ name = "CareerExpansionEvents", category = "career" },      -- 23 career expansion events (MBA, CEO, setbacks, comebacks, pivots)
 	}
 	
 	local totalEvents = 0
