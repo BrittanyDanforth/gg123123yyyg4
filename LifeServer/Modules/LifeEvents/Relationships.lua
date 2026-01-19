@@ -292,16 +292,12 @@ Relationships.events = {
 		minAge = 22, maxAge = 50,
 		oneTime = true,
 		requiresPartner = true,
-		requiresFlags = { lives_with_partner = true },
-		blockedByFlags = { in_prison = true, incarcerated = true },
-		-- CRITICAL FIX: Need at least $100 for simplest proposal
-		eligibility = function(state)
-			local money = state.Money or 0
-			if money < 100 then
-				return false, "Can't afford a ring right now"
-			end
-			return true
-		end,
+	requiresFlags = { lives_with_partner = true },
+	blockedByFlags = { in_prison = true, incarcerated = true },
+	-- CRITICAL FIX: Removed money requirement - there's a free proposal option now!
+	eligibility = function(state)
+		return true
+	end,
 		choices = {
 			{ 
 				text = "Grand proposal with ring ($500)", 
@@ -340,15 +336,11 @@ Relationships.events = {
 		category = "wedding",
 		requiresPartner = true,
 		requiresFlags = { engaged = true },
-		blockedByFlags = { in_prison = true, incarcerated = true },
-		-- CRITICAL FIX: Need at least $50 for courthouse wedding
-		eligibility = function(state)
-			local money = state.Money or 0
-			if money < 50 then
-				return false, "Can't afford any wedding right now"
-			end
-			return true
-		end,
+	blockedByFlags = { in_prison = true, incarcerated = true },
+	-- CRITICAL FIX: Removed money requirement - there are free wedding options now!
+	eligibility = function(state)
+		return true
+	end,
 		choices = {
 			{ 
 				text = "Grand celebration ($5,000)", 
@@ -404,27 +396,65 @@ Relationships.events = {
 				state.Flags.dating = nil
 			end,
 		},
-		{ 
-			text = "Elope! ($300)", 
-			effects = { Happiness = 12, Money = -300 }, 
-			setFlags = { married = true, eloped = true }, 
-			eligibility = function(state) return (state.Money or 0) >= 300, "💸 Need $300 to elope" end,
-			feedText = "💒 You eloped! Romantic and spontaneous!",
-			onResolve = function(state)
-				if state.Relationships and state.Relationships.partner then
-					local partner = state.Relationships.partner
-					partner.role = partner.gender == "male" and "Husband" or "Wife"
-					partner.type = "spouse"
-					partner.marriedYear = state.Year
-				end
-				state.Flags = state.Flags or {}
-				state.Flags.engaged = nil
-				state.Flags.married = true
-				state.Flags.dating = nil
-			end,
-		},
-		},
+	{ 
+		text = "Elope! ($300)", 
+		effects = { Happiness = 12, Money = -300 }, 
+		setFlags = { married = true, eloped = true }, 
+		eligibility = function(state) return (state.Money or 0) >= 300, "💸 Need $300 to elope" end,
+		feedText = "💒 You eloped! Romantic and spontaneous!",
+		onResolve = function(state)
+			if state.Relationships and state.Relationships.partner then
+				local partner = state.Relationships.partner
+				partner.role = partner.gender == "male" and "Husband" or "Wife"
+				partner.type = "spouse"
+				partner.marriedYear = state.Year
+			end
+			state.Flags = state.Flags or {}
+			state.Flags.engaged = nil
+			state.Flags.married = true
+			state.Flags.dating = nil
+		end,
 	},
+	-- CRITICAL FIX: FREE WEDDING OPTION FOR BROKE PLAYERS!
+	-- User complaint: "WHY DO I NEED MONEY TO GET MARRIED"
+	{ 
+		text = "💕 Simple backyard wedding (FREE!)", 
+		effects = { Happiness = 10 }, 
+		setFlags = { married = true, backyard_wedding = true }, 
+		feedText = "💒 Friends and family gathered in someone's backyard. Free, simple, and full of love!",
+		onResolve = function(state)
+			if state.Relationships and state.Relationships.partner then
+				local partner = state.Relationships.partner
+				partner.role = partner.gender == "male" and "Husband" or "Wife"
+				partner.type = "spouse"
+				partner.marriedYear = state.Year
+			end
+			state.Flags = state.Flags or {}
+			state.Flags.engaged = nil
+			state.Flags.married = true
+			state.Flags.dating = nil
+		end,
+	},
+	{ 
+		text = "📋 Free courthouse self-unite (no fee waiver)", 
+		effects = { Happiness = 8 }, 
+		setFlags = { married = true, self_uniting_marriage = true }, 
+		feedText = "💒 Signed the papers yourselves. Legally married for FREE!",
+		onResolve = function(state)
+			if state.Relationships and state.Relationships.partner then
+				local partner = state.Relationships.partner
+				partner.role = partner.gender == "male" and "Husband" or "Wife"
+				partner.type = "spouse"
+				partner.marriedYear = state.Year
+			end
+			state.Flags = state.Flags or {}
+			state.Flags.engaged = nil
+			state.Flags.married = true
+			state.Flags.dating = nil
+		end,
+	},
+	},
+},
 
 	-- ══════════════════════════════════════════════════════════════════════════════
 	-- RELATIONSHIP CHALLENGES
