@@ -4298,12 +4298,44 @@ end
 local function computeNetWorth(state)
 	local total = state.Money or 0
 	local assets = state.Assets or {}
+	
+	-- Add all asset values
 	total += sumAssetList(assets.Properties)
 	total += sumAssetList(assets.Vehicles)
 	total += sumAssetList(assets.Items)
 	total += sumAssetList(assets.Crypto)
 	total += sumAssetList(assets.Businesses)
 	total += sumAssetList(assets.Investments)
+	
+	-- CRITICAL FIX: Subtract all debts from net worth
+	-- User complaint: "net worth doesn't account for my debts"
+	local flags = state.Flags or {}
+	
+	-- Education debt (student loans)
+	if state.EducationData and state.EducationData.Debt then
+		total = total - (state.EducationData.Debt or 0)
+	end
+	
+	-- Mortgage debt
+	if flags.mortgage_debt and type(flags.mortgage_debt) == "number" then
+		total = total - flags.mortgage_debt
+	end
+	
+	-- Credit card debt
+	if flags.credit_card_debt and type(flags.credit_card_debt) == "number" then
+		total = total - flags.credit_card_debt
+	end
+	
+	-- Car loan debt
+	if flags.car_loan_debt and type(flags.car_loan_debt) == "number" then
+		total = total - flags.car_loan_debt
+	end
+	
+	-- General debt flag (catch-all)
+	if flags.total_debt and type(flags.total_debt) == "number" then
+		total = total - flags.total_debt
+	end
+	
 	return math.max(0, total)
 end
 
@@ -4758,20 +4790,55 @@ local function buildDeathMeta(state, deathInfo)
 				"Medical emergency",
 			}
 			deathCause = healthReasons[math.random(1, #healthReasons)]
-		elseif flags.has_cancer then
+		elseif flags.has_cancer or flags.cancer then
 			deathCause = "Cancer"
 		elseif flags.has_heart_disease or flags.heart_disease then
 			deathCause = "Heart disease"
-		elseif flags.drug_addiction or flags.substance_abuse then
-			deathCause = "Overdose"
-		else
-			-- Generic but specific
-			local genericReasons = {
-				"Sudden cardiac arrest",
-				"Unexpected illness",
-				"Medical complications",
-				"Natural causes",
+		elseif flags.diabetes then
+			deathCause = "Diabetes complications"
+		elseif flags.chronic_illness then
+			deathCause = "Chronic illness"
+		elseif flags.depression or flags.mental_health_crisis then
+			-- CRITICAL FIX: Appropriate death cause without mentioning suicide
+			deathCause = "Medical complications"
+		elseif flags.accident then
+			deathCause = "Tragic accident"
+		elseif flags.criminal_record and flags.violent_crime then
+			deathCause = "Violent encounter"
+		elseif flags.retired and age >= 65 then
+			-- CRITICAL FIX: Retired seniors get peaceful death causes
+			local retiredReasons = {
+				"Passed peacefully in retirement",
+				"Natural causes after a fulfilling life",
+				"Age-related complications",
+				"Peacefully in their sleep",
 			}
+			deathCause = retiredReasons[math.random(1, #retiredReasons)]
+		else
+			-- Generic but specific based on age group
+			local genericReasons
+			if age >= 50 then
+				genericReasons = {
+					"Age-related illness",
+					"Natural causes",
+					"Medical complications",
+					"Unexpected health decline",
+				}
+			elseif age >= 30 then
+				genericReasons = {
+					"Sudden cardiac arrest",
+					"Unexpected illness",
+					"Medical complications",
+					"Health emergency",
+				}
+			else
+				genericReasons = {
+					"Tragic accident",
+					"Unexpected illness",
+					"Medical emergency",
+					"Sudden health crisis",
+				}
+			end
 			deathCause = genericReasons[math.random(1, #genericReasons)]
 		end
 	end
