@@ -5634,21 +5634,20 @@ local hasShownPopup = false
 local BITLIFE_GREEN = Color3.fromRGB(76, 217, 100)
 
 -- Current version/update info
-local CURRENT_VERSION = "1.4.0"
+local CURRENT_VERSION = "2.0.0"
 local UPDATES_TEXT = [[
-🎉 What's New in v1.4 - PLAYER FEEDBACK UPDATE!
+🔥 UPDATE 2.0: DOUBLE LIVES & MISSIONS 🔥
 
-✅ Story Paths - clear "ACTIVE" badge & can't start multiple!
-✅ Royalty gets personalized events (no more side hustles/chores!)
-✅ Fixed education flow - graduation & college work properly now!
-✅ Fixed 25+ event bugs - relationships, saving, progression!
-✅ Major crash fixes - game no longer breaks on age up!
-✅ THANK YOU for all the feedback - keep it coming! 💜
+🕵️ SECRET IDENTITIES - Discover hidden paths!
+💼 BIGGER CAREERS - MBA, CEO, setbacks, comebacks!
+🎯 MISSIONS - Exclusive events for your secret role!
+⚡ YOUR CHOICES MATTER MORE - Paths unlock based on decisions!
+💰 Career shapes your money, status, and opportunities!
+🎭 Rare events most players won't see - explore everything!
 
 ━━━━━━━━━━━━━━━━━━━━━━
-📣 SUBMIT FEEDBACK PLEASE!
-Found a bug? Have an idea?
-I'll fix it ASAP - usually within a day!
+📣 22K+ WANTED THIS UPDATE!
+Thank you for all the feedback! 💜
 ━━━━━━━━━━━━━━━━━━━━━━
 ]]
 
