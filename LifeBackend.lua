@@ -367,6 +367,62 @@ local AWARD_DEFINITIONS = {
 	{ id = "nba_mvp", check = function(state) return state and state.Flags and state.Flags.nba_mvp end },
 	{ id = "nfl_mvp", check = function(state) return state and state.Flags and state.Flags.nfl_mvp end },
 	{ id = "heisman", check = function(state) return state and state.Flags and state.Flags.heisman_winner end },
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- NEW ACHIEVEMENTS: Military/War, Double Life, Royalty
+	-- User request: "add more achievements for like stuff did like double live stuff and military"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Military achievements
+	{ id = "fought_in_war", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.war_veteran or state.Flags.at_war or state.Flags.combat_deployed or state.Flags.saw_combat
+	end },
+	{ id = "special_forces", check = function(state) return state and state.Flags and state.Flags.special_forces end },
+	{ id = "military_pilot", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.pilot and (state.Flags.is_military or state.Flags.military_service or state.Flags.air_force_veteran)
+	end },
+	{ id = "survived_combat", check = function(state) return state and state.Flags and state.Flags.wounded_in_action end },
+	{ id = "military_officer", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.commissioned or state.Flags.military_officer or state.Flags.officer_candidate
+	end },
+	{ id = "military_retired", check = function(state) return state and state.Flags and state.Flags.military_retired end },
+	
+	-- Double Life achievements
+	{ id = "double_life", check = function(state) return state and state.Flags and state.Flags.has_secret_identity end },
+	{ id = "secret_agent", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.underground_informant or state.Flags.corporate_spy or state.Flags.intelligence_agent
+	end },
+	{ id = "vigilante", check = function(state) return state and state.Flags and state.Flags.vigilante end },
+	{ id = "exposed", check = function(state) return state and state.Flags and state.Flags.double_life_exposed end },
+	{ id = "master_of_secrets", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.has_secret_identity and (state.Flags.missions_completed or 0) >= 10
+	end },
+	
+	-- Royalty-specific achievements
+	{ id = "coronated", check = function(state) return state and state.Flags and state.Flags.coronation_complete end },
+	{ id = "royal_scandal", check = function(state) 
+		if not state or not state.RoyaltyState then return false end
+		return (state.RoyaltyState.scandals or 0) >= 5
+	end },
+	{ id = "beloved_monarch", check = function(state) 
+		if not state or not state.RoyaltyState then return false end
+		return (state.RoyaltyState.popularity or 0) >= 90
+	end },
+	{ id = "royal_military", check = function(state) 
+		if not state or not state.Flags then return false end
+		return (state.Flags.is_royalty or state.Flags.born_royal) and state.Flags.military_service
+	end },
+	
+	-- Crime achievements
+	{ id = "killer", check = function(state) return state and state.Flags and (state.Flags.murderer or state.Flags.killed_someone) end },
+	{ id = "prison_survivor", check = function(state) return state and state.Flags and state.Flags.did_prison_time end },
+	{ id = "escaped_justice", check = function(state) return state and state.Flags and state.Flags.got_away_with_murder end },
+	{ id = "crime_empire", check = function(state) return state and state.Flags and state.Flags.crime_boss end },
 }
 
 -- Function to check and unlock awards for a player

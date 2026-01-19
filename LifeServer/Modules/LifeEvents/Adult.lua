@@ -1981,7 +1981,28 @@ Adult.events = {
 		id = "parent_passes_away",
 		title = "Losing a Parent",
 		emoji = "💔",
-		text = "You've received devastating news. One of your parents has passed away.",
+		-- CRITICAL FIX: Dynamic text based on which parent is dying
+		-- User complaint: "it says both parents gone now. when only 1 passed"
+		text = function(state)
+			local flags = state.Flags or {}
+			-- Check if this is first or second parent
+			if flags.lost_first_parent or flags.mother_deceased or flags.father_deceased then
+				-- Second parent - say which one
+				if flags.mother_deceased then
+					return "You've received devastating news. Your father has passed away. He's gone to join your mother."
+				elseif flags.father_deceased then
+					return "You've received devastating news. Your mother has passed away. She's gone to join your father."
+				else
+					return "You've received devastating news. Your remaining parent has passed away."
+				end
+			else
+				-- First parent - random which one
+				local parentType = math.random(1, 2) == 1 and "mother" or "father"
+				-- Store which parent for later
+				state._pending_parent_death = parentType
+				return "You've received devastating news. Your " .. parentType .. " has passed away."
+			end
+		end,
 		question = "You have to say goodbye...",
 		minAge = 40, maxAge = 80,
 		baseChance = 0.40,
@@ -2032,28 +2053,72 @@ Adult.events = {
 			{
 				text = "Be there for the funeral",
 				effects = { Happiness = -25, Health = -5 },
-				setFlags = { lost_parent = true, grieving = true },
+				setFlags = { grieving = true, recently_bereaved = true },
 				feedText = "💔 Your parent is gone. You'll never forget them.",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
-					-- Check if this is second parent loss
-					if state.Flags.lost_parent then
+					-- CRITICAL FIX: Check if we already lost a parent BEFORE this event
+					local alreadyLostOne = state.Flags.lost_first_parent or state.Flags.mother_deceased or state.Flags.father_deceased
+					
+					-- Track which parent died
+					local parentType = state._pending_parent_death or (math.random(1,2) == 1 and "mother" or "father")
+					
+					if alreadyLostOne then
+						-- This is the SECOND parent death
 						state.Flags.lost_both_parents = true
 						state.Flags.orphan = true
-						state:AddFeed("💔 Both parents gone now. You feel truly alone in the world.")
+						if parentType == "mother" then
+							state.Flags.mother_deceased = true
+						else
+							state.Flags.father_deceased = true
+						end
+						state:AddFeed("💔 Now both of your parents are gone. You're truly on your own.")
+					else
+						-- This is the FIRST parent death
+						state.Flags.lost_first_parent = true
+						state.Flags.lost_parent = true
+						if parentType == "mother" then
+							state.Flags.mother_deceased = true
+							state:AddFeed("💔 Your mother has passed away. Your father remains.")
+						else
+							state.Flags.father_deceased = true
+							state:AddFeed("💔 Your father has passed away. Your mother remains.")
+						end
 					end
+					state._pending_parent_death = nil
 				end,
 			},
 			{
 				text = "Celebrate their life",
 				effects = { Happiness = -15, Health = -2, Smarts = 3 },
-				setFlags = { lost_parent = true },
+				setFlags = { recently_bereaved = true },
 				feedText = "💔 Gone but never forgotten. Their memory lives on in you.",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
-					if state.Flags.lost_parent then
+					local alreadyLostOne = state.Flags.lost_first_parent or state.Flags.mother_deceased or state.Flags.father_deceased
+					local parentType = state._pending_parent_death or (math.random(1,2) == 1 and "mother" or "father")
+					
+					if alreadyLostOne then
 						state.Flags.lost_both_parents = true
+						state.Flags.orphan = true
+						if parentType == "mother" then
+							state.Flags.mother_deceased = true
+						else
+							state.Flags.father_deceased = true
+						end
+						state:AddFeed("💔 With your remaining parent's passing, you're now alone in the world.")
+					else
+						state.Flags.lost_first_parent = true
+						state.Flags.lost_parent = true
+						if parentType == "mother" then
+							state.Flags.mother_deceased = true
+							state:AddFeed("💔 You celebrated your mother's life. Your father was there with you.")
+						else
+							state.Flags.father_deceased = true
+							state:AddFeed("💔 You celebrated your father's life. Your mother was there with you.")
+						end
 					end
+					state._pending_parent_death = nil
 				end,
 			},
 		},

@@ -1119,6 +1119,8 @@ RoyaltyEvents.LifeEvents = {
 		},
 	},
 	-- CRITICAL FIX #293: Added oneTime to military service
+	-- CRITICAL FIX: Actually enlist the player in military job!
+	-- User complaint: "for royal military service ensure it actually puts u in"
 	{
 		id = "military_service",
 		title = "🎖️ Royal Military Service",
@@ -1134,32 +1136,125 @@ RoyaltyEvents.LifeEvents = {
 		eligibility = function(state) return isRoyal(state) end,
 		choices = {
 			{
-				text = "Join the Army",
+				text = "🪖 Join the Army",
 				effects = { Health = 10, Happiness = 5 },
 				royaltyEffect = { popularity = 8 },
-				setFlags = { military_service = true, army_veteran = true },
-				feed = "You proudly served in the Royal Army.",
+				setFlags = { military_service = true, army_veteran = true, is_military = true, in_military = true, soldier = true },
+				feed = "You proudly serve in the Royal Army!",
+				onResolve = function(state)
+					-- CRITICAL FIX: Actually give them a military job!
+					state.Flags = state.Flags or {}
+					state.Flags.military_service = true
+					state.Flags.is_military = true
+					state.Flags.in_military = true
+					state.Flags.military = true
+					state.Flags.soldier = true
+					state.Flags.army_royal = true
+					state.Flags.military_branch = "Royal Army"
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					state.Flags.basic_training_complete = true
+					state.Flags.active_duty = true
+					
+					-- Create the military job
+					state.CurrentJob = {
+						id = "royal_army_officer",
+						name = "Royal Army Officer",
+						title = "Lieutenant (Royal Commission)",
+						company = "Royal Army",
+						emoji = "🪖",
+						salary = 55000,
+						category = "military"
+					}
+					
+					if state.AddFeed then
+						state:AddFeed("🪖 You've been commissioned as a Lieutenant in the Royal Army! Your military career begins.")
+					end
+				end,
 			},
 			{
-				text = "Join the Navy",
+				text = "⚓ Join the Navy",
 				effects = { Health = 8, Smarts = 5 },
 				royaltyEffect = { popularity = 8 },
-				setFlags = { military_service = true, navy_veteran = true },
-				feed = "You served honorably in the Royal Navy.",
+				setFlags = { military_service = true, navy_veteran = true, is_military = true, in_military = true },
+				feed = "You serve honorably in the Royal Navy!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.military_service = true
+					state.Flags.is_military = true
+					state.Flags.in_military = true
+					state.Flags.military = true
+					state.Flags.navy_royal = true
+					state.Flags.military_branch = "Royal Navy"
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					state.Flags.basic_training_complete = true
+					state.Flags.active_duty = true
+					
+					state.CurrentJob = {
+						id = "royal_navy_officer",
+						name = "Royal Navy Officer",
+						title = "Sub-Lieutenant (Royal Commission)",
+						company = "Royal Navy",
+						emoji = "⚓",
+						salary = 55000,
+						category = "military"
+					}
+					
+					if state.AddFeed then
+						state:AddFeed("⚓ You've been commissioned as a Sub-Lieutenant in the Royal Navy! Life at sea awaits.")
+					end
+				end,
 			},
 			{
-				text = "Join the Air Force (become a pilot)",
+				text = "✈️ Join the Air Force (become a pilot)",
 				effects = { Health = 5, Smarts = 8, Happiness = 10 },
 				royaltyEffect = { popularity = 10 },
-				setFlags = { military_service = true, pilot = true, air_force_veteran = true },
-				feed = "You earned your wings as a Royal Air Force pilot!",
+				setFlags = { military_service = true, pilot = true, air_force_veteran = true, is_military = true, in_military = true },
+				feed = "You've earned your wings as a Royal Air Force pilot!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.military_service = true
+					state.Flags.is_military = true
+					state.Flags.in_military = true
+					state.Flags.military = true
+					state.Flags.pilot = true
+					state.Flags.pilot_royal = true
+					state.Flags.military_branch = "Royal Air Force"
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					state.Flags.basic_training_complete = true
+					state.Flags.active_duty = true
+					
+					state.CurrentJob = {
+						id = "royal_raf_pilot",
+						name = "RAF Pilot",
+						title = "Flying Officer (Royal Commission)",
+						company = "Royal Air Force",
+						emoji = "✈️",
+						salary = 65000,
+						category = "military"
+					}
+					
+					if state.AddFeed then
+						state:AddFeed("✈️ You've earned your wings! Flying Officer in the Royal Air Force. The sky is yours!")
+					end
+				end,
 			},
 			{
-				text = "Decline military service",
+				text = "❌ Decline military service",
 				effects = { Happiness = 5 },
 				royaltyEffect = { popularity = -15 },
-				setFlags = { declined_service = true },
+				setFlags = { declined_service = true, avoided_military = true },
 				feed = "You broke tradition by declining military service.",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.declined_service = true
+					state.Flags.avoided_military = true
+					if state.AddFeed then
+						state:AddFeed("❌ You declined military service. The press isn't pleased with your decision.")
+					end
+				end,
 			},
 		},
 	},
@@ -3049,22 +3144,143 @@ RoyaltyEvents.LifeEvents = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	
 	-- ROYAL MILITARY SERVICE
+	-- CRITICAL FIX: Actually enlist the royal in a military job!
+	-- User complaint: "for royal military service ensure it actually puts u in"
 	{
 		id = "royal_military_service",
 		title = "⚔️ Military Service",
 		emoji = "⚔️",
-		text = "The nation expects royals to serve in the military. It's time to decide your path.",
+		text = function(state)
+			local name = (state.FirstName or state.Name or "Your Highness")
+			return "The nation expects royals to serve in the military, " .. name .. ". It's time to decide your path. Will you follow in the footsteps of generations of royal warriors?"
+		end,
 		minAge = 18,
 		maxAge = 25,
 		isRoyalOnly = true,
 		oneTime = true,
 		maxOccurrences = 1,
 		conditions = { blockedFlags = { military_service = true, avoided_military = true } },
+		eligibility = function(state) return isRoyal(state) end,
 		choices = {
-			{ text = "Join the Army", effects = { Happiness = 10, Health = 15 }, royaltyEffect = { popularity = 20 }, setFlags = { military_service = true, army_royal = true }, feed = "You trained with the Army. Respected." },
-			{ text = "Join the Navy", effects = { Happiness = 12, Health = 12 }, royaltyEffect = { popularity = 18 }, setFlags = { military_service = true, navy_royal = true }, feed = "A seafaring royal. Traditional and noble." },
-			{ text = "Join the Air Force", effects = { Happiness = 15, Smarts = 5 }, royaltyEffect = { popularity = 22 }, setFlags = { military_service = true, pilot_royal = true }, feed = "A royal pilot! The photos are incredible." },
-			{ text = "Skip military service", effects = { Happiness = 5 }, royaltyEffect = { popularity = -15 }, setFlags = { avoided_military = true }, feed = "Critics questioned your patriotism." },
+			{ 
+				text = "🪖 Join the Army - Ground forces!", 
+				effects = { Happiness = 10, Health = 15 }, 
+				royaltyEffect = { popularity = 20 }, 
+				setFlags = { military_service = true, army_royal = true, is_military = true, in_military = true }, 
+				feed = "You trained with the Army. Respected.",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.military_service = true
+					state.Flags.is_military = true
+					state.Flags.in_military = true
+					state.Flags.military = true
+					state.Flags.soldier = true
+					state.Flags.army_royal = true
+					state.Flags.military_branch = "Royal Army"
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					state.Flags.basic_training_complete = true
+					state.Flags.active_duty = true
+					
+					state.CurrentJob = {
+						id = "royal_army_officer",
+						name = "Royal Army Officer",
+						title = "Lieutenant (Royal Commission)",
+						company = "Royal Army",
+						emoji = "🪖",
+						salary = 55000,
+						category = "military"
+					}
+					
+					if state.AddFeed then
+						state:AddFeed("🪖 Lieutenant " .. (state.LastName or "Royal") .. " reporting for duty! Your military career in the Royal Army begins.")
+					end
+				end,
+			},
+			{ 
+				text = "⚓ Join the Navy - Rule the seas!", 
+				effects = { Happiness = 12, Health = 12 }, 
+				royaltyEffect = { popularity = 18 }, 
+				setFlags = { military_service = true, navy_royal = true, is_military = true, in_military = true }, 
+				feed = "A seafaring royal. Traditional and noble.",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.military_service = true
+					state.Flags.is_military = true
+					state.Flags.in_military = true
+					state.Flags.military = true
+					state.Flags.navy_royal = true
+					state.Flags.military_branch = "Royal Navy"
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					state.Flags.basic_training_complete = true
+					state.Flags.active_duty = true
+					
+					state.CurrentJob = {
+						id = "royal_navy_officer",
+						name = "Royal Navy Officer",
+						title = "Sub-Lieutenant (Royal Commission)",
+						company = "Royal Navy",
+						emoji = "⚓",
+						salary = 55000,
+						category = "military"
+					}
+					
+					if state.AddFeed then
+						state:AddFeed("⚓ Sub-Lieutenant " .. (state.LastName or "Royal") .. " sets sail! Your naval career begins.")
+					end
+				end,
+			},
+			{ 
+				text = "✈️ Join the Air Force - Become a pilot!", 
+				effects = { Happiness = 15, Smarts = 5 }, 
+				royaltyEffect = { popularity = 22 }, 
+				setFlags = { military_service = true, pilot_royal = true, pilot = true, is_military = true, in_military = true }, 
+				feed = "A royal pilot! The photos are incredible.",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.military_service = true
+					state.Flags.is_military = true
+					state.Flags.in_military = true
+					state.Flags.military = true
+					state.Flags.pilot = true
+					state.Flags.pilot_royal = true
+					state.Flags.military_branch = "Royal Air Force"
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					state.Flags.basic_training_complete = true
+					state.Flags.active_duty = true
+					
+					state.CurrentJob = {
+						id = "royal_raf_pilot",
+						name = "RAF Pilot",
+						title = "Flying Officer (Royal Commission)",
+						company = "Royal Air Force",
+						emoji = "✈️",
+						salary = 65000,
+						category = "military"
+					}
+					
+					if state.AddFeed then
+						state:AddFeed("✈️ Flying Officer " .. (state.LastName or "Royal") .. " earns their wings! The sky is yours!")
+					end
+				end,
+			},
+			{ 
+				text = "❌ Skip military service", 
+				effects = { Happiness = 5 }, 
+				royaltyEffect = { popularity = -15 }, 
+				setFlags = { avoided_military = true, declined_service = true }, 
+				feed = "Critics questioned your patriotism.",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.avoided_military = true
+					state.Flags.declined_service = true
+					if state.AddFeed then
+						state:AddFeed("❌ You declined to serve. Tradition-breaker or modern royal? The debate rages.")
+					end
+				end,
+			},
 		},
 	},
 	

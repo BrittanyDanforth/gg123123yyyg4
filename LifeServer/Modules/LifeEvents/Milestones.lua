@@ -428,6 +428,13 @@ Milestones.events = {
 		eligibility = function(state)
 			local flags = state.Flags or {}
 			
+			-- CRITICAL FIX: Royalty should NOT get this generic graduation event!
+			-- User complaint: "im royalty and normal college graduating happend"
+			-- Royalty has their own royal-specific graduation events
+			if flags.is_royalty or flags.born_royal or flags.royalty or flags.royal_family then
+				return false, "Royalty has royal-specific graduation"
+			end
+			
 			-- Must have college_bound flag
 			if not flags.college_bound and not flags.in_college and not flags.college_student then
 				return false, "Not in college"
