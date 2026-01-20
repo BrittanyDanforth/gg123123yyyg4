@@ -1503,11 +1503,31 @@ function RelationshipsScreen:determineFamilyRole(rel, playerAge)
 	if name:find("dad") or name:find("father") then return "Father" end
 	
 	-- Try to determine from age difference
+	-- CRITICAL FIX: Better age-based role detection to prevent duplicate mothers!
+	-- User bug: "I have two mothers" - older relatives were being labeled as Mother incorrectly
 	if playerAge then
 		local ageDiff = relAge - playerAge
-		if ageDiff >= 18 then
-			-- Could be a parent
-			return gender == "female" and "Mother" or "Father"
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Age difference thresholds for proper role detection
+		-- Grandparents: 40+ years older (NOT Mother/Father!)
+		-- Parents: 18-39 years older (but only if id suggests it!)
+		-- Siblings: within 10 years
+		-- Children: 18+ years younger
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		
+		if ageDiff >= 40 then
+			-- GRANDPARENT age range - NOT a parent!
+			return gender == "female" and "Grandmother" or "Grandfather"
+		elseif ageDiff >= 18 and ageDiff < 40 then
+			-- POSSIBLE parent age range - but only assign if id suggests parent
+			-- Don't blindly call every 18+ older person a parent!
+			if id:find("mother") or id:find("mom") or id:find("father") or id:find("dad") or id:find("parent") then
+				return gender == "female" and "Mother" or "Father"
+			else
+				-- Could be aunt/uncle or older relative - NOT automatically a parent
+				return gender == "female" and "Aunt" or "Uncle"
+			end
 		elseif ageDiff <= -18 then
 			-- Could be a child
 			return gender == "female" and "Daughter" or "Son"
@@ -1515,9 +1535,14 @@ function RelationshipsScreen:determineFamilyRole(rel, playerAge)
 			-- Could be a sibling
 			if ageDiff > 0 then
 				return gender == "female" and "Older Sister" or "Older Brother"
-			else
+			elseif ageDiff < 0 then
 				return gender == "female" and "Younger Sister" or "Younger Brother"
+			else
+				return gender == "female" and "Twin Sister" or "Twin Brother"
 			end
+		elseif ageDiff > 10 and ageDiff < 18 then
+			-- Could be much older sibling or young aunt/uncle
+			return gender == "female" and "Older Sister" or "Older Brother"
 		end
 	end
 	
@@ -1534,15 +1559,23 @@ function RelationshipsScreen:getFamily()
 	local age    = self:getAge()
 	local flags  = (self.playerState and self.playerState.Flags) or {}
 	local family = {}
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Track unique parents to prevent "two mothers" bug!
+	-- User bug: "i have two mothers it says one mother passed away at 56 and i have another one aged 57"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local foundMother = false
+	local foundFather = false
+	local seenIds = {} -- Track seen IDs to prevent duplicates
 
 	log("Checking relationships for family members...")
 	-- Use stored family if present in Relationships table or flagged isFamily
 	for id, rel in pairs(rels) do
-		if type(rel) == "table" then
+		if type(rel) == "table" and not seenIds[id] then
+			seenIds[id] = true
 			local cat = categorizeRelationship(rel, flags)
 			log("  Checking:", id, "-> category:", cat, "name:", rel.name, "type:", rel.type, "isFamily:", rel.isFamily)
 			if cat == "family" then
-				log("    -> ADDING to family list")
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				-- CRITICAL FIX: Use improved role detection instead of defaulting to "Family"
 				-- User bug: "OTHER FAMILY SAYS JUST FAMILY FAMILY FAMILY"
@@ -1550,15 +1583,42 @@ function RelationshipsScreen:getFamily()
 				local determinedRole = self:determineFamilyRole(rel, age)
 				local relAge = rel.age or age
 				local relGender = rel.gender or rel.Gender or ""
-				table.insert(family, {
-					id           = rel.id or id,
-					name         = rel.name,
-					role         = determinedRole,
-					emoji        = self:getFamilyEmoji(determinedRole, relGender, relAge),
-					relationship = rel.relationship or 75,
-					age          = relAge,
-					alive        = isAliveFromRel(rel),
-				})
+				
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX: Deduplicate parents - only allow ONE mother and ONE father!
+				-- If we already have a mother, skip any new "Mother" entries
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				local shouldAdd = true
+				local roleLower = determinedRole:lower()
+				
+				if roleLower == "mother" or roleLower == "mom" then
+					if foundMother then
+						log("    -> SKIPPING duplicate mother:", rel.name)
+						shouldAdd = false
+					else
+						foundMother = true
+					end
+				elseif roleLower == "father" or roleLower == "dad" then
+					if foundFather then
+						log("    -> SKIPPING duplicate father:", rel.name)
+						shouldAdd = false
+					else
+						foundFather = true
+					end
+				end
+				
+				if shouldAdd then
+					log("    -> ADDING to family list")
+					table.insert(family, {
+						id           = rel.id or id,
+						name         = rel.name,
+						role         = determinedRole,
+						emoji        = self:getFamilyEmoji(determinedRole, relGender, relAge),
+						relationship = rel.relationship or 75,
+						age          = relAge,
+						alive        = isAliveFromRel(rel),
+					})
+				end
 			end
 		end
 	end

@@ -1583,6 +1583,61 @@ function LifeBackend:clearGhostRelationships(state)
 		end
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Deduplicate parents - User bug: "I have two mothers"!
+	-- Ensure only ONE mother and ONE father exist in relationships
+	-- If duplicates exist, keep the one with key "mother" or "father"
+	-- ═══════════════════════════════════════════════════════════════════════
+	local foundMother = nil
+	local foundFather = nil
+	local duplicatesToRemove = {}
+	
+	for relId, rel in pairs(state.Relationships) do
+		if type(rel) == "table" then
+			local roleLower = (rel.role or ""):lower()
+			local idLower = (relId or ""):lower()
+			
+			-- Check for mothers
+			if roleLower == "mother" or idLower == "mother" or idLower == "mom" then
+				if foundMother == nil then
+					foundMother = relId
+				else
+					-- Duplicate! Keep the one with id "mother", remove other
+					if relId == "mother" then
+						table.insert(duplicatesToRemove, foundMother)
+						foundMother = relId
+					else
+						table.insert(duplicatesToRemove, relId)
+					end
+					warn("[RVS] CRITICAL: Duplicate mother found! Removing:", relId ~= "mother" and relId or foundMother)
+					fixes = fixes + 1
+				end
+			end
+			
+			-- Check for fathers
+			if roleLower == "father" or idLower == "father" or idLower == "dad" then
+				if foundFather == nil then
+					foundFather = relId
+				else
+					-- Duplicate! Keep the one with id "father", remove other
+					if relId == "father" then
+						table.insert(duplicatesToRemove, foundFather)
+						foundFather = relId
+					else
+						table.insert(duplicatesToRemove, relId)
+					end
+					warn("[RVS] CRITICAL: Duplicate father found! Removing:", relId ~= "father" and relId or foundFather)
+					fixes = fixes + 1
+				end
+			end
+		end
+	end
+	
+	-- Remove duplicates
+	for _, dupId in ipairs(duplicatesToRemove) do
+		state.Relationships[dupId] = nil
+	end
+	
 	return fixes
 end
 
