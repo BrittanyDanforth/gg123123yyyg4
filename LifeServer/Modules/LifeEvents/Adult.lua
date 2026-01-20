@@ -1916,20 +1916,27 @@ Adult.events = {
 			state.Flags.married = nil
 			state.Flags.engaged = nil
 			state.Flags.has_partner = nil
+			state.Flags.has_spouse = nil
 			state.Flags.dating = nil
 			state.Flags.committed_relationship = nil
 			state.Flags.lives_with_partner = nil
-			-- CRITICAL FIX: Save ex-spouse data BEFORE clearing partner!
-			if state.Relationships and state.Relationships.partner then
-				-- Copy partner to ex_spouse for future reference
-				state.Relationships.ex_spouse = state.Relationships.partner
-				state.Relationships.ex_spouse.divorceAge = state.Age
-				state.Relationships.ex_spouse.divorceYear = state.Year
-				state.Relationships.ex = state.Relationships.partner -- Also set as general ex
-				state.Relationships.last_ex = state.Relationships.partner
-			end
-			-- Clear the partner relationship
+			
+			-- CRITICAL FIX: Check BOTH spouse AND partner (spouse is set after marriage!)
 			if state.Relationships then
+				-- Try spouse first (after marriage, partner becomes spouse)
+				local spouseData = state.Relationships.spouse or state.Relationships.partner
+				
+				if spouseData then
+					-- Copy to ex_spouse for future reference
+					state.Relationships.ex_spouse = spouseData
+					state.Relationships.ex_spouse.divorceAge = state.Age
+					state.Relationships.ex_spouse.divorceYear = state.Year
+					state.Relationships.ex = spouseData -- Also set as general ex
+					state.Relationships.last_ex = spouseData
+				end
+				
+				-- Clear BOTH spouse and partner references
+				state.Relationships.spouse = nil
 				state.Relationships.partner = nil
 			end
 		end,

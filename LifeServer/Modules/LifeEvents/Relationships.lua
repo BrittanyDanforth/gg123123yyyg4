@@ -345,74 +345,91 @@ Relationships.events = {
 			{ 
 				text = "Grand celebration ($5,000)", 
 				effects = { Happiness = 20, Money = -5000 }, 
-				setFlags = { married = true }, 
+				setFlags = { married = true, has_spouse = true }, 
 				eligibility = function(state) return (state.Money or 0) >= 5000, "💸 Need $5,000 for grand wedding" end,
 				feedText = "💒 An unforgettable grand wedding! You're married!",
 				onResolve = function(state)
+					-- CRITICAL FIX: Move partner to spouse for proper divorce/breakup handling!
 					if state.Relationships and state.Relationships.partner then
 						local partner = state.Relationships.partner
 						partner.role = partner.gender == "male" and "Husband" or "Wife"
 						partner.type = "spouse"
 						partner.marriedYear = state.Year
+						partner.marriedAt = state.Age
+						-- CRITICAL FIX: Also store as spouse reference!
+						state.Relationships.spouse = partner
 					end
 					state.Flags = state.Flags or {}
 					state.Flags.engaged = nil
 					state.Flags.dating = nil
+					state.Flags.has_spouse = true
 				end,
 			},
 			{ 
 				text = "Intimate ceremony ($1,000)", 
 				effects = { Happiness = 15, Money = -1000 }, 
-				setFlags = { married = true }, 
+				setFlags = { married = true, has_spouse = true }, 
 				eligibility = function(state) return (state.Money or 0) >= 1000, "💸 Need $1,000 for intimate ceremony" end,
 				feedText = "💒 A beautiful, small wedding. You're married!",
 				onResolve = function(state)
+					-- CRITICAL FIX: Move partner to spouse for proper divorce/breakup handling!
 					if state.Relationships and state.Relationships.partner then
 						local partner = state.Relationships.partner
 						partner.role = partner.gender == "male" and "Husband" or "Wife"
 						partner.type = "spouse"
 						partner.marriedYear = state.Year
+						partner.marriedAt = state.Age
+						state.Relationships.spouse = partner
 					end
 					state.Flags = state.Flags or {}
 					state.Flags.engaged = nil
 					state.Flags.dating = nil
+					state.Flags.has_spouse = true
 				end,
 			},
 		{ 
 			text = "Courthouse wedding ($100)", 
 			effects = { Happiness = 10, Money = -100 }, 
-			setFlags = { married = true }, 
+			setFlags = { married = true, has_spouse = true }, 
 			eligibility = function(state) return (state.Money or 0) >= 100, "💸 Need $100 for courthouse" end,
 			feedText = "💒 Quick and official. You're married!",
 			onResolve = function(state)
+				-- CRITICAL FIX: Move partner to spouse for proper divorce/breakup handling!
 				if state.Relationships and state.Relationships.partner then
 					local partner = state.Relationships.partner
 					partner.role = partner.gender == "male" and "Husband" or "Wife"
 					partner.type = "spouse"
 					partner.marriedYear = state.Year
+					partner.marriedAt = state.Age
+					state.Relationships.spouse = partner
 				end
 				state.Flags = state.Flags or {}
 				state.Flags.engaged = nil
 				state.Flags.dating = nil
+				state.Flags.has_spouse = true
 			end,
 		},
 	{ 
 		text = "Elope! ($300)", 
 		effects = { Happiness = 12, Money = -300 }, 
-		setFlags = { married = true, eloped = true }, 
+		setFlags = { married = true, eloped = true, has_spouse = true }, 
 		eligibility = function(state) return (state.Money or 0) >= 300, "💸 Need $300 to elope" end,
 		feedText = "💒 You eloped! Romantic and spontaneous!",
 		onResolve = function(state)
+			-- CRITICAL FIX: Move partner to spouse for proper divorce/breakup handling!
 			if state.Relationships and state.Relationships.partner then
 				local partner = state.Relationships.partner
 				partner.role = partner.gender == "male" and "Husband" or "Wife"
 				partner.type = "spouse"
 				partner.marriedYear = state.Year
+				partner.marriedAt = state.Age
+				state.Relationships.spouse = partner
 			end
 			state.Flags = state.Flags or {}
 			state.Flags.engaged = nil
 			state.Flags.married = true
 			state.Flags.dating = nil
+			state.Flags.has_spouse = true
 		end,
 	},
 	-- CRITICAL FIX: FREE WEDDING OPTION FOR BROKE PLAYERS!
@@ -420,36 +437,44 @@ Relationships.events = {
 	{ 
 		text = "💕 Simple backyard wedding (FREE!)", 
 		effects = { Happiness = 10 }, 
-		setFlags = { married = true, backyard_wedding = true }, 
+		setFlags = { married = true, backyard_wedding = true, has_spouse = true }, 
 		feedText = "💒 Friends and family gathered in someone's backyard. Free, simple, and full of love!",
 		onResolve = function(state)
+			-- CRITICAL FIX: Move partner to spouse for proper divorce/breakup handling!
 			if state.Relationships and state.Relationships.partner then
 				local partner = state.Relationships.partner
 				partner.role = partner.gender == "male" and "Husband" or "Wife"
 				partner.type = "spouse"
 				partner.marriedYear = state.Year
+				partner.marriedAt = state.Age
+				state.Relationships.spouse = partner
 			end
 			state.Flags = state.Flags or {}
 			state.Flags.engaged = nil
 			state.Flags.married = true
 			state.Flags.dating = nil
+			state.Flags.has_spouse = true
 		end,
 	},
 	{ 
 		text = "📋 Free courthouse self-unite (no fee waiver)", 
 		effects = { Happiness = 8 }, 
-		setFlags = { married = true, self_uniting_marriage = true }, 
+		setFlags = { married = true, self_uniting_marriage = true, has_spouse = true }, 
 		feedText = "💒 Signed the papers yourselves. Legally married for FREE!",
 		onResolve = function(state)
+			-- CRITICAL FIX: Move partner to spouse for proper divorce/breakup handling!
 			if state.Relationships and state.Relationships.partner then
 				local partner = state.Relationships.partner
 				partner.role = partner.gender == "male" and "Husband" or "Wife"
 				partner.type = "spouse"
 				partner.marriedYear = state.Year
+				partner.marriedAt = state.Age
+				state.Relationships.spouse = partner
 			end
 			state.Flags = state.Flags or {}
 			state.Flags.engaged = nil
 			state.Flags.married = true
+			state.Flags.has_spouse = true
 			state.Flags.dating = nil
 		end,
 	},
