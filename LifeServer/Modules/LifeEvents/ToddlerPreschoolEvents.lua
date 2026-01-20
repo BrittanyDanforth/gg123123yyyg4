@@ -100,6 +100,8 @@ events[#events + 1] = {
 	minAge = 3, maxAge = 6,
 	baseChance = 0.5,
 	cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+	-- CRITICAL FIX #ROYAL-BLOCK-13: Royals don't go to public playgrounds!
+	blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true },
 	category = "childhood",
 
 	choices = {
@@ -2761,6 +2763,8 @@ events[#events + 1] = {
 	minAge = 2, maxAge = 6,
 	baseChance = 0.4,
 	cooldown = 5,
+	-- CRITICAL FIX #ROYAL-BLOCK-14: Royals don't go shopping in regular stores!
+	blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true },
 	category = "childhood",
 	tags = { "toddler", "scary", "store" },
 	

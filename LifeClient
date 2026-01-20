@@ -907,17 +907,110 @@ task.delay(0.7, function()
 end)
 task.delay(1.5, function()
 	updateViewport("delayed_check_1500ms")
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #NAV-EARLY: Early navbar size verification
+	-- Uses viewport-based calculation instead of Device flags
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if navBar and ageBtnContainer then
+		-- Trigger the viewport callbacks to apply correct sizing
+		for _, callback in ipairs(viewportChangeCallbacks) do
+			pcall(callback, Device.ViewportSize)
+		end
+		print("[LifeClient] ✅ Early navbar stabilization check complete")
+	end
 end)
 task.delay(3.0, function()
 	-- Final check - if viewport changed significantly, force UI refresh
 	if updateViewport("delayed_check_3000ms") then
 		print("[LifeClient] ⚠️ Late viewport change detected - UI may need refresh")
 	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #NAV-INIT: Force navbar update after initial stabilization
+	-- User complaint: "sometimes loads correctly, sometimes doesn't"
+	-- FIX: Trigger viewport callbacks to apply correct sizing based on current viewport
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if navBar and ageBtnContainer then
+		print("[LifeClient] 📐 Final navbar stabilization check...")
+		for _, callback in ipairs(viewportChangeCallbacks) do
+			pcall(callback, Device.ViewportSize)
+		end
+		print("[LifeClient] ✅ Final navbar stabilization complete")
+	end
 end)
 
 -- Connect to viewport change signal
 Camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 	updateViewport("signal")
+end)
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: PC VIEWPORT RESIZE HANDLER
+-- BUG: "UI is buggy I shrinked my screen size with a CardResult open and the 
+-- Continue button got small but when I made my screen big again it didn't go 
+-- back to normal size"
+-- FIX: Register viewport change callback to rebuild UI components on PC resize
+-- ═══════════════════════════════════════════════════════════════════════════════
+table.insert(viewportChangeCallbacks, function(newViewport)
+	-- Only matters for PC where users can resize windows
+	if Device.IS_MOBILE then return end
+	
+	print("[LifeClient] 📐 PC viewport resize detected, updating UI components...")
+	
+	-- Update Device flags with new viewport
+	Device.ViewportSize = newViewport
+	updateDeviceFlags()
+	
+	-- CRITICAL: Rebuild ResultUI if it exists (fixes Continue button not resizing)
+	if ResultUI and ResultUI.overlay then
+		-- Store visibility state
+		local wasVisible = ResultUI.overlay.Visible
+		
+		-- Destroy and rebuild ResultUI components
+		if ResultUI.overlay then
+			ResultUI.overlay:Destroy()
+		end
+		
+		-- Clear all references
+		ResultUI.overlay = nil
+		ResultUI.shadow = nil
+		ResultUI.shell = nil
+		ResultUI.card = nil
+		ResultUI.emoji = nil
+		ResultUI.title = nil
+		ResultUI.body = nil
+		ResultUI.statsPreview = nil
+		ResultUI.okButton = nil
+		
+		-- If it was visible, recreate it (will be shown again by next showResultPopup call)
+		-- Don't auto-show - let the game flow handle it
+		print("[LifeClient] ✅ ResultUI rebuilt for new viewport size")
+	end
+	
+	-- CRITICAL: Rebuild EventUI if it exists (fixes event card sizing)
+	if EventUI and EventUI.overlay then
+		local eventWasVisible = EventUI.overlay.Visible
+		
+		-- Destroy EventUI
+		if EventUI.overlay then
+			EventUI.overlay:Destroy()
+		end
+		
+		-- Clear references
+		EventUI.overlay = nil
+		EventUI.shadowFrame = nil
+		EventUI.shell = nil
+		EventUI.card = nil
+		EventUI.emoji = nil
+		EventUI.title = nil
+		EventUI.textLbl = nil
+		EventUI.question = nil
+		EventUI.choiceContainer = nil
+		EventUI.activeChoiceButtons = {}
+		
+		print("[LifeClient] ✅ EventUI rebuilt for new viewport size")
+	end
 end)
 
 -- Responsive sizing helpers - MORE AGGRESSIVE for tiny phones
@@ -3006,7 +3099,9 @@ local function createNavButton(info, parent, order)
 		end
 	end)
 
-	navBtnRefs[info.screen] = btn
+	-- CRITICAL FIX #NAV-REFS: Store full reference object for resize support
+	-- Previously stored just btn, but resize code expects { btn = btn, icon = iconLbl, text = textLbl }
+	navBtnRefs[info.screen] = { btn = btn, icon = iconLbl, text = textLbl }
 	return btn
 end
 
@@ -3204,6 +3299,119 @@ hideTutorial = function()
 	tutorialRing.Size = UDim2.new(1, 30, 1, 30)
 end
 end)() -- End Age Button/Tutorial IIFE
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #NAV-RESIZE: Update navbar and age button on viewport resize
+-- User complaint: "UI is unstable, bar at bottom mushing together and going off screen"
+-- BUG 1: Was using Device.IS_TINY_PHONE which is set at startup and never updates
+-- BUG 2: Was blocking on IS_MOBILE which can flag PC as mobile-ish
+-- BUG 3: navBtnRefs structure mismatch (was storing btn, accessing btnData.btn)
+-- BUG 4: Fixed width buttons caused overlap on narrow windows
+-- FIX: Compute isTiny/isSmall from newViewport, remove IS_MOBILE check, flex button widths
+-- ═══════════════════════════════════════════════════════════════════════════════
+table.insert(viewportChangeCallbacks, function(newViewport)
+	-- REMOVED: if Device.IS_MOBILE then return end -- This blocked resize fix on some setups
+	
+	print("[LifeClient] 📐 Updating navbar for viewport:", math.floor(newViewport.X), "x", math.floor(newViewport.Y))
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Compute isTiny/isSmall from CURRENT viewport, not Device flags!
+	-- Device flags are set at startup and never update when window size changes
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local minDim = math.min(newViewport.X, newViewport.Y)
+	local isTinyNow = minDim <= 375
+	local isSmallNow = minDim <= 450 and not isTinyNow
+	
+	-- Calculate scale for this viewport
+	local function localPx(baseValue)
+		local scale
+		if minDim <= 320 then scale = 0.50
+		elseif minDim <= 375 then scale = 0.58
+		elseif minDim <= 400 then scale = 0.68
+		elseif minDim <= 450 then scale = 0.78
+		elseif minDim <= 550 then scale = 0.88
+		elseif minDim < 768 then scale = 0.95
+		else scale = 1.0 end
+		return math.floor(baseValue * scale)
+	end
+	
+	-- Recalculate sizes based on CURRENT viewport dimensions
+	local newNavBarHeight = isTinyNow and 55 or (isSmallNow and 65 or localPx(85))
+	local newAgeBtnSize = isTinyNow and 54 or (isSmallNow and 65 or localPx(90))
+	local newAgeBtnOffset = isTinyNow and 6 or (isSmallNow and 8 or localPx(10))
+	local newAgeBtnGap = isTinyNow and 28 or (isSmallNow and 36 or localPx(50))
+	local newNavBtnHeight = isTinyNow and 36 or (isSmallNow and 44 or localPx(52))
+	
+	-- Update navbar if it exists
+	if navBar then
+		navBar.Size = UDim2.new(1, 0, 0, newNavBarHeight)
+		
+		-- Update navLeft and navRight
+		local navLeft = navBar:FindFirstChild("NavLeft")
+		local navRight = navBar:FindFirstChild("NavRight")
+		if navLeft then
+			navLeft.Size = UDim2.new(0.5, -newAgeBtnGap, 1, 0)
+		end
+		if navRight then
+			navRight.Size = UDim2.new(0.5, -newAgeBtnGap, 1, 0)
+			navRight.Position = UDim2.new(0.5, newAgeBtnGap, 0, 0)
+		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Flexible nav button width to prevent overlap!
+		-- Instead of fixed 38/46/56, compute from available space
+		-- Each side has 3 buttons, need to fit without colliding
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if navBtnRefs and navLeft then
+			-- Calculate available width for buttons (account for padding)
+			local availableWidth = navLeft.AbsoluteSize.X
+			if availableWidth < 10 then
+				-- Fallback if AbsoluteSize not ready
+				availableWidth = (newViewport.X / 2) - newAgeBtnGap - 30
+			end
+			
+			local paddingPerBtn = isTinyNow and 4 or (isSmallNow and 8 or 12)
+			local numButtons = 3 -- 3 buttons per side
+			local totalPadding = paddingPerBtn * (numButtons + 1)
+			local flexBtnWidth = math.floor((availableWidth - totalPadding) / numButtons)
+			
+			-- Clamp to reasonable range (never too small or too big)
+			local minBtnW = isTinyNow and 32 or (isSmallNow and 38 or 44)
+			local maxBtnW = isTinyNow and 50 or (isSmallNow and 60 or 70)
+			flexBtnWidth = math.max(minBtnW, math.min(maxBtnW, flexBtnWidth))
+			
+			-- Update all nav buttons with flexible width
+			for _, ref in pairs(navBtnRefs) do
+				if ref and ref.btn then
+					ref.btn.Size = UDim2.new(0, flexBtnWidth, 0, newNavBtnHeight)
+				end
+			end
+		end
+	end
+	
+	-- Update age button container if it exists
+	if ageBtnContainer then
+		ageBtnContainer.Size = UDim2.new(0, newAgeBtnSize, 0, newAgeBtnSize)
+		ageBtnContainer.Position = UDim2.new(0.5, 0, 1, -(newNavBarHeight/2 + newAgeBtnOffset))
+		
+		-- Update corner radius on age button elements
+		if ageOuterRing then
+			local cornerObj = ageOuterRing:FindFirstChildOfClass("UICorner")
+			if cornerObj then
+				cornerObj.CornerRadius = UDim.new(0, newAgeBtnSize/2)
+			end
+		end
+		
+		if ageButton then
+			local cornerObj = ageButton:FindFirstChildOfClass("UICorner")
+			if cornerObj then
+				cornerObj.CornerRadius = UDim.new(0, newAgeBtnSize/2 - (isTinyNow and 2 or 3))
+			end
+		end
+	end
+	
+	print("[LifeClient] ✅ Navbar updated: height=", newNavBarHeight, "ageBtn=", newAgeBtnSize)
+end)
 
 ----------------------------------------------------------------
 -- PREMIUM EVENT MODAL (BitLife-style red card) - MOBILE FIX
@@ -5634,21 +5842,20 @@ local hasShownPopup = false
 local BITLIFE_GREEN = Color3.fromRGB(76, 217, 100)
 
 -- Current version/update info
-local CURRENT_VERSION = "1.4.0"
+local CURRENT_VERSION = "2.0.0"
 local UPDATES_TEXT = [[
-🎉 What's New in v1.4 - PLAYER FEEDBACK UPDATE!
+🔥 UPDATE 2.0: DOUBLE LIVES & MISSIONS 🔥
 
-✅ Story Paths - clear "ACTIVE" badge & can't start multiple!
-✅ Royalty gets personalized events (no more side hustles/chores!)
-✅ Fixed education flow - graduation & college work properly now!
-✅ Fixed 25+ event bugs - relationships, saving, progression!
-✅ Major crash fixes - game no longer breaks on age up!
-✅ THANK YOU for all the feedback - keep it coming! 💜
+🕵️ SECRET IDENTITIES - Discover hidden paths!
+💼 BIGGER CAREERS - MBA, CEO, setbacks, comebacks!
+🎯 MISSIONS - Exclusive events for your secret role!
+⚡ YOUR CHOICES MATTER MORE - Paths unlock based on decisions!
+💰 Career shapes your money, status, and opportunities!
+🎭 Rare events most players won't see - explore everything!
 
 ━━━━━━━━━━━━━━━━━━━━━━
-📣 SUBMIT FEEDBACK PLEASE!
-Found a bug? Have an idea?
-I'll fix it ASAP - usually within a day!
+📣 22K+ WANTED THIS UPDATE!
+Thank you for all the feedback! 💜
 ━━━━━━━━━━━━━━━━━━━━━━
 ]]
 
@@ -7643,14 +7850,27 @@ do
 				currentState.Flags.royal_country = country.id
 				currentState.Flags.royal_country_name = country.name
 				
-				-- CRITICAL FIX: Send proper format to server
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX #ROYAL-1: Send royal birth info THROUGH SetLifeInfo as table payload!
+				-- Bug: "Whenever I click born royal, I don't think I become royal"
+				-- The OLD code sent SetLifeInfo(name, gender) which NEVER initialized royalty!
+				-- The isRoyalBirth flag was only sent to GodModeEdit but SetLifeInfo ran first
+				-- and created a non-royal state. Now we send the FULL payload to SetLifeInfo.
+				-- ═══════════════════════════════════════════════════════════════════════════════
 				if SetLifeInfo then
 					pcall(function()
-						SetLifeInfo:FireServer(finalName, IntroUI.RoyalBirthData.gender)
+						-- CRITICAL: Send as TABLE payload with isRoyalBirth flag!
+						SetLifeInfo:FireServer({
+							name = finalName,
+							gender = IntroUI.RoyalBirthData.gender,
+							isRoyalBirth = true,
+							royalCountry = country.id,
+							ethnicity = IntroUI.RoyalBirthData.ethnicity,
+						})
 					end)
 				end
 				
-				-- Send detailed royal info if GodModeEdit available
+				-- ALSO send to GodModeEdit for redundancy and additional setup
 				if GodModeEdit then
 					pcall(function()
 						GodModeEdit:InvokeServer({

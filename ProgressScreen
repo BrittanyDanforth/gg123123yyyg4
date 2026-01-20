@@ -147,6 +147,52 @@ local AWARDS = {
 	{ id = "veteran", icon = "🎖️", name = "Veteran", desc = "Serve in the military", check = function(state) return state and state.Flags and (state.Flags.veteran or state.Flags.combat_veteran) end },
 	{ id = "war_hero", icon = "🇺🇸", name = "War Hero", desc = "Become a decorated war hero", check = function(state) return state and state.Flags and state.Flags.war_hero end },
 	{ id = "medal_of_honor", icon = "🏅", name = "Medal of Honor", desc = "Receive the Medal of Honor", check = function(state) return state and state.Flags and state.Flags.medal_of_honor end },
+	{ id = "fought_in_war", icon = "⚔️", name = "Fought in War", desc = "Deploy to an active warzone", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.war_veteran or state.Flags.at_war or state.Flags.combat_deployed or state.Flags.saw_combat
+	end },
+	{ id = "special_forces", icon = "🎯", name = "Special Forces", desc = "Join elite special operations", check = function(state) return state and state.Flags and state.Flags.special_forces end },
+	{ id = "military_pilot", icon = "✈️", name = "Military Pilot", desc = "Fly for the armed forces", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.pilot and (state.Flags.is_military or state.Flags.military_service or state.Flags.air_force_veteran)
+	end },
+	{ id = "survived_combat", icon = "💜", name = "Purple Heart", desc = "Wounded in action", check = function(state) return state and state.Flags and state.Flags.wounded_in_action end },
+	{ id = "military_officer", icon = "🎖️", name = "Military Officer", desc = "Earn a commission", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.commissioned or state.Flags.military_officer or state.Flags.officer_candidate
+	end },
+	{ id = "military_retired", icon = "🪖", name = "Military Retiree", desc = "Complete military career", check = function(state) return state and state.Flags and state.Flags.military_retired end },
+	-- Double Life achievements
+	{ id = "double_life", icon = "🎭", name = "Double Life", desc = "Live a secret second life", check = function(state) return state and state.Flags and state.Flags.has_secret_identity end },
+	{ id = "secret_agent", icon = "🕵️", name = "Secret Agent", desc = "Work in the shadows", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.underground_informant or state.Flags.corporate_spy or state.Flags.intelligence_agent
+	end },
+	{ id = "vigilante", icon = "🦇", name = "Vigilante", desc = "Take justice into your own hands", check = function(state) return state and state.Flags and state.Flags.vigilante end },
+	{ id = "exposed", icon = "📰", name = "Exposed!", desc = "Have your secret life revealed", check = function(state) return state and state.Flags and state.Flags.double_life_exposed end },
+	{ id = "master_of_secrets", icon = "🔮", name = "Master of Secrets", desc = "Complete 10+ secret missions", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.has_secret_identity and (state.Flags.missions_completed or 0) >= 10
+	end },
+	-- Royalty-specific achievements
+	{ id = "coronated", icon = "👑", name = "Coronated", desc = "Be crowned as monarch", check = function(state) return state and state.Flags and state.Flags.coronation_complete end },
+	{ id = "royal_scandal", icon = "📸", name = "Scandalous Royal", desc = "Cause 5+ royal scandals", check = function(state) 
+		if not state or not state.RoyaltyState then return false end
+		return (state.RoyaltyState.scandals or 0) >= 5
+	end },
+	{ id = "beloved_monarch", icon = "❤️", name = "Beloved Monarch", desc = "Reach 90+ royal popularity", check = function(state) 
+		if not state or not state.RoyaltyState then return false end
+		return (state.RoyaltyState.popularity or 0) >= 90
+	end },
+	{ id = "royal_military", icon = "⚔️👑", name = "Royal Soldier", desc = "Serve in military as royalty", check = function(state) 
+		if not state or not state.Flags then return false end
+		return (state.Flags.is_royalty or state.Flags.born_royal) and state.Flags.military_service
+	end },
+	-- Crime achievements
+	{ id = "killer", icon = "🔪", name = "Killer", desc = "Take someone's life", check = function(state) return state and state.Flags and (state.Flags.murderer or state.Flags.killed_someone) end },
+	{ id = "prison_survivor", icon = "🔗", name = "Prison Survivor", desc = "Survive prison time", check = function(state) return state and state.Flags and state.Flags.did_prison_time end },
+	{ id = "escaped_justice", icon = "😈", name = "Escaped Justice", desc = "Get away with murder", check = function(state) return state and state.Flags and state.Flags.got_away_with_murder end },
+	{ id = "crime_empire", icon = "💎", name = "Crime Empire", desc = "Build a criminal empire", check = function(state) return state and state.Flags and state.Flags.crime_boss end },
 	-- Sports achievements
 	{ id = "nba_champion", icon = "🏀", name = "NBA Champion", desc = "Win an NBA Championship", check = function(state) return state and state.Flags and state.Flags.nba_champion end },
 	{ id = "nfl_champion", icon = "🏈", name = "Super Bowl Champion", desc = "Win a Super Bowl", check = function(state) return state and state.Flags and state.Flags.super_bowl_champion end },

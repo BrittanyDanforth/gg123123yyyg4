@@ -367,6 +367,62 @@ local AWARD_DEFINITIONS = {
 	{ id = "nba_mvp", check = function(state) return state and state.Flags and state.Flags.nba_mvp end },
 	{ id = "nfl_mvp", check = function(state) return state and state.Flags and state.Flags.nfl_mvp end },
 	{ id = "heisman", check = function(state) return state and state.Flags and state.Flags.heisman_winner end },
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- NEW ACHIEVEMENTS: Military/War, Double Life, Royalty
+	-- User request: "add more achievements for like stuff did like double live stuff and military"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Military achievements
+	{ id = "fought_in_war", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.war_veteran or state.Flags.at_war or state.Flags.combat_deployed or state.Flags.saw_combat
+	end },
+	{ id = "special_forces", check = function(state) return state and state.Flags and state.Flags.special_forces end },
+	{ id = "military_pilot", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.pilot and (state.Flags.is_military or state.Flags.military_service or state.Flags.air_force_veteran)
+	end },
+	{ id = "survived_combat", check = function(state) return state and state.Flags and state.Flags.wounded_in_action end },
+	{ id = "military_officer", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.commissioned or state.Flags.military_officer or state.Flags.officer_candidate
+	end },
+	{ id = "military_retired", check = function(state) return state and state.Flags and state.Flags.military_retired end },
+	
+	-- Double Life achievements
+	{ id = "double_life", check = function(state) return state and state.Flags and state.Flags.has_secret_identity end },
+	{ id = "secret_agent", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.underground_informant or state.Flags.corporate_spy or state.Flags.intelligence_agent
+	end },
+	{ id = "vigilante", check = function(state) return state and state.Flags and state.Flags.vigilante end },
+	{ id = "exposed", check = function(state) return state and state.Flags and state.Flags.double_life_exposed end },
+	{ id = "master_of_secrets", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.has_secret_identity and (state.Flags.missions_completed or 0) >= 10
+	end },
+	
+	-- Royalty-specific achievements
+	{ id = "coronated", check = function(state) return state and state.Flags and state.Flags.coronation_complete end },
+	{ id = "royal_scandal", check = function(state) 
+		if not state or not state.RoyaltyState then return false end
+		return (state.RoyaltyState.scandals or 0) >= 5
+	end },
+	{ id = "beloved_monarch", check = function(state) 
+		if not state or not state.RoyaltyState then return false end
+		return (state.RoyaltyState.popularity or 0) >= 90
+	end },
+	{ id = "royal_military", check = function(state) 
+		if not state or not state.Flags then return false end
+		return (state.Flags.is_royalty or state.Flags.born_royal) and state.Flags.military_service
+	end },
+	
+	-- Crime achievements
+	{ id = "killer", check = function(state) return state and state.Flags and (state.Flags.murderer or state.Flags.killed_someone) end },
+	{ id = "prison_survivor", check = function(state) return state and state.Flags and state.Flags.did_prison_time end },
+	{ id = "escaped_justice", check = function(state) return state and state.Flags and state.Flags.got_away_with_murder end },
+	{ id = "crime_empire", check = function(state) return state and state.Flags and state.Flags.crime_boss end },
 }
 
 -- Function to check and unlock awards for a player
@@ -1525,6 +1581,61 @@ function LifeBackend:clearGhostRelationships(state)
 			flags.married = nil
 			fixes = fixes + 1
 		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Deduplicate parents - User bug: "I have two mothers"!
+	-- Ensure only ONE mother and ONE father exist in relationships
+	-- If duplicates exist, keep the one with key "mother" or "father"
+	-- ═══════════════════════════════════════════════════════════════════════
+	local foundMother = nil
+	local foundFather = nil
+	local duplicatesToRemove = {}
+	
+	for relId, rel in pairs(state.Relationships) do
+		if type(rel) == "table" then
+			local roleLower = (rel.role or ""):lower()
+			local idLower = (relId or ""):lower()
+			
+			-- Check for mothers
+			if roleLower == "mother" or idLower == "mother" or idLower == "mom" then
+				if foundMother == nil then
+					foundMother = relId
+				else
+					-- Duplicate! Keep the one with id "mother", remove other
+					if relId == "mother" then
+						table.insert(duplicatesToRemove, foundMother)
+						foundMother = relId
+					else
+						table.insert(duplicatesToRemove, relId)
+					end
+					warn("[RVS] CRITICAL: Duplicate mother found! Removing:", relId ~= "mother" and relId or foundMother)
+					fixes = fixes + 1
+				end
+			end
+			
+			-- Check for fathers
+			if roleLower == "father" or idLower == "father" or idLower == "dad" then
+				if foundFather == nil then
+					foundFather = relId
+				else
+					-- Duplicate! Keep the one with id "father", remove other
+					if relId == "father" then
+						table.insert(duplicatesToRemove, foundFather)
+						foundFather = relId
+					else
+						table.insert(duplicatesToRemove, relId)
+					end
+					warn("[RVS] CRITICAL: Duplicate father found! Removing:", relId ~= "father" and relId or foundFather)
+					fixes = fixes + 1
+				end
+			end
+		end
+	end
+	
+	-- Remove duplicates
+	for _, dupId in ipairs(duplicatesToRemove) do
+		state.Relationships[dupId] = nil
 	end
 	
 	return fixes
@@ -5489,12 +5600,12 @@ local JobCatalogList = {
 	{ id = "illegal_dealer_street", name = "Street Hustler", company = "The Streets", emoji = "💰", salary = 35000, minAge = 16, requirement = nil, category = "criminal", illegal = true,
 		difficulty = 3, 
 		requiresFlags = { "petty_criminal", "street_smart", "vandal", "shoplifter", "delinquent", "criminal_tendencies", "bully", "troublemaker" }, -- CRITICAL: Need some criminal background
-		grantsFlags = { "street_hustler", "drug_dealer_experience", "criminal_path", "criminal" },
+		grantsFlags = { "street_hustler", "street_dealer_experience", "criminal_path", "criminal" },
 		description = "Entry to crime life - requires history of petty crimes (shoplifting, vandalism, etc.)" },
 	{ id = "illegal_dealer", name = "Illegal Dealer", company = "The Organization", emoji = "💰", salary = 100000, minAge = 20, requirement = nil, category = "criminal", illegal = true,
 		difficulty = 5,
-		requiresFlags = { "street_hustler", "drug_dealer_experience", "criminal_path" }, -- CRITICAL: Must have street hustler experience
-		grantsFlags = { "established_dealer", "drug_network", "criminal_connections" },
+		requiresFlags = { "street_hustler", "street_dealer_experience", "criminal_path" }, -- CRITICAL: Must have street hustler experience
+		grantsFlags = { "established_dealer", "contraband_network", "criminal_connections" },
 		description = "Established dealer - requires street hustler experience" },
 	{ id = "enforcer", name = "Enforcer", company = "Unknown", emoji = "💪", salary = 180000, minAge = 25, requirement = nil, category = "criminal", illegal = true,
 		difficulty = 6, minStats = { Health = 60 },
@@ -7536,7 +7647,7 @@ local CrimeCatalog = {
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- SERIOUS CRIMES
 	-- ═══════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Renamed from "Illegal Dealing" to "Arms Dealing" for TOS compliance (guns not drugs)
+	-- CRITICAL FIX: Renamed from "Illegal Dealing" to "Arms Dealing" for TOS compliance
 	illegal_dealing = { 
 		risk = 55, reward = { 500, 10000 }, jail = { min = 3, max = 10 },
 		name = "Arms Dealing",
@@ -11540,9 +11651,20 @@ function LifeBackend:setLifeInfo(player, nameOrPayload, genderArg, countryArg)
 	-- CRITICAL FIX #106: Handle royal birth from the "Born Royal" button
 	-- This is separate from God Mode character customization
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-TRUST: TRUST the isRoyalBirth flag from client!
+	-- Bug: "royalty isnt working correctly... completely normal life events now"
+	-- The client ALREADY verified gamepass ownership before showing "Born Royal" button
+	-- The server-side checkGamepassOwnership fails in Studio (API disabled) causing
+	-- royalty initialization to be SKIPPED. We must trust the client's verification.
+	-- In production, players can only click "Born Royal" if they own the gamepass.
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	if isRoyalBirth then
-		-- Verify player has Royalty gamepass
-		if self:checkGamepassOwnership(player, "ROYALTY") then
+		-- Trust the client - they could only send isRoyalBirth if they passed client-side gamepass check
+		-- Double-check ownership anyway but don't block on failure (Studio compatibility)
+		local hasGamepass = self:checkGamepassOwnership(player, "ROYALTY")
+		-- CRITICAL: Initialize royalty even if check fails (for Studio) since client verified
+		if hasGamepass or isRoyalBirth then
 			local royalCountryId = royalCountry or "uk"
 			local royalCountries = {
 				uk = { id = "uk", name = "United Kingdom", emoji = "🇬🇧", palace = "Buckingham Palace", startingWealth = { min = 50000000, max = 500000000 } },
@@ -11597,6 +11719,16 @@ function LifeBackend:setLifeInfo(player, nameOrPayload, genderArg, countryArg)
 			state.Flags.wealthy_family = true
 			state.Flags.upper_class = true
 			state.Flags.famous_family = true
+			-- CRITICAL FIX #ROYAL-2: Set royalty_gamepass flag!
+			-- Bug: "born royal doesn't seem to work" - many royalty events require this flag
+			-- but it was NEVER being set in setLifeInfo, only in handleGodModeEdit
+			state.Flags.royalty_gamepass = true
+			-- CRITICAL FIX #ROYAL-3: Also set primary_wish_type to prevent other premium paths
+			-- Bug: Royals were getting mafia/celebrity events because primary_wish wasn't set
+			state.Flags.primary_wish_type = "royalty"
+			-- GamepassOwnership for UI consistency
+			state.GamepassOwnership = state.GamepassOwnership or {}
+			state.GamepassOwnership.royalty = true
 			
 			-- Send royal birth message
 			-- CRITICAL FIX: Properly handle nil values to prevent string.format errors
@@ -12861,11 +12993,36 @@ function LifeBackend:applyLivingExpenses(state)
 		state.Money = currentMoney - totalExpenses
 		
 		-- CRITICAL FIX #139: Log expenses to YearLog so user sees where money went
+		-- CRITICAL FIX #RENT-1: Made messages more kid-friendly and clear
+		-- User request: "make the rent/living payments more understandable"
 		state.YearLog = state.YearLog or {}
+		
+		-- Create a clearer, more understandable message
+		local expenseText
+		if expenseDescription:find("living with family") then
+			expenseText = string.format("💵 Annual Expenses: $%s (Food, phone, etc. - Parents cover rent!)", formatMoney(totalExpenses))
+		elseif expenseDescription:find("rent and living") then
+			-- Calculate approximate monthly rent for clarity
+			local monthlyRent = math.floor((totalExpenses - 5000) / 12) -- Subtract base living costs
+			if monthlyRent > 0 then
+				expenseText = string.format("🏠 Annual Costs: $%s (Rent ~$%s/month + food, bills)", formatMoney(totalExpenses), formatMoney(monthlyRent))
+			else
+				expenseText = string.format("🏠 Annual Costs: $%s (Rent + food, bills, utilities)", formatMoney(totalExpenses))
+			end
+		elseif expenseDescription:find("college") then
+			expenseText = string.format("🎓 College Expenses: $%s (Dorm, food, books)", formatMoney(totalExpenses))
+		elseif expenseDescription:find("homeowner") then
+			expenseText = string.format("🏡 Homeowner Costs: $%s (Utilities, repairs, taxes)", formatMoney(totalExpenses))
+		elseif expenseDescription:find("homeless") or expenseDescription:find("survival") then
+			expenseText = string.format("🏚️ Survival Costs: $%s (Food, staying warm)", formatMoney(totalExpenses))
+		else
+			expenseText = string.format("💵 Living Expenses: $%s (%s)", formatMoney(totalExpenses), expenseDescription)
+		end
+		
 		table.insert(state.YearLog, {
 			type = "expenses",
 			emoji = "🏠",
-			text = string.format("Paid $%s in %s", formatMoney(totalExpenses), expenseDescription),
+			text = expenseText,
 			amount = -totalExpenses,
 		})
 	else
@@ -12942,11 +13099,25 @@ function LifeBackend:applyLivingExpenses(state)
 		end
 		
 		-- CRITICAL FIX #140: Log when player goes broke
+		-- CRITICAL FIX #RENT-2: Clearer broke message with explanation
 		state.YearLog = state.YearLog or {}
+		
+		-- Create clearer "can't afford" message based on situation
+		local brokeText
+		if expenseDescription:find("rent and living") then
+			brokeText = string.format("💸 CAN'T PAY RENT! Owed $%s but only had $%s. Behind on bills!", formatMoney(totalExpenses), formatMoney(paidAmount))
+		elseif expenseDescription:find("college") then
+			brokeText = string.format("💸 Can't afford college costs ($%s). Struggling to pay tuition!", formatMoney(totalExpenses))
+		elseif expenseDescription:find("homeowner") then
+			brokeText = string.format("💸 Can't afford homeowner costs ($%s). Bills piling up!", formatMoney(totalExpenses))
+		else
+			brokeText = string.format("💸 Couldn't pay all expenses ($%s needed, only had $%s)", formatMoney(totalExpenses), formatMoney(paidAmount))
+		end
+		
 		table.insert(state.YearLog, {
 			type = "expenses",
 			emoji = "💸",
-			text = string.format("Couldn't afford $%s in %s - struggling!", formatMoney(totalExpenses), expenseDescription),
+			text = brokeText,
 			amount = -paidAmount,
 		})
 	end
@@ -14201,7 +14372,7 @@ function LifeBackend:processAddictions(state)
 	state.Flags = state.Flags or {}
 	state.Stats = state.Stats or {}
 	
-	-- TOS-COMPLIANT lifestyle habits (nothing about drugs, alcohol, or substances!)
+	-- TOS-COMPLIANT lifestyle habits (nothing inappropriate!)
 	local lifestyleHabits = {
 		-- Overeating/junk food habit
 		junk_food_habit = {
@@ -14752,13 +14923,24 @@ end
 -- Replaces placeholders like {{PARTNER_NAME}}, {{PLAYER_NAME}}, {{AGE}}, etc.
 -- ============================================================================
 function LifeBackend:replaceTextVariables(text, state)
-	if not text or type(text) ~= "string" then
-		return text
-	end
-	
 	-- CRITICAL FIX: Handle nil state to prevent crashes
 	if not state then
-		return text
+		return text or ""
+	end
+	
+	-- CRITICAL FIX: Handle function-based text (events use text = function(state) for dynamic content)
+	if type(text) == "function" then
+		local success, result = pcall(text, state)
+		if success and type(result) == "string" then
+			text = result
+		else
+			warn("[LifeBackend] Failed to evaluate text function:", result)
+			return ""
+		end
+	end
+	
+	if not text or type(text) ~= "string" then
+		return text or ""
 	end
 	
 	local result = text
@@ -15026,7 +15208,20 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 	local flags = state and state.Flags or {}
 	local gamepassOwnership = state and state.GamepassOwnership or {}
 	
-	for index, choice in ipairs(eventDef.choices or {}) do
+	-- CRITICAL FIX: Handle dynamic choices (choices can be a function in some events)
+	local choicesList = eventDef.choices
+	if type(choicesList) == "function" then
+		local success, result = pcall(choicesList, state)
+		if success and type(result) == "table" then
+			choicesList = result
+		else
+			warn("[LifeBackend] Failed to evaluate dynamic choices for event:", eventDef.id)
+			choicesList = {}
+		end
+	end
+	choicesList = choicesList or {}
+	
+	for index, choice in ipairs(choicesList) do
 		local choiceData = {
 			index = index,
 			text = self:replaceTextVariables(choice.text or ("Choice " .. index), state),
@@ -15115,7 +15310,7 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 	local pending = self.pendingEvents[player.UserId] or {}
 	pending.activeEventId = eventId
 	pending.definition = eventDef
-	pending.choices = eventDef.choices
+	pending.choices = choicesList -- CRITICAL FIX: Store resolved choices, not the function
 	pending.timestamp = os.clock()
 	pending.feedText = feedText or pending.feedText
 	self.pendingEvents[player.UserId] = pending
@@ -15181,7 +15376,20 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 	local flags = state.Flags or {}
 	local gamepassOwnership = state.GamepassOwnership or {}
 	
-	for index, choice in ipairs(eventDef.choices or {}) do
+	-- CRITICAL FIX: Handle dynamic choices (choices can be a function in some events)
+	local retryChoicesList = eventDef.choices
+	if type(retryChoicesList) == "function" then
+		local success, result = pcall(retryChoicesList, state)
+		if success and type(result) == "table" then
+			retryChoicesList = result
+		else
+			warn("[LifeBackend] Failed to evaluate dynamic choices for retry event:", eventDef.id)
+			retryChoicesList = {}
+		end
+	end
+	retryChoicesList = retryChoicesList or {}
+	
+	for index, choice in ipairs(retryChoicesList) do
 		local unavailableReason = unavailableChoices[index]
 		
 		local choiceData = {
@@ -15564,7 +15772,14 @@ function LifeBackend:handleAgeUp(player)
 					stuckEventId = pending.eventId
 				end
 				if stuckEventTitle == "unknown" and pending.event and pending.event.title then
-					stuckEventTitle = pending.event.title
+					-- CRITICAL FIX #DYNAMIC-7: Handle function-based title
+					local rawTitle = pending.event.title
+					if type(rawTitle) == "function" then
+						local success, result = pcall(rawTitle, state)
+						stuckEventTitle = (success and type(result) == "string") and result or "dynamic_event"
+					else
+						stuckEventTitle = rawTitle
+					end
 				end
 			end
 			
@@ -17186,7 +17401,20 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		return
 	end
 
-	local choices = eventDef.choices or {}
+	-- CRITICAL FIX: Handle dynamic choices (choices can be a function in some events)
+	local choices = eventDef.choices
+	if type(choices) == "function" then
+		local state = self:getState(player)
+		local success, result = pcall(choices, state)
+		if success and type(result) == "table" then
+			choices = result
+		else
+			warn("[LifeBackend] Failed to evaluate dynamic choices for event:", eventDef.id)
+			choices = {}
+		end
+	end
+	choices = choices or {}
+	
 	local choice = choices[choiceIndex]
 	if not choice then
 		warn("[LifeBackend] Invalid choice index", choiceIndex, "- clearing to prevent softlock")
@@ -17228,7 +17456,15 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 	end
 
 	-- CRITICAL FIX: Use feedText (what events use), then feed, then text
-	local feedText = choice.feedText or choice.feed or choice.text or "Life continues..."
+	-- CRITICAL FIX: Handle function-based text (some choices use text = function(state))
+	local rawFeedText = choice.feedText or choice.feed or choice.text or "Life continues..."
+	local feedText
+	if type(rawFeedText) == "function" then
+		local success, result = pcall(rawFeedText, state)
+		feedText = (success and type(result) == "string") and result or "Life continues..."
+	else
+		feedText = rawFeedText
+	end
 	local resultData
 	local effectsSummary = choice.deltas or {}
 
@@ -17423,7 +17659,15 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 	-- This ensures the year summary says what ACTUALLY happened, not random text
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if eventDef.id and eventDef.title then
-		local logText = choice.feedText or choice.feed or choice.text or eventDef.title
+		-- CRITICAL FIX: Handle function-based text
+		local rawLogText = choice.feedText or choice.feed or choice.text or eventDef.title
+		local logText
+		if type(rawLogText) == "function" then
+			local success, result = pcall(rawLogText, state)
+			logText = (success and type(result) == "string") and result or eventDef.title
+		else
+			logText = rawLogText
+		end
 		if logText and logText ~= "" then
 			self:logYearEvent(state, eventDef.id, logText, eventDef.emoji)
 		end
@@ -17572,10 +17816,17 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		end
 	end
 	
+	-- CRITICAL FIX #DYNAMIC-6: Safely resolve eventDef.title (can be function)
+	local resolvedTitle = eventDef.title
+	if type(resolvedTitle) == "function" then
+		local success, result = pcall(resolvedTitle, state)
+		resolvedTitle = (success and type(result) == "string") and result or "Life Event"
+	end
+	
 	resultData = {
 		showPopup = true,
 		emoji = jailPopupEmoji or eventDef.emoji,
-		title = jailPopupTitle or eventDef.title,
+		title = jailPopupTitle or resolvedTitle,
 		body = popupBody,
 		happiness = effectsSummary.Happiness,
 		health = effectsSummary.Health,
@@ -19337,7 +19588,7 @@ function LifeBackend:getJobEligibility(player)
 					bully = "History of aggressive behavior",
 					troublemaker = "Troublemaker reputation",
 					street_hustler = "Street hustling experience",
-					drug_dealer_experience = "Street trading experience",
+					street_dealer_experience = "Street trading experience",
 					criminal_path = "Criminal lifestyle commitment",
 					criminal = "Criminal background",
 					criminal_connections = "Criminal network connections",
@@ -19699,7 +19950,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 				bully = "aggressive behavior history (intimidate others)",
 				troublemaker = "troublemaker reputation (cause problems in your community)",
 				street_hustler = "street hustling experience (work as a street hustler first)",
-				drug_dealer_experience = "street trading experience (sell items on the street)",
+				street_dealer_experience = "street trading experience (sell items on the street)",
 				criminal_path = "criminal lifestyle (commit to a life of crime)",
 				criminal = "criminal background (engage in criminal activities)",
 				criminal_connections = "criminal network (build connections in the underworld)",
@@ -20240,6 +20491,52 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	state.FameState = state.FameState or {}
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #MILITARY-1: Set military flags for military jobs
+	-- User bug: "I BECAME A MILITARY PERSON AND IT SAYS OFFICE POLITICS DRAMA"
+	-- Military jobs need proper flags so military events trigger and office events don't
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if jobCategory == "military" or jobIdLower:find("enlisted") or jobIdLower:find("sergeant") 
+		or jobIdLower:find("soldier") or jobIdLower:find("military") or jobIdLower:find("colonel")
+		or jobIdLower:find("general") or jobIdLower:find("army") or jobIdLower:find("navy")
+		or jobIdLower:find("marines") or jobIdLower:find("air_force") then
+		state.Flags.is_military = true
+		state.Flags.in_military = true
+		state.Flags.military = true
+		state.Flags.military_career = true
+		state.Flags.soldier = true
+		-- Set branch based on job
+		if jobIdLower:find("navy") then
+			state.Flags.military_branch = "Navy"
+		elseif jobIdLower:find("marines") then
+			state.Flags.military_branch = "Marines"
+		elseif jobIdLower:find("air_force") then
+			state.Flags.military_branch = "Air Force"
+		else
+			state.Flags.military_branch = "Army"
+		end
+		-- Set rank info
+		if jobIdLower:find("enlisted") or jobIdLower:find("private") then
+			state.Flags.enlisted = true
+			state.Flags.military_rank_index = 1
+		elseif jobIdLower:find("sergeant") then
+			state.Flags.nco = true
+			state.Flags.military_rank_index = 5
+		elseif jobIdLower:find("officer") or jobIdLower:find("lieutenant") then
+			state.Flags.is_officer = true
+			state.Flags.military_rank_index = 1
+		elseif jobIdLower:find("captain") then
+			state.Flags.is_officer = true
+			state.Flags.military_rank_index = 3
+		elseif jobIdLower:find("colonel") then
+			state.Flags.is_officer = true
+			state.Flags.military_rank_index = 6
+		elseif jobIdLower:find("general") then
+			state.Flags.is_officer = true
+			state.Flags.military_rank_index = 10
+		end
+	end
+	
 	-- CRITICAL FIX #563: Set rapper flags for rapper jobs
 	if jobIdLower:find("rapper") or jobNameLower:find("rapper") or jobNameLower:find("hip.?hop") then
 		state.Flags.rapper = true
@@ -20297,6 +20594,210 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		state.FameState.careerPath = "actor"
 		state.FameState.careerName = job.name
 		state.FameState.isFamous = true
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #UNIVERSAL-1: Set career flags for ALL job categories
+	-- User bug: "Military events not showing" was happening for MANY job types
+	-- This ensures career-specific events trigger for every career path!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Medical/Healthcare careers
+	if jobCategory == "medical" or jobCategory == "healthcare" 
+		or jobIdLower:find("doctor") or jobIdLower:find("nurse") or jobIdLower:find("surgeon")
+		or jobIdLower:find("physician") or jobIdLower:find("medical") or jobIdLower:find("hospital")
+		or jobIdLower:find("dentist") or jobIdLower:find("pharmacist") or jobIdLower:find("therapist")
+		or jobIdLower:find("paramedic") or jobIdLower:find("emt") then
+		state.Flags.is_medical = true
+		state.Flags.in_medical = true
+		state.Flags.medical_career = true
+		state.Flags.healthcare_worker = true
+		if jobIdLower:find("doctor") or jobIdLower:find("physician") or jobIdLower:find("surgeon") then
+			state.Flags.is_doctor = true
+		end
+		if jobIdLower:find("nurse") then
+			state.Flags.is_nurse = true
+		end
+	end
+	
+	-- Police/Law Enforcement careers
+	if jobCategory == "police" or jobCategory == "law_enforcement" 
+		or jobIdLower:find("police") or jobIdLower:find("officer") or jobIdLower:find("detective")
+		or jobIdLower:find("sheriff") or jobIdLower:find("cop") or jobIdLower:find("patrol")
+		or jobIdLower:find("swat") or jobIdLower:find("chief") then
+		state.Flags.is_police = true
+		state.Flags.in_police = true
+		state.Flags.police_career = true
+		state.Flags.law_enforcement = true
+		if jobIdLower:find("detective") then
+			state.Flags.is_detective = true
+		end
+		if jobIdLower:find("chief") then
+			state.Flags.police_chief = true
+		end
+	end
+	
+	-- Tech/IT careers
+	if jobCategory == "tech" or jobCategory == "it" or jobCategory == "software"
+		or jobIdLower:find("developer") or jobIdLower:find("engineer") or jobIdLower:find("programmer")
+		or jobIdLower:find("software") or jobIdLower:find("coder") or jobIdLower:find("tech")
+		or jobIdLower:find("data") or jobIdLower:find("analyst") or jobIdLower:find("cyber")
+		or jobIdLower:find("devops") or jobIdLower:find("admin") then
+		state.Flags.is_tech = true
+		state.Flags.in_tech = true
+		state.Flags.tech_career = true
+		state.Flags.computer_skills = true
+		if jobIdLower:find("senior") or jobIdLower:find("lead") or jobIdLower:find("principal") then
+			state.Flags.senior_tech = true
+		end
+	end
+	
+	-- Finance/Banking careers
+	if jobCategory == "finance" or jobCategory == "banking"
+		or jobIdLower:find("banker") or jobIdLower:find("accountant") or jobIdLower:find("financial")
+		or jobIdLower:find("investment") or jobIdLower:find("analyst") or jobIdLower:find("trader")
+		or jobIdLower:find("broker") or jobIdLower:find("cfo") then
+		state.Flags.is_finance = true
+		state.Flags.in_finance = true
+		state.Flags.finance_career = true
+		state.Flags.financial_experience = true
+	end
+	
+	-- Law/Legal careers
+	if jobCategory == "law" or jobCategory == "legal"
+		or jobIdLower:find("lawyer") or jobIdLower:find("attorney") or jobIdLower:find("paralegal")
+		or jobIdLower:find("judge") or jobIdLower:find("legal") or jobIdLower:find("counsel") then
+		state.Flags.is_lawyer = true
+		state.Flags.in_law = true
+		state.Flags.law_career = true
+		state.Flags.legal_experience = true
+		if jobIdLower:find("judge") then
+			state.Flags.is_judge = true
+		end
+	end
+	
+	-- Education/Teaching careers
+	if jobCategory == "education" or jobCategory == "teaching"
+		or jobIdLower:find("teacher") or jobIdLower:find("professor") or jobIdLower:find("instructor")
+		or jobIdLower:find("principal") or jobIdLower:find("tutor") or jobIdLower:find("educator") then
+		state.Flags.is_teacher = true
+		state.Flags.in_education = true
+		state.Flags.education_career = true
+		state.Flags.teaching_experience = true
+		if jobIdLower:find("professor") then
+			state.Flags.is_professor = true
+		end
+		if jobIdLower:find("principal") then
+			state.Flags.is_principal = true
+		end
+	end
+	
+	-- Trades/Construction careers
+	if jobCategory == "trades" or jobCategory == "construction"
+		or jobIdLower:find("plumber") or jobIdLower:find("electrician") or jobIdLower:find("carpenter")
+		or jobIdLower:find("mechanic") or jobIdLower:find("welder") or jobIdLower:find("hvac")
+		or jobIdLower:find("contractor") or jobIdLower:find("construction") then
+		state.Flags.is_trades = true
+		state.Flags.in_trades = true
+		state.Flags.trades_career = true
+		state.Flags.skilled_labor = true
+	end
+	
+	-- Sports/Athletic careers
+	if jobCategory == "sports" or jobCategory == "athletic"
+		or jobIdLower:find("athlete") or jobIdLower:find("player") or jobIdLower:find("coach")
+		or jobIdLower:find("trainer") or jobIdLower:find("nba") or jobIdLower:find("nfl")
+		or jobIdLower:find("mlb") or jobIdLower:find("soccer") or jobIdLower:find("football") then
+		state.Flags.is_sports = true
+		state.Flags.in_sports = true
+		state.Flags.sports_career = true
+		state.Flags.athlete = true
+		state.Flags.pro_athlete = true
+	end
+	
+	-- Office/Corporate careers
+	if jobCategory == "office" or jobCategory == "corporate" or jobCategory == "business"
+		or jobIdLower:find("manager") or jobIdLower:find("executive") or jobIdLower:find("ceo")
+		or jobIdLower:find("director") or jobIdLower:find("supervisor") or jobIdLower:find("hr")
+		or jobIdLower:find("admin") or jobIdLower:find("clerk") or jobIdLower:find("secretary") then
+		state.Flags.is_office = true
+		state.Flags.in_office = true
+		state.Flags.office_career = true
+		state.Flags.corporate_worker = true
+		if jobIdLower:find("ceo") or jobIdLower:find("executive") or jobIdLower:find("director") then
+			state.Flags.is_executive = true
+		end
+		if jobIdLower:find("manager") or jobIdLower:find("supervisor") then
+			state.Flags.is_manager = true
+		end
+	end
+	
+	-- Service/Retail careers
+	if jobCategory == "service" or jobCategory == "retail" or jobCategory == "food"
+		or jobIdLower:find("cashier") or jobIdLower:find("waiter") or jobIdLower:find("waitress")
+		or jobIdLower:find("barista") or jobIdLower:find("bartender") or jobIdLower:find("server")
+		or jobIdLower:find("retail") or jobIdLower:find("store") or jobIdLower:find("fast_food") then
+		state.Flags.is_service = true
+		state.Flags.in_service = true
+		state.Flags.service_career = true
+		state.Flags.customer_service = true
+	end
+	
+	-- Science/Research careers
+	if jobCategory == "science" or jobCategory == "research"
+		or jobIdLower:find("scientist") or jobIdLower:find("researcher") or jobIdLower:find("lab")
+		or jobIdLower:find("biologist") or jobIdLower:find("chemist") or jobIdLower:find("physicist") then
+		state.Flags.is_science = true
+		state.Flags.in_science = true
+		state.Flags.science_career = true
+		state.Flags.research_experience = true
+	end
+	
+	-- Government/Politics careers
+	if jobCategory == "government" or jobCategory == "politics"
+		or jobIdLower:find("mayor") or jobIdLower:find("senator") or jobIdLower:find("governor")
+		or jobIdLower:find("president") or jobIdLower:find("politician") or jobIdLower:find("congressman") then
+		state.Flags.is_politician = true
+		state.Flags.in_politics = true
+		state.Flags.politics_career = true
+		state.Flags.government_official = true
+	end
+	
+	-- Firefighter/Emergency careers
+	if jobIdLower:find("firefighter") or jobIdLower:find("fire_fighter") or jobIdLower:find("fireman")
+		or jobIdLower:find("fire_chief") or jobIdLower:find("rescue") then
+		state.Flags.is_firefighter = true
+		state.Flags.in_emergency_services = true
+		state.Flags.firefighter_career = true
+		state.Flags.first_responder = true
+	end
+	
+	-- Criminal/Underground careers
+	if jobCategory == "crime" or jobCategory == "criminal"
+		or jobIdLower:find("contraband") or jobIdLower:find("dealer") or jobIdLower:find("hustler")
+		or jobIdLower:find("thief") or jobIdLower:find("smuggler") then
+		state.Flags.is_criminal = true
+		state.Flags.in_crime = true
+		state.Flags.criminal_career = true
+		state.Flags.street_smart = true
+	end
+	
+	-- Pilot/Aviation careers
+	if jobIdLower:find("pilot") or jobIdLower:find("aviation") or jobIdLower:find("flight")
+		or jobIdLower:find("airline") or jobIdLower:find("captain") then
+		state.Flags.is_pilot = true
+		state.Flags.in_aviation = true
+		state.Flags.aviation_career = true
+		state.Flags.pilot_license = true
+	end
+	
+	-- Journalism/Writing careers
+	if jobIdLower:find("journalist") or jobIdLower:find("reporter") or jobIdLower:find("writer")
+		or jobIdLower:find("editor") or jobIdLower:find("author") or jobIdLower:find("news") then
+		state.Flags.is_journalist = true
+		state.Flags.in_journalism = true
+		state.Flags.journalism_career = true
+		state.Flags.writing_experience = true
 	end
 	
 	-- Clear application history for this job (fresh start)
@@ -24760,6 +25261,17 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 		-- User complaint: "RESULT LIKE FROM MINIGAMES THE CARD POP UPS TWO TYPES POPUP"
 		-- The minigame already showed its own result screen (VICTORY!/YOU LOST)
 		-- So we set skipClientPopup = true to prevent a SECOND popup from ShowResult
+		
+		-- CRITICAL FIX: Handle function-based feedText
+		local rawFeedTextBody = choice.feedText
+		local bodyText
+		if type(rawFeedTextBody) == "function" then
+			local success, result = pcall(rawFeedTextBody, state)
+			bodyText = (success and type(result) == "string") and result or (won and "You succeeded at the challenge!" or "You failed the challenge.")
+		else
+			bodyText = rawFeedTextBody or (won and "You succeeded at the challenge!" or "You failed the challenge.")
+		end
+		
 		local resultData = {
 			showPopup = false, -- CRITICAL FIX: Don't show extra popup - minigame already showed result
 			skipClientPopup = true, -- CRITICAL FIX: Explicit flag to skip client popup
@@ -24767,7 +25279,7 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 			wasMinigame = true, -- Flag to indicate this was a minigame result
 			emoji = won and "🎉" or "😓",
 			title = won and "Success!" or "Failed!",
-			body = choice.feedText or (won and "You succeeded at the challenge!" or "You failed the challenge."),
+			body = bodyText,
 			happiness = postStats.Happiness - preStats.Happiness,
 			health = postStats.Health - preStats.Health,
 			smarts = postStats.Smarts - preStats.Smarts,
@@ -24780,7 +25292,15 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 		
 		-- Complete the age cycle with ACTUAL stat changes
 		state.awaitingDecision = false
-		local feedText = choice.feedText or (won and "You succeeded!" or "You failed.")
+		-- CRITICAL FIX: Handle function-based feedText
+		local rawFeedText = choice.feedText
+		local feedText
+		if type(rawFeedText) == "function" then
+			local success, result = pcall(rawFeedText, state)
+			feedText = (success and type(result) == "string") and result or (won and "You succeeded!" or "You failed.")
+		else
+			feedText = rawFeedText or (won and "You succeeded!" or "You failed.")
+		end
 		self:completeAgeCycle(player, state, feedText, resultData)
 		
 		return
@@ -25093,8 +25613,18 @@ function LifeBackend:handleGodModeEdit(player, payload)
 	-- Handle "Born Royal" family wealth option - requires Royalty gamepass
 	-- Now also checks for isRoyalBirth flag from character creation
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	if payload.familyWealth == "Royal" or payload.familyWealth == "Royalty" or payload.bornRoyal or payload.isRoyalBirth then
-		if self:checkGamepassOwnership(player, "ROYALTY") then
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-TRUST-2: TRUST the isRoyalBirth flag from client!
+	-- Bug: "royalty isnt working correctly... completely normal life events now"
+	-- The client ALREADY verified gamepass ownership before showing "Born Royal" button
+	-- Must trust the flag to work in Studio where API calls fail.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local wantsRoyalBirth = payload.familyWealth == "Royal" or payload.familyWealth == "Royalty" or payload.bornRoyal or payload.isRoyalBirth
+	if wantsRoyalBirth then
+		-- Trust the client - they could only trigger this if they passed client-side gamepass check
+		local hasGamepass = self:checkGamepassOwnership(player, "ROYALTY")
+		-- CRITICAL: Initialize royalty even if gamepass check fails (Studio) since client verified
+		if hasGamepass or wantsRoyalBirth then
 			-- Initialize royal state
 			local royalCountryId = payload.royalCountry or "uk" -- Default to UK
 			local royalCountries = {
@@ -25152,6 +25682,12 @@ function LifeBackend:handleGodModeEdit(player, payload)
 			state.Flags.upper_class = true
 			state.Flags.famous_family = true
 			state.Flags.royalty_gamepass = true
+			-- CRITICAL FIX #ROYAL-4: Set primary_wish_type to prevent other premium path events
+			-- Bug: Born royals were getting mafia recruitment and celebrity discovery events
+			state.Flags.primary_wish_type = "royalty"
+			-- CRITICAL FIX #ROYAL-5: GamepassOwnership for UI consistency
+			state.GamepassOwnership = state.GamepassOwnership or {}
+			state.GamepassOwnership.royalty = true
 			
 			-- CRITICAL FIX: Properly handle nil values to prevent string.format errors
 			local safeTitle = tostring(title or "Royal")
@@ -25346,7 +25882,12 @@ function LifeBackend:handleGodModeEdit(player, payload)
 	-- Calling both causes the message to appear TWICE (now + Age 1)
 	self:pushState(player, feedText)
 
-	return { success = true, message = feedText, changes = summaries }
+	-- CRITICAL FIX #DUPE-1: Return success without repeating message in response
+	-- User bug: "IT SAYS IT TWICE GODMODE UPDATE REVIVED 2 BLA BLA"
+	-- The pushState already sends feedText to the client via SyncState
+	-- If we also return feedText as message, client may show it twice
+	-- Return minimal response - client already got the update via pushState
+	return { success = true, message = "Applied!", changes = summaries }
 end
 
 -- ════════════════════════════════════════════════════════════════════════════

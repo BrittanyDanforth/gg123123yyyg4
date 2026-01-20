@@ -3049,6 +3049,312 @@ local events = {
 			},
 		},
 	},
+	
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: PERSONALIZED LOST ITEM EVENTS
+	-- Only lose items that make SENSE to lose (portable items)
+	-- Can't lose a gaming PC but CAN lose a phone, watch, wallet, jewelry
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "lost_phone",
+		emoji = "📱",
+		title = "Phone Missing!",
+		text = "You can't find your phone anywhere! Where did you leave it?",
+		question = "What do you do?",
+		category = "assets",
+		weight = 5,
+		minAge = 12,
+		maxAge = 80,
+		baseChance = 0.25,
+		cooldown = 6,
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			-- Only trigger if player has a phone in assets
+			if state.Assets and state.Assets.Items then
+				for _, item in ipairs(state.Assets.Items) do
+					local name = (item.name or ""):lower()
+					if name:find("phone") or name:find("iphone") or name:find("smartphone") then
+						return true
+					end
+				end
+			end
+			-- Also check flags
+			local flags = state.Flags or {}
+			if flags.has_phone or flags.smartphone_owner then
+				return true
+			end
+			return false, "No phone to lose"
+		end,
+		
+		choices = {
+			{
+				index = 1,
+				text = "Retrace my steps carefully",
+				effects = {},
+				feedText = "Searching...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.6 then
+						if state.ModifyStat then state:ModifyStat("Happiness", 8) end
+						if state.AddFeed then
+							state:AddFeed("📱 FOUND IT! It was in the couch cushions. Phew!")
+						end
+					else
+						if state.ModifyStat then state:ModifyStat("Happiness", -10) end
+						state.Money = math.max(0, (state.Money or 0) - RANDOM:NextInteger(500, 1200))
+						if state.AddFeed then
+							state:AddFeed("📱 Never found it. Had to buy a new phone. All those photos...")
+						end
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Use Find My Phone app",
+				effects = { Smarts = 2 },
+				feedText = "Using technology...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.8 then
+						if state.ModifyStat then state:ModifyStat("Happiness", 10) end
+						if state.AddFeed then
+							state:AddFeed("📱 The app located it! It was at the coffee shop. Smart!")
+						end
+					else
+						if state.ModifyStat then state:ModifyStat("Happiness", -5) end
+						if state.AddFeed then
+							state:AddFeed("📱 Phone was off. Couldn't track it. At least you tried.")
+						end
+					end
+				end,
+			},
+		},
+	},
+	{
+		id = "lost_watch",
+		emoji = "⌚",
+		title = "Luxury Watch Missing!",
+		text = "Your expensive watch isn't on your wrist! This is a DISASTER!",
+		question = "How do you handle this?",
+		category = "assets",
+		weight = 4,
+		minAge = 18,
+		maxAge = 80,
+		baseChance = 0.15, -- Rare - people are careful with expensive watches
+		cooldown = 8,
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			if state.Assets and state.Assets.Items then
+				for _, item in ipairs(state.Assets.Items) do
+					local name = (item.name or ""):lower()
+					if name:find("watch") or name:find("rolex") or name:find("omega") or name:find("cartier") then
+						return true
+					end
+				end
+			end
+			local flags = state.Flags or {}
+			if flags.watch_collector or flags.has_luxury_watch then
+				return true
+			end
+			return false, "No watch to lose"
+		end,
+		
+		choices = {
+			{
+				index = 1,
+				text = "Search everywhere frantically",
+				effects = { Health = -3 },
+				feedText = "Panic searching...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.5 then
+						if state.ModifyStat then state:ModifyStat("Happiness", 15) end
+						if state.AddFeed then
+							state:AddFeed("⌚ Found it in the bathroom! The clasp must have come loose. RELIEF!")
+						end
+					else
+						local loss = RANDOM:NextInteger(5000, 50000)
+						if state.ModifyStat then state:ModifyStat("Happiness", -25) end
+						if state.AddFeed then
+							state:AddFeed(string.format("⌚ It's gone. A $%d watch, vanished. Devastating.", loss))
+						end
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "File an insurance claim",
+				effects = { Smarts = 3 },
+				feedText = "Being practical...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.4 then
+						local payout = RANDOM:NextInteger(8000, 40000)
+						state.Money = (state.Money or 0) + payout
+						if state.ModifyStat then state:ModifyStat("Happiness", 5) end
+						if state.AddFeed then
+							state:AddFeed(string.format("⌚ Insurance paid out $%d. Not the same, but helps.", payout))
+						end
+					else
+						if state.ModifyStat then state:ModifyStat("Happiness", -15) end
+						if state.AddFeed then
+							state:AddFeed("⌚ Claim denied. Something about 'negligence'. Ouch.")
+						end
+					end
+				end,
+			},
+		},
+	},
+	{
+		id = "lost_jewelry",
+		emoji = "💍",
+		title = "Jewelry Gone Missing!",
+		text = "A piece of your jewelry has disappeared! Could be lost, could be stolen!",
+		question = "What now?",
+		category = "assets",
+		weight = 4,
+		minAge = 16,
+		maxAge = 80,
+		baseChance = 0.15,
+		cooldown = 8,
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			if state.Assets and state.Assets.Items then
+				for _, item in ipairs(state.Assets.Items) do
+					local name = (item.name or ""):lower()
+					if name:find("ring") or name:find("necklace") or name:find("bracelet") or name:find("earring") or name:find("chain") then
+						return true
+					end
+				end
+			end
+			local flags = state.Flags or {}
+			if flags.jewelry_owner or flags.bling_owner or flags.diamond_owner then
+				return true
+			end
+			return false, "No jewelry to lose"
+		end,
+		
+		choices = {
+			{
+				index = 1,
+				text = "Tear the house apart looking",
+				effects = { Health = -5 },
+				feedText = "Desperate searching...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.55 then
+						if state.ModifyStat then state:ModifyStat("Happiness", 12) end
+						if state.AddFeed then
+							state:AddFeed("💍 Found it behind the dresser! How did it get there?!")
+						end
+					else
+						if state.ModifyStat then state:ModifyStat("Happiness", -20) end
+						if state.AddFeed then
+							state:AddFeed("💍 It's gone forever. Maybe it was stolen. Irreplaceable sentimental value.")
+						end
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Report it to police (might be theft)",
+				effects = {},
+				feedText = "Filing a report...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.15 then
+						if state.ModifyStat then state:ModifyStat("Happiness", 10) end
+						if state.AddFeed then
+							state:AddFeed("💍 Police actually found it! A pawn shop reported it. Justice!")
+						end
+					else
+						if state.ModifyStat then state:ModifyStat("Happiness", -5) end
+						if state.AddFeed then
+							state:AddFeed("💍 Report filed but don't expect much. These cases rarely get solved.")
+						end
+					end
+				end,
+			},
+			{
+				index = 3,
+				text = "Accept the loss and move on",
+				effects = { Happiness = -8 },
+				feedText = "💍 Sometimes things just disappear. C'est la vie.",
+			},
+		},
+	},
+	{
+		id = "lost_necklace",
+		emoji = "📿",
+		title = "Necklace Clasp Broke!",
+		text = "Your necklace clasp broke while you were out! You notice it's GONE!",
+		question = "Can you find it?",
+		category = "assets",
+		weight = 3,
+		minAge = 14,
+		maxAge = 80,
+		baseChance = 0.18,
+		cooldown = 7,
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			if state.Assets and state.Assets.Items then
+				for _, item in ipairs(state.Assets.Items) do
+					local name = (item.name or ""):lower()
+					if name:find("chain") or name:find("necklace") or name:find("pendant") then
+						return true
+					end
+				end
+			end
+			local flags = state.Flags or {}
+			if flags.jewelry_owner or flags.bling_owner or flags.gold_chain_owner then
+				return true
+			end
+			return false, "No necklace to lose"
+		end,
+		
+		choices = {
+			{
+				index = 1,
+				text = "Go back and look where I was",
+				effects = {},
+				feedText = "Retracing steps...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.4 then
+						if state.ModifyStat then state:ModifyStat("Happiness", 15) end
+						if state.AddFeed then
+							state:AddFeed("📿 Found it on the sidewalk! Lucky day - someone almost stepped on it!")
+						end
+					else
+						if state.ModifyStat then state:ModifyStat("Happiness", -15) end
+						if state.AddFeed then
+							state:AddFeed("📿 Couldn't find it anywhere. Someone probably picked it up.")
+						end
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Post on social media - maybe someone found it",
+				effects = {},
+				feedText = "Posting online...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.25 then
+						if state.ModifyStat then state:ModifyStat("Happiness", 20) end
+						if state.AddFeed then
+							state:AddFeed("📿 Someone found it and messaged you! Faith in humanity restored!")
+						end
+					else
+						if state.ModifyStat then state:ModifyStat("Happiness", -5) end
+						if state.AddFeed then
+							state:AddFeed("📿 Got some sympathy likes but no one found it. Worth a shot.")
+						end
+					end
+				end,
+			},
+		},
+	},
 }
 
 return events

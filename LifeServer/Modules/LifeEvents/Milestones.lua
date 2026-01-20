@@ -428,6 +428,13 @@ Milestones.events = {
 		eligibility = function(state)
 			local flags = state.Flags or {}
 			
+			-- CRITICAL FIX: Royalty should NOT get this generic graduation event!
+			-- User complaint: "im royalty and normal college graduating happend"
+			-- Royalty has their own royal-specific graduation events
+			if flags.is_royalty or flags.born_royal or flags.royalty or flags.royal_family then
+				return false, "Royalty has royal-specific graduation"
+			end
+			
 			-- Must have college_bound flag
 			if not flags.college_bound and not flags.in_college and not flags.college_student then
 				return false, "Not in college"
@@ -1480,7 +1487,8 @@ Milestones.events = {
 		tags = { "birthday", "milestone", "growing_up" },
 
 		choices = {
-			{ text = "HUGE birthday party! ($100)", effects = { Happiness = 15, Money = -100 }, setFlags = { party_person = true }, feedText = "The party of the decade! Everyone came!", eligibility = function(state) return (state.Money or 0) >= 100, "💸 Family needs $100 for the party" end },
+			-- CRITICAL FIX: Children don't pay for their own parties - parents do! Removed money cost
+			{ text = "HUGE birthday party!", effects = { Happiness = 15 }, setFlags = { party_person = true }, feedText = "The party of the decade! Everyone came!" },
 			{ text = "Special trip with family!", effects = { Happiness = 12, Health = 2 }, setFlags = { family_oriented = true }, feedText = "Made amazing memories with the family!" },
 			{ text = "Get a pet as a gift!", effects = { Happiness = 18 }, setFlags = { has_pet = true, animal_lover = true }, feedText = "THE BEST BIRTHDAY GIFT EVER!" },
 			{ text = "New gaming console!", effects = { Happiness = 14, Smarts = 1 }, setFlags = { gamer = true }, feedText = "Hours of gaming ahead! Best gift!" },
@@ -1589,12 +1597,15 @@ Milestones.events = {
 		isMilestone = true,
 		
 		-- CRITICAL FIX: Can't move out if already moved out or broke!
+		-- CRITICAL FIX #ROYAL-10: Royalty lives in palace - no renting apartments!
 		blockedByFlags = {
 			moved_out = true,
 			has_own_place = true,
 			has_apartment = true,
 			in_prison = true,
 			homeless = true,
+			is_royalty = true,
+			born_royal = true,
 		},
 		
 		-- CRITICAL FIX: Must be able to AFFORD to move out!

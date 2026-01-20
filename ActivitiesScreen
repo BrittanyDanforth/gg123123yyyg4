@@ -295,6 +295,7 @@ local Education = {
 }
 
 -- CRITICAL FIX: Added minigames to social activities for more engaging gameplay!
+-- CRITICAL FIX #ROYAL-COSTS: Royalty gets more expensive, exclusive activities
 local Social = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: DATING & ROMANCE ACTIVITIES - These were completely missing!
@@ -325,6 +326,30 @@ local Social = {
 	{ id = "karaoke", name = "Karaoke Night", emoji = "🎤", effect = "+6 Happiness +1 Looks", minAge = 10, cost = 20, hasMinigame = true, minigameType = "debate" },
 	{ id = "pick_fight", name = "Pick a Fight", emoji = "👊", effect = "??", minAge = 14, cost = 0, isCombat = true, hasMinigame = true, minigameType = "combat" },
 	{ id = "club_fight", name = "Club Fight", emoji = "🎉", effect = "??", minAge = 21, cost = 0, isCombat = true, hasMinigame = true, minigameType = "combat" },
+}
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #ROYAL-COSTS: Royal-exclusive social activities with luxury costs
+-- These replace normal activities for royalty - much more expensive and exclusive!
+-- ═══════════════════════════════════════════════════════════════════════════════
+local RoyalSocial = {
+	-- DATING (much more expensive for royalty - you're royalty, go big or go home!)
+	{ id = "royal_look_for_love", name = "Royal Matchmaking", emoji = "👑💕", effect = "+8 Happiness - Meet eligible nobility!", minAge = 16, cost = 5000, requiresSingle = true },
+	{ id = "royal_gala_date", name = "Private Gala Date", emoji = "👑💃", effect = "+15 Happiness +Relationship", minAge = 18, cost = 25000, requiresPartner = true },
+	{ id = "royal_dinner", name = "Michelin Star Dinner", emoji = "👑🍷", effect = "+12 Happiness +Relationship +3 Looks", minAge = 18, cost = 10000, requiresPartner = true },
+	{ id = "royal_spend_time", name = "Yacht Day Together", emoji = "👑⛵", effect = "+10 Happiness +Relationship", minAge = 16, cost = 5000, requiresPartner = true },
+	{ id = "royal_gift_jewelry", name = "Give Designer Jewelry Gift", emoji = "👑💎", effect = "+15 Relationship +5 Happiness", minAge = 16, cost = 50000, requiresPartner = true },
+	{ id = "royal_gift_car", name = "Gift a Luxury Car", emoji = "👑🚗", effect = "+20 Relationship +10 Happiness", minAge = 18, cost = 250000, requiresPartner = true },
+	{ id = "royal_propose", name = "Propose (Royal Style)", emoji = "👑💍", effect = "+20 Happiness 💍 +Fame", minAge = 18, cost = 100000, requiresPartner = true },
+	{ id = "royal_plan_wedding", name = "Plan Royal Wedding", emoji = "👑💒", effect = "+25 Happiness 💒 +Popularity", minAge = 18, cost = 5000000, requiresEngaged = true },
+	-- FRIENDS (royalty has expensive taste)
+	{ id = "royal_polo_friends", name = "Polo Match with Friends", emoji = "👑🏇", effect = "+10 Happiness +2 Health", minAge = 12, cost = 15000 },
+	{ id = "royal_ski_trip", name = "Private Ski Resort Trip", emoji = "👑⛷️", effect = "+15 Happiness +5 Health", minAge = 16, cost = 100000 },
+	{ id = "royal_private_island", name = "Private Island Getaway", emoji = "👑🏝️", effect = "+20 Happiness +8 Health", minAge = 18, cost = 500000 },
+	-- PARTIES (royal parties are legendary)
+	{ id = "royal_ball", name = "Host a Royal Ball", emoji = "👑🎭", effect = "+12 Happiness +5 Popularity", minAge = 18, cost = 250000 },
+	{ id = "royal_charity_gala", name = "Charity Gala Host", emoji = "👑❤️", effect = "+8 Happiness +10 Popularity", minAge = 16, cost = 500000 },
+	{ id = "royal_vip_club", name = "VIP Members Club", emoji = "👑🥂", effect = "+8 Happiness +2 Fame", minAge = 21, cost = 10000 },
 }
 
 -- CRITICAL FIX: All Entertainment activities show stat numbers!
@@ -1522,7 +1547,7 @@ function ActivitiesScreen:populateEducation()
 		loanTitle.TextSize = 16
 		loanTitle.TextColor3 = C.RedDark
 		loanTitle.TextXAlignment = Enum.TextXAlignment.Left
-		loanTitle.Text = "💳 Student Loan Balance"
+		loanTitle.Text = "💳 Student Loan DEBT"
 		loanTitle.ZIndex = 84
 		loanTitle.Parent = loanSection
 
@@ -1546,7 +1571,7 @@ function ActivitiesScreen:populateEducation()
 		loanHint.TextSize = 11
 		loanHint.TextColor3 = C.Gray600
 		loanHint.TextXAlignment = Enum.TextXAlignment.Left
-		loanHint.Text = "⬇️ Scroll down for payment options"
+		loanHint.Text = "⬇️ Scroll down for payment options (pay when you have money!)"
 		loanHint.ZIndex = 84
 		loanHint.Parent = loanSection
 	end
@@ -1566,15 +1591,15 @@ function ActivitiesScreen:populateEducation()
 				if payAmount > studentDebt then
 					shouldShow = false
 				end
-				-- Also check if player can afford it
-				if payAmount > playerMoney then
-					shouldShow = false
-				end
+				-- CRITICAL FIX: Don't hide based on affordability!
+				-- Show the option even if player can't afford it, so they know it exists
+				-- The createActivityCard function will show it as disabled/grayed out
+				-- because cost > playerMoney triggers canDo = false in that function
 			else
-				-- "Pay off entire loan" - check if player can afford it
-				if studentDebt > playerMoney then
-					shouldShow = false
-				end
+				-- "Pay off entire loan" - ALWAYS show if player has debt
+				-- It will appear disabled if player can't afford it
+				-- CRITICAL FIX: Update the cost to match the actual debt amount
+				item.cost = studentDebt
 			end
 		end
 		
@@ -1592,6 +1617,11 @@ function ActivitiesScreen:populateSocial()
 	local state = self.playerState or {}
 	local flags = state.Flags or {}
 	local age = self:getAge()
+	local royalState = state.RoyalState
+	
+	-- CRITICAL FIX #ROYAL-COSTS: Check if player is royalty
+	local isRoyalty = flags.is_royalty or flags.born_royal or flags.is_royal or 
+		(royalState and royalState.isRoyal)
 	
 	-- Determine relationship status
 	local hasPartner = flags.has_partner or flags.dating or flags.married or
@@ -1600,9 +1630,12 @@ function ActivitiesScreen:populateSocial()
 	local isEngaged = flags.engaged or flags.getting_married
 	local isMarried = flags.married
 	
+	-- CRITICAL FIX: Use royal activities for royalty, normal for commoners
+	local sourceActivities = isRoyalty and RoyalSocial or Social
+	
 	-- Filter activities based on eligibility
 	local filteredActivities = {}
-	for _, item in ipairs(Social) do
+	for _, item in ipairs(sourceActivities) do
 		local eligible = true
 		
 		-- Age check
@@ -1622,12 +1655,12 @@ function ActivitiesScreen:populateSocial()
 		end
 		
 		-- Don't show propose if already married or engaged
-		if item.id == "propose" and (isMarried or isEngaged) then
+		if (item.id == "propose" or item.id == "royal_propose") and (isMarried or isEngaged) then
 			eligible = false
 		end
 		
 		-- Don't show wedding planning if not engaged
-		if item.id == "plan_wedding" and not isEngaged then
+		if (item.id == "plan_wedding" or item.id == "royal_plan_wedding") and not isEngaged then
 			eligible = false
 		end
 		
@@ -1661,9 +1694,13 @@ function ActivitiesScreen:populateSocial()
 	header.ZIndex = 83
 	header.Parent = section
 
+	-- CRITICAL FIX: Royal gold colors for royalty
+	local badgeColor = isRoyalty and Color3.fromRGB(218, 165, 32) or C.Pink
+	local paleColor = isRoyalty and Color3.fromRGB(255, 248, 220) or C.PinkPale
+	
 	local badge = Instance.new("Frame")
-	badge.Size = UDim2.new(0, 90, 0, 32)
-	badge.BackgroundColor3 = C.Pink
+	badge.Size = UDim2.new(0, isRoyalty and 120 or 90, 0, 32)
+	badge.BackgroundColor3 = badgeColor
 	badge.ZIndex = 84
 	badge.Parent = header
 	UI.pill(badge)
@@ -1674,13 +1711,13 @@ function ActivitiesScreen:populateSocial()
 	badgeLabel.Font = F.Button
 	badgeLabel.TextSize = 14
 	badgeLabel.TextColor3 = C.White
-	badgeLabel.Text = "💕 Social & Love"
+	badgeLabel.Text = isRoyalty and "👑 Royal Romance" or "💕 Social & Love"
 	badgeLabel.ZIndex = 85
 	badgeLabel.Parent = badge
 
 	local countLabel = Instance.new("TextLabel")
 	countLabel.Size = UDim2.new(0, 100, 1, 0)
-	countLabel.Position = UDim2.new(0, 100, 0, 0)
+	countLabel.Position = UDim2.new(0, isRoyalty and 130 or 100, 0, 0)
 	countLabel.BackgroundTransparency = 1
 	countLabel.Font = F.Medium
 	countLabel.TextSize = 13
@@ -1704,18 +1741,18 @@ function ActivitiesScreen:populateSocial()
 	
 	if hasPartner then
 		if isMarried then
-			statusHint.Text = "💍 You're married! Spend time with your spouse."
+			statusHint.Text = isRoyalty and "👑💍 Royal marriage! Only the finest for your spouse." or "💍 You're married! Spend time with your spouse."
 		elseif isEngaged then
-			statusHint.Text = "💍 You're engaged! Plan your wedding!"
+			statusHint.Text = isRoyalty and "👑💍 Plan your royal wedding! The world is watching!" or "💍 You're engaged! Plan your wedding!"
 		else
-			statusHint.Text = "💕 You're in a relationship! Go on dates!"
+			statusHint.Text = isRoyalty and "👑💕 Royal courtship! Only the most lavish dates." or "💕 You're in a relationship! Go on dates!"
 		end
 	else
-		statusHint.Text = "💔 Single? Look for love or make new friends!"
+		statusHint.Text = isRoyalty and "👑💔 Single royalty? Let the matchmakers find you nobility!" or "💔 Single? Look for love or make new friends!"
 	end
 
 	for i, item in ipairs(filteredActivities) do
-		self:createActivityCard(section, item, i + 1, C.Pink, C.PinkPale)
+		self:createActivityCard(section, item, i + 1, badgeColor, paleColor)
 	end
 end
 

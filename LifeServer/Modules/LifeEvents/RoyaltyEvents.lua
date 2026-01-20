@@ -619,6 +619,401 @@ RoyaltyEvents.LifeEvents = {
 			},
 		},
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-BABY-1: Royal first steps in the palace!
+	-- Age 1 event - replaces normal first_steps for royalty
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_first_steps",
+		title = "👑 Royal First Steps",
+		emoji = "👶",
+		text = "In the grand halls of the palace, you take your very first steps! Royal nannies and palace staff gasp in delight as you wobble across the ornate carpet. The Queen Mother herself witnesses this momentous occasion!",
+		question = "How do you take your first royal steps?",
+		minAge = 0,
+		maxAge = 1,
+		isRoyalOnly = true,
+		isMilestone = true,
+		oneTime = true,
+		priority = "high",
+		eligibility = function(state) return isRoyal(state) end,
+		choices = {
+			{
+				text = "Walk towards the golden throne",
+				effects = { Happiness = 10 },
+				setFlags = { royal_first_steps = true, destined_ruler = true },
+				feed = "👑 You walked straight towards the throne! A born ruler!",
+			},
+			{
+				text = "Toddle to your royal nanny",
+				effects = { Happiness = 8 },
+				setFlags = { royal_first_steps = true, affectionate_royal = true },
+				feed = "👑 You walked to your loving nanny. The palace staff adored you!",
+			},
+			{
+				text = "Fall gracefully on the royal carpet",
+				effects = { Happiness = 5 },
+				setFlags = { royal_first_steps = true, determined_spirit = true },
+				feed = "👑 You fell, but got right back up! True royal determination!",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-BABY-2: Royal potty training with nannies!
+	-- Age 2 event - replaces normal potty_training for royalty
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_potty_training",
+		title = "👑 Royal Potty Milestone",
+		emoji = "🚽",
+		text = "Your team of royal nannies has been working with you on a very important milestone - using the royal potty! Even a prince or princess must learn this skill. The palace nursery has a special gold-trimmed training seat just for you!",
+		question = "How does your royal potty training go?",
+		minAge = 1,
+		maxAge = 2,
+		isRoyalOnly = true,
+		isMilestone = true,
+		oneTime = true,
+		eligibility = function(state) return isRoyal(state) end,
+		choices = {
+			{
+				text = "Master it quickly like a true royal",
+				effects = { Happiness = 8, Smarts = 3 },
+				setFlags = { royal_potty_trained = true, quick_learner = true, potty_trained = true },
+				feed = "👑 You mastered this milestone with royal grace! The nannies are impressed!",
+			},
+			{
+				text = "Take your time - royalty isn't rushed",
+				effects = { Happiness = 5 },
+				setFlags = { royal_potty_trained = true, patient_royal = true, potty_trained = true },
+				feed = "👑 In your own royal time, you achieved this milestone!",
+			},
+			{
+				text = "Have a few royal accidents",
+				effects = { Happiness = 2 },
+				setFlags = { royal_potty_trained = true, potty_trained = true },
+				feed = "👑 Even royals have accidents! The palace laundry understands.",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-BABY-3: Royal learning to read with private tutors!
+	-- Age 3-4 event - replaces normal learning_to_read for royalty
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_learning_to_read",
+		title = "👑 Royal Reading Lessons",
+		emoji = "📚",
+		text = "Your private tutor, a renowned scholar, begins teaching you to read in the palace library. Surrounded by ancient royal texts and first-edition books, you start your literacy journey. Learning to read is essential for a future monarch!",
+		question = "How do your royal reading lessons progress?",
+		minAge = 3,
+		maxAge = 4,
+		isRoyalOnly = true,
+		isMilestone = true,
+		oneTime = true,
+		priority = "high",
+		eligibility = function(state) return isRoyal(state) end,
+		choices = {
+			{
+				text = "Read ahead of schedule - natural scholar!",
+				effects = { Smarts = 10, Happiness = 8 },
+				setFlags = { royal_reader = true, can_read = true, advanced_reader = true, scholarly_royal = true },
+				feed = "👑 You're reading above your age level! Your tutors are amazed!",
+			},
+			{
+				text = "Learn at a steady royal pace",
+				effects = { Smarts = 6, Happiness = 5 },
+				setFlags = { royal_reader = true, can_read = true },
+				feed = "👑 You're progressing well with your reading. The library awaits!",
+			},
+			{
+				text = "Prefer picture books about royal history",
+				effects = { Smarts = 4, Happiness = 7 },
+				setFlags = { royal_reader = true, can_read = true, history_buff = true },
+				feed = "👑 You love the pictures of your royal ancestors! Reading will come!",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-BABY-4: Royal losing tooth - fancy tooth fairy!
+	-- Age 5-6 event - replaces normal losing_tooth for royalty
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_losing_tooth",
+		title = "👑 Royal Tooth Fairy Visit",
+		emoji = "🦷",
+		text = "Your first baby tooth has fallen out! In the palace, this is a special occasion. Tradition says the Royal Tooth Fairy visits young royals and leaves something truly special under the silk pillow. The palace staff is buzzing with excitement!",
+		question = "What do you do with your royal baby tooth?",
+		minAge = 5,
+		maxAge = 6,
+		isRoyalOnly = true,
+		isMilestone = true,
+		oneTime = true,
+		eligibility = function(state) return isRoyal(state) end,
+		choices = {
+			{
+				text = "Place it in the royal tooth box",
+				effects = { Happiness = 10, Money = 500 },
+				setFlags = { royal_tooth_lost = true, follows_tradition = true },
+				feed = "👑 The Royal Tooth Fairy left you a golden coin worth $500!",
+			},
+			{
+				text = "Keep it as a royal keepsake",
+				effects = { Happiness = 7 },
+				setFlags = { royal_tooth_lost = true, sentimental_royal = true },
+				feed = "👑 You added it to your collection of precious memories!",
+			},
+			{
+				text = "Show it off to palace visitors",
+				effects = { Happiness = 8 },
+				royaltyEffect = { popularity = 3 },
+				setFlags = { royal_tooth_lost = true, sociable_royal = true },
+				feed = "👑 Everyone thought your gap-toothed royal smile was adorable!",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-BABY-5: Royal learning to ride (pony first!)
+	-- Age 5-6 event - replaces normal learned_bike for royalty
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_first_bike",
+		title = "👑 Royal Cycling Lessons",
+		emoji = "🚲",
+		text = "In the palace gardens, your personal instructor teaches you to ride a beautiful custom bicycle. The palace grounds provide the perfect setting - no cars, no strangers, just manicured paths and cheering staff. Your bike even has the royal crest!",
+		question = "How do you approach learning to ride?",
+		minAge = 5,
+		maxAge = 7,
+		isRoyalOnly = true,
+		isMilestone = true,
+		oneTime = true,
+		eligibility = function(state) return isRoyal(state) end,
+		choices = {
+			{
+				text = "Take to it naturally - born athlete!",
+				effects = { Happiness = 10, Health = 5 },
+				setFlags = { royal_cyclist = true, bike_rider = true, athletic_royal = true },
+				feed = "👑 You rode through the palace gardens like the wind! Natural talent!",
+			},
+			{
+				text = "Learn carefully with royal patience",
+				effects = { Happiness = 6, Smarts = 3 },
+				setFlags = { royal_cyclist = true, bike_rider = true, cautious_royal = true },
+				feed = "👑 With patience befitting royalty, you mastered the bicycle!",
+			},
+			{
+				text = "Fall a few times but never give up",
+				effects = { Happiness = 5, Health = -2 },
+				setFlags = { royal_cyclist = true, bike_rider = true, determined_royal = true },
+				feed = "👑 Even royals fall! But you showed true determination!",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-BABY-6: Royal passion discovery
+	-- Age 6-7 event - replaces normal discovered_passion for royalty
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_passion_discovery",
+		title = "👑 Royal Passion Emerges",
+		emoji = "⭐",
+		text = "Your tutors and the palace staff have noticed you have a special interest! As a young royal, your passions will be nurtured with the finest resources. What captures your royal imagination?",
+		question = "What is your royal passion?",
+		minAge = 6,
+		maxAge = 8,
+		isRoyalOnly = true,
+		isMilestone = true,
+		oneTime = true,
+		eligibility = function(state) return isRoyal(state) end,
+		choices = {
+			{
+				text = "Equestrian sports - horses are magnificent!",
+				effects = { Happiness = 10, Health = 5 },
+				setFlags = { discovered_passion = true, equestrian_passion = true, loves_horses = true },
+				feed = "👑 Your love of horses is very royal! Polo lessons await!",
+			},
+			{
+				text = "Arts and culture - music, painting, theatre!",
+				effects = { Happiness = 8, Smarts = 5 },
+				setFlags = { discovered_passion = true, artistic_royal = true, patron_of_arts = true },
+				feed = "👑 You'll be a great patron of the arts! The finest teachers are summoned!",
+			},
+			{
+				text = "Sciences and discovery - how things work!",
+				effects = { Smarts = 12, Happiness = 5 },
+				setFlags = { discovered_passion = true, scientific_royal = true, curious_mind = true },
+				feed = "👑 A scientific royal! The palace laboratory will be your playground!",
+			},
+			{
+				text = "Sports and athletics - competition excites me!",
+				effects = { Health = 10, Happiness = 8 },
+				setFlags = { discovered_passion = true, athletic_royal = true, competitive_spirit = true },
+				feed = "👑 An athletic royal! Personal trainers from around the world await!",
+			},
+			{
+				text = "Charity work - helping people matters!",
+				effects = { Happiness = 12 },
+				royaltyEffect = { popularity = 10 },
+				setFlags = { discovered_passion = true, charitable_royal = true, loves_charity = true },
+				feed = "👑 Your compassionate heart will make you a beloved royal!",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-BABY-7: Royal nursery adventures (age 0-1)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_nursery_life",
+		title = "👑 Royal Nursery Days",
+		emoji = "🍼",
+		text = "Life in the royal nursery is quite different from ordinary babies! You have nannies around the clock, the finest toys, and visitors from foreign dignitaries who all want to see the little prince/princess!",
+		question = "How do you spend your days in the royal nursery?",
+		minAge = 0,
+		maxAge = 1,
+		isRoyalOnly = true,
+		oneTime = true,
+		eligibility = function(state) return isRoyal(state) end,
+		choices = {
+			{
+				text = "Play with expensive royal toys",
+				effects = { Happiness = 8 },
+				setFlags = { pampered_royal = true },
+				feed = "👑 Your toys are fit for a future monarch!",
+			},
+			{
+				text = "Charm all the palace visitors",
+				effects = { Happiness = 10 },
+				royaltyEffect = { popularity = 5 },
+				setFlags = { charming_baby = true },
+				feed = "👑 Everyone who visits the nursery falls in love with you!",
+			},
+			{
+				text = "Cry at inappropriate diplomatic moments",
+				effects = { Happiness = 3 },
+				royaltyEffect = { popularity = -2 },
+				setFlags = { fussy_royal_baby = true },
+				feed = "👑 You interrupted an important meeting with your cries! Babies will be babies.",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-BABY-8: Royal toddler tantrums (age 2-3)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_toddler_tantrum",
+		title = "👑 Royal Tantrum",
+		emoji = "😤",
+		text = "Even royal toddlers have tantrums! You want something and you want it NOW. The palace nannies exchange worried glances as you start to fuss. A prince/princess throwing a fit could make the papers!",
+		question = "How do you handle your royal frustration?",
+		minAge = 2,
+		maxAge = 3,
+		isRoyalOnly = true,
+		oneTime = true,
+		eligibility = function(state) return isRoyal(state) end,
+		choices = {
+			{
+				text = "Throw a magnificent royal tantrum",
+				effects = { Happiness = 3 },
+				royaltyEffect = { popularity = -3 },
+				setFlags = { royal_tantrum = true, strong_willed = true },
+				feed = "👑 The palace echoed with your royal displeasure! Nannies scrambled!",
+			},
+			{
+				text = "Pout regally but maintain composure",
+				effects = { Happiness = 5, Smarts = 2 },
+				setFlags = { dignified_even_young = true },
+				feed = "👑 Even at this age, you showed royal restraint. Impressive!",
+			},
+			{
+				text = "Get distracted by a shiny crown",
+				effects = { Happiness = 7 },
+				setFlags = { easily_pleased = true, loves_crowns = true },
+				feed = "👑 The sparkly crown made everything better! Crisis averted!",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-BABY-9: Royal palace exploration (age 3-4)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_palace_exploration",
+		title = "👑 Exploring the Palace",
+		emoji = "🏰",
+		text = "The palace is HUGE and full of wonders! Today you managed to slip away from your nanny and explore the grand halls. Secret passages, ancient armor, forbidden rooms - so much to discover!",
+		question = "What do you discover in your royal exploration?",
+		minAge = 3,
+		maxAge = 5,
+		isRoyalOnly = true,
+		oneTime = true,
+		eligibility = function(state) return isRoyal(state) end,
+		choices = {
+			{
+				text = "Find a secret passage!",
+				effects = { Happiness = 12, Smarts = 3 },
+				setFlags = { found_secret_passage = true, adventurous_royal = true },
+				feed = "👑 You discovered a secret passage in the palace! Your own private shortcut!",
+			},
+			{
+				text = "Visit the royal kitchens for snacks",
+				effects = { Happiness = 10, Health = 2 },
+				setFlags = { kitchen_friend = true, loves_food = true },
+				feed = "👑 The royal chefs spoiled you with treats! You're always welcome in the kitchens now!",
+			},
+			{
+				text = "Get lost and cause a palace-wide search",
+				effects = { Happiness = 5 },
+				royaltyEffect = { popularity = 2 },
+				setFlags = { caused_panic = true, adventurous_royal = true },
+				feed = "👑 The palace guard searched everywhere! You were found napping in the throne room!",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-BABY-10: Royal media attention (age 4-5)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_media_debut",
+		title = "👑 Media Fascination",
+		emoji = "📷",
+		text = "The media is OBSESSED with you! Photographers camp outside the palace gates hoping for a glimpse of the young royal. Magazines want to write about your every move. You're a tiny celebrity!",
+		question = "How do you handle the media attention?",
+		minAge = 4,
+		maxAge = 6,
+		isRoyalOnly = true,
+		oneTime = true,
+		eligibility = function(state) return isRoyal(state) end,
+		choices = {
+			{
+				text = "Wave and smile - you love the cameras!",
+				effects = { Happiness = 10 },
+				royaltyEffect = { popularity = 8 },
+				setFlags = { media_darling = true, photogenic = true },
+				feed = "👑 Your photos go viral! The public adores you!",
+			},
+			{
+				text = "Hide from the cameras - it's scary!",
+				effects = { Happiness = 3 },
+				royaltyEffect = { popularity = 2 },
+				setFlags = { camera_shy = true, private_royal = true },
+				feed = "👑 Your shyness makes the media want pictures even more!",
+			},
+			{
+				text = "Make silly faces at the paparazzi",
+				effects = { Happiness = 12 },
+				royaltyEffect = { popularity = 5 },
+				setFlags = { playful_with_media = true, funny_royal = true },
+				feed = "👑 Your silly face became a meme! The internet thinks you're hilarious!",
+			},
+		},
+	},
+	
 	-- CRITICAL FIX #289: Added oneTime to first public appearance
 	{
 		id = "first_public_appearance",
@@ -1119,6 +1514,8 @@ RoyaltyEvents.LifeEvents = {
 		},
 	},
 	-- CRITICAL FIX #293: Added oneTime to military service
+	-- CRITICAL FIX: Actually enlist the player in military job!
+	-- User complaint: "for royal military service ensure it actually puts u in"
 	{
 		id = "military_service",
 		title = "🎖️ Royal Military Service",
@@ -1134,32 +1531,125 @@ RoyaltyEvents.LifeEvents = {
 		eligibility = function(state) return isRoyal(state) end,
 		choices = {
 			{
-				text = "Join the Army",
+				text = "🪖 Join the Army",
 				effects = { Health = 10, Happiness = 5 },
 				royaltyEffect = { popularity = 8 },
-				setFlags = { military_service = true, army_veteran = true },
-				feed = "You proudly served in the Royal Army.",
+				setFlags = { military_service = true, army_veteran = true, is_military = true, in_military = true, soldier = true },
+				feed = "You proudly serve in the Royal Army!",
+				onResolve = function(state)
+					-- CRITICAL FIX: Actually give them a military job!
+					state.Flags = state.Flags or {}
+					state.Flags.military_service = true
+					state.Flags.is_military = true
+					state.Flags.in_military = true
+					state.Flags.military = true
+					state.Flags.soldier = true
+					state.Flags.army_royal = true
+					state.Flags.military_branch = "Royal Army"
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					state.Flags.basic_training_complete = true
+					state.Flags.active_duty = true
+					
+					-- Create the military job
+					state.CurrentJob = {
+						id = "royal_army_officer",
+						name = "Royal Army Officer",
+						title = "Lieutenant (Royal Commission)",
+						company = "Royal Army",
+						emoji = "🪖",
+						salary = 55000,
+						category = "military"
+					}
+					
+					if state.AddFeed then
+						state:AddFeed("🪖 You've been commissioned as a Lieutenant in the Royal Army! Your military career begins.")
+					end
+				end,
 			},
 			{
-				text = "Join the Navy",
+				text = "⚓ Join the Navy",
 				effects = { Health = 8, Smarts = 5 },
 				royaltyEffect = { popularity = 8 },
-				setFlags = { military_service = true, navy_veteran = true },
-				feed = "You served honorably in the Royal Navy.",
+				setFlags = { military_service = true, navy_veteran = true, is_military = true, in_military = true },
+				feed = "You serve honorably in the Royal Navy!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.military_service = true
+					state.Flags.is_military = true
+					state.Flags.in_military = true
+					state.Flags.military = true
+					state.Flags.navy_royal = true
+					state.Flags.military_branch = "Royal Navy"
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					state.Flags.basic_training_complete = true
+					state.Flags.active_duty = true
+					
+					state.CurrentJob = {
+						id = "royal_navy_officer",
+						name = "Royal Navy Officer",
+						title = "Sub-Lieutenant (Royal Commission)",
+						company = "Royal Navy",
+						emoji = "⚓",
+						salary = 55000,
+						category = "military"
+					}
+					
+					if state.AddFeed then
+						state:AddFeed("⚓ You've been commissioned as a Sub-Lieutenant in the Royal Navy! Life at sea awaits.")
+					end
+				end,
 			},
 			{
-				text = "Join the Air Force (become a pilot)",
+				text = "✈️ Join the Air Force (become a pilot)",
 				effects = { Health = 5, Smarts = 8, Happiness = 10 },
 				royaltyEffect = { popularity = 10 },
-				setFlags = { military_service = true, pilot = true, air_force_veteran = true },
-				feed = "You earned your wings as a Royal Air Force pilot!",
+				setFlags = { military_service = true, pilot = true, air_force_veteran = true, is_military = true, in_military = true },
+				feed = "You've earned your wings as a Royal Air Force pilot!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.military_service = true
+					state.Flags.is_military = true
+					state.Flags.in_military = true
+					state.Flags.military = true
+					state.Flags.pilot = true
+					state.Flags.pilot_royal = true
+					state.Flags.military_branch = "Royal Air Force"
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					state.Flags.basic_training_complete = true
+					state.Flags.active_duty = true
+					
+					state.CurrentJob = {
+						id = "royal_raf_pilot",
+						name = "RAF Pilot",
+						title = "Flying Officer (Royal Commission)",
+						company = "Royal Air Force",
+						emoji = "✈️",
+						salary = 65000,
+						category = "military"
+					}
+					
+					if state.AddFeed then
+						state:AddFeed("✈️ You've earned your wings! Flying Officer in the Royal Air Force. The sky is yours!")
+					end
+				end,
 			},
 			{
-				text = "Decline military service",
+				text = "❌ Decline military service",
 				effects = { Happiness = 5 },
 				royaltyEffect = { popularity = -15 },
-				setFlags = { declined_service = true },
+				setFlags = { declined_service = true, avoided_military = true },
 				feed = "You broke tradition by declining military service.",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.declined_service = true
+					state.Flags.avoided_military = true
+					if state.AddFeed then
+						state:AddFeed("❌ You declined military service. The press isn't pleased with your decision.")
+					end
+				end,
 			},
 		},
 	},
@@ -1458,6 +1948,184 @@ RoyaltyEvents.LifeEvents = {
 				royaltyEffect = { popularity = 10 },
 				setFlags = { royal_parent = true, private_royal = true },
 				feed = "You enjoyed private moments before the public announcement.",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-PARENTING: Events for royals with children
+	-- Personalized events that trigger when royals have kids
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_child_question",
+		title = "👶 Press Questions About Your Child",
+		emoji = "👶",
+		text = "The press keeps asking about your royal child during an interview. They want to know about their education, upbringing, and future role.",
+		minAge = 25,
+		maxAge = 60,
+		isRoyalOnly = true,
+		cooldown = 4,
+		maxOccurrences = 5,
+		requiresFlags = { royal_parent = true },
+		choices = {
+			{
+				text = "Share proudly - they're doing wonderfully!",
+				effects = { Happiness = 12 },
+				royaltyEffect = { popularity = 15 },
+				feed = "The nation loved hearing about the young royal!",
+			},
+			{
+				text = "Keep it vague - protect their privacy",
+				effects = { Happiness = 5 },
+				royaltyEffect = { popularity = 5 },
+				setFlags = { protective_parent = true },
+				feed = "You skillfully deflected while remaining charming.",
+			},
+			{
+				text = "Change the subject - no comment on family",
+				effects = { Happiness = 2 },
+				royaltyEffect = { popularity = -5 },
+				feed = "The press noted you seemed guarded about your children.",
+			},
+		},
+	},
+	{
+		id = "royal_child_milestone",
+		title = "👑 Your Child's Royal Milestone",
+		emoji = "👑",
+		text = "Your royal child has reached an important milestone! The palace wants to organize a public celebration.",
+		minAge = 25,
+		maxAge = 70,
+		isRoyalOnly = true,
+		cooldown = 5,
+		maxOccurrences = 4,
+		requiresFlags = { royal_parent = true },
+		choices = {
+			{
+				text = "Grand celebration with the nation!",
+				effects = { Happiness = 15 },
+				royaltyEffect = { popularity = 20 },
+				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 500000)
+					if state.AddFeed then
+						state:AddFeed("👑 The celebration was magnificent! The whole country celebrated!")
+					end
+				end,
+			},
+			{
+				text = "Intimate family gathering only",
+				effects = { Happiness = 18 },
+				royaltyEffect = { popularity = 5 },
+				setFlags = { family_focused_royal = true },
+				feed = "A beautiful private moment with your family.",
+			},
+			{
+				text = "Virtual celebration - modern approach",
+				effects = { Happiness = 12 },
+				royaltyEffect = { popularity = 12 },
+				setFlags = { modern_royal = true },
+				feed = "The livestream got millions of views!",
+			},
+		},
+	},
+	{
+		id = "royal_child_school_choice",
+		title = "📚 Choosing Your Child's Education",
+		emoji = "📚",
+		text = "It's time to decide where your royal child will be educated. This decision will shape their future and public image.",
+		minAge = 30,
+		maxAge = 55,
+		isRoyalOnly = true,
+		cooldown = 8,
+		maxOccurrences = 2,
+		requiresFlags = { royal_parent = true },
+		choices = {
+			{
+				text = "Elite private boarding school",
+				effects = { Happiness = 8 },
+				royaltyEffect = { popularity = 10 },
+				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 200000)
+					if state.AddFeed then
+						state:AddFeed("📚 Traditional royal education at the finest institution!")
+					end
+				end,
+			},
+			{
+				text = "Public school - be relatable!",
+				effects = { Happiness = 5 },
+				royaltyEffect = { popularity = 25 },
+				setFlags = { progressive_royal = true },
+				feed = "The public loves your modern approach to parenting!",
+			},
+			{
+				text = "Private tutors at the palace",
+				effects = { Happiness = 10 },
+				royaltyEffect = { popularity = 5 },
+				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 300000)
+					if state.AddFeed then
+						state:AddFeed("📚 The finest tutors in the world for your heir!")
+					end
+				end,
+			},
+		},
+	},
+	{
+		id = "royal_quality_time",
+		title = "👪 Royal Family Time",
+		emoji = "👪",
+		text = "You have a rare free weekend from royal duties. Time to spend quality time with your children!",
+		minAge = 25,
+		maxAge = 60,
+		isRoyalOnly = true,
+		cooldown = 3,
+		maxOccurrences = 10,
+		requiresFlags = { royal_parent = true },
+		choices = {
+			{
+				text = "Private yacht trip 🛥️",
+				effects = { Happiness = 20 },
+				royaltyEffect = { popularity = 0 },
+				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 50000)
+					if state.AddFeed then
+						state:AddFeed("🛥️ Perfect family bonding on the royal yacht!")
+					end
+				end,
+			},
+			{
+				text = "Picnic on palace grounds",
+				effects = { Happiness = 15, Health = 3 },
+				royaltyEffect = { popularity = 5 },
+				feed = "Simple pleasures with your royal family!",
+			},
+			{
+				text = "Visit an amusement park (disguised!)",
+				effects = { Happiness = 18 },
+				royaltyEffect = { popularity = 0 },
+				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 5000)
+					local roll = math.random()
+					if roll < 0.3 then
+						if state.ModifyStat then state:ModifyStat("Happiness", 5) end
+						state.Flags = state.Flags or {}
+						state.Flags.spotted_incognito = true
+						if state.AddFeed then
+							state:AddFeed("🎢 You got recognized but the fans were respectful!")
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed("🎢 Perfect day! Nobody recognized you!")
+						end
+					end
+				end,
+			},
+			{
+				text = "Movie night at the palace cinema",
+				effects = { Happiness = 12 },
+				royaltyEffect = { popularity = 0 },
+				feed = "Cozy family movie night in the private cinema!",
 			},
 		},
 	},
@@ -2847,6 +3515,7 @@ RoyaltyEvents.LifeEvents = {
 	},
 	
 	-- ROYAL INVESTMENT SCANDAL
+	-- CRITICAL FIX: Only triggers if player actually made risky/controversial investments!
 	{
 		id = "investment_scandal",
 		title = "💸 Investment Controversy",
@@ -2855,12 +3524,26 @@ RoyaltyEvents.LifeEvents = {
 		minAge = 25,
 		maxAge = 80,
 		isRoyalOnly = true,
-		cooldown = 3,
+		cooldown = 5,
 		maxOccurrences = 2,
+		-- CRITICAL FIX: Only trigger if player actually made controversial investments!
+		requiresAnyFlags = { 
+			risky_investor = true, 
+			aggressive_investor = true,
+			gambling_habit = true,
+			gambling_loss = true,
+			invested_crypto = true,
+			invested_stocks = true,
+			day_trader = true,
+			high_risk_portfolio = true,
+			speculative_investor = true,
+		},
+		-- Block if already handled this or became ethical investor
+		blockedByFlags = { ethical_investor = true, ethical_investing = true },
 		choices = {
 			{ text = "Divest immediately and apologize", effects = { Happiness = -5 }, royaltyEffect = { popularity = 10 }, setFlags = { ethical_investor = true }, feed = "Your swift action was praised." },
 			{ text = "Defend the investments as legal", effects = { Happiness = 0 }, royaltyEffect = { popularity = -15 }, feed = "Technically legal, but the optics were bad." },
-			{ text = "Create an ethical investment fund", effects = { Happiness = 10, Smarts = 5 }, royaltyEffect = { popularity = 25 }, setFlags = { created_ethical_fund = true }, feed = "You turned controversy into opportunity!" },
+			{ text = "Create an ethical investment fund", effects = { Happiness = 10, Smarts = 5 }, royaltyEffect = { popularity = 25 }, setFlags = { created_ethical_fund = true, ethical_investor = true }, feed = "You turned controversy into opportunity!" },
 			{ text = "Blame your financial advisors", effects = { Happiness = -5 }, royaltyEffect = { popularity = -10 }, setFlags = { blamed_staff = true }, feed = "Passing the buck didn't go over well." },
 		},
 	},
@@ -3049,22 +3732,143 @@ RoyaltyEvents.LifeEvents = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	
 	-- ROYAL MILITARY SERVICE
+	-- CRITICAL FIX: Actually enlist the royal in a military job!
+	-- User complaint: "for royal military service ensure it actually puts u in"
 	{
 		id = "royal_military_service",
 		title = "⚔️ Military Service",
 		emoji = "⚔️",
-		text = "The nation expects royals to serve in the military. It's time to decide your path.",
+		text = function(state)
+			local name = (state.FirstName or state.Name or "Your Highness")
+			return "The nation expects royals to serve in the military, " .. name .. ". It's time to decide your path. Will you follow in the footsteps of generations of royal warriors?"
+		end,
 		minAge = 18,
 		maxAge = 25,
 		isRoyalOnly = true,
 		oneTime = true,
 		maxOccurrences = 1,
 		conditions = { blockedFlags = { military_service = true, avoided_military = true } },
+		eligibility = function(state) return isRoyal(state) end,
 		choices = {
-			{ text = "Join the Army", effects = { Happiness = 10, Health = 15 }, royaltyEffect = { popularity = 20 }, setFlags = { military_service = true, army_royal = true }, feed = "You trained with the Army. Respected." },
-			{ text = "Join the Navy", effects = { Happiness = 12, Health = 12 }, royaltyEffect = { popularity = 18 }, setFlags = { military_service = true, navy_royal = true }, feed = "A seafaring royal. Traditional and noble." },
-			{ text = "Join the Air Force", effects = { Happiness = 15, Smarts = 5 }, royaltyEffect = { popularity = 22 }, setFlags = { military_service = true, pilot_royal = true }, feed = "A royal pilot! The photos are incredible." },
-			{ text = "Skip military service", effects = { Happiness = 5 }, royaltyEffect = { popularity = -15 }, setFlags = { avoided_military = true }, feed = "Critics questioned your patriotism." },
+			{ 
+				text = "🪖 Join the Army - Ground forces!", 
+				effects = { Happiness = 10, Health = 15 }, 
+				royaltyEffect = { popularity = 20 }, 
+				setFlags = { military_service = true, army_royal = true, is_military = true, in_military = true }, 
+				feed = "You trained with the Army. Respected.",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.military_service = true
+					state.Flags.is_military = true
+					state.Flags.in_military = true
+					state.Flags.military = true
+					state.Flags.soldier = true
+					state.Flags.army_royal = true
+					state.Flags.military_branch = "Royal Army"
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					state.Flags.basic_training_complete = true
+					state.Flags.active_duty = true
+					
+					state.CurrentJob = {
+						id = "royal_army_officer",
+						name = "Royal Army Officer",
+						title = "Lieutenant (Royal Commission)",
+						company = "Royal Army",
+						emoji = "🪖",
+						salary = 55000,
+						category = "military"
+					}
+					
+					if state.AddFeed then
+						state:AddFeed("🪖 Lieutenant " .. (state.LastName or "Royal") .. " reporting for duty! Your military career in the Royal Army begins.")
+					end
+				end,
+			},
+			{ 
+				text = "⚓ Join the Navy - Rule the seas!", 
+				effects = { Happiness = 12, Health = 12 }, 
+				royaltyEffect = { popularity = 18 }, 
+				setFlags = { military_service = true, navy_royal = true, is_military = true, in_military = true }, 
+				feed = "A seafaring royal. Traditional and noble.",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.military_service = true
+					state.Flags.is_military = true
+					state.Flags.in_military = true
+					state.Flags.military = true
+					state.Flags.navy_royal = true
+					state.Flags.military_branch = "Royal Navy"
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					state.Flags.basic_training_complete = true
+					state.Flags.active_duty = true
+					
+					state.CurrentJob = {
+						id = "royal_navy_officer",
+						name = "Royal Navy Officer",
+						title = "Sub-Lieutenant (Royal Commission)",
+						company = "Royal Navy",
+						emoji = "⚓",
+						salary = 55000,
+						category = "military"
+					}
+					
+					if state.AddFeed then
+						state:AddFeed("⚓ Sub-Lieutenant " .. (state.LastName or "Royal") .. " sets sail! Your naval career begins.")
+					end
+				end,
+			},
+			{ 
+				text = "✈️ Join the Air Force - Become a pilot!", 
+				effects = { Happiness = 15, Smarts = 5 }, 
+				royaltyEffect = { popularity = 22 }, 
+				setFlags = { military_service = true, pilot_royal = true, pilot = true, is_military = true, in_military = true }, 
+				feed = "A royal pilot! The photos are incredible.",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.military_service = true
+					state.Flags.is_military = true
+					state.Flags.in_military = true
+					state.Flags.military = true
+					state.Flags.pilot = true
+					state.Flags.pilot_royal = true
+					state.Flags.military_branch = "Royal Air Force"
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					state.Flags.basic_training_complete = true
+					state.Flags.active_duty = true
+					
+					state.CurrentJob = {
+						id = "royal_raf_pilot",
+						name = "RAF Pilot",
+						title = "Flying Officer (Royal Commission)",
+						company = "Royal Air Force",
+						emoji = "✈️",
+						salary = 65000,
+						category = "military"
+					}
+					
+					if state.AddFeed then
+						state:AddFeed("✈️ Flying Officer " .. (state.LastName or "Royal") .. " earns their wings! The sky is yours!")
+					end
+				end,
+			},
+			{ 
+				text = "❌ Skip military service", 
+				effects = { Happiness = 5 }, 
+				royaltyEffect = { popularity = -15 }, 
+				setFlags = { avoided_military = true, declined_service = true }, 
+				feed = "Critics questioned your patriotism.",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.avoided_military = true
+					state.Flags.declined_service = true
+					if state.AddFeed then
+						state:AddFeed("❌ You declined to serve. Tradition-breaker or modern royal? The debate rages.")
+					end
+				end,
+			},
 		},
 	},
 	
@@ -3446,20 +4250,24 @@ function RoyaltyEvents.processYearlyRoyalUpdates(lifeState)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Succession advancement was TOO SLOW (only 5% per year!)
-	-- User complaint: "IM ROYALTY BUT NEVER BECOME KING STUCK AT #4 FOR 30 YEARS"
-	-- Increased chance to move up, especially for close heirs
+	-- CRITICAL FIX: Improved succession advancement for better gameplay!
+	-- User complaint: "progression into king/prince is pretty buggy"
+	-- Increased chances significantly so players don't wait decades
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if not royalState.isMonarch and royalState.lineOfSuccession > 1 then
-		-- Increased chance of moving up - closer to throne = higher chance
-		local advanceChance = 5 -- base chance
+		-- IMPROVED: Much higher chances to move up!
+		local advanceChance = 8 -- base chance (was 5)
 		if royalState.lineOfSuccession == 2 then
-			advanceChance = 15 -- 2nd in line has 15% chance (someone ahead dies/abdicates)
+			advanceChance = 25 -- 2nd in line has 25% chance (was 15) - fast path to crown!
 		elseif royalState.lineOfSuccession == 3 then
-			advanceChance = 12 -- 3rd in line has 12% chance
+			advanceChance = 18 -- 3rd in line has 18% chance (was 12)
 		elseif royalState.lineOfSuccession <= 5 then
-			advanceChance = 10 -- 4th-5th has 10% chance
+			advanceChance = 14 -- 4th-5th has 14% chance (was 10)
 		end
+		
+		-- BONUS: Older heirs advance faster (older siblings more likely to pass/abdicate)
+		if age >= 40 then advanceChance = advanceChance + 5 end
+		if age >= 50 then advanceChance = advanceChance + 5 end
 		
 		if math.random(100) <= advanceChance then
 			local oldLine = royalState.lineOfSuccession
@@ -3467,56 +4275,87 @@ function RoyaltyEvents.processYearlyRoyalUpdates(lifeState)
 			-- CRITICAL FIX #29: Update title after succession change
 			RoyaltyEvents.updateRoyalTitle(lifeState)
 			
-			local reason = ""
-			if math.random(100) <= 50 then
-				reason = " The royal above you has passed away."
-			else
-				reason = " A succession change has occurred."
-			end
+			-- Varied reasons for succession
+			local reasons = {
+				" Your older sibling has passed away unexpectedly.",
+				" The royal ahead of you renounced their claim.",
+				" A succession scandal removed the heir before you.",
+				" Your sibling has abdicated their position in line.",
+				" The previous heir married a commoner and lost their place.",
+				" A constitutional change altered the line of succession.",
+			}
+			local reason = reasons[math.random(#reasons)]
 			
 			table.insert(events, {
 				type = "succession",
-				message = string.format("You moved up to #%d in line for the throne!%s You are now %s.", royalState.lineOfSuccession, reason, royalState.title),
+				message = string.format("👑 You moved up to #%d in line for the throne!%s You are now %s.", royalState.lineOfSuccession, reason, royalState.title),
 			})
 		end
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Coronation requires ACTUAL parent monarch death!
-	-- User complaint: "IT SAYS BECOMING RULER BUT MY PARENT HASNT DIED"
-	-- Changed: Only set throne_ready when parent monarch actually dies
-	-- Monarch death now requires age-based probability with actual death event
+	-- CRITICAL FIX: Improved coronation timing for better gameplay!
+	-- User complaint: "progression into king/prince is pretty buggy"
+	-- Problem: Parent death chances were TOO LOW (3% at 60+, waiting 30+ years)
+	-- Solution: Increased chances AND added abdication possibility
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if not royalState.isMonarch and royalState.lineOfSuccession == 1 and age >= 21 then
 		-- Get parent monarch's estimated age (player age + ~25-30 years)
 		local parentMonarchAge = age + (royalState.parentAgeGap or 28)
 		
-		-- Check if monarch parent could pass away based on realistic age
-		-- Parents typically shouldn't die before age 60, increases after
+		-- IMPROVED: Higher chances for better gameplay experience!
+		-- Still realistic, but won't make players wait 40+ years
 		local deathChance = 0
-		if parentMonarchAge >= 90 then
-			deathChance = 40 -- High chance at 90+
-		elseif parentMonarchAge >= 80 then
-			deathChance = 20 -- Moderate chance at 80+
-		elseif parentMonarchAge >= 70 then
-			deathChance = 8  -- Lower chance at 70+
-		elseif parentMonarchAge >= 60 then
-			deathChance = 3  -- Small chance at 60+
-		end
-		-- Note: No chance below 60 - parents should live reasonably long
+		local abdicationChance = 0  -- New: parent can abdicate too!
 		
+		if parentMonarchAge >= 95 then
+			deathChance = 70 -- Very high at 95+
+		elseif parentMonarchAge >= 90 then
+			deathChance = 50 -- High at 90+
+			abdicationChance = 10  -- May choose to abdicate
+		elseif parentMonarchAge >= 85 then
+			deathChance = 35 -- Moderate-high at 85+
+			abdicationChance = 15  -- More likely to abdicate
+		elseif parentMonarchAge >= 80 then
+			deathChance = 25 -- Moderate at 80+
+			abdicationChance = 10
+		elseif parentMonarchAge >= 75 then
+			deathChance = 15 -- Decent chance at 75+
+			abdicationChance = 8
+		elseif parentMonarchAge >= 70 then
+			deathChance = 10 -- Some chance at 70+
+			abdicationChance = 5
+		elseif parentMonarchAge >= 65 then
+			deathChance = 6  -- Small chance at 65+
+		elseif parentMonarchAge >= 60 then
+			deathChance = 3  -- Rare at 60+
+		end
+		
+		-- Check for death first
 		if deathChance > 0 and math.random(100) <= deathChance then
 			lifeState.Flags = lifeState.Flags or {}
 			lifeState.Flags.throne_ready = true
 			lifeState.Flags.is_heir = true
-			lifeState.Flags.parent_monarch_deceased = true -- Mark parent as deceased!
-			royalState.parentMonarchDeceased = true -- Track in royal state
+			lifeState.Flags.parent_monarch_deceased = true
+			royalState.parentMonarchDeceased = true
 			table.insert(events, {
 				type = "monarch_death",
 				message = "👑 The monarch has passed away. You are now heir to the throne and coronation awaits!",
 			})
-		elseif parentMonarchAge >= 75 and not lifeState.Flags.monarch_health_warned and math.random(100) <= 15 then
-			-- Warning about declining health (no coronation yet)
+		-- Check for abdication (alternative path!)
+		elseif abdicationChance > 0 and not lifeState.Flags.parent_abdicated and math.random(100) <= abdicationChance then
+			lifeState.Flags = lifeState.Flags or {}
+			lifeState.Flags.throne_ready = true
+			lifeState.Flags.is_heir = true
+			lifeState.Flags.parent_abdicated = true
+			lifeState.Flags.parent_monarch_deceased = true  -- Flag for coronation eligibility
+			royalState.parentMonarchDeceased = true
+			table.insert(events, {
+				type = "monarch_abdication",
+				message = "👑 The monarch has decided to abdicate! They have chosen to step down and pass the crown to you. Your coronation awaits!",
+			})
+		-- Health warning (teaser)
+		elseif parentMonarchAge >= 70 and not lifeState.Flags.monarch_health_warned and math.random(100) <= 20 then
 			lifeState.Flags = lifeState.Flags or {}
 			lifeState.Flags.monarch_health_warned = true
 			table.insert(events, {
@@ -6035,6 +6874,666 @@ local AdditionalRoyalEvents = {
 
 -- Add additional personalized events to main list
 for _, event in ipairs(AdditionalRoyalEvents) do
+	table.insert(RoyaltyEvents.LifeEvents, event)
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #ROYAL-6: ROYAL RECOGNITION EVENTS
+-- User bug: "I don't think I become royal because it just seems I am a normal person"
+-- These events make royalty feel SPECIAL - people recognize and treat you differently!
+-- ═══════════════════════════════════════════════════════════════════════════════
+local RoyalRecognitionEvents = {
+	{
+		id = "royal_public_outing",
+		title = "👑 Recognized in Public",
+		emoji = "👑",
+		text = function(state)
+			local title = (state.RoyalState and state.RoyalState.title) or "Your Highness"
+			local country = (state.RoyalState and state.RoyalState.countryName) or "the Kingdom"
+			return string.format("While out in public, someone spots you and bows respectfully. 'Is that %s %s?!' Soon a small crowd gathers, phones out, wanting photos with royalty from %s!", title, state.Name or "Your Highness", country)
+		end,
+		question = "How do you handle the attention?",
+		minAge = 5,
+		maxAge = 90,
+		isRoyalOnly = true,
+		cooldown = 2,
+		maxOccurrences = 15,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{ text = "Wave gracefully and pose for photos", effects = { Happiness = 8 }, royaltyEffect = { popularity = 5 }, setFlags = { photogenic_royal = true }, feed = "You handled the attention like a true royal! The photos will be all over social media." },
+			{ text = "Stop and chat with your subjects warmly", effects = { Happiness = 10, Looks = 2 }, royaltyEffect = { popularity = 10 }, setFlags = { people_person_royal = true }, feed = "Your warmth and accessibility made everyone's day! 'The royal actually talked to me!'" },
+			{ text = "Politely excuse yourself - duty calls", effects = { Happiness = 3 }, royaltyEffect = { popularity = -2 }, feed = "You maintained your privacy but seemed a bit aloof." },
+			{ text = "Security escorts you away quickly", effects = { Happiness = -2 }, royaltyEffect = { popularity = -5 }, setFlags = { privacy_focused = true }, feed = "Your security team swept you away. 'Too good for us commoners?' some muttered." },
+		},
+	},
+	{
+		id = "royal_vip_treatment",
+		title = "✨ VIP Royal Treatment",
+		emoji = "✨",
+		text = function(state)
+			local title = (state.RoyalState and state.RoyalState.title) or "Your Highness"
+			local venues = { "a luxury restaurant", "an exclusive nightclub", "a high-end boutique", "a five-star hotel", "a premiere event" }
+			local venue = venues[math.random(1, #venues)]
+			return string.format("You arrive at %s and immediately the staff recognizes you. 'Your %s! Right this way!' They clear the VIP area instantly.", venue, title)
+		end,
+		question = "How do you enjoy this royal privilege?",
+		minAge = 16,
+		maxAge = 80,
+		isRoyalOnly = true,
+		cooldown = 3,
+		maxOccurrences = 12,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{ text = "Accept the VIP treatment graciously", effects = { Happiness = 12 }, royaltyEffect = { popularity = 3 }, feed = "Being royalty has its perks! The VIP treatment was divine." },
+			{ text = "Invite some regular people to join you", effects = { Happiness = 10 }, royaltyEffect = { popularity = 8 }, setFlags = { generous_royal = true }, feed = "You made some lucky commoners' night by inviting them to the VIP section!" },
+			{ text = "Leave a massive tip for the staff", effects = { Happiness = 8, Money = -5000 }, royaltyEffect = { popularity = 5 }, feed = "Your generosity will be talked about for weeks!" },
+			{ text = "Ask to be treated like everyone else", effects = { Happiness = 5 }, royaltyEffect = { popularity = 10 }, setFlags = { humble_royal = true }, feed = "Your humility impressed everyone. 'A royal who wants to be normal!'" },
+		},
+	},
+	{
+		id = "royal_child_encounter",
+		title = "👧 Child Asks for Royal Blessing",
+		emoji = "👧",
+		text = function(state)
+			local title = (state.RoyalState and state.RoyalState.title) or "Your Highness"
+			return string.format("A small child approaches you with wide eyes. 'Are you a REAL %s?!' Their parent looks mortified but the child is awestruck.", title)
+		end,
+		question = "How do you respond to the child?",
+		minAge = 10,
+		maxAge = 85,
+		isRoyalOnly = true,
+		cooldown = 4,
+		maxOccurrences = 8,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{ text = "Kneel down and chat with them warmly", effects = { Happiness = 15 }, royaltyEffect = { popularity = 12 }, setFlags = { loves_children = true }, feed = "The child was speechless with joy! This moment will be a core memory for them." },
+			{ text = "Give them a royal pin or small gift", effects = { Happiness = 12, Money = -100 }, royaltyEffect = { popularity = 10 }, feed = "The child screamed with joy! 'I got a gift from royalty!'" },
+			{ text = "Pose for a photo with them", effects = { Happiness = 10 }, royaltyEffect = { popularity = 8 }, feed = "That photo is going to be framed on their wall forever!" },
+			{ text = "Have security move them along", effects = { Happiness = -3 }, royaltyEffect = { popularity = -8 }, feed = "The child burst into tears. The parent gave you a dirty look. Not your finest moment." },
+		},
+	},
+	{
+		id = "royal_media_attention",
+		title = "📰 Royal News Coverage",
+		emoji = "📰",
+		text = function(state)
+			local title = (state.RoyalState and state.RoyalState.title) or "Your Highness"
+			local country = (state.RoyalState and state.RoyalState.countryName) or "the Kingdom"
+			local topics = { "your fashion choices", "your recent outing", "your charitable work", "your love life speculation", "your future royal duties" }
+			local topic = topics[math.random(1, #topics)]
+			return string.format("The tabloids and news are buzzing about %s! As %s of %s, your every move is scrutinized.", topic, title, country)
+		end,
+		question = "How do you handle the media attention?",
+		minAge = 13,
+		maxAge = 90,
+		isRoyalOnly = true,
+		cooldown = 2,
+		maxOccurrences = 20,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{ text = "Embrace it - post more on royal social media", effects = { Happiness = 5 }, royaltyEffect = { popularity = 5 }, setFlags = { media_savvy = true }, feed = "Your social media engagement is through the roof!" },
+			{ text = "Give an exclusive interview", effects = { Happiness = 3 }, royaltyEffect = { popularity = 8 }, feed = "The interview humanized you. Public approval rises." },
+			{ text = "No comment - maintain royal mystery", effects = { Happiness = 2 }, royaltyEffect = { popularity = 0 }, feed = "The mystery continues. Some respect it, others want more." },
+			{ text = "Release a stern statement demanding privacy", effects = { Happiness = -2 }, royaltyEffect = { popularity = -5 }, feed = "Your statement backfired. 'They chose to be royal!'" },
+		},
+	},
+	{
+		id = "royal_staff_interaction",
+		title = "🧹 Palace Staff Moment",
+		emoji = "🧹",
+		text = function(state)
+			local palace = (state.RoyalState and state.RoyalState.palace) or "the Palace"
+			return string.format("One of the loyal staff members at %s approaches you with a nervous request. They've served the royal family for decades.", palace)
+		end,
+		question = "What do they want?",
+		minAge = 8,
+		maxAge = 90,
+		isRoyalOnly = true,
+		cooldown = 5,
+		maxOccurrences = 6,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{ text = "They want a photo with you - grant it warmly", effects = { Happiness = 8 }, royaltyEffect = { popularity = 5 }, setFlags = { kind_to_staff = true }, feed = "The staff member was overjoyed! 'The royal family are so kind!'" },
+			{ text = "They need help with a family medical bill - help them", effects = { Happiness = 12, Money = -10000 }, royaltyEffect = { popularity = 8 }, setFlags = { generous_employer = true }, feed = "You changed their life. Word spread about your generosity." },
+			{ text = "They have a suggestion for improving palace operations - listen", effects = { Happiness = 5, Smarts = 3 }, royaltyEffect = { popularity = 3 }, feed = "Their suggestion was actually brilliant! Staff feel valued." },
+			{ text = "Tell them to go through proper channels", effects = { Happiness = -2 }, royaltyEffect = { popularity = -3 }, feed = "Bureaucracy wins. The staff member looked disappointed." },
+		},
+	},
+	{
+		id = "royal_luxury_car",
+		title = "🚗 Royal Motorcade",
+		emoji = "🚗",
+		text = function(state)
+			local title = (state.RoyalState and state.RoyalState.title) or "Your Highness"
+			return string.format("Your royal motorcade speeds through the city. People stop on sidewalks, pointing and waving as the %s passes!", title)
+		end,
+		question = "How do you handle the motorcade experience?",
+		minAge = 5,
+		maxAge = 90,
+		isRoyalOnly = true,
+		cooldown = 3,
+		maxOccurrences = 10,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{ text = "Wave regally to the crowds from the window", effects = { Happiness = 10 }, royaltyEffect = { popularity = 8 }, setFlags = { loves_motorcades = true }, feed = "The crowds went wild when you waved! Photos everywhere!" },
+			{ text = "Roll down the window and really connect with people", effects = { Happiness = 12 }, royaltyEffect = { popularity = 12 }, feed = "Security was nervous but the people LOVED your accessibility!" },
+			{ text = "Read a book - it's just transport", effects = { Happiness = 2, Smarts = 3 }, royaltyEffect = { popularity = -2 }, feed = "Efficient use of time, but missed an opportunity to connect." },
+			{ text = "Ask the driver to take a scenic detour", effects = { Happiness = 6 }, royaltyEffect = { popularity = 3 }, feed = "You got to see parts of the kingdom you'd never noticed before!" },
+		},
+	},
+}
+
+-- Add royal recognition events to main list
+for _, event in ipairs(RoyalRecognitionEvents) do
+	table.insert(RoyaltyEvents.LifeEvents, event)
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #ROYAL-EXPAND: MASSIVE ROYAL EVENT EXPANSION
+-- User complaint: "royalty needs way more variety and personalization"
+-- Added 20+ new events with dynamic text, text variants, and flag-based personalization
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+local ExpandedRoyalVariety = {
+	-- ROYAL SHOPPING EXPERIENCE
+	{
+		id = "royal_shopping_experience",
+		title = "👑 Royal Shopping",
+		emoji = "🛍️",
+		textVariants = {
+			"The finest boutiques in the city have been closed to the public for your private shopping experience!",
+			"You've requested a personal viewing at an exclusive jewelry store. The pieces being shown are worth millions.",
+			"Fashion designers are competing for your attention, offering custom pieces for the next royal gala.",
+			"A luxury car dealership has prepared a private showing of their most exclusive vehicles just for you.",
+		},
+		text = "As royalty, shopping isn't just shopping - it's an exclusive experience with the world's finest goods.",
+		question = "How do you approach this royal shopping experience?",
+		minAge = 18,
+		maxAge = 80,
+		isRoyalOnly = true,
+		cooldown = 4,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{
+				text = "Buy something extravagant ($100,000+)",
+				effects = { Happiness = 15, Money = -150000 },
+				royaltyEffect = { popularity = -5 },
+				setFlags = { luxury_shopper = true },
+				feed = "You purchased an incredible piece! The tabloids will have opinions about this...",
+				eligibility = function(state) return (state.Money or 0) >= 150000, "💸 Need $150K" end,
+			},
+			{
+				text = "Browse and appreciate but buy nothing",
+				effects = { Happiness = 8, Smarts = 2 },
+				royaltyEffect = { popularity = 5 },
+				feed = "You showed restraint and class. 'A wise royal!' the staff whispered.",
+			},
+			{
+				text = "Buy gifts for the staff who served you",
+				effects = { Happiness = 12, Money = -5000 },
+				royaltyEffect = { popularity = 15 },
+				setFlags = { generous_royal = true },
+				feed = "The staff were moved to tears! Word of your generosity spread quickly.",
+			},
+			{
+				text = "Request items be sent to a charity auction",
+				effects = { Happiness = 10 },
+				royaltyEffect = { popularity = 20 },
+				setFlags = { charitable_shopper = true },
+				feed = "Your charitable thinking impressed everyone! Headlines praised your philanthropy.",
+			},
+		},
+	},
+	-- ROYAL HEALTH CHECKUP
+	{
+		id = "royal_health_checkup",
+		title = "👑 Royal Health Assessment",
+		emoji = "🏥",
+		text = function(state)
+			local age = state.Age or 30
+			if age < 30 then
+				return "The royal physician arrives for your annual health assessment. As a young royal, you're expected to maintain peak condition for your duties."
+			elseif age < 50 then
+				return "Time for your comprehensive royal health screening. The nation watches your health closely - you represent stability."
+			else
+				return "The royal medical team has scheduled an extensive examination. At your age, the succession must be carefully considered."
+			end
+		end,
+		question = "The royal physician has recommendations...",
+		minAge = 20,
+		maxAge = 90,
+		isRoyalOnly = true,
+		cooldown = 5,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{
+				text = "Follow all medical advice strictly",
+				effects = { Health = 10, Happiness = -3 },
+				royaltyEffect = { popularity = 5 },
+				setFlags = { health_conscious_royal = true },
+				feed = "You're taking your royal responsibility to stay healthy seriously!",
+			},
+			{
+				text = "Hire additional private specialists",
+				effects = { Health = 15, Money = -50000, Happiness = 5 },
+				royaltyEffect = { popularity = 3 },
+				feed = "The best doctors in the world are now monitoring your health!",
+				eligibility = function(state) return (state.Money or 0) >= 50000, "💸 Need $50K" end,
+			},
+			{
+				text = "Politely ignore the recommendations",
+				effects = { Health = -5, Happiness = 5 },
+				royaltyEffect = { popularity = -2 },
+				feed = "You'll live your royal life your way, health be damned!",
+			},
+		},
+	},
+	-- ROYAL SCANDAL AVERTED
+	{
+		id = "royal_scandal_averted",
+		title = "👑 Scandal Narrowly Avoided",
+		emoji = "😰",
+		textVariants = {
+			"A photographer almost caught you in an embarrassing situation! Your security intervened just in time.",
+			"Someone tried to sell fake 'royal secrets' to the tabloids. The palace legal team stopped it.",
+			"An old acquaintance threatened to reveal unflattering stories. The situation needs handling.",
+			"A distant relative is making claims about the royal family. This could get messy.",
+		},
+		text = "A potential scandal threatens your royal reputation! Quick action is needed.",
+		question = "How do you handle this delicate situation?",
+		minAge = 18,
+		maxAge = 90,
+		isRoyalOnly = true,
+		cooldown = 6,
+		baseChance = 0.3,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{
+				text = "Pay for their silence ($200,000)",
+				effects = { Money = -200000, Happiness = -5 },
+				royaltyEffect = { popularity = 0 },
+				setFlags = { paid_for_silence = true },
+				feed = "The scandal was buried. But at what cost to your integrity?",
+				eligibility = function(state) return (state.Money or 0) >= 200000, "💸 Need $200K" end,
+			},
+			{
+				text = "Let the palace PR team handle it",
+				effects = { Happiness = 2 },
+				royaltyEffect = { popularity = -5 },
+				feed = "The official response was... bureaucratic. Some believed it, some didn't.",
+			},
+			{
+				text = "Get ahead of it - address it publicly",
+				effects = { Happiness = 8 },
+				royaltyEffect = { popularity = 10 },
+				setFlags = { transparent_royal = true },
+				feed = "Your honesty was refreshing! The public appreciated your transparency.",
+			},
+			{
+				text = "Have palace security investigate",
+				effects = { Happiness = -2 },
+				royaltyEffect = { popularity = -3 },
+				setFlags = { paranoid_royal = true },
+				feed = "The investigation found nothing concrete, but rumors persist.",
+			},
+		},
+	},
+	-- ROYAL CULTURAL EVENT
+	{
+		id = "royal_cultural_event",
+		title = "👑 Royal Cultural Patronage",
+		emoji = "🎭",
+		textVariants = {
+			"The Royal Opera House is premiering a new production in your honor!",
+			"A famous artist wants to paint your official portrait.",
+			"The national museum is unveiling a new wing and wants you as guest of honor.",
+			"A world-renowned orchestra is performing a piece composed specifically for you.",
+		},
+		text = "As a patron of the arts, you're invited to a significant cultural event.",
+		question = "How do you engage with this cultural moment?",
+		minAge = 12,
+		maxAge = 90,
+		isRoyalOnly = true,
+		cooldown = 4,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{
+				text = "Fully immerse yourself and learn",
+				effects = { Happiness = 12, Smarts = 5 },
+				royaltyEffect = { popularity = 10 },
+				setFlags = { cultured_royal = true },
+				feed = "Your genuine interest in the arts impressed everyone! A true patron!",
+			},
+			{
+				text = "Make a substantial donation ($500,000)",
+				effects = { Happiness = 10, Money = -500000 },
+				royaltyEffect = { popularity = 15 },
+				setFlags = { arts_benefactor = true },
+				feed = "Your donation will support the arts for years! Buildings may be named after you!",
+				eligibility = function(state) return (state.Money or 0) >= 500000, "💸 Need $500K" end,
+			},
+			{
+				text = "Attend but stay for minimum time",
+				effects = { Happiness = 3 },
+				royaltyEffect = { popularity = 2 },
+				feed = "You showed up. That's what matters... technically.",
+			},
+		},
+	},
+	-- ROYAL TRAVEL EXPERIENCE
+	{
+		id = "royal_travel_experience",
+		title = "👑 Royal Journey",
+		emoji = "✈️",
+		textVariants = {
+			"The royal jet is prepared for your diplomatic visit abroad. Nations are eager to host you.",
+			"Your yacht is ready for a Mediterranean cruise. Privacy and luxury await.",
+			"The Orient Express has a private carriage reserved exclusively for you.",
+			"A safari lodge in Africa has been secured for your private use.",
+		},
+		text = "As royalty, you have access to the most exclusive travel experiences in the world.",
+		question = "What kind of royal journey appeals to you?",
+		minAge = 18,
+		maxAge = 80,
+		isRoyalOnly = true,
+		cooldown = 5,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{
+				text = "Diplomatic state visit (official)",
+				effects = { Happiness = 8, Smarts = 5 },
+				royaltyEffect = { popularity = 15 },
+				setFlags = { diplomatic_traveler = true },
+				feed = "Your state visit strengthened international relations! A royal success!",
+			},
+			{
+				text = "Private luxury vacation ($300,000)",
+				effects = { Happiness = 20, Health = 5, Money = -300000 },
+				royaltyEffect = { popularity = -8 },
+				setFlags = { jet_setter = true },
+				feed = "Pure relaxation! But tabloids criticized your 'extravagance'.",
+				eligibility = function(state) return (state.Money or 0) >= 300000, "💸 Need $300K" end,
+			},
+			{
+				text = "Humanitarian mission abroad",
+				effects = { Happiness = 15 },
+				royaltyEffect = { popularity = 25 },
+				setFlags = { humanitarian_royal = true },
+				feed = "Your visit to crisis zones moved the nation. You're truly making a difference!",
+			},
+			{
+				text = "Stay home and enjoy palace life",
+				effects = { Happiness = 5 },
+				royaltyEffect = { popularity = 0 },
+				feed = "Sometimes the best trip is no trip at all. Palace comforts await.",
+			},
+		},
+	},
+	-- ROYAL PET
+	{
+		id = "royal_pet_life",
+		title = "👑 Royal Pet",
+		emoji = "🐕",
+		textVariants = {
+			"Your beloved royal corgis are the stars of the palace! They have their own staff.",
+			"The royal stables house some of the finest horses in the world.",
+			"Your pet falcon is ready for the traditional royal hunt.",
+			"The palace gardens are home to rare and exotic animals.",
+		},
+		text = "Royal pets live lives most people can only dream of. Your animal companions are treated like... well, royalty!",
+		question = "How do you spend time with your royal pets today?",
+		minAge = 8,
+		maxAge = 90,
+		isRoyalOnly = true,
+		cooldown = 4,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{
+				text = "Take them on an official appearance",
+				effects = { Happiness = 12 },
+				royaltyEffect = { popularity = 10 },
+				setFlags = { pet_loving_royal = true },
+				feed = "The public went crazy for your adorable pets! 'Best royal moment ever!'",
+			},
+			{
+				text = "Spend quiet time in the gardens together",
+				effects = { Happiness = 15, Health = 3 },
+				royaltyEffect = { popularity = 3 },
+				feed = "Peaceful moments like these are priceless. Pure royal relaxation.",
+			},
+			{
+				text = "Commission a portrait of your pet ($50,000)",
+				effects = { Happiness = 10, Money = -50000 },
+				royaltyEffect = { popularity = -2 },
+				setFlags = { pet_portrait = true },
+				feed = "A master artist has immortalized your beloved companion!",
+				eligibility = function(state) return (state.Money or 0) >= 50000, "💸 Need $50K" end,
+			},
+		},
+	},
+	-- ROYAL TECHNOLOGY
+	{
+		id = "royal_technology_upgrade",
+		title = "👑 Royal Modernization",
+		emoji = "💻",
+		text = function(state)
+			local age = state.Age or 30
+			if age < 35 then
+				return "As a younger royal, you understand social media and technology better than the old guard. The palace needs modernizing!"
+			else
+				return "Technology is changing how the monarchy connects with people. Should the palace embrace the digital age?"
+			end
+		end,
+		question = "How should the royal family approach technology?",
+		minAge = 18,
+		maxAge = 60,
+		isRoyalOnly = true,
+		cooldown = 6,
+		oneTime = true,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{
+				text = "Launch a modern royal social media presence",
+				effects = { Happiness = 10, Smarts = 3 },
+				royaltyEffect = { popularity = 20 },
+				setFlags = { tech_savvy_royal = true },
+				feed = "The royal accounts went viral! Young people are actually interested in the monarchy now!",
+			},
+			{
+				text = "Keep traditions - no major changes",
+				effects = { Happiness = 3 },
+				royaltyEffect = { popularity = -5 },
+				setFlags = { traditional_royal = true },
+				feed = "Critics say you're out of touch. But some appreciate the stability.",
+			},
+			{
+				text = "Hire a young tech-savvy advisor",
+				effects = { Money = -100000, Happiness = 8 },
+				royaltyEffect = { popularity = 12 },
+				feed = "The advisor's ideas are transforming how people see the monarchy!",
+				eligibility = function(state) return (state.Money or 0) >= 100000, "💸 Need $100K" end,
+			},
+		},
+	},
+	-- ROYAL BIRTHDAY CELEBRATION
+	{
+		id = "royal_birthday_grand",
+		title = "👑 Royal Birthday Celebration",
+		emoji = "🎂",
+		text = function(state)
+			local age = state.Age or 30
+			local country = (state.RoyalState and state.RoyalState.countryName) or "the Kingdom"
+			if age == 18 then
+				return string.format("Your 18th birthday is a national event! All of %s prepares to celebrate your coming of age.", country)
+			elseif age == 21 then
+				return string.format("Your 21st birthday! %s celebrates as you reach full legal adulthood.", country)
+			elseif age % 10 == 0 then
+				return string.format("Your %dth birthday is a major milestone! %s plans grand celebrations.", age, country)
+			else
+				return string.format("Another royal birthday! How will %s celebrate you this year?", country)
+			end
+		end,
+		question = "How do you want to celebrate your royal birthday?",
+		minAge = 16,
+		maxAge = 90,
+		isRoyalOnly = true,
+		cooldown = 1,
+		maxOccurrences = 75,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{
+				text = "Grand public celebration ($2,000,000)",
+				effects = { Happiness = 25, Money = -2000000 },
+				royaltyEffect = { popularity = 30 },
+				setFlags = { grand_birthday = true },
+				feed = "The celebration was magnificent! Streets filled with well-wishers!",
+				eligibility = function(state) return (state.Money or 0) >= 2000000, "💸 Need $2M" end,
+			},
+			{
+				text = "Intimate palace celebration ($100,000)",
+				effects = { Happiness = 20, Money = -100000 },
+				royaltyEffect = { popularity = 10 },
+				feed = "A beautiful celebration with close family and friends.",
+				eligibility = function(state) return (state.Money or 0) >= 100000, "💸 Need $100K" end,
+			},
+			{
+				text = "Charity gala in your honor",
+				effects = { Happiness = 18 },
+				royaltyEffect = { popularity = 25 },
+				setFlags = { charitable_birthday = true },
+				feed = "Your birthday raised millions for charity! Headlines praised your generosity.",
+			},
+			{
+				text = "Private day - just for you",
+				effects = { Happiness = 15, Health = 5 },
+				royaltyEffect = { popularity = 5 },
+				feed = "A quiet day of reflection. Sometimes royalty needs peace too.",
+			},
+		},
+	},
+	-- ROYAL INVESTMENT
+	{
+		id = "royal_investment_opportunity",
+		title = "👑 Royal Investment",
+		emoji = "💰",
+		textVariants = {
+			"The royal financial advisors present a portfolio of investment opportunities.",
+			"A promising startup wants the prestige of royal investment backing.",
+			"Agricultural land bordering royal estates is available for purchase.",
+			"A historic castle is on the market - perfect for royal acquisition.",
+		},
+		text = "The royal portfolio managers have identified investment opportunities.",
+		question = "How should you grow the royal wealth?",
+		minAge = 21,
+		maxAge = 80,
+		isRoyalOnly = true,
+		cooldown = 5,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{
+				text = "Make a bold investment ($5,000,000)",
+				effects = { Money = -5000000 },
+				royaltyEffect = { popularity = -3 },
+				feedText = "Investing...",
+				eligibility = function(state) return (state.Money or 0) >= 5000000, "💸 Need $5M" end,
+				onResolve = function(state)
+					local roll = math.random()
+					if roll < 0.6 then
+						state.Money = (state.Money or 0) + 8000000
+						state:ModifyStat("Happiness", 20)
+						state:AddFeed("💰 INCREDIBLE RETURN! Your $5M became $8M! The royal fortune grows!")
+					elseif roll < 0.9 then
+						state.Money = (state.Money or 0) + 5000000
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("💰 Investment broke even. Not bad, not great.")
+					else
+						state:ModifyStat("Happiness", -15)
+						state:AddFeed("💰 Investment failed. $5M lost. Even royals make bad calls sometimes...")
+					end
+				end,
+			},
+			{
+				text = "Conservative investment ($1,000,000)",
+				effects = { Money = -1000000 },
+				royaltyEffect = { popularity = 0 },
+				feedText = "Playing it safe...",
+				eligibility = function(state) return (state.Money or 0) >= 1000000, "💸 Need $1M" end,
+				onResolve = function(state)
+					local returns = math.random(50000, 200000)
+					state.Money = (state.Money or 0) + 1000000 + returns
+					state:ModifyStat("Happiness", 8)
+					state:AddFeed(string.format("💰 Safe and steady! Made $%d in returns.", returns))
+				end,
+			},
+			{
+				text = "Invest in sustainable/ethical causes",
+				effects = { Money = -500000, Happiness = 10 },
+				royaltyEffect = { popularity = 15 },
+				setFlags = { ethical_investor = true },
+				feed = "Your ethical investments make a statement! The public loves socially conscious royalty.",
+				eligibility = function(state) return (state.Money or 0) >= 500000, "💸 Need $500K" end,
+			},
+			{
+				text = "Leave it to the advisors",
+				effects = { Happiness = 3 },
+				feed = "The professionals will handle it. Less stress, less reward.",
+			},
+		},
+	},
+	-- ROYAL ROMANTIC LIFE
+	{
+		id = "royal_dating_pressure",
+		title = "👑 Royal Love Life",
+		emoji = "💕",
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.married then
+				return "The palace is buzzing about the state of your royal marriage. Tabloids speculate constantly about your relationship."
+			else
+				return "Everyone from the palace staff to tabloid readers wants to know: who will capture the royal heart? The pressure to find a suitable match is immense."
+			end
+		end,
+		question = "How do you handle your romantic life as royalty?",
+		minAge = 18,
+		maxAge = 50,
+		isRoyalOnly = true,
+		cooldown = 5,
+		eligibility = function(state) return canHaveRoyalEvents(state) end,
+		choices = {
+			{
+				text = "Date whoever you want - protocol be damned",
+				effects = { Happiness = 15 },
+				royaltyEffect = { popularity = -10 },
+				setFlags = { rebellious_romantic = true },
+				feed = "Your choice of partner shocked the traditionalists! But love is love.",
+			},
+			{
+				text = "Only consider 'suitable' matches",
+				effects = { Happiness = -5, Smarts = 2 },
+				royaltyEffect = { popularity = 5 },
+				setFlags = { traditional_romantic = true },
+				feed = "Playing by the rules. Your options are limited but 'appropriate'.",
+			},
+			{
+				text = "Focus on royal duties, not romance",
+				effects = { Happiness = -3 },
+				royaltyEffect = { popularity = 8 },
+				setFlags = { duty_first = true },
+				feed = "Crown before heart. Some admire your dedication, others pity you.",
+			},
+			{
+				text = "Keep your private life completely secret",
+				effects = { Happiness = 8 },
+				royaltyEffect = { popularity = 0 },
+				setFlags = { private_romantic = true },
+				feed = "The mystery only makes people more curious! But you have peace.",
+			},
+		},
+	},
+}
+
+-- Add expanded variety events to main list
+for _, event in ipairs(ExpandedRoyalVariety) do
 	table.insert(RoyaltyEvents.LifeEvents, event)
 end
 

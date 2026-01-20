@@ -131,13 +131,22 @@ events[#events + 1] = {
 			feedText = "You found a local shelter with an open bed.",
 		},
 		{
-			text = "Live in your car",
+			-- CRITICAL FIX: Dynamic text based on whether player has a car
+			-- User bug: "It says LIVE IN YOUR CAR (YOU DONT HAVE A CAR TO LIV...) got cut off"
+			-- Now shows different text based on car ownership
+			text = function(state)
+				local hasVehicle = state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0
+				if hasVehicle then
+					return "🚗 Live in your car"
+				else
+					return "🚗 Live in your car (No car)"
+				end
+			end,
 			effects = { Happiness = -12, Health = -5 },
-			-- CRITICAL FIX: Return reason string when eligibility fails to prevent "unknown" reason
 			eligibility = function(state)
 				local hasVehicle = state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0
 				if not hasVehicle then
-					return false, "You don't have a car to live in"
+					return false, "No car"
 				end
 				return true
 			end,

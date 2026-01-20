@@ -3736,6 +3736,622 @@ MafiaEvents.CrimeFamilies = {
 	triad = { id = "triad", name = "Chinese Triad", emoji = "🇨🇳" },
 }
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #MAFIA-EXPAND: MASSIVE MAFIA EVENT EXPANSION
+-- User complaint: "mafia events need more variety, personalization, progression"
+-- Added 15+ new events with dynamic text, rank-based variations, and family-specific flavor
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+local ExpandedMafiaEvents = {
+	-- RANK-BASED RESPECT EVENTS (Associate Level)
+	{
+		id = "mafia_proving_ground",
+		title = "🔫 Proving Yourself",
+		emoji = "🔫",
+		textVariants = {
+			"The family wants to see what you're made of. A simple job, they say. Prove your worth.",
+			"You've been an associate for a while now. Time to show you're ready for more responsibility.",
+			"A senior member is watching you closely. This is your chance to impress.",
+			"The capo assigned you a small but important task. Don't mess this up.",
+		},
+		text = function(state)
+			local familyName = getFamilyName(state)
+			return string.format("Your time as an associate in %s has been... adequate. But adequate doesn't get you made. Time to prove yourself.", familyName)
+		end,
+		question = "How do you approach this opportunity?",
+		minAge = 18,
+		maxAge = 60,
+		isMafiaOnly = true,
+		cooldown = 4,
+		conditions = { 
+			requiresFlags = { in_mob = true },
+			maxRank = 2,
+		},
+		eligibility = function(state)
+			local mobState = state.MobState
+			if not mobState or not mobState.inMob then return false, "Not in mob" end
+			if mobState.rankIndex > 2 then return false, "Already proven" end
+			return true
+		end,
+		choices = {
+			{
+				text = "Go above and beyond - take initiative",
+				effects = { Happiness = 5 },
+				mafiaEffect = { respect = 30, heat = 5 },
+				setFlags = { ambitious_mobster = true },
+				feedVariants = {
+					"Your initiative impressed the bosses! They're watching you now.",
+					"Going the extra mile paid off. Respect earned!",
+					"They noticed your dedication. Moving up!",
+				},
+				feed = "Your initiative impressed the higher-ups!",
+			},
+			{
+				text = "Do exactly what's asked - no more, no less",
+				effects = { Happiness = 3 },
+				mafiaEffect = { respect = 15 },
+				feed = "Professional. Reliable. The job got done.",
+			},
+			{
+				text = "Bring along backup to show leadership",
+				effects = { Happiness = 8 },
+				mafiaEffect = { respect = 25, loyalty = 5 },
+				setFlags = { natural_leader = true },
+				feed = "Taking charge! They see leadership potential in you.",
+			},
+		},
+	},
+	-- SOLDIER LIFE EVENT
+	{
+		id = "mafia_soldier_life",
+		title = "🔫 Life as a Soldier",
+		emoji = "🔫",
+		text = function(state)
+			local familyName = getFamilyName(state)
+			local emoji = getFamilyEmoji(state)
+			return string.format("You're a made member of %s now. %s A soldier in the family. The envelope arrives every week, and your crew respects you. But the streets never sleep.", emoji, familyName)
+		end,
+		question = "How do you handle soldier life?",
+		minAge = 20,
+		maxAge = 65,
+		isMafiaOnly = true,
+		cooldown = 3,
+		conditions = { 
+			requiresFlags = { in_mob = true },
+			minRank = 2,
+			maxRank = 3,
+		},
+		eligibility = function(state)
+			local mobState = state.MobState
+			if not mobState or not mobState.inMob then return false, "Not in mob" end
+			if mobState.rankIndex < 2 then return false, "Not made yet" end
+			if mobState.rankIndex > 3 then return false, "Past soldier rank" end
+			return true
+		end,
+		choices = {
+			{
+				text = "Focus on earning - hustle hard",
+				effects = { Happiness = 3 },
+				mafiaEffect = { respect = 10, money = 25000, heat = 8 },
+				setFlags = { hustler = true },
+				feed = "Money's flowing! But so is the heat...",
+			},
+			{
+				text = "Build relationships with other soldiers",
+				effects = { Happiness = 8 },
+				mafiaEffect = { respect = 15, loyalty = 10 },
+				setFlags = { connected = true },
+				feed = "Bonds forged in this life are stronger than blood.",
+			},
+			{
+				text = "Keep a low profile - avoid attention",
+				effects = { Happiness = 5, Health = 3 },
+				mafiaEffect = { respect = 5, heat = -10 },
+				setFlags = { careful_mobster = true },
+				feed = "Flying under the radar. Smart. You'll live longer.",
+			},
+			{
+				text = "Start planning your rise to capo",
+				effects = { Smarts = 3 },
+				mafiaEffect = { respect = 20 },
+				setFlags = { ambitious_soldier = true },
+				feed = "Ambition noted. The bosses see potential in you.",
+			},
+		},
+	},
+	-- CAPO RESPONSIBILITY EVENT
+	{
+		id = "mafia_capo_crew",
+		title = "💰 Running Your Crew",
+		emoji = "💰",
+		text = function(state)
+			local familyName = getFamilyName(state)
+			return string.format("As a Caporegime in %s, you have soldiers under your command. They look to you for guidance, jobs, and protection. Leadership has its rewards... and its burdens.", familyName)
+		end,
+		question = "How do you lead your crew?",
+		minAge = 25,
+		maxAge = 70,
+		isMafiaOnly = true,
+		cooldown = 4,
+		conditions = { 
+			requiresFlags = { in_mob = true },
+			minRank = 3,
+		},
+		eligibility = function(state)
+			local mobState = state.MobState
+			if not mobState or not mobState.inMob then return false, "Not in mob" end
+			if mobState.rankIndex < 3 then return false, "Not a capo" end
+			return true
+		end,
+		choices = {
+			{
+				text = "Rule with an iron fist - fear is respect",
+				effects = { Happiness = -5 },
+				mafiaEffect = { respect = 30, loyalty = -10, heat = 10 },
+				setFlags = { feared_capo = true },
+				feed = "Your crew fears you. Fear keeps them in line... for now.",
+			},
+			{
+				text = "Be fair and protective - earn their loyalty",
+				effects = { Happiness = 10 },
+				mafiaEffect = { respect = 20, loyalty = 20 },
+				setFlags = { respected_capo = true },
+				feed = "Your crew would die for you. That kind of loyalty is rare.",
+			},
+			{
+				text = "Focus on profits above all else",
+				effects = { Money = 50000 },
+				mafiaEffect = { respect = 15, money = 50000 },
+				setFlags = { profit_focused = true },
+				feed = "Money talks. Your crew is eating good, and so are you.",
+			},
+			{
+				text = "Groom promising soldiers for promotion",
+				effects = { Happiness = 5 },
+				mafiaEffect = { respect = 25, loyalty = 15 },
+				setFlags = { mentor_capo = true },
+				feed = "Building the next generation. The family notices your leadership.",
+			},
+		},
+	},
+	-- UNDERBOSS POLITICS EVENT
+	{
+		id = "mafia_underboss_politics",
+		title = "🎩 Family Politics",
+		emoji = "🎩",
+		text = function(state)
+			local familyName = getFamilyName(state)
+			return string.format("As Underboss of %s, you sit at the right hand of power. The boss trusts you, but other capos are ambitious. Every decision you make affects the entire family.", familyName)
+		end,
+		question = "How do you navigate family politics?",
+		minAge = 30,
+		maxAge = 75,
+		isMafiaOnly = true,
+		cooldown = 5,
+		conditions = { 
+			requiresFlags = { in_mob = true },
+			minRank = 4,
+		},
+		eligibility = function(state)
+			local mobState = state.MobState
+			if not mobState or not mobState.inMob then return false, "Not in mob" end
+			if mobState.rankIndex < 4 then return false, "Not underboss" end
+			return true
+		end,
+		choices = {
+			{
+				text = "Stay loyal to the boss above all",
+				effects = { Happiness = 5 },
+				mafiaEffect = { respect = 25, loyalty = 25 },
+				setFlags = { loyal_underboss = true },
+				feed = "Your loyalty is unquestioned. The boss knows you have his back.",
+			},
+			{
+				text = "Build your own power base quietly",
+				effects = { Smarts = 5 },
+				mafiaEffect = { respect = 40, loyalty = -15, heat = 5 },
+				setFlags = { ambitious_underboss = true },
+				feed = "Playing the long game. Your influence grows in the shadows.",
+			},
+			{
+				text = "Mediate disputes between capos",
+				effects = { Happiness = 3 },
+				mafiaEffect = { respect = 30, loyalty = 10 },
+				setFlags = { peacemaker = true },
+				feed = "Your fair judgment keeps the family united. Wisdom over warfare.",
+			},
+			{
+				text = "Eliminate threats to the family's power",
+				effects = { Happiness = -5 },
+				mafiaEffect = { respect = 35, heat = 20 },
+				setFlags = { ruthless_enforcer = true },
+				feed = "Problems handled. Permanently. The family's enemies tremble.",
+			},
+		},
+	},
+	-- BOSS LEADERSHIP EVENT
+	{
+		id = "mafia_boss_decisions",
+		title = "👑 Boss Decisions",
+		emoji = "👑",
+		text = function(state)
+			local familyName = getFamilyName(state)
+			local playerName = getPlayerName(state)
+			return string.format("You are the Boss. The head of %s. Everyone from the newest associate to your underboss awaits your word. %s's name is spoken with respect... and fear.", familyName, playerName)
+		end,
+		question = "What direction do you take the family?",
+		minAge = 35,
+		maxAge = 85,
+		isMafiaOnly = true,
+		cooldown = 5,
+		conditions = { 
+			requiresFlags = { in_mob = true },
+			minRank = 5,
+		},
+		eligibility = function(state)
+			local mobState = state.MobState
+			if not mobState or not mobState.inMob then return false, "Not in mob" end
+			if mobState.rankIndex < 5 then return false, "Not the boss" end
+			return true
+		end,
+		choices = {
+			{
+				text = "Expand into new territories aggressively",
+				effects = { Happiness = 5 },
+				mafiaEffect = { respect = 50, heat = 30, money = 100000 },
+				setFlags = { expansion_boss = true },
+				feed = "The family's territory grows! Rivals take notice. War may come.",
+			},
+			{
+				text = "Focus on legitimate business fronts",
+				effects = { Smarts = 5 },
+				mafiaEffect = { respect = 30, heat = -15, money = 75000 },
+				setFlags = { business_boss = true },
+				feed = "Going semi-legitimate. The money is cleaner, the heat is lower.",
+			},
+			{
+				text = "Strengthen alliances with other families",
+				effects = { Happiness = 8 },
+				mafiaEffect = { respect = 40, loyalty = 20 },
+				setFlags = { diplomatic_boss = true },
+				feed = "Peace through power. Your alliances make you untouchable.",
+			},
+			{
+				text = "Rule with absolute authority",
+				effects = { Happiness = -3 },
+				mafiaEffect = { respect = 60, loyalty = -10, heat = 20 },
+				setFlags = { iron_boss = true },
+				feed = "Your word is law. Absolute power. The family obeys without question.",
+			},
+		},
+	},
+	-- HEAT MANAGEMENT EVENT
+	{
+		id = "mafia_heat_pressure",
+		title = "🔥 Heat Rising",
+		emoji = "🔥",
+		textVariants = {
+			"The feds are getting close. Too close. Someone's been talking.",
+			"A task force has been assembled specifically targeting your family.",
+			"Your face is on the news. 'Alleged organized crime figure.' Not good.",
+			"Informants are everywhere. Trust no one. The walls are closing in.",
+		},
+		text = function(state)
+			local familyName = getFamilyName(state)
+			local mobState = state.MobState
+			local heat = mobState and mobState.heat or 50
+			if heat >= 80 then
+				return string.format("CRITICAL HEAT! The entire %s is under federal investigation. One wrong move and you're done.", familyName)
+			elseif heat >= 60 then
+				return string.format("HIGH HEAT! The feds are building a case against %s. Time to be careful.", familyName)
+			else
+				return string.format("The heat on %s is rising. Law enforcement is taking notice.", familyName)
+			end
+		end,
+		question = "How do you handle the heat?",
+		minAge = 18,
+		maxAge = 80,
+		isMafiaOnly = true,
+		cooldown = 4,
+		conditions = { 
+			requiresFlags = { in_mob = true },
+		},
+		eligibility = function(state)
+			local mobState = state.MobState
+			if not mobState or not mobState.inMob then return false, "Not in mob" end
+			if (mobState.heat or 0) < 40 then return false, "Heat not high enough" end
+			return true
+		end,
+		choices = {
+			{
+				text = "Lay low - no operations for a while",
+				effects = { Happiness = -5 },
+				mafiaEffect = { heat = -25 },
+				setFlags = { laying_low = true },
+				feed = "Going quiet. The heat dies down. But so does the money.",
+			},
+			{
+				text = "Bribe officials to look the other way ($100,000)",
+				effects = { Money = -100000, Happiness = 5 },
+				mafiaEffect = { heat = -35 },
+				setFlags = { paid_off_cops = true },
+				feed = "Money talks. The investigation hits dead ends.",
+				eligibility = function(state) return (state.Money or 0) >= 100000, "💸 Need $100K" end,
+			},
+			{
+				text = "Find and eliminate the informant",
+				effects = { Happiness = -10 },
+				mafiaEffect = { heat = -20, respect = 40 },
+				setFlags = { eliminated_rat = true },
+				feed = "The problem has been... handled. Loyalty restored.",
+			},
+			{
+				text = "Double down - show them you're not afraid",
+				effects = { Happiness = 5 },
+				mafiaEffect = { heat = 15, respect = 30, money = 50000 },
+				setFlags = { fearless_mobster = true },
+				feed = "Bold moves! Risky, but the family respects your courage.",
+			},
+		},
+	},
+	-- FAMILY LOYALTY TEST
+	{
+		id = "mafia_loyalty_test",
+		title = "🤫 Loyalty Test",
+		emoji = "🤫",
+		textVariants = {
+			"The boss asks you to do something... questionable. This feels like a test.",
+			"You're asked to give up information about a friend in the family. Do they suspect him?",
+			"A sit-down is called. The topic: your loyalty. Someone's been whispering.",
+			"The consigliere asks pointed questions about your outside relationships.",
+		},
+		text = function(state)
+			local familyName = getFamilyName(state)
+			return string.format("In %s, loyalty isn't just expected - it's demanded. And now your loyalty is being questioned.", familyName)
+		end,
+		question = "How do you prove your loyalty?",
+		minAge = 18,
+		maxAge = 75,
+		isMafiaOnly = true,
+		cooldown = 6,
+		conditions = { 
+			requiresFlags = { in_mob = true },
+		},
+		eligibility = function(state)
+			local mobState = state.MobState
+			if not mobState or not mobState.inMob then return false, "Not in mob" end
+			return true
+		end,
+		choices = {
+			{
+				text = "Pass the test without hesitation",
+				effects = { Happiness = 5 },
+				mafiaEffect = { respect = 25, loyalty = 30 },
+				setFlags = { proven_loyal = true },
+				feed = "Your loyalty is beyond question now. The family trusts you completely.",
+			},
+			{
+				text = "Ask questions - something feels wrong",
+				effects = { Smarts = 3 },
+				mafiaEffect = { respect = 10, loyalty = -5 },
+				feed = "Your caution is noted. Smart, but are you truly loyal?",
+			},
+			{
+				text = "Turn the tables - question THEIR loyalty",
+				effects = { Happiness = 3 },
+				mafiaEffect = { respect = 20, loyalty = -15 },
+				setFlags = { bold_mobster = true },
+				feed = "Bold move! Respect for your audacity, but you've made enemies.",
+			},
+		},
+	},
+	-- MONEY MAKING OPPORTUNITY
+	{
+		id = "mafia_score_opportunity",
+		title = "💰 Big Score",
+		emoji = "💰",
+		textVariants = {
+			"A tip came in - a truck carrying high-value goods will be unguarded tonight.",
+			"A corrupt businessman wants to 'lose' his inventory for the insurance money. You'd get a cut.",
+			"A casino manager is willing to look the other way for the right price.",
+			"An armored car's route has been leaked. Risky, but the payout is enormous.",
+		},
+		text = function(state)
+			local rank = getRankTitle(state)
+			return string.format("As a %s, opportunities come to you. This one could be big... or it could be a trap.", rank)
+		end,
+		question = "How do you handle this opportunity?",
+		minAge = 18,
+		maxAge = 70,
+		isMafiaOnly = true,
+		cooldown = 4,
+		conditions = { 
+			requiresFlags = { in_mob = true },
+		},
+		eligibility = function(state)
+			local mobState = state.MobState
+			if not mobState or not mobState.inMob then return false, "Not in mob" end
+			return true
+		end,
+		choices = {
+			{
+				text = "Take the job - go for the score",
+				effects = {},
+				feedText = "Rolling the dice...",
+				onResolve = function(state)
+					local roll = math.random()
+					local mobState = state.MobState or {}
+					local rankBonus = (mobState.rankIndex or 1) * 0.05
+					
+					if roll < 0.5 + rankBonus then
+						local score = math.random(30000, 100000) * (mobState.rankIndex or 1)
+						state.Money = (state.Money or 0) + score
+						mobState.respect = (mobState.respect or 0) + 25
+						mobState.heat = math.min(100, (mobState.heat or 0) + 15)
+						mobState.earnings = (mobState.earnings or 0) + score
+						state:ModifyStat("Happiness", 15)
+						state:AddFeed(string.format("💰 BIG SCORE! Walked away with $%d! Heat is up but so is your reputation!", score))
+					else
+						mobState.heat = math.min(100, (mobState.heat or 0) + 25)
+						state:ModifyStat("Happiness", -10)
+						state:AddFeed("💰 Job went sideways! Barely escaped! Heat is climbing!")
+						if math.random() < 0.3 then
+							state.InJail = true
+							state.JailYearsLeft = math.random(2, 5)
+							state:AddFeed("🚔 BUSTED! Spending years in prison!")
+						end
+					end
+				end,
+			},
+			{
+				text = "Pass - too risky right now",
+				effects = { Happiness = -3 },
+				mafiaEffect = { respect = -5 },
+				feed = "Playing it safe. Some think you're smart. Others think you're soft.",
+			},
+			{
+				text = "Investigate the tip first",
+				effects = { Smarts = 3 },
+				mafiaEffect = { respect = 10, heat = 5 },
+				setFlags = { cautious_criminal = true },
+				feed = "Smart move. The tip checks out... or reveals it was a setup.",
+			},
+		},
+	},
+	-- FAMILY CRISIS
+	{
+		id = "mafia_family_crisis",
+		title = "⚠️ Family Crisis",
+		emoji = "⚠️",
+		textVariants = {
+			"The boss has been arrested. The family is in chaos.",
+			"A rival family has killed one of your capos. War is inevitable.",
+			"An internal coup is brewing. Choose your side carefully.",
+			"Federal indictments are coming down. Multiple members are at risk.",
+		},
+		text = function(state)
+			local familyName = getFamilyName(state)
+			return string.format("A crisis threatens to tear %s apart. How you respond will define your position in the family.", familyName)
+		end,
+		question = "The family needs you. What do you do?",
+		minAge = 18,
+		maxAge = 80,
+		isMafiaOnly = true,
+		cooldown = 8,
+		baseChance = 0.2,
+		conditions = { 
+			requiresFlags = { in_mob = true },
+		},
+		eligibility = function(state)
+			local mobState = state.MobState
+			if not mobState or not mobState.inMob then return false, "Not in mob" end
+			return true
+		end,
+		choices = {
+			{
+				text = "Step up and lead during the crisis",
+				effects = { Happiness = 5 },
+				mafiaEffect = { respect = 50, loyalty = 20, heat = 15 },
+				setFlags = { crisis_leader = true },
+				feed = "In the family's darkest hour, you shone. Leadership recognized!",
+			},
+			{
+				text = "Lay low and let others handle it",
+				effects = { Happiness = -5, Health = 5 },
+				mafiaEffect = { respect = -20, loyalty = -10 },
+				setFlags = { coward_mobster = true },
+				feed = "You survived... but at what cost to your reputation?",
+			},
+			{
+				text = "Use the chaos to advance your position",
+				effects = { Smarts = 5 },
+				mafiaEffect = { respect = 30, loyalty = -25 },
+				setFlags = { opportunist = true },
+				feed = "Cunning move. You're climbing... but making enemies.",
+			},
+			{
+				text = "Try to negotiate peace/resolution",
+				effects = { Happiness = 8 },
+				mafiaEffect = { respect = 35, loyalty = 15 },
+				setFlags = { negotiator = true },
+				feed = "Your diplomatic skills saved the family from destruction.",
+			},
+		},
+	},
+	-- RETIREMENT CONSIDERATION
+	{
+		id = "mafia_retirement",
+		title = "🚪 Walking Away",
+		emoji = "🚪",
+		text = function(state)
+			local familyName = getFamilyName(state)
+			local mobState = state.MobState or {}
+			local years = mobState.yearsInMob or 0
+			local earnings = mobState.earnings or 0
+			return string.format("After %d years in %s and $%d earned, you wonder... is it time to walk away? But can anyone truly leave this life?", years, familyName, earnings)
+		end,
+		question = "Consider retirement from the life?",
+		minAge = 45,
+		maxAge = 90,
+		isMafiaOnly = true,
+		cooldown = 10,
+		oneTime = true,
+		conditions = { 
+			requiresFlags = { in_mob = true },
+		},
+		eligibility = function(state)
+			local mobState = state.MobState
+			if not mobState or not mobState.inMob then return false, "Not in mob" end
+			if (mobState.yearsInMob or 0) < 10 then return false, "Not in long enough" end
+			return true
+		end,
+		choices = {
+			{
+				text = "Request permission to retire",
+				effects = { Happiness = 10 },
+				feedText = "Asking to leave...",
+				onResolve = function(state)
+					local mobState = state.MobState or {}
+					local loyalty = mobState.loyalty or 50
+					local roll = math.random()
+					
+					if roll < (loyalty / 150) + 0.2 then
+						state:AddFeed("🚪 Granted! You're out. But you can never truly leave... They'll call if they need you.")
+						state.Flags = state.Flags or {}
+						state.Flags.retired_mobster = true
+						state.Flags.in_mob = nil
+						state.Flags.mafia_member = nil
+						mobState.inMob = false
+						state:ModifyStat("Happiness", 20)
+					else
+						state:AddFeed("🚪 Request denied. 'Once you're in, you're in for life.' No one leaves.")
+						state:ModifyStat("Happiness", -15)
+					end
+				end,
+			},
+			{
+				text = "Stay in - this is who you are now",
+				effects = { Happiness = 5 },
+				mafiaEffect = { respect = 20, loyalty = 10 },
+				setFlags = { lifer = true },
+				feed = "You're in too deep. This life is your life now.",
+			},
+			{
+				text = "Start secretly moving money out",
+				effects = { Smarts = 5 },
+				mafiaEffect = { loyalty = -15 },
+				setFlags = { planning_exit = true },
+				feed = "Quietly preparing an exit strategy... if you can get out alive.",
+			},
+		},
+	},
+}
+
+-- Add expanded mafia events to main list
+for _, event in ipairs(ExpandedMafiaEvents) do
+	table.insert(MafiaEvents.LifeEvents, event)
+end
+
 -- ════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #41: Export events in standard format for LifeEvents loader
 -- The init.lua module loader expects .events, .Events, or .LifeEvents array

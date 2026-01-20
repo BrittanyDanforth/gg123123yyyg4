@@ -1916,20 +1916,27 @@ Adult.events = {
 			state.Flags.married = nil
 			state.Flags.engaged = nil
 			state.Flags.has_partner = nil
+			state.Flags.has_spouse = nil
 			state.Flags.dating = nil
 			state.Flags.committed_relationship = nil
 			state.Flags.lives_with_partner = nil
-			-- CRITICAL FIX: Save ex-spouse data BEFORE clearing partner!
-			if state.Relationships and state.Relationships.partner then
-				-- Copy partner to ex_spouse for future reference
-				state.Relationships.ex_spouse = state.Relationships.partner
-				state.Relationships.ex_spouse.divorceAge = state.Age
-				state.Relationships.ex_spouse.divorceYear = state.Year
-				state.Relationships.ex = state.Relationships.partner -- Also set as general ex
-				state.Relationships.last_ex = state.Relationships.partner
-			end
-			-- Clear the partner relationship
+			
+			-- CRITICAL FIX: Check BOTH spouse AND partner (spouse is set after marriage!)
 			if state.Relationships then
+				-- Try spouse first (after marriage, partner becomes spouse)
+				local spouseData = state.Relationships.spouse or state.Relationships.partner
+				
+				if spouseData then
+					-- Copy to ex_spouse for future reference
+					state.Relationships.ex_spouse = spouseData
+					state.Relationships.ex_spouse.divorceAge = state.Age
+					state.Relationships.ex_spouse.divorceYear = state.Year
+					state.Relationships.ex = spouseData -- Also set as general ex
+					state.Relationships.last_ex = spouseData
+				end
+				
+				-- Clear BOTH spouse and partner references
+				state.Relationships.spouse = nil
 				state.Relationships.partner = nil
 			end
 		end,
@@ -1981,7 +1988,28 @@ Adult.events = {
 		id = "parent_passes_away",
 		title = "Losing a Parent",
 		emoji = "💔",
-		text = "You've received devastating news. One of your parents has passed away.",
+		-- CRITICAL FIX: Dynamic text based on which parent is dying
+		-- User complaint: "it says both parents gone now. when only 1 passed"
+		text = function(state)
+			local flags = state.Flags or {}
+			-- Check if this is first or second parent
+			if flags.lost_first_parent or flags.mother_deceased or flags.father_deceased then
+				-- Second parent - say which one
+				if flags.mother_deceased then
+					return "You've received devastating news. Your father has passed away. He's gone to join your mother."
+				elseif flags.father_deceased then
+					return "You've received devastating news. Your mother has passed away. She's gone to join your father."
+				else
+					return "You've received devastating news. Your remaining parent has passed away."
+				end
+			else
+				-- First parent - random which one
+				local parentType = math.random(1, 2) == 1 and "mother" or "father"
+				-- Store which parent for later
+				state._pending_parent_death = parentType
+				return "You've received devastating news. Your " .. parentType .. " has passed away."
+			end
+		end,
 		question = "You have to say goodbye...",
 		minAge = 40, maxAge = 80,
 		baseChance = 0.40,
@@ -2032,28 +2060,72 @@ Adult.events = {
 			{
 				text = "Be there for the funeral",
 				effects = { Happiness = -25, Health = -5 },
-				setFlags = { lost_parent = true, grieving = true },
+				setFlags = { grieving = true, recently_bereaved = true },
 				feedText = "💔 Your parent is gone. You'll never forget them.",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
-					-- Check if this is second parent loss
-					if state.Flags.lost_parent then
+					-- CRITICAL FIX: Check if we already lost a parent BEFORE this event
+					local alreadyLostOne = state.Flags.lost_first_parent or state.Flags.mother_deceased or state.Flags.father_deceased
+					
+					-- Track which parent died
+					local parentType = state._pending_parent_death or (math.random(1,2) == 1 and "mother" or "father")
+					
+					if alreadyLostOne then
+						-- This is the SECOND parent death
 						state.Flags.lost_both_parents = true
 						state.Flags.orphan = true
-						state:AddFeed("💔 Both parents gone now. You feel truly alone in the world.")
+						if parentType == "mother" then
+							state.Flags.mother_deceased = true
+						else
+							state.Flags.father_deceased = true
+						end
+						state:AddFeed("💔 Now both of your parents are gone. You're truly on your own.")
+					else
+						-- This is the FIRST parent death
+						state.Flags.lost_first_parent = true
+						state.Flags.lost_parent = true
+						if parentType == "mother" then
+							state.Flags.mother_deceased = true
+							state:AddFeed("💔 Your mother has passed away. Your father remains.")
+						else
+							state.Flags.father_deceased = true
+							state:AddFeed("💔 Your father has passed away. Your mother remains.")
+						end
 					end
+					state._pending_parent_death = nil
 				end,
 			},
 			{
 				text = "Celebrate their life",
 				effects = { Happiness = -15, Health = -2, Smarts = 3 },
-				setFlags = { lost_parent = true },
+				setFlags = { recently_bereaved = true },
 				feedText = "💔 Gone but never forgotten. Their memory lives on in you.",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
-					if state.Flags.lost_parent then
+					local alreadyLostOne = state.Flags.lost_first_parent or state.Flags.mother_deceased or state.Flags.father_deceased
+					local parentType = state._pending_parent_death or (math.random(1,2) == 1 and "mother" or "father")
+					
+					if alreadyLostOne then
 						state.Flags.lost_both_parents = true
+						state.Flags.orphan = true
+						if parentType == "mother" then
+							state.Flags.mother_deceased = true
+						else
+							state.Flags.father_deceased = true
+						end
+						state:AddFeed("💔 With your remaining parent's passing, you're now alone in the world.")
+					else
+						state.Flags.lost_first_parent = true
+						state.Flags.lost_parent = true
+						if parentType == "mother" then
+							state.Flags.mother_deceased = true
+							state:AddFeed("💔 You celebrated your mother's life. Your father was there with you.")
+						else
+							state.Flags.father_deceased = true
+							state:AddFeed("💔 You celebrated your father's life. Your mother was there with you.")
+						end
 					end
+					state._pending_parent_death = nil
 				end,
 			},
 		},
@@ -5001,8 +5073,29 @@ Adult.events = {
 		cooldown = 5,
 		category = "career",
 		tags = { "career", "office", "drama" },
+		-- CRITICAL FIX: Only trigger for OFFICE jobs, not military/medical/service/etc.
+		requiresJobCategory = { "office", "tech", "finance", "management", "executive", "business" },
 		requiresAnyFlags = { employed = true, has_job = true, career_started = true },
-		blockedByFlags = { self_employed = true, freelancer = true },
+		blockedByFlags = { self_employed = true, freelancer = true, is_military = true, in_military = true },
+		-- CRITICAL FIX: Eligibility check to exclude military, medical, police, fire, service jobs
+		eligibility = function(state)
+			if not state.CurrentJob then return false, "Need an office job" end
+			local jobId = (state.CurrentJob.id or ""):lower()
+			local jobCat = (state.CurrentJob.category or ""):lower()
+			-- Block for non-office careers
+			if jobCat == "military" or jobCat == "medical" or jobCat == "police" or jobCat == "fire" 
+				or jobCat == "service" or jobCat == "trades" or jobCat == "creative" 
+				or jobCat == "entertainment" or jobCat == "sports" then
+				return false, "Not an office job"
+			end
+			if jobId:find("military") or jobId:find("soldier") or jobId:find("enlisted") 
+				or jobId:find("sergeant") or jobId:find("lieutenant") or jobId:find("captain")
+				or jobId:find("general") or jobId:find("admiral") or jobId:find("doctor")
+				or jobId:find("nurse") or jobId:find("police") or jobId:find("fire") then
+				return false, "Not an office job"
+			end
+			return true
+		end,
 		
 		choices = {
 			{

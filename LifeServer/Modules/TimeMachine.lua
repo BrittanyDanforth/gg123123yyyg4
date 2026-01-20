@@ -308,11 +308,22 @@ TimeMachine.TemporaryFlags = {
 	"grieving",
 }
 
--- Flags that should persist even after time travel (achievements, etc.)
+-- Flags that should persist even after time travel (achievements, career identity, etc.)
+-- CRITICAL FIX: Expanded list to preserve career knowledge!
 TimeMachine.PersistentFlags = {
 	"time_traveled", "uses_time_machine",
-	-- Keep identity flags
+	-- Identity flags
 	"male", "female",
+	-- Gamepass flags (CRITICAL - must always persist!)
+	"royalty_gamepass", "mafia_gamepass", "celebrity_gamepass", "god_mode_gamepass", 
+	"time_machine_gamepass", "bitizen",
+	-- Career identity flags
+	"plays_basketball", "plays_football", "varsity_athlete", "pro_athlete",
+	"is_royalty", "born_royal", "in_mob", "made_man",
+	"is_doctor", "is_lawyer", "is_military", "is_police",
+	-- Achievement flags (permanent)
+	"championship_winner", "hall_of_famer", "oscar_winner", "grammy_winner",
+	"nba_champion", "nfl_champion", "super_bowl_champion",
 }
 
 function TimeMachine.prepareStateForTimeTravel(state, targetAge)
@@ -490,16 +501,32 @@ function TimeMachine.buildPartialResetState(currentState, targetAge)
 	
 	-- Clear assets purchased after target age
 	-- (simplified: scale down assets)
+	-- CRITICAL FIX: Use correct capitalization (Properties/Vehicles not properties/vehicles)
 	if currentState.Assets then
 		newState.Assets = {
-			properties = {},
-			vehicles = {},
+			Properties = {},
+			Vehicles = {},
+			Items = {},
+			Investments = {},
+			Crypto = {},
+			Businesses = {},
 		}
 		-- Keep some properties if adult
-		if targetAge >= 25 and currentState.Assets.properties then
-			for i, prop in ipairs(currentState.Assets.properties) do
+		-- CRITICAL FIX: Check both capitalizations for backwards compatibility
+		local props = currentState.Assets.Properties or currentState.Assets.properties or {}
+		if targetAge >= 25 and #props > 0 then
+			for i, prop in ipairs(props) do
 				if i <= 1 then -- Keep first property
-					table.insert(newState.Assets.properties, prop)
+					table.insert(newState.Assets.Properties, prop)
+				end
+			end
+		end
+		-- CRITICAL FIX: Also preserve some vehicles if adult
+		local vehicles = currentState.Assets.Vehicles or currentState.Assets.vehicles or {}
+		if targetAge >= 18 and #vehicles > 0 then
+			for i, vehicle in ipairs(vehicles) do
+				if i <= 1 then -- Keep first vehicle
+					table.insert(newState.Assets.Vehicles, vehicle)
 				end
 			end
 		end
@@ -512,10 +539,58 @@ function TimeMachine.buildPartialResetState(currentState, targetAge)
 		times_time_traveled = (currentState.Flags and currentState.Flags.times_time_traveled or 0) + 1,
 	}
 	
-	-- Preserve gender flags
+	-- CRITICAL FIX: Preserve important flags when time traveling!
+	-- BUG: "ensure when I die and revive or go back in time stuff works the same"
+	-- Career, identity, and achievement flags were being WIPED on time travel!
 	if currentState.Flags then
+		-- Gender flags
 		if currentState.Flags.male then newState.Flags.male = true end
 		if currentState.Flags.female then newState.Flags.female = true end
+		
+		-- CAREER FLAGS - Must preserve to maintain career knowledge!
+		local careerFlagsToPreserve = {
+			-- Sports career flags
+			"plays_basketball", "plays_football", "varsity_athlete", "varsity_basketball", "varsity_football",
+			"college_basketball", "college_football", "basketball_prodigy", "football_star",
+			"nba_player", "nba_drafted", "nba_retired", "nfl_player", "nfl_drafted", "nfl_retired",
+			"pro_athlete", "signed_athlete", "star_athlete", "sports_legend", "hall_of_famer",
+			-- Military flags
+			"military_service", "army_veteran", "navy_veteran", "air_force_veteran", "military_retired",
+			"special_forces", "combat_veteran", "war_veteran", "wounded_in_action",
+			-- Royalty flags (identity)
+			"is_royalty", "born_royal", "royal_birth", "royal_family", "in_line_of_succession",
+			-- Mafia flags
+			"in_mob", "made_man", "mob_associate", "crime_boss",
+			-- Celebrity/Fame flags
+			"famous", "celebrity", "fame_career", "influencer", "content_creator", "streamer",
+			-- Education flags
+			"high_school_graduate", "college_graduate", "phd", "medical_degree", "law_degree",
+			-- Other important career identifiers
+			"is_doctor", "is_lawyer", "is_teacher", "is_police", "is_military", "is_criminal",
+			"entrepreneur", "business_owner", "retired",
+			-- Achievement flags (should never be lost)
+			"championship_winner", "nba_champion", "nfl_champion", "super_bowl_champion",
+			"oscar_winner", "grammy_winner", "nobel_prize",
+		}
+		
+		for _, flagName in ipairs(careerFlagsToPreserve) do
+			if currentState.Flags[flagName] then
+				newState.Flags[flagName] = currentState.Flags[flagName]
+			end
+		end
+		
+		-- Preserve gamepass ownership flags
+		if currentState.Flags.royalty_gamepass then newState.Flags.royalty_gamepass = true end
+		if currentState.Flags.mafia_gamepass then newState.Flags.mafia_gamepass = true end
+		if currentState.Flags.celebrity_gamepass then newState.Flags.celebrity_gamepass = true end
+		if currentState.Flags.god_mode_gamepass then newState.Flags.god_mode_gamepass = true end
+		if currentState.Flags.time_machine_gamepass then newState.Flags.time_machine_gamepass = true end
+		if currentState.Flags.bitizen then newState.Flags.bitizen = true end
+	end
+	
+	-- CRITICAL FIX: Preserve CurrentJob if traveling back to adult age
+	if targetAge >= 18 and currentState.CurrentJob then
+		newState.CurrentJob = currentState.CurrentJob
 	end
 	
 	return newState

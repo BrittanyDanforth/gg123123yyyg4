@@ -2157,21 +2157,34 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 	-- User complaint: "sell value showing wrong amounts"
 	-- The issue was using item.price (purchase) instead of item.value (current)
 	-- Also account for resaleModifier (different assets depreciate differently)
+	-- CRITICAL FIX #ROYAL-PALACE: Royal Palace and Royal Estates should show "Priceless"
+	-- not "$0" since they can't be sold and have no monetary value
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local currentValue = item.value or item.price or 0
 	local resaleModifier = item.resaleModifier or 0.70  -- Default 70% of value
 	local sellPrice = math.floor(currentValue * resaleModifier)
+	
+	-- CRITICAL FIX: Check if this is a royal property (unsellable)
+	local isRoyalProperty = item.id == "royal_palace" or 
+		string.find(string.lower(item.name or ""), "royal palace") or
+		string.find(string.lower(item.name or ""), "royal estate") or
+		string.find(string.lower(item.name or ""), "royal countryside") or
+		string.find(string.lower(item.id or ""), "royal_") or
+		(item.description and string.find(string.lower(item.description), "royal residence"))
+	
+	local isUnsellable = isRoyalProperty or item.unsellable or item.cannotSell
 	
 	-- Log for debugging
 	log("Sell value calculation:", item.name)
 	log("  - item.value:", item.value, "item.price:", item.price)
 	log("  - currentValue:", currentValue, "resaleModifier:", resaleModifier)
 	log("  - sellPrice:", sellPrice)
+	log("  - isRoyalProperty:", isRoyalProperty, "isUnsellable:", isUnsellable)
 	
 	local valueBadge = Instance.new("Frame")
 	valueBadge.Size = UDim2.new(0, IS_TINY_PHONE and 88 or 100, 0, IS_TINY_PHONE and 20 or 22)
 	valueBadge.Position = UDim2.new(0, IS_TINY_PHONE and 68 or 80, 0, IS_TINY_PHONE and 54 or 64)
-	valueBadge.BackgroundColor3 = C.Gray100
+	valueBadge.BackgroundColor3 = isRoyalProperty and Color3.fromRGB(218, 165, 32) or C.Gray100 -- Gold for royal properties
 	valueBadge.ZIndex = 85
 	valueBadge.Parent = card
 	UI.pill(valueBadge)
@@ -2181,14 +2194,53 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 	valueLabel.BackgroundTransparency = 1
 	valueLabel.Font = F.Medium
 	valueLabel.TextSize = IS_TINY_PHONE and 10 or (IS_SMALL_PHONE and 11 or 12)
-	valueLabel.TextColor3 = C.Gray600
-	valueLabel.Text = "💰 Sell: " .. UI.formatMoney(sellPrice)  -- Changed from "Value" to "Sell" for clarity
+	valueLabel.TextColor3 = isRoyalProperty and C.White or C.Gray600
+	-- CRITICAL FIX: Show "Priceless" for royal properties instead of $0
+	if isRoyalProperty then
+		valueLabel.Text = "👑 Priceless"
+	elseif sellPrice <= 0 then
+		valueLabel.Text = "🏠 No Resale"
+	else
+		valueLabel.Text = "💰 Sell: " .. UI.formatMoney(sellPrice)
+	end
 	valueLabel.ZIndex = 86
 	valueLabel.Parent = valueBadge
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- SELL BUTTON (premium with shadow) - CRITICAL UI FIX: Responsive sizing
+	-- CRITICAL FIX: Don't show sell button for unsellable royal properties!
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- CRITICAL FIX: Don't create sell button for royal/unsellable properties
+	if isUnsellable then
+		-- Show "Visit" button for royal properties instead
+		local visitBtnW = IS_TINY_PHONE and 65 or (IS_SMALL_PHONE and 72 or 80)
+		local visitBtnH = IS_TINY_PHONE and 40 or (IS_SMALL_PHONE and 45 or 50)
+		
+		local visitBtn = Instance.new("TextButton")
+		visitBtn.Name = "VisitBtn"
+		visitBtn.Size = UDim2.new(0, visitBtnW, 0, visitBtnH)
+		visitBtn.AnchorPoint = Vector2.new(1, 0.5)
+		visitBtn.Position = UDim2.new(1, IS_TINY_PHONE and -4 or -8, 0.5, 0)
+		visitBtn.BackgroundColor3 = Color3.fromRGB(218, 165, 32) -- Royal gold
+		visitBtn.Font = F.Button
+		visitBtn.TextSize = IS_TINY_PHONE and 12 or (IS_SMALL_PHONE and 13 or 14)
+		visitBtn.TextColor3 = C.White
+		visitBtn.Text = "🏰 Visit"
+		visitBtn.AutoButtonColor = true
+		visitBtn.ZIndex = 95
+		visitBtn.Parent = card
+		UI.corner(visitBtn, 12)
+		
+		visitBtn.MouseButton1Click:Connect(function()
+			-- Just show a message for now - could add visit functionality later
+			if self.showResult then
+				self:showResult(true, "You are at your royal residence! 👑", "🏰")
+			end
+		end)
+		
+		return -- Don't create sell button
+	end
 	
 	local sellBtnW = IS_TINY_PHONE and 65 or (IS_SMALL_PHONE and 72 or 80)
 	local sellBtnH = IS_TINY_PHONE and 40 or (IS_SMALL_PHONE and 45 or 50)

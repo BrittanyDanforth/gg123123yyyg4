@@ -597,9 +597,21 @@ AthleteCareerEvents.events = {
 		baseChance = 0.35,
 		cooldown = 5,
 		oneTime = true,
+		-- CRITICAL FIX: Stricter eligibility - must have ACTUALLY been a pro athlete!
+		-- BUG: "says youve been selected for hall of fame but im not even an athlete!!"
+		-- OLD: Just checked retired_athlete OR champion_athlete
+		-- NEW: Must have signed_athlete/pro_athlete flag AND (retired OR champion)
 		eligibility = function(state)
-			return (state.Flags and state.Flags.retired_athlete) or 
-				   (state.Flags and state.Flags.champion_athlete)
+			if not state or not state.Flags then return false end
+			local f = state.Flags
+			-- Must have proof they were actually a professional athlete
+			local wasProAthlete = f.signed_athlete or f.pro_athlete or 
+				f.nfl_player or f.nba_player or f.mma_fighter or f.professional_athlete or
+				f.star_athlete or f.superstar_athlete or f.sports_legend
+			if not wasProAthlete then return false end
+			-- Then check retirement or championship status
+			return f.retired_athlete or f.champion_athlete or f.championship_winner or
+				f.nfl_retired or f.nba_retired or f.retired_racer
 		end,
 		blockedByFlags = { in_prison = true, hall_of_famer = true, banned_athlete = true },
 		

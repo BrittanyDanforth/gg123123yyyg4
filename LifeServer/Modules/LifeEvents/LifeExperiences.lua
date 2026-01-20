@@ -767,6 +767,7 @@ LifeExperiences.events = {
 				feedText = "Eating humble pie...",
 				onResolve = function(state)
 					local roll = math.random()
+					state.Flags = state.Flags or {} -- CRITICAL FIX: Nil check before flag access
 					if roll < 0.4 then
 						state:ModifyStat("Happiness", 8)
 						state.Flags.made_amends = true
@@ -802,6 +803,7 @@ LifeExperiences.events = {
 				eligibility = function(state) return (state.Money or 0) >= 1000, "💸 Need $1,000 to make amends" end,
 				onResolve = function(state)
 					state:ModifyStat("Happiness", 5)
+					state.Flags = state.Flags or {} -- CRITICAL FIX: Nil check before flag access
 					state.Flags.betrayed_friend = nil
 					state:AddFeed("😤 It cost you, but you've made amends. Debt settled.")
 				end,
@@ -864,12 +866,34 @@ LifeExperiences.events = {
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRIME HISTORY CONSEQUENCES
+	-- CRITICAL FIX: Personalized based on actual crimes committed!
+	-- User complaint: "a former victim dont make sense etc... ensure personalized"
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "conseq_criminal_past_haunts",
 		title = "Your Past Catches Up",
 		emoji = "👮",
-		text = "Someone recognized you from your criminal days...",
+		-- CRITICAL FIX: Dynamic text based on actual crimes!
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.murderer or flags.killed_someone then
+				return "Someone has recognized you... They know what you did. The blood on your hands isn't easy to wash off."
+			elseif flags.robbed_bank or flags.bank_robber then
+				return "A face from your heist days has spotted you. The past never stays buried for long."
+			elseif flags.burglar or flags.committed_burglary then
+				return "Someone from one of the homes you broke into has recognized you on the street..."
+			elseif flags.street_dealer or flags.sold_contraband then
+				return "An old customer from your street dealing days has found you. The streets have long memories."
+			elseif flags.assault_conviction or flags.committed_assault then
+				return "Someone you hurt in the past is standing right there. They haven't forgotten."
+			elseif flags.car_thief or flags.stole_car then
+				return "Someone recognizes you as the person who stole their car years ago..."
+			elseif flags.did_prison_time or flags.ex_convict then
+				return "An old inmate from your prison days has spotted you. Prison connections never really go away."
+			else
+				return "Someone from your criminal past has recognized you. Your history is catching up..."
+			end
+		end,
 		question = "What happens?",
 		minAge = 21, maxAge = 80,
 		baseChance = 0.5,
@@ -879,58 +903,135 @@ LifeExperiences.events = {
 		category = "consequence",
 		tags = { "consequence", "crime", "past_actions" },
 		-- Only shows if player has criminal history
-		requiresAnyFlags = { has_criminal_record = true, ex_convict = true, committed_crime = true, went_to_prison = true },
+		requiresAnyFlags = { has_criminal_record = true, ex_convict = true, committed_crime = true, went_to_prison = true, murderer = true, killed_someone = true },
 		
-		choices = {
-			{
-				text = "It's a former victim",
-				effects = {},
-				feedText = "Face to face with the past...",
-			onResolve = function(state)
-				local roll = math.random()
-				if roll < 0.3 then
-					state:ModifyStat("Happiness", -10)
-					state:ModifyStat("Health", -5)
-					state:AddFeed("👮 They attacked you! The confrontation was ugly. You deserved it.")
-				elseif roll < 0.6 then
-					state:ModifyStat("Happiness", -8)
-					state:AddFeed("👮 They called the cops. Old charges reopened. Lawyer fees incoming.")
-					-- CRITICAL FIX: Prevent negative money
-					state.Money = math.max(0, (state.Money or 0) - math.random(2000, 5000))
-				else
-					state:ModifyStat("Happiness", 5)
-					state:AddFeed("👮 They've forgiven you. A weight lifted from your conscience.")
-					state.Flags = state.Flags or {}
-					state.Flags.redeemed = true
-				end
-			end,
-			},
-			{
-				text = "A detective is digging into cold cases",
+		-- CRITICAL FIX: Dynamic choices based on crime type!
+		choices = function(state)
+			local flags = state.Flags or {}
+			local choices = {}
+			
+			-- Personalized options based on crime type
+			if flags.murderer or flags.killed_someone then
+				table.insert(choices, {
+					text = "👤 It's a witness who knows what you did",
+					effects = {},
+					feedText = "Face to face with someone who knows your darkest secret...",
+					onResolve = function(state)
+						local roll = math.random()
+						if roll < 0.3 then
+							state:ModifyStat("Happiness", -15)
+							state:AddFeed("👮 They're going to the police. Your secret may finally come out...")
+							state.Flags.being_investigated = true
+						elseif roll < 0.6 then
+							state:ModifyStat("Happiness", -10)
+							state.Money = math.max(0, (state.Money or 0) - math.random(10000, 50000))
+							state:AddFeed("👮 They demanded hush money. You paid them off to stay quiet.")
+							state.Flags.being_blackmailed = true
+						else
+							state:ModifyStat("Happiness", -5)
+							state:AddFeed("👮 They were too scared to say anything. Your secret is safe... for now.")
+						end
+					end,
+				})
+			elseif flags.robbed_bank or flags.bank_robber or flags.burglar then
+				table.insert(choices, {
+					text = "👤 It's someone from a place you robbed",
+					effects = {},
+					feedText = "Face to face with the past...",
+					onResolve = function(state)
+						local roll = math.random()
+						if roll < 0.4 then
+							state:ModifyStat("Happiness", -10)
+							state:ModifyStat("Health", -5)
+							state:AddFeed("👮 They attacked you! The confrontation was ugly.")
+						elseif roll < 0.7 then
+							state:ModifyStat("Happiness", -8)
+							state:AddFeed("👮 They called the cops. Old robbery case reopened.")
+							state.Money = math.max(0, (state.Money or 0) - math.random(2000, 8000))
+							state.Flags.being_investigated = true
+						else
+							state:ModifyStat("Happiness", 3)
+							state:AddFeed("👮 Years have passed. They've moved on. Lucky.")
+						end
+					end,
+				})
+			else
+				table.insert(choices, {
+					text = "👤 It's someone affected by your crimes",
+					effects = {},
+					feedText = "Face to face with the past...",
+					onResolve = function(state)
+						local roll = math.random()
+						if roll < 0.3 then
+							state:ModifyStat("Happiness", -10)
+							state:ModifyStat("Health", -5)
+							state:AddFeed("👮 They attacked you! The confrontation was ugly.")
+						elseif roll < 0.6 then
+							state:ModifyStat("Happiness", -8)
+							state:AddFeed("👮 They called the cops. Old charges reopened.")
+							state.Money = math.max(0, (state.Money or 0) - math.random(2000, 5000))
+						else
+							state:ModifyStat("Happiness", 5)
+							state:AddFeed("👮 They've forgiven you. A weight lifted from your conscience.")
+							state.Flags.redeemed = true
+						end
+					end,
+				})
+			end
+			
+			-- Always available option
+			table.insert(choices, {
+				text = "🕵️ A detective is investigating cold cases",
 				effects = { Happiness = -5 },
 				feedText = "👮 You're being watched. Old crimes don't always stay buried...",
 				setFlags = { being_investigated = true },
-			},
-			{
-				text = "A former accomplice resurfaces",
-				effects = {},
-				feedText = "Old partner in crime...",
-				onResolve = function(state)
-					local roll = math.random()
-					if roll < 0.4 then
-						state:AddFeed("👮 They want to do 'one more job.' Danger ahead.")
-						state.Flags.recruited_for_crime = true
-					elseif roll < 0.7 then
-						state:ModifyStat("Happiness", -5)
-						state:AddFeed("👮 They're threatening to talk unless you pay up. Blackmail.")
-						state.Flags.being_blackmailed = true
-					else
-						state:ModifyStat("Happiness", 5)
-						state:AddFeed("👮 They just wanted to catch up. Going straight now, like you.")
-					end
-				end,
-			},
-		},
+			})
+			
+			-- Prison-related option if they did time
+			if flags.did_prison_time or flags.ex_convict then
+				table.insert(choices, {
+					text = "🔗 An old cellmate has found you",
+					effects = {},
+					feedText = "Old prison connection...",
+					onResolve = function(state)
+						local roll = math.random()
+						if roll < 0.4 then
+							state:AddFeed("👮 They want to do 'one more job.' Danger ahead.")
+							state.Flags.recruited_for_crime = true
+						elseif roll < 0.7 then
+							state:ModifyStat("Happiness", -5)
+							state:AddFeed("👮 They're threatening to talk unless you pay. Blackmail.")
+							state.Flags.being_blackmailed = true
+						else
+							state:ModifyStat("Happiness", 5)
+							state:AddFeed("👮 They just wanted to catch up. Going straight now.")
+						end
+					end,
+				})
+			else
+				table.insert(choices, {
+					text = "🤝 A former accomplice resurfaces",
+					effects = {},
+					feedText = "Old partner in crime...",
+					onResolve = function(state)
+						local roll = math.random()
+						if roll < 0.4 then
+							state:AddFeed("👮 They want to do 'one more job.' Danger ahead.")
+							state.Flags.recruited_for_crime = true
+						elseif roll < 0.7 then
+							state:ModifyStat("Happiness", -5)
+							state:AddFeed("👮 They're threatening to talk unless you pay up. Blackmail.")
+							state.Flags.being_blackmailed = true
+						else
+							state:ModifyStat("Happiness", 5)
+							state:AddFeed("👮 They just wanted to catch up. Going straight now, like you.")
+						end
+					end,
+				})
+			end
+			
+			return choices
+		end,
 	},
 	
 	{

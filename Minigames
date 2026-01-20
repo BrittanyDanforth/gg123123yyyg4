@@ -528,14 +528,102 @@ function Minigames:createDebateGame()
 				{ text = "You're being paranoid!", correct = false },
 				{ text = "Good, I can't trust you either!", correct = false },
 			}},
-			{ q = "They're crying: You really hurt my feelings!", answers = {
-				{ text = "I'm so sorry, that wasn't my intention", correct = true },
-				{ text = "Stop being so sensitive", correct = false },
-				{ text = "You hurt mine too!", correct = false },
-				{ text = "Here we go again...", correct = false },
-			}},
-		},
-		-- JOB INTERVIEWS
+		{ q = "They're crying: You really hurt my feelings!", answers = {
+			{ text = "I'm so sorry, that wasn't my intention", correct = true },
+			{ text = "Stop being so sensitive", correct = false },
+			{ text = "You hurt mine too!", correct = false },
+			{ text = "Here we go again...", correct = false },
+		}},
+		-- CRITICAL FIX: More explosive argument questions for variety
+		{ q = "They shout: This is the LAST straw!", answers = {
+			{ text = "You're right, we need to fix this together", correct = true },
+			{ text = "Then leave already!", correct = false },
+			{ text = "You always say that!", correct = false },
+			{ text = "Whatever!", correct = false },
+		}},
+		{ q = "They yell: I'm so sick of this!", answers = {
+			{ text = "I understand, let's talk about what's really wrong", correct = true },
+			{ text = "Then do something about it!", correct = false },
+			{ text = "You're sick of everything!", correct = false },
+			{ text = "Same here!", correct = false },
+		}},
+		{ q = "They demand: We need to talk about US right now!", answers = {
+			{ text = "Okay, I'm ready to listen and work on this", correct = true },
+			{ text = "There's nothing to talk about", correct = false },
+			{ text = "Not this again...", correct = false },
+			{ text = "I don't have time for this", correct = false },
+		}},
+	},
+	-- ═══════════════════════════════════════════════════════════════════════════
+	-- CHEATING SCENARIOS - Separate from normal arguments!
+	-- ═══════════════════════════════════════════════════════════════════════════
+	-- When YOU cheated - they're confronting you
+	cheating_you = {
+		{ q = "They say: I know what you did. Is it true?", answers = {
+			{ text = "Yes. I messed up, and I'm sorry.", correct = true },
+			{ text = "You're crazy.", correct = false },
+			{ text = "It's none of your business.", correct = false },
+			{ text = "I'm leaving.", correct = false },
+		}},
+		{ q = "They ask: Why would you do that to us?", answers = {
+			{ text = "There's no excuse. I made a selfish choice.", correct = true },
+			{ text = "Because you drove me to it.", correct = false },
+			{ text = "It wasn't a big deal.", correct = false },
+			{ text = "Stop talking about it.", correct = false },
+		}},
+		{ q = "They cry: How could you betray me like this?", answers = {
+			{ text = "I betrayed your trust and I hate myself for it.", correct = true },
+			{ text = "It just happened!", correct = false },
+			{ text = "You're being dramatic.", correct = false },
+			{ text = "Get over it already.", correct = false },
+		}},
+		{ q = "They demand: Do you even love me anymore?", answers = {
+			{ text = "Yes, I do. I made a terrible mistake.", correct = true },
+			{ text = "I don't know anymore.", correct = false },
+			{ text = "What kind of question is that?", correct = false },
+			{ text = "Does it matter now?", correct = false },
+		}},
+		{ q = "They ask: How long has this been going on?", answers = {
+			{ text = "I'll tell you everything. You deserve the truth.", correct = true },
+			{ text = "Does it really matter?", correct = false },
+			{ text = "I'm not answering that.", correct = false },
+			{ text = "Long enough.", correct = false },
+		}},
+	},
+	-- When THEY cheated - you're confronting them
+	cheating_them = {
+		{ q = "You ask: Tell me the truth. Are you cheating on me?", answers = {
+			{ text = "Stay calm and demand a straight answer.", correct = true },
+			{ text = "Start screaming and insulting them.", correct = false },
+			{ text = "Threaten them immediately.", correct = false },
+			{ text = "Pretend you don't care.", correct = false },
+		}},
+		{ q = "You found proof on their phone. What do you do?", answers = {
+			{ text = "Confront them directly and set a boundary.", correct = true },
+			{ text = "Post it online for everyone to see.", correct = false },
+			{ text = "Destroy their stuff.", correct = false },
+			{ text = "Do nothing and suffer silently.", correct = false },
+		}},
+		{ q = "They deny it despite the evidence. You say:", answers = {
+			{ text = "I have proof. Don't lie to my face.", correct = true },
+			{ text = "You're a disgusting liar!", correct = false },
+			{ text = "Maybe I was wrong...", correct = false },
+			{ text = "I'll make you pay for this!", correct = false },
+		}},
+		{ q = "They finally admit it. What's your response?", answers = {
+			{ text = "At least you told the truth. We need to figure this out.", correct = true },
+			{ text = "Get out of my house!", correct = false },
+			{ text = "I knew it! You're terrible!", correct = false },
+			{ text = "Whatever, I don't even care anymore.", correct = false },
+		}},
+		{ q = "They beg for another chance. You say:", answers = {
+			{ text = "I need time to think about whether I can trust you again.", correct = true },
+			{ text = "Never! We're done forever!", correct = false },
+			{ text = "Fine, but you owe me.", correct = false },
+			{ text = "I'll cheat on you too, see how it feels!", correct = false },
+		}},
+	},
+	-- JOB INTERVIEWS
 		interview = {
 			{ q = "Interviewer: Why should we hire you?", answers = {
 				{ text = "I bring unique skills and dedication to succeed", correct = true },
@@ -1013,6 +1101,11 @@ function Minigames:createDebateGame()
 	self.contextQuestions.exam = self.contextQuestions.school
 	self.contextQuestions.test = self.contextQuestions.school
 	self.contextQuestions.dmv = self.contextQuestions.driving
+	-- CRITICAL FIX: Cheating pool aliases
+	self.contextQuestions.caught_cheating = self.contextQuestions.cheating_you
+	self.contextQuestions.you_cheated = self.contextQuestions.cheating_you
+	self.contextQuestions.partner_cheating = self.contextQuestions.cheating_them
+	self.contextQuestions.they_cheated = self.contextQuestions.cheating_them
 
 	-- Default to general questions for backwards compatibility
 	self.debateQuestions = self.contextQuestions.general
@@ -1037,6 +1130,16 @@ function Minigames:startDebate(callback, options)
 		self.debateStageTitle.Text = "🎤 JOB INTERVIEW"
 	elseif context == "argument" or context == "relationship" then
 		self.debateStageTitle.Text = "💬 HEATED ARGUMENT"
+	-- CRITICAL FIX: Explosive argument titles
+	elseif context == "explosive_argument" or context == "explosive_fight" or context == "fight" 
+		or context == "couple_fight" or context == "partner_fight" or context == "marriage_fight" then
+		self.debateStageTitle.Text = "💥 EXPLOSIVE ARGUMENT"
+	-- CRITICAL FIX: Separate titles for cheating scenarios
+	elseif context == "cheating_you" or context == "caught_cheating" or context == "admitted_cheating" then
+		self.debateStageTitle.Text = "💔 CAUGHT CHEATING"
+	elseif context == "cheating_them" or context == "partner_cheating" or context == "they_cheated" 
+		or context == "caught_them_cheating" or context == "discovered_cheating" then
+		self.debateStageTitle.Text = "💔 CHEATING ACCUSATION"
 	elseif context == "cheating_confrontation" then
 		self.debateStageTitle.Text = "💔 CONFRONTATION"
 	elseif context == "office_confrontation" or context == "office" then
@@ -1096,11 +1199,31 @@ function Minigames:startDebate(callback, options)
 	-- User complaint: "argument minigame has unrelated replies for relationship arguments"
 	local contextMap = {
 		politics = "political", political = "political", president = "political", election = "political",
-		-- RELATIONSHIP ARGUMENTS - all map to "argument" pool which has relationship-focused questions
-		argument = "argument", relationship = "argument", cheating_confrontation = "argument",
+		-- ═══════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: RELATIONSHIP ARGUMENTS - comprehensive mappings!
+		-- User complaint: "explosive argument" showed random unrelated questions
+		-- ═══════════════════════════════════════════════════════════════════════════
+		argument = "argument", relationship = "argument", 
 		relationship_argument = "argument", partner_argument = "argument", spouse_argument = "argument",
 		dating_argument = "argument", boyfriend_argument = "argument", girlfriend_argument = "argument",
 		marriage_argument = "argument", couple_argument = "argument", lover_argument = "argument",
+		-- EXPLOSIVE ARGUMENTS - same pool, just more aliases
+		explosive_argument = "argument", explosive_fight = "argument", fight = "argument",
+		couple_fight = "argument", partner_fight = "argument", spouse_fight = "argument",
+		bf_fight = "argument", gf_fight = "argument", marriage_fight = "argument",
+		relationship_fight = "argument", heated_argument = "argument", big_fight = "argument",
+		-- ═══════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: CHEATING - Separate pools for "you cheated" vs "they cheated"!
+		-- User complaint: cheating questions appearing in normal arguments
+		-- ═══════════════════════════════════════════════════════════════════════════
+		-- When YOU cheated and they're confronting you
+		cheating_you = "cheating_you", caught_cheating = "cheating_you", 
+		admitted_cheating = "cheating_you", cheating_confrontation = "cheating_you",
+		you_cheated = "cheating_you", player_cheated = "cheating_you",
+		-- When THEY cheated and you're confronting them
+		cheating_them = "cheating_them", partner_cheating = "cheating_them",
+		they_cheated = "cheating_them", caught_them_cheating = "cheating_them",
+		spouse_cheating = "cheating_them", discovered_cheating = "cheating_them",
 		-- INTERVIEWS
 		interview = "interview", job = "interview", job_interview = "interview",
 		-- CONFRONTATIONS (non-relationship)
@@ -1142,6 +1265,11 @@ function Minigames:startDebate(callback, options)
 	local questionPool = contextMap[context] or "general"
 	local questions = self.contextQuestions[questionPool] or self.contextQuestions.general
 
+	-- CRITICAL FIX: Warn when falling back to general so we can add missing mappings
+	if not contextMap[context] then
+		warn("[Minigames] ⚠️ Unknown debate context: '" .. tostring(context) .. "' - using general pool. Add this context to contextMap!")
+	end
+	
 	print("[Minigames] Using question pool: " .. questionPool .. " for context: " .. tostring(context))
 
 	for _, q in ipairs(questions) do

@@ -32,6 +32,46 @@ local EventsByCategory = {}
 local LoadedModules = {}
 
 -- ════════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #DYNAMIC-1: Safe Dynamic Field Access Helpers
+-- Many event fields (title, text, category, choices) can be FUNCTIONS that return
+-- dynamic content based on state. These helpers safely resolve them.
+-- ════════════════════════════════════════════════════════════════════════════════════
+
+-- Safely get a string field that might be a function
+-- Returns: string (resolved value or empty string on failure)
+local function safeGetString(value, state)
+	if type(value) == "string" then
+		return value
+	elseif type(value) == "function" then
+		local success, result = pcall(value, state)
+		if success and type(result) == "string" then
+			return result
+		end
+	end
+	return ""
+end
+
+-- Safely get a table field that might be a function (for choices, tags, etc.)
+-- Returns: table (resolved value or empty table on failure)
+local function safeGetTable(value, state)
+	if type(value) == "table" then
+		return value
+	elseif type(value) == "function" then
+		local success, result = pcall(value, state)
+		if success and type(result) == "table" then
+			return result
+		end
+	end
+	return {}
+end
+
+-- Safely get string and lowercase it (for comparisons)
+-- Returns: lowercase string
+local function safeGetLower(value, state)
+	return safeGetString(value, state):lower()
+end
+
+-- ════════════════════════════════════════════════════════════════════════════════════
 -- LIFE STAGES CONFIGURATION
 -- ════════════════════════════════════════════════════════════════════════════════════
 
@@ -78,8 +118,11 @@ local StageCategories = {
 	-- CRITICAL FIX #984: Added "assets" to child so gaming PCs, phones, etc. trigger events!
 	-- CRITICAL FIX: Added "school", "conflict", "academics" categories so school events trigger!
 	-- User complaint: "age 5-18 is basically always the same, no classmate hits you or cheating"
-	-- CRITICAL FIX: Added "career_nba", "career_nfl" for youth sports discovery events (ages 8+)
-	child       = { "childhood", "milestones", "random", "career_racing", "career_nba", "career_nfl", "royalty", "family", "health", "pets", "hobbies", "social", "seasonal", "early_life", "special_moments", "dream", "wish", "assets", "school", "conflict", "academics" },
+	-- CRITICAL FIX #CAREER-CAT-1: REMOVED career_nba, career_nfl from static categories!
+	-- BUG: "says youve been selected for basketball hall of fame! but im not a basketball player!!"
+	-- These career categories are now DYNAMICALLY INJECTED only for players who actually have those careers
+	-- See lines ~3145-3188 for dynamic injection based on player flags
+	child       = { "childhood", "milestones", "random", "career_racing", "royalty", "family", "health", "pets", "hobbies", "social", "seasonal", "early_life", "special_moments", "dream", "wish", "assets", "school", "conflict", "academics" },
 	-- CRITICAL FIX #510: Added career_music for rapper/content creator events!
 	-- Also added career_entertainment for general entertainment careers
 	-- CRITICAL FIX #631: Added career_creative for teen content creators!
@@ -91,16 +134,18 @@ local StageCategories = {
 	-- CRITICAL FIX #983: Added "assets" to teen so sneakers/phones/gaming PCs trigger events!
 	-- CRITICAL FIX #1040: Added "karma", "nostalgia" categories for consequence events!
 	-- CRITICAL FIX: Added "school", "conflict", "academics" for teen school events!
-	-- CRITICAL FIX: Added "career_nba", "career_nfl" for high school varsity and scholarship events
-	teen        = { "teen", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "career_racing", "career_hacker", "career_service", "career_street", "career", "career_music", "career_creative", "career_entertainment", "career_influencer", "career_streaming", "career_gaming", "career_nba", "career_nfl", "royalty", "celebrity", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "dream", "vehicle", "property", "assets", "school", "conflict", "academics" },
-	-- CRITICAL FIX: Added "career_nba", "career_nfl" for college/draft/pro sports events
-	young_adult = { "adult", "teen", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_nba", "career_nfl", "career_intelligence", "career_mafia", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property" },
-	-- CRITICAL FIX: Added "career_nba", "career_nfl" for pro career events
-	adult       = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_nba", "career_nfl", "career_intelligence", "career_mafia", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property" },
-	-- CRITICAL FIX: Added "career_nba", "career_nfl" for retirement events
-	middle_age  = { "adult", "senior", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_nba", "career_nfl", "career_intelligence", "career_mafia", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property" },
-	-- CRITICAL FIX: Added "career_nba", "career_nfl" for hall of fame/jersey retirement events
-	senior      = { "adult", "senior", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime_path", "homeless", "career_racing", "career", "career_music", "career_entertainment", "career_acting", "career_sports", "career_nba", "career_nfl", "career_education", "career_science", "assets", "royalty", "celebrity", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property" },
+	-- CRITICAL FIX #CAREER-CAT-2: REMOVED career_nba, career_nfl - dynamically injected only for actual players
+	teen        = { "teen", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "career_racing", "career_hacker", "career_service", "career_street", "career", "career_music", "career_creative", "career_entertainment", "career_influencer", "career_streaming", "career_gaming", "royalty", "celebrity", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "dream", "vehicle", "property", "assets", "school", "conflict", "academics", "double_life" },
+	-- CRITICAL FIX #CAREER-CAT-3: REMOVED career_nba, career_nfl - dynamically injected only for actual players
+	young_adult = { "adult", "teen", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
+	-- CRITICAL FIX #CAREER-CAT-4: REMOVED career_nba, career_nfl - dynamically injected only for actual players
+	adult       = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
+	-- CRITICAL FIX #CAREER-CAT-5: REMOVED career_nba, career_nfl - dynamically injected only for actual players
+	middle_age  = { "adult", "senior", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
+	-- CRITICAL FIX #CAREER-CAT-6: REMOVED career_nba, career_nfl - dynamically injected only for actual players
+	-- NOTE: NBA/NFL Hall of Fame and Jersey Retirement events are ONLY for retired NBA/NFL players!
+	-- The dynamic injection at lines ~3145-3188 adds career_nba/career_nfl based on player flags
+	senior      = { "adult", "senior", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime_path", "homeless", "career_racing", "career", "career_music", "career_entertainment", "career_acting", "career_sports", "career_education", "career_science", "assets", "royalty", "celebrity", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
 }
 
 function LifeEvents.getLifeStage(age)
@@ -410,6 +455,15 @@ function LifeEvents.init()
 		-- User request: "ENSURE U CAN GO HOMELESS AND EXPAND EXISTING STUFF"
 		-- ══════════════════════════════════════════════════════════════════════════════
 		{ name = "HomelessEvents", category = "homeless" },  -- 25+ homeless life events
+		
+		-- ══════════════════════════════════════════════════════════════════════════════
+		-- 🔥 UPDATE 2.0: DOUBLE LIVES & MISSIONS - THE BIGGEST EXPANSION EVER! 🔥
+		-- 22,000+ players interested! Secret identities, underground roles, missions
+		-- Corporate Spy, Informant, Vigilante, Fixer, Whistleblower, Double Agent
+		-- Your career now shapes your money, status, and hidden opportunities
+		-- ══════════════════════════════════════════════════════════════════════════════
+		{ name = "DoubleLivesEvents", category = "career" },          -- 18 double life/secret identity events (spy, informant, vigilante, fixer, whistleblower missions)
+		{ name = "CareerExpansionEvents", category = "career" },      -- 23 career expansion events (MBA, CEO, setbacks, comebacks, pivots)
 	}
 	
 	local totalEvents = 0
@@ -630,10 +684,11 @@ local function canEventTrigger(event, state)
 	local isIncarcerated = state.InJail or flags.in_prison or flags.incarcerated
 	
 	if isIncarcerated then
+		-- CRITICAL FIX #DYNAMIC-2: Use safe helpers - event fields can be functions!
 		-- Check if this is a prison-specific event (allowed while incarcerated)
-		local eventId = (event.id or ""):lower()
-		local eventCategory = (event.category or ""):lower()
-		local eventTitle = (event.title or ""):lower()
+		local eventId = safeGetLower(event.id, state)
+		local eventCategory = safeGetLower(event.category, state)
+		local eventTitle = safeGetLower(event.title, state)
 		
 		-- Events explicitly marked as prison events are allowed
 		if event.isPrisonEvent or event.allowInPrison then
@@ -980,6 +1035,13 @@ local function canEventTrigger(event, state)
 				-- Everyday mundane (royals have staff for this)
 				"grocery_shopping", "laundromat", "doing_laundry", "cooking_dinner",
 				"cleaning_house", "mowing_lawn", "taking_trash", "diy_repair",
+				-- CRITICAL FIX #ROYAL-11: More commoner events that royalty shouldn't see
+				-- Milestone moving out (royalty lives in palace)
+				"milestone_moving_out", "young_adult_move_out", "young_adult_first_apartment",
+				-- Regular teen/young adult experiences
+				"teen_first_job_offer", "teen_car_purchase_dream", "teen_part_time",
+				-- College financial struggles (royalty has treasury-funded education)
+				"college_financial_aid", "fafsa", "college_loans", "work_study",
 			}
 			
 			-- ═══════════════════════════════════════════════════════════════════════════════
@@ -1720,9 +1782,10 @@ local function canEventTrigger(event, state)
 	-- CRITICAL FIX #QUIT-1: Events in career categories AUTOMATICALLY require a job
 	-- User complaint: "WHEN I QUIT IM STILL GETTING THE CARDS FOR JOBS I QUIT"
 	-- Events with category starting with "career_" should not trigger without a job
-	local eventCategory = (event.category or event._category or ""):lower()
-	local eventId = (event.id or ""):lower()
-	local eventTitle = (event.title or ""):lower()
+	-- CRITICAL FIX #DYNAMIC-3: Use safe helpers - these fields CAN be functions!
+	local eventCategory = safeGetLower(event.category or event._category, state)
+	local eventId = safeGetLower(event.id, state)
+	local eventTitle = safeGetLower(event.title, state)
 	
 	-- CRITICAL FIX #QUIT-2: MUCH more comprehensive career event detection
 	-- Check if this is a career-related event that should require a job
@@ -2224,7 +2287,9 @@ local AgeMilestoneEvents = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	[0] = { 
 		-- Birth & first moments - 25+ options!
-		"royal_birth_announcement", "baby_first_smile", "baby_first_laugh", "newborn_checkup", 
+		-- CRITICAL FIX #ROYAL-STAGE-0: Royal events FIRST for ages 0!
+		"royal_birth_announcement", "royal_christening", "royal_nursery_life",
+		"baby_first_smile", "baby_first_laugh", "newborn_checkup", 
 		"first_photo", "naming_ceremony", "baby_personality_emerging", "baby_doctor_visit",
 		"baby_sleep_schedule", "baby_crawling", "baby_first_word", "baby_first_steps",
 		"baby_secret_power", "baby_celebrity_encounter", "baby_discovered_talent",
@@ -2234,6 +2299,8 @@ local AgeMilestoneEvents = {
 	},
 	[1] = { 
 		-- Age 1: Walking, talking, exploring - 30+ options!
+		-- CRITICAL FIX #ROYAL-STAGE-1: Royal events for age 1!
+		"royal_first_steps", "royal_potty_training", "royal_nursery_life",
 		"royal_christening", "first_words", "first_steps", "baby_first_food", "baby_teething_pain", 
 		"first_birthday", "walk_talk_milestone", "baby_discovered_talent", "baby_laugh_attack",
 		"baby_sibling_arrival", "baby_doctor_visit", "baby_sleep_schedule", "baby_crawling",
@@ -2246,6 +2313,8 @@ local AgeMilestoneEvents = {
 	},
 	[2] = { 
 		-- Age 2: Terrible twos, independence - 40+ options!
+		-- CRITICAL FIX #ROYAL-STAGE-2: Royal events for age 2!
+		"royal_potty_training", "royal_toddler_tantrum",
 		"toddler_potty_training", "toddler_tantrum", "toddler_language_explosion", "terrible_twos", 
 		"playground_adventure", "toddler_art_masterpiece", "toddler_big_choice", "toddler_picky_eater",
 		"toddler_favorite_toy", "toddler_separation_anxiety", "toddler_first_haircut", "toddler_potty_milestone",
@@ -2259,6 +2328,8 @@ local AgeMilestoneEvents = {
 	},
 	[3] = { 
 		-- Age 3: Preschool prep, imagination - 40+ options!
+		-- CRITICAL FIX #ROYAL-STAGE-3: Royal events for age 3!
+		"royal_learning_to_read", "royal_palace_exploration", "royal_toddler_tantrum",
 		"first_public_appearance", "preschool_start", "imaginary_friend", "toddler_fear_dark", 
 		"first_pet_encounter", "bedtime_stories", "princess_prince_phase", "toddler_imaginary_friend",
 		"toddler_sibling_moment", "toddler_learning_shapes", "toddler_playground_slide", "toddler_broken_toy",
@@ -2273,6 +2344,8 @@ local AgeMilestoneEvents = {
 	},
 	[4] = { 
 		-- Age 4: Pre-K, social skills - 40+ options!
+		-- CRITICAL FIX #ROYAL-STAGE-4: Royal events for age 4!
+		"royal_learning_to_read", "royal_palace_exploration", "royal_media_debut",
 		"toddler_curiosity_incident", "toddler_sibling_dynamics", "toddler_picky_eater", "first_playdate", 
 		"learning_colors", "hide_and_seek_champion", "child_superpower_discovery", "preschool_first_day",
 		"toddler_birthday_party", "classmate_birthday", "art_project", "lunchbox_disaster", "snack_time_drama",
@@ -2290,6 +2363,8 @@ local AgeMilestoneEvents = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	[5] = { 
 		-- Age 5: Kindergarten, new world - 45+ options!
+		-- CRITICAL FIX #ROYAL-STAGE-5: Royal events for age 5!
+		"royal_losing_tooth", "royal_first_bike", "royal_media_debut", "royal_palace_exploration",
 		"first_day_kindergarten", "royal_education_choice", "stage_transition_child", "child_reading_discovery", 
 		"lost_first_tooth", "first_homework", "making_friends", "child_adventure_call", "kindergarten_simple",
 		"first_day_anxiety", "losing_tooth", "learned_bike", "school_bully", "class_pet", "playground_accident",
@@ -2304,6 +2379,8 @@ local AgeMilestoneEvents = {
 	},
 	[6] = { 
 		-- Age 6: First grade, friendships - 45+ options!
+		-- CRITICAL FIX #ROYAL-STAGE-6: Royal events for age 6!
+		"royal_losing_tooth", "royal_first_bike", "royal_passion_discovery", "royal_education_choice",
 		"first_day_school", "first_best_friend", "child_show_and_tell", "child_music_lesson", "elementary_adventure", 
 		"learning_to_read", "playground_king", "premium_career_day_dream", "child_adventure_call", "school_lunch",
 		"class_project_partner", "sick_day_school", "homework_struggle", "recess_choices", "new_sibling_adjustment",
@@ -2318,6 +2395,8 @@ local AgeMilestoneEvents = {
 	},
 	[7] = { 
 		-- Age 7: Growing confidence - 45+ options!
+		-- CRITICAL FIX #ROYAL-STAGE-7: Royal events for age 7!
+		"royal_passion_discovery", "royal_first_bike", "royal_charity_visit",
 		"child_playground_adventure", "child_sports_tryout", "sports_talent_discovered", "child_allowance_lesson", 
 		"science_project", "first_crush_maybe", "school_play", "summer_reading", "premium_magic_wish", 
 		"child_superpower_discovery", "discovered_passion", "science_fair", "summer_camp", "pet_encounter",
@@ -2331,6 +2410,8 @@ local AgeMilestoneEvents = {
 	},
 	[8] = { 
 		-- Age 8: Independence growing - 45+ options!
+		-- CRITICAL FIX #ROYAL-STAGE-8: Royal events for age 8!
+		"royal_friends", "royal_charity_visit", "royal_passion_discovery", "royal_pony_lessons",
 		"learning_to_ride_bike", "child_video_games_discovery", "sports_first_competition", "child_summer_camp", 
 		"sleepover_first", "collector_hobby", "tree_climbing", "neighborhood_explorer", "premium_dream_big",
 		"learned_ride_scooter", "childhood_sports_tryout", "childhood_sleepover", "childhood_reading_discovery",
@@ -3571,6 +3652,66 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #MIL-BASE: REGULAR MILITARY PERSONNEL GET MILITARY EVENTS!
+	-- BUG: Only deployed/at-war soldiers were getting military events.
+	-- Regular enlisted soldiers had NO guaranteed military event check!
+	-- FIX: Add 70% chance for ANY military personnel to get military events.
+	-- NEW SOLDIERS (first 3 years): 90% chance to get military events!
+	-- This ensures soldiers get training, PT tests, promotions, barracks life, etc.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Check how long player has been in military
+	local militaryYears = flags.military_years or 0
+	local isNewSoldier = militaryYears < 3 or (not flags.basic_training_complete)
+	
+	-- NEW SOLDIERS get 90% chance, veterans get 70% chance for military events
+	local militaryEventChance = isNewSoldier and 0.90 or 0.70
+	
+	if isMilitary and not isDeployed and not isAtWar and RANDOM_LOCAL:NextNumber() < militaryEventChance then
+		local militaryEvents = EventsByCategory["career_military"] or {}
+		local eligibleMilitaryEvents = {}
+		local priorityEvents = {} -- For high-weight early career events
+		
+		for _, event in ipairs(militaryEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					-- Prioritize high-weight events for new soldiers
+					if event.weight and event.weight >= 80 then
+						table.insert(priorityEvents, event)
+					else
+						table.insert(eligibleMilitaryEvents, event)
+					end
+				end
+			end
+		end
+		
+		-- NEW SOLDIERS: Prioritize basic training and early career events!
+		if isNewSoldier and #priorityEvents > 0 then
+			local chosenEvent = priorityEvents[RANDOM_LOCAL:NextInteger(1, #priorityEvents)]
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			-- Increment military years
+			flags.military_years = (flags.military_years or 0) + 1
+			return selectedEvents -- Priority military event for new soldier
+		end
+		
+		if #eligibleMilitaryEvents > 0 then
+			local chosenEvent = eligibleMilitaryEvents[RANDOM_LOCAL:NextInteger(1, #eligibleMilitaryEvents)]
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			-- Increment military years
+			flags.military_years = (flags.military_years or 0) + 1
+			return selectedEvents -- Military career event for active duty soldier
+		end
+	end
+	
+	-- Track military service years even if no event triggered
+	if isMilitary then
+		flags.military_years = (flags.military_years or 0) + 1
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #NBA-2: NBA players get NBA career events frequently
 	-- When you're in the NBA, your career should be the focus of your life!
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -3697,6 +3838,64 @@ function LifeEvents.buildYearQueue(state, options)
 			table.insert(selectedEvents, chosenEvent)
 			recordEventShown(state, chosenEvent)
 			return selectedEvents
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CAREER-UNIVERSAL: ALL CAREER TYPES GET CAREER-SPECIFIC EVENTS!
+	-- BUG: Only special careers (NBA, NFL, Military, Mafia, etc) had priority boosts.
+	-- Regular careers (medical, police, tech, finance, trades, education, service)
+	-- were getting drowned out by generic Adult events!
+	-- FIX: 40% chance for ANY employed player to get their career-category event.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.CurrentJob and state.CurrentJob.category then
+		local jobCategory = (state.CurrentJob.category or ""):lower()
+		
+		-- Map job categories to event categories
+		local careerEventCategories = {
+			medical = "career_medical",
+			police = "career_police",
+			tech = "career_tech",
+			finance = "career_finance",
+			trades = "career_trades",
+			education = "career_education",
+			service = "career_service",
+			science = "career_science",
+			office = "career_office",
+			creative = "career_creative",
+			racing = "career_racing",
+			hacker = "career_hacker",
+			gaming = "career_gaming",
+			acting = "career_acting",
+			sports = "career_sports",
+			-- Note: military, nba, nfl, mafia, celebrity, rapper handled above
+		}
+		
+		local eventCategoryName = careerEventCategories[jobCategory]
+		
+		-- Skip if already handled by a more specific check above
+		local alreadyHandled = (jobCategory == "military" or jobCategory == "mafia" or 
+							   jobCategory == "celebrity" or jobCategory == "royalty")
+		
+		if eventCategoryName and not alreadyHandled and RANDOM_LOCAL:NextNumber() < 0.40 then
+			local careerEvents = EventsByCategory[eventCategoryName] or {}
+			local eligibleCareerEvents = {}
+			
+			for _, event in ipairs(careerEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleCareerEvents, event)
+					end
+				end
+			end
+			
+			if #eligibleCareerEvents > 0 then
+				local chosenEvent = eligibleCareerEvents[RANDOM_LOCAL:NextInteger(1, #eligibleCareerEvents)]
+				table.insert(selectedEvents, chosenEvent)
+				recordEventShown(state, chosenEvent)
+				return selectedEvents -- Career-specific event for this job category
+			end
 		end
 	end
 
@@ -4820,13 +5019,21 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		return nil
 	end
 	
-	-- CRITICAL FIX #116: Validate choiceIndex is within bounds
-	if type(choiceIndex) ~= "number" or choiceIndex < 1 or choiceIndex > #eventDef.choices then
-		warn("[EventEngine] Invalid choice index:", choiceIndex, "for event:", eventDef.id, "max:", #eventDef.choices)
+	-- CRITICAL FIX #DYNAMIC-4: Resolve dynamic choices (choices can be a function!)
+	-- User error: "attempt to get length of a function value"
+	local resolvedChoices = safeGetTable(eventDef.choices, state)
+	if #resolvedChoices == 0 then
+		warn("[EventEngine] Event has no choices after resolution:", eventDef.id or "unknown")
 		return nil
 	end
 	
-	local choice = eventDef.choices[choiceIndex]
+	-- CRITICAL FIX #116: Validate choiceIndex is within bounds
+	if type(choiceIndex) ~= "number" or choiceIndex < 1 or choiceIndex > #resolvedChoices then
+		warn("[EventEngine] Invalid choice index:", choiceIndex, "for event:", eventDef.id, "max:", #resolvedChoices)
+		return nil
+	end
+	
+	local choice = resolvedChoices[choiceIndex]
 	if not choice then
 		warn("[EventEngine] Choice at index is nil:", choiceIndex)
 		return nil
@@ -4974,12 +5181,13 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 	end
 	
 	-- Initialize outcome
+	-- CRITICAL FIX #DYNAMIC-5: Safely resolve potentially dynamic fields
 	local outcome = {
 		eventId = eventDef.id,
-		eventTitle = eventDef.title,
+		eventTitle = safeGetString(eventDef.title, state),
 		choiceIndex = choiceIndex,
-		choiceText = choice.text,
-		feedText = choice.feedText or choice.feed or choice.text,
+		choiceText = safeGetString(choice.text, state),
+		feedText = safeGetString(choice.feedText or choice.feed or choice.text, state),
 		statChanges = {},
 		flagChanges = {},
 		moneyChange = 0,
@@ -5014,9 +5222,35 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 				state.Money = math.max(0, (state.Money or 0) + choice.successMoney)
 				outcome.moneyChange = choice.successMoney
 			end
-		if choice.successFame then
-			state.Fame = math.min(100, (state.Fame or 0) + choice.successFame) -- CRITICAL FIX: Cap fame at 100
-		end
+			if choice.successFame then
+				state.Fame = math.min(100, (state.Fame or 0) + choice.successFame) -- CRITICAL FIX: Cap fame at 100
+			end
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Handle successEffects for stat changes on success
+			-- User bug: "fame_audition didn't tell me if I got the job"
+			-- Events like fame_audition use successEffects = { Happiness = 20 }
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			if choice.successEffects then
+				for stat, change in pairs(choice.successEffects) do
+					local delta = change
+					if type(change) == "table" then
+						local min = change.min or change[1] or 0
+						local max = change.max or change[2] or 0
+						delta = RANDOM:NextInteger(math.min(min, max), math.max(min, max))
+					end
+					outcome.statChanges[stat] = delta
+					if stat == "Money" or stat == "money" then
+						state.Money = math.max(0, (state.Money or 0) + delta)
+						outcome.moneyChange = (outcome.moneyChange or 0) + delta
+					else
+						state.Stats = state.Stats or {}
+						local current = state.Stats[stat] or state[stat] or 50
+						local newValue = math.clamp(current + delta, 0, 100)
+						state.Stats[stat] = newValue
+						state[stat] = newValue
+					end
+				end
+			end
 			-- CRITICAL FIX #474: Handle successMafiaEffect
 			if choice.successMafiaEffect and state.MobState then
 				local mEffect = choice.successMafiaEffect
@@ -5066,6 +5300,32 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 			end
 			if choice.failFame then
 				state.Fame = math.max(0, (state.Fame or 0) + choice.failFame)
+			end
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Handle failEffects for stat changes on failure
+			-- User bug: "fame_audition didn't tell me if I got the job"
+			-- Events like fame_audition use failEffects = { Happiness = -10 }
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			if choice.failEffects then
+				for stat, change in pairs(choice.failEffects) do
+					local delta = change
+					if type(change) == "table" then
+						local min = change.min or change[1] or 0
+						local max = change.max or change[2] or 0
+						delta = RANDOM:NextInteger(math.min(min, max), math.max(min, max))
+					end
+					outcome.statChanges[stat] = delta
+					if stat == "Money" or stat == "money" then
+						state.Money = math.max(0, (state.Money or 0) + delta)
+						outcome.moneyChange = (outcome.moneyChange or 0) + delta
+					else
+						state.Stats = state.Stats or {}
+						local current = state.Stats[stat] or state[stat] or 50
+						local newValue = math.clamp(current + delta, 0, 100)
+						state.Stats[stat] = newValue
+						state[stat] = newValue
+					end
+				end
 			end
 			-- CRITICAL FIX #475: Handle failMafiaEffect
 			if choice.failMafiaEffect and state.MobState then
