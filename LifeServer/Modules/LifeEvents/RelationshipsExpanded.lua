@@ -40,19 +40,29 @@ RelationshipsExpanded.events = {
 						state.Flags = state.Flags or {}
 						state.Flags.has_partner = true
 						-- AAA FIX: Check if AddRelationship exists before calling
-						if state.AddRelationship then
-							state:AddRelationship("Partner", "romantic", 0.65)
-						else
-							state.Relationships = state.Relationships or {}
-							state.Relationships.partner = {
-								id = "partner_" .. tostring(state.Age or 0),
-								name = "Partner",
-								type = "romantic",
-								relationship = 65,
-								alive = true,
-							}
-						end
-						if state.AddFeed then state:AddFeed("💕 Great connection! You're dating someone new!") end
+						-- CRITICAL FIX: Partner must have gender based on player gender!
+						state.Relationships = state.Relationships or {}
+						local playerGender = (state.Gender or "male"):lower()
+						local partnerIsMale = (playerGender == "female")
+						local names = partnerIsMale 
+							and {"James", "Michael", "David", "Chris", "Ryan", "Alex", "Matt", "Jake", "Tyler"}
+							or {"Sarah", "Jessica", "Emily", "Ashley", "Amanda", "Samantha", "Lauren", "Megan"}
+						local partnerName = names[math.random(1, #names)] or "Someone"
+						state.Relationships.partner = {
+							id = "partner_" .. tostring(state.Age or 0),
+							name = partnerName,
+							type = "romantic",
+							role = partnerIsMale and "Boyfriend" or "Girlfriend",
+							relationship = 65,
+							age = (state.Age or 25) + math.random(-5, 5),
+							gender = partnerIsMale and "male" or "female",
+							alive = true,
+						}
+						state.Flags = state.Flags or {}
+						state.Flags.has_partner = true
+						state.Flags.dating = true
+						if state.ModifyStat then state:ModifyStat("Happiness", 8) end
+						if state.AddFeed then state:AddFeed("💕 Great connection! You're dating " .. partnerName .. "!") end
 					else
 						if state.ModifyStat then state:ModifyStat("Happiness", -2) end
 						if state.AddFeed then state:AddFeed("💕 They never texted back. Oh well.") end
@@ -73,24 +83,29 @@ RelationshipsExpanded.events = {
 					local roll = math.random()
 					local successChance = 0.35 + (looks / 200)
 					if roll < successChance then
-						-- AAA FIX: Nil check for all state methods
-						if state.ModifyStat then state:ModifyStat("Happiness", 10) end
+						-- CRITICAL FIX: Partner must have gender based on player gender!
+						state.Relationships = state.Relationships or {}
+						local playerGender = (state.Gender or "male"):lower()
+						local partnerIsMale = (playerGender == "female")
+						local names = partnerIsMale 
+							and {"Daniel", "Marcus", "Andrew", "Joshua", "Brandon", "Kevin", "Justin", "Eric"}
+							or {"Michelle", "Stephanie", "Christina", "Jennifer", "Elizabeth", "Heather", "Amber"}
+						local partnerName = names[math.random(1, #names)] or "Someone"
+						state.Relationships.partner = {
+							id = "partner_" .. tostring(state.Age or 0),
+							name = partnerName,
+							type = "romantic",
+							role = partnerIsMale and "Boyfriend" or "Girlfriend",
+							relationship = 70,
+							age = (state.Age or 25) + math.random(-5, 5),
+							gender = partnerIsMale and "male" or "female",
+							alive = true,
+						}
 						state.Flags = state.Flags or {}
 						state.Flags.has_partner = true
-						-- AAA FIX: Check if AddRelationship exists before calling
-						if state.AddRelationship then
-							state:AddRelationship("Partner", "romantic", 0.70)
-						else
-							state.Relationships = state.Relationships or {}
-							state.Relationships.partner = {
-								id = "partner_" .. tostring(state.Age or 0),
-								name = "Partner",
-								type = "romantic",
-								relationship = 70,
-								alive = true,
-							}
-						end
-						if state.AddFeed then state:AddFeed("💕 Chemistry! You're now dating!") end
+						state.Flags.dating = true
+						if state.ModifyStat then state:ModifyStat("Happiness", 10) end
+						if state.AddFeed then state:AddFeed("💕 Chemistry! You're now dating " .. partnerName .. "!") end
 					else
 						if state.ModifyStat then state:ModifyStat("Happiness", -3) end
 						if state.AddFeed then state:AddFeed("💕 Awkward interaction. They weren't interested.") end
