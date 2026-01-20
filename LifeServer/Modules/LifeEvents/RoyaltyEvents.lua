@@ -1953,6 +1953,184 @@ RoyaltyEvents.LifeEvents = {
 	},
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ROYAL-PARENTING: Events for royals with children
+	-- Personalized events that trigger when royals have kids
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "royal_child_question",
+		title = "👶 Press Questions About Your Child",
+		emoji = "👶",
+		text = "The press keeps asking about your royal child during an interview. They want to know about their education, upbringing, and future role.",
+		minAge = 25,
+		maxAge = 60,
+		isRoyalOnly = true,
+		cooldown = 4,
+		maxOccurrences = 5,
+		requiresFlags = { royal_parent = true },
+		choices = {
+			{
+				text = "Share proudly - they're doing wonderfully!",
+				effects = { Happiness = 12 },
+				royaltyEffect = { popularity = 15 },
+				feed = "The nation loved hearing about the young royal!",
+			},
+			{
+				text = "Keep it vague - protect their privacy",
+				effects = { Happiness = 5 },
+				royaltyEffect = { popularity = 5 },
+				setFlags = { protective_parent = true },
+				feed = "You skillfully deflected while remaining charming.",
+			},
+			{
+				text = "Change the subject - no comment on family",
+				effects = { Happiness = 2 },
+				royaltyEffect = { popularity = -5 },
+				feed = "The press noted you seemed guarded about your children.",
+			},
+		},
+	},
+	{
+		id = "royal_child_milestone",
+		title = "👑 Your Child's Royal Milestone",
+		emoji = "👑",
+		text = "Your royal child has reached an important milestone! The palace wants to organize a public celebration.",
+		minAge = 25,
+		maxAge = 70,
+		isRoyalOnly = true,
+		cooldown = 5,
+		maxOccurrences = 4,
+		requiresFlags = { royal_parent = true },
+		choices = {
+			{
+				text = "Grand celebration with the nation!",
+				effects = { Happiness = 15 },
+				royaltyEffect = { popularity = 20 },
+				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 500000)
+					if state.AddFeed then
+						state:AddFeed("👑 The celebration was magnificent! The whole country celebrated!")
+					end
+				end,
+			},
+			{
+				text = "Intimate family gathering only",
+				effects = { Happiness = 18 },
+				royaltyEffect = { popularity = 5 },
+				setFlags = { family_focused_royal = true },
+				feed = "A beautiful private moment with your family.",
+			},
+			{
+				text = "Virtual celebration - modern approach",
+				effects = { Happiness = 12 },
+				royaltyEffect = { popularity = 12 },
+				setFlags = { modern_royal = true },
+				feed = "The livestream got millions of views!",
+			},
+		},
+	},
+	{
+		id = "royal_child_school_choice",
+		title = "📚 Choosing Your Child's Education",
+		emoji = "📚",
+		text = "It's time to decide where your royal child will be educated. This decision will shape their future and public image.",
+		minAge = 30,
+		maxAge = 55,
+		isRoyalOnly = true,
+		cooldown = 8,
+		maxOccurrences = 2,
+		requiresFlags = { royal_parent = true },
+		choices = {
+			{
+				text = "Elite private boarding school",
+				effects = { Happiness = 8 },
+				royaltyEffect = { popularity = 10 },
+				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 200000)
+					if state.AddFeed then
+						state:AddFeed("📚 Traditional royal education at the finest institution!")
+					end
+				end,
+			},
+			{
+				text = "Public school - be relatable!",
+				effects = { Happiness = 5 },
+				royaltyEffect = { popularity = 25 },
+				setFlags = { progressive_royal = true },
+				feed = "The public loves your modern approach to parenting!",
+			},
+			{
+				text = "Private tutors at the palace",
+				effects = { Happiness = 10 },
+				royaltyEffect = { popularity = 5 },
+				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 300000)
+					if state.AddFeed then
+						state:AddFeed("📚 The finest tutors in the world for your heir!")
+					end
+				end,
+			},
+		},
+	},
+	{
+		id = "royal_quality_time",
+		title = "👪 Royal Family Time",
+		emoji = "👪",
+		text = "You have a rare free weekend from royal duties. Time to spend quality time with your children!",
+		minAge = 25,
+		maxAge = 60,
+		isRoyalOnly = true,
+		cooldown = 3,
+		maxOccurrences = 10,
+		requiresFlags = { royal_parent = true },
+		choices = {
+			{
+				text = "Private yacht trip 🛥️",
+				effects = { Happiness = 20 },
+				royaltyEffect = { popularity = 0 },
+				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 50000)
+					if state.AddFeed then
+						state:AddFeed("🛥️ Perfect family bonding on the royal yacht!")
+					end
+				end,
+			},
+			{
+				text = "Picnic on palace grounds",
+				effects = { Happiness = 15, Health = 3 },
+				royaltyEffect = { popularity = 5 },
+				feed = "Simple pleasures with your royal family!",
+			},
+			{
+				text = "Visit an amusement park (disguised!)",
+				effects = { Happiness = 18 },
+				royaltyEffect = { popularity = 0 },
+				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 5000)
+					local roll = math.random()
+					if roll < 0.3 then
+						if state.ModifyStat then state:ModifyStat("Happiness", 5) end
+						state.Flags = state.Flags or {}
+						state.Flags.spotted_incognito = true
+						if state.AddFeed then
+							state:AddFeed("🎢 You got recognized but the fans were respectful!")
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed("🎢 Perfect day! Nobody recognized you!")
+						end
+					end
+				end,
+			},
+			{
+				text = "Movie night at the palace cinema",
+				effects = { Happiness = 12 },
+				royaltyEffect = { popularity = 0 },
+				feed = "Cozy family movie night in the private cinema!",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #191: Fixed throne succession spam
 	-- Made oneTime and added proper blocking flags
 	-- CRITICAL FIX #500: This event should NOT set throne_ready = true!
@@ -3337,6 +3515,7 @@ RoyaltyEvents.LifeEvents = {
 	},
 	
 	-- ROYAL INVESTMENT SCANDAL
+	-- CRITICAL FIX: Only triggers if player actually made risky/controversial investments!
 	{
 		id = "investment_scandal",
 		title = "💸 Investment Controversy",
@@ -3345,12 +3524,26 @@ RoyaltyEvents.LifeEvents = {
 		minAge = 25,
 		maxAge = 80,
 		isRoyalOnly = true,
-		cooldown = 3,
+		cooldown = 5,
 		maxOccurrences = 2,
+		-- CRITICAL FIX: Only trigger if player actually made controversial investments!
+		requiresAnyFlags = { 
+			risky_investor = true, 
+			aggressive_investor = true,
+			gambling_habit = true,
+			gambling_loss = true,
+			invested_crypto = true,
+			invested_stocks = true,
+			day_trader = true,
+			high_risk_portfolio = true,
+			speculative_investor = true,
+		},
+		-- Block if already handled this or became ethical investor
+		blockedByFlags = { ethical_investor = true, ethical_investing = true },
 		choices = {
 			{ text = "Divest immediately and apologize", effects = { Happiness = -5 }, royaltyEffect = { popularity = 10 }, setFlags = { ethical_investor = true }, feed = "Your swift action was praised." },
 			{ text = "Defend the investments as legal", effects = { Happiness = 0 }, royaltyEffect = { popularity = -15 }, feed = "Technically legal, but the optics were bad." },
-			{ text = "Create an ethical investment fund", effects = { Happiness = 10, Smarts = 5 }, royaltyEffect = { popularity = 25 }, setFlags = { created_ethical_fund = true }, feed = "You turned controversy into opportunity!" },
+			{ text = "Create an ethical investment fund", effects = { Happiness = 10, Smarts = 5 }, royaltyEffect = { popularity = 25 }, setFlags = { created_ethical_fund = true, ethical_investor = true }, feed = "You turned controversy into opportunity!" },
 			{ text = "Blame your financial advisors", effects = { Happiness = -5 }, royaltyEffect = { popularity = -10 }, setFlags = { blamed_staff = true }, feed = "Passing the buck didn't go over well." },
 		},
 	},
