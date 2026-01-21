@@ -2901,7 +2901,8 @@ function RelationshipsScreen:createPersonCard(parent, person, order, accentColor
 		relLabel.Font = F.Button
 		relLabel.TextSize = IS_TINY_PHONE and 9 or 11
 		relLabel.TextColor3 = relColor:Lerp(C.Black, 0.3)
-		relLabel.Text = string.format("%d%%", math.floor(person.relationship or 50))
+		-- CRITICAL FIX: Clamp relationship display to 0-100% (backend can have negative for enemies)
+		relLabel.Text = string.format("%d%%", math.max(0, math.min(100, math.floor(person.relationship or 50))))
 		relLabel.ZIndex = 86
 		relLabel.Parent = relBadge
 	else

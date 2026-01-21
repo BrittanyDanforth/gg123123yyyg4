@@ -3673,12 +3673,25 @@ local function formatMoney(amount)
 	if not amount or type(amount) ~= "number" then
 		return "$0"
 	end
-	if amount >= 1_000_000 then
+	-- CRITICAL FIX: Show "1B" instead of "1,000M" or "10,000M"
+	-- User review: "make it a billion instead of 10,000m etc"
+	if amount >= 1_000_000_000 then
+		return string.format("$%.1fB", amount / 1_000_000_000)
+	elseif amount >= 1_000_000 then
 		return string.format("$%.1fM", amount / 1_000_000)
 	elseif amount >= 1_000 then
 		return string.format("$%.1fK", amount / 1_000)
 	elseif amount < 0 then
-		return string.format("-$%.0f", math.abs(amount))
+		-- Handle negative amounts for debt display
+		if amount <= -1_000_000_000 then
+			return string.format("-$%.1fB", math.abs(amount) / 1_000_000_000)
+		elseif amount <= -1_000_000 then
+			return string.format("-$%.1fM", math.abs(amount) / 1_000_000)
+		elseif amount <= -1_000 then
+			return string.format("-$%.1fK", math.abs(amount) / 1_000)
+		else
+			return string.format("-$%.0f", math.abs(amount))
+		end
 	else
 		return "$" .. tostring(math.floor(amount + 0.5))
 	end
@@ -4018,6 +4031,10 @@ end
 -- ╚══════════════════════════════════════════════════════════════════════════════╝
 local JobInterviewSystem = {}
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Expanded interview questions for more variety by job TYPE
+-- User review: "interview questions are the same"
+-- ═══════════════════════════════════════════════════════════════════════════════
 JobInterviewSystem.QUESTIONS = {
 	general = {
 		{ 
@@ -4047,6 +4064,24 @@ JobInterviewSystem.QUESTIONS = {
 				{ text = "Growing with the company", modifier = 0.1, feedback = "Safe and professional." },
 			}
 		},
+		{
+			question = "Tell me about yourself.",
+			options = {
+				{ text = "Share relevant work experience and skills", modifier = 0.12, feedback = "Focused and professional!" },
+				{ text = "Talk about hobbies and personal life", modifier = -0.05, feedback = "Keep it professional." },
+				{ text = "Give a brief career summary", modifier = 0.1, feedback = "Concise and to the point." },
+				{ text = "I'm not sure where to start", modifier = -0.15, feedback = "Preparation is key." },
+			}
+		},
+		{
+			question = "Why are you leaving your current job?",
+			options = {
+				{ text = "Looking for new challenges", modifier = 0.12, feedback = "Shows growth mindset!" },
+				{ text = "I hate my boss", modifier = -0.2, feedback = "Never badmouth employers." },
+				{ text = "Career growth opportunity", modifier = 0.1, feedback = "Professional answer." },
+				{ text = "Better pay", modifier = 0, feedback = "Honest but not inspiring." },
+			}
+		},
 	},
 	tech = {
 		{
@@ -4056,6 +4091,24 @@ JobInterviewSystem.QUESTIONS = {
 				{ text = "I learn on the job", modifier = 0, feedback = "Adequate but not impressive." },
 				{ text = "I take online courses regularly", modifier = 0.12, feedback = "Proactive approach!" },
 				{ text = "I don't, I focus on what I know", modifier = -0.15, feedback = "Tech moves fast..." },
+			}
+		},
+		{
+			question = "How do you handle debugging complex issues?",
+			options = {
+				{ text = "Systematic approach with logs and breakpoints", modifier = 0.15, feedback = "Methodical and effective!" },
+				{ text = "Ask teammates for help immediately", modifier = 0, feedback = "Collaboration is good, but try first." },
+				{ text = "Keep trying random things until it works", modifier = -0.15, feedback = "Not a scalable approach." },
+				{ text = "Review documentation and use Google", modifier = 0.1, feedback = "Resourceful!" },
+			}
+		},
+		{
+			question = "Describe a challenging project you've worked on.",
+			options = {
+				{ text = "Built a system that handles millions of requests", modifier = 0.15, feedback = "Impressive scale!" },
+				{ text = "Fixed a critical bug under deadline pressure", modifier = 0.12, feedback = "Shows problem-solving skills." },
+				{ text = "I mostly do simple tasks", modifier = -0.1, feedback = "Not showing initiative." },
+				{ text = "Led a team to deliver a product", modifier = 0.12, feedback = "Leadership experience!" },
 			}
 		},
 	},
@@ -4069,6 +4122,24 @@ JobInterviewSystem.QUESTIONS = {
 				{ text = "I panic internally but appear calm", modifier = 0.05, feedback = "Human but professional." },
 			}
 		},
+		{
+			question = "How do you handle a patient who refuses treatment?",
+			options = {
+				{ text = "Explain risks calmly and respect their decision", modifier = 0.15, feedback = "Patient-centered care!" },
+				{ text = "Try to convince them forcefully", modifier = -0.15, feedback = "Autonomy matters." },
+				{ text = "Document and escalate to supervisor", modifier = 0.1, feedback = "Following protocol." },
+				{ text = "Give up and move on", modifier = -0.1, feedback = "Shows lack of care." },
+			}
+		},
+		{
+			question = "How do you maintain work-life balance in healthcare?",
+			options = {
+				{ text = "Strict boundaries and self-care routines", modifier = 0.12, feedback = "Sustainable approach!" },
+				{ text = "I work until the job is done, always", modifier = 0, feedback = "Dedicated but risky." },
+				{ text = "I struggle with it honestly", modifier = 0.05, feedback = "Honest self-reflection." },
+				{ text = "What's work-life balance?", modifier = -0.1, feedback = "Burnout risk." },
+			}
+		},
 	},
 	finance = {
 		{
@@ -4078,6 +4149,144 @@ JobInterviewSystem.QUESTIONS = {
 				{ text = "Aggressive for maximum returns", modifier = -0.1, feedback = "Too risky for most firms." },
 				{ text = "Balanced based on client goals", modifier = 0.15, feedback = "Perfect answer!" },
 				{ text = "I follow market trends", modifier = 0, feedback = "Reactive, not proactive." },
+			}
+		},
+		{
+			question = "How do you handle confidential financial information?",
+			options = {
+				{ text = "Strict adherence to compliance protocols", modifier = 0.15, feedback = "Exactly right!" },
+				{ text = "Share with trusted colleagues if needed", modifier = -0.1, feedback = "Risky approach." },
+				{ text = "Keep everything on secure systems only", modifier = 0.12, feedback = "Security conscious." },
+				{ text = "What happens at work stays at work", modifier = 0.05, feedback = "Good but vague." },
+			}
+		},
+		{
+			question = "Describe how you analyze financial data.",
+			options = {
+				{ text = "Multiple models and sensitivity analysis", modifier = 0.15, feedback = "Thorough approach!" },
+				{ text = "Gut feeling mostly", modifier = -0.2, feedback = "Not data-driven." },
+				{ text = "Standard industry metrics and benchmarks", modifier = 0.1, feedback = "Solid foundation." },
+				{ text = "I use whatever the team uses", modifier = 0, feedback = "Not showing initiative." },
+			}
+		},
+	},
+	law = {
+		{
+			question = "How do you handle ethical dilemmas in law?",
+			options = {
+				{ text = "Follow the bar association guidelines strictly", modifier = 0.15, feedback = "Ethically sound!" },
+				{ text = "Do whatever the client pays for", modifier = -0.2, feedback = "Ethics matter." },
+				{ text = "Consult with senior partners", modifier = 0.1, feedback = "Collaborative approach." },
+				{ text = "Trust my judgment", modifier = 0.05, feedback = "Confident but seek guidance." },
+			}
+		},
+		{
+			question = "How do you manage multiple cases with tight deadlines?",
+			options = {
+				{ text = "Prioritize by urgency and importance", modifier = 0.12, feedback = "Good time management!" },
+				{ text = "Work longer hours to cover everything", modifier = 0.05, feedback = "Dedicated but unsustainable." },
+				{ text = "Delegate to paralegals effectively", modifier = 0.15, feedback = "Smart delegation!" },
+				{ text = "Ask for extensions", modifier = -0.1, feedback = "Not always possible." },
+			}
+		},
+	},
+	education = {
+		{
+			question = "How do you handle disruptive students?",
+			options = {
+				{ text = "Redirect attention positively", modifier = 0.15, feedback = "Great classroom management!" },
+				{ text = "Send them to the principal's office", modifier = -0.05, feedback = "Too quick to escalate." },
+				{ text = "Understand root cause and address it", modifier = 0.12, feedback = "Empathetic approach!" },
+				{ text = "Ignore the behavior", modifier = -0.15, feedback = "Could get worse." },
+			}
+		},
+		{
+			question = "How do you adapt lessons for different learning styles?",
+			options = {
+				{ text = "Visual, auditory, and hands-on components", modifier = 0.15, feedback = "Inclusive teaching!" },
+				{ text = "I teach one way, students adapt", modifier = -0.15, feedback = "Inflexible approach." },
+				{ text = "Assess needs and adjust accordingly", modifier = 0.12, feedback = "Student-centered!" },
+				{ text = "Use technology to differentiate", modifier = 0.1, feedback = "Modern approach!" },
+			}
+		},
+	},
+	service = {
+		{
+			question = "How do you handle an angry customer?",
+			options = {
+				{ text = "Listen actively and find a solution", modifier = 0.15, feedback = "Customer service excellence!" },
+				{ text = "Call the manager immediately", modifier = -0.05, feedback = "Try to resolve first." },
+				{ text = "Stay calm and apologize sincerely", modifier = 0.12, feedback = "Professional approach!" },
+				{ text = "Match their energy", modifier = -0.2, feedback = "Never escalate." },
+			}
+		},
+		{
+			question = "How do you upsell without being pushy?",
+			options = {
+				{ text = "Recommend based on customer needs", modifier = 0.15, feedback = "Value-focused selling!" },
+				{ text = "Push the most expensive items", modifier = -0.1, feedback = "Too aggressive." },
+				{ text = "Mention add-ons naturally in conversation", modifier = 0.12, feedback = "Smooth approach!" },
+				{ text = "I don't upsell, it's annoying", modifier = -0.1, feedback = "Part of the job." },
+			}
+		},
+	},
+	sports = {
+		{
+			question = "How do you handle losing?",
+			options = {
+				{ text = "Learn from mistakes and improve", modifier = 0.15, feedback = "Growth mindset!" },
+				{ text = "Blame teammates or referees", modifier = -0.2, feedback = "Not a team player." },
+				{ text = "Move on quickly to next game", modifier = 0.1, feedback = "Resilient!" },
+				{ text = "Get very upset but channel it into practice", modifier = 0.08, feedback = "Passionate but manage it." },
+			}
+		},
+		{
+			question = "How do you maintain peak physical condition?",
+			options = {
+				{ text = "Strict diet, sleep schedule, and training", modifier = 0.15, feedback = "Professional athlete mindset!" },
+				{ text = "Natural talent is enough", modifier = -0.15, feedback = "Everyone needs to train." },
+				{ text = "Work with coaches and nutritionists", modifier = 0.12, feedback = "Using resources wisely!" },
+				{ text = "Train when I feel like it", modifier = -0.1, feedback = "Consistency matters." },
+			}
+		},
+	},
+	military = {
+		{
+			question = "Why do you want to serve?",
+			options = {
+				{ text = "To serve my country and protect others", modifier = 0.15, feedback = "Strong sense of duty!" },
+				{ text = "For the benefits and job security", modifier = 0, feedback = "Practical but not inspiring." },
+				{ text = "Family tradition of service", modifier = 0.12, feedback = "Honor and legacy!" },
+				{ text = "Couldn't find other jobs", modifier = -0.15, feedback = "Wrong motivation." },
+			}
+		},
+		{
+			question = "How do you handle taking orders you disagree with?",
+			options = {
+				{ text = "Execute unless illegal or immoral", modifier = 0.15, feedback = "Chain of command understood!" },
+				{ text = "Refuse and explain my position", modifier = -0.1, feedback = "Discipline matters." },
+				{ text = "Express concerns then comply", modifier = 0.12, feedback = "Professional dissent!" },
+				{ text = "Do it reluctantly and complain", modifier = -0.1, feedback = "Attitude problem." },
+			}
+		},
+	},
+	creative = {
+		{
+			question = "How do you handle creative block?",
+			options = {
+				{ text = "Take a break and seek new inspiration", modifier = 0.12, feedback = "Healthy approach!" },
+				{ text = "Push through regardless", modifier = 0.05, feedback = "Persistent but risky." },
+				{ text = "Collaborate with others for fresh ideas", modifier = 0.15, feedback = "Great teamwork!" },
+				{ text = "Wait until inspiration strikes", modifier = -0.1, feedback = "Deadlines won't wait." },
+			}
+		},
+		{
+			question = "How do you handle criticism of your work?",
+			options = {
+				{ text = "Welcome it as growth opportunity", modifier = 0.15, feedback = "Professional attitude!" },
+				{ text = "Take it personally and get defensive", modifier = -0.15, feedback = "Need thicker skin." },
+				{ text = "Evaluate and implement valid points", modifier = 0.12, feedback = "Discerning approach!" },
+				{ text = "Ignore it, I know my work is good", modifier = -0.1, feedback = "Overconfident." },
 			}
 		},
 	},
@@ -7748,8 +7957,22 @@ local PrisonActions = {
 	prison_crew = { stats = { Happiness = 2, Health = -3 }, feed = "aligned with a crew", flag = "crew_member" },
 	prison_riot = { stats = { Health = -10 }, feed = "started a riot", risk = 70 },
 	prison_snitch = { stats = { Health = -5 }, feed = "snitched on someone", risk = 50 },
-	prison_appeal = { moneyCost = 5000, feed = "filed an appeal", jailReduction = 1 },
-	prison_goodbehavior = { jailReduction = 0.5, feed = "kept a low profile" },
+	prison_appeal = { moneyCost = 5000, feed = "filed an appeal", jailReduction = 1, cooldown = 2, cooldownFlag = "last_appeal_age" }, -- CRITICAL FIX: 2 year cooldown on appeals
+	prison_goodbehavior = { jailReduction = 0.5, feed = "kept a low profile", onePerYear = true, cooldownFlag = "last_good_behavior_age" }, -- CRITICAL FIX: Only once per year!
+	-- CRITICAL FIX: Add bail and parole options as requested by user review
+	prison_bail = { 
+		isBailAction = true, -- Special handling
+		feed = "posted bail and was released pending trial",
+		description = "Pay bail to be released (will face trial later)"
+	},
+	prison_parole = { 
+		isParoleAction = true, -- Special handling
+		feed = "was granted parole for good behavior",
+		description = "Apply for early release with conditions",
+		requiresServedPercent = 0.5, -- Must serve at least 50% of sentence
+		cooldown = 1,
+		cooldownFlag = "last_parole_request_age"
+	},
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -18833,6 +19056,33 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		return { success = false, message = "Unknown crime." }
 	end
 	
+	state.Flags = state.Flags or {}
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Prevent spam of serious crimes (murder, kidnapping)
+	-- User review: "Murder you can spam same thing over and over make it so it disappears after"
+	-- Add cooldowns for major crimes to prevent spamming the same crime
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local majorCrimeCooldowns = {
+		murder = 1, -- 1 year cooldown
+		kidnapping = 1,
+		ransom = 1,
+		bank_robbery = 1,
+		grand_theft_auto = 0.5, -- 6 months
+	}
+	
+	local cooldownYears = majorCrimeCooldowns[crimeId]
+	if cooldownYears then
+		local lastAttemptAge = state.Flags["last_" .. crimeId .. "_age"]
+		local currentAge = state.Age or 0
+		if lastAttemptAge and (currentAge - lastAttemptAge) < cooldownYears then
+			local waitTime = cooldownYears - (currentAge - lastAttemptAge)
+			return { success = false, message = string.format("You need to lay low for a while. Try again in %.1f year(s).", waitTime) }
+		end
+		-- Mark the attempt time
+		state.Flags["last_" .. crimeId .. "_age"] = currentAge
+	end
+	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #8: Prison crimes - certain crimes CAN be committed in prison
 	-- These add to sentence if caught rather than blocking entirely
@@ -18884,8 +19134,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		end
 	end
 
-	state.Flags = state.Flags or {}
-
+	-- state.Flags already initialized above
 	local riskModifier = 0
 	if state.Flags.criminal_tendencies then
 		riskModifier = riskModifier - 10
@@ -19195,6 +19444,27 @@ function LifeBackend:handlePrisonAction(player, actionId)
 
 	state.Flags = state.Flags or {}
 
+	-- CRITICAL FIX: Prison action cooldowns to prevent spam!
+	-- Users reported being able to spam "good behavior" and "appeal" to get out immediately
+	local currentAge = state.Age or 0
+	
+	-- Check onePerYear cooldown (for good behavior)
+	if action.onePerYear and action.cooldownFlag then
+		local lastUsedAge = state.Flags[action.cooldownFlag]
+		if lastUsedAge and currentAge <= lastUsedAge then
+			return { success = false, message = "You can only do this once per year. Wait until next year." }
+		end
+	end
+	
+	-- Check multi-year cooldown (for appeals)
+	if action.cooldown and action.cooldownFlag then
+		local lastUsedAge = state.Flags[action.cooldownFlag]
+		if lastUsedAge and (currentAge - lastUsedAge) < action.cooldown then
+			local yearsLeft = action.cooldown - (currentAge - lastUsedAge)
+			return { success = false, message = string.format("You must wait %.1f more year(s) before doing this again.", yearsLeft) }
+		end
+	end
+
 	if action.moneyCost and (state.Money or 0) < action.moneyCost then
 		return { success = false, message = "You can't afford that legal help." }
 	end
@@ -19205,6 +19475,11 @@ function LifeBackend:handlePrisonAction(player, actionId)
 
 	if action.stats then
 		self:applyStatChanges(state, action.stats)
+	end
+
+	-- CRITICAL FIX: Set cooldown flag BEFORE applying jail reduction
+	if action.cooldownFlag then
+		state.Flags[action.cooldownFlag] = currentAge
 	end
 
 	if action.jailReduction then
@@ -19228,6 +19503,88 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		self:applyStatChanges(state, { Happiness = -5 })
 		self:pushState(player, message)
 		return { success = false, message = message }
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Bail system - pay to get out pending trial
+	-- User review: "Add so u can bail out and go on parole or sum"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if action.isBailAction then
+		local originalSentence = state.Flags.original_sentence or state.JailYearsLeft or 1
+		local bailAmount = math.floor(originalSentence * 50000) -- $50K per year of sentence
+		
+		-- Check if crime is bailable (violent crimes = no bail)
+		if state.Flags.murder_charge or state.Flags.violent_criminal then
+			return { success = false, message = "Bail denied. Your crime is too serious." }
+		end
+		
+		-- Check if already bailed out before
+		if state.Flags.on_bail then
+			return { success = false, message = "You're already out on bail!" }
+		end
+		
+		if (state.Money or 0) < bailAmount then
+			return { success = false, message = string.format("You can't afford bail. Required: $%s", formatMoney(bailAmount)) }
+		end
+		
+		-- Pay bail and release
+		self:addMoney(state, -bailAmount)
+		state.InJail = false
+		state.JailYearsLeft = 0
+		state.Flags.in_prison = nil
+		state.Flags.incarcerated = nil
+		state.Flags.on_bail = true
+		state.Flags.bail_amount_paid = bailAmount
+		state.Flags.pending_trial = true
+		state.Flags.original_sentence = originalSentence
+		
+		local message = string.format("You paid $%s bail and were released! You have a pending trial.", formatMoney(bailAmount))
+		self:pushState(player, message)
+		return { success = true, message = message }
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Parole system - early release for good behavior
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if action.isParoleAction then
+		local originalSentence = state.Flags.original_sentence or (state.JailYearsLeft or 0) * 2
+		local servedTime = originalSentence - (state.JailYearsLeft or 0)
+		local percentServed = originalSentence > 0 and (servedTime / originalSentence) or 0
+		
+		-- Must serve at least 50% of sentence for parole eligibility
+		if percentServed < (action.requiresServedPercent or 0.5) then
+			local needed = math.ceil(originalSentence * (action.requiresServedPercent or 0.5))
+			return { success = false, message = string.format("Parole denied. Must serve at least %d years first.", needed) }
+		end
+		
+		-- Check behavior record
+		local goodBehaviorCount = state.Flags.good_behavior_count or 0
+		local badBehaviorCount = state.Flags.prison_incidents or 0
+		
+		-- Roll for parole approval (better behavior = better chances)
+		local baseChance = 30 -- 30% base
+		local behaviorBonus = goodBehaviorCount * 10 -- +10% per good behavior
+		local behaviorPenalty = badBehaviorCount * 20 -- -20% per incident
+		local paroleChance = math.max(5, math.min(80, baseChance + behaviorBonus - behaviorPenalty))
+		
+		local roll = RANDOM:NextInteger(1, 100)
+		if roll > paroleChance then
+			return { success = false, message = string.format("Parole board denied your request. (Had %d%% chance)", paroleChance) }
+		end
+		
+		-- Parole granted!
+		state.InJail = false
+		state.JailYearsLeft = 0
+		state.Flags.in_prison = nil
+		state.Flags.incarcerated = nil
+		state.Flags.on_parole = true
+		state.Flags.parole_years = math.ceil((state.JailYearsLeft or 0) * 1.5) -- Parole period
+		state.Flags.parole_officer = true
+		state.Flags.criminal_record = true
+		
+		local message = string.format("Parole granted! You're free but must check in with your parole officer for %d years.", state.Flags.parole_years or 2)
+		self:pushState(player, message)
+		return { success = true, message = message }
 	end
 
 	if actionId == "prison_escape" then
@@ -22823,7 +23180,8 @@ local InteractionEffects = {
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
-					relationship.relationship = math.max(-100, (relationship.relationship or 50) + outcome.delta)
+					-- CRITICAL FIX: Clamp to 0 minimum (not -100) for proper UI display
+					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
 				end
 				return outcome.text
 			end,
@@ -22977,7 +23335,26 @@ local InteractionEffects = {
 					state.Flags.in_prison = true
 					state.Flags.incarcerated = true
 					state.Flags.awaiting_trial = true
-					state.PrisonSentence = RANDOM:NextInteger(25, 50)
+					local sentenceYears = RANDOM:NextInteger(25, 50)
+					state.PrisonSentence = sentenceYears
+					
+					-- CRITICAL FIX: Actually put the player in jail!
+					-- User review: "it said i had 29 years in jail and it didn't bring me to jail"
+					-- The flags were set but InJail and JailYearsLeft were not!
+					state.InJail = true
+					state.JailYearsLeft = sentenceYears
+					state.Flags.murder_charge = true
+					state.Flags.violent_criminal = true
+					state.Flags.criminal_record = true
+					
+					-- Clear employment (can't work from prison)
+					if state.CurrentJob then
+						state.CareerInfo = state.CareerInfo or {}
+						state.CareerInfo.lastJobBeforeJail = state.CurrentJob
+						state.CurrentJob = nil
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
+					end
 					
 					if state.ModifyStat then
 						state:ModifyStat("Happiness", -50)
@@ -22991,7 +23368,7 @@ local InteractionEffects = {
 						"⚖️ CAUGHT! A witness came forward. Life in prison awaits...",
 					}
 					
-					return caughtMessages[RANDOM:NextInteger(1, #caughtMessages)] .. "\n\n💀 " .. targetName .. " is gone via " .. method.name .. ".\n\n⛓️ Sentence: " .. state.PrisonSentence .. " years!"
+					return caughtMessages[RANDOM:NextInteger(1, #caughtMessages)] .. "\n\n💀 " .. targetName .. " is gone via " .. method.name .. ".\n\n⛓️ Sentence: " .. sentenceYears .. " years!"
 				else
 					-- SUCCESS
 					state.Flags.has_dark_secret = true
@@ -23497,7 +23874,8 @@ local InteractionEffects = {
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
-					relationship.relationship = clamp((relationship.relationship or 50) + outcome.delta, -100, 100)
+					-- CRITICAL FIX: Clamp to 0-100, not -100-100. Negative relationships show as 0% in UI
+					relationship.relationship = clamp((relationship.relationship or 50) + outcome.delta, 0, 100)
 				end
 				return outcome.text
 			end,
@@ -23550,7 +23928,8 @@ local InteractionEffects = {
 				if outcome.health and state.ModifyStat then state:ModifyStat("Health", outcome.health) end
 				if outcome.smarts and state.ModifyStat then state:ModifyStat("Smarts", outcome.smarts) end
 				if relationship and outcome.delta then 
-					relationship.relationship = clamp((relationship.relationship or 50) + outcome.delta, -100, 100)
+					-- CRITICAL FIX: Clamp to 0-100, not -100-100. Negative relationships show as 0% in UI
+					relationship.relationship = clamp((relationship.relationship or 50) + outcome.delta, 0, 100)
 				end
 				return outcome.text
 			end,
@@ -23602,12 +23981,29 @@ local InteractionEffects = {
 				
 				if isCaught then
 					-- GOT CAUGHT!
+					local sentenceYears = RANDOM:NextInteger(25, 50)
 					state.Flags.committed_crime = true
 					state.Flags.caught_for_crime = true
 					state.Flags.in_prison = true
 					state.Flags.incarcerated = true
 					state.Flags.awaiting_trial = true
-					state.PrisonSentence = RANDOM:NextInteger(25, 50)
+					state.PrisonSentence = sentenceYears
+					
+					-- CRITICAL FIX: Actually put the player in jail!
+					state.InJail = true
+					state.JailYearsLeft = sentenceYears
+					state.Flags.murder_charge = true
+					state.Flags.violent_criminal = true
+					state.Flags.criminal_record = true
+					
+					-- Clear employment
+					if state.CurrentJob then
+						state.CareerInfo = state.CareerInfo or {}
+						state.CareerInfo.lastJobBeforeJail = state.CurrentJob
+						state.CurrentJob = nil
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
+					end
 					
 					if state.ModifyStat then
 						state:ModifyStat("Happiness", -50)
@@ -23621,7 +24017,7 @@ local InteractionEffects = {
 						"⚖️ CAUGHT! A neighbor saw you that night. It's over...",
 					}
 					
-					return caughtMessages[RANDOM:NextInteger(1, #caughtMessages)] .. "\n\n💀 " .. targetName .. " is gone via " .. method.name .. ".\n\n⛓️ Sentence: " .. state.PrisonSentence .. " years!"
+					return caughtMessages[RANDOM:NextInteger(1, #caughtMessages)] .. "\n\n💀 " .. targetName .. " is gone via " .. method.name .. ".\n\n⛓️ Sentence: " .. sentenceYears .. " years!"
 				else
 					-- SUCCESS
 					state.Flags.has_dark_secret = true
@@ -23938,7 +24334,8 @@ local InteractionEffects = {
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
-					relationship.relationship = math.max(-100, (relationship.relationship or 50) + outcome.delta)
+					-- CRITICAL FIX: Clamp to 0 minimum (not -100) for proper UI display
+					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
 				end
 				return outcome.text
 			end,
@@ -24143,7 +24540,8 @@ local InteractionEffects = {
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
-					relationship.relationship = math.max(-100, (relationship.relationship or 50) + outcome.delta)
+					-- CRITICAL FIX: Clamp to 0 minimum (not -100) for proper UI display
+					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
 				end
 				return outcome.text
 			end,
@@ -24193,7 +24591,8 @@ local InteractionEffects = {
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if outcome.health and state.ModifyStat then state:ModifyStat("Health", outcome.health) end
 				if relationship and outcome.delta then 
-					relationship.relationship = math.max(-100, (relationship.relationship or 50) + outcome.delta)
+					-- CRITICAL FIX: Clamp to 0 minimum (not -100) for proper UI display
+					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
 				end
 				return outcome.text
 			end,
@@ -24289,7 +24688,8 @@ local InteractionEffects = {
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
-					relationship.relationship = math.max(-100, (relationship.relationship or 50) + outcome.delta)
+					-- CRITICAL FIX: Clamp to 0 minimum (not -100) for proper UI display
+					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
 				end
 				return outcome.text
 			end,
@@ -24334,12 +24734,29 @@ local InteractionEffects = {
 				
 				if isCaught then
 					-- GOT CAUGHT!
+					local sentenceYears = RANDOM:NextInteger(25, 50)
 					state.Flags.committed_crime = true
 					state.Flags.caught_for_crime = true
 					state.Flags.in_prison = true
 					state.Flags.incarcerated = true
 					state.Flags.awaiting_trial = true
-					state.PrisonSentence = RANDOM:NextInteger(25, 50) -- 25-50 years
+					state.PrisonSentence = sentenceYears
+					
+					-- CRITICAL FIX: Actually put the player in jail!
+					state.InJail = true
+					state.JailYearsLeft = sentenceYears
+					state.Flags.murder_charge = true
+					state.Flags.violent_criminal = true
+					state.Flags.criminal_record = true
+					
+					-- Clear employment
+					if state.CurrentJob then
+						state.CareerInfo = state.CareerInfo or {}
+						state.CareerInfo.lastJobBeforeJail = state.CurrentJob
+						state.CurrentJob = nil
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
+					end
 					
 					if state.ModifyStat then
 						state:ModifyStat("Happiness", -40)
@@ -24353,7 +24770,7 @@ local InteractionEffects = {
 						"⚖️ CAUGHT! They found the evidence. Life in prison awaits...",
 					}
 					
-					return caughtMessages[RANDOM:NextInteger(1, #caughtMessages)] .. "\n\n💀 " .. targetName .. " is gone via " .. method.name .. ".\n\n⛓️ Sentence: " .. state.PrisonSentence .. " years!"
+					return caughtMessages[RANDOM:NextInteger(1, #caughtMessages)] .. "\n\n💀 " .. targetName .. " is gone via " .. method.name .. ".\n\n⛓️ Sentence: " .. sentenceYears .. " years!"
 				else
 					-- SUCCESS - They're gone
 					state.Flags.has_dark_secret = true
@@ -24740,14 +25157,52 @@ function LifeBackend:handleInteraction(player, payload)
 		},
 	}
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: If no targetId but interaction requires one (like hug), find a default
+	-- User review: "Hugging says no one to interact with"
+	-- This happens when targetId is nil - we should try to find a valid relationship
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if not targetId and not action.forceNewRelationship then
+		-- Try to find any relationship of this type to interact with
+		for relId, rel in pairs(state.Relationships) do
+			if type(rel) == "table" and rel.alive ~= false then
+				-- Match relationship type
+				local relTypeMatch = false
+				if relType == "family" and (rel.role == "mother" or rel.role == "father" or rel.role == "brother" or rel.role == "sister" or rel.role == "son" or rel.role == "daughter" or rel.role == "grandparent" or rel.type == "family") then
+					relTypeMatch = true
+				elseif relType == "romance" and (rel.role == "partner" or rel.role == "spouse" or rel.type == "romantic" or rel.type == "romance") then
+					relTypeMatch = true
+				elseif relType == "friend" and (rel.type == "friend" or rel.role == "friend") then
+					relTypeMatch = true
+				end
+				
+				if relTypeMatch then
+					targetId = relId
+					ensureOptions.relationshipOptions.id = relId
+					ensureOptions.relationshipOptions.name = rel.name
+					ensureOptions.relationshipOptions.role = rel.role
+					break
+				end
+			end
+		end
+	end
+
 	local relationship = self:ensureRelationship(state, relType, targetId, ensureOptions)
 	if not relationship then
-		return { success = false, message = "No one to interact with." }
+		-- More helpful error message
+		local relCount = 0
+		for _ in pairs(state.Relationships) do relCount = relCount + 1 end
+		if relCount == 0 then
+			return { success = false, message = "You don't have any relationships yet. Try meeting people first!" }
+		else
+			return { success = false, message = string.format("No %s to interact with. Try selecting someone first.", relType or "one") }
+		end
 	end
 
 	-- Apply relationship strength change
+	-- CRITICAL FIX: Clamp to 0-100, not -100-100. Negative relationships show as 0% in UI
 	if action.delta then
-		relationship.relationship = clamp((relationship.relationship or 50) + action.delta, -100, 100)
+		relationship.relationship = clamp((relationship.relationship or 50) + action.delta, 0, 100)
 	end
 
 	-- Stat changes

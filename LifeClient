@@ -633,12 +633,27 @@ local function ensureSharedUITheme()
 	end
 
 	if not sharedUI.formatMoney then
+		-- CRITICAL FIX: Show "1B" instead of "1,000M"
+		-- User review: "make it a billion instead of 10,000m etc"
 		function sharedUI.formatMoney(amount)
 			if not amount then return "$0" end
-			if amount >= 1_000_000 then
+			if amount >= 1_000_000_000 then
+				return string.format("$%.1fB", amount / 1_000_000_000)
+			elseif amount >= 1_000_000 then
 				return string.format("$%.1fM", amount / 1_000_000)
 			elseif amount >= 1_000 then
 				return string.format("$%.1fK", amount / 1_000)
+			elseif amount < 0 then
+				-- Handle negative amounts for debt display
+				if amount <= -1_000_000_000 then
+					return string.format("-$%.1fB", math.abs(amount) / 1_000_000_000)
+				elseif amount <= -1_000_000 then
+					return string.format("-$%.1fM", math.abs(amount) / 1_000_000)
+				elseif amount <= -1_000 then
+					return string.format("-$%.1fK", math.abs(amount) / 1_000)
+				else
+					return string.format("-$%.0f", math.abs(amount))
+				end
 			else
 				return "$" .. tostring(math.floor(amount + 0.5))
 			end
