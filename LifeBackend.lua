@@ -839,27 +839,42 @@ function LifeBackend:validateStateConsistency(state)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════
-	-- FIX #2: RELATIONSHIP STATE MUTEX - Cannot be married+single+engaged+widowed
+	-- FIX #2: RELATIONSHIP STATE MUTEX - Cannot be married+single+engaged+widowed+recently_single
+	-- CRITICAL FIX: Also handle recently_single, divorced, dating conflicts
 	-- ═══════════════════════════════════════════════════════════════════════
 	local married = flags.married
 	local engaged = flags.engaged
 	local single = flags.single
 	local widowed = flags.widowed
 	local hasPartner = flags.has_partner
+	local recentlySingle = flags.recently_single
+	local divorced = flags.divorced
+	local dating = flags.dating
 	
-	-- Priority: married > engaged > dating > single/widowed
+	-- Priority: married > engaged > dating > single/widowed/recently_single
 	if married then
 		flags.engaged = nil
 		flags.single = nil
-		-- Keep widowed if it applies to a previous marriage
+		flags.recently_single = nil -- Can't be recently single if married!
+		flags.dating = nil -- Not just "dating" if married
+		-- Keep widowed/divorced only if it applies to a previous marriage
 	elseif engaged then
 		flags.married = nil
 		flags.single = nil
+		flags.recently_single = nil -- Can't be recently single if engaged!
 		flags.widowed = nil -- Can't be widowed if engaged to someone new
-	elseif hasPartner or flags.dating_royalty or flags.royal_romance then
+		flags.dating = nil -- Upgrade from dating to engaged
+	elseif hasPartner or flags.dating_royalty or flags.royal_romance or dating then
 		flags.single = nil
 		flags.married = nil
 		flags.engaged = nil
+		flags.recently_single = nil -- Can't be recently single if dating!
+	elseif recentlySingle or divorced or widowed then
+		-- These are "single" states - clear conflicting flags
+		flags.married = nil
+		flags.engaged = nil
+		flags.has_partner = nil
+		flags.dating = nil
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -13074,7 +13089,9 @@ function LifeBackend:applyLivingExpenses(state)
 	if not hasJob and state.Flags and (state.Flags.employed or state.Flags.has_job) then
 		hasJob = true
 	end
-	local inCollege = state.Education and (state.Education.inCollege or state.Education.enrolled)
+	-- CRITICAL FIX: state.Education is a string (like "bachelor"), not an object!
+	-- Use state.EducationData.Status to check enrollment status
+	local inCollege = state.EducationData and state.EducationData.Status == "enrolled"
 	local hasProperty = state.Assets and state.Assets.Properties and #state.Assets.Properties > 0
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
