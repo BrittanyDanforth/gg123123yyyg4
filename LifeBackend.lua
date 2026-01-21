@@ -23320,7 +23320,8 @@ local InteractionEffects = {
 				state.Money = (state.Money or 0) + actualAmount
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
-					relationship.relationship = math.min(100, math.max(-100, (relationship.relationship or 50) + outcome.delta))
+					-- CRITICAL FIX: Clamp to 0-100, not -100-100
+					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
 				end
 				return outcome.text
 			end,
