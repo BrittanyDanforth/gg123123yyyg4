@@ -3232,9 +3232,11 @@ function RelationshipsScreen:showInteractionModal(person, relType, accentColor, 
 	
 	-- Only show relationship % for ALIVE people
 	if isPersonAlive then
+		-- CRITICAL FIX: Clamp relationship to 0-100 range to prevent -100% display bugs
+		local relPercent = math.max(0, math.min(100, math.floor(person.relationship or 50)))
 		self.interactStatus.Text = statusStr
 			.. " | "
-			.. string.format("%d%% Relationship", math.floor(person.relationship or 50))
+			.. string.format("%d%% Relationship", relPercent)
 	else
 		-- Deceased - don't show relationship %, show memorial message instead
 		self.interactStatus.Text = statusStr .. " | In Loving Memory"

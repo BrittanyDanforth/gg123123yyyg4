@@ -12014,17 +12014,40 @@ function LifeBackend:advanceRelationships(state)
 			rel.relationship = clamp((rel.relationship or 60) + change, 0, 100)
 			
 			-- Partner might leave if relationship drops too low during jail
+			-- CRITICAL FIX: Partner leaving is a BREAKUP, not death! Don't set alive=false!
 			if isInJail and rel.type == "romance" and rel.relationship < 20 then
 				if RANDOM:NextNumber() < 0.4 then -- 40% chance partner leaves
-					rel.alive = false -- Mark as "gone" (breakup)
+					-- Store ex for history (they're still alive, just not with you)
+					state.Relationships.ex_partners = state.Relationships.ex_partners or {}
+					table.insert(state.Relationships.ex_partners, {
+						name = rel.name or "Your partner",
+						wasMarried = state.Flags.married or false,
+						endedYear = state.Year or 2025,
+						reason = "left_during_jail",
+					})
+					
+					-- Clear the relationship properly
 					state.Flags.recently_single = true
 					state.Flags.has_partner = nil
-					-- AAA FIX: Nil safety check
+					state.Flags.dating = nil
+					state.Flags.committed_relationship = nil
+					state.Flags.engaged = nil
+					if state.Flags.married then
+						state.Flags.divorced = true
+						state.Flags.married = nil
+					end
+					
+					-- Remove from relationships (don't mark as dead!)
 					local partner = state.Relationships.partner
 					if partner and type(partner) == "table" and partner.id == rel.id then
 						state.Relationships.partner = nil
 					end
-					state.PendingFeed = (rel.name or "Your partner") .. " couldn't handle the separation and left you."
+					-- Also remove by ID
+					if rel.id and state.Relationships[rel.id] then
+						state.Relationships[rel.id] = nil
+					end
+					
+					state.PendingFeed = "💔 " .. (rel.name or "Your partner") .. " couldn't handle the separation while you were in prison and left you."
 				end
 			end
 			
@@ -13972,14 +13995,19 @@ function LifeBackend:applyRelationshipDecay(state)
 				rel.relationship = math.max(0, (rel.relationship or 50) - decay)
 				
 				-- Very low romantic relationships may end naturally
+				-- CRITICAL FIX: Person is NOT dead - relationship ended! Don't use alive=false!
 				if rel.relationship <= 10 and rel.type == "romantic" then
 					if RANDOM:NextNumber() < 0.3 then -- 30% chance relationship ends
-						rel.alive = false
-						rel.ended = true
-						rel.endReason = "drifted_apart"
+						-- Store in ex_partners (they're alive, just not with you)
+						state.Relationships.ex_partners = state.Relationships.ex_partners or {}
+						table.insert(state.Relationships.ex_partners, {
+							name = rel.name or "Your partner",
+							wasMarried = state.Flags and state.Flags.married or false,
+							endedYear = state.Year or 2025,
+							reason = "drifted_apart",
+						})
 						
 						-- CRITICAL FIX: Show as proper popup card, not feed text!
-						-- User complained these showed as text in the feed, not card popups
 						state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
 						table.insert(state.QueuedRelationshipPopups, {
 							emoji = "💔",
@@ -13989,23 +14017,25 @@ function LifeBackend:applyRelationshipDecay(state)
 							happiness = -25,
 						})
 						
-						-- ═══════════════════════════════════════════════════════════════════════════════
-						-- CRITICAL FIX: Fully clear relationship state when relationship ends!
-						-- User bug: "still getting relationship events after breakup"
-						-- Must clear BOTH flags AND the relationship object itself!
-						-- ═══════════════════════════════════════════════════════════════════════════════
-						if relId == "partner" then
-							state.Flags = state.Flags or {}
-							state.Flags.has_partner = nil
-							state.Flags.dating = nil
-							state.Flags.engaged = nil
-							state.Flags.committed_relationship = nil
-							state.Flags.recently_single = true  -- Block immediate new relationship events
-							
-							-- CRITICAL: Clear the relationship object to prevent event eligibility
-							if state.Relationships then
-								state.Relationships.partner = nil
-							end
+						-- Clear all relationship flags
+						state.Flags = state.Flags or {}
+						state.Flags.has_partner = nil
+						state.Flags.dating = nil
+						state.Flags.engaged = nil
+						state.Flags.committed_relationship = nil
+						state.Flags.recently_single = true
+						if state.Flags.married then
+							state.Flags.divorced = true
+							state.Flags.married = nil
+						end
+						
+						-- Remove from relationships (NOT alive=false!)
+						if relId == "partner" and state.Relationships then
+							state.Relationships.partner = nil
+						end
+						-- Also remove by specific ID
+						if rel.id and state.Relationships[rel.id] then
+							state.Relationships[rel.id] = nil
 						end
 					end
 				end
@@ -16065,6 +16095,137 @@ function LifeBackend:handleAgeUp(player)
 	
 	-- AAA FIX: Clear feed message tracking for new year (prevents duplicate prevention from persisting)
 	state._feedMessages = nil
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: BAIL COURT DATE SYSTEM
+	-- If player is out on bail, check if their court date has arrived
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.Flags.on_bail and state.Flags.bail_court_date_age then
+		if (state.Age or 0) >= state.Flags.bail_court_date_age then
+			-- Court date has arrived - determine outcome
+			local courtOutcomeRoll = RANDOM:NextInteger(1, 100)
+			local hasGoodBehavior = state.Flags.good_behavior_since_bail
+			local hadIncidents = state.Flags.bail_violations or 0
+			
+			-- Base conviction chance + modifiers
+			local convictionChance = 60 -- 60% base chance of conviction
+			if hasGoodBehavior then convictionChance = convictionChance - 20 end
+			if hadIncidents > 0 then convictionChance = convictionChance + (hadIncidents * 15) end
+			
+			if courtOutcomeRoll <= convictionChance then
+				-- CONVICTED - back to prison to serve full sentence
+				local originalSentence = state.Flags.original_sentence or 3
+				state.InJail = true
+				state.JailYearsLeft = originalSentence
+				state.Flags.in_prison = true
+				state.Flags.on_bail = nil
+				state.Flags.awaiting_trial = nil
+				state.Flags.bail_court_date_age = nil
+				
+				-- Clear job if employed
+				if state.CurrentJob then
+					state.Flags.was_employed_before_jail = true
+					state.Flags.previous_job_name = state.CurrentJob.name
+					state.CurrentJob = nil
+					state.Flags.employed = nil
+				end
+				
+				state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
+				table.insert(state.QueuedRelationshipPopups, {
+					emoji = "⚖️",
+					title = "Guilty Verdict",
+					body = string.format("Your trial has concluded. The jury found you GUILTY.\n\nYou must now serve your full %d year sentence.", originalSentence),
+					happiness = -30,
+				})
+			else
+				-- ACQUITTED - charges dropped!
+				state.Flags.on_bail = nil
+				state.Flags.awaiting_trial = nil
+				state.Flags.bail_court_date_age = nil
+				state.Flags.original_sentence = nil
+				state.Flags.charges_dropped = true
+				
+				-- Refund bail amount
+				local bailRefund = state.Flags.bail_amount_paid or 0
+				if bailRefund > 0 then
+					self:addMoney(state, bailRefund)
+					state.Flags.bail_amount_paid = nil
+				end
+				
+				state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
+				table.insert(state.QueuedRelationshipPopups, {
+					emoji = "🎉",
+					title = "Not Guilty!",
+					body = string.format("Your trial has concluded. The jury found you NOT GUILTY!\n\nAll charges have been dropped. Your %s bail has been refunded.", formatMoney(bailRefund)),
+					happiness = 40,
+				})
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: PAROLE TRACKING SYSTEM
+	-- If player is on parole, track progress and check for violations
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.Flags.on_parole then
+		local paroleYearsRemaining = state.Flags.parole_years_remaining or 0
+		
+		if paroleYearsRemaining > 0 then
+			-- Check for parole violation (crime committed while on parole)
+			if state.Flags.committed_crime_on_parole then
+				-- Parole violated! Back to prison with extra time
+				local extraTime = math.floor(paroleYearsRemaining * 0.5) + RANDOM:NextInteger(1, 3)
+				state.InJail = true
+				state.JailYearsLeft = paroleYearsRemaining + extraTime
+				state.Flags.original_sentence = state.JailYearsLeft
+				state.Flags.good_behavior_count = 0
+				state.Flags.prison_incidents = 0
+				state.Flags.in_prison = true
+				state.Flags.on_parole = nil
+				state.Flags.parole_years_remaining = nil
+				state.Flags.parole_violated = true
+				state.Flags.committed_crime_on_parole = nil
+				
+				-- Clear job if employed
+				if state.CurrentJob then
+					state.Flags.was_employed_before_jail = true
+					state.Flags.previous_job_name = state.CurrentJob.name
+					state.CurrentJob = nil
+					state.Flags.employed = nil
+				end
+				
+				state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
+				table.insert(state.QueuedRelationshipPopups, {
+					emoji = "🚨",
+					title = "Parole Violated!",
+					body = string.format("You committed a crime while on parole. Your parole has been revoked!\n\nYou must now serve %d years in prison.", state.JailYearsLeft),
+					happiness = -35,
+				})
+			else
+				-- Decrement parole time
+				state.Flags.parole_years_remaining = paroleYearsRemaining - 1
+				
+				-- Remind player to report to parole officer
+				if RANDOM:NextNumber() < 0.3 then -- 30% chance of reminder each year
+					appendFeed(state, string.format("📋 You reported to your parole officer. %d year(s) of parole remaining.", state.Flags.parole_years_remaining))
+				end
+			end
+		else
+			-- Parole completed!
+			state.Flags.on_parole = nil
+			state.Flags.parole_years_remaining = nil
+			state.Flags.must_report_to_parole_officer = nil
+			state.Flags.parole_completed = true
+			
+			state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
+			table.insert(state.QueuedRelationshipPopups, {
+				emoji = "✅",
+				title = "Parole Complete!",
+				body = "Congratulations! You've successfully completed your parole period.\n\nYou're now completely free, though your criminal record remains.",
+				happiness = 25,
+			})
+		end
+	end
 
 	-- ════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #48: Save TimeMachine snapshots for time travel feature
@@ -18585,6 +18746,16 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	-- FIX: If player WON the minigame, they EARNED their success - NO RISK CHECK!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if activity.mafiaEffect then
+		-- CRITICAL FIX: Check for parole/bail violations on mafia activities!
+		state.Flags = state.Flags or {}
+		if state.Flags.on_parole then
+			state.Flags.committed_crime_on_parole = true
+			debugPrint("PAROLE VIOLATION: Player did mafia activity while on parole")
+		end
+		if state.Flags.on_bail then
+			state.Flags.bail_violations = (state.Flags.bail_violations or 0) + 1
+			debugPrint("BAIL VIOLATION: Player did mafia activity while out on bail")
+		end
 		state.MobState = state.MobState or {}
 		local mafEffect = activity.mafiaEffect
 		if mafEffect.respect then
@@ -19074,6 +19245,25 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	end
 	
 	state.Flags = state.Flags or {}
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: PAROLE VIOLATION DETECTION
+	-- If player is on parole and commits ANY crime, mark for violation!
+	-- The violation will be processed during the next age-up
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.Flags.on_parole then
+		state.Flags.committed_crime_on_parole = true
+		debugPrint("PAROLE VIOLATION: Player committed crime while on parole - " .. crimeId)
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: BAIL VIOLATION DETECTION  
+	-- If player is out on bail and commits a crime, mark for bail revocation!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.Flags.on_bail then
+		state.Flags.bail_violations = (state.Flags.bail_violations or 0) + 1
+		debugPrint("BAIL VIOLATION: Player committed crime while out on bail - " .. crimeId)
+	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Prevent spam of serious crimes (murder, kidnapping)
@@ -23414,6 +23604,15 @@ local InteractionEffects = {
 				
 				state.Flags = state.Flags or {}
 				
+				-- CRITICAL FIX: Check for parole/bail violations on murder attempts!
+				if state.Flags.on_parole then
+					state.Flags.committed_crime_on_parole = true
+				end
+				if state.Flags.on_bail then
+					state.Flags.bail_violations = (state.Flags.bail_violations or 0) + 1
+					state.Flags.bail_revoked = true -- Murder = automatic bail revocation
+				end
+				
 				if isCaught then
 					-- GOT CAUGHT FOR FAMILY MURDER!
 					local sentenceYears = RANDOM:NextInteger(25, 50)
@@ -23434,6 +23633,12 @@ local InteractionEffects = {
 					state.Flags.original_sentence = sentenceYears
 					state.Flags.good_behavior_count = 0
 					state.Flags.prison_incidents = 0
+					
+					-- Clear parole/bail status since going back to prison
+					state.Flags.on_parole = nil
+					state.Flags.parole_years_remaining = nil
+					state.Flags.on_bail = nil
+					state.Flags.awaiting_trial = nil
 					
 					-- Clear employment (can't work from prison)
 					if state.CurrentJob then
@@ -24067,6 +24272,15 @@ local InteractionEffects = {
 				
 				state.Flags = state.Flags or {}
 				
+				-- CRITICAL FIX: Check for parole/bail violations on murder attempts!
+				if state.Flags.on_parole then
+					state.Flags.committed_crime_on_parole = true
+				end
+				if state.Flags.on_bail then
+					state.Flags.bail_violations = (state.Flags.bail_violations or 0) + 1
+					state.Flags.bail_revoked = true -- Murder = automatic bail revocation
+				end
+				
 				if isCaught then
 					-- GOT CAUGHT FOR PARTNER MURDER!
 					local sentenceYears = RANDOM:NextInteger(25, 50)
@@ -24087,6 +24301,12 @@ local InteractionEffects = {
 					state.Flags.original_sentence = sentenceYears
 					state.Flags.good_behavior_count = 0
 					state.Flags.prison_incidents = 0
+					
+					-- Clear parole/bail status since going back to prison
+					state.Flags.on_parole = nil
+					state.Flags.parole_years_remaining = nil
+					state.Flags.on_bail = nil
+					state.Flags.awaiting_trial = nil
 					
 					-- Clear employment
 					if state.CurrentJob then
@@ -24824,6 +25044,15 @@ local InteractionEffects = {
 				
 				state.Flags = state.Flags or {}
 				
+				-- CRITICAL FIX: Check for parole/bail violations on murder attempts!
+				if state.Flags.on_parole then
+					state.Flags.committed_crime_on_parole = true
+				end
+				if state.Flags.on_bail then
+					state.Flags.bail_violations = (state.Flags.bail_violations or 0) + 1
+					state.Flags.bail_revoked = true -- Murder = automatic bail revocation
+				end
+				
 				if isCaught then
 					-- GOT CAUGHT FOR FRIEND MURDER!
 					local sentenceYears = RANDOM:NextInteger(25, 50)
@@ -24842,6 +25071,12 @@ local InteractionEffects = {
 					state.JailYearsLeft = sentenceYears
 					-- Track for parole (though murder rarely gets parole)
 					state.Flags.original_sentence = sentenceYears
+					
+					-- Clear parole/bail status since going back to prison
+					state.Flags.on_parole = nil
+					state.Flags.parole_years_remaining = nil
+					state.Flags.on_bail = nil
+					state.Flags.awaiting_trial = nil
 					state.Flags.good_behavior_count = 0
 					state.Flags.prison_incidents = 0
 					

@@ -6682,7 +6682,7 @@ end
 local AdditionalRoyalEvents = {
 	-- LINE OF SUCCESSION EVENTS
 	{
-		id = "royal_sibling_rivalry",
+		id = "royal_succession_rivalry",
 		title = "👑 Sibling Rivalry",
 		emoji = "👑",
 		text = function(state)
@@ -7413,7 +7413,7 @@ local ExpandedRoyalVariety = {
 	},
 	-- ROYAL INVESTMENT
 	{
-		id = "royal_investment_opportunity",
+		id = "royal_wealth_opportunity",
 		title = "👑 Royal Investment",
 		emoji = "💰",
 		textVariants = {
