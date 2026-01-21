@@ -2253,6 +2253,25 @@ local EducationDisplayNames = {
 	bootcamp = "Coding Bootcamp",
 }
 
+-- CRITICAL FIX: Student status names for CURRENTLY ENROLLED students
+-- These show what you ARE studying, not what degree you'll get
+local EnrolledStudentNames = {
+	community = "Community College Student",
+	associate = "Community College Student",
+	bachelor = "University Student",
+	bachelors = "University Student",
+	master = "Graduate Student",
+	masters = "Graduate Student",
+	law = "Law School Student",
+	medical = "Medical School Student",
+	doctorate = "Doctoral Student",
+	phd = "Doctoral Student",
+	trade = "Trade School Student",
+	bootcamp = "Bootcamp Student",
+	royal_university = "Royal University Student",
+	royal_military = "Military Academy Cadet",
+}
+
 function OccupationScreen:getEducationDisplayName(levelId)
 	-- CRITICAL UI FIX: Show current education status based on age if no degree yet
 	local state = self.playerState
@@ -2265,13 +2284,14 @@ function OccupationScreen:getEducationDisplayName(levelId)
 	local enrolledLevel = eduData and eduData.Level
 	local flags = state and state.Flags or {}
 	
-	-- If enrolled somewhere, show that
+	-- If enrolled somewhere, show STUDENT status (not completed degree)
 	if isEnrolled and enrolledLevel then
 		local loweredLevel = enrolledLevel:lower()
-		if EducationDisplayNames[loweredLevel] then
-			return "📚 " .. EducationDisplayNames[loweredLevel]
+		-- Use EnrolledStudentNames for current enrollment status
+		if EnrolledStudentNames[loweredLevel] then
+			return "📚 " .. EnrolledStudentNames[loweredLevel]
 		elseif enrolledInstitution then
-			return "📚 " .. enrolledInstitution
+			return "📚 " .. enrolledInstitution .. " Student"
 		end
 	end
 	
@@ -6138,7 +6158,14 @@ end
 -- ═══════════════════════════════════════════════════════════════
 
 function OccupationScreen:createCurrentEducationCard(parent, eduLevel, eduInfo, enrolled)
-	local levelId = eduLevel or (eduInfo and eduInfo.level) or "none"
+	-- CRITICAL FIX: When enrolled, prioritize the ENROLLED level over completed education
+	-- This ensures "Community College Student" shows instead of "High School Student"
+	local levelId
+	if enrolled and eduInfo and eduInfo.level and eduInfo.level ~= "" and eduInfo.level ~= "none" then
+		levelId = eduInfo.level -- Use what they're currently enrolled in
+	else
+		levelId = eduLevel or (eduInfo and eduInfo.level) or "none"
+	end
 	if levelId == "none" and not enrolled then
 		return
 	end

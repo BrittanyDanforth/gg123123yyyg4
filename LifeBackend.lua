@@ -19932,9 +19932,9 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		-- CRITICAL FIX: Only mention losing job if they actually had one
 		local message
 		if state.CareerInfo and state.CareerInfo.lastJobBeforeJail then
-			message = string.format("You were caught! Sentenced to %.1f years. You lost your job.", years)
+			message = string.format("You were caught! Sentenced to %.1f years. You lost your job.", totalYears)
 		else
-			message = string.format("You were caught! Sentenced to %.1f years.", years)
+			message = string.format("You were caught! Sentenced to %.1f years.", totalYears)
 		end
 		-- CRITICAL FIX: Don't use showPopup - client shows its own result
 		self:pushState(player, message)
