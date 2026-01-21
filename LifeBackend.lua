@@ -10003,9 +10003,19 @@ function LifeBackend:buildCareerEvent(state)
 			end
 		end
 		
-		-- CRITICAL FIX: Check requiresFlags
+		-- CRITICAL FIX: Check requiresFlags (supports both array and key-value formats)
+		-- Array format: requiresFlags = { "flag1", "flag2" }
+		-- Key-value format: requiresFlags = { flag1 = true, flag2 = true }
 		if isEligible and template.requiresFlags then
-			for _, flagName in ipairs(template.requiresFlags) do
+			for key, value in pairs(template.requiresFlags) do
+				local flagName
+				if type(key) == "number" then
+					-- Array format: key is index, value is flag name
+					flagName = value
+				else
+					-- Key-value format: key is flag name, value should be true
+					flagName = key
+				end
 				if not state.Flags or not state.Flags[flagName] then
 					isEligible = false
 					break
