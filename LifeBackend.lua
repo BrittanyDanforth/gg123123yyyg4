@@ -5361,7 +5361,13 @@ local JobCatalogList = {
 		difficulty = 9, minStats = { Smarts = 75 },
 		requiresFlags = { "director_experience", "executive_track", "operations_leadership" },
 		grantsFlags = { "c_level", "coo_experience", "executive_leadership" },
-		description = "C-suite requires director-level experience - top executive position" },
+		description = "C-suite requires director-level experience" },
+	-- CRITICAL FIX: CEO job - the top of the corporate ladder! COO can be promoted here
+	{ id = "ceo", name = "CEO", company = "Fortune 500", emoji = "👑", salary = 1500000, minAge = 45, requirement = "master", category = "office",
+		difficulty = 10, minStats = { Smarts = 85 },
+		requiresFlags = { "c_level", "executive_leadership" }, -- COO, CFO, CTO, CMO can all become CEO
+		grantsFlags = { "ceo", "top_executive", "business_mogul", "corporate_legend" },
+		description = "The ultimate corporate position - runs the entire company" },
 
 	-- TECHNOLOGY - CRITICAL FIX #336: Tech jobs require coding/tech skills!
 	{ id = "it_support", name = "IT Support Technician", company = "TechHelp Inc", emoji = "🖥️", salary = 45000, minAge = 18, requirement = "high_school", category = "tech",
@@ -6378,7 +6384,7 @@ local CareerTracks = {
 	entry_food = { "fast_food_worker", "server", "shift_lead", "restaurant_manager" },
 	
 	-- Office/Business path
-	office = { "receptionist", "office_assistant", "data_entry", "administrative_assistant", "office_manager", "project_manager", "operations_director", "coo" },
+	office = { "receptionist", "office_assistant", "data_entry", "administrative_assistant", "office_manager", "project_manager", "operations_director", "coo", "ceo" },
 	hr = { "hr_coordinator", "recruiter", "hr_manager" },
 	
 	-- Technology path
@@ -7958,7 +7964,13 @@ local PrisonActions = {
 	prison_riot = { stats = { Health = -10 }, feed = "started a riot", risk = 70 },
 	prison_snitch = { stats = { Health = -5 }, feed = "snitched on someone", risk = 50 },
 	prison_appeal = { moneyCost = 5000, feed = "filed an appeal", jailReduction = 1, cooldown = 2, cooldownFlag = "last_appeal_age" }, -- CRITICAL FIX: 2 year cooldown on appeals
-	prison_goodbehavior = { jailReduction = 0.5, feed = "kept a low profile", onePerYear = true, cooldownFlag = "last_good_behavior_age" }, -- CRITICAL FIX: Only once per year!
+	prison_goodbehavior = { 
+		jailReduction = 0.5, 
+		feed = "kept a low profile and demonstrated good behavior", 
+		onePerYear = true, 
+		cooldownFlag = "last_good_behavior_age",
+		incrementsGoodBehavior = true, -- Track for parole eligibility
+	},
 	-- CRITICAL FIX: Add bail and parole options as requested by user review
 	prison_bail = { 
 		isBailAction = true, -- Special handling
@@ -18644,6 +18656,11 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				state.JailYearsLeft = jailYears
 				state.Flags.in_prison = true
 				state.Flags.incarcerated = true
+				state.Flags.criminal_record = true
+				-- CRITICAL FIX: Track original sentence for parole eligibility
+				state.Flags.original_sentence = jailYears
+				state.Flags.good_behavior_count = 0
+				state.Flags.prison_incidents = 0
 				-- Preserve mob membership when jailed from mafia ops
 				if state.Flags.in_mob or (state.MobState and state.MobState.inMob) then
 					state.Flags.was_in_mob_before_jail = true
@@ -19284,6 +19301,10 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			state.Flags.in_prison = true
 			state.Flags.incarcerated = true
 			state.Flags.criminal_record = true
+			-- CRITICAL FIX: Track original sentence for parole eligibility
+			state.Flags.original_sentence = years
+			state.Flags.good_behavior_count = 0
+			state.Flags.prison_incidents = 0
 			
 			-- Lose job when going to prison
 			if state.CurrentJob then
@@ -19345,6 +19366,11 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		state.JailYearsLeft = years
 		state.Flags.in_prison = true
 		state.Flags.incarcerated = true
+		-- CRITICAL FIX: Track original sentence for parole/bail eligibility
+		state.Flags.original_sentence = years
+		state.Flags.good_behavior_count = 0
+		state.Flags.prison_incidents = 0
+		state.Flags.criminal_record = true
 		
 		-- ═══════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #252: Preserve mob membership flag when going to jail
@@ -19486,6 +19512,11 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		state.JailYearsLeft = math.max(0, (state.JailYearsLeft or 0) - action.jailReduction)
 	end
 
+	-- Track good behavior for parole eligibility
+	if action.incrementsGoodBehavior then
+		state.Flags.good_behavior_count = (state.Flags.good_behavior_count or 0) + 1
+	end
+
 	-- CRITICAL FIX: Support for jailIncrease (for failed escape attempts)
 	-- NOTE: Client handles showing the popup, so we DON'T send showPopup here
 	-- to avoid DOUBLE POPUP bug
@@ -19508,23 +19539,48 @@ function LifeBackend:handlePrisonAction(player, actionId)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Bail system - pay to get out pending trial
 	-- User review: "Add so u can bail out and go on parole or sum"
+	-- Bail lets you out temporarily while awaiting trial, but you may have to return
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if action.isBailAction then
-		local originalSentence = state.Flags.original_sentence or state.JailYearsLeft or 1
-		local bailAmount = math.floor(originalSentence * 50000) -- $50K per year of sentence
-		
-		-- Check if crime is bailable (violent crimes = no bail)
-		if state.Flags.murder_charge or state.Flags.violent_criminal then
-			return { success = false, message = "Bail denied. Your crime is too serious." }
+		-- Get current sentence info
+		local currentSentence = state.JailYearsLeft or 0
+		if currentSentence <= 0 then
+			return { success = false, message = "You're about to be released anyway. No need for bail." }
 		end
 		
-		-- Check if already bailed out before
+		-- Save original sentence if not already saved
+		if not state.Flags.original_sentence then
+			state.Flags.original_sentence = currentSentence
+		end
+		
+		-- Calculate bail amount based on sentence (more serious = higher bail)
+		local bailAmount = math.floor(currentSentence * 25000) -- $25K per year of sentence
+		bailAmount = math.max(5000, math.min(500000, bailAmount)) -- Min $5K, Max $500K
+		
+		-- Check if crime is bailable (violent/murder = no bail)
+		if state.Flags.murder_charge then
+			return { success = false, message = "Bail denied. Murder charges are not eligible for bail." }
+		end
+		if state.Flags.violent_criminal and currentSentence > 10 then
+			return { success = false, message = "Bail denied. Serious violent crimes are not eligible for bail." }
+		end
+		
+		-- Check if already out on bail
 		if state.Flags.on_bail then
-			return { success = false, message = "You're already out on bail!" }
+			return { success = false, message = "You're already out on bail! Don't skip your court date." }
 		end
 		
+		-- Check if already violated bail before
+		if state.Flags.bail_revoked then
+			return { success = false, message = "Bail denied. You've had your bail revoked before." }
+		end
+		
+		-- Check if can afford
 		if (state.Money or 0) < bailAmount then
-			return { success = false, message = string.format("You can't afford bail. Required: $%s", formatMoney(bailAmount)) }
+			return { 
+				success = false, 
+				message = string.format("You can't afford bail. The judge set bail at %s.", formatMoney(bailAmount)) 
+			}
 		end
 		
 		-- Pay bail and release
@@ -19535,26 +19591,42 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		state.Flags.incarcerated = nil
 		state.Flags.on_bail = true
 		state.Flags.bail_amount_paid = bailAmount
-		state.Flags.pending_trial = true
-		state.Flags.original_sentence = originalSentence
+		state.Flags.awaiting_trial = true
+		state.Flags.bail_court_date_age = (state.Age or 0) + 1 -- Trial in about a year
+		-- Keep original_sentence for if they have to return
 		
-		local message = string.format("You paid $%s bail and were released! You have a pending trial.", formatMoney(bailAmount))
+		local message = string.format("⚖️ You posted %s bail and were released! You must appear for your trial. Skipping court will result in a warrant for your arrest!", formatMoney(bailAmount))
 		self:pushState(player, message)
-		return { success = true, message = message }
+		return { success = true, message = message, bailAmount = bailAmount }
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Parole system - early release for good behavior
+	-- Properly calculates remaining sentence BEFORE clearing jail state
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if action.isParoleAction then
-		local originalSentence = state.Flags.original_sentence or (state.JailYearsLeft or 0) * 2
-		local servedTime = originalSentence - (state.JailYearsLeft or 0)
+		-- Get the original sentence (saved when first jailed)
+		local originalSentence = state.Flags.original_sentence or 0
+		local remainingYears = state.JailYearsLeft or 0
+		
+		-- If we don't have original sentence, estimate it
+		if originalSentence <= 0 then
+			originalSentence = remainingYears * 2 -- Assume they're halfway if no record
+		end
+		
+		local servedTime = originalSentence - remainingYears
 		local percentServed = originalSentence > 0 and (servedTime / originalSentence) or 0
 		
 		-- Must serve at least 50% of sentence for parole eligibility
-		if percentServed < (action.requiresServedPercent or 0.5) then
-			local needed = math.ceil(originalSentence * (action.requiresServedPercent or 0.5))
-			return { success = false, message = string.format("Parole denied. Must serve at least %d years first.", needed) }
+		local requiredPercent = action.requiresServedPercent or 0.5
+		if percentServed < requiredPercent then
+			local yearsNeeded = math.ceil(originalSentence * requiredPercent)
+			local yearsToGo = yearsNeeded - servedTime
+			return { 
+				success = false, 
+				message = string.format("Parole denied. You've only served %.0f%% of your sentence. You need to serve at least %.0f%% (%.1f more years).", 
+					percentServed * 100, requiredPercent * 100, math.max(0.5, yearsToGo))
+			}
 		end
 		
 		-- Check behavior record
@@ -19563,28 +19635,41 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		
 		-- Roll for parole approval (better behavior = better chances)
 		local baseChance = 30 -- 30% base
-		local behaviorBonus = goodBehaviorCount * 10 -- +10% per good behavior
-		local behaviorPenalty = badBehaviorCount * 20 -- -20% per incident
-		local paroleChance = math.max(5, math.min(80, baseChance + behaviorBonus - behaviorPenalty))
+		local behaviorBonus = goodBehaviorCount * 15 -- +15% per good behavior action
+		local behaviorPenalty = badBehaviorCount * 25 -- -25% per incident
+		local paroleChance = math.max(5, math.min(85, baseChance + behaviorBonus - behaviorPenalty))
 		
 		local roll = RANDOM:NextInteger(1, 100)
 		if roll > paroleChance then
-			return { success = false, message = string.format("Parole board denied your request. (Had %d%% chance)", paroleChance) }
+			return { 
+				success = false, 
+				message = string.format("The parole board reviewed your case and denied your request. (Had %d%% approval chance based on your behavior record)", paroleChance) 
+			}
 		end
 		
-		-- Parole granted!
+		-- Calculate parole period BEFORE clearing jail state
+		local paroleYears = math.max(1, math.ceil(remainingYears * 1.5))
+		
+		-- Parole granted - release from jail
 		state.InJail = false
 		state.JailYearsLeft = 0
 		state.Flags.in_prison = nil
 		state.Flags.incarcerated = nil
 		state.Flags.on_parole = true
-		state.Flags.parole_years = math.ceil((state.JailYearsLeft or 0) * 1.5) -- Parole period
-		state.Flags.parole_officer = true
+		state.Flags.parole_years_remaining = paroleYears
+		state.Flags.parole_start_age = state.Age or 0
+		state.Flags.must_report_to_parole_officer = true
 		state.Flags.criminal_record = true
+		state.Flags.did_prison_time = true
 		
-		local message = string.format("Parole granted! You're free but must check in with your parole officer for %d years.", state.Flags.parole_years or 2)
+		-- Clear the original sentence tracking
+		state.Flags.original_sentence = nil
+		state.Flags.good_behavior_count = nil
+		state.Flags.prison_incidents = nil
+		
+		local message = string.format("🎉 PAROLE GRANTED! You're free but must report to your parole officer for the next %d years. Any violation will send you back to prison!", paroleYears)
 		self:pushState(player, message)
-		return { success = true, message = message }
+		return { success = true, message = message, paroleYears = paroleYears }
 	end
 
 	if actionId == "prison_escape" then
@@ -23329,23 +23414,25 @@ local InteractionEffects = {
 				state.Flags = state.Flags or {}
 				
 				if isCaught then
-					-- GOT CAUGHT!
+					-- GOT CAUGHT FOR FAMILY MURDER!
+					local sentenceYears = RANDOM:NextInteger(25, 50)
+					
 					state.Flags.committed_crime = true
 					state.Flags.caught_for_crime = true
 					state.Flags.in_prison = true
 					state.Flags.incarcerated = true
-					state.Flags.awaiting_trial = true
-					local sentenceYears = RANDOM:NextInteger(25, 50)
-					state.PrisonSentence = sentenceYears
-					
-					-- CRITICAL FIX: Actually put the player in jail!
-					-- User review: "it said i had 29 years in jail and it didn't bring me to jail"
-					-- The flags were set but InJail and JailYearsLeft were not!
-					state.InJail = true
-					state.JailYearsLeft = sentenceYears
 					state.Flags.murder_charge = true
 					state.Flags.violent_criminal = true
 					state.Flags.criminal_record = true
+					state.PrisonSentence = sentenceYears
+					
+					-- Actually put the player in jail
+					state.InJail = true
+					state.JailYearsLeft = sentenceYears
+					-- Track for parole (though murder rarely gets parole)
+					state.Flags.original_sentence = sentenceYears
+					state.Flags.good_behavior_count = 0
+					state.Flags.prison_incidents = 0
 					
 					-- Clear employment (can't work from prison)
 					if state.CurrentJob then
@@ -23980,21 +24067,25 @@ local InteractionEffects = {
 				state.Flags = state.Flags or {}
 				
 				if isCaught then
-					-- GOT CAUGHT!
+					-- GOT CAUGHT FOR PARTNER MURDER!
 					local sentenceYears = RANDOM:NextInteger(25, 50)
+					
 					state.Flags.committed_crime = true
 					state.Flags.caught_for_crime = true
 					state.Flags.in_prison = true
 					state.Flags.incarcerated = true
-					state.Flags.awaiting_trial = true
-					state.PrisonSentence = sentenceYears
-					
-					-- CRITICAL FIX: Actually put the player in jail!
-					state.InJail = true
-					state.JailYearsLeft = sentenceYears
 					state.Flags.murder_charge = true
 					state.Flags.violent_criminal = true
 					state.Flags.criminal_record = true
+					state.PrisonSentence = sentenceYears
+					
+					-- Actually put the player in jail
+					state.InJail = true
+					state.JailYearsLeft = sentenceYears
+					-- Track for parole (though murder rarely gets parole)
+					state.Flags.original_sentence = sentenceYears
+					state.Flags.good_behavior_count = 0
+					state.Flags.prison_incidents = 0
 					
 					-- Clear employment
 					if state.CurrentJob then
@@ -24733,21 +24824,25 @@ local InteractionEffects = {
 				state.Flags = state.Flags or {}
 				
 				if isCaught then
-					-- GOT CAUGHT!
+					-- GOT CAUGHT FOR FRIEND MURDER!
 					local sentenceYears = RANDOM:NextInteger(25, 50)
+					
 					state.Flags.committed_crime = true
 					state.Flags.caught_for_crime = true
 					state.Flags.in_prison = true
 					state.Flags.incarcerated = true
-					state.Flags.awaiting_trial = true
-					state.PrisonSentence = sentenceYears
-					
-					-- CRITICAL FIX: Actually put the player in jail!
-					state.InJail = true
-					state.JailYearsLeft = sentenceYears
 					state.Flags.murder_charge = true
 					state.Flags.violent_criminal = true
 					state.Flags.criminal_record = true
+					state.PrisonSentence = sentenceYears
+					
+					-- Actually put the player in jail
+					state.InJail = true
+					state.JailYearsLeft = sentenceYears
+					-- Track for parole (though murder rarely gets parole)
+					state.Flags.original_sentence = sentenceYears
+					state.Flags.good_behavior_count = 0
+					state.Flags.prison_incidents = 0
 					
 					-- Clear employment
 					if state.CurrentJob then
