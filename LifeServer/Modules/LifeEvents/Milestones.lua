@@ -729,88 +729,351 @@ Milestones.events = {
 			},
 		},
 	},
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Grad School Enrollment Event
+	-- This event triggers AFTER college graduation when player chooses grad school
+	-- It lets them PICK what type of grad school BEFORE enrolling (BitLife-style)
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "grad_school_enrollment",
+		title = "🎓 Graduate School Application",
+		emoji = "🎓",
+		text = function(state)
+			local hasLoans = state.Flags and state.Flags.has_student_loans
+			if hasLoans then
+				return "You've decided to continue your education with student loans. Time to choose your graduate program! Each path has different costs, durations, and career outcomes."
+			else
+				return "Congratulations on deciding to pursue graduate education! Time to choose your path. Each program has different requirements, costs, and career opportunities."
+			end
+		end,
+		question = "Which graduate program will you pursue?",
+		minAge = 21, maxAge = 30,
+		oneTime = true,
+		priority = "critical",
+		isMilestone = true,
+		category = "education",
+
+		-- Only trigger if player chose grad school but hasn't enrolled yet
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			-- Must have chosen grad school
+			if not flags.grad_school and not flags.pursuing_graduate then
+				return false, "Didn't choose grad school"
+			end
+			-- Must NOT already be enrolled in grad school
+			if flags.in_grad_school or flags.enrolled_grad_school then
+				return false, "Already enrolled"
+			end
+			-- Must NOT already have an advanced degree
+			if flags.advanced_degree or flags.masters_degree or flags.law_degree or flags.medical_degree or flags.doctorate then
+				return false, "Already has advanced degree"
+			end
+			-- Check EducationData - if already enrolled in grad level, skip
+			local eduData = state.EducationData or {}
+			local level = eduData.Level or ""
+			if level == "master" or level == "law" or level == "medical" or level == "phd" or level == "doctorate" then
+				if eduData.Status == "enrolled" then
+					return false, "Already enrolled in grad school"
+				end
+			end
+			return true
+		end,
+
+		choices = {
+			{
+				text = "📚 Master's Degree (2 years, $60K debt)",
+				effects = { Smarts = 3 },
+				feedText = "You enrolled in a Master's program!",
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					state.EducationData.Status = "enrolled"
+					state.EducationData.Level = "master"
+					state.EducationData.Institution = "Graduate School"
+					state.EducationData.Degree = "Master's Degree"
+					state.EducationData.Progress = 0
+					state.EducationData.Duration = 2
+					state.EducationData.EnrollmentAge = state.Age
+					state.EducationData.Debt = (state.EducationData.Debt or 0) + 60000
+					state.Flags = state.Flags or {}
+					state.Flags.in_grad_school = true
+					state.Flags.enrolled_grad_school = true
+					state.Flags.grad_school_type = "master"
+					state.Flags.grad_school = nil -- Clear the "wanting" flag
+					state.Flags.pursuing_graduate = nil
+					if state.AddFeed then
+						state:AddFeed("📚 Started your Master's program! 2 years of graduate studies ahead.")
+					end
+				end,
+			},
+			{
+				text = "⚖️ Law School (3 years, $150K debt)",
+				effects = { Smarts = 3 },
+				feedText = "You enrolled in Law School!",
+				eligibility = function(state)
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					return smarts >= 60, "Need 60+ Smarts for Law School"
+				end,
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					state.EducationData.Status = "enrolled"
+					state.EducationData.Level = "law"
+					state.EducationData.Institution = "Law School"
+					state.EducationData.Degree = "Juris Doctor (J.D.)"
+					state.EducationData.Progress = 0
+					state.EducationData.Duration = 3
+					state.EducationData.EnrollmentAge = state.Age
+					state.EducationData.Debt = (state.EducationData.Debt or 0) + 150000
+					state.Flags = state.Flags or {}
+					state.Flags.in_grad_school = true
+					state.Flags.enrolled_grad_school = true
+					state.Flags.grad_school_type = "law"
+					state.Flags.in_law_school = true
+					state.Flags.grad_school = nil
+					state.Flags.pursuing_graduate = nil
+					if state.AddFeed then
+						state:AddFeed("⚖️ Started Law School! 3 years until you can take the bar exam.")
+					end
+				end,
+			},
+			{
+				text = "🏥 Medical School (4 years, $200K debt)",
+				effects = { Smarts = 3 },
+				feedText = "You enrolled in Medical School!",
+				eligibility = function(state)
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					return smarts >= 70, "Need 70+ Smarts for Medical School"
+				end,
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					state.EducationData.Status = "enrolled"
+					state.EducationData.Level = "medical"
+					state.EducationData.Institution = "Medical School"
+					state.EducationData.Degree = "Doctor of Medicine (M.D.)"
+					state.EducationData.Progress = 0
+					state.EducationData.Duration = 4
+					state.EducationData.EnrollmentAge = state.Age
+					state.EducationData.Debt = (state.EducationData.Debt or 0) + 200000
+					state.Flags = state.Flags or {}
+					state.Flags.in_grad_school = true
+					state.Flags.enrolled_grad_school = true
+					state.Flags.grad_school_type = "medical"
+					state.Flags.in_medical_school = true
+					state.Flags.grad_school = nil
+					state.Flags.pursuing_graduate = nil
+					if state.AddFeed then
+						state:AddFeed("🏥 Started Medical School! 4 years of intense training ahead.")
+					end
+				end,
+			},
+			{
+				text = "🔬 PhD Program (5 years, stipend - no debt!)",
+				effects = { Smarts = 5 },
+				feedText = "You enrolled in a PhD program!",
+				eligibility = function(state)
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					return smarts >= 75, "Need 75+ Smarts for PhD program"
+				end,
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					state.EducationData.Status = "enrolled"
+					state.EducationData.Level = "phd"
+					state.EducationData.Institution = "Graduate Research University"
+					state.EducationData.Degree = "Doctor of Philosophy (Ph.D.)"
+					state.EducationData.Progress = 0
+					state.EducationData.Duration = 5
+					state.EducationData.EnrollmentAge = state.Age
+					-- PhD programs usually provide stipends, no debt added
+					state.Flags = state.Flags or {}
+					state.Flags.in_grad_school = true
+					state.Flags.enrolled_grad_school = true
+					state.Flags.grad_school_type = "phd"
+					state.Flags.in_phd_program = true
+					state.Flags.grad_school = nil
+					state.Flags.pursuing_graduate = nil
+					if state.AddFeed then
+						state:AddFeed("🔬 Started your PhD! 5 years of research with a stipend.")
+					end
+				end,
+			},
+			{
+				text = "🤔 Actually, skip grad school for now",
+				effects = { Happiness = 5 },
+				feedText = "You decided to enter the workforce instead.",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.grad_school = nil
+					state.Flags.pursuing_graduate = nil
+					state.Flags.skipped_grad_school = true
+					if state.AddFeed then
+						state:AddFeed("💼 Changed your mind about grad school. Time to start your career!")
+					end
+				end,
+			},
+		},
+	},
+
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Grad School Graduation Event
+	-- This triggers when player COMPLETES their grad program (progress >= 100%)
+	-- NOT just when they have the grad_school flag!
+	-- ══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "grad_school_complete",
-		title = "Advanced Degree",
-		emoji = "📜",
-		text = "You've completed your advanced degree!",
-		question = "What did you earn?",
-		minAge = 24, maxAge = 35,
+		title = "🎓 Graduate School Graduation!",
+		emoji = "🎓",
+		text = function(state)
+			local eduData = state.EducationData or {}
+			local level = eduData.Level or "master"
+			local institution = eduData.Institution or "Graduate School"
+			local gpa = eduData.GPA or eduData.FinalGPA or 3.5
+
+			if level == "law" then
+				return string.format("After years of grueling study at %s, you've earned your Juris Doctor! Time to take the bar exam and begin your legal career. GPA: %.2f", institution, gpa)
+			elseif level == "medical" then
+				return string.format("You did it! After 4 intense years at %s, you've earned your M.D.! Residency awaits. GPA: %.2f", institution, gpa)
+			elseif level == "phd" or level == "doctorate" then
+				return string.format("Dr. %s! After years of research at %s, you've defended your dissertation and earned your PhD! GPA: %.2f", state.Name or "You", institution, gpa)
+			else
+				return string.format("Congratulations! You've completed your Master's degree at %s! Your advanced education opens new career doors. GPA: %.2f", institution, gpa)
+			end
+		end,
+		question = "How do you feel about completing your advanced degree?",
+		minAge = 23, maxAge = 40,
 		oneTime = true,
-		priority = "high",
+		priority = "critical",
 		isMilestone = true,
-		requiresFlags = { grad_school = true },
+		category = "graduation",
+
+		-- CRITICAL FIX: Only trigger when actually GRADUATED from grad school
+		eligibility = function(state)
+			local flags = state.Flags or {}
+
+			-- Check for ready_to_graduate flag with grad school level
+			if flags.ready_to_graduate then
+				local gradLevel = flags.graduation_level or ""
+				if gradLevel == "master" or gradLevel == "law" or gradLevel == "medical" or gradLevel == "phd" or gradLevel == "doctorate" then
+					return true
+				end
+			end
+
+			-- Must be enrolled in grad school
+			if not flags.in_grad_school and not flags.enrolled_grad_school then
+				return false, "Not in grad school"
+			end
+
+			-- Check EducationData progress
+			local eduData = state.EducationData or {}
+			local level = eduData.Level or ""
+			local progress = eduData.Progress or 0
+
+			-- Must be a grad school level
+			if level ~= "master" and level ~= "law" and level ~= "medical" and level ~= "phd" and level ~= "doctorate" then
+				return false, "Not in grad school program"
+			end
+
+			-- Must have completed the program (progress >= 100)
+			if progress < 100 then
+				return false, string.format("Still in school (%.0f%% complete)", progress)
+			end
+
+			return true
+		end,
 
 		-- META
 		stage = "adult",
 		ageBand = "young_adult",
-		category = "education",
 		milestoneKey = "GRAD_SCHOOL_COMPLETE",
 		tags = { "graduate_school", "degree", "career_setup" },
 		careerTags = { "science", "law", "medical", "education" },
 
+		-- onComplete handles the graduation
+		onComplete = function(state, choice, eventDef, outcome)
+			local eduData = state.EducationData or {}
+			local level = eduData.Level or "master"
+			local institution = eduData.Institution or "Graduate School"
+			local gpa = eduData.GPA or eduData.FinalGPA or 3.5
+
+			-- Set Education to the completed level
+			state.Education = level
+
+			-- Set appropriate flags based on degree type
+			state.Flags = state.Flags or {}
+			state.Flags.advanced_degree = true
+			state.Flags.grad_school_complete = true
+
+			if level == "master" then
+				state.Flags.masters_degree = true
+				state.Flags.has_masters = true
+			elseif level == "law" then
+				state.Flags.law_degree = true
+				state.Flags.passed_bar = true
+				state.Flags.is_lawyer = true
+			elseif level == "medical" then
+				state.Flags.medical_degree = true
+				state.Flags.is_doctor = true
+			elseif level == "phd" or level == "doctorate" then
+				state.Flags.doctorate = true
+				state.Flags.phd = true
+				state.Flags.has_phd = true
+			end
+
+			-- Clear enrollment flags
+			state.Flags.in_grad_school = nil
+			state.Flags.enrolled_grad_school = nil
+			state.Flags.grad_school_type = nil
+			state.Flags.in_law_school = nil
+			state.Flags.in_medical_school = nil
+			state.Flags.in_phd_program = nil
+			state.Flags.ready_to_graduate = nil
+			state.Flags.graduation_level = nil
+			state.Flags.graduation_institution = nil
+			state.Flags.graduation_degree = nil
+
+			-- Update EducationData
+			eduData.Status = "completed"
+			eduData.CompletedLevel = level
+			eduData.CompletedOn = state.Age
+			eduData.FinalGPA = gpa
+
+			-- Add to DegreesEarned
+			state.DegreesEarned = state.DegreesEarned or {}
+			local degreeNames = {
+				master = "Master's Degree",
+				law = "Juris Doctor (J.D.)",
+				medical = "Doctor of Medicine (M.D.)",
+				phd = "Doctor of Philosophy (Ph.D.)",
+				doctorate = "Doctor of Philosophy (Ph.D.)",
+			}
+			table.insert(state.DegreesEarned, {
+				degree = degreeNames[level] or "Advanced Degree",
+				institution = institution,
+				year = state.Year,
+				level = level,
+				gpa = gpa,
+			})
+		end,
+
 		choices = {
 			{
-				text = "Master's Degree",
-				effects = { Smarts = 8, Happiness = 10, Money = 1000 },
-				setFlags = { masters_degree = true, advanced_degree = true },
-				feedText = "You earned your Master's!",
-				onResolve = function(state)
-					state.Education = "master"
-					state.Flags.masters_degree = true
-					if state.EducationData then
-						state.EducationData.Status = "completed"
-						state.EducationData.Level = "master"
-					end
-				end,
+				text = "Proud of my achievement!",
+				effects = { Happiness = 15, Smarts = 5 },
+				feedText = "You graduated with your advanced degree!",
 			},
 			{
-				text = "PhD/Doctorate",
-				effects = { Smarts = 12, Happiness = 12 },
-				setFlags = { doctorate = true, phd = true, advanced_degree = true },
-				hintCareer = "science",
-				feedText = "Dr. You! You earned your PhD!",
-				onResolve = function(state)
-					state.Education = "phd"
-					state.Flags.doctorate = true
-					state.Flags.phd = true
-					if state.EducationData then
-						state.EducationData.Status = "completed"
-						state.EducationData.Level = "phd"
-					end
-				end,
+				text = "Ready to start my career",
+				effects = { Happiness = 10, Smarts = 3 },
+				feedText = "Time to put that degree to work!",
 			},
 			{
-				text = "Law Degree (JD)",
-				effects = { Smarts = 10, Happiness = 10 },
-				setFlags = { law_degree = true, advanced_degree = true },
-				hintCareer = "law",
-				feedText = "You passed the bar! You're a lawyer!",
-				onResolve = function(state)
-					state.Education = "law"
-					state.Flags.law_degree = true
-					state.Flags.passed_bar = true
-					if state.EducationData then
-						state.EducationData.Status = "completed"
-						state.EducationData.Level = "law"
-					end
-				end,
+				text = "Exhausted but accomplished",
+				effects = { Happiness = 8, Smarts = 2 },
+				feedText = "Grad school was tough, but you made it!",
 			},
 			{
-				text = "Medical Degree (MD)",
-				effects = { Smarts = 12, Happiness = 10 },
-				setFlags = { medical_degree = true, advanced_degree = true },
-				hintCareer = "medical",
-				feedText = "Dr. You! You're a physician!",
-				onResolve = function(state)
-					state.Education = "medical"
-					state.Flags.medical_degree = true
-					state.Flags.is_doctor = true
-					if state.EducationData then
-						state.EducationData.Status = "completed"
-						state.EducationData.Level = "medical"
-					end
-				end,
+				text = "Already planning more education",
+				effects = { Smarts = 8, Happiness = 5 },
+				setFlags = { lifelong_learner = true },
+				feedText = "The pursuit of knowledge never ends!",
 			},
 		},
 	},
