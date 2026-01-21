@@ -389,6 +389,144 @@ Milestones.events = {
 	-- ══════════════════════════════════════════════════════════════════════════════
 	-- EDUCATION MILESTONES
 	-- ══════════════════════════════════════════════════════════════════════════════
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Community College Graduation Event
+	-- User bug: "When I finish community college I get random degree, no choices"
+	-- This event triggers when completing community college and gives player choices
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "community_college_graduation",
+		title = "🎓 Community College Graduation!",
+		emoji = "🎓",
+		text = function(state)
+			local institution = (state.Flags and state.Flags.graduation_institution) or "City Community College"
+			local gpa = (state.EducationData and state.EducationData.GPA) or 3.0
+			return string.format("Congratulations! You've completed your studies at %s with a %.2f GPA. You've earned your Associate's Degree! What would you like to do next?", institution, gpa)
+		end,
+		question = "What's your next step?",
+		minAge = 19, maxAge = 30,
+		oneTime = true,
+		priority = "critical", -- High priority so it shows before other events
+		isMilestone = true,
+
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			-- Must be ready to graduate from community college
+			if not flags.ready_to_graduate then
+				return false, "Not ready to graduate"
+			end
+			if flags.graduation_level ~= "community" then
+				return false, "Not community college"
+			end
+			return true
+		end,
+
+		-- META
+		stage = "adult",
+		ageBand = "young_adult",
+		category = "graduation",
+		milestoneKey = "COMMUNITY_COLLEGE_GRADUATION",
+		tags = { "college", "degree", "career_setup", "associates" },
+
+		onComplete = function(state, choice, eventDef, outcome)
+			-- Complete the graduation
+			state.Education = "community"
+			state.Flags = state.Flags or {}
+			state.Flags.college_graduate = true
+			state.Flags.has_associates = true
+			state.Flags.has_degree = true
+			state.Flags.associates_degree = true
+
+			-- Clear enrollment flags
+			state.Flags.in_college = nil
+			state.Flags.college_student = nil
+			state.Flags.college_bound = nil
+			state.Flags.community_college_student = nil
+			state.Flags.ready_to_graduate = nil
+			state.Flags.graduation_level = nil
+			state.Flags.graduation_institution = nil
+			state.Flags.graduation_degree = nil
+
+			-- Update EducationData
+			if state.EducationData then
+				state.EducationData.Status = "completed"
+				state.EducationData.CompletedLevel = "community"
+				state.EducationData.CompletedOn = state.Age
+			end
+
+			-- Store in DegreesEarned
+			state.DegreesEarned = state.DegreesEarned or {}
+			local institution = (state.EducationData and state.EducationData.Institution) or "City Community College"
+			local gpa = (state.EducationData and state.EducationData.FinalGPA) or 3.0
+			table.insert(state.DegreesEarned, {
+				degree = "Associate's Degree",
+				institution = institution,
+				year = state.Year,
+				level = "community",
+				gpa = gpa,
+			})
+		end,
+
+		choices = {
+			{
+				text = "🎓 Transfer to 4-year university",
+				effects = { Happiness = 10, Smarts = 5 },
+				setFlags = { continuing_education = true, transfer_student = true },
+				feedText = "You're transferring to a 4-year university! Bachelor's degree here we come!",
+				eligibility = function(state)
+					return true -- Anyone can transfer
+				end,
+				onResolve = function(state)
+					-- Set up for university enrollment
+					state.Flags.wants_bachelor = true
+					state.Flags.transfer_student = true
+					if state.AddFeed then
+						state:AddFeed("🎓 Graduated with Associate's! Now pursuing a Bachelor's degree!")
+					end
+				end,
+			},
+			{
+				text = "💼 Enter the workforce",
+				effects = { Happiness = 8, Money = 500 },
+				setFlags = { workforce_ready = true },
+				feedText = "Time to start your career! Associate's in hand!",
+				onResolve = function(state)
+					state.Flags.job_hunting = true
+					if state.AddFeed then
+						state:AddFeed("🎓 Graduated from community college! Ready to work!")
+					end
+				end,
+			},
+			{
+				text = "📚 Take a gap year first",
+				effects = { Happiness = 12, Health = 5 },
+				setFlags = { gap_year = true },
+				feedText = "Taking time to figure out what's next.",
+				onResolve = function(state)
+					state.Flags.on_gap_year = true
+					if state.AddFeed then
+						state:AddFeed("🎓 Graduated! Taking time to explore options.")
+					end
+				end,
+			},
+			{
+				text = "🔧 Go to trade school",
+				effects = { Happiness = 8, Smarts = 3 },
+				setFlags = { wants_trade = true },
+				feedText = "Learning a skilled trade!",
+				eligibility = function(state)
+					return true
+				end,
+				onResolve = function(state)
+					state.Flags.wants_trade_school = true
+					if state.AddFeed then
+						state:AddFeed("🎓 Graduated! Now learning a trade!")
+					end
+				end,
+			},
+		},
+	},
 	{
 		id = "college_graduation",
 		title = "🎓 College Graduation!",
@@ -427,43 +565,57 @@ Milestones.events = {
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		eligibility = function(state)
 			local flags = state.Flags or {}
-			
+
 			-- CRITICAL FIX: Royalty should NOT get this generic graduation event!
-			-- User complaint: "im royalty and normal college graduating happend"
-			-- Royalty has their own royal-specific graduation events
 			if flags.is_royalty or flags.born_royal or flags.royalty or flags.royal_family then
 				return false, "Royalty has royal-specific graduation"
 			end
-			
-			-- Must have college_bound flag
+
+			-- CRITICAL FIX: Check for ready_to_graduate flag for BACHELOR specifically
+			-- Community college has its own event now
+			if flags.ready_to_graduate then
+				if flags.graduation_level == "bachelor" then
+					return true -- Ready for bachelor's graduation
+				elseif flags.graduation_level == "community" then
+					return false, "Community college uses different event"
+				end
+			end
+
+			-- Must have college enrollment flags (for 4-year university)
 			if not flags.college_bound and not flags.in_college and not flags.college_student then
 				return false, "Not in college"
 			end
-			
-			-- Check if they've actually completed enough time
+
+			-- Check EducationData for bachelor level
 			local eduData = state.EducationData or {}
-			local enrolledAge = eduData.enrolledAge
+			local level = eduData.Level or ""
+			if level == "community" then
+				return false, "Community college uses different event"
+			end
+
+			local progress = eduData.Progress or 0
+			-- Check if Progress reached 100
+			if progress >= 100 then
+				return true
+			end
+
+			-- If enrolled, check time
+			local enrolledAge = eduData.EnrollmentAge
 			local duration = eduData.Duration or 4
 			local currentAge = state.Age or 0
-			
-			-- If we know when they enrolled, check time
 			if enrolledAge then
 				local yearsInSchool = currentAge - enrolledAge
 				if yearsInSchool < duration then
 					return false, string.format("Still in college (%d/%d years)", yearsInSchool, duration)
 				end
-			else
-				-- Fallback: Check EducationData.Progress or just assume 4 years
-				local progress = eduData.Progress or 0
-				if progress < (duration or 4) then
-					-- If no enrolledAge, estimate: if they're 21 and enrolled at 18, that's 3 years
-					-- Standard 4-year degree means they should be at least 22
-					if currentAge < 22 then
-						return false, "Too early to graduate"
-					end
-				end
+				return true
 			end
-			
+
+			-- Fallback for 4-year degree
+			if currentAge < 22 then
+				return false, "Too early to graduate"
+			end
+
 			return true
 		end,
 
@@ -483,21 +635,42 @@ Milestones.events = {
 			state.Flags.college_grad = true
 			state.Flags.bachelor_degree = true
 			state.Flags.college_graduate = true
-			-- CRITICAL FIX: Set flags needed for education activities
 			state.Flags.has_degree = true
+			state.Flags.has_bachelors = true
 			state.Flags.has_ged_or_diploma = true
-			
-			-- CRITICAL FIX: User reported "IM A COLLEGE STUDENT LIVING IN DORM ROOM STILL EVEN THO IM LIKE 40"
-			-- MUST clear all college enrollment flags when graduating!
+
+			-- Clear ALL enrollment flags
 			state.Flags.in_college = nil
 			state.Flags.college_student = nil
 			state.Flags.enrolled_college = nil
 			state.Flags.college_bound = nil
-			
+			state.Flags.university_student = nil
+			state.Flags.in_university = nil
+
+			-- CRITICAL FIX: Clear ready_to_graduate flags
+			state.Flags.ready_to_graduate = nil
+			state.Flags.graduation_level = nil
+			state.Flags.graduation_institution = nil
+			state.Flags.graduation_degree = nil
+
+			-- Update EducationData
 			if state.EducationData then
 				state.EducationData.Status = "completed"
-				state.EducationData.Level = "bachelor"
+				state.EducationData.CompletedLevel = "bachelor"
+				state.EducationData.CompletedOn = state.Age
 			end
+
+			-- Store in DegreesEarned
+			state.DegreesEarned = state.DegreesEarned or {}
+			local institution = (state.EducationData and state.EducationData.Institution) or "State University"
+			local gpa = (state.EducationData and state.EducationData.FinalGPA) or 3.0
+			table.insert(state.DegreesEarned, {
+				degree = "Bachelor's Degree",
+				institution = institution,
+				year = state.Year,
+				level = "bachelor",
+				gpa = gpa,
+			})
 		end,
 		choices = {
 			{

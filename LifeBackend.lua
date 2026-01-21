@@ -9107,28 +9107,30 @@ local ShopItems = {
 -- Now each program has: institution (where you go), degree (what you earn), and name (for display)
 -- ═══════════════════════════════════════════════════════════════════════════════
 local EducationCatalog = {
-	community = { 
-		name = "Community College", 
+	community = {
+		name = "Community College",
 		institution = "City Community College",
 		degree = "Associate's Degree",
-		cost = 15000, 
-		duration = 2, 
-		requirement = "high_school", 
+		cost = 15000,
+		duration = 2,
+		requirement = "high_school",
 		minAge = 18,
 		description = "Affordable 2-year college - earn an Associate's degree",
-		grantsFlags = { "community_college_student", "college_experience" },
+		-- CRITICAL FIX: Added college_bound and in_college flags so graduation events trigger properly
+		grantsFlags = { "community_college_student", "college_experience", "in_college", "college_bound", "college_student" },
 		statBonuses = { Smarts = 8 },
 	},
-	bachelor = { 
-		name = "State University", 
+	bachelor = {
+		name = "State University",
 		institution = "State University",
 		degree = "Bachelor's Degree",
-		cost = 80000, 
-		duration = 4, 
-		requirement = "high_school", 
+		cost = 80000,
+		duration = 4,
+		requirement = "high_school",
 		minAge = 18,
 		description = "4-year university - earn a Bachelor's degree",
-		grantsFlags = { "university_student", "college_experience", "in_college" },
+		-- CRITICAL FIX: Added college_bound and college_student flags so graduation events trigger properly
+		grantsFlags = { "university_student", "college_experience", "in_college", "college_bound", "college_student" },
 		statBonuses = { Smarts = 15 },
 	},
 	trade = { 
@@ -9155,16 +9157,17 @@ local EducationCatalog = {
 		grantsFlags = { "bootcamp_student", "coding_bootcamp", "tech_skills", "coder" },
 		statBonuses = { Smarts = 12 },
 	},
-	master = { 
-		name = "Graduate School", 
+	master = {
+		name = "Graduate School",
 		institution = "State University Graduate School",
 		degree = "Master's Degree",
-		cost = 60000, 
-		duration = 2, 
-		requirement = "bachelor", 
+		cost = 60000,
+		duration = 2,
+		requirement = "bachelor",
 		minAge = 22,
 		description = "Advanced degree - specialize in your field",
-		grantsFlags = { "graduate_student", "masters_program" },
+		-- CRITICAL FIX: Added in_grad_school flag for tracking
+		grantsFlags = { "graduate_student", "masters_program", "in_grad_school", "pursuing_graduate" },
 		statBonuses = { Smarts = 18 },
 	},
 	business = { 
@@ -12466,14 +12469,57 @@ function LifeBackend:updateEducationProgress(state)
 			-- Elementary and Middle School are silent auto-progressions (BitLife-style)
 			local level = eduData.Level or ""
 			local isPreHighSchool = (level == "elementary" or level == "middle_school" or level == "")
-			
+
 			if isPreHighSchool then
 				-- Silent progression - just reset progress for next phase
 				-- The actual institution transition is handled in LifeState:AdvanceAge()
 				eduData.Progress = 0
 				-- Don't set status to "completed" - we're still in school
-			else
-				-- High School and above get proper graduation messages
+			elseif level == "high_school" then
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- HIGH SCHOOL: Immediate graduation (no event card needed - just completes)
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				eduData.Status = "completed"
+				state.Education = eduData.Level
+				state.Flags = state.Flags or {}
+				state.Flags.graduated_high_school = true
+				state.Flags.high_school_graduate = true
+				state.Flags.has_ged_or_diploma = true
+				eduData.CompletedLevel = level
+				eduData.CompletedOn = state.Age
+				local smarts = state.Stats and state.Stats.Smarts or 50
+				local finalGPA = eduData.GPA or math.floor((smarts / 25) * 100) / 100
+				eduData.FinalGPA = finalGPA
+				eduData.GraduationGPA = finalGPA
+				if not eduData.GPA then eduData.GPA = finalGPA end
+				state.PendingFeed = string.format("🎓 You graduated from high school!")
+			elseif not state.Flags.ready_to_graduate then
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX: For COLLEGE and above, set ready_to_graduate flag
+				-- and let the EVENT SYSTEM trigger the graduation card!
+				-- This gives players a choice at graduation instead of auto-completing
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				state.Flags = state.Flags or {}
+				state.Flags.ready_to_graduate = true
+				state.Flags.graduation_level = level
+				state.Flags.graduation_institution = eduData.Institution
+				state.Flags.graduation_degree = eduData.Degree
+				-- Keep Status as "enrolled" - the graduation EVENT will set it to "completed"
+				-- Freeze GPA now
+				local smarts = state.Stats and state.Stats.Smarts or 50
+				local finalGPA = eduData.GPA or math.floor((smarts / 25) * 100) / 100
+				eduData.FinalGPA = finalGPA
+				eduData.GraduationGPA = finalGPA
+				if not eduData.GPA then eduData.GPA = finalGPA end
+				debugPrint("EDUCATION: Set ready_to_graduate=true for level:", level)
+				-- Return early - don't do the regular graduation processing
+				return
+			elseif state.Flags.ready_to_graduate then
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- FALLBACK: If ready_to_graduate was set but event didn't fire, force complete
+				-- This prevents getting stuck if graduation event doesn't trigger
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				debugPrint("EDUCATION: Fallback graduation for level:", level)
 				eduData.Status = "completed"
 				state.Education = eduData.Level
 				
@@ -12646,6 +12692,13 @@ function LifeBackend:updateEducationProgress(state)
 				state.Flags.medical_student = nil
 				state.Flags.bootcamp_student = nil
 				state.Flags.trade_school_student = nil
+
+				-- CRITICAL FIX: Clear the graduation trigger flags
+				state.Flags.ready_to_graduate = nil
+				state.Flags.graduation_level = nil
+				state.Flags.graduation_institution = nil
+				state.Flags.graduation_degree = nil
+				state.Flags.college_bound = nil
 			end
 		end
 	end
