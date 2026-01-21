@@ -19576,6 +19576,24 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			debugPrint("Preserved mob membership for jail duration:", player.Name)
 		end
 		
+		-- CRITICAL FIX: Clear bail/parole status when going back to prison!
+		-- If player was on bail or parole, they violated it by getting caught again
+		if state.Flags.on_bail then
+			state.Flags.on_bail = nil
+			state.Flags.awaiting_trial = nil
+			state.Flags.bail_court_date_age = nil
+			state.Flags.bail_revoked = true
+			-- Forfeit bail amount - no refund!
+			state.Flags.bail_amount_paid = nil
+		end
+		if state.Flags.on_parole then
+			state.Flags.on_parole = nil
+			state.Flags.parole_years_remaining = nil
+			state.Flags.parole_violated = true
+			state.Flags.committed_crime_on_parole = nil
+			-- Add extra time for parole violation (already handled in age-up, but clear flags)
+		end
+		
 		-- CRITICAL FIX #903: Prompt GET OUT OF JAIL when arrested from crime!
 		-- Player just got caught - PERFECT time to offer instant freedom!
 		task.delay(1.5, function()
@@ -19807,9 +19825,16 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		local originalSentence = state.Flags.original_sentence or 0
 		local remainingYears = state.JailYearsLeft or 0
 		
-		-- If we don't have original sentence, estimate it
+		-- CRITICAL FIX: If we don't have original sentence, estimate it
+		-- But ensure we never have 0 original sentence (minimum 1 year)
 		if originalSentence <= 0 then
-			originalSentence = remainingYears * 2 -- Assume they're halfway if no record
+			if remainingYears > 0 then
+				originalSentence = remainingYears * 2 -- Assume they're halfway if no record
+			else
+				-- Edge case: both are 0, set minimum sentence
+				originalSentence = 1
+				remainingYears = 0.5
+			end
 		end
 		
 		local servedTime = originalSentence - remainingYears
