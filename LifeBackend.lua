@@ -5096,7 +5096,7 @@ local function buildDeathMeta(state, deathInfo)
 				"Heart gave out after a long life",
 				"Age-related organ failure",
 			}
-			deathCause = oldAgeReasons[math.random(1, #oldAgeReasons)]
+			deathCause = oldAgeReasons[RANDOM:NextInteger(1, #oldAgeReasons)]
 		elseif age >= 75 then
 			local seniorReasons = {
 				"Old age",
@@ -5105,7 +5105,7 @@ local function buildDeathMeta(state, deathInfo)
 				"Stroke",
 				"Pneumonia",
 			}
-			deathCause = seniorReasons[math.random(1, #seniorReasons)]
+			deathCause = seniorReasons[RANDOM:NextInteger(1, #seniorReasons)]
 		elseif health < 20 then
 			local healthReasons = {
 				"Health complications",
@@ -5113,7 +5113,7 @@ local function buildDeathMeta(state, deathInfo)
 				"Critical illness",
 				"Medical emergency",
 			}
-			deathCause = healthReasons[math.random(1, #healthReasons)]
+			deathCause = healthReasons[RANDOM:NextInteger(1, #healthReasons)]
 		elseif flags.has_cancer or flags.cancer then
 			deathCause = "Cancer"
 		elseif flags.has_heart_disease or flags.heart_disease then
@@ -5137,7 +5137,7 @@ local function buildDeathMeta(state, deathInfo)
 				"Age-related complications",
 				"Peacefully in their sleep",
 			}
-			deathCause = retiredReasons[math.random(1, #retiredReasons)]
+			deathCause = retiredReasons[RANDOM:NextInteger(1, #retiredReasons)]
 		else
 			-- Generic but specific based on age group
 			local genericReasons
@@ -5163,7 +5163,7 @@ local function buildDeathMeta(state, deathInfo)
 					"Sudden health crisis",
 				}
 			end
-			deathCause = genericReasons[math.random(1, #genericReasons)]
+			deathCause = genericReasons[RANDOM:NextInteger(1, #genericReasons)]
 		end
 	end
 	
@@ -16287,7 +16287,7 @@ function LifeBackend:handleAgeUp(player)
 		
 		-- Heat decays by 5-15% per year when player isn't doing crimes
 		if mobState.heat and mobState.heat > 0 then
-			local heatDecay = math.random(5, 15)
+			local heatDecay = RANDOM:NextInteger(5, 15)
 			mobState.heat = math.max(0, mobState.heat - heatDecay)
 			
 			if mobState.heat == 0 and (mobState.previousHeat or 0) > 0 then
@@ -16326,7 +16326,7 @@ function LifeBackend:handleAgeUp(player)
 		
 		-- CRITICAL FIX #86: Loyalty decay if player hasn't been active
 		if mobState.operationsCompleted == 0 and mobState.yearsInMob > 1 then
-			local loyaltyDecay = math.random(1, 5)
+			local loyaltyDecay = RANDOM:NextInteger(1, 5)
 			mobState.loyalty = math.max(0, (mobState.loyalty or 100) - loyaltyDecay)
 			
 			if mobState.loyalty < 30 then
@@ -19315,7 +19315,10 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			-- Add years to current sentence instead of starting new sentence
 			local additionalYears = RANDOM:NextInteger(1, 5)
 			state.JailYearsLeft = (state.JailYearsLeft or 0) + additionalYears
-			state.Flags.prison_incident = true
+			-- CRITICAL FIX: Increment prison_incidents count (not just boolean flag)
+			-- This is used by parole eligibility calculations
+			state.Flags.prison_incidents = (state.Flags.prison_incidents or 0) + 1
+			state.Flags.prison_incident = true -- Also keep boolean for event eligibility
 			state.Flags.criminal_record = true
 			
 			self:applyStatChanges(state, { Happiness = -15, Health = -10 })
@@ -19721,6 +19724,9 @@ function LifeBackend:handlePrisonAction(player, actionId)
 	if action.risk and RANDOM:NextInteger(1, 100) <= action.risk then
 		local message = "Guards caught you. Your sentence increased."
 		state.JailYearsLeft = (state.JailYearsLeft or 0) + 1
+		-- CRITICAL FIX: Increment prison incidents count for parole calculations
+		state.Flags.prison_incidents = (state.Flags.prison_incidents or 0) + 1
+		state.Flags.prison_incident = true -- Also set boolean flag
 		self:applyStatChanges(state, { Happiness = -5 })
 		self:pushState(player, message)
 		return { success = false, message = message }
