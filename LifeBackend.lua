@@ -11419,9 +11419,10 @@ function LifeBackend:applyStatChanges(state, deltas)
 	state.Stats = state.Stats or {}
 	for stat, delta in pairs(deltas) do
 		-- CRITICAL FIX: Handle range-based effects like { Health = {5, 12} }
+		-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
 		local actualDelta = delta
 		if type(delta) == "table" and delta[1] and delta[2] then
-			actualDelta = math.random(delta[1], delta[2])
+			actualDelta = RANDOM:NextInteger(delta[1], delta[2])
 		elseif type(delta) == "table" then
 			-- Table but not a range - skip it to avoid crash
 			warn("[LifeBackend] Invalid effect format for stat " .. tostring(stat) .. ": " .. tostring(delta))
@@ -11546,26 +11547,27 @@ function LifeBackend:onPlayerAdded(player)
 				state.BirthYear = state.Year
 				
 				-- Generate new identity
+				-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
 				local newNames = { "James", "Emma", "Michael", "Sophia", "Daniel", "Olivia", "Liam", "Charlotte", "Noah", "Mia" }
 				local lastNames = { "Smith", "Johnson", "Williams", "Brown", "Jones", "Davis", "Miller", "Wilson", "Moore", "Taylor" }
-				local firstName = newNames[math.random(1, #newNames)]
-				local lastName = lastNames[math.random(1, #lastNames)]
+				local firstName = newNames[RANDOM:NextInteger(1, #newNames)]
+				local lastName = lastNames[RANDOM:NextInteger(1, #lastNames)]
 				state.Name = firstName .. " " .. lastName
-				state.Gender = math.random() > 0.5 and "Male" or "Female"
+				state.Gender = RANDOM:NextNumber() > 0.5 and "Male" or "Female"
 				
 				-- Reset stats to newborn
 				state.Stats = state.Stats or {}
 				state.Stats.Health = 100
-				state.Stats.Happiness = 75 + math.random(0, 25)
-				state.Stats.Smarts = 20 + math.random(0, 40)
-				state.Stats.Looks = 30 + math.random(0, 40)
+				state.Stats.Happiness = 75 + RANDOM:NextInteger(0, 25)
+				state.Stats.Smarts = 20 + RANDOM:NextInteger(0, 40)
+				state.Stats.Looks = 30 + RANDOM:NextInteger(0, 40)
 				state.Health = state.Stats.Health
 				state.Happiness = state.Stats.Happiness
 				state.Smarts = state.Stats.Smarts
 				state.Looks = state.Stats.Looks
 				
 				-- Reset money (small inheritance from past life)
-				state.Money = math.random(0, 500)
+				state.Money = RANDOM:NextInteger(0, 500)
 				
 				-- Clear job/career
 				state.CurrentJob = nil
@@ -11902,7 +11904,8 @@ function LifeBackend:setLifeInfo(player, nameOrPayload, genderArg, countryArg)
 		else
 			nameList = (gender == "Female") and femaleNames or maleNames
 		end
-		state.Name = nameList[math.random(#nameList)]
+		-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
+		state.Name = nameList[RANDOM:NextInteger(1, #nameList)]
 	end
 	
 	if gender then
@@ -15356,7 +15359,8 @@ function LifeBackend:replaceTextVariables(text, state)
 	result = result:gsub("{father}", fatherName)
 	result = result:gsub("{mother}", motherName)
 	-- Parent randomly picks mom or dad
-	local randomParent = (math.random() > 0.5) and motherName or fatherName
+	-- CRITICAL FIX: Use RANDOM:NextNumber for consistency
+	local randomParent = (RANDOM:NextNumber() > 0.5) and motherName or fatherName
 	result = result:gsub("{parent}", randomParent)
 	result = result:gsub("{parent%.role}", (randomParent == motherName) and "Mom" or "Dad")
 	result = result:gsub("{parent%.name}", randomParent)
@@ -15457,14 +15461,15 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 	local eventQuestion = eventDef.question
 	
 	-- Apply text variations if available
+	-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
 	if eventDef.textVariants and type(eventDef.textVariants) == "table" and #eventDef.textVariants > 0 then
-		eventText = eventDef.textVariants[math.random(1, #eventDef.textVariants)]
+		eventText = eventDef.textVariants[RANDOM:NextInteger(1, #eventDef.textVariants)]
 	end
 	if eventDef.titleVariants and type(eventDef.titleVariants) == "table" and #eventDef.titleVariants > 0 then
-		eventTitle = eventDef.titleVariants[math.random(1, #eventDef.titleVariants)]
+		eventTitle = eventDef.titleVariants[RANDOM:NextInteger(1, #eventDef.titleVariants)]
 	end
 	if eventDef.questionVariants and type(eventDef.questionVariants) == "table" and #eventDef.questionVariants > 0 then
-		eventQuestion = eventDef.questionVariants[math.random(1, #eventDef.questionVariants)]
+		eventQuestion = eventDef.questionVariants[RANDOM:NextInteger(1, #eventDef.questionVariants)]
 	end
 	
 	-- CRITICAL FIX: Process getDynamicText for events with dynamic content
@@ -16394,12 +16399,13 @@ function LifeBackend:handleAgeUp(player)
 		-- (Removed duplicate 3% chance code that was bypassing the flag system)
 		
 		-- CRITICAL FIX #19: Royal wealth management - allowance/expenses
+		-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
 		if state.RoyalState.isRoyal then
 			local royalIncome = 0
 			if state.RoyalState.isMonarch then
-				royalIncome = math.random(5000000, 20000000) -- Monarchs get massive income
+				royalIncome = RANDOM:NextInteger(5000000, 20000000) -- Monarchs get massive income
 			else
-				royalIncome = math.random(500000, 2000000) -- Princes/Princesses get allowance
+				royalIncome = RANDOM:NextInteger(500000, 2000000) -- Princes/Princesses get allowance
 			end
 			state.Money = (state.Money or 0) + royalIncome
 			state.RoyalState.wealth = state.Money
@@ -23281,34 +23287,35 @@ function LifeBackend:createBasicRelationship(state, relType)
 	-- The issue was random 50/50 gender instead of considering player's gender!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local gender
+	-- CRITICAL FIX: Use RANDOM:NextNumber for consistency with rest of codebase
 	if relType == "romance" or relType == "partner" then
 		-- Romance: opposite gender by default, ~15% same-gender
 		local playerGender = state.Gender or "Male"
 		if playerGender == "Female" or playerGender == "female" then
 			gender = "male" -- Female player gets male partner by default
-			if math.random() < 0.15 then
+			if RANDOM:NextNumber() < 0.15 then
 				gender = "female" -- Same-gender
 			end
 		else
 			gender = "female" -- Male player gets female partner by default
-			if math.random() < 0.15 then
+			if RANDOM:NextNumber() < 0.15 then
 				gender = "male" -- Same-gender
 			end
 		end
 	else
 		-- Friends/enemies: random gender
-		gender = (math.random() > 0.5) and "male" or "female"
+		gender = (RANDOM:NextNumber() > 0.5) and "male" or "female"
 	end
 	
 	local firstName
 	if gender == "male" then
-		firstName = maleFirstNames[math.random(#maleFirstNames)]
+		firstName = maleFirstNames[RANDOM:NextInteger(1, #maleFirstNames)]
 	elseif gender == "female" then
-		firstName = femaleFirstNames[math.random(#femaleFirstNames)]
+		firstName = femaleFirstNames[RANDOM:NextInteger(1, #femaleFirstNames)]
 	else
-		firstName = neutralFirstNames[math.random(#neutralFirstNames)]
+		firstName = neutralFirstNames[RANDOM:NextInteger(1, #neutralFirstNames)]
 	end
-	local randomName = firstName .. " " .. lastNames[math.random(#lastNames)]
+	local randomName = firstName .. " " .. lastNames[RANDOM:NextInteger(1, #lastNames)]
 
 	-- CRITICAL FIX: Better age range for romantic partners (especially when old!)
 	-- User complaint: "ROMANCE DOSENT WORK SOMETIMES LIKE WHEN OLD"
@@ -23322,9 +23329,9 @@ function LifeBackend:createBasicRelationship(state, relType)
 		partnerAgeMax = 30
 	end
 	
-	local partnerAge = math.random(partnerAgeMin, partnerAgeMax)
+	local partnerAge = RANDOM:NextInteger(partnerAgeMin, partnerAgeMax)
 
-	local newId = string.format("%s_%s_%d", relType, os.time(), math.random(1000, 9999))
+	local newId = string.format("%s_%s_%d", relType, os.time(), RANDOM:NextInteger(1000, 9999))
 	local relationship = {
 		id = newId,
 		name = randomName,
@@ -25376,7 +25383,8 @@ function LifeBackend:handlePetInteraction(player, petId, action)
 	
 	if action == "pet" then
 		-- Petting gives happiness!
-		local happinessGain = math.random(3, 8)
+		-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
+		local happinessGain = RANDOM:NextInteger(3, 8)
 		if state.ModifyStat then
 			state:ModifyStat("Happiness", happinessGain)
 		else
@@ -25393,7 +25401,7 @@ function LifeBackend:handlePetInteraction(player, petId, action)
 			petEmoji .. " " .. petName .. " is so happy! Best pet parent ever!",
 			petEmoji .. " You pet " .. petName .. "! They're so happy!",
 		}
-		local message = messages[math.random(1, #messages)]
+		local message = messages[RANDOM:NextInteger(1, #messages)]
 		
 		if state.AddFeed then
 			state:AddFeed(message)
@@ -25414,7 +25422,8 @@ function LifeBackend:handlePetInteraction(player, petId, action)
 		end
 		
 		state.Money = state.Money - cost
-		local happinessGain = math.random(2, 5)
+		-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
+		local happinessGain = RANDOM:NextInteger(2, 5)
 		if state.ModifyStat then
 			state:ModifyStat("Happiness", happinessGain)
 		end
@@ -25429,7 +25438,8 @@ function LifeBackend:handlePetInteraction(player, petId, action)
 		return { success = true, message = message }
 	elseif action == "play" then
 		-- Playing with pet - uses some health but gives more happiness
-		local happinessGain = math.random(5, 10)
+		-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
+		local happinessGain = RANDOM:NextInteger(5, 10)
 		local healthCost = 2
 		
 		if state.ModifyStat then
