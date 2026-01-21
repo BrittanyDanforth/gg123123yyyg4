@@ -400,15 +400,18 @@ local Crimes = {
 }
 
 -- CRITICAL FIX: Prison activities with stat numbers
+-- CRITICAL FIX: Added bail and parole options per user review
 local PrisonActivities = {
+	{ id = "prison_bail", name = "Post Bail", emoji = "💰", effect = "Pay to get out (pending trial)", minAge = 0, description = "Pay bail to be released while awaiting trial" },
+	{ id = "prison_parole", name = "Apply for Parole", emoji = "📋", effect = "Early release for good behavior", minAge = 0, description = "Apply for early release (must serve 50%+ of sentence)" },
 	{ id = "prison_escape", name = "Escape Prison", emoji = "🔓", effect = "Freedom! (Risky)", minAge = 0, risk = 90, hasMinigame = true, minigameType = "prison_escape" },
-	{ id = "prison_workout", name = "Yard Workout", emoji = "💪", effect = "+8 Health +3 Looks", minAge = 0, hasMinigame = true, minigameType = "mash" },
-	{ id = "prison_study", name = "Get GED", emoji = "📚", effect = "+10 Smarts", minAge = 0 },
-	{ id = "prison_crew", name = "Join Prison Crew", emoji = "⛓️", effect = "+5 Respect -3 Health", minAge = 0, hasMinigame = true, minigameType = "fight" },
-	{ id = "prison_riot", name = "Start Riot", emoji = "🔥", effect = "-10 Health (Very Risky)", minAge = 0, risk = 85, hasMinigame = true, minigameType = "fight" },
-	{ id = "prison_snitch", name = "Snitch", emoji = "🐀", effect = "-2 Years +Risk", minAge = 0 },
-	{ id = "prison_appeal", name = "Appeal Sentence", emoji = "⚖️", effect = "May reduce sentence", minAge = 0, cost = 5000 },
-	{ id = "prison_goodbehavior", name = "Good Behavior", emoji = "😇", effect = "-1 Year off sentence", minAge = 0 },
+	{ id = "prison_workout", name = "Yard Workout", emoji = "💪", effect = "+Health +Looks", minAge = 0, hasMinigame = true, minigameType = "mash" },
+	{ id = "prison_study", name = "Get GED", emoji = "📚", effect = "+Smarts", minAge = 0 },
+	{ id = "prison_crew", name = "Join Prison Crew", emoji = "⛓️", effect = "+Respect -Health", minAge = 0, hasMinigame = true, minigameType = "fight" },
+	{ id = "prison_riot", name = "Start Riot", emoji = "🔥", effect = "-Health (Very Risky)", minAge = 0, risk = 85, hasMinigame = true, minigameType = "fight" },
+	{ id = "prison_snitch", name = "Snitch", emoji = "🐀", effect = "-Years +Risk", minAge = 0 },
+	{ id = "prison_appeal", name = "Appeal Sentence", emoji = "⚖️", effect = "May reduce sentence ($5K)", minAge = 0, cost = 5000 },
+	{ id = "prison_goodbehavior", name = "Good Behavior", emoji = "😇", effect = "-0.5 Years (once/year)", minAge = 0, description = "Demonstrate good behavior to the parole board" },
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════
