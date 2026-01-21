@@ -19538,6 +19538,16 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			-- Add years to current sentence instead of starting new sentence
 			local additionalYears = RANDOM:NextInteger(1, 5)
 			state.JailYearsLeft = (state.JailYearsLeft or 0) + additionalYears
+			
+			-- MINOR FIX: Update original_sentence when years are added!
+			-- This ensures parole eligibility recalculates properly
+			-- Without this, player could get parole after "50% served" of OLD sentence
+			state.Flags.original_sentence = (state.Flags.original_sentence or state.JailYearsLeft) + additionalYears
+			
+			-- MINOR FIX: Reset good behavior count when sentence increases
+			-- You can't claim "good behavior" if you just got caught committing a crime!
+			state.Flags.good_behavior_count = 0
+			
 			-- CRITICAL FIX: Increment prison_incidents count (not just boolean flag)
 			-- This is used by parole eligibility calculations
 			state.Flags.prison_incidents = (state.Flags.prison_incidents or 0) + 1
@@ -19989,6 +19999,12 @@ function LifeBackend:handlePrisonAction(player, actionId)
 	if action.risk and RANDOM:NextInteger(1, 100) <= action.risk then
 		local message = "Guards caught you. Your sentence increased."
 		state.JailYearsLeft = (state.JailYearsLeft or 0) + 1
+		
+		-- MINOR FIX: Update original_sentence when years are added
+		state.Flags.original_sentence = (state.Flags.original_sentence or state.JailYearsLeft) + 1
+		-- MINOR FIX: Reset good behavior - you just got caught!
+		state.Flags.good_behavior_count = 0
+		
 		-- CRITICAL FIX: Increment prison incidents count for parole calculations
 		state.Flags.prison_incidents = (state.Flags.prison_incidents or 0) + 1
 		state.Flags.prison_incident = true -- Also set boolean flag
