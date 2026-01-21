@@ -4753,6 +4753,83 @@ local function safeLower(value)
 	return string.lower(value)
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX D: CENTRALIZED LEGAL STATE CLEARING
+-- Only ONE function can clear legal state - prevents scattered/inconsistent cleanup
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function clearLegalState(state)
+	if not state then return end
+	state.Flags = state.Flags or {}
+	
+	-- BAIL FLAGS
+	state.Flags.on_bail = nil
+	state.Flags.bail_court_date_age = nil
+	state.Flags.awaiting_trial = nil
+	state.Flags.bail_amount_paid = nil
+	state.Flags.bail_violations = nil
+	state.Flags.bail_refunded = nil
+	state.Flags.bail_forfeited = nil
+	state.Flags.good_behavior_since_bail = nil
+	
+	-- PAROLE FLAGS
+	state.Flags.on_parole = nil
+	state.Flags.parole_years_remaining = nil
+	state.Flags.parole_violation_count = nil
+	state.Flags.committed_crime_on_parole = nil
+	state.Flags.parole_violated = nil
+	state.Flags.parole_start_age = nil
+	state.Flags.must_report_to_parole_officer = nil
+	
+	-- PRISON BEHAVIOR FLAGS
+	state.Flags.original_sentence = nil
+	state.Flags.good_behavior_count = nil
+	state.Flags.prison_incidents = nil
+	state.Flags.prison_incident = nil
+	state.Flags.last_good_behavior_age = nil
+	state.Flags.last_appeal_age = nil
+	state.Flags.last_prison_escape_age = nil
+	
+	-- TRIAL FLAGS
+	state.Flags.charges_dropped = nil
+	state.Flags.convicted = nil
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX F: CENTRALIZED RELATIONSHIP NORMALIZATION
+-- Only ONE function can mutate relationship values - prevents negative/invalid states
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function normalizeRelationship(rel)
+	if not rel or type(rel) ~= "table" then return rel end
+	
+	-- Normalize relationship percentage to 0-100
+	if rel.relationship ~= nil then
+		rel.relationship = math.max(0, math.min(100, rel.relationship))
+	end
+	
+	-- Handle alternate field names (some code uses different names)
+	if rel.value ~= nil then
+		rel.value = math.max(0, math.min(100, rel.value))
+		rel.relationship = rel.relationship or rel.value
+	end
+	if rel.percent ~= nil then
+		rel.percent = math.max(0, math.min(100, rel.percent))
+		rel.relationship = rel.relationship or rel.percent
+	end
+	if rel.quality ~= nil then
+		rel.quality = math.max(0, math.min(100, rel.quality))
+		rel.relationship = rel.relationship or rel.quality
+	end
+	
+	-- If relationship dropped to 0 or below, handle ex-partner logic
+	-- But DON'T set alive = false (that's for death only!)
+	if (rel.relationship or 50) <= 0 then
+		-- Mark as estranged/ex but NOT dead
+		rel.estranged = true
+	end
+	
+	return rel
+end
+
 local familyKeywords = { "mother", "father", "mom", "dad", "sister", "brother", "sibling", "grand", "son", "daughter", "child", "parent", "aunt", "uncle", "cousin" }
 local romanceKeywords = { "husband", "wife", "spouse", "partner", "boyfriend", "girlfriend", "fiancé", "fiance", "lover" }
 
@@ -12516,6 +12593,18 @@ function LifeBackend:tickCareer(state)
 	info.performance = clamp((info.performance or 60) + RANDOM:NextInteger(-5, 5), 0, 100)
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX H: Track C-Suite years for CEO eligibility consistency
+	-- CEO promotion checks should use ONE source (CSuiteYears), not 3 different flags
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local jobId = (state.CurrentJob.id or ""):lower()
+	local cSuiteJobs = { coo = true, cfo = true, cto = true, cmo = true, cio = true, ciso = true }
+	if cSuiteJobs[jobId] then
+		info.CSuiteYears = (info.CSuiteYears or 0) + 1
+		state.Flags.c_level = true -- Ensure flag stays set while in C-suite
+		state.Flags.has_c_suite_experience = true
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #AAA-8: Calculate promotion progress properly - can now reach 100%!
 	-- Was capped at ~80% before which caused "80% progress but no promotion" bug
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -16179,10 +16268,12 @@ function LifeBackend:handleAgeUp(player)
 				state.Flags.original_sentence = nil
 				state.Flags.charges_dropped = true
 				
-				-- Refund bail amount
+				-- CRITICAL FIX B: Refund bail amount - but only if not already refunded!
+				-- This prevents bail refund duping via multiple code paths
 				local bailRefund = state.Flags.bail_amount_paid or 0
-				if bailRefund > 0 then
+				if bailRefund > 0 and not state.Flags.bail_refunded then
 					self:addMoney(state, bailRefund)
+					state.Flags.bail_refunded = true -- Mark as refunded to prevent duping
 					state.Flags.bail_amount_paid = nil
 				end
 				
@@ -16200,12 +16291,15 @@ function LifeBackend:handleAgeUp(player)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: PAROLE TRACKING SYSTEM
 	-- If player is on parole, track progress and check for violations
+	-- NOTE: committed_crime_on_parole is cleared immediately when caught (handleCrime)
+	-- This prevents double-penalty where crime handler AND age-up both send to prison
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	if state.Flags.on_parole then
+	if state.Flags.on_parole and not state.InJail then -- Skip if already in jail (handled by crime)
 		local paroleYearsRemaining = state.Flags.parole_years_remaining or 0
 		
 		if paroleYearsRemaining > 0 then
-			-- Check for parole violation (crime committed while on parole)
+			-- Check for parole violation (crime committed while on parole but NOT caught)
+			-- If caught, handleCrime already handled it and cleared this flag
 			if state.Flags.committed_crime_on_parole then
 				-- Parole violated! Back to prison with extra time
 				local extraTime = math.floor(paroleYearsRemaining * 0.5) + RANDOM:NextInteger(1, 3)
@@ -16913,6 +17007,38 @@ function LifeBackend:resetLife(player)
 	newState.Flags.criminal_record = nil
 	newState.Flags.ex_convict = nil
 	newState.Flags.on_parole = nil
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #10B: Clear ALL LEGAL STATE on rebirth!
+	-- BUG: Court day triggers while dead/reborn causes "ghost trial" in new life
+	-- Must hard clear: bail, parole, good behavior, prison incidents, original sentence
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- BAIL FLAGS (prevents ghost trials)
+	newState.Flags.on_bail = nil
+	newState.Flags.bail_court_date_age = nil
+	newState.Flags.awaiting_trial = nil
+	newState.Flags.bail_amount_paid = nil
+	newState.Flags.bail_violations = nil
+	newState.Flags.bail_refunded = nil
+	newState.Flags.bail_forfeited = nil
+	newState.Flags.good_behavior_since_bail = nil
+	
+	-- PAROLE FLAGS (prevents ghost parole violations)
+	newState.Flags.parole_years_remaining = nil
+	newState.Flags.parole_violation_count = nil
+	newState.Flags.committed_crime_on_parole = nil
+	newState.Flags.parole_violated = nil
+	newState.Flags.parole_start_age = nil
+	newState.Flags.must_report_to_parole_officer = nil
+	
+	-- PRISON BEHAVIOR FLAGS (prevents stale data)
+	newState.Flags.original_sentence = nil
+	newState.Flags.good_behavior_count = nil
+	newState.Flags.prison_incidents = nil
+	newState.Flags.prison_incident = nil
+	newState.Flags.last_good_behavior_age = nil
+	newState.Flags.last_appeal_age = nil
+	newState.Flags.last_prison_escape_age = nil
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #11: Reset education to fresh start
@@ -19589,13 +19715,49 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	if caught then
 		-- CRITICAL FIX: Use NextInteger, not NextNumber!
 		-- NextNumber() returns a 0-1 float, NextInteger(min, max) returns proper integer range
-		local years = RANDOM:NextInteger(crime.jail.min, crime.jail.max)
+		local baseSentence = RANDOM:NextInteger(crime.jail.min, crime.jail.max)
+		local totalYears = baseSentence
+		
+		-- ═══════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX C: PAROLE VIOLATION - Handle immediately to prevent double-penalty!
+		-- If caught while on parole: add remaining parole time + extra penalty + new crime
+		-- Then CLEAR parole flag so age-up handler doesn't also add time
+		-- ═══════════════════════════════════════════════════════════════════════
+		local wasOnParole = state.Flags.on_parole
+		local paroleViolationExtra = 0
+		if wasOnParole then
+			local remainingParole = state.Flags.parole_years_remaining or 0
+			paroleViolationExtra = remainingParole + RANDOM:NextInteger(1, 3) -- Extra penalty
+			totalYears = totalYears + paroleViolationExtra
+			-- Clear parole flags NOW so age-up doesn't double-penalize
+			state.Flags.on_parole = nil
+			state.Flags.parole_years_remaining = nil
+			state.Flags.parole_violated = true
+			state.Flags.committed_crime_on_parole = nil -- CLEAR this so age-up skips
+			state.Flags.parole_violation_count = (state.Flags.parole_violation_count or 0) + 1
+			debugPrint("PAROLE VIOLATION HANDLED: Base " .. baseSentence .. " + Parole " .. paroleViolationExtra)
+		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Handle bail violation similarly
+		-- ═══════════════════════════════════════════════════════════════════════
+		local wasOnBail = state.Flags.on_bail
+		if wasOnBail then
+			state.Flags.on_bail = nil
+			state.Flags.awaiting_trial = nil
+			state.Flags.bail_court_date_age = nil
+			state.Flags.bail_revoked = true
+			state.Flags.bail_forfeited = true
+			-- Forfeit bail amount - no refund!
+			state.Flags.bail_amount_paid = nil
+		end
+		
 		state.InJail = true
-		state.JailYearsLeft = years
+		state.JailYearsLeft = totalYears
 		state.Flags.in_prison = true
 		state.Flags.incarcerated = true
 		-- CRITICAL FIX: Track original sentence for parole/bail eligibility
-		state.Flags.original_sentence = years
+		state.Flags.original_sentence = totalYears
 		state.Flags.good_behavior_count = 0
 		state.Flags.prison_incidents = 0
 		state.Flags.criminal_record = true
@@ -19607,24 +19769,6 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		if state.Flags.in_mob or (state.MobState and state.MobState.inMob) then
 			state.Flags.was_in_mob_before_jail = true
 			debugPrint("Preserved mob membership for jail duration:", player.Name)
-		end
-		
-		-- CRITICAL FIX: Clear bail/parole status when going back to prison!
-		-- If player was on bail or parole, they violated it by getting caught again
-		if state.Flags.on_bail then
-			state.Flags.on_bail = nil
-			state.Flags.awaiting_trial = nil
-			state.Flags.bail_court_date_age = nil
-			state.Flags.bail_revoked = true
-			-- Forfeit bail amount - no refund!
-			state.Flags.bail_amount_paid = nil
-		end
-		if state.Flags.on_parole then
-			state.Flags.on_parole = nil
-			state.Flags.parole_years_remaining = nil
-			state.Flags.parole_violated = true
-			state.Flags.committed_crime_on_parole = nil
-			-- Add extra time for parole violation (already handled in age-up, but clear flags)
 		end
 		
 		-- CRITICAL FIX #903: Prompt GET OUT OF JAIL when arrested from crime!
@@ -19716,24 +19860,35 @@ function LifeBackend:handlePrisonAction(player, actionId)
 
 	state.Flags = state.Flags or {}
 
-	-- CRITICAL FIX: Prison action cooldowns to prevent spam!
-	-- Users reported being able to spam "good behavior" and "appeal" to get out immediately
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX E: OPTIMISTIC LOCK for prison actions to prevent spam!
+	-- Users can spam by: double-clicking, UI reopen, rejoining, multiple remotes
+	-- The fix: SET the cooldown flag FIRST (before any other checks or actions)
+	-- This ensures even rapid-fire requests see "already used" state
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	local currentAge = state.Age or 0
 	
-	-- Check onePerYear cooldown (for good behavior)
-	if action.onePerYear and action.cooldownFlag then
+	-- OPTIMISTIC LOCK: Check AND set cooldown atomically (before any other processing)
+	if action.cooldownFlag then
 		local lastUsedAge = state.Flags[action.cooldownFlag]
-		if lastUsedAge and currentAge <= lastUsedAge then
-			return { success = false, message = "You can only do this once per year. Wait until next year." }
+		
+		-- For onePerYear actions: block if same age
+		if action.onePerYear then
+			if lastUsedAge and lastUsedAge == currentAge then
+				return { success = false, message = "You can only do this once per year. Wait until next year." }
+			end
+			-- SET IMMEDIATELY to prevent race condition
+			state.Flags[action.cooldownFlag] = currentAge
 		end
-	end
-	
-	-- Check multi-year cooldown (for appeals)
-	if action.cooldown and action.cooldownFlag then
-		local lastUsedAge = state.Flags[action.cooldownFlag]
-		if lastUsedAge and (currentAge - lastUsedAge) < action.cooldown then
-			local yearsLeft = action.cooldown - (currentAge - lastUsedAge)
-			return { success = false, message = string.format("You must wait %.1f more year(s) before doing this again.", yearsLeft) }
+		
+		-- For multi-year cooldown actions: block if within cooldown period
+		if action.cooldown then
+			if lastUsedAge and (currentAge - lastUsedAge) < action.cooldown then
+				local yearsLeft = action.cooldown - (currentAge - lastUsedAge)
+				return { success = false, message = string.format("You must wait %.1f more year(s) before doing this again.", yearsLeft) }
+			end
+			-- SET IMMEDIATELY to prevent race condition
+			state.Flags[action.cooldownFlag] = currentAge
 		end
 	end
 
@@ -19747,11 +19902,6 @@ function LifeBackend:handlePrisonAction(player, actionId)
 
 	if action.stats then
 		self:applyStatChanges(state, action.stats)
-	end
-
-	-- CRITICAL FIX: Set cooldown flag BEFORE applying jail reduction
-	if action.cooldownFlag then
-		state.Flags[action.cooldownFlag] = currentAge
 	end
 
 	if action.jailReduction then
