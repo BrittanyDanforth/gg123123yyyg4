@@ -12428,6 +12428,30 @@ function LifeBackend:updateEducationProgress(state)
 	end
 	
 	local eduData = state.EducationData
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- EDUCATION FIX #3: Detect and fix "stuck" education
+	-- If player has been "enrolled" for way too long, force graduation
+	-- This prevents education from being permanently stuck
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if eduData and eduData.Status == "enrolled" and eduData.Level then
+		local duration = eduData.Duration or 4
+		local progress = eduData.Progress or 0
+		local expectedYears = math.ceil(duration)
+		
+		-- Track enrollment start age if not set
+		if not eduData.EnrollmentAge then
+			eduData.EnrollmentAge = state.Age or 18
+		end
+		
+		-- If enrolled for 2x the expected duration, force graduation
+		local yearsEnrolled = (state.Age or 18) - (eduData.EnrollmentAge or 18)
+		if yearsEnrolled > (expectedYears * 2) and progress < 100 then
+			warn("[LifeBackend] EDUCATION FIX: Forcing graduation for stuck education after " .. yearsEnrolled .. " years")
+			eduData.Progress = 100 -- Force complete
+		end
+	end
+	
 	if eduData and eduData.Status == "enrolled" then
 		-- CRITICAL FIX: Ensure duration is never 0 or nil to prevent instant graduation bug
 		-- Duration of 0 would cause 100/0 = infinity, triggering instant "graduation"
@@ -12452,6 +12476,13 @@ function LifeBackend:updateEducationProgress(state)
 				-- High School and above get proper graduation messages
 				eduData.Status = "completed"
 				state.Education = eduData.Level
+				
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- EDUCATION FIX #1: Store the completed level for reference
+				-- This helps track what education was actually completed
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				eduData.CompletedLevel = eduData.Level
+				eduData.CompletedOn = state.Age
 				
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				-- CRITICAL FIX: FREEZE GPA on graduation!
@@ -12578,19 +12609,43 @@ function LifeBackend:updateEducationProgress(state)
 				end
 
 				-- ═══════════════════════════════════════════════════════════════════════════════
-				-- CRITICAL FIX: Clear "in college/university" flags upon graduation
-				-- BUG: These flags were not being cleared, causing "College Dorm Room" to appear
-				-- in properties even after graduation (when player is 42 and has a partner)
+				-- EDUCATION FIX #2: COMPREHENSIVE enrollment flag clearing upon graduation
+				-- BUG: These flags were not being cleared, causing:
+				-- 1. "College Dorm Room" appearing in properties after graduation
+				-- 2. "Education getting stuck" because enrollment flags blocked re-enrollment
+				-- 3. "Forcing degrees" because system thought you were still enrolled
 				-- ═══════════════════════════════════════════════════════════════════════════════
-				if level ~= "high_school" and level ~= "trade" and level ~= "bootcamp" then
-					-- Clear all college/university enrollment flags upon graduation
-					state.Flags.in_college = nil
-					state.Flags.in_university = nil
-					state.Flags.college_student = nil
-					state.Flags.university_student = nil
-					state.Flags.enrolled_college = nil
-					state.Flags.enrolled_university = nil
-				end
+				
+				-- Clear ALL enrollment flags - not just college/university
+				state.Flags.in_college = nil
+				state.Flags.in_university = nil
+				state.Flags.college_student = nil
+				state.Flags.university_student = nil
+				state.Flags.enrolled_college = nil
+				state.Flags.enrolled_university = nil
+				
+				-- Also clear program-specific enrollment flags
+				state.Flags.in_med_school = nil
+				state.Flags.in_law_school = nil
+				state.Flags.in_business_school = nil
+				state.Flags.in_trade_school = nil
+				state.Flags.in_bootcamp = nil
+				state.Flags.pursuing_bootcamp = nil
+				state.Flags.pursuing_trade = nil
+				state.Flags.learning_trade = nil
+				state.Flags.bootcamp_enrolled = nil
+				
+				-- Clear community college specific flag (but keep community_college as "completed" marker)
+				state.Flags.community_college_student = nil
+				
+				-- Clear generic student flags
+				state.Flags.graduate_student = nil
+				state.Flags.masters_program = nil
+				state.Flags.mba_student = nil
+				state.Flags.law_student = nil
+				state.Flags.medical_student = nil
+				state.Flags.bootcamp_student = nil
+				state.Flags.trade_school_student = nil
 			end
 		end
 	end
@@ -22661,6 +22716,9 @@ function LifeBackend:enrollEducation(player, programId, options)
 		Debt = totalDebt,
 		LoanAmount = loanNeeded,
 		Description = program.description,  -- Store description for UI
+		-- EDUCATION FIX #4: Track enrollment age for stuck detection
+		EnrollmentAge = state.Age or 18,
+		ExpectedGraduationAge = (state.Age or 18) + (program.duration or 4),
 	}
 	state.Career = state.Career or {}
 	state.Career.education = programId
