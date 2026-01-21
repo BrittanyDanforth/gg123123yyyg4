@@ -20034,10 +20034,30 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		local bailAmount = math.floor(currentSentence * 25000) -- $25K per year of sentence
 		bailAmount = math.max(5000, math.min(500000, bailAmount)) -- Min $5K, Max $500K
 		
-		-- Check if crime is bailable (violent/murder = no bail)
-		if state.Flags.murder_charge then
-			return { success = false, message = "Bail denied. Murder charges are not eligible for bail." }
+		-- MINOR FIX: Expanded violent crime check for bail denial
+		-- More crimes should deny bail - murder, kidnapping, attempted murder, etc.
+		local noBailCrimes = {
+			murder_charge = true,
+			attempted_murder = true,
+			kidnapping = true,
+			kidnapper = true,
+			ransom = true,
+			arson = true,
+			terrorist = true,
+			treason = true,
+			war_crimes = true,
+			serial_killer = true,
+			mass_murderer = true,
+			human_trafficking = true,
+		}
+		
+		for flag, _ in pairs(noBailCrimes) do
+			if state.Flags[flag] then
+				return { success = false, message = "Bail denied. This charge is not eligible for bail due to its severity." }
+			end
 		end
+		
+		-- Violent criminals with long sentences still denied
 		if state.Flags.violent_criminal and currentSentence > 10 then
 			return { success = false, message = "Bail denied. Serious violent crimes are not eligible for bail." }
 		end
