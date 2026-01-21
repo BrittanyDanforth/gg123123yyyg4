@@ -25777,6 +25777,20 @@ function LifeBackend:handleInteraction(player, payload)
 	-- Removal (breakup / ghost, etc.) – ONLY this relationship
 	if action.remove then
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX G: IDEMPOTENT BREAKUP/DIVORCE
+		-- Must be safe to call twice (e.g., during jail + death cleanup)
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		
+		-- Safety checks: skip if relationship is already gone/invalid
+		if not relationship or type(relationship) ~= "table" then
+			return { success = false, message = "Relationship no longer exists." }
+		end
+		if relationship.id and not state.Relationships[relationship.id] then
+			-- Already removed in a previous call
+			return { success = true, message = "Relationship already ended.", wasAlreadyEnded = true }
+		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX (deep-19 & deep-20): DIVORCE MECHANICS
 		-- If married, divorce should split assets and calculate child support!
 		-- ═══════════════════════════════════════════════════════════════════════════════
