@@ -16538,13 +16538,24 @@ function LifeBackend:handleAgeUp(player)
 		-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
 		if state.RoyalState.isRoyal then
 			local royalIncome = 0
+			local incomeType = "allowance"
 			if state.RoyalState.isMonarch then
 				royalIncome = RANDOM:NextInteger(5000000, 20000000) -- Monarchs get massive income
+				incomeType = "royal treasury"
 			else
 				royalIncome = RANDOM:NextInteger(500000, 2000000) -- Princes/Princesses get allowance
 			end
 			state.Money = (state.Money or 0) + royalIncome
 			state.RoyalState.wealth = state.Money
+			
+			-- MINOR FIX: Show royal income in YearLog so player knows where money came from!
+			state.YearLog = state.YearLog or {}
+			table.insert(state.YearLog, {
+				type = "royal_income",
+				emoji = "👑",
+				text = string.format("Received %s from your %s as royalty", formatMoney(royalIncome), incomeType),
+				amount = royalIncome,
+			})
 		end
 	end
 	
@@ -16577,6 +16588,15 @@ function LifeBackend:handleAgeUp(player)
 				})
 			end
 			appendFeed(state, string.format("💰 You received a $%s endorsement deal!", formatMoney(endorsementValue)))
+			
+			-- MINOR FIX: Also add to YearLog for detailed income tracking
+			state.YearLog = state.YearLog or {}
+			table.insert(state.YearLog, {
+				type = "endorsement",
+				emoji = "📝",
+				text = string.format("Endorsement deal worth %s", formatMoney(endorsementValue)),
+				amount = endorsementValue,
+			})
 		end
 	end
 	self:checkNaturalDeath(state) -- CRITICAL FIX #35: Check for natural death
