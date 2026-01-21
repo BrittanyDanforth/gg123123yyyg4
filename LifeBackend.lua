@@ -4305,6 +4305,48 @@ JobInterviewSystem.QUESTIONS = {
 			}
 		},
 	},
+	-- MINOR FIX: Added office category to reduce fallback to general
+	office = {
+		{
+			question = "How do you handle multiple deadlines at once?",
+			options = {
+				{ text = "Prioritize by urgency and importance", modifier = 0.15, feedback = "Excellent time management!" },
+				{ text = "Work on whatever seems easiest first", modifier = -0.05, feedback = "Not the most strategic approach." },
+				{ text = "Ask my manager for guidance on priorities", modifier = 0.1, feedback = "Good communication!" },
+				{ text = "Work overtime until everything is done", modifier = 0.05, feedback = "Dedicated but not sustainable." },
+			}
+		},
+		{
+			question = "How do you handle conflict with a coworker?",
+			options = {
+				{ text = "Address it directly but professionally", modifier = 0.15, feedback = "Mature approach!" },
+				{ text = "Avoid them and work around it", modifier = -0.1, feedback = "Issues don't resolve themselves." },
+				{ text = "Involve HR or management immediately", modifier = 0, feedback = "Sometimes necessary, but try first." },
+				{ text = "Discuss calmly and find common ground", modifier = 0.12, feedback = "Great conflict resolution!" },
+			}
+		},
+	},
+	-- MINOR FIX: Added trades category to reduce fallback to general
+	trades = {
+		{
+			question = "How important is workplace safety to you?",
+			options = {
+				{ text = "It's my top priority - no shortcuts", modifier = 0.15, feedback = "Exactly the right attitude!" },
+				{ text = "I follow the rules when someone's watching", modifier = -0.15, feedback = "That's concerning." },
+				{ text = "Safety first, but efficiency matters too", modifier = 0.1, feedback = "Balanced approach!" },
+				{ text = "I've been doing this long enough to know what's safe", modifier = -0.05, feedback = "Overconfidence can be dangerous." },
+			}
+		},
+		{
+			question = "How do you handle unexpected problems on the job?",
+			options = {
+				{ text = "Assess the situation and find a solution", modifier = 0.15, feedback = "Problem-solver!" },
+				{ text = "Call someone more experienced for help", modifier = 0.05, feedback = "Knowing your limits is good." },
+				{ text = "Try different approaches until something works", modifier = 0.1, feedback = "Resourceful!" },
+				{ text = "Wait for the supervisor to tell me what to do", modifier = -0.1, feedback = "Need more initiative." },
+			}
+		},
+	},
 }
 
 JobInterviewSystem.BEHAVIORAL_SCENARIOS = {
@@ -25716,7 +25758,10 @@ function LifeBackend:handleInteraction(player, payload)
 	if not targetId and not action.forceNewRelationship then
 		-- Try to find any relationship of this type to interact with
 		for relId, rel in pairs(state.Relationships) do
-			if type(rel) == "table" and rel.alive ~= false then
+			-- MINOR FIX: Skip dead, deceased, ex-partners, and estranged relationships
+			-- Bug: "Relationship auto-select picks dead person or ex"
+			if type(rel) == "table" and rel.alive ~= false and not rel.deceased and not rel.dead 
+			   and not rel.isEx and relId ~= "ex_partners" and not rel.estranged then
 				-- Match relationship type
 				local relTypeMatch = false
 				if relType == "family" and (rel.role == "mother" or rel.role == "father" or rel.role == "brother" or rel.role == "sister" or rel.role == "son" or rel.role == "daughter" or rel.role == "grandparent" or rel.type == "family") then
