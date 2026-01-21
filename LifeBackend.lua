@@ -12714,7 +12714,7 @@ function LifeBackend:tickCareer(state)
 	local salary = 0
 	if catalogJob and catalogJob.salary then
 		salary = catalogJob.salary
-	elseif state.CurrentJob.salary then
+	elseif state.CurrentJob and state.CurrentJob.salary then
 		salary = state.CurrentJob.salary
 	end
 	
