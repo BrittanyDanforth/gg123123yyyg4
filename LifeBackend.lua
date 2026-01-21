@@ -5960,10 +5960,12 @@ local JobCatalogList = {
 	-- RAPPER CAREER PATH - REQUIRES CELEBRITY GAMEPASS
 	-- User feedback: "ENSURE IT WORKS FOR BEING A RAPPER OR SOMETHING NOT A YOUTUBER"
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Underground rapper is FREE entry point - no gamepass required!
+	-- This lets players start the rap career path and encourages Celebrity gamepass purchase later
 	{ id = "underground_rapper", name = "Underground Rapper", company = "Independent", emoji = "🎤", salary = 250, minAge = 14, requirement = nil, category = "entertainment",
 		difficulty = 2, grantsFlags = { "rapper", "underground_artist", "hip_hop_experience", "pursuing_rap" }, isFameCareer = true,
-		requiresCelebrityGamepass = true,
-		description = "Starting your rap career from the underground" },
+		-- requiresCelebrityGamepass = false -- FREE entry point to encourage engagement!
+		description = "Starting your rap career from the underground - entry level is FREE" },
 	{ id = "local_rapper", name = "Local Rapper", company = "Local Scene", emoji = "📍", salary = 3000, minAge = 16, requirement = nil, category = "entertainment",
 		difficulty = 4, requiresFlags = { "underground_artist", "rapper" }, grantsFlags = { "local_fame", "music_industry" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
