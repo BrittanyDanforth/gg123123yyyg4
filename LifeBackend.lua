@@ -14418,12 +14418,58 @@ function LifeBackend:applyDebtInterest(state)
 	local eduData = state.EducationData
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: NO INTEREST AFTER GRADUATION!
-	-- If status is "completed" or "graduated", debt is frozen at its current amount
-	-- The player just needs to pay it off - no more growing debt
+	-- MEGA FIX: DEBT SHOULD NEVER ACCRUE INTEREST AFTER GRADUATION!
+	-- User complaint: "DEBT STILL GOING UP YEAR BY YEAR EVEN THO 100% COMPLETE"
+	-- 
+	-- Check MULTIPLE indicators of graduation to catch all cases:
+	-- 1. Status is "completed" or "graduated"
+	-- 2. Progress is 100% (in case status wasn't updated)
+	-- 3. Player has degree flags for this education level
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Check 1: Direct status check
 	if eduData.Status == "completed" or eduData.Status == "graduated" then
-		-- Already graduated - debt is frozen, no more interest
+		return -- Graduated - no interest
+	end
+	
+	-- Check 2: Progress is 100% (backup check in case status wasn't set)
+	if (eduData.Progress or 0) >= 100 then
+		-- CRITICAL: Force status to completed if progress is 100%
+		eduData.Status = "completed"
+		return -- Graduated - no interest
+	end
+	
+	-- Check 3: Player has higher education flags (DegreesEarned or degree flags)
+	local flags = state.Flags or {}
+	local level = eduData.Level or ""
+	
+	-- Check if player has earned this degree already
+	local hasCompletedDegree = false
+	if level == "bachelor" and (flags.has_bachelors or flags.college_graduate) then
+		hasCompletedDegree = true
+	elseif level == "master" and (flags.masters_degree or flags.has_masters) then
+		hasCompletedDegree = true
+	elseif level == "phd" and (flags.has_phd or flags.doctorate) then
+		hasCompletedDegree = true
+	elseif level == "law" and flags.law_degree then
+		hasCompletedDegree = true
+	elseif level == "medical" and flags.medical_degree then
+		hasCompletedDegree = true
+	elseif level == "business" and flags.has_mba then
+		hasCompletedDegree = true
+	elseif level == "trade" and (flags.trade_certified or flags.trade_school_graduate) then
+		hasCompletedDegree = true
+	elseif level == "community" and flags.has_associates then
+		hasCompletedDegree = true
+	elseif level == "bootcamp" and flags.bootcamp_graduate then
+		hasCompletedDegree = true
+	elseif level == "high_school" and (flags.graduated_high_school or flags.high_school_graduate) then
+		hasCompletedDegree = true
+	end
+	
+	if hasCompletedDegree then
+		-- Player has degree flag - they've graduated, freeze debt
+		eduData.Status = "completed" -- Fix the status
 		return
 	end
 	
