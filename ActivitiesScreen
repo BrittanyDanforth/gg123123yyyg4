@@ -3390,15 +3390,15 @@ function ActivitiesScreen:doMischief(item)
 	local timeSinceLastMischief = currentTime - (self._mischiefRateLimits.lastMischiefTime or 0)
 	if timeSinceLastMischief < MIN_MISCHIEF_INTERVAL then
 		log("Rate limited - mischief clicking too fast")
-		self:showQuickToast("Slow down, troublemaker!", 0.5)
+		self:showQuickToast("Slow down, troublemaker! Wait a moment before causing more chaos.", 0.5)
 		return
 	end
-	
+
 	-- Minimum 2 seconds between SAME mischief
 	local MIN_SAME_MISCHIEF_INTERVAL = 2.0
 	if self._mischiefRateLimits.lastMischiefId == item.id and timeSinceLastMischief < MIN_SAME_MISCHIEF_INTERVAL then
 		log("Rate limited - same mischief clicked too soon")
-		self:showQuickToast("Try something else!", 0.5)
+		self:showQuickToast("Wait a moment before trying the same mischief again!", 0.5)
 		return
 	end
 	
@@ -5953,15 +5953,15 @@ function ActivitiesScreen:doActivity(item, bonus)
 	if timeSinceLastActivity < MIN_ACTIVITY_INTERVAL then
 		log("Rate limited - clicking too fast")
 		-- Show brief visual feedback instead of silently ignoring
-		self:showQuickToast("Slow down!", 0.5)
+		self:showQuickToast("Slow down! Please wait a moment before trying another activity.", 0.5)
 		return
 	end
-	
+
 	-- Minimum 1.5 seconds between SAME activity
 	local MIN_SAME_ACTIVITY_INTERVAL = 1.5
 	if self._activityRateLimits.lastActivityId == item.id and timeSinceLastActivity < MIN_SAME_ACTIVITY_INTERVAL then
 		log("Rate limited - same activity clicked too soon")
-		self:showQuickToast("Wait a moment...", 0.5)
+		self:showQuickToast("Please wait a moment before trying this activity again.", 0.5)
 		return
 	end
 	
@@ -6166,15 +6166,15 @@ function ActivitiesScreen:doCrime(item)
 	local timeSinceLastCrime = currentTime - (self._crimeRateLimits.lastCrimeTime or 0)
 	if timeSinceLastCrime < MIN_CRIME_INTERVAL then
 		log("Rate limited - crime clicking too fast")
-		self:showQuickToast("Slow down, criminal!", 0.5)
+		self:showQuickToast("Slow down, criminal! Wait a moment before your next move.", 0.5)
 		return
 	end
-	
+
 	-- Minimum 3 seconds between SAME crime
 	local MIN_SAME_CRIME_INTERVAL = 3.0
 	if self._crimeRateLimits.lastCrimeId == item.id and timeSinceLastCrime < MIN_SAME_CRIME_INTERVAL then
 		log("Rate limited - same crime clicked too soon")
-		self:showQuickToast("Lay low for a moment...", 0.5)
+		self:showQuickToast("Lay low for a moment before trying this crime again...", 0.5)
 		return
 	end
 	
@@ -8422,12 +8422,26 @@ end
 -- CRITICAL FIX: Silently ignore rate-limited clicks
 -- User feedback: "its weird theres like two wait things... we dont need two of those things only 1"
 -- Previously this showed a full result popup, which was annoying and redundant
--- Now we just silently ignore the click - server will handle real rate limiting
+-- Now we show a proper rate limit popup with hourglass
 -- ═══════════════════════════════════════════════════════════════════════════════
 function ActivitiesScreen:showQuickToast(message, duration)
-	-- Do nothing - just silently ignore the click
-	-- The server has its own rate limiting that will show a proper message if needed
-	-- This prevents the annoying double-popup issue
+	-- Show a proper rate limit modal using the result modal system
+	-- Use hourglass emoji for the button to indicate "wait"
+	self.resultModal.shell.BackgroundColor3 = C.Orange or Color3.fromRGB(255, 165, 0)
+	self.resultModal.shellStroke.Color = C.OrangeDark or Color3.fromRGB(200, 130, 0)
+	self.resultModal.emojiFrame.BackgroundColor3 = C.OrangePale or Color3.fromRGB(255, 235, 200)
+	self.resultModal.emojiLabel.Text = "⏳"
+	self.resultModal.titleLabel.Text = "Please Wait"
+	self.resultModal.titleLabel.TextColor3 = C.OrangeDark or Color3.fromRGB(180, 100, 0)
+	self.resultModal.messageLabel.Text = message or "Activity failed, please wait a moment"
+	self.resultModal.okButton.BackgroundColor3 = C.Orange or Color3.fromRGB(255, 165, 0)
+	self.resultModal.okButton.Text = "⏳ Okay"
+
+	if self.resultModal.show then
+		self.resultModal.show()
+	else
+		self.resultModal.overlay.Visible = true
+	end
 end
 
 function ActivitiesScreen:show()
