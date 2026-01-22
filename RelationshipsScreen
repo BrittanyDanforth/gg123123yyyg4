@@ -4037,6 +4037,36 @@ end
 -- INTERACTION CALL (wired to new backend shape) --------------------------------
 
 function RelationshipsScreen:doInteraction(actionId, relTypeOverride, personOverride, cost, subChoice)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: CLIENT-SIDE RATE LIMITING FOR INTERACTIONS
+	-- Prevent rapid clicking spam on relationship actions
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentTime = tick()
+	self._interactionRateLimits = self._interactionRateLimits or {
+		lastInteractionTime = 0,
+		lastActionKey = nil,
+	}
+	
+	-- Minimum 0.5 seconds between ANY interaction
+	local MIN_INTERACTION_INTERVAL = 0.5
+	local timeSinceLastInteraction = currentTime - (self._interactionRateLimits.lastInteractionTime or 0)
+	if timeSinceLastInteraction < MIN_INTERACTION_INTERVAL then
+		log("Rate limited - interaction clicking too fast")
+		return -- Silently ignore rapid clicks
+	end
+	
+	-- Minimum 2 seconds between SAME interaction on SAME target
+	local MIN_SAME_INTERACTION_INTERVAL = 2.0
+	local actionKey = (actionId or "") .. "_" .. (personOverride and personOverride.id or (self.currentInteractPerson and self.currentInteractPerson.id or ""))
+	if self._interactionRateLimits.lastActionKey == actionKey and timeSinceLastInteraction < MIN_SAME_INTERACTION_INTERVAL then
+		log("Rate limited - same interaction clicked too soon")
+		return
+	end
+	
+	-- Update rate limit state
+	self._interactionRateLimits.lastInteractionTime = currentTime
+	self._interactionRateLimits.lastActionKey = actionKey
+	
 	if not DoInteraction then
 		logWarn("DoInteraction Remote not found; cannot perform interaction")
 		self:showResultModal("Error", "Interaction system is not ready yet.")
