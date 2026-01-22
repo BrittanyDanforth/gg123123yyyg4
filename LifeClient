@@ -3079,7 +3079,7 @@ local function createNavButton(info, parent, order)
 	btn.MouseButton1Click:Connect(function()
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Block navigation when event card is showing!
-		-- User feedback: "I AGED AND CLICKED JOBS,ASSETS,PEOPLE,ACTION,STORY AND IT ALL 
+		-- User feedback: "I AGED AND CLICKED JOBS,ASSETS,PEOPLE,ACTION,STORY AND IT ALL
 		-- OPENED AND THEN BROKE THE GAME"
 		-- When an event is active, these buttons should be disabled to prevent
 		-- multiple screens opening simultaneously and breaking the UI!
@@ -3087,15 +3087,22 @@ local function createNavButton(info, parent, order)
 		if awaitingEvent or (EventUI and EventUI.overlay and EventUI.overlay.Visible) then
 			return -- Block navigation while event card is showing
 		end
-		
+
 		-- Also block if result popup is showing
 		if ResultUI and ResultUI.overlay and ResultUI.overlay.Visible then
 			return
 		end
-		
+
 		-- Also block if death screen is showing
 		if DeathUI and DeathUI.overlay and DeathUI.overlay.Visible then
 			return
+		end
+
+		-- CRITICAL FIX: Block navigation when welcome/gender selection screen is showing!
+		-- User bug: "i got activities opened and then it popped up for gender etc"
+		-- First-time players must complete welcome screen before accessing any other screens
+		if WelcomeUI and WelcomeUI.overlay and WelcomeUI.overlay.Visible then
+			return -- Block navigation until welcome screen is completed
 		end
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
@@ -8828,6 +8835,11 @@ ageButton.MouseButton1Click:Connect(function()
 
 	-- Block if no name set yet (intro not complete)
 	if not currentState.Name then
+		return
+	end
+
+	-- CRITICAL FIX: Block age up if welcome screen is showing (gender selection etc)
+	if WelcomeUI and WelcomeUI.overlay and WelcomeUI.overlay.Visible then
 		return
 	end
 
