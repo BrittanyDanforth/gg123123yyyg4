@@ -2,106 +2,1057 @@
 -- Premium BitLife-style Relationships screen
 -- Triple AAA polished UI for family, friends, and romantic connections
 
-local TweenService = game:GetService("TweenService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService       = game:GetService("TweenService")
+local ReplicatedStorage  = game:GetService("ReplicatedStorage")
 
 local UI = require(ReplicatedStorage:WaitForChild("UIComponents"))
-local C = UI.Colors
-local F = UI.Fonts
+local C  = UI.Colors or {}
+local F  = UI.Fonts or {}
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- FONT SAFETY - CRITICAL FIX #953 (REVISED)
+-- Ensure ALL fonts exist so Font property never gets nil!
+-- Error was: "Unable to assign property Font. EnumItem, number, or string expected, got nil"
+-- ═══════════════════════════════════════════════════════════════════════════════
+local DEFAULT_FONT = Enum.Font.SourceSans
+
+-- CRITICAL FIX: Create a safe font getter function
+local function safeFont(fontEnum)
+	if fontEnum and type(fontEnum) == "userdata" then
+		return fontEnum
+	end
+	return DEFAULT_FONT
+end
+
+-- CRITICAL FIX: Force-initialize F table - completely rebuild it
+F = {}
+
+-- CRITICAL FIX: Use pcall to safely try each font with multiple fallbacks
+local function tryFont(...)
+	local fonts = {...}
+	for _, fontName in ipairs(fonts) do
+		local success, font = pcall(function()
+			return Enum.Font[fontName]
+		end)
+		if success and font then
+			return font
+		end
+	end
+	return DEFAULT_FONT
+end
+
+-- Set all fonts with safe fallback chain
+F.Title  = tryFont("GothamBold", "GothamBlack", "SourceSansBold", "SourceSans")
+F.Body   = tryFont("Gotham", "GothamMedium", "SourceSans")
+F.Medium = tryFont("GothamMedium", "Gotham", "SourceSans")
+F.Button = tryFont("GothamBold", "GothamSemibold", "SourceSansBold", "SourceSans")
+F.Bold   = tryFont("GothamBold", "GothamBlack", "SourceSansBold", "SourceSans")
+
+-- CRITICAL FIX: Triple-check all fonts are valid
+for key, value in pairs(F) do
+	if not value or type(value) ~= "userdata" then
+		F[key] = DEFAULT_FONT
+	end
+end
+
+-- CRITICAL FIX: Final fallback - directly assign if still nil
+F.Bold = F.Bold or DEFAULT_FONT
+F.Medium = F.Medium or DEFAULT_FONT
+F.Body = F.Body or DEFAULT_FONT
+F.Title = F.Title or DEFAULT_FONT
+F.Button = F.Button or DEFAULT_FONT
+
+-- BUG FIX: Create wrapper function to always return valid font
+local function getFont(fontKey)
+	local font = F[fontKey]
+	if font and type(font) == "userdata" then
+		return font
+	end
+	return DEFAULT_FONT
+end
+
+-- Apply safe fonts to F table (ensures all access is safe)
+local SafeF = setmetatable({}, {
+	__index = function(_, key)
+		local font = rawget(F, key)
+		if font and type(font) == "userdata" then
+			return font
+		end
+		return DEFAULT_FONT
+	end
+})
+
+-- Replace F with SafeF for all subsequent use
+F = SafeF
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- COLOR SAFETY
+-- Ensure ALL colors exist so TextColor3/BackgroundColor3 never get nil.
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+-- Base colors
+C.Pink       = C.Pink       or Color3.fromRGB(236, 72, 153)
+C.Green      = C.Green      or Color3.fromRGB(34, 197, 94)
+C.Red        = C.Red        or Color3.fromRGB(239, 68, 68)
+C.Purple     = C.Purple     or Color3.fromRGB(139, 92, 246)
+C.Cyan       = C.Cyan       or Color3.fromRGB(6, 182, 212)
+C.Blue       = C.Blue       or Color3.fromRGB(59, 130, 246)
+C.Orange     = C.Orange     or Color3.fromRGB(249, 115, 22)
+C.Yellow     = C.Yellow     or Color3.fromRGB(234, 179, 8)
+C.White      = C.White      or Color3.fromRGB(255, 255, 255)
+C.Black      = C.Black      or Color3.fromRGB(0, 0, 0)
+
+-- Dark variants
+C.PinkDark   = C.PinkDark   or Color3.fromRGB(190, 24, 93)
+C.GreenDark  = C.GreenDark  or Color3.fromRGB(22, 163, 74)
+C.RedDark    = C.RedDark    or Color3.fromRGB(185, 28, 28)
+C.PurpleDark = C.PurpleDark or Color3.fromRGB(109, 40, 217)
+C.CyanDark   = C.CyanDark   or Color3.fromRGB(14, 116, 144)
+C.BlueDark   = C.BlueDark   or Color3.fromRGB(29, 78, 216)
+C.OrangeDark = C.OrangeDark or Color3.fromRGB(194, 65, 12)
+
+-- Pale variants
+C.PinkPale   = C.PinkPale   or Color3.fromRGB(252, 231, 243)
+C.GreenPale  = C.GreenPale  or Color3.fromRGB(220, 252, 231)
+C.RedPale    = C.RedPale    or Color3.fromRGB(254, 226, 226)
+C.BluePale   = C.BluePale   or Color3.fromRGB(219, 234, 254)
+C.PurplePale = C.PurplePale or Color3.fromRGB(237, 233, 254)
+C.YellowPale = C.YellowPale or Color3.fromRGB(254, 249, 195)
+C.OrangePale = C.OrangePale or Color3.fromRGB(255, 237, 213)
+C.CyanPale   = C.CyanPale   or Color3.fromRGB(224, 242, 254)
+
+-- Grays
+C.Gray100    = C.Gray100    or Color3.fromRGB(243, 244, 246)
+C.Gray200    = C.Gray200    or Color3.fromRGB(229, 231, 235)
+C.Gray300    = C.Gray300    or Color3.fromRGB(209, 213, 219)
+C.Gray400    = C.Gray400    or Color3.fromRGB(156, 163, 175)
+C.Gray500    = C.Gray500    or Color3.fromRGB(107, 114, 128)
+C.Gray600    = C.Gray600    or Color3.fromRGB(75, 85, 99)
+C.Gray700    = C.Gray700    or Color3.fromRGB(55, 65, 81)
+C.Gray800    = C.Gray800    or Color3.fromRGB(31, 41, 55)
+C.Gray900    = C.Gray900    or Color3.fromRGB(17, 24, 39)
+
+-- Extra safety colors
+C.Bg         = C.Bg         or Color3.fromRGB(246, 248, 252)
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- MOBILE RESPONSIVE SYSTEM
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+local UserInputService = game:GetService("UserInputService")
+local Camera = workspace.CurrentCamera
+
+-- CRITICAL FIX: Added IS_TINY_PHONE for ultra-small phones like iPhone SE
+local IS_MOBILE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local IS_TABLET = IS_MOBILE and (Camera.ViewportSize.X >= 768 or Camera.ViewportSize.Y >= 768)
+local IS_SMALL_PHONE = IS_MOBILE and not IS_TABLET and (Camera.ViewportSize.X < 400 or Camera.ViewportSize.Y < 700)
+local IS_TINY_PHONE = IS_MOBILE and not IS_TABLET and (Camera.ViewportSize.X <= 380 or Camera.ViewportSize.Y <= 680)
+local ViewportSize = Camera.ViewportSize
+
+-- CRITICAL UI FIX: More aggressive scaling for small phones
+local function getScale()
+	local minDim = math.min(ViewportSize.X, ViewportSize.Y)
+	if minDim < 350 then return 0.55 end  -- SUPER TINY phones
+	if minDim < 380 then return 0.65 end  -- TINY phones like iPhone SE
+	if minDim < 400 then return 0.72 end  -- Small phones
+	if minDim < 500 then return 0.85 end
+	if minDim < 768 then return 0.95 end
+	return 1.0
+end
+
+local function px(baseValue) return math.floor(baseValue * getScale()) end
+
+-- CRITICAL FIX: Better text sizing for tiny phones - more readable
+local function textSize(baseSize) 
+	local minSize = IS_TINY_PHONE and 10 or (IS_SMALL_PHONE and 11 or 12)
+	return math.max(minSize, math.floor(baseSize * getScale())) 
+end
+
+-- CRITICAL FIX: More padding/spacing on small screens to reduce bunching
+local function padSize(base) 
+	if IS_TINY_PHONE then return math.max(4, math.floor(base * 0.6)) end
+	if IS_SMALL_PHONE then return math.max(5, math.floor(base * 0.75)) end
+	return math.floor(base * getScale())
+end
+
+-- CRITICAL FIX: Card heights that scale properly
+local function cardHeight(baseHeight)
+	if IS_TINY_PHONE then return math.max(70, math.floor(baseHeight * 0.7)) end
+	if IS_SMALL_PHONE then return math.max(80, math.floor(baseHeight * 0.85)) end
+	return baseHeight
+end
+
+-- CRITICAL FIX: Proper minimum touch target for tiny phones
+local function btnHeight(baseHeight)
+	local scaled = math.floor(baseHeight * getScale())
+	local minTarget = IS_TINY_PHONE and 36 or (IS_SMALL_PHONE and 40 or 44)
+	return IS_MOBILE and math.max(minTarget, scaled) or scaled
+end
+
+local function cardWidth()
+	if IS_TINY_PHONE then return ViewportSize.X - 8 end
+	if IS_SMALL_PHONE then return ViewportSize.X - 12 end
+	if IS_MOBILE then return math.min(ViewportSize.X - 24, 350) end
+	return 350
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- PREMIUM EMPTY STATE CARD HELPER
+-- Creates a polished empty state card with icon, message, and optional action
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+local function createPremiumEmptyCard(parent, options)
+	options = options or {}
+	local emoji = options.emoji or "📭"
+	local title = options.title or "Nothing Here"
+	local message = options.message or "No items to display."
+	local accentColor = options.accentColor or C.Gray400
+	local layoutOrder = options.layoutOrder or 1
+	local actionText = options.actionText
+	local actionCallback = options.actionCallback
+	
+	-- Container
+	local container = Instance.new("Frame")
+	container.Name = "EmptyStateCard"
+	container.Size = UDim2.new(1, 0, 0, actionText and 170 or 140)
+	container.BackgroundTransparency = 1
+	container.LayoutOrder = layoutOrder
+	container.ZIndex = 82
+	container.Parent = parent
+	
+	-- Shadow
+	local shadow = Instance.new("Frame")
+	shadow.Size = UDim2.new(1, 4, 1, 4)
+	shadow.Position = UDim2.new(0, 2, 0, 2)
+	shadow.BackgroundColor3 = C.Black
+	shadow.BackgroundTransparency = 0.94
+	shadow.ZIndex = 82
+	shadow.Parent = container
+	UI.corner(shadow, 20)
+	
+	-- Shell (subtle accent)
+	local shell = Instance.new("Frame")
+	shell.Size = UDim2.fromScale(1, 1)
+	shell.BackgroundColor3 = accentColor:Lerp(C.White, 0.6)
+	shell.ZIndex = 83
+	shell.Parent = container
+	UI.corner(shell, 18)
+	
+	-- Inner card
+	local card = Instance.new("Frame")
+	card.Size = UDim2.new(1, -4, 1, -4)
+	card.Position = UDim2.new(0, 2, 0, 2)
+	card.BackgroundColor3 = C.White
+	card.ZIndex = 84
+	card.Parent = shell
+	UI.corner(card, 16)
+	
+	-- Emoji icon with circle background
+	local iconCircle = Instance.new("Frame")
+	iconCircle.Size = UDim2.new(0, 56, 0, 56)
+	iconCircle.AnchorPoint = Vector2.new(0.5, 0)
+	iconCircle.Position = UDim2.new(0.5, 0, 0, 14)
+	iconCircle.BackgroundColor3 = accentColor:Lerp(C.White, 0.85)
+	iconCircle.ZIndex = 85
+	iconCircle.Parent = card
+	UI.corner(iconCircle, 28)
+	
+	local iconLabel = Instance.new("TextLabel")
+	iconLabel.Size = UDim2.fromScale(1, 1)
+	iconLabel.BackgroundTransparency = 1
+	iconLabel.Font = F.Body
+	iconLabel.TextSize = 26
+	iconLabel.Text = emoji
+	iconLabel.ZIndex = 86
+	iconLabel.Parent = iconCircle
+	
+	-- Title
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.Size = UDim2.new(1, -32, 0, 22)
+	titleLabel.AnchorPoint = Vector2.new(0.5, 0)
+	titleLabel.Position = UDim2.new(0.5, 0, 0, 74)
+	titleLabel.BackgroundTransparency = 1
+	titleLabel.Font = F.Title
+	titleLabel.TextSize = 15
+	titleLabel.TextColor3 = C.Gray700
+	titleLabel.Text = title
+	titleLabel.ZIndex = 85
+	titleLabel.Parent = card
+	
+	-- Message
+	local messageLabel = Instance.new("TextLabel")
+	messageLabel.Size = UDim2.new(1, -32, 0, 28)
+	messageLabel.AnchorPoint = Vector2.new(0.5, 0)
+	messageLabel.Position = UDim2.new(0.5, 0, 0, 96)
+	messageLabel.BackgroundTransparency = 1
+	messageLabel.Font = F.Body
+	messageLabel.TextSize = 12
+	messageLabel.TextColor3 = C.Gray500
+	messageLabel.TextWrapped = true
+	messageLabel.Text = message
+	messageLabel.ZIndex = 85
+	messageLabel.Parent = card
+	
+	-- Optional action button
+	if actionText and actionCallback then
+		local actionBtn = Instance.new("TextButton")
+		actionBtn.Size = UDim2.new(0.6, 0, 0, 32)
+		actionBtn.AnchorPoint = Vector2.new(0.5, 0)
+		actionBtn.Position = UDim2.new(0.5, 0, 0, 128)
+		actionBtn.BackgroundColor3 = accentColor
+		actionBtn.Font = F.Button
+		actionBtn.TextSize = 12
+		actionBtn.TextColor3 = C.White
+		actionBtn.Text = actionText
+		actionBtn.AutoButtonColor = false
+		actionBtn.ZIndex = 86
+		actionBtn.Parent = card
+		UI.corner(actionBtn, 8)
+		
+		actionBtn.MouseEnter:Connect(function()
+			UI.tween(actionBtn, TweenInfo.new(0.12), {
+				BackgroundColor3 = accentColor:Lerp(C.Black, 0.15)
+			})
+		end)
+		actionBtn.MouseLeave:Connect(function()
+			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = accentColor })
+		end)
+		actionBtn.MouseButton1Click:Connect(actionCallback)
+	end
+	
+	return container
+end
+C.Amber      = C.Amber      or Color3.fromRGB(245, 158, 11)
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 
 local RelationshipsScreen = {}
 RelationshipsScreen.__index = RelationshipsScreen
 
--- Debug logging (set to false to reduce log spam)
+-- Debug logging
 local DEBUG = false
 local function log(...)
-	if DEBUG then print("[RelationshipsScreen]", ...) end
+	if DEBUG then
+		print("[RelationshipsScreen]", ...)
+	end
 end
 local function logWarn(...)
 	warn("[RelationshipsScreen]", ...)
 end
 
--- Remotes (optimized - fast lookup)
-local remotesFolder = ReplicatedStorage:FindFirstChild("LifeRemotes") or ReplicatedStorage:WaitForChild("LifeRemotes", 3)
-local function getRemote(name)
-	return remotesFolder and (remotesFolder:FindFirstChild(name) or remotesFolder:WaitForChild(name, 1))
+-- Deep debug for relationships
+local function debugRelationships(rels, label)
+	if not DEBUG then return end
+	label = label or "Relationships"
+	print("[RelationshipsScreen] === " .. label .. " DEBUG ===")
+	if not rels then
+		print("  Relationships table is NIL")
+		return
+	end
+	local count = 0
+	for id, rel in pairs(rels) do
+		count = count + 1
+		if type(rel) == "table" then
+			print("  [" .. tostring(id) .. "] name=" .. tostring(rel.name) .. " role=" .. tostring(rel.role) .. " type=" .. tostring(rel.type) .. " alive=" .. tostring(rel.alive))
+		else
+			print("  [" .. tostring(id) .. "] = " .. tostring(rel))
+		end
+	end
+	print("  Total: " .. count .. " relationships")
+	print("[RelationshipsScreen] === END DEBUG ===")
 end
-local DoInteraction = getRemote("DoInteraction")
 
--- Relationship Actions
-local FamilyActions = {
-	{ id = "hug", name = "Hug", emoji = "Hug", effect = "+Relationship" },
-	{ id = "talk", name = "Talk", emoji = "Talk", effect = "+Relationship" },
-	{ id = "gift", name = "Give Gift", emoji = "Gift", effect = "+Relationship", cost = 100 },
-	{ id = "argue", name = "Argue", emoji = "Argue", effect = "-Relationship" },
-	{ id = "money", name = "Ask for Money", emoji = "Money", effect = "+Money maybe" },
-	{ id = "vacation", name = "Vacation", emoji = "Travel", effect = "+Relationship", cost = 2000 },
-	{ id = "apologize", name = "Apologize", emoji = "Sorry", effect = "+Relationship" },
+local function safeLower(value)
+	if typeof(value) ~= "string" then
+		return ""
+	end
+	return string.lower(value)
+end
+
+-- Stable key builder for deduping relationships
+local function getRelKey(id, rel)
+	if type(rel) ~= "table" then return nil end
+	if rel.id ~= nil then
+		return tostring(rel.id)
+	end
+	if id ~= nil then
+		return tostring(id)
+	end
+	local name = rel.name or "?"
+	local role = rel.role or rel.type or "?"
+	return name .. "|" .. role
+end
+
+local function isAliveFromRel(rel)
+	if type(rel) ~= "table" then
+		return true
+	end
+	if rel.alive ~= nil then
+		return rel.alive ~= false
+	end
+	if rel.isDead ~= nil then
+		return not rel.isDead
+	end
+	return true
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Check if player is in jail
+-- User complaint: "IM LEGIT IN JAIL AND I CAN HAVE A KID ETC??"
+-- Players in jail should NOT be able to do most relationship activities!
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function isPlayerInJail(state)
+	if not state then return false end
+	
+	-- Check ExtendedState.InJail (server authoritative)
+	if state.InJail == true then
+		return true
+	end
+	
+	-- Check flags as fallback
+	local flags = state.Flags
+	if flags then
+		if flags.in_prison or flags.incarcerated then
+			return true
+		end
+	end
+	
+	return false
+end
+
+-- Actions that are BLOCKED while in jail
+-- These require physical presence or freedom to do
+local ACTIONS_BLOCKED_IN_JAIL = {
+	-- Romance actions
+	try_baby = true,       -- Can't have kids in jail
+	get_married = true,    -- Can't have wedding in jail
+	propose = true,        -- Can't propose from jail
+	ask_out = true,        -- Can't go on dates from jail
+	date = true,           -- Can't go on dates from jail
+	move_in = true,        -- Can't move in together from jail
+	-- Social actions
+	hang_out = true,       -- Can't hang out from jail (family visits are different)
+	go_shopping = true,    -- Can't go shopping
+	vacation = true,       -- Can't go on vacation
+	party = true,          -- Can't party from jail
+	-- Family actions (some are allowed)
+	adopt = true,          -- Can't adopt kids from jail
 }
 
+-- Robust categorizer so new backend shapes don't break UI
+-- CRITICAL FIX: Friend was showing in Romance tab because flags-based detection was too aggressive
+local function categorizeRelationship(rel, flags)
+	if type(rel) ~= "table" then
+		return nil
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #REL-1: Check explicit category FIRST - this is most reliable
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if typeof(rel.category) == "string" then
+		local cat = safeLower(rel.category)
+		if cat == "family" or cat == "romance" or cat == "friend" or cat == "enemy" then
+			return cat
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #REL-2: Check explicit type - backend sets this on creation
+	-- This MUST come before any role-based or flag-based detection!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local t = safeLower(rel.type or "")
+
+	if t == "family" then
+		return "family"
+	elseif t == "romance" or t == "romantic" or t == "partner" or t == "lover" or t == "spouse" or t == "fiance" then
+		return "romance"
+	elseif t == "friend" or t == "friends" then
+		return "friend"
+	elseif t == "enemy" or t == "rival" then
+		return "enemy"
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #REL-3: Check isFamily/isFriend/isRomance explicit flags
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if rel.isFamily or rel.is_family then
+		return "family"
+	end
+	if rel.isFriend or rel.is_friend then
+		return "friend"
+	end
+	-- CRITICAL FIX: More comprehensive romance detection including marriage
+	if rel.isRomance or rel.is_romance or rel.isPartner or rel.is_partner 
+		or rel.isSpouse or rel.is_spouse or rel.isMarried or rel.married then
+		return "romance"
+	end
+	if rel.isEnemy or rel.is_enemy then
+		return "enemy"
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #REL-4: Role-based detection for family members
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local roleLower = safeLower(rel.role or "")
+
+	if roleLower ~= "" then
+		-- Family roles - be comprehensive
+		if roleLower:find("mother") or roleLower:find("mom") then
+			return "family"
+		end
+		if roleLower:find("father") or roleLower:find("dad") then
+			return "family"
+		end
+		if roleLower:find("grand") then
+			return "family"
+		end
+		if roleLower:find("brother") or roleLower:find("sister") or roleLower:find("sibling") then
+			return "family"
+		end
+		if roleLower:find("son") or roleLower:find("daughter") or roleLower:find("child") then
+			return "family"
+		end
+		if roleLower:find("aunt") or roleLower:find("uncle") or roleLower:find("cousin") then
+			return "family"
+		end
+		
+		-- Romance roles - only explicit romantic titles
+		if roleLower:find("wife") or roleLower:find("husband") or roleLower:find("spouse") then
+			return "romance"
+		end
+		if roleLower:find("fianc") or roleLower:find("boyfriend") or roleLower:find("girlfriend") then
+			return "romance"
+		end
+		if roleLower:find("partner") and not roleLower:find("business") then
+			return "romance"
+		end
+		
+		-- Friend role - CRITICAL FIX: Check this BEFORE falling through to flags
+		if roleLower:find("friend") then
+			return "friend"
+		end
+		
+		-- Enemy role
+		if roleLower:find("enemy") or roleLower:find("rival") or roleLower:find("nemesis") then
+			return "enemy"
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #REL-5: REMOVED broken flag-based detection!
+	-- OLD BUG: If flags.has_partner was true, ALL uncategorized relationships 
+	-- were being put in romance tab - even friends!
+	-- The flags should NOT determine where a SPECIFIC relationship goes,
+	-- they only indicate the player's overall status.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- REMOVED: local f = flags or {}
+	-- REMOVED: if f.married or f.has_partner or f.committed_relationship then
+	-- REMOVED:     return "romance"
+	-- REMOVED: end
+
+	return nil
+end
+
+-- Remotes
+local remotesFolder = ReplicatedStorage:FindFirstChild("LifeRemotes")
+	or ReplicatedStorage:WaitForChild("LifeRemotes", 3)
+
+local function getRemote(name)
+	return remotesFolder and (remotesFolder:FindFirstChild(name)
+		or remotesFolder:WaitForChild(name, 1))
+end
+
+local DoInteraction = getRemote("DoInteraction")
+
+-- Relationship Actions ---------------------------------------------------------
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- FAMILY ACTIONS
+-- CRITICAL FIX: For family, minAge refers to the TARGET's age (the family member)
+-- This prevents bugs like "asking a 3 year old for life advice" or "asking newborn for money"
+-- User bugs fixed:
+--   "How did I ask my 3 year old daughter for life advice"
+--   "ask them for money or have deep conversations even though their just newborns"
+-- 
+-- Use playerMinAge when the PLAYER needs to meet an age requirement
+-- ═══════════════════════════════════════════════════════════════════════════════
+local FamilyActions = {
+	{ id = "hug",       name = "Hug",           emoji = "Hug",   effect = "+Relationship", minAge = 0 },  -- Can hug anyone
+	{ id = "talk",      name = "Talk",          emoji = "Talk",  effect = "+Relationship", minAge = 3 },  -- Target must be 3+ to talk
+	{ id = "gift",      name = "Give Gift",     emoji = "Gift",  effect = "+Relationship", cost = 100, minAge = 1 },  -- Can gift anyone 1+
+	{ id = "argue",     name = "Argue",         emoji = "Argue", effect = "-Relationship", minAge = 5 },  -- Target must be 5+ to argue
+	{ id = "money",     name = "Ask for Money", emoji = "Money", effect = "+Money maybe", minAge = 18 },  -- Target must be 18+ to ask for money
+	{ id = "vacation",  name = "Vacation",      emoji = "Travel",effect = "+Relationship", cost = 2000, minAge = 0 },  -- Can vacation with anyone
+	{ id = "apologize", name = "Apologize",     emoji = "Sorry", effect = "+Relationship", minAge = 3 },  -- Target must be 3+ to understand apology
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- BITLIFE FEATURE: Eliminate option
+	-- User request: "feature where i can [eliminate] my own loved ones"
+	-- minAge = 0 (can target anyone), playerMinAge = 18 (player must be adult)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{ id = "eliminate", name = "Eliminate...",  emoji = "💀",    effect = "VERY RISKY!", minAge = 0, playerMinAge = 18, isDangerous = true },
+}
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Romance tab requires age 16, so ALL romance actions must be 16+
+-- This ensures consistency - user can't access romance tab until 16 anyway
+-- ═══════════════════════════════════════════════════════════════════════════════
 local RomanceActions = {
-	{ id = "date", name = "Go on Date", emoji = "Date", effect = "+Relationship", cost = 100 },
-	{ id = "gift", name = "Give Gift", emoji = "Gift", effect = "+Relationship", cost = 200 },
-	{ id = "kiss", name = "Kiss", emoji = "Kiss", effect = "+Relationship" },
-	{ id = "propose", name = "Propose", emoji = "Ring", effect = "Marriage", cost = 5000 },
-	{ id = "breakup", name = "Break Up", emoji = "Break", effect = "End Relationship" },
-	{ id = "flirt", name = "Flirt", emoji = "Flirt", effect = "+Relationship" },
-	{ id = "compliment", name = "Compliment", emoji = "Nice", effect = "+Relationship" },
+	{ id = "date",       name = "Go on Date",   emoji = "Date",  effect = "+Relationship", cost = 100, minAge = 16 },
+	{ id = "gift",       name = "Give Gift",    emoji = "Gift",  effect = "+Relationship", cost = 200, minAge = 16 },
+	{ id = "kiss",       name = "Kiss",         emoji = "Kiss",  effect = "+Relationship", minAge = 16 },
+	{ id = "spend_time", name = "Spend Time",   emoji = "Time",  effect = "+Relationship", minAge = 16 },
+	{ id = "compliment", name = "Compliment",   emoji = "Nice",  effect = "+Relationship", minAge = 16 },
+	{ id = "flirt",      name = "Flirt",        emoji = "Flirt", effect = "+Relationship", minAge = 16 },
+	{ id = "propose",    name = "Propose",      emoji = "Ring",  effect = "Engagement", cost = 5000, minAge = 18 },
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Added "Get Married" option for engaged couples!
+	-- After proposing and getting engaged, players need to actually get married!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{ id = "get_married", name = "Get Married", emoji = "Wedding", effect = "Marriage!", cost = 10000, requiresEngaged = true, minAge = 18 },
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Added "Have a Kid" option!
+	-- User bug: "I DONT HAVE A HAVE A KID OPTION IN RELASHONSHIP"
+	-- Partner can accept or decline, then you have a baby!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{ id = "try_baby",   name = "Have a Kid",   emoji = "Baby",  effect = "Maybe Baby!", minAge = 18 },
+	{ id = "breakup",    name = "Break Up",     emoji = "Break", effect = "End Relationship", minAge = 16 },
+	-- BITLIFE FEATURE: Eliminate option for partners
+	{ id = "eliminate", name = "Eliminate...",  emoji = "💀",    effect = "VERY RISKY!", minAge = 18, isDangerous = true },
+	-- Targetless romance action exists as "Find" card: meet_someone
 }
 
 local FriendActions = {
-	{ id = "hangout", name = "Hang Out", emoji = "Party", effect = "+Relationship" },
-	{ id = "gift", name = "Give Gift", emoji = "Gift", effect = "+Relationship", cost = 50 },
-	{ id = "support", name = "Support", emoji = "Help", effect = "+Relationship" },
-	{ id = "party", name = "Party Together", emoji = "Dance", effect = "+Relationship" },
-	{ id = "betray", name = "Betray", emoji = "Bad", effect = "-Relationship" },
-	{ id = "ghost", name = "Ghost", emoji = "Ghost", effect = "End Friendship" },
+	{ id = "hangout", name = "Hang Out",       emoji = "Party", effect = "+Relationship", minAge = 0 },
+	{ id = "gift",    name = "Give Gift",      emoji = "Gift",  effect = "+Relationship", cost = 50, minAge = 5 },
+	{ id = "support", name = "Support",        emoji = "Help",  effect = "+Relationship", minAge = 8 },
+	{ id = "party",   name = "Party Together", emoji = "Dance", effect = "+Relationship", minAge = 14 }, -- CRITICAL FIX: Added minAge - 8 year olds shouldn't party!
+	{ id = "betray",  name = "Betray",         emoji = "Bad",   effect = "-Relationship", minAge = 10 },
+	{ id = "ghost",   name = "Ghost",          emoji = "Ghost", effect = "End Friendship", minAge = 12 },
+	-- Targetless friend action exists as "Meet" card: make_friend
 }
 
 local EnemyActions = {
-	{ id = "insult", name = "Insult", emoji = "Angry", effect = "-Relationship" },
-	{ id = "fight", name = "Fight", emoji = "Fight", effect = "Physical!" },
-	{ id = "forgive", name = "Forgive", emoji = "Peace", effect = "Make Peace" },
-	{ id = "prank", name = "Prank", emoji = "Prank", effect = "-Relationship" },
-	{ id = "ignore", name = "Ignore", emoji = "Ignore", effect = "Nothing" },
+	{ id = "insult",    name = "Insult",    emoji = "Angry",   effect = "-Relationship", minAge = 6 },
+	{ id = "argue",     name = "Argue",     emoji = "Debate",  effect = "-Relationship", minAge = 8 },
+	{ id = "fight",     name = "Fight",     emoji = "Fight",   effect = "Physical!", minAge = 10 },
+	{ id = "prank",     name = "Prank",     emoji = "Prank",   effect = "-Relationship", minAge = 7 },
+	{ id = "forgive",   name = "Forgive",   emoji = "Peace",   effect = "Make Peace", minAge = 5 },
+	{ id = "ignore",    name = "Ignore",    emoji = "Ignore",  effect = "Nothing", minAge = 5 },
+	{ id = "eliminate", name = "Eliminate", emoji = "Danger",  effect = "⚠️ DANGER!", minAge = 18, isDangerous = true },
 }
 
-function RelationshipsScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc, playerState)
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- BITLIFE-STYLE ACTIVITY CHOICES
+-- Define sub-choices for each interaction type (BitLife style!)
+-- ═══════════════════════════════════════════════════════════════════════════════
+local ActivityChoices = {
+	hangout = {
+		title = "Hang Out",
+		emoji = "👥",
+		question = "What do you want to do together?",
+		choices = {
+			{ id = "movie", text = "🎬 Watch a movie", effect = "+Happiness +Relationship" },
+			{ id = "games", text = "🎮 Play video games", effect = "+Happiness +Relationship" },
+			{ id = "coffee", text = "☕ Get coffee", effect = "+Relationship" },
+			{ id = "shopping", text = "🛒 Go shopping", effect = "+Happiness" },
+			{ id = "walk", text = "🚶 Take a walk", effect = "+Health +Relationship" },
+			{ id = "surprise", text = "✨ Surprise me!", effect = "Random!" },
+		},
+	},
+	party = {
+		title = "Party Together",
+		emoji = "🎉",
+		question = "What kind of party?",
+		choices = {
+			{ id = "house", text = "🏠 House party", effect = "+Fun +Relationship" },
+			{ id = "club", text = "🕺 Hit the club", effect = "+Happiness -Health" },
+			{ id = "chill", text = "😎 Chill hangout", effect = "+Relationship" },
+			{ id = "wild", text = "🤪 Go wild!", effect = "High Risk!" },
+			{ id = "surprise", text = "✨ Surprise me!", effect = "Random!" },
+		},
+	},
+	date = {
+		title = "Go on a Date",
+		emoji = "❤️",
+		question = "Where do you want to go?",
+		choices = {
+			{ id = "dinner", text = "🍽️ Fancy dinner", effect = "+Romance" },
+			{ id = "movies", text = "🎬 Movie date", effect = "+Happiness" },
+			{ id = "romantic", text = "🌹 Romantic walk", effect = "+Romance +Health" },
+			{ id = "adventure", text = "🎢 Adventure date", effect = "+Happiness +Excitement" },
+			{ id = "casual", text = "☕ Casual coffee", effect = "+Relationship" },
+			{ id = "surprise", text = "✨ Surprise me!", effect = "Random!" },
+		},
+	},
+	gift = {
+		title = "Give a Gift",
+		emoji = "🎁",
+		question = "What kind of gift?",
+		choices = {
+			{ id = "thoughtful", text = "💝 Something thoughtful", effect = "+Relationship" },
+			{ id = "expensive", text = "💎 Something expensive", effect = "+Relationship (costs more)" },
+			{ id = "handmade", text = "✂️ Handmade gift", effect = "+Relationship +Personal" },
+			{ id = "funny", text = "😂 Gag gift", effect = "+Happiness" },
+			{ id = "surprise", text = "✨ Random gift", effect = "Random!" },
+		},
+	},
+	support = {
+		title = "Support Them",
+		emoji = "🤗",
+		question = "How do you want to support them?",
+		choices = {
+			{ id = "listen", text = "👂 Be a good listener", effect = "+Relationship" },
+			{ id = "advice", text = "💡 Give advice", effect = "+Relationship +Wisdom" },
+			{ id = "help", text = "🙌 Offer to help", effect = "+Relationship" },
+			{ id = "cheer", text = "📣 Cheer them up", effect = "+Happiness" },
+			{ id = "surprise", text = "✨ Just be there", effect = "Random!" },
+		},
+	},
+	talk = {
+		title = "Have a Talk",
+		emoji = "💬",
+		question = "What do you want to talk about?",
+		choices = {
+			{ id = "life", text = "🌟 Life updates", effect = "+Relationship", targetMinAge = 3 },
+			{ id = "memories", text = "📸 Old memories", effect = "+Happiness +Nostalgia", targetMinAge = 5 },
+			{ id = "advice", text = "💡 Ask for advice", effect = "+Smarts", targetMinAge = 16 },  -- CRITICAL FIX: Can't ask a child for life advice!
+			{ id = "deep", text = "🧠 Deep conversation", effect = "+Relationship +Bond", targetMinAge = 12 },  -- CRITICAL FIX: Need maturity for deep talks
+			{ id = "surprise", text = "✨ Random topic", effect = "Random!", targetMinAge = 3 },
+		},
+	},
+	kiss = {
+		title = "Kiss",
+		emoji = "💋",
+		question = "What kind of kiss?",
+		choices = {
+			{ id = "peck", text = "😘 Quick peck", effect = "+Relationship" },
+			{ id = "romantic", text = "💕 Romantic kiss", effect = "+Romance +Happiness" },
+			{ id = "passionate", text = "💋 Surprise smooch", effect = "+Romance!" },
+			{ id = "forehead", text = "😊 Forehead kiss", effect = "+Sweet +Relationship" },
+			{ id = "surprise", text = "✨ Spontaneous!", effect = "Random!" },
+		},
+	},
+	hug = {
+		title = "Give a Hug",
+		emoji = "🤗",
+		question = "What kind of hug?",
+		choices = {
+			{ id = "warm", text = "🤗 Warm embrace", effect = "+Relationship" },
+			{ id = "tight", text = "💪 Big bear hug", effect = "+Happiness" },
+			{ id = "comfort", text = "💕 Comforting hug", effect = "+Relationship +Support" },
+			{ id = "surprise", text = "✨ Just hug them!", effect = "Random!" },
+		},
+	},
+	argue = {
+		title = "Argue",
+		emoji = "😤",
+		question = "What do you want to argue about?",
+		choices = {
+			{ id = "calmly", text = "😌 Express concerns calmly", effect = "May improve things" },
+			{ id = "heated", text = "🔥 Get heated", effect = "-Relationship" },
+			{ id = "yell", text = "😡 Yell at them", effect = "-Relationship -Happiness" },
+			{ id = "silent", text = "😶 Give silent treatment", effect = "-Relationship" },
+			{ id = "walk_away", text = "🚶 Walk away", effect = "Avoid conflict" },
+			{ id = "surprise", text = "✨ Let it play out", effect = "Random!" },
+		},
+	},
+	insult = {
+		title = "Insult",
+		emoji = "😠",
+		question = "How harsh do you want to be?",
+		choices = {
+			{ id = "mild", text = "😏 Light teasing", effect = "-Relationship (mild)" },
+			{ id = "mean", text = "😤 Mean comment", effect = "-Relationship" },
+			{ id = "harsh", text = "😡 Harsh insult", effect = "-Relationship!" },
+			{ id = "devastating", text = "💀 Devastating burn", effect = "-Relationship!!" },
+			{ id = "surprise", text = "✨ Say whatever", effect = "Random!" },
+		},
+	},
+	compliment = {
+		title = "Compliment",
+		emoji = "😊",
+		question = "What do you want to compliment?",
+		choices = {
+			{ id = "appearance", text = "✨ Their appearance", effect = "+Relationship" },
+			{ id = "personality", text = "💫 Their personality", effect = "+Relationship" },
+			{ id = "achievement", text = "🏆 Their achievements", effect = "+Relationship +Happiness" },
+			{ id = "genuine", text = "💕 Something genuine", effect = "+Relationship!" },
+			{ id = "surprise", text = "✨ Random compliment", effect = "Random!" },
+		},
+	},
+	money = {
+		title = "Ask for Money",
+		emoji = "💰",
+		question = "How do you want to ask?",
+		choices = {
+			{ id = "politely", text = "🙏 Ask politely", effect = "Better chance" },
+			{ id = "desperate", text = "😢 Explain you're desperate", effect = "May work" },
+			{ id = "demand", text = "😤 Demand it", effect = "-Relationship but direct" },
+			{ id = "guilt", text = "😥 Guilt trip them", effect = "Risky..." },
+			{ id = "surprise", text = "✨ Just ask", effect = "Random!" },
+		},
+	},
+	apologize = {
+		title = "Apologize",
+		emoji = "🙏",
+		question = "How do you want to apologize?",
+		choices = {
+			{ id = "sincere", text = "💕 Sincere apology", effect = "+Relationship" },
+			{ id = "gift", text = "🎁 Apologize with a gift", effect = "+Relationship!" },
+			{ id = "explain", text = "💬 Explain yourself", effect = "May help" },
+			{ id = "grovel", text = "😭 Grovel", effect = "+Relationship if they're mad" },
+			{ id = "surprise", text = "✨ Just say sorry", effect = "Random!" },
+		},
+	},
+	spend_time = {
+		title = "Spend Time",
+		emoji = "⏰",
+		question = "What do you want to do together?",
+		choices = {
+			{ id = "quality", text = "💕 Quality time", effect = "+Relationship" },
+			{ id = "activity", text = "🎮 Do an activity", effect = "+Happiness" },
+			{ id = "talk", text = "💬 Just talk", effect = "+Relationship" },
+			{ id = "relax", text = "😌 Relax together", effect = "+Happiness +Relationship" },
+			{ id = "surprise", text = "✨ Anything!", effect = "Random!" },
+		},
+	},
+	betray = {
+		title = "Betray",
+		emoji = "🗡️",
+		question = "How do you want to betray them?",
+		choices = {
+			{ id = "secret", text = "🤫 Spread their secrets", effect = "-Relationship!!" },
+			{ id = "backstab", text = "🔪 Talk behind their back", effect = "-Relationship!" },
+			{ id = "sabotage", text = "💣 Sabotage something", effect = "-Relationship!!" },
+			{ id = "steal", text = "💰 Steal from them", effect = "-Relationship!! Risky!" },
+			{ id = "surprise", text = "✨ Whatever feels right", effect = "Random!" },
+		},
+	},
+	ghost = {
+		title = "Ghost",
+		emoji = "👻",
+		question = "How do you want to end it?",
+		choices = {
+			{ id = "slow", text = "📵 Slowly stop replying", effect = "Gradual end" },
+			{ id = "block", text = "🚫 Block them everywhere", effect = "Instant end" },
+			{ id = "ignore", text = "🙈 Just ignore them", effect = "They might try harder" },
+			{ id = "disappear", text = "💨 Completely vanish", effect = "Clean break" },
+			{ id = "surprise", text = "✨ However it happens", effect = "Random!" },
+		},
+	},
+	fight = {
+		title = "Fight",
+		emoji = "👊",
+		question = "How aggressive do you want to be?",
+		choices = {
+			{ id = "push", text = "🤚 Just push them", effect = "Mild physical" },
+			{ id = "punch", text = "👊 Throw a punch", effect = "Risky!" },
+			{ id = "brawl", text = "💢 Full brawl", effect = "Very risky!!" },
+			{ id = "defend", text = "🛡️ Defensive stance", effect = "Safer" },
+			{ id = "surprise", text = "✨ Let it happen", effect = "Random!" },
+		},
+	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- BITLIFE FEATURE: Eliminate option (TOS-friendly, like BitLife)
+	-- User request: "feature where i can [eliminate] my own loved ones and could get 
+	-- caught and i can pick how i do it"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	eliminate = {
+		title = "Plot Against...",
+		emoji = "💀",
+		question = "Choose your method... (VERY RISKY!)",
+		choices = {
+			{ id = "food", text = "🍜 Suspicious meal", effect = "50% caught risk" },
+			{ id = "accident", text = "🪜 Arrange an 'accident'", effect = "40% caught risk" },
+			{ id = "sport", text = "⛳ Golf club 'mishap'", effect = "55% caught risk" },
+			{ id = "push", text = "🏔️ Hiking 'accident'", effect = "35% caught risk" },
+			{ id = "poison", text = "🧪 Tainted beverage", effect = "45% caught risk" },
+			{ id = "hire", text = "🤵 Hire someone shady", effect = "60% caught risk" },
+			{ id = "pillow", text = "🛏️ Peaceful sleep...", effect = "30% caught risk" },
+			{ id = "bathtub", text = "🛁 Slippery bathroom", effect = "40% caught risk" },
+			{ id = "cancel", text = "❌ Never mind!", effect = "Back out safely" },
+		},
+	},
+	vacation = {
+		title = "Vacation",
+		emoji = "✈️",
+		question = "Where do you want to go?",
+		choices = {
+			{ id = "beach", text = "🏖️ Beach resort", effect = "+Happiness +Relationship" },
+			{ id = "city", text = "🏙️ City trip", effect = "+Happiness" },
+			{ id = "adventure", text = "🏔️ Adventure trip", effect = "+Health +Relationship" },
+			{ id = "relaxing", text = "🧘 Spa retreat", effect = "+Health +Happiness" },
+			{ id = "surprise", text = "✨ Surprise destination", effect = "Random!" },
+		},
+	},
+	forgive = {
+		title = "Forgive",
+		emoji = "🕊️",
+		question = "How do you want to make peace?",
+		choices = {
+			{ id = "talk", text = "💬 Have a conversation", effect = "May work" },
+			{ id = "hug", text = "🤗 Offer a hug", effect = "+Relationship" },
+			{ id = "forget", text = "🤷 Just forget it", effect = "Move on" },
+			{ id = "conditional", text = "⚠️ Forgive with conditions", effect = "Sets boundaries" },
+			{ id = "surprise", text = "✨ See how it goes", effect = "Random!" },
+		},
+	},
+	prank = {
+		title = "Prank",
+		emoji = "🃏",
+		question = "What kind of prank?",
+		choices = {
+			{ id = "harmless", text = "😄 Harmless joke", effect = "Might laugh" },
+			{ id = "embarrassing", text = "😳 Embarrassing prank", effect = "-Relationship" },
+			{ id = "elaborate", text = "🎭 Elaborate scheme", effect = "Big reaction!" },
+			{ id = "mean", text = "😈 Mean-spirited", effect = "-Relationship!" },
+			{ id = "surprise", text = "✨ Random prank", effect = "Random!" },
+		},
+	},
+	breakup = {
+		title = "Break Up",
+		emoji = "💔",
+		question = "How do you want to end it?",
+		choices = {
+			{ id = "gentle", text = "😢 Let them down gently", effect = "Less drama" },
+			{ id = "honest", text = "💬 Be honest about why", effect = "Closure" },
+			{ id = "blame", text = "😤 Blame them", effect = "Drama!" },
+			{ id = "text", text = "📱 Text breakup", effect = "Cold..." },
+			{ id = "surprise", text = "✨ Just end it", effect = "Random!" },
+		},
+	},
+	flirt = {
+		title = "Flirt",
+		emoji = "😘",
+		question = "How do you want to flirt?",
+		choices = {
+			{ id = "subtle", text = "😏 Subtle hints", effect = "+Attraction" },
+			{ id = "bold", text = "😎 Bold moves", effect = "High risk high reward" },
+			{ id = "funny", text = "😄 Funny approach", effect = "+Happiness" },
+			{ id = "romantic", text = "🌹 Romantic gestures", effect = "+Romance" },
+			{ id = "surprise", text = "✨ Be yourself", effect = "Random!" },
+		},
+	},
+	propose = {
+		title = "Propose",
+		emoji = "💍",
+		question = "How do you want to propose?",
+		choices = {
+			{ id = "romantic", text = "🌹 Romantic dinner", effect = "Classic!" },
+			{ id = "public", text = "🎉 Public proposal", effect = "Pressure..." },
+			{ id = "simple", text = "💕 Simple & private", effect = "Intimate" },
+			{ id = "elaborate", text = "✨ Elaborate surprise", effect = "Impressive!" },
+			{ id = "surprise", text = "✨ Wing it!", effect = "Random!" },
+		},
+	},
+}
+
+local function getActionDisplayName(actionId, relType)
+	local list
+	if relType == "family" then
+		list = FamilyActions
+	elseif relType == "romance" then
+		list = RomanceActions
+	elseif relType == "friend" then
+		list = FriendActions
+	elseif relType == "enemy" then
+		list = EnemyActions
+	end
+
+	if list then
+		for _, action in ipairs(list) do
+			if action.id == actionId then
+				return action.name or "Interaction"
+			end
+		end
+	end
+
+	return "Interaction"
+end
+
+local function getAccentForType(relType)
+	if relType == "family" then
+		return C.Cyan
+	elseif relType == "romance" then
+		return C.Pink
+	elseif relType == "friend" then
+		return C.Purple
+	elseif relType == "enemy" then
+		return C.Red
+	end
+	return C.Pink
+end
+
+-- Constructor ------------------------------------------------------------------
+
+function RelationshipsScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc, playerState, onShowEventCardCallback)
 	log("=== CREATING RelationshipsScreen ===")
 	local self = setmetatable({}, RelationshipsScreen)
-	self.screenGui = screenGui
-	self.playerState = playerState or {}
-	self.showBlur = showBlurFunc
-	self.hideBlur = hideBlurFunc
-	self.isVisible = false
-	self.currentTab = "family"
+
+	self.screenGui    = screenGui
+	self.playerState  = playerState or {}
+	self.showBlur     = showBlurFunc
+	self.hideBlur     = hideBlurFunc
+	self.isVisible    = false
+	self.currentTab   = "family"
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Store the event card callback from LifeClient!
+	-- This allows us to show proper BitLife-style event cards in main UI
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	self.onShowEventCard = onShowEventCardCallback
+
 	log("Initial state - Age:", self:getAge(), "Money:", self:getMoney())
 	self:createUI()
 	log("✅ RelationshipsScreen created successfully")
+
 	return self
 end
 
 function RelationshipsScreen:updateState(newState)
-	log("Updating state...")
-	if newState then 
-		self.playerState = newState 
-		log("State updated - Age:", self:getAge(), "Money:", self:getMoney())
+	log("=== UPDATE STATE CALLED ===")
+	if not newState then 
+		log("WARNING: updateState called with nil newState!")
+		return 
+	end
 
-		-- Debug: Log relationships
-		local rels = self:getRelationships()
-		local relCount = 0
-		for id, rel in pairs(rels) do
-			relCount = relCount + 1
-			log("  Relationship:", id, "Type:", rel.type, "Name:", rel.name)
-		end
-		log("Total relationships in state:", relCount)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #25: Detect new life and reset relationship view
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local wasAge = self.playerState and self.playerState.Age or 0
+	local newAge = newState.Age or 0
+	local isNewLife = (wasAge > 5 and newAge <= 1)
 
-		-- IMPORTANT: Refresh the screen if visible to show new relationships
-		if self.isVisible then
-			log("Screen is visible - refreshing current tab:", self.currentTab)
-			self:updateInfoBar()
-			self:switchTab(self.currentTab)
+	self.playerState = newState
+	log("State updated - Age:", self:getAge(), "Money:", self:getMoney())
+
+	-- CRITICAL DEBUG: Trace the Relationships field
+	if newState.Relationships then
+		debugRelationships(newState.Relationships, "Incoming State Relationships")
+	else
+		log("WARNING: newState.Relationships is NIL or missing!")
+	end
+
+	-- Debug: log relationships from our getter
+	local rels = self:getRelationships()
+	local relCount = 0
+	for id, rel in pairs(rels) do
+		if type(rel) == "table" then
+			relCount += 1
+			log("  Relationship:", id, "Type:", rel.type, "Name:", rel.name, "Role:", rel.role, "Alive:", rel.alive)
 		end
+	end
+	log("Total relationships from getRelationships():", relCount)
+
+	-- Force refresh on new life to show new family members
+	if isNewLife then
+		log("🔄 NEW LIFE DETECTED! Forcing relationship UI refresh")
+		self.currentTab = "family" -- Reset to family tab for new life
+	end
+
+	if self.isVisible then
+		self:updateInfoBar()
+		self:switchTab(self.currentTab)
 	end
 end
 
@@ -125,12 +1076,47 @@ end
 
 function RelationshipsScreen:getPlayerName()
 	local state = self.playerState
-	if state and state.Name then return state.Name end
+	if state and state.Name then
+		return state.Name
+	end
 	return "Player"
 end
 
+-- Count unique people across all relationships + family (for People chip)
+function RelationshipsScreen:countTotalPeople()
+	local seen  = {}
+	local total = 0
+
+	local rels = self:getRelationships()
+	for id, rel in pairs(rels) do
+		local key = getRelKey(id, rel)
+		if key and not seen[key] then
+			seen[key] = true
+			total += 1
+		end
+	end
+
+	for _, person in ipairs(self:getFamily()) do
+		local key = person.id or (person.name .. "|" .. (person.role or ""))
+		if key and not seen[key] then
+			seen[key] = true
+			total += 1
+		end
+	end
+
+	if total == 0 then
+		total = 2 -- feels weird to have “0 People”, assume parents
+	end
+
+	return total
+end
+
+-- UI creation ------------------------------------------------------------------
+
 function RelationshipsScreen:createUI()
-	-- Main overlay
+	----------------------------------------------------------------
+	-- MAIN OVERLAY
+	----------------------------------------------------------------
 	self.overlay = Instance.new("Frame")
 	self.overlay.Name = "RelationshipsOverlay"
 	self.overlay.Size = UDim2.fromScale(1, 1)
@@ -139,103 +1125,206 @@ function RelationshipsScreen:createUI()
 	self.overlay.ZIndex = 80
 	self.overlay.Parent = self.screenGui
 
-	-- Premium header
-	local headerData = UI.createScreenHeader(self.overlay, {
-		title = "Relationships",
-		color = C.Pink,
-		colorDark = C.PinkDark,
-		zIndex = 85
-	})
-	headerData.closeButton.MouseButton1Click:Connect(function() self:hide() end)
-	headerData.closeButton.MouseEnter:Connect(function()
-		UI.tween(headerData.closeButton, TweenInfo.new(0.12), { BackgroundTransparency = 0 })
+	----------------------------------------------------------------
+	-- HEADER - MOBILE FIX: Responsive sizing (CRITICAL: IS_TINY_PHONE support)
+	-- CRITICAL FIX #317: Increased header height for better visibility
+	----------------------------------------------------------------
+	local HEADER_HEIGHT = IS_TINY_PHONE and 56 or (IS_SMALL_PHONE and 64 or px(80))
+
+	local header = Instance.new("Frame")
+	header.Name = "Header"
+	header.Size = UDim2.new(1, 0, 0, HEADER_HEIGHT)
+	header.BackgroundColor3 = C.Gray100
+	header.BorderSizePixel = 0
+	header.ZIndex = 84
+	header.Parent = self.overlay
+
+	local headerBottom = Instance.new("Frame")
+	headerBottom.Name = "BottomBorder"
+	headerBottom.Size = UDim2.new(1, 0, 0, 1)
+	headerBottom.Position = UDim2.new(0, 0, 1, -1)
+	headerBottom.BackgroundColor3 = C.Gray200
+	headerBottom.BorderSizePixel = 0
+	headerBottom.ZIndex = 85
+	headerBottom.Parent = header
+
+	-- MOBILE FIX: Responsive title
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.Name = "Title"
+	titleLabel.Size = UDim2.new(1, -px(80), 1, 0)
+	titleLabel.Position = UDim2.new(0, padSize(16), 0, 0)
+	titleLabel.BackgroundTransparency = 1
+	titleLabel.Font = F.Title
+	titleLabel.TextSize = textSize(20)
+	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+	titleLabel.TextColor3 = C.Gray900
+	titleLabel.Text = "Relationships"
+	titleLabel.ZIndex = 86
+	titleLabel.Parent = header
+
+	-- MOBILE FIX: Touch-friendly close button
+	-- CRITICAL FIX #317: Made close button bigger for consistency
+	local closeBtnSize = IS_TINY_PHONE and 36 or btnHeight(44)
+	local closeButton = Instance.new("TextButton")
+	closeButton.Name = "CloseButton"
+	closeButton.Size = UDim2.new(0, closeBtnSize, 0, closeBtnSize)
+	closeButton.AnchorPoint = Vector2.new(1, 0.5)
+	closeButton.Position = UDim2.new(1, -padSize(16), 0.5, 0)
+	closeButton.BackgroundColor3 = C.White
+	closeButton.BackgroundTransparency = 0.1
+	closeButton.Font = Enum.Font.GothamBold
+	closeButton.TextSize = textSize(16)
+	closeButton.TextColor3 = C.Gray600
+	closeButton.Text = "X"
+	closeButton.AutoButtonColor = false
+	closeButton.ZIndex = 87
+	closeButton.Parent = header
+	UI.corner(closeButton, px(16))
+
+	closeButton.MouseButton1Click:Connect(function()
+		self:hide()
 	end)
-	headerData.closeButton.MouseLeave:Connect(function()
-		UI.tween(headerData.closeButton, TweenInfo.new(0.12), { BackgroundTransparency = 0.1 })
+	closeButton.MouseEnter:Connect(function()
+		UI.tween(closeButton, TweenInfo.new(0.12), { BackgroundTransparency = 0 })
+	end)
+	closeButton.MouseLeave:Connect(function()
+		UI.tween(closeButton, TweenInfo.new(0.12), { BackgroundTransparency = 0.1 })
 	end)
 
-	-- Info bar (no shadow)
+	----------------------------------------------------------------
+	-- BODY ROOT (everything under header lives here)
+	----------------------------------------------------------------
+	self.contentRoot = Instance.new("Frame")
+	self.contentRoot.Name = "ContentRoot"
+	self.contentRoot.BackgroundTransparency = 1
+	self.contentRoot.ZIndex = 80
+	self.contentRoot.Size = UDim2.new(1, 0, 1, -HEADER_HEIGHT)
+	self.contentRoot.Position = UDim2.new(0, 0, 0, HEADER_HEIGHT)
+	self.contentRoot.Parent = self.overlay
+
+	-- MOBILE FIX: Responsive padding
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft   = UDim.new(0, padSize(8))
+	pad.PaddingRight  = UDim.new(0, padSize(8))
+	pad.PaddingTop    = UDim.new(0, padSize(8))
+	pad.PaddingBottom = UDim.new(0, padSize(12))
+	pad.Parent = self.contentRoot
+
+	----------------------------------------------------------------
+	-- LAYOUT CONSTANTS (inside contentRoot) - CRITICAL FIX: IS_TINY_PHONE support
+	----------------------------------------------------------------
+	local INFO_HEIGHT   = IS_TINY_PHONE and 38 or 52
+	local TAB_HEIGHT    = IS_TINY_PHONE and 40 or 52
+	local GAP           = IS_TINY_PHONE and 4 or 8
+
+	local infoY   = 0                           -- first row
+	local tabY    = infoY   + INFO_HEIGHT + GAP -- second row
+	local scrollY = tabY    + TAB_HEIGHT + GAP  -- rest
+
+	----------------------------------------------------------------
+	-- INFO BAR  (Age / Money / People)
+	----------------------------------------------------------------
 	self.infoBar = Instance.new("Frame")
 	self.infoBar.Name = "InfoBar"
-	self.infoBar.Size = UDim2.new(1, -16, 0, 52)
-	self.infoBar.Position = UDim2.new(0, 8, 0, 116)
+	self.infoBar.Size = UDim2.new(1, 0, 0, INFO_HEIGHT)
+	self.infoBar.Position = UDim2.new(0, 0, 0, infoY)
 	self.infoBar.BackgroundColor3 = C.White
 	self.infoBar.ZIndex = 84
-	self.infoBar.Parent = self.overlay
+	self.infoBar.Parent = self.contentRoot
 	UI.corner(self.infoBar, 14)
 	UI.stroke(self.infoBar, 1, 0.9, C.Gray200)
 
 	local infoLayout = Instance.new("UIListLayout")
 	infoLayout.FillDirection = Enum.FillDirection.Horizontal
 	infoLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	infoLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-	infoLayout.Padding = UDim.new(0, 10)
+	infoLayout.VerticalAlignment   = Enum.VerticalAlignment.Center
+	infoLayout.Padding             = UDim.new(0, 10)
 	infoLayout.Parent = self.infoBar
 
+	-- Age chip
 	self.ageChip = UI.createInfoChip(self.infoBar, {
-		name = "AgeChip", icon = "", text = "Age 18",
-		bgColor = C.BluePale, textColor = C.BlueDark, order = 1, width = 75
+		name      = "AgeChip",
+		icon      = "",
+		text      = "Age 18",
+		bgColor   = C.BluePale,
+		textColor = C.BlueDark,
+		order     = 1,
+		width     = 75,
 	})
 	self.ageChip.icon.Text = ""
 	self.ageChip.text.Text = "Age 18"
-	self.ageChip.text.Position = UDim2.new(0, 8, 0, 0)
-	self.ageChip.text.Size = UDim2.new(1, -16, 1, 0)
+	self.ageChip.text.Position       = UDim2.new(0, 8, 0, 0)
+	self.ageChip.text.Size           = UDim2.new(1, -16, 1, 0)
 	self.ageChip.text.TextXAlignment = Enum.TextXAlignment.Center
 
+	-- Money chip
 	self.moneyChip = UI.createInfoChip(self.infoBar, {
-		name = "MoneyChip", icon = "", text = "$1,000",
-		bgColor = C.GreenPale, textColor = C.GreenDark, order = 2, width = 85
+		name      = "MoneyChip",
+		icon      = "",
+		text      = "$1,000",
+		bgColor   = C.GreenPale,
+		textColor = C.GreenDark,
+		order     = 2,
+		width     = 85,
 	})
 	self.moneyChip.icon.Text = ""
 	self.moneyChip.text.Text = "$1,000"
-	self.moneyChip.text.Position = UDim2.new(0, 8, 0, 0)
-	self.moneyChip.text.Size = UDim2.new(1, -16, 1, 0)
+	self.moneyChip.text.Position       = UDim2.new(0, 8, 0, 0)
+	self.moneyChip.text.Size           = UDim2.new(1, -16, 1, 0)
 	self.moneyChip.text.TextXAlignment = Enum.TextXAlignment.Center
 
+	-- People chip
 	self.relationChip = UI.createInfoChip(self.infoBar, {
-		name = "RelationChip", icon = "", text = "0",
-		bgColor = C.PinkPale, textColor = C.PinkDark, order = 3, width = 85
+		name      = "RelationChip",
+		icon      = "",
+		text      = "0 People",
+		bgColor   = C.PinkPale,
+		textColor = C.PinkDark,
+		order     = 3,
+		width     = 95,
 	})
 	self.relationChip.icon.Text = ""
 	self.relationChip.text.Text = "0 People"
-	self.relationChip.text.Position = UDim2.new(0, 8, 0, 0)
-	self.relationChip.text.Size = UDim2.new(1, -16, 1, 0)
+	self.relationChip.text.Position       = UDim2.new(0, 8, 0, 0)
+	self.relationChip.text.Size           = UDim2.new(1, -16, 1, 0)
 	self.relationChip.text.TextXAlignment = Enum.TextXAlignment.Center
 
-	-- Tab bar
+	----------------------------------------------------------------
+	-- TAB BAR
+	----------------------------------------------------------------
 	self.tabBar = Instance.new("Frame")
 	self.tabBar.Name = "TabBar"
-	self.tabBar.Size = UDim2.new(1, -16, 0, 52)
-	self.tabBar.Position = UDim2.new(0, 8, 0, 176)
+	self.tabBar.Size = UDim2.new(1, 0, 0, TAB_HEIGHT)
+	self.tabBar.Position = UDim2.new(0, 0, 0, tabY)
 	self.tabBar.BackgroundColor3 = C.Gray100
 	self.tabBar.ZIndex = 84
-	self.tabBar.Parent = self.overlay
+	self.tabBar.Parent = self.contentRoot
 	UI.corner(self.tabBar, 14)
 	UI.pad(self.tabBar, 5, 5, 5, 5)
 
 	local tabLayout = Instance.new("UIListLayout")
 	tabLayout.FillDirection = Enum.FillDirection.Horizontal
 	tabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	tabLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-	tabLayout.Padding = UDim.new(0, 6)
+	tabLayout.VerticalAlignment   = Enum.VerticalAlignment.Center
+	tabLayout.Padding             = UDim.new(0, 6)
 	tabLayout.Parent = self.tabBar
 
 	local tabs = {
-		{ id = "family", text = "Family", color = C.Cyan },
-		{ id = "romance", text = "Romance", color = C.Pink },
-		{ id = "friends", text = "Friends", color = C.Purple },
-		{ id = "enemies", text = "Enemies", color = C.Red },
+		{ id = "family",   text = "Family",   color = C.Cyan },
+		{ id = "romance",  text = "Romance",  color = C.Pink },
+		{ id = "friends",  text = "Friends",  color = C.Purple },
+		{ id = "enemies",  text = "Enemies",  color = C.Red },
 	}
 
 	self.tabBtns = {}
 	for i, tab in ipairs(tabs) do
 		local btn = Instance.new("TextButton")
 		btn.Name = tab.id
-		btn.Size = UDim2.new(0.23, 0, 1, 0)
-		btn.BackgroundColor3 = i == 1 and tab.color or C.White
+		btn.Size = UDim2.new(0.24, 0, 1, 0)
+		btn.BackgroundColor3 = (tab.id == "family") and tab.color or C.White
 		btn.Font = F.Button
 		btn.TextSize = 13
-		btn.TextColor3 = i == 1 and C.White or C.Gray600
+		btn.TextColor3 = (tab.id == "family") and C.White or C.Gray600
 		btn.Text = tab.text
 		btn.AutoButtonColor = false
 		btn.LayoutOrder = i
@@ -244,28 +1333,34 @@ function RelationshipsScreen:createUI()
 		UI.corner(btn, 10)
 
 		self.tabBtns[tab.id] = { btn = btn, color = tab.color }
-		btn.MouseButton1Click:Connect(function() self:switchTab(tab.id) end)
+		btn.MouseButton1Click:Connect(function()
+			self:switchTab(tab.id)
+		end)
 	end
 
-	-- Scroll area
+	----------------------------------------------------------------
+	-- SCROLL AREA (cards list)
+	----------------------------------------------------------------
 	self.contentScroll = Instance.new("ScrollingFrame")
 	self.contentScroll.Name = "ContentScroll"
-	self.contentScroll.Size = UDim2.new(1, -16, 1, -250)
-	self.contentScroll.Position = UDim2.new(0, 8, 0, 240)
+	self.contentScroll.Position = UDim2.new(0, 0, 0, scrollY)
+	self.contentScroll.Size = UDim2.new(1, 0, 1, -scrollY)
 	self.contentScroll.BackgroundTransparency = 1
 	self.contentScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
 	self.contentScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	self.contentScroll.ScrollBarThickness = 4
 	self.contentScroll.ScrollBarImageColor3 = C.Gray300
 	self.contentScroll.ZIndex = 81
-	self.contentScroll.Parent = self.overlay
+	self.contentScroll.Parent = self.contentRoot
 
 	local contentLayout = Instance.new("UIListLayout")
 	contentLayout.Padding = UDim.new(0, 12)
 	contentLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	contentLayout.Parent = self.contentScroll
 
-	-- Modals
+	----------------------------------------------------------------
+	-- INTERACTION + RESULT MODALS
+	----------------------------------------------------------------
 	self:createInteractionModal()
 	self:createResultModal()
 
@@ -274,187 +1369,407 @@ function RelationshipsScreen:createUI()
 end
 
 function RelationshipsScreen:updateInfoBar()
-	self.ageChip.text.Text = "Age " .. self:getAge()
-	self.moneyChip.text.Text = UI.formatMoney(self:getMoney())
-
-	local rels = self:getRelationships()
-	local count = 0
-
-	-- Count actual relationship entries (those with a type property)
-	for id, rel in pairs(rels) do
-		if type(rel) == "table" and rel.type then
-			count = count + 1
-		end
+	if not (self.ageChip and self.moneyChip and self.relationChip) then
+		return
 	end
 
-	-- Get family count (family is either stored or generated with defaults)
-	local family = self:getFamily()
-	local familyCount = #family
+	self.ageChip.text.Text   = "Age " .. self:getAge()
+	self.moneyChip.text.Text = UI.formatMoney(self:getMoney())
 
-	-- Total people = stored relationships + family members
-	local totalPeople = count + familyCount
-	if totalPeople == 0 then totalPeople = 2 end -- Minimum (parents)
-
-	self.relationChip.text.Text = totalPeople .. " People"
+	local totalPeople = self:countTotalPeople()
+	self.relationChip.text.Text = tostring(totalPeople) .. " People"
 end
 
 function RelationshipsScreen:switchTab(tabId)
 	self.currentTab = tabId
 
+	-- Tab highlight
 	for id, data in pairs(self.tabBtns) do
-		local isActive = id == tabId
+		local isActive = (id == tabId)
 		UI.tween(data.btn, TweenInfo.new(0.15), {
 			BackgroundColor3 = isActive and data.color or C.White,
-			TextColor3 = isActive and C.White or C.Gray600
+			TextColor3       = isActive and C.White or C.Gray600,
 		})
 	end
 
-	-- Clear content
+	-- Clear content and reset scroll
 	for _, child in ipairs(self.contentScroll:GetChildren()) do
-		if child:IsA("Frame") then child:Destroy() end
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
 	end
+	self.contentScroll.CanvasPosition = Vector2.new(0, 0)
 
-	if tabId == "family" then self:populateFamily()
-	elseif tabId == "romance" then self:populateRomance()
-	elseif tabId == "friends" then self:populateFriends()
-	elseif tabId == "enemies" then self:populateEnemies() end
+	if tabId == "family" then
+		self:populateFamily()
+	elseif tabId == "romance" then
+		self:populateRomance()
+	elseif tabId == "friends" then
+		self:populateFriends()
+	elseif tabId == "enemies" then
+		self:populateEnemies()
+	end
 end
 
--- Family emoji mapping
+-- FAMILY -----------------------------------------------------------------------
+
 local FamilyEmojis = {
-	mother = "👩",
-	father = "👨", 
+	mother      = "👩",
+	father      = "👨",
 	grandmother = "👵",
 	grandfather = "👴",
-	brother = "👦",
-	sister = "👧",
-	son = "👦",
-	daughter = "👧",
-	baby = "👶",
-	spouse = "💑",
-	wife = "👩",
-	husband = "👨",
+	brother     = "👦",
+	sister      = "👧",
+	son         = "👦",
+	daughter    = "👧",
+	baby        = "👶",
+	spouse      = "💑",
+	wife        = "👩",
+	husband     = "👨",
 }
 
-function RelationshipsScreen:getFamilyEmoji(role)
-	local lowerRole = role:lower()
-	if lowerRole:find("mother") or lowerRole:find("mom") then return "👩" end
-	if lowerRole:find("father") or lowerRole:find("dad") then return "👨" end
+function RelationshipsScreen:getFamilyEmoji(role, gender, age)
+	local lowerRole = safeLower(role or "")
+	local lowerGender = safeLower(gender or "")
+	local personAge = age or 25
+	
+	-- Mother/Father
+	if lowerRole:find("mother")   or lowerRole:find("mom")   then return "👩" end
+	if lowerRole:find("father")   or lowerRole:find("dad")   then return "👨" end
+	-- Grandparents
 	if lowerRole:find("grandmother") or lowerRole:find("grandma") then return "👵" end
 	if lowerRole:find("grandfather") or lowerRole:find("grandpa") then return "👴" end
-	if lowerRole:find("brother") then return "👦" end
-	if lowerRole:find("sister") then return "👧" end
-	if lowerRole:find("son") then return "👦" end
-	if lowerRole:find("daughter") then return "👧" end
-	if lowerRole:find("baby") then return "👶" end
-	if lowerRole:find("wife") then return "👩" end
-	if lowerRole:find("husband") then return "👨" end
-	if lowerRole:find("spouse") then return "💑" end
+	-- Siblings
+	if lowerRole:find("brother")  then return "👦" end
+	if lowerRole:find("sister")   then return "👧" end
+	-- Children
+	if lowerRole:find("son")      then return personAge < 3 and "👶" or "👦" end
+	if lowerRole:find("daughter") then return personAge < 3 and "👶" or "👧" end
+	if lowerRole:find("child")    then return personAge < 3 and "👶" or "👧" end
+	if lowerRole:find("baby")     then return "👶" end
+	-- Spouse
+	if lowerRole:find("wife")     then return "👩" end
+	if lowerRole:find("husband")  then return "👨" end
+	if lowerRole:find("spouse")   then return "💑" end
+	-- Extended family
+	if lowerRole:find("aunt")     then return "👩" end
+	if lowerRole:find("uncle")    then return "👨" end
+	if lowerRole:find("cousin")   then return lowerGender == "female" and "👧" or "👦" end
+	if lowerRole:find("niece")    then return "👧" end
+	if lowerRole:find("nephew")   then return "👦" end
+	-- Step-relations
+	if lowerRole:find("step") and lowerRole:find("mother") then return "👩" end
+	if lowerRole:find("step") and lowerRole:find("father") then return "👨" end
+	if lowerRole:find("step") and lowerRole:find("brother") then return "👦" end
+	if lowerRole:find("step") and lowerRole:find("sister") then return "👧" end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Use gender field when role doesn't match
+	-- User bug: "FAMILY NOT LIKE DAD OR MOM... JUST SAYS FAMILY"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if lowerGender == "female" or lowerGender == "f" then return "👩" end
+	if lowerGender == "male" or lowerGender == "m" then return "👨" end
+	
 	return "👤"
 end
 
-function RelationshipsScreen:getFamily()
-	local rels = self:getRelationships()
-	local age = self:getAge()
-	local family = {}
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Helper to get proper emoji for romance partners
+-- User bug: "PARTNER... NO EMOJI IT JUST BLANK PERSON EMOJI INSTEAD OF GUY OR GIRL"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function RelationshipsScreen:getPartnerEmoji(person)
+	local gender = safeLower(person.gender or person.Gender or "")
+	local role = safeLower(person.role or "")
+	
+	-- Check explicit gender field
+	if gender == "female" or gender == "f" then return "👩" end
+	if gender == "male" or gender == "m" then return "👨" end
+	
+	-- Check role for gender hints
+	if role:find("girlfriend") or role:find("wife") then return "👩" end
+	if role:find("boyfriend") or role:find("husband") then return "👨" end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Determine partner gender based on PLAYER's gender (opposite sex)
+	-- User bug: "ENSURE IF A GUY U GET A GIRL AND IF GIRL U GET GUYS"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local playerGender = safeLower(self.playerState and self.playerState.Gender or "")
+	if playerGender == "male" or playerGender == "m" then
+		return "👩"  -- Male player gets female partner
+	elseif playerGender == "female" or playerGender == "f" then
+		return "👨"  -- Female player gets male partner
+	end
+	
+	return "👤"
+end
 
-	-- Check for stored family
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Helper to determine proper family role label
+-- User bug: "OTHER FAMILY SAYS JUST FAMILY FAMILY FAMILY"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function RelationshipsScreen:determineFamilyRole(rel, playerAge)
+	local role = rel.role or ""
+	local type_ = rel.type or ""
+	local id = safeLower(rel.id or "")
+	local name = safeLower(rel.name or "")
+	local gender = safeLower(rel.gender or rel.Gender or "")
+	local relAge = rel.age or 25
+	
+	-- If role is already set and meaningful, use it
+	if role ~= "" and role ~= "Family" and role ~= "family" then
+		return role
+	end
+	
+	-- Try to determine from type
+	if type_ ~= "" and type_ ~= "family" then
+		if type_:lower():find("mother") then return "Mother" end
+		if type_:lower():find("father") then return "Father" end
+		if type_:lower():find("son") then return "Son" end
+		if type_:lower():find("daughter") then return "Daughter" end
+		if type_:lower():find("brother") then return "Brother" end
+		if type_:lower():find("sister") then return "Sister" end
+	end
+	
+	-- Try to determine from id
+	if id:find("mother") or id:find("mom") then return "Mother" end
+	if id:find("father") or id:find("dad") then return "Father" end
+	if id:find("son") then return "Son" end
+	if id:find("daughter") then return "Daughter" end
+	if id:find("brother") then return "Brother" end
+	if id:find("sister") then return "Sister" end
+	if id:find("grandma") or id:find("grandmother") then return "Grandmother" end
+	if id:find("grandpa") or id:find("grandfather") then return "Grandfather" end
+	if id:find("child") or id:find("kid") then 
+		return gender == "female" and "Daughter" or "Son"
+	end
+	
+	-- Try to determine from name
+	if name:find("mom") or name:find("mother") then return "Mother" end
+	if name:find("dad") or name:find("father") then return "Father" end
+	
+	-- Try to determine from age difference
+	-- CRITICAL FIX: Better age-based role detection to prevent duplicate mothers!
+	-- User bug: "I have two mothers" - older relatives were being labeled as Mother incorrectly
+	if playerAge then
+		local ageDiff = relAge - playerAge
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Age difference thresholds for proper role detection
+		-- Grandparents: 40+ years older (NOT Mother/Father!)
+		-- Parents: 18-39 years older (but only if id suggests it!)
+		-- Siblings: within 10 years
+		-- Children: 18+ years younger
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		
+		if ageDiff >= 40 then
+			-- GRANDPARENT age range - NOT a parent!
+			return gender == "female" and "Grandmother" or "Grandfather"
+		elseif ageDiff >= 18 and ageDiff < 40 then
+			-- POSSIBLE parent age range - but only assign if id suggests parent
+			-- Don't blindly call every 18+ older person a parent!
+			if id:find("mother") or id:find("mom") or id:find("father") or id:find("dad") or id:find("parent") then
+				return gender == "female" and "Mother" or "Father"
+			else
+				-- Could be aunt/uncle or older relative - NOT automatically a parent
+				return gender == "female" and "Aunt" or "Uncle"
+			end
+		elseif ageDiff <= -18 then
+			-- Could be a child
+			return gender == "female" and "Daughter" or "Son"
+		elseif math.abs(ageDiff) <= 10 then
+			-- Could be a sibling
+			if ageDiff > 0 then
+				return gender == "female" and "Older Sister" or "Older Brother"
+			elseif ageDiff < 0 then
+				return gender == "female" and "Younger Sister" or "Younger Brother"
+			else
+				return gender == "female" and "Twin Sister" or "Twin Brother"
+			end
+		elseif ageDiff > 10 and ageDiff < 18 then
+			-- Could be much older sibling or young aunt/uncle
+			return gender == "female" and "Older Sister" or "Older Brother"
+		end
+	end
+	
+	-- Last resort - use gender for generic label
+	if gender == "female" then return "Female Relative" end
+	if gender == "male" then return "Male Relative" end
+	
+	return "Family"
+end
+
+function RelationshipsScreen:getFamily()
+	log("=== GET FAMILY CALLED ===")
+	local rels   = self:getRelationships()
+	local age    = self:getAge()
+	local flags  = (self.playerState and self.playerState.Flags) or {}
+	local family = {}
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Track unique parents to prevent "two mothers" bug!
+	-- User bug: "i have two mothers it says one mother passed away at 56 and i have another one aged 57"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local foundMother = false
+	local foundFather = false
+	local seenIds = {} -- Track seen IDs to prevent duplicates
+
+	log("Checking relationships for family members...")
+	-- Use stored family if present in Relationships table or flagged isFamily
 	for id, rel in pairs(rels) do
-		if rel.type == "family" then
-			table.insert(family, {
-				id = id,
-				name = rel.name,
-				role = rel.role or "Family",
-				emoji = self:getFamilyEmoji(rel.role or ""),
-				relationship = rel.relationship or 75,
-				age = rel.age or age,
-				alive = rel.alive ~= false
-			})
+		if type(rel) == "table" and not seenIds[id] then
+			seenIds[id] = true
+			local cat = categorizeRelationship(rel, flags)
+			log("  Checking:", id, "-> category:", cat, "name:", rel.name, "type:", rel.type, "isFamily:", rel.isFamily)
+			if cat == "family" then
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX: Use improved role detection instead of defaulting to "Family"
+				-- User bug: "OTHER FAMILY SAYS JUST FAMILY FAMILY FAMILY"
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				local determinedRole = self:determineFamilyRole(rel, age)
+				local relAge = rel.age or age
+				local relGender = rel.gender or rel.Gender or ""
+				
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX: Deduplicate parents - only allow ONE mother and ONE father!
+				-- If we already have a mother, skip any new "Mother" entries
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				local shouldAdd = true
+				local roleLower = determinedRole:lower()
+				
+				if roleLower == "mother" or roleLower == "mom" then
+					if foundMother then
+						log("    -> SKIPPING duplicate mother:", rel.name)
+						shouldAdd = false
+					else
+						foundMother = true
+					end
+				elseif roleLower == "father" or roleLower == "dad" then
+					if foundFather then
+						log("    -> SKIPPING duplicate father:", rel.name)
+						shouldAdd = false
+					else
+						foundFather = true
+					end
+				end
+				
+				if shouldAdd then
+					log("    -> ADDING to family list")
+					table.insert(family, {
+						id           = rel.id or id,
+						name         = rel.name,
+						role         = determinedRole,
+						emoji        = self:getFamilyEmoji(determinedRole, relGender, relAge),
+						relationship = rel.relationship or 75,
+						age          = relAge,
+						alive        = isAliveFromRel(rel),
+					})
+				end
+			end
 		end
 	end
 
-	-- Default family if none stored (always have parents)
+	log("Found", #family, "family members from server relationships")
+
+	-- Generated defaults if no explicit family stored
 	if #family == 0 then
+		log("No server family found, generating defaults...")
 		local motherAge = math.max(age + 22, 22)
 		local fatherAge = math.max(age + 25, 25)
 
 		family = {
-			{ id = "mother", name = "Mom", role = "Mother", emoji = "👩", relationship = 80, age = motherAge, alive = motherAge < 90 },
-			{ id = "father", name = "Dad", role = "Father", emoji = "👨", relationship = 75, age = fatherAge, alive = fatherAge < 85 },
+			{
+				id           = "mother",
+				name         = "Mom",
+				role         = "Mother",
+				emoji        = "👩",
+				relationship = 80,
+				age          = motherAge,
+				alive        = motherAge < 90,
+			},
+			{
+				id           = "father",
+				name         = "Dad",
+				role         = "Father",
+				emoji        = "👨",
+				relationship = 75,
+				age          = fatherAge,
+				alive        = fatherAge < 85,
+			},
 		}
 
-		-- Add siblings based on age pattern
+		-- Siblings
 		if age > 5 then
 			local hasBrother = (age % 4 == 0) or (age % 7 == 1)
-			local hasSister = (age % 5 == 0) or (age % 6 == 2)
+			local hasSister  = (age % 5 == 0) or (age % 6 == 2)
 
 			if hasBrother then
-				local sibAge = math.max(age + (age % 2 == 0 and -3 or 2), 1)
+				local sibAge  = math.max(age + (age % 2 == 0 and -3 or 2), 1)
 				local sibRole = sibAge > age and "Older Brother" or "Younger Brother"
 				table.insert(family, {
-					id = "brother",
-					name = sibAge > age and "Big Bro" or "Lil Bro",
-					role = sibRole,
-					emoji = "👦",
+					id           = "brother",
+					name         = sibAge > age and "Big Bro" or "Lil Bro",
+					role         = sibRole,
+					emoji        = "👦",
 					relationship = 65,
-					age = sibAge,
-					alive = true
+					age          = sibAge,
+					alive        = true,
 				})
 			end
 
 			if hasSister then
-				local sibAge = math.max(age + (age % 3 == 0 and 2 or -2), 1)
+				local sibAge  = math.max(age + (age % 3 == 0 and 2 or -2), 1)
 				local sibRole = sibAge > age and "Older Sister" or "Younger Sister"
 				table.insert(family, {
-					id = "sister",
-					name = sibAge > age and "Big Sis" or "Lil Sis",
-					role = sibRole,
-					emoji = "👧",
+					id           = "sister",
+					name         = sibAge > age and "Big Sis" or "Lil Sis",
+					role         = sibRole,
+					emoji        = "👧",
 					relationship = 68,
-					age = sibAge,
-					alive = true
+					age          = sibAge,
+					alive        = true,
 				})
 			end
 		end
 
-		-- Add grandparents if young enough for them to be alive
+		-- Grandparents if you're young
 		if age < 30 then
 			local grandmaAge = motherAge + 25
 			local grandpaAge = fatherAge + 28
-			table.insert(family, { 
-				id = "grandma", 
-				name = "Grandma", 
-				role = "Grandmother", 
-				emoji = "👵",
-				relationship = 70, 
-				age = grandmaAge, 
-				alive = grandmaAge < 88 
+
+			table.insert(family, {
+				id           = "grandma",
+				name         = "Grandma",
+				role         = "Grandmother",
+				emoji        = "👵",
+				relationship = 70,
+				age          = grandmaAge,
+				alive        = grandmaAge < 88,
 			})
-			table.insert(family, { 
-				id = "grandpa", 
-				name = "Grandpa", 
-				role = "Grandfather", 
-				emoji = "👴",
-				relationship = 65, 
-				age = grandpaAge, 
-				alive = grandpaAge < 85 
+			table.insert(family, {
+				id           = "grandpa",
+				name         = "Grandpa",
+				role         = "Grandfather",
+				emoji        = "👴",
+				relationship = 65,
+				age          = grandpaAge,
+				alive        = grandpaAge < 85,
 			})
 		end
 
-		-- Add children if old enough (married with kids scenario)
+		-- Children if you're older
 		if age >= 25 then
 			local hasKid = (age % 3 == 0) or (age >= 30)
 			if hasKid then
 				local kidAge = math.max(age - 25, 1)
-				local isBoy = age % 2 == 0
+				local isBoy  = age % 2 == 0
 				table.insert(family, {
-					id = "child1",
-					name = isBoy and "Son" or "Daughter",
-					role = isBoy and "Son" or "Daughter",
-					emoji = kidAge < 3 and "👶" or (isBoy and "👦" or "👧"),
+					id           = "child1",
+					name         = isBoy and "Son" or "Daughter",
+					role         = isBoy and "Son" or "Daughter",
+					emoji        = kidAge < 3 and "👶" or (isBoy and "👦" or "👧"),
 					relationship = 85,
-					age = kidAge,
-					alive = true
+					age          = kidAge,
+					alive        = true,
 				})
 			end
 		end
@@ -468,7 +1783,6 @@ function RelationshipsScreen:populateFamily()
 
 	local family = self:getFamily()
 
-	-- Section
 	local section = Instance.new("Frame")
 	section.Name = "FamilySection"
 	section.Size = UDim2.new(1, 0, 0, 0)
@@ -523,10 +1837,314 @@ function RelationshipsScreen:populateFamily()
 	countLabel.ZIndex = 84
 	countLabel.Parent = header
 
-	for i, person in ipairs(family) do
-		self:createPersonCard(section, person, i, C.Cyan, C.CyanPale, "family")
+	-- CRITICAL FIX: Premium empty state for no family
+	if #family == 0 then
+		createPremiumEmptyCard(section, {
+			emoji = "👨‍👩‍👧",
+			title = "No Family Members",
+			message = "Your family will appear here as you progress through life.",
+			accentColor = C.Cyan,
+			layoutOrder = 1
+		})
+	else
+		for i, person in ipairs(family) do
+			self:createPersonCard(section, person, i, C.Cyan, C.CyanPale, "family")
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Show pets at the bottom of the Family tab!
+	-- User bug: "FOR RELASHONSHIPS HAVE PETS BE IN FAMILY AT THE BOTTOM"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local pets = self:getPets()
+	if #pets > 0 then
+		-- Pet section header
+		local petSection = Instance.new("Frame")
+		petSection.Name = "PetSection"
+		petSection.Size = UDim2.new(1, 0, 0, 0)
+		petSection.AutomaticSize = Enum.AutomaticSize.Y
+		petSection.BackgroundColor3 = C.White
+		petSection.LayoutOrder = 100 -- Put at bottom
+		petSection.ZIndex = 82
+		petSection.Parent = self.contentScroll
+		UI.corner(petSection, 18)
+		UI.stroke(petSection, 1, 0.88, C.Gray200)
+		UI.pad(petSection, 14, 14, 14, 16)
+
+		local petLayout = Instance.new("UIListLayout")
+		petLayout.Padding = UDim.new(0, 10)
+		petLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		petLayout.Parent = petSection
+
+		-- Pet header
+		local petHeader = Instance.new("Frame")
+		petHeader.Size = UDim2.new(1, 0, 0, 36)
+		petHeader.BackgroundTransparency = 1
+		petHeader.LayoutOrder = 0
+		petHeader.ZIndex = 83
+		petHeader.Parent = petSection
+
+		local petBadge = Instance.new("Frame")
+		petBadge.Size = UDim2.new(0, 100, 0, 32)
+		petBadge.BackgroundColor3 = Color3.fromRGB(255, 152, 0) -- Orange for pets
+		petBadge.ZIndex = 84
+		petBadge.Parent = petHeader
+		UI.pill(petBadge)
+
+		local petBadgeLabel = Instance.new("TextLabel")
+		petBadgeLabel.Size = UDim2.fromScale(1, 1)
+		petBadgeLabel.BackgroundTransparency = 1
+		petBadgeLabel.Font = F.Button
+		petBadgeLabel.TextSize = 14
+		petBadgeLabel.TextColor3 = C.White
+		petBadgeLabel.Text = "🐾 Pets"
+		petBadgeLabel.ZIndex = 85
+		petBadgeLabel.Parent = petBadge
+
+		local petCountLabel = Instance.new("TextLabel")
+		petCountLabel.Size = UDim2.new(0, 80, 1, 0)
+		petCountLabel.Position = UDim2.new(0, 110, 0, 0)
+		petCountLabel.BackgroundTransparency = 1
+		petCountLabel.Font = F.Medium
+		petCountLabel.TextSize = 13
+		petCountLabel.TextColor3 = C.Gray400
+		petCountLabel.TextXAlignment = Enum.TextXAlignment.Left
+		petCountLabel.Text = #pets .. " pet" .. (#pets > 1 and "s" or "")
+		petCountLabel.ZIndex = 84
+		petCountLabel.Parent = petHeader
+
+		-- Create pet cards
+		for i, pet in ipairs(pets) do
+			self:createPetCard(petSection, pet, i)
+		end
 	end
 end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Get pets from player state
+-- User bug: "FOR RELASHONSHIPS HAVE PETS BE IN FAMILY AT THE BOTTOM"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function RelationshipsScreen:getPets()
+	local pets = {}
+	local flags = (self.playerState and self.playerState.Flags) or {}
+	local petData = (self.playerState and self.playerState.PetData) or {}
+	
+	-- Check for dog
+	if flags.has_dog then
+		table.insert(pets, {
+			id = "dog",
+			name = petData.dogName or "Buddy",
+			type = "Dog",
+			emoji = "🐕",
+			age = petData.dogAge or 1,
+			alive = true,
+		})
+	end
+	
+	-- Check for cat
+	if flags.has_cat then
+		table.insert(pets, {
+			id = "cat",
+			name = petData.catName or "Whiskers",
+			type = "Cat",
+			emoji = "🐱",
+			age = petData.catAge or 1,
+			alive = true,
+		})
+	end
+	
+	-- Check for small pet
+	if flags.has_small_pet then
+		table.insert(pets, {
+			id = "small_pet",
+			name = petData.smallPetName or "Little One",
+			type = "Small Pet",
+			emoji = "🐹",
+			age = petData.smallPetAge or 1,
+			alive = true,
+		})
+	end
+	
+	-- Check for fish
+	if flags.has_fish then
+		table.insert(pets, {
+			id = "fish",
+			name = petData.fishName or "Goldie",
+			type = "Fish",
+			emoji = "🐠",
+			age = petData.fishAge or 1,
+			alive = true,
+		})
+	end
+	
+	-- Check for bird
+	if flags.has_bird then
+		table.insert(pets, {
+			id = "bird",
+			name = petData.birdName or "Tweety",
+			type = "Bird",
+			emoji = "🐦",
+			age = petData.birdAge or 1,
+			alive = true,
+		})
+	end
+	
+	return pets
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Create pet card for Family tab
+-- ═══════════════════════════════════════════════════════════════════════════════
+function RelationshipsScreen:createPetCard(parent, pet, index)
+	local card = Instance.new("Frame")
+	card.Name = "PetCard_" .. pet.id
+	card.Size = UDim2.new(1, 0, 0, 70)
+	card.BackgroundColor3 = Color3.fromRGB(255, 248, 225) -- Warm orange-ish
+	card.LayoutOrder = index
+	card.ZIndex = 83
+	card.Parent = parent
+	UI.corner(card, 14)
+	UI.stroke(card, 1, 0.85, Color3.fromRGB(255, 200, 100))
+
+	-- Pet emoji
+	local emojiLabel = Instance.new("TextLabel")
+	emojiLabel.Size = UDim2.new(0, 50, 0, 50)
+	emojiLabel.Position = UDim2.new(0, 12, 0.5, -25)
+	emojiLabel.BackgroundTransparency = 1
+	emojiLabel.Font = F.Body
+	emojiLabel.TextSize = 32
+	emojiLabel.Text = pet.emoji or "🐾"
+	emojiLabel.ZIndex = 84
+	emojiLabel.Parent = card
+
+	-- Pet name
+	local nameLabel = Instance.new("TextLabel")
+	nameLabel.Size = UDim2.new(0.5, -70, 0, 24)
+	nameLabel.Position = UDim2.new(0, 70, 0, 12)
+	nameLabel.BackgroundTransparency = 1
+	nameLabel.Font = F.Bold
+	nameLabel.TextSize = 16
+	nameLabel.TextColor3 = C.Black
+	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+	nameLabel.Text = pet.name or "Pet"
+	nameLabel.ZIndex = 84
+	nameLabel.Parent = card
+
+	-- Pet type and age
+	local infoLabel = Instance.new("TextLabel")
+	infoLabel.Size = UDim2.new(0.5, -70, 0, 18)
+	infoLabel.Position = UDim2.new(0, 70, 0, 38)
+	infoLabel.BackgroundTransparency = 1
+	infoLabel.Font = F.Medium
+	infoLabel.TextSize = 13
+	infoLabel.TextColor3 = C.Gray500
+	infoLabel.TextXAlignment = Enum.TextXAlignment.Left
+	infoLabel.Text = string.format("%s • %d year%s old", pet.type or "Pet", pet.age or 1, pet.age == 1 and "" or "s")
+	infoLabel.ZIndex = 84
+	infoLabel.Parent = card
+
+	-- CRITICAL FIX: Added "Pet" interaction button for pets!
+	-- User request: "have PET instead of TALK how humans have"
+	local petBtn = Instance.new("TextButton")
+	petBtn.Name = "PetBtn"
+	petBtn.Size = UDim2.new(0, IS_TINY_PHONE and 50 or 70, 0, 32)
+	petBtn.AnchorPoint = Vector2.new(1, 0.5)
+	petBtn.Position = UDim2.new(1, -10, 0.5, 0)
+	petBtn.BackgroundColor3 = Color3.fromRGB(255, 180, 100) -- Warm orange
+	petBtn.Font = F.Button
+	petBtn.TextSize = IS_TINY_PHONE and 12 or 14
+	petBtn.TextColor3 = C.White
+	petBtn.Text = IS_TINY_PHONE and "🐾" or "🐾 Pet"
+	petBtn.AutoButtonColor = false
+	petBtn.ZIndex = 85
+	petBtn.Parent = card
+	UI.corner(petBtn, 10)
+	
+	-- Pet button hover effect
+	petBtn.MouseEnter:Connect(function()
+		UI.tween(petBtn, TweenInfo.new(0.12, Enum.EasingStyle.Quad), {
+			BackgroundColor3 = Color3.fromRGB(255, 150, 50)
+		})
+	end)
+	
+	petBtn.MouseLeave:Connect(function()
+		UI.tween(petBtn, TweenInfo.new(0.12), {
+			BackgroundColor3 = Color3.fromRGB(255, 180, 100)
+		})
+	end)
+	
+	-- Pet button click - interact with pet!
+	petBtn.MouseButton1Click:Connect(function()
+		petBtn.Text = "⏳..."
+		UI.tween(petBtn, TweenInfo.new(0.1), { BackgroundColor3 = C.Gray400 })
+		
+		-- CRITICAL FIX: Use correct remotes path "LifeRemotes" not "Remotes"!
+		-- Bug was: remotes folder was wrong path, pet button did nothing
+		local remotes = ReplicatedStorage:FindFirstChild("LifeRemotes")
+		if not remotes then
+			remotes = ReplicatedStorage:FindFirstChild("Remotes")
+		end
+		local petRemote = remotes and remotes:FindFirstChild("InteractWithPet")
+		
+		local petName = pet.name or "Your Pet"
+		local petEmoji = pet.emoji or "🐾"
+		
+		if petRemote then
+			local success, result = pcall(function()
+				return petRemote:InvokeServer(pet.id, "pet")
+			end)
+			
+			if success and result then
+				-- Show success feedback with cute message
+				petBtn.Text = "❤️"
+				petBtn.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
+				
+				-- CRITICAL FIX: Show popup with the response message!
+				-- User bug: "when i pet my animal it dosent like popup saying blabla liked it"
+				local message = result.message or (petEmoji .. " " .. petName .. " loves the attention!")
+				local happinessGain = result.happiness or 5
+				local title = petEmoji .. " " .. petName .. " is Happy!"
+				
+				if self and self.showResultModal then
+					self:showResultModal(title, message .. "\n\n💕 +" .. happinessGain .. " Happiness!", Color3.fromRGB(255, 180, 100))
+				end
+				
+				task.wait(0.5)
+			else
+				-- Still show positive feedback even if server fails
+				petBtn.Text = "❤️"
+				petBtn.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
+				
+				-- Show local fallback message
+				local message = petEmoji .. " " .. petName .. " loves the attention!"
+				if self and self.showResultModal then
+					self:showResultModal(petEmoji .. " Pet Time!", message, Color3.fromRGB(255, 180, 100))
+				end
+				
+				task.wait(0.5)
+			end
+		else
+			-- Fallback: Just show a happy animation locally with popup
+			petBtn.Text = "❤️"
+			petBtn.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
+			
+			local message = petEmoji .. " " .. petName .. " wags their tail happily!"
+			if self and self.showResultModal then
+				self:showResultModal(petEmoji .. " Pet Time!", message, Color3.fromRGB(255, 180, 100))
+			end
+			
+			task.wait(0.5)
+		end
+		
+		-- Reset button
+		petBtn.Text = IS_TINY_PHONE and "🐾" or "🐾 Pet"
+		petBtn.BackgroundColor3 = Color3.fromRGB(255, 180, 100)
+	end)
+
+	return card
+end
+
+-- ROMANCE ----------------------------------------------------------------------
 
 function RelationshipsScreen:populateRomance()
 	self:updateInfoBar()
@@ -534,53 +2152,61 @@ function RelationshipsScreen:populateRomance()
 	local age = self:getAge()
 
 	if age < 16 then
-		-- Too young message
-		local tooYoung = Instance.new("Frame")
-		tooYoung.Size = UDim2.new(1, 0, 0, 120)
-		tooYoung.BackgroundColor3 = C.PinkPale
-		tooYoung.LayoutOrder = 1
-		tooYoung.ZIndex = 82
-		tooYoung.Parent = self.contentScroll
-		UI.corner(tooYoung, 18)
-		UI.stroke(tooYoung, 1, 0.7, C.Pink)
-
-		local icon = Instance.new("TextLabel")
-		icon.Size = UDim2.new(1, 0, 0, 45)
-		icon.Position = UDim2.new(0, 0, 0, 20)
-		icon.BackgroundTransparency = 1
-		icon.Font = F.Title
-		icon.TextSize = 32
-		icon.TextColor3 = C.Pink
-		icon.Text = "Too Young!"
-		icon.ZIndex = 83
-		icon.Parent = tooYoung
-
-		local text = Instance.new("TextLabel")
-		text.Size = UDim2.new(1, -40, 0, 30)
-		text.Position = UDim2.new(0, 20, 0, 70)
-		text.BackgroundTransparency = 1
-		text.Font = F.Body
-		text.TextSize = 14
-		text.TextColor3 = C.PinkDark
-		text.Text = "Come back when you're 16 for romance!"
-		text.ZIndex = 83
-		text.Parent = tooYoung
-
+		-- CRITICAL FIX: Premium "Too Young" card
+		createPremiumEmptyCard(self.contentScroll, {
+			emoji = "👶",
+			title = "Too Young for Romance!",
+			message = "Romance features unlock when you turn 16. Focus on school and family for now!",
+			accentColor = C.Pink,
+			layoutOrder = 1
+		})
 		return
 	end
 
 	local romances = {}
 	local rels = self:getRelationships()
+	local flags = (self.playerState and self.playerState.Flags) or {}
+	local seen = {}
+
 	for id, rel in pairs(rels) do
-		if rel.type == "romance" then
-			table.insert(romances, {
-				id = id,
-				name = rel.name,
-				role = rel.role or "Partner",
-				relationship = rel.relationship or 50,
-				age = rel.age or age,
-				alive = rel.alive ~= false
-			})
+		if type(rel) == "table" then
+			local cat = categorizeRelationship(rel, flags)
+			if cat == "romance" then
+				local key = getRelKey(id, rel)
+				if key and not seen[key] then
+					seen[key] = true
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					-- CRITICAL FIX: Determine partner role and emoji properly
+					-- User bug: "PARTNER... NO EMOJI IT JUST BLANK PERSON EMOJI INSTEAD OF GUY OR GIRL"
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					local partnerRole = rel.role or "Partner"
+					local partnerGender = rel.gender or rel.Gender or ""
+					
+					-- If role is generic "Partner", try to make it more specific based on relationship state
+					if partnerRole == "Partner" or partnerRole == "" then
+						if rel.isSpouse or rel.married or flags.married then
+							partnerRole = safeLower(partnerGender) == "female" and "Wife" or "Husband"
+						elseif rel.isEngaged or rel.engaged or flags.engaged then
+							partnerRole = "Fiancé"
+						elseif safeLower(partnerGender) == "female" then
+							partnerRole = "Girlfriend"
+						elseif safeLower(partnerGender) == "male" then
+							partnerRole = "Boyfriend"
+						end
+					end
+					
+					table.insert(romances, {
+						id           = rel.id or id,
+						name         = rel.name,
+						role         = partnerRole,
+						emoji        = self:getPartnerEmoji(rel), -- CRITICAL FIX: Add emoji!
+						gender       = partnerGender, -- Store gender for later use
+						relationship = rel.relationship or 50,
+						age          = rel.age or age,
+						alive        = isAliveFromRel(rel),
+					})
+				end
+			end
 		end
 	end
 
@@ -638,7 +2264,10 @@ function RelationshipsScreen:populateRomance()
 		UI.tween(meetBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.Pink })
 	end)
 	meetBtn.MouseButton1Click:Connect(function()
-		self:doInteraction("meet_someone", "romance", nil)
+		-- CRITICAL FIX: Pass explicit empty table {} to indicate "create new person"
+		-- Previously nil fell back to self.currentInteractPerson (the friend they clicked on!)
+		-- This caused "meet someone" to keep targeting the same friend instead of creating a new romantic interest
+		self:doInteraction("meet_someone", "romance", {})
 	end)
 
 	if #romances > 0 then
@@ -688,56 +2317,72 @@ function RelationshipsScreen:populateRomance()
 			self:createPersonCard(section, person, i, C.Pink, C.PinkPale, "romance")
 		end
 	else
-		-- No partners message
-		local noPartners = Instance.new("Frame")
-		noPartners.Size = UDim2.new(1, 0, 0, 80)
-		noPartners.BackgroundColor3 = C.White
-		noPartners.LayoutOrder = 1
-		noPartners.ZIndex = 82
-		noPartners.Parent = self.contentScroll
-		UI.corner(noPartners, 16)
-		UI.stroke(noPartners, 1, 0.88, C.Gray200)
-
-		local noText = Instance.new("TextLabel")
-		noText.Size = UDim2.new(1, -40, 1, 0)
-		noText.Position = UDim2.new(0, 20, 0, 0)
-		noText.BackgroundTransparency = 1
-		noText.Font = F.Body
-		noText.TextSize = 14
-		noText.TextColor3 = C.Gray500
-		noText.Text = "No romantic partners yet.\nTap 'Find' above to meet someone!"
-		noText.ZIndex = 83
-		noText.Parent = noPartners
+		-- CRITICAL FIX: Premium empty state for no romance
+		createPremiumEmptyCard(self.contentScroll, {
+			emoji = "💔",
+			title = "No Partners Yet",
+			message = "You haven't found love yet. Tap 'Find' above to meet someone special!",
+			accentColor = C.Pink,
+			layoutOrder = 1
+		})
 	end
 end
+
+-- FRIENDS ----------------------------------------------------------------------
 
 function RelationshipsScreen:populateFriends()
 	self:updateInfoBar()
 
 	local friends = {}
 	local rels = self:getRelationships()
+	local flags = (self.playerState and self.playerState.Flags) or {}
+	local seen = {}
 
-	-- Debug: Log all relationships and what we're filtering
 	log("populateFriends() - Scanning relationships...")
 	local totalRels = 0
+
 	for id, rel in pairs(rels) do
-		totalRels = totalRels + 1
-		local relType = type(rel) == "table" and rel.type or "NOT_A_TABLE"
+		totalRels += 1
+		local relType = (type(rel) == "table") and rel.type or "NOT_A_TABLE"
 		log("  Found:", id, "Type:", relType, "Name:", type(rel) == "table" and rel.name or "N/A")
 
-		if type(rel) == "table" and rel.type == "friend" then
-			table.insert(friends, {
-				id = id,
-				name = rel.name,
-				role = rel.role or "Friend",
-				relationship = rel.relationship or 60,
-				age = rel.age or self:getAge(),
-				alive = rel.alive ~= false
-			})
-			log("  ✅ Added friend:", rel.name)
+		if type(rel) == "table" then
+			local cat = categorizeRelationship(rel, flags)
+			if cat == "friend" then
+				local key = getRelKey(id, rel)
+				if key and not seen[key] then
+					seen[key] = true
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					-- CRITICAL FIX: Add emoji for friends based on gender
+					-- User bug: "NO EMOJI IT JUST BLANK PERSON EMOJI"
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					local friendGender = safeLower(rel.gender or rel.Gender or "")
+					local friendEmoji = "👤"
+					if friendGender == "female" or friendGender == "f" then
+						friendEmoji = "👩"
+					elseif friendGender == "male" or friendGender == "m" then
+						friendEmoji = "👨"
+					end
+					
+					table.insert(friends, {
+						id           = rel.id or id,
+						name         = rel.name,
+						role         = rel.role or "Friend",
+						emoji        = friendEmoji,  -- CRITICAL FIX: Add emoji!
+						gender       = friendGender,
+						relationship = rel.relationship or 60,
+						age          = rel.age or self:getAge(),
+						alive        = isAliveFromRel(rel),
+					})
+					log("  ✅ Added friend:", rel.name)
+				else
+					log("  ⚠️ Skipped duplicate friend:", rel.name)
+				end
+			end
 		end
 	end
-	log("populateFriends() - Total relationships:", totalRels, "Friends found:", #friends)
+
+	log("populateFriends() - Total relationships:", totalRels, "Friends found (unique):", #friends)
 
 	-- Make friend card
 	local makeCard = Instance.new("Frame")
@@ -793,7 +2438,9 @@ function RelationshipsScreen:populateFriends()
 		UI.tween(makeBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.Purple })
 	end)
 	makeBtn.MouseButton1Click:Connect(function()
-		self:doInteraction("make_friend", "friend", nil)
+		-- CRITICAL FIX: Pass explicit empty table {} to indicate "create new person"
+		-- Previously nil fell back to self.currentInteractPerson
+		self:doInteraction("make_friend", "friend", {})
 	end)
 
 	if #friends > 0 then
@@ -814,7 +2461,6 @@ function RelationshipsScreen:populateFriends()
 		sectionLayout.SortOrder = Enum.SortOrder.LayoutOrder
 		sectionLayout.Parent = section
 
-		-- Header
 		local header = Instance.new("Frame")
 		header.Size = UDim2.new(1, 0, 0, 36)
 		header.BackgroundTransparency = 1
@@ -843,44 +2489,57 @@ function RelationshipsScreen:populateFriends()
 			self:createPersonCard(section, person, i, C.Purple, C.PurplePale, "friend")
 		end
 	else
-		-- No friends message
-		local noFriends = Instance.new("Frame")
-		noFriends.Size = UDim2.new(1, 0, 0, 80)
-		noFriends.BackgroundColor3 = C.White
-		noFriends.LayoutOrder = 1
-		noFriends.ZIndex = 82
-		noFriends.Parent = self.contentScroll
-		UI.corner(noFriends, 16)
-		UI.stroke(noFriends, 1, 0.88, C.Gray200)
-
-		local noText = Instance.new("TextLabel")
-		noText.Size = UDim2.new(1, -40, 1, 0)
-		noText.Position = UDim2.new(0, 20, 0, 0)
-		noText.BackgroundTransparency = 1
-		noText.Font = F.Body
-		noText.TextSize = 14
-		noText.TextColor3 = C.Gray500
-		noText.Text = "No friends yet.\nTap 'Meet' above to make a friend!"
-		noText.ZIndex = 83
-		noText.Parent = noFriends
+		-- CRITICAL FIX: Premium empty state for no friends
+		createPremiumEmptyCard(self.contentScroll, {
+			emoji = "🫂",
+			title = "No Friends Yet",
+			message = "You haven't made any friends yet. Tap 'Meet' above to find your first friend!",
+			accentColor = C.Purple,
+			layoutOrder = 1
+		})
 	end
 end
+
+-- ENEMIES ----------------------------------------------------------------------
 
 function RelationshipsScreen:populateEnemies()
 	self:updateInfoBar()
 
 	local enemies = {}
 	local rels = self:getRelationships()
+	local flags = (self.playerState and self.playerState.Flags) or {}
+	local seen = {}
+
 	for id, rel in pairs(rels) do
-		if rel.type == "enemy" then
-			table.insert(enemies, {
-				id = id,
-				name = rel.name,
-				role = "Enemy",
-				relationship = rel.relationship or 20,
-				age = rel.age or self:getAge(),
-				alive = rel.alive ~= false
-			})
+		if type(rel) == "table" then
+			local cat = categorizeRelationship(rel, flags)
+			if cat == "enemy" then
+				local key = getRelKey(id, rel)
+				if key and not seen[key] then
+					seen[key] = true
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					-- CRITICAL FIX: Add emoji for enemies based on gender
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					local enemyGender = safeLower(rel.gender or rel.Gender or "")
+					local enemyEmoji = "👤"
+					if enemyGender == "female" or enemyGender == "f" then
+						enemyEmoji = "👩"
+					elseif enemyGender == "male" or enemyGender == "m" then
+						enemyEmoji = "👨"
+					end
+					
+					table.insert(enemies, {
+						id           = rel.id or id,
+						name         = rel.name,
+						role         = "Enemy",
+						emoji        = enemyEmoji,  -- CRITICAL FIX: Add emoji!
+						gender       = enemyGender,
+						relationship = rel.relationship or 20,
+						age          = rel.age or self:getAge(),
+						alive        = isAliveFromRel(rel),
+					})
+				end
+			end
 		end
 	end
 
@@ -902,7 +2561,6 @@ function RelationshipsScreen:populateEnemies()
 		sectionLayout.SortOrder = Enum.SortOrder.LayoutOrder
 		sectionLayout.Parent = section
 
-		-- Header
 		local header = Instance.new("Frame")
 		header.Size = UDim2.new(1, 0, 0, 36)
 		header.BackgroundTransparency = 1
@@ -931,188 +2589,470 @@ function RelationshipsScreen:populateEnemies()
 			self:createPersonCard(section, person, i, C.Red, C.RedPale, "enemy")
 		end
 	else
-		-- No enemies (good!)
-		local noEnemies = Instance.new("Frame")
-		noEnemies.Size = UDim2.new(1, 0, 0, 100)
-		noEnemies.BackgroundColor3 = C.GreenPale
-		noEnemies.LayoutOrder = 1
-		noEnemies.ZIndex = 82
-		noEnemies.Parent = self.contentScroll
-		UI.corner(noEnemies, 16)
-		UI.stroke(noEnemies, 1, 0.7, C.Green)
-
-		local icon = Instance.new("TextLabel")
-		icon.Size = UDim2.new(1, 0, 0, 40)
-		icon.Position = UDim2.new(0, 0, 0, 18)
-		icon.BackgroundTransparency = 1
-		icon.Font = F.Title
-		icon.TextSize = 26
-		icon.TextColor3 = C.Green
-		icon.Text = "No Enemies!"
-		icon.ZIndex = 83
-		icon.Parent = noEnemies
-
-		local text = Instance.new("TextLabel")
-		text.Size = UDim2.new(1, -40, 0, 30)
-		text.Position = UDim2.new(0, 20, 0, 60)
-		text.BackgroundTransparency = 1
-		text.Font = F.Body
-		text.TextSize = 14
-		text.TextColor3 = C.GreenDark
-		text.Text = "Everyone likes you... for now!"
-		text.ZIndex = 83
-		text.Parent = noEnemies
+		-- CRITICAL FIX: Premium empty state for no enemies (positive message)
+		createPremiumEmptyCard(self.contentScroll, {
+			emoji = "😇",
+			title = "No Enemies!",
+			message = "Everyone likes you... for now! Keep being nice to stay on good terms.",
+			accentColor = C.Green,
+			layoutOrder = 1
+		})
 	end
 end
 
+-- PERSON CARD ------------------------------------------------------------------
+
 function RelationshipsScreen:createPersonCard(parent, person, order, accentColor, paleColor, relType)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Validate person parameter to prevent nil errors
+	-- User reported: "Unable to assign property Text. string expected, got nil"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if not person or type(person) ~= "table" then
+		logWarn("createPersonCard called with invalid person:", type(person))
+		return nil
+	end
+	
+	-- Ensure required fields have defaults
+	person.id = person.id or ("person_" .. tostring(order))
+	person.name = person.name or person.Name or "Unknown"
+	person.role = person.role or person.type or "Person"
+	person.relationship = person.relationship or 50
+	person.age = person.age or 0
+	
+	local isAlive = person.alive ~= false
+	local accentDark = accentColor:Lerp(C.Black, 0.2)
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL REVAMP: Premium Card with Shell Structure (like LifeClient popup)
+	-- Container -> Shadow -> Shell -> Inner Card
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- CRITICAL UI FIX: Scale card heights for small phones
+	local PERSON_CARD_HEIGHT = IS_TINY_PHONE and 80 or (IS_SMALL_PHONE and 92 or 110)
+	local AVATAR_SIZE = IS_TINY_PHONE and 48 or (IS_SMALL_PHONE and 56 or 68)
+	local AVATAR_MARGIN = IS_TINY_PHONE and 6 or (IS_SMALL_PHONE and 8 or 10)
+	local TEXT_START = AVATAR_MARGIN + AVATAR_SIZE + (IS_TINY_PHONE and 6 or 12)
+	local cornerRad = IS_TINY_PHONE and 12 or 20
+	
+	-- Container (holds everything, manages layout)
+	local container = Instance.new("Frame")
+	container.Name = tostring(person.id) .. "_Container"
+	container.Size = UDim2.new(1, 0, 0, PERSON_CARD_HEIGHT)
+	container.BackgroundTransparency = 1
+	container.LayoutOrder = order
+	container.ZIndex = 82
+	container.Parent = parent
+	
+	-- Shadow layer (premium depth effect) - SCALED
+	local shadowOffset = IS_TINY_PHONE and 1 or 2
+	local shadow = Instance.new("Frame")
+	shadow.Name = "Shadow"
+	shadow.Size = UDim2.new(1, shadowOffset * 2, 1, shadowOffset * 2)
+	shadow.Position = UDim2.new(0, shadowOffset, 0, shadowOffset)
+	shadow.BackgroundColor3 = C.Black
+	shadow.BackgroundTransparency = isAlive and 0.92 or 0.96
+	shadow.ZIndex = 82
+	shadow.Parent = container
+	UI.corner(shadow, cornerRad)
+	
+	-- Colored shell (accent border)
+	local shell = Instance.new("Frame")
+	shell.Name = "Shell"
+	shell.Size = UDim2.new(1, 0, 1, 0)
+	shell.BackgroundColor3 = isAlive and accentColor or C.Gray400
+	shell.ZIndex = 83
+	shell.Parent = container
+	UI.corner(shell, IS_TINY_PHONE and 10 or 18)
+	
+	-- Inner white card - SCALED padding
+	local cardPad = IS_TINY_PHONE and 2 or 3
 	local card = Instance.new("Frame")
-	card.Name = person.id
-	card.Size = UDim2.new(1, 0, 0, 100)
+	card.Name = "Card"
+	card.Size = UDim2.new(1, -cardPad * 2, 1, -cardPad * 2)
+	card.Position = UDim2.new(0, cardPad, 0, cardPad)
 	card.BackgroundColor3 = C.White
-	card.LayoutOrder = order
-	card.ZIndex = 83
-	card.Parent = parent
-	UI.corner(card, 16)
-	UI.stroke(card, 1, 0.7, accentColor)
+	card.ZIndex = 84
+	card.Parent = shell
+	UI.corner(card, IS_TINY_PHONE and 8 or 16)
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- PREMIUM HOVER & PRESS EFFECTS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- CRITICAL UI FIX: Use scaled heights for hover/press effects
+	local hoverHeight = PERSON_CARD_HEIGHT + 4
+	local pressHeight = PERSON_CARD_HEIGHT - 4
 
-	-- Avatar with emoji
+	if isAlive then
+		-- CRITICAL FIX: Reduced width to not cover the Chat button on the right (SCALED)
+		local pressArea = Instance.new("TextButton")
+		pressArea.Name = "PressArea"
+		pressArea.Size = UDim2.new(1, IS_TINY_PHONE and -50 or -100, 1, 0)  -- Leave space for button
+		pressArea.BackgroundTransparency = 1
+		pressArea.Text = ""
+		pressArea.ZIndex = 92
+		pressArea.Parent = container
+		
+		local isHovering = false
+		local isPressed = false
+		
+		pressArea.MouseEnter:Connect(function()
+			if isPressed then return end
+			isHovering = true
+			-- Premium hover: lift and brighten
+			UI.tween(container, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
+				Size = UDim2.new(1, 0, 0, hoverHeight)
+			})
+			UI.tween(shell, TweenInfo.new(0.12), { BackgroundColor3 = accentDark })
+			UI.tween(shadow, TweenInfo.new(0.12), {
+				BackgroundTransparency = 0.85,
+				Position = UDim2.new(0, shadowOffset + 1, 0, shadowOffset + 2)
+			})
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = paleColor:Lerp(C.White, 0.85) })
+		end)
+		
+		pressArea.MouseLeave:Connect(function()
+			isHovering = false
+			isPressed = false
+			-- Return to normal
+			UI.tween(container, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
+				Size = UDim2.new(1, 0, 0, PERSON_CARD_HEIGHT)
+			})
+			UI.tween(shell, TweenInfo.new(0.12), { BackgroundColor3 = accentColor })
+			UI.tween(shadow, TweenInfo.new(0.12), {
+				BackgroundTransparency = 0.92,
+				Position = UDim2.new(0, shadowOffset, 0, shadowOffset)
+			})
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
+		end)
+		
+		pressArea.MouseButton1Down:Connect(function()
+			isPressed = true
+			-- Press down effect
+			UI.tween(container, TweenInfo.new(0.08), {
+				Size = UDim2.new(1, 0, 0, pressHeight)
+			})
+			UI.tween(shell, TweenInfo.new(0.08), { BackgroundColor3 = accentDark:Lerp(C.Black, 0.1) })
+		end)
+		
+		pressArea.MouseButton1Up:Connect(function()
+			isPressed = false
+			if isHovering then
+				UI.tween(container, TweenInfo.new(0.1), {
+					Size = UDim2.new(1, 0, 0, hoverHeight)
+				})
+				UI.tween(shell, TweenInfo.new(0.1), { BackgroundColor3 = accentDark })
+			end
+		end)
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- AVATAR (with ring effect for alive, grayed for deceased) - SCALED
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Avatar ring (colored border around avatar) - SCALED
+	local avatarRing = Instance.new("Frame")
+	avatarRing.Size = UDim2.new(0, AVATAR_SIZE, 0, AVATAR_SIZE)
+	avatarRing.Position = UDim2.new(0, AVATAR_MARGIN, 0.5, -AVATAR_SIZE / 2)
+	avatarRing.BackgroundColor3 = isAlive and accentColor or C.Gray400
+	avatarRing.ZIndex = 85
+	avatarRing.Parent = card
+	UI.corner(avatarRing, IS_TINY_PHONE and 10 or 18)
+	
+	local avatarPad = IS_TINY_PHONE and 2 or 3
 	local avatarFrame = Instance.new("Frame")
-	avatarFrame.Size = UDim2.new(0, 60, 0, 60)
-	avatarFrame.Position = UDim2.new(0, 14, 0.5, -30)
-	avatarFrame.BackgroundColor3 = paleColor
-	avatarFrame.ZIndex = 84
-	avatarFrame.Parent = card
-	UI.corner(avatarFrame, 14)
+	avatarFrame.Size = UDim2.new(1, -avatarPad * 2, 1, -avatarPad * 2)
+	avatarFrame.Position = UDim2.new(0, avatarPad, 0, avatarPad)
+	avatarFrame.BackgroundColor3 = isAlive and paleColor or C.Gray200
+	avatarFrame.ZIndex = 86
+	avatarFrame.Parent = avatarRing
+	UI.corner(avatarFrame, IS_TINY_PHONE and 8 or 16)
+	
+	-- Gradient on avatar for depth
+	if isAlive then
+		local avatarGrad = Instance.new("UIGradient")
+		avatarGrad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+			ColorSequenceKeypoint.new(1, paleColor:Lerp(C.White, 0.3)),
+		})
+		avatarGrad.Rotation = 135
+		avatarGrad.Parent = avatarFrame
+	end
 
-	-- Use emoji if available, otherwise generate from role
-	local emoji = person.emoji or self:getFamilyEmoji(person.role or "")
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Use proper emoji helper based on relationship type
+	-- User bug: "PARTNER... NO EMOJI IT JUST BLANK PERSON EMOJI INSTEAD OF GUY OR GIRL"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local emoji = person.emoji
+	if not emoji or emoji == "" or emoji == "👤" then
+		if relType == "romance" then
+			emoji = self:getPartnerEmoji(person)
+		else
+			emoji = self:getFamilyEmoji(person.role or "", person.gender, person.age)
+		end
+	end
 
 	local avatarLabel = Instance.new("TextLabel")
 	avatarLabel.Size = UDim2.fromScale(1, 1)
 	avatarLabel.BackgroundTransparency = 1
 	avatarLabel.Font = F.Body
-	avatarLabel.TextSize = 32
-	avatarLabel.TextColor3 = accentColor
+	avatarLabel.TextSize = IS_TINY_PHONE and 22 or (IS_SMALL_PHONE and 28 or 34)
+	avatarLabel.TextColor3 = isAlive and accentColor or C.Gray500
+	avatarLabel.TextTransparency = isAlive and 0 or 0.3
 	avatarLabel.Text = emoji
-	avatarLabel.ZIndex = 85
+	avatarLabel.ZIndex = 87
 	avatarLabel.Parent = avatarFrame
 
-	-- Name
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- NAME & DETAILS (repositioned for new layout) - SCALED
+	-- ═══════════════════════════════════════════════════════════════════════════════
+
+	-- CRITICAL UI FIX: Scaled text and position for small phones
+	local NAME_SIZE = IS_TINY_PHONE and 13 or (IS_SMALL_PHONE and 15 or 17)
+	local BADGE_HEIGHT = IS_TINY_PHONE and 18 or (IS_SMALL_PHONE and 22 or 26)
+	local BADGE_WIDTH = IS_TINY_PHONE and 65 or (IS_SMALL_PHONE and 80 or 95)
+	local nameY = IS_TINY_PHONE and 6 or (IS_SMALL_PHONE and 8 or 10)
+	local roleY = IS_TINY_PHONE and 26 or (IS_SMALL_PHONE and 32 or 36)
+
+	-- Name (bolder) - SCALED
+	-- CRITICAL FIX: Nil safety for person.name - prevents "string expected, got nil" error
 	local nameLabel = Instance.new("TextLabel")
-	nameLabel.Size = UDim2.new(0.4, 0, 0, 22)
-	nameLabel.Position = UDim2.new(0, 88, 0, 12)
+	nameLabel.Size = UDim2.new(1, -TEXT_START - (IS_TINY_PHONE and 50 or 100), 0, IS_TINY_PHONE and 18 or 24)
+	nameLabel.Position = UDim2.new(0, TEXT_START, 0, nameY)
 	nameLabel.BackgroundTransparency = 1
 	nameLabel.Font = F.Title
-	nameLabel.TextSize = 16
-	nameLabel.TextColor3 = C.Gray900
+	nameLabel.TextSize = NAME_SIZE
+	nameLabel.TextColor3 = isAlive and C.Gray900 or C.Gray500
 	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
-	nameLabel.Text = person.name
+	nameLabel.Text = person.name or person.Name or person.role or "Unknown"
 	nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	nameLabel.ZIndex = 84
+	nameLabel.ZIndex = 85
 	nameLabel.Parent = card
 
-	-- Role badge
+	-- Role badge (more prominent) - SCALED
 	local roleBadge = Instance.new("Frame")
-	roleBadge.Size = UDim2.new(0, 85, 0, 24)
-	roleBadge.Position = UDim2.new(0, 88, 0, 38)
-	roleBadge.BackgroundColor3 = paleColor
-	roleBadge.ZIndex = 84
+	roleBadge.Size = UDim2.new(0, BADGE_WIDTH, 0, BADGE_HEIGHT)
+	roleBadge.Position = UDim2.new(0, TEXT_START, 0, roleY)
+	roleBadge.BackgroundColor3 = isAlive and paleColor or C.Gray200
+	roleBadge.ZIndex = 85
 	roleBadge.Parent = card
 	UI.pill(roleBadge)
 
 	local roleLabel = Instance.new("TextLabel")
 	roleLabel.Size = UDim2.fromScale(1, 1)
 	roleLabel.BackgroundTransparency = 1
-	roleLabel.Font = F.Medium
-	roleLabel.TextSize = 11
-	roleLabel.TextColor3 = accentColor
-	roleLabel.Text = person.role
-	roleLabel.ZIndex = 85
+	roleLabel.Font = F.Button
+	roleLabel.TextSize = IS_TINY_PHONE and 9 or (IS_SMALL_PHONE and 10 or 11)
+	roleLabel.TextColor3 = isAlive and accentColor or C.Gray500
+	-- Show divorced/separated/deceased status
+	local roleText = person.role or ""
+	if person.divorced or person.maritalStatus == "Divorced" or person.status == "divorced" then
+		roleText = roleText .. " 💔"
+	elseif not isAlive then
+		roleText = roleText .. " ✝️"
+	end
+	roleLabel.Text = roleText
+	roleLabel.ZIndex = 86
 	roleLabel.Parent = roleBadge
-
-	-- Relationship bar
-	local relPct = math.clamp((person.relationship or 50) / 100, 0, 1)
-	local relColor = relPct >= 0.7 and C.Green or relPct >= 0.4 and C.Amber or C.Red
-
-	local relBarBg = Instance.new("Frame")
-	relBarBg.Size = UDim2.new(0.28, 0, 0, 10)
-	relBarBg.Position = UDim2.new(0, 88, 0, 68)
-	relBarBg.BackgroundColor3 = C.Gray200
-	relBarBg.ZIndex = 84
-	relBarBg.Parent = card
-	UI.pill(relBarBg)
-
-	local relBarFill = Instance.new("Frame")
-	relBarFill.Size = UDim2.new(relPct, 0, 1, 0)
-	relBarFill.BackgroundColor3 = relColor
-	relBarFill.ZIndex = 85
-	relBarFill.Parent = relBarBg
-	UI.pill(relBarFill)
-
-	-- Percentage
-	local relLabel = Instance.new("TextLabel")
-	relLabel.Size = UDim2.new(0, 45, 0, 18)
-	relLabel.Position = UDim2.new(0, 88 + (parent.AbsoluteSize.X * 0.28) + 8, 0, 64)
-	relLabel.BackgroundTransparency = 1
-	relLabel.Font = F.Medium
-	relLabel.TextSize = 12
-	relLabel.TextColor3 = relColor
-	relLabel.TextXAlignment = Enum.TextXAlignment.Left
-	relLabel.Text = math.floor(person.relationship or 50) .. "%"
-	relLabel.ZIndex = 84
-	relLabel.Parent = card
-
-	-- Alive/Dead indicator
-	if not person.alive then
-		local deceasedBadge = Instance.new("Frame")
-		deceasedBadge.Size = UDim2.new(0, 70, 0, 22)
-		deceasedBadge.Position = UDim2.new(0, 88, 0, 82)
-		deceasedBadge.BackgroundColor3 = C.Gray400
-		deceasedBadge.ZIndex = 84
-		deceasedBadge.Parent = card
-		UI.pill(deceasedBadge)
-
-		local deceasedLabel = Instance.new("TextLabel")
-		deceasedLabel.Size = UDim2.fromScale(1, 1)
-		deceasedLabel.BackgroundTransparency = 1
-		deceasedLabel.Font = F.Medium
-		deceasedLabel.TextSize = 10
-		deceasedLabel.TextColor3 = C.White
-		deceasedLabel.Text = "Deceased"
-		deceasedLabel.ZIndex = 85
-		deceasedLabel.Parent = deceasedBadge
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: AGE DISPLAY - User wanted to see ages for all people!
+	-- Shows age badge next to role badge
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local personAge = person.age or 0
+	if personAge > 0 then
+		local AGE_BADGE_WIDTH = IS_TINY_PHONE and 40 or (IS_SMALL_PHONE and 48 or 55)
+		local ageBadge = Instance.new("Frame")
+		ageBadge.Name = "AgeBadge"
+		ageBadge.Size = UDim2.new(0, AGE_BADGE_WIDTH, 0, BADGE_HEIGHT)
+		ageBadge.Position = UDim2.new(0, TEXT_START + BADGE_WIDTH + 6, 0, roleY)
+		ageBadge.BackgroundColor3 = isAlive and C.Gray200 or C.Gray100
+		ageBadge.ZIndex = 85
+		ageBadge.Parent = card
+		UI.pill(ageBadge)
+		
+		local ageLabel = Instance.new("TextLabel")
+		ageLabel.Size = UDim2.fromScale(1, 1)
+		ageLabel.BackgroundTransparency = 1
+		ageLabel.Font = F.Button
+		ageLabel.TextSize = IS_TINY_PHONE and 9 or (IS_SMALL_PHONE and 10 or 11)
+		ageLabel.TextColor3 = isAlive and C.Gray600 or C.Gray400
+		ageLabel.Text = "Age " .. tostring(personAge)
+		ageLabel.ZIndex = 86
+		ageLabel.Parent = ageBadge
 	end
 
-	-- Interact button
-	local interactBtn = Instance.new("TextButton")
-	interactBtn.Size = UDim2.new(0, 78, 0, 44)
-	interactBtn.AnchorPoint = Vector2.new(1, 0.5)
-	interactBtn.Position = UDim2.new(1, -14, 0.5, 0)
-	interactBtn.BackgroundColor3 = person.alive and accentColor or C.Gray300
-	interactBtn.Font = F.Button
-	interactBtn.TextSize = 14
-	interactBtn.TextColor3 = person.alive and C.White or C.Gray500
-	interactBtn.Text = person.alive and "Interact" or "Gone"
-	interactBtn.AutoButtonColor = false
-	interactBtn.ZIndex = 84
-	interactBtn.Parent = card
-	UI.corner(interactBtn, 12)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- RELATIONSHIP BAR (bigger, more prominent)
+	-- CRITICAL FIX: Only show relationship bar for ALIVE people!
+	-- User complaint: "FIX RELASHONSHIPSCREEN TO STOP THE STATS % LIKE WHEN PEOPLE DIE"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- CRITICAL UI FIX: Scaled relationship bar positions
+	local relLabelY = IS_TINY_PHONE and 48 or (IS_SMALL_PHONE and 56 or 68)
+	local relBarY = IS_TINY_PHONE and 60 or (IS_SMALL_PHONE and 68 or 84)
+	local relBarHeight = IS_TINY_PHONE and 8 or (IS_SMALL_PHONE and 10 or 12)
+	local relBadgeWidth = IS_TINY_PHONE and 32 or (IS_SMALL_PHONE and 36 or 40)
+	local relBadgeHeight = IS_TINY_PHONE and 16 or (IS_SMALL_PHONE and 18 or 20)
+	local relTextSize = IS_TINY_PHONE and 8 or (IS_SMALL_PHONE and 9 or 10)
+	
+	if isAlive then
+		-- Only show relationship bar for alive people
+		local relPct   = math.clamp((person.relationship or 50) / 100, 0, 1)
+		local relColor = (relPct >= 0.7 and C.Green) or (relPct >= 0.4 and C.Amber) or C.Red
 
-	if person.alive then
+		-- Relationship label - SCALED
+		local relTitleLabel = Instance.new("TextLabel")
+		relTitleLabel.Size = UDim2.new(0.2, 0, 0, IS_TINY_PHONE and 12 or 14)
+		relTitleLabel.Position = UDim2.new(0, TEXT_START, 0, relLabelY)
+		relTitleLabel.BackgroundTransparency = 1
+		relTitleLabel.Font = F.Body
+		relTitleLabel.TextSize = relTextSize
+		relTitleLabel.TextColor3 = C.Gray400
+		relTitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+		relTitleLabel.Text = IS_TINY_PHONE and "Rel." or "Relationship"
+		relTitleLabel.ZIndex = 85
+		relTitleLabel.Parent = card
+
+		-- Relationship bar - SCALED
+		local relBarBg = Instance.new("Frame")
+		relBarBg.Size = UDim2.new(IS_TINY_PHONE and 0.25 or 0.30, 0, 0, relBarHeight)
+		relBarBg.Position = UDim2.new(0, TEXT_START, 0, relBarY)
+		relBarBg.BackgroundColor3 = C.Gray200
+		relBarBg.ZIndex = 85
+		relBarBg.Parent = card
+		UI.pill(relBarBg)
+
+		local relBarFill = Instance.new("Frame")
+		relBarFill.Size = UDim2.new(relPct, 0, 1, 0)
+		relBarFill.BackgroundColor3 = relColor
+		relBarFill.ZIndex = 86
+		relBarFill.Parent = relBarBg
+		UI.pill(relBarFill)
+
+		-- Percentage badge (next to bar) - SCALED
+		local relBadgeX = TEXT_START + (IS_TINY_PHONE and 75 or (IS_SMALL_PHONE and 95 or 115))
+		local relBadge = Instance.new("Frame")
+		relBadge.Size = UDim2.new(0, relBadgeWidth, 0, relBadgeHeight)
+		relBadge.Position = UDim2.new(0, relBadgeX, 0, relBarY - (IS_TINY_PHONE and 1 or 2))
+		relBadge.BackgroundColor3 = relColor:Lerp(C.White, 0.7)
+		relBadge.ZIndex = 85
+		relBadge.Parent = card
+		UI.pill(relBadge)
+
+		local relLabel = Instance.new("TextLabel")
+		relLabel.Size = UDim2.fromScale(1, 1)
+		relLabel.BackgroundTransparency = 1
+		relLabel.Font = F.Button
+		relLabel.TextSize = IS_TINY_PHONE and 9 or 11
+		relLabel.TextColor3 = relColor:Lerp(C.Black, 0.3)
+		-- CRITICAL FIX: Clamp relationship display to 0-100% (backend can have negative for enemies)
+		relLabel.Text = string.format("%d%%", math.max(0, math.min(100, math.floor(person.relationship or 50))))
+		relLabel.ZIndex = 86
+		relLabel.Parent = relBadge
+	else
+		-- Deceased person - show memorial text instead of relationship bar
+		local deceasedLabel = Instance.new("TextLabel")
+		deceasedLabel.Size = UDim2.new(0.5, 0, 0, IS_TINY_PHONE and 16 or 20)
+		deceasedLabel.Position = UDim2.new(0, TEXT_START, 0, relLabelY + 4)
+		deceasedLabel.BackgroundTransparency = 1
+		deceasedLabel.Font = F.Medium
+		deceasedLabel.TextSize = relTextSize + 1
+		deceasedLabel.TextColor3 = C.Gray400
+		deceasedLabel.TextXAlignment = Enum.TextXAlignment.Left
+		deceasedLabel.Text = "✝️ Rest in Peace"
+		deceasedLabel.ZIndex = 85
+		deceasedLabel.Parent = card
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- INTERACT BUTTON (premium styling with shadow) - SCALED
+	-- ═══════════════════════════════════════════════════════════════════════════════
+
+	-- CRITICAL UI FIX: Scaled button sizes
+	local INTERACT_BTN_WIDTH = IS_TINY_PHONE and 55 or (IS_SMALL_PHONE and 65 or 85)
+	local INTERACT_BTN_HEIGHT = IS_TINY_PHONE and 36 or (IS_SMALL_PHONE and 44 or 52)
+	local INTERACT_BTN_MARGIN = IS_TINY_PHONE and 6 or (IS_SMALL_PHONE and 8 or 10)
+	local INTERACT_BTN_FONT = IS_TINY_PHONE and 10 or (IS_SMALL_PHONE and 12 or 14)
+
+	-- Button shadow (CRITICAL FIX: Must be SIBLING of button so emoji/text shows properly)
+	local btnShadow
+	if isAlive then
+		btnShadow = Instance.new("Frame")
+		btnShadow.Name = "InteractBtnShadow"
+		btnShadow.Size = UDim2.new(0, INTERACT_BTN_WIDTH + 4, 0, INTERACT_BTN_HEIGHT + 4)
+		btnShadow.AnchorPoint = Vector2.new(1, 0.5)
+		btnShadow.Position = UDim2.new(1, -INTERACT_BTN_MARGIN + 2, 0.5, 2)
+		btnShadow.BackgroundColor3 = accentDark
+		btnShadow.BackgroundTransparency = 0.6
+		btnShadow.ZIndex = 94
+		btnShadow.Parent = card
+		UI.corner(btnShadow, IS_TINY_PHONE and 8 or 14)
+	end
+
+	local interactBtn = Instance.new("TextButton")
+	interactBtn.Name = "InteractBtn"
+	interactBtn.Size = UDim2.new(0, INTERACT_BTN_WIDTH, 0, INTERACT_BTN_HEIGHT)
+	interactBtn.AnchorPoint = Vector2.new(1, 0.5)
+	interactBtn.Position = UDim2.new(1, -INTERACT_BTN_MARGIN, 0.5, 0)
+	interactBtn.BackgroundColor3 = isAlive and accentColor or C.Gray300
+	interactBtn.Font = F.Button
+	interactBtn.TextSize = INTERACT_BTN_FONT
+	interactBtn.TextColor3 = isAlive and C.White or C.Gray500
+	interactBtn.Text = isAlive and (IS_TINY_PHONE and "💬" or "💬 Chat") or "✝️"
+	interactBtn.AutoButtonColor = false
+	interactBtn.ZIndex = 95  -- Higher than shadow and pressArea
+	interactBtn.Parent = card
+	UI.corner(interactBtn, 14)
+
+	if isAlive then
+		local isLoading = false
+		
 		interactBtn.MouseEnter:Connect(function()
-			UI.tween(interactBtn, TweenInfo.new(0.12), { BackgroundColor3 = accentColor:Lerp(C.Black, 0.15) })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = paleColor:Lerp(C.White, 0.6) })
+			if isLoading then return end
+			UI.tween(interactBtn, TweenInfo.new(0.12, Enum.EasingStyle.Quad), {
+				BackgroundColor3 = accentDark,
+				Size = UDim2.new(0, 90, 0, 56)
+			})
+			if btnShadow then
+				UI.tween(btnShadow, TweenInfo.new(0.12), { Size = UDim2.new(0, 94, 0, 60) })
+			end
 		end)
 		interactBtn.MouseLeave:Connect(function()
-			UI.tween(interactBtn, TweenInfo.new(0.12), { BackgroundColor3 = accentColor })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
+			if isLoading then return end
+			UI.tween(interactBtn, TweenInfo.new(0.12), {
+				BackgroundColor3 = accentColor,
+				Size = UDim2.new(0, 85, 0, 52)
+			})
+			if btnShadow then
+				UI.tween(btnShadow, TweenInfo.new(0.12), { Size = UDim2.new(0, 89, 0, 56) })
+			end
 		end)
 		interactBtn.MouseButton1Click:Connect(function()
-			self:showInteractionModal(person, relType, accentColor, paleColor)
+			if isLoading then return end
+			isLoading = true
+			
+			-- Brief loading state
+			interactBtn.Text = "⏳..."
+			UI.tween(interactBtn, TweenInfo.new(0.1), { BackgroundColor3 = C.Gray400 })
+			
+			task.spawn(function()
+				task.wait(0.1)
+				self:showInteractionModal(person, relType, accentColor, paleColor)
+				
+				-- Reset button
+				task.wait(0.3)
+				if interactBtn and interactBtn.Parent then
+					isLoading = false
+					interactBtn.Text = "💬 Chat"
+					interactBtn.BackgroundColor3 = accentColor
+				end
+			end)
 		end)
 	end
 end
+
+-- INTERACTION MODAL -------------------------------------------------------------
 
 function RelationshipsScreen:createInteractionModal()
 	self.interactOverlay = Instance.new("Frame")
@@ -1124,7 +3064,7 @@ function RelationshipsScreen:createInteractionModal()
 	self.interactOverlay.ZIndex = 94
 	self.interactOverlay.Parent = self.screenGui
 
-	-- Close on background tap
+	-- Click-through close
 	local closeArea = Instance.new("TextButton")
 	closeArea.Size = UDim2.fromScale(1, 1)
 	closeArea.BackgroundTransparency = 1
@@ -1135,36 +3075,38 @@ function RelationshipsScreen:createInteractionModal()
 		self:hideInteractionModal()
 	end)
 
-	-- Shadow frame (premium effect)
+	-- Shadow (CRITICAL FIX: IS_TINY_PHONE responsive sizing)
+	local modalWidth = IS_TINY_PHONE and 0.96 or 0.92  -- Wider on tiny phones
+	local modalHeight = IS_TINY_PHONE and 360 or 450
+	
 	local shadowFrame = Instance.new("Frame")
 	shadowFrame.Name = "ShadowFrame"
-	shadowFrame.Size = UDim2.new(0.92, 6, 0, 456)
+	shadowFrame.Size = UDim2.new(modalWidth, 6, 0, modalHeight + 6)
 	shadowFrame.AnchorPoint = Vector2.new(0.5, 0.5)
 	shadowFrame.Position = UDim2.new(0.5, 3, 0.5, 3)
 	shadowFrame.BackgroundColor3 = C.Black
 	shadowFrame.BackgroundTransparency = 0.75
 	shadowFrame.ZIndex = 94
 	shadowFrame.Parent = self.interactOverlay
-	UI.corner(shadowFrame, 26)
+	UI.corner(shadowFrame, IS_TINY_PHONE and 18 or 26)
 	self.interactShadow = shadowFrame
 
-	-- Colored shell (wraps the card for BitLife premium look)
+	-- Colored shell (CRITICAL FIX: IS_TINY_PHONE responsive sizing)
 	local shell = Instance.new("Frame")
 	shell.Name = "Shell"
-	shell.Size = UDim2.new(0.92, 0, 0, 450)
+	shell.Size = UDim2.new(modalWidth, 0, 0, modalHeight)
 	shell.AnchorPoint = Vector2.new(0.5, 0.5)
 	shell.Position = UDim2.fromScale(0.5, 0.5)
 	shell.BackgroundColor3 = C.Pink
 	shell.ZIndex = 95
 	shell.Parent = self.interactOverlay
-	UI.corner(shell, 24)
+	UI.corner(shell, IS_TINY_PHONE and 16 or 24)
 	self.interactShell = shell
 
-	-- Shell border stroke
 	local shellStroke = UI.stroke(shell, 2, 0.3, C.PinkDark)
 	self.interactShellStroke = shellStroke
 
-	-- Inner white card
+	-- Inner card
 	local card = Instance.new("Frame")
 	card.Name = "Card"
 	card.Size = UDim2.new(1, -8, 1, -8)
@@ -1176,7 +3118,7 @@ function RelationshipsScreen:createInteractionModal()
 	UI.corner(card, 20)
 	self.interactCard = card
 
-	-- Header (colored banner at top of card)
+	-- Header
 	self.interactHeader = Instance.new("Frame")
 	self.interactHeader.Name = "Header"
 	self.interactHeader.Size = UDim2.new(1, 0, 0, 85)
@@ -1185,7 +3127,6 @@ function RelationshipsScreen:createInteractionModal()
 	self.interactHeader.Parent = card
 	UI.corner(self.interactHeader, 20)
 
-	-- Bottom cover (fill rounded corners at bottom of header)
 	local headerCover = Instance.new("Frame")
 	headerCover.Name = "HeaderCover"
 	headerCover.Size = UDim2.new(1, 0, 0, 30)
@@ -1194,8 +3135,9 @@ function RelationshipsScreen:createInteractionModal()
 	headerCover.BorderSizePixel = 0
 	headerCover.ZIndex = 97
 	headerCover.Parent = self.interactHeader
+	self.interactHeaderCover = headerCover
 
-	-- Emoji/avatar area
+	-- Emoji/avatar
 	local emojiFrame = Instance.new("Frame")
 	emojiFrame.Name = "EmojiFrame"
 	emojiFrame.Size = UDim2.new(0, 48, 0, 48)
@@ -1217,7 +3159,7 @@ function RelationshipsScreen:createInteractionModal()
 	emojiLabel.Parent = emojiFrame
 	self.interactEmoji = emojiLabel
 
-	-- Name in header
+	-- Name / status
 	self.interactName = Instance.new("TextLabel")
 	self.interactName.Name = "NameLabel"
 	self.interactName.Size = UDim2.new(1, -130, 0, 28)
@@ -1232,7 +3174,6 @@ function RelationshipsScreen:createInteractionModal()
 	self.interactName.ZIndex = 99
 	self.interactName.Parent = self.interactHeader
 
-	-- Status in header
 	self.interactStatus = Instance.new("TextLabel")
 	self.interactStatus.Name = "StatusLabel"
 	self.interactStatus.Size = UDim2.new(1, -130, 0, 22)
@@ -1247,7 +3188,7 @@ function RelationshipsScreen:createInteractionModal()
 	self.interactStatus.ZIndex = 99
 	self.interactStatus.Parent = self.interactHeader
 
-	-- Close button (circular with X)
+	-- Close button
 	local closeBtn = Instance.new("TextButton")
 	closeBtn.Name = "CloseButton"
 	closeBtn.Size = UDim2.new(0, 32, 0, 32)
@@ -1258,7 +3199,7 @@ function RelationshipsScreen:createInteractionModal()
 	closeBtn.Font = Enum.Font.GothamBold
 	closeBtn.TextSize = 16
 	closeBtn.TextColor3 = C.Pink
-	closeBtn.Text = "✕"
+	closeBtn.Text = "X"
 	closeBtn.AutoButtonColor = false
 	closeBtn.ZIndex = 100
 	closeBtn.Parent = self.interactHeader
@@ -1275,7 +3216,7 @@ function RelationshipsScreen:createInteractionModal()
 		self:hideInteractionModal()
 	end)
 
-	-- Actions scroll area
+	-- Actions scroll
 	self.actionsScroll = Instance.new("ScrollingFrame")
 	self.actionsScroll.Name = "ActionsScroll"
 	self.actionsScroll.Size = UDim2.new(1, -24, 1, -105)
@@ -1295,45 +3236,75 @@ function RelationshipsScreen:createInteractionModal()
 
 	local actionsPad = Instance.new("UIPadding")
 	actionsPad.PaddingBottom = UDim.new(0, 16)
-	actionsPad.PaddingTop = UDim.new(0, 4)
+	actionsPad.PaddingTop    = UDim.new(0, 4)
 	actionsPad.Parent = self.actionsScroll
 
 	self.currentInteractPerson = nil
-	self.currentInteractType = nil
+	self.currentInteractType   = nil
 end
 
 function RelationshipsScreen:showInteractionModal(person, relType, accentColor, paleColor)
 	self.currentInteractPerson = person
-	self.currentInteractType = relType
+	self.currentInteractType   = relType
 
-	-- Derive dark color for stroke
 	local darkColor = accentColor:Lerp(C.Black, 0.25)
 
-	-- Update shell colors
 	self.interactShell.BackgroundColor3 = accentColor
-	self.interactShellStroke.Color = darkColor
+	self.interactShellStroke.Color      = darkColor
 
-	-- Update header colors
 	self.interactHeader.BackgroundColor3 = accentColor
-	self.interactHeader:FindFirstChild("HeaderCover").BackgroundColor3 = accentColor
+	if self.interactHeaderCover then
+		self.interactHeaderCover.BackgroundColor3 = accentColor
+	end
 	self.interactEmojiFrame.BackgroundColor3 = paleColor
-	self.interactCloseBtn.TextColor3 = accentColor
+	self.interactCloseBtn.TextColor3        = accentColor
 
-	-- Update header content
-	self.interactName.Text = person.name or "Unknown"
-	self.interactStatus.Text = (person.role or "Person") .. " | " .. math.floor(person.relationship or 50) .. "% Relationship"
+	self.interactName.Text   = person.name or "Unknown"
+	
+	-- CRITICAL FIX: Show divorced/separated status for parents
+	-- CRITICAL FIX #2: Don't show relationship % for deceased people!
+	-- User complaint: "FIX RELASHONSHIPSCREEN TO STOP THE STATS % LIKE WHEN PEOPLE DIE"
+	local statusStr = person.role or "Person"
+	local isPersonAlive = person.alive ~= false and not person.deceased
+	
+	if person.divorced or person.maritalStatus == "Divorced" then
+		statusStr = statusStr .. " (Divorced)"
+	elseif person.status == "separated" or person.status == "divorced" then
+		statusStr = statusStr .. " (Separated)"
+	elseif not isPersonAlive then
+		statusStr = statusStr .. " (Deceased ✝️)"
+	end
+	
+	-- Only show relationship % for ALIVE people
+	if isPersonAlive then
+		-- CRITICAL FIX: Clamp relationship to 0-100 range to prevent -100% display bugs
+		local relPercent = math.max(0, math.min(100, math.floor(person.relationship or 50)))
+		self.interactStatus.Text = statusStr
+			.. " | "
+			.. string.format("%d%% Relationship", relPercent)
+	else
+		-- Deceased - don't show relationship %, show memorial message instead
+		self.interactStatus.Text = statusStr .. " | In Loving Memory"
+	end
 
-	-- Set emoji based on relationship type
 	local emoji = "👤"
 	if relType == "family" then
-		local role = (person.role or ""):lower()
-		if role:find("mother") or role:find("mom") then emoji = "👩"
-		elseif role:find("father") or role:find("dad") then emoji = "👨"
-		elseif role:find("sibling") or role:find("brother") then emoji = "👦"
-		elseif role:find("sister") then emoji = "👧"
-		elseif role:find("grand") then emoji = "👵"
-		elseif role:find("child") or role:find("son") or role:find("daughter") then emoji = "👶"
-		else emoji = "👪" end
+		local role = safeLower(person.role or "")
+		if role:find("mother") or role:find("mom") then
+			emoji = "👩"
+		elseif role:find("father") or role:find("dad") then
+			emoji = "👨"
+		elseif role:find("sibling") or role:find("brother") then
+			emoji = "👦"
+		elseif role:find("sister") then
+			emoji = "👧"
+		elseif role:find("grand") then
+			emoji = "👵"
+		elseif role:find("child") or role:find("son") or role:find("daughter") then
+			emoji = "👶"
+		else
+			emoji = "👪"
+		end
 	elseif relType == "romance" then
 		emoji = "💕"
 	elseif relType == "friend" then
@@ -1345,11 +3316,12 @@ function RelationshipsScreen:showInteractionModal(person, relType, accentColor, 
 
 	-- Clear old actions
 	for _, child in ipairs(self.actionsScroll:GetChildren()) do
-		if child:IsA("Frame") then child:Destroy() end
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
 	end
 
-	-- Get actions based on relationship type
-	local actions = {}
+	local actions
 	if relType == "family" then
 		actions = FamilyActions
 	elseif relType == "romance" then
@@ -1358,30 +3330,101 @@ function RelationshipsScreen:showInteractionModal(person, relType, accentColor, 
 		actions = FriendActions
 	elseif relType == "enemy" then
 		actions = EnemyActions
+	else
+		actions = {}
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Filter actions based on requirements!
+	-- Some actions (like "Get Married") require specific conditions
+	-- Also filter by age (8 year olds shouldn't party!)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local flags = (self.playerState and self.playerState.Flags) or {}
+	local playerAge = (self.playerState and self.playerState.Age) or 0
+	local targetAge = person.age or 0  -- CRITICAL FIX: Get target person's age for family checks
+	local actionIndex = 0
+	
 	for i, action in ipairs(actions) do
-		self:createActionButton(action, i, accentColor, paleColor, person)
+		local shouldShow = true
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: For FAMILY relationships, minAge refers to the TARGET's age
+		-- User bug: "How did I ask my 3 year old daughter for life advice"
+		-- User bug: "ask them for money or have deep conversations even though their just newborns"
+		-- 
+		-- For FAMILY: minAge = target must be at least this old (e.g., can't ask baby for money)
+		-- For OTHERS: minAge = player must be at least this old (e.g., must be 16 to date)
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if relType == "family" then
+			-- For family members, check the TARGET's age (the family member we're interacting with)
+			if action.minAge and targetAge < action.minAge then
+				shouldShow = false
+			end
+			if action.maxAge and targetAge > action.maxAge then
+				shouldShow = false
+			end
+			-- Also check if player needs to be a certain age (e.g., "eliminate" requires player 18+)
+			if action.playerMinAge and playerAge < action.playerMinAge then
+				shouldShow = false
+			end
+		else
+			-- For romance/friend/enemy, check the PLAYER's age
+			if action.minAge and playerAge < action.minAge then
+				shouldShow = false
+			end
+			if action.maxAge and playerAge > action.maxAge then
+				shouldShow = false
+			end
+		end
+		
+		-- Check requiresEngaged
+		if action.requiresEngaged and not flags.engaged then
+			shouldShow = false
+		end
+		
+		-- Check requiresMarried
+		if action.requiresMarried and not flags.married then
+			shouldShow = false
+		end
+		
+		-- Check requiresSingle
+		if action.requiresSingle and (flags.married or flags.engaged or flags.has_partner) then
+			shouldShow = false
+		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Block certain actions while player is in jail!
+		-- User complaint: "IM LEGIT IN JAIL AND I CAN HAVE A KID ETC??"
+		-- Players in prison can't do most romantic/social activities
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if isPlayerInJail(self.playerState) then
+			if ACTIONS_BLOCKED_IN_JAIL[action.id] then
+				shouldShow = false
+			end
+		end
+		
+		-- Only create button if requirements are met
+		if shouldShow then
+			actionIndex = actionIndex + 1
+			self:createActionButton(action, actionIndex, accentColor, paleColor, person)
+		end
 	end
 
-	-- Animate show (shell, shadow, and card all animate together)
+	-- Animate show
 	self.interactOverlay.Visible = true
-
-	-- Initial positions for animation
 	self.interactShell.Position = UDim2.new(0.5, 0, 0.5, 40)
 	self.interactShadow.Position = UDim2.new(0.5, 3, 0.5, 43)
 	self.interactShell.BackgroundTransparency = 0.5
 	self.interactShadow.BackgroundTransparency = 1
 
-	-- Animate to final positions
 	local tweenInfo = TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	UI.tween(self.interactShell, tweenInfo, {
 		Position = UDim2.fromScale(0.5, 0.5),
-		BackgroundTransparency = 0
+		BackgroundTransparency = 0,
 	})
 	UI.tween(self.interactShadow, tweenInfo, {
 		Position = UDim2.new(0.5, 3, 0.5, 3),
-		BackgroundTransparency = 0.75
+		BackgroundTransparency = 0.75,
 	})
 end
 
@@ -1390,11 +3433,11 @@ function RelationshipsScreen:hideInteractionModal()
 
 	UI.tween(self.interactShell, tweenInfo, {
 		Position = UDim2.new(0.5, 0, 0.5, 25),
-		BackgroundTransparency = 0.5
+		BackgroundTransparency = 0.5,
 	})
 	UI.tween(self.interactShadow, tweenInfo, {
 		Position = UDim2.new(0.5, 3, 0.5, 28),
-		BackgroundTransparency = 1
+		BackgroundTransparency = 1,
 	})
 
 	task.delay(0.18, function()
@@ -1405,9 +3448,8 @@ function RelationshipsScreen:hideInteractionModal()
 end
 
 function RelationshipsScreen:createActionButton(action, order, accentColor, paleColor, person)
-	local money = self:getMoney()
-	local cost = action.cost or 0
-	-- Free actions (cost = 0) are always available!
+	local money     = self:getMoney()
+	local cost      = action.cost or 0
 	local canAfford = (cost == 0) or (money >= cost)
 
 	local card = Instance.new("Frame")
@@ -1420,22 +3462,21 @@ function RelationshipsScreen:createActionButton(action, order, accentColor, pale
 	UI.corner(card, 14)
 	UI.stroke(card, 1, canAfford and 0.7 or 0.88, canAfford and accentColor or C.Gray200)
 
-	-- Name
 	local nameLabel = Instance.new("TextLabel")
-	nameLabel.Size = UDim2.new(0.6, 0, 0, 24)
+	nameLabel.Size = UDim2.new(0.6, -70, 0, 24)  -- CRITICAL FIX: Adjusted width
 	nameLabel.Position = UDim2.new(0, 16, 0, 8)
 	nameLabel.BackgroundTransparency = 1
 	nameLabel.Font = F.Title
-	nameLabel.TextSize = 15
+	nameLabel.TextSize = 14  -- Slightly smaller for longer names
 	nameLabel.TextColor3 = canAfford and C.Gray900 or C.Gray500
 	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+	nameLabel.TextTruncate = Enum.TextTruncate.AtEnd  -- CRITICAL FIX: Prevent overflow
 	nameLabel.Text = action.name or "Action"
 	nameLabel.ZIndex = 98
 	nameLabel.Parent = card
 
-	-- Effect / description line
 	local effectLabel = Instance.new("TextLabel")
-	effectLabel.Size = UDim2.new(0.6, 0, 0, 20)
+	effectLabel.Size = UDim2.new(0.6, -70, 0, 20)  -- CRITICAL FIX: Adjusted width
 	effectLabel.Position = UDim2.new(0, 16, 0, 34)
 	effectLabel.BackgroundTransparency = 1
 	effectLabel.Font = F.Body
@@ -1446,7 +3487,6 @@ function RelationshipsScreen:createActionButton(action, order, accentColor, pale
 	effectLabel.ZIndex = 98
 	effectLabel.Parent = card
 
-	-- Cost badge (if any)
 	if cost > 0 then
 		local costBadge = Instance.new("Frame")
 		costBadge.Size = UDim2.new(0, 90, 0, 26)
@@ -1468,7 +3508,6 @@ function RelationshipsScreen:createActionButton(action, order, accentColor, pale
 		costLabel.Parent = costBadge
 	end
 
-	-- Full-card click area
 	local clickArea = Instance.new("TextButton")
 	clickArea.Size = UDim2.fromScale(1, 1)
 	clickArea.BackgroundTransparency = 1
@@ -1480,66 +3519,265 @@ function RelationshipsScreen:createActionButton(action, order, accentColor, pale
 	if canAfford then
 		clickArea.MouseEnter:Connect(function()
 			UI.tween(card, TweenInfo.new(0.12), {
-				BackgroundColor3 = paleColor:Lerp(C.White, 0.4)
+				BackgroundColor3 = paleColor:Lerp(C.White, 0.4),
 			})
 		end)
 		clickArea.MouseLeave:Connect(function()
 			UI.tween(card, TweenInfo.new(0.12), {
-				BackgroundColor3 = C.White
+				BackgroundColor3 = C.White,
 			})
 		end)
 
 		clickArea.MouseButton1Click:Connect(function()
-			-- When clicking an action from the modal, we already have current person/type
-			local relType = self.currentInteractType
+			local relType        = self.currentInteractType
 			local explicitPerson = person or self.currentInteractPerson
-			self:doInteraction(action.id, relType, explicitPerson, cost)
+			local accentColor    = getAccentForType(relType)
+			
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: BitLife-style activity choices via LifeClient's event cards!
+			-- Uses the SAME event card system as main life events for proper styling
+			-- User feedback: "use max brain thinking, copy LifeClient code"
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			local hasChoices = ActivityChoices[action.id] ~= nil
+			
+			if hasChoices and self.onShowEventCard then
+				-- Use LifeClient's proper event card system for choices
+				self:showRelationshipChoiceEvent(action.id, explicitPerson, relType, function(subChoice)
+					-- User picked a choice (or nil if no choice card)
+					-- Pass sub-choice to server in the interaction
+					self:doInteraction(action.id, relType, explicitPerson, cost, subChoice)
+				end)
+			else
+				-- No choices or no event card callback, do interaction directly
+				self:doInteraction(action.id, relType, explicitPerson, cost, nil)
+			end
 		end)
 	else
-		-- Visually disabled
 		clickArea.Active = false
-		clickArea.AutoButtonColor = false
 	end
 end
 
--- Result popup for interaction outcomes (Premium BitLife-style modal with colored shell)
+-- RESULT MODAL ------------------------------------------------------------------
+
 function RelationshipsScreen:createResultModal()
-	-- Use the standardized premium modal card from UIComponents
-	self.resultModal = UI.createModalCard(self.screenGui, {
-		name = "RelationshipsResult",
-		accentColor = C.Pink,
-		accentDark = C.PinkDark,
-		accentPale = C.PinkPale,
-		buttonText = "Continue",
-		zIndex = 98
-	})
-
-	-- Connect close handlers
-	self.resultModal.closeArea.MouseButton1Click:Connect(function()
-		UI.hideModal(self.resultModal, function()
-			-- Refresh current tab after closing result
-			self:switchTab(self.currentTab)
-		end)
-	end)
-	self.resultModal.okButton.MouseButton1Click:Connect(function()
-		UI.hideModal(self.resultModal, function()
-			-- Refresh current tab after closing result
-			self:switchTab(self.currentTab)
-		end)
-	end)
-
-	-- Add hover effects to OK button
-	self.resultModal.okButton.MouseEnter:Connect(function()
-		UI.tween(self.resultModal.okButton, TweenInfo.new(0.12), {
-			BackgroundColor3 = self.resultModal.okButton.BackgroundColor3:Lerp(C.Black, 0.15)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL REVAMP: Premium Result Modal (matching Quit Job modal style)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	self.resultModal = {}
+	
+	-- Close/dim overlay
+	local closeArea = Instance.new("TextButton")
+	closeArea.Name = "ResultModalCloseArea"
+	closeArea.Size = UDim2.fromScale(1, 1)
+	closeArea.BackgroundColor3 = C.Black
+	closeArea.BackgroundTransparency = 0.35
+	closeArea.Text = ""
+	closeArea.AutoButtonColor = false
+	closeArea.ZIndex = 98
+	closeArea.Visible = false
+	closeArea.Parent = self.screenGui
+	self.resultModal.closeArea = closeArea
+	self.resultModal.overlay = closeArea
+	
+	-- Container (CRITICAL FIX: IS_TINY_PHONE responsive sizing)
+	local modalWidth = IS_TINY_PHONE and 280 or 340
+	local modalHeight = IS_TINY_PHONE and 260 or 320
+	
+	local container = Instance.new("Frame")
+	container.Name = "ResultModalContainer"
+	container.Size = UDim2.new(0, modalWidth, 0, modalHeight)
+	container.AnchorPoint = Vector2.new(0.5, 0.5)
+	container.Position = UDim2.fromScale(0.5, 0.5)
+	container.BackgroundTransparency = 1
+	container.ZIndex = 99
+	container.Parent = closeArea
+	self.resultModal.container = container
+	
+	-- Premium shadow (CRITICAL FIX: IS_TINY_PHONE responsive sizing)
+	local shadowPad = IS_TINY_PHONE and 8 or 12
+	local shadow = Instance.new("Frame")
+	shadow.Size = UDim2.new(1, shadowPad, 1, shadowPad)
+	shadow.Position = UDim2.new(0, shadowPad/2, 0, shadowPad/2)
+	shadow.BackgroundColor3 = C.Black
+	shadow.BackgroundTransparency = 0.7
+	shadow.ZIndex = 99
+	shadow.Parent = container
+	UI.corner(shadow, 28)
+	
+	-- Colored shell
+	local shell = Instance.new("Frame")
+	shell.Name = "Shell"
+	shell.Size = UDim2.fromScale(1, 1)
+	shell.BackgroundColor3 = C.Pink
+	shell.ZIndex = 100
+	shell.Parent = container
+	UI.corner(shell, 26)
+	self.resultModal.shell = shell
+	
+	-- Shell stroke
+	local shellStroke = Instance.new("UIStroke")
+	shellStroke.Color = C.PinkDark
+	shellStroke.Thickness = 2
+	shellStroke.Transparency = 0.5
+	shellStroke.Parent = shell
+	self.resultModal.shellStroke = shellStroke
+	
+	-- Inner white card
+	local card = Instance.new("Frame")
+	card.Size = UDim2.new(1, -10, 1, -10)
+	card.Position = UDim2.new(0, 5, 0, 5)
+	card.BackgroundColor3 = C.White
+	card.ZIndex = 101
+	card.Parent = shell
+	UI.corner(card, 22)
+	
+	-- Emoji frame (CRITICAL FIX: IS_TINY_PHONE responsive sizing)
+	local emojiSize = IS_TINY_PHONE and 56 or 80
+	local emojiFrame = Instance.new("Frame")
+	emojiFrame.Size = UDim2.new(0, emojiSize, 0, emojiSize)
+	emojiFrame.AnchorPoint = Vector2.new(0.5, 0)
+	emojiFrame.Position = UDim2.new(0.5, 0, 0, IS_TINY_PHONE and 12 or 20)
+	emojiFrame.BackgroundColor3 = C.PinkPale
+	emojiFrame.ZIndex = 102
+	emojiFrame.Parent = card
+	UI.corner(emojiFrame, emojiSize/2)
+	self.resultModal.emojiFrame = emojiFrame
+	
+	-- Emoji label
+	local emojiLabel = Instance.new("TextLabel")
+	emojiLabel.Size = UDim2.fromScale(1, 1)
+	emojiLabel.BackgroundTransparency = 1
+	emojiLabel.Font = F.Body
+	emojiLabel.TextSize = IS_TINY_PHONE and 32 or 44
+	emojiLabel.Text = "💕"
+	emojiLabel.ZIndex = 103
+	emojiLabel.Parent = emojiFrame
+	self.resultModal.emojiLabel = emojiLabel
+	
+	-- Title (CRITICAL FIX: IS_TINY_PHONE responsive positioning)
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.Size = UDim2.new(1, -32, 0, IS_TINY_PHONE and 24 or 32)
+	titleLabel.AnchorPoint = Vector2.new(0.5, 0)
+	titleLabel.Position = UDim2.new(0.5, 0, 0, IS_TINY_PHONE and 72 or 108)
+	titleLabel.BackgroundTransparency = 1
+	titleLabel.Font = F.Title
+	titleLabel.TextSize = IS_TINY_PHONE and 17 or 22
+	titleLabel.TextColor3 = C.PinkDark
+	titleLabel.Text = "Interaction"
+	titleLabel.ZIndex = 102
+	titleLabel.Parent = card
+	self.resultModal.titleLabel = titleLabel
+	
+	-- Message
+	local messageLabel = Instance.new("TextLabel")
+	messageLabel.Size = UDim2.new(1, -32, 0, 70)
+	messageLabel.AnchorPoint = Vector2.new(0.5, 0)
+	messageLabel.Position = UDim2.new(0.5, 0, 0, 145)
+	messageLabel.BackgroundTransparency = 1
+	messageLabel.Font = F.Body
+	messageLabel.TextSize = 15
+	messageLabel.TextColor3 = C.Gray700
+	messageLabel.TextWrapped = true
+	messageLabel.Text = "Something happened..."
+	messageLabel.ZIndex = 102
+	messageLabel.Parent = card
+	self.resultModal.messageLabel = messageLabel
+	
+	-- Button shadow (CRITICAL FIX: Must be SIBLING of button, not child)
+	local btnShadow = Instance.new("Frame")
+	btnShadow.Name = "OkBtnShadow"
+	btnShadow.Size = UDim2.new(0.7, 4, 0, 56)
+	btnShadow.AnchorPoint = Vector2.new(0.5, 0)
+	btnShadow.Position = UDim2.new(0.5, 2, 0, 232)
+	btnShadow.BackgroundColor3 = C.PinkDark
+	btnShadow.BackgroundTransparency = 0.5
+	btnShadow.ZIndex = 102
+	btnShadow.Parent = card
+	UI.corner(btnShadow, 14)
+	self.resultModal.okBtnShadow = btnShadow
+	
+	-- OK Button
+	local okBtn = Instance.new("TextButton")
+	okBtn.Name = "OkBtn"
+	okBtn.Size = UDim2.new(0.7, 0, 0, 52)
+	okBtn.AnchorPoint = Vector2.new(0.5, 0)
+	okBtn.Position = UDim2.new(0.5, 0, 0, 230)
+	okBtn.BackgroundColor3 = C.Pink
+	okBtn.Font = F.Button
+	okBtn.TextSize = 17
+	okBtn.TextColor3 = C.White
+	okBtn.Text = "💕 Continue"
+	okBtn.AutoButtonColor = false
+	okBtn.ZIndex = 103
+	okBtn.Parent = card
+	UI.corner(okBtn, 14)
+	self.resultModal.okButton = okBtn
+	
+	-- Button hover (CRITICAL FIX: Also animate shadow)
+	okBtn.MouseEnter:Connect(function()
+		UI.tween(okBtn, TweenInfo.new(0.12, Enum.EasingStyle.Quad), {
+			Size = UDim2.new(0.72, 0, 0, 56),
+			BackgroundColor3 = shell.BackgroundColor3:Lerp(C.Black, 0.15)
+		})
+		UI.tween(btnShadow, TweenInfo.new(0.12), {
+			Size = UDim2.new(0.72, 4, 0, 60)
 		})
 	end)
-	self.resultModal.okButton.MouseLeave:Connect(function()
-		-- Reset to current shell color
-		local shellColor = self.resultModal.shell.BackgroundColor3
-		UI.tween(self.resultModal.okButton, TweenInfo.new(0.12), {
-			BackgroundColor3 = shellColor
+	okBtn.MouseLeave:Connect(function()
+		UI.tween(okBtn, TweenInfo.new(0.12), {
+			Size = UDim2.new(0.7, 0, 0, 52),
+			BackgroundColor3 = shell.BackgroundColor3
 		})
+		UI.tween(btnShadow, TweenInfo.new(0.12), {
+			Size = UDim2.new(0.7, 4, 0, 56)
+		})
+	end)
+	
+	-- Clean show/hide methods (matching ActivitiesScreen card popup style)
+	self.resultModal.show = function()
+		closeArea.Visible = true
+		closeArea.BackgroundTransparency = 1
+		container.Position = UDim2.new(0.5, 0, 0.5, 40)
+		container.Size = UDim2.new(0, IS_TINY_PHONE and 260 or 320, 0, IS_TINY_PHONE and 240 or 300)
+		
+		UI.tween(closeArea, TweenInfo.new(0.2), { BackgroundTransparency = 0.35 })
+		UI.tween(container, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(0, IS_TINY_PHONE and 280 or 340, 0, IS_TINY_PHONE and 260 or 320)
+		})
+	end
+	
+	self.resultModal.hide = function(callback)
+		UI.tween(closeArea, TweenInfo.new(0.15), { BackgroundTransparency = 1 })
+		UI.tween(container, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Position = UDim2.new(0.5, 0, 0.5, 25),
+			Size = UDim2.new(0, 320, 0, 300)
+		})
+		task.delay(0.15, function()
+			closeArea.Visible = false
+			if callback then callback() end
+		end)
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: When dismissing result card, don't try to switch tabs if screen is hidden
+	-- The screen closes BEFORE showing the card (like ActivitiesScreen combat flow)
+	-- Just hide the card - user can reopen RelationshipsScreen from main menu
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local function onDismiss()
+		-- Only try to switch tabs if the screen is still visible
+		if self.isVisible then
+			self:switchTab(self.currentTab)
+		end
+		-- Screen is already hidden - card dismissal just closes the card
+	end
+	
+	closeArea.MouseButton1Click:Connect(function()
+		self.resultModal.hide(onDismiss)
+	end)
+	okBtn.MouseButton1Click:Connect(function()
+		self.resultModal.hide(onDismiss)
 	end)
 end
 
@@ -1548,24 +3786,60 @@ function RelationshipsScreen:showResultModal(title, message, accentColor)
 		self:createResultModal()
 	end
 
-	-- Determine if this is a positive or negative result based on keywords
 	local isPositive = true
+	local isCrime = false  -- CRITICAL FIX: Track crime/caught scenarios for special handling
+	
 	if message then
 		local lowerMsg = message:lower()
-		if lowerMsg:find("fail") or lowerMsg:find("reject") or lowerMsg:find("refused") 
+		-- Standard negative keywords
+		if lowerMsg:find("fail") or lowerMsg:find("reject") or lowerMsg:find("refused")
 			or lowerMsg:find("angry") or lowerMsg:find("upset") or lowerMsg:find("worse")
 			or lowerMsg:find("error") or lowerMsg:find("broke up") or lowerMsg:find("ended") then
 			isPositive = false
 		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Detect eliminate/crime/caught scenarios
+		-- User bug: "IT SAYS A BLUE BORDER INSTEAD OF RED" when caught
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if lowerMsg:find("caught") or lowerMsg:find("prison") or lowerMsg:find("arrested")
+			or lowerMsg:find("jail") or lowerMsg:find("sentence") or lowerMsg:find("police")
+			or lowerMsg:find("detective") or lowerMsg:find("evidence") or lowerMsg:find("crime")
+			or lowerMsg:find("💀") or lowerMsg:find("☠️") or lowerMsg:find("🚔") or lowerMsg:find("⚖️")
+			or lowerMsg:find("⛓️") or lowerMsg:find("🔍") or lowerMsg:find("👮") then
+			isPositive = false
+			isCrime = true
+		end
+		
+		-- Also check for dark success (eliminate success is still negative/dark)
+		if lowerMsg:find("got away with it") or lowerMsg:find("dark secret") 
+			or lowerMsg:find("is gone") or lowerMsg:find("is no more")
+			or lowerMsg:find("has passed") or lowerMsg:find("departed") then
+			isPositive = false  -- Even success is dark for eliminate
+			isCrime = true
+		end
 	end
 
-	-- Set colors based on result type
-	local shellColor = accentColor or (isPositive and C.Green or C.Red)
-	local shellDark = isPositive and C.GreenDark or C.RedDark
-	local paleColor = isPositive and C.GreenPale or C.RedPale
+	-- CRITICAL FIX: Force RED colors for crime/eliminate scenarios
+	local shellColor, shellDark, paleColor
+	
+	if isCrime then
+		-- Crime/eliminate always uses RED/dark colors
+		shellColor = C.Red or Color3.fromRGB(239, 68, 68)
+		shellDark = C.RedDark or Color3.fromRGB(185, 28, 28)
+		paleColor = C.RedPale or Color3.fromRGB(254, 226, 226)
+	elseif isPositive then
+		shellColor = accentColor or C.Green or Color3.fromRGB(34, 197, 94)
+		shellDark = C.GreenDark or Color3.fromRGB(22, 163, 74)
+		paleColor = C.GreenPale or Color3.fromRGB(220, 252, 231)
+	else
+		shellColor = C.Red or Color3.fromRGB(239, 68, 68)
+		shellDark = C.RedDark or Color3.fromRGB(185, 28, 28)
+		paleColor = C.RedPale or Color3.fromRGB(254, 226, 226)
+	end
 
-	-- If accent color was provided, use it
-	if accentColor then
+	-- Override with custom accent color if provided and NOT a crime
+	if accentColor and not isCrime then
 		shellColor = accentColor
 		if accentColor == C.Pink then
 			shellDark = C.PinkDark
@@ -1576,49 +3850,225 @@ function RelationshipsScreen:showResultModal(title, message, accentColor)
 		elseif accentColor == C.Cyan then
 			shellDark = C.CyanDark
 			paleColor = C.CyanPale
+		elseif accentColor == C.Red then
+			shellDark = C.RedDark
+			paleColor = C.RedPale
 		end
 	end
 
-	-- Update modal appearance
-	self.resultModal.shell.BackgroundColor3 = shellColor
-	self.resultModal.shellStroke.Color = shellDark
+	self.resultModal.shell.BackgroundColor3      = shellColor
+	self.resultModal.shellStroke.Color           = shellDark
 	self.resultModal.emojiFrame.BackgroundColor3 = paleColor
-	self.resultModal.okButton.BackgroundColor3 = shellColor
+	self.resultModal.okButton.BackgroundColor3   = shellColor
 
-	-- Set emoji based on outcome
 	local emoji = isPositive and "💕" or "💔"
-	if title and title:find("Date") then emoji = isPositive and "❤️" or "💔" end
-	if title and title:find("Gift") then emoji = isPositive and "🎁" or "😔" end
-	if title and title:find("Talk") then emoji = isPositive and "💬" or "😶" end
-	if title and title:find("Hug") then emoji = isPositive and "🤗" or "😐" end
-	if title and title:find("Propose") then emoji = isPositive and "💍" or "💔" end
-	if title and title:find("Kiss") then emoji = isPositive and "💋" or "😳" end
-	if title and title:find("Meet") then emoji = isPositive and "👋" or "🤷" end
-	if title and title:find("Friend") then emoji = isPositive and "🤝" or "😞" end
-	if title and title:find("Fight") then emoji = "👊" end
-	if title and title:find("Insult") then emoji = "😤" end
+	if title and title:find("Date")      then emoji = isPositive and "❤️" or "💔" end
+	if title and title:find("Gift")      then emoji = isPositive and "🎁" or "😔" end
+	if title and title:find("Talk")      then emoji = isPositive and "💬" or "😶" end
+	if title and title:find("Hug")       then emoji = isPositive and "🤗" or "😐" end
+	if title and title:find("Propose")   then emoji = isPositive and "💍" or "💔" end
+	if title and title:find("Kiss")      then emoji = isPositive and "💋" or "😳" end
+	if title and title:find("Meet")      then emoji = isPositive and "👋" or "🤷" end
+	if title and title:find("Friend")    then emoji = isPositive and "🤝" or "😞" end
+	if title and title:find("Fight")     then emoji = "👊" end
+	if title and title:find("Insult")    then emoji = "😤" end
 	if title and title:find("Apologize") then emoji = isPositive and "🙏" or "😕" end
+	
+	-- CRITICAL FIX: Special emoji for crime/eliminate scenarios
+	if isCrime then
+		if message and message:lower():find("caught") then
+			emoji = "🚔"
+		elseif message and (message:lower():find("got away") or message:lower():find("success")) then
+			emoji = "💀"
+		else
+			emoji = "⚠️"
+		end
+	end
 
-	self.resultModal.emojiLabel.Text = emoji
-	self.resultModal.titleLabel.Text = title or "Interaction"
+	self.resultModal.emojiLabel.Text       = emoji
+	self.resultModal.titleLabel.Text       = title or "Interaction"
 	self.resultModal.titleLabel.TextColor3 = shellDark
-	self.resultModal.messageLabel.Text = message or "Something happened..."
+	self.resultModal.messageLabel.Text     = message or "Something happened..."
+	self.resultModal.okButton.Text         = isPositive and "💕 Continue" or (isCrime and "😰 Oh no..." or "😔 Okay...")
 
-	-- Show with premium animation
-	UI.showModal(self.resultModal)
+	-- Use custom show method if available
+	if self.resultModal.show then
+		self.resultModal.show()
+	elseif UI.showModal then
+		UI.showModal(self.resultModal)
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Add shake animation for negative/crime outcomes
+	-- User request: "ITS SUPPOSED SHAKE LIKE BAD"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if (not isPositive or isCrime) and self.resultModal.container then
+		local container = self.resultModal.container
+		local originalPos = container.Position
+		
+		-- Shake animation for bad outcomes
+		task.spawn(function()
+			for i = 1, 6 do
+				local offset = (i % 2 == 0) and 8 or -8
+				UI.tween(container, TweenInfo.new(0.05, Enum.EasingStyle.Quad), {
+					Position = UDim2.new(originalPos.X.Scale, originalPos.X.Offset + offset, originalPos.Y.Scale, originalPos.Y.Offset)
+				})
+				task.wait(0.05)
+			end
+			-- Return to original position
+			UI.tween(container, TweenInfo.new(0.05, Enum.EasingStyle.Quad), {
+				Position = originalPos
+			})
+		end)
+	end
 end
 
 function RelationshipsScreen:hideResultModal()
-	if not self.resultModal or not self.resultModal.overlay.Visible then return end
-	UI.hideModal(self.resultModal)
+	if not self.resultModal or not self.resultModal.overlay.Visible then
+		return
+	end
+	if self.resultModal.hide then
+		self.resultModal.hide()
+	elseif UI.hideModal then
+		UI.hideModal(self.resultModal)
+	end
 end
 
--- Core call into server for any interaction / meet action
--- actionId: string (e.g. "hug", "gift", "meet_someone")
--- relTypeOverride: "family" | "romance" | "friend" | "enemy" | nil
--- personOverride: relationship table or nil (for "meet" style actions)
--- cost: number (already checked client-side for afford)
-function RelationshipsScreen:doInteraction(actionId, relTypeOverride, personOverride, cost)
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Use LifeClient's proper event card system!
+-- This shows BitLife-style event cards using the same UI as main life events
+-- User feedback: "copy the LifeClient code how cards are created"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function RelationshipsScreen:showRelationshipChoiceEvent(actionId, person, relType, onChoiceSelected)
+	local activityData = ActivityChoices[actionId]
+	if not activityData then
+		-- No choices defined, just do the interaction directly
+		onChoiceSelected(nil)
+		return
+	end
+	
+	-- Check if we have the LifeClient event card callback
+	if not self.onShowEventCard then
+		-- Fallback: No event card callback, do interaction directly
+		log("WARNING: No onShowEventCard callback, doing interaction directly")
+		onChoiceSelected(nil)
+		return
+	end
+	
+	-- Build the event card data for LifeClient's showEvent system
+	local personName = person and person.name or "them"
+	local eventText = activityData.question .. "\n\nYou're spending time with " .. personName .. "."
+	
+	-- CRITICAL FIX: Get target's age for family sub-choice filtering
+	-- User bug: "How did I ask my 3 year old daughter for life advice"
+	local targetAge = (person and person.age) or 0
+	local currentRelType = self.currentInteractType or "family"
+	
+	-- Convert our choices to LifeClient's event choice format
+	-- CRITICAL FIX: Filter out inappropriate sub-choices based on target's age for family
+	local eventChoices = {}
+	local choiceIndex = 0
+	for i, choice in ipairs(activityData.choices) do
+		local shouldInclude = true
+		
+		-- For family relationships, filter sub-choices by target's minimum age
+		if currentRelType == "family" and choice.targetMinAge then
+			if targetAge < choice.targetMinAge then
+				shouldInclude = false
+			end
+		end
+		
+		if shouldInclude then
+			choiceIndex = choiceIndex + 1
+			table.insert(eventChoices, {
+				text = choice.text,
+				index = choiceIndex,
+				originalIndex = i,  -- Keep track of original index
+				-- Store the choice id so we can retrieve it in the callback
+				choiceId = choice.id,
+				effect = choice.effect,
+			})
+		end
+	end
+	
+	-- If all choices were filtered out, add a generic "Just spend time together" option
+	if #eventChoices == 0 then
+		table.insert(eventChoices, {
+			text = "✨ Spend time together",
+			index = 1,
+			choiceId = "generic",
+			effect = "+Relationship",
+		})
+	end
+	
+	-- Create the event card payload
+	local eventCard = {
+		id = "relationship_" .. actionId .. "_" .. math.random(10000),
+		title = activityData.emoji .. " " .. activityData.title,
+		emoji = activityData.emoji or "👥",
+		text = eventText,
+		question = "What will you do?",
+		choices = eventChoices,
+		category = "relationship",
+	}
+	
+	-- Hide interaction modal first
+	if self.interactOverlay and self.interactOverlay.Visible then
+		self:hideInteractionModal()
+	end
+	
+	-- Use LifeClient's showEvent to display the proper BitLife-style card!
+	self.onShowEventCard(eventCard, function(choiceIndex, choiceData)
+		-- User made a choice on the event card
+		local selectedChoiceId = nil
+		
+		-- Find the choiceId from the choice data
+		if choiceData and choiceData.choiceId then
+			selectedChoiceId = choiceData.choiceId
+		elseif choiceIndex and eventChoices[choiceIndex] then
+			selectedChoiceId = eventChoices[choiceIndex].choiceId
+		end
+		
+		log("Relationship event choice made:", choiceIndex, "choiceId:", selectedChoiceId)
+		
+		-- Call the callback with the selected sub-choice
+		onChoiceSelected(selectedChoiceId)
+	end)
+end
+
+-- INTERACTION CALL (wired to new backend shape) --------------------------------
+
+function RelationshipsScreen:doInteraction(actionId, relTypeOverride, personOverride, cost, subChoice)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: CLIENT-SIDE RATE LIMITING FOR INTERACTIONS
+	-- Prevent rapid clicking spam on relationship actions
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentTime = tick()
+	self._interactionRateLimits = self._interactionRateLimits or {
+		lastInteractionTime = 0,
+		lastActionKey = nil,
+	}
+	
+	-- Minimum 0.5 seconds between ANY interaction
+	local MIN_INTERACTION_INTERVAL = 0.5
+	local timeSinceLastInteraction = currentTime - (self._interactionRateLimits.lastInteractionTime or 0)
+	if timeSinceLastInteraction < MIN_INTERACTION_INTERVAL then
+		log("Rate limited - interaction clicking too fast")
+		return -- Silently ignore rapid clicks
+	end
+	
+	-- Minimum 2 seconds between SAME interaction on SAME target
+	local MIN_SAME_INTERACTION_INTERVAL = 2.0
+	local actionKey = (actionId or "") .. "_" .. (personOverride and personOverride.id or (self.currentInteractPerson and self.currentInteractPerson.id or ""))
+	if self._interactionRateLimits.lastActionKey == actionKey and timeSinceLastInteraction < MIN_SAME_INTERACTION_INTERVAL then
+		log("Rate limited - same interaction clicked too soon")
+		return
+	end
+	
+	-- Update rate limit state
+	self._interactionRateLimits.lastInteractionTime = currentTime
+	self._interactionRateLimits.lastActionKey = actionKey
+	
 	if not DoInteraction then
 		logWarn("DoInteraction Remote not found; cannot perform interaction")
 		self:showResultModal("Error", "Interaction system is not ready yet.")
@@ -1626,29 +4076,56 @@ function RelationshipsScreen:doInteraction(actionId, relTypeOverride, personOver
 	end
 
 	local relType = relTypeOverride or self.currentInteractType or "family"
-	local person = personOverride or self.currentInteractPerson
+	
+	-- CRITICAL FIX: Handle personOverride properly
+	-- - If personOverride is nil, use self.currentInteractPerson (existing behavior)
+	-- - If personOverride is an empty table {}, it means "create new person, no target"
+	-- - If personOverride is a real person table, use that person
+	local person
+	if personOverride == nil then
+		person = self.currentInteractPerson
+	elseif type(personOverride) == "table" and personOverride.id then
+		person = personOverride
+	else
+		-- Empty table {} or invalid value = no specific target (for meet_someone/make_friend)
+		person = nil
+	end
 
-	-- Build payload for server – adjust to match your LifeRemotes backend
 	local payload = {
-		actionId = actionId,
-		relationshipType = relType,
-		targetId = person and person.id or nil,
-		cost = cost or 0,
+		actionId              = actionId,
+		relationshipType      = relType,                     -- "family","romance","friend","enemy"
+		targetId              = person and person.id or nil, -- may be nil for meet_someone / make_friend
+		cost                  = cost or 0,
+		targetName            = person and person.name or nil,
+		targetRole            = person and person.role or nil,
+		relationshipStrength  = person and person.relationship or nil,
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL: Pass the sub-choice (what activity they picked) to server!
+		-- e.g., "movie", "games", "coffee" for hangout
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		subChoice             = subChoice,
 	}
 
 	log("Firing DoInteraction:", actionId, "Type:", relType, "Target:", payload.targetId, "Cost:", payload.cost)
 
-	-- Close the interaction modal so result feels snappy
+	-- Close interaction modal for snappy feel
 	if self.interactOverlay and self.interactOverlay.Visible then
 		self:hideInteractionModal()
 	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: CLOSE THE SCREEN with animation before showing result card!
+	-- User feedback: "ActivitiesScreen closes nicely and pops card, Relationships doesn't"
+	-- This makes the experience match ActivitiesScreen combat/minigame flow
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if self.isVisible then
+		self:hide()
+	end
 
-	-- Optimistic "processing" feel could be added if you want
 	local ok, result = pcall(function()
 		if DoInteraction:IsA("RemoteFunction") then
 			return DoInteraction:InvokeServer(payload)
 		else
-			-- RemoteEvent: fire and expect server to update life state via LifeStateUpdated remote, etc.
 			DoInteraction:FireServer(payload)
 			return nil
 		end
@@ -1657,34 +4134,175 @@ function RelationshipsScreen:doInteraction(actionId, relTypeOverride, personOver
 	if not ok then
 		logWarn("DoInteraction failed:", result)
 		self:showResultModal("Error", "Something went wrong while performing that action.")
+		self:updateInfoBar()
+		if self.isVisible then
+			self:switchTab(self.currentTab)
+		end
 		return
 	end
 
-	-- Result contract is flexible; this handles common patterns:
-	-- result = { success = true/false, title = "...", message = "...", state = {...} }
+	-- New backend: result is usually { success, message, state?/lifeState?/newState? }
+	local newState
+	local message
+	local successFlag
+
 	if type(result) == "table" then
-		if result.state or result.newState then
-			self:updateState(result.state or result.newState)
+		newState    = result.state or result.newState or result.lifeState or result.updatedState
+		message     = result.message or result.msg or result.error or result.description
+		successFlag = result.success
+
+		if newState then
+			self:updateState(newState)
 		end
 
-		local title = result.title
-		if not title then
-			if person and person.name then
-				title = actionId:gsub("^%l", string.upper) .. " with " .. person.name
-			else
-				title = "Interaction"
+		-- CRITICAL FIX: Update info bar BEFORE showing result so stats refresh
+		self:updateInfoBar()
+
+		if message then
+			local title = getActionDisplayName(actionId, relType)
+			
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Use LifeClient's event card for results!
+			-- User feedback: "it's using custom result not same as LifeClient"
+			-- Show proper BitLife-style result card via LifeClient's showEvent
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			task.delay(0.15, function()
+				self:showRelationshipResultCard(actionId, title, message, successFlag, relType, person)
+			end)
+		else
+			-- No message = just refresh the tab
+			if self.isVisible then
+				self:switchTab(self.currentTab)
 			end
 		end
-
-		local msg = result.message or result.resultText or "Interaction complete."
-		self:showResultModal(title, msg)
 	else
-		-- No structured result – just refresh UI from whatever state you already have
+		-- No result table, just refresh
 		self:updateInfoBar()
+		if self.isVisible then
+			self:switchTab(self.currentTab)
+		end
 	end
 end
 
--- Public API: show / hide / toggle whole Relationships screen
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Show relationship result using LifeClient's proper event card!
+-- User feedback: "use same resultCard as LifeClient when picking a choice"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function RelationshipsScreen:showRelationshipResultCard(actionId, title, message, success, relType, person)
+	-- Check if we have the LifeClient event card callback
+	if not self.onShowEventCard then
+		-- Fallback to old modal if no callback
+		log("WARNING: No onShowEventCard callback, using fallback modal")
+		local accent = getAccentForType(relType)
+		self:showResultModal(title, message, accent)
+		return
+	end
+	
+	-- Get emoji for the action
+	local actionData = ActivityChoices[actionId]
+	local emoji = "💕"
+	if actionData then
+		emoji = actionData.emoji or "💕"
+	elseif relType == "family" then
+		emoji = "👨‍👩‍👧"
+	elseif relType == "friend" then
+		emoji = "👥"
+	elseif relType == "romance" then
+		emoji = "❤️"
+	elseif relType == "enemy" then
+		emoji = "😠"
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Detect negative/crime outcomes for proper shake/red effects!
+	-- User bug: "IT SAYS A BLUE BORDER INSTEAD OF RED... ITS SUPPOSED SHAKE LIKE BAD"
+	-- LifeClient checks: wasSuccess, wasCaught, isNegative, health, happiness, money
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isNegative = not success
+	local wasCaught = false
+	local healthDelta = 0
+	local happinessDelta = 0
+	
+	-- Check message for crime/caught indicators
+	if message then
+		local lowerMsg = message:lower()
+		
+		-- Detect caught/arrested scenarios
+		if lowerMsg:find("caught") or lowerMsg:find("arrested") or lowerMsg:find("prison")
+			or lowerMsg:find("jail") or lowerMsg:find("sentence") or lowerMsg:find("police")
+			or lowerMsg:find("detective") or lowerMsg:find("🚔") or lowerMsg:find("👮")
+			or lowerMsg:find("⚖️") or lowerMsg:find("⛓️") then
+			wasCaught = true
+			isNegative = true
+			healthDelta = -20  -- Simulate health loss for shake
+			happinessDelta = -50
+			emoji = "🚔"
+		end
+		
+		-- Detect eliminate success (still dark/negative feel)
+		if lowerMsg:find("got away with it") or lowerMsg:find("dark secret") 
+			or lowerMsg:find("is gone") or lowerMsg:find("is no more")
+			or lowerMsg:find("has passed") or lowerMsg:find("💀") or lowerMsg:find("☠️") then
+			isNegative = true
+			healthDelta = -5  -- Small shake for dark success
+			happinessDelta = -15
+			emoji = "💀"
+		end
+		
+		-- Detect general failures
+		if lowerMsg:find("fail") or lowerMsg:find("reject") or lowerMsg:find("refused")
+			or lowerMsg:find("angry") or lowerMsg:find("upset") or lowerMsg:find("💔") then
+			isNegative = true
+			happinessDelta = -10
+		end
+		
+		-- Fight outcomes
+		if actionId == "fight" or lowerMsg:find("fight") or lowerMsg:find("punch") or lowerMsg:find("brawl") then
+			healthDelta = math.min(healthDelta, -5)
+		end
+	end
+	
+	-- Special emoji for eliminate action
+	if actionId == "eliminate" then
+		if wasCaught then
+			emoji = "🚔"
+		else
+			emoji = "💀"
+		end
+	end
+	
+	-- Build result event card with proper flags for LifeClient shake/flash
+	local eventCard = {
+		id = "relationship_result_" .. actionId .. "_" .. math.random(10000),
+		title = emoji .. " " .. title,
+		emoji = wasCaught and "🚔" or (isNegative and "😰" or "✅"),
+		text = message,
+		body = message, -- LifeClient also checks 'body' for keywords
+		question = wasCaught and "Oh no..." or (success and "Nice!" or "What now?"),
+		choices = {
+			{ text = wasCaught and "😰 Oh no..." or (success and "👍 Okay!" or "😔 Oh well..."), index = 1 },
+		},
+		category = "relationship_result",
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL: These flags tell LifeClient to shake/flash RED!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		wasSuccess = success and not wasCaught,
+		wasCaught = wasCaught,
+		isNegative = isNegative,
+		health = healthDelta,      -- Negative health triggers shake
+		happiness = happinessDelta, -- Large negative happiness triggers shake
+	}
+	
+	-- Show via LifeClient's event card system!
+	self.onShowEventCard(eventCard, function(choiceIndex, choiceData)
+		-- Result acknowledged, nothing more to do
+		log("Relationship result acknowledged")
+	end)
+end
+
+-- PUBLIC API -------------------------------------------------------------------
+
 function RelationshipsScreen:show(tabId)
 	if self.isVisible then return end
 	self.isVisible = true
@@ -1693,9 +4311,13 @@ function RelationshipsScreen:show(tabId)
 		pcall(self.showBlur)
 	end
 
-	self.overlay.Visible = true
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #1: Add slide-in animation matching OccupationScreen
+	-- User feedback: "RelationshipsScreen just opens right up instantly"
+	-- All other screens are animated nicely - this one needs to match!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	UI.slideInScreen(self.overlay, "right")
 
-	-- Make sure chips + tab content are up to date
 	self:updateInfoBar()
 	if tabId then
 		self:switchTab(tabId)
@@ -1712,15 +4334,18 @@ function RelationshipsScreen:hide()
 		pcall(self.hideBlur)
 	end
 
-	self.overlay.Visible = false
-
-	-- Also hide any open modals
-	if self.interactOverlay then
-		self.interactOverlay.Visible = false
-	end
-	if self.resultOverlay then
-		self.resultOverlay.Visible = false
-	end
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #2: Add slide-out animation matching OccupationScreen
+	-- Smooth exit animation for consistency with other screens
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	UI.slideOutScreen(self.overlay, "right", function()
+		if self.interactOverlay then
+			self.interactOverlay.Visible = false
+		end
+		if self.resultModal and self.resultModal.overlay then
+			self.resultModal.overlay.Visible = false
+		end
+	end)
 end
 
 function RelationshipsScreen:toggle()

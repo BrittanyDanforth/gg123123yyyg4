@@ -1,0 +1,1434 @@
+-- ProgressScreen.lua
+-- Premium BitLife-style Progress & Awards screen
+-- Tracks awards, past lives, leaderboards, and give up
+
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+
+local UI = require(ReplicatedStorage:WaitForChild("UIComponents"))
+local C = UI.Colors or {}
+local F = UI.Fonts or {}
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- FONT SAFETY
+-- ═══════════════════════════════════════════════════════════════════════════════
+local DEFAULT_FONT = Enum.Font.SourceSans
+
+F = {}
+local function tryFont(...)
+	local fonts = {...}
+	for _, fontName in ipairs(fonts) do
+		local success, font = pcall(function()
+			return Enum.Font[fontName]
+		end)
+		if success and font then
+			return font
+		end
+	end
+	return DEFAULT_FONT
+end
+
+F.Title  = tryFont("GothamBold", "GothamBlack", "SourceSansBold", "SourceSans")
+F.Body   = tryFont("Gotham", "GothamMedium", "SourceSans")
+F.Medium = tryFont("GothamMedium", "Gotham", "SourceSans")
+F.Button = tryFont("GothamBold", "GothamSemibold", "SourceSansBold", "SourceSans")
+F.Bold   = tryFont("GothamBold", "GothamBlack", "SourceSansBold", "SourceSans")
+
+for key, value in pairs(F) do
+	if not value or type(value) ~= "userdata" then
+		F[key] = DEFAULT_FONT
+	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- COLOR SAFETY
+-- ═══════════════════════════════════════════════════════════════════════════════
+C.Amber      = C.Amber      or Color3.fromRGB(245, 158, 11)
+C.AmberDark  = C.AmberDark  or Color3.fromRGB(217, 119, 6)
+C.AmberPale  = C.AmberPale  or Color3.fromRGB(254, 243, 199)
+C.Gold       = C.Gold       or Color3.fromRGB(251, 191, 36)
+C.Green      = C.Green      or Color3.fromRGB(34, 197, 94)
+C.GreenDark  = C.GreenDark  or Color3.fromRGB(22, 163, 74)
+C.GreenPale  = C.GreenPale  or Color3.fromRGB(220, 252, 231)
+C.Blue       = C.Blue       or Color3.fromRGB(59, 130, 246)
+C.BlueDark   = C.BlueDark   or Color3.fromRGB(29, 78, 216)
+C.BluePale   = C.BluePale   or Color3.fromRGB(219, 234, 254)
+C.Red        = C.Red        or Color3.fromRGB(239, 68, 68)
+C.RedDark    = C.RedDark    or Color3.fromRGB(185, 28, 28)
+C.RedPale    = C.RedPale    or Color3.fromRGB(254, 226, 226)
+C.Purple     = C.Purple     or Color3.fromRGB(139, 92, 246)
+C.PurpleDark = C.PurpleDark or Color3.fromRGB(109, 40, 217)
+C.White      = C.White      or Color3.fromRGB(255, 255, 255)
+C.Black      = C.Black      or Color3.fromRGB(0, 0, 0)
+C.Gray50     = C.Gray50     or Color3.fromRGB(249, 250, 251)
+C.Gray100    = C.Gray100    or Color3.fromRGB(243, 244, 246)
+C.Gray200    = C.Gray200    or Color3.fromRGB(229, 231, 235)
+C.Gray300    = C.Gray300    or Color3.fromRGB(209, 213, 219)
+C.Gray400    = C.Gray400    or Color3.fromRGB(156, 163, 175)
+C.Gray500    = C.Gray500    or Color3.fromRGB(107, 114, 128)
+C.Gray600    = C.Gray600    or Color3.fromRGB(75, 85, 99)
+C.Gray700    = C.Gray700    or Color3.fromRGB(55, 65, 81)
+C.Gray800    = C.Gray800    or Color3.fromRGB(31, 41, 55)
+C.Gray900    = C.Gray900    or Color3.fromRGB(17, 24, 39)
+C.Bg         = C.Bg         or Color3.fromRGB(246, 248, 252)
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- MOBILE RESPONSIVE SYSTEM
+-- ═══════════════════════════════════════════════════════════════════════════════
+local UserInputService = game:GetService("UserInputService")
+local Camera = workspace.CurrentCamera
+
+local IS_MOBILE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local IS_TABLET = IS_MOBILE and (Camera.ViewportSize.X >= 768 or Camera.ViewportSize.Y >= 768)
+local IS_SMALL_PHONE = IS_MOBILE and not IS_TABLET and (Camera.ViewportSize.X < 400 or Camera.ViewportSize.Y < 700)
+local IS_TINY_PHONE = IS_MOBILE and not IS_TABLET and (Camera.ViewportSize.X <= 380 or Camera.ViewportSize.Y <= 680)
+local ViewportSize = Camera.ViewportSize
+
+local function getScale()
+	local minDim = math.min(ViewportSize.X, ViewportSize.Y)
+	if minDim < 350 then return 0.55 end
+	if minDim < 380 then return 0.65 end
+	if minDim < 400 then return 0.72 end
+	if minDim < 500 then return 0.85 end
+	if minDim < 768 then return 0.95 end
+	return 1.0
+end
+
+local function px(baseValue) return math.floor(baseValue * getScale()) end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- MONEY FORMATTING
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function formatMoney(amount)
+	if not amount then return "$0" end
+	amount = math.floor(amount)
+	if amount >= 1000000000 then
+		return string.format("$%.1fB", amount / 1000000000)
+	elseif amount >= 1000000 then
+		return string.format("$%.1fM", amount / 1000000)
+	elseif amount >= 1000 then
+		return string.format("$%.1fK", amount / 1000)
+	else
+		return "$" .. tostring(amount)
+	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- PROGRESS SCREEN MODULE
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+local ProgressScreen = {}
+ProgressScreen.__index = ProgressScreen
+
+-- Award definitions
+local AWARDS = {
+	{ id = "first_life", icon = "👶", name = "First Life", desc = "Start your first life", check = function(state) return true end },
+	{ id = "centenarian", icon = "💯", name = "Centenarian", desc = "Live to 100 years old", check = function(state) return state and (state.Age or 0) >= 100 end },
+	{ id = "millionaire", icon = "💰", name = "Millionaire", desc = "Have $1,000,000+", check = function(state) return state and (state.Money or 0) >= 1000000 end },
+	{ id = "billionaire", icon = "🤑", name = "Billionaire", desc = "Have $1,000,000,000+", check = function(state) return state and (state.Money or 0) >= 1000000000 end },
+	{ id = "perfect_stats", icon = "⭐", name = "Perfect Life", desc = "Max all stats (100)", check = function(state) 
+		if not state then return false end
+		return (state.Happiness or 0) >= 100 and (state.Health or 0) >= 100 and (state.Smarts or 0) >= 100 and (state.Looks or 0) >= 100
+	end },
+	{ id = "famous", icon = "🌟", name = "Famous", desc = "Reach 100 Fame", check = function(state) return state and (state.Fame or 0) >= 100 end },
+	{ id = "married", icon = "💒", name = "Married", desc = "Get married", check = function(state) return state and state.Flags and state.Flags.married end },
+	{ id = "royalty", icon = "👑", name = "Royal Blood", desc = "Become royalty", check = function(state) return state and state.Flags and (state.Flags.is_royalty or state.Flags.royal_birth) end },
+	{ id = "mafia_boss", icon = "🔫", name = "Crime Boss", desc = "Become a mafia boss", check = function(state) return state and state.MobState and state.MobState.rank == "Boss" end },
+	-- CRITICAL FIX: Check multiple athlete flags, not just signed_athlete!
+	{ id = "athlete", icon = "🏅", name = "Pro Athlete", desc = "Become a professional athlete", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.signed_athlete or state.Flags.pro_athlete or state.Flags.professional_athlete or 
+			state.Flags.nfl_player or state.Flags.nba_player or state.Flags.nfl_drafted or state.Flags.nba_drafted
+	end },
+	{ id = "actor", icon = "🎬", name = "Movie Star", desc = "Win an Oscar", check = function(state) return state and state.Flags and state.Flags.oscar_winner end },
+	{ id = "musician", icon = "🎵", name = "Music Legend", desc = "Win a Grammy", check = function(state) return state and state.Flags and state.Flags.grammy_winner end },
+	-- Military & War achievements
+	{ id = "veteran", icon = "🎖️", name = "Veteran", desc = "Serve in the military", check = function(state) return state and state.Flags and (state.Flags.veteran or state.Flags.combat_veteran) end },
+	{ id = "war_hero", icon = "🇺🇸", name = "War Hero", desc = "Become a decorated war hero", check = function(state) return state and state.Flags and state.Flags.war_hero end },
+	{ id = "medal_of_honor", icon = "🏅", name = "Medal of Honor", desc = "Receive the Medal of Honor", check = function(state) return state and state.Flags and state.Flags.medal_of_honor end },
+	{ id = "fought_in_war", icon = "⚔️", name = "Fought in War", desc = "Deploy to an active warzone", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.war_veteran or state.Flags.at_war or state.Flags.combat_deployed or state.Flags.saw_combat
+	end },
+	{ id = "special_forces", icon = "🎯", name = "Special Forces", desc = "Join elite special operations", check = function(state) return state and state.Flags and state.Flags.special_forces end },
+	{ id = "military_pilot", icon = "✈️", name = "Military Pilot", desc = "Fly for the armed forces", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.pilot and (state.Flags.is_military or state.Flags.military_service or state.Flags.air_force_veteran)
+	end },
+	{ id = "survived_combat", icon = "💜", name = "Purple Heart", desc = "Wounded in action", check = function(state) return state and state.Flags and state.Flags.wounded_in_action end },
+	{ id = "military_officer", icon = "🎖️", name = "Military Officer", desc = "Earn a commission", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.commissioned or state.Flags.military_officer or state.Flags.officer_candidate
+	end },
+	{ id = "military_retired", icon = "🪖", name = "Military Retiree", desc = "Complete military career", check = function(state) return state and state.Flags and state.Flags.military_retired end },
+	-- Double Life achievements
+	{ id = "double_life", icon = "🎭", name = "Double Life", desc = "Live a secret second life", check = function(state) return state and state.Flags and state.Flags.has_secret_identity end },
+	{ id = "secret_agent", icon = "🕵️", name = "Secret Agent", desc = "Work in the shadows", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.underground_informant or state.Flags.corporate_spy or state.Flags.intelligence_agent
+	end },
+	{ id = "vigilante", icon = "🦇", name = "Vigilante", desc = "Take justice into your own hands", check = function(state) return state and state.Flags and state.Flags.vigilante end },
+	{ id = "exposed", icon = "📰", name = "Exposed!", desc = "Have your secret life revealed", check = function(state) return state and state.Flags and state.Flags.double_life_exposed end },
+	{ id = "master_of_secrets", icon = "🔮", name = "Master of Secrets", desc = "Complete 10+ secret missions", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.has_secret_identity and (state.Flags.missions_completed or 0) >= 10
+	end },
+	-- Royalty-specific achievements
+	{ id = "coronated", icon = "👑", name = "Coronated", desc = "Be crowned as monarch", check = function(state) return state and state.Flags and state.Flags.coronation_complete end },
+	{ id = "royal_scandal", icon = "📸", name = "Scandalous Royal", desc = "Cause 5+ royal scandals", check = function(state) 
+		if not state or not state.RoyaltyState then return false end
+		return (state.RoyaltyState.scandals or 0) >= 5
+	end },
+	{ id = "beloved_monarch", icon = "❤️", name = "Beloved Monarch", desc = "Reach 90+ royal popularity", check = function(state) 
+		if not state or not state.RoyaltyState then return false end
+		return (state.RoyaltyState.popularity or 0) >= 90
+	end },
+	{ id = "royal_military", icon = "⚔️👑", name = "Royal Soldier", desc = "Serve in military as royalty", check = function(state) 
+		if not state or not state.Flags then return false end
+		return (state.Flags.is_royalty or state.Flags.born_royal) and state.Flags.military_service
+	end },
+	-- Crime achievements
+	{ id = "killer", icon = "🔪", name = "Killer", desc = "Take someone's life", check = function(state) return state and state.Flags and (state.Flags.murderer or state.Flags.killed_someone) end },
+	{ id = "prison_survivor", icon = "🔗", name = "Prison Survivor", desc = "Survive prison time", check = function(state) return state and state.Flags and state.Flags.did_prison_time end },
+	{ id = "escaped_justice", icon = "😈", name = "Escaped Justice", desc = "Get away with murder", check = function(state) return state and state.Flags and state.Flags.got_away_with_murder end },
+	{ id = "crime_empire", icon = "💎", name = "Crime Empire", desc = "Build a criminal empire", check = function(state) return state and state.Flags and state.Flags.crime_boss end },
+	-- Sports achievements
+	{ id = "nba_champion", icon = "🏀", name = "NBA Champion", desc = "Win an NBA Championship", check = function(state) return state and state.Flags and state.Flags.nba_champion end },
+	{ id = "nfl_champion", icon = "🏈", name = "Super Bowl Champion", desc = "Win a Super Bowl", check = function(state) return state and state.Flags and state.Flags.super_bowl_champion end },
+	{ id = "nba_mvp", icon = "🏀⭐", name = "NBA MVP", desc = "Win NBA MVP Award", check = function(state) return state and state.Flags and state.Flags.nba_mvp end },
+	{ id = "nfl_mvp", icon = "🏈⭐", name = "NFL MVP", desc = "Win NFL MVP Award", check = function(state) return state and state.Flags and state.Flags.nfl_mvp end },
+	{ id = "heisman", icon = "🏆", name = "Heisman Winner", desc = "Win the Heisman Trophy", check = function(state) return state and state.Flags and state.Flags.heisman_winner end },
+}
+
+print("[ProgressScreen] About to define .new function")
+
+function ProgressScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc, playerState)
+	print("[ProgressScreen] .new function called")
+	local self = setmetatable({}, ProgressScreen)
+	self.screenGui = screenGui
+	self.playerState = playerState or {}
+	self.showBlur = showBlurFunc
+	self.hideBlur = hideBlurFunc
+	self.isVisible = false
+	self.currentTab = "awards"
+	self.pastLivesCards = {}
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #LEADERBOARD-DEBOUNCE: Add debounce for leaderboard fetching
+	-- User complaint: "WHEN I SPAM SWITCH TABS IT ATTEMPTS LOAD LIKE 5 OF THEM"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	self._leaderboardDebounce = 0 -- Timestamp of last fetch
+	self._leaderboardFetching = false -- Flag to prevent concurrent fetches
+	self._debounceDelay = 1.5 -- Minimum seconds between fetches
+	self:createUI()
+	return self
+end
+
+function ProgressScreen:getState()
+	return self.playerState or {}
+end
+
+function ProgressScreen:updateState(newState)
+	self.playerState = newState or self.playerState
+	if self.isVisible then
+		self:switchTab(self.currentTab)
+	end
+end
+
+-- Get GiveUp remote at runtime (not at init)
+function ProgressScreen:getGiveUpRemote()
+	local remotesFolder = ReplicatedStorage:FindFirstChild("LifeRemotes")
+	if remotesFolder then
+		return remotesFolder:FindFirstChild("GiveUp")
+	end
+	return nil
+end
+
+function ProgressScreen:createUI()
+	-- Main overlay
+	self.overlay = Instance.new("Frame")
+	self.overlay.Name = "ProgressScreenOverlay"
+	self.overlay.Size = UDim2.fromScale(1, 1)
+	self.overlay.BackgroundColor3 = C.Bg
+	self.overlay.Visible = false
+	self.overlay.ZIndex = 80
+	self.overlay.Parent = self.screenGui
+	
+	self:createHeader()
+	self:createTabBar()
+	self:createContentContainer()
+	self:buildAwardsTab()
+	-- CRITICAL FIX: Removed buildPastLivesTab() as user requested removal of Lives tab!
+	self:buildLeaderboardsTab()
+	self:buildGiveUpTab()
+end
+
+function ProgressScreen:createHeader()
+	local headerHeight = IS_TINY_PHONE and 50 or (IS_SMALL_PHONE and 56 or px(65))
+	
+	self.header = Instance.new("Frame")
+	self.header.Name = "Header"
+	self.header.Size = UDim2.new(1, 0, 0, headerHeight)
+	self.header.BackgroundColor3 = C.Amber
+	self.header.ZIndex = 81
+	self.header.Parent = self.overlay
+	
+	local headerGrad = Instance.new("UIGradient")
+	headerGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, C.Amber),
+		ColorSequenceKeypoint.new(1, C.AmberDark),
+	})
+	headerGrad.Rotation = 90
+	headerGrad.Parent = self.header
+	
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, -100, 1, 0)
+	title.Position = UDim2.new(0, 16, 0, 0)
+	title.BackgroundTransparency = 1
+	title.Font = F.Bold
+	title.TextSize = IS_TINY_PHONE and 18 or 22
+	title.TextColor3 = C.White
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.Text = "🏆 Progress"
+	title.ZIndex = 82
+	title.Parent = self.header
+	
+	local closeBtn = Instance.new("TextButton")
+	closeBtn.Size = UDim2.new(0, IS_TINY_PHONE and 36 or 44, 0, IS_TINY_PHONE and 36 or 44)
+	closeBtn.Position = UDim2.new(1, IS_TINY_PHONE and -42 or -52, 0.5, 0)
+	closeBtn.AnchorPoint = Vector2.new(0, 0.5)
+	closeBtn.BackgroundColor3 = C.White
+	closeBtn.BackgroundTransparency = 0.15
+	closeBtn.Font = F.Bold
+	closeBtn.TextSize = IS_TINY_PHONE and 18 or 22
+	closeBtn.TextColor3 = C.Amber
+	closeBtn.Text = "X"
+	closeBtn.AutoButtonColor = false
+	closeBtn.ZIndex = 82
+	closeBtn.Parent = self.header
+	UI.corner(closeBtn, IS_TINY_PHONE and 18 or 22)
+	
+	closeBtn.MouseButton1Click:Connect(function()
+		self:hide()
+	end)
+end
+
+function ProgressScreen:createTabBar()
+	local headerHeight = IS_TINY_PHONE and 50 or (IS_SMALL_PHONE and 56 or px(65))
+	local tabBarHeight = IS_TINY_PHONE and 50 or 60
+	
+	self.tabBar = Instance.new("Frame")
+	self.tabBar.Name = "TabBar"
+	self.tabBar.Size = UDim2.new(1, 0, 0, tabBarHeight)
+	self.tabBar.Position = UDim2.new(0, 0, 0, headerHeight)
+	self.tabBar.BackgroundColor3 = C.White
+	self.tabBar.ZIndex = 81
+	self.tabBar.Parent = self.overlay
+	
+	-- Use grid layout for even distribution
+	local tabGrid = Instance.new("UIGridLayout")
+	tabGrid.CellSize = UDim2.new(0.25, -4, 1, -8)
+	tabGrid.CellPadding = UDim2.new(0, 4, 0, 0)
+	tabGrid.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	tabGrid.VerticalAlignment = Enum.VerticalAlignment.Center
+	tabGrid.Parent = self.tabBar
+	
+	local tabPad = Instance.new("UIPadding")
+	tabPad.PaddingLeft = UDim.new(0, 6)
+	tabPad.PaddingRight = UDim.new(0, 6)
+	tabPad.PaddingTop = UDim.new(0, 4)
+	tabPad.PaddingBottom = UDim.new(0, 4)
+	tabPad.Parent = self.tabBar
+	
+	self.tabButtons = {}
+	
+	-- CRITICAL FIX: Removed "pastlives" tab as requested by user!
+	local tabs = {
+		{ id = "awards", name = "Awards", icon = "🏆", color = C.Amber },
+		{ id = "leaderboards", name = "Leaderboard", icon = "🏅", color = C.Green },
+		{ id = "giveup", name = "Give Up", icon = "☠️", color = C.Red },
+	}
+	
+	for i, tab in ipairs(tabs) do
+		local tabBtn = Instance.new("TextButton")
+		tabBtn.Name = "Tab_" .. tab.id
+		tabBtn.BackgroundColor3 = i == 1 and tab.color or C.Gray100
+		tabBtn.Font = F.Bold
+		tabBtn.TextSize = IS_TINY_PHONE and 10 or 12
+		tabBtn.TextColor3 = i == 1 and C.White or C.Gray600
+		tabBtn.Text = tab.icon .. " " .. tab.name
+		tabBtn.AutoButtonColor = false
+		tabBtn.LayoutOrder = i
+		tabBtn.ZIndex = 82
+		tabBtn.Parent = self.tabBar
+		UI.corner(tabBtn, 8)
+		
+		self.tabButtons[tab.id] = { btn = tabBtn, color = tab.color }
+		
+		tabBtn.MouseButton1Click:Connect(function()
+			self:switchTab(tab.id)
+		end)
+	end
+end
+
+function ProgressScreen:createContentContainer()
+	local headerHeight = IS_TINY_PHONE and 50 or (IS_SMALL_PHONE and 56 or px(65))
+	local tabBarHeight = IS_TINY_PHONE and 50 or 60
+	local topOffset = headerHeight + tabBarHeight
+	
+	self.contentContainer = Instance.new("Frame")
+	self.contentContainer.Name = "ContentContainer"
+	self.contentContainer.Size = UDim2.new(1, 0, 1, -topOffset)
+	self.contentContainer.Position = UDim2.new(0, 0, 0, topOffset)
+	self.contentContainer.BackgroundColor3 = C.Bg
+	self.contentContainer.ZIndex = 80
+	self.contentContainer.Parent = self.overlay
+	
+	self.tabContents = {}
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- AWARDS TAB
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ProgressScreen:buildAwardsTab()
+	local container = Instance.new("ScrollingFrame")
+	container.Name = "AwardsContent"
+	container.Size = UDim2.fromScale(1, 1)
+	container.BackgroundTransparency = 1
+	container.ScrollBarThickness = 6
+	container.ScrollBarImageColor3 = C.Gray300
+	container.CanvasSize = UDim2.new(0, 0, 0, #AWARDS * 75 + 30)
+	container.Visible = true
+	container.ZIndex = 81
+	container.Parent = self.contentContainer
+	
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 8)
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.Parent = container
+	
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0, 10)
+	pad.PaddingLeft = UDim.new(0, 10)
+	pad.PaddingRight = UDim.new(0, 10)
+	pad.PaddingBottom = UDim.new(0, 10)
+	pad.Parent = container
+	
+	self.awardItems = {}
+	
+	for i, award in ipairs(AWARDS) do
+		local card = Instance.new("Frame")
+		card.Name = "Award_" .. award.id
+		card.Size = UDim2.new(1, -10, 0, 65)
+		card.BackgroundColor3 = C.White
+		card.LayoutOrder = i
+		card.ZIndex = 82
+		card.Parent = container
+		UI.corner(card, 12)
+		
+		local iconCircle = Instance.new("Frame")
+		iconCircle.Size = UDim2.new(0, 45, 0, 45)
+		iconCircle.Position = UDim2.new(0, 10, 0.5, 0)
+		iconCircle.AnchorPoint = Vector2.new(0, 0.5)
+		iconCircle.BackgroundColor3 = C.Gray100
+		iconCircle.ZIndex = 83
+		iconCircle.Parent = card
+		UI.corner(iconCircle, 22)
+		
+		local icon = Instance.new("TextLabel")
+		icon.Size = UDim2.fromScale(1, 1)
+		icon.BackgroundTransparency = 1
+		icon.Font = F.Body
+		icon.TextSize = 22
+		icon.Text = "🔒"
+		icon.ZIndex = 84
+		icon.Parent = iconCircle
+		
+		local name = Instance.new("TextLabel")
+		name.Size = UDim2.new(1, -75, 0, 22)
+		name.Position = UDim2.new(0, 62, 0, 12)
+		name.BackgroundTransparency = 1
+		name.Font = F.Bold
+		name.TextSize = 14
+		name.TextColor3 = C.Gray500
+		name.TextXAlignment = Enum.TextXAlignment.Left
+		name.Text = award.name
+		name.ZIndex = 83
+		name.Parent = card
+		
+		local desc = Instance.new("TextLabel")
+		desc.Size = UDim2.new(1, -75, 0, 20)
+		desc.Position = UDim2.new(0, 62, 0, 34)
+		desc.BackgroundTransparency = 1
+		desc.Font = F.Body
+		desc.TextSize = 11
+		desc.TextColor3 = C.Gray400
+		desc.TextXAlignment = Enum.TextXAlignment.Left
+		desc.Text = award.desc
+		desc.ZIndex = 83
+		desc.Parent = card
+		
+		self.awardItems[award.id] = { 
+			card = card, 
+			iconCircle = iconCircle,
+			icon = icon, 
+			name = name,
+			award = award 
+		}
+	end
+	
+	self.tabContents["awards"] = container
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- PAST LIVES TAB
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ProgressScreen:buildPastLivesTab()
+	local container = Instance.new("Frame")
+	container.Name = "PastLivesContent"
+	container.Size = UDim2.fromScale(1, 1)
+	container.BackgroundTransparency = 1
+	container.Visible = false
+	container.ZIndex = 81
+	container.Parent = self.contentContainer
+	
+	-- REMOVED: Lifetime Stats card - user requested removal
+	-- Now just showing past lives grid directly
+	
+	-- Lives scroll - 2x2 grid layout for square cards!
+	self.pastLivesScroll = Instance.new("ScrollingFrame")
+	self.pastLivesScroll.Size = UDim2.new(1, -20, 1, -20)
+	self.pastLivesScroll.Position = UDim2.new(0, 10, 0, 10)
+	self.pastLivesScroll.BackgroundTransparency = 1
+	self.pastLivesScroll.ScrollBarThickness = 6
+	self.pastLivesScroll.ScrollBarImageColor3 = C.Gray300
+	self.pastLivesScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+	self.pastLivesScroll.ZIndex = 82
+	self.pastLivesScroll.Parent = container
+	
+	-- CRITICAL FIX: Use UIGridLayout for 2x2 grid cards!
+	local gridLayout = Instance.new("UIGridLayout")
+	gridLayout.CellSize = UDim2.new(0.5, -6, 0, 140) -- Half width, fixed height
+	gridLayout.CellPadding = UDim2.new(0, 8, 0, 8)
+	gridLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	gridLayout.Parent = self.pastLivesScroll
+	
+	local scrollPad = Instance.new("UIPadding")
+	scrollPad.PaddingLeft = UDim.new(0, 4)
+	scrollPad.PaddingRight = UDim.new(0, 4)
+	scrollPad.PaddingTop = UDim.new(0, 4)
+	scrollPad.Parent = self.pastLivesScroll
+	
+	self.noLivesLabel = Instance.new("TextLabel")
+	self.noLivesLabel.Size = UDim2.new(1, 0, 0, 80)
+	self.noLivesLabel.BackgroundTransparency = 1
+	self.noLivesLabel.Font = F.Medium
+	self.noLivesLabel.TextSize = 13
+	self.noLivesLabel.TextColor3 = C.Gray400
+	self.noLivesLabel.Text = "🌱 This is your first life!\nPast lives will appear here."
+	self.noLivesLabel.ZIndex = 83
+	self.noLivesLabel.Parent = self.pastLivesScroll
+	
+	self.tabContents["pastlives"] = container
+end
+
+function ProgressScreen:createPastLifeCard(lifeData, index)
+	-- Determine gender from saved data or fallback to name heuristic
+	local name = lifeData.name or "Unknown"
+	local isFemale = false
+	
+	-- First check if gender was saved
+	if lifeData.gender then
+		isFemale = lifeData.gender == "Female"
+	else
+		-- Fallback: determine from name
+		local femaleNames = {"Grace", "Emma", "Olivia", "Ava", "Sophia", "Isabella", "Mia", "Charlotte", "Amelia", "Harper", "Evelyn", "Abigail", "Emily", "Elizabeth", "Sofia", "Ella", "Madison", "Scarlett", "Victoria", "Aria", "Luna", "Chloe", "Penelope", "Layla", "Riley", "Zoey", "Nora", "Lily", "Eleanor", "Hannah", "Lillian", "Addison", "Aubrey", "Ellie", "Stella", "Natalie", "Zoe", "Leah", "Hazel", "Violet", "Aurora", "Savannah", "Audrey", "Brooklyn", "Bella", "Claire", "Skylar", "Lucy", "Paisley", "Anna", "Caroline", "Sarah", "Maria"}
+		for _, fn in ipairs(femaleNames) do
+			if name:find(fn) then
+				isFemale = true
+				break
+			end
+		end
+	end
+	local genderEmoji = isFemale and "👩" or "👨"
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Square card for 2x2 grid layout!
+	-- Shows gender emoji, name, age, and money in a compact format
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local card = Instance.new("Frame")
+	card.Name = "Life_" .. index
+	card.Size = UDim2.new(1, 0, 1, 0) -- Grid controls size
+	card.BackgroundColor3 = C.White
+	card.LayoutOrder = index
+	card.ZIndex = 83
+	card.Parent = self.pastLivesScroll
+	UI.corner(card, 12)
+	
+	-- Border color based on success (millionaire = gold, old = green)
+	local borderColor = C.Gray200
+	local bgColor = C.White
+	local accentColor = isFemale and C.Pink or C.Blue
+	
+	if (lifeData.netWorth or 0) >= 1000000 then
+		borderColor = C.Gold
+		bgColor = Color3.fromRGB(255, 251, 235)
+	elseif (lifeData.age or 0) >= 80 then
+		borderColor = C.Green
+		bgColor = Color3.fromRGB(240, 253, 244)
+	end
+	card.BackgroundColor3 = bgColor
+	
+	local border = Instance.new("UIStroke")
+	border.Color = borderColor
+	border.Thickness = 2
+	border.Parent = card
+	
+	-- Life number badge (top-left corner)
+	local numBadge = Instance.new("Frame")
+	numBadge.Size = UDim2.new(0, 24, 0, 24)
+	numBadge.Position = UDim2.new(0, 6, 0, 6)
+	numBadge.BackgroundColor3 = C.Purple
+	numBadge.ZIndex = 86
+	numBadge.Parent = card
+	UI.corner(numBadge, 12)
+	
+	local numLbl = Instance.new("TextLabel")
+	numLbl.Size = UDim2.fromScale(1, 1)
+	numLbl.BackgroundTransparency = 1
+	numLbl.Font = F.Bold
+	numLbl.TextSize = 11
+	numLbl.TextColor3 = C.White
+	numLbl.Text = "#" .. tostring(index)
+	numLbl.ZIndex = 87
+	numLbl.Parent = numBadge
+	
+	-- Big gender emoji (centered top)
+	local avatarCircle = Instance.new("Frame")
+	avatarCircle.Size = UDim2.new(0, 46, 0, 46)
+	avatarCircle.AnchorPoint = Vector2.new(0.5, 0)
+	avatarCircle.Position = UDim2.new(0.5, 0, 0, 8)
+	avatarCircle.BackgroundColor3 = isFemale and Color3.fromRGB(252, 231, 243) or Color3.fromRGB(219, 234, 254)
+	avatarCircle.ZIndex = 84
+	avatarCircle.Parent = card
+	UI.corner(avatarCircle, 23)
+	
+	local avatarEmoji = Instance.new("TextLabel")
+	avatarEmoji.Size = UDim2.fromScale(1, 1)
+	avatarEmoji.BackgroundTransparency = 1
+	avatarEmoji.Font = F.Body
+	avatarEmoji.TextSize = 26
+	avatarEmoji.Text = genderEmoji
+	avatarEmoji.ZIndex = 85
+	avatarEmoji.Parent = avatarCircle
+	
+	-- Name (below emoji, centered)
+	local nameLbl = Instance.new("TextLabel")
+	nameLbl.Size = UDim2.new(1, -10, 0, 18)
+	nameLbl.Position = UDim2.new(0, 5, 0, 56)
+	nameLbl.BackgroundTransparency = 1
+	nameLbl.Font = F.Bold
+	nameLbl.TextSize = 12
+	nameLbl.TextColor3 = C.Gray800
+	nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
+	nameLbl.Text = name
+	nameLbl.ZIndex = 84
+	nameLbl.Parent = card
+	
+	-- Stats row (age and money)
+	local statsContainer = Instance.new("Frame")
+	statsContainer.Size = UDim2.new(1, -10, 0, 54)
+	statsContainer.Position = UDim2.new(0, 5, 0, 76)
+	statsContainer.BackgroundTransparency = 1
+	statsContainer.ZIndex = 84
+	statsContainer.Parent = card
+	
+	-- Age stat
+	local ageLbl = Instance.new("TextLabel")
+	ageLbl.Size = UDim2.new(1, 0, 0, 22)
+	ageLbl.Position = UDim2.new(0, 0, 0, 0)
+	ageLbl.BackgroundTransparency = 1
+	ageLbl.Font = F.Medium
+	ageLbl.TextSize = 11
+	ageLbl.TextColor3 = C.Blue
+	ageLbl.Text = "📅 " .. (lifeData.age or 0) .. " years"
+	ageLbl.ZIndex = 85
+	ageLbl.Parent = statsContainer
+	
+	-- Money stat
+	local moneyLbl = Instance.new("TextLabel")
+	moneyLbl.Size = UDim2.new(1, 0, 0, 22)
+	moneyLbl.Position = UDim2.new(0, 0, 0, 20)
+	moneyLbl.BackgroundTransparency = 1
+	moneyLbl.Font = F.Medium
+	moneyLbl.TextSize = 11
+	moneyLbl.TextColor3 = C.Green
+	moneyLbl.Text = "💰 " .. formatMoney(lifeData.netWorth or lifeData.money or 0)
+	moneyLbl.ZIndex = 85
+	moneyLbl.Parent = statsContainer
+	
+	-- Death cause (small, at bottom)
+	if lifeData.causeOfDeath or lifeData.cause then
+		local deathLbl = Instance.new("TextLabel")
+		deathLbl.Size = UDim2.new(1, 0, 0, 14)
+		deathLbl.Position = UDim2.new(0, 0, 0, 40)
+		deathLbl.BackgroundTransparency = 1
+		deathLbl.Font = F.Medium
+		deathLbl.TextSize = 9
+		deathLbl.TextColor3 = C.Gray400
+		deathLbl.TextTruncate = Enum.TextTruncate.AtEnd
+		deathLbl.Text = "☠️ " .. (lifeData.causeOfDeath or lifeData.cause or "Natural causes")
+		deathLbl.ZIndex = 85
+		deathLbl.Parent = statsContainer
+	end
+	
+	return card
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- LEADERBOARDS TAB - Two columns side by side (Richest & Oldest)
+-- Clean BitLife-tier UX with no sub-tabs needed
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ProgressScreen:buildLeaderboardsTab()
+	local container = Instance.new("Frame")
+	container.Name = "LeaderboardsContent"
+	container.Size = UDim2.fromScale(1, 1)
+	container.BackgroundTransparency = 1
+	container.Visible = false
+	container.ZIndex = 81
+	container.Parent = self.contentContainer
+
+	-- Title
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, 0, 0, 36)
+	title.Position = UDim2.new(0, 0, 0, 6)
+	title.BackgroundTransparency = 1
+	title.Font = F.Bold
+	title.TextSize = 18
+	title.TextColor3 = C.Gray800
+	title.Text = "🏆 Leaderboards"
+	title.ZIndex = 82
+	title.Parent = container
+
+	-- Two column holder
+	local columns = Instance.new("Frame")
+	columns.Size = UDim2.new(1, -20, 1, -50)
+	columns.Position = UDim2.new(0, 10, 0, 48)
+	columns.BackgroundTransparency = 1
+	columns.ZIndex = 82
+	columns.Parent = container
+
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.Padding = UDim.new(0, 10)
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.Parent = columns
+
+	-- Helper to create one leaderboard column
+	local function createColumn(titleText, accentColor)
+		local col = Instance.new("Frame")
+		col.Size = UDim2.new(0.5, -5, 1, 0)
+		col.BackgroundColor3 = C.White
+		col.ZIndex = 83
+		col.Parent = columns
+		UI.corner(col, 12)
+
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = accentColor
+		stroke.Thickness = 2
+		stroke.Parent = col
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Size = UDim2.new(1, 0, 0, 32)
+		lbl.BackgroundTransparency = 1
+		lbl.Font = F.Bold
+		lbl.TextSize = 14
+		lbl.TextColor3 = accentColor
+		lbl.Text = titleText
+		lbl.ZIndex = 84
+		lbl.Parent = col
+
+		local scroll = Instance.new("ScrollingFrame")
+		scroll.Size = UDim2.new(1, -10, 1, -40)
+		scroll.Position = UDim2.new(0, 5, 0, 36)
+		scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+		scroll.ScrollBarThickness = 4
+		scroll.ScrollBarImageColor3 = C.Gray300
+		scroll.BackgroundTransparency = 1
+		scroll.ZIndex = 84
+		scroll.Parent = col
+
+		local list = Instance.new("UIListLayout")
+		list.Padding = UDim.new(0, 4)
+		list.SortOrder = Enum.SortOrder.LayoutOrder
+		list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		list.Parent = scroll
+
+		return scroll
+	end
+
+	-- Create both columns
+	self.richestScroll = createColumn("💰 Richest", C.Green)
+	self.oldestScroll  = createColumn("📅 Oldest",  C.Blue)
+
+	self.tabContents["leaderboards"] = container
+end
+
+function ProgressScreen:createLeaderboardEntry(rank, playerName, value, valueType, isCurrentPlayer)
+	local entryHeight = 48
+	
+	local entry = Instance.new("Frame")
+	entry.Name = "Entry_" .. rank
+	entry.Size = UDim2.new(1, -4, 0, entryHeight)
+	entry.BackgroundColor3 = isCurrentPlayer and C.AmberPale or C.Gray100
+	entry.LayoutOrder = rank
+	entry.ZIndex = 85
+	UI.corner(entry, 8)
+	
+	-- Special styling for top 3
+	if rank <= 3 then
+		local medalColors = {
+			[1] = Color3.fromRGB(255, 215, 0),   -- Gold
+			[2] = Color3.fromRGB(192, 192, 192), -- Silver
+			[3] = Color3.fromRGB(205, 127, 50),  -- Bronze
+		}
+		entry.BackgroundColor3 = medalColors[rank]
+		entry.BackgroundTransparency = 0.7
+	end
+	
+	-- Rank badge
+	local rankBadge = Instance.new("Frame")
+	rankBadge.Size = UDim2.new(0, 28, 0, 28)
+	rankBadge.Position = UDim2.new(0, 4, 0.5, 0)
+	rankBadge.AnchorPoint = Vector2.new(0, 0.5)
+	rankBadge.ZIndex = 86
+	rankBadge.Parent = entry
+	UI.corner(rankBadge, 14)
+	
+	local rankText = Instance.new("TextLabel")
+	rankText.Size = UDim2.fromScale(1, 1)
+	rankText.BackgroundTransparency = 1
+	rankText.Font = F.Bold
+	rankText.ZIndex = 87
+	rankText.Parent = rankBadge
+	
+	if rank == 1 then
+		rankBadge.BackgroundColor3 = Color3.fromRGB(255, 215, 0)
+		rankText.Text = "🥇"
+		rankText.TextSize = 16
+	elseif rank == 2 then
+		rankBadge.BackgroundColor3 = Color3.fromRGB(192, 192, 192)
+		rankText.Text = "🥈"
+		rankText.TextSize = 16
+	elseif rank == 3 then
+		rankBadge.BackgroundColor3 = Color3.fromRGB(205, 127, 50)
+		rankText.Text = "🥉"
+		rankText.TextSize = 16
+	else
+		rankBadge.BackgroundColor3 = C.Gray200
+		rankText.Text = tostring(rank)
+		rankText.TextSize = 12
+		rankText.TextColor3 = C.Gray600
+	end
+	
+	-- Player name
+	local nameLabel = Instance.new("TextLabel")
+	nameLabel.Size = UDim2.new(1, -80, 0, 18)
+	nameLabel.Position = UDim2.new(0, 36, 0, 4)
+	nameLabel.BackgroundTransparency = 1
+	nameLabel.Font = F.Bold
+	nameLabel.TextSize = 11
+	nameLabel.TextColor3 = C.Gray800
+	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+	nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
+	nameLabel.Text = playerName
+	nameLabel.ZIndex = 86
+	nameLabel.Parent = entry
+	
+	-- Value display
+	local valueLabel = Instance.new("TextLabel")
+	valueLabel.Size = UDim2.new(1, -40, 0, 18)
+	valueLabel.Position = UDim2.new(0, 36, 0, 24)
+	valueLabel.BackgroundTransparency = 1
+	valueLabel.Font = F.Medium
+	valueLabel.TextSize = 11
+	valueLabel.TextXAlignment = Enum.TextXAlignment.Left
+	valueLabel.ZIndex = 86
+	valueLabel.Parent = entry
+	
+	-- Format value based on type
+	if valueType == "money" then
+		valueLabel.Text = formatMoney(value)
+		valueLabel.TextColor3 = C.Green
+	elseif valueType == "age" then
+		valueLabel.Text = value .. " yrs"
+		valueLabel.TextColor3 = C.Blue
+	end
+	
+	return entry
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- GIVE UP TAB
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ProgressScreen:buildGiveUpTab()
+	local container = Instance.new("Frame")
+	container.Name = "GiveUpContent"
+	container.Size = UDim2.fromScale(1, 1)
+	container.BackgroundTransparency = 1
+	container.Visible = false
+	container.ZIndex = 81
+	container.Parent = self.contentContainer
+	
+	-- Warning card
+	local card = Instance.new("Frame")
+	card.Size = UDim2.new(1, -30, 0, 280)
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(0.5, 0.45)
+	card.BackgroundColor3 = C.White
+	card.ZIndex = 82
+	card.Parent = container
+	UI.corner(card, 16)
+	
+	local border = Instance.new("UIStroke")
+	border.Color = C.Red
+	border.Thickness = 3
+	border.Parent = card
+	
+	-- Warning icon
+	local warnIcon = Instance.new("TextLabel")
+	warnIcon.Size = UDim2.new(1, 0, 0, 70)
+	warnIcon.Position = UDim2.new(0, 0, 0, 15)
+	warnIcon.BackgroundTransparency = 1
+	warnIcon.Font = F.Body
+	warnIcon.TextSize = 56
+	warnIcon.Text = "⚠️"
+	warnIcon.ZIndex = 83
+	warnIcon.Parent = card
+	
+	-- Warning title
+	local warnTitle = Instance.new("TextLabel")
+	warnTitle.Size = UDim2.new(1, -20, 0, 30)
+	warnTitle.Position = UDim2.new(0, 10, 0, 85)
+	warnTitle.BackgroundTransparency = 1
+	warnTitle.Font = F.Bold
+	warnTitle.TextSize = 22
+	warnTitle.TextColor3 = C.Red
+	warnTitle.Text = "Give Up On Life?"
+	warnTitle.ZIndex = 83
+	warnTitle.Parent = card
+	
+	-- Warning text
+	local warnText = Instance.new("TextLabel")
+	warnText.Size = UDim2.new(1, -24, 0, 50)
+	warnText.Position = UDim2.new(0, 12, 0, 120)
+	warnText.BackgroundTransparency = 1
+	warnText.Font = F.Body
+	warnText.TextSize = 13
+	warnText.TextColor3 = C.Gray600
+	warnText.TextWrapped = true
+	warnText.Text = "Are you sure? Your life will end and you'll start fresh. This cannot be undone!"
+	warnText.ZIndex = 83
+	warnText.Parent = card
+	
+	-- CRITICAL FIX: Two-step Give Up to prevent accidental taps!
+	-- First click shows "Hold to confirm", then must hold for 2 seconds
+	local giveUpBtn = Instance.new("TextButton")
+	giveUpBtn.Size = UDim2.new(0.75, 0, 0, 48)
+	giveUpBtn.AnchorPoint = Vector2.new(0.5, 0)
+	giveUpBtn.Position = UDim2.new(0.5, 0, 0, 180)
+	giveUpBtn.BackgroundColor3 = C.Gray400
+	giveUpBtn.Font = F.Bold
+	giveUpBtn.TextSize = 14
+	giveUpBtn.TextColor3 = C.White
+	giveUpBtn.Text = "☠️ Tap to unlock"
+	giveUpBtn.AutoButtonColor = false
+	giveUpBtn.ZIndex = 84
+	giveUpBtn.Parent = card
+	UI.corner(giveUpBtn, 12)
+	
+	local giveUpUnlocked = false
+	local holdStartTime = nil
+	local holdConnection = nil
+	
+	-- Progress bar for hold-to-confirm
+	local progressBg = Instance.new("Frame")
+	progressBg.Size = UDim2.new(1, 0, 0, 4)
+	progressBg.Position = UDim2.new(0, 0, 1, -4)
+	progressBg.BackgroundColor3 = C.White
+	progressBg.BackgroundTransparency = 0.5
+	progressBg.ZIndex = 85
+	progressBg.Visible = false
+	progressBg.Parent = giveUpBtn
+	UI.corner(progressBg, 2)
+	
+	local progressFill = Instance.new("Frame")
+	progressFill.Size = UDim2.new(0, 0, 1, 0)
+	progressFill.BackgroundColor3 = C.White
+	progressFill.ZIndex = 86
+	progressFill.Parent = progressBg
+	UI.corner(progressFill, 2)
+	
+	-- First tap unlocks the button
+	giveUpBtn.MouseButton1Click:Connect(function()
+		if not giveUpUnlocked then
+			giveUpUnlocked = true
+			giveUpBtn.BackgroundColor3 = C.Red
+			giveUpBtn.Text = "☠️ HOLD 2 SEC TO CONFIRM"
+			progressBg.Visible = true
+			
+			-- Auto-reset after 5 seconds if not confirmed
+			task.delay(5, function()
+				if giveUpUnlocked and not holdStartTime then
+					giveUpUnlocked = false
+					giveUpBtn.BackgroundColor3 = C.Gray400
+					giveUpBtn.Text = "☠️ Tap to unlock"
+					progressBg.Visible = false
+					progressFill.Size = UDim2.new(0, 0, 1, 0)
+				end
+			end)
+		end
+	end)
+	
+	-- Hold to confirm (2 seconds)
+	giveUpBtn.MouseButton1Down:Connect(function()
+		if giveUpUnlocked then
+			holdStartTime = tick()
+			
+			-- Update progress while holding
+			holdConnection = game:GetService("RunService").Heartbeat:Connect(function()
+				if holdStartTime then
+					local elapsed = tick() - holdStartTime
+					local progress = math.min(elapsed / 2, 1) -- 2 seconds to confirm
+					progressFill.Size = UDim2.new(progress, 0, 1, 0)
+					
+					if progress >= 1 then
+						-- Confirmed!
+						if holdConnection then
+							holdConnection:Disconnect()
+							holdConnection = nil
+						end
+						holdStartTime = nil
+						self:handleGiveUp()
+					end
+				end
+			end)
+		end
+	end)
+	
+	giveUpBtn.MouseButton1Up:Connect(function()
+		holdStartTime = nil
+		if holdConnection then
+			holdConnection:Disconnect()
+			holdConnection = nil
+		end
+		progressFill.Size = UDim2.new(0, 0, 1, 0)
+	end)
+	
+	giveUpBtn.MouseLeave:Connect(function()
+		holdStartTime = nil
+		if holdConnection then
+			holdConnection:Disconnect()
+			holdConnection = nil
+		end
+		progressFill.Size = UDim2.new(0, 0, 1, 0)
+	end)
+	
+	-- Cancel button
+	local cancelBtn = Instance.new("TextButton")
+	cancelBtn.Size = UDim2.new(0.5, 0, 0, 36)
+	cancelBtn.AnchorPoint = Vector2.new(0.5, 0)
+	cancelBtn.Position = UDim2.new(0.5, 0, 0, 235)
+	cancelBtn.BackgroundColor3 = C.Gray200
+	cancelBtn.Font = F.Medium
+	cancelBtn.TextSize = 13
+	cancelBtn.TextColor3 = C.Gray600
+	cancelBtn.Text = "Cancel"
+	cancelBtn.AutoButtonColor = false
+	cancelBtn.ZIndex = 84
+	cancelBtn.Parent = card
+	UI.corner(cancelBtn, 8)
+	
+	cancelBtn.MouseButton1Click:Connect(function()
+		-- Reset give up state
+		giveUpUnlocked = false
+		giveUpBtn.BackgroundColor3 = C.Gray400
+		giveUpBtn.Text = "☠️ Tap to unlock"
+		progressBg.Visible = false
+		progressFill.Size = UDim2.new(0, 0, 1, 0)
+		self:hide()
+	end)
+	
+	self.tabContents["giveup"] = container
+end
+
+function ProgressScreen:handleGiveUp()
+	print("[ProgressScreen] handleGiveUp called")
+	
+	-- CRITICAL FIX: Hide screen FIRST so it closes immediately
+	-- This prevents the GiveUp screen from staying visible after death/respawn
+	self:hide()
+	
+	-- Get remote at runtime
+	local giveUpRemote = self:getGiveUpRemote()
+	
+	if giveUpRemote then
+		print("[ProgressScreen] Found GiveUp remote, firing...")
+		local success, err = pcall(function()
+			giveUpRemote:FireServer()
+		end)
+		if success then
+			print("[ProgressScreen] GiveUp remote fired successfully")
+		else
+			warn("[ProgressScreen] Error firing GiveUp:", err)
+		end
+	else
+		warn("[ProgressScreen] GiveUp remote not found in LifeRemotes!")
+		-- Try alternative method
+		local remotes = ReplicatedStorage:FindFirstChild("LifeRemotes")
+		if remotes then
+			print("[ProgressScreen] Found LifeRemotes folder, children:")
+			for _, child in ipairs(remotes:GetChildren()) do
+				print("  -", child.Name, child.ClassName)
+			end
+		else
+			warn("[ProgressScreen] LifeRemotes folder not found!")
+		end
+	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- TAB SWITCHING & REFRESH
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ProgressScreen:switchTab(tabId)
+	self.currentTab = tabId
+	
+	for id, tabData in pairs(self.tabButtons) do
+		local isActive = id == tabId
+		tabData.btn.BackgroundColor3 = isActive and tabData.color or C.Gray100
+		tabData.btn.TextColor3 = isActive and C.White or C.Gray600
+	end
+	
+	for id, content in pairs(self.tabContents) do
+		content.Visible = id == tabId
+	end
+	
+	if tabId == "awards" then
+		self:refreshAwards()
+	-- CRITICAL FIX: Removed pastlives case - tab was removed per user request!
+	elseif tabId == "leaderboards" then
+		self:refreshLeaderboards()
+	end
+end
+
+function ProgressScreen:refreshAwards()
+	local state = self:getState()
+	
+	-- Get persistent unlocked awards (survives across lives)
+	local unlockedAwards = state and state.UnlockedAwards or {}
+	
+	for id, itemData in pairs(self.awardItems) do
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #AWARDS-PERSIST: Check BOTH persistent awards AND current state!
+		-- User complaint: "ENSURE AWARDS DONT KEEP RESETTING EVERY TIME I DIE AND START NEW LIFE"
+		-- 1. Check if award was already unlocked in a previous life (persistent)
+		-- 2. Check if award condition is currently met in this life (real-time)
+		-- This ensures awards persist AND can be unlocked during gameplay!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local unlockedPersistent = unlockedAwards[id] ~= nil
+		local unlockedCurrentLife = itemData.award.check(state)
+		local unlocked = unlockedPersistent or unlockedCurrentLife
+		
+		itemData.card.BackgroundColor3 = unlocked and C.AmberPale or C.White
+		itemData.iconCircle.BackgroundColor3 = unlocked and C.Amber or C.Gray100
+		itemData.icon.Text = unlocked and itemData.award.icon or "🔒"
+		itemData.name.TextColor3 = unlocked and C.AmberDark or C.Gray500
+	end
+end
+
+function ProgressScreen:refreshPastLives()
+	local state = self:getState()
+	
+	-- Clear existing cards
+	for _, card in ipairs(self.pastLivesCards) do
+		if card and card.Parent then
+			card:Destroy()
+		end
+	end
+	self.pastLivesCards = {}
+	
+	local pastLives = state and state.PastLives or {}
+	
+	-- REMOVED: Lifetime stats display - user requested removal
+	
+	self.noLivesLabel.Visible = #pastLives == 0
+	
+	for i = #pastLives, 1, -1 do
+		local card = self:createPastLifeCard(pastLives[i], #pastLives - i + 1)
+		table.insert(self.pastLivesCards, card)
+	end
+	
+	-- CRITICAL FIX: Calculate canvas size for 2x2 grid layout
+	-- 2 cards per row, 140px height + 8px padding per row
+	local numRows = math.ceil(#pastLives / 2)
+	local rowHeight = 140 + 8 -- Cell height + padding
+	self.pastLivesScroll.CanvasSize = UDim2.new(0, 0, 0, math.max(100, numRows * rowHeight + 20))
+end
+
+function ProgressScreen:refreshLeaderboards()
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- GLOBAL LEADERBOARD FIX: Fetch GLOBAL leaderboard data from server!
+	-- User complaint: "leaderboard... ITS FOR EVERYBODY WHO PLAYS GAME ETC BRUH 
+	-- THE RICHEST SOME1 GOT BRUH?? AND OLDEST"
+	-- This now shows ALL players' records, not just local past lives!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #LEADERBOARD-DEBOUNCE: Prevent rapid-fire leaderboard requests!
+	-- User complaint: "WHEN I SPAM SWITCH TABS IT ATTEMPTS LOAD LIKE 5 OF THEM"
+	-- Only allow one fetch every 1.5 seconds, ignore duplicate requests
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local now = tick()
+	if self._leaderboardFetching then
+		-- Already fetching, ignore this request
+		return
+	end
+	if now - (self._leaderboardDebounce or 0) < (self._debounceDelay or 1.5) then
+		-- Too soon since last fetch, ignore this request
+		return
+	end
+	self._leaderboardDebounce = now
+	self._leaderboardFetching = true
+	
+	-- Clear both columns (destroy ALL children except UIListLayout)
+	for _, scroll in ipairs({ self.richestScroll, self.oldestScroll }) do
+		for _, c in ipairs(scroll:GetChildren()) do
+			if c:IsA("Frame") or c:IsA("TextLabel") then 
+				c:Destroy() 
+			end
+		end
+	end
+	
+	-- Show loading message
+	local function createLoadingMessage(scroll)
+		local msg = Instance.new("TextLabel")
+		msg.Name = "LoadingMessage"
+		msg.Size = UDim2.new(1, -10, 0, 60)
+		msg.BackgroundTransparency = 1
+		msg.Font = F.Medium
+		msg.TextSize = 11
+		msg.TextColor3 = C.Gray400
+		msg.TextWrapped = true
+		msg.Text = "⏳ Loading global records..."
+		msg.ZIndex = 86
+		msg.Parent = scroll
+	end
+	createLoadingMessage(self.richestScroll)
+	createLoadingMessage(self.oldestScroll)
+	
+	-- Get the remote function
+	local remotesFolder = ReplicatedStorage:FindFirstChild("LifeRemotes")
+	local getLeaderboard = remotesFolder and remotesFolder:FindFirstChild("GetGlobalLeaderboard")
+	
+	if not getLeaderboard then
+		-- Fallback to local data if remote not available
+		warn("[ProgressScreen] GetGlobalLeaderboard remote not found, using local data")
+		self._leaderboardFetching = false -- Reset flag
+		self:refreshLeaderboardsLocal()
+		return
+	end
+	
+	-- Fetch both leaderboards asynchronously
+	-- CRITICAL FIX: Track completion of both fetches before resetting debounce flag
+	local fetchesComplete = 0
+	local totalFetches = 2
+	
+	local function onFetchComplete()
+		fetchesComplete = fetchesComplete + 1
+		if fetchesComplete >= totalFetches then
+			-- Both fetches complete, reset the fetching flag
+			self._leaderboardFetching = false
+		end
+	end
+	
+	task.spawn(function()
+		-- Fetch richest leaderboard (TOP 50!)
+		local richestSuccess, richestData = pcall(function()
+			return getLeaderboard:InvokeServer("richest", 50)  -- CRITICAL FIX: Request TOP 50
+		end)
+		
+		-- Clear loading message
+		local richestLoading = self.richestScroll:FindFirstChild("LoadingMessage")
+		if richestLoading then richestLoading:Destroy() end
+		
+		if richestSuccess and richestData and #richestData > 0 then
+			local currentPlayer = Players.LocalPlayer
+			for _, entry in ipairs(richestData) do
+				local isCurrentPlayer = entry.userId == currentPlayer.UserId
+				local leaderboardEntry = self:createLeaderboardEntry(
+					entry.rank, 
+					entry.playerName, 
+					entry.value, 
+					"money", 
+					isCurrentPlayer
+				)
+				leaderboardEntry.Parent = self.richestScroll
+			end
+			self.richestScroll.CanvasSize = UDim2.new(0, 0, 0, math.max(50, #richestData * 52))
+		else
+			local msg = Instance.new("TextLabel")
+			msg.Size = UDim2.new(1, -10, 0, 60)
+			msg.BackgroundTransparency = 1
+			msg.Font = F.Medium
+			msg.TextSize = 11
+			msg.TextColor3 = C.Gray400
+			msg.TextWrapped = true
+			msg.Text = "🌱 No records yet!\nBe the first to make history!"
+			msg.ZIndex = 86
+			msg.Parent = self.richestScroll
+		end
+		
+		onFetchComplete() -- Mark this fetch as complete
+	end)
+	
+	task.spawn(function()
+		-- Fetch oldest leaderboard (TOP 50!)
+		local oldestSuccess, oldestData = pcall(function()
+			return getLeaderboard:InvokeServer("oldest", 50)  -- CRITICAL FIX: Request TOP 50
+		end)
+		
+		-- Clear loading message
+		local oldestLoading = self.oldestScroll:FindFirstChild("LoadingMessage")
+		if oldestLoading then oldestLoading:Destroy() end
+		
+		if oldestSuccess and oldestData and #oldestData > 0 then
+			local currentPlayer = Players.LocalPlayer
+			for _, entry in ipairs(oldestData) do
+				local isCurrentPlayer = entry.userId == currentPlayer.UserId
+				local leaderboardEntry = self:createLeaderboardEntry(
+					entry.rank, 
+					entry.playerName, 
+					entry.value, 
+					"age", 
+					isCurrentPlayer
+				)
+				leaderboardEntry.Parent = self.oldestScroll
+			end
+			self.oldestScroll.CanvasSize = UDim2.new(0, 0, 0, math.max(50, #oldestData * 52))
+		else
+			local msg = Instance.new("TextLabel")
+			msg.Size = UDim2.new(1, -10, 0, 60)
+			msg.BackgroundTransparency = 1
+			msg.Font = F.Medium
+			msg.TextSize = 11
+			msg.TextColor3 = C.Gray400
+			msg.TextWrapped = true
+			msg.Text = "🌱 No records yet!\nBe the first to make history!"
+			msg.ZIndex = 86
+			msg.Parent = self.oldestScroll
+		end
+		
+		onFetchComplete() -- Mark this fetch as complete
+	end)
+end
+
+-- Fallback function for local leaderboard if global fetch fails
+function ProgressScreen:refreshLeaderboardsLocal()
+	local state = self:getState()
+	local pastLives = state and state.PastLives or {}
+
+	-- Clear both columns
+	for _, scroll in ipairs({ self.richestScroll, self.oldestScroll }) do
+		for _, c in ipairs(scroll:GetChildren()) do
+			if c:IsA("Frame") or c:IsA("TextLabel") then 
+				c:Destroy() 
+			end
+		end
+	end
+
+	-- Build records from local data
+	local richest = {}
+	local oldest = {}
+
+	for i, life in ipairs(pastLives) do
+		table.insert(richest, {
+			name = life.name or ("Life #" .. i),
+			value = life.netWorth or life.money or 0
+		})
+		table.insert(oldest, {
+			name = life.name or ("Life #" .. i),
+			value = life.age or 0
+		})
+	end
+
+	table.sort(richest, function(a,b) return a.value > b.value end)
+	table.sort(oldest,  function(a,b) return a.value > b.value end)
+
+	-- Populate richest column
+	for i = 1, math.min(10, #richest) do
+		local entry = self:createLeaderboardEntry(i, richest[i].name, richest[i].value, "money", false)
+		entry.Parent = self.richestScroll
+	end
+
+	-- Populate oldest column
+	for i = 1, math.min(10, #oldest) do
+		local entry = self:createLeaderboardEntry(i, oldest[i].name, oldest[i].value, "age", false)
+		entry.Parent = self.oldestScroll
+	end
+
+	-- Canvas sizes
+	self.richestScroll.CanvasSize = UDim2.new(0, 0, 0, math.max(50, math.min(10, #richest) * 52))
+	self.oldestScroll.CanvasSize  = UDim2.new(0, 0, 0, math.max(50, math.min(10, #oldest) * 52))
+	
+	if #pastLives == 0 then
+		local function createEmptyMessage(scroll, text)
+			local msg = Instance.new("TextLabel")
+			msg.Size = UDim2.new(1, -10, 0, 60)
+			msg.BackgroundTransparency = 1
+			msg.Font = F.Medium
+			msg.TextSize = 11
+			msg.TextColor3 = C.Gray400
+			msg.TextWrapped = true
+			msg.Text = text
+			msg.ZIndex = 86
+			msg.Parent = scroll
+		end
+		createEmptyMessage(self.richestScroll, "🌱 No past lives yet!\nStart playing to see records.")
+		createEmptyMessage(self.oldestScroll, "🌱 No past lives yet!\nStart playing to see records.")
+	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- SHOW/HIDE
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ProgressScreen:show(tabId)
+	if self.isVisible then return end
+	
+	if self.showBlur then
+		pcall(self.showBlur)
+	end
+	
+	self.isVisible = true
+	self.overlay.Visible = true
+	
+	UI.slideInScreen(self.overlay, "right")
+	self:switchTab(tabId or self.currentTab or "awards")
+end
+
+function ProgressScreen:hide()
+	if not self.isVisible then return end
+	
+	UI.slideOutScreen(self.overlay, "right", function()
+		self.overlay.Visible = false
+		if self.hideBlur then
+			pcall(self.hideBlur)
+		end
+	end)
+	
+	self.isVisible = false
+end
+
+print("[ProgressScreen] Module fully loaded, .new exists:", ProgressScreen.new ~= nil)
+
+return ProgressScreen
