@@ -348,6 +348,15 @@ local events = {
 				return false, "Cannot graduate while incarcerated"
 			end
 			
+			-- CRITICAL BUG FIX #13: Cannot graduate if education is suspended!
+			if flags.education_suspended_by_jail then
+				return false, "Education suspended due to incarceration"
+			end
+			local eduData = state.EducationData or {}
+			if eduData.Status == "suspended" then
+				return false, "Education is suspended"
+			end
+			
 			-- Already graduated? Don't trigger again
 			if flags.graduated_high_school or flags.high_school_graduate or flags.royal_graduated then
 				return false, "Already graduated"

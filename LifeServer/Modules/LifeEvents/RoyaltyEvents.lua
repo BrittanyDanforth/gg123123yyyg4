@@ -5647,6 +5647,15 @@ RoyaltyEvents.RoyalEducationEvents = {
 				return false, "Cannot graduate while incarcerated"
 			end
 			
+			-- CRITICAL BUG FIX #14: Cannot graduate if education is suspended!
+			if flags.education_suspended_by_jail then
+				return false, "Education suspended due to incarceration"
+			end
+			local eduData = state.EducationData or {}
+			if eduData.Status == "suspended" then
+				return false, "Education is suspended"
+			end
+			
 			-- Already graduated? Don't trigger again
 			if flags.royal_graduated or flags.graduated_high_school or flags.high_school_graduate then
 				return false, "Already graduated"
