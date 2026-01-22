@@ -1469,7 +1469,10 @@ function LifeBackend:validateStateConsistency(state)
 		flags.god_mode_offer_count = 0
 	end
 	
-	print("[StateValidator] Consistency check complete")
+	-- CRITICAL FIX: Reduce verbose logging - only log if DEBUG_MODE is on
+	if DEBUG_MODE then
+		print("[StateValidator] Consistency check complete")
+	end
 end
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -4088,11 +4091,27 @@ pcall(function()
 	CelebrityEvents = require(LifeEventsFolder:WaitForChild("CelebrityEvents"))
 end)
 
+-- CRITICAL FIX: Prison activity events for generating events while incarcerated
+-- User complaint: "NO PRISON EVENTS POPUP WHILE IN JAIL"
+local PrisonActivityEvents = nil
+pcall(function()
+	PrisonActivityEvents = require(LifeEventsFolder:WaitForChild("PrisonActivityEvents"))
+end)
+
 local RANDOM = Random.new()
 local C = nil -- client palette not available on server
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Conditional debug logging to reduce server spam
+-- Set DEBUG_MODE = false in production for better performance
+-- ═══════════════════════════════════════════════════════════════════════════════
+local DEBUG_MODE = false -- Set to true for verbose logging
+local VERBOSE_ASSET_LOGGING = false -- Set to true to see asset serialization logs
+
 local function debugPrint(...)
-	print("[LifeBackend]", ...)
+	if DEBUG_MODE then
+		print("[LifeBackend]", ...)
+	end
 end
 
 local function clamp(value, minValue, maxValue)
@@ -5006,6 +5025,20 @@ function ChainStateManager.validateExclusivity(state)
 	
 	local pathConfig = ChainStateManager.PATHS[currentPath]
 	if not pathConfig then return 0 end
+	
+	-- ═══════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: GOD MODE allows multiple premium paths to coexist!
+	-- God Mode users can be royalty + mafia + celebrity all at once!
+	-- ═══════════════════════════════════════════════════════════════════════
+	local flags = state.Flags or {}
+	local hasGodMode = flags.god_mode_gamepass or flags.god_mode or 
+		(state.GamepassOwnership and state.GamepassOwnership.godMode) or
+		(state.GodModeState and state.GodModeState.enabled)
+	
+	if hasGodMode then
+		-- God Mode skips exclusivity checks - players can have all paths!
+		return 0
+	end
 	
 	local fixes = 0
 	for _, exclusivePath in ipairs(pathConfig.exclusiveWith) do
@@ -7132,6 +7165,44 @@ local function getNextPromotionJob(jobId)
 	return PromotionMap[jobId]
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL HELPER: Suspend education when player goes to jail
+-- User request: "IF I WENT TO JAIL WHILE IN THE MIDDLE OF GETTING A DEGREE"
+-- Call this from EVERY place where state.InJail is set to true!
+-- Returns true if education was suspended, with school name for messaging
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function suspendEducationForJail(state, debugPrefix)
+	if not state then return false, nil end
+	
+	debugPrefix = debugPrefix or "[JAIL]"
+	
+	-- Check if player is currently enrolled in education
+	if state.EducationData and state.EducationData.Status == "enrolled" then
+		local schoolName = state.EducationData.Institution or state.EducationData.Level or "school"
+		
+		-- Save complete education state before suspending
+		state.EducationData.StatusBeforeJail = "enrolled"
+		state.EducationData.Status = "suspended"
+		state.EducationData.ProgressBeforeJail = state.EducationData.Progress or 0
+		state.EducationData.LevelBeforeJail = state.EducationData.Level
+		state.EducationData.InstitutionBeforeJail = state.EducationData.Institution
+		state.EducationData.DegreeBeforeJail = state.EducationData.Degree
+		
+		-- Set tracking flags
+		state.Flags = state.Flags or {}
+		state.Flags.education_suspended_by_jail = true
+		state.Flags.had_education_before_jail = true
+		state.Flags.in_college = nil  -- Clear active enrollment flag
+		
+		print(string.format("%s Education suspended due to incarceration - School: %s, Progress: %d%%", 
+			debugPrefix, schoolName, state.EducationData.Progress or 0))
+		
+		return true, schoolName
+	end
+	
+	return false, nil
+end
+
 -- ============================================================================
 -- Activities, Crimes, Prison Actions, and Assets
 -- ============================================================================
@@ -8409,19 +8480,23 @@ local CrimeCatalog = {
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- PETTY CRIMES (low risk) - These set basic criminal flags for career unlocks!
 	-- User complaint: "petty crimes like assault pick pocket let u become a smuggler"
+	-- CRITICAL FIX: ALL crimes must have hasMinigame matching client to prevent
+	-- "failed minigame but succeeded" bug!
 	-- ═══════════════════════════════════════════════════════════════════════════
 	porch_pirate = { 
-		risk = 20, reward = { 30, 200 }, jail = { min = 0.2, max = 1 },
-		name = "Porch Pirate", -- CRITICAL FIX: Added name to prevent "Unknown crime"
+		risk = 20, reward = { 30, 200 }, jail = { min = 1, max = 1 },
+		name = "Porch Pirate",
+		hasMinigame = true, minigameType = "qte", -- CRITICAL FIX: Added to match client!
 		grantsFlags = { "petty_criminal", "crime_experience", "criminal_background" },
 	},
 	shoplift = { 
-		risk = 25, reward = { 20, 150 }, jail = { min = 0.5, max = 2 },
+		risk = 25, reward = { 20, 150 }, jail = { min = 1, max = 2 },
 		name = "Shoplifting",
+		hasMinigame = true, minigameType = "qte", -- CRITICAL FIX: Added to match client!
 		grantsFlags = { "petty_criminal", "crime_experience", "criminal_background" },
 	},
 	pickpocket = { 
-		risk = 35, reward = { 30, 300 }, jail = { min = 0.5, max = 2 }, 
+		risk = 35, reward = { 30, 300 }, jail = { min = 1, max = 2 }, 
 		hasMinigame = true, minigameType = "qte",
 		name = "Pickpocketing",
 		grantsFlags = { "petty_criminal", "crime_experience", "criminal_background", "street_thief" },
@@ -8431,12 +8506,12 @@ local CrimeCatalog = {
 	-- VIOLENCE CRIMES - Combat-based
 	-- ═══════════════════════════════════════════════════════════════════════════
 	assault = { 
-		risk = 45, reward = { 0, 500 }, jail = { min = 1, max = 5 }, -- FIXED: Reduced from insane 20-100 years
+		risk = 45, reward = { 0, 500 }, jail = { min = 1, max = 5 },
 		name = "Assault",
 		hasMinigame = true, minigameType = "combat",
 		grantsFlags = { "violent_criminal", "crime_experience", "criminal_background", "assault_record" },
 	},
-	mugging = { -- CRITICAL FIX: Was missing! Client sends this ID
+	mugging = {
 		risk = 55, reward = { 50, 500 }, jail = { min = 1, max = 4 },
 		name = "Mugging",
 		hasMinigame = true, minigameType = "combat",
@@ -8471,6 +8546,7 @@ local CrimeCatalog = {
 	tax_fraud = { 
 		risk = 35, reward = { 5000, 50000 }, jail = { min = 1, max = 5 },
 		name = "Tax Fraud",
+		hasMinigame = true, minigameType = "hacking", -- CRITICAL FIX: Added to match client!
 		grantsFlags = { "white_collar_criminal", "crime_experience", "criminal_background", "fraud_record" },
 	},
 	identity_theft = { 
@@ -8482,16 +8558,19 @@ local CrimeCatalog = {
 	fraud = { 
 		risk = 40, reward = { 2000, 20000 }, jail = { min = 1, max = 5 },
 		name = "Fraud",
+		hasMinigame = true, minigameType = "hacking", -- CRITICAL FIX: Added minigame!
 		grantsFlags = { "white_collar_criminal", "crime_experience", "criminal_background", "fraud_record" },
 	},
 	embezzlement = { 
 		risk = 45, reward = { 10000, 100000 }, jail = { min = 3, max = 10 },
 		name = "Embezzlement",
+		hasMinigame = true, minigameType = "hacking", -- CRITICAL FIX: Added minigame!
 		grantsFlags = { "white_collar_criminal", "crime_experience", "criminal_background" },
 	},
 	counterfeiting = { 
 		risk = 50, reward = { 3000, 25000 }, jail = { min = 2, max = 7 },
 		name = "Counterfeiting",
+		hasMinigame = true, minigameType = "qte", -- CRITICAL FIX: Added minigame!
 		grantsFlags = { "white_collar_criminal", "crime_experience", "criminal_background" },
 	},
 	
@@ -8502,11 +8581,13 @@ local CrimeCatalog = {
 	illegal_dealing = { 
 		risk = 55, reward = { 500, 10000 }, jail = { min = 3, max = 10 },
 		name = "Arms Dealing",
+		hasMinigame = true, minigameType = "qte", -- CRITICAL FIX: Added to match client!
 		grantsFlags = { "arms_dealer", "crime_experience", "criminal_background", "weapons_smuggler" },
 	},
 	smuggling = { 
 		risk = 55, reward = { 500, 10000 }, jail = { min = 3, max = 10 },
 		name = "Smuggling",
+		hasMinigame = true, minigameType = "qte", -- CRITICAL FIX: Added minigame!
 		grantsFlags = { "smuggler", "crime_experience", "criminal_background" },
 	},
 	-- CRITICAL FIX: Extortion deprecated - combined with mafia intimidation operations
@@ -8519,6 +8600,7 @@ local CrimeCatalog = {
 	intimidation = { 
 		risk = 60, reward = { 2000, 30000 }, jail = { min = 3, max = 8 },
 		name = "Intimidation",
+		hasMinigame = true, minigameType = "debate", -- CRITICAL FIX: Added minigame!
 		grantsFlags = { "intimidator", "crime_experience", "criminal_background" },
 	},
 	arson = { 
@@ -8552,6 +8634,7 @@ local CrimeCatalog = {
 	ransom = { 
 		risk = 85, reward = { 10000, 200000 }, jail = { min = 10, max = 25 },
 		name = "Ransom",
+		hasMinigame = true, minigameType = "qte", -- CRITICAL FIX: Added minigame!
 		grantsFlags = { "kidnapper", "crime_experience", "criminal_background", "major_criminal" },
 	},
 	murder = { 
@@ -11832,11 +11915,13 @@ function LifeBackend:serializeState(state)
 		serialized.Assets.Investments = serialized.Assets.Investments or {}
 		serialized.Assets.Businesses = serialized.Assets.Businesses or {}
 		
-		-- Debug: Trace what's being serialized
-		debugPrint("[serializeState] Assets in serialized state:")
-		debugPrint("  Properties:", #serialized.Assets.Properties)
-		debugPrint("  Vehicles:", #serialized.Assets.Vehicles)
-		debugPrint("  Items:", #serialized.Assets.Items)
+		-- Debug: Trace what's being serialized (only if verbose asset logging is on)
+		if VERBOSE_ASSET_LOGGING then
+			debugPrint("[serializeState] Assets in serialized state:")
+			debugPrint("  Properties:", #serialized.Assets.Properties)
+			debugPrint("  Vehicles:", #serialized.Assets.Vehicles)
+			debugPrint("  Items:", #serialized.Assets.Items)
+		end
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- PREMIUM FEATURE SERIALIZATION - CRITICAL FIX #21
@@ -12939,6 +13024,13 @@ function LifeBackend:updateEducationProgress(state)
 	end
 	
 	local eduData = state.EducationData
+	
+	-- CRITICAL BUG FIX #3: Don't progress suspended education!
+	-- Without this, players with suspended education could still progress/graduate
+	-- User complaint: "WHEN I GOT OUT OF JAIL I LEGIT GRADUATED INSTANTLY"
+	if eduData and eduData.Status == "suspended" then
+		return -- Education is suspended, no progress this year
+	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- EDUCATION FIX #3: Detect and fix "stuck" education
@@ -14418,12 +14510,58 @@ function LifeBackend:applyDebtInterest(state)
 	local eduData = state.EducationData
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: NO INTEREST AFTER GRADUATION!
-	-- If status is "completed" or "graduated", debt is frozen at its current amount
-	-- The player just needs to pay it off - no more growing debt
+	-- MEGA FIX: DEBT SHOULD NEVER ACCRUE INTEREST AFTER GRADUATION!
+	-- User complaint: "DEBT STILL GOING UP YEAR BY YEAR EVEN THO 100% COMPLETE"
+	-- 
+	-- Check MULTIPLE indicators of graduation to catch all cases:
+	-- 1. Status is "completed" or "graduated"
+	-- 2. Progress is 100% (in case status wasn't updated)
+	-- 3. Player has degree flags for this education level
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Check 1: Direct status check
 	if eduData.Status == "completed" or eduData.Status == "graduated" then
-		-- Already graduated - debt is frozen, no more interest
+		return -- Graduated - no interest
+	end
+	
+	-- Check 2: Progress is 100% (backup check in case status wasn't set)
+	if (eduData.Progress or 0) >= 100 then
+		-- CRITICAL: Force status to completed if progress is 100%
+		eduData.Status = "completed"
+		return -- Graduated - no interest
+	end
+	
+	-- Check 3: Player has higher education flags (DegreesEarned or degree flags)
+	local flags = state.Flags or {}
+	local level = eduData.Level or ""
+	
+	-- Check if player has earned this degree already
+	local hasCompletedDegree = false
+	if level == "bachelor" and (flags.has_bachelors or flags.college_graduate) then
+		hasCompletedDegree = true
+	elseif level == "master" and (flags.masters_degree or flags.has_masters) then
+		hasCompletedDegree = true
+	elseif level == "phd" and (flags.has_phd or flags.doctorate) then
+		hasCompletedDegree = true
+	elseif level == "law" and flags.law_degree then
+		hasCompletedDegree = true
+	elseif level == "medical" and flags.medical_degree then
+		hasCompletedDegree = true
+	elseif level == "business" and flags.has_mba then
+		hasCompletedDegree = true
+	elseif level == "trade" and (flags.trade_certified or flags.trade_school_graduate) then
+		hasCompletedDegree = true
+	elseif level == "community" and flags.has_associates then
+		hasCompletedDegree = true
+	elseif level == "bootcamp" and flags.bootcamp_graduate then
+		hasCompletedDegree = true
+	elseif level == "high_school" and (flags.graduated_high_school or flags.high_school_graduate) then
+		hasCompletedDegree = true
+	end
+	
+	if hasCompletedDegree then
+		-- Player has degree flag - they've graduated, freeze debt
+		eduData.Status = "completed" -- Fix the status
 		return
 	end
 	
@@ -16789,8 +16927,9 @@ function LifeBackend:generateYearSummary(state)
 	-- Prison
 	if state.InJail then
 		emoji = "🔒"
-		-- MINOR FIX: Use %.1f for consistent decimal formatting
-		summaryParts = { string.format("Behind bars. %.1f years remaining.", state.JailYearsLeft or 0) }
+		-- MINOR BUG FIX #9: Use %d for integer display, add proper singular/plural
+		local years = state.JailYearsLeft or 0
+		summaryParts = { string.format("Behind bars. %d year%s remaining.", years, years == 1 and "" or "s") }
 	end
 	
 	-- Combine parts (max 2-3 sentences to avoid clutter)
@@ -16946,6 +17085,9 @@ function LifeBackend:handleAgeUp(player)
 				state.Flags.bail_amount_paid = nil -- Forfeit bail money
 				state.Flags.original_sentence = nil -- Clear so it's not used for future calculations
 				
+				-- CRITICAL: Suspend education when convicted
+				suspendEducationForJail(state, "[CONVICTION]")
+				
 				-- Clear job if employed
 				if state.CurrentJob then
 					state.Flags.was_employed_before_jail = true
@@ -17018,6 +17160,9 @@ function LifeBackend:handleAgeUp(player)
 				state.Flags.parole_violated = true
 				state.Flags.committed_crime_on_parole = nil
 				
+				-- CRITICAL: Suspend education when parole violated
+				suspendEducationForJail(state, "[PAROLE_VIOLATION]")
+				
 				-- Clear job if employed
 				if state.CurrentJob then
 					state.Flags.was_employed_before_jail = true
@@ -17039,7 +17184,10 @@ function LifeBackend:handleAgeUp(player)
 				
 				-- Remind player to report to parole officer
 				if RANDOM:NextNumber() < 0.3 then -- 30% chance of reminder each year
-					appendFeed(state, string.format("📋 You reported to your parole officer. %d year(s) of parole remaining.", state.Flags.parole_years_remaining))
+					-- MINOR BUG FIX #16: Proper singular/plural for parole years
+					local yearsRemaining = state.Flags.parole_years_remaining
+					local yearWord = yearsRemaining == 1 and "year" or "years"
+					appendFeed(state, string.format("📋 You reported to your parole officer. %d %s of parole remaining.", yearsRemaining, yearWord))
 				end
 			end
 		else
@@ -17463,17 +17611,117 @@ function LifeBackend:handleAgeUp(player)
 			}
 			
 			-- ═══════════════════════════════════════════════════════════════════════
-			-- CRITICAL FIX #7: Resume education that was suspended during incarceration
-			-- If player was in college before going to jail, they can now re-enroll
+			-- CRITICAL FIX: Present education resumption event with CHOICES!
+			-- User request: "DO YOU WANNA CONTINUE SCHOOL OR SOMETHING WHEN THEY GET OUT"
+			-- Don't auto-reinstate - let player choose whether to continue education
 			-- ═══════════════════════════════════════════════════════════════════════
 			if state.EducationData and state.EducationData.StatusBeforeJail == "enrolled" then
-				state.EducationData.Status = "enrolled"
-				state.EducationData.StatusBeforeJail = nil
+				local schoolName = state.EducationData.InstitutionBeforeJail or state.EducationData.Institution or "school"
+				local degree = state.EducationData.DegreeBeforeJail or state.EducationData.Degree or "your degree"
+				local progress = state.EducationData.ProgressBeforeJail or state.EducationData.Progress or 0
+				local progressPercent = math.floor(progress)
+				
+				-- Create education resumption event with choices
+				local educationEventDef = {
+					id = "prison_release_education_decision",
+					title = "📚 Continue Your Education?",
+					emoji = "🎓",
+					text = string.format(
+						"You're out of prison! Before you were arrested, you were enrolled at %s working toward %s (Progress: %d%%). Your enrollment was suspended during your incarceration.\n\nThe school has indicated they would accept you back if you want to continue your studies.",
+						schoolName, degree, progressPercent
+					),
+					question = "Do you want to re-enroll and continue your education?",
+					category = "education",
+					source = "prison_release",
+					choices = {
+						{
+							text = "📚 Yes, continue my studies",
+							effects = { Happiness = 10 },
+							feedText = string.format("📚 You've re-enrolled at %s to continue your %s.", schoolName, degree),
+							-- CRITICAL: Set flags for education resumption
+							setFlags = { 
+								in_college = true, 
+								continuing_education_after_jail = true,
+							},
+							clearFlags = { 
+								education_suspended_by_jail = true, 
+								had_education_before_jail = true,
+							},
+							onResolve = function(s)
+								-- Restore education status
+								s.EducationData = s.EducationData or {}
+								s.EducationData.Status = "enrolled"
+								s.EducationData.StatusBeforeJail = nil
+								s.EducationData.ProgressBeforeJail = nil
+								s.EducationData.LevelBeforeJail = nil
+								s.EducationData.InstitutionBeforeJail = nil
+								s.EducationData.DegreeBeforeJail = nil
+							end,
+						},
+						{
+							text = "❌ No, I'm done with school",
+							effects = { Happiness = -5 },
+							feedText = string.format("📕 You've decided not to return to %s. Your enrollment has been withdrawn.", schoolName),
+							-- CRITICAL: Set flags for education drop
+							setFlags = { 
+								dropped_out = true, 
+								dropped_out_after_jail = true,
+							},
+							clearFlags = { 
+								education_suspended_by_jail = true, 
+								had_education_before_jail = true,
+								in_college = true,
+							},
+							onResolve = function(s)
+								-- Mark education as dropped
+								s.EducationData = s.EducationData or {}
+								s.EducationData.Status = "dropped_out"
+								s.EducationData.StatusBeforeJail = nil
+								s.EducationData.ProgressBeforeJail = nil
+								s.EducationData.LevelBeforeJail = nil
+								s.EducationData.InstitutionBeforeJail = nil
+								s.EducationData.DegreeBeforeJail = nil
+							end,
+						},
+						{
+							text = "🤔 Maybe later...",
+							effects = {},
+							feedText = "📋 Your education remains suspended. You can re-enroll later from the Occupation screen.",
+							-- CRITICAL: Set flags for deferred decision
+							setFlags = { 
+								education_resumption_deferred = true, 
+								can_resume_education = true,
+							},
+							-- CRITICAL BUG FIX #2: Clear BeforeJail fields but keep Status as suspended
+							-- Without this, stale BeforeJail data could cause bugs on future enrollment
+							onResolve = function(s)
+								s.EducationData = s.EducationData or {}
+								-- Keep Status as "suspended" so they can resume later
+								s.EducationData.Status = "suspended"
+								-- Clear the temporary storage fields (preserve main fields)
+								s.EducationData.StatusBeforeJail = nil
+								s.EducationData.ProgressBeforeJail = nil
+								s.EducationData.LevelBeforeJail = nil
+								s.EducationData.InstitutionBeforeJail = nil
+								s.EducationData.DegreeBeforeJail = nil
+							end,
+						},
+					},
+				}
+				
+				-- Set release message but queue the education event
 				if lostJobName then
-					state.PendingFeed = string.format("🎉 You've been released from prison! Time served. Your education has been reinstated. You lost your job as %s.", lostJobName)
+					state.PendingFeed = string.format("🎉 You've been released from prison! Time served. You lost your job as %s.", lostJobName)
 				else
-					state.PendingFeed = "🎉 You've been released from prison! Time served. Your education has been reinstated."
+					state.PendingFeed = "🎉 You've been released from prison! Time served."
 				end
+				
+				-- Queue the education event for immediate presentation after release
+				state.Flags.pending_education_event = true
+				self.pendingEducationEvents = self.pendingEducationEvents or {}
+				self.pendingEducationEvents[player.UserId] = educationEventDef
+				
+				debugPrint("Education resumption event queued for:", player.Name, "School:", schoolName)
 			elseif state.MobState and state.MobState.inMob then
 				-- Special message for mob members
 				if lostJobName then
@@ -17496,7 +17744,9 @@ function LifeBackend:handleAgeUp(player)
 			
 			debugPrint("Player released from prison after completing sentence:", player.Name)
 		else
-			state.PendingFeed = string.format("📅 Prison: %.1f years remaining.", state.JailYearsLeft)
+			-- MINOR BUG FIX #8: Use %d for integer display (no decimal places)
+			-- JailYearsLeft is always an integer, %.1f looks wrong ("2.0 years")
+			state.PendingFeed = string.format("📅 Prison: %d year%s remaining.", state.JailYearsLeft, state.JailYearsLeft == 1 and "" or "s")
 		end
 	end
 
@@ -17613,8 +17863,177 @@ function LifeBackend:handleAgeUp(player)
 		end
 	end
 
-	-- Get just ONE event from the year queue (BitLife style)
-	local yearlyEvents = LifeEvents.buildYearQueue(state, { maxEvents = 1 }) or {}
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL: Check for pending education event from prison release FIRST!
+	-- This takes priority over regular events because it's a direct player decision
+	-- User request: "DO YOU WANNA CONTINUE SCHOOL OR SOMETHING WHEN THEY GET OUT"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.Flags and state.Flags.pending_education_event then
+		local educationEventDef = self.pendingEducationEvents and self.pendingEducationEvents[player.UserId]
+		if educationEventDef then
+			-- Clear the flags and stored event
+			state.Flags.pending_education_event = nil
+			self.pendingEducationEvents[player.UserId] = nil
+			
+			-- Present education event as the primary event for this year
+			table.insert(queue, educationEventDef)
+			debugPrint("Presenting education resumption event for:", player.Name)
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Generate prison-specific events when player is in jail!
+	-- User complaint: "NO PRISON EVENTS POPUP WHILE IN JAIL ... PRISON ISNT SO BORING EMPTY"
+	-- Prison should have variety - workout, study, fights, riots, appeals, etc.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if #queue == 0 and state.InJail and PrisonActivityEvents then
+		local jailYearsLeft = state.JailYearsLeft or 0
+		local prisonEvent = nil
+		
+		-- Reset prison event count for new year
+		local currentAge = state.Age or 0
+		state._lastPrisonEventAge = state._lastPrisonEventAge or 0
+		if currentAge > state._lastPrisonEventAge then
+			PrisonActivityEvents.resetYearlyCount(state)
+			state._lastPrisonEventAge = currentAge
+		end
+		
+		-- CRITICAL BUG FIX #1: Check yearly limit BEFORE generating events!
+		-- Without this, prison events spam without limit even though incrementYearlyCount was called
+		-- User complaint: "THE PRISON SPAMS STUFF"
+		if not PrisonActivityEvents.canShowMoreThisYear(state) then
+			debugPrint("Prison event limit reached for this year, skipping generation")
+		else
+			-- Select a random prison event category based on situation
+			local eventCategories = {"Workout", "Study", "Job", "Fight"}
+			
+			-- Add more dangerous events based on sentence length
+			if jailYearsLeft > 5 then
+				table.insert(eventCategories, "Crew")
+				table.insert(eventCategories, "Riot")
+			end
+			if jailYearsLeft > 2 then
+				table.insert(eventCategories, "Appeal")
+				table.insert(eventCategories, "Snitch")
+			end
+			
+			-- Try to get a prison event
+			local tries = 0
+			while not prisonEvent and tries < 5 do
+			local category = eventCategories[RANDOM:NextInteger(1, #eventCategories)]
+			local eventList = PrisonActivityEvents[category]
+			if eventList and #eventList > 0 then
+				-- Check if this category is on cooldown
+				if PrisonActivityEvents.canShowCategory(state, category) then
+					local selectedEvent = eventList[RANDOM:NextInteger(1, #eventList)]
+					if selectedEvent then
+						-- Mark category as shown
+						PrisonActivityEvents.markCategoryShown(state, category)
+						PrisonActivityEvents.incrementYearlyCount(state)
+						
+						-- Create a proper event definition
+						prisonEvent = {
+							id = selectedEvent.id or ("prison_" .. category:lower() .. "_" .. tostring(os.clock())),
+							title = selectedEvent.title or ("⛓️ Prison: " .. category),
+							emoji = selectedEvent.emoji or "⛓️",
+							text = type(selectedEvent.texts) == "table" and selectedEvent.texts[RANDOM:NextInteger(1, #selectedEvent.texts)] or selectedEvent.text or "Life in prison continues...",
+							question = selectedEvent.question or "What do you do?",
+							category = "prison",
+							isPrisonEvent = true,
+							allowInPrison = true,
+							source = "prison_activity",
+							choices = {},
+						}
+						
+						-- Copy choices with proper structure
+						if selectedEvent.choices then
+							for i, choice in ipairs(selectedEvent.choices) do
+								local newChoice = {
+									text = choice.text or ("Option " .. i),
+									effects = {},
+									feedText = type(choice.feedback) == "table" and choice.feedback[RANDOM:NextInteger(1, #choice.feedback)] or choice.feedback or "You did it.",
+								}
+								-- Copy effects
+								if choice.effects then
+									for stat, value in pairs(choice.effects) do
+										newChoice.effects[stat] = value
+									end
+								end
+								-- Check for combat triggers
+								if choice.triggersCombat then
+									newChoice.triggersCombat = true
+								end
+								-- Check for gamepass requirements
+								if choice.requiresGamepass then
+									newChoice.requiresGamepass = choice.requiresGamepass
+									newChoice.gamepassEmoji = choice.gamepassEmoji
+								end
+								-- Early release options
+								if choice.grantsEarlyRelease then
+									newChoice.grantsEarlyRelease = true
+								end
+								table.insert(prisonEvent.choices, newChoice)
+							end
+						end
+						
+						-- Ensure at least one choice exists
+						if #prisonEvent.choices == 0 then
+							prisonEvent.choices = {
+								{ text = "Continue", effects = {}, feedText = "Another day in prison." }
+							}
+						end
+					end
+				end
+			end
+			tries = tries + 1
+		end
+		
+		if prisonEvent then
+			table.insert(queue, prisonEvent)
+			debugPrint("Generated prison event for:", player.Name, "Event:", prisonEvent.id)
+		else
+			-- Fallback: generic prison year event
+			-- MINOR BUG FIX #12: Proper singular/plural for years
+			local yearText = jailYearsLeft == 1 and "year" or "years"
+			local genericPrisonEvent = {
+				id = "prison_year_generic",
+				title = "⛓️ Another Year Inside",
+				emoji = "⛓️",
+				text = string.format("Another year passes behind bars. You have %d %s left on your sentence. The routine is monotonous but you're surviving.", jailYearsLeft, yearText),
+				question = "How do you spend your time?",
+				category = "prison",
+				isPrisonEvent = true,
+				allowInPrison = true,
+				source = "prison_generic",
+				choices = {
+					{
+						text = "💪 Work out in the yard",
+						effects = { Health = 5, Happiness = 2 },
+						feedText = "You stay in shape with daily exercise.",
+					},
+					{
+						text = "📚 Study in the library",
+						effects = { Smarts = 5, Happiness = 2 },
+						feedText = "You use your time to learn and grow.",
+					},
+					{
+						text = "🛏️ Keep a low profile",
+						effects = { Happiness = -2 },
+						feedText = "You keep your head down and do your time.",
+					},
+				},
+			}
+			table.insert(queue, genericPrisonEvent)
+			debugPrint("Generated generic prison event for:", player.Name)
+		end
+		end -- Close canShowMoreThisYear else block
+	end
+	
+	-- Get just ONE event from the year queue (BitLife style) if no priority event
+	local yearlyEvents = {}
+	if #queue == 0 then
+		yearlyEvents = LifeEvents.buildYearQueue(state, { maxEvents = 1 }) or {}
+	end
 	if #yearlyEvents > 0 then
 		local eventDef = yearlyEvents[1]
 		eventDef.source = "lifeevents"
@@ -17743,6 +18162,13 @@ function LifeBackend:resetLife(player)
 	newState.Flags.ex_convict = nil
 	newState.Flags.on_parole = nil
 	
+	-- CRITICAL BUG FIX #4: Clear prison event tracking fields on new life!
+	-- Without this, _prisonEventHistory, _prisonEventsThisYear persist into new life
+	-- causing incorrect cooldowns or event limits for a fresh character
+	newState._prisonEventHistory = nil
+	newState._prisonEventsThisYear = nil
+	newState._lastPrisonEventAge = nil
+	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #10B: Clear ALL LEGAL STATE on rebirth!
 	-- BUG: Court day triggers while dead/reborn causes "ghost trial" in new life
@@ -17799,6 +18225,20 @@ function LifeBackend:resetLife(player)
 	newState.Flags.graduated_high_school = nil
 	newState.Flags.has_degree = nil
 	newState.Flags.has_student_loans = nil
+	
+	-- CRITICAL BUG FIX #6: Clear education suspension flags on new life!
+	-- Without this, education_suspended_by_jail persists into a fresh baby life
+	newState.Flags.education_suspended_by_jail = nil
+	newState.Flags.had_education_before_jail = nil
+	newState.Flags.pending_education_event = nil
+	newState.Flags.education_resumption_deferred = nil
+	newState.Flags.can_resume_education = nil
+	newState.Flags.continuing_education_after_jail = nil
+	newState.Flags.dropped_out_after_jail = nil
+	
+	-- CRITICAL BUG FIX #7: Clear DegreesEarned on new life!
+	-- Without this, a new baby would have degrees from a past life
+	newState.DegreesEarned = {}
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Clear data restoration flags for fresh life!
@@ -18999,7 +19439,9 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 
 		-- Fallback: construct a generic jail message if we couldn't find one
 		if not jailPopupBody then
-			local yearsText = state.JailYearsLeft and string.format("%.1f years", state.JailYearsLeft) or "some time"
+			-- MINOR BUG FIX #10: Use integer display for jail years
+			local years = state.JailYearsLeft or 0
+			local yearsText = years > 0 and string.format("%d year%s", years, years == 1 and "" or "s") or "some time"
 			jailPopupBody = string.format("You were caught and sentenced to %s in prison!", yearsText)
 		end
 
@@ -19167,6 +19609,127 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		return { success = false, message = "Unknown activity." }
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: GLOBAL SPAM PREVENTION SYSTEM
+	-- User bug: "THERES STILL MANY EVENTS LIKE MICHEIF ETC U CAN SPAM?!??!?!?"
+	-- Prevents rapid-fire clicking exploits on ANY activity
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentTime = tick()
+	local playerId = player.UserId
+	
+	-- Initialize global rate limit tracking per player
+	self._activityRateLimits = self._activityRateLimits or {}
+	self._activityRateLimits[playerId] = self._activityRateLimits[playerId] or {
+		lastActivityTime = 0,
+		lastActivityId = nil,
+		activitiesThisYear = 0,
+		lastYearTracked = 0,
+		activityCountsThisYear = {}, -- Per-activity counts this year
+	}
+	local playerLimits = self._activityRateLimits[playerId]
+	
+	-- CRITICAL FIX #1: Global rate limit - minimum 0.5 seconds between ANY activity
+	local MIN_ACTIVITY_INTERVAL = 0.5 -- seconds
+	local timeSinceLastActivity = currentTime - playerLimits.lastActivityTime
+	if timeSinceLastActivity < MIN_ACTIVITY_INTERVAL then
+		return { success = false, message = "Slow down! You're clicking too fast." }
+	end
+	
+	-- CRITICAL FIX #2: Same activity rate limit - minimum 2 seconds between SAME activity
+	local MIN_SAME_ACTIVITY_INTERVAL = 2.0 -- seconds
+	if playerLimits.lastActivityId == activityId and timeSinceLastActivity < MIN_SAME_ACTIVITY_INTERVAL then
+		return { success = false, message = "Wait a moment before doing that again." }
+	end
+	
+	-- CRITICAL FIX #3: Reset per-year counters on new year
+	local currentAge = state.Age or 0
+	if playerLimits.lastYearTracked ~= currentAge then
+		playerLimits.activitiesThisYear = 0
+		playerLimits.activityCountsThisYear = {}
+		playerLimits.lastYearTracked = currentAge
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #4: MISCHIEF SPAM PREVENTION
+	-- Mischief activities have special limits to prevent abuse
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local MISCHIEF_ACTIVITIES = {
+		-- Baby mischief
+		cry_loudly = true, throw_food = true, break_toy = true, draw_walls = true,
+		refuse_nap = true, tantrum = true, bite_sibling = true, hide_mom_keys = true,
+		-- Child mischief
+		skip_chores = true, prank_sibling = true, sneak_candy = true, stay_up_late = true,
+		cheat_test = true, talk_back = true, blame_sibling = true, fake_sick = true,
+		toilet_paper_house = true, ring_doorbell_run = true,
+		-- Teen mischief
+		sneak_out = true, skip_class = true, party_crash = true, fake_id = true,
+		vandalize = true, bully = true, steal_parents_car = true, break_curfew = true,
+		prank_call = true, pull_fire_alarm = true, food_fight = true, hack_school_wifi = true,
+	}
+	
+	local isMischiefActivity = MISCHIEF_ACTIVITIES[activityId]
+	local MAX_MISCHIEF_PER_YEAR = 5
+	local MAX_SAME_MISCHIEF_PER_YEAR = 2
+	
+	if isMischiefActivity then
+		-- Count total mischief this year
+		local mischiefThisYear = 0
+		for aid, count in pairs(playerLimits.activityCountsThisYear) do
+			if MISCHIEF_ACTIVITIES[aid] then
+				mischiefThisYear = mischiefThisYear + count
+			end
+		end
+		
+		if mischiefThisYear >= MAX_MISCHIEF_PER_YEAR then
+			return { 
+				success = false, 
+				message = "You've caused enough trouble this year! Wait until next year to misbehave again." 
+			}
+		end
+		
+		-- Check same mischief limit
+		local sameActivityCount = playerLimits.activityCountsThisYear[activityId] or 0
+		if sameActivityCount >= MAX_SAME_MISCHIEF_PER_YEAR then
+			return { 
+				success = false, 
+				message = "You've done this enough times this year. Try a different activity!" 
+			}
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #5: GENERAL ACTIVITY LIMITS PER YEAR
+	-- Prevents grinding same activities repeatedly (except some basics like gym, reading)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local UNLIMITED_ACTIVITIES = {
+		-- Basic activities that can be done often (no per-year limit)
+		gym = true, meditate = true, read = true, sleep = true, tv = true, 
+		walk = true, jog = true, study = true, library = true, nap_time = true,
+		play_outside = true, play_toys = true, play_blocks = true, playground = true,
+		coloring = true, play_dolls = true, bubbles = true, watch_cartoons = true,
+		-- CRITICAL FIX: Add missing baby/toddler activities that should be unlimited
+		play_peekaboo = true, crawl_around = true, tummy_time = true, bath_time = true,
+		storytime = true, cuddle = true, sing_songs = true, play_music = true,
+		-- Education (tracked separately via EducationData)
+		high_school = true, college = true, graduate_school = true, medical_school = true,
+		law_school = true, business_school = true, get_ged = true,
+	}
+	
+	local MAX_SAME_ACTIVITY_PER_YEAR = 3
+	if not UNLIMITED_ACTIVITIES[activityId] and not isMischiefActivity then
+		local activityCount = playerLimits.activityCountsThisYear[activityId] or 0
+		if activityCount >= MAX_SAME_ACTIVITY_PER_YEAR then
+			return { 
+				success = false, 
+				message = "You've done this enough times this year. Age up or try something else!" 
+			}
+		end
+	end
+	
+	-- Update rate limiting state (will be finalized after successful activity)
+	playerLimits.lastActivityTime = currentTime
+	playerLimits.lastActivityId = activityId
+	
 	local isEducationActivity = activity.educationProgram ~= nil
 
 	-- CRITICAL FIX: Check age requirement for activities (like driver's license)
@@ -19288,9 +19851,12 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		local currentAge = state.Age or 0
 		if lastUsedAge and (currentAge - lastUsedAge) < cooldownPeriod then
 			local yearsLeft = cooldownPeriod - (currentAge - lastUsedAge)
+			-- MINOR BUG FIX #17: Proper singular/plural
+			local yearsToWait = math.ceil(yearsLeft)
+			local yearWord = yearsToWait == 1 and "year" or "years"
 			return { 
 				success = false, 
-				message = string.format("You need to wait %d more year(s) before you can do this again.", math.ceil(yearsLeft))
+				message = string.format("You need to wait %d more %s before you can do this again.", yearsToWait, yearWord)
 			}
 		end
 		-- Record this activity for cooldown tracking (will be set again after success but early record for safety)
@@ -19732,6 +20298,10 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				if state.Flags.in_mob or (state.MobState and state.MobState.inMob) then
 					state.Flags.was_in_mob_before_jail = true
 				end
+				
+				-- CRITICAL: Suspend education when caught in mob operation
+				suspendEducationForJail(state, "[MOB_CAUGHT]")
+				
 				resultMessage = "🚔 You got caught! Sentenced to " .. jailYears .. " years in prison."
 				gotCaught = true
 				
@@ -20117,6 +20687,17 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		end)
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: INCREMENT PER-YEAR ACTIVITY COUNTER (spam prevention tracking)
+	-- This MUST happen AFTER successful activity completion
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local playerId = player.UserId
+	if self._activityRateLimits and self._activityRateLimits[playerId] then
+		local playerLimits = self._activityRateLimits[playerId]
+		playerLimits.activityCountsThisYear[activityId] = (playerLimits.activityCountsThisYear[activityId] or 0) + 1
+		playerLimits.activitiesThisYear = (playerLimits.activitiesThisYear or 0) + 1
+	end
+	
 	return { 
 		success = true, 
 		message = resultMessage, 
@@ -20138,6 +20719,81 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	local crime = CrimeCatalog[crimeId]
 	if not crime then
 		return { success = false, message = "Unknown crime." }
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: GLOBAL CRIME SPAM PREVENTION
+	-- User bug: "THERES STILL MANY EVENTS LIKE MICHEIF ETC U CAN SPAM"
+	-- Prevents rapid-fire clicking exploits on ANY crime
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentTime = tick()
+	local playerId = player.UserId
+	
+	self._crimeRateLimits = self._crimeRateLimits or {}
+	self._crimeRateLimits[playerId] = self._crimeRateLimits[playerId] or {
+		lastCrimeTime = 0,
+		lastCrimeId = nil,
+		crimesThisYear = 0,
+		lastYearTracked = 0,
+		crimeCountsThisYear = {},
+	}
+	local playerLimits = self._crimeRateLimits[playerId]
+	
+	-- CRITICAL: Minimum 1 second between ANY crime action
+	local MIN_CRIME_INTERVAL = 1.0 -- seconds
+	local timeSinceLastCrime = currentTime - playerLimits.lastCrimeTime
+	if timeSinceLastCrime < MIN_CRIME_INTERVAL then
+		return { success = false, message = "Slow down! You're clicking too fast." }
+	end
+	
+	-- CRITICAL: Minimum 3 seconds between SAME crime
+	local MIN_SAME_CRIME_INTERVAL = 3.0 -- seconds
+	if playerLimits.lastCrimeId == crimeId and timeSinceLastCrime < MIN_SAME_CRIME_INTERVAL then
+		return { success = false, message = "Wait a moment before attempting that again." }
+	end
+	
+	-- Reset per-year counters on new year
+	local currentAge = state.Age or 0
+	if playerLimits.lastYearTracked ~= currentAge then
+		playerLimits.crimesThisYear = 0
+		playerLimits.crimeCountsThisYear = {}
+		playerLimits.lastYearTracked = currentAge
+	end
+	
+	-- CRITICAL: Max 10 crimes per year to prevent grinding exploits
+	local MAX_CRIMES_PER_YEAR = 10
+	if playerLimits.crimesThisYear >= MAX_CRIMES_PER_YEAR then
+		return { 
+			success = false, 
+			message = "You're too hot right now. Lay low until next year!" 
+		}
+	end
+	
+	-- CRITICAL: Max 3 of the same crime per year
+	local MAX_SAME_CRIME_PER_YEAR = 3
+	local sameCrimeCount = playerLimits.crimeCountsThisYear[crimeId] or 0
+	if sameCrimeCount >= MAX_SAME_CRIME_PER_YEAR then
+		return { 
+			success = false, 
+			message = "The cops are on to you for this! Try a different crime or wait until next year." 
+		}
+	end
+	
+	-- Update rate limit tracking
+	playerLimits.lastCrimeTime = currentTime
+	playerLimits.lastCrimeId = crimeId
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Defensive nil checks for crime properties to prevent crashes
+	-- User complaint: "error occurred please try again" for some crimes
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if not crime.jail then
+		crime.jail = { min = 1, max = 5 } -- Default jail time
+		warn("[CRIME] Missing jail property for crime: " .. crimeId)
+	end
+	if not crime.risk then
+		crime.risk = 50 -- Default risk
+		warn("[CRIME] Missing risk property for crime: " .. crimeId)
 	end
 	
 	state.Flags = state.Flags or {}
@@ -20180,7 +20836,9 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		local currentAge = state.Age or 0
 		if lastAttemptAge and (currentAge - lastAttemptAge) < cooldownYears then
 			local waitTime = cooldownYears - (currentAge - lastAttemptAge)
-			return { success = false, message = string.format("You need to lay low for a while. Try again in %.1f year(s).", waitTime) }
+			-- MINOR BUG FIX #18: Proper singular/plural and integer display
+			local yearWord = waitTime == 1 and "year" or "years"
+			return { success = false, message = string.format("You need to lay low for a while. Try again in %d %s.", math.ceil(waitTime), yearWord) }
 		end
 		-- Mark the attempt time
 		state.Flags["last_" .. crimeId .. "_age"] = currentAge
@@ -20314,11 +20972,14 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	if minigameBonus == true then
 		minigameWon = true
 	elseif type(minigameBonus) == "table" then
-		-- Handle table format { won = true, success = true, isCombat = true }
+		-- Handle table format { won = true, success = true, isCombat = true, escaped = true }
 		if minigameBonus.won or minigameBonus.success then
 			minigameWon = true
 		elseif minigameBonus.escaped then
-			riskModifier = riskModifier - 15 -- Escaped = significant bonus
+			-- CRITICAL FIX: Escaped = crime FAILED! You ran away without completing the crime.
+			-- User bug: "WHEN I RAN AWAY FROM MUGGING SOMEBODY IT SAID CRIME SUCCESSFUL!"
+			-- Previously gave risk bonus which was WRONG - escaping is NOT success
+			minigameFailed = true
 		elseif minigameBonus.won == false or minigameBonus.success == false then
 			minigameFailed = true
 		end
@@ -20381,8 +21042,29 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local combatCrimes = { assault = true, mugging = true, prison_assault = true, prison_riot = true }
 	local isCombatCrime = combatCrimes[crimeId] or (type(minigameBonus) == "table" and minigameBonus.isCombat)
+	local didEscape = type(minigameBonus) == "table" and minigameBonus.escaped
 	
-	if minigameFailed and isCombatCrime then
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Handle ESCAPE separately from knockout!
+	-- User bug: "WHEN I RAN AWAY FROM MUGGING SOMEBODY IT SAID CRIME SUCCESSFUL!"
+	-- Escaping = crime FAILED but no health damage, no arrest (you just ran away)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if didEscape and isCombatCrime then
+		-- You ran away - no health damage, no arrest, no reward
+		self:applyStatChanges(state, { Happiness = -5 }) -- Minor embarrassment for running
+		local crimeName = crime.name or crimeId
+		local message = string.format("🏃 You ran away! %s FAILED - you fled before completing the crime.", crimeName)
+		self:pushState(player, message)
+		return { 
+			success = false, 
+			caught = false, 
+			message = message, 
+			escaped = true,
+			crimeName = crimeName,
+		}
+	end
+	
+	if minigameFailed and isCombatCrime and not didEscape then
 		-- You got knocked out! Crime automatically fails + health damage
 		local healthLoss = RANDOM:NextInteger(10, 25)
 		state.Stats = state.Stats or {}
@@ -20397,7 +21079,10 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		local copsCalled = RANDOM:NextInteger(1, 100) <= 25  -- 25% chance someone called cops
 		
 		if copsCalled then
-			local years = RANDOM:NextInteger(crime.jail.min, crime.jail.max)
+			-- CRITICAL FIX: Ensure jail values are valid integers
+			local jailMin = math.max(1, math.ceil(crime.jail and crime.jail.min or 1))
+			local jailMax = math.max(jailMin, math.ceil(crime.jail and crime.jail.max or 5))
+			local years = RANDOM:NextInteger(jailMin, jailMax)
 			state.InJail = true
 			state.JailYearsLeft = years
 			state.Flags.in_prison = true
@@ -20407,6 +21092,9 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			state.Flags.original_sentence = years
 			state.Flags.good_behavior_count = 0
 			state.Flags.prison_incidents = 0
+			
+			-- CRITICAL: Suspend education when arrested after combat knockout
+			suspendEducationForJail(state, "[COMBAT_KNOCKOUT_ARREST]")
 			
 			-- Lose job when going to prison
 			if state.CurrentJob then
@@ -20452,7 +21140,70 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		end
 	end
 	
-	-- If minigame was failed (non-combat), higher risk but still roll
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Minigame FAIL = GUARANTEED FAILURE for minigame-based crimes!
+	-- User complaint: "i failed the bank robbery and it still said crime successful"
+	-- Old behavior: Failing minigame just added +20% risk, could still get lucky
+	-- New behavior: If the crime HAS a minigame and you FAIL it, you FAIL the crime!
+	-- This makes minigames actually meaningful - win = guaranteed success, lose = failure
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if minigameFailed and crime.hasMinigame then
+		-- Minigame was required and player FAILED it - crime fails!
+		-- Determine if they got caught or just failed
+		local roll = RANDOM:NextInteger(0, 100)
+		local effectiveRisk = math.min(95, (crime.risk or 50) + 30) -- Higher arrest chance when you botch it
+		local gotCaught = roll < effectiveRisk
+		
+		if gotCaught then
+			-- Failed minigame AND got caught - go to jail
+			-- CRITICAL FIX: Ensure jail values are valid integers for NextInteger
+			local jailMin = math.max(1, math.ceil(crime.jail and crime.jail.min or 1))
+			local jailMax = math.max(jailMin, math.ceil(crime.jail and crime.jail.max or 5))
+			local years = RANDOM:NextInteger(jailMin, jailMax)
+			
+			state.InJail = true
+			state.JailYearsLeft = years
+			state.Flags.in_prison = true
+			state.Flags.incarcerated = true
+			state.Flags.criminal_record = true
+			state.Flags.original_sentence = years
+			state.Flags.good_behavior_count = 0
+			state.Flags.prison_incidents = 0
+			
+			-- CRITICAL FIX: Suspend education when caught for failed minigame crime!
+			-- User bug: "WHEN I GOT OUT OF JAIL I LEGIT GRADUATED INSTANTLY"
+			suspendEducationForJail(state, "[MINIGAME_FAIL_CAUGHT]")
+			
+			-- Lose job
+			if state.CurrentJob then
+				state.CareerInfo = state.CareerInfo or {}
+				state.CareerInfo.lastJobBeforeJail = {
+					id = state.CurrentJob.id,
+					name = state.CurrentJob.name,
+					company = state.CurrentJob.company,
+					salary = state.CurrentJob.salary,
+				}
+				state.CurrentJob = nil
+				state.Flags.employed = nil
+				state.Flags.has_job = nil
+			end
+			
+			self:applyStatChanges(state, { Happiness = -15, Health = -5 })
+			local crimeName = crime.name or crimeId
+			local message = string.format("❌ %s FAILED! You botched the job and got caught! Sentenced to %d years.", crimeName, years)
+			self:pushState(player, message)
+			return { success = false, caught = true, message = message, minigameFailed = true }
+		else
+			-- Failed minigame but escaped - no reward, no jail
+			self:applyStatChanges(state, { Happiness = -8 })
+			local crimeName = crime.name or crimeId
+			local message = string.format("❌ %s FAILED! You messed up and had to abort. At least you got away.", crimeName)
+			self:pushState(player, message)
+			return { success = false, caught = false, message = message, minigameFailed = true }
+		end
+	end
+	
+	-- If minigame was failed for crimes WITHOUT required minigames, just add risk
 	if minigameFailed then
 		riskModifier = riskModifier + 20  -- 20% more likely to get caught
 	end
@@ -20463,7 +21214,10 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	if caught then
 		-- CRITICAL FIX: Use NextInteger, not NextNumber!
 		-- NextNumber() returns a 0-1 float, NextInteger(min, max) returns proper integer range
-		local baseSentence = RANDOM:NextInteger(crime.jail.min, crime.jail.max)
+		-- CRITICAL FIX: Ensure jail values are valid integers and not nil
+		local jailMin = math.max(1, math.ceil(crime.jail and crime.jail.min or 1))
+		local jailMax = math.max(jailMin, math.ceil(crime.jail and crime.jail.max or 5))
+		local baseSentence = RANDOM:NextInteger(jailMin, jailMax)
 		local totalYears = baseSentence
 		
 		-- ═══════════════════════════════════════════════════════════════════════
@@ -20556,22 +21310,37 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			state.Flags.has_job = nil
 		end
 		
-		-- Also pause any education enrollment
-		if state.EducationData and state.EducationData.Status == "enrolled" then
-			state.EducationData.StatusBeforeJail = "enrolled"
-			state.EducationData.Status = "suspended"
-		end
+		-- ═══════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Handle education suspension when going to jail!
+		-- User request: "IF I WENT TO JAIL WHILE IN THE MIDDLE OF GETTING A DEGREE"
+		-- Use helper function to suspend education consistently across all jail scenarios
+		-- ═══════════════════════════════════════════════════════════════════════
+		local wasInSchool, schoolName = suspendEducationForJail(state, "[CRIME_CAUGHT]")
 		
 		self:applyStatChanges(state, { Happiness = -10, Health = -5 })
-		-- CRITICAL FIX: Only mention losing job if they actually had one
-		local message
+		-- CRITICAL FIX: Build comprehensive arrest message with job AND education info
+		local messageParts = {}
+		table.insert(messageParts, string.format("You were caught! Sentenced to %d years.", math.ceil(years)))
 		if state.CareerInfo and state.CareerInfo.lastJobBeforeJail then
-			message = string.format("You were caught! Sentenced to %.1f years. You lost your job.", years)
-		else
-			message = string.format("You were caught! Sentenced to %.1f years.", years)
+			table.insert(messageParts, "You lost your job.")
 		end
+		if wasInSchool then
+			table.insert(messageParts, string.format("Your enrollment at %s has been suspended.", schoolName))
+		end
+		local message = table.concat(messageParts, " ")
 		-- CRITICAL FIX: Don't use showPopup - client shows its own result
 		self:pushState(player, message)
+		
+		-- ═══════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: INCREMENT CRIME COUNTER (even on failure - player attempted it)
+		-- ═══════════════════════════════════════════════════════════════════════════
+		local playerId = player.UserId
+		if self._crimeRateLimits and self._crimeRateLimits[playerId] then
+			local playerLimits = self._crimeRateLimits[playerId]
+			playerLimits.crimeCountsThisYear[crimeId] = (playerLimits.crimeCountsThisYear[crimeId] or 0) + 1
+			playerLimits.crimesThisYear = (playerLimits.crimesThisYear or 0) + 1
+		end
+		
 		return { success = false, caught = true, message = message }
 	else
 		-- CRITICAL FIX: Guard against nil reward to prevent crash
@@ -20607,11 +21376,53 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		local message = string.format("%s succeeded! You gained %s.", crimeName, formatMoney(payout))
 		-- CRITICAL FIX: Don't use showPopup - client shows its own result
 		self:pushState(player, message)
+		
+		-- ═══════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: INCREMENT CRIME COUNTER (spam prevention tracking)
+		-- ═══════════════════════════════════════════════════════════════════════════
+		local playerId = player.UserId
+		if self._crimeRateLimits and self._crimeRateLimits[playerId] then
+			local playerLimits = self._crimeRateLimits[playerId]
+			playerLimits.crimeCountsThisYear[crimeId] = (playerLimits.crimeCountsThisYear[crimeId] or 0) + 1
+			playerLimits.crimesThisYear = (playerLimits.crimesThisYear or 0) + 1
+		end
+		
 		return { success = true, caught = false, message = message, money = payout, crimeName = crimeName }
 	end
 end
 
 function LifeBackend:handlePrisonAction(player, actionId)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: GLOBAL RATE LIMIT FOR PRISON ACTIONS
+	-- Prevent rapid-fire clicking exploits on prison actions
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentTime = tick()
+	local playerId = player.UserId
+	
+	self._prisonActionRateLimits = self._prisonActionRateLimits or {}
+	self._prisonActionRateLimits[playerId] = self._prisonActionRateLimits[playerId] or {
+		lastActionTime = 0,
+		lastActionId = nil,
+	}
+	local playerLimits = self._prisonActionRateLimits[playerId]
+	
+	-- Minimum 1 second between ANY prison action
+	local MIN_ACTION_INTERVAL = 1.0
+	local timeSinceLastAction = currentTime - playerLimits.lastActionTime
+	if timeSinceLastAction < MIN_ACTION_INTERVAL then
+		return { success = false, message = "Slow down! Prison life isn't that fast." }
+	end
+	
+	-- Minimum 2 seconds between SAME prison action
+	local MIN_SAME_ACTION_INTERVAL = 2.0
+	if playerLimits.lastActionId == actionId and timeSinceLastAction < MIN_SAME_ACTION_INTERVAL then
+		return { success = false, message = "Wait a moment before doing that again." }
+	end
+	
+	-- Update rate limit state
+	playerLimits.lastActionTime = currentTime
+	playerLimits.lastActionId = actionId
+
 	local state = self:getState(player)
 	if not state or not state.InJail then
 		return { success = false, message = "You're not currently incarcerated." }
@@ -20649,7 +21460,10 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		if action.cooldown then
 			if lastUsedAge and (currentAge - lastUsedAge) < action.cooldown then
 				local yearsLeft = action.cooldown - (currentAge - lastUsedAge)
-				return { success = false, message = string.format("You must wait %.1f more year(s) before doing this again.", yearsLeft) }
+				-- MINOR BUG FIX #19: Proper singular/plural and integer display
+				local yearsToWait = math.ceil(yearsLeft)
+				local yearWord = yearsToWait == 1 and "year" or "years"
+				return { success = false, message = string.format("You must wait %d more %s before doing this again.", yearsToWait, yearWord) }
 			end
 			-- SET IMMEDIATELY to prevent race condition
 			state.Flags[action.cooldownFlag] = currentAge
@@ -20682,8 +21496,9 @@ function LifeBackend:handlePrisonAction(player, actionId)
 	-- to avoid DOUBLE POPUP bug
 	if action.jailIncrease then
 		state.JailYearsLeft = (state.JailYearsLeft or 0) + action.jailIncrease
-		-- MINOR FIX: Use %.1f for consistent decimal formatting
-		local message = string.format("Your escape failed. %.1f years added to your sentence.", action.jailIncrease)
+		-- MINOR BUG FIX #11: Use integer display with singular/plural
+		local years = action.jailIncrease
+		local message = string.format("Your escape failed. %d year%s added to your sentence.", years, years == 1 and "" or "s")
 		self:pushState(player, message)
 		return { success = false, message = message }
 	end
@@ -24875,6 +25690,9 @@ local InteractionEffects = {
 					state.Flags.good_behavior_count = 0
 					state.Flags.prison_incidents = 0
 					
+					-- CRITICAL: Suspend education when caught for family murder
+					suspendEducationForJail(state, "[FAMILY_MURDER_CAUGHT]")
+					
 					-- Clear parole/bail status since going back to prison
 					state.Flags.on_parole = nil
 					state.Flags.parole_years_remaining = nil
@@ -25542,6 +26360,9 @@ local InteractionEffects = {
 					state.Flags.original_sentence = sentenceYears
 					state.Flags.good_behavior_count = 0
 					state.Flags.prison_incidents = 0
+					
+					-- CRITICAL: Suspend education when caught for partner murder
+					suspendEducationForJail(state, "[PARTNER_MURDER_CAUGHT]")
 					
 					-- Clear parole/bail status since going back to prison
 					state.Flags.on_parole = nil
@@ -26250,6 +27071,305 @@ local InteractionEffects = {
 		ignore = { delta = 0, message = "You ignored them." },
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Add "argue" enemy action (user request)
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		argue = {
+			delta = -8,
+			showResult = true,
+			message = function(state, relationship, payload)
+				local enemyName = (relationship and relationship.name) or "your enemy"
+				local subChoice = payload and payload.subChoice or "surprise"
+				
+				local outcomesByChoice = {
+					heated = {
+						{ text = "🗣️ Heated argument with " .. enemyName .. "! Voices raised!", delta = -8, happiness = -3 },
+						{ text = "😤 You and " .. enemyName .. " went back and forth! People stared!", delta = -10, happiness = -5 },
+						{ text = "💢 Intense debate with " .. enemyName .. "! Neither backing down!", delta = -9, happiness = -4 },
+					},
+					calm = {
+						{ text = "😏 You calmly made your point to " .. enemyName .. ". They had no comeback.", delta = -5, happiness = 5 },
+						{ text = "🧘 Stayed composed while " .. enemyName .. " lost their cool. You won.", delta = -4, happiness = 6 },
+					},
+					public = {
+						{ text = "📢 Public argument with " .. enemyName .. "! Everyone watching!", delta = -15, happiness = 2 },
+						{ text = "🎭 Drama with " .. enemyName .. " in front of everyone! Embarrassing for both!", delta = -12, happiness = -2 },
+					},
+					gotcha = {
+						{ text = "💡 You caught " .. enemyName .. " in their own lies! GOTCHA!", delta = -10, happiness = 10 },
+						{ text = "😂 " .. enemyName .. " couldn't defend their argument. You WIN!", delta = -8, happiness = 12 },
+					},
+				}
+				
+				local outcomes
+				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
+					local allOutcomes = {}
+					for _, choiceOutcomes in pairs(outcomesByChoice) do
+						for _, outcome in ipairs(choiceOutcomes) do
+							table.insert(allOutcomes, outcome)
+						end
+					end
+					outcomes = allOutcomes
+				else
+					outcomes = outcomesByChoice[subChoice]
+				end
+				
+				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
+				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
+				if relationship and outcome.delta then 
+					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
+				end
+				return outcome.text
+			end,
+		},
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Add "eliminate" enemy action (user request)
+		-- WARNING: This is a dangerous, illegal action with SEVERE consequences!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		eliminate = {
+			delta = -100,
+			showResult = true,
+			remove = true,
+			message = function(state, relationship, payload)
+				local enemyName = (relationship and relationship.name) or "your enemy"
+				local subChoice = payload and payload.subChoice or "surprise"
+				
+				-- CRITICAL: This is a serious crime! High chance of getting caught
+				local roll = RANDOM:NextInteger(1, 100)
+				
+				local outcomesByChoice = {
+					direct = {
+						successChance = 20,  -- Very low success rate
+						outcomes = {
+							{ text = "💀 You confronted " .. enemyName .. " directly. It ended badly... for them.", delta = -100 },
+							{ text = "⚰️ " .. enemyName .. " is no longer a problem. But what have you done?", delta = -100, happiness = -15 },
+						},
+						failOutcomes = {
+							{ text = "🚨 CAUGHT! You tried to attack " .. enemyName .. " but were stopped! Police arriving!", caught = true },
+							{ text = "😱 " .. enemyName .. " fought back! You're injured and witnesses called 911!", caught = true, health = -20 },
+						},
+					},
+					hire = {
+						successChance = 35,  -- Better odds but expensive
+						cost = 10000,
+						outcomes = {
+							{ text = "💀 The professional you hired took care of " .. enemyName .. ".", delta = -100 },
+							{ text = "📞 You got a call. \"It's done.\" " .. enemyName .. " is gone.", delta = -100, happiness = -10 },
+						},
+						failOutcomes = {
+							{ text = "🚨 The hitman turned out to be an undercover cop! BUSTED!", caught = true },
+							{ text = "😰 The person you hired got caught and ratted you out!", caught = true },
+						},
+					},
+					scheme = {
+						successChance = 40,  -- Elaborate plan
+						outcomes = {
+							{ text = "🎭 Your elaborate scheme worked. " .. enemyName .. " had an 'accident'.", delta = -100, happiness = -8 },
+							{ text = "📰 Breaking news: Local resident " .. enemyName .. " found deceased. Case closed.", delta = -100 },
+						},
+						failOutcomes = {
+							{ text = "🔍 Detectives found evidence linking you to " .. enemyName .. "'s disappearance!", caught = true },
+							{ text = "📹 Security camera footage shows YOU near the scene!", caught = true },
+						},
+					},
+					poison = {
+						successChance = 30,
+						outcomes = {
+							{ text = "☠️ " .. enemyName .. " died of 'natural causes'. Only you know the truth.", delta = -100 },
+							{ text = "🍷 " .. enemyName .. "'s last drink. They never saw it coming.", delta = -100, happiness = -12 },
+						},
+						failOutcomes = {
+							{ text = "🧪 Toxicology report revealed the poison! Investigation opened!", caught = true },
+							{ text = "🏥 " .. enemyName .. " survived and told police about you!", caught = true },
+						},
+					},
+				}
+				
+				local choice = outcomesByChoice[subChoice] or outcomesByChoice.direct
+				
+				-- Check if player can afford hire option
+				if subChoice == "hire" and (state.Money or 0) < 10000 then
+					return "💸 You can't afford to hire someone. You need $10,000."
+				end
+				
+				if subChoice == "hire" then
+					state.Money = (state.Money or 0) - 10000
+				end
+				
+				-- Roll for success
+				local successChance = choice.successChance or 25
+				local isSuccess = roll <= successChance
+				
+				local outcomes = isSuccess and choice.outcomes or choice.failOutcomes
+				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
+				
+				if outcome.caught then
+					-- CAUGHT - Go to prison for murder!
+					state.Flags = state.Flags or {}
+					state.Flags.murderer = true
+					state.Flags.awaiting_trial = true
+					state.Flags.crime_caught = true
+					state.Flags.wanted_for_murder = true
+					state.InJail = true
+					state.JailYearsLeft = RANDOM:NextInteger(25, 99)  -- Life sentence likely
+					state.Flags.in_prison = true
+					state.Flags.incarcerated = true
+					
+					if state.ModifyStat then
+						state:ModifyStat("Happiness", -30)
+						state:ModifyStat("Health", outcome.health or -10)
+					end
+					
+					-- Add to year log
+					state.YearLog = state.YearLog or {}
+					table.insert(state.YearLog, {
+						type = "arrest",
+						emoji = "🚨",
+						text = "Arrested for attempted murder!",
+					})
+				else
+					-- Success - enemy eliminated
+					if state.ModifyStat then
+						state:ModifyStat("Happiness", outcome.happiness or -20)
+					end
+					
+					-- Set murder flag (always set, even if not caught)
+					state.Flags = state.Flags or {}
+					state.Flags.murderer = true
+					state.Flags.has_killed = true
+					
+					-- Mark relationship as dead
+					if relationship then
+						relationship.alive = false
+						relationship.deceased = true
+						relationship.causeOfDeath = "mysterious circumstances"
+					end
+					
+					state.YearLog = state.YearLog or {}
+					table.insert(state.YearLog, {
+						type = "dark_deed",
+						emoji = "💀",
+						text = enemyName .. " is no longer a threat.",
+					})
+				end
+				
+				return outcome.text
+			end,
+		},
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Added argue action for enemies
+		-- User request: "add alot of life events that actually go into the enemys"
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		argue = { 
+			delta = -8, 
+			showResult = true,
+			message = function(state, relationship, payload)
+				local enemyName = (relationship and relationship.name) or "your enemy"
+				local subChoice = payload and payload.subChoice or "surprise"
+				
+				local outcomesByChoice = {
+					calm = {
+						{ text = "😤 You tried to stay calm while arguing with " .. enemyName .. ". It didn't work.", delta = -5, happiness = -2 },
+						{ text = "🗣️ Calm discussion with " .. enemyName .. " turned heated. Still enemies.", delta = -6, happiness = -3 },
+					},
+					heated = {
+						{ text = "🔥 Heated argument with " .. enemyName .. "! Things got personal!", delta = -10, happiness = 2 },
+						{ text = "💢 You and " .. enemyName .. " screamed at each other! Everyone stared!", delta = -12, happiness = 1 },
+					},
+					logical = {
+						{ text = "🧠 You tried logic with " .. enemyName .. ". They weren't having it.", delta = -6, happiness = 3 },
+						{ text = "📊 Facts and logic vs " .. enemyName .. "'s stubbornness. Stalemate.", delta = -5, happiness = 2 },
+					},
+					explosive = {
+						{ text = "💥 EXPLOSIVE argument with " .. enemyName .. "! Said things you can't take back!", delta = -20, happiness = -5 },
+						{ text = "☢️ Nuclear level argument! You and " .. enemyName .. " are done talking forever!", delta = -25, happiness = -8 },
+					},
+				}
+				
+				local outcomes
+				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
+					local allOutcomes = {}
+					for _, choiceOutcomes in pairs(outcomesByChoice) do
+						for _, outcome in ipairs(choiceOutcomes) do
+							table.insert(allOutcomes, outcome)
+						end
+					end
+					outcomes = allOutcomes
+				else
+					outcomes = outcomesByChoice[subChoice]
+				end
+				
+				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
+				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
+				if relationship and outcome.delta then 
+					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
+				end
+				return outcome.text
+			end,
+		},
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Added eliminate action for enemies (risky!)
+		-- User request: "add alot of life events that actually go into the enemys"
+		-- This is a VERY risky action with serious consequences
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		eliminate = { 
+			delta = -50, 
+			showResult = true,
+			message = function(state, relationship, payload)
+				local enemyName = (relationship and relationship.name) or "your enemy"
+				
+				-- This is a VERY risky action - random chance of getting caught
+				local roll = RANDOM:NextInteger(1, 100)
+				local smarts = (state.Stats and state.Stats.Smarts) or 50
+				local successThreshold = 30 + math.floor(smarts / 5) -- Higher smarts = less likely to get caught
+				
+				if roll <= successThreshold then
+					-- Success - enemy is gone
+					if relationship then
+						relationship.alive = false
+						relationship.deceased = true
+						relationship.causeOfDeath = "mysterious circumstances"
+					end
+					
+					-- Set flags
+					state.Flags = state.Flags or {}
+					state.Flags.has_eliminated_enemy = true
+					state.Flags.dark_secret = true
+					state.Flags.killer = true
+					
+					return "☠️ " .. enemyName .. " is no longer a problem. They met with an... accident. Nobody suspects you. Your secret is safe... for now."
+				else
+					-- Got caught! Go to jail
+					state.Flags = state.Flags or {}
+					state.Flags.in_prison = true
+					state.Flags.incarcerated = true
+					state.Flags.convicted_murderer = true
+					state.InJail = true
+					state.JailYearsLeft = RANDOM:NextInteger(25, 50)
+					
+					-- Clear job
+					if state.CurrentJob then
+						state.CareerHistory = state.CareerHistory or {}
+						table.insert(state.CareerHistory, {
+							job = state.CurrentJob,
+							endReason = "arrested_murder",
+							endAge = state.Age or 0
+						})
+						state.CurrentJob = nil
+					end
+					
+					if state.ModifyStat then 
+						state:ModifyStat("Happiness", -50) 
+					end
+					
+					return "🚔 YOU GOT CAUGHT! Witnesses saw everything. Police arrived before you could escape. You're going to prison for " .. state.JailYearsLeft .. " years for murder!"
+				end
+			end,
+		},
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- BITLIFE FEATURE: Eliminate action (TOS-friendly)
 		-- User request: "feature where i can [eliminate] my own loved ones and could get 
 		-- caught and i can pick how i do it"
@@ -26312,6 +27432,9 @@ local InteractionEffects = {
 					state.JailYearsLeft = sentenceYears
 					-- Track for parole (though murder rarely gets parole)
 					state.Flags.original_sentence = sentenceYears
+					
+					-- CRITICAL: Suspend education when caught for friend murder
+					suspendEducationForJail(state, "[FRIEND_MURDER_CAUGHT]")
 					
 					-- Clear parole/bail status since going back to prison
 					state.Flags.on_parole = nil
@@ -26635,6 +27758,38 @@ function LifeBackend:handlePetInteraction(player, petId, action)
 end
 
 function LifeBackend:handleInteraction(player, payload)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: GLOBAL RATE LIMIT FOR INTERACTIONS
+	-- Prevent rapid-fire clicking exploits (proposal spam, etc.)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentTime = tick()
+	local playerId = player.UserId
+	
+	self._interactionRateLimits = self._interactionRateLimits or {}
+	self._interactionRateLimits[playerId] = self._interactionRateLimits[playerId] or {
+		lastInteractionTime = 0,
+		lastActionId = nil,
+	}
+	local playerLimits = self._interactionRateLimits[playerId]
+	
+	-- Minimum 0.5 seconds between ANY interaction
+	local MIN_INTERACTION_INTERVAL = 0.5
+	local timeSinceLastInteraction = currentTime - playerLimits.lastInteractionTime
+	if timeSinceLastInteraction < MIN_INTERACTION_INTERVAL then
+		return { success = false, message = "Slow down!" }
+	end
+	
+	-- Minimum 2 seconds between SAME interaction on SAME target
+	local MIN_SAME_INTERACTION_INTERVAL = 2.0
+	local actionKey = (payload and payload.actionId or "") .. "_" .. (payload and payload.targetId or "")
+	if playerLimits.lastActionKey == actionKey and timeSinceLastInteraction < MIN_SAME_INTERACTION_INTERVAL then
+		return { success = false, message = "Wait a moment before doing that again." }
+	end
+	
+	-- Update rate limit state
+	playerLimits.lastInteractionTime = currentTime
+	playerLimits.lastActionKey = actionKey
+	
 	local state = self:getState(player)
 	if not state then
 		return { success = false, message = "Life data missing." }
@@ -26692,9 +27847,12 @@ function LifeBackend:handleInteraction(player, payload)
 		local currentAge = state.Age or 0
 		if lastUsedAge and (currentAge - lastUsedAge) < action.cooldownYears then
 			local yearsLeft = action.cooldownYears - (currentAge - lastUsedAge)
+			-- MINOR BUG FIX #20: Proper singular/plural
+			local yearsToWait = math.ceil(yearsLeft)
+			local yearWord = yearsToWait == 1 and "year" or "years"
 			return { 
 				success = false, 
-				message = string.format("You need to wait %d more year(s) before you can do this again.", math.ceil(yearsLeft)),
+				message = string.format("You need to wait %d more %s before you can do this again.", yearsToWait, yearWord),
 				showResult = true,
 			}
 		end
@@ -27422,6 +28580,37 @@ function LifeBackend:handleLeaveMob(player)
 end
 
 function LifeBackend:handleMobOperation(player, operationId, modifiers)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: MOB OPERATION SPAM PREVENTION
+	-- Prevent rapid clicking exploits on mafia operations
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentTime = tick()
+	local playerId = player.UserId
+	
+	self._mobOpRateLimits = self._mobOpRateLimits or {}
+	self._mobOpRateLimits[playerId] = self._mobOpRateLimits[playerId] or {
+		lastOpTime = 0,
+		lastOpId = nil,
+	}
+	local playerLimits = self._mobOpRateLimits[playerId]
+	
+	-- Minimum 2 seconds between ANY mob operation
+	local MIN_OP_INTERVAL = 2.0
+	local timeSinceLastOp = currentTime - playerLimits.lastOpTime
+	if timeSinceLastOp < MIN_OP_INTERVAL then
+		return { success = false, message = "Slow down! The family works carefully." }
+	end
+	
+	-- Minimum 5 seconds between SAME mob operation
+	local MIN_SAME_OP_INTERVAL = 5.0
+	if playerLimits.lastOpId == operationId and timeSinceLastOp < MIN_SAME_OP_INTERVAL then
+		return { success = false, message = "Wait before doing that job again." }
+	end
+	
+	-- Update rate limit state
+	playerLimits.lastOpTime = currentTime
+	playerLimits.lastOpId = operationId
+	
 	-- CRITICAL FIX #12: Check MAFIA gamepass before operations
 	if not self:checkGamepassOwnership(player, "MAFIA") then
 		self:promptGamepassPurchase(player, "MAFIA")

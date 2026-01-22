@@ -5027,7 +5027,11 @@ function Minigames:combatEnd()
 	self._combatConnections = {}
 	
 	if self.callback then
-		self.callback(state.won or state.escaped, {
+		-- CRITICAL FIX: Escaped should NOT count as "won" for crimes!
+		-- Previously: state.won or state.escaped (escaping = success = BUG)
+		-- Now: Only state.won counts as success - escape = crime FAILED (no reward)
+		-- The combatResult.escaped flag tells the caller the user ran away
+		self.callback(state.won, {
 			won = state.won,
 			escaped = state.escaped,
 			knockout = state.knockout,

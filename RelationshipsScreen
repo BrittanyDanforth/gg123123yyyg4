@@ -396,6 +396,49 @@ local function isAliveFromRel(rel)
 	return true
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Check if player is in jail
+-- User complaint: "IM LEGIT IN JAIL AND I CAN HAVE A KID ETC??"
+-- Players in jail should NOT be able to do most relationship activities!
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function isPlayerInJail(state)
+	if not state then return false end
+	
+	-- Check ExtendedState.InJail (server authoritative)
+	if state.InJail == true then
+		return true
+	end
+	
+	-- Check flags as fallback
+	local flags = state.Flags
+	if flags then
+		if flags.in_prison or flags.incarcerated then
+			return true
+		end
+	end
+	
+	return false
+end
+
+-- Actions that are BLOCKED while in jail
+-- These require physical presence or freedom to do
+local ACTIONS_BLOCKED_IN_JAIL = {
+	-- Romance actions
+	try_baby = true,       -- Can't have kids in jail
+	get_married = true,    -- Can't have wedding in jail
+	propose = true,        -- Can't propose from jail
+	ask_out = true,        -- Can't go on dates from jail
+	date = true,           -- Can't go on dates from jail
+	move_in = true,        -- Can't move in together from jail
+	-- Social actions
+	hang_out = true,       -- Can't hang out from jail (family visits are different)
+	go_shopping = true,    -- Can't go shopping
+	vacation = true,       -- Can't go on vacation
+	party = true,          -- Can't party from jail
+	-- Family actions (some are allowed)
+	adopt = true,          -- Can't adopt kids from jail
+}
+
 -- Robust categorizer so new backend shapes don't break UI
 -- CRITICAL FIX: Friend was showing in Romance tab because flags-based detection was too aggressive
 local function categorizeRelationship(rel, flags)
@@ -589,11 +632,13 @@ local FriendActions = {
 }
 
 local EnemyActions = {
-	{ id = "insult",  name = "Insult",  emoji = "Angry", effect = "-Relationship", minAge = 6 },
-	{ id = "fight",   name = "Fight",   emoji = "Fight", effect = "Physical!", minAge = 10 },
-	{ id = "forgive", name = "Forgive", emoji = "Peace", effect = "Make Peace", minAge = 5 },
-	{ id = "prank",   name = "Prank",   emoji = "Prank", effect = "-Relationship", minAge = 7 },
-	{ id = "ignore",  name = "Ignore",  emoji = "Ignore",effect = "Nothing", minAge = 5 },
+	{ id = "insult",    name = "Insult",    emoji = "Angry",   effect = "-Relationship", minAge = 6 },
+	{ id = "argue",     name = "Argue",     emoji = "Debate",  effect = "-Relationship", minAge = 8 },
+	{ id = "fight",     name = "Fight",     emoji = "Fight",   effect = "Physical!", minAge = 10 },
+	{ id = "prank",     name = "Prank",     emoji = "Prank",   effect = "-Relationship", minAge = 7 },
+	{ id = "forgive",   name = "Forgive",   emoji = "Peace",   effect = "Make Peace", minAge = 5 },
+	{ id = "ignore",    name = "Ignore",    emoji = "Ignore",  effect = "Nothing", minAge = 5 },
+	{ id = "eliminate", name = "Eliminate", emoji = "Danger",  effect = "⚠️ DANGER!", minAge = 18, isDangerous = true },
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -3347,6 +3392,17 @@ function RelationshipsScreen:showInteractionModal(person, relType, accentColor, 
 			shouldShow = false
 		end
 		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Block certain actions while player is in jail!
+		-- User complaint: "IM LEGIT IN JAIL AND I CAN HAVE A KID ETC??"
+		-- Players in prison can't do most romantic/social activities
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if isPlayerInJail(self.playerState) then
+			if ACTIONS_BLOCKED_IN_JAIL[action.id] then
+				shouldShow = false
+			end
+		end
+		
 		-- Only create button if requirements are met
 		if shouldShow then
 			actionIndex = actionIndex + 1
@@ -3983,6 +4039,36 @@ end
 -- INTERACTION CALL (wired to new backend shape) --------------------------------
 
 function RelationshipsScreen:doInteraction(actionId, relTypeOverride, personOverride, cost, subChoice)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: CLIENT-SIDE RATE LIMITING FOR INTERACTIONS
+	-- Prevent rapid clicking spam on relationship actions
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentTime = tick()
+	self._interactionRateLimits = self._interactionRateLimits or {
+		lastInteractionTime = 0,
+		lastActionKey = nil,
+	}
+	
+	-- Minimum 0.5 seconds between ANY interaction
+	local MIN_INTERACTION_INTERVAL = 0.5
+	local timeSinceLastInteraction = currentTime - (self._interactionRateLimits.lastInteractionTime or 0)
+	if timeSinceLastInteraction < MIN_INTERACTION_INTERVAL then
+		log("Rate limited - interaction clicking too fast")
+		return -- Silently ignore rapid clicks
+	end
+	
+	-- Minimum 2 seconds between SAME interaction on SAME target
+	local MIN_SAME_INTERACTION_INTERVAL = 2.0
+	local actionKey = (actionId or "") .. "_" .. (personOverride and personOverride.id or (self.currentInteractPerson and self.currentInteractPerson.id or ""))
+	if self._interactionRateLimits.lastActionKey == actionKey and timeSinceLastInteraction < MIN_SAME_INTERACTION_INTERVAL then
+		log("Rate limited - same interaction clicked too soon")
+		return
+	end
+	
+	-- Update rate limit state
+	self._interactionRateLimits.lastInteractionTime = currentTime
+	self._interactionRateLimits.lastActionKey = actionKey
+	
 	if not DoInteraction then
 		logWarn("DoInteraction Remote not found; cannot perform interaction")
 		self:showResultModal("Error", "Interaction system is not ready yet.")

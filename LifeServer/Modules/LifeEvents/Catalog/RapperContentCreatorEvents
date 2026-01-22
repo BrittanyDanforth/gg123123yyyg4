@@ -461,6 +461,8 @@ RapperContentCreatorEvents.events = {
 		baseChance = 0.55, -- CRITICAL FIX: Balanced chance for collab
 		cooldown = 3, -- CRITICAL FIX: Increased from 1 to prevent spam
 		category = "career_rapper",  -- FIXED: Use career_rapper not career_music
+		-- CRITICAL FIX: Must have recorded a track first before anyone wants to collab
+		requiresFlags = { first_track_recorded = true },
 		-- CRITICAL FIX #523: Use eligibility function instead of requiresFlags
 		eligibility = function(state)
 			return isRapper(state)  -- FIXED: Strict rapper check only, no fallback
@@ -566,6 +568,8 @@ RapperContentCreatorEvents.events = {
 		baseChance = 0.6, -- CRITICAL FIX #527: Increased from 0.3 to 0.6
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam -- CRITICAL FIX #528: Reduced from 4 to 2
 		category = "career_rapper",  -- FIXED: Use career_rapper not career_music
+		-- CRITICAL FIX: Must have recorded a track for radio to want to play it!
+		requiresFlags = { first_track_recorded = true },
 		-- CRITICAL FIX #529: Removed high listener requirement, just need to be a rapper
 		eligibility = function(state)
 			return isRapper(state)  -- FIXED: Strict rapper check only, no fallback
@@ -660,6 +664,8 @@ RapperContentCreatorEvents.events = {
 		baseChance = 0.55, -- CRITICAL FIX #533: Increased from 0.25 to 0.55
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam -- CRITICAL FIX #534: Reduced from 5 to 2
 		category = "career_rapper",  -- FIXED: Use career_rapper not career_music
+		-- CRITICAL FIX: Must have recorded tracks for blog to feature you!
+		requiresFlags = { first_track_recorded = true },
 		-- CRITICAL FIX #535: Loosened requirements - just need rapper status
 		eligibility = function(state)
 			return isRapper(state)  -- FIXED: Strict rapper check only, no fallback
@@ -904,6 +910,8 @@ RapperContentCreatorEvents.events = {
 		oneTime = false,
 		maxOccurrences = 5,
 		category = "career_rapper",
+		-- CRITICAL FIX: Require player to have actually recorded a track before it can go viral!
+		requiresFlags = { first_track_recorded = true },
 		eligibility = function(state)
 			return isRapper(state)
 		end,

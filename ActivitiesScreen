@@ -323,7 +323,7 @@ local Social = {
 	{ id = "party", name = "Go to a Party", emoji = "🎉", effect = "+5 Happiness", minAge = 14, cost = 0, hasMinigame = true, minigameType = "mash" },
 	{ id = "nightclub", name = "Nightclub", emoji = "🕺", effect = "+6 Happiness -2 Health", minAge = 21, cost = 50, hasMinigame = true, minigameType = "mash" },
 	{ id = "host_party", name = "Host a Party", emoji = "🎊", effect = "+8 Happiness", minAge = 16, cost = 300, hasMinigame = true, minigameType = "qte" },
-	{ id = "karaoke", name = "Karaoke Night", emoji = "🎤", effect = "+6 Happiness +1 Looks", minAge = 10, cost = 20, hasMinigame = true, minigameType = "debate" },
+	{ id = "karaoke", name = "Karaoke Night", emoji = "🎤", effect = "+6 Happiness +1 Looks", minAge = 10, cost = 20, hasMinigame = true, minigameType = "mash" },
 	{ id = "pick_fight", name = "Pick a Fight", emoji = "👊", effect = "??", minAge = 14, cost = 0, isCombat = true, hasMinigame = true, minigameType = "combat" },
 	{ id = "club_fight", name = "Club Fight", emoji = "🎉", effect = "??", minAge = 21, cost = 0, isCombat = true, hasMinigame = true, minigameType = "combat" },
 }
@@ -643,12 +643,18 @@ function ActivitiesScreen:healUIState(state)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════
-	-- PREMIUM PATH MUTEX - Only ONE premium path can be active
+	-- PREMIUM PATH MUTEX - Only ONE premium path can be active (UNLESS God Mode!)
+	-- CRITICAL FIX: God Mode allows ALL premium tabs to coexist!
 	-- ═══════════════════════════════════════════════════════════════════════
 	local primaryWish = flags.primary_wish_type
 	
-	-- Validate current tab against primary wish
-	if primaryWish then
+	-- CRITICAL FIX: Check for God Mode gamepass - allows multiple premium paths!
+	local gamepassOwnership = state.GamepassOwnership or {}
+	local hasGodMode = flags.god_mode_gamepass or gamepassOwnership.godMode or gamepassOwnership.god_mode
+	
+	-- Validate current tab against primary wish (ONLY if NOT God Mode!)
+	-- God Mode users can freely switch between all premium tabs they have access to
+	if primaryWish and not hasGodMode then
 		if primaryWish == "royalty" and (self.currentTab == "mafia" or self.currentTab == "fame") then
 			log("[UIStateHealer] Tab conflicts with primary_wish_type (royalty) - fixing")
 			if isRoyal then
@@ -676,6 +682,8 @@ function ActivitiesScreen:healUIState(state)
 			end
 			healed = healed + 1
 		end
+	elseif hasGodMode then
+		log("[UIStateHealer] God Mode active - allowing all premium tabs to coexist")
 	end
 	
 	if healed > 0 then
@@ -1191,9 +1199,9 @@ function ActivitiesScreen:rebuildTabs()
 		-- CRITICAL FIX #88/#89: PREMIUM ACTIVITY TABS
 		-- Add special tabs for premium gamepass features
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Premium tabs are STRICTLY MUTUALLY EXCLUSIVE
-		-- ONLY ONE premium tab can ever show, based on primary_wish_type
-		-- This prevents overlapping tabs (Fame, Royal, Mob appearing together)
+		-- CRITICAL FIX: GOD MODE allows ALL premium tabs to show simultaneously!
+		-- Normal players: ONLY ONE premium tab can show (mutual exclusion)
+		-- God Mode players: Can have Royal + Mafia + Fame all at once!
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		local flags = self.playerState and self.playerState.Flags or {}
 		local royalState = self.playerState and self.playerState.RoyalState
@@ -1201,49 +1209,71 @@ function ActivitiesScreen:rebuildTabs()
 		local mobState = self.playerState and self.playerState.MobState
 		local primaryWish = flags.primary_wish_type
 		
+		-- CRITICAL FIX: Check for God Mode gamepass - allows multiple premium paths!
+		local gamepassOwnership = self.playerState and self.playerState.GamepassOwnership or {}
+		local hasGodMode = flags.god_mode_gamepass or gamepassOwnership.godMode or gamepassOwnership.god_mode
+		
 		-- Determine actual player states
 		local isRoyal = flags.is_royalty or flags.royal_birth or (royalState and royalState.isRoyal)
 		local isDatingRoyalty = flags.dating_royalty or flags.royal_romance
 		local isInMob = flags.in_mob or (mobState and mobState.inMob)
 		local hasFameCareer = flags.fame_career or (fameState and fameState.careerPath)
 		
-		-- STRICT MUTEX: Determine which SINGLE tab to show
-		-- Priority order: Use primary_wish_type FIRST, then fall back to state
-		local showRoyalTab = false
-		local showMafiaTab = false
-		local showFameTab = false
-		
-		if primaryWish == "royalty" then
-			-- Player chose royalty - ONLY show royal/dating_royal tab
-			showRoyalTab = isRoyal or isDatingRoyalty
-		elseif primaryWish == "mafia" then
-			-- Player chose mafia - ONLY show mafia tab
-			showMafiaTab = isInMob
-		elseif primaryWish == "celebrity" then
-			-- Player chose celebrity - ONLY show fame tab
-			showFameTab = hasFameCareer
-		else
-			-- No primary wish set - use actual state (only ONE)
-			if isRoyal or isDatingRoyalty then
-				showRoyalTab = true
-			elseif isInMob then
-				showMafiaTab = true
-			elseif hasFameCareer then
-				showFameTab = true
-			end
-		end
-		
-		-- Add the single premium tab (if any)
-		if showRoyalTab then
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- GOD MODE: Show ALL premium tabs the player has access to!
+		-- This is the main feature of God Mode - be royalty AND mafia AND celebrity!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if hasGodMode then
+			-- God Mode: Add ALL tabs for paths the player is actively part of
 			if isRoyal then
 				table.insert(tabs, { id = "royal", text = "👑 Royal", color = Color3.fromRGB(218, 165, 32) })
 			elseif isDatingRoyalty then
 				table.insert(tabs, { id = "dating_royal", text = "👑 Dating Royal", color = Color3.fromRGB(218, 165, 32) })
 			end
-		elseif showMafiaTab then
-			table.insert(tabs, { id = "mafia", text = "🔫 Mafia", color = Color3.fromRGB(88, 28, 28) })
-		elseif showFameTab then
-			table.insert(tabs, { id = "fame", text = "⭐ Fame", color = Color3.fromRGB(255, 215, 0) })
+			if isInMob then
+				table.insert(tabs, { id = "mafia", text = "🔫 Mafia", color = Color3.fromRGB(88, 28, 28) })
+			end
+			if hasFameCareer then
+				table.insert(tabs, { id = "fame", text = "⭐ Fame", color = Color3.fromRGB(255, 215, 0) })
+			end
+		else
+			-- Normal players: STRICT MUTEX - only ONE premium tab
+			local showRoyalTab = false
+			local showMafiaTab = false
+			local showFameTab = false
+			
+			if primaryWish == "royalty" then
+				-- Player chose royalty - ONLY show royal/dating_royal tab
+				showRoyalTab = isRoyal or isDatingRoyalty
+			elseif primaryWish == "mafia" then
+				-- Player chose mafia - ONLY show mafia tab
+				showMafiaTab = isInMob
+			elseif primaryWish == "celebrity" then
+				-- Player chose celebrity - ONLY show fame tab
+				showFameTab = hasFameCareer
+			else
+				-- No primary wish set - use actual state (only ONE)
+				if isRoyal or isDatingRoyalty then
+					showRoyalTab = true
+				elseif isInMob then
+					showMafiaTab = true
+				elseif hasFameCareer then
+					showFameTab = true
+				end
+			end
+			
+			-- Add the single premium tab (if any)
+			if showRoyalTab then
+				if isRoyal then
+					table.insert(tabs, { id = "royal", text = "👑 Royal", color = Color3.fromRGB(218, 165, 32) })
+				elseif isDatingRoyalty then
+					table.insert(tabs, { id = "dating_royal", text = "👑 Dating Royal", color = Color3.fromRGB(218, 165, 32) })
+				end
+			elseif showMafiaTab then
+				table.insert(tabs, { id = "mafia", text = "🔫 Mafia", color = Color3.fromRGB(88, 28, 28) })
+			elseif showFameTab then
+				table.insert(tabs, { id = "fame", text = "⭐ Fame", color = Color3.fromRGB(255, 215, 0) })
+			end
 		end
 	end
 
@@ -3344,6 +3374,38 @@ end
 
 -- Execute mischief activity
 function ActivitiesScreen:doMischief(item)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: CLIENT-SIDE RATE LIMITING FOR MISCHIEF
+	-- User bug: "THERES STILL MANY EVENTS LIKE MICHEIF ETC U CAN SPAM"
+	-- Prevent rapid clicking - mischief has even stricter limits
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentTime = tick()
+	self._mischiefRateLimits = self._mischiefRateLimits or {
+		lastMischiefTime = 0,
+		lastMischiefId = nil,
+	}
+	
+	-- Minimum 1 second between ANY mischief
+	local MIN_MISCHIEF_INTERVAL = 1.0
+	local timeSinceLastMischief = currentTime - (self._mischiefRateLimits.lastMischiefTime or 0)
+	if timeSinceLastMischief < MIN_MISCHIEF_INTERVAL then
+		log("Rate limited - mischief clicking too fast")
+		self:showQuickToast("Slow down, troublemaker!", 0.5)
+		return
+	end
+	
+	-- Minimum 2 seconds between SAME mischief
+	local MIN_SAME_MISCHIEF_INTERVAL = 2.0
+	if self._mischiefRateLimits.lastMischiefId == item.id and timeSinceLastMischief < MIN_SAME_MISCHIEF_INTERVAL then
+		log("Rate limited - same mischief clicked too soon")
+		self:showQuickToast("Try something else!", 0.5)
+		return
+	end
+	
+	-- Update rate limit state
+	self._mischiefRateLimits.lastMischiefTime = currentTime
+	self._mischiefRateLimits.lastMischiefId = item.id
+	
 	-- CRITICAL FIX: Enhanced action logging for debugging
 	logAction("MISCHIEF", item.id, item.name, string.format("Age: %d", self:getAge()))
 	
@@ -3577,7 +3639,9 @@ function ActivitiesScreen:populatePrison()
 	sentenceText.Font = F.Medium
 	sentenceText.TextSize = 12
 	sentenceText.TextColor3 = C.RedDark
-	sentenceText.Text = jailYears > 0 and string.format("%.1f years left", jailYears) or "Sentence pending"
+	-- MINOR BUG FIX #15: Use integer display with proper singular/plural
+	local yearText = jailYears == 1 and "year" or "years"
+	sentenceText.Text = jailYears > 0 and string.format("%d %s left", jailYears, yearText) or "Sentence pending"
 	sentenceText.ZIndex = 84
 	sentenceText.Parent = sentenceBadge
 
@@ -5235,9 +5299,6 @@ function ActivitiesScreen:showMinigame(item, accentColor)
 					elseif item.id == "business_school" then
 						debateContext = "exam"
 						debateTitle = "💼 GMAT EXAM"
-					elseif item.id == "karaoke" then
-						debateContext = "karaoke"
-						debateTitle = "🎤 KARAOKE BATTLE"
 					end
 				end
 				
@@ -5862,6 +5923,39 @@ local CombatEventTemplates = {
 }
 
 function ActivitiesScreen:doActivity(item, bonus)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: CLIENT-SIDE RATE LIMITING
+	-- User bug: "THERES STILL MANY EVENTS LIKE MICHEIF ETC U CAN SPAM"
+	-- Prevent rapid clicking on the client side for faster feedback (server also validates)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentTime = tick()
+	self._activityRateLimits = self._activityRateLimits or {
+		lastActivityTime = 0,
+		lastActivityId = nil,
+	}
+	
+	-- Minimum 0.5 seconds between ANY activity
+	local MIN_ACTIVITY_INTERVAL = 0.5
+	local timeSinceLastActivity = currentTime - (self._activityRateLimits.lastActivityTime or 0)
+	if timeSinceLastActivity < MIN_ACTIVITY_INTERVAL then
+		log("Rate limited - clicking too fast")
+		-- Show brief visual feedback instead of silently ignoring
+		self:showQuickToast("Slow down!", 0.5)
+		return
+	end
+	
+	-- Minimum 1.5 seconds between SAME activity
+	local MIN_SAME_ACTIVITY_INTERVAL = 1.5
+	if self._activityRateLimits.lastActivityId == item.id and timeSinceLastActivity < MIN_SAME_ACTIVITY_INTERVAL then
+		log("Rate limited - same activity clicked too soon")
+		self:showQuickToast("Wait a moment...", 0.5)
+		return
+	end
+	
+	-- Update rate limit state
+	self._activityRateLimits.lastActivityTime = currentTime
+	self._activityRateLimits.lastActivityId = item.id
+	
 	-- CRITICAL FIX: Enhanced action logging for debugging
 	logAction("ACTIVITY", item.id, item.name, string.format("Bonus: %s | Age: %d | Money: %d", 
 		tostring(bonus or false), self:getAge(), self:getMoney()))
@@ -6044,6 +6138,37 @@ function ActivitiesScreen:doActivity(item, bonus)
 end
 
 function ActivitiesScreen:doCrime(item)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: CLIENT-SIDE RATE LIMITING FOR CRIMES
+	-- Prevent rapid crime clicking exploitation
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentTime = tick()
+	self._crimeRateLimits = self._crimeRateLimits or {
+		lastCrimeTime = 0,
+		lastCrimeId = nil,
+	}
+	
+	-- Minimum 1.5 seconds between ANY crime
+	local MIN_CRIME_INTERVAL = 1.5
+	local timeSinceLastCrime = currentTime - (self._crimeRateLimits.lastCrimeTime or 0)
+	if timeSinceLastCrime < MIN_CRIME_INTERVAL then
+		log("Rate limited - crime clicking too fast")
+		self:showQuickToast("Slow down, criminal!", 0.5)
+		return
+	end
+	
+	-- Minimum 3 seconds between SAME crime
+	local MIN_SAME_CRIME_INTERVAL = 3.0
+	if self._crimeRateLimits.lastCrimeId == item.id and timeSinceLastCrime < MIN_SAME_CRIME_INTERVAL then
+		log("Rate limited - same crime clicked too soon")
+		self:showQuickToast("Lay low for a moment...", 0.5)
+		return
+	end
+	
+	-- Update rate limit state
+	self._crimeRateLimits.lastCrimeTime = currentTime
+	self._crimeRateLimits.lastCrimeId = item.id
+	
 	-- CRITICAL FIX: Enhanced action logging for debugging
 	logAction("CRIME", item.id, item.name, string.format("Risk: %d%% | Age: %d | Money: %d", 
 		item.risk or 0, self:getAge(), self:getMoney()))
@@ -8140,24 +8265,19 @@ function ActivitiesScreen:showActivityResult(success, message, item, emoji, wasC
 			royal_public_appearance = { Fame = 5, Happiness = 8 },
 			
 			-- ═══════════════════════════════════════════════════════════════════════════
-			-- CRIME ACTIVITIES
+			-- CRIME ACTIVITIES - REMOVED hardcoded money values!
+			-- BUG FIX: Was showing extra "$500" or "$2k" text after crime success message
+			-- because server already sends actual amount earned - don't need fallback
+			-- Crime results get their money from server response, not effectItems
 			-- ═══════════════════════════════════════════════════════════════════════════
-			pickpocket = { Money = 50 },
-			shoplift = { Money = 100 },
-			burglary = { Money = 500 },
-			car_theft = { Money = 2000 },
-			bank_robbery = { Money = 10000 },
 			
 			-- ═══════════════════════════════════════════════════════════════════════════
-			-- MAFIA ACTIVITIES
+			-- MAFIA ACTIVITIES - REMOVED hardcoded money values!
+			-- BUG FIX: Mafia operations have 'risk' so they're already guarded, but
+			-- these entries used wrong IDs anyway (mob_collection vs collect_protection)
+			-- Server already sends actual money earned for mafia ops
+			-- Only keeping non-money stat effects for activities without risk
 			-- ═══════════════════════════════════════════════════════════════════════════
-			mob_collection = { Money = 1000, Respect = 5 },
-			mob_protection = { Money = 500, Respect = 3 },
-			mob_heist = { Money = 5000, Respect = 10 },
-			mob_hit = { Respect = 15 },
-			-- extortion removed - combined with mafia intimidation operations
-			smuggling = { Money = 3000, Respect = 5 },
-			bribery = { Respect = 3 },
 			
 			-- ═══════════════════════════════════════════════════════════════════════════
 			-- FAME/CELEBRITY ACTIVITIES
@@ -8177,7 +8297,10 @@ function ActivitiesScreen:showActivityResult(success, message, item, emoji, wasC
 		}
 		
 		local activityStats = effectItems[item.id]
-		if activityStats and isActualSuccess then
+		-- CRITICAL FIX: Skip effectItems for crimes (items with risk) because
+		-- server already sends actual money earned - don't want duplicate display
+		-- Bug report: "burglary shows $500 under the success message"
+		if activityStats and isActualSuccess and not item.risk then
 			local statParts = {}
 			for stat, amount in pairs(activityStats) do
 				local sign = amount >= 0 and "+" or ""
@@ -8280,6 +8403,24 @@ function ActivitiesScreen:showResult(success, message, emoji)
 	elseif UI.showModal then
 		UI.showModal(self.resultModal)
 	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Visual feedback when rate-limited
+-- User feedback: "i dont like that grey thingy appearing saying wait a moment"
+-- Now uses proper result card popup with X button like other results
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ActivitiesScreen:showQuickToast(message, duration)
+	-- Use proper result card popup instead of grey toast
+	-- Create a simple item for display purposes
+	local rateLimitItem = {
+		id = "rate_limit",
+		name = "Hold On!",
+		emoji = "⏳",
+	}
+	
+	-- Show proper result card with X button
+	self:showActivityResult(false, message, rateLimitItem, "⏳")
 end
 
 function ActivitiesScreen:show()

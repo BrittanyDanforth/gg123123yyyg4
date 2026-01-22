@@ -3481,7 +3481,7 @@ CelebrityEvents.StreamerCareer = {
 			activities = { "Attend gaming events", "Major sponsor deals", "Launch your merch line" },
 		},
 		{
-			id = "partner",
+			id = "partner_streamer", -- CRITICAL FIX: Renamed from "partner" to avoid duplicate ID with relationship system
 			name = "Partner Streamer",
 			emoji = "💎",
 			salary = { min = 200000, max = 500000 },
