@@ -16934,6 +16934,13 @@ function LifeBackend:handleAgeUp(player)
 				state.Flags.on_bail = nil
 				state.Flags.awaiting_trial = nil
 				state.Flags.bail_court_date_age = nil
+				-- CRITICAL FIX: Track conviction to prevent future bail for this case
+				-- User bug: "got bail then got guilty then was allowed bail again"
+				state.Flags.convicted_this_case = true
+				state.Flags.has_been_convicted = true
+				state.Flags.serving_sentence = true -- They're now serving a sentence, not awaiting trial
+				state.Flags.bail_amount_paid = nil -- Forfeit bail money
+				state.Flags.original_sentence = nil -- Clear so it's not used for future calculations
 				
 				-- Clear job if employed
 				if state.CurrentJob then
@@ -16946,8 +16953,8 @@ function LifeBackend:handleAgeUp(player)
 				state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
 				table.insert(state.QueuedRelationshipPopups, {
 					emoji = "⚖️",
-					title = "Guilty Verdict",
-					body = string.format("Your trial has concluded. The jury found you GUILTY.\n\nYou must now serve your full %d year sentence.", originalSentence),
+					title = "Trial Verdict: GUILTY",
+					body = string.format("Your trial has concluded. The jury found you GUILTY of all charges.\n\nYour bail is forfeited and you must now serve your full %d year sentence.\n\nNo bail is possible once convicted.", originalSentence),
 					happiness = -30,
 				})
 			else
@@ -16957,6 +16964,9 @@ function LifeBackend:handleAgeUp(player)
 				state.Flags.bail_court_date_age = nil
 				state.Flags.original_sentence = nil
 				state.Flags.charges_dropped = true
+				-- CRITICAL FIX: Clear case-specific flags since acquitted
+				state.Flags.convicted_this_case = nil
+				state.Flags.serving_sentence = nil
 				
 				-- CRITICAL FIX B: Refund bail amount - but only if not already refunded!
 				-- This prevents bail refund duping via multiple code paths
@@ -16970,8 +16980,8 @@ function LifeBackend:handleAgeUp(player)
 				state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
 				table.insert(state.QueuedRelationshipPopups, {
 					emoji = "🎉",
-					title = "Not Guilty!",
-					body = string.format("Your trial has concluded. The jury found you NOT GUILTY!\n\nAll charges have been dropped. Your %s bail has been refunded.", formatMoney(bailRefund)),
+					title = "Trial Verdict: NOT GUILTY!",
+					body = string.format("Your trial has concluded. The jury found you NOT GUILTY!\n\nAll charges have been dropped and you're completely FREE. Your %s bail has been refunded.", formatMoney(bailRefund)),
 					happiness = 40,
 				})
 			end
@@ -17369,12 +17379,23 @@ function LifeBackend:handleAgeUp(player)
 			state.Flags.in_federal_prison = nil
 			state.Flags.in_maximum_security = nil
 			state.Flags.in_minimum_security = nil
+			-- CRITICAL FIX: Clear conviction tracking flags on release
+			-- User bug: "got bail then got guilty then was allowed bail again"
+			-- When released, the case is CLOSED - if they commit NEW crimes, 
+			-- those are NEW charges and bail should be available again
+			state.Flags.convicted_this_case = nil
+			state.Flags.original_sentence = nil
+			state.Flags.bail_amount_paid = nil
+			state.Flags.bail_court_date_age = nil
+			state.Flags.on_bail = nil
+			state.Flags.bail_revoked = nil -- Clear so they can get bail on future arrests
 			
 			-- Set ex-convict flags for future events
 			state.Flags.ex_convict = true
 			state.Flags.criminal_record = true
 			state.Flags.has_served_time = true
 			state.Flags.released_from_prison = true
+			-- Note: has_been_convicted stays TRUE forever - this is their history
 			
 			-- Use IntegritySystem to mark major action
 			IntegritySystem.markMajorAction(state, "prison_release")
@@ -20484,6 +20505,19 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		state.Flags.good_behavior_count = 0
 		state.Flags.prison_incidents = 0
 		state.Flags.criminal_record = true
+		-- CRITICAL FIX: Set awaiting_trial for FIRST-TIME arrests
+		-- This allows bail to be posted. Clear any previous conviction flags since this is NEW charges.
+		-- User bug: "got bail then got guilty then was allowed bail again"
+		-- The fix: Only set awaiting_trial if this is a NEW case (not returning after bail violation/conviction)
+		if not state.Flags.bail_revoked and not state.Flags.convicted_this_case then
+			state.Flags.awaiting_trial = true -- Can post bail for new charges
+			state.Flags.convicted_this_case = nil -- Clear previous conviction (new charges)
+			state.Flags.serving_sentence = nil -- Not serving yet, awaiting trial
+		else
+			-- Returning after bail violation or re-arrest - NO bail available
+			state.Flags.awaiting_trial = nil
+			state.Flags.serving_sentence = true -- Serving time, not awaiting trial
+		end
 		
 		-- ═══════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #252: Preserve mob membership flag when going to jail
@@ -20671,8 +20705,27 @@ function LifeBackend:handlePrisonAction(player, actionId)
 	-- CRITICAL FIX: Bail system - pay to get out pending trial
 	-- User review: "Add so u can bail out and go on parole or sum"
 	-- Bail lets you out temporarily while awaiting trial, but you may have to return
+	-- CRITICAL FIX: User bug - "got bail then got guilty then was allowed bail again"
+	-- Bail is ONLY for awaiting trial, NOT for serving a sentence after conviction!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if action.isBailAction then
+		-- CRITICAL FIX: Cannot bail out if already convicted and serving sentence!
+		-- User complained: after guilty verdict, they could post bail again - this is wrong
+		if state.Flags.convicted_this_case or state.Flags.serving_sentence then
+			return { 
+				success = false, 
+				message = "❌ Bail not available. You've already been convicted and are serving your sentence. Bail is only for those AWAITING trial." 
+			}
+		end
+		
+		-- CRITICAL FIX: Cannot bail out if already been convicted before for this case
+		if state.Flags.has_been_convicted and not state.Flags.new_charges then
+			return { 
+				success = false, 
+				message = "❌ Bail not available. You're serving a sentence, not awaiting trial. Consider applying for parole instead." 
+			}
+		end
+		
 		-- Get current sentence info
 		local currentSentence = state.JailYearsLeft or 0
 		if currentSentence <= 0 then
@@ -20746,7 +20799,10 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		state.Flags.bail_court_date_age = (state.Age or 0) + 1 -- Trial in about a year
 		-- Keep original_sentence for if they have to return
 		
-		local message = string.format("⚖️ You posted %s bail and were released! You must appear for your trial. Skipping court will result in a warrant for your arrest!", formatMoney(bailAmount))
+		-- CRITICAL FIX: Clearer message about bail status
+		-- User was confused - thought "Guilty Verdict" came after posting bail
+		-- Need to make it VERY clear this is TEMPORARY freedom until the trial
+		local message = string.format("⚖️ TEMPORARILY RELEASED ON BAIL\n\nYou posted %s bail and are FREE until your trial.\n\n⚠️ WARNING: You must appear in court next year. The judge will determine if you're guilty or not guilty.\n\nIf found GUILTY → you return to prison to serve your full sentence.\nIf found NOT GUILTY → charges dropped and bail refunded!", formatMoney(bailAmount))
 		self:pushState(player, message)
 		return { success = true, message = message, bailAmount = bailAmount }
 	end
