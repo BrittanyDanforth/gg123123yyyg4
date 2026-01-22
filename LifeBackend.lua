@@ -12458,14 +12458,27 @@ function LifeBackend:updateEducationProgress(state)
 		local duration = eduData.Duration
 		if not duration or duration <= 0 then
 			duration = 4 -- Default to 4 years if not set properly
+			eduData.Duration = duration -- EDUCATION FIX: Store fixed duration
 		end
 		local progressPerYear = 100 / duration
 		eduData.Progress = clamp((eduData.Progress or 0) + progressPerYear, 0, 100)
+		
+		-- EDUCATION FIX #5: FORCE GRADUATION when progress hits or exceeds 100%
+		-- Bug: "Education stuck at 100%" - sometimes graduation wasn't triggering
 		if eduData.Progress >= 100 then
 			-- CRITICAL FIX: Only show graduation message for High School and higher
 			-- Elementary and Middle School are silent auto-progressions (BitLife-style)
 			local level = eduData.Level or ""
-			local isPreHighSchool = (level == "elementary" or level == "middle_school" or level == "")
+			
+			-- EDUCATION FIX #6: Empty level should NOT prevent graduation for college!
+			-- If level is empty but we have Institution data, it's likely college
+			if level == "" and eduData.Institution then
+				level = "bachelor" -- Default to bachelor if enrolled in an institution
+				eduData.Level = level
+				warn("[LifeBackend] EDUCATION FIX: Empty level with institution, defaulting to bachelor")
+			end
+			
+			local isPreHighSchool = (level == "elementary" or level == "middle_school")
 			
 			if isPreHighSchool then
 				-- Silent progression - just reset progress for next phase

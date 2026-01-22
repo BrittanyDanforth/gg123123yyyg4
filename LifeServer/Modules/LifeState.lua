@@ -971,8 +971,15 @@ function LifeState:AddFeed(text)
 		if self.Relationships then
 			for id, rel in pairs(self.Relationships) do
 				if type(rel) == "table" then
-					local relType = (rel.type or rel.relationship or ""):lower()
-					local relRole = (rel.role or ""):lower()
+					-- CRITICAL FIX: rel.relationship might be a NUMBER (percentage), not string!
+					-- Only use string values for type checking
+					local relTypeRaw = rel.type
+					if type(relTypeRaw) ~= "string" then relTypeRaw = "" end
+					local relType = relTypeRaw:lower()
+					
+					local relRoleRaw = rel.role
+					if type(relRoleRaw) ~= "string" then relRoleRaw = "" end
+					local relRole = relRoleRaw:lower()
 					if relType == "mother" or relRole == "mother" then
 						motherName = rel.name or rel.Name or "Mom"
 					elseif relType == "father" or relRole == "father" then
