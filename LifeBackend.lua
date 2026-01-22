@@ -824,6 +824,16 @@ local CAREER_FLAG_ALIASES = {
 	-- General
 	["office_experience"] = { "corporate_experience", "business_experience", "white_collar_experience" },
 	["supervisor_experience"] = { "supervisory_experience", "lead_experience", "team_lead" },
+	
+	-- Criminal Career Flags (CRITICAL FIX: Support criminal career path)
+	["criminal_record"] = { "has_criminal_record", "criminal", "criminal_history" },
+	["crime_experience"] = { "criminal_experience", "crime_history", "street_experience" },
+	["criminal_background"] = { "crime_background", "street_background", "criminal_past" },
+	["experienced_criminal"] = { "veteran_criminal", "hardened_criminal", "career_criminal" },
+	["smuggler_experience"] = { "smuggling_experience", "contraband_experience", "smuggler" },
+	["drug_experience"] = { "drug_trade_experience", "drug_dealing", "dealer_experience" },
+	["heist_experience"] = { "robbery_experience", "bank_heist", "armed_robbery" },
+	["hacker_skills"] = { "hacking_experience", "cyber_crime", "hacker" },
 }
 
 -- Reverse lookup table (alias -> canonical name)
@@ -894,6 +904,26 @@ local CAREER_PROGRESSION_RULES = {
 		grants = { "executive_track" },
 		minAge = 35,
 		description = "Management experience opens executive path"
+	},
+	
+	-- Criminal Career Progression (CRITICAL FIX: Support criminal career path)
+	{
+		check = { "criminal_record", "crime_experience" },
+		grants = { "criminal_background" },
+		minAge = 18,
+		description = "Crime experience builds criminal background"
+	},
+	{
+		check = { "criminal_background", "crime_experience" },
+		grants = { "experienced_criminal" },
+		minAge = 21,
+		description = "Multiple crimes lead to experienced criminal status"
+	},
+	{
+		check = { "experienced_criminal" },
+		grants = { "smuggler_experience" },
+		minAge = 23,
+		description = "Experienced criminals can become smugglers"
 	},
 }
 
@@ -13307,12 +13337,12 @@ function LifeBackend:tickCareer(state)
 									if nextJobId then
 										local nextJob = JobCatalog[nextJobId]
 										if nextJob then
-											-- Grant flags from current job first
+											-- Grant flags from current job first (CRITICAL FIX #1: Use grantCareerFlag)
 											local currentJob = JobCatalog[currentJobId]
 											if currentJob and currentJob.grantsFlags then
 												state.Flags = state.Flags or {}
 												for _, flag in ipairs(currentJob.grantsFlags) do
-													state.Flags[flag] = true
+													grantCareerFlag(state, flag, "job_tick:" .. (currentJob.name or currentJobId))
 												end
 											end
 											
@@ -13321,11 +13351,12 @@ function LifeBackend:tickCareer(state)
 											if nextJob.minAge and (state.Age or 0) < nextJob.minAge then
 												canPromote = false
 											end
+											-- CRITICAL FIX #2: Use hasCareerFlag for alias support in auto-promotion
 											if nextJob.requiresFlags then
 												state.Flags = state.Flags or {}
 												local hasFlag = false
 												for _, flagName in ipairs(nextJob.requiresFlags) do
-													if state.Flags[flagName] then
+													if hasCareerFlag(state, flagName) then
 														hasFlag = true
 														break
 													end
@@ -13359,10 +13390,11 @@ function LifeBackend:tickCareer(state)
 												state.Flags.just_promoted = true
 												state.Flags.promoted_recently = true
 												
-												-- Grant flags from new job
+												-- CRITICAL FIX #1 & #7: Grant flags using grantCareerFlag for proper aliases
 												if nextJob.grantsFlags then
+													print(string.format("[AUTO-PROMOTION] 🎉 Granting %d career flags for %s", #nextJob.grantsFlags, nextJob.name or nextJob.id))
 													for _, flag in ipairs(nextJob.grantsFlags) do
-														state.Flags[flag] = true
+														grantCareerFlag(state, flag, "auto_promotion:" .. (nextJob.name or nextJob.id))
 													end
 												end
 												
@@ -20289,16 +20321,18 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		-- CRITICAL FIX: Apply grantsFlags from crime catalog!
 		-- User complaint: "petty crimes should let u become a smuggler"
 		-- This sets criminal_background, crime_experience, etc. for career unlocks
+		-- CRITICAL FIX #1: Now uses grantCareerFlag for proper alias support!
 		-- ═══════════════════════════════════════════════════════════════════════════
 		if crime.grantsFlags then
+			print(string.format("[CRIME] 🔫 Granting %d criminal career flags for %s", #crime.grantsFlags, crime.name or crimeId))
 			for _, flagName in ipairs(crime.grantsFlags) do
-				state.Flags[flagName] = true
+				grantCareerFlag(state, flagName, "crime_success:" .. (crime.name or crimeId))
 			end
 		end
-		-- Always set these on successful crime
-		state.Flags.criminal_record = true
-		state.Flags.crime_experience = true
-		state.Flags.criminal_background = true
+		-- Always set these on successful crime (use grantCareerFlag for criminal career path)
+		grantCareerFlag(state, "criminal_record", "crime_success:" .. (crime.name or crimeId))
+		grantCareerFlag(state, "crime_experience", "crime_success:" .. (crime.name or crimeId))
+		grantCareerFlag(state, "criminal_background", "crime_success:" .. (crime.name or crimeId))
 		
 		local crimeName = crime.name or crimeId
 		local message = string.format("💰 Perfect execution! %s succeeded - you got away clean with $%d!", crimeName, reward)
@@ -20512,19 +20546,22 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		-- ═══════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Apply grantsFlags from crime catalog on success!
 		-- User complaint: "petty crimes should let u become a smuggler"
+		-- CRITICAL FIX #1: Now uses grantCareerFlag for proper alias support!
 		-- ═══════════════════════════════════════════════════════════════════════════
 		if crime.grantsFlags then
+			print(string.format("[CRIME] 🔫 Granting %d criminal career flags for %s", #crime.grantsFlags, crime.name or crimeId))
 			for _, flagName in ipairs(crime.grantsFlags) do
-				state.Flags[flagName] = true
+				grantCareerFlag(state, flagName, "crime_success:" .. (crime.name or crimeId))
 			end
 		end
-		-- Always set these on successful crime
-		state.Flags.criminal_record = true
-		state.Flags.crime_experience = true
-		state.Flags.criminal_background = true
-		state.Flags.criminal_experience = (state.Flags.criminal_experience or 0) + 1
-		if (state.Flags.criminal_experience or 0) >= 3 then
-			state.Flags.experienced_criminal = true
+		-- Always set these on successful crime (use grantCareerFlag for criminal career path)
+		grantCareerFlag(state, "criminal_record", "crime_success:" .. (crime.name or crimeId))
+		grantCareerFlag(state, "crime_experience", "crime_success:" .. (crime.name or crimeId))
+		grantCareerFlag(state, "criminal_background", "crime_success:" .. (crime.name or crimeId))
+		-- Track experience count for progression
+		state.Flags.criminal_experience_count = (state.Flags.criminal_experience_count or 0) + 1
+		if (state.Flags.criminal_experience_count or 0) >= 3 then
+			grantCareerFlag(state, "experienced_criminal", "crime_experience_3+")
 		end
 		
 		local crimeName = crime.name or crimeId
@@ -21402,6 +21439,9 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 	-- This auto-fixes missing flags that should logically exist
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	repairCareerFlags(state, "job_application:" .. (job.name or job.id or "unknown"))
+	
+	-- CRITICAL FIX #4 & #8: Log detailed career verification BEFORE checking
+	verifyCareerRequirements(state, job)
 	
 	-- CRITICAL FIX: Check requiresFlags (for specialized jobs like hacking that need prior experience)
 	-- For entry-level jobs: ANY flag works (OR logic) - gives multiple paths to qualify
@@ -23055,11 +23095,12 @@ function LifeBackend:handlePromotion(player)
 							-- Players MUST have the required flags to be promoted.
 							-- This prevents unrealistic promotions (e.g., casual_gamer -> pro_gamer
 							-- without competitive gaming experience)
+							-- CRITICAL FIX #2: Now uses hasCareerFlag with alias support!
 							-- ═══════════════════════════════════════════════════════════════════
 							if meetsReqs and nextJob.requiresFlags then
 								local hasAnyFlag = false
 								for _, reqFlag in ipairs(nextJob.requiresFlags) do
-									if state.Flags[reqFlag] then
+									if hasCareerFlag(state, reqFlag) then
 										hasAnyFlag = true
 										break
 									end
@@ -23107,10 +23148,12 @@ function LifeBackend:handlePromotion(player)
 								info.yearsAtJob = 0 -- Reset years at job for new position
 								info.raises = 0 -- Reset raises for new position
 								
-								-- Grant flags from the new job
+								-- CRITICAL FIX #1 & #7: Grant flags from the new job using grantCareerFlag
+								-- This ensures aliases are set and proper logging occurs
 								if nextJob.grantsFlags then
+									print(string.format("[PROMOTION] 🎉 Granting %d career flags for %s", #nextJob.grantsFlags, nextJob.name or nextJob.id))
 									for _, flagToGrant in ipairs(nextJob.grantsFlags) do
-										state.Flags[flagToGrant] = true
+										grantCareerFlag(state, flagToGrant, "promotion:" .. (nextJob.name or nextJob.id))
 									end
 								end
 							end
@@ -23381,10 +23424,12 @@ function LifeBackend:enrollEducation(player, programId, options)
 		state.Flags.student_loan_amount = (state.Flags.student_loan_amount or 0) + loanNeeded
 	end
 	
-	-- Apply program-specific flags
+	-- CRITICAL FIX #1: Apply program-specific flags using grantCareerFlag
+	-- Education flags like "medical_student" are used for career requirements
 	if program.grantsFlags then
+		print(string.format("[EDUCATION ENROLL] 📚 Granting %d flags for %s", #program.grantsFlags, program.name or programId))
 		for _, flag in ipairs(program.grantsFlags) do
-			state.Flags[flag] = true
+			grantCareerFlag(state, flag, "education_enroll:" .. (program.name or programId))
 		end
 	end
 	
@@ -26883,10 +26928,11 @@ function LifeBackend:startStoryPath(player, pathId)
 			state.Flags.between_jobs = nil
 			state.Flags.unemployed = nil
 
-			-- Grant job flags (content_creator, social_media_presence, influencer)
+			-- CRITICAL FIX #1: Grant job flags using grantCareerFlag for proper aliases
 			if contentCreatorJob.grantsFlags then
+				print(string.format("[FAME PATH] 🎉 Granting %d career flags for %s", #contentCreatorJob.grantsFlags, contentCreatorJob.name or "content creator"))
 				for _, flagName in ipairs(contentCreatorJob.grantsFlags) do
-					state.Flags[flagName] = true
+					grantCareerFlag(state, flagName, "fame_path:" .. (contentCreatorJob.name or "content_creator"))
 				end
 			end
 
