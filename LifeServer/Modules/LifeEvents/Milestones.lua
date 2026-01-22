@@ -692,13 +692,13 @@ Milestones.events = {
 				setFlags = { college_grad = true, bachelor_degree = true },
 				feedText = "You graduated college! Bachelor's degree earned! Time to start your career!",
 			},
-			{
-				text = "📚 Continue to graduate school",
-				effects = { Smarts = 5, Happiness = 5 },
-				setFlags = { college_grad = true, bachelor_degree = true, grad_school = true, pursuing_graduate = true },
-				feedText = "Time to pick a graduate program!",
-				-- Triggers grad_school_enrollment event next year where player picks program + funding
-			},
+		{
+			text = "📚 Continue to more education",
+			effects = { Smarts = 5, Happiness = 5 },
+			setFlags = { college_grad = true, bachelor_degree = true, grad_school = true, pursuing_graduate = true },
+			feedText = "Time to pick a graduate program!",
+			-- Triggers grad_school_enrollment event next year where player picks program + funding
+		},
 			{
 				text = "💼 Enter workforce with my degree",
 				effects = { Happiness = 8 },

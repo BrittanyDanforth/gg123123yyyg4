@@ -192,7 +192,24 @@ local ScreenInstances = {
 	activities = nil,
 	storypaths = nil,
 	mafia = nil,
+	progress = nil,
 }
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Screen lazy-init retry mechanism
+-- If a screen fails to initialize on startup, we can retry when user clicks it
+-- This prevents permanent "screen not available" errors
+-- ═══════════════════════════════════════════════════════════════════════════════
+local ScreenRetryCount = {
+	occupation = 0,
+	assets = 0,
+	relationships = 0,
+	activities = 0,
+	storypaths = 0,
+	mafia = 0,
+	progress = 0,
+}
+local MAX_SCREEN_RETRIES = 3
 local minigamesInstance, pendingMinigameEventId, pendingMinigameChoiceIndex
 -- CRITICAL FIX #421: Cache ALL gamepass statuses to prevent reset on purchase
 -- CRITICAL FIX: Consolidated into table to reduce local register usage
@@ -3075,41 +3092,64 @@ local function createNavButton(info, parent, order)
 			return
 		end
 		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Screen navigation with retry mechanism
+		-- If screen is nil, try to lazy-initialize it before showing error
+		-- This prevents permanent "screen not available" errors from startup failures
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		if info.screen == "occupation" then
+			if not ScreenInstances.occupation then
+				tryRetryScreen("occupation")
+			end
 			if ScreenInstances.occupation then
 				ScreenInstances.occupation:show()
 			else
-				warn("[LifeClient] ❌ OccupationScreen not available!")
+				warn("[LifeClient] ❌ OccupationScreen not available after retry!")
 			end
 		elseif info.screen == "assets" then
+			if not ScreenInstances.assets then
+				tryRetryScreen("assets")
+			end
 			if ScreenInstances.assets then
 				ScreenInstances.assets:show()
 			else
-				warn("[LifeClient] ❌ AssetsScreen not available - failed to initialize!")
+				warn("[LifeClient] ❌ AssetsScreen not available after retry!")
 			end
 		elseif info.screen == "relationships" then
+			if not ScreenInstances.relationships then
+				tryRetryScreen("relationships")
+			end
 			if ScreenInstances.relationships then
 				ScreenInstances.relationships:show()
 			else
-				warn("[LifeClient] ❌ RelationshipsScreen not available!")
+				warn("[LifeClient] ❌ RelationshipsScreen not available after retry!")
 			end
 		elseif info.screen == "activities" then
+			if not ScreenInstances.activities then
+				tryRetryScreen("activities")
+			end
 			if ScreenInstances.activities then
 				ScreenInstances.activities:show()
 			else
-				warn("[LifeClient] ❌ ActivitiesScreen not available!")
+				warn("[LifeClient] ❌ ActivitiesScreen not available after retry!")
 			end
 		elseif info.screen == "storypaths" then
+			if not ScreenInstances.storypaths then
+				tryRetryScreen("storypaths")
+			end
 			if ScreenInstances.storypaths then
 				ScreenInstances.storypaths:show()
 			else
-				warn("[LifeClient] ❌ StoryPathsScreen not available!")
+				warn("[LifeClient] ❌ StoryPathsScreen not available after retry!")
 			end
 		elseif info.screen == "progress" then
+			if not ScreenInstances.progress then
+				tryRetryScreen("progress")
+			end
 			if ScreenInstances.progress then
 				ScreenInstances.progress:show()
 			else
-				warn("[LifeClient] ❌ ProgressScreen not available!")
+				warn("[LifeClient] ❌ ProgressScreen not available after retry!")
 			end
 		end
 	end)
@@ -8833,6 +8873,85 @@ local function safeNew(mod, name, ...)
 		warn("[LifeClient] ❌ " .. tostring(name) .. ".new returned nil")
 	end
 	return nil
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Screen retry function for lazy initialization
+-- If a screen was nil on startup, we can retry when user clicks it
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function tryRetryScreen(screenKey)
+	if ScreenInstances[screenKey] then
+		return true -- Already initialized
+	end
+	
+	if ScreenRetryCount[screenKey] >= MAX_SCREEN_RETRIES then
+		warn("[LifeClient] ❌ Max retries reached for " .. screenKey .. " - giving up")
+		return false
+	end
+	
+	ScreenRetryCount[screenKey] = ScreenRetryCount[screenKey] + 1
+	print("[LifeClient] 🔄 Retrying screen init for " .. screenKey .. " (attempt " .. ScreenRetryCount[screenKey] .. "/" .. MAX_SCREEN_RETRIES .. ")")
+	
+	-- Try to re-require the module
+	local ScreensFolder = ReplicatedStorage:FindFirstChild("Screens")
+	if not ScreensFolder then
+		warn("[LifeClient] ❌ ScreensFolder not found during retry")
+		return false
+	end
+	
+	local screenNameMap = {
+		occupation = "OccupationScreen",
+		assets = "AssetsScreen",
+		relationships = "RelationshipsScreen",
+		activities = "ActivitiesScreen",
+		storypaths = "StoryPathsScreen",
+		progress = "ProgressScreen",
+		mafia = "MafiaScreen",
+	}
+	
+	local moduleName = screenNameMap[screenKey]
+	if not moduleName then
+		warn("[LifeClient] ❌ Unknown screen key: " .. tostring(screenKey))
+		return false
+	end
+	
+	local child = ScreensFolder:FindFirstChild(moduleName)
+	if not child then
+		warn("[LifeClient] ❌ Module not found during retry: " .. moduleName)
+		return false
+	end
+	
+	local s, mod = pcall(require, child)
+	if not s or not mod then
+		warn("[LifeClient] ❌ Failed to require during retry: " .. moduleName)
+		return false
+	end
+	
+	-- Try to create the screen instance
+	local instance = nil
+	if screenKey == "occupation" then
+		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState)
+	elseif screenKey == "assets" then
+		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState)
+	elseif screenKey == "relationships" then
+		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState, ScreenInstances.callbacks and ScreenInstances.callbacks.onRelationshipShowEventCard)
+	elseif screenKey == "activities" then
+		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState, ScreenInstances.callbacks and ScreenInstances.callbacks.onActivityShowEventCard, ScreenInstances.callbacks and ScreenInstances.callbacks.onActivityStatsChanged)
+	elseif screenKey == "storypaths" then
+		instance = safeNew(mod, moduleName, screenGui, currentState)
+	elseif screenKey == "progress" then
+		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState)
+	elseif screenKey == "mafia" then
+		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState, ScreenInstances.callbacks and ScreenInstances.callbacks.onMafiaShowEventCard)
+	end
+	
+	if instance then
+		ScreenInstances[screenKey] = instance
+		print("[LifeClient] ✅ Successfully retry-initialized " .. screenKey)
+		return true
+	end
+	
+	return false
 end
 
 ScreenInstances.occupation   = safeNew(OccupationScreen,    "OccupationScreen",    screenGui, blurOverlay, showBlur, hideBlur, currentState)

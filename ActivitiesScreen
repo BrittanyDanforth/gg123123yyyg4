@@ -643,12 +643,18 @@ function ActivitiesScreen:healUIState(state)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════
-	-- PREMIUM PATH MUTEX - Only ONE premium path can be active
+	-- PREMIUM PATH MUTEX - Only ONE premium path can be active (UNLESS God Mode!)
+	-- CRITICAL FIX: God Mode allows ALL premium tabs to coexist!
 	-- ═══════════════════════════════════════════════════════════════════════
 	local primaryWish = flags.primary_wish_type
 	
-	-- Validate current tab against primary wish
-	if primaryWish then
+	-- CRITICAL FIX: Check for God Mode gamepass - allows multiple premium paths!
+	local gamepassOwnership = state.GamepassOwnership or {}
+	local hasGodMode = flags.god_mode_gamepass or gamepassOwnership.godMode or gamepassOwnership.god_mode
+	
+	-- Validate current tab against primary wish (ONLY if NOT God Mode!)
+	-- God Mode users can freely switch between all premium tabs they have access to
+	if primaryWish and not hasGodMode then
 		if primaryWish == "royalty" and (self.currentTab == "mafia" or self.currentTab == "fame") then
 			log("[UIStateHealer] Tab conflicts with primary_wish_type (royalty) - fixing")
 			if isRoyal then
@@ -676,6 +682,8 @@ function ActivitiesScreen:healUIState(state)
 			end
 			healed = healed + 1
 		end
+	elseif hasGodMode then
+		log("[UIStateHealer] God Mode active - allowing all premium tabs to coexist")
 	end
 	
 	if healed > 0 then
@@ -1191,9 +1199,9 @@ function ActivitiesScreen:rebuildTabs()
 		-- CRITICAL FIX #88/#89: PREMIUM ACTIVITY TABS
 		-- Add special tabs for premium gamepass features
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Premium tabs are STRICTLY MUTUALLY EXCLUSIVE
-		-- ONLY ONE premium tab can ever show, based on primary_wish_type
-		-- This prevents overlapping tabs (Fame, Royal, Mob appearing together)
+		-- CRITICAL FIX: GOD MODE allows ALL premium tabs to show simultaneously!
+		-- Normal players: ONLY ONE premium tab can show (mutual exclusion)
+		-- God Mode players: Can have Royal + Mafia + Fame all at once!
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		local flags = self.playerState and self.playerState.Flags or {}
 		local royalState = self.playerState and self.playerState.RoyalState
@@ -1201,49 +1209,71 @@ function ActivitiesScreen:rebuildTabs()
 		local mobState = self.playerState and self.playerState.MobState
 		local primaryWish = flags.primary_wish_type
 		
+		-- CRITICAL FIX: Check for God Mode gamepass - allows multiple premium paths!
+		local gamepassOwnership = self.playerState and self.playerState.GamepassOwnership or {}
+		local hasGodMode = flags.god_mode_gamepass or gamepassOwnership.godMode or gamepassOwnership.god_mode
+		
 		-- Determine actual player states
 		local isRoyal = flags.is_royalty or flags.royal_birth or (royalState and royalState.isRoyal)
 		local isDatingRoyalty = flags.dating_royalty or flags.royal_romance
 		local isInMob = flags.in_mob or (mobState and mobState.inMob)
 		local hasFameCareer = flags.fame_career or (fameState and fameState.careerPath)
 		
-		-- STRICT MUTEX: Determine which SINGLE tab to show
-		-- Priority order: Use primary_wish_type FIRST, then fall back to state
-		local showRoyalTab = false
-		local showMafiaTab = false
-		local showFameTab = false
-		
-		if primaryWish == "royalty" then
-			-- Player chose royalty - ONLY show royal/dating_royal tab
-			showRoyalTab = isRoyal or isDatingRoyalty
-		elseif primaryWish == "mafia" then
-			-- Player chose mafia - ONLY show mafia tab
-			showMafiaTab = isInMob
-		elseif primaryWish == "celebrity" then
-			-- Player chose celebrity - ONLY show fame tab
-			showFameTab = hasFameCareer
-		else
-			-- No primary wish set - use actual state (only ONE)
-			if isRoyal or isDatingRoyalty then
-				showRoyalTab = true
-			elseif isInMob then
-				showMafiaTab = true
-			elseif hasFameCareer then
-				showFameTab = true
-			end
-		end
-		
-		-- Add the single premium tab (if any)
-		if showRoyalTab then
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- GOD MODE: Show ALL premium tabs the player has access to!
+		-- This is the main feature of God Mode - be royalty AND mafia AND celebrity!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if hasGodMode then
+			-- God Mode: Add ALL tabs for paths the player is actively part of
 			if isRoyal then
 				table.insert(tabs, { id = "royal", text = "👑 Royal", color = Color3.fromRGB(218, 165, 32) })
 			elseif isDatingRoyalty then
 				table.insert(tabs, { id = "dating_royal", text = "👑 Dating Royal", color = Color3.fromRGB(218, 165, 32) })
 			end
-		elseif showMafiaTab then
-			table.insert(tabs, { id = "mafia", text = "🔫 Mafia", color = Color3.fromRGB(88, 28, 28) })
-		elseif showFameTab then
-			table.insert(tabs, { id = "fame", text = "⭐ Fame", color = Color3.fromRGB(255, 215, 0) })
+			if isInMob then
+				table.insert(tabs, { id = "mafia", text = "🔫 Mafia", color = Color3.fromRGB(88, 28, 28) })
+			end
+			if hasFameCareer then
+				table.insert(tabs, { id = "fame", text = "⭐ Fame", color = Color3.fromRGB(255, 215, 0) })
+			end
+		else
+			-- Normal players: STRICT MUTEX - only ONE premium tab
+			local showRoyalTab = false
+			local showMafiaTab = false
+			local showFameTab = false
+			
+			if primaryWish == "royalty" then
+				-- Player chose royalty - ONLY show royal/dating_royal tab
+				showRoyalTab = isRoyal or isDatingRoyalty
+			elseif primaryWish == "mafia" then
+				-- Player chose mafia - ONLY show mafia tab
+				showMafiaTab = isInMob
+			elseif primaryWish == "celebrity" then
+				-- Player chose celebrity - ONLY show fame tab
+				showFameTab = hasFameCareer
+			else
+				-- No primary wish set - use actual state (only ONE)
+				if isRoyal or isDatingRoyalty then
+					showRoyalTab = true
+				elseif isInMob then
+					showMafiaTab = true
+				elseif hasFameCareer then
+					showFameTab = true
+				end
+			end
+			
+			-- Add the single premium tab (if any)
+			if showRoyalTab then
+				if isRoyal then
+					table.insert(tabs, { id = "royal", text = "👑 Royal", color = Color3.fromRGB(218, 165, 32) })
+				elseif isDatingRoyalty then
+					table.insert(tabs, { id = "dating_royal", text = "👑 Dating Royal", color = Color3.fromRGB(218, 165, 32) })
+				end
+			elseif showMafiaTab then
+				table.insert(tabs, { id = "mafia", text = "🔫 Mafia", color = Color3.fromRGB(88, 28, 28) })
+			elseif showFameTab then
+				table.insert(tabs, { id = "fame", text = "⭐ Fame", color = Color3.fromRGB(255, 215, 0) })
+			end
 		end
 	end
 

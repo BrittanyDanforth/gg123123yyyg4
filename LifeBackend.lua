@@ -5007,6 +5007,20 @@ function ChainStateManager.validateExclusivity(state)
 	local pathConfig = ChainStateManager.PATHS[currentPath]
 	if not pathConfig then return 0 end
 	
+	-- ═══════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: GOD MODE allows multiple premium paths to coexist!
+	-- God Mode users can be royalty + mafia + celebrity all at once!
+	-- ═══════════════════════════════════════════════════════════════════════
+	local flags = state.Flags or {}
+	local hasGodMode = flags.god_mode_gamepass or flags.god_mode or 
+		(state.GamepassOwnership and state.GamepassOwnership.godMode) or
+		(state.GodModeState and state.GodModeState.enabled)
+	
+	if hasGodMode then
+		-- God Mode skips exclusivity checks - players can have all paths!
+		return 0
+	end
+	
 	local fixes = 0
 	for _, exclusivePath in ipairs(pathConfig.exclusiveWith) do
 		local otherConfig = ChainStateManager.PATHS[exclusivePath]
