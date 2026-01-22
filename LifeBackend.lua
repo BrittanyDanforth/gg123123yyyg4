@@ -8423,19 +8423,23 @@ local CrimeCatalog = {
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- PETTY CRIMES (low risk) - These set basic criminal flags for career unlocks!
 	-- User complaint: "petty crimes like assault pick pocket let u become a smuggler"
+	-- CRITICAL FIX: ALL crimes must have hasMinigame matching client to prevent
+	-- "failed minigame but succeeded" bug!
 	-- ═══════════════════════════════════════════════════════════════════════════
 	porch_pirate = { 
-		risk = 20, reward = { 30, 200 }, jail = { min = 0.2, max = 1 },
-		name = "Porch Pirate", -- CRITICAL FIX: Added name to prevent "Unknown crime"
+		risk = 20, reward = { 30, 200 }, jail = { min = 1, max = 1 },
+		name = "Porch Pirate",
+		hasMinigame = true, minigameType = "qte", -- CRITICAL FIX: Added to match client!
 		grantsFlags = { "petty_criminal", "crime_experience", "criminal_background" },
 	},
 	shoplift = { 
-		risk = 25, reward = { 20, 150 }, jail = { min = 0.5, max = 2 },
+		risk = 25, reward = { 20, 150 }, jail = { min = 1, max = 2 },
 		name = "Shoplifting",
+		hasMinigame = true, minigameType = "qte", -- CRITICAL FIX: Added to match client!
 		grantsFlags = { "petty_criminal", "crime_experience", "criminal_background" },
 	},
 	pickpocket = { 
-		risk = 35, reward = { 30, 300 }, jail = { min = 0.5, max = 2 }, 
+		risk = 35, reward = { 30, 300 }, jail = { min = 1, max = 2 }, 
 		hasMinigame = true, minigameType = "qte",
 		name = "Pickpocketing",
 		grantsFlags = { "petty_criminal", "crime_experience", "criminal_background", "street_thief" },
@@ -8445,12 +8449,12 @@ local CrimeCatalog = {
 	-- VIOLENCE CRIMES - Combat-based
 	-- ═══════════════════════════════════════════════════════════════════════════
 	assault = { 
-		risk = 45, reward = { 0, 500 }, jail = { min = 1, max = 5 }, -- FIXED: Reduced from insane 20-100 years
+		risk = 45, reward = { 0, 500 }, jail = { min = 1, max = 5 },
 		name = "Assault",
 		hasMinigame = true, minigameType = "combat",
 		grantsFlags = { "violent_criminal", "crime_experience", "criminal_background", "assault_record" },
 	},
-	mugging = { -- CRITICAL FIX: Was missing! Client sends this ID
+	mugging = {
 		risk = 55, reward = { 50, 500 }, jail = { min = 1, max = 4 },
 		name = "Mugging",
 		hasMinigame = true, minigameType = "combat",
@@ -8485,6 +8489,7 @@ local CrimeCatalog = {
 	tax_fraud = { 
 		risk = 35, reward = { 5000, 50000 }, jail = { min = 1, max = 5 },
 		name = "Tax Fraud",
+		hasMinigame = true, minigameType = "hacking", -- CRITICAL FIX: Added to match client!
 		grantsFlags = { "white_collar_criminal", "crime_experience", "criminal_background", "fraud_record" },
 	},
 	identity_theft = { 
@@ -8496,16 +8501,19 @@ local CrimeCatalog = {
 	fraud = { 
 		risk = 40, reward = { 2000, 20000 }, jail = { min = 1, max = 5 },
 		name = "Fraud",
+		hasMinigame = true, minigameType = "hacking", -- CRITICAL FIX: Added minigame!
 		grantsFlags = { "white_collar_criminal", "crime_experience", "criminal_background", "fraud_record" },
 	},
 	embezzlement = { 
 		risk = 45, reward = { 10000, 100000 }, jail = { min = 3, max = 10 },
 		name = "Embezzlement",
+		hasMinigame = true, minigameType = "hacking", -- CRITICAL FIX: Added minigame!
 		grantsFlags = { "white_collar_criminal", "crime_experience", "criminal_background" },
 	},
 	counterfeiting = { 
 		risk = 50, reward = { 3000, 25000 }, jail = { min = 2, max = 7 },
 		name = "Counterfeiting",
+		hasMinigame = true, minigameType = "qte", -- CRITICAL FIX: Added minigame!
 		grantsFlags = { "white_collar_criminal", "crime_experience", "criminal_background" },
 	},
 	
@@ -8516,11 +8524,13 @@ local CrimeCatalog = {
 	illegal_dealing = { 
 		risk = 55, reward = { 500, 10000 }, jail = { min = 3, max = 10 },
 		name = "Arms Dealing",
+		hasMinigame = true, minigameType = "qte", -- CRITICAL FIX: Added to match client!
 		grantsFlags = { "arms_dealer", "crime_experience", "criminal_background", "weapons_smuggler" },
 	},
 	smuggling = { 
 		risk = 55, reward = { 500, 10000 }, jail = { min = 3, max = 10 },
 		name = "Smuggling",
+		hasMinigame = true, minigameType = "qte", -- CRITICAL FIX: Added minigame!
 		grantsFlags = { "smuggler", "crime_experience", "criminal_background" },
 	},
 	-- CRITICAL FIX: Extortion deprecated - combined with mafia intimidation operations
@@ -8533,6 +8543,7 @@ local CrimeCatalog = {
 	intimidation = { 
 		risk = 60, reward = { 2000, 30000 }, jail = { min = 3, max = 8 },
 		name = "Intimidation",
+		hasMinigame = true, minigameType = "debate", -- CRITICAL FIX: Added minigame!
 		grantsFlags = { "intimidator", "crime_experience", "criminal_background" },
 	},
 	arson = { 
@@ -8566,6 +8577,7 @@ local CrimeCatalog = {
 	ransom = { 
 		risk = 85, reward = { 10000, 200000 }, jail = { min = 10, max = 25 },
 		name = "Ransom",
+		hasMinigame = true, minigameType = "qte", -- CRITICAL FIX: Added minigame!
 		grantsFlags = { "kidnapper", "crime_experience", "criminal_background", "major_criminal" },
 	},
 	murder = { 
