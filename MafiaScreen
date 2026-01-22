@@ -773,6 +773,11 @@ function MafiaScreen:createOperationModal()
 end
 
 function MafiaScreen:createResultPopup()
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Result popup with AUTO-SIZING LAYOUT
+	-- Fixed: Button cutoff on mobile by using UIListLayout instead of fixed positions
+	-- ═══════════════════════════════════════════════════════════════════════════════
+
 	self.resultOverlay = Instance.new("Frame")
 	self.resultOverlay.Name = "ResultPopup"
 	self.resultOverlay.Size = UDim2.fromScale(1, 1)
@@ -781,67 +786,121 @@ function MafiaScreen:createResultPopup()
 	self.resultOverlay.Visible = false
 	self.resultOverlay.ZIndex = 300
 	self.resultOverlay.Parent = self.screenGui
-	
+
+	-- Card - AUTO-SIZES to fit content
+	local resultCardWidth = IS_TINY_PHONE and 280 or (IS_SMALL_PHONE and 300 or cardWidth())
 	self.resultCard = Instance.new("Frame")
 	self.resultCard.Name = "ResultCard"
-	self.resultCard.Size = UDim2.new(0, cardWidth(), 0, px(250))
+	self.resultCard.Size = UDim2.new(0, resultCardWidth, 0, 0)  -- Height auto-sizes
+	self.resultCard.AutomaticSize = Enum.AutomaticSize.Y
 	self.resultCard.Position = UDim2.fromScale(0.5, 0.5)
 	self.resultCard.AnchorPoint = Vector2.new(0.5, 0.5)
 	self.resultCard.BackgroundColor3 = MafiaColors.DarkCard
 	self.resultCard.ZIndex = 301
 	self.resultCard.Parent = self.resultOverlay
-	corner(self.resultCard, 16)
-	stroke(self.resultCard, 2, 0, MafiaColors.Gold)
-	
+	corner(self.resultCard, IS_TINY_PHONE and 12 or 16)
+	stroke(self.resultCard, IS_TINY_PHONE and 1 or 2, 0, MafiaColors.Gold)
+
+	-- UIListLayout for proper auto-sizing
+	local cardLayout = Instance.new("UIListLayout")
+	cardLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	cardLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+	cardLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	cardLayout.Padding = UDim.new(0, IS_TINY_PHONE and 8 or 12)
+	cardLayout.Parent = self.resultCard
+
+	-- Card padding
+	local cardPadding = IS_TINY_PHONE and 16 or 20
+	local cardPad = Instance.new("UIPadding")
+	cardPad.PaddingTop = UDim.new(0, cardPadding)
+	cardPad.PaddingBottom = UDim.new(0, cardPadding)
+	cardPad.PaddingLeft = UDim.new(0, cardPadding)
+	cardPad.PaddingRight = UDim.new(0, cardPadding)
+	cardPad.Parent = self.resultCard
+
+	-- Emoji - sized responsively
+	local emojiSize = IS_TINY_PHONE and 48 or (IS_SMALL_PHONE and 56 or 64)
 	self.resultEmoji = Instance.new("TextLabel")
-	self.resultEmoji.Size = UDim2.new(1, 0, 0, px(60))
-	self.resultEmoji.Position = UDim2.new(0, 0, 0, px(20))
+	self.resultEmoji.Size = UDim2.new(0, emojiSize, 0, emojiSize)
 	self.resultEmoji.BackgroundTransparency = 1
 	self.resultEmoji.Text = "💰"
-	self.resultEmoji.TextSize = textSize(48)
+	self.resultEmoji.TextSize = IS_TINY_PHONE and 36 or (IS_SMALL_PHONE and 42 or 48)
+	self.resultEmoji.LayoutOrder = 1
 	self.resultEmoji.ZIndex = 302
 	self.resultEmoji.Parent = self.resultCard
-	
+
+	-- Title - AUTO-SIZES height
 	self.resultTitle = Instance.new("TextLabel")
-	self.resultTitle.Size = UDim2.new(1, -px(24), 0, px(40))
-	self.resultTitle.Position = UDim2.new(0, px(12), 0, px(85))
+	self.resultTitle.Size = UDim2.new(1, 0, 0, 0)
+	self.resultTitle.AutomaticSize = Enum.AutomaticSize.Y
 	self.resultTitle.BackgroundTransparency = 1
 	self.resultTitle.Text = "SUCCESS!"
 	self.resultTitle.TextColor3 = C.Green
-	self.resultTitle.TextSize = textSize(28)
+	self.resultTitle.TextSize = IS_TINY_PHONE and 20 or (IS_SMALL_PHONE and 24 or 28)
 	self.resultTitle.Font = Enum.Font.GothamBold
+	self.resultTitle.TextWrapped = true
+	self.resultTitle.TextXAlignment = Enum.TextXAlignment.Center
+	self.resultTitle.LayoutOrder = 2
 	self.resultTitle.ZIndex = 302
 	self.resultTitle.Parent = self.resultCard
-	
+
+	-- Message - AUTO-SIZES height
 	self.resultMessage = Instance.new("TextLabel")
-	self.resultMessage.Size = UDim2.new(1, -px(24), 0, px(60))
-	self.resultMessage.Position = UDim2.new(0, px(12), 0, px(125))
+	self.resultMessage.Size = UDim2.new(1, 0, 0, 0)
+	self.resultMessage.AutomaticSize = Enum.AutomaticSize.Y
 	self.resultMessage.BackgroundTransparency = 1
 	self.resultMessage.Text = "You earned $50,000!"
 	self.resultMessage.TextColor3 = C.White
-	self.resultMessage.TextSize = textSize(16)
+	self.resultMessage.TextSize = IS_TINY_PHONE and 14 or (IS_SMALL_PHONE and 15 or 16)
 	self.resultMessage.Font = Enum.Font.Gotham
 	self.resultMessage.TextWrapped = true
+	self.resultMessage.TextXAlignment = Enum.TextXAlignment.Center
+	self.resultMessage.LineHeight = 1.3
+	self.resultMessage.LayoutOrder = 3
 	self.resultMessage.ZIndex = 302
 	self.resultMessage.Parent = self.resultCard
-	
+
+	-- Button container (for centering)
+	local btnContainerHeight = IS_TINY_PHONE and 44 or (IS_SMALL_PHONE and 48 or 52)
+	local btnContainer = Instance.new("Frame")
+	btnContainer.Size = UDim2.new(1, 0, 0, btnContainerHeight)
+	btnContainer.BackgroundTransparency = 1
+	btnContainer.LayoutOrder = 4
+	btnContainer.ZIndex = 302
+	btnContainer.Parent = self.resultCard
+
+	-- OK Button
+	local okBtnHeight = IS_TINY_PHONE and 38 or (IS_SMALL_PHONE and 42 or 46)
 	local okBtn = Instance.new("TextButton")
 	okBtn.Name = "OKBtn"
-	okBtn.Size = UDim2.new(0.8, 0, 0, btnHeight(44))
-	okBtn.Position = UDim2.new(0.5, 0, 1, -px(60))
-	okBtn.AnchorPoint = Vector2.new(0.5, 0)
+	okBtn.Size = UDim2.new(0.85, 0, 0, okBtnHeight)
+	okBtn.AnchorPoint = Vector2.new(0.5, 0.5)
+	okBtn.Position = UDim2.fromScale(0.5, 0.5)
 	okBtn.BackgroundColor3 = MafiaColors.Gold
 	okBtn.Text = "Continue"
 	okBtn.TextColor3 = C.Black
-	okBtn.TextSize = textSize(18)
+	okBtn.TextSize = IS_TINY_PHONE and 15 or (IS_SMALL_PHONE and 16 or 18)
 	okBtn.Font = Enum.Font.GothamBold
+	okBtn.AutoButtonColor = false
 	okBtn.ZIndex = 302
-	okBtn.Parent = self.resultCard
-	corner(okBtn, 10)
-	
+	okBtn.Parent = btnContainer
+	corner(okBtn, IS_TINY_PHONE and 8 or 10)
+
 	-- CRITICAL FIX #470: Store reference for retry functionality
 	self.resultOkBtn = okBtn
-	
+
+	-- Button hover effect
+	okBtn.MouseEnter:Connect(function()
+		tween(okBtn, TweenInfo.new(0.12), {
+			BackgroundColor3 = MafiaColors.Gold:Lerp(C.Black, 0.15)
+		})
+	end)
+	okBtn.MouseLeave:Connect(function()
+		tween(okBtn, TweenInfo.new(0.12), {
+			BackgroundColor3 = MafiaColors.Gold
+		})
+	end)
+
 	okBtn.MouseButton1Click:Connect(function()
 		-- CRITICAL FIX #471: If there's a pending family join, retry it
 		if pendingFamilyJoin then

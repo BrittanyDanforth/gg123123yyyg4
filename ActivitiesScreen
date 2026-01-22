@@ -4419,11 +4419,13 @@ end
 
 function ActivitiesScreen:createResultModal()
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL REVAMP: Premium Result Modal (matching Quit Job modal style)
+	-- CRITICAL REVAMP: Premium Result Modal with AUTO-SIZING LAYOUT
+	-- Fixed: Button cutoff on mobile by using UIListLayout instead of fixed positions
+	-- Now matches LifeClient ResultUI styling for consistency
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	self.resultModal = {}
-	
+
 	-- Close/dim overlay
 	local closeArea = Instance.new("TextButton")
 	closeArea.Name = "ResultModalCloseArea"
@@ -4437,163 +4439,171 @@ function ActivitiesScreen:createResultModal()
 	closeArea.Parent = self.screenGui
 	self.resultModal.closeArea = closeArea
 	self.resultModal.overlay = closeArea  -- Alias for compatibility
-	
-	-- Container (CRITICAL FIX: IS_TINY_PHONE responsive sizing)
-	local modalWidth = IS_TINY_PHONE and 280 or 340
-	local modalHeight = IS_TINY_PHONE and 260 or 320
-	
+
+	-- Container - AUTO-SIZES to fit content!
+	local modalWidth = IS_TINY_PHONE and 280 or (IS_SMALL_PHONE and 300 or 340)
+
 	local container = Instance.new("Frame")
 	container.Name = "ResultModalContainer"
-	container.Size = UDim2.new(0, modalWidth, 0, modalHeight)
+	container.Size = UDim2.new(0, modalWidth, 0, 0)  -- Height auto-sizes
+	container.AutomaticSize = Enum.AutomaticSize.Y
 	container.AnchorPoint = Vector2.new(0.5, 0.5)
 	container.Position = UDim2.fromScale(0.5, 0.5)
 	container.BackgroundTransparency = 1
 	container.ZIndex = 99
 	container.Parent = closeArea
 	self.resultModal.container = container
-	
-	-- Premium shadow (CRITICAL FIX: IS_TINY_PHONE responsive sizing)
-	local shadowPad = IS_TINY_PHONE and 8 or 12
-	local shadow = Instance.new("Frame")
-	shadow.Name = "Shadow"
-	shadow.Size = UDim2.new(1, shadowPad, 1, shadowPad)
-	shadow.Position = UDim2.new(0, shadowPad/2, 0, shadowPad/2)
-	shadow.BackgroundColor3 = C.Black
-	shadow.BackgroundTransparency = 0.7
-	shadow.ZIndex = 99
-	shadow.Parent = container
-	UI.corner(shadow, IS_TINY_PHONE and 20 or 28)
-	
-	-- Colored shell (accent border)
+
+	-- Colored shell (accent border) - AUTO-SIZES
+	local shellMargin = IS_TINY_PHONE and 2 or 4
 	local shell = Instance.new("Frame")
 	shell.Name = "Shell"
-	shell.Size = UDim2.fromScale(1, 1)
+	shell.Size = UDim2.new(1, 0, 0, 0)
+	shell.AutomaticSize = Enum.AutomaticSize.Y
 	shell.BackgroundColor3 = C.Green
 	shell.ZIndex = 100
 	shell.Parent = container
-	UI.corner(shell, 26)
+	UI.corner(shell, IS_TINY_PHONE and 16 or 22)
 	self.resultModal.shell = shell
-	
+
 	-- Shell stroke for extra polish
 	local shellStroke = Instance.new("UIStroke")
 	shellStroke.Color = C.GreenDark
-	shellStroke.Thickness = 2
-	shellStroke.Transparency = 0.5
+	shellStroke.Thickness = IS_TINY_PHONE and 1 or 2
+	shellStroke.Transparency = 0.4
 	shellStroke.Parent = shell
 	self.resultModal.shellStroke = shellStroke
-	
-	-- Inner white card
+
+	-- Inner white card - AUTO-SIZES with UIListLayout
+	local cardMargin = IS_TINY_PHONE and 4 or 6
 	local card = Instance.new("Frame")
 	card.Name = "Card"
-	card.Size = UDim2.new(1, -10, 1, -10)
-	card.Position = UDim2.new(0, 5, 0, 5)
+	card.Size = UDim2.new(1, -cardMargin * 2, 0, 0)
+	card.AutomaticSize = Enum.AutomaticSize.Y
+	card.Position = UDim2.new(0, cardMargin, 0, cardMargin)
 	card.BackgroundColor3 = C.White
 	card.ZIndex = 101
 	card.Parent = shell
-	UI.corner(card, 22)
-	
-	-- Emoji frame (CRITICAL FIX: IS_TINY_PHONE responsive sizing)
-	local emojiSize = IS_TINY_PHONE and 56 or 80
+	UI.corner(card, IS_TINY_PHONE and 14 or 20)
+
+	-- Add shell bottom padding to account for card margin
+	local shellPad = Instance.new("UIPadding")
+	shellPad.PaddingBottom = UDim.new(0, cardMargin)
+	shellPad.Parent = shell
+
+	-- UIListLayout for proper auto-sizing content
+	local cardLayout = Instance.new("UIListLayout")
+	cardLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	cardLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+	cardLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	cardLayout.Padding = UDim.new(0, IS_TINY_PHONE and 6 or 10)
+	cardLayout.Parent = card
+
+	-- Card padding
+	local cardPadding = IS_TINY_PHONE and 12 or 16
+	local cardPad = Instance.new("UIPadding")
+	cardPad.PaddingTop = UDim.new(0, cardPadding)
+	cardPad.PaddingBottom = UDim.new(0, cardPadding)
+	cardPad.PaddingLeft = UDim.new(0, cardPadding)
+	cardPad.PaddingRight = UDim.new(0, cardPadding)
+	cardPad.Parent = card
+
+	-- Emoji frame
+	local emojiSize = IS_TINY_PHONE and 48 or (IS_SMALL_PHONE and 56 or 70)
 	local emojiFrame = Instance.new("Frame")
 	emojiFrame.Size = UDim2.new(0, emojiSize, 0, emojiSize)
-	emojiFrame.AnchorPoint = Vector2.new(0.5, 0)
-	emojiFrame.Position = UDim2.new(0.5, 0, 0, IS_TINY_PHONE and 12 or 20)
 	emojiFrame.BackgroundColor3 = C.GreenPale
+	emojiFrame.LayoutOrder = 1
 	emojiFrame.ZIndex = 102
 	emojiFrame.Parent = card
-	UI.corner(emojiFrame, emojiSize/2)
+	UI.corner(emojiFrame, emojiSize / 2)
 	self.resultModal.emojiFrame = emojiFrame
-	
+
 	-- Emoji label
 	local emojiLabel = Instance.new("TextLabel")
 	emojiLabel.Size = UDim2.fromScale(1, 1)
 	emojiLabel.BackgroundTransparency = 1
 	emojiLabel.Font = F.Body
-	emojiLabel.TextSize = IS_TINY_PHONE and 32 or 44
+	emojiLabel.TextSize = IS_TINY_PHONE and 28 or (IS_SMALL_PHONE and 34 or 42)
 	emojiLabel.Text = "🎉"
 	emojiLabel.ZIndex = 103
 	emojiLabel.Parent = emojiFrame
 	self.resultModal.emojiLabel = emojiLabel
-	
-	-- Title (CRITICAL FIX: IS_TINY_PHONE responsive positioning)
+
+	-- Title - AUTO-SIZES height
 	local titleLabel = Instance.new("TextLabel")
-	titleLabel.Size = UDim2.new(1, -32, 0, IS_TINY_PHONE and 24 or 32)
-	titleLabel.AnchorPoint = Vector2.new(0.5, 0)
-	titleLabel.Position = UDim2.new(0.5, 0, 0, IS_TINY_PHONE and 72 or 108)
+	titleLabel.Size = UDim2.new(1, 0, 0, 0)
+	titleLabel.AutomaticSize = Enum.AutomaticSize.Y
 	titleLabel.BackgroundTransparency = 1
 	titleLabel.Font = F.Title
-	titleLabel.TextSize = IS_TINY_PHONE and 17 or 22
+	titleLabel.TextSize = IS_TINY_PHONE and 16 or (IS_SMALL_PHONE and 18 or 22)
 	titleLabel.TextColor3 = C.GreenDark
+	titleLabel.TextWrapped = true
+	titleLabel.TextXAlignment = Enum.TextXAlignment.Center
 	titleLabel.Text = "Activity Complete!"
+	titleLabel.LayoutOrder = 2
 	titleLabel.ZIndex = 102
 	titleLabel.Parent = card
 	self.resultModal.titleLabel = titleLabel
-	
-	-- Message
+
+	-- Message - AUTO-SIZES height
 	local messageLabel = Instance.new("TextLabel")
-	messageLabel.Size = UDim2.new(1, -32, 0, 70)
-	messageLabel.AnchorPoint = Vector2.new(0.5, 0)
-	messageLabel.Position = UDim2.new(0.5, 0, 0, 145)
+	messageLabel.Size = UDim2.new(1, 0, 0, 0)
+	messageLabel.AutomaticSize = Enum.AutomaticSize.Y
 	messageLabel.BackgroundTransparency = 1
 	messageLabel.Font = F.Body
-	messageLabel.TextSize = 15
+	messageLabel.TextSize = IS_TINY_PHONE and 13 or (IS_SMALL_PHONE and 14 or 16)
 	messageLabel.TextColor3 = C.Gray700
 	messageLabel.TextWrapped = true
+	messageLabel.TextXAlignment = Enum.TextXAlignment.Center
+	messageLabel.LineHeight = 1.3
 	messageLabel.Text = "You did it!"
+	messageLabel.LayoutOrder = 3
 	messageLabel.ZIndex = 102
 	messageLabel.Parent = card
 	self.resultModal.messageLabel = messageLabel
-	
-	-- Button shadow (CRITICAL FIX: Must be SIBLING of button, not child, so it renders behind)
-	local btnShadow = Instance.new("Frame")
-	btnShadow.Name = "OkBtnShadow"
-	btnShadow.Size = UDim2.new(0.7, 4, 0, 56)
-	btnShadow.AnchorPoint = Vector2.new(0.5, 0)
-	btnShadow.Position = UDim2.new(0.5, 2, 0, 232)
-	btnShadow.BackgroundColor3 = C.GreenDark
-	btnShadow.BackgroundTransparency = 0.5
-	btnShadow.ZIndex = 102
-	btnShadow.Parent = card
-	UI.corner(btnShadow, 14)
-	self.resultModal.okBtnShadow = btnShadow
-	
+
+	-- OK Button container (for centering)
+	local btnContainer = Instance.new("Frame")
+	btnContainer.Size = UDim2.new(1, 0, 0, IS_TINY_PHONE and 40 or (IS_SMALL_PHONE and 44 or 50))
+	btnContainer.BackgroundTransparency = 1
+	btnContainer.LayoutOrder = 4
+	btnContainer.ZIndex = 102
+	btnContainer.Parent = card
+
 	-- OK Button (premium styling)
+	local btnHeight = IS_TINY_PHONE and 36 or (IS_SMALL_PHONE and 40 or 46)
 	local okBtn = Instance.new("TextButton")
 	okBtn.Name = "OkBtn"
-	okBtn.Size = UDim2.new(0.7, 0, 0, 52)
-	okBtn.AnchorPoint = Vector2.new(0.5, 0)
-	okBtn.Position = UDim2.new(0.5, 0, 0, 230)
+	okBtn.Size = UDim2.new(0.85, 0, 0, btnHeight)
+	okBtn.AnchorPoint = Vector2.new(0.5, 0.5)
+	okBtn.Position = UDim2.fromScale(0.5, 0.5)
 	okBtn.BackgroundColor3 = C.Green
 	okBtn.Font = F.Button
-	okBtn.TextSize = 17
+	okBtn.TextSize = IS_TINY_PHONE and 14 or (IS_SMALL_PHONE and 15 or 17)
 	okBtn.TextColor3 = C.White
 	okBtn.Text = "👍 Awesome!"
 	okBtn.AutoButtonColor = false
 	okBtn.ZIndex = 103
-	okBtn.Parent = card
-	UI.corner(okBtn, 14)
+	okBtn.Parent = btnContainer
+	UI.corner(okBtn, IS_TINY_PHONE and 10 or 12)
 	self.resultModal.okButton = okBtn
-	
-	-- Button hover effects (CRITICAL FIX: Also animate shadow)
+
+	-- Store reference to btnShadow for compatibility (no longer used but kept for safety)
+	self.resultModal.okBtnShadow = nil
+
+	-- Button hover effects
 	okBtn.MouseEnter:Connect(function()
 		UI.tween(okBtn, TweenInfo.new(0.12, Enum.EasingStyle.Quad), {
-			Size = UDim2.new(0.72, 0, 0, 56),
 			BackgroundColor3 = shell.BackgroundColor3:Lerp(C.Black, 0.15)
-		})
-		UI.tween(btnShadow, TweenInfo.new(0.12), {
-			Size = UDim2.new(0.72, 4, 0, 60)
 		})
 	end)
 	okBtn.MouseLeave:Connect(function()
 		UI.tween(okBtn, TweenInfo.new(0.12), {
-			Size = UDim2.new(0.7, 0, 0, 52),
 			BackgroundColor3 = shell.BackgroundColor3
 		})
-		UI.tween(btnShadow, TweenInfo.new(0.12), {
-			Size = UDim2.new(0.7, 4, 0, 56)
-		})
 	end)
-	
+
 	-- CRITICAL FIX #3: When dismissing result modal, ALWAYS rebuild tabs and update UI
 	local function onResultDismiss()
 		local inJail = self:isInJail()
@@ -4607,33 +4617,36 @@ function ActivitiesScreen:createResultModal()
 		end
 		self:switchTab(self.currentTab)
 	end
-	
-	-- Custom show/hide methods (CRITICAL FIX: IS_TINY_PHONE responsive animation sizes)
+
+	-- Custom show/hide methods
 	self.resultModal.show = function()
 		closeArea.Visible = true
 		closeArea.BackgroundTransparency = 1
-		container.Position = UDim2.new(0.5, 0, 0.5, 40)
-		container.Size = UDim2.new(0, IS_TINY_PHONE and 260 or 320, 0, IS_TINY_PHONE and 240 or 300)
-		
+		container.Position = UDim2.new(0.5, 0, 0.5, 30)
+		shell.BackgroundTransparency = 0.3
+		card.BackgroundTransparency = 0.3
+
 		UI.tween(closeArea, TweenInfo.new(0.2), { BackgroundTransparency = 0.35 })
 		UI.tween(container, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.new(0, IS_TINY_PHONE and 280 or 340, 0, IS_TINY_PHONE and 260 or 320)
+			Position = UDim2.fromScale(0.5, 0.5)
 		})
+		UI.tween(shell, TweenInfo.new(0.2), { BackgroundTransparency = 0 })
+		UI.tween(card, TweenInfo.new(0.2), { BackgroundTransparency = 0 })
 	end
-	
+
 	self.resultModal.hide = function(callback)
 		UI.tween(closeArea, TweenInfo.new(0.15), { BackgroundTransparency = 1 })
 		UI.tween(container, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-			Position = UDim2.new(0.5, 0, 0.5, 25),
-			Size = UDim2.new(0, 320, 0, 300)
+			Position = UDim2.new(0.5, 0, 0.5, 20)
 		})
+		UI.tween(shell, TweenInfo.new(0.15), { BackgroundTransparency = 0.5 })
+		UI.tween(card, TweenInfo.new(0.15), { BackgroundTransparency = 0.5 })
 		task.delay(0.15, function()
 			closeArea.Visible = false
 			if callback then callback() end
 		end)
 	end
-	
+
 	closeArea.MouseButton1Click:Connect(function()
 		self.resultModal.hide(onResultDismiss)
 	end)
