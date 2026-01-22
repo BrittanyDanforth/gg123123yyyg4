@@ -13935,10 +13935,15 @@ function LifeBackend:applyEducationCosts(state)
 	local level = eduData.Level or ""
 	
 	-- These are the ONLY levels that have costs (college and beyond)
+	-- CRITICAL FIX: Added missing education levels (trade, bootcamp, business)
+	-- These were missing, causing students in those programs to not be charged
 	local annualCosts = {
 		community = 3000, -- Living expenses while at community college
 		bachelor = 8000, -- Room, board, books at university
+		trade = 4000, -- Trade school - tools, materials, living expenses
+		bootcamp = 3000, -- Coding bootcamp - short but intensive
 		master = 6000, -- Graduate students have some funding
+		business = 8000, -- MBA program - books, cases, networking events
 		law = 5000, -- Law school has less room/board (often living at home)
 		medical = 10000, -- Med students need equipment, books
 		phd = 3000, -- PhD students get stipends
