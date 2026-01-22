@@ -1333,7 +1333,11 @@ function LifeBackend:validatePremiumFlags(state)
 			-- But clear if they're too old for wish events
 			local age = state.Age or 0
 			if age > 40 then
-				warn("[RVS] Primary wish expired: Player too old for wish events - clearing")
+				-- Only warn once per player to reduce log spam
+				if not flags._wish_expired_logged then
+					warn("[RVS] Primary wish expired: Player too old for wish events - clearing")
+					flags._wish_expired_logged = true
+				end
 				flags.primary_wish_type = nil
 				fixes = fixes + 1
 			end
@@ -1389,7 +1393,11 @@ function LifeBackend:validateEventChains(state)
 		local encounterOccurred = (occurrences["premium_wish_royalty_encounter"] or 0) > 0
 		
 		if not encounterOccurred and age > 35 then
-			warn("[RVS] Royal wish expired: Never encountered royalty by age 35 - clearing wish")
+			-- LOG SPAM FIX: Only warn once per player
+			if not flags._royal_wish_expired_logged then
+				warn("[RVS] Royal wish expired: Never encountered royalty by age 35 - clearing wish")
+				flags._royal_wish_expired_logged = true
+			end
 			flags.palace_wish = nil
 			flags.royal_fantasies = nil
 			if flags.primary_wish_type == "royalty" then
@@ -1403,7 +1411,11 @@ function LifeBackend:validateEventChains(state)
 		local approachOccurred = (occurrences["premium_wish_mafia_approach"] or 0) > 0
 		
 		if not approachOccurred and age > 35 then
-			warn("[RVS] Mafia wish expired: Never approached by age 35 - clearing wish")
+			-- LOG SPAM FIX: Only warn once per player
+			if not flags._mafia_wish_expired_logged then
+				warn("[RVS] Mafia wish expired: Never approached by age 35 - clearing wish")
+				flags._mafia_wish_expired_logged = true
+			end
 			flags.power_wish = nil
 			flags.fascinated_by_power = nil
 			if flags.primary_wish_type == "mafia" then
@@ -1417,7 +1429,11 @@ function LifeBackend:validateEventChains(state)
 		local discoveryOccurred = (occurrences["premium_wish_fame_discovery"] or 0) > 0
 		
 		if not discoveryOccurred and age > 35 then
-			warn("[RVS] Fame wish expired: Never discovered by age 35 - clearing wish")
+			-- LOG SPAM FIX: Only warn once per player
+			if not flags._fame_wish_expired_logged then
+				warn("[RVS] Fame wish expired: Never discovered by age 35 - clearing wish")
+				flags._fame_wish_expired_logged = true
+			end
 			flags.fame_wish = nil
 			flags.star_dreams = nil
 			if flags.primary_wish_type == "celebrity" then
