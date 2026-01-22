@@ -915,7 +915,10 @@ function LifeState:EnrollEducation(eduData)
 		CreditsRequired = 120,
 		Year = 1,
 		TotalYears = eduData.duration or 4,
-		enrolledAge = self.Age, -- CRITICAL FIX #559: Track when enrolled
+		-- CONSISTENCY FIX: Use EnrollmentAge (capital E, capital A) 
+		-- to match LifeBackend stuck education detection
+		EnrollmentAge = self.Age,
+		ExpectedGraduationAge = (self.Age or 18) + (eduData.duration or 4),
 	}
 	
 	-- CRITICAL FIX #560: Set ALL relevant college flags

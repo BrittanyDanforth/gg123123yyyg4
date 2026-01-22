@@ -12449,22 +12449,39 @@ function LifeBackend:updateEducationProgress(state)
 	-- EDUCATION FIX #3: Detect and fix "stuck" education
 	-- If player has been "enrolled" for way too long, force graduation
 	-- This prevents education from being permanently stuck
+	-- 
+	-- CRITICAL FIX: EXCLUDE elementary and middle school from this check!
+	-- Elementary/middle school are NOT "stuck" - they're supposed to last many years
+	-- and have their own automatic progression handled in LifeState:AdvanceAge()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if eduData and eduData.Status == "enrolled" and eduData.Level then
-		local duration = eduData.Duration or 4
-		local progress = eduData.Progress or 0
-		local expectedYears = math.ceil(duration)
+		local level = eduData.Level or ""
 		
-		-- Track enrollment start age if not set
-		if not eduData.EnrollmentAge then
-			eduData.EnrollmentAge = state.Age or 18
-		end
+		-- CRITICAL: Don't apply "stuck" detection to pre-high-school levels!
+		-- Elementary (ages 5-11) and middle school (ages 11-14) are supposed to be long
+		-- Only check for "stuck" on college-level education (bachelor, associate, trade, etc.)
+		local isPreHighSchool = (level == "elementary" or level == "middle_school" or level == "preschool" or level == "kindergarten" or level == "")
 		
-		-- If enrolled for 2x the expected duration, force graduation
-		local yearsEnrolled = (state.Age or 18) - (eduData.EnrollmentAge or 18)
-		if yearsEnrolled > (expectedYears * 2) and progress < 100 then
-			warn("[LifeBackend] EDUCATION FIX: Forcing graduation for stuck education after " .. yearsEnrolled .. " years")
-			eduData.Progress = 100 -- Force complete
+		if not isPreHighSchool then
+			local duration = eduData.Duration or 4
+			local progress = eduData.Progress or 0
+			local expectedYears = math.ceil(duration)
+			if expectedYears < 1 then expectedYears = 4 end -- Safety: at least 4 years expected
+			
+			-- Track enrollment start age if not set
+			-- BACKWARDS COMPATIBILITY: Check both EnrollmentAge and enrolledAge (legacy field name)
+			local enrollAge = eduData.EnrollmentAge or eduData.enrolledAge
+			if not enrollAge then
+				enrollAge = state.Age or 18
+				eduData.EnrollmentAge = enrollAge -- Store with consistent name
+			end
+			
+			-- If enrolled for 2x the expected duration, force graduation
+			local yearsEnrolled = (state.Age or 18) - enrollAge
+			if yearsEnrolled > (expectedYears * 2) and progress < 100 then
+				warn("[LifeBackend] EDUCATION FIX: Forcing graduation for stuck " .. level .. " education after " .. yearsEnrolled .. " years")
+				eduData.Progress = 100 -- Force complete
+			end
 		end
 	end
 	
