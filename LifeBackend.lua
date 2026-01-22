@@ -20536,12 +20536,16 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		-- Minigame was required and player FAILED it - crime fails!
 		-- Determine if they got caught or just failed
 		local roll = RANDOM:NextInteger(0, 100)
-		local effectiveRisk = math.min(95, crime.risk + 30) -- Higher arrest chance when you botch it
+		local effectiveRisk = math.min(95, (crime.risk or 50) + 30) -- Higher arrest chance when you botch it
 		local gotCaught = roll < effectiveRisk
 		
 		if gotCaught then
 			-- Failed minigame AND got caught - go to jail
-			local years = RANDOM:NextInteger(crime.jail.min, crime.jail.max)
+			-- CRITICAL FIX: Ensure jail values are valid integers for NextInteger
+			local jailMin = math.max(1, math.ceil(crime.jail and crime.jail.min or 1))
+			local jailMax = math.max(jailMin, math.ceil(crime.jail and crime.jail.max or 5))
+			local years = RANDOM:NextInteger(jailMin, jailMax)
+			
 			state.InJail = true
 			state.JailYearsLeft = years
 			state.Flags.in_prison = true
@@ -20567,7 +20571,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			
 			self:applyStatChanges(state, { Happiness = -15, Health = -5 })
 			local crimeName = crime.name or crimeId
-			local message = string.format("❌ %s FAILED! You botched the job and got caught! Sentenced to %.1f years.", crimeName, years)
+			local message = string.format("❌ %s FAILED! You botched the job and got caught! Sentenced to %d years.", crimeName, years)
 			self:pushState(player, message)
 			return { success = false, caught = true, message = message, minigameFailed = true }
 		else
