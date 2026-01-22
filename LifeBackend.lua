@@ -20200,6 +20200,19 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		return { success = false, message = "Unknown crime." }
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Defensive nil checks for crime properties to prevent crashes
+	-- User complaint: "error occurred please try again" for some crimes
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if not crime.jail then
+		crime.jail = { min = 1, max = 5 } -- Default jail time
+		warn("[CRIME] Missing jail property for crime: " .. crimeId)
+	end
+	if not crime.risk then
+		crime.risk = 50 -- Default risk
+		warn("[CRIME] Missing risk property for crime: " .. crimeId)
+	end
+	
 	state.Flags = state.Flags or {}
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
