@@ -763,137 +763,204 @@ Milestones.events = {
 			return true
 		end,
 
-		choices = {
-			{
-				text = "📚 Master's Degree (2 years, $60K debt)",
-				effects = { Smarts = 3 },
-				feedText = "You enrolled in a Master's program!",
-				onResolve = function(state)
-					state.EducationData = state.EducationData or {}
-					state.EducationData.Status = "enrolled"
-					state.EducationData.Level = "master"
-					state.EducationData.Institution = "Graduate School"
-					state.EducationData.Degree = "Master's Degree"
-					state.EducationData.Progress = 0
-					state.EducationData.Duration = 2
-					state.EducationData.EnrollmentAge = state.Age
-					state.EducationData.Debt = (state.EducationData.Debt or 0) + 60000
-					state.Flags = state.Flags or {}
-					state.Flags.in_grad_school = true
-					state.Flags.enrolled_grad_school = true
-					state.Flags.grad_school_type = "master"
-					state.Flags.grad_school = nil -- Clear the "wanting" flag
-					state.Flags.pursuing_graduate = nil
-					if state.AddFeed then
-						state:AddFeed("📚 Started your Master's program! 2 years of graduate studies ahead.")
-					end
-				end,
-			},
-			{
-				text = "⚖️ Law School (3 years, $150K debt)",
-				effects = { Smarts = 3 },
-				feedText = "You enrolled in Law School!",
-				eligibility = function(state)
-					local smarts = (state.Stats and state.Stats.Smarts) or 50
-					return smarts >= 60, "Need 60+ Smarts for Law School"
-				end,
-				onResolve = function(state)
-					state.EducationData = state.EducationData or {}
-					state.EducationData.Status = "enrolled"
-					state.EducationData.Level = "law"
-					state.EducationData.Institution = "Law School"
-					state.EducationData.Degree = "Juris Doctor (J.D.)"
-					state.EducationData.Progress = 0
-					state.EducationData.Duration = 3
-					state.EducationData.EnrollmentAge = state.Age
-					state.EducationData.Debt = (state.EducationData.Debt or 0) + 150000
-					state.Flags = state.Flags or {}
-					state.Flags.in_grad_school = true
-					state.Flags.enrolled_grad_school = true
-					state.Flags.grad_school_type = "law"
-					state.Flags.in_law_school = true
-					state.Flags.grad_school = nil
-					state.Flags.pursuing_graduate = nil
-					if state.AddFeed then
-						state:AddFeed("⚖️ Started Law School! 3 years until you can take the bar exam.")
-					end
-				end,
-			},
-			{
-				text = "🏥 Medical School (4 years, $200K debt)",
-				effects = { Smarts = 3 },
-				feedText = "You enrolled in Medical School!",
-				eligibility = function(state)
-					local smarts = (state.Stats and state.Stats.Smarts) or 50
-					return smarts >= 70, "Need 70+ Smarts for Medical School"
-				end,
-				onResolve = function(state)
-					state.EducationData = state.EducationData or {}
-					state.EducationData.Status = "enrolled"
-					state.EducationData.Level = "medical"
-					state.EducationData.Institution = "Medical School"
-					state.EducationData.Degree = "Doctor of Medicine (M.D.)"
-					state.EducationData.Progress = 0
-					state.EducationData.Duration = 4
-					state.EducationData.EnrollmentAge = state.Age
-					state.EducationData.Debt = (state.EducationData.Debt or 0) + 200000
-					state.Flags = state.Flags or {}
-					state.Flags.in_grad_school = true
-					state.Flags.enrolled_grad_school = true
-					state.Flags.grad_school_type = "medical"
-					state.Flags.in_medical_school = true
-					state.Flags.grad_school = nil
-					state.Flags.pursuing_graduate = nil
-					if state.AddFeed then
-						state:AddFeed("🏥 Started Medical School! 4 years of intense training ahead.")
-					end
-				end,
-			},
-			{
-				text = "🔬 PhD Program (5 years, stipend - no debt!)",
-				effects = { Smarts = 5 },
-				feedText = "You enrolled in a PhD program!",
-				eligibility = function(state)
-					local smarts = (state.Stats and state.Stats.Smarts) or 50
-					return smarts >= 75, "Need 75+ Smarts for PhD program"
-				end,
-				onResolve = function(state)
-					state.EducationData = state.EducationData or {}
-					state.EducationData.Status = "enrolled"
-					state.EducationData.Level = "phd"
-					state.EducationData.Institution = "Graduate Research University"
-					state.EducationData.Degree = "Doctor of Philosophy (Ph.D.)"
-					state.EducationData.Progress = 0
-					state.EducationData.Duration = 5
-					state.EducationData.EnrollmentAge = state.Age
-					-- PhD programs usually provide stipends, no debt added
-					state.Flags = state.Flags or {}
-					state.Flags.in_grad_school = true
-					state.Flags.enrolled_grad_school = true
-					state.Flags.grad_school_type = "phd"
-					state.Flags.in_phd_program = true
-					state.Flags.grad_school = nil
-					state.Flags.pursuing_graduate = nil
-					if state.AddFeed then
-						state:AddFeed("🔬 Started your PhD! 5 years of research with a stipend.")
-					end
-				end,
-			},
-			{
-				text = "🤔 Actually, skip grad school for now",
-				effects = { Happiness = 5 },
-				feedText = "You decided to enter the workforce instead.",
-				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					state.Flags.grad_school = nil
-					state.Flags.pursuing_graduate = nil
-					state.Flags.skipped_grad_school = true
-					if state.AddFeed then
-						state:AddFeed("💼 Changed your mind about grad school. Time to start your career!")
-					end
-				end,
-			},
-		},
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Dynamic choices based on player's smarts/GPA for scholarships
+		-- High-achieving students (80+ smarts) get full scholarships
+		-- Good students (70-79) get partial scholarships (50% off)
+		-- Others pay full price via loans
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		choices = function(state)
+			local smarts = (state.Stats and state.Stats.Smarts) or 50
+			local gpa = (state.EducationData and state.EducationData.FinalGPA) or 3.0
+			local hasFullScholarship = smarts >= 80 or gpa >= 3.8
+			local hasPartialScholarship = smarts >= 70 or gpa >= 3.5
+			
+			-- Helper to calculate debt based on scholarship status
+			local function calcDebt(baseCost)
+				if hasFullScholarship then return 0 end
+				if hasPartialScholarship then return math.floor(baseCost * 0.5) end
+				return baseCost
+			end
+			
+			-- Helper to get scholarship text
+			local function scholarshipText(baseCost)
+				if hasFullScholarship then
+					return "🎓 FULL SCHOLARSHIP!"
+				elseif hasPartialScholarship then
+					return string.format("🎓 50%% scholarship! ($%dK debt)", calcDebt(baseCost) / 1000)
+				else
+					return string.format("$%dK debt", baseCost / 1000)
+				end
+			end
+			
+			return {
+				{
+					index = 1,
+					text = string.format("📚 Master's Degree (2 years) - %s", scholarshipText(60000)),
+					effects = { Smarts = 3 },
+					feedText = hasFullScholarship and "Full scholarship for your Master's!" or "You enrolled in a Master's program!",
+					onResolve = function(state)
+						local debt = calcDebt(60000)
+						state.EducationData = state.EducationData or {}
+						state.EducationData.Status = "enrolled"
+						state.EducationData.Level = "master"
+						state.EducationData.Institution = "Graduate School"
+						state.EducationData.Degree = "Master's Degree"
+						state.EducationData.Progress = 0
+						state.EducationData.Duration = 2
+						state.EducationData.EnrollmentAge = state.Age
+						if debt > 0 then
+							state.EducationData.Debt = (state.EducationData.Debt or 0) + debt
+						end
+						state.Flags = state.Flags or {}
+						state.Flags.in_grad_school = true
+						state.Flags.enrolled_grad_school = true
+						state.Flags.grad_school_type = "master"
+						state.Flags.grad_school = nil
+						state.Flags.pursuing_graduate = nil
+						if hasFullScholarship then
+							state.Flags.has_grad_scholarship = true
+						end
+						if state.AddFeed then
+							if debt == 0 then
+								state:AddFeed("📚 Full scholarship! Started your Master's program debt-free!")
+							else
+								state:AddFeed(string.format("📚 Started your Master's program! Debt: $%d", debt))
+							end
+						end
+					end,
+				},
+				{
+					index = 2,
+					text = string.format("⚖️ Law School (3 years) - %s", scholarshipText(150000)),
+					effects = { Smarts = 3 },
+					feedText = "You enrolled in Law School!",
+					eligibility = function(state)
+						local s = (state.Stats and state.Stats.Smarts) or 50
+						return s >= 60, "Need 60+ Smarts for Law School"
+					end,
+					onResolve = function(state)
+						local debt = calcDebt(150000)
+						state.EducationData = state.EducationData or {}
+						state.EducationData.Status = "enrolled"
+						state.EducationData.Level = "law"
+						state.EducationData.Institution = "Law School"
+						state.EducationData.Degree = "Juris Doctor (J.D.)"
+						state.EducationData.Progress = 0
+						state.EducationData.Duration = 3
+						state.EducationData.EnrollmentAge = state.Age
+						if debt > 0 then
+							state.EducationData.Debt = (state.EducationData.Debt or 0) + debt
+						end
+						state.Flags = state.Flags or {}
+						state.Flags.in_grad_school = true
+						state.Flags.enrolled_grad_school = true
+						state.Flags.grad_school_type = "law"
+						state.Flags.in_law_school = true
+						state.Flags.grad_school = nil
+						state.Flags.pursuing_graduate = nil
+						if hasFullScholarship then
+							state.Flags.has_grad_scholarship = true
+						end
+						if state.AddFeed then
+							if debt == 0 then
+								state:AddFeed("⚖️ Full scholarship! Started Law School debt-free!")
+							else
+								state:AddFeed(string.format("⚖️ Started Law School! Debt: $%d", debt))
+							end
+						end
+					end,
+				},
+				{
+					index = 3,
+					text = string.format("🏥 Medical School (4 years) - %s", scholarshipText(200000)),
+					effects = { Smarts = 3 },
+					feedText = "You enrolled in Medical School!",
+					eligibility = function(state)
+						local s = (state.Stats and state.Stats.Smarts) or 50
+						return s >= 70, "Need 70+ Smarts for Medical School"
+					end,
+					onResolve = function(state)
+						local debt = calcDebt(200000)
+						state.EducationData = state.EducationData or {}
+						state.EducationData.Status = "enrolled"
+						state.EducationData.Level = "medical"
+						state.EducationData.Institution = "Medical School"
+						state.EducationData.Degree = "Doctor of Medicine (M.D.)"
+						state.EducationData.Progress = 0
+						state.EducationData.Duration = 4
+						state.EducationData.EnrollmentAge = state.Age
+						if debt > 0 then
+							state.EducationData.Debt = (state.EducationData.Debt or 0) + debt
+						end
+						state.Flags = state.Flags or {}
+						state.Flags.in_grad_school = true
+						state.Flags.enrolled_grad_school = true
+						state.Flags.grad_school_type = "medical"
+						state.Flags.in_medical_school = true
+						state.Flags.grad_school = nil
+						state.Flags.pursuing_graduate = nil
+						if hasFullScholarship then
+							state.Flags.has_grad_scholarship = true
+						end
+						if state.AddFeed then
+							if debt == 0 then
+								state:AddFeed("🏥 Full scholarship! Started Medical School debt-free!")
+							else
+								state:AddFeed(string.format("🏥 Started Medical School! Debt: $%d", debt))
+							end
+						end
+					end,
+				},
+				{
+					index = 4,
+					text = "🔬 PhD Program (5 years) - Stipend, NO DEBT!",
+					effects = { Smarts = 5 },
+					feedText = "You enrolled in a PhD program with full funding!",
+					eligibility = function(state)
+						local s = (state.Stats and state.Stats.Smarts) or 50
+						return s >= 75, "Need 75+ Smarts for PhD program"
+					end,
+					onResolve = function(state)
+						state.EducationData = state.EducationData or {}
+						state.EducationData.Status = "enrolled"
+						state.EducationData.Level = "phd"
+						state.EducationData.Institution = "Graduate Research University"
+						state.EducationData.Degree = "Doctor of Philosophy (Ph.D.)"
+						state.EducationData.Progress = 0
+						state.EducationData.Duration = 5
+						state.EducationData.EnrollmentAge = state.Age
+						-- PhD programs provide stipends, no debt added
+						state.Flags = state.Flags or {}
+						state.Flags.in_grad_school = true
+						state.Flags.enrolled_grad_school = true
+						state.Flags.grad_school_type = "phd"
+						state.Flags.in_phd_program = true
+						state.Flags.grad_school = nil
+						state.Flags.pursuing_graduate = nil
+						state.Flags.has_grad_scholarship = true
+						if state.AddFeed then
+							state:AddFeed("🔬 Started your PhD with full funding! 5 years of research with a stipend.")
+						end
+					end,
+				},
+				{
+					index = 5,
+					text = "🤔 Actually, skip grad school for now",
+					effects = { Happiness = 5 },
+					feedText = "You decided to enter the workforce instead.",
+					onResolve = function(state)
+						state.Flags = state.Flags or {}
+						state.Flags.grad_school = nil
+						state.Flags.pursuing_graduate = nil
+						state.Flags.skipped_grad_school = true
+						if state.AddFeed then
+							state:AddFeed("💼 Changed your mind about grad school. Time to start your career!")
+						end
+					end,
+				},
+			}
+		end,
 	},
 
 	-- ══════════════════════════════════════════════════════════════════════════════
