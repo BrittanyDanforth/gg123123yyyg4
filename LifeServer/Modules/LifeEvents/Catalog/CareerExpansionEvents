@@ -1,0 +1,1556 @@
+--[[
+	╔══════════════════════════════════════════════════════════════════════════════╗
+	║                    CAREER EXPANSION v2.0 - BIGGER CAREERS                    ║
+	║              More jobs, deeper progression, major decisions                  ║
+	╠══════════════════════════════════════════════════════════════════════════════╣
+	║                                                                              ║
+	║  NEW FEATURES:                                                               ║
+	║  • 15+ new career paths                                                      ║
+	║  • Career-defining decisions that shape your future                          ║
+	║  • Setbacks and comebacks - not everything goes smoothly                     ║
+	║  • Industry-specific events with real consequences                          ║
+	║  • Your career now shapes your money, status, and life opportunities        ║
+	║                                                                              ║
+	╚══════════════════════════════════════════════════════════════════════════════╝
+]]
+
+local RANDOM = Random.new()
+
+-- ═══════════════════════════════════════════════════════════════════════════════════
+-- HELPER FUNCTIONS
+-- ═══════════════════════════════════════════════════════════════════════════════════
+
+local function getJobCategory(state)
+	if not state.CurrentJob then return nil end
+	return (state.CurrentJob.category or ""):lower()
+end
+
+local function getJobSalary(state)
+	if not state.CurrentJob then return 0 end
+	return state.CurrentJob.salary or 0
+end
+
+local function isHighEarner(state)
+	return getJobSalary(state) >= 100000
+end
+
+local function isExecutive(state)
+	local cat = getJobCategory(state)
+	return cat == "executive" or cat == "management" or (state.Flags and state.Flags.executive)
+end
+
+-- CRITICAL FIX: Check if player has an entertainment/influencer career
+-- These careers should NOT get corporate/office events like promotions, downsizing, etc.
+local function isEntertainmentCareer(state)
+	if not state.CurrentJob then return false end
+	local jobId = (state.CurrentJob.id or ""):lower()
+	local jobName = (state.CurrentJob.name or ""):lower()
+	local cat = getJobCategory(state)
+	
+	-- Check job category
+	if cat == "entertainment" or cat == "influencer" or cat == "streaming" or 
+	   cat == "gaming" or cat == "music" or cat == "acting" or cat == "sports" or
+	   cat == "celebrity" or cat == "creative" then
+		return true
+	end
+	
+	-- Check job ID/name for entertainment keywords
+	if jobId:find("rapper") or jobId:find("streamer") or jobId:find("influencer") or
+	   jobId:find("youtuber") or jobId:find("musician") or jobId:find("actor") or
+	   jobId:find("athlete") or jobId:find("celebrity") or jobId:find("content") or
+	   jobId:find("gamer") or jobId:find("esports") then
+		return true
+	end
+	
+	if jobName:find("rapper") or jobName:find("streamer") or jobName:find("influencer") or
+	   jobName:find("content creator") or jobName:find("musician") or jobName:find("actor") or
+	   jobName:find("athlete") then
+		return true
+	end
+	
+	-- Check flags
+	local flags = state.Flags or {}
+	if flags.isRapper or flags.isStreamer or flags.isInfluencer or 
+	   flags.isActor or flags.isAthlete or flags.isFameCareer then
+		return true
+	end
+	
+	return false
+end
+
+-- CRITICAL FIX: Check if player has a traditional corporate job (office, tech, finance, etc.)
+-- NOT entertainment, service, trades, street, etc.
+local function hasCorporateJob(state)
+	if not state.CurrentJob then return false end
+	if isEntertainmentCareer(state) then return false end
+	
+	local cat = getJobCategory(state)
+	-- These are "corporate" type jobs that get office events
+	return cat == "office" or cat == "tech" or cat == "finance" or 
+	       cat == "management" or cat == "executive" or cat == "medical" or
+	       cat == "science" or cat == "education"
+end
+
+-- CRITICAL FIX: Check if player is self-employed (no company events like layoffs)
+local function isSelfEmployed(state)
+	if not state.CurrentJob then return false end
+	local flags = state.Flags or {}
+	return flags.self_employed or flags.freelancer or flags.entrepreneur or
+	       flags.startup_ceo or flags.business_owner
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════════
+-- CAREER EXPANSION EVENTS
+-- ═══════════════════════════════════════════════════════════════════════════════════
+
+local events = {
+	-- ╔════════════════════════════════════════════════════════════════════════════╗
+	-- ║                    CAREER-DEFINING DECISIONS                               ║
+	-- ║           Major choices that shape your professional future                ║
+	-- ╚════════════════════════════════════════════════════════════════════════════╝
+	
+	{
+		-- CRITICAL FIX: Unique ID to avoid conflict with existing career_crossroads events
+		id = "career_expansion_triple_opportunity",
+		emoji = "🔀",
+		title = "Three Paths Forward",
+		text = function(state)
+			local company = (state.CurrentJob and state.CurrentJob.company) or "your company"
+			local salary = getJobSalary(state)
+			return string.format([[You've been at %s for a while now, making $%s. You've built skills and connections.
+
+Three unexpected opportunities have emerged at the same time:
+
+1. A competitor is offering you a senior role with 40%% more pay
+2. You could pursue an MBA and pivot to leadership
+3. A friend wants you to co-found a startup with them
+
+Each path leads somewhere different. This decision will shape the next decade of your career.]], company, salary)
+		end,
+		category = "career",
+		tags = { "career", "major_decision", "triple_opportunity", "expansion" },
+		weight = 6, -- Lower weight to not compete with existing crossroads
+		minAge = 28, maxAge = 45,
+		baseChance = 0.18, -- Lower chance since there are similar events
+		cooldown = 15, -- Longer cooldown
+		oneTime = true,
+		requiresJob = true,
+		-- CRITICAL FIX: Only for corporate jobs - NOT entertainment, service, etc.
+		requiresJobCategory = { "office", "tech", "finance", "management", "medical", "science" },
+		-- CRITICAL FIX: More specific eligibility to not overlap with existing events
+		eligibility = function(state)
+			-- CRITICAL: Entertainment careers don't get corporate crossroads events
+			if isEntertainmentCareer(state) then return false end
+			-- CRITICAL: Self-employed people don't get "rival company" offers
+			if isSelfEmployed(state) then return false end
+			
+			local salary = getJobSalary(state)
+			local yearsAtJob = (state.CareerInfo and state.CareerInfo.yearsAtJob) or 0
+			-- Only triggers if: mid-career salary, been at job 3+ years, no recent career change
+			if salary < 50000 or salary > 150000 then return false end
+			if yearsAtJob < 3 then return false end
+			if state.Flags and (state.Flags.career_changer or state.Flags.mba_holder or state.Flags.startup_cofounder) then
+				return false
+			end
+			return true
+		end,
+		blockedByFlags = { in_prison = true, career_changer = true, mba_holder = true, startup_cofounder = true, isRapper = true, isStreamer = true, isInfluencer = true },
+		
+		choices = {
+			{
+				text = "💰 Take the competitor offer - money talks",
+				effects = { Happiness = 8 },
+				feedText = "Making the jump...",
+				onResolve = function(state)
+					local currentSalary = getJobSalary(state)
+					local newSalary = math.floor(currentSalary * 1.4)
+					local oldJobName = (state.CurrentJob and state.CurrentJob.name) or "Associate"
+					local oldCategory = (state.CurrentJob and state.CurrentJob.category) or "office"
+					
+					-- Generate dynamic company name
+					local companyPrefixes = {"Global", "Premier", "Elite", "Summit", "Apex", "Pinnacle", "Horizon"}
+					local companySuffixes = {"Industries", "Solutions", "Group", "Partners", "Corp", "Holdings"}
+					local newCompany = companyPrefixes[RANDOM:NextInteger(1, #companyPrefixes)] .. " " .. companySuffixes[RANDOM:NextInteger(1, #companySuffixes)]
+					
+					-- Use proper SetCareer method
+					if state.SetCareer then
+						state:SetCareer({
+							id = "senior_" .. (oldJobName:lower():gsub(" ", "_")),
+							name = "Senior " .. oldJobName,
+							company = newCompany,
+							salary = newSalary,
+							category = oldCategory,
+							emoji = "💼",
+						})
+					end
+					
+					state.Flags = state.Flags or {}
+					state.Flags.job_hopper = true
+					state.Flags.salary_focused = true
+					
+					if state.AddFeed then
+						state:AddFeed(string.format("💰 Jumped to %s for $%d! 40%% raise! New challenges ahead.", newCompany, newSalary))
+					end
+				end,
+			},
+			{
+				text = "🎓 Get an MBA - invest in leadership path ($50,000)",
+				effects = { Smarts = 10, Money = -50000 },
+				feedText = "Going back to school...",
+				eligibility = function(state)
+					-- Need money and must have at least a bachelor's degree
+					if (state.Money or 0) < 50000 then return false, "💸 Need $50,000 for MBA" end
+					-- Check education level - MBA requires bachelor's
+					local currentEdu = state.Education or "none"
+					if currentEdu == "none" or currentEdu == "high_school" then
+						return false, "📚 Need a bachelor's degree for MBA"
+					end
+					-- Can't already be enrolled in education
+					if state.EducationData and state.EducationData.Status == "enrolled" then
+						return false, "📚 Already enrolled in education"
+					end
+					return true
+				end,
+				onResolve = function(state)
+					-- Use the proper EnrollEducation method if available
+					if state.EnrollEducation then
+						state:EnrollEducation({
+							type = "master",
+							level = "master",
+							name = "MBA Program",
+							institution = "Business School",
+							duration = 2,
+							cost = 50000,
+						})
+					end
+					
+					state.Flags = state.Flags or {}
+					state.Flags.mba_holder = true -- Set immediately so payoff event can trigger after 2 years
+					state.Flags.leadership_track = true
+					state.Flags.education_invested = true
+					state.Flags.pursuing_mba = true
+					
+					if state.AddFeed then
+						state:AddFeed("🎓 Enrolled in MBA program! 2 years of hard work ahead. But this opens doors to leadership roles.")
+					end
+				end,
+			},
+			{
+				text = "🚀 Co-found the startup - bet on yourself",
+				effects = { Happiness = 15 },
+				feedText = "Taking the entrepreneurial leap...",
+				onResolve = function(state)
+					-- Use proper LeaveJob method if available
+					if state.LeaveJob then
+						state:LeaveJob("quit_for_startup")
+					else
+						state.CurrentJob = nil
+						state.Flags = state.Flags or {}
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
+					end
+					
+					state.Flags = state.Flags or {}
+					state.Flags.startup_cofounder = true
+					state.Flags.entrepreneur = true
+					state.Flags.left_job_for_startup = true
+					
+					-- Startup journey begins - outcome varies
+					local roll = RANDOM:NextNumber()
+					if roll < 0.3 then
+						-- Early success - get some seed funding
+						local funding = RANDOM:NextInteger(50000, 200000)
+						state.Money = (state.Money or 0) + funding
+						state.Flags.startup_funded = true
+						if state.AddFeed then
+							state:AddFeed(string.format("🚀 LEFT TO CO-FOUND STARTUP! Early traction is AMAZING! $%d seed funding secured!", funding))
+						end
+					else
+						-- Typical startup struggle - bootstrapping
+						if state.AddFeed then
+							state:AddFeed("🚀 LEFT TO CO-FOUND STARTUP! Long hours, no salary yet. But the vision keeps you going!")
+						end
+					end
+				end,
+			},
+			{
+				text = "🏠 Stay put - stability matters",
+				effects = { Happiness = -3 },
+				feedText = "Staying the course...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.plays_it_safe = true
+					if state.AddFeed then
+						state:AddFeed("🏠 You decided to stay. Stability over risk. Nothing wrong with that. But you wonder 'what if?'")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- CAREER SETBACKS - NOT EVERYTHING GOES SMOOTHLY
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "career_setback_passed_over",
+		emoji = "😤",
+		title = "Passed Over for Promotion",
+		text = function(state)
+			return [[The promotion you worked years for went to someone else.
+
+Someone with less experience. Less skill. But better "connections."
+
+Your manager broke the news with corporate speak: "We went in a different direction."
+
+You're FURIOUS. All that overtime. All those sacrifices. For nothing.
+
+This is a defining moment. How you respond matters.]]
+		end,
+		category = "career",
+		tags = { "career", "setback", "promotion" },
+		weight = 10,
+		minAge = 25, maxAge = 55,
+		baseChance = 0.30,
+		cooldown = 6,
+		requiresJob = true,
+		-- CRITICAL FIX: Only for corporate/office jobs with traditional promotion structures
+		requiresJobCategory = { "office", "tech", "finance", "management", "medical", "education", "science" },
+		-- CRITICAL FIX: Must have corporate job, not entertainment/self-employed
+		eligibility = function(state)
+			if isEntertainmentCareer(state) then return false end
+			if isSelfEmployed(state) then return false end
+			-- Need at least 1 year at the job
+			if state.CareerInfo and (state.CareerInfo.yearsAtJob or 0) < 1 then return false end
+			return true
+		end,
+		blockedByFlags = { in_prison = true, executive = true, isRapper = true, isStreamer = true, self_employed = true },
+		
+		choices = {
+			{
+				text = "😤 Confront your manager - demand answers",
+				effects = { Happiness = -5 },
+				feedText = "Having it out...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.3 then
+						-- They respect your directness
+						state.Flags = state.Flags or {}
+						state.Flags.assertive = true
+						state.Flags.next_in_line = true
+						if state.AddFeed then
+							state:AddFeed("😤 Your directness impressed them. 'You're next. I promise.' Written commitment. Let's see.")
+						end
+					elseif roll < 0.7 then
+						-- Professional but unhelpful
+						if state.AddFeed then
+							state:AddFeed("😤 They gave corporate non-answers. At least you spoke up. Feeling heard, not satisfied.")
+						end
+					else
+						-- Backfired
+						state.Flags = state.Flags or {}
+						state.Flags.labeled_difficult = true
+						if state.AddFeed then
+							state:AddFeed("😤 They labeled you 'difficult to work with.' That went on your file. Oops.")
+						end
+					end
+				end,
+			},
+			{
+				text = "📧 Update your resume - start job hunting",
+				effects = { Smarts = 2 },
+				feedText = "Exploring options...",
+				setFlags = { job_hunting = true, knows_worth = true },
+				onResolve = function(state)
+					if state.AddFeed then
+						state:AddFeed("📧 Resume updated. LinkedIn active. Phone interviews scheduled. Your value will be recognized SOMEWHERE.")
+					end
+				end,
+			},
+			{
+				text = "🎭 Smile and move on - play the long game",
+				effects = { Happiness = -8, Smarts = 3 },
+				feedText = "Swallowing your pride...",
+				setFlags = { plays_politics = true },
+				onResolve = function(state)
+					if state.AddFeed then
+						state:AddFeed("🎭 You smiled. Congratulated them. Died inside. But you're playing the long game. Your time will come.")
+					end
+				end,
+			},
+			{
+				text = "💼 Request a lateral move - fresh start internally",
+				effects = { Happiness = 3 },
+				feedText = "Pivoting...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.6 then
+						state.CurrentJob = state.CurrentJob or {}
+						state.CurrentJob.name = "Senior Specialist"
+						state.CurrentJob.category = "office"
+						if state.AddFeed then
+							state:AddFeed("💼 Transferred to a new department. Fresh start. New opportunities. Sometimes sideways is forward.")
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed("💼 Transfer request denied. 'We need you where you are.' Stuck for now.")
+						end
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "career_setback_company_downsizing",
+		emoji = "📉",
+		title = "Downsizing Rumors",
+		text = function(state)
+			local company = (state.CurrentJob and state.CurrentJob.company) or "Your company"
+			return string.format([[%s announced "restructuring." 
+
+Everyone knows what that means: layoffs. 
+
+Your department is on the list. Meetings are being cancelled. Senior leaders look nervous.
+
+You've heard through the grapevine that YOUR name came up. Nothing confirmed.
+
+The axe is falling. Where will it land?]], company)
+		end,
+		category = "career",
+		tags = { "career", "setback", "layoff" },
+		weight = 8,
+		minAge = 23, maxAge = 60,
+		baseChance = 0.25,
+		cooldown = 8,
+		requiresJob = true,
+		-- CRITICAL FIX: Only for company jobs - NOT self-employed, entertainment, etc.
+		requiresJobCategory = { "office", "tech", "finance", "management", "medical", "education", "science", "trades" },
+		-- CRITICAL FIX: Must work for a company, not be self-employed or entertainment
+		eligibility = function(state)
+			if isEntertainmentCareer(state) then return false end
+			if isSelfEmployed(state) then return false end
+			-- Need a company to have layoffs
+			if not state.CurrentJob or not state.CurrentJob.company then return false end
+			return true
+		end,
+		blockedByFlags = { in_prison = true, self_employed = true, freelancer = true, entrepreneur = true, isRapper = true, isStreamer = true },
+		
+		choices = {
+			{
+				text = "🏃 Jump ship NOW - leave before being pushed",
+				effects = { Happiness = 5 },
+				feedText = "Getting out first...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.7 then
+						-- Found new job
+						local currentSalary = getJobSalary(state)
+						local newSalary = math.floor(currentSalary * (0.9 + RANDOM:NextNumber() * 0.3)) -- 90%-120% of current
+						local oldJobName = (state.CurrentJob and state.CurrentJob.name) or "Associate"
+						local oldCategory = (state.CurrentJob and state.CurrentJob.category) or "office"
+						
+						-- Generate dynamic company name
+						local companyPrefixes = {"Nexus", "Vanguard", "Sterling", "Atlas", "Pacific", "Metro"}
+						local companySuffixes = {"Technologies", "Services", "Group", "International", "Solutions"}
+						local newCompany = companyPrefixes[RANDOM:NextInteger(1, #companyPrefixes)] .. " " .. companySuffixes[RANDOM:NextInteger(1, #companySuffixes)]
+						
+						if state.SetCareer then
+							state:SetCareer({
+								id = oldJobName:lower():gsub(" ", "_") .. "_new",
+								name = oldJobName,
+								company = newCompany,
+								salary = newSalary,
+								category = oldCategory,
+								emoji = "💼",
+							})
+						end
+						
+						if state.AddFeed then
+							state:AddFeed(string.format("🏃 Left on your own terms! New job at %s for $%d. Smart - your old company laid off 200 people later.", newCompany, newSalary))
+						end
+					else
+						-- Couldn't find job fast enough
+						if state.LeaveJob then
+							state:LeaveJob("quit_during_downsizing")
+						else
+							state.CurrentJob = nil
+							state.Flags = state.Flags or {}
+							state.Flags.employed = nil
+							state.Flags.has_job = nil
+						end
+						if state.AddFeed then
+							state:AddFeed("🏃 Quit but couldn't find a new job fast enough. Now unemployed. Risky gamble didn't pay off.")
+						end
+					end
+				end,
+			},
+			{
+				text = "💪 Make yourself indispensable - work harder",
+				effects = { Health = -5 },
+				feedText = "Proving your value...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.6 then
+						state.Flags = state.Flags or {}
+						state.Flags.survived_layoffs = true
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", 10)
+						end
+						if state.AddFeed then
+							state:AddFeed("💪 Your extra effort was noticed. SURVIVED the layoffs! But watched 50 colleagues lose their jobs. Survivor's guilt.")
+						end
+					else
+						-- Laid off anyway
+						state.CurrentJob = nil
+						state.Flags = state.Flags or {}
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
+						state.Flags.laid_off = true
+						
+						-- Severance
+						local severance = RANDOM:NextInteger(5000, 20000)
+						state.Money = (state.Money or 0) + severance
+						
+						if state.AddFeed then
+							state:AddFeed(string.format("💪 Worked harder than ever. Still got laid off. $%d severance. It wasn't personal. Cold comfort.", severance))
+						end
+					end
+				end,
+			},
+			{
+				text = "📋 Document everything - prepare for unemployment",
+				effects = { Smarts = 3 },
+				feedText = "Preparing for the worst...",
+				setFlags = { prepared_for_worst = true },
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.contacts_saved = true
+					state.Flags.reference_letters = true
+					if state.AddFeed then
+						state:AddFeed("📋 Saved all your contacts. Got reference letters. Downloaded your performance reviews. Whatever happens, you're ready.")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- INDUSTRY-SPECIFIC CAREER EVENTS
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "career_tech_acquisition",
+		emoji = "🤝",
+		title = "Your Company is Being Acquired",
+		text = function(state)
+			return [[Breaking news: A tech giant is acquiring your company for $2 billion.
+
+If you have equity/stock options, this could be life-changing money.
+
+But acquisitions also mean layoffs. "Redundancies." Integration chaos.
+
+Your future is suddenly uncertain. And potentially very profitable.]]
+		end,
+		category = "career",
+		tags = { "career", "tech", "acquisition" },
+		weight = 6,
+		minAge = 22, maxAge = 50,
+		baseChance = 0.20,
+		cooldown = 999,
+		oneTime = true,
+		requiresJob = true,
+		requiresJobCategory = { "tech" },
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "🎉 Cash out my equity!",
+				effects = { Happiness = 25 },
+				feedText = "Waiting for the deal to close...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					local payout = RANDOM:NextInteger(50000, 500000)
+					
+					if roll < 0.7 then
+						state.Money = (state.Money or 0) + payout
+						state.Flags = state.Flags or {}
+						state.Flags.acquisition_winner = true
+						if state.AddFeed then
+							state:AddFeed(string.format("🎉 DEAL CLOSED! Your equity is worth $%d! This is life-changing money! But now you work for BigCorp...", payout))
+						end
+					else
+						-- Deal fell through
+						if state.AddFeed then
+							state:AddFeed("🎉 Deal fell through at the last minute. No payout. Stock is worth even less now. Crushing.")
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", -20)
+						end
+					end
+				end,
+			},
+			{
+				text = "🏃 Leave before the merger chaos",
+				effects = { Happiness = 5 },
+				feedText = "Getting out...",
+				onResolve = function(state)
+					state.CurrentJob = nil
+					state.Flags = state.Flags or {}
+					state.Flags.employed = nil
+					state.Flags.has_job = nil
+					state.Flags.avoided_merger = true
+					
+					-- Small severance or signing bonus from new job
+					local bonus = RANDOM:NextInteger(10000, 30000)
+					state.Money = (state.Money or 0) + bonus
+					
+					if state.AddFeed then
+						state:AddFeed(string.format("🏃 Left before the chaos. New job found. $%d signing bonus. Heard the merger was brutal. Good call.", bonus))
+					end
+				end,
+			},
+			{
+				text = "⏳ Wait and see what happens",
+				effects = {},
+				feedText = "Riding it out...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					-- Generate acquirer company name dynamically
+					local techGiants = {"TechGiant", "MegaCorp", "DataDyne", "Omninet", "SysCorp", "NexGen Tech"}
+					local acquirer = techGiants[RANDOM:NextInteger(1, #techGiants)]
+					
+					if roll < 0.4 then
+						-- Promoted in new structure
+						local currentSalary = (state.CurrentJob and state.CurrentJob.salary) or 80000
+						local newSalary = math.floor(currentSalary * 1.3)
+						local jobName = (state.CurrentJob and state.CurrentJob.name) or "Engineer"
+						
+						if state.SetCareer then
+							state:SetCareer({
+								id = "senior_" .. jobName:lower():gsub(" ", "_"),
+								name = "Senior " .. jobName,
+								company = acquirer,
+								salary = newSalary,
+								category = "tech",
+								emoji = "💻",
+							})
+						end
+						if state.AddFeed then
+							state:AddFeed(string.format("⏳ Merger complete. Promoted at %s! 30%% raise to $%d! Sometimes patience wins.", acquirer, newSalary))
+						end
+					elseif roll < 0.7 then
+						-- Just kept job with new company
+						if state.CurrentJob then
+							state.CurrentJob.company = acquirer
+						end
+						if state.AddFeed then
+							state:AddFeed(string.format("⏳ Survived the %s merger. Same job, new overlords. Could be worse.", acquirer))
+						end
+					else
+						-- Laid off
+						local severance = RANDOM:NextInteger(20000, 50000)
+						if state.LeaveJob then
+							state:LeaveJob("laid_off_merger")
+						else
+							state.CurrentJob = nil
+							state.Flags = state.Flags or {}
+							state.Flags.employed = nil
+							state.Flags.has_job = nil
+						end
+						state.Money = (state.Money or 0) + severance
+						if state.AddFeed then
+							state:AddFeed(string.format("⏳ 'Your role was redundant.' Laid off with $%d severance. Thanks, %s.", severance, acquirer))
+						end
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "career_finance_bonus_decision",
+		emoji = "💵",
+		title = "Bonus Season Decision",
+		text = function(state)
+			local salary = getJobSalary(state)
+			local bonus = math.floor(salary * (0.5 + RANDOM:NextNumber() * 0.5)) -- 50-100% bonus
+			return string.format([[It's bonus season. Your number just came in: $%d.
+
+More than you expected! But now the question: what do you do with it?
+
+Your manager also mentioned they're impressed with your performance. They might have something more to discuss...]], bonus)
+		end,
+		category = "career",
+		tags = { "career", "finance", "bonus" },
+		weight = 10,
+		minAge = 25, maxAge = 55, -- CRITICAL FIX: Raised minAge - need to be in career for a while
+		baseChance = 0.35, -- Slightly reduced
+		-- CRITICAL FIX: Only for finance jobs with bonus structures
+		requiresJobCategory = { "finance", "tech", "management", "executive" },
+		-- CRITICAL FIX: Must have appropriate job with bonus potential
+		eligibility = function(state)
+			if isEntertainmentCareer(state) then return false end
+			if isSelfEmployed(state) then return false end
+			-- Need decent salary for bonus to make sense
+			local salary = getJobSalary(state)
+			if salary < 60000 then return false end
+			-- Need at least 1 year at job
+			if state.CareerInfo and (state.CareerInfo.yearsAtJob or 0) < 1 then return false end
+			return true
+		end,
+		cooldown = 4,
+		requiresJob = true,
+		requiresJobCategory = { "finance" },
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "💰 Take the cash and invest it",
+				effects = { Happiness = 15 },
+				feedText = "Banking the bonus...",
+				onResolve = function(state)
+					local salary = getJobSalary(state)
+					local bonus = math.floor(salary * (0.5 + RANDOM:NextNumber() * 0.5))
+					state.Money = (state.Money or 0) + bonus
+					
+					if state.AddFeed then
+						state:AddFeed(string.format("💰 $%d bonus banked! Smart move. Building wealth.", bonus))
+					end
+				end,
+			},
+			{
+				text = "🎯 Ask about the 'something more'",
+				effects = { Smarts = 2 },
+				feedText = "Curious about the opportunity...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.5 then
+						-- Promotion offer
+						local salary = getJobSalary(state)
+						local bonus = math.floor(salary * (0.5 + RANDOM:NextNumber() * 0.5))
+						state.Money = (state.Money or 0) + bonus
+						
+						state.CurrentJob = state.CurrentJob or {}
+						state.CurrentJob.salary = math.floor(salary * 1.25)
+						state.CurrentJob.name = "Vice President"
+						
+						if state.AddFeed then
+							state:AddFeed(string.format("🎯 $%d bonus AND a promotion to VP! 25%% raise! Hard work pays off!", bonus))
+						end
+					else
+						-- Just bonus
+						local salary = getJobSalary(state)
+						local bonus = math.floor(salary * (0.5 + RANDOM:NextNumber() * 0.5))
+						state.Money = (state.Money or 0) + bonus
+						
+						if state.AddFeed then
+							state:AddFeed(string.format("🎯 'Something more' was just praise. $%d bonus is nice though!", bonus))
+						end
+					end
+				end,
+			},
+			{
+				text = "🎉 Celebrate - treat yourself!",
+				effects = { Happiness = 20, Health = -3 },
+				feedText = "Time to party...",
+				onResolve = function(state)
+					local salary = getJobSalary(state)
+					local bonus = math.floor(salary * (0.5 + RANDOM:NextNumber() * 0.5))
+					local spent = math.floor(bonus * 0.3)
+					state.Money = (state.Money or 0) + bonus - spent
+					
+					if state.AddFeed then
+						state:AddFeed(string.format("🎉 $%d bonus! Spent $%d celebrating. Worth it! YOLO!", bonus, spent))
+					end
+				end,
+			},
+		},
+	},
+	
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- STARTUP FOUNDER PROGRESSION
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "career_startup_pivotal_moment",
+		emoji = "🚀",
+		title = "Startup Pivotal Moment",
+		text = function(state)
+			return [[Your startup has reached a critical juncture.
+
+After months of grinding, you have two paths:
+
+1. A VC firm wants to invest $2M for 20% of your company. Growth mode.
+2. A larger company wants to acquire you for $5M. Guaranteed exit.
+
+Your co-founder thinks you should take the investment and grow bigger.
+
+But $5M is life-changing money NOW. Not a promise of future success.
+
+What do you choose?]]
+		end,
+		category = "career",
+		tags = { "career", "startup", "decision" },
+		weight = 10,
+		minAge = 24, maxAge = 50,
+		baseChance = 0.35,
+		cooldown = 999,
+		oneTime = true,
+		requiresFlags = { startup_cofounder = true },
+		blockedByFlags = { in_prison = true, startup_decided = true },
+		
+		choices = {
+			{
+				text = "💰 Take the acquisition - $5M guaranteed",
+				effects = { Money = 2500000, Happiness = 25 },
+				feedText = "Signing the deal...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.startup_decided = true
+					state.Flags.startup_exited = true
+					state.Flags.millionaire = true
+					state.Fame = math.min(100, (state.Fame or 0) + 10)
+					
+					-- Now unemployed but rich - use LeaveJob if available
+					if state.LeaveJob then
+						state:LeaveJob("sold_startup")
+					else
+						state.CurrentJob = nil
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
+					end
+					state.Flags.entrepreneur = nil
+					state.Flags.startup_cofounder = nil
+					
+					if state.AddFeed then
+						state:AddFeed("💰 SOLD YOUR STARTUP FOR $5M! Your half: $2.5M! You're a MILLIONAIRE! What's next?")
+					end
+				end,
+			},
+			{
+				text = "📈 Take the investment - grow bigger",
+				effects = { Happiness = 15 },
+				feedText = "Going for growth...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.startup_decided = true
+					state.Flags.vc_funded = true
+					state.Flags.startup_ceo = true
+					
+					-- Generate startup name
+					local startupPrefixes = {"Tech", "Neo", "Next", "Cloud", "Data", "Smart", "AI"}
+					local startupSuffixes = {"Labs", "Dynamics", "Solutions", "Systems", "Works", "Logic"}
+					local startupName = startupPrefixes[RANDOM:NextInteger(1, #startupPrefixes)] .. startupSuffixes[RANDOM:NextInteger(1, #startupSuffixes)]
+					
+					-- Set as CEO with salary using proper method
+					if state.SetCareer then
+						state:SetCareer({
+							id = "startup_ceo",
+							name = "CEO & Co-Founder",
+							company = startupName,
+							salary = 150000,
+							category = "executive",
+							emoji = "🚀",
+						})
+					end
+					
+					-- Future outcome will be determined by later events
+					if state.AddFeed then
+						state:AddFeed(string.format("📈 RAISED $2M for %s! Valuation: $10M! You're officially a venture-backed CEO!", startupName))
+					end
+				end,
+			},
+			{
+				text = "🤝 Counter-offer for higher acquisition price",
+				effects = { Smarts = 3 },
+				feedText = "Negotiating...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.4 then
+						-- They agree
+						state.Money = (state.Money or 0) + 3500000
+						state.Flags = state.Flags or {}
+						state.Flags.startup_decided = true
+						state.Flags.startup_exited = true
+						state.Flags.millionaire = true
+						state.Flags.great_negotiator = true
+						
+						state.CurrentJob = nil
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
+						
+						if state.AddFeed then
+							state:AddFeed("🤝 NEGOTIATED UP TO $7M! Your half: $3.5M! INCREDIBLE negotiation! You're a legend!")
+						end
+					elseif roll < 0.7 then
+						-- They walk away, VC still interested
+						state.Flags = state.Flags or {}
+						state.Flags.startup_decided = true
+						state.Flags.vc_funded = true
+						
+						state.CurrentJob = {
+							id = "startup_ceo",
+							name = "CEO",
+							company = "Your Startup",
+							salary = 150000,
+							category = "executive",
+						}
+						state.Flags.employed = true
+						state.Flags.has_job = true
+						
+						if state.AddFeed then
+							state:AddFeed("🤝 Acquirer walked. VC deal still on table. Took the investment instead. Growth mode!")
+						end
+					else
+						-- Both walk away
+						state.Flags = state.Flags or {}
+						state.Flags.startup_decided = true
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", -15)
+						end
+						if state.AddFeed then
+							state:AddFeed("🤝 Both deals fell through. You got greedy. Back to bootstrapping. Ouch.")
+						end
+					end
+				end,
+			},
+		},
+	},
+	
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- MBA PAYOFF EVENT
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "career_mba_payoff",
+		emoji = "🎓",
+		title = "MBA Opens Doors",
+		text = function(state)
+			return [[Your MBA is complete! 
+
+Two years of late nights, case studies, and networking. But it paid off.
+
+Three incredible opportunities have emerged:
+
+1. Management consulting at a top firm - $200K
+2. Investment banking associate role - $180K + bonus
+3. Director of Strategy at a Fortune 500 - $175K + equity
+
+The MBA network is opening doors you couldn't have imagined.]]
+		end,
+		category = "career",
+		tags = { "career", "mba", "opportunity" },
+		weight = 15,
+		minAge = 28, maxAge = 50,
+		baseChance = 0.50,
+		cooldown = 999,
+		oneTime = true,
+		requiresFlags = { mba_holder = true },
+		blockedByFlags = { in_prison = true, mba_used = true },
+		
+		choices = {
+			{
+				text = "💼 Management consulting - prestige and variety",
+				effects = { Happiness = 10, Smarts = 5 },
+				feedText = "Joining the consulting world...",
+				onResolve = function(state)
+					-- Generate consulting firm name
+					local consultingFirms = {"McKinley & Partners", "Bain Consulting", "BCG Advisory", "Deloitte Strategy", "Accenture Elite"}
+					local firm = consultingFirms[RANDOM:NextInteger(1, #consultingFirms)]
+					
+					if state.SetCareer then
+						state:SetCareer({
+							id = "management_consultant",
+							name = "Management Consultant",
+							company = firm,
+							salary = 200000,
+							category = "management",
+							emoji = "💼",
+						})
+					end
+					state.Flags = state.Flags or {}
+					state.Flags.mba_used = true
+					state.Flags.consultant = true
+					
+					if state.AddFeed then
+						state:AddFeed(string.format("💼 Joined %s! $200K! Travel, prestige, and brutal hours. The MBA paid off!", firm))
+					end
+				end,
+			},
+			{
+				text = "🏦 Investment banking - follow the money",
+				effects = { Money = 50000 },
+				feedText = "Entering high finance...",
+				onResolve = function(state)
+					-- Generate bank name
+					local banks = {"Morgan Stanley", "Goldman Partners", "JP Morgan", "Credit Suisse", "Bank of America Merrill"}
+					local bank = banks[RANDOM:NextInteger(1, #banks)]
+					
+					if state.SetCareer then
+						state:SetCareer({
+							id = "investment_banker",
+							name = "Investment Banking Associate",
+							company = bank,
+							salary = 180000,
+							category = "finance",
+							emoji = "🏦",
+						})
+					end
+					state.Flags = state.Flags or {}
+					state.Flags.mba_used = true
+					state.Flags.wall_street = true
+					
+					if state.AddFeed then
+						state:AddFeed(string.format("🏦 Investment banking at %s! $180K + $50K signing bonus! 80-hour weeks but massive bonuses await!", bank))
+					end
+				end,
+			},
+			{
+				text = "🏢 Director of Strategy - build something lasting",
+				effects = { Happiness = 12 },
+				feedText = "Taking the corporate leadership path...",
+				onResolve = function(state)
+					-- Generate Fortune 500 company name
+					local companies = {"Microsoft", "Apple", "Amazon", "Google", "Johnson & Johnson", "Procter & Gamble", "Coca-Cola"}
+					local company = companies[RANDOM:NextInteger(1, #companies)]
+					
+					if state.SetCareer then
+						state:SetCareer({
+							id = "strategy_director",
+							name = "Director of Strategy",
+							company = company,
+							salary = 175000,
+							category = "executive",
+							emoji = "🏢",
+						})
+					end
+					state.Flags = state.Flags or {}
+					state.Flags.mba_used = true
+					state.Flags.executive = true
+					state.Flags.has_equity = true
+					
+					if state.AddFeed then
+						state:AddFeed(string.format("🏢 Director of Strategy at %s! $175K + equity! This is the leadership track!", company))
+					end
+				end,
+			},
+		},
+	},
+	
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- CAREER TRIUMPH - THE PINNACLE
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "career_ceo_offer",
+		emoji = "👔",
+		title = "CEO Offer",
+		text = function(state)
+			return [[The board of directors has selected YOU to be the next CEO.
+
+After years of climbing the ladder, making the right moves, building your reputation...
+
+This is it. The pinnacle. Running the entire company.
+
+$500K salary. $2M in stock. Complete responsibility for 10,000 employees.
+
+Your name will be in the news. Your decisions will move markets.
+
+Are you ready?]]
+		end,
+		category = "career",
+		tags = { "career", "ceo", "pinnacle" },
+		weight = 3,
+		minAge = 40, maxAge = 65,
+		baseChance = 0.10,
+		cooldown = 999,
+		oneTime = true,
+		requiresJob = true,
+		eligibility = function(state)
+			-- Need executive experience
+			if not state.Flags then return false end
+			return state.Flags.executive or state.Flags.mba_holder or state.Flags.startup_exited
+		end,
+		blockedByFlags = { in_prison = true, ceo = true },
+		
+		choices = {
+			{
+				text = "👔 Accept - I was born for this",
+				effects = { Happiness = 30, Money = 500000 },
+				feedText = "Taking the helm...",
+				onResolve = function(state)
+					-- Generate company name based on current job or random
+					local company = (state.CurrentJob and state.CurrentJob.company) or "Apex Industries"
+					local companyNames = {"Apex Industries", "Meridian Corp", "Titan Holdings", "Zenith Group", "Paramount Inc"}
+					if not state.CurrentJob then
+						company = companyNames[RANDOM:NextInteger(1, #companyNames)]
+					end
+					
+					if state.SetCareer then
+						state:SetCareer({
+							id = "ceo",
+							name = "Chief Executive Officer",
+							company = company,
+							salary = 500000,
+							category = "executive",
+							emoji = "👔",
+						})
+					end
+					state.Flags = state.Flags or {}
+					state.Flags.ceo = true
+					state.Flags.career_pinnacle = true
+					state.Fame = math.min(100, (state.Fame or 0) + 30)
+					
+					if state.AddFeed then
+						state:AddFeed(string.format("👔 YOU ARE NOW CEO of %s! $500K salary + $2M stock! THE TOP!", company))
+					end
+				end,
+			},
+			{
+				text = "🤔 Negotiate better terms",
+				effects = { Smarts = 3 },
+				feedText = "Even at the top, you negotiate...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					local company = (state.CurrentJob and state.CurrentJob.company) or "Apex Industries"
+					
+					if roll < 0.6 then
+						if state.SetCareer then
+							state:SetCareer({
+								id = "ceo",
+								name = "Chief Executive Officer",
+								company = company,
+								salary = 750000,
+								category = "executive",
+								emoji = "👔",
+							})
+						end
+						state.Flags = state.Flags or {}
+						state.Flags.ceo = true
+						state.Flags.career_pinnacle = true
+						state.Fame = math.min(100, (state.Fame or 0) + 30)
+						state.Money = (state.Money or 0) + 1000000 -- Extra stock
+						
+						if state.AddFeed then
+							state:AddFeed(string.format("👔 NEGOTIATED $750K + $3M stock at %s! YOU ARE CEO! Even better terms!", company))
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed("🤔 They withdrew the offer. 'We need someone more committed.' You pushed too hard. Devastating.")
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", -25)
+						end
+					end
+				end,
+			},
+			{
+				text = "🚫 Decline - I'm not ready",
+				effects = { Happiness = -5 },
+				feedText = "Stepping back...",
+				setFlags = { declined_ceo = true },
+				onResolve = function(state)
+					if state.AddFeed then
+						state:AddFeed("🚫 You declined the CEO role. 'I don't think I'm ready.' Board was disappointed. Opportunity gone.")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- ╔════════════════════════════════════════════════════════════════════════════╗
+	-- ║                    CAREER COMEBACK & RECOVERY EVENTS                       ║
+	-- ║              Bouncing back after setbacks - second chances                 ║
+	-- ╚════════════════════════════════════════════════════════════════════════════╝
+	
+	{
+		id = "career_comeback_after_layoff",
+		emoji = "💪",
+		title = "Rising from the Ashes",
+		text = function(state)
+			return [[It's been a few months since the layoff. You've had time to reflect, network, and improve your skills.
+
+A former colleague reaches out: "I heard you're available. We're building something new. I think you'd be perfect."
+
+It's less money than before, but it's a chance to rebuild. And they remember what you're capable of.
+
+Sometimes setbacks lead to better things.]]
+		end,
+		category = "career",
+		tags = { "career", "comeback", "recovery" },
+		weight = 12,
+		minAge = 25, maxAge = 55,
+		baseChance = 0.40,
+		cooldown = 999,
+		oneTime = true,
+		eligibility = function(state)
+			-- Only for people who were laid off
+			if not state.Flags then return false end
+			if not (state.Flags.laid_off or state.Flags.downsized) then return false end
+			-- Only if currently unemployed
+			if state.CurrentJob then return false end
+			return true
+		end,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "🤝 Take the chance - let's rebuild",
+				effects = { Happiness = 15 },
+				feedText = "New beginning...",
+				onResolve = function(state)
+					-- Generate dynamic company name
+					local companyPrefixes = {"Venture", "New Horizon", "Phoenix", "Rising Star", "Catalyst"}
+					local companySuffixes = {"Labs", "Dynamics", "Group", "Ventures", "Partners"}
+					local company = companyPrefixes[RANDOM:NextInteger(1, #companyPrefixes)] .. " " .. companySuffixes[RANDOM:NextInteger(1, #companySuffixes)]
+					
+					-- Start at 80% of previous salary
+					local previousSalary = (state.Flags and state.Flags.last_salary) or 50000
+					local newSalary = math.floor(previousSalary * 0.8)
+					
+					if state.SetCareer then
+						state:SetCareer({
+							id = "comeback_role",
+							name = "Team Lead",
+							company = company,
+							salary = newSalary,
+							category = "general",
+							emoji = "💪",
+						})
+					end
+					
+					state.Flags = state.Flags or {}
+					state.Flags.made_comeback = true
+					state.Flags.laid_off = nil
+					state.Flags.downsized = nil
+					
+					if state.AddFeed then
+						state:AddFeed(string.format("💪 COMEBACK! Joined %s at $%d. Lower salary but they value you. This is a fresh start!", company, newSalary))
+					end
+				end,
+			},
+			{
+				text = "📚 Use this time to get more education",
+				effects = { Smarts = 5 },
+				feedText = "Going back to school...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.continuing_education = true
+					
+					if state.AddFeed then
+						state:AddFeed("📚 Using the layoff as an opportunity to upgrade your skills. Enrolled in a certification program. Investment in yourself!")
+					end
+				end,
+			},
+			{
+				text = "🚀 This is my sign to start something myself",
+				effects = { Happiness = 10 },
+				feedText = "Entrepreneurial spirit...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.post_layoff_entrepreneur = true
+					state.Flags.entrepreneur = true
+					
+					if state.AddFeed then
+						state:AddFeed("🚀 That layoff was the push you needed. Time to bet on yourself. You're starting your own thing!")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- CAREER MILESTONE: Work anniversary reflection
+	{
+		id = "career_work_anniversary",
+		emoji = "🎂",
+		title = "Work Anniversary",
+		text = function(state)
+			local yearsAtJob = (state.CareerInfo and state.CareerInfo.yearsAtJob) or 1
+			local company = (state.CurrentJob and state.CurrentJob.company) or "your company"
+			local salary = getJobSalary(state)
+			return string.format([[You just marked %d years at %s!
+
+Your current salary: $%d
+
+HR sent a generic email. Your boss... forgot. But you remember.
+
+%d years. Is this where you want to be? Or is it time to make a change?]], 
+				yearsAtJob, company, salary, yearsAtJob)
+		end,
+		category = "career",
+		tags = { "career", "milestone", "anniversary", "reflection" },
+		weight = 8,
+		minAge = 23, maxAge = 60,
+		baseChance = 0.35,
+		cooldown = 5,
+		requiresJob = true,
+		eligibility = function(state)
+			local yearsAtJob = (state.CareerInfo and state.CareerInfo.yearsAtJob) or 0
+			-- Only trigger on year milestones (3, 5, 7, 10+ years)
+			return yearsAtJob == 3 or yearsAtJob == 5 or yearsAtJob == 7 or yearsAtJob >= 10
+		end,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "💰 Ask for a raise - I've earned it",
+				effects = {},
+				feedText = "Making your case...",
+				onResolve = function(state)
+					local yearsAtJob = (state.CareerInfo and state.CareerInfo.yearsAtJob) or 1
+					local performance = (state.CareerInfo and state.CareerInfo.performance) or 50
+					local roll = RANDOM:NextInteger(1, 100)
+					
+					-- Higher years + performance = better odds
+					if roll + yearsAtJob * 2 + performance/3 >= 60 then
+						local raisePercent = 0.05 + yearsAtJob * 0.01 + RANDOM:NextNumber() * 0.05
+						if state.ApplyRaise then
+							local success, newSalary = state:ApplyRaise(raisePercent)
+							if success then
+								if state.AddFeed then
+									state:AddFeed(string.format("💰 Your loyalty paid off! %.0f%% raise to $%d! They value you.", raisePercent * 100, newSalary))
+								end
+							end
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed("💰 They said no. 'Budget constraints.' Feels bad after all these years.")
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", -8)
+						end
+					end
+				end,
+			},
+			{
+				text = "📤 Update my resume - see what's out there",
+				effects = { Smarts = 2 },
+				feedText = "Exploring options...",
+				setFlags = { job_hunting = true },
+				onResolve = function(state)
+					if state.AddFeed then
+						state:AddFeed("📤 Resume updated. Applications sent. Time to see what you're worth on the market.")
+					end
+				end,
+			},
+			{
+				text = "🎯 Set new career goals here",
+				effects = { Happiness = 5 },
+				feedText = "Recommitting...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.career_focused = true
+					
+					-- Boost performance
+					if state.CareerInfo then
+						state.CareerInfo.performance = math.min(100, (state.CareerInfo.performance or 50) + 10)
+					end
+					
+					if state.AddFeed then
+						state:AddFeed("🎯 You've recommitted to growing here. New goals set. Renewed energy. Let's see what's possible!")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- EDUCATION MEETS CAREER: Certificate/skill boost opportunity
+	{
+		id = "career_skill_upgrade_opportunity",
+		emoji = "📜",
+		title = "Professional Development Opportunity",
+		text = function(state)
+			local company = (state.CurrentJob and state.CurrentJob.company) or "your company"
+			local category = (state.CurrentJob and state.CurrentJob.category) or "professional"
+			
+			local certTypes = {
+				tech = "AWS/Azure Cloud Certification",
+				finance = "CFA (Chartered Financial Analyst)",
+				management = "PMP (Project Management Professional)",
+				office = "Six Sigma Green Belt",
+				medical = "Advanced Clinical Certificate",
+			}
+			
+			local cert = certTypes[category] or "Industry-Specific Certification"
+			
+			return string.format([[%s is offering to sponsor your professional development.
+
+They'll pay 50%% of the cost for you to get your %s.
+
+This could boost your salary potential by 15-20%% and open doors to senior roles.
+
+But it requires 6 months of studying on top of your regular work.
+
+Do you take it?]], company, cert)
+		end,
+		category = "career",
+		tags = { "career", "education", "certification", "development" },
+		weight = 10,
+		minAge = 24, maxAge = 50,
+		baseChance = 0.25,
+		cooldown = 8,
+		requiresJob = true,
+		eligibility = function(state)
+			-- Need to be performing well
+			local performance = (state.CareerInfo and state.CareerInfo.performance) or 50
+			local yearsAtJob = (state.CareerInfo and state.CareerInfo.yearsAtJob) or 0
+			return performance >= 55 and yearsAtJob >= 1
+		end,
+		blockedByFlags = { in_prison = true, in_school = true, pursuing_mba = true },
+		
+		choices = {
+			{
+				text = "📚 Yes! I'll put in the work ($3,000)",
+				effects = { Money = -3000, Smarts = 8, Health = -3 },
+				feedText = "Signing up...",
+				eligibility = function(state) return (state.Money or 0) >= 3000, "💸 Need $3,000 for your half" end,
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.has_certification = true
+					state.Flags.continuous_learner = true
+					
+					-- Immediate boost
+					if state.CareerInfo then
+						state.CareerInfo.performance = math.min(100, (state.CareerInfo.performance or 50) + 15)
+					end
+					
+					if state.AddFeed then
+						state:AddFeed("📚 6 months of late nights but you DID IT! Certification earned! Your value just increased!")
+					end
+				end,
+			},
+			{
+				text = "⏰ Not right now - life is too busy",
+				effects = {},
+				feedText = "Passing on it...",
+				onResolve = function(state)
+					if state.AddFeed then
+						state:AddFeed("⏰ You passed on the certification. Maybe next time. Your boss looked a little disappointed.")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- CAREER PIVOT: Using education to change fields
+	{
+		id = "career_pivot_with_education",
+		emoji = "🔄",
+		title = "Career Pivot Opportunity",
+		text = function(state)
+			local currentJob = (state.CurrentJob and state.CurrentJob.name) or "your current job"
+			return string.format([[After years as a %s, you're feeling burned out.
+
+A bootcamp advertisement catches your eye: "Switch to tech in 12 weeks!"
+
+Friends have done it. Some succeeded. Some struggled.
+
+It's risky. You'd have to quit your stable job. Spend $15,000. And compete with younger candidates.
+
+But the potential upside is huge. Tech salaries are 40%% higher on average.
+
+Is it time for a complete reinvention?]], currentJob)
+		end,
+		category = "career",
+		tags = { "career", "pivot", "education", "bootcamp" },
+		weight = 6,
+		minAge = 28, maxAge = 45,
+		baseChance = 0.20,
+		cooldown = 12,
+		oneTime = true,
+		requiresJob = true,
+		eligibility = function(state)
+			-- Can't already be in tech
+			local jobCat = (state.CurrentJob and state.CurrentJob.category) or ""
+			if jobCat:lower() == "tech" then return false end
+			-- Need enough money to survive
+			if (state.Money or 0) < 25000 then return false end
+			return true
+		end,
+		blockedByFlags = { in_prison = true, tech_worker = true },
+		
+		choices = {
+			{
+				text = "🚀 Do it! Time for a reinvention ($15,000)",
+				effects = { Money = -15000, Happiness = 10 },
+				feedText = "Taking the leap...",
+				eligibility = function(state) return (state.Money or 0) >= 15000, "💸 Need $15,000 for bootcamp" end,
+				onResolve = function(state)
+					-- Leave current job
+					if state.LeaveJob then
+						state:LeaveJob("quit_for_bootcamp")
+					else
+						state.CurrentJob = nil
+						state.Flags = state.Flags or {}
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
+					end
+					
+					state.Flags = state.Flags or {}
+					state.Flags.bootcamp_graduate = true
+					state.Flags.career_pivoter = true
+					
+					local roll = RANDOM:NextNumber()
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					
+					if roll + smarts/100 >= 0.5 then
+						-- Success! New tech job
+						local techCompanies = {"TechFlow", "DataPrime", "CloudNine", "InnoTech", "CyberWave"}
+						local company = techCompanies[RANDOM:NextInteger(1, #techCompanies)]
+						local newSalary = RANDOM:NextInteger(75000, 110000)
+						
+						if state.SetCareer then
+							state:SetCareer({
+								id = "junior_developer",
+								name = "Junior Software Developer",
+								company = company,
+								salary = newSalary,
+								category = "tech",
+								emoji = "💻",
+							})
+						end
+						
+						state.Flags.tech_worker = true
+						
+						if state.AddFeed then
+							state:AddFeed(string.format("🚀 CAREER PIVOT SUCCESS! Hired at %s for $%d! You're a tech worker now!", company, newSalary))
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Smarts", 10)
+						end
+					else
+						-- Bootcamp done but struggling to find work
+						if state.AddFeed then
+							state:AddFeed("🚀 Completed the bootcamp but the job market is tough. Still looking. Keep grinding!")
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Smarts", 5)
+							state:ModifyStat("Happiness", -10)
+						end
+					end
+				end,
+			},
+			{
+				text = "📖 Take an online course instead - slower but safer",
+				effects = { Smarts = 5, Money = -500 },
+				feedText = "Baby steps...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.learning_tech = true
+					
+					if state.AddFeed then
+						state:AddFeed("📖 Started learning to code in your spare time. It's slow but you're keeping your income while you learn.")
+					end
+				end,
+			},
+			{
+				text = "🤔 Too risky - I'll stay where I am",
+				effects = {},
+				feedText = "Playing it safe...",
+				onResolve = function(state)
+					if state.AddFeed then
+						state:AddFeed("🤔 You decided against the career pivot. Stability has value too.")
+					end
+				end,
+			},
+		},
+	},
+}
+
+return events

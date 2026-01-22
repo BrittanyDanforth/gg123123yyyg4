@@ -1,0 +1,3556 @@
+--[[
+	Military Career Events
+	AAA-quality events with random BitLife-style outcomes
+	User CANNOT control outcomes - everything is randomized
+	
+	CRITICAL FIX: Added realistic military ranks per user request
+	"can you add realistic military ranks if possible?"
+	
+	Careers covered:
+	ENLISTED RANKS:
+	- E-1: Private (Army/Marines) / Seaman Recruit (Navy) / Airman Basic (Air Force)
+	- E-2: Private (Army) / Private First Class (Marines) / Seaman Apprentice (Navy) / Airman (Air Force)
+	- E-3: Private First Class (Army) / Lance Corporal (Marines) / Seaman (Navy) / Airman First Class (Air Force)
+	- E-4: Specialist/Corporal (Army) / Corporal (Marines) / Petty Officer 3rd Class (Navy) / Senior Airman (Air Force)
+	- E-5: Sergeant (Army/Marines) / Petty Officer 2nd Class (Navy) / Staff Sergeant (Air Force)
+	- E-6: Staff Sergeant (Army) / Staff Sergeant (Marines) / Petty Officer 1st Class (Navy) / Technical Sergeant (Air Force)
+	- E-7: Sergeant First Class (Army) / Gunnery Sergeant (Marines) / Chief Petty Officer (Navy) / Master Sergeant (Air Force)
+	- E-8: Master Sergeant/First Sergeant (Army) / Master Sergeant (Marines) / Senior Chief Petty Officer (Navy) / Senior Master Sergeant (Air Force)
+	- E-9: Sergeant Major (Army) / Master Gunnery Sergeant (Marines) / Master Chief Petty Officer (Navy) / Chief Master Sergeant (Air Force)
+	
+	OFFICER RANKS:
+	- O-1: Second Lieutenant / Ensign (Navy)
+	- O-2: First Lieutenant / Lieutenant Junior Grade (Navy)
+	- O-3: Captain / Lieutenant (Navy)
+	- O-4: Major / Lieutenant Commander (Navy)
+	- O-5: Lieutenant Colonel / Commander (Navy)
+	- O-6: Colonel / Captain (Navy)
+	- O-7: Brigadier General / Rear Admiral Lower Half (Navy)
+	- O-8: Major General / Rear Admiral (Navy)
+	- O-9: Lieutenant General / Vice Admiral (Navy)
+	- O-10: General / Admiral (Navy)
+]]
+
+local MilitaryCareerEvents = {}
+
+-- ═══════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: REALISTIC MILITARY RANKS
+-- User request: "can you add realistic military ranks if possible?"
+-- Full authentic US Military rank progression for all branches
+-- ═══════════════════════════════════════════════════════════════════════════════════
+
+local MilitaryRanks = {
+	-- ARMY ENLISTED RANKS
+	army_enlisted = {
+		{ grade = "E-1", rank = "Private", abbrev = "PVT", salary = 24000, emoji = "🪖" },
+		{ grade = "E-2", rank = "Private", abbrev = "PV2", salary = 27000, emoji = "🪖" },
+		{ grade = "E-3", rank = "Private First Class", abbrev = "PFC", salary = 30000, emoji = "🪖" },
+		{ grade = "E-4", rank = "Specialist", abbrev = "SPC", salary = 35000, emoji = "🪖" },
+		{ grade = "E-5", rank = "Sergeant", abbrev = "SGT", salary = 42000, emoji = "🎖️" },
+		{ grade = "E-6", rank = "Staff Sergeant", abbrev = "SSG", salary = 48000, emoji = "🎖️" },
+		{ grade = "E-7", rank = "Sergeant First Class", abbrev = "SFC", salary = 55000, emoji = "🎖️" },
+		{ grade = "E-8", rank = "Master Sergeant", abbrev = "MSG", salary = 65000, emoji = "⭐" },
+		{ grade = "E-9", rank = "Sergeant Major", abbrev = "SGM", salary = 80000, emoji = "⭐" },
+	},
+	
+	-- ARMY OFFICER RANKS
+	army_officer = {
+		{ grade = "O-1", rank = "Second Lieutenant", abbrev = "2LT", salary = 55000, emoji = "🎖️" },
+		{ grade = "O-2", rank = "First Lieutenant", abbrev = "1LT", salary = 65000, emoji = "🎖️" },
+		{ grade = "O-3", rank = "Captain", abbrev = "CPT", salary = 80000, emoji = "⭐" },
+		{ grade = "O-4", rank = "Major", abbrev = "MAJ", salary = 100000, emoji = "⭐" },
+		{ grade = "O-5", rank = "Lieutenant Colonel", abbrev = "LTC", salary = 120000, emoji = "⭐" },
+		{ grade = "O-6", rank = "Colonel", abbrev = "COL", salary = 150000, emoji = "🌟" },
+		{ grade = "O-7", rank = "Brigadier General", abbrev = "BG", salary = 180000, emoji = "🌟" },
+		{ grade = "O-8", rank = "Major General", abbrev = "MG", salary = 200000, emoji = "🌟" },
+		{ grade = "O-9", rank = "Lieutenant General", abbrev = "LTG", salary = 220000, emoji = "🌟" },
+		{ grade = "O-10", rank = "General", abbrev = "GEN", salary = 250000, emoji = "👑" },
+	},
+	
+	-- MARINES ENLISTED RANKS
+	marines_enlisted = {
+		{ grade = "E-1", rank = "Private", abbrev = "Pvt", salary = 24000, emoji = "🪖" },
+		{ grade = "E-2", rank = "Private First Class", abbrev = "PFC", salary = 27000, emoji = "🪖" },
+		{ grade = "E-3", rank = "Lance Corporal", abbrev = "LCpl", salary = 30000, emoji = "🪖" },
+		{ grade = "E-4", rank = "Corporal", abbrev = "Cpl", salary = 35000, emoji = "🎖️" },
+		{ grade = "E-5", rank = "Sergeant", abbrev = "Sgt", salary = 42000, emoji = "🎖️" },
+		{ grade = "E-6", rank = "Staff Sergeant", abbrev = "SSgt", salary = 48000, emoji = "🎖️" },
+		{ grade = "E-7", rank = "Gunnery Sergeant", abbrev = "GySgt", salary = 55000, emoji = "🎖️" },
+		{ grade = "E-8", rank = "Master Sergeant", abbrev = "MSgt", salary = 65000, emoji = "⭐" },
+		{ grade = "E-9", rank = "Master Gunnery Sergeant", abbrev = "MGySgt", salary = 80000, emoji = "⭐" },
+	},
+	
+	-- NAVY ENLISTED RANKS
+	navy_enlisted = {
+		{ grade = "E-1", rank = "Seaman Recruit", abbrev = "SR", salary = 24000, emoji = "⚓" },
+		{ grade = "E-2", rank = "Seaman Apprentice", abbrev = "SA", salary = 27000, emoji = "⚓" },
+		{ grade = "E-3", rank = "Seaman", abbrev = "SN", salary = 30000, emoji = "⚓" },
+		{ grade = "E-4", rank = "Petty Officer Third Class", abbrev = "PO3", salary = 35000, emoji = "⚓" },
+		{ grade = "E-5", rank = "Petty Officer Second Class", abbrev = "PO2", salary = 42000, emoji = "🎖️" },
+		{ grade = "E-6", rank = "Petty Officer First Class", abbrev = "PO1", salary = 48000, emoji = "🎖️" },
+		{ grade = "E-7", rank = "Chief Petty Officer", abbrev = "CPO", salary = 55000, emoji = "🎖️" },
+		{ grade = "E-8", rank = "Senior Chief Petty Officer", abbrev = "SCPO", salary = 65000, emoji = "⭐" },
+		{ grade = "E-9", rank = "Master Chief Petty Officer", abbrev = "MCPO", salary = 80000, emoji = "⭐" },
+	},
+	
+	-- NAVY OFFICER RANKS
+	navy_officer = {
+		{ grade = "O-1", rank = "Ensign", abbrev = "ENS", salary = 55000, emoji = "🎖️" },
+		{ grade = "O-2", rank = "Lieutenant Junior Grade", abbrev = "LTJG", salary = 65000, emoji = "🎖️" },
+		{ grade = "O-3", rank = "Lieutenant", abbrev = "LT", salary = 80000, emoji = "⭐" },
+		{ grade = "O-4", rank = "Lieutenant Commander", abbrev = "LCDR", salary = 100000, emoji = "⭐" },
+		{ grade = "O-5", rank = "Commander", abbrev = "CDR", salary = 120000, emoji = "⭐" },
+		{ grade = "O-6", rank = "Captain", abbrev = "CAPT", salary = 150000, emoji = "🌟" },
+		{ grade = "O-7", rank = "Rear Admiral Lower Half", abbrev = "RDML", salary = 180000, emoji = "🌟" },
+		{ grade = "O-8", rank = "Rear Admiral", abbrev = "RADM", salary = 200000, emoji = "🌟" },
+		{ grade = "O-9", rank = "Vice Admiral", abbrev = "VADM", salary = 220000, emoji = "🌟" },
+		{ grade = "O-10", rank = "Admiral", abbrev = "ADM", salary = 250000, emoji = "👑" },
+	},
+	
+	-- AIR FORCE ENLISTED RANKS
+	airforce_enlisted = {
+		{ grade = "E-1", rank = "Airman Basic", abbrev = "AB", salary = 24000, emoji = "✈️" },
+		{ grade = "E-2", rank = "Airman", abbrev = "Amn", salary = 27000, emoji = "✈️" },
+		{ grade = "E-3", rank = "Airman First Class", abbrev = "A1C", salary = 30000, emoji = "✈️" },
+		{ grade = "E-4", rank = "Senior Airman", abbrev = "SrA", salary = 35000, emoji = "✈️" },
+		{ grade = "E-5", rank = "Staff Sergeant", abbrev = "SSgt", salary = 42000, emoji = "🎖️" },
+		{ grade = "E-6", rank = "Technical Sergeant", abbrev = "TSgt", salary = 48000, emoji = "🎖️" },
+		{ grade = "E-7", rank = "Master Sergeant", abbrev = "MSgt", salary = 55000, emoji = "🎖️" },
+		{ grade = "E-8", rank = "Senior Master Sergeant", abbrev = "SMSgt", salary = 65000, emoji = "⭐" },
+		{ grade = "E-9", rank = "Chief Master Sergeant", abbrev = "CMSgt", salary = 80000, emoji = "⭐" },
+	},
+	
+	-- AIR FORCE OFFICER RANKS
+	airforce_officer = {
+		{ grade = "O-1", rank = "Second Lieutenant", abbrev = "2d Lt", salary = 55000, emoji = "🎖️" },
+		{ grade = "O-2", rank = "First Lieutenant", abbrev = "1st Lt", salary = 65000, emoji = "🎖️" },
+		{ grade = "O-3", rank = "Captain", abbrev = "Capt", salary = 80000, emoji = "⭐" },
+		{ grade = "O-4", rank = "Major", abbrev = "Maj", salary = 100000, emoji = "⭐" },
+		{ grade = "O-5", rank = "Lieutenant Colonel", abbrev = "Lt Col", salary = 120000, emoji = "⭐" },
+		{ grade = "O-6", rank = "Colonel", abbrev = "Col", salary = 150000, emoji = "🌟" },
+		{ grade = "O-7", rank = "Brigadier General", abbrev = "Brig Gen", salary = 180000, emoji = "🌟" },
+		{ grade = "O-8", rank = "Major General", abbrev = "Maj Gen", salary = 200000, emoji = "🌟" },
+		{ grade = "O-9", rank = "Lieutenant General", abbrev = "Lt Gen", salary = 220000, emoji = "🌟" },
+		{ grade = "O-10", rank = "General", abbrev = "Gen", salary = 250000, emoji = "👑" },
+	},
+}
+
+-- Helper function to get the rank table for a branch and track (enlisted/officer)
+local function getRankTable(branch, isOfficer)
+	local branchKey = (branch or "army"):lower():gsub(" ", "_")
+	local trackKey = isOfficer and "_officer" or "_enlisted"
+	
+	-- Map branch names to keys
+	if branchKey:find("marine") then branchKey = "marines"
+	elseif branchKey:find("navy") then branchKey = "navy"
+	elseif branchKey:find("air") then branchKey = "airforce"
+	else branchKey = "army" end
+	
+	return MilitaryRanks[branchKey .. trackKey] or MilitaryRanks.army_enlisted
+end
+
+-- Helper function to get current rank index (1-based, returns 0 if not found)
+local function getCurrentRankIndex(state)
+	if not state.Flags then return 1 end
+	return state.Flags.military_rank_index or 1
+end
+
+-- Helper function to get the next rank
+local function getNextRank(state)
+	local isOfficer = state.Flags and state.Flags.is_officer
+	local branch = state.Flags and state.Flags.military_branch or "Army"
+	local rankTable = getRankTable(branch, isOfficer)
+	local currentIndex = getCurrentRankIndex(state)
+	
+	if currentIndex < #rankTable then
+		return rankTable[currentIndex + 1], currentIndex + 1
+	end
+	return nil, currentIndex  -- Already at max rank
+end
+
+-- Helper function to promote to the next rank
+local function promoteToNextRank(state)
+	local isOfficer = state.Flags and state.Flags.is_officer
+	local branch = state.Flags and state.Flags.military_branch or "Army"
+	local rankTable = getRankTable(branch, isOfficer)
+	local currentIndex = getCurrentRankIndex(state)
+	
+	if currentIndex < #rankTable then
+		local newRank = rankTable[currentIndex + 1]
+		state.Flags = state.Flags or {}
+		state.Flags.military_rank_index = currentIndex + 1
+		state.Flags.military_rank = newRank.rank
+		state.Flags.military_grade = newRank.grade
+		
+		-- Update job with new rank
+		if state.CurrentJob then
+			state.CurrentJob.name = newRank.rank
+			state.CurrentJob.title = newRank.rank
+			state.CurrentJob.salary = newRank.salary
+			state.CurrentJob.emoji = newRank.emoji
+		end
+		
+		return newRank, true
+	end
+	return nil, false  -- Already at max rank
+end
+
+-- Helper function to set initial rank when enlisting
+local function setInitialEnlistedRank(state, branch)
+	branch = branch or "Army"
+	state.Flags = state.Flags or {}
+	state.Flags.military_branch = branch
+	state.Flags.military_rank_index = 1
+	state.Flags.is_officer = false
+	
+	local rankTable = getRankTable(branch, false)
+	local initialRank = rankTable[1]
+	
+	state.Flags.military_rank = initialRank.rank
+	state.Flags.military_grade = initialRank.grade
+	
+	return initialRank
+end
+
+-- Helper function to set initial officer rank
+local function setInitialOfficerRank(state, branch)
+	branch = branch or state.Flags.military_branch or "Army"
+	state.Flags = state.Flags or {}
+	state.Flags.military_branch = branch
+	state.Flags.military_rank_index = 1
+	state.Flags.is_officer = true
+	
+	local rankTable = getRankTable(branch, true)
+	local initialRank = rankTable[1]
+	
+	state.Flags.military_rank = initialRank.rank
+	state.Flags.military_grade = initialRank.grade
+	
+	return initialRank
+end
+
+-- Export rank functions for other modules
+MilitaryCareerEvents.MilitaryRanks = MilitaryRanks
+MilitaryCareerEvents.getRankTable = getRankTable
+MilitaryCareerEvents.getCurrentRankIndex = getCurrentRankIndex
+MilitaryCareerEvents.getNextRank = getNextRank
+MilitaryCareerEvents.promoteToNextRank = promoteToNextRank
+MilitaryCareerEvents.setInitialEnlistedRank = setInitialEnlistedRank
+MilitaryCareerEvents.setInitialOfficerRank = setInitialOfficerRank
+
+local function hasMilitaryJob(state)
+	if not state.CurrentJob then return false end
+	local jobId = (state.CurrentJob.id or ""):lower()
+	local category = (state.CurrentJob.category or ""):lower()
+	
+	-- CRITICAL FIX: Check category first - most reliable indicator
+	if category == "military" then return true end
+	
+	-- CRITICAL FIX: More specific military job detection
+	-- The old check used "officer" which matched Loan Officer, Parole Officer, etc.
+	-- Now we use more specific patterns for military ranks/roles
+	local militaryPatterns = {
+		"enlisted",        -- Enlisted Soldier
+		"sergeant",        -- Sergeant
+		"army_officer",    -- Military officer (specific)
+		"military_officer",
+		"navy_officer",
+		"air_force_officer",
+		"marines_officer",
+		"captain_military", -- Military Captain (not boat captain)
+		"colonel",         -- Colonel
+		"general",         -- General
+		"military",        -- Generic military
+		"army",            -- Army
+		"navy",            -- Navy  
+		"marines",         -- Marines
+		"air_force",       -- Air Force
+		"coast_guard",     -- Coast Guard
+		"soldier",         -- Soldier
+		"private_",        -- Private (rank)
+		"corporal",        -- Corporal
+		"lieutenant",      -- Lieutenant
+		"major_",          -- Major (rank, not major like "major client")
+		"warrant_officer", -- Warrant Officer (military specific)
+	}
+	
+	for _, pattern in ipairs(militaryPatterns) do
+		if jobId:find(pattern) then
+			return true
+		end
+	end
+	
+	return false
+end
+
+local function isOfficer(state)
+	if not state.CurrentJob then return false end
+	local jobId = (state.CurrentJob.id or ""):lower()
+	return jobId:find("officer") or jobId:find("captain") or jobId:find("colonel") or jobId:find("general")
+end
+
+MilitaryCareerEvents.events = {
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: GUARANTEED EARLY MILITARY EVENTS
+	-- These MUST fire for new soldiers! High weight, no baseChance = guaranteed!
+	-- User complaint: "NO MILITARY POPUPS BUT IM MILITARY????"
+	-- ══════════════════════════════════════════════════════════════════════════════
+	
+	{
+		id = "mil_basic_training",
+		title = "🎖️ BASIC TRAINING",
+		emoji = "🎖️",
+		text = function(state)
+			local branch = (state.Flags and state.Flags.military_branch) or "Army"
+			return "Welcome to Basic Training, recruit! For the next 10 weeks, you'll be transformed from a civilian into a soldier. Drill sergeants will push you to your absolute limits."
+		end,
+		category = "career_military",
+		weight = 100, -- MAXIMUM weight - always selected first!
+		minAge = 18, maxAge = 35,
+		-- NO baseChance = guaranteed to trigger!
+		cooldown = 0, -- Can fire immediately
+		oneTime = true, -- Only once per life
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true, basic_training_complete = true },
+		
+		choices = {
+			{
+				text = "💪 Push through every obstacle",
+				effects = { Health = 10 },
+				feedText = "Giving 110%...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					state.Flags = state.Flags or {}
+					state.Flags.basic_training_complete = true
+					state.Flags.soldier = true
+					
+					if roll <= 30 then
+						state:ModifyStat("Happiness", 15)
+						state:ModifyStat("Health", 10)
+						state.Flags.honor_graduate = true
+						state:AddFeed("🎖️ HONOR GRADUATE! Top of your class! Drill sergeants respect you. Your military career is off to an AMAZING start!")
+					elseif roll <= 70 then
+						state:ModifyStat("Happiness", 8)
+						state:ModifyStat("Health", 5)
+						state:AddFeed("🎖️ GRADUATED BASIC! You're officially a soldier. The transformation is complete. Ready for duty!")
+					else
+						state:ModifyStat("Happiness", 3)
+						state:AddFeed("🎖️ Scraped through basic training. It was brutal but you made it. You're a soldier now!")
+					end
+				end,
+			},
+			{
+				text = "😤 Just survive it",
+				effects = { Happiness = -5 },
+				feedText = "Counting down the days...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					state.Flags = state.Flags or {}
+					state.Flags.basic_training_complete = true
+					state.Flags.soldier = true
+					
+					if roll <= 70 then
+						state:AddFeed("🎖️ Basic complete. Nothing special, but you didn't quit. That counts for something.")
+					else
+						state:ModifyStat("Happiness", -10)
+						state.Flags.recycled_trainee = true
+						state:AddFeed("🎖️ Got recycled once for PT failures, but eventually graduated. Extra 4 weeks of hell.")
+					end
+				end,
+			},
+			{
+				text = "❌ This isn't for me - quit",
+				effects = { Happiness = -15 },
+				feedText = "Requesting discharge...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.military_washout = true
+					state.CurrentJob = nil
+					state.Flags.employed = nil
+					state.Flags.has_job = nil
+					state.Flags.is_military = nil
+					state.Flags.in_military = nil
+					state:AddFeed("❌ Entry-level separation. Your military career ended before it really began. Back to civilian life.")
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_first_assignment",
+		title = "📍 First Duty Station",
+		emoji = "📍",
+		text = function(state)
+			local stations = { "Fort Bragg, North Carolina", "Fort Hood, Texas", "Fort Campbell, Kentucky", "Joint Base Lewis-McChord, Washington", "Fort Riley, Kansas", "Camp Pendleton, California", "Naval Station Norfolk, Virginia", "Ramstein Air Base, Germany", "Okinawa, Japan" }
+			local station = stations[math.random(1, #stations)]
+			return "Your orders came in! You're being assigned to " .. station .. ". Time to report to your new unit and start your real military career!"
+		end,
+		category = "career_military",
+		weight = 90, -- High priority
+		minAge = 18, maxAge = 35,
+		cooldown = 0,
+		oneTime = true,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		requiresFlags = { basic_training_complete = true },
+		blockedByFlags = { in_prison = true, first_assignment_complete = true },
+		
+		choices = {
+			{
+				text = "🎒 Report for duty with enthusiasm",
+				effects = { Happiness = 10 },
+				feedText = "New beginnings...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.first_assignment_complete = true
+					state.Flags.active_duty = true
+					state:AddFeed("📍 Checked into your new unit! Met your squad. This is where the real Army begins. Let's do this!")
+				end,
+			},
+			{
+				text = "😬 Show up nervous but ready",
+				effects = { Happiness = 3 },
+				feedText = "Reporting in...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.first_assignment_complete = true
+					state.Flags.active_duty = true
+					state:AddFeed("📍 First day was intimidating but you're settling in. Time to prove yourself to your new unit.")
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_barracks_life",
+		title = "🏠 Barracks Life",
+		emoji = "🏠",
+		text = "Life in the barracks is... interesting. Your roommate snores, the inspections never end, and the chow hall food is questionable. But you're part of something bigger now.",
+		category = "career_military",
+		weight = 60,
+		minAge = 18, maxAge = 30,
+		baseChance = 0.8, -- HIGH chance to fire
+		cooldown = 2,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		requiresFlags = { active_duty = true },
+		blockedByFlags = { in_prison = true, married = true },
+		
+		choices = {
+			{
+				text = "🤝 Bond with your battle buddies",
+				effects = { Happiness = 8 },
+				feedText = "Building brotherhood...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.military_brotherhood = true
+					state:AddFeed("🤝 Your squad is like family now. You'd take a bullet for these guys, and they'd do the same.")
+				end,
+			},
+			{
+				text = "📚 Focus on career advancement",
+				effects = { Smarts = 5 },
+				feedText = "Studying military doctrine...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.promotion_focused = true
+					state:AddFeed("📚 Spent evenings studying for promotion boards. Knowledge is power in the military too.")
+				end,
+			},
+			{
+				text = "🍺 Party on weekends",
+				effects = { Happiness = 5, Health = -3 },
+				feedText = "What happens on pass stays on pass...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 80 then
+						state:AddFeed("🍺 Blew off some steam. Back to the grind Monday morning. Balance is key.")
+					else
+						state:ModifyStat("Happiness", -10)
+						state.Flags = state.Flags or {}
+						state.Flags.article_15 = true
+						state:AddFeed("🍺 Got caught drinking underage / past curfew. Article 15! Pay docked and extra duty. Oops.")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- BASIC TRAINING / EARLY MILITARY
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mil_deployment",
+		title = "Deployment Orders",
+		emoji = "✈️",
+		text = "You've received deployment orders. You're being sent overseas to an active conflict zone.",
+		category = "career_military",
+		weight = 18,
+		minAge = 18, maxAge = 45,
+		baseChance = 0.5,
+		cooldown = 4,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Ship out with your unit",
+				effects = { Health = -5 },
+				feedText = "Reporting for duty...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 65 then
+						state.Money = (state.Money or 0) + math.random(15000, 40000)
+						state:ModifyStat("Happiness", 10)
+						state.Flags = state.Flags or {}
+						state.Flags.combat_veteran = true
+						state.Flags.deployed = true
+						state:AddFeed("✈️ Deployment complete. Combat pay banked. Experiences you'll never forget.")
+					elseif roll <= 90 then
+						state:ModifyStat("Health", -15)
+						state:ModifyStat("Happiness", -10)
+						state.Flags = state.Flags or {}
+						state.Flags.combat_veteran = true
+						state.Flags.wounded_in_action = true
+						state:AddFeed("✈️ Wounded in action. Purple Heart. Physical scars, mental ones too.")
+					else
+						state:ModifyStat("Happiness", -30)
+						state:ModifyStat("Health", -30)
+						state.Flags = state.Flags or {}
+						state.Flags.severely_wounded = true
+						state:AddFeed("✈️ Serious injuries. Medical evacuation. Long recovery ahead.")
+					end
+				end,
+			},
+			{
+				text = "Request deferment (family reasons)",
+				effects = { Smarts = 2 },
+				feedText = "Submitting paperwork...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 40 then
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("✈️ Deferment approved. Staying stateside for now.")
+					else
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("✈️ Deferment denied. Orders are orders. Pack your bags.")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_combat_situation",
+		title = "Under Fire",
+		emoji = "💥",
+		text = "Your patrol came under enemy fire! Split-second decisions will determine who lives and dies.",
+		category = "career_military",
+		weight = 14,
+		minAge = 18, maxAge = 50,
+		baseChance = 0.45,
+		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		requiresFlags = { deployed = true },
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Return fire and advance",
+				effects = { Health = -5 },
+				feedText = "Suppressing fire!",
+				triggerMinigame = "combat",
+				minigameOptions = { context = "military_combat", difficulty = "hard" },
+				onResolve = function(state, minigameResult)
+					local won = minigameResult and (minigameResult.won or minigameResult.success)
+					if won then
+						state:ModifyStat("Happiness", 15)
+						state.Flags = state.Flags or {}
+						state.Flags.combat_hero = true
+						state:AddFeed("💥 Your leadership saved lives! Commendation incoming!")
+					else
+						state:ModifyStat("Happiness", -15)
+						state:ModifyStat("Health", -15)
+						state:AddFeed("💥 Took casualties. You survived but the weight is heavy.")
+					end
+				end,
+			},
+			{
+				text = "Call for air support",
+				effects = {},
+				feedText = "Requesting fire mission!",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 55 then
+						state:ModifyStat("Happiness", 10)
+						state:AddFeed("💥 Air support arrived! Enemy neutralized! Smart call.")
+					elseif roll <= 85 then
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("💥 Air support was delayed but eventually helped. Close call.")
+					else
+						state:ModifyStat("Happiness", -15)
+						state:AddFeed("💥 Friendly fire incident. Investigation pending. Nightmare.")
+					end
+				end,
+			},
+			{
+				text = "Defensive position - hold ground",
+				effects = {},
+				feedText = "Dig in!",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 70 then
+						state:ModifyStat("Happiness", 8)
+						state:AddFeed("💥 Held the line until reinforcements arrived. Good soldiering.")
+					else
+						state:ModifyStat("Health", -10)
+						state:ModifyStat("Happiness", -10)
+						state:AddFeed("💥 Position was overrun. Fighting retreat. Survived barely.")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_promotion_board",
+		title = "Promotion Board",
+		emoji = "🎖️",
+		text = "You're up for promotion. The board will evaluate your service record, fitness, and leadership.",
+		category = "career_military",
+		weight = 15,
+		minAge = 20, maxAge = 55,
+		baseChance = 0.5,
+		cooldown = 3,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Present your best case",
+				effects = { Smarts = 2 },
+				feedText = "Standing before the board...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					local performance = (state.CareerInfo and state.CareerInfo.performance) or 60
+					local bonus = (performance - 50) / 3
+					
+					if roll + bonus <= 55 then
+						state.Money = (state.Money or 0) + math.random(5000, 15000)
+						state:ModifyStat("Happiness", 20)
+						state.Flags = state.Flags or {}
+						state.Flags.military_promoted = true
+						state:AddFeed("🎖️ PROMOTED! New rank, new pay grade, new responsibilities!")
+					else
+						state:ModifyStat("Happiness", -8)
+						state:AddFeed("🎖️ Passed over this time. 'Keep working on leadership skills.'")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_brotherhood",
+		title = "Band of Brothers",
+		emoji = "🤝",
+		text = "Your unit has become like family. The bonds formed in service are unbreakable.",
+		category = "career_military",
+		weight = 12,
+		minAge = 18, maxAge = 60,
+		baseChance = 0.45,
+		cooldown = 4,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "These bonds last forever",
+				effects = { Happiness = 15 },
+				setFlags = { military_brotherhood = true },
+				feedText = "🤝 Friends for life. They'll be at your wedding, your kids' births, your funeral. Brothers and sisters in arms.",
+			},
+		},
+	},
+	
+	{
+		id = "mil_ceremony",
+		title = "Military Ceremony",
+		emoji = "🎗️",
+		text = "You're being recognized for your service at a formal military ceremony!",
+		category = "career_military",
+		weight = 12,
+		minAge = 20, maxAge = 65,
+		baseChance = 0.4,
+		cooldown = 4,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Receive the medal",
+				effects = { Happiness = 18 },
+				feedText = "Standing at attention...",
+				onResolve = function(state)
+					local medals = { "Army Achievement Medal", "Meritorious Service Medal", "Bronze Star", "Legion of Merit" }
+					local medal = medals[math.random(1, #medals)]
+					state.Flags = state.Flags or {}
+				state.Flags.decorated_soldier = true
+				state.Fame = math.min(100, (state.Fame or 0) + 10) -- CRITICAL FIX: Cap fame at 100
+				state:AddFeed(string.format("🎗️ Awarded the %s! Your service is recognized!", medal))
+				end,
+			},
+		},
+	},
+	
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- OFFICER-SPECIFIC EVENTS
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mil_command_decision",
+		title = "Command Decision",
+		emoji = "⚔️",
+		text = "As commanding officer, you face a difficult decision. Your choice will affect many lives.",
+		category = "career_military",
+		weight = 14,
+		minAge = 25, maxAge = 55,
+		baseChance = 0.5,
+		cooldown = 3,
+		requiresJob = true,
+		eligibility = isOfficer,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Prioritize the mission",
+				effects = {},
+				feedText = "Mission comes first...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 50 then
+						state:ModifyStat("Happiness", 10)
+						state.Flags = state.Flags or {}
+						state.Flags.mission_focused_commander = true
+						state:AddFeed("⚔️ Mission accomplished. Acceptable casualties. War is tough.")
+					else
+						state:ModifyStat("Happiness", -15)
+						state:AddFeed("⚔️ Mission failed AND took casualties. Heavy burden to carry.")
+					end
+				end,
+			},
+			{
+				text = "Prioritize troop safety",
+				effects = {},
+				feedText = "Protect the unit...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 60 then
+						state:ModifyStat("Happiness", 12)
+						state.Flags = state.Flags or {}
+						state.Flags.troops_first_commander = true
+						state:AddFeed("⚔️ Everyone came home. Mission adapted. Your troops respect you.")
+					else
+						state:ModifyStat("Happiness", -8)
+						state:AddFeed("⚔️ Command was unhappy with 'risk averse' approach. Politics.")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_court_martial",
+		title = "Court Martial",
+		emoji = "⚖️",
+		text = "You're facing a military court. The charges could end your career or worse.",
+		category = "career_military",
+		weight = 8,
+		minAge = 20, maxAge = 60,
+		baseChance = 0.35,
+		cooldown = 10,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Fight the charges",
+				effects = { Smarts = 3 },
+				feedText = "Getting JAG counsel...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 50 then
+						state:ModifyStat("Happiness", 20)
+						state:AddFeed("⚖️ ACQUITTED! Name cleared! Can continue your career!")
+					elseif roll <= 80 then
+						state:ModifyStat("Happiness", -15)
+						state:AddFeed("⚖️ Reduced in rank. Career damaged but not over.")
+					else
+						state:ModifyStat("Happiness", -30)
+						state.CurrentJob = nil
+						state.Flags = state.Flags or {}
+						state.Flags.discharged = true
+						state:AddFeed("⚖️ Found guilty. Dishonorable discharge. Military career over.")
+					end
+				end,
+			},
+			{
+				text = "Accept a plea",
+				effects = { Happiness = -10 },
+				feedText = "Limiting the damage...",
+				onResolve = function(state)
+					state:ModifyStat("Happiness", -5)
+					state:AddFeed("⚖️ Accepted non-judicial punishment. Career continues, reputation damaged.")
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_retirement",
+		title = "Military Retirement",
+		emoji = "🎖️",
+		text = "After years of service, you're eligible for military retirement. Full benefits and pension await.",
+		category = "career_military",
+		weight = 10,
+		minAge = 38, maxAge = 65,
+		baseChance = 0.4,
+		cooldown = 10,
+		oneTime = true,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true, retired = true },
+		
+		choices = {
+			{
+				text = "Retire with full honors",
+				effects = { Happiness = 20 },
+				feedText = "Thank you for your service...",
+				onResolve = function(state)
+					local pension = math.random(40000, 80000)
+					state.Money = (state.Money or 0) + pension
+					state.Flags = state.Flags or {}
+					state.Flags.retired = true
+					state.Flags.military_retired = true
+					state.Flags.pension_amount = pension
+					state.CurrentJob = nil
+					state:AddFeed(string.format("🎖️ Retired with full military honors! Pension: $%d/year! Thank you for your service!", pension))
+				end,
+			},
+			{
+				text = "Stay in - not ready yet",
+				effects = { Happiness = 5 },
+				feedText = "The uniform is part of who you are...",
+			},
+		},
+	},
+	
+	{
+		id = "mil_ptsd",
+		title = "Coming Home",
+		emoji = "😔",
+		text = "The transition back to civilian life after deployment is harder than expected. The nightmares won't stop.",
+		category = "career_military",
+		weight = 12,
+		minAge = 20, maxAge = 60,
+		baseChance = 0.4,
+		cooldown = 4,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		requiresFlags = { combat_veteran = true },
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Seek help through VA",
+				effects = { Smarts = 3 },
+				feedText = "Reaching out for support...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 60 then
+						state:ModifyStat("Happiness", 12)
+						state:ModifyStat("Health", 5)
+						state.Flags = state.Flags or {}
+						state.Flags.getting_help = true
+						state:AddFeed("😔 VA counseling is helping. One day at a time. Getting better.")
+					else
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("😔 VA waitlist is months long. System is failing veterans.")
+					end
+				end,
+			},
+			{
+				text = "Talk to unit buddies",
+				effects = { Happiness = 5 },
+				feedText = "They understand...",
+				onResolve = function(state)
+					state:ModifyStat("Happiness", 8)
+					state:AddFeed("😔 Fellow vets get it. The brotherhood helps. Not alone.")
+				end,
+			},
+			{
+				text = "Push through alone",
+				effects = { Happiness = -10, Health = -5 },
+				feedText = "Soldiers don't ask for help...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 30 then
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("😔 Found your own coping mechanisms. Getting by.")
+					else
+						state:ModifyStat("Happiness", -15)
+						state.Flags = state.Flags or {}
+						state.Flags.struggling_vet = true
+						state:AddFeed("😔 It's getting worse. Need to ask for help eventually.")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- MASSIVE EXPANSION: MORE MILITARY EVENTS FOR VARIETY
+	-- User complaint: "EVERY LIFE IS THE SAME MY GODDDDDDD"
+	-- ══════════════════════════════════════════════════════════════════════════════
+	
+	{
+		id = "mil_fitness_test",
+		title = "Physical Fitness Test",
+		emoji = "💪",
+		text = "It's PT test day. You've been training but the standards are tough. Pushups, situps, and a two-mile run.",
+		category = "career_military",
+		weight = 16,
+		minAge = 18, maxAge = 50,
+		baseChance = 0.6,
+		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Give it everything - max score attempt",
+				effects = {},
+				feedText = "Pushing to the limit...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					local health = (state.Stats and state.Stats.Health) or 50
+					local bonus = health > 70 and 15 or 0
+					if roll + bonus <= 55 then
+						state:ModifyStat("Health", 8)
+						state:ModifyStat("Happiness", 10)
+						state.Flags = state.Flags or {}
+						state.Flags.pt_stud = true
+						state:AddFeed("💪 MAXED the PT test! Perfect scores across the board! Commanders noticed.")
+					elseif roll + bonus <= 85 then
+						state:ModifyStat("Health", 3)
+						state:AddFeed("💪 Passed! Solid score. Nothing exceptional but you're good to go.")
+					else
+						state:ModifyStat("Happiness", -10)
+						state:ModifyStat("Health", -3)
+						state:AddFeed("💪 Failed the run by 30 seconds. Remedial PT program for you.")
+					end
+				end,
+			},
+			{
+				text = "Pace yourself - just need to pass",
+				effects = { Health = 2 },
+				feedText = "Smart approach...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 80 then
+						state:ModifyStat("Happiness", 3)
+						state:AddFeed("💪 Passed comfortably. Not impressive but passing is passing.")
+					else
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("💪 Barely scraped by. Need to train harder next time.")
+					end
+				end,
+			},
+			{
+				text = "Claim minor injury - get medical waiver",
+				effects = {},
+				feedText = "Playing it safe...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 40 then
+						state:AddFeed("💪 Got a waiver. Have to test next cycle though.")
+					else
+						state:ModifyStat("Happiness", -8)
+						state.Flags = state.Flags or {}
+						state.Flags.suspected_malingerer = true
+						state:AddFeed("💪 Doc didn't buy it. Now you're flagged AND have to test. Bad move.")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_secret_clearance",
+		title = "Security Clearance Investigation",
+		emoji = "🔒",
+		text = "You've been selected for a position requiring Top Secret clearance. Investigators are digging into your entire life.",
+		category = "career_military",
+		weight = 14,
+		minAge = 19, maxAge = 55,
+		baseChance = 0.35,
+		cooldown = 5,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true, criminal_record = true },
+		
+		choices = {
+			{
+				text = "Be completely honest about everything",
+				effects = { Smarts = 2 },
+				feedText = "Full transparency...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 75 then
+						state:ModifyStat("Happiness", 15)
+						state.Money = (state.Money or 0) + 8000
+						state.Flags = state.Flags or {}
+						state.Flags.top_secret_clearance = true
+						state:AddFeed("🔒 Clearance GRANTED! Access to classified information. Career doors opening.")
+					else
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("🔒 Investigation ongoing. Some friends/family said weird stuff. Delayed.")
+					end
+				end,
+			},
+			{
+				text = "Hide that one thing from your past",
+				effects = {},
+				feedText = "They probably won't find out...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 30 then
+						state:ModifyStat("Happiness", 10)
+						state.Flags = state.Flags or {}
+						state.Flags.top_secret_clearance = true
+						state:AddFeed("🔒 Clearance granted! They didn't dig that deep. Lucky.")
+					else
+						state:ModifyStat("Happiness", -20)
+						state.Flags = state.Flags or {}
+						state.Flags.clearance_denied = true
+						state:AddFeed("🔒 DENIED. They found out you lied. Now you're flagged for dishonesty. Career damaged.")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_drill_sergeant",
+		title = "Drill Instructor Opportunity",
+		emoji = "🎖️",
+		text = "You've been offered the chance to become a drill instructor. It's prestigious but incredibly demanding.",
+		category = "career_military",
+		weight = 12,
+		minAge = 25, maxAge = 45,
+		baseChance = 0.3,
+		cooldown = 6,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Accept - shape the next generation",
+				effects = { Health = -5 },
+				feedText = "Time to make soldiers...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 65 then
+						state:ModifyStat("Happiness", 10)
+						state:ModifyStat("Smarts", 5)
+						state.Flags = state.Flags or {}
+						state.Flags.drill_instructor = true
+						state:AddFeed("🎖️ You're a natural! Tough but fair. Recruits respect you.")
+					else
+						state:ModifyStat("Happiness", -10)
+						state:ModifyStat("Health", -5)
+						state:AddFeed("🎖️ It's breaking you. 4am wake-ups, constant yelling. Requested transfer.")
+					end
+				end,
+			},
+			{
+				text = "Decline - stay operational",
+				effects = { Happiness = 3 },
+				feedText = "🎖️ Training command isn't for everyone. Back to regular duties.",
+			},
+		},
+	},
+	
+	{
+		id = "mil_special_forces_selection",
+		title = "Special Forces Assessment",
+		emoji = "⚔️",
+		text = "You've been tapped for Special Forces selection. The washout rate is 70%. This will be the hardest thing you've ever done.",
+		category = "career_military",
+		weight = 10,
+		minAge = 21, maxAge = 35,
+		baseChance = 0.25,
+		cooldown = 8,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true, wounded_in_action = true },
+		
+		choices = {
+			{
+				text = "Send it - I'm ready for this",
+				effects = { Health = -15 },
+				feedText = "Into the crucible...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					local health = (state.Stats and state.Stats.Health) or 50
+					local bonus = health > 80 and 15 or 0
+					if roll + bonus <= 35 then
+						state:ModifyStat("Happiness", 25)
+						state:ModifyStat("Health", 10)
+						state.Money = (state.Money or 0) + 25000
+						state.Flags = state.Flags or {}
+						state.Flags.special_forces = true
+						state.Flags.elite_soldier = true
+						state:AddFeed("⚔️ YOU MADE IT! One of the few. Green Beret/Ranger tab earned. Elite warrior status.")
+					elseif roll + bonus <= 70 then
+						state:ModifyStat("Happiness", -15)
+						state:ModifyStat("Health", -10)
+						state:AddFeed("⚔️ Washed out at week 3. Honorable release - this isn't failure. Most can't even try.")
+					else
+						state:ModifyStat("Health", -25)
+						state.Flags = state.Flags or {}
+						state.Flags.injured = true
+						state:AddFeed("⚔️ Training injury. Stress fractures in both legs. Medical discharge from selection.")
+					end
+				end,
+			},
+			{
+				text = "Not yet - need more preparation",
+				effects = { Smarts = 3 },
+				feedText = "⚔️ Smart call. You'll get another shot when you're truly ready.",
+			},
+		},
+	},
+	
+	{
+		id = "mil_friendly_fire_incident",
+		title = "Friendly Fire Incident",
+		emoji = "💥",
+		text = "During a night exercise, shots were fired and someone got hurt. The investigation is pointing fingers at your unit.",
+		category = "career_military",
+		weight = 8,
+		minAge = 18, maxAge = 50,
+		baseChance = 0.2,
+		cooldown = 6,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Take responsibility if it was my team",
+				effects = { Smarts = 3 },
+				feedText = "Officers own their mistakes...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 50 then
+						state:ModifyStat("Happiness", -10)
+						state:AddFeed("💥 Letter of reprimand but integrity noted. Command respects accountability.")
+					else
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("💥 Investigation cleared you. Your honesty was appreciated.")
+					end
+				end,
+			},
+			{
+				text = "Deflect blame to another unit",
+				effects = {},
+				feedText = "Self-preservation...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 40 then
+						state:AddFeed("💥 Someone else took the fall. You're in the clear. But you know the truth.")
+					else
+						state:ModifyStat("Happiness", -20)
+						state.Flags = state.Flags or {}
+						state.Flags.dishonorable_conduct = true
+						state:AddFeed("💥 Evidence surfaced. You lied AND threw someone under the bus. Career over.")
+					end
+				end,
+			},
+			{
+				text = "Cooperate fully with investigation",
+				effects = { Happiness = -5 },
+				feedText = "💥 Investigation ongoing. Stressful waiting game.",
+			},
+		},
+	},
+	
+	{
+		id = "mil_military_ball",
+		title = "Military Ball",
+		emoji = "🎩",
+		text = "The annual military ball is coming up. It's formal, full of traditions, and a chance to network with brass.",
+		category = "career_military",
+		weight = 14,
+		minAge = 18, maxAge = 60,
+		baseChance = 0.5,
+		cooldown = 3,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Attend in full dress uniform",
+				effects = { Happiness = 5 },
+				feedText = "Looking sharp...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 60 then
+						state:ModifyStat("Happiness", 10)
+						state:AddFeed("🎩 Great night! Met some important people. Traditions honored.")
+					else
+						state:ModifyStat("Happiness", 3)
+						state:AddFeed("🎩 Good time. Food was mediocre but the camaraderie was real.")
+					end
+				end,
+			},
+			{
+				text = "Bring a date to impress",
+				effects = {},
+				feedText = "Plus one time...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 50 then
+						state:ModifyStat("Happiness", 12)
+						state:AddFeed("🎩 Date was impressed! Power couple of the evening. Photos went viral.")
+					else
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("🎩 Date was bored by military talk. Awkward car ride home.")
+					end
+				end,
+			},
+			{
+				text = "Skip it - not into formal events",
+				effects = { Happiness = -3 },
+				feedText = "🎩 Skipped. CO noticed your absence. Might affect OER.",
+			},
+		},
+	},
+	
+	{
+		id = "mil_hazing_incident",
+		title = "Hazing Witness",
+		emoji = "⚠️",
+		text = "You witness senior members 'initiating' a new recruit. It's crossing lines. The recruit looks terrified.",
+		category = "career_military",
+		weight = 10,
+		minAge = 18, maxAge = 40,
+		baseChance = 0.3,
+		cooldown = 5,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Report it to command",
+				effects = { Smarts = 5 },
+				feedText = "Doing the right thing...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 60 then
+						state:ModifyStat("Happiness", 10)
+						state.Flags = state.Flags or {}
+						state.Flags.integrity_commendation = true
+						state:AddFeed("⚠️ Investigation launched. You're protected as a whistleblower. Respect earned.")
+					else
+						state:ModifyStat("Happiness", -10)
+						state.Flags = state.Flags or {}
+						state.Flags.unit_outcast = true
+						state:AddFeed("⚠️ Labeled a snitch. Unit icing you out. Did the right thing but paying the price.")
+					end
+				end,
+			},
+			{
+				text = "Intervene directly - stop it now",
+				effects = { Health = -3 },
+				feedText = "Stepping in...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 50 then
+						state:ModifyStat("Happiness", 8)
+						state:AddFeed("⚠️ They backed off. Recruit thanked you. Senior guys are mad but know they were wrong.")
+					else
+						state:ModifyStat("Happiness", -5)
+						state:ModifyStat("Health", -5)
+						state:AddFeed("⚠️ It escalated. Now you're in a fight. Everyone getting NJP (Non-Judicial Punishment).")
+					end
+				end,
+			},
+			{
+				text = "Stay quiet - not your business",
+				effects = { Happiness = -10 },
+				feedText = "⚠️ You did nothing. The guilt is eating at you. That recruit's eyes haunt you.",
+			},
+		},
+	},
+	
+	{
+		-- CRITICAL FIX: Renamed from "mil_promotion_board" to avoid duplicate ID
+		id = "mil_promotion_review",
+		title = "Promotion Board",
+		emoji = "⭐",
+		text = "You're up for promotion! The board will review your record and interview you. Big day.",
+		category = "career_military",
+		weight = 15,
+		minAge = 20, maxAge = 55,
+		baseChance = 0.45,
+		cooldown = 3,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true, dishonorable_conduct = true },
+		
+		choices = {
+			{
+				text = "Prepare extensively - know everything",
+				effects = { Smarts = 3 },
+				feedText = "Studying hard...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 70 then
+						state:ModifyStat("Happiness", 15)
+						state.Money = (state.Money or 0) + 5000
+						state.Flags = state.Flags or {}
+						state.Flags.promoted = true
+						state:AddFeed("⭐ PROMOTED! New rank, new responsibilities, better pay. Hard work paid off!")
+					else
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("⭐ Passed over this time. 'Consider again next cycle.' Frustrating but keep going.")
+					end
+				end,
+			},
+			{
+				text = "Wing it - experience speaks for itself",
+				effects = {},
+				feedText = "Confidence time...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 45 then
+						state:ModifyStat("Happiness", 12)
+						state.Money = (state.Money or 0) + 5000
+						state.Flags = state.Flags or {}
+						state.Flags.promoted = true
+						state:AddFeed("⭐ Promoted! Natural leadership came through. Didn't need to study!")
+					else
+						state:ModifyStat("Happiness", -10)
+						state:AddFeed("⭐ Board noted gaps in knowledge. Should have prepared. Not this time.")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_dangerous_mission",
+		title = "High-Risk Mission",
+		emoji = "🎯",
+		text = "A high-value target has been located. Your unit is tasked with the raid. Intel says heavy resistance expected.",
+		category = "career_military",
+		weight = 10,
+		minAge = 20, maxAge = 45,
+		baseChance = 0.25,
+		cooldown = 5,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Lead from the front",
+				effects = { Health = -10 },
+				feedText = "First one through the door...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 50 then
+						state:ModifyStat("Happiness", 20)
+						state.Money = (state.Money or 0) + 15000
+						state.Flags = state.Flags or {}
+						state.Flags.decorated_hero = true
+						state:AddFeed("🎯 Mission success! HVT captured. You're getting a commendation medal!")
+					elseif roll <= 80 then
+						state:ModifyStat("Health", -15)
+						state:ModifyStat("Happiness", 5)
+						state.Flags = state.Flags or {}
+						state.Flags.wounded_in_action = true
+						state:AddFeed("🎯 Mission complete but you took shrapnel. Purple Heart incoming.")
+					else
+						state:ModifyStat("Health", -30)
+						state:ModifyStat("Happiness", -20)
+						state.Flags = state.Flags or {}
+						state.Flags.severely_wounded = true
+						state:AddFeed("🎯 Ambush. Lost teammates. You barely made it out. Medevac.")
+					end
+				end,
+			},
+			{
+				text = "Support from a tactical position",
+				effects = {},
+				feedText = "Providing cover...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 75 then
+						state:ModifyStat("Happiness", 10)
+						state:AddFeed("🎯 Mission accomplished. Good support work. Team came back safe.")
+					else
+						state:ModifyStat("Happiness", -10)
+						state:AddFeed("🎯 Mission failed. Target escaped. Debrief is going to be rough.")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_family_separation",
+		title = "Extended Deployment",
+		emoji = "✈️",
+		text = "New orders: 12-month deployment. Your family is devastated. Kids are crying. Spouse is struggling to cope.",
+		category = "career_military",
+		weight = 12,
+		minAge = 22, maxAge = 50,
+		baseChance = 0.4,
+		cooldown = 4,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		requiresFlags = { has_partner = true },
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Mission first - family understands",
+				effects = { Happiness = -10 },
+				feedText = "Duty calls...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 60 then
+						state:ModifyStat("Happiness", 5)
+						state.Money = (state.Money or 0) + 20000
+						state:AddFeed("✈️ Deployment complete. Family stayed strong. Reunion was emotional.")
+					else
+						state:ModifyStat("Happiness", -15)
+						state.Flags = state.Flags or {}
+						state.Flags.marriage_strained = true
+						state:AddFeed("✈️ Came home to a cold house. Spouse is distant. Kids barely know you.")
+					end
+				end,
+			},
+			{
+				text = "Request reassignment - need to be closer",
+				effects = {},
+				feedText = "Trying to stay home...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 30 then
+						state:ModifyStat("Happiness", 8)
+						state:AddFeed("✈️ Request approved! Reassigned to nearby base. Family is relieved.")
+					else
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("✈️ Request denied. Needs of the service. Pack your bags.")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_honor_guard",
+		title = "Honor Guard Detail",
+		emoji = "🎖️",
+		text = "You've been selected for funeral honor guard duty. You'll be folding flags and presenting them to grieving families.",
+		category = "career_military",
+		weight = 12,
+		minAge = 19, maxAge = 45,
+		baseChance = 0.35,
+		cooldown = 4,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Accept with honor",
+				effects = { Happiness = -5 },
+				feedText = "Bearing witness...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					state:ModifyStat("Smarts", 3)
+					if roll <= 70 then
+						state:ModifyStat("Happiness", 8)
+						state:AddFeed("🎖️ Heavy duty but meaningful. A widow thanked you for your dignity. Never forget these moments.")
+					else
+						state:ModifyStat("Happiness", -10)
+						state:AddFeed("🎖️ It's taking a toll. So much death. Need to talk to chaplain.")
+					end
+				end,
+			},
+			{
+				text = "Request different assignment",
+				effects = {},
+				feedText = "🎖️ Declined. Someone else will carry the duty.",
+			},
+		},
+	},
+	
+	{
+		id = "mil_base_lockdown",
+		title = "Base Emergency",
+		emoji = "🚨",
+		text = "Base is on lockdown! Active threat reported. You're ordered to shelter in place but hear gunshots nearby.",
+		category = "career_military",
+		weight = 8,
+		minAge = 18, maxAge = 55,
+		baseChance = 0.2,
+		cooldown = 6,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Grab weapon and respond",
+				effects = { Health = -5 },
+				feedText = "Running toward danger...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 40 then
+						state:ModifyStat("Happiness", 20)
+						state.Flags = state.Flags or {}
+						state.Flags.hero_commendation = true
+						state:AddFeed("🚨 You helped neutralize the threat! Lives saved. Hero of the day.")
+					elseif roll <= 80 then
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("🚨 Arrived as MPs secured the situation. All clear. Heart still pounding.")
+					else
+						state:ModifyStat("Health", -15)
+						state:AddFeed("🚨 Caught in crossfire. Wounded but ok. Could have been worse.")
+					end
+				end,
+			},
+			{
+				text = "Follow orders - shelter in place",
+				effects = { Happiness = -3 },
+				feedText = "🚨 Waited anxiously. All clear given after 2 hours. False alarm, thankfully.",
+			},
+			{
+				text = "Help evacuate others nearby",
+				effects = { Smarts = 3 },
+				feedText = "🚨 Got people to safety. Smart, measured response. Noted in report.",
+			},
+		},
+	},
+	
+	{
+		id = "mil_veteran_mentor",
+		title = "Mentoring a Rookie",
+		emoji = "🤝",
+		text = "A fresh-out-of-boot-camp soldier has been assigned to you for mentorship. They're nervous and making mistakes.",
+		category = "career_military",
+		weight = 14,
+		minAge = 22, maxAge = 50,
+		baseChance = 0.45,
+		cooldown = 3,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Be tough - build resilience",
+				effects = {},
+				feedText = "Hard love approach...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 55 then
+						state:ModifyStat("Happiness", 8)
+						state:ModifyStat("Smarts", 3)
+						state:AddFeed("🤝 The recruit toughened up! Now one of your best. They thank you later.")
+					else
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("🤝 Too hard. Recruit requested transfer. Feel bad about it.")
+					end
+				end,
+			},
+			{
+				text = "Be patient - everyone starts somewhere",
+				effects = { Happiness = 3, Smarts = 2 },
+				feedText = "🤝 Good mentorship style. Recruit is improving steadily. Building trust.",
+			},
+			{
+				text = "Let them figure it out themselves",
+				effects = {},
+				feedText = "Sink or swim...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 40 then
+						state:AddFeed("🤝 Recruit became self-sufficient. Independent soldier. Maybe your style worked.")
+					else
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("🤝 Recruit failed and blamed you for lack of guidance. Fair point.")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: MORE MILITARY EVENTS FOR VARIETY
+	-- User feedback: "FIX MILITARY TO ACTUALLY ENLIST YOU ETC"
+	-- Adding recruitment and enlistment events
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	{
+		id = "mil_recruitment_opportunity",
+		title = "Military Recruiter Approaches",
+		emoji = "🪖",
+		text = "A military recruiter approaches you. They say you'd make a great soldier. Benefits include college tuition, healthcare, and a signing bonus.",
+		category = "career_military",
+		weight = 25, -- High weight for discovery
+		minAge = 17, maxAge = 26,
+		baseChance = 0.5,
+		cooldown = 6,
+		oneTime = true,
+		blockedByFlags = { military_experience = true, enlisted = true, in_prison = true },
+		requiresStats = { Health = 40 },
+		choices = {
+			{
+				text = "🪖 Enlist in the Army!",
+				effects = { Happiness = 10, Health = 5 },
+				feedText = "Signing up for service...",
+				onResolve = function(state)
+					-- CRITICAL FIX: Use realistic rank system
+					local initialRank = setInitialEnlistedRank(state, "Army")
+					state.CurrentJob = {
+						id = "army_enlisted",
+						name = initialRank.rank,
+						title = initialRank.rank .. " (" .. initialRank.grade .. ")",
+						company = "US Army",
+						salary = initialRank.salary,
+						category = "military",
+						emoji = initialRank.emoji,
+					}
+					state.Flags = state.Flags or {}
+					state.Flags.military_experience = true
+					state.Flags.enlisted = true
+					state.Flags.combat_training = true
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					state.Money = (state.Money or 0) + 10000 -- Signing bonus
+					if state.AddFeed then 
+						state:AddFeed(string.format("🪖 Enlisted as %s (%s)! Boot camp ahead. $10,000 signing bonus! Hooah!", 
+							initialRank.rank, initialRank.grade)) 
+					end
+				end,
+			},
+			{
+				text = "🎖️ Join the Marines!",
+				effects = { Happiness = 8, Health = 8 },
+				feedText = "The few, the proud...",
+				onResolve = function(state)
+					-- CRITICAL FIX: Use realistic rank system
+					local initialRank = setInitialEnlistedRank(state, "Marines")
+					state.CurrentJob = {
+						id = "marines_enlisted",
+						name = initialRank.rank,
+						title = initialRank.rank .. " (" .. initialRank.grade .. ")",
+						company = "US Marine Corps",
+						salary = initialRank.salary,
+						category = "military",
+						emoji = initialRank.emoji,
+					}
+					state.Flags = state.Flags or {}
+					state.Flags.military_experience = true
+					state.Flags.enlisted = true
+					state.Flags.marine = true
+					state.Flags.combat_training = true
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					state.Money = (state.Money or 0) + 8000
+					if state.AddFeed then 
+						state:AddFeed(string.format("🎖️ Enlisted as %s (%s)! Toughest boot camp ahead. Semper Fi!", 
+							initialRank.rank, initialRank.grade)) 
+					end
+				end,
+			},
+			{
+				text = "⚓ Join the Navy!",
+				effects = { Happiness = 10, Smarts = 2 },
+				feedText = "Setting sail...",
+				onResolve = function(state)
+					-- CRITICAL FIX: Use realistic rank system
+					local initialRank = setInitialEnlistedRank(state, "Navy")
+					state.CurrentJob = {
+						id = "navy_enlisted",
+						name = initialRank.rank,
+						title = initialRank.rank .. " (" .. initialRank.grade .. ")",
+						company = "US Navy",
+						salary = initialRank.salary,
+						category = "military",
+						emoji = initialRank.emoji,
+					}
+					state.Flags = state.Flags or {}
+					state.Flags.military_experience = true
+					state.Flags.enlisted = true
+					state.Flags.navy = true
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					state.Money = (state.Money or 0) + 12000
+					if state.AddFeed then 
+						state:AddFeed(string.format("⚓ Enlisted as %s (%s)! See the world from the deck of a ship!", 
+							initialRank.rank, initialRank.grade)) 
+					end
+				end,
+			},
+			{
+				text = "✈️ Join the Air Force!",
+				effects = { Happiness = 12, Smarts = 3 },
+				feedText = "Taking to the skies...",
+				onResolve = function(state)
+					-- CRITICAL FIX: Use realistic rank system
+					local initialRank = setInitialEnlistedRank(state, "Air Force")
+					state.CurrentJob = {
+						id = "airforce_enlisted",
+						name = initialRank.rank,
+						title = initialRank.rank .. " (" .. initialRank.grade .. ")",
+						company = "US Air Force",
+						salary = initialRank.salary,
+						category = "military",
+						emoji = initialRank.emoji,
+					}
+					state.Flags = state.Flags or {}
+					state.Flags.military_experience = true
+					state.Flags.enlisted = true
+					state.Flags.air_force = true
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					state.Money = (state.Money or 0) + 15000
+					if state.AddFeed then 
+						state:AddFeed(string.format("✈️ Enlisted as %s (%s)! Best facilities and tech in the military!", 
+							initialRank.rank, initialRank.grade)) 
+					end
+				end,
+			},
+			{
+				text = "Not interested - civilian life for me",
+				effects = { Happiness = 2 },
+				feedText = "Declined the recruiter. Not everyone is cut out for military life.",
+			},
+		},
+	},
+
+	{
+		id = "mil_boot_camp",
+		title = "Boot Camp",
+		emoji = "💪",
+		text = "Boot camp is brutal! Drill sergeants screaming, early mornings, physical training until you drop. Are you going to make it?",
+		category = "career_military",
+		weight = 20,
+		minAge = 17, maxAge = 35,
+		baseChance = 0.6,
+		cooldown = 0, -- One-time immediately after enlisting
+		oneTime = true,
+		requiresFlags = { enlisted = true },
+		blockedByFlags = { boot_camp_complete = true, in_prison = true },
+		choices = {
+			{
+				text = "Push through - I can do this!",
+				effects = { Health = 10 },
+				feedText = "Grinding through the pain...",
+				onResolve = function(state)
+					local health = (state.Stats and state.Stats.Health) or 50
+					local roll = math.random(1, 100)
+					local healthBonus = math.floor(health / 10)
+					
+					if roll + healthBonus <= 85 then
+						state:ModifyStat("Happiness", 15)
+						state:ModifyStat("Health", 10)
+						state.Flags = state.Flags or {}
+						state.Flags.boot_camp_complete = true
+						state.Flags.soldier = true
+						if state.AddFeed then state:AddFeed("💪 BOOT CAMP COMPLETE! You're a soldier now! The pride is overwhelming!") end
+					else
+						state:ModifyStat("Happiness", -10)
+						state:ModifyStat("Health", -5)
+						state.Flags = state.Flags or {}
+						state.Flags.boot_camp_struggle = true
+						if state.AddFeed then state:AddFeed("💪 Struggled but got recycled. Extra weeks of training. Eventually made it.") end
+					end
+				end,
+			},
+			{
+				text = "Quit - this isn't for me",
+				effects = { Happiness = -15 },
+				feedText = "Dropping out...",
+				onResolve = function(state)
+					state.CurrentJob = nil
+					state.Flags = state.Flags or {}
+					state.Flags.military_washout = true
+					state.Flags.enlisted = nil
+					state.Flags.military_experience = nil
+					if state.AddFeed then state:AddFeed("💪 Couldn't handle it. Entry-level separation. Back to civilian life with regret.") end
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: REALISTIC ENLISTED PROMOTION EVENT
+	-- Uses authentic military rank progression system
+	-- User request: "can you add realistic military ranks if possible?"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mil_enlisted_promotion",
+		title = "Promotion Board",
+		emoji = "⬆️",
+		text = function(state)
+			local nextRank = getNextRank(state)
+			local currentRank = (state.Flags and state.Flags.military_rank) or "your current rank"
+			if nextRank then
+				return string.format("You're up for promotion from %s to %s (%s)! Time to appear before the promotion board.", 
+					currentRank, nextRank.rank, nextRank.grade)
+			else
+				return "You're being considered for promotion. The board will evaluate your record."
+			end
+		end,
+		category = "career_military",
+		weight = 18,
+		minAge = 19, maxAge = 55,
+		baseChance = 0.45,
+		cooldown = 3, -- Can promote frequently through lower ranks
+		requiresJob = true,
+		eligibility = function(state)
+			if not hasMilitaryJob(state) then return false end
+			if state.Flags and state.Flags.is_officer then return false end -- Officers have separate promotion track
+			-- Check if there's a rank to promote to
+			local nextRank = getNextRank(state)
+			return nextRank ~= nil
+		end,
+		blockedByFlags = { in_prison = true, is_officer = true },
+		requiresFlags = { boot_camp_complete = true },
+		choices = {
+			{
+				text = "Present myself to the board",
+				effects = { Smarts = 2 },
+				feedText = "Standing at attention before the board...",
+				onResolve = function(state)
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					local performance = (state.CareerInfo and state.CareerInfo.performance) or 60
+					local roll = math.random(1, 100)
+					local bonus = smarts/4 + performance/4
+					
+					-- Higher ranks are harder to achieve
+					local currentIndex = getCurrentRankIndex(state)
+					local difficultyPenalty = currentIndex * 5  -- Gets harder each rank
+					
+					if roll + bonus - difficultyPenalty >= 50 then
+						local newRank, promoted = promoteToNextRank(state)
+						if promoted and newRank then
+							state:ModifyStat("Happiness", 20)
+							state.Money = (state.Money or 0) + math.random(2000, 5000) -- Promotion bonus
+							
+							-- Set NCO flag for E-5 and above
+							if newRank.grade:find("E%-[5-9]") then
+								state.Flags.nco = true
+							end
+							
+							if state.AddFeed then 
+								state:AddFeed(string.format("⬆️ PROMOTED TO %s (%s)! New rank, new pay grade, new responsibilities!", 
+									newRank.rank:upper(), newRank.grade)) 
+							end
+						end
+					else
+						state:ModifyStat("Happiness", -5)
+						if state.AddFeed then 
+							state:AddFeed("⬆️ Passed over for promotion this time. 'Continue developing your skills.'") 
+						end
+					end
+				end,
+			},
+			{
+				text = "Request more time before promotion",
+				effects = { Happiness = 2 },
+				feedText = "⬆️ Deferred for now. The opportunity will come again.",
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: REALISTIC OFFICER COMMISSION EVENT
+	-- Uses authentic military rank progression system
+	-- User request: "can you add realistic military ranks if possible?"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mil_officer_commission",
+		title = "Officer Candidate School",
+		emoji = "🎖️",
+		text = function(state)
+			local branch = (state.Flags and state.Flags.military_branch) or "Army"
+			local officerRanks = getRankTable(branch, true)
+			local firstOfficerRank = officerRanks[1]
+			return string.format("With your education and service record, you qualify for Officer Candidate School. Complete OCS and you'll be commissioned as a %s (%s).", 
+				firstOfficerRank.rank, firstOfficerRank.grade)
+		end,
+		category = "career_military",
+		weight = 10,
+		minAge = 22, maxAge = 35,
+		baseChance = 0.3,
+		cooldown = 15,
+		oneTime = true,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		requiresFlags = { boot_camp_complete = true },
+		blockedByFlags = { in_prison = true, is_officer = true },
+		requiresStats = { Smarts = 60 },
+		choices = {
+			{
+				text = "Apply for OCS!",
+				effects = { Smarts = 5 },
+				feedText = "Going for a commission...",
+				onResolve = function(state)
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					local roll = math.random(1, 100)
+					
+					if roll <= 60 + (smarts - 50)/2 then
+						-- CRITICAL FIX: Use realistic rank system for officers
+						local branch = (state.Flags and state.Flags.military_branch) or "Army"
+						local initialRank = setInitialOfficerRank(state, branch)
+						
+						state.CurrentJob = {
+							id = branch:lower():gsub(" ", "_") .. "_officer",
+							name = initialRank.rank,
+							title = initialRank.rank .. " (" .. initialRank.grade .. ")",
+							company = state.CurrentJob and state.CurrentJob.company or ("US " .. branch),
+							salary = initialRank.salary,
+							category = "military",
+							emoji = initialRank.emoji,
+						}
+						state.Flags = state.Flags or {}
+						state.Flags.is_officer = true
+						state.Flags.commissioned = true
+						state.Flags.military_officer = true
+						state:ModifyStat("Happiness", 20)
+						if state.AddFeed then 
+							state:AddFeed(string.format("🎖️ COMMISSIONED AS %s (%s)! Lead with honor!", 
+								initialRank.rank:upper(), initialRank.grade)) 
+						end
+					else
+						state:ModifyStat("Happiness", -8)
+						if state.AddFeed then state:AddFeed("🎖️ Washed out of OCS. Returned to enlisted ranks. It happens.") end
+					end
+				end,
+			},
+			{
+				text = "Stay enlisted - happy where I am",
+				effects = { Happiness = 3 },
+				feedText = "NCOs are the backbone of the military anyway.",
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: REALISTIC OFFICER PROMOTION EVENT
+	-- Allows officers to advance through authentic rank structure
+	-- User request: "can you add realistic military ranks if possible?"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mil_officer_promotion",
+		title = "Officer Promotion Board",
+		emoji = "⭐",
+		text = function(state)
+			local nextRank = getNextRank(state)
+			local currentRank = (state.Flags and state.Flags.military_rank) or "your current rank"
+			if nextRank then
+				return string.format("You've been selected for promotion consideration from %s to %s (%s). The selection board will review your record.", 
+					currentRank, nextRank.rank, nextRank.grade)
+			else
+				return "You're being considered for promotion to a higher command."
+			end
+		end,
+		category = "career_military",
+		weight = 12,
+		minAge = 25, maxAge = 60,
+		baseChance = 0.35,
+		cooldown = 4,
+		requiresJob = true,
+		eligibility = function(state)
+			if not hasMilitaryJob(state) then return false end
+			if not (state.Flags and state.Flags.is_officer) then return false end
+			-- Check if there's a rank to promote to
+			local nextRank = getNextRank(state)
+			return nextRank ~= nil
+		end,
+		blockedByFlags = { in_prison = true },
+		requiresFlags = { is_officer = true },
+		choices = {
+			{
+				text = "Appear before the selection board",
+				effects = { Smarts = 2 },
+				feedText = "Your record is under review...",
+				onResolve = function(state)
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					local performance = (state.CareerInfo and state.CareerInfo.performance) or 60
+					local roll = math.random(1, 100)
+					local bonus = smarts/3 + performance/3
+					
+					-- Higher officer ranks are MUCH harder to achieve
+					local currentIndex = getCurrentRankIndex(state)
+					local difficultyPenalty = currentIndex * 8  -- Officers face steeper competition
+					
+					-- Special bonuses for combat decorations
+					if state.Flags and state.Flags.war_hero then bonus = bonus + 15 end
+					if state.Flags and state.Flags.combat_veteran then bonus = bonus + 5 end
+					if state.Flags and state.Flags.medal_of_honor then bonus = bonus + 25 end
+					
+					if roll + bonus - difficultyPenalty >= 55 then
+						local newRank, promoted = promoteToNextRank(state)
+						if promoted and newRank then
+							state:ModifyStat("Happiness", 25)
+							state.Money = (state.Money or 0) + math.random(5000, 15000) -- Officer promotion bonus
+							
+							-- Special titles for flag officers (O-7+)
+							if newRank.grade:find("O%-[7-9]") or newRank.grade == "O-10" then
+								state.Flags.flag_officer = true
+								state.Flags.general = true
+								state.Fame = math.min(100, (state.Fame or 0) + 20)
+							end
+							
+							if state.AddFeed then 
+								if newRank.grade:find("O%-[7-9]") or newRank.grade == "O-10" then
+									state:AddFeed(string.format("⭐ PROMOTED TO %s (%s)! You've reached GENERAL OFFICER rank! A rare achievement!", 
+										newRank.rank:upper(), newRank.grade))
+								else
+									state:AddFeed(string.format("⭐ PROMOTED TO %s (%s)! Increased responsibility and leadership!", 
+										newRank.rank:upper(), newRank.grade)) 
+								end
+							end
+						end
+					else
+						state:ModifyStat("Happiness", -8)
+						if state.AddFeed then 
+							state:AddFeed("⭐ Not selected for promotion. Competition at this level is fierce.") 
+						end
+					end
+				end,
+			},
+			{
+				text = "Withdraw from consideration",
+				effects = { Happiness = 3 },
+				feedText = "⭐ Sometimes staying where you are is the right choice.",
+			},
+		},
+	},
+
+	{
+		id = "mil_special_forces_tryout",
+		title = "Special Forces Selection",
+		emoji = "🔱",
+		text = "You've been invited to try out for Special Forces. It's the most grueling training in the military. Most don't make it.",
+		category = "career_military",
+		weight = 6,
+		minAge = 21, maxAge = 35,
+		baseChance = 0.25,
+		cooldown = 20,
+		oneTime = true,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		requiresFlags = { boot_camp_complete = true, combat_veteran = true },
+		blockedByFlags = { in_prison = true, special_forces = true },
+		requiresStats = { Health = 75, Smarts = 55 },
+		choices = {
+			{
+				text = "Try out for Special Forces!",
+				effects = { Health = -10 },
+				feedText = "The most brutal selection in the world...",
+				onResolve = function(state)
+					local health = (state.Stats and state.Stats.Health) or 50
+					local roll = math.random(1, 100)
+					
+					if roll <= 25 + (health - 50)/2 then
+						state.CurrentJob = {
+							id = "special_forces",
+							name = "Special Forces Operator",
+							company = "US Special Operations Command",
+							salary = 120000,
+							category = "military",
+						}
+						state.Flags = state.Flags or {}
+						state.Flags.special_forces = true
+						state.Flags.elite_soldier = true
+						state:ModifyStat("Happiness", 25)
+						state:ModifyStat("Health", 15)
+						if state.AddFeed then state:AddFeed("🔱 SPECIAL FORCES! One of the elite! The green beret is yours!") end
+					else
+						state:ModifyStat("Happiness", -15)
+						state:ModifyStat("Health", -10)
+						if state.AddFeed then state:AddFeed("🔱 Didn't make selection. Sent back to regular unit. The toughest fail rate in the world.") end
+					end
+				end,
+			},
+			{
+				text = "I'm not ready for that",
+				effects = { Happiness = 2 },
+				feedText = "Wise to know your limits.",
+			},
+		},
+	},
+
+	{
+		id = "mil_discharge_honorable",
+		title = "End of Service",
+		emoji = "🏠",
+		text = "Your enlistment is up. You can re-enlist or take an honorable discharge and return to civilian life.",
+		category = "career_military",
+		weight = 10,
+		minAge = 22, maxAge = 60,
+		baseChance = 0.35,
+		cooldown = 10,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true },
+		choices = {
+			{
+				text = "Re-enlist - military is my life",
+				effects = { Happiness = 8 },
+				feedText = "Signing up for another tour...",
+				onResolve = function(state)
+					state.Money = (state.Money or 0) + 15000 -- Re-enlistment bonus
+					state.Flags = state.Flags or {}
+					state.Flags.career_soldier = true
+					if state.AddFeed then state:AddFeed("🪖 Re-enlisted! $15,000 bonus! Making a career of service.") end
+				end,
+			},
+			{
+				text = "Honorable discharge - time for civilian life",
+				effects = { Happiness = 5 },
+				feedText = "Transitioning out...",
+				onResolve = function(state)
+					state.CurrentJob = nil
+					state.Flags = state.Flags or {}
+					state.Flags.veteran = true
+					state.Flags.honorable_discharge = true
+					state.Flags.gi_bill = true -- Educational benefits
+					if state.AddFeed then state:AddFeed("🏠 Honorable discharge! Thank you for your service. GI Bill available for college!") end
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- EXPANDED WAR AND COMBAT EVENTS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mil_war_declaration",
+		title = "🚨 WAR DECLARED!",
+		emoji = "🚨",
+		text = "The nation has declared war! All military personnel are being mobilized. This is not a drill - you're going to war.",
+		category = "career_military",
+		weight = 8,
+		minAge = 18, maxAge = 50,
+		baseChance = 0.15,
+		cooldown = 10,
+		oneTime = true,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true, at_war = true },
+		
+		choices = {
+			{
+				text = "🇺🇸 I'm ready to serve my country!",
+				effects = { Happiness = 10 },
+				feedText = "Deploying to the warzone...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.at_war = true
+					state.Flags.wartime_service = true
+					state.Fame = math.min(100, (state.Fame or 0) + 10)
+					state:ModifyStat("Happiness", 15)
+					state:AddFeed("🚨 WAR! Mobilized and deploying. History is being made. You're part of it.")
+				end,
+			},
+			{
+				text = "I'm scared but I'll do my duty",
+				effects = { Happiness = -5 },
+				feedText = "Shipping out despite the fear...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.at_war = true
+					state.Flags.wartime_service = true
+					state:ModifyStat("Happiness", -10)
+					state:AddFeed("🚨 War is terrifying. But you're going anyway. That's courage.")
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_major_battle",
+		title = "⚔️ MAJOR BATTLE!",
+		emoji = "⚔️",
+		text = "You're part of a major military operation! Thousands of troops, air support, the works. This is what you trained for.",
+		category = "career_military",
+		weight = 12,
+		minAge = 18, maxAge = 50,
+		baseChance = 0.35,
+		cooldown = 3,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		requiresFlags = { at_war = true },
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "🔥 Lead the charge!",
+				effects = { Health = -10 },
+				feedText = "CHARGE!",
+				triggerMinigame = "mash",
+				minigameOptions = { difficulty = "hard" },
+				onResolve = function(state, minigameResult)
+					state.Flags = state.Flags or {}
+					local roll = math.random(1, 100)
+					local bonus = (minigameResult and minigameResult.success) and 30 or 0
+					if state.Flags.special_forces then bonus = bonus + 20 end
+					
+					if roll + bonus >= 50 then
+						-- Victory!
+						state.Flags.war_hero = true
+						state.Flags.battle_victories = (state.Flags.battle_victories or 0) + 1
+						state.Fame = math.min(100, (state.Fame or 0) + 25)
+						state.Money = (state.Money or 0) + math.random(20000, 50000)
+						state:ModifyStat("Happiness", 30)
+						
+						if state.Flags.battle_victories >= 3 then
+							state.Flags.legendary_soldier = true
+							state:AddFeed("⚔️ VICTORY! Another battle won! You're becoming a LEGEND on the battlefield!")
+						else
+							state:AddFeed("⚔️ VICTORY! Your leadership turned the tide! Medal of valor incoming!")
+						end
+					elseif roll + bonus >= 25 then
+						-- Wounded but survived
+						state.Flags.wounded_in_action = true
+						state:ModifyStat("Health", -20)
+						state:ModifyStat("Happiness", -15)
+						state:AddFeed("⚔️ Battle was brutal. You took a hit but survived. Purple Heart.")
+					elseif roll + bonus >= 8 then
+						-- Seriously wounded
+						state.Flags.severely_wounded = true
+						state:ModifyStat("Health", -35)
+						state:ModifyStat("Happiness", -25)
+						state:AddFeed("⚔️ Critically wounded. Medevac'd out. Long recovery ahead...")
+					else
+						-- KILLED IN ACTION - Only happens with very bad rolls!
+						state.Flags = state.Flags or {}
+						state.Flags.killed_in_action = true
+						state.Flags.combat_veteran = true
+						state.Flags.veteran = true
+						state.Flags.dead = true
+						state.Stats = state.Stats or {}
+						state.Stats.Health = 0
+						state.Health = 0
+						state.IsDead = true -- CRITICAL FIX: Set IsDead for consistency
+						state.DeathReason = "⚔️ Killed in Action serving their country. A true hero. 🇺🇸"
+						state:AddFeed("⚔️ KILLED IN ACTION. Died a hero on the battlefield. Your sacrifice will never be forgotten.")
+					end
+				end,
+			},
+			{
+				text = "📍 Provide tactical support",
+				effects = { Health = -3 },
+				feedText = "Supporting the operation...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local roll = math.random(1, 100)
+					
+					if roll <= 70 then
+						state.Flags.tactical_experience = true
+						state.Money = (state.Money or 0) + math.random(10000, 25000)
+						state:ModifyStat("Happiness", 15)
+						state:AddFeed("⚔️ Operation successful! Your support was crucial. Combat pay bonus!")
+					else
+						state:ModifyStat("Health", -10)
+						state:ModifyStat("Happiness", -8)
+						state:AddFeed("⚔️ Took some fire. Minor injuries. Could've been worse.")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_save_comrade",
+		title = "🩸 SOLDIER DOWN!",
+		emoji = "🩸",
+		text = "Your squadmate is wounded and pinned down under enemy fire! They need extraction NOW or they'll die!",
+		category = "career_military",
+		weight = 14,
+		minAge = 18, maxAge = 50,
+		baseChance = 0.40,
+		cooldown = 4,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		requiresFlags = { deployed = true },
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "🏃 Run out and save them!",
+				effects = { Health = -15 },
+				feedText = "COVERING FIRE!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local roll = math.random(1, 100)
+					
+					if roll <= 55 then
+						-- Saved them!
+						state.Flags.saved_comrade = true
+						state.Flags.hero = true
+						state.Fame = math.min(100, (state.Fame or 0) + 15)
+						state:ModifyStat("Happiness", 25)
+						state:AddFeed("🩸 YOU SAVED THEM! Dragged your squadmate to safety under fire! HERO!")
+					elseif roll <= 80 then
+						-- Saved but got wounded
+						state.Flags.saved_comrade = true
+						state.Flags.wounded_in_action = true
+						state:ModifyStat("Health", -20)
+						state:ModifyStat("Happiness", 10)
+						state:AddFeed("🩸 Saved your friend but took rounds doing it. Worth it. Both alive.")
+					elseif roll <= 95 then
+						-- Both wounded
+						state.Flags.wounded_in_action = true
+						state:ModifyStat("Health", -25)
+						state:ModifyStat("Happiness", -20)
+						state:AddFeed("🩸 You tried. Both of you got hit. Medevac'd out together. At least they lived.")
+					else
+						-- KILLED saving a comrade - ultimate sacrifice
+						state.Flags = state.Flags or {}
+						state.Flags.killed_in_action = true
+						state.Flags.died_saving_comrade = true
+						state.Flags.combat_veteran = true
+						state.Flags.veteran = true
+						state.Flags.hero = true
+						state.Flags.dead = true
+						state.Stats = state.Stats or {}
+						state.Stats.Health = 0
+						state.Health = 0
+						state.IsDead = true -- CRITICAL FIX: Set IsDead for consistency
+						state.Fame = 100
+						state.DeathReason = "🩸 Killed in Action while saving a fellow soldier. Died a true hero. 🇺🇸"
+						state:AddFeed("🩸 You gave your life to save your squadmate. They'll never forget your sacrifice.")
+					end
+				end,
+			},
+			{
+				text = "📻 Call for medic and cover fire",
+				effects = { Happiness = -5 },
+				feedText = "MEDIC! We need support!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local roll = math.random(1, 100)
+					
+					if roll <= 50 then
+						state:ModifyStat("Happiness", 10)
+						state:AddFeed("📻 Medics extracted them in time! Good call on the radio!")
+					else
+						state:ModifyStat("Happiness", -20)
+						state.Flags.lost_comrade = true
+						state:AddFeed("📻 Medics didn't arrive in time. They didn't make it. This will haunt you.")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_war_medal",
+		title = "🎖️ Military Decoration!",
+		emoji = "🎖️",
+		text = "Your bravery and service have been recognized. You're being considered for a military decoration!",
+		category = "career_military",
+		weight = 10,
+		minAge = 18, maxAge = 65,
+		baseChance = 0.25,
+		cooldown = 5,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		requiresAnyFlags = { combat_veteran = true, war_hero = true, saved_comrade = true },
+		
+		choices = {
+			{
+				text = "Attend the ceremony",
+				effects = { Happiness = 15 },
+				feedText = "Reporting for decoration...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local roll = math.random(1, 100)
+					
+					if state.Flags.war_hero and roll <= 30 then
+						-- Medal of Honor!
+						state.Flags.medal_of_honor = true
+						state.Fame = 100
+						state.Money = (state.Money or 0) + 50000
+						state:ModifyStat("Happiness", 40)
+						state:AddFeed("🎖️ MEDAL OF HONOR! The highest military decoration! National hero!")
+					elseif state.Flags.saved_comrade and roll <= 60 then
+						-- Silver Star
+						state.Flags.silver_star = true
+						state.Fame = math.min(100, (state.Fame or 0) + 30)
+						state.Money = (state.Money or 0) + 20000
+						state:ModifyStat("Happiness", 30)
+						state:AddFeed("🎖️ SILVER STAR for gallantry in action! A true American hero!")
+					else
+						-- Bronze Star
+						state.Flags.bronze_star = true
+						state.Fame = math.min(100, (state.Fame or 0) + 15)
+						state.Money = (state.Money or 0) + 10000
+						state:ModifyStat("Happiness", 20)
+						state:AddFeed("🎖️ BRONZE STAR for meritorious service! Proud moment!")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_ptsd_struggle",
+		title = "💭 The Memories Won't Stop",
+		emoji = "💭",
+		text = "The things you saw in combat... they won't leave you alone. Nightmares, flashbacks, anxiety. This might be PTSD.",
+		category = "career_military",
+		weight = 12,
+		minAge = 19, maxAge = 80,
+		baseChance = 0.35,
+		cooldown = 5,
+		requiresAnyFlags = { combat_veteran = true, wounded_in_action = true, lost_comrade = true },
+		blockedByFlags = { ptsd_treated = true },
+		
+		choices = {
+			{
+				text = "🏥 Seek professional help (VA)",
+				effects = { Money = -500 },
+				feedText = "Getting help...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local roll = math.random(1, 100)
+					
+					if roll <= 70 then
+						state.Flags.ptsd_treated = true
+						state.Flags.in_therapy = true
+						state:ModifyStat("Happiness", 15)
+						state:ModifyStat("Health", 10)
+						state:AddFeed("💭 Started treatment. It's a long road but you're getting better. The VA is helping.")
+					else
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("💭 Therapy is hard. Progress is slow. But at least you're trying.")
+					end
+				end,
+			},
+			{
+				text = "🍺 Try to cope on your own",
+				effects = { Happiness = -10 },
+				feedText = "Bottling it up...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local roll = math.random(1, 100)
+					
+					if roll <= 30 then
+						state.Flags.self_medicate = true
+						state:ModifyStat("Health", -15)
+						state:ModifyStat("Happiness", -20)
+						state:AddFeed("💭 Started drinking to cope. It's getting worse, not better...")
+					else
+						state:ModifyStat("Happiness", -10)
+						state:AddFeed("💭 Pushing through. Some days are harder than others. Veterans never stop serving.")
+					end
+				end,
+			},
+			{
+				text = "🤝 Join a veterans support group",
+				effects = { Happiness = 5 },
+				feedText = "Finding others who understand...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.veterans_group = true
+					state:ModifyStat("Happiness", 12)
+					state:AddFeed("💭 Found brothers and sisters who get it. You're not alone. That helps.")
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_war_ends",
+		title = "🕊️ WAR IS OVER!",
+		emoji = "🕊️",
+		text = "The war has ended! After years of fighting, peace has been declared. You survived.",
+		category = "career_military",
+		weight = 8,
+		minAge = 18, maxAge = 60,
+		baseChance = 0.20,
+		oneTime = true,
+		requiresFlags = { at_war = true },
+		
+		choices = {
+			{
+				text = "🎉 Celebrate with your unit!",
+				effects = { Happiness = 30 },
+				feedText = "WE MADE IT!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.at_war = nil
+					state.Flags.war_survivor = true
+					state.Flags.combat_veteran = true
+					state.Fame = math.min(100, (state.Fame or 0) + 20)
+					state.Money = (state.Money or 0) + math.random(25000, 75000)
+					state:ModifyStat("Happiness", 35)
+					
+					if state.Flags.war_hero then
+						state:AddFeed("🕊️ WAR IS OVER! You came home a HERO! Ticker tape parade! Welcome home!")
+					else
+						state:AddFeed("🕊️ WAR IS OVER! You survived. You're going home. Thank you for your service.")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_enlistment_offer",
+		title = "🪖 Military Recruitment",
+		emoji = "🪖",
+		text = "A military recruiter approaches you. They're impressed by your potential and offering enlistment with signing bonus!",
+		category = "career_military",
+		weight = 12,
+		minAge = 17, maxAge = 35,
+		baseChance = 0.25,
+		oneTime = true,
+		eligibility = function(state)
+			if hasMilitaryJob(state) then return false end
+			if state.Flags and state.Flags.veteran then return false end
+			if (state.Health or 0) < 50 then return false end
+			return true
+		end,
+		blockedByFlags = { in_prison = true, veteran = true },
+		
+		choices = {
+			{
+				text = "🇺🇸 Sign up! I want to serve!",
+				effects = { Happiness = 10 },
+				feedText = "Signing enlistment papers...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.enlisted = true
+					state.Flags.employed = true  -- CRITICAL FIX: Set employment flags!
+					state.Flags.has_job = true   -- CRITICAL FIX: Set employment flags!
+					
+					-- Signing bonus
+					local bonus = math.random(10000, 25000)
+					state.Money = (state.Money or 0) + bonus
+					
+					state.CurrentJob = {
+						id = "enlisted",
+						title = "Enlisted Soldier",
+						company = "US Armed Forces",
+						salary = 35000,
+						category = "military",
+					}
+					
+					state:ModifyStat("Health", 10) -- Boot camp fitness
+					state:AddFeed(string.format("🪖 ENLISTED! $%s signing bonus! Boot camp starts next week!", bonus))
+				end,
+			},
+			{
+				text = "Not for me, thanks",
+				effects = {},
+				feedText = "Civilian life it is.",
+				onResolve = function(state)
+					state:AddFeed("🪖 Passed on enlistment. Military life isn't for everyone.")
+				end,
+			},
+		},
+	},
+	
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: MORE DAILY MILITARY LIFE EVENTS FOR VARIETY
+	-- User complaint: "vacation even tho im LEGIT A SEGEANT" - need military-specific life events
+	-- ══════════════════════════════════════════════════════════════════════════════
+	
+	{
+		id = "mil_leave_time",
+		title = "Military Leave",
+		emoji = "🏖️",
+		text = "You've earned some leave days! Time to use that military benefit.",
+		question = "How do you spend your leave?",
+		category = "career_military",
+		weight = 20, -- High weight for variety
+		minAge = 18, maxAge = 60,
+		baseChance = 0.6,
+		cooldown = 3,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		
+		choices = {
+			{
+				text = "Visit family back home",
+				effects = { Happiness = 15, Health = 5 },
+				feedText = "🏖️ Nothing like home-cooked meals and family time!",
+			},
+			{
+				text = "Travel somewhere exciting ($500)",
+				effects = { Happiness = 18, Money = -500 },
+				feedText = "🏖️ Military discounts make travel affordable!",
+				eligibility = function(state) return (state.Money or 0) >= 500, "💸 Need $500" end,
+			},
+			{
+				text = "Just relax on base",
+				effects = { Happiness = 8, Health = 5 },
+				feedText = "🏖️ Sometimes doing nothing is exactly what you need.",
+			},
+			{
+				text = "Pickup extra duty for pay",
+				effects = { Happiness = -3, Money = 800 },
+				feedText = "💰 Working through leave. Extra cash but no rest.",
+			},
+		},
+	},
+	
+	{
+		id = "mil_pt_test",
+		title = "Physical Fitness Test",
+		emoji = "💪",
+		text = "It's time for your annual physical fitness test. Push-ups, sit-ups, and a 2-mile run.",
+		question = "How prepared are you?",
+		category = "career_military",
+		weight = 18,
+		minAge = 18, maxAge = 60,
+		baseChance = 0.55,
+		cooldown = 3,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		
+		choices = {
+			{
+				text = "Crush it - I've been training",
+				effects = {},
+				feedText = "Let's see those scores...",
+				onResolve = function(state)
+					local health = (state.Stats and state.Stats.Health) or 50
+					local roll = math.random(1, 100)
+					local bonus = (health - 50) / 2
+					
+					if roll + bonus >= 70 then
+						state:ModifyStat("Happiness", 15)
+						state:ModifyStat("Health", 5)
+						state.Flags = state.Flags or {}
+						state.Flags.pt_excellence = true
+						state:AddFeed("💪 MAXED the PT test! 300+ score! You're a physical specimen!")
+					elseif roll + bonus >= 40 then
+						state:ModifyStat("Happiness", 8)
+						state:AddFeed("💪 Passed with flying colors! Good fitness scores!")
+					else
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("💪 Passed... barely. Time to hit the gym more.")
+					end
+				end,
+			},
+			{
+				text = "Hope for the best",
+				effects = {},
+				feedText = "Winging it...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 50 then
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("💪 Somehow passed! Lucky day!")
+					else
+						state:ModifyStat("Happiness", -10)
+						state.Flags = state.Flags or {}
+						state.Flags.pt_remedial = true
+						state:AddFeed("💪 Failed! Now on remedial PT. Extra workouts every morning.")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_base_housing",
+		title = "On-Base Housing",
+		emoji = "🏠",
+		text = "A spot opened up in base housing! Better than BAH allowance and the commute would be zero.",
+		question = "Do you move on-base?",
+		category = "career_military",
+		weight = 12,
+		minAge = 18, maxAge = 55,
+		baseChance = 0.35,
+		cooldown = 8,
+		oneTime = true,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { lives_on_base = true },
+		
+		choices = {
+			{
+				text = "Move on-base",
+				effects = { Happiness = 5, Money = 300 },
+				setFlags = { lives_on_base = true },
+				feedText = "🏠 Short commute, decent housing, and PX nearby!",
+			},
+			{
+				text = "Keep living off-base",
+				effects = { Happiness = 3 },
+				feedText = "🏠 More freedom living off-base. Worth the BAH.",
+			},
+		},
+	},
+	
+	{
+		id = "mil_leadership_challenge",
+		title = "Leadership Challenge",
+		emoji = "👨‍✈️",
+		text = "A junior soldier is struggling. As their superior, how you handle this matters.",
+		question = "What's your approach?",
+		category = "career_military",
+		weight = 16,
+		minAge = 22, maxAge = 55,
+		baseChance = 0.45,
+		cooldown = 4,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		
+		choices = {
+			{
+				text = "Mentor them personally",
+				effects = { Happiness = 8, Smarts = 3 },
+				feedText = "Leadership is about lifting others up...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 75 then
+						state:ModifyStat("Happiness", 12)
+						state.Flags = state.Flags or {}
+						state.Flags.good_leader = true
+						state:AddFeed("👨‍✈️ Your mentoring paid off! They turned it around and thanked you sincerely.")
+					else
+						state:ModifyStat("Happiness", 3)
+						state:AddFeed("👨‍✈️ You tried your best. Some soldiers just aren't cut out for it.")
+					end
+				end,
+			},
+			{
+				text = "By-the-book discipline",
+				effects = {},
+				feedText = "Standards exist for a reason...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 50 then
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("👨‍✈️ The discipline worked. They shaped up quick.")
+					else
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("👨‍✈️ They washed out anyway. Sometimes discipline isn't enough.")
+					end
+				end,
+			},
+			{
+				text = "Let their sergeant handle it",
+				effects = { Happiness = 2 },
+				feedText = "👨‍✈️ Delegated the issue. That's what NCOs are for.",
+			},
+		},
+	},
+	
+	{
+		id = "mil_commendation",
+		title = "Commander's Commendation",
+		emoji = "📜",
+		text = "Your commanding officer noticed your exceptional work! You're being put in for a commendation.",
+		category = "career_military",
+		weight = 14,
+		minAge = 18, maxAge = 60,
+		baseChance = 0.35,
+		cooldown = 5,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		
+		choices = {
+			{
+				text = "Accept with pride",
+				effects = { Happiness = 15, Fame = 3 },
+				feedText = "📜 Well deserved recognition!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.commended = true
+					state.Money = (state.Money or 0) + math.random(500, 2000)
+					state:ModifyStat("Happiness", 15)
+					state:AddFeed("📜 Received a Commander's Commendation! This goes in your permanent record!")
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_specialty_training",
+		title = "Specialty Training Opportunity",
+		emoji = "🎓",
+		text = "You've been selected for advanced specialty training. This could open new career paths!",
+		question = "What training interests you?",
+		category = "career_military",
+		weight = 14,
+		minAge = 19, maxAge = 40,
+		baseChance = 0.4,
+		cooldown = 5,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		
+		choices = {
+			{
+				text = "Combat medic training",
+				effects = { Health = 5, Smarts = 8 },
+				setFlags = { combat_medic = true },
+				feedText = "🎓 Learning to save lives under fire! Invaluable skills.",
+			},
+			{
+				text = "Technical/IT training",
+				effects = { Smarts = 10 },
+				setFlags = { mil_tech_trained = true },
+				feedText = "🎓 Cybersecurity, networks, and systems. Civilian jobs will want you!",
+			},
+			{
+				text = "Leadership school",
+				effects = { Smarts = 5, Happiness = 5 },
+				setFlags = { leadership_trained = true },
+				feedText = "🎓 Learning to lead! NCO academy here you come!",
+			},
+			{
+				text = "Decline - happy where I am",
+				effects = { Happiness = 2 },
+				feedText = "🎓 Passed on the training. Sometimes stability is better.",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════════
+	-- MASSIVE EXPANSION: HIGH-STAKES COMBAT & WAR EVENTS
+	-- User request: "SO BORING LIKE NO SOLDIER STUFF NO BEING PUT INTO WAR OR SOMETHING"
+	-- These events add real stakes, danger, and intense military experiences!
+	-- ═══════════════════════════════════════════════════════════════════════════════════
+	
+	{
+		id = "mil_war_declared",
+		title = "🚨 WAR DECLARED",
+		emoji = "🚨",
+		text = function(state)
+			local branch = state.Flags and state.Flags.military_branch or "Army"
+			local regions = { "the Middle East", "Eastern Europe", "the Pacific", "a hostile nation" }
+			local region = regions[math.random(1, #regions)]
+			return "BREAKING NEWS: War has been declared! The " .. branch .. " is mobilizing for operations in " .. region .. ". Your unit has been activated. This is not a drill."
+		end,
+		question = "The nation calls. What do you do?",
+		category = "career_military",
+		weight = 25, -- High weight - this is big!
+		minAge = 18, maxAge = 50,
+		baseChance = 0.4,
+		cooldown = 8,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true, currently_deployed = true },
+		
+		choices = {
+			{
+				text = "🔥 SHIP OUT! This is what I trained for!",
+				effects = { Health = -5 },
+				feedText = "Heading into the unknown...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.currently_deployed = true
+					state.Flags.war_veteran = true
+					state.Flags.years_deployed = (state.Flags.years_deployed or 0) + 1
+					
+					local roll = math.random(1, 100)
+					if roll <= 50 then
+						-- Successful deployment
+						state.Money = (state.Money or 0) + math.random(25000, 60000)
+						state:ModifyStat("Happiness", 10)
+						state.Flags.combat_veteran = true
+						state.Flags.combat_decorations = (state.Flags.combat_decorations or 0) + 1
+						state:AddFeed("🚨 12 months of intense combat operations. You came back changed, but alive. Combat pay banked. Heroes welcome home.")
+					elseif roll <= 80 then
+						-- Wounded
+						state.Money = (state.Money or 0) + math.random(20000, 40000)
+						state:ModifyStat("Health", -20)
+						state:ModifyStat("Happiness", -15)
+						state.Flags.wounded_in_action = true
+						state.Flags.purple_heart = true
+						state:AddFeed("🚨 Wounded in action. IED explosion. Shrapnel in your leg. Purple Heart awarded. The nightmares haven't stopped.")
+					else
+						-- Severe injury
+						state:ModifyStat("Health", -35)
+						state:ModifyStat("Happiness", -25)
+						state.Flags.severely_wounded = true
+						state.Flags.purple_heart = true
+						state.Flags.medical_discharge_eligible = true
+						state:AddFeed("🚨 Catastrophic injury in combat. Medically evacuated. Your military career may be over. But you're alive.")
+					end
+				end,
+			},
+			{
+				text = "Request rear-echelon assignment",
+				effects = {},
+				feedText = "Submitting request...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 30 then
+						state:ModifyStat("Happiness", 5)
+						state.Money = (state.Money or 0) + math.random(15000, 25000)
+						state:AddFeed("🚨 Assigned to logistics support. Not frontline but still serving. Some call it safe, others call it cowardly.")
+					else
+						state:ModifyStat("Happiness", -5)
+						state.Flags.currently_deployed = true
+						state.Flags.war_veteran = true
+						state:AddFeed("🚨 Request DENIED. 'We need everyone on the front lines.' Pack your gear, soldier.")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_ambush_patrol",
+		title = "💀 AMBUSH!",
+		emoji = "💀",
+		text = "Your patrol walked straight into an enemy ambush! RPGs and automatic fire from all directions! Soldiers are down!",
+		question = "Split-second decision! What do you do?!",
+		category = "career_military",
+		weight = 22,
+		minAge = 18, maxAge = 50,
+		baseChance = 0.55,
+		cooldown = 3,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		requiresFlags = { currently_deployed = true },
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "🔥 CHARGE! Break the kill zone!",
+				effects = { Health = -10 },
+				feedText = "SUPPRESSING FIRE! MOVE MOVE MOVE!",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					local health = (state.Stats and state.Stats.Health) or 50
+					local bonus = (health - 50) / 3
+					
+					if roll + bonus <= 40 then
+						-- Heroic success
+						state:ModifyStat("Happiness", 20)
+						state.Flags = state.Flags or {}
+						state.Flags.combat_hero = true
+						state.Flags.valor_medal_eligible = true
+						state.Flags.kills = (state.Flags.kills or 0) + math.random(2, 5)
+						state:AddFeed("💀 YOU SAVED YOUR SQUAD! Charged directly at enemy positions, neutralized the threat! Medal for Valor incoming!")
+					elseif roll + bonus <= 75 then
+						-- Success with casualties
+						state:ModifyStat("Happiness", 5)
+						state:ModifyStat("Health", -10)
+						state.Flags = state.Flags or {}
+						state.Flags.combat_veteran = true
+						state:AddFeed("💀 Broke through! Lost two good soldiers. You got the rest out alive. The faces haunt you.")
+					else
+						-- Heavy losses
+						state:ModifyStat("Happiness", -20)
+						state:ModifyStat("Health", -25)
+						state.Flags = state.Flags or {}
+						state.Flags.wounded_in_action = true
+						state.Flags.survivor_guilt = true
+						state:AddFeed("💀 Devastating. Half your squad didn't make it. You took rounds to the vest. Somehow survived.")
+					end
+				end,
+			},
+			{
+				text = "📻 CALL IT IN! Air support NOW!",
+				effects = {},
+				feedText = "BROKEN ARROW! DANGER CLOSE!",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 45 then
+						state:ModifyStat("Happiness", 15)
+						state.Flags = state.Flags or {}
+						state.Flags.calls_in_airstrikes = true
+						state:AddFeed("📻 Apache gunships arrived in 90 seconds! Enemy positions obliterated! Quick thinking saved everyone!")
+					elseif roll <= 75 then
+						state:ModifyStat("Happiness", 5)
+						state:ModifyStat("Health", -8)
+						state:AddFeed("📻 Air support took 5 minutes. Felt like hours. Casualties before they arrived, but most made it.")
+					else
+						state:ModifyStat("Happiness", -15)
+						state:ModifyStat("Health", -15)
+						state.Flags = state.Flags or {}
+						state.Flags.friendly_fire_incident = true
+						state:AddFeed("📻 FRIENDLY FIRE! Bomb landed too close! Investigation pending. Chaos everywhere.")
+					end
+				end,
+			},
+			{
+				text = "🛡️ DEFENSIVE POSITIONS! Dig in!",
+				effects = {},
+				feedText = "HOLD THE LINE!",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 60 then
+						state:ModifyStat("Happiness", 10)
+						state.Flags = state.Flags or {}
+						state.Flags.held_position = true
+						state:AddFeed("🛡️ Held the position for 3 hours until QRF arrived! Your discipline saved lives!")
+					else
+						state:ModifyStat("Happiness", -10)
+						state:ModifyStat("Health", -15)
+						state.Flags = state.Flags or {}
+						state.Flags.position_overrun = true
+						state:AddFeed("🛡️ Position was eventually overrun. Fighting retreat. Some didn't make it to the rally point.")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_special_ops_selection",
+		title = "🎯 SPECIAL FORCES SELECTION",
+		emoji = "🎯",
+		text = function(state)
+			local branch = state.Flags and state.Flags.military_branch or "Army"
+			local sfUnits = {
+				["Army"] = "Army Rangers and Delta Force",
+				["Navy"] = "Navy SEALs",
+				["Marines"] = "Marine Raiders (MARSOC)",
+				["Air Force"] = "Air Force Pararescue (PJ)",
+			}
+			local unit = sfUnits[branch] or "Special Operations"
+			return "You've been invited to try out for " .. unit .. "! Only 10% pass. It's the most brutal selection in the military."
+		end,
+		question = "Do you attempt the most grueling military training?",
+		category = "career_military",
+		weight = 15,
+		minAge = 21, maxAge = 35,
+		baseChance = 0.25,
+		cooldown = 10,
+		oneTime = true,
+		requiresJob = true,
+		eligibility = function(state)
+			if not hasMilitaryJob(state) then return false end
+			local health = (state.Stats and state.Stats.Health) or 50
+			if health < 70 then return false, "Need 70+ Health" end
+			local flags = state.Flags or {}
+			if flags.failed_sf_selection then return false, "Already washed out" end
+			return true
+		end,
+		blockedByFlags = { in_prison = true, special_forces = true },
+		
+		choices = {
+			{
+				text = "🔥 HELL YES! Time to be elite!",
+				effects = { Health = -15 },
+				feedText = "Selection begins...",
+				onResolve = function(state)
+					local health = (state.Stats and state.Stats.Health) or 50
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					local roll = math.random(1, 100)
+					local bonus = ((health - 50) / 4) + ((smarts - 50) / 6)
+					
+					if roll + bonus <= 25 then
+						-- PASSED!
+						state:ModifyStat("Happiness", 30)
+						state:ModifyStat("Health", 10) -- You're now peak fitness
+						state.Money = (state.Money or 0) + 25000 -- SF pay bonus
+						state.Flags = state.Flags or {}
+						state.Flags.special_forces = true
+						state.Flags.elite_warrior = true
+						state.Flags.tier_one_operator = true
+						
+						local branch = state.Flags.military_branch or "Army"
+						local titles = {
+							["Army"] = "Army Ranger",
+							["Navy"] = "Navy SEAL",
+							["Marines"] = "Marine Raider",
+							["Air Force"] = "Pararescueman",
+						}
+						state.Flags.sf_title = titles[branch] or "Special Operator"
+						state:AddFeed("🎯 YOU MADE IT! Welcome to the elite! You are now a " .. (titles[branch] or "Special Operations warrior") .. "! Less than 10% pass. You are the best of the best.")
+					elseif roll + bonus <= 60 then
+						-- Washed out
+						state:ModifyStat("Happiness", -15)
+						state.Flags = state.Flags or {}
+						state.Flags.failed_sf_selection = true
+						state:AddFeed("🎯 Washed out on Hell Week. Most do. No shame - you tried what 99% won't attempt.")
+					else
+						-- Injured out
+						state:ModifyStat("Happiness", -20)
+						state:ModifyStat("Health", -25)
+						state.Flags = state.Flags or {}
+						state.Flags.failed_sf_selection = true
+						state.Flags.injured_in_training = true
+						state:AddFeed("🎯 Stress fracture on a 50-mile ruck march. Medical drop. Career setback.")
+					end
+				end,
+			},
+			{
+				text = "Not ready yet - maybe later",
+				effects = { Happiness = -5 },
+				feedText = "🎯 Declined SF selection. The opportunity may not come again.",
+			},
+		},
+	},
+	
+	{
+		id = "mil_hostage_rescue",
+		title = "🎯 HOSTAGE RESCUE MISSION",
+		emoji = "🎯",
+		text = "CLASSIFIED MISSION: American hostages being held by terrorists. Your special ops team is going in tonight. This is what you trained for.",
+		question = "Entry plan?",
+		category = "career_military",
+		weight = 18,
+		minAge = 22, maxAge = 45,
+		baseChance = 0.4,
+		cooldown = 5,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		requiresFlags = { special_forces = true },
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Dynamic entry - fast and violent",
+				effects = { Health = -5 },
+				feedText = "BREACH BREACH BREACH!",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 55 then
+						state:ModifyStat("Happiness", 25)
+						state.Money = (state.Money or 0) + math.random(10000, 30000)
+						state.Flags = state.Flags or {}
+						state.Flags.hostage_rescuer = true
+						state.Flags.national_hero = true
+						state:AddFeed("🎯 MISSION SUCCESS! All hostages recovered alive! Your team is heroes! Medal ceremony at the White House!")
+					elseif roll <= 80 then
+						state:ModifyStat("Happiness", 10)
+						state.Flags = state.Flags or {}
+						state.Flags.hostage_rescuer = true
+						state:AddFeed("🎯 Partial success. Most hostages saved. One didn't make it. You did everything right. Sometimes that's war.")
+					else
+						state:ModifyStat("Happiness", -20)
+						state:ModifyStat("Health", -15)
+						state.Flags = state.Flags or {}
+						state.Flags.mission_failure = true
+						state:AddFeed("🎯 Mission compromised. Intel was bad. Heavy casualties. You'll carry this forever.")
+					end
+				end,
+			},
+			{
+				text = "Stealth approach - silent kills",
+				effects = {},
+				feedText = "Going dark...",
+				onResolve = function(state)
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					local roll = math.random(1, 100)
+					local bonus = (smarts - 50) / 3
+					
+					if roll + bonus <= 50 then
+						state:ModifyStat("Happiness", 25)
+						state.Money = (state.Money or 0) + math.random(10000, 30000)
+						state.Flags = state.Flags or {}
+						state.Flags.hostage_rescuer = true
+						state.Flags.ghost_operator = true
+						state:AddFeed("🎯 PERFECT OPERATION! Zero shots fired. All hostages recovered. The enemy never knew you were there.")
+					else
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("🎯 Detected early. Had to go loud. Mission succeeded but messy. Debrief won't be fun.")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_friendly_fire",
+		title = "💔 BLUE ON BLUE",
+		emoji = "💔",
+		text = "Tragic friendly fire incident. In the chaos of combat, your unit accidentally engaged another American position. Soldiers are dead. Investigation incoming.",
+		question = "This will define your career. What happened?",
+		category = "career_military",
+		weight = 10,
+		minAge = 18, maxAge = 55,
+		baseChance = 0.2,
+		cooldown = 15,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		requiresFlags = { currently_deployed = true },
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Tell the truth - even if it hurts",
+				effects = { Happiness = -15 },
+				feedText = "The investigation begins...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 60 then
+						state:ModifyStat("Happiness", -10)
+						state.Flags = state.Flags or {}
+						state.Flags.honorable_testimony = true
+						state:AddFeed("💔 Your honest testimony helped the families get closure. Career took a hit but your integrity is intact.")
+					else
+						state:ModifyStat("Happiness", -25)
+						state.Flags = state.Flags or {}
+						state.Flags.career_damaged = true
+						state:AddFeed("💔 Found partially responsible. Demoted. The nightmares never stop. Some burdens you carry forever.")
+					end
+				end,
+			},
+			{
+				text = "It wasn't my call - I was following orders",
+				effects = { Happiness = -10 },
+				feedText = "Deflecting responsibility...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 40 then
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("💔 Investigation cleared you. The commander took the fall. You know the truth though.")
+					else
+						state:ModifyStat("Happiness", -20)
+						state.Flags = state.Flags or {}
+						state.Flags.dishonorable = true
+						state:AddFeed("💔 Your superiors didn't appreciate you throwing them under the bus. Marked for life.")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_medal_ceremony",
+		title = "🏅 MEDAL OF HONOR CEREMONY",
+		emoji = "🏅",
+		text = function(state)
+			local branch = state.Flags and state.Flags.military_branch or "Army"
+			return "For extraordinary valor in combat, you have been nominated for the Medal of Honor - the nation's highest military decoration. The President himself will present it at the White House."
+		end,
+		question = "How do you feel about this recognition?",
+		category = "career_military",
+		weight = 8, -- Rare!
+		minAge = 20, maxAge = 60,
+		baseChance = 0.1,
+		cooldown = 99, -- Once per lifetime
+		oneTime = true,
+		requiresJob = true,
+		eligibility = function(state)
+			if not hasMilitaryJob(state) then return false end
+			local flags = state.Flags or {}
+			-- Must have done something heroic
+			return flags.combat_hero or flags.valor_medal_eligible or flags.hostage_rescuer or flags.saved_fellow_soldiers
+		end,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Accept with humble pride",
+				effects = { Happiness = 30, Fame = 15 },
+				feedText = "🏅 THE MEDAL OF HONOR...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.medal_of_honor = true
+					state.Flags.national_hero = true
+					state.Flags.military_legend = true
+					state.Money = (state.Money or 0) + 50000 -- MOH comes with pension bonus
+					state:AddFeed("🏅 The President places the Medal of Honor around your neck. The nation's highest honor. Your name enters history. MOH recipients get saluted by EVERYONE, even generals.")
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_ptsd_diagnosis",
+		title = "😰 COMBAT STRESS",
+		emoji = "😰",
+		text = "The nightmares won't stop. Loud noises make you hit the deck. The VA doctor says you have PTSD from your combat experiences.",
+		question = "Treatment is available. What do you do?",
+		category = "career_military",
+		weight = 15,
+		minAge = 20, maxAge = 70,
+		baseChance = 0.45,
+		cooldown = 10,
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			return flags.combat_veteran or flags.war_veteran or flags.wounded_in_action
+		end,
+		blockedByFlags = { ptsd_treatment = true, ptsd_denial = true },
+		
+		choices = {
+			{
+				text = "Accept VA treatment",
+				effects = { Happiness = 5, Health = 5 },
+				setFlags = { ptsd_treatment = true, ptsd_diagnosed = true },
+				feedText = "😰 Starting the long road to healing. EMDR therapy, medication, group sessions with other vets who understand.",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.seeking_help = true
+					state:AddFeed("😰 You're not alone. Millions of vets carry these invisible wounds. Getting help is strength, not weakness.")
+				end,
+			},
+			{
+				text = "I don't need help - I'm fine",
+				effects = { Happiness = -10, Health = -5 },
+				setFlags = { ptsd_denial = true },
+				feedText = "😰 Pushing it down. Pretending everything is fine. The demons don't go away though...",
+			},
+			{
+				text = "Self-medicate with alcohol",
+				effects = { Happiness = -15, Health = -15 },
+				setFlags = { ptsd_self_medicating = true, alcoholic = true },
+				feedText = "😰 The bottle numbs the pain... temporarily. But it's destroying everything else.",
+			},
+		},
+	},
+	
+	{
+		id = "mil_drone_strike",
+		title = "🎮 DRONE OPERATOR MISSION",
+		emoji = "🎮",
+		text = "You're controlling a Predator drone over hostile territory. High-value target identified. Civilians nearby. Rules of engagement are... flexible.",
+		question = "Weapons are hot. Your call.",
+		category = "career_military",
+		weight = 14,
+		minAge = 21, maxAge = 50,
+		baseChance = 0.35,
+		cooldown = 4,
+		requiresJob = true,
+		eligibility = function(state)
+			if not hasMilitaryJob(state) then return false end
+			local flags = state.Flags or {}
+			return flags.mil_tech_trained or flags.special_forces or (state.Stats and state.Stats.Smarts or 0) >= 60
+		end,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "EXECUTE - Take the shot",
+				effects = {},
+				feedText = "Missile away...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 50 then
+						state:ModifyStat("Happiness", 10)
+						state.Flags = state.Flags or {}
+						state.Flags.confirmed_kills = (state.Flags.confirmed_kills or 0) + 1
+						state:AddFeed("🎮 Direct hit. Target eliminated. Clean strike. Mission accomplished.")
+					elseif roll <= 80 then
+						state:ModifyStat("Happiness", -5)
+						state.Flags = state.Flags or {}
+						state.Flags.confirmed_kills = (state.Flags.confirmed_kills or 0) + 1
+						state:AddFeed("🎮 Target down... but collateral damage confirmed. Civilian casualties. The math of war is ugly.")
+					else
+						state:ModifyStat("Happiness", -15)
+						state:AddFeed("🎮 Strike hit wrong building. Wrong intel. Innocents dead. This will haunt you.")
+					end
+				end,
+			},
+			{
+				text = "ABORT - Too risky",
+				effects = { Happiness = -5 },
+				feedText = "🎮 Called off the strike. Some will call you soft. Others will say you saved innocent lives. Target escaped.",
+			},
+		},
+	},
+	
+	{
+		id = "mil_pow_captured",
+		title = "⛓️ CAPTURED!",
+		emoji = "⛓️",
+		text = "Your patrol was overrun. You're the only survivor. Enemy forces have taken you prisoner. You're now a POW in hostile territory.",
+		question = "Name, rank, serial number... and what else?",
+		category = "career_military",
+		weight = 8, -- Rare dramatic event
+		minAge = 18, maxAge = 50,
+		baseChance = 0.15,
+		cooldown = 99, -- Once
+		oneTime = true,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		requiresFlags = { currently_deployed = true },
+		blockedByFlags = { in_prison = true, was_pow = true },
+		
+		choices = {
+			{
+				text = "Give them NOTHING",
+				effects = { Health = -25, Happiness = -20 },
+				feedText = "The interrogation begins...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					state.Flags = state.Flags or {}
+					state.Flags.was_pow = true
+					
+					if roll <= 40 then
+						-- Rescued!
+						state:ModifyStat("Happiness", 15)
+						state.Flags.pow_survivor = true
+						state.Flags.hero_pow = true
+						state:AddFeed("⛓️ 6 months of hell. Gave them nothing. Special ops extraction finally came. You're a hero. The scars - physical and mental - will never fully heal.")
+					elseif roll <= 70 then
+						-- Survived, eventually released
+						state.Flags.pow_survivor = true
+						state:AddFeed("⛓️ 2 years as a POW. Never broke. Released in prisoner exchange. Coming home to a parade but the trauma never leaves.")
+					else
+						-- Escaped!
+						state:ModifyStat("Happiness", 10)
+						state.Flags.pow_escaped = true
+						state.Flags.escape_artist = true
+						state:AddFeed("⛓️ ESCAPED! Killed your guard, stole a vehicle, made it to friendly lines! Legend!")
+					end
+				end,
+			},
+			{
+				text = "Cooperate to survive",
+				effects = { Health = -10, Happiness = -15 },
+				feedText = "Just trying to survive...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.was_pow = true
+					state.Flags.pow_cooperated = true
+					state:AddFeed("⛓️ You gave them some information. Nothing critical. Survived 8 months until rescue. Some will judge. You're alive. That counts for something.")
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_courtmartial",
+		title = "⚖️ COURT MARTIAL",
+		emoji = "⚖️",
+		text = function(state)
+			local charges = {
+				"dereliction of duty",
+				"insubordination",
+				"conduct unbecoming",
+				"unauthorized absence",
+			}
+			return "You're being court-martialed! The charge: " .. charges[math.random(1, #charges)] .. ". Your military career hangs in the balance."
+		end,
+		question = "How do you plead?",
+		category = "career_military",
+		weight = 12,
+		minAge = 18, maxAge = 60,
+		baseChance = 0.25,
+		cooldown = 8,
+		requiresJob = true,
+		eligibility = function(state)
+			if not hasMilitaryJob(state) then return false end
+			local flags = state.Flags or {}
+			-- More likely if you've had discipline issues
+			return flags.insubordinate or flags.pt_remedial or flags.dishonorable or math.random(1, 100) <= 30
+		end,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Not guilty - fight the charges",
+				effects = {},
+				feedText = "Defending your honor...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 50 then
+						state:ModifyStat("Happiness", 15)
+						state.Flags = state.Flags or {}
+						state.Flags.acquitted = true
+						state:AddFeed("⚖️ NOT GUILTY! Charges dropped. Your record is clear. Back to duty!")
+					else
+						state:ModifyStat("Happiness", -20)
+						state.Flags = state.Flags or {}
+						state.Flags.convicted = true
+						state.Flags.demoted = true
+						state:AddFeed("⚖️ GUILTY. Demoted. Pay docked. Permanent mark on your record. Career effectively over.")
+					end
+				end,
+			},
+			{
+				text = "Guilty - accept punishment",
+				effects = { Happiness = -10 },
+				feedText = "Taking responsibility...",
+				onResolve = function(state)
+					state:ModifyStat("Happiness", -15)
+					state.Flags = state.Flags or {}
+					state.Flags.convicted = true
+					state.Money = math.max(0, (state.Money or 0) - math.random(2000, 10000))
+					state:AddFeed("⚖️ Accepted the punishment. Reduced rank and forfeiture of pay. At least you still have a job.")
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "mil_reenlist_decision",
+		title = "📜 RE-ENLISTMENT DECISION",
+		emoji = "📜",
+		text = function(state)
+			local years = state.Flags and state.Flags.years_served or 4
+			local bonus = math.random(10000, 40000)
+			return "Your enlistment is up! " .. years .. " years of service. The military is offering a $" .. bonus .. " re-enlistment bonus to stay."
+		end,
+		question = "Continue your military career?",
+		category = "career_military",
+		weight = 16,
+		minAge = 22, maxAge = 50,
+		baseChance = 0.5,
+		cooldown = 4,
+		requiresJob = true,
+		eligibility = hasMilitaryJob,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Sign up for another tour",
+				effects = { Happiness = 5 },
+				feedText = "📜 Re-enlisting...",
+				onResolve = function(state)
+					local bonus = math.random(10000, 40000)
+					state.Money = (state.Money or 0) + bonus
+					state.Flags = state.Flags or {}
+					state.Flags.years_served = (state.Flags.years_served or 4) + 4
+					state.Flags.career_military = true
+					state:AddFeed("📜 RE-ENLISTED! Bonus: $" .. bonus .. "! You're a lifer now. The military is your home.")
+				end,
+			},
+			{
+				text = "Time to be a civilian again",
+				effects = {},
+				feedText = "Processing discharge...",
+				onResolve = function(state)
+					state:ModifyStat("Happiness", 5)
+					state.Flags = state.Flags or {}
+					state.Flags.honorable_discharge = true
+					state.Flags.veteran = true
+					-- Clear military job but keep veteran status
+					state.CurrentJob = nil
+					state:AddFeed("📜 HONORABLE DISCHARGE! You served with distinction. Time to build a new life. VA benefits await. Thank you for your service.")
+				end,
+			},
+		},
+	},
+}
+
+return MilitaryCareerEvents

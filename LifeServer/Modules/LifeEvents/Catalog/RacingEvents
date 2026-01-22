@@ -1,0 +1,1016 @@
+--[[
+	Racing Career Events
+	Full AAA-quality racing career with minigame integration
+	Requires: QTE minigame for races, high Health (reflexes)
+	Danger element: Crashes can result in injury or end career
+	
+	═══════════════════════════════════════════════════════════════════════════════
+	CRITICAL FIX: Enhanced Junior Racing Division path with more interactive events
+	User feedback: "Join Junior Racing Division doesn't put you on any career path"
+	Solution: Added multiple progressive events that trigger after joining racing
+	═══════════════════════════════════════════════════════════════════════════════
+]]
+
+-- CRITICAL FIX #RACING-1: Add RANDOM definition for consistent random number generation
+-- Using math.random() directly can cause issues on Roblox - use Random.new() instead
+local RANDOM = Random.new()
+
+local events = {
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ENTRY INTO RACING
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "racing_discovery",
+		emoji = "🏎️",
+		title = "Racing Talent Discovered",
+		text = "At a go-kart track, a scout notices your exceptional reflexes and racing instincts.",
+		category = "career_racing",
+		weight = 20, -- CRITICAL FIX: Higher weight for discovery events
+		baseChance = 0.65, -- CRITICAL FIX: More likely to trigger
+		minAge = 10,
+		maxAge = 18, -- CRITICAL FIX: Extended age range
+		oneTime = true,
+		requiresStats = { Health = 35 }, -- CRITICAL FIX: Lower threshold
+		blockedByFlags = { discovered_racing = true },
+		choices = {
+			{
+				index = 1,
+				text = "Join the junior racing program",
+				effects = { Happiness = 15, Health = 5 },
+				-- CRITICAL FIX #352: Grant all racing flags for proper career path
+				setFlags = { 
+					discovered_racing = true, 
+					racing_aspirant = true, 
+					karting_experience = true, 
+					racing_experience = true,
+					on_racing_path = true  -- NEW: Flag to trigger follow-up events
+				},
+				feedText = "Your racing journey begins! You joined a junior karting program.",
+				triggerMinigame = "qte",
+				minigameOptions = { difficulty = "easy" },
+			},
+			{
+				index = 2,
+				text = "Racing is too dangerous",
+				effects = { Happiness = -3 },
+				feedText = "You passed on the racing opportunity.",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- JUNIOR RACING PROGRAM - FOLLOW-UP EVENTS (triggers after joining)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "first_kart_practice",
+		emoji = "🏎️",
+		title = "First Kart Practice",
+		text = "Your first day at the junior karting track! The instructor shows you the basics.",
+		category = "career_racing",
+		weight = 18,
+		minAge = 10,
+		maxAge = 16,
+		requiresFlags = { on_racing_path = true },
+		blockedByFlags = { completed_first_practice = true, in_prison = true },
+		oneTime = true,
+		choices = {
+			{
+				index = 1,
+				text = "Focus on learning the track",
+				effects = { Smarts = 5, Health = 3 },
+				setFlags = { completed_first_practice = true, smart_racer = true },
+				feedText = "You memorized every corner of the track!",
+				triggerMinigame = "qte",
+				minigameOptions = { difficulty = "easy" },
+			},
+			{
+				index = 2,
+				text = "Push the limits immediately",
+				effects = { Health = 5, Happiness = 8 },
+				setFlags = { completed_first_practice = true, aggressive_racer = true },
+				feedText = "You showed raw speed but need to refine your technique.",
+				triggerMinigame = "qte",
+				minigameOptions = { difficulty = "medium" },
+			},
+		},
+	},
+	
+	{
+		id = "kart_mentor",
+		emoji = "👨‍🏫",
+		title = "Racing Mentor Offers Guidance",
+		text = "A retired racing champion notices your potential and offers to mentor you!",
+		category = "career_racing",
+		weight = 15,
+		minAge = 11,
+		maxAge = 18,
+		requiresFlags = { on_racing_path = true, completed_first_practice = true },
+		blockedByFlags = { has_racing_mentor = true, in_prison = true },
+		oneTime = true,
+		choices = {
+			{
+				index = 1,
+				text = "Accept the mentorship",
+				effects = { Happiness = 12, Smarts = 5 },
+				setFlags = { has_racing_mentor = true, mentored_racer = true },
+				feedText = "You now have a legendary mentor guiding your racing career!",
+			},
+			{
+				index = 2,
+				text = "I want to learn on my own",
+				effects = { Happiness = 3 },
+				setFlags = { self_taught_racer = true },
+				feedText = "You chose the harder path of self-discovery.",
+			},
+		},
+	},
+	
+	{
+		id = "junior_league_invite",
+		emoji = "📋",
+		title = "Junior Racing League Invitation",
+		text = "You've been invited to compete in the official Junior Racing League!",
+		category = "career_racing",
+		weight = 16,
+		minAge = 12,
+		maxAge = 17,
+		requiresFlags = { on_racing_path = true },
+		blockedByFlags = { in_junior_league = true, in_prison = true },
+		oneTime = true,
+		choices = {
+			{
+				index = 1,
+				text = "Join the Junior League!",
+				effects = { Happiness = 15 },
+				setFlags = { in_junior_league = true },
+				feedText = "You're now officially a Junior League racer!",
+				onResolve = function(state)
+					-- Give them a small stipend
+					state.Money = (state.Money or 0) + 5000
+					if state.AddFeed then
+						state:AddFeed("🏎️ You received a $5,000 stipend for joining the Junior League!")
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "I'm not ready yet",
+				effects = { Happiness = -5 },
+				feedText = "You turned down the invitation.",
+			},
+		},
+	},
+	
+	{
+		id = "first_sponsor",
+		emoji = "💰",
+		title = "First Racing Sponsor",
+		text = "A local business wants to sponsor your racing career! They'll cover equipment costs.",
+		category = "career_racing",
+		weight = 12,
+		minAge = 13,
+		maxAge = 20,
+		requiresFlags = { in_junior_league = true },
+		blockedByFlags = { has_first_sponsor = true, in_prison = true },
+		oneTime = true,
+		choices = {
+			{
+				index = 1,
+				text = "Accept the sponsorship!",
+				effects = { Happiness = 10, Money = 10000 },
+				setFlags = { has_first_sponsor = true, sponsored_racer = true },
+				feedText = "Your first sponsorship deal! Equipment costs are covered!",
+			},
+			{
+				index = 2,
+				text = "Negotiate for better terms",
+				effects = { Happiness = 8 },
+				feedText = "Trying to get a better deal...",
+				onResolve = function(state, minigameResult)
+					-- CRITICAL FIX: Use RANDOM:NextInteger instead of math.random
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 60 then
+						state.Money = (state.Money or 0) + 15000
+						state.Flags = state.Flags or {}
+						state.Flags.has_first_sponsor = true
+						state.Flags.sponsored_racer = true
+						state.Flags.tough_negotiator = true
+						if state.AddFeed then
+							state:AddFeed("💰 You negotiated a better deal! $15,000 sponsorship!")
+						end
+					else
+						state.Flags = state.Flags or {}
+						state.Flags.has_first_sponsor = true -- They still get the sponsor
+						state.Money = (state.Money or 0) + 8000
+						if state.AddFeed then
+							state:AddFeed("📋 The sponsor wasn't impressed by negotiations. $8,000 deal.")
+						end
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "first_kart_race",
+		emoji = "🏁",
+		title = "First Karting Race",
+		text = "Your first official go-kart race is here! The crowd cheers as engines rev.",
+		category = "career_racing",
+		weight = 12,
+		minAge = 12,
+		maxAge = 18,
+		requiresFlags = { racing_aspirant = true },
+		-- CRITICAL FIX: Removed blockedByFlags = { employed = true } 
+		-- This was blocking ALL employed players including those with school jobs!
+		-- Racing can be a side activity, not a job blocker
+		blockedByFlags = { first_race_won = true, in_prison = true },
+		choices = {
+			{
+				index = 1,
+				text = "Race with everything you've got!",
+				effects = { Happiness = 8 },
+				feedText = "You gave it your all on the track!",
+				triggerMinigame = "qte",
+				minigameOptions = { difficulty = "medium" },
+				onResolve = function(state, minigameResult)
+					if minigameResult and minigameResult.success then
+						state.Flags = state.Flags or {}
+						state.Flags.first_race_won = true
+						state.Flags.employed = true
+						state.Flags.has_job = true
+						-- CRITICAL FIX #353: Grant racing experience flags for job eligibility
+						state.Flags.karting_experience = true
+						state.Flags.racing_experience = true
+						if state.SetCareer then
+							state:SetCareer({
+								id = "go_kart_racer",
+								name = "Go-Kart Racer",
+								company = "Local Karting League",
+								salary = 15000,
+								category = "racing",
+							})
+						end
+						if state.AddFeed then
+							state:AddFeed("🏆 You WON your first race! You're now a go-kart racer!")
+						end
+					else
+						-- Still give them some racing experience even if they didn't win
+						state.Flags = state.Flags or {}
+						state.Flags.karting_experience = true
+						state.Flags.racing_experience = true
+						if state.AddFeed then
+							state:AddFeed("You didn't win, but you showed promise. Keep practicing!")
+						end
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Play it safe",
+				effects = { Happiness = 2 },
+				feedText = "You finished safely in the middle of the pack.",
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- AMATEUR TO PROFESSIONAL
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "amateur_championship",
+		emoji = "🏆",
+		title = "Regional Championship",
+		text = "The regional amateur championship is here. Win this and you'll attract professional attention!",
+		category = "career_racing",
+		weight = 10,
+		minAge = 16,
+		maxAge = 25,
+		requiresJob = true,
+		requiresJobCategory = "racing",
+		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		choices = {
+			{
+				index = 1,
+				text = "Go for the championship!",
+				effects = { Happiness = 5 },
+				feedText = "You're competing for the title!",
+				triggerMinigame = "qte",
+				minigameOptions = { difficulty = "medium" },
+				onResolve = function(state, minigameResult)
+					if minigameResult and minigameResult.success then
+						state.Flags = state.Flags or {}
+						state.Flags.regional_champion = true
+						-- CRITICAL FIX #354: Grant amateur_racing flag for professional job eligibility
+						state.Flags.amateur_racing = true
+						state.Flags.racing_experience = true
+						state.Stats = state.Stats or {}
+						-- CRITICAL FIX: Clamp stats to valid range (0-100)
+						state.Stats.Happiness = math.min(100, (state.Stats.Happiness or 50) + 15)
+						state.Money = (state.Money or 0) + 25000
+						if state.CurrentJob and state.CurrentJob.id == "go_kart_racer" then
+							if state.SetCareer then
+								state:SetCareer({
+									id = "amateur_racer",
+									name = "Amateur Racer",
+									company = "Regional Racing Circuit",
+									salary = 35000,
+									category = "racing",
+								})
+							end
+						end
+						if state.AddFeed then
+							state:AddFeed("🏆 REGIONAL CHAMPION! You've been promoted to amateur racing!")
+						end
+					else
+						state.Stats = state.Stats or {}
+						-- CRITICAL FIX: Clamp stats to valid range (0-100)
+						state.Stats.Happiness = math.max(0, (state.Stats.Happiness or 50) - 5)
+						if state.AddFeed then
+							state:AddFeed("You lost the championship. There's always next year.")
+						end
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Not ready yet",
+				effects = { Happiness = -5 },
+				feedText = "You skipped the championship. Missed opportunity?",
+			},
+		},
+	},
+
+	{
+		id = "pro_team_offer",
+		emoji = "📋",
+		title = "Professional Team Interest",
+		text = "A professional racing team has noticed your results. They want you to try out!",
+		category = "career_racing",
+		weight = 8,
+		minAge = 18,
+		maxAge = 30,
+		requiresJob = true,
+		requiresJobCategory = "racing",
+		requiresFlags = { regional_champion = true },
+		blockedByFlags = { pro_racer = true },
+		oneTime = true,
+		choices = {
+			{
+				index = 1,
+				text = "Accept the tryout!",
+				effects = { Happiness = 10 },
+				feedText = "Time to prove yourself to the pros!",
+				triggerMinigame = "qte",
+				minigameOptions = { difficulty = "hard" },
+				onResolve = function(state, minigameResult)
+					if minigameResult and minigameResult.success then
+						state.Flags = state.Flags or {}
+						state.Flags.pro_racer = true
+						state.Money = (state.Money or 0) + 50000
+						if state.SetCareer then
+							state:SetCareer({
+								id = "professional_racer",
+								name = "Professional Racer",
+								company = "National Racing Series",
+								salary = 150000,
+								category = "racing",
+							})
+						end
+						if state.AddFeed then
+							state:AddFeed("🏁 You made the team! You're now a PROFESSIONAL RACER!")
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed("The tryout didn't go well. Keep training.")
+						end
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "I'm not ready for the big leagues",
+				effects = { Happiness = -3 },
+				feedText = "You turned down the professional opportunity.",
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- F1 AND LEGEND STATUS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "f1_team_scout",
+		emoji = "🏎️",
+		title = "Formula 1 Interest!",
+		text = "An F1 team is interested in you! This is the pinnacle of motorsport.",
+		category = "career_racing",
+		weight = 5,
+		minAge = 21,
+		maxAge = 35,
+		requiresJob = true,
+		requiresJobCategory = "racing",
+		requiresFlags = { pro_racer = true },
+		blockedByFlags = { f1_driver = true },
+		requiresStats = { Health = 75 },
+		oneTime = true,
+		choices = {
+			{
+				index = 1,
+				text = "Sign with the F1 team!",
+				effects = { Happiness = 20 },
+				feedText = "The ultimate test of racing skill!",
+				triggerMinigame = "qte",
+				minigameOptions = { difficulty = "hard" },
+				onResolve = function(state, minigameResult)
+					if minigameResult and minigameResult.success then
+						state.Flags = state.Flags or {}
+						state.Flags.f1_driver = true
+						state.Money = (state.Money or 0) + 500000
+						if state.SetCareer then
+							state:SetCareer({
+								id = "f1_driver",
+								name = "Formula 1 Driver",
+								company = "F1 Racing Team",
+								salary = 2500000,
+								category = "racing",
+							})
+						end
+						if state.AddFeed then
+							state:AddFeed("🏆 YOU'RE AN F1 DRIVER! The pinnacle of motorsport!")
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed("The F1 dream will have to wait. Not this time.")
+						end
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Too much pressure, decline",
+				effects = { Happiness = -10, Money = 100000 },
+				feedText = "You turned down F1. Some say you dodged a bullet.",
+			},
+		},
+	},
+
+	{
+		id = "world_championship",
+		emoji = "🌍",
+		title = "World Championship Race",
+		text = "The season finale! Win this and you become a WORLD CHAMPION!",
+		category = "career_racing",
+		weight = 6,
+		minAge = 22,
+		maxAge = 40,
+		requiresFlags = { f1_driver = true },
+		cooldown = 3,
+		choices = {
+			{
+				index = 1,
+				text = "Race for the championship!",
+				effects = { Happiness = 10 },
+				feedText = "Everything on the line!",
+				triggerMinigame = "qte",
+				minigameOptions = { difficulty = "hard" },
+				onResolve = function(state, minigameResult)
+					if minigameResult and minigameResult.success then
+						state.Flags = state.Flags or {}
+						state.Flags.world_champion = true
+						state.Flags.championships_won = (state.Flags.championships_won or 0) + 1
+						state.Stats = state.Stats or {}
+						-- CRITICAL FIX: Use ModifyStat for proper clamping, or clamp manually
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", 50) -- Big boost
+						else
+							state.Stats.Happiness = math.min(100, (state.Stats.Happiness or 50) + 50)
+						end
+						state.Money = (state.Money or 0) + 5000000
+						-- Become a legend after multiple championships
+						if state.Flags.championships_won >= 3 then
+							state.Flags.racing_legend = true
+							if state.SetCareer then
+								state:SetCareer({
+									id = "racing_legend",
+									name = "Racing Legend",
+									company = "Racing Hall of Fame",
+									salary = 15000000,
+									category = "racing",
+								})
+							end
+							if state.AddFeed then
+								state:AddFeed("👑 RACING LEGEND! Your name will echo through history!")
+							end
+						else
+							if state.AddFeed then
+								state:AddFeed("🏆 WORLD CHAMPION! Championship #" .. state.Flags.championships_won .. "!")
+							end
+						end
+					else
+						state.Stats = state.Stats or {}
+						-- CRITICAL FIX: Clamp stats to valid range
+						state.Stats.Happiness = math.max(0, math.min(100, (state.Stats.Happiness or 50) - 15))
+						if state.AddFeed then
+							state:AddFeed("The championship slipped away. Heartbreaking loss.")
+						end
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Let teammate take the spotlight",
+				effects = { Happiness = -5 },
+				feedText = "You helped the team but gave up your chance at glory.",
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DANGER EVENTS - CRASHES AND INJURIES
+	-- CRITICAL FIX: Crash frequency now depends on racing style!
+	-- Aggressive racers get more crashes, safe/smart racers get fewer
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "racing_crash",
+		emoji = "💥",
+		title = "CRASH!",
+		text = "Your car spins out of control at high speed! React quickly!",
+		category = "career_racing",
+		weight = 5, -- CRITICAL FIX: Reduced from 8 to reduce spam for all racers
+		baseChance = 0.25, -- CRITICAL FIX: Lower base chance
+		minAge = 14,
+		maxAge = 50,
+		requiresJob = true,
+		requiresJobCategory = "racing",
+		cooldown = 6, -- CRITICAL FIX: Increased from 4 to reduce spam (was every 3-4 years)
+		maxOccurrences = 8, -- CRITICAL FIX: Limit total crashes per life
+		-- CRITICAL FIX: Smart/safe racers are less likely to crash
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			-- Smart racers have learned to avoid crashes
+			if flags.smart_racer then
+				-- Only 40% chance of this event triggering for smart racers
+				if math.random() > 0.40 then
+					return false, "Smart racer - avoided potential crash"
+				end
+			end
+			-- Aggressive racers are MORE likely to crash (already eligible)
+			return true
+		end,
+		choices = {
+			{
+				index = 1,
+				text = "Try to control the spin!",
+				feedText = "Quick reflexes needed!",
+				triggerMinigame = "qte",
+				minigameOptions = { difficulty = "hard" },
+				onResolve = function(state, minigameResult)
+					if minigameResult and minigameResult.success then
+						state.Stats = state.Stats or {}
+						-- CRITICAL FIX: Clamp stats to valid range (0-100)
+						state.Stats.Happiness = math.min(100, (state.Stats.Happiness or 50) + 5)
+						state.Flags = state.Flags or {}
+						state.Flags.survived_crash = true
+						if state.AddFeed then
+							state:AddFeed("Incredible save! You recovered from the spin!")
+						end
+					else
+						-- CRITICAL: Crash causes injury!
+						state.Stats = state.Stats or {}
+						state.Stats.Health = math.max(10, (state.Stats.Health or 50) - 30)
+						-- CRITICAL FIX: Clamp stats to valid range (0-100)
+						state.Stats.Happiness = math.max(0, (state.Stats.Happiness or 50) - 20)
+						state.Flags = state.Flags or {}
+						state.Flags.injured = true
+						state.Flags.hospitalized = true
+						if state.AddFeed then
+							state:AddFeed("🏥 CRASH! You're seriously injured and hospitalized!")
+						end
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Brace for impact",
+				effects = { Health = -15, Happiness = -10 },
+				setFlags = { injured = true },
+				feedText = "You crashed but the safety systems saved your life.",
+			},
+		},
+	},
+
+	{
+		id = "fatal_crash_risk",
+		emoji = "☠️",
+		title = "High-Speed Disaster",
+		text = "At 200+ mph, you lose control heading into the wall!",
+		category = "career_racing",
+		weight = 2, -- CRITICAL FIX: Reduced weight - this is rare!
+		baseChance = 0.15, -- CRITICAL FIX: Low base chance for fatal crashes
+		minAge = 18,
+		maxAge = 50,
+		requiresFlags = { pro_racer = true },
+		cooldown = 8, -- CRITICAL FIX: Much longer cooldown - serious crashes are rare
+		maxOccurrences = 3, -- CRITICAL FIX: Can only happen a few times per career
+		-- CRITICAL FIX: Smart racers rarely have fatal crash risks
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			-- Smart racers avoid this almost entirely
+			if flags.smart_racer then
+				if math.random() > 0.20 then
+					return false, "Smart racer - too careful for high-speed disasters"
+				end
+			end
+			-- Aggressive racers are more likely
+			if flags.aggressive_racer then
+				return true -- Always eligible if aggressive
+			end
+			-- Normal racers have 50% chance
+			return math.random() > 0.50
+		end,
+		choices = {
+			{
+				index = 1,
+				text = "Fight for control!",
+				feedText = "Critical moment!",
+				triggerMinigame = "qte",
+				minigameOptions = { difficulty = "hard" },
+				onResolve = function(state, minigameResult)
+					if minigameResult and minigameResult.success then
+						state.Flags = state.Flags or {}
+						state.Flags.miracle_escape = true
+						state.Stats = state.Stats or {}
+						-- CRITICAL FIX: Clamp stats to valid range (0-100)
+						state.Stats.Health = math.max(0, (state.Stats.Health or 50) - 10)
+						if state.AddFeed then
+							state:AddFeed("Miracle escape! You walked away from a terrifying crash!")
+						end
+					else
+						-- Career-ending injury scenario
+						-- CRITICAL FIX: Use RANDOM:NextInteger instead of math.random
+						local outcomeRoll = RANDOM:NextInteger(1, 100)
+						state.Stats = state.Stats or {}
+						if outcomeRoll <= 15 then
+							-- Severe injury, ends racing career
+							state.Stats.Health = 15
+							state.Flags = state.Flags or {}
+							state.Flags.career_ended = true
+							state.Flags.hospitalized = true
+							-- Clear career
+							state.CurrentJob = nil
+							state.Flags.employed = nil
+							state.Flags.has_job = nil
+							if state.AddFeed then
+								state:AddFeed("🏥 Severe crash. You'll need a long recovery and can't race anymore.")
+							end
+						else
+							-- Career-ending injury
+							state.Stats.Health = math.max(5, (state.Stats.Health or 50) - 50)
+							state.Flags = state.Flags or {}
+							state.Flags.career_ended = true
+							state.Flags.hospitalized = true
+							-- Clear career
+							state.CurrentJob = nil
+							state.Flags.employed = nil
+							state.Flags.has_job = nil
+							if state.AddFeed then
+								state:AddFeed("🏥 Serious injuries. Your racing career is over.")
+							end
+						end
+					end
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- RIVALRY AND DRAMA
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "racing_rivalry",
+		emoji = "😤",
+		title = "Heated Rivalry",
+		text = "A rival driver has been trash-talking you to the media!",
+		category = "career_racing",
+		weight = 10,
+		minAge = 16,
+		maxAge = 45,
+		requiresJob = true,
+		requiresJobCategory = "racing",
+		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		choices = {
+			{
+				index = 1,
+				text = "Beat them on the track!",
+				effects = { Happiness = 5 },
+				feedText = "Time to settle this on the track!",
+				triggerMinigame = "qte",
+				minigameOptions = { difficulty = "medium" },
+				onResolve = function(state, minigameResult)
+					if minigameResult and minigameResult.success then
+						state.Flags = state.Flags or {}
+						state.Flags.defeated_rival = true
+						state.Stats = state.Stats or {}
+						-- CRITICAL FIX: Clamp stats to valid range (0-100)
+						state.Stats.Happiness = math.min(100, (state.Stats.Happiness or 50) + 15)
+						state.Money = (state.Money or 0) + 10000
+						if state.AddFeed then
+							state:AddFeed("🏆 You humiliated your rival on the track! Sweet victory!")
+						end
+					else
+						state.Stats = state.Stats or {}
+						-- CRITICAL FIX: Clamp stats to valid range (0-100)
+						state.Stats.Happiness = math.max(0, (state.Stats.Happiness or 50) - 10)
+						if state.AddFeed then
+							state:AddFeed("Your rival beat you. The trash talk continues...")
+						end
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Ignore them, stay focused",
+				effects = { Happiness = 2, Smarts = 2 },
+				feedText = "You took the high road.",
+			},
+			{
+				index = 3,
+				text = "Fire back in the media",
+				effects = { Happiness = 3 },
+				setFlags = { media_drama = true },
+				feedText = "The rivalry is heating up!",
+			},
+		},
+	},
+
+	{
+		id = "sponsorship_deal",
+		emoji = "💰",
+		title = "Major Sponsorship",
+		text = "A major brand wants you as their racing ambassador!",
+		category = "career_racing",
+		weight = 7,
+		minAge = 18,
+		maxAge = 45,
+		requiresJob = true,
+		requiresJobCategory = "racing",
+		requiresFlags = { pro_racer = true },
+		cooldown = 3,
+		choices = {
+			{
+				index = 1,
+				text = "Sign the lucrative deal!",
+				effects = { Money = 500000, Happiness = 10 },
+				setFlags = { major_sponsor = true },
+				feedText = "Massive sponsorship deal signed! You're rich!",
+			},
+			{
+				index = 2,
+				text = "Negotiate for more",
+				effects = { Money = 750000, Happiness = 8 },
+				setFlags = { major_sponsor = true, tough_negotiator = true },
+				feedText = "You pushed for more and got it!",
+			},
+			{
+				index = 3,
+				text = "Decline - value my independence",
+				effects = { Happiness = 5 },
+				feedText = "You stayed true to yourself.",
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- RETIREMENT AND LEGACY
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "racing_retirement",
+		emoji = "🏁",
+		title = "Racing Retirement",
+		text = "Your body can't handle the G-forces anymore. Time to retire?",
+		category = "career_racing",
+		weight = 10,
+		minAge = 35,
+		maxAge = 50,
+		requiresJob = true,
+		requiresJobCategory = "racing",
+		blockedByFlags = { in_prison = true, incarcerated = true },
+		choices = {
+			{
+				index = 1,
+				text = "Retire as a legend",
+				effects = { Happiness = 15, Health = 10 },
+				setFlags = { retired_racer = true, racing_legend_status = true },
+				feedText = "You retired at the top of your game!",
+				onResolve = function(state)
+					local totalEarnings = state.Money or 0
+					state.Flags = state.Flags or {}
+					state.Flags.pension_amount = math.floor(totalEarnings * 0.05) -- 5% of wealth as pension
+					state.Flags.retired = true
+					state.CurrentJob = nil
+					state.Flags.employed = nil
+					state.Flags.has_job = nil
+				end,
+			},
+			{
+				index = 2,
+				text = "Become a team owner",
+				-- CRITICAL FIX: Validate money before $2M team purchase
+				effects = {}, -- Money handled in onResolve
+				feedText = "Considering starting a racing team...",
+				onResolve = function(state)
+					local money = state.Money or 0
+					local teamCost = 2000000
+					
+					if money >= teamCost then
+						state.Money = money - teamCost
+						if state.ModifyStat then state:ModifyStat("Happiness", 12) end
+						if state.SetCareer then
+							state:SetCareer({
+								id = "racing_team_owner",
+								name = "Racing Team Owner",
+								company = "Your Racing Team",
+								salary = 5000000,
+								category = "racing",
+							})
+						end
+						state.Flags = state.Flags or {}
+						state.Flags.team_owner = true
+						if state.AddFeed then
+							state:AddFeed("🏎️ You invested $2M and became a racing team owner!")
+						end
+					elseif money >= 500000 then
+						-- Smaller team / investor partnership
+						state.Money = money - 500000
+						if state.ModifyStat then state:ModifyStat("Happiness", 8) end
+						if state.SetCareer then
+							state:SetCareer({
+								id = "racing_team_partner",
+								name = "Racing Team Partner",
+								company = "Racing Partnership",
+								salary = 1000000,
+								category = "racing",
+							})
+						end
+						state.Flags = state.Flags or {}
+						state.Flags.team_partner = true
+						if state.AddFeed then
+							state:AddFeed("🏎️ Became a minority team partner with $500K investment!")
+						end
+					else
+						-- Can't afford - retire instead
+						if state.ModifyStat then state:ModifyStat("Happiness", 5) end
+						local totalEarnings = state.Money or 0
+						state.Flags = state.Flags or {}
+						state.Flags.pension_amount = math.floor(totalEarnings * 0.05)
+						state.Flags.retired = true
+						state.CurrentJob = nil
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
+						if state.AddFeed then
+							state:AddFeed("🏁 Can't afford a team. Retired as a racing legend instead!")
+						end
+					end
+				end,
+			},
+			{
+				index = 3,
+				text = "One more season!",
+				effects = { Health = -10, Happiness = 5 },
+				feedText = "You'll race one more year. Risky at your age...",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Added actual FATAL crash possibility for racers
+	-- User requested: "IF IM A RACER LIKE I CAN CRASH AND DIE IF I ACCEPT RACING"
+	-- Racing is a dangerous sport - death is a real possibility!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "racing_fatal_incident",
+		emoji = "💀",
+		title = "Catastrophic Crash!",
+		textVariants = {
+			"At 220 mph, your tire blows out sending you into the wall at an impossible angle!",
+			"Rain makes the track slick. Your car hydroplanes and spins directly into the barrier!",
+			"A competitor clips your rear wheel - you're sent tumbling through the air!",
+			"Brake failure at the fastest section of the track! The wall is coming fast!",
+		},
+		text = "A catastrophic accident on the track! Your life hangs in the balance!",
+		category = "career_racing",
+		weight = 2, -- Rare but possible
+		minAge = 18,
+		maxAge = 50,
+		requiresJob = true,
+		requiresJobCategory = "racing",
+		cooldown = 5,
+		blockedByFlags = { in_prison = true },
+		-- CRITICAL: Only trigger for active pro racers
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local jobId = (state.CurrentJob.id or ""):lower()
+			return jobId:find("racer") or jobId:find("f1") or jobId:find("racing")
+		end,
+		
+		choices = {
+			{
+				index = 1,
+				text = "React instantly!",
+				feedText = "Everything slows down... you have one chance!",
+				triggerMinigame = "qte",
+				minigameOptions = { difficulty = "hard" },
+				onResolve = function(state, minigameResult)
+					if minigameResult and minigameResult.success then
+						-- SURVIVED! Barely.
+						state.Flags = state.Flags or {}
+						state.Flags.cheated_death = true
+						state.Stats = state.Stats or {}
+						state.Stats.Health = math.max(20, (state.Stats.Health or 50) - 20)
+						-- CRITICAL FIX: Clamp stats to valid range (0-100)
+						state.Stats.Happiness = math.max(0, (state.Stats.Happiness or 50) - 10)
+						if state.AddFeed then
+							state:AddFeed("💀 You walked away from what should have been fatal! Racing gods were watching!")
+						end
+					else
+						-- FATAL CRASH or CAREER ENDING
+						-- CRITICAL FIX: Use RANDOM:NextInteger instead of math.random
+						local deathRoll = RANDOM:NextInteger(1, 100)
+						if deathRoll <= 25 then
+							-- ACTUAL DEATH - 25% chance of dying on failure
+							state.Flags = state.Flags or {}
+							state.Flags.dead = true
+							state.Flags.cause_of_death = "Racing Accident"
+							state.Stats = state.Stats or {}
+							state.Stats.Health = 0
+							state.Health = 0
+							state.IsDead = true -- CRITICAL FIX: Set IsDead for consistency
+							state.DeathReason = "🏎️ Fatal racing accident. Died doing what you loved. 🏁"
+							if state.AddFeed then
+								state:AddFeed("☠️ FATAL CRASH. You died doing what you loved, but you died.")
+							end
+						else
+							-- Career ending injury
+							state.Stats = state.Stats or {}
+							state.Stats.Health = 5
+							state.Flags = state.Flags or {}
+							state.Flags.career_ended = true
+							state.Flags.hospitalized = true
+							-- CRITICAL FIX: Use RANDOM:NextNumber instead of math.random
+						state.Flags.paralyzed = RANDOM:NextNumber() < 0.3 -- 30% chance of paralysis
+							state.CurrentJob = nil
+							state.Flags.employed = nil
+							state.Flags.has_job = nil
+							if state.AddFeed then
+								if state.Flags.paralyzed then
+									state:AddFeed("🏥 Catastrophic injuries. Paralyzed. Your racing career is over forever.")
+								else
+									state:AddFeed("🏥 Multiple broken bones and internal injuries. You'll never race again.")
+								end
+							end
+						end
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Accept fate",
+				effects = {},
+				feedText = "You close your eyes...",
+				onResolve = function(state)
+					-- Without trying, higher death chance
+					-- CRITICAL FIX: Use RANDOM:NextInteger instead of math.random
+					local deathRoll = RANDOM:NextInteger(1, 100)
+					if deathRoll <= 50 then
+						-- 50% death when not trying
+						state.Flags = state.Flags or {}
+						state.Flags.dead = true
+						state.Flags.cause_of_death = "Racing Accident"
+						state.Stats = state.Stats or {}
+						state.Stats.Health = 0
+						state.Health = 0
+						state.IsDead = true -- CRITICAL FIX: Set IsDead for consistency
+						state.DeathReason = "🏎️ Fatal racing crash. Died on the track. 🏁"
+						if state.AddFeed then
+							state:AddFeed("☠️ You didn't fight. The crash was fatal.")
+						end
+					else
+						-- Survived but badly hurt
+						state.Stats = state.Stats or {}
+						state.Stats.Health = 10
+						state.Flags = state.Flags or {}
+						state.Flags.hospitalized = true
+						state.Flags.career_ended = true
+						state.CurrentJob = nil
+						if state.AddFeed then
+							state:AddFeed("🏥 Somehow you survived. But racing is over for you.")
+						end
+					end
+				end,
+			},
+		},
+	},
+}
+
+return events
