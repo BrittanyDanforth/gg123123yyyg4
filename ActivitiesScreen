@@ -323,7 +323,7 @@ local Social = {
 	{ id = "party", name = "Go to a Party", emoji = "🎉", effect = "+5 Happiness", minAge = 14, cost = 0, hasMinigame = true, minigameType = "mash" },
 	{ id = "nightclub", name = "Nightclub", emoji = "🕺", effect = "+6 Happiness -2 Health", minAge = 21, cost = 50, hasMinigame = true, minigameType = "mash" },
 	{ id = "host_party", name = "Host a Party", emoji = "🎊", effect = "+8 Happiness", minAge = 16, cost = 300, hasMinigame = true, minigameType = "qte" },
-	{ id = "karaoke", name = "Karaoke Night", emoji = "🎤", effect = "+6 Happiness +1 Looks", minAge = 10, cost = 20, hasMinigame = true, minigameType = "debate" },
+	{ id = "karaoke", name = "Karaoke Night", emoji = "🎤", effect = "+6 Happiness +1 Looks", minAge = 10, cost = 20, hasMinigame = true, minigameType = "mash" },
 	{ id = "pick_fight", name = "Pick a Fight", emoji = "👊", effect = "??", minAge = 14, cost = 0, isCombat = true, hasMinigame = true, minigameType = "combat" },
 	{ id = "club_fight", name = "Club Fight", emoji = "🎉", effect = "??", minAge = 21, cost = 0, isCombat = true, hasMinigame = true, minigameType = "combat" },
 }
@@ -5299,9 +5299,6 @@ function ActivitiesScreen:showMinigame(item, accentColor)
 					elseif item.id == "business_school" then
 						debateContext = "exam"
 						debateTitle = "💼 GMAT EXAM"
-					elseif item.id == "karaoke" then
-						debateContext = "karaoke"
-						debateTitle = "🎤 KARAOKE BATTLE"
 					end
 				end
 				
@@ -8410,52 +8407,20 @@ end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX: Visual feedback when rate-limited
--- Shows a brief toast notification so user knows their click was registered
--- but intentionally throttled (better UX than silent ignore)
+-- User feedback: "i dont like that grey thingy appearing saying wait a moment"
+-- Now uses proper result card popup with X button like other results
 -- ═══════════════════════════════════════════════════════════════════════════════
 function ActivitiesScreen:showQuickToast(message, duration)
-	duration = duration or 0.5
+	-- Use proper result card popup instead of grey toast
+	-- Create a simple item for display purposes
+	local rateLimitItem = {
+		id = "rate_limit",
+		name = "Hold On!",
+		emoji = "⏳",
+	}
 	
-	-- Reuse existing toast or create new one
-	if not self._quickToast then
-		self._quickToast = Instance.new("TextLabel")
-		self._quickToast.Name = "QuickToast"
-		self._quickToast.Size = UDim2.new(0.5, 0, 0, 30)
-		self._quickToast.Position = UDim2.new(0.25, 0, 0.1, 0)
-		self._quickToast.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
-		self._quickToast.BackgroundTransparency = 0.2
-		self._quickToast.TextColor3 = Color3.fromRGB(255, 255, 255)
-		self._quickToast.Font = Enum.Font.GothamBold
-		self._quickToast.TextSize = 14
-		self._quickToast.ZIndex = 100
-		self._quickToast.Visible = false
-		
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 8)
-		corner.Parent = self._quickToast
-		
-		self._quickToast.Parent = self.overlay
-	end
-	
-	-- Show toast
-	self._quickToast.Text = message
-	self._quickToast.Visible = true
-	self._quickToast.BackgroundTransparency = 0.2
-	
-	-- Auto-hide after duration
-	task.delay(duration, function()
-		if self._quickToast and self._quickToast.Visible then
-			-- Fade out
-			local TweenService = game:GetService("TweenService")
-			local tween = TweenService:Create(self._quickToast, TweenInfo.new(0.2), {BackgroundTransparency = 1})
-			tween:Play()
-			tween.Completed:Connect(function()
-				if self._quickToast then
-					self._quickToast.Visible = false
-				end
-			end)
-		end
-	end)
+	-- Show proper result card with X button
+	self:showActivityResult(false, message, rateLimitItem, "⏳")
 end
 
 function ActivitiesScreen:show()

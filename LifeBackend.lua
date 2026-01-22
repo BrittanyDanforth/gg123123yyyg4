@@ -27071,6 +27071,305 @@ local InteractionEffects = {
 		ignore = { delta = 0, message = "You ignored them." },
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Add "argue" enemy action (user request)
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		argue = {
+			delta = -8,
+			showResult = true,
+			message = function(state, relationship, payload)
+				local enemyName = (relationship and relationship.name) or "your enemy"
+				local subChoice = payload and payload.subChoice or "surprise"
+				
+				local outcomesByChoice = {
+					heated = {
+						{ text = "🗣️ Heated argument with " .. enemyName .. "! Voices raised!", delta = -8, happiness = -3 },
+						{ text = "😤 You and " .. enemyName .. " went back and forth! People stared!", delta = -10, happiness = -5 },
+						{ text = "💢 Intense debate with " .. enemyName .. "! Neither backing down!", delta = -9, happiness = -4 },
+					},
+					calm = {
+						{ text = "😏 You calmly made your point to " .. enemyName .. ". They had no comeback.", delta = -5, happiness = 5 },
+						{ text = "🧘 Stayed composed while " .. enemyName .. " lost their cool. You won.", delta = -4, happiness = 6 },
+					},
+					public = {
+						{ text = "📢 Public argument with " .. enemyName .. "! Everyone watching!", delta = -15, happiness = 2 },
+						{ text = "🎭 Drama with " .. enemyName .. " in front of everyone! Embarrassing for both!", delta = -12, happiness = -2 },
+					},
+					gotcha = {
+						{ text = "💡 You caught " .. enemyName .. " in their own lies! GOTCHA!", delta = -10, happiness = 10 },
+						{ text = "😂 " .. enemyName .. " couldn't defend their argument. You WIN!", delta = -8, happiness = 12 },
+					},
+				}
+				
+				local outcomes
+				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
+					local allOutcomes = {}
+					for _, choiceOutcomes in pairs(outcomesByChoice) do
+						for _, outcome in ipairs(choiceOutcomes) do
+							table.insert(allOutcomes, outcome)
+						end
+					end
+					outcomes = allOutcomes
+				else
+					outcomes = outcomesByChoice[subChoice]
+				end
+				
+				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
+				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
+				if relationship and outcome.delta then 
+					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
+				end
+				return outcome.text
+			end,
+		},
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Add "eliminate" enemy action (user request)
+		-- WARNING: This is a dangerous, illegal action with SEVERE consequences!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		eliminate = {
+			delta = -100,
+			showResult = true,
+			remove = true,
+			message = function(state, relationship, payload)
+				local enemyName = (relationship and relationship.name) or "your enemy"
+				local subChoice = payload and payload.subChoice or "surprise"
+				
+				-- CRITICAL: This is a serious crime! High chance of getting caught
+				local roll = RANDOM:NextInteger(1, 100)
+				
+				local outcomesByChoice = {
+					direct = {
+						successChance = 20,  -- Very low success rate
+						outcomes = {
+							{ text = "💀 You confronted " .. enemyName .. " directly. It ended badly... for them.", delta = -100 },
+							{ text = "⚰️ " .. enemyName .. " is no longer a problem. But what have you done?", delta = -100, happiness = -15 },
+						},
+						failOutcomes = {
+							{ text = "🚨 CAUGHT! You tried to attack " .. enemyName .. " but were stopped! Police arriving!", caught = true },
+							{ text = "😱 " .. enemyName .. " fought back! You're injured and witnesses called 911!", caught = true, health = -20 },
+						},
+					},
+					hire = {
+						successChance = 35,  -- Better odds but expensive
+						cost = 10000,
+						outcomes = {
+							{ text = "💀 The professional you hired took care of " .. enemyName .. ".", delta = -100 },
+							{ text = "📞 You got a call. \"It's done.\" " .. enemyName .. " is gone.", delta = -100, happiness = -10 },
+						},
+						failOutcomes = {
+							{ text = "🚨 The hitman turned out to be an undercover cop! BUSTED!", caught = true },
+							{ text = "😰 The person you hired got caught and ratted you out!", caught = true },
+						},
+					},
+					scheme = {
+						successChance = 40,  -- Elaborate plan
+						outcomes = {
+							{ text = "🎭 Your elaborate scheme worked. " .. enemyName .. " had an 'accident'.", delta = -100, happiness = -8 },
+							{ text = "📰 Breaking news: Local resident " .. enemyName .. " found deceased. Case closed.", delta = -100 },
+						},
+						failOutcomes = {
+							{ text = "🔍 Detectives found evidence linking you to " .. enemyName .. "'s disappearance!", caught = true },
+							{ text = "📹 Security camera footage shows YOU near the scene!", caught = true },
+						},
+					},
+					poison = {
+						successChance = 30,
+						outcomes = {
+							{ text = "☠️ " .. enemyName .. " died of 'natural causes'. Only you know the truth.", delta = -100 },
+							{ text = "🍷 " .. enemyName .. "'s last drink. They never saw it coming.", delta = -100, happiness = -12 },
+						},
+						failOutcomes = {
+							{ text = "🧪 Toxicology report revealed the poison! Investigation opened!", caught = true },
+							{ text = "🏥 " .. enemyName .. " survived and told police about you!", caught = true },
+						},
+					},
+				}
+				
+				local choice = outcomesByChoice[subChoice] or outcomesByChoice.direct
+				
+				-- Check if player can afford hire option
+				if subChoice == "hire" and (state.Money or 0) < 10000 then
+					return "💸 You can't afford to hire someone. You need $10,000."
+				end
+				
+				if subChoice == "hire" then
+					state.Money = (state.Money or 0) - 10000
+				end
+				
+				-- Roll for success
+				local successChance = choice.successChance or 25
+				local isSuccess = roll <= successChance
+				
+				local outcomes = isSuccess and choice.outcomes or choice.failOutcomes
+				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
+				
+				if outcome.caught then
+					-- CAUGHT - Go to prison for murder!
+					state.Flags = state.Flags or {}
+					state.Flags.murderer = true
+					state.Flags.awaiting_trial = true
+					state.Flags.crime_caught = true
+					state.Flags.wanted_for_murder = true
+					state.InJail = true
+					state.JailYearsLeft = RANDOM:NextInteger(25, 99)  -- Life sentence likely
+					state.Flags.in_prison = true
+					state.Flags.incarcerated = true
+					
+					if state.ModifyStat then
+						state:ModifyStat("Happiness", -30)
+						state:ModifyStat("Health", outcome.health or -10)
+					end
+					
+					-- Add to year log
+					state.YearLog = state.YearLog or {}
+					table.insert(state.YearLog, {
+						type = "arrest",
+						emoji = "🚨",
+						text = "Arrested for attempted murder!",
+					})
+				else
+					-- Success - enemy eliminated
+					if state.ModifyStat then
+						state:ModifyStat("Happiness", outcome.happiness or -20)
+					end
+					
+					-- Set murder flag (always set, even if not caught)
+					state.Flags = state.Flags or {}
+					state.Flags.murderer = true
+					state.Flags.has_killed = true
+					
+					-- Mark relationship as dead
+					if relationship then
+						relationship.alive = false
+						relationship.deceased = true
+						relationship.causeOfDeath = "mysterious circumstances"
+					end
+					
+					state.YearLog = state.YearLog or {}
+					table.insert(state.YearLog, {
+						type = "dark_deed",
+						emoji = "💀",
+						text = enemyName .. " is no longer a threat.",
+					})
+				end
+				
+				return outcome.text
+			end,
+		},
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Added argue action for enemies
+		-- User request: "add alot of life events that actually go into the enemys"
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		argue = { 
+			delta = -8, 
+			showResult = true,
+			message = function(state, relationship, payload)
+				local enemyName = (relationship and relationship.name) or "your enemy"
+				local subChoice = payload and payload.subChoice or "surprise"
+				
+				local outcomesByChoice = {
+					calm = {
+						{ text = "😤 You tried to stay calm while arguing with " .. enemyName .. ". It didn't work.", delta = -5, happiness = -2 },
+						{ text = "🗣️ Calm discussion with " .. enemyName .. " turned heated. Still enemies.", delta = -6, happiness = -3 },
+					},
+					heated = {
+						{ text = "🔥 Heated argument with " .. enemyName .. "! Things got personal!", delta = -10, happiness = 2 },
+						{ text = "💢 You and " .. enemyName .. " screamed at each other! Everyone stared!", delta = -12, happiness = 1 },
+					},
+					logical = {
+						{ text = "🧠 You tried logic with " .. enemyName .. ". They weren't having it.", delta = -6, happiness = 3 },
+						{ text = "📊 Facts and logic vs " .. enemyName .. "'s stubbornness. Stalemate.", delta = -5, happiness = 2 },
+					},
+					explosive = {
+						{ text = "💥 EXPLOSIVE argument with " .. enemyName .. "! Said things you can't take back!", delta = -20, happiness = -5 },
+						{ text = "☢️ Nuclear level argument! You and " .. enemyName .. " are done talking forever!", delta = -25, happiness = -8 },
+					},
+				}
+				
+				local outcomes
+				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
+					local allOutcomes = {}
+					for _, choiceOutcomes in pairs(outcomesByChoice) do
+						for _, outcome in ipairs(choiceOutcomes) do
+							table.insert(allOutcomes, outcome)
+						end
+					end
+					outcomes = allOutcomes
+				else
+					outcomes = outcomesByChoice[subChoice]
+				end
+				
+				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
+				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
+				if relationship and outcome.delta then 
+					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
+				end
+				return outcome.text
+			end,
+		},
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Added eliminate action for enemies (risky!)
+		-- User request: "add alot of life events that actually go into the enemys"
+		-- This is a VERY risky action with serious consequences
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		eliminate = { 
+			delta = -50, 
+			showResult = true,
+			message = function(state, relationship, payload)
+				local enemyName = (relationship and relationship.name) or "your enemy"
+				
+				-- This is a VERY risky action - random chance of getting caught
+				local roll = RANDOM:NextInteger(1, 100)
+				local smarts = (state.Stats and state.Stats.Smarts) or 50
+				local successThreshold = 30 + math.floor(smarts / 5) -- Higher smarts = less likely to get caught
+				
+				if roll <= successThreshold then
+					-- Success - enemy is gone
+					if relationship then
+						relationship.alive = false
+						relationship.deceased = true
+						relationship.causeOfDeath = "mysterious circumstances"
+					end
+					
+					-- Set flags
+					state.Flags = state.Flags or {}
+					state.Flags.has_eliminated_enemy = true
+					state.Flags.dark_secret = true
+					state.Flags.killer = true
+					
+					return "☠️ " .. enemyName .. " is no longer a problem. They met with an... accident. Nobody suspects you. Your secret is safe... for now."
+				else
+					-- Got caught! Go to jail
+					state.Flags = state.Flags or {}
+					state.Flags.in_prison = true
+					state.Flags.incarcerated = true
+					state.Flags.convicted_murderer = true
+					state.InJail = true
+					state.JailYearsLeft = RANDOM:NextInteger(25, 50)
+					
+					-- Clear job
+					if state.CurrentJob then
+						state.CareerHistory = state.CareerHistory or {}
+						table.insert(state.CareerHistory, {
+							job = state.CurrentJob,
+							endReason = "arrested_murder",
+							endAge = state.Age or 0
+						})
+						state.CurrentJob = nil
+					end
+					
+					if state.ModifyStat then 
+						state:ModifyStat("Happiness", -50) 
+					end
+					
+					return "🚔 YOU GOT CAUGHT! Witnesses saw everything. Police arrived before you could escape. You're going to prison for " .. state.JailYearsLeft .. " years for murder!"
+				end
+			end,
+		},
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- BITLIFE FEATURE: Eliminate action (TOS-friendly)
 		-- User request: "feature where i can [eliminate] my own loved ones and could get 
 		-- caught and i can pick how i do it"

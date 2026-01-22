@@ -1957,6 +1957,352 @@ RelationshipsExpanded.events = {
 		},
 	},
 },
+
+-- ══════════════════════════════════════════════════════════════════════════════
+-- ENEMY EVENTS - Conflicts, rivalries, and confrontations
+-- These events create and interact with enemies in the RelationshipsScreen
+-- ══════════════════════════════════════════════════════════════════════════════
+{
+	id = "rel_make_enemy",
+	title = "😡 You Made an Enemy!",
+	emoji = "😡",
+	text = "You've had a serious falling out with someone. They're holding a grudge and you can tell this isn't over.",
+	question = "How did this rivalry start?",
+	minAge = 10, maxAge = 80,
+	baseChance = 0.35,
+	cooldown = 5,
+	stage = STAGE,
+	ageBand = "any",
+	category = "social",
+	tags = { "enemy", "conflict", "rivalry" },
+	
+	choices = {
+		{
+			text = "They betrayed my trust",
+			effects = { Happiness = -8 },
+			feedText = "😤 They stabbed you in the back...",
+			setFlags = { has_enemies = true },
+			onResolve = function(state)
+				state.Relationships = state.Relationships or {}
+				state.Relationships.enemies = state.Relationships.enemies or {}
+				local names = {"Jordan", "Taylor", "Morgan", "Casey", "Alex", "Sam", "Jamie", "Chris", "Devon", "Riley"}
+				local enemyName = names[math.random(1, #names)]
+				local newEnemy = {
+					id = "enemy_" .. tostring(os.time()) .. "_" .. math.random(1000, 9999),
+					name = enemyName,
+					type = "enemy",
+					role = "Enemy",
+					relationship = 5,
+					age = (state.Age or 25) + math.random(-10, 10),
+					alive = true,
+					reason = "betrayal",
+				}
+				table.insert(state.Relationships.enemies, newEnemy)
+				state.Relationships[newEnemy.id] = newEnemy
+				state.Flags = state.Flags or {}
+				state.Flags.has_enemies = true
+				if state.AddFeed then state:AddFeed("😡 " .. enemyName .. " betrayed you! They're now your enemy.") end
+			end,
+		},
+		{
+			text = "We competed for the same thing",
+			effects = { Happiness = -5 },
+			feedText = "⚔️ Competition got ugly...",
+			setFlags = { has_enemies = true },
+			onResolve = function(state)
+				state.Relationships = state.Relationships or {}
+				state.Relationships.enemies = state.Relationships.enemies or {}
+				local names = {"Parker", "Quinn", "Avery", "Blake", "Drew", "Reese", "Skyler", "Cameron"}
+				local enemyName = names[math.random(1, #names)]
+				local newEnemy = {
+					id = "enemy_" .. tostring(os.time()) .. "_" .. math.random(1000, 9999),
+					name = enemyName,
+					type = "enemy",
+					role = "Rival",
+					relationship = 15,
+					age = (state.Age or 25) + math.random(-5, 5),
+					alive = true,
+					reason = "competition",
+				}
+				table.insert(state.Relationships.enemies, newEnemy)
+				state.Relationships[newEnemy.id] = newEnemy
+				state.Flags = state.Flags or {}
+				state.Flags.has_enemies = true
+				state.Flags.has_rival = true
+				if state.AddFeed then state:AddFeed("⚔️ " .. enemyName .. " became your rival! Competition breeds enemies.") end
+			end,
+		},
+		{
+			text = "They spread rumors about me",
+			effects = { Happiness = -6 },
+			feedText = "🗣️ Your reputation was attacked...",
+			setFlags = { has_enemies = true },
+			onResolve = function(state)
+				state.Relationships = state.Relationships or {}
+				state.Relationships.enemies = state.Relationships.enemies or {}
+				local names = {"Madison", "Peyton", "Hayden", "Logan", "Kendall", "Spencer", "Emerson"}
+				local enemyName = names[math.random(1, #names)]
+				local newEnemy = {
+					id = "enemy_" .. tostring(os.time()) .. "_" .. math.random(1000, 9999),
+					name = enemyName,
+					type = "enemy",
+					role = "Enemy",
+					relationship = 8,
+					age = (state.Age or 25) + math.random(-8, 8),
+					alive = true,
+					reason = "rumors",
+				}
+				table.insert(state.Relationships.enemies, newEnemy)
+				state.Relationships[newEnemy.id] = newEnemy
+				state.Flags = state.Flags or {}
+				state.Flags.has_enemies = true
+				if state.AddFeed then state:AddFeed("🗣️ " .. enemyName .. " spread lies about you! New enemy made.") end
+			end,
+		},
+	},
+},
+{
+	id = "rel_enemy_confrontation",
+	title = "😤 Confrontation!",
+	emoji = "😤",
+	text = "You ran into your enemy in public. They're giving you the death stare. The tension is THICK.",
+	question = "How do you handle this?",
+	minAge = 12, maxAge = 75,
+	baseChance = 0.45,
+	cooldown = 3,
+	requiresFlags = { has_enemies = true },
+	stage = STAGE,
+	ageBand = "any",
+	category = "social",
+	tags = { "enemy", "confrontation", "conflict" },
+	
+	choices = {
+		{
+			text = "Confront them head-on",
+			effects = {},
+			feedText = "Standing your ground...",
+			onResolve = function(state)
+				local roll = math.random()
+				if roll < 0.4 then
+					state:ModifyStat("Happiness", 10)
+					state:AddFeed("😤 You stared them down and they backed off! You WIN!")
+				elseif roll < 0.7 then
+					state:ModifyStat("Happiness", -5)
+					state:ModifyStat("Health", -5)
+					state:AddFeed("😤 Words were exchanged. Got heated but no one threw punches.")
+				else
+					state:ModifyStat("Happiness", -10)
+					state:ModifyStat("Health", -15)
+					state:AddFeed("😤 It got physical! You're bruised but still standing.")
+				end
+			end,
+		},
+		{
+			text = "Ignore them completely",
+			effects = { Happiness = 3 },
+			feedText = "😤 You walked by like they didn't exist. Power move.",
+		},
+		{
+			text = "Try to make peace",
+			effects = {},
+			feedText = "Extending an olive branch...",
+			onResolve = function(state)
+				local roll = math.random()
+				if roll < 0.3 then
+					state:ModifyStat("Happiness", 15)
+					state.Flags = state.Flags or {}
+					state.Flags.made_peace = true
+					state:AddFeed("🕊️ Surprisingly, they accepted! Maybe this feud is over...")
+				else
+					state:ModifyStat("Happiness", -8)
+					state:AddFeed("😤 They laughed in your face. Peace rejected!")
+				end
+			end,
+		},
+		{
+			text = "Leave immediately",
+			effects = { Happiness = -3 },
+			feedText = "😤 You got out of there fast. Not today.",
+		},
+	},
+},
+{
+	id = "rel_enemy_revenge",
+	title = "🔥 They're Seeking Revenge!",
+	emoji = "🔥",
+	text = "Your enemy did something to get back at you! They keyed your car, spread rumors, or messed with your life somehow.",
+	question = "What do you do about it?",
+	minAge = 14, maxAge = 70,
+	baseChance = 0.35,
+	cooldown = 4,
+	requiresFlags = { has_enemies = true },
+	stage = STAGE,
+	ageBand = "any",
+	category = "social",
+	tags = { "enemy", "revenge", "conflict" },
+	
+	choices = {
+		{
+			text = "Get revenge right back",
+			effects = {},
+			feedText = "Eye for an eye...",
+			onResolve = function(state)
+				local roll = math.random()
+				if roll < 0.5 then
+					state:ModifyStat("Happiness", 12)
+					state:AddFeed("🔥 Sweet revenge! They got what was coming to them!")
+					state.Flags = state.Flags or {}
+					state.Flags.vengeful = true
+				else
+					state:ModifyStat("Happiness", -15)
+					state:ModifyStat("Money", -500)
+					state:AddFeed("🔥 Your revenge backfired! Now you're in more trouble!")
+				end
+			end,
+		},
+		{
+			text = "Report them to authorities",
+			effects = { Happiness = 2 },
+			feedText = "🔥 You took the high road and reported their behavior.",
+		},
+		{
+			text = "Let it go, not worth it",
+			effects = { Happiness = 5 },
+			feedText = "🔥 You chose peace. Their negativity won't drag you down.",
+			setFlags = { peaceful_person = true },
+		},
+		{
+			text = "Confront them in person",
+			effects = {},
+			feedText = "Face to face...",
+			onResolve = function(state)
+				local roll = math.random()
+				if roll < 0.35 then
+					state:ModifyStat("Happiness", 8)
+					state:AddFeed("🔥 They apologized after you called them out!")
+				elseif roll < 0.65 then
+					state:ModifyStat("Happiness", -10)
+					state:ModifyStat("Health", -8)
+					state:AddFeed("🔥 It turned into a fight! Both of you got hurt.")
+				else
+					state:ModifyStat("Happiness", -5)
+					state:AddFeed("🔥 They denied everything. Nothing resolved.")
+				end
+			end,
+		},
+	},
+},
+{
+	id = "rel_enemy_at_work",
+	title = "💼 Enemy at Work!",
+	emoji = "💼",
+	text = "Your enemy just got hired at YOUR workplace! This is going to be awkward... and possibly dangerous for your career.",
+	question = "How do you handle this situation?",
+	minAge = 18, maxAge = 65,
+	baseChance = 0.25,
+	cooldown = 6,
+	requiresFlags = { has_enemies = true },
+	requiresJob = true,
+	stage = STAGE,
+	ageBand = "working_age",
+	category = "career",
+	tags = { "enemy", "workplace", "conflict" },
+	
+	choices = {
+		{
+			text = "Keep it professional",
+			effects = { Happiness = -5, Smarts = 3 },
+			feedText = "💼 You're handling it maturely. It's torture but you're professional.",
+			setFlags = { mature_employee = true },
+		},
+		{
+			text = "Try to get them fired",
+			effects = {},
+			feedText = "Plotting their downfall...",
+			onResolve = function(state)
+				local roll = math.random()
+				if roll < 0.25 then
+					state:ModifyStat("Happiness", 15)
+					state:AddFeed("💼 Your scheme worked! They got fired!")
+					state.Flags = state.Flags or {}
+					state.Flags.workplace_schemer = true
+				elseif roll < 0.5 then
+					state:ModifyStat("Happiness", -20)
+					state:AddFeed("💼 They caught you scheming! Now everyone thinks YOU'RE the bad guy!")
+				else
+					state:ModifyStat("Happiness", -8)
+					state:AddFeed("💼 Nothing came of it. They're still here. Frustrating.")
+				end
+			end,
+		},
+		{
+			text = "Quit and find a new job",
+			effects = { Happiness = 5 },
+			feedText = "💼 You chose to leave rather than deal with them.",
+			clearFlags = { employed = true, has_job = true },
+			onResolve = function(state)
+				state.CurrentJob = nil
+				state.Flags = state.Flags or {}
+				state.Flags.employed = nil
+				state.Flags.has_job = nil
+				state:AddFeed("💼 You quit! Time to find a new job away from your enemy.")
+			end,
+		},
+	},
+},
+{
+	id = "rel_enemy_threatens",
+	title = "⚠️ Threatening Message!",
+	emoji = "⚠️",
+	text = "Your enemy sent you a threatening message! 'Watch your back' it says. Are they serious?",
+	question = "What do you do?",
+	minAge = 16, maxAge = 70,
+	baseChance = 0.3,
+	cooldown = 5,
+	requiresFlags = { has_enemies = true },
+	stage = STAGE,
+	ageBand = "any",
+	category = "social",
+	tags = { "enemy", "threat", "danger" },
+	
+	choices = {
+		{
+			text = "Report to police",
+			effects = { Happiness = 3 },
+			feedText = "⚠️ You filed a report. There's a paper trail now.",
+			setFlags = { reported_threat = true },
+		},
+		{
+			text = "Respond with your own threat",
+			effects = { Happiness = -5 },
+			feedText = "⚠️ You fired back. This escalation is dangerous...",
+			setFlags = { escalated_conflict = true },
+		},
+		{
+			text = "Ignore it - probably empty threats",
+			effects = {},
+			feedText = "Hoping it's just talk...",
+			onResolve = function(state)
+				local roll = math.random()
+				if roll < 0.8 then
+					state:ModifyStat("Happiness", 3)
+					state:AddFeed("⚠️ Nothing happened. Just empty threats.")
+				else
+					state:ModifyStat("Happiness", -15)
+					state:ModifyStat("Health", -10)
+					state:AddFeed("⚠️ They weren't bluffing! Something bad happened!")
+				end
+			end,
+		},
+		{
+			text = "Hire security",
+			effects = { Money = -2000, Happiness = 5 },
+			feedText = "⚠️ You hired personal security. Better safe than sorry.",
+			eligibility = function(state) return (state.Money or 0) >= 2000, "💸 Need $2,000 for security" end,
+			setFlags = { has_security = true },
+		},
+	},
+},
 }
 
 -- CRITICAL FIX #136: Export events in standard format for LifeEvents loader

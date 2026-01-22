@@ -632,11 +632,13 @@ local FriendActions = {
 }
 
 local EnemyActions = {
-	{ id = "insult",  name = "Insult",  emoji = "Angry", effect = "-Relationship", minAge = 6 },
-	{ id = "fight",   name = "Fight",   emoji = "Fight", effect = "Physical!", minAge = 10 },
-	{ id = "forgive", name = "Forgive", emoji = "Peace", effect = "Make Peace", minAge = 5 },
-	{ id = "prank",   name = "Prank",   emoji = "Prank", effect = "-Relationship", minAge = 7 },
-	{ id = "ignore",  name = "Ignore",  emoji = "Ignore",effect = "Nothing", minAge = 5 },
+	{ id = "insult",    name = "Insult",    emoji = "Angry",   effect = "-Relationship", minAge = 6 },
+	{ id = "argue",     name = "Argue",     emoji = "Debate",  effect = "-Relationship", minAge = 8 },
+	{ id = "fight",     name = "Fight",     emoji = "Fight",   effect = "Physical!", minAge = 10 },
+	{ id = "prank",     name = "Prank",     emoji = "Prank",   effect = "-Relationship", minAge = 7 },
+	{ id = "forgive",   name = "Forgive",   emoji = "Peace",   effect = "Make Peace", minAge = 5 },
+	{ id = "ignore",    name = "Ignore",    emoji = "Ignore",  effect = "Nothing", minAge = 5 },
+	{ id = "eliminate", name = "Eliminate", emoji = "Danger",  effect = "⚠️ DANGER!", minAge = 18, isDangerous = true },
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
