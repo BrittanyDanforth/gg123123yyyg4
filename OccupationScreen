@@ -2483,11 +2483,29 @@ function OccupationScreen:getEducationStatus()
 		return info.status
 	end
 
+	-- CRITICAL FIX: Check for high school graduation flags
+	if state and state.Flags then
+		local flags = state.Flags
+		if flags.graduated_high_school or flags.high_school_graduate or flags.has_ged or flags.has_ged_or_diploma then
+			-- If player has higher education enrolled, don't return graduated for HS
+			if state.EducationData and state.EducationData.Level and state.EducationData.Level ~= "high_school" then
+				-- They're in college or higher
+				if state.EducationData.Status == "enrolled" then
+					return "enrolled"
+				end
+			end
+			-- Otherwise return graduated for high school
+			if not self:isEnrolled() then
+				return "graduated"
+			end
+		end
+	end
+
 	if self:isEnrolled() then
 		return "enrolled"
 	end
 
-	-- Check if high school student
+	-- Check if high school student (school age)
 	local age = self:getAge()
 	if age >= 5 and age < 18 then
 		return "enrolled"
@@ -6201,7 +6219,13 @@ function OccupationScreen:createCurrentEducationCard(parent, eduLevel, eduInfo, 
 
 	local levelName = self:getEducationDisplayName(levelId)
 	if levelId == "high_school" then
-		titleLabel.Text = IS_TINY_PHONE and "High School" or "High School Student"
+		-- CRITICAL FIX: Show "High School Graduate" if player has graduated
+		local status = self:getEducationStatus()
+		if status == "graduated" then
+			titleLabel.Text = IS_TINY_PHONE and "HS Graduate" or "High School Graduate"
+		else
+			titleLabel.Text = IS_TINY_PHONE and "High School" or "High School Student"
+		end
 	else
 		local major = self:getEducationMajor()
 		if major and major ~= "" and major ~= "Undeclared" then
@@ -6331,7 +6355,12 @@ function OccupationScreen:createCurrentEducationCard(parent, eduLevel, eduInfo, 
 	progressLabel.TextSize = 11
 	progressLabel.TextColor3 = C.Gray700
 	progressLabel.TextXAlignment = Enum.TextXAlignment.Left
-	if progress then
+	-- CRITICAL FIX: Show "Graduated!" when status is graduated instead of "100% complete"
+	local status = self:getEducationStatus()
+	if status == "graduated" then
+		progressLabel.Text = "🎓 Graduated!"
+		progressLabel.TextColor3 = C.Green or C.Gray700
+	elseif progress then
 		progressLabel.Text = string.format("Progress: %.0f%% complete", progress)
 	else
 		progressLabel.Text = "Progress: —"

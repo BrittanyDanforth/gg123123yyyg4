@@ -20921,16 +20921,33 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 	end
 	
 	-- CRITICAL FIX: Check requiresFlags (for specialized jobs like hacking that need prior experience)
+	-- For entry-level jobs: ANY flag works (OR logic) - gives multiple paths to qualify
+	-- For advanced jobs (difficulty >= 6): ALL flags required (AND logic) - proper career progression
 	if job.requiresFlags then
 		state.Flags = state.Flags or {}
+		local useAndLogic = (job.difficulty or 1) >= 6 -- Advanced jobs need ALL flags
 		local hasRequiredExperience = false
+		local missingFlags = {}
 		local requiredFlagNames = {}
 		
-		for _, flagName in ipairs(job.requiresFlags) do
-			table.insert(requiredFlagNames, flagName)
-			if state.Flags[flagName] then
-				hasRequiredExperience = true
-				break -- Only need ONE of the flags
+		if useAndLogic then
+			-- AND logic: Must have ALL required flags
+			hasRequiredExperience = true -- Assume true, then check each
+			for _, flagName in ipairs(job.requiresFlags) do
+				table.insert(requiredFlagNames, flagName)
+				if not state.Flags[flagName] then
+					hasRequiredExperience = false
+					table.insert(missingFlags, flagName)
+				end
+			end
+		else
+			-- OR logic: Need at least ONE of the flags (multiple paths to qualify)
+			for _, flagName in ipairs(job.requiresFlags) do
+				table.insert(requiredFlagNames, flagName)
+				if state.Flags[flagName] then
+					hasRequiredExperience = true
+					break -- Only need ONE of the flags
+				end
 			end
 		end
 		
@@ -21105,11 +21122,28 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 				national_politics = "national politics experience (serve at national level)",
 			}
 			
-			local helpText = experienceMessages[requiredFlagNames[1]] or "specialized experience in this field"
-			return { 
-				success = false, 
-				message = string.format("This job requires %s. You don't have the necessary background.", helpText)
-			}
+			-- CRITICAL FIX: Better error messages for AND vs OR logic
+			local helpText
+			if useAndLogic and #missingFlags > 0 then
+				-- AND logic: Show what's missing specifically
+				local missingTexts = {}
+				for _, flagName in ipairs(missingFlags) do
+					local text = experienceMessages[flagName] or flagName:gsub("_", " ")
+					table.insert(missingTexts, text)
+				end
+				helpText = table.concat(missingTexts, ", AND ")
+				return { 
+					success = false, 
+					message = string.format("This senior position requires ALL of: %s. You're missing some qualifications.", helpText)
+				}
+			else
+				-- OR logic: Show first requirement as example
+				helpText = experienceMessages[requiredFlagNames[1]] or "specialized experience in this field"
+				return { 
+					success = false, 
+					message = string.format("This job requires %s. You don't have the necessary background.", helpText)
+				}
+			end
 		end
 	end
 	
