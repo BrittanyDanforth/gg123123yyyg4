@@ -1469,7 +1469,10 @@ function LifeBackend:validateStateConsistency(state)
 		flags.god_mode_offer_count = 0
 	end
 	
-	print("[StateValidator] Consistency check complete")
+	-- CRITICAL FIX: Reduce verbose logging - only log if DEBUG_MODE is on
+	if DEBUG_MODE then
+		print("[StateValidator] Consistency check complete")
+	end
 end
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -4098,8 +4101,17 @@ end)
 local RANDOM = Random.new()
 local C = nil -- client palette not available on server
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Conditional debug logging to reduce server spam
+-- Set DEBUG_MODE = false in production for better performance
+-- ═══════════════════════════════════════════════════════════════════════════════
+local DEBUG_MODE = false -- Set to true for verbose logging
+local VERBOSE_ASSET_LOGGING = false -- Set to true to see asset serialization logs
+
 local function debugPrint(...)
-	print("[LifeBackend]", ...)
+	if DEBUG_MODE then
+		print("[LifeBackend]", ...)
+	end
 end
 
 local function clamp(value, minValue, maxValue)
@@ -11903,11 +11915,13 @@ function LifeBackend:serializeState(state)
 		serialized.Assets.Investments = serialized.Assets.Investments or {}
 		serialized.Assets.Businesses = serialized.Assets.Businesses or {}
 		
-		-- Debug: Trace what's being serialized
-		debugPrint("[serializeState] Assets in serialized state:")
-		debugPrint("  Properties:", #serialized.Assets.Properties)
-		debugPrint("  Vehicles:", #serialized.Assets.Vehicles)
-		debugPrint("  Items:", #serialized.Assets.Items)
+		-- Debug: Trace what's being serialized (only if verbose asset logging is on)
+		if VERBOSE_ASSET_LOGGING then
+			debugPrint("[serializeState] Assets in serialized state:")
+			debugPrint("  Properties:", #serialized.Assets.Properties)
+			debugPrint("  Vehicles:", #serialized.Assets.Vehicles)
+			debugPrint("  Items:", #serialized.Assets.Items)
+		end
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- PREMIUM FEATURE SERIALIZATION - CRITICAL FIX #21

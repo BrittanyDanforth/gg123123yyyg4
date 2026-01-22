@@ -3390,13 +3390,15 @@ function ActivitiesScreen:doMischief(item)
 	local timeSinceLastMischief = currentTime - (self._mischiefRateLimits.lastMischiefTime or 0)
 	if timeSinceLastMischief < MIN_MISCHIEF_INTERVAL then
 		log("Rate limited - mischief clicking too fast")
-		return -- Silently ignore rapid clicks
+		self:showQuickToast("Slow down, troublemaker!", 0.5)
+		return
 	end
 	
 	-- Minimum 2 seconds between SAME mischief
 	local MIN_SAME_MISCHIEF_INTERVAL = 2.0
 	if self._mischiefRateLimits.lastMischiefId == item.id and timeSinceLastMischief < MIN_SAME_MISCHIEF_INTERVAL then
 		log("Rate limited - same mischief clicked too soon")
+		self:showQuickToast("Try something else!", 0.5)
 		return
 	end
 	
@@ -5940,14 +5942,17 @@ function ActivitiesScreen:doActivity(item, bonus)
 	local timeSinceLastActivity = currentTime - (self._activityRateLimits.lastActivityTime or 0)
 	if timeSinceLastActivity < MIN_ACTIVITY_INTERVAL then
 		log("Rate limited - clicking too fast")
-		return -- Silently ignore rapid clicks
+		-- Show brief visual feedback instead of silently ignoring
+		self:showQuickToast("Slow down!", 0.5)
+		return
 	end
 	
 	-- Minimum 1.5 seconds between SAME activity
 	local MIN_SAME_ACTIVITY_INTERVAL = 1.5
 	if self._activityRateLimits.lastActivityId == item.id and timeSinceLastActivity < MIN_SAME_ACTIVITY_INTERVAL then
 		log("Rate limited - same activity clicked too soon")
-		return -- Silently ignore repeated same activity
+		self:showQuickToast("Wait a moment...", 0.5)
+		return
 	end
 	
 	-- Update rate limit state
@@ -6151,6 +6156,7 @@ function ActivitiesScreen:doCrime(item)
 	local timeSinceLastCrime = currentTime - (self._crimeRateLimits.lastCrimeTime or 0)
 	if timeSinceLastCrime < MIN_CRIME_INTERVAL then
 		log("Rate limited - crime clicking too fast")
+		self:showQuickToast("Slow down, criminal!", 0.5)
 		return
 	end
 	
@@ -6158,6 +6164,7 @@ function ActivitiesScreen:doCrime(item)
 	local MIN_SAME_CRIME_INTERVAL = 3.0
 	if self._crimeRateLimits.lastCrimeId == item.id and timeSinceLastCrime < MIN_SAME_CRIME_INTERVAL then
 		log("Rate limited - same crime clicked too soon")
+		self:showQuickToast("Lay low for a moment...", 0.5)
 		return
 	end
 	
@@ -8399,6 +8406,56 @@ function ActivitiesScreen:showResult(success, message, emoji)
 	elseif UI.showModal then
 		UI.showModal(self.resultModal)
 	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Visual feedback when rate-limited
+-- Shows a brief toast notification so user knows their click was registered
+-- but intentionally throttled (better UX than silent ignore)
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ActivitiesScreen:showQuickToast(message, duration)
+	duration = duration or 0.5
+	
+	-- Reuse existing toast or create new one
+	if not self._quickToast then
+		self._quickToast = Instance.new("TextLabel")
+		self._quickToast.Name = "QuickToast"
+		self._quickToast.Size = UDim2.new(0.5, 0, 0, 30)
+		self._quickToast.Position = UDim2.new(0.25, 0, 0.1, 0)
+		self._quickToast.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+		self._quickToast.BackgroundTransparency = 0.2
+		self._quickToast.TextColor3 = Color3.fromRGB(255, 255, 255)
+		self._quickToast.Font = Enum.Font.GothamBold
+		self._quickToast.TextSize = 14
+		self._quickToast.ZIndex = 100
+		self._quickToast.Visible = false
+		
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 8)
+		corner.Parent = self._quickToast
+		
+		self._quickToast.Parent = self.overlay
+	end
+	
+	-- Show toast
+	self._quickToast.Text = message
+	self._quickToast.Visible = true
+	self._quickToast.BackgroundTransparency = 0.2
+	
+	-- Auto-hide after duration
+	task.delay(duration, function()
+		if self._quickToast and self._quickToast.Visible then
+			-- Fade out
+			local TweenService = game:GetService("TweenService")
+			local tween = TweenService:Create(self._quickToast, TweenInfo.new(0.2), {BackgroundTransparency = 1})
+			tween:Play()
+			tween.Completed:Connect(function()
+				if self._quickToast then
+					self._quickToast.Visible = false
+				end
+			end)
+		end
+	end)
 end
 
 function ActivitiesScreen:show()

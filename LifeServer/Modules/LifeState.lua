@@ -1329,14 +1329,11 @@ end
 -- ════════════════════════════════════════════════════════════════════════════
 
 function LifeState:Serialize()
-	-- Debug: Log asset counts before serialization
-	print("[LifeState:Serialize] Self.Assets status:")
-	if self.Assets then
-		print("  Properties:", self.Assets.Properties and #self.Assets.Properties or 0)
-		print("  Vehicles:", self.Assets.Vehicles and #self.Assets.Vehicles or 0)
-		print("  Items:", self.Assets.Items and #self.Assets.Items or 0)
-	else
-		print("  WARNING: self.Assets is nil!")
+	-- CRITICAL FIX: Removed verbose logging to reduce server spam
+	-- Logging on every serialize was causing performance issues
+	-- Only log warnings if Assets is nil (which indicates a bug)
+	if not self.Assets then
+		warn("[LifeState:Serialize] WARNING: self.Assets is nil!")
 	end
 	
 	return {
