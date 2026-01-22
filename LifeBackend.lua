@@ -13011,6 +13011,13 @@ function LifeBackend:updateEducationProgress(state)
 	
 	local eduData = state.EducationData
 	
+	-- CRITICAL BUG FIX #3: Don't progress suspended education!
+	-- Without this, players with suspended education could still progress/graduate
+	-- User complaint: "WHEN I GOT OUT OF JAIL I LEGIT GRADUATED INSTANTLY"
+	if eduData and eduData.Status == "suspended" then
+		return -- Education is suspended, no progress this year
+	end
+	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- EDUCATION FIX #3: Detect and fix "stuck" education
 	-- If player has been "enrolled" for way too long, force graduation
@@ -16906,8 +16913,9 @@ function LifeBackend:generateYearSummary(state)
 	-- Prison
 	if state.InJail then
 		emoji = "🔒"
-		-- MINOR FIX: Use %.1f for consistent decimal formatting
-		summaryParts = { string.format("Behind bars. %.1f years remaining.", state.JailYearsLeft or 0) }
+		-- MINOR BUG FIX #9: Use %d for integer display, add proper singular/plural
+		local years = state.JailYearsLeft or 0
+		summaryParts = { string.format("Behind bars. %d year%s remaining.", years, years == 1 and "" or "s") }
 	end
 	
 	-- Combine parts (max 2-3 sentences to avoid clutter)
@@ -17667,6 +17675,19 @@ function LifeBackend:handleAgeUp(player)
 								education_resumption_deferred = true, 
 								can_resume_education = true,
 							},
+							-- CRITICAL BUG FIX #2: Clear BeforeJail fields but keep Status as suspended
+							-- Without this, stale BeforeJail data could cause bugs on future enrollment
+							onResolve = function(s)
+								s.EducationData = s.EducationData or {}
+								-- Keep Status as "suspended" so they can resume later
+								s.EducationData.Status = "suspended"
+								-- Clear the temporary storage fields (preserve main fields)
+								s.EducationData.StatusBeforeJail = nil
+								s.EducationData.ProgressBeforeJail = nil
+								s.EducationData.LevelBeforeJail = nil
+								s.EducationData.InstitutionBeforeJail = nil
+								s.EducationData.DegreeBeforeJail = nil
+							end,
 						},
 					},
 				}
@@ -17706,7 +17727,9 @@ function LifeBackend:handleAgeUp(player)
 			
 			debugPrint("Player released from prison after completing sentence:", player.Name)
 		else
-			state.PendingFeed = string.format("📅 Prison: %.1f years remaining.", state.JailYearsLeft)
+			-- MINOR BUG FIX #8: Use %d for integer display (no decimal places)
+			-- JailYearsLeft is always an integer, %.1f looks wrong ("2.0 years")
+			state.PendingFeed = string.format("📅 Prison: %d year%s remaining.", state.JailYearsLeft, state.JailYearsLeft == 1 and "" or "s")
 		end
 	end
 
@@ -17858,22 +17881,28 @@ function LifeBackend:handleAgeUp(player)
 			state._lastPrisonEventAge = currentAge
 		end
 		
-		-- Select a random prison event category based on situation
-		local eventCategories = {"Workout", "Study", "Job", "Fight"}
-		
-		-- Add more dangerous events based on sentence length
-		if jailYearsLeft > 5 then
-			table.insert(eventCategories, "Crew")
-			table.insert(eventCategories, "Riot")
-		end
-		if jailYearsLeft > 2 then
-			table.insert(eventCategories, "Appeal")
-			table.insert(eventCategories, "Snitch")
-		end
-		
-		-- Try to get a prison event
-		local tries = 0
-		while not prisonEvent and tries < 5 do
+		-- CRITICAL BUG FIX #1: Check yearly limit BEFORE generating events!
+		-- Without this, prison events spam without limit even though incrementYearlyCount was called
+		-- User complaint: "THE PRISON SPAMS STUFF"
+		if not PrisonActivityEvents.canShowMoreThisYear(state) then
+			debugPrint("Prison event limit reached for this year, skipping generation")
+		else
+			-- Select a random prison event category based on situation
+			local eventCategories = {"Workout", "Study", "Job", "Fight"}
+			
+			-- Add more dangerous events based on sentence length
+			if jailYearsLeft > 5 then
+				table.insert(eventCategories, "Crew")
+				table.insert(eventCategories, "Riot")
+			end
+			if jailYearsLeft > 2 then
+				table.insert(eventCategories, "Appeal")
+				table.insert(eventCategories, "Snitch")
+			end
+			
+			-- Try to get a prison event
+			local tries = 0
+			while not prisonEvent and tries < 5 do
 			local category = eventCategories[RANDOM:NextInteger(1, #eventCategories)]
 			local eventList = PrisonActivityEvents[category]
 			if eventList and #eventList > 0 then
@@ -17947,11 +17976,13 @@ function LifeBackend:handleAgeUp(player)
 			debugPrint("Generated prison event for:", player.Name, "Event:", prisonEvent.id)
 		else
 			-- Fallback: generic prison year event
+			-- MINOR BUG FIX #12: Proper singular/plural for years
+			local yearText = jailYearsLeft == 1 and "year" or "years"
 			local genericPrisonEvent = {
 				id = "prison_year_generic",
 				title = "⛓️ Another Year Inside",
 				emoji = "⛓️",
-				text = string.format("Another year passes behind bars. You have %d year(s) left on your sentence. The routine is monotonous but you're surviving.", jailYearsLeft),
+				text = string.format("Another year passes behind bars. You have %d %s left on your sentence. The routine is monotonous but you're surviving.", jailYearsLeft, yearText),
 				question = "How do you spend your time?",
 				category = "prison",
 				isPrisonEvent = true,
@@ -17978,6 +18009,7 @@ function LifeBackend:handleAgeUp(player)
 			table.insert(queue, genericPrisonEvent)
 			debugPrint("Generated generic prison event for:", player.Name)
 		end
+		end -- Close canShowMoreThisYear else block
 	end
 	
 	-- Get just ONE event from the year queue (BitLife style) if no priority event
@@ -18113,6 +18145,13 @@ function LifeBackend:resetLife(player)
 	newState.Flags.ex_convict = nil
 	newState.Flags.on_parole = nil
 	
+	-- CRITICAL BUG FIX #4: Clear prison event tracking fields on new life!
+	-- Without this, _prisonEventHistory, _prisonEventsThisYear persist into new life
+	-- causing incorrect cooldowns or event limits for a fresh character
+	newState._prisonEventHistory = nil
+	newState._prisonEventsThisYear = nil
+	newState._lastPrisonEventAge = nil
+	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #10B: Clear ALL LEGAL STATE on rebirth!
 	-- BUG: Court day triggers while dead/reborn causes "ghost trial" in new life
@@ -18169,6 +18208,20 @@ function LifeBackend:resetLife(player)
 	newState.Flags.graduated_high_school = nil
 	newState.Flags.has_degree = nil
 	newState.Flags.has_student_loans = nil
+	
+	-- CRITICAL BUG FIX #6: Clear education suspension flags on new life!
+	-- Without this, education_suspended_by_jail persists into a fresh baby life
+	newState.Flags.education_suspended_by_jail = nil
+	newState.Flags.had_education_before_jail = nil
+	newState.Flags.pending_education_event = nil
+	newState.Flags.education_resumption_deferred = nil
+	newState.Flags.can_resume_education = nil
+	newState.Flags.continuing_education_after_jail = nil
+	newState.Flags.dropped_out_after_jail = nil
+	
+	-- CRITICAL BUG FIX #7: Clear DegreesEarned on new life!
+	-- Without this, a new baby would have degrees from a past life
+	newState.DegreesEarned = {}
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Clear data restoration flags for fresh life!
@@ -19369,7 +19422,9 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 
 		-- Fallback: construct a generic jail message if we couldn't find one
 		if not jailPopupBody then
-			local yearsText = state.JailYearsLeft and string.format("%.1f years", state.JailYearsLeft) or "some time"
+			-- MINOR BUG FIX #10: Use integer display for jail years
+			local years = state.JailYearsLeft or 0
+			local yearsText = years > 0 and string.format("%d year%s", years, years == 1 and "" or "s") or "some time"
 			jailPopupBody = string.format("You were caught and sentenced to %s in prison!", yearsText)
 		end
 
@@ -21169,8 +21224,9 @@ function LifeBackend:handlePrisonAction(player, actionId)
 	-- to avoid DOUBLE POPUP bug
 	if action.jailIncrease then
 		state.JailYearsLeft = (state.JailYearsLeft or 0) + action.jailIncrease
-		-- MINOR FIX: Use %.1f for consistent decimal formatting
-		local message = string.format("Your escape failed. %.1f years added to your sentence.", action.jailIncrease)
+		-- MINOR BUG FIX #11: Use integer display with singular/plural
+		local years = action.jailIncrease
+		local message = string.format("Your escape failed. %d year%s added to your sentence.", years, years == 1 and "" or "s")
 		self:pushState(player, message)
 		return { success = false, message = message }
 	end

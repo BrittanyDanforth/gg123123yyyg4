@@ -5410,6 +5410,20 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		state.Flags.served_time = true
 		outcome.releasedFromPrison = true
 		outcome.feedText = (outcome.feedText or "") .. " You've been released from prison!"
+		
+		-- CRITICAL BUG FIX #5: Handle education resumption on early release!
+		-- Without this, players using God Mode/Mafia early release won't get education event
+		-- and their education will stay stuck in "suspended" status forever
+		if state.EducationData and state.EducationData.StatusBeforeJail == "enrolled" then
+			-- Set flag for LifeBackend to show education resumption event
+			state.Flags.pending_education_event = true
+			-- Keep education in suspended state for the choice event
+		end
+		
+		-- Clear prison tracking state
+		state._prisonEventHistory = nil
+		state._prisonEventsThisYear = nil
+		state._lastPrisonEventAge = nil
 	end
 	
 	-- Career hints
