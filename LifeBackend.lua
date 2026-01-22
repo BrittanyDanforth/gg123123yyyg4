@@ -4088,6 +4088,13 @@ pcall(function()
 	CelebrityEvents = require(LifeEventsFolder:WaitForChild("CelebrityEvents"))
 end)
 
+-- CRITICAL FIX: Prison activity events for generating events while incarcerated
+-- User complaint: "NO PRISON EVENTS POPUP WHILE IN JAIL"
+local PrisonActivityEvents = nil
+pcall(function()
+	PrisonActivityEvents = require(LifeEventsFolder:WaitForChild("PrisonActivityEvents"))
+end)
+
 local RANDOM = Random.new()
 local C = nil -- client palette not available on server
 
@@ -17834,6 +17841,145 @@ function LifeBackend:handleAgeUp(player)
 		end
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Generate prison-specific events when player is in jail!
+	-- User complaint: "NO PRISON EVENTS POPUP WHILE IN JAIL ... PRISON ISNT SO BORING EMPTY"
+	-- Prison should have variety - workout, study, fights, riots, appeals, etc.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if #queue == 0 and state.InJail and PrisonActivityEvents then
+		local jailYearsLeft = state.JailYearsLeft or 0
+		local prisonEvent = nil
+		
+		-- Reset prison event count for new year
+		local currentAge = state.Age or 0
+		state._lastPrisonEventAge = state._lastPrisonEventAge or 0
+		if currentAge > state._lastPrisonEventAge then
+			PrisonActivityEvents.resetYearlyCount(state)
+			state._lastPrisonEventAge = currentAge
+		end
+		
+		-- Select a random prison event category based on situation
+		local eventCategories = {"Workout", "Study", "Job", "Fight"}
+		
+		-- Add more dangerous events based on sentence length
+		if jailYearsLeft > 5 then
+			table.insert(eventCategories, "Crew")
+			table.insert(eventCategories, "Riot")
+		end
+		if jailYearsLeft > 2 then
+			table.insert(eventCategories, "Appeal")
+			table.insert(eventCategories, "Snitch")
+		end
+		
+		-- Try to get a prison event
+		local tries = 0
+		while not prisonEvent and tries < 5 do
+			local category = eventCategories[RANDOM:NextInteger(1, #eventCategories)]
+			local eventList = PrisonActivityEvents[category]
+			if eventList and #eventList > 0 then
+				-- Check if this category is on cooldown
+				if PrisonActivityEvents.canShowCategory(state, category) then
+					local selectedEvent = eventList[RANDOM:NextInteger(1, #eventList)]
+					if selectedEvent then
+						-- Mark category as shown
+						PrisonActivityEvents.markCategoryShown(state, category)
+						PrisonActivityEvents.incrementYearlyCount(state)
+						
+						-- Create a proper event definition
+						prisonEvent = {
+							id = selectedEvent.id or ("prison_" .. category:lower() .. "_" .. tostring(os.clock())),
+							title = selectedEvent.title or ("⛓️ Prison: " .. category),
+							emoji = selectedEvent.emoji or "⛓️",
+							text = type(selectedEvent.texts) == "table" and selectedEvent.texts[RANDOM:NextInteger(1, #selectedEvent.texts)] or selectedEvent.text or "Life in prison continues...",
+							question = selectedEvent.question or "What do you do?",
+							category = "prison",
+							isPrisonEvent = true,
+							allowInPrison = true,
+							source = "prison_activity",
+							choices = {},
+						}
+						
+						-- Copy choices with proper structure
+						if selectedEvent.choices then
+							for i, choice in ipairs(selectedEvent.choices) do
+								local newChoice = {
+									text = choice.text or ("Option " .. i),
+									effects = {},
+									feedText = type(choice.feedback) == "table" and choice.feedback[RANDOM:NextInteger(1, #choice.feedback)] or choice.feedback or "You did it.",
+								}
+								-- Copy effects
+								if choice.effects then
+									for stat, value in pairs(choice.effects) do
+										newChoice.effects[stat] = value
+									end
+								end
+								-- Check for combat triggers
+								if choice.triggersCombat then
+									newChoice.triggersCombat = true
+								end
+								-- Check for gamepass requirements
+								if choice.requiresGamepass then
+									newChoice.requiresGamepass = choice.requiresGamepass
+									newChoice.gamepassEmoji = choice.gamepassEmoji
+								end
+								-- Early release options
+								if choice.grantsEarlyRelease then
+									newChoice.grantsEarlyRelease = true
+								end
+								table.insert(prisonEvent.choices, newChoice)
+							end
+						end
+						
+						-- Ensure at least one choice exists
+						if #prisonEvent.choices == 0 then
+							prisonEvent.choices = {
+								{ text = "Continue", effects = {}, feedText = "Another day in prison." }
+							}
+						end
+					end
+				end
+			end
+			tries = tries + 1
+		end
+		
+		if prisonEvent then
+			table.insert(queue, prisonEvent)
+			debugPrint("Generated prison event for:", player.Name, "Event:", prisonEvent.id)
+		else
+			-- Fallback: generic prison year event
+			local genericPrisonEvent = {
+				id = "prison_year_generic",
+				title = "⛓️ Another Year Inside",
+				emoji = "⛓️",
+				text = string.format("Another year passes behind bars. You have %d year(s) left on your sentence. The routine is monotonous but you're surviving.", jailYearsLeft),
+				question = "How do you spend your time?",
+				category = "prison",
+				isPrisonEvent = true,
+				allowInPrison = true,
+				source = "prison_generic",
+				choices = {
+					{
+						text = "💪 Work out in the yard",
+						effects = { Health = 5, Happiness = 2 },
+						feedText = "You stay in shape with daily exercise.",
+					},
+					{
+						text = "📚 Study in the library",
+						effects = { Smarts = 5, Happiness = 2 },
+						feedText = "You use your time to learn and grow.",
+					},
+					{
+						text = "🛏️ Keep a low profile",
+						effects = { Happiness = -2 },
+						feedText = "You keep your head down and do your time.",
+					},
+				},
+			}
+			table.insert(queue, genericPrisonEvent)
+			debugPrint("Generated generic prison event for:", player.Name)
+		end
+	end
+	
 	-- Get just ONE event from the year queue (BitLife style) if no priority event
 	local yearlyEvents = {}
 	if #queue == 0 then
@@ -20752,6 +20898,10 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			state.Flags.original_sentence = years
 			state.Flags.good_behavior_count = 0
 			state.Flags.prison_incidents = 0
+			
+			-- CRITICAL FIX: Suspend education when caught for failed minigame crime!
+			-- User bug: "WHEN I GOT OUT OF JAIL I LEGIT GRADUATED INSTANTLY"
+			suspendEducationForJail(state, "[MINIGAME_FAIL_CAUGHT]")
 			
 			-- Lose job
 			if state.CurrentJob then

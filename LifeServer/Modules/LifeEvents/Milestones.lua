@@ -412,6 +412,26 @@ Milestones.events = {
 
 		eligibility = function(state)
 			local flags = state.Flags or {}
+			
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Cannot graduate while in jail!
+			-- User bug: "WHEN I GOT OUT OF JAIL I LEGIT GRADUATED INSTANTLY"
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			if state.InJail or flags.in_prison or flags.incarcerated then
+				return false, "Cannot graduate while incarcerated"
+			end
+			
+			-- CRITICAL FIX: Cannot graduate if education is suspended!
+			local eduData = state.EducationData or {}
+			if eduData.Status == "suspended" then
+				return false, "Education is suspended"
+			end
+			
+			-- CRITICAL FIX: Cannot graduate if education_suspended_by_jail flag is set
+			if flags.education_suspended_by_jail then
+				return false, "Education suspended due to incarceration"
+			end
+			
 			-- Must be ready to graduate from community college
 			if not flags.ready_to_graduate then
 				return false, "Not ready to graduate"
@@ -566,6 +586,26 @@ Milestones.events = {
 		eligibility = function(state)
 			local flags = state.Flags or {}
 
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Cannot graduate while in jail!
+			-- User bug: "WHEN I GOT OUT OF JAIL I LEGIT GRADUATED INSTANTLY"
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			if state.InJail or flags.in_prison or flags.incarcerated then
+				return false, "Cannot graduate while incarcerated"
+			end
+			
+			-- CRITICAL FIX: Cannot graduate if education is suspended!
+			-- User bug: Education was suspended for jail but graduation event still triggered
+			local eduData = state.EducationData or {}
+			if eduData.Status == "suspended" then
+				return false, "Education is suspended"
+			end
+			
+			-- CRITICAL FIX: Cannot graduate if education_suspended_by_jail flag is set
+			if flags.education_suspended_by_jail then
+				return false, "Education suspended due to incarceration"
+			end
+
 			-- CRITICAL FIX: Royalty should NOT get this generic graduation event!
 			if flags.is_royalty or flags.born_royal or flags.royalty or flags.royal_family then
 				return false, "Royalty has royal-specific graduation"
@@ -587,7 +627,6 @@ Milestones.events = {
 			end
 
 			-- Check EducationData for bachelor level
-			local eduData = state.EducationData or {}
 			local level = eduData.Level or ""
 			if level == "community" then
 				return false, "Community college uses different event"

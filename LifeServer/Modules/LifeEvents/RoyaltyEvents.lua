@@ -5638,6 +5638,15 @@ RoyaltyEvents.RoyalEducationEvents = {
 		-- CRITICAL FIX: Removed in_boarding_school requirement! Royalty can graduate without it!
 		eligibility = function(state)
 			local flags = state.Flags or {}
+			
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Cannot graduate while in jail!
+			-- User bug: "WHEN I GOT OUT OF JAIL I LEGIT GRADUATED INSTANTLY"
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			if state.InJail or flags.in_prison or flags.incarcerated then
+				return false, "Cannot graduate while incarcerated"
+			end
+			
 			-- Already graduated? Don't trigger again
 			if flags.royal_graduated or flags.graduated_high_school or flags.high_school_graduate then
 				return false, "Already graduated"
