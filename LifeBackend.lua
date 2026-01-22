@@ -13047,8 +13047,18 @@ function LifeBackend:updateEducationProgress(state)
 		-- CRITICAL: Don't apply "stuck" detection to pre-high-school levels!
 		-- Elementary (ages 5-11) and middle school (ages 11-14) are supposed to be long
 		-- Only check for "stuck" on college-level education (bachelor, associate, trade, etc.)
-		local isPreHighSchool = (level == "elementary" or level == "middle_school" or level == "preschool" or level == "kindergarten" or level == "")
-		
+		-- CRITICAL FIX: Also exclude royal early education levels (palace tutors, prep school)
+		local isPreHighSchool = (
+			level == "elementary" or
+			level == "middle_school" or
+			level == "preschool" or
+			level == "kindergarten" or
+			level == "" or
+			level == "royal_private" or  -- Royal palace tutors (early childhood)
+			level == "royal_prep" or      -- Royal prep school (early childhood)
+			eduData.isEarlyEducation      -- Generic flag for early education
+		)
+
 		if not isPreHighSchool then
 			local duration = eduData.Duration or 4
 			local progress = eduData.Progress or 0
