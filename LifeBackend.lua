@@ -19702,12 +19702,15 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	-- Prevents grinding same activities repeatedly (except some basics like gym, reading)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local UNLIMITED_ACTIVITIES = {
-		-- Basic activities that can be done often
+		-- Basic activities that can be done often (no per-year limit)
 		gym = true, meditate = true, read = true, sleep = true, tv = true, 
 		walk = true, jog = true, study = true, library = true, nap_time = true,
 		play_outside = true, play_toys = true, play_blocks = true, playground = true,
 		coloring = true, play_dolls = true, bubbles = true, watch_cartoons = true,
-		-- Education (tracked separately)
+		-- CRITICAL FIX: Add missing baby/toddler activities that should be unlimited
+		play_peekaboo = true, crawl_around = true, tummy_time = true, bath_time = true,
+		storytime = true, cuddle = true, sing_songs = true, play_music = true,
+		-- Education (tracked separately via EducationData)
 		high_school = true, college = true, graduate_school = true, medical_school = true,
 		law_school = true, business_school = true, get_ged = true,
 	}
