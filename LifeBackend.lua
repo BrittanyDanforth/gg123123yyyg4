@@ -20512,7 +20512,62 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		end
 	end
 	
-	-- If minigame was failed (non-combat), higher risk but still roll
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Minigame FAIL = GUARANTEED FAILURE for minigame-based crimes!
+	-- User complaint: "i failed the bank robbery and it still said crime successful"
+	-- Old behavior: Failing minigame just added +20% risk, could still get lucky
+	-- New behavior: If the crime HAS a minigame and you FAIL it, you FAIL the crime!
+	-- This makes minigames actually meaningful - win = guaranteed success, lose = failure
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if minigameFailed and crime.hasMinigame then
+		-- Minigame was required and player FAILED it - crime fails!
+		-- Determine if they got caught or just failed
+		local roll = RANDOM:NextInteger(0, 100)
+		local effectiveRisk = math.min(95, crime.risk + 30) -- Higher arrest chance when you botch it
+		local gotCaught = roll < effectiveRisk
+		
+		if gotCaught then
+			-- Failed minigame AND got caught - go to jail
+			local years = RANDOM:NextInteger(crime.jail.min, crime.jail.max)
+			state.InJail = true
+			state.JailYearsLeft = years
+			state.Flags.in_prison = true
+			state.Flags.incarcerated = true
+			state.Flags.criminal_record = true
+			state.Flags.original_sentence = years
+			state.Flags.good_behavior_count = 0
+			state.Flags.prison_incidents = 0
+			
+			-- Lose job
+			if state.CurrentJob then
+				state.CareerInfo = state.CareerInfo or {}
+				state.CareerInfo.lastJobBeforeJail = {
+					id = state.CurrentJob.id,
+					name = state.CurrentJob.name,
+					company = state.CurrentJob.company,
+					salary = state.CurrentJob.salary,
+				}
+				state.CurrentJob = nil
+				state.Flags.employed = nil
+				state.Flags.has_job = nil
+			end
+			
+			self:applyStatChanges(state, { Happiness = -15, Health = -5 })
+			local crimeName = crime.name or crimeId
+			local message = string.format("❌ %s FAILED! You botched the job and got caught! Sentenced to %.1f years.", crimeName, years)
+			self:pushState(player, message)
+			return { success = false, caught = true, message = message, minigameFailed = true }
+		else
+			-- Failed minigame but escaped - no reward, no jail
+			self:applyStatChanges(state, { Happiness = -8 })
+			local crimeName = crime.name or crimeId
+			local message = string.format("❌ %s FAILED! You messed up and had to abort. At least you got away.", crimeName)
+			self:pushState(player, message)
+			return { success = false, caught = false, message = message, minigameFailed = true }
+		end
+	end
+	
+	-- If minigame was failed for crimes WITHOUT required minigames, just add risk
 	if minigameFailed then
 		riskModifier = riskModifier + 20  -- 20% more likely to get caught
 	end
