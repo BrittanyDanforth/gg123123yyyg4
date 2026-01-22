@@ -20312,8 +20312,9 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			self:addMoney(state, reward)
 		end
 		state.Flags.successful_criminal = true
-		state.Flags.criminal_experience = (state.Flags.criminal_experience or 0) + 1
-		if (state.Flags.criminal_experience or 0) >= 5 then
+		-- CRITICAL FIX: Use separate counter flag to avoid conflict with boolean career flag
+		state.Flags.crimes_committed_count = (state.Flags.crimes_committed_count or 0) + 1
+		if (state.Flags.crimes_committed_count or 0) >= 5 then
 			state.Flags.experienced_criminal = true
 		end
 		

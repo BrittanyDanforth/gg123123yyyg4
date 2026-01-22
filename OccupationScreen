@@ -7305,6 +7305,19 @@ function OccupationScreen:applyForJob(jobId)
 	log("Job ID:", jobId)
 	log("Player Age:", self:getAge(), "Money:", self:getMoney())
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Block interviews for jobs requiring degrees you don't have!
+	-- User complaint: "dont even let the interview popup for jobs u cant have"
+	-- Check eligibility BEFORE showing interview - don't waste player's time
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if not self:isJobEligible(jobId) then
+		local reason = self:getJobLockReason(jobId)
+		local message = reason or "You don't meet the requirements for this position."
+		log("JOB BLOCKED - Player not eligible:", message)
+		self:showResult(false, "❌ " .. message, "Not Eligible")
+		return
+	end
+	
 	-- Find job data from our Jobs table
 	local jobData = nil
 	for _, job in ipairs(Jobs) do
