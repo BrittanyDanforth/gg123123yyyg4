@@ -8427,14 +8427,15 @@ end
 function ActivitiesScreen:showQuickToast(message, duration)
 	-- Show a proper rate limit modal using the result modal system
 	-- Use hourglass emoji for the button to indicate "wait"
-	self.resultModal.shell.BackgroundColor3 = C.Orange or Color3.fromRGB(255, 165, 0)
-	self.resultModal.shellStroke.Color = C.OrangeDark or Color3.fromRGB(200, 130, 0)
-	self.resultModal.emojiFrame.BackgroundColor3 = C.OrangePale or Color3.fromRGB(255, 235, 200)
+	-- Red borders to match failure styling
+	self.resultModal.shell.BackgroundColor3 = C.Red
+	self.resultModal.shellStroke.Color = C.RedDark
+	self.resultModal.emojiFrame.BackgroundColor3 = C.RedPale
 	self.resultModal.emojiLabel.Text = "⏳"
 	self.resultModal.titleLabel.Text = "Please Wait"
-	self.resultModal.titleLabel.TextColor3 = C.OrangeDark or Color3.fromRGB(180, 100, 0)
+	self.resultModal.titleLabel.TextColor3 = C.RedDark
 	self.resultModal.messageLabel.Text = message or "Activity failed, please wait a moment"
-	self.resultModal.okButton.BackgroundColor3 = C.Orange or Color3.fromRGB(255, 165, 0)
+	self.resultModal.okButton.BackgroundColor3 = C.Red
 	self.resultModal.okButton.Text = "⏳ Okay"
 
 	if self.resultModal.show then
