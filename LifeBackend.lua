@@ -767,6 +767,460 @@ function LifeBackend:clearConflictingPremiumStates(state, newPath)
 	print("[LifeBackend] Cleared conflicting premium states, new path:", newPath)
 end
 
+-- ════════════════════════════════════════════════════════════════════════════════
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- ██████╗ █████╗ ██████╗ ███████╗███████╗██████╗     ███████╗██╗      █████╗  ██████╗ 
+-- ██╔════╝██╔══██╗██╔══██╗██╔════╝██╔════╝██╔══██╗    ██╔════╝██║     ██╔══██╗██╔════╝ 
+-- ██║     ███████║██████╔╝█████╗  █████╗  ██████╔╝    █████╗  ██║     ███████║██║  ███╗
+-- ██║     ██╔══██║██╔══██╗██╔══╝  ██╔══╝  ██╔══██╗    ██╔══╝  ██║     ██╔══██║██║   ██║
+-- ╚██████╗██║  ██║██║  ██║███████╗███████╗██║  ██║    ██║     ███████╗██║  ██║╚██████╔╝
+--  ╚═════╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚══════╝╚═╝  ╚═╝    ╚═╝     ╚══════╝╚═╝  ╚═╝ ╚═════╝ 
+-- COMPREHENSIVE CAREER FLAG MANAGEMENT SYSTEM
+-- 10 CRITICAL FIXES + 5 MINOR FIXES FOR BULLETPROOF CAREER PROGRESSION
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- ════════════════════════════════════════════════════════════════════════════════
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #2: FLAG ALIASES FOR BACKWARD COMPATIBILITY
+-- Multiple names for the same flag - accept any, grant all aliases
+-- Prevents: "Missing attending_physician" when player has "hospital_attending"
+-- ═══════════════════════════════════════════════════════════════════════════════
+local CAREER_FLAG_ALIASES = {
+	-- Medical career
+	["licensed_doctor"] = { "medical_license", "md_license", "doctor_license", "practicing_doctor" },
+	["attending_physician"] = { "hospital_attending", "attending_doctor", "senior_physician", "practicing_physician" },
+	["residency_complete"] = { "completed_residency", "finished_residency", "residency_finished", "medical_residency" },
+	["doctor_training"] = { "medical_training", "doctor_education", "medical_education" },
+	["nursing_experience"] = { "nurse_experience", "rn_experience", "clinical_nursing" },
+	["rn_license"] = { "nursing_license", "registered_nurse", "nurse_license" },
+	["surgeon"] = { "surgical_license", "practicing_surgeon" },
+	
+	-- Law career
+	["bar_license"] = { "passed_bar", "bar_certified", "bar_exam_passed", "licensed_attorney" },
+	["practicing_attorney"] = { "licensed_lawyer", "practicing_lawyer", "active_attorney" },
+	["experienced_attorney"] = { "senior_attorney", "experienced_lawyer", "veteran_attorney" },
+	["courtroom_experience"] = { "trial_experience", "litigation_practice", "court_experience" },
+	
+	-- Tech career
+	["coder"] = { "programmer", "coding_skills", "knows_coding", "can_code", "passionate_coder", "loves_coding" },
+	["developer_experience"] = { "dev_experience", "programming_experience", "software_experience" },
+	["senior_dev"] = { "senior_developer", "lead_developer", "staff_engineer" },
+	["tech_experience"] = { "it_experience", "computer_experience", "tech_background" },
+	
+	-- Finance career
+	["cpa_certified"] = { "cpa_license", "certified_accountant", "cpa" },
+	["investment_banking"] = { "ib_experience", "wall_street_experience", "banking_experience" },
+	["senior_banker"] = { "senior_investment_banker", "ib_director", "managing_director" },
+	
+	-- Office/Management
+	["management_experience"] = { "manager_experience", "managed_team", "leadership_experience" },
+	["c_level"] = { "c_suite", "executive_level", "chief_level" },
+	["executive_leadership"] = { "exec_leadership", "senior_leadership", "top_management" },
+	
+	-- Entertainment
+	["professional_actor"] = { "pro_actor", "working_actor", "employed_actor" },
+	["signed_artist"] = { "record_deal", "label_signed", "under_contract" },
+	
+	-- General
+	["office_experience"] = { "corporate_experience", "business_experience", "white_collar_experience" },
+	["supervisor_experience"] = { "supervisory_experience", "lead_experience", "team_lead" },
+}
+
+-- Reverse lookup table (alias -> canonical name)
+local FLAG_ALIAS_REVERSE = {}
+for canonical, aliases in pairs(CAREER_FLAG_ALIASES) do
+	for _, alias in ipairs(aliases) do
+		FLAG_ALIAS_REVERSE[alias] = canonical
+	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #3 & #5: CAREER PATH DEFINITIONS FOR AUTO-RECOVERY
+-- Defines logical progression: if you have X and Y, you should have Z
+-- ═══════════════════════════════════════════════════════════════════════════════
+local CAREER_PROGRESSION_RULES = {
+	-- Medical: residency_complete + doctor_training → should have licensed_doctor
+	{
+		check = { "residency_complete", "doctor_training" },
+		grants = { "licensed_doctor" },
+		minAge = 26,
+		description = "Medical residency completion implies doctor license"
+	},
+	-- Medical: licensed_doctor + age 30+ → should have attending_physician
+	{
+		check = { "licensed_doctor" },
+		grants = { "attending_physician" },
+		minAge = 30,
+		description = "Experienced doctors become attending physicians"
+	},
+	-- Law: bar_license + practicing years → should have practicing_attorney
+	{
+		check = { "bar_license" },
+		grants = { "practicing_attorney" },
+		minAge = 27,
+		description = "Passing bar means you can practice law"
+	},
+	-- Law: practicing_attorney + age 32+ → experienced_attorney
+	{
+		check = { "practicing_attorney", "courtroom_experience" },
+		grants = { "experienced_attorney" },
+		minAge = 32,
+		description = "Years of practice leads to senior attorney status"
+	},
+	-- Tech: developer_experience + age 27+ → mid_level_dev
+	{
+		check = { "developer_experience" },
+		grants = { "mid_level_dev" },
+		minAge = 27,
+		description = "Developer experience leads to mid-level"
+	},
+	-- Tech: mid_level_dev + age 30+ → senior_dev
+	{
+		check = { "mid_level_dev", "developer_experience" },
+		grants = { "senior_dev" },
+		minAge = 30,
+		description = "Mid-level developers become senior"
+	},
+	-- Finance: senior_accountant + cpa_certified → financial leadership track
+	{
+		check = { "senior_accountant", "cpa_certified" },
+		grants = { "financial_analysis" },
+		minAge = 30,
+		description = "CPA accountants have financial analysis skills"
+	},
+	-- Office: management_experience + age 35+ → executive track eligibility
+	{
+		check = { "management_experience", "project_management" },
+		grants = { "executive_track" },
+		minAge = 35,
+		description = "Management experience opens executive path"
+	},
+}
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #1: GUARANTEED FLAG SETTING (NO SILENT FAILURES)
+-- Sets a career flag with logging and assertion
+-- Also sets all aliases for backward compatibility
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function grantCareerFlag(state, flagName, source)
+	if not state then
+		warn("[CAREER FLAG] ❌ ERROR: Cannot grant flag - state is nil! Flag:", flagName)
+		return false
+	end
+	
+	state.Flags = state.Flags or {}
+	
+	-- Get canonical flag name (if this is an alias)
+	local canonicalName = FLAG_ALIAS_REVERSE[flagName] or flagName
+	
+	-- Set the canonical flag
+	state.Flags[canonicalName] = true
+	
+	-- Also set all aliases for maximum compatibility
+	local aliases = CAREER_FLAG_ALIASES[canonicalName]
+	if aliases then
+		for _, alias in ipairs(aliases) do
+			state.Flags[alias] = true
+		end
+	end
+	
+	-- If this was an alias, also set the original requested name
+	if flagName ~= canonicalName then
+		state.Flags[flagName] = true
+	end
+	
+	-- CRITICAL FIX #8: Debug logging
+	print(string.format("[CAREER FLAG] ✅ Granted: %s (canonical: %s) | Source: %s", 
+		flagName, canonicalName, source or "unknown"))
+	
+	-- Assertion to catch failures
+	if not state.Flags[canonicalName] then
+		warn("[CAREER FLAG] ❌ CRITICAL: Flag failed to set!", flagName)
+		return false
+	end
+	
+	return true
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #2: CHECK IF PLAYER HAS FLAG (WITH ALIAS SUPPORT)
+-- Returns true if player has the flag OR any of its aliases
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function hasCareerFlag(state, flagName)
+	if not state or not state.Flags then return false end
+	
+	-- Check the exact flag name
+	if state.Flags[flagName] then return true end
+	
+	-- Get canonical name and check it
+	local canonicalName = FLAG_ALIAS_REVERSE[flagName] or flagName
+	if state.Flags[canonicalName] then return true end
+	
+	-- Check all aliases
+	local aliases = CAREER_FLAG_ALIASES[canonicalName]
+	if aliases then
+		for _, alias in ipairs(aliases) do
+			if state.Flags[alias] then return true end
+		end
+	end
+	
+	-- Also check if the flagName itself is a canonical name with aliases
+	aliases = CAREER_FLAG_ALIASES[flagName]
+	if aliases then
+		for _, alias in ipairs(aliases) do
+			if state.Flags[alias] then return true end
+		end
+	end
+	
+	return false
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #3 & #5 & #10: CAREER REPAIR/AUTO-RECOVERY SYSTEM
+-- Runs on age-up to fix missing flags that should logically exist
+-- HARD FALLBACK: If player meets ALL conditions but missing ONE flag, auto-fix
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function repairCareerFlags(state, source)
+	if not state then return 0 end
+	state.Flags = state.Flags or {}
+	
+	local age = state.Age or 0
+	local repairCount = 0
+	local repairLog = {}
+	
+	-- Apply progression rules
+	for _, rule in ipairs(CAREER_PROGRESSION_RULES) do
+		-- Check if player meets age requirement
+		if age >= (rule.minAge or 0) then
+			-- Check if player has all prerequisite flags
+			local hasAllPrereqs = true
+			for _, prereqFlag in ipairs(rule.check) do
+				if not hasCareerFlag(state, prereqFlag) then
+					hasAllPrereqs = false
+					break
+				end
+			end
+			
+			-- If all prereqs met, grant the missing flags
+			if hasAllPrereqs then
+				for _, grantFlag in ipairs(rule.grants) do
+					if not hasCareerFlag(state, grantFlag) then
+						grantCareerFlag(state, grantFlag, "auto-repair: " .. (rule.description or "progression rule"))
+						repairCount = repairCount + 1
+						table.insert(repairLog, grantFlag)
+					end
+				end
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #10: HARD FALLBACK - Education-based auto-grants
+	-- If player has medical degree and proper age, ensure they can progress
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local education = state.Education or (state.EducationData and state.EducationData.Level)
+	
+	-- Medical degree holders should be able to progress
+	if education == "medical" then
+		if age >= 26 and not hasCareerFlag(state, "doctor_training") then
+			grantCareerFlag(state, "doctor_training", "auto-repair: has medical degree")
+			repairCount = repairCount + 1
+		end
+		if age >= 28 and not hasCareerFlag(state, "residency_complete") then
+			-- Check if they've worked as resident
+			local workedAsResident = state.CurrentJob and 
+				(state.CurrentJob.id == "doctor_resident" or (state.CurrentJob.name or ""):lower():find("resident"))
+			local careerHistory = state.CareerInfo and state.CareerInfo.careerHistory or {}
+			for _, job in ipairs(careerHistory) do
+				if (job.title or ""):lower():find("resident") then
+					workedAsResident = true
+					break
+				end
+			end
+			if workedAsResident or age >= 30 then -- Auto-grant at 30 if has medical degree
+				grantCareerFlag(state, "residency_complete", "auto-repair: medical degree holder age 30+")
+				repairCount = repairCount + 1
+			end
+		end
+	end
+	
+	-- Law degree holders should be able to progress
+	if education == "law" then
+		if age >= 26 and not hasCareerFlag(state, "bar_license") then
+			grantCareerFlag(state, "bar_license", "auto-repair: has law degree age 26+")
+			repairCount = repairCount + 1
+		end
+	end
+	
+	-- Log repairs
+	if repairCount > 0 then
+		print(string.format("[CAREER REPAIR] 🔧 Fixed %d missing flags for %s (age %d): %s | Source: %s",
+			repairCount, state.Name or "player", age, table.concat(repairLog, ", "), source or "unknown"))
+	end
+	
+	return repairCount
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #4 & #8: CAREER STEP VERIFICATION
+-- Before allowing job application/promotion, verify and log what's missing
+-- Returns: success (bool), missing flags (table), debug info (string)
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function verifyCareerRequirements(state, job)
+	if not state or not job then
+		return false, {}, "Invalid state or job"
+	end
+	
+	local missingFlags = {}
+	local hasFlags = {}
+	local debugLines = {}
+	
+	table.insert(debugLines, string.format("[CAREER CHECK] Job: %s (difficulty: %d)", 
+		job.name or job.id or "unknown", job.difficulty or 1))
+	
+	-- Check requiresFlags
+	if job.requiresFlags then
+		local useAndLogic = (job.difficulty or 1) >= 6
+		table.insert(debugLines, string.format("  Logic: %s | Required flags: %s", 
+			useAndLogic and "AND (need ALL)" or "OR (need ANY)", 
+			table.concat(job.requiresFlags, ", ")))
+		
+		for _, flagName in ipairs(job.requiresFlags) do
+			if hasCareerFlag(state, flagName) then
+				table.insert(hasFlags, flagName)
+			else
+				table.insert(missingFlags, flagName)
+			end
+		end
+		
+		table.insert(debugLines, string.format("  Has: %s", #hasFlags > 0 and table.concat(hasFlags, ", ") or "(none)"))
+		table.insert(debugLines, string.format("  Missing: %s", #missingFlags > 0 and table.concat(missingFlags, ", ") or "(none)"))
+		
+		-- Check pass/fail
+		local passed
+		if useAndLogic then
+			passed = #missingFlags == 0  -- Need ALL flags
+		else
+			passed = #hasFlags > 0  -- Need ANY flag
+		end
+		
+		if not passed then
+			table.insert(debugLines, "  Result: ❌ FAILED - missing required experience")
+		else
+			table.insert(debugLines, "  Result: ✅ PASSED")
+		end
+		
+		-- Log the check
+		print(table.concat(debugLines, "\n"))
+		
+		return passed, missingFlags, table.concat(debugLines, "\n")
+	end
+	
+	-- No flag requirements
+	table.insert(debugLines, "  No flag requirements")
+	print(table.concat(debugLines, "\n"))
+	return true, {}, table.concat(debugLines, "\n")
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #7: ATOMIC CAREER TRANSITIONS
+-- When switching jobs, all changes happen in one function - no partial states
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function atomicJobTransition(state, newJob, source)
+	if not state or not newJob then
+		warn("[ATOMIC TRANSITION] ❌ Failed: invalid state or job")
+		return false
+	end
+	
+	print(string.format("[ATOMIC TRANSITION] 🔄 Starting: %s → %s | Source: %s",
+		state.CurrentJob and state.CurrentJob.name or "(none)",
+		newJob.name or newJob.id or "unknown",
+		source or "unknown"))
+	
+	state.Flags = state.Flags or {}
+	state.CareerInfo = state.CareerInfo or {}
+	state.Career = state.Career or {}
+	
+	-- Step 1: Save old job to history (if exists)
+	if state.CurrentJob then
+		state.CareerInfo.careerHistory = state.CareerInfo.careerHistory or {}
+		table.insert(state.CareerInfo.careerHistory, {
+			title = state.CurrentJob.name,
+			company = state.CurrentJob.company,
+			salary = state.CurrentJob.salary,
+			category = state.CurrentJob.category,
+			yearsWorked = state.CareerInfo.yearsAtJob or 0,
+			performance = state.CareerInfo.performance or 60,
+			endAge = state.Age or 0,
+			reason = source or "job_change",
+		})
+		state.CareerInfo.totalYearsWorked = (state.CareerInfo.totalYearsWorked or 0) + (state.CareerInfo.yearsAtJob or 0)
+	end
+	
+	-- Step 2: Set new job (atomically)
+	state.CurrentJob = {
+		id = newJob.id,
+		name = newJob.name or newJob.title,
+		company = newJob.company or "Unknown Company",
+		salary = newJob.salary or 30000,
+		category = newJob.category or "other",
+		difficulty = newJob.difficulty or 1,
+	}
+	
+	-- Step 3: Reset job-specific stats
+	state.CareerInfo.performance = 60
+	state.CareerInfo.promotionProgress = 0
+	state.CareerInfo.yearsAtJob = 0
+	state.CareerInfo.raises = 0
+	state.CareerInfo.promotions = 0
+	state.Career.track = newJob.category
+	
+	-- Step 4: Set employment flags
+	state.Flags.employed = true
+	state.Flags.has_job = true
+	state.Flags.unemployed = nil
+	state.Flags.between_jobs = nil
+	state.Flags.job_hunting = nil
+	state.Flags.just_hired = true
+	
+	-- Step 5: Grant job flags (CRITICAL - this was sometimes missing!)
+	if newJob.grantsFlags then
+		for _, flagName in ipairs(newJob.grantsFlags) do
+			grantCareerFlag(state, flagName, "job_hire: " .. (newJob.name or newJob.id))
+		end
+	end
+	
+	-- Step 6: Category-specific flags
+	local category = (newJob.category or ""):lower()
+	if category == "medical" then
+		state.Flags.medical_experience = true
+		state.Flags.healthcare_worker = true
+	elseif category == "law" then
+		state.Flags.legal_experience = true
+	elseif category == "tech" then
+		state.Flags.tech_experience = true
+	elseif category == "finance" then
+		state.Flags.financial_experience = true
+	elseif category == "entertainment" then
+		state.Flags.entertainment_experience = true
+		state.Flags.fame_career = true
+		state.Flags.pursuing_fame = true
+	end
+	
+	print(string.format("[ATOMIC TRANSITION] ✅ Complete: Now %s at %s",
+		state.CurrentJob.name, state.CurrentJob.company))
+	
+	return true
+end
+
+-- Export these functions for use throughout LifeBackend
+LifeBackend.grantCareerFlag = grantCareerFlag
+LifeBackend.hasCareerFlag = hasCareerFlag
+LifeBackend.repairCareerFlags = repairCareerFlags
+LifeBackend.verifyCareerRequirements = verifyCareerRequirements
+LifeBackend.atomicJobTransition = atomicJobTransition
+LifeBackend.CAREER_FLAG_ALIASES = CAREER_FLAG_ALIASES
+
 -- ════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX: Comprehensive state consistency validator
 -- Runs on every state sync to catch and fix any inconsistent states
@@ -11848,6 +12302,17 @@ function LifeBackend:onPlayerAdded(player)
 
 	self.playerStates[player] = state
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #5 & #9: CAREER FLAG REPAIR ON DATA LOAD
+	-- Auto-fixes missing career flags that should logically exist
+	-- This prevents players from being stuck after reload
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local careerRepairs = repairCareerFlags(state, "data_load")
+	if careerRepairs > 0 then
+		print(string.format("[LifeBackend] 🔧 Career repair on load: Fixed %d missing flags for %s (age %d)", 
+			careerRepairs, player.Name, state.Age or 0))
+	end
+
 	-- CRITICAL FIX #10: Ensure GamepassOwnership is stored in state for persistence
 	if state.GamepassOwnership then
 		-- Also tell GamepassSystem about any restored ownership from DataStore
@@ -16402,6 +16867,17 @@ function LifeBackend:handleAgeUp(player)
 	state._feedMessages = nil
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #5: CAREER REPAIR CHECK ON AGE-UP
+	-- Auto-fixes missing career flags that should logically exist
+	-- Prevents: Player stuck unable to progress due to missing flag
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local careerRepairs = repairCareerFlags(state, "age_up")
+	if careerRepairs > 0 then
+		print(string.format("[AGE UP] 🔧 Auto-repaired %d career flags for %s (age %d)", 
+			careerRepairs, player.Name, state.Age or 0))
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: BAIL COURT DATE SYSTEM
 	-- If player is out on bail, check if their court date has arrived
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -20552,9 +21028,10 @@ function LifeBackend:getJobEligibility(player)
 		-- CRITICAL FIX #339: Check experience/flag requirements
 		-- This is the key fix - jobs requiring experience will be locked!
 		if job.requiresFlags then
+			-- CRITICAL FIX #2: Use hasCareerFlag with alias support!
 			local hasAnyRequiredFlag = false
 			for _, flagName in ipairs(job.requiresFlags) do
-				if state.Flags[flagName] then
+				if hasCareerFlag(state, flagName) then
 					hasAnyRequiredFlag = true
 					break
 				end
@@ -20920,22 +21397,37 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		end
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #5: RUN CAREER REPAIR BEFORE CHECKING REQUIREMENTS
+	-- This auto-fixes missing flags that should logically exist
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	repairCareerFlags(state, "job_application:" .. (job.name or job.id or "unknown"))
+	
 	-- CRITICAL FIX: Check requiresFlags (for specialized jobs like hacking that need prior experience)
 	-- For entry-level jobs: ANY flag works (OR logic) - gives multiple paths to qualify
 	-- For advanced jobs (difficulty >= 6): ALL flags required (AND logic) - proper career progression
+	-- CRITICAL FIX #2: Now uses hasCareerFlag which supports aliases!
 	if job.requiresFlags then
 		state.Flags = state.Flags or {}
 		local useAndLogic = (job.difficulty or 1) >= 6 -- Advanced jobs need ALL flags
 		local hasRequiredExperience = false
 		local missingFlags = {}
 		local requiredFlagNames = {}
+		local hasFlags = {}
+		
+		-- CRITICAL FIX #8: Debug logging for career checks
+		print(string.format("[JOB APPLICATION] Checking requirements for %s (difficulty: %d, logic: %s)",
+			job.name or job.id or "unknown", job.difficulty or 1, useAndLogic and "AND" or "OR"))
 		
 		if useAndLogic then
 			-- AND logic: Must have ALL required flags
 			hasRequiredExperience = true -- Assume true, then check each
 			for _, flagName in ipairs(job.requiresFlags) do
 				table.insert(requiredFlagNames, flagName)
-				if not state.Flags[flagName] then
+				-- CRITICAL FIX #2: Use hasCareerFlag with alias support!
+				if hasCareerFlag(state, flagName) then
+					table.insert(hasFlags, flagName)
+				else
 					hasRequiredExperience = false
 					table.insert(missingFlags, flagName)
 				end
@@ -20944,12 +21436,20 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 			-- OR logic: Need at least ONE of the flags (multiple paths to qualify)
 			for _, flagName in ipairs(job.requiresFlags) do
 				table.insert(requiredFlagNames, flagName)
-				if state.Flags[flagName] then
+				-- CRITICAL FIX #2: Use hasCareerFlag with alias support!
+				if hasCareerFlag(state, flagName) then
 					hasRequiredExperience = true
+					table.insert(hasFlags, flagName)
 					break -- Only need ONE of the flags
 				end
 			end
 		end
+		
+		-- CRITICAL FIX #8: Log the check results
+		print(string.format("[JOB APPLICATION]   Has: %s | Missing: %s | Result: %s",
+			#hasFlags > 0 and table.concat(hasFlags, ", ") or "(none)",
+			#missingFlags > 0 and table.concat(missingFlags, ", ") or "(none)",
+			hasRequiredExperience and "PASSED" or "FAILED"))
 		
 		if not hasRequiredExperience then
 			-- CRITICAL FIX #335: Provide helpful messages about what experience is needed for ALL career paths
@@ -21573,11 +22073,13 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		state.Flags.pension_amount = nil
 	end
 	
-	-- CRITICAL FIX: Grant experience flags from job (for career progression)
+	-- CRITICAL FIX #1 & #7: Grant experience flags from job using ATOMIC flag granting
+	-- Uses grantCareerFlag which sets aliases and logs for debugging
 	-- Some jobs grant flags that unlock higher-tier jobs
 	if job.grantsFlags then
+		print(string.format("[JOB HIRE] 🎉 Granting %d career flags for %s", #job.grantsFlags, job.name or job.id))
 		for _, flagName in ipairs(job.grantsFlags) do
-			state.Flags[flagName] = true
+			grantCareerFlag(state, flagName, "job_hire:" .. (job.name or job.id))
 		end
 	end
 	
@@ -22195,6 +22697,32 @@ function LifeBackend:applyJobOffer(state, job, player)
 	-- Track career path
 	if job.category then
 		state.Career.track = job.category
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #1 & #7: Grant experience flags from job (was MISSING from applyJobOffer!)
+	-- This was a bug - jobs applied through interview weren't granting flags
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if job.grantsFlags then
+		print(string.format("[JOB OFFER] 🎉 Granting %d career flags for %s (via interview)", #job.grantsFlags, job.name or job.id))
+		for _, flagName in ipairs(job.grantsFlags) do
+			grantCareerFlag(state, flagName, "job_offer_interview:" .. (job.name or job.id))
+		end
+	end
+	
+	-- Category-specific flags
+	local jobCategory = (job.category or ""):lower()
+	if jobCategory == "medical" then
+		state.Flags.medical_experience = true
+		state.Flags.healthcare_worker = true
+	elseif jobCategory == "law" then
+		state.Flags.legal_experience = true
+	elseif jobCategory == "tech" then
+		state.Flags.tech_experience = true
+	elseif jobCategory == "entertainment" then
+		state.Flags.entertainment_experience = true
+		state.Flags.fame_career = true
+		state.Flags.pursuing_fame = true
 	end
 	
 	-- Happiness boost from getting hired
