@@ -1259,6 +1259,9 @@ function Minigames:startDebate(callback, options)
 		-- STREET HUSTLER
 		street = "street", street_hustler = "street", hustler = "street",
 		street_smarts = "street", hustle = "street", dealing = "street",
+		-- KARAOKE / SINGING (common Activities context)
+		karaoke = "general", singing = "general", song = "general",
+		karaoke_battle = "general", sing_off = "general",
 	}
 
 	-- Get the right question pool for this context

@@ -915,7 +915,10 @@ function LifeState:EnrollEducation(eduData)
 		CreditsRequired = 120,
 		Year = 1,
 		TotalYears = eduData.duration or 4,
-		enrolledAge = self.Age, -- CRITICAL FIX #559: Track when enrolled
+		-- CONSISTENCY FIX: Use EnrollmentAge (capital E, capital A) 
+		-- to match LifeBackend stuck education detection
+		EnrollmentAge = self.Age,
+		ExpectedGraduationAge = (self.Age or 18) + (eduData.duration or 4),
 	}
 	
 	-- CRITICAL FIX #560: Set ALL relevant college flags
@@ -971,8 +974,15 @@ function LifeState:AddFeed(text)
 		if self.Relationships then
 			for id, rel in pairs(self.Relationships) do
 				if type(rel) == "table" then
-					local relType = (rel.type or rel.relationship or ""):lower()
-					local relRole = (rel.role or ""):lower()
+					-- CRITICAL FIX: rel.relationship might be a NUMBER (percentage), not string!
+					-- Only use string values for type checking
+					local relTypeRaw = rel.type
+					if type(relTypeRaw) ~= "string" then relTypeRaw = "" end
+					local relType = relTypeRaw:lower()
+					
+					local relRoleRaw = rel.role
+					if type(relRoleRaw) ~= "string" then relRoleRaw = "" end
+					local relRole = relRoleRaw:lower()
 					if relType == "mother" or relRole == "mother" then
 						motherName = rel.name or rel.Name or "Mom"
 					elseif relType == "father" or relRole == "father" then
@@ -2672,34 +2682,95 @@ end
 -- ════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #407-408: EDUCATION GPA CALCULATIONS
 -- Proper GPA tracking and academic performance
+-- School choices now directly impact GPA through flags
 -- ════════════════════════════════════════════════════════════════════════════
 function LifeState:CalculateGPA()
 	if not self.EducationData then return nil end
 	
 	local smarts = self.Stats.Smarts or 50
 	local baseGPA = smarts / 25 -- 0-4 scale based on smarts
+	local flags = self.Flags or {}
 	
-	-- Study habits modifier
-	if self.Flags.studious then
-		baseGPA = baseGPA + 0.3
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- POSITIVE MODIFIERS - Good study habits and academic focus
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Strong positive: Dedicated students
+	if flags.studious or flags.studious_teen or flags.studious_royal then
+		baseGPA = baseGPA + 0.4
 	end
-	if self.Flags.lazy_student then
+	if flags.bookworm or flags.loves_reading then
+		baseGPA = baseGPA + 0.25
+	end
+	if flags.intellectual_child or flags.smart_kid then
+		baseGPA = baseGPA + 0.2
+	end
+	if flags.honors_student then
+		baseGPA = baseGPA + 0.35
+	end
+	if flags.valedictorian then
+		baseGPA = baseGPA + 0.5
+	end
+	
+	-- Moderate positive: Good habits
+	if flags.quick_learner or flags.math_whiz then
+		baseGPA = baseGPA + 0.15
+	end
+	if flags.academic_talent then
+		baseGPA = baseGPA + 0.2
+	end
+	if flags.analytical_mind or flags.diverse_reader then
+		baseGPA = baseGPA + 0.1
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- NEGATIVE MODIFIERS - Bad habits and distractions
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Strong negative: Problematic behavior
+	if flags.lazy_student or flags.lazy then
 		baseGPA = baseGPA - 0.5
 	end
+	if flags.troublemaker or flags.rebellious_streak then
+		baseGPA = baseGPA - 0.4
+	end
+	if flags.class_clown or flags.prankster then
+		baseGPA = baseGPA - 0.25
+	end
+	if flags.skipped_detention or flags.detention_regular then
+		baseGPA = baseGPA - 0.3
+	end
 	
-	-- Extracurriculars (slight penalty for too many)
+	-- Moderate negative: Distractions
+	if flags.party_animal then
+		baseGPA = baseGPA - 0.4
+	end
+	if flags.slacker then
+		baseGPA = baseGPA - 0.35
+	end
+	if flags.skip_class then
+		baseGPA = baseGPA - 0.45
+	end
+	
+	-- Mild negative: Common issues
+	if flags.phone_addict then
+		baseGPA = baseGPA - 0.15
+	end
+	if flags.social_butterfly and not flags.studious then
+		baseGPA = baseGPA - 0.1 -- Social life over studying
+	end
+	
+	-- Extracurriculars (moderate penalty for overcommitment)
 	local activities = 0
-	if self.Flags.plays_sports then activities = activities + 1 end
-	if self.Flags.in_band then activities = activities + 1 end
-	if self.Flags.in_drama then activities = activities + 1 end
+	if flags.plays_sports then activities = activities + 1 end
+	if flags.in_band then activities = activities + 1 end
+	if flags.in_drama then activities = activities + 1 end
+	if flags.in_club then activities = activities + 1 end
 	
 	if activities >= 3 then
 		baseGPA = baseGPA - 0.2
-	end
-	
-	-- Party penalty
-	if self.Flags.party_animal then
-		baseGPA = baseGPA - 0.4
+	elseif activities == 2 then
+		baseGPA = baseGPA - 0.05 -- Slight penalty
 	end
 	
 	-- Clamp to valid GPA range

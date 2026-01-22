@@ -456,7 +456,10 @@ local events = {
 					state.EducationData.Institution = collegeName
 					state.EducationData.Debt = (state.EducationData.Debt or 0) + loanNeeded
 					state.EducationData.LoanAmount = loanNeeded
-					state.EducationData.enrolledAge = state.Age
+					-- CONSISTENCY FIX: Use EnrollmentAge (capital E, capital A) 
+					-- to match LifeBackend stuck education detection
+					state.EducationData.EnrollmentAge = state.Age
+					state.EducationData.ExpectedGraduationAge = (state.Age or 18) + 4
 					
 					state.Flags.in_college = true
 					state.Flags.college_student = true
@@ -510,7 +513,10 @@ local events = {
 					state.EducationData.Duration = 2
 					state.EducationData.Institution = schoolName
 					state.EducationData.Debt = (state.EducationData.Debt or 0) + loanNeeded
-					state.EducationData.enrolledAge = state.Age
+					-- CONSISTENCY FIX: Use EnrollmentAge (capital E, capital A)
+					-- to match LifeBackend stuck education detection
+					state.EducationData.EnrollmentAge = state.Age
+					state.EducationData.ExpectedGraduationAge = (state.Age or 18) + 2
 					
 					state.Flags.trade_school_student = true
 					state.Flags.in_trade_school = true

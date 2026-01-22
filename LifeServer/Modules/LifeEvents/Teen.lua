@@ -548,63 +548,60 @@ Teen.events = {
 			},
 		},
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DEPRECATED: graduation_high_school event
+	-- CRITICAL FIX: This event was BLOCKING the proper CoreMilestones "high_school_graduation"
+	-- event which has FULL education enrollment options (college, trade school, etc.)
+	-- 
+	-- User bug: "AFTER I GADUATED HIGH SCHOOL IT DIDNT ASK FOR CONTINUEING LIKE ?? MY EDUCATION"
+	-- Root cause: This event set graduated_high_school=true BEFORE the CoreMilestones event
+	-- could trigger, so players never saw the education choice options!
+	--
+	-- Now this event is blocked if the proper graduation event will handle it.
+	-- The CoreMilestones high_school_graduation event has priority and full education choices.
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "graduation_high_school",
 		title = "High School Graduation",
 		emoji = "🎓",
 		text = "You're graduating from high school!",
 		question = "How do you feel about your high school experience?",
-		-- CRITICAL FIX: Changed minAge to 17 only (player is still in "teen" stage at 17)
-		-- At age 18, player is in "young_adult" stage which doesn't pull "teen" events
-		-- The event should trigger during the age 17 → 18 transition
 		minAge = 17, maxAge = 17,
-		-- CRITICAL FIX: Added category = "milestones" to ensure this event triggers
-		-- from the milestones pool which is included in ALL life stages
 		category = "milestones",
 		oneTime = true,
-		priority = "high",
+		priority = "low", -- CHANGED from "high" to let CoreMilestones version trigger first
 		isMilestone = true,
-		-- onComplete runs after ANY choice - this ensures Education is always updated
-		onComplete = function(state, choice, eventDef, outcome)
-			-- Set education level
-			state.Education = "high_school"
-			-- Set graduated flag
-			state.Flags = state.Flags or {}
-			state.Flags.graduated_high_school = true
-			state.Flags.high_school_graduate = true
-			-- CRITICAL FIX: Set has_ged_or_diploma for education activities
-			state.Flags.has_diploma = true
-			state.Flags.has_ged_or_diploma = true
-			-- Update education data
-			if state.EducationData then
-				state.EducationData.Status = "completed"
-				state.EducationData.Level = "high_school"
-				state.EducationData.Institution = "High School"
-			end
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Block this event - CoreMilestones "high_school_graduation" handles graduation!
+		-- This ensures players see the education enrollment options instead of just feelings!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		eligibility = function(state)
+			-- ALWAYS return false - let the CoreMilestones high_school_graduation handle it
+			-- That event has full education enrollment options (college, trade school, etc.)
+			return false, "Use CoreMilestones high_school_graduation instead (has education options)"
 		end,
+		-- Keep the old choices for reference but they won't be seen
 		choices = {
 			{
 				text = "Best years of my life so far",
 				effects = { Happiness = 10 },
-				setFlags = { loved_high_school = true, graduated_high_school = true, high_school_graduate = true },
+				setFlags = { loved_high_school = true },
 				feedText = "You graduated with amazing memories!",
 			},
 			{
 				text = "Glad it's over",
 				effects = { Happiness = 5 },
-				setFlags = { graduated_high_school = true, high_school_graduate = true },
 				feedText = "High school wasn't your favorite, but you made it!",
 			},
 			{
 				text = "Nervous about what's next",
 				effects = { Happiness = 2, Smarts = 2 },
-				setFlags = { graduated_high_school = true, high_school_graduate = true },
 				feedText = "The future is uncertain but exciting.",
 			},
 			{
 				text = "I learned a lot about myself",
 				effects = { Happiness = 5, Smarts = 5 },
-				setFlags = { self_aware = true, graduated_high_school = true, high_school_graduate = true },
+				setFlags = { self_aware = true },
 				feedText = "High school was a journey of self-discovery.",
 			},
 		},

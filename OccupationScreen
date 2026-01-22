@@ -2471,23 +2471,113 @@ function OccupationScreen:getEducationMajor()
 	return "Undeclared"
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- MEGA FIX: Get the degree name for completed education
+-- User complaint: "Progress 100% complete" should show the actual degree earned
+-- ═══════════════════════════════════════════════════════════════════════════════
+function OccupationScreen:getEducationDegree()
+	local state = self.playerState
+	if not state then return nil end
+	
+	-- Check EducationData.Degree first (set when enrolled/completed)
+	if state.EducationData and state.EducationData.Degree then
+		return state.EducationData.Degree
+	end
+	
+	-- Check DegreesEarned list for the most recent degree
+	if state.DegreesEarned and type(state.DegreesEarned) == "table" and #state.DegreesEarned > 0 then
+		local latestDegree = state.DegreesEarned[#state.DegreesEarned]
+		if latestDegree and latestDegree.degree then
+			return latestDegree.degree
+		end
+	end
+	
+	-- Check Flags for highest degree indicator
+	local flags = state.Flags or {}
+	if flags.highest_degree then
+		return flags.highest_degree
+	end
+	
+	-- Fall back to level-based degree name
+	local level = state.Education or (state.EducationData and state.EducationData.Level)
+	if level then
+		local degreeNames = {
+			high_school = "High School Diploma",
+			community = "Associate's Degree",
+			bachelor = "Bachelor's Degree",
+			trade = "Trade Certification",
+			bootcamp = "Developer Certification",
+			master = "Master's Degree",
+			business = "MBA",
+			law = "Juris Doctor (J.D.)",
+			medical = "Doctor of Medicine (M.D.)",
+			phd = "Doctorate (Ph.D.)",
+		}
+		return degreeNames[level]
+	end
+	
+	return nil
+end
+
 function OccupationScreen:getEducationStatus()
 	-- Check synced state first
 	local state = self.playerState
 	if state and state.EducationData and state.EducationData.Status then
-		return state.EducationData.Status
+		local status = state.EducationData.Status
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- MEGA FIX: Normalize "completed" to "graduated" for UI consistency
+		-- The backend uses "completed" but UI expects "graduated" in some places
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if status == "completed" then
+			return "graduated"
+		end
+		return status
 	end
 
 	local info = self.educationInfo
 	if info and info.status then
-		return info.status
+		local status = info.status
+		if status == "completed" then
+			return "graduated"
+		end
+		return status
+	end
+
+	-- CRITICAL FIX: Check for high school graduation flags
+	if state and state.Flags then
+		local flags = state.Flags
+		if flags.graduated_high_school or flags.high_school_graduate or flags.has_ged or flags.has_ged_or_diploma then
+			-- If player has higher education enrolled, don't return graduated for HS
+			if state.EducationData and state.EducationData.Level and state.EducationData.Level ~= "high_school" then
+				-- They're in college or higher
+				if state.EducationData.Status == "enrolled" then
+					return "enrolled"
+				end
+			end
+			-- Otherwise return graduated for high school
+			if not self:isEnrolled() then
+				return "graduated"
+			end
+		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- MEGA FIX: Check degree flags to determine if graduated from college/higher
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if not self:isEnrolled() then
+			if flags.has_phd or flags.doctorate or flags.medical_degree or flags.law_degree 
+				or flags.masters_degree or flags.has_mba or flags.has_masters
+				or flags.has_bachelors or flags.college_graduate 
+				or flags.has_associates or flags.trade_certified or flags.bootcamp_graduate then
+				return "graduated"
+			end
+		end
 	end
 
 	if self:isEnrolled() then
 		return "enrolled"
 	end
 
-	-- Check if high school student
+	-- Check if high school student (school age)
 	local age = self:getAge()
 	if age >= 5 and age < 18 then
 		return "enrolled"
@@ -6201,7 +6291,13 @@ function OccupationScreen:createCurrentEducationCard(parent, eduLevel, eduInfo, 
 
 	local levelName = self:getEducationDisplayName(levelId)
 	if levelId == "high_school" then
-		titleLabel.Text = IS_TINY_PHONE and "High School" or "High School Student"
+		-- CRITICAL FIX: Show "High School Graduate" if player has graduated
+		local status = self:getEducationStatus()
+		if status == "graduated" then
+			titleLabel.Text = IS_TINY_PHONE and "HS Graduate" or "High School Graduate"
+		else
+			titleLabel.Text = IS_TINY_PHONE and "High School" or "High School Student"
+		end
 	else
 		local major = self:getEducationMajor()
 		if major and major ~= "" and major ~= "Undeclared" then
@@ -6331,7 +6427,22 @@ function OccupationScreen:createCurrentEducationCard(parent, eduLevel, eduInfo, 
 	progressLabel.TextSize = 11
 	progressLabel.TextColor3 = C.Gray700
 	progressLabel.TextXAlignment = Enum.TextXAlignment.Left
-	if progress then
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MEGA FIX: Show degree earned when graduated instead of "100% complete"
+	-- User complaint: "IT STILL SAYS PROGRESS 100% COMPLETE"
+	-- Should show the actual degree name when graduated!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local status = self:getEducationStatus()
+	local isGraduated = (status == "graduated" or status == "completed")
+	if isGraduated then
+		local degree = self:getEducationDegree()
+		if degree then
+			progressLabel.Text = "🎓 " .. degree
+		else
+			progressLabel.Text = "🎓 Graduated!"
+		end
+		progressLabel.TextColor3 = C.Green or C.Gray700
+	elseif progress then
 		progressLabel.Text = string.format("Progress: %.0f%% complete", progress)
 	else
 		progressLabel.Text = "Progress: —"
@@ -6342,14 +6453,23 @@ function OccupationScreen:createCurrentEducationCard(parent, eduLevel, eduInfo, 
 	local progressBarBg = Instance.new("Frame")
 	progressBarBg.Size = UDim2.new(1, -100, 0, 8)
 	progressBarBg.Position = UDim2.new(0, 100, 0, 28)
-	progressBarBg.BackgroundColor3 = C.Gray200
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MEGA FIX: Show GREEN completed bar when graduated instead of purple progress bar
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	progressBarBg.BackgroundColor3 = isGraduated and (C.GreenPale or C.Gray200) or C.Gray200
 	progressBarBg.ZIndex = 84
 	progressBarBg.Parent = detailRow
 	UI.pill(progressBarBg)
 
 	local progressFill = Instance.new("Frame")
-	progressFill.Size = UDim2.new(progress and math.clamp(progress / 100, 0, 1) or 0, 0, 1, 0)
-	progressFill.BackgroundColor3 = C.Purple
+	-- If graduated, show full green bar; otherwise show purple progress
+	if isGraduated then
+		progressFill.Size = UDim2.new(1, 0, 1, 0) -- Full bar for graduated
+		progressFill.BackgroundColor3 = C.Green or C.Purple
+	else
+		progressFill.Size = UDim2.new(progress and math.clamp(progress / 100, 0, 1) or 0, 0, 1, 0)
+		progressFill.BackgroundColor3 = C.Purple
+	end
 	progressFill.ZIndex = 85
 	progressFill.Parent = progressBarBg
 	UI.pill(progressFill)
@@ -6415,9 +6535,88 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 		meetsReq = playerRank >= reqRank
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MEGA FIX: Check if player already has this degree or a higher level
+	-- User complaint: "I HAVE A BACHELOR DEGREE AND CAN APPLY TO COMMUNITY COLLEGE AGAIN"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local alreadyHasDegree = false
+	local hasHigherDegree = false
+	local blockedReason = nil
+	
+	local state = self.playerState
+	local flags = (state and state.Flags) or {}
+	local programRank = EducationRanks[edu.id] or 0
+	local playerHighestRank = 0
+	
+	-- Check flags for completed degrees
+	if flags.has_phd or flags.doctorate then
+		playerHighestRank = math.max(playerHighestRank, 6)
+		if edu.id == "phd" then alreadyHasDegree = true end
+	end
+	if flags.law_degree or flags.is_lawyer then
+		playerHighestRank = math.max(playerHighestRank, 5)
+		if edu.id == "law" then alreadyHasDegree = true end
+	end
+	if flags.medical_degree or flags.is_doctor then
+		playerHighestRank = math.max(playerHighestRank, 5)
+		if edu.id == "medical" then alreadyHasDegree = true end
+	end
+	if flags.masters_degree or flags.has_masters then
+		playerHighestRank = math.max(playerHighestRank, 4)
+		if edu.id == "master" then alreadyHasDegree = true end
+	end
+	if flags.has_mba then
+		playerHighestRank = math.max(playerHighestRank, 4)
+		if edu.id == "business" then alreadyHasDegree = true end
+	end
+	if flags.has_bachelors or flags.college_graduate then
+		playerHighestRank = math.max(playerHighestRank, 3)
+		if edu.id == "bachelor" then alreadyHasDegree = true end
+	end
+	if flags.has_associates then
+		playerHighestRank = math.max(playerHighestRank, 2)
+		if edu.id == "community" then alreadyHasDegree = true end
+	end
+	if flags.trade_certified or flags.trade_school_graduate then
+		playerHighestRank = math.max(playerHighestRank, 2)
+		if edu.id == "trade" then alreadyHasDegree = true end
+	end
+	if flags.bootcamp_graduate then
+		playerHighestRank = math.max(playerHighestRank, 2)
+		if edu.id == "bootcamp" then alreadyHasDegree = true end
+	end
+	
+	-- Check DegreesEarned for completed degrees
+	if state and state.DegreesEarned and type(state.DegreesEarned) == "table" then
+		for _, degreeInfo in ipairs(state.DegreesEarned) do
+			local degreeLevel = degreeInfo.level
+			if degreeLevel then
+				local degreeRank = EducationRanks[degreeLevel] or 0
+				if degreeRank > playerHighestRank then
+					playerHighestRank = degreeRank
+				end
+				if degreeLevel == edu.id then
+					alreadyHasDegree = true
+				end
+			end
+		end
+	end
+	
+	-- For non-graduate programs, check if player has HIGHER education
+	local isGraduateProgram = (edu.id == "master" or edu.id == "law" or edu.id == "medical" or edu.id == "phd" or edu.id == "business")
+	if not isGraduateProgram and programRank > 0 and playerHighestRank >= programRank then
+		hasHigherDegree = true
+		blockedReason = "You have a higher degree"
+	end
+	
+	if alreadyHasDegree then
+		blockedReason = "Already completed"
+	end
+
 	-- 🔥 FIXED: Money is NO LONGER a hard gate!
 	-- You can enroll with student loans. Only age, prereq, and not-already-enrolled matter.
-	local canEnroll = meetsAge and meetsReq and not enrolled
+	-- MEGA FIX: Also block if already has this degree or higher
+	local canEnroll = meetsAge and meetsReq and not enrolled and not alreadyHasDegree and not hasHigherDegree
 
 	-- ═══════════════════════════════════════════════════════════
 	-- CRITICAL UI FIX: Proper education option card height (don't over-shrink!)
@@ -6438,7 +6637,14 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 	card.ZIndex = 83
 	card.Parent = parent
 	UI.corner(card, IS_TINY_PHONE and 10 or 14)
-	UI.stroke(card, 1, canEnroll and 0.7 or 0.88, canEnroll and C.Purple or C.Gray200)
+	-- MEGA FIX: Show green stroke for completed degrees
+	if alreadyHasDegree or hasHigherDegree then
+		UI.stroke(card, 1, 0.7, C.Green or C.Gray200)
+	elseif canEnroll then
+		UI.stroke(card, 1, 0.7, C.Purple)
+	else
+		UI.stroke(card, 1, 0.88, C.Gray200)
+	end
 	
 	-- CRITICAL UI FIX: Add subtle shadow
 	if UI.createShadow then
@@ -6446,10 +6652,17 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 	end
 
 	-- Icon (SCALED)
+	-- MEGA FIX: Show green background for completed degrees
 	local iconFrame = Instance.new("Frame")
 	iconFrame.Size = UDim2.new(0, EDU_ICON_SIZE, 0, EDU_ICON_SIZE)
 	iconFrame.Position = UDim2.new(0, EDU_MARGIN, 0.5, -EDU_ICON_SIZE / 2)
-	iconFrame.BackgroundColor3 = canEnroll and C.PurplePale or C.Gray100
+	if alreadyHasDegree or hasHigherDegree then
+		iconFrame.BackgroundColor3 = C.GreenPale or C.Gray100
+	elseif canEnroll then
+		iconFrame.BackgroundColor3 = C.PurplePale
+	else
+		iconFrame.BackgroundColor3 = C.Gray100
+	end
 	iconFrame.ZIndex = 84
 	iconFrame.Parent = card
 	UI.corner(iconFrame, IS_TINY_PHONE and 8 or 14)
@@ -6459,8 +6672,13 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 	iconLabel.BackgroundTransparency = 1
 	iconLabel.Font = F.Body
 	iconLabel.TextSize = IS_TINY_PHONE and 20 or (IS_SMALL_PHONE and 24 or 30)
-	iconLabel.Text = edu.emoji
-	iconLabel.TextTransparency = canEnroll and 0 or 0.3
+	-- MEGA FIX: Show checkmark for completed degrees
+	if alreadyHasDegree or hasHigherDegree then
+		iconLabel.Text = "✅"
+	else
+		iconLabel.Text = edu.emoji
+	end
+	iconLabel.TextTransparency = (canEnroll or alreadyHasDegree or hasHigherDegree) and 0 or 0.3
 	iconLabel.ZIndex = 85
 	iconLabel.Parent = iconFrame
 
@@ -6471,7 +6689,14 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 	titleLabel.BackgroundTransparency = 1
 	titleLabel.Font = F.Title
 	titleLabel.TextSize = EDU_TITLE_SIZE
-	titleLabel.TextColor3 = canEnroll and C.Gray900 or C.Gray500
+	-- MEGA FIX: Show green for completed, gray for locked, black for available
+	if alreadyHasDegree or hasHigherDegree then
+		titleLabel.TextColor3 = C.Green or C.Gray700
+	elseif canEnroll then
+		titleLabel.TextColor3 = C.Gray900
+	else
+		titleLabel.TextColor3 = C.Gray500
+	end
 	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 	titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	titleLabel.Text = edu.name
@@ -6522,8 +6747,13 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 	end
 
 	-- Requirement text (FIXED to show loan info instead of blocking) - SCALED
+	-- MEGA FIX: Show blocked reason if already have degree or higher
 	local reqText = ""
-	if enrolled then
+	if alreadyHasDegree then
+		reqText = "✅ Already completed"
+	elseif hasHigherDegree then
+		reqText = "✅ Have higher degree"
+	elseif enrolled then
 		reqText = "Already enrolled"
 	elseif not meetsAge then
 		reqText = "Age " .. edu.minAge .. "+"
@@ -6542,8 +6772,11 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 	reqLabel.BackgroundTransparency = 1
 	reqLabel.Font = F.Body
 	reqLabel.TextSize = IS_TINY_PHONE and 9 or 11
-	-- Red for real locks, amber for loan warning, gray for OK
-	if not canEnroll then
+	-- MEGA FIX: Green for already completed, red for real locks, amber for loan warning, gray for OK
+	if alreadyHasDegree or hasHigherDegree then
+		-- Show green for completed degrees - it's a good thing, not a lock!
+		reqLabel.TextColor3 = C.Green or C.Gray400
+	elseif not canEnroll then
 		reqLabel.TextColor3 = C.Red
 	elseif not meetsMoney then
 		reqLabel.TextColor3 = C.Amber
@@ -7275,6 +7508,19 @@ function OccupationScreen:applyForJob(jobId)
 	log("=== APPLYING FOR JOB (WITH INTERVIEW) ===")
 	log("Job ID:", jobId)
 	log("Player Age:", self:getAge(), "Money:", self:getMoney())
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Block interviews for jobs requiring degrees you don't have!
+	-- User complaint: "dont even let the interview popup for jobs u cant have"
+	-- Check eligibility BEFORE showing interview - don't waste player's time
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if not self:isJobEligible(jobId) then
+		local reason = self:getJobLockReason(jobId)
+		local message = reason or "You don't meet the requirements for this position."
+		log("JOB BLOCKED - Player not eligible:", message)
+		self:showResult(false, "❌ " .. message, "Not Eligible")
+		return
+	end
 	
 	-- Find job data from our Jobs table
 	local jobData = nil

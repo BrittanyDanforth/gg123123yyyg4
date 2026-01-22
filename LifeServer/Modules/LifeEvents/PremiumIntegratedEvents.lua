@@ -2122,13 +2122,13 @@ PremiumIntegratedEvents.events = {
 					state.Flags.turning_point_complete = true
 				end,
 			},
-			{
-				text = "🔫 [Mafia] Seek out the connected people...",
-				effects = { Money = 5000, Happiness = 5 },
-				requiresGamepass = "MAFIA",
-				gamepassEmoji = "🔫",
-				setFlags = { early_mob_contact = true, turning_point_complete = true },
-				feedText = "🔫 You make some... interesting connections. Easy money!",
+		{
+			text = "🔫 [Mafia] Ditch school and join the streets",
+			effects = { Money = 5000, Happiness = 5 },
+			requiresGamepass = "MAFIA",
+			gamepassEmoji = "🔫",
+			setFlags = { early_mob_contact = true, turning_point_complete = true },
+			feedText = "🔫 School's out - permanently. You're running with a different crowd now.",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.primary_wish_type = state.Flags.primary_wish_type or "mafia"

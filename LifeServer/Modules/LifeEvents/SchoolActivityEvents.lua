@@ -44,6 +44,7 @@ SchoolEvents.StudyHard = {
 					"Your brain hurts, but in a good way!",
 				},
 				effects = { Smarts = 12, Happiness = -2 },
+				setFlags = { studious = true, dedicated_student = true },
 			},
 			{
 				text = "Take organized notes",
@@ -53,6 +54,7 @@ SchoolEvents.StudyHard = {
 					"Organized notes make exam time easier.",
 				},
 				effects = { Smarts = 10 },
+				setFlags = { studious = true, organized = true },
 			},
 			{
 				text = "Study with friends",
@@ -62,6 +64,7 @@ SchoolEvents.StudyHard = {
 					"Learning is better together!",
 				},
 				effects = { Smarts = 8, Happiness = 5 },
+				setFlags = { social_learner = true },
 			},
 			{
 				text = "Get distracted by your phone",
@@ -71,6 +74,7 @@ SchoolEvents.StudyHard = {
 					"Not your most productive study session.",
 				},
 				effects = { Smarts = 2, Happiness = 3 },
+				setFlags = { phone_addict = true, easily_distracted = true },
 			},
 		},
 	},
@@ -93,6 +97,7 @@ SchoolEvents.StudyHard = {
 					"Let's hope you can stay awake during the test...",
 				},
 				effects = { Smarts = 10, Health = -8 },
+				setFlags = { studious = true, dedicated_student = true },
 			},
 			{
 				text = "Study then get some sleep",
@@ -102,6 +107,7 @@ SchoolEvents.StudyHard = {
 					"Smart approach to test prep!",
 				},
 				effects = { Smarts = 7 },
+				setFlags = { balanced_student = true },
 			},
 			{
 				text = "Give up and hope for the best",
@@ -111,6 +117,7 @@ SchoolEvents.StudyHard = {
 					"Good luck tomorrow...",
 				},
 				effects = { Smarts = 2, Happiness = -3 },
+				setFlags = { slacker = true, gives_up_easily = true },
 			},
 		},
 	},
@@ -179,6 +186,7 @@ SchoolEvents.ClassEvent = {
 					"Your classmates look impressed.",
 				},
 				effects = { Smarts = 5, Happiness = 8 },
+				setFlags = { studious = true, confident_student = true },
 			},
 			{
 				text = "Take a guess",
@@ -197,6 +205,7 @@ SchoolEvents.ClassEvent = {
 					"Better than making up a wrong answer.",
 				},
 				effects = { Happiness = -3 },
+				setFlags = { honest_student = true },
 			},
 			{
 				text = "Make a joke instead",
@@ -206,6 +215,7 @@ SchoolEvents.ClassEvent = {
 					"Class clown status confirmed.",
 				},
 				effects = { Happiness = 5 },
+				setFlags = { class_clown = true },
 			},
 		},
 	},
@@ -228,6 +238,7 @@ SchoolEvents.ClassEvent = {
 					"Preparation meets opportunity!",
 				},
 				effects = { Smarts = 10, Happiness = 8 },
+				setFlags = { studious = true, always_prepared = true, academic_talent = true },
 			},
 			{
 				text = "Do your best",
@@ -246,6 +257,7 @@ SchoolEvents.ClassEvent = {
 					"Next time, maybe review the material...",
 				},
 				effects = { Smarts = -5, Happiness = -5 },
+				setFlags = { slacker = true, unprepared = true },
 			},
 		},
 	},
@@ -314,6 +326,7 @@ SchoolEvents.ExamEvent = {
 					"Calm confidence leads to success!",
 				},
 				effects = { Smarts = 15, Happiness = 10 },
+				setFlags = { studious = true, test_taker = true, academic_talent = true },
 			},
 			{
 				text = "Rush through quickly",
@@ -323,6 +336,7 @@ SchoolEvents.ExamEvent = {
 					"Speed isn't everything on exams.",
 				},
 				effects = { Smarts = 8, Happiness = 3 },
+				setFlags = { impatient_student = true },
 			},
 			{
 				text = "Overthink every question",
@@ -332,6 +346,7 @@ SchoolEvents.ExamEvent = {
 					"Analysis paralysis is real.",
 				},
 				effects = { Smarts = 5, Happiness = -8 },
+				setFlags = { anxious_test_taker = true },
 			},
 		},
 	},
@@ -376,6 +391,7 @@ SchoolEvents.ExamEvent = {
 					"Work smarter, not just harder!",
 				},
 				effects = { Smarts = 20, Happiness = 3 },
+				setFlags = { studious = true, strategic_learner = true, academic_talent = true },
 			},
 			{
 				text = "Cram everything last minute",
@@ -385,6 +401,7 @@ SchoolEvents.ExamEvent = {
 					"Exhausting but maybe effective?",
 				},
 				effects = { Smarts = 15, Health = -10, Happiness = -8 },
+				setFlags = { procrastinator = true, crammer = true },
 			},
 			{
 				text = "Balance study with self-care",
@@ -394,6 +411,7 @@ SchoolEvents.ExamEvent = {
 					"Your body and mind will thank you.",
 				},
 				effects = { Smarts = 12, Happiness = 5 },
+				setFlags = { balanced_student = true },
 			},
 		},
 	},

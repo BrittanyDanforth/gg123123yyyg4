@@ -767,6 +767,490 @@ function LifeBackend:clearConflictingPremiumStates(state, newPath)
 	print("[LifeBackend] Cleared conflicting premium states, new path:", newPath)
 end
 
+-- ════════════════════════════════════════════════════════════════════════════════
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- ██████╗ █████╗ ██████╗ ███████╗███████╗██████╗     ███████╗██╗      █████╗  ██████╗ 
+-- ██╔════╝██╔══██╗██╔══██╗██╔════╝██╔════╝██╔══██╗    ██╔════╝██║     ██╔══██╗██╔════╝ 
+-- ██║     ███████║██████╔╝█████╗  █████╗  ██████╔╝    █████╗  ██║     ███████║██║  ███╗
+-- ██║     ██╔══██║██╔══██╗██╔══╝  ██╔══╝  ██╔══██╗    ██╔══╝  ██║     ██╔══██║██║   ██║
+-- ╚██████╗██║  ██║██║  ██║███████╗███████╗██║  ██║    ██║     ███████╗██║  ██║╚██████╔╝
+--  ╚═════╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚══════╝╚═╝  ╚═╝    ╚═╝     ╚══════╝╚═╝  ╚═╝ ╚═════╝ 
+-- COMPREHENSIVE CAREER FLAG MANAGEMENT SYSTEM
+-- 10 CRITICAL FIXES + 5 MINOR FIXES FOR BULLETPROOF CAREER PROGRESSION
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- ════════════════════════════════════════════════════════════════════════════════
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #2: FLAG ALIASES FOR BACKWARD COMPATIBILITY
+-- Multiple names for the same flag - accept any, grant all aliases
+-- Prevents: "Missing attending_physician" when player has "hospital_attending"
+-- ═══════════════════════════════════════════════════════════════════════════════
+local CAREER_FLAG_ALIASES = {
+	-- Medical career
+	["licensed_doctor"] = { "medical_license", "md_license", "doctor_license", "practicing_doctor" },
+	["attending_physician"] = { "hospital_attending", "attending_doctor", "senior_physician", "practicing_physician" },
+	["residency_complete"] = { "completed_residency", "finished_residency", "residency_finished", "medical_residency" },
+	["doctor_training"] = { "medical_training", "doctor_education", "medical_education" },
+	["nursing_experience"] = { "nurse_experience", "rn_experience", "clinical_nursing" },
+	["rn_license"] = { "nursing_license", "registered_nurse", "nurse_license" },
+	["surgeon"] = { "surgical_license", "practicing_surgeon" },
+	
+	-- Law career
+	["bar_license"] = { "passed_bar", "bar_certified", "bar_exam_passed", "licensed_attorney" },
+	["practicing_attorney"] = { "licensed_lawyer", "practicing_lawyer", "active_attorney" },
+	["experienced_attorney"] = { "senior_attorney", "experienced_lawyer", "veteran_attorney" },
+	["courtroom_experience"] = { "trial_experience", "litigation_practice", "court_experience" },
+	
+	-- Tech career
+	["coder"] = { "programmer", "coding_skills", "knows_coding", "can_code", "passionate_coder", "loves_coding" },
+	["developer_experience"] = { "dev_experience", "programming_experience", "software_experience" },
+	["senior_dev"] = { "senior_developer", "lead_developer", "staff_engineer" },
+	["tech_experience"] = { "it_experience", "computer_experience", "tech_background" },
+	
+	-- Finance career
+	["cpa_certified"] = { "cpa_license", "certified_accountant", "cpa" },
+	["investment_banking"] = { "ib_experience", "wall_street_experience", "banking_experience" },
+	["senior_banker"] = { "senior_investment_banker", "ib_director", "managing_director" },
+	
+	-- Office/Management
+	["management_experience"] = { "manager_experience", "managed_team", "leadership_experience" },
+	["c_level"] = { "c_suite", "executive_level", "chief_level" },
+	["executive_leadership"] = { "exec_leadership", "senior_leadership", "top_management" },
+	
+	-- Entertainment
+	["professional_actor"] = { "pro_actor", "working_actor", "employed_actor" },
+	["signed_artist"] = { "record_deal", "label_signed", "under_contract" },
+	
+	-- General
+	["office_experience"] = { "corporate_experience", "business_experience", "white_collar_experience" },
+	["supervisor_experience"] = { "supervisory_experience", "lead_experience", "team_lead" },
+	
+	-- Criminal Career Flags (CRITICAL FIX: Support criminal career path)
+	["criminal_record"] = { "has_criminal_record", "criminal", "criminal_history" },
+	["crime_experience"] = { "criminal_experience", "crime_history", "street_experience" },
+	["criminal_background"] = { "crime_background", "street_background", "criminal_past" },
+	["experienced_criminal"] = { "veteran_criminal", "hardened_criminal", "career_criminal" },
+	["smuggler_experience"] = { "smuggling_experience", "contraband_experience", "smuggler" },
+	["drug_experience"] = { "drug_trade_experience", "drug_dealing", "dealer_experience" },
+	["heist_experience"] = { "robbery_experience", "bank_heist", "armed_robbery" },
+	["hacker_skills"] = { "hacking_experience", "cyber_crime", "hacker" },
+}
+
+-- Reverse lookup table (alias -> canonical name)
+local FLAG_ALIAS_REVERSE = {}
+for canonical, aliases in pairs(CAREER_FLAG_ALIASES) do
+	for _, alias in ipairs(aliases) do
+		FLAG_ALIAS_REVERSE[alias] = canonical
+	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #3 & #5: CAREER PATH DEFINITIONS FOR AUTO-RECOVERY
+-- Defines logical progression: if you have X and Y, you should have Z
+-- ═══════════════════════════════════════════════════════════════════════════════
+local CAREER_PROGRESSION_RULES = {
+	-- Medical: residency_complete + doctor_training → should have licensed_doctor
+	{
+		check = { "residency_complete", "doctor_training" },
+		grants = { "licensed_doctor" },
+		minAge = 26,
+		description = "Medical residency completion implies doctor license"
+	},
+	-- Medical: licensed_doctor + age 30+ → should have attending_physician
+	{
+		check = { "licensed_doctor" },
+		grants = { "attending_physician" },
+		minAge = 30,
+		description = "Experienced doctors become attending physicians"
+	},
+	-- Law: bar_license + practicing years → should have practicing_attorney
+	{
+		check = { "bar_license" },
+		grants = { "practicing_attorney" },
+		minAge = 27,
+		description = "Passing bar means you can practice law"
+	},
+	-- Law: practicing_attorney + age 32+ → experienced_attorney
+	{
+		check = { "practicing_attorney", "courtroom_experience" },
+		grants = { "experienced_attorney" },
+		minAge = 32,
+		description = "Years of practice leads to senior attorney status"
+	},
+	-- Tech: developer_experience + age 27+ → mid_level_dev
+	{
+		check = { "developer_experience" },
+		grants = { "mid_level_dev" },
+		minAge = 27,
+		description = "Developer experience leads to mid-level"
+	},
+	-- Tech: mid_level_dev + age 30+ → senior_dev
+	{
+		check = { "mid_level_dev", "developer_experience" },
+		grants = { "senior_dev" },
+		minAge = 30,
+		description = "Mid-level developers become senior"
+	},
+	-- Finance: senior_accountant + cpa_certified → financial leadership track
+	{
+		check = { "senior_accountant", "cpa_certified" },
+		grants = { "financial_analysis" },
+		minAge = 30,
+		description = "CPA accountants have financial analysis skills"
+	},
+	-- Office: management_experience + age 35+ → executive track eligibility
+	{
+		check = { "management_experience", "project_management" },
+		grants = { "executive_track" },
+		minAge = 35,
+		description = "Management experience opens executive path"
+	},
+	
+	-- Criminal Career Progression (CRITICAL FIX: Support criminal career path)
+	{
+		check = { "criminal_record", "crime_experience" },
+		grants = { "criminal_background" },
+		minAge = 18,
+		description = "Crime experience builds criminal background"
+	},
+	{
+		check = { "criminal_background", "crime_experience" },
+		grants = { "experienced_criminal" },
+		minAge = 21,
+		description = "Multiple crimes lead to experienced criminal status"
+	},
+	{
+		check = { "experienced_criminal" },
+		grants = { "smuggler_experience" },
+		minAge = 23,
+		description = "Experienced criminals can become smugglers"
+	},
+}
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #1: GUARANTEED FLAG SETTING (NO SILENT FAILURES)
+-- Sets a career flag with logging and assertion
+-- Also sets all aliases for backward compatibility
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function grantCareerFlag(state, flagName, source)
+	if not state then
+		warn("[CAREER FLAG] ❌ ERROR: Cannot grant flag - state is nil! Flag:", flagName)
+		return false
+	end
+	
+	state.Flags = state.Flags or {}
+	
+	-- Get canonical flag name (if this is an alias)
+	local canonicalName = FLAG_ALIAS_REVERSE[flagName] or flagName
+	
+	-- Set the canonical flag
+	state.Flags[canonicalName] = true
+	
+	-- Also set all aliases for maximum compatibility
+	local aliases = CAREER_FLAG_ALIASES[canonicalName]
+	if aliases then
+		for _, alias in ipairs(aliases) do
+			state.Flags[alias] = true
+		end
+	end
+	
+	-- If this was an alias, also set the original requested name
+	if flagName ~= canonicalName then
+		state.Flags[flagName] = true
+	end
+	
+	-- CRITICAL FIX #8: Debug logging
+	print(string.format("[CAREER FLAG] ✅ Granted: %s (canonical: %s) | Source: %s", 
+		flagName, canonicalName, source or "unknown"))
+	
+	-- Assertion to catch failures
+	if not state.Flags[canonicalName] then
+		warn("[CAREER FLAG] ❌ CRITICAL: Flag failed to set!", flagName)
+		return false
+	end
+	
+	return true
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #2: CHECK IF PLAYER HAS FLAG (WITH ALIAS SUPPORT)
+-- Returns true if player has the flag OR any of its aliases
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function hasCareerFlag(state, flagName)
+	if not state or not state.Flags then return false end
+	
+	-- Check the exact flag name
+	if state.Flags[flagName] then return true end
+	
+	-- Get canonical name and check it
+	local canonicalName = FLAG_ALIAS_REVERSE[flagName] or flagName
+	if state.Flags[canonicalName] then return true end
+	
+	-- Check all aliases
+	local aliases = CAREER_FLAG_ALIASES[canonicalName]
+	if aliases then
+		for _, alias in ipairs(aliases) do
+			if state.Flags[alias] then return true end
+		end
+	end
+	
+	-- Also check if the flagName itself is a canonical name with aliases
+	aliases = CAREER_FLAG_ALIASES[flagName]
+	if aliases then
+		for _, alias in ipairs(aliases) do
+			if state.Flags[alias] then return true end
+		end
+	end
+	
+	return false
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #3 & #5 & #10: CAREER REPAIR/AUTO-RECOVERY SYSTEM
+-- Runs on age-up to fix missing flags that should logically exist
+-- HARD FALLBACK: If player meets ALL conditions but missing ONE flag, auto-fix
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function repairCareerFlags(state, source)
+	if not state then return 0 end
+	state.Flags = state.Flags or {}
+	
+	local age = state.Age or 0
+	local repairCount = 0
+	local repairLog = {}
+	
+	-- Apply progression rules
+	for _, rule in ipairs(CAREER_PROGRESSION_RULES) do
+		-- Check if player meets age requirement
+		if age >= (rule.minAge or 0) then
+			-- Check if player has all prerequisite flags
+			local hasAllPrereqs = true
+			for _, prereqFlag in ipairs(rule.check) do
+				if not hasCareerFlag(state, prereqFlag) then
+					hasAllPrereqs = false
+					break
+				end
+			end
+			
+			-- If all prereqs met, grant the missing flags
+			if hasAllPrereqs then
+				for _, grantFlag in ipairs(rule.grants) do
+					if not hasCareerFlag(state, grantFlag) then
+						grantCareerFlag(state, grantFlag, "auto-repair: " .. (rule.description or "progression rule"))
+						repairCount = repairCount + 1
+						table.insert(repairLog, grantFlag)
+					end
+				end
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #10: HARD FALLBACK - Education-based auto-grants
+	-- If player has medical degree and proper age, ensure they can progress
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local education = state.Education or (state.EducationData and state.EducationData.Level)
+	
+	-- Medical degree holders should be able to progress
+	if education == "medical" then
+		if age >= 26 and not hasCareerFlag(state, "doctor_training") then
+			grantCareerFlag(state, "doctor_training", "auto-repair: has medical degree")
+			repairCount = repairCount + 1
+		end
+		if age >= 28 and not hasCareerFlag(state, "residency_complete") then
+			-- Check if they've worked as resident
+			local workedAsResident = state.CurrentJob and 
+				(state.CurrentJob.id == "doctor_resident" or (state.CurrentJob.name or ""):lower():find("resident"))
+			local careerHistory = state.CareerInfo and state.CareerInfo.careerHistory or {}
+			for _, job in ipairs(careerHistory) do
+				if (job.title or ""):lower():find("resident") then
+					workedAsResident = true
+					break
+				end
+			end
+			if workedAsResident or age >= 30 then -- Auto-grant at 30 if has medical degree
+				grantCareerFlag(state, "residency_complete", "auto-repair: medical degree holder age 30+")
+				repairCount = repairCount + 1
+			end
+		end
+	end
+	
+	-- Law degree holders should be able to progress
+	if education == "law" then
+		if age >= 26 and not hasCareerFlag(state, "bar_license") then
+			grantCareerFlag(state, "bar_license", "auto-repair: has law degree age 26+")
+			repairCount = repairCount + 1
+		end
+	end
+	
+	-- Log repairs
+	if repairCount > 0 then
+		print(string.format("[CAREER REPAIR] 🔧 Fixed %d missing flags for %s (age %d): %s | Source: %s",
+			repairCount, state.Name or "player", age, table.concat(repairLog, ", "), source or "unknown"))
+	end
+	
+	return repairCount
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #4 & #8: CAREER STEP VERIFICATION
+-- Before allowing job application/promotion, verify and log what's missing
+-- Returns: success (bool), missing flags (table), debug info (string)
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function verifyCareerRequirements(state, job)
+	if not state or not job then
+		return false, {}, "Invalid state or job"
+	end
+	
+	local missingFlags = {}
+	local hasFlags = {}
+	local debugLines = {}
+	
+	table.insert(debugLines, string.format("[CAREER CHECK] Job: %s (difficulty: %d)", 
+		job.name or job.id or "unknown", job.difficulty or 1))
+	
+	-- Check requiresFlags
+	if job.requiresFlags then
+		local useAndLogic = (job.difficulty or 1) >= 6
+		table.insert(debugLines, string.format("  Logic: %s | Required flags: %s", 
+			useAndLogic and "AND (need ALL)" or "OR (need ANY)", 
+			table.concat(job.requiresFlags, ", ")))
+		
+		for _, flagName in ipairs(job.requiresFlags) do
+			if hasCareerFlag(state, flagName) then
+				table.insert(hasFlags, flagName)
+			else
+				table.insert(missingFlags, flagName)
+			end
+		end
+		
+		table.insert(debugLines, string.format("  Has: %s", #hasFlags > 0 and table.concat(hasFlags, ", ") or "(none)"))
+		table.insert(debugLines, string.format("  Missing: %s", #missingFlags > 0 and table.concat(missingFlags, ", ") or "(none)"))
+		
+		-- Check pass/fail
+		local passed
+		if useAndLogic then
+			passed = #missingFlags == 0  -- Need ALL flags
+		else
+			passed = #hasFlags > 0  -- Need ANY flag
+		end
+		
+		if not passed then
+			table.insert(debugLines, "  Result: ❌ FAILED - missing required experience")
+		else
+			table.insert(debugLines, "  Result: ✅ PASSED")
+		end
+		
+		-- Log the check
+		print(table.concat(debugLines, "\n"))
+		
+		return passed, missingFlags, table.concat(debugLines, "\n")
+	end
+	
+	-- No flag requirements
+	table.insert(debugLines, "  No flag requirements")
+	print(table.concat(debugLines, "\n"))
+	return true, {}, table.concat(debugLines, "\n")
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #7: ATOMIC CAREER TRANSITIONS
+-- When switching jobs, all changes happen in one function - no partial states
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function atomicJobTransition(state, newJob, source)
+	if not state or not newJob then
+		warn("[ATOMIC TRANSITION] ❌ Failed: invalid state or job")
+		return false
+	end
+	
+	print(string.format("[ATOMIC TRANSITION] 🔄 Starting: %s → %s | Source: %s",
+		state.CurrentJob and state.CurrentJob.name or "(none)",
+		newJob.name or newJob.id or "unknown",
+		source or "unknown"))
+	
+	state.Flags = state.Flags or {}
+	state.CareerInfo = state.CareerInfo or {}
+	state.Career = state.Career or {}
+	
+	-- Step 1: Save old job to history (if exists)
+	if state.CurrentJob then
+		state.CareerInfo.careerHistory = state.CareerInfo.careerHistory or {}
+		table.insert(state.CareerInfo.careerHistory, {
+			title = state.CurrentJob.name,
+			company = state.CurrentJob.company,
+			salary = state.CurrentJob.salary,
+			category = state.CurrentJob.category,
+			yearsWorked = state.CareerInfo.yearsAtJob or 0,
+			performance = state.CareerInfo.performance or 60,
+			endAge = state.Age or 0,
+			reason = source or "job_change",
+		})
+		state.CareerInfo.totalYearsWorked = (state.CareerInfo.totalYearsWorked or 0) + (state.CareerInfo.yearsAtJob or 0)
+	end
+	
+	-- Step 2: Set new job (atomically)
+	state.CurrentJob = {
+		id = newJob.id,
+		name = newJob.name or newJob.title,
+		company = newJob.company or "Unknown Company",
+		salary = newJob.salary or 30000,
+		category = newJob.category or "other",
+		difficulty = newJob.difficulty or 1,
+	}
+	
+	-- Step 3: Reset job-specific stats
+	state.CareerInfo.performance = 60
+	state.CareerInfo.promotionProgress = 0
+	state.CareerInfo.yearsAtJob = 0
+	state.CareerInfo.raises = 0
+	state.CareerInfo.promotions = 0
+	state.Career.track = newJob.category
+	
+	-- Step 4: Set employment flags
+	state.Flags.employed = true
+	state.Flags.has_job = true
+	state.Flags.unemployed = nil
+	state.Flags.between_jobs = nil
+	state.Flags.job_hunting = nil
+	state.Flags.just_hired = true
+	
+	-- Step 5: Grant job flags (CRITICAL - this was sometimes missing!)
+	if newJob.grantsFlags then
+		for _, flagName in ipairs(newJob.grantsFlags) do
+			grantCareerFlag(state, flagName, "job_hire: " .. (newJob.name or newJob.id))
+		end
+	end
+	
+	-- Step 6: Category-specific flags
+	local category = (newJob.category or ""):lower()
+	if category == "medical" then
+		state.Flags.medical_experience = true
+		state.Flags.healthcare_worker = true
+	elseif category == "law" then
+		state.Flags.legal_experience = true
+	elseif category == "tech" then
+		state.Flags.tech_experience = true
+	elseif category == "finance" then
+		state.Flags.financial_experience = true
+	elseif category == "entertainment" then
+		state.Flags.entertainment_experience = true
+		state.Flags.fame_career = true
+		state.Flags.pursuing_fame = true
+	end
+	
+	print(string.format("[ATOMIC TRANSITION] ✅ Complete: Now %s at %s",
+		state.CurrentJob.name, state.CurrentJob.company))
+	
+	return true
+end
+
+-- Export these functions for use throughout LifeBackend
+LifeBackend.grantCareerFlag = grantCareerFlag
+LifeBackend.hasCareerFlag = hasCareerFlag
+LifeBackend.repairCareerFlags = repairCareerFlags
+LifeBackend.verifyCareerRequirements = verifyCareerRequirements
+LifeBackend.atomicJobTransition = atomicJobTransition
+LifeBackend.CAREER_FLAG_ALIASES = CAREER_FLAG_ALIASES
+
 -- ════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX: Comprehensive state consistency validator
 -- Runs on every state sync to catch and fix any inconsistent states
@@ -839,27 +1323,42 @@ function LifeBackend:validateStateConsistency(state)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════
-	-- FIX #2: RELATIONSHIP STATE MUTEX - Cannot be married+single+engaged+widowed
+	-- FIX #2: RELATIONSHIP STATE MUTEX - Cannot be married+single+engaged+widowed+recently_single
+	-- CRITICAL FIX: Also handle recently_single, divorced, dating conflicts
 	-- ═══════════════════════════════════════════════════════════════════════
 	local married = flags.married
 	local engaged = flags.engaged
 	local single = flags.single
 	local widowed = flags.widowed
 	local hasPartner = flags.has_partner
+	local recentlySingle = flags.recently_single
+	local divorced = flags.divorced
+	local dating = flags.dating
 	
-	-- Priority: married > engaged > dating > single/widowed
+	-- Priority: married > engaged > dating > single/widowed/recently_single
 	if married then
 		flags.engaged = nil
 		flags.single = nil
-		-- Keep widowed if it applies to a previous marriage
+		flags.recently_single = nil -- Can't be recently single if married!
+		flags.dating = nil -- Not just "dating" if married
+		-- Keep widowed/divorced only if it applies to a previous marriage
 	elseif engaged then
 		flags.married = nil
 		flags.single = nil
+		flags.recently_single = nil -- Can't be recently single if engaged!
 		flags.widowed = nil -- Can't be widowed if engaged to someone new
-	elseif hasPartner or flags.dating_royalty or flags.royal_romance then
+		flags.dating = nil -- Upgrade from dating to engaged
+	elseif hasPartner or flags.dating_royalty or flags.royal_romance or dating then
 		flags.single = nil
 		flags.married = nil
 		flags.engaged = nil
+		flags.recently_single = nil -- Can't be recently single if dating!
+	elseif recentlySingle or divorced or widowed then
+		-- These are "single" states - clear conflicting flags
+		flags.married = nil
+		flags.engaged = nil
+		flags.has_partner = nil
+		flags.dating = nil
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -1318,7 +1817,11 @@ function LifeBackend:validatePremiumFlags(state)
 			-- But clear if they're too old for wish events
 			local age = state.Age or 0
 			if age > 40 then
-				warn("[RVS] Primary wish expired: Player too old for wish events - clearing")
+				-- Only warn once per player to reduce log spam
+				if not flags._wish_expired_logged then
+					warn("[RVS] Primary wish expired: Player too old for wish events - clearing")
+					flags._wish_expired_logged = true
+				end
 				flags.primary_wish_type = nil
 				fixes = fixes + 1
 			end
@@ -1374,7 +1877,11 @@ function LifeBackend:validateEventChains(state)
 		local encounterOccurred = (occurrences["premium_wish_royalty_encounter"] or 0) > 0
 		
 		if not encounterOccurred and age > 35 then
-			warn("[RVS] Royal wish expired: Never encountered royalty by age 35 - clearing wish")
+			-- LOG SPAM FIX: Only warn once per player
+			if not flags._royal_wish_expired_logged then
+				warn("[RVS] Royal wish expired: Never encountered royalty by age 35 - clearing wish")
+				flags._royal_wish_expired_logged = true
+			end
 			flags.palace_wish = nil
 			flags.royal_fantasies = nil
 			if flags.primary_wish_type == "royalty" then
@@ -1388,7 +1895,11 @@ function LifeBackend:validateEventChains(state)
 		local approachOccurred = (occurrences["premium_wish_mafia_approach"] or 0) > 0
 		
 		if not approachOccurred and age > 35 then
-			warn("[RVS] Mafia wish expired: Never approached by age 35 - clearing wish")
+			-- LOG SPAM FIX: Only warn once per player
+			if not flags._mafia_wish_expired_logged then
+				warn("[RVS] Mafia wish expired: Never approached by age 35 - clearing wish")
+				flags._mafia_wish_expired_logged = true
+			end
 			flags.power_wish = nil
 			flags.fascinated_by_power = nil
 			if flags.primary_wish_type == "mafia" then
@@ -1402,7 +1913,11 @@ function LifeBackend:validateEventChains(state)
 		local discoveryOccurred = (occurrences["premium_wish_fame_discovery"] or 0) > 0
 		
 		if not discoveryOccurred and age > 35 then
-			warn("[RVS] Fame wish expired: Never discovered by age 35 - clearing wish")
+			-- LOG SPAM FIX: Only warn once per player
+			if not flags._fame_wish_expired_logged then
+				warn("[RVS] Fame wish expired: Never discovered by age 35 - clearing wish")
+				flags._fame_wish_expired_logged = true
+			end
 			flags.fame_wish = nil
 			flags.star_dreams = nil
 			if flags.primary_wish_type == "celebrity" then
@@ -3673,12 +4188,25 @@ local function formatMoney(amount)
 	if not amount or type(amount) ~= "number" then
 		return "$0"
 	end
-	if amount >= 1_000_000 then
+	-- CRITICAL FIX: Show "1B" instead of "1,000M" or "10,000M"
+	-- User review: "make it a billion instead of 10,000m etc"
+	if amount >= 1_000_000_000 then
+		return string.format("$%.1fB", amount / 1_000_000_000)
+	elseif amount >= 1_000_000 then
 		return string.format("$%.1fM", amount / 1_000_000)
 	elseif amount >= 1_000 then
 		return string.format("$%.1fK", amount / 1_000)
 	elseif amount < 0 then
-		return string.format("-$%.0f", math.abs(amount))
+		-- Handle negative amounts for debt display
+		if amount <= -1_000_000_000 then
+			return string.format("-$%.1fB", math.abs(amount) / 1_000_000_000)
+		elseif amount <= -1_000_000 then
+			return string.format("-$%.1fM", math.abs(amount) / 1_000_000)
+		elseif amount <= -1_000 then
+			return string.format("-$%.1fK", math.abs(amount) / 1_000)
+		else
+			return string.format("-$%.0f", math.abs(amount))
+		end
 	else
 		return "$" .. tostring(math.floor(amount + 0.5))
 	end
@@ -4018,6 +4546,10 @@ end
 -- ╚══════════════════════════════════════════════════════════════════════════════╝
 local JobInterviewSystem = {}
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Expanded interview questions for more variety by job TYPE
+-- User review: "interview questions are the same"
+-- ═══════════════════════════════════════════════════════════════════════════════
 JobInterviewSystem.QUESTIONS = {
 	general = {
 		{ 
@@ -4047,6 +4579,24 @@ JobInterviewSystem.QUESTIONS = {
 				{ text = "Growing with the company", modifier = 0.1, feedback = "Safe and professional." },
 			}
 		},
+		{
+			question = "Tell me about yourself.",
+			options = {
+				{ text = "Share relevant work experience and skills", modifier = 0.12, feedback = "Focused and professional!" },
+				{ text = "Talk about hobbies and personal life", modifier = -0.05, feedback = "Keep it professional." },
+				{ text = "Give a brief career summary", modifier = 0.1, feedback = "Concise and to the point." },
+				{ text = "I'm not sure where to start", modifier = -0.15, feedback = "Preparation is key." },
+			}
+		},
+		{
+			question = "Why are you leaving your current job?",
+			options = {
+				{ text = "Looking for new challenges", modifier = 0.12, feedback = "Shows growth mindset!" },
+				{ text = "I hate my boss", modifier = -0.2, feedback = "Never badmouth employers." },
+				{ text = "Career growth opportunity", modifier = 0.1, feedback = "Professional answer." },
+				{ text = "Better pay", modifier = 0, feedback = "Honest but not inspiring." },
+			}
+		},
 	},
 	tech = {
 		{
@@ -4056,6 +4606,24 @@ JobInterviewSystem.QUESTIONS = {
 				{ text = "I learn on the job", modifier = 0, feedback = "Adequate but not impressive." },
 				{ text = "I take online courses regularly", modifier = 0.12, feedback = "Proactive approach!" },
 				{ text = "I don't, I focus on what I know", modifier = -0.15, feedback = "Tech moves fast..." },
+			}
+		},
+		{
+			question = "How do you handle debugging complex issues?",
+			options = {
+				{ text = "Systematic approach with logs and breakpoints", modifier = 0.15, feedback = "Methodical and effective!" },
+				{ text = "Ask teammates for help immediately", modifier = 0, feedback = "Collaboration is good, but try first." },
+				{ text = "Keep trying random things until it works", modifier = -0.15, feedback = "Not a scalable approach." },
+				{ text = "Review documentation and use Google", modifier = 0.1, feedback = "Resourceful!" },
+			}
+		},
+		{
+			question = "Describe a challenging project you've worked on.",
+			options = {
+				{ text = "Built a system that handles millions of requests", modifier = 0.15, feedback = "Impressive scale!" },
+				{ text = "Fixed a critical bug under deadline pressure", modifier = 0.12, feedback = "Shows problem-solving skills." },
+				{ text = "I mostly do simple tasks", modifier = -0.1, feedback = "Not showing initiative." },
+				{ text = "Led a team to deliver a product", modifier = 0.12, feedback = "Leadership experience!" },
 			}
 		},
 	},
@@ -4069,6 +4637,24 @@ JobInterviewSystem.QUESTIONS = {
 				{ text = "I panic internally but appear calm", modifier = 0.05, feedback = "Human but professional." },
 			}
 		},
+		{
+			question = "How do you handle a patient who refuses treatment?",
+			options = {
+				{ text = "Explain risks calmly and respect their decision", modifier = 0.15, feedback = "Patient-centered care!" },
+				{ text = "Try to convince them forcefully", modifier = -0.15, feedback = "Autonomy matters." },
+				{ text = "Document and escalate to supervisor", modifier = 0.1, feedback = "Following protocol." },
+				{ text = "Give up and move on", modifier = -0.1, feedback = "Shows lack of care." },
+			}
+		},
+		{
+			question = "How do you maintain work-life balance in healthcare?",
+			options = {
+				{ text = "Strict boundaries and self-care routines", modifier = 0.12, feedback = "Sustainable approach!" },
+				{ text = "I work until the job is done, always", modifier = 0, feedback = "Dedicated but risky." },
+				{ text = "I struggle with it honestly", modifier = 0.05, feedback = "Honest self-reflection." },
+				{ text = "What's work-life balance?", modifier = -0.1, feedback = "Burnout risk." },
+			}
+		},
 	},
 	finance = {
 		{
@@ -4078,6 +4664,186 @@ JobInterviewSystem.QUESTIONS = {
 				{ text = "Aggressive for maximum returns", modifier = -0.1, feedback = "Too risky for most firms." },
 				{ text = "Balanced based on client goals", modifier = 0.15, feedback = "Perfect answer!" },
 				{ text = "I follow market trends", modifier = 0, feedback = "Reactive, not proactive." },
+			}
+		},
+		{
+			question = "How do you handle confidential financial information?",
+			options = {
+				{ text = "Strict adherence to compliance protocols", modifier = 0.15, feedback = "Exactly right!" },
+				{ text = "Share with trusted colleagues if needed", modifier = -0.1, feedback = "Risky approach." },
+				{ text = "Keep everything on secure systems only", modifier = 0.12, feedback = "Security conscious." },
+				{ text = "What happens at work stays at work", modifier = 0.05, feedback = "Good but vague." },
+			}
+		},
+		{
+			question = "Describe how you analyze financial data.",
+			options = {
+				{ text = "Multiple models and sensitivity analysis", modifier = 0.15, feedback = "Thorough approach!" },
+				{ text = "Gut feeling mostly", modifier = -0.2, feedback = "Not data-driven." },
+				{ text = "Standard industry metrics and benchmarks", modifier = 0.1, feedback = "Solid foundation." },
+				{ text = "I use whatever the team uses", modifier = 0, feedback = "Not showing initiative." },
+			}
+		},
+	},
+	law = {
+		{
+			question = "How do you handle ethical dilemmas in law?",
+			options = {
+				{ text = "Follow the bar association guidelines strictly", modifier = 0.15, feedback = "Ethically sound!" },
+				{ text = "Do whatever the client pays for", modifier = -0.2, feedback = "Ethics matter." },
+				{ text = "Consult with senior partners", modifier = 0.1, feedback = "Collaborative approach." },
+				{ text = "Trust my judgment", modifier = 0.05, feedback = "Confident but seek guidance." },
+			}
+		},
+		{
+			question = "How do you manage multiple cases with tight deadlines?",
+			options = {
+				{ text = "Prioritize by urgency and importance", modifier = 0.12, feedback = "Good time management!" },
+				{ text = "Work longer hours to cover everything", modifier = 0.05, feedback = "Dedicated but unsustainable." },
+				{ text = "Delegate to paralegals effectively", modifier = 0.15, feedback = "Smart delegation!" },
+				{ text = "Ask for extensions", modifier = -0.1, feedback = "Not always possible." },
+			}
+		},
+	},
+	education = {
+		{
+			question = "How do you handle disruptive students?",
+			options = {
+				{ text = "Redirect attention positively", modifier = 0.15, feedback = "Great classroom management!" },
+				{ text = "Send them to the principal's office", modifier = -0.05, feedback = "Too quick to escalate." },
+				{ text = "Understand root cause and address it", modifier = 0.12, feedback = "Empathetic approach!" },
+				{ text = "Ignore the behavior", modifier = -0.15, feedback = "Could get worse." },
+			}
+		},
+		{
+			question = "How do you adapt lessons for different learning styles?",
+			options = {
+				{ text = "Visual, auditory, and hands-on components", modifier = 0.15, feedback = "Inclusive teaching!" },
+				{ text = "I teach one way, students adapt", modifier = -0.15, feedback = "Inflexible approach." },
+				{ text = "Assess needs and adjust accordingly", modifier = 0.12, feedback = "Student-centered!" },
+				{ text = "Use technology to differentiate", modifier = 0.1, feedback = "Modern approach!" },
+			}
+		},
+	},
+	service = {
+		{
+			question = "How do you handle an angry customer?",
+			options = {
+				{ text = "Listen actively and find a solution", modifier = 0.15, feedback = "Customer service excellence!" },
+				{ text = "Call the manager immediately", modifier = -0.05, feedback = "Try to resolve first." },
+				{ text = "Stay calm and apologize sincerely", modifier = 0.12, feedback = "Professional approach!" },
+				{ text = "Match their energy", modifier = -0.2, feedback = "Never escalate." },
+			}
+		},
+		{
+			question = "How do you upsell without being pushy?",
+			options = {
+				{ text = "Recommend based on customer needs", modifier = 0.15, feedback = "Value-focused selling!" },
+				{ text = "Push the most expensive items", modifier = -0.1, feedback = "Too aggressive." },
+				{ text = "Mention add-ons naturally in conversation", modifier = 0.12, feedback = "Smooth approach!" },
+				{ text = "I don't upsell, it's annoying", modifier = -0.1, feedback = "Part of the job." },
+			}
+		},
+	},
+	sports = {
+		{
+			question = "How do you handle losing?",
+			options = {
+				{ text = "Learn from mistakes and improve", modifier = 0.15, feedback = "Growth mindset!" },
+				{ text = "Blame teammates or referees", modifier = -0.2, feedback = "Not a team player." },
+				{ text = "Move on quickly to next game", modifier = 0.1, feedback = "Resilient!" },
+				{ text = "Get very upset but channel it into practice", modifier = 0.08, feedback = "Passionate but manage it." },
+			}
+		},
+		{
+			question = "How do you maintain peak physical condition?",
+			options = {
+				{ text = "Strict diet, sleep schedule, and training", modifier = 0.15, feedback = "Professional athlete mindset!" },
+				{ text = "Natural talent is enough", modifier = -0.15, feedback = "Everyone needs to train." },
+				{ text = "Work with coaches and nutritionists", modifier = 0.12, feedback = "Using resources wisely!" },
+				{ text = "Train when I feel like it", modifier = -0.1, feedback = "Consistency matters." },
+			}
+		},
+	},
+	military = {
+		{
+			question = "Why do you want to serve?",
+			options = {
+				{ text = "To serve my country and protect others", modifier = 0.15, feedback = "Strong sense of duty!" },
+				{ text = "For the benefits and job security", modifier = 0, feedback = "Practical but not inspiring." },
+				{ text = "Family tradition of service", modifier = 0.12, feedback = "Honor and legacy!" },
+				{ text = "Couldn't find other jobs", modifier = -0.15, feedback = "Wrong motivation." },
+			}
+		},
+		{
+			question = "How do you handle taking orders you disagree with?",
+			options = {
+				{ text = "Execute unless illegal or immoral", modifier = 0.15, feedback = "Chain of command understood!" },
+				{ text = "Refuse and explain my position", modifier = -0.1, feedback = "Discipline matters." },
+				{ text = "Express concerns then comply", modifier = 0.12, feedback = "Professional dissent!" },
+				{ text = "Do it reluctantly and complain", modifier = -0.1, feedback = "Attitude problem." },
+			}
+		},
+	},
+	creative = {
+		{
+			question = "How do you handle creative block?",
+			options = {
+				{ text = "Take a break and seek new inspiration", modifier = 0.12, feedback = "Healthy approach!" },
+				{ text = "Push through regardless", modifier = 0.05, feedback = "Persistent but risky." },
+				{ text = "Collaborate with others for fresh ideas", modifier = 0.15, feedback = "Great teamwork!" },
+				{ text = "Wait until inspiration strikes", modifier = -0.1, feedback = "Deadlines won't wait." },
+			}
+		},
+		{
+			question = "How do you handle criticism of your work?",
+			options = {
+				{ text = "Welcome it as growth opportunity", modifier = 0.15, feedback = "Professional attitude!" },
+				{ text = "Take it personally and get defensive", modifier = -0.15, feedback = "Need thicker skin." },
+				{ text = "Evaluate and implement valid points", modifier = 0.12, feedback = "Discerning approach!" },
+				{ text = "Ignore it, I know my work is good", modifier = -0.1, feedback = "Overconfident." },
+			}
+		},
+	},
+	-- MINOR FIX: Added office category to reduce fallback to general
+	office = {
+		{
+			question = "How do you handle multiple deadlines at once?",
+			options = {
+				{ text = "Prioritize by urgency and importance", modifier = 0.15, feedback = "Excellent time management!" },
+				{ text = "Work on whatever seems easiest first", modifier = -0.05, feedback = "Not the most strategic approach." },
+				{ text = "Ask my manager for guidance on priorities", modifier = 0.1, feedback = "Good communication!" },
+				{ text = "Work overtime until everything is done", modifier = 0.05, feedback = "Dedicated but not sustainable." },
+			}
+		},
+		{
+			question = "How do you handle conflict with a coworker?",
+			options = {
+				{ text = "Address it directly but professionally", modifier = 0.15, feedback = "Mature approach!" },
+				{ text = "Avoid them and work around it", modifier = -0.1, feedback = "Issues don't resolve themselves." },
+				{ text = "Involve HR or management immediately", modifier = 0, feedback = "Sometimes necessary, but try first." },
+				{ text = "Discuss calmly and find common ground", modifier = 0.12, feedback = "Great conflict resolution!" },
+			}
+		},
+	},
+	-- MINOR FIX: Added trades category to reduce fallback to general
+	trades = {
+		{
+			question = "How important is workplace safety to you?",
+			options = {
+				{ text = "It's my top priority - no shortcuts", modifier = 0.15, feedback = "Exactly the right attitude!" },
+				{ text = "I follow the rules when someone's watching", modifier = -0.15, feedback = "That's concerning." },
+				{ text = "Safety first, but efficiency matters too", modifier = 0.1, feedback = "Balanced approach!" },
+				{ text = "I've been doing this long enough to know what's safe", modifier = -0.05, feedback = "Overconfidence can be dangerous." },
+			}
+		},
+		{
+			question = "How do you handle unexpected problems on the job?",
+			options = {
+				{ text = "Assess the situation and find a solution", modifier = 0.15, feedback = "Problem-solver!" },
+				{ text = "Call someone more experienced for help", modifier = 0.05, feedback = "Knowing your limits is good." },
+				{ text = "Try different approaches until something works", modifier = 0.1, feedback = "Resourceful!" },
+				{ text = "Wait for the supervisor to tell me what to do", modifier = -0.1, feedback = "Need more initiative." },
 			}
 		},
 	},
@@ -4529,6 +5295,83 @@ local function safeLower(value)
 	return string.lower(value)
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX D: CENTRALIZED LEGAL STATE CLEARING
+-- Only ONE function can clear legal state - prevents scattered/inconsistent cleanup
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function clearLegalState(state)
+	if not state then return end
+	state.Flags = state.Flags or {}
+	
+	-- BAIL FLAGS
+	state.Flags.on_bail = nil
+	state.Flags.bail_court_date_age = nil
+	state.Flags.awaiting_trial = nil
+	state.Flags.bail_amount_paid = nil
+	state.Flags.bail_violations = nil
+	state.Flags.bail_refunded = nil
+	state.Flags.bail_forfeited = nil
+	state.Flags.good_behavior_since_bail = nil
+	
+	-- PAROLE FLAGS
+	state.Flags.on_parole = nil
+	state.Flags.parole_years_remaining = nil
+	state.Flags.parole_violation_count = nil
+	state.Flags.committed_crime_on_parole = nil
+	state.Flags.parole_violated = nil
+	state.Flags.parole_start_age = nil
+	state.Flags.must_report_to_parole_officer = nil
+	
+	-- PRISON BEHAVIOR FLAGS
+	state.Flags.original_sentence = nil
+	state.Flags.good_behavior_count = nil
+	state.Flags.prison_incidents = nil
+	state.Flags.prison_incident = nil
+	state.Flags.last_good_behavior_age = nil
+	state.Flags.last_appeal_age = nil
+	state.Flags.last_prison_escape_age = nil
+	
+	-- TRIAL FLAGS
+	state.Flags.charges_dropped = nil
+	state.Flags.convicted = nil
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX F: CENTRALIZED RELATIONSHIP NORMALIZATION
+-- Only ONE function can mutate relationship values - prevents negative/invalid states
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function normalizeRelationship(rel)
+	if not rel or type(rel) ~= "table" then return rel end
+	
+	-- Normalize relationship percentage to 0-100
+	if rel.relationship ~= nil then
+		rel.relationship = math.max(0, math.min(100, rel.relationship))
+	end
+	
+	-- Handle alternate field names (some code uses different names)
+	if rel.value ~= nil then
+		rel.value = math.max(0, math.min(100, rel.value))
+		rel.relationship = rel.relationship or rel.value
+	end
+	if rel.percent ~= nil then
+		rel.percent = math.max(0, math.min(100, rel.percent))
+		rel.relationship = rel.relationship or rel.percent
+	end
+	if rel.quality ~= nil then
+		rel.quality = math.max(0, math.min(100, rel.quality))
+		rel.relationship = rel.relationship or rel.quality
+	end
+	
+	-- If relationship dropped to 0 or below, handle ex-partner logic
+	-- But DON'T set alive = false (that's for death only!)
+	if (rel.relationship or 50) <= 0 then
+		-- Mark as estranged/ex but NOT dead
+		rel.estranged = true
+	end
+	
+	return rel
+end
+
 local familyKeywords = { "mother", "father", "mom", "dad", "sister", "brother", "sibling", "grand", "son", "daughter", "child", "parent", "aunt", "uncle", "cousin" }
 local romanceKeywords = { "husband", "wife", "spouse", "partner", "boyfriend", "girlfriend", "fiancé", "fiance", "lover" }
 
@@ -4887,7 +5730,7 @@ local function buildDeathMeta(state, deathInfo)
 				"Heart gave out after a long life",
 				"Age-related organ failure",
 			}
-			deathCause = oldAgeReasons[math.random(1, #oldAgeReasons)]
+			deathCause = oldAgeReasons[RANDOM:NextInteger(1, #oldAgeReasons)]
 		elseif age >= 75 then
 			local seniorReasons = {
 				"Old age",
@@ -4896,7 +5739,7 @@ local function buildDeathMeta(state, deathInfo)
 				"Stroke",
 				"Pneumonia",
 			}
-			deathCause = seniorReasons[math.random(1, #seniorReasons)]
+			deathCause = seniorReasons[RANDOM:NextInteger(1, #seniorReasons)]
 		elseif health < 20 then
 			local healthReasons = {
 				"Health complications",
@@ -4904,7 +5747,7 @@ local function buildDeathMeta(state, deathInfo)
 				"Critical illness",
 				"Medical emergency",
 			}
-			deathCause = healthReasons[math.random(1, #healthReasons)]
+			deathCause = healthReasons[RANDOM:NextInteger(1, #healthReasons)]
 		elseif flags.has_cancer or flags.cancer then
 			deathCause = "Cancer"
 		elseif flags.has_heart_disease or flags.heart_disease then
@@ -4928,7 +5771,7 @@ local function buildDeathMeta(state, deathInfo)
 				"Age-related complications",
 				"Peacefully in their sleep",
 			}
-			deathCause = retiredReasons[math.random(1, #retiredReasons)]
+			deathCause = retiredReasons[RANDOM:NextInteger(1, #retiredReasons)]
 		else
 			-- Generic but specific based on age group
 			local genericReasons
@@ -4954,7 +5797,7 @@ local function buildDeathMeta(state, deathInfo)
 					"Sudden health crisis",
 				}
 			end
-			deathCause = genericReasons[math.random(1, #genericReasons)]
+			deathCause = genericReasons[RANDOM:NextInteger(1, #genericReasons)]
 		end
 	end
 	
@@ -5152,7 +5995,13 @@ local JobCatalogList = {
 		difficulty = 9, minStats = { Smarts = 75 },
 		requiresFlags = { "director_experience", "executive_track", "operations_leadership" },
 		grantsFlags = { "c_level", "coo_experience", "executive_leadership" },
-		description = "C-suite requires director-level experience - top executive position" },
+		description = "C-suite requires director-level experience" },
+	-- CRITICAL FIX: CEO job - the top of the corporate ladder! COO can be promoted here
+	{ id = "ceo", name = "CEO", company = "Fortune 500", emoji = "👑", salary = 1500000, minAge = 45, requirement = "master", category = "office",
+		difficulty = 10, minStats = { Smarts = 85 },
+		requiresFlags = { "c_level", "executive_leadership" }, -- COO, CFO, CTO, CMO can all become CEO
+		grantsFlags = { "ceo", "top_executive", "business_mogul", "corporate_legend" },
+		description = "The ultimate corporate position - runs the entire company" },
 
 	-- TECHNOLOGY - CRITICAL FIX #336: Tech jobs require coding/tech skills!
 	{ id = "it_support", name = "IT Support Technician", company = "TechHelp Inc", emoji = "🖥️", salary = 45000, minAge = 18, requirement = "high_school", category = "tech",
@@ -5745,10 +6594,12 @@ local JobCatalogList = {
 	-- RAPPER CAREER PATH - REQUIRES CELEBRITY GAMEPASS
 	-- User feedback: "ENSURE IT WORKS FOR BEING A RAPPER OR SOMETHING NOT A YOUTUBER"
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Underground rapper is FREE entry point - no gamepass required!
+	-- This lets players start the rap career path and encourages Celebrity gamepass purchase later
 	{ id = "underground_rapper", name = "Underground Rapper", company = "Independent", emoji = "🎤", salary = 250, minAge = 14, requirement = nil, category = "entertainment",
 		difficulty = 2, grantsFlags = { "rapper", "underground_artist", "hip_hop_experience", "pursuing_rap" }, isFameCareer = true,
-		requiresCelebrityGamepass = true,
-		description = "Starting your rap career from the underground" },
+		-- requiresCelebrityGamepass = false -- FREE entry point to encourage engagement!
+		description = "Starting your rap career from the underground - entry level is FREE" },
 	{ id = "local_rapper", name = "Local Rapper", company = "Local Scene", emoji = "📍", salary = 3000, minAge = 16, requirement = nil, category = "entertainment",
 		difficulty = 4, requiresFlags = { "underground_artist", "rapper" }, grantsFlags = { "local_fame", "music_industry" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
@@ -6169,7 +7020,7 @@ local CareerTracks = {
 	entry_food = { "fast_food_worker", "server", "shift_lead", "restaurant_manager" },
 	
 	-- Office/Business path
-	office = { "receptionist", "office_assistant", "data_entry", "administrative_assistant", "office_manager", "project_manager", "operations_director", "coo" },
+	office = { "receptionist", "office_assistant", "data_entry", "administrative_assistant", "office_manager", "project_manager", "operations_director", "coo", "ceo" },
 	hr = { "hr_coordinator", "recruiter", "hr_manager" },
 	
 	-- Technology path
@@ -7748,8 +8599,28 @@ local PrisonActions = {
 	prison_crew = { stats = { Happiness = 2, Health = -3 }, feed = "aligned with a crew", flag = "crew_member" },
 	prison_riot = { stats = { Health = -10 }, feed = "started a riot", risk = 70 },
 	prison_snitch = { stats = { Health = -5 }, feed = "snitched on someone", risk = 50 },
-	prison_appeal = { moneyCost = 5000, feed = "filed an appeal", jailReduction = 1 },
-	prison_goodbehavior = { jailReduction = 0.5, feed = "kept a low profile" },
+	prison_appeal = { moneyCost = 5000, feed = "filed an appeal", jailReduction = 1, cooldown = 2, cooldownFlag = "last_appeal_age" }, -- CRITICAL FIX: 2 year cooldown on appeals
+	prison_goodbehavior = { 
+		jailReduction = 0.5, 
+		feed = "kept a low profile and demonstrated good behavior", 
+		onePerYear = true, 
+		cooldownFlag = "last_good_behavior_age",
+		incrementsGoodBehavior = true, -- Track for parole eligibility
+	},
+	-- CRITICAL FIX: Add bail and parole options as requested by user review
+	prison_bail = { 
+		isBailAction = true, -- Special handling
+		feed = "posted bail and was released pending trial",
+		description = "Pay bail to be released (will face trial later)"
+	},
+	prison_parole = { 
+		isParoleAction = true, -- Special handling
+		feed = "was granted parole for good behavior",
+		description = "Apply for early release with conditions",
+		requiresServedPercent = 0.5, -- Must serve at least 50% of sentence
+		cooldown = 1,
+		cooldownFlag = "last_parole_request_age"
+	},
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -9751,9 +10622,19 @@ function LifeBackend:buildCareerEvent(state)
 			end
 		end
 		
-		-- CRITICAL FIX: Check requiresFlags
+		-- CRITICAL FIX: Check requiresFlags (supports both array and key-value formats)
+		-- Array format: requiresFlags = { "flag1", "flag2" }
+		-- Key-value format: requiresFlags = { flag1 = true, flag2 = true }
 		if isEligible and template.requiresFlags then
-			for _, flagName in ipairs(template.requiresFlags) do
+			for key, value in pairs(template.requiresFlags) do
+				local flagName
+				if type(key) == "number" then
+					-- Array format: key is index, value is flag name
+					flagName = value
+				else
+					-- Key-value format: key is flag name, value should be true
+					flagName = key
+				end
 				if not state.Flags or not state.Flags[flagName] then
 					isEligible = false
 					break
@@ -11157,9 +12038,10 @@ function LifeBackend:applyStatChanges(state, deltas)
 	state.Stats = state.Stats or {}
 	for stat, delta in pairs(deltas) do
 		-- CRITICAL FIX: Handle range-based effects like { Health = {5, 12} }
+		-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
 		local actualDelta = delta
 		if type(delta) == "table" and delta[1] and delta[2] then
-			actualDelta = math.random(delta[1], delta[2])
+			actualDelta = RANDOM:NextInteger(delta[1], delta[2])
 		elseif type(delta) == "table" then
 			-- Table but not a range - skip it to avoid crash
 			warn("[LifeBackend] Invalid effect format for stat " .. tostring(stat) .. ": " .. tostring(delta))
@@ -11284,26 +12166,27 @@ function LifeBackend:onPlayerAdded(player)
 				state.BirthYear = state.Year
 				
 				-- Generate new identity
+				-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
 				local newNames = { "James", "Emma", "Michael", "Sophia", "Daniel", "Olivia", "Liam", "Charlotte", "Noah", "Mia" }
 				local lastNames = { "Smith", "Johnson", "Williams", "Brown", "Jones", "Davis", "Miller", "Wilson", "Moore", "Taylor" }
-				local firstName = newNames[math.random(1, #newNames)]
-				local lastName = lastNames[math.random(1, #lastNames)]
+				local firstName = newNames[RANDOM:NextInteger(1, #newNames)]
+				local lastName = lastNames[RANDOM:NextInteger(1, #lastNames)]
 				state.Name = firstName .. " " .. lastName
-				state.Gender = math.random() > 0.5 and "Male" or "Female"
+				state.Gender = RANDOM:NextNumber() > 0.5 and "Male" or "Female"
 				
 				-- Reset stats to newborn
 				state.Stats = state.Stats or {}
 				state.Stats.Health = 100
-				state.Stats.Happiness = 75 + math.random(0, 25)
-				state.Stats.Smarts = 20 + math.random(0, 40)
-				state.Stats.Looks = 30 + math.random(0, 40)
+				state.Stats.Happiness = 75 + RANDOM:NextInteger(0, 25)
+				state.Stats.Smarts = 20 + RANDOM:NextInteger(0, 40)
+				state.Stats.Looks = 30 + RANDOM:NextInteger(0, 40)
 				state.Health = state.Stats.Health
 				state.Happiness = state.Stats.Happiness
 				state.Smarts = state.Stats.Smarts
 				state.Looks = state.Stats.Looks
 				
 				-- Reset money (small inheritance from past life)
-				state.Money = math.random(0, 500)
+				state.Money = RANDOM:NextInteger(0, 500)
 				
 				-- Clear job/career
 				state.CurrentJob = nil
@@ -11448,6 +12331,17 @@ function LifeBackend:onPlayerAdded(player)
 	end
 
 	self.playerStates[player] = state
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #5 & #9: CAREER FLAG REPAIR ON DATA LOAD
+	-- Auto-fixes missing career flags that should logically exist
+	-- This prevents players from being stuck after reload
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local careerRepairs = repairCareerFlags(state, "data_load")
+	if careerRepairs > 0 then
+		print(string.format("[LifeBackend] 🔧 Career repair on load: Fixed %d missing flags for %s (age %d)", 
+			careerRepairs, player.Name, state.Age or 0))
+	end
 
 	-- CRITICAL FIX #10: Ensure GamepassOwnership is stored in state for persistence
 	if state.GamepassOwnership then
@@ -11640,7 +12534,8 @@ function LifeBackend:setLifeInfo(player, nameOrPayload, genderArg, countryArg)
 		else
 			nameList = (gender == "Female") and femaleNames or maleNames
 		end
-		state.Name = nameList[math.random(#nameList)]
+		-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
+		state.Name = nameList[RANDOM:NextInteger(1, #nameList)]
 	end
 	
 	if gender then
@@ -11779,17 +12674,40 @@ function LifeBackend:advanceRelationships(state)
 			rel.relationship = clamp((rel.relationship or 60) + change, 0, 100)
 			
 			-- Partner might leave if relationship drops too low during jail
+			-- CRITICAL FIX: Partner leaving is a BREAKUP, not death! Don't set alive=false!
 			if isInJail and rel.type == "romance" and rel.relationship < 20 then
 				if RANDOM:NextNumber() < 0.4 then -- 40% chance partner leaves
-					rel.alive = false -- Mark as "gone" (breakup)
+					-- Store ex for history (they're still alive, just not with you)
+					state.Relationships.ex_partners = state.Relationships.ex_partners or {}
+					table.insert(state.Relationships.ex_partners, {
+						name = rel.name or "Your partner",
+						wasMarried = state.Flags.married or false,
+						endedYear = state.Year or 2025,
+						reason = "left_during_jail",
+					})
+					
+					-- Clear the relationship properly
 					state.Flags.recently_single = true
 					state.Flags.has_partner = nil
-					-- AAA FIX: Nil safety check
+					state.Flags.dating = nil
+					state.Flags.committed_relationship = nil
+					state.Flags.engaged = nil
+					if state.Flags.married then
+						state.Flags.divorced = true
+						state.Flags.married = nil
+					end
+					
+					-- Remove from relationships (don't mark as dead!)
 					local partner = state.Relationships.partner
 					if partner and type(partner) == "table" and partner.id == rel.id then
 						state.Relationships.partner = nil
 					end
-					state.PendingFeed = (rel.name or "Your partner") .. " couldn't handle the separation and left you."
+					-- Also remove by ID
+					if rel.id and state.Relationships[rel.id] then
+						state.Relationships[rel.id] = nil
+					end
+					
+					state.PendingFeed = "💔 " .. (rel.name or "Your partner") .. " couldn't handle the separation while you were in prison and left you."
 				end
 			end
 			
@@ -12021,20 +12939,74 @@ function LifeBackend:updateEducationProgress(state)
 	end
 	
 	local eduData = state.EducationData
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- EDUCATION FIX #3: Detect and fix "stuck" education
+	-- If player has been "enrolled" for way too long, force graduation
+	-- This prevents education from being permanently stuck
+	-- 
+	-- CRITICAL FIX: EXCLUDE elementary and middle school from this check!
+	-- Elementary/middle school are NOT "stuck" - they're supposed to last many years
+	-- and have their own automatic progression handled in LifeState:AdvanceAge()
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if eduData and eduData.Status == "enrolled" and eduData.Level then
+		local level = eduData.Level or ""
+		
+		-- CRITICAL: Don't apply "stuck" detection to pre-high-school levels!
+		-- Elementary (ages 5-11) and middle school (ages 11-14) are supposed to be long
+		-- Only check for "stuck" on college-level education (bachelor, associate, trade, etc.)
+		local isPreHighSchool = (level == "elementary" or level == "middle_school" or level == "preschool" or level == "kindergarten" or level == "")
+		
+		if not isPreHighSchool then
+			local duration = eduData.Duration or 4
+			local progress = eduData.Progress or 0
+			local expectedYears = math.ceil(duration)
+			if expectedYears < 1 then expectedYears = 4 end -- Safety: at least 4 years expected
+			
+			-- Track enrollment start age if not set
+			-- BACKWARDS COMPATIBILITY: Check both EnrollmentAge and enrolledAge (legacy field name)
+			local enrollAge = eduData.EnrollmentAge or eduData.enrolledAge
+			if not enrollAge then
+				enrollAge = state.Age or 18
+				eduData.EnrollmentAge = enrollAge -- Store with consistent name
+			end
+			
+			-- If enrolled for 2x the expected duration, force graduation
+			local yearsEnrolled = (state.Age or 18) - enrollAge
+			if yearsEnrolled > (expectedYears * 2) and progress < 100 then
+				warn("[LifeBackend] EDUCATION FIX: Forcing graduation for stuck " .. level .. " education after " .. yearsEnrolled .. " years")
+				eduData.Progress = 100 -- Force complete
+			end
+		end
+	end
+	
 	if eduData and eduData.Status == "enrolled" then
 		-- CRITICAL FIX: Ensure duration is never 0 or nil to prevent instant graduation bug
 		-- Duration of 0 would cause 100/0 = infinity, triggering instant "graduation"
 		local duration = eduData.Duration
 		if not duration or duration <= 0 then
 			duration = 4 -- Default to 4 years if not set properly
+			eduData.Duration = duration -- EDUCATION FIX: Store fixed duration
 		end
 		local progressPerYear = 100 / duration
 		eduData.Progress = clamp((eduData.Progress or 0) + progressPerYear, 0, 100)
+		
+		-- EDUCATION FIX #5: FORCE GRADUATION when progress hits or exceeds 100%
+		-- Bug: "Education stuck at 100%" - sometimes graduation wasn't triggering
 		if eduData.Progress >= 100 then
 			-- CRITICAL FIX: Only show graduation message for High School and higher
 			-- Elementary and Middle School are silent auto-progressions (BitLife-style)
 			local level = eduData.Level or ""
-			local isPreHighSchool = (level == "elementary" or level == "middle_school" or level == "")
+			
+			-- EDUCATION FIX #6: Empty level should NOT prevent graduation for college!
+			-- If level is empty but we have Institution data, it's likely college
+			if level == "" and eduData.Institution then
+				level = "bachelor" -- Default to bachelor if enrolled in an institution
+				eduData.Level = level
+				warn("[LifeBackend] EDUCATION FIX: Empty level with institution, defaulting to bachelor")
+			end
+			
+			local isPreHighSchool = (level == "elementary" or level == "middle_school")
 			
 			if isPreHighSchool then
 				-- Silent progression - just reset progress for next phase
@@ -12045,6 +13017,13 @@ function LifeBackend:updateEducationProgress(state)
 				-- High School and above get proper graduation messages
 				eduData.Status = "completed"
 				state.Education = eduData.Level
+				
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- EDUCATION FIX #1: Store the completed level for reference
+				-- This helps track what education was actually completed
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				eduData.CompletedLevel = eduData.Level
+				eduData.CompletedOn = state.Age
 				
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				-- CRITICAL FIX: FREEZE GPA on graduation!
@@ -12171,19 +13150,43 @@ function LifeBackend:updateEducationProgress(state)
 				end
 
 				-- ═══════════════════════════════════════════════════════════════════════════════
-				-- CRITICAL FIX: Clear "in college/university" flags upon graduation
-				-- BUG: These flags were not being cleared, causing "College Dorm Room" to appear
-				-- in properties even after graduation (when player is 42 and has a partner)
+				-- EDUCATION FIX #2: COMPREHENSIVE enrollment flag clearing upon graduation
+				-- BUG: These flags were not being cleared, causing:
+				-- 1. "College Dorm Room" appearing in properties after graduation
+				-- 2. "Education getting stuck" because enrollment flags blocked re-enrollment
+				-- 3. "Forcing degrees" because system thought you were still enrolled
 				-- ═══════════════════════════════════════════════════════════════════════════════
-				if level ~= "high_school" and level ~= "trade" and level ~= "bootcamp" then
-					-- Clear all college/university enrollment flags upon graduation
-					state.Flags.in_college = nil
-					state.Flags.in_university = nil
-					state.Flags.college_student = nil
-					state.Flags.university_student = nil
-					state.Flags.enrolled_college = nil
-					state.Flags.enrolled_university = nil
-				end
+				
+				-- Clear ALL enrollment flags - not just college/university
+				state.Flags.in_college = nil
+				state.Flags.in_university = nil
+				state.Flags.college_student = nil
+				state.Flags.university_student = nil
+				state.Flags.enrolled_college = nil
+				state.Flags.enrolled_university = nil
+				
+				-- Also clear program-specific enrollment flags
+				state.Flags.in_med_school = nil
+				state.Flags.in_law_school = nil
+				state.Flags.in_business_school = nil
+				state.Flags.in_trade_school = nil
+				state.Flags.in_bootcamp = nil
+				state.Flags.pursuing_bootcamp = nil
+				state.Flags.pursuing_trade = nil
+				state.Flags.learning_trade = nil
+				state.Flags.bootcamp_enrolled = nil
+				
+				-- Clear community college specific flag (but keep community_college as "completed" marker)
+				state.Flags.community_college_student = nil
+				
+				-- Clear generic student flags
+				state.Flags.graduate_student = nil
+				state.Flags.masters_program = nil
+				state.Flags.mba_student = nil
+				state.Flags.law_student = nil
+				state.Flags.medical_student = nil
+				state.Flags.bootcamp_student = nil
+				state.Flags.trade_school_student = nil
 			end
 		end
 	end
@@ -12226,6 +13229,18 @@ function LifeBackend:tickCareer(state)
 	info.yearsAtJob = (info.yearsAtJob or 0) + 1
 	-- CRITICAL FIX: Performance can fluctuate more - not always improving
 	info.performance = clamp((info.performance or 60) + RANDOM:NextInteger(-5, 5), 0, 100)
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX H: Track C-Suite years for CEO eligibility consistency
+	-- CEO promotion checks should use ONE source (CSuiteYears), not 3 different flags
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local jobId = (state.CurrentJob.id or ""):lower()
+	local cSuiteJobs = { coo = true, cfo = true, cto = true, cmo = true, cio = true, ciso = true }
+	if cSuiteJobs[jobId] then
+		info.CSuiteYears = (info.CSuiteYears or 0) + 1
+		state.Flags.c_level = true -- Ensure flag stays set while in C-suite
+		state.Flags.has_c_suite_experience = true
+	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #AAA-8: Calculate promotion progress properly - can now reach 100%!
@@ -12322,12 +13337,12 @@ function LifeBackend:tickCareer(state)
 									if nextJobId then
 										local nextJob = JobCatalog[nextJobId]
 										if nextJob then
-											-- Grant flags from current job first
+											-- Grant flags from current job first (CRITICAL FIX #1: Use grantCareerFlag)
 											local currentJob = JobCatalog[currentJobId]
 											if currentJob and currentJob.grantsFlags then
 												state.Flags = state.Flags or {}
 												for _, flag in ipairs(currentJob.grantsFlags) do
-													state.Flags[flag] = true
+													grantCareerFlag(state, flag, "job_tick:" .. (currentJob.name or currentJobId))
 												end
 											end
 											
@@ -12336,11 +13351,12 @@ function LifeBackend:tickCareer(state)
 											if nextJob.minAge and (state.Age or 0) < nextJob.minAge then
 												canPromote = false
 											end
+											-- CRITICAL FIX #2: Use hasCareerFlag for alias support in auto-promotion
 											if nextJob.requiresFlags then
 												state.Flags = state.Flags or {}
 												local hasFlag = false
 												for _, flagName in ipairs(nextJob.requiresFlags) do
-													if state.Flags[flagName] then
+													if hasCareerFlag(state, flagName) then
 														hasFlag = true
 														break
 													end
@@ -12374,10 +13390,11 @@ function LifeBackend:tickCareer(state)
 												state.Flags.just_promoted = true
 												state.Flags.promoted_recently = true
 												
-												-- Grant flags from new job
+												-- CRITICAL FIX #1 & #7: Grant flags using grantCareerFlag for proper aliases
 												if nextJob.grantsFlags then
+													print(string.format("[AUTO-PROMOTION] 🎉 Granting %d career flags for %s", #nextJob.grantsFlags, nextJob.name or nextJob.id))
 													for _, flag in ipairs(nextJob.grantsFlags) do
-														state.Flags[flag] = true
+														grantCareerFlag(state, flag, "auto_promotion:" .. (nextJob.name or nextJob.id))
 													end
 												end
 												
@@ -12456,7 +13473,7 @@ function LifeBackend:tickCareer(state)
 	local salary = 0
 	if catalogJob and catalogJob.salary then
 		salary = catalogJob.salary
-	elseif state.CurrentJob.salary then
+	elseif state.CurrentJob and state.CurrentJob.salary then
 		salary = state.CurrentJob.salary
 	end
 	
@@ -12814,7 +13831,9 @@ function LifeBackend:applyLivingExpenses(state)
 	if not hasJob and state.Flags and (state.Flags.employed or state.Flags.has_job) then
 		hasJob = true
 	end
-	local inCollege = state.Education and (state.Education.inCollege or state.Education.enrolled)
+	-- CRITICAL FIX: state.Education is a string (like "bachelor"), not an object!
+	-- Use state.EducationData.Status to check enrollment status
+	local inCollege = state.EducationData and state.EducationData.Status == "enrolled"
 	local hasProperty = state.Assets and state.Assets.Properties and #state.Assets.Properties > 0
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -13378,8 +14397,13 @@ end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #15: Education Debt Interest
--- Student loans should accrue interest annually
--- Without this, college debt never grows
+-- Student loans should accrue interest annually BUT ONLY WHILE ENROLLED
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- MEGA FIX: DEBT SHOULD NOT ACCRUE INTEREST AFTER GRADUATION!
+-- User complaint: "DEBT STILL GOING UP YEAR BY YEAR EVEN THO 100% COMPLETE"
+-- Real life: Student loans accrue interest, but that's frustrating in a game
+-- Game design: Debt is a fixed amount you pay back - no interest after graduation
+-- This makes the game more fun and less punishing
 -- ═══════════════════════════════════════════════════════════════════════════════
 function LifeBackend:applyDebtInterest(state)
 	if not state.EducationData or not state.EducationData.Debt then
@@ -13391,9 +14415,42 @@ function LifeBackend:applyDebtInterest(state)
 		return
 	end
 	
-	-- 5% annual interest on student loans
-	local interest = math.floor(debt * 0.05)
-	state.EducationData.Debt = debt + interest
+	local eduData = state.EducationData
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: NO INTEREST AFTER GRADUATION!
+	-- If status is "completed" or "graduated", debt is frozen at its current amount
+	-- The player just needs to pay it off - no more growing debt
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if eduData.Status == "completed" or eduData.Status == "graduated" then
+		-- Already graduated - debt is frozen, no more interest
+		return
+	end
+	
+	-- No interest while enrolled in school (subsidized loans / in-school deferment)
+	if eduData.Status == "enrolled" then
+		return
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- Only apply interest if player is NOT enrolled AND NOT graduated
+	-- This really only applies to edge cases like dropping out
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if eduData.Status == "dropped_out" or eduData.Status == "expelled" then
+		-- Only dropouts/expelled get hit with interest (as a penalty)
+		local interest = math.floor(debt * 0.05)
+		if interest > 0 then
+			state.EducationData.Debt = debt + interest
+			state.YearLog = state.YearLog or {}
+			table.insert(state.YearLog, {
+				type = "loan_interest",
+				emoji = "📈",
+				text = string.format("Student loan interest (not in repayment): $%s", formatMoney(interest)),
+				amount = 0,
+			})
+		end
+	end
+	-- For any other status (none, etc), no interest - debt is just what you owe
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -13413,10 +14470,15 @@ function LifeBackend:applyEducationCosts(state)
 	local level = eduData.Level or ""
 	
 	-- These are the ONLY levels that have costs (college and beyond)
+	-- CRITICAL FIX: Added missing education levels (trade, bootcamp, business)
+	-- These were missing, causing students in those programs to not be charged
 	local annualCosts = {
 		community = 3000, -- Living expenses while at community college
 		bachelor = 8000, -- Room, board, books at university
+		trade = 4000, -- Trade school - tools, materials, living expenses
+		bootcamp = 3000, -- Coding bootcamp - short but intensive
 		master = 6000, -- Graduate students have some funding
+		business = 8000, -- MBA program - books, cases, networking events
 		law = 5000, -- Law school has less room/board (often living at home)
 		medical = 10000, -- Med students need equipment, books
 		phd = 3000, -- PhD students get stipends
@@ -13737,14 +14799,19 @@ function LifeBackend:applyRelationshipDecay(state)
 				rel.relationship = math.max(0, (rel.relationship or 50) - decay)
 				
 				-- Very low romantic relationships may end naturally
+				-- CRITICAL FIX: Person is NOT dead - relationship ended! Don't use alive=false!
 				if rel.relationship <= 10 and rel.type == "romantic" then
 					if RANDOM:NextNumber() < 0.3 then -- 30% chance relationship ends
-						rel.alive = false
-						rel.ended = true
-						rel.endReason = "drifted_apart"
+						-- Store in ex_partners (they're alive, just not with you)
+						state.Relationships.ex_partners = state.Relationships.ex_partners or {}
+						table.insert(state.Relationships.ex_partners, {
+							name = rel.name or "Your partner",
+							wasMarried = state.Flags and state.Flags.married or false,
+							endedYear = state.Year or 2025,
+							reason = "drifted_apart",
+						})
 						
 						-- CRITICAL FIX: Show as proper popup card, not feed text!
-						-- User complained these showed as text in the feed, not card popups
 						state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
 						table.insert(state.QueuedRelationshipPopups, {
 							emoji = "💔",
@@ -13754,23 +14821,25 @@ function LifeBackend:applyRelationshipDecay(state)
 							happiness = -25,
 						})
 						
-						-- ═══════════════════════════════════════════════════════════════════════════════
-						-- CRITICAL FIX: Fully clear relationship state when relationship ends!
-						-- User bug: "still getting relationship events after breakup"
-						-- Must clear BOTH flags AND the relationship object itself!
-						-- ═══════════════════════════════════════════════════════════════════════════════
-						if relId == "partner" then
-							state.Flags = state.Flags or {}
-							state.Flags.has_partner = nil
-							state.Flags.dating = nil
-							state.Flags.engaged = nil
-							state.Flags.committed_relationship = nil
-							state.Flags.recently_single = true  -- Block immediate new relationship events
-							
-							-- CRITICAL: Clear the relationship object to prevent event eligibility
-							if state.Relationships then
-								state.Relationships.partner = nil
-							end
+						-- Clear all relationship flags
+						state.Flags = state.Flags or {}
+						state.Flags.has_partner = nil
+						state.Flags.dating = nil
+						state.Flags.engaged = nil
+						state.Flags.committed_relationship = nil
+						state.Flags.recently_single = true
+						if state.Flags.married then
+							state.Flags.divorced = true
+							state.Flags.married = nil
+						end
+						
+						-- Remove from relationships (NOT alive=false!)
+						if relId == "partner" and state.Relationships then
+							state.Relationships.partner = nil
+						end
+						-- Also remove by specific ID
+						if rel.id and state.Relationships[rel.id] then
+							state.Relationships[rel.id] = nil
 						end
 					end
 				end
@@ -15062,7 +16131,8 @@ function LifeBackend:replaceTextVariables(text, state)
 	result = result:gsub("{father}", fatherName)
 	result = result:gsub("{mother}", motherName)
 	-- Parent randomly picks mom or dad
-	local randomParent = (math.random() > 0.5) and motherName or fatherName
+	-- CRITICAL FIX: Use RANDOM:NextNumber for consistency
+	local randomParent = (RANDOM:NextNumber() > 0.5) and motherName or fatherName
 	result = result:gsub("{parent}", randomParent)
 	result = result:gsub("{parent%.role}", (randomParent == motherName) and "Mom" or "Dad")
 	result = result:gsub("{parent%.name}", randomParent)
@@ -15163,14 +16233,15 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 	local eventQuestion = eventDef.question
 	
 	-- Apply text variations if available
+	-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
 	if eventDef.textVariants and type(eventDef.textVariants) == "table" and #eventDef.textVariants > 0 then
-		eventText = eventDef.textVariants[math.random(1, #eventDef.textVariants)]
+		eventText = eventDef.textVariants[RANDOM:NextInteger(1, #eventDef.textVariants)]
 	end
 	if eventDef.titleVariants and type(eventDef.titleVariants) == "table" and #eventDef.titleVariants > 0 then
-		eventTitle = eventDef.titleVariants[math.random(1, #eventDef.titleVariants)]
+		eventTitle = eventDef.titleVariants[RANDOM:NextInteger(1, #eventDef.titleVariants)]
 	end
 	if eventDef.questionVariants and type(eventDef.questionVariants) == "table" and #eventDef.questionVariants > 0 then
-		eventQuestion = eventDef.questionVariants[math.random(1, #eventDef.questionVariants)]
+		eventQuestion = eventDef.questionVariants[RANDOM:NextInteger(1, #eventDef.questionVariants)]
 	end
 	
 	-- CRITICAL FIX: Process getDynamicText for events with dynamic content
@@ -15831,6 +16902,163 @@ function LifeBackend:handleAgeUp(player)
 	-- AAA FIX: Clear feed message tracking for new year (prevents duplicate prevention from persisting)
 	state._feedMessages = nil
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #5: CAREER REPAIR CHECK ON AGE-UP
+	-- Auto-fixes missing career flags that should logically exist
+	-- Prevents: Player stuck unable to progress due to missing flag
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local careerRepairs = repairCareerFlags(state, "age_up")
+	if careerRepairs > 0 then
+		print(string.format("[AGE UP] 🔧 Auto-repaired %d career flags for %s (age %d)", 
+			careerRepairs, player.Name, state.Age or 0))
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: BAIL COURT DATE SYSTEM
+	-- If player is out on bail, check if their court date has arrived
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.Flags.on_bail and state.Flags.bail_court_date_age then
+		if (state.Age or 0) >= state.Flags.bail_court_date_age then
+			-- Court date has arrived - determine outcome
+			local courtOutcomeRoll = RANDOM:NextInteger(1, 100)
+			local hasGoodBehavior = state.Flags.good_behavior_since_bail
+			local hadIncidents = state.Flags.bail_violations or 0
+			
+			-- Base conviction chance + modifiers
+			local convictionChance = 60 -- 60% base chance of conviction
+			if hasGoodBehavior then convictionChance = convictionChance - 20 end
+			if hadIncidents > 0 then convictionChance = convictionChance + (hadIncidents * 15) end
+			
+			if courtOutcomeRoll <= convictionChance then
+				-- CONVICTED - back to prison to serve full sentence
+				local originalSentence = state.Flags.original_sentence or 3
+				state.InJail = true
+				state.JailYearsLeft = originalSentence
+				state.Flags.in_prison = true
+				state.Flags.on_bail = nil
+				state.Flags.awaiting_trial = nil
+				state.Flags.bail_court_date_age = nil
+				-- CRITICAL FIX: Track conviction to prevent future bail for this case
+				-- User bug: "got bail then got guilty then was allowed bail again"
+				state.Flags.convicted_this_case = true
+				state.Flags.has_been_convicted = true
+				state.Flags.serving_sentence = true -- They're now serving a sentence, not awaiting trial
+				state.Flags.bail_amount_paid = nil -- Forfeit bail money
+				state.Flags.original_sentence = nil -- Clear so it's not used for future calculations
+				
+				-- Clear job if employed
+				if state.CurrentJob then
+					state.Flags.was_employed_before_jail = true
+					state.Flags.previous_job_name = state.CurrentJob.name
+					state.CurrentJob = nil
+					state.Flags.employed = nil
+				end
+				
+				state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
+				table.insert(state.QueuedRelationshipPopups, {
+					emoji = "⚖️",
+					title = "Trial Verdict: GUILTY",
+					body = string.format("Your trial has concluded. The jury found you GUILTY of all charges.\n\nYour bail is forfeited and you must now serve your full %d year sentence.\n\nNo bail is possible once convicted.", originalSentence),
+					happiness = -30,
+				})
+			else
+				-- ACQUITTED - charges dropped!
+				state.Flags.on_bail = nil
+				state.Flags.awaiting_trial = nil
+				state.Flags.bail_court_date_age = nil
+				state.Flags.original_sentence = nil
+				state.Flags.charges_dropped = true
+				-- CRITICAL FIX: Clear case-specific flags since acquitted
+				state.Flags.convicted_this_case = nil
+				state.Flags.serving_sentence = nil
+				
+				-- CRITICAL FIX B: Refund bail amount - but only if not already refunded!
+				-- This prevents bail refund duping via multiple code paths
+				local bailRefund = state.Flags.bail_amount_paid or 0
+				if bailRefund > 0 and not state.Flags.bail_refunded then
+					self:addMoney(state, bailRefund)
+					state.Flags.bail_refunded = true -- Mark as refunded to prevent duping
+					state.Flags.bail_amount_paid = nil
+				end
+				
+				state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
+				table.insert(state.QueuedRelationshipPopups, {
+					emoji = "🎉",
+					title = "Trial Verdict: NOT GUILTY!",
+					body = string.format("Your trial has concluded. The jury found you NOT GUILTY!\n\nAll charges have been dropped and you're completely FREE. Your %s bail has been refunded.", formatMoney(bailRefund)),
+					happiness = 40,
+				})
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: PAROLE TRACKING SYSTEM
+	-- If player is on parole, track progress and check for violations
+	-- NOTE: committed_crime_on_parole is cleared immediately when caught (handleCrime)
+	-- This prevents double-penalty where crime handler AND age-up both send to prison
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.Flags.on_parole and not state.InJail then -- Skip if already in jail (handled by crime)
+		local paroleYearsRemaining = state.Flags.parole_years_remaining or 0
+		
+		if paroleYearsRemaining > 0 then
+			-- Check for parole violation (crime committed while on parole but NOT caught)
+			-- If caught, handleCrime already handled it and cleared this flag
+			if state.Flags.committed_crime_on_parole then
+				-- Parole violated! Back to prison with extra time
+				local extraTime = math.floor(paroleYearsRemaining * 0.5) + RANDOM:NextInteger(1, 3)
+				state.InJail = true
+				state.JailYearsLeft = paroleYearsRemaining + extraTime
+				state.Flags.original_sentence = state.JailYearsLeft
+				state.Flags.good_behavior_count = 0
+				state.Flags.prison_incidents = 0
+				state.Flags.in_prison = true
+				state.Flags.on_parole = nil
+				state.Flags.parole_years_remaining = nil
+				state.Flags.parole_violated = true
+				state.Flags.committed_crime_on_parole = nil
+				
+				-- Clear job if employed
+				if state.CurrentJob then
+					state.Flags.was_employed_before_jail = true
+					state.Flags.previous_job_name = state.CurrentJob.name
+					state.CurrentJob = nil
+					state.Flags.employed = nil
+				end
+				
+				state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
+				table.insert(state.QueuedRelationshipPopups, {
+					emoji = "🚨",
+					title = "Parole Violated!",
+					body = string.format("You committed a crime while on parole. Your parole has been revoked!\n\nYou must now serve %d years in prison.", state.JailYearsLeft),
+					happiness = -35,
+				})
+			else
+				-- Decrement parole time
+				state.Flags.parole_years_remaining = paroleYearsRemaining - 1
+				
+				-- Remind player to report to parole officer
+				if RANDOM:NextNumber() < 0.3 then -- 30% chance of reminder each year
+					appendFeed(state, string.format("📋 You reported to your parole officer. %d year(s) of parole remaining.", state.Flags.parole_years_remaining))
+				end
+			end
+		else
+			-- Parole completed!
+			state.Flags.on_parole = nil
+			state.Flags.parole_years_remaining = nil
+			state.Flags.must_report_to_parole_officer = nil
+			state.Flags.parole_completed = true
+			
+			state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
+			table.insert(state.QueuedRelationshipPopups, {
+				emoji = "✅",
+				title = "Parole Complete!",
+				body = "Congratulations! You've successfully completed your parole period.\n\nYou're now completely free, though your criminal record remains.",
+				happiness = 25,
+			})
+		end
+	end
+
 	-- ════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #48: Save TimeMachine snapshots for time travel feature
 	-- Snapshots are saved every 5 years, at age 0, and at age 18
@@ -15891,7 +17119,7 @@ function LifeBackend:handleAgeUp(player)
 		
 		-- Heat decays by 5-15% per year when player isn't doing crimes
 		if mobState.heat and mobState.heat > 0 then
-			local heatDecay = math.random(5, 15)
+			local heatDecay = RANDOM:NextInteger(5, 15)
 			mobState.heat = math.max(0, mobState.heat - heatDecay)
 			
 			if mobState.heat == 0 and (mobState.previousHeat or 0) > 0 then
@@ -15930,7 +17158,7 @@ function LifeBackend:handleAgeUp(player)
 		
 		-- CRITICAL FIX #86: Loyalty decay if player hasn't been active
 		if mobState.operationsCompleted == 0 and mobState.yearsInMob > 1 then
-			local loyaltyDecay = math.random(1, 5)
+			local loyaltyDecay = RANDOM:NextInteger(1, 5)
 			mobState.loyalty = math.max(0, (mobState.loyalty or 100) - loyaltyDecay)
 			
 			if mobState.loyalty < 30 then
@@ -15969,15 +17197,27 @@ function LifeBackend:handleAgeUp(player)
 		-- (Removed duplicate 3% chance code that was bypassing the flag system)
 		
 		-- CRITICAL FIX #19: Royal wealth management - allowance/expenses
+		-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
 		if state.RoyalState.isRoyal then
 			local royalIncome = 0
+			local incomeType = "allowance"
 			if state.RoyalState.isMonarch then
-				royalIncome = math.random(5000000, 20000000) -- Monarchs get massive income
+				royalIncome = RANDOM:NextInteger(5000000, 20000000) -- Monarchs get massive income
+				incomeType = "royal treasury"
 			else
-				royalIncome = math.random(500000, 2000000) -- Princes/Princesses get allowance
+				royalIncome = RANDOM:NextInteger(500000, 2000000) -- Princes/Princesses get allowance
 			end
 			state.Money = (state.Money or 0) + royalIncome
 			state.RoyalState.wealth = state.Money
+			
+			-- MINOR FIX: Show royal income in YearLog so player knows where money came from!
+			state.YearLog = state.YearLog or {}
+			table.insert(state.YearLog, {
+				type = "royal_income",
+				emoji = "👑",
+				text = string.format("Received %s from your %s as royalty", formatMoney(royalIncome), incomeType),
+				amount = royalIncome,
+			})
 		end
 	end
 	
@@ -16010,6 +17250,15 @@ function LifeBackend:handleAgeUp(player)
 				})
 			end
 			appendFeed(state, string.format("💰 You received a $%s endorsement deal!", formatMoney(endorsementValue)))
+			
+			-- MINOR FIX: Also add to YearLog for detailed income tracking
+			state.YearLog = state.YearLog or {}
+			table.insert(state.YearLog, {
+				type = "endorsement",
+				emoji = "📝",
+				text = string.format("Endorsement deal worth %s", formatMoney(endorsementValue)),
+				amount = endorsementValue,
+			})
 		end
 	end
 	self:checkNaturalDeath(state) -- CRITICAL FIX #35: Check for natural death
@@ -16134,12 +17383,23 @@ function LifeBackend:handleAgeUp(player)
 			state.Flags.in_federal_prison = nil
 			state.Flags.in_maximum_security = nil
 			state.Flags.in_minimum_security = nil
+			-- CRITICAL FIX: Clear conviction tracking flags on release
+			-- User bug: "got bail then got guilty then was allowed bail again"
+			-- When released, the case is CLOSED - if they commit NEW crimes, 
+			-- those are NEW charges and bail should be available again
+			state.Flags.convicted_this_case = nil
+			state.Flags.original_sentence = nil
+			state.Flags.bail_amount_paid = nil
+			state.Flags.bail_court_date_age = nil
+			state.Flags.on_bail = nil
+			state.Flags.bail_revoked = nil -- Clear so they can get bail on future arrests
 			
 			-- Set ex-convict flags for future events
 			state.Flags.ex_convict = true
 			state.Flags.criminal_record = true
 			state.Flags.has_served_time = true
 			state.Flags.released_from_prison = true
+			-- Note: has_been_convicted stays TRUE forever - this is their history
 			
 			-- Use IntegritySystem to mark major action
 			IntegritySystem.markMajorAction(state, "prison_release")
@@ -16482,6 +17742,38 @@ function LifeBackend:resetLife(player)
 	newState.Flags.criminal_record = nil
 	newState.Flags.ex_convict = nil
 	newState.Flags.on_parole = nil
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #10B: Clear ALL LEGAL STATE on rebirth!
+	-- BUG: Court day triggers while dead/reborn causes "ghost trial" in new life
+	-- Must hard clear: bail, parole, good behavior, prison incidents, original sentence
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- BAIL FLAGS (prevents ghost trials)
+	newState.Flags.on_bail = nil
+	newState.Flags.bail_court_date_age = nil
+	newState.Flags.awaiting_trial = nil
+	newState.Flags.bail_amount_paid = nil
+	newState.Flags.bail_violations = nil
+	newState.Flags.bail_refunded = nil
+	newState.Flags.bail_forfeited = nil
+	newState.Flags.good_behavior_since_bail = nil
+	
+	-- PAROLE FLAGS (prevents ghost parole violations)
+	newState.Flags.parole_years_remaining = nil
+	newState.Flags.parole_violation_count = nil
+	newState.Flags.committed_crime_on_parole = nil
+	newState.Flags.parole_violated = nil
+	newState.Flags.parole_start_age = nil
+	newState.Flags.must_report_to_parole_officer = nil
+	
+	-- PRISON BEHAVIOR FLAGS (prevents stale data)
+	newState.Flags.original_sentence = nil
+	newState.Flags.good_behavior_count = nil
+	newState.Flags.prison_incidents = nil
+	newState.Flags.prison_incident = nil
+	newState.Flags.last_good_behavior_age = nil
+	newState.Flags.last_appeal_age = nil
+	newState.Flags.last_prison_escape_age = nil
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #11: Reset education to fresh start
@@ -18350,6 +19642,16 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	-- FIX: If player WON the minigame, they EARNED their success - NO RISK CHECK!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if activity.mafiaEffect then
+		-- CRITICAL FIX: Check for parole/bail violations on mafia activities!
+		state.Flags = state.Flags or {}
+		if state.Flags.on_parole then
+			state.Flags.committed_crime_on_parole = true
+			debugPrint("PAROLE VIOLATION: Player did mafia activity while on parole")
+		end
+		if state.Flags.on_bail then
+			state.Flags.bail_violations = (state.Flags.bail_violations or 0) + 1
+			debugPrint("BAIL VIOLATION: Player did mafia activity while out on bail")
+		end
 		state.MobState = state.MobState or {}
 		local mafEffect = activity.mafiaEffect
 		if mafEffect.respect then
@@ -18421,6 +19723,11 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				state.JailYearsLeft = jailYears
 				state.Flags.in_prison = true
 				state.Flags.incarcerated = true
+				state.Flags.criminal_record = true
+				-- CRITICAL FIX: Track original sentence for parole eligibility
+				state.Flags.original_sentence = jailYears
+				state.Flags.good_behavior_count = 0
+				state.Flags.prison_incidents = 0
 				-- Preserve mob membership when jailed from mafia ops
 				if state.Flags.in_mob or (state.MobState and state.MobState.inMob) then
 					state.Flags.was_in_mob_before_jail = true
@@ -18833,6 +20140,52 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		return { success = false, message = "Unknown crime." }
 	end
 	
+	state.Flags = state.Flags or {}
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: PAROLE VIOLATION DETECTION
+	-- If player is on parole and commits ANY crime, mark for violation!
+	-- The violation will be processed during the next age-up
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.Flags.on_parole then
+		state.Flags.committed_crime_on_parole = true
+		debugPrint("PAROLE VIOLATION: Player committed crime while on parole - " .. crimeId)
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: BAIL VIOLATION DETECTION  
+	-- If player is out on bail and commits a crime, mark for bail revocation!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.Flags.on_bail then
+		state.Flags.bail_violations = (state.Flags.bail_violations or 0) + 1
+		debugPrint("BAIL VIOLATION: Player committed crime while out on bail - " .. crimeId)
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Prevent spam of serious crimes (murder, kidnapping)
+	-- User review: "Murder you can spam same thing over and over make it so it disappears after"
+	-- Add cooldowns for major crimes to prevent spamming the same crime
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local majorCrimeCooldowns = {
+		murder = 1, -- 1 year cooldown
+		kidnapping = 1,
+		ransom = 1,
+		bank_robbery = 1,
+		grand_theft_auto = 0.5, -- 6 months
+	}
+	
+	local cooldownYears = majorCrimeCooldowns[crimeId]
+	if cooldownYears then
+		local lastAttemptAge = state.Flags["last_" .. crimeId .. "_age"]
+		local currentAge = state.Age or 0
+		if lastAttemptAge and (currentAge - lastAttemptAge) < cooldownYears then
+			local waitTime = cooldownYears - (currentAge - lastAttemptAge)
+			return { success = false, message = string.format("You need to lay low for a while. Try again in %.1f year(s).", waitTime) }
+		end
+		-- Mark the attempt time
+		state.Flags["last_" .. crimeId .. "_age"] = currentAge
+	end
+	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #8: Prison crimes - certain crimes CAN be committed in prison
 	-- These add to sentence if caught rather than blocking entirely
@@ -18858,7 +20211,20 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			-- Add years to current sentence instead of starting new sentence
 			local additionalYears = RANDOM:NextInteger(1, 5)
 			state.JailYearsLeft = (state.JailYearsLeft or 0) + additionalYears
-			state.Flags.prison_incident = true
+			
+			-- MINOR FIX: Update original_sentence when years are added!
+			-- This ensures parole eligibility recalculates properly
+			-- Without this, player could get parole after "50% served" of OLD sentence
+			state.Flags.original_sentence = (state.Flags.original_sentence or state.JailYearsLeft) + additionalYears
+			
+			-- MINOR FIX: Reset good behavior count when sentence increases
+			-- You can't claim "good behavior" if you just got caught committing a crime!
+			state.Flags.good_behavior_count = 0
+			
+			-- CRITICAL FIX: Increment prison_incidents count (not just boolean flag)
+			-- This is used by parole eligibility calculations
+			state.Flags.prison_incidents = (state.Flags.prison_incidents or 0) + 1
+			state.Flags.prison_incident = true -- Also keep boolean for event eligibility
 			state.Flags.criminal_record = true
 			
 			self:applyStatChanges(state, { Happiness = -15, Health = -10 })
@@ -18884,8 +20250,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		end
 	end
 
-	state.Flags = state.Flags or {}
-
+	-- state.Flags already initialized above
 	local riskModifier = 0
 	if state.Flags.criminal_tendencies then
 		riskModifier = riskModifier - 10
@@ -18972,8 +20337,9 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			self:addMoney(state, reward)
 		end
 		state.Flags.successful_criminal = true
-		state.Flags.criminal_experience = (state.Flags.criminal_experience or 0) + 1
-		if (state.Flags.criminal_experience or 0) >= 5 then
+		-- CRITICAL FIX: Use separate counter flag to avoid conflict with boolean career flag
+		state.Flags.crimes_committed_count = (state.Flags.crimes_committed_count or 0) + 1
+		if (state.Flags.crimes_committed_count or 0) >= 5 then
 			state.Flags.experienced_criminal = true
 		end
 		
@@ -18981,16 +20347,18 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		-- CRITICAL FIX: Apply grantsFlags from crime catalog!
 		-- User complaint: "petty crimes should let u become a smuggler"
 		-- This sets criminal_background, crime_experience, etc. for career unlocks
+		-- CRITICAL FIX #1: Now uses grantCareerFlag for proper alias support!
 		-- ═══════════════════════════════════════════════════════════════════════════
 		if crime.grantsFlags then
+			print(string.format("[CRIME] 🔫 Granting %d criminal career flags for %s", #crime.grantsFlags, crime.name or crimeId))
 			for _, flagName in ipairs(crime.grantsFlags) do
-				state.Flags[flagName] = true
+				grantCareerFlag(state, flagName, "crime_success:" .. (crime.name or crimeId))
 			end
 		end
-		-- Always set these on successful crime
-		state.Flags.criminal_record = true
-		state.Flags.crime_experience = true
-		state.Flags.criminal_background = true
+		-- Always set these on successful crime (use grantCareerFlag for criminal career path)
+		grantCareerFlag(state, "criminal_record", "crime_success:" .. (crime.name or crimeId))
+		grantCareerFlag(state, "crime_experience", "crime_success:" .. (crime.name or crimeId))
+		grantCareerFlag(state, "criminal_background", "crime_success:" .. (crime.name or crimeId))
 		
 		local crimeName = crime.name or crimeId
 		local message = string.format("💰 Perfect execution! %s succeeded - you got away clean with $%d!", crimeName, reward)
@@ -19035,6 +20403,10 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			state.Flags.in_prison = true
 			state.Flags.incarcerated = true
 			state.Flags.criminal_record = true
+			-- CRITICAL FIX: Track original sentence for parole eligibility
+			state.Flags.original_sentence = years
+			state.Flags.good_behavior_count = 0
+			state.Flags.prison_incidents = 0
 			
 			-- Lose job when going to prison
 			if state.CurrentJob then
@@ -19091,11 +20463,65 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	if caught then
 		-- CRITICAL FIX: Use NextInteger, not NextNumber!
 		-- NextNumber() returns a 0-1 float, NextInteger(min, max) returns proper integer range
-		local years = RANDOM:NextInteger(crime.jail.min, crime.jail.max)
+		local baseSentence = RANDOM:NextInteger(crime.jail.min, crime.jail.max)
+		local totalYears = baseSentence
+		
+		-- ═══════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX C: PAROLE VIOLATION - Handle immediately to prevent double-penalty!
+		-- If caught while on parole: add remaining parole time + extra penalty + new crime
+		-- Then CLEAR parole flag so age-up handler doesn't also add time
+		-- ═══════════════════════════════════════════════════════════════════════
+		local wasOnParole = state.Flags.on_parole
+		local paroleViolationExtra = 0
+		if wasOnParole then
+			local remainingParole = state.Flags.parole_years_remaining or 0
+			paroleViolationExtra = remainingParole + RANDOM:NextInteger(1, 3) -- Extra penalty
+			totalYears = totalYears + paroleViolationExtra
+			-- Clear parole flags NOW so age-up doesn't double-penalize
+			state.Flags.on_parole = nil
+			state.Flags.parole_years_remaining = nil
+			state.Flags.parole_violated = true
+			state.Flags.committed_crime_on_parole = nil -- CLEAR this so age-up skips
+			state.Flags.parole_violation_count = (state.Flags.parole_violation_count or 0) + 1
+			debugPrint("PAROLE VIOLATION HANDLED: Base " .. baseSentence .. " + Parole " .. paroleViolationExtra)
+		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Handle bail violation similarly
+		-- ═══════════════════════════════════════════════════════════════════════
+		local wasOnBail = state.Flags.on_bail
+		if wasOnBail then
+			state.Flags.on_bail = nil
+			state.Flags.awaiting_trial = nil
+			state.Flags.bail_court_date_age = nil
+			state.Flags.bail_revoked = true
+			state.Flags.bail_forfeited = true
+			-- Forfeit bail amount - no refund!
+			state.Flags.bail_amount_paid = nil
+		end
+		
 		state.InJail = true
-		state.JailYearsLeft = years
+		state.JailYearsLeft = totalYears
 		state.Flags.in_prison = true
 		state.Flags.incarcerated = true
+		-- CRITICAL FIX: Track original sentence for parole/bail eligibility
+		state.Flags.original_sentence = totalYears
+		state.Flags.good_behavior_count = 0
+		state.Flags.prison_incidents = 0
+		state.Flags.criminal_record = true
+		-- CRITICAL FIX: Set awaiting_trial for FIRST-TIME arrests
+		-- This allows bail to be posted. Clear any previous conviction flags since this is NEW charges.
+		-- User bug: "got bail then got guilty then was allowed bail again"
+		-- The fix: Only set awaiting_trial if this is a NEW case (not returning after bail violation/conviction)
+		if not state.Flags.bail_revoked and not state.Flags.convicted_this_case then
+			state.Flags.awaiting_trial = true -- Can post bail for new charges
+			state.Flags.convicted_this_case = nil -- Clear previous conviction (new charges)
+			state.Flags.serving_sentence = nil -- Not serving yet, awaiting trial
+		else
+			-- Returning after bail violation or re-arrest - NO bail available
+			state.Flags.awaiting_trial = nil
+			state.Flags.serving_sentence = true -- Serving time, not awaiting trial
+		end
 		
 		-- ═══════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #252: Preserve mob membership flag when going to jail
@@ -19159,19 +20585,22 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		-- ═══════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Apply grantsFlags from crime catalog on success!
 		-- User complaint: "petty crimes should let u become a smuggler"
+		-- CRITICAL FIX #1: Now uses grantCareerFlag for proper alias support!
 		-- ═══════════════════════════════════════════════════════════════════════════
 		if crime.grantsFlags then
+			print(string.format("[CRIME] 🔫 Granting %d criminal career flags for %s", #crime.grantsFlags, crime.name or crimeId))
 			for _, flagName in ipairs(crime.grantsFlags) do
-				state.Flags[flagName] = true
+				grantCareerFlag(state, flagName, "crime_success:" .. (crime.name or crimeId))
 			end
 		end
-		-- Always set these on successful crime
-		state.Flags.criminal_record = true
-		state.Flags.crime_experience = true
-		state.Flags.criminal_background = true
-		state.Flags.criminal_experience = (state.Flags.criminal_experience or 0) + 1
-		if (state.Flags.criminal_experience or 0) >= 3 then
-			state.Flags.experienced_criminal = true
+		-- Always set these on successful crime (use grantCareerFlag for criminal career path)
+		grantCareerFlag(state, "criminal_record", "crime_success:" .. (crime.name or crimeId))
+		grantCareerFlag(state, "crime_experience", "crime_success:" .. (crime.name or crimeId))
+		grantCareerFlag(state, "criminal_background", "crime_success:" .. (crime.name or crimeId))
+		-- Track experience count for progression
+		state.Flags.criminal_experience_count = (state.Flags.criminal_experience_count or 0) + 1
+		if (state.Flags.criminal_experience_count or 0) >= 3 then
+			grantCareerFlag(state, "experienced_criminal", "crime_experience_3+")
 		end
 		
 		local crimeName = crime.name or crimeId
@@ -19195,6 +20624,38 @@ function LifeBackend:handlePrisonAction(player, actionId)
 
 	state.Flags = state.Flags or {}
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX E: OPTIMISTIC LOCK for prison actions to prevent spam!
+	-- Users can spam by: double-clicking, UI reopen, rejoining, multiple remotes
+	-- The fix: SET the cooldown flag FIRST (before any other checks or actions)
+	-- This ensures even rapid-fire requests see "already used" state
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentAge = state.Age or 0
+	
+	-- OPTIMISTIC LOCK: Check AND set cooldown atomically (before any other processing)
+	if action.cooldownFlag then
+		local lastUsedAge = state.Flags[action.cooldownFlag]
+		
+		-- For onePerYear actions: block if same age
+		if action.onePerYear then
+			if lastUsedAge and lastUsedAge == currentAge then
+				return { success = false, message = "You can only do this once per year. Wait until next year." }
+			end
+			-- SET IMMEDIATELY to prevent race condition
+			state.Flags[action.cooldownFlag] = currentAge
+		end
+		
+		-- For multi-year cooldown actions: block if within cooldown period
+		if action.cooldown then
+			if lastUsedAge and (currentAge - lastUsedAge) < action.cooldown then
+				local yearsLeft = action.cooldown - (currentAge - lastUsedAge)
+				return { success = false, message = string.format("You must wait %.1f more year(s) before doing this again.", yearsLeft) }
+			end
+			-- SET IMMEDIATELY to prevent race condition
+			state.Flags[action.cooldownFlag] = currentAge
+		end
+	end
+
 	if action.moneyCost and (state.Money or 0) < action.moneyCost then
 		return { success = false, message = "You can't afford that legal help." }
 	end
@@ -19211,6 +20672,11 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		state.JailYearsLeft = math.max(0, (state.JailYearsLeft or 0) - action.jailReduction)
 	end
 
+	-- Track good behavior for parole eligibility
+	if action.incrementsGoodBehavior then
+		state.Flags.good_behavior_count = (state.Flags.good_behavior_count or 0) + 1
+	end
+
 	-- CRITICAL FIX: Support for jailIncrease (for failed escape attempts)
 	-- NOTE: Client handles showing the popup, so we DON'T send showPopup here
 	-- to avoid DOUBLE POPUP bug
@@ -19225,9 +20691,203 @@ function LifeBackend:handlePrisonAction(player, actionId)
 	if action.risk and RANDOM:NextInteger(1, 100) <= action.risk then
 		local message = "Guards caught you. Your sentence increased."
 		state.JailYearsLeft = (state.JailYearsLeft or 0) + 1
+		
+		-- MINOR FIX: Update original_sentence when years are added
+		state.Flags.original_sentence = (state.Flags.original_sentence or state.JailYearsLeft) + 1
+		-- MINOR FIX: Reset good behavior - you just got caught!
+		state.Flags.good_behavior_count = 0
+		
+		-- CRITICAL FIX: Increment prison incidents count for parole calculations
+		state.Flags.prison_incidents = (state.Flags.prison_incidents or 0) + 1
+		state.Flags.prison_incident = true -- Also set boolean flag
 		self:applyStatChanges(state, { Happiness = -5 })
 		self:pushState(player, message)
 		return { success = false, message = message }
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Bail system - pay to get out pending trial
+	-- User review: "Add so u can bail out and go on parole or sum"
+	-- Bail lets you out temporarily while awaiting trial, but you may have to return
+	-- CRITICAL FIX: User bug - "got bail then got guilty then was allowed bail again"
+	-- Bail is ONLY for awaiting trial, NOT for serving a sentence after conviction!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if action.isBailAction then
+		-- CRITICAL FIX: Cannot bail out if already convicted and serving sentence!
+		-- User complained: after guilty verdict, they could post bail again - this is wrong
+		if state.Flags.convicted_this_case or state.Flags.serving_sentence then
+			return { 
+				success = false, 
+				message = "❌ Bail not available. You've already been convicted and are serving your sentence. Bail is only for those AWAITING trial." 
+			}
+		end
+		
+		-- CRITICAL FIX: Cannot bail out if already been convicted before for this case
+		if state.Flags.has_been_convicted and not state.Flags.new_charges then
+			return { 
+				success = false, 
+				message = "❌ Bail not available. You're serving a sentence, not awaiting trial. Consider applying for parole instead." 
+			}
+		end
+		
+		-- Get current sentence info
+		local currentSentence = state.JailYearsLeft or 0
+		if currentSentence <= 0 then
+			return { success = false, message = "You're about to be released anyway. No need for bail." }
+		end
+		
+		-- Save original sentence if not already saved
+		if not state.Flags.original_sentence then
+			state.Flags.original_sentence = currentSentence
+		end
+		
+		-- Calculate bail amount based on sentence (more serious = higher bail)
+		local bailAmount = math.floor(currentSentence * 25000) -- $25K per year of sentence
+		bailAmount = math.max(5000, math.min(500000, bailAmount)) -- Min $5K, Max $500K
+		
+		-- MINOR FIX: Expanded violent crime check for bail denial
+		-- More crimes should deny bail - murder, kidnapping, attempted murder, etc.
+		local noBailCrimes = {
+			murder_charge = true,
+			attempted_murder = true,
+			kidnapping = true,
+			kidnapper = true,
+			ransom = true,
+			arson = true,
+			terrorist = true,
+			treason = true,
+			war_crimes = true,
+			serial_killer = true,
+			mass_murderer = true,
+			human_trafficking = true,
+		}
+		
+		for flag, _ in pairs(noBailCrimes) do
+			if state.Flags[flag] then
+				return { success = false, message = "Bail denied. This charge is not eligible for bail due to its severity." }
+			end
+		end
+		
+		-- Violent criminals with long sentences still denied
+		if state.Flags.violent_criminal and currentSentence > 10 then
+			return { success = false, message = "Bail denied. Serious violent crimes are not eligible for bail." }
+		end
+		
+		-- Check if already out on bail
+		if state.Flags.on_bail then
+			return { success = false, message = "You're already out on bail! Don't skip your court date." }
+		end
+		
+		-- Check if already violated bail before
+		if state.Flags.bail_revoked then
+			return { success = false, message = "Bail denied. You've had your bail revoked before." }
+		end
+		
+		-- Check if can afford
+		if (state.Money or 0) < bailAmount then
+			return { 
+				success = false, 
+				message = string.format("You can't afford bail. The judge set bail at %s.", formatMoney(bailAmount)) 
+			}
+		end
+		
+		-- Pay bail and release
+		self:addMoney(state, -bailAmount)
+		state.InJail = false
+		state.JailYearsLeft = 0
+		state.Flags.in_prison = nil
+		state.Flags.incarcerated = nil
+		state.Flags.on_bail = true
+		state.Flags.bail_amount_paid = bailAmount
+		state.Flags.awaiting_trial = true
+		state.Flags.bail_court_date_age = (state.Age or 0) + 1 -- Trial in about a year
+		-- Keep original_sentence for if they have to return
+		
+		-- CRITICAL FIX: Clearer message about bail status
+		-- User was confused - thought "Guilty Verdict" came after posting bail
+		-- Need to make it VERY clear this is TEMPORARY freedom until the trial
+		local message = string.format("⚖️ TEMPORARILY RELEASED ON BAIL\n\nYou posted %s bail and are FREE until your trial.\n\n⚠️ WARNING: You must appear in court next year. The judge will determine if you're guilty or not guilty.\n\nIf found GUILTY → you return to prison to serve your full sentence.\nIf found NOT GUILTY → charges dropped and bail refunded!", formatMoney(bailAmount))
+		self:pushState(player, message)
+		return { success = true, message = message, bailAmount = bailAmount }
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Parole system - early release for good behavior
+	-- Properly calculates remaining sentence BEFORE clearing jail state
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if action.isParoleAction then
+		-- Get the original sentence (saved when first jailed)
+		local originalSentence = state.Flags.original_sentence or 0
+		local remainingYears = state.JailYearsLeft or 0
+		
+		-- CRITICAL FIX: If we don't have original sentence, estimate it
+		-- But ensure we never have 0 original sentence (minimum 1 year)
+		if originalSentence <= 0 then
+			if remainingYears > 0 then
+				originalSentence = remainingYears * 2 -- Assume they're halfway if no record
+			else
+				-- Edge case: both are 0, set minimum sentence
+				originalSentence = 1
+				remainingYears = 0.5
+			end
+		end
+		
+		local servedTime = originalSentence - remainingYears
+		local percentServed = originalSentence > 0 and (servedTime / originalSentence) or 0
+		
+		-- Must serve at least 50% of sentence for parole eligibility
+		local requiredPercent = action.requiresServedPercent or 0.5
+		if percentServed < requiredPercent then
+			local yearsNeeded = math.ceil(originalSentence * requiredPercent)
+			local yearsToGo = yearsNeeded - servedTime
+			return { 
+				success = false, 
+				message = string.format("Parole denied. You've only served %.0f%% of your sentence. You need to serve at least %.0f%% (%.1f more years).", 
+					percentServed * 100, requiredPercent * 100, math.max(0.5, yearsToGo))
+			}
+		end
+		
+		-- Check behavior record
+		local goodBehaviorCount = state.Flags.good_behavior_count or 0
+		local badBehaviorCount = state.Flags.prison_incidents or 0
+		
+		-- Roll for parole approval (better behavior = better chances)
+		local baseChance = 30 -- 30% base
+		local behaviorBonus = goodBehaviorCount * 15 -- +15% per good behavior action
+		local behaviorPenalty = badBehaviorCount * 25 -- -25% per incident
+		local paroleChance = math.max(5, math.min(85, baseChance + behaviorBonus - behaviorPenalty))
+		
+		local roll = RANDOM:NextInteger(1, 100)
+		if roll > paroleChance then
+			return { 
+				success = false, 
+				message = string.format("The parole board reviewed your case and denied your request. (Had %d%% approval chance based on your behavior record)", paroleChance) 
+			}
+		end
+		
+		-- Calculate parole period BEFORE clearing jail state
+		local paroleYears = math.max(1, math.ceil(remainingYears * 1.5))
+		
+		-- Parole granted - release from jail
+		state.InJail = false
+		state.JailYearsLeft = 0
+		state.Flags.in_prison = nil
+		state.Flags.incarcerated = nil
+		state.Flags.on_parole = true
+		state.Flags.parole_years_remaining = paroleYears
+		state.Flags.parole_start_age = state.Age or 0
+		state.Flags.must_report_to_parole_officer = true
+		state.Flags.criminal_record = true
+		state.Flags.did_prison_time = true
+		
+		-- Clear the original sentence tracking
+		state.Flags.original_sentence = nil
+		state.Flags.good_behavior_count = nil
+		state.Flags.prison_incidents = nil
+		
+		local message = string.format("🎉 PAROLE GRANTED! You're free but must report to your parole officer for the next %d years. Any violation will send you back to prison!", paroleYears)
+		self:pushState(player, message)
+		return { success = true, message = message, paroleYears = paroleYears }
 	end
 
 	if actionId == "prison_escape" then
@@ -19466,9 +21126,10 @@ function LifeBackend:getJobEligibility(player)
 		-- CRITICAL FIX #339: Check experience/flag requirements
 		-- This is the key fix - jobs requiring experience will be locked!
 		if job.requiresFlags then
+			-- CRITICAL FIX #2: Use hasCareerFlag with alias support!
 			local hasAnyRequiredFlag = false
 			for _, flagName in ipairs(job.requiresFlags) do
-				if state.Flags[flagName] then
+				if hasCareerFlag(state, flagName) then
 					hasAnyRequiredFlag = true
 					break
 				end
@@ -19834,19 +21495,62 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		end
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #5: RUN CAREER REPAIR BEFORE CHECKING REQUIREMENTS
+	-- This auto-fixes missing flags that should logically exist
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	repairCareerFlags(state, "job_application:" .. (job.name or job.id or "unknown"))
+	
+	-- CRITICAL FIX #4 & #8: Log detailed career verification BEFORE checking
+	verifyCareerRequirements(state, job)
+	
 	-- CRITICAL FIX: Check requiresFlags (for specialized jobs like hacking that need prior experience)
+	-- For entry-level jobs: ANY flag works (OR logic) - gives multiple paths to qualify
+	-- For advanced jobs (difficulty >= 6): ALL flags required (AND logic) - proper career progression
+	-- CRITICAL FIX #2: Now uses hasCareerFlag which supports aliases!
 	if job.requiresFlags then
 		state.Flags = state.Flags or {}
+		local useAndLogic = (job.difficulty or 1) >= 6 -- Advanced jobs need ALL flags
 		local hasRequiredExperience = false
+		local missingFlags = {}
 		local requiredFlagNames = {}
+		local hasFlags = {}
 		
-		for _, flagName in ipairs(job.requiresFlags) do
-			table.insert(requiredFlagNames, flagName)
-			if state.Flags[flagName] then
-				hasRequiredExperience = true
-				break -- Only need ONE of the flags
+		-- CRITICAL FIX #8: Debug logging for career checks
+		print(string.format("[JOB APPLICATION] Checking requirements for %s (difficulty: %d, logic: %s)",
+			job.name or job.id or "unknown", job.difficulty or 1, useAndLogic and "AND" or "OR"))
+		
+		if useAndLogic then
+			-- AND logic: Must have ALL required flags
+			hasRequiredExperience = true -- Assume true, then check each
+			for _, flagName in ipairs(job.requiresFlags) do
+				table.insert(requiredFlagNames, flagName)
+				-- CRITICAL FIX #2: Use hasCareerFlag with alias support!
+				if hasCareerFlag(state, flagName) then
+					table.insert(hasFlags, flagName)
+				else
+					hasRequiredExperience = false
+					table.insert(missingFlags, flagName)
+				end
+			end
+		else
+			-- OR logic: Need at least ONE of the flags (multiple paths to qualify)
+			for _, flagName in ipairs(job.requiresFlags) do
+				table.insert(requiredFlagNames, flagName)
+				-- CRITICAL FIX #2: Use hasCareerFlag with alias support!
+				if hasCareerFlag(state, flagName) then
+					hasRequiredExperience = true
+					table.insert(hasFlags, flagName)
+					break -- Only need ONE of the flags
+				end
 			end
 		end
+		
+		-- CRITICAL FIX #8: Log the check results
+		print(string.format("[JOB APPLICATION]   Has: %s | Missing: %s | Result: %s",
+			#hasFlags > 0 and table.concat(hasFlags, ", ") or "(none)",
+			#missingFlags > 0 and table.concat(missingFlags, ", ") or "(none)",
+			hasRequiredExperience and "PASSED" or "FAILED"))
 		
 		if not hasRequiredExperience then
 			-- CRITICAL FIX #335: Provide helpful messages about what experience is needed for ALL career paths
@@ -20019,11 +21723,28 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 				national_politics = "national politics experience (serve at national level)",
 			}
 			
-			local helpText = experienceMessages[requiredFlagNames[1]] or "specialized experience in this field"
-			return { 
-				success = false, 
-				message = string.format("This job requires %s. You don't have the necessary background.", helpText)
-			}
+			-- CRITICAL FIX: Better error messages for AND vs OR logic
+			local helpText
+			if useAndLogic and #missingFlags > 0 then
+				-- AND logic: Show what's missing specifically
+				local missingTexts = {}
+				for _, flagName in ipairs(missingFlags) do
+					local text = experienceMessages[flagName] or flagName:gsub("_", " ")
+					table.insert(missingTexts, text)
+				end
+				helpText = table.concat(missingTexts, ", AND ")
+				return { 
+					success = false, 
+					message = string.format("This senior position requires ALL of: %s. You're missing some qualifications.", helpText)
+				}
+			else
+				-- OR logic: Show first requirement as example
+				helpText = experienceMessages[requiredFlagNames[1]] or "specialized experience in this field"
+				return { 
+					success = false, 
+					message = string.format("This job requires %s. You don't have the necessary background.", helpText)
+				}
+			end
 		end
 	end
 	
@@ -20453,11 +22174,13 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		state.Flags.pension_amount = nil
 	end
 	
-	-- CRITICAL FIX: Grant experience flags from job (for career progression)
+	-- CRITICAL FIX #1 & #7: Grant experience flags from job using ATOMIC flag granting
+	-- Uses grantCareerFlag which sets aliases and logs for debugging
 	-- Some jobs grant flags that unlock higher-tier jobs
 	if job.grantsFlags then
+		print(string.format("[JOB HIRE] 🎉 Granting %d career flags for %s", #job.grantsFlags, job.name or job.id))
 		for _, flagName in ipairs(job.grantsFlags) do
-			state.Flags[flagName] = true
+			grantCareerFlag(state, flagName, "job_hire:" .. (job.name or job.id))
 		end
 	end
 	
@@ -21077,6 +22800,32 @@ function LifeBackend:applyJobOffer(state, job, player)
 		state.Career.track = job.category
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #1 & #7: Grant experience flags from job (was MISSING from applyJobOffer!)
+	-- This was a bug - jobs applied through interview weren't granting flags
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if job.grantsFlags then
+		print(string.format("[JOB OFFER] 🎉 Granting %d career flags for %s (via interview)", #job.grantsFlags, job.name or job.id))
+		for _, flagName in ipairs(job.grantsFlags) do
+			grantCareerFlag(state, flagName, "job_offer_interview:" .. (job.name or job.id))
+		end
+	end
+	
+	-- Category-specific flags
+	local jobCategory = (job.category or ""):lower()
+	if jobCategory == "medical" then
+		state.Flags.medical_experience = true
+		state.Flags.healthcare_worker = true
+	elseif jobCategory == "law" then
+		state.Flags.legal_experience = true
+	elseif jobCategory == "tech" then
+		state.Flags.tech_experience = true
+	elseif jobCategory == "entertainment" then
+		state.Flags.entertainment_experience = true
+		state.Flags.fame_career = true
+		state.Flags.pursuing_fame = true
+	end
+	
 	-- Happiness boost from getting hired
 	if state.ModifyStat then
 		state:ModifyStat("Happiness", 10)
@@ -21407,11 +23156,12 @@ function LifeBackend:handlePromotion(player)
 							-- Players MUST have the required flags to be promoted.
 							-- This prevents unrealistic promotions (e.g., casual_gamer -> pro_gamer
 							-- without competitive gaming experience)
+							-- CRITICAL FIX #2: Now uses hasCareerFlag with alias support!
 							-- ═══════════════════════════════════════════════════════════════════
 							if meetsReqs and nextJob.requiresFlags then
 								local hasAnyFlag = false
 								for _, reqFlag in ipairs(nextJob.requiresFlags) do
-									if state.Flags[reqFlag] then
+									if hasCareerFlag(state, reqFlag) then
 										hasAnyFlag = true
 										break
 									end
@@ -21459,10 +23209,12 @@ function LifeBackend:handlePromotion(player)
 								info.yearsAtJob = 0 -- Reset years at job for new position
 								info.raises = 0 -- Reset raises for new position
 								
-								-- Grant flags from the new job
+								-- CRITICAL FIX #1 & #7: Grant flags from the new job using grantCareerFlag
+								-- This ensures aliases are set and proper logging occurs
 								if nextJob.grantsFlags then
+									print(string.format("[PROMOTION] 🎉 Granting %d career flags for %s", #nextJob.grantsFlags, nextJob.name or nextJob.id))
 									for _, flagToGrant in ipairs(nextJob.grantsFlags) do
-										state.Flags[flagToGrant] = true
+										grantCareerFlag(state, flagToGrant, "promotion:" .. (nextJob.name or nextJob.id))
 									end
 								end
 							end
@@ -21671,6 +23423,121 @@ function LifeBackend:enrollEducation(player, programId, options)
 		return { success = false, message = string.format("You must be at least %d years old to enroll in %s.", minAge, tostring(program.name or "this program")) }
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MEGA FIX: PREVENT RE-ENROLLING IN COMPLETED OR LOWER EDUCATION!
+	-- User complaint: "I HAVE A BACHELOR DEGREE AND CAN APPLY TO COMMUNITY COLLEGE AGAIN"
+	-- You shouldn't be able to:
+	--   1. Re-enroll in a program you already completed
+	--   2. Enroll in a LOWER level program than what you have
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local programRank = EducationRanks[programId] or 0
+	local playerHighestRank = 0
+	
+	-- Check state.Education (current/highest education level)
+	if state.Education then
+		playerHighestRank = EducationRanks[state.Education] or 0
+	end
+	
+	-- Check completed degrees for the highest rank
+	if state.DegreesEarned and type(state.DegreesEarned) == "table" then
+		for _, degreeInfo in ipairs(state.DegreesEarned) do
+			local degreeLevel = degreeInfo.level
+			if degreeLevel then
+				local degreeRank = EducationRanks[degreeLevel] or 0
+				if degreeRank > playerHighestRank then
+					playerHighestRank = degreeRank
+				end
+			end
+		end
+	end
+	
+	-- Check flags for completed education
+	local flags = state.Flags or {}
+	if flags.has_phd or flags.doctorate then
+		playerHighestRank = math.max(playerHighestRank, 6)
+	elseif flags.law_degree or flags.medical_degree then
+		playerHighestRank = math.max(playerHighestRank, 5)
+	elseif flags.masters_degree or flags.has_mba or flags.has_masters then
+		playerHighestRank = math.max(playerHighestRank, 4)
+	elseif flags.has_bachelors or flags.college_graduate then
+		playerHighestRank = math.max(playerHighestRank, 3)
+	elseif flags.has_associates or flags.trade_certified or flags.bootcamp_graduate then
+		playerHighestRank = math.max(playerHighestRank, 2)
+	elseif flags.graduated_high_school or flags.high_school_graduate then
+		playerHighestRank = math.max(playerHighestRank, 1)
+	end
+	
+	-- Check EducationData.CompletedLevel for the most recently completed degree
+	if state.EducationData and state.EducationData.CompletedLevel then
+		local completedRank = EducationRanks[state.EducationData.CompletedLevel] or 0
+		if completedRank > playerHighestRank then
+			playerHighestRank = completedRank
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- BLOCK: Trying to enroll in SAME or LOWER level education
+	-- Exception: Graduate programs (master, law, medical, phd, business) are always allowed
+	-- if you meet their prerequisites, even if you have another at the same "rank"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isGraduateProgram = (programId == "master" or programId == "law" or programId == "medical" or programId == "phd" or programId == "business")
+	
+	-- Check if they already completed THIS EXACT program
+	local alreadyCompletedThisProgram = false
+	if state.DegreesEarned and type(state.DegreesEarned) == "table" then
+		for _, degreeInfo in ipairs(state.DegreesEarned) do
+			if degreeInfo.level == programId then
+				alreadyCompletedThisProgram = true
+				break
+			end
+		end
+	end
+	
+	-- Also check specific flags for this program
+	if programId == "community" and flags.has_associates then
+		alreadyCompletedThisProgram = true
+	elseif programId == "bachelor" and flags.has_bachelors then
+		alreadyCompletedThisProgram = true
+	elseif programId == "trade" and flags.trade_certified then
+		alreadyCompletedThisProgram = true
+	elseif programId == "bootcamp" and flags.bootcamp_graduate then
+		alreadyCompletedThisProgram = true
+	elseif programId == "master" and flags.has_masters then
+		alreadyCompletedThisProgram = true
+	elseif programId == "business" and flags.has_mba then
+		alreadyCompletedThisProgram = true
+	elseif programId == "law" and flags.law_degree then
+		alreadyCompletedThisProgram = true
+	elseif programId == "medical" and flags.medical_degree then
+		alreadyCompletedThisProgram = true
+	elseif programId == "phd" and flags.has_phd then
+		alreadyCompletedThisProgram = true
+	end
+	
+	if alreadyCompletedThisProgram then
+		return { 
+			success = false, 
+			message = string.format("You already have a %s! You can't get the same degree twice.", program.degree or program.name)
+		}
+	end
+	
+	-- For non-graduate programs, block if player has HIGHER education
+	if not isGraduateProgram and programRank > 0 and playerHighestRank >= programRank then
+		-- They're trying to go BACKWARDS in education
+		local playerDegree = "degree"
+		if playerHighestRank >= 6 then playerDegree = "Doctorate"
+		elseif playerHighestRank >= 5 then playerDegree = "Professional Degree (Law/Medical)"
+		elseif playerHighestRank >= 4 then playerDegree = "Master's Degree"
+		elseif playerHighestRank >= 3 then playerDegree = "Bachelor's Degree"
+		elseif playerHighestRank >= 2 then playerDegree = "Associate's/Trade Certification"
+		end
+		
+		return { 
+			success = false, 
+			message = string.format("You already have a %s! You can't enroll in a lower-level program.", playerDegree)
+		}
+	end
+
 	if not self:meetsEducationRequirement(state, program.requirement) then
 		-- MINOR FIX: More helpful error message with specific requirement
 		local requiredText = program.requirement or "a prerequisite degree"
@@ -21715,6 +23582,9 @@ function LifeBackend:enrollEducation(player, programId, options)
 		Debt = totalDebt,
 		LoanAmount = loanNeeded,
 		Description = program.description,  -- Store description for UI
+		-- EDUCATION FIX #4: Track enrollment age for stuck detection
+		EnrollmentAge = state.Age or 18,
+		ExpectedGraduationAge = (state.Age or 18) + (program.duration or 4),
 	}
 	state.Career = state.Career or {}
 	state.Career.education = programId
@@ -21730,10 +23600,12 @@ function LifeBackend:enrollEducation(player, programId, options)
 		state.Flags.student_loan_amount = (state.Flags.student_loan_amount or 0) + loanNeeded
 	end
 	
-	-- Apply program-specific flags
+	-- CRITICAL FIX #1: Apply program-specific flags using grantCareerFlag
+	-- Education flags like "medical_student" are used for career requirements
 	if program.grantsFlags then
+		print(string.format("[EDUCATION ENROLL] 📚 Granting %d flags for %s", #program.grantsFlags, program.name or programId))
 		for _, flag in ipairs(program.grantsFlags) do
-			state.Flags[flag] = true
+			grantCareerFlag(state, flag, "education_enroll:" .. (program.name or programId))
 		end
 	end
 	
@@ -22589,34 +24461,35 @@ function LifeBackend:createBasicRelationship(state, relType)
 	-- The issue was random 50/50 gender instead of considering player's gender!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local gender
+	-- CRITICAL FIX: Use RANDOM:NextNumber for consistency with rest of codebase
 	if relType == "romance" or relType == "partner" then
 		-- Romance: opposite gender by default, ~15% same-gender
 		local playerGender = state.Gender or "Male"
 		if playerGender == "Female" or playerGender == "female" then
 			gender = "male" -- Female player gets male partner by default
-			if math.random() < 0.15 then
+			if RANDOM:NextNumber() < 0.15 then
 				gender = "female" -- Same-gender
 			end
 		else
 			gender = "female" -- Male player gets female partner by default
-			if math.random() < 0.15 then
+			if RANDOM:NextNumber() < 0.15 then
 				gender = "male" -- Same-gender
 			end
 		end
 	else
 		-- Friends/enemies: random gender
-		gender = (math.random() > 0.5) and "male" or "female"
+		gender = (RANDOM:NextNumber() > 0.5) and "male" or "female"
 	end
 	
 	local firstName
 	if gender == "male" then
-		firstName = maleFirstNames[math.random(#maleFirstNames)]
+		firstName = maleFirstNames[RANDOM:NextInteger(1, #maleFirstNames)]
 	elseif gender == "female" then
-		firstName = femaleFirstNames[math.random(#femaleFirstNames)]
+		firstName = femaleFirstNames[RANDOM:NextInteger(1, #femaleFirstNames)]
 	else
-		firstName = neutralFirstNames[math.random(#neutralFirstNames)]
+		firstName = neutralFirstNames[RANDOM:NextInteger(1, #neutralFirstNames)]
 	end
-	local randomName = firstName .. " " .. lastNames[math.random(#lastNames)]
+	local randomName = firstName .. " " .. lastNames[RANDOM:NextInteger(1, #lastNames)]
 
 	-- CRITICAL FIX: Better age range for romantic partners (especially when old!)
 	-- User complaint: "ROMANCE DOSENT WORK SOMETIMES LIKE WHEN OLD"
@@ -22630,9 +24503,9 @@ function LifeBackend:createBasicRelationship(state, relType)
 		partnerAgeMax = 30
 	end
 	
-	local partnerAge = math.random(partnerAgeMin, partnerAgeMax)
+	local partnerAge = RANDOM:NextInteger(partnerAgeMin, partnerAgeMax)
 
-	local newId = string.format("%s_%s_%d", relType, os.time(), math.random(1000, 9999))
+	local newId = string.format("%s_%s_%d", relType, os.time(), RANDOM:NextInteger(1000, 9999))
 	local relationship = {
 		id = newId,
 		name = randomName,
@@ -22823,7 +24696,8 @@ local InteractionEffects = {
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
-					relationship.relationship = math.max(-100, (relationship.relationship or 50) + outcome.delta)
+					-- CRITICAL FIX: Clamp to 0 minimum (not -100) for proper UI display
+					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
 				end
 				return outcome.text
 			end,
@@ -22877,7 +24751,8 @@ local InteractionEffects = {
 				state.Money = (state.Money or 0) + actualAmount
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
-					relationship.relationship = math.min(100, math.max(-100, (relationship.relationship or 50) + outcome.delta))
+					-- CRITICAL FIX: Clamp to 0-100, not -100-100
+					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
 				end
 				return outcome.text
 			end,
@@ -22970,14 +24845,50 @@ local InteractionEffects = {
 				
 				state.Flags = state.Flags or {}
 				
+				-- CRITICAL FIX: Check for parole/bail violations on murder attempts!
+				if state.Flags.on_parole then
+					state.Flags.committed_crime_on_parole = true
+				end
+				if state.Flags.on_bail then
+					state.Flags.bail_violations = (state.Flags.bail_violations or 0) + 1
+					state.Flags.bail_revoked = true -- Murder = automatic bail revocation
+				end
+				
 				if isCaught then
-					-- GOT CAUGHT!
+					-- GOT CAUGHT FOR FAMILY MURDER!
+					local sentenceYears = RANDOM:NextInteger(25, 50)
+					
 					state.Flags.committed_crime = true
 					state.Flags.caught_for_crime = true
 					state.Flags.in_prison = true
 					state.Flags.incarcerated = true
-					state.Flags.awaiting_trial = true
-					state.PrisonSentence = RANDOM:NextInteger(25, 50)
+					state.Flags.murder_charge = true
+					state.Flags.violent_criminal = true
+					state.Flags.criminal_record = true
+					state.PrisonSentence = sentenceYears
+					
+					-- Actually put the player in jail
+					state.InJail = true
+					state.JailYearsLeft = sentenceYears
+					-- Track for parole (though murder rarely gets parole)
+					state.Flags.original_sentence = sentenceYears
+					state.Flags.good_behavior_count = 0
+					state.Flags.prison_incidents = 0
+					
+					-- Clear parole/bail status since going back to prison
+					state.Flags.on_parole = nil
+					state.Flags.parole_years_remaining = nil
+					state.Flags.on_bail = nil
+					state.Flags.awaiting_trial = nil
+					
+					-- Clear employment (can't work from prison)
+					if state.CurrentJob then
+						state.CareerInfo = state.CareerInfo or {}
+						state.CareerInfo.lastJobBeforeJail = state.CurrentJob
+						state.CurrentJob = nil
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
+					end
 					
 					if state.ModifyStat then
 						state:ModifyStat("Happiness", -50)
@@ -22991,7 +24902,7 @@ local InteractionEffects = {
 						"⚖️ CAUGHT! A witness came forward. Life in prison awaits...",
 					}
 					
-					return caughtMessages[RANDOM:NextInteger(1, #caughtMessages)] .. "\n\n💀 " .. targetName .. " is gone via " .. method.name .. ".\n\n⛓️ Sentence: " .. state.PrisonSentence .. " years!"
+					return caughtMessages[RANDOM:NextInteger(1, #caughtMessages)] .. "\n\n💀 " .. targetName .. " is gone via " .. method.name .. ".\n\n⛓️ Sentence: " .. sentenceYears .. " years!"
 				else
 					-- SUCCESS
 					state.Flags.has_dark_secret = true
@@ -23497,7 +25408,8 @@ local InteractionEffects = {
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
-					relationship.relationship = clamp((relationship.relationship or 50) + outcome.delta, -100, 100)
+					-- CRITICAL FIX: Clamp to 0-100, not -100-100. Negative relationships show as 0% in UI
+					relationship.relationship = clamp((relationship.relationship or 50) + outcome.delta, 0, 100)
 				end
 				return outcome.text
 			end,
@@ -23550,7 +25462,8 @@ local InteractionEffects = {
 				if outcome.health and state.ModifyStat then state:ModifyStat("Health", outcome.health) end
 				if outcome.smarts and state.ModifyStat then state:ModifyStat("Smarts", outcome.smarts) end
 				if relationship and outcome.delta then 
-					relationship.relationship = clamp((relationship.relationship or 50) + outcome.delta, -100, 100)
+					-- CRITICAL FIX: Clamp to 0-100, not -100-100. Negative relationships show as 0% in UI
+					relationship.relationship = clamp((relationship.relationship or 50) + outcome.delta, 0, 100)
 				end
 				return outcome.text
 			end,
@@ -23600,14 +25513,50 @@ local InteractionEffects = {
 				
 				state.Flags = state.Flags or {}
 				
+				-- CRITICAL FIX: Check for parole/bail violations on murder attempts!
+				if state.Flags.on_parole then
+					state.Flags.committed_crime_on_parole = true
+				end
+				if state.Flags.on_bail then
+					state.Flags.bail_violations = (state.Flags.bail_violations or 0) + 1
+					state.Flags.bail_revoked = true -- Murder = automatic bail revocation
+				end
+				
 				if isCaught then
-					-- GOT CAUGHT!
+					-- GOT CAUGHT FOR PARTNER MURDER!
+					local sentenceYears = RANDOM:NextInteger(25, 50)
+					
 					state.Flags.committed_crime = true
 					state.Flags.caught_for_crime = true
 					state.Flags.in_prison = true
 					state.Flags.incarcerated = true
-					state.Flags.awaiting_trial = true
-					state.PrisonSentence = RANDOM:NextInteger(25, 50)
+					state.Flags.murder_charge = true
+					state.Flags.violent_criminal = true
+					state.Flags.criminal_record = true
+					state.PrisonSentence = sentenceYears
+					
+					-- Actually put the player in jail
+					state.InJail = true
+					state.JailYearsLeft = sentenceYears
+					-- Track for parole (though murder rarely gets parole)
+					state.Flags.original_sentence = sentenceYears
+					state.Flags.good_behavior_count = 0
+					state.Flags.prison_incidents = 0
+					
+					-- Clear parole/bail status since going back to prison
+					state.Flags.on_parole = nil
+					state.Flags.parole_years_remaining = nil
+					state.Flags.on_bail = nil
+					state.Flags.awaiting_trial = nil
+					
+					-- Clear employment
+					if state.CurrentJob then
+						state.CareerInfo = state.CareerInfo or {}
+						state.CareerInfo.lastJobBeforeJail = state.CurrentJob
+						state.CurrentJob = nil
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
+					end
 					
 					if state.ModifyStat then
 						state:ModifyStat("Happiness", -50)
@@ -23621,7 +25570,7 @@ local InteractionEffects = {
 						"⚖️ CAUGHT! A neighbor saw you that night. It's over...",
 					}
 					
-					return caughtMessages[RANDOM:NextInteger(1, #caughtMessages)] .. "\n\n💀 " .. targetName .. " is gone via " .. method.name .. ".\n\n⛓️ Sentence: " .. state.PrisonSentence .. " years!"
+					return caughtMessages[RANDOM:NextInteger(1, #caughtMessages)] .. "\n\n💀 " .. targetName .. " is gone via " .. method.name .. ".\n\n⛓️ Sentence: " .. sentenceYears .. " years!"
 				else
 					-- SUCCESS
 					state.Flags.has_dark_secret = true
@@ -23938,7 +25887,8 @@ local InteractionEffects = {
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
-					relationship.relationship = math.max(-100, (relationship.relationship or 50) + outcome.delta)
+					-- CRITICAL FIX: Clamp to 0 minimum (not -100) for proper UI display
+					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
 				end
 				return outcome.text
 			end,
@@ -24143,7 +26093,8 @@ local InteractionEffects = {
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
-					relationship.relationship = math.max(-100, (relationship.relationship or 50) + outcome.delta)
+					-- CRITICAL FIX: Clamp to 0 minimum (not -100) for proper UI display
+					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
 				end
 				return outcome.text
 			end,
@@ -24193,7 +26144,8 @@ local InteractionEffects = {
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if outcome.health and state.ModifyStat then state:ModifyStat("Health", outcome.health) end
 				if relationship and outcome.delta then 
-					relationship.relationship = math.max(-100, (relationship.relationship or 50) + outcome.delta)
+					-- CRITICAL FIX: Clamp to 0 minimum (not -100) for proper UI display
+					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
 				end
 				return outcome.text
 			end,
@@ -24289,7 +26241,8 @@ local InteractionEffects = {
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
-					relationship.relationship = math.max(-100, (relationship.relationship or 50) + outcome.delta)
+					-- CRITICAL FIX: Clamp to 0 minimum (not -100) for proper UI display
+					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
 				end
 				return outcome.text
 			end,
@@ -24332,14 +26285,50 @@ local InteractionEffects = {
 				
 				state.Flags = state.Flags or {}
 				
+				-- CRITICAL FIX: Check for parole/bail violations on murder attempts!
+				if state.Flags.on_parole then
+					state.Flags.committed_crime_on_parole = true
+				end
+				if state.Flags.on_bail then
+					state.Flags.bail_violations = (state.Flags.bail_violations or 0) + 1
+					state.Flags.bail_revoked = true -- Murder = automatic bail revocation
+				end
+				
 				if isCaught then
-					-- GOT CAUGHT!
+					-- GOT CAUGHT FOR FRIEND MURDER!
+					local sentenceYears = RANDOM:NextInteger(25, 50)
+					
 					state.Flags.committed_crime = true
 					state.Flags.caught_for_crime = true
 					state.Flags.in_prison = true
 					state.Flags.incarcerated = true
-					state.Flags.awaiting_trial = true
-					state.PrisonSentence = RANDOM:NextInteger(25, 50) -- 25-50 years
+					state.Flags.murder_charge = true
+					state.Flags.violent_criminal = true
+					state.Flags.criminal_record = true
+					state.PrisonSentence = sentenceYears
+					
+					-- Actually put the player in jail
+					state.InJail = true
+					state.JailYearsLeft = sentenceYears
+					-- Track for parole (though murder rarely gets parole)
+					state.Flags.original_sentence = sentenceYears
+					
+					-- Clear parole/bail status since going back to prison
+					state.Flags.on_parole = nil
+					state.Flags.parole_years_remaining = nil
+					state.Flags.on_bail = nil
+					state.Flags.awaiting_trial = nil
+					state.Flags.good_behavior_count = 0
+					state.Flags.prison_incidents = 0
+					
+					-- Clear employment
+					if state.CurrentJob then
+						state.CareerInfo = state.CareerInfo or {}
+						state.CareerInfo.lastJobBeforeJail = state.CurrentJob
+						state.CurrentJob = nil
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
+					end
 					
 					if state.ModifyStat then
 						state:ModifyStat("Happiness", -40)
@@ -24353,7 +26342,7 @@ local InteractionEffects = {
 						"⚖️ CAUGHT! They found the evidence. Life in prison awaits...",
 					}
 					
-					return caughtMessages[RANDOM:NextInteger(1, #caughtMessages)] .. "\n\n💀 " .. targetName .. " is gone via " .. method.name .. ".\n\n⛓️ Sentence: " .. state.PrisonSentence .. " years!"
+					return caughtMessages[RANDOM:NextInteger(1, #caughtMessages)] .. "\n\n💀 " .. targetName .. " is gone via " .. method.name .. ".\n\n⛓️ Sentence: " .. sentenceYears .. " years!"
 				else
 					-- SUCCESS - They're gone
 					state.Flags.has_dark_secret = true
@@ -24568,7 +26557,8 @@ function LifeBackend:handlePetInteraction(player, petId, action)
 	
 	if action == "pet" then
 		-- Petting gives happiness!
-		local happinessGain = math.random(3, 8)
+		-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
+		local happinessGain = RANDOM:NextInteger(3, 8)
 		if state.ModifyStat then
 			state:ModifyStat("Happiness", happinessGain)
 		else
@@ -24585,7 +26575,7 @@ function LifeBackend:handlePetInteraction(player, petId, action)
 			petEmoji .. " " .. petName .. " is so happy! Best pet parent ever!",
 			petEmoji .. " You pet " .. petName .. "! They're so happy!",
 		}
-		local message = messages[math.random(1, #messages)]
+		local message = messages[RANDOM:NextInteger(1, #messages)]
 		
 		if state.AddFeed then
 			state:AddFeed(message)
@@ -24606,7 +26596,8 @@ function LifeBackend:handlePetInteraction(player, petId, action)
 		end
 		
 		state.Money = state.Money - cost
-		local happinessGain = math.random(2, 5)
+		-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
+		local happinessGain = RANDOM:NextInteger(2, 5)
 		if state.ModifyStat then
 			state:ModifyStat("Happiness", happinessGain)
 		end
@@ -24621,7 +26612,8 @@ function LifeBackend:handlePetInteraction(player, petId, action)
 		return { success = true, message = message }
 	elseif action == "play" then
 		-- Playing with pet - uses some health but gives more happiness
-		local happinessGain = math.random(5, 10)
+		-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
+		local happinessGain = RANDOM:NextInteger(5, 10)
 		local healthCost = 2
 		
 		if state.ModifyStat then
@@ -24740,14 +26732,55 @@ function LifeBackend:handleInteraction(player, payload)
 		},
 	}
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: If no targetId but interaction requires one (like hug), find a default
+	-- User review: "Hugging says no one to interact with"
+	-- This happens when targetId is nil - we should try to find a valid relationship
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if not targetId and not action.forceNewRelationship then
+		-- Try to find any relationship of this type to interact with
+		for relId, rel in pairs(state.Relationships) do
+			-- MINOR FIX: Skip dead, deceased, ex-partners, and estranged relationships
+			-- Bug: "Relationship auto-select picks dead person or ex"
+			if type(rel) == "table" and rel.alive ~= false and not rel.deceased and not rel.dead 
+			   and not rel.isEx and relId ~= "ex_partners" and not rel.estranged then
+				-- Match relationship type
+				local relTypeMatch = false
+				if relType == "family" and (rel.role == "mother" or rel.role == "father" or rel.role == "brother" or rel.role == "sister" or rel.role == "son" or rel.role == "daughter" or rel.role == "grandparent" or rel.type == "family") then
+					relTypeMatch = true
+				elseif relType == "romance" and (rel.role == "partner" or rel.role == "spouse" or rel.type == "romantic" or rel.type == "romance") then
+					relTypeMatch = true
+				elseif relType == "friend" and (rel.type == "friend" or rel.role == "friend") then
+					relTypeMatch = true
+				end
+				
+				if relTypeMatch then
+					targetId = relId
+					ensureOptions.relationshipOptions.id = relId
+					ensureOptions.relationshipOptions.name = rel.name
+					ensureOptions.relationshipOptions.role = rel.role
+					break
+				end
+			end
+		end
+	end
+
 	local relationship = self:ensureRelationship(state, relType, targetId, ensureOptions)
 	if not relationship then
-		return { success = false, message = "No one to interact with." }
+		-- More helpful error message
+		local relCount = 0
+		for _ in pairs(state.Relationships) do relCount = relCount + 1 end
+		if relCount == 0 then
+			return { success = false, message = "You don't have any relationships yet. Try meeting people first!" }
+		else
+			return { success = false, message = string.format("No %s to interact with. Try selecting someone first.", relType or "one") }
+		end
 	end
 
 	-- Apply relationship strength change
+	-- CRITICAL FIX: Clamp to 0-100, not -100-100. Negative relationships show as 0% in UI
 	if action.delta then
-		relationship.relationship = clamp((relationship.relationship or 50) + action.delta, -100, 100)
+		relationship.relationship = clamp((relationship.relationship or 50) + action.delta, 0, 100)
 	end
 
 	-- Stat changes
@@ -24770,6 +26803,20 @@ function LifeBackend:handleInteraction(player, payload)
 
 	-- Removal (breakup / ghost, etc.) – ONLY this relationship
 	if action.remove then
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX G: IDEMPOTENT BREAKUP/DIVORCE
+		-- Must be safe to call twice (e.g., during jail + death cleanup)
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		
+		-- Safety checks: skip if relationship is already gone/invalid
+		if not relationship or type(relationship) ~= "table" then
+			return { success = false, message = "Relationship no longer exists." }
+		end
+		if relationship.id and not state.Relationships[relationship.id] then
+			-- Already removed in a previous call
+			return { success = true, message = "Relationship already ended.", wasAlreadyEnded = true }
+		end
+		
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX (deep-19 & deep-20): DIVORCE MECHANICS
 		-- If married, divorce should split assets and calculate child support!
@@ -25057,10 +27104,11 @@ function LifeBackend:startStoryPath(player, pathId)
 			state.Flags.between_jobs = nil
 			state.Flags.unemployed = nil
 
-			-- Grant job flags (content_creator, social_media_presence, influencer)
+			-- CRITICAL FIX #1: Grant job flags using grantCareerFlag for proper aliases
 			if contentCreatorJob.grantsFlags then
+				print(string.format("[FAME PATH] 🎉 Granting %d career flags for %s", #contentCreatorJob.grantsFlags, contentCreatorJob.name or "content creator"))
 				for _, flagName in ipairs(contentCreatorJob.grantsFlags) do
-					state.Flags[flagName] = true
+					grantCareerFlag(state, flagName, "fame_path:" .. (contentCreatorJob.name or "content_creator"))
 				end
 			end
 
