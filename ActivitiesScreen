@@ -8419,21 +8419,15 @@ function ActivitiesScreen:showResult(success, message, emoji)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- CRITICAL FIX: Visual feedback when rate-limited
--- User feedback: "i dont like that grey thingy appearing saying wait a moment"
--- Now uses proper result card popup with X button like other results
+-- CRITICAL FIX: Silently ignore rate-limited clicks
+-- User feedback: "its weird theres like two wait things... we dont need two of those things only 1"
+-- Previously this showed a full result popup, which was annoying and redundant
+-- Now we just silently ignore the click - server will handle real rate limiting
 -- ═══════════════════════════════════════════════════════════════════════════════
 function ActivitiesScreen:showQuickToast(message, duration)
-	-- Use proper result card popup instead of grey toast
-	-- Create a simple item for display purposes
-	local rateLimitItem = {
-		id = "rate_limit",
-		name = "Hold On!",
-		emoji = "⏳",
-	}
-	
-	-- Show proper result card with X button
-	self:showActivityResult(false, message, rateLimitItem, "⏳")
+	-- Do nothing - just silently ignore the click
+	-- The server has its own rate limiting that will show a proper message if needed
+	-- This prevents the annoying double-popup issue
 end
 
 function ActivitiesScreen:show()
