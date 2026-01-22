@@ -19595,6 +19595,124 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		return { success = false, message = "Unknown activity." }
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: GLOBAL SPAM PREVENTION SYSTEM
+	-- User bug: "THERES STILL MANY EVENTS LIKE MICHEIF ETC U CAN SPAM?!??!?!?"
+	-- Prevents rapid-fire clicking exploits on ANY activity
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentTime = tick()
+	local playerId = player.UserId
+	
+	-- Initialize global rate limit tracking per player
+	self._activityRateLimits = self._activityRateLimits or {}
+	self._activityRateLimits[playerId] = self._activityRateLimits[playerId] or {
+		lastActivityTime = 0,
+		lastActivityId = nil,
+		activitiesThisYear = 0,
+		lastYearTracked = 0,
+		activityCountsThisYear = {}, -- Per-activity counts this year
+	}
+	local playerLimits = self._activityRateLimits[playerId]
+	
+	-- CRITICAL FIX #1: Global rate limit - minimum 0.5 seconds between ANY activity
+	local MIN_ACTIVITY_INTERVAL = 0.5 -- seconds
+	local timeSinceLastActivity = currentTime - playerLimits.lastActivityTime
+	if timeSinceLastActivity < MIN_ACTIVITY_INTERVAL then
+		return { success = false, message = "Slow down! You're clicking too fast." }
+	end
+	
+	-- CRITICAL FIX #2: Same activity rate limit - minimum 2 seconds between SAME activity
+	local MIN_SAME_ACTIVITY_INTERVAL = 2.0 -- seconds
+	if playerLimits.lastActivityId == activityId and timeSinceLastActivity < MIN_SAME_ACTIVITY_INTERVAL then
+		return { success = false, message = "Wait a moment before doing that again." }
+	end
+	
+	-- CRITICAL FIX #3: Reset per-year counters on new year
+	local currentAge = state.Age or 0
+	if playerLimits.lastYearTracked ~= currentAge then
+		playerLimits.activitiesThisYear = 0
+		playerLimits.activityCountsThisYear = {}
+		playerLimits.lastYearTracked = currentAge
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #4: MISCHIEF SPAM PREVENTION
+	-- Mischief activities have special limits to prevent abuse
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local MISCHIEF_ACTIVITIES = {
+		-- Baby mischief
+		cry_loudly = true, throw_food = true, break_toy = true, draw_walls = true,
+		refuse_nap = true, tantrum = true, bite_sibling = true, hide_mom_keys = true,
+		-- Child mischief
+		skip_chores = true, prank_sibling = true, sneak_candy = true, stay_up_late = true,
+		cheat_test = true, talk_back = true, blame_sibling = true, fake_sick = true,
+		toilet_paper_house = true, ring_doorbell_run = true,
+		-- Teen mischief
+		sneak_out = true, skip_class = true, party_crash = true, fake_id = true,
+		vandalize = true, bully = true, steal_parents_car = true, break_curfew = true,
+		prank_call = true, pull_fire_alarm = true, food_fight = true, hack_school_wifi = true,
+	}
+	
+	local isMischiefActivity = MISCHIEF_ACTIVITIES[activityId]
+	local MAX_MISCHIEF_PER_YEAR = 5
+	local MAX_SAME_MISCHIEF_PER_YEAR = 2
+	
+	if isMischiefActivity then
+		-- Count total mischief this year
+		local mischiefThisYear = 0
+		for aid, count in pairs(playerLimits.activityCountsThisYear) do
+			if MISCHIEF_ACTIVITIES[aid] then
+				mischiefThisYear = mischiefThisYear + count
+			end
+		end
+		
+		if mischiefThisYear >= MAX_MISCHIEF_PER_YEAR then
+			return { 
+				success = false, 
+				message = "You've caused enough trouble this year! Wait until next year to misbehave again." 
+			}
+		end
+		
+		-- Check same mischief limit
+		local sameActivityCount = playerLimits.activityCountsThisYear[activityId] or 0
+		if sameActivityCount >= MAX_SAME_MISCHIEF_PER_YEAR then
+			return { 
+				success = false, 
+				message = "You've done this enough times this year. Try a different activity!" 
+			}
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #5: GENERAL ACTIVITY LIMITS PER YEAR
+	-- Prevents grinding same activities repeatedly (except some basics like gym, reading)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local UNLIMITED_ACTIVITIES = {
+		-- Basic activities that can be done often
+		gym = true, meditate = true, read = true, sleep = true, tv = true, 
+		walk = true, jog = true, study = true, library = true, nap_time = true,
+		play_outside = true, play_toys = true, play_blocks = true, playground = true,
+		coloring = true, play_dolls = true, bubbles = true, watch_cartoons = true,
+		-- Education (tracked separately)
+		high_school = true, college = true, graduate_school = true, medical_school = true,
+		law_school = true, business_school = true, get_ged = true,
+	}
+	
+	local MAX_SAME_ACTIVITY_PER_YEAR = 3
+	if not UNLIMITED_ACTIVITIES[activityId] and not isMischiefActivity then
+		local activityCount = playerLimits.activityCountsThisYear[activityId] or 0
+		if activityCount >= MAX_SAME_ACTIVITY_PER_YEAR then
+			return { 
+				success = false, 
+				message = "You've done this enough times this year. Age up or try something else!" 
+			}
+		end
+	end
+	
+	-- Update rate limiting state (will be finalized after successful activity)
+	playerLimits.lastActivityTime = currentTime
+	playerLimits.lastActivityId = activityId
+	
 	local isEducationActivity = activity.educationProgram ~= nil
 
 	-- CRITICAL FIX: Check age requirement for activities (like driver's license)
@@ -20552,6 +20670,17 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		end)
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: INCREMENT PER-YEAR ACTIVITY COUNTER (spam prevention tracking)
+	-- This MUST happen AFTER successful activity completion
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local playerId = player.UserId
+	if self._activityRateLimits and self._activityRateLimits[playerId] then
+		local playerLimits = self._activityRateLimits[playerId]
+		playerLimits.activityCountsThisYear[activityId] = (playerLimits.activityCountsThisYear[activityId] or 0) + 1
+		playerLimits.activitiesThisYear = (playerLimits.activitiesThisYear or 0) + 1
+	end
+	
 	return { 
 		success = true, 
 		message = resultMessage, 
@@ -20574,6 +20703,68 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	if not crime then
 		return { success = false, message = "Unknown crime." }
 	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: GLOBAL CRIME SPAM PREVENTION
+	-- User bug: "THERES STILL MANY EVENTS LIKE MICHEIF ETC U CAN SPAM"
+	-- Prevents rapid-fire clicking exploits on ANY crime
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentTime = tick()
+	local playerId = player.UserId
+	
+	self._crimeRateLimits = self._crimeRateLimits or {}
+	self._crimeRateLimits[playerId] = self._crimeRateLimits[playerId] or {
+		lastCrimeTime = 0,
+		lastCrimeId = nil,
+		crimesThisYear = 0,
+		lastYearTracked = 0,
+		crimeCountsThisYear = {},
+	}
+	local playerLimits = self._crimeRateLimits[playerId]
+	
+	-- CRITICAL: Minimum 1 second between ANY crime action
+	local MIN_CRIME_INTERVAL = 1.0 -- seconds
+	local timeSinceLastCrime = currentTime - playerLimits.lastCrimeTime
+	if timeSinceLastCrime < MIN_CRIME_INTERVAL then
+		return { success = false, message = "Slow down! You're clicking too fast." }
+	end
+	
+	-- CRITICAL: Minimum 3 seconds between SAME crime
+	local MIN_SAME_CRIME_INTERVAL = 3.0 -- seconds
+	if playerLimits.lastCrimeId == crimeId and timeSinceLastCrime < MIN_SAME_CRIME_INTERVAL then
+		return { success = false, message = "Wait a moment before attempting that again." }
+	end
+	
+	-- Reset per-year counters on new year
+	local currentAge = state.Age or 0
+	if playerLimits.lastYearTracked ~= currentAge then
+		playerLimits.crimesThisYear = 0
+		playerLimits.crimeCountsThisYear = {}
+		playerLimits.lastYearTracked = currentAge
+	end
+	
+	-- CRITICAL: Max 10 crimes per year to prevent grinding exploits
+	local MAX_CRIMES_PER_YEAR = 10
+	if playerLimits.crimesThisYear >= MAX_CRIMES_PER_YEAR then
+		return { 
+			success = false, 
+			message = "You're too hot right now. Lay low until next year!" 
+		}
+	end
+	
+	-- CRITICAL: Max 3 of the same crime per year
+	local MAX_SAME_CRIME_PER_YEAR = 3
+	local sameCrimeCount = playerLimits.crimeCountsThisYear[crimeId] or 0
+	if sameCrimeCount >= MAX_SAME_CRIME_PER_YEAR then
+		return { 
+			success = false, 
+			message = "The cops are on to you for this! Try a different crime or wait until next year." 
+		}
+	end
+	
+	-- Update rate limit tracking
+	playerLimits.lastCrimeTime = currentTime
+	playerLimits.lastCrimeId = crimeId
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Defensive nil checks for crime properties to prevent crashes
@@ -21122,6 +21313,17 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		local message = table.concat(messageParts, " ")
 		-- CRITICAL FIX: Don't use showPopup - client shows its own result
 		self:pushState(player, message)
+		
+		-- ═══════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: INCREMENT CRIME COUNTER (even on failure - player attempted it)
+		-- ═══════════════════════════════════════════════════════════════════════════
+		local playerId = player.UserId
+		if self._crimeRateLimits and self._crimeRateLimits[playerId] then
+			local playerLimits = self._crimeRateLimits[playerId]
+			playerLimits.crimeCountsThisYear[crimeId] = (playerLimits.crimeCountsThisYear[crimeId] or 0) + 1
+			playerLimits.crimesThisYear = (playerLimits.crimesThisYear or 0) + 1
+		end
+		
 		return { success = false, caught = true, message = message }
 	else
 		-- CRITICAL FIX: Guard against nil reward to prevent crash
@@ -21157,6 +21359,17 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		local message = string.format("%s succeeded! You gained %s.", crimeName, formatMoney(payout))
 		-- CRITICAL FIX: Don't use showPopup - client shows its own result
 		self:pushState(player, message)
+		
+		-- ═══════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: INCREMENT CRIME COUNTER (spam prevention tracking)
+		-- ═══════════════════════════════════════════════════════════════════════════
+		local playerId = player.UserId
+		if self._crimeRateLimits and self._crimeRateLimits[playerId] then
+			local playerLimits = self._crimeRateLimits[playerId]
+			playerLimits.crimeCountsThisYear[crimeId] = (playerLimits.crimeCountsThisYear[crimeId] or 0) + 1
+			playerLimits.crimesThisYear = (playerLimits.crimesThisYear or 0) + 1
+		end
+		
 		return { success = true, caught = false, message = message, money = payout, crimeName = crimeName }
 	end
 end

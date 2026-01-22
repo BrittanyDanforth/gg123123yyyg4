@@ -3374,6 +3374,36 @@ end
 
 -- Execute mischief activity
 function ActivitiesScreen:doMischief(item)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: CLIENT-SIDE RATE LIMITING FOR MISCHIEF
+	-- User bug: "THERES STILL MANY EVENTS LIKE MICHEIF ETC U CAN SPAM"
+	-- Prevent rapid clicking - mischief has even stricter limits
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentTime = tick()
+	self._mischiefRateLimits = self._mischiefRateLimits or {
+		lastMischiefTime = 0,
+		lastMischiefId = nil,
+	}
+	
+	-- Minimum 1 second between ANY mischief
+	local MIN_MISCHIEF_INTERVAL = 1.0
+	local timeSinceLastMischief = currentTime - (self._mischiefRateLimits.lastMischiefTime or 0)
+	if timeSinceLastMischief < MIN_MISCHIEF_INTERVAL then
+		log("Rate limited - mischief clicking too fast")
+		return -- Silently ignore rapid clicks
+	end
+	
+	-- Minimum 2 seconds between SAME mischief
+	local MIN_SAME_MISCHIEF_INTERVAL = 2.0
+	if self._mischiefRateLimits.lastMischiefId == item.id and timeSinceLastMischief < MIN_SAME_MISCHIEF_INTERVAL then
+		log("Rate limited - same mischief clicked too soon")
+		return
+	end
+	
+	-- Update rate limit state
+	self._mischiefRateLimits.lastMischiefTime = currentTime
+	self._mischiefRateLimits.lastMischiefId = item.id
+	
 	-- CRITICAL FIX: Enhanced action logging for debugging
 	logAction("MISCHIEF", item.id, item.name, string.format("Age: %d", self:getAge()))
 	
@@ -5894,6 +5924,36 @@ local CombatEventTemplates = {
 }
 
 function ActivitiesScreen:doActivity(item, bonus)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: CLIENT-SIDE RATE LIMITING
+	-- User bug: "THERES STILL MANY EVENTS LIKE MICHEIF ETC U CAN SPAM"
+	-- Prevent rapid clicking on the client side for faster feedback (server also validates)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentTime = tick()
+	self._activityRateLimits = self._activityRateLimits or {
+		lastActivityTime = 0,
+		lastActivityId = nil,
+	}
+	
+	-- Minimum 0.5 seconds between ANY activity
+	local MIN_ACTIVITY_INTERVAL = 0.5
+	local timeSinceLastActivity = currentTime - (self._activityRateLimits.lastActivityTime or 0)
+	if timeSinceLastActivity < MIN_ACTIVITY_INTERVAL then
+		log("Rate limited - clicking too fast")
+		return -- Silently ignore rapid clicks
+	end
+	
+	-- Minimum 1.5 seconds between SAME activity
+	local MIN_SAME_ACTIVITY_INTERVAL = 1.5
+	if self._activityRateLimits.lastActivityId == item.id and timeSinceLastActivity < MIN_SAME_ACTIVITY_INTERVAL then
+		log("Rate limited - same activity clicked too soon")
+		return -- Silently ignore repeated same activity
+	end
+	
+	-- Update rate limit state
+	self._activityRateLimits.lastActivityTime = currentTime
+	self._activityRateLimits.lastActivityId = item.id
+	
 	-- CRITICAL FIX: Enhanced action logging for debugging
 	logAction("ACTIVITY", item.id, item.name, string.format("Bonus: %s | Age: %d | Money: %d", 
 		tostring(bonus or false), self:getAge(), self:getMoney()))
@@ -6076,6 +6136,35 @@ function ActivitiesScreen:doActivity(item, bonus)
 end
 
 function ActivitiesScreen:doCrime(item)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: CLIENT-SIDE RATE LIMITING FOR CRIMES
+	-- Prevent rapid crime clicking exploitation
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentTime = tick()
+	self._crimeRateLimits = self._crimeRateLimits or {
+		lastCrimeTime = 0,
+		lastCrimeId = nil,
+	}
+	
+	-- Minimum 1.5 seconds between ANY crime
+	local MIN_CRIME_INTERVAL = 1.5
+	local timeSinceLastCrime = currentTime - (self._crimeRateLimits.lastCrimeTime or 0)
+	if timeSinceLastCrime < MIN_CRIME_INTERVAL then
+		log("Rate limited - crime clicking too fast")
+		return
+	end
+	
+	-- Minimum 3 seconds between SAME crime
+	local MIN_SAME_CRIME_INTERVAL = 3.0
+	if self._crimeRateLimits.lastCrimeId == item.id and timeSinceLastCrime < MIN_SAME_CRIME_INTERVAL then
+		log("Rate limited - same crime clicked too soon")
+		return
+	end
+	
+	-- Update rate limit state
+	self._crimeRateLimits.lastCrimeTime = currentTime
+	self._crimeRateLimits.lastCrimeId = item.id
+	
 	-- CRITICAL FIX: Enhanced action logging for debugging
 	logAction("CRIME", item.id, item.name, string.format("Risk: %d%% | Age: %d | Money: %d", 
 		item.risk or 0, self:getAge(), self:getMoney()))
