@@ -3607,7 +3607,9 @@ function ActivitiesScreen:populatePrison()
 	sentenceText.Font = F.Medium
 	sentenceText.TextSize = 12
 	sentenceText.TextColor3 = C.RedDark
-	sentenceText.Text = jailYears > 0 and string.format("%.1f years left", jailYears) or "Sentence pending"
+	-- MINOR BUG FIX #15: Use integer display with proper singular/plural
+	local yearText = jailYears == 1 and "year" or "years"
+	sentenceText.Text = jailYears > 0 and string.format("%d %s left", jailYears, yearText) or "Sentence pending"
 	sentenceText.ZIndex = 84
 	sentenceText.Parent = sentenceBadge
 

@@ -17170,7 +17170,10 @@ function LifeBackend:handleAgeUp(player)
 				
 				-- Remind player to report to parole officer
 				if RANDOM:NextNumber() < 0.3 then -- 30% chance of reminder each year
-					appendFeed(state, string.format("📋 You reported to your parole officer. %d year(s) of parole remaining.", state.Flags.parole_years_remaining))
+					-- MINOR BUG FIX #16: Proper singular/plural for parole years
+					local yearsRemaining = state.Flags.parole_years_remaining
+					local yearWord = yearsRemaining == 1 and "year" or "years"
+					appendFeed(state, string.format("📋 You reported to your parole officer. %d %s of parole remaining.", yearsRemaining, yearWord))
 				end
 			end
 		else
@@ -19713,9 +19716,12 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		local currentAge = state.Age or 0
 		if lastUsedAge and (currentAge - lastUsedAge) < cooldownPeriod then
 			local yearsLeft = cooldownPeriod - (currentAge - lastUsedAge)
+			-- MINOR BUG FIX #17: Proper singular/plural
+			local yearsToWait = math.ceil(yearsLeft)
+			local yearWord = yearsToWait == 1 and "year" or "years"
 			return { 
 				success = false, 
-				message = string.format("You need to wait %d more year(s) before you can do this again.", math.ceil(yearsLeft))
+				message = string.format("You need to wait %d more %s before you can do this again.", yearsToWait, yearWord)
 			}
 		end
 		-- Record this activity for cooldown tracking (will be set again after success but early record for safety)
@@ -20622,7 +20628,9 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		local currentAge = state.Age or 0
 		if lastAttemptAge and (currentAge - lastAttemptAge) < cooldownYears then
 			local waitTime = cooldownYears - (currentAge - lastAttemptAge)
-			return { success = false, message = string.format("You need to lay low for a while. Try again in %.1f year(s).", waitTime) }
+			-- MINOR BUG FIX #18: Proper singular/plural and integer display
+			local yearWord = waitTime == 1 and "year" or "years"
+			return { success = false, message = string.format("You need to lay low for a while. Try again in %d %s.", math.ceil(waitTime), yearWord) }
 		end
 		-- Mark the attempt time
 		state.Flags["last_" .. crimeId .. "_age"] = currentAge
@@ -21191,7 +21199,10 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		if action.cooldown then
 			if lastUsedAge and (currentAge - lastUsedAge) < action.cooldown then
 				local yearsLeft = action.cooldown - (currentAge - lastUsedAge)
-				return { success = false, message = string.format("You must wait %.1f more year(s) before doing this again.", yearsLeft) }
+				-- MINOR BUG FIX #19: Proper singular/plural and integer display
+				local yearsToWait = math.ceil(yearsLeft)
+				local yearWord = yearsToWait == 1 and "year" or "years"
+				return { success = false, message = string.format("You must wait %d more %s before doing this again.", yearsToWait, yearWord) }
 			end
 			-- SET IMMEDIATELY to prevent race condition
 			state.Flags[action.cooldownFlag] = currentAge
@@ -27244,9 +27255,12 @@ function LifeBackend:handleInteraction(player, payload)
 		local currentAge = state.Age or 0
 		if lastUsedAge and (currentAge - lastUsedAge) < action.cooldownYears then
 			local yearsLeft = action.cooldownYears - (currentAge - lastUsedAge)
+			-- MINOR BUG FIX #20: Proper singular/plural
+			local yearsToWait = math.ceil(yearsLeft)
+			local yearWord = yearsToWait == 1 and "year" or "years"
 			return { 
 				success = false, 
-				message = string.format("You need to wait %d more year(s) before you can do this again.", math.ceil(yearsLeft)),
+				message = string.format("You need to wait %d more %s before you can do this again.", yearsToWait, yearWord),
 				showResult = true,
 			}
 		end
