@@ -13913,9 +13913,43 @@ function LifeBackend:applyDebtInterest(state)
 		return
 	end
 	
-	-- 5% annual interest on student loans
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Don't apply interest while still enrolled (in-school deferment)!
+	-- User complaint: "DEBT STILL GOING UP WHEN AT 100%"
+	-- Student loans typically don't accrue interest while in school (subsidized loans)
+	-- Interest should only start after graduation + grace period
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local eduData = state.EducationData
+	
+	-- No interest while enrolled in school
+	if eduData.Status == "enrolled" then
+		return
+	end
+	
+	-- Grace period: No interest for 1 year after completion
+	-- This mimics the 6-month grace period in real life (extended to 1 year for gameplay)
+	if eduData.CompletedOn then
+		local currentAge = state.Age or 0
+		local graduationAge = eduData.CompletedOn
+		local yearsSinceGraduation = currentAge - graduationAge
+		if yearsSinceGraduation < 1 then
+			return -- Still in grace period
+		end
+	end
+	
+	-- 5% annual interest on student loans (only after grace period)
 	local interest = math.floor(debt * 0.05)
-	state.EducationData.Debt = debt + interest
+	if interest > 0 then
+		state.EducationData.Debt = debt + interest
+		-- Log the interest for transparency
+		state.YearLog = state.YearLog or {}
+		table.insert(state.YearLog, {
+			type = "loan_interest",
+			emoji = "📈",
+			text = string.format("Student loan interest: $%s", formatMoney(interest)),
+			amount = 0, -- Not a direct expense, just debt increase
+		})
+	end
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════

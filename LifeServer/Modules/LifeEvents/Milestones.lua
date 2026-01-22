@@ -672,60 +672,44 @@ Milestones.events = {
 				gpa = gpa,
 			})
 		end,
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Simplified choices - removed duplicate grad school funding options!
+		-- User complaint: "7 options with duplicate stuff like grad school scholarship, pay, loans"
+		-- 
+		-- Now we have 4 clean options:
+		-- 1. Emotional response (proud)
+		-- 2. Continue to grad school (triggers grad_school_enrollment next)
+		-- 3. Enter workforce immediately
+		-- 4. Take a break / gap year
+		--
+		-- Funding choice (scholarship vs loans) is now handled in grad_school_enrollment
+		-- where player picks the actual program (Master's, Law, Medical, PhD)
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		choices = {
 			{
-				text = "Proud and ready for the future",
+				text = "🎉 Proud and ready for my career!",
 				effects = { Happiness = 15, Smarts = 5 },
 				setFlags = { college_grad = true, bachelor_degree = true },
-				feedText = "You graduated college! Bachelor's degree earned!",
+				feedText = "You graduated college! Bachelor's degree earned! Time to start your career!",
 			},
 			{
-				text = "Relieved it's over",
-				effects = { Happiness = 10, Smarts = 3 },
-				setFlags = { college_grad = true, bachelor_degree = true },
-				feedText = "Finally done with school!",
-			},
-			{
-				text = "Already missing it",
-				effects = { Happiness = 8, Smarts = 5 },
-				setFlags = { college_grad = true, bachelor_degree = true },
-				feedText = "The college years were special.",
-			},
-			{
-				text = "Grad school with scholarship!",
-				effects = { Smarts = 8, Happiness = 5 },
-				setFlags = { college_grad = true, bachelor_degree = true, grad_school = true, pursuing_graduate = true, has_scholarship = true },
-				feedText = "Your grades earned you a full scholarship!",
-				eligibility = function(state) 
-					local smarts = (state.Stats and state.Stats.Smarts) or 50
-					return smarts >= 70, "Need 70+ Smarts for scholarship"
-				end,
-			},
-			{
-				text = "Pay for grad school ($5K)",
-				effects = { Smarts = 7, Money = -5000 },
+				text = "📚 Continue to graduate school",
+				effects = { Smarts = 5, Happiness = 5 },
 				setFlags = { college_grad = true, bachelor_degree = true, grad_school = true, pursuing_graduate = true },
-				feedText = "Investing in your education!",
-				eligibility = function(state) return (state.Money or 0) >= 5000, "💸 Need $5K for grad school" end,
+				feedText = "Time to pick a graduate program!",
+				-- Triggers grad_school_enrollment event next year where player picks program + funding
 			},
 			{
-				-- CRITICAL FIX: Add student loan option so players aren't locked out!
-				text = "Get student loans for grad school",
-				effects = { Smarts = 6 },
-				setFlags = { college_grad = true, bachelor_degree = true, grad_school = true, pursuing_graduate = true, has_student_loans = true, student_loans = true },
-				feedText = "Taking on debt for education. Hope it pays off!",
-				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					state.Flags.student_loan_amount = (state.Flags.student_loan_amount or 0) + 15000
-					state:AddFeed("📚 Took $15K in student loans for grad school. Monthly payments start after graduation.")
-				end,
+				text = "💼 Enter workforce with my degree",
+				effects = { Happiness = 8 },
+				setFlags = { college_grad = true, bachelor_degree = true, workforce_ready = true },
+				feedText = "Ready to start earning! Bachelor's degree in hand!",
 			},
 			{
-				-- CRITICAL FIX: Add free option - enter workforce instead
-				text = "Enter workforce with bachelor's",
-				effects = { Happiness = 5 },
-				setFlags = { college_grad = true, bachelor_degree = true },
-				feedText = "Ready to start earning! No more school for now.",
+				text = "🌍 Take a gap year first",
+				effects = { Happiness = 10, Health = 3 },
+				setFlags = { college_grad = true, bachelor_degree = true, gap_year = true, post_grad_break = true },
+				feedText = "Taking time to travel and figure out your next move!",
 			},
 		},
 	},
