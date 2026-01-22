@@ -20470,7 +20470,10 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		local copsCalled = RANDOM:NextInteger(1, 100) <= 25  -- 25% chance someone called cops
 		
 		if copsCalled then
-			local years = RANDOM:NextInteger(crime.jail.min, crime.jail.max)
+			-- CRITICAL FIX: Ensure jail values are valid integers
+			local jailMin = math.max(1, math.ceil(crime.jail and crime.jail.min or 1))
+			local jailMax = math.max(jailMin, math.ceil(crime.jail and crime.jail.max or 5))
+			local years = RANDOM:NextInteger(jailMin, jailMax)
 			state.InJail = true
 			state.JailYearsLeft = years
 			state.Flags.in_prison = true
@@ -20595,7 +20598,10 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	if caught then
 		-- CRITICAL FIX: Use NextInteger, not NextNumber!
 		-- NextNumber() returns a 0-1 float, NextInteger(min, max) returns proper integer range
-		local baseSentence = RANDOM:NextInteger(crime.jail.min, crime.jail.max)
+		-- CRITICAL FIX: Ensure jail values are valid integers and not nil
+		local jailMin = math.max(1, math.ceil(crime.jail and crime.jail.min or 1))
+		local jailMax = math.max(jailMin, math.ceil(crime.jail and crime.jail.max or 5))
+		local baseSentence = RANDOM:NextInteger(jailMin, jailMax)
 		local totalYears = baseSentence
 		
 		-- ═══════════════════════════════════════════════════════════════════════
