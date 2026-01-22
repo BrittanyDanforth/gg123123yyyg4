@@ -8170,13 +8170,11 @@ function ActivitiesScreen:showActivityResult(success, message, item, emoji, wasC
 			royal_public_appearance = { Fame = 5, Happiness = 8 },
 			
 			-- ═══════════════════════════════════════════════════════════════════════════
-			-- CRIME ACTIVITIES
+			-- CRIME ACTIVITIES - REMOVED hardcoded money values!
+			-- BUG FIX: Was showing extra "$500" or "$2k" text after crime success message
+			-- because server already sends actual amount earned - don't need fallback
+			-- Crime results get their money from server response, not effectItems
 			-- ═══════════════════════════════════════════════════════════════════════════
-			pickpocket = { Money = 50 },
-			shoplift = { Money = 100 },
-			burglary = { Money = 500 },
-			car_theft = { Money = 2000 },
-			bank_robbery = { Money = 10000 },
 			
 			-- ═══════════════════════════════════════════════════════════════════════════
 			-- MAFIA ACTIVITIES
@@ -8207,7 +8205,10 @@ function ActivitiesScreen:showActivityResult(success, message, item, emoji, wasC
 		}
 		
 		local activityStats = effectItems[item.id]
-		if activityStats and isActualSuccess then
+		-- CRITICAL FIX: Skip effectItems for crimes (items with risk) because
+		-- server already sends actual money earned - don't want duplicate display
+		-- Bug report: "burglary shows $500 under the success message"
+		if activityStats and isActualSuccess and not item.risk then
 			local statParts = {}
 			for stat, amount in pairs(activityStats) do
 				local sign = amount >= 0 and "+" or ""

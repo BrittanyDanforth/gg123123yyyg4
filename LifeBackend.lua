@@ -20399,11 +20399,14 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	if minigameBonus == true then
 		minigameWon = true
 	elseif type(minigameBonus) == "table" then
-		-- Handle table format { won = true, success = true, isCombat = true }
+		-- Handle table format { won = true, success = true, isCombat = true, escaped = true }
 		if minigameBonus.won or minigameBonus.success then
 			minigameWon = true
 		elseif minigameBonus.escaped then
-			riskModifier = riskModifier - 15 -- Escaped = significant bonus
+			-- CRITICAL FIX: Escaped = crime FAILED! You ran away without completing the crime.
+			-- User bug: "WHEN I RAN AWAY FROM MUGGING SOMEBODY IT SAID CRIME SUCCESSFUL!"
+			-- Previously gave risk bonus which was WRONG - escaping is NOT success
+			minigameFailed = true
 		elseif minigameBonus.won == false or minigameBonus.success == false then
 			minigameFailed = true
 		end
@@ -20466,8 +20469,29 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local combatCrimes = { assault = true, mugging = true, prison_assault = true, prison_riot = true }
 	local isCombatCrime = combatCrimes[crimeId] or (type(minigameBonus) == "table" and minigameBonus.isCombat)
+	local didEscape = type(minigameBonus) == "table" and minigameBonus.escaped
 	
-	if minigameFailed and isCombatCrime then
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Handle ESCAPE separately from knockout!
+	-- User bug: "WHEN I RAN AWAY FROM MUGGING SOMEBODY IT SAID CRIME SUCCESSFUL!"
+	-- Escaping = crime FAILED but no health damage, no arrest (you just ran away)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if didEscape and isCombatCrime then
+		-- You ran away - no health damage, no arrest, no reward
+		self:applyStatChanges(state, { Happiness = -5 }) -- Minor embarrassment for running
+		local crimeName = crime.name or crimeId
+		local message = string.format("🏃 You ran away! %s FAILED - you fled before completing the crime.", crimeName)
+		self:pushState(player, message)
+		return { 
+			success = false, 
+			caught = false, 
+			message = message, 
+			escaped = true,
+			crimeName = crimeName,
+		}
+	end
+	
+	if minigameFailed and isCombatCrime and not didEscape then
 		-- You got knocked out! Crime automatically fails + health damage
 		local healthLoss = RANDOM:NextInteger(10, 25)
 		state.Stats = state.Stats or {}
