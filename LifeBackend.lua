@@ -7146,6 +7146,44 @@ local function getNextPromotionJob(jobId)
 	return PromotionMap[jobId]
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL HELPER: Suspend education when player goes to jail
+-- User request: "IF I WENT TO JAIL WHILE IN THE MIDDLE OF GETTING A DEGREE"
+-- Call this from EVERY place where state.InJail is set to true!
+-- Returns true if education was suspended, with school name for messaging
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function suspendEducationForJail(state, debugPrefix)
+	if not state then return false, nil end
+	
+	debugPrefix = debugPrefix or "[JAIL]"
+	
+	-- Check if player is currently enrolled in education
+	if state.EducationData and state.EducationData.Status == "enrolled" then
+		local schoolName = state.EducationData.Institution or state.EducationData.Level or "school"
+		
+		-- Save complete education state before suspending
+		state.EducationData.StatusBeforeJail = "enrolled"
+		state.EducationData.Status = "suspended"
+		state.EducationData.ProgressBeforeJail = state.EducationData.Progress or 0
+		state.EducationData.LevelBeforeJail = state.EducationData.Level
+		state.EducationData.InstitutionBeforeJail = state.EducationData.Institution
+		state.EducationData.DegreeBeforeJail = state.EducationData.Degree
+		
+		-- Set tracking flags
+		state.Flags = state.Flags or {}
+		state.Flags.education_suspended_by_jail = true
+		state.Flags.had_education_before_jail = true
+		state.Flags.in_college = nil  -- Clear active enrollment flag
+		
+		print(string.format("%s Education suspended due to incarceration - School: %s, Progress: %d%%", 
+			debugPrefix, schoolName, state.EducationData.Progress or 0))
+		
+		return true, schoolName
+	end
+	
+	return false, nil
+end
+
 -- ============================================================================
 -- Activities, Crimes, Prison Actions, and Assets
 -- ============================================================================
@@ -17018,6 +17056,9 @@ function LifeBackend:handleAgeUp(player)
 				state.Flags.bail_amount_paid = nil -- Forfeit bail money
 				state.Flags.original_sentence = nil -- Clear so it's not used for future calculations
 				
+				-- CRITICAL: Suspend education when convicted
+				suspendEducationForJail(state, "[CONVICTION]")
+				
 				-- Clear job if employed
 				if state.CurrentJob then
 					state.Flags.was_employed_before_jail = true
@@ -17089,6 +17130,9 @@ function LifeBackend:handleAgeUp(player)
 				state.Flags.parole_years_remaining = nil
 				state.Flags.parole_violated = true
 				state.Flags.committed_crime_on_parole = nil
+				
+				-- CRITICAL: Suspend education when parole violated
+				suspendEducationForJail(state, "[PAROLE_VIOLATION]")
 				
 				-- Clear job if employed
 				if state.CurrentJob then
@@ -17535,17 +17579,104 @@ function LifeBackend:handleAgeUp(player)
 			}
 			
 			-- ═══════════════════════════════════════════════════════════════════════
-			-- CRITICAL FIX #7: Resume education that was suspended during incarceration
-			-- If player was in college before going to jail, they can now re-enroll
+			-- CRITICAL FIX: Present education resumption event with CHOICES!
+			-- User request: "DO YOU WANNA CONTINUE SCHOOL OR SOMETHING WHEN THEY GET OUT"
+			-- Don't auto-reinstate - let player choose whether to continue education
 			-- ═══════════════════════════════════════════════════════════════════════
 			if state.EducationData and state.EducationData.StatusBeforeJail == "enrolled" then
-				state.EducationData.Status = "enrolled"
-				state.EducationData.StatusBeforeJail = nil
+				local schoolName = state.EducationData.InstitutionBeforeJail or state.EducationData.Institution or "school"
+				local degree = state.EducationData.DegreeBeforeJail or state.EducationData.Degree or "your degree"
+				local progress = state.EducationData.ProgressBeforeJail or state.EducationData.Progress or 0
+				local progressPercent = math.floor(progress)
+				
+				-- Create education resumption event with choices
+				local educationEventDef = {
+					id = "prison_release_education_decision",
+					title = "📚 Continue Your Education?",
+					emoji = "🎓",
+					text = string.format(
+						"You're out of prison! Before you were arrested, you were enrolled at %s working toward %s (Progress: %d%%). Your enrollment was suspended during your incarceration.\n\nThe school has indicated they would accept you back if you want to continue your studies.",
+						schoolName, degree, progressPercent
+					),
+					question = "Do you want to re-enroll and continue your education?",
+					category = "education",
+					source = "prison_release",
+					choices = {
+						{
+							text = "📚 Yes, continue my studies",
+							effects = { Happiness = 10 },
+							feedText = string.format("📚 You've re-enrolled at %s to continue your %s.", schoolName, degree),
+							-- CRITICAL: Set flags for education resumption
+							setFlags = { 
+								in_college = true, 
+								continuing_education_after_jail = true,
+							},
+							clearFlags = { 
+								education_suspended_by_jail = true, 
+								had_education_before_jail = true,
+							},
+							onResolve = function(s)
+								-- Restore education status
+								s.EducationData = s.EducationData or {}
+								s.EducationData.Status = "enrolled"
+								s.EducationData.StatusBeforeJail = nil
+								s.EducationData.ProgressBeforeJail = nil
+								s.EducationData.LevelBeforeJail = nil
+								s.EducationData.InstitutionBeforeJail = nil
+								s.EducationData.DegreeBeforeJail = nil
+							end,
+						},
+						{
+							text = "❌ No, I'm done with school",
+							effects = { Happiness = -5 },
+							feedText = string.format("📕 You've decided not to return to %s. Your enrollment has been withdrawn.", schoolName),
+							-- CRITICAL: Set flags for education drop
+							setFlags = { 
+								dropped_out = true, 
+								dropped_out_after_jail = true,
+							},
+							clearFlags = { 
+								education_suspended_by_jail = true, 
+								had_education_before_jail = true,
+								in_college = true,
+							},
+							onResolve = function(s)
+								-- Mark education as dropped
+								s.EducationData = s.EducationData or {}
+								s.EducationData.Status = "dropped_out"
+								s.EducationData.StatusBeforeJail = nil
+								s.EducationData.ProgressBeforeJail = nil
+								s.EducationData.LevelBeforeJail = nil
+								s.EducationData.InstitutionBeforeJail = nil
+								s.EducationData.DegreeBeforeJail = nil
+							end,
+						},
+						{
+							text = "🤔 Maybe later...",
+							effects = {},
+							feedText = "📋 Your education remains suspended. You can re-enroll later from the Occupation screen.",
+							-- CRITICAL: Set flags for deferred decision
+							setFlags = { 
+								education_resumption_deferred = true, 
+								can_resume_education = true,
+							},
+						},
+					},
+				}
+				
+				-- Set release message but queue the education event
 				if lostJobName then
-					state.PendingFeed = string.format("🎉 You've been released from prison! Time served. Your education has been reinstated. You lost your job as %s.", lostJobName)
+					state.PendingFeed = string.format("🎉 You've been released from prison! Time served. You lost your job as %s.", lostJobName)
 				else
-					state.PendingFeed = "🎉 You've been released from prison! Time served. Your education has been reinstated."
+					state.PendingFeed = "🎉 You've been released from prison! Time served."
 				end
+				
+				-- Queue the education event for immediate presentation after release
+				state.Flags.pending_education_event = true
+				self.pendingEducationEvents = self.pendingEducationEvents or {}
+				self.pendingEducationEvents[player.UserId] = educationEventDef
+				
+				debugPrint("Education resumption event queued for:", player.Name, "School:", schoolName)
 			elseif state.MobState and state.MobState.inMob then
 				-- Special message for mob members
 				if lostJobName then
@@ -17685,8 +17816,29 @@ function LifeBackend:handleAgeUp(player)
 		end
 	end
 
-	-- Get just ONE event from the year queue (BitLife style)
-	local yearlyEvents = LifeEvents.buildYearQueue(state, { maxEvents = 1 }) or {}
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL: Check for pending education event from prison release FIRST!
+	-- This takes priority over regular events because it's a direct player decision
+	-- User request: "DO YOU WANNA CONTINUE SCHOOL OR SOMETHING WHEN THEY GET OUT"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.Flags and state.Flags.pending_education_event then
+		local educationEventDef = self.pendingEducationEvents and self.pendingEducationEvents[player.UserId]
+		if educationEventDef then
+			-- Clear the flags and stored event
+			state.Flags.pending_education_event = nil
+			self.pendingEducationEvents[player.UserId] = nil
+			
+			-- Present education event as the primary event for this year
+			table.insert(queue, educationEventDef)
+			debugPrint("Presenting education resumption event for:", player.Name)
+		end
+	end
+	
+	-- Get just ONE event from the year queue (BitLife style) if no priority event
+	local yearlyEvents = {}
+	if #queue == 0 then
+		yearlyEvents = LifeEvents.buildYearQueue(state, { maxEvents = 1 }) or {}
+	end
 	if #yearlyEvents > 0 then
 		local eventDef = yearlyEvents[1]
 		eventDef.source = "lifeevents"
@@ -19804,6 +19956,10 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				if state.Flags.in_mob or (state.MobState and state.MobState.inMob) then
 					state.Flags.was_in_mob_before_jail = true
 				end
+				
+				-- CRITICAL: Suspend education when caught in mob operation
+				suspendEducationForJail(state, "[MOB_CAUGHT]")
+				
 				resultMessage = "🚔 You got caught! Sentenced to " .. jailYears .. " years in prison."
 				gotCaught = true
 				
@@ -20520,6 +20676,9 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			state.Flags.good_behavior_count = 0
 			state.Flags.prison_incidents = 0
 			
+			-- CRITICAL: Suspend education when arrested after combat knockout
+			suspendEducationForJail(state, "[COMBAT_KNOCKOUT_ARREST]")
+			
 			-- Lose job when going to prison
 			if state.CurrentJob then
 				state.CareerInfo = state.CareerInfo or {}
@@ -20730,20 +20889,24 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			state.Flags.has_job = nil
 		end
 		
-		-- Also pause any education enrollment
-		if state.EducationData and state.EducationData.Status == "enrolled" then
-			state.EducationData.StatusBeforeJail = "enrolled"
-			state.EducationData.Status = "suspended"
-		end
+		-- ═══════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Handle education suspension when going to jail!
+		-- User request: "IF I WENT TO JAIL WHILE IN THE MIDDLE OF GETTING A DEGREE"
+		-- Use helper function to suspend education consistently across all jail scenarios
+		-- ═══════════════════════════════════════════════════════════════════════
+		local wasInSchool, schoolName = suspendEducationForJail(state, "[CRIME_CAUGHT]")
 		
 		self:applyStatChanges(state, { Happiness = -10, Health = -5 })
-		-- CRITICAL FIX: Only mention losing job if they actually had one
-		local message
+		-- CRITICAL FIX: Build comprehensive arrest message with job AND education info
+		local messageParts = {}
+		table.insert(messageParts, string.format("You were caught! Sentenced to %d years.", math.ceil(years)))
 		if state.CareerInfo and state.CareerInfo.lastJobBeforeJail then
-			message = string.format("You were caught! Sentenced to %.1f years. You lost your job.", years)
-		else
-			message = string.format("You were caught! Sentenced to %.1f years.", years)
+			table.insert(messageParts, "You lost your job.")
 		end
+		if wasInSchool then
+			table.insert(messageParts, string.format("Your enrollment at %s has been suspended.", schoolName))
+		end
+		local message = table.concat(messageParts, " ")
 		-- CRITICAL FIX: Don't use showPopup - client shows its own result
 		self:pushState(player, message)
 		return { success = false, caught = true, message = message }
@@ -25049,6 +25212,9 @@ local InteractionEffects = {
 					state.Flags.good_behavior_count = 0
 					state.Flags.prison_incidents = 0
 					
+					-- CRITICAL: Suspend education when caught for family murder
+					suspendEducationForJail(state, "[FAMILY_MURDER_CAUGHT]")
+					
 					-- Clear parole/bail status since going back to prison
 					state.Flags.on_parole = nil
 					state.Flags.parole_years_remaining = nil
@@ -25716,6 +25882,9 @@ local InteractionEffects = {
 					state.Flags.original_sentence = sentenceYears
 					state.Flags.good_behavior_count = 0
 					state.Flags.prison_incidents = 0
+					
+					-- CRITICAL: Suspend education when caught for partner murder
+					suspendEducationForJail(state, "[PARTNER_MURDER_CAUGHT]")
 					
 					-- Clear parole/bail status since going back to prison
 					state.Flags.on_parole = nil
@@ -26486,6 +26655,9 @@ local InteractionEffects = {
 					state.JailYearsLeft = sentenceYears
 					-- Track for parole (though murder rarely gets parole)
 					state.Flags.original_sentence = sentenceYears
+					
+					-- CRITICAL: Suspend education when caught for friend murder
+					suspendEducationForJail(state, "[FRIEND_MURDER_CAUGHT]")
 					
 					-- Clear parole/bail status since going back to prison
 					state.Flags.on_parole = nil

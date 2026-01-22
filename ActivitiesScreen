@@ -8177,15 +8177,12 @@ function ActivitiesScreen:showActivityResult(success, message, item, emoji, wasC
 			-- ═══════════════════════════════════════════════════════════════════════════
 			
 			-- ═══════════════════════════════════════════════════════════════════════════
-			-- MAFIA ACTIVITIES
+			-- MAFIA ACTIVITIES - REMOVED hardcoded money values!
+			-- BUG FIX: Mafia operations have 'risk' so they're already guarded, but
+			-- these entries used wrong IDs anyway (mob_collection vs collect_protection)
+			-- Server already sends actual money earned for mafia ops
+			-- Only keeping non-money stat effects for activities without risk
 			-- ═══════════════════════════════════════════════════════════════════════════
-			mob_collection = { Money = 1000, Respect = 5 },
-			mob_protection = { Money = 500, Respect = 3 },
-			mob_heist = { Money = 5000, Respect = 10 },
-			mob_hit = { Respect = 15 },
-			-- extortion removed - combined with mafia intimidation operations
-			smuggling = { Money = 3000, Respect = 5 },
-			bribery = { Respect = 3 },
 			
 			-- ═══════════════════════════════════════════════════════════════════════════
 			-- FAME/CELEBRITY ACTIVITIES
