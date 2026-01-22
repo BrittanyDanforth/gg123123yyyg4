@@ -21375,6 +21375,37 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 end
 
 function LifeBackend:handlePrisonAction(player, actionId)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: GLOBAL RATE LIMIT FOR PRISON ACTIONS
+	-- Prevent rapid-fire clicking exploits on prison actions
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentTime = tick()
+	local playerId = player.UserId
+	
+	self._prisonActionRateLimits = self._prisonActionRateLimits or {}
+	self._prisonActionRateLimits[playerId] = self._prisonActionRateLimits[playerId] or {
+		lastActionTime = 0,
+		lastActionId = nil,
+	}
+	local playerLimits = self._prisonActionRateLimits[playerId]
+	
+	-- Minimum 1 second between ANY prison action
+	local MIN_ACTION_INTERVAL = 1.0
+	local timeSinceLastAction = currentTime - playerLimits.lastActionTime
+	if timeSinceLastAction < MIN_ACTION_INTERVAL then
+		return { success = false, message = "Slow down! Prison life isn't that fast." }
+	end
+	
+	-- Minimum 2 seconds between SAME prison action
+	local MIN_SAME_ACTION_INTERVAL = 2.0
+	if playerLimits.lastActionId == actionId and timeSinceLastAction < MIN_SAME_ACTION_INTERVAL then
+		return { success = false, message = "Wait a moment before doing that again." }
+	end
+	
+	-- Update rate limit state
+	playerLimits.lastActionTime = currentTime
+	playerLimits.lastActionId = actionId
+
 	local state = self:getState(player)
 	if not state or not state.InJail then
 		return { success = false, message = "You're not currently incarcerated." }
@@ -27411,6 +27442,38 @@ function LifeBackend:handlePetInteraction(player, petId, action)
 end
 
 function LifeBackend:handleInteraction(player, payload)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: GLOBAL RATE LIMIT FOR INTERACTIONS
+	-- Prevent rapid-fire clicking exploits (proposal spam, etc.)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentTime = tick()
+	local playerId = player.UserId
+	
+	self._interactionRateLimits = self._interactionRateLimits or {}
+	self._interactionRateLimits[playerId] = self._interactionRateLimits[playerId] or {
+		lastInteractionTime = 0,
+		lastActionId = nil,
+	}
+	local playerLimits = self._interactionRateLimits[playerId]
+	
+	-- Minimum 0.5 seconds between ANY interaction
+	local MIN_INTERACTION_INTERVAL = 0.5
+	local timeSinceLastInteraction = currentTime - playerLimits.lastInteractionTime
+	if timeSinceLastInteraction < MIN_INTERACTION_INTERVAL then
+		return { success = false, message = "Slow down!" }
+	end
+	
+	-- Minimum 2 seconds between SAME interaction on SAME target
+	local MIN_SAME_INTERACTION_INTERVAL = 2.0
+	local actionKey = (payload and payload.actionId or "") .. "_" .. (payload and payload.targetId or "")
+	if playerLimits.lastActionKey == actionKey and timeSinceLastInteraction < MIN_SAME_INTERACTION_INTERVAL then
+		return { success = false, message = "Wait a moment before doing that again." }
+	end
+	
+	-- Update rate limit state
+	playerLimits.lastInteractionTime = currentTime
+	playerLimits.lastActionKey = actionKey
+	
 	local state = self:getState(player)
 	if not state then
 		return { success = false, message = "Life data missing." }
@@ -28201,6 +28264,37 @@ function LifeBackend:handleLeaveMob(player)
 end
 
 function LifeBackend:handleMobOperation(player, operationId, modifiers)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: MOB OPERATION SPAM PREVENTION
+	-- Prevent rapid clicking exploits on mafia operations
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentTime = tick()
+	local playerId = player.UserId
+	
+	self._mobOpRateLimits = self._mobOpRateLimits or {}
+	self._mobOpRateLimits[playerId] = self._mobOpRateLimits[playerId] or {
+		lastOpTime = 0,
+		lastOpId = nil,
+	}
+	local playerLimits = self._mobOpRateLimits[playerId]
+	
+	-- Minimum 2 seconds between ANY mob operation
+	local MIN_OP_INTERVAL = 2.0
+	local timeSinceLastOp = currentTime - playerLimits.lastOpTime
+	if timeSinceLastOp < MIN_OP_INTERVAL then
+		return { success = false, message = "Slow down! The family works carefully." }
+	end
+	
+	-- Minimum 5 seconds between SAME mob operation
+	local MIN_SAME_OP_INTERVAL = 5.0
+	if playerLimits.lastOpId == operationId and timeSinceLastOp < MIN_SAME_OP_INTERVAL then
+		return { success = false, message = "Wait before doing that job again." }
+	end
+	
+	-- Update rate limit state
+	playerLimits.lastOpTime = currentTime
+	playerLimits.lastOpId = operationId
+	
 	-- CRITICAL FIX #12: Check MAFIA gamepass before operations
 	if not self:checkGamepassOwnership(player, "MAFIA") then
 		self:promptGamepassPurchase(player, "MAFIA")
