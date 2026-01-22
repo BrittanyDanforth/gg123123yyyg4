@@ -14397,8 +14397,13 @@ end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #15: Education Debt Interest
--- Student loans should accrue interest annually
--- Without this, college debt never grows
+-- Student loans should accrue interest annually BUT ONLY WHILE ENROLLED
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- MEGA FIX: DEBT SHOULD NOT ACCRUE INTEREST AFTER GRADUATION!
+-- User complaint: "DEBT STILL GOING UP YEAR BY YEAR EVEN THO 100% COMPLETE"
+-- Real life: Student loans accrue interest, but that's frustrating in a game
+-- Game design: Debt is a fixed amount you pay back - no interest after graduation
+-- This makes the game more fun and less punishing
 -- ═══════════════════════════════════════════════════════════════════════════════
 function LifeBackend:applyDebtInterest(state)
 	if not state.EducationData or not state.EducationData.Debt then
@@ -14410,43 +14415,42 @@ function LifeBackend:applyDebtInterest(state)
 		return
 	end
 	
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Don't apply interest while still enrolled (in-school deferment)!
-	-- User complaint: "DEBT STILL GOING UP WHEN AT 100%"
-	-- Student loans typically don't accrue interest while in school (subsidized loans)
-	-- Interest should only start after graduation + grace period
-	-- ═══════════════════════════════════════════════════════════════════════════════
 	local eduData = state.EducationData
 	
-	-- No interest while enrolled in school
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: NO INTEREST AFTER GRADUATION!
+	-- If status is "completed" or "graduated", debt is frozen at its current amount
+	-- The player just needs to pay it off - no more growing debt
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if eduData.Status == "completed" or eduData.Status == "graduated" then
+		-- Already graduated - debt is frozen, no more interest
+		return
+	end
+	
+	-- No interest while enrolled in school (subsidized loans / in-school deferment)
 	if eduData.Status == "enrolled" then
 		return
 	end
 	
-	-- Grace period: No interest for 1 year after completion
-	-- This mimics the 6-month grace period in real life (extended to 1 year for gameplay)
-	if eduData.CompletedOn then
-		local currentAge = state.Age or 0
-		local graduationAge = eduData.CompletedOn
-		local yearsSinceGraduation = currentAge - graduationAge
-		if yearsSinceGraduation < 1 then
-			return -- Still in grace period
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- Only apply interest if player is NOT enrolled AND NOT graduated
+	-- This really only applies to edge cases like dropping out
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if eduData.Status == "dropped_out" or eduData.Status == "expelled" then
+		-- Only dropouts/expelled get hit with interest (as a penalty)
+		local interest = math.floor(debt * 0.05)
+		if interest > 0 then
+			state.EducationData.Debt = debt + interest
+			state.YearLog = state.YearLog or {}
+			table.insert(state.YearLog, {
+				type = "loan_interest",
+				emoji = "📈",
+				text = string.format("Student loan interest (not in repayment): $%s", formatMoney(interest)),
+				amount = 0,
+			})
 		end
 	end
-	
-	-- 5% annual interest on student loans (only after grace period)
-	local interest = math.floor(debt * 0.05)
-	if interest > 0 then
-		state.EducationData.Debt = debt + interest
-		-- Log the interest for transparency
-		state.YearLog = state.YearLog or {}
-		table.insert(state.YearLog, {
-			type = "loan_interest",
-			emoji = "📈",
-			text = string.format("Student loan interest: $%s", formatMoney(interest)),
-			amount = 0, -- Not a direct expense, just debt increase
-		})
-	end
+	-- For any other status (none, etc), no interest - debt is just what you owe
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -23417,6 +23421,121 @@ function LifeBackend:enrollEducation(player, programId, options)
 	local minAge = program.minAge or 18
 	if playerAge < minAge then
 		return { success = false, message = string.format("You must be at least %d years old to enroll in %s.", minAge, tostring(program.name or "this program")) }
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MEGA FIX: PREVENT RE-ENROLLING IN COMPLETED OR LOWER EDUCATION!
+	-- User complaint: "I HAVE A BACHELOR DEGREE AND CAN APPLY TO COMMUNITY COLLEGE AGAIN"
+	-- You shouldn't be able to:
+	--   1. Re-enroll in a program you already completed
+	--   2. Enroll in a LOWER level program than what you have
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local programRank = EducationRanks[programId] or 0
+	local playerHighestRank = 0
+	
+	-- Check state.Education (current/highest education level)
+	if state.Education then
+		playerHighestRank = EducationRanks[state.Education] or 0
+	end
+	
+	-- Check completed degrees for the highest rank
+	if state.DegreesEarned and type(state.DegreesEarned) == "table" then
+		for _, degreeInfo in ipairs(state.DegreesEarned) do
+			local degreeLevel = degreeInfo.level
+			if degreeLevel then
+				local degreeRank = EducationRanks[degreeLevel] or 0
+				if degreeRank > playerHighestRank then
+					playerHighestRank = degreeRank
+				end
+			end
+		end
+	end
+	
+	-- Check flags for completed education
+	local flags = state.Flags or {}
+	if flags.has_phd or flags.doctorate then
+		playerHighestRank = math.max(playerHighestRank, 6)
+	elseif flags.law_degree or flags.medical_degree then
+		playerHighestRank = math.max(playerHighestRank, 5)
+	elseif flags.masters_degree or flags.has_mba or flags.has_masters then
+		playerHighestRank = math.max(playerHighestRank, 4)
+	elseif flags.has_bachelors or flags.college_graduate then
+		playerHighestRank = math.max(playerHighestRank, 3)
+	elseif flags.has_associates or flags.trade_certified or flags.bootcamp_graduate then
+		playerHighestRank = math.max(playerHighestRank, 2)
+	elseif flags.graduated_high_school or flags.high_school_graduate then
+		playerHighestRank = math.max(playerHighestRank, 1)
+	end
+	
+	-- Check EducationData.CompletedLevel for the most recently completed degree
+	if state.EducationData and state.EducationData.CompletedLevel then
+		local completedRank = EducationRanks[state.EducationData.CompletedLevel] or 0
+		if completedRank > playerHighestRank then
+			playerHighestRank = completedRank
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- BLOCK: Trying to enroll in SAME or LOWER level education
+	-- Exception: Graduate programs (master, law, medical, phd, business) are always allowed
+	-- if you meet their prerequisites, even if you have another at the same "rank"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isGraduateProgram = (programId == "master" or programId == "law" or programId == "medical" or programId == "phd" or programId == "business")
+	
+	-- Check if they already completed THIS EXACT program
+	local alreadyCompletedThisProgram = false
+	if state.DegreesEarned and type(state.DegreesEarned) == "table" then
+		for _, degreeInfo in ipairs(state.DegreesEarned) do
+			if degreeInfo.level == programId then
+				alreadyCompletedThisProgram = true
+				break
+			end
+		end
+	end
+	
+	-- Also check specific flags for this program
+	if programId == "community" and flags.has_associates then
+		alreadyCompletedThisProgram = true
+	elseif programId == "bachelor" and flags.has_bachelors then
+		alreadyCompletedThisProgram = true
+	elseif programId == "trade" and flags.trade_certified then
+		alreadyCompletedThisProgram = true
+	elseif programId == "bootcamp" and flags.bootcamp_graduate then
+		alreadyCompletedThisProgram = true
+	elseif programId == "master" and flags.has_masters then
+		alreadyCompletedThisProgram = true
+	elseif programId == "business" and flags.has_mba then
+		alreadyCompletedThisProgram = true
+	elseif programId == "law" and flags.law_degree then
+		alreadyCompletedThisProgram = true
+	elseif programId == "medical" and flags.medical_degree then
+		alreadyCompletedThisProgram = true
+	elseif programId == "phd" and flags.has_phd then
+		alreadyCompletedThisProgram = true
+	end
+	
+	if alreadyCompletedThisProgram then
+		return { 
+			success = false, 
+			message = string.format("You already have a %s! You can't get the same degree twice.", program.degree or program.name)
+		}
+	end
+	
+	-- For non-graduate programs, block if player has HIGHER education
+	if not isGraduateProgram and programRank > 0 and playerHighestRank >= programRank then
+		-- They're trying to go BACKWARDS in education
+		local playerDegree = "degree"
+		if playerHighestRank >= 6 then playerDegree = "Doctorate"
+		elseif playerHighestRank >= 5 then playerDegree = "Professional Degree (Law/Medical)"
+		elseif playerHighestRank >= 4 then playerDegree = "Master's Degree"
+		elseif playerHighestRank >= 3 then playerDegree = "Bachelor's Degree"
+		elseif playerHighestRank >= 2 then playerDegree = "Associate's/Trade Certification"
+		end
+		
+		return { 
+			success = false, 
+			message = string.format("You already have a %s! You can't enroll in a lower-level program.", playerDegree)
+		}
 	end
 
 	if not self:meetsEducationRequirement(state, program.requirement) then
