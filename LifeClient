@@ -1367,9 +1367,10 @@ local function createResultPopup()
 	local popupWidth = modalWidth(320)
 	
 	-- CRITICAL FIX: Calculate max popup height to prevent going off screen
+	-- DRIVER'S ED FIX: Increased height allowance so OK button doesn't get cut off
 	local screenHeight = Device.ViewportSize.Y
-	local topReserved = Device.IS_TINY_PHONE and 60 or (Device.IS_SMALL_PHONE and 70 or 80)
-	local bottomReserved = Device.IS_TINY_PHONE and 40 or (Device.IS_SMALL_PHONE and 50 or 60)
+	local topReserved = Device.IS_TINY_PHONE and 40 or (Device.IS_SMALL_PHONE and 50 or 60)  -- Reduced reserved space
+	local bottomReserved = Device.IS_TINY_PHONE and 30 or (Device.IS_SMALL_PHONE and 40 or 50)  -- Reduced reserved space
 	local maxPopupHeight = screenHeight - topReserved - bottomReserved
 	
 	-- Shadow frame (matches event modal) - thinner borders on tiny phones
@@ -1391,10 +1392,13 @@ local function createResultPopup()
 	resultSizeConstraint.Parent = ResultUI.shadow
 
 	-- Green/Red shell - thinner on tiny phones
+	-- CRITICAL FIX: Use AutomaticSize.Y so shell grows to fit card content!
+	-- This prevents the OK button from being cut off on result popups
 	local shellMargin = Device.IS_TINY_PHONE and 2 or 6
 	ResultUI.shell = Instance.new("Frame")
 	ResultUI.shell.Name = "ResultShell"
-	ResultUI.shell.Size = UDim2.new(1, -shellMargin, 1, -shellMargin)
+	ResultUI.shell.Size = UDim2.new(1, -shellMargin, 0, 0)  -- FIXED: Y=0 for auto-size
+	ResultUI.shell.AutomaticSize = Enum.AutomaticSize.Y  -- ADDED: Auto-size height
 	ResultUI.shell.Position = UDim2.new(0, shellMargin/2, 0, shellMargin/2)
 	ResultUI.shell.BackgroundColor3 = C.Green
 	ResultUI.shell.ZIndex = 82
@@ -1406,14 +1410,16 @@ local function createResultPopup()
 	end
 
 	-- Inner white card - thinner on tiny phones
+	-- CRITICAL FIX: Use AutomaticSize.Y so card grows to fit all content including OK button!
 	local cardMargin = Device.IS_TINY_PHONE and 4 or 10
 	ResultUI.card = Instance.new("Frame")
 	ResultUI.card.Name = "ResultCard"
-	ResultUI.card.Size = UDim2.new(1, -cardMargin, 1, -cardMargin)
+	ResultUI.card.Size = UDim2.new(1, -cardMargin, 0, 0)  -- FIXED: Y=0 for auto-size
+	ResultUI.card.AutomaticSize = Enum.AutomaticSize.Y  -- ADDED: Auto-size height
 	ResultUI.card.Position = UDim2.new(0, cardMargin/2, 0, cardMargin/2)
 	ResultUI.card.BackgroundColor3 = C.White
 	ResultUI.card.ZIndex = 83
-	ResultUI.card.ClipsDescendants = true
+	ResultUI.card.ClipsDescendants = false  -- FIXED: Don't clip - let parent shadow handle size constraint
 	ResultUI.card.Parent = ResultUI.shell
 	corner(ResultUI.card, Device.IS_TINY_PHONE and 10 or px(22))
 
