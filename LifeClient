@@ -3104,7 +3104,17 @@ local function createNavButton(info, parent, order)
 		if WelcomeUI and WelcomeUI.overlay and WelcomeUI.overlay.Visible then
 			return -- Block navigation until welcome screen is completed
 		end
-		
+
+		-- CRITICAL FIX: Block navigation until character creation is fully complete!
+		-- User bug: "let me select genders and create character successfully"
+		-- Block if intro overlay is visible OR if introComplete is false
+		if not introComplete then
+			return -- Block navigation until character creation is done
+		end
+		if IntroUI and IntroUI.overlay and IntroUI.overlay.Visible then
+			return -- Block navigation while intro/character creation screen is showing
+		end
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Screen navigation with retry mechanism
 		-- If screen is nil, try to lazy-initialize it before showing error
@@ -8840,6 +8850,14 @@ ageButton.MouseButton1Click:Connect(function()
 
 	-- CRITICAL FIX: Block age up if welcome screen is showing (gender selection etc)
 	if WelcomeUI and WelcomeUI.overlay and WelcomeUI.overlay.Visible then
+		return
+	end
+
+	-- CRITICAL FIX: Block age up until character creation is fully complete
+	if not introComplete then
+		return
+	end
+	if IntroUI and IntroUI.overlay and IntroUI.overlay.Visible then
 		return
 	end
 
