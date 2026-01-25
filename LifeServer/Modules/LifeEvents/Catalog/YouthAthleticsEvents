@@ -61,6 +61,173 @@ end
 
 YouthAthleticsEvents.events = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPORTS-CHOICE-1: SPORTS PREFERENCE EVENT (Ages 5-8)
+	-- This is the FOUNDATIONAL choice event where kids pick their sport preference!
+	-- Sets flags that determine entire athletic career path through college/pro sports
+	-- User request: "have event if they're athletic from past choice card as a kid 
+	-- then want to play with football or basketball or I don't like sports"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	{
+		id = "sports_preference_choice",
+		title = "🏆 What Sport Do You Like?",
+		emoji = "🏆",
+		textVariants = {
+			"You've been pretty active lately! Your parents ask if you want to sign up for a sports league. What sounds most fun to you?",
+			"At school, they're forming teams for different sports. The gym teacher asks what sport interests you most!",
+			"Your best friend joined a sports team and loves it! Now you're curious. What sport do YOU want to try?",
+			"It's time to choose an after-school activity! Your parents say you can pick any sport you want. This is exciting!",
+			"The local recreation center is signing up kids for sports leagues. Your parents bring you to pick your favorite!",
+			"Your energy is off the charts lately! Mom and Dad think sports might be perfect for you. What catches your eye?",
+			"At the community center, there's sign-ups for youth sports. Which team do you want to join?",
+			"Your {{FATHER_NAME}} played sports growing up and wants to share that with you. What sport do you want to learn?",
+		},
+		text = "You've been pretty active lately! Your parents ask if you want to sign up for a sports league. What sounds most fun to you?",
+		category = "youth_athletics",
+		weight = 35, -- High weight - this is THE sports choice event
+		minAge = 5, maxAge = 8,
+		baseChance = 0.70, -- High chance to trigger for active kids
+		oneTime = true, -- Only ask once per life
+		blockedByFlags = { sports_preference_set = true, hates_sports = true },
+		eligibility = function(state)
+			if not canPlaySports(state) then return false end
+			-- Higher priority if already showing activity interest
+			if state.Flags and (state.Flags.active_kid or state.Flags.athletic_discovered or state.Flags.likes_activity) then
+				return true
+			end
+			-- Still can trigger for any kid ages 5-8
+			return true
+		end,
+		
+		choices = {
+			{
+				text = "🏀 Basketball! I want to dribble and shoot hoops!",
+				effects = { Health = 5, Happiness = 10 },
+				feedText = "Basketball it is!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sports_preference_set = true
+					state.Flags.chosen_sport = "basketball"
+					state.Flags.plays_basketball = true
+					state.Flags.likes_sports = true
+					state.Flags.athletic_interest = true
+					state.Flags.athletic_kid = true
+					
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 40 then
+						state.Flags.basketball_talent = true
+						state.Flags.natural_athlete = true
+						state:ModifyStat("Happiness", 12)
+						state:AddFeed("🏀 You're a NATURAL at basketball! Coaches say you have real talent! 🌟")
+					else
+						state:ModifyStat("Happiness", 8)
+						state:AddFeed("🏀 You love basketball! Dribbling, passing, shooting - it's so much fun!")
+					end
+				end,
+			},
+			{
+				text = "🏈 Football! I want to throw and catch the ball!",
+				effects = { Health = 5, Happiness = 10 },
+				feedText = "Football time!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sports_preference_set = true
+					state.Flags.chosen_sport = "football"
+					state.Flags.plays_football = true
+					state.Flags.likes_sports = true
+					state.Flags.athletic_interest = true
+					state.Flags.athletic_kid = true
+					
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 40 then
+						state.Flags.football_talent = true
+						state.Flags.football_star = true
+						state.Flags.natural_athlete = true
+						state:ModifyStat("Happiness", 12)
+						state:AddFeed("🏈 You're a NATURAL at football! Amazing throwing arm! Coaches are impressed! 🌟")
+					else
+						state:ModifyStat("Happiness", 8)
+						state:AddFeed("🏈 You love football! Touchdowns and tackles - this is YOUR sport!")
+					end
+				end,
+			},
+			{
+				text = "⚽ Soccer! I love running and kicking!",
+				effects = { Health = 5, Happiness = 10 },
+				feedText = "Soccer is awesome!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sports_preference_set = true
+					state.Flags.chosen_sport = "soccer"
+					state.Flags.plays_soccer = true
+					state.Flags.likes_sports = true
+					state.Flags.athletic_interest = true
+					state.Flags.athletic_kid = true
+					
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 40 then
+						state.Flags.soccer_talent = true
+						state.Flags.natural_athlete = true
+						state:ModifyStat("Happiness", 12)
+						state:AddFeed("⚽ You're a NATURAL at soccer! Fast feet and amazing ball control! 🌟")
+					else
+						state:ModifyStat("Happiness", 8)
+						state:AddFeed("⚽ You love soccer! Running up and down the field is the best!")
+					end
+				end,
+			},
+			{
+				text = "⚾ Baseball! I want to hit home runs!",
+				effects = { Health = 5, Happiness = 10 },
+				feedText = "Baseball dreams!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sports_preference_set = true
+					state.Flags.chosen_sport = "baseball"
+					state.Flags.plays_baseball = true
+					state.Flags.likes_sports = true
+					state.Flags.athletic_interest = true
+					state.Flags.athletic_kid = true
+					
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 40 then
+						state.Flags.baseball_talent = true
+						state.Flags.natural_athlete = true
+						state:ModifyStat("Happiness", 12)
+						state:AddFeed("⚾ You're a NATURAL at baseball! Great swing and arm! Coach is excited! 🌟")
+					else
+						state:ModifyStat("Happiness", 8)
+						state:AddFeed("⚾ You love baseball! Batting practice is your favorite time!")
+					end
+				end,
+			},
+			{
+				text = "📚 I don't really like sports that much...",
+				effects = { Smarts = 3, Happiness = 3 },
+				feedText = "Sports aren't for everyone!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sports_preference_set = true
+					state.Flags.prefers_non_sports = true
+					state.Flags.declined_sports = true
+					state.Flags.sports_declines = (state.Flags.sports_declines or 0) + 1
+					
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 50 then
+						state.Flags.bookworm = true
+						state:ModifyStat("Smarts", 5)
+						state:AddFeed("📚 Sports aren't your thing. You prefer reading, games, and other activities!")
+					else
+						state.Flags.creative_kid = true
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("📚 You'd rather spend time on hobbies, creativity, or just hanging out!")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- VERY EARLY CHILDHOOD (Ages 4-7): Discover athletic interest
 	-- These are the FOUNDATION events that set likes_sports and athletic_kid
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -556,6 +723,119 @@ YouthAthleticsEvents.events = {
 		},
 	},
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPORTS-COMMIT-1: SPORTS COMMITMENT CHECK (Ages 9-12)
+	-- Follow-up event for players who chose a sport earlier
+	-- Solidifies their athletic path or lets them switch/quit
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	{
+		id = "sports_commitment_check",
+		title = "🤔 Still Love Your Sport?",
+		emoji = "🤔",
+		textVariants = {
+			"You've been playing your sport for a few years now. Your coach asks if you want to get more serious about it!",
+			"The travel team is recruiting! It's more competitive and requires more commitment. Are you ready?",
+			"A talent scout noticed you at practice! They think you could be really good if you commit to training harder.",
+			"Your parents ask if you want to continue with your sport or try something different next season.",
+			"It's time to sign up for the competitive league. This is a bigger commitment. What do you want to do?",
+		},
+		text = "You've been playing your sport for a few years now. Your coach asks if you want to get more serious about it!",
+		category = "youth_athletics",
+		weight = 25,
+		minAge = 9, maxAge = 12,
+		baseChance = 0.55,
+		oneTime = true,
+		blockedByFlags = { sports_commitment_made = true, hates_sports = true, prefers_non_sports = true },
+		eligibility = function(state)
+			if not canPlaySports(state) then return false end
+			if not state.Flags then return false end
+			-- Only triggers if they chose a sport earlier
+			return state.Flags.sports_preference_set and (state.Flags.plays_basketball or state.Flags.plays_football or state.Flags.plays_soccer or state.Flags.plays_baseball)
+		end,
+		
+		choices = {
+			{
+				text = "🔥 Yes! I want to get REALLY good!",
+				effects = { Health = 5, Happiness = 10 },
+				feedText = "Committed to excellence!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sports_commitment_made = true
+					state.Flags.dedicated_athlete = true
+					state.Flags.passionate_athlete = true
+					state.Flags.sporty_kid = true
+					state.Flags.athletic_background = true
+					
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 45 then
+						state.Flags.elite_potential = true
+						state.Flags.varsity_potential = true
+						state:ModifyStat("Happiness", 15)
+						state:ModifyStat("Health", 8)
+						state:AddFeed("🔥 You're ALL IN! Training hard, improving fast - coaches see REAL potential in you!")
+					else
+						state:ModifyStat("Happiness", 10)
+						state:ModifyStat("Health", 5)
+						state:AddFeed("🔥 You're committed! The extra training is making you better every day!")
+					end
+				end,
+			},
+			{
+				text = "😊 I like playing, but just for fun",
+				effects = { Happiness = 8 },
+				feedText = "Casual player!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sports_commitment_made = true
+					state.Flags.casual_athlete = true
+					state.Flags.likes_sports = true
+					state:ModifyStat("Happiness", 8)
+					state:AddFeed("😊 You enjoy sports for fun! No pressure, just playing with friends!")
+				end,
+			},
+			{
+				text = "🔄 Actually, I want to try a different sport",
+				effects = { Happiness = 3 },
+				feedText = "Switching things up!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sports_commitment_made = true
+					state.Flags.multi_sport_interest = true
+					state.Flags.likes_sports = true
+					-- Clear previous sport-specific flags
+					state.Flags.plays_basketball = nil
+					state.Flags.plays_football = nil
+					state.Flags.plays_soccer = nil
+					state.Flags.plays_baseball = nil
+					state.Flags.chosen_sport = nil
+					state:ModifyStat("Happiness", 5)
+					state:AddFeed("🔄 You want to explore different sports! Variety keeps it interesting!")
+				end,
+			},
+			{
+				text = "😕 I think I'm done with sports",
+				effects = { Smarts = 3 },
+				feedText = "Moving on...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sports_commitment_made = true
+					state.Flags.quit_sports = true
+					state.Flags.declined_sports = true
+					-- Clear all athletic flags
+					state.Flags.athletic_kid = nil
+					state.Flags.sporty_kid = nil
+					state.Flags.plays_basketball = nil
+					state.Flags.plays_football = nil
+					state.Flags.plays_soccer = nil
+					state.Flags.plays_baseball = nil
+					state:ModifyStat("Smarts", 3)
+					state:AddFeed("😕 Sports weren't really your thing. You have other interests to pursue!")
+				end,
+			},
+		},
+	},
+	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- MIDDLE SCHOOL SPORTS (Ages 10-14): School teams and competition
 	-- These set school_sports, athletic_background, and sport-specific skill flags

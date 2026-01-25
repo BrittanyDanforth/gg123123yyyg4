@@ -3916,11 +3916,37 @@ function LifeEvents.buildYearQueue(state, options)
 		local youthAthEvents = EventsByCategory["youth_athletics"] or {}
 		local eligibleYouthEvents = {}
 		
+		-- CRITICAL FIX #YOUTH-SMART-1: Smart event selection based on player's chosen sport!
+		-- Prioritize events matching the sport they chose in sports_preference_choice
+		local chosenSport = flags.chosen_sport
+		local playsBasketball = flags.plays_basketball
+		local playsFootball = flags.plays_football
+		local playsSoccer = flags.plays_soccer
+		local playsBaseball = flags.plays_baseball
+		
 		for _, event in ipairs(youthAthEvents) do
 			if canEventTrigger(event, state) then
 				local occurCount = (history.occurrences[event.id] or 0)
 				if occurCount == 0 or not event.oneTime then
-					table.insert(eligibleYouthEvents, event)
+					local eventId = (event.id or ""):lower()
+					
+					-- Prioritize sport-specific events matching player's choice
+					if playsBasketball and eventId:find("basketball") then
+						table.insert(eligibleYouthEvents, event)
+						table.insert(eligibleYouthEvents, event) -- Add twice for higher priority
+					elseif playsFootball and eventId:find("football") then
+						table.insert(eligibleYouthEvents, event)
+						table.insert(eligibleYouthEvents, event)
+					elseif playsSoccer and eventId:find("soccer") then
+						table.insert(eligibleYouthEvents, event)
+						table.insert(eligibleYouthEvents, event)
+					elseif playsBaseball and eventId:find("baseball") then
+						table.insert(eligibleYouthEvents, event)
+						table.insert(eligibleYouthEvents, event)
+					else
+						-- General athletic events - always include
+						table.insert(eligibleYouthEvents, event)
+					end
 				end
 			end
 		end
@@ -4020,22 +4046,64 @@ function LifeEvents.buildYearQueue(state, options)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #COLLEGE-1: COLLEGE SPORTS FOR AGES 17-23 WITH ATHLETIC BACKGROUND!
 	-- BUG: College sports events weren't triggering for players with varsity backgrounds
-	-- FIX: Add 35% chance for college-age players with athletic flags to get college sports events!
+	-- FIX: Add 40% chance for college-age players with athletic flags to get college sports events!
+	-- CRITICAL FIX #SPORTS-FLAG-1: Now checks for sport-specific flags from youth choice events!
+	-- Flags: plays_basketball, plays_football, plays_soccer, plays_baseball, dedicated_athlete
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isCollegeAge = age >= 17 and age <= 23
-	local hasAthleticBackground = flags.athletic_kid or flags.varsity_athlete or 
-		flags.varsity_basketball or flags.varsity_football or flags.varsity_baseball or
-		flags.school_sports or flags.on_sports_team or flags.athletic_talent or
-		flags.college_athlete or flags.scholarship_athlete
 	
-	if isCollegeAge and hasAthleticBackground and RANDOM_LOCAL:NextNumber() < 0.35 then
+	-- CRITICAL FIX: Check for sport-specific flags from youth sports choice events!
+	-- These are set by sports_preference_choice event and sports_commitment_check
+	local hasBasketballPath = flags.plays_basketball or flags.varsity_basketball or 
+		flags.school_basketball or flags.aau_player or flags.basketball_talent
+	local hasFootballPath = flags.plays_football or flags.varsity_football or 
+		flags.school_football or flags.football_star or flags.football_talent
+	local hasBaseballPath = flags.plays_baseball or flags.varsity_baseball or 
+		flags.school_baseball or flags.baseball_talent or flags.travel_baseball
+	local hasSoccerPath = flags.plays_soccer or flags.varsity_soccer or 
+		flags.school_soccer or flags.soccer_talent
+	
+	-- Generic athletic background (fallback)
+	local hasAthleticBackground = flags.athletic_kid or flags.varsity_athlete or 
+		flags.school_sports or flags.on_sports_team or flags.athletic_talent or
+		flags.college_athlete or flags.scholarship_athlete or flags.dedicated_athlete or
+		flags.passionate_athlete or flags.sporty_kid or flags.varsity_potential or
+		hasBasketballPath or hasFootballPath or hasBaseballPath or hasSoccerPath
+	
+	-- Higher chance (45%) if they chose a specific sport and committed to it
+	local hasCommittedToSport = flags.dedicated_athlete or flags.passionate_athlete or 
+		flags.varsity_potential or flags.elite_potential
+	local collegeSportsChance = hasCommittedToSport and 0.45 or 0.35
+	
+	if isCollegeAge and hasAthleticBackground and RANDOM_LOCAL:NextNumber() < collegeSportsChance then
 		local collegeSportsEvents = EventsByCategory["college_sports"] or {}
 		local eligibleCollegeSports = {}
 		
+		-- CRITICAL FIX: Prioritize events matching the player's chosen sport!
 		for _, event in ipairs(collegeSportsEvents) do
 			if canEventTrigger(event, state) then
 				local occurCount = (history.occurrences[event.id] or 0)
 				if occurCount == 0 or not event.oneTime then
+					-- Weight events matching player's sport more highly
+					local eventId = (event.id or ""):lower()
+					local matchesSport = false
+					
+					if hasBasketballPath and eventId:find("basketball") then
+						matchesSport = true
+						-- Add multiple times for higher weight
+						table.insert(eligibleCollegeSports, event)
+						table.insert(eligibleCollegeSports, event)
+					elseif hasFootballPath and eventId:find("football") then
+						matchesSport = true
+						table.insert(eligibleCollegeSports, event)
+						table.insert(eligibleCollegeSports, event)
+					elseif hasBaseballPath and eventId:find("baseball") then
+						matchesSport = true
+						table.insert(eligibleCollegeSports, event)
+						table.insert(eligibleCollegeSports, event)
+					end
+					
+					-- Always add once for variety
 					table.insert(eligibleCollegeSports, event)
 				end
 			end
