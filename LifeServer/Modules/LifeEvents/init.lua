@@ -135,17 +135,24 @@ local StageCategories = {
 	-- CRITICAL FIX #1040: Added "karma", "nostalgia" categories for consequence events!
 	-- CRITICAL FIX: Added "school", "conflict", "academics" for teen school events!
 	-- CRITICAL FIX #CAREER-CAT-2: REMOVED career_nba, career_nfl - dynamically injected only for actual players
-	teen        = { "teen", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "career_racing", "career_hacker", "career_service", "career_street", "career", "career_music", "career_creative", "career_entertainment", "career_influencer", "career_streaming", "career_gaming", "royalty", "celebrity", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "dream", "vehicle", "property", "assets", "school", "conflict", "academics", "double_life" },
+	-- CRITICAL FIX #MISSING-CAREERS-1: Added ALL missing career categories that have events but weren't triggering!
+	-- career_law (lawyers, judges), career_government (police, firefighters, FBI, politicians), career_coach, career_retail, career_rapper
+	-- Also generic career event categories: workplace, growth, risk, success, travel, decision, entrepreneurship, challenge, change, networking, money, random, opportunity, entry
+	teen        = { "teen", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "career_racing", "career_hacker", "career_service", "career_street", "career", "career_music", "career_creative", "career_entertainment", "career_influencer", "career_streaming", "career_gaming", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "royalty", "celebrity", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "dream", "vehicle", "property", "assets", "school", "conflict", "academics", "double_life" },
 	-- CRITICAL FIX #CAREER-CAT-3: REMOVED career_nba, career_nfl - dynamically injected only for actual players
-	young_adult = { "adult", "teen", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
+	-- CRITICAL FIX #MISSING-CAREERS-2: Added career_law, career_government, career_coach, career_retail, career_rapper + generic career categories
+	young_adult = { "adult", "teen", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
 	-- CRITICAL FIX #CAREER-CAT-4: REMOVED career_nba, career_nfl - dynamically injected only for actual players
-	adult       = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
+	-- CRITICAL FIX #MISSING-CAREERS-3: Added career_law, career_government, career_coach, career_retail, career_rapper + generic career categories
+	adult       = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
 	-- CRITICAL FIX #CAREER-CAT-5: REMOVED career_nba, career_nfl - dynamically injected only for actual players
-	middle_age  = { "adult", "senior", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
+	-- CRITICAL FIX #MISSING-CAREERS-4: Added career_law, career_government, career_coach, career_retail, career_rapper, career_service, career_street + generic career categories
+	middle_age  = { "adult", "senior", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_police", "career_service", "career_street", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
 	-- CRITICAL FIX #CAREER-CAT-6: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- NOTE: NBA/NFL Hall of Fame and Jersey Retirement events are ONLY for retired NBA/NFL players!
 	-- The dynamic injection at lines ~3145-3188 adds career_nba/career_nfl based on player flags
-	senior      = { "adult", "senior", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime_path", "homeless", "career_racing", "career", "career_music", "career_entertainment", "career_acting", "career_sports", "career_education", "career_science", "assets", "royalty", "celebrity", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
+	-- CRITICAL FIX #MISSING-CAREERS-5: Added career_law, career_government for senior judges, retired police/firefighters, politicians + generic career categories
+	senior      = { "adult", "senior", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime_path", "homeless", "career_racing", "career", "career_music", "career_entertainment", "career_acting", "career_sports", "career_education", "career_science", "career_law", "career_government", "career_coach", "career_medical", "career_finance", "career_office", "career_tech", "career_creative", "career_retail", "career_rapper", "career_workplace", "career_growth", "career_success", "career_decision", "career_opportunity", "assets", "royalty", "celebrity", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
 }
 
 function LifeEvents.getLifeStage(age)
@@ -407,6 +414,16 @@ function LifeEvents.init()
 		{ name = "AthleteCareerEvents",       category = "career_sports" },     -- Professional Athlete
 		{ name = "NBACareerEvents",           category = "career_nba" },        -- NBA Basketball Career Path
 		{ name = "NFLCareerEvents",           category = "career_nfl" },        -- NFL Football Career Path
+		
+		-- ══════════════════════════════════════════════════════════════════════════════
+		-- YOUTH TO PRO SPORTS PIPELINE - Complete flag chain for sports careers
+		-- YouthAthletics -> CollegeSports -> GLeague/MinorLeague -> NBA/NFL/MLB
+		-- ══════════════════════════════════════════════════════════════════════════════
+		{ name = "YouthAthleticsEvents",      category = "youth_athletics" },   -- Ages 4-18: Foundation athletic flags
+		{ name = "CollegeSportsEvents",       category = "college_sports" },    -- Ages 17-23: College basketball/football/baseball
+		{ name = "GLeagueEvents",             category = "g_league" },          -- Ages 18-35: G-League basketball path to NBA
+		{ name = "MinorLeagueEvents",         category = "minor_league" },      -- Ages 17-35: Minor league baseball path to MLB
+		
 		{ name = "TradesCareerEvents",        category = "career_trades" },     -- Construction, Electrician, Plumber, Mechanic, Trucker
 		{ name = "ServiceCareerEvents",       category = "career_service" },    -- Waiter, Bartender, Flight Attendant, Personal Trainer
 		{ name = "MedicalCareerEvents",       category = "career_medical" },    -- EMT, Nurse, Doctor, Surgeon, Pharmacist
@@ -415,6 +432,14 @@ function LifeEvents.init()
 		{ name = "MilitaryCareerEvents",      category = "career_military" },   -- Enlisted, Sergeant, Officer, General
 		{ name = "ScienceCareerEvents",       category = "career_science" },    -- Lab Tech, Scientist, Research Director
 		{ name = "CreativeCareerEvents",      category = "career_creative" },   -- Designer, Journalist, Marketing
+		
+		-- ══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Added missing career event files for Law and Government careers
+		-- These categories existed but had very few events (only 5-6 scattered in other files)
+		-- Now they have 20+ dedicated events each for proper career progression!
+		-- ══════════════════════════════════════════════════════════════════════════════
+		{ name = "LawCareerEvents",           category = "career_law" },        -- Lawyers, Judges, Prosecutors, Partners
+		{ name = "GovernmentCareerEvents",    category = "career_government" }, -- Firefighters, Politicians, Postal Workers, Social Workers
 		
 		-- ══════════════════════════════════════════════════════════════════════════════
 		-- RANDOM LIFE EVENTS - For variety so no two lives are the same!
@@ -2931,14 +2956,39 @@ function LifeEvents.buildYearQueue(state, options)
 				table.insert(categories, "career_hacker")
 			end
 		-- CRITICAL FIX: Add police career category for law enforcement jobs
-		elseif jobCategory == "government" or jobCategory == "law_enforcement" or 
-			   jobId:find("police") or jobId:find("detective") or jobId:find("officer") then
+		elseif jobId:find("police") or jobId:find("detective") or jobId:find("fbi") or jobId:find("cia") then
 			local hasPolice = false
 			for _, cat in ipairs(categories) do
 				if cat == "career_police" then hasPolice = true break end
 			end
 			if not hasPolice then
 				table.insert(categories, "career_police")
+			end
+		-- CRITICAL FIX #LAW-1: Add LAW career category for lawyers, judges, prosecutors!
+		-- BUG: LawCareerEvents were never triggering because career_law wasn't being injected!
+		elseif jobCategory == "law" or jobCategory == "legal" or 
+			   jobId:find("lawyer") or jobId:find("attorney") or jobId:find("paralegal") or
+			   jobId:find("judge") or jobId:find("prosecutor") or jobId:find("legal") then
+			local hasLaw = false
+			for _, cat in ipairs(categories) do
+				if cat == "career_law" then hasLaw = true break end
+			end
+			if not hasLaw then
+				table.insert(categories, "career_law")
+			end
+		-- CRITICAL FIX #GOVT-1: Add GOVERNMENT career category for firefighters, postal, politicians!
+		-- BUG: GovernmentCareerEvents were never triggering because career_government wasn't injected!
+		elseif jobCategory == "government" or 
+			   jobId:find("firefighter") or jobId:find("fire_captain") or
+			   jobId:find("postal") or jobId:find("social_worker") or
+			   jobId:find("mayor") or jobId:find("senator") or jobId:find("president") or
+			   jobId:find("diplomat") or jobId:find("city_council") or jobId:find("dmv") then
+			local hasGovt = false
+			for _, cat in ipairs(categories) do
+				if cat == "career_government" then hasGovt = true break end
+			end
+			if not hasGovt then
+				table.insert(categories, "career_government")
 			end
 		-- CRITICAL FIX: Add fast food/service career events
 		elseif jobCategory == "entry" or jobCategory == "service" or jobCategory == "retail" or
@@ -3214,6 +3264,103 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 		if not hasNFLCat then
 			table.insert(categories, "career_nfl")
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- YOUTH ATHLETICS CATEGORY INJECTION
+	-- Ages 4-18: Foundation athletic events for young players
+	-- Inject for kids/teens with athletic interest OR all players 4-18
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local age = state.Age or 0
+	local isYouthAthleticsAge = age >= 4 and age <= 18
+	local hasAthleticInterest = state.Flags and (
+		state.Flags.athletic_kid or state.Flags.likes_sports or state.Flags.sporty_kid or
+		state.Flags.plays_basketball or state.Flags.plays_football or state.Flags.plays_baseball or
+		state.Flags.on_sports_team or state.Flags.school_sports or state.Flags.athletic_talent
+	)
+	
+	if isYouthAthleticsAge or hasAthleticInterest then
+		local hasYouthAthCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "youth_athletics" then hasYouthAthCat = true break end
+		end
+		if not hasYouthAthCat then
+			table.insert(categories, "youth_athletics")
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- COLLEGE SPORTS CATEGORY INJECTION
+	-- Ages 17-24: College basketball, football, baseball events
+	-- Inject for college athletes or those with varsity/athletic background
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isCollegeSportsAge = age >= 17 and age <= 24
+	local hasCollegeSportsFlags = state.Flags and (
+		state.Flags.college_basketball or state.Flags.college_football or state.Flags.college_baseball or
+		state.Flags.college_athlete or state.Flags.scholarship_athlete or state.Flags.varsity_athlete or
+		state.Flags.varsity_basketball or state.Flags.varsity_football or state.Flags.varsity_baseball or
+		state.Flags.nba_draft_eligible or state.Flags.nfl_draft_eligible or state.Flags.march_madness_bid
+	)
+	
+	if (isCollegeSportsAge and hasAthleticInterest) or hasCollegeSportsFlags then
+		local hasColSportsCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "college_sports" then hasColSportsCat = true break end
+		end
+		if not hasColSportsCat then
+			table.insert(categories, "college_sports")
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- G-LEAGUE CATEGORY INJECTION
+	-- Ages 18-35: G-League basketball career (alternative path to NBA)
+	-- Inject for G-League players or basketball career aspirants
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isGLeagueAge = age >= 18 and age <= 35
+	local hasGLeagueFlags = state.Flags and (
+		state.Flags.g_league_player or state.Flags.g_league_signed or state.Flags.two_way_contract or
+		state.Flags.nba_dream_setback or state.Flags.overseas_basketball or state.Flags.exhibit_10_signed
+	)
+	local hasGLeagueJob = state.CurrentJob and (
+		(state.CurrentJob.id or ""):lower():find("g_league") or
+		(state.CurrentJob.name or ""):lower():find("g-league")
+	)
+	
+	if hasGLeagueFlags or hasGLeagueJob or (isGLeagueAge and hasCollegeSportsFlags) then
+		local hasGLeagueCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "g_league" then hasGLeagueCat = true break end
+		end
+		if not hasGLeagueCat then
+			table.insert(categories, "g_league")
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MINOR LEAGUE CATEGORY INJECTION
+	-- Ages 17-35: Minor league baseball career path to MLB
+	-- Inject for minor league players or baseball career aspirants
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isMinorLeagueAge = age >= 17 and age <= 35
+	local hasMinorLeagueFlags = state.Flags and (
+		state.Flags.minor_league_player or state.Flags.mlb_drafted or state.Flags.mlb_prospect or
+		state.Flags.single_a_player or state.Flags.aa_player or state.Flags.aaa_player or
+		state.Flags.college_baseball or state.Flags.travel_baseball or state.Flags.baseball_career
+	)
+	local hasMinorLeagueJob = state.CurrentJob and (
+		(state.CurrentJob.id or ""):lower():find("minor_league") or
+		(state.CurrentJob.name or ""):lower():find("minor league")
+	)
+	
+	if hasMinorLeagueFlags or hasMinorLeagueJob then
+		local hasMinorLeagueCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "minor_league" then hasMinorLeagueCat = true break end
+		end
+		if not hasMinorLeagueCat then
+			table.insert(categories, "minor_league")
 		end
 	end
 	
@@ -3712,6 +3859,271 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #YOUTH-1: YOUTH ATHLETICS EVENTS FOR AGES 4-18!
+	-- User feedback: "ONLY IF I HAVE ATHLETIC TRAIT FROM DO ATHLETIC STUFF AS A KID"
+	-- 
+	-- SMART LOGIC:
+	-- Ages 4-7: DISCOVERY phase - 25% base chance (anyone can discover they like sports)
+	-- Ages 8-18: DEVELOPMENT phase - Only triggers if player has shown athletic interest!
+	--            Must have flags like: athletic_kid, likes_sports, on_sports_team, etc.
+	-- 
+	-- This creates a proper progression:
+	-- 1. Young kid (4-7) gets "discovery" events asking if they like sports
+	-- 2. If they say yes, they get athletic flags
+	-- 3. Older kids (8-18) with athletic flags get more sports events
+	-- 4. Kids who said "no" to sports don't get spammed with sports events
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isYouthAthleticsAge = age >= 4 and age <= 18
+	local isDiscoveryAge = age >= 4 and age <= 7
+	local isDevelopmentAge = age >= 8 and age <= 18
+	
+	-- Check if player has already shown athletic interest (from previous choices)
+	local hasAthleticInterest = flags.athletic_kid or flags.likes_sports or flags.sporty_kid or
+		flags.active_kid or flags.natural_athlete or flags.athletic_talent or
+		flags.plays_basketball or flags.plays_football or flags.plays_baseball or flags.plays_soccer or
+		flags.on_sports_team or flags.school_sports or flags.youth_sports or
+		flags.loves_running or flags.loves_swimming or flags.athletic_discovered
+	
+	-- Check if player has explicitly rejected sports
+	local hatesSports = flags.hates_sports or flags.prefers_quiet or flags.prefers_studying
+	
+	-- Determine if we should try youth athletics
+	local shouldTryYouthAthletics = false
+	local youthAthleticsChance = 0
+	
+	if isDiscoveryAge and not hatesSports then
+		-- DISCOVERY PHASE: Low chance for anyone to discover sports interest
+		-- Even non-athletic kids might discover they enjoy running/playing
+		shouldTryYouthAthletics = true
+		youthAthleticsChance = 0.25 -- 25% base chance
+		
+		-- Higher chance if they already showed some interest
+		if hasAthleticInterest then
+			youthAthleticsChance = 0.50 -- 50% if already interested
+		end
+	elseif isDevelopmentAge and hasAthleticInterest and not hatesSports then
+		-- DEVELOPMENT PHASE: Only for kids who have shown athletic interest!
+		shouldTryYouthAthletics = true
+		youthAthleticsChance = 0.45 -- 45% chance for athletic kids
+		
+		-- Even higher for very athletic kids
+		if flags.natural_athlete or flags.athletic_talent or flags.on_sports_team then
+			youthAthleticsChance = 0.60 -- 60% for talented/team players
+		end
+	end
+	
+	if shouldTryYouthAthletics and RANDOM_LOCAL:NextNumber() < youthAthleticsChance then
+		local youthAthEvents = EventsByCategory["youth_athletics"] or {}
+		local eligibleYouthEvents = {}
+		
+		for _, event in ipairs(youthAthEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleYouthEvents, event)
+				end
+			end
+		end
+		
+		if #eligibleYouthEvents > 0 then
+			local chosenEvent = eligibleYouthEvents[RANDOM_LOCAL:NextInteger(1, #eligibleYouthEvents)]
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Youth athletics takes priority for athletic kids!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #EARLY-1: EARLY LIFE EVENTS FOR AGES 0-12!
+	-- User complaint: "age 5-18 is basically always the same, no variety"
+	-- BUG: EarlyLifeEvents (113 events!) existed but weren't getting priority selection
+	-- FIX: Add 50% chance for ages 0-12 to get childhood/early_life events FIRST!
+	-- This ensures babies, toddlers, and children get varied and interesting events!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isEarlyLifeAge = age >= 0 and age <= 12
+	
+	if isEarlyLifeAge and RANDOM_LOCAL:NextNumber() < 0.50 then
+		-- Try early_life category first, then childhood
+		local earlyEvents = EventsByCategory["early_life"] or {}
+		local childhoodEvents = EventsByCategory["childhood"] or {}
+		local eligibleEarlyEvents = {}
+		
+		-- Collect early_life events
+		for _, event in ipairs(earlyEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleEarlyEvents, event)
+				end
+			end
+		end
+		
+		-- Also include childhood events for variety
+		for _, event in ipairs(childhoodEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleEarlyEvents, event)
+				end
+			end
+		end
+		
+		if #eligibleEarlyEvents > 0 then
+			local chosenEvent = eligibleEarlyEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEarlyEvents)]
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Early life events take priority for children!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #TEEN-1: TEEN EVENTS FOR AGES 13-17!
+	-- BUG: Teen events (137+) existed but weren't getting priority selection
+	-- FIX: Add 45% chance for ages 13-17 to get teen-specific events FIRST!
+	-- This ensures teenagers get school drama, relationships, identity events!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isTeenAge = age >= 13 and age <= 17
+	
+	if isTeenAge and RANDOM_LOCAL:NextNumber() < 0.45 then
+		local teenEvents = EventsByCategory["teen"] or {}
+		local schoolEvents = EventsByCategory["school"] or {}
+		local eligibleTeenEvents = {}
+		
+		-- Collect teen events
+		for _, event in ipairs(teenEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleTeenEvents, event)
+				end
+			end
+		end
+		
+		-- Also include school events for variety
+		for _, event in ipairs(schoolEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleTeenEvents, event)
+				end
+			end
+		end
+		
+		if #eligibleTeenEvents > 0 then
+			local chosenEvent = eligibleTeenEvents[RANDOM_LOCAL:NextInteger(1, #eligibleTeenEvents)]
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Teen events take priority for teenagers!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #COLLEGE-1: COLLEGE SPORTS FOR AGES 17-23 WITH ATHLETIC BACKGROUND!
+	-- BUG: College sports events weren't triggering for players with varsity backgrounds
+	-- FIX: Add 35% chance for college-age players with athletic flags to get college sports events!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isCollegeAge = age >= 17 and age <= 23
+	local hasAthleticBackground = flags.athletic_kid or flags.varsity_athlete or 
+		flags.varsity_basketball or flags.varsity_football or flags.varsity_baseball or
+		flags.school_sports or flags.on_sports_team or flags.athletic_talent or
+		flags.college_athlete or flags.scholarship_athlete
+	
+	if isCollegeAge and hasAthleticBackground and RANDOM_LOCAL:NextNumber() < 0.35 then
+		local collegeSportsEvents = EventsByCategory["college_sports"] or {}
+		local eligibleCollegeSports = {}
+		
+		for _, event in ipairs(collegeSportsEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleCollegeSports, event)
+				end
+			end
+		end
+		
+		if #eligibleCollegeSports > 0 then
+			local chosenEvent = eligibleCollegeSports[RANDOM_LOCAL:NextInteger(1, #eligibleCollegeSports)]
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- College sports takes priority for college athletes!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #LAW-2: LAW PROFESSIONALS GET LAW CAREER EVENTS!
+	-- BUG: Lawyers, judges, prosecutors weren't getting their career events
+	-- FIX: 45% chance for law professionals to get career_law events
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isLawJob = state.CurrentJob and (
+		(state.CurrentJob.category or ""):lower() == "law" or
+		(state.CurrentJob.id or ""):lower():find("lawyer") or
+		(state.CurrentJob.id or ""):lower():find("attorney") or
+		(state.CurrentJob.id or ""):lower():find("paralegal") or
+		(state.CurrentJob.id or ""):lower():find("judge") or
+		(state.CurrentJob.id or ""):lower():find("prosecutor") or
+		(state.CurrentJob.id or ""):lower():find("legal")
+	)
+	
+	if isLawJob and RANDOM_LOCAL:NextNumber() < 0.45 then
+		local lawEvents = EventsByCategory["career_law"] or {}
+		local eligibleLawEvents = {}
+		
+		for _, event in ipairs(lawEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleLawEvents, event)
+				end
+			end
+		end
+		
+		if #eligibleLawEvents > 0 then
+			local chosenEvent = eligibleLawEvents[RANDOM_LOCAL:NextInteger(1, #eligibleLawEvents)]
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Law career events take priority for legal professionals!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #GOVT-2: GOVERNMENT WORKERS GET GOVERNMENT CAREER EVENTS!
+	-- BUG: Firefighters, postal workers, politicians weren't getting their career events
+	-- FIX: 45% chance for government workers to get career_government events
+	-- Excludes police (handled by career_police)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isGovernmentJob = state.CurrentJob and (
+		(state.CurrentJob.category or ""):lower() == "government"
+	)
+	local isPoliceJob = state.CurrentJob and (
+		(state.CurrentJob.id or ""):lower():find("police") or
+		(state.CurrentJob.id or ""):lower():find("detective") or
+		(state.CurrentJob.id or ""):lower():find("fbi") or
+		(state.CurrentJob.id or ""):lower():find("cia")
+	)
+	
+	-- Government jobs (excluding police which has its own events)
+	if isGovernmentJob and not isPoliceJob and RANDOM_LOCAL:NextNumber() < 0.45 then
+		local govtEvents = EventsByCategory["career_government"] or {}
+		local eligibleGovtEvents = {}
+		
+		for _, event in ipairs(govtEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleGovtEvents, event)
+				end
+			end
+		end
+		
+		if #eligibleGovtEvents > 0 then
+			local chosenEvent = eligibleGovtEvents[RANDOM_LOCAL:NextInteger(1, #eligibleGovtEvents)]
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Government career events take priority for public servants!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #NBA-2: NBA players get NBA career events frequently
 	-- When you're in the NBA, your career should be the focus of your life!
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -3766,6 +4178,83 @@ function LifeEvents.buildYearQueue(state, options)
 			table.insert(selectedEvents, chosenEvent)
 			recordEventShown(state, chosenEvent)
 			return selectedEvents
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CAREERS-1: ALL CAREER TYPES GET PRIORITY EVENT SELECTION!
+	-- User complaint: "MY OTHER JOBS DON'T WORK STILL... EVENTS DON'T POPUP"
+	-- BUG: Only military, NBA, NFL had priority event selection
+	-- FIX: Add 35% priority chance for ALL major career categories!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.CurrentJob then
+		local jobCategory = (state.CurrentJob.category or ""):lower()
+		local jobId = (state.CurrentJob.id or ""):lower()
+		
+		-- Map job categories to event categories
+		local careerCategoryMap = {
+			tech = "career_tech",
+			medical = "career_medical",
+			trades = "career_trades",
+			service = "career_service",
+			office = "career_office",
+			education = "career_education",
+			science = "career_science",
+			creative = "career_creative",
+			finance = "career_finance",
+			entertainment = "career_acting",
+			sports = "career_sports",
+			racing = "career_racing",
+			hacker = "career_hacker",
+		}
+		
+		local eventCategory = careerCategoryMap[jobCategory]
+		
+		-- Also check by job ID patterns
+		if not eventCategory then
+			if jobId:find("developer") or jobId:find("engineer") or jobId:find("tech") or jobId:find("it_") then
+				eventCategory = "career_tech"
+			elseif jobId:find("doctor") or jobId:find("nurse") or jobId:find("medical") or jobId:find("surgeon") or jobId:find("emt") then
+				eventCategory = "career_medical"
+			elseif jobId:find("plumber") or jobId:find("electrician") or jobId:find("mechanic") or jobId:find("construction") or jobId:find("welder") then
+				eventCategory = "career_trades"
+			elseif jobId:find("waiter") or jobId:find("server") or jobId:find("bartender") or jobId:find("barista") then
+				eventCategory = "career_service"
+			elseif jobId:find("teacher") or jobId:find("professor") or jobId:find("principal") then
+				eventCategory = "career_education"
+			elseif jobId:find("scientist") or jobId:find("researcher") or jobId:find("lab") then
+				eventCategory = "career_science"
+			elseif jobId:find("designer") or jobId:find("artist") or jobId:find("writer") or jobId:find("journalist") then
+				eventCategory = "career_creative"
+			elseif jobId:find("accountant") or jobId:find("banker") or jobId:find("analyst") or jobId:find("financial") then
+				eventCategory = "career_finance"
+			elseif jobId:find("actor") or jobId:find("actress") then
+				eventCategory = "career_acting"
+			elseif jobId:find("racer") or jobId:find("driver") then
+				eventCategory = "career_racing"
+			end
+		end
+		
+		-- 35% chance to get career-specific event for any matched category
+		if eventCategory and RANDOM_LOCAL:NextNumber() < 0.35 then
+			local careerEvents = EventsByCategory[eventCategory] or {}
+			local eligibleCareerEvents = {}
+			
+			for _, event in ipairs(careerEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleCareerEvents, event)
+					end
+				end
+			end
+			
+			if #eligibleCareerEvents > 0 then
+				local chosenEvent = eligibleCareerEvents[RANDOM_LOCAL:NextInteger(1, #eligibleCareerEvents)]
+				table.insert(selectedEvents, chosenEvent)
+				recordEventShown(state, chosenEvent)
+				return selectedEvents -- Career-specific event takes priority!
+			end
 		end
 	end
 	

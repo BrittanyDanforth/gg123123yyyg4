@@ -6579,6 +6579,44 @@ local JobCatalogList = {
 		grantsFlags = { "nfl_superstar", "football_legend", "gridiron_legend" },
 		description = "Elite status - MVP award, Super Bowl, or Pro Bowl performance" },
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MLB BASEBALL CAREER PATH - Added for MinorLeagueEvents integration!
+	-- These jobs are EVENT-DRIVEN - you get them through draft events, not direct application
+	-- Player must have proper baseball background and be drafted to access these
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{ id = "minor_league_baseball", name = "Minor League Player", company = "MLB Organization", emoji = "⚾", salary = 15000, minAge = 17, maxAge = 35, requirement = nil, category = "sports",
+		minStats = { Health = 70 }, difficulty = 5,
+		-- Accept all baseball-related flags from events AND childhood athletic flags (OR logic)
+		requiresFlags = { "mlb_drafted", "college_baseball", "travel_baseball", "baseball_talent", "varsity_baseball", "plays_baseball", "athletic_talent", "sporty_kid", "on_sports_team" },
+		grantsFlags = { "minor_league_player", "pro_baseball", "baseball_career" },
+		description = "Minor leagues - requires baseball background" },
+	{ id = "aaa_player", name = "Triple-A Player", company = "MLB Organization", emoji = "⚾", salary = 25000, minAge = 19, maxAge = 35, requirement = nil, category = "sports",
+		minStats = { Health = 75 }, difficulty = 5,
+		requiresFlags = { "minor_league_player", "aa_player", "breakout_season", "mlb_prospect", "pro_baseball" },
+		grantsFlags = { "aaa_player", "one_step_away", "pro_baseball" },
+		description = "One step from the majors - promoted from AA" },
+	{ id = "mlb_player", name = "MLB Player", company = "MLB Team", emoji = "⚾", salary = 720000, minAge = 19, maxAge = 40, requirement = nil, category = "sports",
+		minStats = { Health = 80 }, difficulty = 5,
+		-- Must have mlb_player flag from call-up events OR AAA experience
+		requiresFlags = { "mlb_player", "aaa_player", "mlb_prospect", "top_10_prospect", "pro_baseball" },
+		grantsFlags = { "mlb_active", "mlb_player", "pro_baseball", "professional_athlete" },
+		description = "Must be called up from AAA or exceptional prospect" },
+	{ id = "mlb_starter", name = "MLB Starter", company = "MLB Team", emoji = "⚾", salary = 8000000, minAge = 22, maxAge = 38, requirement = nil, category = "sports",
+		minStats = { Health = 85 }, difficulty = 5,
+		requiresFlags = { "mlb_player", "mlb_active", "pro_baseball" },
+		grantsFlags = { "mlb_starter", "mlb_active", "allstar_candidate", "mlb_starting_lineup" },
+		description = "Starting player - must already be in MLB" },
+	{ id = "mlb_allstar", name = "MLB All-Star", company = "MLB Team", emoji = "⭐⚾", salary = 25000000, minAge = 23, maxAge = 40, requirement = nil, category = "sports",
+		minStats = { Health = 85 }, difficulty = 5,
+		requiresFlags = { "mlb_allstar", "mlb_starter", "mlb_active", "allstar_candidate", "mlb_starting_lineup" },
+		grantsFlags = { "mlb_star", "baseball_elite", "mlb_allstar", "all_star_player" },
+		description = "All-Star selection - through voting events OR promotion" },
+	{ id = "mlb_superstar", name = "MLB Superstar", company = "World Series Contender", emoji = "🏆⚾", salary = 40000000, minAge = 25, maxAge = 38, requirement = nil, category = "sports",
+		minStats = { Health = 85 }, difficulty = 5,
+		requiresFlags = { "mlb_mvp", "world_series_champion", "mlb_star", "baseball_elite", "all_star_player" },
+		grantsFlags = { "mlb_superstar", "baseball_legend", "hall_of_fame_candidate" },
+		description = "Elite status - MVP award, World Series, or All-Star performance" },
+
 	-- MILITARY - CRITICAL FIX: All military jobs now require fitness and have proper progression flags!
 	{ id = "enlisted", name = "Enlisted Soldier", company = "US Army", emoji = "🪖", salary = 35000, minAge = 18, requirement = "high_school", category = "military",
 		minStats = { Health = 55 }, difficulty = 3, grantsFlags = { "military_experience", "enlisted", "combat_training" },
@@ -7308,9 +7346,8 @@ local CareerTracks = {
 	sports_nba = { "nba_g_league", "nba_player", "nba_starter", "nba_allstar", "nba_superstar" },
 	sports_nfl = { "nfl_practice_squad", "nfl_player", "nfl_starter", "nfl_pro_bowler", "nfl_superstar" },
 	
-	-- CRITICAL FIX: NBA and NFL career tracks for proper promotion!
-	sports_nba = { "nba_g_league", "nba_player", "nba_starter", "nba_allstar", "nba_superstar" },
-	sports_nfl = { "nfl_practice_squad", "nfl_player", "nfl_starter", "nfl_pro_bowler", "nfl_superstar" },
+	-- CRITICAL FIX: MLB career track for baseball career promotion!
+	sports_mlb = { "minor_league_baseball", "aaa_player", "mlb_player", "mlb_starter", "mlb_allstar", "mlb_superstar" },
 	
 	-- Military path
 	military_enlisted = { "enlisted", "sergeant" },
@@ -13762,8 +13799,8 @@ function LifeBackend:tickCareer(state)
 						government = { "gov_police", "gov_fire", "gov_politics", "gov_federal" },
 						education = { "education_school", "education_university" },
 						science = { "science" },
-						-- CRITICAL FIX: Added sports_nba and sports_nfl for NBA/NFL auto-promotion!
-						sports = { "sports_player", "sports_coach", "sports_nba", "sports_nfl" },
+						-- CRITICAL FIX: Added sports_nba, sports_nfl, sports_mlb for NBA/NFL/MLB auto-promotion!
+						sports = { "sports_player", "sports_coach", "sports_nba", "sports_nfl", "sports_mlb" },
 						military = { "military_enlisted", "military_officer" },
 						esports = { "esports" },
 						racing = { "racing" },
@@ -24314,8 +24351,8 @@ function LifeBackend:handlePromotion(player)
 		government = { "gov_police", "gov_fire", "gov_politics", "gov_federal" },
 		education = { "education_school", "education_university" },
 		science = { "science" },
-		-- CRITICAL FIX: Added sports_nba and sports_nfl for NBA/NFL auto-promotion!
-		sports = { "sports_player", "sports_coach", "sports_nba", "sports_nfl" },
+		-- CRITICAL FIX: Added sports_nba, sports_nfl, sports_mlb for NBA/NFL/MLB auto-promotion!
+		sports = { "sports_player", "sports_coach", "sports_nba", "sports_nfl", "sports_mlb" },
 		military = { "military_enlisted", "military_officer" },
 		esports = { "esports" },
 		racing = { "racing" },

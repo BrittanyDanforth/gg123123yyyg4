@@ -687,6 +687,9 @@ NBACareerEvents.events = {
 						state:ModifyStat("Happiness", 40)
 						state.Flags.nba_player = true
 						state.Flags.nba_drafted = true -- CRITICAL BUG FIX: This flag was never being set!
+						state.Flags.nba_active = true -- CRITICAL: Required for job promotion chain!
+						state.Flags.pro_basketball = true -- CRITICAL: Required for job promotion chain!
+						state.Flags.professional_athlete = true
 						state.Flags.nba_lottery_pick = true
 						state.Flags.nba_first_round = true
 						state.Flags.nba_draft_pick = pickNum
@@ -714,6 +717,9 @@ NBACareerEvents.events = {
 						state:ModifyStat("Happiness", 30)
 						state.Flags.nba_player = true
 						state.Flags.nba_drafted = true -- CRITICAL BUG FIX: This flag was never being set!
+						state.Flags.nba_active = true -- CRITICAL: Required for job promotion chain!
+						state.Flags.pro_basketball = true -- CRITICAL: Required for job promotion chain!
+						state.Flags.professional_athlete = true
 						state.Flags.nba_first_round = true
 						state.Flags.nba_draft_pick = pickNum
 						
@@ -740,6 +746,9 @@ NBACareerEvents.events = {
 						state:ModifyStat("Happiness", 20)
 						state.Flags.nba_player = true
 						state.Flags.nba_drafted = true -- CRITICAL BUG FIX: This flag was never being set!
+						state.Flags.nba_active = true -- CRITICAL: Required for job promotion chain!
+						state.Flags.pro_basketball = true -- CRITICAL: Required for job promotion chain!
+						state.Flags.professional_athlete = true
 						state.Flags.nba_second_round = true
 						state.Flags.nba_draft_pick = pickNum
 						
@@ -759,6 +768,9 @@ NBACareerEvents.events = {
 						-- Undrafted but signed two-way
 						state.Flags.nba_player = true
 						state.Flags.nba_undrafted = true
+						state.Flags.nba_active = true -- CRITICAL: Required for job promotion chain!
+						state.Flags.pro_basketball = true -- CRITICAL: Required for job promotion chain!
+						state.Flags.professional_athlete = true
 						state:ModifyStat("Happiness", 10)
 						state.Fame = math.min(100, (state.Fame or 0) + 5)
 						
@@ -917,6 +929,180 @@ NBACareerEvents.events = {
 				feedText = "Experience is the teacher...",
 				onResolve = function(state)
 					state:AddFeed("🏀 Learning on the job. Every game is a lesson.")
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- NBA CAREER PROGRESSION EVENTS
+	-- These explicitly upgrade the player's job position for visible progression
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "nba_earn_starting_role",
+		title = "🏀 Earning the Starting Spot!",
+		emoji = "🏀",
+		text = "Your hard work is paying off! The coach is considering making you a STARTER!",
+		category = "career_nba",
+		weight = 14,
+		minAge = 20, maxAge = 35,
+		baseChance = 0.35,
+		oneTime = true,
+		eligibility = function(state)
+			if not isActiveNBAPlayer(state) then return false end
+			if not state.Flags then return false end
+			if state.Flags.nba_starter then return false end -- Already a starter
+			local yearsPlayed = getNBAYearsPlayed(state)
+			return yearsPlayed >= 1 and state.Flags.nba_player and state.Flags.nba_active
+		end,
+		blockedByFlags = { nba_starter = true, nba_retired = true, injured = true },
+		
+		choices = {
+			{
+				text = "🔥 I'm ready to step up!",
+				effects = { Happiness = 10 },
+				feedText = "Earning my spot!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local roll = RANDOM:NextInteger(1, 100)
+					local bonus = 0
+					if state.Flags.nba_lottery_pick then bonus = 30 end
+					if state.Flags.nba_first_round then bonus = bonus + 20 end
+					if state.Flags.nba_roy then bonus = bonus + 25 end
+					if (state.Fame or 0) >= 50 then bonus = bonus + 15 end
+					
+					if roll + bonus >= 45 then
+						state.Flags.nba_starter = true
+						state.Flags.nba_starting_lineup = true
+						state.Flags.allstar_candidate = true -- For further progression
+						
+						-- Upgrade the job!
+						local newSalary = RANDOM:NextInteger(5000000, 12000000)
+						state.CurrentJob = {
+							id = "nba_starter",
+							name = "NBA Starter",
+							company = "NBA Team",
+							salary = newSalary,
+							category = "sports",
+						}
+						
+						state.Fame = math.min(100, (state.Fame or 0) + 15)
+						state:ModifyStat("Happiness", 25)
+						state:AddFeed(string.format("🏀 YOU'RE A STARTER NOW! %s/year contract! Starting lineup every night!", formatMoney(newSalary)))
+					else
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("🏀 Still coming off the bench. Keep working - your time will come!")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "nba_star_player_emergence",
+		title = "⭐ Star Player Emergence!",
+		emoji = "⭐",
+		text = "Your play has been ELITE this season! Teams are building around you. You're becoming a STAR!",
+		category = "career_nba",
+		weight = 10,
+		minAge = 22, maxAge = 35,
+		baseChance = 0.25,
+		oneTime = true,
+		eligibility = function(state)
+			if not isActiveNBAPlayer(state) then return false end
+			if not state.Flags then return false end
+			if state.Flags.nba_star then return false end -- Already a star
+			return state.Flags.nba_allstar or (state.Flags.nba_starter and (state.Fame or 0) >= 60)
+		end,
+		blockedByFlags = { nba_star = true, nba_superstar = true, nba_retired = true },
+		
+		choices = {
+			{
+				text = "⭐ Time to shine!",
+				effects = { Happiness = 15 },
+				feedText = "Star power!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local roll = RANDOM:NextInteger(1, 100)
+					local bonus = 0
+					if state.Flags.nba_allstar then bonus = 40 end
+					if state.Flags.nba_champion then bonus = bonus + 25 end
+					if (state.Fame or 0) >= 80 then bonus = bonus + 20 end
+					
+					if roll + bonus >= 50 then
+						state.Flags.nba_star = true
+						state.Flags.basketball_elite = true
+						state.Flags.all_star_player = true
+						
+						-- Upgrade the job!
+						local newSalary = RANDOM:NextInteger(25000000, 40000000)
+						state.CurrentJob = {
+							id = "nba_allstar",
+							name = "NBA All-Star",
+							company = "NBA Team",
+							salary = newSalary,
+							category = "sports",
+						}
+						
+						state.Fame = 100
+						state:ModifyStat("Happiness", 35)
+						local endorsement = RANDOM:NextInteger(5000000, 15000000)
+						state.Money = (state.Money or 0) + endorsement
+						state:AddFeed(string.format("⭐ YOU'RE AN NBA STAR! %s max contract! %s endorsement deal! ELITE!", formatMoney(newSalary), formatMoney(endorsement)))
+					else
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("⭐ Close to stardom! Keep playing at this level!")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "nba_superstar_status",
+		title = "🏆 Superstar Status!",
+		emoji = "🏆",
+		text = "You're not just a star - you're a SUPERSTAR! One of the best to ever do it!",
+		category = "career_nba",
+		weight = 6,
+		minAge = 24, maxAge = 36,
+		baseChance = 0.15,
+		oneTime = true,
+		eligibility = function(state)
+			if not isActiveNBAPlayer(state) then return false end
+			if not state.Flags then return false end
+			if state.Flags.nba_superstar then return false end
+			-- Need significant achievements
+			return (state.Flags.nba_mvp or state.Flags.nba_champion) and state.Flags.nba_allstar
+		end,
+		blockedByFlags = { nba_superstar = true, nba_retired = true },
+		
+		choices = {
+			{
+				text = "🏆 I've earned this!",
+				effects = { Happiness = 25 },
+				feedText = "Legendary status!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.nba_superstar = true
+					state.Flags.basketball_legend = true
+					state.Flags.sports_icon = true
+					
+					-- Upgrade the job!
+					local newSalary = RANDOM:NextInteger(45000000, 55000000)
+					state.CurrentJob = {
+						id = "nba_superstar",
+						name = "NBA Superstar",
+						company = "Championship Contender",
+						salary = newSalary,
+						category = "sports",
+					}
+					
+					state.Fame = 100
+					state:ModifyStat("Happiness", 40)
+					local endorsement = RANDOM:NextInteger(20000000, 50000000)
+					state.Money = (state.Money or 0) + endorsement
+					state:AddFeed(string.format("🏆 NBA SUPERSTAR!!! %s SUPERMAX! %s in endorsements! LEGEND STATUS!", formatMoney(newSalary), formatMoney(endorsement)))
 				end,
 			},
 		},

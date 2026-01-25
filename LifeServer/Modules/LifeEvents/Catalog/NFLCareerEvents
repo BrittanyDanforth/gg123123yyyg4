@@ -1004,6 +1004,9 @@ NFLCareerEvents.events = {
 						state:ModifyStat("Happiness", 45)
 						state.Flags.nfl_player = true
 						state.Flags.nfl_drafted = true -- CRITICAL BUG FIX: This flag was never being set!
+						state.Flags.nfl_active = true -- CRITICAL: Required for job promotion chain!
+						state.Flags.pro_football = true -- CRITICAL: Required for job promotion chain!
+						state.Flags.professional_athlete = true
 						state.Flags.nfl_first_round = true
 						state.Flags.nfl_top_10 = true
 						state.Flags.nfl_draft_pick = pickNum
@@ -1031,6 +1034,9 @@ NFLCareerEvents.events = {
 						state:ModifyStat("Happiness", 35)
 						state.Flags.nfl_player = true
 						state.Flags.nfl_drafted = true -- CRITICAL BUG FIX: This flag was never being set!
+						state.Flags.nfl_active = true -- CRITICAL: Required for job promotion chain!
+						state.Flags.pro_football = true -- CRITICAL: Required for job promotion chain!
+						state.Flags.professional_athlete = true
 						state.Flags.nfl_first_round = true
 						state.Flags.nfl_draft_pick = pickNum
 						
@@ -1058,6 +1064,9 @@ NFLCareerEvents.events = {
 						state:ModifyStat("Happiness", 25)
 						state.Flags.nfl_player = true
 						state.Flags.nfl_drafted = true -- CRITICAL BUG FIX: This flag was never being set!
+						state.Flags.nfl_active = true -- CRITICAL: Required for job promotion chain!
+						state.Flags.pro_football = true -- CRITICAL: Required for job promotion chain!
+						state.Flags.professional_athlete = true
 						state.Flags.nfl_day_2 = true
 						state.Flags.nfl_draft_round = round
 						
@@ -1080,6 +1089,9 @@ NFLCareerEvents.events = {
 						
 						state.Flags.nfl_player = true
 						state.Flags.nfl_drafted = true -- CRITICAL BUG FIX: This flag was never being set!
+						state.Flags.nfl_active = true -- CRITICAL: Required for job promotion chain!
+						state.Flags.pro_football = true -- CRITICAL: Required for job promotion chain!
+						state.Flags.professional_athlete = true
 						state.Flags.nfl_late_round = true
 						state.Flags.nfl_draft_round = round
 						state:ModifyStat("Happiness", 15)
@@ -1100,6 +1112,9 @@ NFLCareerEvents.events = {
 						-- Undrafted but signed
 						state.Flags.nfl_player = true
 						state.Flags.nfl_udfa = true
+						state.Flags.nfl_active = true -- CRITICAL: Required for job promotion chain!
+						state.Flags.pro_football = true -- CRITICAL: Required for job promotion chain!
+						state.Flags.professional_athlete = true
 						state:ModifyStat("Happiness", 8)
 						
 						state.CurrentJob = {
@@ -1214,12 +1229,185 @@ NFLCareerEvents.events = {
 					end
 				end,
 			},
+		{
+			text = "Trust the process",
+			effects = {},
+			feedText = "Stay patient...",
+			onResolve = function(state)
+				state:AddFeed("🏈 Learning every day. Experience is the best teacher.")
+			end,
+		},
+	},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- NFL CAREER PROGRESSION EVENTS
+	-- These explicitly upgrade the player's job position for visible progression
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "nfl_earn_starting_role",
+		title = "🏈 Earning the Starting Spot!",
+		emoji = "🏈",
+		text = "Your hard work is paying off! The coach is making you a STARTER!",
+		category = "career_nfl",
+		weight = 14,
+		minAge = 22, maxAge = 34,
+		baseChance = 0.35,
+		oneTime = true,
+		eligibility = function(state)
+			if not isActiveNFLPlayer(state) then return false end
+			if not state.Flags then return false end
+			if state.Flags.nfl_starter then return false end -- Already a starter
+			local yearsPlayed = getNFLYearsPlayed(state)
+			return yearsPlayed >= 1 and state.Flags.nfl_player and state.Flags.nfl_active
+		end,
+		blockedByFlags = { nfl_starter = true, nfl_retired = true, injured = true },
+		
+		choices = {
 			{
-				text = "Trust the process",
-				effects = {},
-				feedText = "Stay patient...",
+				text = "🔥 I'm ready to dominate!",
+				effects = { Happiness = 10 },
+				feedText = "Earning my spot!",
 				onResolve = function(state)
-					state:AddFeed("🏈 Learning every day. Experience is the best teacher.")
+					state.Flags = state.Flags or {}
+					local roll = RANDOM:NextInteger(1, 100)
+					local bonus = 0
+					if state.Flags.nfl_first_round then bonus = 30 end
+					if state.Flags.nfl_top_10 then bonus = bonus + 20 end
+					if (state.Fame or 0) >= 40 then bonus = bonus + 15 end
+					
+					if roll + bonus >= 45 then
+						state.Flags.nfl_starter = true
+						state.Flags.nfl_starting_lineup = true
+						state.Flags.pro_bowl_candidate = true -- For further progression
+						
+						-- Upgrade the job!
+						local newSalary = RANDOM:NextInteger(3000000, 8000000)
+						state.CurrentJob = {
+							id = "nfl_starter",
+							name = "NFL Starter",
+							company = "NFL Team",
+							salary = newSalary,
+							category = "sports",
+						}
+						
+						state.Fame = math.min(100, (state.Fame or 0) + 15)
+						state:ModifyStat("Happiness", 25)
+						state:AddFeed(string.format("🏈 YOU'RE A STARTER! %s/year contract! Starting lineup on Sundays!", formatMoney(newSalary)))
+					else
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("🏈 Still a rotational player. Keep grinding!")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "nfl_star_player_emergence",
+		title = "⭐ Star Player Emergence!",
+		emoji = "⭐",
+		text = "Your play has been DOMINANT! You're becoming one of the best at your position!",
+		category = "career_nfl",
+		weight = 10,
+		minAge = 23, maxAge = 34,
+		baseChance = 0.25,
+		oneTime = true,
+		eligibility = function(state)
+			if not isActiveNFLPlayer(state) then return false end
+			if not state.Flags then return false end
+			if state.Flags.nfl_star then return false end -- Already a star
+			return state.Flags.nfl_pro_bowl or (state.Flags.nfl_starter and (state.Fame or 0) >= 55)
+		end,
+		blockedByFlags = { nfl_star = true, nfl_superstar = true, nfl_retired = true },
+		
+		choices = {
+			{
+				text = "⭐ Time to dominate!",
+				effects = { Happiness = 15 },
+				feedText = "Star power!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local roll = RANDOM:NextInteger(1, 100)
+					local bonus = 0
+					if state.Flags.nfl_pro_bowl then bonus = 40 end
+					if state.Flags.super_bowl_champion then bonus = bonus + 25 end
+					if (state.Fame or 0) >= 75 then bonus = bonus + 20 end
+					
+					if roll + bonus >= 50 then
+						state.Flags.nfl_star = true
+						state.Flags.football_elite = true
+						state.Flags.pro_bowl_player = true
+						
+						-- Upgrade the job!
+						local newSalary = RANDOM:NextInteger(15000000, 25000000)
+						state.CurrentJob = {
+							id = "nfl_pro_bowler",
+							name = "NFL Pro Bowler",
+							company = "NFL Team",
+							salary = newSalary,
+							category = "sports",
+						}
+						
+						state.Fame = 100
+						state:ModifyStat("Happiness", 35)
+						local endorsement = RANDOM:NextInteger(3000000, 10000000)
+						state.Money = (state.Money or 0) + endorsement
+						state:AddFeed(string.format("⭐ NFL STAR! %s contract! %s endorsement! Top player at your position!", formatMoney(newSalary), formatMoney(endorsement)))
+					else
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("⭐ Close to stardom! Keep producing!")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "nfl_superstar_status",
+		title = "🏆 Superstar Status!",
+		emoji = "🏆",
+		text = "You're not just a star - you're a SUPERSTAR! Face of the franchise! Future Hall of Famer!",
+		category = "career_nfl",
+		weight = 6,
+		minAge = 25, maxAge = 35,
+		baseChance = 0.15,
+		oneTime = true,
+		eligibility = function(state)
+			if not isActiveNFLPlayer(state) then return false end
+			if not state.Flags then return false end
+			if state.Flags.nfl_superstar then return false end
+			-- Need significant achievements
+			return (state.Flags.nfl_mvp or state.Flags.super_bowl_champion) and state.Flags.nfl_pro_bowl
+		end,
+		blockedByFlags = { nfl_superstar = true, nfl_retired = true },
+		
+		choices = {
+			{
+				text = "🏆 Legendary status!",
+				effects = { Happiness = 25 },
+				feedText = "Hall of Fame bound!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.nfl_superstar = true
+					state.Flags.football_legend = true
+					state.Flags.gridiron_legend = true
+					
+					-- Upgrade the job!
+					local newSalary = RANDOM:NextInteger(40000000, 55000000)
+					state.CurrentJob = {
+						id = "nfl_superstar",
+						name = "NFL Superstar",
+						company = "Super Bowl Contender",
+						salary = newSalary,
+						category = "sports",
+					}
+					
+					state.Fame = 100
+					state:ModifyStat("Happiness", 40)
+					local endorsement = RANDOM:NextInteger(15000000, 40000000)
+					state.Money = (state.Money or 0) + endorsement
+					state:AddFeed(string.format("🏆 NFL SUPERSTAR!!! %s MEGA CONTRACT! %s in endorsements! FUTURE HALL OF FAMER!", formatMoney(newSalary), formatMoney(endorsement)))
 				end,
 			},
 		},
