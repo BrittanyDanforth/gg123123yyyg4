@@ -1042,7 +1042,9 @@ CollegeSportsEvents.events = {
 						
 						state.Flags.nba_drafted = true  -- CRITICAL: Set this for job access
 						state.Flags.nba_player = true
+						state.Flags.nba_active = true  -- CRITICAL: Required for job promotion chain!
 						state.Flags.pro_basketball = true
+						state.Flags.professional_athlete = true
 						state.Flags.nba_draft_pick = pickNum
 						state.Flags.employed = true
 						state.Flags.has_job = true
@@ -1179,7 +1181,9 @@ CollegeSportsEvents.events = {
 						
 						state.Flags.nfl_drafted = true  -- CRITICAL: Set this for job access
 						state.Flags.nfl_player = true
+						state.Flags.nfl_active = true  -- CRITICAL: Required for job promotion chain!
 						state.Flags.pro_football = true
+						state.Flags.professional_athlete = true
 						state.Flags.nfl_draft_pick = pickNum
 						state.Flags.employed = true
 						state.Flags.has_job = true
