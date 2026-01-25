@@ -321,7 +321,10 @@ CollegeSportsEvents.events = {
 								  state.Flags.jv_basketball or state.Flags.school_basketball
 			return hasBasketball and not state.Flags.in_prison
 		end,
-		blockedByFlags = { college_basketball = true, tried_walkon = true },
+		-- CRITICAL FIX #WALKON-1: Removed tried_walkon block! Failing shouldn't permanently block future attempts!
+		-- Players should be able to try again next year (cooldown handles this)
+		blockedByFlags = { college_basketball = true },
+		cooldown = 2, -- Can try again after 2 years instead of being permanently blocked
 		
 		choices = {
 			{
@@ -330,7 +333,7 @@ CollegeSportsEvents.events = {
 				feedText = "Giving it a shot!",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
-					state.Flags.tried_walkon = true
+					-- CRITICAL FIX: Don't set blocking flag anymore - use cooldown instead
 					
 					local roll = RANDOM:NextInteger(1, 100)
 					local bonus = 0
@@ -376,7 +379,10 @@ CollegeSportsEvents.events = {
 								state.Flags.jv_football or state.Flags.school_football
 			return hasFootball and not state.Flags.in_prison
 		end,
-		blockedByFlags = { college_football = true, tried_football_walkon = true },
+		-- CRITICAL FIX #WALKON-2: Removed tried_football_walkon block! Failing shouldn't permanently block future attempts!
+		-- Players should be able to try again next year (cooldown handles this)
+		blockedByFlags = { college_football = true },
+		cooldown = 2, -- Can try again after 2 years instead of being permanently blocked
 		
 		choices = {
 			{
@@ -385,7 +391,7 @@ CollegeSportsEvents.events = {
 				feedText = "Time to prove myself!",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
-					state.Flags.tried_football_walkon = true
+					-- CRITICAL FIX: Don't set blocking flag anymore - use cooldown instead
 					
 					local roll = RANDOM:NextInteger(1, 100)
 					local bonus = 0

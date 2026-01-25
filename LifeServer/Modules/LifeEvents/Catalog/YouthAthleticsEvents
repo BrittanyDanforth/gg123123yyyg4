@@ -536,10 +536,12 @@ YouthAthleticsEvents.events = {
 		
 		choices = {
 			{
-				text = "🏀 Sign me up! ($150)",
-				effects = { Money = -150, Health = 5, Happiness = 8 },
+				-- CRITICAL FIX #YOUTH-COST-1: Youth sports should be FREE for kids - parents pay!
+				-- User feedback: "YOUTH BASKETBALL LEAGUE AT 12 SHOWING UP AND IT SAYS SIGN ME UP! AND ITS 150$? Y IS IT NOT FREE IM A KID"
+				text = "🏀 Sign me up!",
+				effects = { Health = 5, Happiness = 8 },
 				feedText = "Joining the team!",
-				eligibility = function(state) return (state.Money or 0) >= 150 or (state.ParentMoney or 0) >= 150 end,
+				-- No money check needed - parents handle registration for kids!
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.plays_basketball = true
@@ -592,10 +594,11 @@ YouthAthleticsEvents.events = {
 		
 		choices = {
 			{
-				text = "🏈 I want to play football! ($200)",
-				effects = { Money = -200, Health = 5, Happiness = 8 },
+				-- CRITICAL FIX #YOUTH-COST-2: Youth sports should be FREE for kids - parents pay!
+				text = "🏈 I want to play football!",
+				effects = { Health = 5, Happiness = 8 },
 				feedText = "Hitting the gridiron!",
-				eligibility = function(state) return (state.Money or 0) >= 200 or (state.ParentMoney or 0) >= 200 end,
+				-- No money check needed - parents handle registration for kids!
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.plays_football = true
@@ -648,10 +651,11 @@ YouthAthleticsEvents.events = {
 		
 		choices = {
 			{
-				text = "⚾ Play ball! ($175)",
-				effects = { Money = -175, Health = 3, Happiness = 8 },
+				-- CRITICAL FIX #YOUTH-COST-3: Youth sports should be FREE for kids - parents pay!
+				text = "⚾ Play ball!",
+				effects = { Health = 3, Happiness = 8 },
 				feedText = "Joining the team!",
-				eligibility = function(state) return (state.Money or 0) >= 175 or (state.ParentMoney or 0) >= 175 end,
+				-- No money check needed - parents handle registration for kids!
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.plays_baseball = true
@@ -704,10 +708,11 @@ YouthAthleticsEvents.events = {
 		
 		choices = {
 			{
-				text = "⚽ Let's play soccer! ($125)",
-				effects = { Money = -125, Health = 5, Happiness = 8 },
+				-- CRITICAL FIX #YOUTH-COST-4: Youth sports should be FREE for kids - parents pay!
+				text = "⚽ Let's play soccer!",
+				effects = { Health = 5, Happiness = 8 },
 				feedText = "Joining the club!",
-				eligibility = function(state) return (state.Money or 0) >= 125 or (state.ParentMoney or 0) >= 125 end,
+				-- No money check needed - parents handle registration for kids!
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.plays_soccer = true
@@ -1079,10 +1084,11 @@ YouthAthleticsEvents.events = {
 		
 		choices = {
 			{
-				text = "🏀 Join AAU! ($500/season)",
-				effects = { Money = -500, Health = -3, Happiness = 12 },
+				-- CRITICAL FIX #YOUTH-COST-5: AAU costs are paid by parents, not kids!
+				text = "🏀 Join AAU!",
+				effects = { Health = -3, Happiness = 12 },
 				feedText = "Elite basketball!",
-				eligibility = function(state) return (state.Money or 0) >= 500 or (state.ParentMoney or 0) >= 500 end,
+				-- Parents pay for AAU - no money check for minors
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.aau_player = true
@@ -1131,10 +1137,11 @@ YouthAthleticsEvents.events = {
 		
 		choices = {
 			{
-				text = "⚾ Join the travel team! ($600/season)",
-				effects = { Money = -600, Health = -3, Happiness = 12 },
+				-- CRITICAL FIX #YOUTH-COST-6: Travel team costs are paid by parents, not kids!
+				text = "⚾ Join the travel team!",
+				effects = { Health = -3, Happiness = 12 },
 				feedText = "Elite baseball!",
-				eligibility = function(state) return (state.Money or 0) >= 600 or (state.ParentMoney or 0) >= 600 end,
+				-- Parents pay for travel teams - no money check for minors
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.travel_baseball = true
@@ -1183,10 +1190,11 @@ YouthAthleticsEvents.events = {
 		
 		choices = {
 			{
-				text = "🏈 Attend the camp! ($400)",
-				effects = { Money = -400, Health = -3, Happiness = 8 },
+				-- CRITICAL FIX #YOUTH-COST-7: Elite camp costs are paid by parents, not kids!
+				text = "🏈 Attend the camp!",
+				effects = { Health = -3, Happiness = 8 },
 				feedText = "Showing off at camp!",
-				eligibility = function(state) return (state.Money or 0) >= 400 or (state.ParentMoney or 0) >= 400 end,
+				-- Parents pay for elite camps - no money check for minors
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.elite_camp_participant = true
@@ -1763,10 +1771,11 @@ YouthAthleticsEvents.events = {
 				end,
 			},
 			{
+				-- CRITICAL FIX #YOUTH-COST-8: Sports camp costs are paid by parents, not kids!
 				text = "⚽ Attend sports camps",
-				effects = { Money = -300, Health = 5, Happiness = 8 },
+				effects = { Health = 5, Happiness = 8 },
 				feedText = "Learning from the pros!",
-				eligibility = function(state) return (state.Money or 0) >= 300 or (state.ParentMoney or 0) >= 300 end,
+				-- Parents pay for sports camps - no money check for minors
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.camp_trained = true

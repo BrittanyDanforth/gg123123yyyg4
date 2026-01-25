@@ -264,10 +264,11 @@ NBACareerEvents.events = {
 		
 		choices = {
 			{
-				text = "🏀 Sign me up! ($2,000)",
-				effects = { Money = -2000, Health = 5 },
+				-- CRITICAL FIX #YOUTH-COST-9: Basketball camp costs are paid by parents, not kids!
+				text = "🏀 Sign me up!",
+				effects = { Health = 5 },
 				feedText = "Training hard at camp!",
-				eligibility = function(state) return (state.Money or 0) >= 2000 end,
+				-- Parents pay for basketball camps - no money check for minors
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					local roll = RANDOM:NextInteger(1, 100)
