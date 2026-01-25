@@ -6686,25 +6686,44 @@ local JobCatalogList = {
 		description = "Taking small hacking jobs online" },
 	
 	-- White Hat Path (Legit Cybersecurity)
+	-- CRITICAL BUG FIX: These jobs were missing requiresFlags and grantsFlags!
 	{ id = "pen_tester", name = "Penetration Tester", company = "SecureIT Solutions", emoji = "🔓", salary = 95000, minAge = 20, requirement = "high_school", category = "tech",
-		minStats = { Smarts = 70 }, description = "Legally hack companies to find vulnerabilities" },
+		minStats = { Smarts = 70 }, difficulty = 4,
+		requiresFlags = { "coder", "tech_experience", "script_kiddie", "hacker_interest", "hacker_experience", "security_experience", "cybersecurity" },
+		grantsFlags = { "pen_tester", "ethical_hacker", "security_experience" },
+		description = "Legally hack companies to find vulnerabilities - requires hacking background" },
 	{ id = "security_consultant", name = "Security Consultant", company = "CyberGuard Inc", emoji = "🛡️", salary = 165000, minAge = 25, requirement = "bachelor", category = "tech",
-		minStats = { Smarts = 75 }, description = "Advise companies on cybersecurity" },
+		minStats = { Smarts = 75 }, difficulty = 5,
+		requiresFlags = { "pen_tester", "ethical_hacker", "security_experience", "cybersecurity" },
+		grantsFlags = { "security_consultant", "security_expert" },
+		description = "Advise companies on cybersecurity - requires pen tester experience" },
 	{ id = "ciso", name = "Chief Information Security Officer", company = "Fortune 500", emoji = "🔐", salary = 420000, minAge = 32, requirement = "bachelor", category = "tech",
-		minStats = { Smarts = 80 }, description = "Lead security for a major corporation" },
+		minStats = { Smarts = 80 }, difficulty = 5,
+		requiresFlags = { "security_consultant", "security_expert", "security_experience" },
+		grantsFlags = { "ciso", "c_level_security", "top_security" },
+		description = "Lead security for a major corporation - requires security consultant experience" },
 	
 	-- Black Hat Path (Criminal Hacker)
 	-- CRITICAL FIX: Hacker jobs now require prior coding/tech experience!
 	{ id = "black_hat_hacker", name = "Black Hat Hacker", company = "Underground", emoji = "🎭", salary = 200000, minAge = 22, requirement = nil, category = "hacker", illegal = true,
-		minStats = { Smarts = 75 }, requiresFlags = { "coder", "tech_experience" }, description = "Requires coding experience to hack" },
+		minStats = { Smarts = 75 }, difficulty = 5,
+		requiresFlags = { "coder", "tech_experience", "hacker_interest", "script_kiddie", "hacker_experience" },
+		grantsFlags = { "black_hat", "hacker_experience", "cybercriminal" },
+		description = "Requires coding/hacking experience" },
 	{ id = "elite_hacker", name = "Elite Hacker", company = "Anonymous Collective", emoji = "👤", salary = 500000, minAge = 26, requirement = nil, category = "hacker", illegal = true,
-		minStats = { Smarts = 85 }, requiresFlags = { "hacker_experience" }, grantsFlags = { "elite_hacker_rep", "elite_hacker" }, description = "Must have proven hacking skills" },
+		minStats = { Smarts = 85 }, difficulty = 5,
+		requiresFlags = { "hacker_experience", "black_hat", "cybercriminal", "coder" }, 
+		grantsFlags = { "elite_hacker_rep", "elite_hacker", "hacker_experience" }, 
+		description = "Must have proven hacking skills - requires black hat experience" },
 	{ id = "cyber_crime_boss", name = "Cyber Crime Boss", company = "The Syndicate", emoji = "💀", salary = 2000000, minAge = 32, requirement = nil, category = "hacker", illegal = true,
 		-- CRITICAL FIX: Smarts 90 was nearly impossible - lowered to 80 to be achievable
 		minStats = { Smarts = 80 }, requiresFlags = { "elite_hacker_rep" }, grantsFlags = { "cyber_crime_history" }, description = "Must be a known elite hacker" },
-	{ id = "ransomware_kingpin", name = "Cyber Crime Boss", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true,
+	{ id = "ransomware_kingpin", name = "Ransomware Kingpin", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true,
 		-- CRITICAL FIX: Smarts 95 was nearly impossible - lowered to 85 to be achievable
-		minStats = { Smarts = 85 }, requiresFlags = { "cyber_crime_history" }, description = "Must have cyber crime background" },
+		minStats = { Smarts = 85 }, difficulty = 5,
+		requiresFlags = { "cyber_crime_history", "elite_hacker_rep" }, 
+		grantsFlags = { "ransomware_kingpin", "cybercrime_legend", "most_wanted" },
+		description = "Top of the cybercrime world - requires cyber crime boss experience" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- ESPORTS CAREER PATH
