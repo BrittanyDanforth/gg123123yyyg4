@@ -3834,6 +3834,153 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #YOUTH-1: YOUTH ATHLETICS EVENTS FOR AGES 4-18!
+	-- User complaint: "there is no ATHLETIC EVENTS HAPPENING OR YOUTH LIFE EVENT THINGS"
+	-- BUG: Youth athletics events existed but were never selected because they were
+	-- in the general pool which was preempted by other priority checks (military, mafia, etc.)
+	-- FIX: Add a 40% chance for ages 4-18 to get a youth athletics event FIRST!
+	-- This ensures kids can discover sports, join teams, and build athletic backgrounds!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isYouthAthleticsAge = age >= 4 and age <= 18
+	
+	if isYouthAthleticsAge and RANDOM_LOCAL:NextNumber() < 0.40 then
+		local youthAthEvents = EventsByCategory["youth_athletics"] or {}
+		local eligibleYouthEvents = {}
+		
+		for _, event in ipairs(youthAthEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleYouthEvents, event)
+				end
+			end
+		end
+		
+		if #eligibleYouthEvents > 0 then
+			local chosenEvent = eligibleYouthEvents[RANDOM_LOCAL:NextInteger(1, #eligibleYouthEvents)]
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Youth athletics takes priority for young people!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #EARLY-1: EARLY LIFE EVENTS FOR AGES 0-12!
+	-- User complaint: "age 5-18 is basically always the same, no variety"
+	-- BUG: EarlyLifeEvents (113 events!) existed but weren't getting priority selection
+	-- FIX: Add 50% chance for ages 0-12 to get childhood/early_life events FIRST!
+	-- This ensures babies, toddlers, and children get varied and interesting events!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isEarlyLifeAge = age >= 0 and age <= 12
+	
+	if isEarlyLifeAge and RANDOM_LOCAL:NextNumber() < 0.50 then
+		-- Try early_life category first, then childhood
+		local earlyEvents = EventsByCategory["early_life"] or {}
+		local childhoodEvents = EventsByCategory["childhood"] or {}
+		local eligibleEarlyEvents = {}
+		
+		-- Collect early_life events
+		for _, event in ipairs(earlyEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleEarlyEvents, event)
+				end
+			end
+		end
+		
+		-- Also include childhood events for variety
+		for _, event in ipairs(childhoodEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleEarlyEvents, event)
+				end
+			end
+		end
+		
+		if #eligibleEarlyEvents > 0 then
+			local chosenEvent = eligibleEarlyEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEarlyEvents)]
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Early life events take priority for children!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #TEEN-1: TEEN EVENTS FOR AGES 13-17!
+	-- BUG: Teen events (137+) existed but weren't getting priority selection
+	-- FIX: Add 45% chance for ages 13-17 to get teen-specific events FIRST!
+	-- This ensures teenagers get school drama, relationships, identity events!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isTeenAge = age >= 13 and age <= 17
+	
+	if isTeenAge and RANDOM_LOCAL:NextNumber() < 0.45 then
+		local teenEvents = EventsByCategory["teen"] or {}
+		local schoolEvents = EventsByCategory["school"] or {}
+		local eligibleTeenEvents = {}
+		
+		-- Collect teen events
+		for _, event in ipairs(teenEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleTeenEvents, event)
+				end
+			end
+		end
+		
+		-- Also include school events for variety
+		for _, event in ipairs(schoolEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleTeenEvents, event)
+				end
+			end
+		end
+		
+		if #eligibleTeenEvents > 0 then
+			local chosenEvent = eligibleTeenEvents[RANDOM_LOCAL:NextInteger(1, #eligibleTeenEvents)]
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Teen events take priority for teenagers!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #COLLEGE-1: COLLEGE SPORTS FOR AGES 17-23 WITH ATHLETIC BACKGROUND!
+	-- BUG: College sports events weren't triggering for players with varsity backgrounds
+	-- FIX: Add 35% chance for college-age players with athletic flags to get college sports events!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isCollegeAge = age >= 17 and age <= 23
+	local hasAthleticBackground = flags.athletic_kid or flags.varsity_athlete or 
+		flags.varsity_basketball or flags.varsity_football or flags.varsity_baseball or
+		flags.school_sports or flags.on_sports_team or flags.athletic_talent or
+		flags.college_athlete or flags.scholarship_athlete
+	
+	if isCollegeAge and hasAthleticBackground and RANDOM_LOCAL:NextNumber() < 0.35 then
+		local collegeSportsEvents = EventsByCategory["college_sports"] or {}
+		local eligibleCollegeSports = {}
+		
+		for _, event in ipairs(collegeSportsEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleCollegeSports, event)
+				end
+			end
+		end
+		
+		if #eligibleCollegeSports > 0 then
+			local chosenEvent = eligibleCollegeSports[RANDOM_LOCAL:NextInteger(1, #eligibleCollegeSports)]
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- College sports takes priority for college athletes!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #NBA-2: NBA players get NBA career events frequently
 	-- When you're in the NBA, your career should be the focus of your life!
 	-- ═══════════════════════════════════════════════════════════════════════════════
