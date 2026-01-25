@@ -539,7 +539,7 @@ local Jobs = {
 	-- SPORTS / ATHLETICS - CRITICAL FIX #341: Requires athletic background!
 	-- ════════════════════════════════════════════════════════════════
 	{ id = "gym_instructor", name = "Gym Instructor", company = "Fitness Center", emoji = "🏋️", salary = 35000, minAge = 18, requirement = nil, category = "sports", difficulty = 2, minStats = { Health = 60 } },
-	{ id = "minor_league", name = "Minor League Player", company = "Farm Team", emoji = "⚾", salary = 45000, minAge = 18, requirement = nil, category = "sports", difficulty = 6, minStats = { Health = 70 }, requiresExp = "School sports team experience required" },
+	{ id = "minor_league", name = "Minor League Player", company = "Farm Team", emoji = "⚾", salary = 45000, minAge = 18, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 70 }, requiresExp = "Athletic experience required" },
 	{ id = "professional_athlete", name = "Professional Athlete", company = "Sports Team", emoji = "🏆", salary = 850000, minAge = 21, requirement = nil, category = "sports", difficulty = 9, minStats = { Health = 80 }, requiresExp = "Minor league experience required" },
 	{ id = "star_athlete", name = "Star Athlete", company = "Champion Team", emoji = "⭐", salary = 15000000, minAge = 24, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 90 }, requiresExp = "Professional athlete career required" },
 	{ id = "sports_coach", name = "Sports Coach", company = "High School", emoji = "📋", salary = 55000, minAge = 25, requirement = "bachelor", category = "sports", difficulty = 4, requiresExp = "Athletic background required" },
@@ -555,7 +555,8 @@ local Jobs = {
 	-- The progression: Play basketball in school -> Get scholarship -> Get drafted -> NBA career
 	-- ════════════════════════════════════════════════════════════════
 	-- G-League is the entry point for those who went undrafted but still want to try
-	{ id = "nba_g_league", name = "G-League Player", company = "NBA G-League", emoji = "🏀", salary = 45000, minAge = 19, maxAge = 28, requirement = nil, category = "sports", difficulty = 8, minStats = { Health = 75 }, requiresFlags = { "college_basketball" }, requiresExp = "Must have played college basketball" },
+	-- CRITICAL FIX: Reduced difficulty from 8 to 5 - this job accepts basketball experience from ANY path
+	{ id = "nba_g_league", name = "G-League Player", company = "NBA G-League", emoji = "🏀", salary = 45000, minAge = 19, maxAge = 28, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 75 }, requiresFlags = { "plays_basketball" }, requiresExp = "Must have basketball experience" },
 	-- These jobs are ONLY accessible after being drafted/signed (nba_player flag)
 	{ id = "nba_player", name = "NBA Player", company = "NBA Team", emoji = "🏀", salary = 925000, minAge = 19, maxAge = 35, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 80 }, requiresFlags = { "nba_player" }, requiresExp = "Must be drafted or signed to NBA" },
 	{ id = "nba_starter", name = "NBA Starter", company = "NBA Team", emoji = "🏀", salary = 8000000, minAge = 21, maxAge = 36, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 85 }, requiresFlags = { "nba_player" }, requiresExp = "Must already be in NBA" },
@@ -569,7 +570,8 @@ local Jobs = {
 	-- The progression: Play football in school -> Get scholarship -> Get drafted -> NFL career
 	-- ════════════════════════════════════════════════════════════════
 	-- Practice squad is entry point for undrafted players with college football
-	{ id = "nfl_practice_squad", name = "NFL Practice Squad", company = "NFL Team", emoji = "🏈", salary = 200000, minAge = 21, maxAge = 28, requirement = nil, category = "sports", difficulty = 9, minStats = { Health = 80 }, requiresFlags = { "college_football" }, requiresExp = "Must have played college football" },
+	-- CRITICAL FIX: Reduced difficulty from 9 to 5 - this job accepts football experience from ANY path
+	{ id = "nfl_practice_squad", name = "NFL Practice Squad", company = "NFL Team", emoji = "🏈", salary = 200000, minAge = 21, maxAge = 28, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 80 }, requiresFlags = { "plays_football" }, requiresExp = "Must have football experience" },
 	-- These jobs are ONLY accessible after being drafted/signed (nfl_player flag)
 	{ id = "nfl_player", name = "NFL Player", company = "NFL Team", emoji = "🏈", salary = 750000, minAge = 21, maxAge = 35, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 85 }, requiresFlags = { "nfl_player" }, requiresExp = "Must be drafted or signed to NFL" },
 	{ id = "nfl_starter", name = "NFL Starter", company = "NFL Team", emoji = "🏈", salary = 5000000, minAge = 22, maxAge = 34, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 88 }, requiresFlags = { "nfl_player" }, requiresExp = "Must already be in NFL" },

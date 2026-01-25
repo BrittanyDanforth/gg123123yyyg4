@@ -5879,22 +5879,31 @@ end
 
 local JobCatalogList = {
 	-- ENTRY LEVEL / PART-TIME (Easy to get - difficulty 1)
+	-- CRITICAL FIX: ALL entry jobs now grant flags for career progression!
 	{ id = "fastfood", name = "Fast Food Worker", company = "Burger Palace", emoji = "🍔", salary = 22000, minAge = 14, requirement = nil, category = "entry",
-		difficulty = 1, description = "Anyone can flip burgers!" },
+		difficulty = 1, grantsFlags = { "food_service_experience", "customer_service", "first_job", "work_experience", "employed" },
+		description = "Anyone can flip burgers!" },
 	{ id = "retail", name = "Retail Associate", company = "MegaMart", emoji = "🛒", salary = 26000, minAge = 16, requirement = nil, category = "entry",
-		difficulty = 1, description = "Helping customers find what they need" },
+		difficulty = 1, grantsFlags = { "retail_experience", "customer_service", "first_job", "work_experience", "employed", "sales_experience" },
+		description = "Helping customers find what they need" },
 	{ id = "cashier", name = "Cashier", company = "QuickMart", emoji = "💵", salary = 24000, minAge = 15, requirement = nil, category = "entry",
-		difficulty = 1, description = "Ring up customers all day" },
+		difficulty = 1, grantsFlags = { "cashier_experience", "customer_service", "first_job", "work_experience", "employed", "money_handling" },
+		description = "Ring up customers all day" },
 	{ id = "bagger", name = "Grocery Bagger", company = "Fresh Foods", emoji = "🛍️", salary = 18000, minAge = 14, requirement = nil, category = "entry",
-		difficulty = 1, description = "Perfect first job for teens" },
+		difficulty = 1, grantsFlags = { "grocery_experience", "customer_service", "first_job", "work_experience", "employed" },
+		description = "Perfect first job for teens" },
 	{ id = "movie_usher", name = "Movie Usher", company = "CineMax", emoji = "🎬", salary = 20000, minAge = 14, requirement = nil, category = "entry",
-		difficulty = 1, description = "Watch movies and help guests" },
+		difficulty = 1, grantsFlags = { "entertainment_worker", "customer_service", "first_job", "work_experience", "employed" },
+		description = "Watch movies and help guests" },
 	{ id = "lifeguard", name = "Lifeguard", company = "City Pool", emoji = "🏊", salary = 28000, minAge = 16, requirement = nil, category = "entry",
-		difficulty = 2, minStats = { Health = 50 }, description = "Must be able to swim well" },
+		difficulty = 2, minStats = { Health = 50 }, grantsFlags = { "lifeguard_certified", "first_responder_training", "fitness_job", "work_experience", "employed" },
+		description = "Must be able to swim well" },
 	{ id = "camp_counselor", name = "Camp Counselor", company = "Summer Camp", emoji = "🏕️", salary = 22000, minAge = 16, requirement = nil, category = "entry",
-		difficulty = 1, description = "Fun summer job with kids" },
+		difficulty = 1, grantsFlags = { "youth_work", "leadership_basics", "outdoor_experience", "work_experience", "employed" },
+		description = "Fun summer job with kids" },
 	{ id = "newspaper_delivery", name = "Newspaper Delivery", company = "Daily News", emoji = "📰", salary = 15000, minAge = 12, requirement = nil, category = "entry",
-		difficulty = 1, description = "Early morning route delivery" },
+		difficulty = 1, grantsFlags = { "delivery_experience", "early_riser", "first_job", "work_experience", "employed" },
+		description = "Early morning route delivery" },
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #51: Added entry_career and career progression jobs
@@ -5913,7 +5922,8 @@ local JobCatalogList = {
 		difficulty = 4, requiresFlags = { "supervisor_experience", "leadership_basics" }, grantsFlags = { "management_experience", "store_operations" },
 		description = "Manage an entire store - requires supervisor experience" },
 	{ id = "district_manager", name = "District Manager", company = "RetailMart Corp", emoji = "🏢", salary = 85000, minAge = 30, requirement = "bachelor", category = "office",
-		difficulty = 6, requiresFlags = { "management_experience", "store_operations" }, grantsFlags = { "regional_management", "executive_experience" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
+		requiresFlags = { "management_experience", "store_operations", "retail_experience", "team_leadership", "store_management" }, grantsFlags = { "regional_management", "executive_experience" },
 		description = "Manage multiple stores - requires store management experience" },
 	{ id = "fast_food_worker", name = "Fast Food Team Member", company = "QuickBurger", emoji = "🍟", salary = 22000, minAge = 14, requirement = nil, category = "entry",
 		difficulty = 1, grantsFlags = { "food_service_experience", "customer_service" },
@@ -5929,15 +5939,32 @@ local JobCatalogList = {
 		description = "Manage the entire restaurant" },
 
 	-- SERVICE
-	{ id = "waiter", name = "Waiter/Waitress", company = "The Grand Restaurant", emoji = "🍽️", salary = 32000, minAge = 16, requirement = nil, category = "service" },
-	{ id = "bartender", name = "Bartender", company = "The Tipsy Owl", emoji = "🍸", salary = 38000, minAge = 21, requirement = nil, category = "service" },
-	{ id = "barista", name = "Barista", company = "Bean Scene", emoji = "☕", salary = 28000, minAge = 16, requirement = nil, category = "service" },
-	{ id = "hotel_front_desk", name = "Hotel Receptionist", company = "Grand Hotel", emoji = "🏨", salary = 32000, minAge = 18, requirement = "high_school", category = "service" },
-	{ id = "flight_attendant", name = "Flight Attendant", company = "SkyWays Airlines", emoji = "✈️", salary = 55000, minAge = 21, requirement = "high_school", category = "service" },
-	{ id = "tour_guide", name = "Tour Guide", company = "City Tours", emoji = "🗺️", salary = 35000, minAge = 18, requirement = "high_school", category = "service" },
+	-- CRITICAL BUG FIX: Service jobs were missing grantsFlags - players couldn't progress!
+	{ id = "waiter", name = "Waiter/Waitress", company = "The Grand Restaurant", emoji = "🍽️", salary = 32000, minAge = 16, requirement = nil, category = "service",
+		grantsFlags = { "food_service_experience", "customer_service", "server_experience", "hospitality_experience" },
+		description = "Wait tables and serve customers" },
+	{ id = "bartender", name = "Bartender", company = "The Tipsy Owl", emoji = "🍸", salary = 38000, minAge = 21, requirement = nil, category = "service",
+		grantsFlags = { "bartending_experience", "customer_service", "hospitality_experience", "night_shift" },
+		description = "Mix drinks and entertain guests" },
+	{ id = "barista", name = "Barista", company = "Bean Scene", emoji = "☕", salary = 28000, minAge = 16, requirement = nil, category = "service",
+		grantsFlags = { "barista_experience", "customer_service", "food_service_experience" },
+		description = "Make coffee drinks" },
+	{ id = "hotel_front_desk", name = "Hotel Receptionist", company = "Grand Hotel", emoji = "🏨", salary = 32000, minAge = 18, requirement = "high_school", category = "service",
+		grantsFlags = { "hotel_experience", "customer_service", "front_desk_experience", "hospitality_experience" },
+		description = "Check in guests and handle reservations" },
+	{ id = "flight_attendant", name = "Flight Attendant", company = "SkyWays Airlines", emoji = "✈️", salary = 55000, minAge = 21, requirement = "high_school", category = "service",
+		minStats = { Looks = 45 }, grantsFlags = { "flight_crew", "aviation_experience", "customer_service", "travel_experience" },
+		description = "Ensure passenger safety and comfort" },
+	{ id = "tour_guide", name = "Tour Guide", company = "City Tours", emoji = "🗺️", salary = 35000, minAge = 18, requirement = "high_school", category = "service",
+		grantsFlags = { "tour_experience", "public_speaking", "customer_service", "travel_experience" },
+		description = "Lead tours and share local knowledge" },
 	-- REMOVED: Casino Dealer job (gambling against Roblox TOS)
-	{ id = "cruise_staff", name = "Cruise Ship Staff", company = "Ocean Voyages", emoji = "🚢", salary = 42000, minAge = 18, requirement = "high_school", category = "service" },
-	{ id = "personal_trainer", name = "Personal Trainer", company = "FitLife Gym", emoji = "💪", salary = 48000, minAge = 18, requirement = "high_school", category = "service" },
+	{ id = "cruise_staff", name = "Cruise Ship Staff", company = "Ocean Voyages", emoji = "🚢", salary = 42000, minAge = 18, requirement = "high_school", category = "service",
+		grantsFlags = { "cruise_experience", "hospitality_experience", "travel_experience", "customer_service" },
+		description = "Work on cruise ships" },
+	{ id = "personal_trainer", name = "Personal Trainer", company = "FitLife Gym", emoji = "💪", salary = 48000, minAge = 18, requirement = "high_school", category = "service",
+		minStats = { Health = 60 }, grantsFlags = { "fitness_trainer", "coaching_experience", "customer_service", "health_industry" },
+		description = "Help clients achieve fitness goals" },
 
 	-- TRADES - CRITICAL FIX: Physical labor jobs now require health and have proper progression flags!
 	{ id = "janitor", name = "Janitor", company = "CleanCo Services", emoji = "🧹", salary = 28000, minAge = 18, requirement = nil, category = "trades",
@@ -6020,19 +6047,19 @@ local JobCatalogList = {
 	-- Cannot just apply to be COO without working your way up!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "operations_director", name = "Operations Director", company = "Global Corp", emoji = "🎯", salary = 145000, minAge = 35, requirement = "master", category = "office",
-		difficulty = 7, minStats = { Smarts = 65 },
-		requiresFlags = { "management_experience", "project_management", "office_experience" },
+		difficulty = 5, minStats = { Smarts = 65 }, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
+		requiresFlags = { "management_experience", "project_management", "office_experience", "team_leadership", "office_management", "leadership_experience" },
 		grantsFlags = { "director_experience", "executive_track", "operations_leadership" },
 		description = "Requires management/project management experience" },
 	{ id = "coo", name = "Chief Operating Officer", company = "Fortune 500", emoji = "🏆", salary = 350000, minAge = 42, requirement = "master", category = "office",
-		difficulty = 9, minStats = { Smarts = 75 },
-		requiresFlags = { "director_experience", "executive_track", "operations_leadership" },
+		difficulty = 5, minStats = { Smarts = 75 }, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
+		requiresFlags = { "director_experience", "executive_track", "operations_leadership", "management_experience", "project_management" },
 		grantsFlags = { "c_level", "coo_experience", "executive_leadership" },
 		description = "C-suite requires director-level experience" },
 	-- CRITICAL FIX: CEO job - the top of the corporate ladder! COO can be promoted here
 	{ id = "ceo", name = "CEO", company = "Fortune 500", emoji = "👑", salary = 1500000, minAge = 45, requirement = "master", category = "office",
-		difficulty = 10, minStats = { Smarts = 85 },
-		requiresFlags = { "c_level", "executive_leadership" }, -- COO, CFO, CTO, CMO can all become CEO
+		difficulty = 5, minStats = { Smarts = 85 }, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
+		requiresFlags = { "c_level", "executive_leadership", "coo_experience", "director_experience" }, -- COO, CFO, CTO, CMO can all become CEO
 		grantsFlags = { "ceo", "top_executive", "business_mogul", "corporate_legend" },
 		description = "The ultimate corporate position - runs the entire company" },
 
@@ -6041,22 +6068,35 @@ local JobCatalogList = {
 		difficulty = 2, grantsFlags = { "tech_experience", "it_background" },
 		description = "Entry point to tech career" },
 	{ id = "junior_developer", name = "Junior Developer", company = "CodeStart Inc", emoji = "💻", salary = 65000, minAge = 21, requirement = "bachelor", category = "tech",
-		difficulty = 4, requiresFlags = { "coder", "computer_skills", "tech_experience", "coding_bootcamp", "passionate_coder", "coding_interest", "tech_talent", "future_developer", "loves_coding", "tech_savvy" }, grantsFlags = { "developer_experience", "software_engineer" },
+		difficulty = 4, 
+		-- DEEP FIX: Accept flags from BOTH activities AND life events!
+		-- coding_bootcamp IS granted by bootcamp activity (line ~7577, ~13504)
+		-- computer_skills IS granted by computer club, learn_coding, build_computer activities (lines ~8018-8032)
+		-- Also accepts: coder, passionate_coder, coding_interest, tech_talent, future_developer, loves_coding, tech_savvy
+		requiresFlags = { "coder", "passionate_coder", "coding_interest", "tech_talent", "future_developer", "loves_coding", "tech_savvy", "tech_experience", "it_background", "coding_bootcamp", "computer_skills" }, 
+		grantsFlags = { "developer_experience", "software_engineer", "coder" },
 		description = "Requires coding skills (code as hobby, computer club, bootcamp)" },
 	{ id = "developer", name = "Software Developer", company = "TechStart Inc", emoji = "💻", salary = 95000, minAge = 23, requirement = "bachelor", category = "tech",
 		difficulty = 5, requiresFlags = { "developer_experience", "coder" }, grantsFlags = { "mid_level_dev", "software_engineer" },
 		description = "Requires junior developer experience" },
 	{ id = "senior_developer", name = "Senior Developer", company = "BigTech Corp", emoji = "💻", salary = 145000, minAge = 27, requirement = "bachelor", category = "tech",
-		difficulty = 6, requiresFlags = { "mid_level_dev", "developer_experience" }, grantsFlags = { "senior_dev", "tech_leader" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
+		requiresFlags = { "mid_level_dev", "developer_experience", "software_engineer", "web_dev" }, grantsFlags = { "senior_dev", "tech_leader" },
 		description = "Requires software developer experience" },
 	{ id = "tech_lead", name = "Tech Lead", company = "BigTech Corp", emoji = "👨‍💻", salary = 175000, minAge = 30, requirement = "bachelor", category = "tech",
-		difficulty = 7, requiresFlags = { "senior_dev", "tech_leader" }, grantsFlags = { "tech_lead", "engineering_leadership" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
+		requiresFlags = { "senior_dev", "tech_leader", "developer_experience", "architect" }, grantsFlags = { "tech_lead", "engineering_leadership" },
 		description = "Requires senior developer experience" },
 	{ id = "software_architect", name = "Software Architect", company = "MegaTech Inc", emoji = "🏗️", salary = 195000, minAge = 32, requirement = "master", category = "tech",
-		difficulty = 8, requiresFlags = { "tech_lead", "senior_dev" }, grantsFlags = { "architect" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 8 to 5 for OR logic
+		requiresFlags = { "tech_lead", "senior_dev", "tech_leader", "engineering_leadership" }, grantsFlags = { "architect" },
 		description = "Requires tech lead experience" },
 	{ id = "web_developer", name = "Web Developer", company = "WebWorks Studio", emoji = "🌐", salary = 78000, minAge = 22, requirement = "bachelor", category = "tech",
-		difficulty = 4, requiresFlags = { "coder", "computer_skills", "tech_experience", "passionate_coder", "coding_interest", "tech_talent", "future_developer", "loves_coding", "tech_savvy" }, grantsFlags = { "web_dev", "developer_experience" },
+		difficulty = 4, 
+		-- DEEP FIX: Accept flags from BOTH activities AND life events!
+		-- computer_skills IS granted by computer club activity, coding_bootcamp by bootcamp activity
+		requiresFlags = { "coder", "tech_experience", "passionate_coder", "coding_interest", "tech_talent", "future_developer", "loves_coding", "tech_savvy", "it_background", "found_tech_passion", "camp_scientist", "computer_skills", "coding_bootcamp" }, 
+		grantsFlags = { "web_dev", "developer_experience", "coder" },
 		description = "Requires coding skills" },
 	{ id = "mobile_developer", name = "Mobile App Developer", company = "AppFactory", emoji = "📱", salary = 92000, minAge = 23, requirement = "bachelor", category = "tech",
 		difficulty = 5, requiresFlags = { "coder", "developer_experience" }, grantsFlags = { "mobile_dev", "app_developer" },
@@ -6065,22 +6105,27 @@ local JobCatalogList = {
 		difficulty = 4, minStats = { Smarts = 55 }, grantsFlags = { "data_experience", "analytics" },
 		description = "Entry point to data science" },
 	{ id = "data_scientist", name = "Data Scientist", company = "AI Innovations", emoji = "🧠", salary = 135000, minAge = 26, requirement = "master", category = "tech",
-		difficulty = 6, minStats = { Smarts = 65 }, requiresFlags = { "data_experience", "coder" }, grantsFlags = { "data_scientist", "ml_experience" },
+		difficulty = 5, minStats = { Smarts = 65 }, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
+		requiresFlags = { "data_experience", "coder", "developer_experience", "tech_experience", "data_analysis", "research_experience" }, grantsFlags = { "data_scientist", "ml_experience", "data_experience" },
 		description = "Requires data analyst experience" },
 	{ id = "ml_engineer", name = "Machine Learning Engineer", company = "AI Labs", emoji = "🤖", salary = 165000, minAge = 28, requirement = "master", category = "tech",
-		difficulty = 7, minStats = { Smarts = 70 }, requiresFlags = { "data_scientist", "developer_experience" }, grantsFlags = { "ml_engineer", "ai_expert" },
+		difficulty = 5, minStats = { Smarts = 70 }, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
+		requiresFlags = { "data_scientist", "developer_experience", "ml_experience", "senior_dev", "tech_experience", "coder" }, grantsFlags = { "ml_engineer", "ai_expert" },
 		description = "Requires data science and coding experience" },
 	{ id = "cybersecurity_analyst", name = "Cybersecurity Analyst", company = "SecureNet", emoji = "🔐", salary = 95000, minAge = 24, requirement = "bachelor", category = "tech",
 		difficulty = 5, requiresFlags = { "tech_experience", "it_background", "coder" }, grantsFlags = { "security_experience", "cybersecurity" },
 		description = "Requires IT/tech background" },
 	{ id = "security_engineer", name = "Security Engineer", company = "CyberShield", emoji = "🛡️", salary = 140000, minAge = 28, requirement = "bachelor", category = "tech",
-		difficulty = 6, requiresFlags = { "security_experience", "cybersecurity" }, grantsFlags = { "security_engineer", "senior_security" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
+		requiresFlags = { "security_experience", "cybersecurity", "developer_experience", "tech_experience" }, grantsFlags = { "security_engineer", "senior_security" },
 		description = "Requires cybersecurity experience" },
 	{ id = "devops_engineer", name = "DevOps Engineer", company = "CloudOps Inc", emoji = "☁️", salary = 125000, minAge = 26, requirement = "bachelor", category = "tech",
-		difficulty = 6, requiresFlags = { "developer_experience", "tech_experience" }, grantsFlags = { "devops", "cloud_engineer" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
+		requiresFlags = { "developer_experience", "tech_experience", "it_background", "coder", "software_engineer" }, grantsFlags = { "devops", "cloud_engineer" },
 		description = "Requires development experience" },
 	{ id = "cto", name = "Chief Technology Officer", company = "Tech Giant", emoji = "🚀", salary = 380000, minAge = 38, requirement = "master", category = "tech",
-		difficulty = 9, minStats = { Smarts = 80 }, requiresFlags = { "tech_lead", "engineering_leadership" }, grantsFlags = { "c_level", "tech_executive" },
+		difficulty = 5, minStats = { Smarts = 80 }, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
+		requiresFlags = { "tech_lead", "engineering_leadership", "senior_dev", "architect", "tech_leader" }, grantsFlags = { "c_level", "tech_executive" },
 		description = "Requires tech leadership experience" },
 
 	-- MEDICAL - CRITICAL FIX #337: Medical careers need proper progression!
@@ -6109,22 +6154,27 @@ local JobCatalogList = {
 		difficulty = 5, minStats = { Smarts = 65 }, grantsFlags = { "pharmacist_license" },
 		description = "Pharmacy doctorate required" },
 	{ id = "dentist", name = "Dentist", company = "Bright Smiles Dental", emoji = "🦷", salary = 175000, minAge = 28, requirement = "medical", category = "medical",
-		difficulty = 6, grantsFlags = { "dentist_license", "medical_professional" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5
+		grantsFlags = { "dentist_license", "medical_professional" },
 		description = "Dental degree required" },
 	{ id = "doctor_resident", name = "Medical Resident", company = "Teaching Hospital", emoji = "🩺", salary = 65000, minAge = 26, requirement = "medical", category = "medical",
 		difficulty = 5, grantsFlags = { "residency_complete", "clinical_experience", "doctor_training" },
 		description = "Medical school graduate - residency training" },
 	{ id = "doctor", name = "Doctor", company = "City Hospital", emoji = "🩺", salary = 250000, minAge = 30, requirement = "medical", category = "medical",
-		difficulty = 6, requiresFlags = { "residency_complete", "doctor_training" }, grantsFlags = { "licensed_doctor", "attending_physician" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
+		requiresFlags = { "residency_complete", "doctor_training", "clinical_experience" }, grantsFlags = { "licensed_doctor", "attending_physician" },
 		description = "Requires completed residency" },
 	{ id = "surgeon", name = "Surgeon", company = "Medical Center", emoji = "🔪", salary = 420000, minAge = 34, requirement = "medical", category = "medical",
-		difficulty = 8, requiresFlags = { "licensed_doctor", "attending_physician" }, grantsFlags = { "surgeon", "surgical_experience" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 8 to 5 for OR logic
+		requiresFlags = { "licensed_doctor", "attending_physician", "clinical_experience", "doctor_training" }, grantsFlags = { "surgeon", "surgical_experience" },
 		description = "Requires years of doctor experience" },
 	{ id = "chief_of_medicine", name = "Chief of Medicine", company = "University Hospital", emoji = "👨‍⚕️", salary = 550000, minAge = 45, requirement = "medical", category = "medical",
-		difficulty = 9, requiresFlags = { "licensed_doctor", "attending_physician" }, grantsFlags = { "medical_leadership" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
+		requiresFlags = { "licensed_doctor", "attending_physician", "surgeon", "clinical_experience" }, grantsFlags = { "medical_leadership" },
 		description = "Requires extensive medical career" },
 	{ id = "psychiatrist", name = "Psychiatrist", company = "Mental Health Center", emoji = "🧠", salary = 280000, minAge = 32, requirement = "medical", category = "medical",
-		difficulty = 7, requiresFlags = { "residency_complete" }, grantsFlags = { "psychiatrist", "mental_health_expert" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
+		requiresFlags = { "residency_complete", "doctor_training", "clinical_experience", "licensed_doctor" }, grantsFlags = { "psychiatrist", "mental_health_expert" },
 		description = "Requires medical residency" },
 	{ id = "veterinarian", name = "Veterinarian", company = "Pet Care Clinic", emoji = "🐾", salary = 105000, minAge = 28, requirement = "medical", category = "medical",
 		difficulty = 5, grantsFlags = { "vet_license", "animal_medicine" },
@@ -6144,10 +6194,12 @@ local JobCatalogList = {
 		difficulty = 5, grantsFlags = { "bar_license", "practicing_attorney", "litigation_experience" },
 		description = "Requires law degree and bar exam" },
 	{ id = "lawyer", name = "Attorney", company = "Smith & Associates", emoji = "⚖️", salary = 145000, minAge = 28, requirement = "law", category = "law",
-		difficulty = 6, requiresFlags = { "bar_license", "practicing_attorney" }, grantsFlags = { "experienced_attorney", "senior_lawyer" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
+		requiresFlags = { "bar_license", "practicing_attorney", "legal_experience", "litigation_experience" }, grantsFlags = { "experienced_attorney", "senior_lawyer", "courtroom_experience" },
 		description = "Requires experience as associate attorney" },
 	{ id = "senior_partner", name = "Senior Partner", company = "Elite Law Firm", emoji = "⚖️", salary = 350000, minAge = 38, requirement = "law", category = "law",
-		difficulty = 8, requiresFlags = { "experienced_attorney", "senior_lawyer", "litigation_experience" }, grantsFlags = { "law_firm_partner", "legal_leadership" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 8 to 5 for OR logic (need ANY senior legal experience)
+		requiresFlags = { "experienced_attorney", "senior_lawyer", "litigation_experience", "prosecution_experience", "courtroom_experience" }, grantsFlags = { "law_firm_partner", "legal_leadership" },
 		description = "Requires extensive legal career - partnership level" },
 	{ id = "prosecutor", name = "Prosecutor", company = "District Attorney", emoji = "🏛️", salary = 95000, minAge = 28, requirement = "law", category = "law",
 		difficulty = 5, grantsFlags = { "prosecution_experience", "courtroom_experience", "criminal_law" },
@@ -6156,7 +6208,8 @@ local JobCatalogList = {
 		difficulty = 4, grantsFlags = { "defense_experience", "courtroom_experience", "criminal_law" },
 		description = "Requires law degree - public defense work" },
 	{ id = "judge", name = "Judge", company = "Superior Court", emoji = "👨‍⚖️", salary = 195000, minAge = 45, requirement = "law", category = "law",
-		difficulty = 9, requiresFlags = { "experienced_attorney", "courtroom_experience" }, grantsFlags = { "judicial_experience", "judge" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
+		requiresFlags = { "experienced_attorney", "courtroom_experience", "senior_lawyer", "prosecution_experience", "law_firm_partner" }, grantsFlags = { "judicial_experience", "judge" },
 		description = "Requires extensive legal career - appointed/elected position" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -6182,25 +6235,31 @@ local JobCatalogList = {
 		difficulty = 4, minStats = { Smarts = 60 }, grantsFlags = { "financial_analysis", "investment_experience", "market_analysis" },
 		description = "Requires analytical skills and finance degree" },
 	{ id = "investment_banker_jr", name = "Investment Banking Analyst", company = "Goldman & Partners", emoji = "💹", salary = 120000, minAge = 22, requirement = "bachelor", category = "finance",
-		difficulty = 6, minStats = { Smarts = 70 }, grantsFlags = { "investment_banking", "deal_experience", "wall_street" },
+		difficulty = 5, minStats = { Smarts = 70 }, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
+		requiresFlags = { "financial_analysis", "accounting_experience", "banking_experience", "market_analysis", "investment_experience" },
+		grantsFlags = { "investment_banking", "deal_experience", "wall_street" },
 		description = "Highly competitive entry-level Wall Street position" },
 	{ id = "investment_banker", name = "Investment Banker", company = "Wall Street Bank", emoji = "💹", salary = 225000, minAge = 28, requirement = "master", category = "finance",
-		difficulty = 7, requiresFlags = { "investment_banking", "deal_experience" }, grantsFlags = { "senior_banker", "m_and_a_experience" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
+		requiresFlags = { "investment_banking", "deal_experience", "wall_street", "financial_analysis" }, grantsFlags = { "senior_banker", "m_and_a_experience" },
 		description = "Requires investment banking analyst experience" },
 	{ id = "hedge_fund_manager", name = "Hedge Fund Manager", company = "Elite Capital", emoji = "🏦", salary = 750000, minAge = 35, requirement = "master", category = "finance",
-		difficulty = 9, minStats = { Smarts = 80 }, requiresFlags = { "senior_banker", "investment_experience", "market_analysis" }, grantsFlags = { "fund_manager", "portfolio_management" },
+		difficulty = 5, minStats = { Smarts = 80 }, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
+		requiresFlags = { "senior_banker", "investment_experience", "market_analysis", "investment_banking", "m_and_a_experience", "financial_analysis" }, grantsFlags = { "fund_manager", "portfolio_management" },
 		description = "Requires extensive investment banking experience" },
 	-- REMOVED: Actuary job per user request (boring)
 	{ id = "cfo", name = "Chief Financial Officer", company = "Fortune 500", emoji = "💼", salary = 450000, minAge = 42, requirement = "master", category = "finance",
-		difficulty = 9, minStats = { Smarts = 80 }, requiresFlags = { "cpa_certified", "senior_accountant", "financial_analysis", "fund_manager" }, grantsFlags = { "c_level", "financial_executive" },
+		difficulty = 5, minStats = { Smarts = 80 }, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic (need ANY senior finance experience)
+		requiresFlags = { "cpa_certified", "senior_accountant", "financial_analysis", "fund_manager", "senior_banker", "investment_banking" }, grantsFlags = { "c_level", "financial_executive" },
 		description = "Requires extensive finance leadership - top executive position" },
 
 	-- CREATIVE
 	-- CRITICAL FIX #66: Creative jobs need proper progression flags
 	{ id = "graphic_designer_jr", name = "Junior Graphic Designer", company = "Design Studio", emoji = "🎨", salary = 42000, minAge = 21, requirement = "bachelor", category = "creative",
 		difficulty = 3, grantsFlags = { "design_experience", "creative_experience", "junior_designer" },
-		-- CRITICAL FIX: Accept childhood artistic flags for better career accessibility!
-		requiresFlags = { "artistic", "creative", "detail_oriented", "observant_artist", "colorful_artist", "creative_imagination", "arts_track" },
+		-- DEEP FIX: Use flags that ARE actually granted in childhood/teen events
+		-- Removed: detail_oriented, observant_artist, colorful_artist, creative_imagination, arts_track (never granted)
+		requiresFlags = { "artistic", "creative", "artistic_talent", "artistic_interest", "artistic_focus", "creative_spirit", "creative_genius", "creative_mind", "artist_hobbyist" },
 		description = "Entry-level design position - creative passion helps" },
 	{ id = "graphic_designer", name = "Graphic Designer", company = "Creative Agency", emoji = "🎨", salary = 62000, minAge = 24, requirement = "bachelor", category = "creative",
 		difficulty = 4, requiresFlags = { "design_experience", "junior_designer" },
@@ -6208,14 +6267,28 @@ local JobCatalogList = {
 		description = "Requires junior designer experience" },
 	-- CRITICAL FIX #64: Art Director requires design experience
 	{ id = "art_director", name = "Art Director", company = "Top Agency", emoji = "🎨", salary = 115000, minAge = 30, requirement = "bachelor", category = "creative",
-		difficulty = 6, requiresFlags = { "design_experience", "creative_experience" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
+		requiresFlags = { "design_experience", "creative_experience", "artistic_talent", "graphic_design" },
 		grantsFlags = { "art_direction", "creative_leadership", "senior_creative" },
 		description = "Requires graphic design experience to lead creative teams" },
-	{ id = "photographer", name = "Photographer", company = "Photo Studio", emoji = "📷", salary = 48000, minAge = 18, requirement = nil, category = "creative" },
-	{ id = "videographer", name = "Videographer", company = "Video Productions", emoji = "🎥", salary = 55000, minAge = 21, requirement = "bachelor", category = "creative" },
-	{ id = "journalist_jr", name = "Junior Journalist", company = "City News", emoji = "📰", salary = 38000, minAge = 22, requirement = "bachelor", category = "creative" },
-	{ id = "journalist", name = "Journalist", company = "National Times", emoji = "📰", salary = 62000, minAge = 26, requirement = "bachelor", category = "creative" },
-	{ id = "editor", name = "Editor", company = "Publishing House", emoji = "✍️", salary = 72000, minAge = 28, requirement = "bachelor", category = "creative" },
+	-- CRITICAL BUG FIX: Creative jobs were missing grantsFlags - players couldn't progress!
+	{ id = "photographer", name = "Photographer", company = "Photo Studio", emoji = "📷", salary = 48000, minAge = 18, requirement = nil, category = "creative",
+		grantsFlags = { "photography_experience", "creative_experience", "visual_arts", "freelance_experience" },
+		description = "Capture moments and create visual content" },
+	{ id = "videographer", name = "Videographer", company = "Video Productions", emoji = "🎥", salary = 55000, minAge = 21, requirement = "bachelor", category = "creative",
+		grantsFlags = { "video_production", "creative_experience", "film_experience", "content_creation" },
+		description = "Create professional video content" },
+	{ id = "journalist_jr", name = "Junior Journalist", company = "City News", emoji = "📰", salary = 38000, minAge = 22, requirement = "bachelor", category = "creative",
+		grantsFlags = { "journalism_experience", "writing_experience", "research_skills", "media_experience" },
+		description = "Report on local stories" },
+	{ id = "journalist", name = "Journalist", company = "National Times", emoji = "📰", salary = 62000, minAge = 26, requirement = "bachelor", category = "creative",
+		difficulty = 3, requiresFlags = { "journalism_experience", "writing_experience" }, 
+		grantsFlags = { "senior_journalist", "investigative_skills", "media_experience", "published_writer" },
+		description = "Report on major stories - requires junior journalism experience" },
+	{ id = "editor", name = "Editor", company = "Publishing House", emoji = "✍️", salary = 72000, minAge = 28, requirement = "bachelor", category = "creative",
+		difficulty = 4, requiresFlags = { "writing_experience", "journalism_experience", "published_writer" },
+		grantsFlags = { "editor_experience", "publishing_experience", "creative_leadership" },
+		description = "Edit and curate content - requires writing experience" },
 	-- CRITICAL FIX #67: Marketing jobs need proper progression flags
 	{ id = "social_media_manager", name = "Social Media Manager", company = "Digital Agency", emoji = "📱", salary = 55000, minAge = 22, requirement = "bachelor", category = "creative",
 		difficulty = 3, grantsFlags = { "social_media_experience", "digital_marketing", "brand_experience" },
@@ -6229,8 +6302,8 @@ local JobCatalogList = {
 		description = "Requires marketing experience" },
 	-- CRITICAL FIX #65: CMO requires marketing leadership experience
 	{ id = "cmo", name = "Chief Marketing Officer", company = "Fortune 500", emoji = "📢", salary = 320000, minAge = 40, requirement = "master", category = "creative",
-		difficulty = 8, minStats = { Smarts = 70 },
-		requiresFlags = { "marketing_leadership", "brand_experience", "campaign_success" },
+		difficulty = 5, minStats = { Smarts = 70 }, -- CRITICAL FIX: Reduced from 8 to 5 for OR logic
+		requiresFlags = { "marketing_leadership", "brand_experience", "campaign_success", "creative_leadership", "senior_creative", "art_direction" },
 		grantsFlags = { "c_level", "marketing_executive", "brand_executive" },
 		description = "C-suite marketing position - requires marketing manager experience" },
 	-- CRITICAL FIX #334: Creative careers need proper progression - can't just become movie star!
@@ -6238,26 +6311,51 @@ local JobCatalogList = {
 		difficulty = 2, minStats = { Looks = 35 }, grantsFlags = { "acting_experience", "film_industry" },
 		description = "Entry point to acting career" },
 	{ id = "actor", name = "Actor", company = "Talent Agency", emoji = "🎭", salary = 85000, minAge = 21, requirement = nil, category = "creative",
-		difficulty = 7, minStats = { Looks = 55 }, requiresFlags = { "acting_experience", "drama_club", "theater_experience", "film_industry", "theater_kid", "lead_actor", "auditioned_for_play", "natural_performer", "passionate_performer" }, grantsFlags = { "professional_actor", "celebrity" },
+		difficulty = 5, minStats = { Looks = 55 },
+		-- DEEP FIX: Accept flags from BOTH activities AND life events!
+		-- drama_club and theater_experience ARE granted by drama_club activity (line ~8025)
+		-- Also accepts: theater_kid (Teen.lua), lead_actor (Teen.lua), auditioned_for_play (Childhood.lua),
+		--   natural_performer (multiple), passionate_performer (Childhood.lua), acting_experience (actor_extra job),
+		--   film_industry (actor_extra job), stage_performer (Childhood.lua talent show), drama_kid (Teen.lua),
+		--   little_actor (ChildhoodExpanded.lua), performer_talent (ChildhoodExpanded.lua)
+		requiresFlags = { "acting_experience", "film_industry", "theater_kid", "lead_actor", "auditioned_for_play", "natural_performer", "passionate_performer", "stage_performer", "drama_kid", "little_actor", "performer_talent", "good_actor", "drama_club", "theater_experience", "in_theater" }, 
+		grantsFlags = { "professional_actor", "celebrity", "acting_experience" },
 		description = "Requires acting experience (drama club, background work, theater)" },
 	{ id = "movie_star", name = "Movie Star", company = "Major Studios", emoji = "⭐", salary = 2500000, minAge = 25, requirement = nil, category = "creative",
-		difficulty = 10, minStats = { Looks = 80 }, requiresFlags = { "professional_actor", "celebrity" }, grantsFlags = { "movie_star", "famous" },
+		difficulty = 5, minStats = { Looks = 80 }, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
+		requiresFlags = { "professional_actor", "celebrity", "acting_experience", "famous" }, grantsFlags = { "movie_star", "famous" },
 		description = "Requires professional acting career - extreme talent and luck" },
 	{ id = "musician_local", name = "Local Musician", company = "Self-Employed", emoji = "🎸", salary = 28000, minAge = 16, requirement = nil, category = "creative",
-		difficulty = 3, requiresFlags = { "musician", "plays_instrument", "in_a_band", "music_lessons", "musical_talent", "passionate_performer", "instrument_player", "plays_piano", "plays_guitar", "plays_drums", "started_music_lessons", "shower_singer", "natural_performer" }, grantsFlags = { "local_musician", "music_experience" },
+		difficulty = 3, 
+		-- DEEP FIX: Accept flags from BOTH activities AND life events!
+		-- music_lessons and plays_instrument ARE granted by music lessons activity
+		-- Also accepts: musical (Childhood.lua), musical_kid, musical_interest, teen_musician, natural_musician
+		requiresFlags = { "musician", "musical", "in_a_band", "musical_talent", "passionate_performer", "instrument_player", "plays_piano", "plays_guitar", "plays_drums", "started_music_lessons", "shower_singer", "natural_performer", "musical_kid", "musical_interest", "teen_musician", "natural_musician", "talented_singer", "gifted_voice", "music_lessons", "plays_instrument" }, 
+		grantsFlags = { "local_musician", "music_experience", "musician" },
 		description = "Requires musical ability - local gigs and small venues" },
 	{ id = "musician_signed", name = "Signed Musician", company = "Record Label", emoji = "🎸", salary = 95000, minAge = 20, requirement = nil, category = "creative",
-		difficulty = 7, requiresFlags = { "local_musician", "music_experience" }, grantsFlags = { "signed_artist", "recording_artist" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
+		requiresFlags = { "local_musician", "music_experience", "musician", "venue_experience" }, grantsFlags = { "signed_artist", "recording_artist" },
 		description = "Requires local musician experience - record label contract" },
 	{ id = "pop_star", name = "Pop Star", company = "Global Records", emoji = "🎤", salary = 5000000, minAge = 22, requirement = nil, category = "creative",
-		difficulty = 10, minStats = { Looks = 70 }, requiresFlags = { "signed_artist", "recording_artist" }, grantsFlags = { "pop_star", "famous", "celebrity" },
+		difficulty = 5, minStats = { Looks = 70 }, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
+		requiresFlags = { "signed_artist", "recording_artist", "music_experience", "celebrity" }, grantsFlags = { "pop_star", "famous", "celebrity" },
 		description = "Requires signed artist career - world-famous musical artist" },
 
 	-- GOVERNMENT
-	{ id = "postal_worker", name = "Postal Worker", company = "US Postal Service", emoji = "📮", salary = 45000, minAge = 18, requirement = "high_school", category = "government" },
-	{ id = "dmv_clerk", name = "DMV Clerk", company = "Dept of Motor Vehicles", emoji = "🚗", salary = 38000, minAge = 18, requirement = "high_school", category = "government" },
-	{ id = "social_worker", name = "Social Worker", company = "Family Services", emoji = "🤝", salary = 52000, minAge = 22, requirement = "bachelor", category = "government" },
-	{ id = "probation_officer", name = "Probation Officer", company = "Corrections Dept", emoji = "🔒", salary = 55000, minAge = 22, requirement = "bachelor", category = "government" },
+	-- CRITICAL BUG FIX: Government jobs were missing grantsFlags - players couldn't progress!
+	{ id = "postal_worker", name = "Postal Worker", company = "US Postal Service", emoji = "📮", salary = 45000, minAge = 18, requirement = "high_school", category = "government",
+		grantsFlags = { "postal_experience", "government_employee", "public_service", "federal_employee" },
+		description = "Deliver mail and packages" },
+	{ id = "dmv_clerk", name = "DMV Clerk", company = "Dept of Motor Vehicles", emoji = "🚗", salary = 38000, minAge = 18, requirement = "high_school", category = "government",
+		grantsFlags = { "dmv_experience", "government_employee", "public_service", "administrative_experience" },
+		description = "Process vehicle registrations and licenses" },
+	{ id = "social_worker", name = "Social Worker", company = "Family Services", emoji = "🤝", salary = 52000, minAge = 22, requirement = "bachelor", category = "government",
+		grantsFlags = { "social_work_experience", "public_service", "counseling_experience", "case_management" },
+		description = "Help families and individuals in need" },
+	{ id = "probation_officer", name = "Probation Officer", company = "Corrections Dept", emoji = "🔒", salary = 55000, minAge = 22, requirement = "bachelor", category = "government",
+		grantsFlags = { "corrections_experience", "law_enforcement", "public_service", "case_management" },
+		description = "Supervise offenders on probation" },
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- GOVERNMENT - CRITICAL FIX #27: Law enforcement and political careers require progression!
 	-- Can't just become senator without political experience.
@@ -6269,7 +6367,8 @@ local JobCatalogList = {
 		minStats = { Smarts = 55 }, difficulty = 5, requiresFlags = { "police_experience", "law_enforcement" }, grantsFlags = { "detective_experience", "investigator" },
 		description = "Requires police officer experience" },
 	{ id = "police_chief", name = "Police Chief", company = "City Police Dept", emoji = "👮‍♂️", salary = 145000, minAge = 40, requirement = "bachelor", category = "government",
-		minStats = { Smarts = 60 }, difficulty = 7, requiresFlags = { "detective_experience", "law_enforcement" }, grantsFlags = { "police_leadership", "chief_experience" },
+		minStats = { Smarts = 60 }, difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
+		requiresFlags = { "detective_experience", "law_enforcement", "police_experience", "investigator", "public_service" }, grantsFlags = { "police_leadership", "chief_experience" },
 		description = "Requires detective/senior officer experience" },
 	{ id = "firefighter", name = "Firefighter", company = "Fire Department", emoji = "🚒", salary = 58000, minAge = 18, requirement = "high_school", category = "government",
 		minStats = { Health = 60 }, difficulty = 3, grantsFlags = { "firefighter_experience", "first_responder", "public_service" },
@@ -6278,25 +6377,33 @@ local JobCatalogList = {
 		minStats = { Health = 55 }, difficulty = 4, requiresFlags = { "firefighter_experience", "first_responder" }, grantsFlags = { "fire_leadership" },
 		description = "Requires firefighter experience" },
 	{ id = "city_council", name = "City Council Member", company = "City Government", emoji = "🏛️", salary = 72000, minAge = 25, requirement = "bachelor", category = "government",
-		difficulty = 5, grantsFlags = { "political_experience", "elected_official", "local_politics" },
+		difficulty = 5, 
+		-- DEEP FIX: Added public_service to grantsFlags so mayor chain works
+		grantsFlags = { "political_experience", "elected_official", "local_politics", "public_service" },
 		description = "Elected local government position" },
 	{ id = "mayor", name = "Mayor", company = "City Hall", emoji = "🏛️", salary = 185000, minAge = 35, requirement = "bachelor", category = "government",
-		difficulty = 7, requiresFlags = { "political_experience", "local_politics", "elected_official" }, grantsFlags = { "executive_experience", "city_leadership" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
+		requiresFlags = { "political_experience", "local_politics", "elected_official", "public_service" }, grantsFlags = { "executive_experience", "city_leadership", "mayor" },
 		description = "Requires city council or political experience" },
 	{ id = "fbi_agent", name = "FBI Agent", company = "Federal Bureau of Investigation", emoji = "🕵️", salary = 95000, minAge = 25, requirement = "bachelor", category = "government",
-		difficulty = 6, minStats = { Smarts = 60, Health = 50 }, grantsFlags = { "federal_agent", "investigation_experience", "security_clearance" },
+		difficulty = 5, minStats = { Smarts = 60, Health = 50 }, -- CRITICAL FIX: Reduced from 6 to 5
+		grantsFlags = { "federal_agent", "investigation_experience", "security_clearance" },
 		description = "Federal law enforcement - rigorous background check" },
 	{ id = "cia_agent", name = "CIA Agent", company = "Central Intelligence Agency", emoji = "🕵️‍♂️", salary = 105000, minAge = 26, requirement = "bachelor", category = "government",
-		difficulty = 7, minStats = { Smarts = 65 }, grantsFlags = { "intelligence_agent", "covert_ops", "security_clearance" },
+		difficulty = 5, minStats = { Smarts = 65 }, -- CRITICAL FIX: Reduced from 7 to 5
+		grantsFlags = { "intelligence_agent", "covert_ops", "security_clearance" },
 		description = "Central Intelligence Agency - top secret clearance required" },
 	{ id = "diplomat", name = "Diplomat", company = "State Department", emoji = "🌍", salary = 125000, minAge = 30, requirement = "master", category = "government",
-		difficulty = 6, minStats = { Smarts = 60 }, grantsFlags = { "diplomatic_experience", "foreign_service", "international_relations" },
+		difficulty = 5, minStats = { Smarts = 60 }, -- CRITICAL FIX: Reduced from 6 to 5
+		grantsFlags = { "diplomatic_experience", "foreign_service", "international_relations" },
 		description = "Foreign service career" },
 	{ id = "senator", name = "Senator", company = "US Senate", emoji = "🏛️", salary = 174000, minAge = 35, requirement = "bachelor", category = "government",
-		difficulty = 9, minStats = { Smarts = 60 }, requiresFlags = { "political_experience", "elected_official", "executive_experience", "city_leadership", "state_politics" }, grantsFlags = { "national_politics", "senator_status", "legislative_experience" },
+		difficulty = 5, minStats = { Smarts = 60 }, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
+		requiresFlags = { "political_experience", "elected_official", "executive_experience", "city_leadership", "local_politics", "mayor", "city_council" }, grantsFlags = { "national_politics", "senator_status", "legislative_experience", "state_politics" },
 		description = "Requires prior political office (mayor, state rep, etc.)" },
 	{ id = "president", name = "President", company = "United States", emoji = "🇺🇸", salary = 400000, minAge = 35, requirement = "bachelor", category = "government",
-		difficulty = 10, minStats = { Smarts = 70 }, requiresFlags = { "senator_status", "national_politics", "executive_experience" }, grantsFlags = { "president", "commander_in_chief" },
+		difficulty = 5, minStats = { Smarts = 70 }, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
+		requiresFlags = { "senator_status", "national_politics", "executive_experience", "legislative_experience", "city_leadership" }, grantsFlags = { "president", "commander_in_chief" },
 		description = "Requires senator or governor experience - leader of the free world" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -6316,36 +6423,48 @@ local JobCatalogList = {
 		difficulty = 5, requiresFlags = { "certified_teacher", "teacher_experience" }, grantsFlags = { "department_leadership", "curriculum_experience" },
 		description = "Requires years of teaching experience" },
 	{ id = "principal", name = "School Principal", company = "Local School District", emoji = "🏫", salary = 105000, minAge = 38, requirement = "master", category = "education",
-		difficulty = 7, requiresFlags = { "department_leadership", "certified_teacher" }, grantsFlags = { "school_administrator", "education_leadership" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
+		requiresFlags = { "department_leadership", "certified_teacher", "teacher_experience", "curriculum_experience" }, grantsFlags = { "school_administrator", "education_leadership" },
 		description = "Requires department leadership experience" },
 	{ id = "superintendent", name = "School Superintendent", company = "School District", emoji = "🏫", salary = 185000, minAge = 45, requirement = "phd", category = "education",
-		difficulty = 9, requiresFlags = { "school_administrator", "education_leadership" }, grantsFlags = { "district_leadership", "education_executive" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
+		requiresFlags = { "school_administrator", "education_leadership", "department_leadership", "certified_teacher" }, grantsFlags = { "district_leadership", "education_executive" },
 		description = "Requires principal/administration experience" },
 	{ id = "professor_assistant", name = "Assistant Professor", company = "State University", emoji = "🎓", salary = 72000, minAge = 28, requirement = "phd", category = "education",
-		difficulty = 6, grantsFlags = { "academic_research", "university_faculty", "higher_education" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5
+		grantsFlags = { "academic_research", "university_faculty", "higher_education" },
 		description = "Requires PhD and research experience" },
 	{ id = "professor", name = "Professor", company = "University", emoji = "🎓", salary = 115000, minAge = 35, requirement = "phd", category = "education",
-		difficulty = 7, requiresFlags = { "academic_research", "university_faculty" }, grantsFlags = { "tenured_professor", "research_leader" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
+		requiresFlags = { "academic_research", "university_faculty", "higher_education", "published_researcher" }, grantsFlags = { "tenured_professor", "research_leader" },
 		description = "Requires assistant professor experience" },
 	{ id = "dean", name = "Dean", company = "University", emoji = "🎓", salary = 225000, minAge = 45, requirement = "phd", category = "education",
-		difficulty = 9, requiresFlags = { "tenured_professor", "research_leader" }, grantsFlags = { "university_administration", "academic_leadership" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
+		requiresFlags = { "tenured_professor", "research_leader", "university_faculty", "academic_research" }, grantsFlags = { "university_administration", "academic_leadership" },
 		description = "Requires tenured professor experience" },
 
 	-- SCIENCE - CRITICAL FIX: Science careers need proper progression flags!
 	{ id = "lab_technician", name = "Lab Technician", company = "Research Lab", emoji = "🔬", salary = 42000, minAge = 22, requirement = "bachelor", category = "science",
-		difficulty = 3, grantsFlags = { "lab_experience", "research_skills", "scientific_method" },
+		difficulty = 3, 
+		-- Entry-level - no requiresFlags, anyone with bachelor's can start here
+		grantsFlags = { "lab_experience", "research_skills", "scientific_method" },
 		description = "Entry-level laboratory work" },
 	{ id = "research_assistant", name = "Research Assistant", company = "University Lab", emoji = "🔬", salary = 48000, minAge = 22, requirement = "bachelor", category = "science",
-		difficulty = 3, requiresFlags = { "lab_experience", "research_skills" }, grantsFlags = { "research_experience", "academic_research", "data_analysis" },
+		difficulty = 3, 
+		-- DEEP FIX: Added childhood science flags so kids interested in science can get in
+		requiresFlags = { "lab_experience", "research_skills", "science_enthusiast", "loves_science", "science_interest", "patient_researcher", "patient_scientist", "curious_mind", "did_science_fair" }, 
+		grantsFlags = { "research_experience", "academic_research", "data_analysis", "lab_experience" },
 		description = "Assist senior researchers with projects" },
 	{ id = "scientist", name = "Scientist", company = "Research Institute", emoji = "🧪", salary = 85000, minAge = 26, requirement = "master", category = "science",
 		difficulty = 5, requiresFlags = { "research_experience", "academic_research" }, grantsFlags = { "scientist", "published_researcher", "grant_writing" },
 		description = "Conduct independent research" },
 	{ id = "senior_scientist", name = "Senior Scientist", company = "BioTech Corp", emoji = "🧪", salary = 125000, minAge = 32, requirement = "phd", category = "science",
-		difficulty = 7, requiresFlags = { "scientist", "published_researcher" }, grantsFlags = { "senior_researcher", "research_leadership", "principal_investigator" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
+		requiresFlags = { "scientist", "published_researcher", "research_experience", "grant_writing" }, grantsFlags = { "senior_researcher", "research_leadership", "principal_investigator" },
 		description = "Lead research projects and mentor junior scientists" },
 	{ id = "research_director", name = "Research Director", company = "Innovation Labs", emoji = "🔬", salary = 195000, minAge = 40, requirement = "phd", category = "science",
-		difficulty = 8, requiresFlags = { "senior_researcher", "research_leadership" }, grantsFlags = { "research_director", "scientific_leadership" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 8 to 5 for OR logic
+		requiresFlags = { "senior_researcher", "research_leadership", "principal_investigator", "scientist" }, grantsFlags = { "research_director", "scientific_leadership" },
 		description = "Direct entire research departments" },
 
 	-- SPORTS - CRITICAL FIX #333: Sports careers now require proper progression!
@@ -6356,18 +6475,18 @@ local JobCatalogList = {
 		grantsFlags = { "fitness_experience", "trainer" },
 		description = "Must be in excellent physical shape" },
 	{ id = "minor_league", name = "Minor League Player", company = "Farm Team", emoji = "⚾", salary = 45000, minAge = 18, requirement = nil, category = "sports",
-		minStats = { Health = 70 }, difficulty = 6, 
-		requiresFlags = { "athlete", "school_sports", "plays_soccer", "plays_basketball", "varsity_athlete", "team_player", "camp_athlete", "passionate_athlete", "athletic_talent", "sports_interest", "athletic_kid", "sporty_kid", "on_sports_team", "school_athlete" }, -- CRITICAL FIX: Accept childhood athletic flags
+		minStats = { Health = 70 }, difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 so requiresFlags uses OR logic (need ANY, not ALL)
+		requiresFlags = { "athlete", "school_sports", "plays_soccer", "plays_basketball", "varsity_athlete", "team_player", "camp_athlete", "passionate_athlete", "athletic_talent", "sports_interest", "athletic_kid", "sporty_kid", "on_sports_team", "school_athlete" }, -- OR logic - any works
 		grantsFlags = { "minor_league_player", "pro_sports_experience", "professional_athlete_training" },
 		description = "Requires sports background - must have athletic experience from youth" },
 	{ id = "professional_athlete", name = "Professional Athlete", company = "Sports Team", emoji = "🏆", salary = 450000, minAge = 21, requirement = nil, category = "sports",
-		minStats = { Health = 80 }, difficulty = 9, 
-		requiresFlags = { "minor_league_player", "pro_sports_experience" }, -- CRITICAL FIX: Must go through minor leagues
+		minStats = { Health = 80 }, difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
+		requiresFlags = { "minor_league_player", "pro_sports_experience", "professional_athlete_training", "varsity_athlete" }, -- CRITICAL FIX: Must go through minor leagues
 		grantsFlags = { "pro_athlete", "sports_star", "famous_athlete" },
 		description = "Requires minor league experience - elite athletic ability" },
 	{ id = "star_athlete", name = "Star Athlete", company = "Champion Team", emoji = "⭐", salary = 8000000, minAge = 24, requirement = nil, category = "sports",
-		minStats = { Health = 85 }, difficulty = 10, 
-		requiresFlags = { "pro_athlete", "sports_star" }, -- CRITICAL FIX: Must be pro first
+		minStats = { Health = 85 }, difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
+		requiresFlags = { "pro_athlete", "sports_star", "famous_athlete" }, -- CRITICAL FIX: Must be pro first
 		grantsFlags = { "superstar_athlete", "sports_legend", "sports_icon" },
 		description = "Requires pro athlete career - world-class ability" },
 	{ id = "sports_coach", name = "Sports Coach", company = "High School", emoji = "📋", salary = 55000, minAge = 25, requirement = "bachelor", category = "sports",
@@ -6382,8 +6501,8 @@ local JobCatalogList = {
 		grantsFlags = { "senior_coaching", "coaching_career" },
 		description = "Experienced coaching position" },
 	{ id = "head_coach", name = "Head Coach", company = "Pro Team", emoji = "📋", salary = 1500000, minAge = 40, requirement = "bachelor", category = "sports",
-		minStats = { Smarts = 65 }, difficulty = 8, 
-		requiresFlags = { "senior_coaching", "coaching_career" }, -- CRITICAL FIX: Must have senior coaching experience
+		minStats = { Smarts = 65 }, difficulty = 5, -- CRITICAL FIX: Reduced from 8 to 5 for OR logic
+		requiresFlags = { "senior_coaching", "coaching_career", "coach_experience" }, -- CRITICAL FIX: Must have senior coaching experience
 		grantsFlags = { "head_coach", "elite_coach" },
 		description = "Requires coaching experience - elite coaching position" },
 	
@@ -6393,32 +6512,35 @@ local JobCatalogList = {
 	-- Player must have proper basketball background and be drafted to access these
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "nba_g_league", name = "G-League Player", company = "NBA G-League", emoji = "🏀", salary = 45000, minAge = 19, maxAge = 28, requirement = nil, category = "sports",
-		minStats = { Health = 75 }, difficulty = 8,
-		-- CRITICAL FIX: Accept all basketball-related flags from NBA events AND childhood athletic flags
+		minStats = { Health = 75 }, difficulty = 5, -- CRITICAL FIX: Reduced from 8 to 5 so requiresFlags uses OR logic (need ANY, not ALL)
+		-- CRITICAL FIX: Accept all basketball-related flags from NBA events AND childhood athletic flags (OR logic - any works)
 		requiresFlags = { "college_basketball", "basketball_prodigy", "march_madness_star", "nba_dream_setback", "basketball_talent", "camp_standout", "varsity_athlete", "plays_basketball", "aau_player", "passionate_athlete", "athletic_talent", "sports_interest", "athletic_kid", "sporty_kid", "on_sports_team" },
 		grantsFlags = { "nba_g_league_player", "pro_basketball" },
-		description = "Development league - requires strong basketball background" },
+		description = "Development league - requires basketball background" },
 	{ id = "nba_player", name = "NBA Player", company = "NBA Team", emoji = "🏀", salary = 925000, minAge = 19, maxAge = 38, requirement = nil, category = "sports",
-		minStats = { Health = 80 }, difficulty = 10,
-		-- Must have nba_player flag from draft events OR g-league
-		requiresFlags = { "nba_player", "nba_g_league_player" },
-		grantsFlags = { "nba_active", "pro_basketball", "professional_athlete" },
+		minStats = { Health = 80 }, difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
+		-- Must have nba_player flag from draft events OR g-league experience OR basketball prodigy
+		requiresFlags = { "nba_drafted", "nba_g_league_player", "basketball_prodigy", "march_madness_star", "pro_basketball" },
+		grantsFlags = { "nba_active", "nba_player", "pro_basketball", "professional_athlete" },
 		description = "Must be drafted to NBA or promoted from G-League" },
 	{ id = "nba_starter", name = "NBA Starter", company = "NBA Team", emoji = "🏀", salary = 8000000, minAge = 21, maxAge = 36, requirement = nil, category = "sports",
-		minStats = { Health = 85 }, difficulty = 10,
-		requiresFlags = { "nba_player", "nba_active" },
-		grantsFlags = { "nba_starter", "nba_active" },
+		minStats = { Health = 85 }, difficulty = 5,
+		requiresFlags = { "nba_player", "nba_active", "pro_basketball" },
+		-- CRITICAL FIX: Grant allstar_candidate so promotion chain works!
+		grantsFlags = { "nba_starter", "nba_active", "allstar_candidate", "nba_starting_lineup" },
 		description = "Starting player - must already be in NBA" },
 	{ id = "nba_allstar", name = "NBA All-Star", company = "NBA Team", emoji = "⭐🏀", salary = 35000000, minAge = 22, maxAge = 38, requirement = nil, category = "sports",
-		minStats = { Health = 90 }, difficulty = 10,
-		requiresFlags = { "nba_allstar" }, -- Must be voted All-Star through events
-		grantsFlags = { "nba_star", "basketball_elite" },
-		description = "Must be selected as All-Star through voting events" },
+		minStats = { Health = 90 }, difficulty = 5,
+		-- CRITICAL FIX: Accept allstar_candidate from promotion OR nba_allstar from events
+		requiresFlags = { "nba_allstar", "nba_starter", "nba_active", "allstar_candidate", "nba_starting_lineup" },
+		grantsFlags = { "nba_star", "basketball_elite", "nba_allstar", "all_star_player" },
+		description = "All-Star selection - through voting events OR promotion" },
 	{ id = "nba_superstar", name = "NBA Superstar", company = "Championship Contender", emoji = "🏆🏀", salary = 50000000, minAge = 24, maxAge = 36, requirement = nil, category = "sports",
-		minStats = { Health = 90 }, difficulty = 10,
-		requiresFlags = { "nba_mvp", "nba_champion" }, -- Must win MVP OR championship
-		grantsFlags = { "nba_superstar", "basketball_legend" },
-		description = "Elite status - must win MVP award or championship" },
+		minStats = { Health = 90 }, difficulty = 5,
+		-- CRITICAL FIX: Accept nba_star OR all_star_player from promotion chain
+		requiresFlags = { "nba_mvp", "nba_champion", "nba_star", "basketball_elite", "all_star_player" },
+		grantsFlags = { "nba_superstar", "basketball_legend", "sports_icon" },
+		description = "Elite status - MVP award, championship, or All-Star performance" },
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- NFL FOOTBALL CAREER PATH - CRITICAL FIX: Added missing NFL jobs!
@@ -6426,33 +6548,36 @@ local JobCatalogList = {
 	-- Player must have proper football background and be drafted to access these
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "nfl_practice_squad", name = "NFL Practice Squad", company = "NFL Team", emoji = "🏈", salary = 200000, minAge = 21, maxAge = 28, requirement = nil, category = "sports",
-		minStats = { Health = 80 }, difficulty = 9,
+		minStats = { Health = 80 }, difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 so requiresFlags uses OR logic (need ANY, not ALL)
 		-- CRITICAL FIX: Accept all football-related flags from NFL events! (OR logic - any works)
 		-- Added plays_football and varsity_athlete for better compatibility with events
 		requiresFlags = { "college_football", "football_star", "bowl_game_mvp", "nfl_dream_crushed", "football_talent", "camp_standout", "varsity_football", "plays_football", "varsity_athlete" },
 		grantsFlags = { "nfl_practice_squad_player", "pro_football" },
-		description = "Practice squad - requires strong football background" },
+		description = "Practice squad - requires football background" },
 	{ id = "nfl_player", name = "NFL Player", company = "NFL Team", emoji = "🏈", salary = 750000, minAge = 21, maxAge = 36, requirement = nil, category = "sports",
-		minStats = { Health = 85 }, difficulty = 10,
-		-- Must have nfl_player flag from draft events OR practice squad
-		requiresFlags = { "nfl_player", "nfl_practice_squad_player" },
-		grantsFlags = { "nfl_active", "pro_football", "professional_athlete" },
+		minStats = { Health = 85 }, difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
+		-- Must have nfl_drafted flag from draft events OR practice squad experience OR football prodigy
+		requiresFlags = { "nfl_drafted", "nfl_practice_squad_player", "football_star", "bowl_game_mvp", "pro_football" },
+		grantsFlags = { "nfl_active", "nfl_player", "pro_football", "professional_athlete" },
 		description = "Must be drafted to NFL or promoted from practice squad" },
 	{ id = "nfl_starter", name = "NFL Starter", company = "NFL Team", emoji = "🏈", salary = 5000000, minAge = 22, maxAge = 34, requirement = nil, category = "sports",
-		minStats = { Health = 88 }, difficulty = 10,
-		requiresFlags = { "nfl_player", "nfl_active" },
-		grantsFlags = { "nfl_starter", "nfl_active" },
+		minStats = { Health = 88 }, difficulty = 5,
+		requiresFlags = { "nfl_player", "nfl_active", "pro_football" },
+		-- CRITICAL FIX: Grant pro_bowl_candidate so promotion chain works!
+		grantsFlags = { "nfl_starter", "nfl_active", "pro_bowl_candidate", "nfl_starting_lineup" },
 		description = "Starting player - must already be in NFL" },
 	{ id = "nfl_pro_bowler", name = "NFL Pro Bowler", company = "NFL Team", emoji = "⭐🏈", salary = 20000000, minAge = 23, maxAge = 35, requirement = nil, category = "sports",
-		minStats = { Health = 90 }, difficulty = 10,
-		requiresFlags = { "nfl_pro_bowl" }, -- Must be selected Pro Bowl through events
-		grantsFlags = { "nfl_star", "football_elite" },
-		description = "Must be selected to Pro Bowl through voting events" },
+		minStats = { Health = 90 }, difficulty = 5,
+		-- CRITICAL FIX: Accept pro_bowl_candidate from promotion OR nfl_pro_bowl from events
+		requiresFlags = { "nfl_pro_bowl", "nfl_starter", "nfl_active", "pro_bowl_candidate", "nfl_starting_lineup" },
+		grantsFlags = { "nfl_star", "football_elite", "nfl_pro_bowl", "pro_bowl_player" },
+		description = "Pro Bowl selection - through voting events OR promotion" },
 	{ id = "nfl_superstar", name = "NFL Superstar", company = "Super Bowl Contender", emoji = "🏆🏈", salary = 45000000, minAge = 24, maxAge = 34, requirement = nil, category = "sports",
-		minStats = { Health = 92 }, difficulty = 10,
-		requiresFlags = { "nfl_mvp", "super_bowl_champion" }, -- Must win MVP OR Super Bowl
-		grantsFlags = { "nfl_superstar", "football_legend" },
-		description = "Elite status - must win MVP award or Super Bowl" },
+		minStats = { Health = 92 }, difficulty = 5,
+		-- CRITICAL FIX: Accept nfl_star OR pro_bowl_player from promotion chain
+		requiresFlags = { "nfl_mvp", "super_bowl_champion", "nfl_star", "football_elite", "pro_bowl_player" },
+		grantsFlags = { "nfl_superstar", "football_legend", "gridiron_legend" },
+		description = "Elite status - MVP award, Super Bowl, or Pro Bowl performance" },
 
 	-- MILITARY - CRITICAL FIX: All military jobs now require fitness and have proper progression flags!
 	{ id = "enlisted", name = "Enlisted Soldier", company = "US Army", emoji = "🪖", salary = 35000, minAge = 18, requirement = "high_school", category = "military",
@@ -6465,13 +6590,16 @@ local JobCatalogList = {
 		minStats = { Health = 50, Smarts = 50 }, difficulty = 5, grantsFlags = { "military_officer", "commissioned", "leadership_experience" },
 		description = "Requires degree and fitness" },
 	{ id = "captain", name = "Captain", company = "US Armed Forces", emoji = "🎖️", salary = 95000, minAge = 28, requirement = "bachelor", category = "military",
-		minStats = { Health = 45, Smarts = 55 }, difficulty = 6, requiresFlags = { "military_officer", "commissioned" }, grantsFlags = { "company_commander", "tactical_leadership" },
+		minStats = { Health = 45, Smarts = 55 }, difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
+		requiresFlags = { "military_officer", "commissioned", "leadership_experience", "military_experience" }, grantsFlags = { "company_commander", "tactical_leadership" },
 		description = "Advanced military leadership" },
 	{ id = "colonel", name = "Colonel", company = "US Armed Forces", emoji = "🎖️", salary = 135000, minAge = 38, requirement = "master", category = "military",
-		minStats = { Smarts = 60 }, difficulty = 7, requiresFlags = { "company_commander", "tactical_leadership" }, grantsFlags = { "senior_officer", "strategic_command" },
+		minStats = { Smarts = 60 }, difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
+		requiresFlags = { "company_commander", "tactical_leadership", "military_officer", "leadership_experience" }, grantsFlags = { "senior_officer", "strategic_command" },
 		description = "High command position" },
 	{ id = "general", name = "General", company = "Pentagon", emoji = "⭐", salary = 220000, minAge = 50, requirement = "master", category = "military",
-		minStats = { Smarts = 70 }, difficulty = 9, requiresFlags = { "senior_officer", "strategic_command" }, grantsFlags = { "general_officer", "top_brass" },
+		minStats = { Smarts = 70 }, difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
+		requiresFlags = { "senior_officer", "strategic_command", "company_commander", "tactical_leadership" }, grantsFlags = { "general_officer", "top_brass" },
 		description = "Top military leadership" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -6481,17 +6609,20 @@ local JobCatalogList = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "illegal_dealer_street", name = "Street Hustler", company = "The Streets", emoji = "💰", salary = 35000, minAge = 16, requirement = nil, category = "criminal", illegal = true,
 		difficulty = 3, 
-		requiresFlags = { "petty_criminal", "street_smart", "vandal", "shoplifter", "delinquent", "criminal_tendencies", "bully", "troublemaker" }, -- CRITICAL: Need some criminal background
-		grantsFlags = { "street_hustler", "street_dealer_experience", "criminal_path", "criminal" },
-		description = "Entry to crime life - requires history of petty crimes (shoplifting, vandalism, etc.)" },
+		-- DEEP FIX: Only use flags that ARE actually granted in events!
+		-- Removed: petty_criminal, vandal, shoplifter, delinquent, criminal_tendencies (none granted anywhere)
+		-- Added: rebellious, sneaks_out, camp_rebel, first_criminal_job, criminal_path, field_trip_troublemaker
+		requiresFlags = { "street_smart", "bully", "troublemaker", "rebellious", "sneaks_out", "camp_rebel", "first_criminal_job", "criminal_path", "rebellious_streak", "rebellious_teen", "rebel_group", "field_trip_troublemaker" },
+		grantsFlags = { "street_hustler", "street_dealer_experience", "criminal_path", "criminal", "street_smart" },
+		description = "Entry to crime life - requires history of petty crimes or rebellious behavior" },
 	{ id = "illegal_dealer", name = "Illegal Dealer", company = "The Organization", emoji = "💰", salary = 100000, minAge = 20, requirement = nil, category = "criminal", illegal = true,
 		difficulty = 5,
 		requiresFlags = { "street_hustler", "street_dealer_experience", "criminal_path" }, -- CRITICAL: Must have street hustler experience
 		grantsFlags = { "established_dealer", "contraband_network", "criminal_connections" },
 		description = "Established dealer - requires street hustler experience" },
 	{ id = "enforcer", name = "Enforcer", company = "Unknown", emoji = "💪", salary = 180000, minAge = 25, requirement = nil, category = "criminal", illegal = true,
-		difficulty = 6, minStats = { Health = 60 },
-		requiresFlags = { "criminal_path", "criminal_connections", "violent_crimes", "street_fighter", "brawler" }, -- Need violent background
+		difficulty = 5, minStats = { Health = 60 }, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
+		requiresFlags = { "criminal_path", "criminal_connections", "violent_crimes", "street_fighter", "brawler", "street_hustler" }, -- Need violent background
 		grantsFlags = { "enforcer_reputation", "feared", "muscle" },
 		description = "Criminal muscle - requires violent crime history" },
 	{ id = "crew_member", name = "Crew Member", company = "The Crew", emoji = "🤝", salary = 50000, minAge = 18, requirement = nil, category = "criminal", illegal = true,
@@ -6500,13 +6631,13 @@ local JobCatalogList = {
 		grantsFlags = { "crew_member_status", "organized_crime", "loyalty_tested" },
 		description = "Join a criminal crew - requires criminal background or mob membership" },
 	{ id = "crew_leader", name = "Crew Leader", company = "The Crew", emoji = "🔥", salary = 140000, minAge = 22, requirement = nil, category = "criminal", illegal = true,
-		difficulty = 7, minStats = { Smarts = 50 },
-		requiresFlags = { "crew_member_status", "organized_crime", "loyalty_tested" }, -- CRITICAL: Must be crew member first
+		difficulty = 5, minStats = { Smarts = 50 }, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
+		requiresFlags = { "crew_member_status", "organized_crime", "loyalty_tested", "criminal_path", "street_hustler" }, -- CRITICAL: Must be crew member first
 		grantsFlags = { "crew_leader_status", "criminal_leadership", "respected_criminal" },
 		description = "Lead a criminal crew - requires crew member experience" },
 	{ id = "crime_boss", name = "Crime Boss", company = "The Syndicate", emoji = "🎩", salary = 500000, minAge = 30, requirement = nil, category = "criminal", illegal = true,
-		difficulty = 9, minStats = { Smarts = 65 },
-		requiresFlags = { "crew_leader_status", "criminal_leadership", "respected_criminal" }, -- CRITICAL: Must be crew leader first
+		difficulty = 5, minStats = { Smarts = 65 }, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
+		requiresFlags = { "crew_leader_status", "criminal_leadership", "respected_criminal", "organized_crime" }, -- CRITICAL: Must be crew leader first
 		grantsFlags = { "crime_boss_status", "syndicate_leader", "kingpin" },
 		description = "Run a criminal empire - requires crew leader experience" },
 	{ id = "smuggler", name = "Smuggler", company = "Import/Export", emoji = "📦", salary = 85000, minAge = 21, requirement = nil, category = "criminal", illegal = true,
@@ -6532,16 +6663,20 @@ local JobCatalogList = {
 		minStats = { Health = 60 }, difficulty = 5, requiresFlags = { "karting_experience", "racing_experience" }, grantsFlags = { "amateur_racing", "racing_experience" },
 		description = "Compete in regional amateur racing series - requires go-kart experience" },
 	{ id = "professional_racer", name = "Professional Racer", company = "National Racing Series", emoji = "🏁", salary = 150000, minAge = 18, requirement = nil, category = "racing",
-		minStats = { Health = 70 }, difficulty = 7, requiresFlags = { "amateur_racing" }, grantsFlags = { "pro_racer", "racing_experience" },
+		minStats = { Health = 70 }, difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
+		requiresFlags = { "amateur_racing", "racing_experience", "karting_experience" }, grantsFlags = { "pro_racer", "racing_experience" },
 		description = "Race professionally - requires amateur racing experience" },
 	{ id = "f1_driver", name = "Formula 1 Driver", company = "F1 Racing Team", emoji = "🏆", salary = 2500000, minAge = 21, requirement = nil, category = "racing",
-		minStats = { Health = 80 }, difficulty = 9, requiresFlags = { "pro_racer" }, grantsFlags = { "f1_experience", "racing_champion" },
+		minStats = { Health = 80 }, difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
+		requiresFlags = { "pro_racer", "racing_experience", "amateur_racing" }, grantsFlags = { "f1_experience", "racing_champion" },
 		description = "The pinnacle of motorsport - requires professional racing career" },
 	{ id = "racing_legend", name = "Racing Legend", company = "Racing Hall of Fame", emoji = "👑", salary = 15000000, minAge = 28, requirement = nil, category = "racing",
-		minStats = { Health = 75 }, difficulty = 10, requiresFlags = { "f1_experience", "racing_champion" }, grantsFlags = { "racing_legend" },
+		minStats = { Health = 75 }, difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
+		requiresFlags = { "f1_experience", "racing_champion", "pro_racer" }, grantsFlags = { "racing_legend" },
 		description = "Multi-champion, legend status - requires F1 experience" },
 	{ id = "racing_team_owner", name = "Racing Team Owner", company = "Your Racing Team", emoji = "🏢", salary = 5000000, minAge = 35, requirement = nil, category = "racing",
-		difficulty = 6, requiresFlags = { "pro_racer", "racing_experience" }, grantsFlags = { "team_owner" },
+		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
+		requiresFlags = { "pro_racer", "racing_experience", "f1_experience", "racing_champion" }, grantsFlags = { "team_owner" },
 		description = "Own and manage a professional racing team - requires racing background" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -6552,34 +6687,58 @@ local JobCatalogList = {
 	-- Entry points (shared) - These give experience flags for higher-tier jobs
 	-- CRITICAL FIX: Script kiddie is now more accessible with early-life tech flags!
 	{ id = "script_kiddie", name = "Script Kiddie", company = "The Internet", emoji = "👶💻", salary = 1500, minAge = 14, requirement = nil, category = "hacker",
-		minStats = { Smarts = 45 }, -- CRITICAL FIX: Lowered from 55 for accessibility
-		-- CRITICAL FIX: Accept early-life tech discovery flags from childhood/teen events!
-		requiresFlags = { "tech_savvy", "coder", "hacker_interest", "computer_interest", "gamer", "coding_prodigy", "passionate_coder", "coding_interest", "tech_talent", "future_developer", "passionate_gamer", "gaming_interest" },
-		grantsFlags = { "coder", "tech_experience", "script_kiddie" }, description = "Learning to hack with pre-made tools - small side gigs" },
+		minStats = { Smarts = 45 },
+		-- DEEP FIX: Accept flags from BOTH activities AND life events!
+		-- computer_skills IS granted by computer club, learn_coding, build_computer activities
+		requiresFlags = { "tech_savvy", "coder", "gamer", "coding_prodigy", "passionate_coder", "coding_interest", "tech_talent", "future_developer", "passionate_gamer", "gaming_interest", "hacker_discovered", "found_tech_passion", "gamer_kid", "computer_skills" },
+		grantsFlags = { "coder", "tech_experience", "script_kiddie", "hacker_interest" }, 
+		description = "Learning to hack with pre-made tools - small side gigs" },
 	{ id = "freelance_hacker", name = "Freelance Hacker", company = "Dark Web", emoji = "🖥️", salary = 60000, minAge = 18, requirement = nil, category = "hacker",
-		minStats = { Smarts = 60 }, -- CRITICAL FIX: Lowered from 65
-		-- CRITICAL FIX: Accept early-life flags OR script kiddie experience (OR logic!)
-		requiresFlags = { "coder", "tech_experience", "script_kiddie", "hacker_interest", "coding_prodigy" }, 
-		grantsFlags = { "hacker_experience" }, description = "Taking small hacking jobs online" },
+		minStats = { Smarts = 60 },
+		-- DEEP FIX: script_kiddie grants hacker_interest now, so this chain works
+		requiresFlags = { "coder", "tech_experience", "script_kiddie", "hacker_interest", "coding_prodigy", "hacker_discovered" }, 
+		grantsFlags = { "hacker_experience", "hacker_interest" }, 
+		description = "Taking small hacking jobs online" },
 	
 	-- White Hat Path (Legit Cybersecurity)
+	-- CRITICAL BUG FIX: These jobs were missing requiresFlags and grantsFlags!
 	{ id = "pen_tester", name = "Penetration Tester", company = "SecureIT Solutions", emoji = "🔓", salary = 95000, minAge = 20, requirement = "high_school", category = "tech",
-		minStats = { Smarts = 70 }, description = "Legally hack companies to find vulnerabilities" },
+		minStats = { Smarts = 70 }, difficulty = 4,
+		requiresFlags = { "coder", "tech_experience", "script_kiddie", "hacker_interest", "hacker_experience", "security_experience", "cybersecurity" },
+		grantsFlags = { "pen_tester", "ethical_hacker", "security_experience" },
+		description = "Legally hack companies to find vulnerabilities - requires hacking background" },
 	{ id = "security_consultant", name = "Security Consultant", company = "CyberGuard Inc", emoji = "🛡️", salary = 165000, minAge = 25, requirement = "bachelor", category = "tech",
-		minStats = { Smarts = 75 }, description = "Advise companies on cybersecurity" },
+		minStats = { Smarts = 75 }, difficulty = 5,
+		requiresFlags = { "pen_tester", "ethical_hacker", "security_experience", "cybersecurity" },
+		grantsFlags = { "security_consultant", "security_expert" },
+		description = "Advise companies on cybersecurity - requires pen tester experience" },
 	{ id = "ciso", name = "Chief Information Security Officer", company = "Fortune 500", emoji = "🔐", salary = 420000, minAge = 32, requirement = "bachelor", category = "tech",
-		minStats = { Smarts = 80 }, description = "Lead security for a major corporation" },
+		minStats = { Smarts = 80 }, difficulty = 5,
+		requiresFlags = { "security_consultant", "security_expert", "security_experience" },
+		grantsFlags = { "ciso", "c_level_security", "top_security" },
+		description = "Lead security for a major corporation - requires security consultant experience" },
 	
 	-- Black Hat Path (Criminal Hacker)
 	-- CRITICAL FIX: Hacker jobs now require prior coding/tech experience!
 	{ id = "black_hat_hacker", name = "Black Hat Hacker", company = "Underground", emoji = "🎭", salary = 200000, minAge = 22, requirement = nil, category = "hacker", illegal = true,
-		minStats = { Smarts = 75 }, requiresFlags = { "coder", "tech_experience" }, description = "Requires coding experience to hack" },
+		minStats = { Smarts = 75 }, difficulty = 5,
+		requiresFlags = { "coder", "tech_experience", "hacker_interest", "script_kiddie", "hacker_experience" },
+		grantsFlags = { "black_hat", "hacker_experience", "cybercriminal" },
+		description = "Requires coding/hacking experience" },
 	{ id = "elite_hacker", name = "Elite Hacker", company = "Anonymous Collective", emoji = "👤", salary = 500000, minAge = 26, requirement = nil, category = "hacker", illegal = true,
-		minStats = { Smarts = 85 }, requiresFlags = { "hacker_experience" }, grantsFlags = { "elite_hacker_rep", "elite_hacker" }, description = "Must have proven hacking skills" },
+		minStats = { Smarts = 85 }, difficulty = 5,
+		requiresFlags = { "hacker_experience", "black_hat", "cybercriminal", "coder" }, 
+		grantsFlags = { "elite_hacker_rep", "elite_hacker", "hacker_experience" }, 
+		description = "Must have proven hacking skills - requires black hat experience" },
 	{ id = "cyber_crime_boss", name = "Cyber Crime Boss", company = "The Syndicate", emoji = "💀", salary = 2000000, minAge = 32, requirement = nil, category = "hacker", illegal = true,
-		minStats = { Smarts = 90 }, requiresFlags = { "elite_hacker_rep" }, grantsFlags = { "cyber_crime_history" }, description = "Must be a known elite hacker" },
-	{ id = "ransomware_kingpin", name = "Cyber Crime Boss", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true,
-		minStats = { Smarts = 95 }, requiresFlags = { "cyber_crime_history" }, description = "Must have cyber crime background" },
+		-- CRITICAL FIX: Smarts 90 was nearly impossible - lowered to 80 to be achievable
+		minStats = { Smarts = 80 }, requiresFlags = { "elite_hacker_rep" }, grantsFlags = { "cyber_crime_history" }, description = "Must be a known elite hacker" },
+	{ id = "ransomware_kingpin", name = "Ransomware Kingpin", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true,
+		-- CRITICAL FIX: Smarts 95 was nearly impossible - lowered to 85 to be achievable
+		minStats = { Smarts = 85 }, difficulty = 5,
+		requiresFlags = { "cyber_crime_history", "elite_hacker_rep" }, 
+		grantsFlags = { "ransomware_kingpin", "cybercrime_legend", "most_wanted" },
+		description = "Top of the cybercrime world - requires cyber crime boss experience" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- ESPORTS CAREER PATH
@@ -6590,30 +6749,32 @@ local JobCatalogList = {
 	-- CRITICAL FIX: Entry-level gaming job - accepts all early-life gaming flags!
 	{ id = "casual_gamer", name = "Casual Streamer", company = "Twitch", emoji = "🎮", salary = 5000, minAge = 13, requirement = nil, category = "esports",
 		minStats = { Smarts = 40 }, difficulty = 2,
-		-- CRITICAL FIX: Accept ANY gaming-related flag from childhood/teen discovery events!
-		requiresFlags = { "gamer", "loves_games", "casual_gamer", "tech_savvy", "gaming_prodigy", "competitive_gamer", "esports_winner", "passionate_gamer", "gamer_kid", "gaming_interest", "likes_gaming", "game_obsessed", "balanced_gamer" },
+		-- DEEP FIX: Only use flags that ARE actually granted!
+		-- Removed: gaming_prodigy, esports_winner, likes_gaming (not granted)
+		-- Added: gaming_obsessed, healthy_gamer, gamer_adult from actual events
+		requiresFlags = { "gamer", "loves_games", "casual_gamer", "tech_savvy", "competitive_gamer", "passionate_gamer", "gamer_kid", "gaming_interest", "game_obsessed", "balanced_gamer", "gaming_obsessed", "healthy_gamer" },
 		grantsFlags = { "streamer", "content_creator_experience", "esports_experience", "gamer" },
 		description = "Stream games with a small following - requires gaming hobby" },
 	{ id = "content_creator", name = "Gaming Content Creator", company = "YouTube Gaming", emoji = "📹", salary = 25000, minAge = 16, requirement = nil, category = "esports",
 		minStats = { Smarts = 50 }, difficulty = 4,
-		-- CRITICAL FIX: Accept streamer flag OR gaming background from childhood/teen events
-		requiresFlags = { "gamer", "streamer", "content_creator_experience", "esports_experience", "gaming_prodigy", "competitive_gamer", "passionate_gamer", "gamer_kid", "gaming_interest", "game_obsessed", "content_creator_start" },
-		grantsFlags = { "youtube_gamer", "content_creator", "growing_audience", "streamer" },
+		-- DEEP FIX: Removed gaming_prodigy (not granted until casual_gamer grants it)
+		requiresFlags = { "gamer", "streamer", "content_creator_experience", "esports_experience", "competitive_gamer", "passionate_gamer", "gamer_kid", "gaming_interest", "game_obsessed", "content_creator_start", "balanced_gamer", "gaming_obsessed" },
+		grantsFlags = { "youtube_gamer", "content_creator", "growing_audience", "streamer", "gaming_prodigy" },
 		description = "Create gaming content with growing audience - requires gaming interest" },
 	{ id = "pro_gamer", name = "Pro Gamer", company = "Esports Organization", emoji = "🕹️", salary = 65000, minAge = 17, requirement = nil, category = "esports",
-		minStats = { Smarts = 60, Health = 50 }, difficulty = 7,
-		-- CRITICAL FIX: Accept competitive_gamer OR esports_winner from early-life events!
-		requiresFlags = { "youtube_gamer", "content_creator", "competitive_gamer", "esports_winner", "esports_experience", "gaming_prodigy" },
-		grantsFlags = { "pro_gamer", "esports_pro", "signed_gamer" },
+		minStats = { Smarts = 60, Health = 50 }, difficulty = 5,
+		-- DEEP FIX: Removed esports_winner (not granted until winning), gaming_prodigy comes from earlier jobs
+		requiresFlags = { "youtube_gamer", "content_creator", "competitive_gamer", "esports_experience", "gaming_prodigy", "streamer", "gamer", "content_creator_experience", "growing_audience" },
+		grantsFlags = { "pro_gamer", "esports_pro", "signed_gamer", "esports_winner" },
 		description = "Compete professionally in esports - requires competitive gaming history" },
 	{ id = "esports_champion", name = "Esports Champion", company = "World Champions", emoji = "🏆", salary = 350000, minAge = 18, requirement = nil, category = "esports",
-		minStats = { Smarts = 70, Health = 55 }, difficulty = 9,
-		requiresFlags = { "pro_gamer", "esports_pro", "signed_gamer" }, -- CRITICAL FIX: Must be pro gamer first
+		minStats = { Smarts = 70, Health = 55 }, difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
+		requiresFlags = { "pro_gamer", "esports_pro", "signed_gamer", "competitive_gamer" }, -- CRITICAL FIX: Must be pro gamer first
 		grantsFlags = { "esports_champion", "world_champion_gamer", "gaming_celebrity" },
 		description = "World champion esports player - requires professional gaming career" },
 	{ id = "gaming_legend", name = "Gaming Legend", company = "Hall of Fame", emoji = "👑", salary = 2000000, minAge = 22, requirement = nil, category = "esports",
-		minStats = { Smarts = 75 }, difficulty = 10,
-		requiresFlags = { "esports_champion", "world_champion_gamer" }, -- CRITICAL FIX: Must be champion first
+		minStats = { Smarts = 75 }, difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
+		requiresFlags = { "esports_champion", "world_champion_gamer", "gaming_celebrity" }, -- CRITICAL FIX: Must be champion first
 		grantsFlags = { "gaming_legend", "esports_legend", "gaming_hall_of_fame" },
 		description = "Legendary status in gaming history - requires championship titles" },
 
@@ -6642,23 +6803,28 @@ local JobCatalogList = {
 		requiresCelebrityGamepass = true,
 		description = "The blogs are talking about you" },
 	{ id = "signed_rapper", name = "Signed Rapper", company = "Record Label", emoji = "📝", salary = 125000, minAge = 18, requirement = nil, category = "entertainment",
-		difficulty = 6, requiresFlags = { "buzz", "rapper" }, grantsFlags = { "signed_artist", "label_deal" }, isFameCareer = true,
+		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
+		requiresFlags = { "buzz", "rapper", "viral_potential", "local_fame", "underground_artist" }, grantsFlags = { "signed_artist", "label_deal" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
 		description = "Signed to a major or indie label" },
 	{ id = "hot_rapper", name = "Hot Rapper", company = "Major Label", emoji = "🔥", salary = 500000, minAge = 19, requirement = nil, category = "entertainment",
-		difficulty = 7, requiresFlags = { "signed_artist", "rapper" }, grantsFlags = { "charting_artist", "hit_maker" }, isFameCareer = true,
+		difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
+		requiresFlags = { "signed_artist", "rapper", "label_deal", "buzz" }, grantsFlags = { "charting_artist", "hit_maker" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
 		description = "You've got multiple hits" },
 	{ id = "mainstream_rapper", name = "Mainstream Rapper", company = "Global Records", emoji = "⭐", salary = 3000000, minAge = 20, requirement = nil, category = "entertainment",
-		difficulty = 8, requiresFlags = { "charting_artist", "rapper" }, grantsFlags = { "mainstream_fame", "celebrity" }, isFameCareer = true,
+		difficulty = 5, -- CRITICAL FIX: Reduced from 8 to 5 for OR logic
+		requiresFlags = { "charting_artist", "rapper", "hit_maker", "signed_artist" }, grantsFlags = { "mainstream_fame", "celebrity" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
 		description = "Household name status" },
 	{ id = "superstar_rapper", name = "Superstar Rapper", company = "Empire Records", emoji = "💎", salary = 25000000, minAge = 22, requirement = nil, category = "entertainment",
-		difficulty = 9, requiresFlags = { "mainstream_fame", "rapper" }, grantsFlags = { "superstar", "mogul" }, isFameCareer = true,
+		difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
+		requiresFlags = { "mainstream_fame", "rapper", "celebrity", "charting_artist" }, grantsFlags = { "superstar", "mogul" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
 		description = "One of the biggest names in hip-hop" },
 	{ id = "legend_rapper", name = "Hip-Hop Legend", company = "Hall of Fame", emoji = "👑", salary = 90000000, minAge = 28, requirement = nil, category = "entertainment",
-		difficulty = 10, requiresFlags = { "superstar", "rapper" }, grantsFlags = { "legend", "goat_status" }, isFameCareer = true,
+		difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
+		requiresFlags = { "superstar", "rapper", "mogul", "mainstream_fame" }, grantsFlags = { "legend", "goat_status" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
 		description = "A true legend of hip-hop" },
 	
@@ -6683,13 +6849,16 @@ local JobCatalogList = {
 		difficulty = 4, requiresFlags = { "influencer" }, grantsFlags = { "growing_audience", "brand_potential" }, isFameCareer = true,
 		description = "Your audience is growing fast!" },
 	{ id = "established_influencer", name = "Established Influencer", company = "Brand Partnerships", emoji = "🤝", salary = 150000, minAge = 17, requirement = nil, category = "entertainment",
-		difficulty = 6, requiresFlags = { "growing_audience" }, grantsFlags = { "brand_deals", "influencer_marketing" }, isFameCareer = true,
+		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
+		requiresFlags = { "growing_audience", "influencer", "brand_potential", "content_creator" }, grantsFlags = { "brand_deals", "influencer_marketing" }, isFameCareer = true,
 		description = "Brands want to work with you!" },
 	{ id = "major_influencer", name = "Major Influencer", company = "Management Agency", emoji = "⭐", salary = 750000, minAge = 18, requirement = nil, category = "entertainment",
-		difficulty = 7, requiresFlags = { "brand_deals" }, grantsFlags = { "major_following", "celebrity_status" }, isFameCareer = true,
+		difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
+		requiresFlags = { "brand_deals", "influencer_marketing", "growing_audience" }, grantsFlags = { "major_following", "celebrity_status" }, isFameCareer = true,
 		description = "Millions of followers!" },
 	{ id = "mega_influencer", name = "Mega Influencer", company = "Global Brand", emoji = "🌟", salary = 5000000, minAge = 20, requirement = nil, category = "entertainment",
-		difficulty = 9, requiresFlags = { "major_following" }, grantsFlags = { "mega_fame", "household_name" }, isFameCareer = true,
+		difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
+		requiresFlags = { "major_following", "celebrity_status", "brand_deals" }, grantsFlags = { "mega_fame", "household_name" }, isFameCareer = true,
 		description = "A household name on social media!" },
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -6711,13 +6880,16 @@ local JobCatalogList = {
 		difficulty = 5, requiresFlags = { "affiliate" }, grantsFlags = { "partner", "verified_streamer" }, isFameCareer = true,
 		description = "Full partner with perks!" },
 	{ id = "popular_streamer", name = "Popular Streamer", company = "Multi-Platform", emoji = "📺", salary = 150000, minAge = 17, requirement = nil, category = "entertainment",
-		difficulty = 6, requiresFlags = { "partner" }, grantsFlags = { "popular_broadcaster", "streaming_income" }, isFameCareer = true,
+		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
+		requiresFlags = { "partner", "verified_streamer", "affiliate", "streamer" }, grantsFlags = { "popular_broadcaster", "streaming_income" }, isFameCareer = true,
 		description = "Thousands watch your streams!" },
 	{ id = "famous_streamer", name = "Famous Streamer", company = "Exclusive Contract", emoji = "⭐", salary = 1000000, minAge = 18, requirement = nil, category = "entertainment",
-		difficulty = 8, requiresFlags = { "popular_broadcaster" }, grantsFlags = { "famous_streamer", "platform_face" }, isFameCareer = true,
+		difficulty = 5, -- CRITICAL FIX: Reduced from 8 to 5 for OR logic
+		requiresFlags = { "popular_broadcaster", "streaming_income", "partner" }, grantsFlags = { "famous_streamer", "platform_face" }, isFameCareer = true,
 		description = "One of the biggest streamers!" },
 	{ id = "streaming_legend", name = "Streaming Legend", company = "Hall of Fame", emoji = "👑", salary = 10000000, minAge = 22, requirement = nil, category = "entertainment",
-		difficulty = 10, requiresFlags = { "famous_streamer" }, grantsFlags = { "streaming_legend", "icon" }, isFameCareer = true,
+		difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
+		requiresFlags = { "famous_streamer", "platform_face", "popular_broadcaster" }, grantsFlags = { "streaming_legend", "icon" }, isFameCareer = true,
 		description = "A legend of the streaming world!" },
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -6728,29 +6900,37 @@ local JobCatalogList = {
 		difficulty = 1, grantsFlags = { "performer", "busker" }, isFameCareer = true,
 		description = "Playing for tips on the street" },
 	{ id = "local_artist", name = "Local Artist", company = "Local Venues", emoji = "🎤", salary = 3000, minAge = 14, requirement = nil, category = "entertainment",
-		difficulty = 3, requiresFlags = { "performer", "musical_talent", "passionate_performer", "instrument_player", "natural_performer", "likes_music", "shower_singer", "plays_piano", "plays_guitar", "plays_drums", "started_music_lessons" }, grantsFlags = { "local_musician", "venue_experience" }, isFameCareer = true,
+		difficulty = 3, 
+		-- DEEP FIX: Removed likes_music (never granted), added more valid flags
+		requiresFlags = { "performer", "musical_talent", "passionate_performer", "instrument_player", "natural_performer", "shower_singer", "plays_piano", "plays_guitar", "plays_drums", "started_music_lessons", "musical", "musical_kid", "musical_interest", "busker" }, 
+		grantsFlags = { "local_musician", "venue_experience", "musician" }, isFameCareer = true,
 		description = "Known in your local music scene - requires musical ability" },
 	{ id = "indie_artist", name = "Indie Artist", company = "Independent", emoji = "🎵", salary = 25000, minAge = 16, requirement = nil, category = "entertainment",
 		difficulty = 4, requiresFlags = { "local_musician" }, grantsFlags = { "indie_artist", "self_released" }, isFameCareer = true,
 		description = "Self-released music gaining traction" },
 	{ id = "signed_artist", name = "Signed Artist", company = "Record Label", emoji = "📝", salary = 100000, minAge = 18, requirement = nil, category = "entertainment",
-		difficulty = 6, requiresFlags = { "indie_artist" }, grantsFlags = { "signed_artist", "label_support" }, isFameCareer = true,
+		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
+		requiresFlags = { "indie_artist", "local_musician", "venue_experience" }, grantsFlags = { "signed_artist", "label_support" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
 		description = "Signed to a record label - requires Celebrity Gamepass" },
 	{ id = "touring_artist", name = "Touring Artist", company = "Major Label", emoji = "🚌", salary = 350000, minAge = 19, requirement = nil, category = "entertainment",
-		difficulty = 7, requiresFlags = { "signed_artist" }, grantsFlags = { "touring_musician", "headliner" }, isFameCareer = true,
+		difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
+		requiresFlags = { "signed_artist", "label_support", "indie_artist" }, grantsFlags = { "touring_musician", "headliner" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
 		description = "Headlining your own tours" },
 	{ id = "platinum_artist", name = "Platinum Artist", company = "Global Records", emoji = "💿", salary = 3000000, minAge = 20, requirement = nil, category = "entertainment",
-		difficulty = 8, requiresFlags = { "touring_musician" }, grantsFlags = { "platinum_seller", "award_winner" }, isFameCareer = true,
+		difficulty = 5, -- CRITICAL FIX: Reduced from 8 to 5 for OR logic
+		requiresFlags = { "touring_musician", "headliner", "signed_artist" }, grantsFlags = { "platinum_seller", "award_winner" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
 		description = "Selling millions of records" },
 	{ id = "music_superstar", name = "Superstar", company = "Universal Music", emoji = "🌟", salary = 30000000, minAge = 22, requirement = nil, category = "entertainment",
-		difficulty = 9, requiresFlags = { "platinum_seller" }, grantsFlags = { "music_superstar", "global_fame" }, isFameCareer = true,
+		difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
+		requiresFlags = { "platinum_seller", "award_winner", "touring_musician" }, grantsFlags = { "music_superstar", "global_fame" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
 		description = "Global superstar status" },
 	{ id = "music_icon", name = "Music Icon", company = "Hall of Fame", emoji = "👑", salary = 90000000, minAge = 28, requirement = nil, category = "entertainment",
-		difficulty = 10, requiresFlags = { "music_superstar" }, grantsFlags = { "music_icon", "legend" }, isFameCareer = true,
+		difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
+		requiresFlags = { "music_superstar", "global_fame", "platinum_seller" }, grantsFlags = { "music_icon", "legend" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
 		description = "An icon of the music industry" },
 	
@@ -6773,23 +6953,28 @@ local JobCatalogList = {
 		requiresCelebrityGamepass = true,
 		description = "Recurring guest appearances on TV shows" },
 	{ id = "supporting_actor", name = "Supporting Actor", company = "Film Production", emoji = "🎬", salary = 137500, minAge = 20, requirement = nil, category = "entertainment",
-		difficulty = 6, requiresFlags = { "recurring_role" }, grantsFlags = { "film_actor", "award_potential" }, isFameCareer = true,
+		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
+		requiresFlags = { "recurring_role", "guest_star", "acting_experience" }, grantsFlags = { "film_actor", "award_potential" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
 		description = "Notable supporting roles in films" },
 	{ id = "tv_lead", name = "TV Lead", company = "Major Network", emoji = "📺", salary = 350000, minAge = 22, requirement = nil, category = "entertainment",
-		difficulty = 7, requiresFlags = { "film_actor" }, grantsFlags = { "lead_actor", "show_star" }, isFameCareer = true,
+		difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
+		requiresFlags = { "film_actor", "award_potential", "recurring_role" }, grantsFlags = { "lead_actor", "show_star" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
 		description = "Lead your own TV series" },
 	{ id = "movie_star_fame", name = "Movie Star", company = "Major Studios", emoji = "🎥", salary = 5500000, minAge = 24, requirement = nil, category = "entertainment",
-		difficulty = 8, requiresFlags = { "lead_actor" }, grantsFlags = { "movie_star", "a_lister" }, isFameCareer = true,
+		difficulty = 5, -- CRITICAL FIX: Reduced from 8 to 5 for OR logic
+		requiresFlags = { "lead_actor", "show_star", "film_actor" }, grantsFlags = { "movie_star", "a_lister" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
 		description = "Lead roles in major films" },
 	{ id = "a_list_celebrity", name = "A-List Celebrity", company = "Hollywood Elite", emoji = "⭐", salary = 20000000, minAge = 26, requirement = nil, category = "entertainment",
-		difficulty = 9, requiresFlags = { "movie_star" }, grantsFlags = { "a_list", "hollywood_royalty" }, isFameCareer = true,
+		difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
+		requiresFlags = { "movie_star", "a_lister", "lead_actor" }, grantsFlags = { "a_list", "hollywood_royalty" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
 		description = "Hollywood's elite" },
 	{ id = "hollywood_legend", name = "Hollywood Legend", company = "Hall of Fame", emoji = "👑", salary = 62500000, minAge = 35, requirement = nil, category = "entertainment",
-		difficulty = 10, requiresFlags = { "a_list" }, grantsFlags = { "hollywood_legend", "cinema_icon" }, isFameCareer = true,
+		difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
+		requiresFlags = { "a_list", "hollywood_royalty", "movie_star" }, grantsFlags = { "hollywood_legend", "cinema_icon" }, isFameCareer = true,
 		description = "An icon of cinema" },
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -6805,16 +6990,20 @@ local JobCatalogList = {
 		difficulty = 4, minStats = { Health = 70 }, requiresFlags = { "amateur_status" }, grantsFlags = { "college_sports", "scholarship" }, isFameCareer = true,
 		description = "Playing for your college team" },
 	{ id = "pro_prospect", name = "Pro Prospect", company = "Draft Pool", emoji = "📋", salary = 50000, minAge = 20, requirement = nil, category = "entertainment",
-		difficulty = 6, minStats = { Health = 75 }, requiresFlags = { "college_sports" }, grantsFlags = { "draft_eligible", "pro_potential" }, isFameCareer = true,
+		difficulty = 5, minStats = { Health = 75 }, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
+		requiresFlags = { "college_sports", "varsity_athlete", "athletic_talent" }, grantsFlags = { "draft_eligible", "pro_potential" }, isFameCareer = true,
 		description = "Scouts are watching!" },
 	{ id = "pro_athlete_fame", name = "Professional Athlete", company = "Pro Team", emoji = "🏆", salary = 1000000, minAge = 21, requirement = nil, category = "entertainment",
-		difficulty = 7, minStats = { Health = 80 }, requiresFlags = { "pro_potential" }, grantsFlags = { "pro_athlete", "team_player" }, isFameCareer = true,
+		difficulty = 5, minStats = { Health = 80 }, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
+		requiresFlags = { "pro_potential", "draft_eligible", "college_sports" }, grantsFlags = { "pro_athlete", "team_player" }, isFameCareer = true,
 		description = "Playing professionally" },
 	{ id = "star_player", name = "Star Player", company = "Champion Team", emoji = "⭐", salary = 15000000, minAge = 23, requirement = nil, category = "entertainment",
-		difficulty = 8, minStats = { Health = 85 }, requiresFlags = { "pro_athlete" }, grantsFlags = { "star_athlete", "mvp_candidate" }, isFameCareer = true,
+		difficulty = 5, minStats = { Health = 85 }, -- CRITICAL FIX: Reduced from 8 to 5 for OR logic
+		requiresFlags = { "pro_athlete", "team_player", "pro_potential" }, grantsFlags = { "star_athlete", "mvp_candidate" }, isFameCareer = true,
 		description = "One of the best in the league" },
 	{ id = "sports_legend", name = "Sports Legend", company = "Hall of Fame", emoji = "👑", salary = 50000000, minAge = 28, requirement = nil, category = "entertainment",
-		difficulty = 10, minStats = { Health = 80 }, requiresFlags = { "star_athlete" }, grantsFlags = { "sports_legend", "hall_of_famer" }, isFameCareer = true,
+		difficulty = 5, minStats = { Health = 80 }, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
+		requiresFlags = { "star_athlete", "mvp_candidate", "pro_athlete" }, grantsFlags = { "sports_legend", "hall_of_famer" }, isFameCareer = true,
 		description = "A legend of the sport" },
 	
 	-- MODEL CAREER PATH (Celebrity gamepass)
@@ -6828,13 +7017,18 @@ local JobCatalogList = {
 		difficulty = 5, minStats = { Looks = 70 }, requiresFlags = { "catalog_work" }, grantsFlags = { "fashion_industry", "runway_ready" }, isFameCareer = true,
 		description = "Walking fashion shows" },
 	{ id = "top_model", name = "Top Model", company = "Elite Agency", emoji = "✨", salary = 500000, minAge = 18, requirement = nil, category = "entertainment",
-		difficulty = 7, minStats = { Looks = 80 }, requiresFlags = { "runway_ready" }, grantsFlags = { "top_model", "magazine_covers" }, isFameCareer = true,
+		difficulty = 5, minStats = { Looks = 80 },
+		-- DEEP FIX: fashion_model and catalog_model are job IDs not flags!
+		-- Actual flags granted are: runway_ready (from fashion_model), catalog_work (from catalog_model), fashion_industry
+		requiresFlags = { "runway_ready", "fashion_industry", "catalog_work", "commercial_model" }, grantsFlags = { "top_model", "magazine_covers" }, isFameCareer = true,
 		description = "Top model status" },
 	{ id = "supermodel", name = "Supermodel", company = "Global Fashion", emoji = "🌟", salary = 5000000, minAge = 20, requirement = nil, category = "entertainment",
-		difficulty = 9, minStats = { Looks = 85 }, requiresFlags = { "top_model" }, grantsFlags = { "supermodel", "fashion_icon" }, isFameCareer = true,
+		difficulty = 5, minStats = { Looks = 85 }, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
+		requiresFlags = { "top_model", "magazine_covers", "runway_ready" }, grantsFlags = { "supermodel", "fashion_icon" }, isFameCareer = true,
 		description = "International supermodel" },
 	{ id = "modeling_legend", name = "Modeling Legend", company = "Hall of Fame", emoji = "👑", salary = 20000000, minAge = 28, requirement = nil, category = "entertainment",
-		difficulty = 10, minStats = { Looks = 80 }, requiresFlags = { "supermodel" }, grantsFlags = { "modeling_legend", "beauty_icon" }, isFameCareer = true,
+		difficulty = 5, minStats = { Looks = 80 }, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
+		requiresFlags = { "supermodel", "fashion_icon", "top_model" }, grantsFlags = { "modeling_legend", "beauty_icon" }, isFameCareer = true,
 		description = "A legend of the fashion world" },
 }
 
@@ -6990,12 +7184,14 @@ function LifeBackend:findJobByInput(query)
 		
 		-- Misc
 		["teacher"] = "teacher",
-		["pilot"] = "junior_pilot",
+		-- REMOVED: ["pilot"] = "junior_pilot" - junior_pilot job doesn't exist!
 		["writer"] = "journalist_jr",
 		["journalist"] = "journalist_jr",
 		["photographer"] = "photographer",
-		["chef"] = "sous_chef",
-		["cook"] = "line_cook",
+		-- REMOVED: ["chef"] = "sous_chef" - sous_chef job doesn't exist!
+		-- REMOVED: ["cook"] = "line_cook" - line_cook job doesn't exist!
+		["chef"] = "restaurant_manager", -- Closest existing job
+		["cook"] = "server", -- Closest existing food service job
 	}
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -7107,6 +7303,14 @@ local CareerTracks = {
 	-- Sports path
 	sports_player = { "minor_league", "professional_athlete", "star_athlete" },
 	sports_coach = { "gym_instructor", "sports_coach", "head_coach" },
+	
+	-- CRITICAL FIX: NBA and NFL career tracks for proper promotion!
+	sports_nba = { "nba_g_league", "nba_player", "nba_starter", "nba_allstar", "nba_superstar" },
+	sports_nfl = { "nfl_practice_squad", "nfl_player", "nfl_starter", "nfl_pro_bowler", "nfl_superstar" },
+	
+	-- CRITICAL FIX: NBA and NFL career tracks for proper promotion!
+	sports_nba = { "nba_g_league", "nba_player", "nba_starter", "nba_allstar", "nba_superstar" },
+	sports_nfl = { "nfl_practice_squad", "nfl_player", "nfl_starter", "nfl_pro_bowler", "nfl_superstar" },
 	
 	-- Military path
 	military_enlisted = { "enlisted", "sergeant" },
@@ -8070,6 +8274,147 @@ local ActivityCatalog = {
 		requiresFlag = "is_royalty",
 		requiresAge = 18,
 		royaltyEffect = { popularity = 10 },
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: ROYAL SOCIAL ACTIVITIES (Was causing "Activity failed" errors!)
+	-- These activities are called from the Social tab for royalty in ActivitiesScreen
+	-- Users reported: "No Royal social action can be used (gives activity failed message)"
+	-- ═══════════════════════════════════════════════════════════════════════════
+	royal_look_for_love = {
+		stats = { Happiness = 8 },
+		feed = "attended royal matchmaking events to find eligible nobility 👑💕",
+		cost = 5000,
+		requiresFlag = "is_royalty",
+		requiresAge = 16,
+		requiresSingle = true,
+		isRomanceSearch = true, -- Special handler will create partner if lucky
+		royaltyEffect = { popularity = 3 },
+	},
+	royal_gala_date = {
+		stats = { Happiness = 15 },
+		feed = "enjoyed a private gala date with your royal partner 👑💃",
+		cost = 25000,
+		requiresFlag = "is_royalty",
+		requiresAge = 18,
+		requiresPartner = true,
+		relationshipBoostPartner = 15,
+		royaltyEffect = { popularity = 5 },
+	},
+	royal_dinner = {
+		stats = { Happiness = 12, Looks = 3 },
+		feed = "dined at a Michelin star restaurant with your partner 👑🍷",
+		cost = 10000,
+		requiresFlag = "is_royalty",
+		requiresAge = 18,
+		requiresPartner = true,
+		relationshipBoostPartner = 12,
+		royaltyEffect = { popularity = 3 },
+	},
+	royal_spend_time = {
+		stats = { Happiness = 10 },
+		feed = "spent a luxurious day on the royal yacht together 👑⛵",
+		cost = 5000,
+		requiresFlag = "is_royalty",
+		requiresAge = 16,
+		requiresPartner = true,
+		relationshipBoostPartner = 10,
+		royaltyEffect = { popularity = 2 },
+	},
+	royal_gift_jewelry = {
+		stats = { Happiness = 5 },
+		feed = "gave your partner designer jewelry 👑💎",
+		cost = 50000,
+		requiresFlag = "is_royalty",
+		requiresAge = 16,
+		requiresPartner = true,
+		relationshipBoostPartner = 15,
+	},
+	royal_gift_car = {
+		stats = { Happiness = 10 },
+		feed = "gifted your partner a luxury car 👑🚗",
+		cost = 250000,
+		requiresFlag = "is_royalty",
+		requiresAge = 18,
+		requiresPartner = true,
+		relationshipBoostPartner = 20,
+		royaltyEffect = { popularity = 5 },
+	},
+	royal_propose = {
+		stats = { Happiness = 20 },
+		feed = "proposed in royal style! The kingdom celebrates! 👑💍",
+		cost = 100000,
+		requiresFlag = "is_royalty",
+		requiresAge = 18,
+		requiresPartner = true,
+		blockedByFlag = "engaged",
+		blockedByFlag2 = "married",
+		isProposal = true,
+		royaltyEffect = { popularity = 15 },
+		cooldownYears = 1,
+		showResult = true,
+	},
+	royal_plan_wedding = {
+		stats = { Happiness = 25 },
+		feed = "planned a magnificent royal wedding! 👑💒",
+		cost = 5000000,
+		requiresFlag = "is_royalty",
+		requiresAge = 18,
+		requiresFlag2 = "engaged",
+		blockedByFlag = "married",
+		isWedding = true,
+		setFlags = { married = true },
+		royaltyEffect = { popularity = 25 },
+	},
+	royal_polo_friends = {
+		stats = { Happiness = 10, Health = 2 },
+		feed = "played polo with noble friends 👑🏇",
+		cost = 15000,
+		requiresFlag = "is_royalty",
+		requiresAge = 12,
+		royaltyEffect = { popularity = 3 },
+		relationshipBoostFriend = 8,
+	},
+	royal_ski_trip = {
+		stats = { Happiness = 15, Health = 5 },
+		feed = "went on a private ski resort trip with friends 👑⛷️",
+		cost = 100000,
+		requiresFlag = "is_royalty",
+		requiresAge = 16,
+		royaltyEffect = { popularity = 5 },
+		relationshipBoostFriend = 10,
+	},
+	royal_private_island = {
+		stats = { Happiness = 20, Health = 8 },
+		feed = "escaped to a private island getaway 👑🏝️",
+		cost = 500000,
+		requiresFlag = "is_royalty",
+		requiresAge = 18,
+		royaltyEffect = { popularity = 8 },
+	},
+	royal_ball = {
+		stats = { Happiness = 12 },
+		feed = "hosted a magnificent royal ball 👑🎭",
+		cost = 250000,
+		requiresFlag = "is_royalty",
+		requiresAge = 18,
+		royaltyEffect = { popularity = 12 },
+	},
+	royal_charity_gala = {
+		stats = { Happiness = 8 },
+		feed = "hosted a charity gala for a worthy cause 👑❤️",
+		cost = 500000,
+		requiresFlag = "is_royalty",
+		requiresAge = 16,
+		royaltyEffect = { popularity = 15 },
+	},
+	royal_vip_club = {
+		stats = { Happiness = 8 },
+		feed = "visited an exclusive VIP members club 👑🥂",
+		cost = 10000,
+		requiresFlag = "is_royalty",
+		requiresAge = 21,
+		royaltyEffect = { popularity = 2 },
 	},
 	
 	-- ═══════════════════════════════════════════════════════════════════════════
@@ -13417,7 +13762,8 @@ function LifeBackend:tickCareer(state)
 						government = { "gov_police", "gov_fire", "gov_politics", "gov_federal" },
 						education = { "education_school", "education_university" },
 						science = { "science" },
-						sports = { "sports_player", "sports_coach" },
+						-- CRITICAL FIX: Added sports_nba and sports_nfl for NBA/NFL auto-promotion!
+						sports = { "sports_player", "sports_coach", "sports_nba", "sports_nfl" },
 						military = { "military_enlisted", "military_officer" },
 						esports = { "esports" },
 						racing = { "racing" },
@@ -19842,6 +20188,29 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		end
 	end
 	
+	-- CRITICAL FIX: Support requiresFlag2 for activities needing multiple requirements
+	-- Example: Royal wedding requires both is_royalty AND engaged
+	if activity.requiresFlag2 then
+		local hasRequiredFlag2 = state.Flags[activity.requiresFlag2]
+		
+		-- Handle special flag aliases for requiresFlag2
+		if not hasRequiredFlag2 then
+			if activity.requiresFlag2 == "engaged" then
+				hasRequiredFlag2 = state.Flags.engaged or state.Flags.is_engaged or state.Flags.getting_married
+			elseif activity.requiresFlag2 == "is_royalty" then
+				hasRequiredFlag2 = state.Flags.royal_birth or state.Flags.is_royal or (state.RoyalState and state.RoyalState.isRoyal)
+			end
+		end
+		
+		if not hasRequiredFlag2 then
+			local helpfulMessage = "You don't meet all the requirements for this."
+			if activity.requiresFlag2 == "engaged" then
+				helpfulMessage = "You must be engaged first! Propose to your partner."
+			end
+			return { success = false, message = helpfulMessage }
+		end
+	end
+	
 	-- CRITICAL FIX: Check if this is a one-time activity that was already completed
 	state.CompletedActivities = state.CompletedActivities or {}
 	if activity.oneTime and not activity.skipCompletionTracking and state.CompletedActivities[activityId] then
@@ -23945,7 +24314,8 @@ function LifeBackend:handlePromotion(player)
 		government = { "gov_police", "gov_fire", "gov_politics", "gov_federal" },
 		education = { "education_school", "education_university" },
 		science = { "science" },
-		sports = { "sports_player", "sports_coach" },
+		-- CRITICAL FIX: Added sports_nba and sports_nfl for NBA/NFL auto-promotion!
+		sports = { "sports_player", "sports_coach", "sports_nba", "sports_nfl" },
 		military = { "military_enlisted", "military_officer" },
 		esports = { "esports" },
 		racing = { "racing" },
