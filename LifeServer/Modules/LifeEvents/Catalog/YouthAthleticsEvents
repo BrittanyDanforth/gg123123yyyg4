@@ -375,6 +375,17 @@ YouthAthleticsEvents.events = {
 		id = "discover_ball_sports",
 		title = "⚽ Ball Sports Discovery",
 		emoji = "⚽",
+		-- CRITICAL FIX: Added 8 text variations for replayability!
+		textVariants = {
+			"Your parents take you to a park where kids are playing catch, kicking soccer balls, and shooting hoops. It looks like so much fun!",
+			"At recess today, you watch the older kids playing different sports. Basketball, football, soccer... which one catches YOUR eye?",
+			"Your cousin has a birthday party at a sports complex! There are basketball courts, football fields, and soccer goals everywhere!",
+			"The neighborhood kids are picking teams for different sports. They need more players. Which game do you want to join?",
+			"Your PE teacher introduces different ball sports today! You get to try each one. Which feels right?",
+			"At summer camp, there are sign-ups for different sports leagues. Your counselor asks what interests you!",
+			"You're flipping channels and see the NBA, NFL, and soccer on TV. All these athletes look so cool! What sport speaks to you?",
+			"Your {{FATHER_NAME}} says they'll teach you any sport you want. What do you want to learn?",
+		},
 		text = "Your parents take you to a park where kids are playing catch, kicking soccer balls, and shooting hoops. It looks like so much fun!",
 		category = "youth_athletics",
 		weight = 24,

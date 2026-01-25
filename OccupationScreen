@@ -410,7 +410,7 @@ local Jobs = {
 	-- ════════════════════════════════════════════════════════════════
 	-- TECHNOLOGY - CRITICAL FIX #343: Requires coding/tech experience!
 	-- ════════════════════════════════════════════════════════════════
-	{ id = "it_support", name = "IT Support Technician", company = "TechHelp Inc", emoji = "🖥️", salary = 45000, minAge = 18, requirement = "high_school", category = "tech", difficulty = 2 },
+	{ id = "it_support", name = "IT Support Technician", company = "TechHelp Inc", emoji = "🖥️", salary = 45000, minAge = 18, requirement = "high_school", category = "tech", difficulty = 2, description = "Entry level tech - help desk and troubleshooting" },
 	{ id = "junior_developer", name = "Junior Developer", company = "CodeStart Inc", emoji = "💻", salary = 65000, minAge = 21, requirement = "bachelor", category = "tech", difficulty = 4, minStats = { Smarts = 55 }, requiresExp = "Coding skills required (hobby, computer club, bootcamp)" },
 	{ id = "developer", name = "Software Developer", company = "TechStart Inc", emoji = "💻", salary = 95000, minAge = 23, requirement = "bachelor", category = "tech", difficulty = 5, minStats = { Smarts = 60 }, requiresExp = "Junior developer experience required" },
 	{ id = "senior_developer", name = "Senior Developer", company = "BigTech Corp", emoji = "💻", salary = 145000, minAge = 27, requirement = "bachelor", category = "tech", difficulty = 6, minStats = { Smarts = 65 }, requiresExp = "Software developer experience required" },
@@ -430,11 +430,11 @@ local Jobs = {
 	-- ════════════════════════════════════════════════════════════════
 	-- MEDICAL / HEALTHCARE - CRITICAL FIX #344: Proper career progression!
 	-- ════════════════════════════════════════════════════════════════
-	{ id = "hospital_orderly", name = "Hospital Orderly", company = "City Hospital", emoji = "🏥", salary = 28000, minAge = 18, requirement = nil, category = "medical", difficulty = 1 },
-	{ id = "medical_assistant", name = "Medical Assistant", company = "Family Clinic", emoji = "💉", salary = 36000, minAge = 18, requirement = "high_school", category = "medical", difficulty = 2 },
-	{ id = "emt", name = "EMT / Paramedic", company = "City Ambulance", emoji = "🚑", salary = 42000, minAge = 18, requirement = "high_school", category = "medical", difficulty = 3, minStats = { Health = 50 } },
-	{ id = "nurse_lpn", name = "Licensed Practical Nurse", company = "Regional Hospital", emoji = "👩‍⚕️", salary = 52000, minAge = 20, requirement = "community", category = "medical", difficulty = 3 },
-	{ id = "nurse_rn", name = "Registered Nurse", company = "City Hospital", emoji = "👩‍⚕️", salary = 78000, minAge = 22, requirement = "bachelor", category = "medical", difficulty = 4 },
+	{ id = "hospital_orderly", name = "Hospital Orderly", company = "City Hospital", emoji = "🏥", salary = 28000, minAge = 18, requirement = nil, category = "medical", difficulty = 1, description = "Entry level hospital support - no experience needed" },
+	{ id = "medical_assistant", name = "Medical Assistant", company = "Family Clinic", emoji = "💉", salary = 36000, minAge = 18, requirement = "high_school", category = "medical", difficulty = 2, description = "Support doctors in clinics and offices" },
+	{ id = "emt", name = "EMT / Paramedic", company = "City Ambulance", emoji = "🚑", salary = 42000, minAge = 18, requirement = "high_school", category = "medical", difficulty = 3, minStats = { Health = 50 }, description = "First responder - save lives on the scene" },
+	{ id = "nurse_lpn", name = "Licensed Practical Nurse", company = "Regional Hospital", emoji = "👩‍⚕️", salary = 52000, minAge = 20, requirement = "community", category = "medical", difficulty = 3, description = "Requires nursing program completion" },
+	{ id = "nurse_rn", name = "Registered Nurse", company = "City Hospital", emoji = "👩‍⚕️", salary = 78000, minAge = 22, requirement = "bachelor", category = "medical", difficulty = 4, description = "Requires nursing degree - full patient care" },
 	{ id = "nurse_practitioner", name = "Nurse Practitioner", company = "Medical Center", emoji = "👩‍⚕️", salary = 118000, minAge = 28, requirement = "master", category = "medical", difficulty = 5, requiresExp = "RN nursing experience required" },
 	{ id = "physical_therapist", name = "Physical Therapist", company = "RehabCare Center", emoji = "🦿", salary = 92000, minAge = 26, requirement = "master", category = "medical", difficulty = 5, minStats = { Health = 45 } },
 	{ id = "pharmacist", name = "Pharmacist", company = "MediPharm", emoji = "💊", salary = 128000, minAge = 28, requirement = "phd", category = "medical", difficulty = 5, minStats = { Smarts = 65 } },
