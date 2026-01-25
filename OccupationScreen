@@ -409,9 +409,12 @@ local Jobs = {
 	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua
 	{ id = "hr_coordinator", name = "HR Coordinator", company = "PeopleFirst HR", emoji = "👥", salary = 48000, minAge = 22, requirement = "bachelor", category = "office", difficulty = 3 },
 	{ id = "hr_manager", name = "HR Manager", company = "PeopleFirst HR", emoji = "👥", salary = 78000, minAge = 28, requirement = "bachelor", category = "office", difficulty = 5 },
-	{ id = "recruiter", name = "Corporate Recruiter", company = "TalentFind Inc", emoji = "🔍", salary = 58000, minAge = 24, requirement = "bachelor", category = "office", difficulty = 4 },
-	{ id = "office_manager", name = "Office Manager", company = "CorpWorld Inc", emoji = "🏢", salary = 62000, minAge = 26, requirement = "bachelor", category = "office", difficulty = 5 },
-	{ id = "executive_assistant", name = "Executive Assistant", company = "CEO Office", emoji = "👔", salary = 72000, minAge = 26, requirement = "bachelor", category = "office", difficulty = 5 },
+	-- MINOR FIX: Synced difficulty (3 not 4) with LifeBackend.lua
+	{ id = "recruiter", name = "Corporate Recruiter", company = "TalentFind Inc", emoji = "🔍", salary = 58000, minAge = 24, requirement = "bachelor", category = "office", difficulty = 3 },
+	-- MINOR FIX: Synced difficulty (4 not 5) with LifeBackend.lua
+	{ id = "office_manager", name = "Office Manager", company = "CorpWorld Inc", emoji = "🏢", salary = 62000, minAge = 26, requirement = "bachelor", category = "office", difficulty = 4 },
+	-- MINOR FIX: Synced difficulty (4 not 5) with LifeBackend.lua
+	{ id = "executive_assistant", name = "Executive Assistant", company = "CEO Office", emoji = "👔", salary = 72000, minAge = 26, requirement = "bachelor", category = "office", difficulty = 4 },
 	-- CRITICAL FIX: Synced project_manager difficulty with LifeBackend.lua (reduced from 6 to 5 for OR flag logic)
 	{ id = "project_manager", name = "Project Manager", company = "ManageAll Corp", emoji = "📊", salary = 85000, minAge = 28, requirement = "bachelor", category = "office", difficulty = 5, minStats = { Smarts = 55 } },
 	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua for proper flag-based progression
@@ -515,8 +518,10 @@ local Jobs = {
 	{ id = "journalist", name = "Journalist", company = "National Times", emoji = "📰", salary = 62000, minAge = 26, requirement = "bachelor", category = "creative", difficulty = 3 },
 	-- CRITICAL FIX: Synced editor difficulty=4 with LifeBackend.lua (not 6)
 	{ id = "editor", name = "Editor", company = "Publishing House", emoji = "✍️", salary = 72000, minAge = 28, requirement = "bachelor", category = "creative", difficulty = 4, minStats = { Smarts = 55 } },
-	{ id = "social_media_manager", name = "Social Media Manager", company = "Digital Agency", emoji = "📱", salary = 55000, minAge = 22, requirement = "bachelor", category = "creative", difficulty = 4 },
-	{ id = "marketing_associate", name = "Marketing Associate", company = "AdVenture Agency", emoji = "📈", salary = 52000, minAge = 22, requirement = "bachelor", category = "creative", difficulty = 4 },
+	-- MINOR FIX: Synced difficulty (3 not 4) with LifeBackend.lua
+	{ id = "social_media_manager", name = "Social Media Manager", company = "Digital Agency", emoji = "📱", salary = 55000, minAge = 22, requirement = "bachelor", category = "creative", difficulty = 3 },
+	-- MINOR FIX: Synced difficulty (3 not 4) with LifeBackend.lua
+	{ id = "marketing_associate", name = "Marketing Associate", company = "AdVenture Agency", emoji = "📈", salary = 52000, minAge = 22, requirement = "bachelor", category = "creative", difficulty = 3 },
 	-- CRITICAL FIX: Synced marketing_manager difficulty=5 with LifeBackend.lua
 	{ id = "marketing_manager", name = "Marketing Manager", company = "Brand Corp", emoji = "📈", salary = 95000, minAge = 28, requirement = "bachelor", category = "creative", difficulty = 5 },
 	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua
