@@ -686,6 +686,7 @@ NBACareerEvents.events = {
 						state.Fame = math.min(100, (state.Fame or 0) + 50)
 						state:ModifyStat("Happiness", 40)
 						state.Flags.nba_player = true
+						state.Flags.nba_drafted = true -- CRITICAL BUG FIX: This flag was never being set!
 						state.Flags.nba_lottery_pick = true
 						state.Flags.nba_first_round = true
 						state.Flags.nba_draft_pick = pickNum
@@ -712,6 +713,7 @@ NBACareerEvents.events = {
 						state.Fame = math.min(100, (state.Fame or 0) + 30)
 						state:ModifyStat("Happiness", 30)
 						state.Flags.nba_player = true
+						state.Flags.nba_drafted = true -- CRITICAL BUG FIX: This flag was never being set!
 						state.Flags.nba_first_round = true
 						state.Flags.nba_draft_pick = pickNum
 						
@@ -737,6 +739,7 @@ NBACareerEvents.events = {
 						state.Fame = math.min(100, (state.Fame or 0) + 15)
 						state:ModifyStat("Happiness", 20)
 						state.Flags.nba_player = true
+						state.Flags.nba_drafted = true -- CRITICAL BUG FIX: This flag was never being set!
 						state.Flags.nba_second_round = true
 						state.Flags.nba_draft_pick = pickNum
 						

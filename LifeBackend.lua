@@ -5930,15 +5930,32 @@ local JobCatalogList = {
 		description = "Manage the entire restaurant" },
 
 	-- SERVICE
-	{ id = "waiter", name = "Waiter/Waitress", company = "The Grand Restaurant", emoji = "🍽️", salary = 32000, minAge = 16, requirement = nil, category = "service" },
-	{ id = "bartender", name = "Bartender", company = "The Tipsy Owl", emoji = "🍸", salary = 38000, minAge = 21, requirement = nil, category = "service" },
-	{ id = "barista", name = "Barista", company = "Bean Scene", emoji = "☕", salary = 28000, minAge = 16, requirement = nil, category = "service" },
-	{ id = "hotel_front_desk", name = "Hotel Receptionist", company = "Grand Hotel", emoji = "🏨", salary = 32000, minAge = 18, requirement = "high_school", category = "service" },
-	{ id = "flight_attendant", name = "Flight Attendant", company = "SkyWays Airlines", emoji = "✈️", salary = 55000, minAge = 21, requirement = "high_school", category = "service" },
-	{ id = "tour_guide", name = "Tour Guide", company = "City Tours", emoji = "🗺️", salary = 35000, minAge = 18, requirement = "high_school", category = "service" },
+	-- CRITICAL BUG FIX: Service jobs were missing grantsFlags - players couldn't progress!
+	{ id = "waiter", name = "Waiter/Waitress", company = "The Grand Restaurant", emoji = "🍽️", salary = 32000, minAge = 16, requirement = nil, category = "service",
+		grantsFlags = { "food_service_experience", "customer_service", "server_experience", "hospitality_experience" },
+		description = "Wait tables and serve customers" },
+	{ id = "bartender", name = "Bartender", company = "The Tipsy Owl", emoji = "🍸", salary = 38000, minAge = 21, requirement = nil, category = "service",
+		grantsFlags = { "bartending_experience", "customer_service", "hospitality_experience", "night_shift" },
+		description = "Mix drinks and entertain guests" },
+	{ id = "barista", name = "Barista", company = "Bean Scene", emoji = "☕", salary = 28000, minAge = 16, requirement = nil, category = "service",
+		grantsFlags = { "barista_experience", "customer_service", "food_service_experience" },
+		description = "Make coffee drinks" },
+	{ id = "hotel_front_desk", name = "Hotel Receptionist", company = "Grand Hotel", emoji = "🏨", salary = 32000, minAge = 18, requirement = "high_school", category = "service",
+		grantsFlags = { "hotel_experience", "customer_service", "front_desk_experience", "hospitality_experience" },
+		description = "Check in guests and handle reservations" },
+	{ id = "flight_attendant", name = "Flight Attendant", company = "SkyWays Airlines", emoji = "✈️", salary = 55000, minAge = 21, requirement = "high_school", category = "service",
+		minStats = { Looks = 45 }, grantsFlags = { "flight_crew", "aviation_experience", "customer_service", "travel_experience" },
+		description = "Ensure passenger safety and comfort" },
+	{ id = "tour_guide", name = "Tour Guide", company = "City Tours", emoji = "🗺️", salary = 35000, minAge = 18, requirement = "high_school", category = "service",
+		grantsFlags = { "tour_experience", "public_speaking", "customer_service", "travel_experience" },
+		description = "Lead tours and share local knowledge" },
 	-- REMOVED: Casino Dealer job (gambling against Roblox TOS)
-	{ id = "cruise_staff", name = "Cruise Ship Staff", company = "Ocean Voyages", emoji = "🚢", salary = 42000, minAge = 18, requirement = "high_school", category = "service" },
-	{ id = "personal_trainer", name = "Personal Trainer", company = "FitLife Gym", emoji = "💪", salary = 48000, minAge = 18, requirement = "high_school", category = "service" },
+	{ id = "cruise_staff", name = "Cruise Ship Staff", company = "Ocean Voyages", emoji = "🚢", salary = 42000, minAge = 18, requirement = "high_school", category = "service",
+		grantsFlags = { "cruise_experience", "hospitality_experience", "travel_experience", "customer_service" },
+		description = "Work on cruise ships" },
+	{ id = "personal_trainer", name = "Personal Trainer", company = "FitLife Gym", emoji = "💪", salary = 48000, minAge = 18, requirement = "high_school", category = "service",
+		minStats = { Health = 60 }, grantsFlags = { "fitness_trainer", "coaching_experience", "customer_service", "health_industry" },
+		description = "Help clients achieve fitness goals" },
 
 	-- TRADES - CRITICAL FIX: Physical labor jobs now require health and have proper progression flags!
 	{ id = "janitor", name = "Janitor", company = "CleanCo Services", emoji = "🧹", salary = 28000, minAge = 18, requirement = nil, category = "trades",
@@ -6245,11 +6262,24 @@ local JobCatalogList = {
 		requiresFlags = { "design_experience", "creative_experience", "artistic_talent", "graphic_design" },
 		grantsFlags = { "art_direction", "creative_leadership", "senior_creative" },
 		description = "Requires graphic design experience to lead creative teams" },
-	{ id = "photographer", name = "Photographer", company = "Photo Studio", emoji = "📷", salary = 48000, minAge = 18, requirement = nil, category = "creative" },
-	{ id = "videographer", name = "Videographer", company = "Video Productions", emoji = "🎥", salary = 55000, minAge = 21, requirement = "bachelor", category = "creative" },
-	{ id = "journalist_jr", name = "Junior Journalist", company = "City News", emoji = "📰", salary = 38000, minAge = 22, requirement = "bachelor", category = "creative" },
-	{ id = "journalist", name = "Journalist", company = "National Times", emoji = "📰", salary = 62000, minAge = 26, requirement = "bachelor", category = "creative" },
-	{ id = "editor", name = "Editor", company = "Publishing House", emoji = "✍️", salary = 72000, minAge = 28, requirement = "bachelor", category = "creative" },
+	-- CRITICAL BUG FIX: Creative jobs were missing grantsFlags - players couldn't progress!
+	{ id = "photographer", name = "Photographer", company = "Photo Studio", emoji = "📷", salary = 48000, minAge = 18, requirement = nil, category = "creative",
+		grantsFlags = { "photography_experience", "creative_experience", "visual_arts", "freelance_experience" },
+		description = "Capture moments and create visual content" },
+	{ id = "videographer", name = "Videographer", company = "Video Productions", emoji = "🎥", salary = 55000, minAge = 21, requirement = "bachelor", category = "creative",
+		grantsFlags = { "video_production", "creative_experience", "film_experience", "content_creation" },
+		description = "Create professional video content" },
+	{ id = "journalist_jr", name = "Junior Journalist", company = "City News", emoji = "📰", salary = 38000, minAge = 22, requirement = "bachelor", category = "creative",
+		grantsFlags = { "journalism_experience", "writing_experience", "research_skills", "media_experience" },
+		description = "Report on local stories" },
+	{ id = "journalist", name = "Journalist", company = "National Times", emoji = "📰", salary = 62000, minAge = 26, requirement = "bachelor", category = "creative",
+		difficulty = 3, requiresFlags = { "journalism_experience", "writing_experience" }, 
+		grantsFlags = { "senior_journalist", "investigative_skills", "media_experience", "published_writer" },
+		description = "Report on major stories - requires junior journalism experience" },
+	{ id = "editor", name = "Editor", company = "Publishing House", emoji = "✍️", salary = 72000, minAge = 28, requirement = "bachelor", category = "creative",
+		difficulty = 4, requiresFlags = { "writing_experience", "journalism_experience", "published_writer" },
+		grantsFlags = { "editor_experience", "publishing_experience", "creative_leadership" },
+		description = "Edit and curate content - requires writing experience" },
 	-- CRITICAL FIX #67: Marketing jobs need proper progression flags
 	{ id = "social_media_manager", name = "Social Media Manager", company = "Digital Agency", emoji = "📱", salary = 55000, minAge = 22, requirement = "bachelor", category = "creative",
 		difficulty = 3, grantsFlags = { "social_media_experience", "digital_marketing", "brand_experience" },
@@ -6304,10 +6334,19 @@ local JobCatalogList = {
 		description = "Requires signed artist career - world-famous musical artist" },
 
 	-- GOVERNMENT
-	{ id = "postal_worker", name = "Postal Worker", company = "US Postal Service", emoji = "📮", salary = 45000, minAge = 18, requirement = "high_school", category = "government" },
-	{ id = "dmv_clerk", name = "DMV Clerk", company = "Dept of Motor Vehicles", emoji = "🚗", salary = 38000, minAge = 18, requirement = "high_school", category = "government" },
-	{ id = "social_worker", name = "Social Worker", company = "Family Services", emoji = "🤝", salary = 52000, minAge = 22, requirement = "bachelor", category = "government" },
-	{ id = "probation_officer", name = "Probation Officer", company = "Corrections Dept", emoji = "🔒", salary = 55000, minAge = 22, requirement = "bachelor", category = "government" },
+	-- CRITICAL BUG FIX: Government jobs were missing grantsFlags - players couldn't progress!
+	{ id = "postal_worker", name = "Postal Worker", company = "US Postal Service", emoji = "📮", salary = 45000, minAge = 18, requirement = "high_school", category = "government",
+		grantsFlags = { "postal_experience", "government_employee", "public_service", "federal_employee" },
+		description = "Deliver mail and packages" },
+	{ id = "dmv_clerk", name = "DMV Clerk", company = "Dept of Motor Vehicles", emoji = "🚗", salary = 38000, minAge = 18, requirement = "high_school", category = "government",
+		grantsFlags = { "dmv_experience", "government_employee", "public_service", "administrative_experience" },
+		description = "Process vehicle registrations and licenses" },
+	{ id = "social_worker", name = "Social Worker", company = "Family Services", emoji = "🤝", salary = 52000, minAge = 22, requirement = "bachelor", category = "government",
+		grantsFlags = { "social_work_experience", "public_service", "counseling_experience", "case_management" },
+		description = "Help families and individuals in need" },
+	{ id = "probation_officer", name = "Probation Officer", company = "Corrections Dept", emoji = "🔒", salary = 55000, minAge = 22, requirement = "bachelor", category = "government",
+		grantsFlags = { "corrections_experience", "law_enforcement", "public_service", "case_management" },
+		description = "Supervise offenders on probation" },
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- GOVERNMENT - CRITICAL FIX #27: Law enforcement and political careers require progression!
 	-- Can't just become senator without political experience.
@@ -6661,9 +6700,11 @@ local JobCatalogList = {
 	{ id = "elite_hacker", name = "Elite Hacker", company = "Anonymous Collective", emoji = "👤", salary = 500000, minAge = 26, requirement = nil, category = "hacker", illegal = true,
 		minStats = { Smarts = 85 }, requiresFlags = { "hacker_experience" }, grantsFlags = { "elite_hacker_rep", "elite_hacker" }, description = "Must have proven hacking skills" },
 	{ id = "cyber_crime_boss", name = "Cyber Crime Boss", company = "The Syndicate", emoji = "💀", salary = 2000000, minAge = 32, requirement = nil, category = "hacker", illegal = true,
-		minStats = { Smarts = 90 }, requiresFlags = { "elite_hacker_rep" }, grantsFlags = { "cyber_crime_history" }, description = "Must be a known elite hacker" },
+		-- CRITICAL FIX: Smarts 90 was nearly impossible - lowered to 80 to be achievable
+		minStats = { Smarts = 80 }, requiresFlags = { "elite_hacker_rep" }, grantsFlags = { "cyber_crime_history" }, description = "Must be a known elite hacker" },
 	{ id = "ransomware_kingpin", name = "Cyber Crime Boss", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true,
-		minStats = { Smarts = 95 }, requiresFlags = { "cyber_crime_history" }, description = "Must have cyber crime background" },
+		-- CRITICAL FIX: Smarts 95 was nearly impossible - lowered to 85 to be achievable
+		minStats = { Smarts = 85 }, requiresFlags = { "cyber_crime_history" }, description = "Must have cyber crime background" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- ESPORTS CAREER PATH

@@ -1003,6 +1003,7 @@ NFLCareerEvents.events = {
 						state.Fame = math.min(100, (state.Fame or 0) + 55)
 						state:ModifyStat("Happiness", 45)
 						state.Flags.nfl_player = true
+						state.Flags.nfl_drafted = true -- CRITICAL BUG FIX: This flag was never being set!
 						state.Flags.nfl_first_round = true
 						state.Flags.nfl_top_10 = true
 						state.Flags.nfl_draft_pick = pickNum
@@ -1029,6 +1030,7 @@ NFLCareerEvents.events = {
 						state.Fame = math.min(100, (state.Fame or 0) + 40)
 						state:ModifyStat("Happiness", 35)
 						state.Flags.nfl_player = true
+						state.Flags.nfl_drafted = true -- CRITICAL BUG FIX: This flag was never being set!
 						state.Flags.nfl_first_round = true
 						state.Flags.nfl_draft_pick = pickNum
 						
@@ -1055,6 +1057,7 @@ NFLCareerEvents.events = {
 						state.Fame = math.min(100, (state.Fame or 0) + 20)
 						state:ModifyStat("Happiness", 25)
 						state.Flags.nfl_player = true
+						state.Flags.nfl_drafted = true -- CRITICAL BUG FIX: This flag was never being set!
 						state.Flags.nfl_day_2 = true
 						state.Flags.nfl_draft_round = round
 						
@@ -1076,6 +1079,7 @@ NFLCareerEvents.events = {
 						local salary = RANDOM:NextInteger(500000, 750000) -- REDUCED from 700K-1.2M
 						
 						state.Flags.nfl_player = true
+						state.Flags.nfl_drafted = true -- CRITICAL BUG FIX: This flag was never being set!
 						state.Flags.nfl_late_round = true
 						state.Flags.nfl_draft_round = round
 						state:ModifyStat("Happiness", 15)
