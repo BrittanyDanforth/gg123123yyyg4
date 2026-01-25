@@ -287,10 +287,11 @@ NFLCareerEvents.events = {
 		
 		choices = {
 			{
-				text = "🏈 Sign up! ($200)",
-				effects = { Money = -200, Health = 5 },
+				-- CRITICAL FIX #YOUTH-COST-12: Youth sports should be FREE for kids - parents pay!
+				text = "🏈 Sign up!",
+				effects = { Health = 5 },
 				feedText = "Learning the game!",
-				eligibility = function(state) return (state.Money or 0) >= 200 or (state.ParentMoney or 0) >= 200 end,
+				-- Parents pay for youth football - no money check for minors
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.plays_football = true
