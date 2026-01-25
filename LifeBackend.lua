@@ -6042,7 +6042,14 @@ local JobCatalogList = {
 		difficulty = 2, grantsFlags = { "tech_experience", "it_background" },
 		description = "Entry point to tech career" },
 	{ id = "junior_developer", name = "Junior Developer", company = "CodeStart Inc", emoji = "💻", salary = 65000, minAge = 21, requirement = "bachelor", category = "tech",
-		difficulty = 4, requiresFlags = { "coder", "computer_skills", "tech_experience", "coding_bootcamp", "passionate_coder", "coding_interest", "tech_talent", "future_developer", "loves_coding", "tech_savvy" }, grantsFlags = { "developer_experience", "software_engineer" },
+		difficulty = 4, 
+		-- DEEP FIX: Only use flags that ARE actually granted in early life events!
+		-- Removed: computer_skills, coding_bootcamp (never granted anywhere)
+		-- Kept: coder (Childhood camp), passionate_coder (Childhood passion discovery), 
+		--       coding_interest (Childhood), tech_talent (Teen/Childhood), future_developer (ProgressiveLifeEvents),
+		--       loves_coding (SpecialMoments), tech_savvy (multiple places), tech_experience (IT job)
+		requiresFlags = { "coder", "passionate_coder", "coding_interest", "tech_talent", "future_developer", "loves_coding", "tech_savvy", "tech_experience", "it_background" }, 
+		grantsFlags = { "developer_experience", "software_engineer", "coder" },
 		description = "Requires coding skills (code as hobby, computer club, bootcamp)" },
 	{ id = "developer", name = "Software Developer", company = "TechStart Inc", emoji = "💻", salary = 95000, minAge = 23, requirement = "bachelor", category = "tech",
 		difficulty = 5, requiresFlags = { "developer_experience", "coder" }, grantsFlags = { "mid_level_dev", "software_engineer" },
@@ -6060,7 +6067,10 @@ local JobCatalogList = {
 		requiresFlags = { "tech_lead", "senior_dev", "tech_leader", "engineering_leadership" }, grantsFlags = { "architect" },
 		description = "Requires tech lead experience" },
 	{ id = "web_developer", name = "Web Developer", company = "WebWorks Studio", emoji = "🌐", salary = 78000, minAge = 22, requirement = "bachelor", category = "tech",
-		difficulty = 4, requiresFlags = { "coder", "computer_skills", "tech_experience", "passionate_coder", "coding_interest", "tech_talent", "future_developer", "loves_coding", "tech_savvy" }, grantsFlags = { "web_dev", "developer_experience" },
+		difficulty = 4, 
+		-- DEEP FIX: Removed computer_skills (never granted), added more valid flags
+		requiresFlags = { "coder", "tech_experience", "passionate_coder", "coding_interest", "tech_talent", "future_developer", "loves_coding", "tech_savvy", "it_background", "found_tech_passion", "camp_scientist" }, 
+		grantsFlags = { "web_dev", "developer_experience", "coder" },
 		description = "Requires coding skills" },
 	{ id = "mobile_developer", name = "Mobile App Developer", company = "AppFactory", emoji = "📱", salary = 92000, minAge = 23, requirement = "bachelor", category = "tech",
 		difficulty = 5, requiresFlags = { "coder", "developer_experience" }, grantsFlags = { "mobile_dev", "app_developer" },
@@ -6221,8 +6231,9 @@ local JobCatalogList = {
 	-- CRITICAL FIX #66: Creative jobs need proper progression flags
 	{ id = "graphic_designer_jr", name = "Junior Graphic Designer", company = "Design Studio", emoji = "🎨", salary = 42000, minAge = 21, requirement = "bachelor", category = "creative",
 		difficulty = 3, grantsFlags = { "design_experience", "creative_experience", "junior_designer" },
-		-- CRITICAL FIX: Accept childhood artistic flags for better career accessibility!
-		requiresFlags = { "artistic", "creative", "detail_oriented", "observant_artist", "colorful_artist", "creative_imagination", "arts_track" },
+		-- DEEP FIX: Use flags that ARE actually granted in childhood/teen events
+		-- Removed: detail_oriented, observant_artist, colorful_artist, creative_imagination, arts_track (never granted)
+		requiresFlags = { "artistic", "creative", "artistic_talent", "artistic_interest", "artistic_focus", "creative_spirit", "creative_genius", "creative_mind", "artist_hobbyist" },
 		description = "Entry-level design position - creative passion helps" },
 	{ id = "graphic_designer", name = "Graphic Designer", company = "Creative Agency", emoji = "🎨", salary = 62000, minAge = 24, requirement = "bachelor", category = "creative",
 		difficulty = 4, requiresFlags = { "design_experience", "junior_designer" },
@@ -6261,15 +6272,27 @@ local JobCatalogList = {
 		difficulty = 2, minStats = { Looks = 35 }, grantsFlags = { "acting_experience", "film_industry" },
 		description = "Entry point to acting career" },
 	{ id = "actor", name = "Actor", company = "Talent Agency", emoji = "🎭", salary = 85000, minAge = 21, requirement = nil, category = "creative",
-		difficulty = 5, minStats = { Looks = 55 }, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
-		requiresFlags = { "acting_experience", "drama_club", "theater_experience", "film_industry", "theater_kid", "lead_actor", "auditioned_for_play", "natural_performer", "passionate_performer" }, grantsFlags = { "professional_actor", "celebrity" },
+		difficulty = 5, minStats = { Looks = 55 },
+		-- DEEP FIX: Only use flags that ARE actually granted in events!
+		-- Removed: drama_club, theater_experience (never granted anywhere)
+		-- Kept/Added: theater_kid (Teen.lua), lead_actor (Teen.lua), auditioned_for_play (Childhood.lua),
+		--   natural_performer (multiple), passionate_performer (Childhood.lua), acting_experience (actor_extra job),
+		--   film_industry (actor_extra job), stage_performer (Childhood.lua talent show), drama_kid (Teen.lua),
+		--   little_actor (ChildhoodExpanded.lua), performer_talent (ChildhoodExpanded.lua)
+		requiresFlags = { "acting_experience", "film_industry", "theater_kid", "lead_actor", "auditioned_for_play", "natural_performer", "passionate_performer", "stage_performer", "drama_kid", "little_actor", "performer_talent", "good_actor" }, 
+		grantsFlags = { "professional_actor", "celebrity", "acting_experience" },
 		description = "Requires acting experience (drama club, background work, theater)" },
 	{ id = "movie_star", name = "Movie Star", company = "Major Studios", emoji = "⭐", salary = 2500000, minAge = 25, requirement = nil, category = "creative",
 		difficulty = 5, minStats = { Looks = 80 }, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
 		requiresFlags = { "professional_actor", "celebrity", "acting_experience", "famous" }, grantsFlags = { "movie_star", "famous" },
 		description = "Requires professional acting career - extreme talent and luck" },
 	{ id = "musician_local", name = "Local Musician", company = "Self-Employed", emoji = "🎸", salary = 28000, minAge = 16, requirement = nil, category = "creative",
-		difficulty = 3, requiresFlags = { "musician", "plays_instrument", "in_a_band", "music_lessons", "musical_talent", "passionate_performer", "instrument_player", "plays_piano", "plays_guitar", "plays_drums", "started_music_lessons", "shower_singer", "natural_performer" }, grantsFlags = { "local_musician", "music_experience" },
+		difficulty = 3, 
+		-- DEEP FIX: Only use flags that ARE actually granted in events!
+		-- Removed: music_lessons (never granted - it's started_music_lessons), plays_instrument (rare)
+		-- Added: musical (Childhood.lua), musical_kid, musical_interest, teen_musician, natural_musician
+		requiresFlags = { "musician", "musical", "in_a_band", "musical_talent", "passionate_performer", "instrument_player", "plays_piano", "plays_guitar", "plays_drums", "started_music_lessons", "shower_singer", "natural_performer", "musical_kid", "musical_interest", "teen_musician", "natural_musician", "talented_singer", "gifted_voice" }, 
+		grantsFlags = { "local_musician", "music_experience", "musician" },
 		description = "Requires musical ability - local gigs and small venues" },
 	{ id = "musician_signed", name = "Signed Musician", company = "Record Label", emoji = "🎸", salary = 95000, minAge = 20, requirement = nil, category = "creative",
 		difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
@@ -6372,10 +6395,15 @@ local JobCatalogList = {
 
 	-- SCIENCE - CRITICAL FIX: Science careers need proper progression flags!
 	{ id = "lab_technician", name = "Lab Technician", company = "Research Lab", emoji = "🔬", salary = 42000, minAge = 22, requirement = "bachelor", category = "science",
-		difficulty = 3, grantsFlags = { "lab_experience", "research_skills", "scientific_method" },
+		difficulty = 3, 
+		-- Entry-level - no requiresFlags, anyone with bachelor's can start here
+		grantsFlags = { "lab_experience", "research_skills", "scientific_method" },
 		description = "Entry-level laboratory work" },
 	{ id = "research_assistant", name = "Research Assistant", company = "University Lab", emoji = "🔬", salary = 48000, minAge = 22, requirement = "bachelor", category = "science",
-		difficulty = 3, requiresFlags = { "lab_experience", "research_skills" }, grantsFlags = { "research_experience", "academic_research", "data_analysis" },
+		difficulty = 3, 
+		-- DEEP FIX: Added childhood science flags so kids interested in science can get in
+		requiresFlags = { "lab_experience", "research_skills", "science_enthusiast", "loves_science", "science_interest", "patient_researcher", "patient_scientist", "curious_mind", "did_science_fair" }, 
+		grantsFlags = { "research_experience", "academic_research", "data_analysis", "lab_experience" },
 		description = "Assist senior researchers with projects" },
 	{ id = "scientist", name = "Scientist", company = "Research Institute", emoji = "🧪", salary = 85000, minAge = 26, requirement = "master", category = "science",
 		difficulty = 5, requiresFlags = { "research_experience", "academic_research" }, grantsFlags = { "scientist", "published_researcher", "grant_writing" },
@@ -6525,9 +6553,12 @@ local JobCatalogList = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "illegal_dealer_street", name = "Street Hustler", company = "The Streets", emoji = "💰", salary = 35000, minAge = 16, requirement = nil, category = "criminal", illegal = true,
 		difficulty = 3, 
-		requiresFlags = { "petty_criminal", "street_smart", "vandal", "shoplifter", "delinquent", "criminal_tendencies", "bully", "troublemaker" }, -- CRITICAL: Need some criminal background
-		grantsFlags = { "street_hustler", "street_dealer_experience", "criminal_path", "criminal" },
-		description = "Entry to crime life - requires history of petty crimes (shoplifting, vandalism, etc.)" },
+		-- DEEP FIX: Only use flags that ARE actually granted in events!
+		-- Removed: petty_criminal, vandal, shoplifter, delinquent, criminal_tendencies (none granted anywhere)
+		-- Added: rebellious, sneaks_out, camp_rebel, first_criminal_job, criminal_path, field_trip_troublemaker
+		requiresFlags = { "street_smart", "bully", "troublemaker", "rebellious", "sneaks_out", "camp_rebel", "first_criminal_job", "criminal_path", "rebellious_streak", "rebellious_teen", "rebel_group", "field_trip_troublemaker" },
+		grantsFlags = { "street_hustler", "street_dealer_experience", "criminal_path", "criminal", "street_smart" },
+		description = "Entry to crime life - requires history of petty crimes or rebellious behavior" },
 	{ id = "illegal_dealer", name = "Illegal Dealer", company = "The Organization", emoji = "💰", salary = 100000, minAge = 20, requirement = nil, category = "criminal", illegal = true,
 		difficulty = 5,
 		requiresFlags = { "street_hustler", "street_dealer_experience", "criminal_path" }, -- CRITICAL: Must have street hustler experience
@@ -6638,21 +6669,23 @@ local JobCatalogList = {
 	-- CRITICAL FIX: Entry-level gaming job - accepts all early-life gaming flags!
 	{ id = "casual_gamer", name = "Casual Streamer", company = "Twitch", emoji = "🎮", salary = 5000, minAge = 13, requirement = nil, category = "esports",
 		minStats = { Smarts = 40 }, difficulty = 2,
-		-- CRITICAL FIX: Accept ANY gaming-related flag from childhood/teen discovery events!
-		requiresFlags = { "gamer", "loves_games", "casual_gamer", "tech_savvy", "gaming_prodigy", "competitive_gamer", "esports_winner", "passionate_gamer", "gamer_kid", "gaming_interest", "likes_gaming", "game_obsessed", "balanced_gamer" },
+		-- DEEP FIX: Only use flags that ARE actually granted!
+		-- Removed: gaming_prodigy, esports_winner, likes_gaming (not granted)
+		-- Added: gaming_obsessed, healthy_gamer, gamer_adult from actual events
+		requiresFlags = { "gamer", "loves_games", "casual_gamer", "tech_savvy", "competitive_gamer", "passionate_gamer", "gamer_kid", "gaming_interest", "game_obsessed", "balanced_gamer", "gaming_obsessed", "healthy_gamer" },
 		grantsFlags = { "streamer", "content_creator_experience", "esports_experience", "gamer" },
 		description = "Stream games with a small following - requires gaming hobby" },
 	{ id = "content_creator", name = "Gaming Content Creator", company = "YouTube Gaming", emoji = "📹", salary = 25000, minAge = 16, requirement = nil, category = "esports",
 		minStats = { Smarts = 50 }, difficulty = 4,
-		-- CRITICAL FIX: Accept streamer flag OR gaming background from childhood/teen events
-		requiresFlags = { "gamer", "streamer", "content_creator_experience", "esports_experience", "gaming_prodigy", "competitive_gamer", "passionate_gamer", "gamer_kid", "gaming_interest", "game_obsessed", "content_creator_start" },
-		grantsFlags = { "youtube_gamer", "content_creator", "growing_audience", "streamer" },
+		-- DEEP FIX: Removed gaming_prodigy (not granted until casual_gamer grants it)
+		requiresFlags = { "gamer", "streamer", "content_creator_experience", "esports_experience", "competitive_gamer", "passionate_gamer", "gamer_kid", "gaming_interest", "game_obsessed", "content_creator_start", "balanced_gamer", "gaming_obsessed" },
+		grantsFlags = { "youtube_gamer", "content_creator", "growing_audience", "streamer", "gaming_prodigy" },
 		description = "Create gaming content with growing audience - requires gaming interest" },
 	{ id = "pro_gamer", name = "Pro Gamer", company = "Esports Organization", emoji = "🕹️", salary = 65000, minAge = 17, requirement = nil, category = "esports",
-		minStats = { Smarts = 60, Health = 50 }, difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
-		-- CRITICAL FIX: Accept competitive_gamer OR esports_winner from early-life events!
-		requiresFlags = { "youtube_gamer", "content_creator", "competitive_gamer", "esports_winner", "esports_experience", "gaming_prodigy", "streamer", "gamer" },
-		grantsFlags = { "pro_gamer", "esports_pro", "signed_gamer" },
+		minStats = { Smarts = 60, Health = 50 }, difficulty = 5,
+		-- DEEP FIX: Removed esports_winner (not granted until winning), gaming_prodigy comes from earlier jobs
+		requiresFlags = { "youtube_gamer", "content_creator", "competitive_gamer", "esports_experience", "gaming_prodigy", "streamer", "gamer", "content_creator_experience", "growing_audience" },
+		grantsFlags = { "pro_gamer", "esports_pro", "signed_gamer", "esports_winner" },
 		description = "Compete professionally in esports - requires competitive gaming history" },
 	{ id = "esports_champion", name = "Esports Champion", company = "World Champions", emoji = "🏆", salary = 350000, minAge = 18, requirement = nil, category = "esports",
 		minStats = { Smarts = 70, Health = 55 }, difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
