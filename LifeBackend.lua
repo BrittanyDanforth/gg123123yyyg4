@@ -6942,8 +6942,10 @@ local JobCatalogList = {
 		difficulty = 5, minStats = { Looks = 70 }, requiresFlags = { "catalog_work" }, grantsFlags = { "fashion_industry", "runway_ready" }, isFameCareer = true,
 		description = "Walking fashion shows" },
 	{ id = "top_model", name = "Top Model", company = "Elite Agency", emoji = "✨", salary = 500000, minAge = 18, requirement = nil, category = "entertainment",
-		difficulty = 5, minStats = { Looks = 80 }, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
-		requiresFlags = { "runway_ready", "fashion_model", "catalog_model" }, grantsFlags = { "top_model", "magazine_covers" }, isFameCareer = true,
+		difficulty = 5, minStats = { Looks = 80 },
+		-- DEEP FIX: fashion_model and catalog_model are job IDs not flags!
+		-- Actual flags granted are: runway_ready (from fashion_model), catalog_work (from catalog_model), fashion_industry
+		requiresFlags = { "runway_ready", "fashion_industry", "catalog_work", "commercial_model" }, grantsFlags = { "top_model", "magazine_covers" }, isFameCareer = true,
 		description = "Top model status" },
 	{ id = "supermodel", name = "Supermodel", company = "Global Fashion", emoji = "🌟", salary = 5000000, minAge = 20, requirement = nil, category = "entertainment",
 		difficulty = 5, minStats = { Looks = 85 }, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
