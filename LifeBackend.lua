@@ -5919,7 +5919,10 @@ local JobCatalogList = {
 		difficulty = 3, requiresFlags = { "retail_experience", "customer_service" }, grantsFlags = { "supervisor_experience", "leadership_basics" },
 		description = "Supervise a retail shift - requires retail experience" },
 	{ id = "store_manager", name = "Store Manager", company = "RetailMart", emoji = "🏪", salary = 55000, minAge = 24, requirement = "high_school", category = "entry",
-		difficulty = 4, requiresFlags = { "supervisor_experience", "leadership_basics" }, grantsFlags = { "management_experience", "store_operations" },
+		difficulty = 4, requiresFlags = { "supervisor_experience", "leadership_basics" }, 
+		-- CRITICAL FIX #BUG-16: Added "store_management" to grantsFlags - district_manager requires this flag!
+		-- Without this, store managers couldn't promote to district manager
+		grantsFlags = { "management_experience", "store_operations", "store_management" },
 		description = "Manage an entire store - requires supervisor experience" },
 	{ id = "district_manager", name = "District Manager", company = "RetailMart Corp", emoji = "🏢", salary = 85000, minAge = 30, requirement = "bachelor", category = "office",
 		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
