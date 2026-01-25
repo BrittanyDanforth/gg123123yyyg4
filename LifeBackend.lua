@@ -6060,12 +6060,11 @@ local JobCatalogList = {
 		description = "Entry point to tech career" },
 	{ id = "junior_developer", name = "Junior Developer", company = "CodeStart Inc", emoji = "💻", salary = 65000, minAge = 21, requirement = "bachelor", category = "tech",
 		difficulty = 4, 
-		-- DEEP FIX: Only use flags that ARE actually granted in early life events!
-		-- Removed: computer_skills, coding_bootcamp (never granted anywhere)
-		-- Kept: coder (Childhood camp), passionate_coder (Childhood passion discovery), 
-		--       coding_interest (Childhood), tech_talent (Teen/Childhood), future_developer (ProgressiveLifeEvents),
-		--       loves_coding (SpecialMoments), tech_savvy (multiple places), tech_experience (IT job)
-		requiresFlags = { "coder", "passionate_coder", "coding_interest", "tech_talent", "future_developer", "loves_coding", "tech_savvy", "tech_experience", "it_background" }, 
+		-- DEEP FIX: Accept flags from BOTH activities AND life events!
+		-- coding_bootcamp IS granted by bootcamp activity (line ~7577, ~13504)
+		-- computer_skills IS granted by computer club, learn_coding, build_computer activities (lines ~8018-8032)
+		-- Also accepts: coder, passionate_coder, coding_interest, tech_talent, future_developer, loves_coding, tech_savvy
+		requiresFlags = { "coder", "passionate_coder", "coding_interest", "tech_talent", "future_developer", "loves_coding", "tech_savvy", "tech_experience", "it_background", "coding_bootcamp", "computer_skills" }, 
 		grantsFlags = { "developer_experience", "software_engineer", "coder" },
 		description = "Requires coding skills (code as hobby, computer club, bootcamp)" },
 	{ id = "developer", name = "Software Developer", company = "TechStart Inc", emoji = "💻", salary = 95000, minAge = 23, requirement = "bachelor", category = "tech",
@@ -6085,8 +6084,9 @@ local JobCatalogList = {
 		description = "Requires tech lead experience" },
 	{ id = "web_developer", name = "Web Developer", company = "WebWorks Studio", emoji = "🌐", salary = 78000, minAge = 22, requirement = "bachelor", category = "tech",
 		difficulty = 4, 
-		-- DEEP FIX: Removed computer_skills (never granted), added more valid flags
-		requiresFlags = { "coder", "tech_experience", "passionate_coder", "coding_interest", "tech_talent", "future_developer", "loves_coding", "tech_savvy", "it_background", "found_tech_passion", "camp_scientist" }, 
+		-- DEEP FIX: Accept flags from BOTH activities AND life events!
+		-- computer_skills IS granted by computer club activity, coding_bootcamp by bootcamp activity
+		requiresFlags = { "coder", "tech_experience", "passionate_coder", "coding_interest", "tech_talent", "future_developer", "loves_coding", "tech_savvy", "it_background", "found_tech_passion", "camp_scientist", "computer_skills", "coding_bootcamp" }, 
 		grantsFlags = { "web_dev", "developer_experience", "coder" },
 		description = "Requires coding skills" },
 	{ id = "mobile_developer", name = "Mobile App Developer", company = "AppFactory", emoji = "📱", salary = 92000, minAge = 23, requirement = "bachelor", category = "tech",
@@ -6303,13 +6303,13 @@ local JobCatalogList = {
 		description = "Entry point to acting career" },
 	{ id = "actor", name = "Actor", company = "Talent Agency", emoji = "🎭", salary = 85000, minAge = 21, requirement = nil, category = "creative",
 		difficulty = 5, minStats = { Looks = 55 },
-		-- DEEP FIX: Only use flags that ARE actually granted in events!
-		-- Removed: drama_club, theater_experience (never granted anywhere)
-		-- Kept/Added: theater_kid (Teen.lua), lead_actor (Teen.lua), auditioned_for_play (Childhood.lua),
+		-- DEEP FIX: Accept flags from BOTH activities AND life events!
+		-- drama_club and theater_experience ARE granted by drama_club activity (line ~8025)
+		-- Also accepts: theater_kid (Teen.lua), lead_actor (Teen.lua), auditioned_for_play (Childhood.lua),
 		--   natural_performer (multiple), passionate_performer (Childhood.lua), acting_experience (actor_extra job),
 		--   film_industry (actor_extra job), stage_performer (Childhood.lua talent show), drama_kid (Teen.lua),
 		--   little_actor (ChildhoodExpanded.lua), performer_talent (ChildhoodExpanded.lua)
-		requiresFlags = { "acting_experience", "film_industry", "theater_kid", "lead_actor", "auditioned_for_play", "natural_performer", "passionate_performer", "stage_performer", "drama_kid", "little_actor", "performer_talent", "good_actor" }, 
+		requiresFlags = { "acting_experience", "film_industry", "theater_kid", "lead_actor", "auditioned_for_play", "natural_performer", "passionate_performer", "stage_performer", "drama_kid", "little_actor", "performer_talent", "good_actor", "drama_club", "theater_experience", "in_theater" }, 
 		grantsFlags = { "professional_actor", "celebrity", "acting_experience" },
 		description = "Requires acting experience (drama club, background work, theater)" },
 	{ id = "movie_star", name = "Movie Star", company = "Major Studios", emoji = "⭐", salary = 2500000, minAge = 25, requirement = nil, category = "creative",
@@ -6318,10 +6318,10 @@ local JobCatalogList = {
 		description = "Requires professional acting career - extreme talent and luck" },
 	{ id = "musician_local", name = "Local Musician", company = "Self-Employed", emoji = "🎸", salary = 28000, minAge = 16, requirement = nil, category = "creative",
 		difficulty = 3, 
-		-- DEEP FIX: Only use flags that ARE actually granted in events!
-		-- Removed: music_lessons (never granted - it's started_music_lessons), plays_instrument (rare)
-		-- Added: musical (Childhood.lua), musical_kid, musical_interest, teen_musician, natural_musician
-		requiresFlags = { "musician", "musical", "in_a_band", "musical_talent", "passionate_performer", "instrument_player", "plays_piano", "plays_guitar", "plays_drums", "started_music_lessons", "shower_singer", "natural_performer", "musical_kid", "musical_interest", "teen_musician", "natural_musician", "talented_singer", "gifted_voice" }, 
+		-- DEEP FIX: Accept flags from BOTH activities AND life events!
+		-- music_lessons and plays_instrument ARE granted by music lessons activity
+		-- Also accepts: musical (Childhood.lua), musical_kid, musical_interest, teen_musician, natural_musician
+		requiresFlags = { "musician", "musical", "in_a_band", "musical_talent", "passionate_performer", "instrument_player", "plays_piano", "plays_guitar", "plays_drums", "started_music_lessons", "shower_singer", "natural_performer", "musical_kid", "musical_interest", "teen_musician", "natural_musician", "talented_singer", "gifted_voice", "music_lessons", "plays_instrument" }, 
 		grantsFlags = { "local_musician", "music_experience", "musician" },
 		description = "Requires musical ability - local gigs and small venues" },
 	{ id = "musician_signed", name = "Signed Musician", company = "Record Label", emoji = "🎸", salary = 95000, minAge = 20, requirement = nil, category = "creative",
@@ -6673,9 +6673,9 @@ local JobCatalogList = {
 	-- CRITICAL FIX: Script kiddie is now more accessible with early-life tech flags!
 	{ id = "script_kiddie", name = "Script Kiddie", company = "The Internet", emoji = "👶💻", salary = 1500, minAge = 14, requirement = nil, category = "hacker",
 		minStats = { Smarts = 45 },
-		-- DEEP FIX: Removed hacker_interest, computer_interest (never granted)
-		-- Added: hacker_discovered (HackerEvents), found_tech_passion (SpecialMoments)
-		requiresFlags = { "tech_savvy", "coder", "gamer", "coding_prodigy", "passionate_coder", "coding_interest", "tech_talent", "future_developer", "passionate_gamer", "gaming_interest", "hacker_discovered", "found_tech_passion", "gamer_kid" },
+		-- DEEP FIX: Accept flags from BOTH activities AND life events!
+		-- computer_skills IS granted by computer club, learn_coding, build_computer activities
+		requiresFlags = { "tech_savvy", "coder", "gamer", "coding_prodigy", "passionate_coder", "coding_interest", "tech_talent", "future_developer", "passionate_gamer", "gaming_interest", "hacker_discovered", "found_tech_passion", "gamer_kid", "computer_skills" },
 		grantsFlags = { "coder", "tech_experience", "script_kiddie", "hacker_interest" }, 
 		description = "Learning to hack with pre-made tools - small side gigs" },
 	{ id = "freelance_hacker", name = "Freelance Hacker", company = "Dark Web", emoji = "🖥️", salary = 60000, minAge = 18, requirement = nil, category = "hacker",
