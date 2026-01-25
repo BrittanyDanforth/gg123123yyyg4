@@ -2956,14 +2956,39 @@ function LifeEvents.buildYearQueue(state, options)
 				table.insert(categories, "career_hacker")
 			end
 		-- CRITICAL FIX: Add police career category for law enforcement jobs
-		elseif jobCategory == "government" or jobCategory == "law_enforcement" or 
-			   jobId:find("police") or jobId:find("detective") or jobId:find("officer") then
+		elseif jobId:find("police") or jobId:find("detective") or jobId:find("fbi") or jobId:find("cia") then
 			local hasPolice = false
 			for _, cat in ipairs(categories) do
 				if cat == "career_police" then hasPolice = true break end
 			end
 			if not hasPolice then
 				table.insert(categories, "career_police")
+			end
+		-- CRITICAL FIX #LAW-1: Add LAW career category for lawyers, judges, prosecutors!
+		-- BUG: LawCareerEvents were never triggering because career_law wasn't being injected!
+		elseif jobCategory == "law" or jobCategory == "legal" or 
+			   jobId:find("lawyer") or jobId:find("attorney") or jobId:find("paralegal") or
+			   jobId:find("judge") or jobId:find("prosecutor") or jobId:find("legal") then
+			local hasLaw = false
+			for _, cat in ipairs(categories) do
+				if cat == "career_law" then hasLaw = true break end
+			end
+			if not hasLaw then
+				table.insert(categories, "career_law")
+			end
+		-- CRITICAL FIX #GOVT-1: Add GOVERNMENT career category for firefighters, postal, politicians!
+		-- BUG: GovernmentCareerEvents were never triggering because career_government wasn't injected!
+		elseif jobCategory == "government" or 
+			   jobId:find("firefighter") or jobId:find("fire_captain") or
+			   jobId:find("postal") or jobId:find("social_worker") or
+			   jobId:find("mayor") or jobId:find("senator") or jobId:find("president") or
+			   jobId:find("diplomat") or jobId:find("city_council") or jobId:find("dmv") then
+			local hasGovt = false
+			for _, cat in ipairs(categories) do
+				if cat == "career_government" then hasGovt = true break end
+			end
+			if not hasGovt then
+				table.insert(categories, "career_government")
 			end
 		-- CRITICAL FIX: Add fast food/service career events
 		elseif jobCategory == "entry" or jobCategory == "service" or jobCategory == "retail" or
@@ -3835,15 +3860,59 @@ function LifeEvents.buildYearQueue(state, options)
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #YOUTH-1: YOUTH ATHLETICS EVENTS FOR AGES 4-18!
-	-- User complaint: "there is no ATHLETIC EVENTS HAPPENING OR YOUTH LIFE EVENT THINGS"
-	-- BUG: Youth athletics events existed but were never selected because they were
-	-- in the general pool which was preempted by other priority checks (military, mafia, etc.)
-	-- FIX: Add a 40% chance for ages 4-18 to get a youth athletics event FIRST!
-	-- This ensures kids can discover sports, join teams, and build athletic backgrounds!
+	-- User feedback: "ONLY IF I HAVE ATHLETIC TRAIT FROM DO ATHLETIC STUFF AS A KID"
+	-- 
+	-- SMART LOGIC:
+	-- Ages 4-7: DISCOVERY phase - 25% base chance (anyone can discover they like sports)
+	-- Ages 8-18: DEVELOPMENT phase - Only triggers if player has shown athletic interest!
+	--            Must have flags like: athletic_kid, likes_sports, on_sports_team, etc.
+	-- 
+	-- This creates a proper progression:
+	-- 1. Young kid (4-7) gets "discovery" events asking if they like sports
+	-- 2. If they say yes, they get athletic flags
+	-- 3. Older kids (8-18) with athletic flags get more sports events
+	-- 4. Kids who said "no" to sports don't get spammed with sports events
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isYouthAthleticsAge = age >= 4 and age <= 18
+	local isDiscoveryAge = age >= 4 and age <= 7
+	local isDevelopmentAge = age >= 8 and age <= 18
 	
-	if isYouthAthleticsAge and RANDOM_LOCAL:NextNumber() < 0.40 then
+	-- Check if player has already shown athletic interest (from previous choices)
+	local hasAthleticInterest = flags.athletic_kid or flags.likes_sports or flags.sporty_kid or
+		flags.active_kid or flags.natural_athlete or flags.athletic_talent or
+		flags.plays_basketball or flags.plays_football or flags.plays_baseball or flags.plays_soccer or
+		flags.on_sports_team or flags.school_sports or flags.youth_sports or
+		flags.loves_running or flags.loves_swimming or flags.athletic_discovered
+	
+	-- Check if player has explicitly rejected sports
+	local hatesSports = flags.hates_sports or flags.prefers_quiet or flags.prefers_studying
+	
+	-- Determine if we should try youth athletics
+	local shouldTryYouthAthletics = false
+	local youthAthleticsChance = 0
+	
+	if isDiscoveryAge and not hatesSports then
+		-- DISCOVERY PHASE: Low chance for anyone to discover sports interest
+		-- Even non-athletic kids might discover they enjoy running/playing
+		shouldTryYouthAthletics = true
+		youthAthleticsChance = 0.25 -- 25% base chance
+		
+		-- Higher chance if they already showed some interest
+		if hasAthleticInterest then
+			youthAthleticsChance = 0.50 -- 50% if already interested
+		end
+	elseif isDevelopmentAge and hasAthleticInterest and not hatesSports then
+		-- DEVELOPMENT PHASE: Only for kids who have shown athletic interest!
+		shouldTryYouthAthletics = true
+		youthAthleticsChance = 0.45 -- 45% chance for athletic kids
+		
+		-- Even higher for very athletic kids
+		if flags.natural_athlete or flags.athletic_talent or flags.on_sports_team then
+			youthAthleticsChance = 0.60 -- 60% for talented/team players
+		end
+	end
+	
+	if shouldTryYouthAthletics and RANDOM_LOCAL:NextNumber() < youthAthleticsChance then
 		local youthAthEvents = EventsByCategory["youth_athletics"] or {}
 		local eligibleYouthEvents = {}
 		
@@ -3860,7 +3929,7 @@ function LifeEvents.buildYearQueue(state, options)
 			local chosenEvent = eligibleYouthEvents[RANDOM_LOCAL:NextInteger(1, #eligibleYouthEvents)]
 			table.insert(selectedEvents, chosenEvent)
 			recordEventShown(state, chosenEvent)
-			return selectedEvents -- Youth athletics takes priority for young people!
+			return selectedEvents -- Youth athletics takes priority for athletic kids!
 		end
 	end
 	
@@ -3977,6 +4046,80 @@ function LifeEvents.buildYearQueue(state, options)
 			table.insert(selectedEvents, chosenEvent)
 			recordEventShown(state, chosenEvent)
 			return selectedEvents -- College sports takes priority for college athletes!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #LAW-2: LAW PROFESSIONALS GET LAW CAREER EVENTS!
+	-- BUG: Lawyers, judges, prosecutors weren't getting their career events
+	-- FIX: 45% chance for law professionals to get career_law events
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isLawJob = state.CurrentJob and (
+		(state.CurrentJob.category or ""):lower() == "law" or
+		(state.CurrentJob.id or ""):lower():find("lawyer") or
+		(state.CurrentJob.id or ""):lower():find("attorney") or
+		(state.CurrentJob.id or ""):lower():find("paralegal") or
+		(state.CurrentJob.id or ""):lower():find("judge") or
+		(state.CurrentJob.id or ""):lower():find("prosecutor") or
+		(state.CurrentJob.id or ""):lower():find("legal")
+	)
+	
+	if isLawJob and RANDOM_LOCAL:NextNumber() < 0.45 then
+		local lawEvents = EventsByCategory["career_law"] or {}
+		local eligibleLawEvents = {}
+		
+		for _, event in ipairs(lawEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleLawEvents, event)
+				end
+			end
+		end
+		
+		if #eligibleLawEvents > 0 then
+			local chosenEvent = eligibleLawEvents[RANDOM_LOCAL:NextInteger(1, #eligibleLawEvents)]
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Law career events take priority for legal professionals!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #GOVT-2: GOVERNMENT WORKERS GET GOVERNMENT CAREER EVENTS!
+	-- BUG: Firefighters, postal workers, politicians weren't getting their career events
+	-- FIX: 45% chance for government workers to get career_government events
+	-- Excludes police (handled by career_police)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isGovernmentJob = state.CurrentJob and (
+		(state.CurrentJob.category or ""):lower() == "government"
+	)
+	local isPoliceJob = state.CurrentJob and (
+		(state.CurrentJob.id or ""):lower():find("police") or
+		(state.CurrentJob.id or ""):lower():find("detective") or
+		(state.CurrentJob.id or ""):lower():find("fbi") or
+		(state.CurrentJob.id or ""):lower():find("cia")
+	)
+	
+	-- Government jobs (excluding police which has its own events)
+	if isGovernmentJob and not isPoliceJob and RANDOM_LOCAL:NextNumber() < 0.45 then
+		local govtEvents = EventsByCategory["career_government"] or {}
+		local eligibleGovtEvents = {}
+		
+		for _, event in ipairs(govtEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleGovtEvents, event)
+				end
+			end
+		end
+		
+		if #eligibleGovtEvents > 0 then
+			local chosenEvent = eligibleGovtEvents[RANDOM_LOCAL:NextInteger(1, #eligibleGovtEvents)]
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Government career events take priority for public servants!
 		end
 	end
 	
