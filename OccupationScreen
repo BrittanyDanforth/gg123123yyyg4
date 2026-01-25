@@ -1537,7 +1537,8 @@ end
 -- These are filtered OUT of the job listing
 local PromotionOnlyJobs = {
 	-- Office promotions
-	"office_manager", "executive_assistant", "project_manager", "operations_director", "coo",
+	-- CRITICAL FIX: Added "ceo" - you cannot apply directly to be CEO, must be promoted from COO!
+	"office_manager", "executive_assistant", "project_manager", "operations_director", "coo", "ceo",
 	"hr_manager",
 	-- Tech promotions
 	"senior_developer", "tech_lead", "software_architect", "cto", "security_engineer",
@@ -1591,6 +1592,8 @@ local CareerPaths = {
 	administrative_assistant = "office_manager",
 	office_manager = "operations_director",
 	operations_director = "coo",
+	-- CRITICAL FIX: Added COO -> CEO promotion path! CEO is the final office career goal.
+	coo = "ceo",
 	hr_coordinator = "hr_manager",
 	recruiter = "hr_manager",
 	
