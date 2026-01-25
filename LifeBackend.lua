@@ -7169,12 +7169,14 @@ function LifeBackend:findJobByInput(query)
 		
 		-- Misc
 		["teacher"] = "teacher",
-		["pilot"] = "junior_pilot",
+		-- REMOVED: ["pilot"] = "junior_pilot" - junior_pilot job doesn't exist!
 		["writer"] = "journalist_jr",
 		["journalist"] = "journalist_jr",
 		["photographer"] = "photographer",
-		["chef"] = "sous_chef",
-		["cook"] = "line_cook",
+		-- REMOVED: ["chef"] = "sous_chef" - sous_chef job doesn't exist!
+		-- REMOVED: ["cook"] = "line_cook" - line_cook job doesn't exist!
+		["chef"] = "restaurant_manager", -- Closest existing job
+		["cook"] = "server", -- Closest existing food service job
 	}
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
