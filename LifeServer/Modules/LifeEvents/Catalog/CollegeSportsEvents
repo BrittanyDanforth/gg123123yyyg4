@@ -95,7 +95,8 @@ CollegeSportsEvents.events = {
 			if state.Flags.college_basketball then return false end
 			return true
 		end,
-		blockedByFlags = { college_basketball = true, hates_sports = true, college_committed = true },
+		-- CRITICAL FIX: Also block if player chose "I don't like sports" (prefers_non_sports, declined_sports)
+		blockedByFlags = { college_basketball = true, hates_sports = true, prefers_non_sports = true, declined_sports = true, college_committed = true },
 		
 		choices = {
 			{
@@ -185,7 +186,8 @@ CollegeSportsEvents.events = {
 			if state.Flags.college_football then return false end
 			return true
 		end,
-		blockedByFlags = { college_football = true, hates_sports = true, college_committed = true },
+		-- CRITICAL FIX: Also block if player chose "I don't like sports" (prefers_non_sports, declined_sports)
+		blockedByFlags = { college_football = true, hates_sports = true, prefers_non_sports = true, declined_sports = true, college_committed = true },
 		
 		choices = {
 			{
@@ -258,7 +260,8 @@ CollegeSportsEvents.events = {
 			if state.Flags.college_baseball then return false end
 			return true
 		end,
-		blockedByFlags = { college_baseball = true, hates_sports = true },
+		-- CRITICAL FIX: Also block if player chose "I don't like sports" (prefers_non_sports, declined_sports)
+		blockedByFlags = { college_baseball = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
 		
 		choices = {
 			{

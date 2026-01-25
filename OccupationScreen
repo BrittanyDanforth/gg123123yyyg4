@@ -402,7 +402,8 @@ local Jobs = {
 	{ id = "recruiter", name = "Corporate Recruiter", company = "TalentFind Inc", emoji = "🔍", salary = 58000, minAge = 24, requirement = "bachelor", category = "office", difficulty = 4 },
 	{ id = "office_manager", name = "Office Manager", company = "CorpWorld Inc", emoji = "🏢", salary = 62000, minAge = 26, requirement = "bachelor", category = "office", difficulty = 5 },
 	{ id = "executive_assistant", name = "Executive Assistant", company = "CEO Office", emoji = "👔", salary = 72000, minAge = 26, requirement = "bachelor", category = "office", difficulty = 5 },
-	{ id = "project_manager", name = "Project Manager", company = "ManageAll Corp", emoji = "📊", salary = 85000, minAge = 28, requirement = "bachelor", category = "office", difficulty = 6, minStats = { Smarts = 55 } },
+	-- CRITICAL FIX: Synced project_manager difficulty with LifeBackend.lua (reduced from 6 to 5 for OR flag logic)
+	{ id = "project_manager", name = "Project Manager", company = "ManageAll Corp", emoji = "📊", salary = 85000, minAge = 28, requirement = "bachelor", category = "office", difficulty = 5, minStats = { Smarts = 55 } },
 	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua for proper flag-based progression
 	{ id = "operations_director", name = "Operations Director", company = "Global Corp", emoji = "🎯", salary = 145000, minAge = 35, requirement = "master", category = "office", difficulty = 5, minStats = { Smarts = 65 } },
 	{ id = "coo", name = "Chief Operating Officer", company = "Fortune 500", emoji = "🏆", salary = 350000, minAge = 42, requirement = "master", category = "office", difficulty = 5, minStats = { Smarts = 75 } },
@@ -413,17 +414,20 @@ local Jobs = {
 	{ id = "it_support", name = "IT Support Technician", company = "TechHelp Inc", emoji = "🖥️", salary = 45000, minAge = 18, requirement = "high_school", category = "tech", difficulty = 2, description = "Entry level tech - help desk and troubleshooting" },
 	{ id = "junior_developer", name = "Junior Developer", company = "CodeStart Inc", emoji = "💻", salary = 65000, minAge = 21, requirement = "bachelor", category = "tech", difficulty = 4, minStats = { Smarts = 55 }, requiresExp = "Coding skills required (hobby, computer club, bootcamp)" },
 	{ id = "developer", name = "Software Developer", company = "TechStart Inc", emoji = "💻", salary = 95000, minAge = 23, requirement = "bachelor", category = "tech", difficulty = 5, minStats = { Smarts = 60 }, requiresExp = "Junior developer experience required" },
-	{ id = "senior_developer", name = "Senior Developer", company = "BigTech Corp", emoji = "💻", salary = 145000, minAge = 27, requirement = "bachelor", category = "tech", difficulty = 6, minStats = { Smarts = 65 }, requiresExp = "Software developer experience required" },
-	{ id = "tech_lead", name = "Tech Lead", company = "BigTech Corp", emoji = "👨‍💻", salary = 175000, minAge = 30, requirement = "bachelor", category = "tech", difficulty = 7, minStats = { Smarts = 70 }, requiresExp = "Senior developer experience required" },
-	{ id = "software_architect", name = "Software Architect", company = "MegaTech Inc", emoji = "🏗️", salary = 195000, minAge = 32, requirement = "master", category = "tech", difficulty = 8, minStats = { Smarts = 75 }, requiresExp = "Tech lead experience required" },
+	-- CRITICAL FIX: Synced tech difficulty values with LifeBackend.lua (all reduced to 5 for OR flag logic)
+	{ id = "senior_developer", name = "Senior Developer", company = "BigTech Corp", emoji = "💻", salary = 145000, minAge = 27, requirement = "bachelor", category = "tech", difficulty = 5, minStats = { Smarts = 65 }, requiresExp = "Software developer experience required" },
+	{ id = "tech_lead", name = "Tech Lead", company = "BigTech Corp", emoji = "👨‍💻", salary = 175000, minAge = 30, requirement = "bachelor", category = "tech", difficulty = 5, minStats = { Smarts = 70 }, requiresExp = "Senior developer experience required" },
+	{ id = "software_architect", name = "Software Architect", company = "MegaTech Inc", emoji = "🏗️", salary = 195000, minAge = 32, requirement = "master", category = "tech", difficulty = 5, minStats = { Smarts = 75 }, requiresExp = "Tech lead experience required" },
 	{ id = "web_developer", name = "Web Developer", company = "WebWorks Studio", emoji = "🌐", salary = 78000, minAge = 22, requirement = "bachelor", category = "tech", difficulty = 4, minStats = { Smarts = 50 }, requiresExp = "Coding skills required" },
 	{ id = "mobile_developer", name = "Mobile App Developer", company = "AppFactory", emoji = "📱", salary = 92000, minAge = 23, requirement = "bachelor", category = "tech", difficulty = 5, minStats = { Smarts = 55 }, requiresExp = "Coding experience required" },
 	{ id = "data_analyst", name = "Data Analyst", company = "DataDriven Co", emoji = "📈", salary = 72000, minAge = 22, requirement = "bachelor", category = "tech", difficulty = 4, minStats = { Smarts = 55 } },
-	{ id = "data_scientist", name = "Data Scientist", company = "AI Innovations", emoji = "🧠", salary = 135000, minAge = 26, requirement = "master", category = "tech", difficulty = 6, minStats = { Smarts = 65 }, requiresExp = "Data analyst experience required" },
-	{ id = "ml_engineer", name = "Machine Learning Engineer", company = "AI Labs", emoji = "🤖", salary = 165000, minAge = 28, requirement = "master", category = "tech", difficulty = 7, minStats = { Smarts = 70 }, requiresExp = "Data science and coding experience required" },
+	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua (all to 5 for OR flag logic)
+	{ id = "data_scientist", name = "Data Scientist", company = "AI Innovations", emoji = "🧠", salary = 135000, minAge = 26, requirement = "master", category = "tech", difficulty = 5, minStats = { Smarts = 65 }, requiresExp = "Data analyst experience required" },
+	{ id = "ml_engineer", name = "Machine Learning Engineer", company = "AI Labs", emoji = "🤖", salary = 165000, minAge = 28, requirement = "master", category = "tech", difficulty = 5, minStats = { Smarts = 70 }, requiresExp = "Data science and coding experience required" },
 	{ id = "cybersecurity_analyst", name = "Cybersecurity Analyst", company = "SecureNet", emoji = "🔐", salary = 95000, minAge = 24, requirement = "bachelor", category = "tech", difficulty = 5, minStats = { Smarts = 60 }, requiresExp = "IT/tech background required" },
-	{ id = "security_engineer", name = "Security Engineer", company = "CyberShield", emoji = "🛡️", salary = 140000, minAge = 28, requirement = "bachelor", category = "tech", difficulty = 6, minStats = { Smarts = 65 }, requiresExp = "Cybersecurity experience required" },
-	{ id = "devops_engineer", name = "DevOps Engineer", company = "CloudOps Inc", emoji = "☁️", salary = 125000, minAge = 26, requirement = "bachelor", category = "tech", difficulty = 6, minStats = { Smarts = 65 }, requiresExp = "Development experience required" },
+	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua (all to 5 for OR flag logic)
+	{ id = "security_engineer", name = "Security Engineer", company = "CyberShield", emoji = "🛡️", salary = 140000, minAge = 28, requirement = "bachelor", category = "tech", difficulty = 5, minStats = { Smarts = 65 }, requiresExp = "Cybersecurity experience required" },
+	{ id = "devops_engineer", name = "DevOps Engineer", company = "CloudOps Inc", emoji = "☁️", salary = 125000, minAge = 26, requirement = "bachelor", category = "tech", difficulty = 5, minStats = { Smarts = 65 }, requiresExp = "Development experience required" },
 	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua
 	{ id = "cto", name = "Chief Technology Officer", company = "Tech Giant", emoji = "🚀", salary = 380000, minAge = 38, requirement = "master", category = "tech", difficulty = 5, minStats = { Smarts = 80 }, requiresExp = "Tech leadership experience required" },
 
@@ -438,13 +442,15 @@ local Jobs = {
 	{ id = "nurse_practitioner", name = "Nurse Practitioner", company = "Medical Center", emoji = "👩‍⚕️", salary = 118000, minAge = 28, requirement = "master", category = "medical", difficulty = 5, requiresExp = "RN nursing experience required" },
 	{ id = "physical_therapist", name = "Physical Therapist", company = "RehabCare Center", emoji = "🦿", salary = 92000, minAge = 26, requirement = "master", category = "medical", difficulty = 5, minStats = { Health = 45 } },
 	{ id = "pharmacist", name = "Pharmacist", company = "MediPharm", emoji = "💊", salary = 128000, minAge = 28, requirement = "phd", category = "medical", difficulty = 5, minStats = { Smarts = 65 } },
-	{ id = "dentist", name = "Dentist", company = "Bright Smiles Dental", emoji = "🦷", salary = 175000, minAge = 28, requirement = "medical", category = "medical", difficulty = 6 },
+	-- CRITICAL FIX: Synced dentist difficulty with LifeBackend.lua (reduced from 6 to 5 for OR flag logic)
+	{ id = "dentist", name = "Dentist", company = "Bright Smiles Dental", emoji = "🦷", salary = 175000, minAge = 28, requirement = "medical", category = "medical", difficulty = 5 },
 	{ id = "doctor_resident", name = "Medical Resident", company = "Teaching Hospital", emoji = "🩺", salary = 65000, minAge = 26, requirement = "medical", category = "medical", difficulty = 5 },
 	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua for proper flag-based progression
 	{ id = "doctor", name = "Doctor", company = "City Hospital", emoji = "🩺", salary = 250000, minAge = 30, requirement = "medical", category = "medical", difficulty = 5, requiresExp = "Completed medical residency required" },
 	{ id = "surgeon", name = "Surgeon", company = "Medical Center", emoji = "🔪", salary = 420000, minAge = 34, requirement = "medical", category = "medical", difficulty = 5, requiresExp = "Doctor experience required" },
 	{ id = "chief_of_medicine", name = "Chief of Medicine", company = "University Hospital", emoji = "👨‍⚕️", salary = 550000, minAge = 45, requirement = "medical", category = "medical", difficulty = 5, requiresExp = "Senior doctor experience required" },
-	{ id = "psychiatrist", name = "Psychiatrist", company = "Mental Health Center", emoji = "🧠", salary = 280000, minAge = 32, requirement = "medical", category = "medical", difficulty = 7, requiresExp = "Medical residency required" },
+	-- CRITICAL FIX: Synced psychiatrist difficulty with LifeBackend.lua (reduced from 7 to 5 for OR flag logic)
+	{ id = "psychiatrist", name = "Psychiatrist", company = "Mental Health Center", emoji = "🧠", salary = 280000, minAge = 32, requirement = "medical", category = "medical", difficulty = 5, requiresExp = "Medical residency required" },
 	{ id = "veterinarian", name = "Veterinarian", company = "Pet Care Clinic", emoji = "🐾", salary = 105000, minAge = 28, requirement = "medical", category = "medical", difficulty = 5 },
 
 	-- ════════════════════════════════════════════════════════════════
@@ -468,8 +474,9 @@ local Jobs = {
 	{ id = "loan_officer", name = "Loan Officer", company = "City Bank", emoji = "💰", salary = 58000, minAge = 22, requirement = "bachelor", category = "finance", difficulty = 4, minStats = { Smarts = 50 } },
 	{ id = "accountant_jr", name = "Junior Accountant", company = "Financial Services", emoji = "📊", salary = 52000, minAge = 22, requirement = "bachelor", category = "finance", difficulty = 4, minStats = { Smarts = 50 } },
 	{ id = "accountant", name = "Senior Accountant", company = "Big4 Accounting", emoji = "📊", salary = 78000, minAge = 25, requirement = "bachelor", category = "finance", difficulty = 5, minStats = { Smarts = 55 } },
-	{ id = "cpa", name = "Certified Public Accountant", company = "CPA Partners", emoji = "📊", salary = 95000, minAge = 28, requirement = "bachelor", category = "finance", difficulty = 6, minStats = { Smarts = 60 } },
-	{ id = "financial_analyst", name = "Financial Analyst", company = "Investment Group", emoji = "📈", salary = 85000, minAge = 23, requirement = "bachelor", category = "finance", difficulty = 6, minStats = { Smarts = 60 } },
+	-- CRITICAL FIX: Synced cpa difficulty=5, financial_analyst difficulty=4 with LifeBackend.lua
+	{ id = "cpa", name = "Certified Public Accountant", company = "CPA Partners", emoji = "📊", salary = 95000, minAge = 28, requirement = "bachelor", category = "finance", difficulty = 5, minStats = { Smarts = 60 } },
+	{ id = "financial_analyst", name = "Financial Analyst", company = "Investment Group", emoji = "📈", salary = 85000, minAge = 23, requirement = "bachelor", category = "finance", difficulty = 4, minStats = { Smarts = 60 } },
 	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua for proper flag-based progression!
 	{ id = "investment_banker_jr", name = "Investment Banking Analyst", company = "Goldman & Partners", emoji = "💹", salary = 120000, minAge = 22, requirement = "bachelor", category = "finance", difficulty = 5, minStats = { Smarts = 70, Looks = 45 } },
 	{ id = "investment_banker", name = "Investment Banker", company = "Wall Street Bank", emoji = "💹", salary = 225000, minAge = 28, requirement = "master", category = "finance", difficulty = 5, minStats = { Smarts = 75 } },
@@ -488,10 +495,12 @@ local Jobs = {
 	{ id = "videographer", name = "Videographer", company = "Video Productions", emoji = "🎥", salary = 55000, minAge = 21, requirement = "bachelor", category = "creative", difficulty = 4 },
 	{ id = "journalist_jr", name = "Junior Journalist", company = "City News", emoji = "📰", salary = 38000, minAge = 22, requirement = "bachelor", category = "creative", difficulty = 4, minStats = { Smarts = 50 } },
 	{ id = "journalist", name = "Journalist", company = "National Times", emoji = "📰", salary = 62000, minAge = 26, requirement = "bachelor", category = "creative", difficulty = 5, minStats = { Smarts = 55 } },
-	{ id = "editor", name = "Editor", company = "Publishing House", emoji = "✍️", salary = 72000, minAge = 28, requirement = "bachelor", category = "creative", difficulty = 6, minStats = { Smarts = 55 } },
+	-- CRITICAL FIX: Synced editor difficulty=4 with LifeBackend.lua (not 6)
+	{ id = "editor", name = "Editor", company = "Publishing House", emoji = "✍️", salary = 72000, minAge = 28, requirement = "bachelor", category = "creative", difficulty = 4, minStats = { Smarts = 55 } },
 	{ id = "social_media_manager", name = "Social Media Manager", company = "Digital Agency", emoji = "📱", salary = 55000, minAge = 22, requirement = "bachelor", category = "creative", difficulty = 4 },
 	{ id = "marketing_associate", name = "Marketing Associate", company = "AdVenture Agency", emoji = "📈", salary = 52000, minAge = 22, requirement = "bachelor", category = "creative", difficulty = 4 },
-	{ id = "marketing_manager", name = "Marketing Manager", company = "Brand Corp", emoji = "📈", salary = 95000, minAge = 28, requirement = "bachelor", category = "creative", difficulty = 6 },
+	-- CRITICAL FIX: Synced marketing_manager difficulty=5 with LifeBackend.lua
+	{ id = "marketing_manager", name = "Marketing Manager", company = "Brand Corp", emoji = "📈", salary = 95000, minAge = 28, requirement = "bachelor", category = "creative", difficulty = 5 },
 	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua
 	{ id = "cmo", name = "Chief Marketing Officer", company = "Fortune 500", emoji = "📢", salary = 320000, minAge = 40, requirement = "master", category = "creative", difficulty = 5, minStats = { Smarts = 70 } },
 	-- CRITICAL FIX #342: Creative careers require experience/talent development
@@ -532,12 +541,13 @@ local Jobs = {
 	{ id = "teaching_assistant", name = "Teaching Assistant", company = "Local School", emoji = "📚", salary = 28000, minAge = 18, requirement = "high_school", category = "education", difficulty = 2 },
 	{ id = "substitute_teacher", name = "Substitute Teacher", company = "School District", emoji = "📚", salary = 32000, minAge = 21, requirement = "bachelor", category = "education", difficulty = 3, minStats = { Smarts = 45 } },
 	{ id = "teacher", name = "Teacher", company = "Public School", emoji = "👨‍🏫", salary = 52000, minAge = 22, requirement = "bachelor", category = "education", difficulty = 4, minStats = { Smarts = 50 } },
-	{ id = "department_head", name = "Department Head", company = "High School", emoji = "👨‍🏫", salary = 72000, minAge = 32, requirement = "master", category = "education", difficulty = 6, minStats = { Smarts = 60 } },
-	{ id = "principal", name = "School Principal", company = "Local School District", emoji = "🏫", salary = 105000, minAge = 38, requirement = "master", category = "education", difficulty = 7, minStats = { Smarts = 65 } },
-	{ id = "superintendent", name = "School Superintendent", company = "School District", emoji = "🏫", salary = 185000, minAge = 45, requirement = "phd", category = "education", difficulty = 8, minStats = { Smarts = 70 } },
-	{ id = "professor_assistant", name = "Assistant Professor", company = "State University", emoji = "🎓", salary = 72000, minAge = 28, requirement = "phd", category = "education", difficulty = 7, minStats = { Smarts = 75 } },
-	{ id = "professor", name = "Professor", company = "University", emoji = "🎓", salary = 115000, minAge = 35, requirement = "phd", category = "education", difficulty = 8, minStats = { Smarts = 80 } },
-	{ id = "dean", name = "Dean", company = "University", emoji = "🎓", salary = 225000, minAge = 45, requirement = "phd", category = "education", difficulty = 9, minStats = { Smarts = 80 } },
+	-- CRITICAL FIX: Synced ALL education difficulty values with LifeBackend.lua (all reduced to 5 for OR flag logic)
+	{ id = "department_head", name = "Department Head", company = "High School", emoji = "👨‍🏫", salary = 72000, minAge = 32, requirement = "master", category = "education", difficulty = 5, minStats = { Smarts = 60 } },
+	{ id = "principal", name = "School Principal", company = "Local School District", emoji = "🏫", salary = 105000, minAge = 38, requirement = "master", category = "education", difficulty = 5, minStats = { Smarts = 65 } },
+	{ id = "superintendent", name = "School Superintendent", company = "School District", emoji = "🏫", salary = 185000, minAge = 45, requirement = "phd", category = "education", difficulty = 5, minStats = { Smarts = 70 } },
+	{ id = "professor_assistant", name = "Assistant Professor", company = "State University", emoji = "🎓", salary = 72000, minAge = 28, requirement = "phd", category = "education", difficulty = 5, minStats = { Smarts = 75 } },
+	{ id = "professor", name = "Professor", company = "University", emoji = "🎓", salary = 115000, minAge = 35, requirement = "phd", category = "education", difficulty = 5, minStats = { Smarts = 80 } },
+	{ id = "dean", name = "Dean", company = "University", emoji = "🎓", salary = 225000, minAge = 45, requirement = "phd", category = "education", difficulty = 5, minStats = { Smarts = 80 } },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- SCIENCE / RESEARCH - Added difficulty & minStats (Smarts required!)
@@ -573,10 +583,11 @@ local Jobs = {
 	-- CRITICAL FIX: Reduced difficulty from 8 to 5 - this job accepts basketball experience from ANY path
 	{ id = "nba_g_league", name = "G-League Player", company = "NBA G-League", emoji = "🏀", salary = 45000, minAge = 19, maxAge = 28, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 75 }, requiresFlags = { "plays_basketball" }, requiresExp = "Must have basketball experience" },
 	-- These jobs are ONLY accessible after being drafted/signed (nba_player flag)
-	{ id = "nba_player", name = "NBA Player", company = "NBA Team", emoji = "🏀", salary = 925000, minAge = 19, maxAge = 35, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 80 }, requiresFlags = { "nba_player" }, requiresExp = "Must be drafted or signed to NBA" },
-	{ id = "nba_starter", name = "NBA Starter", company = "NBA Team", emoji = "🏀", salary = 8000000, minAge = 21, maxAge = 36, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 85 }, requiresFlags = { "nba_player" }, requiresExp = "Must already be in NBA" },
-	{ id = "nba_allstar", name = "NBA All-Star", company = "NBA Team", emoji = "⭐🏀", salary = 35000000, minAge = 22, maxAge = 38, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 90 }, requiresFlags = { "nba_allstar" }, requiresExp = "Must be selected as All-Star" },
-	{ id = "nba_superstar", name = "NBA Superstar", company = "Championship Contender", emoji = "🏆🏀", salary = 50000000, minAge = 24, maxAge = 36, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 90 }, requiresFlags = { "nba_mvp" }, requiresExp = "Must win MVP award" },
+	-- CRITICAL FIX: Synced ALL NBA job difficulty values with LifeBackend.lua (all to 5 for OR flag logic)
+	{ id = "nba_player", name = "NBA Player", company = "NBA Team", emoji = "🏀", salary = 925000, minAge = 19, maxAge = 38, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 80 }, requiresFlags = { "nba_player" }, requiresExp = "Must be drafted or signed to NBA" },
+	{ id = "nba_starter", name = "NBA Starter", company = "NBA Team", emoji = "🏀", salary = 8000000, minAge = 21, maxAge = 36, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 85 }, requiresFlags = { "nba_player" }, requiresExp = "Must already be in NBA" },
+	{ id = "nba_allstar", name = "NBA All-Star", company = "NBA Team", emoji = "⭐🏀", salary = 35000000, minAge = 22, maxAge = 38, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 90 }, requiresFlags = { "nba_allstar" }, requiresExp = "Must be selected as All-Star" },
+	{ id = "nba_superstar", name = "NBA Superstar", company = "Championship Contender", emoji = "🏆🏀", salary = 50000000, minAge = 24, maxAge = 36, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 90 }, requiresFlags = { "nba_mvp" }, requiresExp = "Must win MVP award" },
 	
 	-- ════════════════════════════════════════════════════════════════
 	-- NFL FOOTBALL CAREER PATH
@@ -588,30 +599,36 @@ local Jobs = {
 	-- CRITICAL FIX: Reduced difficulty from 9 to 5 - this job accepts football experience from ANY path
 	{ id = "nfl_practice_squad", name = "NFL Practice Squad", company = "NFL Team", emoji = "🏈", salary = 200000, minAge = 21, maxAge = 28, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 80 }, requiresFlags = { "plays_football" }, requiresExp = "Must have football experience" },
 	-- These jobs are ONLY accessible after being drafted/signed (nfl_player flag)
-	{ id = "nfl_player", name = "NFL Player", company = "NFL Team", emoji = "🏈", salary = 750000, minAge = 21, maxAge = 35, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 85 }, requiresFlags = { "nfl_player" }, requiresExp = "Must be drafted or signed to NFL" },
-	{ id = "nfl_starter", name = "NFL Starter", company = "NFL Team", emoji = "🏈", salary = 5000000, minAge = 22, maxAge = 34, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 88 }, requiresFlags = { "nfl_player" }, requiresExp = "Must already be in NFL" },
-	{ id = "nfl_pro_bowler", name = "NFL Pro Bowler", company = "NFL Team", emoji = "⭐🏈", salary = 20000000, minAge = 23, maxAge = 35, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 90 }, requiresFlags = { "nfl_pro_bowl" }, requiresExp = "Must be selected to Pro Bowl" },
-	{ id = "nfl_superstar", name = "NFL Superstar", company = "Super Bowl Contender", emoji = "🏆🏈", salary = 45000000, minAge = 24, maxAge = 34, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 92 }, requiresFlags = { "nfl_mvp" }, requiresExp = "Must win MVP award" },
+	-- CRITICAL FIX: Synced ALL NFL job difficulty values with LifeBackend.lua (all to 5 for OR flag logic)
+	{ id = "nfl_player", name = "NFL Player", company = "NFL Team", emoji = "🏈", salary = 750000, minAge = 21, maxAge = 36, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 85 }, requiresFlags = { "nfl_player" }, requiresExp = "Must be drafted or signed to NFL" },
+	{ id = "nfl_starter", name = "NFL Starter", company = "NFL Team", emoji = "🏈", salary = 5000000, minAge = 22, maxAge = 34, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 88 }, requiresFlags = { "nfl_player" }, requiresExp = "Must already be in NFL" },
+	{ id = "nfl_pro_bowler", name = "NFL Pro Bowler", company = "NFL Team", emoji = "⭐🏈", salary = 20000000, minAge = 23, maxAge = 35, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 90 }, requiresFlags = { "nfl_pro_bowl" }, requiresExp = "Must be selected to Pro Bowl" },
+	{ id = "nfl_superstar", name = "NFL Superstar", company = "Super Bowl Contender", emoji = "🏆🏈", salary = 45000000, minAge = 24, maxAge = 34, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 92 }, requiresFlags = { "nfl_mvp" }, requiresExp = "Must win MVP award" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- MILITARY - CRITICAL FIX: Added difficulty & minStats (Health REQUIRED!)
 	-- ════════════════════════════════════════════════════════════════
 	{ id = "enlisted", name = "Enlisted Soldier", company = "US Army", emoji = "🪖", salary = 35000, minAge = 18, requirement = "high_school", category = "military", difficulty = 4, minStats = { Health = 50 } },
 	{ id = "sergeant", name = "Sergeant", company = "US Army", emoji = "🪖", salary = 55000, minAge = 24, requirement = "high_school", category = "military", difficulty = 5, minStats = { Health = 55 } },
-	{ id = "officer", name = "Military Officer", company = "US Armed Forces", emoji = "🎖️", salary = 75000, minAge = 22, requirement = "bachelor", category = "military", difficulty = 6, minStats = { Health = 50, Smarts = 50 } },
-	{ id = "captain", name = "Captain", company = "US Armed Forces", emoji = "🎖️", salary = 95000, minAge = 28, requirement = "bachelor", category = "military", difficulty = 7, minStats = { Health = 55, Smarts = 55 } },
-	{ id = "colonel", name = "Colonel", company = "US Armed Forces", emoji = "🎖️", salary = 135000, minAge = 38, requirement = "master", category = "military", difficulty = 8, minStats = { Health = 50, Smarts = 60 } },
-	{ id = "general", name = "General", company = "Pentagon", emoji = "⭐", salary = 220000, minAge = 50, requirement = "master", category = "military", difficulty = 10, minStats = { Health = 50, Smarts = 70 } },
+	-- CRITICAL FIX: Synced military difficulty values with LifeBackend.lua (all reduced to 5 for OR flag logic)
+	{ id = "officer", name = "Military Officer", company = "US Armed Forces", emoji = "🎖️", salary = 75000, minAge = 22, requirement = "bachelor", category = "military", difficulty = 5, minStats = { Health = 50, Smarts = 50 } },
+	{ id = "captain", name = "Captain", company = "US Armed Forces", emoji = "🎖️", salary = 95000, minAge = 28, requirement = "bachelor", category = "military", difficulty = 5, minStats = { Health = 55, Smarts = 55 } },
+	{ id = "colonel", name = "Colonel", company = "US Armed Forces", emoji = "🎖️", salary = 135000, minAge = 38, requirement = "master", category = "military", difficulty = 5, minStats = { Health = 50, Smarts = 60 } },
+	-- CRITICAL FIX: Synced general difficulty=5 with LifeBackend.lua
+	{ id = "general", name = "General", company = "Pentagon", emoji = "⭐", salary = 220000, minAge = 50, requirement = "master", category = "military", difficulty = 5, minStats = { Health = 50, Smarts = 70 } },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- CRIMINAL CAREERS (Illegal - High Risk/Reward) - Added difficulty
 	-- ════════════════════════════════════════════════════════════════
 	{ id = "illegal_dealer_street", name = "Street Hustler", company = "The Streets", emoji = "💰", salary = 45000, minAge = 16, requirement = nil, category = "criminal", illegal = true, difficulty = 3 },
 	{ id = "illegal_dealer", name = "Illegal Dealer", company = "The Organization", emoji = "💰", salary = 120000, minAge = 20, requirement = nil, category = "criminal", illegal = true, difficulty = 5 },
-	{ id = "enforcer", name = "Enforcer", company = "Unknown", emoji = "💪", salary = 200000, minAge = 25, requirement = nil, category = "criminal", illegal = true, difficulty = 8, minStats = { Health = 60 } },
+	-- CRITICAL FIX: Synced enforcer difficulty AND salary with LifeBackend.lua (difficulty=5, salary=$180K)
+	{ id = "enforcer", name = "Enforcer", company = "Unknown", emoji = "💪", salary = 180000, minAge = 25, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Health = 60 } },
 	{ id = "crew_member", name = "Crew Member", company = "The Crew", emoji = "🤝", salary = 55000, minAge = 16, requirement = nil, category = "criminal", illegal = true, difficulty = 3 },
-	{ id = "crew_leader", name = "Crew Leader", company = "The Crew", emoji = "🔥", salary = 150000, minAge = 22, requirement = nil, category = "criminal", illegal = true, difficulty = 6 },
-	{ id = "crime_boss", name = "Crime Boss", company = "The Syndicate", emoji = "🎩", salary = 500000, minAge = 30, requirement = nil, category = "criminal", illegal = true, difficulty = 9, minStats = { Smarts = 60 } },
+	-- CRITICAL FIX: Synced crew_leader salary ($140K not $150K) and difficulty with LifeBackend.lua
+	{ id = "crew_leader", name = "Crew Leader", company = "The Crew", emoji = "🔥", salary = 140000, minAge = 22, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 50 } },
+	-- CRITICAL FIX: Synced crime_boss difficulty with LifeBackend.lua (reduced from 9 to 5 for OR flag logic)
+	{ id = "crime_boss", name = "Crime Boss", company = "The Syndicate", emoji = "🎩", salary = 500000, minAge = 30, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 65 } },
 	{ id = "smuggler", name = "Smuggler", company = "Import/Export", emoji = "📦", salary = 95000, minAge = 21, requirement = nil, category = "criminal", illegal = true, difficulty = 5 },
 	{ id = "fence", name = "Fence", company = "Underground Market", emoji = "💎", salary = 85000, minAge = 20, requirement = nil, category = "criminal", illegal = true, difficulty = 4 },
 
@@ -623,32 +640,40 @@ local Jobs = {
 	{ id = "freelance_hacker", name = "Freelance Hacker", company = "Dark Web", emoji = "🖥️", salary = 60000, minAge = 18, requirement = nil, category = "hacker", difficulty = 3, minStats = { Smarts = 65 } },
 	-- White Hat Path (in tech category on server)
 	{ id = "pen_tester", name = "Penetration Tester", company = "SecureIT Solutions", emoji = "🔓", salary = 95000, minAge = 20, requirement = "high_school", category = "tech", difficulty = 5, minStats = { Smarts = 70 } },
-	{ id = "security_consultant", name = "Security Consultant", company = "CyberGuard Inc", emoji = "🛡️", salary = 165000, minAge = 25, requirement = "bachelor", category = "tech", difficulty = 7, minStats = { Smarts = 75 } },
-	{ id = "ciso", name = "Chief Information Security Officer", company = "Fortune 500", emoji = "🔐", salary = 420000, minAge = 32, requirement = "bachelor", category = "tech", difficulty = 9, minStats = { Smarts = 80 } },
+	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua (all to 5 for OR flag logic)
+	{ id = "security_consultant", name = "Security Consultant", company = "CyberGuard Inc", emoji = "🛡️", salary = 165000, minAge = 25, requirement = "bachelor", category = "tech", difficulty = 5, minStats = { Smarts = 75 } },
+	{ id = "ciso", name = "Chief Information Security Officer", company = "Fortune 500", emoji = "🔐", salary = 420000, minAge = 32, requirement = "bachelor", category = "tech", difficulty = 5, minStats = { Smarts = 80 } },
 	-- Black Hat Path (Criminal - illegal) - CRITICAL FIX: Requires prior coding experience!
-	{ id = "black_hat_hacker", name = "Black Hat Hacker", company = "Underground", emoji = "🎭", salary = 200000, minAge = 22, requirement = nil, category = "hacker", illegal = true, difficulty = 7, minStats = { Smarts = 75 }, requiresExp = "Coding experience required" },
-	{ id = "elite_hacker", name = "Elite Hacker", company = "Anonymous Collective", emoji = "👤", salary = 500000, minAge = 26, requirement = nil, category = "hacker", illegal = true, difficulty = 8, minStats = { Smarts = 85 }, requiresExp = "Hacking experience required" },
-	{ id = "cyber_crime_boss", name = "Cyber Crime Boss", company = "The Syndicate", emoji = "💀", salary = 2000000, minAge = 32, requirement = nil, category = "hacker", illegal = true, difficulty = 9, minStats = { Smarts = 90 }, requiresExp = "Elite hacker reputation required" },
-	{ id = "ransomware_kingpin", name = "Cyber Crime Boss", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true, difficulty = 10, minStats = { Smarts = 95 }, requiresExp = "Cyber crime history required" },
+	-- CRITICAL FIX: Synced hacker difficulty values with LifeBackend.lua (all to 5 for OR flag logic)
+	{ id = "black_hat_hacker", name = "Black Hat Hacker", company = "Underground", emoji = "🎭", salary = 200000, minAge = 22, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 75 }, requiresExp = "Coding experience required" },
+	{ id = "elite_hacker", name = "Elite Hacker", company = "Anonymous Collective", emoji = "👤", salary = 500000, minAge = 26, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 85 }, requiresExp = "Hacking experience required" },
+	{ id = "cyber_crime_boss", name = "Cyber Crime Boss", company = "The Syndicate", emoji = "💀", salary = 2000000, minAge = 32, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 90 }, requiresExp = "Elite hacker reputation required" },
+	-- CRITICAL FIX: Synced ransomware_kingpin difficulty=5, minStats.Smarts=85 with LifeBackend.lua
+	{ id = "ransomware_kingpin", name = "Cyber Crime Boss", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 85 }, requiresExp = "Cyber crime history required" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- RACING CAREERS - CRITICAL FIX #340: Requires racing experience!
 	-- ════════════════════════════════════════════════════════════════
 	{ id = "go_kart_racer", name = "Go-Kart Racer", company = "Local Karting League", emoji = "🏎️", salary = 15000, minAge = 12, requirement = nil, category = "racing", difficulty = 3, minStats = { Health = 50 }, requiresExp = nil },
 	{ id = "amateur_racer", name = "Amateur Racer", company = "Regional Racing Circuit", emoji = "🏎️", salary = 35000, minAge = 16, requirement = nil, category = "racing", difficulty = 5, minStats = { Health = 60 }, requiresExp = "Go-kart racing experience required" },
-	{ id = "professional_racer", name = "Professional Racer", company = "National Racing Series", emoji = "🏁", salary = 150000, minAge = 18, requirement = nil, category = "racing", difficulty = 7, minStats = { Health = 70 }, requiresExp = "Amateur racing experience required" },
-	{ id = "f1_driver", name = "Formula 1 Driver", company = "F1 Racing Team", emoji = "🏆", salary = 2500000, minAge = 21, requirement = nil, category = "racing", difficulty = 9, minStats = { Health = 80 }, requiresExp = "Professional racing career required" },
-	{ id = "racing_legend", name = "Racing Legend", company = "Racing Hall of Fame", emoji = "👑", salary = 15000000, minAge = 28, requirement = nil, category = "racing", difficulty = 10, minStats = { Health = 75 }, requiresExp = "F1 driving experience required" },
-	{ id = "racing_team_owner", name = "Racing Team Owner", company = "Your Racing Team", emoji = "🏢", salary = 5000000, minAge = 35, requirement = nil, category = "racing", difficulty = 6, minStats = { Smarts = 55 }, requiresExp = "Professional racing background required" },
+	-- CRITICAL FIX: Synced racing difficulty values with LifeBackend.lua (all reduced to 5 for OR flag logic)
+	{ id = "professional_racer", name = "Professional Racer", company = "National Racing Series", emoji = "🏁", salary = 150000, minAge = 18, requirement = nil, category = "racing", difficulty = 5, minStats = { Health = 70 }, requiresExp = "Amateur racing experience required" },
+	{ id = "f1_driver", name = "Formula 1 Driver", company = "F1 Racing Team", emoji = "🏆", salary = 2500000, minAge = 21, requirement = nil, category = "racing", difficulty = 5, minStats = { Health = 80 }, requiresExp = "Professional racing career required" },
+	-- CRITICAL FIX: Synced racing_legend difficulty=5 with LifeBackend.lua
+	{ id = "racing_legend", name = "Racing Legend", company = "Racing Hall of Fame", emoji = "👑", salary = 15000000, minAge = 28, requirement = nil, category = "racing", difficulty = 5, minStats = { Health = 75 }, requiresExp = "F1 driving experience required" },
+	-- CRITICAL FIX: Synced racing_team_owner difficulty=5 with LifeBackend.lua
+	{ id = "racing_team_owner", name = "Racing Team Owner", company = "Your Racing Team", emoji = "🏢", salary = 5000000, minAge = 35, requirement = nil, category = "racing", difficulty = 5, minStats = { Smarts = 55 }, requiresExp = "Professional racing background required" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- ESPORTS / GAMING CAREERS - CRITICAL FIX: IDs must match server!
 	-- ════════════════════════════════════════════════════════════════
 	{ id = "casual_gamer", name = "Casual Streamer", company = "Twitch", emoji = "🎮", salary = 5000, minAge = 13, requirement = nil, category = "esports", difficulty = 1, minStats = { Smarts = 40 } },
 	{ id = "content_creator", name = "Gaming Content Creator", company = "YouTube Gaming", emoji = "📹", salary = 45000, minAge = 16, requirement = nil, category = "esports", difficulty = 3, minStats = { Smarts = 50 } },
-	{ id = "pro_gamer", name = "Pro Gamer", company = "Esports Organization", emoji = "🕹️", salary = 150000, minAge = 16, requirement = nil, category = "esports", difficulty = 6, minStats = { Smarts = 60 } },
-	{ id = "esports_champion", name = "Esports Champion", company = "World Champions", emoji = "🏆", salary = 1500000, minAge = 18, requirement = nil, category = "esports", difficulty = 8, minStats = { Smarts = 70 } },
-	{ id = "gaming_legend", name = "Gaming Legend", company = "Hall of Fame", emoji = "👑", salary = 5000000, minAge = 22, requirement = nil, category = "esports", difficulty = 10 },
+	-- CRITICAL FIX: Synced pro_gamer salary ($65K) and esports_champion ($350K, difficulty=5) with LifeBackend.lua
+	{ id = "pro_gamer", name = "Pro Gamer", company = "Esports Organization", emoji = "🕹️", salary = 65000, minAge = 17, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 60, Health = 50 } },
+	{ id = "esports_champion", name = "Esports Champion", company = "World Champions", emoji = "🏆", salary = 350000, minAge = 18, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 70, Health = 55 } },
+	-- CRITICAL FIX: Synced gaming_legend difficulty=5, salary=$2M with LifeBackend.lua
+	{ id = "gaming_legend", name = "Gaming Legend", company = "Hall of Fame", emoji = "👑", salary = 2000000, minAge = 22, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 75 } },
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #653-670: CELEBRITY CAREERS (Requires Celebrity Gamepass)
@@ -663,9 +688,11 @@ local Jobs = {
 	{ id = "affiliate_streamer", name = "Affiliate Streamer", company = "Twitch", emoji = "🟣", salary = 5000, minAge = 14, requirement = nil, category = "celebrity", difficulty = 2, requiresExp = "Streaming experience required" },
 	{ id = "small_streamer", name = "Small Streamer", company = "Multi-Platform", emoji = "📺", salary = 25000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 3, requiresExp = "Affiliate status required" },
 	{ id = "growing_streamer", name = "Growing Streamer", company = "YouTube/Twitch", emoji = "📈", salary = 75000, minAge = 17, requirement = nil, category = "celebrity", difficulty = 4, requiresExp = "Established streaming presence required" },
-	{ id = "partner_streamer", name = "Partner Streamer", company = "Twitch Partner", emoji = "💎", salary = 300000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 6, requiresExp = "Growing streamer status required" },
-	{ id = "top_streamer", name = "Top Streamer", company = "Platform Featured", emoji = "⭐", salary = 2000000, minAge = 19, requirement = nil, category = "celebrity", difficulty = 8, requiresExp = "Partner status required" },
-	{ id = "streaming_legend", name = "Streaming Legend", company = "Hall of Fame", emoji = "👑", salary = 15000000, minAge = 22, requirement = nil, category = "celebrity", difficulty = 10, requiresExp = "Top streamer status required" },
+	-- CRITICAL FIX: Synced streamer difficulty and salary with LifeBackend.lua (partner_streamer=$15K salary!)
+	{ id = "partner_streamer", name = "Partner Streamer", company = "Twitch Partner", emoji = "💎", salary = 15000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Growing streamer status required" },
+	{ id = "top_streamer", name = "Top Streamer", company = "Platform Featured", emoji = "⭐", salary = 2000000, minAge = 19, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Partner status required" },
+	-- CRITICAL FIX: Synced streaming_legend difficulty=5, salary=$10M with LifeBackend.lua
+	{ id = "streaming_legend", name = "Streaming Legend", company = "Hall of Fame", emoji = "👑", salary = 10000000, minAge = 22, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Top streamer status required" },
 	
 	-- RAPPER / HIP-HOP PATH
 	-- CRITICAL FIX #MOBILE-9: Underground Rapper is NOW FREE (no gamepass required)!
@@ -674,10 +701,12 @@ local Jobs = {
 	{ id = "local_rapper", name = "Local Rapper", company = "City Scene", emoji = "📍", salary = 8000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 2, requiresGamepass = "celebrity", requiresExp = "Underground experience required" },
 	{ id = "buzzing_rapper", name = "Buzzing Artist", company = "Blog Famous", emoji = "📈", salary = 35000, minAge = 17, requirement = nil, category = "celebrity", difficulty = 4, requiresGamepass = "celebrity", requiresExp = "Local scene experience required" },
 	{ id = "signed_rapper", name = "Signed Rapper", company = "Record Label", emoji = "📝", salary = 150000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Industry buzz required" },
-	{ id = "hot_rapper", name = "Hot Rapper", company = "Major Label", emoji = "🔥", salary = 500000, minAge = 19, requirement = nil, category = "celebrity", difficulty = 7, requiresGamepass = "celebrity", requiresExp = "Label experience required" },
-	{ id = "mainstream_rapper", name = "Mainstream Rapper", company = "A-List", emoji = "⭐", salary = 3000000, minAge = 20, requirement = nil, category = "celebrity", difficulty = 8, requiresGamepass = "celebrity", requiresExp = "Chart success required" },
-	{ id = "superstar_rapper", name = "Superstar Rapper", company = "Global", emoji = "💎", salary = 20000000, minAge = 22, requirement = nil, category = "celebrity", difficulty = 9, requiresGamepass = "celebrity", requiresExp = "Mainstream success required" },
-	{ id = "rap_legend", name = "Hip-Hop Legend", company = "GOAT Status", emoji = "👑", salary = 75000000, minAge = 28, requirement = nil, category = "celebrity", difficulty = 10, requiresGamepass = "celebrity", requiresExp = "Superstar status required" },
+	-- CRITICAL FIX: Synced rapper difficulty (all to 5) and superstar_rapper salary ($25M) with LifeBackend.lua
+	{ id = "hot_rapper", name = "Hot Rapper", company = "Major Label", emoji = "🔥", salary = 500000, minAge = 19, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Label experience required" },
+	{ id = "mainstream_rapper", name = "Mainstream Rapper", company = "A-List", emoji = "⭐", salary = 3000000, minAge = 20, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Chart success required" },
+	{ id = "superstar_rapper", name = "Superstar Rapper", company = "Global", emoji = "💎", salary = 25000000, minAge = 22, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Mainstream success required" },
+	-- CRITICAL FIX: Synced rap_legend difficulty=5 for OR flag logic consistency
+	{ id = "rap_legend", name = "Hip-Hop Legend", company = "GOAT Status", emoji = "👑", salary = 75000000, minAge = 28, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Superstar status required" },
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- SOCIAL MEDIA INFLUENCER PATH - ALL FREE (NO GAMEPASS REQUIRED)
@@ -687,9 +716,11 @@ local Jobs = {
 	{ id = "micro_influencer", name = "Micro Influencer", company = "Social Media", emoji = "📲", salary = 10000, minAge = 15, requirement = nil, category = "celebrity", difficulty = 2, requiresExp = "Content creation experience required" },
 	{ id = "growing_influencer", name = "Growing Influencer", company = "Brand Partnerships", emoji = "📈", salary = 50000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 3, requiresExp = "Micro influencer status required" },
 	{ id = "established_influencer", name = "Established Influencer", company = "Verified Creator", emoji = "✅", salary = 150000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Growing following required" },
-	{ id = "famous_influencer", name = "Famous Influencer", company = "Millions of Followers", emoji = "⭐", salary = 600000, minAge = 19, requirement = nil, category = "celebrity", difficulty = 7, requiresExp = "Established presence required" },
-	{ id = "mega_influencer", name = "Mega Influencer", company = "Media Empire", emoji = "💎", salary = 3000000, minAge = 20, requirement = nil, category = "celebrity", difficulty = 8, requiresExp = "Famous status required" },
-	{ id = "influencer_icon", name = "Social Media Icon", company = "Cultural Icon", emoji = "👑", salary = 50000000, minAge = 24, requirement = nil, category = "celebrity", difficulty = 10, requiresExp = "Mega influencer status required" },
+	-- CRITICAL FIX: Synced influencer difficulty (all to 5) and mega_influencer salary ($5M) with LifeBackend.lua
+	{ id = "famous_influencer", name = "Famous Influencer", company = "Millions of Followers", emoji = "⭐", salary = 600000, minAge = 19, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Established presence required" },
+	{ id = "mega_influencer", name = "Mega Influencer", company = "Media Empire", emoji = "💎", salary = 5000000, minAge = 20, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Famous status required" },
+	-- CRITICAL FIX: Synced influencer_icon difficulty=5 for OR flag logic consistency
+	{ id = "influencer_icon", name = "Social Media Icon", company = "Cultural Icon", emoji = "👑", salary = 50000000, minAge = 24, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Mega influencer status required" },
 }
 
 -- Education Data - Must match server's EducationOptions IDs!

@@ -3885,7 +3885,9 @@ function LifeEvents.buildYearQueue(state, options)
 		flags.loves_running or flags.loves_swimming or flags.athletic_discovered
 	
 	-- Check if player has explicitly rejected sports
-	local hatesSports = flags.hates_sports or flags.prefers_quiet or flags.prefers_studying
+	-- CRITICAL FIX: Added prefers_non_sports and declined_sports from sports_preference_choice event
+	local hatesSports = flags.hates_sports or flags.prefers_quiet or flags.prefers_studying or 
+					   flags.prefers_non_sports or flags.declined_sports
 	
 	-- Determine if we should try youth athletics
 	local shouldTryYouthAthletics = false
