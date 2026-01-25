@@ -4182,6 +4182,83 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CAREERS-1: ALL CAREER TYPES GET PRIORITY EVENT SELECTION!
+	-- User complaint: "MY OTHER JOBS DON'T WORK STILL... EVENTS DON'T POPUP"
+	-- BUG: Only military, NBA, NFL had priority event selection
+	-- FIX: Add 35% priority chance for ALL major career categories!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.CurrentJob then
+		local jobCategory = (state.CurrentJob.category or ""):lower()
+		local jobId = (state.CurrentJob.id or ""):lower()
+		
+		-- Map job categories to event categories
+		local careerCategoryMap = {
+			tech = "career_tech",
+			medical = "career_medical",
+			trades = "career_trades",
+			service = "career_service",
+			office = "career_office",
+			education = "career_education",
+			science = "career_science",
+			creative = "career_creative",
+			finance = "career_finance",
+			entertainment = "career_acting",
+			sports = "career_sports",
+			racing = "career_racing",
+			hacker = "career_hacker",
+		}
+		
+		local eventCategory = careerCategoryMap[jobCategory]
+		
+		-- Also check by job ID patterns
+		if not eventCategory then
+			if jobId:find("developer") or jobId:find("engineer") or jobId:find("tech") or jobId:find("it_") then
+				eventCategory = "career_tech"
+			elseif jobId:find("doctor") or jobId:find("nurse") or jobId:find("medical") or jobId:find("surgeon") or jobId:find("emt") then
+				eventCategory = "career_medical"
+			elseif jobId:find("plumber") or jobId:find("electrician") or jobId:find("mechanic") or jobId:find("construction") or jobId:find("welder") then
+				eventCategory = "career_trades"
+			elseif jobId:find("waiter") or jobId:find("server") or jobId:find("bartender") or jobId:find("barista") then
+				eventCategory = "career_service"
+			elseif jobId:find("teacher") or jobId:find("professor") or jobId:find("principal") then
+				eventCategory = "career_education"
+			elseif jobId:find("scientist") or jobId:find("researcher") or jobId:find("lab") then
+				eventCategory = "career_science"
+			elseif jobId:find("designer") or jobId:find("artist") or jobId:find("writer") or jobId:find("journalist") then
+				eventCategory = "career_creative"
+			elseif jobId:find("accountant") or jobId:find("banker") or jobId:find("analyst") or jobId:find("financial") then
+				eventCategory = "career_finance"
+			elseif jobId:find("actor") or jobId:find("actress") then
+				eventCategory = "career_acting"
+			elseif jobId:find("racer") or jobId:find("driver") then
+				eventCategory = "career_racing"
+			end
+		end
+		
+		-- 35% chance to get career-specific event for any matched category
+		if eventCategory and RANDOM_LOCAL:NextNumber() < 0.35 then
+			local careerEvents = EventsByCategory[eventCategory] or {}
+			local eligibleCareerEvents = {}
+			
+			for _, event in ipairs(careerEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleCareerEvents, event)
+					end
+				end
+			end
+			
+			if #eligibleCareerEvents > 0 then
+				local chosenEvent = eligibleCareerEvents[RANDOM_LOCAL:NextInteger(1, #eligibleCareerEvents)]
+				table.insert(selectedEvents, chosenEvent)
+				recordEventShown(state, chosenEvent)
+				return selectedEvents -- Career-specific event takes priority!
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #602: Mafia event selection requires STRICT in_mob verification
 	-- User complaint: "IT SAID I WAS IN MAFIA BUT IM NOT IN MAFIA"
 	-- This ensures mafia events ONLY trigger for actual mafia members
