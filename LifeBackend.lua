@@ -6077,7 +6077,10 @@ local JobCatalogList = {
 		grantsFlags = { "developer_experience", "software_engineer", "coder" },
 		description = "Requires coding skills (code as hobby, computer club, bootcamp)" },
 	{ id = "developer", name = "Software Developer", company = "TechStart Inc", emoji = "💻", salary = 95000, minAge = 23, requirement = "bachelor", category = "tech",
-		difficulty = 5, requiresFlags = { "developer_experience", "coder" }, grantsFlags = { "mid_level_dev", "software_engineer" },
+		difficulty = 5, requiresFlags = { "developer_experience", "coder" }, 
+		-- CRITICAL FIX #BUG-2: Added web_dev to grantsFlags - senior_developer requires this flag!
+		-- Without this, developers on tech_dev track couldn't promote to senior_developer
+		grantsFlags = { "mid_level_dev", "software_engineer", "web_dev" },
 		description = "Requires junior developer experience" },
 	{ id = "senior_developer", name = "Senior Developer", company = "BigTech Corp", emoji = "💻", salary = 145000, minAge = 27, requirement = "bachelor", category = "tech",
 		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
@@ -6085,7 +6088,9 @@ local JobCatalogList = {
 		description = "Requires software developer experience" },
 	{ id = "tech_lead", name = "Tech Lead", company = "BigTech Corp", emoji = "👨‍💻", salary = 175000, minAge = 30, requirement = "bachelor", category = "tech",
 		difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
-		requiresFlags = { "senior_dev", "tech_leader", "developer_experience", "architect" }, grantsFlags = { "tech_lead", "engineering_leadership" },
+		-- CRITICAL FIX #BUG-3: Removed "architect" from requiresFlags - architect comes from software_architect which is AFTER tech_lead!
+		-- This was a backwards dependency that broke the career track progression
+		requiresFlags = { "senior_dev", "tech_leader", "developer_experience" }, grantsFlags = { "tech_lead", "engineering_leadership" },
 		description = "Requires senior developer experience" },
 	{ id = "software_architect", name = "Software Architect", company = "MegaTech Inc", emoji = "🏗️", salary = 195000, minAge = 32, requirement = "master", category = "tech",
 		difficulty = 5, -- CRITICAL FIX: Reduced from 8 to 5 for OR logic
@@ -6102,7 +6107,10 @@ local JobCatalogList = {
 		difficulty = 5, requiresFlags = { "coder", "developer_experience" }, grantsFlags = { "mobile_dev", "app_developer" },
 		description = "Requires coding experience" },
 	{ id = "data_analyst", name = "Data Analyst", company = "DataDriven Co", emoji = "📈", salary = 72000, minAge = 22, requirement = "bachelor", category = "tech",
-		difficulty = 4, minStats = { Smarts = 55 }, grantsFlags = { "data_experience", "analytics" },
+		difficulty = 4, minStats = { Smarts = 55 }, 
+		-- CRITICAL FIX #BUG-14: Added "data_analysis" to grantsFlags - data_scientist requires this flag name!
+		-- Also added coder flag since data analysts often write code
+		grantsFlags = { "data_experience", "analytics", "data_analysis", "coder" },
 		description = "Entry point to data science" },
 	{ id = "data_scientist", name = "Data Scientist", company = "AI Innovations", emoji = "🧠", salary = 135000, minAge = 26, requirement = "master", category = "tech",
 		difficulty = 5, minStats = { Smarts = 65 }, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
@@ -6199,7 +6207,9 @@ local JobCatalogList = {
 		description = "Requires experience as associate attorney" },
 	{ id = "senior_partner", name = "Senior Partner", company = "Elite Law Firm", emoji = "⚖️", salary = 350000, minAge = 38, requirement = "law", category = "law",
 		difficulty = 5, -- CRITICAL FIX: Reduced from 8 to 5 for OR logic (need ANY senior legal experience)
-		requiresFlags = { "experienced_attorney", "senior_lawyer", "litigation_experience", "prosecution_experience", "courtroom_experience" }, grantsFlags = { "law_firm_partner", "legal_leadership" },
+		-- CRITICAL FIX #BUG-6: Removed "prosecution_experience" - only prosecutors have that!
+		-- Regular lawyers going legal_assistant->paralegal->associate->lawyer->senior_partner couldn't promote
+		requiresFlags = { "experienced_attorney", "senior_lawyer", "litigation_experience", "courtroom_experience" }, grantsFlags = { "law_firm_partner", "legal_leadership" },
 		description = "Requires extensive legal career - partnership level" },
 	{ id = "prosecutor", name = "Prosecutor", company = "District Attorney", emoji = "🏛️", salary = 95000, minAge = 28, requirement = "law", category = "law",
 		difficulty = 5, grantsFlags = { "prosecution_experience", "courtroom_experience", "criminal_law" },
@@ -6209,7 +6219,10 @@ local JobCatalogList = {
 		description = "Requires law degree - public defense work" },
 	{ id = "judge", name = "Judge", company = "Superior Court", emoji = "👨‍⚖️", salary = 195000, minAge = 45, requirement = "law", category = "law",
 		difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
-		requiresFlags = { "experienced_attorney", "courtroom_experience", "senior_lawyer", "prosecution_experience", "law_firm_partner" }, grantsFlags = { "judicial_experience", "judge" },
+		-- CRITICAL FIX #BUG-13: Added government legal flags (prosecution_experience, defense_experience, criminal_law)
+		-- Removed flags that only private lawyers get - public defenders/prosecutors can become judges too!
+		requiresFlags = { "courtroom_experience", "prosecution_experience", "defense_experience", "criminal_law", "experienced_attorney", "senior_lawyer" }, 
+		grantsFlags = { "judicial_experience", "judge" },
 		description = "Requires extensive legal career - appointed/elected position" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -6232,7 +6245,11 @@ local JobCatalogList = {
 		difficulty = 5, requiresFlags = { "senior_accountant", "accounting_experience" }, grantsFlags = { "cpa_certified", "tax_expert" },
 		description = "Requires senior accountant experience and CPA exam" },
 	{ id = "financial_analyst", name = "Financial Analyst", company = "Investment Group", emoji = "📈", salary = 85000, minAge = 23, requirement = "bachelor", category = "finance",
-		difficulty = 4, minStats = { Smarts = 60 }, grantsFlags = { "financial_analysis", "investment_experience", "market_analysis" },
+		difficulty = 4, minStats = { Smarts = 60 }, 
+		-- CRITICAL FIX #BUG-4: Added accounting_experience and banking_experience to grantsFlags
+		-- investment_banker_jr requires these flags, but financial_analyst didn't grant them!
+		-- This broke the finance_invest career track progression
+		grantsFlags = { "financial_analysis", "investment_experience", "market_analysis", "accounting_experience", "banking_experience" },
 		description = "Requires analytical skills and finance degree" },
 	{ id = "investment_banker_jr", name = "Investment Banking Analyst", company = "Goldman & Partners", emoji = "💹", salary = 120000, minAge = 22, requirement = "bachelor", category = "finance",
 		difficulty = 5, minStats = { Smarts = 70 }, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
@@ -6263,12 +6280,16 @@ local JobCatalogList = {
 		description = "Entry-level design position - creative passion helps" },
 	{ id = "graphic_designer", name = "Graphic Designer", company = "Creative Agency", emoji = "🎨", salary = 62000, minAge = 24, requirement = "bachelor", category = "creative",
 		difficulty = 4, requiresFlags = { "design_experience", "junior_designer" },
-		grantsFlags = { "senior_designer", "creative_experience", "portfolio_experience" },
+		-- CRITICAL FIX #BUG-7: Added "graphic_design" to grantsFlags - art_director requires this flag!
+		-- Without this, graphic designers couldn't promote to art director
+		grantsFlags = { "senior_designer", "creative_experience", "portfolio_experience", "graphic_design" },
 		description = "Requires junior designer experience" },
 	-- CRITICAL FIX #64: Art Director requires design experience
 	{ id = "art_director", name = "Art Director", company = "Top Agency", emoji = "🎨", salary = 115000, minAge = 30, requirement = "bachelor", category = "creative",
 		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
-		requiresFlags = { "design_experience", "creative_experience", "artistic_talent", "graphic_design" },
+		-- CRITICAL FIX #BUG-7b: Removed "artistic_talent" - this is a childhood flag, not professional
+		-- Kept design_experience, creative_experience, graphic_design for proper career progression
+		requiresFlags = { "design_experience", "creative_experience", "graphic_design", "senior_designer" },
 		grantsFlags = { "art_direction", "creative_leadership", "senior_creative" },
 		description = "Requires graphic design experience to lead creative teams" },
 	-- CRITICAL BUG FIX: Creative jobs were missing grantsFlags - players couldn't progress!
@@ -6303,7 +6324,9 @@ local JobCatalogList = {
 	-- CRITICAL FIX #65: CMO requires marketing leadership experience
 	{ id = "cmo", name = "Chief Marketing Officer", company = "Fortune 500", emoji = "📢", salary = 320000, minAge = 40, requirement = "master", category = "creative",
 		difficulty = 5, minStats = { Smarts = 70 }, -- CRITICAL FIX: Reduced from 8 to 5 for OR logic
-		requiresFlags = { "marketing_leadership", "brand_experience", "campaign_success", "creative_leadership", "senior_creative", "art_direction" },
+		-- CRITICAL FIX #BUG-11: Removed design track flags (creative_leadership, senior_creative, art_direction)
+		-- Those flags are from the graphic_design track, not marketing! Marketing managers couldn't become CMO
+		requiresFlags = { "marketing_leadership", "brand_experience", "campaign_success", "senior_marketing" },
 		grantsFlags = { "c_level", "marketing_executive", "brand_executive" },
 		description = "C-suite marketing position - requires marketing manager experience" },
 	-- CRITICAL FIX #334: Creative careers need proper progression - can't just become movie star!
@@ -6319,7 +6342,9 @@ local JobCatalogList = {
 		--   film_industry (actor_extra job), stage_performer (Childhood.lua talent show), drama_kid (Teen.lua),
 		--   little_actor (ChildhoodExpanded.lua), performer_talent (ChildhoodExpanded.lua)
 		requiresFlags = { "acting_experience", "film_industry", "theater_kid", "lead_actor", "auditioned_for_play", "natural_performer", "passionate_performer", "stage_performer", "drama_kid", "little_actor", "performer_talent", "good_actor", "drama_club", "theater_experience", "in_theater" }, 
-		grantsFlags = { "professional_actor", "celebrity", "acting_experience" },
+		-- CRITICAL FIX #BUG-9: Added "famous" to grantsFlags - movie_star requires this flag!
+		-- Without this, actors couldn't promote to movie_star because "famous" was never granted
+		grantsFlags = { "professional_actor", "celebrity", "acting_experience", "famous" },
 		description = "Requires acting experience (drama club, background work, theater)" },
 	{ id = "movie_star", name = "Movie Star", company = "Major Studios", emoji = "⭐", salary = 2500000, minAge = 25, requirement = nil, category = "creative",
 		difficulty = 5, minStats = { Looks = 80 }, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
@@ -6331,7 +6356,9 @@ local JobCatalogList = {
 		-- music_lessons and plays_instrument ARE granted by music lessons activity
 		-- Also accepts: musical (Childhood.lua), musical_kid, musical_interest, teen_musician, natural_musician
 		requiresFlags = { "musician", "musical", "in_a_band", "musical_talent", "passionate_performer", "instrument_player", "plays_piano", "plays_guitar", "plays_drums", "started_music_lessons", "shower_singer", "natural_performer", "musical_kid", "musical_interest", "teen_musician", "natural_musician", "talented_singer", "gifted_voice", "music_lessons", "plays_instrument" }, 
-		grantsFlags = { "local_musician", "music_experience", "musician" },
+		-- CRITICAL FIX #BUG-10: Added "venue_experience" to grantsFlags - musician_signed requires this flag!
+		-- Without this, local musicians couldn't promote to signed musician
+		grantsFlags = { "local_musician", "music_experience", "musician", "venue_experience" },
 		description = "Requires musical ability - local gigs and small venues" },
 	{ id = "musician_signed", name = "Signed Musician", company = "Record Label", emoji = "🎸", salary = 95000, minAge = 20, requirement = nil, category = "creative",
 		difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
@@ -6432,7 +6459,9 @@ local JobCatalogList = {
 		description = "Requires principal/administration experience" },
 	{ id = "professor_assistant", name = "Assistant Professor", company = "State University", emoji = "🎓", salary = 72000, minAge = 28, requirement = "phd", category = "education",
 		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5
-		grantsFlags = { "academic_research", "university_faculty", "higher_education" },
+		-- CRITICAL FIX #BUG-12: Added "published_researcher" to grantsFlags - professor requires this flag!
+		-- Assistant professors publish papers as part of their job, so this makes sense
+		grantsFlags = { "academic_research", "university_faculty", "higher_education", "published_researcher" },
 		description = "Requires PhD and research experience" },
 	{ id = "professor", name = "Professor", company = "University", emoji = "🎓", salary = 115000, minAge = 35, requirement = "phd", category = "education",
 		difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
@@ -6625,7 +6654,10 @@ local JobCatalogList = {
 		minStats = { Health = 50 }, difficulty = 4, requiresFlags = { "military_experience", "enlisted" }, grantsFlags = { "nco", "leadership_experience", "combat_veteran" },
 		description = "Leadership and combat experience required" },
 	{ id = "officer", name = "Military Officer", company = "US Armed Forces", emoji = "🎖️", salary = 75000, minAge = 22, requirement = "bachelor", category = "military",
-		minStats = { Health = 50, Smarts = 50 }, difficulty = 5, grantsFlags = { "military_officer", "commissioned", "leadership_experience" },
+		minStats = { Health = 50, Smarts = 50 }, difficulty = 5, 
+		-- CRITICAL FIX #BUG-1: Added military_experience to grantsFlags - captain requires this flag!
+		-- Without this, officers could never promote to captain because military_experience was missing
+		grantsFlags = { "military_officer", "commissioned", "leadership_experience", "military_experience" },
 		description = "Requires degree and fitness" },
 	{ id = "captain", name = "Captain", company = "US Armed Forces", emoji = "🎖️", salary = 95000, minAge = 28, requirement = "bachelor", category = "military",
 		minStats = { Health = 45, Smarts = 55 }, difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
@@ -6735,7 +6767,10 @@ local JobCatalogList = {
 		minStats = { Smarts = 60 },
 		-- DEEP FIX: script_kiddie grants hacker_interest now, so this chain works
 		requiresFlags = { "coder", "tech_experience", "script_kiddie", "hacker_interest", "coding_prodigy", "hacker_discovered" }, 
-		grantsFlags = { "hacker_experience", "hacker_interest" }, 
+		-- CRITICAL FIX #BUG-8: Added security_experience and cybersecurity to grantsFlags
+		-- pen_tester requires these flags but freelance_hacker didn't grant them!
+		-- This broke the hacker_whitehat career track progression
+		grantsFlags = { "hacker_experience", "hacker_interest", "security_experience", "cybersecurity" }, 
 		description = "Taking small hacking jobs online" },
 	
 	-- White Hat Path (Legit Cybersecurity)
