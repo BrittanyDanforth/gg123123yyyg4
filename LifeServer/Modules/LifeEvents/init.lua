@@ -407,6 +407,16 @@ function LifeEvents.init()
 		{ name = "AthleteCareerEvents",       category = "career_sports" },     -- Professional Athlete
 		{ name = "NBACareerEvents",           category = "career_nba" },        -- NBA Basketball Career Path
 		{ name = "NFLCareerEvents",           category = "career_nfl" },        -- NFL Football Career Path
+		
+		-- ══════════════════════════════════════════════════════════════════════════════
+		-- YOUTH TO PRO SPORTS PIPELINE - Complete flag chain for sports careers
+		-- YouthAthletics -> CollegeSports -> GLeague/MinorLeague -> NBA/NFL/MLB
+		-- ══════════════════════════════════════════════════════════════════════════════
+		{ name = "YouthAthleticsEvents",      category = "youth_athletics" },   -- Ages 4-18: Foundation athletic flags
+		{ name = "CollegeSportsEvents",       category = "college_sports" },    -- Ages 17-23: College basketball/football/baseball
+		{ name = "GLeagueEvents",             category = "g_league" },          -- Ages 18-35: G-League basketball path to NBA
+		{ name = "MinorLeagueEvents",         category = "minor_league" },      -- Ages 17-35: Minor league baseball path to MLB
+		
 		{ name = "TradesCareerEvents",        category = "career_trades" },     -- Construction, Electrician, Plumber, Mechanic, Trucker
 		{ name = "ServiceCareerEvents",       category = "career_service" },    -- Waiter, Bartender, Flight Attendant, Personal Trainer
 		{ name = "MedicalCareerEvents",       category = "career_medical" },    -- EMT, Nurse, Doctor, Surgeon, Pharmacist
@@ -3214,6 +3224,103 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 		if not hasNFLCat then
 			table.insert(categories, "career_nfl")
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- YOUTH ATHLETICS CATEGORY INJECTION
+	-- Ages 4-18: Foundation athletic events for young players
+	-- Inject for kids/teens with athletic interest OR all players 4-18
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local age = state.Age or 0
+	local isYouthAthleticsAge = age >= 4 and age <= 18
+	local hasAthleticInterest = state.Flags and (
+		state.Flags.athletic_kid or state.Flags.likes_sports or state.Flags.sporty_kid or
+		state.Flags.plays_basketball or state.Flags.plays_football or state.Flags.plays_baseball or
+		state.Flags.on_sports_team or state.Flags.school_sports or state.Flags.athletic_talent
+	)
+	
+	if isYouthAthleticsAge or hasAthleticInterest then
+		local hasYouthAthCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "youth_athletics" then hasYouthAthCat = true break end
+		end
+		if not hasYouthAthCat then
+			table.insert(categories, "youth_athletics")
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- COLLEGE SPORTS CATEGORY INJECTION
+	-- Ages 17-24: College basketball, football, baseball events
+	-- Inject for college athletes or those with varsity/athletic background
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isCollegeSportsAge = age >= 17 and age <= 24
+	local hasCollegeSportsFlags = state.Flags and (
+		state.Flags.college_basketball or state.Flags.college_football or state.Flags.college_baseball or
+		state.Flags.college_athlete or state.Flags.scholarship_athlete or state.Flags.varsity_athlete or
+		state.Flags.varsity_basketball or state.Flags.varsity_football or state.Flags.varsity_baseball or
+		state.Flags.nba_draft_eligible or state.Flags.nfl_draft_eligible or state.Flags.march_madness_bid
+	)
+	
+	if (isCollegeSportsAge and hasAthleticInterest) or hasCollegeSportsFlags then
+		local hasColSportsCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "college_sports" then hasColSportsCat = true break end
+		end
+		if not hasColSportsCat then
+			table.insert(categories, "college_sports")
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- G-LEAGUE CATEGORY INJECTION
+	-- Ages 18-35: G-League basketball career (alternative path to NBA)
+	-- Inject for G-League players or basketball career aspirants
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isGLeagueAge = age >= 18 and age <= 35
+	local hasGLeagueFlags = state.Flags and (
+		state.Flags.g_league_player or state.Flags.g_league_signed or state.Flags.two_way_contract or
+		state.Flags.nba_dream_setback or state.Flags.overseas_basketball or state.Flags.exhibit_10_signed
+	)
+	local hasGLeagueJob = state.CurrentJob and (
+		(state.CurrentJob.id or ""):lower():find("g_league") or
+		(state.CurrentJob.name or ""):lower():find("g-league")
+	)
+	
+	if hasGLeagueFlags or hasGLeagueJob or (isGLeagueAge and hasCollegeSportsFlags) then
+		local hasGLeagueCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "g_league" then hasGLeagueCat = true break end
+		end
+		if not hasGLeagueCat then
+			table.insert(categories, "g_league")
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MINOR LEAGUE CATEGORY INJECTION
+	-- Ages 17-35: Minor league baseball career path to MLB
+	-- Inject for minor league players or baseball career aspirants
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isMinorLeagueAge = age >= 17 and age <= 35
+	local hasMinorLeagueFlags = state.Flags and (
+		state.Flags.minor_league_player or state.Flags.mlb_drafted or state.Flags.mlb_prospect or
+		state.Flags.single_a_player or state.Flags.aa_player or state.Flags.aaa_player or
+		state.Flags.college_baseball or state.Flags.travel_baseball or state.Flags.baseball_career
+	)
+	local hasMinorLeagueJob = state.CurrentJob and (
+		(state.CurrentJob.id or ""):lower():find("minor_league") or
+		(state.CurrentJob.name or ""):lower():find("minor league")
+	)
+	
+	if hasMinorLeagueFlags or hasMinorLeagueJob then
+		local hasMinorLeagueCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "minor_league" then hasMinorLeagueCat = true break end
+		end
+		if not hasMinorLeagueCat then
+			table.insert(categories, "minor_league")
 		end
 	end
 	
