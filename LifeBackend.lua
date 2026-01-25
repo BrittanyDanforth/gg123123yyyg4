@@ -5879,22 +5879,31 @@ end
 
 local JobCatalogList = {
 	-- ENTRY LEVEL / PART-TIME (Easy to get - difficulty 1)
+	-- CRITICAL FIX: ALL entry jobs now grant flags for career progression!
 	{ id = "fastfood", name = "Fast Food Worker", company = "Burger Palace", emoji = "🍔", salary = 22000, minAge = 14, requirement = nil, category = "entry",
-		difficulty = 1, description = "Anyone can flip burgers!" },
+		difficulty = 1, grantsFlags = { "food_service_experience", "customer_service", "first_job", "work_experience", "employed" },
+		description = "Anyone can flip burgers!" },
 	{ id = "retail", name = "Retail Associate", company = "MegaMart", emoji = "🛒", salary = 26000, minAge = 16, requirement = nil, category = "entry",
-		difficulty = 1, description = "Helping customers find what they need" },
+		difficulty = 1, grantsFlags = { "retail_experience", "customer_service", "first_job", "work_experience", "employed", "sales_experience" },
+		description = "Helping customers find what they need" },
 	{ id = "cashier", name = "Cashier", company = "QuickMart", emoji = "💵", salary = 24000, minAge = 15, requirement = nil, category = "entry",
-		difficulty = 1, description = "Ring up customers all day" },
+		difficulty = 1, grantsFlags = { "cashier_experience", "customer_service", "first_job", "work_experience", "employed", "money_handling" },
+		description = "Ring up customers all day" },
 	{ id = "bagger", name = "Grocery Bagger", company = "Fresh Foods", emoji = "🛍️", salary = 18000, minAge = 14, requirement = nil, category = "entry",
-		difficulty = 1, description = "Perfect first job for teens" },
+		difficulty = 1, grantsFlags = { "grocery_experience", "customer_service", "first_job", "work_experience", "employed" },
+		description = "Perfect first job for teens" },
 	{ id = "movie_usher", name = "Movie Usher", company = "CineMax", emoji = "🎬", salary = 20000, minAge = 14, requirement = nil, category = "entry",
-		difficulty = 1, description = "Watch movies and help guests" },
+		difficulty = 1, grantsFlags = { "entertainment_worker", "customer_service", "first_job", "work_experience", "employed" },
+		description = "Watch movies and help guests" },
 	{ id = "lifeguard", name = "Lifeguard", company = "City Pool", emoji = "🏊", salary = 28000, minAge = 16, requirement = nil, category = "entry",
-		difficulty = 2, minStats = { Health = 50 }, description = "Must be able to swim well" },
+		difficulty = 2, minStats = { Health = 50 }, grantsFlags = { "lifeguard_certified", "first_responder_training", "fitness_job", "work_experience", "employed" },
+		description = "Must be able to swim well" },
 	{ id = "camp_counselor", name = "Camp Counselor", company = "Summer Camp", emoji = "🏕️", salary = 22000, minAge = 16, requirement = nil, category = "entry",
-		difficulty = 1, description = "Fun summer job with kids" },
+		difficulty = 1, grantsFlags = { "youth_work", "leadership_basics", "outdoor_experience", "work_experience", "employed" },
+		description = "Fun summer job with kids" },
 	{ id = "newspaper_delivery", name = "Newspaper Delivery", company = "Daily News", emoji = "📰", salary = 15000, minAge = 12, requirement = nil, category = "entry",
-		difficulty = 1, description = "Early morning route delivery" },
+		difficulty = 1, grantsFlags = { "delivery_experience", "early_riser", "first_job", "work_experience", "employed" },
+		description = "Early morning route delivery" },
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #51: Added entry_career and career progression jobs
@@ -6515,20 +6524,23 @@ local JobCatalogList = {
 		grantsFlags = { "nba_active", "nba_player", "pro_basketball", "professional_athlete" },
 		description = "Must be drafted to NBA or promoted from G-League" },
 	{ id = "nba_starter", name = "NBA Starter", company = "NBA Team", emoji = "🏀", salary = 8000000, minAge = 21, maxAge = 36, requirement = nil, category = "sports",
-		minStats = { Health = 85 }, difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
+		minStats = { Health = 85 }, difficulty = 5,
 		requiresFlags = { "nba_player", "nba_active", "pro_basketball" },
-		grantsFlags = { "nba_starter", "nba_active" },
+		-- CRITICAL FIX: Grant allstar_candidate so promotion chain works!
+		grantsFlags = { "nba_starter", "nba_active", "allstar_candidate", "nba_starting_lineup" },
 		description = "Starting player - must already be in NBA" },
 	{ id = "nba_allstar", name = "NBA All-Star", company = "NBA Team", emoji = "⭐🏀", salary = 35000000, minAge = 22, maxAge = 38, requirement = nil, category = "sports",
-		minStats = { Health = 90 }, difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
-		requiresFlags = { "nba_allstar", "nba_starter", "nba_active" }, -- Must be voted All-Star through events
-		grantsFlags = { "nba_star", "basketball_elite" },
-		description = "Must be selected as All-Star through voting events" },
+		minStats = { Health = 90 }, difficulty = 5,
+		-- CRITICAL FIX: Accept allstar_candidate from promotion OR nba_allstar from events
+		requiresFlags = { "nba_allstar", "nba_starter", "nba_active", "allstar_candidate", "nba_starting_lineup" },
+		grantsFlags = { "nba_star", "basketball_elite", "nba_allstar", "all_star_player" },
+		description = "All-Star selection - through voting events OR promotion" },
 	{ id = "nba_superstar", name = "NBA Superstar", company = "Championship Contender", emoji = "🏆🏀", salary = 50000000, minAge = 24, maxAge = 36, requirement = nil, category = "sports",
-		minStats = { Health = 90 }, difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
-		requiresFlags = { "nba_mvp", "nba_champion", "nba_star", "basketball_elite" }, -- Must win MVP OR championship
-		grantsFlags = { "nba_superstar", "basketball_legend" },
-		description = "Elite status - must win MVP award or championship" },
+		minStats = { Health = 90 }, difficulty = 5,
+		-- CRITICAL FIX: Accept nba_star OR all_star_player from promotion chain
+		requiresFlags = { "nba_mvp", "nba_champion", "nba_star", "basketball_elite", "all_star_player" },
+		grantsFlags = { "nba_superstar", "basketball_legend", "sports_icon" },
+		description = "Elite status - MVP award, championship, or All-Star performance" },
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- NFL FOOTBALL CAREER PATH - CRITICAL FIX: Added missing NFL jobs!
@@ -6549,20 +6561,23 @@ local JobCatalogList = {
 		grantsFlags = { "nfl_active", "nfl_player", "pro_football", "professional_athlete" },
 		description = "Must be drafted to NFL or promoted from practice squad" },
 	{ id = "nfl_starter", name = "NFL Starter", company = "NFL Team", emoji = "🏈", salary = 5000000, minAge = 22, maxAge = 34, requirement = nil, category = "sports",
-		minStats = { Health = 88 }, difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
+		minStats = { Health = 88 }, difficulty = 5,
 		requiresFlags = { "nfl_player", "nfl_active", "pro_football" },
-		grantsFlags = { "nfl_starter", "nfl_active" },
+		-- CRITICAL FIX: Grant pro_bowl_candidate so promotion chain works!
+		grantsFlags = { "nfl_starter", "nfl_active", "pro_bowl_candidate", "nfl_starting_lineup" },
 		description = "Starting player - must already be in NFL" },
 	{ id = "nfl_pro_bowler", name = "NFL Pro Bowler", company = "NFL Team", emoji = "⭐🏈", salary = 20000000, minAge = 23, maxAge = 35, requirement = nil, category = "sports",
-		minStats = { Health = 90 }, difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
-		requiresFlags = { "nfl_pro_bowl", "nfl_starter", "nfl_active" }, -- Must be selected Pro Bowl through events
-		grantsFlags = { "nfl_star", "football_elite" },
-		description = "Must be selected to Pro Bowl through voting events" },
+		minStats = { Health = 90 }, difficulty = 5,
+		-- CRITICAL FIX: Accept pro_bowl_candidate from promotion OR nfl_pro_bowl from events
+		requiresFlags = { "nfl_pro_bowl", "nfl_starter", "nfl_active", "pro_bowl_candidate", "nfl_starting_lineup" },
+		grantsFlags = { "nfl_star", "football_elite", "nfl_pro_bowl", "pro_bowl_player" },
+		description = "Pro Bowl selection - through voting events OR promotion" },
 	{ id = "nfl_superstar", name = "NFL Superstar", company = "Super Bowl Contender", emoji = "🏆🏈", salary = 45000000, minAge = 24, maxAge = 34, requirement = nil, category = "sports",
-		minStats = { Health = 92 }, difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
-		requiresFlags = { "nfl_mvp", "super_bowl_champion", "nfl_star", "football_elite" }, -- Must win MVP OR Super Bowl
-		grantsFlags = { "nfl_superstar", "football_legend" },
-		description = "Elite status - must win MVP award or Super Bowl" },
+		minStats = { Health = 92 }, difficulty = 5,
+		-- CRITICAL FIX: Accept nfl_star OR pro_bowl_player from promotion chain
+		requiresFlags = { "nfl_mvp", "super_bowl_champion", "nfl_star", "football_elite", "pro_bowl_player" },
+		grantsFlags = { "nfl_superstar", "football_legend", "gridiron_legend" },
+		description = "Elite status - MVP award, Super Bowl, or Pro Bowl performance" },
 
 	-- MILITARY - CRITICAL FIX: All military jobs now require fitness and have proper progression flags!
 	{ id = "enlisted", name = "Enlisted Soldier", company = "US Army", emoji = "🪖", salary = 35000, minAge = 18, requirement = "high_school", category = "military",
@@ -7288,6 +7303,14 @@ local CareerTracks = {
 	-- Sports path
 	sports_player = { "minor_league", "professional_athlete", "star_athlete" },
 	sports_coach = { "gym_instructor", "sports_coach", "head_coach" },
+	
+	-- CRITICAL FIX: NBA and NFL career tracks for proper promotion!
+	sports_nba = { "nba_g_league", "nba_player", "nba_starter", "nba_allstar", "nba_superstar" },
+	sports_nfl = { "nfl_practice_squad", "nfl_player", "nfl_starter", "nfl_pro_bowler", "nfl_superstar" },
+	
+	-- CRITICAL FIX: NBA and NFL career tracks for proper promotion!
+	sports_nba = { "nba_g_league", "nba_player", "nba_starter", "nba_allstar", "nba_superstar" },
+	sports_nfl = { "nfl_practice_squad", "nfl_player", "nfl_starter", "nfl_pro_bowler", "nfl_superstar" },
 	
 	-- Military path
 	military_enlisted = { "enlisted", "sergeant" },
