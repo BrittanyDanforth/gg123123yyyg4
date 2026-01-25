@@ -6805,7 +6805,8 @@ local JobCatalogList = {
 		description = "Must have proven hacking skills - requires black hat experience" },
 	{ id = "cyber_crime_boss", name = "Cyber Crime Boss", company = "The Syndicate", emoji = "💀", salary = 2000000, minAge = 32, requirement = nil, category = "hacker", illegal = true,
 		-- CRITICAL FIX: Smarts 90 was nearly impossible - lowered to 80 to be achievable
-		minStats = { Smarts = 80 }, requiresFlags = { "elite_hacker_rep" }, grantsFlags = { "cyber_crime_history" }, description = "Must be a known elite hacker" },
+		-- CRITICAL FIX #BUG-15: Added missing difficulty = 5 for OR logic consistency
+		minStats = { Smarts = 80 }, difficulty = 5, requiresFlags = { "elite_hacker_rep" }, grantsFlags = { "cyber_crime_history" }, description = "Must be a known elite hacker" },
 	{ id = "ransomware_kingpin", name = "Ransomware Kingpin", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true,
 		-- CRITICAL FIX: Smarts 95 was nearly impossible - lowered to 85 to be achievable
 		minStats = { Smarts = 85 }, difficulty = 5,
