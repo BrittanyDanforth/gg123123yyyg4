@@ -444,16 +444,18 @@ local Jobs = {
 	{ id = "veterinarian", name = "Veterinarian", company = "Pet Care Clinic", emoji = "🐾", salary = 105000, minAge = 28, requirement = "medical", category = "medical", difficulty = 5 },
 
 	-- ════════════════════════════════════════════════════════════════
-	-- LEGAL - Added difficulty & minStats (Smarts required!)
+	-- LEGAL - SYNCED WITH LIFEBACKEND.LUA!
+	-- CRITICAL FIX: Difficulty values must match server or jobs will be rejected!
+	-- Entry: legal_assistant (no exp needed) -> paralegal (needs legal exp) -> associate_lawyer (needs bar) -> lawyer -> senior_partner
 	-- ════════════════════════════════════════════════════════════════
-	{ id = "paralegal", name = "Paralegal", company = "Legal Associates", emoji = "📜", salary = 52000, minAge = 22, requirement = "bachelor", category = "law", difficulty = 4, minStats = { Smarts = 50 } },
-	{ id = "legal_assistant", name = "Legal Assistant", company = "Smith & Partners", emoji = "📝", salary = 42000, minAge = 18, requirement = "high_school", category = "law", difficulty = 3 },
-	{ id = "associate_lawyer", name = "Associate Attorney", company = "Law Firm LLP", emoji = "⚖️", salary = 95000, minAge = 26, requirement = "law", category = "law", difficulty = 7, minStats = { Smarts = 70 } },
-	{ id = "lawyer", name = "Attorney", company = "Smith & Associates", emoji = "⚖️", salary = 145000, minAge = 28, requirement = "law", category = "law", difficulty = 8, minStats = { Smarts = 75 } },
-	{ id = "senior_partner", name = "Senior Partner", company = "Elite Law Firm", emoji = "⚖️", salary = 350000, minAge = 38, requirement = "law", category = "law", difficulty = 9, minStats = { Smarts = 80 } },
-	{ id = "prosecutor", name = "Prosecutor", company = "District Attorney", emoji = "🏛️", salary = 95000, minAge = 28, requirement = "law", category = "law", difficulty = 7, minStats = { Smarts = 70 } },
-	{ id = "public_defender", name = "Public Defender", company = "Public Defender's Office", emoji = "🏛️", salary = 72000, minAge = 26, requirement = "law", category = "law", difficulty = 6, minStats = { Smarts = 65 } },
-	{ id = "judge", name = "Judge", company = "Superior Court", emoji = "👨‍⚖️", salary = 195000, minAge = 45, requirement = "law", category = "law", difficulty = 9, minStats = { Smarts = 80 } },
+	{ id = "legal_assistant", name = "Legal Assistant", company = "Smith & Partners", emoji = "📝", salary = 42000, minAge = 18, requirement = "high_school", category = "law", difficulty = 2, description = "Entry point to legal career - no experience required!" },
+	{ id = "paralegal", name = "Paralegal", company = "Legal Associates", emoji = "📜", salary = 52000, minAge = 22, requirement = "bachelor", category = "law", difficulty = 3, minStats = { Smarts = 50 }, description = "Requires legal assistant experience" },
+	{ id = "associate_lawyer", name = "Associate Attorney", company = "Law Firm LLP", emoji = "⚖️", salary = 95000, minAge = 26, requirement = "law", category = "law", difficulty = 5, minStats = { Smarts = 70 }, description = "Requires law degree and bar exam" },
+	{ id = "lawyer", name = "Attorney", company = "Smith & Associates", emoji = "⚖️", salary = 145000, minAge = 28, requirement = "law", category = "law", difficulty = 5, minStats = { Smarts = 75 }, description = "Requires associate attorney experience" },
+	{ id = "senior_partner", name = "Senior Partner", company = "Elite Law Firm", emoji = "⚖️", salary = 350000, minAge = 38, requirement = "law", category = "law", difficulty = 5, minStats = { Smarts = 80 }, description = "Top of the legal profession" },
+	{ id = "prosecutor", name = "Prosecutor", company = "District Attorney", emoji = "🏛️", salary = 95000, minAge = 28, requirement = "law", category = "law", difficulty = 5, description = "Prosecute criminals for the state" },
+	{ id = "public_defender", name = "Public Defender", company = "Public Defender's Office", emoji = "🏛️", salary = 72000, minAge = 26, requirement = "law", category = "law", difficulty = 4, minStats = { Smarts = 65 }, description = "Defend those who can't afford lawyers" },
+	{ id = "judge", name = "Judge", company = "Superior Court", emoji = "👨‍⚖️", salary = 195000, minAge = 45, requirement = "law", category = "law", difficulty = 5, minStats = { Smarts = 80 }, description = "Requires decades of legal experience" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- FINANCE - Added difficulty & minStats (Smarts required!)
@@ -494,24 +496,25 @@ local Jobs = {
 	{ id = "pop_star", name = "Pop Star", company = "Global Records", emoji = "🎤", salary = 5000000, minAge = 22, requirement = nil, category = "creative", difficulty = 10, minStats = { Looks = 70 }, requiresExp = "Signed artist experience required" },
 
 	-- ════════════════════════════════════════════════════════════════
-	-- GOVERNMENT / PUBLIC SERVICE - CRITICAL FIX: Added difficulty & minStats
+	-- GOVERNMENT / PUBLIC SERVICE - SYNCED WITH LIFEBACKEND.LUA!
+	-- CRITICAL FIX: Difficulty values must match server for job applications to work!
 	-- ════════════════════════════════════════════════════════════════
-	{ id = "postal_worker", name = "Postal Worker", company = "US Postal Service", emoji = "📮", salary = 45000, minAge = 18, requirement = "high_school", category = "government", difficulty = 2 },
-	{ id = "dmv_clerk", name = "DMV Clerk", company = "Dept of Motor Vehicles", emoji = "🚗", salary = 38000, minAge = 18, requirement = "high_school", category = "government", difficulty = 2 },
-	{ id = "social_worker", name = "Social Worker", company = "Family Services", emoji = "🤝", salary = 52000, minAge = 22, requirement = "bachelor", category = "government", difficulty = 4 },
-	{ id = "probation_officer", name = "Probation Officer", company = "Corrections Dept", emoji = "🔒", salary = 55000, minAge = 22, requirement = "bachelor", category = "government", difficulty = 4 },
-	{ id = "police_officer", name = "Police Officer", company = "City Police Dept", emoji = "👮", salary = 62000, minAge = 21, requirement = "high_school", category = "government", difficulty = 5, minStats = { Health = 50 } },
-	{ id = "detective", name = "Detective", company = "City Police Dept", emoji = "🔍", salary = 85000, minAge = 28, requirement = "bachelor", category = "government", difficulty = 6, minStats = { Smarts = 55 } },
-	{ id = "police_chief", name = "Police Chief", company = "City Police Dept", emoji = "👮‍♂️", salary = 145000, minAge = 40, requirement = "bachelor", category = "government", difficulty = 8 },
-	{ id = "firefighter", name = "Firefighter", company = "Fire Department", emoji = "🚒", salary = 58000, minAge = 18, requirement = "high_school", category = "government", difficulty = 5, minStats = { Health = 60 } },
-	{ id = "fire_captain", name = "Fire Captain", company = "Fire Department", emoji = "🚒", salary = 95000, minAge = 32, requirement = "high_school", category = "government", difficulty = 7, minStats = { Health = 50 } },
-	{ id = "city_council", name = "City Council Member", company = "City Government", emoji = "🏛️", salary = 72000, minAge = 25, requirement = "bachelor", category = "government", difficulty = 6 },
-	{ id = "mayor", name = "Mayor", company = "City Hall", emoji = "🏛️", salary = 185000, minAge = 35, requirement = "bachelor", category = "government", difficulty = 8 },
-	{ id = "fbi_agent", name = "FBI Agent", company = "Federal Bureau of Investigation", emoji = "🕵️", salary = 95000, minAge = 25, requirement = "bachelor", category = "government", difficulty = 7, minStats = { Smarts = 60, Health = 50 } },
-	{ id = "cia_agent", name = "CIA Agent", company = "Central Intelligence Agency", emoji = "🕵️‍♂️", salary = 105000, minAge = 26, requirement = "bachelor", category = "government", difficulty = 8, minStats = { Smarts = 65 } },
-	{ id = "diplomat", name = "Diplomat", company = "State Department", emoji = "🌍", salary = 125000, minAge = 30, requirement = "master", category = "government", difficulty = 7 },
-	{ id = "senator", name = "Senator", company = "US Senate", emoji = "🏛️", salary = 174000, minAge = 35, requirement = "bachelor", category = "government", difficulty = 9, minStats = { Smarts = 70 } },
-	{ id = "president", name = "President", company = "United States", emoji = "🇺🇸", salary = 400000, minAge = 35, requirement = "bachelor", category = "government", difficulty = 10, minStats = { Smarts = 80 } },
+	{ id = "postal_worker", name = "Postal Worker", company = "US Postal Service", emoji = "📮", salary = 45000, minAge = 18, requirement = "high_school", category = "government", difficulty = 2, description = "Deliver mail and packages" },
+	{ id = "dmv_clerk", name = "DMV Clerk", company = "Dept of Motor Vehicles", emoji = "🚗", salary = 38000, minAge = 18, requirement = "high_school", category = "government", difficulty = 2, description = "Process vehicle registrations" },
+	{ id = "social_worker", name = "Social Worker", company = "Family Services", emoji = "🤝", salary = 52000, minAge = 22, requirement = "bachelor", category = "government", difficulty = 3, description = "Help families in need" },
+	{ id = "probation_officer", name = "Probation Officer", company = "Corrections Dept", emoji = "🔒", salary = 55000, minAge = 22, requirement = "bachelor", category = "government", difficulty = 3, description = "Supervise offenders on probation" },
+	{ id = "police_officer", name = "Police Officer", company = "City Police Dept", emoji = "👮", salary = 62000, minAge = 21, requirement = "high_school", category = "government", difficulty = 3, minStats = { Health = 50 }, description = "Protect and serve" },
+	{ id = "detective", name = "Detective", company = "City Police Dept", emoji = "🔍", salary = 85000, minAge = 28, requirement = "bachelor", category = "government", difficulty = 4, minStats = { Smarts = 55 }, description = "Investigate crimes" },
+	{ id = "police_chief", name = "Police Chief", company = "City Police Dept", emoji = "👮‍♂️", salary = 145000, minAge = 40, requirement = "bachelor", category = "government", difficulty = 5, description = "Lead the police department" },
+	{ id = "firefighter", name = "Firefighter", company = "Fire Department", emoji = "🚒", salary = 58000, minAge = 18, requirement = "high_school", category = "government", difficulty = 3, minStats = { Health = 60 }, description = "Requires physical fitness test" },
+	{ id = "fire_captain", name = "Fire Captain", company = "Fire Department", emoji = "🚒", salary = 95000, minAge = 32, requirement = "high_school", category = "government", difficulty = 4, minStats = { Health = 55 }, description = "Lead fire crews" },
+	{ id = "city_council", name = "City Council Member", company = "City Government", emoji = "🏛️", salary = 72000, minAge = 25, requirement = "bachelor", category = "government", difficulty = 4, description = "Local elected official" },
+	{ id = "mayor", name = "Mayor", company = "City Hall", emoji = "🏛️", salary = 185000, minAge = 35, requirement = "bachelor", category = "government", difficulty = 5, description = "Lead the city" },
+	{ id = "fbi_agent", name = "FBI Agent", company = "Federal Bureau of Investigation", emoji = "🕵️", salary = 95000, minAge = 25, requirement = "bachelor", category = "government", difficulty = 4, minStats = { Smarts = 60, Health = 50 }, description = "Federal law enforcement" },
+	{ id = "cia_agent", name = "CIA Agent", company = "Central Intelligence Agency", emoji = "🕵️‍♂️", salary = 105000, minAge = 26, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 65 }, description = "Intelligence gathering" },
+	{ id = "diplomat", name = "Diplomat", company = "State Department", emoji = "🌍", salary = 125000, minAge = 30, requirement = "master", category = "government", difficulty = 5, description = "Represent the nation abroad" },
+	{ id = "senator", name = "Senator", company = "US Senate", emoji = "🏛️", salary = 174000, minAge = 35, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 70 }, description = "Federal elected official" },
+	{ id = "president", name = "President", company = "United States", emoji = "🇺🇸", salary = 400000, minAge = 35, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 80 }, description = "Leader of the nation" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- EDUCATION - Added difficulty & minStats (Smarts required!)
