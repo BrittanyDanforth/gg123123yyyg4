@@ -359,10 +359,20 @@ local Jobs = {
 	{ id = "lifeguard", name = "Lifeguard", company = "City Pool", emoji = "🏊", salary = 28000, minAge = 16, requirement = nil, category = "entry", difficulty = 2, minStats = { Health = 50 } },
 	{ id = "camp_counselor", name = "Camp Counselor", company = "Summer Camp", emoji = "🏕️", salary = 22000, minAge = 16, requirement = nil, category = "entry", difficulty = 1 },
 	{ id = "newspaper_delivery", name = "Newspaper Delivery", company = "Daily News", emoji = "📰", salary = 15000, minAge = 12, requirement = nil, category = "entry", difficulty = 1 },
+	-- CRITICAL FIX: Added missing entry jobs from LifeBackend.lua
+	{ id = "entry_career", name = "Associate", company = "Local Company", emoji = "💼", salary = 35000, minAge = 18, requirement = nil, category = "entry", difficulty = 1 },
+	{ id = "retail_worker", name = "Retail Associate", company = "RetailMart", emoji = "🛒", salary = 26000, minAge = 16, requirement = nil, category = "entry", difficulty = 1 },
+	{ id = "shift_supervisor", name = "Shift Supervisor", company = "RetailMart", emoji = "👔", salary = 38000, minAge = 20, requirement = "high_school", category = "entry", difficulty = 3 },
+	{ id = "store_manager", name = "Store Manager", company = "RetailMart", emoji = "🏪", salary = 55000, minAge = 24, requirement = "high_school", category = "entry", difficulty = 4 },
+	{ id = "fast_food_worker", name = "Fast Food Team Member", company = "QuickBurger", emoji = "🍟", salary = 22000, minAge = 14, requirement = nil, category = "entry", difficulty = 1 },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- SERVICE INDUSTRY - Added difficulty
 	-- ════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Added missing service jobs from LifeBackend.lua
+	{ id = "server", name = "Server", company = "Family Restaurant", emoji = "🍽️", salary = 30000, minAge = 16, requirement = nil, category = "service", difficulty = 2 },
+	{ id = "shift_lead", name = "Shift Lead", company = "QuickBurger", emoji = "🎖️", salary = 35000, minAge = 18, requirement = "high_school", category = "service", difficulty = 3 },
+	{ id = "restaurant_manager", name = "Restaurant Manager", company = "Family Restaurant", emoji = "🍴", salary = 52000, minAge = 24, requirement = "high_school", category = "service", difficulty = 5 },
 	{ id = "waiter", name = "Waiter/Waitress", company = "The Grand Restaurant", emoji = "🍽️", salary = 32000, minAge = 16, requirement = nil, category = "service", difficulty = 2 },
 	{ id = "bartender", name = "Bartender", company = "The Tipsy Owl", emoji = "🍸", salary = 38000, minAge = 21, requirement = nil, category = "service", difficulty = 3 },
 	{ id = "barista", name = "Barista", company = "Bean Scene", emoji = "☕", salary = 28000, minAge = 16, requirement = nil, category = "service", difficulty = 2 },
@@ -407,6 +417,8 @@ local Jobs = {
 	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua for proper flag-based progression
 	{ id = "operations_director", name = "Operations Director", company = "Global Corp", emoji = "🎯", salary = 145000, minAge = 35, requirement = "master", category = "office", difficulty = 5, minStats = { Smarts = 65 } },
 	{ id = "coo", name = "Chief Operating Officer", company = "Fortune 500", emoji = "🏆", salary = 350000, minAge = 42, requirement = "master", category = "office", difficulty = 5, minStats = { Smarts = 75 } },
+	-- CRITICAL FIX: Added CEO job from LifeBackend.lua - was completely missing!
+	{ id = "ceo", name = "CEO", company = "Fortune 500", emoji = "👑", salary = 1500000, minAge = 45, requirement = "master", category = "office", difficulty = 5, minStats = { Smarts = 85 }, requiresExp = "C-level executive experience required" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- TECHNOLOGY - CRITICAL FIX #343: Requires coding/tech experience!
@@ -527,13 +539,16 @@ local Jobs = {
 	{ id = "police_chief", name = "Police Chief", company = "City Police Dept", emoji = "👮‍♂️", salary = 145000, minAge = 40, requirement = "bachelor", category = "government", difficulty = 5, description = "Lead the police department" },
 	{ id = "firefighter", name = "Firefighter", company = "Fire Department", emoji = "🚒", salary = 58000, minAge = 18, requirement = "high_school", category = "government", difficulty = 3, minStats = { Health = 60 }, description = "Requires physical fitness test" },
 	{ id = "fire_captain", name = "Fire Captain", company = "Fire Department", emoji = "🚒", salary = 95000, minAge = 32, requirement = "high_school", category = "government", difficulty = 4, minStats = { Health = 55 }, description = "Lead fire crews" },
-	{ id = "city_council", name = "City Council Member", company = "City Government", emoji = "🏛️", salary = 72000, minAge = 25, requirement = "bachelor", category = "government", difficulty = 4, description = "Local elected official" },
+	-- CRITICAL FIX: Synced difficulty (5 not 4) with LifeBackend.lua
+	{ id = "city_council", name = "City Council Member", company = "City Government", emoji = "🏛️", salary = 72000, minAge = 25, requirement = "bachelor", category = "government", difficulty = 5, description = "Local elected official" },
 	{ id = "mayor", name = "Mayor", company = "City Hall", emoji = "🏛️", salary = 185000, minAge = 35, requirement = "bachelor", category = "government", difficulty = 5, description = "Lead the city" },
 	{ id = "fbi_agent", name = "FBI Agent", company = "Federal Bureau of Investigation", emoji = "🕵️", salary = 95000, minAge = 25, requirement = "bachelor", category = "government", difficulty = 4, minStats = { Smarts = 60, Health = 50 }, description = "Federal law enforcement" },
 	{ id = "cia_agent", name = "CIA Agent", company = "Central Intelligence Agency", emoji = "🕵️‍♂️", salary = 105000, minAge = 26, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 65 }, description = "Intelligence gathering" },
 	{ id = "diplomat", name = "Diplomat", company = "State Department", emoji = "🌍", salary = 125000, minAge = 30, requirement = "master", category = "government", difficulty = 5, description = "Represent the nation abroad" },
-	{ id = "senator", name = "Senator", company = "US Senate", emoji = "🏛️", salary = 174000, minAge = 35, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 70 }, description = "Federal elected official" },
-	{ id = "president", name = "President", company = "United States", emoji = "🇺🇸", salary = 400000, minAge = 35, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 80 }, description = "Leader of the nation" },
+	-- CRITICAL FIX: Synced minStats.Smarts (60 not 70) with LifeBackend.lua
+	{ id = "senator", name = "Senator", company = "US Senate", emoji = "🏛️", salary = 174000, minAge = 35, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 60 }, description = "Federal elected official" },
+	-- CRITICAL FIX: Synced minStats.Smarts (70 not 80) with LifeBackend.lua
+	{ id = "president", name = "President", company = "United States", emoji = "🇺🇸", salary = 400000, minAge = 35, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 70 }, description = "Leader of the nation" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- EDUCATION - Added difficulty & minStats (Smarts required!)
@@ -568,10 +583,10 @@ local Jobs = {
 	{ id = "professional_athlete", name = "Professional Athlete", company = "Sports Team", emoji = "🏆", salary = 450000, minAge = 21, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 80 }, requiresExp = "Minor league experience required" },
 	{ id = "star_athlete", name = "Star Athlete", company = "Champion Team", emoji = "⭐", salary = 8000000, minAge = 24, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 85 }, requiresExp = "Professional athlete career required" },
 	{ id = "sports_coach", name = "Sports Coach", company = "High School", emoji = "📋", salary = 55000, minAge = 25, requirement = "bachelor", category = "sports", difficulty = 4, requiresExp = "Athletic background required" },
-	-- CRITICAL FIX: Match head_coach salary AND difficulty with LifeBackend ($1.5M, difficulty 5)
-	{ id = "head_coach", name = "Head Coach", company = "Pro Team", emoji = "📋", salary = 1500000, minAge = 40, requirement = "bachelor", category = "sports", difficulty = 5, requiresExp = "Coaching experience required" },
-	-- CRITICAL FIX: Add senior/lead positions that were missing
-	{ id = "senior_coach", name = "Senior Coach", company = "Pro Team", emoji = "📋", salary = 85000, minAge = 30, requirement = "bachelor", category = "sports", difficulty = 5, requiresExp = "Coaching experience required" },
+	-- CRITICAL FIX: Synced head_coach with LifeBackend.lua - added minStats
+	{ id = "head_coach", name = "Head Coach", company = "Pro Team", emoji = "📋", salary = 1500000, minAge = 40, requirement = "bachelor", category = "sports", difficulty = 5, minStats = { Smarts = 65 }, requiresExp = "Senior coaching experience required" },
+	-- CRITICAL FIX: Synced senior_coach with LifeBackend.lua - added minStats
+	{ id = "senior_coach", name = "Senior Coach", company = "Sports Organization", emoji = "📋", salary = 85000, minAge = 30, requirement = "bachelor", category = "sports", difficulty = 5, minStats = { Smarts = 55 }, requiresExp = "Coaching experience required" },
 	
 	-- ════════════════════════════════════════════════════════════════
 	-- NBA BASKETBALL CAREER PATH
@@ -620,11 +635,14 @@ local Jobs = {
 	-- ════════════════════════════════════════════════════════════════
 	-- CRIMINAL CAREERS (Illegal - High Risk/Reward) - Added difficulty
 	-- ════════════════════════════════════════════════════════════════
-	{ id = "illegal_dealer_street", name = "Street Hustler", company = "The Streets", emoji = "💰", salary = 45000, minAge = 16, requirement = nil, category = "criminal", illegal = true, difficulty = 3 },
-	{ id = "illegal_dealer", name = "Illegal Dealer", company = "The Organization", emoji = "💰", salary = 120000, minAge = 20, requirement = nil, category = "criminal", illegal = true, difficulty = 5 },
+	-- CRITICAL FIX: Synced salary with LifeBackend.lua ($35K not $45K)
+	{ id = "illegal_dealer_street", name = "Street Hustler", company = "The Streets", emoji = "💰", salary = 35000, minAge = 16, requirement = nil, category = "criminal", illegal = true, difficulty = 3 },
+	-- CRITICAL FIX: Synced salary with LifeBackend.lua ($100K not $120K)
+	{ id = "illegal_dealer", name = "Illegal Dealer", company = "The Organization", emoji = "💰", salary = 100000, minAge = 20, requirement = nil, category = "criminal", illegal = true, difficulty = 5 },
 	-- CRITICAL FIX: Synced enforcer difficulty AND salary with LifeBackend.lua (difficulty=5, salary=$180K)
 	{ id = "enforcer", name = "Enforcer", company = "Unknown", emoji = "💪", salary = 180000, minAge = 25, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Health = 60 } },
-	{ id = "crew_member", name = "Crew Member", company = "The Crew", emoji = "🤝", salary = 55000, minAge = 16, requirement = nil, category = "criminal", illegal = true, difficulty = 3 },
+	-- CRITICAL FIX: Synced salary ($50K not $55K), minAge (18 not 16), difficulty (4 not 3) with LifeBackend.lua
+	{ id = "crew_member", name = "Crew Member", company = "The Crew", emoji = "🤝", salary = 50000, minAge = 18, requirement = nil, category = "criminal", illegal = true, difficulty = 4 },
 	-- CRITICAL FIX: Synced crew_leader salary ($140K not $150K) and difficulty with LifeBackend.lua
 	{ id = "crew_leader", name = "Crew Leader", company = "The Crew", emoji = "🔥", salary = 140000, minAge = 22, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 50 } },
 	-- CRITICAL FIX: Synced crime_boss difficulty with LifeBackend.lua (reduced from 9 to 5 for OR flag logic)
@@ -636,7 +654,8 @@ local Jobs = {
 	-- HACKER / CYBER CAREERS - CRITICAL FIX: IDs must match server JobCatalog!
 	-- ════════════════════════════════════════════════════════════════
 	-- Entry level hacking (shared path)
-	{ id = "script_kiddie", name = "Script Kiddie", company = "The Internet", emoji = "👶💻", salary = 0, minAge = 14, requirement = nil, category = "hacker", difficulty = 1, minStats = { Smarts = 55 } },
+	-- CRITICAL FIX: Synced salary ($1500 not $0), minStats (Smarts=45 not 55) with LifeBackend.lua
+	{ id = "script_kiddie", name = "Script Kiddie", company = "The Internet", emoji = "👶💻", salary = 1500, minAge = 14, requirement = nil, category = "hacker", difficulty = 1, minStats = { Smarts = 45 } },
 	{ id = "freelance_hacker", name = "Freelance Hacker", company = "Dark Web", emoji = "🖥️", salary = 60000, minAge = 18, requirement = nil, category = "hacker", difficulty = 3, minStats = { Smarts = 65 } },
 	-- White Hat Path (in tech category on server)
 	{ id = "pen_tester", name = "Penetration Tester", company = "SecureIT Solutions", emoji = "🔓", salary = 95000, minAge = 20, requirement = "high_school", category = "tech", difficulty = 5, minStats = { Smarts = 70 } },
@@ -647,7 +666,8 @@ local Jobs = {
 	-- CRITICAL FIX: Synced hacker difficulty values with LifeBackend.lua (all to 5 for OR flag logic)
 	{ id = "black_hat_hacker", name = "Black Hat Hacker", company = "Underground", emoji = "🎭", salary = 200000, minAge = 22, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 75 }, requiresExp = "Coding experience required" },
 	{ id = "elite_hacker", name = "Elite Hacker", company = "Anonymous Collective", emoji = "👤", salary = 500000, minAge = 26, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 85 }, requiresExp = "Hacking experience required" },
-	{ id = "cyber_crime_boss", name = "Cyber Crime Boss", company = "The Syndicate", emoji = "💀", salary = 2000000, minAge = 32, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 90 }, requiresExp = "Elite hacker reputation required" },
+	-- CRITICAL FIX: Synced minStats.Smarts (80 not 90) with LifeBackend.lua - was too hard!
+	{ id = "cyber_crime_boss", name = "Cyber Crime Boss", company = "The Syndicate", emoji = "💀", salary = 2000000, minAge = 32, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 80 }, requiresExp = "Elite hacker reputation required" },
 	-- CRITICAL FIX: Synced ransomware_kingpin difficulty=5, minStats.Smarts=85 with LifeBackend.lua
 	{ id = "ransomware_kingpin", name = "Cyber Crime Boss", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 85 }, requiresExp = "Cyber crime history required" },
 
