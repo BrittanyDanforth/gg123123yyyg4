@@ -6356,8 +6356,8 @@ local JobCatalogList = {
 		grantsFlags = { "fitness_experience", "trainer" },
 		description = "Must be in excellent physical shape" },
 	{ id = "minor_league", name = "Minor League Player", company = "Farm Team", emoji = "⚾", salary = 45000, minAge = 18, requirement = nil, category = "sports",
-		minStats = { Health = 70 }, difficulty = 6, 
-		requiresFlags = { "athlete", "school_sports", "plays_soccer", "plays_basketball", "varsity_athlete", "team_player", "camp_athlete", "passionate_athlete", "athletic_talent", "sports_interest", "athletic_kid", "sporty_kid", "on_sports_team", "school_athlete" }, -- CRITICAL FIX: Accept childhood athletic flags
+		minStats = { Health = 70 }, difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 so requiresFlags uses OR logic (need ANY, not ALL)
+		requiresFlags = { "athlete", "school_sports", "plays_soccer", "plays_basketball", "varsity_athlete", "team_player", "camp_athlete", "passionate_athlete", "athletic_talent", "sports_interest", "athletic_kid", "sporty_kid", "on_sports_team", "school_athlete" }, -- OR logic - any works
 		grantsFlags = { "minor_league_player", "pro_sports_experience", "professional_athlete_training" },
 		description = "Requires sports background - must have athletic experience from youth" },
 	{ id = "professional_athlete", name = "Professional Athlete", company = "Sports Team", emoji = "🏆", salary = 450000, minAge = 21, requirement = nil, category = "sports",
@@ -6393,11 +6393,11 @@ local JobCatalogList = {
 	-- Player must have proper basketball background and be drafted to access these
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "nba_g_league", name = "G-League Player", company = "NBA G-League", emoji = "🏀", salary = 45000, minAge = 19, maxAge = 28, requirement = nil, category = "sports",
-		minStats = { Health = 75 }, difficulty = 8,
-		-- CRITICAL FIX: Accept all basketball-related flags from NBA events AND childhood athletic flags
+		minStats = { Health = 75 }, difficulty = 5, -- CRITICAL FIX: Reduced from 8 to 5 so requiresFlags uses OR logic (need ANY, not ALL)
+		-- CRITICAL FIX: Accept all basketball-related flags from NBA events AND childhood athletic flags (OR logic - any works)
 		requiresFlags = { "college_basketball", "basketball_prodigy", "march_madness_star", "nba_dream_setback", "basketball_talent", "camp_standout", "varsity_athlete", "plays_basketball", "aau_player", "passionate_athlete", "athletic_talent", "sports_interest", "athletic_kid", "sporty_kid", "on_sports_team" },
 		grantsFlags = { "nba_g_league_player", "pro_basketball" },
-		description = "Development league - requires strong basketball background" },
+		description = "Development league - requires basketball background" },
 	{ id = "nba_player", name = "NBA Player", company = "NBA Team", emoji = "🏀", salary = 925000, minAge = 19, maxAge = 38, requirement = nil, category = "sports",
 		minStats = { Health = 80 }, difficulty = 10,
 		-- Must have nba_player flag from draft events OR g-league
@@ -6426,12 +6426,12 @@ local JobCatalogList = {
 	-- Player must have proper football background and be drafted to access these
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "nfl_practice_squad", name = "NFL Practice Squad", company = "NFL Team", emoji = "🏈", salary = 200000, minAge = 21, maxAge = 28, requirement = nil, category = "sports",
-		minStats = { Health = 80 }, difficulty = 9,
+		minStats = { Health = 80 }, difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 so requiresFlags uses OR logic (need ANY, not ALL)
 		-- CRITICAL FIX: Accept all football-related flags from NFL events! (OR logic - any works)
 		-- Added plays_football and varsity_athlete for better compatibility with events
 		requiresFlags = { "college_football", "football_star", "bowl_game_mvp", "nfl_dream_crushed", "football_talent", "camp_standout", "varsity_football", "plays_football", "varsity_athlete" },
 		grantsFlags = { "nfl_practice_squad_player", "pro_football" },
-		description = "Practice squad - requires strong football background" },
+		description = "Practice squad - requires football background" },
 	{ id = "nfl_player", name = "NFL Player", company = "NFL Team", emoji = "🏈", salary = 750000, minAge = 21, maxAge = 36, requirement = nil, category = "sports",
 		minStats = { Health = 85 }, difficulty = 10,
 		-- Must have nfl_player flag from draft events OR practice squad
@@ -8070,6 +8070,147 @@ local ActivityCatalog = {
 		requiresFlag = "is_royalty",
 		requiresAge = 18,
 		royaltyEffect = { popularity = 10 },
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: ROYAL SOCIAL ACTIVITIES (Was causing "Activity failed" errors!)
+	-- These activities are called from the Social tab for royalty in ActivitiesScreen
+	-- Users reported: "No Royal social action can be used (gives activity failed message)"
+	-- ═══════════════════════════════════════════════════════════════════════════
+	royal_look_for_love = {
+		stats = { Happiness = 8 },
+		feed = "attended royal matchmaking events to find eligible nobility 👑💕",
+		cost = 5000,
+		requiresFlag = "is_royalty",
+		requiresAge = 16,
+		requiresSingle = true,
+		isRomanceSearch = true, -- Special handler will create partner if lucky
+		royaltyEffect = { popularity = 3 },
+	},
+	royal_gala_date = {
+		stats = { Happiness = 15 },
+		feed = "enjoyed a private gala date with your royal partner 👑💃",
+		cost = 25000,
+		requiresFlag = "is_royalty",
+		requiresAge = 18,
+		requiresPartner = true,
+		relationshipBoostPartner = 15,
+		royaltyEffect = { popularity = 5 },
+	},
+	royal_dinner = {
+		stats = { Happiness = 12, Looks = 3 },
+		feed = "dined at a Michelin star restaurant with your partner 👑🍷",
+		cost = 10000,
+		requiresFlag = "is_royalty",
+		requiresAge = 18,
+		requiresPartner = true,
+		relationshipBoostPartner = 12,
+		royaltyEffect = { popularity = 3 },
+	},
+	royal_spend_time = {
+		stats = { Happiness = 10 },
+		feed = "spent a luxurious day on the royal yacht together 👑⛵",
+		cost = 5000,
+		requiresFlag = "is_royalty",
+		requiresAge = 16,
+		requiresPartner = true,
+		relationshipBoostPartner = 10,
+		royaltyEffect = { popularity = 2 },
+	},
+	royal_gift_jewelry = {
+		stats = { Happiness = 5 },
+		feed = "gave your partner designer jewelry 👑💎",
+		cost = 50000,
+		requiresFlag = "is_royalty",
+		requiresAge = 16,
+		requiresPartner = true,
+		relationshipBoostPartner = 15,
+	},
+	royal_gift_car = {
+		stats = { Happiness = 10 },
+		feed = "gifted your partner a luxury car 👑🚗",
+		cost = 250000,
+		requiresFlag = "is_royalty",
+		requiresAge = 18,
+		requiresPartner = true,
+		relationshipBoostPartner = 20,
+		royaltyEffect = { popularity = 5 },
+	},
+	royal_propose = {
+		stats = { Happiness = 20 },
+		feed = "proposed in royal style! The kingdom celebrates! 👑💍",
+		cost = 100000,
+		requiresFlag = "is_royalty",
+		requiresAge = 18,
+		requiresPartner = true,
+		blockedByFlag = "engaged",
+		blockedByFlag2 = "married",
+		isProposal = true,
+		royaltyEffect = { popularity = 15 },
+		cooldownYears = 1,
+		showResult = true,
+	},
+	royal_plan_wedding = {
+		stats = { Happiness = 25 },
+		feed = "planned a magnificent royal wedding! 👑💒",
+		cost = 5000000,
+		requiresFlag = "is_royalty",
+		requiresAge = 18,
+		requiresFlag2 = "engaged",
+		blockedByFlag = "married",
+		isWedding = true,
+		setFlags = { married = true },
+		royaltyEffect = { popularity = 25 },
+	},
+	royal_polo_friends = {
+		stats = { Happiness = 10, Health = 2 },
+		feed = "played polo with noble friends 👑🏇",
+		cost = 15000,
+		requiresFlag = "is_royalty",
+		requiresAge = 12,
+		royaltyEffect = { popularity = 3 },
+		relationshipBoostFriend = 8,
+	},
+	royal_ski_trip = {
+		stats = { Happiness = 15, Health = 5 },
+		feed = "went on a private ski resort trip with friends 👑⛷️",
+		cost = 100000,
+		requiresFlag = "is_royalty",
+		requiresAge = 16,
+		royaltyEffect = { popularity = 5 },
+		relationshipBoostFriend = 10,
+	},
+	royal_private_island = {
+		stats = { Happiness = 20, Health = 8 },
+		feed = "escaped to a private island getaway 👑🏝️",
+		cost = 500000,
+		requiresFlag = "is_royalty",
+		requiresAge = 18,
+		royaltyEffect = { popularity = 8 },
+	},
+	royal_ball = {
+		stats = { Happiness = 12 },
+		feed = "hosted a magnificent royal ball 👑🎭",
+		cost = 250000,
+		requiresFlag = "is_royalty",
+		requiresAge = 18,
+		royaltyEffect = { popularity = 12 },
+	},
+	royal_charity_gala = {
+		stats = { Happiness = 8 },
+		feed = "hosted a charity gala for a worthy cause 👑❤️",
+		cost = 500000,
+		requiresFlag = "is_royalty",
+		requiresAge = 16,
+		royaltyEffect = { popularity = 15 },
+	},
+	royal_vip_club = {
+		stats = { Happiness = 8 },
+		feed = "visited an exclusive VIP members club 👑🥂",
+		cost = 10000,
+		requiresFlag = "is_royalty",
+		requiresAge = 21,
+		royaltyEffect = { popularity = 2 },
 	},
 	
 	-- ═══════════════════════════════════════════════════════════════════════════
@@ -19837,6 +19978,29 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				helpfulMessage = "This activity requires you to be in the mob."
 			elseif activity.requiresFlag == "dating_royalty" then
 				helpfulMessage = "You need to be dating a royal first!"
+			end
+			return { success = false, message = helpfulMessage }
+		end
+	end
+	
+	-- CRITICAL FIX: Support requiresFlag2 for activities needing multiple requirements
+	-- Example: Royal wedding requires both is_royalty AND engaged
+	if activity.requiresFlag2 then
+		local hasRequiredFlag2 = state.Flags[activity.requiresFlag2]
+		
+		-- Handle special flag aliases for requiresFlag2
+		if not hasRequiredFlag2 then
+			if activity.requiresFlag2 == "engaged" then
+				hasRequiredFlag2 = state.Flags.engaged or state.Flags.is_engaged or state.Flags.getting_married
+			elseif activity.requiresFlag2 == "is_royalty" then
+				hasRequiredFlag2 = state.Flags.royal_birth or state.Flags.is_royal or (state.RoyalState and state.RoyalState.isRoyal)
+			end
+		end
+		
+		if not hasRequiredFlag2 then
+			local helpfulMessage = "You don't meet all the requirements for this."
+			if activity.requiresFlag2 == "engaged" then
+				helpfulMessage = "You must be engaged first! Propose to your partner."
 			end
 			return { success = false, message = helpfulMessage }
 		end
