@@ -13762,7 +13762,8 @@ function LifeBackend:tickCareer(state)
 						government = { "gov_police", "gov_fire", "gov_politics", "gov_federal" },
 						education = { "education_school", "education_university" },
 						science = { "science" },
-						sports = { "sports_player", "sports_coach" },
+						-- CRITICAL FIX: Added sports_nba and sports_nfl for NBA/NFL auto-promotion!
+						sports = { "sports_player", "sports_coach", "sports_nba", "sports_nfl" },
 						military = { "military_enlisted", "military_officer" },
 						esports = { "esports" },
 						racing = { "racing" },
@@ -24313,7 +24314,8 @@ function LifeBackend:handlePromotion(player)
 		government = { "gov_police", "gov_fire", "gov_politics", "gov_federal" },
 		education = { "education_school", "education_university" },
 		science = { "science" },
-		sports = { "sports_player", "sports_coach" },
+		-- CRITICAL FIX: Added sports_nba and sports_nfl for NBA/NFL auto-promotion!
+		sports = { "sports_player", "sports_coach", "sports_nba", "sports_nfl" },
 		military = { "military_enlisted", "military_officer" },
 		esports = { "esports" },
 		racing = { "racing" },
