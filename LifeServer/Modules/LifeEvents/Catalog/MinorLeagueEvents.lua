@@ -113,12 +113,13 @@ MinorLeagueEvents.events = {
 						state.Flags.minor_league_player = true
 						state.Flags.single_a_player = true
 						state.Flags.top_prospect = true
+						state.Flags.pro_baseball = true          -- CRITICAL: Match LifeBackend flag
 						state.Flags.baseball_career = true
 						state.Flags.employed = true
 						state.Flags.has_job = true
 						
 						state.CurrentJob = {
-							id = "minor_league_player",
+							id = "minor_league_baseball",  -- CRITICAL: Match LifeBackend job id
 							name = "Minor League Baseball Player (A)",
 							company = "MLB Organization",
 							salary = 15000,
@@ -138,15 +139,16 @@ MinorLeagueEvents.events = {
 						state.Flags.mlb_drafted = true
 						state.Flags.minor_league_player = true
 						state.Flags.single_a_player = true
+						state.Flags.pro_baseball = true          -- CRITICAL: Match LifeBackend flag
 						state.Flags.baseball_career = true
 						state.Flags.employed = true
 						state.Flags.has_job = true
 						
 						state.CurrentJob = {
-							id = "minor_league_player",
+							id = "minor_league_baseball",  -- CRITICAL: Match LifeBackend job id
 							name = "Minor League Baseball Player (A)",
 							company = "MLB Organization",
-							salary = 12000,
+							salary = 15000,
 							category = "sports",
 						}
 						
@@ -163,15 +165,16 @@ MinorLeagueEvents.events = {
 						state.Flags.mlb_drafted = true
 						state.Flags.minor_league_player = true
 						state.Flags.rookie_ball = true
+						state.Flags.pro_baseball = true          -- CRITICAL: Match LifeBackend flag
 						state.Flags.baseball_career = true
 						state.Flags.employed = true
 						state.Flags.has_job = true
 						
 						state.CurrentJob = {
-							id = "minor_league_player",
+							id = "minor_league_baseball",  -- CRITICAL: Match LifeBackend job id
 							name = "Minor League Baseball Player (Rookie)",
 							company = "MLB Organization",
-							salary = 10000,
+							salary = 15000,
 							category = "sports",
 						}
 						
@@ -228,16 +231,17 @@ MinorLeagueEvents.events = {
 					state.Money = (state.Money or 0) + signingBonus
 					state.Flags.minor_league_player = true
 					state.Flags.rookie_ball = true
+					state.Flags.pro_baseball = true          -- CRITICAL: Match LifeBackend flag
 					state.Flags.baseball_career = true
 					state.Flags.undrafted_fa = true
 					state.Flags.employed = true
 					state.Flags.has_job = true
 					
 					state.CurrentJob = {
-						id = "minor_league_player",
+						id = "minor_league_baseball",  -- CRITICAL: Match LifeBackend job id
 						name = "Minor League Baseball Player (Rookie)",
 						company = "MLB Organization",
-						salary = 9000,
+						salary = 15000,
 						category = "sports",
 					}
 					
@@ -349,7 +353,7 @@ MinorLeagueEvents.events = {
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					local currentLevel = getMinorLeagueLevel(state)
-					local newLevel, newSalary, newJobName
+					local newLevel, newSalary, newJobName, newJobId
 					
 					if currentLevel == "Rookie" or currentLevel == "A" then
 						state.Flags.rookie_ball = nil
@@ -358,22 +362,25 @@ MinorLeagueEvents.events = {
 						newLevel = "Double-A"
 						newSalary = 18000
 						newJobName = "Minor League Baseball Player (AA)"
+						newJobId = "minor_league_baseball"  -- Still minor league job
 					elseif currentLevel == "AA" then
 						state.Flags.aa_player = nil
 						state.Flags.aaa_player = true
 						newLevel = "Triple-A"
 						newSalary = 25000
 						newJobName = "Minor League Baseball Player (AAA)"
+						newJobId = "aaa_player"  -- CRITICAL: Use aaa_player to match LifeBackend
 						state.Flags.mlb_prospect = true
 						state.Flags.one_step_away = true
 					else
 						newLevel = "Higher level"
 						newSalary = 20000
 						newJobName = "Minor League Baseball Player"
+						newJobId = "minor_league_baseball"
 					end
 					
 					state.CurrentJob = {
-						id = "minor_league_player",
+						id = newJobId,  -- CRITICAL: Use proper job id for promotion chain
 						name = newJobName,
 						company = "MLB Organization",
 						salary = newSalary,

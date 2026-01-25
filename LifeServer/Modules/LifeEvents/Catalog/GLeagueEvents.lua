@@ -34,9 +34,10 @@ local function formatMoney(amount)
 end
 
 -- Check if player is in G-League
+-- CRITICAL FIX: Must match LifeBackend's nba_g_league_player flag!
 local function isGLeaguePlayer(state)
 	if not state.Flags then return false end
-	return state.Flags.g_league_player or state.Flags.g_league_signed
+	return state.Flags.nba_g_league_player or state.Flags.g_league_player or state.Flags.g_league_signed
 end
 
 -- Check if player has basketball background
@@ -100,16 +101,18 @@ GLeagueEvents.events = {
 					
 					if roll + bonus >= 70 then
 						state.Flags.g_league_player = true
+						state.Flags.nba_g_league_player = true  -- CRITICAL: Match LifeBackend flag
 						state.Flags.g_league_signed = true
+						state.Flags.pro_basketball = true       -- CRITICAL: Required for NBA promotion
 						state.Flags.basketball_career = true
 						state.Flags.employed = true
 						state.Flags.has_job = true
 						
 						state.CurrentJob = {
-							id = "g_league_player",
+							id = "nba_g_league",  -- CRITICAL: Match LifeBackend job id
 							name = "G-League Player",
 							company = "NBA G-League",
-							salary = 40000,
+							salary = 45000,       -- Match LifeBackend salary
 							category = "sports",
 						}
 						
@@ -173,17 +176,19 @@ GLeagueEvents.events = {
 					if roll + bonus >= 55 then
 						local round = RANDOM:NextInteger(1, 3)
 						state.Flags.g_league_player = true
+						state.Flags.nba_g_league_player = true  -- CRITICAL: Match LifeBackend flag
 						state.Flags.g_league_signed = true
 						state.Flags.g_league_drafted = true
+						state.Flags.pro_basketball = true       -- CRITICAL: Required for NBA promotion
 						state.Flags.basketball_career = true
 						state.Flags.employed = true
 						state.Flags.has_job = true
 						
 						state.CurrentJob = {
-							id = "g_league_player",
+							id = "nba_g_league",  -- CRITICAL: Match LifeBackend job id
 							name = "G-League Player",
 							company = "NBA G-League",
-							salary = 40000,
+							salary = 45000,       -- Match LifeBackend salary
 							category = "sports",
 						}
 						
@@ -254,16 +259,18 @@ GLeagueEvents.events = {
 					elseif roll + bonus >= 50 then
 						-- Sent to G-League affiliate
 						state.Flags.g_league_player = true
+						state.Flags.nba_g_league_player = true  -- CRITICAL: Match LifeBackend flag
 						state.Flags.g_league_signed = true
 						state.Flags.nba_affiliate = true
+						state.Flags.pro_basketball = true       -- CRITICAL: Required for NBA promotion
 						state.Flags.employed = true
 						state.Flags.has_job = true
 						
 						state.CurrentJob = {
-							id = "g_league_player",
+							id = "nba_g_league",  -- CRITICAL: Match LifeBackend job id
 							name = "G-League Player (NBA Affiliate)",
 							company = "NBA G-League",
-							salary = 50000,
+							salary = 45000,       -- Match LifeBackend salary
 							category = "sports",
 						}
 						

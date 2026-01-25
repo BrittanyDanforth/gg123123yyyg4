@@ -1008,8 +1008,77 @@ CollegeSportsEvents.events = {
 					-- Clear college status
 					state.Flags.college_basketball = nil
 					state.Flags.college_athlete = nil
-					state:ModifyStat("Happiness", 10)
-					state:AddFeed("🏀 You've declared for the NBA Draft! Pro career begins! Dream chasing time!")
+					
+					-- CRITICAL FIX: Actually process the draft with outcome!
+					local roll = RANDOM:NextInteger(1, 100)
+					local bonus = 0
+					if state.Flags.march_madness_star then bonus = bonus + 35 end
+					if state.Flags.college_poy then bonus = bonus + 30 end
+					if state.Flags.lottery_prospect then bonus = bonus + 25 end
+					if state.Flags.tournament_mvp then bonus = bonus + 20 end
+					if state.Flags.all_american then bonus = bonus + 15 end
+					if state.Flags.basketball_prodigy then bonus = bonus + 20 end
+					
+					if roll + bonus >= 40 then
+						-- DRAFTED!
+						local pickNum
+						local salary
+						if roll + bonus >= 85 then
+							-- Lottery pick
+							pickNum = RANDOM:NextInteger(1, 14)
+							salary = RANDOM:NextInteger(5000000, 12000000)
+							state.Flags.nba_lottery_pick = true
+						elseif roll + bonus >= 65 then
+							-- First round
+							pickNum = RANDOM:NextInteger(15, 30)
+							salary = RANDOM:NextInteger(2000000, 5000000)
+							state.Flags.nba_first_round = true
+						else
+							-- Second round
+							pickNum = RANDOM:NextInteger(31, 60)
+							salary = RANDOM:NextInteger(500000, 2000000)
+							state.Flags.nba_second_round = true
+						end
+						
+						state.Flags.nba_drafted = true  -- CRITICAL: Set this for job access
+						state.Flags.nba_player = true
+						state.Flags.pro_basketball = true
+						state.Flags.nba_draft_pick = pickNum
+						state.Flags.employed = true
+						state.Flags.has_job = true
+						
+						state.CurrentJob = {
+							id = "nba_player",
+							name = "NBA Player",
+							company = "NBA Team",
+							salary = salary,
+							category = "sports",
+						}
+						
+						state.Fame = math.min(100, (state.Fame or 0) + 40)
+						state:ModifyStat("Happiness", 35)
+						state:AddFeed(string.format("🏀 DRAFTED #%d! You're an NBA PLAYER! %s salary! DREAM ACHIEVED!", pickNum, formatMoney(salary)))
+					else
+						-- Undrafted - sent to G-League
+						state.Flags.nba_dream_setback = true
+						state.Flags.nba_g_league_player = true
+						state.Flags.g_league_player = true
+						state.Flags.pro_basketball = true
+						state.Flags.employed = true
+						state.Flags.has_job = true
+						
+						state.CurrentJob = {
+							id = "nba_g_league",
+							name = "G-League Player",
+							company = "NBA G-League",
+							salary = 45000,
+							category = "sports",
+						}
+						
+						state.Fame = math.min(100, (state.Fame or 0) + 10)
+						state:ModifyStat("Happiness", 10)
+						state:AddFeed("🏀 Went UNDRAFTED but signed with a G-LEAGUE team! NBA dream still alive!")
+					end
 				end,
 			},
 			{
@@ -1067,8 +1136,85 @@ CollegeSportsEvents.events = {
 					-- Clear college status
 					state.Flags.college_football = nil
 					state.Flags.college_athlete = nil
-					state:ModifyStat("Happiness", 10)
-					state:AddFeed("🏈 You've declared for the NFL Draft! Pro football dreams are real!")
+					
+					-- CRITICAL FIX: Actually process the draft with outcome!
+					local roll = RANDOM:NextInteger(1, 100)
+					local bonus = 0
+					if state.Flags.heisman_winner then bonus = bonus + 40 end
+					if state.Flags.heisman_finalist then bonus = bonus + 25 end
+					if state.Flags.college_national_champion then bonus = bonus + 30 end
+					if state.Flags.championship_mvp then bonus = bonus + 25 end
+					if state.Flags.bowl_game_mvp then bonus = bonus + 20 end
+					if state.Flags.star_college_player then bonus = bonus + 15 end
+					if state.Flags.first_round_prospect then bonus = bonus + 25 end
+					
+					if roll + bonus >= 35 then
+						-- DRAFTED!
+						local pickNum, roundNum
+						local salary
+						if roll + bonus >= 85 then
+							-- Top 10 pick
+							pickNum = RANDOM:NextInteger(1, 10)
+							roundNum = 1
+							salary = RANDOM:NextInteger(15000000, 35000000)
+							state.Flags.nfl_top_pick = true
+						elseif roll + bonus >= 65 then
+							-- First round
+							pickNum = RANDOM:NextInteger(11, 32)
+							roundNum = 1
+							salary = RANDOM:NextInteger(5000000, 15000000)
+							state.Flags.nfl_first_round = true
+						elseif roll + bonus >= 45 then
+							-- Rounds 2-4
+							pickNum = RANDOM:NextInteger(33, 140)
+							roundNum = math.ceil((pickNum - 32) / 32) + 1
+							salary = RANDOM:NextInteger(1000000, 5000000)
+						else
+							-- Late rounds
+							pickNum = RANDOM:NextInteger(141, 260)
+							roundNum = math.ceil((pickNum - 32) / 32) + 1
+							salary = RANDOM:NextInteger(500000, 1000000)
+							state.Flags.nfl_late_round = true
+						end
+						
+						state.Flags.nfl_drafted = true  -- CRITICAL: Set this for job access
+						state.Flags.nfl_player = true
+						state.Flags.pro_football = true
+						state.Flags.nfl_draft_pick = pickNum
+						state.Flags.employed = true
+						state.Flags.has_job = true
+						
+						state.CurrentJob = {
+							id = "nfl_player",
+							name = "NFL Player",
+							company = "NFL Team",
+							salary = salary,
+							category = "sports",
+						}
+						
+						state.Fame = math.min(100, (state.Fame or 0) + 45)
+						state:ModifyStat("Happiness", 40)
+						state:AddFeed(string.format("🏈 DRAFTED Round %d Pick #%d! You're an NFL PLAYER! %s salary! DREAM ACHIEVED!", roundNum, pickNum, formatMoney(salary)))
+					else
+						-- Undrafted - signed to practice squad
+						state.Flags.nfl_undrafted = true
+						state.Flags.nfl_practice_squad_player = true
+						state.Flags.pro_football = true
+						state.Flags.employed = true
+						state.Flags.has_job = true
+						
+						state.CurrentJob = {
+							id = "nfl_practice_squad",
+							name = "NFL Practice Squad",
+							company = "NFL Team",
+							salary = 200000,
+							category = "sports",
+						}
+						
+						state.Fame = math.min(100, (state.Fame or 0) + 8)
+						state:ModifyStat("Happiness", 8)
+						state:AddFeed("🏈 Went UNDRAFTED but signed to a PRACTICE SQUAD! NFL dream still alive!")
+					end
 				end,
 			},
 			{

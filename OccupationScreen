@@ -6583,8 +6583,12 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 		playerHighestRank = math.max(playerHighestRank, 2)
 		if edu.id == "trade" then alreadyHasDegree = true end
 	end
+	-- CRITICAL FIX: Bootcamp is a SKILL UPGRADE, not a degree in the education hierarchy!
+	-- Players with bachelor's, master's, PhD should STILL be able to do a coding bootcamp
+	-- to learn new skills. Only block if they already completed bootcamp.
 	if flags.bootcamp_graduate then
-		playerHighestRank = math.max(playerHighestRank, 2)
+		-- Don't add to playerHighestRank - bootcamp doesn't block other education
+		-- Only block bootcamp itself if already completed
 		if edu.id == "bootcamp" then alreadyHasDegree = true end
 	end
 	
