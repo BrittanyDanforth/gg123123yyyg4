@@ -258,7 +258,8 @@ NFLCareerEvents.events = {
 	-- YOUTH/HIGH SCHOOL FOOTBALL EVENTS
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
-		id = "youth_football_league",
+		-- CRITICAL FIX #DUPE-2: Renamed from "youth_football_league" to avoid duplicate ID with YouthAthleticsEvents
+		id = "nfl_path_youth_football",
 		title = "🏈 Youth Football Signup",
 		emoji = "🏈",
 		text = "The local youth football league is accepting players! It's a great way to learn the game and make friends.",

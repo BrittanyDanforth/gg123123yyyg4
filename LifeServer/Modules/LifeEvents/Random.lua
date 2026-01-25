@@ -1118,6 +1118,8 @@ Random.events = {
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		category = "injury",
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-8: Cannot have workplace accident while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 
 		choices = {
 			{ 

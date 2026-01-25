@@ -500,7 +500,8 @@ NBACareerEvents.events = {
 	},
 	
 	{
-		id = "march_madness_tournament",
+		-- CRITICAL FIX #DUPE-1: Renamed from "march_madness_tournament" to avoid duplicate ID with CollegeSportsEvents
+		id = "nba_path_march_madness",
 		title = "🏀 MARCH MADNESS!",
 		emoji = "🏀",
 		text = "It's the NCAA Tournament - MARCH MADNESS! Your college team made it! This is where legends are made and NBA scouts watch EVERY game!",
