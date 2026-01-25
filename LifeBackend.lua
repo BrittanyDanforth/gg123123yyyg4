@@ -6329,7 +6329,9 @@ local JobCatalogList = {
 		minStats = { Health = 55 }, difficulty = 4, requiresFlags = { "firefighter_experience", "first_responder" }, grantsFlags = { "fire_leadership" },
 		description = "Requires firefighter experience" },
 	{ id = "city_council", name = "City Council Member", company = "City Government", emoji = "🏛️", salary = 72000, minAge = 25, requirement = "bachelor", category = "government",
-		difficulty = 5, grantsFlags = { "political_experience", "elected_official", "local_politics" },
+		difficulty = 5, 
+		-- DEEP FIX: Added public_service to grantsFlags so mayor chain works
+		grantsFlags = { "political_experience", "elected_official", "local_politics", "public_service" },
 		description = "Elected local government position" },
 	{ id = "mayor", name = "Mayor", company = "City Hall", emoji = "🏛️", salary = 185000, minAge = 35, requirement = "bachelor", category = "government",
 		difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
@@ -6631,15 +6633,18 @@ local JobCatalogList = {
 	-- Entry points (shared) - These give experience flags for higher-tier jobs
 	-- CRITICAL FIX: Script kiddie is now more accessible with early-life tech flags!
 	{ id = "script_kiddie", name = "Script Kiddie", company = "The Internet", emoji = "👶💻", salary = 1500, minAge = 14, requirement = nil, category = "hacker",
-		minStats = { Smarts = 45 }, -- CRITICAL FIX: Lowered from 55 for accessibility
-		-- CRITICAL FIX: Accept early-life tech discovery flags from childhood/teen events!
-		requiresFlags = { "tech_savvy", "coder", "hacker_interest", "computer_interest", "gamer", "coding_prodigy", "passionate_coder", "coding_interest", "tech_talent", "future_developer", "passionate_gamer", "gaming_interest" },
-		grantsFlags = { "coder", "tech_experience", "script_kiddie" }, description = "Learning to hack with pre-made tools - small side gigs" },
+		minStats = { Smarts = 45 },
+		-- DEEP FIX: Removed hacker_interest, computer_interest (never granted)
+		-- Added: hacker_discovered (HackerEvents), found_tech_passion (SpecialMoments)
+		requiresFlags = { "tech_savvy", "coder", "gamer", "coding_prodigy", "passionate_coder", "coding_interest", "tech_talent", "future_developer", "passionate_gamer", "gaming_interest", "hacker_discovered", "found_tech_passion", "gamer_kid" },
+		grantsFlags = { "coder", "tech_experience", "script_kiddie", "hacker_interest" }, 
+		description = "Learning to hack with pre-made tools - small side gigs" },
 	{ id = "freelance_hacker", name = "Freelance Hacker", company = "Dark Web", emoji = "🖥️", salary = 60000, minAge = 18, requirement = nil, category = "hacker",
-		minStats = { Smarts = 60 }, -- CRITICAL FIX: Lowered from 65
-		-- CRITICAL FIX: Accept early-life flags OR script kiddie experience (OR logic!)
-		requiresFlags = { "coder", "tech_experience", "script_kiddie", "hacker_interest", "coding_prodigy" }, 
-		grantsFlags = { "hacker_experience" }, description = "Taking small hacking jobs online" },
+		minStats = { Smarts = 60 },
+		-- DEEP FIX: script_kiddie grants hacker_interest now, so this chain works
+		requiresFlags = { "coder", "tech_experience", "script_kiddie", "hacker_interest", "coding_prodigy", "hacker_discovered" }, 
+		grantsFlags = { "hacker_experience", "hacker_interest" }, 
+		description = "Taking small hacking jobs online" },
 	
 	-- White Hat Path (Legit Cybersecurity)
 	{ id = "pen_tester", name = "Penetration Tester", company = "SecureIT Solutions", emoji = "🔓", salary = 95000, minAge = 20, requirement = "high_school", category = "tech",
@@ -6820,7 +6825,10 @@ local JobCatalogList = {
 		difficulty = 1, grantsFlags = { "performer", "busker" }, isFameCareer = true,
 		description = "Playing for tips on the street" },
 	{ id = "local_artist", name = "Local Artist", company = "Local Venues", emoji = "🎤", salary = 3000, minAge = 14, requirement = nil, category = "entertainment",
-		difficulty = 3, requiresFlags = { "performer", "musical_talent", "passionate_performer", "instrument_player", "natural_performer", "likes_music", "shower_singer", "plays_piano", "plays_guitar", "plays_drums", "started_music_lessons" }, grantsFlags = { "local_musician", "venue_experience" }, isFameCareer = true,
+		difficulty = 3, 
+		-- DEEP FIX: Removed likes_music (never granted), added more valid flags
+		requiresFlags = { "performer", "musical_talent", "passionate_performer", "instrument_player", "natural_performer", "shower_singer", "plays_piano", "plays_guitar", "plays_drums", "started_music_lessons", "musical", "musical_kid", "musical_interest", "busker" }, 
+		grantsFlags = { "local_musician", "venue_experience", "musician" }, isFameCareer = true,
 		description = "Known in your local music scene - requires musical ability" },
 	{ id = "indie_artist", name = "Indie Artist", company = "Independent", emoji = "🎵", salary = 25000, minAge = 16, requirement = nil, category = "entertainment",
 		difficulty = 4, requiresFlags = { "local_musician" }, grantsFlags = { "indie_artist", "self_released" }, isFameCareer = true,
