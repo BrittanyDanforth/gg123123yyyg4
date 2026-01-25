@@ -483,8 +483,10 @@ local Jobs = {
 	-- FINANCE - Added difficulty & minStats (Smarts required!)
 	-- ════════════════════════════════════════════════════════════════
 	{ id = "bank_teller", name = "Bank Teller", company = "First National Bank", emoji = "🏦", salary = 34000, minAge = 18, requirement = "high_school", category = "finance", difficulty = 2 },
-	{ id = "loan_officer", name = "Loan Officer", company = "City Bank", emoji = "💰", salary = 58000, minAge = 22, requirement = "bachelor", category = "finance", difficulty = 4, minStats = { Smarts = 50 } },
-	{ id = "accountant_jr", name = "Junior Accountant", company = "Financial Services", emoji = "📊", salary = 52000, minAge = 22, requirement = "bachelor", category = "finance", difficulty = 4, minStats = { Smarts = 50 } },
+	-- MINOR FIX: Synced difficulty (3 not 4), removed extra minStats with LifeBackend.lua
+	{ id = "loan_officer", name = "Loan Officer", company = "City Bank", emoji = "💰", salary = 58000, minAge = 22, requirement = "bachelor", category = "finance", difficulty = 3 },
+	-- MINOR FIX: Synced difficulty (3 not 4), removed extra minStats with LifeBackend.lua
+	{ id = "accountant_jr", name = "Junior Accountant", company = "Financial Services", emoji = "📊", salary = 52000, minAge = 22, requirement = "bachelor", category = "finance", difficulty = 3 },
 	{ id = "accountant", name = "Senior Accountant", company = "Big4 Accounting", emoji = "📊", salary = 78000, minAge = 25, requirement = "bachelor", category = "finance", difficulty = 5, minStats = { Smarts = 55 } },
 	-- CRITICAL FIX: Synced cpa difficulty=5, financial_analyst difficulty=4 with LifeBackend.lua
 	{ id = "cpa", name = "Certified Public Accountant", company = "CPA Partners", emoji = "📊", salary = 95000, minAge = 28, requirement = "bachelor", category = "finance", difficulty = 5, minStats = { Smarts = 60 } },
@@ -499,14 +501,18 @@ local Jobs = {
 	-- ════════════════════════════════════════════════════════════════
 	-- CREATIVE / MEDIA / ENTERTAINMENT - Added difficulty & minStats
 	-- ════════════════════════════════════════════════════════════════
-	{ id = "graphic_designer_jr", name = "Junior Graphic Designer", company = "Design Studio", emoji = "🎨", salary = 42000, minAge = 21, requirement = "bachelor", category = "creative", difficulty = 4 },
-	{ id = "graphic_designer", name = "Graphic Designer", company = "Creative Agency", emoji = "🎨", salary = 62000, minAge = 24, requirement = "bachelor", category = "creative", difficulty = 5 },
+	-- MINOR FIX: Synced difficulty (3 not 4) with LifeBackend.lua
+	{ id = "graphic_designer_jr", name = "Junior Graphic Designer", company = "Design Studio", emoji = "🎨", salary = 42000, minAge = 21, requirement = "bachelor", category = "creative", difficulty = 3 },
+	-- MINOR FIX: Synced difficulty (4 not 5) with LifeBackend.lua
+	{ id = "graphic_designer", name = "Graphic Designer", company = "Creative Agency", emoji = "🎨", salary = 62000, minAge = 24, requirement = "bachelor", category = "creative", difficulty = 4 },
 	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua
 	{ id = "art_director", name = "Art Director", company = "Top Agency", emoji = "🎨", salary = 115000, minAge = 30, requirement = "bachelor", category = "creative", difficulty = 5 },
 	{ id = "photographer", name = "Photographer", company = "Photo Studio", emoji = "📷", salary = 48000, minAge = 18, requirement = nil, category = "creative", difficulty = 3 },
 	{ id = "videographer", name = "Videographer", company = "Video Productions", emoji = "🎥", salary = 55000, minAge = 21, requirement = "bachelor", category = "creative", difficulty = 4 },
-	{ id = "journalist_jr", name = "Junior Journalist", company = "City News", emoji = "📰", salary = 38000, minAge = 22, requirement = "bachelor", category = "creative", difficulty = 4, minStats = { Smarts = 50 } },
-	{ id = "journalist", name = "Journalist", company = "National Times", emoji = "📰", salary = 62000, minAge = 26, requirement = "bachelor", category = "creative", difficulty = 5, minStats = { Smarts = 55 } },
+	-- MINOR FIX: Removed extra difficulty and minStats - server doesn't have these
+	{ id = "journalist_jr", name = "Junior Journalist", company = "City News", emoji = "📰", salary = 38000, minAge = 22, requirement = "bachelor", category = "creative" },
+	-- MINOR FIX: Synced difficulty (3 not 5), removed extra minStats with LifeBackend.lua
+	{ id = "journalist", name = "Journalist", company = "National Times", emoji = "📰", salary = 62000, minAge = 26, requirement = "bachelor", category = "creative", difficulty = 3 },
 	-- CRITICAL FIX: Synced editor difficulty=4 with LifeBackend.lua (not 6)
 	{ id = "editor", name = "Editor", company = "Publishing House", emoji = "✍️", salary = 72000, minAge = 28, requirement = "bachelor", category = "creative", difficulty = 4, minStats = { Smarts = 55 } },
 	{ id = "social_media_manager", name = "Social Media Manager", company = "Digital Agency", emoji = "📱", salary = 55000, minAge = 22, requirement = "bachelor", category = "creative", difficulty = 4 },
@@ -542,7 +548,8 @@ local Jobs = {
 	-- CRITICAL FIX: Synced difficulty (5 not 4) with LifeBackend.lua
 	{ id = "city_council", name = "City Council Member", company = "City Government", emoji = "🏛️", salary = 72000, minAge = 25, requirement = "bachelor", category = "government", difficulty = 5, description = "Local elected official" },
 	{ id = "mayor", name = "Mayor", company = "City Hall", emoji = "🏛️", salary = 185000, minAge = 35, requirement = "bachelor", category = "government", difficulty = 5, description = "Lead the city" },
-	{ id = "fbi_agent", name = "FBI Agent", company = "Federal Bureau of Investigation", emoji = "🕵️", salary = 95000, minAge = 25, requirement = "bachelor", category = "government", difficulty = 4, minStats = { Smarts = 60, Health = 50 }, description = "Federal law enforcement" },
+	-- MINOR FIX: Synced difficulty (5 not 4) with LifeBackend.lua
+	{ id = "fbi_agent", name = "FBI Agent", company = "Federal Bureau of Investigation", emoji = "🕵️", salary = 95000, minAge = 25, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 60, Health = 50 }, description = "Federal law enforcement" },
 	{ id = "cia_agent", name = "CIA Agent", company = "Central Intelligence Agency", emoji = "🕵️‍♂️", salary = 105000, minAge = 26, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 65 }, description = "Intelligence gathering" },
 	{ id = "diplomat", name = "Diplomat", company = "State Department", emoji = "🌍", salary = 125000, minAge = 30, requirement = "master", category = "government", difficulty = 5, description = "Represent the nation abroad" },
 	-- CRITICAL FIX: Synced minStats.Smarts (60 not 70) with LifeBackend.lua
