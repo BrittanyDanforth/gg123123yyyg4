@@ -566,8 +566,10 @@ local Jobs = {
 	-- EDUCATION - Added difficulty & minStats (Smarts required!)
 	-- ════════════════════════════════════════════════════════════════
 	{ id = "teaching_assistant", name = "Teaching Assistant", company = "Local School", emoji = "📚", salary = 28000, minAge = 18, requirement = "high_school", category = "education", difficulty = 2 },
-	{ id = "substitute_teacher", name = "Substitute Teacher", company = "School District", emoji = "📚", salary = 32000, minAge = 21, requirement = "bachelor", category = "education", difficulty = 3, minStats = { Smarts = 45 } },
-	{ id = "teacher", name = "Teacher", company = "Public School", emoji = "👨‍🏫", salary = 52000, minAge = 22, requirement = "bachelor", category = "education", difficulty = 4, minStats = { Smarts = 50 } },
+	-- MINOR FIX: Removed extra minStats - server doesn't have this
+	{ id = "substitute_teacher", name = "Substitute Teacher", company = "School District", emoji = "📚", salary = 32000, minAge = 21, requirement = "bachelor", category = "education", difficulty = 3 },
+	-- MINOR FIX: Removed extra minStats - server doesn't have this
+	{ id = "teacher", name = "Teacher", company = "Public School", emoji = "👨‍🏫", salary = 52000, minAge = 22, requirement = "bachelor", category = "education", difficulty = 4 },
 	-- CRITICAL FIX: Synced ALL education difficulty values with LifeBackend.lua (all reduced to 5 for OR flag logic)
 	{ id = "department_head", name = "Department Head", company = "High School", emoji = "👨‍🏫", salary = 72000, minAge = 32, requirement = "master", category = "education", difficulty = 5, minStats = { Smarts = 60 } },
 	{ id = "principal", name = "School Principal", company = "Local School District", emoji = "🏫", salary = 105000, minAge = 38, requirement = "master", category = "education", difficulty = 5, minStats = { Smarts = 65 } },
