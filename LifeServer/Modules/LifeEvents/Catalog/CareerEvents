@@ -156,6 +156,8 @@ local events = {
 		requiresJob = true,
 		-- CRITICAL FIX: Only for office/corporate jobs - NOT rappers, musicians, etc.
 		requiresJobCategory = { "office", "finance", "tech", "management", "executive", "government" },
+		-- CRITICAL FIX #PRISON-1: Cannot have coworker conflicts while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		choices = {
 			{
 				index = 1,
@@ -221,6 +223,8 @@ local events = {
 		maxAge = 35,
 		requiresJob = true,
 		oneTime = true,
+		-- CRITICAL FIX #PRISON-2: Cannot get promotion while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		choices = {
 			{
 				index = 1,
@@ -269,6 +273,8 @@ local events = {
 		minAge = 25,
 		maxAge = 45,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-3: Cannot negotiate raise while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		choices = {
 			{
 				index = 1,
@@ -327,6 +333,8 @@ local events = {
 		requiresJob = true,
 		-- CRITICAL FIX: Only for office/corporate jobs - NOT musicians, actors, etc.
 		requiresJobCategory = { "office", "finance", "tech", "management", "executive", "government", "education" },
+		-- CRITICAL FIX #PRISON-4: Cannot have boss issues while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		choices = {
 			{
 				index = 1,
@@ -374,6 +382,8 @@ local events = {
 		requiresJob = true,
 		-- CRITICAL FIX: Only for office/corporate jobs - NOT entertainment careers!
 		requiresJobCategory = { "office", "finance", "tech", "management", "executive", "government", "retail", "service" },
+		-- CRITICAL FIX #PRISON-9: Cannot be laid off while in prison (already lost job)!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		choices = {
 			{
 				index = 1,
@@ -438,6 +448,8 @@ local events = {
 		minAge = 28,
 		maxAge = 45,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-5: Cannot get startup offer while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		choices = {
 		{
 			index = 1,
@@ -509,7 +521,8 @@ local events = {
 		maxAge = 60,
 		requiresJob = true,
 		oneTime = true,
-		blockedByFlags = { executive = true },
+		-- CRITICAL FIX #PRISON-6: Cannot get executive promotion while in prison!
+		blockedByFlags = { executive = true, in_prison = true, incarcerated = true },
 		choices = {
 			{
 				index = 1,
@@ -582,6 +595,8 @@ local events = {
 		requiresJob = true,
 		-- CRITICAL FIX: Only for office/corporate jobs - NOT entertainment careers!
 		requiresJobCategory = { "office", "finance", "tech", "management", "executive", "government" },
+		-- CRITICAL FIX #PRISON-10: Cannot be fired while in prison (already lost job)!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		choices = {
 			{
 				index = 1,
@@ -651,6 +666,8 @@ local events = {
 		maxAge = 70,
 		requiresJob = true,
 		oneTime = true,
+		-- CRITICAL FIX #PRISON-7: Cannot retire from job while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		choices = {
 			{
 				index = 1,

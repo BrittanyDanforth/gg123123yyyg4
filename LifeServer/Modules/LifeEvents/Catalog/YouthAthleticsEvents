@@ -61,6 +61,173 @@ end
 
 YouthAthleticsEvents.events = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPORTS-CHOICE-1: SPORTS PREFERENCE EVENT (Ages 5-8)
+	-- This is the FOUNDATIONAL choice event where kids pick their sport preference!
+	-- Sets flags that determine entire athletic career path through college/pro sports
+	-- User request: "have event if they're athletic from past choice card as a kid 
+	-- then want to play with football or basketball or I don't like sports"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	{
+		id = "sports_preference_choice",
+		title = "🏆 What Sport Do You Like?",
+		emoji = "🏆",
+		textVariants = {
+			"You've been pretty active lately! Your parents ask if you want to sign up for a sports league. What sounds most fun to you?",
+			"At school, they're forming teams for different sports. The gym teacher asks what sport interests you most!",
+			"Your best friend joined a sports team and loves it! Now you're curious. What sport do YOU want to try?",
+			"It's time to choose an after-school activity! Your parents say you can pick any sport you want. This is exciting!",
+			"The local recreation center is signing up kids for sports leagues. Your parents bring you to pick your favorite!",
+			"Your energy is off the charts lately! Mom and Dad think sports might be perfect for you. What catches your eye?",
+			"At the community center, there's sign-ups for youth sports. Which team do you want to join?",
+			"Your {{FATHER_NAME}} played sports growing up and wants to share that with you. What sport do you want to learn?",
+		},
+		text = "You've been pretty active lately! Your parents ask if you want to sign up for a sports league. What sounds most fun to you?",
+		category = "youth_athletics",
+		weight = 35, -- High weight - this is THE sports choice event
+		minAge = 5, maxAge = 8,
+		baseChance = 0.70, -- High chance to trigger for active kids
+		oneTime = true, -- Only ask once per life
+		blockedByFlags = { sports_preference_set = true, hates_sports = true },
+		eligibility = function(state)
+			if not canPlaySports(state) then return false end
+			-- Higher priority if already showing activity interest
+			if state.Flags and (state.Flags.active_kid or state.Flags.athletic_discovered or state.Flags.likes_activity) then
+				return true
+			end
+			-- Still can trigger for any kid ages 5-8
+			return true
+		end,
+		
+		choices = {
+			{
+				text = "🏀 Basketball! I want to dribble and shoot hoops!",
+				effects = { Health = 5, Happiness = 10 },
+				feedText = "Basketball it is!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sports_preference_set = true
+					state.Flags.chosen_sport = "basketball"
+					state.Flags.plays_basketball = true
+					state.Flags.likes_sports = true
+					state.Flags.athletic_interest = true
+					state.Flags.athletic_kid = true
+					
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 40 then
+						state.Flags.basketball_talent = true
+						state.Flags.natural_athlete = true
+						state:ModifyStat("Happiness", 12)
+						state:AddFeed("🏀 You're a NATURAL at basketball! Coaches say you have real talent! 🌟")
+					else
+						state:ModifyStat("Happiness", 8)
+						state:AddFeed("🏀 You love basketball! Dribbling, passing, shooting - it's so much fun!")
+					end
+				end,
+			},
+			{
+				text = "🏈 Football! I want to throw and catch the ball!",
+				effects = { Health = 5, Happiness = 10 },
+				feedText = "Football time!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sports_preference_set = true
+					state.Flags.chosen_sport = "football"
+					state.Flags.plays_football = true
+					state.Flags.likes_sports = true
+					state.Flags.athletic_interest = true
+					state.Flags.athletic_kid = true
+					
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 40 then
+						state.Flags.football_talent = true
+						state.Flags.football_star = true
+						state.Flags.natural_athlete = true
+						state:ModifyStat("Happiness", 12)
+						state:AddFeed("🏈 You're a NATURAL at football! Amazing throwing arm! Coaches are impressed! 🌟")
+					else
+						state:ModifyStat("Happiness", 8)
+						state:AddFeed("🏈 You love football! Touchdowns and tackles - this is YOUR sport!")
+					end
+				end,
+			},
+			{
+				text = "⚽ Soccer! I love running and kicking!",
+				effects = { Health = 5, Happiness = 10 },
+				feedText = "Soccer is awesome!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sports_preference_set = true
+					state.Flags.chosen_sport = "soccer"
+					state.Flags.plays_soccer = true
+					state.Flags.likes_sports = true
+					state.Flags.athletic_interest = true
+					state.Flags.athletic_kid = true
+					
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 40 then
+						state.Flags.soccer_talent = true
+						state.Flags.natural_athlete = true
+						state:ModifyStat("Happiness", 12)
+						state:AddFeed("⚽ You're a NATURAL at soccer! Fast feet and amazing ball control! 🌟")
+					else
+						state:ModifyStat("Happiness", 8)
+						state:AddFeed("⚽ You love soccer! Running up and down the field is the best!")
+					end
+				end,
+			},
+			{
+				text = "⚾ Baseball! I want to hit home runs!",
+				effects = { Health = 5, Happiness = 10 },
+				feedText = "Baseball dreams!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sports_preference_set = true
+					state.Flags.chosen_sport = "baseball"
+					state.Flags.plays_baseball = true
+					state.Flags.likes_sports = true
+					state.Flags.athletic_interest = true
+					state.Flags.athletic_kid = true
+					
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 40 then
+						state.Flags.baseball_talent = true
+						state.Flags.natural_athlete = true
+						state:ModifyStat("Happiness", 12)
+						state:AddFeed("⚾ You're a NATURAL at baseball! Great swing and arm! Coach is excited! 🌟")
+					else
+						state:ModifyStat("Happiness", 8)
+						state:AddFeed("⚾ You love baseball! Batting practice is your favorite time!")
+					end
+				end,
+			},
+			{
+				text = "📚 I don't really like sports that much...",
+				effects = { Smarts = 3, Happiness = 3 },
+				feedText = "Sports aren't for everyone!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sports_preference_set = true
+					state.Flags.prefers_non_sports = true
+					state.Flags.declined_sports = true
+					state.Flags.sports_declines = (state.Flags.sports_declines or 0) + 1
+					
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 50 then
+						state.Flags.bookworm = true
+						state:ModifyStat("Smarts", 5)
+						state:AddFeed("📚 Sports aren't your thing. You prefer reading, games, and other activities!")
+					else
+						state.Flags.creative_kid = true
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("📚 You'd rather spend time on hobbies, creativity, or just hanging out!")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- VERY EARLY CHILDHOOD (Ages 4-7): Discover athletic interest
 	-- These are the FOUNDATION events that set likes_sports and athletic_kid
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -86,7 +253,8 @@ YouthAthleticsEvents.events = {
 		minAge = 4, maxAge = 6,
 		baseChance = 0.60,
 		oneTime = true,
-		blockedByFlags = { athletic_discovered = true, hates_sports = true },
+		-- CRITICAL FIX: Block if player chose "I don't like sports"
+		blockedByFlags = { athletic_discovered = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
 		
 		choices = {
 			{
@@ -145,7 +313,8 @@ YouthAthleticsEvents.events = {
 		minAge = 5, maxAge = 8,
 		baseChance = 0.55,
 		oneTime = true,
-		blockedByFlags = { playground_champion = true, hates_sports = true },
+		-- CRITICAL FIX: Block if player chose "I don't like sports"
+		blockedByFlags = { playground_champion = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
 		eligibility = function(state)
 			if not canPlaySports(state) then return false end
 			return true
@@ -208,13 +377,25 @@ YouthAthleticsEvents.events = {
 		id = "discover_ball_sports",
 		title = "⚽ Ball Sports Discovery",
 		emoji = "⚽",
+		-- CRITICAL FIX: Added 8 text variations for replayability!
+		textVariants = {
+			"Your parents take you to a park where kids are playing catch, kicking soccer balls, and shooting hoops. It looks like so much fun!",
+			"At recess today, you watch the older kids playing different sports. Basketball, football, soccer... which one catches YOUR eye?",
+			"Your cousin has a birthday party at a sports complex! There are basketball courts, football fields, and soccer goals everywhere!",
+			"The neighborhood kids are picking teams for different sports. They need more players. Which game do you want to join?",
+			"Your PE teacher introduces different ball sports today! You get to try each one. Which feels right?",
+			"At summer camp, there are sign-ups for different sports leagues. Your counselor asks what interests you!",
+			"You're flipping channels and see the NBA, NFL, and soccer on TV. All these athletes look so cool! What sport speaks to you?",
+			"Your {{FATHER_NAME}} says they'll teach you any sport you want. What do you want to learn?",
+		},
 		text = "Your parents take you to a park where kids are playing catch, kicking soccer balls, and shooting hoops. It looks like so much fun!",
 		category = "youth_athletics",
 		weight = 24,
 		minAge = 5, maxAge = 9,
 		baseChance = 0.60,
 		oneTime = true,
-		blockedByFlags = { sports_discovered = true, hates_sports = true },
+		-- CRITICAL FIX: Block if player chose "I don't like sports"
+		blockedByFlags = { sports_discovered = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
 		eligibility = function(state)
 			return canPlaySports(state)
 		end,
@@ -342,7 +523,8 @@ YouthAthleticsEvents.events = {
 		minAge = 7, maxAge = 12,
 		baseChance = 0.50,
 		cooldown = 2,
-		blockedByFlags = { hates_sports = true },
+		-- CRITICAL FIX: Block if player chose "I don't like sports"
+		blockedByFlags = { hates_sports = true, prefers_non_sports = true, declined_sports = true },
 		eligibility = function(state)
 			if not canPlaySports(state) then return false end
 			-- Higher chance if already showing athletic interest
@@ -354,10 +536,12 @@ YouthAthleticsEvents.events = {
 		
 		choices = {
 			{
-				text = "🏀 Sign me up! ($150)",
-				effects = { Money = -150, Health = 5, Happiness = 8 },
+				-- CRITICAL FIX #YOUTH-COST-1: Youth sports should be FREE for kids - parents pay!
+				-- User feedback: "YOUTH BASKETBALL LEAGUE AT 12 SHOWING UP AND IT SAYS SIGN ME UP! AND ITS 150$? Y IS IT NOT FREE IM A KID"
+				text = "🏀 Sign me up!",
+				effects = { Health = 5, Happiness = 8 },
 				feedText = "Joining the team!",
-				eligibility = function(state) return (state.Money or 0) >= 150 or (state.ParentMoney or 0) >= 150 end,
+				-- No money check needed - parents handle registration for kids!
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.plays_basketball = true
@@ -401,7 +585,8 @@ YouthAthleticsEvents.events = {
 		minAge = 7, maxAge = 13,
 		baseChance = 0.50,
 		cooldown = 2,
-		blockedByFlags = { hates_sports = true },
+		-- CRITICAL FIX: Block if player chose "I don't like sports"
+		blockedByFlags = { hates_sports = true, prefers_non_sports = true, declined_sports = true },
 		eligibility = function(state)
 			if not canPlaySports(state) then return false end
 			return true
@@ -409,10 +594,11 @@ YouthAthleticsEvents.events = {
 		
 		choices = {
 			{
-				text = "🏈 I want to play football! ($200)",
-				effects = { Money = -200, Health = 5, Happiness = 8 },
+				-- CRITICAL FIX #YOUTH-COST-2: Youth sports should be FREE for kids - parents pay!
+				text = "🏈 I want to play football!",
+				effects = { Health = 5, Happiness = 8 },
 				feedText = "Hitting the gridiron!",
-				eligibility = function(state) return (state.Money or 0) >= 200 or (state.ParentMoney or 0) >= 200 end,
+				-- No money check needed - parents handle registration for kids!
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.plays_football = true
@@ -456,7 +642,8 @@ YouthAthleticsEvents.events = {
 		minAge = 7, maxAge = 12,
 		baseChance = 0.50,
 		cooldown = 2,
-		blockedByFlags = { hates_sports = true },
+		-- CRITICAL FIX: Block if player chose "I don't like sports"
+		blockedByFlags = { hates_sports = true, prefers_non_sports = true, declined_sports = true },
 		eligibility = function(state)
 			if not canPlaySports(state) then return false end
 			return true
@@ -464,10 +651,11 @@ YouthAthleticsEvents.events = {
 		
 		choices = {
 			{
-				text = "⚾ Play ball! ($175)",
-				effects = { Money = -175, Health = 3, Happiness = 8 },
+				-- CRITICAL FIX #YOUTH-COST-3: Youth sports should be FREE for kids - parents pay!
+				text = "⚾ Play ball!",
+				effects = { Health = 3, Happiness = 8 },
 				feedText = "Joining the team!",
-				eligibility = function(state) return (state.Money or 0) >= 175 or (state.ParentMoney or 0) >= 175 end,
+				-- No money check needed - parents handle registration for kids!
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.plays_baseball = true
@@ -511,7 +699,8 @@ YouthAthleticsEvents.events = {
 		minAge = 6, maxAge = 13,
 		baseChance = 0.50,
 		cooldown = 2,
-		blockedByFlags = { hates_sports = true },
+		-- CRITICAL FIX: Block if player chose "I don't like sports"
+		blockedByFlags = { hates_sports = true, prefers_non_sports = true, declined_sports = true },
 		eligibility = function(state)
 			if not canPlaySports(state) then return false end
 			return true
@@ -519,10 +708,11 @@ YouthAthleticsEvents.events = {
 		
 		choices = {
 			{
-				text = "⚽ Let's play soccer! ($125)",
-				effects = { Money = -125, Health = 5, Happiness = 8 },
+				-- CRITICAL FIX #YOUTH-COST-4: Youth sports should be FREE for kids - parents pay!
+				text = "⚽ Let's play soccer!",
+				effects = { Health = 5, Happiness = 8 },
 				feedText = "Joining the club!",
-				eligibility = function(state) return (state.Money or 0) >= 125 or (state.ParentMoney or 0) >= 125 end,
+				-- No money check needed - parents handle registration for kids!
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.plays_soccer = true
@@ -557,6 +747,120 @@ YouthAthleticsEvents.events = {
 	},
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPORTS-COMMIT-1: SPORTS COMMITMENT CHECK (Ages 9-12)
+	-- Follow-up event for players who chose a sport earlier
+	-- Solidifies their athletic path or lets them switch/quit
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	{
+		id = "sports_commitment_check",
+		title = "🤔 Still Love Your Sport?",
+		emoji = "🤔",
+		textVariants = {
+			"You've been playing your sport for a few years now. Your coach asks if you want to get more serious about it!",
+			"The travel team is recruiting! It's more competitive and requires more commitment. Are you ready?",
+			"A talent scout noticed you at practice! They think you could be really good if you commit to training harder.",
+			"Your parents ask if you want to continue with your sport or try something different next season.",
+			"It's time to sign up for the competitive league. This is a bigger commitment. What do you want to do?",
+		},
+		text = "You've been playing your sport for a few years now. Your coach asks if you want to get more serious about it!",
+		category = "youth_athletics",
+		weight = 25,
+		minAge = 9, maxAge = 12,
+		baseChance = 0.55,
+		oneTime = true,
+		-- CRITICAL FIX: Block if player chose "I don't like sports" (added declined_sports)
+		blockedByFlags = { sports_commitment_made = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
+		eligibility = function(state)
+			if not canPlaySports(state) then return false end
+			if not state.Flags then return false end
+			-- Only triggers if they chose a sport earlier
+			return state.Flags.sports_preference_set and (state.Flags.plays_basketball or state.Flags.plays_football or state.Flags.plays_soccer or state.Flags.plays_baseball)
+		end,
+		
+		choices = {
+			{
+				text = "🔥 Yes! I want to get REALLY good!",
+				effects = { Health = 5, Happiness = 10 },
+				feedText = "Committed to excellence!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sports_commitment_made = true
+					state.Flags.dedicated_athlete = true
+					state.Flags.passionate_athlete = true
+					state.Flags.sporty_kid = true
+					state.Flags.athletic_background = true
+					
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 45 then
+						state.Flags.elite_potential = true
+						state.Flags.varsity_potential = true
+						state:ModifyStat("Happiness", 15)
+						state:ModifyStat("Health", 8)
+						state:AddFeed("🔥 You're ALL IN! Training hard, improving fast - coaches see REAL potential in you!")
+					else
+						state:ModifyStat("Happiness", 10)
+						state:ModifyStat("Health", 5)
+						state:AddFeed("🔥 You're committed! The extra training is making you better every day!")
+					end
+				end,
+			},
+			{
+				text = "😊 I like playing, but just for fun",
+				effects = { Happiness = 8 },
+				feedText = "Casual player!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sports_commitment_made = true
+					state.Flags.casual_athlete = true
+					state.Flags.likes_sports = true
+					state:ModifyStat("Happiness", 8)
+					state:AddFeed("😊 You enjoy sports for fun! No pressure, just playing with friends!")
+				end,
+			},
+			{
+				text = "🔄 Actually, I want to try a different sport",
+				effects = { Happiness = 3 },
+				feedText = "Switching things up!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sports_commitment_made = true
+					state.Flags.multi_sport_interest = true
+					state.Flags.likes_sports = true
+					-- Clear previous sport-specific flags
+					state.Flags.plays_basketball = nil
+					state.Flags.plays_football = nil
+					state.Flags.plays_soccer = nil
+					state.Flags.plays_baseball = nil
+					state.Flags.chosen_sport = nil
+					state:ModifyStat("Happiness", 5)
+					state:AddFeed("🔄 You want to explore different sports! Variety keeps it interesting!")
+				end,
+			},
+			{
+				text = "😕 I think I'm done with sports",
+				effects = { Smarts = 3 },
+				feedText = "Moving on...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sports_commitment_made = true
+					state.Flags.quit_sports = true
+					state.Flags.declined_sports = true
+					-- Clear all athletic flags
+					state.Flags.athletic_kid = nil
+					state.Flags.sporty_kid = nil
+					state.Flags.plays_basketball = nil
+					state.Flags.plays_football = nil
+					state.Flags.plays_soccer = nil
+					state.Flags.plays_baseball = nil
+					state:ModifyStat("Smarts", 3)
+					state:AddFeed("😕 Sports weren't really your thing. You have other interests to pursue!")
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- MIDDLE SCHOOL SPORTS (Ages 10-14): School teams and competition
 	-- These set school_sports, athletic_background, and sport-specific skill flags
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -571,7 +875,8 @@ YouthAthleticsEvents.events = {
 		minAge = 11, maxAge = 14,
 		baseChance = 0.55,
 		oneTime = true,
-		blockedByFlags = { school_sports = true, hates_sports = true },
+		-- CRITICAL FIX: Block if player chose "I don't like sports"
+		blockedByFlags = { school_sports = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
 		eligibility = function(state)
 			if not canPlaySports(state) then return false end
 			-- Higher chance if already athletic
@@ -779,10 +1084,11 @@ YouthAthleticsEvents.events = {
 		
 		choices = {
 			{
-				text = "🏀 Join AAU! ($500/season)",
-				effects = { Money = -500, Health = -3, Happiness = 12 },
+				-- CRITICAL FIX #YOUTH-COST-5: AAU costs are paid by parents, not kids!
+				text = "🏀 Join AAU!",
+				effects = { Health = -3, Happiness = 12 },
 				feedText = "Elite basketball!",
-				eligibility = function(state) return (state.Money or 0) >= 500 or (state.ParentMoney or 0) >= 500 end,
+				-- Parents pay for AAU - no money check for minors
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.aau_player = true
@@ -831,10 +1137,11 @@ YouthAthleticsEvents.events = {
 		
 		choices = {
 			{
-				text = "⚾ Join the travel team! ($600/season)",
-				effects = { Money = -600, Health = -3, Happiness = 12 },
+				-- CRITICAL FIX #YOUTH-COST-6: Travel team costs are paid by parents, not kids!
+				text = "⚾ Join the travel team!",
+				effects = { Health = -3, Happiness = 12 },
 				feedText = "Elite baseball!",
-				eligibility = function(state) return (state.Money or 0) >= 600 or (state.ParentMoney or 0) >= 600 end,
+				-- Parents pay for travel teams - no money check for minors
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.travel_baseball = true
@@ -878,14 +1185,16 @@ YouthAthleticsEvents.events = {
 			return state.Flags.plays_football and 
 				   (state.Flags.football_star or state.Flags.athletic_talent or state.Flags.school_football)
 		end,
-		blockedByFlags = { hates_sports = true },
+		-- CRITICAL FIX: Block if player chose "I don't like sports"
+		blockedByFlags = { hates_sports = true, prefers_non_sports = true, declined_sports = true },
 		
 		choices = {
 			{
-				text = "🏈 Attend the camp! ($400)",
-				effects = { Money = -400, Health = -3, Happiness = 8 },
+				-- CRITICAL FIX #YOUTH-COST-7: Elite camp costs are paid by parents, not kids!
+				text = "🏈 Attend the camp!",
+				effects = { Health = -3, Happiness = 8 },
 				feedText = "Showing off at camp!",
-				eligibility = function(state) return (state.Money or 0) >= 400 or (state.ParentMoney or 0) >= 400 end,
+				-- Parents pay for elite camps - no money check for minors
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.elite_camp_participant = true
@@ -944,7 +1253,8 @@ YouthAthleticsEvents.events = {
 			if state.Flags.varsity_basketball then return false end
 			return true
 		end,
-		blockedByFlags = { varsity_basketball = true, hates_sports = true },
+		-- CRITICAL FIX: Block if player chose "I don't like sports"
+		blockedByFlags = { varsity_basketball = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
 		
 		choices = {
 			{
@@ -1007,7 +1317,8 @@ YouthAthleticsEvents.events = {
 			if state.Flags.varsity_football then return false end
 			return true
 		end,
-		blockedByFlags = { varsity_football = true, hates_sports = true },
+		-- CRITICAL FIX: Block if player chose "I don't like sports"
+		blockedByFlags = { varsity_football = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
 		
 		choices = {
 			{
@@ -1070,7 +1381,8 @@ YouthAthleticsEvents.events = {
 			if state.Flags.varsity_baseball then return false end
 			return true
 		end,
-		blockedByFlags = { varsity_baseball = true, hates_sports = true },
+		-- CRITICAL FIX: Block if player chose "I don't like sports"
+		blockedByFlags = { varsity_baseball = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
 		
 		choices = {
 			{
@@ -1459,10 +1771,11 @@ YouthAthleticsEvents.events = {
 				end,
 			},
 			{
+				-- CRITICAL FIX #YOUTH-COST-8: Sports camp costs are paid by parents, not kids!
 				text = "⚽ Attend sports camps",
-				effects = { Money = -300, Health = 5, Happiness = 8 },
+				effects = { Health = 5, Happiness = 8 },
 				feedText = "Learning from the pros!",
-				eligibility = function(state) return (state.Money or 0) >= 300 or (state.ParentMoney or 0) >= 300 end,
+				-- Parents pay for sports camps - no money check for minors
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.camp_trained = true

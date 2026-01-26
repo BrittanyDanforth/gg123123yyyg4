@@ -1258,7 +1258,8 @@ EarlyLifeEvents.events = {
 		id = "child_sports_summer_camp",
 		title = "⛺ Sports Summer Camp",
 		emoji = "⛺",
-		text = "There's a sports summer camp! You could learn basketball, football, soccer, and more! It costs $500.",
+		-- CRITICAL FIX #YOUTH-COST-15: Removed cost from text - parents pay for summer camps!
+		text = "There's a sports summer camp! You could learn basketball, football, soccer, and more! Your parents are offering to send you!",
 		question = "Do you want to go?",
 		minAge = 8, maxAge = 13,
 		baseChance = 0.35, -- REDUCED from 0.45
@@ -1283,10 +1284,11 @@ EarlyLifeEvents.events = {
 		
 		choices = {
 			{
+				-- CRITICAL FIX #YOUTH-COST-13: Summer camp costs are paid by parents, not kids!
 				text = "🏀 Yes! Sign me up for basketball camp!",
-				effects = { Money = -500, Health = 5 },
+				effects = { Health = 5 },
 				feedText = "Off to basketball camp!",
-				eligibility = function(state) return (state.Money or 0) >= 500 or (state.ParentMoney or 0) >= 500 end,
+				-- Parents pay for summer camp - no money check for minors
 				onResolve = function(state)
 					local roll = math.random(1, 100)
 					state.Flags = state.Flags or {}
@@ -1314,10 +1316,11 @@ EarlyLifeEvents.events = {
 				end,
 			},
 			{
+				-- CRITICAL FIX #YOUTH-COST-14: Summer camp costs are paid by parents, not kids!
 				text = "🏈 Yes! Sign me up for football camp!",
-				effects = { Money = -500, Health = 5 },
+				effects = { Health = 5 },
 				feedText = "Off to football camp!",
-				eligibility = function(state) return (state.Money or 0) >= 500 or (state.ParentMoney or 0) >= 500 end,
+				-- Parents pay for summer camp - no money check for minors
 				onResolve = function(state)
 					local roll = math.random(1, 100)
 					state.Flags = state.Flags or {}

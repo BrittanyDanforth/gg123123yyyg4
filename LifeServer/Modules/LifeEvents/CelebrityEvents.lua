@@ -1680,6 +1680,8 @@ CelebrityEvents.GeneralFameEvents = {
 	},
 	
 	-- COLLABORATION OFFER
+	-- CRITICAL FIX: Added eligibility check - must have actually released content to get collabs!
+	-- BUG: This was firing for underground artists with NO albums/videos posted
 	{
 		id = "major_collaboration",
 		title = "🤝 Dream Collab",
@@ -1688,6 +1690,19 @@ CelebrityEvents.GeneralFameEvents = {
 		minFame = 50,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		maxOccurrences = 4,
+		-- CRITICAL FIX: Must have released content to get collaboration offers!
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			-- Must have RELEASED something (album, mixtape, EP, video, etc.)
+			local hasReleasedContent = flags.has_mixtape or flags.has_ep or flags.debut_album or
+				flags.first_video_posted or flags.first_video_uploaded or flags.has_album or
+				flags.platinum_album or flags.first_track_recorded or flags.album_released or
+				flags.content_posted or flags.published_content
+			if not hasReleasedContent then
+				return false, "Must have released content (album, video, etc.) to get collaboration offers"
+			end
+			return true
+		end,
 		choices = {
 			{
 				text = "Accept enthusiastically",

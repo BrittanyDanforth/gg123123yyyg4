@@ -184,7 +184,7 @@ local function createPremiumEmptyCard(parent, options)
 	local layoutOrder = options.layoutOrder or 1
 	local actionText = options.actionText
 	local actionCallback = options.actionCallback
-	
+
 	-- Container
 	local container = Instance.new("Frame")
 	container.Name = "EmptyStateCard"
@@ -193,7 +193,7 @@ local function createPremiumEmptyCard(parent, options)
 	container.LayoutOrder = layoutOrder
 	container.ZIndex = 82
 	container.Parent = parent
-	
+
 	-- Shadow
 	local shadow = Instance.new("Frame")
 	shadow.Size = UDim2.new(1, 4, 1, 4)
@@ -203,7 +203,7 @@ local function createPremiumEmptyCard(parent, options)
 	shadow.ZIndex = 82
 	shadow.Parent = container
 	UI.corner(shadow, 20)
-	
+
 	-- Shell (subtle accent)
 	local shell = Instance.new("Frame")
 	shell.Size = UDim2.fromScale(1, 1)
@@ -211,7 +211,7 @@ local function createPremiumEmptyCard(parent, options)
 	shell.ZIndex = 83
 	shell.Parent = container
 	UI.corner(shell, 18)
-	
+
 	-- Inner card
 	local card = Instance.new("Frame")
 	card.Size = UDim2.new(1, -4, 1, -4)
@@ -220,7 +220,7 @@ local function createPremiumEmptyCard(parent, options)
 	card.ZIndex = 84
 	card.Parent = shell
 	UI.corner(card, 16)
-	
+
 	-- Emoji icon with circle background
 	local iconCircle = Instance.new("Frame")
 	iconCircle.Size = UDim2.new(0, 60, 0, 60)
@@ -230,7 +230,7 @@ local function createPremiumEmptyCard(parent, options)
 	iconCircle.ZIndex = 85
 	iconCircle.Parent = card
 	UI.corner(iconCircle, 30)
-	
+
 	local iconLabel = Instance.new("TextLabel")
 	iconLabel.Size = UDim2.fromScale(1, 1)
 	iconLabel.BackgroundTransparency = 1
@@ -239,7 +239,7 @@ local function createPremiumEmptyCard(parent, options)
 	iconLabel.Text = emoji
 	iconLabel.ZIndex = 86
 	iconLabel.Parent = iconCircle
-	
+
 	-- Title
 	local titleLabel = Instance.new("TextLabel")
 	titleLabel.Size = UDim2.new(1, -32, 0, 24)
@@ -252,7 +252,7 @@ local function createPremiumEmptyCard(parent, options)
 	titleLabel.Text = title
 	titleLabel.ZIndex = 85
 	titleLabel.Parent = card
-	
+
 	-- Message
 	local messageLabel = Instance.new("TextLabel")
 	messageLabel.Size = UDim2.new(1, -32, 0, 32)
@@ -266,7 +266,7 @@ local function createPremiumEmptyCard(parent, options)
 	messageLabel.Text = message
 	messageLabel.ZIndex = 85
 	messageLabel.Parent = card
-	
+
 	-- Optional action button
 	if actionText and actionCallback then
 		local actionBtn = Instance.new("TextButton")
@@ -282,7 +282,7 @@ local function createPremiumEmptyCard(parent, options)
 		actionBtn.ZIndex = 86
 		actionBtn.Parent = card
 		UI.corner(actionBtn, 10)
-		
+
 		actionBtn.MouseEnter:Connect(function()
 			UI.tween(actionBtn, TweenInfo.new(0.12), {
 				BackgroundColor3 = accentColor:Lerp(C.Black, 0.15)
@@ -293,7 +293,7 @@ local function createPremiumEmptyCard(parent, options)
 		end)
 		actionBtn.MouseButton1Click:Connect(actionCallback)
 	end
-	
+
 	return container
 end
 
@@ -359,10 +359,20 @@ local Jobs = {
 	{ id = "lifeguard", name = "Lifeguard", company = "City Pool", emoji = "🏊", salary = 28000, minAge = 16, requirement = nil, category = "entry", difficulty = 2, minStats = { Health = 50 } },
 	{ id = "camp_counselor", name = "Camp Counselor", company = "Summer Camp", emoji = "🏕️", salary = 22000, minAge = 16, requirement = nil, category = "entry", difficulty = 1 },
 	{ id = "newspaper_delivery", name = "Newspaper Delivery", company = "Daily News", emoji = "📰", salary = 15000, minAge = 12, requirement = nil, category = "entry", difficulty = 1 },
+	-- CRITICAL FIX: Added missing entry jobs from LifeBackend.lua
+	{ id = "entry_career", name = "Associate", company = "Local Company", emoji = "💼", salary = 35000, minAge = 18, requirement = nil, category = "entry", difficulty = 1 },
+	{ id = "retail_worker", name = "Retail Associate", company = "RetailMart", emoji = "🛒", salary = 26000, minAge = 16, requirement = nil, category = "entry", difficulty = 1 },
+	{ id = "shift_supervisor", name = "Shift Supervisor", company = "RetailMart", emoji = "👔", salary = 38000, minAge = 20, requirement = "high_school", category = "entry", difficulty = 3 },
+	{ id = "store_manager", name = "Store Manager", company = "RetailMart", emoji = "🏪", salary = 55000, minAge = 24, requirement = "high_school", category = "entry", difficulty = 4 },
+	{ id = "fast_food_worker", name = "Fast Food Team Member", company = "QuickBurger", emoji = "🍟", salary = 22000, minAge = 14, requirement = nil, category = "entry", difficulty = 1 },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- SERVICE INDUSTRY - Added difficulty
 	-- ════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Added missing service jobs from LifeBackend.lua
+	{ id = "server", name = "Server", company = "Family Restaurant", emoji = "🍽️", salary = 30000, minAge = 16, requirement = nil, category = "service", difficulty = 2 },
+	{ id = "shift_lead", name = "Shift Lead", company = "QuickBurger", emoji = "🎖️", salary = 35000, minAge = 18, requirement = "high_school", category = "service", difficulty = 3 },
+	{ id = "restaurant_manager", name = "Restaurant Manager", company = "Family Restaurant", emoji = "🍴", salary = 52000, minAge = 24, requirement = "high_school", category = "service", difficulty = 5 },
 	{ id = "waiter", name = "Waiter/Waitress", company = "The Grand Restaurant", emoji = "🍽️", salary = 32000, minAge = 16, requirement = nil, category = "service", difficulty = 2 },
 	{ id = "bartender", name = "Bartender", company = "The Tipsy Owl", emoji = "🍸", salary = 38000, minAge = 21, requirement = nil, category = "service", difficulty = 3 },
 	{ id = "barista", name = "Barista", company = "Bean Scene", emoji = "☕", salary = 28000, minAge = 16, requirement = nil, category = "service", difficulty = 2 },
@@ -396,51 +406,66 @@ local Jobs = {
 	{ id = "office_assistant", name = "Office Assistant", company = "Business Solutions", emoji = "📋", salary = 35000, minAge = 18, requirement = "high_school", category = "office", difficulty = 2 },
 	{ id = "data_entry", name = "Data Entry Clerk", company = "DataCorp", emoji = "⌨️", salary = 34000, minAge = 18, requirement = "high_school", category = "office", difficulty = 2 },
 	{ id = "administrative_assistant", name = "Administrative Assistant", company = "Executive Office", emoji = "📁", salary = 42000, minAge = 20, requirement = "high_school", category = "office", difficulty = 3 },
-	{ id = "hr_coordinator", name = "HR Coordinator", company = "PeopleFirst HR", emoji = "👥", salary = 48000, minAge = 22, requirement = "bachelor", category = "office", difficulty = 4 },
-	{ id = "hr_manager", name = "HR Manager", company = "PeopleFirst HR", emoji = "👥", salary = 78000, minAge = 28, requirement = "bachelor", category = "office", difficulty = 6 },
-	{ id = "recruiter", name = "Corporate Recruiter", company = "TalentFind Inc", emoji = "🔍", salary = 58000, minAge = 24, requirement = "bachelor", category = "office", difficulty = 4 },
-	{ id = "office_manager", name = "Office Manager", company = "CorpWorld Inc", emoji = "🏢", salary = 62000, minAge = 26, requirement = "bachelor", category = "office", difficulty = 5 },
-	{ id = "executive_assistant", name = "Executive Assistant", company = "CEO Office", emoji = "👔", salary = 72000, minAge = 26, requirement = "bachelor", category = "office", difficulty = 5 },
-	{ id = "project_manager", name = "Project Manager", company = "ManageAll Corp", emoji = "📊", salary = 85000, minAge = 28, requirement = "bachelor", category = "office", difficulty = 6, minStats = { Smarts = 55 } },
-	{ id = "operations_director", name = "Operations Director", company = "Global Corp", emoji = "🎯", salary = 145000, minAge = 35, requirement = "master", category = "office", difficulty = 7, minStats = { Smarts = 60 } },
-	{ id = "coo", name = "Chief Operating Officer", company = "Fortune 500", emoji = "🏆", salary = 350000, minAge = 42, requirement = "master", category = "office", difficulty = 9, minStats = { Smarts = 70 } },
+	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua
+	{ id = "hr_coordinator", name = "HR Coordinator", company = "PeopleFirst HR", emoji = "👥", salary = 48000, minAge = 22, requirement = "bachelor", category = "office", difficulty = 3 },
+	{ id = "hr_manager", name = "HR Manager", company = "PeopleFirst HR", emoji = "👥", salary = 78000, minAge = 28, requirement = "bachelor", category = "office", difficulty = 5 },
+	-- MINOR FIX: Synced difficulty (3 not 4) with LifeBackend.lua
+	{ id = "recruiter", name = "Corporate Recruiter", company = "TalentFind Inc", emoji = "🔍", salary = 58000, minAge = 24, requirement = "bachelor", category = "office", difficulty = 3 },
+	-- MINOR FIX: Synced difficulty (4 not 5) with LifeBackend.lua
+	{ id = "office_manager", name = "Office Manager", company = "CorpWorld Inc", emoji = "🏢", salary = 62000, minAge = 26, requirement = "bachelor", category = "office", difficulty = 4 },
+	-- MINOR FIX: Synced difficulty (4 not 5) with LifeBackend.lua
+	{ id = "executive_assistant", name = "Executive Assistant", company = "CEO Office", emoji = "👔", salary = 72000, minAge = 26, requirement = "bachelor", category = "office", difficulty = 4 },
+	-- CRITICAL FIX: Synced project_manager difficulty with LifeBackend.lua (reduced from 6 to 5 for OR flag logic)
+	{ id = "project_manager", name = "Project Manager", company = "ManageAll Corp", emoji = "📊", salary = 85000, minAge = 28, requirement = "bachelor", category = "office", difficulty = 5, minStats = { Smarts = 55 } },
+	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua for proper flag-based progression
+	{ id = "operations_director", name = "Operations Director", company = "Global Corp", emoji = "🎯", salary = 145000, minAge = 35, requirement = "master", category = "office", difficulty = 5, minStats = { Smarts = 65 } },
+	{ id = "coo", name = "Chief Operating Officer", company = "Fortune 500", emoji = "🏆", salary = 350000, minAge = 42, requirement = "master", category = "office", difficulty = 5, minStats = { Smarts = 75 } },
+	-- CRITICAL FIX: Added CEO job from LifeBackend.lua - was completely missing!
+	{ id = "ceo", name = "CEO", company = "Fortune 500", emoji = "👑", salary = 1500000, minAge = 45, requirement = "master", category = "office", difficulty = 5, minStats = { Smarts = 85 }, requiresExp = "C-level executive experience required" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- TECHNOLOGY - CRITICAL FIX #343: Requires coding/tech experience!
 	-- ════════════════════════════════════════════════════════════════
-	{ id = "it_support", name = "IT Support Technician", company = "TechHelp Inc", emoji = "🖥️", salary = 45000, minAge = 18, requirement = "high_school", category = "tech", difficulty = 2 },
+	{ id = "it_support", name = "IT Support Technician", company = "TechHelp Inc", emoji = "🖥️", salary = 45000, minAge = 18, requirement = "high_school", category = "tech", difficulty = 2, description = "Entry level tech - help desk and troubleshooting" },
 	{ id = "junior_developer", name = "Junior Developer", company = "CodeStart Inc", emoji = "💻", salary = 65000, minAge = 21, requirement = "bachelor", category = "tech", difficulty = 4, minStats = { Smarts = 55 }, requiresExp = "Coding skills required (hobby, computer club, bootcamp)" },
 	{ id = "developer", name = "Software Developer", company = "TechStart Inc", emoji = "💻", salary = 95000, minAge = 23, requirement = "bachelor", category = "tech", difficulty = 5, minStats = { Smarts = 60 }, requiresExp = "Junior developer experience required" },
-	{ id = "senior_developer", name = "Senior Developer", company = "BigTech Corp", emoji = "💻", salary = 145000, minAge = 27, requirement = "bachelor", category = "tech", difficulty = 6, minStats = { Smarts = 65 }, requiresExp = "Software developer experience required" },
-	{ id = "tech_lead", name = "Tech Lead", company = "BigTech Corp", emoji = "👨‍💻", salary = 175000, minAge = 30, requirement = "bachelor", category = "tech", difficulty = 7, minStats = { Smarts = 70 }, requiresExp = "Senior developer experience required" },
-	{ id = "software_architect", name = "Software Architect", company = "MegaTech Inc", emoji = "🏗️", salary = 195000, minAge = 32, requirement = "master", category = "tech", difficulty = 8, minStats = { Smarts = 75 }, requiresExp = "Tech lead experience required" },
+	-- CRITICAL FIX: Synced tech difficulty values with LifeBackend.lua (all reduced to 5 for OR flag logic)
+	{ id = "senior_developer", name = "Senior Developer", company = "BigTech Corp", emoji = "💻", salary = 145000, minAge = 27, requirement = "bachelor", category = "tech", difficulty = 5, minStats = { Smarts = 65 }, requiresExp = "Software developer experience required" },
+	{ id = "tech_lead", name = "Tech Lead", company = "BigTech Corp", emoji = "👨‍💻", salary = 175000, minAge = 30, requirement = "bachelor", category = "tech", difficulty = 5, minStats = { Smarts = 70 }, requiresExp = "Senior developer experience required" },
+	{ id = "software_architect", name = "Software Architect", company = "MegaTech Inc", emoji = "🏗️", salary = 195000, minAge = 32, requirement = "master", category = "tech", difficulty = 5, minStats = { Smarts = 75 }, requiresExp = "Tech lead experience required" },
 	{ id = "web_developer", name = "Web Developer", company = "WebWorks Studio", emoji = "🌐", salary = 78000, minAge = 22, requirement = "bachelor", category = "tech", difficulty = 4, minStats = { Smarts = 50 }, requiresExp = "Coding skills required" },
 	{ id = "mobile_developer", name = "Mobile App Developer", company = "AppFactory", emoji = "📱", salary = 92000, minAge = 23, requirement = "bachelor", category = "tech", difficulty = 5, minStats = { Smarts = 55 }, requiresExp = "Coding experience required" },
 	{ id = "data_analyst", name = "Data Analyst", company = "DataDriven Co", emoji = "📈", salary = 72000, minAge = 22, requirement = "bachelor", category = "tech", difficulty = 4, minStats = { Smarts = 55 } },
-	{ id = "data_scientist", name = "Data Scientist", company = "AI Innovations", emoji = "🧠", salary = 135000, minAge = 26, requirement = "master", category = "tech", difficulty = 6, minStats = { Smarts = 65 }, requiresExp = "Data analyst experience required" },
-	{ id = "ml_engineer", name = "Machine Learning Engineer", company = "AI Labs", emoji = "🤖", salary = 165000, minAge = 28, requirement = "master", category = "tech", difficulty = 7, minStats = { Smarts = 70 }, requiresExp = "Data science and coding experience required" },
+	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua (all to 5 for OR flag logic)
+	{ id = "data_scientist", name = "Data Scientist", company = "AI Innovations", emoji = "🧠", salary = 135000, minAge = 26, requirement = "master", category = "tech", difficulty = 5, minStats = { Smarts = 65 }, requiresExp = "Data analyst experience required" },
+	{ id = "ml_engineer", name = "Machine Learning Engineer", company = "AI Labs", emoji = "🤖", salary = 165000, minAge = 28, requirement = "master", category = "tech", difficulty = 5, minStats = { Smarts = 70 }, requiresExp = "Data science and coding experience required" },
 	{ id = "cybersecurity_analyst", name = "Cybersecurity Analyst", company = "SecureNet", emoji = "🔐", salary = 95000, minAge = 24, requirement = "bachelor", category = "tech", difficulty = 5, minStats = { Smarts = 60 }, requiresExp = "IT/tech background required" },
-	{ id = "security_engineer", name = "Security Engineer", company = "CyberShield", emoji = "🛡️", salary = 140000, minAge = 28, requirement = "bachelor", category = "tech", difficulty = 6, minStats = { Smarts = 65 }, requiresExp = "Cybersecurity experience required" },
-	{ id = "devops_engineer", name = "DevOps Engineer", company = "CloudOps Inc", emoji = "☁️", salary = 125000, minAge = 26, requirement = "bachelor", category = "tech", difficulty = 6, minStats = { Smarts = 65 }, requiresExp = "Development experience required" },
-	{ id = "cto", name = "Chief Technology Officer", company = "Tech Giant", emoji = "🚀", salary = 380000, minAge = 38, requirement = "master", category = "tech", difficulty = 9, minStats = { Smarts = 80 }, requiresExp = "Tech leadership experience required" },
+	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua (all to 5 for OR flag logic)
+	{ id = "security_engineer", name = "Security Engineer", company = "CyberShield", emoji = "🛡️", salary = 140000, minAge = 28, requirement = "bachelor", category = "tech", difficulty = 5, minStats = { Smarts = 65 }, requiresExp = "Cybersecurity experience required" },
+	{ id = "devops_engineer", name = "DevOps Engineer", company = "CloudOps Inc", emoji = "☁️", salary = 125000, minAge = 26, requirement = "bachelor", category = "tech", difficulty = 5, minStats = { Smarts = 65 }, requiresExp = "Development experience required" },
+	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua
+	{ id = "cto", name = "Chief Technology Officer", company = "Tech Giant", emoji = "🚀", salary = 380000, minAge = 38, requirement = "master", category = "tech", difficulty = 5, minStats = { Smarts = 80 }, requiresExp = "Tech leadership experience required" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- MEDICAL / HEALTHCARE - CRITICAL FIX #344: Proper career progression!
 	-- ════════════════════════════════════════════════════════════════
-	{ id = "hospital_orderly", name = "Hospital Orderly", company = "City Hospital", emoji = "🏥", salary = 28000, minAge = 18, requirement = nil, category = "medical", difficulty = 1 },
-	{ id = "medical_assistant", name = "Medical Assistant", company = "Family Clinic", emoji = "💉", salary = 36000, minAge = 18, requirement = "high_school", category = "medical", difficulty = 2 },
-	{ id = "emt", name = "EMT / Paramedic", company = "City Ambulance", emoji = "🚑", salary = 42000, minAge = 18, requirement = "high_school", category = "medical", difficulty = 3, minStats = { Health = 50 } },
-	{ id = "nurse_lpn", name = "Licensed Practical Nurse", company = "Regional Hospital", emoji = "👩‍⚕️", salary = 52000, minAge = 20, requirement = "community", category = "medical", difficulty = 3 },
-	{ id = "nurse_rn", name = "Registered Nurse", company = "City Hospital", emoji = "👩‍⚕️", salary = 78000, minAge = 22, requirement = "bachelor", category = "medical", difficulty = 4 },
+	{ id = "hospital_orderly", name = "Hospital Orderly", company = "City Hospital", emoji = "🏥", salary = 28000, minAge = 18, requirement = nil, category = "medical", difficulty = 1, description = "Entry level hospital support - no experience needed" },
+	{ id = "medical_assistant", name = "Medical Assistant", company = "Family Clinic", emoji = "💉", salary = 36000, minAge = 18, requirement = "high_school", category = "medical", difficulty = 2, description = "Support doctors in clinics and offices" },
+	{ id = "emt", name = "EMT / Paramedic", company = "City Ambulance", emoji = "🚑", salary = 42000, minAge = 18, requirement = "high_school", category = "medical", difficulty = 3, minStats = { Health = 50 }, description = "First responder - save lives on the scene" },
+	{ id = "nurse_lpn", name = "Licensed Practical Nurse", company = "Regional Hospital", emoji = "👩‍⚕️", salary = 52000, minAge = 20, requirement = "community", category = "medical", difficulty = 3, description = "Requires nursing program completion" },
+	{ id = "nurse_rn", name = "Registered Nurse", company = "City Hospital", emoji = "👩‍⚕️", salary = 78000, minAge = 22, requirement = "bachelor", category = "medical", difficulty = 4, description = "Requires nursing degree - full patient care" },
 	{ id = "nurse_practitioner", name = "Nurse Practitioner", company = "Medical Center", emoji = "👩‍⚕️", salary = 118000, minAge = 28, requirement = "master", category = "medical", difficulty = 5, requiresExp = "RN nursing experience required" },
 	{ id = "physical_therapist", name = "Physical Therapist", company = "RehabCare Center", emoji = "🦿", salary = 92000, minAge = 26, requirement = "master", category = "medical", difficulty = 5, minStats = { Health = 45 } },
 	{ id = "pharmacist", name = "Pharmacist", company = "MediPharm", emoji = "💊", salary = 128000, minAge = 28, requirement = "phd", category = "medical", difficulty = 5, minStats = { Smarts = 65 } },
-	{ id = "dentist", name = "Dentist", company = "Bright Smiles Dental", emoji = "🦷", salary = 175000, minAge = 28, requirement = "medical", category = "medical", difficulty = 6 },
+	-- CRITICAL FIX: Synced dentist difficulty with LifeBackend.lua (reduced from 6 to 5 for OR flag logic)
+	{ id = "dentist", name = "Dentist", company = "Bright Smiles Dental", emoji = "🦷", salary = 175000, minAge = 28, requirement = "medical", category = "medical", difficulty = 5 },
 	{ id = "doctor_resident", name = "Medical Resident", company = "Teaching Hospital", emoji = "🩺", salary = 65000, minAge = 26, requirement = "medical", category = "medical", difficulty = 5 },
-	{ id = "doctor", name = "Doctor", company = "City Hospital", emoji = "🩺", salary = 250000, minAge = 30, requirement = "medical", category = "medical", difficulty = 6, requiresExp = "Completed medical residency required" },
-	{ id = "surgeon", name = "Surgeon", company = "Medical Center", emoji = "🔪", salary = 420000, minAge = 34, requirement = "medical", category = "medical", difficulty = 8, requiresExp = "Doctor experience required" },
-	{ id = "chief_of_medicine", name = "Chief of Medicine", company = "University Hospital", emoji = "👨‍⚕️", salary = 550000, minAge = 45, requirement = "medical", category = "medical", difficulty = 9, requiresExp = "Senior doctor experience required" },
-	{ id = "psychiatrist", name = "Psychiatrist", company = "Mental Health Center", emoji = "🧠", salary = 280000, minAge = 32, requirement = "medical", category = "medical", difficulty = 7, requiresExp = "Medical residency required" },
+	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua for proper flag-based progression
+	{ id = "doctor", name = "Doctor", company = "City Hospital", emoji = "🩺", salary = 250000, minAge = 30, requirement = "medical", category = "medical", difficulty = 5, requiresExp = "Completed medical residency required" },
+	{ id = "surgeon", name = "Surgeon", company = "Medical Center", emoji = "🔪", salary = 420000, minAge = 34, requirement = "medical", category = "medical", difficulty = 5, requiresExp = "Doctor experience required" },
+	{ id = "chief_of_medicine", name = "Chief of Medicine", company = "University Hospital", emoji = "👨‍⚕️", salary = 550000, minAge = 45, requirement = "medical", category = "medical", difficulty = 5, requiresExp = "Senior doctor experience required" },
+	-- CRITICAL FIX: Synced psychiatrist difficulty with LifeBackend.lua (reduced from 7 to 5 for OR flag logic)
+	{ id = "psychiatrist", name = "Psychiatrist", company = "Mental Health Center", emoji = "🧠", salary = 280000, minAge = 32, requirement = "medical", category = "medical", difficulty = 5, requiresExp = "Medical residency required" },
 	{ id = "veterinarian", name = "Veterinarian", company = "Pet Care Clinic", emoji = "🐾", salary = 105000, minAge = 28, requirement = "medical", category = "medical", difficulty = 5 },
 
 	-- ════════════════════════════════════════════════════════════════
@@ -461,39 +486,56 @@ local Jobs = {
 	-- FINANCE - Added difficulty & minStats (Smarts required!)
 	-- ════════════════════════════════════════════════════════════════
 	{ id = "bank_teller", name = "Bank Teller", company = "First National Bank", emoji = "🏦", salary = 34000, minAge = 18, requirement = "high_school", category = "finance", difficulty = 2 },
-	{ id = "loan_officer", name = "Loan Officer", company = "City Bank", emoji = "💰", salary = 58000, minAge = 22, requirement = "bachelor", category = "finance", difficulty = 4, minStats = { Smarts = 50 } },
-	{ id = "accountant_jr", name = "Junior Accountant", company = "Financial Services", emoji = "📊", salary = 52000, minAge = 22, requirement = "bachelor", category = "finance", difficulty = 4, minStats = { Smarts = 50 } },
+	-- MINOR FIX: Synced difficulty (3 not 4), removed extra minStats with LifeBackend.lua
+	{ id = "loan_officer", name = "Loan Officer", company = "City Bank", emoji = "💰", salary = 58000, minAge = 22, requirement = "bachelor", category = "finance", difficulty = 3 },
+	-- MINOR FIX: Synced difficulty (3 not 4), removed extra minStats with LifeBackend.lua
+	{ id = "accountant_jr", name = "Junior Accountant", company = "Financial Services", emoji = "📊", salary = 52000, minAge = 22, requirement = "bachelor", category = "finance", difficulty = 3 },
 	{ id = "accountant", name = "Senior Accountant", company = "Big4 Accounting", emoji = "📊", salary = 78000, minAge = 25, requirement = "bachelor", category = "finance", difficulty = 5, minStats = { Smarts = 55 } },
-	{ id = "cpa", name = "Certified Public Accountant", company = "CPA Partners", emoji = "📊", salary = 95000, minAge = 28, requirement = "bachelor", category = "finance", difficulty = 6, minStats = { Smarts = 60 } },
-	{ id = "financial_analyst", name = "Financial Analyst", company = "Investment Group", emoji = "📈", salary = 85000, minAge = 23, requirement = "bachelor", category = "finance", difficulty = 6, minStats = { Smarts = 60 } },
-	{ id = "investment_banker_jr", name = "Investment Banking Analyst", company = "Goldman & Partners", emoji = "💹", salary = 120000, minAge = 22, requirement = "bachelor", category = "finance", difficulty = 7, minStats = { Smarts = 70, Looks = 45 } },
-	{ id = "investment_banker", name = "Investment Banker", company = "Wall Street Bank", emoji = "💹", salary = 225000, minAge = 28, requirement = "master", category = "finance", difficulty = 8, minStats = { Smarts = 75 } },
-	{ id = "hedge_fund_manager", name = "Hedge Fund Manager", company = "Elite Capital", emoji = "🏦", salary = 750000, minAge = 35, requirement = "master", category = "finance", difficulty = 10, minStats = { Smarts = 85 } },
+	-- CRITICAL FIX: Synced cpa difficulty=5, financial_analyst difficulty=4 with LifeBackend.lua
+	{ id = "cpa", name = "Certified Public Accountant", company = "CPA Partners", emoji = "📊", salary = 95000, minAge = 28, requirement = "bachelor", category = "finance", difficulty = 5, minStats = { Smarts = 60 } },
+	{ id = "financial_analyst", name = "Financial Analyst", company = "Investment Group", emoji = "📈", salary = 85000, minAge = 23, requirement = "bachelor", category = "finance", difficulty = 4, minStats = { Smarts = 60 } },
+	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua for proper flag-based progression!
+	{ id = "investment_banker_jr", name = "Investment Banking Analyst", company = "Goldman & Partners", emoji = "💹", salary = 120000, minAge = 22, requirement = "bachelor", category = "finance", difficulty = 5, minStats = { Smarts = 70, Looks = 45 } },
+	{ id = "investment_banker", name = "Investment Banker", company = "Wall Street Bank", emoji = "💹", salary = 225000, minAge = 28, requirement = "master", category = "finance", difficulty = 5, minStats = { Smarts = 75 } },
+	{ id = "hedge_fund_manager", name = "Hedge Fund Manager", company = "Elite Capital", emoji = "🏦", salary = 750000, minAge = 35, requirement = "master", category = "finance", difficulty = 5, minStats = { Smarts = 80 } },
 	-- REMOVED: Actuary job per user request (boring)
-	{ id = "cfo", name = "Chief Financial Officer", company = "Fortune 500", emoji = "💼", salary = 450000, minAge = 42, requirement = "master", category = "finance", difficulty = 9, minStats = { Smarts = 80 } },
+	{ id = "cfo", name = "Chief Financial Officer", company = "Fortune 500", emoji = "💼", salary = 450000, minAge = 42, requirement = "master", category = "finance", difficulty = 5, minStats = { Smarts = 80 } },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- CREATIVE / MEDIA / ENTERTAINMENT - Added difficulty & minStats
 	-- ════════════════════════════════════════════════════════════════
-	{ id = "graphic_designer_jr", name = "Junior Graphic Designer", company = "Design Studio", emoji = "🎨", salary = 42000, minAge = 21, requirement = "bachelor", category = "creative", difficulty = 4 },
-	{ id = "graphic_designer", name = "Graphic Designer", company = "Creative Agency", emoji = "🎨", salary = 62000, minAge = 24, requirement = "bachelor", category = "creative", difficulty = 5 },
-	{ id = "art_director", name = "Art Director", company = "Top Agency", emoji = "🎨", salary = 115000, minAge = 30, requirement = "bachelor", category = "creative", difficulty = 7 },
+	-- MINOR FIX: Synced difficulty (3 not 4) with LifeBackend.lua
+	{ id = "graphic_designer_jr", name = "Junior Graphic Designer", company = "Design Studio", emoji = "🎨", salary = 42000, minAge = 21, requirement = "bachelor", category = "creative", difficulty = 3 },
+	-- MINOR FIX: Synced difficulty (4 not 5) with LifeBackend.lua
+	{ id = "graphic_designer", name = "Graphic Designer", company = "Creative Agency", emoji = "🎨", salary = 62000, minAge = 24, requirement = "bachelor", category = "creative", difficulty = 4 },
+	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua
+	{ id = "art_director", name = "Art Director", company = "Top Agency", emoji = "🎨", salary = 115000, minAge = 30, requirement = "bachelor", category = "creative", difficulty = 5 },
 	{ id = "photographer", name = "Photographer", company = "Photo Studio", emoji = "📷", salary = 48000, minAge = 18, requirement = nil, category = "creative", difficulty = 3 },
 	{ id = "videographer", name = "Videographer", company = "Video Productions", emoji = "🎥", salary = 55000, minAge = 21, requirement = "bachelor", category = "creative", difficulty = 4 },
-	{ id = "journalist_jr", name = "Junior Journalist", company = "City News", emoji = "📰", salary = 38000, minAge = 22, requirement = "bachelor", category = "creative", difficulty = 4, minStats = { Smarts = 50 } },
-	{ id = "journalist", name = "Journalist", company = "National Times", emoji = "📰", salary = 62000, minAge = 26, requirement = "bachelor", category = "creative", difficulty = 5, minStats = { Smarts = 55 } },
-	{ id = "editor", name = "Editor", company = "Publishing House", emoji = "✍️", salary = 72000, minAge = 28, requirement = "bachelor", category = "creative", difficulty = 6, minStats = { Smarts = 55 } },
-	{ id = "social_media_manager", name = "Social Media Manager", company = "Digital Agency", emoji = "📱", salary = 55000, minAge = 22, requirement = "bachelor", category = "creative", difficulty = 4 },
-	{ id = "marketing_associate", name = "Marketing Associate", company = "AdVenture Agency", emoji = "📈", salary = 52000, minAge = 22, requirement = "bachelor", category = "creative", difficulty = 4 },
-	{ id = "marketing_manager", name = "Marketing Manager", company = "Brand Corp", emoji = "📈", salary = 95000, minAge = 28, requirement = "bachelor", category = "creative", difficulty = 6 },
-	{ id = "cmo", name = "Chief Marketing Officer", company = "Fortune 500", emoji = "📢", salary = 320000, minAge = 40, requirement = "master", category = "creative", difficulty = 8 },
+	-- MINOR FIX: Removed extra difficulty and minStats - server doesn't have these
+	{ id = "journalist_jr", name = "Junior Journalist", company = "City News", emoji = "📰", salary = 38000, minAge = 22, requirement = "bachelor", category = "creative" },
+	-- MINOR FIX: Synced difficulty (3 not 5), removed extra minStats with LifeBackend.lua
+	{ id = "journalist", name = "Journalist", company = "National Times", emoji = "📰", salary = 62000, minAge = 26, requirement = "bachelor", category = "creative", difficulty = 3 },
+	-- CRITICAL FIX: Synced editor difficulty=4 with LifeBackend.lua (not 6)
+	{ id = "editor", name = "Editor", company = "Publishing House", emoji = "✍️", salary = 72000, minAge = 28, requirement = "bachelor", category = "creative", difficulty = 4, minStats = { Smarts = 55 } },
+	-- MINOR FIX: Synced difficulty (3 not 4) with LifeBackend.lua
+	{ id = "social_media_manager", name = "Social Media Manager", company = "Digital Agency", emoji = "📱", salary = 55000, minAge = 22, requirement = "bachelor", category = "creative", difficulty = 3 },
+	-- MINOR FIX: Synced difficulty (3 not 4) with LifeBackend.lua
+	{ id = "marketing_associate", name = "Marketing Associate", company = "AdVenture Agency", emoji = "📈", salary = 52000, minAge = 22, requirement = "bachelor", category = "creative", difficulty = 3 },
+	-- CRITICAL FIX: Synced marketing_manager difficulty=5 with LifeBackend.lua
+	{ id = "marketing_manager", name = "Marketing Manager", company = "Brand Corp", emoji = "📈", salary = 95000, minAge = 28, requirement = "bachelor", category = "creative", difficulty = 5 },
+	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua
+	{ id = "cmo", name = "Chief Marketing Officer", company = "Fortune 500", emoji = "📢", salary = 320000, minAge = 40, requirement = "master", category = "creative", difficulty = 5, minStats = { Smarts = 70 } },
 	-- CRITICAL FIX #342: Creative careers require experience/talent development
 	{ id = "actor_extra", name = "Background Actor", company = "Hollywood Studios", emoji = "🎭", salary = 25000, minAge = 18, requirement = nil, category = "creative", difficulty = 2, minStats = { Looks = 35 } },
-	{ id = "actor", name = "Actor", company = "Talent Agency", emoji = "🎭", salary = 85000, minAge = 21, requirement = nil, category = "creative", difficulty = 7, minStats = { Looks = 55 }, requiresExp = "Acting experience (drama club/background work) required" },
-	{ id = "movie_star", name = "Movie Star", company = "Major Studios", emoji = "⭐", salary = 2500000, minAge = 25, requirement = nil, category = "creative", difficulty = 10, minStats = { Looks = 80 }, requiresExp = "Professional acting career required" },
+	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua
+	{ id = "actor", name = "Actor", company = "Talent Agency", emoji = "🎭", salary = 85000, minAge = 21, requirement = nil, category = "creative", difficulty = 5, minStats = { Looks = 55 }, requiresExp = "Acting experience (drama club/background work) required" },
+	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua for proper flag-based progression
+	{ id = "movie_star", name = "Movie Star", company = "Major Studios", emoji = "⭐", salary = 2500000, minAge = 25, requirement = nil, category = "creative", difficulty = 5, minStats = { Looks = 80 }, requiresExp = "Professional acting career required" },
 	{ id = "musician_local", name = "Local Musician", company = "Self-Employed", emoji = "🎸", salary = 28000, minAge = 16, requirement = nil, category = "creative", difficulty = 3, requiresExp = "Musical ability (instrument/lessons) required" },
-	{ id = "musician_signed", name = "Signed Musician", company = "Record Label", emoji = "🎸", salary = 95000, minAge = 20, requirement = nil, category = "creative", difficulty = 7, minStats = { Looks = 50 }, requiresExp = "Local music scene experience required" },
-	{ id = "pop_star", name = "Pop Star", company = "Global Records", emoji = "🎤", salary = 5000000, minAge = 22, requirement = nil, category = "creative", difficulty = 10, minStats = { Looks = 70 }, requiresExp = "Signed artist experience required" },
+	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua
+	{ id = "musician_signed", name = "Signed Musician", company = "Record Label", emoji = "🎸", salary = 95000, minAge = 20, requirement = nil, category = "creative", difficulty = 5, minStats = { Looks = 50 }, requiresExp = "Local music scene experience required" },
+	{ id = "pop_star", name = "Pop Star", company = "Global Records", emoji = "🎤", salary = 5000000, minAge = 22, requirement = nil, category = "creative", difficulty = 5, minStats = { Looks = 70 }, requiresExp = "Signed artist experience required" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- GOVERNMENT / PUBLIC SERVICE - SYNCED WITH LIFEBACKEND.LUA!
@@ -508,49 +550,58 @@ local Jobs = {
 	{ id = "police_chief", name = "Police Chief", company = "City Police Dept", emoji = "👮‍♂️", salary = 145000, minAge = 40, requirement = "bachelor", category = "government", difficulty = 5, description = "Lead the police department" },
 	{ id = "firefighter", name = "Firefighter", company = "Fire Department", emoji = "🚒", salary = 58000, minAge = 18, requirement = "high_school", category = "government", difficulty = 3, minStats = { Health = 60 }, description = "Requires physical fitness test" },
 	{ id = "fire_captain", name = "Fire Captain", company = "Fire Department", emoji = "🚒", salary = 95000, minAge = 32, requirement = "high_school", category = "government", difficulty = 4, minStats = { Health = 55 }, description = "Lead fire crews" },
-	{ id = "city_council", name = "City Council Member", company = "City Government", emoji = "🏛️", salary = 72000, minAge = 25, requirement = "bachelor", category = "government", difficulty = 4, description = "Local elected official" },
+	-- CRITICAL FIX: Synced difficulty (5 not 4) with LifeBackend.lua
+	{ id = "city_council", name = "City Council Member", company = "City Government", emoji = "🏛️", salary = 72000, minAge = 25, requirement = "bachelor", category = "government", difficulty = 5, description = "Local elected official" },
 	{ id = "mayor", name = "Mayor", company = "City Hall", emoji = "🏛️", salary = 185000, minAge = 35, requirement = "bachelor", category = "government", difficulty = 5, description = "Lead the city" },
-	{ id = "fbi_agent", name = "FBI Agent", company = "Federal Bureau of Investigation", emoji = "🕵️", salary = 95000, minAge = 25, requirement = "bachelor", category = "government", difficulty = 4, minStats = { Smarts = 60, Health = 50 }, description = "Federal law enforcement" },
+	-- MINOR FIX: Synced difficulty (5 not 4) with LifeBackend.lua
+	{ id = "fbi_agent", name = "FBI Agent", company = "Federal Bureau of Investigation", emoji = "🕵️", salary = 95000, minAge = 25, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 60, Health = 50 }, description = "Federal law enforcement" },
 	{ id = "cia_agent", name = "CIA Agent", company = "Central Intelligence Agency", emoji = "🕵️‍♂️", salary = 105000, minAge = 26, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 65 }, description = "Intelligence gathering" },
 	{ id = "diplomat", name = "Diplomat", company = "State Department", emoji = "🌍", salary = 125000, minAge = 30, requirement = "master", category = "government", difficulty = 5, description = "Represent the nation abroad" },
-	{ id = "senator", name = "Senator", company = "US Senate", emoji = "🏛️", salary = 174000, minAge = 35, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 70 }, description = "Federal elected official" },
-	{ id = "president", name = "President", company = "United States", emoji = "🇺🇸", salary = 400000, minAge = 35, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 80 }, description = "Leader of the nation" },
+	-- CRITICAL FIX: Synced minStats.Smarts (60 not 70) with LifeBackend.lua
+	{ id = "senator", name = "Senator", company = "US Senate", emoji = "🏛️", salary = 174000, minAge = 35, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 60 }, description = "Federal elected official" },
+	-- CRITICAL FIX: Synced minStats.Smarts (70 not 80) with LifeBackend.lua
+	{ id = "president", name = "President", company = "United States", emoji = "🇺🇸", salary = 400000, minAge = 35, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 70 }, description = "Leader of the nation" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- EDUCATION - Added difficulty & minStats (Smarts required!)
 	-- ════════════════════════════════════════════════════════════════
 	{ id = "teaching_assistant", name = "Teaching Assistant", company = "Local School", emoji = "📚", salary = 28000, minAge = 18, requirement = "high_school", category = "education", difficulty = 2 },
-	{ id = "substitute_teacher", name = "Substitute Teacher", company = "School District", emoji = "📚", salary = 32000, minAge = 21, requirement = "bachelor", category = "education", difficulty = 3, minStats = { Smarts = 45 } },
-	{ id = "teacher", name = "Teacher", company = "Public School", emoji = "👨‍🏫", salary = 52000, minAge = 22, requirement = "bachelor", category = "education", difficulty = 4, minStats = { Smarts = 50 } },
-	{ id = "department_head", name = "Department Head", company = "High School", emoji = "👨‍🏫", salary = 72000, minAge = 32, requirement = "master", category = "education", difficulty = 6, minStats = { Smarts = 60 } },
-	{ id = "principal", name = "School Principal", company = "Local School District", emoji = "🏫", salary = 105000, minAge = 38, requirement = "master", category = "education", difficulty = 7, minStats = { Smarts = 65 } },
-	{ id = "superintendent", name = "School Superintendent", company = "School District", emoji = "🏫", salary = 185000, minAge = 45, requirement = "phd", category = "education", difficulty = 8, minStats = { Smarts = 70 } },
-	{ id = "professor_assistant", name = "Assistant Professor", company = "State University", emoji = "🎓", salary = 72000, minAge = 28, requirement = "phd", category = "education", difficulty = 7, minStats = { Smarts = 75 } },
-	{ id = "professor", name = "Professor", company = "University", emoji = "🎓", salary = 115000, minAge = 35, requirement = "phd", category = "education", difficulty = 8, minStats = { Smarts = 80 } },
-	{ id = "dean", name = "Dean", company = "University", emoji = "🎓", salary = 225000, minAge = 45, requirement = "phd", category = "education", difficulty = 9, minStats = { Smarts = 80 } },
+	-- MINOR FIX: Removed extra minStats - server doesn't have this
+	{ id = "substitute_teacher", name = "Substitute Teacher", company = "School District", emoji = "📚", salary = 32000, minAge = 21, requirement = "bachelor", category = "education", difficulty = 3 },
+	-- MINOR FIX: Removed extra minStats - server doesn't have this
+	{ id = "teacher", name = "Teacher", company = "Public School", emoji = "👨‍🏫", salary = 52000, minAge = 22, requirement = "bachelor", category = "education", difficulty = 4 },
+	-- CRITICAL FIX: Synced ALL education difficulty values with LifeBackend.lua (all reduced to 5 for OR flag logic)
+	{ id = "department_head", name = "Department Head", company = "High School", emoji = "👨‍🏫", salary = 72000, minAge = 32, requirement = "master", category = "education", difficulty = 5, minStats = { Smarts = 60 } },
+	{ id = "principal", name = "School Principal", company = "Local School District", emoji = "🏫", salary = 105000, minAge = 38, requirement = "master", category = "education", difficulty = 5, minStats = { Smarts = 65 } },
+	{ id = "superintendent", name = "School Superintendent", company = "School District", emoji = "🏫", salary = 185000, minAge = 45, requirement = "phd", category = "education", difficulty = 5, minStats = { Smarts = 70 } },
+	{ id = "professor_assistant", name = "Assistant Professor", company = "State University", emoji = "🎓", salary = 72000, minAge = 28, requirement = "phd", category = "education", difficulty = 5, minStats = { Smarts = 75 } },
+	{ id = "professor", name = "Professor", company = "University", emoji = "🎓", salary = 115000, minAge = 35, requirement = "phd", category = "education", difficulty = 5, minStats = { Smarts = 80 } },
+	{ id = "dean", name = "Dean", company = "University", emoji = "🎓", salary = 225000, minAge = 45, requirement = "phd", category = "education", difficulty = 5, minStats = { Smarts = 80 } },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- SCIENCE / RESEARCH - Added difficulty & minStats (Smarts required!)
 	-- ════════════════════════════════════════════════════════════════
 	{ id = "lab_technician", name = "Lab Technician", company = "Research Lab", emoji = "🔬", salary = 42000, minAge = 22, requirement = "bachelor", category = "science", difficulty = 4, minStats = { Smarts = 50 } },
 	{ id = "research_assistant", name = "Research Assistant", company = "University Lab", emoji = "🔬", salary = 48000, minAge = 22, requirement = "bachelor", category = "science", difficulty = 5, minStats = { Smarts = 55 } },
-	{ id = "scientist", name = "Scientist", company = "Research Institute", emoji = "🧪", salary = 85000, minAge = 26, requirement = "master", category = "science", difficulty = 7, minStats = { Smarts = 70 } },
-	{ id = "senior_scientist", name = "Senior Scientist", company = "BioTech Corp", emoji = "🧪", salary = 125000, minAge = 32, requirement = "phd", category = "science", difficulty = 8, minStats = { Smarts = 80 } },
-	{ id = "research_director", name = "Research Director", company = "Innovation Labs", emoji = "🔬", salary = 195000, minAge = 40, requirement = "phd", category = "science", difficulty = 9, minStats = { Smarts = 85 } },
+	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua for proper flag-based progression
+	{ id = "scientist", name = "Scientist", company = "Research Institute", emoji = "🧪", salary = 85000, minAge = 26, requirement = "master", category = "science", difficulty = 5, minStats = { Smarts = 70 } },
+	{ id = "senior_scientist", name = "Senior Scientist", company = "BioTech Corp", emoji = "🧪", salary = 125000, minAge = 32, requirement = "phd", category = "science", difficulty = 5, minStats = { Smarts = 80 } },
+	{ id = "research_director", name = "Research Director", company = "Innovation Labs", emoji = "🔬", salary = 195000, minAge = 40, requirement = "phd", category = "science", difficulty = 5, minStats = { Smarts = 85 } },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- SPORTS / ATHLETICS - CRITICAL FIX #341: Requires athletic background!
 	-- ════════════════════════════════════════════════════════════════
 	{ id = "gym_instructor", name = "Gym Instructor", company = "Fitness Center", emoji = "🏋️", salary = 35000, minAge = 18, requirement = nil, category = "sports", difficulty = 2, minStats = { Health = 60 } },
 	{ id = "minor_league", name = "Minor League Player", company = "Farm Team", emoji = "⚾", salary = 45000, minAge = 18, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 70 }, requiresExp = "Athletic experience required" },
-	{ id = "professional_athlete", name = "Professional Athlete", company = "Sports Team", emoji = "🏆", salary = 850000, minAge = 21, requirement = nil, category = "sports", difficulty = 9, minStats = { Health = 80 }, requiresExp = "Minor league experience required" },
-	{ id = "star_athlete", name = "Star Athlete", company = "Champion Team", emoji = "⭐", salary = 15000000, minAge = 24, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 90 }, requiresExp = "Professional athlete career required" },
+	-- CRITICAL FIX: Synced salary and difficulty with LifeBackend.lua!
+	{ id = "professional_athlete", name = "Professional Athlete", company = "Sports Team", emoji = "🏆", salary = 450000, minAge = 21, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 80 }, requiresExp = "Minor league experience required" },
+	{ id = "star_athlete", name = "Star Athlete", company = "Champion Team", emoji = "⭐", salary = 8000000, minAge = 24, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 85 }, requiresExp = "Professional athlete career required" },
 	{ id = "sports_coach", name = "Sports Coach", company = "High School", emoji = "📋", salary = 55000, minAge = 25, requirement = "bachelor", category = "sports", difficulty = 4, requiresExp = "Athletic background required" },
-	-- CRITICAL FIX: Match head_coach salary with LifeBackend ($1.5M not $2.5M)
-	{ id = "head_coach", name = "Head Coach", company = "Pro Team", emoji = "📋", salary = 1500000, minAge = 40, requirement = "bachelor", category = "sports", difficulty = 8, requiresExp = "Coaching experience required" },
-	-- CRITICAL FIX: Add senior/lead positions that were missing
-	{ id = "senior_coach", name = "Senior Coach", company = "Pro Team", emoji = "📋", salary = 85000, minAge = 30, requirement = "bachelor", category = "sports", difficulty = 5, requiresExp = "Coaching experience required" },
-	
+	-- CRITICAL FIX: Synced head_coach with LifeBackend.lua - added minStats
+	{ id = "head_coach", name = "Head Coach", company = "Pro Team", emoji = "📋", salary = 1500000, minAge = 40, requirement = "bachelor", category = "sports", difficulty = 5, minStats = { Smarts = 65 }, requiresExp = "Senior coaching experience required" },
+	-- CRITICAL FIX: Synced senior_coach with LifeBackend.lua - added minStats
+	{ id = "senior_coach", name = "Senior Coach", company = "Sports Organization", emoji = "📋", salary = 85000, minAge = 30, requirement = "bachelor", category = "sports", difficulty = 5, minStats = { Smarts = 55 }, requiresExp = "Coaching experience required" },
+
 	-- ════════════════════════════════════════════════════════════════
 	-- NBA BASKETBALL CAREER PATH
 	-- NOTE: College basketball is EVENT-BASED (scholarships), not a job you apply for!
@@ -558,48 +609,60 @@ local Jobs = {
 	-- The progression: Play basketball in school -> Get scholarship -> Get drafted -> NBA career
 	-- ════════════════════════════════════════════════════════════════
 	-- G-League is the entry point for those who went undrafted but still want to try
-	-- CRITICAL FIX: Reduced difficulty from 8 to 5 - this job accepts basketball experience from ANY path
-	{ id = "nba_g_league", name = "G-League Player", company = "NBA G-League", emoji = "🏀", salary = 45000, minAge = 19, maxAge = 28, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 75 }, requiresFlags = { "plays_basketball" }, requiresExp = "Must have basketball experience" },
-	-- These jobs are ONLY accessible after being drafted/signed (nba_player flag)
-	{ id = "nba_player", name = "NBA Player", company = "NBA Team", emoji = "🏀", salary = 925000, minAge = 19, maxAge = 35, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 80 }, requiresFlags = { "nba_player" }, requiresExp = "Must be drafted or signed to NBA" },
-	{ id = "nba_starter", name = "NBA Starter", company = "NBA Team", emoji = "🏀", salary = 8000000, minAge = 21, maxAge = 36, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 85 }, requiresFlags = { "nba_player" }, requiresExp = "Must already be in NBA" },
-	{ id = "nba_allstar", name = "NBA All-Star", company = "NBA Team", emoji = "⭐🏀", salary = 35000000, minAge = 22, maxAge = 38, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 90 }, requiresFlags = { "nba_allstar" }, requiresExp = "Must be selected as All-Star" },
-	{ id = "nba_superstar", name = "NBA Superstar", company = "Championship Contender", emoji = "🏆🏀", salary = 50000000, minAge = 24, maxAge = 36, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 90 }, requiresFlags = { "nba_mvp" }, requiresExp = "Must win MVP award" },
-	
+	-- CRITICAL FIX #SPORTS-1: Synced with LifeBackend.lua - accepts multiple basketball flags (OR logic)
+	{ id = "nba_g_league", name = "G-League Player", company = "NBA G-League", emoji = "🏀", salary = 45000, minAge = 19, maxAge = 28, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 75 }, requiresFlags = { "college_basketball", "basketball_prodigy", "march_madness_star", "nba_dream_setback", "basketball_talent", "camp_standout", "varsity_basketball", "plays_basketball", "aau_player", "passionate_athlete", "athletic_talent" }, requiresExp = "Must have basketball experience" },
+	-- These jobs are ONLY accessible after being drafted/signed - CRITICAL FIX: Multiple paths now work!
+	-- CRITICAL FIX #SPORTS-2: Synced with LifeBackend.lua - "nba_drafted" OR "nba_g_league_player" OR other flags
+	{ id = "nba_player", name = "NBA Player", company = "NBA Team", emoji = "🏀", salary = 925000, minAge = 19, maxAge = 38, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 80 }, requiresFlags = { "nba_drafted", "nba_g_league_player", "basketball_prodigy", "march_madness_star", "pro_basketball" }, requiresExp = "Must be drafted to NBA or promoted from G-League" },
+	-- CRITICAL FIX #SPORTS-3: Synced with LifeBackend.lua - requires nba_active or nba_starter flag
+	{ id = "nba_starter", name = "NBA Starter", company = "NBA Team", emoji = "🏀", salary = 8000000, minAge = 21, maxAge = 36, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 85 }, requiresFlags = { "nba_active", "nba_starter", "nba_player" }, requiresExp = "Must already be in NBA" },
+	{ id = "nba_allstar", name = "NBA All-Star", company = "NBA Team", emoji = "⭐🏀", salary = 35000000, minAge = 22, maxAge = 38, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 90 }, requiresFlags = { "nba_allstar" }, requiresExp = "Must be selected as All-Star" },
+	{ id = "nba_superstar", name = "NBA Superstar", company = "Championship Contender", emoji = "🏆🏀", salary = 50000000, minAge = 24, maxAge = 36, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 90 }, requiresFlags = { "nba_mvp" }, requiresExp = "Must win MVP award" },
+
 	-- ════════════════════════════════════════════════════════════════
 	-- NFL FOOTBALL CAREER PATH
 	-- NOTE: College football is EVENT-BASED (scholarships), not a job you apply for!
 	-- You MUST have nfl_player flag from draft events to access these jobs
 	-- The progression: Play football in school -> Get scholarship -> Get drafted -> NFL career
 	-- ════════════════════════════════════════════════════════════════
-	-- Practice squad is entry point for undrafted players with college football
-	-- CRITICAL FIX: Reduced difficulty from 9 to 5 - this job accepts football experience from ANY path
-	{ id = "nfl_practice_squad", name = "NFL Practice Squad", company = "NFL Team", emoji = "🏈", salary = 200000, minAge = 21, maxAge = 28, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 80 }, requiresFlags = { "plays_football" }, requiresExp = "Must have football experience" },
-	-- These jobs are ONLY accessible after being drafted/signed (nfl_player flag)
-	{ id = "nfl_player", name = "NFL Player", company = "NFL Team", emoji = "🏈", salary = 750000, minAge = 21, maxAge = 35, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 85 }, requiresFlags = { "nfl_player" }, requiresExp = "Must be drafted or signed to NFL" },
-	{ id = "nfl_starter", name = "NFL Starter", company = "NFL Team", emoji = "🏈", salary = 5000000, minAge = 22, maxAge = 34, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 88 }, requiresFlags = { "nfl_player" }, requiresExp = "Must already be in NFL" },
-	{ id = "nfl_pro_bowler", name = "NFL Pro Bowler", company = "NFL Team", emoji = "⭐🏈", salary = 20000000, minAge = 23, maxAge = 35, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 90 }, requiresFlags = { "nfl_pro_bowl" }, requiresExp = "Must be selected to Pro Bowl" },
-	{ id = "nfl_superstar", name = "NFL Superstar", company = "Super Bowl Contender", emoji = "🏆🏈", salary = 45000000, minAge = 24, maxAge = 34, requirement = nil, category = "sports", difficulty = 10, minStats = { Health = 92 }, requiresFlags = { "nfl_mvp" }, requiresExp = "Must win MVP award" },
+	-- Practice squad is entry point for undrafted players with college football experience
+	-- CRITICAL FIX #SPORTS-4: Synced with LifeBackend.lua - accepts multiple football flags (OR logic)
+	{ id = "nfl_practice_squad", name = "NFL Practice Squad", company = "NFL Team", emoji = "🏈", salary = 200000, minAge = 21, maxAge = 28, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 80 }, requiresFlags = { "college_football", "football_star", "bowl_game_mvp", "nfl_dream_crushed", "football_talent", "camp_standout", "varsity_football", "plays_football" }, requiresExp = "Must have football experience (college or varsity)" },
+	-- These jobs are ONLY accessible after being drafted/signed - CRITICAL FIX: Multiple paths now work!
+	-- CRITICAL FIX #SPORTS-5: Synced with LifeBackend.lua - "nfl_drafted" OR "nfl_practice_squad_player" OR other flags
+	{ id = "nfl_player", name = "NFL Player", company = "NFL Team", emoji = "🏈", salary = 750000, minAge = 21, maxAge = 36, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 85 }, requiresFlags = { "nfl_drafted", "nfl_practice_squad_player", "football_star", "bowl_game_mvp", "pro_football" }, requiresExp = "Must be drafted to NFL or promoted from practice squad" },
+	-- CRITICAL FIX #SPORTS-6: Synced with LifeBackend.lua - requires nfl_active or nfl_starter flag
+	{ id = "nfl_starter", name = "NFL Starter", company = "NFL Team", emoji = "🏈", salary = 5000000, minAge = 22, maxAge = 34, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 88 }, requiresFlags = { "nfl_active", "nfl_starter", "nfl_player" }, requiresExp = "Must already be in NFL" },
+	{ id = "nfl_pro_bowler", name = "NFL Pro Bowler", company = "NFL Team", emoji = "⭐🏈", salary = 20000000, minAge = 23, maxAge = 35, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 90 }, requiresFlags = { "nfl_pro_bowl" }, requiresExp = "Must be selected to Pro Bowl" },
+	{ id = "nfl_superstar", name = "NFL Superstar", company = "Super Bowl Contender", emoji = "🏆🏈", salary = 45000000, minAge = 24, maxAge = 34, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 92 }, requiresFlags = { "nfl_mvp" }, requiresExp = "Must win MVP award" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- MILITARY - CRITICAL FIX: Added difficulty & minStats (Health REQUIRED!)
 	-- ════════════════════════════════════════════════════════════════
 	{ id = "enlisted", name = "Enlisted Soldier", company = "US Army", emoji = "🪖", salary = 35000, minAge = 18, requirement = "high_school", category = "military", difficulty = 4, minStats = { Health = 50 } },
 	{ id = "sergeant", name = "Sergeant", company = "US Army", emoji = "🪖", salary = 55000, minAge = 24, requirement = "high_school", category = "military", difficulty = 5, minStats = { Health = 55 } },
-	{ id = "officer", name = "Military Officer", company = "US Armed Forces", emoji = "🎖️", salary = 75000, minAge = 22, requirement = "bachelor", category = "military", difficulty = 6, minStats = { Health = 50, Smarts = 50 } },
-	{ id = "captain", name = "Captain", company = "US Armed Forces", emoji = "🎖️", salary = 95000, minAge = 28, requirement = "bachelor", category = "military", difficulty = 7, minStats = { Health = 55, Smarts = 55 } },
-	{ id = "colonel", name = "Colonel", company = "US Armed Forces", emoji = "🎖️", salary = 135000, minAge = 38, requirement = "master", category = "military", difficulty = 8, minStats = { Health = 50, Smarts = 60 } },
-	{ id = "general", name = "General", company = "Pentagon", emoji = "⭐", salary = 220000, minAge = 50, requirement = "master", category = "military", difficulty = 10, minStats = { Health = 50, Smarts = 70 } },
+	-- CRITICAL FIX: Synced military difficulty values with LifeBackend.lua (all reduced to 5 for OR flag logic)
+	{ id = "officer", name = "Military Officer", company = "US Armed Forces", emoji = "🎖️", salary = 75000, minAge = 22, requirement = "bachelor", category = "military", difficulty = 5, minStats = { Health = 50, Smarts = 50 } },
+	{ id = "captain", name = "Captain", company = "US Armed Forces", emoji = "🎖️", salary = 95000, minAge = 28, requirement = "bachelor", category = "military", difficulty = 5, minStats = { Health = 55, Smarts = 55 } },
+	{ id = "colonel", name = "Colonel", company = "US Armed Forces", emoji = "🎖️", salary = 135000, minAge = 38, requirement = "master", category = "military", difficulty = 5, minStats = { Health = 50, Smarts = 60 } },
+	-- CRITICAL FIX: Synced general difficulty=5 with LifeBackend.lua
+	{ id = "general", name = "General", company = "Pentagon", emoji = "⭐", salary = 220000, minAge = 50, requirement = "master", category = "military", difficulty = 5, minStats = { Health = 50, Smarts = 70 } },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- CRIMINAL CAREERS (Illegal - High Risk/Reward) - Added difficulty
 	-- ════════════════════════════════════════════════════════════════
-	{ id = "illegal_dealer_street", name = "Street Hustler", company = "The Streets", emoji = "💰", salary = 45000, minAge = 16, requirement = nil, category = "criminal", illegal = true, difficulty = 3 },
-	{ id = "illegal_dealer", name = "Illegal Dealer", company = "The Organization", emoji = "💰", salary = 120000, minAge = 20, requirement = nil, category = "criminal", illegal = true, difficulty = 5 },
-	{ id = "enforcer", name = "Enforcer", company = "Unknown", emoji = "💪", salary = 200000, minAge = 25, requirement = nil, category = "criminal", illegal = true, difficulty = 8, minStats = { Health = 60 } },
-	{ id = "crew_member", name = "Crew Member", company = "The Crew", emoji = "🤝", salary = 55000, minAge = 16, requirement = nil, category = "criminal", illegal = true, difficulty = 3 },
-	{ id = "crew_leader", name = "Crew Leader", company = "The Crew", emoji = "🔥", salary = 150000, minAge = 22, requirement = nil, category = "criminal", illegal = true, difficulty = 6 },
-	{ id = "crime_boss", name = "Crime Boss", company = "The Syndicate", emoji = "🎩", salary = 500000, minAge = 30, requirement = nil, category = "criminal", illegal = true, difficulty = 9, minStats = { Smarts = 60 } },
+	-- CRITICAL FIX: Synced salary with LifeBackend.lua ($35K not $45K)
+	{ id = "illegal_dealer_street", name = "Street Hustler", company = "The Streets", emoji = "💰", salary = 35000, minAge = 16, requirement = nil, category = "criminal", illegal = true, difficulty = 3 },
+	-- CRITICAL FIX: Synced salary with LifeBackend.lua ($100K not $120K)
+	{ id = "illegal_dealer", name = "Illegal Dealer", company = "The Organization", emoji = "💰", salary = 100000, minAge = 20, requirement = nil, category = "criminal", illegal = true, difficulty = 5 },
+	-- CRITICAL FIX: Synced enforcer difficulty AND salary with LifeBackend.lua (difficulty=5, salary=$180K)
+	{ id = "enforcer", name = "Enforcer", company = "Unknown", emoji = "💪", salary = 180000, minAge = 25, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Health = 60 } },
+	-- CRITICAL FIX: Synced salary ($50K not $55K), minAge (18 not 16), difficulty (4 not 3) with LifeBackend.lua
+	{ id = "crew_member", name = "Crew Member", company = "The Crew", emoji = "🤝", salary = 50000, minAge = 18, requirement = nil, category = "criminal", illegal = true, difficulty = 4 },
+	-- CRITICAL FIX: Synced crew_leader salary ($140K not $150K) and difficulty with LifeBackend.lua
+	{ id = "crew_leader", name = "Crew Leader", company = "The Crew", emoji = "🔥", salary = 140000, minAge = 22, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 50 } },
+	-- CRITICAL FIX: Synced crime_boss difficulty with LifeBackend.lua (reduced from 9 to 5 for OR flag logic)
+	{ id = "crime_boss", name = "Crime Boss", company = "The Syndicate", emoji = "🎩", salary = 500000, minAge = 30, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 65 } },
 	{ id = "smuggler", name = "Smuggler", company = "Import/Export", emoji = "📦", salary = 95000, minAge = 21, requirement = nil, category = "criminal", illegal = true, difficulty = 5 },
 	{ id = "fence", name = "Fence", company = "Underground Market", emoji = "💎", salary = 85000, minAge = 20, requirement = nil, category = "criminal", illegal = true, difficulty = 4 },
 
@@ -607,42 +670,52 @@ local Jobs = {
 	-- HACKER / CYBER CAREERS - CRITICAL FIX: IDs must match server JobCatalog!
 	-- ════════════════════════════════════════════════════════════════
 	-- Entry level hacking (shared path)
-	{ id = "script_kiddie", name = "Script Kiddie", company = "The Internet", emoji = "👶💻", salary = 0, minAge = 14, requirement = nil, category = "hacker", difficulty = 1, minStats = { Smarts = 55 } },
+	-- CRITICAL FIX: Synced salary ($1500 not $0), minStats (Smarts=45 not 55) with LifeBackend.lua
+	{ id = "script_kiddie", name = "Script Kiddie", company = "The Internet", emoji = "👶💻", salary = 1500, minAge = 14, requirement = nil, category = "hacker", difficulty = 1, minStats = { Smarts = 45 } },
 	{ id = "freelance_hacker", name = "Freelance Hacker", company = "Dark Web", emoji = "🖥️", salary = 60000, minAge = 18, requirement = nil, category = "hacker", difficulty = 3, minStats = { Smarts = 65 } },
 	-- White Hat Path (in tech category on server)
 	{ id = "pen_tester", name = "Penetration Tester", company = "SecureIT Solutions", emoji = "🔓", salary = 95000, minAge = 20, requirement = "high_school", category = "tech", difficulty = 5, minStats = { Smarts = 70 } },
-	{ id = "security_consultant", name = "Security Consultant", company = "CyberGuard Inc", emoji = "🛡️", salary = 165000, minAge = 25, requirement = "bachelor", category = "tech", difficulty = 7, minStats = { Smarts = 75 } },
-	{ id = "ciso", name = "Chief Information Security Officer", company = "Fortune 500", emoji = "🔐", salary = 420000, minAge = 32, requirement = "bachelor", category = "tech", difficulty = 9, minStats = { Smarts = 80 } },
+	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua (all to 5 for OR flag logic)
+	{ id = "security_consultant", name = "Security Consultant", company = "CyberGuard Inc", emoji = "🛡️", salary = 165000, minAge = 25, requirement = "bachelor", category = "tech", difficulty = 5, minStats = { Smarts = 75 } },
+	{ id = "ciso", name = "Chief Information Security Officer", company = "Fortune 500", emoji = "🔐", salary = 420000, minAge = 32, requirement = "bachelor", category = "tech", difficulty = 5, minStats = { Smarts = 80 } },
 	-- Black Hat Path (Criminal - illegal) - CRITICAL FIX: Requires prior coding experience!
-	{ id = "black_hat_hacker", name = "Black Hat Hacker", company = "Underground", emoji = "🎭", salary = 200000, minAge = 22, requirement = nil, category = "hacker", illegal = true, difficulty = 7, minStats = { Smarts = 75 }, requiresExp = "Coding experience required" },
-	{ id = "elite_hacker", name = "Elite Hacker", company = "Anonymous Collective", emoji = "👤", salary = 500000, minAge = 26, requirement = nil, category = "hacker", illegal = true, difficulty = 8, minStats = { Smarts = 85 }, requiresExp = "Hacking experience required" },
-	{ id = "cyber_crime_boss", name = "Cyber Crime Boss", company = "The Syndicate", emoji = "💀", salary = 2000000, minAge = 32, requirement = nil, category = "hacker", illegal = true, difficulty = 9, minStats = { Smarts = 90 }, requiresExp = "Elite hacker reputation required" },
-	{ id = "ransomware_kingpin", name = "Cyber Crime Boss", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true, difficulty = 10, minStats = { Smarts = 95 }, requiresExp = "Cyber crime history required" },
+	-- CRITICAL FIX: Synced hacker difficulty values with LifeBackend.lua (all to 5 for OR flag logic)
+	{ id = "black_hat_hacker", name = "Black Hat Hacker", company = "Underground", emoji = "🎭", salary = 200000, minAge = 22, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 75 }, requiresExp = "Coding experience required" },
+	{ id = "elite_hacker", name = "Elite Hacker", company = "Anonymous Collective", emoji = "👤", salary = 500000, minAge = 26, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 85 }, requiresExp = "Hacking experience required" },
+	-- CRITICAL FIX: Synced minStats.Smarts (80 not 90) with LifeBackend.lua - was too hard!
+	{ id = "cyber_crime_boss", name = "Cyber Crime Boss", company = "The Syndicate", emoji = "💀", salary = 2000000, minAge = 32, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 80 }, requiresExp = "Elite hacker reputation required" },
+	-- CRITICAL FIX: Synced ransomware_kingpin difficulty=5, minStats.Smarts=85 with LifeBackend.lua
+	{ id = "ransomware_kingpin", name = "Cyber Crime Boss", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 85 }, requiresExp = "Cyber crime history required" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- RACING CAREERS - CRITICAL FIX #340: Requires racing experience!
 	-- ════════════════════════════════════════════════════════════════
 	{ id = "go_kart_racer", name = "Go-Kart Racer", company = "Local Karting League", emoji = "🏎️", salary = 15000, minAge = 12, requirement = nil, category = "racing", difficulty = 3, minStats = { Health = 50 }, requiresExp = nil },
 	{ id = "amateur_racer", name = "Amateur Racer", company = "Regional Racing Circuit", emoji = "🏎️", salary = 35000, minAge = 16, requirement = nil, category = "racing", difficulty = 5, minStats = { Health = 60 }, requiresExp = "Go-kart racing experience required" },
-	{ id = "professional_racer", name = "Professional Racer", company = "National Racing Series", emoji = "🏁", salary = 150000, minAge = 18, requirement = nil, category = "racing", difficulty = 7, minStats = { Health = 70 }, requiresExp = "Amateur racing experience required" },
-	{ id = "f1_driver", name = "Formula 1 Driver", company = "F1 Racing Team", emoji = "🏆", salary = 2500000, minAge = 21, requirement = nil, category = "racing", difficulty = 9, minStats = { Health = 80 }, requiresExp = "Professional racing career required" },
-	{ id = "racing_legend", name = "Racing Legend", company = "Racing Hall of Fame", emoji = "👑", salary = 15000000, minAge = 28, requirement = nil, category = "racing", difficulty = 10, minStats = { Health = 75 }, requiresExp = "F1 driving experience required" },
-	{ id = "racing_team_owner", name = "Racing Team Owner", company = "Your Racing Team", emoji = "🏢", salary = 5000000, minAge = 35, requirement = nil, category = "racing", difficulty = 6, minStats = { Smarts = 55 }, requiresExp = "Professional racing background required" },
+	-- CRITICAL FIX: Synced racing difficulty values with LifeBackend.lua (all reduced to 5 for OR flag logic)
+	{ id = "professional_racer", name = "Professional Racer", company = "National Racing Series", emoji = "🏁", salary = 150000, minAge = 18, requirement = nil, category = "racing", difficulty = 5, minStats = { Health = 70 }, requiresExp = "Amateur racing experience required" },
+	{ id = "f1_driver", name = "Formula 1 Driver", company = "F1 Racing Team", emoji = "🏆", salary = 2500000, minAge = 21, requirement = nil, category = "racing", difficulty = 5, minStats = { Health = 80 }, requiresExp = "Professional racing career required" },
+	-- CRITICAL FIX: Synced racing_legend difficulty=5 with LifeBackend.lua
+	{ id = "racing_legend", name = "Racing Legend", company = "Racing Hall of Fame", emoji = "👑", salary = 15000000, minAge = 28, requirement = nil, category = "racing", difficulty = 5, minStats = { Health = 75 }, requiresExp = "F1 driving experience required" },
+	-- CRITICAL FIX: Synced racing_team_owner difficulty=5 with LifeBackend.lua
+	{ id = "racing_team_owner", name = "Racing Team Owner", company = "Your Racing Team", emoji = "🏢", salary = 5000000, minAge = 35, requirement = nil, category = "racing", difficulty = 5, minStats = { Smarts = 55 }, requiresExp = "Professional racing background required" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- ESPORTS / GAMING CAREERS - CRITICAL FIX: IDs must match server!
 	-- ════════════════════════════════════════════════════════════════
 	{ id = "casual_gamer", name = "Casual Streamer", company = "Twitch", emoji = "🎮", salary = 5000, minAge = 13, requirement = nil, category = "esports", difficulty = 1, minStats = { Smarts = 40 } },
 	{ id = "content_creator", name = "Gaming Content Creator", company = "YouTube Gaming", emoji = "📹", salary = 45000, minAge = 16, requirement = nil, category = "esports", difficulty = 3, minStats = { Smarts = 50 } },
-	{ id = "pro_gamer", name = "Pro Gamer", company = "Esports Organization", emoji = "🕹️", salary = 150000, minAge = 16, requirement = nil, category = "esports", difficulty = 6, minStats = { Smarts = 60 } },
-	{ id = "esports_champion", name = "Esports Champion", company = "World Champions", emoji = "🏆", salary = 1500000, minAge = 18, requirement = nil, category = "esports", difficulty = 8, minStats = { Smarts = 70 } },
-	{ id = "gaming_legend", name = "Gaming Legend", company = "Hall of Fame", emoji = "👑", salary = 5000000, minAge = 22, requirement = nil, category = "esports", difficulty = 10 },
-	
+	-- CRITICAL FIX: Synced pro_gamer salary ($65K) and esports_champion ($350K, difficulty=5) with LifeBackend.lua
+	{ id = "pro_gamer", name = "Pro Gamer", company = "Esports Organization", emoji = "🕹️", salary = 65000, minAge = 17, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 60, Health = 50 } },
+	{ id = "esports_champion", name = "Esports Champion", company = "World Champions", emoji = "🏆", salary = 350000, minAge = 18, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 70, Health = 55 } },
+	-- CRITICAL FIX: Synced gaming_legend difficulty=5, salary=$2M with LifeBackend.lua
+	{ id = "gaming_legend", name = "Gaming Legend", company = "Hall of Fame", emoji = "👑", salary = 2000000, minAge = 22, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 75 } },
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #653-670: CELEBRITY CAREERS (Requires Celebrity Gamepass)
 	-- Full career paths for Streamer, Rapper, Musician, Influencer, and Actor
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- STREAMER / CONTENT CREATOR PATH - ALL FREE (NO GAMEPASS REQUIRED)
 	-- User feedback: "YouTuber can stay free" - entire streaming path is free!
@@ -651,10 +724,12 @@ local Jobs = {
 	{ id = "affiliate_streamer", name = "Affiliate Streamer", company = "Twitch", emoji = "🟣", salary = 5000, minAge = 14, requirement = nil, category = "celebrity", difficulty = 2, requiresExp = "Streaming experience required" },
 	{ id = "small_streamer", name = "Small Streamer", company = "Multi-Platform", emoji = "📺", salary = 25000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 3, requiresExp = "Affiliate status required" },
 	{ id = "growing_streamer", name = "Growing Streamer", company = "YouTube/Twitch", emoji = "📈", salary = 75000, minAge = 17, requirement = nil, category = "celebrity", difficulty = 4, requiresExp = "Established streaming presence required" },
-	{ id = "partner_streamer", name = "Partner Streamer", company = "Twitch Partner", emoji = "💎", salary = 300000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 6, requiresExp = "Growing streamer status required" },
-	{ id = "top_streamer", name = "Top Streamer", company = "Platform Featured", emoji = "⭐", salary = 2000000, minAge = 19, requirement = nil, category = "celebrity", difficulty = 8, requiresExp = "Partner status required" },
-	{ id = "streaming_legend", name = "Streaming Legend", company = "Hall of Fame", emoji = "👑", salary = 15000000, minAge = 22, requirement = nil, category = "celebrity", difficulty = 10, requiresExp = "Top streamer status required" },
-	
+	-- CRITICAL FIX: Synced streamer difficulty and salary with LifeBackend.lua (partner_streamer=$15K salary!)
+	{ id = "partner_streamer", name = "Partner Streamer", company = "Twitch Partner", emoji = "💎", salary = 15000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Growing streamer status required" },
+	{ id = "top_streamer", name = "Top Streamer", company = "Platform Featured", emoji = "⭐", salary = 2000000, minAge = 19, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Partner status required" },
+	-- CRITICAL FIX: Synced streaming_legend difficulty=5, salary=$10M with LifeBackend.lua
+	{ id = "streaming_legend", name = "Streaming Legend", company = "Hall of Fame", emoji = "👑", salary = 10000000, minAge = 22, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Top streamer status required" },
+
 	-- RAPPER / HIP-HOP PATH
 	-- CRITICAL FIX #MOBILE-9: Underground Rapper is NOW FREE (no gamepass required)!
 	-- This is the entry point to rap career - anyone can try it
@@ -662,11 +737,13 @@ local Jobs = {
 	{ id = "local_rapper", name = "Local Rapper", company = "City Scene", emoji = "📍", salary = 8000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 2, requiresGamepass = "celebrity", requiresExp = "Underground experience required" },
 	{ id = "buzzing_rapper", name = "Buzzing Artist", company = "Blog Famous", emoji = "📈", salary = 35000, minAge = 17, requirement = nil, category = "celebrity", difficulty = 4, requiresGamepass = "celebrity", requiresExp = "Local scene experience required" },
 	{ id = "signed_rapper", name = "Signed Rapper", company = "Record Label", emoji = "📝", salary = 150000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Industry buzz required" },
-	{ id = "hot_rapper", name = "Hot Rapper", company = "Major Label", emoji = "🔥", salary = 500000, minAge = 19, requirement = nil, category = "celebrity", difficulty = 7, requiresGamepass = "celebrity", requiresExp = "Label experience required" },
-	{ id = "mainstream_rapper", name = "Mainstream Rapper", company = "A-List", emoji = "⭐", salary = 3000000, minAge = 20, requirement = nil, category = "celebrity", difficulty = 8, requiresGamepass = "celebrity", requiresExp = "Chart success required" },
-	{ id = "superstar_rapper", name = "Superstar Rapper", company = "Global", emoji = "💎", salary = 20000000, minAge = 22, requirement = nil, category = "celebrity", difficulty = 9, requiresGamepass = "celebrity", requiresExp = "Mainstream success required" },
-	{ id = "rap_legend", name = "Hip-Hop Legend", company = "GOAT Status", emoji = "👑", salary = 75000000, minAge = 28, requirement = nil, category = "celebrity", difficulty = 10, requiresGamepass = "celebrity", requiresExp = "Superstar status required" },
-	
+	-- CRITICAL FIX: Synced rapper difficulty (all to 5) and superstar_rapper salary ($25M) with LifeBackend.lua
+	{ id = "hot_rapper", name = "Hot Rapper", company = "Major Label", emoji = "🔥", salary = 500000, minAge = 19, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Label experience required" },
+	{ id = "mainstream_rapper", name = "Mainstream Rapper", company = "A-List", emoji = "⭐", salary = 3000000, minAge = 20, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Chart success required" },
+	{ id = "superstar_rapper", name = "Superstar Rapper", company = "Global", emoji = "💎", salary = 25000000, minAge = 22, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Mainstream success required" },
+	-- CRITICAL FIX: Synced rap_legend difficulty=5 for OR flag logic consistency
+	{ id = "rap_legend", name = "Hip-Hop Legend", company = "GOAT Status", emoji = "👑", salary = 75000000, minAge = 28, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Superstar status required" },
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- SOCIAL MEDIA INFLUENCER PATH - ALL FREE (NO GAMEPASS REQUIRED)
 	-- User feedback: "YouTuber can stay free" - entire influencer path is free!
@@ -675,9 +752,11 @@ local Jobs = {
 	{ id = "micro_influencer", name = "Micro Influencer", company = "Social Media", emoji = "📲", salary = 10000, minAge = 15, requirement = nil, category = "celebrity", difficulty = 2, requiresExp = "Content creation experience required" },
 	{ id = "growing_influencer", name = "Growing Influencer", company = "Brand Partnerships", emoji = "📈", salary = 50000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 3, requiresExp = "Micro influencer status required" },
 	{ id = "established_influencer", name = "Established Influencer", company = "Verified Creator", emoji = "✅", salary = 150000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Growing following required" },
-	{ id = "famous_influencer", name = "Famous Influencer", company = "Millions of Followers", emoji = "⭐", salary = 600000, minAge = 19, requirement = nil, category = "celebrity", difficulty = 7, requiresExp = "Established presence required" },
-	{ id = "mega_influencer", name = "Mega Influencer", company = "Media Empire", emoji = "💎", salary = 3000000, minAge = 20, requirement = nil, category = "celebrity", difficulty = 8, requiresExp = "Famous status required" },
-	{ id = "influencer_icon", name = "Social Media Icon", company = "Cultural Icon", emoji = "👑", salary = 50000000, minAge = 24, requirement = nil, category = "celebrity", difficulty = 10, requiresExp = "Mega influencer status required" },
+	-- CRITICAL FIX: Synced influencer difficulty (all to 5) and mega_influencer salary ($5M) with LifeBackend.lua
+	{ id = "famous_influencer", name = "Famous Influencer", company = "Millions of Followers", emoji = "⭐", salary = 600000, minAge = 19, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Established presence required" },
+	{ id = "mega_influencer", name = "Mega Influencer", company = "Media Empire", emoji = "💎", salary = 5000000, minAge = 20, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Famous status required" },
+	-- CRITICAL FIX: Synced influencer_icon difficulty=5 for OR flag logic consistency
+	{ id = "influencer_icon", name = "Social Media Icon", company = "Cultural Icon", emoji = "👑", salary = 50000000, minAge = 24, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Mega influencer status required" },
 }
 
 -- Education Data - Must match server's EducationOptions IDs!
@@ -803,7 +882,7 @@ local InterviewQuestions = {
 			},
 		},
 	},
-	
+
 	-- Entry Level Jobs - Easier questions
 	entry = {
 		{
@@ -834,7 +913,7 @@ local InterviewQuestions = {
 			},
 		},
 	},
-	
+
 	-- Service Industry
 	service = {
 		{
@@ -865,7 +944,7 @@ local InterviewQuestions = {
 			},
 		},
 	},
-	
+
 	-- Trades & Skilled Labor
 	trades = {
 		{
@@ -896,7 +975,7 @@ local InterviewQuestions = {
 			},
 		},
 	},
-	
+
 	-- Office & Business
 	office = {
 		{
@@ -927,7 +1006,7 @@ local InterviewQuestions = {
 			},
 		},
 	},
-	
+
 	-- Technology Jobs
 	tech = {
 		{
@@ -958,7 +1037,7 @@ local InterviewQuestions = {
 			},
 		},
 	},
-	
+
 	-- Medical/Healthcare
 	medical = {
 		{
@@ -989,7 +1068,7 @@ local InterviewQuestions = {
 			},
 		},
 	},
-	
+
 	-- Legal
 	law = {
 		{
@@ -1020,7 +1099,7 @@ local InterviewQuestions = {
 			},
 		},
 	},
-	
+
 	-- Finance
 	finance = {
 		{
@@ -1051,7 +1130,7 @@ local InterviewQuestions = {
 			},
 		},
 	},
-	
+
 	-- Creative
 	creative = {
 		{
@@ -1082,7 +1161,7 @@ local InterviewQuestions = {
 			},
 		},
 	},
-	
+
 	-- Government/Military
 	government = {
 		{
@@ -1113,7 +1192,7 @@ local InterviewQuestions = {
 			},
 		},
 	},
-	
+
 	-- Military
 	military = {
 		{
@@ -1144,7 +1223,7 @@ local InterviewQuestions = {
 			},
 		},
 	},
-	
+
 	-- Science
 	science = {
 		{
@@ -1175,7 +1254,7 @@ local InterviewQuestions = {
 			},
 		},
 	},
-	
+
 	-- Sports/Athletics
 	sports = {
 		{
@@ -1206,7 +1285,7 @@ local InterviewQuestions = {
 			},
 		},
 	},
-	
+
 	-- Education (Teaching)
 	education = {
 		{
@@ -1237,7 +1316,7 @@ local InterviewQuestions = {
 			},
 		},
 	},
-	
+
 	-- Celebrity/Fame
 	celebrity = {
 		{
@@ -1268,7 +1347,7 @@ local InterviewQuestions = {
 			},
 		},
 	},
-	
+
 	-- Esports/Gaming
 	esports = {
 		{
@@ -1299,7 +1378,7 @@ local InterviewQuestions = {
 			},
 		},
 	},
-	
+
 	-- Racing
 	racing = {
 		{
@@ -1330,7 +1409,7 @@ local InterviewQuestions = {
 			},
 		},
 	},
-	
+
 	-- Hacker/Cybersecurity
 	hacker = {
 		{
@@ -1361,7 +1440,7 @@ local InterviewQuestions = {
 			},
 		},
 	},
-	
+
 	-- Criminal (Mafia/Street)
 	criminal = {
 		{
@@ -1400,7 +1479,7 @@ local InterviewQuestions = {
 local function getInterviewQuestionsForJob(jobCategory)
 	local categoryQuestions = InterviewQuestions[jobCategory] or InterviewQuestions.default
 	local defaultQuestions = InterviewQuestions.default
-	
+
 	-- Create shuffled copies of the question arrays
 	local function shuffleArray(arr)
 		local shuffled = {}
@@ -1414,18 +1493,18 @@ local function getInterviewQuestionsForJob(jobCategory)
 		end
 		return shuffled
 	end
-	
+
 	-- Shuffle the category questions
 	local shuffledCategory = shuffleArray(categoryQuestions)
 	local shuffledDefault = shuffleArray(defaultQuestions)
-	
+
 	local result = {}
-	
+
 	-- Add 2 random category-specific questions
 	for i = 1, math.min(2, #shuffledCategory) do
 		table.insert(result, shuffledCategory[i])
 	end
-	
+
 	-- Add 1 random default question (making sure it's not a duplicate if category == default)
 	if #shuffledDefault > 0 then
 		-- If using default questions for category, skip ones already added
@@ -1439,14 +1518,14 @@ local function getInterviewQuestionsForJob(jobCategory)
 			table.insert(result, shuffledDefault[1])
 		end
 	end
-	
+
 	-- Also shuffle the options within each question for extra variety!
 	for _, question in ipairs(result) do
 		if question.options then
 			question.options = shuffleArray(question.options)
 		end
 	end
-	
+
 	return result
 end
 
@@ -1460,7 +1539,8 @@ end
 -- These are filtered OUT of the job listing
 local PromotionOnlyJobs = {
 	-- Office promotions
-	"office_manager", "executive_assistant", "project_manager", "operations_director", "coo",
+	-- CRITICAL FIX: Added "ceo" - you cannot apply directly to be CEO, must be promoted from COO!
+	"office_manager", "executive_assistant", "project_manager", "operations_director", "coo", "ceo",
 	"hr_manager",
 	-- Tech promotions
 	"senior_developer", "tech_lead", "software_architect", "cto", "security_engineer",
@@ -1514,9 +1594,11 @@ local CareerPaths = {
 	administrative_assistant = "office_manager",
 	office_manager = "operations_director",
 	operations_director = "coo",
+	-- CRITICAL FIX: Added COO -> CEO promotion path! CEO is the final office career goal.
+	coo = "ceo",
 	hr_coordinator = "hr_manager",
 	recruiter = "hr_manager",
-	
+
 	-- Tech path
 	it_support = "junior_developer",
 	junior_developer = "developer",
@@ -1531,7 +1613,7 @@ local CareerPaths = {
 	cybersecurity_analyst = "security_engineer",
 	security_engineer = "ciso",
 	devops_engineer = "tech_lead",
-	
+
 	-- Medical path
 	hospital_orderly = "medical_assistant",
 	medical_assistant = "nurse_lpn",
@@ -1541,14 +1623,14 @@ local CareerPaths = {
 	doctor_resident = "doctor",
 	doctor = "surgeon",
 	surgeon = "chief_of_medicine",
-	
+
 	-- Legal path
 	legal_assistant = "paralegal",
 	paralegal = "associate_lawyer",
 	associate_lawyer = "lawyer",
 	lawyer = "senior_partner",
 	prosecutor = "judge",
-	
+
 	-- Finance path
 	bank_teller = "loan_officer",
 	loan_officer = "accountant_jr",
@@ -1558,7 +1640,7 @@ local CareerPaths = {
 	investment_banker_jr = "investment_banker",
 	investment_banker = "hedge_fund_manager",
 	cpa = "cfo",
-	
+
 	-- Creative path
 	graphic_designer_jr = "graphic_designer",
 	graphic_designer = "art_director",
@@ -1570,7 +1652,7 @@ local CareerPaths = {
 	actor = "movie_star",
 	musician_local = "musician_signed",
 	musician_signed = "pop_star",
-	
+
 	-- CRITICAL FIX #671-680: CELEBRITY CAREER PROGRESSION PATHS
 	-- Streamer path
 	hobbyist_streamer = "affiliate_streamer",
@@ -1579,7 +1661,7 @@ local CareerPaths = {
 	growing_streamer = "partner_streamer",
 	partner_streamer = "top_streamer",
 	top_streamer = "streaming_legend",
-	
+
 	-- Rapper path
 	underground_rapper = "local_rapper",
 	local_rapper = "buzzing_rapper",
@@ -1588,7 +1670,7 @@ local CareerPaths = {
 	hot_rapper = "mainstream_rapper",
 	mainstream_rapper = "superstar_rapper",
 	superstar_rapper = "rap_legend",
-	
+
 	-- Influencer path
 	new_influencer = "micro_influencer",
 	micro_influencer = "growing_influencer",
@@ -1596,7 +1678,7 @@ local CareerPaths = {
 	established_influencer = "famous_influencer",
 	famous_influencer = "mega_influencer",
 	mega_influencer = "influencer_icon",
-	
+
 	-- Government path
 	police_officer = "detective",
 	detective = "police_chief",
@@ -1604,7 +1686,7 @@ local CareerPaths = {
 	city_council = "mayor",
 	mayor = "senator",
 	senator = "president",
-	
+
 	-- Education path
 	teaching_assistant = "substitute_teacher",
 	substitute_teacher = "teacher",
@@ -1613,13 +1695,13 @@ local CareerPaths = {
 	principal = "superintendent",
 	professor_assistant = "professor",
 	professor = "dean",
-	
+
 	-- Science path
 	lab_technician = "research_assistant",
 	research_assistant = "scientist",
 	scientist = "senior_scientist",
 	senior_scientist = "research_director",
-	
+
 	-- Sports path
 	gym_instructor = "sports_coach",
 	minor_league = "professional_athlete",
@@ -1627,20 +1709,20 @@ local CareerPaths = {
 	-- CRITICAL FIX: Added senior_coach to promotion path
 	sports_coach = "senior_coach",
 	senior_coach = "head_coach",
-	
+
 	-- Military path
 	enlisted = "sergeant",
 	sergeant = "officer",
 	officer = "captain",
 	captain = "colonel",
 	colonel = "general",
-	
+
 	-- Criminal path
 	illegal_dealer_street = "illegal_dealer",
 	illegal_dealer = "enforcer",
 	crew_member = "crew_leader",
 	crew_leader = "crime_boss",
-	
+
 	-- Hacker path
 	script_kiddie = "freelance_hacker",
 	freelance_hacker = "black_hat_hacker",
@@ -1649,13 +1731,13 @@ local CareerPaths = {
 	cyber_crime_boss = "ransomware_kingpin",
 	pen_tester = "security_consultant",
 	security_consultant = "ciso",
-	
+
 	-- Racing path
 	go_kart_racer = "amateur_racer",
 	amateur_racer = "professional_racer",
 	professional_racer = "f1_driver",
 	f1_driver = "racing_legend",
-	
+
 	-- Esports path
 	casual_gamer = "content_creator",
 	content_creator = "pro_gamer",
@@ -1688,7 +1770,7 @@ local function logAction(actionType, actionId, actionName, details)
 		tostring(actionId or "nil"), 
 		tostring(actionName or "nil"),
 		details or ""
-	))
+		))
 end
 
 function OccupationScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc, playerState)
@@ -1716,58 +1798,58 @@ end
 -- ════════════════════════════════════════════════════════════════════════════
 function OccupationScreen:healUIState(state)
 	if not state then return end
-	
+
 	local flags = state.Flags or {}
 	local healed = 0
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- ROYALTY JOB CONFLICT
 	-- Royalty should NOT have a regular job displayed
 	-- ═══════════════════════════════════════════════════════════════════════
 	local isRoyal = flags.is_royalty or flags.royal_birth or
 		(state.RoyalState and state.RoyalState.isRoyal)
-	
+
 	if isRoyal and state.CurrentJob then
 		log("[UIStateHealer] Royalty has regular job - RVS should clear this")
 		healed = healed + 1
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- MAFIA JOB WITHOUT MOB MEMBERSHIP
 	-- Mafia jobs require actually being in the mob
 	-- ═══════════════════════════════════════════════════════════════════════
 	local isInMob = flags.in_mob or (state.MobState and state.MobState.inMob)
-	
+
 	if state.CurrentJob then
 		local jobId = (state.CurrentJob.id or ""):lower()
 		local jobCategory = (state.CurrentJob.category or ""):lower()
-		
+
 		local isMafiaJob = jobId:find("mafia") or jobId:find("mob") or 
 			jobId:find("enforcer") or jobId:find("capo") or
 			jobCategory == "mafia" or state.CurrentJob.requiresGamepass == "MAFIA"
-		
+
 		if isMafiaJob and not isInMob then
 			log("[UIStateHealer] Mafia job without mob membership - shouldn't display")
 			healed = healed + 1
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- MULTIPLE PREMIUM CAREER PATHS
 	-- Only ONE premium career should be active
 	-- ═══════════════════════════════════════════════════════════════════════
 	local hasFameCareer = flags.fame_career or (state.FameState and state.FameState.careerPath)
-	
+
 	local premiumPaths = 0
 	if isRoyal then premiumPaths = premiumPaths + 1 end
 	if isInMob then premiumPaths = premiumPaths + 1 end
 	if hasFameCareer then premiumPaths = premiumPaths + 1 end
-	
+
 	if premiumPaths > 1 then
 		log("[UIStateHealer] Multiple premium career paths active - RVS should clean")
 		healed = healed + 1
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- CHILD WITH JOB
 	-- Children (under 14) shouldn't have jobs
@@ -1777,11 +1859,11 @@ function OccupationScreen:healUIState(state)
 		log("[UIStateHealer] Child with job - should be cleared")
 		healed = healed + 1
 	end
-	
+
 	if healed > 0 then
 		log(string.format("[UIStateHealer] Detected %d occupation state issues", healed))
 	end
-	
+
 	return healed
 end
 
@@ -1794,26 +1876,26 @@ function OccupationScreen:updateState(newState)
 		-- which could cause stale data issues when the client mutated the state
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		self.playerState = newState
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════
 		-- RUN UI STATE HEALER before rendering
 		-- ═══════════════════════════════════════════════════════════════════════
 		self:healUIState(newState)
-		
+
 		log("State updated - Age:", self:getAge(), "Money:", self:getMoney(), "Job:", self:getCurrentJob() or "None")
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #1: ALWAYS clear cached data when state changes
 		-- This fixes the bug where after death/new life, old job still shows
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		
+
 		-- Check if player actually has a job in the new state
 		-- CRITICAL: Must check BOTH .CurrentJob existence AND it having an id/title
 		local hasJob = newState.CurrentJob and (newState.CurrentJob.id or newState.CurrentJob.title or newState.CurrentJob.name)
-		
+
 		-- CRITICAL FIX: Check for new life (age 0 or 1) - ALWAYS clear everything
 		local isNewLife = (newState.Age or 0) <= 1
-		
+
 		if isNewLife then
 			-- NEW LIFE: Clear ALL cached data unconditionally
 			log("NEW LIFE DETECTED (age " .. tostring(newState.Age) .. ") - FORCE CLEARING ALL CACHES")
@@ -1834,10 +1916,10 @@ function OccupationScreen:updateState(newState)
 			self.jobEligibility = nil
 			log("No job in state - CLEARED cached career info to prevent stale data")
 		end
-		
+
 		-- Always clear education info to force refresh on state change
 		self.educationInfo = nil
-		
+
 		-- CRITICAL FIX: Refresh UI when visible, regardless of job status
 		-- Previously only refreshed if player had a job, causing stale UI after quit/fire
 		if self.isVisible then
@@ -1880,13 +1962,13 @@ end
 function OccupationScreen:getCurrentJob()
 	local state = self.playerState
 	if not state then return nil end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #5: More robust job detection
 	-- Previously, stale Career.current could return wrong job after death
 	-- Now we ONLY check CurrentJob - the authoritative source from server
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- CRITICAL FIX: If age is 0-17 and not working a teen job, definitely no job
 	-- Babies/children/teens under working age can't have jobs
 	local age = state.Age or 0
@@ -1894,14 +1976,14 @@ function OccupationScreen:getCurrentJob()
 		-- Children under 12 cannot have jobs at all
 		return nil
 	end
-	
+
 	-- PRIMARY: Check CurrentJob from server (authoritative source)
 	if state.CurrentJob then
 		-- Verify it's a valid job object, not an empty table or nil values
 		if type(state.CurrentJob) ~= "table" then
 			return nil
 		end
-		
+
 		-- Check for valid identifier
 		if state.CurrentJob.id and state.CurrentJob.id ~= "" then
 			return state.CurrentJob.id
@@ -1915,7 +1997,7 @@ function OccupationScreen:getCurrentJob()
 		log("WARNING: CurrentJob exists but has no id/title/name - treating as unemployed")
 		return nil
 	end
-	
+
 	-- REMOVED: Don't use state.Job or Career.current as fallback
 	-- These can contain stale data from previous life and cause bugs
 	-- The server's CurrentJob is the ONLY authoritative source
@@ -1925,7 +2007,7 @@ end
 function OccupationScreen:getCurrentJobData()
 	local state = self.playerState
 	if not state then return nil end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #6: Validate CurrentJob before returning
 	-- An empty or invalid CurrentJob object should return nil
@@ -2009,22 +2091,22 @@ end
 function OccupationScreen:getCurrentEnrolledProgram()
 	local state = self.playerState
 	if not state then return nil end
-	
+
 	-- Check EducationData first (most reliable source)
 	if state.EducationData and state.EducationData.Status == "enrolled" then
 		return state.EducationData.Level or state.EducationData.Institution or state.EducationData.Program
 	end
-	
+
 	-- Check Career education tracking
 	if state.Career and state.Career.enrolled and state.Career.educationProgram then
 		return state.Career.educationProgram
 	end
-	
+
 	-- Check direct Enrolled field with program info
 	if state.Enrolled and state.EnrolledProgram then
 		return state.EnrolledProgram
 	end
-	
+
 	return nil
 end
 
@@ -2052,6 +2134,7 @@ function OccupationScreen:fetchJobEligibility()
 	if not GetJobEligibility then
 		log("GetJobEligibility remote not available")
 		self.jobEligibility = {}
+		self.jobCatalog = nil
 		return nil
 	end
 
@@ -2060,12 +2143,45 @@ function OccupationScreen:fetchJobEligibility()
 	end)
 
 	if success and result then
-		self.jobEligibility = result
-		log("Fetched job eligibility for", self:tableSize(result), "jobs")
+		if result.eligibility then
+			self.jobEligibility = result.eligibility
+			self.jobCatalog = result.jobs
+		else
+			self.jobEligibility = result
+			self.jobCatalog = nil
+		end
+		log("Fetched job eligibility for", self:tableSize(self.jobEligibility), "jobs")
 		return result
 	end
 	self.jobEligibility = {}
+	self.jobCatalog = nil
 	return nil
+end
+
+function OccupationScreen:getJobCatalog()
+	if self.jobCatalog and #self.jobCatalog > 0 then
+		return self.jobCatalog
+	end
+	return Jobs
+end
+
+function OccupationScreen:findJobById(jobId)
+	if not jobId then
+		return nil
+	end
+	for _, job in ipairs(self:getJobCatalog()) do
+		if job.id == jobId then
+			return job
+		end
+	end
+	return nil
+end
+
+function OccupationScreen:isPromotionOnlyJob(jobId)
+	if self.jobEligibility and self.jobEligibility[jobId] and self.jobEligibility[jobId].promotionOnly then
+		return true
+	end
+	return IsPromotionJob[jobId] == true
 end
 
 -- Helper to count table size
@@ -2090,7 +2206,7 @@ function OccupationScreen:getJobLockReason(jobId)
 	end
 	local info = self.jobEligibility[jobId]
 	if info.eligible then return nil end
-	
+
 	-- Return the first (most important) reason
 	if info.reasons and #info.reasons > 0 then
 		return info.reasons[1]
@@ -2262,14 +2378,14 @@ function OccupationScreen:getEducationDisplayName(levelId)
 	-- CRITICAL UI FIX: Show current education status based on age if no degree yet
 	local state = self.playerState
 	local age = self:getAge() or 0
-	
+
 	-- Check if actively enrolled in something
 	local eduData = state and state.EducationData
 	local isEnrolled = eduData and eduData.Status == "enrolled"
 	local enrolledInstitution = eduData and eduData.Institution
 	local enrolledLevel = eduData and eduData.Level
 	local flags = state and state.Flags or {}
-	
+
 	-- If enrolled somewhere, show that
 	if isEnrolled and enrolledLevel then
 		local loweredLevel = enrolledLevel:lower()
@@ -2279,7 +2395,7 @@ function OccupationScreen:getEducationDisplayName(levelId)
 			return "📚 " .. enrolledInstitution
 		end
 	end
-	
+
 	-- CRITICAL FIX: If no formal degree yet, show appropriate school status by age
 	if not levelId or levelId == "" or levelId == "none" then
 		-- Check for royal education flags first
@@ -2294,7 +2410,7 @@ function OccupationScreen:getEducationDisplayName(levelId)
 				return "No Formal Degree Yet"
 			end
 		end
-		
+
 		-- Regular (non-royal) school status by age
 		if age >= 5 and age <= 10 then
 			return "📚 In Elementary School"
@@ -2307,20 +2423,20 @@ function OccupationScreen:getEducationDisplayName(levelId)
 		elseif flags.in_school then
 			return "📚 Currently In School"
 		end
-		
+
 		-- Adult with no education
 		if age >= 18 then
 			return "No Formal Education"
 		end
-		
+
 		-- Child too young for school
 		if age < 5 then
 			return "Too Young for School"
 		end
-		
+
 		return "No Formal Education"
 	end
-	
+
 	-- Check our comprehensive mapping first
 	local lowerId = levelId:lower()
 	if EducationDisplayNames[lowerId] then
@@ -2483,12 +2599,12 @@ end
 function OccupationScreen:getEducationDegree()
 	local state = self.playerState
 	if not state then return nil end
-	
+
 	-- Check EducationData.Degree first (set when enrolled/completed)
 	if state.EducationData and state.EducationData.Degree then
 		return state.EducationData.Degree
 	end
-	
+
 	-- Check DegreesEarned list for the most recent degree
 	if state.DegreesEarned and type(state.DegreesEarned) == "table" and #state.DegreesEarned > 0 then
 		local latestDegree = state.DegreesEarned[#state.DegreesEarned]
@@ -2496,13 +2612,13 @@ function OccupationScreen:getEducationDegree()
 			return latestDegree.degree
 		end
 	end
-	
+
 	-- Check Flags for highest degree indicator
 	local flags = state.Flags or {}
 	if flags.highest_degree then
 		return flags.highest_degree
 	end
-	
+
 	-- Fall back to level-based degree name
 	local level = state.Education or (state.EducationData and state.EducationData.Level)
 	if level then
@@ -2520,7 +2636,7 @@ function OccupationScreen:getEducationDegree()
 		}
 		return degreeNames[level]
 	end
-	
+
 	return nil
 end
 
@@ -2564,7 +2680,7 @@ function OccupationScreen:getEducationStatus()
 				return "graduated"
 			end
 		end
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- MEGA FIX: Check degree flags to determine if graduated from college/higher
 		-- ═══════════════════════════════════════════════════════════════════════════════
@@ -2810,7 +2926,7 @@ function OccupationScreen:createUI()
 	self.eduTab.ZIndex = 85
 	self.eduTab.Parent = self.tabBar
 	UI.corner(self.eduTab, 10)
-	
+
 	-- CRITICAL UI FIX: Add hover effects to tab buttons
 	self.jobsTab.MouseEnter:Connect(function()
 		if self.currentTab ~= "jobs" then
@@ -2822,7 +2938,7 @@ function OccupationScreen:createUI()
 			UI.tween(self.jobsTab, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
 		end
 	end)
-	
+
 	self.eduTab.MouseEnter:Connect(function()
 		if self.currentTab ~= "education" then
 			UI.tween(self.eduTab, TweenInfo.new(0.12), { BackgroundColor3 = C.PurplePale })
@@ -2933,15 +3049,11 @@ function OccupationScreen:updateInfoBar()
 	self.moneyChip.text.Text = UI.formatMoney(money)
 
 	if job then
-		-- Find job name - first check local Jobs list, then server data
+		-- Find job name - first check server-provided catalog, then fallback to server job data
 		local jobName = nil
-
-		-- Check local Jobs list
-		for _, j in ipairs(Jobs) do
-			if j.id == job then
-				jobName = j.name
-				break
-			end
+		local catalogJob = self:findJobById(job)
+		if catalogJob then
+			jobName = catalogJob.name
 		end
 
 		-- If not found in local list, use server's job title (story-acquired jobs)
@@ -2982,7 +3094,7 @@ function OccupationScreen:switchTab(tabId)
 	local TAB_HEIGHT = IS_TINY_PHONE and 40 or (IS_SMALL_PHONE and 48 or 52)
 	local CATEGORY_HEIGHT = IS_TINY_PHONE and 36 or (IS_SMALL_PHONE and 40 or 44)
 	local GAP = IS_TINY_PHONE and 4 or 8
-	
+
 	local tabY = INFO_HEIGHT + GAP
 	local categoryY = tabY + TAB_HEIGHT + GAP
 	local scrollY_withCategory = categoryY + CATEGORY_HEIGHT + GAP
@@ -3037,12 +3149,12 @@ function OccupationScreen:populateJobs()
 	if self.currentTab ~= "jobs" then
 		return
 	end
-	
+
 	self:updateInfoBar()
 
 	-- Fetch career info from server (for performance, promotion progress, etc.)
 	self:fetchCareerInfo()
-	
+
 	-- CRITICAL FIX #346: Fetch job eligibility (experience/skill requirements)
 	self:fetchJobEligibility()
 
@@ -3124,10 +3236,10 @@ function OccupationScreen:populateJobs()
 	local flags = self.playerState and self.playerState.Flags or {}
 	local royalState = self.playerState and self.playerState.RoyalState
 	local isRoyalty = flags.is_royalty or flags.royal_birth or (royalState and royalState.isRoyal)
-	
+
 	if isRoyalty and not inJail then
 		log("Showing ROYALTY card for royal player")
-		
+
 		local royalCard = Instance.new("Frame")
 		royalCard.Name = "RoyaltyCard"
 		royalCard.Size = UDim2.new(1, 0, 0, 140)
@@ -3137,7 +3249,7 @@ function OccupationScreen:populateJobs()
 		royalCard.Parent = self.contentScroll
 		UI.corner(royalCard, 18)
 		UI.stroke(royalCard, 3, 0.3, Color3.fromRGB(184, 134, 11)) -- Dark gold
-		
+
 		-- Royal icon
 		local iconFrame = Instance.new("Frame")
 		iconFrame.Size = UDim2.new(0, 65, 0, 65)
@@ -3146,7 +3258,7 @@ function OccupationScreen:populateJobs()
 		iconFrame.ZIndex = 83
 		iconFrame.Parent = royalCard
 		UI.corner(iconFrame, 14)
-		
+
 		local iconLabel = Instance.new("TextLabel")
 		iconLabel.Size = UDim2.fromScale(1, 1)
 		iconLabel.BackgroundTransparency = 1
@@ -3156,11 +3268,11 @@ function OccupationScreen:populateJobs()
 		iconLabel.TextColor3 = C.White
 		iconLabel.ZIndex = 84
 		iconLabel.Parent = iconFrame
-		
+
 		-- Royal title
 		local royalTitle = royalState and royalState.title or (self:getGender() == "Female" and "Princess" or "Prince")
 		local countryName = royalState and royalState.countryName or "European Kingdom"
-		
+
 		local titleLabel = Instance.new("TextLabel")
 		titleLabel.Size = UDim2.new(1, -100, 0, 28)
 		titleLabel.Position = UDim2.new(0, 95, 0, 16)
@@ -3172,7 +3284,7 @@ function OccupationScreen:populateJobs()
 		titleLabel.Text = royalTitle
 		titleLabel.ZIndex = 83
 		titleLabel.Parent = royalCard
-		
+
 		-- Country/status
 		local statusLabel = Instance.new("TextLabel")
 		statusLabel.Size = UDim2.new(1, -100, 0, 20)
@@ -3185,7 +3297,7 @@ function OccupationScreen:populateJobs()
 		statusLabel.Text = countryName
 		statusLabel.ZIndex = 83
 		statusLabel.Parent = royalCard
-		
+
 		-- Royal duties info
 		local dutiesLabel = Instance.new("TextLabel")
 		dutiesLabel.Size = UDim2.new(1, -100, 0, 40)
@@ -3199,7 +3311,7 @@ function OccupationScreen:populateJobs()
 		dutiesLabel.Text = "✨ You are royalty! Attend to royal duties in the Activities tab."
 		dutiesLabel.ZIndex = 83
 		dutiesLabel.Parent = royalCard
-		
+
 		-- Popularity info
 		local popularity = royalState and royalState.popularity or 50
 		local popLabel = Instance.new("TextLabel")
@@ -3213,7 +3325,7 @@ function OccupationScreen:populateJobs()
 		popLabel.Text = "👑 Popularity: " .. popularity .. "%"
 		popLabel.ZIndex = 83
 		popLabel.Parent = royalCard
-		
+
 		-- Skip showing regular job card for royalty
 		isRetired = false -- Don't show retired card either
 		currentJob = nil -- Hide any residual job
@@ -3371,8 +3483,8 @@ function OccupationScreen:populateJobs()
 			pensionLabel.ZIndex = 83
 			pensionLabel.Parent = retiredCard
 		end
-	-- Current job section (if employed, not in jail, NOT RETIRED, and old enough to work)
-	-- CRITICAL FIX: Children under 12 can NEVER have jobs, so don't show current job card
+		-- Current job section (if employed, not in jail, NOT RETIRED, and old enough to work)
+		-- CRITICAL FIX: Children under 12 can NEVER have jobs, so don't show current job card
 	elseif currentJob and not inJail and not isRetired and age >= 12 then
 		local currentSection = Instance.new("Frame")
 		currentSection.Name = "CurrentJobSection"
@@ -3396,29 +3508,27 @@ function OccupationScreen:populateJobs()
 		-- Problem: Local Jobs catalog has BASE salary, but server CurrentJob.salary
 		-- includes all raises and promotions. We must ALWAYS use server's salary!
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		
+
 		-- First get server job data (authoritative source for salary!)
 		local serverJob = self:getCurrentJobData()
 		local serverSalary = serverJob and serverJob.salary or 0
-		
+
 		-- Find current job data - try local Jobs list by ID for display info (emoji, etc.)
 		local jobData = nil
-		for _, j in ipairs(Jobs) do
-			if j.id == currentJob then
-				-- CRITICAL: Clone the job data and use SERVER'S salary, not catalog base salary
-				jobData = {
-					id = j.id,
-					name = serverJob and serverJob.title or j.name, -- Server may have custom title
-					company = serverJob and serverJob.company or j.company,
-					emoji = j.emoji,
-					salary = serverSalary > 0 and serverSalary or j.salary, -- ALWAYS prefer server salary!
-					minAge = j.minAge,
-					requirement = j.requirement,
-					category = j.category,
-				}
-				log("Found job in local Jobs list:", jobData.name, "Server Salary:", serverSalary, "Catalog Salary:", j.salary, "Using:", jobData.salary)
-				break
-			end
+		local catalogJob = self:findJobById(currentJob)
+		if catalogJob then
+			-- CRITICAL: Clone the job data and use SERVER'S salary, not catalog base salary
+			jobData = {
+				id = catalogJob.id,
+				name = serverJob and serverJob.title or catalogJob.name, -- Server may have custom title
+				company = serverJob and serverJob.company or catalogJob.company,
+				emoji = catalogJob.emoji,
+				salary = serverSalary > 0 and serverSalary or catalogJob.salary, -- ALWAYS prefer server salary!
+				minAge = catalogJob.minAge,
+				requirement = catalogJob.requirement,
+				category = catalogJob.category,
+			}
+			log("Found job in catalog:", jobData.name, "Server Salary:", serverSalary, "Catalog Salary:", catalogJob.salary, "Using:", jobData.salary)
 		end
 
 		-- If not found in local list, use server's job data directly
@@ -3454,7 +3564,7 @@ function OccupationScreen:populateJobs()
 		unemployedCard.Parent = self.contentScroll
 		UI.corner(unemployedCard, 18)
 		UI.stroke(unemployedCard, 2, 0.5, C.Amber or Color3.fromRGB(245, 158, 11))
-		
+
 		-- Icon
 		local iconFrame = Instance.new("Frame")
 		iconFrame.Size = UDim2.new(0, 55, 0, 55)
@@ -3463,7 +3573,7 @@ function OccupationScreen:populateJobs()
 		iconFrame.ZIndex = 83
 		iconFrame.Parent = unemployedCard
 		UI.corner(iconFrame, 12)
-		
+
 		local iconLabel = Instance.new("TextLabel")
 		iconLabel.Size = UDim2.fromScale(1, 1)
 		iconLabel.BackgroundTransparency = 1
@@ -3473,7 +3583,7 @@ function OccupationScreen:populateJobs()
 		iconLabel.TextColor3 = C.White
 		iconLabel.ZIndex = 84
 		iconLabel.Parent = iconFrame
-		
+
 		-- Header text
 		local headerText = Instance.new("TextLabel")
 		headerText.Size = UDim2.new(1, -85, 0, 24)
@@ -3486,7 +3596,7 @@ function OccupationScreen:populateJobs()
 		headerText.Text = "Currently Unemployed"
 		headerText.ZIndex = 83
 		headerText.Parent = unemployedCard
-		
+
 		-- Sub text
 		local subText = Instance.new("TextLabel")
 		subText.Size = UDim2.new(1, -85, 0, 35)
@@ -3552,7 +3662,7 @@ function OccupationScreen:populateJobs()
 	-- But be smart about it - don't hide everything!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local sortedJobs = {}
-	
+
 	-- Get state data
 	local state = self.playerState or {}
 	local flags = state.Flags or {}
@@ -3561,17 +3671,17 @@ function OccupationScreen:populateJobs()
 		or flags.celebrity_gamepass or false
 	local hasMafia = gamepassOwnership.Mafia or gamepassOwnership.mafia 
 		or flags.mafia_gamepass or false
-	
+
 	-- Get player stats for stat requirement checks
 	local playerStats = state.Stats or {}
 	local playerHealth = playerStats.Health or state.Health or 50
 	local playerSmarts = playerStats.Smarts or state.Smarts or 50
 	local playerLooks = playerStats.Looks or state.Looks or 50
-	
+
 	-- CRITICAL FIX #733: Enhanced education level check (includes royal education)
 	local function getEffectiveEducationRank()
 		local baseRank = EducationRanks[eduLevel] or 0
-		
+
 		-- Check education data for royal education
 		if state.EducationData then
 			local eduDataLevel = state.EducationData.Level
@@ -3583,29 +3693,29 @@ function OccupationScreen:populateJobs()
 				baseRank = math.max(baseRank, 1) -- At least high school
 			end
 		end
-		
+
 		-- Check flags for education qualifications
 		if flags.private_education or flags.royal_education_started or flags.palace_educated 
 			or flags.prep_school_student or flags.boarding_student or flags.high_school_graduate 
 			or flags.graduated_high_school or flags.has_ged or flags.has_ged_or_diploma then
 			baseRank = math.max(baseRank, 1)
 		end
-		
+
 		if flags.college_graduate or flags.oxford_graduate or flags.cambridge_graduate 
 			or flags.ivy_league_graduate then
 			baseRank = math.max(baseRank, 3)
 		end
-		
+
 		-- CRITICAL: Age 18+ defaults to high school equivalent if nothing else
 		if baseRank == 0 and age >= 18 then
 			baseRank = 1
 		end
-		
+
 		return baseRank
 	end
-	
+
 	local effectiveEduRank = getEffectiveEducationRank()
-	
+
 	-- CRITICAL FIX #734: Check stat requirements
 	local function meetsStatReqs(job)
 		if not job.minStats then return true end
@@ -3619,21 +3729,21 @@ function OccupationScreen:populateJobs()
 		end
 		return true
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #MOBILE-11: Track LOCKED jobs separately to show with purchase prompt
 	-- Instead of hiding gamepass jobs, show them as LOCKED with a "Get Gamepass" button
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local lockedJobs = {}  -- Jobs that need gamepass
-	
-	for _, job in ipairs(Jobs) do
+
+	for _, job in ipairs(self:getJobCatalog()) do
 		if job.id ~= currentJob then
 			-- Skip promotion-only jobs
-			if isEntryLevelJob(job.id) then
+			if not self:isPromotionOnlyJob(job.id) then
 				local showJob = (selectedCategory == "all") or (job.category == selectedCategory)
 				local isLocked = false
 				local lockReason = nil
-				
+
 				-- CHECK gamepass requirements - mark as LOCKED instead of hiding
 				if showJob and job.requiresGamepass then
 					local gamepassReq = job.requiresGamepass:lower()
@@ -3656,12 +3766,13 @@ function OccupationScreen:populateJobs()
 						end
 					end
 				end
-				
+
 				-- HIDE jobs player is too young for
-				if showJob and job.minAge and age < job.minAge then
+				local jobMinAge = job.minAge or 0
+				if showJob and age < jobMinAge then
 					showJob = false
 				end
-				
+
 				-- HIDE jobs requiring education player doesn't have
 				if showJob and job.requirement then
 					local reqRank = EducationRanks[job.requirement] or 0
@@ -3669,17 +3780,17 @@ function OccupationScreen:populateJobs()
 						showJob = false
 					end
 				end
-				
+
 				-- HIDE jobs requiring stats player doesn't have
 				if showJob and not meetsStatReqs(job) then
 					showJob = false
 				end
-				
+
 				-- HIDE jobs if player is in jail
 				if showJob and inJail then
 					showJob = false
 				end
-				
+
 				-- Add to appropriate list
 				if showJob then
 					if isLocked then
@@ -3692,7 +3803,7 @@ function OccupationScreen:populateJobs()
 			end
 		end
 	end
-	
+
 	-- Sort: primary by difficulty (ascending), secondary by salary (ascending)
 	table.sort(sortedJobs, function(a, b)
 		local diffA = a.difficulty or 1
@@ -3704,7 +3815,7 @@ function OccupationScreen:populateJobs()
 		local salB = b.salary or 0
 		return salA < salB
 	end)
-	
+
 	-- Add sorted jobs (available jobs first)
 	local order = 1
 	local jobsShown = 0
@@ -3713,7 +3824,7 @@ function OccupationScreen:populateJobs()
 		order = order + 1
 		jobsShown = jobsShown + 1
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #MOBILE-12: Show LOCKED jobs with purchase prompt (like Mafia)
 	-- These appear AFTER available jobs with a 🔒 indicator and purchase button
@@ -3723,7 +3834,7 @@ function OccupationScreen:populateJobs()
 		table.sort(lockedJobs, function(a, b)
 			return (a.difficulty or 1) < (b.difficulty or 1)
 		end)
-		
+
 		for _, job in ipairs(lockedJobs) do
 			self:createLockedJobCard(section, job, order, job._lockReason)
 			order = order + 1
@@ -3763,20 +3874,16 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 	local yearsAtJob = self:getYearsAtJob()
 	local raises = self:getRaises()
 	local serverJob = self:getCurrentJobData()
-	
+
 	-- CRITICAL FIX #3: Use CareerPaths to show promotion even if server doesn't specify
 	local nextJobId = getNextPromotion(job.id)
 	local hasPromotion = (serverJob and serverJob.promotesTo) or (nextJobId ~= nil)
-	
+
 	-- Find next job name for display
 	local nextJobName = nil
 	if nextJobId then
-		for _, j in ipairs(Jobs) do
-			if j.id == nextJobId then
-				nextJobName = j.name
-				break
-			end
-		end
+		local nextJob = self:findJobById(nextJobId)
+		nextJobName = nextJob and nextJob.name or nil
 	end
 
 	-- ═══════════════════════════════════════════════════════════
@@ -3805,7 +3912,7 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 	card.Parent = parent
 	UI.corner(card, IS_TINY_PHONE and 12 or 18)
 	UI.stroke(card, IS_TINY_PHONE and 1 or 2, 0.3, C.Green)
-	
+
 	-- CRITICAL UI FIX: Add shadow for depth
 	if UI.createShadow then
 		UI.createShadow(card, IS_TINY_PHONE and 2 or 3, IS_TINY_PHONE and 8 or 12, C.Black, 0.88)
@@ -3829,7 +3936,7 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 	iconLabel.BackgroundTransparency = 1
 	iconLabel.Font = F.Body
 	iconLabel.TextSize = IS_TINY_PHONE and 20 or (IS_SMALL_PHONE and 26 or 32)
-	iconLabel.Text = job.emoji
+	iconLabel.Text = job.emoji or "💼"
 	iconLabel.ZIndex = 85
 	iconLabel.Parent = iconFrame
 
@@ -4084,7 +4191,7 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 		local fameState = self:getFameState()
 		if fameState then
 			entertainmentStatsYOffset = IS_TINY_PHONE and 45 or (IS_SMALL_PHONE and 55 or 70)
-			
+
 			local statsY = IS_TINY_PHONE and 155 or (IS_SMALL_PHONE and 188 or 225)
 			local statsHeight = IS_TINY_PHONE and 40 or (IS_SMALL_PHONE and 50 or 65)
 			local statsSection = Instance.new("Frame")
@@ -4094,24 +4201,24 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 			statsSection.ZIndex = 84
 			statsSection.Parent = card
 			UI.corner(statsSection, IS_TINY_PHONE and 8 or 12)
-			
+
 			local statsLayout = Instance.new("UIListLayout")
 			statsLayout.FillDirection = Enum.FillDirection.Horizontal
 			statsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 			statsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 			statsLayout.Padding = UDim.new(0, IS_TINY_PHONE and 8 or 16)
 			statsLayout.Parent = statsSection
-			
+
 			-- Determine career type and show relevant stats
 			local currentJob = self:getCurrentJob() or ""
 			local jobLower = currentJob:lower()
 			local isRapper = jobLower:find("rapper") or jobLower:find("hip") or (fameState.style and (fameState.style == "trap" or fameState.style == "lyrical" or fameState.style == "melodic" or fameState.style == "drill"))
 			local isStreamer = jobLower:find("streamer") or jobLower:find("youtuber")
 			local isInfluencer = jobLower:find("influencer") or jobLower:find("creator")
-			
+
 			local statTextSize = IS_TINY_PHONE and 9 or (IS_SMALL_PHONE and 10 or 12)
 			local statValueSize = IS_TINY_PHONE and 11 or (IS_SMALL_PHONE and 13 or 16)
-			
+
 			local function createStatDisplay(emoji, label, value, layoutOrder)
 				local statFrame = Instance.new("Frame")
 				statFrame.Size = UDim2.new(0, IS_TINY_PHONE and 70 or 100, 1, 0)
@@ -4119,7 +4226,7 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 				statFrame.LayoutOrder = layoutOrder
 				statFrame.ZIndex = 85
 				statFrame.Parent = statsSection
-				
+
 				local valueLabel = Instance.new("TextLabel")
 				valueLabel.Size = UDim2.new(1, 0, 0.6, 0)
 				valueLabel.BackgroundTransparency = 1
@@ -4129,7 +4236,7 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 				valueLabel.Text = emoji .. " " .. self:formatNumber(value)
 				valueLabel.ZIndex = 86
 				valueLabel.Parent = statFrame
-				
+
 				local labelText = Instance.new("TextLabel")
 				labelText.Size = UDim2.new(1, 0, 0.4, 0)
 				labelText.Position = UDim2.new(0, 0, 0.6, 0)
@@ -4141,7 +4248,7 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 				labelText.ZIndex = 86
 				labelText.Parent = statFrame
 			end
-			
+
 			-- CRITICAL FIX: In Lua, 0 is truthy! So "followers or subscribers" returns 0
 			-- even if subscribers has a value. Must check > 0 explicitly!
 			local function getBestFollowerCount()
@@ -4202,7 +4309,7 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 	-- CRITICAL FIX: Always show text on buttons, just shorter on small phones
 	local workBtnText = IS_TINY_PHONE and "💼 Work" or "💼 Work"
 	local infoBtnText = IS_TINY_PHONE and "📋 Info" or "📋 Career Info"
-	
+
 	-- Do Work button (CRITICAL FIX: added shadow + loading state) - MOBILE FIX
 	local workBtn = Instance.new("TextButton")
 	workBtn.Size = UDim2.new(0.48, 0, 0, actionBtnHeight)
@@ -4216,7 +4323,7 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 	workBtn.ZIndex = 85
 	workBtn.Parent = actionRow1
 	UI.corner(workBtn, actionBtnCorner)
-	
+
 	-- Button shadow
 	local workBtnShadow = Instance.new("Frame")
 	workBtnShadow.Size = UDim2.new(1, IS_SMALL_PHONE and 2 or 4, 1, IS_SMALL_PHONE and 2 or 4)
@@ -4248,7 +4355,7 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 		workBtnLoading = true
 		workBtn.Text = "⏳"
 		UI.tween(workBtn, TweenInfo.new(0.1), { BackgroundColor3 = C.Gray400 })
-		
+
 		task.spawn(function()
 			self:doWork()
 			task.wait(0.5)
@@ -4273,7 +4380,7 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 	infoBtn.ZIndex = 85
 	infoBtn.Parent = actionRow1
 	UI.corner(infoBtn, actionBtnCorner)
-	
+
 	-- Button shadow
 	local infoBtnShadow = Instance.new("Frame")
 	infoBtnShadow.Size = UDim2.new(1, IS_SMALL_PHONE and 2 or 4, 1, IS_SMALL_PHONE and 2 or 4)
@@ -4352,7 +4459,7 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 		promoBtnShadow.ZIndex = 84
 		promoBtnShadow.Parent = promoBtn
 		UI.corner(promoBtnShadow, IS_SMALL_PHONE and 8 or 10)
-		
+
 		local promoBtnLoading = false
 		local promoHoverHeight = actionRow2Height + 4
 		local promoBtnText = IS_SMALL_PHONE and "🚀" or "🚀 Promote"
@@ -4375,7 +4482,7 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 			promoBtnLoading = true
 			promoBtn.Text = "⏳"
 			UI.tween(promoBtn, TweenInfo.new(0.1), { BackgroundColor3 = C.Gray400 })
-			
+
 			task.spawn(function()
 				self:requestPromotion()
 				task.wait(0.5)
@@ -4391,7 +4498,7 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 	-- CRITICAL FIX: Always show text on buttons with appropriate sizing
 	local raiseBtnText = IS_TINY_PHONE and "💰 Raise" or "💰 Raise"
 	local quitBtnText = IS_TINY_PHONE and "🚪 Quit" or "🚪 Quit"
-	
+
 	-- Request Raise button (CRITICAL FIX: premium styling + loading state) - MOBILE FIX
 	local canRequestRaise = performance >= 60 and raises < 5
 	local raiseBtn = Instance.new("TextButton")
@@ -4417,7 +4524,7 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 		raiseBtnShadow.ZIndex = 84
 		raiseBtnShadow.Parent = raiseBtn
 		UI.corner(raiseBtnShadow, IS_SMALL_PHONE and 8 or 10)
-		
+
 		local raiseBtnLoading = false
 		local raiseHoverHeight = actionRow2Height + 4
 		raiseBtn.MouseEnter:Connect(function()
@@ -4439,7 +4546,7 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 			raiseBtnLoading = true
 			raiseBtn.Text = "⏳"
 			UI.tween(raiseBtn, TweenInfo.new(0.1), { BackgroundColor3 = C.Gray400 })
-			
+
 			task.spawn(function()
 				self:requestRaise()
 				task.wait(0.5)
@@ -4465,7 +4572,7 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 	quitBtn.ZIndex = 85
 	quitBtn.Parent = actionRow2
 	UI.corner(quitBtn, IS_TINY_PHONE and 6 or (IS_SMALL_PHONE and 8 or 10))
-	
+
 	-- Button shadow
 	local quitBtnShadow = Instance.new("Frame")
 	quitBtnShadow.Size = UDim2.new(1, IS_SMALL_PHONE and 2 or 3, 1, IS_SMALL_PHONE and 2 or 3)
@@ -4840,7 +4947,7 @@ local interviewState = {
 
 function OccupationScreen:showInterviewModal(jobId, jobData)
 	log("Starting interview for job: " .. tostring(jobId))
-	
+
 	-- Determine job category for questions
 	local category = jobData.category or "default"
 	local categoryToInterviewType = {
@@ -4876,10 +4983,10 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 		["Crime"] = "criminal",
 		["Mafia"] = "criminal",
 	}
-	
+
 	local interviewType = categoryToInterviewType[category] or "default"
 	local questions = getInterviewQuestionsForJob(interviewType)
-	
+
 	-- Reset interview state
 	interviewState = {
 		active = true,
@@ -4890,12 +4997,12 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 		totalScore = 50, -- Base score of 50%
 		answers = {},
 	}
-	
+
 	-- Create overlay
 	if self.interviewOverlay then
 		self.interviewOverlay:Destroy()
 	end
-	
+
 	local overlay = Instance.new("Frame")
 	overlay.Name = "InterviewOverlay"
 	overlay.Size = UDim2.new(1, 0, 1, 0)
@@ -4906,11 +5013,11 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 	-- CRITICAL FIX: Parent to self.screenGui NOT self.ui (which doesn't exist!)
 	overlay.Parent = self.screenGui
 	self.interviewOverlay = overlay
-	
+
 	-- Modal dimensions (responsive)
 	local modalWidth = IS_TINY_PHONE and 0.95 or (IS_SMALL_PHONE and 0.92 or 0.88)
 	local modalHeight = IS_TINY_PHONE and 0.8 or (IS_SMALL_PHONE and 0.75 or 0.7)
-	
+
 	-- Shadow
 	local shadow = Instance.new("Frame")
 	shadow.Name = "Shadow"
@@ -4923,7 +5030,7 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 	shadow.Parent = overlay
 	UI.corner(shadow, 16)
 	self.interviewShadow = shadow
-	
+
 	-- Main modal shell
 	local shell = Instance.new("Frame")
 	shell.Name = "InterviewShell"
@@ -4936,7 +5043,7 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 	shell.Parent = overlay
 	UI.corner(shell, 16)
 	self.interviewShell = shell
-	
+
 	-- Content frame
 	local content = Instance.new("Frame")
 	content.Name = "Content"
@@ -4946,7 +5053,7 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 	content.ZIndex = 103
 	content.Parent = shell
 	self.interviewContent = content
-	
+
 	-- Header with job info
 	local header = Instance.new("Frame")
 	header.Name = "Header"
@@ -4954,7 +5061,7 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 	header.BackgroundTransparency = 1
 	header.ZIndex = 104
 	header.Parent = content
-	
+
 	-- Job emoji
 	local emoji = Instance.new("TextLabel")
 	emoji.Name = "Emoji"
@@ -4967,7 +5074,7 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 	emoji.Font = Enum.Font.GothamBold
 	emoji.ZIndex = 105
 	emoji.Parent = header
-	
+
 	-- Interview title
 	local title = Instance.new("TextLabel")
 	title.Name = "Title"
@@ -4981,7 +5088,7 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.ZIndex = 105
 	title.Parent = header
-	
+
 	-- Company name
 	local company = Instance.new("TextLabel")
 	company.Name = "Company"
@@ -4995,7 +5102,7 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 	company.TextXAlignment = Enum.TextXAlignment.Left
 	company.ZIndex = 105
 	company.Parent = header
-	
+
 	-- Progress indicator
 	local progress = Instance.new("TextLabel")
 	progress.Name = "Progress"
@@ -5010,7 +5117,7 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 	progress.ZIndex = 105
 	progress.Parent = header
 	self.interviewProgress = progress
-	
+
 	-- Close button
 	local closeBtn = Instance.new("TextButton")
 	closeBtn.Name = "Close"
@@ -5024,12 +5131,12 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 	closeBtn.ZIndex = 106
 	closeBtn.Parent = header
 	UI.corner(closeBtn, 8)
-	
+
 	closeBtn.MouseButton1Click:Connect(function()
 		self:hideInterviewModal()
 		self:addFeed("📋 You walked out of the interview.")
 	end)
-	
+
 	-- Question area
 	local questionArea = Instance.new("Frame")
 	questionArea.Name = "QuestionArea"
@@ -5039,12 +5146,12 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 	questionArea.ZIndex = 104
 	questionArea.Parent = content
 	self.interviewQuestionArea = questionArea
-	
+
 	-- Animate in
 	local tweenInfo = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	shell.Position = UDim2.new(0.5, 0, 0.5, 50)
 	shell.BackgroundTransparency = 0.5
-	
+
 	UI.tween(shell, tweenInfo, {
 		Position = UDim2.new(0.5, 0, 0.5, 0),
 		BackgroundTransparency = 0
@@ -5052,10 +5159,10 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 	UI.tween(shadow, tweenInfo, {
 		Position = UDim2.new(0.5, 3, 0.5, 3)
 	})
-	
+
 	-- Show first question
 	self:showInterviewQuestion(1)
-	
+
 	log("Interview modal created successfully")
 end
 
@@ -5066,18 +5173,18 @@ function OccupationScreen:showInterviewQuestion(index)
 		self:completeInterview()
 		return
 	end
-	
+
 	-- Clear previous question
 	for _, child in ipairs(self.interviewQuestionArea:GetChildren()) do
 		child:Destroy()
 	end
-	
+
 	local question = interviewState.questions[index]
 	interviewState.currentQuestionIndex = index
-	
+
 	-- Update progress
 	self.interviewProgress.Text = "Question " .. index .. " of " .. #interviewState.questions
-	
+
 	-- Question text with speech bubble styling
 	local questionBubble = Instance.new("Frame")
 	questionBubble.Name = "QuestionBubble"
@@ -5088,7 +5195,7 @@ function OccupationScreen:showInterviewQuestion(index)
 	questionBubble.Parent = self.interviewQuestionArea
 	UI.corner(questionBubble, 12)
 	UI.stroke(questionBubble, 1, 0.8, C.Purple)
-	
+
 	-- Interviewer emoji
 	local interviewer = Instance.new("TextLabel")
 	interviewer.Name = "Interviewer"
@@ -5099,7 +5206,7 @@ function OccupationScreen:showInterviewQuestion(index)
 	interviewer.TextSize = textSize(20)
 	interviewer.ZIndex = 106
 	interviewer.Parent = questionBubble
-	
+
 	-- Question text
 	local qText = Instance.new("TextLabel")
 	qText.Name = "QuestionText"
@@ -5115,7 +5222,7 @@ function OccupationScreen:showInterviewQuestion(index)
 	qText.TextWrapped = true
 	qText.ZIndex = 106
 	qText.Parent = questionBubble
-	
+
 	-- Answer options
 	local optionsFrame = Instance.new("ScrollingFrame")
 	optionsFrame.Name = "Options"
@@ -5127,11 +5234,11 @@ function OccupationScreen:showInterviewQuestion(index)
 	optionsFrame.ZIndex = 105
 	optionsFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
 	optionsFrame.Parent = self.interviewQuestionArea
-	
+
 	local optionLayout = Instance.new("UIListLayout")
 	optionLayout.Padding = UDim.new(0, px(8))
 	optionLayout.Parent = optionsFrame
-	
+
 	-- Shuffle options for fairness
 	local shuffledOptions = {}
 	for i, opt in ipairs(question.options) do
@@ -5142,9 +5249,9 @@ function OccupationScreen:showInterviewQuestion(index)
 		local j = math.random(1, i)
 		shuffledOptions[i], shuffledOptions[j] = shuffledOptions[j], shuffledOptions[i]
 	end
-	
+
 	local btnHeight = IS_TINY_PHONE and px(55) or px(60)
-	
+
 	for i, optData in ipairs(shuffledOptions) do
 		local opt = optData.data
 		local optBtn = Instance.new("TextButton")
@@ -5158,7 +5265,7 @@ function OccupationScreen:showInterviewQuestion(index)
 		optBtn.Parent = optionsFrame
 		UI.corner(optBtn, 10)
 		UI.stroke(optBtn, 1, 0.8, C.Gray300)
-		
+
 		-- Option text
 		local optText = Instance.new("TextLabel")
 		optText.Name = "Text"
@@ -5173,31 +5280,31 @@ function OccupationScreen:showInterviewQuestion(index)
 		optText.TextWrapped = true
 		optText.ZIndex = 107
 		optText.Parent = optBtn
-		
+
 		-- Hover effect
 		optBtn.MouseEnter:Connect(function()
 			UI.tween(optBtn, TweenInfo.new(0.15), { BackgroundColor3 = Color3.fromRGB(245, 248, 255) })
 			UI.tween(optBtn, TweenInfo.new(0.15), { Size = UDim2.new(1, -px(4), 0, btnHeight + px(2)) })
 		end)
-		
+
 		optBtn.MouseLeave:Connect(function()
 			UI.tween(optBtn, TweenInfo.new(0.15), { BackgroundColor3 = C.White })
 			UI.tween(optBtn, TweenInfo.new(0.15), { Size = UDim2.new(1, -px(8), 0, btnHeight) })
 		end)
-		
+
 		-- Click handler
 		optBtn.MouseButton1Click:Connect(function()
 			self:answerInterviewQuestion(opt)
 		end)
 	end
-	
+
 	-- Update canvas size
 	optionsFrame.CanvasSize = UDim2.new(0, 0, 0, #shuffledOptions * (btnHeight + px(8)))
 end
 
 function OccupationScreen:answerInterviewQuestion(answer)
 	if not interviewState.active then return end
-	
+
 	-- Record answer
 	table.insert(interviewState.answers, {
 		question = interviewState.questions[interviewState.currentQuestionIndex].question,
@@ -5205,18 +5312,18 @@ function OccupationScreen:answerInterviewQuestion(answer)
 		bonus = answer.bonus,
 		correct = answer.correct or false,
 	})
-	
+
 	-- Update score
 	interviewState.totalScore = interviewState.totalScore + (answer.bonus or 0)
-	
+
 	-- Show brief feedback
 	local feedbackColor = answer.bonus > 0 and Color3.fromRGB(46, 204, 113) or 
-	                       (answer.bonus < 0 and Color3.fromRGB(231, 76, 60) or Color3.fromRGB(149, 165, 166))
-	
+		(answer.bonus < 0 and Color3.fromRGB(231, 76, 60) or Color3.fromRGB(149, 165, 166))
+
 	local feedbackText = answer.bonus > 5 and "Great answer!" or
-	                      (answer.bonus > 0 and "Good answer." or
-	                      (answer.bonus < -5 and "Hmm..." or "Noted."))
-	
+		(answer.bonus > 0 and "Good answer." or
+			(answer.bonus < -5 and "Hmm..." or "Noted."))
+
 	-- Quick feedback flash
 	if self.interviewQuestionArea then
 		local feedback = Instance.new("TextLabel")
@@ -5230,11 +5337,11 @@ function OccupationScreen:answerInterviewQuestion(answer)
 		feedback.Font = Enum.Font.GothamBold
 		feedback.ZIndex = 110
 		feedback.Parent = self.interviewQuestionArea
-		
+
 		-- Animate feedback
 		feedback.TextTransparency = 1
 		UI.tween(feedback, TweenInfo.new(0.2), { TextTransparency = 0 })
-		
+
 		task.delay(0.5, function()
 			if feedback and feedback.Parent then
 				UI.tween(feedback, TweenInfo.new(0.2), { TextTransparency = 1 })
@@ -5246,7 +5353,7 @@ function OccupationScreen:answerInterviewQuestion(answer)
 			end
 		end)
 	end
-	
+
 	-- Move to next question after brief delay
 	task.delay(0.7, function()
 		if interviewState.active then
@@ -5257,19 +5364,19 @@ end
 
 function OccupationScreen:completeInterview()
 	if not interviewState.active then return end
-	
+
 	log("Interview complete! Score: " .. interviewState.totalScore)
-	
+
 	-- Clear question area
 	for _, child in ipairs(self.interviewQuestionArea:GetChildren()) do
 		child:Destroy()
 	end
-	
+
 	-- Calculate result
 	local score = math.max(0, math.min(100, interviewState.totalScore))
 	local passed = score >= 50
 	local perfectScore = score >= 80
-	
+
 	-- Results display
 	local resultFrame = Instance.new("Frame")
 	resultFrame.Name = "Results"
@@ -5277,7 +5384,7 @@ function OccupationScreen:completeInterview()
 	resultFrame.BackgroundTransparency = 1
 	resultFrame.ZIndex = 105
 	resultFrame.Parent = self.interviewQuestionArea
-	
+
 	-- Result emoji
 	local resultEmoji = Instance.new("TextLabel")
 	resultEmoji.Name = "Emoji"
@@ -5288,7 +5395,7 @@ function OccupationScreen:completeInterview()
 	resultEmoji.TextSize = textSize(48)
 	resultEmoji.ZIndex = 106
 	resultEmoji.Parent = resultFrame
-	
+
 	-- Result title
 	local resultTitle = Instance.new("TextLabel")
 	resultTitle.Name = "Title"
@@ -5301,7 +5408,7 @@ function OccupationScreen:completeInterview()
 	resultTitle.Font = Enum.Font.GothamBold
 	resultTitle.ZIndex = 106
 	resultTitle.Parent = resultFrame
-	
+
 	-- Score display
 	local scoreLabel = Instance.new("TextLabel")
 	scoreLabel.Name = "Score"
@@ -5314,12 +5421,12 @@ function OccupationScreen:completeInterview()
 	scoreLabel.Font = Enum.Font.GothamMedium
 	scoreLabel.ZIndex = 106
 	scoreLabel.Parent = resultFrame
-	
+
 	-- Feedback message
 	local feedbackMsg = passed and 
 		(perfectScore and "They were very impressed! You've got the job!" or "Good interview. They've decided to hire you!") or
 		"Unfortunately, they decided to go with another candidate."
-	
+
 	local feedbackLabel = Instance.new("TextLabel")
 	feedbackLabel.Name = "Feedback"
 	feedbackLabel.Size = UDim2.new(1, -px(20), 0, px(50))
@@ -5332,7 +5439,7 @@ function OccupationScreen:completeInterview()
 	feedbackLabel.TextWrapped = true
 	feedbackLabel.ZIndex = 106
 	feedbackLabel.Parent = resultFrame
-	
+
 	-- Action button
 	local actionBtn = Instance.new("TextButton")
 	actionBtn.Name = "Action"
@@ -5347,7 +5454,7 @@ function OccupationScreen:completeInterview()
 	actionBtn.ZIndex = 106
 	actionBtn.Parent = resultFrame
 	UI.corner(actionBtn, 10)
-	
+
 	-- Hover effect
 	actionBtn.MouseEnter:Connect(function()
 		UI.tween(actionBtn, TweenInfo.new(0.15), { Size = UDim2.new(0.82, 0, 0, px(47)) })
@@ -5355,10 +5462,10 @@ function OccupationScreen:completeInterview()
 	actionBtn.MouseLeave:Connect(function()
 		UI.tween(actionBtn, TweenInfo.new(0.15), { Size = UDim2.new(0.8, 0, 0, px(45)) })
 	end)
-	
+
 	actionBtn.MouseButton1Click:Connect(function()
 		self:hideInterviewModal()
-		
+
 		if passed then
 			-- Actually apply for the job now
 			self:finalizeJobApplication(interviewState.jobId, score)
@@ -5366,30 +5473,30 @@ function OccupationScreen:completeInterview()
 			self:addFeed("📋 Better luck next time! Keep improving your interview skills.")
 		end
 	end)
-	
+
 	-- Reset interview state
 	interviewState.active = false
 end
 
 function OccupationScreen:finalizeJobApplication(jobId, interviewScore)
 	log("Finalizing job application for: " .. tostring(jobId) .. " with score: " .. interviewScore)
-	
+
 	-- Show loading state
 	self:addFeed("📝 Processing your job application...")
-	
+
 	-- CRITICAL FIX: Check if ApplyForJob remote exists
 	if not ApplyForJob then
 		log("ERROR: ApplyForJob remote not available!")
 		self:addFeed("⚠️ Server connection issue. Please try again.")
 		return
 	end
-	
+
 	-- Call server to actually apply for the job
 	-- CRITICAL FIX: Was "Remotes.ApplyForJob" but there's no Remotes table - just use ApplyForJob directly!
 	local success, result = pcall(function()
 		return ApplyForJob:InvokeServer(jobId, interviewScore)
 	end)
-	
+
 	if success then
 		if result and result.success then
 			self:addFeed("🎉 Congratulations! You got the job as " .. (result.jobName or "employee") .. "!")
@@ -5411,26 +5518,26 @@ end
 function OccupationScreen:hideInterviewModal()
 	if not self.interviewOverlay then return end
 	log("Hiding interview modal")
-	
+
 	-- Reset state
 	interviewState.active = false
-	
+
 	local tweenInfo = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-	
+
 	if self.interviewShell then
 		UI.tween(self.interviewShell, tweenInfo, {
 			Position = UDim2.new(0.5, 0, 0.5, 25),
 			BackgroundTransparency = 0.5
 		})
 	end
-	
+
 	if self.interviewShadow then
 		UI.tween(self.interviewShadow, tweenInfo, {
 			Position = UDim2.new(0.5, 3, 0.5, 28),
 			BackgroundTransparency = 1
 		})
 	end
-	
+
 	task.delay(0.18, function()
 		if self.interviewOverlay then
 			self.interviewOverlay:Destroy()
@@ -5455,7 +5562,7 @@ end
 function OccupationScreen:createLockedJobCard(parent, job, order, lockReason)
 	local LOCKED_CARD_HEIGHT = IS_TINY_PHONE and 100 or (IS_SMALL_PHONE and 105 or 110)
 	local JOB_ICON_SIZE = iconSize(48)
-	
+
 	-- Container
 	local container = Instance.new("Frame")
 	container.Name = "LockedJob_" .. job.id
@@ -5463,7 +5570,7 @@ function OccupationScreen:createLockedJobCard(parent, job, order, lockReason)
 	container.BackgroundTransparency = 1
 	container.LayoutOrder = order
 	container.Parent = parent
-	
+
 	-- Locked card with muted colors
 	local card = Instance.new("Frame")
 	card.Name = "LockedCard"
@@ -5473,7 +5580,7 @@ function OccupationScreen:createLockedJobCard(parent, job, order, lockReason)
 	card.Parent = container
 	UI.corner(card, 14)
 	UI.stroke(card, 1, 0.9, C.Gray300)
-	
+
 	-- Lock overlay
 	local lockOverlay = Instance.new("Frame")
 	lockOverlay.Name = "LockOverlay"
@@ -5482,7 +5589,7 @@ function OccupationScreen:createLockedJobCard(parent, job, order, lockReason)
 	lockOverlay.BackgroundTransparency = 0.85
 	lockOverlay.Parent = card
 	UI.corner(lockOverlay, 14)
-	
+
 	-- Job emoji (muted)
 	local emoji = Instance.new("TextLabel")
 	emoji.Name = "Emoji"
@@ -5494,7 +5601,7 @@ function OccupationScreen:createLockedJobCard(parent, job, order, lockReason)
 	emoji.TextColor3 = C.Gray400
 	emoji.Font = Enum.Font.GothamBold
 	emoji.Parent = card
-	
+
 	-- Lock icon on top of emoji
 	local lockIcon = Instance.new("TextLabel")
 	lockIcon.Name = "Lock"
@@ -5507,7 +5614,7 @@ function OccupationScreen:createLockedJobCard(parent, job, order, lockReason)
 	lockIcon.Font = Enum.Font.GothamBold
 	lockIcon.Parent = card
 	UI.corner(lockIcon, 6)
-	
+
 	-- Job name
 	local nameLabel = Instance.new("TextLabel")
 	nameLabel.Name = "JobName"
@@ -5521,7 +5628,7 @@ function OccupationScreen:createLockedJobCard(parent, job, order, lockReason)
 	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
 	nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	nameLabel.Parent = card
-	
+
 	-- Gamepass required text
 	local gamepassName = (lockReason == "celebrity") and "⭐ Celebrity Gamepass" or "🔫 Mafia Gamepass"
 	local reqLabel = Instance.new("TextLabel")
@@ -5535,7 +5642,7 @@ function OccupationScreen:createLockedJobCard(parent, job, order, lockReason)
 	reqLabel.Font = Enum.Font.Gotham
 	reqLabel.TextXAlignment = Enum.TextXAlignment.Left
 	reqLabel.Parent = card
-	
+
 	-- Description/perks text
 	local descLabel = Instance.new("TextLabel")
 	descLabel.Name = "Description"
@@ -5548,11 +5655,11 @@ function OccupationScreen:createLockedJobCard(parent, job, order, lockReason)
 	descLabel.Font = Enum.Font.Gotham
 	descLabel.TextXAlignment = Enum.TextXAlignment.Left
 	descLabel.Parent = card
-	
+
 	-- GET GAMEPASS button - CRITICAL MOBILE FIX: Use touch target size for mobile
 	local BUTTON_WIDTH = IS_TINY_PHONE and px(80) or (IS_SMALL_PHONE and px(90) or px(100))
 	local BUTTON_HEIGHT = touchTarget(36)  -- Minimum 44px touch target on mobile
-	
+
 	local button = Instance.new("TextButton")
 	button.Name = "GetGamepass"
 	button.Size = UDim2.new(0, BUTTON_WIDTH, 0, BUTTON_HEIGHT)
@@ -5565,13 +5672,13 @@ function OccupationScreen:createLockedJobCard(parent, job, order, lockReason)
 	button.AutoButtonColor = true
 	button.Parent = card
 	UI.corner(button, 8)
-	
+
 	button.MouseButton1Click:Connect(function()
 		-- Trigger gamepass purchase
 		local MarketplaceService = game:GetService("MarketplaceService")
 		local Players = game:GetService("Players")
 		local player = Players.LocalPlayer
-		
+
 		-- Use appropriate gamepass ID based on lockReason
 		-- CRITICAL FIX: Use correct gamepass IDs from LifeBackend
 		local gamepassId
@@ -5580,17 +5687,18 @@ function OccupationScreen:createLockedJobCard(parent, job, order, lockReason)
 		else
 			gamepassId = 1626238769  -- CORRECT Mafia gamepass ID
 		end
-		
+
 		pcall(function()
 			MarketplaceService:PromptGamePassPurchase(player, gamepassId)
 		end)
 	end)
-	
+
 	return container
 end
 
 function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
-	local meetsAge = age >= job.minAge
+	local minAge = job.minAge or 0
+	local meetsAge = age >= minAge
 	local meetsEdu = true
 	local eduNeeded = nil
 	local inJail = self:isInJail()
@@ -5604,7 +5712,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 			eduNeeded = self:getEducationDisplayName(job.requirement)
 		end
 	end
-	
+
 	-- CRITICAL FIX #348: Check experience/skill requirements from server
 	local meetsExperience = self:isJobEligible(job.id)
 	local experienceNeeded = nil
@@ -5626,12 +5734,12 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	-- CRITICAL REVAMP: Premium Card with Shell Structure (like LifeClient popup)
 	-- Outer shell with colored accent + inner white card + layered shadow
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- CRITICAL UI FIX: Proper job card height (don't over-shrink!)
 	local JOB_CARD_HEIGHT = IS_TINY_PHONE and 95 or (IS_SMALL_PHONE and 98 or 100)
 	local JOB_ICON_SIZE = iconSize(58)
 	local JOB_ICON_MARGIN = IS_TINY_PHONE and 8 or (IS_SMALL_PHONE and 10 or 12)
-	
+
 	-- Container (holds shadow + shell + card)
 	local container = Instance.new("Frame")
 	container.Name = job.id .. "_Container"
@@ -5640,7 +5748,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	container.LayoutOrder = order
 	container.ZIndex = 82
 	container.Parent = parent
-	
+
 	-- Shadow layer (premium depth effect) - SCALED
 	local shadowOffset = IS_TINY_PHONE and 1 or 2
 	local shadow = Instance.new("Frame")
@@ -5652,7 +5760,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	shadow.ZIndex = 82
 	shadow.Parent = container
 	UI.corner(shadow, IS_TINY_PHONE and 12 or 18)
-	
+
 	-- Colored shell (accent border - blue for available, amber for exp-locked, gray for other locked)
 	-- CRITICAL FIX #349: Orange/amber color for experience-locked jobs to show they're unlockable
 	local shellColor = C.Gray300
@@ -5661,7 +5769,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	elseif isLockedByExperience then
 		shellColor = C.Amber -- Orange for "need experience" - shows it's unlockable!
 	end
-	
+
 	local shell = Instance.new("Frame")
 	shell.Name = "Shell"
 	shell.Size = UDim2.new(1, 0, 1, 0)
@@ -5669,7 +5777,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	shell.ZIndex = 83
 	shell.Parent = container
 	UI.corner(shell, IS_TINY_PHONE and 10 or 16)
-	
+
 	-- Inner white card - SCALED padding
 	local cardPad = IS_TINY_PHONE and 2 or 3
 	local card = Instance.new("Frame")
@@ -5680,11 +5788,11 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	card.ZIndex = 84
 	card.Parent = shell
 	UI.corner(card, IS_TINY_PHONE and 8 or 14)
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL REVAMP: Premium Hover & Press Effects
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	if canApply then
 		-- Create invisible button overlay for press detection
 		-- CRITICAL FIX: Reduced width to not cover the Apply button on the right (SCALED)
@@ -5695,14 +5803,14 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 		pressArea.Text = ""
 		pressArea.ZIndex = 90
 		pressArea.Parent = container
-		
+
 		local isHovering = false
 		local isPressed = false
-		
+
 		-- CRITICAL FIX: Use scaled heights for hover/press effects
 		local hoverHeight = JOB_CARD_HEIGHT + 4
 		local pressHeight = JOB_CARD_HEIGHT - 4
-		
+
 		pressArea.MouseEnter:Connect(function()
 			if isPressed then return end
 			isHovering = true
@@ -5717,7 +5825,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 			})
 			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.BluePale:Lerp(C.White, 0.85) })
 		end)
-		
+
 		pressArea.MouseLeave:Connect(function()
 			isHovering = false
 			isPressed = false
@@ -5732,7 +5840,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 			})
 			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
 		end)
-		
+
 		pressArea.MouseButton1Down:Connect(function()
 			isPressed = true
 			-- Press down effect: scale down slightly, darken
@@ -5741,7 +5849,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 			})
 			UI.tween(shell, TweenInfo.new(0.08), { BackgroundColor3 = C.BlueDark:Lerp(C.Black, 0.1) })
 		end)
-		
+
 		pressArea.MouseButton1Up:Connect(function()
 			isPressed = false
 			if isHovering then
@@ -5760,7 +5868,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	local REQ_SIZE = IS_TINY_PHONE and 9 or (IS_SMALL_PHONE and 10 or 11)
 	local EMOJI_SIZE = IS_TINY_PHONE and 20 or (IS_SMALL_PHONE and 24 or 30)
 	local TEXT_START = JOB_ICON_MARGIN + JOB_ICON_SIZE + (IS_TINY_PHONE and 6 or 12)
-	
+
 	-- Icon (inside inner card) - SCALED
 	local iconFrame = Instance.new("Frame")
 	iconFrame.Size = UDim2.new(0, JOB_ICON_SIZE, 0, JOB_ICON_SIZE)
@@ -5769,7 +5877,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	iconFrame.ZIndex = 85
 	iconFrame.Parent = card
 	UI.corner(iconFrame, IS_TINY_PHONE and 8 or 14)
-	
+
 	-- Subtle gradient on icon for depth
 	if canApply then
 		local iconGrad = Instance.new("UIGradient")
@@ -5786,7 +5894,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	iconLabel.BackgroundTransparency = 1
 	iconLabel.Font = F.Body
 	iconLabel.TextSize = EMOJI_SIZE
-	iconLabel.Text = job.emoji
+	iconLabel.Text = job.emoji or "💼"
 	iconLabel.TextTransparency = canApply and 0 or 0.3
 	iconLabel.ZIndex = 86
 	iconLabel.Parent = iconFrame
@@ -5829,7 +5937,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	-- Requirements - CRITICAL FIX #350: Show experience requirements prominently
 	local reqText = ""
 	if not meetsAge then
-		reqText = "Age " .. job.minAge .. "+"
+		reqText = "Age " .. minAge .. "+"
 	elseif not meetsEdu then
 		reqText = "Need " .. eduNeeded
 	elseif not meetsExperience and experienceNeeded then
@@ -5840,12 +5948,12 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 		end
 		reqText = "🔒 " .. shortExp
 	else
-		reqText = "Age " .. job.minAge .. "+"
+		reqText = "Age " .. minAge .. "+"
 	end
-	
+
 	-- CRITICAL FIX: Use actual job.difficulty from catalog, fallback to estimation only if missing
 	local difficulty = job.difficulty or 1
-	
+
 	-- Only estimate if difficulty wasn't provided in job data
 	if not job.difficulty then
 		-- Fallback estimation based on requirements
@@ -5853,7 +5961,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 		if job.requirement == "master" or job.requirement == "phd" then difficulty = math.max(difficulty, 6) end
 		if job.requirement == "medical" or job.requirement == "law" then difficulty = math.max(difficulty, 7) end
 	end
-	
+
 	-- Difficulty display with colored badge
 	local diffColor = C.Gray400
 	local diffText = "Easy"
@@ -5877,9 +5985,9 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	-- THE LIKE EASY OR MEDIUM OR HARD IS OVER THE TEXT"
 	-- Solution: Put difficulty badge on RIGHT side of card, not next to requirement text
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	local reqY = IS_TINY_PHONE and 48 or (IS_SMALL_PHONE and 58 or 66)
-	
+
 	-- Difficulty badge on RIGHT side (no overlap with text)
 	local diffBadgeWidth = IS_TINY_PHONE and 38 or (IS_SMALL_PHONE and 45 or 55)
 	local diffBadgeHeight = IS_TINY_PHONE and 14 or (IS_SMALL_PHONE and 16 or 18)
@@ -5891,7 +5999,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	diffBadge.ZIndex = 85
 	diffBadge.Parent = card
 	UI.pill(diffBadge)
-	
+
 	local diffLabel = Instance.new("TextLabel")
 	diffLabel.Size = UDim2.fromScale(1, 1)
 	diffLabel.BackgroundTransparency = 1
@@ -5901,7 +6009,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	diffLabel.Text = diffText
 	diffLabel.ZIndex = 86
 	diffLabel.Parent = diffBadge
-	
+
 	-- Requirement text (now has more space - doesn't overlap with difficulty badge)
 	local reqLabel = Instance.new("TextLabel")
 	reqLabel.Size = UDim2.new(0.55, 0, 0, IS_TINY_PHONE and 14 or 18)  -- Wider to use space
@@ -5930,7 +6038,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	local applyBtnWidth = IS_TINY_PHONE and 44 or (IS_SMALL_PHONE and 52 or 80)
 	local applyBtnHeight = IS_TINY_PHONE and 30 or (IS_SMALL_PHONE and 34 or 50)
 	local btnMargin = IS_TINY_PHONE and 4 or (IS_SMALL_PHONE and 6 or 10)
-	
+
 	if canApply then
 		btnShadow = Instance.new("Frame")
 		btnShadow.Name = "ApplyBtnShadow"
@@ -5962,7 +6070,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 			btnText = "Jailed"
 			btnEmoji = "⛓️"
 		elseif not meetsAge then
-			btnText = "Age " .. job.minAge
+			btnText = "Age " .. minAge
 			btnEmoji = "🔒"
 		else
 			btnText = "Locked"
@@ -5982,7 +6090,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 		local hoverHeight = applyBtnHeight + 4
 		local shadowHoverWidth = applyBtnWidth + 10
 		local shadowHoverHeight = applyBtnHeight + 8
-		
+
 		applyBtn.MouseEnter:Connect(function()
 			if isLoading then return end
 			UI.tween(applyBtn, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { 
@@ -6006,16 +6114,16 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 		applyBtn.MouseButton1Click:Connect(function()
 			if isLoading then return end
 			isLoading = true
-			
+
 			-- Loading state
 			applyBtn.Text = "⏳..."
 			UI.tween(applyBtn, TweenInfo.new(0.1), { BackgroundColor3 = C.Gray400 })
-			
+
 			-- Slight delay for visual feedback
 			task.spawn(function()
 				task.wait(0.1)
 				self:applyForJob(job.id)
-				
+
 				-- Reset after completion (in case modal doesn't show)
 				task.wait(0.5)
 				if applyBtn and applyBtn.Parent then
@@ -6034,7 +6142,7 @@ function OccupationScreen:populateEducation()
 	if self.currentTab ~= "education" then
 		return
 	end
-	
+
 	self:updateInfoBar()
 
 	-- Clear content
@@ -6217,7 +6325,7 @@ function OccupationScreen:populateEducation()
 	-- Fix: Only show "Already Enrolled" for the SPECIFIC program they're in
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local currentProgram = self:getCurrentEnrolledProgram()
-	
+
 	-- Add education options
 	local order = 1
 	for _, edu in ipairs(Education) do
@@ -6258,7 +6366,7 @@ function OccupationScreen:createCurrentEducationCard(parent, eduLevel, eduInfo, 
 	card.Parent = parent
 	UI.corner(card, IS_TINY_PHONE and 12 or 18)
 	UI.stroke(card, IS_TINY_PHONE and 1 or 2, 0.5, C.Purple)
-	
+
 	-- CRITICAL UI FIX: Add shadow for depth
 	if UI.createShadow then
 		UI.createShadow(card, IS_TINY_PHONE and 2 or 3, IS_TINY_PHONE and 8 or 12, C.Black, 0.88)
@@ -6547,12 +6655,12 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 	local alreadyHasDegree = false
 	local hasHigherDegree = false
 	local blockedReason = nil
-	
+
 	local state = self.playerState
 	local flags = (state and state.Flags) or {}
 	local programRank = EducationRanks[edu.id] or 0
 	local playerHighestRank = 0
-	
+
 	-- Check flags for completed degrees
 	if flags.has_phd or flags.doctorate then
 		playerHighestRank = math.max(playerHighestRank, 6)
@@ -6594,7 +6702,7 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 		-- Only block bootcamp itself if already completed
 		if edu.id == "bootcamp" then alreadyHasDegree = true end
 	end
-	
+
 	-- Check DegreesEarned for completed degrees
 	if state and state.DegreesEarned and type(state.DegreesEarned) == "table" then
 		for _, degreeInfo in ipairs(state.DegreesEarned) do
@@ -6610,14 +6718,14 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 			end
 		end
 	end
-	
+
 	-- For non-graduate programs, check if player has HIGHER education
 	local isGraduateProgram = (edu.id == "master" or edu.id == "law" or edu.id == "medical" or edu.id == "phd" or edu.id == "business")
 	if not isGraduateProgram and programRank > 0 and playerHighestRank >= programRank then
 		hasHigherDegree = true
 		blockedReason = "You have a higher degree"
 	end
-	
+
 	if alreadyHasDegree then
 		blockedReason = "Already completed"
 	end
@@ -6654,7 +6762,7 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 	else
 		UI.stroke(card, 1, 0.88, C.Gray200)
 	end
-	
+
 	-- CRITICAL UI FIX: Add subtle shadow
 	if UI.createShadow then
 		UI.createShadow(card, IS_TINY_PHONE and 1 or 2, IS_TINY_PHONE and 6 or 8, C.Black, canEnroll and 0.92 or 0.96)
@@ -6985,7 +7093,7 @@ function OccupationScreen:createEducationInfoModal()
 	-- CRITICAL UI FIX #2: Complete mobile overhaul for Education Info Modal
 	-- Matching AssetsScreen/RelationshipsScreen - simple fixed sizes!
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- CRITICAL FIX: Simple fixed sizes like other screens - NOT math.min calculations!
 	local MODAL_WIDTH = IS_TINY_PHONE and 320 or 400
 	local MODAL_HEIGHT = IS_TINY_PHONE and 380 or 460
@@ -7192,7 +7300,7 @@ function OccupationScreen:createEducationInfoModal()
 
 	local statsLabelHeight = IS_TINY_PHONE and 14 or 18
 	local statsLineSpacing = IS_TINY_PHONE and 16 or 20
-	
+
 	self.educationInfoGpaLabel = Instance.new("TextLabel")
 	self.educationInfoGpaLabel.Size = UDim2.new(1, -summaryPad * 2, 0, statsLabelHeight)
 	self.educationInfoGpaLabel.Position = UDim2.new(0, summaryPad, 0, summaryPad)
@@ -7295,9 +7403,9 @@ function OccupationScreen:createResultModal()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL REVAMP: Premium Result Modal (matching AssetsScreen/RelationshipsScreen)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	self.resultModal = {}
-	
+
 	-- Close/dim overlay
 	local closeArea = Instance.new("TextButton")
 	closeArea.Name = "ResultModalCloseArea"
@@ -7311,11 +7419,11 @@ function OccupationScreen:createResultModal()
 	closeArea.Parent = self.screenGui
 	self.resultModal.closeArea = closeArea
 	self.resultModal.overlay = closeArea
-	
+
 	-- Container (CRITICAL FIX: IS_TINY_PHONE responsive sizing - matching AssetsScreen)
 	local modalWidth = IS_TINY_PHONE and 280 or 340
 	local modalHeight = IS_TINY_PHONE and 260 or 320
-	
+
 	local container = Instance.new("Frame")
 	container.Name = "ResultModalContainer"
 	container.Size = UDim2.new(0, modalWidth, 0, modalHeight)
@@ -7325,7 +7433,7 @@ function OccupationScreen:createResultModal()
 	container.ZIndex = 99
 	container.Parent = closeArea
 	self.resultModal.container = container
-	
+
 	-- Premium shadow (CRITICAL FIX: IS_TINY_PHONE responsive sizing)
 	local shadowPad = IS_TINY_PHONE and 8 or 12
 	local shadow = Instance.new("Frame")
@@ -7336,7 +7444,7 @@ function OccupationScreen:createResultModal()
 	shadow.ZIndex = 99
 	shadow.Parent = container
 	UI.corner(shadow, IS_TINY_PHONE and 20 or 28)
-	
+
 	-- Colored shell
 	local shell = Instance.new("Frame")
 	shell.Name = "Shell"
@@ -7346,7 +7454,7 @@ function OccupationScreen:createResultModal()
 	shell.Parent = container
 	UI.corner(shell, 26)
 	self.resultModal.shell = shell
-	
+
 	-- Shell stroke
 	local shellStroke = Instance.new("UIStroke")
 	shellStroke.Color = C.GreenDark
@@ -7354,7 +7462,7 @@ function OccupationScreen:createResultModal()
 	shellStroke.Transparency = 0.5
 	shellStroke.Parent = shell
 	self.resultModal.shellStroke = shellStroke
-	
+
 	-- Inner white card
 	local card = Instance.new("Frame")
 	card.Size = UDim2.new(1, -10, 1, -10)
@@ -7363,7 +7471,7 @@ function OccupationScreen:createResultModal()
 	card.ZIndex = 101
 	card.Parent = shell
 	UI.corner(card, 22)
-	
+
 	-- Emoji frame (CRITICAL FIX: IS_TINY_PHONE responsive sizing)
 	local emojiSize = IS_TINY_PHONE and 56 or 80
 	local emojiFrame = Instance.new("Frame")
@@ -7375,7 +7483,7 @@ function OccupationScreen:createResultModal()
 	emojiFrame.Parent = card
 	UI.corner(emojiFrame, emojiSize/2)
 	self.resultModal.emojiFrame = emojiFrame
-	
+
 	-- Emoji label
 	local emojiLabel = Instance.new("TextLabel")
 	emojiLabel.Size = UDim2.fromScale(1, 1)
@@ -7386,7 +7494,7 @@ function OccupationScreen:createResultModal()
 	emojiLabel.ZIndex = 103
 	emojiLabel.Parent = emojiFrame
 	self.resultModal.emojiLabel = emojiLabel
-	
+
 	-- Title (CRITICAL FIX: IS_TINY_PHONE responsive positioning)
 	local titleLabel = Instance.new("TextLabel")
 	titleLabel.Size = UDim2.new(1, -32, 0, IS_TINY_PHONE and 24 or 32)
@@ -7400,7 +7508,7 @@ function OccupationScreen:createResultModal()
 	titleLabel.ZIndex = 102
 	titleLabel.Parent = card
 	self.resultModal.titleLabel = titleLabel
-	
+
 	-- Message
 	local messageLabel = Instance.new("TextLabel")
 	messageLabel.Size = UDim2.new(1, -32, 0, 70)
@@ -7415,7 +7523,7 @@ function OccupationScreen:createResultModal()
 	messageLabel.ZIndex = 102
 	messageLabel.Parent = card
 	self.resultModal.messageLabel = messageLabel
-	
+
 	-- Button shadow (CRITICAL FIX: Must be SIBLING of button, not child)
 	local btnShadow = Instance.new("Frame")
 	btnShadow.Name = "OkBtnShadow"
@@ -7428,7 +7536,7 @@ function OccupationScreen:createResultModal()
 	btnShadow.Parent = card
 	UI.corner(btnShadow, 14)
 	self.resultModal.okBtnShadow = btnShadow
-	
+
 	-- OK Button
 	local okBtn = Instance.new("TextButton")
 	okBtn.Name = "OkBtn"
@@ -7445,7 +7553,7 @@ function OccupationScreen:createResultModal()
 	okBtn.Parent = card
 	UI.corner(okBtn, 14)
 	self.resultModal.okButton = okBtn
-	
+
 	-- Button hover (CRITICAL FIX: Also animate shadow)
 	okBtn.MouseEnter:Connect(function()
 		UI.tween(okBtn, TweenInfo.new(0.12, Enum.EasingStyle.Quad), {
@@ -7465,21 +7573,21 @@ function OccupationScreen:createResultModal()
 			Size = UDim2.new(0.7, 4, 0, 56)
 		})
 	end)
-	
+
 	-- Custom show/hide (matching AssetsScreen)
 	self.resultModal.show = function()
 		closeArea.Visible = true
 		closeArea.BackgroundTransparency = 1
 		container.Position = UDim2.new(0.5, 0, 0.5, 40)
 		container.Size = UDim2.new(0, IS_TINY_PHONE and 260 or 320, 0, IS_TINY_PHONE and 240 or 300)
-		
+
 		UI.tween(closeArea, TweenInfo.new(0.2), { BackgroundTransparency = 0.35 })
 		UI.tween(container, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.new(0, IS_TINY_PHONE and 280 or 340, 0, IS_TINY_PHONE and 260 or 320)
 		})
 	end
-	
+
 	self.resultModal.hide = function(callback)
 		UI.tween(closeArea, TweenInfo.new(0.15), { BackgroundTransparency = 1 })
 		UI.tween(container, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
@@ -7491,11 +7599,11 @@ function OccupationScreen:createResultModal()
 			if callback then callback() end
 		end)
 	end
-	
+
 	local function onDismiss()
 		self:switchTab(self.currentTab)
 	end
-	
+
 	closeArea.MouseButton1Click:Connect(function()
 		self.resultModal.hide(onDismiss)
 	end)
@@ -7510,14 +7618,14 @@ function OccupationScreen:applyForJob(jobId)
 	-- Every job now requires an interview before hiring!
 	-- This implements the comprehensive interview process requested by the user
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- CRITICAL FIX: Enhanced action logging for debugging
 	logAction("APPLY_JOB", jobId, "Apply for Job", string.format("Age: %d | Money: %d", self:getAge(), self:getMoney()))
-	
+
 	log("=== APPLYING FOR JOB (WITH INTERVIEW) ===")
 	log("Job ID:", jobId)
 	log("Player Age:", self:getAge(), "Money:", self:getMoney())
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Block interviews for jobs requiring degrees you don't have!
 	-- User complaint: "dont even let the interview popup for jobs u cant have"
@@ -7530,16 +7638,11 @@ function OccupationScreen:applyForJob(jobId)
 		self:showResult(false, "❌ " .. message, "Not Eligible")
 		return
 	end
-	
+
 	-- Find job data from our Jobs table
 	local jobData = nil
-	for _, job in ipairs(Jobs) do
-		if job.id == jobId then
-			jobData = job
-			break
-		end
-	end
-	
+	jobData = self:findJobById(jobId)
+
 	if not jobData then
 		log("Job not found in catalog, creating basic job data")
 		jobData = {
@@ -7550,7 +7653,7 @@ function OccupationScreen:applyForJob(jobId)
 			category = "default",
 		}
 	end
-	
+
 	-- Check if this is a premium/special job that should skip interview
 	local skipInterviewJobs = {
 		-- Criminal/Mafia jobs skip normal interview (they have their own "initiation")
@@ -7559,7 +7662,7 @@ function OccupationScreen:applyForJob(jobId)
 		-- Royalty doesn't interview
 		"royal", "prince", "princess", "king", "queen",
 	}
-	
+
 	local shouldSkipInterview = false
 	for _, skipJob in ipairs(skipInterviewJobs) do
 		if jobId:lower():find(skipJob) then
@@ -7567,7 +7670,7 @@ function OccupationScreen:applyForJob(jobId)
 			break
 		end
 	end
-	
+
 	-- Also skip interview for very entry-level jobs (they might do quick hire)
 	local quickHireJobs = {
 		"newspaper_delivery", "dog_walker", "babysitter", "lawn_mower",
@@ -7578,14 +7681,14 @@ function OccupationScreen:applyForJob(jobId)
 			break
 		end
 	end
-	
+
 	if shouldSkipInterview then
 		log("Skipping interview for special job: " .. jobId)
 		-- Direct application for special jobs
 		self:directApplyForJob(jobId)
 		return
 	end
-	
+
 	-- Show the interview modal!
 	log("Starting interview for job: " .. jobId)
 	self:showInterviewModal(jobId, jobData)
@@ -7616,7 +7719,7 @@ function OccupationScreen:directApplyForJob(jobId)
 
 	if result then
 		log("Success:", result.success, "Message:", result.message)
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Handle gamepass requirement response
 		-- User feedback: "GAMEPASS OPTIONS IN CHOICES ACTUALLY CAUSES GAMEPASS PURCHASE TO POPUP"
@@ -7624,7 +7727,7 @@ function OccupationScreen:directApplyForJob(jobId)
 		if result.requiresGamepass and result.gamepassId then
 			-- Show message then prompt gamepass purchase
 			self:showResult(false, result.message, "🌟 Premium Career")
-			
+
 			-- Prompt gamepass purchase after a brief delay
 			task.delay(0.5, function()
 				local MarketplaceService = game:GetService("MarketplaceService")
@@ -7662,17 +7765,17 @@ function OccupationScreen:showQuitConfirmation()
 	local jobName = currentJobData and currentJobData.name or "your job"
 	local salary = currentJobData and currentJobData.salary or 0
 	local yearsWorked = self.careerInfo and self.careerInfo.yearsAtJob or 0
-	
+
 	-- Create quit confirmation modal if it doesn't exist
 	if not self.quitConfirmModal then
 		self:createQuitConfirmModal()
 	end
-	
+
 	-- Update the modal with current job info
 	local yearsText = yearsWorked == 1 and "1 year" or string.format("%d years", yearsWorked)
 	self.quitConfirmModal.jobLabel.Text = "💼 " .. jobName
 	self.quitConfirmModal.salaryLabel.Text = string.format("💰 %s/year • %s", UI.formatMoney(salary), yearsText)
-	
+
 	-- Show the modal using custom show method or fallback to UI.showModal
 	if self.quitConfirmModal.show then
 		self.quitConfirmModal.show()
@@ -7690,7 +7793,7 @@ function OccupationScreen:createQuitConfirmModal()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL UI FIX: Mobile-optimized Quit Modal (matching AssetsScreen/RelationshipsScreen)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- CRITICAL FIX: Simple fixed sizes like other screens - NOT math.min calculations!
 	local MODAL_WIDTH = IS_TINY_PHONE and 300 or 360
 	local MODAL_HEIGHT = IS_TINY_PHONE and 420 or 520
@@ -7699,10 +7802,10 @@ function OccupationScreen:createQuitConfirmModal()
 	local TITLE_SIZE = IS_TINY_PHONE and 18 or 24
 	local JOB_SIZE = IS_TINY_PHONE and 14 or 17
 	local BODY_SIZE = IS_TINY_PHONE and 11 or 14
-	
+
 	-- Modal container object
 	self.quitConfirmModal = {}
-	
+
 	-- Close/dim area (full screen overlay)
 	local closeArea = Instance.new("TextButton")
 	closeArea.Name = "QuitModalCloseArea"
@@ -7715,7 +7818,7 @@ function OccupationScreen:createQuitConfirmModal()
 	closeArea.Visible = false
 	closeArea.Parent = self.screenGui
 	self.quitConfirmModal.closeArea = closeArea
-	
+
 	-- Container for all modal elements - SCALED
 	local container = Instance.new("Frame")
 	container.Name = "QuitModalContainer"
@@ -7726,7 +7829,7 @@ function OccupationScreen:createQuitConfirmModal()
 	container.ZIndex = 101
 	container.Parent = closeArea
 	self.quitConfirmModal.container = container
-	
+
 	-- Premium shadow - SCALED
 	local shadowOffset = IS_TINY_PHONE and 3 or 5
 	local shadow = Instance.new("Frame")
@@ -7738,7 +7841,7 @@ function OccupationScreen:createQuitConfirmModal()
 	shadow.ZIndex = 101
 	shadow.Parent = container
 	UI.corner(shadow, IS_TINY_PHONE and 18 or 26)
-	
+
 	-- Amber accent shell
 	local shell = Instance.new("Frame")
 	shell.Name = "Shell"
@@ -7748,7 +7851,7 @@ function OccupationScreen:createQuitConfirmModal()
 	shell.Parent = container
 	UI.corner(shell, IS_TINY_PHONE and 16 or 24)
 	self.quitConfirmModal.shell = shell
-	
+
 	-- Inner white card - SCALED
 	local cardPad = IS_TINY_PHONE and 3 or 4
 	local card = Instance.new("Frame")
@@ -7759,7 +7862,7 @@ function OccupationScreen:createQuitConfirmModal()
 	card.ZIndex = 103
 	card.Parent = shell
 	UI.corner(card, IS_TINY_PHONE and 14 or 22)
-	
+
 	-- Header with emoji - SCALED
 	local emojiY = IS_TINY_PHONE and 8 or 15
 	local emojiLabel = Instance.new("TextLabel")
@@ -7771,7 +7874,7 @@ function OccupationScreen:createQuitConfirmModal()
 	emojiLabel.Text = "🤔"
 	emojiLabel.ZIndex = 104
 	emojiLabel.Parent = card
-	
+
 	-- Title - SCALED
 	local titleY = IS_TINY_PHONE and 50 or (IS_SMALL_PHONE and 62 or 75)
 	local titleLabel = Instance.new("TextLabel")
@@ -7784,7 +7887,7 @@ function OccupationScreen:createQuitConfirmModal()
 	titleLabel.Text = "Quit Your Job?"
 	titleLabel.ZIndex = 104
 	titleLabel.Parent = card
-	
+
 	-- Job name label (will be updated dynamically) - SCALED
 	local jobY = IS_TINY_PHONE and 78 or (IS_SMALL_PHONE and 95 or 115)
 	local jobLabel = Instance.new("TextLabel")
@@ -7801,7 +7904,7 @@ function OccupationScreen:createQuitConfirmModal()
 	jobLabel.ZIndex = 104
 	jobLabel.Parent = card
 	self.quitConfirmModal.jobLabel = jobLabel
-	
+
 	-- Salary and years label - SCALED
 	local salaryY = IS_TINY_PHONE and 102 or (IS_SMALL_PHONE and 125 or 145)
 	local salaryLabel = Instance.new("TextLabel")
@@ -7817,7 +7920,7 @@ function OccupationScreen:createQuitConfirmModal()
 	salaryLabel.ZIndex = 104
 	salaryLabel.Parent = card
 	self.quitConfirmModal.salaryLabel = salaryLabel
-	
+
 	-- Warning message - SCALED
 	local warningY = IS_TINY_PHONE and 122 or (IS_SMALL_PHONE and 150 or 175)
 	local warningLabel = Instance.new("TextLabel")
@@ -7831,7 +7934,7 @@ function OccupationScreen:createQuitConfirmModal()
 	warningLabel.Text = IS_TINY_PHONE and "⚠️ How would you like to leave?" or "⚠️ How would you like to leave? Your choice affects your reputation!"
 	warningLabel.ZIndex = 104
 	warningLabel.Parent = card
-	
+
 	-- Choice container - SCALED
 	local choiceY = IS_TINY_PHONE and 155 or (IS_SMALL_PHONE and 195 or 220)
 	local choiceHeight = IS_TINY_PHONE and 245 or (IS_SMALL_PHONE and 270 or 300)
@@ -7839,7 +7942,7 @@ function OccupationScreen:createQuitConfirmModal()
 	local choiceBtnTextSize = IS_TINY_PHONE and 12 or (IS_SMALL_PHONE and 13 or 15)
 	local choiceDescSize = IS_TINY_PHONE and 8 or (IS_SMALL_PHONE and 9 or 10)
 	local choicePadding = IS_TINY_PHONE and 6 or (IS_SMALL_PHONE and 8 or 10)
-	
+
 	local choiceContainer = Instance.new("Frame")
 	choiceContainer.Name = "ChoiceContainer"
 	choiceContainer.Size = UDim2.new(1, -MODAL_PAD * 2, 0, choiceHeight)
@@ -7847,16 +7950,16 @@ function OccupationScreen:createQuitConfirmModal()
 	choiceContainer.BackgroundTransparency = 1
 	choiceContainer.ZIndex = 104
 	choiceContainer.Parent = card
-	
+
 	local choiceLayout = Instance.new("UIListLayout")
 	choiceLayout.Padding = UDim.new(0, choicePadding)
 	choiceLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	choiceLayout.Parent = choiceContainer
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- PREMIUM CHOICE BUTTONS (with shadows and hover effects) - SCALED
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	local function createChoiceButton(text, color, colorDark, layoutOrder, emoji, description)
 		local btnContainer = Instance.new("Frame")
 		btnContainer.Name = "BtnContainer" .. layoutOrder
@@ -7865,7 +7968,7 @@ function OccupationScreen:createQuitConfirmModal()
 		btnContainer.LayoutOrder = layoutOrder
 		btnContainer.ZIndex = 105
 		btnContainer.Parent = choiceContainer
-		
+
 		-- Button shadow - SCALED
 		local shadowPad = IS_TINY_PHONE and 2 or 4
 		local btnShadow = Instance.new("Frame")
@@ -7876,7 +7979,7 @@ function OccupationScreen:createQuitConfirmModal()
 		btnShadow.ZIndex = 105
 		btnShadow.Parent = btnContainer
 		UI.corner(btnShadow, IS_TINY_PHONE and 10 or 14)
-		
+
 		local btn = Instance.new("TextButton")
 		btn.Name = "Choice" .. layoutOrder
 		btn.Size = UDim2.new(1, 0, 1, 0)
@@ -7889,7 +7992,7 @@ function OccupationScreen:createQuitConfirmModal()
 		btn.ZIndex = 106
 		btn.Parent = btnContainer
 		UI.corner(btn, IS_TINY_PHONE and 8 or 12)
-		
+
 		-- Description label under button text - SCALED (hidden on tiny phones)
 		if not IS_TINY_PHONE then
 			local descLabel = Instance.new("TextLabel")
@@ -7902,14 +8005,14 @@ function OccupationScreen:createQuitConfirmModal()
 			descLabel.Text = description
 			descLabel.ZIndex = 107
 			descLabel.Parent = btn
-			
+
 			-- Adjust main button text position
 			btn.TextYAlignment = Enum.TextYAlignment.Top
 			local textPad = Instance.new("UIPadding")
 			textPad.PaddingTop = UDim.new(0, IS_SMALL_PHONE and 8 or 10)
 			textPad.Parent = btn
 		end
-		
+
 		-- Hover effects
 		local isLoading = false
 		btn.MouseEnter:Connect(function()
@@ -7926,14 +8029,14 @@ function OccupationScreen:createQuitConfirmModal()
 			})
 			UI.tween(btn, TweenInfo.new(0.1), { BackgroundColor3 = color })
 		end)
-		
+
 		return btn, function()
 			isLoading = true
 			btn.Text = "⏳..."
 			UI.tween(btn, TweenInfo.new(0.1), { BackgroundColor3 = C.Gray400 })
 		end
 	end
-	
+
 	-- Choice 1: Resign professionally
 	local choice1, loading1 = createChoiceButton(
 		"Resign Professionally",
@@ -7954,7 +8057,7 @@ function OccupationScreen:createQuitConfirmModal()
 			if callback then callback() end
 		end
 	end
-	
+
 	choice1.MouseButton1Click:Connect(function()
 		loading1()
 		task.wait(0.1)
@@ -7962,7 +8065,7 @@ function OccupationScreen:createQuitConfirmModal()
 			self:executeQuit("professional")
 		end)
 	end)
-	
+
 	-- Choice 2: Quit dramatically
 	local choice2, loading2 = createChoiceButton(
 		"Quit Dramatically",
@@ -7979,7 +8082,7 @@ function OccupationScreen:createQuitConfirmModal()
 			self:executeQuit("dramatic")
 		end)
 	end)
-	
+
 	-- Choice 3: Ghost them
 	local choice3, loading3 = createChoiceButton(
 		"Ghost Them",
@@ -7996,7 +8099,7 @@ function OccupationScreen:createQuitConfirmModal()
 			self:executeQuit("ghost")
 		end)
 	end)
-	
+
 	-- Choice 4: Cancel / Stay
 	local choice4, _ = createChoiceButton(
 		"Nevermind, Stay",
@@ -8009,29 +8112,29 @@ function OccupationScreen:createQuitConfirmModal()
 	choice4.MouseButton1Click:Connect(function()
 		hideQuitModal()
 	end)
-	
+
 	-- Close area click handler
 	closeArea.MouseButton1Click:Connect(function()
 		hideQuitModal()
 	end)
-	
+
 	-- Custom show/hide for premium animation - SCALED
 	local animStartSize = UDim2.new(0, MODAL_WIDTH - 20, 0, MODAL_HEIGHT - 30)
 	local animEndSize = UDim2.new(0, MODAL_WIDTH, 0, MODAL_HEIGHT)
-	
+
 	self.quitConfirmModal.show = function()
 		closeArea.Visible = true
 		closeArea.BackgroundTransparency = 1
 		container.Position = UDim2.new(0.5, 0, 0.5, 50)
 		container.Size = animStartSize
-		
+
 		UI.tween(closeArea, TweenInfo.new(0.2), { BackgroundTransparency = 0.3 })
 		UI.tween(container, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = animEndSize
 		})
 	end
-	
+
 	self.quitConfirmModal.hide = function(callback)
 		UI.tween(closeArea, TweenInfo.new(0.15), { BackgroundTransparency = 1 })
 		UI.tween(container, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
@@ -8048,7 +8151,7 @@ end
 function OccupationScreen:executeQuit(quitStyle)
 	log("=== EXECUTING QUIT ===")
 	log("Quit style:", quitStyle)
-	
+
 	-- CRITICAL FIX: Add pcall protection for server calls
 	local success, result = pcall(function()
 		return QuitJob:InvokeServer(quitStyle)
@@ -8059,7 +8162,7 @@ function OccupationScreen:executeQuit(quitStyle)
 		return
 	end
 	log("Server response:", result and "received" or "nil")
-	
+
 	if result and result.success then
 		-- CRITICAL FIX #1: Immediately and thoroughly clear ALL local job state
 		if self.playerState then
@@ -8070,16 +8173,16 @@ function OccupationScreen:executeQuit(quitStyle)
 				self.playerState.Career.current = nil
 			end
 		end
-		
+
 		-- CRITICAL FIX #2: Clear ALL cached career info
 		self.careerInfo = nil
 		self.cachedJobData = nil
 		self.educationInfo = nil
-		
+
 		local emoji = "👋"
 		local title = "You quit!"
 		local message = result.message
-		
+
 		if quitStyle == "dramatic" then
 			emoji = "🔥"
 			title = "Epic Exit!"
@@ -8087,22 +8190,22 @@ function OccupationScreen:executeQuit(quitStyle)
 			emoji = "👻"
 			title = "Gone!"
 		end
-		
+
 		self:showResult(true, message, emoji)
-		
+
 		-- CRITICAL FIX #3: Force IMMEDIATE UI refresh before delay
 		-- Clear content scroll to prevent stale job card from showing
 		for _, child in ipairs(self.contentScroll:GetChildren()) do
 			if child:IsA("Frame") then child:Destroy() end
 		end
-		
+
 		-- CRITICAL FIX #4: Complete UI refresh with multiple fallbacks
 		task.delay(0.15, function()
 			if self.isVisible then
 				-- Clear ALL cached career state again (in case of race conditions)
 				self.careerInfo = nil
 				self.cachedJobData = nil
-				
+
 				-- Force refresh career info from server (expect nil/empty response)
 				-- CRITICAL FIX: Add pcall protection
 				if GetCareerInfo then
@@ -8113,7 +8216,7 @@ function OccupationScreen:executeQuit(quitStyle)
 						self.careerInfo = newCareerInfo
 					end
 				end
-				
+
 				-- CRITICAL FIX #5: Explicitly switch to jobs tab first to rebuild UI
 				if self.currentTab == "jobs" or self.currentTab == "career" then
 					-- Force rebuild by clearing and re-populating
@@ -8124,12 +8227,12 @@ function OccupationScreen:executeQuit(quitStyle)
 				else
 					self:switchTab("jobs")
 				end
-				
+
 				-- CRITICAL FIX #6: Update any header/info bars
 				if self.updateInfoBar then
 					self:updateInfoBar()
 				end
-				
+
 				log("✅ UI fully refreshed after quit - job state cleared")
 			end
 		end)
@@ -8247,7 +8350,7 @@ end
 
 function OccupationScreen:showCareerInfoModal()
 	log("=== SHOWING CAREER INFO MODAL ===")
-	
+
 	-- CRITICAL FIX: Don't show career info modal if player doesn't have a job
 	local currentJob = self:getCurrentJob()
 	if not currentJob then
@@ -8465,7 +8568,7 @@ function OccupationScreen:createCareerInfoModal()
 	-- CRITICAL UI FIX: Complete mobile overhaul for Career Info Modal
 	-- Matching AssetsScreen/RelationshipsScreen - simple fixed sizes!
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- CRITICAL FIX: Simple fixed sizes like other screens - NOT math.min calculations!
 	local MODAL_WIDTH = IS_TINY_PHONE and 320 or 400
 	local MODAL_HEIGHT = IS_TINY_PHONE and 420 or 520
@@ -8629,7 +8732,7 @@ function OccupationScreen:createCareerInfoModal()
 	-- Summary labels - SCALED
 	local summaryPad = IS_TINY_PHONE and 6 or (IS_SMALL_PHONE and 8 or 12)
 	local labelHeight = IS_TINY_PHONE and 14 or (IS_SMALL_PHONE and 16 or 18)
-	
+
 	self.careerInfoExpLabel = Instance.new("TextLabel")
 	self.careerInfoExpLabel.Size = UDim2.new(1, -summaryPad * 2, 0, labelHeight)
 	self.careerInfoExpLabel.Position = UDim2.new(0, summaryPad, 0, IS_TINY_PHONE and 4 or (IS_SMALL_PHONE and 6 or 8))
@@ -8677,7 +8780,7 @@ function OccupationScreen:createCareerInfoModal()
 	self.careerInfoSkillsContainer.ZIndex = 99
 	self.careerInfoSkillsContainer.Parent = content
 	UI.corner(self.careerInfoSkillsContainer, IS_TINY_PHONE and 6 or (IS_SMALL_PHONE and 8 or 12))
-	
+
 	local skillsPad = IS_TINY_PHONE and 6 or (IS_SMALL_PHONE and 8 or 12)
 	UI.pad(self.careerInfoSkillsContainer, skillsPad, skillsPad, skillsPad, skillsPad)
 
@@ -8774,7 +8877,7 @@ function OccupationScreen:showResult(success, message, emoji)
 	self.resultModal.shell.BackgroundColor3 = shellColor
 	self.resultModal.shellStroke.Color = shellStroke
 	self.resultModal.emojiFrame.BackgroundColor3 = pale
-	
+
 	-- CRITICAL UI FIX: Better default emojis
 	local displayEmoji = emoji
 	if not displayEmoji or displayEmoji == "OK" then
@@ -8791,12 +8894,12 @@ function OccupationScreen:showResult(success, message, emoji)
 		displayEmoji = "📋"
 	end
 	self.resultModal.emojiLabel.Text = displayEmoji
-	
+
 	-- CRITICAL UI FIX: More descriptive titles
 	local title = success and "Great News!" or "Uh oh..."
 	if emoji == "Hired!" then title = "You're Hired!" end
 	if emoji == "Enrolled!" then title = "Enrolled!" end
-	
+
 	self.resultModal.titleLabel.Text = title
 	self.resultModal.titleLabel.TextColor3 = success and C.GreenDark or C.RedDark
 	self.resultModal.messageLabel.Text = message or (success and "Everything worked out!" or "Something went wrong...")
@@ -8814,15 +8917,15 @@ end
 function OccupationScreen:show()
 	log("=== SHOWING OccupationScreen ===")
 	log("Current state - Age:", self:getAge(), "Money:", self:getMoney(), "Job:", self:getCurrentJob() or "None")
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #3: COMPREHENSIVE cache clearing when screen opens
 	-- This ensures the UI shows correct state after death/new life/quit/fire
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	local age = self:getAge()
 	local hasJob = self:getCurrentJob()
-	
+
 	-- CRITICAL FIX: Check for new life or young age - FORCE clear everything
 	-- Age 0-11 means new life or child who can't work
 	if age <= 11 then
@@ -8836,14 +8939,14 @@ function OccupationScreen:show()
 		self.careerInfo = nil
 		self.jobEligibility = nil
 	end
-	
+
 	-- CRITICAL FIX: Always clear and refresh info bar
 	self:updateInfoBar()
-	
+
 	-- CRITICAL FIX: Force tab repopulation every time screen opens
 	-- This ensures stale UI is never shown
 	self:switchTab(self.currentTab)
-	
+
 	UI.slideInScreen(self.overlay, "right")
 	self.isVisible = true
 	log("✅ OccupationScreen is now visible")

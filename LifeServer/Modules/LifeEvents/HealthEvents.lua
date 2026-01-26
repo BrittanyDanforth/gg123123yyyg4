@@ -455,6 +455,8 @@ HealthEvents.events = {
 		ageBand = "any",
 		category = "fitness",
 		tags = { "exercise", "fitness", "health" },
+		-- CRITICAL FIX #CS-12: Can't hire personal trainer or go to gym in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		-- CRITICAL: Random fitness progress
 		choices = {
@@ -950,6 +952,8 @@ HealthEvents.events = {
 		ageBand = "any",
 		category = "wellness",
 		tags = { "nutrition", "diet", "health" },
+		-- CRITICAL FIX #CS-13: Can't control your nutrition in prison - cafeteria food only!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		choices = {
 		{
@@ -1049,6 +1053,8 @@ HealthEvents.events = {
 		ageBand = "any",
 		category = "wellness",
 		tags = { "health", "lifestyle", "choices" },
+		-- CRITICAL FIX #CS-14: Can't make lifestyle choices in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		choices = {
 		{ text = "Balanced approach", effects = { Happiness = 3, Health = 2 }, feedText = "🍵 Taking a balanced approach to life. Everything in moderation!" },

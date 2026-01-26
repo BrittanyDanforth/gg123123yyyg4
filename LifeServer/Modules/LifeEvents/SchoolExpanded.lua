@@ -659,6 +659,8 @@ SchoolExpanded.events = {
 		category = "social",
 		tags = { "college", "dorm", "roommate" },
 		requiresFlags = { college_bound = true },
+		-- CRITICAL FIX #CS-1: Cannot live in dorms while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		choices = {
 			{
@@ -707,6 +709,8 @@ SchoolExpanded.events = {
 		category = "academics",
 		tags = { "college", "major", "career" },
 		requiresFlags = { college_bound = true },
+		-- CRITICAL FIX #CS-2: Cannot declare major while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		choices = {
 			{ text = "Follow your passion", effects = { Happiness = 8, Smarts = 4 }, setFlags = { passion_major = true }, feedText = "📚 Studying what you love! Classes are exciting!" },
@@ -914,6 +918,8 @@ SchoolExpanded.events = {
 		category = "milestone",
 		tags = { "graduation", "college", "milestone" },
 		requiresFlags = { college_bound = true },
+		-- CRITICAL FIX #CS-3: Cannot graduate college while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		choices = {
 			{

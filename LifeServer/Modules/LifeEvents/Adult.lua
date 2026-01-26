@@ -1080,6 +1080,8 @@ Adult.events = {
 		-- CRITICAL: Requires player to actually HAVE a job
 		requiresJob = true,
 		requiresFlags = { employed = true },
+		-- CRITICAL FIX #PRISON-11: Cannot adjust to work life while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 
 		choices = {
 			{ text = "Imposter syndrome is real", effects = { Happiness = -3, Smarts = 4 }, setFlags = { imposter_syndrome = true }, feedText = "You feel like a fraud, but you're learning fast." },
@@ -1486,6 +1488,8 @@ Adult.events = {
 		baseChance = 0.4,
 		cooldown = 5,
 		requiresJob = true, -- CRITICAL FIX: Only show for employed players!
+		-- CRITICAL FIX #PRISON-12: Cannot make career decisions while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 
 	choices = {
 		{ text = "Chase the promotion", effects = { Money = 1000, Happiness = -3, Health = -3 }, setFlags = { workaholic = true }, hintCareer = "management", feedText = "You're climbing the ladder. At what cost?" },
@@ -1505,6 +1509,8 @@ Adult.events = {
 		baseChance = 0.4,
 		cooldown = 5, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true, -- CRITICAL FIX: Only show for employed players!
+		-- CRITICAL FIX #PRISON-13: Cannot have workplace conflicts while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 
 		choices = {
 			{ text = "Try to work it out professionally", effects = { Smarts = 3, Happiness = 2 }, feedText = "You handled it maturely. Conflict resolved." },
@@ -1526,7 +1532,8 @@ Adult.events = {
 		maxOccurrences = 2,
 		requiresJob = true,
 		-- CRITICAL FIX: Block if recently promoted from ANY event!
-		blockedByFlags = { recently_promoted = true, just_got_raise = true },
+		-- CRITICAL FIX #PRISON-14: Cannot get promoted while in prison!
+		blockedByFlags = { recently_promoted = true, just_got_raise = true, in_prison = true, incarcerated = true },
 
 		choices = {
 			{ 
@@ -1601,6 +1608,8 @@ Adult.events = {
 		baseChance = 0.45, -- CRITICAL FIX #704: Increased from 0.2 for more career drama
 		cooldown = 5, -- CRITICAL FIX #705: Reduced from 5 for more variety
 		requiresJob = true, -- Only trigger if you have a job
+		-- CRITICAL FIX #PRISON-15: Cannot receive layoff notice while in prison (already lost job)!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		-- CRITICAL FIX: Random layoff outcome - you don't choose if you get laid off
 		choices = {
 			{

@@ -258,7 +258,8 @@ NFLCareerEvents.events = {
 	-- YOUTH/HIGH SCHOOL FOOTBALL EVENTS
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
-		id = "youth_football_league",
+		-- CRITICAL FIX #DUPE-2: Renamed from "youth_football_league" to avoid duplicate ID with YouthAthleticsEvents
+		id = "nfl_path_youth_football",
 		title = "🏈 Youth Football Signup",
 		emoji = "🏈",
 		text = "The local youth football league is accepting players! It's a great way to learn the game and make friends.",
@@ -286,10 +287,11 @@ NFLCareerEvents.events = {
 		
 		choices = {
 			{
-				text = "🏈 Sign up! ($200)",
-				effects = { Money = -200, Health = 5 },
+				-- CRITICAL FIX #YOUTH-COST-12: Youth sports should be FREE for kids - parents pay!
+				text = "🏈 Sign up!",
+				effects = { Health = 5 },
 				feedText = "Learning the game!",
-				eligibility = function(state) return (state.Money or 0) >= 200 or (state.ParentMoney or 0) >= 200 end,
+				-- Parents pay for youth football - no money check for minors
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.plays_football = true
