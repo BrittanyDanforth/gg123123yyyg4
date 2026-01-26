@@ -50,6 +50,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.5,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS1: Cannot have customer interactions while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"entry", "service", "retail"})
 		end,
@@ -112,6 +114,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.5,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS2: Cannot cover shifts while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"entry", "service", "retail"})
 		end,
@@ -150,6 +154,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.45,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS3: Cannot receive tips while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		-- CRITICAL FIX: Added requiresJobCategory as PRIMARY check
 		requiresJobCategory = { "service", "entry" },
 		eligibility = function(state)
@@ -197,6 +203,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.5,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS4: Cannot work service jobs while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"service", "entry"})
 		end,
@@ -247,6 +255,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.4,
 		cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS5: Cannot work night shifts while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"service", "entry"})
 		end,
@@ -276,6 +286,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.555,
 		cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS6: Cannot be at work site while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		-- CRITICAL FIX: Added requiresJobCategory as PRIMARY check
 		requiresJobCategory = { "trades", "construction" },
 		eligibility = function(state)
@@ -344,6 +356,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.4,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS7: Cannot work on projects while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		-- CRITICAL FIX: Added requiresJobCategory as PRIMARY check
 		requiresJobCategory = { "trades", "construction" },
 		eligibility = function(state)
@@ -412,6 +426,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.4,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS8: Cannot mentor apprentices while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		-- CRITICAL FIX: Added requiresJobCategory as PRIMARY check
 		requiresJobCategory = { "trades", "construction" },
 		eligibility = function(state)
@@ -439,6 +455,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.4,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS9: Cannot be at work site while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"trades", "construction"})
 		end,
@@ -463,6 +481,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.45,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS10: Cannot get certifications while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"trades", "construction"})
 		end,
@@ -517,6 +537,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.4,
 		cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS11: Cannot fix bugs while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		-- CRITICAL FIX: Added requiresJobCategory as PRIMARY check
 		requiresJobCategory = { "tech", "technology" },
 		eligibility = function(state)
@@ -588,6 +610,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.4,
 		cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS12: Cannot have work imposter syndrome while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		-- CRITICAL FIX: Added requiresJobCategory as PRIMARY check
 		requiresJobCategory = { "tech", "technology" },
 		eligibility = function(state)
@@ -617,6 +641,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.45,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS13: Cannot work on side projects while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"tech", "technology"})
 		end,
@@ -672,6 +698,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.555,
 		cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS14: Cannot be recruited while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"tech", "technology"})
 		end,
@@ -728,6 +756,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.4,
 		cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS15: Cannot learn new tech frameworks while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		-- CRITICAL FIX: Added requiresJobCategory as PRIMARY check
 		requiresJobCategory = { "tech", "technology" },
 		eligibility = function(state)
@@ -786,6 +816,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.4,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS16: Cannot respond to medical emergencies while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		-- CRITICAL FIX: Added requiresJobCategory as PRIMARY check
 		requiresJobCategory = { "medical", "healthcare" },
 		eligibility = function(state)
@@ -841,6 +873,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.5,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS17: Cannot work hospital shifts while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		-- CRITICAL FIX: Added requiresJobCategory as PRIMARY check
 		requiresJobCategory = { "medical", "healthcare" },
 		eligibility = function(state)
@@ -867,6 +901,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.4,
 		cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS18: Cannot treat patients while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"medical", "healthcare"})
 		end,
@@ -892,6 +928,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.455,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS19: Cannot have medical job concerns while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"medical", "healthcare"})
 		end,
@@ -952,6 +990,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.45,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS20: Cannot treat patients while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"medical", "healthcare"})
 		end,
@@ -980,6 +1020,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.4,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS21: Cannot close deals while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"finance", "banking"})
 		end,
@@ -1031,6 +1073,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.4,
 		cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS22: Cannot do audits while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"finance", "banking"})
 		end,
@@ -1056,6 +1100,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.4,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS23: Cannot discover workplace ethics issues while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"finance", "banking"})
 		end,
@@ -1122,6 +1168,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.455,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS24: Cannot handle market issues while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"finance", "banking"})
 		end,
@@ -1166,6 +1214,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.45,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS25: Cannot get career breaks while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"creative", "entertainment", "media"})
 		end,
@@ -1222,6 +1272,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.4,
 		cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS26: Cannot have creative work issues while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"creative", "entertainment", "media"})
 		end,
@@ -1275,6 +1327,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.555,
 		cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS27: Cannot have work criticism while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"creative", "entertainment", "media"})
 		end,
@@ -1300,6 +1354,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.4,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS28: Cannot go viral while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"creative", "entertainment", "media"})
 		end,
@@ -1351,6 +1407,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.4,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS29: Cannot collaborate while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"creative", "entertainment", "media"})
 		end,
@@ -1407,6 +1465,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.45,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS30: Cannot teach students while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"education", "teaching"})
 		end,
@@ -1473,6 +1533,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.45,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS31: Cannot teach while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"education", "teaching"})
 		end,
@@ -1497,6 +1559,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.5,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS32: Cannot grade papers while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"education", "teaching"})
 		end,
@@ -1522,6 +1586,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.455,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS33: Cannot adapt to curriculum while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"education", "teaching"})
 		end,
@@ -1554,6 +1620,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.455,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS34: Cannot be deployed while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"military"})
 		end,
@@ -1634,6 +1702,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.4,
 		cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS35: Cannot navigate bureaucracy while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"government", "military"})
 		end,
@@ -1659,6 +1729,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.45,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS36: Cannot worry about government job security while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"government"})
 		end,
@@ -1712,6 +1784,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.4,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS37: Cannot play in big games while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"sports", "athletics"})
 		end,
@@ -1766,6 +1840,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.455,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS38: Cannot have sports injuries while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"sports", "athletics"})
 		end,
@@ -1836,6 +1912,8 @@ JobSpecificEvents.events = {
 		oneTime = true,
 		baseChance = 0.4,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS39: Cannot face sports retirement while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"sports", "athletics"})
 		end,
@@ -1866,6 +1944,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.5,
 		cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS40: Cannot work on legal cases while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"law", "legal"})
 		end,
@@ -1926,6 +2006,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.45,
 		cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS41: Cannot have legal dilemmas while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"law", "legal"})
 		end,
@@ -1987,6 +2069,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.4,
 		oneTime = true,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS42: Cannot be considered for partner while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"law", "legal"})
 		end,
@@ -2042,6 +2126,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.5,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS43: Cannot have difficult clients while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"law", "legal"})
 		end,
@@ -2084,6 +2170,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.5,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS44: Cannot attend office meetings while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"office", "admin", "corporate"})
 		end,
@@ -2138,6 +2226,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.45,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS45: Cannot hear office gossip while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"office", "admin", "corporate", "entry", "service"})
 		end,
@@ -2198,6 +2288,8 @@ JobSpecificEvents.events = {
 		cooldown = 8, -- CRITICAL FIX: Increased from 3 - prevent credit-stealing spam
 		maxOccurrences = 2, -- CRITICAL FIX: Max 2 times - this is a rare but impactful event
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS46: Cannot have project credit issues while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"office", "admin", "corporate", "tech"})
 		end,
@@ -2256,6 +2348,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.45,
 		cooldown = 4,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS47: Cannot request WFH while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"office", "admin", "corporate", "tech"})
 		end,
@@ -2327,6 +2421,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.45,
 		cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS48: Cannot have research breakthroughs while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		-- CRITICAL FIX: Added requiresJobCategory as PRIMARY check
 		requiresJobCategory = { "science", "research", "medical" },
 		eligibility = function(state)
@@ -2399,6 +2495,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.5,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS49: Cannot apply for research grants while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		-- CRITICAL FIX: Added requiresJobCategory as PRIMARY check
 		requiresJobCategory = { "science", "research", "education" },
 		eligibility = function(state)
@@ -2464,6 +2562,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.4,
 		cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS50: Cannot have lab accidents while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		-- CRITICAL FIX: Added requiresJobCategory as PRIMARY check
 		-- User bug: "IT SAYS LAB ACCIDENT EVEN THO IM A WAITER???"
 		requiresJobCategory = { "science", "research", "medical" },
@@ -2536,6 +2636,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.45,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS51: Cannot deal with peer review while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		-- CRITICAL FIX: Added requiresJobCategory as PRIMARY check
 		requiresJobCategory = { "science", "research", "education" },
 		eligibility = function(state)
@@ -2602,6 +2704,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.45,
 		cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS52: Cannot appear before promotion board while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"military", "defense"})
 		end,
@@ -2657,6 +2761,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.45,
 		cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS53: Cannot balance military duties while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"military", "defense"})
 		end,
@@ -2713,6 +2819,8 @@ JobSpecificEvents.events = {
 		cooldown = 4,
 		oneTime = true,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS54: Cannot witness workplace misconduct while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"government", "public"})
 		end,
@@ -2781,6 +2889,8 @@ JobSpecificEvents.events = {
 		baseChance = 0.45,
 		cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS55: Cannot compete for gov promotions while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			return isInJobCategory(state, {"government", "public"})
 		end,
@@ -2840,6 +2950,8 @@ JobSpecificEvents.events = {
 		question = "How do you respond?",
 		minAge = 20, maxAge = 65, baseChance = 0.6, cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS56: Cannot respond to cyber breaches while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
 			local t = (state.CurrentJob.title or ""):lower()
@@ -2867,6 +2979,8 @@ JobSpecificEvents.events = {
 		question = "How do you handle it?",
 		minAge = 20, maxAge = 65, baseChance = 0.55, cooldown = 4,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS57: Cannot handle phishing attacks while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
 			local t = (state.CurrentJob.title or ""):lower()
@@ -2891,6 +3005,8 @@ JobSpecificEvents.events = {
 		question = "What's your recommendation?",
 		minAge = 22, maxAge = 65, baseChance = 0.4, cooldown = 6, oneTime = true,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS58: Cannot deal with ransomware while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
 			local t = (state.CurrentJob.title or ""):lower()
@@ -2922,6 +3038,8 @@ JobSpecificEvents.events = {
 		question = "Do you compete?",
 		minAge = 14, maxAge = 25, baseChance = 0.5, cooldown = 4,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS59: Cannot compete in bagging contests while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
 			local t = (state.CurrentJob.title or ""):lower()
@@ -2948,6 +3066,8 @@ JobSpecificEvents.events = {
 		question = "How do you handle it?",
 		minAge = 14, maxAge = 25, baseChance = 0.55, cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS60: Cannot clean aisles while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
 			local t = (state.CurrentJob.title or ""):lower()
@@ -2972,6 +3092,8 @@ JobSpecificEvents.events = {
 		question = "How do you handle it?",
 		minAge = 14, maxAge = 22, baseChance = 0.5, cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS61: Cannot do cart duty while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
 			local t = (state.CurrentJob.title or ""):lower()
@@ -3000,6 +3122,8 @@ JobSpecificEvents.events = {
 		question = "Accept it?",
 		minAge = 14, maxAge = 25, baseChance = 0.45, cooldown = 4,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS62: Cannot receive tips while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
 			local t = (state.CurrentJob.title or ""):lower()
@@ -3028,6 +3152,8 @@ JobSpecificEvents.events = {
 		question = "How do you handle it?",
 		minAge = 16, maxAge = 28, baseChance = 0.55, cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS63: Cannot work as usher while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
 			local t = (state.CurrentJob.title or ""):lower()
@@ -3056,6 +3182,8 @@ JobSpecificEvents.events = {
 		question = "How do you handle it?",
 		minAge = 16, maxAge = 28, baseChance = 0.4, cooldown = 5,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS64: Cannot work movie premieres while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
 			local t = (state.CurrentJob.title or ""):lower()
@@ -3084,6 +3212,8 @@ JobSpecificEvents.events = {
 		question = "What do you do?",
 		minAge = 16, maxAge = 28, baseChance = 0.4, cooldown = 5, oneTime = true,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS65: Cannot find wallets at work while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
 			local t = (state.CurrentJob.title or ""):lower()
@@ -3112,6 +3242,8 @@ JobSpecificEvents.events = {
 		question = "How to clean?",
 		minAge = 16, maxAge = 25, baseChance = 0.5, cooldown = 3,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS66: Cannot clean popcorn at theater while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
 			local t = (state.CurrentJob.title or ""):lower()
@@ -3144,6 +3276,8 @@ JobSpecificEvents.events = {
 		question = "How do you handle it?",
 		minAge = 18, maxAge = 45, baseChance = 0.4, cooldown = 5,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS67: Cannot work hotel reception while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
 			local t = (state.CurrentJob.title or ""):lower()
@@ -3176,6 +3310,8 @@ JobSpecificEvents.events = {
 		question = "How do you handle it?",
 		minAge = 18, maxAge = 50, baseChance = 0.5, cooldown = 4,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS68: Cannot handle hotel overbooking while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
 			local t = (state.CurrentJob.title or ""):lower()
@@ -3204,6 +3340,8 @@ JobSpecificEvents.events = {
 		question = "How do you help?",
 		minAge = 18, maxAge = 45, baseChance = 0.45, cooldown = 5,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS69: Cannot help with proposals while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
 			local t = (state.CurrentJob.title or ""):lower()
@@ -3228,6 +3366,8 @@ JobSpecificEvents.events = {
 		question = "What do you do?",
 		minAge = 18, maxAge = 55, baseChance = 0.4, cooldown = 5, oneTime = true,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS70: Cannot handle hotel emergencies while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
 			local t = (state.CurrentJob.title or ""):lower()
@@ -3256,6 +3396,8 @@ JobSpecificEvents.events = {
 		question = "What do you do?",
 		minAge = 18, maxAge = 55, baseChance = 0.4, cooldown = 5, oneTime = true,
 		requiresJob = true,
+		-- CRITICAL FIX #PRISON-JS71: Cannot deal with suspicious guests while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
 			local t = (state.CurrentJob.title or ""):lower()
