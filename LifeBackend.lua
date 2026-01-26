@@ -220,6 +220,7 @@ local function serializeState(state)
 	end
 
 	-- Relationships (simplified for storage)
+	-- CRITICAL FIX #ELIMINATE-1: Added deceased and causeOfDeath fields for eliminate feature
 	if state.Relationships then
 		serialized.Relationships = {}
 		for id, rel in pairs(state.Relationships) do
@@ -232,6 +233,10 @@ local function serializeState(state)
 					relationship = rel.relationship,
 					alive = rel.alive,
 					gender = rel.gender,
+					-- CRITICAL FIX #ELIMINATE-2: Include deceased status for proper display
+					deceased = rel.deceased,
+					causeOfDeath = rel.causeOfDeath,
+					role = rel.role,
 				}
 			end
 		end
@@ -26093,6 +26098,14 @@ local InteractionEffects = {
 				local targetName = (relationship and relationship.name) or "them"
 				local subChoice = payload and payload.subChoice or "cancel"
 				
+				-- CRITICAL FIX #PRISON-1: Cannot eliminate people while in prison!
+				if state.Flags and (state.Flags.in_prison or state.Flags.incarcerated) then
+					return "🔒 You're in PRISON! You can't do that from behind bars. Focus on your sentence."
+				end
+				if state.InJail then
+					return "🔒 You're incarcerated! This action is not available while serving time."
+				end
+				
 				-- Cancel option - back out safely
 				if subChoice == "cancel" then
 					return "💭 You thought better of it. This is family... Some lines shouldn't be crossed."
@@ -26187,9 +26200,10 @@ local InteractionEffects = {
 						state:ModifyStat("Happiness", -20)
 					end
 					
-					-- Remove the relationship
+					-- CRITICAL FIX #ELIMINATE-3: Remove the relationship AND set deceased flag!
 					if relationship then
 						relationship.alive = false
+						relationship.deceased = true  -- CRITICAL: Client checks this too!
 						relationship.causeOfDeath = method.name
 						relationship.relationship = -100
 					end
@@ -26764,6 +26778,14 @@ local InteractionEffects = {
 				local targetName = (relationship and relationship.name) or "your partner"
 				local subChoice = payload and payload.subChoice or "cancel"
 				
+				-- CRITICAL FIX #PRISON-2: Cannot eliminate people while in prison!
+				if state.Flags and (state.Flags.in_prison or state.Flags.incarcerated) then
+					return "🔒 You're in PRISON! You can't do that from behind bars. Focus on your sentence."
+				end
+				if state.InJail then
+					return "🔒 You're incarcerated! This action is not available while serving time."
+				end
+				
 				-- Cancel option
 				if subChoice == "cancel" then
 					return "💭 You thought better of it. Some relationships end differently..."
@@ -26870,8 +26892,10 @@ local InteractionEffects = {
 					state.Flags.married = nil
 					state.Flags.engaged = nil
 					
+					-- CRITICAL FIX #ELIMINATE-4: Set BOTH alive=false AND deceased=true!
 					if relationship then
 						relationship.alive = false
+						relationship.deceased = true  -- CRITICAL: Client checks this too!
 						relationship.causeOfDeath = method.name
 					end
 					
@@ -27590,6 +27614,14 @@ local InteractionEffects = {
 				local enemyName = (relationship and relationship.name) or "your enemy"
 				local subChoice = payload and payload.subChoice or "surprise"
 				
+				-- CRITICAL FIX #PRISON-3: Cannot eliminate people while in prison!
+				if state.Flags and (state.Flags.in_prison or state.Flags.incarcerated) then
+					return "🔒 You're in PRISON! You can't do that from behind bars. Focus on your sentence."
+				end
+				if state.InJail then
+					return "🔒 You're incarcerated! This action is not available while serving time."
+				end
+				
 				-- CRITICAL: This is a serious crime! High chance of getting caught
 				local roll = RANDOM:NextInteger(1, 100)
 				
@@ -27776,6 +27808,14 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local enemyName = (relationship and relationship.name) or "your enemy"
 				
+				-- CRITICAL FIX #PRISON-4: Cannot eliminate people while in prison!
+				if state.Flags and (state.Flags.in_prison or state.Flags.incarcerated) then
+					return "🔒 You're in PRISON! You can't do that from behind bars. Focus on your sentence."
+				end
+				if state.InJail then
+					return "🔒 You're incarcerated! This action is not available while serving time."
+				end
+				
 				-- This is a VERY risky action - random chance of getting caught
 				local roll = RANDOM:NextInteger(1, 100)
 				local smarts = (state.Stats and state.Stats.Smarts) or 50
@@ -27837,6 +27877,14 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local targetName = (relationship and relationship.name) or "them"
 				local subChoice = payload and payload.subChoice or "cancel"
+				
+				-- CRITICAL FIX #PRISON-5: Cannot eliminate people while in prison!
+				if state.Flags and (state.Flags.in_prison or state.Flags.incarcerated) then
+					return "🔒 You're in PRISON! You can't do that from behind bars. Focus on your sentence."
+				end
+				if state.InJail then
+					return "🔒 You're incarcerated! This action is not available while serving time."
+				end
 				
 				-- Cancel option - back out safely
 				if subChoice == "cancel" then
@@ -27933,9 +27981,10 @@ local InteractionEffects = {
 						state:ModifyStat("Health", 5) -- Less stress?
 					end
 					
-					-- Remove the relationship (they're gone)
+					-- CRITICAL FIX #ELIMINATE-5: Set BOTH alive=false AND deceased=true!
 					if relationship then
 						relationship.alive = false
+						relationship.deceased = true  -- CRITICAL: Client checks this too!
 						relationship.causeOfDeath = method.name
 						relationship.relationship = -100
 					end

@@ -609,12 +609,13 @@ local Jobs = {
 	-- The progression: Play basketball in school -> Get scholarship -> Get drafted -> NBA career
 	-- ════════════════════════════════════════════════════════════════
 	-- G-League is the entry point for those who went undrafted but still want to try
-	-- CRITICAL FIX: Reduced difficulty from 8 to 5 - this job accepts basketball experience from ANY path
-	{ id = "nba_g_league", name = "G-League Player", company = "NBA G-League", emoji = "🏀", salary = 45000, minAge = 19, maxAge = 28, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 75 }, requiresFlags = { "plays_basketball" }, requiresExp = "Must have basketball experience" },
-	-- These jobs are ONLY accessible after being drafted/signed (nba_player flag)
-	-- CRITICAL FIX: Synced ALL NBA job difficulty values with LifeBackend.lua (all to 5 for OR flag logic)
-	{ id = "nba_player", name = "NBA Player", company = "NBA Team", emoji = "🏀", salary = 925000, minAge = 19, maxAge = 38, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 80 }, requiresFlags = { "nba_player" }, requiresExp = "Must be drafted or signed to NBA" },
-	{ id = "nba_starter", name = "NBA Starter", company = "NBA Team", emoji = "🏀", salary = 8000000, minAge = 21, maxAge = 36, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 85 }, requiresFlags = { "nba_player" }, requiresExp = "Must already be in NBA" },
+	-- CRITICAL FIX #SPORTS-1: Synced with LifeBackend.lua - accepts multiple basketball flags (OR logic)
+	{ id = "nba_g_league", name = "G-League Player", company = "NBA G-League", emoji = "🏀", salary = 45000, minAge = 19, maxAge = 28, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 75 }, requiresFlags = { "college_basketball", "basketball_prodigy", "march_madness_star", "nba_dream_setback", "basketball_talent", "camp_standout", "varsity_basketball", "plays_basketball", "aau_player", "passionate_athlete", "athletic_talent" }, requiresExp = "Must have basketball experience" },
+	-- These jobs are ONLY accessible after being drafted/signed - CRITICAL FIX: Multiple paths now work!
+	-- CRITICAL FIX #SPORTS-2: Synced with LifeBackend.lua - "nba_drafted" OR "nba_g_league_player" OR other flags
+	{ id = "nba_player", name = "NBA Player", company = "NBA Team", emoji = "🏀", salary = 925000, minAge = 19, maxAge = 38, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 80 }, requiresFlags = { "nba_drafted", "nba_g_league_player", "basketball_prodigy", "march_madness_star", "pro_basketball" }, requiresExp = "Must be drafted to NBA or promoted from G-League" },
+	-- CRITICAL FIX #SPORTS-3: Synced with LifeBackend.lua - requires nba_active or nba_starter flag
+	{ id = "nba_starter", name = "NBA Starter", company = "NBA Team", emoji = "🏀", salary = 8000000, minAge = 21, maxAge = 36, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 85 }, requiresFlags = { "nba_active", "nba_starter", "nba_player" }, requiresExp = "Must already be in NBA" },
 	{ id = "nba_allstar", name = "NBA All-Star", company = "NBA Team", emoji = "⭐🏀", salary = 35000000, minAge = 22, maxAge = 38, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 90 }, requiresFlags = { "nba_allstar" }, requiresExp = "Must be selected as All-Star" },
 	{ id = "nba_superstar", name = "NBA Superstar", company = "Championship Contender", emoji = "🏆🏀", salary = 50000000, minAge = 24, maxAge = 36, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 90 }, requiresFlags = { "nba_mvp" }, requiresExp = "Must win MVP award" },
 	
@@ -624,13 +625,14 @@ local Jobs = {
 	-- You MUST have nfl_player flag from draft events to access these jobs
 	-- The progression: Play football in school -> Get scholarship -> Get drafted -> NFL career
 	-- ════════════════════════════════════════════════════════════════
-	-- Practice squad is entry point for undrafted players with college football
-	-- CRITICAL FIX: Reduced difficulty from 9 to 5 - this job accepts football experience from ANY path
-	{ id = "nfl_practice_squad", name = "NFL Practice Squad", company = "NFL Team", emoji = "🏈", salary = 200000, minAge = 21, maxAge = 28, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 80 }, requiresFlags = { "plays_football" }, requiresExp = "Must have football experience" },
-	-- These jobs are ONLY accessible after being drafted/signed (nfl_player flag)
-	-- CRITICAL FIX: Synced ALL NFL job difficulty values with LifeBackend.lua (all to 5 for OR flag logic)
-	{ id = "nfl_player", name = "NFL Player", company = "NFL Team", emoji = "🏈", salary = 750000, minAge = 21, maxAge = 36, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 85 }, requiresFlags = { "nfl_player" }, requiresExp = "Must be drafted or signed to NFL" },
-	{ id = "nfl_starter", name = "NFL Starter", company = "NFL Team", emoji = "🏈", salary = 5000000, minAge = 22, maxAge = 34, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 88 }, requiresFlags = { "nfl_player" }, requiresExp = "Must already be in NFL" },
+	-- Practice squad is entry point for undrafted players with college football experience
+	-- CRITICAL FIX #SPORTS-4: Synced with LifeBackend.lua - accepts multiple football flags (OR logic)
+	{ id = "nfl_practice_squad", name = "NFL Practice Squad", company = "NFL Team", emoji = "🏈", salary = 200000, minAge = 21, maxAge = 28, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 80 }, requiresFlags = { "college_football", "football_star", "bowl_game_mvp", "nfl_dream_crushed", "football_talent", "camp_standout", "varsity_football", "plays_football" }, requiresExp = "Must have football experience (college or varsity)" },
+	-- These jobs are ONLY accessible after being drafted/signed - CRITICAL FIX: Multiple paths now work!
+	-- CRITICAL FIX #SPORTS-5: Synced with LifeBackend.lua - "nfl_drafted" OR "nfl_practice_squad_player" OR other flags
+	{ id = "nfl_player", name = "NFL Player", company = "NFL Team", emoji = "🏈", salary = 750000, minAge = 21, maxAge = 36, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 85 }, requiresFlags = { "nfl_drafted", "nfl_practice_squad_player", "football_star", "bowl_game_mvp", "pro_football" }, requiresExp = "Must be drafted to NFL or promoted from practice squad" },
+	-- CRITICAL FIX #SPORTS-6: Synced with LifeBackend.lua - requires nfl_active or nfl_starter flag
+	{ id = "nfl_starter", name = "NFL Starter", company = "NFL Team", emoji = "🏈", salary = 5000000, minAge = 22, maxAge = 34, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 88 }, requiresFlags = { "nfl_active", "nfl_starter", "nfl_player" }, requiresExp = "Must already be in NFL" },
 	{ id = "nfl_pro_bowler", name = "NFL Pro Bowler", company = "NFL Team", emoji = "⭐🏈", salary = 20000000, minAge = 23, maxAge = 35, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 90 }, requiresFlags = { "nfl_pro_bowl" }, requiresExp = "Must be selected to Pro Bowl" },
 	{ id = "nfl_superstar", name = "NFL Superstar", company = "Super Bowl Contender", emoji = "🏆🏈", salary = 45000000, minAge = 24, maxAge = 34, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 92 }, requiresFlags = { "nfl_mvp" }, requiresExp = "Must win MVP award" },
 
