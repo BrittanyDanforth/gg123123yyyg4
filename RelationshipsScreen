@@ -430,6 +430,7 @@ local ACTIONS_BLOCKED_IN_JAIL = {
 	ask_out = true,        -- Can't go on dates from jail
 	date = true,           -- Can't go on dates from jail
 	move_in = true,        -- Can't move in together from jail
+	kiss = true,           -- Can't kiss partners while incarcerated
 	-- Social actions
 	hang_out = true,       -- Can't hang out from jail (family visits are different)
 	go_shopping = true,    -- Can't go shopping
