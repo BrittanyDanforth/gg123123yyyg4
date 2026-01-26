@@ -26188,6 +26188,14 @@ local InteractionEffects = {
 						"🚨 CAUGHT! You left fingerprints! Sirens are approaching!",
 						"⚖️ CAUGHT! A witness came forward. Life in prison awaits...",
 					}
+
+					-- CRITICAL FIX: Ensure the target is marked deceased even when caught.
+					if relationship then
+						relationship.alive = false
+						relationship.deceased = true
+						relationship.causeOfDeath = method.name
+						relationship.relationship = -100
+					end
 					
 					return caughtMessages[RANDOM:NextInteger(1, #caughtMessages)] .. "\n\n💀 " .. targetName .. " is gone via " .. method.name .. ".\n\n⛓️ Sentence: " .. sentenceYears .. " years!"
 				else
@@ -26868,6 +26876,13 @@ local InteractionEffects = {
 						"🚨 CAUGHT! The insurance company flagged something. Police are coming!",
 						"⚖️ CAUGHT! A neighbor saw you that night. It's over...",
 					}
+
+					-- CRITICAL FIX: Ensure the partner is marked deceased even when caught.
+					if relationship then
+						relationship.alive = false
+						relationship.deceased = true
+						relationship.causeOfDeath = method.name
+					end
 					
 					return caughtMessages[RANDOM:NextInteger(1, #caughtMessages)] .. "\n\n💀 " .. targetName .. " is gone via " .. method.name .. ".\n\n⛓️ Sentence: " .. sentenceYears .. " years!"
 				else
@@ -27742,263 +27757,6 @@ local InteractionEffects = {
 				end
 				
 				return outcome.text
-			end,
-		},
-		
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Added argue action for enemies
-		-- User request: "add alot of life events that actually go into the enemys"
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		argue = { 
-			delta = -8, 
-			showResult = true,
-			message = function(state, relationship, payload)
-				local enemyName = (relationship and relationship.name) or "your enemy"
-				local subChoice = payload and payload.subChoice or "surprise"
-				
-				local outcomesByChoice = {
-					calm = {
-						{ text = "😤 You tried to stay calm while arguing with " .. enemyName .. ". It didn't work.", delta = -5, happiness = -2 },
-						{ text = "🗣️ Calm discussion with " .. enemyName .. " turned heated. Still enemies.", delta = -6, happiness = -3 },
-					},
-					heated = {
-						{ text = "🔥 Heated argument with " .. enemyName .. "! Things got personal!", delta = -10, happiness = 2 },
-						{ text = "💢 You and " .. enemyName .. " screamed at each other! Everyone stared!", delta = -12, happiness = 1 },
-					},
-					logical = {
-						{ text = "🧠 You tried logic with " .. enemyName .. ". They weren't having it.", delta = -6, happiness = 3 },
-						{ text = "📊 Facts and logic vs " .. enemyName .. "'s stubbornness. Stalemate.", delta = -5, happiness = 2 },
-					},
-					explosive = {
-						{ text = "💥 EXPLOSIVE argument with " .. enemyName .. "! Said things you can't take back!", delta = -20, happiness = -5 },
-						{ text = "☢️ Nuclear level argument! You and " .. enemyName .. " are done talking forever!", delta = -25, happiness = -8 },
-					},
-				}
-				
-				local outcomes
-				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
-					local allOutcomes = {}
-					for _, choiceOutcomes in pairs(outcomesByChoice) do
-						for _, outcome in ipairs(choiceOutcomes) do
-							table.insert(allOutcomes, outcome)
-						end
-					end
-					outcomes = allOutcomes
-				else
-					outcomes = outcomesByChoice[subChoice]
-				end
-				
-				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
-				if relationship and outcome.delta then 
-					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
-				end
-				return outcome.text
-			end,
-		},
-		
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Added eliminate action for enemies (risky!)
-		-- User request: "add alot of life events that actually go into the enemys"
-		-- This is a VERY risky action with serious consequences
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		eliminate = { 
-			delta = -50, 
-			showResult = true,
-			message = function(state, relationship, payload)
-				local enemyName = (relationship and relationship.name) or "your enemy"
-				
-				-- CRITICAL FIX #PRISON-4: Cannot eliminate people while in prison!
-				if state.Flags and (state.Flags.in_prison or state.Flags.incarcerated) then
-					return "🔒 You're in PRISON! You can't do that from behind bars. Focus on your sentence."
-				end
-				if state.InJail then
-					return "🔒 You're incarcerated! This action is not available while serving time."
-				end
-				
-				-- This is a VERY risky action - random chance of getting caught
-				local roll = RANDOM:NextInteger(1, 100)
-				local smarts = (state.Stats and state.Stats.Smarts) or 50
-				local successThreshold = 30 + math.floor(smarts / 5) -- Higher smarts = less likely to get caught
-				
-				if roll <= successThreshold then
-					-- Success - enemy is gone
-					if relationship then
-						relationship.alive = false
-						relationship.deceased = true
-						relationship.causeOfDeath = "mysterious circumstances"
-					end
-					
-					-- Set flags
-					state.Flags = state.Flags or {}
-					state.Flags.has_eliminated_enemy = true
-					state.Flags.dark_secret = true
-					state.Flags.killer = true
-					
-					return "☠️ " .. enemyName .. " is no longer a problem. They met with an... accident. Nobody suspects you. Your secret is safe... for now."
-				else
-					-- Got caught! Go to jail
-					state.Flags = state.Flags or {}
-					state.Flags.in_prison = true
-					state.Flags.incarcerated = true
-					state.Flags.convicted_murderer = true
-					state.InJail = true
-					state.JailYearsLeft = RANDOM:NextInteger(25, 50)
-					
-					-- Clear job
-					if state.CurrentJob then
-						state.CareerHistory = state.CareerHistory or {}
-						table.insert(state.CareerHistory, {
-							job = state.CurrentJob,
-							endReason = "arrested_murder",
-							endAge = state.Age or 0
-						})
-						state.CurrentJob = nil
-					end
-					
-					if state.ModifyStat then 
-						state:ModifyStat("Happiness", -50) 
-					end
-					
-					return "🚔 YOU GOT CAUGHT! Witnesses saw everything. Police arrived before you could escape. You're going to prison for " .. state.JailYearsLeft .. " years for murder!"
-				end
-			end,
-		},
-		
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- BITLIFE FEATURE: Eliminate action (TOS-friendly)
-		-- User request: "feature where i can [eliminate] my own loved ones and could get 
-		-- caught and i can pick how i do it"
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		eliminate = {
-			delta = 0,
-			showResult = true,
-			isDangerous = true,
-			message = function(state, relationship, payload)
-				local targetName = (relationship and relationship.name) or "them"
-				local subChoice = payload and payload.subChoice or "cancel"
-				
-				-- CRITICAL FIX #PRISON-5: Cannot eliminate people while in prison!
-				if state.Flags and (state.Flags.in_prison or state.Flags.incarcerated) then
-					return "🔒 You're in PRISON! You can't do that from behind bars. Focus on your sentence."
-				end
-				if state.InJail then
-					return "🔒 You're incarcerated! This action is not available while serving time."
-				end
-				
-				-- Cancel option - back out safely
-				if subChoice == "cancel" then
-					return "💭 You thought better of it. Some lines shouldn't be crossed..."
-				end
-				
-				-- Calculate catch risk based on method
-				local methodRisks = {
-					food = { risk = 0.50, name = "suspicious meal" },
-					accident = { risk = 0.40, name = "arranged accident" },
-					sport = { risk = 0.55, name = "golf club mishap" },
-					push = { risk = 0.35, name = "hiking accident" },
-					poison = { risk = 0.45, name = "tainted beverage" },
-					hire = { risk = 0.60, name = "hired help" },
-					pillow = { risk = 0.30, name = "peaceful sleep" },
-					bathtub = { risk = 0.40, name = "bathroom slip" },
-				}
-				
-				local method = methodRisks[subChoice] or { risk = 0.50, name = "mysterious circumstances" }
-				local roll = RANDOM:NextNumber()
-				local isCaught = roll < method.risk
-				
-				state.Flags = state.Flags or {}
-				
-				-- CRITICAL FIX: Check for parole/bail violations on murder attempts!
-				if state.Flags.on_parole then
-					state.Flags.committed_crime_on_parole = true
-				end
-				if state.Flags.on_bail then
-					state.Flags.bail_violations = (state.Flags.bail_violations or 0) + 1
-					state.Flags.bail_revoked = true -- Murder = automatic bail revocation
-				end
-				
-				if isCaught then
-					-- GOT CAUGHT FOR FRIEND MURDER!
-					local sentenceYears = RANDOM:NextInteger(25, 50)
-					
-					state.Flags.committed_crime = true
-					state.Flags.caught_for_crime = true
-					state.Flags.in_prison = true
-					state.Flags.incarcerated = true
-					state.Flags.murder_charge = true
-					state.Flags.violent_criminal = true
-					state.Flags.criminal_record = true
-					state.PrisonSentence = sentenceYears
-					
-					-- Actually put the player in jail
-					state.InJail = true
-					state.JailYearsLeft = sentenceYears
-					-- Track for parole (though murder rarely gets parole)
-					state.Flags.original_sentence = sentenceYears
-					
-					-- CRITICAL: Suspend education when caught for friend murder
-					suspendEducationForJail(state, "[FRIEND_MURDER_CAUGHT]")
-					
-					-- Clear parole/bail status since going back to prison
-					state.Flags.on_parole = nil
-					state.Flags.parole_years_remaining = nil
-					state.Flags.on_bail = nil
-					state.Flags.awaiting_trial = nil
-					state.Flags.good_behavior_count = 0
-					state.Flags.prison_incidents = 0
-					
-					-- Clear employment
-					if state.CurrentJob then
-						state.CareerInfo = state.CareerInfo or {}
-						state.CareerInfo.lastJobBeforeJail = state.CurrentJob
-						state.CurrentJob = nil
-						state.Flags.employed = nil
-						state.Flags.has_job = nil
-					end
-					
-					if state.ModifyStat then
-						state:ModifyStat("Happiness", -40)
-					end
-					
-					local caughtMessages = {
-						"🚔 CAUGHT! A witness saw everything! You're being arrested!",
-						"🔍 CAUGHT! Forensic evidence linked you to the crime!",
-						"👮 CAUGHT! The detective figured it out. You're going away for a LONG time!",
-						"🚨 CAUGHT! You made a critical mistake. Sirens are approaching!",
-						"⚖️ CAUGHT! They found the evidence. Life in prison awaits...",
-					}
-					
-					return caughtMessages[RANDOM:NextInteger(1, #caughtMessages)] .. "\n\n💀 " .. targetName .. " is gone via " .. method.name .. ".\n\n⛓️ Sentence: " .. sentenceYears .. " years!"
-				else
-					-- SUCCESS - They're gone
-					state.Flags.has_dark_secret = true
-					state.Flags.eliminated_someone = true
-					state.Karma = (state.Karma or 100) - 30
-					
-					if state.ModifyStat then
-						state:ModifyStat("Happiness", -15)
-						state:ModifyStat("Health", 5) -- Less stress?
-					end
-					
-					-- CRITICAL FIX #ELIMINATE-5: Set BOTH alive=false AND deceased=true!
-					if relationship then
-						relationship.alive = false
-						relationship.deceased = true  -- CRITICAL: Client checks this too!
-						relationship.causeOfDeath = method.name
-						relationship.relationship = -100
-					end
-					
-					local successMessages = {
-						"💀 It's done. " .. targetName .. " is gone. The " .. method.name .. " was... effective.",
-						"☠️ " .. targetName .. " won't be around anymore. The " .. method.name .. " worked perfectly.",
-						"🕳️ " .. targetName .. " has departed via " .. method.name .. ". No one suspects a thing...",
-						"⚰️ Tragic " .. method.name .. " for " .. targetName .. ". You'll have to live with this secret...",
-						"🌑 " .. targetName .. " is no more. The " .. method.name .. " left no trace. Or did it...?",
-					}
-					
-					return successMessages[RANDOM:NextInteger(1, #successMessages)] .. "\n\n😈 You got away with it... for now."
-				end
 			end,
 		},
 	},
