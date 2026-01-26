@@ -136,6 +136,22 @@ local function isRapper(state)
 	return false
 end
 
+local function isContentCreatorJob(state)
+	if not state.CurrentJob then
+		return false
+	end
+	local jobId = (state.CurrentJob.id or ""):lower()
+	local jobName = (state.CurrentJob.name or ""):lower()
+	local jobCat = (state.CurrentJob.category or ""):lower()
+	if jobId:find("creator") or jobId:find("streamer") or jobId:find("youtuber") or jobId:find("influencer") then
+		return true
+	end
+	if (jobCat == "entertainment" or jobCat == "creative") and (jobName:find("creator") or jobName:find("stream") or jobName:find("youtube")) then
+		return true
+	end
+	return false
+end
+
 local function isContentCreator(state)
 	-- CRITICAL FIX: Can't create content while in prison!
 	local flags = state.Flags or {}
@@ -145,16 +161,8 @@ local function isContentCreator(state)
 	if isBlockedByPremiumPath(state) then return false end
 	
 	-- Check job
-	if state.CurrentJob then
-		local jobId = (state.CurrentJob.id or ""):lower()
-		local jobName = (state.CurrentJob.name or ""):lower()
-		local jobCat = (state.CurrentJob.category or ""):lower()
-		if jobId:find("creator") or jobId:find("streamer") or jobId:find("youtuber") or jobId:find("influencer") then
-			return true
-		end
-		if (jobCat == "entertainment" or jobCat == "creative") and (jobName:find("creator") or jobName:find("stream") or jobName:find("youtube")) then
-			return true
-		end
+	if isContentCreatorJob(state) then
+		return true
 	end
 	-- Check flags
 	if state.Flags then
@@ -2259,6 +2267,12 @@ RapperContentCreatorEvents.events = {
 			-- MUST be an actual content creator by job or have active creator career
 			if not isContentCreator(state) then
 				return false, "This event is only for content creators/streamers"
+			end
+			-- Ensure creator flags only apply if job is creator or no formal job
+			if state.CurrentJob and state.CurrentJob.id and state.CurrentJob.id ~= "" then
+				if not isContentCreatorJob(state) then
+					return false, "Only creators with creator jobs can get this event"
+				end
 			end
 			-- Additionally require one of the burnout-relevant flags
 			return state.Flags and (state.Flags.daily_uploader or state.Flags.content_creator or state.Flags.streamer)

@@ -628,6 +628,8 @@ local FriendActions = {
 	{ id = "party",   name = "Party Together", emoji = "Dance", effect = "+Relationship", minAge = 14 }, -- CRITICAL FIX: Added minAge - 8 year olds shouldn't party!
 	{ id = "betray",  name = "Betray",         emoji = "Bad",   effect = "-Relationship", minAge = 10 },
 	{ id = "ghost",   name = "Ghost",          emoji = "Ghost", effect = "End Friendship", minAge = 12 },
+	-- BITLIFE FEATURE: Eliminate option for friends
+	{ id = "eliminate", name = "Eliminate...", emoji = "💀",    effect = "VERY RISKY!", minAge = 0, playerMinAge = 18, isDangerous = true },
 	-- Targetless friend action exists as "Meet" card: make_friend
 }
 
