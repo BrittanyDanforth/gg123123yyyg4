@@ -1433,7 +1433,7 @@ function LifeBackend:validateStateConsistency(state)
 		for relId, rel in pairs(state.Relationships) do
 			if type(rel) == "table" then
 				-- If they're marked deceased, ensure they can't be interacted with romantically
-				if rel.deceased or rel.dead then
+				if rel.deceased or rel.dead or rel.isDead then
 					rel.alive = false
 					-- Clear active romantic status if partner is dead
 					if relId == "partner" and not flags.widowed then
@@ -1986,7 +1986,7 @@ function LifeBackend:clearGhostRelationships(state)
 			-- ═══════════════════════════════════════════════════════════
 			
 			-- Ghost: Dead but marked alive
-			if (rel.deceased or rel.dead) and rel.alive then
+			if (rel.deceased or rel.dead or rel.isDead) and rel.alive then
 				rel.alive = false
 				fixes = fixes + 1
 			end
@@ -2033,7 +2033,7 @@ function LifeBackend:clearGhostRelationships(state)
 			end
 			
 			-- AAA FIX: Dead relationships should be in deceased_partners if romantic
-			if (rel.deceased or rel.dead) then
+			if (rel.deceased or rel.dead or rel.isDead) then
 				if rel.Type == "Spouse" or rel.Type == "Partner" or rel.role == "Spouse" or rel.role == "Partner" or relId == "spouse" or relId == "partner" then
 					-- Move to deceased partners collection
 					state.DeceasedPartners = state.DeceasedPartners or {}
@@ -2056,7 +2056,7 @@ function LifeBackend:clearGhostRelationships(state)
 			end
 			
 			-- Track living romantic partners
-			if rel.alive ~= false and not rel.deceased and not rel.dead then
+			if rel.alive ~= false and not rel.deceased and not rel.dead and not rel.isDead then
 				if relId == "partner" or rel.Type == "Partner" then
 					hasLivingPartner = true
 				end
@@ -4005,8 +4005,11 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 					if rel.age < rel.deathAge then
 						rel.alive = true
 						rel.deceased = nil
+						rel.dead = nil
+						rel.isDead = nil
 						rel.deathAge = nil
 						rel.deathYear = nil
+						rel.causeOfDeath = nil
 					end
 				end
 			end
@@ -4420,7 +4423,7 @@ function RelationshipDecaySystem.processYearlyDecay(state)
 	for relId, rel in pairs(state.Relationships) do
 		if type(rel) == "table" and (rel.type == "friend" or (type(relId) == "string" and relId:find("friend"))) then
 			-- Skip if deceased or already estranged
-			if rel.deceased or rel.dead or rel.estranged or rel.formerFriend then 
+			if rel.deceased or rel.dead or rel.isDead or rel.estranged or rel.formerFriend then 
 				-- Mark for removal if estranged
 				if rel.estranged or rel.formerFriend then
 					table.insert(friendshipsToRemove, relId)
@@ -13160,6 +13163,31 @@ end
 -- Age Up & Events
 -- ============================================================================
 
+local RELATIONSHIP_CONTAINER_KEYS = {
+	friends = true,
+	enemies = true,
+	ex_partners = true,
+	deceased_partners = true,
+	partner = true,
+	spouse = true,
+}
+
+local function markRelationshipDeceased(state, relationship, causeOfDeath)
+	if not relationship then
+		return
+	end
+	relationship.alive = false
+	relationship.deceased = true
+	relationship.dead = true
+	relationship.isDead = true
+	relationship.causeOfDeath = causeOfDeath or relationship.causeOfDeath
+	if state then
+		relationship.deathAge = state.Age or relationship.deathAge
+		relationship.deathYear = state.Year or relationship.deathYear
+	end
+	relationship.relationship = 0
+end
+
 function LifeBackend:advanceRelationships(state)
 	if not state.Relationships then
 		return
@@ -13177,7 +13205,7 @@ function LifeBackend:advanceRelationships(state)
 	local familyDeaths = {}
 	
 	for relId, rel in pairs(state.Relationships) do
-		if type(rel) == "table" and rel.alive ~= false then
+		if not RELATIONSHIP_CONTAINER_KEYS[relId] and type(rel) == "table" and rel.alive ~= false then
 			-- Normal fluctuation: -2 to +3
 			-- Jail fluctuation: -8 to -2 (always negative, relationships decay)
 			local change
@@ -13263,8 +13291,7 @@ function LifeBackend:advanceRelationships(state)
 				end
 				
 				if deathChance > 0 and RANDOM:NextNumber() < deathChance then
-					rel.alive = false
-					rel.deceased = true
+					markRelationshipDeceased(state, rel, "old age")
 					rel.deathAge = relAge
 					
 					-- ═══════════════════════════════════════════════════════════════════════════════
@@ -13334,8 +13361,7 @@ function LifeBackend:advanceRelationships(state)
 				end
 			elseif rel.age > 95 and RANDOM:NextNumber() < 0.2 then
 				-- Non-family (old friends etc) still use simple check
-				rel.alive = false
-				rel.deceased = true
+				markRelationshipDeceased(state, rel, "old age")
 				state.PendingFeed = (rel.name or "A loved one") .. " passed away."
 			end
 		end
@@ -13372,8 +13398,7 @@ function LifeBackend:advanceRelationships(state)
 			local partnerRole = partner.role or "partner"
 			
 			-- Mark partner as deceased
-			partner.alive = false
-			partner.deceased = true
+			markRelationshipDeceased(state, partner, "old age")
 			partner.deathAge = partnerAge
 			
 			-- CRITICAL FIX #4: Move to deceased partners list and CLEAR active partner
@@ -25830,22 +25855,6 @@ function LifeBackend:createBasicRelationship(state, relType)
 	return relationship
 end
 
-local function markRelationshipDeceased(state, relationship, causeOfDeath)
-	if not relationship then
-		return
-	end
-	relationship.alive = false
-	relationship.deceased = true
-	relationship.dead = true
-	relationship.isDead = true
-	relationship.causeOfDeath = causeOfDeath or relationship.causeOfDeath
-	if state then
-		relationship.deathAge = state.Age or relationship.deathAge
-		relationship.deathYear = state.Year or relationship.deathYear
-	end
-	relationship.relationship = 0
-end
-
 local InteractionEffects = {
 	family = {
 		hug = { 
@@ -28403,7 +28412,7 @@ function LifeBackend:handleInteraction(player, payload)
 		for relId, rel in pairs(state.Relationships) do
 			-- MINOR FIX: Skip dead, deceased, ex-partners, and estranged relationships
 			-- Bug: "Relationship auto-select picks dead person or ex"
-			if type(rel) == "table" and rel.alive ~= false and not rel.deceased and not rel.dead 
+			if type(rel) == "table" and rel.alive ~= false and not rel.deceased and not rel.dead and not rel.isDead
 			   and not rel.isEx and relId ~= "ex_partners" and not rel.estranged then
 				-- Match relationship type
 				local relTypeMatch = false
@@ -29794,8 +29803,11 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 					if theirAgeNow < theirAgeAtDeath then
 						rel.alive = true
 						rel.deceased = nil
+						rel.dead = nil
+						rel.isDead = nil
 						rel.deathAge = nil
 						rel.deathYear = nil
+						rel.causeOfDeath = nil
 					end
 				end
 			end
