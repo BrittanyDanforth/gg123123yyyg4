@@ -27278,6 +27278,134 @@ local InteractionEffects = {
 				return outcome.text
 			end,
 		},
+		eliminate = {
+			delta = 0,
+			showResult = true,
+			isDangerous = true,
+			message = function(state, relationship, payload)
+				local friendName = (relationship and relationship.name) or "your friend"
+				local subChoice = payload and payload.subChoice or "cancel"
+
+				-- CRITICAL FIX: Cannot eliminate people while in prison!
+				if state.Flags and (state.Flags.in_prison or state.Flags.incarcerated) then
+					return "🔒 You're in PRISON! You can't do that from behind bars. Focus on your sentence."
+				end
+				if state.InJail then
+					return "🔒 You're incarcerated! This action is not available while serving time."
+				end
+
+				if subChoice == "cancel" then
+					return "💭 You backed out. Some friendships aren't worth destroying... like that."
+				end
+
+				local methodRisks = {
+					food = { risk = 0.50, name = "suspicious meal" },
+					accident = { risk = 0.40, name = "arranged accident" },
+					sport = { risk = 0.55, name = "golf club mishap" },
+					push = { risk = 0.35, name = "hiking accident" },
+					poison = { risk = 0.45, name = "tainted beverage" },
+					hire = { risk = 0.60, name = "hired help" },
+					pillow = { risk = 0.30, name = "peaceful sleep" },
+					bathtub = { risk = 0.40, name = "bathroom slip" },
+				}
+
+				local method = methodRisks[subChoice] or { risk = 0.50, name = "mysterious circumstances" }
+				local roll = RANDOM:NextNumber()
+				local isCaught = roll < method.risk
+
+				state.Flags = state.Flags or {}
+
+				-- CRITICAL FIX: Check for parole/bail violations on murder attempts!
+				if state.Flags.on_parole then
+					state.Flags.committed_crime_on_parole = true
+				end
+				if state.Flags.on_bail then
+					state.Flags.bail_violations = (state.Flags.bail_violations or 0) + 1
+					state.Flags.bail_revoked = true -- Murder = automatic bail revocation
+				end
+
+				if isCaught then
+					local sentenceYears = RANDOM:NextInteger(25, 50)
+
+					state.Flags.committed_crime = true
+					state.Flags.caught_for_crime = true
+					state.Flags.in_prison = true
+					state.Flags.incarcerated = true
+					state.Flags.murder_charge = true
+					state.Flags.violent_criminal = true
+					state.Flags.criminal_record = true
+					state.PrisonSentence = sentenceYears
+
+					state.InJail = true
+					state.JailYearsLeft = sentenceYears
+					state.Flags.original_sentence = sentenceYears
+					state.Flags.good_behavior_count = 0
+					state.Flags.prison_incidents = 0
+
+					suspendEducationForJail(state, "[FRIEND_MURDER_CAUGHT]")
+
+					state.Flags.on_parole = nil
+					state.Flags.parole_years_remaining = nil
+					state.Flags.on_bail = nil
+					state.Flags.awaiting_trial = nil
+
+					if state.CurrentJob then
+						state.CareerInfo = state.CareerInfo or {}
+						state.CareerInfo.lastJobBeforeJail = state.CurrentJob
+						state.CurrentJob = nil
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
+					end
+
+					if state.ModifyStat then
+						state:ModifyStat("Happiness", -50)
+					end
+
+					local caughtMessages = {
+						"🚔 CAUGHT! Someone saw what happened to " .. friendName .. "! Police are on the way!",
+						"🔍 CAUGHT! Investigators connected you to " .. friendName .. "'s fate.",
+						"👮 CAUGHT! The story didn't add up. You're being arrested for what happened to " .. friendName .. ".",
+						"🚨 CAUGHT! Evidence led straight to you. Sirens incoming!",
+						"⚖️ CAUGHT! A witness came forward. Life in prison awaits...",
+					}
+
+					if relationship then
+						relationship.alive = false
+						relationship.deceased = true
+						relationship.causeOfDeath = method.name
+						relationship.relationship = -100
+					end
+
+					return caughtMessages[RANDOM:NextInteger(1, #caughtMessages)] .. "\n\n💀 " .. friendName .. " is gone via " .. method.name .. ".\n\n⛓️ Sentence: " .. sentenceYears .. " years!"
+				end
+
+				-- SUCCESS
+				state.Flags.has_dark_secret = true
+				state.Flags.eliminated_friend = true
+				state.Karma = (state.Karma or 100) - 35
+
+				if state.ModifyStat then
+					state:ModifyStat("Happiness", -20)
+				end
+
+				if relationship then
+					relationship.alive = false
+					relationship.deceased = true
+					relationship.causeOfDeath = method.name
+					relationship.relationship = -100
+				end
+
+				local successMessages = {
+					"💀 It's over. " .. friendName .. " is gone. The " .. method.name .. " was... effective.",
+					"☠️ " .. friendName .. " has passed. The " .. method.name .. " worked as planned.",
+					"🕳️ " .. friendName .. " is gone. Everyone thinks it was natural...",
+					"⚰️ A tragic " .. method.name .. " took " .. friendName .. " from this world...",
+					"🌑 " .. friendName .. " is no more. You'll carry this secret forever...",
+				}
+
+				return successMessages[RANDOM:NextInteger(1, #successMessages)] .. "\n\n😈 You got away with it... for now."
+			end,
+		},
 		talk = {
 			delta = 4,
 			showResult = true,
