@@ -430,14 +430,34 @@ local ACTIONS_BLOCKED_IN_JAIL = {
 	ask_out = true,        -- Can't go on dates from jail
 	date = true,           -- Can't go on dates from jail
 	move_in = true,        -- Can't move in together from jail
+	-- Social/relationship actions
+	hug = true,            -- Can't hug from jail
+	talk = true,           -- Can't chat/talk from jail
+	gift = true,           -- Can't give gifts from jail
+	argue = true,          -- Can't argue from jail
+	apologize = true,      -- Can't apologize from jail
+	compliment = true,     -- Can't compliment from jail
+	flirt = true,          -- Can't flirt from jail
+	spend_time = true,     -- Can't spend time together from jail
+	breakup = true,        -- Can't break up from jail
+	money = true,          -- Can't ask for money from jail
 	-- Social actions
-	hang_out = true,       -- Can't hang out from jail (family visits are different)
+	hangout = true,        -- Can't hang out from jail (family visits are different)
 	go_shopping = true,    -- Can't go shopping
 	vacation = true,       -- Can't go on vacation
 	party = true,          -- Can't party from jail
 	kiss = true,           -- Can't kiss from jail
+	support = true,        -- Can't offer support from jail
+	betray = true,         -- Can't betray from jail
+	ghost = true,          -- Can't ghost from jail
+	insult = true,         -- Can't insult from jail
+	fight = true,          -- Can't fight from jail
+	prank = true,          -- Can't prank from jail
+	forgive = true,        -- Can't forgive from jail
+	ignore = true,         -- Can't ignore from jail
 	-- Family actions (some are allowed)
 	adopt = true,          -- Can't adopt kids from jail
+	eliminate = true,      -- Can't eliminate from jail
 }
 
 -- Robust categorizer so new backend shapes don't break UI
