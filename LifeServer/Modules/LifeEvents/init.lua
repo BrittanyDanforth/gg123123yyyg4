@@ -4194,6 +4194,42 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #COLLEGE-SPORTS-1: College athletes get college sports events!
+	-- BUG: Walk-on players and scholarship athletes weren't getting follow-up events
+	-- After making the team, players need conference tournaments, March Madness, etc.
+	-- 45% chance for college athletes to get college_sports events
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isCollegeAthlete = flags.college_athlete == true or 
+							 flags.college_basketball == true or 
+							 flags.college_football == true or
+							 flags.college_baseball == true or
+							 flags.scholarship_athlete == true or
+							 flags.walkon_player == true
+	local isCollegeAge = age >= 18 and age <= 24
+	
+	-- 45% chance to get college sports event when you're a college athlete
+	if isCollegeAthlete and isCollegeAge and RANDOM_LOCAL:NextNumber() < 0.45 then
+		local collegeSportsEvents = EventsByCategory["college_sports"] or {}
+		local eligibleCollegeEvents = {}
+		
+		for _, event in ipairs(collegeSportsEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleCollegeEvents, event)
+				end
+			end
+		end
+		
+		if #eligibleCollegeEvents > 0 then
+			local chosenEvent = eligibleCollegeEvents[RANDOM_LOCAL:NextInteger(1, #eligibleCollegeEvents)]
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- College sports events take priority for student-athletes!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #NBA-2: NBA players get NBA career events frequently
 	-- When you're in the NBA, your career should be the focus of your life!
 	-- ═══════════════════════════════════════════════════════════════════════════════
