@@ -120,7 +120,8 @@ HobbyEvents.events = {
 		ageBand = "any",
 		category = "hobbies",
 		tags = { "writing", "discovery", "creative" },
-		blockedByFlags = { pursuing_writing = true, writer = true, blogger = true },
+		-- CRITICAL FIX #CS-4: Can't start a blog/writing hobby in prison (different events for prison writing)
+		blockedByFlags = { pursuing_writing = true, writer = true, blogger = true, in_prison = true, incarcerated = true },
 		
 		choices = {
 			{
@@ -156,7 +157,8 @@ HobbyEvents.events = {
 		ageBand = "any",
 		category = "hobbies",
 		tags = { "photography", "discovery", "creative" },
-		blockedByFlags = { pursuing_photography = true, photographer = true, has_camera = true },
+		-- CRITICAL FIX #CS-5: Can't pursue photography in prison - no camera access!
+		blockedByFlags = { pursuing_photography = true, photographer = true, has_camera = true, in_prison = true, incarcerated = true },
 		
 		choices = {
 			{
@@ -230,7 +232,8 @@ HobbyEvents.events = {
 		ageBand = "any",
 		category = "hobbies",
 		tags = { "collecting", "discovery", "hobby" },
-		blockedByFlags = { collector = true, has_collection = true },
+		-- CRITICAL FIX #CS-6: Can't start collecting hobby in prison!
+		blockedByFlags = { collector = true, has_collection = true, in_prison = true, incarcerated = true },
 		
 		choices = {
 			{
@@ -567,6 +570,8 @@ HobbyEvents.events = {
 		stage = STAGE,
 		ageBand = "any",
 		category = "hobbies",
+		-- CRITICAL FIX #CS-7: Can't do photo walks in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		-- CRITICAL FIX #1005: Require player to have started photography hobby first!
 		requiresFlags = { pursuing_photography = true },
@@ -690,6 +695,8 @@ HobbyEvents.events = {
 		stage = STAGE,
 		ageBand = "any",
 		category = "hobbies",
+		-- CRITICAL FIX #CS-8: Can't do cooking hobby in prison or when homeless!
+		blockedByFlags = { in_prison = true, incarcerated = true, homeless = true },
 		
 		-- CRITICAL FIX #1007: Require player to have started cooking hobby!
 		eligibility = function(state)
@@ -920,6 +927,8 @@ HobbyEvents.events = {
 		stage = STAGE,
 		ageBand = "any",
 		category = "hobbies",
+		-- CRITICAL FIX #CS-9: Can't collect items in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		-- CRITICAL FIX #1011: Require player to be a collector!
 		eligibility = function(state)
@@ -984,6 +993,8 @@ HobbyEvents.events = {
 		ageBand = "any",
 		category = "hobbies",
 		tags = { "board_games", "social", "games" },
+		-- CRITICAL FIX #CS-10: Can't host board game nights in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		-- CRITICAL: Random board game night
 		choices = {
@@ -1047,6 +1058,8 @@ HobbyEvents.events = {
 		ageBand = "any",
 		category = "hobbies",
 		tags = { "diy", "crafts", "projects" },
+		-- CRITICAL FIX #CS-11: Can't do DIY projects in prison or when homeless!
+		blockedByFlags = { in_prison = true, incarcerated = true, homeless = true },
 		
 		-- CRITICAL: Random DIY outcome
 		choices = {
