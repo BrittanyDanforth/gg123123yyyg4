@@ -440,7 +440,6 @@ local ACTIONS_BLOCKED_IN_JAIL = {
 	flirt = true,          -- Can't flirt from jail
 	spend_time = true,     -- Can't spend time together from jail
 	breakup = true,        -- Can't break up from jail
-	money = true,          -- Can't ask for money from jail
 	-- Social actions
 	hangout = true,        -- Can't hang out from jail (family visits are different)
 	go_shopping = true,    -- Can't go shopping
@@ -3261,8 +3260,8 @@ function RelationshipsScreen:createInteractionModal()
 	-- Actions scroll
 	self.actionsScroll = Instance.new("ScrollingFrame")
 	self.actionsScroll.Name = "ActionsScroll"
-	self.actionsScroll.Size = UDim2.new(1, -24, 1, -105)
-	self.actionsScroll.Position = UDim2.new(0, 12, 0, 95)
+	self.actionsScroll.Size = UDim2.new(1, -24, 1, -125)
+	self.actionsScroll.Position = UDim2.new(0, 12, 0, 115)
 	self.actionsScroll.BackgroundTransparency = 1
 	self.actionsScroll.ScrollBarThickness = 4
 	self.actionsScroll.ScrollBarImageColor3 = C.Gray400
@@ -3280,6 +3279,20 @@ function RelationshipsScreen:createInteractionModal()
 	actionsPad.PaddingBottom = UDim.new(0, 16)
 	actionsPad.PaddingTop    = UDim.new(0, 4)
 	actionsPad.Parent = self.actionsScroll
+
+	self.jailNotice = Instance.new("TextLabel")
+	self.jailNotice.Name = "JailNotice"
+	self.jailNotice.Size = UDim2.new(1, -32, 0, 18)
+	self.jailNotice.Position = UDim2.new(0, 16, 0, 92)
+	self.jailNotice.BackgroundTransparency = 1
+	self.jailNotice.Font = F.Body
+	self.jailNotice.TextSize = 12
+	self.jailNotice.TextColor3 = C.Gray600
+	self.jailNotice.TextXAlignment = Enum.TextXAlignment.Left
+	self.jailNotice.Text = "You cannot do anything else while in jail."
+	self.jailNotice.Visible = false
+	self.jailNotice.ZIndex = 98
+	self.jailNotice.Parent = card
 
 	self.currentInteractPerson = nil
 	self.currentInteractType   = nil
@@ -3355,6 +3368,11 @@ function RelationshipsScreen:showInteractionModal(person, relType, accentColor, 
 		emoji = "😠"
 	end
 	self.interactEmoji.Text = emoji
+
+	local inJail = isPlayerInJail(self.playerState)
+	if self.jailNotice then
+		self.jailNotice.Visible = inJail
+	end
 
 	-- Clear old actions
 	for _, child in ipairs(self.actionsScroll:GetChildren()) do
