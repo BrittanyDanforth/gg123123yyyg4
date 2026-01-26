@@ -38,9 +38,16 @@ local function isCollegeBasketball(state)
 	return state.Flags.college_basketball or state.Flags.college_basketball_player
 end
 
+local function isInCollege(state)
+	if not state.Flags then return false end
+	local flags = state.Flags
+	return flags.in_college or flags.college_student or flags.enrolled_college
+end
+
 -- Check if player is on college football team
 local function isCollegeFootball(state)
 	if not state.Flags then return false end
+	if not isInCollege(state) then return false end
 	return state.Flags.college_football or state.Flags.college_football_player
 end
 
