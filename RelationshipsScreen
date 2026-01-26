@@ -435,6 +435,7 @@ local ACTIONS_BLOCKED_IN_JAIL = {
 	go_shopping = true,    -- Can't go shopping
 	vacation = true,       -- Can't go on vacation
 	party = true,          -- Can't party from jail
+	kiss = true,           -- Can't kiss from jail
 	-- Family actions (some are allowed)
 	adopt = true,          -- Can't adopt kids from jail
 }
@@ -2213,64 +2214,66 @@ function RelationshipsScreen:populateRomance()
 	end
 
 	-- Meet someone card
-	local meetCard = Instance.new("Frame")
-	meetCard.Size = UDim2.new(1, 0, 0, 75)
-	meetCard.BackgroundColor3 = C.PinkPale
-	meetCard.LayoutOrder = 0
-	meetCard.ZIndex = 82
-	meetCard.Parent = self.contentScroll
-	UI.corner(meetCard, 16)
-	UI.stroke(meetCard, 1, 0.7, C.Pink)
+	if not isPlayerInJail(self.playerState) then
+		local meetCard = Instance.new("Frame")
+		meetCard.Size = UDim2.new(1, 0, 0, 75)
+		meetCard.BackgroundColor3 = C.PinkPale
+		meetCard.LayoutOrder = 0
+		meetCard.ZIndex = 82
+		meetCard.Parent = self.contentScroll
+		UI.corner(meetCard, 16)
+		UI.stroke(meetCard, 1, 0.7, C.Pink)
 
-	local meetIcon = Instance.new("TextLabel")
-	meetIcon.Size = UDim2.new(0, 50, 0, 50)
-	meetIcon.Position = UDim2.new(0, 14, 0.5, -25)
-	meetIcon.BackgroundTransparency = 1
-	meetIcon.Font = F.Body
-	meetIcon.TextSize = 32
-	meetIcon.TextColor3 = C.Pink
-	meetIcon.Text = "💕"
-	meetIcon.ZIndex = 83
-	meetIcon.Parent = meetCard
+		local meetIcon = Instance.new("TextLabel")
+		meetIcon.Size = UDim2.new(0, 50, 0, 50)
+		meetIcon.Position = UDim2.new(0, 14, 0.5, -25)
+		meetIcon.BackgroundTransparency = 1
+		meetIcon.Font = F.Body
+		meetIcon.TextSize = 32
+		meetIcon.TextColor3 = C.Pink
+		meetIcon.Text = "💕"
+		meetIcon.ZIndex = 83
+		meetIcon.Parent = meetCard
 
-	local meetTitle = Instance.new("TextLabel")
-	meetTitle.Size = UDim2.new(0.5, 0, 0, 26)
-	meetTitle.Position = UDim2.new(0, 74, 0.5, -13)
-	meetTitle.BackgroundTransparency = 1
-	meetTitle.Font = F.Title
-	meetTitle.TextSize = 16
-	meetTitle.TextColor3 = C.PinkDark
-	meetTitle.TextXAlignment = Enum.TextXAlignment.Left
-	meetTitle.Text = "Meet Someone New"
-	meetTitle.ZIndex = 83
-	meetTitle.Parent = meetCard
+		local meetTitle = Instance.new("TextLabel")
+		meetTitle.Size = UDim2.new(0.5, 0, 0, 26)
+		meetTitle.Position = UDim2.new(0, 74, 0.5, -13)
+		meetTitle.BackgroundTransparency = 1
+		meetTitle.Font = F.Title
+		meetTitle.TextSize = 16
+		meetTitle.TextColor3 = C.PinkDark
+		meetTitle.TextXAlignment = Enum.TextXAlignment.Left
+		meetTitle.Text = "Meet Someone New"
+		meetTitle.ZIndex = 83
+		meetTitle.Parent = meetCard
 
-	local meetBtn = Instance.new("TextButton")
-	meetBtn.Size = UDim2.new(0, 80, 0, 40)
-	meetBtn.AnchorPoint = Vector2.new(1, 0.5)
-	meetBtn.Position = UDim2.new(1, -14, 0.5, 0)
-	meetBtn.BackgroundColor3 = C.Pink
-	meetBtn.Font = F.Button
-	meetBtn.TextSize = 14
-	meetBtn.TextColor3 = C.White
-	meetBtn.Text = "Find"
-	meetBtn.AutoButtonColor = false
-	meetBtn.ZIndex = 83
-	meetBtn.Parent = meetCard
-	UI.corner(meetBtn, 12)
+		local meetBtn = Instance.new("TextButton")
+		meetBtn.Size = UDim2.new(0, 80, 0, 40)
+		meetBtn.AnchorPoint = Vector2.new(1, 0.5)
+		meetBtn.Position = UDim2.new(1, -14, 0.5, 0)
+		meetBtn.BackgroundColor3 = C.Pink
+		meetBtn.Font = F.Button
+		meetBtn.TextSize = 14
+		meetBtn.TextColor3 = C.White
+		meetBtn.Text = "Find"
+		meetBtn.AutoButtonColor = false
+		meetBtn.ZIndex = 83
+		meetBtn.Parent = meetCard
+		UI.corner(meetBtn, 12)
 
-	meetBtn.MouseEnter:Connect(function()
-		UI.tween(meetBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.PinkDark })
-	end)
-	meetBtn.MouseLeave:Connect(function()
-		UI.tween(meetBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.Pink })
-	end)
-	meetBtn.MouseButton1Click:Connect(function()
-		-- CRITICAL FIX: Pass explicit empty table {} to indicate "create new person"
-		-- Previously nil fell back to self.currentInteractPerson (the friend they clicked on!)
-		-- This caused "meet someone" to keep targeting the same friend instead of creating a new romantic interest
-		self:doInteraction("meet_someone", "romance", {})
-	end)
+		meetBtn.MouseEnter:Connect(function()
+			UI.tween(meetBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.PinkDark })
+		end)
+		meetBtn.MouseLeave:Connect(function()
+			UI.tween(meetBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.Pink })
+		end)
+		meetBtn.MouseButton1Click:Connect(function()
+			-- CRITICAL FIX: Pass explicit empty table {} to indicate "create new person"
+			-- Previously nil fell back to self.currentInteractPerson (the friend they clicked on!)
+			-- This caused "meet someone" to keep targeting the same friend instead of creating a new romantic interest
+			self:doInteraction("meet_someone", "romance", {})
+		end)
+	end
 
 	if #romances > 0 then
 		local section = Instance.new("Frame")
