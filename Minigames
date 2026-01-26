@@ -985,35 +985,35 @@ function Minigames:createDebateGame()
 		-- COLLEGE EXAMS
 		-- ════════════════════════════════════════════════════════════════════════════════
 		college = {
-			{ q = "College Basics: What is a syllabus?", answers = {
-				{ text = "A class plan and schedule", correct = true },
-				{ text = "A type of textbook", correct = false },
-				{ text = "A dorm rule sheet", correct = false },
-				{ text = "A sports schedule only", correct = false },
+			{ q = "School: What number comes after 9?", answers = {
+				{ text = "10", correct = true },
+				{ text = "11", correct = false },
+				{ text = "8", correct = false },
+				{ text = "12", correct = false },
 			}},
-			{ q = "College Basics: Office hours are for:", answers = {
-				{ text = "Getting help from your professor", correct = true },
-				{ text = "Taking naps", correct = false },
-				{ text = "Skipping class", correct = false },
-				{ text = "Free snacks only", correct = false },
+			{ q = "School: Which one is a color?", answers = {
+				{ text = "Blue", correct = true },
+				{ text = "Chair", correct = false },
+				{ text = "Run", correct = false },
+				{ text = "Apple", correct = false },
 			}},
-			{ q = "College Basics: GPA stands for:", answers = {
-				{ text = "Grade Point Average", correct = true },
-				{ text = "General Paper Assignment", correct = false },
-				{ text = "Group Project Award", correct = false },
-				{ text = "Grade Performance Amount", correct = false },
+			{ q = "School: What is 3 + 4?", answers = {
+				{ text = "7", correct = true },
+				{ text = "6", correct = false },
+				{ text = "8", correct = false },
+				{ text = "9", correct = false },
 			}},
-			{ q = "Study Skills: A bibliography lists:", answers = {
-				{ text = "Sources you used", correct = true },
-				{ text = "Your hobbies", correct = false },
-				{ text = "Your grades", correct = false },
-				{ text = "Your schedule", correct = false },
+			{ q = "School: Which one is a fruit?", answers = {
+				{ text = "Apple", correct = true },
+				{ text = "Car", correct = false },
+				{ text = "Table", correct = false },
+				{ text = "Shoe", correct = false },
 			}},
-			{ q = "Study Skills: The best way to remember information is to:", answers = {
-				{ text = "Review it regularly", correct = true },
-				{ text = "Cram once and forget", correct = false },
-				{ text = "Never take notes", correct = false },
-				{ text = "Skip assignments", correct = false },
+			{ q = "School: How many days are in a week?", answers = {
+				{ text = "7", correct = true },
+				{ text = "5", correct = false },
+				{ text = "6", correct = false },
+				{ text = "8", correct = false },
 			}},
 		},
 		
