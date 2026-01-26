@@ -387,6 +387,9 @@ local function isAliveFromRel(rel)
 	if type(rel) ~= "table" then
 		return true
 	end
+	if rel.deceased or rel.dead or rel.isDead then
+		return false
+	end
 	if rel.alive ~= nil then
 		return rel.alive ~= false
 	end

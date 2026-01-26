@@ -26200,12 +26200,14 @@ local InteractionEffects = {
 						state:ModifyStat("Happiness", -20)
 					end
 					
-					-- CRITICAL FIX #ELIMINATE-3: Remove the relationship AND set deceased flag!
+					-- CRITICAL FIX #ELIMINATE-3: Remove the relationship AND set deceased flags!
 					if relationship then
 						relationship.alive = false
 						relationship.deceased = true  -- CRITICAL: Client checks this too!
+						relationship.dead = true
+						relationship.isDead = true
 						relationship.causeOfDeath = method.name
-						relationship.relationship = -100
+						relationship.relationship = 0
 					end
 					
 					local successMessages = {
@@ -27981,12 +27983,14 @@ local InteractionEffects = {
 						state:ModifyStat("Health", 5) -- Less stress?
 					end
 					
-					-- CRITICAL FIX #ELIMINATE-5: Set BOTH alive=false AND deceased=true!
+					-- CRITICAL FIX #ELIMINATE-5: Set death flags consistently!
 					if relationship then
 						relationship.alive = false
 						relationship.deceased = true  -- CRITICAL: Client checks this too!
+						relationship.dead = true
+						relationship.isDead = true
 						relationship.causeOfDeath = method.name
-						relationship.relationship = -100
+						relationship.relationship = 0
 					end
 					
 					local successMessages = {
