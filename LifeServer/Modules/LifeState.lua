@@ -3538,6 +3538,10 @@ end
 
 function LifeState:CreatePartner(partnerData)
 	self.Relationships = self.Relationships or {}
+
+	if self:IsInPrison() then
+		return nil, "Cannot date while in prison"
+	end
 	
 	-- Validate partner data
 	local partner = {

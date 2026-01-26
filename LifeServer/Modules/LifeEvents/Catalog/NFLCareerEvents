@@ -22,6 +22,12 @@ local RANDOM = Random.new()
 -- HELPER FUNCTIONS
 -- ═══════════════════════════════════════════════════════════════════════════════
 
+local function isInCollege(state)
+	if not state or not state.Flags then return false end
+	local flags = state.Flags
+	return flags.in_college or flags.college_student or flags.enrolled_college
+end
+
 -- CRITICAL FIX #NFL-1: Check if player made incompatible life choices
 -- If player explicitly chose academic/tech/creative path, block sports discovery
 local function hasIncompatibleLifeChoices(state)
@@ -722,7 +728,7 @@ NFLCareerEvents.events = {
 		},
 		eligibility = function(state)
 			if hasIncompatibleLifeChoices(state) then return false end
-			return state.Flags and state.Flags.college_football
+			return state.Flags and state.Flags.college_football and isInCollege(state)
 		end,
 		
 		choices = {
