@@ -7022,6 +7022,7 @@ local JobCatalogList = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "extra", name = "Extra", company = "Casting Agency", emoji = "👥", salary = 1250, minAge = 6, requirement = nil, category = "entertainment",
 		difficulty = 1, grantsFlags = { "actor", "background_work" }, isFameCareer = true,
+		removed = true, removedMessage = "This role is no longer available.",
 		description = "Stand in the background of scenes" },
 	{ id = "background_actor", name = "Background Actor", company = "Film Studios", emoji = "🎭", salary = 5000, minAge = 12, requirement = nil, category = "entertainment",
 		difficulty = 2, requiresFlags = { "actor" }, grantsFlags = { "featured_extra", "set_experience" }, isFameCareer = true,
@@ -22355,6 +22356,10 @@ function LifeBackend:getJobEligibility(player)
 	state.Stats = state.Stats or {}
 	
 	for jobId, job in pairs(JobCatalog) do
+		if job.removed then
+			goto continue
+		end
+
 		local info = {
 			eligible = true,
 			reasons = {},
@@ -22668,6 +22673,7 @@ function LifeBackend:getJobEligibility(player)
 			promotionOnly = PromotionOnlyJobs[jobId] == true,
 			requiresGamepass = job.requiresCelebrityGamepass and "celebrity" or job.requiresGamepass,
 		})
+		::continue::
 	end
 	
 	return {
