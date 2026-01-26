@@ -22346,10 +22346,11 @@ end
 function LifeBackend:getJobEligibility(player)
 	local state = self:getState(player)
 	if not state then
-		return {}
+		return { success = false, eligibility = {}, jobs = {} }
 	end
 	
 	local eligibility = {}
+	local jobSummaries = {}
 	state.Flags = state.Flags or {}
 	state.Stats = state.Stats or {}
 	
@@ -22652,9 +22653,28 @@ function LifeBackend:getJobEligibility(player)
 		end
 		
 		eligibility[jobId] = info
+
+		table.insert(jobSummaries, {
+			id = job.id,
+			name = job.name,
+			company = job.company,
+			emoji = job.emoji or "💼",
+			salary = job.salary or 0,
+			minAge = job.minAge or 0,
+			requirement = job.requirement,
+			category = job.category,
+			difficulty = job.difficulty or 1,
+			minStats = job.minStats,
+			promotionOnly = PromotionOnlyJobs[jobId] == true,
+			requiresGamepass = job.requiresCelebrityGamepass and "celebrity" or job.requiresGamepass,
+		})
 	end
 	
-	return eligibility
+	return {
+		success = true,
+		eligibility = eligibility,
+		jobs = jobSummaries,
+	}
 end
 
 -- ============================================================================

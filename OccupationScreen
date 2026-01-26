@@ -2134,6 +2134,7 @@ function OccupationScreen:fetchJobEligibility()
 	if not GetJobEligibility then
 		log("GetJobEligibility remote not available")
 		self.jobEligibility = {}
+		self.jobCatalog = nil
 		return nil
 	end
 
@@ -2142,12 +2143,45 @@ function OccupationScreen:fetchJobEligibility()
 	end)
 
 	if success and result then
-		self.jobEligibility = result
-		log("Fetched job eligibility for", self:tableSize(result), "jobs")
+		if result.eligibility then
+			self.jobEligibility = result.eligibility
+			self.jobCatalog = result.jobs
+		else
+			self.jobEligibility = result
+			self.jobCatalog = nil
+		end
+		log("Fetched job eligibility for", self:tableSize(self.jobEligibility), "jobs")
 		return result
 	end
 	self.jobEligibility = {}
+	self.jobCatalog = nil
 	return nil
+end
+
+function OccupationScreen:getJobCatalog()
+	if self.jobCatalog and #self.jobCatalog > 0 then
+		return self.jobCatalog
+	end
+	return Jobs
+end
+
+function OccupationScreen:findJobById(jobId)
+	if not jobId then
+		return nil
+	end
+	for _, job in ipairs(self:getJobCatalog()) do
+		if job.id == jobId then
+			return job
+		end
+	end
+	return nil
+end
+
+function OccupationScreen:isPromotionOnlyJob(jobId)
+	if self.jobEligibility and self.jobEligibility[jobId] and self.jobEligibility[jobId].promotionOnly then
+		return true
+	end
+	return IsPromotionJob[jobId] == true
 end
 
 -- Helper to count table size
@@ -3015,15 +3049,11 @@ function OccupationScreen:updateInfoBar()
 	self.moneyChip.text.Text = UI.formatMoney(money)
 
 	if job then
-		-- Find job name - first check local Jobs list, then server data
+		-- Find job name - first check server-provided catalog, then fallback to server job data
 		local jobName = nil
-
-		-- Check local Jobs list
-		for _, j in ipairs(Jobs) do
-			if j.id == job then
-				jobName = j.name
-				break
-			end
+		local catalogJob = self:findJobById(job)
+		if catalogJob then
+			jobName = catalogJob.name
 		end
 
 		-- If not found in local list, use server's job title (story-acquired jobs)
@@ -3483,25 +3513,23 @@ function OccupationScreen:populateJobs()
 		local serverJob = self:getCurrentJobData()
 		local serverSalary = serverJob and serverJob.salary or 0
 		
-		-- Find current job data - try local Jobs list by ID for display info (emoji, etc.)
-		local jobData = nil
-		for _, j in ipairs(Jobs) do
-			if j.id == currentJob then
-				-- CRITICAL: Clone the job data and use SERVER'S salary, not catalog base salary
-				jobData = {
-					id = j.id,
-					name = serverJob and serverJob.title or j.name, -- Server may have custom title
-					company = serverJob and serverJob.company or j.company,
-					emoji = j.emoji,
-					salary = serverSalary > 0 and serverSalary or j.salary, -- ALWAYS prefer server salary!
-					minAge = j.minAge,
-					requirement = j.requirement,
-					category = j.category,
-				}
-				log("Found job in local Jobs list:", jobData.name, "Server Salary:", serverSalary, "Catalog Salary:", j.salary, "Using:", jobData.salary)
-				break
-			end
-		end
+	-- Find current job data - try local Jobs list by ID for display info (emoji, etc.)
+	local jobData = nil
+	local catalogJob = self:findJobById(currentJob)
+	if catalogJob then
+		-- CRITICAL: Clone the job data and use SERVER'S salary, not catalog base salary
+		jobData = {
+			id = catalogJob.id,
+			name = serverJob and serverJob.title or catalogJob.name, -- Server may have custom title
+			company = serverJob and serverJob.company or catalogJob.company,
+			emoji = catalogJob.emoji,
+			salary = serverSalary > 0 and serverSalary or catalogJob.salary, -- ALWAYS prefer server salary!
+			minAge = catalogJob.minAge,
+			requirement = catalogJob.requirement,
+			category = catalogJob.category,
+		}
+		log("Found job in catalog:", jobData.name, "Server Salary:", serverSalary, "Catalog Salary:", catalogJob.salary, "Using:", jobData.salary)
+	end
 
 		-- If not found in local list, use server's job data directly
 		if not jobData then
@@ -3708,10 +3736,10 @@ function OccupationScreen:populateJobs()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local lockedJobs = {}  -- Jobs that need gamepass
 	
-	for _, job in ipairs(Jobs) do
+	for _, job in ipairs(self:getJobCatalog()) do
 		if job.id ~= currentJob then
 			-- Skip promotion-only jobs
-			if isEntryLevelJob(job.id) then
+			if not self:isPromotionOnlyJob(job.id) then
 				local showJob = (selectedCategory == "all") or (job.category == selectedCategory)
 				local isLocked = false
 				local lockReason = nil
@@ -3740,7 +3768,8 @@ function OccupationScreen:populateJobs()
 				end
 				
 				-- HIDE jobs player is too young for
-				if showJob and job.minAge and age < job.minAge then
+				local jobMinAge = job.minAge or 0
+				if showJob and age < jobMinAge then
 					showJob = false
 				end
 				
@@ -3853,12 +3882,8 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 	-- Find next job name for display
 	local nextJobName = nil
 	if nextJobId then
-		for _, j in ipairs(Jobs) do
-			if j.id == nextJobId then
-				nextJobName = j.name
-				break
-			end
-		end
+		local nextJob = self:findJobById(nextJobId)
+		nextJobName = nextJob and nextJob.name or nil
 	end
 
 	-- ═══════════════════════════════════════════════════════════
@@ -3911,7 +3936,7 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 	iconLabel.BackgroundTransparency = 1
 	iconLabel.Font = F.Body
 	iconLabel.TextSize = IS_TINY_PHONE and 20 or (IS_SMALL_PHONE and 26 or 32)
-	iconLabel.Text = job.emoji
+	iconLabel.Text = job.emoji or "💼"
 	iconLabel.ZIndex = 85
 	iconLabel.Parent = iconFrame
 
@@ -5672,7 +5697,8 @@ function OccupationScreen:createLockedJobCard(parent, job, order, lockReason)
 end
 
 function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
-	local meetsAge = age >= job.minAge
+	local minAge = job.minAge or 0
+	local meetsAge = age >= minAge
 	local meetsEdu = true
 	local eduNeeded = nil
 	local inJail = self:isInJail()
@@ -5868,7 +5894,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	iconLabel.BackgroundTransparency = 1
 	iconLabel.Font = F.Body
 	iconLabel.TextSize = EMOJI_SIZE
-	iconLabel.Text = job.emoji
+	iconLabel.Text = job.emoji or "💼"
 	iconLabel.TextTransparency = canApply and 0 or 0.3
 	iconLabel.ZIndex = 86
 	iconLabel.Parent = iconFrame
@@ -5911,7 +5937,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	-- Requirements - CRITICAL FIX #350: Show experience requirements prominently
 	local reqText = ""
 	if not meetsAge then
-		reqText = "Age " .. job.minAge .. "+"
+		reqText = "Age " .. minAge .. "+"
 	elseif not meetsEdu then
 		reqText = "Need " .. eduNeeded
 	elseif not meetsExperience and experienceNeeded then
@@ -5922,7 +5948,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 		end
 		reqText = "🔒 " .. shortExp
 	else
-		reqText = "Age " .. job.minAge .. "+"
+		reqText = "Age " .. minAge .. "+"
 	end
 	
 	-- CRITICAL FIX: Use actual job.difficulty from catalog, fallback to estimation only if missing
@@ -6044,7 +6070,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 			btnText = "Jailed"
 			btnEmoji = "⛓️"
 		elseif not meetsAge then
-			btnText = "Age " .. job.minAge
+			btnText = "Age " .. minAge
 			btnEmoji = "🔒"
 		else
 			btnText = "Locked"
@@ -7615,12 +7641,7 @@ function OccupationScreen:applyForJob(jobId)
 	
 	-- Find job data from our Jobs table
 	local jobData = nil
-	for _, job in ipairs(Jobs) do
-		if job.id == jobId then
-			jobData = job
-			break
-		end
-	end
+	jobData = self:findJobById(jobId)
 	
 	if not jobData then
 		log("Job not found in catalog, creating basic job data")
