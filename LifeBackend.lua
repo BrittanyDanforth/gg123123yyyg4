@@ -39,7 +39,7 @@ local function initLeaderboards()
 			warn("[LifeBackend] Failed to init richest leaderboard:", store1)
 		end
 	end
-	
+
 	if not oldestLeaderboard then
 		local success2, store2 = pcall(function()
 			return DataStoreService:GetOrderedDataStore(LEADERBOARD_OLDEST)
@@ -51,7 +51,7 @@ local function initLeaderboards()
 			warn("[LifeBackend] Failed to init oldest leaderboard:", store2)
 		end
 	end
-	
+
 	return richestLeaderboard, oldestLeaderboard
 end
 
@@ -62,13 +62,13 @@ local function updateGlobalLeaderboards(player, lifeName, age, netWorth)
 		warn("[LifeBackend] ❌ Leaderboard stores not initialized!")
 		return 
 	end
-	
+
 	-- Create unique key: UserId_timestamp to allow multiple entries per player
 	local timestamp = os.time()
 	local entryKey = tostring(player.UserId) .. "_" .. tostring(timestamp)
-	
+
 	print("[LifeBackend] 📊 Updating leaderboards for", player.Name, "- Age:", age, "Money:", netWorth)
-	
+
 	-- Update richest leaderboard (lowered threshold to $100 so more people appear)
 	if netWorth >= 100 then
 		local success1, err1 = pcall(function()
@@ -82,7 +82,7 @@ local function updateGlobalLeaderboards(player, lifeName, age, netWorth)
 	else
 		print("[LifeBackend] ⏭️ Skipped richest (net worth < $100):", netWorth)
 	end
-	
+
 	-- Update oldest leaderboard (lowered threshold to age 5 so more people appear)
 	if age >= 5 then
 		local success2, err2 = pcall(function()
@@ -103,23 +103,23 @@ end
 local function fetchGlobalLeaderboard(leaderboardType, limit)
 	local richest, oldest = initLeaderboards()
 	limit = limit or 50  -- CRITICAL FIX: TOP 50 by default!
-	
+
 	local store = leaderboardType == "richest" and richest or oldest
 	if not store then 
 		warn("[LifeBackend] ❌ Leaderboard store not found for type:", leaderboardType)
 		return {} 
 	end
-	
+
 	local results = {}
 	local success, pages = pcall(function()
 		return store:GetSortedAsync(false, limit) -- false = descending order
 	end)
-	
+
 	if success and pages then
 		local dataSuccess, data = pcall(function()
 			return pages:GetCurrentPage()
 		end)
-		
+
 		if dataSuccess and data then
 			print("[LifeBackend] 📊 Fetched", #data, "entries for", leaderboardType, "leaderboard")
 			for rank, entry in ipairs(data) do
@@ -127,7 +127,7 @@ local function fetchGlobalLeaderboard(leaderboardType, limit)
 				local keyParts = string.split(entry.key, "_")
 				local userId = tonumber(keyParts[1])
 				local playerName = "Player"
-				
+
 				-- Try to get player name
 				if userId then
 					local nameSuccess, name = pcall(function()
@@ -137,7 +137,7 @@ local function fetchGlobalLeaderboard(leaderboardType, limit)
 						playerName = name
 					end
 				end
-				
+
 				table.insert(results, {
 					rank = rank,
 					playerName = playerName,
@@ -151,7 +151,7 @@ local function fetchGlobalLeaderboard(leaderboardType, limit)
 	else
 		warn("[LifeBackend] ❌ Failed to fetch leaderboard:", leaderboardType, pages)
 	end
-	
+
 	print("[LifeBackend] 📤 Returning", #results, "leaderboard entries for", leaderboardType)
 	return results
 end
@@ -298,12 +298,12 @@ local function serializeState(state)
 	if state.UnlockedAwards then
 		serialized.UnlockedAwards = state.UnlockedAwards
 	end
-	
+
 	-- Also save PastLives for the leaderboard/history
 	if state.PastLives then
 		serialized.PastLives = state.PastLives
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Save PetData to persist pet names and ages!
 	-- User bug: Pets losing their names/ages on rejoin
@@ -311,12 +311,12 @@ local function serializeState(state)
 	if state.PetData then
 		serialized.PetData = state.PetData
 	end
-	
+
 	-- CRITICAL FIX: Save HousingState to persist housing information!
 	if state.HousingState then
 		serialized.HousingState = state.HousingState
 	end
-	
+
 	-- CRITICAL FIX: Save EducationData for education tracking!
 	if state.EducationData then
 		serialized.EducationData = state.EducationData
@@ -372,12 +372,12 @@ local AWARD_DEFINITIONS = {
 	{ id = "nba_mvp", check = function(state) return state and state.Flags and state.Flags.nba_mvp end },
 	{ id = "nfl_mvp", check = function(state) return state and state.Flags and state.Flags.nfl_mvp end },
 	{ id = "heisman", check = function(state) return state and state.Flags and state.Flags.heisman_winner end },
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- NEW ACHIEVEMENTS: Military/War, Double Life, Royalty
 	-- User request: "add more achievements for like stuff did like double live stuff and military"
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- Military achievements
 	{ id = "fought_in_war", check = function(state) 
 		if not state or not state.Flags then return false end
@@ -394,7 +394,7 @@ local AWARD_DEFINITIONS = {
 		return state.Flags.commissioned or state.Flags.military_officer or state.Flags.officer_candidate
 	end },
 	{ id = "military_retired", check = function(state) return state and state.Flags and state.Flags.military_retired end },
-	
+
 	-- Double Life achievements
 	{ id = "double_life", check = function(state) return state and state.Flags and state.Flags.has_secret_identity end },
 	{ id = "secret_agent", check = function(state) 
@@ -407,7 +407,7 @@ local AWARD_DEFINITIONS = {
 		if not state or not state.Flags then return false end
 		return state.Flags.has_secret_identity and (state.Flags.missions_completed or 0) >= 10
 	end },
-	
+
 	-- Royalty-specific achievements
 	{ id = "coronated", check = function(state) return state and state.Flags and state.Flags.coronation_complete end },
 	{ id = "royal_scandal", check = function(state) 
@@ -422,7 +422,7 @@ local AWARD_DEFINITIONS = {
 		if not state or not state.Flags then return false end
 		return (state.Flags.is_royalty or state.Flags.born_royal) and state.Flags.military_service
 	end },
-	
+
 	-- Crime achievements
 	{ id = "killer", check = function(state) return state and state.Flags and (state.Flags.murderer or state.Flags.killed_someone) end },
 	{ id = "prison_survivor", check = function(state) return state and state.Flags and state.Flags.did_prison_time end },
@@ -433,12 +433,12 @@ local AWARD_DEFINITIONS = {
 -- Function to check and unlock awards for a player
 local function checkAndUnlockAwards(state)
 	if not state then return end
-	
+
 	-- Initialize UnlockedAwards if not exists
 	state.UnlockedAwards = state.UnlockedAwards or {}
-	
+
 	local newlyUnlocked = {}
-	
+
 	for _, award in ipairs(AWARD_DEFINITIONS) do
 		-- Check if already unlocked
 		if not state.UnlockedAwards[award.id] then
@@ -446,7 +446,7 @@ local function checkAndUnlockAwards(state)
 			local success, result = pcall(function()
 				return award.check(state)
 			end)
-			
+
 			if success and result then
 				-- Unlock the award!
 				state.UnlockedAwards[award.id] = {
@@ -458,7 +458,7 @@ local function checkAndUnlockAwards(state)
 			end
 		end
 	end
-	
+
 	return newlyUnlocked
 end
 
@@ -475,7 +475,7 @@ function LifeBackend:savePlayerData(player)
 		warn("[LifeBackend] Cannot save - no state for player:", player.Name)
 		return false
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL: Run canonical validator before saving
 	-- This ensures we never save ghost states, zombie flags, or invalid data
@@ -505,13 +505,13 @@ function LifeBackend:savePlayerData(player)
 			if not oldData then
 				return serialized
 			end
-			
+
 			-- Compare ages and timestamps
 			local oldAge = oldData.Age or 0
 			local newAge = serialized.Age or 0
 			local oldTime = oldData._savedAt or 0
 			local newTime = serialized._savedAt or os.time()
-			
+
 			-- If same age, use timestamp to decide
 			if newAge == oldAge then
 				if newTime >= oldTime then
@@ -521,18 +521,18 @@ function LifeBackend:savePlayerData(player)
 					return nil
 				end
 			end
-			
+
 			-- If new age is higher, always save
 			if newAge > oldAge then
 				return serialized
 			end
-			
+
 			-- If new age is lower but it's a new life (age 0), always save
 			if newAge == 0 and oldAge > 0 then
 				-- Player started a new life, save it
 				return serialized
 			end
-			
+
 			-- Otherwise, silently skip (avoid warn spam)
 			return nil
 		end)
@@ -647,7 +647,7 @@ function LifeBackend:promptGamepassPurchase(player, gamepassKey, forceBypassCool
 		warn(string.format("[LifeBackend] Failed to prompt %s purchase: %s", tostring(gamepassKey), tostring(promptSuccess)))
 		return false, "error"
 	end
-	
+
 	return promptSuccess, reason, extra
 end
 
@@ -660,9 +660,9 @@ function LifeBackend:showTimeMachineOffer(player, context)
 	if not player or not self.remotes or not self.remotes.ShowResult then
 		return
 	end
-	
+
 	local emoji, title, body
-	
+
 	if context == "jail" then
 		emoji = "⏰"
 		title = "Time Machine Can Help!"
@@ -676,7 +676,7 @@ function LifeBackend:showTimeMachineOffer(player, context)
 		title = "Time Machine"
 		body = "⏰ Go back in time and change your past!\n\n✨ Undo mistakes!\n✨ Try different life paths!\n✨ Unlimited rewinds!\n\n🎮 Get the Time Machine gamepass!"
 	end
-	
+
 	-- Show the popup
 	self.remotes.ShowResult:FireClient(player, {
 		emoji = emoji,
@@ -694,7 +694,7 @@ end
 function LifeBackend:clearConflictingPremiumStates(state, newPath)
 	if not state then return end
 	state.Flags = state.Flags or {}
-	
+
 	if newPath == "royalty" then
 		-- Clear mafia state
 		state.Flags.in_mob = nil
@@ -765,10 +765,10 @@ function LifeBackend:clearConflictingPremiumStates(state, newPath)
 			state.RoyalState = nil
 		end
 	end
-	
+
 	-- Update primary_wish_type to ensure consistency
 	state.Flags.primary_wish_type = newPath
-	
+
 	print("[LifeBackend] Cleared conflicting premium states, new path:", newPath)
 end
 
@@ -799,37 +799,37 @@ local CAREER_FLAG_ALIASES = {
 	["nursing_experience"] = { "nurse_experience", "rn_experience", "clinical_nursing" },
 	["rn_license"] = { "nursing_license", "registered_nurse", "nurse_license" },
 	["surgeon"] = { "surgical_license", "practicing_surgeon" },
-	
+
 	-- Law career
 	["bar_license"] = { "passed_bar", "bar_certified", "bar_exam_passed", "licensed_attorney" },
 	["practicing_attorney"] = { "licensed_lawyer", "practicing_lawyer", "active_attorney" },
 	["experienced_attorney"] = { "senior_attorney", "experienced_lawyer", "veteran_attorney" },
 	["courtroom_experience"] = { "trial_experience", "litigation_practice", "court_experience" },
-	
+
 	-- Tech career
 	["coder"] = { "programmer", "coding_skills", "knows_coding", "can_code", "passionate_coder", "loves_coding" },
 	["developer_experience"] = { "dev_experience", "programming_experience", "software_experience" },
 	["senior_dev"] = { "senior_developer", "lead_developer", "staff_engineer" },
 	["tech_experience"] = { "it_experience", "computer_experience", "tech_background" },
-	
+
 	-- Finance career
 	["cpa_certified"] = { "cpa_license", "certified_accountant", "cpa" },
 	["investment_banking"] = { "ib_experience", "wall_street_experience", "banking_experience" },
 	["senior_banker"] = { "senior_investment_banker", "ib_director", "managing_director" },
-	
+
 	-- Office/Management
 	["management_experience"] = { "manager_experience", "managed_team", "leadership_experience" },
 	["c_level"] = { "c_suite", "executive_level", "chief_level" },
 	["executive_leadership"] = { "exec_leadership", "senior_leadership", "top_management" },
-	
+
 	-- Entertainment
 	["professional_actor"] = { "pro_actor", "working_actor", "employed_actor" },
 	["signed_artist"] = { "record_deal", "label_signed", "under_contract" },
-	
+
 	-- General
 	["office_experience"] = { "corporate_experience", "business_experience", "white_collar_experience" },
 	["supervisor_experience"] = { "supervisory_experience", "lead_experience", "team_lead" },
-	
+
 	-- Criminal Career Flags (CRITICAL FIX: Support criminal career path)
 	["criminal_record"] = { "has_criminal_record", "criminal", "criminal_history" },
 	["crime_experience"] = { "criminal_experience", "crime_history", "street_experience" },
@@ -910,7 +910,7 @@ local CAREER_PROGRESSION_RULES = {
 		minAge = 35,
 		description = "Management experience opens executive path"
 	},
-	
+
 	-- Criminal Career Progression (CRITICAL FIX: Support criminal career path)
 	{
 		check = { "criminal_record", "crime_experience" },
@@ -942,15 +942,15 @@ local function grantCareerFlag(state, flagName, source)
 		warn("[CAREER FLAG] ❌ ERROR: Cannot grant flag - state is nil! Flag:", flagName)
 		return false
 	end
-	
+
 	state.Flags = state.Flags or {}
-	
+
 	-- Get canonical flag name (if this is an alias)
 	local canonicalName = FLAG_ALIAS_REVERSE[flagName] or flagName
-	
+
 	-- Set the canonical flag
 	state.Flags[canonicalName] = true
-	
+
 	-- Also set all aliases for maximum compatibility
 	local aliases = CAREER_FLAG_ALIASES[canonicalName]
 	if aliases then
@@ -958,22 +958,22 @@ local function grantCareerFlag(state, flagName, source)
 			state.Flags[alias] = true
 		end
 	end
-	
+
 	-- If this was an alias, also set the original requested name
 	if flagName ~= canonicalName then
 		state.Flags[flagName] = true
 	end
-	
+
 	-- CRITICAL FIX #8: Debug logging
 	print(string.format("[CAREER FLAG] ✅ Granted: %s (canonical: %s) | Source: %s", 
 		flagName, canonicalName, source or "unknown"))
-	
+
 	-- Assertion to catch failures
 	if not state.Flags[canonicalName] then
 		warn("[CAREER FLAG] ❌ CRITICAL: Flag failed to set!", flagName)
 		return false
 	end
-	
+
 	return true
 end
 
@@ -983,14 +983,14 @@ end
 -- ═══════════════════════════════════════════════════════════════════════════════
 local function hasCareerFlag(state, flagName)
 	if not state or not state.Flags then return false end
-	
+
 	-- Check the exact flag name
 	if state.Flags[flagName] then return true end
-	
+
 	-- Get canonical name and check it
 	local canonicalName = FLAG_ALIAS_REVERSE[flagName] or flagName
 	if state.Flags[canonicalName] then return true end
-	
+
 	-- Check all aliases
 	local aliases = CAREER_FLAG_ALIASES[canonicalName]
 	if aliases then
@@ -998,7 +998,7 @@ local function hasCareerFlag(state, flagName)
 			if state.Flags[alias] then return true end
 		end
 	end
-	
+
 	-- Also check if the flagName itself is a canonical name with aliases
 	aliases = CAREER_FLAG_ALIASES[flagName]
 	if aliases then
@@ -1006,7 +1006,7 @@ local function hasCareerFlag(state, flagName)
 			if state.Flags[alias] then return true end
 		end
 	end
-	
+
 	return false
 end
 
@@ -1018,11 +1018,11 @@ end
 local function repairCareerFlags(state, source)
 	if not state then return 0 end
 	state.Flags = state.Flags or {}
-	
+
 	local age = state.Age or 0
 	local repairCount = 0
 	local repairLog = {}
-	
+
 	-- Apply progression rules
 	for _, rule in ipairs(CAREER_PROGRESSION_RULES) do
 		-- Check if player meets age requirement
@@ -1035,7 +1035,7 @@ local function repairCareerFlags(state, source)
 					break
 				end
 			end
-			
+
 			-- If all prereqs met, grant the missing flags
 			if hasAllPrereqs then
 				for _, grantFlag in ipairs(rule.grants) do
@@ -1048,13 +1048,13 @@ local function repairCareerFlags(state, source)
 			end
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #10: HARD FALLBACK - Education-based auto-grants
 	-- If player has medical degree and proper age, ensure they can progress
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local education = state.Education or (state.EducationData and state.EducationData.Level)
-	
+
 	-- Medical degree holders should be able to progress
 	if education == "medical" then
 		if age >= 26 and not hasCareerFlag(state, "doctor_training") then
@@ -1078,7 +1078,7 @@ local function repairCareerFlags(state, source)
 			end
 		end
 	end
-	
+
 	-- Law degree holders should be able to progress
 	if education == "law" then
 		if age >= 26 and not hasCareerFlag(state, "bar_license") then
@@ -1086,13 +1086,13 @@ local function repairCareerFlags(state, source)
 			repairCount = repairCount + 1
 		end
 	end
-	
+
 	-- Log repairs
 	if repairCount > 0 then
 		print(string.format("[CAREER REPAIR] 🔧 Fixed %d missing flags for %s (age %d): %s | Source: %s",
 			repairCount, state.Name or "player", age, table.concat(repairLog, ", "), source or "unknown"))
 	end
-	
+
 	return repairCount
 end
 
@@ -1105,21 +1105,21 @@ local function verifyCareerRequirements(state, job)
 	if not state or not job then
 		return false, {}, "Invalid state or job"
 	end
-	
+
 	local missingFlags = {}
 	local hasFlags = {}
 	local debugLines = {}
-	
+
 	table.insert(debugLines, string.format("[CAREER CHECK] Job: %s (difficulty: %d)", 
 		job.name or job.id or "unknown", job.difficulty or 1))
-	
+
 	-- Check requiresFlags
 	if job.requiresFlags then
 		local useAndLogic = (job.difficulty or 1) >= 6
 		table.insert(debugLines, string.format("  Logic: %s | Required flags: %s", 
 			useAndLogic and "AND (need ALL)" or "OR (need ANY)", 
 			table.concat(job.requiresFlags, ", ")))
-		
+
 		for _, flagName in ipairs(job.requiresFlags) do
 			if hasCareerFlag(state, flagName) then
 				table.insert(hasFlags, flagName)
@@ -1127,10 +1127,10 @@ local function verifyCareerRequirements(state, job)
 				table.insert(missingFlags, flagName)
 			end
 		end
-		
+
 		table.insert(debugLines, string.format("  Has: %s", #hasFlags > 0 and table.concat(hasFlags, ", ") or "(none)"))
 		table.insert(debugLines, string.format("  Missing: %s", #missingFlags > 0 and table.concat(missingFlags, ", ") or "(none)"))
-		
+
 		-- Check pass/fail
 		local passed
 		if useAndLogic then
@@ -1138,19 +1138,19 @@ local function verifyCareerRequirements(state, job)
 		else
 			passed = #hasFlags > 0  -- Need ANY flag
 		end
-		
+
 		if not passed then
 			table.insert(debugLines, "  Result: ❌ FAILED - missing required experience")
 		else
 			table.insert(debugLines, "  Result: ✅ PASSED")
 		end
-		
+
 		-- Log the check
 		print(table.concat(debugLines, "\n"))
-		
+
 		return passed, missingFlags, table.concat(debugLines, "\n")
 	end
-	
+
 	-- No flag requirements
 	table.insert(debugLines, "  No flag requirements")
 	print(table.concat(debugLines, "\n"))
@@ -1166,16 +1166,16 @@ local function atomicJobTransition(state, newJob, source)
 		warn("[ATOMIC TRANSITION] ❌ Failed: invalid state or job")
 		return false
 	end
-	
+
 	print(string.format("[ATOMIC TRANSITION] 🔄 Starting: %s → %s | Source: %s",
 		state.CurrentJob and state.CurrentJob.name or "(none)",
 		newJob.name or newJob.id or "unknown",
 		source or "unknown"))
-	
+
 	state.Flags = state.Flags or {}
 	state.CareerInfo = state.CareerInfo or {}
 	state.Career = state.Career or {}
-	
+
 	-- Step 1: Save old job to history (if exists)
 	if state.CurrentJob then
 		state.CareerInfo.careerHistory = state.CareerInfo.careerHistory or {}
@@ -1191,7 +1191,7 @@ local function atomicJobTransition(state, newJob, source)
 		})
 		state.CareerInfo.totalYearsWorked = (state.CareerInfo.totalYearsWorked or 0) + (state.CareerInfo.yearsAtJob or 0)
 	end
-	
+
 	-- Step 2: Set new job (atomically)
 	state.CurrentJob = {
 		id = newJob.id,
@@ -1201,7 +1201,7 @@ local function atomicJobTransition(state, newJob, source)
 		category = newJob.category or "other",
 		difficulty = newJob.difficulty or 1,
 	}
-	
+
 	-- Step 3: Reset job-specific stats
 	state.CareerInfo.performance = 60
 	state.CareerInfo.promotionProgress = 0
@@ -1209,7 +1209,7 @@ local function atomicJobTransition(state, newJob, source)
 	state.CareerInfo.raises = 0
 	state.CareerInfo.promotions = 0
 	state.Career.track = newJob.category
-	
+
 	-- Step 4: Set employment flags
 	state.Flags.employed = true
 	state.Flags.has_job = true
@@ -1217,14 +1217,14 @@ local function atomicJobTransition(state, newJob, source)
 	state.Flags.between_jobs = nil
 	state.Flags.job_hunting = nil
 	state.Flags.just_hired = true
-	
+
 	-- Step 5: Grant job flags (CRITICAL - this was sometimes missing!)
 	if newJob.grantsFlags then
 		for _, flagName in ipairs(newJob.grantsFlags) do
 			grantCareerFlag(state, flagName, "job_hire: " .. (newJob.name or newJob.id))
 		end
 	end
-	
+
 	-- Step 6: Category-specific flags
 	local category = (newJob.category or ""):lower()
 	if category == "medical" then
@@ -1241,10 +1241,10 @@ local function atomicJobTransition(state, newJob, source)
 		state.Flags.fame_career = true
 		state.Flags.pursuing_fame = true
 	end
-	
+
 	print(string.format("[ATOMIC TRANSITION] ✅ Complete: Now %s at %s",
 		state.CurrentJob.name, state.CurrentJob.company))
-	
+
 	return true
 end
 
@@ -1271,7 +1271,7 @@ function LifeBackend:validateStateConsistency(state)
 	state.Flags = state.Flags or {}
 	local flags = state.Flags
 	local age = state.Age or 0
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: GOD MODE EXCEPTION - Allow multiple premium paths!
 	-- User feedback: "GODMODE IS SUPPOSED TO LET YOU BE ROYALTY AND MAFIA"
@@ -1280,7 +1280,7 @@ function LifeBackend:validateStateConsistency(state)
 	local hasGodMode = flags.god_mode_gamepass or flags.god_mode or 
 		(state.GamepassOwnership and state.GamepassOwnership.godMode) or
 		(state.GodModeState and state.GodModeState.enabled)
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- FIX #1: PREMIUM PATH MUTEX - Only ONE premium path can be active
 	-- EXCEPTION: God Mode users can have multiple paths!
@@ -1288,12 +1288,12 @@ function LifeBackend:validateStateConsistency(state)
 	local isRoyalty = flags.is_royalty or flags.royal_birth or (state.RoyalState and state.RoyalState.isRoyal)
 	local isInMob = flags.in_mob or (state.MobState and state.MobState.inMob)
 	local isFamous = flags.is_famous or flags.fame_career or (state.FameState and state.FameState.careerPath)
-	
+
 	local activePaths = 0
 	if isRoyalty then activePaths = activePaths + 1 end
 	if isInMob then activePaths = activePaths + 1 end
 	if isFamous then activePaths = activePaths + 1 end
-	
+
 	-- If multiple paths are active, use primary_wish_type to determine which to keep
 	-- CRITICAL FIX: SKIP for God Mode users - they can have all paths!
 	if activePaths > 1 and not hasGodMode then
@@ -1305,7 +1305,7 @@ function LifeBackend:validateStateConsistency(state)
 			_lastConflictWarn[playerId] = now
 		end
 		local primaryWish = flags.primary_wish_type
-		
+
 		if primaryWish == "royalty" then
 			-- Keep royalty, clear others
 			self:clearConflictingPremiumStates(state, "royalty")
@@ -1326,7 +1326,7 @@ function LifeBackend:validateStateConsistency(state)
 			end
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- FIX #2: RELATIONSHIP STATE MUTEX - Cannot be married+single+engaged+widowed+recently_single
 	-- CRITICAL FIX: Also handle recently_single, divorced, dating conflicts
@@ -1339,7 +1339,7 @@ function LifeBackend:validateStateConsistency(state)
 	local recentlySingle = flags.recently_single
 	local divorced = flags.divorced
 	local dating = flags.dating
-	
+
 	-- Priority: married > engaged > dating > single/widowed/recently_single
 	if married then
 		flags.engaged = nil
@@ -1365,7 +1365,7 @@ function LifeBackend:validateStateConsistency(state)
 		flags.has_partner = nil
 		flags.dating = nil
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- FIX #3: FINANCIAL FLAG CLEANUP - Clear broke flags if player has money
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -1387,7 +1387,7 @@ function LifeBackend:validateStateConsistency(state)
 		flags.struggling_financially = true
 		-- Note: Actual prompt happens in advanceYear to avoid spam
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- FIX #4: INHERITANCE AGE GATE - Children can't receive direct inheritance
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -1395,7 +1395,7 @@ function LifeBackend:validateStateConsistency(state)
 		-- Excessive money for a child - it should be in a trust
 		flags.has_trust_fund = true
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- FIX #5: DEATH STATE - Cannot be dead and alive simultaneously
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -1406,7 +1406,7 @@ function LifeBackend:validateStateConsistency(state)
 	else
 		flags.is_alive = true
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- FIX #6: JAIL STATE CONSISTENCY
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -1421,7 +1421,7 @@ function LifeBackend:validateStateConsistency(state)
 			state.JailYearsLeft = 0
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- FIX #7: CLEANUP DEAD FAMILY MEMBERS from active relationships
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -1441,7 +1441,7 @@ function LifeBackend:validateStateConsistency(state)
 			end
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- FIX #8: FAME STATE VALIDATION - Can't be famous without proper setup
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -1454,7 +1454,7 @@ function LifeBackend:validateStateConsistency(state)
 			flags.is_famous = nil
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- FIX #9: PALACE/HOUSING VALIDATION - Palace requires royalty
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -1465,7 +1465,7 @@ function LifeBackend:validateStateConsistency(state)
 			state.HousingState.type = "family_home"
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- FIX #10: GODMODE PROMPT TRACKING - Prevent spam
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -1473,7 +1473,7 @@ function LifeBackend:validateStateConsistency(state)
 	if (flags.god_mode_offer_count or 0) > 5 then
 		flags.god_mode_offer_count = 0
 	end
-	
+
 	-- CRITICAL FIX: Reduce verbose logging - only log if DEBUG_MODE is on
 	if DEBUG_MODE then
 		print("[StateValidator] Consistency check complete")
@@ -1508,22 +1508,22 @@ local RVS_FORCE_INTERVAL = 300 -- Force RVS after 5 minutes regardless
 -- Now with rate-limiting to prevent performance issues
 function LifeBackend:validateRecursiveState(state, forceRun)
 	if not state then return 0 end
-	
+
 	-- Rate limiting check
 	state.Flags = state.Flags or {}
 	local currentTime = os.time()
 	local lastCheck = state.Flags._last_rvs_check or 0
 	local timeSinceLastCheck = currentTime - lastCheck
-	
+
 	-- Skip if checked recently (unless forced)
 	if not forceRun and timeSinceLastCheck < RVS_MIN_INTERVAL then
 		-- Quick sanity checks only (no full validation)
 		return self:quickSanityCheck(state)
 	end
-	
+
 	-- Update last check time
 	state.Flags._last_rvs_check = currentTime
-	
+
 	-- Reduce log spam - only print on major validation events
 	local shouldLog = forceRun or timeSinceLastCheck > RVS_FORCE_INTERVAL
 	if shouldLog then
@@ -1531,9 +1531,9 @@ function LifeBackend:validateRecursiveState(state, forceRun)
 		print("[RVS] Starting Recursive Validator System...")
 		print("[RVS] ═══════════════════════════════════════════════════════════════")
 	end
-	
+
 	local fixes = 0
-	
+
 	-- Run all validators in order
 	fixes = fixes + self:validatePremiumFlags(state)
 	fixes = fixes + self:validateEventChains(state)
@@ -1549,12 +1549,12 @@ function LifeBackend:validateRecursiveState(state, forceRun)
 	fixes = fixes + self:validateEducationSystem(state)  -- AAA: Education validation
 	fixes = fixes + self:validateAssetOwnership(state)   -- AAA: Asset sync
 	fixes = fixes + self:validatePrisonState(state)      -- AAA: Prison sync
-	
+
 	if shouldLog or fixes > 0 then
 		print(string.format("[RVS] Validation complete. Total fixes applied: %d", fixes))
 		print("[RVS] ═══════════════════════════════════════════════════════════════")
 	end
-	
+
 	return fixes
 end
 
@@ -1563,7 +1563,7 @@ end
 function LifeBackend:quickSanityCheck(state)
 	if not state then return 0 end
 	local fixes = 0
-	
+
 	-- Ensure critical tables exist
 	state.Flags = state.Flags or {}
 	state.Stats = state.Stats or { Health = 50, Happiness = 50, Smarts = 50, Looks = 50 }
@@ -1572,7 +1572,7 @@ function LifeBackend:quickSanityCheck(state)
 	state.EducationData = state.EducationData or {}
 	state.CareerInfo = state.CareerInfo or {}
 	state.EventHistory = state.EventHistory or {}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- AAA FIX: Comprehensive stat type validation
 	-- Prevents arithmetic errors from boolean/string stats
@@ -1587,19 +1587,19 @@ function LifeBackend:quickSanityCheck(state)
 		end
 		return default
 	end
-	
+
 	-- Ensure Stats are all valid numbers in 0-100 range
 	state.Stats.Health = validateStat(state.Stats.Health, 50)
 	state.Stats.Happiness = validateStat(state.Stats.Happiness, 50)
 	state.Stats.Smarts = validateStat(state.Stats.Smarts, 50)
 	state.Stats.Looks = validateStat(state.Stats.Looks, 50)
-	
+
 	-- Sync stat shortcuts (ALWAYS keep in sync)
 	state.Health = state.Stats.Health
 	state.Happiness = state.Stats.Happiness
 	state.Smarts = state.Stats.Smarts
 	state.Looks = state.Stats.Looks
-	
+
 	-- Ensure Money is valid number (not boolean!)
 	if type(state.Money) ~= "number" then
 		if type(state.Money) == "boolean" then
@@ -1611,13 +1611,13 @@ function LifeBackend:quickSanityCheck(state)
 		end
 		fixes = fixes + 1
 	end
-	
+
 	-- Ensure Money is not negative (unless debt is allowed in special cases)
 	if state.Money < -1000000 then
 		state.Money = -1000000 -- Cap at -1M (max debt)
 		fixes = fixes + 1
 	end
-	
+
 	-- Ensure Age is valid
 	if type(state.Age) ~= "number" or state.Age < 0 then
 		state.Age = 0
@@ -1627,13 +1627,13 @@ function LifeBackend:quickSanityCheck(state)
 		state.Age = 120 -- Cap at 120 years old
 		fixes = fixes + 1
 	end
-	
+
 	-- Ensure Year is valid
 	if type(state.Year) ~= "number" then
 		state.Year = 2025
 		fixes = fixes + 1
 	end
-	
+
 	-- AAA FIX: Fame level should be 0-100
 	if state.Fame then
 		if type(state.Fame) ~= "number" then
@@ -1643,14 +1643,14 @@ function LifeBackend:quickSanityCheck(state)
 			state.Fame = math.max(0, math.min(100, state.Fame))
 		end
 	end
-	
+
 	-- AAA FIX: JailYearsLeft can't be negative
 	if state.JailYearsLeft and state.JailYearsLeft < 0 then
 		state.JailYearsLeft = 0
 		state.InJail = false
 		fixes = fixes + 1
 	end
-	
+
 	-- AAA FIX: Sync InJail with JailYearsLeft
 	if state.InJail and (not state.JailYearsLeft or state.JailYearsLeft <= 0) then
 		state.InJail = false
@@ -1659,7 +1659,7 @@ function LifeBackend:quickSanityCheck(state)
 		state.Flags.incarcerated = nil
 		fixes = fixes + 1
 	end
-	
+
 	return fixes
 end
 
@@ -1673,7 +1673,7 @@ function LifeBackend:validatePremiumFlags(state)
 	local history = state.EventHistory or {}
 	local completedEvents = history.completed or {}
 	local occurrences = history.occurrences or {}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- ROYALTY FLAG VALIDATION
 	-- is_royalty should only be true if:
@@ -1683,22 +1683,22 @@ function LifeBackend:validatePremiumFlags(state)
 	-- ═══════════════════════════════════════════════════════════════════════
 	if flags.is_royalty then
 		local hasValidRoyalSource = false
-		
+
 		-- Check: Born royal
 		if flags.royal_birth then
 			hasValidRoyalSource = true
 		end
-		
+
 		-- Check: Married into royalty
 		if flags.married and flags.married_to_royalty then
 			hasValidRoyalSource = true
 		end
-		
+
 		-- Check: Valid RoyalState
 		if state.RoyalState and state.RoyalState.isRoyal then
 			hasValidRoyalSource = true
 		end
-		
+
 		-- Check: Dating royalty (engaged, not married yet) - NOT full royalty
 		if flags.dating_royalty and not flags.married_to_royalty then
 			hasValidRoyalSource = false -- Dating ≠ Being royalty
@@ -1712,7 +1712,7 @@ function LifeBackend:validatePremiumFlags(state)
 				fixes = fixes + 1
 			end
 		end
-		
+
 		if not hasValidRoyalSource then
 			warn("[RVS] Ghost royalty flag: No valid royal source - clearing")
 			flags.is_royalty = nil
@@ -1729,7 +1729,7 @@ function LifeBackend:validatePremiumFlags(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- MAFIA FLAG VALIDATION
 	-- in_mob should only be true if:
@@ -1738,22 +1738,22 @@ function LifeBackend:validatePremiumFlags(state)
 	-- ═══════════════════════════════════════════════════════════════════════
 	if flags.in_mob then
 		local hasValidMobSource = false
-		
+
 		-- Check: Valid MobState
 		if state.MobState and state.MobState.inMob then
 			hasValidMobSource = true
 		end
-		
+
 		-- Check: Completed mob event
 		local mobEventCompleted = completedEvents["premium_wish_mafia_approach"] or
 			completedEvents["mafia_recruitment"] or
 			completedEvents["mafia_approach"] or
 			(occurrences["premium_wish_mafia_approach"] or 0) > 0
-		
+
 		if mobEventCompleted then
 			hasValidMobSource = true
 		end
-		
+
 		if not hasValidMobSource then
 			warn("[RVS] Ghost mafia flag: No valid mob source - clearing")
 			flags.in_mob = nil
@@ -1762,7 +1762,7 @@ function LifeBackend:validatePremiumFlags(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- FAME FLAG VALIDATION
 	-- is_famous should only be true if:
@@ -1771,26 +1771,26 @@ function LifeBackend:validatePremiumFlags(state)
 	-- ═══════════════════════════════════════════════════════════════════════
 	if flags.is_famous or flags.fame_career then
 		local hasValidFameSource = false
-		
+
 		-- Check: Valid FameState with career
 		if state.FameState and state.FameState.careerPath then
 			hasValidFameSource = true
 		end
-		
+
 		-- Check: High fame level
 		if (state.Fame or 0) >= 50 then
 			hasValidFameSource = true
 		end
-		
+
 		-- Check: Completed fame event
 		local fameEventCompleted = completedEvents["premium_wish_fame_discovery"] or
 			completedEvents["celebrity_discovery"] or
 			(occurrences["premium_wish_fame_discovery"] or 0) > 0
-		
+
 		if fameEventCompleted then
 			hasValidFameSource = true
 		end
-		
+
 		if not hasValidFameSource then
 			-- Ghost fame flag silently cleared to prevent spam
 			flags.is_famous = nil
@@ -1802,7 +1802,7 @@ function LifeBackend:validatePremiumFlags(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- PRIMARY WISH TYPE VALIDATION
 	-- Ensure primary_wish_type matches actual state
@@ -1810,7 +1810,7 @@ function LifeBackend:validatePremiumFlags(state)
 	local primaryWish = flags.primary_wish_type
 	if primaryWish then
 		local wishMatchesState = false
-		
+
 		if primaryWish == "royalty" then
 			wishMatchesState = flags.is_royalty or flags.dating_royalty or flags.palace_wish
 		elseif primaryWish == "mafia" then
@@ -1818,7 +1818,7 @@ function LifeBackend:validatePremiumFlags(state)
 		elseif primaryWish == "celebrity" then
 			wishMatchesState = flags.is_famous or flags.fame_career or flags.fame_wish
 		end
-		
+
 		-- If wish exists but no progression, check if they should still have events trigger
 		if not wishMatchesState then
 			-- Keep the wish - player may still be waiting for follow-up event
@@ -1835,7 +1835,7 @@ function LifeBackend:validatePremiumFlags(state)
 			end
 		end
 	end
-	
+
 	return fixes
 end
 
@@ -1849,14 +1849,14 @@ function LifeBackend:validateEventChains(state)
 	local history = state.EventHistory or {}
 	local occurrences = history.occurrences or {}
 	local age = state.Age or 0
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- ROYAL ROMANCE CHAIN VALIDATION
 	-- If dating_royalty is true but no proposal happened after 5+ years
 	-- ═══════════════════════════════════════════════════════════════════════
 	if flags.dating_royalty and not flags.married_to_royalty then
 		local datingYears = flags.dating_royalty_years or 0
-		
+
 		-- If dating for 10+ years without proposal, relationship ended
 		if datingYears >= 10 then
 			warn("[RVS] Royal romance stale: 10+ years without marriage - ending relationship")
@@ -1875,7 +1875,7 @@ function LifeBackend:validateEventChains(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- WISH FULFILLMENT CHAIN VALIDATION
 	-- If wish was made but follow-up never happened
@@ -1883,7 +1883,7 @@ function LifeBackend:validateEventChains(state)
 	if flags.palace_wish and not flags.dating_royalty and not flags.is_royalty then
 		-- Check if encounter event was completed
 		local encounterOccurred = (occurrences["premium_wish_royalty_encounter"] or 0) > 0
-		
+
 		if not encounterOccurred and age > 35 then
 			-- LOG SPAM FIX: Only warn once per player
 			if not flags._royal_wish_expired_logged then
@@ -1898,10 +1898,10 @@ function LifeBackend:validateEventChains(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	if flags.power_wish and not flags.in_mob then
 		local approachOccurred = (occurrences["premium_wish_mafia_approach"] or 0) > 0
-		
+
 		if not approachOccurred and age > 35 then
 			-- LOG SPAM FIX: Only warn once per player
 			if not flags._mafia_wish_expired_logged then
@@ -1916,10 +1916,10 @@ function LifeBackend:validateEventChains(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	if flags.fame_wish and not flags.is_famous and not flags.fame_career then
 		local discoveryOccurred = (occurrences["premium_wish_fame_discovery"] or 0) > 0
-		
+
 		if not discoveryOccurred and age > 35 then
 			-- LOG SPAM FIX: Only warn once per player
 			if not flags._fame_wish_expired_logged then
@@ -1934,7 +1934,7 @@ function LifeBackend:validateEventChains(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- ENGAGEMENT WITHOUT MARRIAGE VALIDATION
 	-- If engaged but never married after many years - extend to 10 years for realism
@@ -1943,7 +1943,7 @@ function LifeBackend:validateEventChains(state)
 	if flags.engaged and not flags.married then
 		local engagedAge = flags.engaged_at_age or (age - 3)
 		local yearsEngaged = age - engagedAge
-		
+
 		-- Only end after 10+ years and only once (not spam)
 		if yearsEngaged >= 10 and not flags._engagement_timeout_applied then
 			flags._engagement_timeout_applied = true
@@ -1954,7 +1954,7 @@ function LifeBackend:validateEventChains(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	return fixes
 end
 
@@ -1965,46 +1965,46 @@ end
 function LifeBackend:clearGhostRelationships(state)
 	local fixes = 0
 	local flags = state.Flags or {}
-	
+
 	if not state.Relationships then return fixes end
-	
+
 	local validRelationships = {}
 	local hasLivingPartner = false
 	local hasLivingSpouse = false
-	
+
 	for relId, rel in pairs(state.Relationships) do
 		if type(rel) == "table" then
 			local isValid = true
 			local reason = nil
-			
+
 			-- ═══════════════════════════════════════════════════════════
 			-- Check for ghost entries
 			-- ═══════════════════════════════════════════════════════════
-			
+
 			-- Ghost: Dead but marked alive
 			if (rel.deceased or rel.dead) and rel.alive then
 				rel.alive = false
 				fixes = fixes + 1
 			end
-			
+
 			-- Ghost: No name or ID
 			if not rel.name and not rel.id then
 				isValid = false
 				reason = "No identifier"
 			end
-			
+
 			-- Ghost: Impossible age (negative or very old for a child)
 			if rel.age and rel.age < -5 then
 				isValid = false
 				reason = "Impossible age"
 			end
-			
+
 			-- Ghost: Child marked as spouse
 			if rel.Type == "Child" and (rel.role == "Spouse" or rel.role == "Partner") then
 				rel.role = nil
 				fixes = fixes + 1
 			end
-			
+
 			-- AAA FIX: Validate relationship score is a number
 			if rel.relationship and type(rel.relationship) ~= "number" then
 				if type(rel.relationship) == "boolean" then
@@ -2014,20 +2014,20 @@ function LifeBackend:clearGhostRelationships(state)
 				end
 				fixes = fixes + 1
 			end
-			
+
 			-- AAA FIX: Bound relationship to 0-100
 			if rel.relationship and type(rel.relationship) == "number" then
 				rel.relationship = math.max(0, math.min(100, rel.relationship))
 			elseif not rel.relationship then
 				rel.relationship = 50 -- Default relationship value
 			end
-			
+
 			-- AAA FIX: Validate yearsKnown
 			if rel.yearsKnown and rel.yearsKnown < 0 then
 				rel.yearsKnown = 0
 				fixes = fixes + 1
 			end
-			
+
 			-- AAA FIX: Dead relationships should be in deceased_partners if romantic
 			if (rel.deceased or rel.dead) then
 				if rel.Type == "Spouse" or rel.Type == "Partner" or rel.role == "Spouse" or rel.role == "Partner" or relId == "spouse" or relId == "partner" then
@@ -2050,7 +2050,7 @@ function LifeBackend:clearGhostRelationships(state)
 					reason = "Moved to deceased partners"
 				end
 			end
-			
+
 			-- Track living romantic partners
 			if rel.alive ~= false and not rel.deceased and not rel.dead then
 				if relId == "partner" or rel.Type == "Partner" then
@@ -2060,7 +2060,7 @@ function LifeBackend:clearGhostRelationships(state)
 					hasLivingSpouse = true
 				end
 			end
-			
+
 			if isValid then
 				validRelationships[relId] = rel
 			else
@@ -2076,9 +2076,9 @@ function LifeBackend:clearGhostRelationships(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	state.Relationships = validRelationships
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- Sync flags with actual relationships
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -2091,7 +2091,7 @@ function LifeBackend:clearGhostRelationships(state)
 		flags.has_partner = nil
 		fixes = fixes + 1
 	end
-	
+
 	if flags.married and not hasLivingSpouse then
 		-- Check if widowed
 		if not flags.widowed then
@@ -2105,7 +2105,7 @@ function LifeBackend:clearGhostRelationships(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Deduplicate parents - User bug: "I have two mothers"!
 	-- Ensure only ONE mother and ONE father exist in relationships
@@ -2114,12 +2114,12 @@ function LifeBackend:clearGhostRelationships(state)
 	local foundMother = nil
 	local foundFather = nil
 	local duplicatesToRemove = {}
-	
+
 	for relId, rel in pairs(state.Relationships) do
 		if type(rel) == "table" then
 			local roleLower = (rel.role or ""):lower()
 			local idLower = (relId or ""):lower()
-			
+
 			-- Check for mothers
 			if roleLower == "mother" or idLower == "mother" or idLower == "mom" then
 				if foundMother == nil then
@@ -2136,7 +2136,7 @@ function LifeBackend:clearGhostRelationships(state)
 					fixes = fixes + 1
 				end
 			end
-			
+
 			-- Check for fathers
 			if roleLower == "father" or idLower == "father" or idLower == "dad" then
 				if foundFather == nil then
@@ -2155,12 +2155,12 @@ function LifeBackend:clearGhostRelationships(state)
 			end
 		end
 	end
-	
+
 	-- Remove duplicates
 	for _, dupId in ipairs(duplicatesToRemove) do
 		state.Relationships[dupId] = nil
 	end
-	
+
 	return fixes
 end
 
@@ -2171,18 +2171,18 @@ end
 function LifeBackend:syncHousingAndTitles(state)
 	local fixes = 0
 	local flags = state.Flags or {}
-	
+
 	state.HousingState = state.HousingState or {}
 	local housing = state.HousingState
 	local age = state.Age or 0
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- Royal Palace requires actual royalty
 	-- ═══════════════════════════════════════════════════════════════════════
 	if housing.status == "royal_palace" then
 		local isActuallyRoyal = flags.is_royalty or flags.royal_birth or
 			(state.RoyalState and state.RoyalState.isRoyal)
-		
+
 		if not isActuallyRoyal then
 			warn("[RVS] Ghost palace: Not actually royal - resetting housing")
 			housing.status = age < 18 and "with_parents" or "renter"
@@ -2190,7 +2190,7 @@ function LifeBackend:syncHousingAndTitles(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- Homeless validation
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -2204,7 +2204,7 @@ function LifeBackend:syncHousingAndTitles(state)
 			housing.rent = math.min(1200, math.floor((state.Money or 0) * 0.2))
 			fixes = fixes + 1
 		end
-		
+
 		-- Can't be homeless and own property
 		local hasProperties = state.Assets and state.Assets.Properties and #state.Assets.Properties > 0
 		if flags.homeowner or flags.has_property or hasProperties then
@@ -2215,7 +2215,7 @@ function LifeBackend:syncHousingAndTitles(state)
 			housing.rent = 0
 			fixes = fixes + 1
 		end
-		
+
 		-- Can't be homeless if living in car
 		local hasVehicles = state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0
 		if hasVehicles and housing.status == "homeless" then
@@ -2225,7 +2225,7 @@ function LifeBackend:syncHousingAndTitles(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- AAA FIX: Sync housing with owned properties
 	-- CRITICAL FIX: Also clear ALL transitional/homeless flags when owning property
@@ -2255,7 +2255,7 @@ function LifeBackend:syncHousingAndTitles(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- Children always live with parents
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -2269,7 +2269,7 @@ function LifeBackend:syncHousingAndTitles(state)
 			end
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- RoyalState title validation
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -2279,7 +2279,7 @@ function LifeBackend:syncHousingAndTitles(state)
 			state.RoyalState.title = state.Gender == "Female" and "Princess" or "Prince"
 			fixes = fixes + 1
 		end
-		
+
 		-- Married royalty gets consort title
 		if flags.married_to_royalty and not flags.royal_birth then
 			local expectedTitle = state.Gender == "Female" and "Princess Consort" or "Prince Consort"
@@ -2289,7 +2289,7 @@ function LifeBackend:syncHousingAndTitles(state)
 			end
 		end
 	end
-	
+
 	return fixes
 end
 
@@ -2300,7 +2300,7 @@ end
 function LifeBackend:enforceOneOccupation(state)
 	local fixes = 0
 	local flags = state.Flags or {}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- Royalty can't have regular jobs (they have royal duties instead)
 	-- This is expected behavior when player becomes royalty while employed
@@ -2317,17 +2317,17 @@ function LifeBackend:enforceOneOccupation(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- Clear conflicting career flags
 	-- ═══════════════════════════════════════════════════════════════════════
 	local activeCareerTypes = {}
-	
+
 	if flags.is_royalty then table.insert(activeCareerTypes, "royalty") end
 	if flags.in_mob then table.insert(activeCareerTypes, "mafia") end
 	if flags.fame_career then table.insert(activeCareerTypes, "fame") end
 	if state.CurrentJob then table.insert(activeCareerTypes, "regular") end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- AAA FIX: Multiple career types are VALID in many cases:
 	-- - Mafia + regular job = cover job (realistic)
@@ -2338,7 +2338,7 @@ function LifeBackend:enforceOneOccupation(state)
 	if #activeCareerTypes > 1 then
 		local primary = flags.primary_wish_type
 		local needsFix = false
-		
+
 		-- Royalty is EXCLUSIVE of regular jobs (they don't work normal jobs)
 		if (primary == "royalty" or flags.is_royalty) and state.CurrentJob then
 			state.CurrentJob = nil
@@ -2347,22 +2347,22 @@ function LifeBackend:enforceOneOccupation(state)
 			needsFix = true
 			fixes = fixes + 1
 		end
-		
+
 		-- All other combinations are VALID - no warnings, no fixes needed:
 		-- - Fame + regular job = struggling artist with day job (VALID)
 		-- - Mafia + regular job = cover job for criminal activities (VALID)
 		-- - Fame + mafia = celebrity criminal (VALID if rare)
-		
+
 		-- REMOVED: Logging completely - these combinations are valid game states
 		-- The old "[RVS] Multiple career types detected" warning was spam
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- Clear impossible job states
 	-- ═══════════════════════════════════════════════════════════════════════
 	if state.CurrentJob then
 		local age = state.Age or 0
-		
+
 		-- Can't have a job if too young
 		if age < 14 then
 			-- Only log once per session to reduce spam
@@ -2375,7 +2375,7 @@ function LifeBackend:enforceOneOccupation(state)
 			flags.has_job = nil
 			fixes = fixes + 1
 		end
-		
+
 		-- Can't work in prison (expected behavior - job cleared on incarceration)
 		if state.InJail then
 			if not state.CurrentJob.isPrisonJob then
@@ -2389,7 +2389,7 @@ function LifeBackend:enforceOneOccupation(state)
 			end
 		end
 	end
-	
+
 	return fixes
 end
 
@@ -2400,13 +2400,13 @@ end
 function LifeBackend:validateFameState(state)
 	local fixes = 0
 	local flags = state.Flags or {}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- FameState exists but no career path - ghost state
 	-- ═══════════════════════════════════════════════════════════════════════
 	if state.FameState then
 		local fameState = state.FameState
-		
+
 		-- Must have career path to have subscribers/followers
 		if not fameState.careerPath then
 			if (fameState.subscribers or 0) > 0 or (fameState.followers or 0) > 0 then
@@ -2418,13 +2418,13 @@ function LifeBackend:validateFameState(state)
 				fixes = fixes + 1
 			end
 		end
-		
+
 		-- Current stage can't be 0 or negative
 		if fameState.currentStage and fameState.currentStage <= 0 then
 			fameState.currentStage = 1
 			fixes = fixes + 1
 		end
-		
+
 		-- AAA FIX: Validate followers/subscribers are numbers, not booleans
 		if type(fameState.subscribers) == "boolean" then
 			fameState.subscribers = fameState.subscribers and 100 or 0
@@ -2434,18 +2434,18 @@ function LifeBackend:validateFameState(state)
 			fameState.followers = fameState.followers and 100 or 0
 			fixes = fixes + 1
 		end
-		
+
 		-- AAA FIX: Ensure fame level is bounded
 		if fameState.level then
 			fameState.level = math.max(0, math.min(100, fameState.level or 0))
 		end
-		
+
 		-- AAA FIX: monthlyIncome should be a number
 		if type(fameState.monthlyIncome) == "boolean" then
 			fameState.monthlyIncome = 0
 			fixes = fixes + 1
 		end
-		
+
 		-- AAA FIX: Calculate estimated income if missing
 		if not fameState.monthlyIncome and fameState.careerPath then
 			local subs = fameState.subscribers or 0
@@ -2456,7 +2456,7 @@ function LifeBackend:validateFameState(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- Fame flags without FameState
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -2465,7 +2465,7 @@ function LifeBackend:validateFameState(state)
 		flags.fame_career = nil
 		fixes = fixes + 1
 	end
-	
+
 	-- AAA FIX: is_famous without any fame backing
 	if flags.is_famous then
 		local hasFameBacking = state.FameState or 
@@ -2476,7 +2476,7 @@ function LifeBackend:validateFameState(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	return fixes
 end
 
@@ -2487,7 +2487,7 @@ end
 function LifeBackend:validateRoyalMarriage(state)
 	local fixes = 0
 	local flags = state.Flags or {}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- married_to_royalty requires both married and a royal spouse
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -2499,7 +2499,7 @@ function LifeBackend:validateRoyalMarriage(state)
 			flags.is_royalty = nil
 			fixes = fixes + 1
 		end
-		
+
 		-- Check for royal spouse
 		local hasRoyalSpouse = false
 		if state.Relationships then
@@ -2512,7 +2512,7 @@ function LifeBackend:validateRoyalMarriage(state)
 				end
 			end
 		end
-		
+
 		if not hasRoyalSpouse then
 			warn("[RVS] married_to_royalty without royal spouse - clearing")
 			flags.married_to_royalty = nil
@@ -2524,7 +2524,7 @@ function LifeBackend:validateRoyalMarriage(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- dating_royalty requires a royal partner
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -2535,20 +2535,20 @@ function LifeBackend:validateRoyalMarriage(state)
 		if partner and type(partner) == "table" and partner.isRoyalty then
 			hasRoyalPartner = true
 		end
-		
+
 		if not hasRoyalPartner then
 			flags.dating_royalty = nil
 			flags.royal_romance = nil
 			fixes = fixes + 1
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- AAA FIX: Validate RoyalState structure
 	-- ═══════════════════════════════════════════════════════════════════════
 	if state.RoyalState then
 		local royal = state.RoyalState
-		
+
 		-- Ensure isRoyal matches flag
 		if flags.is_royalty and not royal.isRoyal then
 			royal.isRoyal = true
@@ -2558,7 +2558,7 @@ function LifeBackend:validateRoyalMarriage(state)
 			flags.is_royalty = true
 			fixes = fixes + 1
 		end
-		
+
 		-- Validate numeric fields
 		if type(royal.popularity) == "boolean" then
 			royal.popularity = royal.popularity and 75 or 50
@@ -2572,7 +2572,7 @@ function LifeBackend:validateRoyalMarriage(state)
 			royal.scandals = royal.scandals and 1 or 0
 			fixes = fixes + 1
 		end
-		
+
 		-- Ensure title exists for royals
 		if royal.isRoyal and not royal.title then
 			if flags.royal_birth then
@@ -2584,14 +2584,14 @@ function LifeBackend:validateRoyalMarriage(state)
 			end
 			fixes = fixes + 1
 		end
-		
+
 		-- Ensure country exists
 		if royal.isRoyal and not royal.country then
 			royal.country = "United Kingdom"
 			fixes = fixes + 1
 		end
 	end
-	
+
 	return fixes
 end
 
@@ -2601,16 +2601,16 @@ end
 -- ════════════════════════════════════════════════════════════════════════════
 function LifeBackend:cleanDuplicateAssets(state)
 	local fixes = 0
-	
+
 	if not state.Assets then return fixes end
-	
+
 	local function removeDuplicates(assetList)
 		if not assetList then return {}, 0 end
-		
+
 		local seen = {}
 		local unique = {}
 		local dupeCount = 0
-		
+
 		for _, asset in ipairs(assetList) do
 			local key = asset.id or asset.name or tostring(asset)
 			if not seen[key] then
@@ -2620,10 +2620,10 @@ function LifeBackend:cleanDuplicateAssets(state)
 				dupeCount = dupeCount + 1
 			end
 		end
-		
+
 		return unique, dupeCount
 	end
-	
+
 	-- Clean Properties
 	if state.Assets.Properties then
 		local cleaned, dupes = removeDuplicates(state.Assets.Properties)
@@ -2633,7 +2633,7 @@ function LifeBackend:cleanDuplicateAssets(state)
 			fixes = fixes + dupes
 		end
 	end
-	
+
 	-- Clean Vehicles
 	if state.Assets.Vehicles then
 		local cleaned, dupes = removeDuplicates(state.Assets.Vehicles)
@@ -2643,7 +2643,7 @@ function LifeBackend:cleanDuplicateAssets(state)
 			fixes = fixes + dupes
 		end
 	end
-	
+
 	-- Clean Items
 	if state.Assets.Items then
 		local cleaned, dupes = removeDuplicates(state.Assets.Items)
@@ -2653,13 +2653,13 @@ function LifeBackend:cleanDuplicateAssets(state)
 			fixes = fixes + dupes
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- Validate owns_property flag
 	-- ═══════════════════════════════════════════════════════════════════════
 	local flags = state.Flags or {}
 	local hasProperty = state.Assets.Properties and #state.Assets.Properties > 0
-	
+
 	if flags.owns_property and not hasProperty then
 		-- Only warn once to prevent spam
 		if not flags._ghost_property_warned then
@@ -2668,12 +2668,12 @@ function LifeBackend:cleanDuplicateAssets(state)
 		flags.owns_property = nil
 		fixes = fixes + 1
 	end
-	
+
 	if hasProperty and not flags.owns_property then
 		flags.owns_property = true
 		fixes = fixes + 1
 	end
-	
+
 	return fixes
 end
 
@@ -2685,7 +2685,7 @@ function LifeBackend:validateChildState(state)
 	local fixes = 0
 	local flags = state.Flags or {}
 	local age = state.Age or 0
-	
+
 	-- Children are under 18
 	if age < 18 then
 		-- ═══════════════════════════════════════════════════════════════════
@@ -2697,7 +2697,7 @@ function LifeBackend:validateChildState(state)
 			flags.engaged = nil
 			fixes = fixes + 1
 		end
-		
+
 		-- ═══════════════════════════════════════════════════════════════════
 		-- Children can't own houses (property is held in trust)
 		-- ═══════════════════════════════════════════════════════════════════
@@ -2706,7 +2706,7 @@ function LifeBackend:validateChildState(state)
 			flags.has_trust_fund = true
 			fixes = fixes + 1
 		end
-		
+
 		-- ═══════════════════════════════════════════════════════════════════
 		-- Children can't be homeless (wards of state)
 		-- ═══════════════════════════════════════════════════════════════════
@@ -2718,7 +2718,7 @@ function LifeBackend:validateChildState(state)
 			state.HousingState.status = "foster_care"
 			fixes = fixes + 1
 		end
-		
+
 		-- ═══════════════════════════════════════════════════════════════════
 		-- Children with money should have trust fund flag
 		-- ═══════════════════════════════════════════════════════════════════
@@ -2726,7 +2726,7 @@ function LifeBackend:validateChildState(state)
 			flags.has_trust_fund = true
 			fixes = fixes + 1
 		end
-		
+
 		-- ═══════════════════════════════════════════════════════════════════
 		-- Clear broke flags for children (parents support them)
 		-- ═══════════════════════════════════════════════════════════════════
@@ -2742,7 +2742,7 @@ function LifeBackend:validateChildState(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	return fixes
 end
 
@@ -2756,7 +2756,7 @@ function LifeBackend:reconcileEventChains(state)
 	local flags = state.Flags or {}
 	local history = state.EventHistory or {}
 	local age = state.Age or 0
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- ROYALTY CHAIN RECONCILIATION
 	-- Chain: wish -> encounter -> dating -> proposal -> marriage
@@ -2767,11 +2767,11 @@ function LifeBackend:reconcileEventChains(state)
 		hasProposal = flags.received_royal_proposal,
 		hasMarriage = flags.married_to_royalty or flags.is_royalty,
 	}
-	
+
 	-- Stuck: Dating but no proposal after many years
 	if royalChain.hasEncounter and not royalChain.hasMarriage then
 		local datingYears = flags.dating_royalty_years or 0
-		
+
 		if datingYears >= 7 and age >= 25 then
 			-- Force-inject proposal next year
 			flags.force_royal_proposal = true
@@ -2779,7 +2779,7 @@ function LifeBackend:reconcileEventChains(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	-- Stuck: Has royalty flag but no spouse
 	if flags.is_royalty and not flags.royal_birth then
 		local hasRoyalSpouse = false
@@ -2791,7 +2791,7 @@ function LifeBackend:reconcileEventChains(state)
 				end
 			end
 		end
-		
+
 		if not hasRoyalSpouse and not flags.married_to_royalty then
 			-- Ghost royalty - clear it
 			warn("[EventReconciler] Ghost royalty state: Married to royalty without spouse - clearing")
@@ -2808,7 +2808,7 @@ function LifeBackend:reconcileEventChains(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- MAFIA CHAIN RECONCILIATION
 	-- Chain: wish/approach -> join -> rise ranks
@@ -2834,14 +2834,14 @@ function LifeBackend:reconcileEventChains(state)
 		}
 		fixes = fixes + 1
 	end
-	
+
 	if state.MobState and state.MobState.inMob and not flags.in_mob then
 		-- MobState exists but flag missing
 		flags.in_mob = true
 		flags.mafia_member = true
 		fixes = fixes + 1
 	end
-	
+
 	-- AAA FIX: Validate MobState values are numbers, not booleans
 	if state.MobState then
 		local mob = state.MobState
@@ -2870,7 +2870,7 @@ function LifeBackend:reconcileEventChains(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- FAME CHAIN RECONCILIATION
 	-- Chain: wish/discovery -> career path -> rise stages
@@ -2882,13 +2882,13 @@ function LifeBackend:reconcileEventChains(state)
 		flags.is_famous = nil
 		fixes = fixes + 1
 	end
-	
+
 	if state.FameState and state.FameState.careerPath and not flags.fame_career then
 		-- FameState exists but flag missing
 		flags.fame_career = true
 		fixes = fixes + 1
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- PREGNANCY CHAIN RECONCILIATION
 	-- Can't be pregnant in prison or if too old
@@ -2905,7 +2905,7 @@ function LifeBackend:reconcileEventChains(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- SCHOOL/EDUCATION CHAIN RECONCILIATION
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -2917,7 +2917,7 @@ function LifeBackend:reconcileEventChains(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	if flags.in_school and age >= 18 then
 		-- Should have graduated
 		if not flags.dropped_out then
@@ -2926,11 +2926,11 @@ function LifeBackend:reconcileEventChains(state)
 		flags.in_school = nil
 		fixes = fixes + 1
 	end
-	
+
 	-- AAA FIX: Validate EducationData consistency
 	if state.EducationData then
 		local edu = state.EducationData
-		
+
 		-- Can't be in college with degree
 		if edu.inCollege and edu.degreeLevel and edu.degreeLevel ~= "none" then
 			-- Already has degree but still flagged as in college
@@ -2939,13 +2939,13 @@ function LifeBackend:reconcileEventChains(state)
 			flags.graduated_college = true
 			fixes = fixes + 1
 		end
-		
+
 		-- Debt should be a number
 		if type(edu.Debt) == "boolean" then
 			edu.Debt = edu.Debt and 50000 or 0
 			fixes = fixes + 1
 		end
-		
+
 		-- Years should be bounded
 		if edu.yearsCompleted and edu.yearsCompleted < 0 then
 			edu.yearsCompleted = 0
@@ -2961,13 +2961,13 @@ function LifeBackend:reconcileEventChains(state)
 				fixes = fixes + 1
 			end
 		end
-		
+
 		-- GPA should be bounded 0-4
 		if edu.GPA then
 			edu.GPA = math.max(0, math.min(4, edu.GPA))
 		end
 	end
-	
+
 	-- AAA FIX: in_college flag sync with EducationData
 	if flags.in_college then
 		state.EducationData = state.EducationData or {}
@@ -2980,7 +2980,7 @@ function LifeBackend:reconcileEventChains(state)
 		flags.in_college = true
 		fixes = fixes + 1
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- DEATH/LIFE CHAIN RECONCILIATION
 	-- Can't be alive and dead simultaneously
@@ -3001,7 +3001,7 @@ function LifeBackend:reconcileEventChains(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	return fixes
 end
 
@@ -3013,7 +3013,7 @@ function LifeBackend:validateMilestones(state)
 	local fixes = 0
 	local flags = state.Flags or {}
 	local milestones = state.Milestones or {}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- "Became Royalty" milestone requires actual royalty
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -3022,13 +3022,13 @@ function LifeBackend:validateMilestones(state)
 		milestones["became_royalty"] = nil
 		fixes = fixes + 1
 	end
-	
+
 	-- Set milestone if missing but achieved
 	if (flags.is_royalty or flags.royal_birth) and not milestones["became_royalty"] then
 		milestones["became_royalty"] = { age = state.Age, year = os.date("%Y") }
 		fixes = fixes + 1
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- "Joined Mafia" milestone requires actual mob membership
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -3037,12 +3037,12 @@ function LifeBackend:validateMilestones(state)
 		milestones["joined_mafia"] = nil
 		fixes = fixes + 1
 	end
-	
+
 	if flags.in_mob and not milestones["joined_mafia"] then
 		milestones["joined_mafia"] = { age = state.Age, year = os.date("%Y") }
 		fixes = fixes + 1
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- "Became Famous" milestone requires actual fame
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -3051,12 +3051,12 @@ function LifeBackend:validateMilestones(state)
 		milestones["became_famous"] = nil
 		fixes = fixes + 1
 	end
-	
+
 	if (flags.is_famous or flags.fame_career) and not milestones["became_famous"] then
 		milestones["became_famous"] = { age = state.Age, year = os.date("%Y") }
 		fixes = fixes + 1
 	end
-	
+
 	state.Milestones = milestones
 	return fixes
 end
@@ -3069,10 +3069,10 @@ function LifeBackend:validateEducationSystem(state)
 	local fixes = 0
 	local flags = state.Flags or {}
 	local age = state.Age or 0
-	
+
 	state.EducationData = state.EducationData or {}
 	local edu = state.EducationData
-	
+
 	-- Children under 5 can't be in school
 	if age < 5 then
 		if flags.in_school then
@@ -3085,14 +3085,14 @@ function LifeBackend:validateEducationSystem(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	-- Under 18 can't be in college (unless special cases)
 	if age < 16 and flags.in_college then
 		flags.in_college = nil
 		edu.inCollege = nil
 		fixes = fixes + 1
 	end
-	
+
 	-- Sync in_college flag with EducationData
 	if flags.in_college and not edu.inCollege then
 		edu.inCollege = true
@@ -3102,7 +3102,7 @@ function LifeBackend:validateEducationSystem(state)
 		flags.in_college = true
 		fixes = fixes + 1
 	end
-	
+
 	-- GPA must be bounded 0-4
 	if edu.GPA then
 		if type(edu.GPA) ~= "number" then
@@ -3112,7 +3112,7 @@ function LifeBackend:validateEducationSystem(state)
 			edu.GPA = math.max(0, math.min(4, edu.GPA))
 		end
 	end
-	
+
 	-- Debt must be a number
 	if edu.Debt then
 		if type(edu.Debt) ~= "number" then
@@ -3124,7 +3124,7 @@ function LifeBackend:validateEducationSystem(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	-- yearsCompleted bounds
 	if edu.yearsCompleted then
 		if type(edu.yearsCompleted) ~= "number" then
@@ -3134,7 +3134,7 @@ function LifeBackend:validateEducationSystem(state)
 			edu.yearsCompleted = math.max(0, math.min(20, edu.yearsCompleted))
 		end
 	end
-	
+
 	-- Validate degree flags match degreeLevel
 	if edu.degreeLevel then
 		if edu.degreeLevel >= 1 then flags.has_diploma = true end
@@ -3143,13 +3143,13 @@ function LifeBackend:validateEducationSystem(state)
 		if edu.degreeLevel >= 4 then flags.has_master = true end
 		if edu.degreeLevel >= 5 then flags.has_phd = true end
 	end
-	
+
 	-- Can't be both dropped out AND graduated
 	if flags.dropped_out_high_school and flags.has_diploma then
 		flags.dropped_out_high_school = nil
 		fixes = fixes + 1
 	end
-	
+
 	return fixes
 end
 
@@ -3160,10 +3160,10 @@ end
 function LifeBackend:validateAssetOwnership(state)
 	local fixes = 0
 	local flags = state.Flags or {}
-	
+
 	state.Assets = state.Assets or {}
 	local assets = state.Assets
-	
+
 	-- Count owned vehicles
 	local vehicleCount = 0
 	if assets.Vehicles then
@@ -3173,7 +3173,7 @@ function LifeBackend:validateAssetOwnership(state)
 			end
 		end
 	end
-	
+
 	-- Sync vehicle flags
 	if vehicleCount > 0 then
 		if not flags.has_car and not flags.has_vehicle then
@@ -3191,7 +3191,7 @@ function LifeBackend:validateAssetOwnership(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	-- Count owned properties
 	local propertyCount = 0
 	if assets.Properties then
@@ -3201,7 +3201,7 @@ function LifeBackend:validateAssetOwnership(state)
 			end
 		end
 	end
-	
+
 	-- Sync property flags
 	if propertyCount > 0 then
 		if not flags.homeowner and not flags.has_property then
@@ -3224,10 +3224,10 @@ function LifeBackend:validateAssetOwnership(state)
 			fixes = fixes + 1
 		end
 	end
-	
+
 	-- Calculate and sync NetWorth
 	local totalWorth = (state.Money or 0)
-	
+
 	if assets.Vehicles then
 		for _, v in ipairs(assets.Vehicles) do
 			if type(v) == "table" and v.value then
@@ -3235,7 +3235,7 @@ function LifeBackend:validateAssetOwnership(state)
 			end
 		end
 	end
-	
+
 	if assets.Properties then
 		for _, p in ipairs(assets.Properties) do
 			if type(p) == "table" and p.value then
@@ -3243,7 +3243,7 @@ function LifeBackend:validateAssetOwnership(state)
 			end
 		end
 	end
-	
+
 	if assets.Investments then
 		for _, i in ipairs(assets.Investments) do
 			if type(i) == "table" and i.value then
@@ -3251,7 +3251,7 @@ function LifeBackend:validateAssetOwnership(state)
 			end
 		end
 	end
-	
+
 	-- Subtract debts
 	if state.EducationData and state.EducationData.Debt then
 		totalWorth = totalWorth - (state.EducationData.Debt or 0)
@@ -3262,9 +3262,9 @@ function LifeBackend:validateAssetOwnership(state)
 	if flags.credit_card_debt and type(flags.credit_card_debt) == "number" then
 		totalWorth = totalWorth - flags.credit_card_debt
 	end
-	
+
 	state.NetWorth = totalWorth
-	
+
 	return fixes
 end
 
@@ -3275,7 +3275,7 @@ end
 function LifeBackend:validatePrisonState(state)
 	local fixes = 0
 	local flags = state.Flags or {}
-	
+
 	-- If InJail, ensure all prison flags set
 	if state.InJail then
 		if not flags.in_prison then
@@ -3286,7 +3286,7 @@ function LifeBackend:validatePrisonState(state)
 			flags.incarcerated = true
 			fixes = fixes + 1
 		end
-		
+
 		-- JailYearsLeft must be positive
 		if not state.JailYearsLeft or state.JailYearsLeft <= 0 then
 			state.InJail = false
@@ -3294,7 +3294,7 @@ function LifeBackend:validatePrisonState(state)
 			flags.incarcerated = nil
 			fixes = fixes + 1
 		end
-		
+
 		-- Can't work while in prison (cleared job)
 		if flags.employed or flags.has_job then
 			-- Save job info before clearing
@@ -3317,14 +3317,14 @@ function LifeBackend:validatePrisonState(state)
 			flags.incarcerated = nil
 			fixes = fixes + 1
 		end
-		
+
 		-- JailYearsLeft should be 0 or nil
 		if state.JailYearsLeft and state.JailYearsLeft > 0 then
 			state.JailYearsLeft = 0
 			fixes = fixes + 1
 		end
 	end
-	
+
 	return fixes
 end
 
@@ -3335,23 +3335,23 @@ end
 function LifeBackend:validateAssets(state)
 	local fixes = 0
 	local flags = state.Flags or {}
-	
+
 	state.Assets = state.Assets or {}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- Vehicle Validation
 	-- ═══════════════════════════════════════════════════════════════════════
 	if state.Assets.Vehicles then
 		local validVehicles = {}
-		
+
 		for i, vehicle in ipairs(state.Assets.Vehicles) do
 			local isValid = true
-			
+
 			-- Must have some identifier
 			if not vehicle.id and not vehicle.name then
 				isValid = false
 			end
-			
+
 			-- Value must be a number and non-negative
 			if vehicle.value then
 				if type(vehicle.value) ~= "number" then
@@ -3365,7 +3365,7 @@ function LifeBackend:validateAssets(state)
 			else
 				vehicle.value = 0
 			end
-			
+
 			-- Condition should be 0-100
 			if vehicle.condition then
 				if type(vehicle.condition) ~= "number" then
@@ -3375,22 +3375,22 @@ function LifeBackend:validateAssets(state)
 					vehicle.condition = math.max(0, math.min(100, vehicle.condition))
 				end
 			end
-			
+
 			-- Ensure purchasePrice exists for profit/loss calculations
 			if not vehicle.purchasePrice and vehicle.value then
 				vehicle.purchasePrice = vehicle.value
 				fixes = fixes + 1
 			end
-			
+
 			if isValid then
 				table.insert(validVehicles, vehicle)
 			else
 				fixes = fixes + 1
 			end
 		end
-		
+
 		state.Assets.Vehicles = validVehicles
-		
+
 		-- Sync flags
 		if #validVehicles > 0 then
 			flags.has_vehicle = true
@@ -3400,21 +3400,21 @@ function LifeBackend:validateAssets(state)
 			flags.has_car = nil
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- Property Validation
 	-- ═══════════════════════════════════════════════════════════════════════
 	if state.Assets.Properties then
 		local validProperties = {}
-		
+
 		for i, property in ipairs(state.Assets.Properties) do
 			local isValid = true
-			
+
 			-- Must have some identifier
 			if not property.id and not property.name then
 				isValid = false
 			end
-			
+
 			-- Value must be a number and non-negative
 			if property.value then
 				if type(property.value) ~= "number" then
@@ -3428,7 +3428,7 @@ function LifeBackend:validateAssets(state)
 			else
 				property.value = 100000 -- Default home value
 			end
-			
+
 			-- Mortgage should be a number
 			if property.mortgage then
 				if type(property.mortgage) ~= "number" then
@@ -3440,16 +3440,16 @@ function LifeBackend:validateAssets(state)
 					fixes = fixes + 1
 				end
 			end
-			
+
 			if isValid then
 				table.insert(validProperties, property)
 			else
 				fixes = fixes + 1
 			end
 		end
-		
+
 		state.Assets.Properties = validProperties
-		
+
 		-- Sync flags
 		if #validProperties > 0 then
 			flags.homeowner = true
@@ -3459,16 +3459,16 @@ function LifeBackend:validateAssets(state)
 			flags.has_property = nil
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- Investment Validation  
 	-- ═══════════════════════════════════════════════════════════════════════
 	if state.Assets.Investments then
 		local validInvestments = {}
-		
+
 		for i, inv in ipairs(state.Assets.Investments) do
 			local isValid = true
-			
+
 			-- Value and shares must be numbers
 			if inv.value and type(inv.value) ~= "number" then
 				inv.value = tonumber(inv.value) or 0
@@ -3478,50 +3478,50 @@ function LifeBackend:validateAssets(state)
 				inv.shares = tonumber(inv.shares) or 0
 				fixes = fixes + 1
 			end
-			
+
 			-- Can't have negative value
 			if inv.value and inv.value < 0 then
 				inv.value = 0
 				fixes = fixes + 1
 			end
-			
+
 			if isValid and inv.value and inv.value > 0 then
 				table.insert(validInvestments, inv)
 			end
 		end
-		
+
 		state.Assets.Investments = validInvestments
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- Net Worth Calculation
 	-- ═══════════════════════════════════════════════════════════════════════
 	local totalAssetValue = 0
-	
+
 	-- Add cash
 	totalAssetValue = totalAssetValue + (state.Money or 0)
-	
+
 	-- Add vehicles
 	if state.Assets.Vehicles then
 		for _, v in ipairs(state.Assets.Vehicles) do
 			totalAssetValue = totalAssetValue + (v.value or 0)
 		end
 	end
-	
+
 	-- Add properties (minus mortgages)
 	if state.Assets.Properties then
 		for _, p in ipairs(state.Assets.Properties) do
 			totalAssetValue = totalAssetValue + (p.value or 0) - (p.mortgage or 0)
 		end
 	end
-	
+
 	-- Add investments
 	if state.Assets.Investments then
 		for _, inv in ipairs(state.Assets.Investments) do
 			totalAssetValue = totalAssetValue + (inv.value or 0)
 		end
 	end
-	
+
 	-- Subtract debts
 	if state.EducationData and state.EducationData.Debt then
 		totalAssetValue = totalAssetValue - (state.EducationData.Debt or 0)
@@ -3529,9 +3529,9 @@ function LifeBackend:validateAssets(state)
 	if flags.credit_card_debt and type(flags.credit_card_debt) == "number" then
 		totalAssetValue = totalAssetValue - flags.credit_card_debt
 	end
-	
+
 	state.NetWorth = totalAssetValue
-	
+
 	return fixes
 end
 
@@ -3541,51 +3541,51 @@ end
 -- ════════════════════════════════════════════════════════════════════════════
 function LifeBackend:fullIntegrityCheck(state)
 	if not state then return 0 end
-	
+
 	print("[FullIntegrityCheck] ═══════════════════════════════════════════════")
 	print("[FullIntegrityCheck] Starting comprehensive state healing...")
-	
+
 	local totalFixes = 0
-	
+
 	-- Phase 1: Basic consistency
 	totalFixes = totalFixes + self:validateStateConsistency(state)
-	
+
 	-- Phase 2: Premium flag validation
 	totalFixes = totalFixes + self:validatePremiumFlags(state)
-	
+
 	-- Phase 3: Event chain reconciliation
 	totalFixes = totalFixes + self:reconcileEventChains(state)
-	
+
 	-- Phase 4: Relationship cleanup
 	totalFixes = totalFixes + self:clearGhostRelationships(state)
-	
+
 	-- Phase 5: Housing and titles
 	totalFixes = totalFixes + self:syncHousingAndTitles(state)
-	
+
 	-- Phase 6: Occupation validation
 	totalFixes = totalFixes + self:enforceOneOccupation(state)
-	
+
 	-- Phase 7: Fame state validation
 	totalFixes = totalFixes + self:validateFameState(state)
-	
+
 	-- Phase 8: Royal marriage validation
 	totalFixes = totalFixes + self:validateRoyalMarriage(state)
-	
+
 	-- Phase 9: Asset cleanup
 	totalFixes = totalFixes + self:cleanDuplicateAssets(state)
-	
+
 	-- Phase 10: Child state validation
 	totalFixes = totalFixes + self:validateChildState(state)
-	
+
 	-- Phase 11: Milestone validation
 	totalFixes = totalFixes + self:validateMilestones(state)
-	
+
 	-- Phase 12: AAA FIX - Comprehensive asset validation
 	totalFixes = totalFixes + self:validateAssets(state)
-	
+
 	print(string.format("[FullIntegrityCheck] Complete. Total fixes: %d", totalFixes))
 	print("[FullIntegrityCheck] ═══════════════════════════════════════════════")
-	
+
 	return totalFixes
 end
 
@@ -3630,50 +3630,50 @@ function LifeBackend:executeStatBoost(player)
 	if not state then
 		return { success = false, message = "State not found." }
 	end
-	
+
 	-- Initialize stats if needed
 	state.Stats = state.Stats or { Health = 50, Happiness = 50, Smarts = 50, Looks = 50 }
-	
+
 	-- Boost ALL stats by 25!
 	local boostAmount = 25
 	local oldHealth = state.Stats.Health or 50
 	local oldHappiness = state.Stats.Happiness or 50
 	local oldSmarts = state.Stats.Smarts or 50
 	local oldLooks = state.Stats.Looks or 50
-	
+
 	state.Stats.Health = math.min(100, oldHealth + boostAmount)
 	state.Stats.Happiness = math.min(100, oldHappiness + boostAmount)
 	state.Stats.Smarts = math.min(100, oldSmarts + boostAmount)
 	state.Stats.Looks = math.min(100, oldLooks + boostAmount)
-	
+
 	-- Also sync to state.Health etc for consistency
 	state.Health = state.Stats.Health
 	state.Happiness = state.Stats.Happiness
 	state.Smarts = state.Stats.Smarts
 	state.Looks = state.Stats.Looks
-	
+
 	-- Set flag
 	state.Flags = state.Flags or {}
 	state.Flags.stat_boosted = true
 	state.Flags.times_stat_boosted = (state.Flags.times_stat_boosted or 0) + 1
-	
+
 	-- Create dramatic message
 	local message = string.format(
 		"📈 MIRACLE BOOST! 💪\n\n" ..
-		"❤️ Health: %d → %d (+%d)\n" ..
-		"😊 Happiness: %d → %d (+%d)\n" ..
-		"🧠 Smarts: %d → %d (+%d)\n" ..
-		"✨ Looks: %d → %d (+%d)\n\n" ..
-		"You feel AMAZING!",
+			"❤️ Health: %d → %d (+%d)\n" ..
+			"😊 Happiness: %d → %d (+%d)\n" ..
+			"🧠 Smarts: %d → %d (+%d)\n" ..
+			"✨ Looks: %d → %d (+%d)\n\n" ..
+			"You feel AMAZING!",
 		oldHealth, state.Stats.Health, state.Stats.Health - oldHealth,
 		oldHappiness, state.Stats.Happiness, state.Stats.Happiness - oldHappiness,
 		oldSmarts, state.Stats.Smarts, state.Stats.Smarts - oldSmarts,
 		oldLooks, state.Stats.Looks, state.Stats.Looks - oldLooks
 	)
-	
+
 	-- Push state with the boost message
 	self:pushState(player, "📈 MIRACLE BOOST! All stats increased by +25! You feel INCREDIBLE!")
-	
+
 	print("[LifeBackend] STAT_BOOST executed for:", player.Name)
 	return { 
 		success = true, 
@@ -3703,19 +3703,19 @@ function LifeBackend:executeExtraLife(player, action)
 	if not state then
 		return { success = false, message = "State not found." }
 	end
-	
+
 	-- If just purchased, notify the player
 	if action == "purchased" then
 		local lives = GamepassSystem:getExtraLives(player)
 		self:pushState(player, string.format("💖 EXTRA LIFE ACQUIRED! You now have %d extra %s ready!", lives, lives == 1 and "life" or "lives"))
 		return { success = true, message = "Extra life stored for when you need it most!" }
 	end
-	
+
 	-- If being used (called from death prevention), do the revival
 	if action == "use" then
 		return self:performExtraLifeRevival(player, state)
 	end
-	
+
 	return { success = true, message = "Extra life ready." }
 end
 
@@ -3726,33 +3726,33 @@ function LifeBackend:performExtraLifeRevival(player, state)
 	if not used then
 		return { success = false, message = "No extra lives remaining!" }
 	end
-	
+
 	-- Calculate how much to roll back age (5-10 years recovery time)
 	local currentAge = state.Age or 25
 	local yearsInRecovery = RANDOM:NextInteger(5, 10)
 	local newAge = math.max(18, currentAge - yearsInRecovery) -- Can't go below 18
 	local actualYearsBack = currentAge - newAge
-	
+
 	-- Save old values for narrative
 	local oldAge = currentAge
 	local oldHealth = (state.Stats and state.Stats.Health) or 50
 	local deathCause = state.DeathReason or state.CauseOfDeath or "the accident"
-	
+
 	-- REVIVE THE CHARACTER!
 	state.Age = newAge
 	state.Year = (state.Year or 2024) - actualYearsBack
-	
+
 	-- Full health restoration
 	state.Stats = state.Stats or {}
 	state.Stats.Health = 100
 	state.Health = 100
-	
+
 	-- Boost happiness (glad to be alive!)
 	state.Stats.Happiness = math.min(100, (state.Stats.Happiness or 50) + 20)
-	
+
 	-- Wisdom from near-death experience (+10 Smarts)
 	state.Stats.Smarts = math.min(100, (state.Stats.Smarts or 50) + 10)
-	
+
 	-- Clear death flags
 	state.Flags = state.Flags or {}
 	state.Flags.dead = nil
@@ -3762,7 +3762,7 @@ function LifeBackend:performExtraLifeRevival(player, state)
 	state.DeathAge = nil
 	state.DeathYear = nil
 	state.CauseOfDeath = nil
-	
+
 	-- Grant survivor flags for unique events!
 	state.Flags.survivor = true
 	state.Flags.near_death_survivor = true
@@ -3771,10 +3771,10 @@ function LifeBackend:performExtraLifeRevival(player, state)
 	state.Flags.times_revived = (state.Flags.times_revived or 0) + 1
 	state.Flags.last_revival_age = oldAge
 	state.Flags.years_lost_to_coma = actualYearsBack
-	
+
 	-- Keep ALL money and assets (they're yours!)
 	-- Keep ALL relationships (they waited for you!)
-	
+
 	-- Generate dramatic revival narrative
 	local survivalStories = {
 		string.format("💖 MIRACLE! After %d years in a coma, you woke up! The doctors called it a medical miracle.", actualYearsBack),
@@ -3784,7 +3784,7 @@ function LifeBackend:performExtraLifeRevival(player, state)
 		string.format("💖 REBORN! What should have killed you only made you stronger. After %d years, you emerged with a new perspective on life.", actualYearsBack),
 	}
 	local survivalMessage = survivalStories[RANDOM:NextInteger(1, #survivalStories)]
-	
+
 	-- Add to year log
 	state.YearLog = state.YearLog or {}
 	table.insert(state.YearLog, {
@@ -3793,24 +3793,24 @@ function LifeBackend:performExtraLifeRevival(player, state)
 		text = survivalMessage,
 		isSpecial = true,
 	})
-	
+
 	-- Full message for CardPopup
 	local fullMessage = string.format(
 		"%s\n\n" ..
-		"📊 Your Second Chance:\n" ..
-		"• Age: %d → %d (-%d years in recovery)\n" ..
-		"• Health: %d%% → 100%%\n" ..
-		"• Wisdom: +10 🧠 (Near-death insight)\n" ..
-		"• All your money, assets & relationships preserved!\n\n" ..
-		"🌟 You've unlocked special 'Survivor' life events!",
+			"📊 Your Second Chance:\n" ..
+			"• Age: %d → %d (-%d years in recovery)\n" ..
+			"• Health: %d%% → 100%%\n" ..
+			"• Wisdom: +10 🧠 (Near-death insight)\n" ..
+			"• All your money, assets & relationships preserved!\n\n" ..
+			"🌟 You've unlocked special 'Survivor' life events!",
 		survivalMessage, oldAge, newAge, actualYearsBack, oldHealth
 	)
-	
+
 	-- Push state update
 	self:pushState(player, survivalMessage)
-	
+
 	print("[LifeBackend] EXTRA_LIFE REVIVAL executed for:", player.Name, "Age rolled back from", oldAge, "to", newAge)
-	
+
 	return {
 		success = true,
 		message = fullMessage,
@@ -3828,14 +3828,14 @@ end
 -- Check if player should be saved by extra life (called before death)
 function LifeBackend:checkExtraLifeSave(player, state)
 	if not player or not GamepassSystem then return false end
-	
+
 	-- Check if player has an extra life
 	if GamepassSystem:hasExtraLife(player) then
 		-- Use the extra life to save them!
 		local result = self:performExtraLifeRevival(player, state)
 		return result.success, result
 	end
-	
+
 	return false, nil
 end
 
@@ -3845,16 +3845,16 @@ function LifeBackend:executeJailRelease(player)
 	if not state then
 		return { success = false, message = "State not found." }
 	end
-	
+
 	-- Check if actually in jail
 	if not state.InJail then
 		return { success = false, message = "You're not in jail!" }
 	end
-	
+
 	-- Release from jail immediately!
 	state.InJail = false
 	state.JailYearsLeft = 0
-	
+
 	-- Clear ALL prison flags (AAA exhaustive list)
 	state.Flags = state.Flags or {}
 	state.Flags.in_prison = nil
@@ -3864,7 +3864,7 @@ function LifeBackend:executeJailRelease(player)
 	state.Flags.prison_sentence = nil
 	state.Flags.awaiting_trial = nil
 	state.Flags.convicted = nil
-	
+
 	-- Clear any prison-related pending events
 	if state.PendingEvent and state.PendingEvent.id then
 		local eventId = state.PendingEvent.id
@@ -3872,13 +3872,13 @@ function LifeBackend:executeJailRelease(player)
 			state.PendingEvent = nil
 		end
 	end
-	
+
 	-- Good reputation boost for purchasing freedom
 	state.Flags.purchased_freedom = true
-	
+
 	-- Push notification to player
 	self:pushState(player, "🔓 GET OUT OF JAIL FREE! All charges dropped - you're a free person!")
-	
+
 	print("[LifeBackend] GET OUT OF JAIL executed for:", player.Name)
 	return { success = true, message = "You're free! All charges dropped." }
 end
@@ -3888,7 +3888,7 @@ function LifeBackend:setupGamepassPurchaseListener()
 	-- Listen for gamepass purchase completion
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, gamePassId, wasPurchased)
 		if not wasPurchased then return end
-		
+
 		-- Find which gamepass was purchased
 		local GAMEPASS_IDS = {
 			ROYALTY = 1626378001,
@@ -3897,7 +3897,7 @@ function LifeBackend:setupGamepassPurchaseListener()
 			CELEBRITY = 1626461980,
 			TIME_MACHINE = 1630681215,
 		}
-		
+
 		local purchasedKey = nil
 		for key, id in pairs(GAMEPASS_IDS) do
 			if id == gamePassId then
@@ -3905,19 +3905,19 @@ function LifeBackend:setupGamepassPurchaseListener()
 				break
 			end
 		end
-		
+
 		if purchasedKey then
 			print("[LifeBackend] Gamepass purchased:", purchasedKey, "by player:", player.Name)
-			
+
 			-- Clear ownership cache to force re-check
 			GamepassSystem:notifyGamepassPurchased(player, purchasedKey)
-			
+
 			-- CRITICAL FIX #402: Update player state flags AND GamepassOwnership
 			local state = self:getState(player)
 			if state then
 				state.Flags = state.Flags or {}
 				state.GamepassOwnership = state.GamepassOwnership or {}
-				
+
 				if purchasedKey == "ROYALTY" then
 					state.Flags.royalty_gamepass = true
 					state.GamepassOwnership.royalty = true
@@ -3938,17 +3938,17 @@ function LifeBackend:setupGamepassPurchaseListener()
 					state.GamepassOwnership.timeMachine = true
 				end
 			end
-			
+
 			-- CRITICAL FIX #359: Notify client that gamepass was purchased
 			if self.remotes and self.remotes.GamepassPurchased then
 				self.remotes.GamepassPurchased:FireClient(player, purchasedKey)
 			end
-			
+
 			-- Also push state to refresh UI
 			self:pushState(player, "🎉 " .. purchasedKey .. " unlocked!")
 		end
 	end)
-	
+
 	print("[LifeBackend] Gamepass purchase listener set up")
 end
 
@@ -3960,17 +3960,17 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 	if not state then
 		return { success = false, message = "State not found." }
 	end
-	
+
 	-- Execute the time travel (same logic as handleTimeMachine but without gamepass check)
 	local currentAge = state.Age
 	local targetAge = yearsBack == -1 and 0 or (currentAge - yearsBack)
-	
+
 	if targetAge < 0 then
 		targetAge = 0
 	end
-	
+
 	local yearsRewound = currentAge - targetAge
-	
+
 	-- Reset death state
 	state.Flags = state.Flags or {}
 	state.Flags.dead = nil
@@ -3978,11 +3978,11 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 	state.DeathAge = nil
 	state.DeathYear = nil
 	state.CauseOfDeath = nil
-	
+
 	-- Reset to target age
 	state.Age = targetAge
 	state.Year = state.Year - yearsRewound
-	
+
 	-- Rewind family members' ages
 	if state.Relationships then
 		for relId, rel in pairs(state.Relationships) do
@@ -3995,7 +3995,7 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 				else
 					rel.age = math.max(rel.age, 0)
 				end
-				
+
 				-- Resurrect family who died after this point
 				if rel.deceased and rel.deathAge then
 					if rel.age < rel.deathAge then
@@ -4008,7 +4008,7 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 			end
 		end
 	end
-	
+
 	-- Reset stats based on age
 	if targetAge == 0 then
 		state.Stats = state.Stats or {}
@@ -4026,14 +4026,14 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		state.Stats.Health = math.min(100, (state.Stats.Health or 50) + 30)
 		state.Health = state.Stats.Health
 	end
-	
+
 	-- Clear pending action
 	GamepassSystem:clearPendingTimeMachine(player)
-	
+
 	-- Push state to refresh client
 	local feed = string.format("⏰ Time Machine activated! You're now %d years old!", targetAge)
 	self:pushState(player, feed)
-	
+
 	return { 
 		success = true, 
 		message = feed,
@@ -4175,11 +4175,11 @@ local function chooseWeightedRandom(list, state, getWeightFunc)
 	if #list == 1 then
 		return list[1]
 	end
-	
+
 	-- Calculate total weight
 	local totalWeight = 0
 	local weights = {}
-	
+
 	for i, item in ipairs(list) do
 		local weight = 100 -- Default weight
 		if getWeightFunc then
@@ -4191,18 +4191,18 @@ local function chooseWeightedRandom(list, state, getWeightFunc)
 		weights[i] = weight
 		totalWeight = totalWeight + weight
 	end
-	
+
 	-- Pick a random point in the total weight range
 	local pick = RANDOM:NextNumber() * totalWeight
 	local cumulativeWeight = 0
-	
+
 	for i, weight in ipairs(weights) do
 		cumulativeWeight = cumulativeWeight + weight
 		if pick <= cumulativeWeight then
 			return list[i]
 		end
 	end
-	
+
 	-- Fallback to last item (shouldn't happen but safety)
 	return list[#list]
 end
@@ -4339,22 +4339,22 @@ end
 
 function StatePatch.apply(state, patch)
 	if not state or not patch or patch._applied then return false end
-	
+
 	-- Apply stat changes
 	for statName, delta in pairs(patch.stats or {}) do
 		StateManager.AddStat(state, statName, delta)
 	end
-	
+
 	-- Apply money change
 	if patch.money and patch.money ~= 0 then
 		StateManager.AddMoney(state, patch.money)
 	end
-	
+
 	-- Apply flag changes
 	for flagName, value in pairs(patch.flags or {}) do
 		StateManager.SetFlag(state, flagName, value)
 	end
-	
+
 	-- Apply relationship changes
 	for relId, changes in pairs(patch.relationships or {}) do
 		local rel = StateManager.GetRelationship(state, relId)
@@ -4362,7 +4362,7 @@ function StatePatch.apply(state, patch)
 			rel.relationship = math.max(0, math.min(100, (rel.relationship or 50) + changes.delta))
 		end
 	end
-	
+
 	patch._applied = true
 	return true
 end
@@ -4396,11 +4396,11 @@ RelationshipDecaySystem.ANGER_THRESHOLDS = {
 
 function RelationshipDecaySystem.processYearlyDecay(state)
 	if not state or not state.Relationships then return {} end
-	
+
 	local currentAge = state.Age or 0
 	local decayEvents = {}
 	state.Flags = state.Flags or {}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Global cooldown to prevent spam!
 	-- User bug: "IT KEEP SPAM SAYING FRIEND SHIPS OVER"
@@ -4409,10 +4409,10 @@ function RelationshipDecaySystem.processYearlyDecay(state)
 	state._lastDecayPopupAge = state._lastDecayPopupAge or 0
 	local alreadyShownThisYear = (state._lastDecayPopupAge == currentAge)
 	local hasShownPopupThisCall = false
-	
+
 	-- Track friendships to remove AFTER iteration (can't modify during iteration)
 	local friendshipsToRemove = {}
-	
+
 	for relId, rel in pairs(state.Relationships) do
 		if type(rel) == "table" and (rel.type == "friend" or (type(relId) == "string" and relId:find("friend"))) then
 			-- Skip if deceased or already estranged
@@ -4423,7 +4423,7 @@ function RelationshipDecaySystem.processYearlyDecay(state)
 				end
 				continue 
 			end
-			
+
 			-- Initialize last contact if missing
 			-- CRITICAL FIX: metAt/createdAt can be strings like "childhood" or "randomly"!
 			-- Only use numeric values for lastContact
@@ -4437,26 +4437,26 @@ function RelationshipDecaySystem.processYearlyDecay(state)
 				end
 				rel.lastContact = numericContact or math.max(0, (currentAge or 1) - 1)
 			end
-			
+
 			-- CRITICAL FIX: Ensure both values are numbers before arithmetic
 			local lastContactNum = tonumber(rel.lastContact) or 0
 			local yearsSinceContact = (currentAge or 0) - lastContactNum
-			
+
 			-- Apply decay based on neglect
 			if yearsSinceContact >= 1 then
 				local decayRate = RelationshipDecaySystem.DECAY_RATES[rel.subtype or "friend"] or 3
 				local totalDecay = decayRate * yearsSinceContact
 				rel.relationship = math.max(0, (rel.relationship or 50) - totalDecay)
-				
+
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				-- CRITICAL FIX: Only show ONE popup per year to prevent spam!
 				-- ═══════════════════════════════════════════════════════════════════════════════
-				
+
 				-- Friendship ends after too much neglect - PRIORITY CHECK FIRST
 				if yearsSinceContact >= RelationshipDecaySystem.ANGER_THRESHOLDS.estranged or rel.relationship <= 0 then
 					-- Mark for removal
 					table.insert(friendshipsToRemove, relId)
-					
+
 					-- Only generate popup if we haven't already shown one
 					if not alreadyShownThisYear and not hasShownPopupThisCall then
 						table.insert(decayEvents, {
@@ -4470,11 +4470,11 @@ function RelationshipDecaySystem.processYearlyDecay(state)
 						hasShownPopupThisCall = true
 						state._lastDecayPopupAge = currentAge
 					end
-					
+
 					state.Flags.lost_friend = true
 					state.Flags.lost_friend_name = rel.name
-					
-				-- Generate anger events - only if no popup shown yet
+
+					-- Generate anger events - only if no popup shown yet
 				elseif yearsSinceContact >= RelationshipDecaySystem.ANGER_THRESHOLDS.furious and not rel._announcedFurious then
 					if not alreadyShownThisYear and not hasShownPopupThisCall then
 						table.insert(decayEvents, {
@@ -4491,7 +4491,7 @@ function RelationshipDecaySystem.processYearlyDecay(state)
 					end
 					rel._announcedFurious = true
 					rel.furious = true
-					
+
 				elseif yearsSinceContact >= RelationshipDecaySystem.ANGER_THRESHOLDS.angry and not rel._announcedAngry then
 					if not alreadyShownThisYear and not hasShownPopupThisCall then
 						table.insert(decayEvents, {
@@ -4507,7 +4507,7 @@ function RelationshipDecaySystem.processYearlyDecay(state)
 					end
 					rel._announcedAngry = true
 					rel.angry = true
-					
+
 				elseif yearsSinceContact >= RelationshipDecaySystem.ANGER_THRESHOLDS.annoyed and not rel._announcedAnnoyed then
 					if not alreadyShownThisYear and not hasShownPopupThisCall then
 						table.insert(decayEvents, {
@@ -4526,7 +4526,7 @@ function RelationshipDecaySystem.processYearlyDecay(state)
 			end
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Actually REMOVE ended friendships from the relationships list!
 	-- User bug: "ENSURE IT ACTUALLY ENDS FRIENDSHIPS"
@@ -4546,7 +4546,7 @@ function RelationshipDecaySystem.processYearlyDecay(state)
 			state.Relationships[relId] = nil
 		end
 	end
-	
+
 	return decayEvents
 end
 
@@ -4897,28 +4897,28 @@ JobInterviewSystem.BEHAVIORAL_SCENARIOS = {
 function JobInterviewSystem.generateInterview(job, state, baseChance)
 	local category = (job.category or "general"):lower()
 	local questions = JobInterviewSystem.QUESTIONS[category] or JobInterviewSystem.QUESTIONS.general
-	
+
 	-- Pick 2-3 questions
 	local selectedQuestions = {}
 	local shuffled = {}
 	for _, q in ipairs(questions) do table.insert(shuffled, q) end
 	for _, q in ipairs(JobInterviewSystem.QUESTIONS.general) do table.insert(shuffled, q) end
-	
+
 	-- Shuffle
 	for i = #shuffled, 2, -1 do
 		local j = RANDOM:NextInteger(1, i)
 		shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
 	end
-	
+
 	-- Take first 2-3
 	local numQuestions = RANDOM:NextInteger(2, 3)
 	for i = 1, math.min(numQuestions, #shuffled) do
 		table.insert(selectedQuestions, shuffled[i])
 	end
-	
+
 	-- Add a behavioral scenario
 	local scenario = JobInterviewSystem.BEHAVIORAL_SCENARIOS[RANDOM:NextInteger(1, #JobInterviewSystem.BEHAVIORAL_SCENARIOS)]
-	
+
 	return {
 		jobId = job.id,
 		jobName = job.name or job.title,
@@ -4936,13 +4936,13 @@ end
 function JobInterviewSystem.processResponse(interviewData, stageIndex, optionIndex)
 	local stage = interviewData.questions[stageIndex] or interviewData.scenario
 	if not stage then return interviewData end
-	
+
 	local option = stage.options[optionIndex]
 	if option then
 		interviewData.modifierAccumulated = (interviewData.modifierAccumulated or 0) + (option.modifier or 0)
 		interviewData.lastFeedback = option.feedback
 	end
-	
+
 	interviewData.stage = (interviewData.stage or 1) + 1
 	return interviewData
 end
@@ -4983,7 +4983,7 @@ ChainStateManager.PATHS = {
 
 function ChainStateManager.getCurrentPath(state)
 	if not state or not state.Flags then return nil end
-	
+
 	if state.Flags.is_royalty or state.Flags.royal_birth or (state.RoyalState and state.RoyalState.isRoyal) then
 		return "royalty"
 	end
@@ -4993,44 +4993,44 @@ function ChainStateManager.getCurrentPath(state)
 	if state.Flags.fame_career or state.Flags.is_famous or (state.FameState and state.FameState.careerPath) then
 		return "fame"
 	end
-	
+
 	return nil
 end
 
 function ChainStateManager.getPathStage(state, pathName)
 	local pathConfig = ChainStateManager.PATHS[pathName]
 	if not pathConfig then return nil end
-	
+
 	local stateObj = state[pathConfig.stateKey]
 	if not stateObj then return pathConfig.stages[1] end
-	
+
 	return stateObj.currentStage or stateObj.stage or pathConfig.stages[1]
 end
 
 function ChainStateManager.advanceStage(state, pathName)
 	local pathConfig = ChainStateManager.PATHS[pathName]
 	if not pathConfig then return false end
-	
+
 	local stateObj = state[pathConfig.stateKey] or {}
 	local currentStage = stateObj.currentStage or 1
-	
+
 	if currentStage < #pathConfig.stages then
 		stateObj.currentStage = currentStage + 1
 		stateObj.stageName = pathConfig.stages[currentStage + 1]
 		state[pathConfig.stateKey] = stateObj
 		return true
 	end
-	
+
 	return false
 end
 
 function ChainStateManager.validateExclusivity(state)
 	local currentPath = ChainStateManager.getCurrentPath(state)
 	if not currentPath then return 0 end
-	
+
 	local pathConfig = ChainStateManager.PATHS[currentPath]
 	if not pathConfig then return 0 end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: GOD MODE allows multiple premium paths to coexist!
 	-- God Mode users can be royalty + mafia + celebrity all at once!
@@ -5039,12 +5039,12 @@ function ChainStateManager.validateExclusivity(state)
 	local hasGodMode = flags.god_mode_gamepass or flags.god_mode or 
 		(state.GamepassOwnership and state.GamepassOwnership.godMode) or
 		(state.GodModeState and state.GodModeState.enabled)
-	
+
 	if hasGodMode then
 		-- God Mode skips exclusivity checks - players can have all paths!
 		return 0
 	end
-	
+
 	local fixes = 0
 	for _, exclusivePath in ipairs(pathConfig.exclusiveWith) do
 		local otherConfig = ChainStateManager.PATHS[exclusivePath]
@@ -5065,7 +5065,7 @@ function ChainStateManager.validateExclusivity(state)
 			end
 		end
 	end
-	
+
 	return fixes
 end
 
@@ -5090,14 +5090,14 @@ end
 
 function FeedSystem.addMessage(state, message, priority, emoji)
 	if not state or not message or message == "" then return end
-	
+
 	FeedSystem.createFeed(state)
-	
+
 	-- Dedupe check
 	local normalized = message:sub(1, 50)
 	if state._feedSeen[normalized] then return end
 	state._feedSeen[normalized] = true
-	
+
 	table.insert(state._feedQueue, {
 		message = message,
 		priority = priority or FeedSystem.PRIORITY.normal,
@@ -5108,14 +5108,14 @@ end
 
 function FeedSystem.flush(state)
 	if not state or not state._feedQueue then return "" end
-	
+
 	-- Sort by priority
 	table.sort(state._feedQueue, function(a, b) return a.priority < b.priority end)
-	
+
 	-- Build final message
 	local parts = {}
 	local totalLength = 0
-	
+
 	for _, item in ipairs(state._feedQueue) do
 		local msg = item.emoji and (item.emoji .. " " .. item.message) or item.message
 		if totalLength + #msg < FeedSystem.MAX_LENGTH then
@@ -5123,11 +5123,11 @@ function FeedSystem.flush(state)
 			totalLength = totalLength + #msg + 1
 		end
 	end
-	
+
 	-- Clear queue
 	state._feedQueue = {}
 	state._feedSeen = {}
-	
+
 	return table.concat(parts, " ")
 end
 
@@ -5147,27 +5147,27 @@ IntegritySystem.MAJOR_ACTIONS = {
 
 function IntegritySystem.shouldRunFull(state)
 	if not state then return false end
-	
+
 	local now = os.time()
 	local lastRun = state._lastIntegrityCheck or 0
 	local timeSince = now - lastRun
-	
+
 	-- Force if it's been too long
 	if timeSince >= IntegritySystem.FORCE_INTERVAL then
 		return true
 	end
-	
+
 	-- Skip if too recent
 	if timeSince < IntegritySystem.MIN_INTERVAL then
 		return false
 	end
-	
+
 	-- Check if major action occurred
 	if state._majorActionPending then
 		state._majorActionPending = nil
 		return true
 	end
-	
+
 	return false
 end
 
@@ -5213,7 +5213,7 @@ end
 local function computeNetWorth(state)
 	local total = state.Money or 0
 	local assets = state.Assets or {}
-	
+
 	-- Add all asset values
 	total += sumAssetList(assets.Properties)
 	total += sumAssetList(assets.Vehicles)
@@ -5221,36 +5221,36 @@ local function computeNetWorth(state)
 	total += sumAssetList(assets.Crypto)
 	total += sumAssetList(assets.Businesses)
 	total += sumAssetList(assets.Investments)
-	
+
 	-- CRITICAL FIX: Subtract all debts from net worth
 	-- User complaint: "net worth doesn't account for my debts"
 	local flags = state.Flags or {}
-	
+
 	-- Education debt (student loans)
 	if state.EducationData and state.EducationData.Debt then
 		total = total - (state.EducationData.Debt or 0)
 	end
-	
+
 	-- Mortgage debt
 	if flags.mortgage_debt and type(flags.mortgage_debt) == "number" then
 		total = total - flags.mortgage_debt
 	end
-	
+
 	-- Credit card debt
 	if flags.credit_card_debt and type(flags.credit_card_debt) == "number" then
 		total = total - flags.credit_card_debt
 	end
-	
+
 	-- Car loan debt
 	if flags.car_loan_debt and type(flags.car_loan_debt) == "number" then
 		total = total - flags.car_loan_debt
 	end
-	
+
 	-- General debt flag (catch-all)
 	if flags.total_debt and type(flags.total_debt) == "number" then
 		total = total - flags.total_debt
 	end
-	
+
 	return math.max(0, total)
 end
 
@@ -5293,33 +5293,33 @@ local function appendFeed(state, message)
 	if not state or not message or message == "" then
 		return
 	end
-	
+
 	-- AAA FIX: Track messages to prevent exact duplicates
 	state._feedMessages = state._feedMessages or {}
-	
+
 	-- Normalize message for comparison (remove leading/trailing spaces)
 	local normalizedMessage = message:match("^%s*(.-)%s*$") or message
-	
+
 	-- Check for duplicate
 	if state._feedMessages[normalizedMessage] then
 		return -- Skip duplicate
 	end
-	
+
 	-- Also check if message is already in PendingFeed (partial match)
 	if state.PendingFeed and state.PendingFeed:find(normalizedMessage:sub(1, 30), 1, true) then
 		return -- Skip if first 30 chars match something already in feed
 	end
-	
+
 	-- Mark as seen
 	state._feedMessages[normalizedMessage] = true
-	
+
 	-- Append message
 	if state.PendingFeed and state.PendingFeed ~= "" then
 		state.PendingFeed = state.PendingFeed .. " " .. message
 	else
 		state.PendingFeed = message
 	end
-	
+
 	-- AAA FIX: Limit feed length to prevent excessively long messages
 	if state.PendingFeed and #state.PendingFeed > 1000 then
 		state.PendingFeed = state.PendingFeed:sub(1, 997) .. "..."
@@ -5340,7 +5340,7 @@ end
 local function clearLegalState(state)
 	if not state then return end
 	state.Flags = state.Flags or {}
-	
+
 	-- BAIL FLAGS
 	state.Flags.on_bail = nil
 	state.Flags.bail_court_date_age = nil
@@ -5350,7 +5350,7 @@ local function clearLegalState(state)
 	state.Flags.bail_refunded = nil
 	state.Flags.bail_forfeited = nil
 	state.Flags.good_behavior_since_bail = nil
-	
+
 	-- PAROLE FLAGS
 	state.Flags.on_parole = nil
 	state.Flags.parole_years_remaining = nil
@@ -5359,7 +5359,7 @@ local function clearLegalState(state)
 	state.Flags.parole_violated = nil
 	state.Flags.parole_start_age = nil
 	state.Flags.must_report_to_parole_officer = nil
-	
+
 	-- PRISON BEHAVIOR FLAGS
 	state.Flags.original_sentence = nil
 	state.Flags.good_behavior_count = nil
@@ -5368,7 +5368,7 @@ local function clearLegalState(state)
 	state.Flags.last_good_behavior_age = nil
 	state.Flags.last_appeal_age = nil
 	state.Flags.last_prison_escape_age = nil
-	
+
 	-- TRIAL FLAGS
 	state.Flags.charges_dropped = nil
 	state.Flags.convicted = nil
@@ -5380,12 +5380,12 @@ end
 -- ═══════════════════════════════════════════════════════════════════════════════
 local function normalizeRelationship(rel)
 	if not rel or type(rel) ~= "table" then return rel end
-	
+
 	-- Normalize relationship percentage to 0-100
 	if rel.relationship ~= nil then
 		rel.relationship = math.max(0, math.min(100, rel.relationship))
 	end
-	
+
 	-- Handle alternate field names (some code uses different names)
 	if rel.value ~= nil then
 		rel.value = math.max(0, math.min(100, rel.value))
@@ -5399,14 +5399,14 @@ local function normalizeRelationship(rel)
 		rel.quality = math.max(0, math.min(100, rel.quality))
 		rel.relationship = rel.relationship or rel.quality
 	end
-	
+
 	-- If relationship dropped to 0 or below, handle ex-partner logic
 	-- But DON'T set alive = false (that's for death only!)
 	if (rel.relationship or 50) <= 0 then
 		-- Mark as estranged/ex but NOT dead
 		rel.estranged = true
 	end
-	
+
 	return rel
 end
 
@@ -5532,7 +5532,7 @@ local function getPersonalityDescription(stats, flags)
 	local traits = {}
 	stats = stats or {}
 	flags = flags or {}
-	
+
 	-- Happiness-based traits
 	local happiness = stats.Happiness or 50
 	if happiness >= 85 then
@@ -5546,7 +5546,7 @@ local function getPersonalityDescription(stats, flags)
 	else
 		table.insert(traits, "deeply unhappy")
 	end
-	
+
 	-- Smarts-based traits
 	local smarts = stats.Smarts or 50
 	if smarts >= 90 then
@@ -5560,7 +5560,7 @@ local function getPersonalityDescription(stats, flags)
 	else
 		table.insert(traits, "not academically inclined")
 	end
-	
+
 	-- Health-based traits
 	local health = stats.Health or 50
 	if health >= 85 then
@@ -5574,7 +5574,7 @@ local function getPersonalityDescription(stats, flags)
 	else
 		table.insert(traits, "gravely ill")
 	end
-	
+
 	-- Looks-based traits
 	local looks = stats.Looks or 50
 	if looks >= 90 then
@@ -5588,14 +5588,14 @@ local function getPersonalityDescription(stats, flags)
 	else
 		table.insert(traits, "homely")
 	end
-	
+
 	-- Flag-based personality additions
 	if flags.criminal_record then table.insert(traits, "with a troubled past") end
 	if flags.philanthropist then table.insert(traits, "generous") end
 	if flags.famous or flags.celebrity then table.insert(traits, "famous") end
 	if flags.world_champion or flags.racing_legend then table.insert(traits, "legendary") end
 	if flags.retired then table.insert(traits, "retired") end
-	
+
 	return traits
 end
 
@@ -5605,7 +5605,7 @@ end
 local function getLifestyleSummary(flags)
 	local lifestyles = {}
 	flags = flags or {}
-	
+
 	-- TOS-COMPLIANT lifestyle summaries (removed addiction references)
 	if flags.fitness_enthusiast then table.insert(lifestyles, "was dedicated to fitness") end
 	if flags.vegan or flags.vegetarian then table.insert(lifestyles, "followed a plant-based diet") end
@@ -5622,7 +5622,7 @@ local function getLifestyleSummary(flags)
 	if flags.bookworm then table.insert(lifestyles, "was an avid reader") end
 	if flags.tech_enthusiast then table.insert(lifestyles, "was passionate about technology") end
 	if flags.family_oriented then table.insert(lifestyles, "was deeply family-oriented") end
-	
+
 	return lifestyles
 end
 
@@ -5636,12 +5636,12 @@ local function generateObituary(state, deathInfo)
 	local gender = state.Gender or "male"
 	local pronoun = gender == "female" and "She" or "He"
 	local possessive = gender == "female" and "her" or "his"
-	
+
 	local stats = state.Stats or {}
 	local flags = state.Flags or {}
-	
+
 	local lines = {}
-	
+
 	-- Opening line with personality
 	local traits = getPersonalityDescription(stats, flags)
 	local traitText = ""
@@ -5652,9 +5652,9 @@ local function generateObituary(state, deathInfo)
 	else
 		traitText = "ordinary"
 	end
-	
+
 	table.insert(lines, string.format("%s was a %s individual who passed away at age %d.", name, traitText, age))
-	
+
 	-- Cause of death
 	local cause = deathInfo and deathInfo.cause or "natural causes"
 	if cause == "Health failure" then
@@ -5665,13 +5665,13 @@ local function generateObituary(state, deathInfo)
 		cause = "an extraordinarily long and full life"
 	end
 	table.insert(lines, string.format("%s died from %s.", pronoun, cause))
-	
+
 	-- Education
 	local education = formatEducation(state.Education)
 	if education ~= "No Formal Education" then
 		table.insert(lines, string.format("%s held a %s.", pronoun, education))
 	end
-	
+
 	-- Career
 	if state.CurrentJob and state.CurrentJob.name then
 		table.insert(lines, string.format("At the time of death, %s was working as a %s at %s.", 
@@ -5681,7 +5681,7 @@ local function generateObituary(state, deathInfo)
 	elseif flags.unemployed or flags.between_jobs then
 		table.insert(lines, string.format("%s was between jobs at the time.", pronoun))
 	end
-	
+
 	-- Relationships
 	local relationshipCount = countEntries(state.Relationships or {})
 	if state.Relationships and state.Relationships.partner then
@@ -5697,7 +5697,7 @@ local function generateObituary(state, deathInfo)
 	else
 		table.insert(lines, string.format("%s was single.", pronoun))
 	end
-	
+
 	-- Family count
 	local familyCount = 0
 	local childCount = 0
@@ -5714,14 +5714,14 @@ local function generateObituary(state, deathInfo)
 	if childCount > 0 then
 		table.insert(lines, string.format("%s had %d %s.", pronoun, childCount, childCount == 1 and "child" or "children"))
 	end
-	
+
 	-- Lifestyle
 	local lifestyles = getLifestyleSummary(flags)
 	if #lifestyles > 0 then
 		local lifestyleText = table.concat(lifestyles, ", ")
 		table.insert(lines, string.format("Throughout life, %s %s.", pronoun:lower(), lifestyleText))
 	end
-	
+
 	-- Net worth
 	local netWorth = computeNetWorth(state)
 	if netWorth >= 1000000000 then
@@ -5735,11 +5735,11 @@ local function generateObituary(state, deathInfo)
 	else
 		table.insert(lines, string.format("%s died penniless.", pronoun))
 	end
-	
+
 	-- Final stat summary
 	table.insert(lines, string.format("\n📊 Final Stats: 😊 %d | ❤️ %d | 🧠 %d | 💎 %d", 
 		stats.Happiness or 0, stats.Health or 0, stats.Smarts or 0, stats.Looks or 0))
-	
+
 	return table.concat(lines, "\n")
 end
 
@@ -5747,18 +5747,18 @@ local function buildDeathMeta(state, deathInfo)
 	local stageData = LifeStageSystem.getStage(state.Age or 0)
 	local stats = state.Stats or {}
 	local flags = state.Flags or {}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #601: ALWAYS provide a specific death reason
 	-- User complaint: "When I died it didn't say a specific reason"
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local deathCause = deathInfo and deathInfo.cause
-	
+
 	-- If no cause provided, generate one based on age and health
 	if not deathCause or deathCause == "" or deathCause == "Unknown causes" or deathCause == "unknown causes" then
 		local age = state.Age or 0
 		local health = (stats.Health or state.Health or 50)
-		
+
 		if age >= 90 then
 			-- Very old - natural causes
 			local oldAgeReasons = {
@@ -5838,7 +5838,7 @@ local function buildDeathMeta(state, deathInfo)
 			deathCause = genericReasons[RANDOM:NextInteger(1, #genericReasons)]
 		end
 	end
-	
+
 	return {
 		age = state.Age,
 		year = state.Year,
@@ -5909,7 +5909,7 @@ local JobCatalogList = {
 	{ id = "newspaper_delivery", name = "Newspaper Delivery", company = "Daily News", emoji = "📰", salary = 15000, minAge = 12, requirement = nil, category = "entry",
 		difficulty = 1, grantsFlags = { "delivery_experience", "early_riser", "first_job", "work_experience", "employed" },
 		description = "Early morning route delivery" },
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #51: Added entry_career and career progression jobs
 	-- These jobs allow players who get generic first jobs to progress through career tracks
@@ -6542,7 +6542,7 @@ local JobCatalogList = {
 		requiresFlags = { "senior_coaching", "coaching_career", "coach_experience" }, -- CRITICAL FIX: Must have senior coaching experience
 		grantsFlags = { "head_coach", "elite_coach" },
 		description = "Requires coaching experience - elite coaching position" },
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- NBA BASKETBALL CAREER PATH - CRITICAL FIX: Added missing NBA jobs!
 	-- These jobs are EVENT-DRIVEN - you get them through draft events, not direct application
@@ -6578,7 +6578,7 @@ local JobCatalogList = {
 		requiresFlags = { "nba_mvp", "nba_champion", "nba_star", "basketball_elite", "all_star_player" },
 		grantsFlags = { "nba_superstar", "basketball_legend", "sports_icon" },
 		description = "Elite status - MVP award, championship, or All-Star performance" },
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- NFL FOOTBALL CAREER PATH - CRITICAL FIX: Added missing NFL jobs!
 	-- These jobs are EVENT-DRIVEN - you get them through draft events, not direct application
@@ -6780,7 +6780,7 @@ local JobCatalogList = {
 		-- This broke the hacker_whitehat career track progression
 		grantsFlags = { "hacker_experience", "hacker_interest", "security_experience", "cybersecurity" }, 
 		description = "Taking small hacking jobs online" },
-	
+
 	-- White Hat Path (Legit Cybersecurity)
 	-- CRITICAL BUG FIX: These jobs were missing requiresFlags and grantsFlags!
 	{ id = "pen_tester", name = "Penetration Tester", company = "SecureIT Solutions", emoji = "🔓", salary = 95000, minAge = 20, requirement = "high_school", category = "tech",
@@ -6798,7 +6798,7 @@ local JobCatalogList = {
 		requiresFlags = { "security_consultant", "security_expert", "security_experience" },
 		grantsFlags = { "ciso", "c_level_security", "top_security" },
 		description = "Lead security for a major corporation - requires security consultant experience" },
-	
+
 	-- Black Hat Path (Criminal Hacker)
 	-- CRITICAL FIX: Hacker jobs now require prior coding/tech experience!
 	{ id = "black_hat_hacker", name = "Black Hat Hacker", company = "Underground", emoji = "🎭", salary = 200000, minAge = 22, requirement = nil, category = "hacker", illegal = true,
@@ -6865,7 +6865,7 @@ local JobCatalogList = {
 	-- These are used by CelebrityEvents.lua for the Celebrity gamepass feature.
 	-- Without proper IDs, they show as "Unknown Job" in the UI.
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- RAPPER CAREER PATH - REQUIRES CELEBRITY GAMEPASS
 	-- User feedback: "ENSURE IT WORKS FOR BEING A RAPPER OR SOMETHING NOT A YOUTUBER"
@@ -6909,7 +6909,7 @@ local JobCatalogList = {
 		requiresFlags = { "superstar", "rapper", "mogul", "mainstream_fame" }, grantsFlags = { "legend", "goat_status" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
 		description = "A true legend of hip-hop" },
-	
+
 	-- INFLUENCER/CONTENT CREATOR CAREER PATH (Celebrity gamepass)
 	{ id = "new_creator", name = "New Creator", company = "Social Media", emoji = "📱", salary = 2000, minAge = 13, requirement = nil, category = "entertainment",
 		difficulty = 1, grantsFlags = { "content_creator", "social_media_presence" }, isFameCareer = true,
@@ -6942,7 +6942,7 @@ local JobCatalogList = {
 		difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
 		requiresFlags = { "major_following", "celebrity_status", "brand_deals" }, grantsFlags = { "mega_fame", "household_name" }, isFameCareer = true,
 		description = "A household name on social media!" },
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- STREAMER CAREER PATH - COMPLETELY FREE!
 	-- CRITICAL FIX #540: User feedback "FREE PLAYERS CANT GET BORED"
@@ -6973,7 +6973,7 @@ local JobCatalogList = {
 		difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
 		requiresFlags = { "famous_streamer", "platform_face", "popular_broadcaster" }, grantsFlags = { "streaming_legend", "icon" }, isFameCareer = true,
 		description = "A legend of the streaming world!" },
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- MUSIC CAREER PATH - REQUIRES CELEBRITY GAMEPASS
 	-- Entry-level (street performer, local artist) is FREE but signed/pro requires gamepass
@@ -7015,12 +7015,12 @@ local JobCatalogList = {
 		requiresFlags = { "music_superstar", "global_fame", "platinum_seller" }, grantsFlags = { "music_icon", "legend" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
 		description = "An icon of the music industry" },
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- ACTING CAREER PATH - REQUIRES CELEBRITY GAMEPASS for higher tiers
 	-- Entry-level (extra, background actor) is FREE but speaking roles+ require gamepass
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	{ id = "extra", name = "Extra", company = "Casting Agency", emoji = "👥", salary = 1250, minAge = 6, requirement = nil, category = "entertainment",
+	{ id = "extra", name = "Background Extra", company = "Casting Agency", emoji = "🎬", salary = 1250, minAge = 6, requirement = nil, category = "entertainment",
 		difficulty = 1, grantsFlags = { "actor", "background_work" }, isFameCareer = true,
 		description = "Stand in the background of scenes" },
 	{ id = "background_actor", name = "Background Actor", company = "Film Studios", emoji = "🎭", salary = 5000, minAge = 12, requirement = nil, category = "entertainment",
@@ -7058,7 +7058,7 @@ local JobCatalogList = {
 		difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
 		requiresFlags = { "a_list", "hollywood_royalty", "movie_star" }, grantsFlags = { "hollywood_legend", "cinema_icon" }, isFameCareer = true,
 		description = "An icon of cinema" },
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- ATHLETE CAREER PATH - COMPLETELY FREE!
 	-- CRITICAL FIX #540: User feedback "THATS SO BORING FOR FREE PLAYERS"
@@ -7087,7 +7087,7 @@ local JobCatalogList = {
 		difficulty = 5, minStats = { Health = 80 }, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
 		requiresFlags = { "star_athlete", "mvp_candidate", "pro_athlete" }, grantsFlags = { "sports_legend", "hall_of_famer" }, isFameCareer = true,
 		description = "A legend of the sport" },
-	
+
 	-- MODEL CAREER PATH (Celebrity gamepass)
 	{ id = "amateur_model", name = "Amateur Model", company = "Local Agency", emoji = "📸", salary = 550, minAge = 14, requirement = nil, category = "entertainment",
 		difficulty = 2, minStats = { Looks = 50 }, grantsFlags = { "model", "photogenic" }, isFameCareer = true,
@@ -7143,26 +7143,26 @@ function LifeBackend:findJobByInput(query)
 		return nil
 	end
 	query = tostring(query):lower()
-	
+
 	-- Direct lookup by ID first
 	if JobCatalog[query] then
 		return JobCatalog[query]
 	end
-	
+
 	-- Check exact ID match (case insensitive)
 	for _, job in pairs(JobCatalog) do
 		if job.id and job.id:lower() == query then
 			return job
 		end
 	end
-	
+
 	-- Check exact name match (case insensitive)
 	for _, job in pairs(JobCatalog) do
 		if job.name and job.name:lower() == query then
 			return job
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #AAA-3: Handle common ID/name variations
 	-- Maps client job IDs/names to server IDs for cases where they don't match exactly
@@ -7181,7 +7181,7 @@ function LifeBackend:findJobByInput(query)
 		["tiktoker"] = "new_influencer",
 		["influencer"] = "new_influencer",
 		["new influencer"] = "new_influencer",
-		
+
 		-- Esports/Gaming career aliases
 		["esports player"] = "casual_gamer",
 		["pro gamer"] = "pro_gamer",
@@ -7190,7 +7190,7 @@ function LifeBackend:findJobByInput(query)
 		["esports"] = "casual_gamer",
 		["esports_player"] = "casual_gamer",
 		["gaming pro"] = "pro_gamer",
-		
+
 		-- Music/Entertainment aliases
 		["underground rapper"] = "underground_rapper",
 		["singer"] = "musician_local",
@@ -7202,14 +7202,14 @@ function LifeBackend:findJobByInput(query)
 		["music artist"] = "musician_local",
 		["band member"] = "musician_local",
 		["dj"] = "musician_local",
-		
+
 		-- Acting
 		["actor"] = "actor_extra",
 		["actress"] = "actor_extra",
 		["background actor"] = "actor_extra",
 		["film actor"] = "actor_extra",
 		["tv actor"] = "actor_extra",
-		
+
 		-- Tech jobs
 		["programmer"] = "junior_developer",
 		["coder"] = "junior_developer",
@@ -7221,7 +7221,7 @@ function LifeBackend:findJobByInput(query)
 		["tech support"] = "it_support",
 		["computer tech"] = "it_support",
 		["hacker"] = "cybersecurity_analyst",
-		
+
 		-- Medical
 		["doctor"] = "resident_doctor",
 		["nurse"] = "nurse",
@@ -7232,20 +7232,20 @@ function LifeBackend:findJobByInput(query)
 		["therapist"] = "therapist",
 		["psychiatrist"] = "psychiatrist",
 		["pharmacist"] = "pharmacist",
-		
+
 		-- Legal
 		["lawyer"] = "junior_lawyer",
 		["attorney"] = "junior_lawyer",
 		["paralegal"] = "paralegal",
 		["judge"] = "judge",
-		
+
 		-- Emergency services
 		["cop"] = "police_officer",
 		["police"] = "police_officer",
 		["firefighter"] = "firefighter",
 		["emt"] = "paramedic",
 		["paramedic"] = "paramedic",
-		
+
 		-- Business
 		["manager"] = "office_manager",
 		["ceo"] = "ceo",
@@ -7253,7 +7253,7 @@ function LifeBackend:findJobByInput(query)
 		["executive"] = "project_manager",
 		["accountant"] = "junior_accountant",
 		["banker"] = "investment_banker_jr",
-		
+
 		-- Retail/Service
 		["waiter"] = "server",
 		["waitress"] = "server",
@@ -7263,7 +7263,7 @@ function LifeBackend:findJobByInput(query)
 		["fast food worker"] = "fastfood",
 		["fast food"] = "fastfood",
 		["mcdonalds"] = "fastfood",
-		
+
 		-- Misc
 		["teacher"] = "teacher",
 		-- REMOVED: ["pilot"] = "junior_pilot" - junior_pilot job doesn't exist!
@@ -7275,7 +7275,7 @@ function LifeBackend:findJobByInput(query)
 		["chef"] = "restaurant_manager", -- Closest existing job
 		["cook"] = "server", -- Closest existing food service job
 	}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- AAA FIX: REMOVED JOB HANDLING
 	-- These jobs were removed for Roblox TOS compliance but players may still try
@@ -7289,7 +7289,7 @@ function LifeBackend:findJobByInput(query)
 		["gambler"] = "Gambling jobs were removed to comply with Roblox policies.",
 		["loan_shark"] = "This job was removed to comply with Roblox policies.",
 	}
-	
+
 	local removedMsg = removedJobs[query]
 	if removedMsg then
 		-- Return a fake job that will be caught by handleJobApplication
@@ -7300,19 +7300,19 @@ function LifeBackend:findJobByInput(query)
 			removedMessage = removedMsg 
 		}
 	end
-	
+
 	local aliasedId = jobAliases[query]
 	if aliasedId and JobCatalog[aliasedId] then
 		return JobCatalog[aliasedId]
 	end
-	
+
 	-- Partial name match as fallback
 	for _, job in pairs(JobCatalog) do
 		if job.name and job.name:lower():find(query, 1, true) then
 			return job
 		end
 	end
-	
+
 	return nil
 end
 
@@ -7329,11 +7329,11 @@ local CareerTracks = {
 	entry = { "entry_career", "office_assistant", "administrative_assistant", "office_manager", "project_manager" },
 	entry_service = { "retail_worker", "cashier", "shift_supervisor", "store_manager", "district_manager" },
 	entry_food = { "fast_food_worker", "server", "shift_lead", "restaurant_manager" },
-	
+
 	-- Office/Business path
 	office = { "receptionist", "office_assistant", "data_entry", "administrative_assistant", "office_manager", "project_manager", "operations_director", "coo", "ceo" },
 	hr = { "hr_coordinator", "recruiter", "hr_manager" },
-	
+
 	-- Technology path
 	tech_dev = { "it_support", "junior_developer", "developer", "senior_developer", "tech_lead", "software_architect", "cto" },
 	tech_web = { "web_developer", "developer", "senior_developer", "tech_lead" },
@@ -7341,7 +7341,7 @@ local CareerTracks = {
 	tech_data = { "data_analyst", "data_scientist", "ml_engineer" },
 	tech_security = { "cybersecurity_analyst", "security_engineer", "ciso" },
 	tech_devops = { "devops_engineer", "tech_lead", "cto" },
-	
+
 	-- Medical path
 	medical_nursing = { "hospital_orderly", "medical_assistant", "nurse_lpn", "nurse_rn", "nurse_practitioner" },
 	medical_doctor = { "doctor_resident", "doctor", "surgeon", "chief_of_medicine" },
@@ -7353,86 +7353,86 @@ local CareerTracks = {
 	medical_dental = { "dentist" }, -- Dentist is standalone - NO promotion to vet!
 	medical_veterinary = { "veterinarian" }, -- Vet is standalone - NO promotion from dentist!
 	medical_psych = { "psychiatrist" }, -- Psychiatrist is standalone
-	
+
 	-- Legal path
 	legal = { "legal_assistant", "paralegal", "associate_lawyer", "lawyer", "senior_partner" },
 	legal_gov = { "public_defender", "prosecutor", "judge" },
-	
+
 	-- Finance path
 	finance_banking = { "bank_teller", "loan_officer", "accountant_jr", "accountant", "cpa", "cfo" },
 	finance_invest = { "financial_analyst", "investment_banker_jr", "investment_banker", "hedge_fund_manager" },
-	
+
 	-- Creative path
 	creative_design = { "graphic_designer_jr", "graphic_designer", "art_director" },
 	creative_media = { "journalist_jr", "journalist", "editor" },
 	creative_marketing = { "social_media_manager", "marketing_associate", "marketing_manager", "cmo" },
 	creative_acting = { "actor_extra", "actor", "movie_star" },
 	creative_music = { "musician_local", "musician_signed", "pop_star" },
-	
+
 	-- Government path
 	gov_police = { "police_officer", "detective", "police_chief" },
 	gov_fire = { "firefighter", "fire_captain" },
 	gov_politics = { "city_council", "mayor", "senator", "president" },
 	gov_federal = { "fbi_agent", "cia_agent", "diplomat" },
-	
+
 	-- Education path
 	education_school = { "teaching_assistant", "substitute_teacher", "teacher", "department_head", "principal", "superintendent" },
 	education_university = { "professor_assistant", "professor", "dean" },
-	
+
 	-- Science path
 	science = { "lab_technician", "research_assistant", "scientist", "senior_scientist", "research_director" },
-	
+
 	-- Sports path
 	sports_player = { "minor_league", "professional_athlete", "star_athlete" },
 	sports_coach = { "gym_instructor", "sports_coach", "head_coach" },
-	
+
 	-- CRITICAL FIX: NBA and NFL career tracks for proper promotion!
 	sports_nba = { "nba_g_league", "nba_player", "nba_starter", "nba_allstar", "nba_superstar" },
 	sports_nfl = { "nfl_practice_squad", "nfl_player", "nfl_starter", "nfl_pro_bowler", "nfl_superstar" },
-	
+
 	-- CRITICAL FIX: MLB career track for baseball career promotion!
 	sports_mlb = { "minor_league_baseball", "aaa_player", "mlb_player", "mlb_starter", "mlb_allstar", "mlb_superstar" },
-	
+
 	-- Military path
 	military_enlisted = { "enlisted", "sergeant" },
 	military_officer = { "officer", "captain", "colonel", "general" },
-	
+
 	-- Criminal path
 	criminal_street = { "illegal_dealer_street", "illegal_dealer", "enforcer", "crew_leader", "crime_boss" },
 	criminal_crew = { "crew_member", "crew_leader", "crime_boss" },
-	
+
 	-- Hacker paths
 	hacker_whitehat = { "script_kiddie", "freelance_hacker", "pen_tester", "security_consultant", "ciso" },
 	hacker_blackhat = { "script_kiddie", "freelance_hacker", "black_hat_hacker", "elite_hacker", "cyber_crime_boss", "ransomware_kingpin" },
-	
+
 	-- Racing path
 	racing = { "go_kart_racer", "amateur_racer", "professional_racer", "f1_driver", "racing_legend" },
-	
+
 	-- Esports path
 	esports = { "casual_gamer", "content_creator", "pro_gamer", "esports_champion", "gaming_legend" },
-	
+
 	-- Trades path
 	trades_electric = { "electrician_apprentice", "electrician" },
 	trades_plumb = { "plumber_apprentice", "plumber" },
 	trades_construct = { "construction", "foreman" },
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #AAA-10: ENTERTAINMENT/CELEBRITY CAREER TRACKS
 	-- These were completely missing, causing celebrity careers to never auto-promote!
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- Rapper career path
 	entertainment_rapper = { "underground_rapper", "local_rapper", "buzzing_rapper", "signed_rapper", "hot_rapper", "mainstream_rapper", "superstar_rapper", "legend_rapper" },
-	
+
 	-- Influencer/Content creator path  
 	entertainment_influencer = { "new_creator", "new_influencer", "micro_influencer", "rising_influencer", "established_influencer", "major_influencer", "mega_influencer" },
-	
+
 	-- Streamer path
 	entertainment_streamer = { "hobbyist_streamer", "new_streamer", "affiliate_streamer", "partner_streamer", "popular_streamer", "famous_streamer", "streaming_legend" },
-	
+
 	-- Musician path
 	entertainment_musician = { "street_performer", "local_artist", "indie_artist", "signed_artist", "touring_artist", "famous_artist", "music_legend" },
-	
+
 	-- Actor path
 	entertainment_actor = { "actor_extra", "actor", "tv_actor", "film_actor", "movie_star", "a_list_actor" },
 }
@@ -7458,13 +7458,13 @@ end
 -- ═══════════════════════════════════════════════════════════════════════════════
 local function suspendEducationForJail(state, debugPrefix)
 	if not state then return false, nil end
-	
+
 	debugPrefix = debugPrefix or "[JAIL]"
-	
+
 	-- Check if player is currently enrolled in education
 	if state.EducationData and state.EducationData.Status == "enrolled" then
 		local schoolName = state.EducationData.Institution or state.EducationData.Level or "school"
-		
+
 		-- Save complete education state before suspending
 		state.EducationData.StatusBeforeJail = "enrolled"
 		state.EducationData.Status = "suspended"
@@ -7472,19 +7472,19 @@ local function suspendEducationForJail(state, debugPrefix)
 		state.EducationData.LevelBeforeJail = state.EducationData.Level
 		state.EducationData.InstitutionBeforeJail = state.EducationData.Institution
 		state.EducationData.DegreeBeforeJail = state.EducationData.Degree
-		
+
 		-- Set tracking flags
 		state.Flags = state.Flags or {}
 		state.Flags.education_suspended_by_jail = true
 		state.Flags.had_education_before_jail = true
 		state.Flags.in_college = nil  -- Clear active enrollment flag
-		
+
 		print(string.format("%s Education suspended due to incarceration - School: %s, Progress: %d%%", 
 			debugPrefix, schoolName, state.EducationData.Progress or 0))
-		
+
 		return true, schoolName
 	end
-	
+
 	return false, nil
 end
 
@@ -7501,7 +7501,7 @@ local ActivityCatalog = {
 	yoga = { stats = { Health = 6, Happiness = 4 }, feed = "did yoga", cost = 0 },
 	spa = { stats = { Happiness = 8, Looks = 4, Health = 2 }, feed = "enjoyed a spa day", cost = 200 },
 	salon = { stats = { Looks = 5, Happiness = 3 }, feed = "visited the salon", cost = 80 },
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Missing activities that were on client but not server!
 	-- User bug: "GOING TO GYM AND EVERYTHING ETC STILL DOESN'T GIVE STATS"
@@ -7573,7 +7573,7 @@ local ActivityCatalog = {
 		requiresAge = 16,
 		blockedByFlag = "has_license", -- Can't get a license if you already have one
 	},
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- SCHOOL ACTIVITIES (for current students) - BitLife style!
 	-- ═══════════════════════════════════════════════════════════════════════════
@@ -7629,7 +7629,7 @@ local ActivityCatalog = {
 		requiresAge = 5,
 		maxAge = 22,
 	},
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- EDUCATION ACTIVITIES (Like BitLife!) - Go back to school, get GED, etc.
 	-- ═══════════════════════════════════════════════════════════════════════════
@@ -7745,7 +7745,7 @@ local ActivityCatalog = {
 		skipCompletionTracking = true,
 		oneTime = true,
 	},
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: STUDENT LOAN PAYMENT ACTIVITIES
 	-- User request: "I still don't know how to pay my student debt"
@@ -7788,12 +7788,12 @@ local ActivityCatalog = {
 		isLoanPayment = true,
 		loanAmount = "all",
 	},
-	
+
 	party = { stats = { Happiness = 5 }, feed = "partied with friends", cost = 0 },
 	hangout = { stats = { Happiness = 3 }, feed = "hung out with friends", cost = 0 },
 	nightclub = { stats = { Happiness = 6, Health = -2 }, feed = "went clubbing", cost = 50 },
 	host_party = { stats = { Happiness = 8 }, feed = "hosted a party", cost = 300 },
-	
+
 	-- CRITICAL FIX: Missing combat activities (caused "Unknown activity" error)
 	pick_fight = {
 		stats = { Happiness = -2, Health = -5 },
@@ -7811,7 +7811,7 @@ local ActivityCatalog = {
 		isCombat = true,
 		riskOfArrest = 0.25, -- 25% chance of arrest
 	},
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: ROMANCE & DATING ACTIVITIES - These were completely missing!
 	-- ═══════════════════════════════════════════════════════════════════════════
@@ -7916,13 +7916,13 @@ local ActivityCatalog = {
 		requiresAge = 16,
 		relationshipBoostFriend = 10,
 	},
-	
+
 	tv = { stats = { Happiness = 2 }, feed = "binged a show", cost = 0 },
 	games = { stats = { Happiness = 3, Smarts = 1 }, feed = "played video games", cost = 0 },
 	movies = { stats = { Happiness = 3 }, feed = "watched a movie", cost = 20 },
 	concert = { stats = { Happiness = 5 }, feed = "went to a concert", cost = 150 },
 	vacation = { stats = { Happiness = 10, Health = 4 }, feed = "took a vacation", cost = 2000 },
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- AAA FIX: Added missing vacation types referenced in events
 	-- Users were getting "Choice eligibility failed" because activities didn't exist
@@ -7989,9 +7989,9 @@ local ActivityCatalog = {
 		maxAge = 17,
 		setFlags = { private_school = true },
 	},
-	
+
 	-- NOTE: martial_arts, karaoke, arcade moved up to main activities section with better stats
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- AAA FIX: FRIEND INTERACTION ACTIVITIES
 	-- These reset the friend contact timer to prevent friend anger events
@@ -8085,12 +8085,12 @@ local ActivityCatalog = {
 		friendReconcile = true,
 		relationshipBoostFriend = 10,
 	},
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #355: Career Skill-Building Activities
 	-- These grant experience flags needed for career progression!
 	-- ═══════════════════════════════════════════════════════════════════════════
-	
+
 	-- Racing experience (for racing career)
 	go_kart_racing = {
 		stats = { Health = 4, Happiness = 6 },
@@ -8106,7 +8106,7 @@ local ActivityCatalog = {
 		requiresAge = 6,
 		setFlags = { racing_experience = true },
 	},
-	
+
 	-- Sports experience (for athletic careers)
 	join_school_sports = {
 		stats = { Health = 5, Happiness = 4 },
@@ -8133,7 +8133,7 @@ local ActivityCatalog = {
 		requiresFlag = "school_sports",
 		setFlags = { varsity_athlete = true, athlete = true },
 	},
-	
+
 	-- Coding/Tech experience (for tech careers)
 	computer_club = {
 		stats = { Smarts = 5, Happiness = 3 },
@@ -8156,7 +8156,7 @@ local ActivityCatalog = {
 		requiresAge = 12,
 		setFlags = { tech_experience = true, computer_skills = true },
 	},
-	
+
 	-- Music experience (for music careers)
 	music_lessons = {
 		stats = { Happiness = 4, Smarts = 2 },
@@ -8181,7 +8181,7 @@ local ActivityCatalog = {
 		requiresFlag = "musician",
 		setFlags = { local_musician = true, music_experience = true },
 	},
-	
+
 	-- Acting experience (for acting careers)
 	drama_club = {
 		stats = { Happiness = 4, Smarts = 1 },
@@ -8205,7 +8205,7 @@ local ActivityCatalog = {
 		requiresFlag = "acting_experience",
 		setFlags = { theater_experience = true, professional_actor = false },
 	},
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- BABY/TODDLER PLAY ACTIVITIES (Ages 0-5)
 	-- ═══════════════════════════════════════════════════════════════════════════
@@ -8219,7 +8219,7 @@ local ActivityCatalog = {
 	bubbles = { stats = { Happiness = 4 }, feed = "blew bubbles", cost = 0 },
 	nap_time = { stats = { Health = 4, Happiness = 2 }, feed = "took a nap", cost = 0 },
 	play_outside = { stats = { Happiness = 4, Health = 3 }, feed = "played outside", cost = 0 },
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- BABY MISCHIEF (Ages 0-4) - CRITICAL FIX: Added to server catalog
 	-- ═══════════════════════════════════════════════════════════════════════════
@@ -8231,7 +8231,7 @@ local ActivityCatalog = {
 	tantrum = { stats = { Happiness = -2 }, feed = "threw a tantrum", cost = 0 },
 	bite_sibling = { stats = { Happiness = 1 }, feed = "bit someone", cost = 0 },
 	hide_mom_keys = { stats = { Happiness = 4 }, feed = "hid mom's keys", cost = 0 },
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- CHILD MISCHIEF (Ages 5-12) - CRITICAL FIX: Added to server catalog
 	-- ═══════════════════════════════════════════════════════════════════════════
@@ -8245,7 +8245,7 @@ local ActivityCatalog = {
 	fake_sick = { stats = { Happiness = 4 }, feed = "faked being sick", cost = 0 },
 	toilet_paper_house = { stats = { Happiness = 5 }, feed = "toilet papered a house", cost = 0 },
 	ring_doorbell_run = { stats = { Happiness = 4, Health = 1 }, feed = "played ding dong ditch", cost = 0 },
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- TEEN MISCHIEF (Ages 13-17) - CRITICAL FIX: Added to server catalog
 	-- Activities have risk of getting caught with consequences
@@ -8275,7 +8275,7 @@ local ActivityCatalog = {
 		risk = 25, riskConsequence = "the principal wants to see you!" },
 	hack_school_wifi = { stats = { Happiness = 4, Smarts = 2 }, feed = "hacked the school WiFi", cost = 0, setFlag = "hacker_skills",
 		risk = 30, riskConsequence = "the IT admin tracked you down!", riskFlag = "in_trouble" },
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: ROYAL DUTIES (Was causing "Unknown Activity" errors)
 	-- These activities are called from the Royalty tab in ActivitiesScreen
@@ -8356,7 +8356,7 @@ local ActivityCatalog = {
 		requiresAge = 18,
 		royaltyEffect = { popularity = 10 },
 	},
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: ROYAL SOCIAL ACTIVITIES (Was causing "Activity failed" errors!)
 	-- These activities are called from the Social tab for royalty in ActivitiesScreen
@@ -8497,7 +8497,7 @@ local ActivityCatalog = {
 		requiresAge = 21,
 		royaltyEffect = { popularity = 2 },
 	},
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: DATING ROYALTY ACTIVITIES
 	-- For players who are dating a royal but not yet royalty themselves
@@ -8568,7 +8568,7 @@ local ActivityCatalog = {
 		isProposal = true, -- Special handler needed
 		setFlags = { proposed_to_royal = true },
 	},
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: MAFIA OPERATIONS (Was causing "Unknown Activity" errors)
 	-- These activities are called from the Mafia tab in ActivitiesScreen
@@ -8661,7 +8661,7 @@ local ActivityCatalog = {
 		requiresAge = 18,
 		mafiaEffect = { heat = -15 },
 	},
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: FAME/CELEBRITY ACTIVITIES
 	-- These activities are called from the Fame tab in ActivitiesScreen
@@ -8773,7 +8773,7 @@ local ActivityCatalog = {
 		requiresAge = 13,
 		fameEffect = { fame = 2, followers = 300 },
 	},
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #7: RETIREMENT ACTIVITIES
 	-- Players should be able to retire from their jobs and receive pension
@@ -8811,7 +8811,7 @@ local ActivityCatalog = {
 		oneTime = false,
 		isSemiRetirement = true,
 	},
-	
+
 	-- Rehab activities for addiction recovery
 	go_to_rehab = {
 		stats = { Health = 10, Happiness = -5 },
@@ -8837,7 +8837,7 @@ local ActivityCatalog = {
 		clearFlags = { in_rehab = true },
 		oneTime = false,
 	},
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #30: HEALTH & MEDICAL ACTIVITIES
 	-- Players need ways to heal and take care of their health
@@ -8927,7 +8927,7 @@ local CrimeCatalog = {
 		name = "Pickpocketing",
 		grantsFlags = { "petty_criminal", "crime_experience", "criminal_background", "street_thief" },
 	},
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- VIOLENCE CRIMES - Combat-based
 	-- ═══════════════════════════════════════════════════════════════════════════
@@ -8943,7 +8943,7 @@ local CrimeCatalog = {
 		hasMinigame = true, minigameType = "combat",
 		grantsFlags = { "violent_criminal", "crime_experience", "criminal_background", "robbery_record" },
 	},
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- PROPERTY CRIMES (medium risk)
 	-- ═══════════════════════════════════════════════════════════════════════════
@@ -8965,7 +8965,7 @@ local CrimeCatalog = {
 		hasMinigame = true, minigameType = "getaway",
 		grantsFlags = { "car_thief", "crime_experience", "criminal_background" },
 	},
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- WHITE COLLAR CRIMES
 	-- ═══════════════════════════════════════════════════════════════════════════
@@ -8999,7 +8999,7 @@ local CrimeCatalog = {
 		hasMinigame = true, minigameType = "qte", -- CRITICAL FIX: Added minigame!
 		grantsFlags = { "white_collar_criminal", "crime_experience", "criminal_background" },
 	},
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- SERIOUS CRIMES
 	-- ═══════════════════════════════════════════════════════════════════════════
@@ -9041,7 +9041,7 @@ local CrimeCatalog = {
 		name = "Hacking",
 		grantsFlags = { "hacker", "crime_experience", "criminal_background", "tech_criminal" },
 	},
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- MAJOR CRIMES (high risk)
 	-- ═══════════════════════════════════════════════════════════════════════════
@@ -9069,7 +9069,7 @@ local CrimeCatalog = {
 		hasMinigame = true, minigameType = "combat",
 		grantsFlags = { "murderer", "crime_experience", "criminal_background", "violent_criminal" },
 	},
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- PRISON CRIMES - Can be committed while incarcerated
 	-- ═══════════════════════════════════════════════════════════════════════════
@@ -10951,21 +10951,21 @@ function LifeBackend:buildCareerEvent(state)
 	end
 	local jobId = string.lower(job.id)
 	local jobCategory = (job.category and string.lower(job.category)) or ""
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #47: Career events MUST match job category EXACTLY
 	-- OLD BUG: String matching in job IDs caused tech events to fire for non-tech workers
 	-- NEW: Only use explicit job category, and validate player has relevant experience flags
 	-- This prevents "coding card popped up but I didn't do any coding" issues
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	local eventPool = nil
 	local eventSource = nil
 	state.Flags = state.Flags or {}
-	
+
 	-- CRITICAL: Use ONLY explicit job category for matching - NO string matching!
 	-- This ensures career events are truly specific to the player's actual career path
-	
+
 	-- Police/Government law enforcement events
 	if jobCategory == "government" and (jobId:find("police") or jobId:find("detective") or jobId:find("fbi") or jobId:find("cia")) then
 		-- Additional check: must have law enforcement flag
@@ -10973,7 +10973,7 @@ function LifeBackend:buildCareerEvent(state)
 			eventPool = PoliceCareerEvents
 			eventSource = "career_police"
 		end
-	-- Tech events - STRICT: Must have tech category AND coder/tech flags
+		-- Tech events - STRICT: Must have tech category AND coder/tech flags
 	elseif jobCategory == "tech" then
 		-- CRITICAL FIX #48: Tech events require player to have tech experience flags
 		-- This prevents coding events from firing for someone who never learned to code
@@ -10985,17 +10985,17 @@ function LifeBackend:buildCareerEvent(state)
 			eventPool = OfficeCareerEvents
 			eventSource = "career_office_generic"
 		end
-	-- Medical events - STRICT: Must have medical category
+		-- Medical events - STRICT: Must have medical category
 	elseif jobCategory == "medical" then
 		if state.Flags.medical_experience or state.Flags.nursing_experience or state.Flags.hospital_work then
 			eventPool = MedicalCareerEvents
 			eventSource = "career_medical"
 		end
-	-- Office events - STRICT: Must have office category
+		-- Office events - STRICT: Must have office category
 	elseif jobCategory == "office" then
 		eventPool = OfficeCareerEvents
 		eventSource = "career_office"
-	-- Finance events - STRICT: Must have finance category
+		-- Finance events - STRICT: Must have finance category
 	elseif jobCategory == "finance" then
 		if state.Flags.banking_experience or state.Flags.accounting_experience or state.Flags.financial_analysis then
 			eventPool = FinanceCareerEvents
@@ -11004,64 +11004,64 @@ function LifeBackend:buildCareerEvent(state)
 			eventPool = OfficeCareerEvents
 			eventSource = "career_office_generic"
 		end
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #AAA-MEGA-2: Entry-level/service/retail events should use
-	-- ServiceCareerEvents, NOT OfficeCareerEvents! A movie usher doesn't have
-	-- "email overload" or "meeting marathon" - they deal with customers!
-	-- ═══════════════════════════════════════════════════════════════════════════════
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #AAA-MEGA-2: Entry-level/service/retail events should use
+		-- ServiceCareerEvents, NOT OfficeCareerEvents! A movie usher doesn't have
+		-- "email overload" or "meeting marathon" - they deal with customers!
+		-- ═══════════════════════════════════════════════════════════════════════════════
 	elseif jobCategory == "entry" or jobCategory == "service" or jobCategory == "retail" then
 		eventPool = ServiceCareerEvents
 		eventSource = "career_service"
-	-- Creative category (acting, music, etc.) - DON'T use office events!
-	-- Creative workers have different work environments than cubicle workers
+		-- Creative category (acting, music, etc.) - DON'T use office events!
+		-- Creative workers have different work environments than cubicle workers
 	elseif jobCategory == "creative" then
 		eventPool = CreativeCareerEvents
 		eventSource = "career_creative"
-	-- Hacker category
+		-- Hacker category
 	elseif jobCategory == "hacker" then
 		if state.Flags.coder or state.Flags.hacker_experience then
 			eventPool = TechCareerEvents
 			eventSource = "career_hacker"
 		end
-	-- Racing category - no specific events, skip
+		-- Racing category - no specific events, skip
 	elseif jobCategory == "racing" then
 		return nil -- Racing has its own event system
-	-- Science category - use tech events if they have analytical skills
+		-- Science category - use tech events if they have analytical skills
 	elseif jobCategory == "science" then
 		if state.Flags.research_experience or state.Flags.scientific_background then
 			eventPool = TechCareerEvents
 			eventSource = "career_science"
 		end
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #MEGA-10: TRADES CATEGORY - Construction, plumber, electrician, mechanic
-	-- ═══════════════════════════════════════════════════════════════════════════════
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #MEGA-10: TRADES CATEGORY - Construction, plumber, electrician, mechanic
+		-- ═══════════════════════════════════════════════════════════════════════════════
 	elseif jobCategory == "trades" or jobCategory == "construction" or jobCategory == "manual" then
 		eventPool = TradesCareerEvents
 		eventSource = "career_trades"
 		-- Set trades experience flag when working in trades
 		state.Flags.trades_experience = true
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #MEGA-11: EDUCATION CATEGORY - Teacher, professor, administrator
-	-- ═══════════════════════════════════════════════════════════════════════════════
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #MEGA-11: EDUCATION CATEGORY - Teacher, professor, administrator
+		-- ═══════════════════════════════════════════════════════════════════════════════
 	elseif jobCategory == "education" then
 		eventPool = EducationCareerEvents
 		eventSource = "career_education"
 		state.Flags.education_experience = true
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #MEGA-12: LEGAL CATEGORY - Lawyer, paralegal, judge
-	-- ═══════════════════════════════════════════════════════════════════════════════
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #MEGA-12: LEGAL CATEGORY - Lawyer, paralegal, judge
+		-- ═══════════════════════════════════════════════════════════════════════════════
 	elseif jobCategory == "legal" or jobCategory == "law" then
 		eventPool = LegalCareerEvents
 		eventSource = "career_legal"
 		state.Flags.legal_experience = true
 	end
-	
+
 	-- CRITICAL FIX #49: If no matching event pool, return nil instead of random events
 	-- This prevents career events from firing for incompatible job categories
 	if not eventPool or #eventPool == 0 then
 		return nil
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #AAA-11: Filter out events that are on cooldown or have maxed occurrences
 	-- This was the main cause of event spam - career events weren't respecting cooldowns
@@ -11071,12 +11071,12 @@ function LifeBackend:buildCareerEvent(state)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	state.EventHistory = state.EventHistory or {}
 	local eligibleEvents = {}
-	
+
 	for _, template in ipairs(eventPool) do
 		local eventId = template.id
 		local history = state.EventHistory[eventId]
 		local isEligible = true
-		
+
 		-- CRITICAL FIX #AAA-MEGA-1: CHECK ELIGIBILITY FUNCTION FIRST!
 		-- This prevents office events from firing for service workers,
 		-- marketing events from firing for movie ushers, etc.
@@ -11086,7 +11086,7 @@ function LifeBackend:buildCareerEvent(state)
 				isEligible = false
 			end
 		end
-		
+
 		-- Check cooldown (default 2 years for career events)
 		local cooldown = template.cooldown or 2
 		if isEligible and history and history.lastAge then
@@ -11095,18 +11095,18 @@ function LifeBackend:buildCareerEvent(state)
 				isEligible = false
 			end
 		end
-		
+
 		-- Check max occurrences (default 3 for career events)
 		local maxOccurrences = template.maxOccurrences or 3
 		if isEligible and history and (history.count or 0) >= maxOccurrences then
 			isEligible = false
 		end
-		
+
 		-- Check one-time events
 		if isEligible and template.oneTime and history then
 			isEligible = false
 		end
-		
+
 		-- CRITICAL FIX: Check blockedByFlags
 		-- BUG FIX: Was using pairs() which doesn't work with array-style { "flag1", "flag2" }!
 		-- pairs() iterates keys (1, 2, 3) not values ("flag1", "flag2")
@@ -11130,7 +11130,7 @@ function LifeBackend:buildCareerEvent(state)
 				end
 			end
 		end
-		
+
 		-- CRITICAL FIX: Check requiresFlags (supports both array and key-value formats)
 		-- Array format: requiresFlags = { "flag1", "flag2" }
 		-- Key-value format: requiresFlags = { flag1 = true, flag2 = true }
@@ -11150,17 +11150,17 @@ function LifeBackend:buildCareerEvent(state)
 				end
 			end
 		end
-		
+
 		if isEligible then
 			table.insert(eligibleEvents, template)
 		end
 	end
-	
+
 	-- If no eligible events, return nil
 	if #eligibleEvents == 0 then
 		return nil
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Use WEIGHTED RANDOM selection!
 	-- User bug: "health events aren't linked to health stat"
@@ -11169,7 +11169,7 @@ function LifeBackend:buildCareerEvent(state)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local function getEventWeight(event, playerState)
 		local weight = (event.baseChance or 0.5) -- Start with base chance
-		
+
 		-- Use event's getWeight function if available
 		if event.getWeight and type(event.getWeight) == "function" then
 			local success, customWeight = pcall(event.getWeight, playerState)
@@ -11178,20 +11178,20 @@ function LifeBackend:buildCareerEvent(state)
 				weight = weight * (customWeight / 100)
 			end
 		end
-		
+
 		-- Apply weight multiplier if present
 		if event.weightMultiplier then
 			weight = weight * event.weightMultiplier
 		end
-		
+
 		return math.max(0.01, weight) -- Ensure minimum positive weight
 	end
-	
+
 	local template = chooseWeightedRandom(eligibleEvents, state, getEventWeight)
 	if not template then
 		return nil
 	end
-	
+
 	-- Record this event occurrence
 	local eventId = template.id
 	if not state.EventHistory[eventId] then
@@ -11199,7 +11199,7 @@ function LifeBackend:buildCareerEvent(state)
 	end
 	state.EventHistory[eventId].count = (state.EventHistory[eventId].count or 0) + 1
 	state.EventHistory[eventId].lastAge = state.Age or 0
-	
+
 	local eventDef = deepCopy(template)
 	eventDef.id = template.id .. "_" .. tostring(RANDOM:NextInteger(1000, 999999))
 	eventDef.source = eventSource
@@ -11457,7 +11457,7 @@ function LifeBackend:setupRemotes()
 	-- self.remotes.Gamble = self:createRemote("Gamble", "RemoteFunction")
 
 	self.remotes.DoInteraction = self:createRemote("DoInteraction", "RemoteFunction")
-	
+
 	-- CRITICAL FIX: Pet interaction remote for RelationshipsScreen!
 	-- User request: "have PET instead of TALK how humans have"
 	self.remotes.InteractWithPet = self:createRemote("InteractWithPet", "RemoteFunction")
@@ -11469,7 +11469,7 @@ function LifeBackend:setupRemotes()
 	self.remotes.GiveUp = self:createRemote("GiveUp", "RemoteEvent")
 	-- CRITICAL FEATURE: Continue as your kid on death
 	self.remotes.ContinueAsKid = self:createRemote("ContinueAsKid", "RemoteFunction")
-	
+
 	-- PREMIUM FEATURES: Organized Crime remotes
 	self.remotes.JoinMob = self:createRemote("JoinMob", "RemoteFunction")
 	self.remotes.LeaveMob = self:createRemote("LeaveMob", "RemoteFunction")
@@ -11482,18 +11482,18 @@ function LifeBackend:setupRemotes()
 	self.remotes.GodModeEdit = self:createRemote("GodModeEdit", "RemoteFunction")
 	-- CRITICAL FIX #60: Add remote to get God Mode configuration (presets, editable stats)
 	self.remotes.GetGodModeInfo = self:createRemote("GetGodModeInfo", "RemoteFunction")
-	
+
 	-- CRITICAL FIX #13: PREMIUM FEATURES: Royalty remotes
 	self.remotes.DoRoyalDuty = self:createRemote("DoRoyalDuty", "RemoteFunction")
 	self.remotes.Abdicate = self:createRemote("Abdicate", "RemoteFunction")
 	self.remotes.GetRoyalInfo = self:createRemote("GetRoyalInfo", "RemoteFunction")
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- GLOBAL LEADERBOARD: Remote to fetch global leaderboard data
 	-- User complaint: "leaderboard... ITS FOR EVERYBODY WHO PLAYS GAME"
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	self.remotes.GetGlobalLeaderboard = self:createRemote("GetGlobalLeaderboard", "RemoteFunction")
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- BABY NAMING SYSTEM: Allow players to name their babies
 	-- User review: "we should be able to choose our children's names"
@@ -11510,7 +11510,7 @@ function LifeBackend:setupRemotes()
 	self.remotes.SetLifeInfo.OnServerEvent:Connect(function(player, name, gender, country)
 		self:setLifeInfo(player, name, gender, country)
 	end)
-	
+
 	-- ENGAGEMENT BONUS: Set flag when player joins group or likes game
 	-- Grants +25% income bonus on all salary payments
 	self.remotes.SetEngagementBonus.OnServerEvent:Connect(function(player, bonusType)
@@ -11571,7 +11571,7 @@ function LifeBackend:setupRemotes()
 	self.remotes.ApplyForJob.OnServerInvoke = safeHandler(function(self, player, jobId, interviewScore)
 		return self:handleJobApplication(player, jobId, interviewScore)
 	end)
-	
+
 	-- AAA FIX: Interview result handler for the interview screen system
 	self.remotes.SubmitInterviewResult = self:createRemote("SubmitInterviewResult", "RemoteFunction")
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -11581,7 +11581,7 @@ function LifeBackend:setupRemotes()
 	self.remotes.SubmitInterviewResult.OnServerInvoke = safeHandler(function(self, player, interviewData, choices)
 		return self:handleInterviewResult(player, interviewData, choices)
 	end)
-	
+
 	self.remotes.QuitJob.OnServerInvoke = safeHandler(function(self, player, quitStyle)
 		return self:handleQuitJob(player, quitStyle)
 	end)
@@ -11597,7 +11597,7 @@ function LifeBackend:setupRemotes()
 	self.remotes.GetCareerInfo.OnServerInvoke = safeHandler(function(self, player)
 		return self:getCareerInfo(player)
 	end)
-	
+
 	-- CRITICAL FIX #338: Check job eligibility (education, experience, stats)
 	self.remotes.GetJobEligibility.OnServerInvoke = safeHandler(function(self, player)
 		return self:getJobEligibility(player)
@@ -11628,7 +11628,7 @@ function LifeBackend:setupRemotes()
 	self.remotes.DoInteraction.OnServerInvoke = safeHandler(function(self, player, payload)
 		return self:handleInteraction(player, payload)
 	end)
-	
+
 	-- CRITICAL FIX: Pet interaction handler!
 	-- User request: "have PET instead of TALK how humans have"
 	self.remotes.InteractWithPet.OnServerInvoke = safeHandler(function(self, player, petId, action)
@@ -11645,37 +11645,37 @@ function LifeBackend:setupRemotes()
 	self.remotes.ResetLife.OnServerEvent:Connect(function(player)
 		self:resetLife(player)
 	end)
-	
+
 	-- CRITICAL FEATURE: GiveUp handler - Player surrenders current life
 	self.remotes.GiveUp.OnServerEvent:Connect(function(player)
 		print("[LifeBackend] ========== GIVE UP RECEIVED ==========")
 		print("[LifeBackend] GiveUp from player:", player.Name)
-		
+
 		-- Find state
 		local state = self.playerStates[player]
 		if not state then
 			warn("[LifeBackend] GiveUp: No state found for player", player.Name)
 			return
 		end
-		
+
 		print("[LifeBackend] Player", player.Name, "gave up at age", state.Age or 0)
-		
+
 		-- CRITICAL: Set Health to 0 in BOTH places to prevent pushState from overwriting!
 		state.Health = 0
 		state.Stats = state.Stats or {}
 		state.Stats.Health = 0
-		
+
 		-- Set death flags
 		state.Flags = state.Flags or {}
 		state.Flags.surrendered = true
 		state.Flags.dead = true
 		state.CauseOfDeath = "Gave Up"
 		state.DeathReason = "Gave Up"
-		
+
 		-- Add to feed
 		state.Feed = state.Feed or {}
 		table.insert(state.Feed, "☠️ You gave up on life at age " .. (state.Age or 0) .. "...")
-		
+
 		-- Save past life data with full details
 		state.PastLives = state.PastLives or {}
 		table.insert(state.PastLives, {
@@ -11688,15 +11688,15 @@ function LifeBackend:setupRemotes()
 			famous = (state.Fame or 0) >= 50,
 			married = state.Flags and state.Flags.married or false,
 		})
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- GLOBAL LEADERBOARD UPDATE: Record this life's achievements globally!
 		-- User complaint: "leaderboard... ITS FOR EVERYBODY WHO PLAYS GAME"
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, state.Money or 0)
-		
+
 		print("[LifeBackend] Death state set (Health=0), pushing to client...")
-		
+
 		-- Push the death state to client with death info
 		-- The client checks for Health <= 0 to show death screen
 		-- CRITICAL: Use descriptive cause text matching other death screens
@@ -11704,27 +11704,27 @@ function LifeBackend:setupRemotes()
 			fatal = true,
 			cause = "You decided to give up on life. Sometimes the weight of existence becomes too much to bear."
 		})
-		
+
 		print("[LifeBackend] ========== GIVE UP COMPLETE ==========")
 	end)
-	
+
 	-- PREMIUM FEATURES: Organized Crime handlers
 	self.remotes.JoinMob.OnServerInvoke = function(player, familyId)
 		return self:handleJoinMob(player, familyId)
 	end
-	
+
 	self.remotes.LeaveMob.OnServerInvoke = function(player)
 		return self:handleLeaveMob(player)
 	end
-	
+
 	self.remotes.DoMobOperation.OnServerInvoke = function(player, operationId, modifiers)
 		return self:handleMobOperation(player, operationId, modifiers)
 	end
-	
+
 	self.remotes.CheckGamepass.OnServerInvoke = function(player, gamepassKey)
 		return self:checkGamepassOwnership(player, gamepassKey)
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #508: Pass forceBypassCooldown = true for ALL user-initiated prompts!
 	-- When a player clicks a gamepass button, they ALWAYS want to buy - never block them!
@@ -11734,49 +11734,49 @@ function LifeBackend:setupRemotes()
 		local bypass = (forceBypassCooldown ~= false) -- true unless explicitly false
 		self:promptGamepassPurchase(player, gamepassKey, bypass)
 	end)
-	
+
 	-- CRITICAL FIX #358: Developer Product purchase handler
 	self.remotes.PromptProduct.OnServerEvent:Connect(function(player, productKey)
 		self:promptProductPurchase(player, productKey)
 	end)
-	
+
 	self.remotes.UseTimeMachine.OnServerInvoke = function(player, yearsBack)
 		return self:handleTimeMachine(player, yearsBack)
 	end
-	
+
 	-- CRITICAL FEATURE: Continue as Your Kid handler
 	self.remotes.ContinueAsKid.OnServerInvoke = function(player, childData)
 		return self:handleContinueAsKid(player, childData)
 	end
-	
+
 	-- CRITICAL FIX #360: Set up ProcessReceipt for Developer Products (Time Machine)
 	self:setupProcessReceipt()
-	
+
 	-- CRITICAL FIX #361: Set up gamepass purchase listener for UI refresh
 	self:setupGamepassPurchaseListener()
 
 	self.remotes.GodModeEdit.OnServerInvoke = function(player, payload)
 		return self:handleGodModeEdit(player, payload)
 	end
-	
+
 	-- CRITICAL FIX #60: Handler to get God Mode configuration for client UI
 	self.remotes.GetGodModeInfo.OnServerInvoke = function(player)
 		return self:getGodModeInfo(player)
 	end
-	
+
 	-- CRITICAL FIX #13: PREMIUM FEATURES: Royalty handlers
 	self.remotes.DoRoyalDuty.OnServerInvoke = function(player, dutyId)
 		return self:handleRoyalDuty(player, dutyId)
 	end
-	
+
 	self.remotes.Abdicate.OnServerInvoke = function(player)
 		return self:handleAbdication(player)
 	end
-	
+
 	self.remotes.GetRoyalInfo.OnServerInvoke = function(player)
 		return self:getRoyalInfo(player)
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- GLOBAL LEADERBOARD HANDLER: Fetch global leaderboard data for client
 	-- User complaint: "leaderboard... ITS FOR EVERYBODY WHO PLAYS GAME"
@@ -11789,7 +11789,7 @@ function LifeBackend:setupRemotes()
 		local results = fetchGlobalLeaderboard(leaderboardType, safeLimit)
 		return results
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- BABY NAMING HANDLER: Filter and apply baby names
 	-- User review: "we should be able to choose our children's names"
@@ -11799,15 +11799,15 @@ function LifeBackend:setupRemotes()
 		if not state then
 			return { success = false, message = "Life data missing." }
 		end
-		
+
 		-- Validate name
 		if not proposedName or type(proposedName) ~= "string" then
 			return { success = false, message = "Invalid name." }
 		end
-		
+
 		-- Clean up the name
 		proposedName = proposedName:gsub("^%s+", ""):gsub("%s+$", "") -- Trim whitespace
-		
+
 		-- Check name length
 		if #proposedName < 2 then
 			return { success = false, message = "Name too short! (min 2 characters)" }
@@ -11815,7 +11815,7 @@ function LifeBackend:setupRemotes()
 		if #proposedName > 20 then
 			return { success = false, message = "Name too long! (max 20 characters)" }
 		end
-		
+
 		-- Filter through Roblox's text filter
 		local TextService = game:GetService("TextService")
 		local filteredName = proposedName
@@ -11823,19 +11823,19 @@ function LifeBackend:setupRemotes()
 			local result = TextService:FilterStringAsync(proposedName, player.UserId, Enum.TextFilterContext.PublicChat)
 			return result:GetNonChatStringForBroadcastAsync()
 		end)
-		
+
 		if filterSuccess then
 			filteredName = filterResult
 		else
 			warn("[LifeBackend] Text filter failed:", filterResult)
 			-- If filter fails, still allow but check for obvious bad words
 		end
-		
+
 		-- Check if the filtered name is too different (was censored)
 		if filteredName:find("#") then
 			return { success = false, message = "That name contains inappropriate content. Try again!" }
 		end
-		
+
 		-- Check for duplicate names among existing children
 		state.Relationships = state.Relationships or {}
 		for id, rel in pairs(state.Relationships) do
@@ -11845,7 +11845,7 @@ function LifeBackend:setupRemotes()
 				end
 			end
 		end
-		
+
 		-- Find the pending baby or the specified baby
 		local targetBaby = nil
 		if babyId and state.Relationships[babyId] then
@@ -11861,19 +11861,19 @@ function LifeBackend:setupRemotes()
 				end
 			end
 		end
-		
+
 		if not targetBaby then
 			return { success = false, message = "No baby to name!" }
 		end
-		
+
 		-- Apply the name!
 		local oldName = targetBaby.name
 		targetBaby.name = filteredName
 		targetBaby.pendingName = nil -- Clear pending flag
-		
+
 		-- Push state update
 		self:pushState(player, string.format("👶 You named your baby %s!", filteredName))
-		
+
 		return { 
 			success = true, 
 			message = string.format("Your baby is now named %s!", filteredName),
@@ -11891,16 +11891,16 @@ function LifeBackend:handleRoyalDuty(player, dutyId)
 		self:promptGamepassPurchase(player, "ROYALTY")
 		return { success = false, message = "👑 Royal duties require the Royalty gamepass.", needsGamepass = true }
 	end
-	
+
 	local state = self:getState(player)
 	if not state then
 		return { success = false, message = "Life data missing." }
 	end
-	
+
 	if not state.RoyalState or not state.RoyalState.isRoyal then
 		return { success = false, message = "You're not royalty!" }
 	end
-	
+
 	-- Find the duty
 	local duties = {
 		state_visit = { name = "State Visit", emoji = "🤝", popularity = { 2, 8 }, cost = 50000, minAge = 18 },
@@ -11916,33 +11916,33 @@ function LifeBackend:handleRoyalDuty(player, dutyId)
 		arts_patronage = { name = "Arts Patronage Event", emoji = "🎨", popularity = { 1, 4 }, cost = 25000, minAge = 16 },
 		disaster_relief = { name = "Disaster Relief Visit", emoji = "🆘", popularity = { 5, 15 }, cost = 10000, minAge = 16 },
 	}
-	
+
 	local duty = duties[dutyId]
 	if not duty then
 		return { success = false, message = "Unknown duty." }
 	end
-	
+
 	-- CRITICAL FIX #145: Nil safety for duty minAge
 	local requiredAge = duty.minAge or 0
 	if (state.Age or 0) < requiredAge then
 		return { success = false, message = "You must be at least " .. requiredAge .. " to perform this duty." }
 	end
-	
+
 	-- CRITICAL FIX #146: Nil safety for RoyalState access
 	state.RoyalState = state.RoyalState or {}
 	if duty.requiresMonarch and not state.RoyalState.isMonarch then
 		return { success = false, message = "Only the monarch can perform this duty." }
 	end
-	
+
 	-- CRITICAL FIX #147: Nil safety for Money and duty cost
 	local dutyCost = duty.cost or 0
 	if (state.Money or 0) < dutyCost then
 		return { success = false, message = "Not enough funds for this duty. Required: $" .. formatMoney(dutyCost) }
 	end
-	
+
 	-- Deduct cost
 	state.Money = (state.Money or 0) - dutyCost
-	
+
 	-- CRITICAL FIX #148: Nil safety for popularity range
 	local popMin = (duty.popularity and duty.popularity[1]) or 1
 	local popMax = (duty.popularity and duty.popularity[2]) or 10
@@ -11950,18 +11950,18 @@ function LifeBackend:handleRoyalDuty(player, dutyId)
 	state.RoyalState.popularity = math.min(100, (state.RoyalState.popularity or 50) + popGain)
 	state.RoyalState.dutiesCompleted = (state.RoyalState.dutiesCompleted or 0) + 1
 	state.RoyalState.dutyStreak = (state.RoyalState.dutyStreak or 0) + 1
-	
+
 	-- Streak bonus
 	if state.RoyalState.dutyStreak >= 5 then
 		state.RoyalState.popularity = math.min(100, state.RoyalState.popularity + 5)
 		popGain = popGain + 5
 	end
-	
+
 	local message = string.format("%s Completed: %s (+%d popularity)", duty.emoji, duty.name, popGain)
 	-- CRITICAL FIX: Only pushState, don't appendFeed (avoid duplicate message)
 	-- appendFeed would show again at next age-up
 	self:pushState(player, message)
-	
+
 	return { 
 		success = true, 
 		message = message,
@@ -11974,32 +11974,32 @@ function LifeBackend:handleAbdication(player)
 	if not self:checkGamepassOwnership(player, "ROYALTY") then
 		return { success = false, message = "👑 Abdication requires the Royalty gamepass.", needsGamepass = true }
 	end
-	
+
 	local state = self:getState(player)
 	if not state then
 		return { success = false, message = "Life data missing." }
 	end
-	
+
 	if not state.RoyalState or not state.RoyalState.isRoyal then
 		return { success = false, message = "You're not royalty!" }
 	end
-	
+
 	if not state.RoyalState.isMonarch then
 		return { success = false, message = "Only the monarch can abdicate. You're still " .. (state.RoyalState.title or "an heir") .. "." }
 	end
-	
+
 	-- Abdicate
 	state.RoyalState.isMonarch = false
 	state.RoyalState.popularity = math.max(0, state.RoyalState.popularity - 30)
-	
+
 	state.Flags.abdicated = true
 	state.Flags.is_monarch = nil
 	state.Flags.former_monarch = true
-	
+
 	local message = "👑 You have abdicated the throne! The nation is shocked."
 	-- CRITICAL FIX: Only pushState, don't appendFeed (avoid duplicate message)
 	self:pushState(player, message)
-	
+
 	return { success = true, message = message }
 end
 
@@ -12008,9 +12008,9 @@ function LifeBackend:getRoyalInfo(player)
 	if not state then
 		return { success = false, message = "Life data missing." }
 	end
-	
+
 	local hasRoyalty = self:checkGamepassOwnership(player, "ROYALTY")
-	
+
 	if not state.RoyalState or not state.RoyalState.isRoyal then
 		return {
 			success = true,
@@ -12018,7 +12018,7 @@ function LifeBackend:getRoyalInfo(player)
 			hasGamepass = hasRoyalty,
 		}
 	end
-	
+
 	return {
 		success = true,
 		isRoyal = true,
@@ -12029,13 +12029,13 @@ end
 
 function LifeBackend:createInitialState(player)
 	local state = LifeState.new(player)
-	
+
 	-- CRITICAL FIX: Ensure data_restored is FALSE for new lives!
 	-- This prevents the "restored from save" spam bug
 	state.Flags = state.Flags or {}
 	state.Flags.data_restored = nil  -- Explicitly clear this flag for new lives
 	state.Flags.intro_complete = nil -- Allow intro for new lives
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #11: BITIZENSHIP BENEFITS
 	-- Players with Bitizenship get bonus starting money and special flags
@@ -12047,33 +12047,33 @@ function LifeBackend:createInitialState(player)
 		state.Flags.bitizen = true
 		state.Flags.premium_player = true
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #4: Set ALL gamepass ownership flags on character creation
 	-- Without this, premium events check flags that are NEVER set!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	state.Flags = state.Flags or {}
 	state.GamepassOwnership = state.GamepassOwnership or {}
-	
+
 	-- Check and set ALL premium gamepass flags
 	local hasRoyalty = self:checkGamepassOwnership(player, "ROYALTY")
 	if hasRoyalty then
 		state.Flags.royalty_gamepass = true
 		state.GamepassOwnership.royalty = true
 	end
-	
+
 	local hasMafia = self:checkGamepassOwnership(player, "MAFIA")
 	if hasMafia then
 		state.Flags.mafia_gamepass = true  -- CRITICAL FIX #9: This flag was NEVER set!
 		state.GamepassOwnership.mafia = true
 	end
-	
+
 	local hasCelebrity = self:checkGamepassOwnership(player, "CELEBRITY")
 	if hasCelebrity then
 		state.Flags.celebrity_gamepass = true
 		state.GamepassOwnership.celebrity = true
 	end
-	
+
 	local hasGodMode = self:checkGamepassOwnership(player, "GOD_MODE")
 	if hasGodMode then
 		state.Flags.god_mode_gamepass = true
@@ -12082,28 +12082,28 @@ function LifeBackend:createInitialState(player)
 		state.GodModeState = state.GodModeState or {}
 		state.GodModeState.enabled = true
 	end
-	
+
 	local hasTimeMachine = self:checkGamepassOwnership(player, "TIME_MACHINE")
 	if hasTimeMachine then
 		state.Flags.time_machine_gamepass = true
 		state.GamepassOwnership.timeMachine = true
 	end
-	
+
 	local hasBossMode = self:checkGamepassOwnership(player, "BOSS_MODE")
 	if hasBossMode then
 		state.Flags.boss_mode_gamepass = true
 		state.GamepassOwnership.bossMode = true
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- SERVER-SIDE FAMILY CREATION
 	-- Create proper family members so they're part of authoritative state
 	-- This prevents the "disappearing family" bug where client-generated defaults
 	-- would conflict with server state after interactions.
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	state.Relationships = state.Relationships or {}
-	
+
 	-- Generate random names for family members (EXPANDED - 80+ names each for variety)
 	local maleNames = {
 		-- Classic names
@@ -12131,12 +12131,12 @@ function LifeBackend:createInitialState(player)
 		"Sakura", "Yuki", "Mei", "Hana", "Aiko", "Rin", "Mika", "Kaori", "Nanami", "Koharu",
 		"Priya", "Ananya", "Isha", "Fatima", "Zahra", "Leila", "Nadia", "Sara", "Amira", "Yasmin"
 	}
-	
+
 	local function randomName(gender)
 		local names = (gender == "male") and maleNames or femaleNames
 		return names[RANDOM:NextInteger(1, #names)]
 	end
-	
+
 	-- Mother (always created)
 	local motherAge = 22 + RANDOM:NextInteger(0, 8) -- Mom is 22-30 years older
 	state.Relationships["mother"] = {
@@ -12150,7 +12150,7 @@ function LifeBackend:createInitialState(player)
 		alive = true,
 		isFamily = true,
 	}
-	
+
 	-- Father (always created)
 	local fatherAge = 24 + RANDOM:NextInteger(0, 10) -- Dad is 24-34 years older
 	state.Relationships["father"] = {
@@ -12164,7 +12164,7 @@ function LifeBackend:createInitialState(player)
 		alive = true,
 		isFamily = true,
 	}
-	
+
 	-- Grandparents (50% chance each)
 	if RANDOM:NextNumber() > 0.5 then
 		local grandmaAge = motherAge + 22 + RANDOM:NextInteger(0, 8)
@@ -12180,7 +12180,7 @@ function LifeBackend:createInitialState(player)
 			isFamily = true,
 		}
 	end
-	
+
 	if RANDOM:NextNumber() > 0.5 then
 		local grandpaAge = fatherAge + 24 + RANDOM:NextInteger(0, 10)
 		state.Relationships["grandfather_paternal"] = {
@@ -12195,7 +12195,7 @@ function LifeBackend:createInitialState(player)
 			isFamily = true,
 		}
 	end
-	
+
 	-- Siblings (random chance)
 	-- CRITICAL FIX #128: Improved sibling relationship generation with proper age handling
 	local numSiblings = RANDOM:NextInteger(0, 3)
@@ -12203,7 +12203,7 @@ function LifeBackend:createInitialState(player)
 		local isBrother = RANDOM:NextNumber() > 0.5
 		local siblingAgeOffset = RANDOM:NextInteger(-5, 8) -- Can be older or younger
 		local siblingId = (isBrother and "brother_" or "sister_") .. tostring(i)
-		
+
 		-- CRITICAL FIX #129: Determine role based on age offset
 		local siblingRole
 		if siblingAgeOffset > 0 then
@@ -12213,11 +12213,11 @@ function LifeBackend:createInitialState(player)
 		else
 			siblingRole = isBrother and "Twin Brother" or "Twin Sister"
 		end
-		
+
 		-- CRITICAL FIX #130: Store actual sibling age (based on player age 0 at birth)
 		-- Older siblings have positive offset, younger have negative (born later)
 		local siblingAbsoluteAge = math.max(0, siblingAgeOffset) -- At player's birth, older siblings already exist
-		
+
 		state.Relationships[siblingId] = {
 			id = siblingId,
 			name = randomName(isBrother and "male" or "female"),
@@ -12232,21 +12232,21 @@ function LifeBackend:createInitialState(player)
 			birthOrder = siblingAgeOffset > 0 and "older" or (siblingAgeOffset < 0 and "younger" or "twin"),
 		}
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Add initial childhood friends!
 	-- User review: "Why can't I have any friends other than this one girl named grace?"
 	-- Players need to start with some friends to interact with during childhood
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	state.Relationships.friends = state.Relationships.friends or {}
-	
+
 	-- Create 2-4 childhood friends for variety
 	local numFriends = RANDOM:NextInteger(2, 4)
 	for i = 1, numFriends do
 		local isBoy = RANDOM:NextNumber() > 0.5
 		local friendId = "childhood_friend_" .. tostring(i)
 		local friendAge = RANDOM:NextInteger(-1, 1) -- Same age roughly (friend from daycare/neighborhood)
-		
+
 		local friendRelation = {
 			id = friendId,
 			name = randomName(isBoy and "male" or "female"),
@@ -12262,16 +12262,16 @@ function LifeBackend:createInitialState(player)
 			lastContact = 0, -- CRITICAL FIX: Numeric value for decay calculations (met at birth)
 			yearsKnown = 0,
 		}
-		
+
 		-- Store in both flat lookup AND friends array
 		state.Relationships[friendId] = friendRelation
 		table.insert(state.Relationships.friends, friendRelation)
 	end
-	
+
 	-- Set flag so childhood friend events can fire
 	state.Flags = state.Flags or {}
 	state.Flags.has_childhood_friends = true
-	
+
 	-- CRITICAL FIX: Ensure Assets table is properly initialized
 	-- This prevents the "state.Assets is NIL" error on client
 	state.Assets = state.Assets or {}
@@ -12281,7 +12281,7 @@ function LifeBackend:createInitialState(player)
 	state.Assets.Crypto = state.Assets.Crypto or {}
 	state.Assets.Investments = state.Assets.Investments or {}
 	state.Assets.Businesses = state.Assets.Businesses or {}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Initialize HousingState for new players
 	-- All players start life living with their parents (age 0)
@@ -12293,7 +12293,7 @@ function LifeBackend:createInitialState(player)
 	state.HousingState.rent = 0  -- No rent when living with parents
 	state.HousingState.yearsWithoutPayingRent = 0
 	state.HousingState.missedRentYears = 0
-	
+
 	-- Set initial housing flags (living with parents)
 	state.Flags = state.Flags or {}
 	state.Flags.living_with_parents = true
@@ -12302,12 +12302,12 @@ function LifeBackend:createInitialState(player)
 	state.Flags.moved_out = nil
 	state.Flags.has_apartment = nil
 	state.Flags.renting = nil
-	
+
 	debugPrint(string.format("Created initial state for %s with %d family members", 
 		player.Name, countEntries(state.Relationships)))
 	debugPrint("  Assets initialized:", state.Assets ~= nil)
 	debugPrint("  HousingState:", state.HousingState.status)
-	
+
 	return state
 end
 
@@ -12317,7 +12317,7 @@ end
 
 function LifeBackend:serializeState(state)
 	local serialized
-	
+
 	if state and state.Serialize then
 		serialized = state:Serialize()
 		serialized.PendingFeed = nil
@@ -12329,7 +12329,7 @@ function LifeBackend:serializeState(state)
 			serialized.lastFeed = nil
 		end
 	end
-	
+
 	-- CRITICAL FIX: Always ensure Assets is properly structured in serialized output
 	-- This fixes the "state.Assets is NIL" error on client
 	if serialized then
@@ -12340,7 +12340,7 @@ function LifeBackend:serializeState(state)
 		serialized.Assets.Crypto = serialized.Assets.Crypto or {}
 		serialized.Assets.Investments = serialized.Assets.Investments or {}
 		serialized.Assets.Businesses = serialized.Assets.Businesses or {}
-		
+
 		-- Debug: Trace what's being serialized (only if verbose asset logging is on)
 		if VERBOSE_ASSET_LOGGING then
 			debugPrint("[serializeState] Assets in serialized state:")
@@ -12353,7 +12353,7 @@ function LifeBackend:serializeState(state)
 		-- PREMIUM FEATURE SERIALIZATION - CRITICAL FIX #21
 		-- Ensure all premium states are properly serialized for client
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #257: Sync MobState.inMob and Flags.in_mob before serialization
 		-- This ensures the client always has consistent data about mob membership
@@ -12375,23 +12375,23 @@ function LifeBackend:serializeState(state)
 				state.MobState.heat = state.MobState.heat or 0
 			end
 		end
-		
+
 		-- MAFIA STATE
 		serialized.MobState = MafiaSystem:serialize(state)
-		
+
 		-- CRITICAL FIX #258: Also sync the serialized Flags to include in_mob
 		serialized.Flags = serialized.Flags or {}
 		if serialized.MobState and serialized.MobState.inMob then
 			serialized.Flags.in_mob = true
 			serialized.Flags.mafia_member = true
 		end
-		
+
 		-- ROYALTY STATE
 		-- CRITICAL FIX: Sync RoyalState when either RoyalState.isRoyal OR is_royalty flag is set
 		-- This prevents the "dream fulfilled but nothing changed" bug
 		local isRoyal = (state.RoyalState and state.RoyalState.isRoyal) or 
 			(state.Flags and (state.Flags.is_royalty or state.Flags.royal_by_marriage))
-		
+
 		if isRoyal then
 			-- Ensure RoyalState exists with defaults
 			state.RoyalState = state.RoyalState or {}
@@ -12400,14 +12400,14 @@ function LifeBackend:serializeState(state)
 			state.RoyalState.popularity = state.RoyalState.popularity or 50
 			state.RoyalState.royalCountry = state.RoyalState.royalCountry or "Monaco"
 			serialized.RoyalState = state.RoyalState
-			
+
 			-- Also sync flags
 			serialized.Flags = serialized.Flags or {}
 			serialized.Flags.is_royalty = true
 		else
 			serialized.RoyalState = { isRoyal = false }
 		end
-		
+
 		-- CELEBRITY/FAME STATE
 		-- CRITICAL FIX #USER-31: ALWAYS include full FameState to preserve stats!
 		-- Previously only included if careerPath was set, causing stats to be lost
@@ -12433,14 +12433,14 @@ function LifeBackend:serializeState(state)
 				totalLikes = 0,
 			}
 		end
-		
+
 		-- GOD MODE STATE
 		if state.GodModeState then
 			serialized.GodModeState = state.GodModeState
 		else
 			serialized.GodModeState = { enabled = false }
 		end
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: HOUSING STATE - Client needs this to display living situation!
 		-- User complaint: AssetsScreen doesn't show where I'm living
@@ -12466,11 +12466,11 @@ function LifeBackend:serializeState(state)
 				missedRentYears = 0,
 			}
 		end
-		
+
 		-- GAMEPASS OWNERSHIP
 		serialized.GamepassOwnership = state.GamepassOwnership or {}
 	end
-	
+
 	return serialized
 end
 
@@ -12479,7 +12479,7 @@ function LifeBackend:pushState(player, feedText, resultData)
 	if not state then
 		return
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #21: Always sync stats before pushing to client
 	-- This ensures state.Health == state.Stats.Health, etc.
@@ -12490,13 +12490,13 @@ function LifeBackend:pushState(player, feedText, resultData)
 	state.Happiness = state.Stats.Happiness or state.Happiness or 50
 	state.Smarts = state.Stats.Smarts or state.Smarts or 50
 	state.Looks = state.Stats.Looks or state.Looks or 50
-	
+
 	-- Also sync Stats from top-level in case they were set directly
 	state.Stats.Health = state.Health
 	state.Stats.Happiness = state.Happiness
 	state.Stats.Smarts = state.Smarts
 	state.Stats.Looks = state.Looks
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #22: Ensure employment flags match CurrentJob state
 	-- This prevents the "job shows but Work says no job" bug
@@ -12509,7 +12509,7 @@ function LifeBackend:pushState(player, feedText, resultData)
 		state.Flags.employed = nil
 		state.Flags.has_job = nil
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #23: Ensure prison flags match InJail state
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -12520,14 +12520,14 @@ function LifeBackend:pushState(player, feedText, resultData)
 		state.Flags.in_prison = nil
 		state.Flags.incarcerated = nil
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: RUN STATE CONSISTENCY VALIDATOR
 	-- This catches and fixes any inconsistent states before syncing to client
 	-- Prevents: multiple paths, conflicting relationships, ghost flags, broke+rich
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	self:validateStateConsistency(state)
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- RECURSIVE VALIDATOR SYSTEM (RVS) - Deep structural repair
 	-- Runs comprehensive validation across all systems:
@@ -12537,7 +12537,7 @@ function LifeBackend:pushState(player, feedText, resultData)
 	-- - Housing/title sync, occupation enforcement, fame/royalty validation
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	self:validateRecursiveState(state)
-	
+
 	state.lastFeed = feedText or state.lastFeed
 	self.remotes.SyncState:FireClient(player, self:serializeState(state), feedText, resultData)
 end
@@ -12558,7 +12558,7 @@ function LifeBackend:applyStatChanges(state, deltas)
 			warn("[LifeBackend] Invalid effect format for stat " .. tostring(stat) .. ": " .. tostring(delta))
 			actualDelta = 0
 		end
-		
+
 		if stat == "Money" or stat == "money" then
 			state.Money = math.max(0, (state.Money or 0) + actualDelta)
 		elseif stat == "Health" or stat == "H" then
@@ -12582,16 +12582,16 @@ function LifeBackend:addMoney(state, amount)
 	if not amount or type(amount) ~= "number" then
 		return -- Invalid amount
 	end
-	
+
 	local currentMoney = state.Money or 0
 	if type(currentMoney) ~= "number" then
 		currentMoney = 0
 	end
-	
+
 	-- CRITICAL FIX #9: Prevent negative money values
 	local newMoney = currentMoney + amount
 	state.Money = math.max(0, math.floor(newMoney)) -- Also ensure integer value
-	
+
 	-- CRITICAL FIX #9B: Cap maximum money to prevent overflow issues
 	local MAX_MONEY = 999999999999 -- ~1 trillion
 	state.Money = math.min(state.Money, MAX_MONEY)
@@ -12653,7 +12653,7 @@ function LifeBackend:onPlayerAdded(player)
 			for k, v in pairs(savedData.Flags) do
 				state.Flags[k] = v
 			end
-			
+
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX #950: Clear death flags on rejoin!
 			-- If player died and rejoins, they should start a NEW life, not be stuck dead!
@@ -12662,7 +12662,7 @@ function LifeBackend:onPlayerAdded(player)
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			if state.Flags.dead or state.Flags.is_dead then
 				print("[LifeBackend] 🔄 Player rejoined after death - resetting for new life!")
-				
+
 				-- Clear ALL death-related state
 				state.Flags.dead = nil
 				state.Flags.is_dead = nil
@@ -12670,12 +12670,12 @@ function LifeBackend:onPlayerAdded(player)
 				state.DeathReason = nil
 				state.DeathAge = nil
 				state.DeathYear = nil
-				
+
 				-- Reset to a new life (age 0)
 				state.Age = 0
 				state.Year = os.date("*t").year  -- Current year
 				state.BirthYear = state.Year
-				
+
 				-- Generate new identity
 				-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
 				local newNames = { "James", "Emma", "Michael", "Sophia", "Daniel", "Olivia", "Liam", "Charlotte", "Noah", "Mia" }
@@ -12684,7 +12684,7 @@ function LifeBackend:onPlayerAdded(player)
 				local lastName = lastNames[RANDOM:NextInteger(1, #lastNames)]
 				state.Name = firstName .. " " .. lastName
 				state.Gender = RANDOM:NextNumber() > 0.5 and "Male" or "Female"
-				
+
 				-- Reset stats to newborn
 				state.Stats = state.Stats or {}
 				state.Stats.Health = 100
@@ -12695,40 +12695,40 @@ function LifeBackend:onPlayerAdded(player)
 				state.Happiness = state.Stats.Happiness
 				state.Smarts = state.Stats.Smarts
 				state.Looks = state.Stats.Looks
-				
+
 				-- Reset money (small inheritance from past life)
 				state.Money = RANDOM:NextInteger(0, 500)
-				
+
 				-- Clear job/career
 				state.CurrentJob = nil
 				state.CareerInfo = nil
 				state.Education = "None"
-				
+
 				-- Reset housing to with parents
 				state.HousingState = { status = "with_parents", type = "family_home", rent = 0 }
 				state.Flags.living_with_parents = true
 				state.Flags.moved_out = nil
 				state.Flags.has_apartment = nil
 				state.Flags.renting = nil
-				
+
 				-- Clear most flags but keep gamepasses
 				local savedGamepasses = state.GamepassOwnership
 				state.Flags = { is_alive = true, new_life = true }
 				state.GamepassOwnership = savedGamepasses
-				
+
 				-- Generate new family
 				state.Relationships = {}
-				
+
 				-- Clear special states
 				state.RoyalState = nil
 				state.MobState = nil
 				state.FameState = nil
 				state.Fame = 0
 				state.Karma = 50
-				
+
 				-- Clear assets (new life starts fresh)
 				state.Assets = { Properties = {}, Vehicles = {}, Items = {} }
-				
+
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				-- CRITICAL FIX: Set flag to prevent restoring old relationships!
 				-- User bug: "all of my past parents show up for family so I had about 7 parents"
@@ -12737,7 +12737,7 @@ function LifeBackend:onPlayerAdded(player)
 				state._skipRelationshipRestore = true
 				state._skipCareerRestore = true
 				state._skipPremiumRestore = true
-				
+
 				print("[LifeBackend] 🆕 New life created! Name:", state.Name, "as a", state.Gender)
 			end
 		end
@@ -12759,7 +12759,7 @@ function LifeBackend:onPlayerAdded(player)
 				state.Relationships = savedData.Relationships
 			end
 		end
-		
+
 		-- Clear the skip flags
 		state._skipRelationshipRestore = nil
 		state._skipCareerRestore = nil
@@ -12776,7 +12776,7 @@ function LifeBackend:onPlayerAdded(player)
 				state.FameState = savedData.FameState
 			end
 		end
-		
+
 		-- Clear the skip flag
 		state._skipPremiumRestore = nil
 
@@ -12804,7 +12804,7 @@ function LifeBackend:onPlayerAdded(player)
 		if savedData.Education then
 			state.Education = savedData.Education
 		end
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Restore EducationData for detailed education tracking!
 		-- User bug: "AT 18 I DIDNT GET ASKED GO TO COLLEGE" - education state was lost on rejoin!
@@ -12814,7 +12814,7 @@ function LifeBackend:onPlayerAdded(player)
 			state.EducationData = savedData.EducationData
 			print("[LifeBackend] 📚 Restored EducationData - Status:", savedData.EducationData.Status or "none", "Level:", savedData.EducationData.Level or "none")
 		end
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Restore HousingState for housing status!
 		-- User bug: Housing status was getting reset on rejoin
@@ -12924,40 +12924,40 @@ local SAFE_LAST_NAMES = {
 -- Check if a name is from our safe list (first + last name format)
 local function isSafeName(name)
 	if not name or name == "" then return false end
-	
+
 	-- Split into parts
 	local parts = {}
 	for part in name:gmatch("%S+") do
 		table.insert(parts, part)
 	end
-	
+
 	-- Single name check
 	if #parts == 1 then
 		return SAFE_FIRST_NAMES[parts[1]] or SAFE_LAST_NAMES[parts[1]]
 	end
-	
+
 	-- First + Last name check
 	if #parts == 2 then
 		return SAFE_FIRST_NAMES[parts[1]] and SAFE_LAST_NAMES[parts[2]]
 	end
-	
+
 	-- First Middle Last check (allow if first and last are safe)
 	if #parts >= 2 then
 		return SAFE_FIRST_NAMES[parts[1]] and SAFE_LAST_NAMES[parts[#parts]]
 	end
-	
+
 	return false
 end
 
 local function filterText(text, player)
 	if not text or text == "" then return text end
-	
+
 	-- CRITICAL FIX #325: Skip filtering for pre-approved safe names
 	-- This prevents Roblox from hashtagging our generated names
 	if isSafeName(text) then
 		return text
 	end
-	
+
 	local success, result = pcall(function()
 		local filtered = TextService:FilterStringAsync(text, player.UserId, Enum.TextFilterContext.PublicChat)
 		return filtered:GetNonChatStringForBroadcastAsync()
@@ -12975,14 +12975,14 @@ function LifeBackend:setLifeInfo(player, nameOrPayload, genderArg, countryArg)
 	if not state then
 		return
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #105: Support both old (name, gender) and new (payload object) formats
 	-- New format: { gender = "Male", isRoyalBirth = true, royalCountry = "uk" }
 	-- Also now supports country selection (third argument)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local name, gender, isRoyalBirth, royalCountry, selectedCountry
-	
+
 	if type(nameOrPayload) == "table" then
 		-- New payload format
 		name = nameOrPayload.name
@@ -12996,7 +12996,7 @@ function LifeBackend:setLifeInfo(player, nameOrPayload, genderArg, countryArg)
 		gender = genderArg
 		selectedCountry = countryArg
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- COUNTRY SELECTION: Store selected country in state
 	-- User requested: "add countries even if it doesn't do much like let u pick country after u pick gender"
@@ -13018,13 +13018,13 @@ function LifeBackend:setLifeInfo(player, nameOrPayload, genderArg, countryArg)
 		russia = "Russia",
 		south_korea = "South Korea",
 	}
-	
+
 	if selectedCountry and selectedCountry ~= "" then
 		state.Country = countryMap[selectedCountry] or selectedCountry or "United States"
 	elseif not state.Country then
 		state.Country = "United States" -- Default country
 	end
-	
+
 	-- CRITICAL FIX #104/#117: Handle empty name - generate random default name
 	if name and name ~= "" and name:match("%S") then
 		-- CRITICAL FIX: Apply Roblox text filtering to custom names
@@ -13034,11 +13034,11 @@ function LifeBackend:setLifeInfo(player, nameOrPayload, genderArg, countryArg)
 		-- Generate a default name if none provided
 		local maleNames = {"James", "John", "Michael", "David", "Chris", "Matthew", "Daniel", "Andrew", "Ryan", "Tyler"}
 		local femaleNames = {"Emily", "Sarah", "Jessica", "Ashley", "Samantha", "Madison", "Hannah", "Olivia", "Emma", "Sophia"}
-		
+
 		-- For royalty, use more regal names
 		local royalMaleNames = {"William", "Charles", "Edward", "Henry", "George", "Alexander", "Frederick", "Leopold", "Albert", "Philip"}
 		local royalFemaleNames = {"Victoria", "Elizabeth", "Catherine", "Charlotte", "Diana", "Margaret", "Alexandra", "Beatrice", "Eugenie", "Sophia"}
-		
+
 		local nameList
 		if isRoyalBirth then
 			nameList = (gender == "Female") and royalFemaleNames or royalMaleNames
@@ -13048,11 +13048,11 @@ function LifeBackend:setLifeInfo(player, nameOrPayload, genderArg, countryArg)
 		-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
 		state.Name = nameList[RANDOM:NextInteger(1, #nameList)]
 	end
-	
+
 	if gender then
 		state.Gender = gender
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #106: Handle royal birth from the "Born Royal" button
 	-- This is separate from God Mode character customization
@@ -13087,15 +13087,15 @@ function LifeBackend:setLifeInfo(player, nameOrPayload, genderArg, countryArg)
 				jordan = { id = "jordan", name = "Jordan", emoji = "🇯🇴", palace = "Al-Husseiniya Palace", startingWealth = { min = 50000000, max = 300000000 } },
 				thailand = { id = "thailand", name = "Thailand", emoji = "🇹🇭", palace = "Grand Palace", startingWealth = { min = 100000000, max = 600000000 } },
 			}
-			
+
 			local country = royalCountries[royalCountryId] or royalCountries.uk
 			local wealthRange = country.startingWealth
 			local royalWealth = RANDOM:NextInteger(wealthRange.min, wealthRange.max)
-			
+
 			-- Determine title based on gender
 			local genderStr = state.Gender or "Male"
 			local title = (genderStr == "Female") and "Princess" or "Prince"
-			
+
 			-- Initialize royal state
 			state.RoyalState = {
 				isRoyal = true,
@@ -13113,10 +13113,10 @@ function LifeBackend:setLifeInfo(player, nameOrPayload, genderArg, countryArg)
 				reignYears = 0,
 				wealth = royalWealth,
 			}
-			
+
 			-- Set money
 			state.Money = royalWealth
-			
+
 			-- Set flags
 			state.Flags = state.Flags or {}
 			state.Flags.is_royalty = true
@@ -13135,7 +13135,7 @@ function LifeBackend:setLifeInfo(player, nameOrPayload, genderArg, countryArg)
 			-- GamepassOwnership for UI consistency
 			state.GamepassOwnership = state.GamepassOwnership or {}
 			state.GamepassOwnership.royalty = true
-			
+
 			-- Send royal birth message
 			-- CRITICAL FIX: Properly handle nil values to prevent string.format errors
 			local safeTitle = tostring(title or "Prince/Princess")
@@ -13146,7 +13146,7 @@ function LifeBackend:setLifeInfo(player, nameOrPayload, genderArg, countryArg)
 			return
 		end
 	end
-	
+
 	-- CRITICAL FIX: Properly handle nil Name
 	local safeBirthName = tostring(state.Name or "Your character")
 	self:pushState(player, string.format("%s takes their first breath.", safeBirthName))
@@ -13160,18 +13160,18 @@ function LifeBackend:advanceRelationships(state)
 	if not state.Relationships then
 		return
 	end
-	
+
 	-- CRITICAL FIX: Relationships degrade much faster while in jail!
 	-- Prison isolates you from loved ones, causing relationships to suffer
 	local isInJail = state.InJail
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Improved family death mechanics
 	-- Realistic death chances based on age, not just >95
 	-- Proper happiness impact and death notifications
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local familyDeaths = {}
-	
+
 	for relId, rel in pairs(state.Relationships) do
 		if type(rel) == "table" and rel.alive ~= false then
 			-- Normal fluctuation: -2 to +3
@@ -13183,7 +13183,7 @@ function LifeBackend:advanceRelationships(state)
 				change = RANDOM:NextInteger(-2, 3)
 			end
 			rel.relationship = clamp((rel.relationship or 60) + change, 0, 100)
-			
+
 			-- Partner might leave if relationship drops too low during jail
 			-- CRITICAL FIX: Partner leaving is a BREAKUP, not death! Don't set alive=false!
 			if isInJail and rel.type == "romance" and rel.relationship < 20 then
@@ -13196,7 +13196,7 @@ function LifeBackend:advanceRelationships(state)
 						endedYear = state.Year or 2025,
 						reason = "left_during_jail",
 					})
-					
+
 					-- Clear the relationship properly
 					state.Flags.recently_single = true
 					state.Flags.has_partner = nil
@@ -13207,7 +13207,7 @@ function LifeBackend:advanceRelationships(state)
 						state.Flags.divorced = true
 						state.Flags.married = nil
 					end
-					
+
 					-- Remove from relationships (don't mark as dead!)
 					local partner = state.Relationships.partner
 					if partner and type(partner) == "table" and partner.id == rel.id then
@@ -13217,14 +13217,14 @@ function LifeBackend:advanceRelationships(state)
 					if rel.id and state.Relationships[rel.id] then
 						state.Relationships[rel.id] = nil
 					end
-					
+
 					state.PendingFeed = "💔 " .. (rel.name or "Your partner") .. " couldn't handle the separation while you were in prison and left you."
 				end
 			end
-			
+
 			-- Age up the family member
 			rel.age = (rel.age or (state.Age + 20)) + 1
-			
+
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX: More REALISTIC death chances based on age for family members
 			-- User complaint: "IM 69 YEARS OLD AND MY PARENTS ARE STILL ALIVE?!??!"
@@ -13234,7 +13234,7 @@ function LifeBackend:advanceRelationships(state)
 			if rel.type == "family" or rel.isFamily then
 				local deathChance = 0
 				local relAge = rel.age or 0
-				
+
 				-- REALISTIC death chances (cumulative survival to 100 should be extremely rare)
 				if relAge >= 100 then
 					deathChance = 0.70 -- 70% chance at 100+ (most don't live past 100)
@@ -13257,29 +13257,29 @@ function LifeBackend:advanceRelationships(state)
 				elseif relAge >= 50 then
 					deathChance = 0.003 -- 0.3% chance at 50-59 (rare but possible)
 				end
-				
+
 				if deathChance > 0 and RANDOM:NextNumber() < deathChance then
 					rel.alive = false
 					rel.deceased = true
 					rel.deathAge = relAge
-					
+
 					-- ═══════════════════════════════════════════════════════════════════════════════
 					-- CRITICAL FIX (deep-5): INHERITANCE - Parents leave money when they die!
 					-- ═══════════════════════════════════════════════════════════════════════════════
 					local inheritanceAmount = 0
 					local relRole = (rel.role or ""):lower()
-					
+
 					if relRole:find("mother") or relRole:find("father") or relRole:find("parent") then
 						-- Parents leave inheritance based on their "wealth" or random amount
 						local baseInheritance = rel.wealth or RANDOM:NextInteger(5000, 50000)
-						
+
 						-- Upper class parents leave more
 						if state.Flags and state.Flags.wealthy_family then
 							baseInheritance = baseInheritance * RANDOM:NextInteger(5, 20)
 						elseif state.Flags and state.Flags.upper_class then
 							baseInheritance = baseInheritance * RANDOM:NextInteger(2, 5)
 						end
-						
+
 						-- Split among siblings if any exist
 						local siblingCount = 0
 						for _, otherRel in pairs(state.Relationships) do
@@ -13290,9 +13290,9 @@ function LifeBackend:advanceRelationships(state)
 								end
 							end
 						end
-						
+
 						inheritanceAmount = math.floor(baseInheritance / (siblingCount + 1))
-						
+
 						if inheritanceAmount > 0 then
 							self:addMoney(state, inheritanceAmount)
 							state.YearLog = state.YearLog or {}
@@ -13307,7 +13307,7 @@ function LifeBackend:advanceRelationships(state)
 						-- Grandparents may leave smaller inheritance
 						local baseInheritance = rel.wealth or RANDOM:NextInteger(1000, 20000)
 						inheritanceAmount = math.floor(baseInheritance * RANDOM:NextNumber() * 0.5) -- Random portion
-						
+
 						if inheritanceAmount > 500 then
 							self:addMoney(state, inheritanceAmount)
 							state.YearLog = state.YearLog or {}
@@ -13319,7 +13319,7 @@ function LifeBackend:advanceRelationships(state)
 							})
 						end
 					end
-					
+
 					table.insert(familyDeaths, {
 						name = rel.name or "A loved one",
 						role = rel.role or "family member",
@@ -13336,7 +13336,7 @@ function LifeBackend:advanceRelationships(state)
 			end
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #4: Handle PARTNER/SPOUSE death SEPARATELY from family deaths
 	-- Partner death needs to clear partner data and relationship flags
@@ -13346,7 +13346,7 @@ function LifeBackend:advanceRelationships(state)
 	if partner and type(partner) == "table" and partner.alive ~= false then
 		local partnerAge = partner.age or (state.Age + RANDOM:NextInteger(-5, 5))
 		local partnerDeathChance = 0
-		
+
 		-- CRITICAL FIX #23: Relationship aging respecting death age limits
 		if partnerAge >= 100 then
 			partnerDeathChance = 0.40
@@ -13361,17 +13361,17 @@ function LifeBackend:advanceRelationships(state)
 		elseif partnerAge >= 75 then
 			partnerDeathChance = 0.01
 		end
-		
+
 		if partnerDeathChance > 0 and RANDOM:NextNumber() < partnerDeathChance then
 			-- CRITICAL FIX #4: FULLY handle partner death
 			local partnerName = partner.name or partner.Name or "Your spouse"
 			local partnerRole = partner.role or "partner"
-			
+
 			-- Mark partner as deceased
 			partner.alive = false
 			partner.deceased = true
 			partner.deathAge = partnerAge
-			
+
 			-- CRITICAL FIX #4: Move to deceased partners list and CLEAR active partner
 			state.Relationships.deceased_partners = state.Relationships.deceased_partners or {}
 			table.insert(state.Relationships.deceased_partners, {
@@ -13380,7 +13380,7 @@ function LifeBackend:advanceRelationships(state)
 				deathAge = partnerAge,
 				deathYear = state.Year,
 			})
-			
+
 			-- CRITICAL FIX #4: CLEAR the partner reference and all related flags!
 			state.Relationships.partner = nil
 			state.Flags = state.Flags or {}
@@ -13392,24 +13392,24 @@ function LifeBackend:advanceRelationships(state)
 			state.Flags.widowed = true
 			state.Flags.recently_bereaved = true
 			state.Flags.lost_spouse = true
-			
+
 			-- Significant happiness impact for losing a spouse
 			state.Stats = state.Stats or {}
 			state.Stats.Happiness = clamp((state.Stats.Happiness or 50) - 35, 0, 100)
-			
+
 			-- CRITICAL FIX: Ensure all values are safe for string.format
 			state.PendingFeed = string.format("💔 Your %s, %s, passed away at age %d. You are now widowed.", 
 				tostring(partnerRole or "partner"), tostring(partnerName or "spouse"), tonumber(partnerAge) or 0)
 		end
 	end
-	
+
 	-- CRITICAL FIX: Handle family death notifications with proper emotional impact
 	if #familyDeaths > 0 then
 		local death = familyDeaths[1] -- Process one death at a time
 		local roleName = death.role or "family member"
 		local isCloseFamily = (death.id == "mother" or death.id == "father" or 
 			death.id:find("brother") or death.id:find("sister"))
-		
+
 		-- Happiness impact based on closeness
 		if state.ModifyStat then
 			if isCloseFamily then
@@ -13422,7 +13422,7 @@ function LifeBackend:advanceRelationships(state)
 			local impact = isCloseFamily and -25 or -10
 			state.Stats.Happiness = clamp((state.Stats.Happiness or 50) + impact, 0, 100)
 		end
-		
+
 		local messages = {
 			"💔 %s (%s, age %d) has passed away. Rest in peace.",
 			"😢 Sadly, %s (%s) died at age %d.",
@@ -13434,7 +13434,7 @@ function LifeBackend:advanceRelationships(state)
 		local safeRole = tostring(roleName or "relative")
 		local safeAge = tonumber(death.age) or 0
 		local formattedMsg = string.format(msgTemplate, safeName, safeRole, safeAge)
-		
+
 		state.PendingFeed = formattedMsg
 		state.Flags = state.Flags or {}
 		state.Flags.recently_bereaved = true
@@ -13448,16 +13448,16 @@ function LifeBackend:updateEducationProgress(state)
 	if state.InJail then
 		return
 	end
-	
+
 	local eduData = state.EducationData
-	
+
 	-- CRITICAL BUG FIX #3: Don't progress suspended education!
 	-- Without this, players with suspended education could still progress/graduate
 	-- User complaint: "WHEN I GOT OUT OF JAIL I LEGIT GRADUATED INSTANTLY"
 	if eduData and eduData.Status == "suspended" then
 		return -- Education is suspended, no progress this year
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- EDUCATION FIX #3: Detect and fix "stuck" education
 	-- If player has been "enrolled" for way too long, force graduation
@@ -13469,20 +13469,20 @@ function LifeBackend:updateEducationProgress(state)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if eduData and eduData.Status == "enrolled" and eduData.Level then
 		local level = eduData.Level or ""
-		
+
 		-- CRITICAL: Don't apply "stuck" detection to pre-high-school levels!
 		-- Elementary (ages 5-11) and middle school (ages 11-14) are supposed to be long
 		-- Only check for "stuck" on college-level education (bachelor, associate, trade, etc.)
 		-- CRITICAL FIX: Also exclude royal early education levels (palace tutors, prep school)
 		local isPreHighSchool = (
 			level == "elementary" or
-			level == "middle_school" or
-			level == "preschool" or
-			level == "kindergarten" or
-			level == "" or
-			level == "royal_private" or  -- Royal palace tutors (early childhood)
-			level == "royal_prep" or      -- Royal prep school (early childhood)
-			eduData.isEarlyEducation      -- Generic flag for early education
+				level == "middle_school" or
+				level == "preschool" or
+				level == "kindergarten" or
+				level == "" or
+				level == "royal_private" or  -- Royal palace tutors (early childhood)
+				level == "royal_prep" or      -- Royal prep school (early childhood)
+				eduData.isEarlyEducation      -- Generic flag for early education
 		)
 
 		if not isPreHighSchool then
@@ -13490,7 +13490,7 @@ function LifeBackend:updateEducationProgress(state)
 			local progress = eduData.Progress or 0
 			local expectedYears = math.ceil(duration)
 			if expectedYears < 1 then expectedYears = 4 end -- Safety: at least 4 years expected
-			
+
 			-- Track enrollment start age if not set
 			-- BACKWARDS COMPATIBILITY: Check both EnrollmentAge and enrolledAge (legacy field name)
 			local enrollAge = eduData.EnrollmentAge or eduData.enrolledAge
@@ -13498,7 +13498,7 @@ function LifeBackend:updateEducationProgress(state)
 				enrollAge = state.Age or 18
 				eduData.EnrollmentAge = enrollAge -- Store with consistent name
 			end
-			
+
 			-- If enrolled for 2x the expected duration, force graduation
 			local yearsEnrolled = (state.Age or 18) - enrollAge
 			if yearsEnrolled > (expectedYears * 2) and progress < 100 then
@@ -13507,7 +13507,7 @@ function LifeBackend:updateEducationProgress(state)
 			end
 		end
 	end
-	
+
 	if eduData and eduData.Status == "enrolled" then
 		-- CRITICAL FIX: Ensure duration is never 0 or nil to prevent instant graduation bug
 		-- Duration of 0 would cause 100/0 = infinity, triggering instant "graduation"
@@ -13518,14 +13518,14 @@ function LifeBackend:updateEducationProgress(state)
 		end
 		local progressPerYear = 100 / duration
 		eduData.Progress = clamp((eduData.Progress or 0) + progressPerYear, 0, 100)
-		
+
 		-- EDUCATION FIX #5: FORCE GRADUATION when progress hits or exceeds 100%
 		-- Bug: "Education stuck at 100%" - sometimes graduation wasn't triggering
 		if eduData.Progress >= 100 then
 			-- CRITICAL FIX: Only show graduation message for High School and higher
 			-- Elementary and Middle School are silent auto-progressions (BitLife-style)
 			local level = eduData.Level or ""
-			
+
 			-- EDUCATION FIX #6: Empty level should NOT prevent graduation for college!
 			-- If level is empty but we have Institution data, it's likely college
 			if level == "" and eduData.Institution then
@@ -13533,9 +13533,9 @@ function LifeBackend:updateEducationProgress(state)
 				eduData.Level = level
 				warn("[LifeBackend] EDUCATION FIX: Empty level with institution, defaulting to bachelor")
 			end
-			
+
 			local isPreHighSchool = (level == "elementary" or level == "middle_school")
-			
+
 			if isPreHighSchool then
 				-- Silent progression - just reset progress for next phase
 				-- The actual institution transition is handled in LifeState:AdvanceAge()
@@ -13545,14 +13545,14 @@ function LifeBackend:updateEducationProgress(state)
 				-- High School and above get proper graduation messages
 				eduData.Status = "completed"
 				state.Education = eduData.Level
-				
+
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				-- EDUCATION FIX #1: Store the completed level for reference
 				-- This helps track what education was actually completed
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				eduData.CompletedLevel = eduData.Level
 				eduData.CompletedOn = state.Age
-				
+
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				-- CRITICAL FIX: FREEZE GPA on graduation!
 				-- Bug report: "GPA still changes after graduating"
@@ -13566,7 +13566,7 @@ function LifeBackend:updateEducationProgress(state)
 				if not eduData.GPA then
 					eduData.GPA = finalGPA
 				end
-				
+
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				-- CRITICAL FIX (deep-2): Store degrees earned in a dedicated list
 				-- This ensures all degrees persist and are accessible for job applications
@@ -13574,7 +13574,7 @@ function LifeBackend:updateEducationProgress(state)
 				state.DegreesEarned = state.DegreesEarned or {}
 				local degreeName = eduData.Degree
 				local institutionName = eduData.Institution or "school"
-				
+
 				if degreeName then
 					table.insert(state.DegreesEarned, {
 						degree = degreeName,
@@ -13586,7 +13586,7 @@ function LifeBackend:updateEducationProgress(state)
 					state.Flags.has_degree = true
 					state.Flags.highest_degree = degreeName
 				end
-				
+
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				-- CRITICAL FIX #MEGA-16: Enhanced graduation with degree display and remaining stat bonuses
 				-- Show BOTH institution AND degree earned in the graduation message
@@ -13596,7 +13596,7 @@ function LifeBackend:updateEducationProgress(state)
 				else
 					state.PendingFeed = string.format("🎓 You graduated from %s!", institutionName)
 				end
-				
+
 				-- Apply remaining stat bonuses (70% on completion)
 				local program = EducationCatalog[level]
 				if program and program.statBonuses then
@@ -13606,7 +13606,7 @@ function LifeBackend:updateEducationProgress(state)
 					end
 					self:applyStatChanges(state, remainingBonus)
 				end
-				
+
 				-- Set appropriate flags
 				state.Flags = state.Flags or {}
 				if level == "high_school" then
@@ -13684,7 +13684,7 @@ function LifeBackend:updateEducationProgress(state)
 				-- 2. "Education getting stuck" because enrollment flags blocked re-enrollment
 				-- 3. "Forcing degrees" because system thought you were still enrolled
 				-- ═══════════════════════════════════════════════════════════════════════════════
-				
+
 				-- Clear ALL enrollment flags - not just college/university
 				state.Flags.in_college = nil
 				state.Flags.in_university = nil
@@ -13692,7 +13692,7 @@ function LifeBackend:updateEducationProgress(state)
 				state.Flags.university_student = nil
 				state.Flags.enrolled_college = nil
 				state.Flags.enrolled_university = nil
-				
+
 				-- Also clear program-specific enrollment flags
 				state.Flags.in_med_school = nil
 				state.Flags.in_law_school = nil
@@ -13703,10 +13703,10 @@ function LifeBackend:updateEducationProgress(state)
 				state.Flags.pursuing_trade = nil
 				state.Flags.learning_trade = nil
 				state.Flags.bootcamp_enrolled = nil
-				
+
 				-- Clear community college specific flag (but keep community_college as "completed" marker)
 				state.Flags.community_college_student = nil
-				
+
 				-- Clear generic student flags
 				state.Flags.graduate_student = nil
 				state.Flags.masters_program = nil
@@ -13724,40 +13724,40 @@ function LifeBackend:tickCareer(state)
 	-- CRITICAL: Don't tick career for retired players (generic or sport-specific)
 	if state.Flags then
 		if state.Flags.retired or state.Flags.nfl_retired or state.Flags.nba_retired or 
-		   state.Flags.retired_racer or state.Flags.retired_athlete or state.Flags.happily_retired then
+			state.Flags.retired_racer or state.Flags.retired_athlete or state.Flags.happily_retired then
 			return
 		end
 	end
-	
+
 	-- CRITICAL FIX: Don't tick career while in jail - player loses their job progression
 	-- and cannot work while incarcerated
 	if state.InJail then
 		return
 	end
-	
+
 	-- Must have a current job to tick career
 	if not state.CurrentJob then
 		return
 	end
-	
+
 	state.CareerInfo = state.CareerInfo or {}
 	local info = state.CareerInfo
-	
+
 	-- Try to get job from catalog, but fallback to CurrentJob data if not found
 	-- This handles jobs created by events that aren't in the main JobCatalog
 	local catalogJob = JobCatalog[state.CurrentJob.id or state.CurrentJob]
-	
+
 	-- For semi-retired, only tick at half rate (less aggressive career progression)
 	if state.Flags and state.Flags.semi_retired then
 		if RANDOM:NextNumber() < 0.5 then
 			return -- Skip half the time
 		end
 	end
-	
+
 	info.yearsAtJob = (info.yearsAtJob or 0) + 1
 	-- CRITICAL FIX: Performance can fluctuate more - not always improving
 	info.performance = clamp((info.performance or 60) + RANDOM:NextInteger(-5, 5), 0, 100)
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX H: Track C-Suite years for CEO eligibility consistency
 	-- CEO promotion checks should use ONE source (CSuiteYears), not 3 different flags
@@ -13769,7 +13769,7 @@ function LifeBackend:tickCareer(state)
 		state.Flags.c_level = true -- Ensure flag stays set while in C-suite
 		state.Flags.has_c_suite_experience = true
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #AAA-8: Calculate promotion progress properly - can now reach 100%!
 	-- Was capped at ~80% before which caused "80% progress but no promotion" bug
@@ -13777,7 +13777,7 @@ function LifeBackend:tickCareer(state)
 	local yearsProgress = math.min((info.yearsAtJob or 0) * 15, 45) -- Up to 45% from years (3 years)
 	local perfProgress = (info.performance or 50) * 0.55 -- Up to 55% from performance
 	info.promotionProgress = clamp(yearsProgress + perfProgress, 0, 100)
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #MOBILE-17: IMPROVED AUTO-PROMOTION when progress hits 80%+
 	-- BUG: Players were stuck at 80% because promotion chance was too low (10%)
@@ -13818,14 +13818,14 @@ function LifeBackend:tickCareer(state)
 			end
 
 			local autoPromoChance = math.min(0.95, math.max(0, baseChance))  -- Cap at 95%, floor at 0%
-			
+
 			if RANDOM:NextNumber() < autoPromoChance then
 				-- Find next job in career track
 				local currentJobId = state.CurrentJob and state.CurrentJob.id
 				if currentJobId then
 					local promoted = false
 					local currentCategory = (state.CurrentJob.category and state.CurrentJob.category:lower()) or "entry"
-					
+
 					-- ═══════════════════════════════════════════════════════════════════════════════
 					-- CRITICAL FIX #PROMO-1: Only look in tracks matching the job category!
 					-- This prevents bugs like dentist promoting to vet (both were in "medical" category
@@ -13853,9 +13853,9 @@ function LifeBackend:tickCareer(state)
 						trades = { "trades_electric", "trades_plumb", "trades_construct" },
 						entertainment = { "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
 					}
-					
+
 					local allowedTracks = categoryToAllowedTracks[currentCategory] or { "entry", "office" }
-					
+
 					-- Try to find next job in ALLOWED career tracks ONLY
 					for _, trackName in ipairs(allowedTracks) do
 						local trackJobs = CareerTracks[trackName]
@@ -13874,7 +13874,7 @@ function LifeBackend:tickCareer(state)
 													grantCareerFlag(state, flag, "job_tick:" .. (currentJob.name or currentJobId))
 												end
 											end
-											
+
 											-- Check requirements for next job
 											local canPromote = true
 											if nextJob.minAge and (state.Age or 0) < nextJob.minAge then
@@ -13894,12 +13894,12 @@ function LifeBackend:tickCareer(state)
 													canPromote = false
 												end
 											end
-											
+
 											if canPromote then
 												-- Apply the promotion!
 												local oldJobName = state.CurrentJob.name or "your old job"
 												local salaryIncrease = math.floor((nextJob.salary or state.CurrentJob.salary or 30000) * 0.15)
-												
+
 												state.CurrentJob = {
 													id = nextJob.id,
 													name = nextJob.name,
@@ -13908,17 +13908,17 @@ function LifeBackend:tickCareer(state)
 													category = nextJob.category or state.CurrentJob.category,
 													emoji = nextJob.emoji,
 												}
-												
+
 												-- Reset promotion progress
 												info.promotionProgress = 0
 												info.yearsAtJob = 0
 												info.promotions = (info.promotions or 0) + 1
-												
+
 												-- Set promotion flags
 												state.Flags = state.Flags or {}
 												state.Flags.just_promoted = true
 												state.Flags.promoted_recently = true
-												
+
 												-- CRITICAL FIX #1 & #7: Grant flags using grantCareerFlag for proper aliases
 												if nextJob.grantsFlags then
 													print(string.format("[AUTO-PROMOTION] 🎉 Granting %d career flags for %s", #nextJob.grantsFlags, nextJob.name or nextJob.id))
@@ -13926,7 +13926,7 @@ function LifeBackend:tickCareer(state)
 														grantCareerFlag(state, flag, "auto_promotion:" .. (nextJob.name or nextJob.id))
 													end
 												end
-												
+
 												-- Log the promotion
 												-- CRITICAL FIX: Handle nil values
 												state.YearLog = state.YearLog or {}
@@ -13938,7 +13938,7 @@ function LifeBackend:tickCareer(state)
 													emoji = "🎉",
 													text = string.format("Promoted from %s to %s! New salary: $%s", safeOldName, safeNextName, safeSalary),
 												})
-												
+
 												promoted = true
 												break
 											end
@@ -13954,14 +13954,14 @@ function LifeBackend:tickCareer(state)
 			end
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Track career skills based on job category
 	-- Skills grow slowly while working in related fields
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	info.skills = info.skills or {}
 	local category = state.CurrentJob.category or "general"
-	
+
 	-- Map job categories to skills
 	local categorySkills = {
 		tech = { Technical = 3, Analytical = 2 },
@@ -13982,7 +13982,7 @@ function LifeBackend:tickCareer(state)
 		management = { Leadership = 3, Social = 2 },
 		government = { Leadership = 2, Social = 2, Analytical = 1 },
 	}
-	
+
 	local skillGrowth = categorySkills[category] or { Social = 1 }
 	for skill, maxGain in pairs(skillGrowth) do
 		local currentLevel = info.skills[skill] or 0
@@ -13992,7 +13992,7 @@ function LifeBackend:tickCareer(state)
 		local gain = math.max(1, math.floor(safeMaxGain * (1 - currentLevel / 100)))
 		info.skills[skill] = math.min(100, currentLevel + RANDOM:NextInteger(0, gain))
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #137: Actually PAY the salary during age up AND show feed message!
 	-- The salary WAS being paid but user couldn't see it because no message was shown
@@ -14005,7 +14005,7 @@ function LifeBackend:tickCareer(state)
 	elseif state.CurrentJob and state.CurrentJob.salary then
 		salary = state.CurrentJob.salary
 	end
-	
+
 	if salary > 0 then
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- ENGAGEMENT BONUS: +25% income for players who joined group & liked the game!
@@ -14015,27 +14015,27 @@ function LifeBackend:tickCareer(state)
 		local baseSalary = salary
 		local bonusAmount = 0
 		local hasEngagementBonus = false
-		
+
 		if state.Flags and (state.Flags.joined_group or state.Flags.liked_game or state.Flags.engagement_bonus) then
 			hasEngagementBonus = true
 			bonusAmount = math.floor(baseSalary * 0.25)
 			salary = baseSalary + bonusAmount
 		end
-		
+
 		self:addMoney(state, salary)
 		debugPrint("Salary paid:", salary, "(base:", baseSalary, "+ bonus:", bonusAmount, ") to player. New balance:", state.Money)
-		
+
 		-- CRITICAL FIX: Store last paid salary for pension calculation
 		-- This ensures retirement events can calculate pension from actual income
 		-- (important for fame careers where CurrentJob.salary may be outdated)
 		state.CareerInfo = state.CareerInfo or {}
 		state.CareerInfo.lastPaidSalary = salary
-		
+
 		-- CRITICAL FIX #138: Add salary to YearLog so user sees they got paid!
 		-- This was the bug - salary was paid but user didn't see any message
 		-- YearLog entries need 'text' field, not 'message' - that's what generateYearSummary looks for
 		state.YearLog = state.YearLog or {}
-		
+
 		local salaryText
 		if hasEngagementBonus then
 			salaryText = string.format("Earned %s from your job as %s (+25%% bonus!)", 
@@ -14046,7 +14046,7 @@ function LifeBackend:tickCareer(state)
 				formatMoney(salary or 0) or "$0", 
 				tostring(state.CurrentJob.name or "employee"))
 		end
-		
+
 		table.insert(state.YearLog, {
 			type = "salary",
 			emoji = hasEngagementBonus and "💰⭐" or "💰",
@@ -14074,53 +14074,53 @@ function LifeBackend:collectPropertyIncome(state)
 		-- In reality, this would go to parents/guardians or a trust
 		return
 	end
-	
+
 	-- Properties still generate income even if player is in jail (tenants pay rent)
 	-- But player can't BUY or SELL while incarcerated (handled elsewhere)
-	
+
 	state.Assets = state.Assets or {}
 	local properties = state.Assets.Properties or {}
-	
+
 	if #properties == 0 then
 		return
 	end
-	
+
 	local totalIncome = 0
 	local propertyDetails = {}
-	
+
 	for _, prop in ipairs(properties) do
 		-- CRITICAL FIX #18: Handle ALL property types for income
 		local income = prop.income or 0
-		
+
 		-- If no explicit income, calculate based on property type and value
 		if income == 0 and prop.value and prop.value > 0 then
 			local propId = (prop.id or ""):lower()
 			local propName = (prop.name or ""):lower()
-			
+
 			-- Rental properties generate rental income (5-8% of value annually)
 			if propId:find("rental") or propId:find("apartment") or propName:find("rental") then
 				income = math.floor(prop.value * (RANDOM:NextNumber() * 0.03 + 0.05)) -- 5-8%
-			-- Commercial properties generate business income (4-10% of value)
+				-- Commercial properties generate business income (4-10% of value)
 			elseif propId:find("commercial") or propId:find("office") or propId:find("retail") or propId:find("storefront") then
 				income = math.floor(prop.value * (RANDOM:NextNumber() * 0.06 + 0.04)) -- 4-10%
-			-- Vacation rentals have seasonal income (8-15% but variable)
+				-- Vacation rentals have seasonal income (8-15% but variable)
 			elseif propId:find("vacation") or propId:find("cabin") or propId:find("beach") then
 				income = math.floor(prop.value * (RANDOM:NextNumber() * 0.07 + 0.08)) -- 8-15%
-			-- Primary residence - no rental income (you live there)
+				-- Primary residence - no rental income (you live there)
 			elseif propId:find("house") or propId:find("mansion") or propId:find("penthouse") then
 				income = 0 -- No income from primary residence
 			end
 		end
-		
+
 		if income > 0 then
 			totalIncome = totalIncome + income
 			table.insert(propertyDetails, {name = prop.name or "Property", income = income})
 		end
 	end
-	
+
 	if totalIncome > 0 then
 		self:addMoney(state, totalIncome)
-		
+
 		-- CRITICAL FIX #141: Use YearLog for property income instead of PendingFeed
 		-- This ensures all income/expense info is shown consistently
 		state.YearLog = state.YearLog or {}
@@ -14142,16 +14142,16 @@ end
 function LifeBackend:collectPensionIncome(state)
 	-- Only collect pension if retired
 	if not state.Flags then return end
-	
+
 	local isRetired = state.Flags.retired or state.Flags.nfl_retired or 
 		state.Flags.nba_retired or state.Flags.retired_athlete or
 		state.Flags.happily_retired or state.Flags.semi_retired
-	
+
 	if not isRetired then return end
-	
+
 	-- Get pension amount from flags (set during retirement event)
 	local pensionAmount = state.Flags.pension_amount or 0
-	
+
 	-- If no explicit pension but they're retired from a high-paying career, calculate one
 	if pensionAmount == 0 then
 		-- Check for various career-specific retirement flags
@@ -14159,51 +14159,51 @@ function LifeBackend:collectPensionIncome(state)
 			-- NFL average pension is ~$43K/year for 10+ years
 			local yearsPlayed = state.Flags.nfl_draft_age and ((state.Age or 30) - (state.Flags.nfl_draft_age or 22)) or 8
 			pensionAmount = math.min(200000, 30000 + (yearsPlayed * 3000))
-			
+
 			-- Bonus for achievements
 			if state.Flags.super_bowl_champion then pensionAmount = pensionAmount + 25000 end
 			if state.Flags.nfl_pro_bowl then pensionAmount = pensionAmount + 15000 end
 			if state.Flags.nfl_mvp then pensionAmount = pensionAmount + 50000 end
-			
+
 		elseif state.Flags.nba_retired then
 			-- NBA pension starts at ~$22K/year for 3+ years
 			local yearsPlayed = state.Flags.nba_draft_age and ((state.Age or 30) - (state.Flags.nba_draft_age or 21)) or 10
 			pensionAmount = math.min(250000, 22000 + (yearsPlayed * 5600))
-			
+
 			-- Bonus for achievements  
 			if state.Flags.nba_champion then pensionAmount = pensionAmount + 30000 end
 			if state.Flags.nba_allstar then pensionAmount = pensionAmount + 20000 end
 			if state.Flags.nba_mvp then pensionAmount = pensionAmount + 60000 end
-			
+
 		elseif state.Flags.racing_legend_status or state.Flags.retired_racer then
 			-- Racing doesn't have standard pensions but legends get sponsorship residuals
 			local championships = state.Flags.championships_won or 0
 			pensionAmount = 50000 + (championships * 25000)
-			
+
 		elseif state.Flags.hall_of_famer or state.Flags.hall_of_fame_inducted then
 			-- Hall of Famers get appearance fees and legacy income
 			pensionAmount = 100000
 		end
-		
+
 		-- Store calculated pension for future years
 		if pensionAmount > 0 then
 			state.Flags.pension_amount = pensionAmount
 		end
 	end
-	
+
 	-- If still no pension but generically retired with high career earnings, small pension
 	if pensionAmount == 0 and state.Flags.retired then
 		-- Generic retiree gets Social Security-like income
 		local ssIncome = RANDOM:NextInteger(18000, 45000)
 		pensionAmount = ssIncome
 	end
-	
+
 	-- Apply pension income
 	if pensionAmount > 0 then
 		self:addMoney(state, pensionAmount)
-		
+
 		state.YearLog = state.YearLog or {}
-		
+
 		-- Determine pension type for message
 		local pensionType = "retirement"
 		if state.Flags.nfl_retired then pensionType = "NFL pension"
@@ -14211,7 +14211,7 @@ function LifeBackend:collectPensionIncome(state)
 		elseif state.Flags.retired_racer then pensionType = "racing royalties"
 		elseif state.Flags.hall_of_famer then pensionType = "Hall of Fame stipend"
 		end
-		
+
 		table.insert(state.YearLog, {
 			type = "pension_income",
 			emoji = "🏆",
@@ -14230,23 +14230,23 @@ end
 function LifeBackend:tickVehicleDepreciation(state)
 	state.Assets = state.Assets or {}
 	local vehicles = state.Assets.Vehicles or {}
-	
+
 	if #vehicles == 0 then
 		return
 	end
-	
+
 	-- CRITICAL FIX #19: Vehicles that appreciate in value (classics, collectibles)
 	local appreciatingVehicles = {
 		"classic", "vintage", "antique", "collector", "ferrari_250", 
 		"porsche_911", "mustang_1967", "corvette_1963", "shelby_gt500"
 	}
-	
+
 	for _, vehicle in ipairs(vehicles) do
 		if vehicle.value and vehicle.value > 0 then
 			local vehicleId = (vehicle.id or ""):lower()
 			local vehicleName = (vehicle.name or ""):lower()
 			local vehicleTier = (vehicle.tier or ""):lower()
-			
+
 			-- CRITICAL FIX #19: Check if this is an appreciating vehicle
 			local doesAppreciate = vehicle.appreciates == true
 			if not doesAppreciate then
@@ -14257,13 +14257,13 @@ function LifeBackend:tickVehicleDepreciation(state)
 					end
 				end
 			end
-			
+
 			if doesAppreciate then
 				-- CRITICAL FIX #19: Appreciating vehicles GAIN value (2-8% per year)
 				local appreciationRate = RANDOM:NextNumber() * 0.06 + 0.02 -- 2-8%
 				local appreciationAmount = math.floor(vehicle.value * appreciationRate)
 				vehicle.value = vehicle.value + appreciationAmount
-				
+
 				-- Collectors maintain their vehicles well
 				if vehicle.condition then
 					vehicle.condition = math.min(100, vehicle.condition + RANDOM:NextInteger(0, 2))
@@ -14273,11 +14273,11 @@ function LifeBackend:tickVehicleDepreciation(state)
 				local baseDepreciation = 0.12 -- 12% base
 				local conditionMod = vehicle.condition and (1 - vehicle.condition / 200) or 1 -- Poor condition = faster depreciation
 				local depreciationRate = baseDepreciation * conditionMod
-				
+
 				-- Calculate depreciation
 				local depreciationAmount = math.floor(vehicle.value * depreciationRate)
 				vehicle.value = math.max(500, vehicle.value - depreciationAmount) -- Minimum $500 scrap value
-				
+
 				-- Condition also degrades slightly each year (1-5%)
 				if vehicle.condition then
 					vehicle.condition = math.max(0, vehicle.condition - RANDOM:NextInteger(1, 5))
@@ -14297,37 +14297,37 @@ function LifeBackend:tickInvestments(state)
 	state.Assets = state.Assets or {}
 	local investments = state.Assets.Investments or {}
 	local crypto = state.Assets.Crypto or {}
-	
+
 	-- Stock/bond investments: -10% to +15% annually
 	for _, inv in ipairs(investments) do
 		if inv.value and inv.value > 0 then
 			local changePercent = RANDOM:NextNumber() * 0.25 - 0.10 -- -10% to +15%
 			local changeAmount = math.floor(inv.value * changePercent)
 			local newValue = inv.value + changeAmount
-			
+
 			-- CRITICAL FIX #20: Cap maximum growth per year to 3x original purchase price
 			local originalPrice = inv.price or inv.value
 			local maxValue = originalPrice * 3
 			inv.value = math.max(0, math.min(newValue, maxValue))
-			
+
 			-- Track total return for display
 			inv.totalReturn = inv.value - originalPrice
 			inv.returnPercent = originalPrice > 0 and math.floor((inv.value / originalPrice - 1) * 100) or 0
 		end
 	end
-	
+
 	-- Crypto: more volatile, -30% to +50% annually
 	for _, coin in ipairs(crypto) do
 		if coin.value and coin.value > 0 then
 			local changePercent = RANDOM:NextNumber() * 0.80 - 0.30 -- -30% to +50%
 			local changeAmount = math.floor(coin.value * changePercent)
 			local newValue = coin.value + changeAmount
-			
+
 			-- CRITICAL FIX #20: Cap crypto growth to 5x original (still volatile but not infinite)
 			local originalPrice = coin.price or coin.value
 			local maxValue = originalPrice * 5
 			coin.value = math.max(0, math.min(newValue, maxValue))
-			
+
 			-- Track total return
 			coin.totalReturn = coin.value - originalPrice
 			coin.returnPercent = originalPrice > 0 and math.floor((coin.value / originalPrice - 1) * 100) or 0
@@ -14346,12 +14346,12 @@ function LifeBackend:applyLivingExpenses(state)
 	if (state.Age or 0) < 18 then
 		return
 	end
-	
+
 	-- Don't apply expenses in prison (state provides housing/food)
 	if state.InJail then
 		return
 	end
-	
+
 	local age = state.Age or 18
 	-- CRITICAL FIX: Check CurrentJob NOT Job.title (wrong field was being used!)
 	-- User bug: "death screen says unemployed even when I had a job"
@@ -14364,14 +14364,14 @@ function LifeBackend:applyLivingExpenses(state)
 	-- Use state.EducationData.Status to check enrollment status
 	local inCollege = state.EducationData and state.EducationData.Status == "enrolled"
 	local hasProperty = state.Assets and state.Assets.Properties and #state.Assets.Properties > 0
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Check housing status from both HousingState and Flags!
 	-- Previous bug: Renters were treated as "living with parents" because they don't own property
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local flags = state.Flags or {}
 	local housingState = state.HousingState or {}
-	
+
 	-- Player has their own place if they rent OR own
 	local hasOwnHousing = hasProperty 
 		or flags.moved_out 
@@ -14380,18 +14380,18 @@ function LifeBackend:applyLivingExpenses(state)
 		or flags.has_own_place
 		or housingState.status == "renter"
 		or housingState.status == "owner"
-	
+
 	-- Player lives with parents if no housing flags set
 	local livesWithParents = not hasOwnHousing 
 		or flags.living_with_parents 
 		or housingState.status == "with_parents"
-	
+
 	-- Is homeless?
 	local isHomeless = flags.homeless 
 		or flags.living_in_car 
 		or flags.couch_surfing
 		or housingState.status == "homeless"
-	
+
 	-- CRITICAL FIX #318: Young adults (18-22) living situations
 	-- If no job and young, they likely live with parents (much lower expenses)
 	-- If in college, they have student living expenses (moderate)
@@ -14401,7 +14401,7 @@ function LifeBackend:applyLivingExpenses(state)
 	local baseCost = 5000 -- Default $5,000/year minimum for basic living (reduced from $8000)
 	local totalExpenses = 0
 	local expenseDescription = "living expenses"
-	
+
 	-- CRITICAL FIX: Homeless people have very different expense structure
 	if isHomeless then
 		baseCost = 1000 -- Minimal expenses - survival mode
@@ -14437,7 +14437,7 @@ function LifeBackend:applyLivingExpenses(state)
 	else
 		-- Normal adult with or seeking employment
 		totalExpenses = baseCost
-		
+
 		-- CRITICAL FIX: Add housing costs based on actual housing situation
 		-- Only add rent if player has their own housing (renting) OR doesn't own AND isn't with parents
 		if hasProperty then
@@ -14473,13 +14473,13 @@ function LifeBackend:applyLivingExpenses(state)
 			expenseDescription = "rent and living costs"
 		end
 	end
-	
+
 	-- Add vehicle maintenance if owns vehicles (everyone pays this)
 	local numVehicles = state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles or 0
 	if numVehicles > 0 then
 		totalExpenses = totalExpenses + (numVehicles * 2000) -- $2,000/year per vehicle
 	end
-	
+
 	-- CRITICAL FIX #152: Count children from relationships instead of ChildCount
 	-- state.ChildCount was never being set, so child expenses were always $0!
 	-- CRITICAL FIX #21: Living expenses MUST scale with family size properly
@@ -14507,7 +14507,7 @@ function LifeBackend:applyLivingExpenses(state)
 	if (state.Flags and state.Flags.married) and partnerCount == 0 then
 		partnerCount = 1
 	end
-	
+
 	-- CRITICAL FIX #21: Family expenses scale properly
 	-- Partner adds to expenses (shared housing but food, utilities, etc.)
 	if partnerCount > 0 then
@@ -14519,14 +14519,14 @@ function LifeBackend:applyLivingExpenses(state)
 		local firstChildCost = 8000 -- $8,000/year for first child
 		local additionalChildCost = 5000 -- $5,000/year for additional children
 		totalExpenses = totalExpenses + firstChildCost + ((childCount - 1) * additionalChildCost)
-		
+
 		-- CRITICAL FIX: School-age children have additional costs
 		-- Estimate based on having school-age children (usually if player is 30+)
 		if age >= 30 and childCount > 0 then
 			totalExpenses = totalExpenses + (childCount * 2000) -- School supplies, activities, etc.
 		end
 	end
-	
+
 	-- Healthcare costs increase with age (only for adults 30+)
 	if age > 50 then
 		local ageFactor = (age - 50) / 10
@@ -14534,17 +14534,17 @@ function LifeBackend:applyLivingExpenses(state)
 	elseif age > 30 then
 		totalExpenses = totalExpenses + 500 -- Small health insurance costs
 	end
-	
+
 	-- Apply expenses (but don't go below 0)
 	local currentMoney = state.Money or 0
 	if currentMoney >= totalExpenses then
 		state.Money = currentMoney - totalExpenses
-		
+
 		-- CRITICAL FIX #139: Log expenses to YearLog so user sees where money went
 		-- CRITICAL FIX #RENT-1: Made messages more kid-friendly and clear
 		-- User request: "make the rent/living payments more understandable"
 		state.YearLog = state.YearLog or {}
-		
+
 		-- Create a clearer, more understandable message
 		local expenseText
 		if expenseDescription:find("living with family") then
@@ -14566,7 +14566,7 @@ function LifeBackend:applyLivingExpenses(state)
 		else
 			expenseText = string.format("💵 Living Expenses: $%s (%s)", formatMoney(totalExpenses), expenseDescription)
 		end
-		
+
 		table.insert(state.YearLog, {
 			type = "expenses",
 			emoji = "🏠",
@@ -14579,7 +14579,7 @@ function LifeBackend:applyLivingExpenses(state)
 		state.Money = 0
 		state.Flags = state.Flags or {}
 		state.Flags.struggling_financially = true
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Housing state tracking - User complaint: "$0 for 10+ years but not homeless"
 		-- Track years broke to eventually trigger homelessness
@@ -14587,13 +14587,13 @@ function LifeBackend:applyLivingExpenses(state)
 		state.HousingState = state.HousingState or {}
 		state.HousingState.yearsWithoutPayingRent = (state.HousingState.yearsWithoutPayingRent or 0) + 1
 		local yearsBroke = state.HousingState.yearsWithoutPayingRent
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Only track eviction if player actually has their own rental housing!
 		-- Living with parents = can't be evicted, just awkward freeloading
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		local canBeEvicted = hasOwnHousing and not hasProperty and not livesWithParents
-		
+
 		-- First warning after 2 years (only for renters)
 		if yearsBroke == 2 and canBeEvicted then
 			state.Flags.eviction_warning = true
@@ -14624,11 +14624,11 @@ function LifeBackend:applyLivingExpenses(state)
 				state.Flags.has_own_place = nil
 				state.HousingState.status = "homeless"
 				state.HousingState.evictedAt = state.Year or 2025
-				
+
 				-- Severe happiness hit
 				state.Stats.Happiness = math.max(0, (state.Stats.Happiness or 50) - 30)
 				state.Stats.Health = math.max(10, (state.Stats.Health or 50) - 15)
-				
+
 				table.insert(state.YearLog, {
 					type = "housing",
 					emoji = "🏚️",
@@ -14645,11 +14645,11 @@ function LifeBackend:applyLivingExpenses(state)
 				amount = 0,
 			})
 		end
-		
+
 		-- CRITICAL FIX #140: Log when player goes broke
 		-- CRITICAL FIX #RENT-2: Clearer broke message with explanation
 		state.YearLog = state.YearLog or {}
-		
+
 		-- Create clearer "can't afford" message based on situation
 		local brokeText
 		if expenseDescription:find("rent and living") then
@@ -14661,7 +14661,7 @@ function LifeBackend:applyLivingExpenses(state)
 		else
 			brokeText = string.format("💸 Couldn't pay all expenses ($%s needed, only had $%s)", formatMoney(totalExpenses), formatMoney(paidAmount))
 		end
-		
+
 		table.insert(state.YearLog, {
 			type = "expenses",
 			emoji = "💸",
@@ -14669,7 +14669,7 @@ function LifeBackend:applyLivingExpenses(state)
 			amount = -paidAmount,
 		})
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Reset years broke counter if player paid their expenses
 	-- Also clear struggling flag when they have money
@@ -14682,7 +14682,7 @@ function LifeBackend:applyLivingExpenses(state)
 		state.Flags.eviction_imminent = nil
 		state.Flags.struggling_financially = nil -- CRITICAL FIX: Clear when not broke
 	end
-	
+
 	-- CRITICAL FIX: Also clear broke flags if player has substantial money
 	-- This handles cases like inheritance where player suddenly has money
 	if (state.Money or 0) >= 10000 then
@@ -14701,10 +14701,10 @@ end
 function LifeBackend:applyHabitEffects(state)
 	state.Stats = state.Stats or {}
 	state.Flags = state.Flags or {}
-	
+
 	local healthChange = 0
 	local happinessChange = 0
-	
+
 	-- TOS-COMPLIANT: Junk food habit affects health
 	if state.Flags.junk_food_habit then
 		healthChange = healthChange - RANDOM:NextInteger(1, 2)
@@ -14714,71 +14714,71 @@ function LifeBackend:applyHabitEffects(state)
 			healthChange = healthChange - 5
 		end
 	end
-	
+
 	-- TOS-COMPLIANT: Sedentary lifestyle affects health
 	if state.Flags.sedentary_lifestyle then
 		healthChange = healthChange - RANDOM:NextInteger(1, 2)
 		happinessChange = happinessChange - RANDOM:NextInteger(0, 1)
 	end
-	
+
 	-- TOS-COMPLIANT: Workaholic tendencies cause stress
 	if state.Flags.workaholic then
 		healthChange = healthChange - RANDOM:NextInteger(1, 3)
 		happinessChange = happinessChange - RANDOM:NextInteger(1, 2)
 	end
-	
+
 	-- TOS-COMPLIANT: Social media overuse affects mental health
 	if state.Flags.social_media_obsessed then
 		happinessChange = happinessChange - RANDOM:NextInteger(1, 2)
 	end
-	
+
 	-- Fitness enthusiast: positive health
 	if state.Flags.fitness_enthusiast then
 		healthChange = healthChange + RANDOM:NextInteger(1, 2)
 	end
-	
+
 	-- CRITICAL FIX: More ways to gain health naturally!
 	-- User feedback: "health can be hard to manage and few things gives positive health"
 	-- Added more positive health modifiers
-	
+
 	-- Regular exerciser gets health boost
 	if state.Flags.exercises_regularly or state.Flags.works_out or state.Flags.gym_rat then
 		healthChange = healthChange + RANDOM:NextInteger(1, 3)
 	end
-	
+
 	-- Healthy eater gets health boost  
 	if state.Flags.healthy_eater or state.Flags.vegetarian or state.Flags.vegan then
 		healthChange = healthChange + RANDOM:NextInteger(0, 2)
 	end
-	
+
 	-- Good sleep habits
 	if state.Flags.good_sleep or state.Flags.early_riser then
 		healthChange = healthChange + RANDOM:NextInteger(0, 1)
 	end
-	
+
 	-- Meditation/mindfulness helps health
 	if state.Flags.meditates or state.Flags.zen_master then
 		healthChange = healthChange + RANDOM:NextInteger(0, 2)
 	end
-	
+
 	-- Young people naturally regenerate health slightly (under 40)
 	if (state.Age or 0) < 40 and healthChange == 0 then
 		-- If no other effects, young people gain 1-2 health naturally
 		healthChange = healthChange + RANDOM:NextInteger(1, 2)
 	end
-	
+
 	-- Middle age (40-60) maintains health
 	-- Elderly (60+) may lose health naturally if not active
 	if (state.Age or 0) >= 60 and not (state.Flags.fitness_enthusiast or state.Flags.exercises_regularly) then
 		healthChange = healthChange - RANDOM:NextInteger(0, 2) -- Slight natural decline
 	end
-	
+
 	-- Apply changes
 	if healthChange ~= 0 then
 		state.Stats.Health = clamp((state.Stats.Health or 50) + healthChange, 0, 100)
 		state.Health = state.Stats.Health
 	end
-	
+
 	if happinessChange ~= 0 then
 		state.Stats.Happiness = clamp((state.Stats.Happiness or 50) + happinessChange, 0, 100)
 		state.Happiness = state.Stats.Happiness
@@ -14795,38 +14795,38 @@ function LifeBackend:collectSpouseIncome(state)
 	if not partner or partner.alive == false then
 		return
 	end
-	
+
 	-- Only married couples share income
 	if not (state.Flags and (state.Flags.married or state.Flags.lives_with_partner)) then
 		return
 	end
-	
+
 	-- Check if spouse has a job
 	local spouseJob = partner.job or partner.occupation
 	local spouseSalary = partner.salary or 0
-	
+
 	-- If no explicit job data, estimate based on spouse age and education
 	if spouseSalary == 0 then
 		local spouseAge = partner.age or state.Age
-		
+
 		-- Only working-age spouses contribute
 		if spouseAge >= 18 and spouseAge < 65 then
 			-- Random chance they have a job (70% employment rate)
 			if RANDOM:NextNumber() < 0.70 then
 				-- Estimate salary based on factors
 				local baseSalary = RANDOM:NextInteger(25000, 60000)
-				
+
 				-- Adjust for education
 				if partner.education == "college" or partner.educated then
 					baseSalary = baseSalary * 1.5
 				elseif partner.education == "graduate" or partner.advanced_degree then
 					baseSalary = baseSalary * 2.5
 				end
-				
+
 				-- Adjust for experience (age-based)
 				local experienceMod = math.min(1.5, 1 + (spouseAge - 22) * 0.02)
 				spouseSalary = math.floor(baseSalary * experienceMod)
-				
+
 				-- Store for future reference
 				partner.salary = spouseSalary
 				partner.job = "Working Professional"
@@ -14842,10 +14842,10 @@ function LifeBackend:collectSpouseIncome(state)
 			partner.salary = pension
 		end
 	end
-	
+
 	if spouseSalary > 0 then
 		self:addMoney(state, spouseSalary)
-		
+
 		state.YearLog = state.YearLog or {}
 		table.insert(state.YearLog, {
 			type = "spouse_income",
@@ -14870,7 +14870,7 @@ function LifeBackend:tickFame(state)
 	if fame <= 0 then
 		return
 	end
-	
+
 	-- CRITICAL FIX: Low fame players get minimal decay to let them build up
 	-- This fixes the issue where new celebrities lost fame before they could grow
 	if fame < 10 then
@@ -14890,11 +14890,11 @@ function LifeBackend:tickFame(state)
 		state.Fame = math.max(0, fame - decayAmount)
 		return
 	end
-	
+
 	-- Fame naturally decays 3-8% per year without maintenance (reduced from 5-10%)
 	local decayRate = RANDOM:NextNumber() * 0.05 + 0.03 -- 3-8%
 	local decayAmount = math.floor(fame * decayRate)
-	
+
 	-- Active careers that maintain fame slow decay
 	if state.CurrentJob then
 		local jobId = state.CurrentJob.id or ""
@@ -14910,17 +14910,17 @@ function LifeBackend:tickFame(state)
 			end
 		end
 	end
-	
+
 	-- CRITICAL FIX: Fame state career path also slows decay
 	if state.FameState and state.FameState.careerPath then
 		decayAmount = math.floor(decayAmount * 0.5) -- 50% slower if in fame career
 	end
-	
+
 	-- CRITICAL FIX: Royalty and mafia members have slower fame decay (public figures)
 	if (state.RoyalState and state.RoyalState.isRoyal) or (state.MobState and state.MobState.inMob) then
 		decayAmount = math.floor(decayAmount * 0.6) -- 40% slower
 	end
-	
+
 	state.Fame = math.max(0, fame - decayAmount)
 end
 
@@ -14938,14 +14938,14 @@ function LifeBackend:applyDebtInterest(state)
 	if not state.EducationData or not state.EducationData.Debt then
 		return
 	end
-	
+
 	local debt = state.EducationData.Debt
 	if debt <= 0 then
 		return
 	end
-	
+
 	local eduData = state.EducationData
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- MEGA FIX: DEBT SHOULD NEVER ACCRUE INTEREST AFTER GRADUATION!
 	-- User complaint: "DEBT STILL GOING UP YEAR BY YEAR EVEN THO 100% COMPLETE"
@@ -14955,23 +14955,23 @@ function LifeBackend:applyDebtInterest(state)
 	-- 2. Progress is 100% (in case status wasn't updated)
 	-- 3. Player has degree flags for this education level
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- Check 1: Direct status check
 	if eduData.Status == "completed" or eduData.Status == "graduated" then
 		return -- Graduated - no interest
 	end
-	
+
 	-- Check 2: Progress is 100% (backup check in case status wasn't set)
 	if (eduData.Progress or 0) >= 100 then
 		-- CRITICAL: Force status to completed if progress is 100%
 		eduData.Status = "completed"
 		return -- Graduated - no interest
 	end
-	
+
 	-- Check 3: Player has higher education flags (DegreesEarned or degree flags)
 	local flags = state.Flags or {}
 	local level = eduData.Level or ""
-	
+
 	-- Check if player has earned this degree already
 	local hasCompletedDegree = false
 	if level == "bachelor" and (flags.has_bachelors or flags.college_graduate) then
@@ -14995,18 +14995,18 @@ function LifeBackend:applyDebtInterest(state)
 	elseif level == "high_school" and (flags.graduated_high_school or flags.high_school_graduate) then
 		hasCompletedDegree = true
 	end
-	
+
 	if hasCompletedDegree then
 		-- Player has degree flag - they've graduated, freeze debt
 		eduData.Status = "completed" -- Fix the status
 		return
 	end
-	
+
 	-- No interest while enrolled in school (subsidized loans / in-school deferment)
 	if eduData.Status == "enrolled" then
 		return
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- Only apply interest if player is NOT enrolled AND NOT graduated
 	-- This really only applies to edge cases like dropping out
@@ -15038,12 +15038,12 @@ function LifeBackend:applyEducationCosts(state)
 	if not eduData or eduData.Status ~= "enrolled" then
 		return
 	end
-	
+
 	-- CRITICAL FIX: Only apply education costs to POST-HIGH-SCHOOL education!
 	-- Elementary, middle school, and high school are FREE (public school)
 	-- This was incorrectly charging 5-year-olds for "education expenses"
 	local level = eduData.Level or ""
-	
+
 	-- These are the ONLY levels that have costs (college and beyond)
 	-- CRITICAL FIX: Added missing education levels (trade, bootcamp, business)
 	-- These were missing, causing students in those programs to not be charged
@@ -15058,7 +15058,7 @@ function LifeBackend:applyEducationCosts(state)
 		medical = 10000, -- Med students need equipment, books
 		phd = 3000, -- PhD students get stipends
 	}
-	
+
 	-- CRITICAL: If the level is not in our costs table, it's FREE education (K-12)
 	-- Do NOT charge for elementary, middle_school, high_school, or unknown levels
 	local cost = annualCosts[level]
@@ -15066,15 +15066,15 @@ function LifeBackend:applyEducationCosts(state)
 		-- This is K-12 education or unknown - no cost!
 		return
 	end
-	
+
 	-- Also verify age - college shouldn't start before 18
 	local age = state.Age or 0
 	if age < 18 then
 		return
 	end
-	
+
 	local money = state.Money or 0
-	
+
 	if money >= cost then
 		state.Money = money - cost
 		-- CRITICAL FIX #158: Log education costs to YearLog
@@ -15111,7 +15111,7 @@ end
 function LifeBackend:tickPetLifecycle(state)
 	state.Flags = state.Flags or {}
 	state.PetData = state.PetData or {}
-	
+
 	-- Initialize pet ages if not set
 	if state.Flags.has_dog and not state.PetData.dogAge then
 		state.PetData.dogAge = 1 -- Assume recently adopted
@@ -15121,14 +15121,14 @@ function LifeBackend:tickPetLifecycle(state)
 		state.PetData.catAge = 1
 		state.PetData.catName = state.PetData.catName or "Whiskers"
 	end
-	
+
 	-- Age dogs and check for death (lifespan 10-15 years)
 	-- CRITICAL FIX #24: Force death for very old pets (no dog lives past 20)
 	if state.Flags.has_dog and state.PetData.dogAge then
 		state.PetData.dogAge = state.PetData.dogAge + 1
 		local dogAge = state.PetData.dogAge
 		local shouldDie = false
-		
+
 		-- CRITICAL FIX #24: GUARANTEED death at 20+ years (world record is ~30, but 20 is very old)
 		if dogAge >= 20 then
 			shouldDie = true
@@ -15142,7 +15142,7 @@ function LifeBackend:tickPetLifecycle(state)
 			end
 			shouldDie = RANDOM:NextNumber() < deathChance
 		end
-		
+
 		if shouldDie then
 			state.Flags.has_dog = nil
 			state.Flags.lost_dog = true
@@ -15154,14 +15154,14 @@ function LifeBackend:tickPetLifecycle(state)
 			state.Stats.Happiness = clamp((state.Stats.Happiness or 50) - 15, 0, 100)
 		end
 	end
-	
+
 	-- Age cats and check for death (lifespan 12-20 years)
 	-- CRITICAL FIX #24: Force death for very old cats (no cat lives past 25)
 	if state.Flags.has_cat and state.PetData.catAge then
 		state.PetData.catAge = state.PetData.catAge + 1
 		local catAge = state.PetData.catAge
 		local shouldDie = false
-		
+
 		-- CRITICAL FIX #24: GUARANTEED death at 25+ years (world record is ~38, but 25 is very old)
 		if catAge >= 25 then
 			shouldDie = true
@@ -15175,7 +15175,7 @@ function LifeBackend:tickPetLifecycle(state)
 			end
 			shouldDie = RANDOM:NextNumber() < deathChance
 		end
-		
+
 		if shouldDie then
 			state.Flags.has_cat = nil
 			state.Flags.lost_cat = true
@@ -15187,14 +15187,14 @@ function LifeBackend:tickPetLifecycle(state)
 			state.Stats.Happiness = clamp((state.Stats.Happiness or 50) - 12, 0, 100)
 		end
 	end
-	
+
 	-- Small pets have shorter lifespans (2-5 years)
 	-- CRITICAL FIX #24: Force death for very old small pets (hamsters/etc max 7 years)
 	if state.Flags.has_small_pet and state.PetData.smallPetAge then
 		state.PetData.smallPetAge = state.PetData.smallPetAge + 1
 		local petAge = state.PetData.smallPetAge
 		local shouldDie = false
-		
+
 		-- CRITICAL FIX #24: GUARANTEED death at 7+ years
 		if petAge >= 7 then
 			shouldDie = true
@@ -15206,7 +15206,7 @@ function LifeBackend:tickPetLifecycle(state)
 			end
 			shouldDie = RANDOM:NextNumber() < deathChance
 		end
-		
+
 		if shouldDie then
 			state.Flags.has_small_pet = nil
 			state.PetData.smallPetAge = nil
@@ -15228,20 +15228,20 @@ function LifeBackend:updateCareerSkills(state)
 	if not state.CurrentJob then
 		return
 	end
-	
+
 	state.CareerInfo = state.CareerInfo or {}
 	state.CareerInfo.skills = state.CareerInfo.skills or {}
-	
+
 	local job = state.CurrentJob
 	local category = job.category or "general"
-	
+
 	-- Gain 1-3 skill points in current category each year
 	local skillGain = RANDOM:NextInteger(1, 3)
 	state.CareerInfo.skills[category] = (state.CareerInfo.skills[category] or 0) + skillGain
-	
+
 	-- Cap skills at 100
 	state.CareerInfo.skills[category] = math.min(100, state.CareerInfo.skills[category])
-	
+
 	-- Also gain general "work experience" stat
 	state.CareerInfo.skills.general = (state.CareerInfo.skills.general or 0) + 1
 	state.CareerInfo.skills.general = math.min(100, state.CareerInfo.skills.general)
@@ -15259,23 +15259,23 @@ function LifeBackend:applyRelationshipDecay(state)
 	if not state.Relationships then
 		return
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- AAA: Use the RelationshipDecaySystem for friend anger events
 	-- This generates proper "friend is angry you haven't talked" events
 	-- CRITICAL FIX: Queue these as POPUP events, not just feed text!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local decayEvents = RelationshipDecaySystem.processYearlyDecay(state)
-	
+
 	-- CRITICAL FIX: Queue significant events as proper card popups!
 	-- These should NOT be feed text - user complained about this!
 	state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
-	
+
 	-- Process generated decay events - queue important ones as card popups
 	for _, event in ipairs(decayEvents) do
 		-- CRITICAL FIX: Convert to proper popup format with nice formatting!
 		local popupData = nil
-		
+
 		if event.type == "friend_annoyed" then
 			local safeName = tostring(event.name or "Your friend")
 			popupData = {
@@ -15320,26 +15320,26 @@ function LifeBackend:applyRelationshipDecay(state)
 			state.Flags.lost_friend = true
 			state.Flags.lost_friend_name = safeName
 		end
-		
+
 		-- Queue the popup if it's a significant event
 		if popupData then
 			table.insert(state.QueuedRelationshipPopups, popupData)
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX (deep-9): REDUCE relationship decay while in rehab/hospital
 	-- People understand you're getting treatment - they don't abandon you as fast
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local inTreatment = state.Flags and (
 		state.Flags.in_rehab or 
-		state.Flags.hospitalized or 
-		state.Flags.in_hospital or 
-		state.Flags.recovering or 
-		state.Flags.seeking_help or
-		state.Flags.attending_aa
+			state.Flags.hospitalized or 
+			state.Flags.in_hospital or 
+			state.Flags.recovering or 
+			state.Flags.seeking_help or
+			state.Flags.attending_aa
 	)
-	
+
 	-- Process non-friend relationships (family, romantic, etc.)
 	for relId, rel in pairs(state.Relationships) do
 		if type(rel) == "table" and rel.alive ~= false then
@@ -15350,29 +15350,29 @@ function LifeBackend:applyRelationshipDecay(state)
 			else
 				-- Relationships naturally decay 1-3 points per year without interaction
 				local decay = RANDOM:NextInteger(1, 3)
-				
+
 				-- Treatment reduces decay - people are supportive
 				if inTreatment then
 					decay = math.floor(decay * 0.3) -- 70% less decay during treatment
 				end
-				
+
 				-- Close family decays slower
 				if rel.isFamily or rel.type == "family" then
 					decay = math.floor(decay * 0.5)
 				end
-				
+
 				-- Partners decay faster if not married (less commitment)
 				if rel.type == "romantic" and not (state.Flags and state.Flags.married) then
 					decay = decay + 1
 				end
-				
+
 				-- Prison causes faster decay (people move on)
 				if state.InJail then
 					decay = decay * 2
 				end
-				
+
 				rel.relationship = math.max(0, (rel.relationship or 50) - decay)
-				
+
 				-- Very low romantic relationships may end naturally
 				-- CRITICAL FIX: Person is NOT dead - relationship ended! Don't use alive=false!
 				if rel.relationship <= 10 and rel.type == "romantic" then
@@ -15385,7 +15385,7 @@ function LifeBackend:applyRelationshipDecay(state)
 							endedYear = state.Year or 2025,
 							reason = "drifted_apart",
 						})
-						
+
 						-- CRITICAL FIX: Show as proper popup card, not feed text!
 						state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
 						table.insert(state.QueuedRelationshipPopups, {
@@ -15395,7 +15395,7 @@ function LifeBackend:applyRelationshipDecay(state)
 								rel.name or "your partner"),
 							happiness = -25,
 						})
-						
+
 						-- Clear all relationship flags
 						state.Flags = state.Flags or {}
 						state.Flags.has_partner = nil
@@ -15407,7 +15407,7 @@ function LifeBackend:applyRelationshipDecay(state)
 							state.Flags.divorced = true
 							state.Flags.married = nil
 						end
-						
+
 						-- Remove from relationships (NOT alive=false!)
 						if relId == "partner" and state.Relationships then
 							state.Relationships.partner = nil
@@ -15431,11 +15431,11 @@ end
 function LifeBackend:tickPropertyValues(state)
 	state.Assets = state.Assets or {}
 	local properties = state.Assets.Properties or {}
-	
+
 	if #properties == 0 then
 		return
 	end
-	
+
 	for _, prop in ipairs(properties) do
 		if prop.value and prop.value > 0 then
 			-- Properties generally appreciate 2-5% per year, sometimes decline 1-2%
@@ -15469,12 +15469,12 @@ end
 
 function LifeBackend:checkBankruptcy(state)
 	local totalDebt = 0
-	
+
 	-- Calculate total debt with safe number extraction
 	if state.EducationData and state.EducationData.Debt then
 		totalDebt = totalDebt + safeNumber(state.EducationData.Debt, 0)
 	end
-	
+
 	-- CRITICAL FIX #21: Include credit card debt and mortgage in total debt calculation
 	-- AAA FIX: Use safeNumber to prevent boolean arithmetic crashes
 	state.Flags = state.Flags or {}
@@ -15495,11 +15495,11 @@ function LifeBackend:checkBankruptcy(state)
 		end
 		totalDebt = totalDebt + mortDebt
 	end
-	
+
 	-- Check if player is in severe financial distress
 	local money = state.Money or 0
 	local netWorth = computeNetWorth(state)
-	
+
 	-- If net worth is severely negative and player has no income
 	if netWorth < -100000 and not state.CurrentJob and money <= 0 then
 		if not state.Flags.declared_bankruptcy then
@@ -15509,7 +15509,7 @@ function LifeBackend:checkBankruptcy(state)
 				"⚠️ You're in severe financial distress. Consider your options carefully.", "💸")
 		end
 	end
-	
+
 	-- CRITICAL FIX #26: If player has declared bankruptcy, ensure ALL debt is cleared
 	-- This fixes the bug where bankruptcy was declared but debt flags remained
 	if state.Flags.declared_bankruptcy and state.Flags.bankruptcy_pending then
@@ -15526,17 +15526,17 @@ function LifeBackend:checkBankruptcy(state)
 		state.Flags.bad_debt = nil
 		state.Flags.defaulted = nil
 		state.Flags.bankruptcy_pending = nil
-		
+
 		-- Education debt is partially forgiven (student loans survive bankruptcy IRL, but reduced in game)
 		if state.EducationData and state.EducationData.Debt then
 			state.EducationData.Debt = math.floor(state.EducationData.Debt * 0.5) -- 50% forgiven
 		end
-		
+
 		-- Consequences of bankruptcy
 		state.Flags.bad_credit = true
 		state.Flags.bankruptcy_on_record = true
 		state.Flags.credit_score_tanked = true
-		
+
 		-- Lose some assets (liquidation)
 		if state.Assets then
 			-- Keep primary home, but lose luxury items
@@ -15548,7 +15548,7 @@ function LifeBackend:checkBankruptcy(state)
 					"🚗 Extra vehicles liquidated as part of bankruptcy.", "💸")
 			end
 		end
-		
+
 		self:logYearEvent(state, "financial", 
 			"💸 Bankruptcy finalized. Debts discharged but credit is damaged for years.", "⚖️")
 	end
@@ -15561,10 +15561,10 @@ end
 -- ═══════════════════════════════════════════════════════════════════════════════
 function LifeBackend:applyCreditCardInterest(state)
 	state.Flags = state.Flags or {}
-	
+
 	-- AAA FIX: Use safeNumber to prevent boolean arithmetic crashes
 	local ccDebt = safeNumber(state.Flags.credit_card_debt, 0)
-	
+
 	-- Fix corrupted boolean flag
 	if type(state.Flags.credit_card_debt) == "boolean" then
 		state.Flags.credit_card_debt = nil
@@ -15573,21 +15573,21 @@ function LifeBackend:applyCreditCardInterest(state)
 		end
 		return -- No actual debt to process
 	end
-	
+
 	if ccDebt <= 0 then
 		state.Flags.credit_card_debt = nil -- Clean up zero debt
 		return
 	end
-	
+
 	-- Credit card interest is brutal: 18-25% APR
 	local interestRate = 0.18 + (RANDOM:NextNumber() * 0.07) -- 18-25%
 	local interest = math.floor(ccDebt * interestRate)
 	state.Flags.credit_card_debt = ccDebt + interest
-	
+
 	-- Minimum payment required ($25 or 2% of balance, whichever is higher)
 	local minPayment = math.max(25, math.floor(ccDebt * 0.02))
 	local money = state.Money or 0
-	
+
 	if money >= minPayment then
 		state.Money = money - minPayment
 		state.Flags.credit_card_debt = math.max(0, safeNumber(state.Flags.credit_card_debt, 0) - minPayment)
@@ -15613,14 +15613,14 @@ end
 function LifeBackend:collectBusinessIncome(state)
 	state.Assets = state.Assets or {}
 	local businesses = state.Assets.Businesses or {}
-	
+
 	if #businesses == 0 then
 		return
 	end
-	
+
 	local totalIncome = 0
 	local totalEmployeeCosts = 0
-	
+
 	for _, biz in ipairs(businesses) do
 		if biz.value and biz.value > 0 then
 			-- ═══════════════════════════════════════════════════════════════════════════════
@@ -15629,39 +15629,39 @@ function LifeBackend:collectBusinessIncome(state)
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			local employeeCount = biz.employees or 0
 			local baseReturn = 0.15 -- 15% base return
-			
+
 			-- Employee scaling - more employees = higher potential return
 			local employeeBonus = math.min(0.15, employeeCount * 0.01) -- Up to +15% bonus for 15+ employees
 			local totalReturn = baseReturn + employeeBonus
-			
+
 			-- Business income is volatile: -20% to +40% of value annually
 			local performanceMultiplier = RANDOM:NextNumber() * 0.60 - 0.20 -- -20% to +40%
-			
+
 			-- Employee productivity affects performance
 			if employeeCount > 0 then
 				local avgSkill = biz.employeeSkill or RANDOM:NextInteger(40, 80)
 				performanceMultiplier = performanceMultiplier * (avgSkill / 60) -- Scale by avg skill
 			end
-			
+
 			local grossIncome = math.floor(biz.value * performanceMultiplier * totalReturn)
-			
+
 			-- Calculate employee costs (salaries)
 			local avgSalary = biz.avgEmployeeSalary or 35000
 			local employeeCosts = employeeCount * avgSalary
 			totalEmployeeCosts = totalEmployeeCosts + employeeCosts
-			
+
 			local annualIncome = grossIncome - employeeCosts
-			
+
 			-- Track business performance
 			biz.lastYearProfit = annualIncome
 			biz.lastYearRevenue = grossIncome
 			biz.lastYearCosts = employeeCosts
-			
+
 			if annualIncome > 0 then
 				totalIncome = totalIncome + annualIncome
 				-- Good year - business grows
 				biz.value = math.floor(biz.value * (1 + RANDOM:NextNumber() * 0.05)) -- Up to 5% growth
-				
+
 				-- Businesses can hire more employees when doing well
 				if RANDOM:NextNumber() < 0.3 and annualIncome > 50000 then
 					biz.employees = (biz.employees or 0) + RANDOM:NextInteger(1, 3)
@@ -15669,7 +15669,7 @@ function LifeBackend:collectBusinessIncome(state)
 			elseif annualIncome < 0 then
 				-- Bad year - might need to layoff employees
 				biz.value = math.max(100, math.floor(biz.value * (1 - RANDOM:NextNumber() * 0.1))) -- Up to 10% decline
-				
+
 				-- May have to lay off employees
 				if biz.employees and biz.employees > 0 and RANDOM:NextNumber() < 0.4 then
 					local layoffs = math.min(biz.employees, RANDOM:NextInteger(1, 3))
@@ -15678,7 +15678,7 @@ function LifeBackend:collectBusinessIncome(state)
 			end
 		end
 	end
-	
+
 	if totalIncome > 0 then
 		state.Money = (state.Money or 0) + totalIncome
 		-- CRITICAL FIX #156: Use YearLog for business income instead of logYearEvent
@@ -15728,13 +15728,13 @@ function LifeBackend:applyChildSupport(state)
 	if not state.Flags or not state.Flags.pays_child_support then
 		return
 	end
-	
+
 	local childSupportAmount = state.Flags.child_support_amount or 0
 	if childSupportAmount <= 0 then
 		state.Flags.pays_child_support = nil
 		return
 	end
-	
+
 	-- Check if any children are still minors
 	local minorChildCount = 0
 	for relId, rel in pairs(state.Relationships or {}) do
@@ -15747,13 +15747,13 @@ function LifeBackend:applyChildSupport(state)
 			end
 		end
 	end
-	
+
 	if minorChildCount == 0 then
 		-- All children are adults, no more child support
 		state.Flags.pays_child_support = nil
 		state.Flags.child_support_amount = nil
 		state.Flags.child_support_children = nil
-		
+
 		state.YearLog = state.YearLog or {}
 		table.insert(state.YearLog, {
 			type = "child_support_ended",
@@ -15763,18 +15763,18 @@ function LifeBackend:applyChildSupport(state)
 		})
 		return
 	end
-	
+
 	-- Recalculate based on current number of minor children
 	-- CRITICAL FIX: Properly guard against division by zero/nil
 	local numSupportChildren = state.Flags.child_support_children or 1
 	if numSupportChildren <= 0 then numSupportChildren = 1 end
 	local perChildAmount = childSupportAmount / numSupportChildren
 	local currentPayment = math.floor(perChildAmount * minorChildCount)
-	
+
 	-- Deduct child support
 	local canPay = math.min(currentPayment, state.Money or 0)
 	state.Money = (state.Money or 0) - canPay
-	
+
 	state.YearLog = state.YearLog or {}
 	if canPay < currentPayment then
 		-- Couldn't afford full payment
@@ -15797,34 +15797,34 @@ end
 
 function LifeBackend:applyMortgagePayments(state)
 	state.Flags = state.Flags or {}
-	
+
 	-- AAA FIX: Use safeNumber to prevent boolean arithmetic crashes
 	local mortgageDebt = safeNumber(state.Flags.mortgage_debt, 0)
-	
+
 	-- Fix corrupted boolean flag
 	if type(state.Flags.mortgage_debt) == "boolean" then
 		state.Flags.mortgage_debt = nil
 		state.Flags.has_mortgage = state.Flags.mortgage_debt
 		return -- No actual debt to process
 	end
-	
+
 	if mortgageDebt <= 0 then
 		state.Flags.mortgage_debt = nil -- Clean up zero debt
 		return
 	end
-	
+
 	-- Mortgage interest is typically 3-7% APR
 	local interestRate = 0.05 -- 5% average
 	local monthlyInterest = math.floor(mortgageDebt * interestRate / 12)
 	local monthlyPrincipal = math.floor(mortgageDebt / 360) -- 30-year mortgage
 	local annualPayment = (monthlyInterest + monthlyPrincipal) * 12
-	
+
 	local money = state.Money or 0
-	
+
 	if money >= annualPayment then
 		state.Money = money - annualPayment
 		state.Flags.mortgage_debt = math.max(0, mortgageDebt - (monthlyPrincipal * 12))
-		
+
 		-- CRITICAL FIX #160: Log mortgage payments to YearLog
 		state.YearLog = state.YearLog or {}
 		table.insert(state.YearLog, {
@@ -15833,7 +15833,7 @@ function LifeBackend:applyMortgagePayments(state)
 			text = string.format("Paid $%s in mortgage", formatMoney(annualPayment)),
 			amount = -annualPayment,
 		})
-		
+
 		if state.Flags.mortgage_debt <= 0 then
 			state.Flags.mortgage_debt = nil
 			state.Flags.mortgage_paid_off = true
@@ -15872,12 +15872,12 @@ function LifeBackend:ageRelationships(state)
 	if not state.Relationships then
 		return
 	end
-	
+
 	for relId, rel in pairs(state.Relationships) do
 		if type(rel) == "table" and rel.alive ~= false then
 			-- REMOVED: Duplicate aging - advanceRelationships() already ages everyone
 			-- REMOVED: Duplicate death checks - advanceRelationships() already handles this
-			
+
 			-- Children grow up and their role description changes
 			if rel.isChild and rel.age then
 				-- Update child role based on age
@@ -15903,14 +15903,14 @@ function LifeBackend:applyHealthInsuranceCosts(state)
 	if (state.Age or 0) < 18 then
 		return
 	end
-	
+
 	-- Skip if in prison (state provides healthcare)
 	if state.InJail then
 		return
 	end
-	
+
 	state.Flags = state.Flags or {}
-	
+
 	-- Check if employed (employer provides insurance)
 	if state.CurrentJob then
 		-- Employed - partial insurance cost
@@ -15921,7 +15921,7 @@ function LifeBackend:applyHealthInsuranceCosts(state)
 		state.Flags.has_health_insurance = true
 		return
 	end
-	
+
 	-- Unemployed - need to buy own insurance or go without
 	if state.Flags.has_health_insurance then
 		-- Self-paid insurance: ~$6000/year for individual
@@ -15929,7 +15929,7 @@ function LifeBackend:applyHealthInsuranceCosts(state)
 		if state.Age >= 50 then
 			insuranceCost = 9000 -- Higher premiums for older adults
 		end
-		
+
 		if (state.Money or 0) >= insuranceCost then
 			state.Money = state.Money - insuranceCost
 		else
@@ -15950,26 +15950,26 @@ end
 -- ═══════════════════════════════════════════════════════════════════════════════
 function LifeBackend:applyCarLoanPayments(state)
 	state.Flags = state.Flags or {}
-	
+
 	local carLoanBalance = state.Flags.car_loan_balance or 0
 	if carLoanBalance <= 0 then
 		return
 	end
-	
+
 	-- Car loan interest is typically 4-10% APR
 	local interestRate = state.Flags.bad_credit and 0.12 or 0.06 -- Higher rate if bad credit
 	local monthlyPayment = state.Flags.car_loan_payment or math.floor(carLoanBalance / 48) -- 4-year loan default
 	local annualInterest = math.floor(carLoanBalance * interestRate)
 	local annualPayment = monthlyPayment * 12
-	
+
 	local money = state.Money or 0
-	
+
 	if money >= annualPayment then
 		state.Money = money - annualPayment
 		-- Principal reduction (payment minus interest portion)
 		local principalPaid = math.max(0, annualPayment - annualInterest)
 		state.Flags.car_loan_balance = math.max(0, carLoanBalance - principalPaid)
-		
+
 		if state.Flags.car_loan_balance <= 0 then
 			state.Flags.car_loan_balance = nil
 			state.Flags.car_loan_payment = nil
@@ -16015,7 +16015,7 @@ end
 function LifeBackend:processAddictions(state)
 	state.Flags = state.Flags or {}
 	state.Stats = state.Stats or {}
-	
+
 	-- TOS-COMPLIANT lifestyle habits (nothing inappropriate!)
 	local lifestyleHabits = {
 		-- Overeating/junk food habit
@@ -16067,7 +16067,7 @@ function LifeBackend:processAddictions(state)
 			message = "☕ Your caffeine dependency is costing you.",
 		},
 	}
-	
+
 	-- CRITICAL FIX: Boost recovery chance if player is actively trying to improve
 	local improvementBoost = 0
 	if state.Flags.self_improvement or state.Flags.therapy or state.Flags.practices_meditation then
@@ -16076,39 +16076,39 @@ function LifeBackend:processAddictions(state)
 	if state.Flags.fitness_enthusiast or state.Flags.healthy_lifestyle then
 		improvementBoost = improvementBoost + 0.10 -- Additional 10% if healthy
 	end
-	
+
 	for habitName, habit in pairs(lifestyleHabits) do
 		if state.Flags[habitName] then
 			-- Apply health cost
 			if habit.healthCost then
 				state.Stats.Health = clamp((state.Stats.Health or 50) - habit.healthCost, 0, 100)
 			end
-			
+
 			-- Apply happiness cost (or bonus)
 			if habit.happinessCost then
 				state.Stats.Happiness = clamp((state.Stats.Happiness or 50) - habit.happinessCost, 0, 100)
 			elseif habit.happinessBonus then
 				state.Stats.Happiness = clamp((state.Stats.Happiness or 50) + habit.happinessBonus, 0, 100)
 			end
-			
+
 			-- Apply money cost
 			local moneyCost = habit.moneyCost
 			if type(moneyCost) == "function" then
 				moneyCost = moneyCost(state)
 			end
 			state.Money = math.max(0, (state.Money or 0) - moneyCost)
-			
+
 			-- Random chance to break the habit
 			local finalBreakChance = habit.breakChance + improvementBoost
-			
+
 			-- High health and happiness help
 			local healthBonus = ((state.Stats.Health or 50) - 50) / 500
 			local happinessBonus = ((state.Stats.Happiness or 50) - 50) / 500
 			finalBreakChance = finalBreakChance + healthBonus + happinessBonus
-			
+
 			-- Cap at 60% max chance
 			finalBreakChance = math.min(0.60, finalBreakChance)
-			
+
 			if RANDOM:NextNumber() < finalBreakChance then
 				state.Flags[habitName] = nil
 				state.Flags[habitName .. "_overcome"] = true
@@ -16117,7 +16117,7 @@ function LifeBackend:processAddictions(state)
 			end
 		end
 	end
-	
+
 	-- CRITICAL FIX #151: Sync Stats to top-level state after processing
 	state.Health = state.Stats.Health
 	state.Happiness = state.Stats.Happiness
@@ -16134,12 +16134,12 @@ function LifeBackend:checkNaturalDeath(state)
 	if state.Flags and state.Flags.dead then
 		return
 	end
-	
+
 	state.Stats = state.Stats or {}
 	state.Flags = state.Flags or {}
 	local age = state.Age or 0
 	local health = state.Stats.Health or 50
-	
+
 	-- Health-based death (very low health)
 	if health <= 0 then
 		-- ═══════════════════════════════════════════════════════════════════════════════
@@ -16157,13 +16157,13 @@ function LifeBackend:checkNaturalDeath(state)
 				return -- Exit without setting dead flag
 			end
 		end
-		
+
 		-- No extra life - player dies
 		state.Flags.dead = true
 		state.DeathReason = state.DeathReason or "Health complications"
 		state.DeathAge = age
 		state.DeathYear = state.Year
-		
+
 		-- CRITICAL FIX #925: Prompt EXTRA_LIFE purchase for next time!
 		-- They just died - they might want one for their next character
 		if player and self.gamepassSystem then
@@ -16175,18 +16175,18 @@ function LifeBackend:checkNaturalDeath(state)
 		end
 		return
 	end
-	
+
 	-- Critical health warning
 	if health <= 10 then
 		self:logYearEvent(state, "health",
 			"⚠️ Health is critical! Seek medical attention immediately.", "🏥")
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- STRATEGIC GAMEPASS PROMPT #910: When health is critical, offer God Mode!
 		-- Perfect conversion moment - they're about to die and want to save their character
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		state.Flags.near_death = true -- For God Mode eligibility check
-		
+
 		-- CRITICAL FIX #911: Prompt God Mode when health is critical (HIGH CONVERSION!)
 		if state.player and self.gamepassSystem then
 			if not self:checkGamepassOwnership(state.player, "GOD_MODE") then
@@ -16212,7 +16212,7 @@ function LifeBackend:checkNaturalDeath(state)
 			end
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #937: Prompt STAT_BOOST when multiple stats are low
 	-- This is a strategic monetization moment - player is struggling and wants help
@@ -16221,13 +16221,13 @@ function LifeBackend:checkNaturalDeath(state)
 	local happiness = state.Stats and state.Stats.Happiness or 50
 	local smarts = state.Stats and state.Stats.Smarts or 50
 	local looks = state.Stats and state.Stats.Looks or 50
-	
+
 	local lowStatCount = 0
 	if health < 40 then lowStatCount = lowStatCount + 1 end
 	if happiness < 40 then lowStatCount = lowStatCount + 1 end
 	if smarts < 40 then lowStatCount = lowStatCount + 1 end
 	if looks < 40 then lowStatCount = lowStatCount + 1 end
-	
+
 	-- If 2+ stats are below 40, consider prompting STAT_BOOST
 	if lowStatCount >= 2 and state.player and self.gamepassSystem then
 		-- 15% chance per year to prompt (non-annoying)
@@ -16240,18 +16240,18 @@ function LifeBackend:checkNaturalDeath(state)
 			end)
 		end
 	end
-	
+
 	-- Age-based death chance (increases with age)
 	if age >= 65 then
 		local baseMortality = 0 -- No random death before 65
-		
+
 		-- Life expectancy calculations
 		-- 65-70: Very low chance
 		-- 70-80: Low chance
 		-- 80-90: Moderate chance
 		-- 90-100: High chance
 		-- 100+: Very high chance
-		
+
 		if age >= 65 and age < 70 then
 			baseMortality = 0.005 -- 0.5% per year
 		elseif age >= 70 and age < 80 then
@@ -16263,7 +16263,7 @@ function LifeBackend:checkNaturalDeath(state)
 		elseif age >= 100 then
 			baseMortality = 0.30 -- 30% per year
 		end
-		
+
 		-- Health modifies mortality
 		-- Good health (>70) reduces mortality by 50%
 		-- Poor health (<30) increases mortality by 100%
@@ -16273,7 +16273,7 @@ function LifeBackend:checkNaturalDeath(state)
 		elseif health < 30 then
 			healthModifier = 2.0
 		end
-		
+
 		-- Lifestyle factors
 		local lifestyleModifier = 1.0
 		if state.Flags.fitness_enthusiast or state.Flags.healthy_lifestyle then
@@ -16285,16 +16285,16 @@ function LifeBackend:checkNaturalDeath(state)
 		if state.Flags.substance_addict or state.Flags.alcoholic then
 			lifestyleModifier = lifestyleModifier * 2.0 -- 100% increase
 		end
-		
+
 		local finalMortality = baseMortality * healthModifier * lifestyleModifier
-		
+
 		if RANDOM:NextNumber() < finalMortality then
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX #926: Check for EXTRA_LIFE before age-based death!
 			-- Even old age can be cheated with an extra life!
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			local player = state.player
-			
+
 			-- Generate death reason first (needed for revival message)
 			local deathReasons
 			if age >= 90 then
@@ -16320,7 +16320,7 @@ function LifeBackend:checkNaturalDeath(state)
 				}
 			end
 			state.DeathReason = deathReasons[RANDOM:NextInteger(1, #deathReasons)]
-			
+
 			-- Check for extra life BEFORE dying!
 			if player and GamepassSystem and GamepassSystem:hasExtraLife(player) then
 				local saved, result = self:checkExtraLifeSave(player, state)
@@ -16330,12 +16330,12 @@ function LifeBackend:checkNaturalDeath(state)
 					return -- Exit without completing death
 				end
 			end
-			
+
 			-- No extra life - proceed with death
 			state.Flags.dead = true
 			state.DeathAge = age
 			state.DeathYear = state.Year
-			
+
 			-- CRITICAL FIX #927: Prompt EXTRA_LIFE and TIME_MACHINE at death!
 			-- This is THE HIGHEST conversion moment
 			if player and self.gamepassSystem then
@@ -16346,7 +16346,7 @@ function LifeBackend:checkNaturalDeath(state)
 					end
 				end)
 			end
-			
+
 			-- AAA FIX: Comprehensive death cleanup
 			self:processDeathCleanup(state, player)
 		end
@@ -16359,15 +16359,15 @@ end
 -- ═══════════════════════════════════════════════════════════════════════════════
 function LifeBackend:processDeathCleanup(state, player)
 	if not state then return end
-	
+
 	state.Flags = state.Flags or {}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Save this life to PastLives before death cleanup
 	-- This allows the Progress screen to track all past lives
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	state.PastLives = state.PastLives or {}
-	
+
 	-- Only add if not already recorded (prevent duplicates from GiveUp)
 	local alreadyRecorded = false
 	for _, life in ipairs(state.PastLives) do
@@ -16376,7 +16376,7 @@ function LifeBackend:processDeathCleanup(state, player)
 			break
 		end
 	end
-	
+
 	if not alreadyRecorded then
 		table.insert(state.PastLives, {
 			name = state.Name or "Unknown",
@@ -16396,7 +16396,7 @@ function LifeBackend:processDeathCleanup(state, player)
 			job = state.CurrentJob and state.CurrentJob.title or nil,
 			achievements = {}
 		})
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- GLOBAL LEADERBOARD UPDATE: Record this life's achievements globally!
 		-- User complaint: "leaderboard... ITS FOR EVERYBODY WHO PLAYS GAME"
@@ -16406,13 +16406,13 @@ function LifeBackend:processDeathCleanup(state, player)
 			updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, state.Money or 0)
 		end
 	end
-	
+
 	-- Set all death flags
 	state.Flags.dead = true
 	state.Flags.is_dead = true
 	state.Flags.is_alive = nil
 	state.Flags.alive = nil
-	
+
 	-- Clear all active status flags
 	state.Flags.pregnant = nil
 	state.Flags.dating = nil
@@ -16424,16 +16424,16 @@ function LifeBackend:processDeathCleanup(state, player)
 	state.Flags.in_prison = nil
 	state.InJail = false
 	state.JailYearsLeft = 0
-	
+
 	-- Clear current job
 	state.CurrentJob = nil
-	
+
 	-- Clear education status
 	if state.EducationData then
 		state.EducationData.Status = "deceased"
 		state.EducationData.inCollege = nil
 	end
-	
+
 	-- Mark all relationships as widowed/orphaned where appropriate
 	if state.Relationships then
 		if state.Relationships.partner then
@@ -16443,7 +16443,7 @@ function LifeBackend:processDeathCleanup(state, player)
 				partner.type = "late_spouse"
 			end
 		end
-		
+
 		-- Children become orphaned if both parents dead
 		for relId, rel in pairs(state.Relationships) do
 			if type(rel) == "table" and rel.type == "child" then
@@ -16451,13 +16451,13 @@ function LifeBackend:processDeathCleanup(state, player)
 			end
 		end
 	end
-	
+
 	-- Calculate inheritance for children
 	state.Inheritance = {
 		total = state.Money or 0,
 		distributed = false,
 	}
-	
+
 	-- Add net worth from assets
 	if state.Assets then
 		-- Properties
@@ -16485,7 +16485,7 @@ function LifeBackend:processDeathCleanup(state, player)
 			end
 		end
 	end
-	
+
 	-- Generate death summary
 	state.DeathSummary = {
 		age = state.Age or 0,
@@ -16494,7 +16494,7 @@ function LifeBackend:processDeathCleanup(state, player)
 		netWorth = state.Inheritance.total or 0,
 		legacy = {},
 	}
-	
+
 	-- Build legacy
 	if state.Flags.married or state.Flags.was_married then
 		table.insert(state.DeathSummary.legacy, "Was married")
@@ -16521,7 +16521,7 @@ function LifeBackend:processDeathCleanup(state, player)
 	if state.FameState and state.FameState.isFamous then
 		table.insert(state.DeathSummary.legacy, "Was famous")
 	end
-	
+
 	-- Mark major action for integrity
 	IntegritySystem.markMajorAction(state, "death")
 end
@@ -16548,7 +16548,7 @@ function LifeBackend:generateEvent(player, state)
 			table.insert(triggers, "crime")
 		end
 	end
-	
+
 	-- Criminal story path also triggers crime events
 	if state.ActivePath == "criminal" then
 		table.insert(triggers, "crime")
@@ -16571,7 +16571,7 @@ function LifeBackend:replaceTextVariables(text, state)
 	if not state then
 		return text or ""
 	end
-	
+
 	-- CRITICAL FIX: Handle function-based text (events use text = function(state) for dynamic content)
 	if type(text) == "function" then
 		local success, result = pcall(text, state)
@@ -16582,13 +16582,13 @@ function LifeBackend:replaceTextVariables(text, state)
 			return ""
 		end
 	end
-	
+
 	if not text or type(text) ~= "string" then
 		return text or ""
 	end
-	
+
 	local result = text
-	
+
 	-- Partner name replacement - CRITICAL: Define at function scope so it's available for {partner} replacement later
 	local partnerName = "your partner"
 	if state.Relationships and state.Relationships.partner then
@@ -16601,68 +16601,68 @@ function LifeBackend:replaceTextVariables(text, state)
 		result = result:gsub("{{PARTNER_NAME}}", "your partner")
 		result = result:gsub("{{PARTNER}}", "someone special")
 	end
-	
+
 	-- Player name replacement  
 	local playerName = state.Name or "You"
 	local honorific = (state.Gender == "female") and "Ms." or "Mr."
-	
+
 	-- CRITICAL FIX: Replace combined patterns FIRST before individual replacements
 	result = result:gsub("Mr%./Ms%. %[YOUR NAME%]", honorific .. " " .. playerName)
 	result = result:gsub("Mr%./Ms%. {{NAME}}", honorific .. " " .. playerName)
 	result = result:gsub("Mr%./Ms%. {{PLAYER_NAME}}", honorific .. " " .. playerName)
-	
+
 	-- Then replace standalone patterns
 	result = result:gsub("{{PLAYER_NAME}}", playerName)
 	result = result:gsub("{{NAME}}", playerName)
 	result = result:gsub("%[YOUR NAME%]", playerName)
 	result = result:gsub("%[your name%]", playerName)
 	result = result:gsub("Mr%./Ms%.", honorific)
-	
+
 	-- Age replacement
 	local age = state.Age or 0
 	result = result:gsub("{{AGE}}", tostring(age))
 	-- CRITICAL FIX #102/#109: Also handle %d format for backward compatibility
 	result = result:gsub("%%d years old", tostring(age) .. " years old")
 	result = result:gsub("At %%d", "At " .. tostring(age))
-	
+
 	-- Job/company replacement
 	if state.CurrentJob then
 		result = result:gsub("{{JOB_NAME}}", state.CurrentJob.name or "your job")
 		result = result:gsub("{{COMPANY}}", state.CurrentJob.company or "your employer")
 	end
-	
+
 	-- Mother/Father name replacement
 	-- CRITICAL FIX: Ultra-robust relationship name handling with multiple fallbacks
 	local motherName = "Mom"
 	local fatherName = "Dad"
-	
+
 	-- Try to get parent names from relationships
 	local success, extractedNames = pcall(function()
 		if state.Relationships then
 			-- Try multiple ways to access relationships (in case of different storage formats)
 			local mother = state.Relationships.mother or state.Relationships["mother"]
 			local father = state.Relationships.father or state.Relationships["father"]
-			
+
 			local extractedMom = "Mom"
 			local extractedDad = "Dad"
-			
+
 			if mother and type(mother) == "table" then
 				extractedMom = mother.name or mother.Name or "Mom"
 			end
 			if father and type(father) == "table" then
 				extractedDad = father.name or father.Name or "Dad"
 			end
-			
+
 			return { mom = extractedMom, dad = extractedDad }
 		end
 		return { mom = "Mom", dad = "Dad" }
 	end)
-	
+
 	if success and extractedNames then
 		motherName = extractedNames.mom or "Mom"
 		fatherName = extractedNames.dad or "Dad"
 	end
-	
+
 	-- CRITICAL FIX: Friend name lookup with pcall protection
 	if state.Relationships then
 		pcall(function()
@@ -16674,7 +16674,7 @@ function LifeBackend:replaceTextVariables(text, state)
 			end
 		end)
 	end
-	
+
 	-- CRITICAL FIX: Always replace placeholders with multiple pattern variations
 	-- This prevents {{FATHER_NAME}} from appearing literally in game text
 	-- Try both escaped and unescaped patterns for maximum compatibility
@@ -16692,10 +16692,10 @@ function LifeBackend:replaceTextVariables(text, state)
 	result = result:gsub("your dad", fatherName:lower())
 	result = result:gsub("Your mom", motherName)
 	result = result:gsub("your mom", motherName:lower())
-	
+
 	-- Fallback for friend name if no friend found
 	result = result:gsub("{{FRIEND_NAME}}", "your friend")
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Support LOWERCASE template formats!
 	-- User bug: "it says YOUR {PARENT.ROLE} instead of my parent's name"
@@ -16714,12 +16714,12 @@ function LifeBackend:replaceTextVariables(text, state)
 	-- Also handle {{PARENT_NAME}} and {{PARENT_ROLE}}
 	result = result:gsub("{{PARENT_NAME}}", randomParent)
 	result = result:gsub("{{PARENT_ROLE}}", (randomParent == motherName) and "Mom" or "Dad")
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Add more dynamic placeholders for realistic events
 	-- These prevent hardcoded text like "You're 38 with 2 kids"
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- Money/salary replacement
 	local money = state.Money or 0
 	result = result:gsub("{{MONEY}}", formatMoney(money))
@@ -16732,7 +16732,7 @@ function LifeBackend:replaceTextVariables(text, state)
 		result = result:gsub("{{SALARY}}", "$0")
 		result = result:gsub("{{COMPANY}}", "your last employer")
 	end
-	
+
 	-- Family status replacement
 	local familyParts = {}
 	if state.Flags and (state.Flags.has_child or state.Flags.parent) then
@@ -16757,7 +16757,7 @@ function LifeBackend:replaceTextVariables(text, state)
 	if state.Assets and state.Assets.Properties and #state.Assets.Properties > 0 then
 		table.insert(familyParts, "a mortgage")
 	end
-	
+
 	local familyStatus = ""
 	if #familyParts > 0 then
 		familyStatus = "You're " .. tostring(age) .. " with " .. table.concat(familyParts, " and ") .. "."
@@ -16765,7 +16765,7 @@ function LifeBackend:replaceTextVariables(text, state)
 		familyStatus = "You're " .. tostring(age) .. " years old."
 	end
 	result = result:gsub("{{FAMILY_STATUS}}", familyStatus)
-	
+
 	-- Life stage
 	local stage = "adult"
 	if age < 5 then stage = "toddler"
@@ -16777,14 +16777,14 @@ function LifeBackend:replaceTextVariables(text, state)
 	else stage = "senior"
 	end
 	result = result:gsub("{{LIFE_STAGE}}", stage)
-	
+
 	-- Years at job
 	if state.CareerInfo and state.CareerInfo.yearsAtJob then
 		result = result:gsub("{{YEARS_AT_JOB}}", tostring(state.CareerInfo.yearsAtJob))
 	else
 		result = result:gsub("{{YEARS_AT_JOB}}", "several")
 	end
-	
+
 	return result
 end
 
@@ -16793,11 +16793,11 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 		self:pushState(player, feedText)
 		return
 	end
-	
+
 	local state = self:getState(player)
 
 	local eventId = (eventDef.id or "event") .. "_" .. HttpService:GenerateGUID(false)
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #13: Apply text variations for replayability!
 	-- User feedback: "every single life is the same exact stuff"
@@ -16806,7 +16806,7 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 	local eventText = eventDef.text
 	local eventTitle = eventDef.title
 	local eventQuestion = eventDef.question
-	
+
 	-- Apply text variations if available
 	-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
 	if eventDef.textVariants and type(eventDef.textVariants) == "table" and #eventDef.textVariants > 0 then
@@ -16818,7 +16818,7 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 	if eventDef.questionVariants and type(eventDef.questionVariants) == "table" and #eventDef.questionVariants > 0 then
 		eventQuestion = eventDef.questionVariants[RANDOM:NextInteger(1, #eventDef.questionVariants)]
 	end
-	
+
 	-- CRITICAL FIX: Process getDynamicText for events with dynamic content
 	if eventDef.getDynamicText and type(eventDef.getDynamicText) == "function" then
 		local success, dynamicData = pcall(eventDef.getDynamicText, state)
@@ -16830,12 +16830,12 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 			eventDef._dynamicData = dynamicData
 		end
 	end
-	
+
 	-- CRITICAL FIX: Replace text variables with actual names
 	local processedText = self:replaceTextVariables(eventText, state)
 	local processedTitle = self:replaceTextVariables(eventTitle, state)
 	local processedQuestion = self:replaceTextVariables(eventQuestion or "What will you do?", state)
-	
+
 	local eventPayload = {
 		id = eventId,
 		title = processedTitle,
@@ -16853,7 +16853,7 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local flags = state and state.Flags or {}
 	local gamepassOwnership = state and state.GamepassOwnership or {}
-	
+
 	-- CRITICAL FIX: Handle dynamic choices (choices can be a function in some events)
 	local choicesList = eventDef.choices
 	if type(choicesList) == "function" then
@@ -16866,14 +16866,14 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 		end
 	end
 	choicesList = choicesList or {}
-	
+
 	for index, choice in ipairs(choicesList) do
 		local choiceData = {
 			index = index,
 			text = self:replaceTextVariables(choice.text or ("Choice " .. index), state),
 			minigame = choice.minigame,
 		}
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Send cost/effects data to client for affordability checking!
 		-- User feedback: "should just grey them out saying (cant afford)"
@@ -16889,7 +16889,7 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 		if choice.cost then
 			choiceData.cost = choice.cost
 		end
-		
+
 		-- Also check eligibility function and mark as unavailable if can't afford
 		if choice.eligibility and type(choice.eligibility) == "function" then
 			local success, result, reason = pcall(choice.eligibility, state)
@@ -16898,12 +16898,12 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 				choiceData.unavailableReason = reason or "Not eligible"
 			end
 		end
-		
+
 		-- Add premium choice info if this choice requires a gamepass
 		if choice.requiresGamepass then
 			choiceData.requiresGamepass = choice.requiresGamepass
 			choiceData.gamepassEmoji = choice.gamepassEmoji
-			
+
 			-- Check if player owns this gamepass
 			local gamepassToFlag = {
 				GOD_MODE = "god_mode_gamepass",
@@ -16919,13 +16919,13 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 				ROYALTY = "royalty",
 				TIME_MACHINE = "timeMachine",
 			}
-			
+
 			local flagName = gamepassToFlag[choice.requiresGamepass]
 			local ownershipName = gamepassToOwnership[choice.requiresGamepass]
 			local hasGamepass = flags[flagName] or gamepassOwnership[ownershipName]
-			
+
 			choiceData.hasGamepass = hasGamepass
-			
+
 			-- Also check additional flag requirements (e.g., must be in mob for mafia options)
 			if choice.requiresFlags and hasGamepass then
 				for flagName, requiredValue in pairs(choice.requiresFlags) do
@@ -16937,7 +16937,7 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 				end
 			end
 		end
-		
+
 		-- CRITICAL FIX: Check requiresFlags on ALL choices (not just premium ones!)
 		-- This prevents "don't meet requirements" errors by marking choices unavailable upfront
 		if choice.requiresFlags and not choice.requiresGamepass then
@@ -16949,7 +16949,7 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 				end
 			end
 		end
-		
+
 		eventPayload.choices[index] = choiceData
 	end
 
@@ -16970,7 +16970,7 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 	-- NOTE: Pass nil for feedText - PresentEvent will add it to feed (avoid duplicate!)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	self:pushState(player, nil)
-	
+
 	-- Now show the event (player can see their actual money when making choice)
 	-- feedText is passed here and PresentEvent handler will add it to feed
 	self.remotes.PresentEvent:FireClient(player, eventPayload, feedText)
@@ -16986,26 +16986,26 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 		warn("[LifeBackend] presentEventForRetry called with missing data")
 		return
 	end
-	
+
 	local state = self:getState(player)
 	if not state then return end
-	
+
 	-- Use the SAME eventId - don't generate a new one!
 	local eventId = existingEventId
-	
+
 	-- Get the text (might already be processed from first presentation)
 	local eventText = eventDef.text or ""
 	local eventTitle = eventDef.title or "Life Event"
 	local eventQuestion = eventDef.question or "What will you do?"
-	
+
 	-- Replace text variables
 	local processedText = self:replaceTextVariables(eventText, state)
 	local processedTitle = self:replaceTextVariables(eventTitle, state)
 	local processedQuestion = self:replaceTextVariables(eventQuestion, state)
-	
+
 	-- Add retry message to the text
 	processedText = "⚠️ Pick a different option:\n\n" .. processedText
-	
+
 	local eventPayload = {
 		id = eventId,
 		title = processedTitle,
@@ -17016,12 +17016,12 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 		choices = {},
 		isRetry = true, -- Signal to client this is a retry
 	}
-	
+
 	-- Build choices, marking unavailable ones
 	local unavailableChoices = eventDef._unavailableChoices or {}
 	local flags = state.Flags or {}
 	local gamepassOwnership = state.GamepassOwnership or {}
-	
+
 	-- CRITICAL FIX: Handle dynamic choices (choices can be a function in some events)
 	local retryChoicesList = eventDef.choices
 	if type(retryChoicesList) == "function" then
@@ -17034,16 +17034,16 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 		end
 	end
 	retryChoicesList = retryChoicesList or {}
-	
+
 	for index, choice in ipairs(retryChoicesList) do
 		local unavailableReason = unavailableChoices[index]
-		
+
 		local choiceData = {
 			index = index,
 			text = self:replaceTextVariables(choice.text or ("Choice " .. index), state),
 			minigame = choice.minigame,
 		}
-		
+
 		-- Mark if this choice is unavailable (player already tried and failed)
 		if unavailableReason then
 			choiceData.unavailable = true
@@ -17051,12 +17051,12 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 			-- Modify text to show it's unavailable
 			choiceData.text = "❌ " .. choiceData.text .. " (Can't afford)"
 		end
-		
+
 		-- Add premium choice info if this choice requires a gamepass
 		if choice.requiresGamepass then
 			choiceData.requiresGamepass = choice.requiresGamepass
 			choiceData.gamepassEmoji = choice.gamepassEmoji
-			
+
 			local gamepassToFlag = {
 				GOD_MODE = "god_mode_gamepass",
 				MAFIA = "mafia_gamepass", 
@@ -17071,13 +17071,13 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 				ROYALTY = "royalty",
 				TIME_MACHINE = "timeMachine",
 			}
-			
+
 			local flagName = gamepassToFlag[choice.requiresGamepass]
 			local ownershipName = gamepassToOwnership[choice.requiresGamepass]
 			local hasGamepass = flags[flagName] or gamepassOwnership[ownershipName]
-			
+
 			choiceData.hasGamepass = hasGamepass
-			
+
 			-- Check additional flag requirements for premium choices
 			if choice.requiresFlags and hasGamepass then
 				for rFlagName, requiredValue in pairs(choice.requiresFlags) do
@@ -17089,7 +17089,7 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 				end
 			end
 		end
-		
+
 		-- CRITICAL FIX: Check requiresFlags on ALL choices (not just premium ones!)
 		if choice.requiresFlags and not choice.requiresGamepass then
 			for flagName, requiredValue in pairs(choice.requiresFlags) do
@@ -17100,10 +17100,10 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 				end
 			end
 		end
-		
+
 		eventPayload.choices[index] = choiceData
 	end
-	
+
 	-- Don't update pendingEvents - it should already have this event stored
 	-- Push state first so money display is current (nil to avoid duplicate feed message)
 	self:pushState(player, nil)
@@ -17134,7 +17134,7 @@ function LifeBackend:generateYearSummary(state)
 	local age = state.Age or 0
 	local summaryParts = {}
 	local emoji = "📅"
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: First check for actual logged events from this year
 	-- This replaces random generic messages with real event descriptions
@@ -17151,7 +17151,7 @@ function LifeBackend:generateYearSummary(state)
 		end
 		-- Clear the year log after using it
 		state.YearLog = {}
-		
+
 		-- If we have actual events, use them and skip random filler
 		if #summaryParts > 0 then
 			local maxParts = math.min(#summaryParts, 3)
@@ -17162,12 +17162,12 @@ function LifeBackend:generateYearSummary(state)
 			return string.format("%s Age %d: %s", emoji, age, table.concat(finalParts, " "))
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- Fallback: No specific events logged, use context-aware generic summary
 	-- These should only appear when genuinely nothing notable happened
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- Check for specific life situations first (these ARE real, not random)
 	if state.Flags then
 		-- Divorce just happened
@@ -17176,7 +17176,7 @@ function LifeBackend:generateYearSummary(state)
 			emoji = "💔"
 			state.Flags.divorce_acknowledged = true
 		end
-		
+
 		-- Just got married
 		if state.Flags.just_married then
 			local partnerName = state.Relationships and state.Relationships.partner and state.Relationships.partner.name or "your partner"
@@ -17184,14 +17184,14 @@ function LifeBackend:generateYearSummary(state)
 			emoji = "💒"
 			state.Flags.just_married = nil
 		end
-		
+
 		-- Just had a baby
 		if state.Flags.just_had_baby then
 			table.insert(summaryParts, "You became a parent!")
 			emoji = "👶"
 			state.Flags.just_had_baby = nil
 		end
-		
+
 		-- Just got promoted
 		if state.Flags.just_promoted then
 			table.insert(summaryParts, "You earned a promotion at work!")
@@ -17199,12 +17199,12 @@ function LifeBackend:generateYearSummary(state)
 			state.Flags.just_promoted = nil
 		end
 	end
-	
+
 	-- If we found real situation-based summaries, return them
 	if #summaryParts > 0 then
 		return string.format("%s Age %d: %s", emoji, age, table.concat(summaryParts, " "))
 	end
-	
+
 	-- Age-based generic context (only if nothing specific happened)
 	local ageContext = ""
 	if age <= 4 then
@@ -17268,15 +17268,15 @@ function LifeBackend:generateYearSummary(state)
 		ageContext = seniorLines[RANDOM:NextInteger(1, #seniorLines)]
 		emoji = "👴"
 	end
-	
+
 	table.insert(summaryParts, ageContext)
-	
+
 	-- Relationship status
 	if state.Relationships and state.Relationships.partner then
 		local partner = state.Relationships.partner
 		local partnerName = partner.name or "your partner"
 		local role = partner.role or "Partner"
-		
+
 		if state.Flags and state.Flags.married then
 			local marriedLines = {
 				string.format("Life with %s is good.", partnerName),
@@ -17294,7 +17294,7 @@ function LifeBackend:generateYearSummary(state)
 			table.insert(summaryParts, datingLines[RANDOM:NextInteger(1, #datingLines)])
 		end
 	end
-	
+
 	-- Job status (only for working-age adults)
 	if age >= 18 then
 		if state.CurrentJob then
@@ -17320,7 +17320,7 @@ function LifeBackend:generateYearSummary(state)
 			end
 		end
 	end
-	
+
 	-- Money situation
 	local money = state.Money or 0
 	if money < 100 and age >= 18 then
@@ -17332,7 +17332,7 @@ function LifeBackend:generateYearSummary(state)
 			table.insert(summaryParts, "Financial success feels good.")
 		end
 	end
-	
+
 	-- Health comments
 	local health = state.Stats and state.Stats.Health or 50
 	if health < 30 then
@@ -17340,7 +17340,7 @@ function LifeBackend:generateYearSummary(state)
 	elseif health > 85 and RANDOM:NextNumber() < 0.2 then
 		table.insert(summaryParts, "You're feeling great!")
 	end
-	
+
 	-- Happiness comments
 	local happiness = state.Stats and state.Stats.Happiness or 50
 	if happiness < 25 then
@@ -17360,7 +17360,7 @@ function LifeBackend:generateYearSummary(state)
 		}
 		table.insert(summaryParts, happyLines[RANDOM:NextInteger(1, #happyLines)])
 	end
-	
+
 	-- Prison
 	if state.InJail then
 		emoji = "🔒"
@@ -17368,26 +17368,26 @@ function LifeBackend:generateYearSummary(state)
 		local years = state.JailYearsLeft or 0
 		summaryParts = { string.format("Behind bars. %d year%s remaining.", years, years == 1 and "" or "s") }
 	end
-	
+
 	-- Combine parts (max 2-3 sentences to avoid clutter)
 	local maxParts = math.min(#summaryParts, 3)
 	local finalParts = {}
 	for i = 1, maxParts do
 		table.insert(finalParts, summaryParts[i])
 	end
-	
+
 	local summary = table.concat(finalParts, " ")
 	if summary == "" then
 		summary = "Another year passes."
 	end
-	
+
 	return string.format("%s Age %d: %s", emoji, age, summary)
 end
 
 function LifeBackend:handleAgeUp(player)
 	local state = self:getState(player)
 	if not state then return end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #963: Timeout for awaitingDecision to prevent permanent softlock!
 	-- If player has been stuck for 60+ seconds, force-clear the flag
@@ -17397,7 +17397,7 @@ function LifeBackend:handleAgeUp(player)
 		local pending = self.pendingEvents and self.pendingEvents[player.UserId]
 		local pendingTimestamp = pending and pending.timestamp or state._awaitingDecisionTimestamp
 		local currentTime = os.clock()
-		
+
 		if pendingTimestamp and (currentTime - pendingTimestamp) > 60 then
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX: Better event info extraction for softlock debugging!
@@ -17406,7 +17406,7 @@ function LifeBackend:handleAgeUp(player)
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			local stuckEventId = "unknown"
 			local stuckEventTitle = "unknown"
-			
+
 			if pending then
 				-- Try to get event from queue at current cursor position
 				local currentEvent = pending.queue and pending.queue[pending.cursor or 1]
@@ -17429,7 +17429,7 @@ function LifeBackend:handleAgeUp(player)
 					end
 				end
 			end
-			
+
 			warn("[LifeBackend] ⚠️ SOFTLOCK DETECTED! Clearing awaitingDecision after 60s timeout for", player.Name, "- Stuck on event:", stuckEventId, "(", stuckEventTitle, ")")
 			state.awaitingDecision = false
 			self.pendingEvents[player.UserId] = nil
@@ -17443,10 +17443,10 @@ function LifeBackend:handleAgeUp(player)
 			return
 		end
 	end
-	
+
 	-- Clear timestamp tracking
 	state._awaitingDecisionTimestamp = nil
-	
+
 	if state.Flags and state.Flags.dead then
 		debugPrint("Age up ignored for dead player", player.Name)
 		return
@@ -17474,7 +17474,7 @@ function LifeBackend:handleAgeUp(player)
 	state.Flags.just_hired = nil    -- Allow new hire events again
 	state.Flags.worked_hard_this_year = nil  -- CRITICAL FIX #931: Reset work hard flag for new year
 	state.Flags.noticed_by_boss = nil        -- Reset boss notice flag
-	
+
 	-- AAA FIX: Clear feed message tracking for new year (prevents duplicate prevention from persisting)
 	state._feedMessages = nil
 
@@ -17499,12 +17499,12 @@ function LifeBackend:handleAgeUp(player)
 			local courtOutcomeRoll = RANDOM:NextInteger(1, 100)
 			local hasGoodBehavior = state.Flags.good_behavior_since_bail
 			local hadIncidents = state.Flags.bail_violations or 0
-			
+
 			-- Base conviction chance + modifiers
 			local convictionChance = 60 -- 60% base chance of conviction
 			if hasGoodBehavior then convictionChance = convictionChance - 20 end
 			if hadIncidents > 0 then convictionChance = convictionChance + (hadIncidents * 15) end
-			
+
 			if courtOutcomeRoll <= convictionChance then
 				-- CONVICTED - back to prison to serve full sentence
 				local originalSentence = state.Flags.original_sentence or 3
@@ -17521,10 +17521,10 @@ function LifeBackend:handleAgeUp(player)
 				state.Flags.serving_sentence = true -- They're now serving a sentence, not awaiting trial
 				state.Flags.bail_amount_paid = nil -- Forfeit bail money
 				state.Flags.original_sentence = nil -- Clear so it's not used for future calculations
-				
+
 				-- CRITICAL: Suspend education when convicted
 				suspendEducationForJail(state, "[CONVICTION]")
-				
+
 				-- Clear job if employed
 				if state.CurrentJob then
 					state.Flags.was_employed_before_jail = true
@@ -17532,7 +17532,7 @@ function LifeBackend:handleAgeUp(player)
 					state.CurrentJob = nil
 					state.Flags.employed = nil
 				end
-				
+
 				state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
 				table.insert(state.QueuedRelationshipPopups, {
 					emoji = "⚖️",
@@ -17550,7 +17550,7 @@ function LifeBackend:handleAgeUp(player)
 				-- CRITICAL FIX: Clear case-specific flags since acquitted
 				state.Flags.convicted_this_case = nil
 				state.Flags.serving_sentence = nil
-				
+
 				-- CRITICAL FIX B: Refund bail amount - but only if not already refunded!
 				-- This prevents bail refund duping via multiple code paths
 				local bailRefund = state.Flags.bail_amount_paid or 0
@@ -17559,7 +17559,7 @@ function LifeBackend:handleAgeUp(player)
 					state.Flags.bail_refunded = true -- Mark as refunded to prevent duping
 					state.Flags.bail_amount_paid = nil
 				end
-				
+
 				state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
 				table.insert(state.QueuedRelationshipPopups, {
 					emoji = "🎉",
@@ -17570,7 +17570,7 @@ function LifeBackend:handleAgeUp(player)
 			end
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: PAROLE TRACKING SYSTEM
 	-- If player is on parole, track progress and check for violations
@@ -17579,7 +17579,7 @@ function LifeBackend:handleAgeUp(player)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if state.Flags.on_parole and not state.InJail then -- Skip if already in jail (handled by crime)
 		local paroleYearsRemaining = state.Flags.parole_years_remaining or 0
-		
+
 		if paroleYearsRemaining > 0 then
 			-- Check for parole violation (crime committed while on parole but NOT caught)
 			-- If caught, handleCrime already handled it and cleared this flag
@@ -17596,10 +17596,10 @@ function LifeBackend:handleAgeUp(player)
 				state.Flags.parole_years_remaining = nil
 				state.Flags.parole_violated = true
 				state.Flags.committed_crime_on_parole = nil
-				
+
 				-- CRITICAL: Suspend education when parole violated
 				suspendEducationForJail(state, "[PAROLE_VIOLATION]")
-				
+
 				-- Clear job if employed
 				if state.CurrentJob then
 					state.Flags.was_employed_before_jail = true
@@ -17607,7 +17607,7 @@ function LifeBackend:handleAgeUp(player)
 					state.CurrentJob = nil
 					state.Flags.employed = nil
 				end
-				
+
 				state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
 				table.insert(state.QueuedRelationshipPopups, {
 					emoji = "🚨",
@@ -17618,7 +17618,7 @@ function LifeBackend:handleAgeUp(player)
 			else
 				-- Decrement parole time
 				state.Flags.parole_years_remaining = paroleYearsRemaining - 1
-				
+
 				-- Remind player to report to parole officer
 				if RANDOM:NextNumber() < 0.3 then -- 30% chance of reminder each year
 					-- MINOR BUG FIX #16: Proper singular/plural for parole years
@@ -17633,7 +17633,7 @@ function LifeBackend:handleAgeUp(player)
 			state.Flags.parole_years_remaining = nil
 			state.Flags.must_report_to_parole_officer = nil
 			state.Flags.parole_completed = true
-			
+
 			state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
 			table.insert(state.QueuedRelationshipPopups, {
 				emoji = "✅",
@@ -17693,7 +17693,7 @@ function LifeBackend:handleAgeUp(player)
 			end
 		end
 	end
-	
+
 	-- ════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #94: Mafia heat decay system
 	-- Heat naturally decreases over time when player is keeping a low profile
@@ -17701,21 +17701,21 @@ function LifeBackend:handleAgeUp(player)
 	-- ════════════════════════════════════════════════════════════════════════════
 	if state.MobState and state.MobState.inMob then
 		local mobState = state.MobState
-		
+
 		-- Heat decays by 5-15% per year when player isn't doing crimes
 		if mobState.heat and mobState.heat > 0 then
 			local heatDecay = RANDOM:NextInteger(5, 15)
 			mobState.heat = math.max(0, mobState.heat - heatDecay)
-			
+
 			if mobState.heat == 0 and (mobState.previousHeat or 0) > 0 then
 				appendFeed(state, "🔥 Your heat has fully cooled down. The cops aren't looking for you anymore.")
 			end
 			mobState.previousHeat = mobState.heat
 		end
-		
+
 		-- Increment years in mob
 		mobState.yearsInMob = (mobState.yearsInMob or 0) + 1
-		
+
 		-- CRITICAL FIX #78: Check for mob promotion based on respect
 		local respectThresholds = { 0, 100, 300, 600, 1000 }
 		local currentRank = mobState.rankIndex or 1
@@ -17725,12 +17725,12 @@ function LifeBackend:handleAgeUp(player)
 				local oldRankName = mobState.rankName
 				mobState.rankIndex = currentRank + 1
 				mobState.rankLevel = mobState.rankIndex
-				
+
 				local rankNames = {"Associate", "Soldier", "Capo", "Underboss", "Boss"}
 				local rankEmojis = {"👤", "🔫", "💀", "🎩", "👑"}
 				mobState.rankName = rankNames[mobState.rankIndex]
 				mobState.rankEmoji = rankEmojis[mobState.rankIndex]
-				
+
 				-- CRITICAL FIX: Properly handle nil values to prevent string.format errors
 				local safeEmoji = tostring(mobState.rankEmoji or "🎉")
 				local safeOldRank = tostring(oldRankName or "Associate")
@@ -17740,22 +17740,22 @@ function LifeBackend:handleAgeUp(player)
 				state.Flags.mob_promoted = true
 			end
 		end
-		
+
 		-- CRITICAL FIX #86: Loyalty decay if player hasn't been active
 		if mobState.operationsCompleted == 0 and mobState.yearsInMob > 1 then
 			local loyaltyDecay = RANDOM:NextInteger(1, 5)
 			mobState.loyalty = math.max(0, (mobState.loyalty or 100) - loyaltyDecay)
-			
+
 			if mobState.loyalty < 30 then
 				appendFeed(state, "⚠️ The family is questioning your loyalty. Complete some operations!")
 				state.Flags.loyalty_warning = true
 			end
 		end
-		
+
 		-- Reset yearly operation counter for next year
 		mobState.operationsThisYear = 0
 	end
-	
+
 	-- ════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #2: Process yearly ROYALTY updates (popularity, succession, duties)
 	-- Without this, royal players never advanced to King, never got jubilees, etc.!
@@ -17769,7 +17769,7 @@ function LifeBackend:handleAgeUp(player)
 				end
 			end
 		end
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Removed duplicate succession logic!
 		-- User bug: "CORONATION TRIGGERED RANDOMLY / PARENT DIDNT DIE YET"
@@ -17780,7 +17780,7 @@ function LifeBackend:handleAgeUp(player)
 		-- The coronation EVENT will trigger when throne_ready is set by processYearlyRoyalUpdates.
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- (Removed duplicate 3% chance code that was bypassing the flag system)
-		
+
 		-- CRITICAL FIX #19: Royal wealth management - allowance/expenses
 		-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
 		if state.RoyalState.isRoyal then
@@ -17794,7 +17794,7 @@ function LifeBackend:handleAgeUp(player)
 			end
 			state.Money = (state.Money or 0) + royalIncome
 			state.RoyalState.wealth = state.Money
-			
+
 			-- MINOR FIX: Show royal income in YearLog so player knows where money came from!
 			state.YearLog = state.YearLog or {}
 			table.insert(state.YearLog, {
@@ -17805,7 +17805,7 @@ function LifeBackend:handleAgeUp(player)
 			})
 		end
 	end
-	
+
 	-- ════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #3: Process yearly CELEBRITY/FAME updates (promotions, events)
 	-- Without this, famous players never advanced in their careers!
@@ -17823,7 +17823,7 @@ function LifeBackend:handleAgeUp(player)
 				end
 			end
 		end
-		
+
 		-- CRITICAL FIX #16: Random endorsement deals for famous players
 		if state.Fame and state.Fame >= 40 and RANDOM:NextNumber() < 0.15 then
 			local endorsementValue = math.floor(state.Fame * RANDOM:NextInteger(5000, 20000))
@@ -17835,7 +17835,7 @@ function LifeBackend:handleAgeUp(player)
 				})
 			end
 			appendFeed(state, string.format("💰 You received a $%s endorsement deal!", formatMoney(endorsementValue)))
-			
+
 			-- MINOR FIX: Also add to YearLog for detailed income tracking
 			state.YearLog = state.YearLog or {}
 			table.insert(state.YearLog, {
@@ -17847,7 +17847,7 @@ function LifeBackend:handleAgeUp(player)
 		end
 	end
 	self:checkNaturalDeath(state) -- CRITICAL FIX #35: Check for natural death
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: IMMEDIATELY handle death if checkNaturalDeath marked player as dead
 	-- Without this, player dies but never sees the death screen!
@@ -17863,7 +17863,7 @@ function LifeBackend:handleAgeUp(player)
 		self:completeAgeCycle(player, state, deathFeed)
 		return
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #4: Pay pension to retired players
 	-- Retirees should receive annual pension income based on their career history
@@ -17871,50 +17871,50 @@ function LifeBackend:handleAgeUp(player)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if state.Flags and state.Flags.retired then
 		local pensionAmount = 0
-		
+
 		-- Get pension from stored amount (set during retirement event)
 		if state.Flags.pension_amount and type(state.Flags.pension_amount) == "number" then
 			pensionAmount = state.Flags.pension_amount
 		end
-		
+
 		-- CRITICAL FIX: If pension seems suspiciously low, recalculate from better sources
 		-- This handles fame careers where state.CurrentJob.salary wasn't updated
 		if pensionAmount < 1000 then
 			local lastSalary = 0
-			
+
 			-- Try lastPaidSalary first (most accurate for fame careers)
 			if state.CareerInfo and state.CareerInfo.lastPaidSalary and state.CareerInfo.lastPaidSalary > 0 then
 				lastSalary = state.CareerInfo.lastPaidSalary
-			-- Try lastJobSalary (stored during retirement)
+				-- Try lastJobSalary (stored during retirement)
 			elseif state.CareerInfo and state.CareerInfo.lastJobSalary and state.CareerInfo.lastJobSalary > 0 then
 				lastSalary = state.CareerInfo.lastJobSalary
-			-- Try lastJob.salary
+				-- Try lastJob.salary
 			elseif state.CareerInfo and state.CareerInfo.lastJob and state.CareerInfo.lastJob.salary then
 				lastSalary = state.CareerInfo.lastJob.salary
 			end
-			
+
 			-- If we found a better salary, recalculate pension
 			if lastSalary > 0 then
 				pensionAmount = math.floor(lastSalary * 0.4) -- 40% of last salary
 			end
-			
+
 			-- Estimate from net worth if still too low (for wealthy retirees)
 			if pensionAmount < 1000 and state.Money and state.Money > 1000000 then
 				pensionAmount = math.floor(state.Money * 0.06) -- 6% withdrawal rate
 			end
-			
+
 			-- Enforce minimum pension
 			pensionAmount = math.max(15000, pensionAmount)
-			
+
 			-- Store corrected pension for future years
 			state.Flags.pension_amount = pensionAmount
 		end
-		
+
 		-- Pay the pension
 		if pensionAmount > 0 then
 			self:addMoney(state, pensionAmount)
 			debugPrint("Pension paid:", pensionAmount, "to retired player. New balance:", state.Money)
-			
+
 			-- CRITICAL FIX #149: Log pension to YearLog so retired players see their income
 			state.YearLog = state.YearLog or {}
 			table.insert(state.YearLog, {
@@ -17925,7 +17925,7 @@ function LifeBackend:handleAgeUp(player)
 			})
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Removed duplicate family aging and death logic!
 	-- Family members are ALREADY aged and checked for death in advanceRelationships()
@@ -17936,14 +17936,14 @@ function LifeBackend:handleAgeUp(player)
 	-- The detailed death logic in advanceRelationships (lines 1767-1807) is preserved
 	-- which has proper graduated death chances based on age.
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Decrement jail sentence each year and auto-release when complete
 	-- Without this, prisoners would be stuck forever!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if state.InJail and state.JailYearsLeft then
 		state.JailYearsLeft = state.JailYearsLeft - 1
-		
+
 		if state.JailYearsLeft <= 0 then
 			-- ═══════════════════════════════════════════════════════════════════════
 			-- AAA FIX: Comprehensive prison release cleanup
@@ -17951,7 +17951,7 @@ function LifeBackend:handleAgeUp(player)
 			-- ═══════════════════════════════════════════════════════════════════════
 			state.InJail = false
 			state.JailYearsLeft = 0
-			
+
 			-- Clear ALL prison flags (AAA exhaustive list)
 			state.Flags.in_prison = nil
 			state.Flags.incarcerated = nil
@@ -17978,17 +17978,17 @@ function LifeBackend:handleAgeUp(player)
 			state.Flags.bail_court_date_age = nil
 			state.Flags.on_bail = nil
 			state.Flags.bail_revoked = nil -- Clear so they can get bail on future arrests
-			
+
 			-- Set ex-convict flags for future events
 			state.Flags.ex_convict = true
 			state.Flags.criminal_record = true
 			state.Flags.has_served_time = true
 			state.Flags.released_from_prison = true
 			-- Note: has_been_convicted stays TRUE forever - this is their history
-			
+
 			-- Use IntegritySystem to mark major action
 			IntegritySystem.markMajorAction(state, "prison_release")
-			
+
 			-- ═══════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX #251: Restore mob membership after prison release
 			-- The in_mob flag and MobState.inMob must stay synchronized!
@@ -18017,14 +18017,14 @@ function LifeBackend:handleAgeUp(player)
 				end
 				debugPrint("Mob membership restored from backup flag after prison release")
 			end
-			
+
 			-- ═══════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX #510: Ensure job is cleared and player is notified about job loss
 			-- The job was cleared when going to jail, but UI might show stale data
 			-- ═══════════════════════════════════════════════════════════════════════
 			local hadJobBeforeJail = state.CareerInfo and state.CareerInfo.lastJobBeforeJail
 			local lostJobName = hadJobBeforeJail and state.CareerInfo.lastJobBeforeJail.name or nil
-			
+
 			-- CRITICAL FIX #510/#536: FORCE clear job and ALL related flags on jail release
 			-- This ensures no stale job data remains in the client UI
 			state.CurrentJob = nil
@@ -18032,7 +18032,7 @@ function LifeBackend:handleAgeUp(player)
 			state.Flags.has_job = nil
 			state.Flags.has_teen_job = nil
 			state.Flags.working = nil
-			
+
 			-- CRITICAL FIX #537: Reset CareerInfo but preserve history
 			local careerHistory = state.CareerInfo and state.CareerInfo.careerHistory or {}
 			local totalYearsWorked = state.CareerInfo and state.CareerInfo.totalYearsWorked or 0
@@ -18046,7 +18046,7 @@ function LifeBackend:handleAgeUp(player)
 				totalYearsWorked = totalYearsWorked,
 				skills = state.CareerInfo and state.CareerInfo.skills or {},
 			}
-			
+
 			-- ═══════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX: Present education resumption event with CHOICES!
 			-- User request: "DO YOU WANNA CONTINUE SCHOOL OR SOMETHING WHEN THEY GET OUT"
@@ -18057,7 +18057,7 @@ function LifeBackend:handleAgeUp(player)
 				local degree = state.EducationData.DegreeBeforeJail or state.EducationData.Degree or "your degree"
 				local progress = state.EducationData.ProgressBeforeJail or state.EducationData.Progress or 0
 				local progressPercent = math.floor(progress)
-				
+
 				-- Create education resumption event with choices
 				local educationEventDef = {
 					id = "prison_release_education_decision",
@@ -18145,19 +18145,19 @@ function LifeBackend:handleAgeUp(player)
 						},
 					},
 				}
-				
+
 				-- Set release message but queue the education event
 				if lostJobName then
 					state.PendingFeed = string.format("🎉 You've been released from prison! Time served. You lost your job as %s.", lostJobName)
 				else
 					state.PendingFeed = "🎉 You've been released from prison! Time served."
 				end
-				
+
 				-- Queue the education event for immediate presentation after release
 				state.Flags.pending_education_event = true
 				self.pendingEducationEvents = self.pendingEducationEvents or {}
 				self.pendingEducationEvents[player.UserId] = educationEventDef
-				
+
 				debugPrint("Education resumption event queued for:", player.Name, "School:", schoolName)
 			elseif state.MobState and state.MobState.inMob then
 				-- Special message for mob members
@@ -18173,12 +18173,12 @@ function LifeBackend:handleAgeUp(player)
 					state.PendingFeed = "🎉 You've been released from prison! Time served."
 				end
 			end
-			
+
 			-- Clear the last job before jail reference now that we've notified the player
 			if state.CareerInfo then
 				state.CareerInfo.lastJobBeforeJail = nil
 			end
-			
+
 			debugPrint("Player released from prison after completing sentence:", player.Name)
 		else
 			-- MINOR BUG FIX #8: Use %d for integer display (no decimal places)
@@ -18202,7 +18202,7 @@ function LifeBackend:handleAgeUp(player)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local feedText
 	local yearLogText = ""
-	
+
 	-- CRITICAL FIX #143: Process YearLog first to build income/expense summary
 	if state.YearLog and #state.YearLog > 0 then
 		local logParts = {}
@@ -18222,7 +18222,7 @@ function LifeBackend:handleAgeUp(player)
 		end
 		state.YearLog = {} -- Clear after processing
 	end
-	
+
 	-- CRITICAL FIX #144: Combine PendingFeed with YearLog for complete summary
 	if state.PendingFeed and state.PendingFeed ~= "" then
 		if yearLogText ~= "" then
@@ -18254,12 +18254,12 @@ function LifeBackend:handleAgeUp(player)
 	if transitionEvent then
 		local stageName = transitionEvent.title or "a new stage"
 		feedText = string.format("🎂 %s\n%s", transitionEvent.text or ("You entered " .. stageName), feedText)
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- STRATEGIC GAMEPASS PROMPTS AT KEY LIFE MILESTONES
 		-- These are PERFECT conversion moments when players feel invested in their character
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		
+
 		-- Age 18: Player becomes an adult - perfect time for premium features!
 		if state.Age == 18 then
 			-- Show Mafia gamepass - they can now join organized crime
@@ -18272,7 +18272,7 @@ function LifeBackend:handleAgeUp(player)
 				end)
 			end
 		end
-		
+
 		-- Age 30: "The Big 3-0" - players often want to boost their character
 		if state.Age == 30 then
 			-- If player isn't wealthy or famous yet, offer Celebrity gamepass
@@ -18286,7 +18286,7 @@ function LifeBackend:handleAgeUp(player)
 				end)
 			end
 		end
-		
+
 		-- Age 50: Middle-age crisis - offer God Mode to boost declining stats
 		if state.Age == 50 then
 			local health = (state.Stats and state.Stats.Health) or 50
@@ -18311,13 +18311,13 @@ function LifeBackend:handleAgeUp(player)
 			-- Clear the flags and stored event
 			state.Flags.pending_education_event = nil
 			self.pendingEducationEvents[player.UserId] = nil
-			
+
 			-- Present education event as the primary event for this year
 			table.insert(queue, educationEventDef)
 			debugPrint("Presenting education resumption event for:", player.Name)
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Generate prison-specific events when player is in jail!
 	-- User complaint: "NO PRISON EVENTS POPUP WHILE IN JAIL ... PRISON ISNT SO BORING EMPTY"
@@ -18326,7 +18326,7 @@ function LifeBackend:handleAgeUp(player)
 	if #queue == 0 and state.InJail and PrisonActivityEvents then
 		local jailYearsLeft = state.JailYearsLeft or 0
 		local prisonEvent = nil
-		
+
 		-- Reset prison event count for new year
 		local currentAge = state.Age or 0
 		state._lastPrisonEventAge = state._lastPrisonEventAge or 0
@@ -18334,7 +18334,7 @@ function LifeBackend:handleAgeUp(player)
 			PrisonActivityEvents.resetYearlyCount(state)
 			state._lastPrisonEventAge = currentAge
 		end
-		
+
 		-- CRITICAL BUG FIX #1: Check yearly limit BEFORE generating events!
 		-- Without this, prison events spam without limit even though incrementYearlyCount was called
 		-- User complaint: "THE PRISON SPAMS STUFF"
@@ -18343,7 +18343,7 @@ function LifeBackend:handleAgeUp(player)
 		else
 			-- Select a random prison event category based on situation
 			local eventCategories = {"Workout", "Study", "Job", "Fight"}
-			
+
 			-- Add more dangerous events based on sentence length
 			if jailYearsLeft > 5 then
 				table.insert(eventCategories, "Crew")
@@ -18353,119 +18353,119 @@ function LifeBackend:handleAgeUp(player)
 				table.insert(eventCategories, "Appeal")
 				table.insert(eventCategories, "Snitch")
 			end
-			
+
 			-- Try to get a prison event
 			local tries = 0
 			while not prisonEvent and tries < 5 do
-			local category = eventCategories[RANDOM:NextInteger(1, #eventCategories)]
-			local eventList = PrisonActivityEvents[category]
-			if eventList and #eventList > 0 then
-				-- Check if this category is on cooldown
-				if PrisonActivityEvents.canShowCategory(state, category) then
-					local selectedEvent = eventList[RANDOM:NextInteger(1, #eventList)]
-					if selectedEvent then
-						-- Mark category as shown
-						PrisonActivityEvents.markCategoryShown(state, category)
-						PrisonActivityEvents.incrementYearlyCount(state)
-						
-						-- Create a proper event definition
-						prisonEvent = {
-							id = selectedEvent.id or ("prison_" .. category:lower() .. "_" .. tostring(os.clock())),
-							title = selectedEvent.title or ("⛓️ Prison: " .. category),
-							emoji = selectedEvent.emoji or "⛓️",
-							text = type(selectedEvent.texts) == "table" and selectedEvent.texts[RANDOM:NextInteger(1, #selectedEvent.texts)] or selectedEvent.text or "Life in prison continues...",
-							question = selectedEvent.question or "What do you do?",
-							category = "prison",
-							isPrisonEvent = true,
-							allowInPrison = true,
-							source = "prison_activity",
-							choices = {},
-						}
-						
-						-- Copy choices with proper structure
-						if selectedEvent.choices then
-							for i, choice in ipairs(selectedEvent.choices) do
-								local newChoice = {
-									text = choice.text or ("Option " .. i),
-									effects = {},
-									feedText = type(choice.feedback) == "table" and choice.feedback[RANDOM:NextInteger(1, #choice.feedback)] or choice.feedback or "You did it.",
-								}
-								-- Copy effects
-								if choice.effects then
-									for stat, value in pairs(choice.effects) do
-										newChoice.effects[stat] = value
-									end
-								end
-								-- Check for combat triggers
-								if choice.triggersCombat then
-									newChoice.triggersCombat = true
-								end
-								-- Check for gamepass requirements
-								if choice.requiresGamepass then
-									newChoice.requiresGamepass = choice.requiresGamepass
-									newChoice.gamepassEmoji = choice.gamepassEmoji
-								end
-								-- Early release options
-								if choice.grantsEarlyRelease then
-									newChoice.grantsEarlyRelease = true
-								end
-								table.insert(prisonEvent.choices, newChoice)
-							end
-						end
-						
-						-- Ensure at least one choice exists
-						if #prisonEvent.choices == 0 then
-							prisonEvent.choices = {
-								{ text = "Continue", effects = {}, feedText = "Another day in prison." }
+				local category = eventCategories[RANDOM:NextInteger(1, #eventCategories)]
+				local eventList = PrisonActivityEvents[category]
+				if eventList and #eventList > 0 then
+					-- Check if this category is on cooldown
+					if PrisonActivityEvents.canShowCategory(state, category) then
+						local selectedEvent = eventList[RANDOM:NextInteger(1, #eventList)]
+						if selectedEvent then
+							-- Mark category as shown
+							PrisonActivityEvents.markCategoryShown(state, category)
+							PrisonActivityEvents.incrementYearlyCount(state)
+
+							-- Create a proper event definition
+							prisonEvent = {
+								id = selectedEvent.id or ("prison_" .. category:lower() .. "_" .. tostring(os.clock())),
+								title = selectedEvent.title or ("⛓️ Prison: " .. category),
+								emoji = selectedEvent.emoji or "⛓️",
+								text = type(selectedEvent.texts) == "table" and selectedEvent.texts[RANDOM:NextInteger(1, #selectedEvent.texts)] or selectedEvent.text or "Life in prison continues...",
+								question = selectedEvent.question or "What do you do?",
+								category = "prison",
+								isPrisonEvent = true,
+								allowInPrison = true,
+								source = "prison_activity",
+								choices = {},
 							}
+
+							-- Copy choices with proper structure
+							if selectedEvent.choices then
+								for i, choice in ipairs(selectedEvent.choices) do
+									local newChoice = {
+										text = choice.text or ("Option " .. i),
+										effects = {},
+										feedText = type(choice.feedback) == "table" and choice.feedback[RANDOM:NextInteger(1, #choice.feedback)] or choice.feedback or "You did it.",
+									}
+									-- Copy effects
+									if choice.effects then
+										for stat, value in pairs(choice.effects) do
+											newChoice.effects[stat] = value
+										end
+									end
+									-- Check for combat triggers
+									if choice.triggersCombat then
+										newChoice.triggersCombat = true
+									end
+									-- Check for gamepass requirements
+									if choice.requiresGamepass then
+										newChoice.requiresGamepass = choice.requiresGamepass
+										newChoice.gamepassEmoji = choice.gamepassEmoji
+									end
+									-- Early release options
+									if choice.grantsEarlyRelease then
+										newChoice.grantsEarlyRelease = true
+									end
+									table.insert(prisonEvent.choices, newChoice)
+								end
+							end
+
+							-- Ensure at least one choice exists
+							if #prisonEvent.choices == 0 then
+								prisonEvent.choices = {
+									{ text = "Continue", effects = {}, feedText = "Another day in prison." }
+								}
+							end
 						end
 					end
 				end
+				tries = tries + 1
 			end
-			tries = tries + 1
-		end
-		
-		if prisonEvent then
-			table.insert(queue, prisonEvent)
-			debugPrint("Generated prison event for:", player.Name, "Event:", prisonEvent.id)
-		else
-			-- Fallback: generic prison year event
-			-- MINOR BUG FIX #12: Proper singular/plural for years
-			local yearText = jailYearsLeft == 1 and "year" or "years"
-			local genericPrisonEvent = {
-				id = "prison_year_generic",
-				title = "⛓️ Another Year Inside",
-				emoji = "⛓️",
-				text = string.format("Another year passes behind bars. You have %d %s left on your sentence. The routine is monotonous but you're surviving.", jailYearsLeft, yearText),
-				question = "How do you spend your time?",
-				category = "prison",
-				isPrisonEvent = true,
-				allowInPrison = true,
-				source = "prison_generic",
-				choices = {
-					{
-						text = "💪 Work out in the yard",
-						effects = { Health = 5, Happiness = 2 },
-						feedText = "You stay in shape with daily exercise.",
+
+			if prisonEvent then
+				table.insert(queue, prisonEvent)
+				debugPrint("Generated prison event for:", player.Name, "Event:", prisonEvent.id)
+			else
+				-- Fallback: generic prison year event
+				-- MINOR BUG FIX #12: Proper singular/plural for years
+				local yearText = jailYearsLeft == 1 and "year" or "years"
+				local genericPrisonEvent = {
+					id = "prison_year_generic",
+					title = "⛓️ Another Year Inside",
+					emoji = "⛓️",
+					text = string.format("Another year passes behind bars. You have %d %s left on your sentence. The routine is monotonous but you're surviving.", jailYearsLeft, yearText),
+					question = "How do you spend your time?",
+					category = "prison",
+					isPrisonEvent = true,
+					allowInPrison = true,
+					source = "prison_generic",
+					choices = {
+						{
+							text = "💪 Work out in the yard",
+							effects = { Health = 5, Happiness = 2 },
+							feedText = "You stay in shape with daily exercise.",
+						},
+						{
+							text = "📚 Study in the library",
+							effects = { Smarts = 5, Happiness = 2 },
+							feedText = "You use your time to learn and grow.",
+						},
+						{
+							text = "🛏️ Keep a low profile",
+							effects = { Happiness = -2 },
+							feedText = "You keep your head down and do your time.",
+						},
 					},
-					{
-						text = "📚 Study in the library",
-						effects = { Smarts = 5, Happiness = 2 },
-						feedText = "You use your time to learn and grow.",
-					},
-					{
-						text = "🛏️ Keep a low profile",
-						effects = { Happiness = -2 },
-						feedText = "You keep your head down and do your time.",
-					},
-				},
-			}
-			table.insert(queue, genericPrisonEvent)
-			debugPrint("Generated generic prison event for:", player.Name)
-		end
+				}
+				table.insert(queue, genericPrisonEvent)
+				debugPrint("Generated generic prison event for:", player.Name)
+			end
 		end -- Close canShowMoreThisYear else block
 	end
-	
+
 	-- Get just ONE event from the year queue (BitLife style) if no priority event
 	local yearlyEvents = {}
 	if #queue == 0 then
@@ -18513,7 +18513,7 @@ end
 
 function LifeBackend:resetLife(player)
 	debugPrint("Resetting life for", player.Name)
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Preserve PastLives before resetting!
 	-- PastLives should persist across all lives for the Progress screen
@@ -18523,7 +18523,7 @@ function LifeBackend:resetLife(player)
 	if oldState and oldState.PastLives then
 		preservedPastLives = oldState.PastLives
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #AWARDS-PERSIST: Preserve UnlockedAwards before resetting!
 	-- User complaint: "ENSURE AWARDS DONT KEEP RESETTING EVERY TIME I DIE AND START NEW LIFE"
@@ -18533,7 +18533,7 @@ function LifeBackend:resetLife(player)
 	if oldState and oldState.UnlockedAwards then
 		preservedUnlockedAwards = oldState.UnlockedAwards
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #7-20: COMPREHENSIVE STATE RESET ON NEW LIFE
 	-- Previously, many state fields persisted across lives causing bugs like:
@@ -18541,18 +18541,18 @@ function LifeBackend:resetLife(player)
 	-- - Old career info persisting
 	-- - Old flags affecting new life
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- Clear any pending events from previous life
 	self.pendingEvents[player.UserId] = nil
-	
+
 	-- Clear any pending minigame events
 	if self.pendingMinigameEvents then
 		self.pendingMinigameEvents[player.UserId] = nil
 	end
-	
+
 	-- Create a completely fresh state (includes family, gamepass bonuses, etc.)
 	local newState = self:createInitialState(player)
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #8: Ensure ALL job/career data is reset
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -18571,7 +18571,7 @@ function LifeBackend:resetLife(player)
 		track = nil,
 		education = nil,
 	}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #9: Clear ALL employment-related flags
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -18586,7 +18586,7 @@ function LifeBackend:resetLife(player)
 	newState.Flags.pension_amount = nil
 	newState.Flags.happily_retired = nil
 	newState.Flags.retirement_eligible = nil
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #10: Clear ALL prison/jail flags
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -18598,14 +18598,14 @@ function LifeBackend:resetLife(player)
 	newState.Flags.criminal_record = nil
 	newState.Flags.ex_convict = nil
 	newState.Flags.on_parole = nil
-	
+
 	-- CRITICAL BUG FIX #4: Clear prison event tracking fields on new life!
 	-- Without this, _prisonEventHistory, _prisonEventsThisYear persist into new life
 	-- causing incorrect cooldowns or event limits for a fresh character
 	newState._prisonEventHistory = nil
 	newState._prisonEventsThisYear = nil
 	newState._lastPrisonEventAge = nil
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #10B: Clear ALL LEGAL STATE on rebirth!
 	-- BUG: Court day triggers while dead/reborn causes "ghost trial" in new life
@@ -18620,7 +18620,7 @@ function LifeBackend:resetLife(player)
 	newState.Flags.bail_refunded = nil
 	newState.Flags.bail_forfeited = nil
 	newState.Flags.good_behavior_since_bail = nil
-	
+
 	-- PAROLE FLAGS (prevents ghost parole violations)
 	newState.Flags.parole_years_remaining = nil
 	newState.Flags.parole_violation_count = nil
@@ -18628,7 +18628,7 @@ function LifeBackend:resetLife(player)
 	newState.Flags.parole_violated = nil
 	newState.Flags.parole_start_age = nil
 	newState.Flags.must_report_to_parole_officer = nil
-	
+
 	-- PRISON BEHAVIOR FLAGS (prevents stale data)
 	newState.Flags.original_sentence = nil
 	newState.Flags.good_behavior_count = nil
@@ -18637,7 +18637,7 @@ function LifeBackend:resetLife(player)
 	newState.Flags.last_good_behavior_age = nil
 	newState.Flags.last_appeal_age = nil
 	newState.Flags.last_prison_escape_age = nil
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #11: Reset education to fresh start
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -18662,7 +18662,7 @@ function LifeBackend:resetLife(player)
 	newState.Flags.graduated_high_school = nil
 	newState.Flags.has_degree = nil
 	newState.Flags.has_student_loans = nil
-	
+
 	-- CRITICAL BUG FIX #6: Clear education suspension flags on new life!
 	-- Without this, education_suspended_by_jail persists into a fresh baby life
 	newState.Flags.education_suspended_by_jail = nil
@@ -18672,22 +18672,22 @@ function LifeBackend:resetLife(player)
 	newState.Flags.can_resume_education = nil
 	newState.Flags.continuing_education_after_jail = nil
 	newState.Flags.dropped_out_after_jail = nil
-	
+
 	-- CRITICAL BUG FIX #7: Clear DegreesEarned on new life!
 	-- Without this, a new baby would have degrees from a past life
 	newState.DegreesEarned = {}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Clear data restoration flags for fresh life!
 	-- This prevents "restored from save - skipping intro" spam
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	newState.Flags.data_restored = nil
 	newState.Flags.intro_complete = nil
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #12: Reset premium feature states (but preserve gamepass ownership!)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- Reset MobState (mafia) - but check if in createInitialState it might set up royal birth
 	newState.MobState = {
 		inMob = false,
@@ -18715,7 +18715,7 @@ function LifeBackend:resetLife(player)
 	newState.Flags.in_mob = nil
 	newState.Flags.mafia_member = nil
 	newState.Flags.criminal_lifestyle = nil
-	
+
 	-- Reset FameState
 	newState.FameState = {
 		isFamous = false,
@@ -18762,7 +18762,7 @@ function LifeBackend:resetLife(player)
 	newState.Flags.famous = nil
 	newState.Flags.celebrity = nil
 	newState.Flags.fame_career = nil
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #13: Clear death state
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -18771,7 +18771,7 @@ function LifeBackend:resetLife(player)
 	newState.DeathReason = nil
 	newState.DeathAge = nil
 	newState.DeathYear = nil
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #14: Clear event history (prevents duplicate event issues)
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -18782,14 +18782,14 @@ function LifeBackend:resetLife(player)
 		recentCategories = {},
 		recentEvents = {},
 	}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #15: Clear YearLog (prevents old feed text showing)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	newState.YearLog = {}
 	newState.PendingFeed = nil
 	newState.lastFeed = nil
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #16: Reset assets (new life starts with nothing)
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -18801,12 +18801,12 @@ function LifeBackend:resetLife(player)
 		Crypto = {},
 		Businesses = {},
 	}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #17: Clear job application history
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	newState.JobApplications = {}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #18: Clear homeless and bum-life flags
 	-- These MUST be cleared or new life starts homeless!
@@ -18820,7 +18820,7 @@ function LifeBackend:resetLife(player)
 	newState.Flags.desperate_job_hunt = nil
 	newState.Flags.recovering = nil
 	newState.Flags.in_recovery_program = nil
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #19: Clear ALL story path flags
 	-- Story paths should NOT persist across lives!
@@ -18841,7 +18841,7 @@ function LifeBackend:resetLife(player)
 	newState.Flags.interested_in_crime = nil
 	newState.Flags.interested_in_politics = nil
 	newState.Flags.interested_in_royalty = nil
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #20: Clear crime-related flags
 	-- Criminal history should NOT persist across lives!
@@ -18865,7 +18865,7 @@ function LifeBackend:resetLife(player)
 	newState.Flags.crime_reputation = nil
 	newState.Flags.is_underboss = nil
 	newState.Flags.is_crime_boss = nil
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #21: Clear royalty-related flags (preserve gamepass ownership)
 	-- Royalty STATUS should not persist, but gamepass ownership does
@@ -18885,7 +18885,7 @@ function LifeBackend:resetLife(player)
 			heirs = {},
 		}
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Restore PastLives after reset
 	-- This preserves the player's history across all lives for the Progress screen
@@ -18895,7 +18895,7 @@ function LifeBackend:resetLife(player)
 	else
 		newState.PastLives = {}
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #AWARDS-PERSIST: Restore UnlockedAwards after reset
 	-- User complaint: "ENSURE AWARDS DONT KEEP RESETTING EVERY TIME I DIE AND START NEW LIFE"
@@ -18906,7 +18906,7 @@ function LifeBackend:resetLife(player)
 	else
 		newState.UnlockedAwards = {}
 	end
-	
+
 	-- Store the new state
 	self.playerStates[player] = newState
 
@@ -18931,22 +18931,22 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	if not state then
 		return { success = false, message = "No life data found." }
 	end
-	
+
 	-- Must be dead to continue as kid
 	if not state.Flags or not state.Flags.dead then
 		return { success = false, message = "You can only continue as your kid after dying." }
 	end
-	
+
 	-- Cannot chain infinitely - check if already used this feature
 	if state.Flags.already_continued_as_kid then
 		return { success = false, message = "You can only continue as your child once per life." }
 	end
-	
+
 	-- Find the child to continue as
 	if not childData or not childData.id then
 		return { success = false, message = "No child data provided." }
 	end
-	
+
 	local child = nil
 	if state.Relationships then
 		child = state.Relationships[childData.id]
@@ -18960,33 +18960,33 @@ function LifeBackend:handleContinueAsKid(player, childData)
 			end
 		end
 	end
-	
+
 	if not child then
 		return { success = false, message = "Could not find that child." }
 	end
-	
+
 	-- Verify child is eligible (18+, alive)
 	if child.age and child.age < 18 then
 		return { success = false, message = "Your child must be 18 or older to continue as them." }
 	end
-	
+
 	if child.deceased or child.alive == false then
 		return { success = false, message = "You cannot continue as a deceased child." }
 	end
-	
+
 	debugPrint("Player", player.Name, "continuing as their child:", child.name or "Child")
-	
+
 	-- Calculate inheritance (70% after taxes/fees)
 	local parentMoney = state.Money or 0
 	local inheritance = math.floor(parentMoney * 0.7)
-	
+
 	-- Store parent name for reference
 	local parentName = state.Name or "Parent"
 	local parentAge = state.Age or 0
-	
+
 	-- Create the new state as the child
 	local newState = self:createInitialState(player)
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Calculate child's actual age properly
 	-- The child's age should be their stored age, not reset to something weird
@@ -18995,13 +18995,13 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	if childAge < 18 then
 		childAge = 18 -- Minimum age to continue as child
 	end
-	
+
 	-- Set up child's identity
 	newState.Name = child.name or child.Name or "Child of " .. parentName
 	newState.Gender = child.gender or "male"
 	newState.Age = childAge
 	newState.Year = (state.Year or 2025) -- Same year
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #FAMILY-DUP: FIX FAMILY MEMBER DUPLICATION BUG!
 	-- User complaint: "WHEN FAMILYS LIKE FATHER OR MOTHER ANOTHER ONE SPAWNS IN SOMEHOW"
@@ -19012,16 +19012,16 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	-- 1. Deceased parent = the player who just died
 	-- 2. Living parent = the player's partner (if they had one)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- Clear the randomly generated parents from createInitialState
 	newState.Relationships = newState.Relationships or {}
 	newState.Relationships["mother"] = nil
 	newState.Relationships["father"] = nil
-	
+
 	-- Determine which parent the deceased player was (based on their gender)
 	local deceasedIsMotherOrFather = (state.Gender == "Female") and "mother" or "father"
 	local otherParentRole = (state.Gender == "Female") and "father" or "mother"
-	
+
 	-- Create the deceased parent (the player who just died)
 	newState.Relationships[deceasedIsMotherOrFather] = {
 		id = deceasedIsMotherOrFather,
@@ -19037,7 +19037,7 @@ function LifeBackend:handleContinueAsKid(player, childData)
 		isFamily = true,
 		wasPlayer = true, -- Mark that this was the previous player character
 	}
-	
+
 	-- Set up the other parent (player's spouse/partner if they had one)
 	local partnerData = state.Relationships and (state.Relationships.partner or state.Relationships.spouse)
 	if partnerData and type(partnerData) == "table" then
@@ -19061,7 +19061,7 @@ function LifeBackend:handleContinueAsKid(player, childData)
 			{"Sarah", "Jessica", "Emily", "Ashley", "Rachel", "Amanda", "Michelle", "Jennifer"} or
 			{"Michael", "David", "James", "Robert", "William", "Thomas", "Daniel", "Matthew"}
 		local genericName = nameList[RANDOM:NextInteger(1, #nameList)]
-		
+
 		newState.Relationships[otherParentRole] = {
 			id = otherParentRole,
 			name = genericName,
@@ -19074,13 +19074,13 @@ function LifeBackend:handleContinueAsKid(player, childData)
 			isFamily = true,
 		}
 	end
-	
+
 	-- Adjust grandparent ages based on child's starting age
 	for relId, rel in pairs(newState.Relationships) do
 		if type(rel) == "table" and rel.age and relId:find("grand") then
 			-- Age up grandparents by child's age
 			rel.age = rel.age + childAge
-			
+
 			-- Check if grandparents should be dead at this age
 			if rel.age >= 85 then
 				rel.alive = false
@@ -19088,7 +19088,7 @@ function LifeBackend:handleContinueAsKid(player, childData)
 			end
 		end
 	end
-	
+
 	-- Also adjust sibling ages
 	for relId, rel in pairs(newState.Relationships) do
 		if type(rel) == "table" and (relId:find("brother") or relId:find("sister")) then
@@ -19099,7 +19099,7 @@ function LifeBackend:handleContinueAsKid(player, childData)
 			end
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Update housing state based on age
 	-- If child is 18+, they shouldn't be "living with parents"
@@ -19112,10 +19112,10 @@ function LifeBackend:handleContinueAsKid(player, childData)
 		newState.Flags.living_with_parents = nil
 		newState.Flags.moved_out = true
 	end
-	
+
 	-- Inherit money
 	newState.Money = inheritance
-	
+
 	-- Inherit assets
 	newState.Assets = newState.Assets or {}
 	if state.Assets then
@@ -19142,7 +19142,7 @@ function LifeBackend:handleContinueAsKid(player, childData)
 			newState.Flags.homeowner = true
 			newState.Flags.has_property = true
 		end
-		
+
 		-- Inherit vehicles
 		if state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
 			newState.Assets.Vehicles = {}
@@ -19161,13 +19161,13 @@ function LifeBackend:handleContinueAsKid(player, childData)
 			newState.Flags.has_car = true
 		end
 	end
-	
+
 	-- Mark that this life used the continue feature (can't use again)
 	newState.Flags = newState.Flags or {}
 	newState.Flags.already_continued_as_kid = true
 	newState.Flags.inherited_from_parent = true
 	newState.Flags.parent_name = parentName
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Better starting stats based on child's situation
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -19177,19 +19177,19 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	newState.Stats.Health = clamp(100 - math.floor(childAge / 3), 60, 100)
 	newState.Stats.Smarts = newState.Stats.Smarts or 50
 	newState.Stats.Looks = newState.Stats.Looks or 50
-	
+
 	-- Also set shorthand access
 	newState.Happiness = newState.Stats.Happiness
 	newState.Health = newState.Stats.Health
 	newState.Smarts = newState.Stats.Smarts
 	newState.Looks = newState.Stats.Looks
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #CHILD-1: Clear ALL old life state when continuing as child
 	-- User complaint: "Continue as child is buggy - weird spawning and age issues"
 	-- Make sure no data from parent life carries over incorrectly
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- Clear education state - child needs their own education journey
 	newState.EducationData = {
 		Level = childAge >= 18 and "high_school" or nil,
@@ -19198,7 +19198,7 @@ function LifeBackend:handleContinueAsKid(player, childData)
 		GPA = nil,
 		Debt = 0,
 	}
-	
+
 	-- Set appropriate education flags based on age
 	if childAge >= 22 then
 		newState.Flags.has_diploma = true
@@ -19210,14 +19210,14 @@ function LifeBackend:handleContinueAsKid(player, childData)
 		-- Shouldn't happen since we require age 18+, but safety check
 		newState.Flags.in_school = true
 	end
-	
+
 	-- Clear job/career state - child starts fresh
 	newState.CurrentJob = nil
 	newState.Career = {}
 	newState.CareerInfo = nil
 	newState.Flags.employed = nil
 	newState.Flags.has_job = nil
-	
+
 	-- Clear any premium path states from parent
 	newState.Flags.is_royalty = nil
 	newState.Flags.royal_birth = nil
@@ -19227,7 +19227,7 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	newState.RoyalState = nil
 	newState.MobState = nil
 	newState.FameState = nil
-	
+
 	-- Clear relationship states - child has fresh relationship slate
 	newState.Flags.married = nil
 	newState.Flags.engaged = nil
@@ -19235,14 +19235,14 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	newState.Flags.dating = nil
 	newState.Flags.widowed = nil
 	newState.Relationships.partner = nil
-	
+
 	-- Clear prison state
 	newState.InJail = false
 	newState.JailYearsLeft = 0
 	newState.Flags.in_prison = nil
 	newState.Flags.incarcerated = nil
 	newState.Flags.criminal_record = nil -- Give child a clean slate
-	
+
 	-- Clear event history so child gets fresh events
 	newState.EventHistory = {
 		occurrences = {},
@@ -19252,17 +19252,17 @@ function LifeBackend:handleContinueAsKid(player, childData)
 		recentEvents = {},
 		lastCategoryOccurrence = {},
 	}
-	
+
 	-- Create parent as a memory
 	newState.Flags.parent_deceased = true
 	newState.Flags.grieving = true
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #INHERIT-1: Add more variety and depth to inheritance experience
 	-- User requested: "ENSURE CONTINUE AS KID WORKS BETTER AND ISN'T BORING"
 	-- Add special starting flags that create unique events for inherited characters
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- Track the size of inheritance (affects story)
 	if inheritance >= 500000 then
 		newState.Flags.large_inheritance = true
@@ -19276,7 +19276,7 @@ function LifeBackend:handleContinueAsKid(player, childData)
 		newState.Flags.minimal_inheritance = true
 		newState.Flags.starting_from_scratch = true
 	end
-	
+
 	-- Track relationship with parent (affects grief events)
 	local childRelationship = child.relationship or 50
 	if childRelationship >= 80 then
@@ -19291,23 +19291,23 @@ function LifeBackend:handleContinueAsKid(player, childData)
 		newState.Flags.estranged_from_parent = true
 		newState.Flags.guilt_feelings = true
 	end
-	
+
 	-- If parent was famous/notorious, child inherits that legacy
 	if state.Flags and (state.Flags.famous or state.Flags.celebrity or state.Flags.is_famous) then
 		newState.Flags.famous_parent = true
 		newState.Flags.celebrity_child = true
 	end
-	
+
 	if state.Flags and (state.Flags.criminal or state.Flags.has_criminal_record or state.Flags.notorious) then
 		newState.Flags.criminal_parent = true
 		newState.Flags.parents_shadow = true
 	end
-	
+
 	if state.Flags and (state.Flags.philanthropist or state.Flags.charitable or state.Flags.community_pillar) then
 		newState.Flags.respected_parent = true
 		newState.Flags.good_family_name = true
 	end
-	
+
 	-- Career legacy potential
 	if state.CurrentJob and state.CurrentJob.id then
 		local parentJob = state.CurrentJob.id:lower()
@@ -19323,23 +19323,23 @@ function LifeBackend:handleContinueAsKid(player, childData)
 			newState.Flags.education_family = true
 		end
 	end
-	
+
 	-- Store the new state
 	self.playerStates[player] = newState
-	
+
 	-- Clear pending events
 	self.pendingEvents[player.UserId] = nil
-	
+
 	-- Build a nice starting message
 	local genderText = newState.Gender == "female" and "daughter" or "son"
 	local message = string.format("You are now %s, age %d, %s of %s. You inherited $%s from your parent's estate.",
 		newState.Name, newState.Age, genderText, parentName, formatMoney(inheritance))
-	
+
 	debugPrint("Continue as kid complete:", message)
-	
+
 	-- Save and push state
 	self:pushState(player, message)
-	
+
 	return { 
 		success = true, 
 		message = message,
@@ -19359,7 +19359,7 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 	if newAwards and #newAwards > 0 then
 		debugPrint("Awards unlocked for", player.Name, ":", table.concat(newAwards, ", "))
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Show relationship decay events as proper card popups!
 	-- User reported: "Robert is furious!" was showing as feed text, not card popup
@@ -19383,7 +19383,7 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 		-- Clear remaining popups for this year (to avoid spam)
 		state.QueuedRelationshipPopups = nil
 	end
-	
+
 	local deathInfo
 	-- CRITICAL FIX: Check Flags.dead FIRST (set by checkNaturalDeath)
 	-- This ensures natural deaths from old age are properly handled
@@ -19403,26 +19403,26 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 			state.Flags.dead = true
 		end
 		state.CauseOfDeath = deathInfo.cause
-		
+
 		-- Build AAA-quality death summary
 		local deathMeta = buildDeathMeta(state, deathInfo)
-		
+
 		-- Use the full obituary for the death popup
 		feedText = deathMeta.obituary or string.format("You passed away from %s.", deathInfo.cause or "unknown causes")
-		
+
 		debugPrint(string.format("Player died: %s (Age %d) cause=%s", state.Name or player.Name, state.Age or -1, deathInfo.cause or "unknown"))
-		
+
 		-- ════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #59: Integrate TimeMachine into death handling
 		-- Allows players with Time Machine gamepass to travel back in time
 		-- ════════════════════════════════════════════════════════════════════════════
 		local timeMachineData = nil
 		local hasTimeMachineGamepass = self:checkGamepassOwnership(player, "TIME_MACHINE")
-		
+
 		if TimeMachine and hasTimeMachineGamepass then
 			timeMachineData = TimeMachine.getDeathScreenData(player, state, hasTimeMachineGamepass)
 		end
-		
+
 		-- CRITICAL FIX #913: Prompt Time Machine purchase for non-owners on death!
 		-- This is THE HIGHEST CONVERSION moment - player just died and wants to save their character!
 		-- CRITICAL FIX: Show helpful popup FIRST explaining what Time Machine does!
@@ -19440,7 +19440,7 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 				end
 			end)
 		end
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FEATURE: "Continue as Your Kid" on death!
 		-- User requested: "I WANT A CONTINUE AS YOUR KID BUTTON WHEN YOU DIE"
@@ -19450,7 +19450,7 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 		local continueAsKidData = nil
 		local canContinueAsKid = false
 		local eligibleChild = nil
-		
+
 		-- Check if player has any living adult children (18+)
 		if state.Relationships and not state.Flags.already_continued_as_kid then
 			for relId, rel in pairs(state.Relationships) do
@@ -19459,7 +19459,7 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 						or relId:find("child") or relId:find("son") or relId:find("daughter")
 					local isAlive = rel.alive ~= false and not rel.deceased
 					local isAdult = (rel.age or 0) >= 18
-					
+
 					if isChild and isAlive and isAdult then
 						eligibleChild = {
 							id = relId,
@@ -19474,12 +19474,12 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 				end
 			end
 		end
-		
+
 		if canContinueAsKid and eligibleChild then
 			-- Calculate inheritance
 			local inheritance = math.floor((state.Money or 0) * 0.7) -- 70% after taxes/fees
 			local inheritedAssets = {}
-			
+
 			-- Copy real estate
 			if state.Assets and state.Assets.Properties then
 				for _, prop in ipairs(state.Assets.Properties) do
@@ -19491,7 +19491,7 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 					})
 				end
 			end
-			
+
 			-- Copy vehicles
 			if state.Assets and state.Assets.Vehicles then
 				for _, vehicle in ipairs(state.Assets.Vehicles) do
@@ -19503,7 +19503,7 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 					})
 				end
 			end
-			
+
 			continueAsKidData = {
 				canContinue = true,
 				child = eligibleChild,
@@ -19513,7 +19513,7 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 				parentNetWorth = state.Money or 0,
 			}
 		end
-		
+
 		resultData = {
 			showPopup = true,
 			emoji = "☠️",
@@ -19547,7 +19547,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		end
 		self.pendingEvents[player.UserId] = nil
 	end
-	
+
 	local pending = self.pendingEvents[player.UserId]
 	if not pending then
 		clearAwaitingOnError()
@@ -19583,14 +19583,14 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		end
 	end
 	choices = choices or {}
-	
+
 	local choice = choices[choiceIndex]
 	if not choice then
 		warn("[LifeBackend] Invalid choice index", choiceIndex, "- clearing to prevent softlock")
 		clearAwaitingOnError()
 		return
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Check if this choice was already marked unavailable
 	-- Prevents player from clicking the same unaffordable choice repeatedly
@@ -19598,7 +19598,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 	if eventDef._unavailableChoices and eventDef._unavailableChoices[choiceIndex] then
 		local reason = eventDef._unavailableChoices[choiceIndex]
 		warn("[LifeBackend] Player tried to select unavailable choice", choiceIndex, ":", reason)
-		
+
 		-- Re-show the event so they can pick something else
 		self:pushState(player, nil, {
 			showPopup = true,
@@ -19607,7 +19607,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			body = reason .. "\n\nPlease pick a different option.",
 			wasSuccess = false,
 		})
-		
+
 		-- Re-present the event after brief delay
 		task.delay(0.1, function()
 			if self.pendingEvents[player.UserId] then
@@ -19644,7 +19644,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 	if choice.triggerMinigame then
 		-- Initialize pending minigame storage
 		self.pendingMinigameEvents = self.pendingMinigameEvents or {}
-		
+
 		-- Store the event context for when minigame completes
 		self.pendingMinigameEvents[player.UserId] = {
 			eventDef = eventDef,
@@ -19652,18 +19652,18 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			choiceIndex = choiceIndex,
 			feedText = feedText,
 		}
-		
+
 		-- Tell client to start the minigame
 		local minigamePayload = {
 			type = choice.triggerMinigame,
 			options = choice.minigameOptions or {},
 			eventId = eventDef.id,
 		}
-		
+
 		-- Clear the pending event queue but keep awaiting decision
 		self.pendingEvents[player.UserId] = nil
 		-- state.awaitingDecision stays true until minigame completes
-		
+
 		-- Fire the minigame start event to client
 		if self.remotes.MinigameStart then
 			self.remotes.MinigameStart:FireClient(player, minigamePayload)
@@ -19672,7 +19672,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			local minigameRemote = self:createRemote("MinigameStart", "RemoteEvent")
 			minigameRemote:FireClient(player, minigamePayload)
 		end
-		
+
 		-- CRITICAL FIX: Handle nil values safely
 		local safePlayerName = tostring((player and player.Name) or "Unknown")
 		local safeMinigame = tostring(choice.triggerMinigame or "unknown")
@@ -19702,14 +19702,14 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			local errorMessage = result.failReason or "You can't select this option right now."
 			warn("[LifeBackend] Choice", choiceIndex, "failed eligibility:", errorMessage, "- will re-show event")
-			
+
 			-- DON'T clear awaitingDecision or pendingEvents - event stays active!
 			-- The pendingEvent is still there, player just needs to pick again
-			
+
 			-- Mark this choice as unavailable so UI can gray it out
 			eventDef._unavailableChoices = eventDef._unavailableChoices or {}
 			eventDef._unavailableChoices[choiceIndex] = errorMessage
-			
+
 			-- Send special response that will show error then re-present the event
 			self:pushState(player, nil, {
 				showPopup = true,
@@ -19721,7 +19721,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 				reshowEvent = true,
 				reshowEventId = eventId,
 			})
-			
+
 			-- Schedule re-presenting the event after a brief delay for popup
 			-- This gives time for the error popup to show first
 			task.delay(0.1, function()
@@ -19777,28 +19777,28 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			effectsSummary = effectsSummary or {}
 			effectsSummary.Money = (effectsSummary.Money or 0) + reward
 		end
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Handle setFlags and clearFlags in the else branch too!
 		-- Without this, dynamically created events (like prison escape) won't have
 		-- their flags processed, causing players to stay stuck in prison, etc.
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		state.Flags = state.Flags or {}
-		
+
 		-- Apply setFlags
 		if choice.setFlags then
 			for flagName, flagValue in pairs(choice.setFlags) do
 				state.Flags[flagName] = flagValue
 			end
 		end
-		
+
 		-- Apply clearFlags (remove flags)
 		if choice.clearFlags then
 			for flagName, _ in pairs(choice.clearFlags) do
 				state.Flags[flagName] = nil
 			end
 		end
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Call eventDef.onComplete for dynamically created events
 		-- This ensures custom logic (like freeing from prison) actually runs
@@ -19811,7 +19811,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 				warn("[LifeBackend] onComplete handler error:", err)
 			end
 		end
-		
+
 		-- Also support choice-level onResolve in else branch
 		if choice.onResolve and type(choice.onResolve) == "function" then
 			local success, err = pcall(function()
@@ -19822,7 +19822,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			end
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Log this event to the year log for accurate year summaries
 	-- This ensures the year summary says what ACTUALLY happened, not random text
@@ -19853,7 +19853,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 
 	if justGotIncarcerated then
 		-- Player was caught during this event!
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #256: Preserve mob membership when event causes jail
 		-- ═══════════════════════════════════════════════════════════════════════
@@ -19863,7 +19863,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			state.Flags.incarcerated = true
 			debugPrint("Preserved mob membership for event-triggered jail:", player.Name)
 		end
-		
+
 		-- Try to get the jail message from PendingFeed set by onResolve
 		if state.PendingFeed and type(state.PendingFeed) == "string" and state.PendingFeed ~= "" then
 			-- Check if the feed text is jail-related (contains relevant keywords)
@@ -19887,7 +19887,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		feedText = jailPopupBody -- Also update the feed text for the feed display
 
 		debugPrint(string.format("Player %s was incarcerated by event! Jail years: %.1f", player.Name, state.JailYearsLeft or 0))
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- STRATEGIC GAMEPASS PROMPT: When player gets arrested, offer Time Machine!
 		-- This is the PERFECT conversion moment - they want to undo the arrest
@@ -19916,7 +19916,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 	if popupBody == nil or popupBody == "" then
 		popupBody = "Something happened..."
 	end
-	
+
 	-- CRITICAL FIX: Replace any remaining template variables in popup body
 	-- User bug: "it says {{AGE}}! and not correctly working"
 	if type(popupBody) == "string" then
@@ -19947,7 +19947,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			popupBody = popupBody:gsub("{{SALARY}}", "0")
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Check for gamepass purchase prompt flags set by events
 	-- User complaint: "DOESNT LET U PURCHASE THE MAFIA GAMEPASS"
@@ -19986,14 +19986,14 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			end
 		end
 	end
-	
+
 	-- CRITICAL FIX #DYNAMIC-6: Safely resolve eventDef.title (can be function)
 	local resolvedTitle = eventDef.title
 	if type(resolvedTitle) == "function" then
 		local success, result = pcall(resolvedTitle, state)
 		resolvedTitle = (success and type(result) == "string") and result or "Life Event"
 	end
-	
+
 	resultData = {
 		showPopup = true,
 		emoji = jailPopupEmoji or eventDef.emoji,
@@ -20053,7 +20053,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local currentTime = tick()
 	local playerId = player.UserId
-	
+
 	-- Initialize global rate limit tracking per player
 	self._activityRateLimits = self._activityRateLimits or {}
 	self._activityRateLimits[playerId] = self._activityRateLimits[playerId] or {
@@ -20064,20 +20064,20 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		activityCountsThisYear = {}, -- Per-activity counts this year
 	}
 	local playerLimits = self._activityRateLimits[playerId]
-	
+
 	-- CRITICAL FIX #1: Global rate limit - minimum 0.5 seconds between ANY activity
 	local MIN_ACTIVITY_INTERVAL = 0.5 -- seconds
 	local timeSinceLastActivity = currentTime - playerLimits.lastActivityTime
 	if timeSinceLastActivity < MIN_ACTIVITY_INTERVAL then
 		return { success = false, message = "Slow down! You're clicking too fast." }
 	end
-	
+
 	-- CRITICAL FIX #2: Same activity rate limit - minimum 2 seconds between SAME activity
 	local MIN_SAME_ACTIVITY_INTERVAL = 2.0 -- seconds
 	if playerLimits.lastActivityId == activityId and timeSinceLastActivity < MIN_SAME_ACTIVITY_INTERVAL then
 		return { success = false, message = "Wait a moment before doing that again." }
 	end
-	
+
 	-- CRITICAL FIX #3: Reset per-year counters on new year
 	local currentAge = state.Age or 0
 	if playerLimits.lastYearTracked ~= currentAge then
@@ -20085,7 +20085,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		playerLimits.activityCountsThisYear = {}
 		playerLimits.lastYearTracked = currentAge
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #4: MISCHIEF SPAM PREVENTION
 	-- Mischief activities have special limits to prevent abuse
@@ -20103,11 +20103,11 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		vandalize = true, bully = true, steal_parents_car = true, break_curfew = true,
 		prank_call = true, pull_fire_alarm = true, food_fight = true, hack_school_wifi = true,
 	}
-	
+
 	local isMischiefActivity = MISCHIEF_ACTIVITIES[activityId]
 	local MAX_MISCHIEF_PER_YEAR = 5
 	local MAX_SAME_MISCHIEF_PER_YEAR = 2
-	
+
 	if isMischiefActivity then
 		-- Count total mischief this year
 		local mischiefThisYear = 0
@@ -20116,14 +20116,14 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				mischiefThisYear = mischiefThisYear + count
 			end
 		end
-		
+
 		if mischiefThisYear >= MAX_MISCHIEF_PER_YEAR then
 			return { 
 				success = false, 
 				message = "You've caused enough trouble this year! Wait until next year to misbehave again." 
 			}
 		end
-		
+
 		-- Check same mischief limit
 		local sameActivityCount = playerLimits.activityCountsThisYear[activityId] or 0
 		if sameActivityCount >= MAX_SAME_MISCHIEF_PER_YEAR then
@@ -20133,7 +20133,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			}
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #5: GENERAL ACTIVITY LIMITS PER YEAR
 	-- Prevents grinding same activities repeatedly (except some basics like gym, reading)
@@ -20151,7 +20151,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		high_school = true, college = true, graduate_school = true, medical_school = true,
 		law_school = true, business_school = true, get_ged = true,
 	}
-	
+
 	local MAX_SAME_ACTIVITY_PER_YEAR = 3
 	if not UNLIMITED_ACTIVITIES[activityId] and not isMischiefActivity then
 		local activityCount = playerLimits.activityCountsThisYear[activityId] or 0
@@ -20162,23 +20162,23 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			}
 		end
 	end
-	
+
 	-- Update rate limiting state (will be finalized after successful activity)
 	playerLimits.lastActivityTime = currentTime
 	playerLimits.lastActivityId = activityId
-	
+
 	local isEducationActivity = activity.educationProgram ~= nil
 
 	-- CRITICAL FIX: Check age requirement for activities (like driver's license)
 	if activity.requiresAge and (state.Age or 0) < activity.requiresAge then
 		return { success = false, message = string.format("You must be at least %d years old.", activity.requiresAge) }
 	end
-	
+
 	-- CRITICAL FIX: Check maximum age for activities (like returning to high school)
 	if activity.maxAge and (state.Age or 0) > activity.maxAge then
 		return { success = false, message = string.format("You're too old for this! (Max age: %d)", activity.maxAge) }
 	end
-	
+
 	-- CRITICAL FIX: Check if blocked by existing flag (e.g., can't get license if already have one)
 	state.Flags = state.Flags or {}
 	if activity.blockedByFlag and state.Flags[activity.blockedByFlag] then
@@ -20188,7 +20188,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	if activity.blockedByFlag2 and state.Flags[activity.blockedByFlag2] then
 		return { success = false, message = "You've already done this!" }
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Check blockedByFlags ARRAY for degree activities!
 	-- User bug: "I can repeatedly get a degree over and over"
@@ -20201,7 +20201,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			end
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: ROMANCE ACTIVITY REQUIREMENTS
 	-- Check if the activity requires having a partner or being single
@@ -20209,19 +20209,19 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	local hasPartner = state.Flags.has_partner or state.Flags.dating or state.Flags.married or
 		(state.Relationships and state.Relationships.partner ~= nil) or
 		(state.Relationships and state.Relationships.spouse ~= nil)
-	
+
 	if activity.requiresPartner and not hasPartner then
 		return { success = false, message = "You need to be in a relationship first! Try looking for love." }
 	end
-	
+
 	if activity.requiresSingle and hasPartner then
 		return { success = false, message = "You're already in a relationship!" }
 	end
-	
+
 	-- CRITICAL FIX: Check if activity requires a specific flag (like dropout for GED)
 	if activity.requiresFlag then
 		local hasRequiredFlag = state.Flags[activity.requiresFlag]
-		
+
 		-- CRITICAL FIX #ROYAL-1: Handle royalty flag aliases
 		-- Players can be royal via is_royalty, royal_birth, or RoyalState.isRoyal
 		-- Activities that require "is_royalty" or "is_monarch" should accept all valid royal states
@@ -20246,7 +20246,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 					or (state.Relationships and state.Relationships.partner and state.Relationships.partner.isRoyalty)
 			end
 		end
-		
+
 		if not hasRequiredFlag then
 			-- Provide helpful messages based on which flag is missing
 			local helpfulMessage = "You don't meet the requirements for this."
@@ -20268,12 +20268,12 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			return { success = false, message = helpfulMessage }
 		end
 	end
-	
+
 	-- CRITICAL FIX: Support requiresFlag2 for activities needing multiple requirements
 	-- Example: Royal wedding requires both is_royalty AND engaged
 	if activity.requiresFlag2 then
 		local hasRequiredFlag2 = state.Flags[activity.requiresFlag2]
-		
+
 		-- Handle special flag aliases for requiresFlag2
 		if not hasRequiredFlag2 then
 			if activity.requiresFlag2 == "engaged" then
@@ -20282,7 +20282,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				hasRequiredFlag2 = state.Flags.royal_birth or state.Flags.is_royal or (state.RoyalState and state.RoyalState.isRoyal)
 			end
 		end
-		
+
 		if not hasRequiredFlag2 then
 			local helpfulMessage = "You don't meet all the requirements for this."
 			if activity.requiresFlag2 == "engaged" then
@@ -20291,13 +20291,13 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			return { success = false, message = helpfulMessage }
 		end
 	end
-	
+
 	-- CRITICAL FIX: Check if this is a one-time activity that was already completed
 	state.CompletedActivities = state.CompletedActivities or {}
 	if activity.oneTime and not activity.skipCompletionTracking and state.CompletedActivities[activityId] then
 		return { success = false, message = "You can only do this once!" }
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Check activity cooldown to prevent spam/exploitation
 	-- User bug: "I CAN SPAM PROPOSE??" / "SPAM CLICKING GIVES FULL HEALTH"
@@ -20331,18 +20331,18 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	if activity.isLoanPayment then
 		state.EducationData = state.EducationData or {}
 		local currentDebt = state.EducationData.Debt or 0
-		
+
 		if currentDebt <= 0 then
 			return { success = false, message = "You don't have any student loans to pay!" }
 		end
-		
+
 		local paymentAmount
 		if activity.loanAmount == "all" then
 			paymentAmount = currentDebt
 		else
 			paymentAmount = tonumber(activity.loanAmount) or 0
 		end
-		
+
 		-- Check if player can afford the payment
 		local playerMoney = state.Money or 0
 		if paymentAmount > playerMoney then
@@ -20352,21 +20352,21 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 					formatMoney(paymentAmount), formatMoney(playerMoney))
 			}
 		end
-		
+
 		-- Check if payment exceeds debt (shouldn't happen with UI filtering, but safety check)
 		if paymentAmount > currentDebt then
 			paymentAmount = currentDebt
 		end
-		
+
 		-- Process the payment using LifeState's PayEducationDebt
 		local success, actualPayment = state:PayEducationDebt(paymentAmount)
-		
+
 		if success then
 			-- Calculate new debt
 			local newDebt = state.EducationData.Debt or 0
 			local resultMessage
 			local statChanges = { Happiness = activity.stats and activity.stats.Happiness or 5 }
-			
+
 			if newDebt <= 0 then
 				-- Fully paid off!
 				resultMessage = string.format("💳 DEBT FREE! You paid off your entire student loan of $%s! 🎉", 
@@ -20374,7 +20374,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				statChanges.Happiness = 25  -- Big happiness boost for paying off all debt!
 				state.Flags.student_debt_paid = true
 				state.Flags.debt_free_education = true
-				
+
 				-- Log this milestone
 				self:logYearEvent(state, "financial", 
 					string.format("🎉 Paid off all student loans! Total paid: $%s", formatMoney(actualPayment)), "💰")
@@ -20382,13 +20382,13 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				resultMessage = string.format("💳 Made a $%s payment on student loans! Remaining balance: $%s", 
 					formatMoney(actualPayment), formatMoney(newDebt))
 			end
-			
+
 			-- Apply happiness boost
 			self:applyStatChanges(state, statChanges)
-			
+
 			-- Push state update to client
 			self:pushState(player)
-			
+
 			return {
 				success = true,
 				message = resultMessage,
@@ -20399,14 +20399,14 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			return { success = false, message = actualPayment or "Payment failed." }
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #30: Health insurance reduces medical costs
 	-- Activities with usesInsurance = true get a discount if player has insurance
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local actualCost = activity.cost or 0
 	local playerAge = state.Age or 0
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Children under 18 don't pay for medical activities!
 	-- User feedback: "IM 12/13 YEARS OLD AND IT SAYS PAY $100 FOR DOCTOR BRUH IM A KID"
@@ -20414,7 +20414,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isMinor = playerAge < 18
 	local isMedicalActivity = activity.usesInsurance == true
-	
+
 	if isMinor and isMedicalActivity then
 		-- Parents pay for kids' medical care - no cost for minors
 		actualCost = 0
@@ -20423,7 +20423,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		local insuranceDiscount = 0.75 -- 75% covered by insurance
 		actualCost = math.floor(actualCost * (1 - insuranceDiscount))
 	end
-	
+
 	local shouldChargeCost = (not isEducationActivity) and actualCost > 0
 	if shouldChargeCost and (state.Money or 0) < actualCost then
 		-- CRITICAL FIX #30: Different message if they don't have insurance
@@ -20435,7 +20435,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 
 	if shouldChargeCost then
 		self:addMoney(state, -actualCost)
-		
+
 		-- If this was a medical expense with insurance, note the savings
 		if activity.usesInsurance and state.Flags and state.Flags.has_health_insurance then
 			local saved = (activity.cost or 0) - actualCost
@@ -20450,7 +20450,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			end
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Set visited_doctor flag for medical activities!
 	-- User bug: "TREATMENT FOLLOW-UP but I never went to doctor!"
@@ -20471,7 +20471,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	end
 
 	self:applyStatChanges(state, deltas)
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Handle setFlag for activities (especially mischief activities)
 	-- Without this, flags like "cheater", "rebellious", "bully" won't be set
@@ -20480,14 +20480,14 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	if activity.setFlag then
 		state.Flags[activity.setFlag] = true
 	end
-	
+
 	-- Handle multiple flags if needed
 	if activity.setFlags then
 		for flagName, flagValue in pairs(activity.setFlags) do
 			state.Flags[flagName] = flagValue
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Handle clearFlags for activities!
 	-- BUG: clearFlags was defined on retire, complete_rehab, etc. but NEVER processed!
@@ -20498,7 +20498,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			state.Flags[flagName] = nil
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Some mischief activities have risk of getting caught
 	-- E.g., vandalism, bullying, underage drinking may have consequences
@@ -20508,7 +20508,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local resultMessage = ""
 	local gotCaught = false
-	
+
 	if isEducationActivity then
 		local enrollResult = self:enrollEducation(player, activity.educationProgram, { skipPush = true })
 		if not enrollResult or not enrollResult.success then
@@ -20520,7 +20520,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		-- For activities with hasMinigame=true, the risk check happens AFTER minigame result
 		-- in the mafiaEffect section below (lines 15769+)
 		local skipEarlyRiskCheck = activity.hasMinigame or activity.mafiaEffect
-		
+
 		if activity.risk and not skipEarlyRiskCheck and RANDOM:NextInteger(1, 100) <= activity.risk then
 			gotCaught = true
 			-- Risk-based consequence (usually for teen mischief)
@@ -20538,13 +20538,13 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			resultMessage = string.format("You %s.", activity.feed or "enjoyed the day")
 		end
 	end
-	
+
 	-- CRITICAL FIX: Track one-time activities so they can't be repeated
 	if activity.oneTime and not activity.skipCompletionTracking and not isEducationActivity then
 		state.CompletedActivities = state.CompletedActivities or {}
 		state.CompletedActivities[activityId] = true
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Record activity cooldown time to prevent spam
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -20552,7 +20552,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		state.ActivityCooldowns = state.ActivityCooldowns or {}
 		state.ActivityCooldowns[activityId] = state.Age or 0
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #301: Handle royalty-specific effects from royal duties
 	-- Without this, royal activities wouldn't affect popularity/respect
@@ -20572,7 +20572,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			state.RoyalState.diplomacy = (state.RoyalState.diplomacy or 50) + royalEffect.diplomacy
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Handle FAME activities (audition, social_post, interview, etc.)
 	-- User bug: "EVERY SINGLE ACTION INSIDE FAME SAYS UNKNOWN ACTIVITY"
@@ -20580,20 +20580,20 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	if activity.fameEffect then
 		state.FameState = state.FameState or {}
 		local fameEff = activity.fameEffect
-		
+
 		-- Add fame
 		if fameEff.fame then
 			state.Fame = (state.Fame or 0) + fameEff.fame
 			state.Fame = math.clamp(state.Fame, 0, 100)
 			state.FameState.fame = state.Fame -- Keep in sync
 		end
-		
+
 		-- Add followers
 		if fameEff.followers then
 			local mult = (state.Fame or 0) > 50 and 2 or 1 -- More famous = more follower gain
 			state.FameState.followers = (state.FameState.followers or 0) + (fameEff.followers * mult)
 		end
-		
+
 		-- Breakthrough chance (auditions can lead to big breaks)
 		if fameEff.breakthrough_chance and RANDOM:NextNumber() < fameEff.breakthrough_chance then
 			local bonus = RANDOM:NextInteger(5, 15)
@@ -20602,7 +20602,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			state.FameState.followers = (state.FameState.followers or 0) + RANDOM:NextInteger(1000, 5000)
 			appendFeed(state, "⭐ BREAKTHROUGH! Your audition was a huge success!")
 		end
-		
+
 		-- Scandal chance (publicity stunts can backfire)
 		if fameEff.scandal and RANDOM:NextNumber() < fameEff.scandal then
 			state.Fame = math.max(0, (state.Fame or 0) - RANDOM:NextInteger(2, 8))
@@ -20610,7 +20610,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			appendFeed(state, "😬 Your stunt backfired! Got some bad press...")
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #7: Handle RETIREMENT activities
 	-- This properly transitions player from employed state to retired state
@@ -20621,36 +20621,36 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		if state.CurrentJob and state.CurrentJob.salary then
 			local yearsWorked = state.CareerInfo and state.CareerInfo.totalYearsWorked or 0
 			yearsWorked = yearsWorked + (state.CareerInfo and state.CareerInfo.yearsAtJob or 0)
-			
+
 			-- Pension calculation: 40% of salary + years worked bonus
 			-- Early retirement gets reduced pension
 			local pensionPercent = 0.4
 			if activity.setFlags and activity.setFlags.early_retirement then
 				pensionPercent = 0.25 -- 25% for early retirement
 			end
-			
+
 			pensionAmount = math.floor(state.CurrentJob.salary * pensionPercent)
 			pensionAmount = pensionAmount + (yearsWorked * 500) -- $500 per year worked
 			pensionAmount = math.max(15000, pensionAmount) -- Minimum pension
 		end
-		
+
 		-- Store pension amount in flags for annual payment
 		state.Flags.pension_amount = pensionAmount
-		
+
 		-- Save last job info for records
 		if state.CareerInfo then
 			state.CareerInfo.lastJob = state.CurrentJob
 			state.CareerInfo.lastJobSalary = state.CurrentJob and state.CurrentJob.salary
 		end
-		
+
 		-- CRITICAL: Clear current job
 		state.CurrentJob = nil
 		state.Flags.employed = nil
 		state.Flags.has_job = nil
-		
+
 		resultMessage = string.format("You retired! You'll receive $%s annual pension.", pensionAmount)
 	end
-	
+
 	-- Handle semi-retirement (working part-time)
 	if activity.isSemiRetirement then
 		-- Reduce salary but keep job
@@ -20659,7 +20659,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		end
 		resultMessage = "You're now semi-retired, working part-time for reduced salary."
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #302: Handle mafia-specific effects from mob operations
 	-- CRITICAL FIX #800: MINIGAME WIN = GUARANTEED SUCCESS, NO ARREST!
@@ -20695,14 +20695,14 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			resultMessage = resultMessage .. " Earned $" .. moneyEarned .. "."
 		end
 		state.MobState.operationsCompleted = (state.MobState.operationsCompleted or 0) + 1
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #800: CHECK IF MINIGAME WAS WON FIRST!
 		-- If player WON the minigame, they get GUARANTEED SUCCESS with NO ARREST!
 		-- Only do risk check if minigame was NOT won or no minigame was played
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		local minigameWasWon = false
-		
+
 		-- Check all possible ways minigame win can be communicated
 		if minigameBonus == true then
 			minigameWasWon = true
@@ -20711,7 +20711,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				minigameWasWon = true
 			end
 		end
-		
+
 		-- CRITICAL FIX #801: If minigame was won, SKIP risk check entirely!
 		if minigameWasWon then
 			-- Player WON the minigame - GUARANTEED success, NO risk of arrest!
@@ -20723,7 +20723,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		elseif activity.risk then
 			-- ONLY check risk if minigame was NOT won (or no minigame was played)
 			local actualRisk = activity.risk
-			
+
 			-- Reduce risk based on player's stats and experience
 			local smarts = (state.Stats and state.Stats.Smarts) or 50
 			if smarts > 70 then
@@ -20732,15 +20732,15 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			if state.MobState.operationsCompleted and state.MobState.operationsCompleted > 10 then
 				actualRisk = actualRisk - 5 -- Experienced mobster bonus
 			end
-			
+
 			-- If minigame was failed, increase risk
 			if minigameBonus == false or (type(minigameBonus) == "table" and minigameBonus.failed) then
 				actualRisk = actualRisk + 20 -- Failed minigame = higher risk
 			end
-			
+
 			-- CRITICAL: Make sure actualRisk stays in valid range
 			actualRisk = math.max(5, math.min(95, actualRisk))
-			
+
 			-- Roll for getting caught
 			if RANDOM:NextInteger(1, 100) <= actualRisk then
 				-- Got caught doing mafia business
@@ -20758,13 +20758,13 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				if state.Flags.in_mob or (state.MobState and state.MobState.inMob) then
 					state.Flags.was_in_mob_before_jail = true
 				end
-				
+
 				-- CRITICAL: Suspend education when caught in mob operation
 				suspendEducationForJail(state, "[MOB_CAUGHT]")
-				
+
 				resultMessage = "🚔 You got caught! Sentenced to " .. jailYears .. " years in prison."
 				gotCaught = true
-				
+
 				-- CRITICAL FIX #901: Prompt GET OUT OF JAIL purchase when player gets arrested!
 				-- This is a PERFECT moment to offer - player just lost everything!
 				task.delay(1.5, function()
@@ -20783,7 +20783,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	-- The client shows its own result popup via showResult() in ActivitiesScreen
 	-- State will sync on next age up naturally
 	-- self:pushState(player, resultMessage)  -- DISABLED - was closing ActivitiesScreen
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: DATING ROYALTY ACTIVITIES - Handle relationship and fame bonuses
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -20797,11 +20797,11 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			end
 		end
 	end
-	
+
 	if activity.fameBonus then
 		state.Fame = math.clamp((state.Fame or 0) + activity.fameBonus, 0, 100)
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- AAA FIX: FRIEND INTERACTION SYSTEM
 	-- Like the competition game - friends get angry if you don't talk to them!
@@ -20811,7 +20811,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		state.Relationships = state.Relationships or {}
 		local friendsFound = 0
 		local friendUpdated = nil
-		
+
 		-- Find all friends
 		local friends = {}
 		for relId, rel in pairs(state.Relationships) do
@@ -20822,11 +20822,11 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				end
 			end
 		end
-		
+
 		if #friends > 0 then
 			-- Pick a random friend to interact with (or priority to angry friend)
 			local targetFriend = nil
-			
+
 			-- If reconciling, prioritize angry friends
 			if activity.friendReconcile then
 				for _, f in ipairs(friends) do
@@ -20836,21 +20836,21 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 					end
 				end
 			end
-			
+
 			-- Otherwise random friend
 			if not targetFriend then
 				targetFriend = friends[RANDOM:NextInteger(1, #friends)]
 			end
-			
+
 			if targetFriend then
 				local rel = targetFriend.rel
-				
+
 				-- Reset contact timer using RelationshipDecaySystem
 				RelationshipDecaySystem.recordContact(state, targetFriend.id)
-				
+
 				-- Also set lastContact directly for compatibility
 				rel.lastContact = state.Age or 0
-				
+
 				-- Clear anger flags if reconciling
 				if activity.friendReconcile then
 					if rel.angry or rel.furious or rel.neglected then
@@ -20863,14 +20863,14 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 						appendFeed(state, string.format("🤝 You made up with %s! Your friendship is saved.", rel.name or "your friend"))
 					end
 				end
-				
+
 				-- Boost relationship
 				if activity.relationshipBoostFriend then
 					rel.relationship = math.min(100, (rel.relationship or 50) + activity.relationshipBoostFriend)
 				end
-				
+
 				friendUpdated = rel.name or "your friend"
-				
+
 				-- Clear global angry friend flags if this was the angry one
 				if state.Flags and state.Flags.angry_friend_id == targetFriend.id then
 					state.Flags.has_angry_friend = nil
@@ -20888,7 +20888,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			end
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: ROMANCE SEARCH ACTIVITIES (Look for Love, Online Dating, Flirt)
 	-- These have a chance to create a new partner relationship
@@ -20898,12 +20898,12 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		local happiness = (state.Stats and state.Stats.Happiness) or 50
 		local baseChance = 0.25 -- 25% base chance to meet someone
 		local successChance = baseChance + (looks / 400) + (happiness / 500) -- Max ~55% with high stats
-		
+
 		if RANDOM:NextNumber() < successChance then
 			-- Success! Create a new partner
 			state.Relationships = state.Relationships or {}
 			state.Flags = state.Flags or {}
-			
+
 			-- CRITICAL FIX: Partner should be OPPOSITE gender by default!
 			-- User bug: "As a girl it only lets me romance girls"
 			local playerGender = (state.Gender or "male"):lower()
@@ -20926,7 +20926,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			}
 			local names = partnerIsMale and maleNames or femaleNames
 			local partnerName = names[RANDOM:NextInteger(1, #names)]
-			
+
 			state.Relationships.partner = {
 				id = "partner",
 				name = partnerName,
@@ -20939,17 +20939,17 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				metAge = state.Age,
 				metYear = state.Year or 2025,
 			}
-			
+
 			state.Flags.has_partner = true
 			state.Flags.dating = true
-			
+
 			resultMessage = string.format("💕 You met %s! You're now dating!", partnerName)
 			self:applyStatChanges(state, { Happiness = 10 }) -- Extra happiness for finding love
 		else
 			resultMessage = "💔 No luck finding love this time. Keep trying!"
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: PARTNER RELATIONSHIP BOOST (Go on Date, Romantic Dinner, etc.)
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -20961,13 +20961,13 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			resultMessage = string.format("💕 You had a great time with %s! (Relationship +%d)", partnerName, activity.relationshipBoostPartner)
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: FRIEND MAKING ACTIVITY
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if activity.isFriendMaking then
 		state.Relationships = state.Relationships or {}
-		
+
 		-- Generate new friend
 		local isMale = RANDOM:NextNumber() > 0.5
 		local maleNames = {"Josh", "Kevin", "Marcus", "Derek", "Evan", "Austin", "Trevor", "Kyle", "Zack", "Blake"}
@@ -20975,7 +20975,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		local names = isMale and maleNames or femaleNames
 		local friendName = names[RANDOM:NextInteger(1, #names)]
 		local friendId = "friend_" .. tostring(os.time()) .. "_" .. RANDOM:NextInteger(1, 9999)
-		
+
 		state.Relationships[friendId] = {
 			id = friendId,
 			name = friendName,
@@ -20988,10 +20988,10 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			metAge = state.Age,
 			lastContact = state.Age,
 		}
-		
+
 		resultMessage = string.format("👋 You made a new friend: %s!", friendName)
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: WEDDING ACTIVITY - Get married!
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -21004,7 +21004,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			state.Relationships.spouse.role = "Spouse"
 			state.Relationships.spouse.relationship = math.min(100, (partner.relationship or 70) + 20)
 			state.Relationships.partner = nil
-			
+
 			-- Set marriage flags
 			state.Flags = state.Flags or {}
 			state.Flags.married = true
@@ -21012,7 +21012,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			state.Flags.getting_married = nil
 			state.Flags.has_partner = true -- Still have a partner (spouse counts)
 			state.Flags.dating = nil -- Not dating anymore, married!
-			
+
 			local spouseName = state.Relationships.spouse.name or "your spouse"
 			resultMessage = string.format("💒 You married %s! Congratulations on your wedding!", spouseName)
 			self:applyStatChanges(state, { Happiness = 25 }) -- Wedding happiness boost
@@ -21020,7 +21020,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			resultMessage = "You need to be engaged to someone first!"
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: ROYAL PROPOSAL - Become royalty through marriage!
 	-- This is the culmination of the dating royalty path
@@ -21028,12 +21028,12 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	if activity.isProposal then
 		-- Check if royal partner exists and wants to marry
 		local partner = state.Relationships and state.Relationships.partner
-		
+
 		-- First handle REGULAR (non-royal) proposals
 		if partner and not partner.isRoyalty then
 			local relationship = partner.relationship or 50
 			local successChance = 0.4 + (relationship / 200) -- 40% base + up to 50% from relationship
-			
+
 			if RANDOM:NextNumber() < successChance then
 				-- PROPOSAL ACCEPTED!
 				state.Flags = state.Flags or {}
@@ -21042,7 +21042,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				partner.type = "fiance"
 				partner.role = "Fiancé"
 				partner.relationship = math.min(100, (partner.relationship or 70) + 15)
-				
+
 				local partnerName = partner.name or "your partner"
 				resultMessage = string.format("💍 %s said YES! You're engaged!", partnerName)
 				self:applyStatChanges(state, { Happiness = 20 }) -- Engagement happiness
@@ -21052,27 +21052,27 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				self:applyStatChanges(state, { Happiness = -15 })
 				resultMessage = "💔 They said they need more time... Your proposal was rejected."
 			end
-		-- Then handle royal proposals (existing logic)
+			-- Then handle royal proposals (existing logic)
 		elseif partner and partner.isRoyalty then
 			local relationship = partner.relationship or 50
 			local successChance = 0.3 + (relationship / 200) -- 30% base + up to 50% from relationship
-			
+
 			if state.Flags.royal_etiquette then
 				successChance = successChance + 0.15 -- Bonus for learning etiquette
 			end
-			
+
 			if RANDOM:NextNumber() < successChance then
 				-- PROPOSAL ACCEPTED! Become royalty!
 				-- CRITICAL FIX: Clear any conflicting premium states first!
 				self:clearConflictingPremiumStates(state, "royalty")
-				
+
 				state.Flags.married = true
 				state.Flags.married_to_royalty = true
 				state.Flags.is_royalty = true
 				state.Flags.royal_by_marriage = true
 				state.Flags.dating_royalty = nil -- No longer just dating
 				state.Flags.royal_romance = nil
-				
+
 				-- Initialize RoyalState
 				state.RoyalState = state.RoyalState or {}
 				state.RoyalState.isRoyal = true
@@ -21081,17 +21081,17 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				state.RoyalState.title = state.Gender == "Female" and "Princess" or "Prince"
 				state.RoyalState.popularity = 60
 				state.RoyalState.spouse = partner.name or "Royal Spouse"
-				
+
 				-- Update partner relationship
 				partner.type = "spouse"
 				partner.role = "Royal Spouse"
 				partner.relationship = 95
-				
+
 				-- Big money from royal wedding
 				self:addMoney(state, 500000)
-				
+
 				resultMessage = "💍👑 THEY SAID YES! You married " .. (partner.name or "your royal partner") .. " and are now ROYALTY! Your fairy tale dreams came true!"
-				
+
 				-- Add to year log
 				state.YearLog = state.YearLog or {}
 				table.insert(state.YearLog, {
@@ -21109,7 +21109,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			resultMessage = "💔 You're not dating anyone to propose to!"
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: RETURN ACTUAL STAT CHANGES TO CLIENT!
 	-- User bug: "I CLICKED OK IT DIDNT GIVE THE STAT IT SAID"
@@ -21124,10 +21124,10 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			end
 		end
 	end
-	
+
 	-- Also include cost in the response if paid
 	local moneyCost = shouldChargeCost and actualCost or 0
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: PUSH STATE TO CLIENT AFTER ACTIVITY!
 	-- User bug: "GOING TO GYM AND EVERYTHING ETC STILL DOESN'T GIVE STATS"
@@ -21146,7 +21146,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			end
 		end)
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: INCREMENT PER-YEAR ACTIVITY COUNTER (spam prevention tracking)
 	-- This MUST happen AFTER successful activity completion
@@ -21157,7 +21157,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		playerLimits.activityCountsThisYear[activityId] = (playerLimits.activityCountsThisYear[activityId] or 0) + 1
 		playerLimits.activitiesThisYear = (playerLimits.activitiesThisYear or 0) + 1
 	end
-	
+
 	return { 
 		success = true, 
 		message = resultMessage, 
@@ -21175,12 +21175,12 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	if not state then
 		return { success = false, message = "No life data loaded." }
 	end
-	
+
 	local crime = CrimeCatalog[crimeId]
 	if not crime then
 		return { success = false, message = "Unknown crime." }
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: GLOBAL CRIME SPAM PREVENTION
 	-- User bug: "THERES STILL MANY EVENTS LIKE MICHEIF ETC U CAN SPAM"
@@ -21188,7 +21188,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local currentTime = tick()
 	local playerId = player.UserId
-	
+
 	self._crimeRateLimits = self._crimeRateLimits or {}
 	self._crimeRateLimits[playerId] = self._crimeRateLimits[playerId] or {
 		lastCrimeTime = 0,
@@ -21198,20 +21198,20 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		crimeCountsThisYear = {},
 	}
 	local playerLimits = self._crimeRateLimits[playerId]
-	
+
 	-- CRITICAL: Minimum 1 second between ANY crime action
 	local MIN_CRIME_INTERVAL = 1.0 -- seconds
 	local timeSinceLastCrime = currentTime - playerLimits.lastCrimeTime
 	if timeSinceLastCrime < MIN_CRIME_INTERVAL then
 		return { success = false, message = "Slow down! You're clicking too fast." }
 	end
-	
+
 	-- CRITICAL: Minimum 3 seconds between SAME crime
 	local MIN_SAME_CRIME_INTERVAL = 3.0 -- seconds
 	if playerLimits.lastCrimeId == crimeId and timeSinceLastCrime < MIN_SAME_CRIME_INTERVAL then
 		return { success = false, message = "Wait a moment before attempting that again." }
 	end
-	
+
 	-- Reset per-year counters on new year
 	local currentAge = state.Age or 0
 	if playerLimits.lastYearTracked ~= currentAge then
@@ -21219,7 +21219,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		playerLimits.crimeCountsThisYear = {}
 		playerLimits.lastYearTracked = currentAge
 	end
-	
+
 	-- CRITICAL: Max 10 crimes per year to prevent grinding exploits
 	local MAX_CRIMES_PER_YEAR = 10
 	if playerLimits.crimesThisYear >= MAX_CRIMES_PER_YEAR then
@@ -21228,7 +21228,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			message = "You're too hot right now. Lay low until next year!" 
 		}
 	end
-	
+
 	-- CRITICAL: Max 3 of the same crime per year
 	local MAX_SAME_CRIME_PER_YEAR = 3
 	local sameCrimeCount = playerLimits.crimeCountsThisYear[crimeId] or 0
@@ -21238,11 +21238,11 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			message = "The cops are on to you for this! Try a different crime or wait until next year." 
 		}
 	end
-	
+
 	-- Update rate limit tracking
 	playerLimits.lastCrimeTime = currentTime
 	playerLimits.lastCrimeId = crimeId
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Defensive nil checks for crime properties to prevent crashes
 	-- User complaint: "error occurred please try again" for some crimes
@@ -21255,9 +21255,9 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		crime.risk = 50 -- Default risk
 		warn("[CRIME] Missing risk property for crime: " .. crimeId)
 	end
-	
+
 	state.Flags = state.Flags or {}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: PAROLE VIOLATION DETECTION
 	-- If player is on parole and commits ANY crime, mark for violation!
@@ -21267,7 +21267,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		state.Flags.committed_crime_on_parole = true
 		debugPrint("PAROLE VIOLATION: Player committed crime while on parole - " .. crimeId)
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: BAIL VIOLATION DETECTION  
 	-- If player is out on bail and commits a crime, mark for bail revocation!
@@ -21276,7 +21276,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		state.Flags.bail_violations = (state.Flags.bail_violations or 0) + 1
 		debugPrint("BAIL VIOLATION: Player committed crime while out on bail - " .. crimeId)
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Prevent spam of serious crimes (murder, kidnapping)
 	-- User review: "Murder you can spam same thing over and over make it so it disappears after"
@@ -21289,7 +21289,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		bank_robbery = 1,
 		grand_theft_auto = 0.5, -- 6 months
 	}
-	
+
 	local cooldownYears = majorCrimeCooldowns[crimeId]
 	if cooldownYears then
 		local lastAttemptAge = state.Flags["last_" .. crimeId .. "_age"]
@@ -21303,7 +21303,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		-- Mark the attempt time
 		state.Flags["last_" .. crimeId .. "_age"] = currentAge
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #8: Prison crimes - certain crimes CAN be committed in prison
 	-- These add to sentence if caught rather than blocking entirely
@@ -21315,36 +21315,36 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		prison_gang_violence = true,
 		assault = true, -- Can assault other inmates
 	}
-	
+
 	if state.InJail then
 		if not prisonCrimes[crimeId] then
 			return { success = false, message = "You can't commit that crime while in prison. Try prison-specific crimes instead." }
 		end
-		
+
 		-- Prison crime - higher risk of getting caught (guards everywhere)
 		local prisonRoll = RANDOM:NextInteger(0, 100)
 		local prisonCaught = prisonRoll < (crime.risk + 30) -- +30% risk in prison
-		
+
 		if prisonCaught then
 			-- Add years to current sentence instead of starting new sentence
 			local additionalYears = RANDOM:NextInteger(1, 5)
 			state.JailYearsLeft = (state.JailYearsLeft or 0) + additionalYears
-			
+
 			-- MINOR FIX: Update original_sentence when years are added!
 			-- This ensures parole eligibility recalculates properly
 			-- Without this, player could get parole after "50% served" of OLD sentence
 			state.Flags.original_sentence = (state.Flags.original_sentence or state.JailYearsLeft) + additionalYears
-			
+
 			-- MINOR FIX: Reset good behavior count when sentence increases
 			-- You can't claim "good behavior" if you just got caught committing a crime!
 			state.Flags.good_behavior_count = 0
-			
+
 			-- CRITICAL FIX: Increment prison_incidents count (not just boolean flag)
 			-- This is used by parole eligibility calculations
 			state.Flags.prison_incidents = (state.Flags.prison_incidents or 0) + 1
 			state.Flags.prison_incident = true -- Also keep boolean for event eligibility
 			state.Flags.criminal_record = true
-			
+
 			self:applyStatChanges(state, { Happiness = -15, Health = -10 })
 			local message = string.format("Guards caught you! %d years added to your sentence.", additionalYears)
 			self:pushState(player, message)
@@ -21373,7 +21373,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	if state.Flags.criminal_tendencies then
 		riskModifier = riskModifier - 10
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX (deep-15): Stats affect crime success rate!
 	-- High Smarts = better planning = less likely to get caught
@@ -21382,7 +21382,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	state.Stats = state.Stats or {}
 	local smarts = state.Stats.Smarts or state.Smarts or 50
 	local health = state.Stats.Health or state.Health or 50
-	
+
 	-- Smart criminals plan better (up to -15% risk)
 	if smarts >= 80 then
 		riskModifier = riskModifier - 15
@@ -21393,7 +21393,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	elseif smarts < 30 then
 		riskModifier = riskModifier + 10 -- Dumb criminals make mistakes
 	end
-	
+
 	-- Physical crimes benefit from health (getaways, fights, etc.)
 	local physicalCrimes = { "assault", "burglary", "gta", "bank_robbery", "car_theft", "prison_assault" }
 	local isPhysicalCrime = false
@@ -21403,7 +21403,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			break
 		end
 	end
-	
+
 	if isPhysicalCrime then
 		if health >= 80 then
 			riskModifier = riskModifier - 10
@@ -21413,14 +21413,14 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			riskModifier = riskModifier + 15 -- Unhealthy = slow getaway
 		end
 	end
-	
+
 	-- Experience from prior crimes helps
 	if state.Flags.experienced_criminal or state.Flags.criminal_mastermind then
 		riskModifier = riskModifier - 10
 	elseif state.Flags.criminal_record then
 		riskModifier = riskModifier - 5 -- Some experience from past crimes
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #700: Minigame WIN = GUARANTEED SUCCESS!
 	-- User complaint: "crime ones even if successful still jail me"
@@ -21428,7 +21428,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local minigameWon = false
 	local minigameFailed = false
-	
+
 	if minigameBonus == true then
 		minigameWon = true
 	elseif type(minigameBonus) == "table" then
@@ -21446,7 +21446,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	elseif minigameBonus == false and crime.hasMinigame then
 		minigameFailed = true
 	end
-	
+
 	-- If player WON the minigame, they CANNOT get caught - period!
 	if minigameWon then
 		-- GUARANTEED SUCCESS - Player earned this through skill!
@@ -21463,7 +21463,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		if (state.Flags.crimes_committed_count or 0) >= 5 then
 			state.Flags.experienced_criminal = true
 		end
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Apply grantsFlags from crime catalog!
 		-- User complaint: "petty crimes should let u become a smuggler"
@@ -21480,7 +21480,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		grantCareerFlag(state, "criminal_record", "crime_success:" .. (crime.name or crimeId))
 		grantCareerFlag(state, "crime_experience", "crime_success:" .. (crime.name or crimeId))
 		grantCareerFlag(state, "criminal_background", "crime_success:" .. (crime.name or crimeId))
-		
+
 		local crimeName = crime.name or crimeId
 		local message = string.format("💰 Perfect execution! %s succeeded - you got away clean with $%d!", crimeName, reward)
 		self:pushState(player, message)
@@ -21493,7 +21493,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			crimeName = crimeName,
 		}
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Combat-based crimes MUST fail if combat was lost!
 	-- User complaint: "I GOT KNOCKED OUT AND IT SAID CRIME SUCCESSFUL"
@@ -21503,7 +21503,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	local combatCrimes = { assault = true, mugging = true, prison_assault = true, prison_riot = true }
 	local isCombatCrime = combatCrimes[crimeId] or (type(minigameBonus) == "table" and minigameBonus.isCombat)
 	local didEscape = type(minigameBonus) == "table" and minigameBonus.escaped
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Handle ESCAPE separately from knockout!
 	-- User bug: "WHEN I RAN AWAY FROM MUGGING SOMEBODY IT SAID CRIME SUCCESSFUL!"
@@ -21523,7 +21523,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			crimeName = crimeName,
 		}
 	end
-	
+
 	if minigameFailed and isCombatCrime and not didEscape then
 		-- You got knocked out! Crime automatically fails + health damage
 		local healthLoss = RANDOM:NextInteger(10, 25)
@@ -21531,13 +21531,13 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		local currentHealth = state.Stats.Health or state.Health or 50
 		state.Stats.Health = math.max(0, currentHealth - healthLoss)
 		state.Health = state.Stats.Health
-		
+
 		-- Apply embarrassment/happiness loss
 		self:applyStatChanges(state, { Happiness = -15 })
-		
+
 		-- Random chance cops were called during the altercation
 		local copsCalled = RANDOM:NextInteger(1, 100) <= 25  -- 25% chance someone called cops
-		
+
 		if copsCalled then
 			-- CRITICAL FIX: Ensure jail values are valid integers
 			local jailMin = math.max(1, math.ceil(crime.jail and crime.jail.min or 1))
@@ -21552,10 +21552,10 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			state.Flags.original_sentence = years
 			state.Flags.good_behavior_count = 0
 			state.Flags.prison_incidents = 0
-			
+
 			-- CRITICAL: Suspend education when arrested after combat knockout
 			suspendEducationForJail(state, "[COMBAT_KNOCKOUT_ARREST]")
-			
+
 			-- Lose job when going to prison
 			if state.CurrentJob then
 				state.CareerInfo = state.CareerInfo or {}
@@ -21569,14 +21569,14 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 				state.Flags.employed = nil
 				state.Flags.has_job = nil
 			end
-			
+
 			-- CRITICAL FIX #902: Prompt GET OUT OF JAIL when arrested from fight!
 			task.delay(1.5, function()
 				if player and player.Parent and self.gamepassSystem then
 					self.gamepassSystem:promptProduct(player, "GET_OUT_OF_JAIL")
 				end
 			end)
-			
+
 			local message = string.format("😵 Embarrassing! They knocked you out cold! Lost %d health. Someone called the cops - you're sentenced to %.1f years!", healthLoss, years)
 			self:pushState(player, message)
 			return { 
@@ -21599,7 +21599,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			}
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Minigame FAIL = GUARANTEED FAILURE for minigame-based crimes!
 	-- User complaint: "i failed the bank robbery and it still said crime successful"
@@ -21613,14 +21613,14 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		local roll = RANDOM:NextInteger(0, 100)
 		local effectiveRisk = math.min(95, (crime.risk or 50) + 30) -- Higher arrest chance when you botch it
 		local gotCaught = roll < effectiveRisk
-		
+
 		if gotCaught then
 			-- Failed minigame AND got caught - go to jail
 			-- CRITICAL FIX: Ensure jail values are valid integers for NextInteger
 			local jailMin = math.max(1, math.ceil(crime.jail and crime.jail.min or 1))
 			local jailMax = math.max(jailMin, math.ceil(crime.jail and crime.jail.max or 5))
 			local years = RANDOM:NextInteger(jailMin, jailMax)
-			
+
 			state.InJail = true
 			state.JailYearsLeft = years
 			state.Flags.in_prison = true
@@ -21629,11 +21629,11 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			state.Flags.original_sentence = years
 			state.Flags.good_behavior_count = 0
 			state.Flags.prison_incidents = 0
-			
+
 			-- CRITICAL FIX: Suspend education when caught for failed minigame crime!
 			-- User bug: "WHEN I GOT OUT OF JAIL I LEGIT GRADUATED INSTANTLY"
 			suspendEducationForJail(state, "[MINIGAME_FAIL_CAUGHT]")
-			
+
 			-- Lose job
 			if state.CurrentJob then
 				state.CareerInfo = state.CareerInfo or {}
@@ -21647,7 +21647,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 				state.Flags.employed = nil
 				state.Flags.has_job = nil
 			end
-			
+
 			self:applyStatChanges(state, { Happiness = -15, Health = -5 })
 			local crimeName = crime.name or crimeId
 			local message = string.format("❌ %s FAILED! You botched the job and got caught! Sentenced to %d years.", crimeName, years)
@@ -21662,7 +21662,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			return { success = false, caught = false, message = message, minigameFailed = true }
 		end
 	end
-	
+
 	-- If minigame was failed for crimes WITHOUT required minigames, just add risk
 	if minigameFailed then
 		riskModifier = riskModifier + 20  -- 20% more likely to get caught
@@ -21679,7 +21679,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		local jailMax = math.max(jailMin, math.ceil(crime.jail and crime.jail.max or 5))
 		local baseSentence = RANDOM:NextInteger(jailMin, jailMax)
 		local totalYears = baseSentence
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX C: PAROLE VIOLATION - Handle immediately to prevent double-penalty!
 		-- If caught while on parole: add remaining parole time + extra penalty + new crime
@@ -21699,7 +21699,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			state.Flags.parole_violation_count = (state.Flags.parole_violation_count or 0) + 1
 			debugPrint("PAROLE VIOLATION HANDLED: Base " .. baseSentence .. " + Parole " .. paroleViolationExtra)
 		end
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Handle bail violation similarly
 		-- ═══════════════════════════════════════════════════════════════════════
@@ -21713,7 +21713,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			-- Forfeit bail amount - no refund!
 			state.Flags.bail_amount_paid = nil
 		end
-		
+
 		state.InJail = true
 		state.JailYearsLeft = totalYears
 		state.Flags.in_prison = true
@@ -21736,7 +21736,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			state.Flags.awaiting_trial = nil
 			state.Flags.serving_sentence = true -- Serving time, not awaiting trial
 		end
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #252: Preserve mob membership flag when going to jail
 		-- This backup flag ensures we restore in_mob after prison release
@@ -21745,7 +21745,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			state.Flags.was_in_mob_before_jail = true
 			debugPrint("Preserved mob membership for jail duration:", player.Name)
 		end
-		
+
 		-- CRITICAL FIX #903: Prompt GET OUT OF JAIL when arrested from crime!
 		-- Player just got caught - PERFECT time to offer instant freedom!
 		task.delay(1.5, function()
@@ -21753,7 +21753,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 				self.gamepassSystem:promptProduct(player, "GET_OUT_OF_JAIL")
 			end
 		end)
-		
+
 		-- CRITICAL FIX: Lose job when going to prison!
 		-- In BitLife, you get fired when incarcerated. Save last job for potential re-employment.
 		if state.CurrentJob then
@@ -21769,14 +21769,14 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			state.Flags.employed = nil
 			state.Flags.has_job = nil
 		end
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Handle education suspension when going to jail!
 		-- User request: "IF I WENT TO JAIL WHILE IN THE MIDDLE OF GETTING A DEGREE"
 		-- Use helper function to suspend education consistently across all jail scenarios
 		-- ═══════════════════════════════════════════════════════════════════════
 		local wasInSchool, schoolName = suspendEducationForJail(state, "[CRIME_CAUGHT]")
-		
+
 		self:applyStatChanges(state, { Happiness = -10, Health = -5 })
 		-- CRITICAL FIX: Build comprehensive arrest message with job AND education info
 		local messageParts = {}
@@ -21790,7 +21790,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		local message = table.concat(messageParts, " ")
 		-- CRITICAL FIX: Don't use showPopup - client shows its own result
 		self:pushState(player, message)
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: INCREMENT CRIME COUNTER (even on failure - player attempted it)
 		-- ═══════════════════════════════════════════════════════════════════════════
@@ -21800,7 +21800,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			playerLimits.crimeCountsThisYear[crimeId] = (playerLimits.crimeCountsThisYear[crimeId] or 0) + 1
 			playerLimits.crimesThisYear = (playerLimits.crimesThisYear or 0) + 1
 		end
-		
+
 		return { success = false, caught = true, message = message }
 	else
 		-- CRITICAL FIX: Guard against nil reward to prevent crash
@@ -21810,7 +21810,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		end
 		self:addMoney(state, payout)
 		self:applyStatChanges(state, { Happiness = 4 })
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Apply grantsFlags from crime catalog on success!
 		-- User complaint: "petty crimes should let u become a smuggler"
@@ -21831,12 +21831,12 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		if (state.Flags.criminal_experience_count or 0) >= 3 then
 			grantCareerFlag(state, "experienced_criminal", "crime_experience_3+")
 		end
-		
+
 		local crimeName = crime.name or crimeId
 		local message = string.format("%s succeeded! You gained %s.", crimeName, formatMoney(payout))
 		-- CRITICAL FIX: Don't use showPopup - client shows its own result
 		self:pushState(player, message)
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: INCREMENT CRIME COUNTER (spam prevention tracking)
 		-- ═══════════════════════════════════════════════════════════════════════════
@@ -21846,7 +21846,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			playerLimits.crimeCountsThisYear[crimeId] = (playerLimits.crimeCountsThisYear[crimeId] or 0) + 1
 			playerLimits.crimesThisYear = (playerLimits.crimesThisYear or 0) + 1
 		end
-		
+
 		return { success = true, caught = false, message = message, money = payout, crimeName = crimeName }
 	end
 end
@@ -21858,27 +21858,27 @@ function LifeBackend:handlePrisonAction(player, actionId)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local currentTime = tick()
 	local playerId = player.UserId
-	
+
 	self._prisonActionRateLimits = self._prisonActionRateLimits or {}
 	self._prisonActionRateLimits[playerId] = self._prisonActionRateLimits[playerId] or {
 		lastActionTime = 0,
 		lastActionId = nil,
 	}
 	local playerLimits = self._prisonActionRateLimits[playerId]
-	
+
 	-- Minimum 1 second between ANY prison action
 	local MIN_ACTION_INTERVAL = 1.0
 	local timeSinceLastAction = currentTime - playerLimits.lastActionTime
 	if timeSinceLastAction < MIN_ACTION_INTERVAL then
 		return { success = false, message = "Slow down! Prison life isn't that fast." }
 	end
-	
+
 	-- Minimum 2 seconds between SAME prison action
 	local MIN_SAME_ACTION_INTERVAL = 2.0
 	if playerLimits.lastActionId == actionId and timeSinceLastAction < MIN_SAME_ACTION_INTERVAL then
 		return { success = false, message = "Wait a moment before doing that again." }
 	end
-	
+
 	-- Update rate limit state
 	playerLimits.lastActionTime = currentTime
 	playerLimits.lastActionId = actionId
@@ -21902,11 +21902,11 @@ function LifeBackend:handlePrisonAction(player, actionId)
 	-- This ensures even rapid-fire requests see "already used" state
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local currentAge = state.Age or 0
-	
+
 	-- OPTIMISTIC LOCK: Check AND set cooldown atomically (before any other processing)
 	if action.cooldownFlag then
 		local lastUsedAge = state.Flags[action.cooldownFlag]
-		
+
 		-- For onePerYear actions: block if same age
 		if action.onePerYear then
 			if lastUsedAge and lastUsedAge == currentAge then
@@ -21915,7 +21915,7 @@ function LifeBackend:handlePrisonAction(player, actionId)
 			-- SET IMMEDIATELY to prevent race condition
 			state.Flags[action.cooldownFlag] = currentAge
 		end
-		
+
 		-- For multi-year cooldown actions: block if within cooldown period
 		if action.cooldown then
 			if lastUsedAge and (currentAge - lastUsedAge) < action.cooldown then
@@ -21966,12 +21966,12 @@ function LifeBackend:handlePrisonAction(player, actionId)
 	if action.risk and RANDOM:NextInteger(1, 100) <= action.risk then
 		local message = "Guards caught you. Your sentence increased."
 		state.JailYearsLeft = (state.JailYearsLeft or 0) + 1
-		
+
 		-- MINOR FIX: Update original_sentence when years are added
 		state.Flags.original_sentence = (state.Flags.original_sentence or state.JailYearsLeft) + 1
 		-- MINOR FIX: Reset good behavior - you just got caught!
 		state.Flags.good_behavior_count = 0
-		
+
 		-- CRITICAL FIX: Increment prison incidents count for parole calculations
 		state.Flags.prison_incidents = (state.Flags.prison_incidents or 0) + 1
 		state.Flags.prison_incident = true -- Also set boolean flag
@@ -21996,7 +21996,7 @@ function LifeBackend:handlePrisonAction(player, actionId)
 				message = "❌ Bail not available. You've already been convicted and are serving your sentence. Bail is only for those AWAITING trial." 
 			}
 		end
-		
+
 		-- CRITICAL FIX: Cannot bail out if already been convicted before for this case
 		if state.Flags.has_been_convicted and not state.Flags.new_charges then
 			return { 
@@ -22004,22 +22004,22 @@ function LifeBackend:handlePrisonAction(player, actionId)
 				message = "❌ Bail not available. You're serving a sentence, not awaiting trial. Consider applying for parole instead." 
 			}
 		end
-		
+
 		-- Get current sentence info
 		local currentSentence = state.JailYearsLeft or 0
 		if currentSentence <= 0 then
 			return { success = false, message = "You're about to be released anyway. No need for bail." }
 		end
-		
+
 		-- Save original sentence if not already saved
 		if not state.Flags.original_sentence then
 			state.Flags.original_sentence = currentSentence
 		end
-		
+
 		-- Calculate bail amount based on sentence (more serious = higher bail)
 		local bailAmount = math.floor(currentSentence * 25000) -- $25K per year of sentence
 		bailAmount = math.max(5000, math.min(500000, bailAmount)) -- Min $5K, Max $500K
-		
+
 		-- MINOR FIX: Expanded violent crime check for bail denial
 		-- More crimes should deny bail - murder, kidnapping, attempted murder, etc.
 		local noBailCrimes = {
@@ -22036,28 +22036,28 @@ function LifeBackend:handlePrisonAction(player, actionId)
 			mass_murderer = true,
 			human_trafficking = true,
 		}
-		
+
 		for flag, _ in pairs(noBailCrimes) do
 			if state.Flags[flag] then
 				return { success = false, message = "Bail denied. This charge is not eligible for bail due to its severity." }
 			end
 		end
-		
+
 		-- Violent criminals with long sentences still denied
 		if state.Flags.violent_criminal and currentSentence > 10 then
 			return { success = false, message = "Bail denied. Serious violent crimes are not eligible for bail." }
 		end
-		
+
 		-- Check if already out on bail
 		if state.Flags.on_bail then
 			return { success = false, message = "You're already out on bail! Don't skip your court date." }
 		end
-		
+
 		-- Check if already violated bail before
 		if state.Flags.bail_revoked then
 			return { success = false, message = "Bail denied. You've had your bail revoked before." }
 		end
-		
+
 		-- Check if can afford
 		if (state.Money or 0) < bailAmount then
 			return { 
@@ -22065,7 +22065,7 @@ function LifeBackend:handlePrisonAction(player, actionId)
 				message = string.format("You can't afford bail. The judge set bail at %s.", formatMoney(bailAmount)) 
 			}
 		end
-		
+
 		-- Pay bail and release
 		self:addMoney(state, -bailAmount)
 		state.InJail = false
@@ -22077,7 +22077,7 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		state.Flags.awaiting_trial = true
 		state.Flags.bail_court_date_age = (state.Age or 0) + 1 -- Trial in about a year
 		-- Keep original_sentence for if they have to return
-		
+
 		-- CRITICAL FIX: Clearer message about bail status
 		-- User was confused - thought "Guilty Verdict" came after posting bail
 		-- Need to make it VERY clear this is TEMPORARY freedom until the trial
@@ -22094,7 +22094,7 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		-- Get the original sentence (saved when first jailed)
 		local originalSentence = state.Flags.original_sentence or 0
 		local remainingYears = state.JailYearsLeft or 0
-		
+
 		-- CRITICAL FIX: If we don't have original sentence, estimate it
 		-- But ensure we never have 0 original sentence (minimum 1 year)
 		if originalSentence <= 0 then
@@ -22106,10 +22106,10 @@ function LifeBackend:handlePrisonAction(player, actionId)
 				remainingYears = 0.5
 			end
 		end
-		
+
 		local servedTime = originalSentence - remainingYears
 		local percentServed = originalSentence > 0 and (servedTime / originalSentence) or 0
-		
+
 		-- Must serve at least 50% of sentence for parole eligibility
 		local requiredPercent = action.requiresServedPercent or 0.5
 		if percentServed < requiredPercent then
@@ -22121,17 +22121,17 @@ function LifeBackend:handlePrisonAction(player, actionId)
 					percentServed * 100, requiredPercent * 100, math.max(0.5, yearsToGo))
 			}
 		end
-		
+
 		-- Check behavior record
 		local goodBehaviorCount = state.Flags.good_behavior_count or 0
 		local badBehaviorCount = state.Flags.prison_incidents or 0
-		
+
 		-- Roll for parole approval (better behavior = better chances)
 		local baseChance = 30 -- 30% base
 		local behaviorBonus = goodBehaviorCount * 15 -- +15% per good behavior action
 		local behaviorPenalty = badBehaviorCount * 25 -- -25% per incident
 		local paroleChance = math.max(5, math.min(85, baseChance + behaviorBonus - behaviorPenalty))
-		
+
 		local roll = RANDOM:NextInteger(1, 100)
 		if roll > paroleChance then
 			return { 
@@ -22139,10 +22139,10 @@ function LifeBackend:handlePrisonAction(player, actionId)
 				message = string.format("The parole board reviewed your case and denied your request. (Had %d%% approval chance based on your behavior record)", paroleChance) 
 			}
 		end
-		
+
 		-- Calculate parole period BEFORE clearing jail state
 		local paroleYears = math.max(1, math.ceil(remainingYears * 1.5))
-		
+
 		-- Parole granted - release from jail
 		state.InJail = false
 		state.JailYearsLeft = 0
@@ -22154,12 +22154,12 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		state.Flags.must_report_to_parole_officer = true
 		state.Flags.criminal_record = true
 		state.Flags.did_prison_time = true
-		
+
 		-- Clear the original sentence tracking
 		state.Flags.original_sentence = nil
 		state.Flags.good_behavior_count = nil
 		state.Flags.prison_incidents = nil
-		
+
 		local message = string.format("🎉 PAROLE GRANTED! You're free but must report to your parole officer for the next %d years. Any violation will send you back to prison!", paroleYears)
 		self:pushState(player, message)
 		return { success = true, message = message, paroleYears = paroleYears }
@@ -22169,9 +22169,9 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		-- CRITICAL FIX: Prison escape is now determined by the client-side minigame!
 		-- The client calls "prison_escape" only after winning the minigame.
 		-- So if we get here, the player WON the minigame and should escape!
-		
+
 		state.awaitingDecision = true
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: FREE THE PLAYER IMMEDIATELY when they win the minigame!
 		-- Don't wait for the choice - they already escaped by winning the minigame.
@@ -22188,7 +22188,7 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		state.Flags.on_the_run = true
 		state.PendingFeed = nil
 		state.YearLog = {}
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #269: Restore mob membership after prison escape
 		-- ═══════════════════════════════════════════════════════════════════════════
@@ -22204,7 +22204,7 @@ function LifeBackend:handlePrisonAction(player, actionId)
 			state.MobState.inMob = true
 			state.MobState.heat = math.min(100, (state.MobState.heat or 0) + 20)
 		end
-		
+
 		-- Player won the minigame - they escape successfully!
 		local eventDef = {
 			id = "prison_escape_success",
@@ -22240,7 +22240,7 @@ function LifeBackend:handlePrisonAction(player, actionId)
 				state.Flags.incarcerated = nil
 			end,
 		}
-		
+
 		-- CRITICAL FIX: Changed feedText to show success
 		self:presentEvent(player, eventDef, "🏃 You're FREE! You escaped!")
 		return { success = true, message = "Escape successful!" }
@@ -22267,16 +22267,16 @@ function LifeBackend:meetsEducationRequirement(state, requirement)
 	if not requirement then
 		return true
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #693-700: COMPREHENSIVE ROYAL EDUCATION CHECK
 	-- Royals may have their education stored in EducationData.Level instead of state.Education
 	-- Also check royal flags that indicate completed education
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	local playerEducation = state.Education or "none"
 	local playerRank = EducationRanks[playerEducation] or 0
-	
+
 	-- CRITICAL FIX #694: Check EducationData.Level for royal education
 	if state.EducationData then
 		local eduLevel = state.EducationData.Level
@@ -22286,54 +22286,54 @@ function LifeBackend:meetsEducationRequirement(state, requirement)
 				playerRank = eduLevelRank
 			end
 		end
-		
+
 		-- CRITICAL FIX #695: Royal education flag means at least high school equivalent
 		if state.EducationData.isRoyalEducation then
 			playerRank = math.max(playerRank, 1) -- At least high school level
 		end
 	end
-	
+
 	-- CRITICAL FIX #696: Check education flags for additional qualifications
 	local flags = state.Flags or {}
-	
+
 	-- Royal education flags indicate high school equivalent or better
 	if flags.private_education or flags.royal_education_started or flags.palace_educated 
 		or flags.prep_school_student or flags.boarding_student then
 		playerRank = math.max(playerRank, 1) -- At least high school level
 	end
-	
+
 	-- Graduated flags indicate completed education
 	if flags.high_school_graduate or flags.graduated_high_school 
 		or flags.royal_graduated or flags.elite_boarding_graduate then
 		playerRank = math.max(playerRank, 1) -- Confirmed high school level
 	end
-	
+
 	-- CRITICAL FIX #697: has_ged counts as high school equivalent
 	if flags.has_ged or flags.has_ged_or_diploma then
 		playerRank = math.max(playerRank, 1)
 	end
-	
+
 	-- CRITICAL FIX #698: College-related flags indicate higher education
 	if flags.college_bound or flags.in_college then
 		-- They're pursuing higher education, so they must have high school
 		playerRank = math.max(playerRank, 1)
 	end
-	
+
 	if flags.college_graduate then
 		playerRank = math.max(playerRank, 3) -- Bachelor's level
 	end
-	
+
 	-- CRITICAL FIX #699: Royal university completion
 	if flags.oxford_graduate or flags.cambridge_graduate or flags.st_andrews_graduate 
 		or flags.ivy_league_graduate or flags.royal_university_graduate then
 		playerRank = math.max(playerRank, 3) -- Bachelor's level
 	end
-	
+
 	-- CRITICAL FIX #700: Military academy counts as education
 	if flags.sandhurst_graduate or flags.military_academy_graduate or flags.officer_candidate then
 		playerRank = math.max(playerRank, 2) -- Above high school
 	end
-	
+
 	local jobRank = EducationRanks[requirement] or 0
 	return playerRank >= jobRank
 end
@@ -22346,13 +22346,14 @@ end
 function LifeBackend:getJobEligibility(player)
 	local state = self:getState(player)
 	if not state then
-		return {}
+		return { success = false, eligibility = {}, jobs = {} }
 	end
-	
+
 	local eligibility = {}
+	local jobSummaries = {}
 	state.Flags = state.Flags or {}
 	state.Stats = state.Stats or {}
-	
+
 	for jobId, job in pairs(JobCatalog) do
 		local info = {
 			eligible = true,
@@ -22362,14 +22363,14 @@ function LifeBackend:getJobEligibility(player)
 			missingStats = {},
 			tooYoung = false,
 		}
-		
+
 		-- Check age requirement
 		if (state.Age or 0) < (job.minAge or 0) then
 			info.eligible = false
 			info.tooYoung = true
 			table.insert(info.reasons, string.format("Must be %d+ years old", job.minAge))
 		end
-		
+
 		-- Check education requirement
 		if job.requirement and not self:meetsEducationRequirement(state, job.requirement) then
 			info.eligible = false
@@ -22385,7 +22386,7 @@ function LifeBackend:getJobEligibility(player)
 			}
 			table.insert(info.reasons, string.format("Requires %s", eduNames[job.requirement] or job.requirement))
 		end
-		
+
 		-- Check stat requirements
 		if job.minStats then
 			for statName, minValue in pairs(job.minStats) do
@@ -22397,7 +22398,7 @@ function LifeBackend:getJobEligibility(player)
 				end
 			end
 		end
-		
+
 		-- CRITICAL FIX #339: Check experience/flag requirements
 		-- This is the key fix - jobs requiring experience will be locked!
 		if job.requiresFlags then
@@ -22409,11 +22410,11 @@ function LifeBackend:getJobEligibility(player)
 					break
 				end
 			end
-			
+
 			if not hasAnyRequiredFlag then
 				info.eligible = false
 				info.missingFlags = job.requiresFlags
-				
+
 				-- Provide helpful experience message
 				local expMessages = {
 					-- Racing career
@@ -22625,19 +22626,19 @@ function LifeBackend:getJobEligibility(player)
 					national_politics = "National politics experience",
 					state_politics = "State politics experience",
 				}
-				
+
 				local expText = expMessages[job.requiresFlags[1]] or "Specialized experience"
 				table.insert(info.reasons, string.format("Requires %s", expText))
 			end
 		end
-		
+
 		-- Check promotion-only status
 		if PromotionOnlyJobs[jobId] then
 			info.eligible = false
 			info.promotionOnly = true
 			table.insert(info.reasons, "Promotion only - can't apply directly")
 		end
-		
+
 		-- Check criminal record for strict jobs
 		if state.Flags.criminal_record then
 			local strictCategories = { "law", "government", "finance", "education", "military" }
@@ -22650,11 +22651,30 @@ function LifeBackend:getJobEligibility(player)
 				end
 			end
 		end
-		
+
 		eligibility[jobId] = info
+
+		table.insert(jobSummaries, {
+			id = job.id,
+			name = job.name,
+			company = job.company,
+			emoji = job.emoji or "💼",
+			salary = job.salary or 0,
+			minAge = job.minAge or 0,
+			requirement = job.requirement,
+			category = job.category,
+			difficulty = job.difficulty or 1,
+			minStats = job.minStats,
+			promotionOnly = PromotionOnlyJobs[jobId] == true,
+			requiresGamepass = job.requiresCelebrityGamepass and "celebrity" or job.requiresGamepass,
+		})
 	end
-	
-	return eligibility
+
+	return {
+		success = true,
+		eligibility = eligibility,
+		jobs = jobSummaries,
+	}
 end
 
 -- ============================================================================
@@ -22705,7 +22725,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 	if not state then
 		return { success = false, message = "Life data not loaded." }
 	end
-	
+
 	-- CRITICAL FIX: If client already conducted an interview and passed, use that score
 	-- clientInterviewScore is passed from OccupationScreen after the interview modal
 	local hasClientInterviewScore = clientInterviewScore ~= nil and type(clientInterviewScore) == "number"
@@ -22718,7 +22738,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		warn("[LifeBackend] Unknown job application:", jobId)
 		return { success = false, message = "That job doesn't seem to exist. Try browsing available jobs." }
 	end
-	
+
 	-- AAA FIX: Handle removed jobs gracefully
 	if job.removed then
 		return { 
@@ -22726,10 +22746,10 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 			message = job.removedMessage or "This job is no longer available."
 		}
 	end
-	
+
 	-- Use the actual job ID for further checks (in case client sent a name)
 	local actualJobId = job.id
-	
+
 	-- CRITICAL FIX: Block direct application to promotion-only positions
 	if PromotionOnlyJobs[actualJobId] then
 		return { 
@@ -22769,16 +22789,16 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 			end
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #5: RUN CAREER REPAIR BEFORE CHECKING REQUIREMENTS
 	-- This auto-fixes missing flags that should logically exist
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	repairCareerFlags(state, "job_application:" .. (job.name or job.id or "unknown"))
-	
+
 	-- CRITICAL FIX #4 & #8: Log detailed career verification BEFORE checking
 	verifyCareerRequirements(state, job)
-	
+
 	-- CRITICAL FIX: Check requiresFlags (for specialized jobs like hacking that need prior experience)
 	-- For entry-level jobs: ANY flag works (OR logic) - gives multiple paths to qualify
 	-- For advanced jobs (difficulty >= 6): ALL flags required (AND logic) - proper career progression
@@ -22790,11 +22810,11 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		local missingFlags = {}
 		local requiredFlagNames = {}
 		local hasFlags = {}
-		
+
 		-- CRITICAL FIX #8: Debug logging for career checks
 		print(string.format("[JOB APPLICATION] Checking requirements for %s (difficulty: %d, logic: %s)",
 			job.name or job.id or "unknown", job.difficulty or 1, useAndLogic and "AND" or "OR"))
-		
+
 		if useAndLogic then
 			-- AND logic: Must have ALL required flags
 			hasRequiredExperience = true -- Assume true, then check each
@@ -22820,13 +22840,13 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 				end
 			end
 		end
-		
+
 		-- CRITICAL FIX #8: Log the check results
 		print(string.format("[JOB APPLICATION]   Has: %s | Missing: %s | Result: %s",
 			#hasFlags > 0 and table.concat(hasFlags, ", ") or "(none)",
 			#missingFlags > 0 and table.concat(missingFlags, ", ") or "(none)",
 			hasRequiredExperience and "PASSED" or "FAILED"))
-		
+
 		if not hasRequiredExperience then
 			-- CRITICAL FIX #335: Provide helpful messages about what experience is needed for ALL career paths
 			local experienceMessages = {
@@ -22997,7 +23017,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 				senator_status = "senator/legislator status (serve in state or national legislature)",
 				national_politics = "national politics experience (serve at national level)",
 			}
-			
+
 			-- CRITICAL FIX: Better error messages for AND vs OR logic
 			local helpText
 			if useAndLogic and #missingFlags > 0 then
@@ -23022,7 +23042,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 			end
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Celebrity Gamepass Check for Premium Fame Careers
 	-- User feedback: "THE CELEB GAMEPASS DOES NOTHING"
@@ -23034,7 +23054,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		local hasCelebGamepass = state.Flags.celebrity_gamepass or 
 			state.GamepassOwnership.celebrity or 
 			state.GamepassOwnership.Celebrity
-		
+
 		if not hasCelebGamepass then
 			return { 
 				success = false, 
@@ -23049,10 +23069,10 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 	-- CRITICAL FIX: Job Application Rejection System
 	-- Not every application should succeed! Add realistic interview/hiring mechanics.
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	state.JobApplications = state.JobApplications or {}
 	local appHistory = state.JobApplications[jobId] or { attempts = 0, lastAttempt = 0, rejectedThisYear = false }
-	
+
 	-- Cooldown: Can't spam applications to the same job within the same year
 	if appHistory.lastAttempt == (state.Age or 0) and appHistory.rejectedThisYear then
 		-- CRITICAL FIX: Nil safety for job.company
@@ -23062,13 +23082,13 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 			message = string.format("You already applied to %s this year. Wait until next year to try again.", safeCompany)
 		}
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Realistic job application system
 	-- Job acceptance should NOT be automatic - difficulty matters!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local difficulty = job.difficulty or 1
-	
+
 	-- Base chance calculation - MUCH more realistic now
 	-- Scale: 1-10 difficulty where 10 is nearly impossible
 	local baseChance
@@ -23093,17 +23113,17 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 	else
 		baseChance = 0.80 -- 80% - Basic entry jobs anyone can get
 	end
-	
+
 	-- Experience bonus - REDUCED from original to prevent god-mode
 	state.CareerInfo = state.CareerInfo or {}
 	local yearsExperience = state.CareerInfo.totalYearsWorked or 0
 	local experienceBonus = math.min(0.10, yearsExperience * 0.01) -- Up to +10% for 10+ years experience (was +20%)
-	
+
 	-- Industry experience bonus - REDUCED
 	if state.Career and state.Career.track == job.category then
 		experienceBonus = experienceBonus + 0.08 -- Industry experience helps (was +15%)
 	end
-	
+
 	-- Stat bonus - REDUCED to prevent stats from overriding difficulty
 	state.Stats = state.Stats or {}
 	local statBonus = 0
@@ -23114,7 +23134,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		local health = state.Stats.Health or state.Health or 50
 		statBonus = math.clamp((health - 50) / 400, -0.10, 0.10) -- +/-10% based on Health (was +/-25%)
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #22: Education GPA affects job applications
 	-- Good grades should help you get better jobs, bad grades hurt your chances
@@ -23136,7 +23156,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		else
 			gpaBonus = -0.10 -- Poor GPA - significant penalty
 		end
-		
+
 		-- GPA matters more for competitive jobs
 		if difficulty >= 6 then
 			gpaBonus = gpaBonus * 1.5 -- 50% more impact for competitive jobs
@@ -23146,7 +23166,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 	elseif state.Flags and state.Flags.valedictorian then
 		gpaBonus = 0.10 -- Valedictorian gets significant boost
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Career hints from early life choices MASSIVELY help!
 	-- If player showed interest in this career path during childhood/teens, they get bonus
@@ -23154,7 +23174,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local careerHintBonus = 0
 	state.CareerHints = state.CareerHints or {}
-	
+
 	-- Map job categories to career hint categories
 	local categoryToHint = {
 		sports = { "sports", "athletic" },
@@ -23170,19 +23190,19 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		military = { "military" },
 		gaming = { "gaming", "tech", "esports" },
 	}
-	
+
 	local jobCategory = (job.category or ""):lower()
 	local hintCategories = categoryToHint[jobCategory] or { jobCategory }
-	
+
 	for _, hintCat in ipairs(hintCategories) do
 		if state.CareerHints[hintCat] then
 			careerHintBonus = careerHintBonus + 0.15 -- +15% per matching hint
 		end
 	end
-	
+
 	-- Cap the career hint bonus
 	careerHintBonus = math.min(0.30, careerHintBonus) -- Max +30% bonus from career hints
-	
+
 	-- Special bonus for sports careers if player has relevant flags
 	if jobCategory == "sports" then
 		if state.Flags then
@@ -23198,10 +23218,10 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		-- But cap at 50% total bonus for sports (still needs some luck!)
 		careerHintBonus = math.min(0.50, careerHintBonus)
 	end
-	
+
 	-- Previous rejection penalty (companies remember bad interviews)
 	local rejectionPenalty = math.min(0.20, (appHistory.attempts or 0) * 0.08) -- -8% per previous rejection, max -20%
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #27: Criminal record affects job applications!
 	-- Employers run background checks - having a record makes it much harder to get hired
@@ -23213,7 +23233,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		local strictBackgroundCheckCategories = {
 			"law", "government", "finance", "education", "healthcare", "military", "security"
 		}
-		
+
 		-- CRITICAL FIX #27: Expanded list of specific jobs that require clean records
 		local strictBackgroundCheckJobIds = {
 			-- Law enforcement
@@ -23232,11 +23252,11 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 			-- Childcare
 			"daycare", "babysitter", "nanny", "childcare",
 		}
-		
+
 		local isStrictJob = false
 		local jobIdLower = job.id and job.id:lower() or ""
 		local jobCategoryLower = job.category and job.category:lower() or ""
-		
+
 		-- Check category
 		for _, category in ipairs(strictBackgroundCheckCategories) do
 			if jobCategoryLower == category or jobIdLower:find(category) then
@@ -23244,7 +23264,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 				break
 			end
 		end
-		
+
 		-- Check specific job IDs
 		if not isStrictJob then
 			for _, restrictedId in ipairs(strictBackgroundCheckJobIds) do
@@ -23254,7 +23274,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 				end
 			end
 		end
-		
+
 		if isStrictJob then
 			-- Strict background check jobs won't hire people with records
 			return {
@@ -23262,43 +23282,43 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 				message = "Your background check revealed a criminal record. This position requires a clean record."
 			}
 		end
-		
+
 		-- Other jobs have a penalty but not automatic rejection
 		criminalPenalty = 0.30 -- 30% penalty for having a record
-		
+
 		-- Fugitives face even harsher penalties
 		if state.Flags.fugitive or state.Flags.escaped_prisoner then
 			criminalPenalty = 0.50 -- 50% penalty for being a fugitive
 		end
 	end
-	
+
 	-- CRITICAL FIX: Cap maximum chance based on difficulty
 	-- Even with perfect stats, difficult jobs should remain difficult
 	local maxChance = 1.0 - (difficulty * 0.05) -- difficulty 10 caps at 50%, difficulty 1 caps at 95%
 	maxChance = math.clamp(maxChance, 0.30, 0.95)
-	
+
 	-- CRITICAL FIX #22: Include GPA bonus AND career hint bonus in final chance calculation
 	-- Career hints from early life choices now MATTER for getting jobs!
 	local finalChance = math.clamp(baseChance + experienceBonus + statBonus + gpaBonus + careerHintBonus - rejectionPenalty - criminalPenalty, 0.02, maxChance)
-	
+
 	-- Entry-level jobs (no requirements, low salary) - still have some chance of rejection
 	if not job.requirement and (job.salary or 0) < 35000 then
 		finalChance = math.max(finalChance, 0.65) -- At least 65% chance for basic jobs (was 80%!)
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: CLIENT-SIDE INTERVIEW INTEGRATION
 	-- If the client already conducted an interview (passed with a score), use that!
 	-- Otherwise, for competitive jobs, return interview event for server-side flow
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local accepted = false
-	
+
 	if hasClientInterviewScore then
 		-- Client already did the interview - use their score!
 		-- CRITICAL FIX: User reported "I JUST GOT 55% IT SAID I PASSED GOT JOB BUT IT DIDNT GIVE ME JOB"
 		-- The client shows "Interview Passed! They've decided to hire you!" at 50%+
 		-- Server MUST honor this and actually give the job! Cannot reject after client says hired!
-		
+
 		-- If client interview passed (score >= 50), they ARE hired - no RNG!
 		-- The interview IS the RNG - passing means you got the job!
 		if clientInterviewScore >= 50 then
@@ -23318,11 +23338,11 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 	else
 		-- No client interview score - check if we should show server-side interview
 		local shouldShowInterview = difficulty >= 4 and (job.salary or 0) >= 40000
-		
+
 		if shouldShowInterview then
 			-- Generate interview questions/scenarios based on job category
 			local interviewData = self:generateInterviewEvent(state, job, finalChance)
-			
+
 			-- Return interview event for client to display
 			return {
 				success = true,
@@ -23334,19 +23354,19 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 				baseChance = finalChance,
 			}
 		end
-		
+
 		-- Roll for success (for jobs that skip interview)
 		local roll = RANDOM:NextNumber()
 		accepted = roll < finalChance
 	end
-	
+
 	-- Track application
 	state.JobApplications[jobId] = {
 		attempts = (appHistory.attempts or 0) + 1,
 		lastAttempt = state.Age or 0,
 		rejectedThisYear = not accepted,
 	}
-	
+
 	if not accepted then
 		-- Pick a rejection message based on situation
 		local messages
@@ -23363,31 +23383,31 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 			messages = JobRejectionMessages.generic
 		end
 		local msg = messages[RANDOM:NextInteger(1, #messages)]
-		
+
 		-- Add encouragement for first rejection
 		if appHistory.attempts == 0 then
 			msg = msg .. " Don't give up - try again next year or look for other opportunities!"
 		elseif appHistory.attempts >= 2 then
 			msg = msg .. " Consider gaining more experience or improving your skills before reapplying."
 		end
-		
+
 		return { success = false, message = msg }
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- SUCCESS! Hired for the job
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- Check if illegal job and warn/block based on criminal status
 	if job.illegal and not (state.Flags and state.Flags.criminal_path) then
 		state.Flags = state.Flags or {}
 		state.Flags.criminal_path = true
 		state.Flags.criminal = true
 	end
-	
+
 	state.CareerInfo = state.CareerInfo or {}
 	state.Career = state.Career or {}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Save OLD job to career history before replacing
 	-- This populates the Career Info screen's career history section
@@ -23408,7 +23428,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 			endYear = state.Year or 2025,
 		}
 		table.insert(state.CareerInfo.careerHistory, historyEntry)
-		
+
 		-- Track total years worked for experience bonuses
 		state.CareerInfo.totalYearsWorked = (state.CareerInfo.totalYearsWorked or 0) + (state.CareerInfo.yearsAtJob or 0)
 	end
@@ -23430,25 +23450,25 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 	state.CareerInfo.promotions = 0
 
 	state.Career.track = job.category
-	
+
 	-- CRITICAL FIX: Set employment flags and clear retirement-related flags
 	state.Flags = state.Flags or {}
 	state.Flags.employed = true
 	state.Flags.has_job = true
 	state.Flags.between_jobs = nil
 	state.Flags.unemployed = nil
-	
+
 	-- CRITICAL FIX: Set has_teen_job for jobs obtained before age 18
 	if (state.Age or 0) < 18 then
 		state.Flags.has_teen_job = true
 	end
-	
+
 	if state.Flags.retired then
 		state.Flags.retired = nil
 		state.Flags.semi_retired = nil
 		state.Flags.pension_amount = nil
 	end
-	
+
 	-- CRITICAL FIX #1 & #7: Grant experience flags from job using ATOMIC flag granting
 	-- Uses grantCareerFlag which sets aliases and logs for debugging
 	-- Some jobs grant flags that unlock higher-tier jobs
@@ -23458,12 +23478,12 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 			grantCareerFlag(state, flagName, "job_hire:" .. (job.name or job.id))
 		end
 	end
-	
+
 	-- CRITICAL FIX #562: Set category-specific career flags
 	local jobCategory = (job.category or ""):lower()
 	local jobIdLower = (job.id or ""):lower()
 	local jobNameLower = (job.name or ""):lower()
-	
+
 	if jobCategory == "entertainment" then
 		state.Flags.entertainment_experience = true
 		state.Flags.fame_career = true
@@ -23472,7 +23492,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		-- User feedback: "Story paths don't do much" - events weren't triggering
 		state.Flags.pursuing_fame = true
 	end
-	
+
 	-- CRITICAL FIX: Esports careers are also fame careers!
 	if jobCategory == "esports" then
 		state.Flags.esports_experience = true
@@ -23481,14 +23501,14 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		state.Flags.gamer = true
 		state.Flags.content_creator = true
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #USER-31: Initialize FameState.careerPath for entertainment jobs
 	-- WITHOUT THIS, the serialization replaces FameState with a minimal object
 	-- and ALL career stats (monthlyListeners, subscribers, etc.) are LOST!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	state.FameState = state.FameState or {}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #MILITARY-1: Set military flags for military jobs
 	-- User bug: "I BECAME A MILITARY PERSON AND IT SAYS OFFICE POLITICS DRAMA"
@@ -23534,7 +23554,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 			state.Flags.military_rank_index = 10
 		end
 	end
-	
+
 	-- CRITICAL FIX #563: Set rapper flags for rapper jobs
 	if jobIdLower:find("rapper") or jobNameLower:find("rapper") or jobNameLower:find("hip.?hop") then
 		state.Flags.rapper = true
@@ -23550,7 +23570,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		state.FameState.totalStreams = state.FameState.totalStreams or 0
 		state.FameState.totalTracks = state.FameState.totalTracks or 0
 	end
-	
+
 	-- CRITICAL FIX #564: Set streamer/creator flags for those jobs
 	if jobIdLower:find("streamer") or jobIdLower:find("creator") or jobIdLower:find("youtuber") or jobIdLower:find("influencer") then
 		state.Flags.streamer = true
@@ -23573,7 +23593,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		state.FameState.totalViews = state.FameState.totalViews or 0
 		state.FameState.totalVideos = state.FameState.totalVideos or 0
 	end
-	
+
 	-- CRITICAL FIX #565: Set musician flags for music jobs
 	if jobIdLower:find("musician") or jobIdLower:find("singer") or (jobIdLower:find("artist") and not jobIdLower:find("rapper")) then
 		state.Flags.musician = true
@@ -23583,7 +23603,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		state.FameState.careerName = job.name
 		state.FameState.isFamous = true
 	end
-	
+
 	-- CRITICAL FIX #566: Set actor flags for acting jobs
 	if jobIdLower:find("actor") or jobIdLower:find("actress") or jobNameLower:find("actor") then
 		state.Flags.actor = true
@@ -23593,13 +23613,13 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		state.FameState.careerName = job.name
 		state.FameState.isFamous = true
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #UNIVERSAL-1: Set career flags for ALL job categories
 	-- User bug: "Military events not showing" was happening for MANY job types
 	-- This ensures career-specific events trigger for every career path!
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- Medical/Healthcare careers
 	if jobCategory == "medical" or jobCategory == "healthcare" 
 		or jobIdLower:find("doctor") or jobIdLower:find("nurse") or jobIdLower:find("surgeon")
@@ -23617,7 +23637,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 			state.Flags.is_nurse = true
 		end
 	end
-	
+
 	-- Police/Law Enforcement careers
 	if jobCategory == "police" or jobCategory == "law_enforcement" 
 		or jobIdLower:find("police") or jobIdLower:find("officer") or jobIdLower:find("detective")
@@ -23634,7 +23654,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 			state.Flags.police_chief = true
 		end
 	end
-	
+
 	-- Tech/IT careers
 	if jobCategory == "tech" or jobCategory == "it" or jobCategory == "software"
 		or jobIdLower:find("developer") or jobIdLower:find("engineer") or jobIdLower:find("programmer")
@@ -23649,7 +23669,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 			state.Flags.senior_tech = true
 		end
 	end
-	
+
 	-- Finance/Banking careers
 	if jobCategory == "finance" or jobCategory == "banking"
 		or jobIdLower:find("banker") or jobIdLower:find("accountant") or jobIdLower:find("financial")
@@ -23660,7 +23680,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		state.Flags.finance_career = true
 		state.Flags.financial_experience = true
 	end
-	
+
 	-- Law/Legal careers
 	if jobCategory == "law" or jobCategory == "legal"
 		or jobIdLower:find("lawyer") or jobIdLower:find("attorney") or jobIdLower:find("paralegal")
@@ -23673,7 +23693,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 			state.Flags.is_judge = true
 		end
 	end
-	
+
 	-- Education/Teaching careers
 	if jobCategory == "education" or jobCategory == "teaching"
 		or jobIdLower:find("teacher") or jobIdLower:find("professor") or jobIdLower:find("instructor")
@@ -23689,7 +23709,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 			state.Flags.is_principal = true
 		end
 	end
-	
+
 	-- Trades/Construction careers
 	if jobCategory == "trades" or jobCategory == "construction"
 		or jobIdLower:find("plumber") or jobIdLower:find("electrician") or jobIdLower:find("carpenter")
@@ -23700,7 +23720,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		state.Flags.trades_career = true
 		state.Flags.skilled_labor = true
 	end
-	
+
 	-- Sports/Athletic careers
 	if jobCategory == "sports" or jobCategory == "athletic"
 		or jobIdLower:find("athlete") or jobIdLower:find("player") or jobIdLower:find("coach")
@@ -23712,7 +23732,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		state.Flags.athlete = true
 		state.Flags.pro_athlete = true
 	end
-	
+
 	-- Office/Corporate careers
 	if jobCategory == "office" or jobCategory == "corporate" or jobCategory == "business"
 		or jobIdLower:find("manager") or jobIdLower:find("executive") or jobIdLower:find("ceo")
@@ -23729,7 +23749,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 			state.Flags.is_manager = true
 		end
 	end
-	
+
 	-- Service/Retail careers
 	if jobCategory == "service" or jobCategory == "retail" or jobCategory == "food"
 		or jobIdLower:find("cashier") or jobIdLower:find("waiter") or jobIdLower:find("waitress")
@@ -23740,7 +23760,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		state.Flags.service_career = true
 		state.Flags.customer_service = true
 	end
-	
+
 	-- Science/Research careers
 	if jobCategory == "science" or jobCategory == "research"
 		or jobIdLower:find("scientist") or jobIdLower:find("researcher") or jobIdLower:find("lab")
@@ -23750,7 +23770,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		state.Flags.science_career = true
 		state.Flags.research_experience = true
 	end
-	
+
 	-- Government/Politics careers
 	if jobCategory == "government" or jobCategory == "politics"
 		or jobIdLower:find("mayor") or jobIdLower:find("senator") or jobIdLower:find("governor")
@@ -23760,7 +23780,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		state.Flags.politics_career = true
 		state.Flags.government_official = true
 	end
-	
+
 	-- Firefighter/Emergency careers
 	if jobIdLower:find("firefighter") or jobIdLower:find("fire_fighter") or jobIdLower:find("fireman")
 		or jobIdLower:find("fire_chief") or jobIdLower:find("rescue") then
@@ -23769,7 +23789,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		state.Flags.firefighter_career = true
 		state.Flags.first_responder = true
 	end
-	
+
 	-- Criminal/Underground careers
 	if jobCategory == "crime" or jobCategory == "criminal"
 		or jobIdLower:find("contraband") or jobIdLower:find("dealer") or jobIdLower:find("hustler")
@@ -23779,7 +23799,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		state.Flags.criminal_career = true
 		state.Flags.street_smart = true
 	end
-	
+
 	-- Pilot/Aviation careers
 	if jobIdLower:find("pilot") or jobIdLower:find("aviation") or jobIdLower:find("flight")
 		or jobIdLower:find("airline") or jobIdLower:find("captain") then
@@ -23788,7 +23808,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		state.Flags.aviation_career = true
 		state.Flags.pilot_license = true
 	end
-	
+
 	-- Journalism/Writing careers
 	if jobIdLower:find("journalist") or jobIdLower:find("reporter") or jobIdLower:find("writer")
 		or jobIdLower:find("editor") or jobIdLower:find("author") or jobIdLower:find("news") then
@@ -23797,7 +23817,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 		state.Flags.journalism_career = true
 		state.Flags.writing_experience = true
 	end
-	
+
 	-- Clear application history for this job (fresh start)
 	state.JobApplications[actualJobId] = nil
 
@@ -23909,10 +23929,10 @@ function LifeBackend:generateInterviewEvent(state, job, baseChance)
 	-- AAA INTERVIEW SYSTEM: Multi-stage interview with behavioral questions
 	-- Uses JobInterviewSystem for realistic interview experience
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- Generate using AAA JobInterviewSystem
 	local interviewData = JobInterviewSystem.generateInterview(job, state, baseChance)
-	
+
 	-- Build formatted question data for client
 	local formattedQuestions = {}
 	for i, q in ipairs(interviewData.questions) do
@@ -23928,7 +23948,7 @@ function LifeBackend:generateInterviewEvent(state, job, baseChance)
 			})
 		end
 	end
-	
+
 	-- Add behavioral scenario
 	if interviewData.scenario then
 		table.insert(formattedQuestions, {
@@ -23944,7 +23964,7 @@ function LifeBackend:generateInterviewEvent(state, job, baseChance)
 			})
 		end
 	end
-	
+
 	return {
 		id = "job_interview_" .. (job.id or "unknown"),
 		title = "💼 Job Interview: " .. (job.name or "Position"),
@@ -23970,12 +23990,12 @@ function LifeBackend:handleInterviewResult(player, interviewData, choices)
 	if not state then
 		return { success = false, message = "Life data not loaded." }
 	end
-	
+
 	-- Calculate final chance based on interview answers
 	local baseChance = interviewData.baseChance or 0.5
 	local modifier = 0
 	local feedMessages = {}
-	
+
 	for i, choiceIndex in ipairs(choices) do
 		local question = interviewData.questions[i]
 		if question and question.choices and question.choices[choiceIndex] then
@@ -23986,35 +24006,35 @@ function LifeBackend:handleInterviewResult(player, interviewData, choices)
 			end
 		end
 	end
-	
+
 	local finalChance = math.clamp(baseChance + modifier, 0.05, 0.95)
 	local accepted = RANDOM:NextNumber() < finalChance
-	
+
 	local jobId = interviewData.jobData and interviewData.jobData.id
 	local job = JobCatalog[jobId] or interviewData.jobData
-	
+
 	-- Track application
 	state.JobApplications = state.JobApplications or {}
 	state.JobApplications[jobId] = state.JobApplications[jobId] or {}
 	state.JobApplications[jobId].attempts = (state.JobApplications[jobId].attempts or 0) + 1
 	state.JobApplications[jobId].lastAttempt = state.Age or 0
 	state.JobApplications[jobId].rejectedThisYear = not accepted
-	
+
 	if not accepted then
 		local feedText = table.concat(feedMessages, " ") .. " Unfortunately, they went with another candidate."
 		appendFeed(state, feedText)
-		
+
 		return {
 			success = false,
 			message = "The interview went okay, but they chose another candidate. Don't give up!",
 			interviewFeedback = feedMessages,
 		}
 	end
-	
+
 	-- SUCCESS! Hired after interview
 	local feedText = table.concat(feedMessages, " ") .. " 🎉 You got the job!"
 	appendFeed(state, feedText)
-	
+
 	-- Apply the job (similar to normal job acceptance)
 	return self:applyJobOffer(state, job, player)
 end
@@ -24024,11 +24044,11 @@ function LifeBackend:applyJobOffer(state, job, player)
 	if not state or not job then
 		return { success = false, message = "Invalid job data." }
 	end
-	
+
 	state.CareerInfo = state.CareerInfo or {}
 	state.Career = state.Career or {}
 	state.Flags = state.Flags or {}
-	
+
 	-- Save old job to career history
 	if state.CurrentJob then
 		state.CareerInfo.careerHistory = state.CareerInfo.careerHistory or {}
@@ -24042,7 +24062,7 @@ function LifeBackend:applyJobOffer(state, job, player)
 			reason = "quit",
 		})
 	end
-	
+
 	-- Set up new job
 	state.CurrentJob = {
 		id = job.id,
@@ -24052,29 +24072,29 @@ function LifeBackend:applyJobOffer(state, job, player)
 		category = job.category or "other",
 		experience = 0,
 	}
-	
+
 	-- Reset career stats for new job
 	state.CareerInfo.performance = 60
 	state.CareerInfo.promotionProgress = 0
 	state.CareerInfo.yearsAtJob = 0
 	state.CareerInfo.raises = 0
 	state.CareerInfo.promotions = 0
-	
+
 	-- Set flags
 	state.Flags.employed = true
 	state.Flags.has_job = true
 	state.Flags.just_hired = true
 	state.Flags.recently_single = nil
-	
+
 	-- Clear any job-seeking flags
 	state.Flags.job_hunting = nil
 	state.Flags.unemployed = nil
-	
+
 	-- Track career path
 	if job.category then
 		state.Career.track = job.category
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #1 & #7: Grant experience flags from job (was MISSING from applyJobOffer!)
 	-- This was a bug - jobs applied through interview weren't granting flags
@@ -24085,7 +24105,7 @@ function LifeBackend:applyJobOffer(state, job, player)
 			grantCareerFlag(state, flagName, "job_offer_interview:" .. (job.name or job.id))
 		end
 	end
-	
+
 	-- Category-specific flags
 	local jobCategory = (job.category or ""):lower()
 	if jobCategory == "medical" then
@@ -24100,20 +24120,20 @@ function LifeBackend:applyJobOffer(state, job, player)
 		state.Flags.fame_career = true
 		state.Flags.pursuing_fame = true
 	end
-	
+
 	-- Happiness boost from getting hired
 	if state.ModifyStat then
 		state:ModifyStat("Happiness", 10)
 	elseif state.Stats then
 		state.Stats.Happiness = math.min(100, (state.Stats.Happiness or 50) + 10)
 	end
-	
+
 	-- Push state to client
 	if player and state.CurrentJob then
 		self:pushState(player, string.format("🎉 Congratulations! You're now a %s at %s!", 
 			tostring(state.CurrentJob.name or "employee"), tostring(state.CurrentJob.company or "a company")))
 	end
-	
+
 	return {
 		success = true,
 		message = string.format("You're now a %s at %s!", tostring(state.CurrentJob and state.CurrentJob.name or "employee"), tostring(state.CurrentJob and state.CurrentJob.company or "a company")),
@@ -24132,13 +24152,13 @@ function LifeBackend:handleQuitJob(player, quitStyle)
 
 	state.CareerInfo = state.CareerInfo or {}
 	state.Career = state.Career or {}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Save job to career history before clearing
 	-- This populates the Career Info screen's career history section
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	state.CareerInfo.careerHistory = state.CareerInfo.careerHistory or {}
-	
+
 	-- Determine quit reason based on style
 	local quitReason = "quit"
 	if quitStyle == "dramatic" then
@@ -24146,7 +24166,7 @@ function LifeBackend:handleQuitJob(player, quitStyle)
 	elseif quitStyle == "ghost" then
 		quitReason = "quit_ghost"
 	end
-	
+
 	local historyEntry = {
 		title = state.CurrentJob.name,
 		company = state.CurrentJob.company,
@@ -24161,7 +24181,7 @@ function LifeBackend:handleQuitJob(player, quitStyle)
 		endYear = state.Year or 2025,
 	}
 	table.insert(state.CareerInfo.careerHistory, historyEntry)
-	
+
 	-- Track total years worked for experience bonuses
 	state.CareerInfo.totalYearsWorked = (state.CareerInfo.totalYearsWorked or 0) + (state.CareerInfo.yearsAtJob or 0)
 
@@ -24172,18 +24192,18 @@ function LifeBackend:handleQuitJob(player, quitStyle)
 	state.CareerInfo.promotionProgress = 0
 	state.CareerInfo.yearsAtJob = 0
 	state.Career.track = nil
-	
+
 	-- CRITICAL FIX: Clear employment flags properly
 	state.Flags = state.Flags or {}
 	state.Flags.employed = nil
 	state.Flags.has_job = nil
 	state.Flags.between_jobs = true
 	state.Flags.just_quit = true  -- CRITICAL FIX: Set just_quit flag to prevent job events immediately after quitting
-	
+
 	-- BITLIFE-STYLE: Different messages and effects based on quit style
 	local feed
 	local happinessBonus = 0
-	
+
 	if quitStyle == "dramatic" then
 		-- Dramatic quit - burned bridges but felt GOOD
 		feed = string.format("🔥 You told %s EXACTLY what you think of them. Flipped your desk. Said goodbye to nobody. Walked out like a BOSS. Your ex-coworkers are STILL talking about it. #Legend", companyName)
@@ -24202,7 +24222,7 @@ function LifeBackend:handleQuitJob(player, quitStyle)
 		happinessBonus = 5
 		state.Flags.professional_quitter = true
 	end
-	
+
 	-- Apply happiness bonus
 	state.Stats = state.Stats or {}
 	state.Stats.Happiness = math.min(100, (state.Stats.Happiness or 50) + happinessBonus)
@@ -24229,12 +24249,12 @@ function LifeBackend:handleWork(player)
 
 	state.CareerInfo = state.CareerInfo or {}
 	state.Flags = state.Flags or {}
-	
+
 	-- Check if already worked hard this year (prevent spam clicking)
 	if state.Flags.worked_hard_this_year then
 		return { success = false, message = "You've already put in extra effort this year! Your dedication will show at your next review." }
 	end
-	
+
 	-- Mark that we worked hard this year
 	state.Flags.worked_hard_this_year = true
 
@@ -24243,23 +24263,23 @@ function LifeBackend:handleWork(player)
 	local oldPerformance = state.CareerInfo.performance or 60
 	local performanceGain = RANDOM:NextInteger(5, 12)
 	state.CareerInfo.performance = math.min(100, oldPerformance + performanceGain)
-	
+
 	-- Working hard also builds skills
 	local skills = state.CareerInfo.skills or {}
 	skills.dedication = math.min(100, (skills.dedication or 0) + RANDOM:NextInteger(2, 5))
 	skills.work_ethic = math.min(100, (skills.work_ethic or 0) + RANDOM:NextInteger(2, 5))
 	state.CareerInfo.skills = skills
-	
+
 	-- Small stat changes - hard work can be tiring but sometimes satisfying
 	local happinessChange = RANDOM:NextInteger(-3, 5)
 	local healthChange = RANDOM:NextInteger(-2, 1) -- Work can be draining
 	self:applyStatChanges(state, { Happiness = happinessChange, Health = healthChange })
-	
+
 	-- Chance of getting noticed by boss (could lead to faster promotion)
 	if RANDOM:NextNumber() < 0.25 then
 		state.Flags.noticed_by_boss = true
 	end
-	
+
 	-- Build the feedback message
 	local messages = {
 		"💼 You put in extra effort at work! Your performance improved (+%d%%). Your boss takes notice.",
@@ -24269,14 +24289,14 @@ function LifeBackend:handleWork(player)
 		"💼 Extra hours, extra effort! Performance +%d%%. Promotion material!",
 	}
 	local message = string.format(messages[RANDOM:NextInteger(1, #messages)], performanceGain)
-	
+
 	-- Add tip about how salary works
 	if state.CareerInfo.performance >= 85 then
 		message = message .. "\n\n⭐ Your performance is excellent! You're due for a raise or promotion soon."
 	elseif state.CareerInfo.performance >= 70 then
 		message = message .. "\n\n📈 Good performance! Keep working hard for that promotion."
 	end
-	
+
 	self:pushState(player, message)
 	return { success = true, message = message, performanceGain = performanceGain }
 end
@@ -24296,31 +24316,31 @@ function LifeBackend:handlePromotion(player)
 	-- Now require: minimum years at job, good performance, AND random approval chance
 	-- This matches BitLife where promotions are rare and based on performance
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- Minimum 3 years at current position before eligible for promotion
 	local yearsAtJob = info.yearsAtJob or 0
 	if yearsAtJob < 3 then
 		return { success = false, message = string.format("You need more time in your current role. (%.0f/3 years)", yearsAtJob) }
 	end
-	
+
 	-- Need good performance (70+)
 	local performance = info.performance or 50
 	if performance < 70 then
 		return { success = false, message = string.format("Your performance needs improvement. (%d%% / 70%% required)", performance) }
 	end
-	
+
 	-- Cooldown: Can only request promotion once per year
 	local lastPromotionRequest = info.lastPromotionRequestAge or 0
 	if (state.Age or 0) <= lastPromotionRequest then
 		return { success = false, message = "You already asked this year. Try again next year." }
 	end
 	info.lastPromotionRequestAge = state.Age or 0
-	
+
 	-- Random chance based on performance - promotions aren't guaranteed!
 	-- 70% performance = 40% chance, 100% performance = 70% chance
 	local promotionChance = 0.1 + (performance / 100) * 0.6
 	local roll = RANDOM:NextNumber()
-	
+
 	if roll > promotionChance then
 		-- Denied!
 		local denialMessages = {
@@ -24337,7 +24357,7 @@ function LifeBackend:handlePromotion(player)
 	info.promotionProgress = 0
 	info.promotions = (info.promotions or 0) + 1
 	state.Flags.just_promoted = true
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #5: Actually change job title on promotion, not just salary!
 	-- Use CareerTracks to find the next job in the career path
@@ -24347,7 +24367,7 @@ function LifeBackend:handlePromotion(player)
 	if not state.CurrentJob then
 		return { success = false, message = "You don't have a job to be promoted from!" }
 	end
-	
+
 	local currentJobId = state.CurrentJob.id
 	if not currentJobId then
 		-- Fallback: just do salary promotion
@@ -24357,11 +24377,11 @@ function LifeBackend:handlePromotion(player)
 		self:pushState(player, feed)
 		return { success = true, message = feed }
 	end
-	
+
 	local promotedToNewTitle = false
 	local oldJobName = state.CurrentJob.name or "your old position"
 	local newJobName = nil
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #12: First, grant flags from current job before checking next job
 	-- This ensures the player has earned the experience flags from their current position
@@ -24374,13 +24394,13 @@ function LifeBackend:handlePromotion(player)
 			state.Flags[flagToGrant] = true
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #61: Filter career tracks by job category to prevent cross-category promotions
 	-- This prevents entry-level workers from being promoted into tech tracks without tech experience
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local currentCategory = (state.CurrentJob.category and state.CurrentJob.category:lower()) or "entry"
-	
+
 	-- Map categories to allowed career tracks
 	local categoryToTracks = {
 		entry = { "entry", "entry_service", "entry_food", "office" },
@@ -24403,9 +24423,9 @@ function LifeBackend:handlePromotion(player)
 		hacker = { "hacker_whitehat", "hacker_blackhat" },
 		criminal = { "criminal_street", "criminal_crew" },
 	}
-	
+
 	local allowedTracks = categoryToTracks[currentCategory] or { "entry", "office" }
-	
+
 	-- Find current job's career track and next position - ONLY in allowed tracks!
 	for _, trackName in ipairs(allowedTracks) do
 		local trackJobs = CareerTracks[trackName]
@@ -24420,13 +24440,13 @@ function LifeBackend:handlePromotion(player)
 							-- Check if player meets requirements for next job
 							local meetsReqs = true
 							local blockReason = nil
-							
+
 							-- Check minimum age
 							if nextJob.minAge and (state.Age or 0) < nextJob.minAge then
 								meetsReqs = false
 								blockReason = string.format("You need to be at least %d years old", nextJob.minAge)
 							end
-							
+
 							-- ═══════════════════════════════════════════════════════════════════
 							-- CRITICAL FIX #12: Check requiresFlags for promotion eligibility!
 							-- Players MUST have the required flags to be promoted.
@@ -24447,7 +24467,7 @@ function LifeBackend:handlePromotion(player)
 									blockReason = "You need more experience in your field before this promotion"
 								end
 							end
-							
+
 							-- Check minimum stats if specified
 							if meetsReqs and nextJob.minStats then
 								state.Stats = state.Stats or {}
@@ -24460,7 +24480,7 @@ function LifeBackend:handlePromotion(player)
 									end
 								end
 							end
-							
+
 							if meetsReqs then
 								-- PROMOTE to next job!
 								-- CRITICAL FIX #62: Preserve category if transitioning from entry to office
@@ -24469,7 +24489,7 @@ function LifeBackend:handlePromotion(player)
 									-- Entry workers can transition to office
 									newCategory = "office"
 								end
-								
+
 								state.CurrentJob = {
 									id = nextJob.id,
 									name = nextJob.name,
@@ -24484,7 +24504,7 @@ function LifeBackend:handlePromotion(player)
 								newJobName = nextJob.name
 								info.yearsAtJob = 0 -- Reset years at job for new position
 								info.raises = 0 -- Reset raises for new position
-								
+
 								-- CRITICAL FIX #1 & #7: Grant flags from the new job using grantCareerFlag
 								-- This ensures aliases are set and proper logging occurs
 								if nextJob.grantsFlags then
@@ -24502,7 +24522,7 @@ function LifeBackend:handlePromotion(player)
 		end
 		if promotedToNewTitle then break end
 	end
-	
+
 	local feed
 	if promotedToNewTitle and newJobName then
 		-- CRITICAL FIX: Handle nil values safely
@@ -24524,7 +24544,7 @@ function LifeBackend:handlePromotion(player)
 			feed = "🎉 You received a promotion!"
 		end
 	end
-	
+
 	info.performance = clamp((info.performance or 60) + 5, 0, 100)
 	self:pushState(player, feed)
 	return { success = true, message = feed, newJob = promotedToNewTitle and state.CurrentJob or nil }
@@ -24560,7 +24580,7 @@ function LifeBackend:handleRaise(player)
 	local performance = info.performance or 60
 	local raiseChance = 0.3 + (performance / 100) * 0.4 -- 30-70% based on performance
 	local granted = RANDOM:NextNumber() < raiseChance
-	
+
 	if not granted then
 		info.performance = clamp((info.performance or 60) - 5, 0, 100)
 		return { success = false, message = "Raise denied. 'Budget constraints' they said. Maybe next year." }
@@ -24635,7 +24655,7 @@ function LifeBackend:getEducationInfo(player)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local rawGPA
 	local isGraduated = edu.Status == "completed" or edu.Status == "graduated"
-	
+
 	if edu.GPA ~= nil then
 		-- Always use explicit GPA if set (including frozen graduation GPA)
 		rawGPA = edu.GPA
@@ -24708,12 +24728,12 @@ function LifeBackend:enrollEducation(player, programId, options)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local programRank = EducationRanks[programId] or 0
 	local playerHighestRank = 0
-	
+
 	-- Check state.Education (current/highest education level)
 	if state.Education then
 		playerHighestRank = EducationRanks[state.Education] or 0
 	end
-	
+
 	-- Check completed degrees for the highest rank
 	if state.DegreesEarned and type(state.DegreesEarned) == "table" then
 		for _, degreeInfo in ipairs(state.DegreesEarned) do
@@ -24726,7 +24746,7 @@ function LifeBackend:enrollEducation(player, programId, options)
 			end
 		end
 	end
-	
+
 	-- Check flags for completed education
 	local flags = state.Flags or {}
 	if flags.has_phd or flags.doctorate then
@@ -24742,7 +24762,7 @@ function LifeBackend:enrollEducation(player, programId, options)
 	elseif flags.graduated_high_school or flags.high_school_graduate then
 		playerHighestRank = math.max(playerHighestRank, 1)
 	end
-	
+
 	-- Check EducationData.CompletedLevel for the most recently completed degree
 	if state.EducationData and state.EducationData.CompletedLevel then
 		local completedRank = EducationRanks[state.EducationData.CompletedLevel] or 0
@@ -24750,14 +24770,14 @@ function LifeBackend:enrollEducation(player, programId, options)
 			playerHighestRank = completedRank
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- BLOCK: Trying to enroll in SAME or LOWER level education
 	-- Exception: Graduate programs (master, law, medical, phd, business) are always allowed
 	-- if you meet their prerequisites, even if you have another at the same "rank"
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isGraduateProgram = (programId == "master" or programId == "law" or programId == "medical" or programId == "phd" or programId == "business")
-	
+
 	-- Check if they already completed THIS EXACT program
 	local alreadyCompletedThisProgram = false
 	if state.DegreesEarned and type(state.DegreesEarned) == "table" then
@@ -24768,7 +24788,7 @@ function LifeBackend:enrollEducation(player, programId, options)
 			end
 		end
 	end
-	
+
 	-- Also check specific flags for this program
 	if programId == "community" and flags.has_associates then
 		alreadyCompletedThisProgram = true
@@ -24789,14 +24809,14 @@ function LifeBackend:enrollEducation(player, programId, options)
 	elseif programId == "phd" and flags.has_phd then
 		alreadyCompletedThisProgram = true
 	end
-	
+
 	if alreadyCompletedThisProgram then
 		return { 
 			success = false, 
 			message = string.format("You already have a %s! You can't get the same degree twice.", program.degree or program.name)
 		}
 	end
-	
+
 	-- For non-graduate programs, block if player has HIGHER education
 	if not isGraduateProgram and programRank > 0 and playerHighestRank >= programRank then
 		-- They're trying to go BACKWARDS in education
@@ -24807,7 +24827,7 @@ function LifeBackend:enrollEducation(player, programId, options)
 		elseif playerHighestRank >= 3 then playerDegree = "Bachelor's Degree"
 		elseif playerHighestRank >= 2 then playerDegree = "Associate's/Trade Certification"
 		end
-		
+
 		return { 
 			success = false, 
 			message = string.format("You already have a %s! You can't enroll in a lower-level program.", playerDegree)
@@ -24828,7 +24848,7 @@ function LifeBackend:enrollEducation(player, programId, options)
 	local currentMoney = state.Money or 0
 	local tuitionCost = program.cost or 0
 	local loanNeeded = 0
-	
+
 	if currentMoney >= tuitionCost then
 		-- Player can pay in full
 		self:addMoney(state, -tuitionCost)
@@ -24842,7 +24862,7 @@ function LifeBackend:enrollEducation(player, programId, options)
 	end
 	-- CRITICAL FIX: Track loan separately from total cost for proper messaging
 	local totalDebt = prevDebt + loanNeeded -- Only add the loan portion to debt, not what was paid
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #MEGA-14: Enhanced EducationData with institution AND degree
 	-- Now properly tracks: what institution you attend AND what degree you'll earn
@@ -24864,18 +24884,18 @@ function LifeBackend:enrollEducation(player, programId, options)
 	}
 	state.Career = state.Career or {}
 	state.Career.education = programId
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #MEGA-15: Apply education program flags and stat bonuses on enrollment
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	state.Flags = state.Flags or {}
-	
+
 	-- Set student loan flag if they took a loan
 	if loanNeeded > 0 then
 		state.Flags.has_student_loans = true
 		state.Flags.student_loan_amount = (state.Flags.student_loan_amount or 0) + loanNeeded
 	end
-	
+
 	-- CRITICAL FIX #1: Apply program-specific flags using grantCareerFlag
 	-- Education flags like "medical_student" are used for career requirements
 	if program.grantsFlags then
@@ -24884,7 +24904,7 @@ function LifeBackend:enrollEducation(player, programId, options)
 			grantCareerFlag(state, flag, "education_enroll:" .. (program.name or programId))
 		end
 	end
-	
+
 	-- Apply initial stat bonuses (partial - more on completion)
 	if program.statBonuses then
 		local partialBonus = {}
@@ -24924,7 +24944,7 @@ function LifeBackend:findAssetById(list, assetId)
 	if not assetId then
 		return nil
 	end
-	
+
 	for _, asset in ipairs(list) do
 		if asset and asset.id == assetId then
 			return asset
@@ -24945,23 +24965,23 @@ end
 function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 	debugPrint("=== ASSET PURCHASE ===")
 	debugPrint("  Player:", player.Name, "Type:", assetType, "AssetId:", assetId)
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #964: Input validation to prevent exploits!
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- Validate assetId is a string
 	if type(assetId) ~= "string" then
 		warn("[LifeBackend] EXPLOIT ATTEMPT: Invalid assetId type from", player.Name)
 		return { success = false, message = "Invalid request." }
 	end
-	
+
 	-- Validate assetId length (prevent memory attacks)
 	if #assetId > 100 then
 		warn("[LifeBackend] EXPLOIT ATTEMPT: AssetId too long from", player.Name)
 		return { success = false, message = "Invalid request." }
 	end
-	
+
 	local state = self:getState(player)
 	if not state then
 		debugPrint("  FAILED: No state")
@@ -24974,7 +24994,7 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	state._purchaseTimes = state._purchaseTimes or {}
 	local currentTime = os.clock()
-	
+
 	-- Clean old timestamps (older than 1 second)
 	local recentPurchases = {}
 	for _, timestamp in ipairs(state._purchaseTimes) do
@@ -24983,7 +25003,7 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 		end
 	end
 	state._purchaseTimes = recentPurchases
-	
+
 	if #state._purchaseTimes >= 3 then
 		warn("[LifeBackend] Rate limit: Too many purchases from", player.Name)
 		return { success = false, message = "Slow down! Try again in a moment." }
@@ -24995,18 +25015,18 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 		debugPrint("  FAILED: Unknown asset")
 		return { success = false, message = "Unknown asset." }
 	end
-	
+
 	-- Validate asset has required fields
 	if not asset.price or type(asset.price) ~= "number" then
 		warn("[LifeBackend] Invalid asset price for", assetId)
 		return { success = false, message = "Asset unavailable." }
 	end
-	
+
 	-- CRITICAL FIX: Ensure asset has a name (fallback to id if missing)
 	if not asset.name then
 		asset.name = asset.id or "Unknown Item"
 	end
-	
+
 	debugPrint("  Found asset:", asset.name, "Price:", asset.price)
 
 	state.Assets = state.Assets or {}
@@ -25046,13 +25066,13 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 	end
 
 	state.Assets[assetType] = state.Assets[assetType] or {}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #12: Check for duplicate items
 	-- Prevent buying the same unique item twice (e.g., same house, same car)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isUniqueAsset = assetType == "Properties" -- Properties are unique (you can't buy the same house twice)
-	
+
 	-- Some items can be duplicated (like generic cars), others can't (like a specific mansion)
 	if asset.unique == true or isUniqueAsset then
 		for _, existingAsset in ipairs(state.Assets[assetType]) do
@@ -25061,7 +25081,7 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 			end
 		end
 	end
-	
+
 	-- For non-unique items, still check if player has too many of the same type
 	local MAX_SAME_ITEM = 3 -- Can only own up to 3 of the exact same item
 	local sameItemCount = 0
@@ -25073,7 +25093,7 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 	if sameItemCount >= MAX_SAME_ITEM then
 		return { success = false, message = string.format("You already own %d of these. Try something different!", MAX_SAME_ITEM) }
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #MEGA-2: Store ALL asset data including effects
 	-- This allows TickAssets to properly apply all bonuses
@@ -25108,9 +25128,9 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 		skillBonus = asset.skillBonus,
 		unlocksCareers = asset.unlocksCareers,
 	}
-	
+
 	table.insert(state.Assets[assetType], storedAsset)
-	
+
 	debugPrint("  SUCCESS: Added to state.Assets." .. assetType)
 	debugPrint("    Total items in " .. assetType .. ":", #state.Assets[assetType])
 	for i, a in ipairs(state.Assets[assetType]) do
@@ -25120,7 +25140,7 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #MEGA-3: Apply ALL effects immediately upon purchase
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- Apply immediate stat effects
 	if asset.effects then
 		for statName, value in pairs(asset.effects) do
@@ -25129,14 +25149,14 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 			end
 		end
 	end
-	
+
 	-- Apply flags from asset
 	if asset.grantsFlags then
 		for _, flagName in ipairs(asset.grantsFlags) do
 			state.Flags[flagName] = true
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #HOMELESS-1: Clear homeless flags when buying a property!
 	-- Buying a house means you're NO LONGER HOMELESS - clear all related flags
@@ -25157,12 +25177,12 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 		state.Flags.living_with_family = nil       -- No longer living with family
 		state.Flags.living_with_parents = nil      -- No longer living with parents
 		state.Flags.in_foster_care = nil           -- No longer in foster care
-		
+
 		-- Set proper housing flags
 		state.Flags.has_home = true
 		state.Flags.has_own_place = true
 		state.Flags.moved_out = true
-		
+
 		-- Check if it's an apartment or house for specific flags
 		local assetName = (asset.name or ""):lower()
 		if assetName:find("apartment") or assetName:find("studio") or assetName:find("condo") or assetName:find("loft") then
@@ -25172,37 +25192,37 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 			state.Flags.has_house = true
 			state.Flags.homeowner = true
 		end
-		
+
 		-- Update HousingState if it exists
 		state.HousingState = state.HousingState or {}
 		state.HousingState.status = "owner"
 		state.HousingState.type = asset.name
 		state.HousingState.value = asset.price
 		state.HousingState.missedRentYears = 0
-		
+
 		debugPrint("  CLEARED HOMELESS FLAGS - Player now owns property:", asset.name)
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #VEHICLE-1: Set vehicle flags when buying a car
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if assetType == "Vehicles" then
 		state.Flags.has_car = true
 		state.Flags.has_vehicle = true
-		
+
 		-- Clear living_in_car if they now have proper housing too
 		if state.Flags.has_home or state.Flags.has_apartment or state.Flags.has_house then
 			state.Flags.living_in_car = nil
 		end
-		
+
 		debugPrint("  SET VEHICLE FLAGS - Player now owns vehicle:", asset.name)
 	end
-	
+
 	-- Apply fame bonus immediately
 	if asset.fameBonus and asset.fameBonus > 0 then
 		state.Fame = math.min(100, (state.Fame or 0) + asset.fameBonus) -- CRITICAL FIX: Cap fame at 100
 	end
-	
+
 	-- Vehicle-specific flags
 	if assetType == "Vehicles" then
 		state.Flags.has_vehicle = true
@@ -25227,7 +25247,7 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 			state.Flags.motorcycle_owner = true
 			state.Flags.biker = true
 		end
-	-- Property-specific flags
+		-- Property-specific flags
 	elseif assetType == "Properties" then
 		state.Flags.has_property = true
 		state.Flags.homeowner = true
@@ -25245,7 +25265,7 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 			state.Flags.island_owner = true
 			state.Flags.billionaire_lifestyle = true
 		end
-	-- Item-specific flags and career unlocks
+		-- Item-specific flags and career unlocks
 	elseif assetType == "Items" then
 		if asset.id == "gaming_pc" or asset.id == "laptop" then
 			state.Flags.has_computer = true
@@ -25268,23 +25288,23 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 	end
 
 	self:addMoney(state, -(tonumber(asset.price) or 0))
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #980: EXCITING PURCHASE CELEBRATIONS WITH VARIETY!
 	-- Not boring "You bought X" - actual exciting, varied messages!
 	-- One-time special events for first purchases of each type
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	local feed = ""
 	local showPopup = false
 	local popupData = nil
 	local assetLower = (asset.id or ""):lower()
-	
+
 	-- Track first-time purchases for unique celebrations
 	state._purchaseCelebrations = state._purchaseCelebrations or {}
 	local isFirstOfType = not state._purchaseCelebrations[asset.id]
 	state._purchaseCelebrations[asset.id] = true
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- SPECIFIC ASSET CELEBRATIONS - SHOES/SNEAKERS
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -25303,10 +25323,10 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 			-- Already bought before - shorter message
 			feed = string.format("👟 Added another pair: %s. The collection grows!", asset.name)
 		end
-	
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- PHONE CELEBRATION - First phone is a MAJOR milestone for teens!
-	-- ═══════════════════════════════════════════════════════════════════════════════
+
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- PHONE CELEBRATION - First phone is a MAJOR milestone for teens!
+		-- ═══════════════════════════════════════════════════════════════════════════════
 	elseif assetLower == "iphone" or assetLower:find("phone") then
 		if isFirstOfType then
 			local phoneMessages = {
@@ -25329,10 +25349,10 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 		else
 			feed = string.format("📱 Upgraded to: %s! Even faster, even sleeker!", asset.name)
 		end
-		
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- YACHT CELEBRATION - This should be EPIC!
-	-- ═══════════════════════════════════════════════════════════════════════════════
+
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- YACHT CELEBRATION - This should be EPIC!
+		-- ═══════════════════════════════════════════════════════════════════════════════
 	elseif assetLower == "yacht" or assetLower:find("yacht") then
 		if isFirstOfType then
 			feed = string.format("🛥️ YOU BOUGHT A YACHT!!! A %s! The ultimate flex! You're officially in the BIG leagues! Time to invite everyone for a yacht party!", asset.name)
@@ -25350,10 +25370,10 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 		else
 			feed = "🛥️ Added another yacht to your fleet. You're building a navy!"
 		end
-		
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- SUPERCAR/EXOTIC CAR CELEBRATION
-	-- ═══════════════════════════════════════════════════════════════════════════════
+
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- SUPERCAR/EXOTIC CAR CELEBRATION
+		-- ═══════════════════════════════════════════════════════════════════════════════
 	elseif asset.tier == "supercar" or asset.tier == "exotic" or assetLower:find("ferrari") or assetLower:find("lambo") or assetLower:find("bugatti") then
 		if not state.Flags.first_supercar_celebrated then
 			local carMessages = {
@@ -25376,10 +25396,10 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 		else
 			feed = string.format("🏎️ Another supercar: %s! Your garage is STACKED!", asset.name)
 		end
-		
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- FIRST CAR CELEBRATION
-	-- ═══════════════════════════════════════════════════════════════════════════════
+
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- FIRST CAR CELEBRATION
+		-- ═══════════════════════════════════════════════════════════════════════════════
 	elseif assetType == "Vehicles" and not state.Flags.first_car_celebrated then
 		local firstCarMessages = {
 			"🚗 YOUR FIRST CAR! A %s! FREEDOM! No more asking for rides! The road is YOURS!",
@@ -25397,10 +25417,10 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 		}
 		state.Flags.first_car_celebrated = true
 		state.Flags.has_first_car = true
-		
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- FIRST HOME CELEBRATION
-	-- ═══════════════════════════════════════════════════════════════════════════════
+
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- FIRST HOME CELEBRATION
+		-- ═══════════════════════════════════════════════════════════════════════════════
 	elseif assetType == "Properties" and not state.Flags.first_home_celebrated then
 		local homeMessages = {
 			"🏠 YOU'RE A HOMEOWNER! Your very own %s! No more rent! This is YOURS!",
@@ -25417,10 +25437,10 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 			wasSuccess = true,
 		}
 		state.Flags.first_home_celebrated = true
-		
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- MANSION/LUXURY PROPERTY CELEBRATION
-	-- ═══════════════════════════════════════════════════════════════════════════════
+
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- MANSION/LUXURY PROPERTY CELEBRATION
+		-- ═══════════════════════════════════════════════════════════════════════════════
 	elseif assetType == "Properties" and (asset.tier == "luxury" or asset.tier == "elite" or asset.tier == "ultra" or assetLower:find("mansion") or assetLower:find("penthouse")) then
 		if not state.Flags.luxury_home_celebrated then
 			feed = string.format("🏰 LUXURY LIVING! Your %s is STUNNING! Multiple bathrooms! A VIEW! You're living the DREAM!", asset.name)
@@ -25436,10 +25456,10 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 		else
 			feed = string.format("🏰 Another luxury property: %s! Real estate mogul!", asset.name)
 		end
-		
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- GAMING PC/TECH CELEBRATION
-	-- ═══════════════════════════════════════════════════════════════════════════════
+
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- GAMING PC/TECH CELEBRATION
+		-- ═══════════════════════════════════════════════════════════════════════════════
 	elseif assetLower == "gaming_pc" or assetLower:find("gaming") then
 		if isFirstOfType then
 			feed = string.format("🖥️ GAMING SETUP COMPLETE! Your new %s boots up! RGB lights EVERYWHERE! Time to go PRO!", asset.name)
@@ -25447,10 +25467,10 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 		else
 			feed = string.format("🖥️ Upgraded: %s! Even MORE frames per second!", asset.name)
 		end
-		
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- JEWELRY CELEBRATION  
-	-- ═══════════════════════════════════════════════════════════════════════════════
+
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- JEWELRY CELEBRATION  
+		-- ═══════════════════════════════════════════════════════════════════════════════
 	elseif asset.tier == "jewelry" or assetLower:find("ring") or assetLower:find("necklace") or assetLower:find("watch") then
 		if not state.Flags.bling_owner then
 			feed = string.format("💎 BLING! Your new %s sparkles! People notice. You feel FANCY!", asset.name)
@@ -25458,10 +25478,10 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 		else
 			feed = string.format("💎 More shine: %s added to the collection!", asset.name)
 		end
-		
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- DEFAULT MESSAGES (Still with variety!)
-	-- ═══════════════════════════════════════════════════════════════════════════════
+
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- DEFAULT MESSAGES (Still with variety!)
+		-- ═══════════════════════════════════════════════════════════════════════════════
 	else
 		local tierMessages = {
 			budget = { "You snagged", "You got yourself", "Picked up" },
@@ -25479,13 +25499,13 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 		local tierMsg = messages[RANDOM:NextInteger(1, #messages)]
 		feed = string.format("%s %s for %s!", tierMsg, tostring(asset.name or "an item"), formatMoney(asset.price or 0))
 	end
-	
+
 	-- Debug: Check assets before push
 	debugPrint("  Before pushState:")
 	debugPrint("    state.Assets.Properties:", state.Assets.Properties and #state.Assets.Properties or 0)
 	debugPrint("    state.Assets.Vehicles:", state.Assets.Vehicles and #state.Assets.Vehicles or 0)
 	debugPrint("    state.Assets.Items:", state.Assets.Items and #state.Assets.Items or 0)
-	
+
 	-- Push state with optional popup for major purchases
 	if showPopup and popupData then
 		popupData.showPopup = true
@@ -25528,7 +25548,7 @@ function LifeBackend:handleAssetSale(player, assetId, assetType)
 		Crypto = "Crypto",
 	}
 	local normalizedType = assetTypeMap[assetType] or assetType
-	
+
 	local bucket = state.Assets[normalizedType]
 	if not bucket then
 		return { success = false, message = "You don't own anything like that." }
@@ -25541,18 +25561,18 @@ function LifeBackend:handleAssetSale(player, assetId, assetType)
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			local resaleModifier = asset.resaleModifier or 0.70
 			local currentValue = asset.value or asset.price or 0
-			
+
 			-- Check for appreciation (jewelry, art, some properties)
 			if asset.appreciates then
 				local yearsOwned = (state.Age or 0) - (asset.acquiredAge or 0)
 				local appreciationRate = asset.appreciationRate or 0.03
 				currentValue = currentValue * (1 + (appreciationRate * yearsOwned))
 			end
-			
+
 			local payout = math.floor(currentValue * resaleModifier)
 			table.remove(bucket, index)
 			self:addMoney(state, payout)
-			
+
 			-- Remove granted flags if this was the only asset providing them
 			if asset.grantsFlags then
 				for _, flagName in ipairs(asset.grantsFlags) do
@@ -25603,7 +25623,7 @@ function LifeBackend:handleAssetSale(player, assetId, assetType)
 					state.Flags.mortgage_debt = nil
 					state.Flags.mortgage_trouble = nil
 				end
-				
+
 				-- CRITICAL FIX: Update HousingState when selling last property
 				-- Player is now homeless or needs to find a new place!
 				state.HousingState = state.HousingState or {}
@@ -25730,7 +25750,7 @@ function LifeBackend:createBasicRelationship(state, relType)
 		"Anderson", "Taylor", "Thomas", "Moore", "Jackson", "Martin", "Lee", "Thompson", "White", "Harris",
 		"Clark", "Lewis", "Robinson", "Walker", "Hall", "Young", "Allen", "King", "Wright", "Lopez"
 	}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Choose gender based on player's gender for romance!
 	-- BUG REPORTED: "As a girl it only lets me romance girls"
@@ -25756,7 +25776,7 @@ function LifeBackend:createBasicRelationship(state, relType)
 		-- Friends/enemies: random gender
 		gender = (RANDOM:NextNumber() > 0.5) and "male" or "female"
 	end
-	
+
 	local firstName
 	if gender == "male" then
 		firstName = maleFirstNames[RANDOM:NextInteger(1, #maleFirstNames)]
@@ -25772,13 +25792,13 @@ function LifeBackend:createBasicRelationship(state, relType)
 	local playerAge = state.Age or 20
 	local partnerAgeMin = math.max(18, playerAge - 15) -- No more than 15 years younger, min 18
 	local partnerAgeMax = math.max(playerAge + 10, 25) -- No more than 10 years older, but at least 25
-	
+
 	-- Safety check: ensure min <= max
 	if partnerAgeMin > partnerAgeMax then
 		partnerAgeMin = 18
 		partnerAgeMax = 30
 	end
-	
+
 	local partnerAge = RANDOM:NextInteger(partnerAgeMin, partnerAgeMax)
 
 	local newId = string.format("%s_%s_%d", relType, os.time(), RANDOM:NextInteger(1000, 9999))
@@ -25813,7 +25833,7 @@ function LifeBackend:createBasicRelationship(state, relType)
 		state.Flags.recently_single = nil -- Clear this flag if it was set
 		debugPrint("[createBasicRelationship] Set partner reference for romance: " .. randomName)
 	end
-	
+
 	-- CRITICAL FIX #DEEP-5: Also handle enemy creation properly
 	if relType == "enemy" then
 		state.Relationships.enemies = state.Relationships.enemies or {}
@@ -25855,7 +25875,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local familyName = (relationship and relationship.name) or "your family member"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				local outcomesByChoice = {
 					life = {
 						{ text = "🌟 Great life update chat with " .. familyName .. "! They're proud of you!", delta = 10, happiness = 9 },
@@ -25878,7 +25898,7 @@ local InteractionEffects = {
 						{ text = "🧠 You and " .. familyName .. " talked about life's big questions. Mind-expanding!", delta = 11, happiness = 10, smarts = 2 },
 					},
 				}
-				
+
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
 					local allOutcomes = {}
@@ -25891,7 +25911,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if outcome.smarts and state.ModifyStat then state:ModifyStat("Smarts", outcome.smarts) end
@@ -25927,7 +25947,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local familyName = (relationship and relationship.name) or "your family member"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				local outcomesByChoice = {
 					calmly = {
 						{ text = "😌 You calmly explained your feelings to " .. familyName .. ". They actually listened!", delta = 2, happiness = 3 },
@@ -25955,7 +25975,7 @@ local InteractionEffects = {
 						{ text = "😤 You removed yourself from the situation with " .. familyName .. ".", delta = -4, happiness = -1 },
 					},
 				}
-				
+
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
 					local allOutcomes = {}
@@ -25968,7 +25988,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
@@ -25985,7 +26005,7 @@ local InteractionEffects = {
 				local familyName = (relationship and relationship.name) or "your family member"
 				local subChoice = payload and payload.subChoice or "surprise"
 				local baseAmount = RANDOM:NextInteger(100, 500)
-				
+
 				local outcomesByChoice = {
 					politely = {
 						{ text = "💰 " .. familyName .. " appreciated your polite request! Here's $" .. baseAmount .. "!", delta = 3, happiness = 8, amount = baseAmount },
@@ -26008,7 +26028,7 @@ local InteractionEffects = {
 						{ text = "😬 Manipulative but effective! $" .. (baseAmount + 50) .. " from " .. familyName .. ".", delta = -7, happiness = 2, amount = baseAmount + 50 },
 					},
 				}
-				
+
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
 					local allOutcomes = {}
@@ -26021,7 +26041,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				local actualAmount = outcome.amount or baseAmount
 				state.Money = (state.Money or 0) + actualAmount
@@ -26040,7 +26060,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local familyName = (relationship and relationship.name) or "your family member"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				local outcomesByChoice = {
 					sincere = {
 						{ text = "💕 Your heartfelt apology moved " .. familyName .. "! They hugged you tight!", delta = 15, happiness = 12 },
@@ -26063,7 +26083,7 @@ local InteractionEffects = {
 						{ text = "😅 Maybe a bit much, but " .. familyName .. " appreciated the effort!", delta = 9, happiness = 6 },
 					},
 				}
-				
+
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
 					local allOutcomes = {}
@@ -26076,7 +26096,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
@@ -26085,7 +26105,7 @@ local InteractionEffects = {
 				return outcome.text
 			end,
 		},
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- BITLIFE FEATURE: Eliminate action for family (TOS-friendly)
 		-- User request: "feature where i can [eliminate] my own loved ones"
@@ -26097,7 +26117,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local targetName = (relationship and relationship.name) or "them"
 				local subChoice = payload and payload.subChoice or "cancel"
-				
+
 				-- CRITICAL FIX #PRISON-1: Cannot eliminate people while in prison!
 				if state.Flags and (state.Flags.in_prison or state.Flags.incarcerated) then
 					return "🔒 You're in PRISON! You can't do that from behind bars. Focus on your sentence."
@@ -26105,12 +26125,12 @@ local InteractionEffects = {
 				if state.InJail then
 					return "🔒 You're incarcerated! This action is not available while serving time."
 				end
-				
+
 				-- Cancel option - back out safely
 				if subChoice == "cancel" then
 					return "💭 You thought better of it. This is family... Some lines shouldn't be crossed."
 				end
-				
+
 				-- Calculate catch risk based on method
 				local methodRisks = {
 					food = { risk = 0.50, name = "suspicious meal" },
@@ -26122,13 +26142,13 @@ local InteractionEffects = {
 					pillow = { risk = 0.30, name = "peaceful sleep" },
 					bathtub = { risk = 0.40, name = "bathroom slip" },
 				}
-				
+
 				local method = methodRisks[subChoice] or { risk = 0.50, name = "mysterious circumstances" }
 				local roll = RANDOM:NextNumber()
 				local isCaught = roll < method.risk
-				
+
 				state.Flags = state.Flags or {}
-				
+
 				-- CRITICAL FIX: Check for parole/bail violations on murder attempts!
 				if state.Flags.on_parole then
 					state.Flags.committed_crime_on_parole = true
@@ -26137,11 +26157,11 @@ local InteractionEffects = {
 					state.Flags.bail_violations = (state.Flags.bail_violations or 0) + 1
 					state.Flags.bail_revoked = true -- Murder = automatic bail revocation
 				end
-				
+
 				if isCaught then
 					-- GOT CAUGHT FOR FAMILY MURDER!
 					local sentenceYears = RANDOM:NextInteger(25, 50)
-					
+
 					state.Flags.committed_crime = true
 					state.Flags.caught_for_crime = true
 					state.Flags.in_prison = true
@@ -26150,7 +26170,7 @@ local InteractionEffects = {
 					state.Flags.violent_criminal = true
 					state.Flags.criminal_record = true
 					state.PrisonSentence = sentenceYears
-					
+
 					-- Actually put the player in jail
 					state.InJail = true
 					state.JailYearsLeft = sentenceYears
@@ -26158,16 +26178,16 @@ local InteractionEffects = {
 					state.Flags.original_sentence = sentenceYears
 					state.Flags.good_behavior_count = 0
 					state.Flags.prison_incidents = 0
-					
+
 					-- CRITICAL: Suspend education when caught for family murder
 					suspendEducationForJail(state, "[FAMILY_MURDER_CAUGHT]")
-					
+
 					-- Clear parole/bail status since going back to prison
 					state.Flags.on_parole = nil
 					state.Flags.parole_years_remaining = nil
 					state.Flags.on_bail = nil
 					state.Flags.awaiting_trial = nil
-					
+
 					-- Clear employment (can't work from prison)
 					if state.CurrentJob then
 						state.CareerInfo = state.CareerInfo or {}
@@ -26176,11 +26196,11 @@ local InteractionEffects = {
 						state.Flags.employed = nil
 						state.Flags.has_job = nil
 					end
-					
+
 					if state.ModifyStat then
 						state:ModifyStat("Happiness", -50)
 					end
-					
+
 					local caughtMessages = {
 						"🚔 CAUGHT! A family member noticed something was off! Police are at the door!",
 						"🔍 CAUGHT! The coroner found evidence! They're coming for you!",
@@ -26188,18 +26208,26 @@ local InteractionEffects = {
 						"🚨 CAUGHT! You left fingerprints! Sirens are approaching!",
 						"⚖️ CAUGHT! A witness came forward. Life in prison awaits...",
 					}
-					
+
+					-- CRITICAL FIX: Ensure the target is marked deceased even when caught.
+					if relationship then
+						relationship.alive = false
+						relationship.deceased = true
+						relationship.causeOfDeath = method.name
+						relationship.relationship = -100
+					end
+
 					return caughtMessages[RANDOM:NextInteger(1, #caughtMessages)] .. "\n\n💀 " .. targetName .. " is gone via " .. method.name .. ".\n\n⛓️ Sentence: " .. sentenceYears .. " years!"
 				else
 					-- SUCCESS
 					state.Flags.has_dark_secret = true
 					state.Flags.eliminated_family = true
 					state.Karma = (state.Karma or 100) - 40
-					
+
 					if state.ModifyStat then
 						state:ModifyStat("Happiness", -20)
 					end
-					
+
 					-- CRITICAL FIX #ELIMINATE-3: Remove the relationship AND set deceased flag!
 					if relationship then
 						relationship.alive = false
@@ -26207,7 +26235,7 @@ local InteractionEffects = {
 						relationship.causeOfDeath = method.name
 						relationship.relationship = -100
 					end
-					
+
 					local successMessages = {
 						"💀 It's done. " .. targetName .. " is gone. The " .. method.name .. " was... effective.",
 						"☠️ " .. targetName .. " has passed. The " .. method.name .. " worked as planned.",
@@ -26215,7 +26243,7 @@ local InteractionEffects = {
 						"⚰️ A tragic " .. method.name .. " has taken " .. targetName .. " from this world...",
 						"🌑 " .. targetName .. " is no more. You'll carry this secret forever...",
 					}
-					
+
 					return successMessages[RANDOM:NextInteger(1, #successMessages)] .. "\n\n😈 You got away with it... for now."
 				end
 			end,
@@ -26232,7 +26260,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local partnerName = (relationship and relationship.name) or "your partner"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				local outcomesByChoice = {
 					dinner = {
 						{ text = "🍽️ Candlelight dinner with " .. partnerName .. "! Everything was PERFECT!", delta = 15, happiness = 16 },
@@ -26264,7 +26292,7 @@ local InteractionEffects = {
 						{ text = "☕ Cozy café vibes. " .. partnerName .. " held your hand under the table!", delta = 11, happiness = 10 },
 					},
 				}
-				
+
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
 					local allOutcomes = {}
@@ -26277,7 +26305,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if outcome.health and state.ModifyStat then state:ModifyStat("Health", outcome.health) end
@@ -26294,7 +26322,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local partnerName = (relationship and relationship.name) or "your partner"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				local outcomesByChoice = {
 					thoughtful = {
 						{ text = "💝 " .. partnerName .. " was SPEECHLESS! \"You know exactly what I love!\"", delta = 16, happiness = 16 },
@@ -26317,7 +26345,7 @@ local InteractionEffects = {
 						{ text = "😂 Inside joke gift! You and " .. partnerName .. " laughed for hours!", delta = 12, happiness = 16 },
 					},
 				}
-				
+
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
 					local allOutcomes = {}
@@ -26330,7 +26358,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
@@ -26345,7 +26373,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local partnerName = (relationship and relationship.name) or "your partner"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				local outcomesByChoice = {
 					peck = {
 						{ text = "😘 Quick peck with " .. partnerName .. "! Simple and sweet!", delta = 7, happiness = 7 },
@@ -26368,7 +26396,7 @@ local InteractionEffects = {
 						{ text = "😊 A gentle forehead kiss for " .. partnerName .. ". Pure affection!", delta = 9, happiness = 10 },
 					},
 				}
-				
+
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
 					local allOutcomes = {}
@@ -26381,7 +26409,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
@@ -26401,24 +26429,24 @@ local InteractionEffects = {
 			showResult = true,
 			message = function(state, relationship)
 				state.Flags = state.Flags or {}
-				
+
 				-- Must be engaged first!
 				if not state.Flags.engaged then
 					return "💭 You need to propose and get engaged first before getting married!"
 				end
-				
+
 				-- Check if we can afford the wedding
 				local weddingCost = 10000
 				if (state.Money or 0) < weddingCost then
 					return string.format("💸 You can't afford the wedding! You need $%d but only have $%d.", weddingCost, state.Money or 0)
 				end
-				
+
 				-- Deduct wedding cost
 				state.Money = (state.Money or 0) - weddingCost
-				
+
 				-- Get partner name
 				local partnerName = (relationship and relationship.name) or "your partner"
-				
+
 				-- Convert partner to spouse!
 				state.Relationships = state.Relationships or {}
 				if state.Relationships.partner then
@@ -26429,7 +26457,7 @@ local InteractionEffects = {
 					state.Relationships.spouse.marriedAt = state.Age or 25
 					state.Relationships.partner = nil -- Clear partner slot
 				end
-				
+
 				-- Also update the relationship passed to us
 				if relationship then
 					relationship.type = "spouse"
@@ -26437,19 +26465,19 @@ local InteractionEffects = {
 					relationship.relationship = math.min(100, (relationship.relationship or 80) + 20)
 					relationship.marriedAt = state.Age or 25
 				end
-				
+
 				-- Set marriage flags!
 				state.Flags.married = true
 				state.Flags.engaged = nil
 				state.Flags.has_partner = true
 				state.Flags.dating = nil
 				state.Flags.married_at_age = state.Age or 25
-				
+
 				-- Happiness boost!
 				if state.ModifyStat then
 					state:ModifyStat("Happiness", 30)
 				end
-				
+
 				return string.format("💒💍 You married %s! Congratulations! 💒💍\n\nThis is the happiest day of your life!", partnerName)
 			end,
 		},
@@ -26465,23 +26493,23 @@ local InteractionEffects = {
 			cooldownYears = 1, -- Can only try once per year
 			message = function(state, relationship)
 				state.Flags = state.Flags or {}
-				
+
 				-- Must be in a committed relationship
 				if not (state.Flags.has_partner or state.Flags.married or state.Flags.engaged) then
 					return "💭 You're not in a relationship. Find a partner first!"
 				end
-				
+
 				-- Calculate if partner agrees
 				local relStrength = (relationship and relationship.relationship) or 50
 				local acceptChance = 0.2 + (relStrength / 200) -- 20% base + up to 50% from relationship
-				
+
 				-- Married couples more likely to agree
 				if state.Flags.married then
 					acceptChance = acceptChance + 0.25
 				elseif state.Flags.engaged then
 					acceptChance = acceptChance + 0.15
 				end
-				
+
 				-- Already have kids? Slightly less likely to want more
 				local childCount = state.Flags.child_count or 0
 				if childCount >= 3 then
@@ -26489,13 +26517,13 @@ local InteractionEffects = {
 				elseif childCount >= 1 then
 					acceptChance = acceptChance - 0.1
 				end
-				
+
 				local partnerName = (relationship and relationship.name) or "your partner"
-				
+
 				if RANDOM:NextNumber() < acceptChance then
 					-- Partner agrees! Now check if pregnancy happens
 					local pregnancyChance = 0.6 -- 60% base chance
-					
+
 					-- Age affects fertility
 					local playerAge = state.Age or 25
 					if playerAge > 40 then
@@ -26503,24 +26531,24 @@ local InteractionEffects = {
 					elseif playerAge > 35 then
 						pregnancyChance = pregnancyChance - 0.1
 					end
-					
+
 					if RANDOM:NextNumber() < pregnancyChance then
 						-- SUCCESS! Having a baby!
 						state.Flags.expecting_baby = true
 						state.Flags.baby_due_age = (state.Age or 25) + 1
 						state.Flags.child_count = (state.Flags.child_count or 0) + 1
-						
+
 						-- Create the baby in relationships!
 						state.Relationships = state.Relationships or {}
 						local babyId = "child_" .. tostring(state.Flags.child_count)
 						local babyGender = RANDOM:NextNumber() < 0.5 and "male" or "female"
 						local babyRole = babyGender == "male" and "Son" or "Daughter"
-						
+
 						-- Baby names
 						local boyNames = {"James", "Oliver", "William", "Benjamin", "Lucas", "Henry", "Alexander", "Mason", "Michael", "Ethan", "Daniel", "Noah", "Logan", "Jackson", "Sebastian", "Aiden", "Matthew", "Ryan", "Nathan", "Tyler"}
 						local girlNames = {"Emma", "Olivia", "Ava", "Isabella", "Sophia", "Mia", "Charlotte", "Amelia", "Harper", "Evelyn", "Luna", "Aria", "Chloe", "Penelope", "Layla", "Grace", "Lily", "Victoria", "Zoe", "Emily"}
 						local namePool = babyGender == "male" and boyNames or girlNames
-						
+
 						-- CRITICAL FIX: User bug "system keeps giving me children with the same name over and over again"
 						-- Get existing children's names to avoid duplicates
 						local existingChildNames = {}
@@ -26531,7 +26559,7 @@ local InteractionEffects = {
 								end
 							end
 						end
-						
+
 						-- Find a name not already used
 						local babyName = nil
 						local availableNames = {}
@@ -26540,7 +26568,7 @@ local InteractionEffects = {
 								table.insert(availableNames, name)
 							end
 						end
-						
+
 						if #availableNames > 0 then
 							babyName = availableNames[RANDOM:NextInteger(1, #availableNames)]
 						else
@@ -26549,7 +26577,7 @@ local InteractionEffects = {
 							local suffix = RANDOM:NextInteger(2, 9)
 							babyName = baseName .. " Jr." -- Better than "James 3"
 						end
-						
+
 						state.Relationships[babyId] = {
 							name = babyName,
 							type = "family",
@@ -26561,12 +26589,12 @@ local InteractionEffects = {
 							alive = true,
 							bornAt = state.Age or 25,
 						}
-						
+
 						-- Happiness boost!
 						if state.ModifyStat then
 							state:ModifyStat("Happiness", 30)
 						end
-						
+
 						return string.format("🎉 %s said yes! And... you're having a baby! 👶 Welcome %s to the family!", partnerName, babyName)
 					else
 						-- Agreed but no pregnancy this time
@@ -26582,12 +26610,12 @@ local InteractionEffects = {
 						"They're not sure about having kids.",
 					}
 					local reason = declineReasons[RANDOM:NextInteger(1, #declineReasons)]
-					
+
 					-- Small relationship hit
 					if relationship then
 						relationship.relationship = math.max(0, (relationship.relationship or 50) - 5)
 					end
-					
+
 					return string.format("😔 %s said not right now. %s", partnerName, reason)
 				end
 			end,
@@ -26606,7 +26634,7 @@ local InteractionEffects = {
 				-- Calculate acceptance chance based on relationship strength
 				local relStrength = (relationship and relationship.relationship) or 50
 				local acceptChance = 0.3 + (relStrength / 200) -- 30% base + up to 50% from relationship
-				
+
 				if RANDOM:NextNumber() < acceptChance then
 					-- ACCEPTED!
 					state.Flags = state.Flags or {}
@@ -26614,26 +26642,26 @@ local InteractionEffects = {
 					state.Flags.engaged_at_age = state.Age or 0
 					state.Flags.committed_relationship = true
 					state.Flags.proposal_rejected = nil
-					
+
 					-- Update relationship
 					if relationship then
 						relationship.type = "fiance"
 						relationship.role = "Fiancé"
 						relationship.relationship = math.min(100, (relationship.relationship or 70) + 20)
 					end
-					
+
 					local partnerName = (relationship and relationship.name) or "your partner"
 					return string.format("💍 %s said YES! You're engaged! 💍", partnerName)
 				else
 					-- REJECTED
 					state.Flags = state.Flags or {}
 					state.Flags.proposal_rejected = true
-					
+
 					-- Relationship takes a hit
 					if relationship then
 						relationship.relationship = math.max(0, (relationship.relationship or 50) - 15)
 					end
-					
+
 					local partnerName = (relationship and relationship.name) or "your partner"
 					return string.format("💔 %s said they need more time... Proposal rejected. 💔", partnerName)
 				end
@@ -26656,7 +26684,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local partnerName = (relationship and relationship.name) or "your partner"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				local outcomesByChoice = {
 					appearance = {
 						{ text = "✨ " .. partnerName .. " blushed! \"You really think so?\"", delta = 5, happiness = 6 },
@@ -26679,7 +26707,7 @@ local InteractionEffects = {
 						{ text = "💕 " .. partnerName .. " teared up! \"No one has ever said something so beautiful!\"", delta = 14, happiness = 13 },
 					},
 				}
-				
+
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
 					local allOutcomes = {}
@@ -26692,7 +26720,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
@@ -26708,7 +26736,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local partnerName = (relationship and relationship.name) or "your partner"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				local outcomesByChoice = {
 					quality = {
 						{ text = "💕 Perfect quality time with " .. partnerName .. "! No distractions, just connection!", delta = 10, happiness = 10 },
@@ -26731,7 +26759,7 @@ local InteractionEffects = {
 						{ text = "😌 Chill day with " .. partnerName .. ". You're lucky to have someone so easy to be around!", delta = 9, happiness = 10, health = 4 },
 					},
 				}
-				
+
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
 					local allOutcomes = {}
@@ -26744,7 +26772,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if outcome.health and state.ModifyStat then state:ModifyStat("Health", outcome.health) end
@@ -26765,7 +26793,7 @@ local InteractionEffects = {
 				return string.format("You hit it off with %s!", name)
 			end,
 		},
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- BITLIFE FEATURE: Eliminate action for romance (TOS-friendly)
 		-- User request: "feature where i can [eliminate] my own loved ones"
@@ -26777,7 +26805,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local targetName = (relationship and relationship.name) or "your partner"
 				local subChoice = payload and payload.subChoice or "cancel"
-				
+
 				-- CRITICAL FIX #PRISON-2: Cannot eliminate people while in prison!
 				if state.Flags and (state.Flags.in_prison or state.Flags.incarcerated) then
 					return "🔒 You're in PRISON! You can't do that from behind bars. Focus on your sentence."
@@ -26785,12 +26813,12 @@ local InteractionEffects = {
 				if state.InJail then
 					return "🔒 You're incarcerated! This action is not available while serving time."
 				end
-				
+
 				-- Cancel option
 				if subChoice == "cancel" then
 					return "💭 You thought better of it. Some relationships end differently..."
 				end
-				
+
 				-- Calculate catch risk based on method
 				local methodRisks = {
 					food = { risk = 0.50, name = "suspicious meal" },
@@ -26802,13 +26830,13 @@ local InteractionEffects = {
 					pillow = { risk = 0.30, name = "peaceful sleep" },
 					bathtub = { risk = 0.40, name = "bathroom slip" },
 				}
-				
+
 				local method = methodRisks[subChoice] or { risk = 0.50, name = "mysterious circumstances" }
 				local roll = RANDOM:NextNumber()
 				local isCaught = roll < method.risk
-				
+
 				state.Flags = state.Flags or {}
-				
+
 				-- CRITICAL FIX: Check for parole/bail violations on murder attempts!
 				if state.Flags.on_parole then
 					state.Flags.committed_crime_on_parole = true
@@ -26817,11 +26845,11 @@ local InteractionEffects = {
 					state.Flags.bail_violations = (state.Flags.bail_violations or 0) + 1
 					state.Flags.bail_revoked = true -- Murder = automatic bail revocation
 				end
-				
+
 				if isCaught then
 					-- GOT CAUGHT FOR PARTNER MURDER!
 					local sentenceYears = RANDOM:NextInteger(25, 50)
-					
+
 					state.Flags.committed_crime = true
 					state.Flags.caught_for_crime = true
 					state.Flags.in_prison = true
@@ -26830,7 +26858,7 @@ local InteractionEffects = {
 					state.Flags.violent_criminal = true
 					state.Flags.criminal_record = true
 					state.PrisonSentence = sentenceYears
-					
+
 					-- Actually put the player in jail
 					state.InJail = true
 					state.JailYearsLeft = sentenceYears
@@ -26838,16 +26866,16 @@ local InteractionEffects = {
 					state.Flags.original_sentence = sentenceYears
 					state.Flags.good_behavior_count = 0
 					state.Flags.prison_incidents = 0
-					
+
 					-- CRITICAL: Suspend education when caught for partner murder
 					suspendEducationForJail(state, "[PARTNER_MURDER_CAUGHT]")
-					
+
 					-- Clear parole/bail status since going back to prison
 					state.Flags.on_parole = nil
 					state.Flags.parole_years_remaining = nil
 					state.Flags.on_bail = nil
 					state.Flags.awaiting_trial = nil
-					
+
 					-- Clear employment
 					if state.CurrentJob then
 						state.CareerInfo = state.CareerInfo or {}
@@ -26856,11 +26884,11 @@ local InteractionEffects = {
 						state.Flags.employed = nil
 						state.Flags.has_job = nil
 					end
-					
+
 					if state.ModifyStat then
 						state:ModifyStat("Happiness", -50)
 					end
-					
+
 					local caughtMessages = {
 						"🚔 CAUGHT! " .. targetName .. "'s family suspected something! You're being arrested!",
 						"🔍 CAUGHT! The autopsy revealed evidence! Detectives are at your door!",
@@ -26868,7 +26896,14 @@ local InteractionEffects = {
 						"🚨 CAUGHT! The insurance company flagged something. Police are coming!",
 						"⚖️ CAUGHT! A neighbor saw you that night. It's over...",
 					}
-					
+
+					-- CRITICAL FIX: Ensure the partner is marked deceased even when caught.
+					if relationship then
+						relationship.alive = false
+						relationship.deceased = true
+						relationship.causeOfDeath = method.name
+					end
+
 					return caughtMessages[RANDOM:NextInteger(1, #caughtMessages)] .. "\n\n💀 " .. targetName .. " is gone via " .. method.name .. ".\n\n⛓️ Sentence: " .. sentenceYears .. " years!"
 				else
 					-- SUCCESS
@@ -26876,29 +26911,29 @@ local InteractionEffects = {
 					state.Flags.eliminated_partner = true
 					state.Flags.widow = true
 					state.Karma = (state.Karma or 100) - 35
-					
+
 					-- Inherit their money if married
 					if state.Flags.married and relationship and relationship.money then
 						state.Money = (state.Money or 0) + (relationship.money or 0)
 					end
-					
+
 					if state.ModifyStat then
 						state:ModifyStat("Happiness", -15)
 					end
-					
+
 					-- Clear partner status
 					state.Flags.has_partner = nil
 					state.Flags.dating = nil
 					state.Flags.married = nil
 					state.Flags.engaged = nil
-					
+
 					-- CRITICAL FIX #ELIMINATE-4: Set BOTH alive=false AND deceased=true!
 					if relationship then
 						relationship.alive = false
 						relationship.deceased = true  -- CRITICAL: Client checks this too!
 						relationship.causeOfDeath = method.name
 					end
-					
+
 					local successMessages = {
 						"💀 " .. targetName .. " has passed away from a tragic " .. method.name .. ". You're single again...",
 						"☠️ The " .. method.name .. " worked. " .. targetName .. " is no longer with us.",
@@ -26906,7 +26941,7 @@ local InteractionEffects = {
 						"⚰️ " .. targetName .. " departed suddenly. The funeral was... interesting.",
 						"🌑 " .. targetName .. " is gone. You played the grieving partner perfectly...",
 					}
-					
+
 					return successMessages[RANDOM:NextInteger(1, #successMessages)] .. "\n\n😈 You got away with it... but can you live with yourself?"
 				end
 			end,
@@ -26923,7 +26958,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local friendName = (relationship and relationship.name) or "your friend"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				-- Define outcomes based on sub-choice
 				local outcomesByChoice = {
 					movie = {
@@ -26957,7 +26992,7 @@ local InteractionEffects = {
 						{ text = "🚶 It started raining! You and " .. friendName .. " ran for cover laughing!", happiness = 11, health = 2, delta = 9 },
 					},
 				}
-				
+
 				-- Get outcomes for the choice (or random if "surprise")
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
@@ -26972,7 +27007,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				-- Apply effects
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
@@ -26992,7 +27027,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local friendName = (relationship and relationship.name) or "your friend"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				local outcomesByChoice = {
 					thoughtful = {
 						{ text = "🎁 " .. friendName .. " teared up! \"You know me so well!\" The perfect thoughtful gift!", delta = 14, happiness = 12 },
@@ -27015,7 +27050,7 @@ local InteractionEffects = {
 						{ text = "😂 " .. friendName .. " said \"You know my humor so well!\" Great inside joke gift!", delta = 10, happiness = 12 },
 					},
 				}
-				
+
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
 					local allOutcomes = {}
@@ -27028,7 +27063,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
@@ -27043,7 +27078,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local friendName = (relationship and relationship.name) or "your friend"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				local outcomesByChoice = {
 					listen = {
 						{ text = "👂 You listened to " .. friendName .. " for hours. They really needed that!", delta = 14, happiness = 10 },
@@ -27066,7 +27101,7 @@ local InteractionEffects = {
 						{ text = "📣 You distracted " .. friendName .. " from their worries. Just what they needed!", delta = 9, happiness = 12 },
 					},
 				}
-				
+
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
 					local allOutcomes = {}
@@ -27079,7 +27114,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if outcome.smarts and state.ModifyStat then state:ModifyStat("Smarts", outcome.smarts) end
@@ -27095,7 +27130,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local friendName = (relationship and relationship.name) or "your friend"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				local outcomesByChoice = {
 					house = {
 						{ text = "🏠 Best house party ever with " .. friendName .. "! Chill vibes, good music!", delta = 12, happiness = 14 },
@@ -27119,7 +27154,7 @@ local InteractionEffects = {
 						{ text = "🚔 Party got too wild! You and " .. friendName .. " barely escaped! What a story!", delta = 8, happiness = 10, health = -3 },
 					},
 				}
-				
+
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
 					local allOutcomes = {}
@@ -27132,7 +27167,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if outcome.health and state.ModifyStat then state:ModifyStat("Health", outcome.health) end
@@ -27148,7 +27183,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local friendName = (relationship and relationship.name) or "your friend"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				local outcomesByChoice = {
 					secret = {
 						{ text = "🤫 You told everyone " .. friendName .. "'s deepest secrets! They'll never forgive you!", delta = -20, happiness = -5 },
@@ -27171,7 +27206,7 @@ local InteractionEffects = {
 						{ text = "🚔 " .. friendName .. " noticed something was missing. They suspect you...", delta = -20, happiness = -5 },
 					},
 				}
-				
+
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
 					local allOutcomes = {}
@@ -27184,7 +27219,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
@@ -27201,7 +27236,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local friendName = (relationship and relationship.name) or "your friend"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				local outcomesByChoice = {
 					slow = {
 						{ text = "📵 You slowly stopped replying to " .. friendName .. ". They eventually got the hint.", happiness = -2 },
@@ -27224,7 +27259,7 @@ local InteractionEffects = {
 						{ text = "🌫️ You simply... disappeared from " .. friendName .. "'s world.", happiness = -2 },
 					},
 				}
-				
+
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
 					local allOutcomes = {}
@@ -27237,7 +27272,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				return outcome.text
@@ -27249,7 +27284,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local friendName = (relationship and relationship.name) or "your friend"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				local outcomesByChoice = {
 					life = {
 						{ text = "🌟 " .. friendName .. " shared exciting news! You celebrated together!", delta = 6, happiness = 9 },
@@ -27272,7 +27307,7 @@ local InteractionEffects = {
 						{ text = "🌟 You and " .. friendName .. " talked about everything. Soul connection!", delta = 12, happiness = 13 },
 					},
 				}
-				
+
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
 					local allOutcomes = {}
@@ -27285,7 +27320,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if outcome.smarts and state.ModifyStat then state:ModifyStat("Smarts", outcome.smarts) end
@@ -27301,7 +27336,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local friendName = (relationship and relationship.name) or "your friend"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				local outcomesByChoice = {
 					appearance = {
 						{ text = "✨ " .. friendName .. " smiled! \"You're so nice!\"", delta = 4, happiness = 5 },
@@ -27320,7 +27355,7 @@ local InteractionEffects = {
 						{ text = "🥹 " .. friendName .. " teared up! Your words meant everything!", delta = 10, happiness = 11 },
 					},
 				}
-				
+
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
 					local allOutcomes = {}
@@ -27333,7 +27368,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
@@ -27358,7 +27393,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local enemyName = (relationship and relationship.name) or "your enemy"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				local outcomesByChoice = {
 					mild = {
 						{ text = "😏 You teased " .. enemyName .. " lightly. They rolled their eyes.", delta = -4, happiness = 3 },
@@ -27377,7 +27412,7 @@ local InteractionEffects = {
 						{ text = "☠️ You destroyed " .. enemyName .. " verbally. That was... savage.", delta = -22, happiness = 5 },
 					},
 				}
-				
+
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
 					local allOutcomes = {}
@@ -27390,7 +27425,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
@@ -27406,7 +27441,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local enemyName = (relationship and relationship.name) or "your enemy"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				local outcomesByChoice = {
 					push = {
 						{ text = "🤚 You pushed " .. enemyName .. "! They stumbled back, shocked!", delta = -6, happiness = 3, health = -2 },
@@ -27427,7 +27462,7 @@ local InteractionEffects = {
 						{ text = "😤 You blocked " .. enemyName .. "'s swings. They couldn't touch you!", delta = -5, happiness = 6, health = -2 },
 					},
 				}
-				
+
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
 					local allOutcomes = {}
@@ -27440,7 +27475,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if outcome.health and state.ModifyStat then state:ModifyStat("Health", outcome.health) end
@@ -27458,7 +27493,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local enemyName = (relationship and relationship.name) or "your enemy"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				local outcomesByChoice = {
 					talk = {
 						{ text = "💬 You talked it out with " .. enemyName .. ". You both realized it was silly!", delta = 15, happiness = 10 },
@@ -27478,7 +27513,7 @@ local InteractionEffects = {
 						{ text = "🤝 Peace with " .. enemyName .. " but they know not to cross you again.", delta = 10, happiness = 6 },
 					},
 				}
-				
+
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
 					local allOutcomes = {}
@@ -27491,7 +27526,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
@@ -27506,7 +27541,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local enemyName = (relationship and relationship.name) or "your enemy"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				local outcomesByChoice = {
 					harmless = {
 						{ text = "😄 Harmless prank on " .. enemyName .. "! Even they laughed a little!", delta = -2, happiness = 8 },
@@ -27525,7 +27560,7 @@ local InteractionEffects = {
 						{ text = "💢 That prank was harsh! " .. enemyName .. " wants revenge!", delta = -16, happiness = 6 },
 					},
 				}
-				
+
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
 					local allOutcomes = {}
@@ -27538,7 +27573,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
@@ -27549,7 +27584,7 @@ local InteractionEffects = {
 			end,
 		},
 		ignore = { delta = 0, message = "You ignored them." },
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Add "argue" enemy action (user request)
 		-- ═══════════════════════════════════════════════════════════════════════════════
@@ -27559,7 +27594,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local enemyName = (relationship and relationship.name) or "your enemy"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				local outcomesByChoice = {
 					heated = {
 						{ text = "🗣️ Heated argument with " .. enemyName .. "! Voices raised!", delta = -8, happiness = -3 },
@@ -27579,7 +27614,7 @@ local InteractionEffects = {
 						{ text = "😂 " .. enemyName .. " couldn't defend their argument. You WIN!", delta = -8, happiness = 12 },
 					},
 				}
-				
+
 				local outcomes
 				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
 					local allOutcomes = {}
@@ -27592,7 +27627,7 @@ local InteractionEffects = {
 				else
 					outcomes = outcomesByChoice[subChoice]
 				end
-				
+
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
 				if relationship and outcome.delta then 
@@ -27601,7 +27636,7 @@ local InteractionEffects = {
 				return outcome.text
 			end,
 		},
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Add "eliminate" enemy action (user request)
 		-- WARNING: This is a dangerous, illegal action with SEVERE consequences!
@@ -27613,7 +27648,7 @@ local InteractionEffects = {
 			message = function(state, relationship, payload)
 				local enemyName = (relationship and relationship.name) or "your enemy"
 				local subChoice = payload and payload.subChoice or "surprise"
-				
+
 				-- CRITICAL FIX #PRISON-3: Cannot eliminate people while in prison!
 				if state.Flags and (state.Flags.in_prison or state.Flags.incarcerated) then
 					return "🔒 You're in PRISON! You can't do that from behind bars. Focus on your sentence."
@@ -27621,10 +27656,10 @@ local InteractionEffects = {
 				if state.InJail then
 					return "🔒 You're incarcerated! This action is not available while serving time."
 				end
-				
+
 				-- CRITICAL: This is a serious crime! High chance of getting caught
 				local roll = RANDOM:NextInteger(1, 100)
-				
+
 				local outcomesByChoice = {
 					direct = {
 						successChance = 20,  -- Very low success rate
@@ -27672,25 +27707,25 @@ local InteractionEffects = {
 						},
 					},
 				}
-				
+
 				local choice = outcomesByChoice[subChoice] or outcomesByChoice.direct
-				
+
 				-- Check if player can afford hire option
 				if subChoice == "hire" and (state.Money or 0) < 10000 then
 					return "💸 You can't afford to hire someone. You need $10,000."
 				end
-				
+
 				if subChoice == "hire" then
 					state.Money = (state.Money or 0) - 10000
 				end
-				
+
 				-- Roll for success
 				local successChance = choice.successChance or 25
 				local isSuccess = roll <= successChance
-				
+
 				local outcomes = isSuccess and choice.outcomes or choice.failOutcomes
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				
+
 				if outcome.caught then
 					-- CAUGHT - Go to prison for murder!
 					state.Flags = state.Flags or {}
@@ -27702,12 +27737,12 @@ local InteractionEffects = {
 					state.JailYearsLeft = RANDOM:NextInteger(25, 99)  -- Life sentence likely
 					state.Flags.in_prison = true
 					state.Flags.incarcerated = true
-					
+
 					if state.ModifyStat then
 						state:ModifyStat("Happiness", -30)
 						state:ModifyStat("Health", outcome.health or -10)
 					end
-					
+
 					-- Add to year log
 					state.YearLog = state.YearLog or {}
 					table.insert(state.YearLog, {
@@ -27720,19 +27755,19 @@ local InteractionEffects = {
 					if state.ModifyStat then
 						state:ModifyStat("Happiness", outcome.happiness or -20)
 					end
-					
+
 					-- Set murder flag (always set, even if not caught)
 					state.Flags = state.Flags or {}
 					state.Flags.murderer = true
 					state.Flags.has_killed = true
-					
+
 					-- Mark relationship as dead
 					if relationship then
 						relationship.alive = false
 						relationship.deceased = true
 						relationship.causeOfDeath = "mysterious circumstances"
 					end
-					
+
 					state.YearLog = state.YearLog or {}
 					table.insert(state.YearLog, {
 						type = "dark_deed",
@@ -27740,265 +27775,8 @@ local InteractionEffects = {
 						text = enemyName .. " is no longer a threat.",
 					})
 				end
-				
+
 				return outcome.text
-			end,
-		},
-		
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Added argue action for enemies
-		-- User request: "add alot of life events that actually go into the enemys"
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		argue = { 
-			delta = -8, 
-			showResult = true,
-			message = function(state, relationship, payload)
-				local enemyName = (relationship and relationship.name) or "your enemy"
-				local subChoice = payload and payload.subChoice or "surprise"
-				
-				local outcomesByChoice = {
-					calm = {
-						{ text = "😤 You tried to stay calm while arguing with " .. enemyName .. ". It didn't work.", delta = -5, happiness = -2 },
-						{ text = "🗣️ Calm discussion with " .. enemyName .. " turned heated. Still enemies.", delta = -6, happiness = -3 },
-					},
-					heated = {
-						{ text = "🔥 Heated argument with " .. enemyName .. "! Things got personal!", delta = -10, happiness = 2 },
-						{ text = "💢 You and " .. enemyName .. " screamed at each other! Everyone stared!", delta = -12, happiness = 1 },
-					},
-					logical = {
-						{ text = "🧠 You tried logic with " .. enemyName .. ". They weren't having it.", delta = -6, happiness = 3 },
-						{ text = "📊 Facts and logic vs " .. enemyName .. "'s stubbornness. Stalemate.", delta = -5, happiness = 2 },
-					},
-					explosive = {
-						{ text = "💥 EXPLOSIVE argument with " .. enemyName .. "! Said things you can't take back!", delta = -20, happiness = -5 },
-						{ text = "☢️ Nuclear level argument! You and " .. enemyName .. " are done talking forever!", delta = -25, happiness = -8 },
-					},
-				}
-				
-				local outcomes
-				if subChoice == "surprise" or not outcomesByChoice[subChoice] then
-					local allOutcomes = {}
-					for _, choiceOutcomes in pairs(outcomesByChoice) do
-						for _, outcome in ipairs(choiceOutcomes) do
-							table.insert(allOutcomes, outcome)
-						end
-					end
-					outcomes = allOutcomes
-				else
-					outcomes = outcomesByChoice[subChoice]
-				end
-				
-				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
-				if relationship and outcome.delta then 
-					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
-				end
-				return outcome.text
-			end,
-		},
-		
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Added eliminate action for enemies (risky!)
-		-- User request: "add alot of life events that actually go into the enemys"
-		-- This is a VERY risky action with serious consequences
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		eliminate = { 
-			delta = -50, 
-			showResult = true,
-			message = function(state, relationship, payload)
-				local enemyName = (relationship and relationship.name) or "your enemy"
-				
-				-- CRITICAL FIX #PRISON-4: Cannot eliminate people while in prison!
-				if state.Flags and (state.Flags.in_prison or state.Flags.incarcerated) then
-					return "🔒 You're in PRISON! You can't do that from behind bars. Focus on your sentence."
-				end
-				if state.InJail then
-					return "🔒 You're incarcerated! This action is not available while serving time."
-				end
-				
-				-- This is a VERY risky action - random chance of getting caught
-				local roll = RANDOM:NextInteger(1, 100)
-				local smarts = (state.Stats and state.Stats.Smarts) or 50
-				local successThreshold = 30 + math.floor(smarts / 5) -- Higher smarts = less likely to get caught
-				
-				if roll <= successThreshold then
-					-- Success - enemy is gone
-					if relationship then
-						relationship.alive = false
-						relationship.deceased = true
-						relationship.causeOfDeath = "mysterious circumstances"
-					end
-					
-					-- Set flags
-					state.Flags = state.Flags or {}
-					state.Flags.has_eliminated_enemy = true
-					state.Flags.dark_secret = true
-					state.Flags.killer = true
-					
-					return "☠️ " .. enemyName .. " is no longer a problem. They met with an... accident. Nobody suspects you. Your secret is safe... for now."
-				else
-					-- Got caught! Go to jail
-					state.Flags = state.Flags or {}
-					state.Flags.in_prison = true
-					state.Flags.incarcerated = true
-					state.Flags.convicted_murderer = true
-					state.InJail = true
-					state.JailYearsLeft = RANDOM:NextInteger(25, 50)
-					
-					-- Clear job
-					if state.CurrentJob then
-						state.CareerHistory = state.CareerHistory or {}
-						table.insert(state.CareerHistory, {
-							job = state.CurrentJob,
-							endReason = "arrested_murder",
-							endAge = state.Age or 0
-						})
-						state.CurrentJob = nil
-					end
-					
-					if state.ModifyStat then 
-						state:ModifyStat("Happiness", -50) 
-					end
-					
-					return "🚔 YOU GOT CAUGHT! Witnesses saw everything. Police arrived before you could escape. You're going to prison for " .. state.JailYearsLeft .. " years for murder!"
-				end
-			end,
-		},
-		
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- BITLIFE FEATURE: Eliminate action (TOS-friendly)
-		-- User request: "feature where i can [eliminate] my own loved ones and could get 
-		-- caught and i can pick how i do it"
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		eliminate = {
-			delta = 0,
-			showResult = true,
-			isDangerous = true,
-			message = function(state, relationship, payload)
-				local targetName = (relationship and relationship.name) or "them"
-				local subChoice = payload and payload.subChoice or "cancel"
-				
-				-- CRITICAL FIX #PRISON-5: Cannot eliminate people while in prison!
-				if state.Flags and (state.Flags.in_prison or state.Flags.incarcerated) then
-					return "🔒 You're in PRISON! You can't do that from behind bars. Focus on your sentence."
-				end
-				if state.InJail then
-					return "🔒 You're incarcerated! This action is not available while serving time."
-				end
-				
-				-- Cancel option - back out safely
-				if subChoice == "cancel" then
-					return "💭 You thought better of it. Some lines shouldn't be crossed..."
-				end
-				
-				-- Calculate catch risk based on method
-				local methodRisks = {
-					food = { risk = 0.50, name = "suspicious meal" },
-					accident = { risk = 0.40, name = "arranged accident" },
-					sport = { risk = 0.55, name = "golf club mishap" },
-					push = { risk = 0.35, name = "hiking accident" },
-					poison = { risk = 0.45, name = "tainted beverage" },
-					hire = { risk = 0.60, name = "hired help" },
-					pillow = { risk = 0.30, name = "peaceful sleep" },
-					bathtub = { risk = 0.40, name = "bathroom slip" },
-				}
-				
-				local method = methodRisks[subChoice] or { risk = 0.50, name = "mysterious circumstances" }
-				local roll = RANDOM:NextNumber()
-				local isCaught = roll < method.risk
-				
-				state.Flags = state.Flags or {}
-				
-				-- CRITICAL FIX: Check for parole/bail violations on murder attempts!
-				if state.Flags.on_parole then
-					state.Flags.committed_crime_on_parole = true
-				end
-				if state.Flags.on_bail then
-					state.Flags.bail_violations = (state.Flags.bail_violations or 0) + 1
-					state.Flags.bail_revoked = true -- Murder = automatic bail revocation
-				end
-				
-				if isCaught then
-					-- GOT CAUGHT FOR FRIEND MURDER!
-					local sentenceYears = RANDOM:NextInteger(25, 50)
-					
-					state.Flags.committed_crime = true
-					state.Flags.caught_for_crime = true
-					state.Flags.in_prison = true
-					state.Flags.incarcerated = true
-					state.Flags.murder_charge = true
-					state.Flags.violent_criminal = true
-					state.Flags.criminal_record = true
-					state.PrisonSentence = sentenceYears
-					
-					-- Actually put the player in jail
-					state.InJail = true
-					state.JailYearsLeft = sentenceYears
-					-- Track for parole (though murder rarely gets parole)
-					state.Flags.original_sentence = sentenceYears
-					
-					-- CRITICAL: Suspend education when caught for friend murder
-					suspendEducationForJail(state, "[FRIEND_MURDER_CAUGHT]")
-					
-					-- Clear parole/bail status since going back to prison
-					state.Flags.on_parole = nil
-					state.Flags.parole_years_remaining = nil
-					state.Flags.on_bail = nil
-					state.Flags.awaiting_trial = nil
-					state.Flags.good_behavior_count = 0
-					state.Flags.prison_incidents = 0
-					
-					-- Clear employment
-					if state.CurrentJob then
-						state.CareerInfo = state.CareerInfo or {}
-						state.CareerInfo.lastJobBeforeJail = state.CurrentJob
-						state.CurrentJob = nil
-						state.Flags.employed = nil
-						state.Flags.has_job = nil
-					end
-					
-					if state.ModifyStat then
-						state:ModifyStat("Happiness", -40)
-					end
-					
-					local caughtMessages = {
-						"🚔 CAUGHT! A witness saw everything! You're being arrested!",
-						"🔍 CAUGHT! Forensic evidence linked you to the crime!",
-						"👮 CAUGHT! The detective figured it out. You're going away for a LONG time!",
-						"🚨 CAUGHT! You made a critical mistake. Sirens are approaching!",
-						"⚖️ CAUGHT! They found the evidence. Life in prison awaits...",
-					}
-					
-					return caughtMessages[RANDOM:NextInteger(1, #caughtMessages)] .. "\n\n💀 " .. targetName .. " is gone via " .. method.name .. ".\n\n⛓️ Sentence: " .. sentenceYears .. " years!"
-				else
-					-- SUCCESS - They're gone
-					state.Flags.has_dark_secret = true
-					state.Flags.eliminated_someone = true
-					state.Karma = (state.Karma or 100) - 30
-					
-					if state.ModifyStat then
-						state:ModifyStat("Happiness", -15)
-						state:ModifyStat("Health", 5) -- Less stress?
-					end
-					
-					-- CRITICAL FIX #ELIMINATE-5: Set BOTH alive=false AND deceased=true!
-					if relationship then
-						relationship.alive = false
-						relationship.deceased = true  -- CRITICAL: Client checks this too!
-						relationship.causeOfDeath = method.name
-						relationship.relationship = -100
-					end
-					
-					local successMessages = {
-						"💀 It's done. " .. targetName .. " is gone. The " .. method.name .. " was... effective.",
-						"☠️ " .. targetName .. " won't be around anymore. The " .. method.name .. " worked perfectly.",
-						"🕳️ " .. targetName .. " has departed via " .. method.name .. ". No one suspects a thing...",
-						"⚰️ Tragic " .. method.name .. " for " .. targetName .. ". You'll have to live with this secret...",
-						"🌑 " .. targetName .. " is no more. The " .. method.name .. " left no trace. Or did it...?",
-					}
-					
-					return successMessages[RANDOM:NextInteger(1, #successMessages)] .. "\n\n😈 You got away with it... for now."
-				end
 			end,
 		},
 	},
@@ -28025,12 +27803,12 @@ function LifeBackend:ensureRelationship(state, relType, targetId, options)
 				return relationship
 			end
 		end
-		
+
 		-- Try to find by name match (user might send name instead of ID)
 		for relId, relationship in pairs(state.Relationships) do
 			if type(relationship) == "table" and relationship.name then
 				if relationship.name:lower() == targetIdLower or
-				   (relationship.id and relationship.id:lower() == targetIdLower) then
+					(relationship.id and relationship.id:lower() == targetIdLower) then
 					return relationship
 				end
 			end
@@ -28049,13 +27827,13 @@ function LifeBackend:ensureRelationship(state, relType, targetId, options)
 		if targetId then
 			local targetLower = targetId:lower()
 			local familyRoles = {"mother", "father", "grandmother", "grandfather", "brother", "sister", "son", "daughter", "child", "spouse"}
-			
+
 			for relId, relationship in pairs(state.Relationships) do
 				if type(relationship) == "table" then
 					-- Check if this relationship matches the target family member
 					local relRole = (relationship.role or ""):lower()
 					local relType2 = (relationship.type or ""):lower()
-					
+
 					for _, familyRole in ipairs(familyRoles) do
 						if targetLower:find(familyRole) and (relRole:find(familyRole) or relType2:find(familyRole)) then
 							return relationship
@@ -28063,10 +27841,10 @@ function LifeBackend:ensureRelationship(state, relType, targetId, options)
 					end
 				end
 			end
-			
+
 			debugPrint(string.format("Family member '%s' not found in state - returning nil", targetId))
 		end
-		
+
 		-- For generic family requests without targetId, also return nil (don't create randoms)
 		return nil
 	end
@@ -28145,15 +27923,15 @@ function LifeBackend:handlePetInteraction(player, petId, action)
 	if not state then
 		return { success = false, message = "Life data missing." }
 	end
-	
+
 	state.Flags = state.Flags or {}
 	state.PetData = state.PetData or {}
-	
+
 	-- Validate pet exists
 	local hasPet = false
 	local petName = "Your pet"
 	local petEmoji = "🐾"
-	
+
 	if petId == "dog" and state.Flags.has_dog then
 		hasPet = true
 		petName = state.PetData.dogName or "Buddy"
@@ -28175,14 +27953,14 @@ function LifeBackend:handlePetInteraction(player, petId, action)
 		petName = state.PetData.birdName or "Tweety"
 		petEmoji = "🐦"
 	end
-	
+
 	if not hasPet then
 		return { success = false, message = "You don't have that pet!" }
 	end
-	
+
 	-- Handle different pet actions
 	action = action or "pet"
-	
+
 	if action == "pet" then
 		-- Petting gives happiness!
 		-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
@@ -28193,7 +27971,7 @@ function LifeBackend:handlePetInteraction(player, petId, action)
 			state.Stats = state.Stats or {}
 			state.Stats.Happiness = math.min(100, (state.Stats.Happiness or 50) + happinessGain)
 		end
-		
+
 		-- Random cute messages
 		local messages = {
 			petEmoji .. " " .. petName .. " loves the attention! Tail wagging!",
@@ -28204,13 +27982,13 @@ function LifeBackend:handlePetInteraction(player, petId, action)
 			petEmoji .. " You pet " .. petName .. "! They're so happy!",
 		}
 		local message = messages[RANDOM:NextInteger(1, #messages)]
-		
+
 		if state.AddFeed then
 			state:AddFeed(message)
 		end
-		
+
 		self:pushState(player, message)
-		
+
 		return { 
 			success = true, 
 			message = message,
@@ -28222,43 +28000,43 @@ function LifeBackend:handlePetInteraction(player, petId, action)
 		if (state.Money or 0) < cost then
 			return { success = false, message = "You need $10 for pet food!" }
 		end
-		
+
 		state.Money = state.Money - cost
 		-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
 		local happinessGain = RANDOM:NextInteger(2, 5)
 		if state.ModifyStat then
 			state:ModifyStat("Happiness", happinessGain)
 		end
-		
+
 		local message = petEmoji .. " " .. petName .. " gobbles up the food! Yum!"
 		if state.AddFeed then
 			state:AddFeed(message)
 		end
-		
+
 		self:pushState(player, message)
-		
+
 		return { success = true, message = message }
 	elseif action == "play" then
 		-- Playing with pet - uses some health but gives more happiness
 		-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
 		local happinessGain = RANDOM:NextInteger(5, 10)
 		local healthCost = 2
-		
+
 		if state.ModifyStat then
 			state:ModifyStat("Happiness", happinessGain)
 			state:ModifyStat("Health", -healthCost)
 		end
-		
+
 		local message = petEmoji .. " You played with " .. petName .. "! So much fun!"
 		if state.AddFeed then
 			state:AddFeed(message)
 		end
-		
+
 		self:pushState(player, message)
-		
+
 		return { success = true, message = message }
 	end
-	
+
 	return { success = false, message = "Unknown pet action." }
 end
 
@@ -28269,32 +28047,32 @@ function LifeBackend:handleInteraction(player, payload)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local currentTime = tick()
 	local playerId = player.UserId
-	
+
 	self._interactionRateLimits = self._interactionRateLimits or {}
 	self._interactionRateLimits[playerId] = self._interactionRateLimits[playerId] or {
 		lastInteractionTime = 0,
 		lastActionId = nil,
 	}
 	local playerLimits = self._interactionRateLimits[playerId]
-	
+
 	-- Minimum 0.5 seconds between ANY interaction
 	local MIN_INTERACTION_INTERVAL = 0.5
 	local timeSinceLastInteraction = currentTime - playerLimits.lastInteractionTime
 	if timeSinceLastInteraction < MIN_INTERACTION_INTERVAL then
 		return { success = false, message = "Slow down!" }
 	end
-	
+
 	-- Minimum 2 seconds between SAME interaction on SAME target
 	local MIN_SAME_INTERACTION_INTERVAL = 2.0
 	local actionKey = (payload and payload.actionId or "") .. "_" .. (payload and payload.targetId or "")
 	if playerLimits.lastActionKey == actionKey and timeSinceLastInteraction < MIN_SAME_INTERACTION_INTERVAL then
 		return { success = false, message = "Wait a moment before doing that again." }
 	end
-	
+
 	-- Update rate limit state
 	playerLimits.lastInteractionTime = currentTime
 	playerLimits.lastActionKey = actionKey
-	
+
 	local state = self:getState(player)
 	if not state then
 		return { success = false, message = "Life data missing." }
@@ -28309,7 +28087,7 @@ function LifeBackend:handleInteraction(player, payload)
 	local actionId = payload.actionId
 	local targetId = payload.targetId
 	local targetStrength = tonumber(payload.relationshipStrength)
-	
+
 	-- CRITICAL FIX #132: Validate required fields
 	if not actionId then
 		return { success = false, message = "No action specified." }
@@ -28340,7 +28118,7 @@ function LifeBackend:handleInteraction(player, payload)
 
 	state.Flags = state.Flags or {}
 	state.Relationships = state.Relationships or {}
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Check interaction cooldown to prevent spam (like proposal spam)
 	-- User bug: "I CAN SPAM PROPOSE??"
@@ -28370,7 +28148,7 @@ function LifeBackend:handleInteraction(player, payload)
 		local partner = state.Relationships.partner
 		local spouse = state.Relationships.spouse
 		local hasPartnerFlag = state.Flags.has_partner or state.Flags.has_spouse or state.Flags.dating or state.Flags.engaged or state.Flags.married
-		
+
 		if (partner and partner.alive ~= false) or (spouse and spouse.alive ~= false) or hasPartnerFlag then
 			return { success = false, message = "You're already in a relationship." }
 		end
@@ -28406,7 +28184,7 @@ function LifeBackend:handleInteraction(player, payload)
 			-- MINOR FIX: Skip dead, deceased, ex-partners, and estranged relationships
 			-- Bug: "Relationship auto-select picks dead person or ex"
 			if type(rel) == "table" and rel.alive ~= false and not rel.deceased and not rel.dead 
-			   and not rel.isEx and relId ~= "ex_partners" and not rel.estranged then
+				and not rel.isEx and relId ~= "ex_partners" and not rel.estranged then
 				-- Match relationship type
 				local relTypeMatch = false
 				if relType == "family" and (rel.role == "mother" or rel.role == "father" or rel.role == "brother" or rel.role == "sister" or rel.role == "son" or rel.role == "daughter" or rel.role == "grandparent" or rel.type == "family") then
@@ -28416,7 +28194,7 @@ function LifeBackend:handleInteraction(player, payload)
 				elseif relType == "friend" and (rel.type == "friend" or rel.role == "friend") then
 					relTypeMatch = true
 				end
-				
+
 				if relTypeMatch then
 					targetId = relId
 					ensureOptions.relationshipOptions.id = relId
@@ -28470,7 +28248,7 @@ function LifeBackend:handleInteraction(player, payload)
 		-- CRITICAL FIX G: IDEMPOTENT BREAKUP/DIVORCE
 		-- Must be safe to call twice (e.g., during jail + death cleanup)
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		
+
 		-- Safety checks: skip if relationship is already gone/invalid
 		if not relationship or type(relationship) ~= "table" then
 			return { success = false, message = "Relationship no longer exists." }
@@ -28479,21 +28257,21 @@ function LifeBackend:handleInteraction(player, payload)
 			-- Already removed in a previous call
 			return { success = true, message = "Relationship already ended.", wasAlreadyEnded = true }
 		end
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX (deep-19 & deep-20): DIVORCE MECHANICS
 		-- If married, divorce should split assets and calculate child support!
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		local wasDivorce = state.Flags and state.Flags.married and relType == "romance"
-		
+
 		if wasDivorce then
 			state.Flags.divorced = true
 			state.Flags.recently_divorced = true
-			
+
 			-- ASSET SPLITTING
 			local totalAssetValue = 0
 			state.Assets = state.Assets or {}
-			
+
 			-- Count total asset value
 			for _, vehicle in ipairs(state.Assets.Vehicles or {}) do
 				totalAssetValue = totalAssetValue + (vehicle.value or vehicle.price or 0)
@@ -28504,17 +28282,17 @@ function LifeBackend:handleInteraction(player, payload)
 			for _, investment in ipairs(state.Assets.Investments or {}) do
 				totalAssetValue = totalAssetValue + (investment.value or 0)
 			end
-			
+
 			-- Split assets 50/50 (ex-spouse takes half)
 			local assetLoss = math.floor(totalAssetValue * 0.5)
-			
+
 			-- Also split cash
 			local cashLoss = math.floor((state.Money or 0) * 0.5)
 			state.Money = (state.Money or 0) - cashLoss
 			if state.Money < 0 then state.Money = 0 end
-			
+
 			local totalLoss = assetLoss + cashLoss
-			
+
 			if totalLoss > 0 then
 				state.YearLog = state.YearLog or {}
 				table.insert(state.YearLog, {
@@ -28524,7 +28302,7 @@ function LifeBackend:handleInteraction(player, payload)
 					amount = -totalLoss,
 				})
 			end
-			
+
 			-- CHILD SUPPORT - Check for children
 			local childCount = 0
 			for relId, rel in pairs(state.Relationships) do
@@ -28537,16 +28315,16 @@ function LifeBackend:handleInteraction(player, payload)
 					end
 				end
 			end
-			
+
 			if childCount > 0 then
 				-- Calculate monthly child support based on income
 				local monthlySupport = math.floor(((state.CurrentJob and state.CurrentJob.salary) or 30000) * 0.15 / 12)
 				local annualSupport = monthlySupport * 12 * childCount
-				
+
 				state.Flags.pays_child_support = true
 				state.Flags.child_support_amount = annualSupport
 				state.Flags.child_support_children = childCount
-				
+
 				state.YearLog = state.YearLog or {}
 				table.insert(state.YearLog, {
 					type = "child_support",
@@ -28555,11 +28333,11 @@ function LifeBackend:handleInteraction(player, payload)
 					amount = -annualSupport,
 				})
 			end
-			
+
 			-- Happiness penalty
 			self:applyStatChanges(state, { Happiness = -25 })
 		end
-		
+
 		if relationship.id and state.Relationships[relationship.id] then
 			state.Relationships[relationship.id] = nil
 		end
@@ -28574,7 +28352,7 @@ function LifeBackend:handleInteraction(player, payload)
 					endedYear = state.Year,
 				})
 			end
-			
+
 			state.Relationships.partner = nil
 			state.Flags.has_partner = nil
 			state.Flags.dating = nil
@@ -28622,7 +28400,7 @@ function LifeBackend:handleInteraction(player, payload)
 
 	feed = feed or grantMessage or action.message or "You interacted."
 	self:pushState(player, feed)
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Record interaction cooldown time to prevent spam
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -28668,7 +28446,7 @@ function LifeBackend:startStoryPath(player, pathId)
 		royal = { key = "ROYALTY", displayName = "Royalty Pass" },
 		mafia = { key = "MAFIA", displayName = "Mafia Boss Pack" },
 	}
-	
+
 	local premiumInfo = premiumPaths[pathId]
 	if premiumInfo then
 		if not self:checkGamepassOwnership(player, premiumInfo.key) then
@@ -28709,13 +28487,13 @@ function LifeBackend:startStoryPath(player, pathId)
 	state.Paths[pathId] = 0
 	state.Paths.active = pathId
 	state.ActivePath = pathId
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Set path-specific flags to trigger related events!
 	-- User feedback: "Story paths don't do much" - need flags to enable event triggers
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	state.Flags = state.Flags or {}
-	
+
 	if pathId == "celebrity" then
 		-- Celebrity/Fame path flags - triggers fame-related events
 		state.Flags.pursuing_fame = true
@@ -28909,13 +28687,13 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 	if not state then
 		return
 	end
-	
+
 	-- CRITICAL FIX: Check if there's a pending event minigame to resolve
 	local pending = self.pendingMinigameEvents and self.pendingMinigameEvents[player.UserId]
 	if pending and pending.eventDef and pending.choice then
 		local choice = pending.choice
 		local eventDef = pending.eventDef
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #14: Track stat changes BEFORE and AFTER minigame resolution
 		-- User feedback: "minigame result cards not giving stats they say"
@@ -28928,14 +28706,14 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 			Looks = state.Stats and state.Stats.Looks or 50,
 		}
 		local preMoney = state.Money or 0
-		
+
 		-- Create minigame result object
 		local minigameResult = {
 			success = won,
 			won = won,
 			payload = payload or {},
 		}
-		
+
 		-- Execute the onResolve handler with minigame result
 		if choice.onResolve and type(choice.onResolve) == "function" then
 			local success, err = pcall(function()
@@ -28945,12 +28723,12 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 				warn("[LifeBackend] Event minigame onResolve error:", err)
 			end
 		end
-		
+
 		-- Apply base effects from the choice
 		if choice.effects then
 			self:applyStatChanges(state, choice.effects)
 		end
-		
+
 		-- Apply setFlags
 		if choice.setFlags then
 			state.Flags = state.Flags or {}
@@ -28958,7 +28736,7 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 				state.Flags[flag] = value
 			end
 		end
-		
+
 		-- CRITICAL FIX: Calculate the ACTUAL stat changes that occurred
 		local postStats = {
 			Happiness = state.Stats and state.Stats.Happiness or 50,
@@ -28967,12 +28745,12 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 			Looks = state.Stats and state.Stats.Looks or 50,
 		}
 		local postMoney = state.Money or 0
-		
+
 		-- CRITICAL FIX: skipClientPopup = true for minigame results!
 		-- User complaint: "RESULT LIKE FROM MINIGAMES THE CARD POP UPS TWO TYPES POPUP"
 		-- The minigame already showed its own result screen (VICTORY!/YOU LOST)
 		-- So we set skipClientPopup = true to prevent a SECOND popup from ShowResult
-		
+
 		-- CRITICAL FIX: Handle function-based feedText
 		local rawFeedTextBody = choice.feedText
 		local bodyText
@@ -28982,7 +28760,7 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 		else
 			bodyText = rawFeedTextBody or (won and "You succeeded at the challenge!" or "You failed the challenge.")
 		end
-		
+
 		local resultData = {
 			showPopup = false, -- CRITICAL FIX: Don't show extra popup - minigame already showed result
 			skipClientPopup = true, -- CRITICAL FIX: Explicit flag to skip client popup
@@ -28997,10 +28775,10 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 			looks = postStats.Looks - preStats.Looks,
 			money = postMoney - preMoney,
 		}
-		
+
 		-- Clear the pending minigame
 		self.pendingMinigameEvents[player.UserId] = nil
-		
+
 		-- Complete the age cycle with ACTUAL stat changes
 		state.awaitingDecision = false
 		-- CRITICAL FIX: Handle function-based feedText
@@ -29013,10 +28791,10 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 			feedText = rawFeedText or (won and "You succeeded!" or "You failed.")
 		end
 		self:completeAgeCycle(player, state, feedText, resultData)
-		
+
 		return
 	end
-	
+
 	-- Fallback for standalone minigames (not event-related)
 	if won then
 		self:applyStatChanges(state, { Happiness = 3 })
@@ -29059,7 +28837,7 @@ function LifeBackend:handleJoinMob(player, familyId)
 
 	local msg = message or "You've joined the crime family."
 	self:pushState(player, msg)
-	
+
 	return { success = true, message = msg, mobState = MafiaSystem:serialize(state) }
 end
 
@@ -29080,7 +28858,7 @@ function LifeBackend:handleLeaveMob(player)
 
 	local msg = message or "You left the family. Watch your back..."
 	self:pushState(player, msg)
-	
+
 	return { success = true, message = msg }
 end
 
@@ -29091,31 +28869,31 @@ function LifeBackend:handleMobOperation(player, operationId, modifiers)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local currentTime = tick()
 	local playerId = player.UserId
-	
+
 	self._mobOpRateLimits = self._mobOpRateLimits or {}
 	self._mobOpRateLimits[playerId] = self._mobOpRateLimits[playerId] or {
 		lastOpTime = 0,
 		lastOpId = nil,
 	}
 	local playerLimits = self._mobOpRateLimits[playerId]
-	
+
 	-- Minimum 2 seconds between ANY mob operation
 	local MIN_OP_INTERVAL = 2.0
 	local timeSinceLastOp = currentTime - playerLimits.lastOpTime
 	if timeSinceLastOp < MIN_OP_INTERVAL then
 		return { success = false, message = "Slow down! The family works carefully." }
 	end
-	
+
 	-- Minimum 5 seconds between SAME mob operation
 	local MIN_SAME_OP_INTERVAL = 5.0
 	if playerLimits.lastOpId == operationId and timeSinceLastOp < MIN_SAME_OP_INTERVAL then
 		return { success = false, message = "Wait before doing that job again." }
 	end
-	
+
 	-- Update rate limit state
 	playerLimits.lastOpTime = currentTime
 	playerLimits.lastOpId = operationId
-	
+
 	-- CRITICAL FIX #12: Check MAFIA gamepass before operations
 	if not self:checkGamepassOwnership(player, "MAFIA") then
 		self:promptGamepassPurchase(player, "MAFIA")
@@ -29126,14 +28904,14 @@ function LifeBackend:handleMobOperation(player, operationId, modifiers)
 			gamepassKey = "MAFIA"
 		}
 	end
-	
+
 	local state = self:getState(player)
 	if not state then
 		return { success = false, message = "State not found." }
 	end
-	
+
 	modifiers = modifiers or {}
-	
+
 	-- CRITICAL FIX: If client already completed a minigame (combat/heist/intimidation), respect that result!
 	-- Don't re-roll success - the minigame already determined the outcome
 	local forcedSuccess = nil
@@ -29150,9 +28928,9 @@ function LifeBackend:handleMobOperation(player, operationId, modifiers)
 		forcedSuccess = modifiers.intimidationWon
 		print("[MobOperation] Intimidation minigame completed. Won:", forcedSuccess)
 	end
-	
+
 	local success, message, opResult
-	
+
 	if forcedSuccess ~= nil then
 		-- CRITICAL FIX: Use forced success from minigame result instead of re-rolling!
 		success, message, opResult = MafiaSystem:doOperationWithForcedResult(state, operationId, forcedSuccess, modifiers)
@@ -29160,7 +28938,7 @@ function LifeBackend:handleMobOperation(player, operationId, modifiers)
 		-- Normal operation - roll for success
 		success, message, opResult = MafiaSystem:doOperation(state, operationId)
 	end
-	
+
 	if success then
 		local resp = {
 			success = true,
@@ -29282,7 +29060,7 @@ function LifeBackend:handleGodModeEdit(player, payload)
 			["Rich"] = { min = 500000, max = 2000000, flag = "rich_family" },
 			["Famous"] = { min = 5000000, max = 10000000, flag = "famous_family" },
 		}
-		
+
 		local wealth = wealthSettings[payload.familyWealth]
 		if wealth then
 			local moneyAmount = RANDOM:NextInteger(wealth.min, wealth.max)
@@ -29305,7 +29083,7 @@ function LifeBackend:handleGodModeEdit(player, payload)
 			table.insert(summaries, wealthMessage)
 		end
 	end
-	
+
 	-- CRITICAL FIX #150: Handle starting stats from God Mode creation
 	-- Must sync BOTH state.Stats.* AND state.* for consistency!
 	if payload.godModeCreate and payload.stats then
@@ -29335,21 +29113,21 @@ function LifeBackend:handleGodModeEdit(player, payload)
 			table.insert(summaries, "Starting stats customized")
 		end
 	end
-	
+
 	-- Handle ethnicity setting
 	if payload.ethnicity and payload.ethnicity ~= "Random" then
 		state.Flags = state.Flags or {}
 		state.Flags.ethnicity = payload.ethnicity
 		table.insert(summaries, "Ethnicity set to " .. payload.ethnicity)
 	end
-	
+
 	-- Handle country setting
 	if payload.country then
 		state.Flags = state.Flags or {}
 		state.Flags.country = payload.country
 		table.insert(summaries, "Country set to " .. payload.country)
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #7 & #28: ROYAL BIRTH INITIALIZATION
 	-- Handle "Born Royal" family wealth option - requires Royalty gamepass
@@ -29384,15 +29162,15 @@ function LifeBackend:handleGodModeEdit(player, payload)
 				jordan = { id = "jordan", name = "Jordan", emoji = "🇯🇴", palace = "Al-Husseiniya Palace", startingWealth = { min = 50000000, max = 300000000 } },
 				thailand = { id = "thailand", name = "Thailand", emoji = "🇹🇭", palace = "Grand Palace", startingWealth = { min = 100000000, max = 600000000 } },
 			}
-			
+
 			local country = royalCountries[royalCountryId] or royalCountries.uk
 			local wealthRange = country.startingWealth
 			local royalWealth = RANDOM:NextInteger(wealthRange.min, wealthRange.max)
-			
+
 			-- Determine title based on gender
 			local gender = state.Gender or "Male"
 			local title = (gender == "Female") and "Princess" or "Prince"
-			
+
 			-- Initialize royal state
 			state.RoyalState = {
 				isRoyal = true,
@@ -29413,9 +29191,9 @@ function LifeBackend:handleGodModeEdit(player, payload)
 				charitiesPatronized = {},
 				stateVisits = {},
 			}
-			
+
 			state.Money = royalWealth
-			
+
 			-- Set royal flags
 			state.Flags.is_royalty = true
 			state.Flags.royal_birth = true
@@ -29430,7 +29208,7 @@ function LifeBackend:handleGodModeEdit(player, payload)
 			-- CRITICAL FIX #ROYAL-5: GamepassOwnership for UI consistency
 			state.GamepassOwnership = state.GamepassOwnership or {}
 			state.GamepassOwnership.royalty = true
-			
+
 			-- CRITICAL FIX: Properly handle nil values to prevent string.format errors
 			local safeTitle = tostring(title or "Royal")
 			local safeEmoji = (country and country.emoji) and tostring(country.emoji) or "👑"
@@ -29443,7 +29221,7 @@ function LifeBackend:handleGodModeEdit(player, payload)
 			table.insert(summaries, "👑 Royal birth requires the Royalty gamepass!")
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #8: CELEBRITY CAREER INITIALIZATION
 	-- Handle starting a fame career from character creation - requires Celebrity gamepass
@@ -29457,7 +29235,7 @@ function LifeBackend:handleGodModeEdit(player, payload)
 				athlete = { name = "Professional Sports", emoji = "🏆", firstStage = "Amateur", salary = { min = 0, max = 500 } },
 				model = { name = "Modeling", emoji = "📸", firstStage = "Amateur Model", salary = { min = 100, max = 1000 } },
 			}
-			
+
 			local path = careerPaths[payload.famePath]
 			if path then
 				state.FameState = {
@@ -29475,7 +29253,7 @@ function LifeBackend:handleGodModeEdit(player, payload)
 					scandals = 0,
 					fameLevel = "Unknown",
 				}
-				
+
 				state.CurrentJob = {
 					id = payload.famePath .. "_starter",
 					name = path.firstStage,
@@ -29484,14 +29262,14 @@ function LifeBackend:handleGodModeEdit(player, payload)
 					category = "entertainment",
 					isFameCareer = true,
 				}
-				
+
 				state.Flags.fame_career = true
 				state.Flags.entertainment_industry = true
 				state.Flags["career_" .. payload.famePath] = true
 				state.Flags.employed = true
 				state.Flags.has_job = true
 				state.Flags.celebrity_gamepass = true
-				
+
 				table.insert(summaries, string.format("%s Started %s career as %s!", tostring(path.emoji or "⭐"), tostring(path.name or "new"), tostring(path.firstStage or "beginner")))
 			end
 		else
@@ -29499,7 +29277,7 @@ function LifeBackend:handleGodModeEdit(player, payload)
 			table.insert(summaries, "⭐ Fame careers require the Celebrity gamepass!")
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #165: GOD MODE QUICK ACTIONS - In-game button support
 	-- Handle quickAction from in-game God Mode editor
@@ -29542,7 +29320,7 @@ function LifeBackend:handleGodModeEdit(player, payload)
 				state.Flags.seriously_injured = nil
 				state.Flags.hospitalized = nil
 				table.insert(summaries, "❤️ Fully healed! Health restored to 100%")
-			-- CRITICAL FIX #182: Additional quick actions
+				-- CRITICAL FIX #182: Additional quick actions
 			elseif action == "max_relationships" then
 				local success, msg = GodModeSystem:maxAllRelationships(state)
 				table.insert(summaries, msg or "💕 All relationships maxed!")
@@ -29561,7 +29339,7 @@ function LifeBackend:handleGodModeEdit(player, payload)
 			end
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #20: GOD MODE PRESETS - Quick preset application
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -29573,7 +29351,7 @@ function LifeBackend:handleGodModeEdit(player, payload)
 			end
 		end
 	end
-	
+
 	-- Handle clearing flags (criminal record, diseases, addictions, debt)
 	if payload.clearCriminalRecord then
 		if GodModeSystem then
@@ -29581,21 +29359,21 @@ function LifeBackend:handleGodModeEdit(player, payload)
 			table.insert(summaries, "📋 Criminal record cleared!")
 		end
 	end
-	
+
 	if payload.cureDiseases then
 		if GodModeSystem then
 			GodModeSystem:cureDiseases(state)
 			table.insert(summaries, "💊 All diseases cured!")
 		end
 	end
-	
+
 	if payload.removeAddictions then
 		if GodModeSystem then
 			GodModeSystem:removeAddictions(state)
 			table.insert(summaries, "🚭 All addictions removed!")
 		end
 	end
-	
+
 	if payload.clearDebt then
 		if GodModeSystem then
 			GodModeSystem:clearDebt(state)
@@ -29609,7 +29387,7 @@ function LifeBackend:handleGodModeEdit(player, payload)
 
 	state.Flags = state.Flags or {}
 	state.Flags.god_mode_last_used = os.time()
-	
+
 	-- Mark as God Mode created character
 	if payload.godModeCreate then
 		state.Flags.god_mode_created = true
@@ -29638,7 +29416,7 @@ end
 -- ════════════════════════════════════════════════════════════════════════════
 function LifeBackend:getGodModeInfo(player)
 	local hasGodMode = self:checkGamepassOwnership(player, "GOD_MODE")
-	
+
 	if not hasGodMode then
 		return {
 			success = false,
@@ -29646,13 +29424,13 @@ function LifeBackend:getGodModeInfo(player)
 			message = "⚡ God Mode requires the God Mode gamepass.",
 		}
 	end
-	
+
 	local state = self:getState(player)
 	local godModeInfo = {
 		success = true,
 		hasGamepass = true,
 	}
-	
+
 	-- Get configuration from GodModeSystem
 	if GodModeSystem then
 		godModeInfo.presets = GodModeSystem:getPresetsInfo()
@@ -29686,7 +29464,7 @@ function LifeBackend:getGodModeInfo(player)
 			{ key = "debt", emoji = "💳", name = "All Debt" },
 		}
 	end
-	
+
 	-- Include current state info for the UI
 	if state then
 		godModeInfo.currentStats = {
@@ -29700,20 +29478,20 @@ function LifeBackend:getGodModeInfo(player)
 		godModeInfo.currentGender = state.Gender
 		godModeInfo.currentAge = state.Age
 	end
-	
+
 	return godModeInfo
 end
 
 function LifeBackend:handleTimeMachine(player, yearsBack)
 	-- CRITICAL FIX #362: Check for gamepass (unlimited) OR developer product (one-time)
 	local hasGamepass = self:checkGamepassOwnership(player, "TIME_MACHINE")
-	
+
 	if not hasGamepass then
 		-- User doesn't have unlimited gamepass - they need to buy a one-time product
 		-- Get the product key for this number of years
 		local productKey = GamepassSystem:getProductKeyForYears(yearsBack)
 		local productId = GamepassSystem:getProductIdForYears(yearsBack)
-		
+
 		if productId and productId > 0 then
 			-- Prompt the developer product purchase (one-time use)
 			self:promptProductPurchase(player, productKey)
@@ -29736,22 +29514,22 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 			}
 		end
 	end
-	
+
 	-- User has gamepass - proceed with time travel (unlimited uses)
 	local state = self:getState(player)
 	if not state then
 		return { success = false, message = "State not found." }
 	end
-	
+
 	local currentAge = state.Age
 	local targetAge = yearsBack == -1 and 0 or (currentAge - yearsBack)
-	
+
 	if targetAge < 0 then
 		targetAge = 0
 	end
-	
+
 	local yearsRewound = currentAge - targetAge
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #1: Reset death state - player is no longer dead!
 	-- Without this, player would still be "dead" after using Time Machine
@@ -29762,11 +29540,11 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 	state.DeathAge = nil
 	state.DeathYear = nil
 	state.CauseOfDeath = nil
-	
+
 	-- Reset to target age
 	state.Age = targetAge
 	state.Year = state.Year - yearsRewound
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #2: Rewind family members' ages too!
 	-- If mom was 80 when you died at 55, going back to baby should make her 25 again
@@ -29786,7 +29564,7 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 						rel.age = math.max(rel.age, 0) -- Others at least 0
 					end
 				end
-				
+
 				-- CRITICAL FIX #3: Resurrect family members who died after this point
 				-- If we're going back 30 years, family who died in the last 30 years should be alive
 				if rel.deceased and rel.deathAge then
@@ -29806,7 +29584,7 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 
 	pruneRelationshipsForAge(state, targetAge)
 	resetMobStateForAge(state, targetAge)
-	
+
 	-- Reset some stats based on age
 	if targetAge == 0 then
 		-- Baby reset - full reset
@@ -29896,10 +29674,10 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 		state.Flags.in_prison = nil
 		state.Flags.incarcerated = nil
 	end
-	
+
 	local msg = string.format("⏰ Time traveled back to age %d!", targetAge)
 	self:pushState(player, msg)
-	
+
 	return { success = true, message = msg, newAge = targetAge }
 end
 
