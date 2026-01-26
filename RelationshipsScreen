@@ -387,6 +387,9 @@ local function isAliveFromRel(rel)
 	if type(rel) ~= "table" then
 		return true
 	end
+	if rel.deceased or rel.dead or rel.isDead then
+		return false
+	end
 	if rel.alive ~= nil then
 		return rel.alive ~= false
 	end
@@ -1662,6 +1665,12 @@ function RelationshipsScreen:getFamily()
 						relationship = rel.relationship or 75,
 						age          = relAge,
 						alive        = isAliveFromRel(rel),
+						deceased     = rel.deceased or rel.dead or rel.isDead,
+						dead         = rel.dead,
+						isDead       = rel.isDead,
+						causeOfDeath = rel.causeOfDeath,
+						deathAge     = rel.deathAge,
+						deathYear    = rel.deathYear,
 					})
 				end
 			end
@@ -2204,6 +2213,12 @@ function RelationshipsScreen:populateRomance()
 						relationship = rel.relationship or 50,
 						age          = rel.age or age,
 						alive        = isAliveFromRel(rel),
+						deceased     = rel.deceased or rel.dead or rel.isDead,
+						dead         = rel.dead,
+						isDead       = rel.isDead,
+						causeOfDeath = rel.causeOfDeath,
+						deathAge     = rel.deathAge,
+						deathYear    = rel.deathYear,
 					})
 				end
 			end
@@ -2373,6 +2388,12 @@ function RelationshipsScreen:populateFriends()
 						relationship = rel.relationship or 60,
 						age          = rel.age or self:getAge(),
 						alive        = isAliveFromRel(rel),
+						deceased     = rel.deceased or rel.dead or rel.isDead,
+						dead         = rel.dead,
+						isDead       = rel.isDead,
+						causeOfDeath = rel.causeOfDeath,
+						deathAge     = rel.deathAge,
+						deathYear    = rel.deathYear,
 					})
 					log("  ✅ Added friend:", rel.name)
 				else
@@ -2537,6 +2558,12 @@ function RelationshipsScreen:populateEnemies()
 						relationship = rel.relationship or 20,
 						age          = rel.age or self:getAge(),
 						alive        = isAliveFromRel(rel),
+						deceased     = rel.deceased or rel.dead or rel.isDead,
+						dead         = rel.dead,
+						isDead       = rel.isDead,
+						causeOfDeath = rel.causeOfDeath,
+						deathAge     = rel.deathAge,
+						deathYear    = rel.deathYear,
 					})
 				end
 			end
@@ -2619,7 +2646,7 @@ function RelationshipsScreen:createPersonCard(parent, person, order, accentColor
 	person.relationship = person.relationship or 50
 	person.age = person.age or 0
 	
-	local isAlive = person.alive ~= false
+	local isAlive = person.alive ~= false and not person.deceased and not person.dead and not person.isDead
 	local accentDark = accentColor:Lerp(C.Black, 0.2)
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -3265,7 +3292,7 @@ function RelationshipsScreen:showInteractionModal(person, relType, accentColor, 
 	-- CRITICAL FIX #2: Don't show relationship % for deceased people!
 	-- User complaint: "FIX RELASHONSHIPSCREEN TO STOP THE STATS % LIKE WHEN PEOPLE DIE"
 	local statusStr = person.role or "Person"
-	local isPersonAlive = person.alive ~= false and not person.deceased
+	local isPersonAlive = person.alive ~= false and not person.deceased and not person.dead and not person.isDead
 	
 	if person.divorced or person.maritalStatus == "Divorced" then
 		statusStr = statusStr .. " (Divorced)"
