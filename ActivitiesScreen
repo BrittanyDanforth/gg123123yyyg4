@@ -5301,8 +5301,8 @@ function ActivitiesScreen:showMinigame(item, accentColor)
 				local debateTitle = nil
 				if minigameType == "debate" then
 					if item.id == "community_college" or item.id == "university" then
-						debateContext = "interview"
-						debateTitle = "📝 ADMISSION INTERVIEW"
+						debateContext = "college"
+						debateTitle = "🎓 ADMISSIONS QUIZ"
 					elseif item.id == "medical_school" then
 						debateContext = "medical"
 						debateTitle = "🏥 MCAT EXAM"
