@@ -3538,6 +3538,10 @@ end
 
 function LifeState:CreatePartner(partnerData)
 	self.Relationships = self.Relationships or {}
+
+	if self:IsInPrison() then
+		return nil, "Cannot date while in prison"
+	end
 	
 	-- Validate partner data
 	local partner = {
@@ -3795,6 +3799,13 @@ function LifeState:ResetEducationProgress()
 	self.Flags.college_student = nil
 	self.Flags.enrolled_college = nil
 	self.Flags.college_bound = nil
+	self.Flags.college_athlete = nil
+	self.Flags.college_basketball = nil
+	self.Flags.college_basketball_player = nil
+	self.Flags.college_football = nil
+	self.Flags.college_football_player = nil
+	self.Flags.college_baseball = nil
+	self.Flags.college_soccer = nil
 	
 	return self
 end

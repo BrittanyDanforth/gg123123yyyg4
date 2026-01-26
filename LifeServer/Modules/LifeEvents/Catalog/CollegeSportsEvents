@@ -35,18 +35,27 @@ end
 -- Check if player is on college basketball team
 local function isCollegeBasketball(state)
 	if not state.Flags then return false end
+	local inCollege = state.Flags.in_college or state.Flags.college_student or state.Flags.enrolled_college
+		or (state.IsEnrolledInEducation and state:IsEnrolledInEducation())
+	if not inCollege then return false end
 	return state.Flags.college_basketball or state.Flags.college_basketball_player
 end
 
 -- Check if player is on college football team
 local function isCollegeFootball(state)
 	if not state.Flags then return false end
+	local inCollege = state.Flags.in_college or state.Flags.college_student or state.Flags.enrolled_college
+		or (state.IsEnrolledInEducation and state:IsEnrolledInEducation())
+	if not inCollege then return false end
 	return state.Flags.college_football or state.Flags.college_football_player
 end
 
 -- Check if player is on any college team
 local function isCollegeAthlete(state)
 	if not state.Flags then return false end
+	local inCollege = state.Flags.in_college or state.Flags.college_student or state.Flags.enrolled_college
+		or (state.IsEnrolledInEducation and state:IsEnrolledInEducation())
+	if not inCollege then return false end
 	return state.Flags.college_athlete or isCollegeBasketball(state) or isCollegeFootball(state) or
 		   state.Flags.college_baseball or state.Flags.college_soccer
 end
