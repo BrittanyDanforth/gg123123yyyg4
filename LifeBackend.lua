@@ -235,7 +235,11 @@ local function serializeState(state)
 					gender = rel.gender,
 					-- CRITICAL FIX #ELIMINATE-2: Include deceased status for proper display
 					deceased = rel.deceased,
+					dead = rel.dead,
+					isDead = rel.isDead,
 					causeOfDeath = rel.causeOfDeath,
+					deathAge = rel.deathAge,
+					deathYear = rel.deathYear,
 					role = rel.role,
 				}
 			end
@@ -25826,6 +25830,22 @@ function LifeBackend:createBasicRelationship(state, relType)
 	return relationship
 end
 
+local function markRelationshipDeceased(state, relationship, causeOfDeath)
+	if not relationship then
+		return
+	end
+	relationship.alive = false
+	relationship.deceased = true
+	relationship.dead = true
+	relationship.isDead = true
+	relationship.causeOfDeath = causeOfDeath or relationship.causeOfDeath
+	if state then
+		relationship.deathAge = state.Age or relationship.deathAge
+		relationship.deathYear = state.Year or relationship.deathYear
+	end
+	relationship.relationship = 0
+end
+
 local InteractionEffects = {
 	family = {
 		hug = { 
@@ -26201,14 +26221,7 @@ local InteractionEffects = {
 					end
 					
 					-- CRITICAL FIX #ELIMINATE-3: Remove the relationship AND set deceased flags!
-					if relationship then
-						relationship.alive = false
-						relationship.deceased = true  -- CRITICAL: Client checks this too!
-						relationship.dead = true
-						relationship.isDead = true
-						relationship.causeOfDeath = method.name
-						relationship.relationship = 0
-					end
+					markRelationshipDeceased(state, relationship, method.name)
 					
 					local successMessages = {
 						"💀 It's done. " .. targetName .. " is gone. The " .. method.name .. " was... effective.",
@@ -26894,12 +26907,8 @@ local InteractionEffects = {
 					state.Flags.married = nil
 					state.Flags.engaged = nil
 					
-					-- CRITICAL FIX #ELIMINATE-4: Set BOTH alive=false AND deceased=true!
-					if relationship then
-						relationship.alive = false
-						relationship.deceased = true  -- CRITICAL: Client checks this too!
-						relationship.causeOfDeath = method.name
-					end
+					-- CRITICAL FIX #ELIMINATE-4: Set death flags consistently!
+					markRelationshipDeceased(state, relationship, method.name)
 					
 					local successMessages = {
 						"💀 " .. targetName .. " has passed away from a tragic " .. method.name .. ". You're single again...",
@@ -27729,11 +27738,7 @@ local InteractionEffects = {
 					state.Flags.has_killed = true
 					
 					-- Mark relationship as dead
-					if relationship then
-						relationship.alive = false
-						relationship.deceased = true
-						relationship.causeOfDeath = "mysterious circumstances"
-					end
+					markRelationshipDeceased(state, relationship, "mysterious circumstances")
 					
 					state.YearLog = state.YearLog or {}
 					table.insert(state.YearLog, {
@@ -27825,11 +27830,7 @@ local InteractionEffects = {
 				
 				if roll <= successThreshold then
 					-- Success - enemy is gone
-					if relationship then
-						relationship.alive = false
-						relationship.deceased = true
-						relationship.causeOfDeath = "mysterious circumstances"
-					end
+					markRelationshipDeceased(state, relationship, "mysterious circumstances")
 					
 					-- Set flags
 					state.Flags = state.Flags or {}
@@ -27984,14 +27985,7 @@ local InteractionEffects = {
 					end
 					
 					-- CRITICAL FIX #ELIMINATE-5: Set death flags consistently!
-					if relationship then
-						relationship.alive = false
-						relationship.deceased = true  -- CRITICAL: Client checks this too!
-						relationship.dead = true
-						relationship.isDead = true
-						relationship.causeOfDeath = method.name
-						relationship.relationship = 0
-					end
+					markRelationshipDeceased(state, relationship, method.name)
 					
 					local successMessages = {
 						"💀 It's done. " .. targetName .. " is gone. The " .. method.name .. " was... effective.",
