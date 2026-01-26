@@ -170,6 +170,13 @@ local function iconSize(base)
 	return base
 end
 
+-- CRITICAL FIX: Touch target sizing for mobile accessibility
+-- Ensures minimum 44px touch target on mobile devices per Apple/Google HIG guidelines
+local function touchTarget(base)
+	if IS_MOBILE then return math.max(44, base * 1.2) end
+	return base
+end
+
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- PREMIUM EMPTY STATE CARD HELPER
 -- Creates a polished empty state card with icon, message, and optional action
