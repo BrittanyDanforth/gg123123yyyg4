@@ -767,41 +767,41 @@ function Minigames:createDebateGame()
 		-- User complaint: "MCAT EXAM IS ARGUMENTS NOT ACTUAL MEDICAL QUESTIONS"
 		-- ════════════════════════════════════════════════════════════════════════════════
 		medical = {
-			{ q = "MCAT: Which organ is primarily responsible for detoxification?", answers = {
-				{ text = "Liver", correct = true },
-				{ text = "Kidneys", correct = false },
-				{ text = "Heart", correct = false },
-				{ text = "Lungs", correct = false },
+			{ q = "Medical Basics: Which organ pumps blood?", answers = {
+				{ text = "Heart", correct = true },
+				{ text = "Lung", correct = false },
+				{ text = "Stomach", correct = false },
+				{ text = "Liver", correct = false },
 			}},
-			{ q = "MCAT: What type of blood cells fight infection?", answers = {
-				{ text = "White blood cells", correct = true },
-				{ text = "Red blood cells", correct = false },
-				{ text = "Platelets", correct = false },
-				{ text = "Plasma cells", correct = false },
+			{ q = "Medical Basics: What do you call a doctor for kids?", answers = {
+				{ text = "Pediatrician", correct = true },
+				{ text = "Dentist", correct = false },
+				{ text = "Optometrist", correct = false },
+				{ text = "Chef", correct = false },
 			}},
-			{ q = "MCAT: Which part of the brain controls balance and coordination?", answers = {
-				{ text = "Cerebellum", correct = true },
-				{ text = "Cerebrum", correct = false },
-				{ text = "Medulla", correct = false },
-				{ text = "Hypothalamus", correct = false },
+			{ q = "Medical Basics: Bones form the:", answers = {
+				{ text = "Skeleton", correct = true },
+				{ text = "Muscles", correct = false },
+				{ text = "Skin", correct = false },
+				{ text = "Brain", correct = false },
 			}},
-			{ q = "MCAT: DNA replication occurs during which cell phase?", answers = {
-				{ text = "S phase (Synthesis)", correct = true },
-				{ text = "G1 phase", correct = false },
-				{ text = "G2 phase", correct = false },
-				{ text = "M phase (Mitosis)", correct = false },
+			{ q = "Medical Basics: A bandage is used to:", answers = {
+				{ text = "Cover a cut", correct = true },
+				{ text = "Cook food", correct = false },
+				{ text = "Write notes", correct = false },
+				{ text = "Charge a phone", correct = false },
 			}},
-			{ q = "MCAT: Which hormone regulates blood sugar levels?", answers = {
-				{ text = "Insulin", correct = true },
-				{ text = "Cortisol", correct = false },
-				{ text = "Adrenaline", correct = false },
-				{ text = "Thyroxine", correct = false },
+			{ q = "Medical Basics: Normal body temperature is about:", answers = {
+				{ text = "98.6°F (37°C)", correct = true },
+				{ text = "85°F (29°C)", correct = false },
+				{ text = "110°F (43°C)", correct = false },
+				{ text = "70°F (21°C)", correct = false },
 			}},
-			{ q = "MCAT: The heart's pacemaker is located in the:", answers = {
-				{ text = "Sinoatrial (SA) node", correct = true },
-				{ text = "Atrioventricular (AV) node", correct = false },
-				{ text = "Bundle of His", correct = false },
-				{ text = "Purkinje fibers", correct = false },
+			{ q = "Medical Basics: The pulse measures your:", answers = {
+				{ text = "Heartbeat", correct = true },
+				{ text = "Height", correct = false },
+				{ text = "Vision", correct = false },
+				{ text = "Hearing", correct = false },
 			}},
 		},
 		mcat = {}, -- Will be populated to point to medical
@@ -810,41 +810,41 @@ function Minigames:createDebateGame()
 		-- LSAT / LAW SCHOOL EXAM QUESTIONS
 		-- ════════════════════════════════════════════════════════════════════════════════
 		law = {
-			{ q = "LSAT: If all lawyers are professionals, and some professionals are wealthy, which must be true?", answers = {
-				{ text = "Some lawyers may be wealthy", correct = true },
-				{ text = "All lawyers are wealthy", correct = false },
-				{ text = "No lawyers are wealthy", correct = false },
-				{ text = "All wealthy people are lawyers", correct = false },
+			{ q = "Law Basics: What do we call a lawyer?", answers = {
+				{ text = "Attorney", correct = true },
+				{ text = "Engineer", correct = false },
+				{ text = "Pilot", correct = false },
+				{ text = "Chef", correct = false },
 			}},
-			{ q = "LSAT: Which amendment protects against unreasonable searches?", answers = {
-				{ text = "Fourth Amendment", correct = true },
-				{ text = "First Amendment", correct = false },
-				{ text = "Fifth Amendment", correct = false },
-				{ text = "Second Amendment", correct = false },
+			{ q = "Law Basics: Who makes a decision in court?", answers = {
+				{ text = "Judge", correct = true },
+				{ text = "Coach", correct = false },
+				{ text = "Chef", correct = false },
+				{ text = "Cashier", correct = false },
 			}},
-			{ q = "LSAT: The principle of 'stare decisis' means:", answers = {
-				{ text = "Courts should follow prior rulings", correct = true },
-				{ text = "Defendants are innocent until proven guilty", correct = false },
-				{ text = "Laws must be written clearly", correct = false },
-				{ text = "Judges cannot be sued", correct = false },
+			{ q = "Law Basics: A jury does what?", answers = {
+				{ text = "Decides guilty or not guilty", correct = true },
+				{ text = "Writes laws", correct = false },
+				{ text = "Sells groceries", correct = false },
+				{ text = "Fixes cars", correct = false },
 			}},
-			{ q = "LSAT: Which type of crime requires proving criminal intent?", answers = {
-				{ text = "Mens rea crimes", correct = true },
-				{ text = "Strict liability crimes", correct = false },
-				{ text = "Civil infractions", correct = false },
-				{ text = "Traffic violations", correct = false },
+			{ q = "Law Basics: A contract is:", answers = {
+				{ text = "An agreement between people", correct = true },
+				{ text = "A type of cereal", correct = false },
+				{ text = "A sports rule", correct = false },
+				{ text = "A phone app", correct = false },
 			}},
-			{ q = "LSAT: A contract requires all of the following EXCEPT:", answers = {
-				{ text = "A written document in all cases", correct = true },
-				{ text = "Offer and acceptance", correct = false },
-				{ text = "Consideration", correct = false },
-				{ text = "Capacity to contract", correct = false },
+			{ q = "Law Basics: A verdict means:", answers = {
+				{ text = "The final decision", correct = true },
+				{ text = "A lunch break", correct = false },
+				{ text = "A new law", correct = false },
+				{ text = "A parking ticket", correct = false },
 			}},
-			{ q = "LSAT: 'Habeas corpus' protects against:", answers = {
-				{ text = "Unlawful detention", correct = true },
-				{ text = "Double jeopardy", correct = false },
-				{ text = "Self-incrimination", correct = false },
-				{ text = "Cruel punishment", correct = false },
+			{ q = "Law Basics: A witness is someone who:", answers = {
+				{ text = "Saw what happened", correct = true },
+				{ text = "Owns the courthouse", correct = false },
+				{ text = "Delivers food", correct = false },
+				{ text = "Writes music", correct = false },
 			}},
 		},
 		lsat = {}, -- Will be populated to point to law
@@ -853,41 +853,41 @@ function Minigames:createDebateGame()
 		-- GMAT / BUSINESS SCHOOL EXAM QUESTIONS
 		-- ════════════════════════════════════════════════════════════════════════════════
 		business = {
-			{ q = "GMAT: If revenue is $100K and costs are $60K, what's the profit margin?", answers = {
-				{ text = "40%", correct = true },
-				{ text = "60%", correct = false },
-				{ text = "140%", correct = false },
-				{ text = "30%", correct = false },
+			{ q = "Business Basics: Profit equals:", answers = {
+				{ text = "Revenue minus costs", correct = true },
+				{ text = "Costs plus taxes", correct = false },
+				{ text = "Revenue plus costs", correct = false },
+				{ text = "Only taxes", correct = false },
 			}},
-			{ q = "GMAT: Which financial statement shows a company's assets and liabilities?", answers = {
-				{ text = "Balance Sheet", correct = true },
-				{ text = "Income Statement", correct = false },
-				{ text = "Cash Flow Statement", correct = false },
-				{ text = "P&L Statement", correct = false },
+			{ q = "Business Basics: A customer is someone who:", answers = {
+				{ text = "Buys your product", correct = true },
+				{ text = "Writes laws", correct = false },
+				{ text = "Plays a sport", correct = false },
+				{ text = "Drives a bus", correct = false },
 			}},
-			{ q = "GMAT: 'SWOT' analysis includes all EXCEPT:", answers = {
-				{ text = "Tactics", correct = true },
-				{ text = "Strengths", correct = false },
-				{ text = "Weaknesses", correct = false },
-				{ text = "Opportunities", correct = false },
+			{ q = "Business Basics: Marketing is about:", answers = {
+				{ text = "Telling people about a product", correct = true },
+				{ text = "Filing legal papers", correct = false },
+				{ text = "Doing surgery", correct = false },
+				{ text = "Building houses", correct = false },
 			}},
-			{ q = "GMAT: The 'break-even point' is when:", answers = {
-				{ text = "Total revenue equals total costs", correct = true },
-				{ text = "Profits are maximized", correct = false },
-				{ text = "All debts are paid off", correct = false },
-				{ text = "Sales exceed projections", correct = false },
+			{ q = "Business Basics: A budget is:", answers = {
+				{ text = "A plan for spending money", correct = true },
+				{ text = "A type of sandwich", correct = false },
+				{ text = "A sports rule", correct = false },
+				{ text = "A phone", correct = false },
 			}},
-			{ q = "GMAT: A company's 'market cap' is calculated by:", answers = {
-				{ text = "Stock price × shares outstanding", correct = true },
-				{ text = "Total revenue - expenses", correct = false },
-				{ text = "Assets - liabilities", correct = false },
-				{ text = "Net income × PE ratio", correct = false },
+			{ q = "Business Basics: An invoice is:", answers = {
+				{ text = "A bill for payment", correct = true },
+				{ text = "A job interview", correct = false },
+				{ text = "A diploma", correct = false },
+				{ text = "A parking pass", correct = false },
 			}},
-			{ q = "GMAT: ROI stands for:", answers = {
-				{ text = "Return on Investment", correct = true },
-				{ text = "Rate of Inflation", correct = false },
-				{ text = "Revenue over Income", correct = false },
-				{ text = "Risk of Investment", correct = false },
+			{ q = "Business Basics: A resume is used to:", answers = {
+				{ text = "Apply for a job", correct = true },
+				{ text = "Order food", correct = false },
+				{ text = "Fix a car", correct = false },
+				{ text = "Watch a movie", correct = false },
 			}},
 		},
 		gmat = {}, -- Will be populated to point to business
@@ -941,41 +941,41 @@ function Minigames:createDebateGame()
 		-- SCHOOL EXAMS (K-12)
 		-- ════════════════════════════════════════════════════════════════════════════════
 		school = {
-			{ q = "Math: What is 15% of 200?", answers = {
-				{ text = "30", correct = true },
-				{ text = "15", correct = false },
-				{ text = "45", correct = false },
-				{ text = "20", correct = false },
+			{ q = "Math: What is 2 + 3?", answers = {
+				{ text = "5", correct = true },
+				{ text = "4", correct = false },
+				{ text = "6", correct = false },
+				{ text = "7", correct = false },
 			}},
-			{ q = "Science: What planet is closest to the Sun?", answers = {
-				{ text = "Mercury", correct = true },
-				{ text = "Venus", correct = false },
-				{ text = "Mars", correct = false },
-				{ text = "Earth", correct = false },
+			{ q = "Science: Which one is a living thing?", answers = {
+				{ text = "Tree", correct = true },
+				{ text = "Rock", correct = false },
+				{ text = "Chair", correct = false },
+				{ text = "Spoon", correct = false },
 			}},
-			{ q = "History: Who was the first President of the United States?", answers = {
-				{ text = "George Washington", correct = true },
-				{ text = "Abraham Lincoln", correct = false },
-				{ text = "Thomas Jefferson", correct = false },
-				{ text = "Benjamin Franklin", correct = false },
-			}},
-			{ q = "English: Which word is a verb?", answers = {
-				{ text = "Run", correct = true },
-				{ text = "Beautiful", correct = false },
+			{ q = "English: Which word is a noun?", answers = {
+				{ text = "Dog", correct = true },
+				{ text = "Run", correct = false },
 				{ text = "Quickly", correct = false },
-				{ text = "Book", correct = false },
+				{ text = "Blue", correct = false },
 			}},
-			{ q = "Geography: What is the capital of France?", answers = {
-				{ text = "Paris", correct = true },
-				{ text = "London", correct = false },
-				{ text = "Berlin", correct = false },
-				{ text = "Rome", correct = false },
+			{ q = "Computer Basics: What does 'Ctrl + C' do?", answers = {
+				{ text = "Copy", correct = true },
+				{ text = "Paste", correct = false },
+				{ text = "Cut", correct = false },
+				{ text = "Close", correct = false },
 			}},
-			{ q = "Science: What do plants need to make food through photosynthesis?", answers = {
-				{ text = "Sunlight, water, and carbon dioxide", correct = true },
-				{ text = "Soil and fertilizer", correct = false },
-				{ text = "Air and darkness", correct = false },
-				{ text = "Just water", correct = false },
+			{ q = "Math: What is 10 ÷ 2?", answers = {
+				{ text = "5", correct = true },
+				{ text = "2", correct = false },
+				{ text = "8", correct = false },
+				{ text = "12", correct = false },
+			}},
+			{ q = "Everyday: Which one is a day of the week?", answers = {
+				{ text = "Tuesday", correct = true },
+				{ text = "Octopus", correct = false },
+				{ text = "Purple", correct = false },
+				{ text = "Socks", correct = false },
 			}},
 		},
 		exam = {}, -- Will be populated to point to school
@@ -985,35 +985,35 @@ function Minigames:createDebateGame()
 		-- COLLEGE EXAMS
 		-- ════════════════════════════════════════════════════════════════════════════════
 		college = {
-			{ q = "Statistics: What does a p-value less than 0.05 typically indicate?", answers = {
-				{ text = "Statistically significant results", correct = true },
-				{ text = "The experiment failed", correct = false },
-				{ text = "No relationship between variables", correct = false },
-				{ text = "Sample size is too small", correct = false },
+			{ q = "College Basics: What is a syllabus?", answers = {
+				{ text = "A class plan and schedule", correct = true },
+				{ text = "A type of textbook", correct = false },
+				{ text = "A dorm rule sheet", correct = false },
+				{ text = "A sports schedule only", correct = false },
 			}},
-			{ q = "Economics: What happens when demand exceeds supply?", answers = {
-				{ text = "Prices tend to rise", correct = true },
-				{ text = "Prices tend to fall", correct = false },
-				{ text = "Nothing changes", correct = false },
-				{ text = "Government intervenes always", correct = false },
+			{ q = "College Basics: Office hours are for:", answers = {
+				{ text = "Getting help from your professor", correct = true },
+				{ text = "Taking naps", correct = false },
+				{ text = "Skipping class", correct = false },
+				{ text = "Free snacks only", correct = false },
 			}},
-			{ q = "Psychology: Who developed the hierarchy of needs?", answers = {
-				{ text = "Abraham Maslow", correct = true },
-				{ text = "Sigmund Freud", correct = false },
-				{ text = "Carl Jung", correct = false },
-				{ text = "B.F. Skinner", correct = false },
+			{ q = "College Basics: GPA stands for:", answers = {
+				{ text = "Grade Point Average", correct = true },
+				{ text = "General Paper Assignment", correct = false },
+				{ text = "Group Project Award", correct = false },
+				{ text = "Grade Performance Amount", correct = false },
 			}},
-			{ q = "Chemistry: What is the pH of a neutral solution?", answers = {
-				{ text = "7", correct = true },
-				{ text = "0", correct = false },
-				{ text = "14", correct = false },
-				{ text = "1", correct = false },
+			{ q = "Study Skills: A bibliography lists:", answers = {
+				{ text = "Sources you used", correct = true },
+				{ text = "Your hobbies", correct = false },
+				{ text = "Your grades", correct = false },
+				{ text = "Your schedule", correct = false },
 			}},
-			{ q = "Philosophy: 'I think, therefore I am' was said by:", answers = {
-				{ text = "René Descartes", correct = true },
-				{ text = "Plato", correct = false },
-				{ text = "Aristotle", correct = false },
-				{ text = "Socrates", correct = false },
+			{ q = "Study Skills: The best way to remember information is to:", answers = {
+				{ text = "Review it regularly", correct = true },
+				{ text = "Cram once and forget", correct = false },
+				{ text = "Never take notes", correct = false },
+				{ text = "Skip assignments", correct = false },
 			}},
 		},
 		

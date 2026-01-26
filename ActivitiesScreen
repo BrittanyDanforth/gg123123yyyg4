@@ -5304,13 +5304,13 @@ function ActivitiesScreen:showMinigame(item, accentColor)
 						debateContext = "interview"
 						debateTitle = "📝 ADMISSION INTERVIEW"
 					elseif item.id == "medical_school" then
-						debateContext = "exam"
+						debateContext = "medical"
 						debateTitle = "🏥 MCAT EXAM"
 					elseif item.id == "law_school" then
-						debateContext = "exam"
+						debateContext = "law"
 						debateTitle = "⚖️ LSAT EXAM"
 					elseif item.id == "business_school" then
-						debateContext = "exam"
+						debateContext = "business"
 						debateTitle = "💼 GMAT EXAM"
 					end
 				end

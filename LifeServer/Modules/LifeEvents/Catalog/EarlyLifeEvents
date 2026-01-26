@@ -4143,6 +4143,13 @@ EarlyLifeEvents.events = {
 		id = "baby_first_word",
 		title = "🗣️ First Word!",
 		emoji = "🗣️",
+		textVariants = {
+			"Everyone is gathered around, waiting for your first word! This is a BIG moment!",
+			"The room goes quiet. Cameras out. It's time for your first word.",
+			"Your parents have been waiting for this day. First word incoming!",
+			"Your family leans in. You open your mouth. Everyone holds their breath.",
+			"Grandma is recording, Mom is teary, Dad is grinning. It's first word time.",
+		},
 		text = "Everyone is gathered around, waiting for your first word! This is a BIG moment!",
 		question = "What's your first word?",
 		minAge = 1, maxAge = 2,
@@ -4161,6 +4168,7 @@ EarlyLifeEvents.events = {
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.first_word_mama = true
+					state.Flags.first_word = "mama"
 					state:ModifyStat("Happiness", 8)
 					state:AddFeed("🗣️ 'MAMA!' Your mother cries tears of joy! She'll never forget this moment!")
 				end,
@@ -4172,6 +4180,7 @@ EarlyLifeEvents.events = {
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.first_word_dada = true
+					state.Flags.first_word = "dada"
 					state:ModifyStat("Happiness", 8)
 					state:AddFeed("🗣️ 'DADA!' Your father is SO proud! He tells EVERYONE!")
 				end,
@@ -4183,6 +4192,7 @@ EarlyLifeEvents.events = {
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.first_word_no = true
+					state.Flags.first_word = "no"
 					state.Flags.rebellious_spirit = true
 					state:ModifyStat("Happiness", 6)
 					state:ModifyStat("Smarts", 2)
@@ -4198,6 +4208,7 @@ EarlyLifeEvents.events = {
 					local words = {"cookie", "doggy", "ball", "bye-bye", "uh-oh", "banana"}
 					local word = words[math.random(1, #words)]
 					state.Flags.first_word_random = true
+					state.Flags.first_word = word
 					state:ModifyStat("Happiness", 7)
 					state:AddFeed("🗣️ '" .. string.upper(word) .. "!' Everyone bursts out laughing! So unexpected!")
 				end,
@@ -4208,6 +4219,13 @@ EarlyLifeEvents.events = {
 		id = "baby_first_steps",
 		title = "🚶 First Steps!",
 		emoji = "🚶",
+		textVariants = {
+			"You're standing up... wobbling... is this it? Your first steps?!",
+			"You let go of the couch and the whole room gasps. First steps moment!",
+			"Your parents crouch with open arms. You're about to walk for the first time.",
+			"One tiny step for baby, one giant leap for your parents' camera roll.",
+			"You wobble, you balance, and suddenly you're moving!",
+		},
 		text = "You're standing up... wobbling... is this it? Your first steps?!",
 		question = "Will you walk?",
 		minAge = 1, maxAge = 2,
@@ -4227,6 +4245,7 @@ EarlyLifeEvents.events = {
 					local roll = math.random(1, 100)
 					state.Flags = state.Flags or {}
 					state.Flags.can_walk = true
+					state.Flags.seeks_approval = true
 					if roll <= 60 then
 						state:ModifyStat("Health", 3)
 						state:ModifyStat("Happiness", 10)
@@ -4245,6 +4264,7 @@ EarlyLifeEvents.events = {
 					local roll = math.random(1, 100)
 					state.Flags = state.Flags or {}
 					state.Flags.can_walk = true
+					state.Flags.seeks_approval = true
 					if roll <= 60 then
 						state:ModifyStat("Health", 3)
 						state:ModifyStat("Happiness", 10)
@@ -4263,6 +4283,7 @@ EarlyLifeEvents.events = {
 					state.Flags = state.Flags or {}
 					state.Flags.can_walk = true
 					state.Flags.adventurous = true
+					state.Flags.adventurous_spirit = true
 					state:ModifyStat("Health", 4)
 					state:ModifyStat("Happiness", 8)
 					state:AddFeed("🚶 You didn't just walk - you BOLTED for freedom! Everyone chased you laughing!")
