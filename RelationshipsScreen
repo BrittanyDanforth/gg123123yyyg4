@@ -2153,6 +2153,7 @@ function RelationshipsScreen:populateRomance()
 	self:updateInfoBar()
 
 	local age = self:getAge()
+	local inJail = isPlayerInJail(self.playerState)
 
 	if age < 16 then
 		-- CRITICAL FIX: Premium "Too Young" card
@@ -2167,6 +2168,7 @@ function RelationshipsScreen:populateRomance()
 	end
 
 	local romances = {}
+	local hasLivingPartner = false
 	local rels = self:getRelationships()
 	local flags = (self.playerState and self.playerState.Flags) or {}
 	local seen = {}
@@ -2208,13 +2210,26 @@ function RelationshipsScreen:populateRomance()
 						age          = rel.age or age,
 						alive        = isAliveFromRel(rel),
 					})
+					if isAliveFromRel(rel) then
+						hasLivingPartner = true
+					end
 				end
 			end
 		end
 	end
 
+	if inJail then
+		createPremiumEmptyCard(self.contentScroll, {
+			emoji = "🔒",
+			title = "Love on Hold",
+			message = "You can't find love while in prison. Finish your sentence to date again.",
+			accentColor = C.Pink,
+			layoutOrder = 0
+		})
+	end
+
 	-- Meet someone card
-	if not isPlayerInJail(self.playerState) then
+	if not inJail then
 		local meetCard = Instance.new("Frame")
 		meetCard.Size = UDim2.new(1, 0, 0, 75)
 		meetCard.BackgroundColor3 = C.PinkPale
@@ -2314,7 +2329,7 @@ function RelationshipsScreen:populateRomance()
 		badgeLabel.Font = F.Button
 		badgeLabel.TextSize = 14
 		badgeLabel.TextColor3 = C.White
-		badgeLabel.Text = "Romantic Partners"
+		badgeLabel.Text = hasLivingPartner and "Romantic Partners" or "Past Partners"
 		badgeLabel.ZIndex = 85
 		badgeLabel.Parent = badge
 
@@ -2323,13 +2338,15 @@ function RelationshipsScreen:populateRomance()
 		end
 	else
 		-- CRITICAL FIX: Premium empty state for no romance
-		createPremiumEmptyCard(self.contentScroll, {
-			emoji = "💔",
-			title = "No Partners Yet",
-			message = "You haven't found love yet. Tap 'Find' above to meet someone special!",
-			accentColor = C.Pink,
-			layoutOrder = 1
-		})
+		if not inJail then
+			createPremiumEmptyCard(self.contentScroll, {
+				emoji = "💔",
+				title = "No Partners Yet",
+				message = "You haven't found love yet. Tap 'Find' above to meet someone special!",
+				accentColor = C.Pink,
+				layoutOrder = 1
+			})
+		end
 	end
 end
 
