@@ -104,6 +104,8 @@ LuckEvents.events = {
 		ageBand = "any",
 		category = "luck",
 		tags = { "star", "wish", "magic" },
+		-- CRITICAL FIX #1: Can't see shooting stars from inside a prison cell!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		choices = {
 			{
@@ -139,6 +141,8 @@ LuckEvents.events = {
 		ageBand = "any",
 		category = "luck",
 		tags = { "mirror", "superstition", "bad_luck" },
+		-- CRITICAL FIX #2: Inmates don't have personal mirrors to break!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		choices = {
 			{
@@ -179,7 +183,8 @@ LuckEvents.events = {
 		stage = STAGE,
 		category = "luck",
 		tags = { "lottery", "money", "luck" },
-		blockedByFlags = { in_prison = true },
+		-- CRITICAL FIX #3: Added incarcerated flag for consistency
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		choices = {
 			{

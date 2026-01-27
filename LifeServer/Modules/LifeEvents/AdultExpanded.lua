@@ -1565,6 +1565,8 @@ AdultExpanded.events = {
 		ageBand = "adult",
 		category = "finance",
 		tags = { "home", "property", "money" },
+		-- CRITICAL FIX #5: Can't buy home from prison or while homeless!
+		blockedByFlags = { in_prison = true, incarcerated = true, homeless = true },
 		
 		-- CRITICAL FIX: Royalty doesn't need down payment!
 		eligibility = function(state)

@@ -161,6 +161,8 @@ CommunityEvents.events = {
 		ageBand = "any",
 		category = "community",
 		tags = { "party", "neighbors", "community" },
+		-- CRITICAL FIX #4: Homeless people don't have neighbors for block parties!
+		blockedByFlags = { in_prison = true, incarcerated = true, homeless = true },
 		
 		choices = {
 			{

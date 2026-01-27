@@ -25,6 +25,8 @@ SeasonalEvents.events = {
 		ageBand = "any",
 		category = "seasonal",
 		tags = { "holiday", "winter", "celebration" },
+		-- CRITICAL FIX #6: Inmates can't celebrate winter holidays with family gatherings!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		-- CRITICAL: Random holiday outcome
 		choices = {
@@ -68,6 +70,8 @@ SeasonalEvents.events = {
 		ageBand = "any",
 		category = "seasonal",
 		tags = { "new_year", "celebration", "resolutions" },
+		-- CRITICAL FIX #7: Inmates can't party on New Year's Eve!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		-- CRITICAL: Random New Year's outcome
 		choices = {
@@ -150,6 +154,8 @@ SeasonalEvents.events = {
 		ageBand = "any",
 		category = "seasonal",
 		tags = { "spring", "cleaning", "organization" },
+		-- CRITICAL FIX #8: Inmates and homeless people can't do spring cleaning!
+		blockedByFlags = { in_prison = true, incarcerated = true, homeless = true },
 		
 		-- CRITICAL: Random cleaning outcome
 		choices = {
@@ -191,6 +197,8 @@ SeasonalEvents.events = {
 		ageBand = "any",
 		category = "seasonal",
 		tags = { "easter", "spring", "celebration" },
+		-- CRITICAL FIX #9: Inmates can't do Easter egg hunts with family!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 	choices = {
 		{ text = "Egg hunt fun", effects = { Happiness = 10 }, feedText = "🐰 Found the golden egg! Or watched kids find it! Joy!" },
@@ -255,6 +263,8 @@ SeasonalEvents.events = {
 		ageBand = "any",
 		category = "seasonal",
 		tags = { "summer", "vacation", "fun" },
+		-- CRITICAL FIX #10: Inmates can't go on summer vacation!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		-- CRITICAL: Random summer outcome
 		choices = {
@@ -313,6 +323,8 @@ SeasonalEvents.events = {
 		ageBand = "any",
 		category = "seasonal",
 		tags = { "july_4th", "patriotic", "celebration" },
+		-- CRITICAL FIX #11: Inmates can't celebrate Independence Day with BBQs!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 	choices = {
 		{
@@ -390,6 +402,8 @@ SeasonalEvents.events = {
 		ageBand = "any",
 		category = "seasonal",
 		tags = { "halloween", "spooky", "celebration" },
+		-- CRITICAL FIX #12: Inmates can't go trick-or-treating or host Halloween parties!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		-- CRITICAL FIX: Age-appropriate Halloween choices!
 		-- Kids go trick-or-treating, adults hand out candy
@@ -473,6 +487,8 @@ SeasonalEvents.events = {
 		ageBand = "any",
 		category = "seasonal",
 		tags = { "thanksgiving", "family", "gratitude" },
+		-- CRITICAL FIX #13: Inmates can't host or attend Thanksgiving dinner!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		-- CRITICAL: Random Thanksgiving outcome
 		choices = {
@@ -513,6 +529,8 @@ SeasonalEvents.events = {
 		ageBand = "any",
 		category = "seasonal",
 		tags = { "fall", "autumn", "activities" },
+		-- CRITICAL FIX #14: Inmates can't go pumpkin picking or on nature walks!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 	choices = {
 		{ text = "Apple/pumpkin picking ($25)", effects = { Happiness = 8, Health = 2, Money = -25 }, feedText = "🍂 Fall harvest fun! Great photos! Seasonal joy!", eligibility = function(state) return (state.Money or 0) >= 25, "💸 Need $25 for picking trip" end },
@@ -539,6 +557,8 @@ SeasonalEvents.events = {
 		ageBand = "any",
 		category = "milestone",
 		tags = { "birthday", "celebration", "annual" },
+		-- CRITICAL FIX #15: Inmates can't throw birthday parties (use prison-specific birthday events)
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		-- CRITICAL: Random birthday outcome
 		choices = {
