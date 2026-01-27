@@ -23,9 +23,65 @@
 local RomanceEvents = {}
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #BUG-13: Add helper functions for partner validation
+-- Prevents events that reference partner when player doesn't have one
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+-- Check if player has a partner
+local function hasPartner(state)
+	if not state then return false end
+	local flags = state.Flags or {}
+	
+	-- Check flags
+	if flags.has_partner or flags.dating or flags.married or flags.engaged then
+		return true
+	end
+	
+	-- Check Relationships table
+	if state.Relationships then
+		if state.Relationships.partner and state.Relationships.partner.alive ~= false then
+			return true
+		end
+		if state.Relationships.spouse and state.Relationships.spouse.alive ~= false then
+			return true
+		end
+	end
+	
+	return false
+end
+
+-- Check if player can do romance activities (not in prison)
+local function canDoRomanceActivities(state)
+	if not state then return false end
+	local flags = state.Flags or {}
+	
+	-- Can't date from prison!
+	if flags.in_prison or flags.incarcerated or flags.in_jail then
+		return false
+	end
+	
+	return true
+end
+
+-- Check if player can do partner-specific activities
+local function canDoPartnerActivities(state)
+	return canDoRomanceActivities(state) and hasPartner(state)
+end
+
+-- Module-level eligibility
+RomanceEvents.moduleEligibility = function(state)
+	return canDoRomanceActivities(state)
+end
+
+RomanceEvents.moduleBlockedFlags = { in_prison = true, incarcerated = true, in_jail = true }
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 -- FIRST DATE EVENTS
 -- ═══════════════════════════════════════════════════════════════════════════════
 RomanceEvents.FirstDate = {
+	-- CRITICAL FIX: First dates require having a partner to date!
+	eligibility = function(state) return canDoPartnerActivities(state) end,
+	blockedByFlags = { in_prison = true, incarcerated = true },
 	-- Event 1: Coffee date
 	{
 		id = "date_coffee",
@@ -218,6 +274,9 @@ RomanceEvents.FirstDate = {
 -- REGULAR DATE EVENTS
 -- ═══════════════════════════════════════════════════════════════════════════════
 RomanceEvents.RegularDate = {
+	-- CRITICAL FIX: Regular dates require having a partner!
+	eligibility = function(state) return canDoPartnerActivities(state) end,
+	blockedByFlags = { in_prison = true, incarcerated = true },
 	-- Event 1: Surprise date
 	{
 		id = "date_surprise",

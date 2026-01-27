@@ -21,9 +21,66 @@
 local SchoolEvents = {}
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #BUG-10: Add module-level eligibility checks
+-- School events should only trigger for enrolled students!
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+-- Check if player is enrolled in school
+local function isEnrolledInSchool(state)
+	if not state then return false end
+	local flags = state.Flags or {}
+	
+	-- Check various school enrollment flags
+	if flags.in_school or flags.enrolled_in_school or flags.student then
+		return true
+	end
+	
+	-- Check specific school types
+	if flags.in_elementary or flags.in_middle_school or flags.in_high_school then
+		return true
+	end
+	if flags.in_college or flags.in_university or flags.college_student then
+		return true
+	end
+	
+	-- Check age-based school assumption (5-18 typically in school)
+	local age = state.Age or 0
+	if age >= 5 and age <= 18 and not flags.dropped_out then
+		-- Unless explicitly dropped out, assume in school
+		return true
+	end
+	
+	return false
+end
+
+-- Check if player can do school activities
+local function canDoSchoolActivities(state)
+	if not state then return false end
+	local flags = state.Flags or {}
+	
+	-- Can't do school activities from prison!
+	if flags.in_prison or flags.incarcerated or flags.in_jail then
+		return false
+	end
+	
+	-- Must be enrolled in school
+	return isEnrolledInSchool(state)
+end
+
+-- Module-level eligibility (for activity system)
+SchoolEvents.moduleEligibility = function(state)
+	return canDoSchoolActivities(state)
+end
+
+SchoolEvents.moduleBlockedFlags = { in_prison = true, incarcerated = true, in_jail = true, dropped_out = true }
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 -- STUDY HARD EVENTS
 -- ═══════════════════════════════════════════════════════════════════════════════
 SchoolEvents.StudyHard = {
+	-- CRITICAL FIX: Category-wide eligibility - must be enrolled in school!
+	eligibility = function(state) return canDoSchoolActivities(state) end,
+	blockedByFlags = { in_prison = true, incarcerated = true, dropped_out = true },
 	-- Event 1: Library study session
 	{
 		id = "study_library",
@@ -167,6 +224,9 @@ SchoolEvents.StudyHard = {
 -- CLASS EVENTS
 -- ═══════════════════════════════════════════════════════════════════════════════
 SchoolEvents.ClassEvent = {
+	-- CRITICAL FIX: Category-wide eligibility - must be enrolled in school!
+	eligibility = function(state) return canDoSchoolActivities(state) end,
+	blockedByFlags = { in_prison = true, incarcerated = true, dropped_out = true },
 	-- Event 1: Called on in class
 	{
 		id = "class_called_on",

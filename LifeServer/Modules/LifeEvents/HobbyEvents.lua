@@ -38,7 +38,8 @@ HobbyEvents.events = {
 		ageBand = "any",
 		category = "hobbies",
 		tags = { "hobby", "discovery", "lifestyle" },
-		blockedByFlags = { in_prison = true, incarcerated = true },
+		-- CRITICAL FIX #BUG-9: Block in prison (different hobby options) and homeless (survival first)
+		blockedByFlags = { in_prison = true, incarcerated = true, homeless = true },
 		
 		-- CRITICAL FIX: Dynamically adjust choices based on age!
 		-- Kids shouldn't need to pay $150 for video games - use common sense!

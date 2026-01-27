@@ -296,6 +296,8 @@ HealthEvents.events = {
 		minAge = 18, maxAge = 100,
 		baseChance = 0.455,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		-- CRITICAL FIX #BUG-11: Can't visit regular doctors from prison (use prison medical events instead)
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		stage = STAGE,
 		ageBand = "any",
 		category = "health",
@@ -402,6 +404,8 @@ HealthEvents.events = {
 		minAge = 5, maxAge = 100,
 		baseChance = 0.455,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		-- CRITICAL FIX #BUG-12: Can't visit regular dentist from prison
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		stage = STAGE,
 		ageBand = "any",
 		category = "health",

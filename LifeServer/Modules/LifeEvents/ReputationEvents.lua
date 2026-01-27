@@ -69,6 +69,8 @@ ReputationEvents.events = {
 		minAge = 15, maxAge = 100,
 		baseChance = 0.1,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		-- CRITICAL FIX #BUG-8: Can't receive public recognition from prison
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		stage = STAGE,
 		ageBand = "any",
 		category = "reputation",
@@ -90,6 +92,8 @@ ReputationEvents.events = {
 		minAge = 18, maxAge = 90,
 		baseChance = 0.32,
 		cooldown = 3,
+		-- CRITICAL FIX #BUG-7: Can't have public scandal while in prison (isolated from public)
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		stage = STAGE,
 		ageBand = "any",
 		category = "reputation",

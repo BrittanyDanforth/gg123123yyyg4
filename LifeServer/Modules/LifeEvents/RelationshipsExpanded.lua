@@ -313,6 +313,8 @@ RelationshipsExpanded.events = {
 		baseChance = 0.455,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresPartner = true,
+		-- CRITICAL FIX #BUG-1: Can't have relationship jealousy issues from prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		stage = STAGE,
 		ageBand = "adult",
 		category = "conflict",
@@ -335,6 +337,8 @@ RelationshipsExpanded.events = {
 		baseChance = 0.4,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresPartner = true,
+		-- CRITICAL FIX #BUG-2: Can't have long distance events from prison (you're locked up!)
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		stage = STAGE,
 		ageBand = "adult",
 		category = "challenge",
@@ -382,6 +386,8 @@ RelationshipsExpanded.events = {
 		baseChance = 0.4,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresPartner = true,
+		-- CRITICAL FIX #BUG-3: Can't make career/relocation decisions from prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		stage = STAGE,
 		ageBand = "adult",
 		category = "conflict",
@@ -532,6 +538,8 @@ RelationshipsExpanded.events = {
 		cooldown = 3,
 		requiresPartner = true,
 		requiresFlags = { engaged = true },
+		-- CRITICAL FIX #BUG-4: Can't plan wedding from prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		stage = STAGE,
 		ageBand = "adult",
 		category = "planning",
