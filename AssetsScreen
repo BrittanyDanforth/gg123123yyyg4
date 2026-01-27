@@ -538,6 +538,26 @@ function AssetsScreen:getMoney()
 	return state.Money or (state.Stats and state.Stats.Money) or 0
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Added isInJail() method to prevent asset purchases while in prison!
+-- User bug: Players could buy properties/vehicles/items while in jail
+-- ═══════════════════════════════════════════════════════════════════════════════
+function AssetsScreen:isInJail()
+	local state = self.playerState
+	if not state then return false end
+	
+	-- Priority: InJail (ExtendedState) > Flags.in_prison > Flags.incarcerated
+	if state.InJail == true then
+		return true
+	elseif state.InJail == false then
+		return false -- Explicit false from server means NOT in jail
+	end
+	
+	-- Fallback to flags if InJail is nil
+	local flags = state.Flags or {}
+	return flags.in_prison == true or flags.incarcerated == true
+end
+
 -- CRITICAL FIX: Added formatMoney method for displaying money values
 function AssetsScreen:formatMoney(amount)
 	if not amount or amount == 0 then return "0" end
@@ -2345,12 +2365,16 @@ function AssetsScreen:createAssetCard(parent, item, order, itemType, accentColor
 	local money = self:getMoney()
 	local assets = self:getAssets()
 	local accentDark = accentColor:Lerp(C.Black, 0.2)
+	
+	-- CRITICAL FIX: Check jail status to block purchases
+	local inJail = self:isInJail()
 
 	local minAge = item.minAge or 0
 	local meetsAge = age >= minAge
 	local canAfford = money >= item.price
 	local alreadyOwns = assets[item.id] ~= nil
-	local canBuy = meetsAge and canAfford and not alreadyOwns
+	-- CRITICAL FIX: Can't buy if in jail!
+	local canBuy = meetsAge and canAfford and not alreadyOwns and not inJail
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL REVAMP: Premium Card with Shell Structure (like LifeClient popup)
@@ -2687,7 +2711,10 @@ function AssetsScreen:createAssetCard(parent, item, order, itemType, accentColor
 			end)
 		else
 			local btnText = "🔒 "
-			if not meetsAge then
+			-- CRITICAL FIX: Show "In Prison" when jailed
+			if inJail then
+				btnText = "🔒 Prison"
+			elseif not meetsAge then
 				btnText = btnText .. "Age " .. minAge
 			else
 				btnText = "💵 Need $"
@@ -2698,6 +2725,15 @@ function AssetsScreen:createAssetCard(parent, item, order, itemType, accentColor
 end
 
 function AssetsScreen:buyAsset(item, itemType)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Block purchases while in jail!
+	-- User bug: Players could buy properties/vehicles/items while incarcerated
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if self:isInJail() then
+		self:showResult(false, "You can't make purchases while in prison!", "🔒")
+		return
+	end
+	
 	local remote = nil
 	if itemType == "property" then remote = BuyProperty
 	elseif itemType == "vehicle" then remote = BuyVehicle
@@ -2766,6 +2802,12 @@ end
 function AssetsScreen:showGambling()
 	if self:getAge() < 21 then
 		self:showResult(false, "You must be 21 or older to gamble!", "🔞")
+		return
+	end
+	
+	-- CRITICAL FIX: Block gambling while in jail!
+	if self:isInJail() then
+		self:showResult(false, "You can't gamble while in prison!", "🔒")
 		return
 	end
 
