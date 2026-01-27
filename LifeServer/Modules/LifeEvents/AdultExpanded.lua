@@ -1439,6 +1439,8 @@ AdultExpanded.events = {
 		ageBand = "adult",
 		category = "social",
 		tags = { "wedding", "social", "comparison" },
+		-- CRITICAL FIX #8: Can't attend weddings from prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		choices = {
 			{ 
@@ -2005,6 +2007,8 @@ AdultExpanded.events = {
 		ageBand = "adult",
 		category = "lifestyle",
 		tags = { "neighbors", "conflict", "home" },
+		-- CRITICAL FIX #15: Can't have neighbor issues if homeless or in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true, homeless = true },
 		
 		choices = {
 			{

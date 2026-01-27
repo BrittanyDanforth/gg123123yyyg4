@@ -4260,8 +4260,9 @@ EarlyLifeEvents.events = {
 		text = "Drama is unfolding in the group chat!",
 		question = "How do you handle it?",
 		minAge = 13, maxAge = 17,
-		baseChance = 0.7,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		-- CRITICAL FIX #6: Reduced from 0.7 to 0.35 - phone drama was triggering WAY too often!
+		baseChance = 0.35,
+		cooldown = 5, -- CRITICAL FIX: Increased from 4 to further reduce spam
 		
 		choices = {
 			{
@@ -4442,8 +4443,9 @@ EarlyLifeEvents.events = {
 		text = "It's raining outside! What do you do?",
 		question = "How do you spend the day?",
 		minAge = 4, maxAge = 12,
-		baseChance = 0.7,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		-- CRITICAL FIX #7: Reduced from 0.7 to 0.4 - rainy day events shouldn't be constant!
+		baseChance = 0.4,
+		cooldown = 5, -- CRITICAL FIX: Increased from 4 to further reduce spam
 		
 		choices = {
 			{

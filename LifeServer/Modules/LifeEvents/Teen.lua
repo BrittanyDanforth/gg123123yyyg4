@@ -2108,6 +2108,8 @@ Teen.events = {
 		minAge = 14, maxAge = 17,
 		baseChance = 0.4,
 		cooldown = 3,
+		-- CRITICAL FIX #5: "First Gig" should only happen ONCE - it's called FIRST gig!
+		oneTime = true,
 		requiresFlags = { in_band = true },
 		
 		-- CRITICAL FIX: Random gig outcome

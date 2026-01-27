@@ -447,6 +447,8 @@ FamilyEvents.events = {
 		ageBand = "any",
 		category = "family",
 		tags = { "reunion", "family", "gathering" },
+		-- CRITICAL FIX #9: Can't attend family reunions from prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		-- CRITICAL: Random family reunion outcome
 		choices = {
