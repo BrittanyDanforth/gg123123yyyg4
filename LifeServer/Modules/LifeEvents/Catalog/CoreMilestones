@@ -376,6 +376,14 @@ local events = {
 			"You walk across that stage and grab your diploma. In your head, you're replaying the last four years like a movie montage. The good times. The bad times. The WEIRD times. And now? A whole new adventure awaits. Your whole life is ahead of you.",
 			"Graduation! The principal calls your name - they somehow STILL mispronounce it. Classic. But you don't care. You're done! DONE! No more early mornings. No more boring assemblies. Well, until college at least. But that's future you's problem.",
 			"The ceremony is over and reality hits - you're actually graduating. No more high school hallways. No more locker combinations. No more weird lunch schedules. You're holding your diploma and your whole family is ugly-crying with pride. Even your dad.",
+			"It's hot in the stands, your robe sticks, and the line feels endless. Your name is called, you cross the stage, and it's done. You're a graduate.",
+			"You're in line, tassel straightened, waiting for your name. You step up, take the diploma, and just like that it's over.",
+			"The speaker gives the usual advice and the crowd claps. When they hand you the diploma, it finally sinks in. You finished.",
+			"You spot your friends, trade small smiles, and wait your turn. Your name rings out, you walk, and the photos start. Graduation day.",
+			"The cap won't sit right, the sound system crackles, and someone drops their diploma. You grab yours and keep moving.",
+			"Confetti sticks in your hair and your phone is full of blurry photos. Four years later, you're walking out as a graduate.",
+			"You tune out the speeches until your name is called. Your heart jumps, you step forward, and it's real.",
+			"The principal tells you to move your tassel. You do, and it feels final. You're done with high school.",
 		},
 		-- CRITICAL FIX: Royalty gets different text!
 		text = function(state)
@@ -399,6 +407,8 @@ local events = {
 			state.Flags.high_school_graduate = true
 			state.Flags.has_diploma = true
 			state.Flags.has_ged_or_diploma = true
+			state.Flags.in_high_school = nil
+			state.Flags.missed_graduation = nil
 		end,
 		-- CRITICAL FIX: Dynamic choices based on player's financial situation
 	-- User complaint: "WHY DOES IT SAY PAY TUITION IF YOU CAN WHEN I CANT AFFORD IT"

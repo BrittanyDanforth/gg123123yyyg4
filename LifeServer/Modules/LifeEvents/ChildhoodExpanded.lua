@@ -16,6 +16,13 @@ ChildhoodExpanded.events = {
 		id = "baby_sleep_schedule",
 		title = "Sleepless Nights",
 		emoji = "😴",
+		textVariants = {
+			"You're not sleeping through the night yet. Your parents are exhausted.",
+			"It's 3 a.m. again and everyone is up. The sleep schedule is chaos.",
+			"Nighttime is a blur of bottles, rocking, and yawns.",
+			"Your parents are living on coffee and hope. Sleep? Maybe next week.",
+			"Every night feels like a marathon. You, however, are wide awake.",
+		},
 		text = "You're not sleeping through the night yet. Your parents are exhausted.",
 		question = "How does this phase go?",
 		minAge = 0, maxAge = 2,
@@ -35,6 +42,8 @@ ChildhoodExpanded.events = {
 				feedText = "Time passes...",
 				onResolve = function(state)
 					local roll = math.random()
+					state.Flags = state.Flags or {}
+					state.Flags.sleep_issues_discussed = true
 					if roll < 0.50 then
 						state:ModifyStat("Health", 3)
 						state:AddFeed("😴 You started sleeping through the night! Everyone is happier.")
@@ -43,7 +52,6 @@ ChildhoodExpanded.events = {
 						state:AddFeed("😴 Still waking up sometimes, but it's getting better.")
 					else
 						state:ModifyStat("Health", -2)
-						state.Flags = state.Flags or {}
 						state.Flags.sleep_issues = true
 						state:AddFeed("😴 Sleep has been a struggle. You wake up a lot.")
 					end
@@ -55,6 +63,13 @@ ChildhoodExpanded.events = {
 		id = "baby_crawling",
 		title = "Learning to Crawl",
 		emoji = "👶",
+		textVariants = {
+			"You're trying to figure out this crawling thing!",
+			"You get up on your hands and knees and ROCK. Progress!",
+			"Your parents clap as you inch forward for the first time.",
+			"Every toy across the room suddenly looks reachable.",
+			"You scoot, you wobble, you crawl. The floor is yours now.",
+		},
 		text = "You're trying to figure out this crawling thing!",
 		question = "How quickly do you master mobility?",
 		minAge = 0, maxAge = 1,
