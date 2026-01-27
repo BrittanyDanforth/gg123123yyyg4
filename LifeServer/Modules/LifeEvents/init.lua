@@ -276,8 +276,21 @@ local function loadEventModule(moduleName, categoryName)
 	EventsByCategory[defaultCategory] = EventsByCategory[defaultCategory] or {}
 	
 	local count = 0
+	local duplicatesFound = 0
 	for _, event in ipairs(events) do
 		if event.id then
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: DUPLICATE EVENT ID DETECTION!
+			-- If two events have the same ID, the second OVERWRITES the first, causing
+			-- one event to disappear and potentially wrong events to trigger!
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			if AllEvents[event.id] then
+				local existingSource = AllEvents[event.id]._source or "unknown"
+				warn(string.format("[LifeEvents] ⚠️ DUPLICATE EVENT ID '%s' in %s! Already exists from %s - OVERWRITING!", 
+					event.id, moduleName, existingSource))
+				duplicatesFound = duplicatesFound + 1
+			end
+			
 			-- CRITICAL FIX #640: Respect individual event categories!
 			-- If event has its own category, use that instead of module default
 			-- This is crucial for RapperContentCreatorEvents which has both
@@ -293,10 +306,17 @@ local function loadEventModule(moduleName, categoryName)
 		end
 	end
 	
+	-- CRITICAL FIX: Warn if duplicates were found in this module
+	if duplicatesFound > 0 then
+		warn(string.format("[LifeEvents] ⚠️ Module '%s' had %d DUPLICATE event IDs that overwrote existing events!", 
+			moduleName, duplicatesFound))
+	end
+	
 	LoadedModules[moduleName] = {
 		instance = moduleInstance,
 		eventCount = count,
 		category = categoryName,
+		duplicatesFound = duplicatesFound,
 	}
 	
 	return count
