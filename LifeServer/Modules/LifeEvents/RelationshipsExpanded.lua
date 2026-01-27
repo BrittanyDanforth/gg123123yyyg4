@@ -2211,6 +2211,8 @@ RelationshipsExpanded.events = {
 	cooldown = 6,
 	requiresFlags = { has_enemies = true },
 	requiresJob = true,
+	-- CRITICAL FIX #BUG-14: Can't have workplace conflicts from prison!
+	blockedByFlags = { in_prison = true, incarcerated = true },
 	stage = STAGE,
 	ageBand = "working_age",
 	category = "career",
