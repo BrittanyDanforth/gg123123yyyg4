@@ -275,6 +275,8 @@ RandomExpanded.events = {
 		ageBand = "any",
 		category = "gambling",
 		tags = { "lottery", "gambling", "luck" },
+		-- CRITICAL FIX #11: Can't buy lottery tickets from prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		-- CRITICAL: Random lottery outcome - mostly losing
 		choices = {
@@ -478,6 +480,8 @@ RandomExpanded.events = {
 		ageBand = "any",
 		category = "social",
 		tags = { "surprise", "visitor", "social" },
+		-- CRITICAL FIX #14: Can't have doorbell visitors if homeless or in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true, homeless = true },
 		
 		-- CRITICAL FIX: Initialize with PERSONALIZED text using actual relationship names!
 		onInit = function(event, state)

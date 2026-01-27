@@ -16,6 +16,16 @@ Teen.events = {
 		id = "stage_transition_teen",
 		title = "Welcome to High School",
 		emoji = "🎓",
+		textVariants = {
+			"You're starting high school! Everything feels bigger and more intense.",
+			"FRESHMAN YEAR! The hallways are HUGE and you are TINY.",
+			"High school begins! The big kids look like adults. You feel like a child.",
+			"The first day of high school. You've dreamed about this. And feared it.",
+			"Welcome to 9th grade! Four years of your life start NOW.",
+			"High school! Lockers, bells, different teachers for EVERY class. Overwhelming!",
+			"Your first day. You got lost THREE times. But you made it!",
+			"The movies made high school look cooler. But you're here now. Let's GO!",
+		},
 		text = "You're starting high school! Everything feels bigger and more intense.",
 		question = "What's your approach to high school?",
 		minAge = 13, maxAge = 14,
@@ -69,6 +79,16 @@ Teen.events = {
 		id = "class_selection",
 		title = "Choosing Your Classes",
 		emoji = "📋",
+		textVariants = {
+			"It's time to select your elective classes for next year.",
+			"Course selection day! Your choices will shape your whole schedule!",
+			"The class catalog is THICK. So many options. What will you pick?",
+			"Your counselor hands you a form. Time to choose your path!",
+			"Next year's classes? AP? Regular? Electives? So many decisions!",
+			"Friends are talking about their schedules. What classes will YOU take?",
+			"The sign-up deadline is approaching. Time to pick your electives!",
+			"Your future could depend on these choices. No pressure. (Total pressure.)",
+		},
 		text = "It's time to select your elective classes for next year.",
 		question = "What interests you most?",
 		minAge = 14, maxAge = 16,
@@ -90,6 +110,16 @@ Teen.events = {
 		id = "group_project",
 		title = "Group Project Drama",
 		emoji = "📝",
+		textVariants = {
+			"You're assigned a group project, but one member isn't pulling their weight.",
+			"GROUP PROJECT. Two words that strike fear into every student's heart.",
+			"Your group has a slacker. The presentation is in two days. Panic mode!",
+			"One person hasn't responded to ANY group texts. The deadline looms.",
+			"The night before the project is due. Your group is a DISASTER.",
+			"You did 90% of the work. Someone else will get equal credit. Classic.",
+			"Group meeting: two people showed up. The project needs four contributors.",
+			"'We'll split it evenly!' they said. LIES. It was ALL lies.",
+		},
 		text = "You're assigned a group project, but one member isn't pulling their weight.",
 		question = "How do you handle it?",
 		minAge = 13, maxAge = 17,
@@ -114,6 +144,16 @@ Teen.events = {
 		id = "considering_dropping_out",
 		title = "Thinking About Dropping Out",
 		emoji = "🚪",
+		textVariants = {
+			"School has been really hard lately. You're struggling with classes, maybe with teachers, maybe with other students. Some days you wonder if you should just quit.",
+			"You stare at the school building and feel nothing but dread. Is this worth it?",
+			"Your grades are slipping. Motivation is zero. Dropping out crosses your mind.",
+			"Everyone else seems to have it figured out. You feel lost. Why stay?",
+			"The alarm rings for school and you can't make yourself get up. Again.",
+			"Your friends are all planning college. You can't even handle TODAY.",
+			"School feels pointless. Working seems better than this torture.",
+			"You failed another test. What's even the point of trying anymore?",
+		},
 		text = "School has been really hard lately. You're struggling with classes, maybe with teachers, maybe with other students. Some days you wonder if you should just quit.",
 		question = "What do you do?",
 		minAge = 15, maxAge = 17,
@@ -164,6 +204,16 @@ Teen.events = {
 		id = "academic_pressure",
 		title = "Under Pressure",
 		emoji = "😰",
+		textVariants = {
+			"A big exam is coming up. You're feeling the pressure.",
+			"Finals week approaches like a storm cloud of DOOM.",
+			"The SAT/ACT is coming. Your future feels like it depends on ONE test.",
+			"Midterms. Three tests. Same day. WHY do teachers do this?!",
+			"Your GPA hangs in the balance. This test could change everything.",
+			"Everyone's stressed. The library is PACKED. Test anxiety is REAL.",
+			"Your parents keep asking about your grades. The pressure is INTENSE.",
+			"Study or sleep? Study or social life? Study or sanity? PICK ONE.",
+		},
 		text = "A big exam is coming up. You're feeling the pressure.",
 		question = "How do you cope?",
 		minAge = 14, maxAge = 17,
@@ -188,6 +238,16 @@ Teen.events = {
 		id = "high_school_romance",
 		title = "Feelings Developing",
 		emoji = "💘",
+		textVariants = {
+			"Someone you like seems to be interested in you too.",
+			"You catch them looking at you. They catch you looking at THEM. Chemistry!",
+			"They laughed at your joke. Does that mean they LIKE you?!",
+			"Your crush texted YOU first. Is this real life?!",
+			"Hallway eye contact. Your heart does a backflip. Feelings confirmed.",
+			"They asked for YOUR number. This is not a drill!",
+			"Your friends say they've been asking about you. BUTTERFLIES!",
+			"They saved you a seat. Next to THEM. Romance is IN THE AIR!",
+		},
 		text = "Someone you like seems to be interested in you too.",
 		question = "What do you do?",
 		minAge = 14, maxAge = 17,
@@ -1140,6 +1200,16 @@ Teen.events = {
 		id = "summer_love",
 		title = "Summer Romance",
 		emoji = "☀️",
+		textVariants = {
+			"You met someone special over summer vacation. They live in another town.",
+			"Summer fling alert! You connected with someone at the beach.",
+			"Vacation romance! You met someone at the resort and sparks flew.",
+			"Camp romance! Someone at summer camp caught your eye - and your heart.",
+			"Family vacation led to an unexpected connection. Long distance love?",
+			"The summer sunset, their smile... you fell for someone on vacation.",
+			"A summer to remember - especially because of ONE special person.",
+			"You spent the whole trip with them. Now summer's ending. What now?",
+		},
 		text = "You met someone special over summer vacation. They live in another town.",
 		question = "Do you want to try making it work?",
 		minAge = 14, maxAge = 17,
@@ -2038,6 +2108,8 @@ Teen.events = {
 		minAge = 14, maxAge = 17,
 		baseChance = 0.4,
 		cooldown = 3,
+		-- CRITICAL FIX #5: "First Gig" should only happen ONCE - it's called FIRST gig!
+		oneTime = true,
 		requiresFlags = { in_band = true },
 		
 		-- CRITICAL FIX: Random gig outcome
@@ -3322,6 +3394,283 @@ Teen.events = {
 		},
 	},
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- PERSONALIZED HIGH SCHOOL EVENTS - React to childhood/middle school choices!
+	-- These events reference what the player built earlier for continuity
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "varsity_sports_opportunity",
+		title = "Varsity Team Tryouts",
+		emoji = "🏆",
+		textVariants = {
+			"You've been playing sports since you were a kid. Now varsity coaches are watching your games.",
+			"All those years of practice are paying off. The varsity coach wants you to try out.",
+			"Remember joining youth league all those years ago? Now you might make varsity.",
+			"Your athletic journey started in elementary school. Now high school varsity is within reach.",
+			"The coach says your skills have developed a lot since middle school. Varsity tryouts are coming up.",
+		},
+		text = "You've been building your athletic skills for years. Now the varsity coach noticed you and wants you to try out.",
+		question = "What happens at tryouts?",
+		minAge = 14, maxAge = 16,
+		baseChance = 0.5,
+		cooldown = 10,
+		oneTime = true,
+		-- CRITICAL: Only triggers if player chose sports and stuck with it!
+		requiresFlags = { on_sports_team = true },
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			-- Check for ANY sports background from childhood
+			return flags.plays_basketball or flags.plays_football or flags.plays_soccer or flags.plays_baseball or flags.athletic_talent or flags.sporty_kid or flags.sports_future_potential
+		end,
+		blockedByFlags = { quit_sports = true, hates_sports = true },
+		
+		choices = {
+			{
+				text = "Make varsity as a starter",
+				effects = { Happiness = 15, Health = 5 },
+				feedText = "All your hard work paid off...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.varsity_athlete = true
+					state.Flags.varsity_starter = true
+					local roll = math.random(100)
+					if roll <= 30 then
+						state.Flags.star_athlete = true
+						state:AddFeed("🏆 You're a STARTER on varsity! Scouts are already watching you!")
+					else
+						state:AddFeed("🏆 You made varsity! Years of dedication got you here!")
+					end
+				end,
+			},
+			{
+				text = "Make the team as a backup",
+				effects = { Happiness = 8, Health = 3 },
+				setFlags = { varsity_athlete = true },
+				feedText = "🏆 You're on varsity! Even as a backup, that's a big deal!",
+			},
+			{
+				text = "Didn't make it this year",
+				effects = { Happiness = -5 },
+				feedText = "The tryout didn't go your way, but there's always next year.",
+			},
+		},
+	},
+	{
+		id = "academic_scholarship_potential",
+		title = "Scholarship Talk",
+		emoji = "🎓",
+		textVariants = {
+			"You've been a strong student since elementary school. Your counselor wants to talk about scholarships.",
+			"Remember when you loved learning to count and read? That passion turned into real academic achievement.",
+			"Your teachers have noticed your dedication for years. Now colleges are too.",
+			"The academic track you've been on since middle school is opening doors.",
+			"Your counselor says your grades put you in the running for academic scholarships.",
+		},
+		text = "Your academic journey is paying off. Your counselor wants to discuss scholarship opportunities.",
+		question = "What scholarship opportunities are there?",
+		minAge = 15, maxAge = 17,
+		baseChance = 0.45,
+		cooldown = 10,
+		oneTime = true,
+		-- CRITICAL: Only triggers if player showed academic dedication!
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			local stats = state.Stats or {}
+			-- Check for academic background AND good smarts
+			local hasAcademicHistory = flags.academic_track or flags.gifted_program or flags.math_minded or flags.likes_science or flags.studious or flags.ap_student
+			local hasGoodSmarts = (stats.Smarts or 0) >= 60
+			return hasAcademicHistory and hasGoodSmarts
+		end,
+		blockedByFlags = { dropped_out = true, hates_school = true },
+		
+		choices = {
+			{
+				text = "Full ride scholarship offer",
+				effects = { Happiness = 20, Smarts = 5 },
+				feedText = "Years of studying pays off big...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.scholarship_potential = true
+					state.Flags.full_scholarship_track = true
+					state:AddFeed("🎓 You're on track for a FULL SCHOLARSHIP! All those years of hard work!")
+				end,
+			},
+			{
+				text = "Partial scholarship possibilities",
+				effects = { Happiness = 12, Smarts = 3 },
+				setFlags = { scholarship_potential = true },
+				feedText = "🎓 Multiple partial scholarship opportunities! Your grades opened doors!",
+			},
+			{
+				text = "Need to improve for scholarships",
+				effects = { Happiness = 3 },
+				setFlags = { needs_better_grades = true },
+				feedText = "🎓 Scholarships are possible but you'll need to push harder this year.",
+			},
+		},
+	},
+	{
+		id = "creative_career_consideration",
+		title = "Art as a Career?",
+		emoji = "🎨",
+		textVariants = {
+			"You've been creative since you were little. Now people are asking if you'll pursue it professionally.",
+			"Remember all those drawings as a kid? Your art teacher thinks you could do this for a living.",
+			"Your artistic side developed over the years. Someone suggested art school.",
+			"The creative talent you showed in childhood could actually become a career.",
+			"Your portfolio from years of creating is impressive. What's next?",
+		},
+		text = "Your creative journey from childhood to now has been noticed. People think you could do this professionally.",
+		question = "Do you see a creative career in your future?",
+		minAge = 15, maxAge = 17,
+		baseChance = 0.4,
+		cooldown = 10,
+		oneTime = true,
+		-- CRITICAL: Only triggers if player developed creative skills!
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			return flags.artistic_talent or flags.recognized_artist or flags.creative_genius or flags.musical_talent or flags.art_training
+		end,
+		
+		choices = {
+			{
+				text = "Art school applications",
+				effects = { Happiness = 12 },
+				feedText = "Following your childhood passion...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.art_school_track = true
+					state.Flags.creative_career_path = true
+					state:AddFeed("🎨 You're applying to art schools! Years of creating led to this!")
+				end,
+			},
+			{
+				text = "Keep it as a hobby",
+				effects = { Happiness = 6 },
+				setFlags = { creative_hobby = true },
+				feedText = "🎨 Art stays fun when it's not your job. Smart thinking.",
+			},
+			{
+				text = "Not sure yet",
+				effects = { Happiness = 3 },
+				feedText = "🎨 No rush to decide. You have time to figure it out.",
+			},
+		},
+	},
+	{
+		id = "gaming_to_streaming",
+		title = "Gaming Goes Big",
+		emoji = "🎮",
+		textVariants = {
+			"You've been gaming since you were a kid. Now you're actually good enough to compete.",
+			"All those hours of gaming over the years paid off. You're ranked pretty high now.",
+			"Remember when you first got into video games? Your skills have come a long way.",
+			"Your gaming hobby evolved into something more serious over the years.",
+			"Friends say you should stream. You've been gaming forever and you're actually good.",
+		},
+		text = "Your gaming skills developed over years of playing. Now you're actually competitive.",
+		question = "What do you do with your gaming talent?",
+		minAge = 14, maxAge = 17,
+		baseChance = 0.4,
+		cooldown = 10,
+		oneTime = true,
+		-- CRITICAL: Only triggers if player developed gaming skills!
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			return flags.competitive_gamer or flags.gaming_prodigy or flags.gamer or flags.passionate_gamer
+		end,
+		
+		choices = {
+			{
+				text = "Start streaming seriously",
+				effects = { Happiness = 10 },
+				feedText = "Turning a childhood hobby into content...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.serious_streamer = true
+					state.Flags.content_creator = true
+					local roll = math.random(100)
+					if roll <= 20 then
+						state.Flags.growing_audience = true
+						state:AddFeed("🎮 Your stream is taking off! Subscribers are coming in!")
+					else
+						state:AddFeed("🎮 You started streaming! Building an audience takes time.")
+					end
+				end,
+			},
+			{
+				text = "Enter esports tournaments",
+				effects = { Happiness = 8, Smarts = 2 },
+				feedText = "Competitive gaming...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.esports_player = true
+					local roll = math.random(100)
+					if roll <= 30 then
+						state.Money = (state.Money or 0) + math.random(100, 500)
+						state:AddFeed("🎮 You won some prize money! Not bad for a hobby that started in childhood!")
+					else
+						state:AddFeed("🎮 You competed! Didn't win but learned a lot!")
+					end
+				end,
+			},
+			{
+				text = "Keep it casual",
+				effects = { Happiness = 5 },
+				feedText = "🎮 Gaming stays fun without the pressure of competition or streaming.",
+			},
+		},
+	},
+	{
+		id = "introvert_thriving",
+		title = "Finding Your People",
+		emoji = "🌟",
+		textVariants = {
+			"You've always been on the quieter side. But in high school, you found people who get you.",
+			"Being introverted used to feel lonely. Now you have a small group that actually understands you.",
+			"Remember being the shy kid? You're still quiet, but you've found where you belong.",
+			"Quality over quantity. Your small friend group is closer than most people's big ones.",
+			"You were never the loudest person, but you found your people. That matters more.",
+		},
+		text = "You've always been quieter than most people. But you've found a small group who really gets you.",
+		question = "How does having your people feel?",
+		minAge = 14, maxAge = 17,
+		baseChance = 0.4,
+		cooldown = 10,
+		oneTime = true,
+		-- CRITICAL: Only triggers if player was introverted/shy!
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			return flags.shy_child or flags.introverted or flags.quiet_kid or flags.comfortable_introvert or flags.growing_confidence
+		end,
+		
+		choices = {
+			{
+				text = "Best friends I've ever had",
+				effects = { Happiness = 12 },
+				feedText = "Found your tribe...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.found_tribe = true
+					state.Flags.close_friendships = true
+					state:AddFeed("🌟 These people actually understand you. Being quiet isn't a flaw, it's who you are.")
+				end,
+			},
+			{
+				text = "Still figuring things out",
+				effects = { Happiness = 5 },
+				setFlags = { still_searching = true },
+				feedText = "🌟 High school is hard for introverts. But you're making progress.",
+			},
+			{
+				text = "Prefer being alone honestly",
+				effects = { Happiness = 4, Smarts = 3 },
+				setFlags = { happy_loner = true },
+				feedText = "🌟 Solitude isn't loneliness. You're comfortable with yourself.",
+			},
+		},
+	},
+	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: NEW ENGAGING TEEN EVENTS FOR VARIETY
 	-- These events keep teens hooked and create memorable stories
@@ -4638,6 +4987,16 @@ Teen.events = {
 		id = "teen_summer_job",
 		title = "💼 Summer Job Opportunity",
 		emoji = "💼",
+		textVariants = {
+			"You could get a summer job to earn some money!",
+			"Summer's here and so is the opportunity to make CASH!",
+			"Local businesses are hiring for summer. Time to earn!",
+			"Your parents suggest getting a summer job. Adulting begins?",
+			"Friends are getting summer jobs. Maybe you should too?",
+			"The mall, the pool, the fast food joints - all hiring for summer!",
+			"Three months of earning potential! Summer job time!",
+			"Work or relax? A summer job could fund your fun...",
+		},
 		text = "You could get a summer job to earn some money!",
 		question = "What do you do?",
 		minAge = 15, maxAge = 18,

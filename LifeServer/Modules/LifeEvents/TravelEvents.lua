@@ -354,6 +354,8 @@ TravelEvents.events = {
 		ageBand = "any",
 		category = "travel",
 		tags = { "road_trip", "adventure", "driving" },
+		-- CRITICAL FIX #10: Can't go on road trips from prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		eligibility = function(state)
 			-- Need a car OR money to rent

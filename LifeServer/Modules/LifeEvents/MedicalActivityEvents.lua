@@ -19,9 +19,33 @@
 local MedicalEvents = {}
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #1: Helper function to check if player can access medical services
+-- Inmates have limited medical access through prison system, not regular doctors
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function canAccessMedicalServices(state)
+	if not state then return false end
+	local flags = state.Flags or {}
+	-- Can't go to regular doctors from prison (prison has own medical staff)
+	if flags.in_prison or flags.incarcerated or flags.in_jail then
+		return false
+	end
+	return true
+end
+
+-- Module-wide eligibility and blocked flags
+MedicalEvents.moduleEligibility = function(state)
+	return canAccessMedicalServices(state)
+end
+
+MedicalEvents.moduleBlockedFlags = { in_prison = true, incarcerated = true, in_jail = true }
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 -- DOCTOR VISIT EVENTS
 -- ═══════════════════════════════════════════════════════════════════════════════
 MedicalEvents.DoctorVisit = {
+	-- CRITICAL FIX #2: Category-level eligibility check
+	eligibility = function(state) return canAccessMedicalServices(state) end,
+	blockedByFlags = { in_prison = true, incarcerated = true, in_jail = true },
 	-- Event 1: Annual checkup
 	{
 		id = "doctor_checkup",
@@ -192,6 +216,9 @@ MedicalEvents.DoctorVisit = {
 -- THERAPY EVENTS
 -- ═══════════════════════════════════════════════════════════════════════════════
 MedicalEvents.Therapy = {
+	-- CRITICAL FIX #3: Category-level eligibility check
+	eligibility = function(state) return canAccessMedicalServices(state) end,
+	blockedByFlags = { in_prison = true, incarcerated = true, in_jail = true },
 	-- Event 1: First session
 	{
 		id = "therapy_first",
@@ -531,6 +558,9 @@ MedicalEvents.PlasticSurgery = {
 -- DENTIST EVENTS
 -- ═══════════════════════════════════════════════════════════════════════════════
 MedicalEvents.Dentist = {
+	-- CRITICAL FIX #4: Category-level eligibility check
+	eligibility = function(state) return canAccessMedicalServices(state) end,
+	blockedByFlags = { in_prison = true, incarcerated = true, in_jail = true },
 	-- Event 1: Regular cleaning
 	{
 		id = "dentist_cleaning",

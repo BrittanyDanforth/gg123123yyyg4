@@ -445,6 +445,8 @@ FinancialEvents.events = {
 		ageBand = "any",
 		category = "investment",
 		tags = { "stocks", "investment", "risk" },
+		-- CRITICAL FIX #12: Can't invest in stocks from prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		eligibility = function(state)
 			local money = state.Money or 0
@@ -713,6 +715,8 @@ FinancialEvents.events = {
 		ageBand = "any",
 		category = "finance",
 		tags = { "retirement", "401k", "planning" },
+		-- CRITICAL FIX #13: Can't plan for retirement while in prison! (no 401k there)
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		eligibility = function(state)
 			local money = state.Money or 0

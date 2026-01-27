@@ -523,14 +523,25 @@ YouthAthleticsEvents.events = {
 		minAge = 7, maxAge = 12,
 		baseChance = 0.50,
 		cooldown = 2,
-		-- CRITICAL FIX: Block if player chose "I don't like sports"
-		blockedByFlags = { hates_sports = true, prefers_non_sports = true, declined_sports = true },
+		-- CRITICAL FIX: Block if player chose "I don't like sports" OR committed to another sport
+		blockedByFlags = { 
+			hates_sports = true, prefers_non_sports = true, declined_sports = true,
+			-- Block basketball if player already committed to a different sport
+			plays_soccer = true, soccer_talent = true, loves_soccer = true, chose_soccer = true,
+			plays_football = true, football_talent = true, loves_football = true, chose_football = true,
+			plays_baseball = true, baseball_talent = true, loves_baseball = true, chose_baseball = true,
+		},
 		eligibility = function(state)
 			if not canPlaySports(state) then return false end
-			-- Higher chance if already showing athletic interest
-			if state.Flags and (state.Flags.likes_sports or state.Flags.plays_basketball or state.Flags.athletic_kid) then
+			-- Higher chance if already showing basketball interest
+			local flags = state.Flags or {}
+			if flags.likes_sports or flags.plays_basketball or flags.athletic_kid or flags.loves_basketball then
 				return true
 			end
+			-- Block if committed to another sport
+			if flags.plays_soccer or flags.soccer_kid or flags.soccer_focus then return false end
+			if flags.plays_football or flags.football_kid or flags.football_focus then return false end
+			if flags.plays_baseball or flags.baseball_kid or flags.baseball_focus then return false end
 			return true
 		end,
 		
@@ -585,10 +596,21 @@ YouthAthleticsEvents.events = {
 		minAge = 7, maxAge = 13,
 		baseChance = 0.50,
 		cooldown = 2,
-		-- CRITICAL FIX: Block if player chose "I don't like sports"
-		blockedByFlags = { hates_sports = true, prefers_non_sports = true, declined_sports = true },
+		-- CRITICAL FIX: Block if player chose "I don't like sports" OR committed to another sport
+		blockedByFlags = { 
+			hates_sports = true, prefers_non_sports = true, declined_sports = true,
+			-- Block football if player already committed to a different sport
+			plays_soccer = true, soccer_talent = true, loves_soccer = true, chose_soccer = true,
+			plays_basketball = true, basketball_talent = true, loves_basketball = true, chose_basketball = true,
+			plays_baseball = true, baseball_talent = true, loves_baseball = true, chose_baseball = true,
+		},
 		eligibility = function(state)
 			if not canPlaySports(state) then return false end
+			-- Block if committed to another sport
+			local flags = state.Flags or {}
+			if flags.plays_soccer or flags.soccer_kid or flags.soccer_focus then return false end
+			if flags.plays_basketball or flags.basketball_kid or flags.basketball_focus then return false end
+			if flags.plays_baseball or flags.baseball_kid or flags.baseball_focus then return false end
 			return true
 		end,
 		
@@ -642,10 +664,21 @@ YouthAthleticsEvents.events = {
 		minAge = 7, maxAge = 12,
 		baseChance = 0.50,
 		cooldown = 2,
-		-- CRITICAL FIX: Block if player chose "I don't like sports"
-		blockedByFlags = { hates_sports = true, prefers_non_sports = true, declined_sports = true },
+		-- CRITICAL FIX: Block if player chose "I don't like sports" OR committed to another sport
+		blockedByFlags = { 
+			hates_sports = true, prefers_non_sports = true, declined_sports = true,
+			-- Block baseball if player already committed to a different sport
+			plays_soccer = true, soccer_talent = true, loves_soccer = true, chose_soccer = true,
+			plays_basketball = true, basketball_talent = true, loves_basketball = true, chose_basketball = true,
+			plays_football = true, football_talent = true, loves_football = true, chose_football = true,
+		},
 		eligibility = function(state)
 			if not canPlaySports(state) then return false end
+			-- Block if committed to another sport
+			local flags = state.Flags or {}
+			if flags.plays_soccer or flags.soccer_kid or flags.soccer_focus then return false end
+			if flags.plays_basketball or flags.basketball_kid or flags.basketball_focus then return false end
+			if flags.plays_football or flags.football_kid or flags.football_focus then return false end
 			return true
 		end,
 		
@@ -699,10 +732,22 @@ YouthAthleticsEvents.events = {
 		minAge = 6, maxAge = 13,
 		baseChance = 0.50,
 		cooldown = 2,
-		-- CRITICAL FIX: Block if player chose "I don't like sports"
-		blockedByFlags = { hates_sports = true, prefers_non_sports = true, declined_sports = true },
+		-- CRITICAL FIX: Block if player chose "I don't like sports" OR already committed to another sport!
+		-- User bug: "youth soccer league showed instead of basketball stuff even tho i choosed i like basketball"
+		blockedByFlags = { 
+			hates_sports = true, prefers_non_sports = true, declined_sports = true,
+			-- CRITICAL FIX: Block soccer if player already chose a different sport!
+			plays_basketball = true, basketball_talent = true, loves_basketball = true, chose_basketball = true,
+			plays_football = true, football_talent = true, loves_football = true, chose_football = true,
+			plays_baseball = true, baseball_talent = true, loves_baseball = true, chose_baseball = true,
+		},
 		eligibility = function(state)
 			if not canPlaySports(state) then return false end
+			-- CRITICAL FIX: Don't show soccer if player clearly prefers another sport
+			local flags = state.Flags or {}
+			if flags.plays_basketball or flags.basketball_kid or flags.basketball_focus then return false end
+			if flags.plays_football or flags.football_kid or flags.football_focus then return false end
+			if flags.plays_baseball or flags.baseball_kid or flags.baseball_focus then return false end
 			return true
 		end,
 		

@@ -132,6 +132,16 @@ EarlyLifeEvents.events = {
 		id = "baby_sibling_arrival",
 		title = "New Sibling!",
 		emoji = "👶",
+		textVariants = {
+			"Your parents brought home a new baby sibling!",
+			"There's a new tiny human in the house. It cries. A LOT.",
+			"'This is your new brother/sister!' Your world just changed.",
+			"The baby came home. Everything now revolves around IT.",
+			"You had their full attention. Now there's COMPETITION.",
+			"A wrinkly little creature has joined your family. Sibling acquired.",
+			"Mom and Dad came home with someone new. Someone very small.",
+			"The baby's here. The house will never be quiet again.",
+		},
 		text = "Your parents brought home a new baby sibling!",
 		question = "How do you react to the new baby?",
 		minAge = 1, maxAge = 4,
@@ -185,6 +195,16 @@ EarlyLifeEvents.events = {
 		id = "toddler_playground_adventure_catalog",
 		title = "Playground Adventure",
 		emoji = "🛝",
+		textVariants = {
+			"Your parents took you to the playground! So many things to explore!",
+			"PLAYGROUND TIME! The swings are calling your name!",
+			"The sandbox, the slides, the swings - too many choices!",
+			"You see other kids playing. Time to join the fun!",
+			"The monkey bars look challenging. Are you ready?",
+			"Your favorite park! So many adventures waiting!",
+			"The playground is your kingdom. Time to conquer it!",
+			"Sunshine, fresh air, and playground equipment. PERFECT day!",
+		},
 		text = "Your parents took you to the playground! So many things to explore!",
 		question = "What do you want to do?",
 		minAge = 2, maxAge = 5,
@@ -381,6 +401,16 @@ EarlyLifeEvents.events = {
 		id = "kindergarten_first_day",
 		title = "First Day of Kindergarten",
 		emoji = "🎒",
+		textVariants = {
+			"It's your first day of real school! The classroom is full of other kids.",
+			"Kindergarten! The big leagues of childhood!",
+			"Your backpack is bigger than you are. First day of K!",
+			"The classroom smells like crayons and hope. Day one!",
+			"Mom/Dad walks you to class. This is it. KINDERGARTEN.",
+			"Twenty tiny humans in one room. Welcome to school!",
+			"Cubbies, name tags, and circle time. The adventure begins!",
+			"You're officially a student now. Kindergarten day one!",
+		},
 		text = "It's your first day of real school! The classroom is full of other kids.",
 		question = "How do you handle this big day?",
 		minAge = 5, maxAge = 6,
@@ -626,6 +656,16 @@ EarlyLifeEvents.events = {
 		id = "child_birthday_celebration",
 		title = "Birthday Party!",
 		emoji = "🎂",
+		textVariants = {
+			"It's your birthday! You're having a party!",
+			"BIRTHDAY! Balloons, cake, PRESENTS!",
+			"The big day is HERE! Let's PARTY!",
+			"You're officially one year older! Time to celebrate!",
+			"Birthday countdown complete. Party mode: ACTIVATED.",
+			"Everyone's coming to YOUR party today!",
+			"Candles on the cake. Friends on the way. BIRTHDAY TIME!",
+			"The best day of the year has arrived - YOUR birthday!",
+		},
 		text = "It's your birthday! You're having a party!",
 		question = "What kind of party do you want?",
 		minAge = 4, maxAge = 12,
@@ -769,6 +809,16 @@ EarlyLifeEvents.events = {
 		id = "early_sleepover",
 		title = "First Sleepover",
 		emoji = "🛏️",
+		textVariants = {
+			"You've been invited to sleep over at a friend's house!",
+			"SLEEPOVER TIME! Your sleeping bag is packed and ready!",
+			"A whole night away from home at your friend's house!",
+			"Your first real sleepover! The excitement is OVERWHELMING!",
+			"Pajamas? Check. Pillow? Check. Ready for ALL the fun? CHECK!",
+			"You're staying up ALL NIGHT (or at least you'll try)!",
+			"The invitation came: 'Sleepover at my place!' YES!",
+			"No parents watching. No bedtime. Sleepover FREEDOM!",
+		},
 		text = "You've been invited to sleep over at a friend's house!",
 		question = "How does the sleepover go?",
 		minAge = 7, maxAge = 12,
@@ -1826,7 +1876,19 @@ EarlyLifeEvents.events = {
 		id = "preteen_crush",
 		title = "First Crush",
 		emoji = "💕",
-		text = "You've developed a crush on someone at school!",
+		textVariants = {
+			"There's someone at school you can't stop thinking about. Your stomach gets weird when they're around.",
+			"You've started noticing someone in a way you never noticed anyone before. Is this a crush?",
+			"One person at school makes your face get hot when they talk to you. You think about them a lot.",
+			"You catch yourself looking for them in the hallway. When they smile at you, you forget how to breathe.",
+			"Your friends noticed you act different around one specific person. They won't stop teasing you about it.",
+			"You wrote their name in your notebook. Then scratched it out. Then wrote it again. Classic crush behavior.",
+			"They don't even know you exist. But you know everything about them. Their schedule, their friends, their locker.",
+			"Someone at school smiled at you and now you've been replaying that moment for three days straight.",
+			"You've developed feelings for someone. Real feelings. Not like the pretend crushes from elementary school.",
+			"There's a person you think about before you fall asleep. You imagine conversations you'll never have.",
+		},
+		text = "There's someone at school you can't stop thinking about. You've never felt this way before.",
 		question = "What do you do about it?",
 		minAge = 10, maxAge = 13,
 		baseChance = 0.5, -- CRITICAL FIX: Reduced from 0.7 to prevent spam
@@ -1900,7 +1962,19 @@ EarlyLifeEvents.events = {
 		id = "preteen_phone",
 		title = "First Phone",
 		emoji = "📱",
-		text = "You've been begging for a phone forever!",
+		textVariants = {
+			"Everyone at school has a phone except you. You've been asking your parents forever.",
+			"Group chats are happening and you're not in them because you don't have a phone yet.",
+			"Your parents said 'maybe when you're older.' Well, you're older now. Time to ask again.",
+			"You're the only one without a phone. Plans get made without you. It's not fair.",
+			"Your friends text each other all the time. You have to use your parent's phone to talk to anyone.",
+			"A phone would change everything. You could finally be part of the group chat.",
+			"You've made a whole presentation about why you need a phone. Slides and everything.",
+			"Your parents are worried about screen time. You're worried about being left out.",
+			"Every birthday and holiday, you ask for the same thing. A phone. Always a phone.",
+			"Your younger cousin has a phone. YOUNGER. Your case for getting one is getting stronger.",
+		},
+		text = "Everyone at school seems to have a phone except you. You've been asking your parents for what feels like forever.",
 		question = "What happens?",
 		minAge = 10, maxAge = 14,
 		baseChance = 0.45,
@@ -1954,7 +2028,19 @@ EarlyLifeEvents.events = {
 		id = "preteen_growth_spurt",
 		title = "Growing Taller!",
 		emoji = "📈",
-		text = "You notice you're getting taller! You've grown several inches this year!",
+		textVariants = {
+			"Your pants are suddenly too short. You've grown a lot this year without even realizing it.",
+			"You used to be one of the shorter kids. Now you're looking people in the eye who used to look down at you.",
+			"Your grandparents keep commenting on how tall you've gotten. Every single time they see you.",
+			"You can reach shelves you couldn't reach before. Your body is changing fast.",
+			"People keep asking if you've gotten taller. Yes. You have. Several inches apparently.",
+			"You're officially taller than your mom now. Or your older sibling. Weird milestone.",
+			"Growing pains are real. Your legs hurt at night from all this sudden growth.",
+			"You need new clothes again. You just got new clothes. This growing thing is expensive.",
+			"Your friend who used to be taller than you isn't anymore. Things are changing.",
+			"The doctor measured you and you grew four inches in one year. That explains the hungry all the time thing.",
+		},
+		text = "You've grown a lot recently. The pants that fit last month are suddenly too short.",
 		question = "How do you feel about your height?",
 		minAge = 11, maxAge = 14,
 		oneTime = true,
@@ -2018,15 +2104,19 @@ EarlyLifeEvents.events = {
 		id = "middle_school_cliques",
 		title = "School Cliques",
 		emoji = "👥",
-		-- CRITICAL FIX #VARIETY-4: Multiple phrasings for replayability
 		textVariants = {
-			"Middle school has cliques. Everyone seems to belong to a group.",
-			"You notice different social groups forming at school. Who will you hang with?",
-			"The social hierarchy at school is becoming clear. Time to find your place.",
-			"Friend groups are getting more defined. Where do you fit in?",
-			"School politics are getting real. Different crowds, different vibes.",
+			"Middle school has cliques. Everyone seems to belong to a group. You need to figure out where you fit.",
+			"There are different social groups now. The athletes, the smart kids, the artists, the gamers. Where do you belong?",
+			"Things were simpler in elementary school. Now there's a whole social hierarchy to navigate.",
+			"Your old friend group is splitting up. People are finding their 'people.' What about you?",
+			"Lunch tables have become territories. Different crowds sit in different spots. Where do you sit?",
+			"Middle school is basically a social experiment. Groups are forming and you need to pick one.",
+			"You notice who hangs out with who. There are definite groups now. Time to find yours.",
+			"Elementary school was easy. Everyone played together. Now there are invisible lines everywhere.",
+			"The popular kids, the nerds, the band kids, the jocks. Middle school has categories now.",
+			"Your childhood friends are scattering into different groups. Things are changing fast.",
 		},
-		text = "Middle school has cliques. Everyone seems to belong to a group.",
+		text = "Middle school has cliques now. Different groups sit at different tables, hang out in different spots. You need to find where you belong.",
 		question = "Where do you fit in?",
 		minAge = 11, maxAge = 14,
 		baseChance = 0.5, -- CRITICAL FIX: Reduced from 0.7 to prevent spam
@@ -2105,6 +2195,338 @@ EarlyLifeEvents.events = {
 						state:AddFeed("👥 It's lonely. Middle school is tough without friends.")
 					end
 				end,
+			},
+		},
+	},
+	
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- PERSONALIZED MIDDLE SCHOOL EVENTS (10-14) - React to earlier choices!
+	-- These events check flags from childhood and build on your established identity
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "sports_talent_noticed",
+		title = "Coach Wants to Talk",
+		emoji = "🏆",
+		textVariants = {
+			"Your coach pulled you aside after practice. They noticed your skills have really improved since you started playing years ago.",
+			"Remember when you first joined the team as a kid? Your coach says you've come a long way since then.",
+			"The athletic ability you showed when you were younger is really paying off now. Your coach wants to discuss your future.",
+			"All those years of practice are showing. Your coach thinks you have real potential.",
+			"Your coach remembers when you first started playing. Now they say you're one of the best on the team.",
+		},
+		text = "Your coach noticed how much you've grown since you first started playing sports. They want to talk about your future.",
+		question = "What does your coach say?",
+		minAge = 11, maxAge = 14,
+		baseChance = 0.55,
+		cooldown = 8,
+		oneTime = true,
+		-- CRITICAL: Only triggers if player chose sports earlier!
+		requiresFlags = { on_sports_team = true },
+		blockedByFlags = { quit_sports = true, hates_sports = true },
+		
+		choices = {
+			{
+				text = "They think I could go far",
+				effects = { Happiness = 10, Health = 3 },
+				feedText = "Building on your childhood passion...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sports_future_potential = true
+					state.Flags.coach_believes_in_me = true
+					local roll = math.random(100)
+					if roll <= 40 then
+						state.Flags.elite_athlete_kid = true
+						state:AddFeed("🏆 Your coach says you could compete at higher levels if you keep working hard!")
+					else
+						state:AddFeed("🏆 Your coach is impressed with your dedication. The years of practice show!")
+					end
+				end,
+			},
+			{
+				text = "They want me to try a new position",
+				effects = { Happiness = 5, Smarts = 2 },
+				setFlags = { versatile_athlete = true },
+				feedText = "🏆 Coach sees potential in you that you didn't see yourself. Time to grow!",
+			},
+			{
+				text = "They just wanted to encourage me",
+				effects = { Happiness = 6 },
+				feedText = "🏆 Sometimes a coach believing in you is all you need to keep going.",
+			},
+		},
+	},
+	{
+		id = "academic_recognition",
+		title = "Teacher Notices You",
+		emoji = "📚",
+		textVariants = {
+			"Your teacher noticed you're one of the best students in class. They remember you've always been curious and asked good questions.",
+			"You've been doing well in school for years now. Your teacher thinks you should consider advanced classes.",
+			"Remember how excited you got about learning to count and read? That enthusiasm has turned into real academic skill.",
+			"Your teacher says you have a gift for understanding things quickly. They want to challenge you more.",
+			"The love of learning you showed as a kid hasn't gone away. Your teacher sees a bright future for you.",
+		},
+		text = "Your teacher noticed your academic skills and wants to talk about your potential.",
+		question = "What opportunity do they offer?",
+		minAge = 10, maxAge = 13,
+		baseChance = 0.5,
+		cooldown = 8,
+		oneTime = true,
+		-- CRITICAL: Only triggers if player showed academic interest earlier!
+		requiresFlags = { math_minded = true },
+		blockedByFlags = { dropped_out = true, hates_school = true },
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			-- Also triggers for other academic flags
+			return flags.math_minded or flags.likes_science or flags.curious or flags.studious or flags.academic_focus
+		end,
+		
+		choices = {
+			{
+				text = "Gifted program invitation",
+				effects = { Smarts = 8, Happiness = 5 },
+				feedText = "Your childhood curiosity pays off...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.gifted_program = true
+					state.Flags.academic_track = true
+					state:AddFeed("📚 You're invited to the gifted program! All those years of loving to learn led here!")
+				end,
+			},
+			{
+				text = "Math competition opportunity",
+				effects = { Smarts = 6, Happiness = 3 },
+				setFlags = { math_competitor = true, academic_track = true },
+				feedText = "📚 Your number skills from childhood evolved into competition-level math!",
+			},
+			{
+				text = "Just encouragement to keep going",
+				effects = { Happiness = 5, Smarts = 3 },
+				feedText = "📚 Knowing your teacher believes in you makes school feel worth it.",
+			},
+		},
+	},
+	{
+		id = "creative_talent_develops",
+		title = "Your Art Gets Noticed",
+		emoji = "🎨",
+		textVariants = {
+			"Remember all those drawings you made as a kid? Your art teacher says you've developed real talent.",
+			"The creativity you showed in childhood has grown. Someone noticed your work.",
+			"Your artistic side that emerged years ago keeps getting stronger. People are taking notice.",
+			"That imaginative world you created as a kid? Turns out that creativity translated into real artistic skill.",
+			"You've been drawing and creating for years. Now your art teacher wants to talk about your future.",
+		},
+		text = "Your creative abilities have caught someone's attention. All those years of creating are paying off.",
+		question = "What happens with your art?",
+		minAge = 10, maxAge = 14,
+		baseChance = 0.5,
+		cooldown = 8,
+		oneTime = true,
+		-- CRITICAL: Only triggers if player chose creative path earlier!
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			return flags.artistic_focus or flags.creative_genius or flags.vivid_imagination or flags.likes_art or flags.musical_talent
+		end,
+		blockedByFlags = { no_creative_interest = true },
+		
+		choices = {
+			{
+				text = "Art show selection",
+				effects = { Happiness = 10, Looks = 2 },
+				feedText = "Your childhood creativity blossoms...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.recognized_artist = true
+					state.Flags.artistic_talent = true
+					local roll = math.random(100)
+					if roll <= 50 then
+						state:AddFeed("🎨 Your art gets selected for a school show! Years of drawing led to this moment!")
+					else
+						state:AddFeed("🎨 Your art teacher wants to submit your work to a competition!")
+					end
+				end,
+			},
+			{
+				text = "Private lessons offered",
+				effects = { Smarts = 4, Happiness = 6 },
+				setFlags = { art_training = true, artistic_talent = true },
+				feedText = "🎨 Someone wants to help develop your natural talent further!",
+			},
+			{
+				text = "Just compliments from classmates",
+				effects = { Happiness = 5 },
+				setFlags = { artistic_talent = true },
+				feedText = "🎨 People keep asking you to draw things for them. Your skills are obvious.",
+			},
+		},
+	},
+	{
+		id = "gaming_gets_serious",
+		title = "Gaming Level Up",
+		emoji = "🎮",
+		textVariants = {
+			"You've been gaming since you were little. Now you're actually getting really good.",
+			"Remember when you first got into video games? Your skills have improved a lot since then.",
+			"All those hours of gaming as a kid weren't wasted. You're actually competitive now.",
+			"The gaming passion you developed years ago has turned into real skill.",
+			"Your friends noticed you're way better at games than most people. Years of practice show.",
+		},
+		text = "Your gaming skills have improved a lot since you first started playing as a kid.",
+		question = "What's next for your gaming?",
+		minAge = 11, maxAge = 15,
+		baseChance = 0.5,
+		cooldown = 8,
+		oneTime = true,
+		-- CRITICAL: Only triggers if player chose gaming earlier!
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			return flags.gamer or flags.passionate_gamer or flags.gaming_interest or flags.likes_gaming
+		end,
+		blockedByFlags = { no_gaming_interest = true },
+		
+		choices = {
+			{
+				text = "Start competing online",
+				effects = { Happiness = 8, Smarts = 2 },
+				feedText = "Taking gaming to the next level...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.competitive_gamer = true
+					local roll = math.random(100)
+					if roll <= 30 then
+						state.Flags.gaming_prodigy = true
+						state:AddFeed("🎮 You're winning tournaments! Your childhood hobby became something bigger!")
+					else
+						state:AddFeed("🎮 You're holding your own in competitive matches. Not bad!")
+					end
+				end,
+			},
+			{
+				text = "Stream for fun",
+				effects = { Happiness = 6 },
+				setFlags = { casual_streamer = true, content_creator = true },
+				feedText = "🎮 You start streaming. A few people actually watch!",
+			},
+			{
+				text = "Keep it casual",
+				effects = { Happiness = 4 },
+				feedText = "🎮 Gaming stays fun without the pressure of competition.",
+			},
+		},
+	},
+	{
+		id = "shy_kid_growing_up",
+		title = "Coming Out of Your Shell",
+		emoji = "🦋",
+		textVariants = {
+			"You've always been on the quieter side. But lately you're finding your voice.",
+			"Remember how shy you were as a little kid? You're still quiet, but you're getting braver.",
+			"Being reserved has always been your thing. But middle school is pushing you to speak up more.",
+			"You were the kid who clung to your parent's leg. Now you're learning to stand on your own.",
+			"Quiet doesn't mean weak. You're proving that every day.",
+		},
+		text = "You've always been on the quieter side, but something is changing. You're finding your confidence.",
+		question = "How do you handle your growth?",
+		minAge = 11, maxAge = 14,
+		baseChance = 0.45,
+		cooldown = 10,
+		oneTime = true,
+		-- CRITICAL: Only triggers if player was shy earlier!
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			return flags.shy_child or flags.quiet_kid or flags.introverted or flags.clingy_child
+		end,
+		
+		choices = {
+			{
+				text = "Take a small social risk",
+				effects = { Happiness = 5 },
+				feedText = "Stepping outside your comfort zone...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local roll = math.random(100)
+					if roll <= 60 then
+						state.Flags.growing_confidence = true
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("🦋 You spoke up in class today. It wasn't so bad!")
+					else
+						state:ModifyStat("Happiness", -2)
+						state:AddFeed("🦋 It didn't go great, but you tried. That counts.")
+					end
+				end,
+			},
+			{
+				text = "Find one good friend",
+				effects = { Happiness = 6 },
+				setFlags = { has_close_friend = true, growing_confidence = true },
+				feedText = "🦋 You don't need lots of friends. One real one is enough.",
+			},
+			{
+				text = "Stay comfortable being quiet",
+				effects = { Happiness = 3, Smarts = 2 },
+				setFlags = { comfortable_introvert = true },
+				feedText = "🦋 Not everyone needs to be loud. You're fine just the way you are.",
+			},
+		},
+	},
+	{
+		id = "popular_kid_pressure",
+		title = "Staying Popular",
+		emoji = "👑",
+		textVariants = {
+			"You've been popular since elementary school. But keeping that status takes work.",
+			"Being one of the cool kids comes with expectations. Everyone's watching.",
+			"You've had lots of friends for years. But middle school popularity is different.",
+			"Remember being the kid everyone wanted to play with? Now there's actual social pressure.",
+			"Popularity was easier when you were little. Now there are rules and drama.",
+		},
+		text = "You've been popular for years, but middle school has its own challenges. Everyone expects things from you.",
+		question = "How do you handle the pressure?",
+		minAge = 11, maxAge = 14,
+		baseChance = 0.45,
+		cooldown = 10,
+		oneTime = true,
+		-- CRITICAL: Only triggers if player was popular earlier!
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			return flags.popular_kid or flags.social_butterfly or flags.makes_friends_easily or flags.cool_kid
+		end,
+		
+		choices = {
+			{
+				text = "Stay true to yourself",
+				effects = { Happiness = 8, Smarts = 2 },
+				feedText = "Not letting popularity change you...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.genuine_popular = true
+					state.Flags.stays_true_to_self = true
+					state:AddFeed("👑 You're popular because you're real, not fake. People respect that.")
+				end,
+			},
+			{
+				text = "Do what it takes to stay on top",
+				effects = { Happiness = 3, Looks = 2 },
+				feedText = "Playing the game...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local roll = math.random(100)
+					if roll <= 50 then
+						state.Flags.social_climber = true
+						state:AddFeed("👑 You kept your status, but was it worth compromising yourself?")
+					else
+						state.Flags.popular_but_stressed = true
+						state:ModifyStat("Happiness", -3)
+						state:AddFeed("👑 The pressure is exhausting. Being popular is a full-time job.")
+					end
+				end,
+			},
+			{
+				text = "Let go of the popularity chase",
+				effects = { Happiness = 5 },
+				setFlags = { over_popularity = true },
+				feedText = "👑 You realized popularity doesn't matter that much. Real friends do.",
 			},
 		},
 	},
@@ -3838,8 +4260,9 @@ EarlyLifeEvents.events = {
 		text = "Drama is unfolding in the group chat!",
 		question = "How do you handle it?",
 		minAge = 13, maxAge = 17,
-		baseChance = 0.7,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		-- CRITICAL FIX #6: Reduced from 0.7 to 0.35 - phone drama was triggering WAY too often!
+		baseChance = 0.35,
+		cooldown = 5, -- CRITICAL FIX: Increased from 4 to further reduce spam
 		
 		choices = {
 			{
@@ -4020,8 +4443,9 @@ EarlyLifeEvents.events = {
 		text = "It's raining outside! What do you do?",
 		question = "How do you spend the day?",
 		minAge = 4, maxAge = 12,
-		baseChance = 0.7,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		-- CRITICAL FIX #7: Reduced from 0.7 to 0.4 - rainy day events shouldn't be constant!
+		baseChance = 0.4,
+		cooldown = 5, -- CRITICAL FIX: Increased from 4 to further reduce spam
 		
 		choices = {
 			{
@@ -4531,6 +4955,16 @@ EarlyLifeEvents.events = {
 		id = "child_birthday_party_epic",
 		title = "🎂 EPIC Birthday Party!",
 		emoji = "🎂",
+		textVariants = {
+			"It's your birthday! Your parents are throwing you a party!",
+			"Birthday time! And this year is gonna be LEGENDARY!",
+			"Your parents are going ALL OUT for your birthday!",
+			"An epic celebration awaits! What's the plan?",
+			"This birthday is gonna be one for the memory books!",
+			"Party planning is in full swing! Your special day awaits!",
+			"THE birthday party of the year is being planned. For YOU!",
+			"Mom and Dad asked what kind of party you want. Big decision!",
+		},
 		text = "It's your birthday! Your parents are throwing you a party!",
 		question = "What kind of party do you want?",
 		minAge = 4, maxAge = 10,
