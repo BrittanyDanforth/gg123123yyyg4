@@ -2690,51 +2690,10 @@ events[#events + 1] = {
 	},
 }
 
-events[#events + 1] = {
-	id = "toddler_meeting_new_pet",
-	title = "Meeting a Pet!",
-	emoji = "🐕",
-	textVariants = {
-		"Your family got a new puppy! It's so fluffy!",
-		"Grandma's cat wants to play with you!",
-		"There's a friendly dog at the park!",
-		"The neighbor's pet bunny is visiting!",
-	},
-	text = "Your family got a new puppy! It's so fluffy!",
-	question = "How do you react to the animal?",
-	minAge = 1, maxAge = 5,
-	baseChance = 0.45,
-	cooldown = 4,
-	category = "childhood",
-	tags = { "toddler", "pets", "animals" },
-	
-	choices = {
-		{
-			text = "🤗 Hug it immediately!",
-			effects = { Happiness = 8 },
-			setFlags = { animal_lover = true, loves_pets = true },
-			feedText = "🐕 BEST. DAY. EVER! You and the pet are inseparable!",
-		},
-		{
-			text = "😨 Back away scared",
-			effects = { Happiness = -2 },
-			setFlags = { scared_of_animals = true },
-			feedText = "🐕 Animals are unpredictable! You kept your distance.",
-		},
-		{
-			text = "🤔 Observe carefully first",
-			effects = { Happiness = 4, Smarts = 2 },
-			setFlags = { cautious_with_animals = true, observant_kid = true },
-			feedText = "🐕 Smart approach! You slowly made friends with it!",
-		},
-		{
-			text = "🍪 Try to feed it",
-			effects = { Happiness = 6 },
-			setFlags = { animal_lover = true, nurturing_personality = true },
-			feedText = "🐕 You shared your snack! Animals love you!",
-		},
-	},
-}
+-- CRITICAL FIX #DUPE-15: REMOVED toddler_meeting_new_pet - DUPLICATE of toddler_pet_encounter (line ~2037)
+-- Both events were "Meeting a pet!" at the same ages!
+-- Players would see "Meeting a Pet!" AND "Furry Friend!" - same pet encounter twice!
+-- Primary pet encounter event is "toddler_pet_encounter" defined earlier in this file
 
 events[#events + 1] = {
 	id = "toddler_temper_tantrum",
