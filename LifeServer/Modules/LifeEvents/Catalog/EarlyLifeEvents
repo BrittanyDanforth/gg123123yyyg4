@@ -290,41 +290,9 @@ EarlyLifeEvents.events = {
 			},
 		},
 	},
-	{
-		id = "toddler_potty_training_catalog",
-		title = "Potty Training",
-		emoji = "🚽",
-		text = "Your parents are trying to teach you to use the potty!",
-		question = "How's the training going?",
-		minAge = 2, maxAge = 4,
-		oneTime = true,
-		isMilestone = true,
-		
-		choices = {
-			{
-				text = "Try your best",
-				effects = {},
-				feedText = "You sit on the little potty...",
-				onResolve = function(state)
-					local roll = math.random(1, 100)
-					state.Flags = state.Flags or {}
-					if roll <= 40 then
-						state:ModifyStat("Smarts", 3)
-						state:ModifyStat("Happiness", 4)
-						state.Flags.potty_trained_early = true
-						state:AddFeed("🚽 You got it! Potty trained like a champ! No more diapers!")
-					elseif roll <= 75 then
-						state:ModifyStat("Smarts", 1)
-						state:AddFeed("🚽 Some accidents, but you're getting there. Progress!")
-					else
-						state:ModifyStat("Happiness", -2)
-						state.Flags.potty_training_struggles = true
-						state:AddFeed("🚽 It's been rough. Lots of accidents. Your parents are patient.")
-					end
-				end,
-			},
-		},
-	},
+	-- CRITICAL FIX #DUPE-8: REMOVED toddler_potty_training_catalog - DUPLICATE of potty_training in Childhood.lua
+	-- This was ANOTHER potty training event at the same ages (2-4)!
+	-- Primary potty training event is "potty_training" in Childhood.lua with better content
 	{
 		id = "toddler_cartoon_obsession",
 		title = "Cartoon Obsession",

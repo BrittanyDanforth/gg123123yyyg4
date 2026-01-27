@@ -2331,74 +2331,79 @@ local AgeMilestoneEvents = {
 	-- CRITICAL FIX #VARIETY-MEGA: 20+ events per age = way less repetition!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	[0] = { 
-		-- Birth & first moments - 25+ options!
+		-- Birth & first moments - CLEANED UP!
 		-- CRITICAL FIX #ROYAL-STAGE-0: Royal events FIRST for ages 0!
+		-- CRITICAL FIX #DUPE-AGE0: Removed events that shouldn't happen at birth (first_word/steps are age 1)
 		"royal_birth_announcement", "royal_christening", "royal_nursery_life",
 		"baby_first_smile", "baby_first_laugh", "newborn_checkup", 
 		"first_photo", "naming_ceremony", "baby_personality_emerging", "baby_doctor_visit",
-		"baby_sleep_schedule", "baby_crawling", "baby_first_word", "baby_first_steps",
+		"baby_sleep_schedule", "baby_crawling",
 		"baby_secret_power", "baby_celebrity_encounter", "baby_discovered_talent",
-		-- NEW: Added more variety!
+		-- NEW: Cleaned (removed baby_first_word/steps - those are age 1 milestones, not birth!)
 		"baby_meeting_grandparents", "baby_first_bath", "baby_sleeping_through_night", 
 		"baby_rolling_over", "baby_hiccups"
 	},
 	[1] = { 
-		-- Age 1: Walking, talking, exploring - 30+ options!
+		-- Age 1: Walking, talking, exploring - CLEANED UP DUPLICATES!
 		-- CRITICAL FIX #ROYAL-STAGE-1: Royal events for age 1!
+		-- CRITICAL FIX #DUPE-AGE1: Removed duplicate content (first_words=baby_first_word, first_steps=baby_first_steps)
 		"royal_first_steps", "royal_potty_training", "royal_nursery_life",
 		"royal_christening", "first_words", "first_steps", "baby_first_food", "baby_teething_pain", 
 		"first_birthday", "walk_talk_milestone", "baby_discovered_talent", "baby_laugh_attack",
 		"baby_sibling_arrival", "baby_doctor_visit", "baby_sleep_schedule", "baby_crawling",
-		"baby_first_word", "baby_first_steps", "baby_secret_power", "baby_celebrity_encounter",
+		"baby_secret_power", "baby_celebrity_encounter",
 		"toddler_first_friend", "toddler_first_drawing", "toddler_favorite_food", "toddler_first_music",
 		"toddler_pet_encounter", "toddler_magical_friend", "toddler_treasure_hunt",
-		-- NEW: Added more variety!
+		-- NEW: Cleaned duplicates (removed baby_first_word=first_words, baby_first_steps=first_steps, toddler_pet_bond=toddler_pet_encounter)
 		"baby_meeting_grandparents", "baby_first_bath", "baby_sleeping_through_night",
-		"baby_rolling_over", "baby_hiccups", "toddler_pet_bond"
+		"baby_rolling_over", "baby_hiccups"
 	},
 	[2] = { 
-		-- Age 2: Terrible twos, independence - 40+ options!
+		-- Age 2: Terrible twos, independence - CLEANED UP DUPLICATES!
 		-- CRITICAL FIX #ROYAL-STAGE-2: Royal events for age 2!
+		-- CRITICAL FIX #DUPE-AGE2: Removed duplicate content events (potty/tantrum/art appeared multiple times)
 		"royal_potty_training", "royal_toddler_tantrum",
 		"toddler_potty_training", "toddler_tantrum", "toddler_language_explosion", "terrible_twos", 
-		"playground_adventure", "toddler_art_masterpiece", "toddler_big_choice", "toddler_picky_eater",
-		"toddler_favorite_toy", "toddler_separation_anxiety", "toddler_first_haircut", "toddler_potty_milestone",
-		"toddler_sibling_reaction", "toddler_food_adventure", "toddler_night_terror", "toddler_art_creation",
+		"playground_adventure", "toddler_big_choice", "toddler_picky_eater",
+		"toddler_favorite_toy", "toddler_separation_anxiety", "toddler_first_haircut",
+		"toddler_sibling_reaction", "toddler_night_terror", "toddler_art_creation",
 		"toddler_playground_adventure", "toddler_pet_encounter", "toddler_helping_chores", "toddler_water_play",
-		"toddler_independence", "toddler_invisible_companion", "toddler_counting_milestone", "toddler_color_learning",
+		"toddler_independence", "toddler_counting_milestone", "toddler_color_learning",
 		"toddler_bedtime_routine", "toddler_afraid_of_dark", "toddler_learning_abc", "toddler_lost_in_store",
-		"toddler_making_friends", "toddler_temper_tantrum", "toddler_drawing_masterpiece", "toddler_bath_time_fun",
-		-- NEW: Added more variety!
+		"toddler_making_friends", "toddler_bath_time_fun",
+		-- NEW: Added more variety (removed duplicate potty_milestone, invisible_companion=imaginary_friend, temper_tantrum=tantrum, drawing_masterpiece=art_creation)
 		"toddler_hiding_game", "toddler_mud_puddle", "toddler_fridge_raid", "toddler_copying_adult", "toddler_pet_bond"
 	},
 	[3] = { 
-		-- Age 3: Preschool prep, imagination - 40+ options!
+		-- Age 3: Preschool prep, imagination - CLEANED UP DUPLICATES!
 		-- CRITICAL FIX #ROYAL-STAGE-3: Royal events for age 3!
+		-- CRITICAL FIX #DUPE-AGE3: Removed duplicate content (imaginary_friend appeared 2x, sharing 2x, tantrum 2x)
 		"royal_learning_to_read", "royal_palace_exploration", "royal_toddler_tantrum",
 		"first_public_appearance", "preschool_start", "imaginary_friend", "toddler_fear_dark", 
-		"first_pet_encounter", "bedtime_stories", "princess_prince_phase", "toddler_imaginary_friend",
+		"first_pet_encounter", "bedtime_stories", "princess_prince_phase",
 		"toddler_sibling_moment", "toddler_learning_shapes", "toddler_playground_slide", "toddler_broken_toy",
-		"toddler_first_joke", "toddler_dress_up", "toddler_sharing_lesson", "toddler_messy_eating",
+		"toddler_first_joke", "toddler_dress_up", "sharing_is_hard", "toddler_messy_eating",
 		"toddler_question_phase", "toddler_best_friend_forever", "toddler_sleep_problems", "toddler_outdoor_discovery",
 		"toddler_tantrum_public", "preschool_show_and_tell", "naptime_rebellion", "potty_accident",
-		"best_friend_fight", "sharing_is_hard", "superhero_phase", "learning_abcs", "counting_fingers",
+		"best_friend_fight", "superhero_phase", "learning_abcs", "counting_fingers",
 		"toddler_superhero_moment", "toddler_magic_discovery", "child_building_blocks", "child_role_playing",
-		-- NEW: Added more variety!
+		-- NEW: Cleaned duplicates (removed toddler_imaginary_friend=imaginary_friend, toddler_sharing_lesson=sharing_is_hard)
 		"toddler_hiding_game", "toddler_mud_puddle", "toddler_fridge_raid", "toddler_copying_adult",
 		"preschool_best_painter", "preschool_line_leader", "preschool_new_kid", "preschool_bug_discovery", "preschool_playground_fall"
 	},
 	[4] = { 
-		-- Age 4: Pre-K, social skills - 40+ options!
+		-- Age 4: Pre-K, social skills - CLEANED UP DUPLICATES!
 		-- CRITICAL FIX #ROYAL-STAGE-4: Royal events for age 4!
+		-- CRITICAL FIX #DUPE-AGE4: Removed duplicate content (potty at age 4 when already happened at 2-3, haircut dupes, tantrum dupes)
 		"royal_learning_to_read", "royal_palace_exploration", "royal_media_debut",
-		"toddler_curiosity_incident", "toddler_sibling_dynamics", "toddler_picky_eater", "first_playdate", 
+		"toddler_curiosity_incident", "toddler_sibling_dynamics", "first_playdate", 
 		"learning_colors", "hide_and_seek_champion", "child_superpower_discovery", "preschool_first_day",
 		"toddler_birthday_party", "classmate_birthday", "art_project", "lunchbox_disaster", "snack_time_drama",
 		"public_tantrum", "first_day_crying", "ran_to_class_late", "preschool_show_and_tell_day",
 		"preschool_music_class", "playground_champion", "playground_bully_encounter", "toddler_meeting_new_pet",
-		"potty_training", "learned_numbers", "temper_tantrum_public", "first_haircut", "playground_friend",
+		"learned_numbers", "playground_friend",
 		"kindergarten_simple", "toddler_animal_encounter", "child_imaginary_world", "child_bedtime_routine",
-		-- NEW: Added more variety!
+		-- NEW: Cleaned duplicates (removed potty_training=should happen earlier, temper_tantrum_public=public_tantrum, first_haircut=toddler_first_haircut at age 2, toddler_picky_eater=appeared at age 2)
 		"preschool_best_painter", "preschool_line_leader", "preschool_new_kid", "preschool_bug_discovery", 
 		"preschool_playground_fall", "toddler_hiding_game", "toddler_mud_puddle", "toddler_copying_adult"
 	},
@@ -2407,49 +2412,52 @@ local AgeMilestoneEvents = {
 	-- EARLY CHILDHOOD (5-8) - School and discovery - MASSIVELY EXPANDED!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	[5] = { 
-		-- Age 5: Kindergarten, new world - 45+ options!
+		-- Age 5: Kindergarten, new world - CLEANED UP DUPLICATES!
 		-- CRITICAL FIX #ROYAL-STAGE-5: Royal events for age 5!
+		-- CRITICAL FIX #DUPE-AGE5: Removed duplicate content (lost_first_tooth=losing_tooth, reading_discovery=learning_to_read, kindergarten_simple duplicate)
 		"royal_losing_tooth", "royal_first_bike", "royal_media_debut", "royal_palace_exploration",
 		"first_day_kindergarten", "royal_education_choice", "stage_transition_child", "child_reading_discovery", 
-		"lost_first_tooth", "first_homework", "making_friends", "child_adventure_call", "kindergarten_simple",
-		"first_day_anxiety", "losing_tooth", "learned_bike", "school_bully", "class_pet", "playground_accident",
+		"losing_tooth", "first_homework", "making_friends", "child_adventure_call",
+		"learned_bike", "school_bully", "class_pet", "playground_accident",
 		"lost_in_store", "new_baby_sibling", "childhood_sports_choice", "piano_lessons", "sleepover_first",
-		"show_and_tell", "reading_discovery", "treehouse_adventure", "swimming_lessons", "holiday_excitement",
+		"show_and_tell", "treehouse_adventure", "swimming_lessons", "holiday_excitement",
 		"dentist_visit", "learning_to_read", "learned_numbers", "playground_friend", "childhood_birthday_celebration",
-		"school_picture_day", "field_trip", "learned_tie_shoes", "chore_introduction", "learning_alphabet",
-		-- NEW: Added more variety!
+		"school_picture_day", "field_trip", "learned_tie_shoes", "chore_introduction",
+		-- NEW: Cleaned duplicates (removed lost_first_tooth=losing_tooth, reading_discovery=learning_to_read, learning_alphabet=learning_to_read, kindergarten_simple=already at age 4, first_day_anxiety=first_day_kindergarten)
 		"school_lunch_trade", "school_reading_award", "school_pencil_collection", "school_class_hamster",
 		"school_recess_game", "school_show_and_tell_epic", "school_fire_drill", "school_library_day",
 		"preschool_new_kid", "preschool_bug_discovery", "school_substitute_teacher"
 	},
 	[6] = { 
-		-- Age 6: First grade, friendships - 45+ options!
+		-- Age 6: First grade, friendships - CLEANED UP DUPLICATES!
 		-- CRITICAL FIX #ROYAL-STAGE-6: Royal events for age 6!
+		-- CRITICAL FIX #DUPE-AGE6: Removed duplicate content (learning_to_read at age 5, sharing_lesson at age 3, loose_tooth duplicates)
 		"royal_losing_tooth", "royal_first_bike", "royal_passion_discovery", "royal_education_choice",
 		"first_day_school", "first_best_friend", "child_show_and_tell", "child_music_lesson", "elementary_adventure", 
-		"learning_to_read", "playground_king", "premium_career_day_dream", "child_adventure_call", "school_lunch",
+		"playground_king", "premium_career_day_dream", "child_adventure_call", "school_lunch",
 		"class_project_partner", "sick_day_school", "homework_struggle", "recess_choices", "new_sibling_adjustment",
 		"art_class_project", "school_nurse_visit", "classroom_disruption", "caught_curse_word", "childhood_fear",
-		"making_up_stories", "childhood_collection", "sharing_lesson", "first_loose_tooth_eating", "caught_picking_nose",
-		"childhood_loose_tooth", "childhood_school_photo_day", "childhood_recess_drama", "childhood_birthday_party",
+		"making_up_stories", "childhood_collection", "caught_picking_nose",
+		"childhood_school_photo_day", "childhood_recess_drama", "childhood_birthday_party",
 		"child_first_lie", "child_homework_habits", "child_sick_day_real", "child_nature_discovery", "child_creativity_expression",
-		-- NEW: Added more variety!
+		-- NEW: Cleaned duplicates (removed learning_to_read=at age 5, sharing_lesson=at age 3, childhood_loose_tooth/first_loose_tooth_eating=losing_tooth at age 5)
 		"school_lunch_trade", "school_reading_award", "school_pencil_collection", "school_class_hamster",
 		"school_recess_game", "school_show_and_tell_epic", "school_mystery_lunch", "school_substitute_teacher",
 		"school_fire_drill", "school_library_day"
 	},
 	[7] = { 
-		-- Age 7: Growing confidence - 45+ options!
+		-- Age 7: Growing confidence - CLEANED UP DUPLICATES!
 		-- CRITICAL FIX #ROYAL-STAGE-7: Royal events for age 7!
+		-- CRITICAL FIX #DUPE-AGE7: Removed duplicate content (3 versions of first crush!, talent_show duplicates, etc)
 		"royal_passion_discovery", "royal_first_bike", "royal_charity_visit",
 		"child_playground_adventure", "child_sports_tryout", "sports_talent_discovered", "child_allowance_lesson", 
-		"science_project", "first_crush_maybe", "school_play", "summer_reading", "premium_magic_wish", 
+		"science_project", "school_play", "summer_reading", "premium_magic_wish", 
 		"child_superpower_discovery", "discovered_passion", "science_fair", "summer_camp", "pet_encounter",
 		"first_crush", "allowance_decision", "scary_movie", "talent_show", "spelling_bee", "caught_lying",
-		"video_game_discovery", "bad_dream", "broken_favorite_toy", "caught_in_rain", "childhood_first_crush",
-		"childhood_talent_show", "childhood_summer_camp", "childhood_pet_want", "childhood_school_play",
-		"childhood_music_lessons", "childhood_science_experiment", "childhood_teacher_favorite", "childhood_allowance",
-		-- NEW: Added more variety!
+		"video_game_discovery", "bad_dream", "broken_favorite_toy", "caught_in_rain",
+		"childhood_summer_camp", "childhood_pet_want", "childhood_school_play",
+		"childhood_music_lessons", "childhood_science_experiment", "childhood_teacher_favorite",
+		-- NEW: Cleaned duplicates (removed first_crush_maybe=first_crush, childhood_first_crush=first_crush, childhood_talent_show=talent_show, childhood_allowance=allowance_decision)
 		"school_lunch_trade", "school_reading_award", "school_class_hamster", "school_recess_game",
 		"school_mystery_lunch", "school_substitute_teacher", "school_fire_drill", "school_library_day"
 	},

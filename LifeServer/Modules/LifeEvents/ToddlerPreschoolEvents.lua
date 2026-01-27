@@ -1770,45 +1770,10 @@ events[#events + 1] = {
 	},
 }
 
-events[#events + 1] = {
-	id = "toddler_potty_milestone",
-	title = "Potty Progress!",
-	emoji = "🚽",
-	textVariants = {
-		"The big potty doesn't seem so scary anymore!",
-		"You've been practicing and it's starting to click!",
-		"Diaper days might be numbered!",
-	},
-	text = "The big potty doesn't seem so scary anymore!",
-	question = "Time to try the potty!",
-	minAge = 2, maxAge = 3,
-	baseChance = 0.45,
-	cooldown = 3,
-	oneTime = true,
-	category = "childhood",
-	tags = { "toddler", "milestone", "potty" },
-	blockedByFlags = { potty_trained = true },
-	
-	choices = {
-		{
-			text = "✨ Success! You did it!",
-			effects = { Happiness = 10 },
-			setFlags = { potty_trained = true, confident_learner = true },
-			feedText = "🚽 YOU DID IT! The celebration was MASSIVE! High fives all around!",
-		},
-		{
-			text = "😬 Oops, almost...",
-			effects = { Happiness = 2 },
-			feedText = "🚽 Not quite... but you're getting there! Progress not perfection!",
-		},
-		{
-			text = "😰 Too scared, maybe later",
-			effects = { Happiness = -2 },
-			setFlags = { potty_shy = true },
-			feedText = "🚽 That's okay. The potty will be there when you're ready!",
-		},
-	},
-}
+-- CRITICAL FIX #DUPE-1: REMOVED toddler_potty_milestone - DUPLICATE of potty_training in Childhood.lua
+-- This caused the SAME potty event to appear multiple times at the same age
+-- Players would see "Potty Progress!" AND "Big Kid Achievement" - both potty training!
+-- Primary potty training event is "potty_training" in Childhood.lua with better text variants
 
 events[#events + 1] = {
 	id = "toddler_sibling_reaction",
@@ -2382,52 +2347,9 @@ events[#events + 1] = {
 	},
 }
 
-events[#events + 1] = {
-	id = "toddler_invisible_companion",
-	title = "Special Friend!",
-	emoji = "👻",
-	textVariants = {
-		"You have a new friend... that no one else can see!",
-		"An imaginary companion has appeared!",
-		"You've been talking to someone invisible!",
-	},
-	text = "You have a new friend... that no one else can see!",
-	question = "Who is your imaginary friend?",
-	minAge = 2, maxAge = 5,
-	baseChance = 0.35,
-	cooldown = 8,
-	oneTime = true,
-	category = "childhood",
-	tags = { "toddler", "imagination", "friends" },
-	blockedByFlags = { had_imaginary_friend = true },
-	
-	choices = {
-		{
-			text = "🐻 An animal friend",
-			effects = { Happiness = 6, Smarts = 2 },
-			setFlags = { had_imaginary_friend = true, vivid_imagination = true, animal_lover = true },
-			feedText = "👻 Mr. Bear goes everywhere with you! Only you can see him!",
-		},
-		{
-			text = "👸 A princess/prince",
-			effects = { Happiness = 7 },
-			setFlags = { had_imaginary_friend = true, vivid_imagination = true, royalty_dreams = true },
-			feedText = "👻 Your royal friend helps you rule your kingdom (bedroom)!",
-		},
-		{
-			text = "🦸 A superhero",
-			effects = { Happiness = 8 },
-			setFlags = { had_imaginary_friend = true, vivid_imagination = true, hero_complex = true },
-			feedText = "👻 Captain Invisible helps you fight bad guys! Pow pow!",
-		},
-		{
-			text = "👽 Something... unusual",
-			effects = { Happiness = 5, Smarts = 3 },
-			setFlags = { had_imaginary_friend = true, vivid_imagination = true, unique_kid = true },
-			feedText = "👻 Bloop the blob is your best friend. No one else understands!",
-		},
-	},
-}
+-- CRITICAL FIX #DUPE-2: REMOVED toddler_invisible_companion - DUPLICATE of toddler_imaginary_friend above
+-- This caused players to get TWO "imaginary friend" events at the same ages!
+-- Primary imaginary friend event is "toddler_imaginary_friend" defined earlier in this file
 
 events[#events + 1] = {
 	id = "toddler_counting_milestone",
@@ -2663,90 +2585,15 @@ events[#events + 1] = {
 	},
 }
 
-events[#events + 1] = {
-	id = "toddler_learning_abc",
-	title = "ABC Time!",
-	emoji = "🔤",
-	textVariants = {
-		"A, B, C, D, E, F, G... you're learning the alphabet!",
-		"Time to sing the ABC song!",
-		"Letters are everywhere! Signs, books, everything!",
-		"Your parents are teaching you letters today!",
-	},
-	text = "A, B, C, D, E, F, G... you're learning the alphabet!",
-	question = "How's the learning going?",
-	minAge = 2, maxAge = 5,
-	baseChance = 0.45,
-	cooldown = 5,
-	oneTime = true,
-	category = "childhood",
-	tags = { "toddler", "learning", "letters" },
-	careerTags = { "education", "creative" },
-	blockedByFlags = { learned_alphabet = true },
-	
-	choices = {
-		{
-			text = "🎵 Sing the whole song!",
-			effects = { Happiness = 5, Smarts = 4 },
-			setFlags = { learned_alphabet = true, quick_learner = true, musical_memory = true, smart_kid = true, early_reader = true },
-			hintCareer = "education",
-			feedText = "🔤 A B C D E F G... all the way to Z! You nailed it!",
-		},
-		{
-			text = "🤔 Get stuck at L-M-N-O-P",
-			effects = { Happiness = 3, Smarts = 2 },
-			setFlags = { learned_alphabet = true },
-			feedText = "🔤 'Elemeno P!' It's all one letter, right? Close enough!",
-		},
-		{
-			text = "😴 Fall asleep during lesson",
-			effects = { Happiness = 2 },
-			setFlags = { learned_alphabet = true, sleepy_learner = true },
-			feedText = "🔤 Zzz... you'll learn it tomorrow. Or the next day...",
-		},
-	},
-}
+-- CRITICAL FIX #DUPE-10: REMOVED toddler_learning_abc - DUPLICATE of learning_abcs (line ~1098)
+-- Both events were "Learning the alphabet!" at the same ages!
+-- Players would see "ABC Time!" AND "Learning Letters" - same milestone twice!
+-- Primary alphabet event is "learning_abcs" defined earlier in this file
 
-events[#events + 1] = {
-	id = "toddler_first_haircut",
-	title = "First Haircut!",
-	emoji = "✂️",
-	textVariants = {
-		"Time for your first haircut! The barber chair is HUGE!",
-		"Snip snip! Your parents brought you for your first haircut!",
-		"The scissors look scary... but your hair IS pretty long...",
-		"You're getting a real grown-up haircut today!",
-	},
-	text = "Time for your first haircut! The barber chair is HUGE!",
-	question = "How do you handle it?",
-	minAge = 1, maxAge = 4,
-	baseChance = 0.55,
-	oneTime = true,
-	category = "childhood",
-	tags = { "toddler", "milestone", "haircut" },
-	blockedByFlags = { first_haircut_done = true },
-	
-	choices = {
-		{
-			text = "😭 Cry the whole time",
-			effects = { Happiness = -3, Looks = 3 },
-			setFlags = { first_haircut_done = true, hates_haircuts = true },
-			feedText = "✂️ TRAUMATIC! But at least you look cute now...",
-		},
-		{
-			text = "😊 Sit still like a champ",
-			effects = { Happiness = 4, Looks = 4 },
-			setFlags = { first_haircut_done = true, patient_kid = true, brave_kid = true },
-			feedText = "✂️ You were so good! Got a lollipop as reward!",
-		},
-		{
-			text = "🏃 Try to run away",
-			effects = { Happiness = 2, Looks = 2 },
-			setFlags = { first_haircut_done = true, wild_spirit = true },
-			feedText = "✂️ Chaos! But they caught you. Uneven haircut... character!",
-		},
-	},
-}
+-- CRITICAL FIX #DUPE-9: REMOVED toddler_first_haircut - DUPLICATE of first_haircut in Childhood.lua
+-- Both events were "First Haircut!" at overlapping ages with the same milestone!
+-- Players would see "First Haircut!" twice - once from each file!
+-- Primary haircut event is "first_haircut" in Childhood.lua with more text variants
 
 events[#events + 1] = {
 	id = "toddler_lost_in_store",
@@ -2935,57 +2782,10 @@ events[#events + 1] = {
 	},
 }
 
-events[#events + 1] = {
-	id = "toddler_drawing_masterpiece",
-	title = "Art Time!",
-	emoji = "🎨",
-	textVariants = {
-		"Crayons are out! Time to create your masterpiece!",
-		"You found markers! The world is your canvas!",
-		"Finger paints! This is going to be MESSY!",
-		"Time to draw! What will you create?",
-	},
-	text = "Crayons are out! Time to create your masterpiece!",
-	question = "What do you draw?",
-	minAge = 2, maxAge = 5,
-	baseChance = 0.5,
-	cooldown = 3,
-	category = "childhood",
-	careerTags = { "creative", "entertainment" },
-	tags = { "toddler", "creative", "art" },
-	
-	choices = {
-		{
-			text = "👨‍👩‍👦 Draw your family",
-			effects = { Happiness = 5 },
-			setFlags = { family_artist = true, loves_family = true, artistic = true, creative = true },
-			hintCareer = "creative",
-			feedText = "🎨 A masterpiece! It's going on the fridge!",
-			relationshipEffect = { type = "family", change = 5 },
-		},
-		{
-			text = "🌈 Scribble rainbows",
-			effects = { Happiness = 6 },
-			setFlags = { colorful_artist = true, happy_kid = true, artistic = true, creative = true },
-			hintCareer = "creative",
-			feedText = "🎨 SO MANY COLORS! It's beautiful chaos!",
-		},
-		{
-			text = "🦖 Draw dinosaurs/monsters",
-			effects = { Happiness = 5, Smarts = 2 },
-			setFlags = { creative_imagination = true, loves_dinosaurs = true, artistic = true, science_interest = true },
-			hintCareer = "science",
-			feedText = "🎨 RAWR! Your T-Rex is terrifying! (In a cute way)",
-		},
-		{
-			text = "🏠 Draw everything around you",
-			effects = { Happiness = 4, Smarts = 3 },
-			setFlags = { observant_artist = true, detail_oriented = true, artistic = true, observant = true },
-			hintCareer = "creative",
-			feedText = "🎨 You drew the house, the dog, everything! Future artist!",
-		},
-	},
-}
+-- CRITICAL FIX #DUPE-5: REMOVED toddler_drawing_masterpiece - DUPLICATE of toddler_art_creation (line ~1953)
+-- Both events were "Art Time!" with drawing activities at ages 2-5
+-- Players would see "Art Time!" AND "Masterpiece Time!" - same activity twice!
+-- Primary art event is "toddler_art_creation" defined earlier in this file
 
 events[#events + 1] = {
 	id = "toddler_bath_time_fun",
@@ -3034,51 +2834,10 @@ events[#events + 1] = {
 	},
 }
 
-events[#events + 1] = {
-	id = "toddler_sibling_moment",
-	title = "Sibling Situation",
-	emoji = "👶",
-	textVariants = {
-		"Your parents bring home a NEW BABY! What?!",
-		"You have to share your room with your sibling now!",
-		"Your sibling took YOUR toy! This means war!",
-		"Mom and dad are paying more attention to the baby!",
-	},
-	text = "Your parents bring home a NEW BABY! What?!",
-	question = "How do you feel about this?",
-	minAge = 2, maxAge = 6,
-	baseChance = 0.4,
-	cooldown = 5,
-	category = "family",
-	tags = { "toddler", "sibling", "family" },
-	
-	choices = {
-		{
-			text = "😊 Excited! A friend!",
-			effects = { Happiness = 6 },
-			setFlags = { loves_siblings = true, welcoming_sibling = true },
-			feedText = "👶 You're the BEST big brother/sister! So excited!",
-		},
-		{
-			text = "😤 Jealous! No fair!",
-			effects = { Happiness = -4 },
-			setFlags = { sibling_jealousy = true },
-			feedText = "👶 Why do THEY get all the attention?! You were here first!",
-		},
-		{
-			text = "🤔 Confused... what IS that?",
-			effects = { Happiness = 2, Smarts = 2 },
-			setFlags = { curious_about_baby = true },
-			feedText = "👶 Why does it cry so much? Can it play yet?",
-		},
-		{
-			text = "🛡️ Must protect the baby!",
-			effects = { Happiness = 5 },
-			setFlags = { protective_sibling = true, caring_personality = true },
-			feedText = "👶 You're on guard duty! No one hurts YOUR baby!",
-		},
-	},
-}
+-- CRITICAL FIX #DUPE-6: REMOVED toddler_sibling_moment - DUPLICATE of toddler_sibling_reaction (line ~1814)
+-- Both events were "New baby arrives!" with same emotional choices
+-- Players would see "Sibling Situation" AND "New Baby in the House!" - same milestone twice!
+-- Primary sibling event is "toddler_sibling_reaction" defined earlier in this file
 
 events[#events + 1] = {
 	id = "toddler_learning_shapes",
@@ -3127,51 +2886,10 @@ events[#events + 1] = {
 	},
 }
 
-events[#events + 1] = {
-	id = "toddler_playground_slide",
-	title = "The Big Slide!",
-	emoji = "🛝",
-	textVariants = {
-		"The BIG slide at the playground! It's so tall!",
-		"All the big kids use that slide. Can you do it?",
-		"That slide looks scary... but also fun?",
-		"You've conquered the baby slide. Time for the BIG one!",
-	},
-	text = "The BIG slide at the playground! It's so tall!",
-	question = "Do you try the big slide?",
-	minAge = 3, maxAge = 6,
-	baseChance = 0.5,
-	cooldown = 4,
-	category = "childhood",
-	tags = { "toddler", "playground", "challenge" },
-	
-	choices = {
-		{
-			text = "🚀 WHEEE! Down I go!",
-			effects = { Happiness = 8, Health = 2 },
-			setFlags = { brave_kid = true, conquered_big_slide = true, thrill_seeker = true },
-			feedText = "🛝 AMAZING! You did it! Best feeling ever!",
-		},
-		{
-			text = "😰 Climb up, chicken out",
-			effects = { Happiness = -2 },
-			setFlags = { has_fears = true },
-			feedText = "🛝 You walked back down the stairs. Maybe next time!",
-		},
-		{
-			text = "👨 Only with parent help",
-			effects = { Happiness = 5 },
-			setFlags = { cautious_kid = true },
-			feedText = "🛝 With mom/dad at the bottom, you did it! Safe AND fun!",
-		},
-		{
-			text = "🔁 Practice on small slide first",
-			effects = { Happiness = 4, Smarts = 2 },
-			setFlags = { methodical_learner = true, practices_first = true },
-			feedText = "🛝 Smart! Build up to it. You'll conquer it soon!",
-		},
-	},
-}
+-- CRITICAL FIX #DUPE-12: REMOVED toddler_playground_slide - DUPLICATE of toddler_playground_adventure
+-- Both events were "Big slide challenge!" at similar ages!
+-- Players would see "The Big Slide!" AND "Playground Challenge!" - same slide event twice!
+-- Primary playground slide event is "toddler_playground_adventure" defined earlier in this file
 
 events[#events + 1] = {
 	id = "toddler_broken_toy",
@@ -3305,51 +3023,10 @@ events[#events + 1] = {
 	},
 }
 
-events[#events + 1] = {
-	id = "toddler_sharing_lesson",
-	title = "Sharing is Caring?",
-	emoji = "🤝",
-	textVariants = {
-		"Another kid wants to play with YOUR toy!",
-		"Time to share your snack with your friend!",
-		"Your sibling wants your stuff! Again!",
-		"Sharing is what nice kids do... but it's HARD!",
-	},
-	text = "Another kid wants to play with YOUR toy!",
-	question = "Do you share?",
-	minAge = 2, maxAge = 5,
-	baseChance = 0.5,
-	cooldown = 3,
-	category = "childhood",
-	tags = { "toddler", "social", "sharing" },
-	
-	choices = {
-		{
-			text = "😊 Sure! Here you go!",
-			effects = { Happiness = 4, Smarts = 2 },
-			setFlags = { good_sharer = true, generous_personality = true },
-			feedText = "🤝 You shared! And guess what? They shared back!",
-		},
-		{
-			text = "😤 NO! MINE!",
-			effects = { Happiness = 2 },
-			setFlags = { doesn_share = true, possessive = true },
-			feedText = "🤝 You clutched it tight. Sharing is HARD!",
-		},
-		{
-			text = "⏰ They can have a turn later",
-			effects = { Happiness = 3, Smarts = 2 },
-			setFlags = { fair_sharer = true, diplomatic_kid = true },
-			feedText = "🤝 Taking turns! Fair solution for everyone!",
-		},
-		{
-			text = "🔄 Trade for their toy",
-			effects = { Happiness = 5, Smarts = 3 },
-			setFlags = { good_negotiator = true, business_minded = true },
-			feedText = "🤝 A deal was made! Both kids happy!",
-		},
-	},
-}
+-- CRITICAL FIX #DUPE-4: REMOVED toddler_sharing_lesson - DUPLICATE of sharing_is_hard (line ~642)
+-- Both events had IDENTICAL text: "Another kid wants to play with YOUR toy!"
+-- Players would see "Sharing is Caring?" AND "Sharing Struggle" - same milestone twice!
+-- Primary sharing event is "sharing_is_hard" defined earlier in this file
 
 events[#events + 1] = {
 	id = "toddler_messy_eating",
@@ -3577,91 +3254,14 @@ events[#events + 1] = {
 	},
 }
 
-events[#events + 1] = {
-	id = "toddler_potty_training",
-	title = "Potty Training Time!",
-	emoji = "🚽",
-	textVariants = {
-		"Time to learn to use the potty like a big kid!",
-		"No more diapers? This is a big step!",
-		"The potty is scary but exciting!",
-		"Everyone's celebrating your potty progress!",
-	},
-	text = "Time to learn to use the potty like a big kid!",
-	question = "How's potty training going?",
-	minAge = 2, maxAge = 4,
-	baseChance = 0.5,
-	oneTime = true,
-	category = "childhood",
-	tags = { "toddler", "milestone", "development" },
-	blockedByFlags = { potty_trained = true },
-	
-	choices = {
-		{
-			text = "🏆 I got this! Champion!",
-			effects = { Happiness = 6, Smarts = 2 },
-			setFlags = { potty_trained = true, quick_learner = true },
-			feedText = "🚽 You're a potty PRODIGY! No more diapers!",
-		},
-		{
-			text = "😅 Some accidents happen",
-			effects = { Happiness = 3 },
-			setFlags = { potty_trained = true },
-			feedText = "🚽 Learning process! Getting better every day!",
-		},
-		{
-			text = "😰 It's scary! I don't wanna!",
-			effects = { Happiness = -2 },
-			setFlags = { potty_trained = true, potty_fears = true },
-			feedText = "🚽 Eventually got there! Just needed time!",
-		},
-	},
-}
+-- CRITICAL FIX #DUPE-3: REMOVED toddler_potty_training - DUPLICATE of potty_training in Childhood.lua
+-- This was ANOTHER potty training event at the SAME ages (2-4)!
+-- Players would see "Potty Training Time!" AND "Big Kid Achievement" - SAME milestone twice!
+-- Primary potty training event is "potty_training" in Childhood.lua with 12+ text variants
 
-events[#events + 1] = {
-	id = "toddler_tantrum_public",
-	title = "Public Meltdown!",
-	emoji = "🛒",
-	textVariants = {
-		"You're melting down... in the GROCERY STORE!",
-		"Full tantrum at the restaurant! Everyone's staring!",
-		"You lost it at the mall! Maximum embarrassment!",
-		"Public place + tired toddler = DISASTER!",
-	},
-	text = "You're melting down... in the GROCERY STORE!",
-	question = "How bad does it get?",
-	minAge = 2, maxAge = 5,
-	baseChance = 0.4,
-	cooldown = 5,
-	category = "childhood",
-	tags = { "toddler", "tantrum", "public" },
-	
-	choices = {
-		{
-			text = "🌊 Full theatrical performance",
-			effects = { Happiness = -5 },
-			setFlags = { public_tantrums = true, dramatic_kid = true },
-			feedText = "🛒 Oscar-worthy tantrum! Everyone watched in horror!",
-		},
-		{
-			text = "😢 Cry but get carried out",
-			effects = { Happiness = -3 },
-			setFlags = { sometimes_tantrums = true },
-			feedText = "🛒 Emergency exit! Parents are mortified!",
-		},
-		{
-			text = "🍬 Bribed with snacks",
-			effects = { Happiness = 4 },
-			setFlags = { snack_motivated = true },
-			feedText = "🛒 A snack fixed everything! Crisis averted!",
-		},
-		{
-			text = "😤 Pouty but manageable",
-			effects = { Happiness = -1 },
-			setFlags = { controlled_emotions = true },
-			feedText = "🛒 Mad but held it together. Growing up!",
-		},
-	},
-}
+-- CRITICAL FIX #DUPE-11: REMOVED toddler_tantrum_public - DUPLICATE of temper_tantrum_public in Childhood.lua
+-- Both events were "Public meltdown!" at the same ages (2-5)!
+-- Players would see "Public Meltdown!" AND "Meltdown" - same tantrum event twice!
+-- Primary public tantrum event is "temper_tantrum_public" in Childhood.lua
 
 return events
