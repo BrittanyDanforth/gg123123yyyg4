@@ -283,12 +283,9 @@ local Education = {
 	{ id = "community_college", name = "Community College", emoji = "🎓", effect = "+8 Smarts +5 Happiness", minAge = 18, cost = 2000, requiresFlag = "has_ged_or_diploma", blockedByFlags = { "has_degree", "has_associates" }, hasMinigame = true, minigameType = "debate" },
 	-- CRITICAL FIX #BUG-9: Block re-enrollment in university if already have degree
 	{ id = "university", name = "Apply to University", emoji = "🏛️", effect = "+10 Smarts +6 Happiness", minAge = 18, cost = 5000, requiresFlag = "has_ged_or_diploma", blockedByFlags = { "has_degree", "has_bachelors" }, hasMinigame = true, minigameType = "debate" },
-	-- CRITICAL FIX #BUG-1: Trade school and coding bootcamp now require high school diploma/GED
-	-- Bug: Players could attend post-secondary education without completing high school
-	-- CRITICAL FIX #BUG-10: Block re-enrollment if already completed
-	{ id = "trade_school", name = "Trade School", emoji = "🔧", effect = "+6 Smarts +5 Happiness", minAge = 18, cost = 3000, requiresFlag = "has_ged_or_diploma", blockedByFlags = { "trade_certification", "trade_school_graduate" }, hasMinigame = true, minigameType = "mash" },
-	-- CRITICAL FIX #BUG-11: Block re-enrollment if already completed
-	{ id = "coding_bootcamp", name = "Coding Bootcamp", emoji = "💻", effect = "+12 Smarts +4 Happiness", minAge = 18, cost = 8000, requiresFlag = "has_ged_or_diploma", blockedByFlags = { "coding_bootcamp_graduate", "software_developer" }, hasMinigame = true, minigameType = "hacking" },
+	-- Trade school and coding bootcamp - NO diploma required (alternative paths!)
+	{ id = "trade_school", name = "Trade School", emoji = "🔧", effect = "+6 Smarts +5 Happiness", minAge = 18, cost = 3000, hasMinigame = true, minigameType = "mash" },
+	{ id = "coding_bootcamp", name = "Coding Bootcamp", emoji = "💻", effect = "+12 Smarts +4 Happiness", minAge = 18, cost = 8000, hasMinigame = true, minigameType = "hacking" },
 	-- CRITICAL FIX #BUG-5: Professional schools should be blocked if already completed
 	{ id = "medical_school", name = "Medical School", emoji = "🏥", effect = "+15 Smarts +3 Happiness", minAge = 22, cost = 50000, requiresFlag = "has_degree", blockedByFlags = { "medical_degree", "doctor" }, hasMinigame = true, minigameType = "debate" },
 	{ id = "law_school", name = "Law School", emoji = "⚖️", effect = "+14 Smarts +2 Happiness", minAge = 22, cost = 40000, requiresFlag = "has_degree", blockedByFlags = { "law_degree", "lawyer", "attorney" }, hasMinigame = true, minigameType = "debate" },
