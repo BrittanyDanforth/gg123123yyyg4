@@ -227,7 +227,8 @@ local MindBody = {
 	{ id = "yoga", name = "Yoga", emoji = "🧘‍♀️", effect = "+6 Health +4 Happiness", minAge = 10, cost = 0, hasMinigame = true, minigameType = "qte" },
 	{ id = "spa", name = "Spa Day", emoji = "💆", effect = "+4 Looks +8 Happiness +2 Health", minAge = 16, cost = 200, hasMinigame = true, minigameType = "qte" },
 	{ id = "salon", name = "Salon Visit", emoji = "💇", effect = "+5 Looks +3 Happiness", minAge = 12, cost = 80 },
-	{ id = "drivers_license", name = "Get Driver's License", emoji = "🚗", effect = "Get your license!", minAge = 16, cost = 50, hasMinigame = true, minigameType = "qte" },
+	-- CRITICAL FIX #BUG-2: Driver's license is one-time and blocked by existing license
+	{ id = "drivers_license", name = "Get Driver's License", emoji = "🚗", effect = "Get your license!", minAge = 16, cost = 50, hasMinigame = true, minigameType = "qte", oneTime = true, blockedByFlags = { "has_drivers_license" } },
 	{ id = "martial_arts", name = "Martial Arts Class", emoji = "🥋", effect = "+6 Health +3 Looks +2 Happiness", minAge = 8, cost = 100, hasMinigame = true, minigameType = "combat" },
 	
 	-- ═══════════════════════════════════════════════════════════════════════════
@@ -273,16 +274,25 @@ local Education = {
 	{ id = "ask_teacher_help", name = "Ask Teacher for Help", emoji = "👩‍🏫", effect = "+5 Smarts", minAge = 5, maxAge = 22, cost = 0 },
 	{ id = "library_time", name = "Library Time", emoji = "📚", effect = "+4 Smarts +1 Happiness", minAge = 5, maxAge = 22, cost = 0 },
 	-- RE-ENROLLMENT OPTIONS
-	{ id = "get_ged", name = "Get Your GED", emoji = "📜", effect = "+10 Smarts +8 Happiness", minAge = 16, cost = 150, requiresFlag = "dropped_out_high_school", hasMinigame = true, minigameType = "mash" },
-	{ id = "return_high_school", name = "Return to High School", emoji = "🏫", effect = "+5 Smarts +3 Happiness", minAge = 14, cost = 0, requiresFlag = "dropped_out_high_school", maxAge = 21 },
+	-- CRITICAL FIX #BUG-6: GED should be blocked if already completed
+	{ id = "get_ged", name = "Get Your GED", emoji = "📜", effect = "+10 Smarts +8 Happiness", minAge = 16, cost = 150, requiresFlag = "dropped_out_high_school", blockedByFlags = { "has_ged", "has_ged_or_diploma" }, hasMinigame = true, minigameType = "mash" },
+	-- CRITICAL FIX #BUG-7: Return to high school should be blocked if already have diploma/GED
+	{ id = "return_high_school", name = "Return to High School", emoji = "🏫", effect = "+5 Smarts +3 Happiness", minAge = 14, cost = 0, requiresFlag = "dropped_out_high_school", blockedByFlags = { "has_diploma", "has_ged", "has_ged_or_diploma" }, maxAge = 21 },
 	-- HIGHER EDUCATION
-	{ id = "community_college", name = "Community College", emoji = "🎓", effect = "+8 Smarts +5 Happiness", minAge = 18, cost = 2000, requiresFlag = "has_ged_or_diploma", hasMinigame = true, minigameType = "debate" },
-	{ id = "university", name = "Apply to University", emoji = "🏛️", effect = "+10 Smarts +6 Happiness", minAge = 18, cost = 5000, requiresFlag = "has_ged_or_diploma", hasMinigame = true, minigameType = "debate" },
-	{ id = "trade_school", name = "Trade School", emoji = "🔧", effect = "+6 Smarts +5 Happiness", minAge = 18, cost = 3000, hasMinigame = true, minigameType = "mash" },
-	{ id = "coding_bootcamp", name = "Coding Bootcamp", emoji = "💻", effect = "+12 Smarts +4 Happiness", minAge = 18, cost = 8000, hasMinigame = true, minigameType = "hacking" },
-	{ id = "medical_school", name = "Medical School", emoji = "🏥", effect = "+15 Smarts +3 Happiness", minAge = 22, cost = 50000, requiresFlag = "has_degree", hasMinigame = true, minigameType = "debate" },
-	{ id = "law_school", name = "Law School", emoji = "⚖️", effect = "+14 Smarts +2 Happiness", minAge = 22, cost = 40000, requiresFlag = "has_degree", hasMinigame = true, minigameType = "debate" },
-	{ id = "business_school", name = "Business School", emoji = "💼", effect = "+12 Smarts +4 Happiness", minAge = 22, cost = 35000, requiresFlag = "has_degree", hasMinigame = true, minigameType = "debate" },
+	-- CRITICAL FIX #BUG-8: Block re-enrollment in college if already have a degree
+	{ id = "community_college", name = "Community College", emoji = "🎓", effect = "+8 Smarts +5 Happiness", minAge = 18, cost = 2000, requiresFlag = "has_ged_or_diploma", blockedByFlags = { "has_degree", "has_associates" }, hasMinigame = true, minigameType = "debate" },
+	-- CRITICAL FIX #BUG-9: Block re-enrollment in university if already have degree
+	{ id = "university", name = "Apply to University", emoji = "🏛️", effect = "+10 Smarts +6 Happiness", minAge = 18, cost = 5000, requiresFlag = "has_ged_or_diploma", blockedByFlags = { "has_degree", "has_bachelors" }, hasMinigame = true, minigameType = "debate" },
+	-- CRITICAL FIX #BUG-1: Trade school and coding bootcamp now require high school diploma/GED
+	-- Bug: Players could attend post-secondary education without completing high school
+	-- CRITICAL FIX #BUG-10: Block re-enrollment if already completed
+	{ id = "trade_school", name = "Trade School", emoji = "🔧", effect = "+6 Smarts +5 Happiness", minAge = 18, cost = 3000, requiresFlag = "has_ged_or_diploma", blockedByFlags = { "trade_certification", "trade_school_graduate" }, hasMinigame = true, minigameType = "mash" },
+	-- CRITICAL FIX #BUG-11: Block re-enrollment if already completed
+	{ id = "coding_bootcamp", name = "Coding Bootcamp", emoji = "💻", effect = "+12 Smarts +4 Happiness", minAge = 18, cost = 8000, requiresFlag = "has_ged_or_diploma", blockedByFlags = { "coding_bootcamp_graduate", "software_developer" }, hasMinigame = true, minigameType = "hacking" },
+	-- CRITICAL FIX #BUG-5: Professional schools should be blocked if already completed
+	{ id = "medical_school", name = "Medical School", emoji = "🏥", effect = "+15 Smarts +3 Happiness", minAge = 22, cost = 50000, requiresFlag = "has_degree", blockedByFlags = { "medical_degree", "doctor" }, hasMinigame = true, minigameType = "debate" },
+	{ id = "law_school", name = "Law School", emoji = "⚖️", effect = "+14 Smarts +2 Happiness", minAge = 22, cost = 40000, requiresFlag = "has_degree", blockedByFlags = { "law_degree", "lawyer", "attorney" }, hasMinigame = true, minigameType = "debate" },
+	{ id = "business_school", name = "Business School", emoji = "💼", effect = "+12 Smarts +4 Happiness", minAge = 22, cost = 35000, requiresFlag = "has_degree", blockedByFlags = { "mba", "business_degree" }, hasMinigame = true, minigameType = "debate" },
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: STUDENT LOAN PAYMENT OPTIONS
 	-- User request: "I still don't know how to pay my student debt"
@@ -308,15 +318,19 @@ local Social = {
 	{ id = "go_on_date", name = "Go on a Date", emoji = "💑", effect = "+8 Happiness +Relationship", minAge = 16, cost = 50, requiresPartner = true },
 	{ id = "romantic_dinner", name = "Romantic Dinner", emoji = "🍷", effect = "+10 Happiness +Relationship", minAge = 18, cost = 150, requiresPartner = true },
 	{ id = "spend_time_partner", name = "Spend Time Together", emoji = "💞", effect = "+6 Happiness +Relationship", minAge = 16, cost = 0, requiresPartner = true },
-	{ id = "flirt", name = "Flirt", emoji = "😉", effect = "+4 Happiness", minAge = 16, cost = 0, requiresSingle = true },
-	{ id = "propose", name = "Propose", emoji = "💍", effect = "+15 Happiness 💍", minAge = 18, cost = 500, requiresPartner = true },
-	{ id = "plan_wedding", name = "Plan Wedding", emoji = "💒", effect = "+20 Happiness 💒", minAge = 18, cost = 5000, requiresEngaged = true },
+	-- CRITICAL FIX #BUG-3: Flirt now works both single (to find love) OR with partner (to strengthen bond)
+	{ id = "flirt", name = "Flirt", emoji = "😉", effect = "+4 Happiness", minAge = 16, cost = 0 },
+	-- CRITICAL FIX #BUG-14: Propose should be blocked if already engaged/married
+	{ id = "propose", name = "Propose", emoji = "💍", effect = "+15 Happiness 💍", minAge = 18, cost = 500, requiresPartner = true, blockedByFlags = { "engaged", "married" } },
+	-- CRITICAL FIX #BUG-15: Plan wedding blocked if already married or no longer engaged
+	{ id = "plan_wedding", name = "Plan Wedding", emoji = "💒", effect = "+20 Happiness 💒", minAge = 18, cost = 5000, requiresEngaged = true, blockedByFlags = { "married" } },
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- FRIEND ACTIVITIES
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "make_friends", name = "Make New Friends", emoji = "👋", effect = "+5 Happiness", minAge = 5, cost = 0 },
 	{ id = "hang_with_friends", name = "Hang with Friends", emoji = "🤝", effect = "+6 Happiness", minAge = 5, cost = 0, hasMinigame = true, minigameType = "qte" },
-	{ id = "friend_trip", name = "Friends Trip", emoji = "🚗", effect = "+12 Happiness +3 Health", minAge = 16, cost = 500 },
+	-- CRITICAL FIX #BUG-4: Friend trip needs driver's license since you're driving
+	{ id = "friend_trip", name = "Friends Trip", emoji = "🚗", effect = "+12 Happiness +3 Health", minAge = 16, cost = 500, requiresFlag = "has_drivers_license" },
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- PARTY & SOCIAL ACTIVITIES
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -324,8 +338,10 @@ local Social = {
 	{ id = "nightclub", name = "Nightclub", emoji = "🕺", effect = "+6 Happiness -2 Health", minAge = 21, cost = 50, hasMinigame = true, minigameType = "mash" },
 	{ id = "host_party", name = "Host a Party", emoji = "🎊", effect = "+8 Happiness", minAge = 16, cost = 300, hasMinigame = true, minigameType = "qte" },
 	{ id = "karaoke", name = "Karaoke Night", emoji = "🎤", effect = "+6 Happiness +1 Looks", minAge = 10, cost = 20, hasMinigame = true, minigameType = "mash" },
-	{ id = "pick_fight", name = "Pick a Fight", emoji = "👊", effect = "??", minAge = 14, cost = 0, isCombat = true, hasMinigame = true, minigameType = "combat" },
-	{ id = "club_fight", name = "Club Fight", emoji = "🎉", effect = "??", minAge = 21, cost = 0, isCombat = true, hasMinigame = true, minigameType = "combat" },
+	-- CRITICAL FIX #BUG-12: Combat activities need proper effects shown and blocking when injured
+	{ id = "pick_fight", name = "Pick a Fight", emoji = "👊", effect = "-Health (risky!)", minAge = 14, cost = 0, isCombat = true, hasMinigame = true, minigameType = "combat", blockedByFlags = { "injured", "hospitalized", "recovering" } },
+	-- CRITICAL FIX #BUG-13: Club fight blocked when injured or banned from club
+	{ id = "club_fight", name = "Club Fight", emoji = "🎉", effect = "-Health (risky!)", minAge = 21, cost = 0, isCombat = true, hasMinigame = true, minigameType = "combat", blockedByFlags = { "injured", "hospitalized", "banned_from_clubs" } },
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
