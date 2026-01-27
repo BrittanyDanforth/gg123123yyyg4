@@ -107,147 +107,18 @@ ChildhoodExpanded.events = {
 			},
 		},
 	},
-	{
-		id = "toddler_picky_eater_v2",
-		title = "Picky Eater Phase",
-		emoji = "🥦",
-		textVariants = {
-			"You've decided you hate certain foods. Dinnertime is a battle.",
-			"Vegetables? GROSS. Anything green goes on the floor.",
-			"You'll only eat if it's shaped like a dinosaur. Everything else is rejected.",
-			"Your parents hide vegetables in everything. You ALWAYS find them.",
-			"Mealtime has become a hostage negotiation. You're winning.",
-			"'Just try one bite!' they beg. The answer is NO.",
-			"If it's not mac and cheese or chicken nuggets, you're not eating.",
-			"You've memorized 47 ways to say 'I don't like this.'",
-		},
-		text = "You've decided you hate certain foods. Dinnertime is a battle.",
-		question = "What's your eating situation?",
-		minAge = 2, maxAge = 5,
-		baseChance = 0.6,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
-		stage = STAGE,
-		ageBand = "baby_toddler",
-		category = "behavior",
-		tags = { "food", "behavior", "health" },
-		
-		choices = {
-			{
-				text = "Refuse vegetables entirely",
-				effects = { Health = -3, Happiness = 2 },
-				setFlags = { picky_eater = true },
-				feedText = "Green things are EVIL. You won't touch them.",
-			},
-			{
-				text = "Will only eat one specific food",
-				effects = { Health = -2, Happiness = 1 },
-				setFlags = { food_obsession = true },
-				feedText = "Chicken nuggets. Every. Single. Meal.",
-			},
-			{
-				text = "Eat everything put in front of you",
-				effects = { Health = 3, Happiness = 2 },
-				setFlags = { good_eater = true },
-				feedText = "You're an adventurous eater! Parents are relieved.",
-			},
-			{
-				text = "Eventually grow out of it",
-				effects = { Health = 1 },
-				feedText = "After some battles, you expanded your palette.",
-			},
-		},
-	},
-	{
-		id = "toddler_language_explosion_v2",
-		title = "Talking Up a Storm",
-		emoji = "💬",
-		textVariants = {
-			"Your vocabulary is exploding! New words every day!",
-			"You repeat EVERYTHING adults say. Even the bad words.",
-			"'Why? Why? WHY?' is now your favorite phrase.",
-			"You narrate everything you do. Out loud. All the time.",
-			"Words are spilling out of you faster than anyone can keep up!",
-			"You learned a new word and said it 500 times today.",
-			"Your parents are amazed at how much you can say now!",
-			"Conversations with you are getting longer and more... interesting.",
-		},
-		text = "Your vocabulary is exploding! New words every day!",
-		question = "How is your language developing?",
-		minAge = 2, maxAge = 4,
-		oneTime = true,
-		stage = STAGE,
-		ageBand = "baby_toddler",
-		category = "development",
-		tags = { "language", "development", "speech" },
-		
-		choices = {
-			{
-				text = "Advanced vocabulary for your age",
-				effects = {},
-				feedText = "People say you talk like an older kid...",
-				onResolve = function(state)
-					local roll = math.random()
-					if roll < 0.40 then
-						state:ModifyStat("Smarts", 5)
-						state:ModifyStat("Happiness", 3)
-						state.Flags = state.Flags or {}
-						state.Flags.early_talker = true
-						state:AddFeed("💬 You're incredibly articulate! Using big words already!")
-					else
-						state:ModifyStat("Smarts", 3)
-						state:AddFeed("💬 You're talking a lot! Sometimes making sense, sometimes not.")
-					end
-				end,
-			},
-			{
-				text = "Taking your time with speech",
-				effects = {},
-				feedText = "Words are coming slowly...",
-				onResolve = function(state)
-					local roll = math.random()
-					if roll < 0.70 then
-						state:ModifyStat("Smarts", 2)
-						state:AddFeed("💬 Speech is developing normally. No rush!")
-					else
-						state.Flags = state.Flags or {}
-						state.Flags.speech_delay = true
-						state:AddFeed("💬 Speech therapy might help. Nothing wrong, just need a boost.")
-					end
-				end,
-			},
-		},
-	},
-	{
-		id = "toddler_fear_dark",
-		title = "Afraid of the Dark",
-		emoji = "🌙",
-		textVariants = {
-			"The dark is TERRIFYING. Monsters could be anywhere!",
-			"There's definitely something under your bed. DEFINITELY.",
-			"You need a night light, a stuffed animal, AND a parent nearby.",
-			"Bedtime has become a battle against imaginary creatures.",
-			"The closet door MUST be closed. You've seen the shadows move.",
-			"You've mapped all the 'safe' spots between your room and your parents'.",
-			"Every shadow looks like a monster waiting to pounce.",
-			"You're convinced something is breathing in the corner of your room.",
-		},
-		text = "The dark is TERRIFYING. Monsters could be anywhere!",
-		question = "How do you cope with nighttime fears?",
-		minAge = 2, maxAge = 6,
-		baseChance = 0.35,
-		cooldown = 4,
-		stage = STAGE,
-		ageBand = "baby_toddler",
-		category = "psychology",
-		tags = { "fear", "night", "development" },
-		
-		choices = {
-			{ text = "Need a nightlight forever", effects = { Happiness = 2 }, setFlags = { needs_nightlight = true }, feedText = "The nightlight stays ON. Non-negotiable." },
-			{ text = "Sleep with stuffed animal protector", effects = { Happiness = 3 }, setFlags = { comfort_object = true }, feedText = "Your stuffed animal guards you from monsters." },
-			{ text = "Eventually overcome the fear", effects = { Happiness = 4, Smarts = 2 }, setFlags = { overcame_fear = true }, feedText = "You learned there's nothing to be afraid of!" },
-			{ text = "Still scared but hide it", effects = { Happiness = -2 }, setFlags = { hides_fears = true }, feedText = "You pretend you're not scared. But you are." },
-		},
-	},
+	-- CRITICAL FIX #DUPE-13: REMOVED toddler_picky_eater_v2 - DUPLICATE of toddler_picky_eater in ToddlerPreschoolEvents.lua
+	-- The "_v2" suffix shows this was a known duplicate that should have been removed
+	-- Players would see "Picky Eater Phase" twice from different files!
+	-- Primary picky eater event is "toddler_picky_eater" in ToddlerPreschoolEvents.lua
+	-- CRITICAL FIX #DUPE-14: REMOVED toddler_language_explosion_v2 - DUPLICATE of toddler_language_explosion in ToddlerPreschoolEvents.lua
+	-- The "_v2" suffix shows this was a known duplicate that should have been removed
+	-- Players would see "Talking Up a Storm" AND "Words Words Words!" - same milestone twice!
+	-- Primary language event is "toddler_language_explosion" in ToddlerPreschoolEvents.lua
+	-- CRITICAL FIX #DUPE-20: REMOVED toddler_fear_dark - DUPLICATE of toddler_afraid_of_dark in ToddlerPreschoolEvents.lua
+	-- Both events were "Afraid of the Dark" at ages 2-6!
+	-- Players would see both "Afraid of the Dark" events at the same ages!
+	-- Primary fear of dark event is "toddler_afraid_of_dark" in ToddlerPreschoolEvents.lua
 	{
 		id = "toddler_separation_anxiety",
 		title = "Don't Leave Me!",

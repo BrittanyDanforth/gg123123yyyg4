@@ -160,40 +160,10 @@ ProgressiveLifeEvents.events = {
 	-- ════════════════════════════════════════════════════════════════════════════
 	-- TODDLER EVENTS (Ages 2-4) - Building personality
 	-- ════════════════════════════════════════════════════════════════════════════
-	{
-		-- CRITICAL FIX: Renamed from "toddler_potty_training" to avoid duplicate ID with EarlyLifeEvents
-		id = "toddler_potty_adventure",
-		title = "🚽 Potty Training Adventure",
-		emoji = "🚽",
-		text = "It's time to learn to use the potty!",
-		minAge = 2, maxAge = 3,
-		oneTime = true,
-		isMilestone = true,
-		-- CRITICAL FIX #ROYAL-BLOCK-8: Royals have royal nannies for this!
-		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true },
-		category = "childhood",
-		tags = { "toddler", "milestone", "development" },
-		choices = {
-			{
-				text = "Learn quickly",
-				effects = { Smarts = 3, Happiness = 5 },
-				setFlags = { quick_learner = true, potty_trained = true },
-				feedText = "You mastered the potty in no time! Parents relieved.",
-			},
-			{
-				text = "Take your time",
-				effects = { Happiness = 2 },
-				setFlags = { potty_trained = true },
-				feedText = "It took a while, but you got there eventually.",
-			},
-			{
-				text = "Resist change",
-				effects = { Happiness = -2, Smarts = 1 },
-				setFlags = { stubborn = true, potty_trained = true },
-				feedText = "You were stubborn about it, but finally gave in.",
-			},
-		},
-	},
+	-- CRITICAL FIX #DUPE-7: REMOVED toddler_potty_adventure - DUPLICATE of potty_training in Childhood.lua
+	-- This was YET ANOTHER potty training event (3rd!) at the same ages!
+	-- Players would see "Potty Training Adventure", "Big Kid Achievement", AND potentially more!
+	-- Primary potty training event is "potty_training" in Childhood.lua with 12+ text variants
 	{
 		id = "toddler_curiosity_incident",
 		title = "🔍 Curious Explorer",

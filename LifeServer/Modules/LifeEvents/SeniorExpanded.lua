@@ -587,10 +587,35 @@ SeniorExpanded.events = {
 		oneTime = true,
 		baseChance = 0.4,
 		requiresPartner = true,
+		-- CRITICAL FIX #BUG-5: Must be married to trigger spouse loss event!
+		-- Prevents bug where event says "spouse" died but player was only dating
+		requiresFlags = { married = true },
+		-- CRITICAL FIX: Can't already be widowed
+		blockedByFlags = { widowed = true },
 		stage = STAGE,
 		ageBand = "senior",
 		category = "loss",
 		tags = { "death", "spouse", "grief" },
+		
+		-- CRITICAL FIX #BUG-5: Add onComplete to clear relationship flags properly
+		onComplete = function(state)
+			state.Flags = state.Flags or {}
+			state.Flags.married = nil
+			state.Flags.has_partner = nil
+			state.Flags.has_spouse = nil
+			state.Flags.widowed = true
+			-- Mark spouse as deceased but keep reference for memories
+			if state.Relationships and state.Relationships.partner then
+				state.Relationships.late_spouse = state.Relationships.partner
+				state.Relationships.late_spouse.alive = false
+				state.Relationships.partner = nil
+			end
+			if state.Relationships and state.Relationships.spouse then
+				state.Relationships.late_spouse = state.Relationships.spouse
+				state.Relationships.late_spouse.alive = false
+				state.Relationships.spouse = nil
+			end
+		end,
 		
 		choices = {
 			{ text = "Devastating grief", effects = { Happiness = -20, Health = -10 }, setFlags = { widowed = true }, feedText = "The other half of you is gone. Nothing feels right." },

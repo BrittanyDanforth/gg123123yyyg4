@@ -958,8 +958,9 @@ events[#events + 1] = {
 	text = "Winter is brutal when you're homeless. The cold is dangerous and shelters are overcrowded.",
 	question = "How do you survive the season?",
 	minAge = 18, maxAge = 80,
-	baseChance = 0.7,
-	cooldown = 4,
+	-- CRITICAL FIX #BUG-6: Reduced from 0.7 to 0.45 to prevent spam
+	baseChance = 0.45,
+	cooldown = 6, -- CRITICAL FIX: Increased from 4 to prevent spam (once per 6 years)
 	requiresFlags = { homeless = true },
 	blockedByFlags = { in_prison = true },
 	
