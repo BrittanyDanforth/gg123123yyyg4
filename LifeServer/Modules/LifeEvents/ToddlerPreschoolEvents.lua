@@ -2351,46 +2351,11 @@ events[#events + 1] = {
 -- This caused players to get TWO "imaginary friend" events at the same ages!
 -- Primary imaginary friend event is "toddler_imaginary_friend" defined earlier in this file
 
-events[#events + 1] = {
-	id = "toddler_counting_milestone",
-	title = "Numbers Time!",
-	emoji = "🔢",
-	textVariants = {
-		"Time to count! One, two, three...",
-		"Numbers are becoming your friend!",
-		"You're learning to count!",
-	},
-	text = "Time to count! One, two, three...",
-	question = "How far can you count?",
-	minAge = 2, maxAge = 4,
-	baseChance = 0.45,
-	cooldown = 5,
-	oneTime = true,
-	category = "childhood",
-	tags = { "toddler", "learning", "numbers" },
-	blockedByFlags = { learned_counting = true },
-	
-	choices = {
-		{
-			text = "1️⃣ One, two, THREE!",
-			effects = { Happiness = 4, Smarts = 2 },
-			setFlags = { learned_counting = true },
-			feedText = "🔢 One, two, THREE! You're counting! Well... close enough!",
-		},
-		{
-			text = "🔟 All the way to TEN!",
-			effects = { Happiness = 6, Smarts = 5 },
-			setFlags = { learned_counting = true, quick_learner = true, number_smart = true },
-			feedText = "🔢 WOW! You counted to TEN! Math genius in the making!",
-		},
-		{
-			text = "🤷 Just say random numbers",
-			effects = { Happiness = 3 },
-			setFlags = { learned_counting = true },
-			feedText = "🔢 'One, seven, three, eleventy!' Close... ish!",
-		},
-	},
-}
+-- CRITICAL FIX #DUPE-21: REMOVED toddler_counting_milestone - DUPLICATE of counting_fingers (line ~1157)
+-- Both events were "Learning to count" at ages 2-4!
+-- Also duplicates "learned_numbers" in Childhood.lua
+-- Players would see "Numbers Time!" AND "Learning Numbers" - same counting event multiple times!
+-- Primary counting event is "counting_fingers" defined earlier in this file
 
 events[#events + 1] = {
 	id = "toddler_color_learning",

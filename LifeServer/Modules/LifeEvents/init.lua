@@ -2368,7 +2368,7 @@ local AgeMilestoneEvents = {
 		"toddler_favorite_toy", "toddler_separation_anxiety", "toddler_first_haircut",
 		"toddler_sibling_reaction", "toddler_night_terror", "toddler_art_creation",
 		"toddler_playground_adventure", "toddler_pet_encounter", "toddler_helping_chores", "toddler_water_play",
-		"toddler_independence", "toddler_counting_milestone", "toddler_color_learning",
+		"toddler_independence", "toddler_color_learning", -- CRITICAL FIX: Removed toddler_counting_milestone (duplicate of counting_fingers)
 		"toddler_bedtime_routine", "toddler_afraid_of_dark", "toddler_learning_abc", "toddler_lost_in_store",
 		"toddler_making_friends", "toddler_bath_time_fun",
 		-- NEW: Added more variety (removed duplicate potty_milestone, invisible_companion=imaginary_friend, temper_tantrum=tantrum, drawing_masterpiece=art_creation)

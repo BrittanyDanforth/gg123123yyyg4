@@ -115,37 +115,10 @@ ChildhoodExpanded.events = {
 	-- The "_v2" suffix shows this was a known duplicate that should have been removed
 	-- Players would see "Talking Up a Storm" AND "Words Words Words!" - same milestone twice!
 	-- Primary language event is "toddler_language_explosion" in ToddlerPreschoolEvents.lua
-	{
-		id = "toddler_fear_dark",
-		title = "Afraid of the Dark",
-		emoji = "🌙",
-		textVariants = {
-			"The dark is TERRIFYING. Monsters could be anywhere!",
-			"There's definitely something under your bed. DEFINITELY.",
-			"You need a night light, a stuffed animal, AND a parent nearby.",
-			"Bedtime has become a battle against imaginary creatures.",
-			"The closet door MUST be closed. You've seen the shadows move.",
-			"You've mapped all the 'safe' spots between your room and your parents'.",
-			"Every shadow looks like a monster waiting to pounce.",
-			"You're convinced something is breathing in the corner of your room.",
-		},
-		text = "The dark is TERRIFYING. Monsters could be anywhere!",
-		question = "How do you cope with nighttime fears?",
-		minAge = 2, maxAge = 6,
-		baseChance = 0.35,
-		cooldown = 4,
-		stage = STAGE,
-		ageBand = "baby_toddler",
-		category = "psychology",
-		tags = { "fear", "night", "development" },
-		
-		choices = {
-			{ text = "Need a nightlight forever", effects = { Happiness = 2 }, setFlags = { needs_nightlight = true }, feedText = "The nightlight stays ON. Non-negotiable." },
-			{ text = "Sleep with stuffed animal protector", effects = { Happiness = 3 }, setFlags = { comfort_object = true }, feedText = "Your stuffed animal guards you from monsters." },
-			{ text = "Eventually overcome the fear", effects = { Happiness = 4, Smarts = 2 }, setFlags = { overcame_fear = true }, feedText = "You learned there's nothing to be afraid of!" },
-			{ text = "Still scared but hide it", effects = { Happiness = -2 }, setFlags = { hides_fears = true }, feedText = "You pretend you're not scared. But you are." },
-		},
-	},
+	-- CRITICAL FIX #DUPE-20: REMOVED toddler_fear_dark - DUPLICATE of toddler_afraid_of_dark in ToddlerPreschoolEvents.lua
+	-- Both events were "Afraid of the Dark" at ages 2-6!
+	-- Players would see both "Afraid of the Dark" events at the same ages!
+	-- Primary fear of dark event is "toddler_afraid_of_dark" in ToddlerPreschoolEvents.lua
 	{
 		id = "toddler_separation_anxiety",
 		title = "Don't Leave Me!",
