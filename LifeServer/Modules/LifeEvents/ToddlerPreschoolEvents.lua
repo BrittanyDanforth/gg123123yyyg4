@@ -2695,51 +2695,10 @@ events[#events + 1] = {
 -- Players would see "Meeting a Pet!" AND "Furry Friend!" - same pet encounter twice!
 -- Primary pet encounter event is "toddler_pet_encounter" defined earlier in this file
 
-events[#events + 1] = {
-	id = "toddler_temper_tantrum",
-	title = "MELTDOWN!",
-	emoji = "😤",
-	textVariants = {
-		"You can't have ice cream for breakfast?! UNACCEPTABLE!",
-		"TV time is OVER?! This is the WORST day EVER!",
-		"Your sibling touched YOUR toy! RAGE MODE ACTIVATED!",
-		"Bedtime already?! But you're NOT TIRED!",
-	},
-	text = "You can't have ice cream for breakfast?! UNACCEPTABLE!",
-	question = "How bad does the tantrum get?",
-	minAge = 2, maxAge = 5,
-	baseChance = 0.45,
-	cooldown = 4,
-	category = "childhood",
-	tags = { "toddler", "behavior", "tantrum" },
-	
-	choices = {
-		{
-			text = "😤 Full nuclear meltdown",
-			effects = { Happiness = -5, Health = -2 },
-			setFlags = { throws_big_tantrums = true, emotional_kid = true },
-			feedText = "😤 EPIC tantrum! Screaming, crying, the works! Then... nap time.",
-		},
-		{
-			text = "😢 Cry but calm down",
-			effects = { Happiness = -3 },
-			setFlags = { normal_tantrums = true },
-			feedText = "😤 You cried it out. Feeling better now.",
-		},
-		{
-			text = "🤝 Try to negotiate",
-			effects = { Smarts = 3, Happiness = -1 },
-			setFlags = { tries_to_negotiate = true, smart_kid = true },
-			feedText = "😤 'What about just ONE scoop?' Good try, little lawyer!",
-		},
-		{
-			text = "😔 Accept it sadly",
-			effects = { Happiness = -2, Smarts = 2 },
-			setFlags = { mature_for_age = true, emotionally_regulated = true },
-			feedText = "😤 You pouted but accepted it. Growing up already!",
-		},
-	},
-}
+-- CRITICAL FIX #DUPE-19: REMOVED toddler_temper_tantrum - DUPLICATE of toddler_tantrum (line ~1722)
+-- Both events were "Tantrum/Meltdown!" at ages 2-5!
+-- Players would see "MELTDOWN!" AND "Big Feelings!" - same tantrum event twice!
+-- Primary tantrum event is "toddler_tantrum" defined earlier in this file
 
 -- CRITICAL FIX #DUPE-5: REMOVED toddler_drawing_masterpiece - DUPLICATE of toddler_art_creation (line ~1953)
 -- Both events were "Art Time!" with drawing activities at ages 2-5
