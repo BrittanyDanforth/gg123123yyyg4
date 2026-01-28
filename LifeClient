@@ -2275,22 +2275,25 @@ local DarkModeUI = {}
 	toggleContainer.Name = "DarkModeToggle"
 	toggleContainer.Size = UDim2.new(0, toggleSize, 0, toggleSize)
 	toggleContainer.AnchorPoint = Vector2.new(1, 0)
-	toggleContainer.Position = UDim2.new(1, -toggleMargin, 0, Device.IS_TINY_PHONE and 4 or px(6))
+	-- CRITICAL FIX: Position below Roblox top bar (use HeaderUI.topOffset for safe area)
+	-- Previous position was too high and hidden under system UI
+	toggleContainer.Position = UDim2.new(1, -toggleMargin, 0, HeaderUI.topOffset + 4)
 	toggleContainer.BackgroundColor3 = C.White
-	toggleContainer.BackgroundTransparency = 0.1
+	toggleContainer.BackgroundTransparency = 0
 	toggleContainer.ZIndex = 100
 	toggleContainer.Parent = mainContainer
 	corner(toggleContainer, toggleSize / 2) -- Circular button
+	stroke(toggleContainer, 2, 0.3, C.Gray300) -- Add border for visibility
 	
-	-- Subtle shadow for depth
+	-- Shadow for depth (more visible)
 	local toggleShadow = Instance.new("ImageLabel")
 	toggleShadow.Name = "Shadow"
-	toggleShadow.Size = UDim2.new(1, 8, 1, 8)
-	toggleShadow.Position = UDim2.new(0, -4, 0, 2)
+	toggleShadow.Size = UDim2.new(1, 12, 1, 12)
+	toggleShadow.Position = UDim2.new(0, -6, 0, 2)
 	toggleShadow.BackgroundTransparency = 1
 	toggleShadow.Image = "rbxassetid://5554236805"
 	toggleShadow.ImageColor3 = C.Black
-	toggleShadow.ImageTransparency = 0.92
+	toggleShadow.ImageTransparency = 0.85
 	toggleShadow.ScaleType = Enum.ScaleType.Slice
 	toggleShadow.SliceCenter = Rect.new(23, 23, 277, 277)
 	toggleShadow.ZIndex = 99
