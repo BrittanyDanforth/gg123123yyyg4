@@ -29643,14 +29643,10 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	end
 	state:AddFeed(feedText)
 
-	-- Push state with detailed popup
-	self:pushState(player, feedText, {
-		showPopup = true,
-		emoji = emoji,
-		title = title,
-		body = body,
-		wasSuccess = not failed,
-	})
+	-- Push state WITHOUT popup - client handles the result display via showActivityResult
+	-- CRITICAL FIX: Removed showPopup to prevent duplicate result cards
+	-- Previously both server pushState AND client showActivityResult were showing popups
+	self:pushState(player, feedText)
 
 	-- ════════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Return unlocked job info for client-side display
