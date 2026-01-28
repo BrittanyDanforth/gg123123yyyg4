@@ -504,6 +504,7 @@ function MafiaScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc, pla
 	self.currentView = "main" -- main, families, operation
 	self.operationModal = nil
 	self.heistProgress = nil
+	self.isDarkMode = false -- Dark mode state for theme persistence
 	-- CRITICAL FIX #320: Callback to show event card in main UI (like BitLife)
 	self.onShowEventCard = onShowEventCard
 	

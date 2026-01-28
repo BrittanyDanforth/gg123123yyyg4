@@ -381,6 +381,7 @@ function StoryPathsScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc
 	self.hideBlur = hideBlurFunc
 	self.isVisible = false
 	self.currentPath = nil
+	self.isDarkMode = false -- Dark mode state for theme persistence
 	log("Initial state - Age:", self:getAge(), "Money:", self:getMoney(), "Active Path:", self:getActivePath() or "None")
 	self:createUI()
 	

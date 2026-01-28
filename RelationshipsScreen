@@ -1023,6 +1023,7 @@ function RelationshipsScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurF
 	-- This allows us to show proper BitLife-style event cards in main UI
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	self.onShowEventCard = onShowEventCardCallback
+	self.isDarkMode = false -- Dark mode state for theme persistence
 
 	log("Initial state - Age:", self:getAge(), "Money:", self:getMoney())
 	self:createUI()

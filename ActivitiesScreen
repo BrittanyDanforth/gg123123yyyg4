@@ -522,6 +522,7 @@ function ActivitiesScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc
 	self.hideBlur = hideBlurFunc
 	self.isVisible = false
 	self.currentTab = "mindbody"
+	self.isDarkMode = false -- Dark mode state for theme persistence
 	-- CRITICAL FIX: Store callback for showing BitLife-style event cards
 	self.onShowEventCard = onShowEventCard
 	-- CRITICAL FIX: Store callback to refresh main UI stats after activities

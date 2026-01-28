@@ -402,6 +402,7 @@ function AssetsScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc, pl
 	self.hideBlur = hideBlurFunc
 	self.isVisible = false
 	self.currentTab = "property"
+	self.isDarkMode = false -- Dark mode state for theme persistence
 	log("Initial state - Age:", self:getAge(), "Money:", self:getMoney())
 	self:createUI()
 	log("✅ AssetsScreen created successfully")

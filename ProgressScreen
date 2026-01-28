@@ -213,6 +213,7 @@ function ProgressScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc, 
 	self.isVisible = false
 	self.currentTab = "awards"
 	self.pastLivesCards = {}
+	self.isDarkMode = false -- Dark mode state for theme persistence
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #LEADERBOARD-DEBOUNCE: Add debounce for leaderboard fetching
 	-- User complaint: "WHEN I SPAM SWITCH TABS IT ATTEMPTS LOAD LIKE 5 OF THEM"

@@ -4173,6 +4173,7 @@ function OccupationScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc
 	self.selectedCategory = "all" -- For job category filtering
 	self.careerInfo = nil -- Cached career info from server
 	self.educationInfo = nil -- Cached education info (GPA, progress, transcript)
+	self.isDarkMode = false -- Dark mode state for theme persistence
 	log("Initial state - Age:", self:getAge(), "Money:", self:getMoney(), "Job:", self:getCurrentJob() or "None")
 	self:createUI()
 	log("✅ OccupationScreen created successfully")
