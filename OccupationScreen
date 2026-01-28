@@ -6597,32 +6597,27 @@ function OccupationScreen:populateJobs()
 		return (a.salary or 0) < (b.salary or 0)
 	end)
 
-	-- Add sorted jobs (available jobs first)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #28: PATH UNLOCKED JOBS SECTION - NOW AT TOP!
+	-- Jobs unlocked through story path progression (bypasses normal promotion requirements)
+	-- MOVED TO TOP so players can easily find their path-unlocked jobs
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	local order = 1
 	local jobsShown = 0
-	for _, job in ipairs(sortedJobs) do
-		self:createJobCard(section, job, order, age, eduLevel)
-		order = order + 1
-		jobsShown = jobsShown + 1
-	end
-
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: PATH UNLOCKED JOBS SECTION
-	-- Jobs unlocked through story path progression (bypasses normal promotion requirements)
-	-- ═══════════════════════════════════════════════════════════════════════════════
+	
 	if #pathUnlockedJobs > 0 and activePath and pathInfo then
-		-- Sort by salary
+		-- Sort by salary (lowest first for natural progression)
 		table.sort(pathUnlockedJobs, function(a, b)
 			return (a.salary or 0) < (b.salary or 0)
 		end)
 		
-		-- Path Unlocked Section Header
+		-- Path Unlocked Section Header - NOW LayoutOrder = 0 (FIRST!)
 		local pathSection = Instance.new("Frame")
 		pathSection.Name = "PathUnlockedSection"
 		pathSection.Size = UDim2.new(1, 0, 0, 0)
 		pathSection.AutomaticSize = Enum.AutomaticSize.Y
 		pathSection.BackgroundColor3 = pathInfo.colorPale
-		pathSection.LayoutOrder = 2
+		pathSection.LayoutOrder = 0 -- CRITICAL FIX: Was 2, now 0 to appear at TOP
 		pathSection.ZIndex = 82
 		pathSection.Parent = self.contentScroll
 		UI.corner(pathSection, 18)
@@ -6634,17 +6629,17 @@ function OccupationScreen:populateJobs()
 		pathSectionLayout.SortOrder = Enum.SortOrder.LayoutOrder
 		pathSectionLayout.Parent = pathSection
 		
-		-- Section header
+		-- Section header with prominent styling
 		local pathHeaderFrame = Instance.new("Frame")
 		pathHeaderFrame.Name = "PathHeader"
-		pathHeaderFrame.Size = UDim2.new(1, 0, 0, 44)
+		pathHeaderFrame.Size = UDim2.new(1, 0, 0, 55)
 		pathHeaderFrame.BackgroundTransparency = 1
 		pathHeaderFrame.LayoutOrder = 0
 		pathHeaderFrame.ZIndex = 83
 		pathHeaderFrame.Parent = pathSection
 		
 		local pathBadge = Instance.new("Frame")
-		pathBadge.Size = UDim2.new(0, 160, 0, 32)
+		pathBadge.Size = UDim2.new(0, 180, 0, 34)
 		pathBadge.BackgroundColor3 = pathInfo.color
 		pathBadge.ZIndex = 84
 		pathBadge.Parent = pathHeaderFrame
@@ -6654,21 +6649,21 @@ function OccupationScreen:populateJobs()
 		pathBadgeLabel.Size = UDim2.fromScale(1, 1)
 		pathBadgeLabel.BackgroundTransparency = 1
 		pathBadgeLabel.Font = F.Button or Enum.Font.GothamBold
-		pathBadgeLabel.TextSize = 13
+		pathBadgeLabel.TextSize = 14
 		pathBadgeLabel.TextColor3 = C.White
-		pathBadgeLabel.Text = pathInfo.emoji .. " Path Unlocked Jobs"
+		pathBadgeLabel.Text = pathInfo.emoji .. " Your Path Jobs"
 		pathBadgeLabel.ZIndex = 85
 		pathBadgeLabel.Parent = pathBadge
 		
 		local pathSubtext = Instance.new("TextLabel")
-		pathSubtext.Size = UDim2.new(1, 0, 0, 18)
-		pathSubtext.Position = UDim2.new(0, 0, 0, 34)
+		pathSubtext.Size = UDim2.new(1, 0, 0, 20)
+		pathSubtext.Position = UDim2.new(0, 0, 0, 36)
 		pathSubtext.BackgroundTransparency = 1
 		pathSubtext.Font = F.Body or Enum.Font.Gotham
-		pathSubtext.TextSize = 11
+		pathSubtext.TextSize = 12
 		pathSubtext.TextColor3 = pathInfo.colorDark
 		pathSubtext.TextXAlignment = Enum.TextXAlignment.Left
-		pathSubtext.Text = "🔓 Unlocked via your " .. pathInfo.name .. " progression!"
+		pathSubtext.Text = "🔓 Unlocked via your " .. pathInfo.name .. " progression! Start here ⬇️"
 		pathSubtext.ZIndex = 83
 		pathSubtext.Parent = pathHeaderFrame
 		
@@ -6677,6 +6672,16 @@ function OccupationScreen:populateJobs()
 			self:createPathUnlockedJobCard(pathSection, job, i, pathInfo)
 			jobsShown = jobsShown + 1
 		end
+		
+		-- Start regular jobs at order 100 to leave room for path section
+		order = 100
+	end
+
+	-- Add sorted jobs (after path-unlocked jobs)
+	for _, job in ipairs(sortedJobs) do
+		self:createJobCard(section, job, order, age, eduLevel)
+		order = order + 1
+		jobsShown = jobsShown + 1
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════

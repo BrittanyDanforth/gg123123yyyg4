@@ -29009,6 +29009,9 @@ function LifeBackend:verifyPathUnlockedJob(state, jobId, pathId)
 		progress = mobState.respect or flags.mafia_progress or 0
 	elseif pathId == "celebrity" then
 		progress = state.Fame or flags.celebrity_progress or 0
+	elseif pathId == "royal" or pathId == "royal_born" then
+		-- CRITICAL FIX #32: Add royal path progress checking
+		progress = flags.royal_favor or flags.royal_progress or 0
 	end
 	
 	-- Determine current stage
