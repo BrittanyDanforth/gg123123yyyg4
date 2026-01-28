@@ -1489,10 +1489,11 @@ local StageJobUnlocks = {
 	lieutenant = { jobId = "enforcer", jobName = "Enforcer" },
 	underboss = { jobId = "crew_leader", jobName = "Crew Leader" },
 	boss = { jobId = "crime_boss", jobName = "Crime Boss" },
-	-- Mafia
+	-- Mafia (CRITICAL FIX #3: Added missing underboss entry)
 	associate = { jobId = nil, jobName = nil },
 	soldier = { jobId = "crew_member", jobName = "Crew Member" },
-	capo = { jobId = "crew_leader", jobName = "Crew Leader" },
+	capo = { jobId = "crew_leader", jobName = "Capo" },
+	mafia_underboss = { jobId = "crew_leader", jobName = "Underboss" }, -- CRITICAL FIX: Added
 	don = { jobId = "crime_boss", jobName = "Crime Boss" },
 	-- Celebrity
 	aspiring = { jobId = "new_influencer", jobName = "New Influencer" },
@@ -1500,7 +1501,13 @@ local StageJobUnlocks = {
 	rising_star = { jobId = "growing_influencer", jobName = "Growing Influencer" },
 	celebrity = { jobId = "social_media_star", jobName = "Social Media Star" },
 	icon = { jobId = "superstar", jobName = "Superstar" },
-	-- Royal (born)
+	-- Royal (pursuing royalty path)
+	commoner = { jobId = nil, jobName = nil },
+	courtier = { jobId = nil, jobName = "Court Access" },
+	noble = { jobId = nil, jobName = "Noble Title" },
+	consort = { jobId = nil, jobName = "Royal Consort" },
+	monarch_consort = { jobId = nil, jobName = "Monarch Consort" },
+	-- Royal (born royal path)
 	heir = { jobId = nil, jobName = "Royal Heir (title)" },
 	young_royal = { jobId = nil, jobName = "Young Royal (title)" },
 	working_royal = { jobId = nil, jobName = "Working Royal (title)" },

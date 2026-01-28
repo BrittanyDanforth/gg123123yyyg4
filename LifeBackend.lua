@@ -6433,6 +6433,11 @@ local JobCatalogList = {
 		difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
 		requiresFlags = { "political_experience", "local_politics", "elected_official", "public_service" }, grantsFlags = { "executive_experience", "city_leadership", "mayor" },
 		description = "Requires city council or political experience" },
+	-- CRITICAL FIX #11: Added governor job for political story path progression
+	{ id = "governor", name = "Governor", company = "State Government", emoji = "🏛️", salary = 225000, minAge = 35, requirement = "bachelor", category = "government",
+		difficulty = 5, minStats = { Smarts = 55 },
+		requiresFlags = { "executive_experience", "city_leadership", "mayor" }, grantsFlags = { "is_governor", "state_politics", "executive_leadership" },
+		description = "Requires mayoral or executive experience" },
 	{ id = "fbi_agent", name = "FBI Agent", company = "Federal Bureau of Investigation", emoji = "🕵️", salary = 95000, minAge = 25, requirement = "bachelor", category = "government",
 		difficulty = 5, minStats = { Smarts = 60, Health = 50 }, -- CRITICAL FIX: Reduced from 6 to 5
 		grantsFlags = { "federal_agent", "investigation_experience", "security_clearance" },
@@ -6447,8 +6452,9 @@ local JobCatalogList = {
 		description = "Foreign service career" },
 	{ id = "senator", name = "Senator", company = "US Senate", emoji = "🏛️", salary = 174000, minAge = 35, requirement = "bachelor", category = "government",
 		difficulty = 5, minStats = { Smarts = 60 }, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
-		requiresFlags = { "political_experience", "elected_official", "executive_experience", "city_leadership", "local_politics", "mayor", "city_council" }, grantsFlags = { "national_politics", "senator_status", "legislative_experience", "state_politics" },
-		description = "Requires prior political office (mayor, state rep, etc.)" },
+		-- CRITICAL FIX #11: Added is_governor and state_politics to requiresFlags for proper progression
+		requiresFlags = { "political_experience", "elected_official", "executive_experience", "city_leadership", "local_politics", "is_governor", "state_politics" }, grantsFlags = { "national_politics", "senator_status", "legislative_experience", "is_senator" },
+		description = "Requires governor or significant state political experience" },
 	{ id = "president", name = "President", company = "United States", emoji = "🇺🇸", salary = 400000, minAge = 35, requirement = "bachelor", category = "government",
 		difficulty = 5, minStats = { Smarts = 70 }, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
 		requiresFlags = { "senator_status", "national_politics", "executive_experience", "legislative_experience", "city_leadership" }, grantsFlags = { "president", "commander_in_chief" },
@@ -10690,11 +10696,20 @@ local StoryPathStageThresholds = {
 		{ stage = "celebrity", threshold = 80, title = "Celebrity" },
 		{ stage = "icon", threshold = 120, title = "Cultural Icon" },
 	},
+	-- CRITICAL FIX #8: Royal path stages must match OccupationScreen and ActivitiesScreen!
 	royal = {
 		{ stage = "commoner", threshold = 0, title = "Commoner" },
-		{ stage = "courted", threshold = 25, title = "Being Courted" },
-		{ stage = "engaged", threshold = 50, title = "Royal Engaged" },
-		{ stage = "married", threshold = 80, title = "Royal Spouse" },
+		{ stage = "courtier", threshold = 25, title = "Courtier" },
+		{ stage = "noble", threshold = 50, title = "Noble" },
+		{ stage = "consort", threshold = 80, title = "Royal Consort" },
+		{ stage = "monarch_consort", threshold = 120, title = "Monarch Consort" },
+	},
+	-- CRITICAL FIX #8: Add royal_born thresholds (was completely missing!)
+	royal_born = {
+		{ stage = "heir", threshold = 0, title = "Royal Heir" },
+		{ stage = "young_royal", threshold = 25, title = "Young Royal" },
+		{ stage = "working_royal", threshold = 50, title = "Working Royal" },
+		{ stage = "heir_apparent", threshold = 80, title = "Heir Apparent" },
 		{ stage = "monarch", threshold = 120, title = "Monarch" },
 	},
 }
@@ -29096,6 +29111,11 @@ function LifeBackend:startStoryPath(player, pathId)
 		-- Initialize progress tracking for celebrity path
 		state.Flags.celebrity_progress = 0
 		state.Flags.celebrity_stage = 1
+		state.Flags.celebrity_current_stage = "aspiring" -- CRITICAL FIX: Track current stage name
+		-- CRITICAL FIX: Grant aspiring stage flags IMMEDIATELY when starting path
+		state.Flags.aspiring_star = true
+		state.Flags.entertainment_ambition = true
+		state.Flags.aspiring_reached = true -- Stage flag for event triggers
 		-- Initialize FameState if not exists
 		state.FameState = state.FameState or {
 			fame = 0,
@@ -29162,9 +29182,17 @@ function LifeBackend:startStoryPath(player, pathId)
 		-- Initialize progress tracking for political path
 		state.Flags.political_progress = 0
 		state.Flags.political_stage = 1
+		state.Flags.political_current_stage = "local_office" -- CRITICAL FIX #10: Track current stage name
 		state.Flags.political_influence = 5 -- Start with some influence
 		state.Flags.campaign_experience = true
 		state.Flags.entered_local_politics = true
+		-- CRITICAL FIX #10: Grant local_office stage flags IMMEDIATELY when starting path
+		state.Flags.political_experience = true
+		state.Flags.elected_official = true
+		state.Flags.local_politics = true
+		state.Flags.public_service = true
+		state.Flags.city_council = true
+		state.Flags.local_office_reached = true -- Stage flag for event triggers
 	elseif pathId == "criminal" then
 		-- Crime path flags - enables crime empire events
 		state.Flags.pursuing_crime = true
@@ -29175,9 +29203,16 @@ function LifeBackend:startStoryPath(player, pathId)
 		-- Initialize progress tracking for criminal path
 		state.Flags.criminal_progress = 0
 		state.Flags.criminal_stage = 1
+		state.Flags.criminal_current_stage = "hustler" -- CRITICAL FIX #17: Track current stage name
 		state.Flags.crime_reputation = state.Flags.crime_reputation or 5 -- Start with some rep
-		-- Give starting street cred
+		-- CRITICAL FIX #14 & #17: Grant hustler stage flags IMMEDIATELY when starting path
+		-- These same flags are granted by performPathAction when stage advances
+		state.Flags.street_hustler = true
+		state.Flags.criminal_path = true
 		state.Flags.street_smart = true
+		state.Flags.criminal = true
+		state.Flags.hustler_reached = true -- Stage flag for event triggers
+		-- Give starting street cred
 		state.Flags.first_hustle_done = true
 	elseif pathId == "mafia" then
 		-- CRITICAL FIX: Mafia path - use MafiaSystem:joinFamily for proper integration!
@@ -29190,6 +29225,8 @@ function LifeBackend:startStoryPath(player, pathId)
 		-- Initialize progress tracking for mafia path
 		state.Flags.mafia_progress = 0
 		state.Flags.mafia_stage = 1
+		state.Flags.mafia_current_stage = "associate" -- CRITICAL FIX: Track current stage name
+		state.Flags.associate_reached = true -- Stage flag for event triggers
 		
 		-- CRITICAL FIX: Use MafiaSystem:joinFamily instead of manually setting MobState!
 		-- Default to Italian family but player can change via MafiaScreen later
@@ -29223,10 +29260,12 @@ function LifeBackend:startStoryPath(player, pathId)
 		-- Initialize progress tracking for royal path
 		state.Flags.royal_progress = 0
 		state.Flags.royal_stage = 1
+		state.Flags.royal_current_stage = "commoner" -- CRITICAL FIX: Track current stage name
 		state.Flags.royal_favor = 5 -- Start with some favor
 		state.Flags.court_access = true
 		-- Start dating royalty to trigger royal events!
 		state.Flags.dating_royalty = true
+		state.Flags.commoner_reached = true -- Stage flag for event triggers
 		-- CRITICAL: Do NOT set is_royalty = true here!
 		-- Player must marry into royalty or be born royal to become royalty
 	end
@@ -29549,8 +29588,12 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.street_fighter = true
 						state.Flags.brawler = true
 					elseif stageInfo.stage == "operator" then
+						-- MINOR FIX #9: More complete operator stage flags for illegal_dealer job
 						state.Flags.street_dealer_experience = true
 						state.Flags.criminal_connections = true
+						state.Flags.established_dealer = true
+						state.Flags.contraband_network = true
+						state.Flags.operator_reached = true
 					elseif stageInfo.stage == "hustler" then
 						-- Starting criminal career - grant base flags
 						state.Flags.street_hustler = true
@@ -29641,12 +29684,35 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.city_council = true
 					end
 				elseif pathId == "royal" then
-					if stageInfo.stage == "monarch" then
-						state.Flags.is_monarch = true
+					-- CRITICAL FIX #8: Updated royal stage names to match OccupationScreen
+					if stageInfo.stage == "monarch_consort" then
+						state.Flags.is_monarch_consort = true
 						state.Flags.is_royalty = true
-					elseif stageInfo.stage == "married" then
+						state.Flags.married_to_royalty = true
+					elseif stageInfo.stage == "consort" then
 						state.Flags.married_to_royalty = true
 						state.Flags.is_royalty = true
+						state.Flags.royal_spouse = true
+					elseif stageInfo.stage == "noble" then
+						state.Flags.noble_title = true
+						state.Flags.court_noble = true
+					elseif stageInfo.stage == "courtier" then
+						state.Flags.is_courtier = true
+						state.Flags.court_access = true
+					end
+				elseif pathId == "royal_born" then
+					-- CRITICAL FIX #8: Add royal_born stage advancement flags
+					if stageInfo.stage == "monarch" then
+						state.Flags.is_monarch = true
+						state.Flags.ruling_monarch = true
+					elseif stageInfo.stage == "heir_apparent" then
+						state.Flags.heir_apparent = true
+						state.Flags.heir_apparent_reached = true
+					elseif stageInfo.stage == "working_royal" then
+						state.Flags.working_royal = true
+						state.Flags.public_duties = true
+					elseif stageInfo.stage == "young_royal" then
+						state.Flags.young_royal = true
 					end
 				end
 			end

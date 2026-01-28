@@ -585,6 +585,8 @@ local Jobs = {
 	-- CRITICAL FIX: Synced difficulty (5 not 4) with LifeBackend.lua
 	{ id = "city_council", name = "City Council Member", company = "City Government", emoji = "🏛️", salary = 72000, minAge = 25, requirement = "bachelor", category = "government", difficulty = 5, description = "Local elected official" },
 	{ id = "mayor", name = "Mayor", company = "City Hall", emoji = "🏛️", salary = 185000, minAge = 35, requirement = "bachelor", category = "government", difficulty = 5, description = "Lead the city" },
+	-- CRITICAL FIX #11: Added governor job for political story path progression
+	{ id = "governor", name = "Governor", company = "State Government", emoji = "🏛️", salary = 225000, minAge = 35, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 55 }, description = "Lead your state" },
 	-- MINOR FIX: Synced difficulty (5 not 4) with LifeBackend.lua
 	{ id = "fbi_agent", name = "FBI Agent", company = "Federal Bureau of Investigation", emoji = "🕵️", salary = 95000, minAge = 25, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 60, Health = 50 }, description = "Federal law enforcement" },
 	{ id = "cia_agent", name = "CIA Agent", company = "Central Intelligence Agency", emoji = "🕵️‍♂️", salary = 105000, minAge = 26, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 65 }, description = "Intelligence gathering" },
@@ -3719,8 +3721,11 @@ local PromotionOnlyJobs = {
 	"detective",             -- Promoted from police_officer
 	"police_chief",          -- Promoted from detective - THE TOP for police
 	"fire_captain",          -- Promoted from firefighter
+	-- CRITICAL FIX #11: Added all political jobs to promotion-only so they can be unlocked via story path
+	"city_council",          -- Entry political job - unlocked via political story path
 	"mayor",                 -- Promoted from city_council (elected officials path)
-	"senator",               -- Promoted from mayor
+	"governor",              -- Promoted from mayor - CRITICAL FIX #11: Was missing!
+	"senator",               -- Promoted from governor
 	"president",             -- Promoted from senator - THE TOP!
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -3999,8 +4004,10 @@ local CareerPaths = {
 	probation_officer = "fbi_agent",      -- Probation -> FBI
 	fbi_agent = "cia_agent",              -- FBI -> CIA
 	cia_agent = "diplomat",               -- CIA -> Diplomat
+	-- CRITICAL FIX #11: Fixed political career progression chain to include governor
 	city_council = "mayor",
-	mayor = "senator",
+	mayor = "governor",                   -- FIXED: Mayor -> Governor (not Senator)
+	governor = "senator",                 -- ADDED: Governor -> Senator
 	senator = "president",                -- THE TOP for politics!
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -5525,12 +5532,13 @@ local StoryPathJobCategories = {
 }
 
 local StoryPathInfo = {
-	political = { emoji = "🏛️", name = "Political Career", color = Color3.fromRGB(59, 130, 246), colorPale = Color3.fromRGB(219, 234, 254), colorDark = Color3.fromRGB(29, 78, 216) },
-	criminal = { emoji = "💀", name = "Crime Empire", color = Color3.fromRGB(239, 68, 68), colorPale = Color3.fromRGB(254, 226, 226), colorDark = Color3.fromRGB(185, 28, 28) },
-	mafia = { emoji = "🔫", name = "Mafia Boss", color = Color3.fromRGB(55, 55, 55), colorPale = Color3.fromRGB(200, 200, 200), colorDark = Color3.fromRGB(30, 30, 30) },
-	celebrity = { emoji = "⭐", name = "Fame & Fortune", color = Color3.fromRGB(245, 158, 11), colorPale = Color3.fromRGB(254, 243, 199), colorDark = Color3.fromRGB(180, 83, 9) },
-	royal = { emoji = "👑", name = "Royal Dynasty", color = Color3.fromRGB(139, 92, 246), colorPale = Color3.fromRGB(237, 233, 254), colorDark = Color3.fromRGB(109, 40, 217) },
-	royal_born = { emoji = "👑", name = "Born Royal", color = Color3.fromRGB(139, 92, 246), colorPale = Color3.fromRGB(237, 233, 254), colorDark = Color3.fromRGB(109, 40, 217) },
+	-- CRITICAL FIX #1: Added `id` field to each path so applyForPathUnlockedJob can pass it to server
+	political = { id = "political", emoji = "🏛️", name = "Political Career", color = Color3.fromRGB(59, 130, 246), colorPale = Color3.fromRGB(219, 234, 254), colorDark = Color3.fromRGB(29, 78, 216) },
+	criminal = { id = "criminal", emoji = "💀", name = "Crime Empire", color = Color3.fromRGB(239, 68, 68), colorPale = Color3.fromRGB(254, 226, 226), colorDark = Color3.fromRGB(185, 28, 28) },
+	mafia = { id = "mafia", emoji = "🔫", name = "Mafia Boss", color = Color3.fromRGB(55, 55, 55), colorPale = Color3.fromRGB(200, 200, 200), colorDark = Color3.fromRGB(30, 30, 30) },
+	celebrity = { id = "celebrity", emoji = "⭐", name = "Fame & Fortune", color = Color3.fromRGB(245, 158, 11), colorPale = Color3.fromRGB(254, 243, 199), colorDark = Color3.fromRGB(180, 83, 9) },
+	royal = { id = "royal", emoji = "👑", name = "Royal Dynasty", color = Color3.fromRGB(139, 92, 246), colorPale = Color3.fromRGB(237, 233, 254), colorDark = Color3.fromRGB(109, 40, 217) },
+	royal_born = { id = "royal_born", emoji = "👑", name = "Born Royal", color = Color3.fromRGB(139, 92, 246), colorPale = Color3.fromRGB(237, 233, 254), colorDark = Color3.fromRGB(109, 40, 217) },
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -5555,8 +5563,8 @@ local StoryPathStageJobs = {
 	mafia = {
 		associate = nil, -- Just joined, no special job yet
 		soldier = "crew_member",
-		capo = "crew_leader",
-		underboss = "crew_leader",
+		capo = "crew_leader", -- CRITICAL FIX #4: Maps to crew_leader (no separate capo job)
+		underboss = "crew_leader", -- Higher rank, same job - differentiated by title
 		don = "crime_boss",
 	},
 	celebrity = {
