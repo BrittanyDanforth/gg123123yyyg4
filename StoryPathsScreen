@@ -41,8 +41,9 @@ F.Button = tryFont("GothamBold", "GothamSemibold", "SourceSansBold", "SourceSans
 F.Bold   = tryFont("GothamBold", "GothamBlack", "SourceSansBold", "SourceSans")
 
 -- CRITICAL FIX: Triple-check all fonts are valid
+-- NOTE: EnumItem in Roblox uses typeof() not type() - type() returns "userdata" inconsistently
 for key, value in pairs(F) do
-	if not value or type(value) ~= "userdata" then
+	if typeof(value) ~= "EnumItem" then
 		F[key] = DEFAULT_FONT
 	end
 end
@@ -73,6 +74,7 @@ C.GreenDark  = C.GreenDark  or Color3.fromRGB(22, 163, 74)
 C.RedDark    = C.RedDark    or Color3.fromRGB(185, 28, 28)
 C.PurpleDark = C.PurpleDark or Color3.fromRGB(109, 40, 217)
 C.BlueDark   = C.BlueDark   or Color3.fromRGB(29, 78, 216)
+C.AmberDark  = C.AmberDark  or Color3.fromRGB(180, 83, 9)
 
 -- Pale variants
 C.GreenPale  = C.GreenPale  or Color3.fromRGB(220, 252, 231)
@@ -408,6 +410,10 @@ function StoryPathsScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc
 			if gamePassId == id then
 				log(key .. " gamepass purchased! Refreshing UI...")
 				
+				-- CRITICAL FIX: Update cache so we don't need to re-invoke server
+				self._passCache = self._passCache or {}
+				self._passCache[key] = true
+				
 				-- Refresh the screen if it's visible
 				if self.isVisible then
 					task.defer(function()
@@ -430,6 +436,11 @@ function StoryPathsScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc
 	if GamepassPurchased then
 		GamepassPurchased.OnClientEvent:Connect(function(gamepassKey)
 			log("Server confirmed " .. gamepassKey .. " gamepass! Refreshing...")
+			
+			-- CRITICAL FIX: Update cache when server confirms purchase
+			self._passCache = self._passCache or {}
+			self._passCache[gamepassKey] = true
+			
 			if self.isVisible then
 				task.defer(function()
 					self:populatePaths()
@@ -461,7 +472,19 @@ end
 function StoryPathsScreen:getActivePath()
 	local state = self.playerState
 	if not state then return nil end
-	return state.ActivePath or (state.Paths and state.Paths.active)
+	
+	local active = state.ActivePath or (state.Paths and state.Paths.active)
+	if active and active ~= "" then
+		return active
+	end
+	
+	-- CRITICAL FIX: Born-royal fallback so info bar chip and display logic always agree
+	-- Without this, updateInfoBar() shows "None" even when born-royal section is displayed
+	if self:isBornRoyal() then
+		return "royal_born"
+	end
+	
+	return nil
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -508,12 +531,12 @@ end
 -- Stage thresholds for progress bars (must match LifeBackend!)
 -- CRITICAL: Must be defined BEFORE functions that use it!
 local StageThresholds = {
+	-- CRITICAL FIX: Removed president since it's not in Paths.political.stages
 	political = {
 		{ stage = "local_office", threshold = 0, title = "Local Politician" },
 		{ stage = "mayor", threshold = 30, title = "Mayor" },
 		{ stage = "governor", threshold = 60, title = "Governor" },
 		{ stage = "senator", threshold = 100, title = "Senator" },
-		{ stage = "president", threshold = 150, title = "President" },
 	},
 	criminal = {
 		{ stage = "hustler", threshold = 0, title = "Street Hustler" },
@@ -545,12 +568,14 @@ local StageThresholds = {
 		{ stage = "married", threshold = 80, title = "Royal Spouse" },
 		{ stage = "monarch", threshold = 120, title = "Monarch" },
 	},
+	-- CRITICAL FIX: royal_born thresholds must match Paths.royal_born.stages!
+	-- Actual stages are: heir, young_royal, working_royal, heir_apparent, monarch
 	royal_born = {
 		{ stage = "heir", threshold = 0, title = "Royal Heir" },
-		{ stage = "prince", threshold = 25, title = "Prince/Princess" },
-		{ stage = "regent", threshold = 50, title = "Regent" },
-		{ stage = "ruler", threshold = 80, title = "Ruler" },
-		{ stage = "emperor", threshold = 120, title = "Emperor/Empress" },
+		{ stage = "young_royal", threshold = 25, title = "Young Royal" },
+		{ stage = "working_royal", threshold = 50, title = "Working Royal" },
+		{ stage = "heir_apparent", threshold = 80, title = "Heir Apparent" },
+		{ stage = "monarch", threshold = 120, title = "Monarch" },
 	},
 }
 
@@ -1666,16 +1691,22 @@ function StoryPathsScreen:createPathModal()
 	UI.corner(confirmBtn, 14)
 	self.pathModal.confirmBtn = confirmBtn
 	
-	-- Confirm button hover
+	-- CRITICAL FIX: Store base color as attribute so hover always returns to correct color
+	-- Previously it used shell.BackgroundColor3 which is wrong for switch modal!
+	confirmBtn:SetAttribute("BaseColor", confirmBtn.BackgroundColor3)
+	
+	-- Confirm button hover - uses BaseColor attribute for correct restore
 	confirmBtn.MouseEnter:Connect(function()
+		local base = confirmBtn:GetAttribute("BaseColor") or confirmBtn.BackgroundColor3
 		UI.tween(confirmBtn, TweenInfo.new(0.12), {
-			BackgroundColor3 = shell.BackgroundColor3:Lerp(C.Black, 0.15),
+			BackgroundColor3 = base:Lerp(C.Black, 0.15),
 			Size = UDim2.new(0.44, 0, 0, btnHeight + 4)
 		})
 	end)
 	confirmBtn.MouseLeave:Connect(function()
+		local base = confirmBtn:GetAttribute("BaseColor") or confirmBtn.BackgroundColor3
 		UI.tween(confirmBtn, TweenInfo.new(0.12), {
-			BackgroundColor3 = shell.BackgroundColor3,
+			BackgroundColor3 = base,
 			Size = UDim2.new(0.44, 0, 0, btnHeight)
 		})
 	end)
@@ -1780,6 +1811,8 @@ function StoryPathsScreen:showSwitchPathModal(newPath)
 	-- Update confirm button to warning style
 	modal.confirmBtn.BackgroundColor3 = newPath.color
 	modal.confirmBtn.Text = "🔄 Switch to " .. newPath.name:sub(1, 10)
+	-- CRITICAL FIX: Update BaseColor so hover restores to newPath.color, not amber
+	modal.confirmBtn:SetAttribute("BaseColor", modal.confirmBtn.BackgroundColor3)
 
 	-- CRITICAL FIX: Disconnect previous handler to prevent memory leak
 	if self.confirmConnection then
@@ -1853,6 +1886,8 @@ function StoryPathsScreen:showPathModal(path)
 	-- Update confirm button color and text
 	modal.confirmBtn.BackgroundColor3 = path.color
 	modal.confirmBtn.Text = path.isPremium and "👑 Unlock Path" or "🚀 Start Path"
+	-- CRITICAL FIX: Update BaseColor so hover restores to correct color
+	modal.confirmBtn:SetAttribute("BaseColor", modal.confirmBtn.BackgroundColor3)
 
 	-- CRITICAL FIX #9: Disconnect previous handler to prevent memory leak
 	if self.confirmConnection then
@@ -2328,17 +2363,27 @@ end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX: Check gamepass ownership before allowing premium paths
+-- PERFORMANCE FIX: Cache results to avoid repeated server invokes (causes UI stutter on mobile)
 -- ═══════════════════════════════════════════════════════════════════════════════
 function StoryPathsScreen:checkGamepassOwnership(gamepassKey)
+	-- Performance cache - avoid invoking server for every card
+	self._passCache = self._passCache or {}
+	if self._passCache[gamepassKey] ~= nil then
+		return self._passCache[gamepassKey]
+	end
+	
 	local CheckGamepass = getRemote("CheckGamepass")
 	if CheckGamepass then
 		local success, owns = pcall(function()
 			return CheckGamepass:InvokeServer(gamepassKey)
 		end)
 		if success then
-			return owns == true
+			self._passCache[gamepassKey] = (owns == true)
+			return self._passCache[gamepassKey]
 		end
 	end
+	
+	self._passCache[gamepassKey] = false
 	return false
 end
 
