@@ -11781,8 +11781,16 @@ function LifeBackend:setupRemotes()
 		return self:handlePrisonAction(player, actionId)
 	end)
 
-	self.remotes.ApplyForJob.OnServerInvoke = safeHandler(function(self, player, jobId, interviewScore)
-		return self:handleJobApplication(player, jobId, interviewScore)
+	self.remotes.ApplyForJob.OnServerInvoke = safeHandler(function(self, player, jobId, interviewScoreOrOptions)
+		-- Support both old format (interviewScore number) and new format (options table with pathUnlocked)
+		local interviewScore = nil
+		local options = nil
+		if type(interviewScoreOrOptions) == "number" then
+			interviewScore = interviewScoreOrOptions
+		elseif type(interviewScoreOrOptions) == "table" then
+			options = interviewScoreOrOptions
+		end
+		return self:handleJobApplication(player, jobId, interviewScore, options)
 	end)
 
 	-- AAA FIX: Interview result handler for the interview screen system
@@ -22933,11 +22941,19 @@ local JobRejectionMessages = {
 
 -- NOTE: PromotionOnlyJobs is defined earlier (after JobCatalog) to fix scope issues
 
-function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
+function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, options)
 	local state = self:getState(player)
 	if not state then
 		return { success = false, message = "Life data not loaded." }
 	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Handle path-unlocked job applications
+	-- When a player reaches a story path stage, they can apply for the corresponding job
+	-- This bypasses the normal promotion-only restrictions
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isPathUnlocked = options and options.pathUnlocked == true
+	local pathId = options and options.pathId
 
 	-- CRITICAL FIX: If client already conducted an interview and passed, use that score
 	-- clientInterviewScore is passed from OccupationScreen after the interview modal
@@ -22963,12 +22979,28 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore)
 	-- Use the actual job ID for further checks (in case client sent a name)
 	local actualJobId = job.id
 
-	-- CRITICAL FIX: Block direct application to promotion-only positions
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Allow path-unlocked jobs to bypass promotion-only check
+	-- Validate that the player actually has the required story path stage
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	if PromotionOnlyJobs[actualJobId] then
-		return { 
-			success = false, 
-			message = "This position requires years of experience and internal promotion. You can't apply directly." 
-		}
+		if isPathUnlocked and pathId then
+			-- Verify player has actually reached the required stage
+			local pathUnlockValid = self:verifyPathUnlockedJob(state, actualJobId, pathId)
+			if not pathUnlockValid then
+				return { 
+					success = false, 
+					message = "You haven't reached the required story path stage for this position yet." 
+				}
+			end
+			-- Allow the application to proceed - path unlocked!
+			print(string.format("[JOB APPLICATION] Path-unlocked job application: %s via %s path", actualJobId, pathId))
+		else
+			return { 
+				success = false, 
+				message = "This position requires years of experience and internal promotion. You can't apply directly." 
+			}
+		end
 	end
 
 	if state.InJail then
@@ -28767,6 +28799,91 @@ end
 -- Story Paths
 -- ============================================================================
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Verify that a job is unlocked via story path progression
+-- Maps story path stages to the jobs they unlock
+-- ═══════════════════════════════════════════════════════════════════════════════
+local PathStageJobMap = {
+	-- Political path
+	["political.local_office"] = "city_council",
+	["political.mayor"] = "mayor",
+	["political.governor"] = "governor",
+	["political.senator"] = "senator",
+	["political.president"] = "president",
+	-- Criminal path
+	["criminal.hustler"] = "illegal_dealer_street",
+	["criminal.operator"] = "illegal_dealer",
+	["criminal.lieutenant"] = "enforcer",
+	["criminal.underboss"] = "crew_leader",
+	["criminal.boss"] = "crime_boss",
+	-- Mafia path
+	["mafia.soldier"] = "crew_member",
+	["mafia.capo"] = "crew_leader",
+	["mafia.underboss"] = "crew_leader",
+	["mafia.don"] = "crime_boss",
+	-- Celebrity path
+	["celebrity.aspiring"] = "new_influencer",
+	["celebrity.influencer"] = "micro_influencer",
+	["celebrity.rising_star"] = "growing_influencer",
+	["celebrity.celebrity"] = "social_media_star",
+	["celebrity.icon"] = "superstar",
+}
+
+-- Reverse map: job to path.stage
+local JobPathStageMap = {}
+for pathStage, jobId in pairs(PathStageJobMap) do
+	JobPathStageMap[jobId] = JobPathStageMap[jobId] or {}
+	table.insert(JobPathStageMap[jobId], pathStage)
+end
+
+function LifeBackend:verifyPathUnlockedJob(state, jobId, pathId)
+	-- Check if the job can be unlocked via this path
+	local possibleStages = JobPathStageMap[jobId]
+	if not possibleStages then
+		return false
+	end
+	
+	-- Check if any of the possible stages are reached on this path
+	local thresholds = StoryPathStageThresholds[pathId]
+	if not thresholds then
+		return false
+	end
+	
+	-- Get player's current progress
+	local flags = state.Flags or {}
+	local progress = 0
+	
+	if pathId == "political" then
+		progress = flags.political_influence or flags.political_progress or 0
+	elseif pathId == "criminal" then
+		progress = flags.crime_reputation or flags.criminal_progress or 0
+	elseif pathId == "mafia" then
+		local mobState = state.MobState or {}
+		progress = mobState.respect or flags.mafia_progress or 0
+	elseif pathId == "celebrity" then
+		progress = state.Fame or flags.celebrity_progress or 0
+	end
+	
+	-- Determine current stage
+	local currentStageIndex = 1
+	for i, t in ipairs(thresholds) do
+		if progress >= t.threshold then
+			currentStageIndex = i
+		end
+	end
+	
+	-- Check if the job is unlocked at or before current stage
+	for stageIdx = 1, currentStageIndex do
+		local stageName = thresholds[stageIdx].stage
+		local pathStageKey = pathId .. "." .. stageName
+		if PathStageJobMap[pathStageKey] == jobId then
+			return true
+		end
+	end
+	
+	return false
+end
+
 function LifeBackend:startStoryPath(player, pathId)
 	local state = self:getState(player)
 	if not state then
@@ -29417,6 +29534,56 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		wasSuccess = not failed,
 	})
 
+	-- ════════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Return unlocked job info for client-side display
+	-- This tells the client what job was unlocked when promoted
+	-- ════════════════════════════════════════════════════════════════════════════════
+	local unlockedJob = nil
+	local stageJobMap = {
+		-- Political
+		["political.local_office"] = "City Council",
+		["political.mayor"] = "Mayor",
+		["political.governor"] = "Governor",
+		["political.senator"] = "Senator",
+		["political.president"] = "President",
+		-- Criminal
+		["criminal.hustler"] = "Street Dealer",
+		["criminal.operator"] = "Dealer",
+		["criminal.lieutenant"] = "Enforcer",
+		["criminal.underboss"] = "Crew Leader",
+		["criminal.boss"] = "Crime Boss",
+		-- Mafia
+		["mafia.soldier"] = "Crew Member",
+		["mafia.capo"] = "Crew Leader",
+		["mafia.underboss"] = "Underboss",
+		["mafia.don"] = "Crime Boss",
+		-- Celebrity
+		["celebrity.aspiring"] = "New Influencer",
+		["celebrity.influencer"] = "Micro Influencer",
+		["celebrity.rising_star"] = "Growing Influencer",
+		["celebrity.celebrity"] = "Social Media Star",
+		["celebrity.icon"] = "Superstar",
+	}
+	
+	if promoted then
+		local newStage = state.Flags[pathId .. "_current_stage"]
+		if newStage then
+			unlockedJob = stageJobMap[pathId .. "." .. newStage]
+		end
+	end
+	
+	-- Collect newly set flags for client sync
+	local newFlags = {}
+	newFlags[pathId .. "_progress"] = currentProgress
+	newFlags[pathId .. "_stage"] = currentStageIndex
+	if pathId == "political" then
+		newFlags.political_influence = state.Flags.political_influence
+	elseif pathId == "criminal" then
+		newFlags.crime_reputation = state.Flags.crime_reputation
+	elseif pathId == "celebrity" then
+		newFlags.celebrity_progress = state.Fame
+	end
+	
 	return { 
 		success = not failed, 
 		message = body,
@@ -29426,6 +29593,8 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		earnedMoney = earnedMoney,
 		progressGained = progressGained,
 		currentProgress = currentProgress,
+		unlockedJob = unlockedJob,
+		newFlags = newFlags,
 	}
 end
 

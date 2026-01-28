@@ -5566,6 +5566,22 @@ local StoryPathStageJobs = {
 		celebrity = "social_media_star",
 		icon = "superstar",
 	},
+	-- Royal path (pursuing royalty) - mostly titles, not jobs
+	royal = {
+		commoner = nil,
+		courtier = nil,
+		noble = nil,
+		consort = nil,
+		monarch_consort = nil,
+	},
+	-- Royal born path - titles, not jobs
+	royal_born = {
+		heir = nil,
+		young_royal = nil,
+		working_royal = nil,
+		heir_apparent = nil,
+		monarch = nil,
+	},
 }
 
 -- Stage thresholds synced with LifeBackend
@@ -5597,6 +5613,20 @@ local StoryPathStageThresholds = {
 		{ stage = "rising_star", threshold = 50 },
 		{ stage = "celebrity", threshold = 80 },
 		{ stage = "icon", threshold = 120 },
+	},
+	royal = {
+		{ stage = "commoner", threshold = 0 },
+		{ stage = "courtier", threshold = 25 },
+		{ stage = "noble", threshold = 50 },
+		{ stage = "consort", threshold = 80 },
+		{ stage = "monarch_consort", threshold = 120 },
+	},
+	royal_born = {
+		{ stage = "heir", threshold = 0 },
+		{ stage = "young_royal", threshold = 25 },
+		{ stage = "working_royal", threshold = 50 },
+		{ stage = "heir_apparent", threshold = 80 },
+		{ stage = "monarch", threshold = 120 },
 	},
 }
 
@@ -5632,6 +5662,11 @@ function OccupationScreen:getStoryPathStage(pathId)
 		progress = mobState.respect or flags.mafia_progress or 0
 	elseif pathId == "celebrity" then
 		progress = state.Fame or flags.celebrity_progress or 0
+	elseif pathId == "royal" then
+		progress = flags.royal_favor or flags.royal_progress or 0
+	elseif pathId == "royal_born" then
+		local royalState = state.RoyalState or {}
+		progress = royalState.royalInfluence or flags.royal_born_progress or 0
 	end
 	
 	-- Calculate stage from thresholds
@@ -8775,15 +8810,10 @@ function OccupationScreen:applyForPathUnlockedJob(job, pathInfo)
 	local ApplyForJob = getRemote("ApplyForJob")
 	
 	if ApplyForJob then
-		-- Show loading indicator
-		self:showLoadingModal("Applying for " .. job.name .. "...")
-		
 		local success, result = pcall(function()
 			-- Pass pathUnlocked flag to bypass normal requirements
 			return ApplyForJob:InvokeServer(job.id, { pathUnlocked = true, pathId = pathInfo.id })
 		end)
-		
-		self:hideLoadingModal()
 		
 		if success and result then
 			if result.success then
@@ -8798,15 +8828,15 @@ function OccupationScreen:applyForPathUnlockedJob(job, pathInfo)
 					end
 				end
 				
-				-- Show success
-				self:showJobResultModal(true, "🎉 Congratulations!", "You got the job as " .. job.name .. "!\n\nThis position was unlocked through your " .. pathInfo.name .. " progression.", pathInfo.color)
+				-- Show success using the existing result modal
+				self:showResult(true, "You got the job as " .. job.name .. "!\n\n🔓 Unlocked via " .. pathInfo.name .. " path!", pathInfo.emoji)
 				
 				-- Refresh
 				task.delay(0.5, function()
 					self:populateJobs()
 				end)
 			else
-				self:showJobResultModal(false, "Application Failed", result.message or "Unable to apply for this position.", C.Red)
+				self:showResult(false, result.message or "Unable to apply for this position.", "❌")
 			end
 		else
 			-- Fallback: try regular application
