@@ -1935,7 +1935,7 @@ function ActivitiesScreen:populateCrime()
 	local warningCard = Instance.new("Frame")
 	warningCard.Size = UDim2.new(1, 0, 0, 75)
 	warningCard.BackgroundColor3 = C.RedPale
-	warningCard.LayoutOrder = 0
+	warningCard.LayoutOrder = 1
 	warningCard.ZIndex = 82
 	warningCard.Parent = self.contentScroll
 	UI.corner(warningCard, 16)
@@ -1973,7 +1973,7 @@ function ActivitiesScreen:populateCrime()
 	section.Size = UDim2.new(1, 0, 0, 0)
 	section.AutomaticSize = Enum.AutomaticSize.Y
 	section.BackgroundColor3 = C.White
-	section.LayoutOrder = 1
+	section.LayoutOrder = 2 -- After warning card and crime empire section
 	section.ZIndex = 82
 	section.Parent = self.contentScroll
 	UI.corner(section, 18)

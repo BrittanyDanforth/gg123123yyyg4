@@ -40,9 +40,10 @@ F.Medium = tryFont("GothamMedium", "Gotham", "SourceSans")
 F.Button = tryFont("GothamBold", "GothamSemibold", "SourceSansBold", "SourceSans")
 F.Bold   = tryFont("GothamBold", "GothamBlack", "SourceSansBold", "SourceSans")
 
--- CRITICAL FIX: Triple-check all fonts are valid
+-- CRITICAL FIX #1: Triple-check all fonts are valid
+-- Fixed: use typeof() for EnumItem check, not type() == "userdata"
 for key, value in pairs(F) do
-	if not value or type(value) ~= "userdata" then
+	if typeof(value) ~= "EnumItem" or value.EnumType ~= Enum.Font then
 		F[key] = DEFAULT_FONT
 	end
 end
@@ -113,11 +114,17 @@ local IS_MOBILE = UserInputService.TouchEnabled and not UserInputService.Keyboar
 local IS_TABLET = IS_MOBILE and (Camera.ViewportSize.X >= 768 or Camera.ViewportSize.Y >= 768)
 local IS_SMALL_PHONE = IS_MOBILE and not IS_TABLET and (Camera.ViewportSize.X < 400 or Camera.ViewportSize.Y < 700)
 local IS_TINY_PHONE = IS_MOBILE and not IS_TABLET and (Camera.ViewportSize.X <= 380 or Camera.ViewportSize.Y <= 680)
-local ViewportSize = Camera.ViewportSize
+
+-- CRITICAL FIX #4: Read viewport live instead of caching stale value
+-- On rotate/resize, cached ViewportSize would be wrong
+local function viewport()
+	return Camera.ViewportSize
+end
 
 -- CRITICAL UI FIX: More aggressive scaling for small phones
 local function getScale()
-	local minDim = math.min(ViewportSize.X, ViewportSize.Y)
+	local vs = viewport()
+	local minDim = math.min(vs.X, vs.Y)
 	if minDim < 350 then return 0.55 end  -- SUPER TINY phones
 	if minDim < 380 then return 0.65 end  -- TINY phones like iPhone SE
 	if minDim < 400 then return 0.72 end  -- Small phones
@@ -157,9 +164,10 @@ local function btnHeight(baseHeight)
 end
 
 local function cardWidth()
-	if IS_TINY_PHONE then return ViewportSize.X - 8 end
-	if IS_SMALL_PHONE then return ViewportSize.X - 12 end
-	if IS_MOBILE then return math.min(ViewportSize.X - 20, 350) end
+	local vs = viewport()
+	if IS_TINY_PHONE then return vs.X - 8 end
+	if IS_SMALL_PHONE then return vs.X - 12 end
+	if IS_MOBILE then return math.min(vs.X - 20, 350) end
 	return 350
 end
 
@@ -311,8 +319,10 @@ OccupationScreen.__index = OccupationScreen
 
 -- Remotes (optimized - fast lookup)
 local remotesFolder = ReplicatedStorage:FindFirstChild("LifeRemotes") or ReplicatedStorage:WaitForChild("LifeRemotes", 3)
+-- CRITICAL FIX #7: Longer timeout for getRemote to prevent nil crashes on slow replication
 local function getRemote(name)
-	return remotesFolder and (remotesFolder:FindFirstChild(name) or remotesFolder:WaitForChild(name, 1))
+	if not remotesFolder then return nil end
+	return remotesFolder:FindFirstChild(name) or remotesFolder:WaitForChild(name, 10)
 end
 local ApplyForJob = getRemote("ApplyForJob")
 local QuitJob = getRemote("QuitJob")
@@ -358,6 +368,9 @@ local Jobs = {
 	-- ════════════════════════════════════════════════════════════════
 	-- ENTRY LEVEL / PART-TIME (No Education - Teen Jobs) - Difficulty 1
 	-- ════════════════════════════════════════════════════════════════
+	-- ════════════════════════════════════════════════════════════════
+	-- CLEANED: Removed duplicate jobs (fast_food_worker = fastfood, retail_worker = retail)
+	-- ════════════════════════════════════════════════════════════════
 	{ id = "fastfood", name = "Fast Food Worker", company = "Burger Palace", emoji = "🍔", salary = 22000, minAge = 14, requirement = nil, category = "entry", difficulty = 1 },
 	{ id = "retail", name = "Retail Associate", company = "MegaMart", emoji = "🛒", salary = 26000, minAge = 16, requirement = nil, category = "entry", difficulty = 1 },
 	{ id = "cashier", name = "Cashier", company = "QuickMart", emoji = "💵", salary = 24000, minAge = 15, requirement = nil, category = "entry", difficulty = 1 },
@@ -365,46 +378,58 @@ local Jobs = {
 	{ id = "movie_usher", name = "Movie Usher", company = "CineMax", emoji = "🎬", salary = 20000, minAge = 14, requirement = nil, category = "entry", difficulty = 1 },
 	{ id = "lifeguard", name = "Lifeguard", company = "City Pool", emoji = "🏊", salary = 28000, minAge = 16, requirement = nil, category = "entry", difficulty = 2, minStats = { Health = 50 } },
 	{ id = "camp_counselor", name = "Camp Counselor", company = "Summer Camp", emoji = "🏕️", salary = 22000, minAge = 16, requirement = nil, category = "entry", difficulty = 1 },
-	{ id = "newspaper_delivery", name = "Newspaper Delivery", company = "Daily News", emoji = "📰", salary = 15000, minAge = 12, requirement = nil, category = "entry", difficulty = 1 },
-	-- CRITICAL FIX: Added missing entry jobs from LifeBackend.lua
+	-- REMOVED: newspaper_delivery (outdated, boring job nobody wants)
 	{ id = "entry_career", name = "Associate", company = "Local Company", emoji = "💼", salary = 35000, minAge = 18, requirement = nil, category = "entry", difficulty = 1 },
-	{ id = "retail_worker", name = "Retail Associate", company = "RetailMart", emoji = "🛒", salary = 26000, minAge = 16, requirement = nil, category = "entry", difficulty = 1 },
 	{ id = "shift_supervisor", name = "Shift Supervisor", company = "RetailMart", emoji = "👔", salary = 38000, minAge = 20, requirement = "high_school", category = "entry", difficulty = 3 },
 	{ id = "store_manager", name = "Store Manager", company = "RetailMart", emoji = "🏪", salary = 55000, minAge = 24, requirement = "high_school", category = "entry", difficulty = 4 },
-	{ id = "fast_food_worker", name = "Fast Food Team Member", company = "QuickBurger", emoji = "🍟", salary = 22000, minAge = 14, requirement = nil, category = "entry", difficulty = 1 },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- SERVICE INDUSTRY - Added difficulty
 	-- ════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Added missing service jobs from LifeBackend.lua
-	{ id = "server", name = "Server", company = "Family Restaurant", emoji = "🍽️", salary = 30000, minAge = 16, requirement = nil, category = "service", difficulty = 2 },
+	-- CRITICAL FIX: Removed "server" (duplicate of "waiter")
+	-- CRITICAL FIX: shift_lead and restaurant_manager are now PROMOTION ONLY
+	{ id = "waiter", name = "Waiter/Waitress", company = "The Grand Restaurant", emoji = "🍽️", salary = 32000, minAge = 16, requirement = nil, category = "service", difficulty = 2 },
 	{ id = "shift_lead", name = "Shift Lead", company = "QuickBurger", emoji = "🎖️", salary = 35000, minAge = 18, requirement = "high_school", category = "service", difficulty = 3 },
 	{ id = "restaurant_manager", name = "Restaurant Manager", company = "Family Restaurant", emoji = "🍴", salary = 52000, minAge = 24, requirement = "high_school", category = "service", difficulty = 5 },
-	{ id = "waiter", name = "Waiter/Waitress", company = "The Grand Restaurant", emoji = "🍽️", salary = 32000, minAge = 16, requirement = nil, category = "service", difficulty = 2 },
 	{ id = "bartender", name = "Bartender", company = "The Tipsy Owl", emoji = "🍸", salary = 38000, minAge = 21, requirement = nil, category = "service", difficulty = 3 },
 	{ id = "barista", name = "Barista", company = "Bean Scene", emoji = "☕", salary = 28000, minAge = 16, requirement = nil, category = "service", difficulty = 2 },
 	{ id = "hotel_front_desk", name = "Hotel Receptionist", company = "Grand Hotel", emoji = "🏨", salary = 32000, minAge = 18, requirement = "high_school", category = "service", difficulty = 2 },
 	{ id = "flight_attendant", name = "Flight Attendant", company = "SkyWays Airlines", emoji = "✈️", salary = 55000, minAge = 21, requirement = "high_school", category = "service", difficulty = 4, minStats = { Looks = 50 } },
-	{ id = "tour_guide", name = "Tour Guide", company = "City Tours", emoji = "🗺️", salary = 35000, minAge = 18, requirement = "high_school", category = "service", difficulty = 2 },
+	-- REMOVED: tour_guide (boring job nobody wants)
 	-- REMOVED: Casino Dealer job (gambling against Roblox TOS)
 	{ id = "cruise_staff", name = "Cruise Ship Staff", company = "Ocean Voyages", emoji = "🚢", salary = 42000, minAge = 18, requirement = "high_school", category = "service", difficulty = 3 },
 	{ id = "personal_trainer", name = "Personal Trainer", company = "FitLife Gym", emoji = "💪", salary = 48000, minAge = 18, requirement = "high_school", category = "service", difficulty = 3, minStats = { Health = 55 } },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- TRADES & SKILLED LABOR - Added difficulty & minStats
+	-- CRITICAL FIX: Added proper apprentice progression!
+	-- Entry: Janitor -> Construction OR Apprentice jobs
+	-- Apprentice: electrician_apprentice, plumber_apprentice, hvac_apprentice
+	-- Licensed: electrician, plumber, hvac_tech (PROMOTION ONLY from apprentice!)
+	-- Top: foreman (PROMOTION ONLY from licensed trades!)
 	-- ════════════════════════════════════════════════════════════════
-	{ id = "janitor", name = "Janitor", company = "CleanCo Services", emoji = "🧹", salary = 28000, minAge = 18, requirement = nil, category = "trades", difficulty = 1 },
-	{ id = "construction", name = "Construction Worker", company = "BuildRight Co", emoji = "👷", salary = 42000, minAge = 18, requirement = nil, category = "trades", difficulty = 3, minStats = { Health = 45 } },
-	{ id = "electrician_apprentice", name = "Electrician Apprentice", company = "Spark Electric", emoji = "⚡", salary = 35000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 3 },
-	{ id = "electrician", name = "Electrician", company = "PowerPro Electric", emoji = "⚡", salary = 62000, minAge = 22, requirement = "high_school", category = "trades", difficulty = 5, minStats = { Smarts = 45 } },
-	{ id = "plumber_apprentice", name = "Plumber Apprentice", company = "DrainMaster", emoji = "🔧", salary = 32000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 3 },
-	{ id = "plumber", name = "Licensed Plumber", company = "FlowRight Plumbing", emoji = "🔧", salary = 58000, minAge = 22, requirement = "high_school", category = "trades", difficulty = 5 },
-	{ id = "mechanic", name = "Auto Mechanic", company = "QuickFix Auto", emoji = "🔩", salary = 45000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 4 },
-	{ id = "hvac_tech", name = "HVAC Technician", company = "CoolAir Systems", emoji = "❄️", salary = 52000, minAge = 20, requirement = "high_school", category = "trades", difficulty = 4 },
-	{ id = "welder", name = "Welder", company = "Steel Works Inc", emoji = "🔥", salary = 48000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 4, minStats = { Health = 40 } },
-	{ id = "carpenter", name = "Carpenter", company = "WoodCraft Co", emoji = "🪚", salary = 46000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 4 },
-	{ id = "truck_driver", name = "Truck Driver", company = "FastFreight Logistics", emoji = "🚛", salary = 55000, minAge = 21, requirement = "high_school", category = "trades", difficulty = 3 },
-	{ id = "foreman", name = "Construction Foreman", company = "BuildRight Co", emoji = "🏗️", salary = 72000, minAge = 28, requirement = "high_school", category = "trades", difficulty = 5 },
+	{ id = "janitor", name = "Janitor", company = "CleanCo Services", emoji = "🧹", salary = 28000, minAge = 18, requirement = nil, category = "trades", difficulty = 1, description = "Entry level - clean buildings and facilities" },
+	{ id = "construction", name = "Construction Worker", company = "BuildRight Co", emoji = "👷", salary = 42000, minAge = 18, requirement = nil, category = "trades", difficulty = 3, minStats = { Health = 45 }, description = "Build and repair structures" },
+	
+	-- APPRENTICE JOBS (Entry level for skilled trades - you apply for these!)
+	{ id = "electrician_apprentice", name = "Electrician Apprentice", company = "Spark Electric", emoji = "⚡", salary = 35000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 3, description = "Learn electrical work under supervision" },
+	{ id = "plumber_apprentice", name = "Plumber Apprentice", company = "DrainMaster", emoji = "🔧", salary = 32000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 3, description = "Learn plumbing under supervision" },
+	{ id = "hvac_apprentice", name = "HVAC Apprentice", company = "CoolAir Systems", emoji = "❄️", salary = 32000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 3, description = "Learn heating/cooling systems under supervision" },
+	{ id = "mechanic_apprentice", name = "Mechanic Apprentice", company = "QuickFix Auto", emoji = "🔩", salary = 30000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 2, description = "Learn auto repair under supervision" },
+	
+	-- LICENSED TRADES (PROMOTION ONLY - must work up from apprentice!)
+	{ id = "electrician", name = "Licensed Electrician", company = "PowerPro Electric", emoji = "⚡", salary = 62000, minAge = 22, requirement = "high_school", category = "trades", difficulty = 5, minStats = { Smarts = 45 }, description = "PROMOTION: Promoted from apprentice after training" },
+	{ id = "plumber", name = "Licensed Plumber", company = "FlowRight Plumbing", emoji = "🔧", salary = 58000, minAge = 22, requirement = "high_school", category = "trades", difficulty = 5, description = "PROMOTION: Promoted from apprentice after training" },
+	{ id = "hvac_tech", name = "HVAC Technician", company = "CoolAir Systems", emoji = "❄️", salary = 52000, minAge = 22, requirement = "high_school", category = "trades", difficulty = 5, description = "PROMOTION: Promoted from apprentice after training" },
+	{ id = "mechanic", name = "Auto Mechanic", company = "QuickFix Auto", emoji = "🔩", salary = 45000, minAge = 20, requirement = "high_school", category = "trades", difficulty = 4, description = "PROMOTION: Promoted from mechanic apprentice" },
+	
+	-- OTHER TRADES (Can apply directly with high school)
+	{ id = "welder", name = "Welder", company = "Steel Works Inc", emoji = "🔥", salary = 48000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 4, minStats = { Health = 40 }, description = "Weld and fabricate metal" },
+	{ id = "carpenter", name = "Carpenter", company = "WoodCraft Co", emoji = "🪚", salary = 46000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 4, description = "Build and repair wooden structures" },
+	{ id = "truck_driver", name = "Truck Driver", company = "FastFreight Logistics", emoji = "🚛", salary = 55000, minAge = 21, requirement = "high_school", category = "trades", difficulty = 3, description = "Transport goods by truck" },
+	
+	-- FOREMAN (PROMOTION ONLY - top of trades career!)
+	{ id = "foreman", name = "Construction Foreman", company = "BuildRight Co", emoji = "🏗️", salary = 72000, minAge = 28, requirement = "high_school", category = "trades", difficulty = 5, description = "PROMOTION: Supervise construction crews" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- OFFICE & BUSINESS - Added difficulty
@@ -534,7 +559,7 @@ local Jobs = {
 	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua
 	{ id = "cmo", name = "Chief Marketing Officer", company = "Fortune 500", emoji = "📢", salary = 320000, minAge = 40, requirement = "master", category = "creative", difficulty = 5, minStats = { Smarts = 70 } },
 	-- CRITICAL FIX #342: Creative careers require experience/talent development
-	{ id = "actor_extra", name = "Background Actor", company = "Hollywood Studios", emoji = "🎭", salary = 25000, minAge = 18, requirement = nil, category = "creative", difficulty = 2, minStats = { Looks = 35 } },
+	{ id = "actor_extra", name = "Movie Extra", company = "Hollywood Studios", emoji = "🎭", salary = 25000, minAge = 18, requirement = nil, category = "creative", difficulty = 2, minStats = { Looks = 35 }, description = "ENTRY: Appear in crowd scenes in movies/TV" },
 	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua
 	{ id = "actor", name = "Actor", company = "Talent Agency", emoji = "🎭", salary = 85000, minAge = 21, requirement = nil, category = "creative", difficulty = 5, minStats = { Looks = 55 }, requiresExp = "Acting experience (drama club/background work) required" },
 	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua for proper flag-based progression
@@ -671,7 +696,7 @@ local Jobs = {
 	-- CRITICAL FIX: Synced crime_boss difficulty with LifeBackend.lua (reduced from 9 to 5 for OR flag logic)
 	{ id = "crime_boss", name = "Crime Boss", company = "The Syndicate", emoji = "🎩", salary = 500000, minAge = 30, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 65 } },
 	{ id = "smuggler", name = "Smuggler", company = "Import/Export", emoji = "📦", salary = 95000, minAge = 21, requirement = nil, category = "criminal", illegal = true, difficulty = 5 },
-	{ id = "fence", name = "Fence", company = "Underground Market", emoji = "💎", salary = 85000, minAge = 20, requirement = nil, category = "criminal", illegal = true, difficulty = 4 },
+	{ id = "fence", name = "Stolen Goods Dealer", company = "Underground Market", emoji = "💎", salary = 85000, minAge = 20, requirement = nil, category = "criminal", illegal = true, difficulty = 4, description = "Buy and sell stolen merchandise" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- HACKER / CYBER CAREERS - CRITICAL FIX: IDs must match server JobCatalog!
@@ -691,8 +716,8 @@ local Jobs = {
 	{ id = "elite_hacker", name = "Elite Hacker", company = "Anonymous Collective", emoji = "👤", salary = 500000, minAge = 26, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 85 }, requiresExp = "Hacking experience required" },
 	-- CRITICAL FIX: Synced minStats.Smarts (80 not 90) with LifeBackend.lua - was too hard!
 	{ id = "cyber_crime_boss", name = "Cyber Crime Boss", company = "The Syndicate", emoji = "💀", salary = 2000000, minAge = 32, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 80 }, requiresExp = "Elite hacker reputation required" },
-	-- CRITICAL FIX: Synced ransomware_kingpin difficulty=5, minStats.Smarts=85 with LifeBackend.lua
-	{ id = "ransomware_kingpin", name = "Cyber Crime Boss", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 85 }, requiresExp = "Cyber crime history required" },
+	-- CRITICAL FIX: Renamed to avoid duplicate name with cyber_crime_boss
+	{ id = "ransomware_kingpin", name = "Ransomware Kingpin", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 85 }, requiresExp = "Cyber crime history required" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- RACING CAREERS - CRITICAL FIX #340: Requires racing experience!
@@ -708,15 +733,17 @@ local Jobs = {
 	{ id = "racing_team_owner", name = "Racing Team Owner", company = "Your Racing Team", emoji = "🏢", salary = 5000000, minAge = 35, requirement = nil, category = "racing", difficulty = 5, minStats = { Smarts = 55 }, requiresExp = "Professional racing background required" },
 
 	-- ════════════════════════════════════════════════════════════════
-	-- ESPORTS / GAMING CAREERS - CRITICAL FIX: IDs must match server!
+	-- ESPORTS / COMPETITIVE GAMING CAREERS
+	-- NOTE: This is for COMPETITIVE gaming (tournaments, prize money)
+	-- For STREAMING careers, see Celebrity section (hobbyist_streamer path)
+	-- REMOVED: amateur_gamer (useless, merged into content_creator as entry)
 	-- ════════════════════════════════════════════════════════════════
-	{ id = "casual_gamer", name = "Casual Streamer", company = "Twitch", emoji = "🎮", salary = 5000, minAge = 13, requirement = nil, category = "esports", difficulty = 1, minStats = { Smarts = 40 } },
-	{ id = "content_creator", name = "Gaming Content Creator", company = "YouTube Gaming", emoji = "📹", salary = 45000, minAge = 16, requirement = nil, category = "esports", difficulty = 3, minStats = { Smarts = 50 } },
+	{ id = "content_creator", name = "Gaming Content Creator", company = "YouTube Gaming", emoji = "📹", salary = 15000, minAge = 14, requirement = nil, category = "esports", difficulty = 2, minStats = { Smarts = 40 }, description = "ENTRY: Create gaming videos and stream" },
 	-- CRITICAL FIX: Synced pro_gamer salary ($65K) and esports_champion ($350K, difficulty=5) with LifeBackend.lua
-	{ id = "pro_gamer", name = "Pro Gamer", company = "Esports Organization", emoji = "🕹️", salary = 65000, minAge = 17, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 60, Health = 50 } },
-	{ id = "esports_champion", name = "Esports Champion", company = "World Champions", emoji = "🏆", salary = 350000, minAge = 18, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 70, Health = 55 } },
+	{ id = "pro_gamer", name = "Pro Gamer", company = "Esports Organization", emoji = "🕹️", salary = 65000, minAge = 17, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 60, Health = 50 }, description = "PROMOTION: Compete professionally" },
+	{ id = "esports_champion", name = "Esports Champion", company = "World Champions", emoji = "🏆", salary = 350000, minAge = 18, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 70, Health = 55 }, description = "PROMOTION: Tournament winner" },
 	-- CRITICAL FIX: Synced gaming_legend difficulty=5, salary=$2M with LifeBackend.lua
-	{ id = "gaming_legend", name = "Gaming Legend", company = "Hall of Fame", emoji = "👑", salary = 2000000, minAge = 22, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 75 } },
+	{ id = "gaming_legend", name = "Gaming Legend", company = "Hall of Fame", emoji = "👑", salary = 2000000, minAge = 22, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 75 }, description = "PROMOTION: Gaming hall of fame" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #653-670: CELEBRITY CAREERS (Requires Celebrity Gamepass)
@@ -766,6 +793,38 @@ local Jobs = {
 	{ id = "influencer_icon", name = "Social Media Icon", company = "Cultural Icon", emoji = "👑", salary = 50000000, minAge = 24, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Mega influencer status required" },
 }
 
+-- CRITICAL FIX #6: Normalize all jobs to have required fields (prevents nil crashes)
+local function normalizeJob(job)
+	job.difficulty = job.difficulty or 1
+	job.category = job.category or "entry"
+	job.salary = job.salary or 0
+	job.minAge = job.minAge or 18
+	job.emoji = job.emoji or "💼"
+	return job
+end
+
+for i, job in ipairs(Jobs) do
+	Jobs[i] = normalizeJob(job)
+end
+
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+-- DEBUG: Log jobs table initialization
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+print("[OCCUPATION INIT] Jobs table loaded with " .. tostring(#Jobs) .. " jobs")
+
+-- Count jobs per category for debugging
+local categoryCounts = {}
+for _, job in ipairs(Jobs) do
+	local cat = job.category or "unknown"
+	categoryCounts[cat] = (categoryCounts[cat] or 0) + 1
+end
+local categoryReport = {}
+for cat, count in pairs(categoryCounts) do
+	table.insert(categoryReport, cat .. "=" .. count)
+end
+table.sort(categoryReport)
+print("[OCCUPATION INIT] Categories: " .. table.concat(categoryReport, ", "))
+
 -- Education Data - Must match server's EducationOptions IDs!
 local Education = {
 	{ id = "community", name = "Community College", emoji = "🏫", duration = 2, cost = 15000, minAge = 18, requirement = "high_school" },
@@ -813,7 +872,9 @@ local EducationRanks = {
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
 
 local InterviewQuestions = {
-	-- Default questions for any job - EXPANDED for variety!
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- DEFAULT QUESTIONS - Used for ALL jobs as backup pool (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	default = {
 		{
 			question = "Why do you want to work here?",
@@ -842,7 +903,6 @@ local InterviewQuestions = {
 				{ text = "Building my skills and taking on more responsibility", bonus = 10 },
 			},
 		},
-		-- NEW QUESTIONS for more variety!
 		{
 			question = "Tell me about a time you overcame a challenge.",
 			options = {
@@ -888,16 +948,74 @@ local InterviewQuestions = {
 				{ text = "I needed a change of environment", bonus = 5 },
 			},
 		},
+		{
+			question = "Describe your ideal work environment.",
+			options = {
+				{ text = "Collaborative, supportive, and growth-oriented", bonus = 15, correct = true },
+				{ text = "One where I'm left alone to do my thing", bonus = -5 },
+				{ text = "Anywhere with good pay", bonus = 0 },
+				{ text = "Fast-paced with lots of challenges", bonus = 10 },
+			},
+		},
+		{
+			question = "What's your biggest weakness?",
+			options = {
+				{ text = "I can be too detail-oriented, but I'm working on finding balance", bonus = 15, correct = true },
+				{ text = "I don't have any weaknesses", bonus = -15 },
+				{ text = "I'm terrible at waking up early", bonus = -10 },
+				{ text = "Sometimes I take on too much, but I'm learning to delegate", bonus = 10 },
+			},
+		},
+		{
+			question = "How do you handle stress?",
+			options = {
+				{ text = "Break tasks into smaller parts, prioritize, and stay organized", bonus = 15, correct = true },
+				{ text = "I usually panic a little then figure it out", bonus = 0 },
+				{ text = "I don't handle stress well honestly", bonus = -15 },
+				{ text = "Exercise and healthy habits keep me balanced", bonus = 10 },
+			},
+		},
+		{
+			question = "Are you a team player or do you prefer working alone?",
+			options = {
+				{ text = "I adapt to what the job requires - both work for me", bonus = 15, correct = true },
+				{ text = "I prefer working alone", bonus = -5 },
+				{ text = "Only team work - I hate being alone", bonus = 0 },
+				{ text = "I'm better in a team but can work independently", bonus = 10 },
+			},
+		},
+		{
+			question = "Tell me about a time you disagreed with a decision at work.",
+			options = {
+				{ text = "I expressed my concerns professionally and then supported the final decision", bonus = 15, correct = true },
+				{ text = "I did what I was told even though I thought it was wrong", bonus = 0 },
+				{ text = "I refused to participate and made my feelings known", bonus = -15 },
+				{ text = "I suggested alternatives through proper channels", bonus = 10 },
+			},
+		},
+		{
+			question = "What do you know about our company?",
+			options = {
+				{ text = "I researched your mission, recent news, and culture before coming", bonus = 15, correct = true },
+				{ text = "Not much, to be honest", bonus = -15 },
+				{ text = "I know you're hiring", bonus = -10 },
+				{ text = "I've heard good things from people who work here", bonus = 5 },
+			},
+		},
 	},
 
-	-- Entry Level Jobs - Easier questions
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- ENTRY LEVEL JOBS - Universal questions that work for ALL entry jobs
+	-- (Fast food, retail, lifeguard, movie usher, camp counselor, etc.)
+	-- CRITICAL: No job-specific questions like "shoplifter" or "cashier" - keep UNIVERSAL!
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	entry = {
 		{
-			question = "This job requires working with customers. How do you handle difficult people?",
+			question = "This job requires interacting with people. How do you handle difficult situations?",
 			options = {
-				{ text = "Stay calm and try to understand their concern", bonus = 15, correct = true },
-				{ text = "Get a manager immediately", bonus = 5 },
-				{ text = "Tell them they're wrong", bonus = -15 },
+				{ text = "Stay calm, listen, and try to help resolve the issue", bonus = 15, correct = true },
+				{ text = "Get my supervisor immediately", bonus = 5 },
+				{ text = "Tell them they're being unreasonable", bonus = -15 },
 				{ text = "I've never dealt with that before", bonus = -5 },
 			},
 		},
@@ -919,9 +1037,128 @@ local InterviewQuestions = {
 				{ text = "I'm the best candidate you'll find", bonus = 0 },
 			},
 		},
+		{
+			question = "Your coworker calls in sick. Can you cover their shift?",
+			options = {
+				{ text = "I'll check my schedule and help if I can", bonus = 12, correct = true },
+				{ text = "Not my problem", bonus = -10 },
+				{ text = "Only if I get paid extra", bonus = -5 },
+				{ text = "I'd need notice but probably yes", bonus = 8 },
+			},
+		},
+		{
+			question = "What do you do if you notice a safety hazard at work?",
+			options = {
+				{ text = "Report it immediately to a supervisor", bonus = 15, correct = true },
+				{ text = "Ignore it if it's not my area", bonus = -15 },
+				{ text = "Try to fix it myself if it's simple", bonus = 5 },
+				{ text = "Mention it to a coworker", bonus = 0 },
+			},
+		},
+		{
+			question = "Someone asks you for help with something you're not trained to do. How do you respond?",
+			options = {
+				{ text = "Politely explain and direct them to someone who can help", bonus = 15, correct = true },
+				{ text = "Try it anyway and hope for the best", bonus = -10 },
+				{ text = "Say 'that's not my job'", bonus = -15 },
+				{ text = "Ask a coworker for quick guidance", bonus = 10 },
+			},
+		},
+		{
+			question = "You're running late for your shift. What do you do?",
+			options = {
+				{ text = "Call ahead, apologize, and get there ASAP", bonus = 15, correct = true },
+				{ text = "Just show up late and hope nobody notices", bonus = -10 },
+				{ text = "Make up an excuse when I arrive", bonus = -5 },
+				{ text = "Text a coworker to let them know", bonus = 5 },
+			},
+		},
+		{
+			question = "It's a slow day with not much to do. How do you stay productive?",
+			options = {
+				{ text = "Find tasks - clean, organize, prepare for busy times", bonus = 15, correct = true },
+				{ text = "Take it easy and relax", bonus = -10 },
+				{ text = "Ask my supervisor what needs to be done", bonus = 12 },
+				{ text = "Just wait around for something to happen", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you feel about wearing a uniform or dress code?",
+			options = {
+				{ text = "No problem - it's part of being professional", bonus = 15, correct = true },
+				{ text = "I don't love it but I'll follow the rules", bonus = 5 },
+				{ text = "Can I make some personal adjustments?", bonus = -5 },
+				{ text = "I'd rather wear my own clothes", bonus = -10 },
+			},
+		},
+		{
+			question = "Your supervisor gives you criticism. How do you react?",
+			options = {
+				{ text = "Thank them, take it seriously, and work to improve", bonus = 15, correct = true },
+				{ text = "Get defensive and explain myself", bonus = -10 },
+				{ text = "Nod along but don't really listen", bonus = -5 },
+				{ text = "Ask for specific examples so I understand better", bonus = 12 },
+			},
+		},
+		{
+			question = "Things suddenly get very busy. How do you handle it?",
+			options = {
+				{ text = "Stay calm, prioritize, and work efficiently", bonus = 15, correct = true },
+				{ text = "Panic and rush through everything", bonus = -15 },
+				{ text = "Take my time - quality over speed", bonus = -5 },
+				{ text = "Call for help if available", bonus = 10 },
+			},
+		},
+		{
+			question = "A coworker isn't pulling their weight. What do you do?",
+			options = {
+				{ text = "Focus on my own work and mention it to a supervisor if it continues", bonus = 15, correct = true },
+				{ text = "Confront them directly and aggressively", bonus = -15 },
+				{ text = "Just do their work for them", bonus = -5 },
+				{ text = "Complain about them to other coworkers", bonus = -10 },
+			},
+		},
+		{
+			question = "You make a mistake at work. What do you do?",
+			options = {
+				{ text = "Admit it, apologize, and work to fix it", bonus = 15, correct = true },
+				{ text = "Try to cover it up", bonus = -15 },
+				{ text = "Blame someone else", bonus = -20 },
+				{ text = "Hope nobody notices", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you handle repetitive tasks that might get boring?",
+			options = {
+				{ text = "Stay focused, find ways to stay engaged, do quality work", bonus = 15, correct = true },
+				{ text = "Rush through them to get them done faster", bonus = -10 },
+				{ text = "Complain about how boring it is", bonus = -15 },
+				{ text = "Do the minimum required", bonus = -5 },
+			},
+		},
+		{
+			question = "Someone complains about something that isn't your fault. How do you respond?",
+			options = {
+				{ text = "Listen politely, apologize for their experience, try to help", bonus = 15, correct = true },
+				{ text = "Tell them it's not your fault", bonus = -10 },
+				{ text = "Get defensive and argue", bonus = -15 },
+				{ text = "Pass them to someone else immediately", bonus = 0 },
+			},
+		},
+		{
+			question = "What would you do if you disagreed with a workplace rule?",
+			options = {
+				{ text = "Follow it while bringing up my concerns through proper channels", bonus = 15, correct = true },
+				{ text = "Ignore the rule if I think it's dumb", bonus = -20 },
+				{ text = "Complain about it to everyone", bonus = -10 },
+				{ text = "Just follow it without question", bonus = 5 },
+			},
+		},
 	},
 
-	-- Service Industry
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- SERVICE INDUSTRY - Restaurants, hotels, hospitality (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	service = {
 		{
 			question = "A customer complains their food is cold. What do you do?",
@@ -950,9 +1187,110 @@ local InterviewQuestions = {
 				{ text = "No, but I'm willing to learn", bonus = 10 },
 			},
 		},
+		{
+			question = "A customer is angry and yelling at you. What do you do?",
+			options = {
+				{ text = "Stay calm, listen, acknowledge their frustration, and find a solution", bonus = 15, correct = true },
+				{ text = "Yell back - they started it", bonus = -20 },
+				{ text = "Walk away mid-conversation", bonus = -10 },
+				{ text = "Say 'not my problem' and point elsewhere", bonus = -15 },
+			},
+		},
+		{
+			question = "You see a coworker stealing from the register. What do you do?",
+			options = {
+				{ text = "Report it to management privately", bonus = 15, correct = true },
+				{ text = "Confront them directly in front of customers", bonus = -5 },
+				{ text = "Mind my own business", bonus = -10 },
+				{ text = "Ask for a cut", bonus = -20 },
+			},
+		},
+		{
+			question = "A regular customer always tips poorly. How do you treat them?",
+			options = {
+				{ text = "Same great service as everyone else", bonus = 15, correct = true },
+				{ text = "Give them worse service", bonus = -15 },
+				{ text = "Make passive-aggressive comments", bonus = -10 },
+				{ text = "I'd be a bit less friendly", bonus = -5 },
+			},
+		},
+		{
+			question = "You're on break and see a customer waiting. What do you do?",
+			options = {
+				{ text = "Quickly help them or find someone who can", bonus = 12, correct = true },
+				{ text = "Ignore them - I'm on break", bonus = -10 },
+				{ text = "Point vaguely toward the counter", bonus = -5 },
+				{ text = "Finish my food first, then help", bonus = 0 },
+			},
+		},
+		{
+			question = "A customer asks for a recommendation. How do you respond?",
+			options = {
+				{ text = "Ask about their preferences and suggest something they'd enjoy", bonus = 15, correct = true },
+				{ text = "Just say 'everything's good'", bonus = 0 },
+				{ text = "Recommend the most expensive item", bonus = -5 },
+				{ text = "Tell them I don't really know the menu well", bonus = -10 },
+			},
+		},
+		{
+			question = "You drop a customer's order. What do you do?",
+			options = {
+				{ text = "Apologize, get a new order immediately, maybe comp something", bonus = 15, correct = true },
+				{ text = "Pick it up and serve it anyway", bonus = -20 },
+				{ text = "Blame the kitchen for making it slippery", bonus = -15 },
+				{ text = "Hide and hope someone else deals with it", bonus = -10 },
+			},
+		},
+		{
+			question = "A customer has a food allergy. How do you handle it?",
+			options = {
+				{ text = "Take it very seriously, double-check with kitchen, never guess", bonus = 15, correct = true },
+				{ text = "Tell them it's probably fine", bonus = -20 },
+				{ text = "Point them to the menu ingredients", bonus = 0 },
+				{ text = "Get a manager to handle it", bonus = 5 },
+			},
+		},
+		{
+			question = "The kitchen messed up an order. What do you tell the customer?",
+			options = {
+				{ text = "Apologize for the delay, don't blame the kitchen", bonus = 15, correct = true },
+				{ text = "Say 'the kitchen screwed up, not my fault'", bonus = -15 },
+				{ text = "Just bring them the wrong order anyway", bonus = -20 },
+				{ text = "Offer a discount and explain there was a mix-up", bonus = 12 },
+			},
+		},
+		{
+			question = "A table leaves without paying. What do you do?",
+			options = {
+				{ text = "Alert management immediately and provide descriptions", bonus = 15, correct = true },
+				{ text = "Chase them into the parking lot", bonus = -10 },
+				{ text = "Cover it with my own money silently", bonus = -5 },
+				{ text = "Shrug it off and move on", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you handle a customer who's had too much to drink?",
+			options = {
+				{ text = "Stop serving them politely, offer water and food, maybe call a cab", bonus = 15, correct = true },
+				{ text = "Keep serving them - more tips", bonus = -20 },
+				{ text = "Kick them out rudely", bonus = -10 },
+				{ text = "Get the manager to deal with it", bonus = 5 },
+			},
+		},
+		{
+			question = "A large party is being extremely loud and disruptive. What do you do?",
+			options = {
+				{ text = "Politely ask them to keep it down, considering other guests", bonus = 15, correct = true },
+				{ text = "Let them do whatever - not my problem", bonus = -10 },
+				{ text = "Yell at them to shut up", bonus = -15 },
+				{ text = "Alert management and let them handle it", bonus = 8 },
+			},
+		},
 	},
 
-	-- Trades & Skilled Labor
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- TRADES & SKILLED LABOR - Construction, electrician, plumber, etc (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	trades = {
 		{
 			question = "Safety is crucial in this job. How do you approach workplace safety?",
@@ -973,7 +1311,7 @@ local InterviewQuestions = {
 			},
 		},
 		{
-			question = "Do you have experience with [relevant tools/equipment]?",
+			question = "Do you have experience with tools and equipment?",
 			options = {
 				{ text = "Yes, I'm comfortable with standard industry tools", bonus = 15, correct = true },
 				{ text = "Some experience, always looking to learn more", bonus = 10 },
@@ -981,9 +1319,92 @@ local InterviewQuestions = {
 				{ text = "No, I've never used those", bonus = -5 },
 			},
 		},
+		{
+			question = "You notice another worker doing something unsafe. What do you do?",
+			options = {
+				{ text = "Speak up immediately - safety is everyone's responsibility", bonus = 15, correct = true },
+				{ text = "Mind my own business", bonus = -15 },
+				{ text = "Report them to the supervisor anonymously", bonus = 5 },
+				{ text = "Only say something if they're about to get hurt", bonus = 0 },
+			},
+		},
+		{
+			question = "A job is taking longer than expected. How do you handle the client?",
+			options = {
+				{ text = "Communicate early, explain the situation, give a new timeline", bonus = 15, correct = true },
+				{ text = "Rush to finish and do a sloppy job", bonus = -20 },
+				{ text = "Avoid them until it's done", bonus = -10 },
+				{ text = "Blame my coworkers for the delay", bonus = -15 },
+			},
+		},
+		{
+			question = "You find a problem that wasn't part of the original job. What do you do?",
+			options = {
+				{ text = "Inform the client, explain the issue, and provide options", bonus = 15, correct = true },
+				{ text = "Fix it without telling them and charge extra", bonus = -15 },
+				{ text = "Ignore it - not what I was hired for", bonus = -10 },
+				{ text = "Cover it up so nobody knows", bonus = -20 },
+			},
+		},
+		{
+			question = "How do you feel about working in extreme weather conditions?",
+			options = {
+				{ text = "It's part of the job - I take precautions and handle it", bonus = 15, correct = true },
+				{ text = "I refuse to work in bad weather", bonus = -15 },
+				{ text = "I can handle it but I don't like it", bonus = 5 },
+				{ text = "I only work indoors", bonus = -10 },
+			},
+		},
+		{
+			question = "A customer questions your work quality. How do you respond?",
+			options = {
+				{ text = "Listen to their concerns, explain my work, and fix any issues", bonus = 15, correct = true },
+				{ text = "Tell them they don't know what they're talking about", bonus = -15 },
+				{ text = "Get defensive and argue", bonus = -10 },
+				{ text = "Walk away from the job", bonus = -20 },
+			},
+		},
+		{
+			question = "You're asked to work with materials you're not familiar with. What do you do?",
+			options = {
+				{ text = "Research them, ask experienced colleagues, get proper training", bonus = 15, correct = true },
+				{ text = "Wing it and figure it out as I go", bonus = -15 },
+				{ text = "Refuse the job entirely", bonus = -5 },
+				{ text = "Pretend I know what I'm doing", bonus = -20 },
+			},
+		},
+		{
+			question = "How do you maintain your tools and equipment?",
+			options = {
+				{ text = "Regular cleaning, inspection, and proper storage", bonus = 15, correct = true },
+				{ text = "I'll fix them when they break", bonus = -10 },
+				{ text = "That's what the company is for", bonus = -5 },
+				{ text = "Keep them decent but nothing special", bonus = 5 },
+			},
+		},
+		{
+			question = "A younger worker asks you for help learning the trade. Your response?",
+			options = {
+				{ text = "Happy to teach - that's how I learned too", bonus = 15, correct = true },
+				{ text = "Tell them to figure it out themselves", bonus = -10 },
+				{ text = "I don't have time for that", bonus = -5 },
+				{ text = "Point them to YouTube videos", bonus = 0 },
+			},
+		},
+		{
+			question = "The job requires working in tight, uncomfortable spaces. How do you feel?",
+			options = {
+				{ text = "No problem - I do what the job requires", bonus = 15, correct = true },
+				{ text = "I'm claustrophobic but I'll manage", bonus = 0 },
+				{ text = "I refuse those kinds of jobs", bonus = -10 },
+				{ text = "I'll do it but I'll complain the whole time", bonus = -5 },
+			},
+		},
 	},
 
-	-- Office & Business
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- OFFICE & BUSINESS - Admin, management, corporate (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	office = {
 		{
 			question = "How do you prioritize when you have multiple deadlines?",
@@ -1012,9 +1433,92 @@ local InterviewQuestions = {
 				{ text = "I stand my ground no matter what", bonus = -10 },
 			},
 		},
+		{
+			question = "Your boss asks you to stay late on short notice. What do you do?",
+			options = {
+				{ text = "Check if I can reschedule my plans and help out", bonus = 12, correct = true },
+				{ text = "Refuse - I have a life outside work", bonus = -10 },
+				{ text = "Stay but complain about it", bonus = -5 },
+				{ text = "Ask if it can wait until tomorrow", bonus = 5 },
+			},
+		},
+		{
+			question = "How do you handle monotonous, repetitive tasks?",
+			options = {
+				{ text = "Stay focused and look for ways to improve efficiency", bonus = 15, correct = true },
+				{ text = "Get bored and make mistakes", bonus = -15 },
+				{ text = "Power through but I hate it", bonus = 0 },
+				{ text = "Try to delegate them to others", bonus = -5 },
+			},
+		},
+		{
+			question = "A meeting is running way over time. What do you do?",
+			options = {
+				{ text = "Politely suggest tabling remaining items or propose solutions", bonus = 15, correct = true },
+				{ text = "Just sit there and suffer", bonus = 0 },
+				{ text = "Leave without saying anything", bonus = -15 },
+				{ text = "Start packing up my things obviously", bonus = -5 },
+			},
+		},
+		{
+			question = "You receive an angry email from a colleague. How do you respond?",
+			options = {
+				{ text = "Wait, cool down, then respond professionally or talk in person", bonus = 15, correct = true },
+				{ text = "Fire back immediately matching their tone", bonus = -20 },
+				{ text = "Forward it to everyone to show how rude they are", bonus = -15 },
+				{ text = "Ignore it completely", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you organize your work and stay on top of tasks?",
+			options = {
+				{ text = "Digital calendar, to-do lists, regular reviews of priorities", bonus = 15, correct = true },
+				{ text = "I keep it all in my head", bonus = -10 },
+				{ text = "Post-it notes everywhere", bonus = 5 },
+				{ text = "I just react to what comes in", bonus = -5 },
+			},
+		},
+		{
+			question = "Your company is going through changes you don't agree with. How do you adapt?",
+			options = {
+				{ text = "Give it a chance, adapt, provide feedback through proper channels", bonus = 15, correct = true },
+				{ text = "Complain loudly to everyone", bonus = -15 },
+				{ text = "Quietly start job hunting immediately", bonus = -5 },
+				{ text = "Do minimal work until things improve", bonus = -10 },
+			},
+		},
+		{
+			question = "A coworker takes credit for your idea. What do you do?",
+			options = {
+				{ text = "Address it privately with them first, escalate if needed", bonus = 15, correct = true },
+				{ text = "Call them out publicly in a meeting", bonus = -10 },
+				{ text = "Say nothing and let it go", bonus = -5 },
+				{ text = "Start taking credit for their ideas in return", bonus = -15 },
+			},
+		},
+		{
+			question = "How do you handle confidential company information?",
+			options = {
+				{ text = "Strict confidentiality - never discuss outside appropriate channels", bonus = 15, correct = true },
+				{ text = "I'm generally careful", bonus = 5 },
+				{ text = "I share some things with close friends", bonus = -20 },
+				{ text = "I follow company policy", bonus = 8 },
+			},
+		},
+		{
+			question = "You're asked to train a new employee. How do you approach it?",
+			options = {
+				{ text = "Create a structured plan, be patient, check in regularly", bonus = 15, correct = true },
+				{ text = "Give them the manual and let them figure it out", bonus = -10 },
+				{ text = "I don't have time for that", bonus = -15 },
+				{ text = "Show them the basics and see how they do", bonus = 5 },
+			},
+		},
 	},
 
-	-- Technology Jobs
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- TECHNOLOGY JOBS - Software, IT, tech support, data (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	tech = {
 		{
 			question = "How do you stay current with rapidly changing technology?",
@@ -1043,9 +1547,101 @@ local InterviewQuestions = {
 				{ text = "I negotiate for more time", bonus = 0 },
 			},
 		},
+		{
+			question = "Your app crashes in production. What's your first move?",
+			options = {
+				{ text = "Check logs, reproduce the issue, rollback if needed", bonus = 15, correct = true },
+				{ text = "Blame the servers and wait", bonus = -15 },
+				{ text = "Push random fixes until it works", bonus = -10 },
+				{ text = "Start rewriting the whole thing", bonus = -5 },
+			},
+		},
+		{
+			question = "Someone asks you to store passwords in plain text. You...",
+			options = {
+				{ text = "Refuse and explain proper hashing/security practices", bonus = 15, correct = true },
+				{ text = "Do it anyway - it's faster", bonus = -20 },
+				{ text = "Put them in a 'hidden' folder", bonus = -15 },
+				{ text = "Ask on Stack Overflow what to do", bonus = 0 },
+			},
+		},
+		{
+			question = "How do you approach code review feedback?",
+			options = {
+				{ text = "Welcome it as learning, discuss constructively", bonus = 15, correct = true },
+				{ text = "Take it personally and get defensive", bonus = -15 },
+				{ text = "Argue every point to defend my code", bonus = -10 },
+				{ text = "Accept all changes without question", bonus = 0 },
+			},
+		},
+		{
+			question = "A junior developer is struggling. What do you do?",
+			options = {
+				{ text = "Pair program, mentor, and help them grow", bonus = 15, correct = true },
+				{ text = "Tell them to Google it", bonus = -10 },
+				{ text = "Do the work myself - faster that way", bonus = -5 },
+				{ text = "Report them to the manager", bonus = -15 },
+			},
+		},
+		{
+			question = "You discover a major security vulnerability. Next steps?",
+			options = {
+				{ text = "Document it, report through proper channels, help fix it", bonus = 15, correct = true },
+				{ text = "Post about it on Twitter", bonus = -20 },
+				{ text = "Ignore it - not my responsibility", bonus = -15 },
+				{ text = "Fix it quietly without telling anyone", bonus = 0 },
+			},
+		},
+		{
+			question = "A user reports a bug you can't reproduce. What do you do?",
+			options = {
+				{ text = "Gather more info, check their environment, look at logs", bonus = 15, correct = true },
+				{ text = "Tell them it works on my machine", bonus = -15 },
+				{ text = "Close the ticket as not reproducible", bonus = -10 },
+				{ text = "Ask them to send a video", bonus = 10 },
+			},
+		},
+		{
+			question = "The team wants to use a new technology you're unfamiliar with. How do you react?",
+			options = {
+				{ text = "Excited to learn, research it, evaluate the trade-offs", bonus = 15, correct = true },
+				{ text = "Resist it because I'm comfortable with current tools", bonus = -15 },
+				{ text = "Let others figure it out first", bonus = -5 },
+				{ text = "Question if we really need something new", bonus = 0 },
+			},
+		},
+		{
+			question = "How do you document your code?",
+			options = {
+				{ text = "Clear comments, readme files, explain complex logic", bonus = 15, correct = true },
+				{ text = "The code is self-documenting", bonus = -5 },
+				{ text = "I document when I have time", bonus = 0 },
+				{ text = "That's what the wiki is for", bonus = 5 },
+			},
+		},
+		{
+			question = "You inherit a legacy codebase. What's your approach?",
+			options = {
+				{ text = "Understand it first, document, then improve incrementally", bonus = 15, correct = true },
+				{ text = "Rewrite everything from scratch", bonus = -10 },
+				{ text = "Don't touch it if it works", bonus = -5 },
+				{ text = "Complain about how bad it is", bonus = -15 },
+			},
+		},
+		{
+			question = "A non-technical person needs something explained. How do you handle it?",
+			options = {
+				{ text = "Use analogies and simple terms, avoid jargon", bonus = 15, correct = true },
+				{ text = "Use all the technical terms - they should learn", bonus = -15 },
+				{ text = "Tell them to Google it", bonus = -10 },
+				{ text = "Send them a lengthy email", bonus = -5 },
+			},
+		},
 	},
 
-	-- Medical/Healthcare
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- MEDICAL/HEALTHCARE - Doctors, nurses, medical staff (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	medical = {
 		{
 			question = "How do you handle high-stress medical situations?",
@@ -1074,9 +1670,83 @@ local InterviewQuestions = {
 				{ text = "I enjoy the challenge of medical work", bonus = 10 },
 			},
 		},
+		{
+			question = "A patient is non-compliant with their treatment. What do you do?",
+			options = {
+				{ text = "Educate them on risks, understand their concerns, work together", bonus = 15, correct = true },
+				{ text = "It's their choice, I document and move on", bonus = 0 },
+				{ text = "Get frustrated and lecture them", bonus = -15 },
+				{ text = "Force them to comply", bonus = -20 },
+			},
+		},
+		{
+			question = "You witness a colleague making a mistake. How do you handle it?",
+			options = {
+				{ text = "Address it professionally, patient safety comes first", bonus = 15, correct = true },
+				{ text = "Ignore it - we all make mistakes", bonus = -15 },
+				{ text = "Report them to administration immediately", bonus = 0 },
+				{ text = "Cover for them this time", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you handle delivering bad news to a patient?",
+			options = {
+				{ text = "With compassion, honesty, and support for their emotional needs", bonus = 15, correct = true },
+				{ text = "Get straight to the facts - no point sugarcoating", bonus = -5 },
+				{ text = "Let someone else do it", bonus = -10 },
+				{ text = "I find it very difficult and try to avoid it", bonus = -15 },
+			},
+		},
+		{
+			question = "A patient's family is demanding and difficult. How do you respond?",
+			options = {
+				{ text = "Empathize with their stress, communicate clearly, set boundaries kindly", bonus = 15, correct = true },
+				{ text = "Tell them to stop bothering me", bonus = -20 },
+				{ text = "Avoid them as much as possible", bonus = -10 },
+				{ text = "Get security involved", bonus = -5 },
+			},
+		},
+		{
+			question = "You disagree with a doctor's treatment plan. What do you do?",
+			options = {
+				{ text = "Voice my concerns professionally through proper channels", bonus = 15, correct = true },
+				{ text = "Say nothing - they're the doctor", bonus = -10 },
+				{ text = "Refuse to follow the plan", bonus = -15 },
+				{ text = "Talk to other nurses about it", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you handle working long, irregular shifts?",
+			options = {
+				{ text = "Maintain good self-care, sleep when I can, stay hydrated", bonus = 15, correct = true },
+				{ text = "Lots of caffeine", bonus = -5 },
+				{ text = "I struggle with it honestly", bonus = -10 },
+				{ text = "I avoid night shifts when possible", bonus = 0 },
+			},
+		},
+		{
+			question = "A patient dies under your care. How do you cope?",
+			options = {
+				{ text = "Allow myself to grieve, use support systems, learn and grow", bonus = 15, correct = true },
+				{ text = "Shut down emotionally - can't let it affect me", bonus = -5 },
+				{ text = "I take it very hard every time", bonus = 0 },
+				{ text = "Question if I'm in the right field", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you stay current with medical advances?",
+			options = {
+				{ text = "Continuing education, conferences, reading journals", bonus = 15, correct = true },
+				{ text = "I rely on what I learned in school", bonus = -15 },
+				{ text = "My hospital provides training", bonus = 5 },
+				{ text = "I ask colleagues about new things", bonus = 5 },
+			},
+		},
 	},
 
-	-- Legal
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- LEGAL - Lawyers, paralegals, legal assistants (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	law = {
 		{
 			question = "How do you handle confidential client information?",
@@ -1105,9 +1775,74 @@ local InterviewQuestions = {
 				{ text = "I enjoy analytical work and research", bonus = 10 },
 			},
 		},
+		{
+			question = "You discover evidence that hurts your client's case. What do you do?",
+			options = {
+				{ text = "Disclose appropriately, never destroy evidence, advise client", bonus = 15, correct = true },
+				{ text = "Hide it - my job is to win", bonus = -20 },
+				{ text = "Pretend I never found it", bonus = -15 },
+				{ text = "Quit the case immediately", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you handle a client you believe is guilty?",
+			options = {
+				{ text = "Everyone deserves representation - I do my best within ethical bounds", bonus = 15, correct = true },
+				{ text = "I refuse to take guilty clients", bonus = -10 },
+				{ text = "I do the minimum required", bonus = -5 },
+				{ text = "I push them to take a plea deal", bonus = 0 },
+			},
+		},
+		{
+			question = "Opposing counsel is being unethical. How do you respond?",
+			options = {
+				{ text = "Document everything, report through proper channels", bonus = 15, correct = true },
+				{ text = "Match their tactics - fight fire with fire", bonus = -20 },
+				{ text = "Ignore it and focus on my case", bonus = -5 },
+				{ text = "Confront them directly", bonus = 0 },
+			},
+		},
+		{
+			question = "A client wants you to do something unethical. Your response?",
+			options = {
+				{ text = "Refuse firmly, explain why, potentially withdraw if they persist", bonus = 15, correct = true },
+				{ text = "The client is always right", bonus = -20 },
+				{ text = "Do it but express my concerns", bonus = -15 },
+				{ text = "Drop them immediately without explanation", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you handle high-pressure negotiations?",
+			options = {
+				{ text = "Stay calm, prepared, know my bottom line, focus on interests", bonus = 15, correct = true },
+				{ text = "Be aggressive and never back down", bonus = -10 },
+				{ text = "Let the other side lead", bonus = -5 },
+				{ text = "I prefer to litigate than negotiate", bonus = 0 },
+			},
+		},
+		{
+			question = "You made a mistake on a filing. What do you do?",
+			options = {
+				{ text = "Immediately disclose, file corrections, notify affected parties", bonus = 15, correct = true },
+				{ text = "Hope nobody notices", bonus = -20 },
+				{ text = "Blame the paralegal", bonus = -15 },
+				{ text = "Fix it quietly if possible", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you explain complex legal concepts to clients?",
+			options = {
+				{ text = "Plain language, analogies, confirm understanding", bonus = 15, correct = true },
+				{ text = "Use proper legal terminology - they should learn", bonus = -15 },
+				{ text = "Tell them not to worry about the details", bonus = -10 },
+				{ text = "Send them to read the documents", bonus = -5 },
+			},
+		},
 	},
 
-	-- Finance
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- FINANCE - Banking, accounting, investment (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	finance = {
 		{
 			question = "How do you ensure accuracy in financial work?",
@@ -1136,9 +1871,74 @@ local InterviewQuestions = {
 				{ text = "I don't really follow markets", bonus = -15 },
 			},
 		},
+		{
+			question = "A client wants to make a risky investment. What do you advise?",
+			options = {
+				{ text = "Explain the risks clearly, ensure they understand, document consent", bonus = 15, correct = true },
+				{ text = "Just do what they ask - their money their choice", bonus = -10 },
+				{ text = "Refuse to process the transaction", bonus = -5 },
+				{ text = "Talk them out of it even if they insist", bonus = 0 },
+			},
+		},
+		{
+			question = "You notice irregular transactions in an account. What do you do?",
+			options = {
+				{ text = "Report through proper compliance channels, document everything", bonus = 15, correct = true },
+				{ text = "Mind my own business", bonus = -20 },
+				{ text = "Ask the client about it directly", bonus = -5 },
+				{ text = "Wait and see if it continues", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you handle a demanding, high-net-worth client?",
+			options = {
+				{ text = "Professional service with clear boundaries and expectations", bonus = 15, correct = true },
+				{ text = "Give them whatever they want - they're important", bonus = -10 },
+				{ text = "Pass them to someone more senior", bonus = 0 },
+				{ text = "Treat them like everyone else", bonus = 5 },
+			},
+		},
+		{
+			question = "You're pressured to meet sales targets. How do you handle it?",
+			options = {
+				{ text = "Work harder but never compromise client interests or ethics", bonus = 15, correct = true },
+				{ text = "Sell products clients don't need", bonus = -20 },
+				{ text = "Fudge the numbers a little", bonus = -20 },
+				{ text = "Accept I'll miss targets and deal with consequences", bonus = 5 },
+			},
+		},
+		{
+			question = "A colleague asks you to cover up an error. What do you do?",
+			options = {
+				{ text = "Refuse and report through proper channels", bonus = 15, correct = true },
+				{ text = "Help them out this one time", bonus = -20 },
+				{ text = "Tell them to handle it themselves", bonus = -5 },
+				{ text = "Threaten to report them unless they fix it", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you explain complex financial products to clients?",
+			options = {
+				{ text = "Simple terms, concrete examples, verify understanding", bonus = 15, correct = true },
+				{ text = "Just read them the prospectus", bonus = -15 },
+				{ text = "Tell them to trust me", bonus = -10 },
+				{ text = "Recommend they hire a financial advisor", bonus = 0 },
+			},
+		},
+		{
+			question = "Markets crash and clients are panicking. How do you respond?",
+			options = {
+				{ text = "Stay calm, provide context, discourage panic selling", bonus = 15, correct = true },
+				{ text = "Panic with them and sell everything", bonus = -20 },
+				{ text = "Stop answering their calls", bonus = -15 },
+				{ text = "Blame external factors", bonus = -5 },
+			},
+		},
 	},
 
-	-- Creative
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- CREATIVE - Design, art, media, journalism (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	creative = {
 		{
 			question = "How do you handle creative feedback and criticism?",
@@ -1167,9 +1967,74 @@ local InterviewQuestions = {
 				{ text = "Other artists' work that I can adapt", bonus = 5 },
 			},
 		},
+		{
+			question = "A client wants changes you disagree with artistically. What do you do?",
+			options = {
+				{ text = "Explain my reasoning, show alternatives, but ultimately serve their needs", bonus = 15, correct = true },
+				{ text = "Do exactly what they ask without question", bonus = 0 },
+				{ text = "Refuse to compromise my vision", bonus = -15 },
+				{ text = "Make the changes but resent it", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you handle creative block?",
+			options = {
+				{ text = "Take a break, seek new inputs, try different approaches", bonus = 15, correct = true },
+				{ text = "Force myself to produce something", bonus = 5 },
+				{ text = "Wait for inspiration to return", bonus = -10 },
+				{ text = "Stress out and procrastinate", bonus = -15 },
+			},
+		},
+		{
+			question = "Your work gets copied or plagiarized. How do you respond?",
+			options = {
+				{ text = "Document it, consider legal options, but focus on my own work", bonus = 15, correct = true },
+				{ text = "Publicly call them out and shame them", bonus = -10 },
+				{ text = "Do nothing - it happens", bonus = -5 },
+				{ text = "Start copying other people too", bonus = -20 },
+			},
+		},
+		{
+			question = "How do you balance creative vision with commercial viability?",
+			options = {
+				{ text = "Find the sweet spot - creativity that serves the audience", bonus = 15, correct = true },
+				{ text = "Art is art - commercial doesn't matter", bonus = -10 },
+				{ text = "Always chase what sells", bonus = -5 },
+				{ text = "Keep personal projects separate from paid work", bonus = 10 },
+			},
+		},
+		{
+			question = "A project requires skills you don't have. What do you do?",
+			options = {
+				{ text = "Be honest, learn quickly or collaborate with someone who has them", bonus = 15, correct = true },
+				{ text = "Fake it till I make it", bonus = -15 },
+				{ text = "Turn down the project", bonus = 0 },
+				{ text = "Outsource secretly and take credit", bonus = -20 },
+			},
+		},
+		{
+			question = "How do you present your work to clients?",
+			options = {
+				{ text = "Tell the story behind decisions, show how it meets their goals", bonus = 15, correct = true },
+				{ text = "Just send them files and wait for feedback", bonus = -10 },
+				{ text = "Explain every technical detail", bonus = -5 },
+				{ text = "Let the work speak for itself", bonus = 5 },
+			},
+		},
+		{
+			question = "You're asked to create something that conflicts with your values. How do you handle it?",
+			options = {
+				{ text = "Have an honest conversation, decline if necessary", bonus = 15, correct = true },
+				{ text = "Do it anyway - work is work", bonus = -10 },
+				{ text = "Sabotage it subtly", bonus = -20 },
+				{ text = "Accept but express discomfort", bonus = 0 },
+			},
+		},
 	},
 
-	-- Government/Military
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- GOVERNMENT - Public service, police, city workers (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	government = {
 		{
 			question = "Why do you want to serve in public service?",
@@ -1198,9 +2063,65 @@ local InterviewQuestions = {
 				{ text = "I follow my supervisor's guidance", bonus = 0 },
 			},
 		},
+		{
+			question = "A citizen is angry about something you can't change. How do you respond?",
+			options = {
+				{ text = "Listen empathetically, explain the situation, provide alternatives", bonus = 15, correct = true },
+				{ text = "Tell them there's nothing I can do", bonus = -10 },
+				{ text = "Get defensive about the system", bonus = -15 },
+				{ text = "Redirect them to someone else", bonus = 0 },
+			},
+		},
+		{
+			question = "You witness a colleague abusing their position. What do you do?",
+			options = {
+				{ text = "Report it through proper channels - public trust matters", bonus = 15, correct = true },
+				{ text = "Mind my own business", bonus = -20 },
+				{ text = "Confront them directly", bonus = 0 },
+				{ text = "Wait and see if it continues", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you handle bureaucratic obstacles?",
+			options = {
+				{ text = "Work within the system while looking for improvements", bonus = 15, correct = true },
+				{ text = "Bypass them when I can", bonus = -15 },
+				{ text = "Get frustrated and give up", bonus = -10 },
+				{ text = "Accept that's just how it is", bonus = 0 },
+			},
+		},
+		{
+			question = "Someone offers you something valuable to 'expedite' their request. Your response?",
+			options = {
+				{ text = "Refuse firmly and report the attempted bribery", bonus = 15, correct = true },
+				{ text = "It's just a gift, accept it politely", bonus = -20 },
+				{ text = "Accept but still process normally", bonus = -15 },
+				{ text = "Decline politely without reporting", bonus = 0 },
+			},
+		},
+		{
+			question = "How do you handle politically sensitive situations?",
+			options = {
+				{ text = "Stay neutral, follow policy, document everything", bonus = 15, correct = true },
+				{ text = "Support whoever I agree with politically", bonus = -20 },
+				{ text = "Avoid involvement if possible", bonus = -5 },
+				{ text = "Do whatever my boss tells me", bonus = 0 },
+			},
+		},
+		{
+			question = "Public service can be thankless. How do you stay motivated?",
+			options = {
+				{ text = "Remember the positive impact, even when it's not recognized", bonus = 15, correct = true },
+				{ text = "I don't - just counting down to retirement", bonus = -15 },
+				{ text = "Focus on the stable paycheck", bonus = -5 },
+				{ text = "I need recognition to stay motivated", bonus = -10 },
+			},
+		},
 	},
 
-	-- Military
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- MILITARY - Armed forces, veterans (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	military = {
 		{
 			question = "Are you prepared for the physical and mental demands of military service?",
@@ -1229,9 +2150,65 @@ local InterviewQuestions = {
 				{ text = "To challenge myself and grow", bonus = 10 },
 			},
 		},
+		{
+			question = "You disagree with an order. What do you do?",
+			options = {
+				{ text = "Execute it if lawful, voice concerns through proper channels after", bonus = 15, correct = true },
+				{ text = "Refuse if I think it's wrong", bonus = -15 },
+				{ text = "Do it but complain about it", bonus = -5 },
+				{ text = "Follow it without question no matter what", bonus = 0 },
+			},
+		},
+		{
+			question = "How do you handle being away from family for extended periods?",
+			options = {
+				{ text = "Maintain communication, stay focused on mission, build support systems", bonus = 15, correct = true },
+				{ text = "I don't think I can handle it", bonus = -15 },
+				{ text = "I try not to think about it", bonus = -5 },
+				{ text = "Technology makes it easier now", bonus = 10 },
+			},
+		},
+		{
+			question = "A fellow soldier is struggling. What do you do?",
+			options = {
+				{ text = "Support them, encourage them to seek help, watch their back", bonus = 15, correct = true },
+				{ text = "They need to toughen up", bonus = -15 },
+				{ text = "Report them to the commanding officer", bonus = -5 },
+				{ text = "Mind my own business", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you feel about potentially facing combat?",
+			options = {
+				{ text = "I understand it's part of service and I'm prepared to do my duty", bonus = 15, correct = true },
+				{ text = "I hope I never have to", bonus = 0 },
+				{ text = "That's not why I'm joining", bonus = -10 },
+				{ text = "I'm scared but I'll face it", bonus = 10 },
+			},
+		},
+		{
+			question = "What will you do when you leave the military?",
+			options = {
+				{ text = "Use the skills and discipline I've gained to succeed in civilian life", bonus = 15, correct = true },
+				{ text = "I haven't thought about it", bonus = -5 },
+				{ text = "Probably struggle to adjust", bonus = -10 },
+				{ text = "Stay in as long as possible", bonus = 5 },
+			},
+		},
+		{
+			question = "How do you handle high-stress life-or-death situations?",
+			options = {
+				{ text = "Rely on training, stay calm, focus on the mission", bonus = 15, correct = true },
+				{ text = "I've never been in one so I don't know", bonus = -5 },
+				{ text = "I'd probably freeze up", bonus = -15 },
+				{ text = "Adrenaline kicks in and I react", bonus = 5 },
+			},
+		},
 	},
 
-	-- Science
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- SCIENCE - Research, lab work, scientists (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	science = {
 		{
 			question = "How do you approach experimental failures?",
@@ -1260,9 +2237,65 @@ local InterviewQuestions = {
 				{ text = "I'm careful with my work", bonus = 5 },
 			},
 		},
+		{
+			question = "Your experiment contradicts your hypothesis. What do you do?",
+			options = {
+				{ text = "Report the actual results, revise my hypothesis", bonus = 15, correct = true },
+				{ text = "Run it again until I get what I expected", bonus = -20 },
+				{ text = "Adjust the data slightly", bonus = -20 },
+				{ text = "Bury the results and try something new", bonus = -15 },
+			},
+		},
+		{
+			question = "A colleague scoops your research. How do you respond?",
+			options = {
+				{ text = "Acknowledge their work, find new angles, continue contributing", bonus = 15, correct = true },
+				{ text = "Accuse them of stealing my ideas", bonus = -15 },
+				{ text = "Give up on that research area", bonus = -10 },
+				{ text = "Publish my findings anyway and compete", bonus = 0 },
+			},
+		},
+		{
+			question = "How do you explain your research to non-scientists?",
+			options = {
+				{ text = "Use analogies, avoid jargon, focus on why it matters", bonus = 15, correct = true },
+				{ text = "Use all the proper terminology", bonus = -10 },
+				{ text = "Tell them it's too complex to explain", bonus = -15 },
+				{ text = "I struggle with communicating to non-experts", bonus = -5 },
+			},
+		},
+		{
+			question = "Your funding depends on positive results. How do you handle pressure?",
+			options = {
+				{ text = "Stay honest, negative results are still valuable science", bonus = 15, correct = true },
+				{ text = "Find ways to present data more favorably", bonus = -15 },
+				{ text = "Stress about it constantly", bonus = -5 },
+				{ text = "Focus on areas most likely to show positive results", bonus = 0 },
+			},
+		},
+		{
+			question = "A senior researcher makes a claim you know is wrong. What do you do?",
+			options = {
+				{ text = "Respectfully present evidence to the contrary", bonus = 15, correct = true },
+				{ text = "Stay quiet - they're more experienced", bonus = -10 },
+				{ text = "Call them out publicly", bonus = -5 },
+				{ text = "Agree with them to avoid conflict", bonus = -15 },
+			},
+		},
+		{
+			question = "How do you handle monotonous lab work?",
+			options = {
+				{ text = "Stay focused, understand its importance to the bigger picture", bonus = 15, correct = true },
+				{ text = "Get bored and make mistakes", bonus = -15 },
+				{ text = "Rush through to get to the interesting parts", bonus = -10 },
+				{ text = "Delegate it to junior researchers", bonus = 0 },
+			},
+		},
 	},
 
-	-- Sports/Athletics
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- SPORTS/ATHLETICS - Athletes, coaches, trainers (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	sports = {
 		{
 			question = "How do you handle pressure in competitive situations?",
@@ -1291,9 +2324,65 @@ local InterviewQuestions = {
 				{ text = "I hate losing and it affects me for a while", bonus = -10 },
 			},
 		},
+		{
+			question = "A teammate is dragging the team down. How do you handle it?",
+			options = {
+				{ text = "Encourage and help them improve, focus on team success", bonus = 15, correct = true },
+				{ text = "Call them out in front of everyone", bonus = -15 },
+				{ text = "Complain to the coach", bonus = -5 },
+				{ text = "Focus on my own performance", bonus = 0 },
+			},
+		},
+		{
+			question = "You're injured but there's a big game. What do you do?",
+			options = {
+				{ text = "Be honest with the medical staff, trust their guidance", bonus = 15, correct = true },
+				{ text = "Hide it and play through the pain", bonus = -15 },
+				{ text = "Exaggerate to get more rest", bonus = -10 },
+				{ text = "Push to play regardless of the risk", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you handle media and public attention?",
+			options = {
+				{ text = "Stay professional, represent my team well, keep it focused on the sport", bonus = 15, correct = true },
+				{ text = "I love the spotlight", bonus = 0 },
+				{ text = "I avoid media whenever possible", bonus = -5 },
+				{ text = "Say controversial things for attention", bonus = -20 },
+			},
+		},
+		{
+			question = "The coach benches you. How do you respond?",
+			options = {
+				{ text = "Stay ready, work harder in practice, earn back my spot", bonus = 15, correct = true },
+				{ text = "Complain and demand an explanation", bonus = -10 },
+				{ text = "Stop trying since they don't appreciate me", bonus = -20 },
+				{ text = "Ask for a trade or transfer", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you handle the possibility your career could end from injury?",
+			options = {
+				{ text = "Play smart, take care of my body, have a backup plan", bonus = 15, correct = true },
+				{ text = "I don't think about it", bonus = -5 },
+				{ text = "It terrifies me", bonus = -10 },
+				{ text = "I go all out now and worry later", bonus = 0 },
+			},
+		},
+		{
+			question = "Your sport requires sacrificing social life. How do you feel about it?",
+			options = {
+				{ text = "Worth it for the career, I balance what I can", bonus = 15, correct = true },
+				{ text = "I hate missing things but accept it", bonus = 5 },
+				{ text = "I refuse to give up my social life", bonus = -15 },
+				{ text = "My sport is my social life", bonus = 0 },
+			},
+		},
 	},
 
-	-- Education (Teaching)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- EDUCATION - Teaching, professors, administrators (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	education = {
 		{
 			question = "How do you handle difficult students?",
@@ -1322,9 +2411,65 @@ local InterviewQuestions = {
 				{ text = "I follow school assessment guidelines", bonus = 5 },
 			},
 		},
+		{
+			question = "A parent complains their child deserves a better grade. How do you respond?",
+			options = {
+				{ text = "Listen, explain my grading criteria, discuss how their child can improve", bonus = 15, correct = true },
+				{ text = "Tell them grades are final", bonus = -10 },
+				{ text = "Just change the grade to avoid conflict", bonus = -20 },
+				{ text = "Get defensive about my assessment", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you handle students with different learning styles?",
+			options = {
+				{ text = "Differentiate instruction, use multiple approaches, check for understanding", bonus = 15, correct = true },
+				{ text = "I teach one way and they need to adapt", bonus = -15 },
+				{ text = "Send struggling students to special services", bonus = -5 },
+				{ text = "I try but it's hard with large classes", bonus = 5 },
+			},
+		},
+		{
+			question = "A student confides they're struggling at home. What do you do?",
+			options = {
+				{ text = "Listen supportively, connect them with counseling resources, document appropriately", bonus = 15, correct = true },
+				{ text = "Tell them to focus on schoolwork", bonus = -15 },
+				{ text = "Share it with other teachers", bonus = -10 },
+				{ text = "Report it to their parents immediately", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you stay current with educational research and methods?",
+			options = {
+				{ text = "Professional development, reading journals, trying new approaches", bonus = 15, correct = true },
+				{ text = "I stick with what works for me", bonus = -10 },
+				{ text = "My school provides training", bonus = 5 },
+				{ text = "Experience is the best teacher", bonus = 0 },
+			},
+		},
+		{
+			question = "How do you handle burnout in teaching?",
+			options = {
+				{ text = "Self-care, boundaries, remember why I started, seek support", bonus = 15, correct = true },
+				{ text = "Just push through", bonus = -5 },
+				{ text = "Take it out on students sometimes", bonus = -20 },
+				{ text = "I think about quitting often", bonus = -10 },
+			},
+		},
+		{
+			question = "A student cheats on a test. How do you handle it?",
+			options = {
+				{ text = "Follow school policy, have a private conversation about integrity", bonus = 15, correct = true },
+				{ text = "Publicly humiliate them as an example", bonus = -20 },
+				{ text = "Let it slide this time", bonus = -15 },
+				{ text = "Give them a zero without discussion", bonus = -5 },
+			},
+		},
 	},
 
-	-- Celebrity/Fame
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- CELEBRITY/FAME - Influencers, content creators, streamers (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	celebrity = {
 		{
 			question = "How do you handle public criticism and negative comments?",
@@ -1353,9 +2498,65 @@ local InterviewQuestions = {
 				{ text = "I keep some things private", bonus = 5 },
 			},
 		},
+		{
+			question = "A brand offers you money to promote something you don't believe in. What do you do?",
+			options = {
+				{ text = "Decline - my audience's trust is worth more than the money", bonus = 15, correct = true },
+				{ text = "Take the money, everyone does it", bonus = -15 },
+				{ text = "Negotiate for more money then decide", bonus = -5 },
+				{ text = "Disclose it's an ad and do it anyway", bonus = 0 },
+			},
+		},
+		{
+			question = "Your content isn't performing well lately. What do you do?",
+			options = {
+				{ text = "Analyze what's working, experiment, stay authentic", bonus = 15, correct = true },
+				{ text = "Do whatever's trending even if it's not me", bonus = -10 },
+				{ text = "Get discouraged and post less", bonus = -15 },
+				{ text = "Blame the algorithm", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you handle fans who cross boundaries?",
+			options = {
+				{ text = "Firm but kind boundaries, block if necessary, prioritize safety", bonus = 15, correct = true },
+				{ text = "Put up with it - they're my supporters", bonus = -15 },
+				{ text = "Publicly call them out", bonus = -5 },
+				{ text = "Hire security and ignore it", bonus = 0 },
+			},
+		},
+		{
+			question = "You get 'cancelled' for something you said. How do you respond?",
+			options = {
+				{ text = "Reflect honestly, apologize genuinely if warranted, learn from it", bonus = 15, correct = true },
+				{ text = "Double down and fight back", bonus = -15 },
+				{ text = "Disappear until it blows over", bonus = -5 },
+				{ text = "Blame cancel culture", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you plan for the longevity of your career?",
+			options = {
+				{ text = "Diversify, save money, build transferable skills", bonus = 15, correct = true },
+				{ text = "Ride the wave while I can", bonus = -10 },
+				{ text = "Fame lasts forever if you're good enough", bonus = -15 },
+				{ text = "I'll worry about that later", bonus = -5 },
+			},
+		},
+		{
+			question = "A fellow creator talks negatively about you publicly. What do you do?",
+			options = {
+				{ text = "Take the high road, respond minimally, let my work speak", bonus = 15, correct = true },
+				{ text = "Start a public beef - drama gets views", bonus = -15 },
+				{ text = "Expose all their secrets in retaliation", bonus = -20 },
+				{ text = "Send my fans to attack them", bonus = -20 },
+			},
+		},
 	},
 
-	-- Esports/Gaming
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- ESPORTS/GAMING - Pro gamers, streamers, competitive gaming (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	esports = {
 		{
 			question = "How many hours do you practice your main game?",
@@ -1384,9 +2585,65 @@ local InterviewQuestions = {
 				{ text = "I'd have to think about it", bonus = -5 },
 			},
 		},
+		{
+			question = "Your teammate is underperforming. How do you communicate with them?",
+			options = {
+				{ text = "Constructively, focus on solutions, stay positive", bonus = 15, correct = true },
+				{ text = "Flame them until they do better", bonus = -20 },
+				{ text = "Stay silent and carry harder", bonus = -5 },
+				{ text = "Complain to the coach after", bonus = 0 },
+			},
+		},
+		{
+			question = "How do you handle losing a tournament?",
+			options = {
+				{ text = "Review VODs, identify mistakes, come back stronger", bonus = 15, correct = true },
+				{ text = "Get tilted and stop practicing for a while", bonus = -15 },
+				{ text = "Blame teammates or bad luck", bonus = -15 },
+				{ text = "Shrug it off and move on", bonus = 0 },
+			},
+		},
+		{
+			question = "A toxic player is harassing you in-game. What do you do?",
+			options = {
+				{ text = "Mute, report, focus on my gameplay", bonus = 15, correct = true },
+				{ text = "Argue back and show them who's boss", bonus = -15 },
+				{ text = "Leave the game", bonus = -10 },
+				{ text = "Let it affect my performance", bonus = -10 },
+			},
+		},
+		{
+			question = "The meta shifts and your playstyle is no longer optimal. How do you adapt?",
+			options = {
+				{ text = "Study the new meta, practice new strategies, stay flexible", bonus = 15, correct = true },
+				{ text = "Stick with what I know", bonus = -15 },
+				{ text = "Complain that the game is ruined", bonus = -10 },
+				{ text = "Wait for another patch", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you maintain physical health while gaming for long hours?",
+			options = {
+				{ text = "Regular exercise, stretches, good posture, eye breaks", bonus = 15, correct = true },
+				{ text = "Gaming is my exercise", bonus = -15 },
+				{ text = "I don't really think about it", bonus = -10 },
+				{ text = "I'll worry about that when I'm older", bonus = -10 },
+			},
+		},
+		{
+			question = "What's your plan when your pro career ends?",
+			options = {
+				{ text = "Coaching, streaming, content creation, or other industry roles", bonus = 15, correct = true },
+				{ text = "I haven't thought about it", bonus = -10 },
+				{ text = "I'll be pro forever", bonus = -15 },
+				{ text = "Go back to regular jobs I guess", bonus = 0 },
+			},
+		},
 	},
 
-	-- Racing
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- RACING - Motorsports, drivers, racing careers (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	racing = {
 		{
 			question = "How do you handle high-speed, high-risk situations?",
@@ -1415,9 +2672,56 @@ local InterviewQuestions = {
 				{ text = "I blame external factors sometimes", bonus = -5 },
 			},
 		},
+		{
+			question = "A competitor drives aggressively against you. How do you respond?",
+			options = {
+				{ text = "Drive smart, avoid accidents, report if necessary", bonus = 15, correct = true },
+				{ text = "Match their aggression", bonus = -10 },
+				{ text = "Back off to stay safe", bonus = 0 },
+				{ text = "Retaliate on track", bonus = -20 },
+			},
+		},
+		{
+			question = "You've had a near-miss or crash. How does it affect you?",
+			options = {
+				{ text = "Learn from it, don't let fear control me, get back in the car", bonus = 15, correct = true },
+				{ text = "It shakes me up for a while", bonus = -5 },
+				{ text = "I think about quitting", bonus = -15 },
+				{ text = "It doesn't affect me at all", bonus = 0 },
+			},
+		},
+		{
+			question = "How do you prepare mentally before a race?",
+			options = {
+				{ text = "Visualization, focus routines, study the track", bonus = 15, correct = true },
+				{ text = "I just wing it", bonus = -10 },
+				{ text = "Get pumped up on adrenaline", bonus = 0 },
+				{ text = "Listen to music to relax", bonus = 5 },
+			},
+		},
+		{
+			question = "Your sponsor wants you to do something you're uncomfortable with. What do you do?",
+			options = {
+				{ text = "Have a professional conversation about boundaries", bonus = 15, correct = true },
+				{ text = "Do whatever they say - they pay me", bonus = -15 },
+				{ text = "Refuse and risk losing them", bonus = 0 },
+				{ text = "Complain about it publicly", bonus = -10 },
+			},
+		},
+		{
+			question = "How important is physical fitness to your racing?",
+			options = {
+				{ text = "Essential - I train extensively for stamina, reflexes, and G-force tolerance", bonus = 15, correct = true },
+				{ text = "I stay reasonably fit", bonus = 5 },
+				{ text = "Driving is my workout", bonus = -10 },
+				{ text = "Not very important in a car", bonus = -15 },
+			},
+		},
 	},
 
-	-- Hacker/Cybersecurity
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- HACKER/CYBERSECURITY - Security, pen testing, white/black hat (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	hacker = {
 		{
 			question = "How do you approach ethical boundaries in security work?",
@@ -1446,9 +2750,65 @@ local InterviewQuestions = {
 				{ text = "Company training keeps me updated", bonus = 5 },
 			},
 		},
+		{
+			question = "You find a vulnerability in a major company's system. What do you do?",
+			options = {
+				{ text = "Responsible disclosure through proper channels, never exploit it", bonus = 15, correct = true },
+				{ text = "Post about it on Twitter for clout", bonus = -20 },
+				{ text = "Try to get a bug bounty reward first", bonus = 5 },
+				{ text = "Keep it to myself", bonus = -10 },
+			},
+		},
+		{
+			question = "A company offers you money to hack a competitor. Your response?",
+			options = {
+				{ text = "Refuse - that's illegal regardless of who's paying", bonus = 15, correct = true },
+				{ text = "Do it if the money is good enough", bonus = -20 },
+				{ text = "Report them to authorities", bonus = 10 },
+				{ text = "Negotiate for more", bonus = -15 },
+			},
+		},
+		{
+			question = "You accidentally access systems you shouldn't have. What do you do?",
+			options = {
+				{ text = "Stop immediately, document, report to supervisors", bonus = 15, correct = true },
+				{ text = "Look around since I'm already in", bonus = -20 },
+				{ text = "Delete logs and pretend it never happened", bonus = -15 },
+				{ text = "Back out quietly and say nothing", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you explain security risks to non-technical executives?",
+			options = {
+				{ text = "Business impact, real-world analogies, clear recommendations", bonus = 15, correct = true },
+				{ text = "Technical details - they need to understand", bonus = -10 },
+				{ text = "Just tell them what to do", bonus = -5 },
+				{ text = "Use fear tactics to get budget", bonus = -15 },
+			},
+		},
+		{
+			question = "Your company is underfunding security. How do you handle it?",
+			options = {
+				{ text = "Present risk assessments, make business case, escalate concerns", bonus = 15, correct = true },
+				{ text = "Just do what I can with what I have", bonus = 0 },
+				{ text = "Look for a new job", bonus = -5 },
+				{ text = "Let something bad happen to prove my point", bonus = -20 },
+			},
+		},
+		{
+			question = "How do you balance security with user convenience?",
+			options = {
+				{ text = "Find the right balance - security that doesn't frustrate users", bonus = 15, correct = true },
+				{ text = "Security always comes first, users will adapt", bonus = 0 },
+				{ text = "User convenience is more important", bonus = -15 },
+				{ text = "Whatever management decides", bonus = -5 },
+			},
+		},
 	},
 
-	-- Criminal (Mafia/Street)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- CRIMINAL - Mafia, street crime, illegal activities (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	criminal = {
 		{
 			question = "Can you be trusted to keep your mouth shut?",
@@ -1477,63 +2837,777 @@ local InterviewQuestions = {
 				{ text = "I've got connections and skills", bonus = 10 },
 			},
 		},
+		{
+			question = "The cops are questioning you. What do you say?",
+			options = {
+				{ text = "I want my lawyer. Nothing else.", bonus = 15, correct = true },
+				{ text = "Tell them everything - I'm scared", bonus = -20 },
+				{ text = "Lie my way out of it", bonus = -5 },
+				{ text = "Snitch on someone else to save myself", bonus = -20 },
+			},
+		},
+		{
+			question = "Someone in your crew is skimming. What do you do?",
+			options = {
+				{ text = "Report it to the boss - disloyalty can't be tolerated", bonus = 15, correct = true },
+				{ text = "Confront them and take a cut", bonus = -10 },
+				{ text = "Mind my own business", bonus = -15 },
+				{ text = "Handle it myself, quietly", bonus = 5 },
+			},
+		},
+		{
+			question = "A rival crew is moving in on your territory. Your response?",
+			options = {
+				{ text = "Inform leadership, follow their orders, protect what's ours", bonus = 15, correct = true },
+				{ text = "Attack them immediately", bonus = -10 },
+				{ text = "Run away and find new territory", bonus = -15 },
+				{ text = "Try to join them instead", bonus = -20 },
+			},
+		},
+		{
+			question = "You get offered a deal to testify against the boss. What do you do?",
+			options = {
+				{ text = "Refuse. Loyalty is everything in this life.", bonus = 15, correct = true },
+				{ text = "Consider it if the deal is good enough", bonus = -15 },
+				{ text = "Take it and go into witness protection", bonus = -20 },
+				{ text = "Pretend to agree then warn the boss", bonus = 5 },
+			},
+		},
+		{
+			question = "How do you handle heat from law enforcement?",
+			options = {
+				{ text = "Lay low, follow protocol, don't draw attention", bonus = 15, correct = true },
+				{ text = "Bribe them", bonus = -5 },
+				{ text = "Keep operating like normal", bonus = -15 },
+				{ text = "Flee the city", bonus = -10 },
+			},
+		},
+		{
+			question = "Someone you care about asks you to leave this life. What do you say?",
+			options = {
+				{ text = "I hear them, but this is who I am now", bonus = 15, correct = true },
+				{ text = "Immediately quit and go straight", bonus = -10 },
+				{ text = "Tell them to mind their business", bonus = -5 },
+				{ text = "Promise to quit but keep lying", bonus = 0 },
+			},
+		},
 	},
 }
 
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+-- JOB-SPECIFIC INTERVIEW OVERRIDES
+-- Some jobs need specialized questions that don't fit their category
+-- Key = job ID, Value = array of questions
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+local JobSpecificQuestions = {
+	-- ════════════════════════════════════════════════════════════════
+	-- LIFEGUARD - Pool/beach safety focused
+	-- ════════════════════════════════════════════════════════════════
+	lifeguard = {
+		{
+			question = "You notice a swimmer struggling in the water. What do you do?",
+			options = {
+				{ text = "Immediately enter the water and perform a rescue", bonus = 15, correct = true },
+				{ text = "Blow my whistle and wait for them to swim back", bonus = -15 },
+				{ text = "Ask someone else to check on them", bonus = -10 },
+				{ text = "Assume they're just playing around", bonus = -20 },
+			},
+		},
+		{
+			question = "Are you CPR and First Aid certified?",
+			options = {
+				{ text = "Yes, I'm fully certified and keep my training current", bonus = 15, correct = true },
+				{ text = "I took a class once but it's expired", bonus = -10 },
+				{ text = "No, but I'm willing to get certified", bonus = 5 },
+				{ text = "I don't think that's necessary", bonus = -20 },
+			},
+		},
+		{
+			question = "How would you handle someone ignoring pool rules?",
+			options = {
+				{ text = "Politely but firmly enforce the rules and explain why they exist", bonus = 15, correct = true },
+				{ text = "Ignore it if they're not hurting anyone", bonus = -15 },
+				{ text = "Yell at them aggressively", bonus = -10 },
+				{ text = "Report them to management without saying anything", bonus = 0 },
+			},
+		},
+		{
+			question = "How do you stay alert during long shifts watching the water?",
+			options = {
+				{ text = "Constant scanning, stay hydrated, take focus breaks when covered", bonus = 15, correct = true },
+				{ text = "I browse my phone when it's quiet", bonus = -20 },
+				{ text = "Energy drinks keep me going", bonus = -5 },
+				{ text = "I zone out sometimes but snap back", bonus = -15 },
+			},
+		},
+		{
+			question = "A child is lost and can't find their parents. What do you do?",
+			options = {
+				{ text = "Keep them calm, get their name, make an announcement, follow procedures", bonus = 15, correct = true },
+				{ text = "Tell them to wait here while I keep watching the pool", bonus = -10 },
+				{ text = "Walk them around to find their parents", bonus = 0 },
+				{ text = "That's not really my job", bonus = -15 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- FLIGHT ATTENDANT - Airline specific
+	-- ════════════════════════════════════════════════════════════════
+	flight_attendant = {
+		{
+			question = "A passenger refuses to put on their seatbelt during turbulence. What do you do?",
+			options = {
+				{ text = "Firmly explain it's required by law for their safety", bonus = 15, correct = true },
+				{ text = "Let them make their own choice", bonus = -20 },
+				{ text = "Threaten to have them removed at the next stop", bonus = -5 },
+				{ text = "Ignore it and hope nothing happens", bonus = -15 },
+			},
+		},
+		{
+			question = "How do you handle jet lag and irregular schedules?",
+			options = {
+				{ text = "Good sleep habits, hydration, and adjusting my routine", bonus = 15, correct = true },
+				{ text = "I'll figure it out as I go", bonus = -5 },
+				{ text = "Lots of coffee and energy drinks", bonus = -10 },
+				{ text = "I don't think I could handle it", bonus = -15 },
+			},
+		},
+		{
+			question = "A passenger is having a medical emergency mid-flight. What do you do?",
+			options = {
+				{ text = "Follow emergency procedures, call for medical professionals, assist as trained", bonus = 15, correct = true },
+				{ text = "Panic and ask passengers what to do", bonus = -20 },
+				{ text = "Wait for the plane to land", bonus = -15 },
+				{ text = "Tell them to relax and they'll be fine", bonus = -10 },
+			},
+		},
+		{
+			question = "Are you comfortable being away from home for extended periods?",
+			options = {
+				{ text = "Yes, I enjoy traveling and can adapt to being away", bonus = 15, correct = true },
+				{ text = "I'd prefer shorter trips only", bonus = -5 },
+				{ text = "I'm not sure honestly", bonus = -10 },
+				{ text = "No, I need to be home every night", bonus = -15 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- UNDERGROUND RAPPER / MUSIC CAREERS
+	-- ════════════════════════════════════════════════════════════════
+	underground_rapper = {
+		{
+			question = "What makes your music unique?",
+			options = {
+				{ text = "My authentic voice, experiences, and original style", bonus = 15, correct = true },
+				{ text = "I sound like other popular artists", bonus = -10 },
+				{ text = "I haven't really figured that out yet", bonus = -5 },
+				{ text = "I just copy what's trending", bonus = -15 },
+			},
+		},
+		{
+			question = "How do you plan to build your fanbase?",
+			options = {
+				{ text = "Consistent releases, social media engagement, live performances", bonus = 15, correct = true },
+				{ text = "Wait for someone to discover me", bonus = -15 },
+				{ text = "Buy followers and streams", bonus = -20 },
+				{ text = "I'm not sure, I just make music", bonus = -5 },
+			},
+		},
+		{
+			question = "Someone criticizes your music harshly. How do you react?",
+			options = {
+				{ text = "Take what's useful, ignore the hate, keep improving", bonus = 15, correct = true },
+				{ text = "Attack them back on social media", bonus = -15 },
+				{ text = "Get discouraged and question everything", bonus = -10 },
+				{ text = "My music isn't for everyone and that's okay", bonus = 10 },
+			},
+		},
+		{
+			question = "Are you willing to perform for small crowds to build experience?",
+			options = {
+				{ text = "Absolutely - every opportunity to perform is valuable", bonus = 15, correct = true },
+				{ text = "Only if I get paid well", bonus = -10 },
+				{ text = "I prefer recording to live performance", bonus = -5 },
+				{ text = "I'll only perform for big crowds", bonus = -15 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- FIREFIGHTER - Emergency response focused
+	-- ════════════════════════════════════════════════════════════════
+	firefighter = {
+		{
+			question = "You arrive at a burning building and someone says their child is still inside. What do you do?",
+			options = {
+				{ text = "Follow rescue protocols, assess the situation, coordinate with team", bonus = 15, correct = true },
+				{ text = "Rush in immediately without thinking", bonus = -10 },
+				{ text = "Wait for more backup before doing anything", bonus = -5 },
+				{ text = "Tell them it's too dangerous", bonus = -15 },
+			},
+		},
+		{
+			question = "How do you handle the physical demands of firefighting?",
+			options = {
+				{ text = "I train regularly and maintain excellent fitness", bonus = 15, correct = true },
+				{ text = "I'm in decent shape", bonus = 5 },
+				{ text = "I'll get in shape once I start", bonus = -10 },
+				{ text = "I'm not very athletic", bonus = -15 },
+			},
+		},
+		{
+			question = "How do you handle seeing traumatic scenes?",
+			options = {
+				{ text = "Stay professional during, use support systems after, take care of mental health", bonus = 15, correct = true },
+				{ text = "I bottle it up and move on", bonus = -10 },
+				{ text = "I've never experienced that so I don't know", bonus = -5 },
+				{ text = "It wouldn't affect me at all", bonus = -5 },
+			},
+		},
+		{
+			question = "Are you comfortable working 24-hour shifts?",
+			options = {
+				{ text = "Yes, I understand that's part of the job and I'm ready", bonus = 15, correct = true },
+				{ text = "I'd prefer regular hours", bonus = -15 },
+				{ text = "I can try but it might be hard", bonus = 0 },
+				{ text = "I'd need time to adjust to that", bonus = 5 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- POLICE OFFICER - Law enforcement focused
+	-- ════════════════════════════════════════════════════════════════
+	police_officer = {
+		{
+			question = "How would you handle a situation where use of force might be necessary?",
+			options = {
+				{ text = "De-escalate first, use minimum necessary force, follow training and policy", bonus = 15, correct = true },
+				{ text = "Use force immediately to control the situation", bonus = -20 },
+				{ text = "Avoid any confrontation at all costs", bonus = -10 },
+				{ text = "Wait for backup before doing anything", bonus = 0 },
+			},
+		},
+		{
+			question = "You pull over a friend for speeding. What do you do?",
+			options = {
+				{ text = "Treat them like any other citizen - no special treatment", bonus = 15, correct = true },
+				{ text = "Let them go with a warning", bonus = -15 },
+				{ text = "Pretend I didn't see them", bonus = -20 },
+				{ text = "Give them a verbal warning only", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you feel about building trust with the community you serve?",
+			options = {
+				{ text = "It's essential - police work depends on community cooperation", bonus = 15, correct = true },
+				{ text = "My job is to enforce the law, not make friends", bonus = -15 },
+				{ text = "I'll be respectful but keep distance", bonus = 0 },
+				{ text = "Community relations isn't my focus", bonus = -10 },
+			},
+		},
+		{
+			question = "A colleague does something unethical. What do you do?",
+			options = {
+				{ text = "Report it through proper channels - integrity is non-negotiable", bonus = 15, correct = true },
+				{ text = "Look the other way - we protect our own", bonus = -20 },
+				{ text = "Talk to them privately first", bonus = 5 },
+				{ text = "Depends on how serious it is", bonus = -10 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- EMT / PARAMEDIC - Emergency medical focused
+	-- ════════════════════════════════════════════════════════════════
+	emt = {
+		{
+			question = "You arrive at a scene with multiple casualties. How do you prioritize?",
+			options = {
+				{ text = "Triage based on severity - treat those who can be saved first", bonus = 15, correct = true },
+				{ text = "Help whoever is closest to me", bonus = -10 },
+				{ text = "Wait for direction from the hospital", bonus = -15 },
+				{ text = "Focus on the most severely injured regardless of survival chance", bonus = -5 },
+			},
+		},
+		{
+			question = "A patient refuses treatment but is clearly in danger. What do you do?",
+			options = {
+				{ text = "Assess their mental state, explain risks, document their refusal", bonus = 15, correct = true },
+				{ text = "Treat them anyway - I know what's best", bonus = -20 },
+				{ text = "Leave them alone - their choice", bonus = -10 },
+				{ text = "Call police to force treatment", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you stay calm when lives are on the line?",
+			options = {
+				{ text = "Training takes over, focus on protocols, compartmentalize emotions", bonus = 15, correct = true },
+				{ text = "I just naturally don't get stressed", bonus = -5 },
+				{ text = "Adrenaline keeps me going", bonus = 5 },
+				{ text = "I do panic sometimes but try to hide it", bonus = -10 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- CONSTRUCTION WORKER - Physical labor and safety
+	-- ════════════════════════════════════════════════════════════════
+	construction = {
+		{
+			question = "How important is safety equipment to you on site?",
+			options = {
+				{ text = "Absolutely essential - I never work without proper PPE", bonus = 15, correct = true },
+				{ text = "I wear it most of the time", bonus = -5 },
+				{ text = "It depends on the task", bonus = -10 },
+				{ text = "It slows me down so I skip it sometimes", bonus = -20 },
+			},
+		},
+		{
+			question = "You see a coworker operating equipment unsafely. What do you do?",
+			options = {
+				{ text = "Stop them immediately and report it - safety first", bonus = 15, correct = true },
+				{ text = "Mind my own business", bonus = -20 },
+				{ text = "Tell them after they're done", bonus = -10 },
+				{ text = "Mention it casually later", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you handle working in extreme weather conditions?",
+			options = {
+				{ text = "Take proper precautions, stay hydrated, know my limits", bonus = 15, correct = true },
+				{ text = "I refuse to work in bad weather", bonus = -15 },
+				{ text = "Push through no matter what", bonus = -10 },
+				{ text = "I complain but get it done", bonus = 0 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- BARTENDER - Hospitality and alcohol service
+	-- ════════════════════════════════════════════════════════════════
+	bartender = {
+		{
+			question = "A customer has clearly had too much to drink. What do you do?",
+			options = {
+				{ text = "Stop serving them, offer water/food, help arrange safe transport home", bonus = 15, correct = true },
+				{ text = "Keep serving them - more tips", bonus = -20 },
+				{ text = "Kick them out immediately", bonus = -5 },
+				{ text = "Let them decide when they've had enough", bonus = -15 },
+			},
+		},
+		{
+			question = "Someone orders a drink you don't know how to make. What do you do?",
+			options = {
+				{ text = "Look it up quickly or ask, never pretend to know", bonus = 15, correct = true },
+				{ text = "Make something up and hope they don't notice", bonus = -15 },
+				{ text = "Tell them we don't serve that", bonus = -10 },
+				{ text = "Ask them to order something else", bonus = 0 },
+			},
+		},
+		{
+			question = "How do you handle a rowdy group disturbing other customers?",
+			options = {
+				{ text = "Politely ask them to calm down, get management if needed", bonus = 15, correct = true },
+				{ text = "Let them do whatever as long as they're buying drinks", bonus = -15 },
+				{ text = "Yell at them to shut up", bonus = -10 },
+				{ text = "Ignore it and hope they leave soon", bonus = -5 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- TEACHER - Education focused
+	-- ════════════════════════════════════════════════════════════════
+	teacher = {
+		{
+			question = "A student is consistently disruptive in class. How do you handle it?",
+			options = {
+				{ text = "Understand the root cause, build relationship, use progressive interventions", bonus = 15, correct = true },
+				{ text = "Send them to the principal every time", bonus = -10 },
+				{ text = "Ignore them and focus on other students", bonus = -15 },
+				{ text = "Yell at them to behave", bonus = -20 },
+			},
+		},
+		{
+			question = "A parent disagrees with your teaching methods. How do you respond?",
+			options = {
+				{ text = "Listen to their concerns, explain my approach, find common ground", bonus = 15, correct = true },
+				{ text = "Tell them I'm the professional, not them", bonus = -15 },
+				{ text = "Change my methods to avoid conflict", bonus = -10 },
+				{ text = "Involve the principal immediately", bonus = 0 },
+			},
+		},
+		{
+			question = "You notice a student might be struggling at home. What do you do?",
+			options = {
+				{ text = "Check in privately, document concerns, involve counselors if needed", bonus = 15, correct = true },
+				{ text = "Stay out of their personal life", bonus = -10 },
+				{ text = "Tell the whole class to be supportive", bonus = -15 },
+				{ text = "Call their parents immediately", bonus = 0 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- CAMP COUNSELOR - Youth supervision focused
+	-- ════════════════════════════════════════════════════════════════
+	camp_counselor = {
+		{
+			question = "A camper is homesick and crying. How do you handle it?",
+			options = {
+				{ text = "Comfort them, engage them in activities, check in regularly", bonus = 15, correct = true },
+				{ text = "Tell them to toughen up", bonus = -20 },
+				{ text = "Call their parents to pick them up", bonus = -5 },
+				{ text = "Leave them alone to figure it out", bonus = -15 },
+			},
+		},
+		{
+			question = "Two campers are fighting. What do you do?",
+			options = {
+				{ text = "Separate them safely, hear both sides, mediate appropriately", bonus = 15, correct = true },
+				{ text = "Let them work it out themselves", bonus = -15 },
+				{ text = "Punish both without listening", bonus = -10 },
+				{ text = "Take one camper's side", bonus = -15 },
+			},
+		},
+		{
+			question = "Are you comfortable supervising outdoor activities?",
+			options = {
+				{ text = "Yes, I enjoy the outdoors and working with kids", bonus = 15, correct = true },
+				{ text = "I prefer indoor activities", bonus = -5 },
+				{ text = "Only if it's not too hot or buggy", bonus = -10 },
+				{ text = "I'm scared of nature", bonus = -15 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- MOVIE USHER - Theater/entertainment focused
+	-- ════════════════════════════════════════════════════════════════
+	movie_usher = {
+		{
+			question = "Someone is using their phone brightly during the movie. What do you do?",
+			options = {
+				{ text = "Politely ask them to put it away or step outside", bonus = 15, correct = true },
+				{ text = "Ignore it - not my problem", bonus = -10 },
+				{ text = "Shine a flashlight at them", bonus = -15 },
+				{ text = "Kick them out immediately", bonus = -5 },
+			},
+		},
+		{
+			question = "A customer complains the movie is bad and wants a refund. What do you do?",
+			options = {
+				{ text = "Explain the refund policy politely and get a manager if needed", bonus = 15, correct = true },
+				{ text = "Tell them that's not your fault", bonus = -10 },
+				{ text = "Give them their money back from my own pocket", bonus = -15 },
+				{ text = "Argue that the movie is actually good", bonus = -10 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- DOCTOR / MEDICAL RESIDENT - Advanced medical
+	-- ════════════════════════════════════════════════════════════════
+	doctor = {
+		{
+			question = "You disagree with a senior colleague's diagnosis. What do you do?",
+			options = {
+				{ text = "Respectfully present my findings and reasoning", bonus = 15, correct = true },
+				{ text = "Stay quiet - they're more experienced", bonus = -10 },
+				{ text = "Go over their head to administration", bonus = -5 },
+				{ text = "Tell the patient the other doctor is wrong", bonus = -20 },
+			},
+		},
+		{
+			question = "A patient asks about alternative treatments you don't believe in. How do you respond?",
+			options = {
+				{ text = "Discuss evidence-based options while respecting their autonomy", bonus = 15, correct = true },
+				{ text = "Tell them those treatments are stupid", bonus = -15 },
+				{ text = "Agree with whatever they want", bonus = -10 },
+				{ text = "Refuse to discuss it", bonus = -5 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- NURSE (RN/LPN) - Nursing focused
+	-- ════════════════════════════════════════════════════════════════
+	nurse_rn = {
+		{
+			question = "A doctor gives an order you believe is wrong. What do you do?",
+			options = {
+				{ text = "Question it professionally - patient safety first", bonus = 15, correct = true },
+				{ text = "Follow it anyway - they're the doctor", bonus = -15 },
+				{ text = "Refuse without explanation", bonus = -10 },
+				{ text = "Report them to administration immediately", bonus = 0 },
+			},
+		},
+		{
+			question = "A family member is demanding information you can't share. How do you handle it?",
+			options = {
+				{ text = "Explain privacy regulations kindly, offer what I can share", bonus = 15, correct = true },
+				{ text = "Tell them everything to avoid conflict", bonus = -20 },
+				{ text = "Ignore them and walk away", bonus = -10 },
+				{ text = "Get security involved", bonus = -5 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- SOFTWARE DEVELOPER - Tech coding focused
+	-- ════════════════════════════════════════════════════════════════
+	developer = {
+		{
+			question = "You're stuck on a bug for hours. What do you do?",
+			options = {
+				{ text = "Take a break, review with fresh eyes, ask for help if needed", bonus = 15, correct = true },
+				{ text = "Keep staring at it until it makes sense", bonus = -10 },
+				{ text = "Give up and move to something else", bonus = -5 },
+				{ text = "Delete the code and start over", bonus = -10 },
+			},
+		},
+		{
+			question = "The product manager wants a feature that's technically problematic. What do you do?",
+			options = {
+				{ text = "Explain the issues clearly and propose alternatives", bonus = 15, correct = true },
+				{ text = "Just build it and let it fail", bonus = -15 },
+				{ text = "Refuse to work on it", bonus = -10 },
+				{ text = "Do it but complain to everyone", bonus = -5 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- LAWYER - Legal practice focused
+	-- ════════════════════════════════════════════════════════════════
+	lawyer = {
+		{
+			question = "Your client insists on a legal strategy you believe will fail. What do you do?",
+			options = {
+				{ text = "Explain the risks clearly, document their decision, proceed as instructed", bonus = 15, correct = true },
+				{ text = "Do what they want without discussion", bonus = -10 },
+				{ text = "Refuse to represent them anymore", bonus = -5 },
+				{ text = "Do what I think is best regardless", bonus = -15 },
+			},
+		},
+		{
+			question = "You discover evidence that could hurt your client. What do you do?",
+			options = {
+				{ text = "Follow ethical rules - disclose if required, never destroy evidence", bonus = 15, correct = true },
+				{ text = "Hide it to protect my client", bonus = -20 },
+				{ text = "Pretend I never found it", bonus = -15 },
+				{ text = "Withdraw from the case immediately", bonus = 0 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- STREAMER / CONTENT CREATOR - Online entertainment
+	-- ════════════════════════════════════════════════════════════════
+	hobbyist_streamer = {
+		{
+			question = "How do you plan to engage with your audience?",
+			options = {
+				{ text = "Interactive chat, consistent schedule, genuine personality", bonus = 15, correct = true },
+				{ text = "I'll just play games and hope people watch", bonus = -10 },
+				{ text = "Controversy and drama gets views", bonus = -15 },
+				{ text = "I haven't really thought about it", bonus = -5 },
+			},
+		},
+		{
+			question = "A viewer is being toxic in your chat. What do you do?",
+			options = {
+				{ text = "Warn once, then timeout or ban if it continues", bonus = 15, correct = true },
+				{ text = "Ignore them completely", bonus = -5 },
+				{ text = "Argue with them on stream", bonus = -15 },
+				{ text = "Let my mods handle everything", bonus = 5 },
+			},
+		},
+	},
+}
+
+-- Log job-specific questions count
+print("[OCCUPATION INIT] JobSpecificQuestions initialized")
+local jobSpecCount = 0
+for jobId, questions in pairs(JobSpecificQuestions) do
+	if type(questions) == "table" then
+		jobSpecCount = jobSpecCount + 1
+	end
+end
+print("[OCCUPATION INIT] Job-specific question sets: " .. tostring(jobSpecCount))
+
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+-- DEBUG: Log InterviewQuestions initialization
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+print("[OCCUPATION INIT] InterviewQuestions table initialized")
+local interviewCatCount = 0
+local interviewQReport = {}
+for cat, questions in pairs(InterviewQuestions) do
+	if type(questions) == "table" then
+		interviewCatCount = interviewCatCount + 1
+		table.insert(interviewQReport, cat .. "=" .. tostring(#questions) .. "q")
+	end
+end
+table.sort(interviewQReport)
+print("[OCCUPATION INIT] Interview categories (" .. interviewCatCount .. "): " .. table.concat(interviewQReport, ", "))
+
 -- Get interview questions for a job category
--- CRITICAL FIX: Randomize questions to avoid repetitive interviews!
--- User reported: "ENSURE THE INTERVIEW QUESTIONS ARE ALL SAME" (they were!)
-local function getInterviewQuestionsForJob(jobCategory)
-	local categoryQuestions = InterviewQuestions[jobCategory] or InterviewQuestions.default
-	local defaultQuestions = InterviewQuestions.default
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: IMPROVED INTERVIEW QUESTION SYSTEM
+-- - Uses Random.new() seeded with os.clock for true randomization
+-- - Clones questions to avoid mutating shared tables
+-- - Proper question count scaling with job difficulty
+-- - Mix of category-specific and general questions
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
 
-	-- Create shuffled copies of the question arrays
-	local function shuffleArray(arr)
-		local shuffled = {}
-		for i, v in ipairs(arr) do
-			shuffled[i] = v
-		end
-		-- Fisher-Yates shuffle
-		for i = #shuffled, 2, -1 do
-			local j = math.random(1, i)
-			shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
-		end
-		return shuffled
+-- Interview RNG - seeded fresh each time for variety
+local interviewRng = nil
+
+local function cloneQuestion(q)
+	local copy = { question = q.question, options = {} }
+	for i, opt in ipairs(q.options or {}) do
+		copy.options[i] = {
+			text = opt.text,
+			bonus = tonumber(opt.bonus) or 0,  -- Normalize bonus to prevent nil errors
+			correct = opt.correct or false,
+		}
 	end
+	return copy
+end
 
-	-- Shuffle the category questions
-	local shuffledCategory = shuffleArray(categoryQuestions)
-	local shuffledDefault = shuffleArray(defaultQuestions)
-
-	local result = {}
-
-	-- Add 2 random category-specific questions
-	for i = 1, math.min(2, #shuffledCategory) do
-		table.insert(result, shuffledCategory[i])
+local function shuffleArray(arr, rng)
+	local shuffled = {}
+	for i, v in ipairs(arr) do shuffled[i] = v end
+	for i = #shuffled, 2, -1 do
+		local j = rng:NextInteger(1, i)
+		shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
 	end
+	return shuffled
+end
 
-	-- Add 1 random default question (making sure it's not a duplicate if category == default)
-	if #shuffledDefault > 0 then
-		-- If using default questions for category, skip ones already added
-		local startIdx = 1
-		if categoryQuestions == defaultQuestions then
-			startIdx = 3 -- Skip the first 2 we already added
-		end
-		if shuffledDefault[startIdx] then
-			table.insert(result, shuffledDefault[startIdx])
-		elseif shuffledDefault[1] then
-			table.insert(result, shuffledDefault[1])
+-- Generate interview questions with proper randomization
+-- NOW SUPPORTS JOB-SPECIFIC QUESTIONS!
+local function getInterviewQuestionsForJob(jobCategory, difficulty, jobId)
+	difficulty = difficulty or 1
+	jobId = jobId or ""
+	
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- DEBUG: Log question generation process
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	print("[INTERVIEW QUESTIONS] Generating for job: '" .. tostring(jobId) .. "', category: '" .. tostring(jobCategory) .. "', difficulty: " .. tostring(difficulty))
+	
+	-- Create fresh RNG seeded with current time for unique interviews
+	interviewRng = Random.new(os.clock() * 1000000 + tick())
+	
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Check for JOB-SPECIFIC questions FIRST!
+	-- Some jobs need specialized questions (lifeguard, firefighter, etc.)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	local jobSpecificQuestions = JobSpecificQuestions[jobId] or {}
+	local categoryQuestions = InterviewQuestions[jobCategory] or {}
+	local defaultQuestions = InterviewQuestions.default or {}
+	
+	print("[INTERVIEW QUESTIONS] Job-specific questions found: " .. tostring(#jobSpecificQuestions))
+	print("[INTERVIEW QUESTIONS] Category questions found: " .. tostring(#categoryQuestions))
+	print("[INTERVIEW QUESTIONS] Default questions found: " .. tostring(#defaultQuestions))
+	
+	-- Build question pool with priority:
+	-- 1. Job-specific questions (highest priority)
+	-- 2. Category questions
+	-- 3. Default questions (lowest priority, fill gaps)
+	local pool = {}
+	local usedQuestionTexts = {}
+	
+	-- Add job-specific questions first (all of them if available)
+	for _, q in ipairs(jobSpecificQuestions) do
+		table.insert(pool, q)
+		usedQuestionTexts[q.question] = true
+	end
+	
+	-- Add category questions (avoid duplicates)
+	for _, q in ipairs(categoryQuestions) do
+		if not usedQuestionTexts[q.question] then
+			table.insert(pool, q)
+			usedQuestionTexts[q.question] = true
 		end
 	end
-
-	-- Also shuffle the options within each question for extra variety!
-	for _, question in ipairs(result) do
+	
+	-- Add default questions to fill the pool (avoid duplicates)
+	for _, q in ipairs(defaultQuestions) do
+		if not usedQuestionTexts[q.question] then
+			table.insert(pool, q)
+			usedQuestionTexts[q.question] = true
+		end
+	end
+	
+	print("[INTERVIEW QUESTIONS] Total pool size: " .. tostring(#pool))
+	
+	-- How many questions? Scale with difficulty
+	local count = 3
+	if difficulty >= 3 then count = 4 end
+	if difficulty >= 5 then count = 5 end
+	count = math.min(count, #pool)
+	
+	print("[INTERVIEW QUESTIONS] Questions to pick: " .. tostring(count))
+	
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: ALWAYS include job-specific questions first!
+	-- Then fill remaining slots with random category/default questions
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	local picked = {}
+	local usedIndices = {}
+	
+	-- First: Add job-specific questions (up to count)
+	local jobSpecificCount = math.min(#jobSpecificQuestions, count)
+	for i = 1, jobSpecificCount do
+		table.insert(picked, cloneQuestion(jobSpecificQuestions[i]))
+		usedIndices[i] = true -- Mark first N indices as used (they're job-specific)
+	end
+	
+	-- Calculate remaining slots
+	local remaining = count - #picked
+	
+	-- Fill remaining slots from the rest of the pool (skip job-specific)
+	if remaining > 0 and #pool > #jobSpecificQuestions then
+		local startIdx = #jobSpecificQuestions + 1
+		local availableIndices = {}
+		for i = startIdx, #pool do
+			table.insert(availableIndices, i)
+		end
+		
+		-- Shuffle available indices
+		for i = #availableIndices, 2, -1 do
+			local j = interviewRng:NextInteger(1, i)
+			availableIndices[i], availableIndices[j] = availableIndices[j], availableIndices[i]
+		end
+		
+		-- Pick from shuffled indices
+		for i = 1, math.min(remaining, #availableIndices) do
+			table.insert(picked, cloneQuestion(pool[availableIndices[i]]))
+		end
+	end
+	
+	-- Shuffle the picked questions (so job-specific aren't always first)
+	picked = shuffleArray(picked, interviewRng)
+	
+	-- Shuffle options within each cloned question
+	for _, question in ipairs(picked) do
 		if question.options then
-			question.options = shuffleArray(question.options)
+			question.options = shuffleArray(question.options, interviewRng)
 		end
 	end
-
-	return result
+	
+	-- DEBUG: Show first picked question
+	if #picked > 0 then
+		print("[INTERVIEW QUESTIONS] First question: '" .. tostring(picked[1].question):sub(1, 50) .. "...'")
+	else
+		print("[INTERVIEW QUESTIONS] WARNING: No questions picked!")
+	end
+	
+	return picked
 end
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
@@ -1542,48 +3616,192 @@ end
 -- This reduces the visible job list to ~50 entry-level positions
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
 
--- Promotion-only jobs (cannot apply directly - must be promoted into)
--- These are filtered OUT of the job listing
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+-- PROMOTION-ONLY JOBS (Cannot apply directly - MUST be promoted into)
+-- These are filtered OUT of the job listing on the "Jobs" tab
+-- CRITICAL FIX: MASSIVELY EXPANDED - 25+ new promotions added!
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
 local PromotionOnlyJobs = {
-	-- Office promotions
-	-- CRITICAL FIX: Added "ceo" - you cannot apply directly to be CEO, must be promoted from COO!
-	"office_manager", "executive_assistant", "project_manager", "operations_director", "coo", "ceo",
-	"hr_manager",
-	-- Tech promotions
-	"senior_developer", "tech_lead", "software_architect", "cto", "security_engineer",
-	-- Medical promotions
-	"nurse_practitioner", "doctor", "surgeon", "chief_of_medicine", "psychiatrist",
-	-- Legal promotions
-	"lawyer", "senior_partner", "judge",
-	-- Finance promotions
-	"cpa", "investment_banker", "hedge_fund_manager", "cfo",
-	-- Creative promotions
-	"art_director", "editor", "cmo", "movie_star", "pop_star",
-	-- Government promotions
-	"detective", "police_chief", "fire_captain", "mayor", "senator", "president",
-	-- Education promotions
-	"department_head", "principal", "superintendent", "professor", "dean",
-	-- Science promotions
-	"senior_scientist", "research_director",
-	-- Sports promotions
-	"star_athlete", "head_coach",
-	-- Military promotions
-	"sergeant", "captain", "colonel", "general",
-	-- Criminal promotions
-	"crew_leader", "crime_boss",
-	-- Hacker promotions
-	"elite_hacker", "cyber_crime_boss", "ransomware_kingpin", "ciso",
-	-- CRITICAL FIX #681-685: Celebrity career promotions (requires working up through the ranks)
-	-- Streamer promotions
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ENTRY LEVEL / RETAIL / FOOD SERVICE PROMOTIONS
+	-- You cannot apply to be a manager - you work your way up!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"shift_supervisor",      -- CRITICAL FIX: Must be promoted from entry-level jobs (cashier, retail, fastfood)
+	"store_manager",         -- CRITICAL FIX: Must be promoted from shift_supervisor
+	"shift_lead",            -- CRITICAL FIX: Must be promoted from waiter/barista
+	"restaurant_manager",    -- CRITICAL FIX: Must be promoted from shift_lead
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- TRADES PROMOTIONS - You must start as an apprentice!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"electrician",           -- CRITICAL FIX: Must be promoted from electrician_apprentice
+	"plumber",               -- CRITICAL FIX: Must be promoted from plumber_apprentice
+	"hvac_tech",             -- CRITICAL FIX: Must be promoted from hvac_apprentice
+	"mechanic",              -- CRITICAL FIX: Must be promoted from mechanic_apprentice
+	"foreman",               -- CRITICAL FIX: Must be promoted from construction worker/trades
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- OFFICE / CORPORATE PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"administrative_assistant", -- Promoted from receptionist/office_assistant
+	"office_manager",        -- Promoted from administrative_assistant
+	"executive_assistant",   -- High-level office role - promoted
+	"project_manager",       -- Promoted from office roles
+	"operations_director",   -- Promoted from office_manager
+	"coo",                   -- Chief Operating Officer - promoted from operations_director
+	"ceo",                   -- CEO - promoted from COO (THE TOP!)
+	"hr_manager",            -- Promoted from hr_coordinator/recruiter
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- TECH PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"developer",             -- CRITICAL FIX: Must be promoted from junior_developer
+	"senior_developer",      -- Promoted from developer
+	"tech_lead",             -- Promoted from senior_developer
+	"software_architect",    -- Promoted from tech_lead
+	"cto",                   -- Chief Technology Officer - top tech role
+	"security_engineer",     -- Promoted from cybersecurity_analyst
+	"data_scientist",        -- Promoted from data_analyst
+	"ml_engineer",           -- Promoted from data_scientist
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MEDICAL PROMOTIONS - Long career progression!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"nurse_rn",              -- Promoted from nurse_lpn
+	"nurse_practitioner",    -- Promoted from nurse_rn
+	"doctor",                -- Promoted from doctor_resident
+	"surgeon",               -- Promoted from doctor
+	"chief_of_medicine",     -- THE TOP - promoted from surgeon
+	"psychiatrist",          -- Specialized doctor role
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- LEGAL PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"paralegal",             -- Promoted from legal_assistant
+	"lawyer",                -- Promoted from associate_lawyer
+	"senior_partner",        -- Promoted from lawyer
+	"judge",                 -- THE TOP - requires decades of experience
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- FINANCE PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"accountant",            -- Promoted from accountant_jr
+	"cpa",                   -- Promoted from accountant
+	"investment_banker",     -- Promoted from investment_banker_jr
+	"hedge_fund_manager",    -- Promoted from investment_banker
+	"cfo",                   -- Chief Financial Officer - THE TOP
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CREATIVE / MEDIA PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"graphic_designer",      -- Promoted from graphic_designer_jr
+	"art_director",          -- Promoted from graphic_designer
+	"journalist",            -- Promoted from journalist_jr
+	"editor",                -- Promoted from journalist
+	"marketing_manager",     -- Promoted from marketing_associate
+	"cmo",                   -- Chief Marketing Officer - THE TOP
+	"actor",                 -- Promoted from actor_extra
+	"movie_star",            -- Promoted from actor - THE TOP for actors
+	"musician_signed",       -- Promoted from musician_local
+	"pop_star",              -- Promoted from musician_signed - THE TOP for musicians
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- GOVERNMENT / PUBLIC SERVICE PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"detective",             -- Promoted from police_officer
+	"police_chief",          -- Promoted from detective - THE TOP for police
+	"fire_captain",          -- Promoted from firefighter
+	"mayor",                 -- Promoted from city_council (elected officials path)
+	"senator",               -- Promoted from mayor
+	"president",             -- Promoted from senator - THE TOP!
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- EDUCATION PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"teacher",               -- Promoted from substitute_teacher
+	"department_head",       -- Promoted from teacher
+	"principal",             -- Promoted from department_head
+	"superintendent",        -- Promoted from principal - THE TOP for K-12
+	"professor",             -- Promoted from professor_assistant
+	"dean",                  -- Promoted from professor - THE TOP for university
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SCIENCE / RESEARCH PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"scientist",             -- Promoted from research_assistant
+	"senior_scientist",      -- Promoted from scientist
+	"research_director",     -- Promoted from senior_scientist - THE TOP
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SPORTS / ATHLETICS PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"professional_athlete",  -- Promoted from minor_league
+	"star_athlete",          -- Promoted from professional_athlete - THE TOP
+	"senior_coach",          -- CRITICAL FIX: Promoted from sports_coach
+	"head_coach",            -- Promoted from senior_coach - THE TOP for coaches
+	-- NBA promotions
+	"nba_player",            -- Promoted from nba_g_league (or drafted)
+	"nba_starter",           -- Promoted from nba_player
+	"nba_allstar",           -- Promoted from nba_starter
+	"nba_superstar",         -- Promoted from nba_allstar - THE TOP
+	-- NFL promotions
+	"nfl_player",            -- Promoted from nfl_practice_squad (or drafted)
+	"nfl_starter",           -- Promoted from nfl_player
+	"nfl_pro_bowler",        -- Promoted from nfl_starter
+	"nfl_superstar",         -- Promoted from nfl_pro_bowler - THE TOP
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MILITARY PROMOTIONS - You CANNOT skip ranks!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"sergeant",              -- CRITICAL FIX: Must be promoted from enlisted
+	"officer",               -- Promoted from sergeant (or direct with degree)
+	"captain",               -- CRITICAL FIX: Must be promoted from officer
+	"colonel",               -- CRITICAL FIX: Must be promoted from captain
+	"general",               -- CRITICAL FIX: Must be promoted from colonel - THE TOP
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRIMINAL EMPIRE PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"illegal_dealer",        -- Promoted from illegal_dealer_street
+	"enforcer",              -- Promoted from illegal_dealer
+	"crew_leader",           -- Promoted from crew_member
+	"crime_boss",            -- Promoted from crew_leader - THE TOP
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HACKER PROMOTIONS (Both white hat and black hat paths)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"black_hat_hacker",      -- Promoted from freelance_hacker (black hat path)
+	"elite_hacker",          -- Promoted from black_hat_hacker
+	"cyber_crime_boss",      -- Promoted from elite_hacker
+	"ransomware_kingpin",    -- Promoted from cyber_crime_boss - THE TOP (black hat)
+	"security_consultant",   -- Promoted from pen_tester (white hat path)
+	"ciso",                  -- Promoted from security_consultant - THE TOP (white hat)
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- RACING PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"professional_racer",    -- Promoted from amateur_racer
+	"f1_driver",             -- Promoted from professional_racer
+	"racing_legend",         -- Promoted from f1_driver - THE TOP
+	"racing_team_owner",     -- Alternate path after f1_driver
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ESPORTS / COMPETITIVE GAMING PROMOTIONS
+	-- NOTE: content_creator is now ENTRY POINT (can apply directly)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"pro_gamer",             -- Promoted from content_creator
+	"esports_champion",      -- Promoted from pro_gamer
+	"gaming_legend",         -- Promoted from esports_champion - THE TOP
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CELEBRITY CAREER PROMOTIONS (Streamer, Rapper, Influencer paths)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- Streamer path promotions
 	"affiliate_streamer", "small_streamer", "growing_streamer", "partner_streamer", "top_streamer", "streaming_legend",
-	-- Rapper promotions
+	-- Rapper path promotions
 	"local_rapper", "buzzing_rapper", "signed_rapper", "hot_rapper", "mainstream_rapper", "superstar_rapper", "rap_legend",
-	-- Influencer promotions
+	-- Influencer path promotions
 	"micro_influencer", "growing_influencer", "established_influencer", "famous_influencer", "mega_influencer", "influencer_icon",
-	-- Racing promotions
-	"racing_legend", "racing_team_owner",
-	-- Esports promotions
-	"esports_champion",
 }
 
 -- Convert to lookup table for O(1) access
@@ -1592,82 +3810,157 @@ for _, jobId in ipairs(PromotionOnlyJobs) do
 	IsPromotionJob[jobId] = true
 end
 
--- Career path definitions for the promotion system
--- These show "Next: [promotion job]" on the current job card
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+-- CAREER PATH DEFINITIONS - Shows "Next: [promotion]" on current job cards
+-- CRITICAL FIX: MASSIVELY EXPANDED with 35+ new career paths!
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
 local CareerPaths = {
-	-- Office path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ENTRY LEVEL / RETAIL / FAST FOOD PATH
+	-- CRITICAL FIX: These paths were completely missing! You couldn't get promoted!
+	-- Entry jobs (cashier, retail, fastfood, bagger) -> shift_supervisor -> store_manager
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	fastfood = "shift_supervisor",        -- CRITICAL FIX: Fast food -> Shift Supervisor
+	retail = "shift_supervisor",          -- CRITICAL FIX: Retail -> Shift Supervisor
+	cashier = "shift_supervisor",         -- CRITICAL FIX: Cashier -> Shift Supervisor
+	bagger = "cashier",                   -- CRITICAL FIX: Bagger -> Cashier (then to supervisor)
+	movie_usher = "shift_supervisor",     -- CRITICAL FIX: Movie Usher can become shift supervisor
+	shift_supervisor = "store_manager",   -- CRITICAL FIX: Shift Supervisor -> Store Manager (THE TOP)
+	-- Entry level jobs with career pivots
+	lifeguard = "emt",                    -- CRITICAL FIX: Lifeguard -> EMT (medical pivot)
+	camp_counselor = "teaching_assistant", -- CRITICAL FIX: Camp Counselor -> Teaching (education pivot)
+	-- REMOVED: newspaper_delivery path (job removed)
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SERVICE INDUSTRY PATH
+	-- CRITICAL FIX: Waiter/Server/Barista -> Shift Lead -> Restaurant Manager
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	waiter = "shift_lead",                -- CRITICAL FIX: Waiter -> Shift Lead
+	barista = "shift_lead",               -- CRITICAL FIX: Barista -> Shift Lead
+	hotel_front_desk = "shift_lead",      -- Hotel staff can become shift lead
+	shift_lead = "restaurant_manager",    -- CRITICAL FIX: Shift Lead -> Restaurant Manager (THE TOP)
+	-- Flight attendant path (no promotion but good job)
+	-- REMOVED: tour_guide path (job removed)
+	cruise_staff = "flight_attendant",    -- Cruise staff can become flight attendant
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- TRADES / SKILLED LABOR PATH
+	-- CRITICAL FIX: Apprentice -> Licensed Professional -> Foreman
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	janitor = "construction",             -- Janitor can move to construction
+	construction = "foreman",             -- CRITICAL FIX: Construction Worker -> Foreman
+	-- Apprentice -> Licensed paths
+	electrician_apprentice = "electrician", -- CRITICAL FIX: Apprentice -> Electrician
+	plumber_apprentice = "plumber",       -- CRITICAL FIX: Apprentice -> Plumber
+	hvac_apprentice = "hvac_tech",        -- CRITICAL FIX: Apprentice -> HVAC Tech
+	mechanic_apprentice = "mechanic",     -- CRITICAL FIX: Apprentice -> Mechanic
+	-- Licensed trades -> Foreman
+	electrician = "foreman",              -- Electrician can become foreman
+	plumber = "foreman",                  -- Plumber can become foreman
+	hvac_tech = "foreman",                -- HVAC Tech can become foreman
+	mechanic = "foreman",                 -- Mechanic can become foreman
+	welder = "foreman",                   -- Welder can become foreman
+	carpenter = "foreman",                -- Carpenter can become foreman
+	truck_driver = "foreman",             -- Experienced trucker can supervise
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- OFFICE / CORPORATE PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	receptionist = "administrative_assistant",
 	office_assistant = "administrative_assistant",
+	data_entry = "administrative_assistant", -- CRITICAL FIX: Data entry -> Admin assistant
 	administrative_assistant = "office_manager",
 	office_manager = "operations_director",
 	operations_director = "coo",
-	-- CRITICAL FIX: Added COO -> CEO promotion path! CEO is the final office career goal.
-	coo = "ceo",
+	coo = "ceo",                          -- COO -> CEO (THE TOP!)
 	hr_coordinator = "hr_manager",
 	recruiter = "hr_manager",
 
-	-- Tech path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- TECH PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	it_support = "junior_developer",
 	junior_developer = "developer",
 	developer = "senior_developer",
 	senior_developer = "tech_lead",
 	tech_lead = "software_architect",
-	software_architect = "cto",
+	software_architect = "cto",           -- THE TOP for tech
 	web_developer = "senior_developer",
 	mobile_developer = "senior_developer",
 	data_analyst = "data_scientist",
 	data_scientist = "ml_engineer",
+	ml_engineer = "cto",                  -- ML Engineer can become CTO
 	cybersecurity_analyst = "security_engineer",
 	security_engineer = "ciso",
 	devops_engineer = "tech_lead",
 
-	-- Medical path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MEDICAL PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	hospital_orderly = "medical_assistant",
 	medical_assistant = "nurse_lpn",
 	nurse_lpn = "nurse_rn",
 	nurse_rn = "nurse_practitioner",
-	emt = "nurse_rn",
+	emt = "nurse_rn",                     -- EMT can transition to nursing
 	doctor_resident = "doctor",
 	doctor = "surgeon",
-	surgeon = "chief_of_medicine",
+	surgeon = "chief_of_medicine",        -- THE TOP for medical
+	nurse_practitioner = "doctor",        -- NP can go to med school for doctor
 
-	-- Legal path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- LEGAL PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	legal_assistant = "paralegal",
 	paralegal = "associate_lawyer",
 	associate_lawyer = "lawyer",
 	lawyer = "senior_partner",
+	senior_partner = "judge",             -- CRITICAL FIX: Senior partners can become judges
 	prosecutor = "judge",
+	public_defender = "lawyer",           -- Public defender can go private
 
-	-- Finance path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- FINANCE PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	bank_teller = "loan_officer",
 	loan_officer = "accountant_jr",
 	accountant_jr = "accountant",
 	accountant = "cpa",
+	cpa = "cfo",                          -- CPA -> CFO (THE TOP for accounting)
 	financial_analyst = "investment_banker_jr",
 	investment_banker_jr = "investment_banker",
 	investment_banker = "hedge_fund_manager",
-	cpa = "cfo",
+	hedge_fund_manager = "cfo",           -- Hedge fund managers can become CFO
 
-	-- Creative path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CREATIVE / MEDIA PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	photographer = "videographer",        -- Photo -> Video
+	videographer = "art_director",        -- Video -> Art Director
 	graphic_designer_jr = "graphic_designer",
 	graphic_designer = "art_director",
+	art_director = "cmo",                 -- Art directors can become CMO
 	journalist_jr = "journalist",
 	journalist = "editor",
+	editor = "cmo",                       -- Editors can become CMO
+	social_media_manager = "marketing_manager", -- Social media -> Marketing
 	marketing_associate = "marketing_manager",
 	marketing_manager = "cmo",
+	cmo = "ceo",                          -- CMO can become CEO (THE TOP!)
 	actor_extra = "actor",
-	actor = "movie_star",
+	actor = "movie_star",                 -- THE TOP for acting
 	musician_local = "musician_signed",
-	musician_signed = "pop_star",
+	musician_signed = "pop_star",         -- THE TOP for music
 
-	-- CRITICAL FIX #671-680: CELEBRITY CAREER PROGRESSION PATHS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CELEBRITY CAREER PATHS
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- Streamer path
 	hobbyist_streamer = "affiliate_streamer",
 	affiliate_streamer = "small_streamer",
 	small_streamer = "growing_streamer",
 	growing_streamer = "partner_streamer",
 	partner_streamer = "top_streamer",
-	top_streamer = "streaming_legend",
+	top_streamer = "streaming_legend",    -- THE TOP for streaming
 
 	-- Rapper path
 	underground_rapper = "local_rapper",
@@ -1676,7 +3969,7 @@ local CareerPaths = {
 	signed_rapper = "hot_rapper",
 	hot_rapper = "mainstream_rapper",
 	mainstream_rapper = "superstar_rapper",
-	superstar_rapper = "rap_legend",
+	superstar_rapper = "rap_legend",      -- THE TOP for rap
 
 	-- Influencer path
 	new_influencer = "micro_influencer",
@@ -1684,71 +3977,112 @@ local CareerPaths = {
 	growing_influencer = "established_influencer",
 	established_influencer = "famous_influencer",
 	famous_influencer = "mega_influencer",
-	mega_influencer = "influencer_icon",
+	mega_influencer = "influencer_icon",  -- THE TOP for influencers
 
-	-- Government path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- GOVERNMENT / PUBLIC SERVICE PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	postal_worker = "dmv_clerk",          -- Entry government
+	dmv_clerk = "social_worker",          -- DMV -> Social work
+	social_worker = "probation_officer",  -- Social -> Probation
 	police_officer = "detective",
-	detective = "police_chief",
-	firefighter = "fire_captain",
+	detective = "police_chief",           -- THE TOP for police
+	firefighter = "fire_captain",         -- THE TOP for fire
+	probation_officer = "fbi_agent",      -- Probation -> FBI
+	fbi_agent = "cia_agent",              -- FBI -> CIA
+	cia_agent = "diplomat",               -- CIA -> Diplomat
 	city_council = "mayor",
 	mayor = "senator",
-	senator = "president",
+	senator = "president",                -- THE TOP for politics!
 
-	-- Education path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- EDUCATION PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	teaching_assistant = "substitute_teacher",
 	substitute_teacher = "teacher",
 	teacher = "department_head",
 	department_head = "principal",
-	principal = "superintendent",
+	principal = "superintendent",         -- THE TOP for K-12
 	professor_assistant = "professor",
-	professor = "dean",
+	professor = "dean",                   -- THE TOP for university
 
-	-- Science path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SCIENCE / RESEARCH PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	lab_technician = "research_assistant",
 	research_assistant = "scientist",
 	scientist = "senior_scientist",
-	senior_scientist = "research_director",
+	senior_scientist = "research_director", -- THE TOP for science
 
-	-- Sports path
-	gym_instructor = "sports_coach",
-	minor_league = "professional_athlete",
-	professional_athlete = "star_athlete",
-	-- CRITICAL FIX: Added senior_coach to promotion path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SPORTS / ATHLETICS PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	gym_instructor = "personal_trainer",  -- CRITICAL FIX: Gym -> Personal trainer
+	personal_trainer = "sports_coach",    -- Personal trainer -> Coach
 	sports_coach = "senior_coach",
-	senior_coach = "head_coach",
+	senior_coach = "head_coach",          -- THE TOP for coaching
+	minor_league = "professional_athlete",
+	professional_athlete = "star_athlete", -- THE TOP for athletes
+	
+	-- NBA Path
+	nba_g_league = "nba_player",
+	nba_player = "nba_starter",
+	nba_starter = "nba_allstar",
+	nba_allstar = "nba_superstar",        -- THE TOP for NBA
+	
+	-- NFL Path
+	nfl_practice_squad = "nfl_player",
+	nfl_player = "nfl_starter",
+	nfl_starter = "nfl_pro_bowler",
+	nfl_pro_bowler = "nfl_superstar",     -- THE TOP for NFL
 
-	-- Military path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MILITARY PATH - CRITICAL FIX: Proper rank progression!
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	enlisted = "sergeant",
-	sergeant = "officer",
+	sergeant = "officer",                 -- Sergeant can become officer (with experience)
 	officer = "captain",
 	captain = "colonel",
-	colonel = "general",
+	colonel = "general",                  -- THE TOP for military
 
-	-- Criminal path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRIMINAL EMPIRE PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	illegal_dealer_street = "illegal_dealer",
 	illegal_dealer = "enforcer",
+	enforcer = "crew_leader",             -- CRITICAL FIX: Enforcer -> Crew Leader
 	crew_member = "crew_leader",
 	crew_leader = "crime_boss",
+	smuggler = "crew_leader",             -- Smugglers can become crew leaders
+	fence = "smuggler",                   -- Fence -> Smuggler
 
-	-- Hacker path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HACKER PATH (White hat and Black hat)
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	script_kiddie = "freelance_hacker",
 	freelance_hacker = "black_hat_hacker",
 	black_hat_hacker = "elite_hacker",
 	elite_hacker = "cyber_crime_boss",
-	cyber_crime_boss = "ransomware_kingpin",
+	cyber_crime_boss = "ransomware_kingpin", -- THE TOP for black hat
 	pen_tester = "security_consultant",
-	security_consultant = "ciso",
+	security_consultant = "ciso",         -- THE TOP for white hat
 
-	-- Racing path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- RACING PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	go_kart_racer = "amateur_racer",
 	amateur_racer = "professional_racer",
 	professional_racer = "f1_driver",
-	f1_driver = "racing_legend",
+	f1_driver = "racing_legend",          -- THE TOP for racing
+	racing_legend = "racing_team_owner",  -- Legends can own teams
 
-	-- Esports path
-	casual_gamer = "content_creator",
-	content_creator = "pro_gamer",
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ESPORTS / COMPETITIVE GAMING PATH
+	-- REMOVED: amateur_gamer (content_creator is now the entry point)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	content_creator = "pro_gamer",        -- ENTRY: Gaming Content Creator -> Pro Gamer
 	pro_gamer = "esports_champion",
+	esports_champion = "gaming_legend",   -- THE TOP for esports
 }
 
 -- Helper function to check if a job is entry-level (can be applied to directly)
@@ -1799,76 +4133,77 @@ function OccupationScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #2: Real deep copy function for state isolation
+-- ════════════════════════════════════════════════════════════════════════════
+local function deepCopy(v)
+	if type(v) ~= "table" then return v end
+	local t = {}
+	for k, vv in pairs(v) do
+		t[k] = deepCopy(vv)
+	end
+	return t
+end
+
+-- ════════════════════════════════════════════════════════════════════════════
 -- UI STATE HEALER FOR OCCUPATION
+-- CRITICAL FIX #3: Now ACTUALLY clears invalid state, not just logs
 -- Validates occupation display state is consistent before rendering
 -- Prevents conflicting jobs, invalid mafia jobs for non-mob, royalty with regular jobs
 -- ════════════════════════════════════════════════════════════════════════════
 function OccupationScreen:healUIState(state)
-	if not state then return end
+	if not state then return 0 end
 
 	local flags = state.Flags or {}
 	local healed = 0
+	local age = state.Age or 0
 
-	-- ═══════════════════════════════════════════════════════════════════════
-	-- ROYALTY JOB CONFLICT
-	-- Royalty should NOT have a regular job displayed
-	-- ═══════════════════════════════════════════════════════════════════════
 	local isRoyal = flags.is_royalty or flags.royal_birth or
 		(state.RoyalState and state.RoyalState.isRoyal)
+	local isInMob = flags.in_mob or (state.MobState and state.MobState.inMob)
 
-	if isRoyal and state.CurrentJob then
-		log("[UIStateHealer] Royalty has regular job - RVS should clear this")
+	-- ═══════════════════════════════════════════════════════════════════════
+	-- CHILD WITH JOB - Clear immediately
+	-- ═══════════════════════════════════════════════════════════════════════
+	if age < 14 and state.CurrentJob then
+		log("[UIStateHealer] Child with job - CLEARING")
+		state.CurrentJob = nil
 		healed = healed + 1
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════
-	-- MAFIA JOB WITHOUT MOB MEMBERSHIP
-	-- Mafia jobs require actually being in the mob
+	-- ROYALTY JOB CONFLICT - Clear non-royal jobs for royalty
 	-- ═══════════════════════════════════════════════════════════════════════
-	local isInMob = flags.in_mob or (state.MobState and state.MobState.inMob)
-
-	if state.CurrentJob then
-		local jobId = (state.CurrentJob.id or ""):lower()
-		local jobCategory = (state.CurrentJob.category or ""):lower()
-
-		local isMafiaJob = jobId:find("mafia") or jobId:find("mob") or 
-			jobId:find("enforcer") or jobId:find("capo") or
-			jobCategory == "mafia" or state.CurrentJob.requiresGamepass == "MAFIA"
-
-		if isMafiaJob and not isInMob then
-			log("[UIStateHealer] Mafia job without mob membership - shouldn't display")
+	if isRoyal and state.CurrentJob then
+		-- Check if it's a "royal duty" type job - those are OK
+		local jobId = tostring(state.CurrentJob.id or ""):lower()
+		local isRoyalJob = jobId:find("royal") or jobId:find("monarch") or jobId:find("prince") or jobId:find("king") or jobId:find("queen")
+		if not isRoyalJob then
+			log("[UIStateHealer] Royalty with non-royal job - CLEARING")
+			state.CurrentJob = nil
 			healed = healed + 1
 		end
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════
-	-- MULTIPLE PREMIUM CAREER PATHS
-	-- Only ONE premium career should be active
+	-- MAFIA JOB WITHOUT MOB MEMBERSHIP - Clear
 	-- ═══════════════════════════════════════════════════════════════════════
-	local hasFameCareer = flags.fame_career or (state.FameState and state.FameState.careerPath)
+	if state.CurrentJob and not isInMob then
+		local jobId = tostring(state.CurrentJob.id or ""):lower()
+		local jobCategory = tostring(state.CurrentJob.category or ""):lower()
 
-	local premiumPaths = 0
-	if isRoyal then premiumPaths = premiumPaths + 1 end
-	if isInMob then premiumPaths = premiumPaths + 1 end
-	if hasFameCareer then premiumPaths = premiumPaths + 1 end
+		local isMafiaJob = jobId:find("mafia") or jobId:find("mob") or 
+			jobId:find("enforcer") or jobId:find("capo") or
+			jobCategory == "mafia" or state.CurrentJob.requiresGamepass == "MAFIA"
 
-	if premiumPaths > 1 then
-		log("[UIStateHealer] Multiple premium career paths active - RVS should clean")
-		healed = healed + 1
-	end
-
-	-- ═══════════════════════════════════════════════════════════════════════
-	-- CHILD WITH JOB
-	-- Children (under 14) shouldn't have jobs
-	-- ═══════════════════════════════════════════════════════════════════════
-	local age = state.Age or 0
-	if age < 14 and state.CurrentJob then
-		log("[UIStateHealer] Child with job - should be cleared")
-		healed = healed + 1
+		if isMafiaJob then
+			log("[UIStateHealer] Mafia job without mob membership - CLEARING")
+			state.CurrentJob = nil
+			healed = healed + 1
+		end
 	end
 
 	if healed > 0 then
-		log(string.format("[UIStateHealer] Detected %d occupation state issues", healed))
+		log(string.format("[UIStateHealer] HEALED %d occupation state issues", healed))
 	end
 
 	return healed
@@ -1878,16 +4213,15 @@ function OccupationScreen:updateState(newState)
 	log("Updating state...")
 	if newState then 
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Deep copy state to prevent reference issues
-		-- Previously, self.playerState was a reference to LifeClient's currentState
-		-- which could cause stale data issues when the client mutated the state
+		-- CRITICAL FIX #2: Actually deep copy state to prevent reference issues
+		-- Previously was just a reference assignment, mutations would cause desync
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		self.playerState = newState
+		self.playerState = deepCopy(newState)
 
 		-- ═══════════════════════════════════════════════════════════════════════
-		-- RUN UI STATE HEALER before rendering
+		-- RUN UI STATE HEALER before rendering (now operates on our copy safely)
 		-- ═══════════════════════════════════════════════════════════════════════
-		self:healUIState(newState)
+		self:healUIState(self.playerState)
 
 		log("State updated - Age:", self:getAge(), "Money:", self:getMoney(), "Job:", self:getCurrentJob() or "None")
 
@@ -4957,7 +7291,92 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 
 	-- Determine job category for questions
 	local category = jobData.category or "default"
+	
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: COMPREHENSIVE CATEGORY MAPPING
+	-- Server may use different category names than client - map ALL possible variations!
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	local categoryToInterviewType = {
+		-- ════════════════════════════════════════════════════════════════
+		-- PRIMARY MAPPINGS (lowercase - what jobs typically use)
+		-- ════════════════════════════════════════════════════════════════
+		["entry"] = "entry",
+		["service"] = "service",
+		["trades"] = "trades",
+		["office"] = "office",
+		["tech"] = "tech",
+		["medical"] = "medical",
+		["law"] = "law",
+		["finance"] = "finance",
+		["creative"] = "creative",
+		["government"] = "government",
+		["military"] = "military",
+		["science"] = "science",
+		["sports"] = "sports",
+		["education"] = "education",
+		["celebrity"] = "celebrity",
+		["esports"] = "esports",
+		["racing"] = "racing",
+		["hacker"] = "hacker",
+		["criminal"] = "criminal",
+		
+		-- ════════════════════════════════════════════════════════════════
+		-- SERVER CATEGORY ALIASES (from LifeBackend JobCatalog)
+		-- Server uses different names for some categories!
+		-- ════════════════════════════════════════════════════════════════
+		["entertainment"] = "celebrity",       -- Server uses "entertainment" for rapper/streamer
+		["music"] = "celebrity",               -- Musicians
+		["streaming"] = "celebrity",           -- Streamers
+		["influencer"] = "celebrity",          -- Social media
+		["fame"] = "celebrity",                -- Fame careers
+		["athletics"] = "sports",              -- Sports alternative
+		["professional_sports"] = "sports",    -- Pro sports
+		["healthcare"] = "medical",            -- Medical alternative
+		["legal"] = "law",                     -- Legal alternative
+		["technology"] = "tech",               -- Tech alternative
+		["it"] = "tech",                       -- IT jobs
+		["cyber"] = "hacker",                  -- Cyber careers
+		["cybersecurity"] = "hacker",          -- Security jobs
+		["security"] = "hacker",               -- Security category
+		["crime"] = "criminal",                -- Crime alternative
+		["illegal"] = "criminal",              -- Illegal jobs
+		["mafia"] = "criminal",                -- Mafia jobs
+		["mob"] = "criminal",                  -- Mob jobs
+		["gaming"] = "esports",                -- Gaming alternative
+		["gamer"] = "esports",                 -- Gamer jobs
+		["art"] = "creative",                  -- Art jobs
+		["arts"] = "creative",                 -- Arts category
+		["media"] = "creative",                -- Media jobs
+		["journalism"] = "creative",           -- Journalism
+		["design"] = "creative",               -- Design jobs
+		["marketing"] = "creative",            -- Marketing
+		["business"] = "office",               -- Business jobs
+		["corporate"] = "office",              -- Corporate jobs
+		["admin"] = "office",                  -- Admin jobs
+		["hr"] = "office",                     -- HR jobs
+		["research"] = "science",              -- Research jobs
+		["lab"] = "science",                   -- Lab jobs
+		["teaching"] = "education",            -- Teaching
+		["academic"] = "education",            -- Academic
+		["police"] = "government",             -- Police
+		["fire"] = "government",               -- Fire department
+		["public_service"] = "government",     -- Public service
+		["politics"] = "government",           -- Politics
+		["construction"] = "trades",           -- Construction
+		["labor"] = "trades",                  -- Labor jobs
+		["skilled_labor"] = "trades",          -- Skilled labor
+		["hospitality"] = "service",           -- Hospitality
+		["food_service"] = "service",          -- Food service
+		["restaurant"] = "service",            -- Restaurant
+		["retail"] = "entry",                  -- Retail (entry level)
+		["fast_food"] = "entry",               -- Fast food
+		["part_time"] = "entry",               -- Part-time jobs
+		["motorsports"] = "racing",            -- Motorsports
+		["driving"] = "racing",                -- Driving careers
+		
+		-- ════════════════════════════════════════════════════════════════
+		-- CAPITALIZED VERSIONS (legacy support)
+		-- ════════════════════════════════════════════════════════════════
 		["Service"] = "service",
 		["FastFood"] = "entry",
 		["Retail"] = "entry",
@@ -4980,6 +7399,7 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 		["Athletics"] = "sports",
 		["Education"] = "education",
 		["Celebrity"] = "celebrity",
+		["Entertainment"] = "celebrity",
 		["Fame"] = "celebrity",
 		["Influencer"] = "celebrity",
 		["Esports"] = "esports",
@@ -4988,11 +7408,24 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 		["Hacker"] = "hacker",
 		["Cybersecurity"] = "hacker",
 		["Crime"] = "criminal",
+		["Criminal"] = "criminal",
 		["Mafia"] = "criminal",
 	}
 
-	local interviewType = categoryToInterviewType[category] or "default"
-	local questions = getInterviewQuestionsForJob(interviewType)
+	local interviewType = categoryToInterviewType[category] or category or "default"
+	
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- DEBUG: Log interview category mapping for troubleshooting
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	print("[INTERVIEW DEBUG] Job ID: " .. tostring(jobId))
+	print("[INTERVIEW DEBUG] Job Name: " .. tostring(jobData.name or "UNKNOWN"))
+	print("[INTERVIEW DEBUG] Job Category (raw): '" .. tostring(category) .. "'")
+	print("[INTERVIEW DEBUG] Mapped Interview Type: '" .. tostring(interviewType) .. "'")
+	print("[INTERVIEW DEBUG] InterviewQuestions has this category: " .. tostring(InterviewQuestions[interviewType] ~= nil))
+	print("[INTERVIEW DEBUG] JobSpecificQuestions has this job: " .. tostring(JobSpecificQuestions[jobId] ~= nil))
+	local difficulty = jobData.difficulty or 1
+	-- CRITICAL FIX: Pass jobId to get job-specific questions!
+	local questions = getInterviewQuestionsForJob(interviewType, difficulty, jobId)
 
 	-- Reset interview state
 	interviewState = {
@@ -5003,6 +7436,7 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 		currentQuestionIndex = 1,
 		totalScore = 50, -- Base score of 50%
 		answers = {},
+		_locked = false, -- For debounce
 	}
 
 	-- Create overlay
@@ -5311,25 +7745,32 @@ end
 
 function OccupationScreen:answerInterviewQuestion(answer)
 	if not interviewState.active then return end
+	
+	-- CRITICAL FIX #1: Debounce to prevent spam-clicking (double-score, double-next)
+	if interviewState._locked then return end
+	interviewState._locked = true
+
+	-- CRITICAL FIX #1: Normalize bonus to prevent nil compare errors
+	local bonus = tonumber(answer.bonus) or 0
 
 	-- Record answer
 	table.insert(interviewState.answers, {
 		question = interviewState.questions[interviewState.currentQuestionIndex].question,
-		answer = answer.text,
-		bonus = answer.bonus,
-		correct = answer.correct or false,
+		answer = tostring(answer.text or ""),
+		bonus = bonus,
+		correct = answer.correct == true,
 	})
 
 	-- Update score
-	interviewState.totalScore = interviewState.totalScore + (answer.bonus or 0)
+	interviewState.totalScore = (interviewState.totalScore or 0) + bonus
 
-	-- Show brief feedback
-	local feedbackColor = answer.bonus > 0 and Color3.fromRGB(46, 204, 113) or 
-		(answer.bonus < 0 and Color3.fromRGB(231, 76, 60) or Color3.fromRGB(149, 165, 166))
+	-- Show brief feedback (using normalized bonus)
+	local feedbackColor = (bonus > 0 and Color3.fromRGB(46, 204, 113)) or 
+		(bonus < 0 and Color3.fromRGB(231, 76, 60)) or Color3.fromRGB(149, 165, 166)
 
-	local feedbackText = answer.bonus > 5 and "Great answer!" or
-		(answer.bonus > 0 and "Good answer." or
-			(answer.bonus < -5 and "Hmm..." or "Noted."))
+	local feedbackText = (bonus > 5 and "Great answer!") or
+		(bonus > 0 and "Good answer.") or
+		(bonus < -5 and "Hmm...") or "Noted."
 
 	-- Quick feedback flash
 	if self.interviewQuestionArea then
@@ -5361,8 +7802,9 @@ function OccupationScreen:answerInterviewQuestion(answer)
 		end)
 	end
 
-	-- Move to next question after brief delay
+	-- Move to next question after brief delay, then unlock
 	task.delay(0.7, function()
+		interviewState._locked = false
 		if interviewState.active then
 			self:showInterviewQuestion(interviewState.currentQuestionIndex + 1)
 		end
@@ -7650,8 +10092,32 @@ function OccupationScreen:applyForJob(jobId)
 	local jobData = nil
 	jobData = self:findJobById(jobId)
 
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- DEBUG: Log job lookup results
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	if jobData then
+		print("[APPLY JOB DEBUG] ✅ Job FOUND in catalog!")
+		print("[APPLY JOB DEBUG] Job ID: " .. tostring(jobData.id))
+		print("[APPLY JOB DEBUG] Job Name: " .. tostring(jobData.name))
+		print("[APPLY JOB DEBUG] Job Category: '" .. tostring(jobData.category) .. "'")
+		print("[APPLY JOB DEBUG] Job Difficulty: " .. tostring(jobData.difficulty))
+	else
+		print("[APPLY JOB DEBUG] ❌ Job NOT FOUND in catalog!")
+		print("[APPLY JOB DEBUG] Searched for ID: " .. tostring(jobId))
+		print("[APPLY JOB DEBUG] Jobs table size: " .. tostring(#Jobs))
+		-- List first 10 job IDs for reference
+		local jobIdList = {}
+		for i, j in ipairs(Jobs) do
+			if i <= 10 then
+				table.insert(jobIdList, j.id)
+			end
+		end
+		print("[APPLY JOB DEBUG] First 10 job IDs: " .. table.concat(jobIdList, ", "))
+	end
+
 	if not jobData then
 		log("Job not found in catalog, creating basic job data")
+		print("[APPLY JOB DEBUG] Creating FALLBACK job data with category='default'")
 		jobData = {
 			id = jobId,
 			name = jobId:gsub("_", " "):gsub("^%l", string.upper),
