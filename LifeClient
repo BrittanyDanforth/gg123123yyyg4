@@ -2267,37 +2267,25 @@ headerBar = HeaderUI.bar
 local DarkModeUI = {}
 
 ;(function()
-	-- Toggle button container - positioned in top-right, above header
-	local toggleSize = Device.IS_TINY_PHONE and 32 or px(38)
-	local toggleMargin = Device.IS_TINY_PHONE and 8 or px(12)
+	-- Toggle button container - positioned in header bar, next to GodMode button
+	local toggleSize = Device.IS_TINY_PHONE and 28 or (Device.IS_SMALL_PHONE and 30 or 34)
+	-- Position to the left of GodMode button (GodMode offset + button size + gap)
+	local godModeBtnOffset = Device.IS_TINY_PHONE and 95 or (Device.IS_SMALL_PHONE and 110 or 140)
+	local godModeBtnSize = Device.IS_TINY_PHONE and 28 or (Device.IS_SMALL_PHONE and 30 or 34)
+	local darkModeOffset = godModeBtnOffset + godModeBtnSize + (Device.IS_TINY_PHONE and 6 or 10)
 	
 	local toggleContainer = Instance.new("Frame")
 	toggleContainer.Name = "DarkModeToggle"
 	toggleContainer.Size = UDim2.new(0, toggleSize, 0, toggleSize)
-	toggleContainer.AnchorPoint = Vector2.new(1, 0)
-	-- CRITICAL FIX: Position below Roblox top bar (use HeaderUI.topOffset for safe area)
-	-- Previous position was too high and hidden under system UI
-	toggleContainer.Position = UDim2.new(1, -toggleMargin, 0, HeaderUI.topOffset + 4)
-	toggleContainer.BackgroundColor3 = C.White
+	toggleContainer.AnchorPoint = Vector2.new(0, 0.5)
+	-- Position in header bar, to the left of the GodMode button
+	toggleContainer.Position = UDim2.new(1, -(toggleSize + darkModeOffset), 0.5, 0)
+	toggleContainer.BackgroundColor3 = C.Gray100
 	toggleContainer.BackgroundTransparency = 0
-	toggleContainer.ZIndex = 100
-	toggleContainer.Parent = mainContainer
+	toggleContainer.ZIndex = 8
+	toggleContainer.Parent = headerBar
 	corner(toggleContainer, toggleSize / 2) -- Circular button
-	stroke(toggleContainer, 2, 0.3, C.Gray300) -- Add border for visibility
-	
-	-- Shadow for depth (more visible)
-	local toggleShadow = Instance.new("ImageLabel")
-	toggleShadow.Name = "Shadow"
-	toggleShadow.Size = UDim2.new(1, 12, 1, 12)
-	toggleShadow.Position = UDim2.new(0, -6, 0, 2)
-	toggleShadow.BackgroundTransparency = 1
-	toggleShadow.Image = "rbxassetid://5554236805"
-	toggleShadow.ImageColor3 = C.Black
-	toggleShadow.ImageTransparency = 0.85
-	toggleShadow.ScaleType = Enum.ScaleType.Slice
-	toggleShadow.SliceCenter = Rect.new(23, 23, 277, 277)
-	toggleShadow.ZIndex = 99
-	toggleShadow.Parent = toggleContainer
+	stroke(toggleContainer, 1.5, 0.5, C.Gray300) -- Subtle border
 	
 	-- Icon (Sun for light mode, Moon for dark mode) - Using emoji for reliability
 	local iconLabel = Instance.new("TextLabel")
@@ -2306,10 +2294,10 @@ local DarkModeUI = {}
 	iconLabel.Position = UDim2.new(0, 0, 0, 0)
 	iconLabel.BackgroundTransparency = 1
 	iconLabel.Text = "☀️" -- Sun emoji (light mode)
-	iconLabel.TextSize = Device.IS_TINY_PHONE and 18 or 22
+	iconLabel.TextSize = Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 16 or 18)
 	iconLabel.Font = Enum.Font.GothamBold
-	iconLabel.TextColor3 = C.Gray800
-	iconLabel.ZIndex = 101
+	iconLabel.TextColor3 = C.Gray700
+	iconLabel.ZIndex = 9
 	iconLabel.Parent = toggleContainer
 	
 	DarkModeUI.container = toggleContainer
@@ -2320,7 +2308,7 @@ local DarkModeUI = {}
 	table.insert(darkModeElements, { element = HeaderUI.bar, property = "BackgroundColor3", light = C.White, dark = DarkC.Surface })
 	table.insert(darkModeElements, { element = HeaderUI.nameLabel, property = "TextColor3", light = C.Gray900, dark = DarkC.TextPrimary })
 	table.insert(darkModeElements, { element = HeaderUI.ageYearLabel, property = "TextColor3", light = C.Gray500, dark = DarkC.TextSecondary })
-	table.insert(darkModeElements, { element = toggleContainer, property = "BackgroundColor3", light = C.White, dark = DarkC.Surface })
+	table.insert(darkModeElements, { element = toggleContainer, property = "BackgroundColor3", light = C.Gray100, dark = DarkC.Surface })
 	
 	-- Apply dark mode to all tracked elements
 	local function applyDarkMode(enabled)
@@ -2350,40 +2338,24 @@ local DarkModeUI = {}
 			end)
 		end
 		
-		-- Animate toggle rotation
-		local rotation = enabled and 180 or 0
-		tween(iconLabel, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Rotation = rotation })
+		-- No rotation - keeps emoji upright
 	end
 	
 	DarkModeUI.apply = applyDarkMode
 	
-	-- Click handler with hover effects
-	local isHovering = false
-	
+	-- Click handler with hover effects (simpler for header button)
 	toggleContainer.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseMovement then
-			isHovering = true
-			tween(toggleContainer, TweenInfo.new(0.15), { BackgroundTransparency = 0 })
-			tween(toggleContainer, TweenInfo.new(0.15), { Size = UDim2.new(0, toggleSize + 4, 0, toggleSize + 4) })
+			tween(toggleContainer, TweenInfo.new(0.1), { BackgroundColor3 = isDarkMode and DarkC.Accent or C.Gray200 })
 		elseif input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			-- Toggle dark mode
 			applyDarkMode(not isDarkMode)
-			
-			-- Click feedback
-			tween(toggleContainer, TweenInfo.new(0.1), { Size = UDim2.new(0, toggleSize - 2, 0, toggleSize - 2) })
-			task.delay(0.1, function()
-				local targetSize = isHovering and (toggleSize + 4) or toggleSize
-				tween(toggleContainer, TweenInfo.new(0.15), { Size = UDim2.new(0, targetSize, 0, targetSize) })
-			end)
 		end
 	end)
 	
 	toggleContainer.InputEnded:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseMovement then
-			isHovering = false
-			local targetTrans = isDarkMode and 0.1 or 0.1
-			tween(toggleContainer, TweenInfo.new(0.15), { BackgroundTransparency = targetTrans })
-			tween(toggleContainer, TweenInfo.new(0.15), { Size = UDim2.new(0, toggleSize, 0, toggleSize) })
+			tween(toggleContainer, TweenInfo.new(0.1), { BackgroundColor3 = isDarkMode and DarkC.Surface or C.Gray100 })
 		end
 	end)
 end)()
@@ -2504,6 +2476,9 @@ statsRow.ZIndex = 8
 statsRow.Parent = mainContainer
 corner(statsRow, Device.IS_TINY_PHONE and 10 or 14)
 stroke(statsRow, 1, 0.85, C.Gray200)
+
+-- Track statsRow for dark mode
+table.insert(darkModeElements, { element = statsRow, property = "BackgroundColor3", light = C.White, dark = DarkC.Surface })
 
 -- left stats
 local statsLeft = Instance.new("Frame")
