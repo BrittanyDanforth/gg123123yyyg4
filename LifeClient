@@ -2299,20 +2299,21 @@ local DarkModeUI = {}
 	toggleShadow.ZIndex = 99
 	toggleShadow.Parent = toggleContainer
 	
-	-- Icon (Sun for light mode, Moon for dark mode)
-	local iconImage = Instance.new("ImageLabel")
-	iconImage.Name = "Icon"
-	iconImage.Size = UDim2.new(0.65, 0, 0.65, 0)
-	iconImage.Position = UDim2.new(0.5, 0, 0.5, 0)
-	iconImage.AnchorPoint = Vector2.new(0.5, 0.5)
-	iconImage.BackgroundTransparency = 1
-	iconImage.Image = "rbxassetid://2373819687" -- Sun icon (light mode indicator)
-	iconImage.ImageColor3 = Color3.fromRGB(251, 191, 36) -- Warm yellow for sun
-	iconImage.ZIndex = 101
-	iconImage.Parent = toggleContainer
+	-- Icon (Sun for light mode, Moon for dark mode) - Using emoji for reliability
+	local iconLabel = Instance.new("TextLabel")
+	iconLabel.Name = "Icon"
+	iconLabel.Size = UDim2.new(1, 0, 1, 0)
+	iconLabel.Position = UDim2.new(0, 0, 0, 0)
+	iconLabel.BackgroundTransparency = 1
+	iconLabel.Text = "☀️" -- Sun emoji (light mode)
+	iconLabel.TextSize = Device.IS_TINY_PHONE and 18 or 22
+	iconLabel.Font = Enum.Font.GothamBold
+	iconLabel.TextColor3 = C.Gray800
+	iconLabel.ZIndex = 101
+	iconLabel.Parent = toggleContainer
 	
 	DarkModeUI.container = toggleContainer
-	DarkModeUI.icon = iconImage
+	DarkModeUI.icon = iconLabel
 	
 	-- Track main elements for dark mode updates
 	table.insert(darkModeElements, { element = mainContainer, property = "BackgroundColor3", light = C.Gray100, dark = DarkC.Bg })
@@ -2332,28 +2333,26 @@ local DarkModeUI = {}
 			end
 		end
 		
-		-- Update toggle icon
+		-- Update toggle icon (emoji-based)
 		if enabled then
 			-- Dark mode: show moon
-			tween(iconImage, TweenInfo.new(0.2), { ImageTransparency = 1 })
+			tween(iconLabel, TweenInfo.new(0.2), { TextTransparency = 1 })
 			task.delay(0.2, function()
-				iconImage.Image = "rbxassetid://9343303346" -- Moon icon
-				iconImage.ImageColor3 = Color3.fromRGB(147, 197, 253) -- Cool blue for moon
-				tween(iconImage, TweenInfo.new(0.2), { ImageTransparency = 0 })
+				iconLabel.Text = "🌙" -- Moon emoji
+				tween(iconLabel, TweenInfo.new(0.2), { TextTransparency = 0 })
 			end)
 		else
 			-- Light mode: show sun
-			tween(iconImage, TweenInfo.new(0.2), { ImageTransparency = 1 })
+			tween(iconLabel, TweenInfo.new(0.2), { TextTransparency = 1 })
 			task.delay(0.2, function()
-				iconImage.Image = "rbxassetid://2373819687" -- Sun icon
-				iconImage.ImageColor3 = Color3.fromRGB(251, 191, 36) -- Warm yellow
-				tween(iconImage, TweenInfo.new(0.2), { ImageTransparency = 0 })
+				iconLabel.Text = "☀️" -- Sun emoji
+				tween(iconLabel, TweenInfo.new(0.2), { TextTransparency = 0 })
 			end)
 		end
 		
 		-- Animate toggle rotation
 		local rotation = enabled and 180 or 0
-		tween(iconImage, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Rotation = rotation })
+		tween(iconLabel, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Rotation = rotation })
 	end
 	
 	DarkModeUI.apply = applyDarkMode
