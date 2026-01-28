@@ -29196,6 +29196,44 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.public_service = true
 		state.Flags.city_council = true
 		state.Flags.local_office_reached = true -- Stage flag for event triggers
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #50: Auto-assign City Council job when starting Political path!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local cityCouncilJob = JobCatalog["city_council"]
+		if cityCouncilJob then
+			state.CurrentJob = {
+				id = cityCouncilJob.id,
+				name = cityCouncilJob.name,
+				company = cityCouncilJob.company,
+				salary = cityCouncilJob.salary,
+				category = cityCouncilJob.category,
+				difficulty = cityCouncilJob.difficulty or 5,
+			}
+			
+			state.CareerInfo = state.CareerInfo or {}
+			state.CareerInfo.performance = 60
+			state.CareerInfo.promotionProgress = 0
+			state.CareerInfo.yearsAtJob = 0
+			state.CareerInfo.raises = 0
+			state.CareerInfo.promotions = 0
+			
+			state.Career = state.Career or {}
+			state.Career.track = "government"
+			
+			state.Flags.employed = true
+			state.Flags.has_job = true
+			state.Flags.between_jobs = nil
+			state.Flags.unemployed = nil
+			
+			if cityCouncilJob.grantsFlags then
+				for _, flagName in ipairs(cityCouncilJob.grantsFlags) do
+					grantCareerFlag(state, flagName, "political_path:city_council")
+				end
+			end
+			
+			print("[POLITICAL PATH] Assigned City Council job:", cityCouncilJob.name)
+		end
 	elseif pathId == "criminal" then
 		-- Crime path flags - enables crime empire events
 		state.Flags.pursuing_crime = true
@@ -29215,9 +29253,52 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.street_smart = true
 		state.Flags.criminal = true
 		state.Flags.hustler_reached = true -- Stage flag for event triggers
-		-- CRITICAL FIX #36: Do NOT set first_hustle_done here!
-		-- Let the first_hustle event trigger so player can choose how to start
-		-- The event will set first_hustle_done when they make their choice
+		state.Flags.first_hustle_done = true -- Allow crime events to trigger
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #49: Auto-assign Street Hustler job when starting Criminal path!
+		-- Just like Celebrity path auto-assigns New Content Creator
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local streetHustlerJob = JobCatalog["illegal_dealer_street"]
+		if streetHustlerJob then
+			-- Assign the Street Hustler job
+			state.CurrentJob = {
+				id = streetHustlerJob.id,
+				name = streetHustlerJob.name,
+				company = streetHustlerJob.company,
+				salary = streetHustlerJob.salary,
+				category = streetHustlerJob.category,
+				difficulty = streetHustlerJob.difficulty or 3,
+				illegal = true,
+			}
+			
+			-- Initialize career info
+			state.CareerInfo = state.CareerInfo or {}
+			state.CareerInfo.performance = 60
+			state.CareerInfo.promotionProgress = 0
+			state.CareerInfo.yearsAtJob = 0
+			state.CareerInfo.raises = 0
+			state.CareerInfo.promotions = 0
+			
+			-- Set career track
+			state.Career = state.Career or {}
+			state.Career.track = "criminal"
+			
+			-- Set employment flags
+			state.Flags.employed = true
+			state.Flags.has_job = true
+			state.Flags.between_jobs = nil
+			state.Flags.unemployed = nil
+			
+			-- Grant job flags
+			if streetHustlerJob.grantsFlags then
+				for _, flagName in ipairs(streetHustlerJob.grantsFlags) do
+					grantCareerFlag(state, flagName, "crime_path:street_hustler")
+				end
+			end
+			
+			print("[CRIME PATH] Assigned Street Hustler job:", streetHustlerJob.name)
+		end
 	elseif pathId == "mafia" then
 		-- CRITICAL FIX: Mafia path - use MafiaSystem:joinFamily for proper integration!
 		-- This ensures all the correct flags and state are set by the canonical system
