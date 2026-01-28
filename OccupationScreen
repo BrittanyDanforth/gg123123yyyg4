@@ -6654,7 +6654,7 @@ function OccupationScreen:populateJobs()
 		pathBadgeLabel.Font = F.Button or Enum.Font.GothamBold
 		pathBadgeLabel.TextSize = 14
 		pathBadgeLabel.TextColor3 = C.White
-		pathBadgeLabel.Text = pathInfo.emoji .. " Your Path Jobs"
+		pathBadgeLabel.Text = pathInfo.emoji .. " " .. pathInfo.name .. " Jobs"
 		pathBadgeLabel.ZIndex = 85
 		pathBadgeLabel.Parent = pathBadge
 		
@@ -6666,7 +6666,8 @@ function OccupationScreen:populateJobs()
 		pathSubtext.TextSize = 12
 		pathSubtext.TextColor3 = pathInfo.colorDark
 		pathSubtext.TextXAlignment = Enum.TextXAlignment.Left
-		pathSubtext.Text = "🔓 Unlocked via your " .. pathInfo.name .. " progression! Start here ⬇️"
+		-- CRITICAL FIX #54: Clearer text explaining what these jobs are
+		pathSubtext.Text = "Jobs available through your " .. pathInfo.name .. " story path"
 		pathSubtext.ZIndex = 83
 		pathSubtext.Parent = pathHeaderFrame
 		
