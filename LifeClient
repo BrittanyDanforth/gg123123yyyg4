@@ -3125,7 +3125,12 @@ local function createNavButton(info, parent, order)
 				tryRetryScreen("occupation")
 			end
 			if ScreenInstances.occupation then
-				ScreenInstances.occupation:show()
+				-- CRITICAL FIX: Extra safety check for show method
+				if ScreenInstances.occupation.show then
+					ScreenInstances.occupation:show()
+				else
+					warn("[LifeClient] ❌ OccupationScreen exists but has no show method!")
+				end
 			else
 				warn("[LifeClient] ❌ OccupationScreen not available after retry!")
 			end
@@ -3134,7 +3139,12 @@ local function createNavButton(info, parent, order)
 				tryRetryScreen("assets")
 			end
 			if ScreenInstances.assets then
-				ScreenInstances.assets:show()
+				-- CRITICAL FIX: Extra safety check for show method
+				if ScreenInstances.assets.show then
+					ScreenInstances.assets:show()
+				else
+					warn("[LifeClient] ❌ AssetsScreen exists but has no show method!")
+				end
 			else
 				warn("[LifeClient] ❌ AssetsScreen not available after retry!")
 			end
@@ -3143,7 +3153,12 @@ local function createNavButton(info, parent, order)
 				tryRetryScreen("relationships")
 			end
 			if ScreenInstances.relationships then
-				ScreenInstances.relationships:show()
+				-- CRITICAL FIX: Extra safety check for show method
+				if ScreenInstances.relationships.show then
+					ScreenInstances.relationships:show()
+				else
+					warn("[LifeClient] ❌ RelationshipsScreen exists but has no show method!")
+				end
 			else
 				warn("[LifeClient] ❌ RelationshipsScreen not available after retry!")
 			end
@@ -3152,7 +3167,12 @@ local function createNavButton(info, parent, order)
 				tryRetryScreen("activities")
 			end
 			if ScreenInstances.activities then
-				ScreenInstances.activities:show()
+				-- CRITICAL FIX: Extra safety check for show method
+				if ScreenInstances.activities.show then
+					ScreenInstances.activities:show()
+				else
+					warn("[LifeClient] ❌ ActivitiesScreen exists but has no show method!")
+				end
 			else
 				warn("[LifeClient] ❌ ActivitiesScreen not available after retry!")
 			end
@@ -3161,7 +3181,12 @@ local function createNavButton(info, parent, order)
 				tryRetryScreen("storypaths")
 			end
 			if ScreenInstances.storypaths then
-				ScreenInstances.storypaths:show()
+				-- CRITICAL FIX: Extra safety check for show method
+				if ScreenInstances.storypaths.show then
+					ScreenInstances.storypaths:show()
+				else
+					warn("[LifeClient] ❌ StoryPathsScreen exists but has no show method!")
+				end
 			else
 				warn("[LifeClient] ❌ StoryPathsScreen not available after retry!")
 			end
@@ -3170,7 +3195,12 @@ local function createNavButton(info, parent, order)
 				tryRetryScreen("progress")
 			end
 			if ScreenInstances.progress then
-				ScreenInstances.progress:show()
+				-- CRITICAL FIX: Extra safety check for show method
+				if ScreenInstances.progress.show then
+					ScreenInstances.progress:show()
+				else
+					warn("[LifeClient] ❌ ProgressScreen exists but has no show method!")
+				end
 			else
 				warn("[LifeClient] ❌ ProgressScreen not available after retry!")
 			end

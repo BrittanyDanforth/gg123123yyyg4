@@ -1231,10 +1231,7 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 		lockedLabel.Text = "🚧 COMING SOON"
 		lockedLabel.ZIndex = 87
 		lockedLabel.Parent = lockedBadge
-		
-		-- Gray out the icon for locked paths
-		iconFrame.BackgroundColor3 = Color3.fromRGB(220, 220, 225)
-		iconLabel.TextTransparency = 0.4
+		-- NOTE: Icon graying moved to after icon creation below
 	elseif isPremiumPath then
 		-- CRITICAL FIX #6: Only show premium badge if player DOESN'T own the gamepass
 		-- If they own it, show "OWNED" badge instead
@@ -1276,6 +1273,12 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 	iconLabel.Text = path.emoji
 	iconLabel.ZIndex = 85
 	iconLabel.Parent = iconFrame
+	
+	-- Gray out the icon for locked paths (must be after icon creation)
+	if isPathLocked then
+		iconFrame.BackgroundColor3 = Color3.fromRGB(220, 220, 225)
+		iconLabel.TextTransparency = 0.4
+	end
 
 	-- Title (CRITICAL FIX: Added truncation to prevent overflow)
 	local titleLabel = Instance.new("TextLabel")
