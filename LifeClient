@@ -570,6 +570,29 @@ local C = {
 	Bg = Color3.fromRGB(249, 250, 251), -- Same as Gray50
 }
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- DARK MODE COLORS (Premium Dark Theme)
+-- ═══════════════════════════════════════════════════════════════════════════════
+local DarkC = {
+	-- Primary surfaces
+	Bg         = Color3.fromRGB(17, 24, 39),      -- Dark background
+	Surface    = Color3.fromRGB(31, 41, 55),      -- Card/container background
+	SurfaceAlt = Color3.fromRGB(55, 65, 81),      -- Elevated surface
+	
+	-- Text
+	TextPrimary   = Color3.fromRGB(243, 244, 246), -- Main text (light)
+	TextSecondary = Color3.fromRGB(156, 163, 175), -- Secondary text
+	TextMuted     = Color3.fromRGB(107, 114, 128), -- Muted text
+	
+	-- Borders
+	Border     = Color3.fromRGB(75, 85, 99),
+	BorderLight = Color3.fromRGB(55, 65, 81),
+}
+
+-- Dark mode state
+local isDarkMode = false
+local darkModeElements = {} -- Track elements to update when toggling
+
 -- CRITICAL FIX #951: Fonts must ALWAYS have valid values to prevent nil errors
 -- "Unable to assign property Font. EnumItem, number, or string expected, got nil"
 local DEFAULT_FONT = Enum.Font.SourceSans
@@ -2237,6 +2260,133 @@ moneyLabel = HeaderUI.moneyLabel
 headerBar = HeaderUI.bar
 
 ----------------------------------------------------------------
+-- DARK MODE TOGGLE (Premium Feature)
+-- Clean, minimal toggle in top-right corner
+----------------------------------------------------------------
+
+local DarkModeUI = {}
+
+;(function()
+	-- Toggle button container - positioned in top-right, above header
+	local toggleSize = Device.IS_TINY_PHONE and 32 or px(38)
+	local toggleMargin = Device.IS_TINY_PHONE and 8 or px(12)
+	
+	local toggleContainer = Instance.new("Frame")
+	toggleContainer.Name = "DarkModeToggle"
+	toggleContainer.Size = UDim2.new(0, toggleSize, 0, toggleSize)
+	toggleContainer.AnchorPoint = Vector2.new(1, 0)
+	toggleContainer.Position = UDim2.new(1, -toggleMargin, 0, Device.IS_TINY_PHONE and 4 or px(6))
+	toggleContainer.BackgroundColor3 = C.White
+	toggleContainer.BackgroundTransparency = 0.1
+	toggleContainer.ZIndex = 100
+	toggleContainer.Parent = mainContainer
+	corner(toggleContainer, toggleSize / 2) -- Circular button
+	
+	-- Subtle shadow for depth
+	local toggleShadow = Instance.new("ImageLabel")
+	toggleShadow.Name = "Shadow"
+	toggleShadow.Size = UDim2.new(1, 8, 1, 8)
+	toggleShadow.Position = UDim2.new(0, -4, 0, 2)
+	toggleShadow.BackgroundTransparency = 1
+	toggleShadow.Image = "rbxassetid://5554236805"
+	toggleShadow.ImageColor3 = C.Black
+	toggleShadow.ImageTransparency = 0.92
+	toggleShadow.ScaleType = Enum.ScaleType.Slice
+	toggleShadow.SliceCenter = Rect.new(23, 23, 277, 277)
+	toggleShadow.ZIndex = 99
+	toggleShadow.Parent = toggleContainer
+	
+	-- Icon (Sun for light mode, Moon for dark mode)
+	local iconImage = Instance.new("ImageLabel")
+	iconImage.Name = "Icon"
+	iconImage.Size = UDim2.new(0.65, 0, 0.65, 0)
+	iconImage.Position = UDim2.new(0.5, 0, 0.5, 0)
+	iconImage.AnchorPoint = Vector2.new(0.5, 0.5)
+	iconImage.BackgroundTransparency = 1
+	iconImage.Image = "rbxassetid://2373819687" -- Sun icon (light mode indicator)
+	iconImage.ImageColor3 = Color3.fromRGB(251, 191, 36) -- Warm yellow for sun
+	iconImage.ZIndex = 101
+	iconImage.Parent = toggleContainer
+	
+	DarkModeUI.container = toggleContainer
+	DarkModeUI.icon = iconImage
+	
+	-- Track main elements for dark mode updates
+	table.insert(darkModeElements, { element = mainContainer, property = "BackgroundColor3", light = C.Gray100, dark = DarkC.Bg })
+	table.insert(darkModeElements, { element = HeaderUI.bar, property = "BackgroundColor3", light = C.White, dark = DarkC.Surface })
+	table.insert(darkModeElements, { element = HeaderUI.nameLabel, property = "TextColor3", light = C.Gray900, dark = DarkC.TextPrimary })
+	table.insert(darkModeElements, { element = HeaderUI.ageYearLabel, property = "TextColor3", light = C.Gray500, dark = DarkC.TextSecondary })
+	table.insert(darkModeElements, { element = toggleContainer, property = "BackgroundColor3", light = C.White, dark = DarkC.Surface })
+	
+	-- Apply dark mode to all tracked elements
+	local function applyDarkMode(enabled)
+		isDarkMode = enabled
+		
+		for _, item in ipairs(darkModeElements) do
+			if item.element and item.element.Parent then
+				local targetColor = enabled and item.dark or item.light
+				tween(item.element, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { [item.property] = targetColor })
+			end
+		end
+		
+		-- Update toggle icon
+		if enabled then
+			-- Dark mode: show moon
+			tween(iconImage, TweenInfo.new(0.2), { ImageTransparency = 1 })
+			task.delay(0.2, function()
+				iconImage.Image = "rbxassetid://9343303346" -- Moon icon
+				iconImage.ImageColor3 = Color3.fromRGB(147, 197, 253) -- Cool blue for moon
+				tween(iconImage, TweenInfo.new(0.2), { ImageTransparency = 0 })
+			end)
+		else
+			-- Light mode: show sun
+			tween(iconImage, TweenInfo.new(0.2), { ImageTransparency = 1 })
+			task.delay(0.2, function()
+				iconImage.Image = "rbxassetid://2373819687" -- Sun icon
+				iconImage.ImageColor3 = Color3.fromRGB(251, 191, 36) -- Warm yellow
+				tween(iconImage, TweenInfo.new(0.2), { ImageTransparency = 0 })
+			end)
+		end
+		
+		-- Animate toggle rotation
+		local rotation = enabled and 180 or 0
+		tween(iconImage, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Rotation = rotation })
+	end
+	
+	DarkModeUI.apply = applyDarkMode
+	
+	-- Click handler with hover effects
+	local isHovering = false
+	
+	toggleContainer.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement then
+			isHovering = true
+			tween(toggleContainer, TweenInfo.new(0.15), { BackgroundTransparency = 0 })
+			tween(toggleContainer, TweenInfo.new(0.15), { Size = UDim2.new(0, toggleSize + 4, 0, toggleSize + 4) })
+		elseif input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			-- Toggle dark mode
+			applyDarkMode(not isDarkMode)
+			
+			-- Click feedback
+			tween(toggleContainer, TweenInfo.new(0.1), { Size = UDim2.new(0, toggleSize - 2, 0, toggleSize - 2) })
+			task.delay(0.1, function()
+				local targetSize = isHovering and (toggleSize + 4) or toggleSize
+				tween(toggleContainer, TweenInfo.new(0.15), { Size = UDim2.new(0, targetSize, 0, targetSize) })
+			end)
+		end
+	end)
+	
+	toggleContainer.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement then
+			isHovering = false
+			local targetTrans = isDarkMode and 0.1 or 0.1
+			tween(toggleContainer, TweenInfo.new(0.15), { BackgroundTransparency = targetTrans })
+			tween(toggleContainer, TweenInfo.new(0.15), { Size = UDim2.new(0, toggleSize, 0, toggleSize) })
+		end
+	end)
+end)()
+
+----------------------------------------------------------------
 -- LIFE FEED AREA - TINY PHONE FIX: More compact layout
 ----------------------------------------------------------------
 
@@ -2256,6 +2406,9 @@ feedContainer.Parent = mainContainer
 corner(feedContainer, Device.IS_TINY_PHONE and 10 or px(16))
 local feedPad = Device.IS_TINY_PHONE and 8 or padSize(14)
 pad(feedContainer, feedPad, feedPad, Device.IS_TINY_PHONE and 6 or padSize(12), Device.IS_TINY_PHONE and 6 or padSize(12))
+
+-- Track feed container for dark mode
+table.insert(darkModeElements, { element = feedContainer, property = "BackgroundColor3", light = C.White, dark = DarkC.Surface })
 
 local feedScroll = Instance.new("ScrollingFrame")
 feedScroll.Size = UDim2.fromScale(1, 1)
