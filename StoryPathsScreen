@@ -41,8 +41,9 @@ F.Button = tryFont("GothamBold", "GothamSemibold", "SourceSansBold", "SourceSans
 F.Bold   = tryFont("GothamBold", "GothamBlack", "SourceSansBold", "SourceSans")
 
 -- CRITICAL FIX: Triple-check all fonts are valid
+-- NOTE: EnumItem in Roblox uses typeof() not type() - type() returns "userdata" inconsistently
 for key, value in pairs(F) do
-	if not value or type(value) ~= "userdata" then
+	if typeof(value) ~= "EnumItem" then
 		F[key] = DEFAULT_FONT
 	end
 end
@@ -73,6 +74,7 @@ C.GreenDark  = C.GreenDark  or Color3.fromRGB(22, 163, 74)
 C.RedDark    = C.RedDark    or Color3.fromRGB(185, 28, 28)
 C.PurpleDark = C.PurpleDark or Color3.fromRGB(109, 40, 217)
 C.BlueDark   = C.BlueDark   or Color3.fromRGB(29, 78, 216)
+C.AmberDark  = C.AmberDark  or Color3.fromRGB(180, 83, 9)
 
 -- Pale variants
 C.GreenPale  = C.GreenPale  or Color3.fromRGB(220, 252, 231)
@@ -192,20 +194,21 @@ local Paths = {
 		id = "political",
 		name = "Political Career",
 		emoji = "🏛️",
-		-- CRITICAL FIX: Removed President (not implemented yet)
-		description = "Rise through the political ranks from local office to Senator!",
+		description = "Rise from Local Office all the way to President of the United States!",
 		color = C.Blue,
 		colorPale = C.BluePale,
 		colorDark = C.BlueDark,
 		minAge = 25,
-		-- CRITICAL FIX: Changed "university" to "bachelor" to match LifeBackend EducationRanks
 		requirements = { education = "bachelor", smarts = 70 },
+		-- LOCKED: This path is not yet fully implemented
+		isLocked = true,
+		lockedReason = "🚧 Coming Soon! This path is still in development.",
 		stages = {
 			{ id = "local_office", name = "Local Office", emoji = "🏫", description = "City Council or School Board" },
 			{ id = "mayor", name = "Mayor", emoji = "🏙️", description = "Lead your city" },
 			{ id = "governor", name = "Governor", emoji = "🗺️", description = "State leadership" },
 			{ id = "senator", name = "Senator", emoji = "🏛️", description = "National representation" },
-			-- REMOVED: President stage (not implemented)
+			{ id = "president", name = "President", emoji = "🇺🇸", description = "Leader of the free world!" },
 		},
 		actions = {
 			{ id = "campaign", name = "Campaign", emoji = "📢", effect = "+Votes", cost = 5000 },
@@ -408,6 +411,10 @@ function StoryPathsScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc
 			if gamePassId == id then
 				log(key .. " gamepass purchased! Refreshing UI...")
 				
+				-- CRITICAL FIX: Update cache so we don't need to re-invoke server
+				self._passCache = self._passCache or {}
+				self._passCache[key] = true
+				
 				-- Refresh the screen if it's visible
 				if self.isVisible then
 					task.defer(function()
@@ -430,6 +437,11 @@ function StoryPathsScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc
 	if GamepassPurchased then
 		GamepassPurchased.OnClientEvent:Connect(function(gamepassKey)
 			log("Server confirmed " .. gamepassKey .. " gamepass! Refreshing...")
+			
+			-- CRITICAL FIX: Update cache when server confirms purchase
+			self._passCache = self._passCache or {}
+			self._passCache[gamepassKey] = true
+			
 			if self.isVisible then
 				task.defer(function()
 					self:populatePaths()
@@ -461,7 +473,19 @@ end
 function StoryPathsScreen:getActivePath()
 	local state = self.playerState
 	if not state then return nil end
-	return state.ActivePath or (state.Paths and state.Paths.active)
+	
+	local active = state.ActivePath or (state.Paths and state.Paths.active)
+	if active and active ~= "" then
+		return active
+	end
+	
+	-- CRITICAL FIX: Born-royal fallback so info bar chip and display logic always agree
+	-- Without this, updateInfoBar() shows "None" even when born-royal section is displayed
+	if self:isBornRoyal() then
+		return "royal_born"
+	end
+	
+	return nil
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -508,12 +532,12 @@ end
 -- Stage thresholds for progress bars (must match LifeBackend!)
 -- CRITICAL: Must be defined BEFORE functions that use it!
 local StageThresholds = {
+	-- CRITICAL FIX: Removed president since it's not in Paths.political.stages
 	political = {
 		{ stage = "local_office", threshold = 0, title = "Local Politician" },
 		{ stage = "mayor", threshold = 30, title = "Mayor" },
 		{ stage = "governor", threshold = 60, title = "Governor" },
 		{ stage = "senator", threshold = 100, title = "Senator" },
-		{ stage = "president", threshold = 150, title = "President" },
 	},
 	criminal = {
 		{ stage = "hustler", threshold = 0, title = "Street Hustler" },
@@ -545,12 +569,14 @@ local StageThresholds = {
 		{ stage = "married", threshold = 80, title = "Royal Spouse" },
 		{ stage = "monarch", threshold = 120, title = "Monarch" },
 	},
+	-- CRITICAL FIX: royal_born thresholds must match Paths.royal_born.stages!
+	-- Actual stages are: heir, young_royal, working_royal, heir_apparent, monarch
 	royal_born = {
 		{ stage = "heir", threshold = 0, title = "Royal Heir" },
-		{ stage = "prince", threshold = 25, title = "Prince/Princess" },
-		{ stage = "regent", threshold = 50, title = "Regent" },
-		{ stage = "ruler", threshold = 80, title = "Ruler" },
-		{ stage = "emperor", threshold = 120, title = "Emperor/Empress" },
+		{ stage = "young_royal", threshold = 25, title = "Young Royal" },
+		{ stage = "working_royal", threshold = 50, title = "Working Royal" },
+		{ stage = "heir_apparent", threshold = 80, title = "Heir Apparent" },
+		{ stage = "monarch", threshold = 120, title = "Monarch" },
 	},
 }
 
@@ -738,6 +764,17 @@ function StoryPathsScreen:populatePaths()
 	-- Clear content
 	for _, child in ipairs(self.contentScroll:GetChildren()) do
 		if child:IsA("Frame") then child:Destroy() end
+	end
+	
+	-- CRITICAL FIX: Ensure UIListLayout exists for proper ordering
+	-- Without this, elements overlap because LayoutOrder isn't respected!
+	local existingLayout = self.contentScroll:FindFirstChildOfClass("UIListLayout")
+	if not existingLayout then
+		local layout = Instance.new("UIListLayout")
+		layout.SortOrder = Enum.SortOrder.LayoutOrder
+		layout.Padding = UDim.new(0, IS_TINY_PHONE and 8 or 12)
+		layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		layout.Parent = self.contentScroll
 	end
 
 	local activePath = self:getActivePath()
@@ -1030,30 +1067,56 @@ function StoryPathsScreen:createActivePathView(path)
 	end
 	progressLabel.ZIndex = 83
 	progressLabel.Parent = headerCard
-
-	-- Actions button
-	local actionsBtn = Instance.new("TextButton")
-	actionsBtn.Size = UDim2.new(0, 85, 0, 50)
-	actionsBtn.AnchorPoint = Vector2.new(1, 0.5)
-	actionsBtn.Position = UDim2.new(1, -18, 0.5, 0)
-	actionsBtn.BackgroundColor3 = C.White
-	actionsBtn.Font = F.Button
-	actionsBtn.TextSize = 14
-	actionsBtn.TextColor3 = path.color
-	actionsBtn.Text = "Actions"
-	actionsBtn.AutoButtonColor = false
-	actionsBtn.ZIndex = 83
-	actionsBtn.Parent = headerCard
-	UI.corner(actionsBtn, 14)
-
-	actionsBtn.MouseEnter:Connect(function()
-		UI.tween(actionsBtn, TweenInfo.new(0.12), { BackgroundTransparency = 0.1 })
+	
+	-- Tip: Go to Activities to earn points
+	local tipLabel = Instance.new("TextLabel")
+	tipLabel.Size = UDim2.new(0.6, 0, 0, 16)
+	tipLabel.Position = UDim2.new(0, 100, 0, 124)
+	tipLabel.BackgroundTransparency = 1
+	tipLabel.Font = F.Body
+	tipLabel.TextSize = 11
+	tipLabel.TextColor3 = C.White
+	tipLabel.TextTransparency = 0.5
+	tipLabel.TextXAlignment = Enum.TextXAlignment.Left
+	tipLabel.Text = "💡 Go to Activities tab to earn points!"
+	tipLabel.ZIndex = 83
+	tipLabel.Parent = headerCard
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Add "Leave Path" button so player can abandon their current path
+	-- User request: "HAVE LIKE A LEAVE STORY PATH BUTTON OR SOMETHING"
+	-- NOTE: Removed Actions button - path actions are now in ActivitiesScreen!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local leaveBtn = Instance.new("TextButton")
+	leaveBtn.Name = "LeavePathBtn"
+	leaveBtn.Size = UDim2.new(0, 85, 0, 44)
+	leaveBtn.AnchorPoint = Vector2.new(1, 0.5)
+	leaveBtn.Position = UDim2.new(1, -18, 0.5, 0)
+	leaveBtn.BackgroundColor3 = C.White
+	leaveBtn.BackgroundTransparency = 0.15
+	leaveBtn.Font = F.Medium
+	leaveBtn.TextSize = IS_TINY_PHONE and 11 or 13
+	leaveBtn.TextColor3 = C.RedDark
+	leaveBtn.Text = "🚪 Leave"
+	leaveBtn.AutoButtonColor = false
+	leaveBtn.ZIndex = 84
+	leaveBtn.Parent = headerCard
+	UI.corner(leaveBtn, 12)
+	
+	leaveBtn.MouseEnter:Connect(function()
+		UI.tween(leaveBtn, TweenInfo.new(0.12), { 
+			BackgroundColor3 = C.RedPale,
+			BackgroundTransparency = 0
+		})
 	end)
-	actionsBtn.MouseLeave:Connect(function()
-		UI.tween(actionsBtn, TweenInfo.new(0.12), { BackgroundTransparency = 0 })
+	leaveBtn.MouseLeave:Connect(function()
+		UI.tween(leaveBtn, TweenInfo.new(0.12), { 
+			BackgroundColor3 = C.White,
+			BackgroundTransparency = 0.15
+		})
 	end)
-	actionsBtn.MouseButton1Click:Connect(function()
-		self:showPathActions(path)
+	leaveBtn.MouseButton1Click:Connect(function()
+		self:showLeavePathConfirmation(path)
 	end)
 
 	-- Stages progress section - now shows REAL progress info!
@@ -1080,6 +1143,14 @@ end
 function StoryPathsScreen:createPathCard(parent, path, order)
 	local age = self:getAge()
 	local canStart = age >= path.minAge
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Check if path is locked (work in progress)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isPathLocked = path.isLocked == true
+	if isPathLocked then
+		canStart = false -- Override - can't start locked paths
+	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Check if player already has an active path
@@ -1138,9 +1209,32 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 		ownsGamepassForBadge = self:checkGamepassOwnership(path.gamepassKey)
 	end
 	
-	-- CRITICAL FIX #6: Only show premium badge if player DOESN'T own the gamepass
-	-- If they own it, show "OWNED" badge instead
-	if isPremiumPath then
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Show "COMING SOON" badge for locked paths
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if isPathLocked then
+		local lockedBadge = Instance.new("Frame")
+		lockedBadge.Name = "LockedBadge"
+		lockedBadge.Size = UDim2.new(0, 95, 0, 22)
+		lockedBadge.Position = UDim2.new(1, -105, 0, 6)
+		lockedBadge.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
+		lockedBadge.ZIndex = 86
+		lockedBadge.Parent = card
+		UI.pill(lockedBadge)
+		
+		local lockedLabel = Instance.new("TextLabel")
+		lockedLabel.Size = UDim2.fromScale(1, 1)
+		lockedLabel.BackgroundTransparency = 1
+		lockedLabel.Font = F.Bold or F.Title
+		lockedLabel.TextSize = 10
+		lockedLabel.TextColor3 = C.White
+		lockedLabel.Text = "🚧 COMING SOON"
+		lockedLabel.ZIndex = 87
+		lockedLabel.Parent = lockedBadge
+		-- NOTE: Icon graying moved to after icon creation below
+	elseif isPremiumPath then
+		-- CRITICAL FIX #6: Only show premium badge if player DOESN'T own the gamepass
+		-- If they own it, show "OWNED" badge instead
 		local premiumBadge = Instance.new("Frame")
 		premiumBadge.Name = "PremiumBadge"
 		premiumBadge.Size = UDim2.new(0, ownsGamepassForBadge and 55 or 60, 0, 20)
@@ -1179,6 +1273,12 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 	iconLabel.Text = path.emoji
 	iconLabel.ZIndex = 85
 	iconLabel.Parent = iconFrame
+	
+	-- Gray out the icon for locked paths (must be after icon creation)
+	if isPathLocked then
+		iconFrame.BackgroundColor3 = Color3.fromRGB(220, 220, 225)
+		iconLabel.TextTransparency = 0.4
+	end
 
 	-- Title (CRITICAL FIX: Added truncation to prevent overflow)
 	local titleLabel = Instance.new("TextLabel")
@@ -1209,9 +1309,24 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 	descLabel.Parent = card
 
 	-- Requirements badge
-	local reqBadgeText = not canStart and ("Age " .. path.minAge .. "+") or (not reqsMet and reqText or (#path.stages .. " stages"))
-	local reqBadgeBg = not canStart and C.RedPale or not reqsMet and C.AmberPale or path.colorPale
-	local reqBadgeColor = not canStart and C.RedDark or not reqsMet and C.AmberDark or path.colorDark
+	local reqBadgeText, reqBadgeBg, reqBadgeColor
+	if isPathLocked then
+		reqBadgeText = "🔒 Work in Progress"
+		reqBadgeBg = Color3.fromRGB(230, 230, 235)
+		reqBadgeColor = Color3.fromRGB(100, 100, 110)
+	elseif not canStart then
+		reqBadgeText = "Age " .. path.minAge .. "+"
+		reqBadgeBg = C.RedPale
+		reqBadgeColor = C.RedDark
+	elseif not reqsMet then
+		reqBadgeText = reqText
+		reqBadgeBg = C.AmberPale
+		reqBadgeColor = C.AmberDark
+	else
+		reqBadgeText = #path.stages .. " stages"
+		reqBadgeBg = path.colorPale
+		reqBadgeColor = path.colorDark
+	end
 
 	local reqBadge = Instance.new("Frame")
 	reqBadge.Size = UDim2.new(0, math.clamp(#reqBadgeText * 7 + 20, 75, 140), 0, 24)
@@ -1240,17 +1355,22 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #2: Button priority order - "Switch?" only shows when switching IS possible
-	-- Order: needsGamepass → locked → switch → start
+	-- Order: pathLocked → needsGamepass → locked → switch → start
 	-- User fix: "Switch?" should NOT appear if they can't actually switch (no pass/locked)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local isUnlockable = canStart and reqsMet and ownsGamepass
+	local isUnlockable = canStart and reqsMet and ownsGamepass and not isPathLocked
 	local needsGamepass = isPremiumPath and not ownsGamepass
 	local buttonText = "Start"
 	local buttonColor = path.color
 	local buttonTextColor = C.White
 	
-	-- Priority order: gamepass → locked → switch → start
-	if needsGamepass then
+	-- Priority order: pathLocked → gamepass → locked → switch → start
+	if isPathLocked then
+		-- Path is work in progress - show Coming Soon
+		buttonText = "Soon™"
+		buttonColor = Color3.fromRGB(150, 150, 160)
+		buttonTextColor = C.White
+	elseif needsGamepass then
 		-- Premium path - player doesn't own gamepass - ALWAYS show Get Pass first
 		buttonText = "Get Pass"
 		buttonColor = Color3.fromRGB(255, 215, 0) -- Gold color
@@ -1286,7 +1406,13 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 	-- CRITICAL FIX #2: Handle button interactions - same priority order as button text
 	-- Order: needsGamepass → locked → switch → start
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	if needsGamepass then
+	if isPathLocked then
+		-- Path is work in progress - just show a message, can't start
+		actionBtn.MouseButton1Click:Connect(function()
+			self:showResult(false, path.lockedReason or "🚧 This path is still being developed. Check back soon!", "🚧")
+		end)
+		-- No hover effects for locked paths - keep it looking disabled
+	elseif needsGamepass then
 		-- Player doesn't own gamepass - show purchase popup on click
 		actionBtn.MouseEnter:Connect(function()
 			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = Color3.fromRGB(255, 235, 100) })
@@ -1348,6 +1474,40 @@ end
 -- User feedback: "StoryPathsScreen doesn't show progression"
 -- Now shows what progress value is needed to unlock each stage
 -- ═══════════════════════════════════════════════════════════════════════════════
+
+-- Stage to job ID mapping for showing unlocked jobs
+local StageJobUnlocks = {
+	-- Political
+	local_office = { jobId = "city_council", jobName = "City Council" },
+	mayor = { jobId = "mayor", jobName = "Mayor" },
+	governor = { jobId = "governor", jobName = "Governor" },
+	senator = { jobId = "senator", jobName = "Senator" },
+	president = { jobId = "president", jobName = "President" },
+	-- Criminal
+	hustler = { jobId = "illegal_dealer_street", jobName = "Street Dealer" },
+	operator = { jobId = "illegal_dealer", jobName = "Dealer" },
+	lieutenant = { jobId = "enforcer", jobName = "Enforcer" },
+	underboss = { jobId = "crew_leader", jobName = "Crew Leader" },
+	boss = { jobId = "crime_boss", jobName = "Crime Boss" },
+	-- Mafia
+	associate = { jobId = nil, jobName = nil },
+	soldier = { jobId = "crew_member", jobName = "Crew Member" },
+	capo = { jobId = "crew_leader", jobName = "Crew Leader" },
+	don = { jobId = "crime_boss", jobName = "Crime Boss" },
+	-- Celebrity
+	aspiring = { jobId = "new_influencer", jobName = "New Influencer" },
+	influencer = { jobId = "micro_influencer", jobName = "Micro Influencer" },
+	rising_star = { jobId = "growing_influencer", jobName = "Growing Influencer" },
+	celebrity = { jobId = "social_media_star", jobName = "Social Media Star" },
+	icon = { jobId = "superstar", jobName = "Superstar" },
+	-- Royal (born)
+	heir = { jobId = nil, jobName = "Royal Heir (title)" },
+	young_royal = { jobId = nil, jobName = "Young Royal (title)" },
+	working_royal = { jobId = nil, jobName = "Working Royal (title)" },
+	heir_apparent = { jobId = nil, jobName = "Heir Apparent (title)" },
+	monarch = { jobId = nil, jobName = "Monarch (title)" },
+}
+
 function StoryPathsScreen:createStageCard(parent, stage, order, unlocked, current, accentColor, paleColor, thresholdValue, actualProgress)
 	-- Default threshold values if not provided
 	thresholdValue = thresholdValue or 0
@@ -1433,12 +1593,23 @@ function StoryPathsScreen:createStageCard(parent, stage, order, unlocked, curren
 	thresholdLabel.ZIndex = 84
 	thresholdLabel.Parent = card
 	
+	-- Get job unlock info for this stage
+	local jobUnlock = StageJobUnlocks[stage.id]
+	
 	if unlocked then
-		thresholdLabel.Text = "✓ Unlocked at " .. thresholdValue .. " pts"
+		if jobUnlock and jobUnlock.jobName then
+			thresholdLabel.Text = "✓ Unlocked: " .. jobUnlock.jobName
+		else
+			thresholdLabel.Text = "✓ Unlocked at " .. thresholdValue .. " pts"
+		end
 		thresholdLabel.TextColor3 = C.Green or Color3.fromRGB(34, 197, 94)
 	else
 		local needed = thresholdValue - math.floor(actualProgress)
-		thresholdLabel.Text = "🔒 Need " .. needed .. " more pts (" .. thresholdValue .. " total)"
+		if jobUnlock and jobUnlock.jobName then
+			thresholdLabel.Text = "🔒 " .. needed .. " pts to unlock " .. jobUnlock.jobName
+		else
+			thresholdLabel.Text = "🔒 Need " .. needed .. " more pts (" .. thresholdValue .. " total)"
+		end
 		thresholdLabel.TextColor3 = C.Amber or Color3.fromRGB(245, 158, 11)
 	end
 
@@ -1666,16 +1837,22 @@ function StoryPathsScreen:createPathModal()
 	UI.corner(confirmBtn, 14)
 	self.pathModal.confirmBtn = confirmBtn
 	
-	-- Confirm button hover
+	-- CRITICAL FIX: Store base color as attribute so hover always returns to correct color
+	-- Previously it used shell.BackgroundColor3 which is wrong for switch modal!
+	confirmBtn:SetAttribute("BaseColor", confirmBtn.BackgroundColor3)
+	
+	-- Confirm button hover - uses BaseColor attribute for correct restore
 	confirmBtn.MouseEnter:Connect(function()
+		local base = confirmBtn:GetAttribute("BaseColor") or confirmBtn.BackgroundColor3
 		UI.tween(confirmBtn, TweenInfo.new(0.12), {
-			BackgroundColor3 = shell.BackgroundColor3:Lerp(C.Black, 0.15),
+			BackgroundColor3 = base:Lerp(C.Black, 0.15),
 			Size = UDim2.new(0.44, 0, 0, btnHeight + 4)
 		})
 	end)
 	confirmBtn.MouseLeave:Connect(function()
+		local base = confirmBtn:GetAttribute("BaseColor") or confirmBtn.BackgroundColor3
 		UI.tween(confirmBtn, TweenInfo.new(0.12), {
-			BackgroundColor3 = shell.BackgroundColor3,
+			BackgroundColor3 = base,
 			Size = UDim2.new(0.44, 0, 0, btnHeight)
 		})
 	end)
@@ -1780,6 +1957,8 @@ function StoryPathsScreen:showSwitchPathModal(newPath)
 	-- Update confirm button to warning style
 	modal.confirmBtn.BackgroundColor3 = newPath.color
 	modal.confirmBtn.Text = "🔄 Switch to " .. newPath.name:sub(1, 10)
+	-- CRITICAL FIX: Update BaseColor so hover restores to newPath.color, not amber
+	modal.confirmBtn:SetAttribute("BaseColor", modal.confirmBtn.BackgroundColor3)
 
 	-- CRITICAL FIX: Disconnect previous handler to prevent memory leak
 	if self.confirmConnection then
@@ -1794,6 +1973,79 @@ function StoryPathsScreen:showSwitchPathModal(newPath)
 		end)
 	end)
 
+	-- Show modal with animation
+	modal.closeArea.Visible = true
+	modal.closeArea.BackgroundTransparency = 1
+	modal.shell.Position = UDim2.new(0.5, 0, 0.5, 40)
+	modal.shell.BackgroundTransparency = 0.3
+	modal.shadow.Position = UDim2.new(0.5, 5, 0.5, 45)
+	modal.shadow.BackgroundTransparency = 1
+	
+	-- Animate in
+	UI.tween(modal.closeArea, TweenInfo.new(0.2), {
+		BackgroundTransparency = 0.35
+	})
+	UI.tween(modal.shell, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		Position = UDim2.fromScale(0.5, 0.5),
+		BackgroundTransparency = 0
+	})
+	UI.tween(modal.shadow, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		Position = UDim2.new(0.5, 5, 0.5, 5),
+		BackgroundTransparency = 0.65
+	})
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Leave/Abandon path confirmation modal
+-- User request: "HAVE LIKE A LEAVE STORY PATH BUTTON OR SOMETHING"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function StoryPathsScreen:showLeavePathConfirmation(path)
+	local modal = self.pathModal
+	if not modal then return end
+	
+	-- Update modal appearance with red/warning colors
+	modal.shell.BackgroundColor3 = C.Red
+	modal.shellStroke.Color = C.RedDark
+	modal.emojiFrame.BackgroundColor3 = C.RedPale
+	modal.emojiLabel.Text = "🚪"
+	modal.titleLabel.Text = "Leave Path?"
+	modal.titleLabel.TextColor3 = C.RedDark
+	
+	-- Update stages pill to show warning
+	if modal.stagesPill then
+		modal.stagesPill.BackgroundColor3 = C.RedPale
+	end
+	if modal.stagesLabel then
+		modal.stagesLabel.Text = "⚠️ Progress will be lost"
+		modal.stagesLabel.TextColor3 = C.RedDark
+	end
+	
+	-- Hide premium badge
+	if modal.premiumBadge then
+		modal.premiumBadge.Visible = false
+	end
+	
+	-- Warning message
+	modal.messageLabel.Text = "Are you sure you want to leave the " .. path.name .. " path?\n\nYour progress will be lost and you'll need to start over if you want to return to this path."
+	
+	-- Update confirm button to danger style
+	modal.confirmBtn.BackgroundColor3 = C.Red
+	modal.confirmBtn.Text = "🚪 Leave Path"
+	modal.confirmBtn:SetAttribute("BaseColor", modal.confirmBtn.BackgroundColor3)
+	
+	-- Disconnect previous handler
+	if self.confirmConnection then
+		self.confirmConnection:Disconnect()
+		self.confirmConnection = nil
+	end
+	
+	-- Leave path handler
+	self.confirmConnection = modal.confirmBtn.MouseButton1Click:Connect(function()
+		self:hidePathModal(function()
+			self:leavePath(path.id)
+		end)
+	end)
+	
 	-- Show modal with animation
 	modal.closeArea.Visible = true
 	modal.closeArea.BackgroundTransparency = 1
@@ -1853,6 +2105,8 @@ function StoryPathsScreen:showPathModal(path)
 	-- Update confirm button color and text
 	modal.confirmBtn.BackgroundColor3 = path.color
 	modal.confirmBtn.Text = path.isPremium and "👑 Unlock Path" or "🚀 Start Path"
+	-- CRITICAL FIX: Update BaseColor so hover restores to correct color
+	modal.confirmBtn:SetAttribute("BaseColor", modal.confirmBtn.BackgroundColor3)
 
 	-- CRITICAL FIX #9: Disconnect previous handler to prevent memory leak
 	if self.confirmConnection then
@@ -1889,7 +2143,14 @@ function StoryPathsScreen:showPathModal(path)
 	})
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- DEPRECATED: showPathActions is no longer used - path actions moved to ActivitiesScreen
+-- Keeping for backwards compatibility / future reference
+-- ═══════════════════════════════════════════════════════════════════════════════
 function StoryPathsScreen:showPathActions(path)
+	-- NOTE: This function is deprecated - path actions are now shown in ActivitiesScreen
+	-- under the Story Path tab for better integration
+	
 	-- Create action overlay
 	if self.actionsOverlay then
 		self.actionsOverlay:Destroy()
@@ -2328,17 +2589,27 @@ end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX: Check gamepass ownership before allowing premium paths
+-- PERFORMANCE FIX: Cache results to avoid repeated server invokes (causes UI stutter on mobile)
 -- ═══════════════════════════════════════════════════════════════════════════════
 function StoryPathsScreen:checkGamepassOwnership(gamepassKey)
+	-- Performance cache - avoid invoking server for every card
+	self._passCache = self._passCache or {}
+	if self._passCache[gamepassKey] ~= nil then
+		return self._passCache[gamepassKey]
+	end
+	
 	local CheckGamepass = getRemote("CheckGamepass")
 	if CheckGamepass then
 		local success, owns = pcall(function()
 			return CheckGamepass:InvokeServer(gamepassKey)
 		end)
 		if success then
-			return owns == true
+			self._passCache[gamepassKey] = (owns == true)
+			return self._passCache[gamepassKey]
 		end
 	end
+	
+	self._passCache[gamepassKey] = false
 	return false
 end
 
@@ -2667,6 +2938,74 @@ function StoryPathsScreen:startPath(pathId)
 	end
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Leave/Abandon current path
+-- User request: "HAVE LIKE A LEAVE STORY PATH BUTTON OR SOMETHING"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function StoryPathsScreen:leavePath(pathId)
+	log("=== LEAVING STORY PATH ===")
+	log("Path ID:", pathId)
+	
+	local LeavePath = getRemote("LeavePath")
+	
+	-- Try server call if remote exists
+	if LeavePath then
+		local success, result = pcall(function()
+			return LeavePath:InvokeServer(pathId)
+		end)
+		
+		if success and result then
+			log("Server leave response:", result.success, result.message)
+			if result.success then
+				-- Clear local state
+				if self.playerState then
+					self.playerState.ActivePath = nil
+					if self.playerState.Paths then
+						self.playerState.Paths.active = nil
+					end
+				end
+				self.currentPath = nil
+				
+				-- Refresh UI
+				self:populatePaths()
+				self:updateInfoBar(true)
+				
+				-- Scroll to top
+				if self.contentScroll then
+					self.contentScroll.CanvasPosition = Vector2.new(0, 0)
+				end
+				
+				self:showResult(true, result.message or "Left path successfully!", "👋")
+				return
+			else
+				self:showResult(false, result.message or "Couldn't leave path", "X")
+				return
+			end
+		end
+	end
+	
+	-- Fallback: Clear locally if server remote doesn't exist
+	log("LeavePath remote not found, clearing locally...")
+	if self.playerState then
+		self.playerState.ActivePath = nil
+		if self.playerState.Paths then
+			self.playerState.Paths.active = nil
+		end
+	end
+	self.currentPath = nil
+	
+	-- Refresh UI
+	self:populatePaths()
+	self:updateInfoBar(true)
+	
+	-- Scroll to top
+	if self.contentScroll then
+		self.contentScroll.CanvasPosition = Vector2.new(0, 0)
+	end
+	
+	self:showResult(true, "Left the " .. (Paths[pathId] and Paths[pathId].name or "path") .. "!", "👋")
+end
+
 function StoryPathsScreen:doPathAction(pathId, actionId)
 	log("=== DOING PATH ACTION ===")
 	log("Path ID:", pathId, "Action ID:", actionId)
@@ -2787,7 +3126,7 @@ function StoryPathsScreen:showResult(success, message, emoji)
 		for _, effect in ipairs(effects) do
 			displayMessage = displayMessage .. effect .. "\n"
 		end
-		displayMessage = displayMessage .. "\nDo actions to earn progress points and advance to higher ranks!"
+		displayMessage = displayMessage .. "\n\n📱 Go to ACTIVITIES tab to complete path activities and earn progress points!"
 	end
 	self.resultModal.messageLabel.Text = displayMessage or (success and "Your story advances!" or "Something went wrong...")
 	

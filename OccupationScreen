@@ -808,9 +808,17 @@ for i, job in ipairs(Jobs) do
 end
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: SORT JOBS BY SALARY (LOWEST TO HIGHEST)
+-- User requested jobs sorted by pay so browsing makes sense money-wise
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+table.sort(Jobs, function(a, b)
+	return (a.salary or 0) < (b.salary or 0)
+end)
+
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
 -- DEBUG: Log jobs table initialization
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
-print("[OCCUPATION INIT] Jobs table loaded with " .. tostring(#Jobs) .. " jobs")
+print("[OCCUPATION INIT] Jobs table loaded with " .. tostring(#Jobs) .. " jobs - SORTED BY SALARY")
 
 -- Count jobs per category for debugging
 local categoryCounts = {}
@@ -5484,6 +5492,260 @@ function OccupationScreen:selectCategory(categoryId)
 	end
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Story Path Integration
+-- Get active story path and show relevant jobs prominently
+-- ═══════════════════════════════════════════════════════════════════════════════
+function OccupationScreen:getActiveStoryPath()
+	local state = self.playerState
+	if not state then return nil end
+	
+	local activePath = state.ActivePath or (state.Paths and state.Paths.active)
+	if activePath and activePath ~= "" then
+		return activePath
+	end
+	
+	-- Born royal fallback
+	local flags = state.Flags or {}
+	if flags.born_royal or flags.is_royalty then
+		return "royal_born"
+	end
+	
+	return nil
+end
+
+-- Map story paths to relevant job categories
+local StoryPathJobCategories = {
+	political = { "government", "law", "office", "education" },
+	criminal = { "criminal" },
+	mafia = { "criminal" },
+	celebrity = { "creative", "sports", "entertainment" },
+	royal = {}, -- Royals don't need regular jobs
+	royal_born = {}, -- Born royals don't need regular jobs
+}
+
+local StoryPathInfo = {
+	political = { emoji = "🏛️", name = "Political Career", color = Color3.fromRGB(59, 130, 246), colorPale = Color3.fromRGB(219, 234, 254), colorDark = Color3.fromRGB(29, 78, 216) },
+	criminal = { emoji = "💀", name = "Crime Empire", color = Color3.fromRGB(239, 68, 68), colorPale = Color3.fromRGB(254, 226, 226), colorDark = Color3.fromRGB(185, 28, 28) },
+	mafia = { emoji = "🔫", name = "Mafia Boss", color = Color3.fromRGB(55, 55, 55), colorPale = Color3.fromRGB(200, 200, 200), colorDark = Color3.fromRGB(30, 30, 30) },
+	celebrity = { emoji = "⭐", name = "Fame & Fortune", color = Color3.fromRGB(245, 158, 11), colorPale = Color3.fromRGB(254, 243, 199), colorDark = Color3.fromRGB(180, 83, 9) },
+	royal = { emoji = "👑", name = "Royal Dynasty", color = Color3.fromRGB(139, 92, 246), colorPale = Color3.fromRGB(237, 233, 254), colorDark = Color3.fromRGB(109, 40, 217) },
+	royal_born = { emoji = "👑", name = "Born Royal", color = Color3.fromRGB(139, 92, 246), colorPale = Color3.fromRGB(237, 233, 254), colorDark = Color3.fromRGB(109, 40, 217) },
+}
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Story Path Stage to Job ID Mapping
+-- When a player reaches a stage, this job becomes available/unlocked
+-- ═══════════════════════════════════════════════════════════════════════════════
+local StoryPathStageJobs = {
+	political = {
+		local_office = "city_council",
+		mayor = "mayor",
+		governor = "governor",
+		senator = "senator",
+		president = "president",
+	},
+	criminal = {
+		hustler = "illegal_dealer_street",
+		operator = "illegal_dealer",
+		lieutenant = "enforcer",
+		underboss = "crew_leader",
+		boss = "crime_boss",
+	},
+	mafia = {
+		associate = nil, -- Just joined, no special job yet
+		soldier = "crew_member",
+		capo = "crew_leader",
+		underboss = "crew_leader",
+		don = "crime_boss",
+	},
+	celebrity = {
+		aspiring = "new_influencer",
+		influencer = "micro_influencer",
+		rising_star = "growing_influencer",
+		celebrity = "social_media_star",
+		icon = "superstar",
+	},
+	-- Royal path (pursuing royalty) - mostly titles, not jobs
+	royal = {
+		commoner = nil,
+		courtier = nil,
+		noble = nil,
+		consort = nil,
+		monarch_consort = nil,
+	},
+	-- Royal born path - titles, not jobs
+	royal_born = {
+		heir = nil,
+		young_royal = nil,
+		working_royal = nil,
+		heir_apparent = nil,
+		monarch = nil,
+	},
+}
+
+-- Stage thresholds synced with LifeBackend
+local StoryPathStageThresholds = {
+	political = {
+		{ stage = "local_office", threshold = 0 },
+		{ stage = "mayor", threshold = 30 },
+		{ stage = "governor", threshold = 60 },
+		{ stage = "senator", threshold = 100 },
+		{ stage = "president", threshold = 150 },
+	},
+	criminal = {
+		{ stage = "hustler", threshold = 0 },
+		{ stage = "operator", threshold = 25 },
+		{ stage = "lieutenant", threshold = 50 },
+		{ stage = "underboss", threshold = 80 },
+		{ stage = "boss", threshold = 120 },
+	},
+	mafia = {
+		{ stage = "associate", threshold = 0 },
+		{ stage = "soldier", threshold = 100 },
+		{ stage = "capo", threshold = 500 },
+		{ stage = "underboss", threshold = 2000 },
+		{ stage = "don", threshold = 10000 },
+	},
+	celebrity = {
+		{ stage = "aspiring", threshold = 0 },
+		{ stage = "influencer", threshold = 20 },
+		{ stage = "rising_star", threshold = 50 },
+		{ stage = "celebrity", threshold = 80 },
+		{ stage = "icon", threshold = 120 },
+	},
+	royal = {
+		{ stage = "commoner", threshold = 0 },
+		{ stage = "courtier", threshold = 25 },
+		{ stage = "noble", threshold = 50 },
+		{ stage = "consort", threshold = 80 },
+		{ stage = "monarch_consort", threshold = 120 },
+	},
+	royal_born = {
+		{ stage = "heir", threshold = 0 },
+		{ stage = "young_royal", threshold = 25 },
+		{ stage = "working_royal", threshold = 50 },
+		{ stage = "heir_apparent", threshold = 80 },
+		{ stage = "monarch", threshold = 120 },
+	},
+}
+
+function OccupationScreen:isJobRelevantToPath(job, pathId)
+	local categories = StoryPathJobCategories[pathId]
+	if not categories or #categories == 0 then return false end
+	
+	for _, cat in ipairs(categories) do
+		if job.category == cat then
+			return true
+		end
+	end
+	return false
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Get player's current story path stage
+-- ═══════════════════════════════════════════════════════════════════════════════
+function OccupationScreen:getStoryPathStage(pathId)
+	local state = self.playerState
+	if not state or not pathId then return nil, 1 end
+	
+	local flags = state.Flags or {}
+	local progress = 0
+	
+	-- Get progress based on path type
+	if pathId == "political" then
+		progress = flags.political_influence or flags.political_progress or 0
+	elseif pathId == "criminal" then
+		progress = flags.crime_reputation or flags.criminal_progress or 0
+	elseif pathId == "mafia" then
+		local mobState = state.MobState or {}
+		progress = mobState.respect or flags.mafia_progress or 0
+	elseif pathId == "celebrity" then
+		progress = state.Fame or flags.celebrity_progress or 0
+	elseif pathId == "royal" then
+		progress = flags.royal_favor or flags.royal_progress or 0
+	elseif pathId == "royal_born" then
+		local royalState = state.RoyalState or {}
+		progress = royalState.royalInfluence or flags.royal_born_progress or 0
+	end
+	
+	-- Calculate stage from thresholds
+	local thresholds = StoryPathStageThresholds[pathId]
+	if not thresholds then return nil, 1 end
+	
+	local currentStage = thresholds[1].stage
+	local stageIndex = 1
+	
+	for i, t in ipairs(thresholds) do
+		if progress >= t.threshold then
+			currentStage = t.stage
+			stageIndex = i
+		end
+	end
+	
+	return currentStage, stageIndex
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Check if a job is unlocked by story path progression
+-- ═══════════════════════════════════════════════════════════════════════════════
+function OccupationScreen:isJobUnlockedByPath(jobId)
+	local activePath = self:getActiveStoryPath()
+	if not activePath then return false, nil end
+	
+	local stageJobs = StoryPathStageJobs[activePath]
+	if not stageJobs then return false, nil end
+	
+	local currentStage, stageIndex = self:getStoryPathStage(activePath)
+	local thresholds = StoryPathStageThresholds[activePath]
+	
+	if not thresholds then return false, nil end
+	
+	-- Check if this job is unlocked at any stage up to current
+	for i = 1, stageIndex do
+		local stageName = thresholds[i].stage
+		local unlockedJobId = stageJobs[stageName]
+		if unlockedJobId and unlockedJobId == jobId then
+			return true, stageName
+		end
+	end
+	
+	return false, nil
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Get the next job that will be unlocked on the story path
+-- ═══════════════════════════════════════════════════════════════════════════════
+function OccupationScreen:getNextPathUnlock()
+	local activePath = self:getActiveStoryPath()
+	if not activePath then return nil end
+	
+	local stageJobs = StoryPathStageJobs[activePath]
+	if not stageJobs then return nil end
+	
+	local currentStage, stageIndex = self:getStoryPathStage(activePath)
+	local thresholds = StoryPathStageThresholds[activePath]
+	
+	if not thresholds then return nil end
+	
+	-- Get next stage if not at max
+	if stageIndex < #thresholds then
+		local nextStage = thresholds[stageIndex + 1]
+		local nextJobId = stageJobs[nextStage.stage]
+		if nextJobId then
+			local nextJob = self:findJobById(nextJobId)
+			return {
+				stage = nextStage.stage,
+				threshold = nextStage.threshold,
+				jobId = nextJobId,
+				jobName = nextJob and nextJob.name or nextJobId,
+			}
+		end
+	end
+	
+	return nil
+end
+
 function OccupationScreen:populateJobs()
 	-- CRITICAL FIX: Check if we're still on jobs tab to prevent glitches
 	-- when rapidly switching tabs
@@ -5510,8 +5772,12 @@ function OccupationScreen:populateJobs()
 	local inJail = self:isInJail()
 	local isRetired = self:isRetired()
 	local selectedCategory = self.selectedCategory or "all"
+	
+	-- CRITICAL FIX: Get active story path for job relevancy
+	local activePath = self:getActiveStoryPath()
+	local pathInfo = activePath and StoryPathInfo[activePath]
 
-	log("Populating jobs - Age:", age, "CurrentJob:", currentJob, "EduLevel:", eduLevel, "InJail:", inJail, "Retired:", isRetired, "Category:", selectedCategory)
+	log("Populating jobs - Age:", age, "CurrentJob:", currentJob, "EduLevel:", eduLevel, "InJail:", inJail, "Retired:", isRetired, "Category:", selectedCategory, "ActivePath:", activePath or "None")
 
 	-- Prison warning (if in jail)
 	if inJail then
@@ -5953,6 +6219,150 @@ function OccupationScreen:populateJobs()
 		subText.Parent = unemployedCard
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Story Path Integration Card
+	-- Show current stage, progress, and next job unlock
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if activePath and pathInfo then
+		local currentStage, stageIndex = self:getStoryPathStage(activePath)
+		local nextUnlock = self:getNextPathUnlock()
+		local thresholds = StoryPathStageThresholds[activePath]
+		
+		-- Get actual progress
+		local flags = self.playerState and self.playerState.Flags or {}
+		local progress = 0
+		if activePath == "political" then
+			progress = flags.political_influence or 0
+		elseif activePath == "criminal" then
+			progress = flags.crime_reputation or 0
+		elseif activePath == "mafia" then
+			local mobState = self.playerState and self.playerState.MobState or {}
+			progress = mobState.respect or 0
+		elseif activePath == "celebrity" then
+			progress = self.playerState and self.playerState.Fame or 0
+		end
+		
+		local cardHeight = nextUnlock and 120 or 95
+		
+		local pathCard = Instance.new("Frame")
+		pathCard.Name = "StoryPathProgressCard"
+		pathCard.Size = UDim2.new(1, 0, 0, cardHeight)
+		pathCard.BackgroundColor3 = pathInfo.colorPale
+		pathCard.LayoutOrder = 0
+		pathCard.ZIndex = 82
+		pathCard.Parent = self.contentScroll
+		UI.corner(pathCard, 16)
+		UI.stroke(pathCard, 2, 0.5, pathInfo.color)
+		
+		local pathIcon = Instance.new("Frame")
+		pathIcon.Size = UDim2.new(0, 50, 0, 50)
+		pathIcon.Position = UDim2.new(0, 14, 0, 14)
+		pathIcon.BackgroundColor3 = pathInfo.color
+		pathIcon.ZIndex = 83
+		pathIcon.Parent = pathCard
+		UI.corner(pathIcon, 12)
+		
+		local pathIconLabel = Instance.new("TextLabel")
+		pathIconLabel.Size = UDim2.fromScale(1, 1)
+		pathIconLabel.BackgroundTransparency = 1
+		pathIconLabel.Font = F.Body or Enum.Font.Gotham
+		pathIconLabel.TextSize = 28
+		pathIconLabel.Text = pathInfo.emoji
+		pathIconLabel.ZIndex = 84
+		pathIconLabel.Parent = pathIcon
+		
+		-- Current stage title
+		local stageTitle = currentStage and currentStage:gsub("_", " "):gsub("^%l", string.upper) or "Starting"
+		local pathTitle = Instance.new("TextLabel")
+		pathTitle.Size = UDim2.new(1, -80, 0, 22)
+		pathTitle.Position = UDim2.new(0, 75, 0, 12)
+		pathTitle.BackgroundTransparency = 1
+		pathTitle.Font = F.Title or Enum.Font.GothamBold
+		pathTitle.TextSize = 15
+		pathTitle.TextColor3 = pathInfo.colorDark
+		pathTitle.TextXAlignment = Enum.TextXAlignment.Left
+		pathTitle.Text = pathInfo.emoji .. " " .. stageTitle .. " (" .. stageIndex .. "/" .. #thresholds .. ")"
+		pathTitle.ZIndex = 83
+		pathTitle.Parent = pathCard
+		
+		-- Progress bar
+		local progressBg = Instance.new("Frame")
+		progressBg.Size = UDim2.new(0.5, 0, 0, 12)
+		progressBg.Position = UDim2.new(0, 75, 0, 38)
+		progressBg.BackgroundColor3 = C.White
+		progressBg.ZIndex = 83
+		progressBg.Parent = pathCard
+		UI.pill(progressBg)
+		
+		local nextThreshold = nextUnlock and nextUnlock.threshold or (thresholds[#thresholds].threshold)
+		local prevThreshold = stageIndex > 1 and thresholds[stageIndex].threshold or 0
+		local progressInStage = math.clamp((progress - prevThreshold) / math.max(1, nextThreshold - prevThreshold), 0, 1)
+		
+		local progressFill = Instance.new("Frame")
+		progressFill.Size = UDim2.new(progressInStage, 0, 1, 0)
+		progressFill.BackgroundColor3 = pathInfo.color
+		progressFill.ZIndex = 84
+		progressFill.Parent = progressBg
+		UI.pill(progressFill)
+		
+		-- Progress text
+		local progressLabel = Instance.new("TextLabel")
+		progressLabel.Size = UDim2.new(0.4, 0, 0, 18)
+		progressLabel.Position = UDim2.new(0.55, 0, 0, 36)
+		progressLabel.BackgroundTransparency = 1
+		progressLabel.Font = F.Medium or Enum.Font.GothamMedium
+		progressLabel.TextSize = 11
+		progressLabel.TextColor3 = pathInfo.colorDark
+		progressLabel.TextTransparency = 0.3
+		progressLabel.TextXAlignment = Enum.TextXAlignment.Left
+		progressLabel.Text = "📈 " .. math.floor(progress) .. "/" .. nextThreshold
+		progressLabel.ZIndex = 83
+		progressLabel.Parent = pathCard
+		
+		-- Next unlock info
+		if nextUnlock then
+			local unlockLabel = Instance.new("TextLabel")
+			unlockLabel.Size = UDim2.new(1, -80, 0, 22)
+			unlockLabel.Position = UDim2.new(0, 75, 0, 55)
+			unlockLabel.BackgroundTransparency = 1
+			unlockLabel.Font = F.Body or Enum.Font.Gotham
+			unlockLabel.TextSize = 12
+			unlockLabel.TextColor3 = pathInfo.colorDark
+			unlockLabel.TextXAlignment = Enum.TextXAlignment.Left
+			unlockLabel.TextWrapped = true
+			unlockLabel.Text = "🔓 Next: " .. nextUnlock.jobName .. " (at " .. nextUnlock.threshold .. " pts)"
+			unlockLabel.ZIndex = 83
+			unlockLabel.Parent = pathCard
+			
+			-- Tip to go to Activities
+			local tipLabel = Instance.new("TextLabel")
+			tipLabel.Size = UDim2.new(1, -80, 0, 18)
+			tipLabel.Position = UDim2.new(0, 75, 0, 78)
+			tipLabel.BackgroundTransparency = 1
+			tipLabel.Font = F.Body or Enum.Font.Gotham
+			tipLabel.TextSize = 10
+			tipLabel.TextColor3 = pathInfo.colorDark
+			tipLabel.TextTransparency = 0.4
+			tipLabel.TextXAlignment = Enum.TextXAlignment.Left
+			tipLabel.Text = "💡 Complete activities to earn points!"
+			tipLabel.ZIndex = 83
+			tipLabel.Parent = pathCard
+		else
+			-- At max stage
+			local maxLabel = Instance.new("TextLabel")
+			maxLabel.Size = UDim2.new(1, -80, 0, 20)
+			maxLabel.Position = UDim2.new(0, 75, 0, 58)
+			maxLabel.BackgroundTransparency = 1
+			maxLabel.Font = F.Bold or Enum.Font.GothamBold
+			maxLabel.TextSize = 12
+			maxLabel.TextColor3 = pathInfo.color
+			maxLabel.TextXAlignment = Enum.TextXAlignment.Left
+			maxLabel.Text = "👑 MAX RANK! All jobs unlocked!"
+			maxLabel.ZIndex = 83
+			maxLabel.Parent = pathCard
+		end
+	end
+
 	-- Available jobs section
 	local section = Instance.new("Frame")
 	section.Name = "AvailableJobsSection"
@@ -6076,11 +6486,29 @@ function OccupationScreen:populateJobs()
 	-- Instead of hiding gamepass jobs, show them as LOCKED with a "Get Gamepass" button
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local lockedJobs = {}  -- Jobs that need gamepass
+	local pathUnlockedJobs = {} -- Jobs unlocked via story path progression!
 
 	for _, job in ipairs(self:getJobCatalog()) do
 		if job.id ~= currentJob then
-			-- Skip promotion-only jobs
-			if not self:isPromotionOnlyJob(job.id) then
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Check if job is unlocked via story path BEFORE checking promotion-only
+			-- Story path progression can bypass the normal promotion requirements!
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			local isPathUnlocked, unlockedAtStage = self:isJobUnlockedByPath(job.id)
+			local isPromotionOnly = self:isPromotionOnlyJob(job.id)
+			
+			-- If it's a promotion-only job that's unlocked via path, handle specially
+			if isPromotionOnly and isPathUnlocked then
+				-- Check basic requirements (age, not in jail)
+				local canShow = (selectedCategory == "all") or (job.category == selectedCategory)
+				local jobMinAge = job.minAge or 0
+				if canShow and age >= jobMinAge and not inJail then
+					job._pathUnlocked = true
+					job._unlockedStage = unlockedAtStage
+					table.insert(pathUnlockedJobs, job)
+				end
+			elseif not isPromotionOnly then
+				-- Normal job filtering
 				local showJob = (selectedCategory == "all") or (job.category == selectedCategory)
 				local isLocked = false
 				local lockReason = nil
@@ -6145,16 +6573,10 @@ function OccupationScreen:populateJobs()
 		end
 	end
 
-	-- Sort: primary by difficulty (ascending), secondary by salary (ascending)
+	-- CRITICAL FIX: Sort by SALARY (lowest to highest) - user requested this!
+	-- Previously sorted by difficulty which made no sense when browsing
 	table.sort(sortedJobs, function(a, b)
-		local diffA = a.difficulty or 1
-		local diffB = b.difficulty or 1
-		if diffA ~= diffB then
-			return diffA < diffB -- Lower difficulty first (easy at top)
-		end
-		local salA = a.salary or 0
-		local salB = b.salary or 0
-		return salA < salB
+		return (a.salary or 0) < (b.salary or 0)
 	end)
 
 	-- Add sorted jobs (available jobs first)
@@ -6167,13 +6589,86 @@ function OccupationScreen:populateJobs()
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: PATH UNLOCKED JOBS SECTION
+	-- Jobs unlocked through story path progression (bypasses normal promotion requirements)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if #pathUnlockedJobs > 0 and activePath and pathInfo then
+		-- Sort by salary
+		table.sort(pathUnlockedJobs, function(a, b)
+			return (a.salary or 0) < (b.salary or 0)
+		end)
+		
+		-- Path Unlocked Section Header
+		local pathSection = Instance.new("Frame")
+		pathSection.Name = "PathUnlockedSection"
+		pathSection.Size = UDim2.new(1, 0, 0, 0)
+		pathSection.AutomaticSize = Enum.AutomaticSize.Y
+		pathSection.BackgroundColor3 = pathInfo.colorPale
+		pathSection.LayoutOrder = 2
+		pathSection.ZIndex = 82
+		pathSection.Parent = self.contentScroll
+		UI.corner(pathSection, 18)
+		UI.stroke(pathSection, 2, 0.5, pathInfo.color)
+		UI.pad(pathSection, 14, 14, 14, 16)
+		
+		local pathSectionLayout = Instance.new("UIListLayout")
+		pathSectionLayout.Padding = UDim.new(0, 10)
+		pathSectionLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		pathSectionLayout.Parent = pathSection
+		
+		-- Section header
+		local pathHeaderFrame = Instance.new("Frame")
+		pathHeaderFrame.Name = "PathHeader"
+		pathHeaderFrame.Size = UDim2.new(1, 0, 0, 44)
+		pathHeaderFrame.BackgroundTransparency = 1
+		pathHeaderFrame.LayoutOrder = 0
+		pathHeaderFrame.ZIndex = 83
+		pathHeaderFrame.Parent = pathSection
+		
+		local pathBadge = Instance.new("Frame")
+		pathBadge.Size = UDim2.new(0, 160, 0, 32)
+		pathBadge.BackgroundColor3 = pathInfo.color
+		pathBadge.ZIndex = 84
+		pathBadge.Parent = pathHeaderFrame
+		UI.pill(pathBadge)
+		
+		local pathBadgeLabel = Instance.new("TextLabel")
+		pathBadgeLabel.Size = UDim2.fromScale(1, 1)
+		pathBadgeLabel.BackgroundTransparency = 1
+		pathBadgeLabel.Font = F.Button or Enum.Font.GothamBold
+		pathBadgeLabel.TextSize = 13
+		pathBadgeLabel.TextColor3 = C.White
+		pathBadgeLabel.Text = pathInfo.emoji .. " Path Unlocked Jobs"
+		pathBadgeLabel.ZIndex = 85
+		pathBadgeLabel.Parent = pathBadge
+		
+		local pathSubtext = Instance.new("TextLabel")
+		pathSubtext.Size = UDim2.new(1, 0, 0, 18)
+		pathSubtext.Position = UDim2.new(0, 0, 0, 34)
+		pathSubtext.BackgroundTransparency = 1
+		pathSubtext.Font = F.Body or Enum.Font.Gotham
+		pathSubtext.TextSize = 11
+		pathSubtext.TextColor3 = pathInfo.colorDark
+		pathSubtext.TextXAlignment = Enum.TextXAlignment.Left
+		pathSubtext.Text = "🔓 Unlocked via your " .. pathInfo.name .. " progression!"
+		pathSubtext.ZIndex = 83
+		pathSubtext.Parent = pathHeaderFrame
+		
+		-- Add path-unlocked jobs
+		for i, job in ipairs(pathUnlockedJobs) do
+			self:createPathUnlockedJobCard(pathSection, job, i, pathInfo)
+			jobsShown = jobsShown + 1
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #MOBILE-12: Show LOCKED jobs with purchase prompt (like Mafia)
 	-- These appear AFTER available jobs with a 🔒 indicator and purchase button
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if #lockedJobs > 0 then
-		-- Sort locked jobs by difficulty too
+		-- Sort locked jobs by salary too (lowest to highest)
 		table.sort(lockedJobs, function(a, b)
-			return (a.difficulty or 1) < (b.difficulty or 1)
+			return (a.salary or 0) < (b.salary or 0)
 		end)
 
 		for _, job in ipairs(lockedJobs) do
@@ -8143,6 +8638,228 @@ function OccupationScreen:createLockedJobCard(parent, job, order, lockReason)
 	end)
 
 	return container
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Path-Unlocked Job Card
+-- Special card for jobs unlocked via story path progression
+-- These bypass normal promotion requirements!
+-- ═══════════════════════════════════════════════════════════════════════════════
+function OccupationScreen:createPathUnlockedJobCard(parent, job, order, pathInfo)
+	local CARD_HEIGHT = IS_TINY_PHONE and 115 or (IS_SMALL_PHONE and 120 or 130)
+	local JOB_ICON_SIZE = iconSize(52)
+
+	-- Container
+	local container = Instance.new("Frame")
+	container.Name = "PathJob_" .. job.id
+	container.Size = UDim2.new(1, 0, 0, CARD_HEIGHT)
+	container.BackgroundTransparency = 1
+	container.LayoutOrder = order
+	container.Parent = parent
+
+	-- Card with path color accent
+	local card = Instance.new("Frame")
+	card.Name = "PathUnlockedCard"
+	card.Size = UDim2.new(1, -px(8), 1, -px(8))
+	card.Position = UDim2.new(0, px(4), 0, px(4))
+	card.BackgroundColor3 = C.White
+	card.Parent = container
+	UI.corner(card, 16)
+	UI.stroke(card, 2, 0.5, pathInfo.color)
+	UI.createShadow(card, 2, 8, C.Black, 0.94)
+
+	-- Path unlock badge
+	local unlockBadge = Instance.new("Frame")
+	unlockBadge.Name = "UnlockBadge"
+	unlockBadge.Size = UDim2.new(0, IS_TINY_PHONE and 85 or 100, 0, 22)
+	unlockBadge.Position = UDim2.new(1, IS_TINY_PHONE and -90 or -105, 0, 8)
+	unlockBadge.BackgroundColor3 = pathInfo.color
+	unlockBadge.ZIndex = 88
+	unlockBadge.Parent = card
+	UI.pill(unlockBadge)
+
+	local unlockLabel = Instance.new("TextLabel")
+	unlockLabel.Size = UDim2.fromScale(1, 1)
+	unlockLabel.BackgroundTransparency = 1
+	unlockLabel.Text = "🔓 PATH UNLOCK"
+	unlockLabel.TextColor3 = C.White
+	unlockLabel.TextSize = textSize(9)
+	unlockLabel.Font = Enum.Font.GothamBold
+	unlockLabel.ZIndex = 89
+	unlockLabel.Parent = unlockBadge
+
+	-- Job emoji with path color background
+	local emojiFrame = Instance.new("Frame")
+	emojiFrame.Size = UDim2.new(0, JOB_ICON_SIZE, 0, JOB_ICON_SIZE)
+	emojiFrame.Position = UDim2.new(0, px(12), 0.5, -JOB_ICON_SIZE/2)
+	emojiFrame.BackgroundColor3 = pathInfo.colorPale
+	emojiFrame.ZIndex = 84
+	emojiFrame.Parent = card
+	UI.corner(emojiFrame, 12)
+
+	local emoji = Instance.new("TextLabel")
+	emoji.Name = "Emoji"
+	emoji.Size = UDim2.fromScale(1, 1)
+	emoji.BackgroundTransparency = 1
+	emoji.Text = job.emoji or "💼"
+	emoji.TextSize = textSize(28)
+	emoji.TextColor3 = pathInfo.colorDark
+	emoji.Font = Enum.Font.GothamBold
+	emoji.ZIndex = 85
+	emoji.Parent = emojiFrame
+
+	-- Job name
+	local nameLabel = Instance.new("TextLabel")
+	nameLabel.Name = "JobName"
+	nameLabel.Size = UDim2.new(0.5, -JOB_ICON_SIZE - px(20), 0, px(24))
+	nameLabel.Position = UDim2.new(0, JOB_ICON_SIZE + px(24), 0, px(16))
+	nameLabel.BackgroundTransparency = 1
+	nameLabel.Text = job.name or "Unknown Job"
+	nameLabel.TextColor3 = C.Gray900
+	nameLabel.TextSize = textSize(15)
+	nameLabel.Font = Enum.Font.GothamBold
+	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+	nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
+	nameLabel.ZIndex = 84
+	nameLabel.Parent = card
+
+	-- Company
+	local companyLabel = Instance.new("TextLabel")
+	companyLabel.Name = "Company"
+	companyLabel.Size = UDim2.new(0.5, -JOB_ICON_SIZE - px(20), 0, px(18))
+	companyLabel.Position = UDim2.new(0, JOB_ICON_SIZE + px(24), 0, px(40))
+	companyLabel.BackgroundTransparency = 1
+	companyLabel.Text = job.company or "Various"
+	companyLabel.TextColor3 = C.Gray500
+	companyLabel.TextSize = textSize(12)
+	companyLabel.Font = Enum.Font.Gotham
+	companyLabel.TextXAlignment = Enum.TextXAlignment.Left
+	companyLabel.ZIndex = 84
+	companyLabel.Parent = card
+
+	-- Salary badge
+	local salaryBadge = Instance.new("Frame")
+	salaryBadge.Size = UDim2.new(0, IS_TINY_PHONE and 70 or 85, 0, 24)
+	salaryBadge.Position = UDim2.new(0, JOB_ICON_SIZE + px(24), 0, px(62))
+	salaryBadge.BackgroundColor3 = C.GreenPale
+	salaryBadge.ZIndex = 84
+	salaryBadge.Parent = card
+	UI.pill(salaryBadge)
+
+	local salaryLabel = Instance.new("TextLabel")
+	salaryLabel.Size = UDim2.fromScale(1, 1)
+	salaryLabel.BackgroundTransparency = 1
+	salaryLabel.Text = UI.formatMoney(job.salary or 0)
+	salaryLabel.TextColor3 = C.GreenDark
+	salaryLabel.TextSize = textSize(11)
+	salaryLabel.Font = Enum.Font.GothamBold
+	salaryLabel.ZIndex = 85
+	salaryLabel.Parent = salaryBadge
+
+	-- Stage unlock info
+	local stageInfo = Instance.new("TextLabel")
+	stageInfo.Name = "StageInfo"
+	stageInfo.Size = UDim2.new(0.4, 0, 0, px(18))
+	stageInfo.Position = UDim2.new(0, JOB_ICON_SIZE + px(110), 0, px(64))
+	stageInfo.BackgroundTransparency = 1
+	local stageName = (job._unlockedStage or ""):gsub("_", " "):gsub("^%l", string.upper)
+	stageInfo.Text = pathInfo.emoji .. " " .. stageName
+	stageInfo.TextColor3 = pathInfo.colorDark
+	stageInfo.TextSize = textSize(10)
+	stageInfo.Font = Enum.Font.GothamMedium
+	stageInfo.TextXAlignment = Enum.TextXAlignment.Left
+	stageInfo.ZIndex = 84
+	stageInfo.Parent = card
+
+	-- APPLY button
+	local BUTTON_WIDTH = IS_TINY_PHONE and px(75) or (IS_SMALL_PHONE and px(85) or px(95))
+	local BUTTON_HEIGHT = touchTarget(40)
+
+	local button = Instance.new("TextButton")
+	button.Name = "ApplyBtn"
+	button.Size = UDim2.new(0, BUTTON_WIDTH, 0, BUTTON_HEIGHT)
+	button.Position = UDim2.new(1, -BUTTON_WIDTH - px(12), 0.5, -BUTTON_HEIGHT/2)
+	button.BackgroundColor3 = pathInfo.color
+	button.Text = "✨ Apply"
+	button.TextColor3 = C.White
+	button.TextSize = textSize(13)
+	button.Font = Enum.Font.GothamBold
+	button.AutoButtonColor = false
+	button.ZIndex = 86
+	button.Parent = card
+	UI.corner(button, 12)
+
+	-- Hover effects
+	button.MouseEnter:Connect(function()
+		UI.tween(button, TweenInfo.new(0.12), {
+			BackgroundColor3 = pathInfo.colorDark,
+			Size = UDim2.new(0, BUTTON_WIDTH + 4, 0, BUTTON_HEIGHT + 4)
+		})
+	end)
+	button.MouseLeave:Connect(function()
+		UI.tween(button, TweenInfo.new(0.12), {
+			BackgroundColor3 = pathInfo.color,
+			Size = UDim2.new(0, BUTTON_WIDTH, 0, BUTTON_HEIGHT)
+		})
+	end)
+
+	-- Apply click
+	button.MouseButton1Click:Connect(function()
+		-- Apply for the job - bypasses normal requirements since it's path-unlocked
+		self:applyForPathUnlockedJob(job, pathInfo)
+	end)
+
+	return container
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Apply for path-unlocked job
+-- Sends a special flag to indicate this is a path-unlocked application
+-- ═══════════════════════════════════════════════════════════════════════════════
+function OccupationScreen:applyForPathUnlockedJob(job, pathInfo)
+	log("=== APPLYING FOR PATH-UNLOCKED JOB ===")
+	log("Job:", job.id, "Path:", pathInfo.id)
+	
+	-- Get the ApplyForJob remote
+	local ApplyForJob = getRemote("ApplyForJob")
+	
+	if ApplyForJob then
+		local success, result = pcall(function()
+			-- Pass pathUnlocked flag to bypass normal requirements
+			return ApplyForJob:InvokeServer(job.id, { pathUnlocked = true, pathId = pathInfo.id })
+		end)
+		
+		if success and result then
+			if result.success then
+				-- Update local state
+				if self.playerState then
+					self.playerState.CurrentJob = job.id
+					if self.playerState.Career then
+						self.playerState.Career.job = job.id
+						self.playerState.Career.title = job.name
+						self.playerState.Career.company = job.company
+						self.playerState.Career.salary = job.salary
+					end
+				end
+				
+				-- Show success using the existing result modal
+				self:showResult(true, "You got the job as " .. job.name .. "!\n\n🔓 Unlocked via " .. pathInfo.name .. " path!", pathInfo.emoji)
+				
+				-- Refresh
+				task.delay(0.5, function()
+					self:populateJobs()
+				end)
+			else
+				self:showResult(false, result.message or "Unable to apply for this position.", "❌")
+			end
+		else
+			-- Fallback: try regular application
+			self:applyForJob(job)
+		end
+	else
+		-- Fallback: try regular application
+		self:applyForJob(job)
+	end
 end
 
 function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
