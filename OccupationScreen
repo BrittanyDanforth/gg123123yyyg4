@@ -6516,13 +6516,13 @@ function OccupationScreen:populateJobs()
 			local isPathUnlocked, unlockedAtStage = self:isJobUnlockedByPath(job.id)
 			local isPromotionOnly = self:isPromotionOnlyJob(job.id)
 			
-			-- CRITICAL FIX #33: Show ALL path jobs in path section, not just promotion-only
+			-- CRITICAL FIX #33 & #35: Show ALL path jobs REGARDLESS of category filter
 			-- This ensures entry jobs like illegal_dealer_street and new_influencer appear
+			-- Path jobs ALWAYS show at top, they're not filtered by category selection
 			if isPathUnlocked then
-				-- Check basic requirements (age, not in jail)
-				local canShow = (selectedCategory == "all") or (job.category == selectedCategory)
+				-- Check basic requirements (age, not in jail) but NOT category filter!
 				local jobMinAge = job.minAge or 0
-				if canShow and age >= jobMinAge and not inJail then
+				if age >= jobMinAge and not inJail then
 					job._pathUnlocked = true
 					job._unlockedStage = unlockedAtStage
 					job._isEntryJob = not isPromotionOnly -- Mark entry jobs for different styling

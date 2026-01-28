@@ -1489,11 +1489,11 @@ local StageJobUnlocks = {
 	lieutenant = { jobId = "enforcer", jobName = "Enforcer" },
 	underboss = { jobId = "crew_leader", jobName = "Crew Leader" },
 	boss = { jobId = "crime_boss", jobName = "Crime Boss" },
-	-- Mafia (CRITICAL FIX #3: Added missing underboss entry)
-	associate = { jobId = nil, jobName = nil },
+	-- Mafia (shares underboss/boss entries with criminal path since they unlock same jobs)
+	associate = { jobId = nil, jobName = "No job (entry level)" },
 	soldier = { jobId = "crew_member", jobName = "Crew Member" },
 	capo = { jobId = "crew_leader", jobName = "Capo" },
-	mafia_underboss = { jobId = "crew_leader", jobName = "Underboss" }, -- CRITICAL FIX: Added
+	-- Note: mafia 'underboss' uses same entry as criminal 'underboss' (line 1490)
 	don = { jobId = "crime_boss", jobName = "Crime Boss" },
 	-- Celebrity
 	aspiring = { jobId = "new_influencer", jobName = "New Influencer" },
