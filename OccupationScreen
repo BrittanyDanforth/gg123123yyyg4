@@ -386,11 +386,11 @@ local Jobs = {
 	-- ════════════════════════════════════════════════════════════════
 	-- SERVICE INDUSTRY - Added difficulty
 	-- ════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Added missing service jobs from LifeBackend.lua
-	{ id = "server", name = "Server", company = "Family Restaurant", emoji = "🍽️", salary = 30000, minAge = 16, requirement = nil, category = "service", difficulty = 2 },
+	-- CRITICAL FIX: Removed "server" (duplicate of "waiter")
+	-- CRITICAL FIX: shift_lead and restaurant_manager are now PROMOTION ONLY
+	{ id = "waiter", name = "Waiter/Waitress", company = "The Grand Restaurant", emoji = "🍽️", salary = 32000, minAge = 16, requirement = nil, category = "service", difficulty = 2 },
 	{ id = "shift_lead", name = "Shift Lead", company = "QuickBurger", emoji = "🎖️", salary = 35000, minAge = 18, requirement = "high_school", category = "service", difficulty = 3 },
 	{ id = "restaurant_manager", name = "Restaurant Manager", company = "Family Restaurant", emoji = "🍴", salary = 52000, minAge = 24, requirement = "high_school", category = "service", difficulty = 5 },
-	{ id = "waiter", name = "Waiter/Waitress", company = "The Grand Restaurant", emoji = "🍽️", salary = 32000, minAge = 16, requirement = nil, category = "service", difficulty = 2 },
 	{ id = "bartender", name = "Bartender", company = "The Tipsy Owl", emoji = "🍸", salary = 38000, minAge = 21, requirement = nil, category = "service", difficulty = 3 },
 	{ id = "barista", name = "Barista", company = "Bean Scene", emoji = "☕", salary = 28000, minAge = 16, requirement = nil, category = "service", difficulty = 2 },
 	{ id = "hotel_front_desk", name = "Hotel Receptionist", company = "Grand Hotel", emoji = "🏨", salary = 32000, minAge = 18, requirement = "high_school", category = "service", difficulty = 2 },
@@ -402,19 +402,34 @@ local Jobs = {
 
 	-- ════════════════════════════════════════════════════════════════
 	-- TRADES & SKILLED LABOR - Added difficulty & minStats
+	-- CRITICAL FIX: Added proper apprentice progression!
+	-- Entry: Janitor -> Construction OR Apprentice jobs
+	-- Apprentice: electrician_apprentice, plumber_apprentice, hvac_apprentice
+	-- Licensed: electrician, plumber, hvac_tech (PROMOTION ONLY from apprentice!)
+	-- Top: foreman (PROMOTION ONLY from licensed trades!)
 	-- ════════════════════════════════════════════════════════════════
-	{ id = "janitor", name = "Janitor", company = "CleanCo Services", emoji = "🧹", salary = 28000, minAge = 18, requirement = nil, category = "trades", difficulty = 1 },
-	{ id = "construction", name = "Construction Worker", company = "BuildRight Co", emoji = "👷", salary = 42000, minAge = 18, requirement = nil, category = "trades", difficulty = 3, minStats = { Health = 45 } },
-	{ id = "electrician_apprentice", name = "Electrician Apprentice", company = "Spark Electric", emoji = "⚡", salary = 35000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 3 },
-	{ id = "electrician", name = "Electrician", company = "PowerPro Electric", emoji = "⚡", salary = 62000, minAge = 22, requirement = "high_school", category = "trades", difficulty = 5, minStats = { Smarts = 45 } },
-	{ id = "plumber_apprentice", name = "Plumber Apprentice", company = "DrainMaster", emoji = "🔧", salary = 32000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 3 },
-	{ id = "plumber", name = "Licensed Plumber", company = "FlowRight Plumbing", emoji = "🔧", salary = 58000, minAge = 22, requirement = "high_school", category = "trades", difficulty = 5 },
-	{ id = "mechanic", name = "Auto Mechanic", company = "QuickFix Auto", emoji = "🔩", salary = 45000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 4 },
-	{ id = "hvac_tech", name = "HVAC Technician", company = "CoolAir Systems", emoji = "❄️", salary = 52000, minAge = 20, requirement = "high_school", category = "trades", difficulty = 4 },
-	{ id = "welder", name = "Welder", company = "Steel Works Inc", emoji = "🔥", salary = 48000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 4, minStats = { Health = 40 } },
-	{ id = "carpenter", name = "Carpenter", company = "WoodCraft Co", emoji = "🪚", salary = 46000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 4 },
-	{ id = "truck_driver", name = "Truck Driver", company = "FastFreight Logistics", emoji = "🚛", salary = 55000, minAge = 21, requirement = "high_school", category = "trades", difficulty = 3 },
-	{ id = "foreman", name = "Construction Foreman", company = "BuildRight Co", emoji = "🏗️", salary = 72000, minAge = 28, requirement = "high_school", category = "trades", difficulty = 5 },
+	{ id = "janitor", name = "Janitor", company = "CleanCo Services", emoji = "🧹", salary = 28000, minAge = 18, requirement = nil, category = "trades", difficulty = 1, description = "Entry level - clean buildings and facilities" },
+	{ id = "construction", name = "Construction Worker", company = "BuildRight Co", emoji = "👷", salary = 42000, minAge = 18, requirement = nil, category = "trades", difficulty = 3, minStats = { Health = 45 }, description = "Build and repair structures" },
+	
+	-- APPRENTICE JOBS (Entry level for skilled trades - you apply for these!)
+	{ id = "electrician_apprentice", name = "Electrician Apprentice", company = "Spark Electric", emoji = "⚡", salary = 35000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 3, description = "Learn electrical work under supervision" },
+	{ id = "plumber_apprentice", name = "Plumber Apprentice", company = "DrainMaster", emoji = "🔧", salary = 32000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 3, description = "Learn plumbing under supervision" },
+	{ id = "hvac_apprentice", name = "HVAC Apprentice", company = "CoolAir Systems", emoji = "❄️", salary = 32000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 3, description = "Learn heating/cooling systems under supervision" },
+	{ id = "mechanic_apprentice", name = "Mechanic Apprentice", company = "QuickFix Auto", emoji = "🔩", salary = 30000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 2, description = "Learn auto repair under supervision" },
+	
+	-- LICENSED TRADES (PROMOTION ONLY - must work up from apprentice!)
+	{ id = "electrician", name = "Licensed Electrician", company = "PowerPro Electric", emoji = "⚡", salary = 62000, minAge = 22, requirement = "high_school", category = "trades", difficulty = 5, minStats = { Smarts = 45 }, description = "PROMOTION: Promoted from apprentice after training" },
+	{ id = "plumber", name = "Licensed Plumber", company = "FlowRight Plumbing", emoji = "🔧", salary = 58000, minAge = 22, requirement = "high_school", category = "trades", difficulty = 5, description = "PROMOTION: Promoted from apprentice after training" },
+	{ id = "hvac_tech", name = "HVAC Technician", company = "CoolAir Systems", emoji = "❄️", salary = 52000, minAge = 22, requirement = "high_school", category = "trades", difficulty = 5, description = "PROMOTION: Promoted from apprentice after training" },
+	{ id = "mechanic", name = "Auto Mechanic", company = "QuickFix Auto", emoji = "🔩", salary = 45000, minAge = 20, requirement = "high_school", category = "trades", difficulty = 4, description = "PROMOTION: Promoted from mechanic apprentice" },
+	
+	-- OTHER TRADES (Can apply directly with high school)
+	{ id = "welder", name = "Welder", company = "Steel Works Inc", emoji = "🔥", salary = 48000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 4, minStats = { Health = 40 }, description = "Weld and fabricate metal" },
+	{ id = "carpenter", name = "Carpenter", company = "WoodCraft Co", emoji = "🪚", salary = 46000, minAge = 18, requirement = "high_school", category = "trades", difficulty = 4, description = "Build and repair wooden structures" },
+	{ id = "truck_driver", name = "Truck Driver", company = "FastFreight Logistics", emoji = "🚛", salary = 55000, minAge = 21, requirement = "high_school", category = "trades", difficulty = 3, description = "Transport goods by truck" },
+	
+	-- FOREMAN (PROMOTION ONLY - top of trades career!)
+	{ id = "foreman", name = "Construction Foreman", company = "BuildRight Co", emoji = "🏗️", salary = 72000, minAge = 28, requirement = "high_school", category = "trades", difficulty = 5, description = "PROMOTION: Supervise construction crews" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- OFFICE & BUSINESS - Added difficulty
@@ -3599,48 +3614,192 @@ end
 -- This reduces the visible job list to ~50 entry-level positions
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
 
--- Promotion-only jobs (cannot apply directly - must be promoted into)
--- These are filtered OUT of the job listing
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+-- PROMOTION-ONLY JOBS (Cannot apply directly - MUST be promoted into)
+-- These are filtered OUT of the job listing on the "Jobs" tab
+-- CRITICAL FIX: MASSIVELY EXPANDED - 25+ new promotions added!
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
 local PromotionOnlyJobs = {
-	-- Office promotions
-	-- CRITICAL FIX: Added "ceo" - you cannot apply directly to be CEO, must be promoted from COO!
-	"office_manager", "executive_assistant", "project_manager", "operations_director", "coo", "ceo",
-	"hr_manager",
-	-- Tech promotions
-	"senior_developer", "tech_lead", "software_architect", "cto", "security_engineer",
-	-- Medical promotions
-	"nurse_practitioner", "doctor", "surgeon", "chief_of_medicine", "psychiatrist",
-	-- Legal promotions
-	"lawyer", "senior_partner", "judge",
-	-- Finance promotions
-	"cpa", "investment_banker", "hedge_fund_manager", "cfo",
-	-- Creative promotions
-	"art_director", "editor", "cmo", "movie_star", "pop_star",
-	-- Government promotions
-	"detective", "police_chief", "fire_captain", "mayor", "senator", "president",
-	-- Education promotions
-	"department_head", "principal", "superintendent", "professor", "dean",
-	-- Science promotions
-	"senior_scientist", "research_director",
-	-- Sports promotions
-	"star_athlete", "head_coach",
-	-- Military promotions
-	"sergeant", "captain", "colonel", "general",
-	-- Criminal promotions
-	"crew_leader", "crime_boss",
-	-- Hacker promotions
-	"elite_hacker", "cyber_crime_boss", "ransomware_kingpin", "ciso",
-	-- CRITICAL FIX #681-685: Celebrity career promotions (requires working up through the ranks)
-	-- Streamer promotions
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ENTRY LEVEL / RETAIL / FOOD SERVICE PROMOTIONS
+	-- You cannot apply to be a manager - you work your way up!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"shift_supervisor",      -- CRITICAL FIX: Must be promoted from entry-level jobs (cashier, retail, fastfood)
+	"store_manager",         -- CRITICAL FIX: Must be promoted from shift_supervisor
+	"shift_lead",            -- CRITICAL FIX: Must be promoted from waiter/barista
+	"restaurant_manager",    -- CRITICAL FIX: Must be promoted from shift_lead
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- TRADES PROMOTIONS - You must start as an apprentice!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"electrician",           -- CRITICAL FIX: Must be promoted from electrician_apprentice
+	"plumber",               -- CRITICAL FIX: Must be promoted from plumber_apprentice
+	"hvac_tech",             -- CRITICAL FIX: Must be promoted from hvac_apprentice
+	"mechanic",              -- CRITICAL FIX: Must be promoted from mechanic_apprentice
+	"foreman",               -- CRITICAL FIX: Must be promoted from construction worker/trades
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- OFFICE / CORPORATE PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"administrative_assistant", -- Promoted from receptionist/office_assistant
+	"office_manager",        -- Promoted from administrative_assistant
+	"executive_assistant",   -- High-level office role - promoted
+	"project_manager",       -- Promoted from office roles
+	"operations_director",   -- Promoted from office_manager
+	"coo",                   -- Chief Operating Officer - promoted from operations_director
+	"ceo",                   -- CEO - promoted from COO (THE TOP!)
+	"hr_manager",            -- Promoted from hr_coordinator/recruiter
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- TECH PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"developer",             -- CRITICAL FIX: Must be promoted from junior_developer
+	"senior_developer",      -- Promoted from developer
+	"tech_lead",             -- Promoted from senior_developer
+	"software_architect",    -- Promoted from tech_lead
+	"cto",                   -- Chief Technology Officer - top tech role
+	"security_engineer",     -- Promoted from cybersecurity_analyst
+	"data_scientist",        -- Promoted from data_analyst
+	"ml_engineer",           -- Promoted from data_scientist
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MEDICAL PROMOTIONS - Long career progression!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"nurse_rn",              -- Promoted from nurse_lpn
+	"nurse_practitioner",    -- Promoted from nurse_rn
+	"doctor",                -- Promoted from doctor_resident
+	"surgeon",               -- Promoted from doctor
+	"chief_of_medicine",     -- THE TOP - promoted from surgeon
+	"psychiatrist",          -- Specialized doctor role
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- LEGAL PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"paralegal",             -- Promoted from legal_assistant
+	"lawyer",                -- Promoted from associate_lawyer
+	"senior_partner",        -- Promoted from lawyer
+	"judge",                 -- THE TOP - requires decades of experience
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- FINANCE PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"accountant",            -- Promoted from accountant_jr
+	"cpa",                   -- Promoted from accountant
+	"investment_banker",     -- Promoted from investment_banker_jr
+	"hedge_fund_manager",    -- Promoted from investment_banker
+	"cfo",                   -- Chief Financial Officer - THE TOP
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CREATIVE / MEDIA PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"graphic_designer",      -- Promoted from graphic_designer_jr
+	"art_director",          -- Promoted from graphic_designer
+	"journalist",            -- Promoted from journalist_jr
+	"editor",                -- Promoted from journalist
+	"marketing_manager",     -- Promoted from marketing_associate
+	"cmo",                   -- Chief Marketing Officer - THE TOP
+	"actor",                 -- Promoted from actor_extra
+	"movie_star",            -- Promoted from actor - THE TOP for actors
+	"musician_signed",       -- Promoted from musician_local
+	"pop_star",              -- Promoted from musician_signed - THE TOP for musicians
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- GOVERNMENT / PUBLIC SERVICE PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"detective",             -- Promoted from police_officer
+	"police_chief",          -- Promoted from detective - THE TOP for police
+	"fire_captain",          -- Promoted from firefighter
+	"mayor",                 -- Promoted from city_council (elected officials path)
+	"senator",               -- Promoted from mayor
+	"president",             -- Promoted from senator - THE TOP!
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- EDUCATION PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"teacher",               -- Promoted from substitute_teacher
+	"department_head",       -- Promoted from teacher
+	"principal",             -- Promoted from department_head
+	"superintendent",        -- Promoted from principal - THE TOP for K-12
+	"professor",             -- Promoted from professor_assistant
+	"dean",                  -- Promoted from professor - THE TOP for university
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SCIENCE / RESEARCH PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"scientist",             -- Promoted from research_assistant
+	"senior_scientist",      -- Promoted from scientist
+	"research_director",     -- Promoted from senior_scientist - THE TOP
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SPORTS / ATHLETICS PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"professional_athlete",  -- Promoted from minor_league
+	"star_athlete",          -- Promoted from professional_athlete - THE TOP
+	"senior_coach",          -- CRITICAL FIX: Promoted from sports_coach
+	"head_coach",            -- Promoted from senior_coach - THE TOP for coaches
+	-- NBA promotions
+	"nba_player",            -- Promoted from nba_g_league (or drafted)
+	"nba_starter",           -- Promoted from nba_player
+	"nba_allstar",           -- Promoted from nba_starter
+	"nba_superstar",         -- Promoted from nba_allstar - THE TOP
+	-- NFL promotions
+	"nfl_player",            -- Promoted from nfl_practice_squad (or drafted)
+	"nfl_starter",           -- Promoted from nfl_player
+	"nfl_pro_bowler",        -- Promoted from nfl_starter
+	"nfl_superstar",         -- Promoted from nfl_pro_bowler - THE TOP
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MILITARY PROMOTIONS - You CANNOT skip ranks!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"sergeant",              -- CRITICAL FIX: Must be promoted from enlisted
+	"officer",               -- Promoted from sergeant (or direct with degree)
+	"captain",               -- CRITICAL FIX: Must be promoted from officer
+	"colonel",               -- CRITICAL FIX: Must be promoted from captain
+	"general",               -- CRITICAL FIX: Must be promoted from colonel - THE TOP
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRIMINAL EMPIRE PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"illegal_dealer",        -- Promoted from illegal_dealer_street
+	"enforcer",              -- Promoted from illegal_dealer
+	"crew_leader",           -- Promoted from crew_member
+	"crime_boss",            -- Promoted from crew_leader - THE TOP
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HACKER PROMOTIONS (Both white hat and black hat paths)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"black_hat_hacker",      -- Promoted from freelance_hacker (black hat path)
+	"elite_hacker",          -- Promoted from black_hat_hacker
+	"cyber_crime_boss",      -- Promoted from elite_hacker
+	"ransomware_kingpin",    -- Promoted from cyber_crime_boss - THE TOP (black hat)
+	"security_consultant",   -- Promoted from pen_tester (white hat path)
+	"ciso",                  -- Promoted from security_consultant - THE TOP (white hat)
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- RACING PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"professional_racer",    -- Promoted from amateur_racer
+	"f1_driver",             -- Promoted from professional_racer
+	"racing_legend",         -- Promoted from f1_driver - THE TOP
+	"racing_team_owner",     -- Alternate path after f1_driver
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ESPORTS / GAMING PROMOTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"content_creator",       -- CRITICAL FIX: Promoted from casual_gamer
+	"pro_gamer",             -- Promoted from content_creator
+	"esports_champion",      -- Promoted from pro_gamer
+	"gaming_legend",         -- Promoted from esports_champion - THE TOP
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CELEBRITY CAREER PROMOTIONS (Streamer, Rapper, Influencer paths)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- Streamer path promotions
 	"affiliate_streamer", "small_streamer", "growing_streamer", "partner_streamer", "top_streamer", "streaming_legend",
-	-- Rapper promotions
+	-- Rapper path promotions
 	"local_rapper", "buzzing_rapper", "signed_rapper", "hot_rapper", "mainstream_rapper", "superstar_rapper", "rap_legend",
-	-- Influencer promotions
+	-- Influencer path promotions
 	"micro_influencer", "growing_influencer", "established_influencer", "famous_influencer", "mega_influencer", "influencer_icon",
-	-- Racing promotions
-	"racing_legend", "racing_team_owner",
-	-- Esports promotions
-	"esports_champion",
 }
 
 -- Convert to lookup table for O(1) access
@@ -3649,82 +3808,157 @@ for _, jobId in ipairs(PromotionOnlyJobs) do
 	IsPromotionJob[jobId] = true
 end
 
--- Career path definitions for the promotion system
--- These show "Next: [promotion job]" on the current job card
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+-- CAREER PATH DEFINITIONS - Shows "Next: [promotion]" on current job cards
+-- CRITICAL FIX: MASSIVELY EXPANDED with 35+ new career paths!
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
 local CareerPaths = {
-	-- Office path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ENTRY LEVEL / RETAIL / FAST FOOD PATH
+	-- CRITICAL FIX: These paths were completely missing! You couldn't get promoted!
+	-- Entry jobs (cashier, retail, fastfood, bagger) -> shift_supervisor -> store_manager
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	fastfood = "shift_supervisor",        -- CRITICAL FIX: Fast food -> Shift Supervisor
+	retail = "shift_supervisor",          -- CRITICAL FIX: Retail -> Shift Supervisor
+	cashier = "shift_supervisor",         -- CRITICAL FIX: Cashier -> Shift Supervisor
+	bagger = "cashier",                   -- CRITICAL FIX: Bagger -> Cashier (then to supervisor)
+	movie_usher = "shift_supervisor",     -- CRITICAL FIX: Movie Usher can become shift supervisor
+	shift_supervisor = "store_manager",   -- CRITICAL FIX: Shift Supervisor -> Store Manager (THE TOP)
+	-- Entry level dead-end jobs with career pivots
+	lifeguard = "emt",                    -- CRITICAL FIX: Lifeguard -> EMT (medical pivot)
+	camp_counselor = "teaching_assistant", -- CRITICAL FIX: Camp Counselor -> Teaching (education pivot)
+	newspaper_delivery = "retail",        -- CRITICAL FIX: Newspaper delivery -> Retail
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SERVICE INDUSTRY PATH
+	-- CRITICAL FIX: Waiter/Server/Barista -> Shift Lead -> Restaurant Manager
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	waiter = "shift_lead",                -- CRITICAL FIX: Waiter -> Shift Lead
+	barista = "shift_lead",               -- CRITICAL FIX: Barista -> Shift Lead
+	hotel_front_desk = "shift_lead",      -- Hotel staff can become shift lead
+	shift_lead = "restaurant_manager",    -- CRITICAL FIX: Shift Lead -> Restaurant Manager (THE TOP)
+	-- Flight attendant path (no promotion but good job)
+	tour_guide = "flight_attendant",      -- Tour guide can become flight attendant
+	cruise_staff = "flight_attendant",    -- Cruise staff can become flight attendant
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- TRADES / SKILLED LABOR PATH
+	-- CRITICAL FIX: Apprentice -> Licensed Professional -> Foreman
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	janitor = "construction",             -- Janitor can move to construction
+	construction = "foreman",             -- CRITICAL FIX: Construction Worker -> Foreman
+	-- Apprentice -> Licensed paths
+	electrician_apprentice = "electrician", -- CRITICAL FIX: Apprentice -> Electrician
+	plumber_apprentice = "plumber",       -- CRITICAL FIX: Apprentice -> Plumber
+	hvac_apprentice = "hvac_tech",        -- CRITICAL FIX: Apprentice -> HVAC Tech
+	mechanic_apprentice = "mechanic",     -- CRITICAL FIX: Apprentice -> Mechanic
+	-- Licensed trades -> Foreman
+	electrician = "foreman",              -- Electrician can become foreman
+	plumber = "foreman",                  -- Plumber can become foreman
+	hvac_tech = "foreman",                -- HVAC Tech can become foreman
+	mechanic = "foreman",                 -- Mechanic can become foreman
+	welder = "foreman",                   -- Welder can become foreman
+	carpenter = "foreman",                -- Carpenter can become foreman
+	truck_driver = "foreman",             -- Experienced trucker can supervise
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- OFFICE / CORPORATE PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	receptionist = "administrative_assistant",
 	office_assistant = "administrative_assistant",
+	data_entry = "administrative_assistant", -- CRITICAL FIX: Data entry -> Admin assistant
 	administrative_assistant = "office_manager",
 	office_manager = "operations_director",
 	operations_director = "coo",
-	-- CRITICAL FIX: Added COO -> CEO promotion path! CEO is the final office career goal.
-	coo = "ceo",
+	coo = "ceo",                          -- COO -> CEO (THE TOP!)
 	hr_coordinator = "hr_manager",
 	recruiter = "hr_manager",
 
-	-- Tech path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- TECH PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	it_support = "junior_developer",
 	junior_developer = "developer",
 	developer = "senior_developer",
 	senior_developer = "tech_lead",
 	tech_lead = "software_architect",
-	software_architect = "cto",
+	software_architect = "cto",           -- THE TOP for tech
 	web_developer = "senior_developer",
 	mobile_developer = "senior_developer",
 	data_analyst = "data_scientist",
 	data_scientist = "ml_engineer",
+	ml_engineer = "cto",                  -- ML Engineer can become CTO
 	cybersecurity_analyst = "security_engineer",
 	security_engineer = "ciso",
 	devops_engineer = "tech_lead",
 
-	-- Medical path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MEDICAL PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	hospital_orderly = "medical_assistant",
 	medical_assistant = "nurse_lpn",
 	nurse_lpn = "nurse_rn",
 	nurse_rn = "nurse_practitioner",
-	emt = "nurse_rn",
+	emt = "nurse_rn",                     -- EMT can transition to nursing
 	doctor_resident = "doctor",
 	doctor = "surgeon",
-	surgeon = "chief_of_medicine",
+	surgeon = "chief_of_medicine",        -- THE TOP for medical
+	nurse_practitioner = "doctor",        -- NP can go to med school for doctor
 
-	-- Legal path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- LEGAL PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	legal_assistant = "paralegal",
 	paralegal = "associate_lawyer",
 	associate_lawyer = "lawyer",
 	lawyer = "senior_partner",
+	senior_partner = "judge",             -- CRITICAL FIX: Senior partners can become judges
 	prosecutor = "judge",
+	public_defender = "lawyer",           -- Public defender can go private
 
-	-- Finance path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- FINANCE PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	bank_teller = "loan_officer",
 	loan_officer = "accountant_jr",
 	accountant_jr = "accountant",
 	accountant = "cpa",
+	cpa = "cfo",                          -- CPA -> CFO (THE TOP for accounting)
 	financial_analyst = "investment_banker_jr",
 	investment_banker_jr = "investment_banker",
 	investment_banker = "hedge_fund_manager",
-	cpa = "cfo",
+	hedge_fund_manager = "cfo",           -- Hedge fund managers can become CFO
 
-	-- Creative path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CREATIVE / MEDIA PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	photographer = "videographer",        -- Photo -> Video
+	videographer = "art_director",        -- Video -> Art Director
 	graphic_designer_jr = "graphic_designer",
 	graphic_designer = "art_director",
+	art_director = "cmo",                 -- Art directors can become CMO
 	journalist_jr = "journalist",
 	journalist = "editor",
+	editor = "cmo",                       -- Editors can become CMO
+	social_media_manager = "marketing_manager", -- Social media -> Marketing
 	marketing_associate = "marketing_manager",
 	marketing_manager = "cmo",
+	cmo = "ceo",                          -- CMO can become CEO (THE TOP!)
 	actor_extra = "actor",
-	actor = "movie_star",
+	actor = "movie_star",                 -- THE TOP for acting
 	musician_local = "musician_signed",
-	musician_signed = "pop_star",
+	musician_signed = "pop_star",         -- THE TOP for music
 
-	-- CRITICAL FIX #671-680: CELEBRITY CAREER PROGRESSION PATHS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CELEBRITY CAREER PATHS
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- Streamer path
 	hobbyist_streamer = "affiliate_streamer",
 	affiliate_streamer = "small_streamer",
 	small_streamer = "growing_streamer",
 	growing_streamer = "partner_streamer",
 	partner_streamer = "top_streamer",
-	top_streamer = "streaming_legend",
+	top_streamer = "streaming_legend",    -- THE TOP for streaming
 
 	-- Rapper path
 	underground_rapper = "local_rapper",
@@ -3733,7 +3967,7 @@ local CareerPaths = {
 	signed_rapper = "hot_rapper",
 	hot_rapper = "mainstream_rapper",
 	mainstream_rapper = "superstar_rapper",
-	superstar_rapper = "rap_legend",
+	superstar_rapper = "rap_legend",      -- THE TOP for rap
 
 	-- Influencer path
 	new_influencer = "micro_influencer",
@@ -3741,71 +3975,112 @@ local CareerPaths = {
 	growing_influencer = "established_influencer",
 	established_influencer = "famous_influencer",
 	famous_influencer = "mega_influencer",
-	mega_influencer = "influencer_icon",
+	mega_influencer = "influencer_icon",  -- THE TOP for influencers
 
-	-- Government path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- GOVERNMENT / PUBLIC SERVICE PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	postal_worker = "dmv_clerk",          -- Entry government
+	dmv_clerk = "social_worker",          -- DMV -> Social work
+	social_worker = "probation_officer",  -- Social -> Probation
 	police_officer = "detective",
-	detective = "police_chief",
-	firefighter = "fire_captain",
+	detective = "police_chief",           -- THE TOP for police
+	firefighter = "fire_captain",         -- THE TOP for fire
+	probation_officer = "fbi_agent",      -- Probation -> FBI
+	fbi_agent = "cia_agent",              -- FBI -> CIA
+	cia_agent = "diplomat",               -- CIA -> Diplomat
 	city_council = "mayor",
 	mayor = "senator",
-	senator = "president",
+	senator = "president",                -- THE TOP for politics!
 
-	-- Education path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- EDUCATION PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	teaching_assistant = "substitute_teacher",
 	substitute_teacher = "teacher",
 	teacher = "department_head",
 	department_head = "principal",
-	principal = "superintendent",
+	principal = "superintendent",         -- THE TOP for K-12
 	professor_assistant = "professor",
-	professor = "dean",
+	professor = "dean",                   -- THE TOP for university
 
-	-- Science path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SCIENCE / RESEARCH PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	lab_technician = "research_assistant",
 	research_assistant = "scientist",
 	scientist = "senior_scientist",
-	senior_scientist = "research_director",
+	senior_scientist = "research_director", -- THE TOP for science
 
-	-- Sports path
-	gym_instructor = "sports_coach",
-	minor_league = "professional_athlete",
-	professional_athlete = "star_athlete",
-	-- CRITICAL FIX: Added senior_coach to promotion path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SPORTS / ATHLETICS PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	gym_instructor = "personal_trainer",  -- CRITICAL FIX: Gym -> Personal trainer
+	personal_trainer = "sports_coach",    -- Personal trainer -> Coach
 	sports_coach = "senior_coach",
-	senior_coach = "head_coach",
+	senior_coach = "head_coach",          -- THE TOP for coaching
+	minor_league = "professional_athlete",
+	professional_athlete = "star_athlete", -- THE TOP for athletes
+	
+	-- NBA Path
+	nba_g_league = "nba_player",
+	nba_player = "nba_starter",
+	nba_starter = "nba_allstar",
+	nba_allstar = "nba_superstar",        -- THE TOP for NBA
+	
+	-- NFL Path
+	nfl_practice_squad = "nfl_player",
+	nfl_player = "nfl_starter",
+	nfl_starter = "nfl_pro_bowler",
+	nfl_pro_bowler = "nfl_superstar",     -- THE TOP for NFL
 
-	-- Military path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MILITARY PATH - CRITICAL FIX: Proper rank progression!
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	enlisted = "sergeant",
-	sergeant = "officer",
+	sergeant = "officer",                 -- Sergeant can become officer (with experience)
 	officer = "captain",
 	captain = "colonel",
-	colonel = "general",
+	colonel = "general",                  -- THE TOP for military
 
-	-- Criminal path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRIMINAL EMPIRE PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	illegal_dealer_street = "illegal_dealer",
 	illegal_dealer = "enforcer",
+	enforcer = "crew_leader",             -- CRITICAL FIX: Enforcer -> Crew Leader
 	crew_member = "crew_leader",
 	crew_leader = "crime_boss",
+	smuggler = "crew_leader",             -- Smugglers can become crew leaders
+	fence = "smuggler",                   -- Fence -> Smuggler
 
-	-- Hacker path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HACKER PATH (White hat and Black hat)
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	script_kiddie = "freelance_hacker",
 	freelance_hacker = "black_hat_hacker",
 	black_hat_hacker = "elite_hacker",
 	elite_hacker = "cyber_crime_boss",
-	cyber_crime_boss = "ransomware_kingpin",
+	cyber_crime_boss = "ransomware_kingpin", -- THE TOP for black hat
 	pen_tester = "security_consultant",
-	security_consultant = "ciso",
+	security_consultant = "ciso",         -- THE TOP for white hat
 
-	-- Racing path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- RACING PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	go_kart_racer = "amateur_racer",
 	amateur_racer = "professional_racer",
 	professional_racer = "f1_driver",
-	f1_driver = "racing_legend",
+	f1_driver = "racing_legend",          -- THE TOP for racing
+	racing_legend = "racing_team_owner",  -- Legends can own teams
 
-	-- Esports path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ESPORTS / GAMING PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	casual_gamer = "content_creator",
 	content_creator = "pro_gamer",
 	pro_gamer = "esports_champion",
+	esports_champion = "gaming_legend",   -- THE TOP for esports
 }
 
 -- Helper function to check if a job is entry-level (can be applied to directly)
