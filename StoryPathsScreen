@@ -1423,12 +1423,14 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 	elseif needsGamepass then
 		-- Player doesn't own gamepass - show purchase popup on click
 		actionBtn.MouseEnter:Connect(function()
+			local hoverColor = self.isDarkMode and path.colorPale:Lerp(Color3.fromRGB(55, 65, 81), 0.6) or path.colorPale:Lerp(C.White, 0.7)
 			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = Color3.fromRGB(255, 235, 100) })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = path.colorPale:Lerp(C.White, 0.7) })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = hoverColor })
 		end)
 		actionBtn.MouseLeave:Connect(function()
+			local cardBgColor = self.isDarkMode and Color3.fromRGB(45, 55, 72) or C.White
 			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = Color3.fromRGB(255, 215, 0) })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = cardBgColor })
 		end)
 		actionBtn.MouseButton1Click:Connect(function()
 			-- Show gamepass purchase prompt!
@@ -1445,12 +1447,14 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 	elseif hasActivePath and not isThisPathActive then
 		-- Player wants to switch paths - show confirmation
 		actionBtn.MouseEnter:Connect(function()
+			local hoverColor = self.isDarkMode and C.AmberPale:Lerp(Color3.fromRGB(55, 65, 81), 0.6) or C.AmberPale:Lerp(C.White, 0.7)
 			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.AmberDark or Color3.fromRGB(200, 130, 0) })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.AmberPale:Lerp(C.White, 0.7) })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = hoverColor })
 		end)
 		actionBtn.MouseLeave:Connect(function()
+			local cardBgColor = self.isDarkMode and Color3.fromRGB(45, 55, 72) or C.White
 			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.Amber })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = cardBgColor })
 		end)
 		actionBtn.MouseButton1Click:Connect(function()
 			-- Show switch confirmation modal
@@ -1459,12 +1463,14 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 	else
 		-- Normal start path interaction - player can start this path
 		actionBtn.MouseEnter:Connect(function()
+			local hoverColor = self.isDarkMode and path.colorPale:Lerp(Color3.fromRGB(55, 65, 81), 0.6) or path.colorPale:Lerp(C.White, 0.7)
 			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = path.colorDark })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = path.colorPale:Lerp(C.White, 0.7) })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = hoverColor })
 		end)
 		actionBtn.MouseLeave:Connect(function()
+			local cardBgColor = self.isDarkMode and Color3.fromRGB(45, 55, 72) or C.White
 			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = path.color })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = cardBgColor })
 		end)
 		actionBtn.MouseButton1Click:Connect(function()
 			self:showPathModal(path)

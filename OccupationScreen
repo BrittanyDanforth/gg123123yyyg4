@@ -9048,7 +9048,8 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 		pressArea.MouseEnter:Connect(function()
 			if isPressed then return end
 			isHovering = true
-			-- Premium hover: scale up slightly, brighten shell, lift shadow
+			-- Premium hover: scale up slightly, brighten shell, lift shadow - dark mode aware
+			local hoverColor = self.isDarkMode and C.BluePale:Lerp(Color3.fromRGB(55, 65, 81), 0.7) or C.BluePale:Lerp(C.White, 0.85)
 			UI.tween(container, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
 				Size = UDim2.new(1, 0, 0, hoverHeight)
 			})
@@ -9057,13 +9058,14 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 				BackgroundTransparency = 0.85,
 				Position = UDim2.new(0, shadowOffset + 1, 0, shadowOffset + 2)
 			})
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.BluePale:Lerp(C.White, 0.85) })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = hoverColor })
 		end)
 
 		pressArea.MouseLeave:Connect(function()
 			isHovering = false
 			isPressed = false
-			-- Return to normal
+			-- Return to normal - dark mode aware
+			local cardBgColor = self.isDarkMode and Color3.fromRGB(45, 55, 72) or C.White
 			UI.tween(container, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
 				Size = UDim2.new(1, 0, 0, JOB_CARD_HEIGHT)
 			})
@@ -9072,7 +9074,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 				BackgroundTransparency = 0.92,
 				Position = UDim2.new(0, shadowOffset, 0, shadowOffset)
 			})
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = cardBgColor })
 		end)
 
 		pressArea.MouseButton1Down:Connect(function()
@@ -10158,12 +10160,14 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 		enrollBtn.Text = not meetsMoney and "Loan" or "Enroll"
 
 		enrollBtn.MouseEnter:Connect(function()
+			local hoverColor = self.isDarkMode and C.PurplePale:Lerp(Color3.fromRGB(55, 65, 81), 0.6) or C.PurplePale:Lerp(C.White, 0.7)
 			UI.tween(enrollBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.PurpleDark })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.PurplePale:Lerp(C.White, 0.7) })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = hoverColor })
 		end)
 		enrollBtn.MouseLeave:Connect(function()
+			local cardBgColor = self.isDarkMode and Color3.fromRGB(45, 55, 72) or C.White
 			UI.tween(enrollBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.Purple })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = cardBgColor })
 		end)
 		enrollBtn.MouseButton1Click:Connect(function()
 			-- Server handles loan/debt automatically

@@ -3998,7 +3998,8 @@ function ActivitiesScreen:createActivityCard(parent, item, order, accentColor, p
 		pressArea.MouseEnter:Connect(function()
 			if isPressed then return end
 			isHovering = true
-			-- Premium hover: lift and brighten
+			-- Premium hover: lift and brighten - use dark mode colors if enabled
+			local hoverColor = self.isDarkMode and paleColor:Lerp(Color3.fromRGB(55, 65, 81), 0.7) or paleColor:Lerp(C.White, 0.85)
 			UI.tween(container, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
 				Size = UDim2.new(1, 0, 0, 99)
 			})
@@ -4007,13 +4008,14 @@ function ActivitiesScreen:createActivityCard(parent, item, order, accentColor, p
 				BackgroundTransparency = 0.85,
 				Position = UDim2.new(0, 3, 0, 4)
 			})
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = paleColor:Lerp(C.White, 0.85) })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = hoverColor })
 		end)
 		
 		pressArea.MouseLeave:Connect(function()
 			isHovering = false
 			isPressed = false
-			-- Return to normal
+			-- Return to normal - use dark mode color if enabled
+			local cardBgColor = self.isDarkMode and Color3.fromRGB(45, 55, 72) or C.White
 			UI.tween(container, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
 				Size = UDim2.new(1, 0, 0, 95)
 			})
@@ -4022,7 +4024,7 @@ function ActivitiesScreen:createActivityCard(parent, item, order, accentColor, p
 				BackgroundTransparency = 0.92,
 				Position = UDim2.new(0, 2, 0, 2)
 			})
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = cardBgColor })
 		end)
 		
 		pressArea.MouseButton1Down:Connect(function()
