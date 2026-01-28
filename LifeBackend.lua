@@ -28972,8 +28972,8 @@ local PathStageJobMap = {
 	["celebrity.aspiring"] = "new_influencer",
 	["celebrity.influencer"] = "micro_influencer",
 	["celebrity.rising_star"] = "growing_influencer",
-	["celebrity.celebrity"] = "social_media_star",
-	["celebrity.icon"] = "superstar",
+	["celebrity.celebrity"] = "established_influencer", -- CRITICAL FIX: social_media_star doesn't exist
+	["celebrity.icon"] = "mega_influencer", -- CRITICAL FIX: superstar is a flag, not a job
 }
 
 -- Reverse map: job to path.stage

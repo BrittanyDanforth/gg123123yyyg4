@@ -5571,8 +5571,8 @@ local StoryPathStageJobs = {
 		aspiring = "new_influencer",
 		influencer = "micro_influencer",
 		rising_star = "growing_influencer",
-		celebrity = "social_media_star",
-		icon = "superstar",
+		celebrity = "established_influencer", -- CRITICAL FIX: social_media_star doesn't exist
+		icon = "mega_influencer", -- CRITICAL FIX: superstar is a flag, not a job
 	},
 	-- Royal path (pursuing royalty) - mostly titles, not jobs
 	royal = {

@@ -1499,8 +1499,8 @@ local StageJobUnlocks = {
 	aspiring = { jobId = "new_influencer", jobName = "New Influencer" },
 	influencer = { jobId = "micro_influencer", jobName = "Micro Influencer" },
 	rising_star = { jobId = "growing_influencer", jobName = "Growing Influencer" },
-	celebrity = { jobId = "social_media_star", jobName = "Social Media Star" },
-	icon = { jobId = "superstar", jobName = "Superstar" },
+	celebrity = { jobId = "established_influencer", jobName = "Established Influencer" }, -- CRITICAL FIX: social_media_star doesn't exist
+	icon = { jobId = "mega_influencer", jobName = "Mega Influencer" }, -- CRITICAL FIX: superstar doesn't exist as job
 	-- Royal (pursuing royalty path)
 	commoner = { jobId = nil, jobName = nil },
 	courtier = { jobId = nil, jobName = "Court Access" },
