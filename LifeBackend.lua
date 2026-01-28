@@ -29305,7 +29305,8 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 
 	-- Add earned money to message
 	if earnedMoney > 0 and not failed then
-		body = body .. "\n\n💰 Earned: $" .. string.format("%,d", earnedMoney)
+		-- CRITICAL FIX: Lua doesn't support %,d format - use tostring instead
+		body = body .. "\n\n💰 Earned: $" .. tostring(earnedMoney)
 	end
 
 	-- Add progress info
