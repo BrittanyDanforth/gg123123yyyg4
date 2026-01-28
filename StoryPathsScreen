@@ -194,20 +194,21 @@ local Paths = {
 		id = "political",
 		name = "Political Career",
 		emoji = "🏛️",
-		-- CRITICAL FIX: Removed President (not implemented yet)
-		description = "Rise through the political ranks from local office to Senator!",
+		description = "Rise from Local Office all the way to President of the United States!",
 		color = C.Blue,
 		colorPale = C.BluePale,
 		colorDark = C.BlueDark,
 		minAge = 25,
-		-- CRITICAL FIX: Changed "university" to "bachelor" to match LifeBackend EducationRanks
 		requirements = { education = "bachelor", smarts = 70 },
+		-- LOCKED: This path is not yet fully implemented
+		isLocked = true,
+		lockedReason = "🚧 Coming Soon! This path is still in development.",
 		stages = {
 			{ id = "local_office", name = "Local Office", emoji = "🏫", description = "City Council or School Board" },
 			{ id = "mayor", name = "Mayor", emoji = "🏙️", description = "Lead your city" },
 			{ id = "governor", name = "Governor", emoji = "🗺️", description = "State leadership" },
 			{ id = "senator", name = "Senator", emoji = "🏛️", description = "National representation" },
-			-- REMOVED: President stage (not implemented)
+			{ id = "president", name = "President", emoji = "🇺🇸", description = "Leader of the free world!" },
 		},
 		actions = {
 			{ id = "campaign", name = "Campaign", emoji = "📢", effect = "+Votes", cost = 5000 },
@@ -1144,6 +1145,14 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 	local canStart = age >= path.minAge
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Check if path is locked (work in progress)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isPathLocked = path.isLocked == true
+	if isPathLocked then
+		canStart = false -- Override - can't start locked paths
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Check if player already has an active path
 	-- User bug: "NOT LET ME START OTHER STORY PATHS WHEN I LEGIT STARTED ONE ALREADY"
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -1200,9 +1209,35 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 		ownsGamepassForBadge = self:checkGamepassOwnership(path.gamepassKey)
 	end
 	
-	-- CRITICAL FIX #6: Only show premium badge if player DOESN'T own the gamepass
-	-- If they own it, show "OWNED" badge instead
-	if isPremiumPath then
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Show "COMING SOON" badge for locked paths
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if isPathLocked then
+		local lockedBadge = Instance.new("Frame")
+		lockedBadge.Name = "LockedBadge"
+		lockedBadge.Size = UDim2.new(0, 95, 0, 22)
+		lockedBadge.Position = UDim2.new(1, -105, 0, 6)
+		lockedBadge.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
+		lockedBadge.ZIndex = 86
+		lockedBadge.Parent = card
+		UI.pill(lockedBadge)
+		
+		local lockedLabel = Instance.new("TextLabel")
+		lockedLabel.Size = UDim2.fromScale(1, 1)
+		lockedLabel.BackgroundTransparency = 1
+		lockedLabel.Font = F.Bold or F.Title
+		lockedLabel.TextSize = 10
+		lockedLabel.TextColor3 = C.White
+		lockedLabel.Text = "🚧 COMING SOON"
+		lockedLabel.ZIndex = 87
+		lockedLabel.Parent = lockedBadge
+		
+		-- Gray out the icon for locked paths
+		iconFrame.BackgroundColor3 = Color3.fromRGB(220, 220, 225)
+		iconLabel.TextTransparency = 0.4
+	elseif isPremiumPath then
+		-- CRITICAL FIX #6: Only show premium badge if player DOESN'T own the gamepass
+		-- If they own it, show "OWNED" badge instead
 		local premiumBadge = Instance.new("Frame")
 		premiumBadge.Name = "PremiumBadge"
 		premiumBadge.Size = UDim2.new(0, ownsGamepassForBadge and 55 or 60, 0, 20)
@@ -1271,9 +1306,24 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 	descLabel.Parent = card
 
 	-- Requirements badge
-	local reqBadgeText = not canStart and ("Age " .. path.minAge .. "+") or (not reqsMet and reqText or (#path.stages .. " stages"))
-	local reqBadgeBg = not canStart and C.RedPale or not reqsMet and C.AmberPale or path.colorPale
-	local reqBadgeColor = not canStart and C.RedDark or not reqsMet and C.AmberDark or path.colorDark
+	local reqBadgeText, reqBadgeBg, reqBadgeColor
+	if isPathLocked then
+		reqBadgeText = "🔒 Work in Progress"
+		reqBadgeBg = Color3.fromRGB(230, 230, 235)
+		reqBadgeColor = Color3.fromRGB(100, 100, 110)
+	elseif not canStart then
+		reqBadgeText = "Age " .. path.minAge .. "+"
+		reqBadgeBg = C.RedPale
+		reqBadgeColor = C.RedDark
+	elseif not reqsMet then
+		reqBadgeText = reqText
+		reqBadgeBg = C.AmberPale
+		reqBadgeColor = C.AmberDark
+	else
+		reqBadgeText = #path.stages .. " stages"
+		reqBadgeBg = path.colorPale
+		reqBadgeColor = path.colorDark
+	end
 
 	local reqBadge = Instance.new("Frame")
 	reqBadge.Size = UDim2.new(0, math.clamp(#reqBadgeText * 7 + 20, 75, 140), 0, 24)
@@ -1302,17 +1352,22 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #2: Button priority order - "Switch?" only shows when switching IS possible
-	-- Order: needsGamepass → locked → switch → start
+	-- Order: pathLocked → needsGamepass → locked → switch → start
 	-- User fix: "Switch?" should NOT appear if they can't actually switch (no pass/locked)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local isUnlockable = canStart and reqsMet and ownsGamepass
+	local isUnlockable = canStart and reqsMet and ownsGamepass and not isPathLocked
 	local needsGamepass = isPremiumPath and not ownsGamepass
 	local buttonText = "Start"
 	local buttonColor = path.color
 	local buttonTextColor = C.White
 	
-	-- Priority order: gamepass → locked → switch → start
-	if needsGamepass then
+	-- Priority order: pathLocked → gamepass → locked → switch → start
+	if isPathLocked then
+		-- Path is work in progress - show Coming Soon
+		buttonText = "Soon™"
+		buttonColor = Color3.fromRGB(150, 150, 160)
+		buttonTextColor = C.White
+	elseif needsGamepass then
 		-- Premium path - player doesn't own gamepass - ALWAYS show Get Pass first
 		buttonText = "Get Pass"
 		buttonColor = Color3.fromRGB(255, 215, 0) -- Gold color
@@ -1348,7 +1403,13 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 	-- CRITICAL FIX #2: Handle button interactions - same priority order as button text
 	-- Order: needsGamepass → locked → switch → start
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	if needsGamepass then
+	if isPathLocked then
+		-- Path is work in progress - just show a message, can't start
+		actionBtn.MouseButton1Click:Connect(function()
+			self:showResult(false, path.lockedReason or "🚧 This path is still being developed. Check back soon!", "🚧")
+		end)
+		-- No hover effects for locked paths - keep it looking disabled
+	elseif needsGamepass then
 		-- Player doesn't own gamepass - show purchase popup on click
 		actionBtn.MouseEnter:Connect(function()
 			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = Color3.fromRGB(255, 235, 100) })
