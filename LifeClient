@@ -1600,6 +1600,20 @@ local function createResultPopup()
 			resultCallback = nil
 		end
 	end)
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DARK MODE: Track ResultUI elements for theme switching
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	table.insert(darkModeElements, { element = ResultUI.card, property = "BackgroundColor3", light = C.White, dark = DarkC.Surface })
+	table.insert(darkModeElements, { element = ResultUI.title, property = "TextColor3", light = C.Gray900, dark = DarkC.TextPrimary })
+	table.insert(darkModeElements, { element = ResultUI.body, property = "TextColor3", light = C.Gray600, dark = DarkC.TextFeed })
+	
+	-- Apply current dark mode state if active
+	if isDarkMode then
+		ResultUI.card.BackgroundColor3 = DarkC.Surface
+		ResultUI.title.TextColor3 = DarkC.TextPrimary
+		ResultUI.body.TextColor3 = DarkC.TextFeed
+	end
 end
 
 hideResultPopup = function()
@@ -4125,6 +4139,16 @@ end
 -- Build the event modal immediately
 buildEventModal()
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- DARK MODE: Track EventUI elements for theme switching
+-- ═══════════════════════════════════════════════════════════════════════════════
+table.insert(darkModeElements, { element = EventUI.card, property = "BackgroundColor3", light = C.White, dark = DarkC.Surface })
+table.insert(darkModeElements, { element = EventUI.header, property = "BackgroundColor3", light = C.White, dark = DarkC.Surface })
+table.insert(darkModeElements, { element = EventUI.title, property = "TextColor3", light = C.Gray900, dark = DarkC.TextPrimary })
+table.insert(darkModeElements, { element = EventUI.body, property = "TextColor3", light = C.Gray700, dark = DarkC.TextFeed })
+table.insert(darkModeElements, { element = EventUI.question, property = "TextColor3", light = C.Gray800, dark = DarkC.TextPrimary })
+table.insert(darkModeElements, { element = EventUI.nameLbl, property = "TextColor3", light = C.Gray900, dark = DarkC.TextPrimary })
+
 local function clearChoices()
 	for _, b in ipairs(EventUI.activeChoiceButtons) do
 		b:Destroy()
@@ -4154,8 +4178,11 @@ surpriseBtn.MouseEnter:Connect(function()
 	surpriseBtn.TextColor3 = C.Blue
 end)
 surpriseBtn.MouseLeave:Connect(function()
-	surpriseBtn.TextColor3 = C.Gray400
+	surpriseBtn.TextColor3 = isDarkMode and DarkC.TextSecondary or C.Gray400
 end)
+
+-- Track surprise button for dark mode
+table.insert(darkModeElements, { element = surpriseBtn, property = "TextColor3", light = C.Gray400, dark = DarkC.TextSecondary })
 
 ----------------------------------------------------------------
 -- DEATH OVERLAY - MOBILE FIX: Responsive death screen
