@@ -790,6 +790,24 @@ for i, job in ipairs(Jobs) do
 	Jobs[i] = normalizeJob(job)
 end
 
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+-- DEBUG: Log jobs table initialization
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+print("[OCCUPATION INIT] Jobs table loaded with " .. tostring(#Jobs) .. " jobs")
+
+-- Count jobs per category for debugging
+local categoryCounts = {}
+for _, job in ipairs(Jobs) do
+	local cat = job.category or "unknown"
+	categoryCounts[cat] = (categoryCounts[cat] or 0) + 1
+end
+local categoryReport = {}
+for cat, count in pairs(categoryCounts) do
+	table.insert(categoryReport, cat .. "=" .. count)
+end
+table.sort(categoryReport)
+print("[OCCUPATION INIT] Categories: " .. table.concat(categoryReport, ", "))
+
 -- Education Data - Must match server's EducationOptions IDs!
 local Education = {
 	{ id = "community", name = "Community College", emoji = "🏫", duration = 2, cost = 15000, minAge = 18, requirement = "high_school" },
@@ -2838,6 +2856,21 @@ local InterviewQuestions = {
 		},
 	},
 }
+
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+-- DEBUG: Log InterviewQuestions initialization
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+print("[OCCUPATION INIT] InterviewQuestions table initialized")
+local interviewCatCount = 0
+local interviewQReport = {}
+for cat, questions in pairs(InterviewQuestions) do
+	if type(questions) == "table" then
+		interviewCatCount = interviewCatCount + 1
+		table.insert(interviewQReport, cat .. "=" .. tostring(#questions) .. "q")
+	end
+end
+table.sort(interviewQReport)
+print("[OCCUPATION INIT] Interview categories (" .. interviewCatCount .. "): " .. table.concat(interviewQReport, ", "))
 
 -- Get interview questions for a job category
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
@@ -9103,8 +9136,32 @@ function OccupationScreen:applyForJob(jobId)
 	local jobData = nil
 	jobData = self:findJobById(jobId)
 
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- DEBUG: Log job lookup results
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	if jobData then
+		print("[APPLY JOB DEBUG] ✅ Job FOUND in catalog!")
+		print("[APPLY JOB DEBUG] Job ID: " .. tostring(jobData.id))
+		print("[APPLY JOB DEBUG] Job Name: " .. tostring(jobData.name))
+		print("[APPLY JOB DEBUG] Job Category: '" .. tostring(jobData.category) .. "'")
+		print("[APPLY JOB DEBUG] Job Difficulty: " .. tostring(jobData.difficulty))
+	else
+		print("[APPLY JOB DEBUG] ❌ Job NOT FOUND in catalog!")
+		print("[APPLY JOB DEBUG] Searched for ID: " .. tostring(jobId))
+		print("[APPLY JOB DEBUG] Jobs table size: " .. tostring(#Jobs))
+		-- List first 10 job IDs for reference
+		local jobIdList = {}
+		for i, j in ipairs(Jobs) do
+			if i <= 10 then
+				table.insert(jobIdList, j.id)
+			end
+		end
+		print("[APPLY JOB DEBUG] First 10 job IDs: " .. table.concat(jobIdList, ", "))
+	end
+
 	if not jobData then
 		log("Job not found in catalog, creating basic job data")
+		print("[APPLY JOB DEBUG] Creating FALLBACK job data with category='default'")
 		jobData = {
 			id = jobId,
 			name = jobId:gsub("_", " "):gsub("^%l", string.upper),
