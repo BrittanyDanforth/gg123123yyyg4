@@ -715,6 +715,9 @@ function StoryPathsScreen:createUI()
 
 	-- Initial populate
 	self:populatePaths()
+	
+	-- Bind auto-theme for dynamically created elements
+	self:bindThemeAutoApply()
 end
 
 function StoryPathsScreen:updateInfoBar(animate)
@@ -892,6 +895,9 @@ function StoryPathsScreen:populatePaths()
 			end
 		end
 	end
+	
+	-- Apply dark mode theme to newly created elements
+	self:applyTheme()
 end
 
 function StoryPathsScreen:createActivePathView(path)
@@ -3167,6 +3173,7 @@ function StoryPathsScreen:show()
 	log("Current state - Age:", self:getAge(), "Money:", self:getMoney(), "Active Path:", self:getActivePath() or "None")
 	self:updateInfoBar()
 	self:populatePaths()
+	self:applyTheme() -- Apply theme after rebuilding UI
 	UI.slideInScreen(self.overlay, "right")
 	self.isVisible = true
 	log("✅ StoryPathsScreen is now visible")
@@ -3228,8 +3235,29 @@ local function isMediumGrayText(color)
 	return r >= 75 and r <= 160 and g >= 80 and g <= 170 and b >= 90 and b <= 180
 end
 
+-- Helper: Apply current theme state
+function StoryPathsScreen:applyTheme()
+	if self.isDarkMode then
+		self:setDarkMode(true)
+	end
+end
+
+-- Helper: Auto-apply theme to newly created elements
+function StoryPathsScreen:bindThemeAutoApply()
+	if self._themeConn then self._themeConn:Disconnect() end
+	self._themeConn = self.overlay.DescendantAdded:Connect(function(child)
+		if self.isDarkMode then
+			-- Delay slightly to let the element finish initializing
+			task.defer(function()
+				self:setDarkMode(true)
+			end)
+		end
+	end)
+end
+
 function StoryPathsScreen:setDarkMode(enabled)
 	if not self.overlay then return end
+	self.isDarkMode = enabled -- Store the state!
 	
 	local colors = enabled and DarkColors or LightColors
 	self.overlay.BackgroundColor3 = colors.Bg

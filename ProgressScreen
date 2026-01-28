@@ -261,6 +261,9 @@ function ProgressScreen:createUI()
 	-- CRITICAL FIX: Removed buildPastLivesTab() as user requested removal of Lives tab!
 	self:buildLeaderboardsTab()
 	self:buildGiveUpTab()
+	
+	-- Bind auto-theme for dynamically created elements
+	self:bindThemeAutoApply()
 end
 
 function ProgressScreen:createHeader()
@@ -1120,6 +1123,9 @@ function ProgressScreen:switchTab(tabId)
 	elseif tabId == "leaderboards" then
 		self:refreshLeaderboards()
 	end
+	
+	-- Apply dark mode theme to newly created/refreshed elements
+	self:applyTheme()
 end
 
 function ProgressScreen:refreshAwards()
@@ -1414,6 +1420,7 @@ function ProgressScreen:show(tabId)
 	
 	UI.slideInScreen(self.overlay, "right")
 	self:switchTab(tabId or self.currentTab or "awards")
+	self:applyTheme() -- Apply theme after UI rebuild
 end
 
 function ProgressScreen:hide()
@@ -1472,8 +1479,28 @@ local function isMediumGrayText(color)
 	return r >= 75 and r <= 160 and g >= 80 and g <= 170 and b >= 90 and b <= 180
 end
 
+-- Helper: Apply current theme state
+function ProgressScreen:applyTheme()
+	if self.isDarkMode then
+		self:setDarkMode(true)
+	end
+end
+
+-- Helper: Auto-apply theme to newly created elements
+function ProgressScreen:bindThemeAutoApply()
+	if self._themeConn then self._themeConn:Disconnect() end
+	self._themeConn = self.overlay.DescendantAdded:Connect(function(child)
+		if self.isDarkMode then
+			task.defer(function()
+				self:setDarkMode(true)
+			end)
+		end
+	end)
+end
+
 function ProgressScreen:setDarkMode(enabled)
 	if not self.overlay then return end
+	self.isDarkMode = enabled -- Store the state!
 	
 	local colors = enabled and DarkColors or LightColors
 	self.overlay.BackgroundColor3 = colors.Bg

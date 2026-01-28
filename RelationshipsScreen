@@ -1388,6 +1388,9 @@ function RelationshipsScreen:createUI()
 
 	-- Initial populate
 	self:populateFamily()
+	
+	-- Bind auto-theme for dynamically created elements
+	self:bindThemeAutoApply()
 end
 
 function RelationshipsScreen:updateInfoBar()
@@ -1431,6 +1434,9 @@ function RelationshipsScreen:switchTab(tabId)
 	elseif tabId == "enemies" then
 		self:populateEnemies()
 	end
+	
+	-- Apply dark mode theme to newly created elements
+	self:applyTheme()
 end
 
 -- FAMILY -----------------------------------------------------------------------
@@ -4384,6 +4390,9 @@ function RelationshipsScreen:show(tabId)
 	else
 		self:switchTab(self.currentTab or "family")
 	end
+	
+	-- Apply theme after rebuilding UI
+	self:applyTheme()
 end
 
 function RelationshipsScreen:hide()
@@ -4459,8 +4468,28 @@ local function isMediumGrayText(color)
 	return r >= 75 and r <= 160 and g >= 80 and g <= 170 and b >= 90 and b <= 180
 end
 
+-- Helper: Apply current theme state
+function RelationshipsScreen:applyTheme()
+	if self.isDarkMode then
+		self:setDarkMode(true)
+	end
+end
+
+-- Helper: Auto-apply theme to newly created elements
+function RelationshipsScreen:bindThemeAutoApply()
+	if self._themeConn then self._themeConn:Disconnect() end
+	self._themeConn = self.overlay.DescendantAdded:Connect(function(child)
+		if self.isDarkMode then
+			task.defer(function()
+				self:setDarkMode(true)
+			end)
+		end
+	end)
+end
+
 function RelationshipsScreen:setDarkMode(enabled)
 	if not self.overlay then return end
+	self.isDarkMode = enabled -- Store the state!
 	
 	local colors = enabled and DarkColors or LightColors
 	self.overlay.BackgroundColor3 = colors.Bg

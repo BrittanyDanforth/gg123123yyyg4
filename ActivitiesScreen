@@ -1147,6 +1147,9 @@ function ActivitiesScreen:createUI()
 
 	-- Initial populate
 	self:populateMindBody()
+	
+	-- Bind auto-theme for dynamically created elements
+	self:bindThemeAutoApply()
 end
 
 function ActivitiesScreen:rebuildTabs()
@@ -1589,6 +1592,9 @@ function ActivitiesScreen:switchTab(tabId)
 	-- REMOVED: storypath tab - activities now integrated into existing tabs
 	end
 	log("Tab content populated")
+	
+	-- Apply dark mode theme to newly created elements
+	self:applyTheme()
 	
 	-- CRITICAL FIX #313: Release debounce after a short delay
 	task.delay(0.1, function()
@@ -9509,6 +9515,7 @@ function ActivitiesScreen:show()
 	end
 
 	self:switchTab(self.currentTab)
+	self:applyTheme() -- Apply theme after rebuilding UI
 	UI.slideInScreen(self.overlay, "right")
 	self.isVisible = true
 	log("✅ ActivitiesScreen is now visible")
@@ -9581,8 +9588,28 @@ local function isMediumGrayText(color)
 	return r >= 75 and r <= 160 and g >= 80 and g <= 170 and b >= 90 and b <= 180
 end
 
+-- Helper: Apply current theme state
+function ActivitiesScreen:applyTheme()
+	if self.isDarkMode then
+		self:setDarkMode(true)
+	end
+end
+
+-- Helper: Auto-apply theme to newly created elements
+function ActivitiesScreen:bindThemeAutoApply()
+	if self._themeConn then self._themeConn:Disconnect() end
+	self._themeConn = self.overlay.DescendantAdded:Connect(function(child)
+		if self.isDarkMode then
+			task.defer(function()
+				self:setDarkMode(true)
+			end)
+		end
+	end)
+end
+
 function ActivitiesScreen:setDarkMode(enabled)
 	if not self.overlay then return end
+	self.isDarkMode = enabled -- Store the state!
 	
 	local colors = enabled and DarkColors or LightColors
 	

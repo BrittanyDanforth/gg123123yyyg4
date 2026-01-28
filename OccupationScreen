@@ -5426,6 +5426,9 @@ function OccupationScreen:createUI()
 
 	-- Initial populate
 	self:populateJobs()
+	
+	-- Bind auto-theme for dynamically created elements
+	self:bindThemeAutoApply()
 end
 
 function OccupationScreen:updateInfoBar()
@@ -5507,6 +5510,9 @@ function OccupationScreen:switchTab(tabId)
 		self.contentScroll.Position = UDim2.new(0, 0, 0, scrollY_noCategory)
 		self:populateEducation()
 	end
+	
+	-- Apply dark mode theme to newly created elements
+	self:applyTheme()
 end
 
 function OccupationScreen:selectCategory(categoryId)
@@ -12197,6 +12203,9 @@ function OccupationScreen:show()
 	-- CRITICAL FIX: Force tab repopulation every time screen opens
 	-- This ensures stale UI is never shown
 	self:switchTab(self.currentTab)
+	
+	-- Apply theme after rebuilding UI
+	self:applyTheme()
 
 	UI.slideInScreen(self.overlay, "right")
 	self.isVisible = true
@@ -12273,8 +12282,28 @@ local function isMediumGrayText(color)
 	return r >= 75 and r <= 160 and g >= 80 and g <= 170 and b >= 90 and b <= 180
 end
 
+-- Helper: Apply current theme state
+function OccupationScreen:applyTheme()
+	if self.isDarkMode then
+		self:setDarkMode(true)
+	end
+end
+
+-- Helper: Auto-apply theme to newly created elements
+function OccupationScreen:bindThemeAutoApply()
+	if self._themeConn then self._themeConn:Disconnect() end
+	self._themeConn = self.overlay.DescendantAdded:Connect(function(child)
+		if self.isDarkMode then
+			task.defer(function()
+				self:setDarkMode(true)
+			end)
+		end
+	end)
+end
+
 function OccupationScreen:setDarkMode(enabled)
 	if not self.overlay then return end
+	self.isDarkMode = enabled -- Store the state!
 	
 	local colors = enabled and DarkColors or LightColors
 	

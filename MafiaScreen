@@ -636,6 +636,9 @@ function MafiaScreen:createUI()
 	
 	-- Result popup
 	self:createResultPopup()
+	
+	-- Bind auto-theme for dynamically created elements
+	self:bindThemeAutoApply()
 end
 
 function MafiaScreen:createHeader()
@@ -934,6 +937,9 @@ function MafiaScreen:refreshContent()
 	else
 		self:buildFamilySelection()
 	end
+	
+	-- Apply dark mode theme to newly created elements
+	self:applyTheme()
 end
 
 function MafiaScreen:buildFamilySelection()
@@ -2431,6 +2437,9 @@ function MafiaScreen:show()
 	self.overlay.BackgroundTransparency = 1
 	tween(self.overlay, TweenInfo.new(0.25), { BackgroundTransparency = 0 })
 	
+	-- Apply theme after refreshing content
+	self:applyTheme()
+	
 	if self.showBlur then
 		self.showBlur()
 	end
@@ -2505,8 +2514,28 @@ local function isMediumGrayText(color)
 	return r >= 75 and r <= 160 and g >= 80 and g <= 170 and b >= 90 and b <= 180
 end
 
+-- Helper: Apply current theme state
+function MafiaScreen:applyTheme()
+	if self.isDarkMode then
+		self:setDarkMode(true)
+	end
+end
+
+-- Helper: Auto-apply theme to newly created elements
+function MafiaScreen:bindThemeAutoApply()
+	if self._themeConn then self._themeConn:Disconnect() end
+	self._themeConn = self.overlay.DescendantAdded:Connect(function(child)
+		if self.isDarkMode then
+			task.defer(function()
+				self:setDarkMode(true)
+			end)
+		end
+	end)
+end
+
 function MafiaScreen:setDarkMode(enabled)
 	if not self.overlay then return end
+	self.isDarkMode = enabled -- Store the state!
 	
 	local colors = enabled and DarkColors or LightColors
 	self.overlay.BackgroundColor3 = colors.Bg

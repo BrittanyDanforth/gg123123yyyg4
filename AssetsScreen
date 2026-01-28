@@ -809,6 +809,9 @@ function AssetsScreen:createUI()
 
 	-- Initial populate
 	self:populateProperty()
+	
+	-- Bind auto-theme for dynamically created elements
+	self:bindThemeAutoApply()
 end
 
 function AssetsScreen:createResultModal()
@@ -1046,6 +1049,9 @@ function AssetsScreen:switchTab(tabId)
 	if tabId == "property" then self:populateProperty()
 	elseif tabId == "vehicles" then self:populateVehicles()
 	else self:populateShop() end
+	
+	-- Apply dark mode theme to newly created elements
+	self:applyTheme()
 end
 
 function AssetsScreen:populateProperty()
@@ -2619,6 +2625,7 @@ function AssetsScreen:show()
 	log("Current state - Age:", self:getAge(), "Money:", self:getMoney())
 	self:updateBalanceBar()
 	self:switchTab(self.currentTab)
+	self:applyTheme() -- Apply theme after rebuilding UI
 	UI.slideInScreen(self.overlay, "right")
 	self.isVisible = true
 	log("✅ AssetsScreen is now visible")
@@ -2680,8 +2687,28 @@ local function isMediumGrayText(color)
 	return r >= 75 and r <= 160 and g >= 80 and g <= 170 and b >= 90 and b <= 180
 end
 
+-- Helper: Apply current theme state
+function AssetsScreen:applyTheme()
+	if self.isDarkMode then
+		self:setDarkMode(true)
+	end
+end
+
+-- Helper: Auto-apply theme to newly created elements
+function AssetsScreen:bindThemeAutoApply()
+	if self._themeConn then self._themeConn:Disconnect() end
+	self._themeConn = self.overlay.DescendantAdded:Connect(function(child)
+		if self.isDarkMode then
+			task.defer(function()
+				self:setDarkMode(true)
+			end)
+		end
+	end)
+end
+
 function AssetsScreen:setDarkMode(enabled)
 	if not self.overlay then return end
+	self.isDarkMode = enabled -- Store the state!
 	
 	local colors = enabled and DarkColors or LightColors
 	self.overlay.BackgroundColor3 = colors.Bg
