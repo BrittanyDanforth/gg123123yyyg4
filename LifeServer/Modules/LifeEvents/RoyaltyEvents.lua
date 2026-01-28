@@ -5359,6 +5359,7 @@ RoyaltyEvents.RoyalEducationEvents = {
 						state:AddFeed(string.format("🏫 You begin at %s, one of the most exclusive schools in the world!", school))
 					end
 				end,
+			},
 		},
 	},
 	

@@ -7355,21 +7355,14 @@ local genderData = {
 }
 
 for _, g in ipairs(genderData) do
+	-- CRITICAL FIX: Reduce local variables to avoid register limit
+	-- Inline constants directly instead of using locals
 	local btn = Instance.new("TextButton")
 	
-	local btnWidth = 0.85
-	local btnHeight = 46
-	local btnTextSize = 18
-	
-	-- Store original size for stable reset
-	local originalSize = UDim2.new(btnWidth, 0, 0, btnHeight)
-	-- Minimal hover increase
-	local hoverSize = UDim2.new(btnWidth + 0.02, 0, 0, btnHeight + 2)
-	
-	btn.Size = originalSize
+	btn.Size = UDim2.new(0.85, 0, 0, 46)
 	btn.BackgroundColor3 = g.color
 	btn.Font = F.Title or Enum.Font.GothamBold
-	btn.TextSize = btnTextSize
+	btn.TextSize = 18
 	btn.TextScaled = true
 	btn.TextColor3 = C.White
 	btn.Text = g.icon .. " " .. g.gender
@@ -7380,19 +7373,19 @@ for _, g in ipairs(genderData) do
 	stroke(btn, 2, 0.5, C.White)
 	
 	-- Store original size as attributes for stable reset
-	btn:SetAttribute("OriginalWidth", btnWidth)
-	btn:SetAttribute("OriginalHeight", btnHeight)
+	btn:SetAttribute("OriginalWidth", 0.85)
+	btn:SetAttribute("OriginalHeight", 46)
 	
 	-- Text size constraint for mobile
 	local textConstraint = safeTextConstraint(btn, 12, 20)
 
-	-- Stable hover system
+	-- Stable hover system (using inline UDim2 to save local registers)
 	btn.MouseEnter:Connect(function()
-		btn.Size = hoverSize
+		btn.Size = UDim2.new(0.87, 0, 0, 48) -- Hover size
 	end)
 	
 	btn.MouseLeave:Connect(function()
-		btn.Size = originalSize
+		btn.Size = UDim2.new(0.85, 0, 0, 46) -- Original size
 	end)
 
 	btn.MouseButton1Click:Connect(function()
@@ -7402,7 +7395,7 @@ for _, g in ipairs(genderData) do
 
 		-- CRITICAL FIX: Reset button size to original before fade transition
 		-- This prevents buttons from staying stuck at hover size
-		btn.Size = originalSize
+		btn.Size = UDim2.new(0.85, 0, 0, 46)
 		
 		-- Smooth fade transition from gender to country selection
 		for _, genderBtn in ipairs(IntroUI.genderBtns:GetChildren()) do
