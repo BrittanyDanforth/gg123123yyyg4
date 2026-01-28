@@ -2631,6 +2631,9 @@ function StoryPathsScreen:startPath(pathId)
 			-- Update the player state with new active path
 			if self.playerState then
 				self.playerState.ActivePath = pathId
+				-- CRITICAL FIX: Also set Paths.active for getActivePath() fallback
+				self.playerState.Paths = self.playerState.Paths or {}
+				self.playerState.Paths.active = pathId
 			end
 			
 			-- Animate the info bar chip to show the change
