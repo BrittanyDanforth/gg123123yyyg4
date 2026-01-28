@@ -2386,6 +2386,18 @@ local DarkModeUI = {}
 				tween(iconLabel, TweenInfo.new(0.2), { TextTransparency = 0 })
 			end)
 		end
+		
+		-- Update all screen instances (OccupationScreen, AssetsScreen, etc.)
+		-- ScreenInstances is defined later but we can safely call this deferred
+		task.defer(function()
+			if ScreenInstances then
+				for _, screen in pairs(ScreenInstances) do
+					if type(screen) == "table" and screen.setDarkMode then
+						pcall(screen.setDarkMode, screen, enabled)
+					end
+				end
+			end
+		end)
 	end
 	
 	DarkModeUI.apply = applyDarkMode
