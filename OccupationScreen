@@ -378,7 +378,7 @@ local Jobs = {
 	{ id = "movie_usher", name = "Movie Usher", company = "CineMax", emoji = "🎬", salary = 20000, minAge = 14, requirement = nil, category = "entry", difficulty = 1 },
 	{ id = "lifeguard", name = "Lifeguard", company = "City Pool", emoji = "🏊", salary = 28000, minAge = 16, requirement = nil, category = "entry", difficulty = 2, minStats = { Health = 50 } },
 	{ id = "camp_counselor", name = "Camp Counselor", company = "Summer Camp", emoji = "🏕️", salary = 22000, minAge = 16, requirement = nil, category = "entry", difficulty = 1 },
-	{ id = "newspaper_delivery", name = "Newspaper Delivery", company = "Daily News", emoji = "📰", salary = 15000, minAge = 12, requirement = nil, category = "entry", difficulty = 1 },
+	-- REMOVED: newspaper_delivery (outdated, boring job nobody wants)
 	{ id = "entry_career", name = "Associate", company = "Local Company", emoji = "💼", salary = 35000, minAge = 18, requirement = nil, category = "entry", difficulty = 1 },
 	{ id = "shift_supervisor", name = "Shift Supervisor", company = "RetailMart", emoji = "👔", salary = 38000, minAge = 20, requirement = "high_school", category = "entry", difficulty = 3 },
 	{ id = "store_manager", name = "Store Manager", company = "RetailMart", emoji = "🏪", salary = 55000, minAge = 24, requirement = "high_school", category = "entry", difficulty = 4 },
@@ -395,7 +395,7 @@ local Jobs = {
 	{ id = "barista", name = "Barista", company = "Bean Scene", emoji = "☕", salary = 28000, minAge = 16, requirement = nil, category = "service", difficulty = 2 },
 	{ id = "hotel_front_desk", name = "Hotel Receptionist", company = "Grand Hotel", emoji = "🏨", salary = 32000, minAge = 18, requirement = "high_school", category = "service", difficulty = 2 },
 	{ id = "flight_attendant", name = "Flight Attendant", company = "SkyWays Airlines", emoji = "✈️", salary = 55000, minAge = 21, requirement = "high_school", category = "service", difficulty = 4, minStats = { Looks = 50 } },
-	{ id = "tour_guide", name = "Tour Guide", company = "City Tours", emoji = "🗺️", salary = 35000, minAge = 18, requirement = "high_school", category = "service", difficulty = 2 },
+	-- REMOVED: tour_guide (boring job nobody wants)
 	-- REMOVED: Casino Dealer job (gambling against Roblox TOS)
 	{ id = "cruise_staff", name = "Cruise Ship Staff", company = "Ocean Voyages", emoji = "🚢", salary = 42000, minAge = 18, requirement = "high_school", category = "service", difficulty = 3 },
 	{ id = "personal_trainer", name = "Personal Trainer", company = "FitLife Gym", emoji = "💪", salary = 48000, minAge = 18, requirement = "high_school", category = "service", difficulty = 3, minStats = { Health = 55 } },
@@ -559,7 +559,7 @@ local Jobs = {
 	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua
 	{ id = "cmo", name = "Chief Marketing Officer", company = "Fortune 500", emoji = "📢", salary = 320000, minAge = 40, requirement = "master", category = "creative", difficulty = 5, minStats = { Smarts = 70 } },
 	-- CRITICAL FIX #342: Creative careers require experience/talent development
-	{ id = "actor_extra", name = "Background Actor", company = "Hollywood Studios", emoji = "🎭", salary = 25000, minAge = 18, requirement = nil, category = "creative", difficulty = 2, minStats = { Looks = 35 } },
+	{ id = "actor_extra", name = "Movie Extra", company = "Hollywood Studios", emoji = "🎭", salary = 25000, minAge = 18, requirement = nil, category = "creative", difficulty = 2, minStats = { Looks = 35 }, description = "ENTRY: Appear in crowd scenes in movies/TV" },
 	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua
 	{ id = "actor", name = "Actor", company = "Talent Agency", emoji = "🎭", salary = 85000, minAge = 21, requirement = nil, category = "creative", difficulty = 5, minStats = { Looks = 55 }, requiresExp = "Acting experience (drama club/background work) required" },
 	-- CRITICAL FIX: Synced difficulty with LifeBackend.lua for proper flag-based progression
@@ -696,7 +696,7 @@ local Jobs = {
 	-- CRITICAL FIX: Synced crime_boss difficulty with LifeBackend.lua (reduced from 9 to 5 for OR flag logic)
 	{ id = "crime_boss", name = "Crime Boss", company = "The Syndicate", emoji = "🎩", salary = 500000, minAge = 30, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 65 } },
 	{ id = "smuggler", name = "Smuggler", company = "Import/Export", emoji = "📦", salary = 95000, minAge = 21, requirement = nil, category = "criminal", illegal = true, difficulty = 5 },
-	{ id = "fence", name = "Fence", company = "Underground Market", emoji = "💎", salary = 85000, minAge = 20, requirement = nil, category = "criminal", illegal = true, difficulty = 4 },
+	{ id = "fence", name = "Stolen Goods Dealer", company = "Underground Market", emoji = "💎", salary = 85000, minAge = 20, requirement = nil, category = "criminal", illegal = true, difficulty = 4, description = "Buy and sell stolen merchandise" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- HACKER / CYBER CAREERS - CRITICAL FIX: IDs must match server JobCatalog!
@@ -736,10 +736,9 @@ local Jobs = {
 	-- ESPORTS / COMPETITIVE GAMING CAREERS
 	-- NOTE: This is for COMPETITIVE gaming (tournaments, prize money)
 	-- For STREAMING careers, see Celebrity section (hobbyist_streamer path)
-	-- CRITICAL FIX: Removed "casual_gamer" (was duplicate of hobbyist_streamer)
+	-- REMOVED: amateur_gamer (useless, merged into content_creator as entry)
 	-- ════════════════════════════════════════════════════════════════
-	{ id = "amateur_gamer", name = "Amateur Gamer", company = "Local Tournaments", emoji = "🎮", salary = 0, minAge = 13, requirement = nil, category = "esports", difficulty = 1, minStats = { Smarts = 40 }, description = "Entry: Play in local tournaments" },
-	{ id = "content_creator", name = "Gaming Content Creator", company = "YouTube Gaming", emoji = "📹", salary = 45000, minAge = 16, requirement = nil, category = "esports", difficulty = 3, minStats = { Smarts = 50 }, description = "Create gaming videos and guides" },
+	{ id = "content_creator", name = "Gaming Content Creator", company = "YouTube Gaming", emoji = "📹", salary = 15000, minAge = 14, requirement = nil, category = "esports", difficulty = 2, minStats = { Smarts = 40 }, description = "ENTRY: Create gaming videos and stream" },
 	-- CRITICAL FIX: Synced pro_gamer salary ($65K) and esports_champion ($350K, difficulty=5) with LifeBackend.lua
 	{ id = "pro_gamer", name = "Pro Gamer", company = "Esports Organization", emoji = "🕹️", salary = 65000, minAge = 17, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 60, Health = 50 }, description = "PROMOTION: Compete professionally" },
 	{ id = "esports_champion", name = "Esports Champion", company = "World Champions", emoji = "🏆", salary = 350000, minAge = 18, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 70, Health = 55 }, description = "PROMOTION: Tournament winner" },
@@ -3788,8 +3787,8 @@ local PromotionOnlyJobs = {
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- ESPORTS / COMPETITIVE GAMING PROMOTIONS
+	-- NOTE: content_creator is now ENTRY POINT (can apply directly)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	"content_creator",       -- CRITICAL FIX: Promoted from amateur_gamer
 	"pro_gamer",             -- Promoted from content_creator
 	"esports_champion",      -- Promoted from pro_gamer
 	"gaming_legend",         -- Promoted from esports_champion - THE TOP
@@ -3827,10 +3826,10 @@ local CareerPaths = {
 	bagger = "cashier",                   -- CRITICAL FIX: Bagger -> Cashier (then to supervisor)
 	movie_usher = "shift_supervisor",     -- CRITICAL FIX: Movie Usher can become shift supervisor
 	shift_supervisor = "store_manager",   -- CRITICAL FIX: Shift Supervisor -> Store Manager (THE TOP)
-	-- Entry level dead-end jobs with career pivots
+	-- Entry level jobs with career pivots
 	lifeguard = "emt",                    -- CRITICAL FIX: Lifeguard -> EMT (medical pivot)
 	camp_counselor = "teaching_assistant", -- CRITICAL FIX: Camp Counselor -> Teaching (education pivot)
-	newspaper_delivery = "retail",        -- CRITICAL FIX: Newspaper delivery -> Retail
+	-- REMOVED: newspaper_delivery path (job removed)
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- SERVICE INDUSTRY PATH
@@ -3841,7 +3840,7 @@ local CareerPaths = {
 	hotel_front_desk = "shift_lead",      -- Hotel staff can become shift lead
 	shift_lead = "restaurant_manager",    -- CRITICAL FIX: Shift Lead -> Restaurant Manager (THE TOP)
 	-- Flight attendant path (no promotion but good job)
-	tour_guide = "flight_attendant",      -- Tour guide can become flight attendant
+	-- REMOVED: tour_guide path (job removed)
 	cruise_staff = "flight_attendant",    -- Cruise staff can become flight attendant
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -4079,9 +4078,9 @@ local CareerPaths = {
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- ESPORTS / COMPETITIVE GAMING PATH
+	-- REMOVED: amateur_gamer (content_creator is now the entry point)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	amateur_gamer = "content_creator",    -- CRITICAL FIX: Renamed from casual_gamer
-	content_creator = "pro_gamer",
+	content_creator = "pro_gamer",        -- ENTRY: Gaming Content Creator -> Pro Gamer
 	pro_gamer = "esports_champion",
 	esports_champion = "gaming_legend",   -- THE TOP for esports
 }
