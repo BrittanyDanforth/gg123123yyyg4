@@ -1131,12 +1131,13 @@ function StoryPathsScreen:createActivePathView(path)
 	})
 
 	-- Pass threshold info to stage cards for proper display
+	-- CRITICAL FIX: Also pass path.id so stage cards can differentiate between paths with same stage IDs
 	for i, stage in ipairs(path.stages) do
 		local thresholdInfo = thresholds[i]
 		local isUnlocked = i <= stageIdx
 		local isCurrent = i == stageIdx
 		local thresholdValue = thresholdInfo and thresholdInfo.threshold or 0
-		self:createStageCard(stagesSection, stage, i, isUnlocked, isCurrent, path.color, path.colorPale, thresholdValue, actualProgress)
+		self:createStageCard(stagesSection, stage, i, isUnlocked, isCurrent, path.color, path.colorPale, thresholdValue, actualProgress, path.id)
 	end
 end
 
@@ -1479,6 +1480,8 @@ end
 -- CRITICAL FIX: StageJobUnlocks now uses CORRECT job names that match JobCatalog!
 -- User reported: "Hustler with skull says Street Hustler but showed Street Dealer"
 -- Each entry has: jobId (actual ID in JobCatalog), jobName (MUST match the job's actual name!)
+-- NOTE: For stages with same ID across different paths (e.g., "underboss" in both criminal and mafia),
+-- use path-prefixed keys like "criminal_underboss" and "mafia_underboss"
 local StageJobUnlocks = {
 	-- Political
 	local_office = { jobId = "city_council", jobName = "City Council" },
@@ -1490,13 +1493,13 @@ local StageJobUnlocks = {
 	hustler = { jobId = "illegal_dealer_street", jobName = "Street Hustler" }, -- FIX: Was "Street Dealer", job is actually "Street Hustler"
 	operator = { jobId = "illegal_dealer", jobName = "Illegal Dealer" }, -- FIX: Was "Dealer", job is actually "Illegal Dealer"
 	lieutenant = { jobId = "enforcer", jobName = "Enforcer" },
-	criminal_underboss = { jobId = "underboss", jobName = "Underboss" }, -- NEW: Criminal path gets Underboss job
+	criminal_underboss = { jobId = "underboss", jobName = "Underboss" }, -- Path-prefixed: criminal path's underboss stage
 	boss = { jobId = "crime_boss", jobName = "Crime Boss" },
 	-- Mafia - CRITICAL FIX: Each mafia stage now has PROPER distinct job!
 	associate = { jobId = "mafia_associate", jobName = "Mafia Associate" }, -- FIX: Was nil, now has proper entry job
 	soldier = { jobId = "mafia_soldier", jobName = "Made Man" }, -- FIX: Distinct from generic crew_member
 	capo = { jobId = "mafia_capo", jobName = "Capo" }, -- FIX: Was crew_leader, now distinct job
-	mafia_underboss = { jobId = "mafia_underboss", jobName = "Mafia Underboss" }, -- FIX: Was crew_leader, now distinct!
+	mafia_underboss = { jobId = "mafia_underboss", jobName = "Mafia Underboss" }, -- Path-prefixed: mafia path's underboss stage
 	don = { jobId = "mafia_don", jobName = "The Don" }, -- FIX: Was crime_boss, now distinct "The Don"
 	-- Celebrity
 	aspiring = { jobId = "new_influencer", jobName = "New Content Creator" }, -- FIX: Match actual job name
@@ -1518,7 +1521,7 @@ local StageJobUnlocks = {
 	monarch = { jobId = nil, jobName = "Monarch (title)" },
 }
 
-function StoryPathsScreen:createStageCard(parent, stage, order, unlocked, current, accentColor, paleColor, thresholdValue, actualProgress)
+function StoryPathsScreen:createStageCard(parent, stage, order, unlocked, current, accentColor, paleColor, thresholdValue, actualProgress, pathId)
 	-- Default threshold values if not provided
 	thresholdValue = thresholdValue or 0
 	actualProgress = actualProgress or 0
@@ -1604,7 +1607,10 @@ function StoryPathsScreen:createStageCard(parent, stage, order, unlocked, curren
 	thresholdLabel.Parent = card
 	
 	-- Get job unlock info for this stage
-	local jobUnlock = StageJobUnlocks[stage.id]
+	-- CRITICAL FIX: Use path-prefixed key for stages that exist in multiple paths (e.g., underboss)
+	-- Try path-specific key first, then fall back to generic stage ID
+	local pathSpecificKey = pathId and (pathId .. "_" .. stage.id) or nil
+	local jobUnlock = (pathSpecificKey and StageJobUnlocks[pathSpecificKey]) or StageJobUnlocks[stage.id]
 	
 	if unlocked then
 		if jobUnlock and jobUnlock.jobName then
