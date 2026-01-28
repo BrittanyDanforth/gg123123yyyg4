@@ -6010,6 +6010,30 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		outcome.flagChanges[flag] = value
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Sync story path progress when reputation/progress flags are set!
+	-- When events set crime_reputation, mafia_progress, etc. also update the _progress vars
+	-- This ensures StoryPathsScreen stage thresholds work correctly with events
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if flagChanges.crime_reputation then
+		-- Sync criminal path progress: use the higher of crime_reputation or criminal_progress
+		local crimeRep = state.Flags.crime_reputation or 0
+		local crimeProgress = state.Flags.criminal_progress or 0
+		state.Flags.criminal_progress = math.max(crimeRep, crimeProgress)
+	end
+	if flagChanges.political_influence then
+		-- Sync political path progress
+		local influence = state.Flags.political_influence or 0
+		local progress = state.Flags.political_progress or 0
+		state.Flags.political_progress = math.max(influence, progress)
+	end
+	if flagChanges.mob_respect then
+		-- Sync mafia path progress (also handled in mafiaEffect, but just in case)
+		local respect = state.Flags.mob_respect or 0
+		local progress = state.Flags.mafia_progress or 0
+		state.Flags.mafia_progress = math.max(respect, progress)
+	end
+	
 	-- CRITICAL FIX: Handle clearFlags (for events like prison escape that need to remove flags)
 	local clearFlagChanges = choice.clearFlags or {}
 	for flag, _ in pairs(clearFlagChanges) do
@@ -6088,6 +6112,10 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		end
 		if mEffect.respect then
 			state.MobState.respect = (state.MobState.respect or 0) + mEffect.respect
+			-- CRITICAL FIX: Sync mafia_progress with StoryPathsScreen!
+			-- When respect is gained from events, also update mafia_progress so stage thresholds work
+			state.Flags = state.Flags or {}
+			state.Flags.mafia_progress = (state.Flags.mafia_progress or 0) + mEffect.respect
 		end
 		if mEffect.money then
 			-- CRITICAL FIX #531: Protect mafia money effect from going negative

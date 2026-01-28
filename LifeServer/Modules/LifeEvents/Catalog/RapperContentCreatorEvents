@@ -56,6 +56,35 @@ end
 -- ════════════════════════════════════════════════════════════════════════════════════
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Check if player is on the Celebrity STORY PATH from StoryPathsScreen
+-- This allows celebrity events to fire for players who started the path
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function isOnCelebrityPath(state)
+	if not state.Flags then return false end
+	-- Check flags set when player starts celebrity path in StoryPathsScreen
+	return state.Flags.pursuing_fame == true
+		or state.Flags.celebrity_aspirant == true
+		or state.Flags.fame_career == true
+		or (state.ActivePath == "celebrity")
+		or (state.Paths and state.Paths.active == "celebrity")
+end
+
+-- CRITICAL FIX: Grant celebrity path progress when completing fame events
+-- This syncs with StoryPathsScreen progress tracking
+local function grantCelebrityProgress(state, amount)
+	if not state or not amount then return end
+	state.Flags = state.Flags or {}
+	-- Update celebrity_progress for StoryPathsScreen
+	state.Flags.celebrity_progress = (state.Flags.celebrity_progress or 0) + amount
+	-- Also update Fame (authoritative)
+	state.Fame = (state.Fame or 0) + amount
+	-- Update FameState if exists
+	if state.FameState then
+		state.FameState.fame = (state.FameState.fame or 0) + amount
+	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #MOBILE-7: STRICT rapper check - MUST NOT trigger for streamers!
 -- BUG: Rapper events were firing for streamers because checks were too loose
 -- FIX: Now explicitly BLOCKS streamers/creators before checking for rapper status

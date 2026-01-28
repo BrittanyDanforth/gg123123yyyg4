@@ -100,6 +100,28 @@ local function canBeApproached(state)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Check if player is on the Mafia STORY PATH from StoryPathsScreen
+-- This is different from just being in_mob - they must have started the path!
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function isOnMafiaPath(state)
+	if not state.Flags then return false end
+	-- Check if player started the mafia story path
+	return state.Flags.mafia_path_active == true or state.Flags.mafia_path == true
+end
+
+-- CRITICAL FIX: Update mafia_progress when completing mafia events
+-- This syncs with StoryPathsScreen progress tracking
+local function grantMafiaProgress(state, amount)
+	if not state or not amount then return end
+	state.Flags = state.Flags or {}
+	-- Update mafia_progress for StoryPathsScreen
+	state.Flags.mafia_progress = (state.Flags.mafia_progress or 0) + amount
+	-- Also update MobState.respect (authoritative for rank)
+	state.MobState = state.MobState or {}
+	state.MobState.respect = (state.MobState.respect or 0) + amount
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX: PERSONALIZATION HELPERS
 -- User complaint: "events need more personalization based on rank/family"
 -- These helpers generate personalized text based on player's mafia status
