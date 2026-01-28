@@ -1476,6 +1476,9 @@ end
 -- ═══════════════════════════════════════════════════════════════════════════════
 
 -- Stage to job ID mapping for showing unlocked jobs
+-- CRITICAL FIX: StageJobUnlocks now uses CORRECT job names that match JobCatalog!
+-- User reported: "Hustler with skull says Street Hustler but showed Street Dealer"
+-- Each entry has: jobId (actual ID in JobCatalog), jobName (MUST match the job's actual name!)
 local StageJobUnlocks = {
 	-- Political
 	local_office = { jobId = "city_council", jobName = "City Council" },
@@ -1483,31 +1486,31 @@ local StageJobUnlocks = {
 	governor = { jobId = "governor", jobName = "Governor" },
 	senator = { jobId = "senator", jobName = "Senator" },
 	president = { jobId = "president", jobName = "President" },
-	-- Criminal
-	hustler = { jobId = "illegal_dealer_street", jobName = "Street Dealer" },
-	operator = { jobId = "illegal_dealer", jobName = "Dealer" },
+	-- Criminal - CRITICAL FIX: Names now match actual job names in JobCatalog!
+	hustler = { jobId = "illegal_dealer_street", jobName = "Street Hustler" }, -- FIX: Was "Street Dealer", job is actually "Street Hustler"
+	operator = { jobId = "illegal_dealer", jobName = "Illegal Dealer" }, -- FIX: Was "Dealer", job is actually "Illegal Dealer"
 	lieutenant = { jobId = "enforcer", jobName = "Enforcer" },
-	underboss = { jobId = "crew_leader", jobName = "Crew Leader" },
+	criminal_underboss = { jobId = "underboss", jobName = "Underboss" }, -- NEW: Criminal path gets Underboss job
 	boss = { jobId = "crime_boss", jobName = "Crime Boss" },
-	-- Mafia (shares underboss/boss entries with criminal path since they unlock same jobs)
-	associate = { jobId = nil, jobName = "No job (entry level)" },
-	soldier = { jobId = "crew_member", jobName = "Crew Member" },
-	capo = { jobId = "crew_leader", jobName = "Capo" },
-	-- Note: mafia 'underboss' uses same entry as criminal 'underboss' (line 1490)
-	don = { jobId = "crime_boss", jobName = "Crime Boss" },
+	-- Mafia - CRITICAL FIX: Each mafia stage now has PROPER distinct job!
+	associate = { jobId = "mafia_associate", jobName = "Mafia Associate" }, -- FIX: Was nil, now has proper entry job
+	soldier = { jobId = "mafia_soldier", jobName = "Made Man" }, -- FIX: Distinct from generic crew_member
+	capo = { jobId = "mafia_capo", jobName = "Capo" }, -- FIX: Was crew_leader, now distinct job
+	mafia_underboss = { jobId = "mafia_underboss", jobName = "Mafia Underboss" }, -- FIX: Was crew_leader, now distinct!
+	don = { jobId = "mafia_don", jobName = "The Don" }, -- FIX: Was crime_boss, now distinct "The Don"
 	-- Celebrity
-	aspiring = { jobId = "new_influencer", jobName = "New Influencer" },
+	aspiring = { jobId = "new_influencer", jobName = "New Content Creator" }, -- FIX: Match actual job name
 	influencer = { jobId = "micro_influencer", jobName = "Micro Influencer" },
 	rising_star = { jobId = "growing_influencer", jobName = "Growing Influencer" },
-	celebrity = { jobId = "established_influencer", jobName = "Established Influencer" }, -- CRITICAL FIX: social_media_star doesn't exist
-	icon = { jobId = "mega_influencer", jobName = "Mega Influencer" }, -- CRITICAL FIX: superstar doesn't exist as job
-	-- Royal (pursuing royalty path)
+	celebrity = { jobId = "established_influencer", jobName = "Established Influencer" },
+	icon = { jobId = "mega_influencer", jobName = "Mega Influencer" },
+	-- Royal (pursuing royalty path) - These are TITLES, not jobs
 	commoner = { jobId = nil, jobName = nil },
-	courtier = { jobId = nil, jobName = "Court Access" },
-	noble = { jobId = nil, jobName = "Noble Title" },
-	consort = { jobId = nil, jobName = "Royal Consort" },
-	monarch_consort = { jobId = nil, jobName = "Monarch Consort" },
-	-- Royal (born royal path)
+	courtier = { jobId = nil, jobName = "Court Access (title)" },
+	noble = { jobId = nil, jobName = "Noble (title)" },
+	consort = { jobId = nil, jobName = "Royal Consort (title)" },
+	monarch_consort = { jobId = nil, jobName = "Monarch Consort (title)" },
+	-- Royal (born royal path) - These are TITLES, not jobs
 	heir = { jobId = nil, jobName = "Royal Heir (title)" },
 	young_royal = { jobId = nil, jobName = "Young Royal (title)" },
 	working_royal = { jobId = nil, jobName = "Working Royal (title)" },

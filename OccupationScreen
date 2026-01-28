@@ -697,6 +697,20 @@ local Jobs = {
 	{ id = "crew_leader", name = "Crew Leader", company = "The Crew", emoji = "🔥", salary = 140000, minAge = 22, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 50 } },
 	-- CRITICAL FIX: Synced crime_boss difficulty with LifeBackend.lua (reduced from 9 to 5 for OR flag logic)
 	{ id = "crime_boss", name = "Crime Boss", company = "The Syndicate", emoji = "🎩", salary = 500000, minAge = 30, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 65 } },
+	-- CRITICAL FIX: New Underboss job for criminal path (between Crew Leader and Crime Boss)
+	{ id = "underboss", name = "Underboss", company = "The Syndicate", emoji = "🕶️", salary = 300000, minAge = 28, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 60 } },
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MAFIA-SPECIFIC JOBS - Distinct from generic criminal jobs!
+	-- User feedback: "Mafia underboss shows Crew Leader - that's confusing!"
+	-- These are SEPARATE from the criminal path jobs, used exclusively by Mafia story path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{ id = "mafia_associate", name = "Mafia Associate", company = "The Family", emoji = "🤵", salary = 25000, minAge = 18, requirement = nil, category = "criminal", illegal = true, difficulty = 3 },
+	{ id = "mafia_soldier", name = "Made Man", company = "The Family", emoji = "💪", salary = 75000, minAge = 20, requirement = nil, category = "criminal", illegal = true, difficulty = 4 },
+	{ id = "mafia_capo", name = "Capo", company = "The Family", emoji = "📋", salary = 200000, minAge = 25, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 55 } },
+	{ id = "mafia_underboss", name = "Mafia Underboss", company = "The Family", emoji = "🎩", salary = 400000, minAge = 30, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 60 } },
+	{ id = "mafia_don", name = "The Don", company = "The Family", emoji = "👑", salary = 1000000, minAge = 35, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 70 } },
+
 	{ id = "smuggler", name = "Smuggler", company = "Import/Export", emoji = "📦", salary = 95000, minAge = 21, requirement = nil, category = "criminal", illegal = true, difficulty = 5 },
 	{ id = "fence", name = "Stolen Goods Dealer", company = "Underground Market", emoji = "💎", salary = 85000, minAge = 20, requirement = nil, category = "criminal", illegal = true, difficulty = 4, description = "Buy and sell stolen merchandise" },
 
@@ -3815,6 +3829,16 @@ local PromotionOnlyJobs = {
 	"local_rapper", "buzzing_rapper", "signed_rapper", "hot_rapper", "mainstream_rapper", "superstar_rapper", "rap_legend",
 	-- Influencer path promotions
 	"micro_influencer", "growing_influencer", "established_influencer", "major_influencer", "mega_influencer", "influencer_icon", -- CRITICAL FIX: famous_influencer → major_influencer
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRIMINAL CAREER PROMOTIONS - Can only be accessed via story paths!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"illegal_dealer", "enforcer", "crew_member", "crew_leader", "underboss", "crime_boss",
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MAFIA-SPECIFIC PROMOTIONS - Accessed via Mafia story path only!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"mafia_soldier", "mafia_capo", "mafia_underboss", "mafia_don",
 }
 
 -- Convert to lookup table for O(1) access
@@ -4061,15 +4085,23 @@ local CareerPaths = {
 	colonel = "general",                  -- THE TOP for military
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRIMINAL EMPIRE PATH
+	-- CRIMINAL EMPIRE PATH - CRITICAL FIX: Added underboss between crew_leader and crime_boss!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	illegal_dealer_street = "illegal_dealer",
 	illegal_dealer = "enforcer",
-	enforcer = "crew_leader",             -- CRITICAL FIX: Enforcer -> Crew Leader
+	enforcer = "crew_leader",
 	crew_member = "crew_leader",
-	crew_leader = "crime_boss",
-	smuggler = "crew_leader",             -- Smugglers can become crew leaders
-	fence = "smuggler",                   -- Fence -> Smuggler
+	crew_leader = "underboss", -- CRITICAL FIX: Now goes to underboss first!
+	underboss = "crime_boss", -- CRITICAL FIX: New underboss job in chain!
+	smuggler = "crew_leader",
+	fence = "smuggler",
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MAFIA-SPECIFIC PATH - Distinct from generic criminal jobs!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	mafia_associate = "mafia_soldier",
+	mafia_soldier = "mafia_capo",
+	mafia_capo = "mafia_underboss",
+	mafia_underboss = "mafia_don",
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- HACKER PATH (White hat and Black hat)
@@ -5557,15 +5589,17 @@ local StoryPathStageJobs = {
 		hustler = "illegal_dealer_street",
 		operator = "illegal_dealer",
 		lieutenant = "enforcer",
-		underboss = "crew_leader",
+		underboss = "underboss", -- CRITICAL FIX: Now maps to actual "underboss" job!
 		boss = "crime_boss",
 	},
 	mafia = {
-		associate = nil, -- Just joined, no special job yet
-		soldier = "crew_member",
-		capo = "crew_leader", -- CRITICAL FIX #4: Maps to crew_leader (no separate capo job)
-		underboss = "crew_leader", -- Higher rank, same job - differentiated by title
-		don = "crime_boss",
+		-- CRITICAL FIX: Each mafia stage now maps to DISTINCT mafia-specific jobs!
+		-- User feedback: "underboss shows Crew Leader - that's confusing!"
+		associate = "mafia_associate", -- FIX: Was nil, now has proper entry job
+		soldier = "mafia_soldier", -- FIX: Distinct "Made Man" job
+		capo = "mafia_capo", -- FIX: Distinct "Capo" job
+		underboss = "mafia_underboss", -- FIX: Distinct "Mafia Underboss" job!
+		don = "mafia_don", -- FIX: Distinct "The Don" job
 	},
 	celebrity = {
 		aspiring = "new_influencer",
