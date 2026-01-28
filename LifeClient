@@ -9096,9 +9096,10 @@ end)
 
 ----------------------------------------------------------------
 -- SCREEN MODULE INIT
--- CRITICAL FIX: Wrapped in do-block to reset local register count
+-- CRITICAL FIX: Wrapped in IIFE to create new function scope and reset registers
+-- do-blocks share parent scope registers, but IIFE creates new register set
 ----------------------------------------------------------------
-do
+;(function()
 
 local function safeNew(mod, name, ...)
 	if not mod then
@@ -9442,6 +9443,6 @@ task.spawn(function()
 	end
 end)
 
-end -- CRITICAL FIX: Close do-block for SCREEN MODULE INIT section
+end)() -- CRITICAL FIX: Close IIFE for SCREEN MODULE INIT section
 
 print("[LifeClient] ✅ Loaded in " .. string.format("%.1fs", tick() - startTime))
