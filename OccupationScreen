@@ -789,7 +789,7 @@ local Jobs = {
 	{ id = "growing_influencer", name = "Growing Influencer", company = "Brand Partnerships", emoji = "📈", salary = 50000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 3, requiresExp = "Micro influencer status required" },
 	{ id = "established_influencer", name = "Established Influencer", company = "Verified Creator", emoji = "✅", salary = 150000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Growing following required" },
 	-- CRITICAL FIX: Synced influencer difficulty (all to 5) and mega_influencer salary ($5M) with LifeBackend.lua
-	{ id = "famous_influencer", name = "Famous Influencer", company = "Millions of Followers", emoji = "⭐", salary = 600000, minAge = 19, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Established presence required" },
+	{ id = "major_influencer", name = "Major Influencer", company = "Management Agency", emoji = "⭐", salary = 750000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Established presence required" }, -- CRITICAL FIX: Renamed from famous_influencer to match LifeBackend
 	{ id = "mega_influencer", name = "Mega Influencer", company = "Media Empire", emoji = "💎", salary = 5000000, minAge = 20, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Famous status required" },
 	-- CRITICAL FIX: Synced influencer_icon difficulty=5 for OR flag logic consistency
 	{ id = "influencer_icon", name = "Social Media Icon", company = "Cultural Icon", emoji = "👑", salary = 50000000, minAge = 24, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Mega influencer status required" },
@@ -3814,7 +3814,7 @@ local PromotionOnlyJobs = {
 	-- Rapper path promotions
 	"local_rapper", "buzzing_rapper", "signed_rapper", "hot_rapper", "mainstream_rapper", "superstar_rapper", "rap_legend",
 	-- Influencer path promotions
-	"micro_influencer", "growing_influencer", "established_influencer", "famous_influencer", "mega_influencer", "influencer_icon",
+	"micro_influencer", "growing_influencer", "established_influencer", "major_influencer", "mega_influencer", "influencer_icon", -- CRITICAL FIX: famous_influencer → major_influencer
 }
 
 -- Convert to lookup table for O(1) access
@@ -3988,8 +3988,8 @@ local CareerPaths = {
 	new_influencer = "micro_influencer",
 	micro_influencer = "growing_influencer",
 	growing_influencer = "established_influencer",
-	established_influencer = "famous_influencer",
-	famous_influencer = "mega_influencer",
+	established_influencer = "major_influencer", -- CRITICAL FIX: Renamed to match LifeBackend
+	major_influencer = "mega_influencer", -- CRITICAL FIX: Renamed from famous_influencer
 	mega_influencer = "influencer_icon",  -- THE TOP for influencers
 
 	-- ═══════════════════════════════════════════════════════════════════════════════

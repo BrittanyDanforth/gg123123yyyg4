@@ -29741,7 +29741,7 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.is_celebrity = true
 						state.Flags.famous = true
 						state.Flags.entertainment_industry = true
-						-- CRITICAL FIX #34: Grant flags needed for famous_influencer job
+						-- CRITICAL FIX #34: Grant flags needed for major_influencer job
 						state.Flags.brand_deals = true
 						state.Flags.influencer_marketing = true
 						state.Flags.celebrity_reached = true
@@ -29928,8 +29928,8 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		["celebrity.aspiring"] = "New Influencer",
 		["celebrity.influencer"] = "Micro Influencer",
 		["celebrity.rising_star"] = "Growing Influencer",
-		["celebrity.celebrity"] = "Social Media Star",
-		["celebrity.icon"] = "Superstar",
+		["celebrity.celebrity"] = "Established Influencer", -- CRITICAL FIX: Match actual job name
+		["celebrity.icon"] = "Mega Influencer", -- CRITICAL FIX: Match actual job name
 		-- MINOR FIX #3: Added royal path stages (titles, not jobs)
 		["royal.commoner"] = nil,
 		["royal.courtier"] = "Court Access (title)",
