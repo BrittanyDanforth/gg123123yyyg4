@@ -1254,8 +1254,11 @@ local function atomicJobTransition(state, newJob, source)
 		state.Flags.financial_experience = true
 	elseif category == "entertainment" then
 		state.Flags.entertainment_experience = true
-		state.Flags.fame_career = true
-		state.Flags.pursuing_fame = true
+		-- CRITICAL: Only set fame flags if player has celebrity gamepass OR is underground rapper
+		if state.Flags.celebrity_gamepass or jobId == "underground_rapper" then
+			state.Flags.fame_career = true
+			state.Flags.pursuing_fame = true
+		end
 	elseif category == "government" or category == "political" then
 		state.Flags.political_experience = true
 		-- Set political job flags for gamepass users
@@ -1296,16 +1299,31 @@ local function atomicJobTransition(state, newJob, source)
 		end
 	end
 	
-	-- CRITICAL FIX: Mafia job flags for gamepass-only users
-	if jobId:find("mafia") then
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Mafia job flags - REQUIRES mafia_gamepass!
+	-- Mafia is PREMIUM content - cannot set flags without gamepass
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if jobId:find("mafia") and state.Flags.mafia_gamepass then
 		state.Flags.in_mob = true
 		state.Flags.mafia_member = true
-		state.Flags.mafia_gamepass = true
 	end
 	
-	-- CRITICAL FIX: Content creator/Fame job flags for gamepass-only users
-	if jobId:find("creator") or jobId:find("streamer") or jobId:find("youtuber") 
-	   or jobId:find("influencer") or jobId:find("rapper") then
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Content creator/Fame job flags - REQUIRES celebrity_gamepass!
+	-- Exception: underground_rapper is FREE
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isUndergroundRapper = jobId == "underground_rapper"
+	local hasCelebrityGamepass = state.Flags.celebrity_gamepass == true
+	
+	if isUndergroundRapper then
+		-- Underground rapper is FREE - set basic flags
+		state.Flags.underground_rapper = true
+		state.Flags.pursuing_rap = true
+		state.FameState = state.FameState or {}
+		state.FameState.careerPath = "underground_rapper"
+	elseif (jobId:find("creator") or jobId:find("streamer") or jobId:find("youtuber") 
+	   or jobId:find("influencer") or jobId:find("rapper")) and hasCelebrityGamepass then
+		-- Premium celebrity content - requires gamepass
 		state.Flags.fame_career = true
 		state.Flags.pursuing_fame = true
 		state.FameState = state.FameState or {}
@@ -24052,24 +24070,44 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		end
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #563: Set rapper flags for rapper jobs
+	-- Underground rapper is FREE, all other rappers require celebrity_gamepass
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isUndergroundRapperJob = jobIdLower == "underground_rapper"
+	local hasCelebrityGP = state.Flags.celebrity_gamepass == true
+	
 	if jobIdLower:find("rapper") or jobNameLower:find("rapper") or jobNameLower:find("hip.?hop") then
-		state.Flags.rapper = true
-		state.Flags.pursuing_rap = true
-		state.Flags.hip_hop_experience = true
-		state.Flags.music_experience = true
-		-- CRITICAL FIX #USER-31: Set careerPath so FameState gets serialized!
-		state.FameState.careerPath = "rapper"
-		state.FameState.careerName = job.name
-		state.FameState.isFamous = true
-		-- Initialize stats if they don't exist
-		state.FameState.monthlyListeners = state.FameState.monthlyListeners or 0
-		state.FameState.totalStreams = state.FameState.totalStreams or 0
-		state.FameState.totalTracks = state.FameState.totalTracks or 0
+		-- Basic rap flags (FREE for underground, requires gamepass for others)
+		if isUndergroundRapperJob then
+			-- Underground rapper is FREE
+			state.Flags.underground_rapper = true
+			state.Flags.pursuing_rap = true
+			state.Flags.hip_hop_experience = true
+			state.FameState.careerPath = "underground_rapper"
+			state.FameState.careerName = job.name
+		elseif hasCelebrityGP then
+			-- Premium rapper - requires gamepass
+			state.Flags.rapper = true
+			state.Flags.pursuing_rap = true
+			state.Flags.hip_hop_experience = true
+			state.Flags.music_experience = true
+			state.Flags.pursuing_fame = true
+			state.FameState.careerPath = "rapper"
+			state.FameState.careerName = job.name
+			state.FameState.isFamous = true
+			-- Initialize stats if they don't exist
+			state.FameState.monthlyListeners = state.FameState.monthlyListeners or 0
+			state.FameState.totalStreams = state.FameState.totalStreams or 0
+			state.FameState.totalTracks = state.FameState.totalTracks or 0
+		end
 	end
 
-	-- CRITICAL FIX #564: Set streamer/creator flags for those jobs
-	if jobIdLower:find("streamer") or jobIdLower:find("creator") or jobIdLower:find("youtuber") or jobIdLower:find("influencer") then
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #564: Set streamer/creator flags - REQUIRES celebrity_gamepass!
+	-- These are PREMIUM careers, not free content
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if (jobIdLower:find("streamer") or jobIdLower:find("creator") or jobIdLower:find("youtuber") or jobIdLower:find("influencer")) and hasCelebrityGP then
 		state.Flags.streamer = true
 		state.Flags.content_creator = true
 		state.Flags.pursuing_streaming = true
@@ -24354,14 +24392,13 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Mafia careers - full flag support for gamepass users
-	-- When applying for mafia jobs directly (without story path), set all flags needed
-	-- for mafia events to fire correctly
+	-- CRITICAL FIX: Mafia careers - REQUIRES mafia_gamepass!
+	-- Mafia is PREMIUM content - cannot get mafia jobs or flags without gamepass
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	if jobIdLower:find("mafia") then
+	local hasMafiaGP = state.Flags.mafia_gamepass == true
+	if jobIdLower:find("mafia") and hasMafiaGP then
 		state.Flags.in_mob = true
 		state.Flags.mafia_member = true
-		state.Flags.mafia_gamepass = true
 		state.Flags.organized_crime = true
 		-- Initialize MobState if not exists
 		state.MobState = state.MobState or { inMob = true, familyId = "generic_family", respect = 0 }

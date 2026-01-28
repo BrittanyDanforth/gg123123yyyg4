@@ -20,6 +20,24 @@
 local RapperContentCreatorEvents = {}
 
 -- ═════════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Celebrity gamepass check
+-- Most celebrity content requires gamepass, except underground rapper (FREE)
+-- ═════════════════════════════════════════════════════════════════════════════════════
+local function hasCelebrityGamepass(state)
+	if not state.Flags then return false end
+	return state.Flags.celebrity_gamepass == true
+end
+
+-- CRITICAL FIX: Check if player is an underground/free rapper (no gamepass needed)
+-- Underground rappers are FREE - they can do basic rap stuff without gamepass
+local function isUndergroundRapper(state)
+	if not state.CurrentJob then return false end
+	local jobId = (state.CurrentJob.id or ""):lower()
+	-- Only underground_rapper is free
+	return jobId == "underground_rapper"
+end
+
+-- ═════════════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #RVS-FAME-1: Premium path blocking
 -- Fame/entertainment events should NOT fire for royalty or mafia players
 -- unless they're already on the celebrity path
@@ -74,19 +92,27 @@ end
 local function isOnCelebrityPath(state)
 	if not state.Flags then return false end
 	local flags = state.Flags
-	-- CRITICAL FIX: Works for BOTH story path users AND gamepass-only users!
-	-- Check story path flags
+	
+	-- CRITICAL FIX: Underground rapper is FREE - allow without gamepass check
+	if isUndergroundRapper(state) then
+		return true
+	end
+	
+	-- CRITICAL: All other celebrity content requires gamepass!
+	if not hasCelebrityGamepass(state) then return false end
+	
+	-- Check story path flags (gamepass owners)
 	if flags.pursuing_fame == true or flags.celebrity_aspirant == true then
 		return true
 	end
 	if (state.ActivePath == "celebrity") or (state.Paths and state.Paths.active == "celebrity") then
 		return true
 	end
-	-- Check gamepass-only user indicators
+	-- Check gamepass user indicators
 	if flags.fame_career == true or flags.is_famous == true then
 		return true
 	end
-	-- Check for fame career job (gamepass users who got job without path)
+	-- Check for fame career job (gamepass users who got job)
 	if hasFameCareerJob(state) then
 		return true
 	end
@@ -98,13 +124,15 @@ local function isOnCelebrityPath(state)
 end
 
 -- CRITICAL FIX: Grant celebrity path progress when completing fame events
--- This syncs with StoryPathsScreen progress tracking AND works for gamepass-only users
+-- REQUIRES celebrity gamepass OR being an underground rapper (free)
 local function grantCelebrityProgress(state, amount)
 	if not state or not amount then return end
+	-- CRITICAL: Must have celebrity gamepass OR be underground rapper!
+	if not hasCelebrityGamepass(state) and not isUndergroundRapper(state) then return end
 	state.Flags = state.Flags or {}
 	-- Update celebrity_progress for StoryPathsScreen (if on path)
 	state.Flags.celebrity_progress = (state.Flags.celebrity_progress or 0) + amount
-	-- Also update Fame (authoritative - works for EVERYONE)
+	-- Also update Fame (authoritative - works for gamepass owners)
 	state.Fame = (state.Fame or 0) + amount
 	-- Update FameState if exists (for gamepass users)
 	if state.FameState then

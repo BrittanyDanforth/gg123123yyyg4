@@ -3442,9 +3442,15 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 	end
 	
-	-- MAFIA: Inject mafia category (BOTH story path AND gamepass users)
-	local isMafia = flags.mafia_path_active or flags.mafia_path or flags.in_mob
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MAFIA: PREMIUM - Requires mafia_gamepass!
+	-- Only inject mafia category if player OWNS the gamepass AND is in the mafia
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasMafiaGamepass = flags.mafia_gamepass == true
+	local isMafia = hasMafiaGamepass and (
+		flags.mafia_path_active or flags.mafia_path or flags.in_mob
 		or flags.mafia_member or (state.MobState and state.MobState.inMob)
+	)
 	if isMafia then
 		local hasMafiaCat = false
 		for _, cat in ipairs(categories) do
@@ -3455,21 +3461,41 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 	end
 	
-	-- CELEBRITY: Inject celebrity/fame categories (BOTH story path AND gamepass users)
-	local isFamePursuer = flags.pursuing_fame or flags.celebrity_aspirant or flags.fame_career
-		or flags.is_famous or hasFameJob()
-		or (state.ActivePath == "celebrity") or (state.Paths and state.Paths.active == "celebrity")
-		or (state.FameState and state.FameState.careerPath)
-	if isFamePursuer then
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CELEBRITY: PREMIUM - Requires celebrity_gamepass (except underground rapper)!
+	-- Underground rapper is FREE and gets basic rapper events
+	-- Full celebrity content requires the gamepass
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasCelebrityGamepass = flags.celebrity_gamepass == true
+	local isUndergroundRapper = state.CurrentJob and (state.CurrentJob.id or ""):lower() == "underground_rapper"
+	
+	-- Underground rapper gets basic fame category (FREE)
+	if isUndergroundRapper then
 		local hasFameCat = false
 		for _, cat in ipairs(categories) do
-			if cat == "celebrity" or cat == "fame" then hasFameCat = true break end
+			if cat == "fame" or cat == "career_rapper" then hasFameCat = true break end
 		end
 		if not hasFameCat then
 			table.insert(categories, "fame")
-			-- Only add celebrity for higher fame levels (Rising Star+)
-			if (state.Fame or 0) >= 30 then
-				table.insert(categories, "celebrity")
+			table.insert(categories, "career_rapper")
+		end
+	-- Full celebrity content requires gamepass
+	elseif hasCelebrityGamepass then
+		local isFamePursuer = flags.pursuing_fame or flags.celebrity_aspirant or flags.fame_career
+			or flags.is_famous or hasFameJob()
+			or (state.ActivePath == "celebrity") or (state.Paths and state.Paths.active == "celebrity")
+			or (state.FameState and state.FameState.careerPath)
+		if isFamePursuer then
+			local hasFameCat = false
+			for _, cat in ipairs(categories) do
+				if cat == "celebrity" or cat == "fame" then hasFameCat = true break end
+			end
+			if not hasFameCat then
+				table.insert(categories, "fame")
+				-- Only add celebrity for higher fame levels (Rising Star+)
+				if (state.Fame or 0) >= 30 then
+					table.insert(categories, "celebrity")
+				end
 			end
 		end
 	end
