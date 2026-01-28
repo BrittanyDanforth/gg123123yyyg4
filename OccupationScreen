@@ -40,9 +40,10 @@ F.Medium = tryFont("GothamMedium", "Gotham", "SourceSans")
 F.Button = tryFont("GothamBold", "GothamSemibold", "SourceSansBold", "SourceSans")
 F.Bold   = tryFont("GothamBold", "GothamBlack", "SourceSansBold", "SourceSans")
 
--- CRITICAL FIX: Triple-check all fonts are valid
+-- CRITICAL FIX #1: Triple-check all fonts are valid
+-- Fixed: use typeof() for EnumItem check, not type() == "userdata"
 for key, value in pairs(F) do
-	if not value or type(value) ~= "userdata" then
+	if typeof(value) ~= "EnumItem" or value.EnumType ~= Enum.Font then
 		F[key] = DEFAULT_FONT
 	end
 end
@@ -113,11 +114,17 @@ local IS_MOBILE = UserInputService.TouchEnabled and not UserInputService.Keyboar
 local IS_TABLET = IS_MOBILE and (Camera.ViewportSize.X >= 768 or Camera.ViewportSize.Y >= 768)
 local IS_SMALL_PHONE = IS_MOBILE and not IS_TABLET and (Camera.ViewportSize.X < 400 or Camera.ViewportSize.Y < 700)
 local IS_TINY_PHONE = IS_MOBILE and not IS_TABLET and (Camera.ViewportSize.X <= 380 or Camera.ViewportSize.Y <= 680)
-local ViewportSize = Camera.ViewportSize
+
+-- CRITICAL FIX #4: Read viewport live instead of caching stale value
+-- On rotate/resize, cached ViewportSize would be wrong
+local function viewport()
+	return Camera.ViewportSize
+end
 
 -- CRITICAL UI FIX: More aggressive scaling for small phones
 local function getScale()
-	local minDim = math.min(ViewportSize.X, ViewportSize.Y)
+	local vs = viewport()
+	local minDim = math.min(vs.X, vs.Y)
 	if minDim < 350 then return 0.55 end  -- SUPER TINY phones
 	if minDim < 380 then return 0.65 end  -- TINY phones like iPhone SE
 	if minDim < 400 then return 0.72 end  -- Small phones
@@ -157,9 +164,10 @@ local function btnHeight(baseHeight)
 end
 
 local function cardWidth()
-	if IS_TINY_PHONE then return ViewportSize.X - 8 end
-	if IS_SMALL_PHONE then return ViewportSize.X - 12 end
-	if IS_MOBILE then return math.min(ViewportSize.X - 20, 350) end
+	local vs = viewport()
+	if IS_TINY_PHONE then return vs.X - 8 end
+	if IS_SMALL_PHONE then return vs.X - 12 end
+	if IS_MOBILE then return math.min(vs.X - 20, 350) end
 	return 350
 end
 
@@ -311,8 +319,10 @@ OccupationScreen.__index = OccupationScreen
 
 -- Remotes (optimized - fast lookup)
 local remotesFolder = ReplicatedStorage:FindFirstChild("LifeRemotes") or ReplicatedStorage:WaitForChild("LifeRemotes", 3)
+-- CRITICAL FIX #7: Longer timeout for getRemote to prevent nil crashes on slow replication
 local function getRemote(name)
-	return remotesFolder and (remotesFolder:FindFirstChild(name) or remotesFolder:WaitForChild(name, 1))
+	if not remotesFolder then return nil end
+	return remotesFolder:FindFirstChild(name) or remotesFolder:WaitForChild(name, 10)
 end
 local ApplyForJob = getRemote("ApplyForJob")
 local QuitJob = getRemote("QuitJob")
@@ -765,6 +775,20 @@ local Jobs = {
 	-- CRITICAL FIX: Synced influencer_icon difficulty=5 for OR flag logic consistency
 	{ id = "influencer_icon", name = "Social Media Icon", company = "Cultural Icon", emoji = "👑", salary = 50000000, minAge = 24, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Mega influencer status required" },
 }
+
+-- CRITICAL FIX #6: Normalize all jobs to have required fields (prevents nil crashes)
+local function normalizeJob(job)
+	job.difficulty = job.difficulty or 1
+	job.category = job.category or "entry"
+	job.salary = job.salary or 0
+	job.minAge = job.minAge or 18
+	job.emoji = job.emoji or "💼"
+	return job
+end
+
+for i, job in ipairs(Jobs) do
+	Jobs[i] = normalizeJob(job)
+end
 
 -- Education Data - Must match server's EducationOptions IDs!
 local Education = {
@@ -1481,6 +1505,19 @@ local InterviewQuestions = {
 }
 
 -- Get interview questions for a job category
+-- CRITICAL FIX #5: Clone questions before shuffling to avoid mutating shared tables
+-- Previously, shuffling options mutated InterviewQuestions globally
+local function cloneQuestion(q)
+	local copy = { question = q.question }
+	if q.options then
+		copy.options = {}
+		for i, opt in ipairs(q.options) do
+			copy.options[i] = { text = opt.text, bonus = opt.bonus, correct = opt.correct }
+		end
+	end
+	return copy
+end
+
 -- CRITICAL FIX: Randomize questions to avoid repetitive interviews!
 -- User reported: "ENSURE THE INTERVIEW QUESTIONS ARE ALL SAME" (they were!)
 local function getInterviewQuestionsForJob(jobCategory)
@@ -1507,26 +1544,31 @@ local function getInterviewQuestionsForJob(jobCategory)
 
 	local result = {}
 
-	-- Add 2 random category-specific questions
+	-- Add 2 random category-specific questions (CLONED to avoid mutation)
 	for i = 1, math.min(2, #shuffledCategory) do
-		table.insert(result, shuffledCategory[i])
+		table.insert(result, cloneQuestion(shuffledCategory[i]))
 	end
 
 	-- Add 1 random default question (making sure it's not a duplicate if category == default)
 	if #shuffledDefault > 0 then
-		-- If using default questions for category, skip ones already added
-		local startIdx = 1
-		if categoryQuestions == defaultQuestions then
-			startIdx = 3 -- Skip the first 2 we already added
-		end
-		if shuffledDefault[startIdx] then
-			table.insert(result, shuffledDefault[startIdx])
-		elseif shuffledDefault[1] then
-			table.insert(result, shuffledDefault[1])
+		-- Find a question that isn't already in result
+		for i = 1, #shuffledDefault do
+			local candidate = shuffledDefault[i]
+			local alreadyUsed = false
+			for _, r in ipairs(result) do
+				if r.question == candidate.question then
+					alreadyUsed = true
+					break
+				end
+			end
+			if not alreadyUsed then
+				table.insert(result, cloneQuestion(candidate))
+				break
+			end
 		end
 	end
 
-	-- Also shuffle the options within each question for extra variety!
+	-- Shuffle the options within each CLONED question (safe now!)
 	for _, question in ipairs(result) do
 		if question.options then
 			question.options = shuffleArray(question.options)
@@ -1799,76 +1841,77 @@ function OccupationScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #2: Real deep copy function for state isolation
+-- ════════════════════════════════════════════════════════════════════════════
+local function deepCopy(v)
+	if type(v) ~= "table" then return v end
+	local t = {}
+	for k, vv in pairs(v) do
+		t[k] = deepCopy(vv)
+	end
+	return t
+end
+
+-- ════════════════════════════════════════════════════════════════════════════
 -- UI STATE HEALER FOR OCCUPATION
+-- CRITICAL FIX #3: Now ACTUALLY clears invalid state, not just logs
 -- Validates occupation display state is consistent before rendering
 -- Prevents conflicting jobs, invalid mafia jobs for non-mob, royalty with regular jobs
 -- ════════════════════════════════════════════════════════════════════════════
 function OccupationScreen:healUIState(state)
-	if not state then return end
+	if not state then return 0 end
 
 	local flags = state.Flags or {}
 	local healed = 0
+	local age = state.Age or 0
 
-	-- ═══════════════════════════════════════════════════════════════════════
-	-- ROYALTY JOB CONFLICT
-	-- Royalty should NOT have a regular job displayed
-	-- ═══════════════════════════════════════════════════════════════════════
 	local isRoyal = flags.is_royalty or flags.royal_birth or
 		(state.RoyalState and state.RoyalState.isRoyal)
+	local isInMob = flags.in_mob or (state.MobState and state.MobState.inMob)
 
-	if isRoyal and state.CurrentJob then
-		log("[UIStateHealer] Royalty has regular job - RVS should clear this")
+	-- ═══════════════════════════════════════════════════════════════════════
+	-- CHILD WITH JOB - Clear immediately
+	-- ═══════════════════════════════════════════════════════════════════════
+	if age < 14 and state.CurrentJob then
+		log("[UIStateHealer] Child with job - CLEARING")
+		state.CurrentJob = nil
 		healed = healed + 1
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════
-	-- MAFIA JOB WITHOUT MOB MEMBERSHIP
-	-- Mafia jobs require actually being in the mob
+	-- ROYALTY JOB CONFLICT - Clear non-royal jobs for royalty
 	-- ═══════════════════════════════════════════════════════════════════════
-	local isInMob = flags.in_mob or (state.MobState and state.MobState.inMob)
-
-	if state.CurrentJob then
-		local jobId = (state.CurrentJob.id or ""):lower()
-		local jobCategory = (state.CurrentJob.category or ""):lower()
-
-		local isMafiaJob = jobId:find("mafia") or jobId:find("mob") or 
-			jobId:find("enforcer") or jobId:find("capo") or
-			jobCategory == "mafia" or state.CurrentJob.requiresGamepass == "MAFIA"
-
-		if isMafiaJob and not isInMob then
-			log("[UIStateHealer] Mafia job without mob membership - shouldn't display")
+	if isRoyal and state.CurrentJob then
+		-- Check if it's a "royal duty" type job - those are OK
+		local jobId = tostring(state.CurrentJob.id or ""):lower()
+		local isRoyalJob = jobId:find("royal") or jobId:find("monarch") or jobId:find("prince") or jobId:find("king") or jobId:find("queen")
+		if not isRoyalJob then
+			log("[UIStateHealer] Royalty with non-royal job - CLEARING")
+			state.CurrentJob = nil
 			healed = healed + 1
 		end
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════
-	-- MULTIPLE PREMIUM CAREER PATHS
-	-- Only ONE premium career should be active
+	-- MAFIA JOB WITHOUT MOB MEMBERSHIP - Clear
 	-- ═══════════════════════════════════════════════════════════════════════
-	local hasFameCareer = flags.fame_career or (state.FameState and state.FameState.careerPath)
+	if state.CurrentJob and not isInMob then
+		local jobId = tostring(state.CurrentJob.id or ""):lower()
+		local jobCategory = tostring(state.CurrentJob.category or ""):lower()
 
-	local premiumPaths = 0
-	if isRoyal then premiumPaths = premiumPaths + 1 end
-	if isInMob then premiumPaths = premiumPaths + 1 end
-	if hasFameCareer then premiumPaths = premiumPaths + 1 end
+		local isMafiaJob = jobId:find("mafia") or jobId:find("mob") or 
+			jobId:find("enforcer") or jobId:find("capo") or
+			jobCategory == "mafia" or state.CurrentJob.requiresGamepass == "MAFIA"
 
-	if premiumPaths > 1 then
-		log("[UIStateHealer] Multiple premium career paths active - RVS should clean")
-		healed = healed + 1
-	end
-
-	-- ═══════════════════════════════════════════════════════════════════════
-	-- CHILD WITH JOB
-	-- Children (under 14) shouldn't have jobs
-	-- ═══════════════════════════════════════════════════════════════════════
-	local age = state.Age or 0
-	if age < 14 and state.CurrentJob then
-		log("[UIStateHealer] Child with job - should be cleared")
-		healed = healed + 1
+		if isMafiaJob then
+			log("[UIStateHealer] Mafia job without mob membership - CLEARING")
+			state.CurrentJob = nil
+			healed = healed + 1
+		end
 	end
 
 	if healed > 0 then
-		log(string.format("[UIStateHealer] Detected %d occupation state issues", healed))
+		log(string.format("[UIStateHealer] HEALED %d occupation state issues", healed))
 	end
 
 	return healed
@@ -1878,16 +1921,15 @@ function OccupationScreen:updateState(newState)
 	log("Updating state...")
 	if newState then 
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Deep copy state to prevent reference issues
-		-- Previously, self.playerState was a reference to LifeClient's currentState
-		-- which could cause stale data issues when the client mutated the state
+		-- CRITICAL FIX #2: Actually deep copy state to prevent reference issues
+		-- Previously was just a reference assignment, mutations would cause desync
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		self.playerState = newState
+		self.playerState = deepCopy(newState)
 
 		-- ═══════════════════════════════════════════════════════════════════════
-		-- RUN UI STATE HEALER before rendering
+		-- RUN UI STATE HEALER before rendering (now operates on our copy safely)
 		-- ═══════════════════════════════════════════════════════════════════════
-		self:healUIState(newState)
+		self:healUIState(self.playerState)
 
 		log("State updated - Age:", self:getAge(), "Money:", self:getMoney(), "Job:", self:getCurrentJob() or "None")
 
