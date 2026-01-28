@@ -29803,6 +29803,18 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		["celebrity.rising_star"] = "Growing Influencer",
 		["celebrity.celebrity"] = "Social Media Star",
 		["celebrity.icon"] = "Superstar",
+		-- MINOR FIX #3: Added royal path stages (titles, not jobs)
+		["royal.commoner"] = nil,
+		["royal.courtier"] = "Court Access (title)",
+		["royal.noble"] = "Noble Title",
+		["royal.consort"] = "Royal Consort",
+		["royal.monarch_consort"] = "Monarch Consort",
+		-- Royal born path
+		["royal_born.heir"] = "Royal Heir (title)",
+		["royal_born.young_royal"] = "Young Royal (title)",
+		["royal_born.working_royal"] = "Working Royal (title)",
+		["royal_born.heir_apparent"] = "Heir Apparent (title)",
+		["royal_born.monarch"] = "Monarch (title)",
 	}
 	
 	if promoted then

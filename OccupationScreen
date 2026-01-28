@@ -5740,6 +5740,7 @@ function OccupationScreen:getNextPathUnlock()
 	if stageIndex < #thresholds then
 		local nextStage = thresholds[stageIndex + 1]
 		local nextJobId = stageJobs[nextStage.stage]
+		-- MINOR FIX #4: Handle royal paths where jobs are nil (they unlock titles, not jobs)
 		if nextJobId then
 			local nextJob = self:findJobById(nextJobId)
 			return {
@@ -5747,6 +5748,15 @@ function OccupationScreen:getNextPathUnlock()
 				threshold = nextStage.threshold,
 				jobId = nextJobId,
 				jobName = nextJob and nextJob.name or nextJobId,
+			}
+		else
+			-- For royal paths, return stage name as "title" instead of job
+			local stageName = nextStage.stage:gsub("_", " "):gsub("^%l", string.upper)
+			return {
+				stage = nextStage.stage,
+				threshold = nextStage.threshold,
+				jobId = nil,
+				jobName = stageName .. " (title)",
 			}
 		end
 	end
