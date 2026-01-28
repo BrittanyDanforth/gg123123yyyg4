@@ -321,6 +321,20 @@ local function serializeState(state)
 	if state.EducationData then
 		serialized.EducationData = state.EducationData
 	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Save Story Path data to persist path progression and cooldowns!
+	-- User feedback: Story path progress and activity cooldowns should persist
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.Paths then
+		serialized.Paths = state.Paths
+	end
+	if state.ActivePath then
+		serialized.ActivePath = state.ActivePath
+	end
+	if state.PathActionCooldowns then
+		serialized.PathActionCooldowns = state.PathActionCooldowns
+	end
 
 	-- Timestamp for debugging
 	serialized._savedAt = os.time()
