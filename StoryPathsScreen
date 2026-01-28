@@ -500,6 +500,56 @@ end
 -- CRITICAL OVERHAUL: Read REAL progress from Flags, not useless decimal from Paths
 -- User feedback: "StoryPathsScreen is USELESS, doesn't show progression"
 -- ═══════════════════════════════════════════════════════════════════════════════
+
+-- Stage thresholds for progress bars (must match LifeBackend!)
+-- CRITICAL: Must be defined BEFORE functions that use it!
+local StageThresholds = {
+	political = {
+		{ stage = "local_office", threshold = 0, title = "Local Politician" },
+		{ stage = "mayor", threshold = 30, title = "Mayor" },
+		{ stage = "governor", threshold = 60, title = "Governor" },
+		{ stage = "senator", threshold = 100, title = "Senator" },
+		{ stage = "president", threshold = 150, title = "President" },
+	},
+	criminal = {
+		{ stage = "hustler", threshold = 0, title = "Street Hustler" },
+		{ stage = "operator", threshold = 25, title = "Operator" },
+		{ stage = "lieutenant", threshold = 50, title = "Lieutenant" },
+		{ stage = "underboss", threshold = 80, title = "Underboss" },
+		{ stage = "boss", threshold = 120, title = "Crime Boss" },
+	},
+	-- CRITICAL FIX: Mafia thresholds must match MafiaSystem.lua ranks!
+	-- MafiaSystem uses respect values: 0, 100, 500, 2000, 10000
+	mafia = {
+		{ stage = "associate", threshold = 0, title = "Associate" },
+		{ stage = "soldier", threshold = 100, title = "Soldier" },
+		{ stage = "capo", threshold = 500, title = "Capo" },
+		{ stage = "underboss", threshold = 2000, title = "Underboss" },
+		{ stage = "don", threshold = 10000, title = "The Don" },
+	},
+	celebrity = {
+		{ stage = "aspiring", threshold = 0, title = "Aspiring Star" },
+		{ stage = "influencer", threshold = 20, title = "Influencer" },
+		{ stage = "rising_star", threshold = 50, title = "Rising Star" },
+		{ stage = "celebrity", threshold = 80, title = "Celebrity" },
+		{ stage = "icon", threshold = 120, title = "Cultural Icon" },
+	},
+	royal = {
+		{ stage = "commoner", threshold = 0, title = "Commoner" },
+		{ stage = "courted", threshold = 25, title = "Being Courted" },
+		{ stage = "engaged", threshold = 50, title = "Royal Engaged" },
+		{ stage = "married", threshold = 80, title = "Royal Spouse" },
+		{ stage = "monarch", threshold = 120, title = "Monarch" },
+	},
+	royal_born = {
+		{ stage = "heir", threshold = 0, title = "Royal Heir" },
+		{ stage = "prince", threshold = 25, title = "Prince/Princess" },
+		{ stage = "regent", threshold = 50, title = "Regent" },
+		{ stage = "ruler", threshold = 80, title = "Ruler" },
+		{ stage = "emperor", threshold = 120, title = "Emperor/Empress" },
+	},
+}
+
 function StoryPathsScreen:getPathProgress(pathId)
 	local state = self.playerState
 	if not state then return 0 end
@@ -570,47 +620,6 @@ function StoryPathsScreen:getPathCurrentStageName(pathId)
 	local flags = state.Flags or {}
 	return flags[pathId .. "_current_stage"]
 end
-
--- Stage thresholds for progress bars (must match LifeBackend!)
-local StageThresholds = {
-	political = {
-		{ stage = "local_office", threshold = 0, title = "Local Politician" },
-		{ stage = "mayor", threshold = 30, title = "Mayor" },
-		{ stage = "governor", threshold = 60, title = "Governor" },
-		{ stage = "senator", threshold = 100, title = "Senator" },
-		{ stage = "president", threshold = 150, title = "President" },
-	},
-	criminal = {
-		{ stage = "hustler", threshold = 0, title = "Street Hustler" },
-		{ stage = "operator", threshold = 25, title = "Operator" },
-		{ stage = "lieutenant", threshold = 50, title = "Lieutenant" },
-		{ stage = "underboss", threshold = 80, title = "Underboss" },
-		{ stage = "boss", threshold = 120, title = "Crime Boss" },
-	},
-	-- CRITICAL FIX: Mafia thresholds must match MafiaSystem.lua ranks!
-	-- MafiaSystem uses respect values: 0, 100, 500, 2000, 10000
-	mafia = {
-		{ stage = "associate", threshold = 0, title = "Associate" },
-		{ stage = "soldier", threshold = 100, title = "Soldier" },
-		{ stage = "capo", threshold = 500, title = "Capo" },
-		{ stage = "underboss", threshold = 2000, title = "Underboss" },
-		{ stage = "don", threshold = 10000, title = "The Don" },
-	},
-	celebrity = {
-		{ stage = "aspiring", threshold = 0, title = "Aspiring Star" },
-		{ stage = "influencer", threshold = 20, title = "Influencer" },
-		{ stage = "rising_star", threshold = 50, title = "Rising Star" },
-		{ stage = "celebrity", threshold = 80, title = "Celebrity" },
-		{ stage = "icon", threshold = 120, title = "Cultural Icon" },
-	},
-	royal = {
-		{ stage = "commoner", threshold = 0, title = "Commoner" },
-		{ stage = "courted", threshold = 25, title = "Being Courted" },
-		{ stage = "engaged", threshold = 50, title = "Royal Engaged" },
-		{ stage = "married", threshold = 80, title = "Royal Spouse" },
-		{ stage = "monarch", threshold = 120, title = "Monarch" },
-	},
-}
 
 function StoryPathsScreen:getStat(stat)
 	local state = self.playerState
