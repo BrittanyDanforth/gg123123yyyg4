@@ -30050,7 +30050,7 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	-- User reported: "hustler shows Street Dealer but job is Street Hustler"
 	local stageJobMap = {
 		-- Political
-		["political.local_office"] = "City Council",
+		["political.local_office"] = "City Council Member", -- SYNCED: Match actual job name
 		["political.mayor"] = "Mayor",
 		["political.governor"] = "Governor",
 		["political.senator"] = "Senator",
@@ -30069,7 +30069,7 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		["mafia.don"] = "The Don", -- FIX: Was "Crime Boss"
 		-- Celebrity
 		["celebrity.aspiring"] = "New Content Creator", -- FIX: Match actual job name
-		["celebrity.influencer"] = "Micro Influencer",
+		["celebrity.influencer"] = "Micro-Influencer", -- SYNCED: Match actual job name (hyphen)
 		["celebrity.rising_star"] = "Growing Influencer",
 		["celebrity.celebrity"] = "Established Influencer",
 		["celebrity.icon"] = "Mega Influencer",

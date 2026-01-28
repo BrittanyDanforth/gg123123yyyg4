@@ -1484,7 +1484,7 @@ end
 -- use path-prefixed keys like "criminal_underboss" and "mafia_underboss"
 local StageJobUnlocks = {
 	-- Political
-	local_office = { jobId = "city_council", jobName = "City Council" },
+	local_office = { jobId = "city_council", jobName = "City Council Member" }, -- SYNCED: Match actual job name
 	mayor = { jobId = "mayor", jobName = "Mayor" },
 	governor = { jobId = "governor", jobName = "Governor" },
 	senator = { jobId = "senator", jobName = "Senator" },
@@ -1503,7 +1503,7 @@ local StageJobUnlocks = {
 	don = { jobId = "mafia_don", jobName = "The Don" }, -- FIX: Was crime_boss, now distinct "The Don"
 	-- Celebrity
 	aspiring = { jobId = "new_influencer", jobName = "New Content Creator" }, -- FIX: Match actual job name
-	influencer = { jobId = "micro_influencer", jobName = "Micro Influencer" },
+	influencer = { jobId = "micro_influencer", jobName = "Micro-Influencer" }, -- SYNCED with LifeBackend.lua
 	rising_star = { jobId = "growing_influencer", jobName = "Growing Influencer" },
 	celebrity = { jobId = "established_influencer", jobName = "Established Influencer" },
 	icon = { jobId = "mega_influencer", jobName = "Mega Influencer" },
