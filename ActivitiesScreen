@@ -2099,50 +2099,64 @@ end
 
 function ActivitiesScreen:populateCrime()
 	self:updateInfoBar()
+	
+	local activePath = self:getActiveStoryPath()
+	local mobState = self:getMobState()
+	local isInMob = mobState and mobState.inMob
 
-	-- Warning card
+	-- ═══════════════════════════════════════════════════════════════════════════
+	-- STORY PATH ACTIVITIES - SHOW FIRST (most important for active path players!)
+	-- Political/Criminal empire activities at TOP for easy access
+	-- ═══════════════════════════════════════════════════════════════════════════
+	if activePath == "criminal" then
+		self:createPathActivitiesSection("criminal", 0)
+	elseif activePath == "political" then
+		self:createPathActivitiesSection("political", 0)
+	end
+
+	-- Warning card (after path activities if present)
 	local warningCard = Instance.new("Frame")
-	warningCard.Size = UDim2.new(1, 0, 0, 75)
+	warningCard.Size = UDim2.new(1, 0, 0, 60)
 	warningCard.BackgroundColor3 = C.RedPale
-	warningCard.LayoutOrder = 1
+	warningCard.LayoutOrder = 5
 	warningCard.ZIndex = 82
 	warningCard.Parent = self.contentScroll
-	UI.corner(warningCard, 16)
+	UI.corner(warningCard, 14)
 	UI.stroke(warningCard, 1, 0.7, C.Red)
 
 	local warnIcon = Instance.new("TextLabel")
-	warnIcon.Size = UDim2.new(0, 44, 0, 44)
-	warnIcon.Position = UDim2.new(0, 12, 0.5, -22)
+	warnIcon.Size = UDim2.new(0, 36, 0, 36)
+	warnIcon.Position = UDim2.new(0, 10, 0.5, -18)
 	warnIcon.BackgroundColor3 = C.Red
 	warnIcon.BackgroundTransparency = 0.85
 	warnIcon.Font = Enum.Font.GothamBold
-	warnIcon.TextSize = 28
+	warnIcon.TextSize = 22
 	warnIcon.Text = "⚠️"
 	warnIcon.TextColor3 = C.Red
 	warnIcon.ZIndex = 83
 	warnIcon.Parent = warningCard
-	UI.corner(warnIcon, 12)
+	UI.corner(warnIcon, 10)
 
 	local warnText = Instance.new("TextLabel")
-	warnText.Size = UDim2.new(1, -80, 1, -16)
-	warnText.Position = UDim2.new(0, 70, 0, 8)
+	warnText.Size = UDim2.new(1, -60, 1, -12)
+	warnText.Position = UDim2.new(0, 54, 0, 6)
 	warnText.BackgroundTransparency = 1
 	warnText.Font = F.Body
-	warnText.TextSize = 13
+	warnText.TextSize = 12
 	warnText.TextColor3 = C.RedDark
 	warnText.TextXAlignment = Enum.TextXAlignment.Left
 	warnText.TextWrapped = true
-	warnText.Text = "Crime is risky! You can get caught and go to prison. Higher risk = higher reward."
+	warnText.Text = "Crime is risky! You can get caught and go to prison."
 	warnText.ZIndex = 83
 	warnText.Parent = warningCard
 
-	-- Crime section
+	-- Crime section (petty crimes)
 	local section = Instance.new("Frame")
 	section.Name = "CrimeSection"
 	section.Size = UDim2.new(1, 0, 0, 0)
 	section.AutomaticSize = Enum.AutomaticSize.Y
 	section.BackgroundColor3 = C.White
-	section.LayoutOrder = 2 -- After warning card and crime empire section
+	section.LayoutOrder = 10
 	section.ZIndex = 82
 	section.Parent = self.contentScroll
 	UI.corner(section, 18)
@@ -2163,7 +2177,7 @@ function ActivitiesScreen:populateCrime()
 	header.Parent = section
 
 	local badge = Instance.new("Frame")
-	badge.Size = UDim2.new(0, 125, 0, 32)
+	badge.Size = UDim2.new(0, 110, 0, 28)
 	badge.BackgroundColor3 = C.Red
 	badge.ZIndex = 84
 	badge.Parent = header
@@ -2173,9 +2187,9 @@ function ActivitiesScreen:populateCrime()
 	badgeLabel.Size = UDim2.fromScale(1, 1)
 	badgeLabel.BackgroundTransparency = 1
 	badgeLabel.Font = F.Button
-	badgeLabel.TextSize = 14
+	badgeLabel.TextSize = 13
 	badgeLabel.TextColor3 = C.White
-	badgeLabel.Text = "Criminal Acts"
+	badgeLabel.Text = "🔪 Petty Crime"
 	badgeLabel.ZIndex = 85
 	badgeLabel.Parent = badge
 
@@ -2184,18 +2198,11 @@ function ActivitiesScreen:populateCrime()
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════
-	-- ORGANIZED CRIME SECTION (BitLife style - prompts purchase if locked)
+	-- ORGANIZED CRIME SECTION - Only show if NOT already in mafia
+	-- (If in mafia, they have the dedicated Mafia tab instead)
 	-- ═══════════════════════════════════════════════════════════════════════════
-	self:createOrganizedCrimeSection()
-	
-	-- ═══════════════════════════════════════════════════════════════════════════
-	-- STORY PATH ACTIVITIES: Add Political/Criminal path activities if active
-	-- ═══════════════════════════════════════════════════════════════════════════
-	local activePath = self:getActiveStoryPath()
-	if activePath == "criminal" then
-		self:createPathActivitiesSection("criminal", 50)
-	elseif activePath == "political" then
-		self:createPathActivitiesSection("political", 50)
+	if not isInMob then
+		self:createOrganizedCrimeSection()
 	end
 end
 
