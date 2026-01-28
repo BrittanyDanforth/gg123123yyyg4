@@ -7676,6 +7676,7 @@ function ActivitiesScreen:doStoryPathActivity(activity, pathInfo)
 		
 		if success and result then
 			log("Server response:", result.success, result.message)
+			log("Promoted:", result.promoted, "New title:", result.newTitle, "Progress gained:", result.progressGain)
 			
 			if result.success then
 				-- Deduct cost locally for immediate feedback
@@ -7683,14 +7684,46 @@ function ActivitiesScreen:doStoryPathActivity(activity, pathInfo)
 					self.playerState.Money = (self.playerState.Money or 0) - activity.cost
 				end
 				
-				-- Update progress locally
-				if activity.stat and self.playerState and self.playerState.Flags then
-					local currentProgress = self.playerState.Flags[activity.stat] or 0
-					self.playerState.Flags[activity.stat] = currentProgress + (result.progressGain or 10)
+				-- Update progress locally based on server response
+				if self.playerState and self.playerState.Flags then
+					local statKey = activity.stat or (pathInfo.id .. "_progress")
+					local progressGain = result.progressGain or 10
+					local currentProgress = self.playerState.Flags[statKey] or 0
+					self.playerState.Flags[statKey] = currentProgress + progressGain
+					
+					-- Also update specific path flags from server
+					if result.newFlags then
+						for flagName, flagValue in pairs(result.newFlags) do
+							self.playerState.Flags[flagName] = flagValue
+						end
+					end
 				end
 				
 				self:updateInfoBar()
-				self:showActivityResult(true, result.message or "Activity completed!", activity, pathInfo.emoji)
+				
+				-- CRITICAL FIX: Show special promotion message if promoted
+				if result.promoted and result.newTitle then
+					-- Show promotion popup with fanfare!
+					local promotionMsg = "🎉 PROMOTED TO " .. string.upper(result.newTitle) .. "!\n\n" .. (result.message or "")
+					if result.unlockedJob then
+						promotionMsg = promotionMsg .. "\n\n🔓 New job unlocked: " .. result.unlockedJob
+					end
+					self:showActivityResult(true, promotionMsg, activity, "🎉")
+					
+					-- Refresh the tab to show updated progress
+					task.delay(0.5, function()
+						if self.currentTab == "storypath" then
+							self:populateStoryPath()
+						end
+					end)
+				else
+					-- Normal success
+					local msg = result.message or "Activity completed!"
+					if result.progressGain and result.progressGain > 0 then
+						msg = msg .. " (+" .. result.progressGain .. " progress)"
+					end
+					self:showActivityResult(true, msg, activity, pathInfo.emoji)
+				end
 			else
 				self:showActivityResult(false, result.message or "Activity failed!", activity, "❌")
 			end
@@ -7722,15 +7755,59 @@ function ActivitiesScreen:simulateStoryPathActivity(activity, pathInfo)
 			self.playerState.Money = (self.playerState.Money or 0) - activity.cost
 		end
 		
-		-- Add progress
-		if activity.stat and self.playerState then
+		-- Add progress with proper stat tracking
+		local progressGain = math.random(8, 18)
+		local statKey = activity.stat or (pathInfo.id .. "_progress")
+		
+		if self.playerState then
 			self.playerState.Flags = self.playerState.Flags or {}
-			local currentProgress = self.playerState.Flags[activity.stat] or 0
-			self.playerState.Flags[activity.stat] = currentProgress + math.random(5, 15)
+			local currentProgress = self.playerState.Flags[statKey] or 0
+			local newProgress = currentProgress + progressGain
+			self.playerState.Flags[statKey] = newProgress
+			
+			-- Check for stage advancement locally
+			local thresholds = {
+				political = { 0, 30, 60, 100, 150 },
+				criminal = { 0, 25, 50, 80, 120 },
+				celebrity = { 0, 20, 50, 80, 120 },
+			}
+			local stageNames = {
+				political = { "Local Office", "Mayor", "Governor", "Senator", "President" },
+				criminal = { "Hustler", "Operator", "Lieutenant", "Underboss", "Crime Boss" },
+				celebrity = { "Aspiring", "Influencer", "Rising Star", "Celebrity", "Icon" },
+			}
+			
+			local pathThresholds = thresholds[pathInfo.id]
+			local pathStages = stageNames[pathInfo.id]
+			
+			if pathThresholds and pathStages then
+				local oldStage = 1
+				local newStage = 1
+				
+				for i, threshold in ipairs(pathThresholds) do
+					if currentProgress >= threshold then oldStage = i end
+					if newProgress >= threshold then newStage = i end
+				end
+				
+				-- Promotion!
+				if newStage > oldStage then
+					local newTitle = pathStages[newStage]
+					self:updateInfoBar()
+					self:showActivityResult(true, "🎉 PROMOTED TO " .. string.upper(newTitle) .. "!\n\nYou've advanced on your path!", activity, "🎉")
+					
+					-- Refresh the tab
+					task.delay(0.5, function()
+						if self.currentTab == "storypath" then
+							self:populateStoryPath()
+						end
+					end)
+					return
+				end
+			end
 		end
 		
 		self:updateInfoBar()
-		self:showActivityResult(true, "Success! " .. activity.effect, activity, pathInfo.emoji)
+		self:showActivityResult(true, "Success! " .. activity.effect .. " (+" .. progressGain .. " progress)", activity, pathInfo.emoji)
 	end
 end
 

@@ -29231,12 +29231,37 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 				state.Flags[stageInfo.stage .. "_reached"] = true
 				
 				-- Special stage advancement effects
+				-- CRITICAL FIX: Grant flags needed to unlock criminal jobs!
 				if pathId == "criminal" then
 					if stageInfo.stage == "boss" then
 						state.Flags.crime_boss = true
+						state.Flags.crime_boss_status = true
 						state.Flags.kingpin = true
+						state.Flags.syndicate_leader = true
+						-- Grant all previous stage flags
+						state.Flags.is_underboss = true
+						state.Flags.crew_member_status = true
+						state.Flags.organized_crime = true
+						state.Flags.loyalty_tested = true
 					elseif stageInfo.stage == "underboss" then
 						state.Flags.is_underboss = true
+						state.Flags.crew_member_status = true
+						state.Flags.organized_crime = true
+						state.Flags.loyalty_tested = true
+					elseif stageInfo.stage == "lieutenant" then
+						state.Flags.criminal_connections = true
+						state.Flags.violent_crimes = true
+						state.Flags.street_fighter = true
+						state.Flags.brawler = true
+					elseif stageInfo.stage == "operator" then
+						state.Flags.street_dealer_experience = true
+						state.Flags.criminal_connections = true
+					elseif stageInfo.stage == "hustler" then
+						-- Starting criminal career - grant base flags
+						state.Flags.street_hustler = true
+						state.Flags.criminal_path = true
+						state.Flags.street_smart = true
+						state.Flags.criminal = true
 					end
 				elseif pathId == "mafia" then
 					-- CRITICAL FIX: Let MafiaSystem handle rank-specific flags
@@ -29253,23 +29278,72 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 					end
 					-- Note: MobState rank updates are handled by MafiaSystem:checkRankUp
 				elseif pathId == "celebrity" then
+					-- CRITICAL FIX: Grant flags needed to unlock celebrity jobs!
 					if stageInfo.stage == "icon" then
 						state.Flags.cultural_icon = true
+						state.Flags.a_list_celebrity = true
+						state.Flags.superstar = true
 						state.Fame = math.max(state.Fame or 0, 100)
 					elseif stageInfo.stage == "celebrity" then
 						state.Flags.is_celebrity = true
+						state.Flags.famous = true
+						state.Flags.entertainment_industry = true
 						state.Fame = math.max(state.Fame or 0, 75)
+					elseif stageInfo.stage == "rising_star" then
+						state.Flags.rising_star = true
+						state.Flags.entertainment_industry = true
+						state.Fame = math.max(state.Fame or 0, 50)
+					elseif stageInfo.stage == "influencer" then
+						state.Flags.influencer = true
+						state.Flags.social_media_presence = true
+						state.Fame = math.max(state.Fame or 0, 25)
+					elseif stageInfo.stage == "aspiring" then
+						-- Starting celebrity career - grant base flags
+						state.Flags.aspiring_star = true
+						state.Flags.entertainment_ambition = true
 					end
 				elseif pathId == "political" then
+					-- CRITICAL FIX: Grant the flags needed to unlock political jobs!
+					-- Story path stages should unlock the corresponding job positions
 					if stageInfo.stage == "president" then
 						state.Flags.is_president = true
 						state.Flags.world_leader = true
+						state.Flags.commander_in_chief = true
+						-- Grant all required flags for president job
+						state.Flags.senator_status = true
+						state.Flags.national_politics = true
+						state.Flags.legislative_experience = true
 					elseif stageInfo.stage == "senator" then
 						state.Flags.is_senator = true
+						state.Flags.senator_status = true
+						state.Flags.national_politics = true
+						state.Flags.legislative_experience = true
+						state.Flags.state_politics = true
+						-- Grant all required flags for senator job
+						state.Flags.executive_experience = true
+						state.Flags.city_leadership = true
 					elseif stageInfo.stage == "governor" then
 						state.Flags.is_governor = true
+						state.Flags.executive_experience = true
+						state.Flags.state_politics = true
+						state.Flags.city_leadership = true
 					elseif stageInfo.stage == "mayor" then
 						state.Flags.is_mayor = true
+						state.Flags.executive_experience = true
+						state.Flags.city_leadership = true
+						state.Flags.mayor = true
+						-- Grant all required flags for mayor job
+						state.Flags.political_experience = true
+						state.Flags.elected_official = true
+						state.Flags.local_politics = true
+						state.Flags.public_service = true
+					elseif stageInfo.stage == "local_office" then
+						-- Starting political career - grant base flags
+						state.Flags.political_experience = true
+						state.Flags.elected_official = true
+						state.Flags.local_politics = true
+						state.Flags.public_service = true
+						state.Flags.city_council = true
 					end
 				elseif pathId == "royal" then
 					if stageInfo.stage == "monarch" then
