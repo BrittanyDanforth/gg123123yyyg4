@@ -9525,58 +9525,157 @@ function ActivitiesScreen:hide()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- DARK MODE SUPPORT
+-- DARK MODE SUPPORT - Comprehensive color updates
 -- ═══════════════════════════════════════════════════════════════════════════════
 local DarkColors = {
 	Bg = Color3.fromRGB(17, 24, 39),
 	Surface = Color3.fromRGB(31, 41, 55),
 	Card = Color3.fromRGB(45, 55, 72),
+	CardAlt = Color3.fromRGB(55, 65, 81),
 	TextPrimary = Color3.fromRGB(243, 244, 246),
 	TextSecondary = Color3.fromRGB(156, 163, 175),
+	TextMuted = Color3.fromRGB(107, 114, 128),
 	Border = Color3.fromRGB(75, 85, 99),
 }
+
+local LightColors = {
+	Bg = C.Bg or Color3.fromRGB(246, 248, 252),
+	Surface = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	Card = C.White or Color3.fromRGB(255, 255, 255),
+	CardAlt = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	TextPrimary = C.Gray900 or Color3.fromRGB(17, 24, 39),
+	TextSecondary = C.Gray700 or Color3.fromRGB(55, 65, 81),
+	TextMuted = C.Gray500 or Color3.fromRGB(107, 114, 128),
+	Border = C.Gray200 or Color3.fromRGB(229, 231, 235),
+}
+
+-- Helper: Check if two colors are similar (within tolerance)
+local function colorsMatch(c1, c2, tolerance)
+	tolerance = tolerance or 15
+	local r1, g1, b1 = c1.R * 255, c1.G * 255, c1.B * 255
+	local r2, g2, b2 = c2.R * 255, c2.G * 255, c2.B * 255
+	return math.abs(r1 - r2) <= tolerance and math.abs(g1 - g2) <= tolerance and math.abs(b1 - b2) <= tolerance
+end
+
+-- Helper: Check if color is "white-ish" (light background)
+local function isWhitish(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r > 230 and g > 230 and b > 230
+end
+
+-- Helper: Check if color is "light gray" (Gray50-Gray200 range)
+local function isLightGray(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r > 200 and g > 200 and b > 200 and r < 255
+end
+
+-- Helper: Check if color is "dark text" (Gray600-Gray900 range)
+local function isDarkText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r < 120 and g < 120 and b < 140
+end
+
+-- Helper: Check if color is "medium gray text" (Gray400-Gray600 range)
+local function isMediumGrayText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r >= 75 and r <= 160 and g >= 80 and g <= 170 and b >= 90 and b <= 180
+end
 
 function ActivitiesScreen:setDarkMode(enabled)
 	if not self.overlay then return end
 	
-	local bgColor = enabled and DarkColors.Bg or C.Bg
-	local surfaceColor = enabled and DarkColors.Surface or C.Gray100
-	local cardColor = enabled and DarkColors.Card or C.White
-	local textPrimary = enabled and DarkColors.TextPrimary or C.Gray900
-	local textSecondary = enabled and DarkColors.TextSecondary or C.Gray700
-	local borderColor = enabled and DarkColors.Border or C.Gray200
+	local colors = enabled and DarkColors or LightColors
 	
 	-- Main overlay
-	self.overlay.BackgroundColor3 = bgColor
+	self.overlay.BackgroundColor3 = colors.Bg
 	
-	-- Update all descendants
+	-- Header
+	if self.header then
+		self.header.BackgroundColor3 = colors.Surface
+		local title = self.header:FindFirstChild("Title")
+		if title then title.TextColor3 = colors.TextPrimary end
+		local closeBtn = self.header:FindFirstChild("CloseButton")
+		if closeBtn then
+			closeBtn.BackgroundColor3 = colors.Card
+			closeBtn.TextColor3 = colors.TextSecondary
+		end
+		local border = self.header:FindFirstChild("BottomBorder")
+		if border then border.BackgroundColor3 = colors.Border end
+	end
+	
+	-- Info bar
+	if self.infoBar then
+		self.infoBar.BackgroundColor3 = colors.Card
+	end
+	
+	-- Tab bar
+	if self.tabBar then
+		self.tabBar.BackgroundColor3 = colors.Surface
+	end
+	
+	-- Update ALL descendants with smart color detection
 	local function updateDescendants(parent)
 		for _, child in ipairs(parent:GetDescendants()) do
-			if child:IsA("Frame") and child.BackgroundTransparency < 0.5 then
-				if child.BackgroundColor3 == C.White or child.BackgroundColor3 == Color3.fromRGB(255, 255, 255) then
-					child.BackgroundColor3 = cardColor
-				elseif child.BackgroundColor3 == C.Gray100 or child.BackgroundColor3 == Color3.fromRGB(243, 244, 246) then
-					child.BackgroundColor3 = surfaceColor
-				elseif child.BackgroundColor3 == C.Bg or child.BackgroundColor3 == Color3.fromRGB(246, 248, 252) then
-					child.BackgroundColor3 = bgColor
+			-- Skip elements that have accent colors (keep colored buttons colored)
+			local skipElement = false
+			if child:IsA("Frame") or child:IsA("TextButton") or child:IsA("TextLabel") then
+				local bg = child:IsA("Frame") and child.BackgroundColor3 or (child:IsA("TextButton") and child.BackgroundColor3)
+				if bg then
+					-- Skip if it's a colored element (not white/gray)
+					local r, g, b = bg.R * 255, bg.G * 255, bg.B * 255
+					local isGrayScale = math.abs(r - g) < 30 and math.abs(g - b) < 30
+					if not isGrayScale and child.BackgroundTransparency < 0.5 then
+						skipElement = true -- Keep accent-colored elements
+					end
 				end
-			elseif child:IsA("TextLabel") or child:IsA("TextButton") then
-				if child.TextColor3 == C.Gray900 or child.TextColor3 == Color3.fromRGB(17, 24, 39) then
-					child.TextColor3 = textPrimary
-				elseif child.TextColor3 == C.Gray700 or child.TextColor3 == Color3.fromRGB(55, 65, 81) then
-					child.TextColor3 = textSecondary
-				elseif child.TextColor3 == C.Gray600 or child.TextColor3 == Color3.fromRGB(75, 85, 99) then
-					child.TextColor3 = textSecondary
-				elseif child.TextColor3 == C.Gray500 or child.TextColor3 == Color3.fromRGB(107, 114, 128) then
-					child.TextColor3 = enabled and DarkColors.TextSecondary or C.Gray500
+			end
+			
+			if not skipElement then
+				if child:IsA("Frame") and child.BackgroundTransparency < 0.5 then
+					local bg = child.BackgroundColor3
+					if isWhitish(bg) then
+						child.BackgroundColor3 = colors.Card
+					elseif isLightGray(bg) then
+						child.BackgroundColor3 = colors.Surface
+					end
 				end
-			elseif child:IsA("ScrollingFrame") then
-				child.ScrollBarImageColor3 = enabled and DarkColors.Border or C.Gray300
+				
+				if child:IsA("TextButton") and child.BackgroundTransparency < 0.5 then
+					local bg = child.BackgroundColor3
+					if isWhitish(bg) then
+						child.BackgroundColor3 = colors.Card
+					elseif isLightGray(bg) then
+						child.BackgroundColor3 = colors.CardAlt
+					end
+				end
+			end
+			
+			-- Update text colors (always update dark text to light in dark mode)
+			if child:IsA("TextLabel") or child:IsA("TextButton") then
+				local tc = child.TextColor3
+				if isDarkText(tc) then
+					child.TextColor3 = colors.TextPrimary
+				elseif isMediumGrayText(tc) then
+					child.TextColor3 = colors.TextSecondary
+				end
+			end
+			
+			-- Scrollbars
+			if child:IsA("ScrollingFrame") then
+				child.ScrollBarImageColor3 = colors.Border
 			end
 		end
 	end
 	
+	-- Update content
+	if self.contentRoot then
+		updateDescendants(self.contentRoot)
+	end
+	if self.scrollFrame then
+		updateDescendants(self.scrollFrame)
+	end
 	updateDescendants(self.overlay)
+	
 	self.isDarkMode = enabled
 end
 
