@@ -10315,42 +10315,249 @@ local StoryPaths = {
 	},
 }
 
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL OVERHAUL: Story Path Actions that ACTUALLY DO SOMETHING!
+-- User feedback: "StoryPathsScreen is USELESS, doesn't cause anything story-wise"
+-- Now each action has REAL effects: reputation gains, flag unlocks, story text, and meaningful rewards
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
 local StoryPathActions = {
 	political = {
-		campaign = { cost = 5000, stats = { Happiness = -2 }, progress = 0.05 },
-		debate = { stats = { Smarts = 2 }, progress = 0.04 },
-		rally = { cost = 10000, stats = { Happiness = 4 }, progress = 0.06 },
-		ad = { cost = 50000, progress = 0.1 },
-		scandal = { risk = 40, stats = { Happiness = -6 }, progress = -0.08 },
+		campaign = { 
+			cost = 5000, 
+			stats = { Happiness = -5 }, 
+			political_influence = 8,
+			successText = "Your door-to-door campaign paid off! Voters are starting to recognize your name.",
+			failText = "The campaign was exhausting and didn't gain much traction.",
+			setFlags = { campaign_experience = true },
+		},
+		debate = { 
+			stats = { Smarts = 3, Happiness = 5 }, 
+			political_influence = 12,
+			risk = 25,
+			successText = "You dominated the debate! Your opponent was left speechless.",
+			failText = "You fumbled a key question. The press is having a field day.",
+			setFlags = { debater = true },
+		},
+		rally = { 
+			cost = 10000, 
+			stats = { Happiness = 8 }, 
+			political_influence = 15,
+			successText = "The rally was a massive success! Thousands chanted your name.",
+			setFlags = { rally_master = true, public_speaker = true },
+		},
+		ad = { 
+			cost = 50000, 
+			political_influence = 25,
+			fame = 5,
+			successText = "Your TV ad went viral! Name recognition is through the roof.",
+			setFlags = { media_presence = true },
+		},
+		scandal = { 
+			risk = 40, 
+			stats = { Happiness = -10 }, 
+			political_influence = -15,
+			successText = "You managed to spin the scandal in your favor. Your base loves a fighter.",
+			failText = "The scandal blew up. Your approval ratings are tanking.",
+			setFlags = { survived_scandal = true },
+		},
 	},
 	criminal = {
-		recruit = { stats = { Happiness = 2 }, progress = 0.05 },
-		territory = { risk = 45, progress = 0.08 },
-		heist = { risk = 60, reward = { 5000, 100000 }, progress = 0.1 },
-		bribe = { cost = 25000, progress = 0.05 },
-		war = { risk = 80, stats = { Health = -10 }, progress = 0.12 },
+		recruit = { 
+			stats = { Happiness = 3 }, 
+			crime_reputation = 8,
+			reward = { 500, 2000 },
+			successText = "You recruited new members to your crew. Your operation is growing.",
+			setFlags = { has_crew = true, gang_leader = true },
+		},
+		territory = { 
+			risk = 45, 
+			crime_reputation = 15,
+			reward = { 3000, 10000 },
+			successText = "You expanded into new territory! The money is flowing.",
+			failText = "The expansion failed. A rival gang pushed back hard.",
+			setFlags = { territorial = true },
+		},
+		heist = { 
+			risk = 60, 
+			reward = { 15000, 150000 }, 
+			crime_reputation = 25,
+			stats = { Happiness = 10 },
+			successText = "The heist was a success! You're sitting on a mountain of cash.",
+			failText = "The heist went sideways. You barely escaped with your life.",
+			setFlags = { heist_master = true, legendary_thief = true },
+		},
+		bribe = { 
+			cost = 25000, 
+			crime_reputation = 10,
+			stats = { Smarts = 2 },
+			successText = "The cops are on your payroll now. Business just got easier.",
+			setFlags = { has_police_contacts = true, untouchable = true },
+		},
+		war = { 
+			risk = 80, 
+			stats = { Health = -15, Happiness = -5 }, 
+			crime_reputation = 35,
+			successText = "You won the turf war. Your enemies are eliminated.",
+			failText = "The war cost you dearly. Many of your crew are gone.",
+			setFlags = { war_veteran_crime = true, feared = true },
+		},
 	},
-	-- CRITICAL FIX: Add mafia path actions
 	mafia = {
-		collect = { reward = { 2000, 15000 }, progress = 0.04 },
-		expand = { risk = 30, progress = 0.06 },
-		hit = { risk = 50, stats = { Health = -5 }, progress = 0.08 },
-		launder = { cost = 50000, progress = 0.05 },
-		war = { risk = 70, stats = { Health = -15 }, progress = 0.12 },
+		collect = { 
+			reward = { 5000, 25000 }, 
+			mob_respect = 8,
+			successText = "Collection went smoothly. The tribute is paid.",
+			setFlags = { enforcer = true },
+		},
+		expand = { 
+			risk = 30, 
+			mob_respect = 12,
+			reward = { 8000, 30000 },
+			successText = "The family's influence has grown. New businesses pay tribute.",
+			failText = "The expansion was blocked. The feds are watching.",
+			setFlags = { territory_expanded = true },
+		},
+		hit = { 
+			risk = 50, 
+			stats = { Health = -8, Happiness = -3 }, 
+			mob_respect = 25,
+			successText = "The target has been eliminated. You've proven your loyalty.",
+			failText = "The hit went wrong. You barely escaped the scene.",
+			setFlags = { made_man = true, has_killed = true },
+		},
+		launder = { 
+			cost = 50000, 
+			mob_respect = 15,
+			reward = { 20000, 80000 },
+			stats = { Smarts = 3 },
+			successText = "The money is clean. Your businesses look completely legitimate.",
+			setFlags = { money_launderer = true, legitimate_front = true },
+		},
+		war = { 
+			risk = 70, 
+			stats = { Health = -20, Happiness = -10 }, 
+			mob_respect = 40,
+			successText = "The war is over. Your family controls the city now.",
+			failText = "The war was devastating. Many soldiers didn't make it.",
+			setFlags = { mob_war_veteran = true, capo = true },
+		},
 	},
 	celebrity = {
-		post = { stats = { Happiness = 2 }, progress = 0.04 },
-		collab = { stats = { Happiness = 3 }, progress = 0.05 },
-		interview = { stats = { Happiness = 4 }, progress = 0.06 },
-		scandal = { risk = 30, progress = 0.07 },
-		charity = { cost = 10000, stats = { Happiness = 5 }, progress = 0.08 },
+		post = { 
+			stats = { Happiness = 5 }, 
+			fame = 5,
+			followers = 5000,
+			successText = "Your post went semi-viral! Followers are pouring in.",
+			setFlags = { social_media_active = true, content_creator = true },
+		},
+		collab = { 
+			stats = { Happiness = 8 }, 
+			fame = 10,
+			followers = 15000,
+			successText = "The collab was a hit! Your audience has grown massively.",
+			setFlags = { networker = true, collab_experience = true },
+		},
+		interview = { 
+			stats = { Happiness = 10, Smarts = 2 }, 
+			fame = 15,
+			followers = 25000,
+			successText = "The interview was amazing! Everyone is talking about you.",
+			setFlags = { media_trained = true, tv_personality = true },
+		},
+		scandal = { 
+			risk = 30, 
+			fame = 20,
+			followers = 50000,
+			stats = { Happiness = -5 },
+			successText = "The scandal made you MORE famous! All press is good press.",
+			failText = "The scandal backfired. You lost sponsors and followers.",
+			setFlags = { controversial = true, tabloid_regular = true },
+		},
+		charity = { 
+			cost = 10000, 
+			stats = { Happiness = 12 }, 
+			fame = 12,
+			followers = 20000,
+			successText = "Your charity event was beautiful. The public loves you.",
+			setFlags = { philanthropist = true, beloved_celebrity = true },
+		},
 	},
 	royal = {
-		charm = { stats = { Happiness = 3 }, progress = 0.04 },
-		etiquette = { stats = { Smarts = 2 }, progress = 0.05 },
-		intrigue = { risk = 50, progress = 0.08 },
-		heir = { stats = { Happiness = 6 }, progress = 0.1 },
-		decree = { stats = { Happiness = -2 }, progress = 0.06 },
+		charm = { 
+			stats = { Happiness = 5, Looks = 2 }, 
+			royal_favor = 10,
+			successText = "You charmed the royal court. People are whispering your name.",
+			setFlags = { court_favorite = true },
+		},
+		etiquette = { 
+			stats = { Smarts = 3 }, 
+			royal_favor = 8,
+			successText = "Your etiquette is impeccable. You fit right in at court.",
+			setFlags = { proper_etiquette = true, refined = true },
+		},
+		intrigue = { 
+			risk = 50, 
+			royal_favor = 20,
+			stats = { Smarts = 5, Happiness = -3 },
+			successText = "Your political maneuvering paid off. A rival has been discredited.",
+			failText = "Your scheme was exposed! The court is scandalized.",
+			setFlags = { political_player = true, schemer = true },
+		},
+		heir = { 
+			stats = { Happiness = 15 }, 
+			royal_favor = 30,
+			successText = "An heir has been born! The succession is secured.",
+			setFlags = { has_heir = true, dynasty_secured = true },
+			requiresFlags = { married_to_royalty = true },
+		},
+		decree = { 
+			stats = { Happiness = -3, Smarts = 2 }, 
+			royal_favor = 15,
+			successText = "Your decree has been issued. The kingdom follows your will.",
+			setFlags = { royal_decree_issued = true },
+			requiresFlags = { is_monarch = true },
+		},
+	},
+}
+
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+-- Stage thresholds for each path - based on ACTUAL progression values, not decimal nonsense
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+local StoryPathStageThresholds = {
+	political = {
+		{ stage = "local_office", threshold = 0, title = "Local Politician" },
+		{ stage = "mayor", threshold = 30, title = "Mayor" },
+		{ stage = "governor", threshold = 60, title = "Governor" },
+		{ stage = "senator", threshold = 100, title = "Senator" },
+		{ stage = "president", threshold = 150, title = "President" },
+	},
+	criminal = {
+		{ stage = "hustler", threshold = 0, title = "Street Hustler" },
+		{ stage = "operator", threshold = 25, title = "Operator" },
+		{ stage = "lieutenant", threshold = 50, title = "Lieutenant" },
+		{ stage = "underboss", threshold = 80, title = "Underboss" },
+		{ stage = "boss", threshold = 120, title = "Crime Boss" },
+	},
+	mafia = {
+		{ stage = "associate", threshold = 0, title = "Associate" },
+		{ stage = "soldier", threshold = 30, title = "Soldier" },
+		{ stage = "capo", threshold = 60, title = "Capo" },
+		{ stage = "underboss", threshold = 100, title = "Underboss" },
+		{ stage = "don", threshold = 150, title = "The Don" },
+	},
+	celebrity = {
+		{ stage = "aspiring", threshold = 0, title = "Aspiring Star" },
+		{ stage = "influencer", threshold = 20, title = "Influencer" },
+		{ stage = "rising_star", threshold = 50, title = "Rising Star" },
+		{ stage = "celebrity", threshold = 80, title = "Celebrity" },
+		{ stage = "icon", threshold = 120, title = "Cultural Icon" },
+	},
+	royal = {
+		{ stage = "commoner", threshold = 0, title = "Commoner" },
+		{ stage = "courted", threshold = 25, title = "Being Courted" },
+		{ stage = "engaged", threshold = 50, title = "Royal Engaged" },
+		{ stage = "married", threshold = 80, title = "Royal Spouse" },
+		{ stage = "monarch", threshold = 120, title = "Monarch" },
 	},
 }
 
@@ -28728,6 +28935,11 @@ function LifeBackend:startStoryPath(player, pathId)
 	return { success = true, message = feed }
 end
 
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL OVERHAUL: performPathAction now ACTUALLY DOES SOMETHING!
+-- User feedback: "StoryPathsScreen is USELESS, doesn't cause anything story-wise"
+-- Now each action has REAL effects that change the game state meaningfully
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
 function LifeBackend:performPathAction(player, pathId, actionId)
 	local state = self:getState(player)
 	if not state then
@@ -28735,6 +28947,7 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	end
 
 	state.Paths = state.Paths or {}
+	state.Flags = state.Flags or {}
 
 	if state.Paths.active ~= pathId then
 		return { success = false, message = "You're not on that path." }
@@ -28750,60 +28963,283 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		return { success = false, message = "Unknown path action." }
 	end
 
-	if action.cost and (state.Money or 0) < action.cost then
-		return { success = false, message = "Insufficient funds for that move." }
+	-- Check required flags
+	if action.requiresFlags then
+		for flagName, flagValue in pairs(action.requiresFlags) do
+			if state.Flags[flagName] ~= flagValue then
+				return { success = false, message = "You don't meet the requirements for this action." }
+			end
+		end
 	end
 
+	-- Check cost
+	if action.cost and (state.Money or 0) < action.cost then
+		return { success = false, message = "Insufficient funds ($" .. action.cost .. " needed)." }
+	end
+
+	-- Deduct cost
 	if action.cost then
 		self:addMoney(state, -action.cost)
 	end
 
-	if action.stats then
-		self:applyStatChanges(state, action.stats)
-	end
-
-	local progress = state.Paths[pathId] or 0
-	local path = StoryPaths[pathId]
-	local stages = path.stages
-
-	if action.reward then
-		-- CRITICAL FIX: Add fallbacks for malformed reward ranges
-		local payout = RANDOM:NextInteger(action.reward[1] or 0, action.reward[2] or 100)
-		self:addMoney(state, payout)
-	end
-
+	-- Check for risk/failure
+	local failed = false
 	if action.risk and RANDOM:NextInteger(1, 100) <= action.risk then
-		progress = math.max(0, progress - RANDOM:NextNumber())
-		state.Paths[pathId] = progress
-		self:pushState(player, "A risky move set you back on your path.", {
-			showPopup = true,
-			emoji = "⚠️",
-			title = "Setback",
-			body = "Your risky move caused a setback.",
-			wasSuccess = false,
-		})
-		return { success = false, message = "The move backfired." }
+		failed = true
 	end
 
-	progress = progress + (action.progress or 0.05)
-	if progress >= #stages then
-		state.Paths[pathId] = #stages
+	-- Get the current path progression value
+	local progressKey = pathId .. "_progress"
+	local currentProgress = state.Flags[progressKey] or 0
+
+	-- ════════════════════════════════════════════════════════════════════════════════
+	-- APPLY REAL EFFECTS based on success/failure
+	-- ════════════════════════════════════════════════════════════════════════════════
+	local resultText = ""
+	local earnedMoney = 0
+	local progressGained = 0
+
+	if failed then
+		-- Failed action - negative consequences
+		resultText = action.failText or "Your action backfired!"
+		
+		-- Apply negative stat changes (doubled if there's a failure)
+		if action.stats then
+			local negativeStats = {}
+			for stat, value in pairs(action.stats) do
+				if value < 0 then
+					negativeStats[stat] = value * 1.5 -- Worse on failure
+				end
+			end
+			if next(negativeStats) then
+				self:applyStatChanges(state, negativeStats)
+			end
+		end
+		
+		-- Lose some progress on failure
+		local progressLoss = math.floor((action.crime_reputation or action.political_influence or action.fame or action.mob_respect or action.royal_favor or 5) * 0.3)
+		currentProgress = math.max(0, currentProgress - progressLoss)
+		state.Flags[progressKey] = currentProgress
+
+	else
+		-- Successful action - apply all benefits!
+		resultText = action.successText or "Your action was successful!"
+
+		-- Apply stat changes
+		if action.stats then
+			self:applyStatChanges(state, action.stats)
+		end
+
+		-- Apply reward money
+		if action.reward then
+			earnedMoney = RANDOM:NextInteger(action.reward[1] or 0, action.reward[2] or 100)
+			self:addMoney(state, earnedMoney)
+		end
+
+		-- ════════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL: Apply path-specific progression that ACTUALLY MATTERS
+		-- ════════════════════════════════════════════════════════════════════════════════
+
+		-- Political path: Increase political influence
+		if action.political_influence then
+			progressGained = action.political_influence
+			currentProgress = currentProgress + progressGained
+			state.Flags[progressKey] = currentProgress
+			state.Flags.political_influence = (state.Flags.political_influence or 0) + progressGained
+		end
+
+		-- Criminal path: Increase crime reputation
+		if action.crime_reputation then
+			progressGained = action.crime_reputation
+			currentProgress = currentProgress + progressGained
+			state.Flags[progressKey] = currentProgress
+			state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + progressGained
+		end
+
+		-- Mafia path: Increase mob respect
+		if action.mob_respect then
+			progressGained = action.mob_respect
+			currentProgress = currentProgress + progressGained
+			state.Flags[progressKey] = currentProgress
+			-- Also update MobState
+			state.MobState = state.MobState or {}
+			state.MobState.respect = (state.MobState.respect or 0) + progressGained
+		end
+
+		-- Celebrity path: Increase fame and followers
+		if action.fame then
+			progressGained = action.fame
+			currentProgress = currentProgress + progressGained
+			state.Flags[progressKey] = currentProgress
+			state.Fame = (state.Fame or 0) + action.fame
+			-- Also update FameState
+			state.FameState = state.FameState or {}
+			state.FameState.fame = (state.FameState.fame or 0) + action.fame
+		end
+		if action.followers then
+			state.FameState = state.FameState or {}
+			state.FameState.socialFollowers = (state.FameState.socialFollowers or 0) + action.followers
+		end
+
+		-- Royal path: Increase royal favor
+		if action.royal_favor then
+			progressGained = action.royal_favor
+			currentProgress = currentProgress + progressGained
+			state.Flags[progressKey] = currentProgress
+			state.Flags.royal_favor = (state.Flags.royal_favor or 0) + progressGained
+		end
+
+		-- Set any flags from the action
+		if action.setFlags then
+			for flagName, flagValue in pairs(action.setFlags) do
+				state.Flags[flagName] = flagValue
+			end
+		end
+	end
+
+	-- ════════════════════════════════════════════════════════════════════════════════
+	-- CHECK FOR STAGE ADVANCEMENT - This is where progression ACTUALLY matters!
+	-- ════════════════════════════════════════════════════════════════════════════════
+	local thresholds = StoryPathStageThresholds[pathId]
+	local path = StoryPaths[pathId]
+	local currentStageIndex = state.Flags[pathId .. "_stage"] or 1
+	local promoted = false
+	local newTitle = nil
+
+	if thresholds and not failed then
+		for i, stageInfo in ipairs(thresholds) do
+			if i > currentStageIndex and currentProgress >= stageInfo.threshold then
+				-- PROMOTION! Player advanced to a new stage!
+				currentStageIndex = i
+				promoted = true
+				newTitle = stageInfo.title
+				
+				-- Update stage tracking
+				state.Flags[pathId .. "_stage"] = i
+				state.Flags[pathId .. "_current_stage"] = stageInfo.stage
+				
+				-- Set stage-specific flags for event triggers
+				state.Flags[stageInfo.stage .. "_reached"] = true
+				
+				-- Special stage advancement effects
+				if pathId == "criminal" then
+					if stageInfo.stage == "boss" then
+						state.Flags.crime_boss = true
+						state.Flags.kingpin = true
+					elseif stageInfo.stage == "underboss" then
+						state.Flags.is_underboss = true
+					end
+				elseif pathId == "mafia" then
+					if stageInfo.stage == "don" then
+						state.Flags.is_don = true
+						state.Flags.mafia_boss = true
+						if state.MobState then
+							state.MobState.rank = "Boss"
+							state.MobState.rankName = "The Don"
+						end
+					elseif stageInfo.stage == "capo" then
+						state.Flags.is_capo = true
+					end
+				elseif pathId == "celebrity" then
+					if stageInfo.stage == "icon" then
+						state.Flags.cultural_icon = true
+						state.Fame = math.max(state.Fame or 0, 100)
+					elseif stageInfo.stage == "celebrity" then
+						state.Flags.is_celebrity = true
+						state.Fame = math.max(state.Fame or 0, 75)
+					end
+				elseif pathId == "political" then
+					if stageInfo.stage == "president" then
+						state.Flags.is_president = true
+						state.Flags.world_leader = true
+					elseif stageInfo.stage == "senator" then
+						state.Flags.is_senator = true
+					elseif stageInfo.stage == "governor" then
+						state.Flags.is_governor = true
+					elseif stageInfo.stage == "mayor" then
+						state.Flags.is_mayor = true
+					end
+				elseif pathId == "royal" then
+					if stageInfo.stage == "monarch" then
+						state.Flags.is_monarch = true
+						state.Flags.is_royalty = true
+					elseif stageInfo.stage == "married" then
+						state.Flags.married_to_royalty = true
+						state.Flags.is_royalty = true
+					end
+				end
+			end
+		end
+	end
+
+	-- Check if path is COMPLETE (reached final stage)
+	local pathComplete = false
+	if thresholds and currentStageIndex >= #thresholds then
+		pathComplete = true
+		state.Flags[pathId .. "_completed"] = true
+	end
+
+	-- ════════════════════════════════════════════════════════════════════════════════
+	-- BUILD THE RESULT MESSAGE - Show what ACTUALLY happened!
+	-- ════════════════════════════════════════════════════════════════════════════════
+	local emoji = failed and "⚠️" or (promoted and "🎉" or "✅")
+	local title = failed and "Setback!" or (promoted and "PROMOTED!" or "Success!")
+	local body = resultText
+
+	-- Add earned money to message
+	if earnedMoney > 0 and not failed then
+		body = body .. "\n\n💰 Earned: $" .. string.format("%,d", earnedMoney)
+	end
+
+	-- Add progress info
+	if not failed and progressGained > 0 then
+		body = body .. "\n📈 Progress: +" .. progressGained
+	end
+
+	-- Add promotion info
+	if promoted and newTitle then
+		body = body .. "\n\n🌟 YOU ARE NOW: " .. newTitle .. "!"
+		title = "🎉 PROMOTED TO " .. string.upper(newTitle) .. "!"
+		emoji = "🎉"
+	end
+
+	-- Path completion
+	if pathComplete then
+		body = body .. "\n\n👑 YOU COMPLETED THE " .. string.upper(path.name or pathId) .. " PATH!"
+		title = "🏆 PATH COMPLETE!"
+		emoji = "🏆"
+		-- Clear active path
 		state.Paths.active = nil
 		state.ActivePath = nil
-		local feed = string.format("You completed the %s path!", tostring(path.name or ""))
-		self:pushState(player, feed, {
-			showPopup = true,
-			emoji = "🌟",
-			title = "Path Complete",
-			body = feed,
-			wasSuccess = true,
-		})
-		return { success = true, message = feed }
 	end
 
-	state.Paths[pathId] = progress
-	self:pushState(player, "You progressed along your path.")
-	return { success = true, message = "Progress made." }
+	-- Add to feed
+	local feedEmoji = failed and "⚠️" or (promoted and "🎉" or "✅")
+	local feedText = feedEmoji .. " " .. resultText
+	if promoted and newTitle then
+		feedText = "🎉 PROMOTED to " .. newTitle .. "! " .. resultText
+	end
+	state:AddFeed(feedText)
+
+	-- Push state with detailed popup
+	self:pushState(player, feedText, {
+		showPopup = true,
+		emoji = emoji,
+		title = title,
+		body = body,
+		wasSuccess = not failed,
+	})
+
+	return { 
+		success = not failed, 
+		message = body,
+		promoted = promoted,
+		newTitle = newTitle,
+		pathComplete = pathComplete,
+		earnedMoney = earnedMoney,
+		progressGained = progressGained,
+		currentProgress = currentProgress,
+	}
 end
 
 -- ============================================================================

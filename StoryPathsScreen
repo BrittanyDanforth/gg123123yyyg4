@@ -496,11 +496,75 @@ function StoryPathsScreen:isMonarch()
 	return flags.is_monarch == true
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL OVERHAUL: Read REAL progress from Flags, not useless decimal from Paths
+-- User feedback: "StoryPathsScreen is USELESS, doesn't show progression"
+-- ═══════════════════════════════════════════════════════════════════════════════
 function StoryPathsScreen:getPathProgress(pathId)
 	local state = self.playerState
-	if not state or not state.Paths then return 0 end
-	return state.Paths[pathId] or 0
+	if not state then return 0 end
+	
+	-- NEW: Read from Flags-based progress system
+	local flags = state.Flags or {}
+	local progressKey = pathId .. "_progress"
+	return flags[progressKey] or 0
 end
+
+function StoryPathsScreen:getPathStageIndex(pathId)
+	local state = self.playerState
+	if not state then return 1 end
+	
+	local flags = state.Flags or {}
+	local stageKey = pathId .. "_stage"
+	return flags[stageKey] or 1
+end
+
+function StoryPathsScreen:getPathCurrentStageName(pathId)
+	local state = self.playerState
+	if not state then return nil end
+	
+	local flags = state.Flags or {}
+	return flags[pathId .. "_current_stage"]
+end
+
+-- Stage thresholds for progress bars (must match LifeBackend!)
+local StageThresholds = {
+	political = {
+		{ stage = "local_office", threshold = 0, title = "Local Politician" },
+		{ stage = "mayor", threshold = 30, title = "Mayor" },
+		{ stage = "governor", threshold = 60, title = "Governor" },
+		{ stage = "senator", threshold = 100, title = "Senator" },
+		{ stage = "president", threshold = 150, title = "President" },
+	},
+	criminal = {
+		{ stage = "hustler", threshold = 0, title = "Street Hustler" },
+		{ stage = "operator", threshold = 25, title = "Operator" },
+		{ stage = "lieutenant", threshold = 50, title = "Lieutenant" },
+		{ stage = "underboss", threshold = 80, title = "Underboss" },
+		{ stage = "boss", threshold = 120, title = "Crime Boss" },
+	},
+	mafia = {
+		{ stage = "associate", threshold = 0, title = "Associate" },
+		{ stage = "soldier", threshold = 30, title = "Soldier" },
+		{ stage = "capo", threshold = 60, title = "Capo" },
+		{ stage = "underboss", threshold = 100, title = "Underboss" },
+		{ stage = "don", threshold = 150, title = "The Don" },
+	},
+	celebrity = {
+		{ stage = "aspiring", threshold = 0, title = "Aspiring Star" },
+		{ stage = "influencer", threshold = 20, title = "Influencer" },
+		{ stage = "rising_star", threshold = 50, title = "Rising Star" },
+		{ stage = "celebrity", threshold = 80, title = "Celebrity" },
+		{ stage = "icon", threshold = 120, title = "Cultural Icon" },
+	},
+	royal = {
+		{ stage = "commoner", threshold = 0, title = "Commoner" },
+		{ stage = "courted", threshold = 25, title = "Being Courted" },
+		{ stage = "engaged", threshold = 50, title = "Royal Engaged" },
+		{ stage = "married", threshold = 80, title = "Royal Spouse" },
+		{ stage = "monarch", threshold = 120, title = "Monarch" },
+	},
+}
 
 function StoryPathsScreen:getStat(stat)
 	local state = self.playerState
@@ -823,40 +887,62 @@ function StoryPathsScreen:createActivePathView(path)
 	titleLabel.ZIndex = 83
 	titleLabel.Parent = headerCard
 
-	-- Current stage
-	local progress = self:getPathProgress(path.id)
-	-- CRITICAL FIX: Ensure path.stages exists and has entries before accessing
-	local stageIdx = 1
-	if path.stages and #path.stages > 0 then
-		stageIdx = math.clamp(progress + 1, 1, #path.stages)
-	end
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL OVERHAUL: Show REAL progress with actual numbers and thresholds!
+	-- User feedback: "StoryPathsScreen doesn't show progression"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Get REAL progress values from the new flag-based system
+	local actualProgress = self:getPathProgress(path.id)
+	local stageIdx = self:getPathStageIndex(path.id)
+	local thresholds = StageThresholds[path.id] or {}
+	
+	-- Get current and next stage info
 	local currentStage = path.stages and path.stages[stageIdx]
+	local currentThreshold = thresholds[stageIdx]
+	local nextThreshold = thresholds[stageIdx + 1]
+	
+	-- Calculate progress percentage to NEXT stage
+	local progressPct = 0
+	local progressToNext = 0
+	local neededForNext = 0
+	
+	if nextThreshold then
+		local currentMin = currentThreshold and currentThreshold.threshold or 0
+		local nextMin = nextThreshold.threshold
+		neededForNext = nextMin - currentMin
+		progressToNext = actualProgress - currentMin
+		progressPct = math.clamp(progressToNext / neededForNext, 0, 1)
+	else
+		-- At max stage
+		progressPct = 1
+	end
 
 	local stageLabel = Instance.new("TextLabel")
 	stageLabel.Size = UDim2.new(0.6, 0, 0, 22)
-	stageLabel.Position = UDim2.new(0, 100, 0, 56) -- Adjusted position
+	stageLabel.Position = UDim2.new(0, 100, 0, 56)
 	stageLabel.BackgroundTransparency = 1
 	stageLabel.Font = F.Medium
 	stageLabel.TextSize = 15
 	stageLabel.TextColor3 = C.White
 	stageLabel.TextTransparency = 0.2
 	stageLabel.TextXAlignment = Enum.TextXAlignment.Left
-	-- CRITICAL FIX: Add nil check to prevent "attempt to index nil with 'emoji'" error
-	stageLabel.Text = (currentStage and currentStage.emoji or "📜") .. " " .. (currentStage and currentStage.name or "Loading...")
+	-- Show current stage title from thresholds
+	local stageTitleText = (currentThreshold and currentThreshold.title) or (currentStage and currentStage.name) or "Starting..."
+	stageLabel.Text = (currentStage and currentStage.emoji or "📜") .. " " .. stageTitleText
 	stageLabel.ZIndex = 83
 	stageLabel.Parent = headerCard
 
-	-- Progress bar
+	-- Progress bar (now shows progress to NEXT stage, not overall)
 	local progressBg = Instance.new("Frame")
 	progressBg.Size = UDim2.new(0.55, 0, 0, 12)
-	progressBg.Position = UDim2.new(0, 100, 0, 86) -- Adjusted position
+	progressBg.Position = UDim2.new(0, 100, 0, 86)
 	progressBg.BackgroundColor3 = C.White
 	progressBg.BackgroundTransparency = 0.7
 	progressBg.ZIndex = 83
 	progressBg.Parent = headerCard
 	UI.pill(progressBg)
 
-	local progressPct = (stageIdx - 1) / (#path.stages - 1)
 	local progressFill = Instance.new("Frame")
 	progressFill.Size = UDim2.new(progressPct, 0, 1, 0)
 	progressFill.BackgroundColor3 = C.White
@@ -864,17 +950,22 @@ function StoryPathsScreen:createActivePathView(path)
 	progressFill.Parent = progressBg
 	UI.pill(progressFill)
 
-	-- Progress text
+	-- Progress text - now shows ACTUAL numbers!
 	local progressLabel = Instance.new("TextLabel")
-	progressLabel.Size = UDim2.new(0, 100, 0, 18)
-	progressLabel.Position = UDim2.new(0, 100, 0, 104) -- Adjusted position
+	progressLabel.Size = UDim2.new(0.6, 0, 0, 18)
+	progressLabel.Position = UDim2.new(0, 100, 0, 104)
 	progressLabel.BackgroundTransparency = 1
 	progressLabel.Font = F.Body
 	progressLabel.TextSize = 12
 	progressLabel.TextColor3 = C.White
 	progressLabel.TextTransparency = 0.3
 	progressLabel.TextXAlignment = Enum.TextXAlignment.Left
-	progressLabel.Text = "Stage " .. stageIdx .. "/" .. #path.stages
+	-- CRITICAL FIX: Show ACTUAL progress numbers, not just stage count!
+	if nextThreshold then
+		progressLabel.Text = "📈 " .. math.floor(actualProgress) .. "/" .. nextThreshold.threshold .. " to " .. nextThreshold.title
+	else
+		progressLabel.Text = "👑 MAX RANK ACHIEVED!"
+	end
 	progressLabel.ZIndex = 83
 	progressLabel.Parent = headerCard
 
@@ -903,19 +994,24 @@ function StoryPathsScreen:createActivePathView(path)
 		self:showPathActions(path)
 	end)
 
-	-- Stages progress section
+	-- Stages progress section - now shows REAL progress info!
 	local stagesSection = UI.createSectionCard(self.contentScroll, {
 		name = "StagesSection",
-		title = "Progress",
-		subtitle = #path.stages .. " stages",
+		title = "Your Journey",
+		subtitle = "📊 " .. math.floor(actualProgress) .. " progress points",
 		accentColor = path.color,
-		badgeWidth = 85,
+		badgeWidth = 120,
 		order = 1,
 		zIndex = 82
 	})
 
+	-- Pass threshold info to stage cards for proper display
 	for i, stage in ipairs(path.stages) do
-		self:createStageCard(stagesSection, stage, i, i <= stageIdx, i == stageIdx, path.color, path.colorPale)
+		local thresholdInfo = thresholds[i]
+		local isUnlocked = i <= stageIdx
+		local isCurrent = i == stageIdx
+		local thresholdValue = thresholdInfo and thresholdInfo.threshold or 0
+		self:createStageCard(stagesSection, stage, i, isUnlocked, isCurrent, path.color, path.colorPale, thresholdValue, actualProgress)
 	end
 end
 
@@ -1181,10 +1277,19 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 	card:SetAttribute("gamepassName", path.gamepassName or "")
 end
 
-function StoryPathsScreen:createStageCard(parent, stage, order, unlocked, current, accentColor, paleColor)
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL OVERHAUL: Stage cards now show threshold requirements!
+-- User feedback: "StoryPathsScreen doesn't show progression"
+-- Now shows what progress value is needed to unlock each stage
+-- ═══════════════════════════════════════════════════════════════════════════════
+function StoryPathsScreen:createStageCard(parent, stage, order, unlocked, current, accentColor, paleColor, thresholdValue, actualProgress)
+	-- Default threshold values if not provided
+	thresholdValue = thresholdValue or 0
+	actualProgress = actualProgress or 0
+	
 	local card = Instance.new("Frame")
 	card.Name = stage.id
-	card.Size = UDim2.new(1, 0, 0, 70)
+	card.Size = UDim2.new(1, 0, 0, 78) -- Slightly taller to fit threshold info
 	card.BackgroundColor3 = current and paleColor or C.White
 	card.LayoutOrder = order
 	card.ZIndex = 83
@@ -1223,13 +1328,13 @@ function StoryPathsScreen:createStageCard(parent, stage, order, unlocked, curren
 	emojiLabel.ZIndex = 84
 	emojiLabel.Parent = card
 
-	-- Name (CRITICAL FIX: Added truncation to prevent overflow)
+	-- Name
 	local nameLabel = Instance.new("TextLabel")
-	nameLabel.Size = UDim2.new(0.55, -100, 0, 22)  -- Adjusted width
-	nameLabel.Position = UDim2.new(0, 106, 0, 12)
+	nameLabel.Size = UDim2.new(0.45, -100, 0, 22)
+	nameLabel.Position = UDim2.new(0, 106, 0, 8)
 	nameLabel.BackgroundTransparency = 1
 	nameLabel.Font = F.Title
-	nameLabel.TextSize = 14  -- Slightly smaller for longer names
+	nameLabel.TextSize = 14
 	nameLabel.TextColor3 = unlocked and C.Gray900 or C.Gray500
 	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
 	nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
@@ -1237,24 +1342,44 @@ function StoryPathsScreen:createStageCard(parent, stage, order, unlocked, curren
 	nameLabel.ZIndex = 84
 	nameLabel.Parent = card
 
-	-- Description (CRITICAL FIX: Added truncation)
+	-- Description
 	local descLabel = Instance.new("TextLabel")
-	descLabel.Size = UDim2.new(0.6, -100, 0, 20)  -- Adjusted width
-	descLabel.Position = UDim2.new(0, 106, 0, 36)
+	descLabel.Size = UDim2.new(0.5, -100, 0, 18)
+	descLabel.Position = UDim2.new(0, 106, 0, 30)
 	descLabel.BackgroundTransparency = 1
 	descLabel.Font = F.Body
-	descLabel.TextSize = 12
+	descLabel.TextSize = 11
 	descLabel.TextColor3 = unlocked and C.Gray500 or C.Gray400
 	descLabel.TextXAlignment = Enum.TextXAlignment.Left
-	descLabel.TextTruncate = Enum.TextTruncate.AtEnd  -- CRITICAL FIX: Prevent overflow
+	descLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	descLabel.Text = stage.description
 	descLabel.ZIndex = 84
 	descLabel.Parent = card
 
-	-- Current badge
+	-- Threshold requirement display
+	local thresholdLabel = Instance.new("TextLabel")
+	thresholdLabel.Size = UDim2.new(0.5, -100, 0, 16)
+	thresholdLabel.Position = UDim2.new(0, 106, 0, 50)
+	thresholdLabel.BackgroundTransparency = 1
+	thresholdLabel.Font = F.Medium
+	thresholdLabel.TextSize = 10
+	thresholdLabel.TextXAlignment = Enum.TextXAlignment.Left
+	thresholdLabel.ZIndex = 84
+	thresholdLabel.Parent = card
+	
+	if unlocked then
+		thresholdLabel.Text = "✓ Unlocked at " .. thresholdValue .. " pts"
+		thresholdLabel.TextColor3 = C.Green or Color3.fromRGB(34, 197, 94)
+	else
+		local needed = thresholdValue - math.floor(actualProgress)
+		thresholdLabel.Text = "🔒 Need " .. needed .. " more pts (" .. thresholdValue .. " total)"
+		thresholdLabel.TextColor3 = C.Amber or Color3.fromRGB(245, 158, 11)
+	end
+
+	-- Current badge or progress badge
 	if current then
 		local currentBadge = Instance.new("Frame")
-		currentBadge.Size = UDim2.new(0, 65, 0, 26)
+		currentBadge.Size = UDim2.new(0, 70, 0, 26)
 		currentBadge.AnchorPoint = Vector2.new(1, 0.5)
 		currentBadge.Position = UDim2.new(1, -12, 0.5, 0)
 		currentBadge.BackgroundColor3 = accentColor
@@ -1268,7 +1393,7 @@ function StoryPathsScreen:createStageCard(parent, stage, order, unlocked, curren
 		currentLabel.Font = F.Medium
 		currentLabel.TextSize = 11
 		currentLabel.TextColor3 = C.White
-		currentLabel.Text = "Current"
+		currentLabel.Text = "▶ Current"
 		currentLabel.ZIndex = 85
 		currentLabel.Parent = currentBadge
 	end
