@@ -6954,6 +6954,11 @@ local JobCatalogList = {
 		difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
 		requiresFlags = { "major_following", "celebrity_status", "brand_deals" }, grantsFlags = { "mega_fame", "household_name" }, isFameCareer = true,
 		description = "A household name on social media!" },
+	-- CRITICAL FIX: Added influencer_icon to match OccupationScreen - THE TOP influencer job
+	{ id = "influencer_icon", name = "Social Media Icon", company = "Cultural Icon", emoji = "👑", salary = 50000000, minAge = 24, requirement = nil, category = "entertainment",
+		difficulty = 5,
+		requiresFlags = { "mega_fame", "household_name", "major_following", "celebrity_status" }, grantsFlags = { "social_media_icon", "cultural_icon", "influencer_legend" }, isFameCareer = true,
+		description = "THE TOP - Global social media icon with cultural influence!" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- STREAMER CAREER PATH - COMPLETELY FREE!
@@ -7439,7 +7444,7 @@ local CareerTracks = {
 
 	-- Influencer/Content creator path  
 	-- CRITICAL FIX: Removed duplicate new_creator, changed rising_influencer to growing_influencer to match OccupationScreen
-	entertainment_influencer = { "new_influencer", "micro_influencer", "growing_influencer", "established_influencer", "major_influencer", "mega_influencer" },
+	entertainment_influencer = { "new_influencer", "micro_influencer", "growing_influencer", "established_influencer", "major_influencer", "mega_influencer", "influencer_icon" }, -- CRITICAL FIX: Added influencer_icon as THE TOP
 
 	-- Streamer path
 	-- CRITICAL FIX: Removed duplicate new_streamer - hobbyist_streamer is the entry point
