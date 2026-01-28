@@ -24268,14 +24268,41 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		state.Flags.research_experience = true
 	end
 
-	-- Government/Politics careers
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Government/Politics careers - full flag support for gamepass users
+	-- When applying for political jobs directly (without story path), set all flags needed
+	-- for political events to fire correctly
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	if jobCategory == "government" or jobCategory == "politics"
 		or jobIdLower:find("mayor") or jobIdLower:find("senator") or jobIdLower:find("governor")
-		or jobIdLower:find("president") or jobIdLower:find("politician") or jobIdLower:find("congressman") then
+		or jobIdLower:find("president") or jobIdLower:find("politician") or jobIdLower:find("congressman")
+		or jobIdLower:find("city_council") or jobIdLower:find("diplomat") then
 		state.Flags.is_politician = true
 		state.Flags.in_politics = true
 		state.Flags.politics_career = true
 		state.Flags.government_official = true
+		state.Flags.political_experience = true
+		-- Set specific position flags for gamepass users
+		if jobIdLower:find("city_council") then
+			state.Flags.elected_official = true
+			state.Flags.local_politician = true
+		end
+		if jobIdLower:find("mayor") then
+			state.Flags.elected_official = true
+			state.Flags.is_mayor = true
+		end
+		if jobIdLower:find("governor") then
+			state.Flags.elected_official = true
+			state.Flags.is_governor = true
+		end
+		if jobIdLower:find("senator") or jobIdLower:find("congressman") then
+			state.Flags.elected_official = true
+			state.Flags.is_senator = true
+		end
+		if jobIdLower:find("president") then
+			state.Flags.elected_official = true
+			state.Flags.is_president = true
+		end
 	end
 
 	-- Firefighter/Emergency careers
@@ -24287,14 +24314,77 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		state.Flags.first_responder = true
 	end
 
-	-- Criminal/Underground careers
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Criminal/Underground careers - full flag support for gamepass users
+	-- When applying for criminal jobs directly (without story path), set all flags needed
+	-- for crime events to fire correctly
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	if jobCategory == "crime" or jobCategory == "criminal"
 		or jobIdLower:find("contraband") or jobIdLower:find("dealer") or jobIdLower:find("hustler")
-		or jobIdLower:find("thief") or jobIdLower:find("smuggler") then
+		or jobIdLower:find("thief") or jobIdLower:find("smuggler") or jobIdLower:find("enforcer")
+		or jobIdLower:find("crew") or jobIdLower:find("underboss") or jobIdLower:find("crime_boss") then
 		state.Flags.is_criminal = true
 		state.Flags.in_crime = true
 		state.Flags.criminal_career = true
 		state.Flags.street_smart = true
+		-- CRITICAL: Set flags for crime events to work for gamepass users
+		state.Flags.criminal = true
+		state.Flags.criminal_experience = true
+		-- Set first_hustle_done so crime events can fire (they already "did their hustle" by getting the job)
+		state.Flags.first_hustle_done = true
+		-- Set specific job-related flags
+		if jobIdLower:find("hustler") or jobIdLower == "street_hustler" then
+			state.Flags.street_hustler = true
+		end
+		if jobIdLower:find("dealer") then
+			state.Flags.dealer = true
+		end
+		if jobIdLower:find("enforcer") then
+			state.Flags.enforcer = true
+		end
+		if jobIdLower:find("crew") then
+			state.Flags.has_crew = true
+		end
+		if jobIdLower:find("underboss") then
+			state.Flags.is_underboss = true
+		end
+		if jobIdLower:find("crime_boss") then
+			state.Flags.is_crime_boss = true
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Mafia careers - full flag support for gamepass users
+	-- When applying for mafia jobs directly (without story path), set all flags needed
+	-- for mafia events to fire correctly
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if jobIdLower:find("mafia") then
+		state.Flags.in_mob = true
+		state.Flags.mafia_member = true
+		state.Flags.mafia_gamepass = true
+		state.Flags.organized_crime = true
+		-- Initialize MobState if not exists
+		state.MobState = state.MobState or { inMob = true, familyId = "generic_family", respect = 0 }
+		state.MobState.inMob = true
+		-- Set rank-specific flags
+		if jobIdLower:find("associate") then
+			state.Flags.mafia_associate = true
+		elseif jobIdLower:find("soldier") then
+			state.Flags.initiated = true
+			state.Flags.made_member = true
+		elseif jobIdLower:find("capo") then
+			state.Flags.initiated = true
+			state.Flags.made_member = true
+			state.Flags.is_captain = true
+		elseif jobIdLower:find("underboss") then
+			state.Flags.initiated = true
+			state.Flags.made_member = true
+			state.Flags.underboss = true
+		elseif jobIdLower:find("don") then
+			state.Flags.initiated = true
+			state.Flags.made_member = true
+			state.Flags.mob_boss = true
+		end
 	end
 
 	-- Pilot/Aviation careers
