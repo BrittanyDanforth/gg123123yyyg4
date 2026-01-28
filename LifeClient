@@ -578,20 +578,28 @@ local DarkC = {
 	Bg         = Color3.fromRGB(17, 24, 39),      -- Dark background
 	Surface    = Color3.fromRGB(31, 41, 55),      -- Card/container background
 	SurfaceAlt = Color3.fromRGB(55, 65, 81),      -- Elevated surface
+	CardBg     = Color3.fromRGB(45, 55, 72),      -- Stat card background
 	
 	-- Text
 	TextPrimary   = Color3.fromRGB(243, 244, 246), -- Main text (light)
 	TextSecondary = Color3.fromRGB(156, 163, 175), -- Secondary text
 	TextMuted     = Color3.fromRGB(107, 114, 128), -- Muted text
+	TextFeed      = Color3.fromRGB(229, 231, 235), -- Feed text
 	
-	-- Borders
+	-- Borders & Bars
 	Border     = Color3.fromRGB(75, 85, 99),
 	BorderLight = Color3.fromRGB(55, 65, 81),
+	BarBg      = Color3.fromRGB(75, 85, 99),      -- Progress bar background
+	
+	-- Accent
+	Accent     = Color3.fromRGB(99, 102, 241),    -- Indigo accent
 }
 
 -- Dark mode state
 local isDarkMode = false
-local darkModeElements = {} -- Track elements to update when toggling
+local darkModeElements = {} -- Track static elements to update when toggling
+local darkModeStatCards = {} -- Track stat card elements {card, barBg}
+local darkModeFeedEntries = {} -- Track feed entry elements {entry, label}
 
 -- CRITICAL FIX #951: Fonts must ALWAYS have valid values to prevent nil errors
 -- "Unable to assign property Font. EnumItem, number, or string expected, got nil"
@@ -2308,16 +2316,43 @@ local DarkModeUI = {}
 	table.insert(darkModeElements, { element = HeaderUI.bar, property = "BackgroundColor3", light = C.White, dark = DarkC.Surface })
 	table.insert(darkModeElements, { element = HeaderUI.nameLabel, property = "TextColor3", light = C.Gray900, dark = DarkC.TextPrimary })
 	table.insert(darkModeElements, { element = HeaderUI.ageYearLabel, property = "TextColor3", light = C.Gray500, dark = DarkC.TextSecondary })
+	table.insert(darkModeElements, { element = HeaderUI.moneyLabel, property = "TextColor3", light = C.GreenDark, dark = C.Green })
 	table.insert(darkModeElements, { element = toggleContainer, property = "BackgroundColor3", light = C.Gray100, dark = DarkC.Surface })
 	
 	-- Apply dark mode to all tracked elements
 	local function applyDarkMode(enabled)
 		isDarkMode = enabled
 		
+		-- Update static elements (header, main container, etc.)
 		for _, item in ipairs(darkModeElements) do
 			if item.element and item.element.Parent then
 				local targetColor = enabled and item.dark or item.light
 				tween(item.element, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { [item.property] = targetColor })
+			end
+		end
+		
+		-- Update all stat cards (dynamically created)
+		for _, cardData in ipairs(darkModeStatCards) do
+			if cardData.card and cardData.card.Parent then
+				local cardBg = enabled and DarkC.CardBg or C.Gray50
+				local barBgColor = enabled and DarkC.BarBg or C.Gray200
+				tween(cardData.card, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { BackgroundColor3 = cardBg })
+				if cardData.barBg and cardData.barBg.Parent then
+					tween(cardData.barBg, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { BackgroundColor3 = barBgColor })
+				end
+			end
+		end
+		
+		-- Update all feed entries (dynamically created)
+		for _, feedData in ipairs(darkModeFeedEntries) do
+			if feedData.entry and feedData.entry.Parent then
+				local entryBg = enabled and DarkC.CardBg or C.Gray50
+				tween(feedData.entry, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { BackgroundColor3 = entryBg })
+				if feedData.label and feedData.label.Parent then
+					-- Keep age entries blue, change others
+					local textColor = feedData.isAge and C.Blue or (enabled and DarkC.TextFeed or C.Gray700)
+					tween(feedData.label, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { TextColor3 = textColor })
+				end
 			end
 		end
 		
@@ -2337,8 +2372,6 @@ local DarkModeUI = {}
 				tween(iconLabel, TweenInfo.new(0.2), { TextTransparency = 0 })
 			end)
 		end
-		
-		-- No rotation - keeps emoji upright
 	end
 	
 	DarkModeUI.apply = applyDarkMode
@@ -2394,6 +2427,9 @@ feedScroll.ScrollBarImageColor3 = C.Gray300
 feedScroll.ScrollingDirection = Enum.ScrollingDirection.Y
 feedScroll.Parent = feedContainer
 
+-- Track scrollbar for dark mode
+table.insert(darkModeElements, { element = feedScroll, property = "ScrollBarImageColor3", light = C.Gray300, dark = DarkC.Border })
+
 local feedLayout = Instance.new("UIListLayout")
 feedLayout.Padding = UDim.new(0, padSize(8))
 feedLayout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -2408,7 +2444,8 @@ local function addFeedEntry(text)
 	local entry = Instance.new("Frame")
 	entry.Size = UDim2.new(1, 0, 0, 0)
 	entry.AutomaticSize = Enum.AutomaticSize.Y
-	entry.BackgroundColor3 = C.Gray50
+	-- Use dark mode color if active
+	entry.BackgroundColor3 = isDarkMode and DarkC.CardBg or C.Gray50
 	entry.LayoutOrder = feedEntryCount
 	entry.Parent = feedScroll
 	corner(entry, 10)
@@ -2422,11 +2459,19 @@ local function addFeedEntry(text)
 	label.BackgroundTransparency = 1
 	label.Font = isAge and F.Title or F.Body
 	label.TextSize = isAge and 14 or 13
-	label.TextColor3 = isAge and C.Blue or C.Gray700
+	-- Use dark mode text color if active
+	if isDarkMode then
+		label.TextColor3 = isAge and C.Blue or DarkC.TextFeed
+	else
+		label.TextColor3 = isAge and C.Blue or C.Gray700
+	end
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.TextWrapped = true
 	label.Text = text
 	label.Parent = entry
+	
+	-- Track for dark mode updates
+	table.insert(darkModeFeedEntries, { entry = entry, label = label, isAge = isAge })
 
 	entry.BackgroundTransparency = 1
 	label.TextTransparency = 1
@@ -2527,7 +2572,8 @@ local function createStatCard(info, parent, order)
 	local statCard = Instance.new("Frame")
 	statCard.Name = "Stat_" .. info.key
 	statCard.Size = UDim2.new(0, statCardWidth, 0, statCardHeight)
-	statCard.BackgroundColor3 = C.Gray50
+	-- Use dark mode color if active
+	statCard.BackgroundColor3 = isDarkMode and DarkC.CardBg or C.Gray50
 	statCard.LayoutOrder = order
 	statCard.ZIndex = 10
 	statCard.Parent = parent
@@ -2560,7 +2606,8 @@ local function createStatCard(info, parent, order)
 	local barBg = Instance.new("Frame")
 	barBg.Size = UDim2.new(1, Device.IS_TINY_PHONE and -8 or -12, 0, Device.IS_TINY_PHONE and 5 or (Device.IS_SMALL_PHONE and 6 or 8))
 	barBg.Position = UDim2.new(0, Device.IS_TINY_PHONE and 4 or 6, 1, Device.IS_TINY_PHONE and -9 or -14)
-	barBg.BackgroundColor3 = C.Gray200
+	-- Use dark mode color if active
+	barBg.BackgroundColor3 = isDarkMode and DarkC.BarBg or C.Gray200
 	barBg.ZIndex = 11
 	barBg.Parent = statCard
 	corner(barBg, Device.IS_TINY_PHONE and 2 or 3)
@@ -2572,6 +2619,9 @@ local function createStatCard(info, parent, order)
 	barFill.ZIndex = 12
 	barFill.Parent = barBg
 	corner(barFill, Device.IS_TINY_PHONE and 2 or 3)
+
+	-- Track for dark mode updates
+	table.insert(darkModeStatCards, { card = statCard, barBg = barBg })
 
 	statCards[info.key] = {
 		percentLabel = percentLbl,
@@ -8513,6 +8563,8 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 
 		-- Clear feed entries
 		feedEntryCount = 0
+		-- Clear dark mode feed entry tracking
+		darkModeFeedEntries = {}
 		for _, child in ipairs(feedScroll:GetChildren()) do
 			if child:IsA("Frame") then
 				child:Destroy()
