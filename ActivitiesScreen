@@ -8039,6 +8039,11 @@ end
 function ActivitiesScreen:simulateStoryPathActivity(activity, pathInfo)
 	log("Simulating story path activity locally:", activity.id)
 	
+	-- Track cooldowns for simulation fallback too
+	local currentAge = self:getAge()
+	self._pathActionCooldowns = self._pathActionCooldowns or {}
+	local cooldownKey = pathInfo.id .. "_" .. activity.id
+	
 	-- Check risk
 	local caught = false
 	if activity.risk and activity.risk > 0 then
@@ -8049,6 +8054,15 @@ function ActivitiesScreen:simulateStoryPathActivity(activity, pathInfo)
 	if caught then
 		self:showActivityResult(false, "Things didn't go as planned... You got caught!", activity, "🚨")
 	else
+		-- Update local cooldown tracking
+		local localCooldown = self._pathActionCooldowns[cooldownKey] or { lastAge = currentAge, usesThisYear = 0 }
+		if localCooldown.lastAge ~= currentAge then
+			localCooldown.lastAge = currentAge
+			localCooldown.usesThisYear = 0
+		end
+		localCooldown.usesThisYear = localCooldown.usesThisYear + 1
+		self._pathActionCooldowns[cooldownKey] = localCooldown
+		
 		-- Deduct cost
 		if activity.cost and activity.cost > 0 and self.playerState then
 			self.playerState.Money = (self.playerState.Money or 0) - activity.cost
@@ -8069,11 +8083,17 @@ function ActivitiesScreen:simulateStoryPathActivity(activity, pathInfo)
 				political = { 0, 30, 60, 100, 150 },
 				criminal = { 0, 25, 50, 80, 120 },
 				celebrity = { 0, 20, 50, 80, 120 },
+				mafia = { 0, 100, 500, 2000, 10000 },
+				royal = { 0, 25, 50, 80, 120 },
+				royal_born = { 0, 25, 50, 80, 120 },
 			}
 			local stageNames = {
 				political = { "Local Office", "Mayor", "Governor", "Senator", "President" },
 				criminal = { "Hustler", "Operator", "Lieutenant", "Underboss", "Crime Boss" },
 				celebrity = { "Aspiring", "Influencer", "Rising Star", "Celebrity", "Icon" },
+				mafia = { "Associate", "Soldier", "Capo", "Underboss", "Don" },
+				royal = { "Commoner", "Courtier", "Noble", "Consort", "Monarch Consort" },
+				royal_born = { "Heir", "Young Royal", "Working Royal", "Heir Apparent", "Monarch" },
 			}
 			
 			local pathThresholds = thresholds[pathInfo.id]
