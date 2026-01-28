@@ -914,7 +914,7 @@ local InterviewQuestions = {
 		},
 	},
 
-	-- Entry Level Jobs - Easier questions
+	-- Entry Level Jobs - Easier questions (EXPANDED for variety)
 	entry = {
 		{
 			question = "This job requires working with customers. How do you handle difficult people?",
@@ -943,9 +943,46 @@ local InterviewQuestions = {
 				{ text = "I'm the best candidate you'll find", bonus = 0 },
 			},
 		},
+		-- NEW QUESTIONS
+		{
+			question = "Your coworker calls in sick. Can you cover their shift?",
+			options = {
+				{ text = "I'll check my schedule and help if I can", bonus = 12, correct = true },
+				{ text = "Not my problem", bonus = -10 },
+				{ text = "Only if I get paid extra", bonus = -5 },
+				{ text = "I'd need notice but probably yes", bonus = 8 },
+			},
+		},
+		{
+			question = "What do you do if you notice a safety hazard at work?",
+			options = {
+				{ text = "Report it immediately to a supervisor", bonus = 15, correct = true },
+				{ text = "Ignore it if it's not my area", bonus = -15 },
+				{ text = "Try to fix it myself", bonus = 5 },
+				{ text = "Tell a coworker about it", bonus = 0 },
+			},
+		},
+		{
+			question = "How would you react if a customer asked for something you're not trained to do?",
+			options = {
+				{ text = "Politely direct them to someone who can help", bonus = 15, correct = true },
+				{ text = "Try it anyway and hope for the best", bonus = -10 },
+				{ text = "Say 'not my job'", bonus = -15 },
+				{ text = "Ask a coworker for quick guidance", bonus = 10 },
+			},
+		},
+		{
+			question = "You're running late for your shift. What do you do?",
+			options = {
+				{ text = "Call ahead, apologize, and get there ASAP", bonus = 15, correct = true },
+				{ text = "Just show up late and hope nobody notices", bonus = -10 },
+				{ text = "Make up an excuse when I arrive", bonus = -5 },
+				{ text = "Text a coworker to cover for me", bonus = 0 },
+			},
+		},
 	},
 
-	-- Service Industry
+	-- Service Industry (EXPANDED for variety)
 	service = {
 		{
 			question = "A customer complains their food is cold. What do you do?",
@@ -972,6 +1009,43 @@ local InterviewQuestions = {
 				{ text = "I'm not comfortable with sales", bonus = -5 },
 				{ text = "I can try but it's not my strength", bonus = 5 },
 				{ text = "No, but I'm willing to learn", bonus = 10 },
+			},
+		},
+		-- NEW SERVICE QUESTIONS
+		{
+			question = "A customer is angry and yelling at you. What do you do?",
+			options = {
+				{ text = "Stay calm, listen, acknowledge their frustration, and find a solution", bonus = 15, correct = true },
+				{ text = "Yell back - they started it", bonus = -20 },
+				{ text = "Walk away mid-conversation", bonus = -10 },
+				{ text = "Say 'not my problem' and point elsewhere", bonus = -15 },
+			},
+		},
+		{
+			question = "You see a coworker stealing from the register. What do you do?",
+			options = {
+				{ text = "Report it to management privately", bonus = 15, correct = true },
+				{ text = "Confront them directly in front of customers", bonus = -5 },
+				{ text = "Mind my own business", bonus = -10 },
+				{ text = "Ask for a cut", bonus = -20 },
+			},
+		},
+		{
+			question = "A regular customer always tips poorly. How do you treat them?",
+			options = {
+				{ text = "Same great service as everyone else", bonus = 15, correct = true },
+				{ text = "Give them worse service", bonus = -15 },
+				{ text = "Make passive-aggressive comments", bonus = -10 },
+				{ text = "I'd be a bit less friendly", bonus = -5 },
+			},
+		},
+		{
+			question = "You're on break and see a customer waiting. What do you do?",
+			options = {
+				{ text = "Quickly help them or find someone who can", bonus = 12, correct = true },
+				{ text = "Ignore them - I'm on break", bonus = -10 },
+				{ text = "Point vaguely toward the counter", bonus = -5 },
+				{ text = "Finish my food first, then help", bonus = 0 },
 			},
 		},
 	},
@@ -1038,7 +1112,7 @@ local InterviewQuestions = {
 		},
 	},
 
-	-- Technology Jobs
+	-- Technology Jobs (EXPANDED for variety)
 	tech = {
 		{
 			question = "How do you stay current with rapidly changing technology?",
@@ -1065,6 +1139,52 @@ local InterviewQuestions = {
 				{ text = "I work overtime until it's done", bonus = 5 },
 				{ text = "I usually miss deadlines", bonus = -20 },
 				{ text = "I negotiate for more time", bonus = 0 },
+			},
+		},
+		-- NEW TECH QUESTIONS
+		{
+			question = "Your app crashes in production. What's your first move?",
+			options = {
+				{ text = "Check logs, reproduce the issue, rollback if needed", bonus = 15, correct = true },
+				{ text = "Blame the servers and wait", bonus = -15 },
+				{ text = "Push random fixes until it works", bonus = -10 },
+				{ text = "Start rewriting the whole thing", bonus = -5 },
+			},
+		},
+		{
+			question = "Someone asks you to store passwords in plain text. You...",
+			options = {
+				{ text = "Refuse and explain proper hashing/security practices", bonus = 15, correct = true },
+				{ text = "Do it anyway - it's faster", bonus = -20 },
+				{ text = "Put them in a 'hidden' folder", bonus = -15 },
+				{ text = "Ask on Stack Overflow what to do", bonus = 0 },
+			},
+		},
+		{
+			question = "How do you approach code review feedback?",
+			options = {
+				{ text = "Welcome it as learning, discuss constructively", bonus = 15, correct = true },
+				{ text = "Take it personally and get defensive", bonus = -15 },
+				{ text = "Argue every point to defend my code", bonus = -10 },
+				{ text = "Accept all changes without question", bonus = 0 },
+			},
+		},
+		{
+			question = "A junior developer is struggling. What do you do?",
+			options = {
+				{ text = "Pair program, mentor, and help them grow", bonus = 15, correct = true },
+				{ text = "Tell them to Google it", bonus = -10 },
+				{ text = "Do the work myself - faster that way", bonus = -5 },
+				{ text = "Report them to the manager", bonus = -15 },
+			},
+		},
+		{
+			question = "You discover a major security vulnerability. Next steps?",
+			options = {
+				{ text = "Document it, report through proper channels, help fix it", bonus = 15, correct = true },
+				{ text = "Post about it on Twitter", bonus = -20 },
+				{ text = "Ignore it - not my responsibility", bonus = -15 },
+				{ text = "Fix it quietly without telling anyone", bonus = 0 },
 			},
 		},
 	},
@@ -1505,77 +1625,87 @@ local InterviewQuestions = {
 }
 
 -- Get interview questions for a job category
--- CRITICAL FIX #5: Clone questions before shuffling to avoid mutating shared tables
--- Previously, shuffling options mutated InterviewQuestions globally
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: IMPROVED INTERVIEW QUESTION SYSTEM
+-- - Uses Random.new() seeded with os.clock for true randomization
+-- - Clones questions to avoid mutating shared tables
+-- - Proper question count scaling with job difficulty
+-- - Mix of category-specific and general questions
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+
+-- Interview RNG - seeded fresh each time for variety
+local interviewRng = nil
+
 local function cloneQuestion(q)
-	local copy = { question = q.question }
-	if q.options then
-		copy.options = {}
-		for i, opt in ipairs(q.options) do
-			copy.options[i] = { text = opt.text, bonus = opt.bonus, correct = opt.correct }
-		end
+	local copy = { question = q.question, options = {} }
+	for i, opt in ipairs(q.options or {}) do
+		copy.options[i] = {
+			text = opt.text,
+			bonus = tonumber(opt.bonus) or 0,  -- Normalize bonus to prevent nil errors
+			correct = opt.correct or false,
+		}
 	end
 	return copy
 end
 
--- CRITICAL FIX: Randomize questions to avoid repetitive interviews!
--- User reported: "ENSURE THE INTERVIEW QUESTIONS ARE ALL SAME" (they were!)
-local function getInterviewQuestionsForJob(jobCategory)
-	local categoryQuestions = InterviewQuestions[jobCategory] or InterviewQuestions.default
-	local defaultQuestions = InterviewQuestions.default
-
-	-- Create shuffled copies of the question arrays
-	local function shuffleArray(arr)
-		local shuffled = {}
-		for i, v in ipairs(arr) do
-			shuffled[i] = v
-		end
-		-- Fisher-Yates shuffle
-		for i = #shuffled, 2, -1 do
-			local j = math.random(1, i)
-			shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
-		end
-		return shuffled
+local function shuffleArray(arr, rng)
+	local shuffled = {}
+	for i, v in ipairs(arr) do shuffled[i] = v end
+	for i = #shuffled, 2, -1 do
+		local j = rng:NextInteger(1, i)
+		shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
 	end
+	return shuffled
+end
 
-	-- Shuffle the category questions
-	local shuffledCategory = shuffleArray(categoryQuestions)
-	local shuffledDefault = shuffleArray(defaultQuestions)
-
-	local result = {}
-
-	-- Add 2 random category-specific questions (CLONED to avoid mutation)
-	for i = 1, math.min(2, #shuffledCategory) do
-		table.insert(result, cloneQuestion(shuffledCategory[i]))
+-- Generate interview questions with proper randomization
+local function getInterviewQuestionsForJob(jobCategory, difficulty)
+	difficulty = difficulty or 1
+	
+	-- Create fresh RNG seeded with current time for unique interviews
+	interviewRng = Random.new(os.clock() * 1000000 + tick())
+	
+	local categoryQuestions = InterviewQuestions[jobCategory] or {}
+	local defaultQuestions = InterviewQuestions.default or {}
+	
+	-- Merge category + default into a pool
+	local pool = {}
+	for _, q in ipairs(categoryQuestions) do table.insert(pool, q) end
+	for _, q in ipairs(defaultQuestions) do
+		-- Avoid duplicates
+		local isDup = false
+		for _, existing in ipairs(pool) do
+			if existing.question == q.question then isDup = true break end
+		end
+		if not isDup then table.insert(pool, q) end
 	end
-
-	-- Add 1 random default question (making sure it's not a duplicate if category == default)
-	if #shuffledDefault > 0 then
-		-- Find a question that isn't already in result
-		for i = 1, #shuffledDefault do
-			local candidate = shuffledDefault[i]
-			local alreadyUsed = false
-			for _, r in ipairs(result) do
-				if r.question == candidate.question then
-					alreadyUsed = true
-					break
-				end
-			end
-			if not alreadyUsed then
-				table.insert(result, cloneQuestion(candidate))
-				break
-			end
+	
+	-- How many questions? Scale with difficulty
+	local count = 3
+	if difficulty >= 3 then count = 4 end
+	if difficulty >= 5 then count = 5 end
+	count = math.min(count, #pool)
+	
+	-- Pick random unique questions
+	local picked = {}
+	local usedIndices = {}
+	
+	while #picked < count and #usedIndices < #pool do
+		local idx = interviewRng:NextInteger(1, #pool)
+		if not usedIndices[idx] then
+			usedIndices[idx] = true
+			table.insert(picked, cloneQuestion(pool[idx]))
 		end
 	end
-
-	-- Shuffle the options within each CLONED question (safe now!)
-	for _, question in ipairs(result) do
+	
+	-- Shuffle options within each cloned question
+	for _, question in ipairs(picked) do
 		if question.options then
-			question.options = shuffleArray(question.options)
+			question.options = shuffleArray(question.options, interviewRng)
 		end
 	end
-
-	return result
+	
+	return picked
 end
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
@@ -5034,7 +5164,8 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 	}
 
 	local interviewType = categoryToInterviewType[category] or "default"
-	local questions = getInterviewQuestionsForJob(interviewType)
+	local difficulty = jobData.difficulty or 1
+	local questions = getInterviewQuestionsForJob(interviewType, difficulty)
 
 	-- Reset interview state
 	interviewState = {
@@ -5045,6 +5176,7 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 		currentQuestionIndex = 1,
 		totalScore = 50, -- Base score of 50%
 		answers = {},
+		_locked = false, -- For debounce
 	}
 
 	-- Create overlay
@@ -5353,25 +5485,32 @@ end
 
 function OccupationScreen:answerInterviewQuestion(answer)
 	if not interviewState.active then return end
+	
+	-- CRITICAL FIX #1: Debounce to prevent spam-clicking (double-score, double-next)
+	if interviewState._locked then return end
+	interviewState._locked = true
+
+	-- CRITICAL FIX #1: Normalize bonus to prevent nil compare errors
+	local bonus = tonumber(answer.bonus) or 0
 
 	-- Record answer
 	table.insert(interviewState.answers, {
 		question = interviewState.questions[interviewState.currentQuestionIndex].question,
-		answer = answer.text,
-		bonus = answer.bonus,
-		correct = answer.correct or false,
+		answer = tostring(answer.text or ""),
+		bonus = bonus,
+		correct = answer.correct == true,
 	})
 
 	-- Update score
-	interviewState.totalScore = interviewState.totalScore + (answer.bonus or 0)
+	interviewState.totalScore = (interviewState.totalScore or 0) + bonus
 
-	-- Show brief feedback
-	local feedbackColor = answer.bonus > 0 and Color3.fromRGB(46, 204, 113) or 
-		(answer.bonus < 0 and Color3.fromRGB(231, 76, 60) or Color3.fromRGB(149, 165, 166))
+	-- Show brief feedback (using normalized bonus)
+	local feedbackColor = (bonus > 0 and Color3.fromRGB(46, 204, 113)) or 
+		(bonus < 0 and Color3.fromRGB(231, 76, 60)) or Color3.fromRGB(149, 165, 166)
 
-	local feedbackText = answer.bonus > 5 and "Great answer!" or
-		(answer.bonus > 0 and "Good answer." or
-			(answer.bonus < -5 and "Hmm..." or "Noted."))
+	local feedbackText = (bonus > 5 and "Great answer!") or
+		(bonus > 0 and "Good answer.") or
+		(bonus < -5 and "Hmm...") or "Noted."
 
 	-- Quick feedback flash
 	if self.interviewQuestionArea then
@@ -5403,8 +5542,9 @@ function OccupationScreen:answerInterviewQuestion(answer)
 		end)
 	end
 
-	-- Move to next question after brief delay
+	-- Move to next question after brief delay, then unlock
 	task.delay(0.7, function()
+		interviewState._locked = false
 		if interviewState.active then
 			self:showInterviewQuestion(interviewState.currentQuestionIndex + 1)
 		end
