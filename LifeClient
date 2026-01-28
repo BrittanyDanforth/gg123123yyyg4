@@ -811,25 +811,59 @@ local function waitForValidViewport()
 	local attempts = 0
 	local lastSize = Vector2.new(0, 0)
 	local stableCount = 0
-	local maxAttempts = 60 -- 3 seconds max wait
+	local maxAttempts = 80 -- 4 seconds max wait (increased for slower connections)
+	local requiredStableChecks = 5 -- Require 5 consecutive stable checks (increased from 3)
 	
 	print("[LifeClient] 🔄 Waiting for viewport to stabilize...")
 	
-	-- Wait until viewport is valid AND stable (same size for 3 consecutive checks)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Enhanced viewport stabilization to prevent tiny UI bug
+	-- User feedback: "UI loaded in really small and weird looking"
+	-- Increased stability requirements and added sanity checks
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Determine if we're likely on desktop (larger screen expected)
+	local userInput = game:GetService("UserInputService")
+	local isDesktopLikely = userInput.KeyboardEnabled and not userInput.TouchEnabled
+	
+	-- Minimum sane viewport sizes based on platform
+	-- Desktop should never be smaller than 800x600
+	-- Mobile can be as small as 320x480 (old iPhones)
+	local minSaneWidth = isDesktopLikely and 800 or 300
+	local minSaneHeight = isDesktopLikely and 500 or 400
+	
+	-- Wait until viewport is valid AND stable (same size for consecutive checks)
 	while attempts < maxAttempts do
 		attempts = attempts + 1
 		local current = Camera.ViewportSize
 		
-		-- Check if valid (not loading state)
-		if current.X >= 100 and current.Y >= 100 then
+		-- Check if valid (not loading state) and sane for the platform
+		local isValidSize = current.X >= 100 and current.Y >= 100
+		local isSaneSize = current.X >= minSaneWidth and current.Y >= minSaneHeight
+		
+		if isValidSize then
 			-- Check if stable (same as last check within 5px tolerance)
 			if math.abs(current.X - lastSize.X) < 5 and math.abs(current.Y - lastSize.Y) < 5 then
 				stableCount = stableCount + 1
-				if stableCount >= 3 then
+				
+				-- Require more stability for suspicious small sizes on desktop
+				local neededStableChecks = requiredStableChecks
+				if isDesktopLikely and not isSaneSize then
+					neededStableChecks = 10 -- Extra wait for suspicious desktop sizes
+				end
+				
+				if stableCount >= neededStableChecks then
 					-- Viewport is valid and stable!
 					viewportStabilized = true
 					viewportStabilizeAttempts = attempts
-					print(string.format("[LifeClient] ✅ Viewport stabilized in %d attempts: %dx%d", attempts, math.floor(current.X), math.floor(current.Y)))
+					
+					-- Warn if size seems wrong for desktop
+					if isDesktopLikely and not isSaneSize then
+						warn(string.format("[LifeClient] ⚠️ Viewport seems small for desktop: %dx%d", math.floor(current.X), math.floor(current.Y)))
+					end
+					
+					print(string.format("[LifeClient] ✅ Viewport stabilized in %d attempts: %dx%d (desktop=%s)", 
+						attempts, math.floor(current.X), math.floor(current.Y), tostring(isDesktopLikely)))
 					return current
 				end
 			else
@@ -849,8 +883,12 @@ local function waitForValidViewport()
 	-- Fallback: Use whatever viewport we have now, or sensible default
 	local fallback = Camera.ViewportSize
 	if fallback.X < 100 or fallback.Y < 100 then
-		warn("[LifeClient] ⚠️ Viewport invalid after timeout, using iPhone 12 defaults")
-		fallback = Vector2.new(390, 844)
+		warn("[LifeClient] ⚠️ Viewport invalid after timeout, using safe defaults")
+		fallback = isDesktopLikely and Vector2.new(1280, 720) or Vector2.new(390, 844)
+	elseif isDesktopLikely and (fallback.X < minSaneWidth or fallback.Y < minSaneHeight) then
+		warn(string.format("[LifeClient] ⚠️ Desktop viewport too small (%dx%d), using safe default", 
+			math.floor(fallback.X), math.floor(fallback.Y)))
+		fallback = Vector2.new(1280, 720)
 	else
 		warn(string.format("[LifeClient] ⚠️ Viewport may be unstable, using current: %dx%d", math.floor(fallback.X), math.floor(fallback.Y)))
 	end

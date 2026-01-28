@@ -29301,6 +29301,52 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		return { success = false, message = "Unknown path action." }
 	end
 
+	-- ════════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Cooldown system to prevent activity spam!
+	-- User feedback: "I can spam the storypath activity options and get unlimited points"
+	-- Each action can only be done a limited number of times per year
+	-- ════════════════════════════════════════════════════════════════════════════════
+	local currentAge = state.Age or 0
+	state.PathActionCooldowns = state.PathActionCooldowns or {}
+	local cooldownKey = pathId .. "_" .. actionId
+	local cooldownData = state.PathActionCooldowns[cooldownKey] or { lastAge = -1, usesThisYear = 0 }
+	
+	-- Reset uses if it's a new year
+	if cooldownData.lastAge ~= currentAge then
+		cooldownData.lastAge = currentAge
+		cooldownData.usesThisYear = 0
+	end
+	
+	-- Determine max uses per year based on action type
+	-- High-impact actions: 1-2 per year, Low-impact: 2-3 per year
+	local maxUsesPerYear = action.maxUsesPerYear or 2
+	
+	-- Special limits for specific high-value actions
+	local highImpactActions = {
+		tv_interview = 1, ad = 1, tv_ad = 1, press_conference = 1,
+		viral_video = 1, record_deal = 1, movie_role = 1, brand_deal = 1,
+		heist = 1, big_score = 1, territory_war = 1, assassination = 1,
+		coronation_prep = 1, state_dinner = 1, royal_wedding = 1,
+		public_appearance = 2, campaign = 2, rally = 2, fundraiser = 2,
+	}
+	if highImpactActions[actionId] then
+		maxUsesPerYear = highImpactActions[actionId]
+	end
+	
+	-- Check if player has exceeded their uses this year
+	if cooldownData.usesThisYear >= maxUsesPerYear then
+		local actionName = action.name or actionId
+		if maxUsesPerYear == 1 then
+			return { success = false, message = "You can only do '" .. actionName .. "' once per year. Wait until next year!" }
+		else
+			return { success = false, message = "You've already done '" .. actionName .. "' " .. maxUsesPerYear .. " times this year. Wait until next year!" }
+		end
+	end
+	
+	-- Increment usage counter
+	cooldownData.usesThisYear = cooldownData.usesThisYear + 1
+	state.PathActionCooldowns[cooldownKey] = cooldownData
+
 	-- Check required flags
 	if action.requiresFlags then
 		for flagName, flagValue in pairs(action.requiresFlags) do
