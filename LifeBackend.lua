@@ -7431,7 +7431,7 @@ local CareerTracks = {
 	-- Government path
 	gov_police = { "police_officer", "detective", "police_chief" },
 	gov_fire = { "firefighter", "fire_captain" },
-	gov_politics = { "city_council", "mayor", "senator", "president" },
+	gov_politics = { "city_council", "mayor", "governor", "senator", "president" }, -- CRITICAL FIX: Added governor!
 	gov_federal = { "fbi_agent", "cia_agent", "diplomat" },
 
 	-- Education path
