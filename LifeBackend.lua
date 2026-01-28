@@ -5885,30 +5885,33 @@ end
 local JobCatalogList = {
 	-- ENTRY LEVEL / PART-TIME (Easy to get - difficulty 1)
 	-- CRITICAL FIX: ALL entry jobs now grant flags for career progression!
+	-- ICONIC ENTRY JOB - Fast Food Worker - everyone's classic first job!
 	{ id = "fastfood", name = "Fast Food Worker", company = "Burger Palace", emoji = "🍔", salary = 22000, minAge = 14, requirement = nil, category = "entry",
 		difficulty = 1, grantsFlags = { "food_service_experience", "customer_service", "first_job", "work_experience", "employed" },
-		description = "Anyone can flip burgers!" },
+		description = "ENTRY: The classic first job - flip burgers and serve customers!" },
+	-- ICONIC ENTRY JOB - Retail - another classic first job!
 	{ id = "retail", name = "Retail Associate", company = "MegaMart", emoji = "🛒", salary = 26000, minAge = 16, requirement = nil, category = "entry",
 		difficulty = 1, grantsFlags = { "retail_experience", "customer_service", "first_job", "work_experience", "employed", "sales_experience" },
-		description = "Helping customers find what they need" },
+		description = "ENTRY: Help customers and stock shelves at retail stores" },
+	-- MINOR FIX: Improved description for clarity
 	{ id = "cashier", name = "Cashier", company = "QuickMart", emoji = "💵", salary = 24000, minAge = 15, requirement = nil, category = "entry",
 		difficulty = 1, grantsFlags = { "cashier_experience", "customer_service", "first_job", "work_experience", "employed", "money_handling" },
-		description = "Ring up customers all day" },
+		description = "ENTRY: Ring up customers and handle money at the register" },
+	-- MINOR FIX: Improved description for clarity
 	{ id = "bagger", name = "Grocery Bagger", company = "Fresh Foods", emoji = "🛍️", salary = 18000, minAge = 14, requirement = nil, category = "entry",
 		difficulty = 1, grantsFlags = { "grocery_experience", "customer_service", "first_job", "work_experience", "employed" },
-		description = "Perfect first job for teens" },
+		description = "ENTRY: Perfect first job for teens - bag groceries and help customers" },
+	-- MINOR FIX: Improved description for clarity
 	{ id = "movie_usher", name = "Movie Usher", company = "CineMax", emoji = "🎬", salary = 20000, minAge = 14, requirement = nil, category = "entry",
 		difficulty = 1, grantsFlags = { "entertainment_worker", "customer_service", "first_job", "work_experience", "employed" },
-		description = "Watch movies and help guests" },
+		description = "ENTRY: Watch movies for free and help guests find seats" },
 	{ id = "lifeguard", name = "Lifeguard", company = "City Pool", emoji = "🏊", salary = 28000, minAge = 16, requirement = nil, category = "entry",
 		difficulty = 2, minStats = { Health = 50 }, grantsFlags = { "lifeguard_certified", "first_responder_training", "fitness_job", "work_experience", "employed" },
 		description = "Must be able to swim well" },
 	{ id = "camp_counselor", name = "Camp Counselor", company = "Summer Camp", emoji = "🏕️", salary = 22000, minAge = 16, requirement = nil, category = "entry",
 		difficulty = 1, grantsFlags = { "youth_work", "leadership_basics", "outdoor_experience", "work_experience", "employed" },
 		description = "Fun summer job with kids" },
-	{ id = "newspaper_delivery", name = "Newspaper Delivery", company = "Daily News", emoji = "📰", salary = 15000, minAge = 12, requirement = nil, category = "entry",
-		difficulty = 1, grantsFlags = { "delivery_experience", "early_riser", "first_job", "work_experience", "employed" },
-		description = "Early morning route delivery" },
+	-- REMOVED: newspaper_delivery (outdated job that nobody wants - newspapers are dying industry)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #51: Added entry_career and career progression jobs
@@ -5917,9 +5920,7 @@ local JobCatalogList = {
 	{ id = "entry_career", name = "Associate", company = "Local Company", emoji = "💼", salary = 35000, minAge = 18, requirement = nil, category = "entry",
 		difficulty = 2, grantsFlags = { "entry_level_experience", "employed" },
 		description = "Generic entry-level career position" },
-	{ id = "retail_worker", name = "Retail Associate", company = "RetailMart", emoji = "🛒", salary = 26000, minAge = 16, requirement = nil, category = "entry",
-		difficulty = 1, grantsFlags = { "retail_experience", "customer_service" },
-		description = "Help customers and stock shelves" },
+	-- REMOVED: retail_worker (duplicate of "retail" job above - use "retail" instead)
 	{ id = "shift_supervisor", name = "Shift Supervisor", company = "RetailMart", emoji = "👔", salary = 38000, minAge = 20, requirement = "high_school", category = "entry",
 		difficulty = 3, requiresFlags = { "retail_experience", "customer_service" }, grantsFlags = { "supervisor_experience", "leadership_basics" },
 		description = "Supervise a retail shift - requires retail experience" },
@@ -5933,12 +5934,8 @@ local JobCatalogList = {
 		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
 		requiresFlags = { "management_experience", "store_operations", "retail_experience", "team_leadership", "store_management" }, grantsFlags = { "regional_management", "executive_experience" },
 		description = "Manage multiple stores - requires store management experience" },
-	{ id = "fast_food_worker", name = "Fast Food Team Member", company = "QuickBurger", emoji = "🍟", salary = 22000, minAge = 14, requirement = nil, category = "entry",
-		difficulty = 1, grantsFlags = { "food_service_experience", "customer_service" },
-		description = "Work the fryer and register" },
-	{ id = "server", name = "Server", company = "Family Restaurant", emoji = "🍽️", salary = 30000, minAge = 16, requirement = nil, category = "service",
-		difficulty = 2, grantsFlags = { "food_service_experience", "customer_service", "server_experience" },
-		description = "Wait tables and serve customers" },
+	-- REMOVED: fast_food_worker (duplicate of "fastfood" job - use "fastfood" instead)
+	-- REMOVED: server (duplicate of "waiter" job - use "waiter" instead)
 	{ id = "shift_lead", name = "Shift Lead", company = "QuickBurger", emoji = "🎖️", salary = 35000, minAge = 18, requirement = "high_school", category = "service",
 		difficulty = 3, requiresFlags = { "food_service_experience" }, grantsFlags = { "supervisor_experience", "team_leadership" },
 		description = "Lead a restaurant shift" },
@@ -5963,9 +5960,7 @@ local JobCatalogList = {
 	{ id = "flight_attendant", name = "Flight Attendant", company = "SkyWays Airlines", emoji = "✈️", salary = 55000, minAge = 21, requirement = "high_school", category = "service",
 		minStats = { Looks = 45 }, grantsFlags = { "flight_crew", "aviation_experience", "customer_service", "travel_experience" },
 		description = "Ensure passenger safety and comfort" },
-	{ id = "tour_guide", name = "Tour Guide", company = "City Tours", emoji = "🗺️", salary = 35000, minAge = 18, requirement = "high_school", category = "service",
-		grantsFlags = { "tour_experience", "public_speaking", "customer_service", "travel_experience" },
-		description = "Lead tours and share local knowledge" },
+	-- REMOVED: tour_guide (boring job nobody wants - removed in OccupationScreen)
 	-- REMOVED: Casino Dealer job (gambling against Roblox TOS)
 	{ id = "cruise_staff", name = "Cruise Ship Staff", company = "Ocean Voyages", emoji = "🚢", salary = 42000, minAge = 18, requirement = "high_school", category = "service",
 		grantsFlags = { "cruise_experience", "hospitality_experience", "travel_experience", "customer_service" },
@@ -5975,12 +5970,14 @@ local JobCatalogList = {
 		description = "Help clients achieve fitness goals" },
 
 	-- TRADES - CRITICAL FIX: Physical labor jobs now require health and have proper progression flags!
+	-- Entry point to maintenance/facility work career path
 	{ id = "janitor", name = "Janitor", company = "CleanCo Services", emoji = "🧹", salary = 28000, minAge = 18, requirement = nil, category = "trades",
 		difficulty = 1, grantsFlags = { "maintenance_experience", "facility_work" },
-		description = "Entry level maintenance work" },
+		description = "ENTRY: Clean and maintain buildings - entry point to facility management" },
+	-- ICONIC TRADES JOB - Construction Worker - builds America!
 	{ id = "construction", name = "Construction Worker", company = "BuildRight Co", emoji = "👷", salary = 42000, minAge = 18, requirement = nil, category = "trades",
 		minStats = { Health = 45 }, difficulty = 2, grantsFlags = { "construction_experience", "labor_skills", "site_work" },
-		description = "Physically demanding work" },
+		description = "ENTRY: Build things with your hands - physically demanding but rewarding!" },
 	{ id = "electrician_apprentice", name = "Electrician Apprentice", company = "Spark Electric", emoji = "⚡", salary = 35000, minAge = 18, requirement = "high_school", category = "trades",
 		difficulty = 3, grantsFlags = { "electrical_training", "apprentice_electrician" },
 		description = "Learning electrical trade" },
@@ -6154,9 +6151,10 @@ local JobCatalogList = {
 	{ id = "emt", name = "EMT / Paramedic", company = "City Ambulance", emoji = "🚑", salary = 42000, minAge = 18, requirement = "high_school", category = "medical",
 		difficulty = 3, minStats = { Health = 50 }, grantsFlags = { "medical_experience", "emergency_medicine" },
 		description = "Emergency medical technician" },
+	-- CRITICAL FIX: Improved LPN description - entry point to nursing career
 	{ id = "nurse_lpn", name = "Licensed Practical Nurse", company = "Regional Hospital", emoji = "👩‍⚕️", salary = 52000, minAge = 20, requirement = "community", category = "medical",
 		difficulty = 3, grantsFlags = { "nursing_experience", "clinical_experience" },
-		description = "Licensed practical nursing" },
+		description = "ENTRY: Start your nursing career - requires community college nursing program" },
 	{ id = "nurse_rn", name = "Registered Nurse", company = "City Hospital", emoji = "👩‍⚕️", salary = 78000, minAge = 22, requirement = "bachelor", category = "medical",
 		difficulty = 4, grantsFlags = { "nursing_experience", "rn_license", "clinical_experience" },
 		description = "Registered nursing degree required" },
@@ -6173,9 +6171,10 @@ local JobCatalogList = {
 		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5
 		grantsFlags = { "dentist_license", "medical_professional" },
 		description = "Dental degree required" },
+	-- CRITICAL FIX: Improved resident description - this is where you start as a doctor
 	{ id = "doctor_resident", name = "Medical Resident", company = "Teaching Hospital", emoji = "🩺", salary = 65000, minAge = 26, requirement = "medical", category = "medical",
 		difficulty = 5, grantsFlags = { "residency_complete", "clinical_experience", "doctor_training" },
-		description = "Medical school graduate - residency training" },
+		description = "ENTRY: Medical school graduate doing residency training - path to becoming doctor" },
 	{ id = "doctor", name = "Doctor", company = "City Hospital", emoji = "🩺", salary = 250000, minAge = 30, requirement = "medical", category = "medical",
 		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
 		requiresFlags = { "residency_complete", "doctor_training", "clinical_experience" }, grantsFlags = { "licensed_doctor", "attending_physician" },
@@ -6685,6 +6684,7 @@ local JobCatalogList = {
 	-- Can't just become a crime boss without any criminal history.
 	-- Must start with petty crimes and work your way up the underworld ladder.
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ICONIC CRIMINAL ENTRY JOB - Street Hustler - entry point to crime empire!
 	{ id = "illegal_dealer_street", name = "Street Hustler", company = "The Streets", emoji = "💰", salary = 35000, minAge = 16, requirement = nil, category = "criminal", illegal = true,
 		difficulty = 3, 
 		-- DEEP FIX: Only use flags that ARE actually granted in events!
@@ -6692,7 +6692,7 @@ local JobCatalogList = {
 		-- Added: rebellious, sneaks_out, camp_rebel, first_criminal_job, criminal_path, field_trip_troublemaker
 		requiresFlags = { "street_smart", "bully", "troublemaker", "rebellious", "sneaks_out", "camp_rebel", "first_criminal_job", "criminal_path", "rebellious_streak", "rebellious_teen", "rebel_group", "field_trip_troublemaker" },
 		grantsFlags = { "street_hustler", "street_dealer_experience", "criminal_path", "criminal", "street_smart" },
-		description = "Entry to crime life - requires history of petty crimes or rebellious behavior" },
+		description = "ENTRY: Hustle on the streets - entry point to criminal empire!" },
 	{ id = "illegal_dealer", name = "Illegal Dealer", company = "The Organization", emoji = "💰", salary = 100000, minAge = 20, requirement = nil, category = "criminal", illegal = true,
 		difficulty = 5,
 		requiresFlags = { "street_hustler", "street_dealer_experience", "criminal_path" }, -- CRITICAL: Must have street hustler experience
@@ -6723,11 +6723,11 @@ local JobCatalogList = {
 		requiresFlags = { "criminal_path", "criminal_connections", "street_hustler" }, -- Need criminal network
 		grantsFlags = { "smuggling_experience", "international_crime" },
 		description = "Run smuggling operations - requires criminal network" },
-	{ id = "fence", name = "Fence", company = "Underground Market", emoji = "💎", salary = 75000, minAge = 20, requirement = nil, category = "criminal", illegal = true,
+	{ id = "fence", name = "Stolen Goods Dealer", company = "Underground Market", emoji = "💎", salary = 75000, minAge = 20, requirement = nil, category = "criminal", illegal = true,
 		difficulty = 4,
 		requiresFlags = { "criminal_path", "thief", "burglar", "shoplifter", "criminal_connections" }, -- Need theft background
 		grantsFlags = { "fence_reputation", "black_market_connections" },
-		description = "Deal in stolen goods - requires theft experience" },
+		description = "Buy and sell stolen merchandise - requires theft experience" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- RACING CAREER PATH
@@ -6828,21 +6828,14 @@ local JobCatalogList = {
 	-- Must have gamer flag from childhood/teen gaming hobby to enter this career
 	-- Can't just become a $150K pro gamer at 17 without gaming background!
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Entry-level gaming job - accepts all early-life gaming flags!
-	{ id = "casual_gamer", name = "Casual Streamer", company = "Twitch", emoji = "🎮", salary = 5000, minAge = 13, requirement = nil, category = "esports",
+	-- CRITICAL FIX: Removed casual_gamer (redundant) - content_creator is now the entry point to match OccupationScreen
+	-- Entry-level gaming content creation - EASY to get into!
+	{ id = "content_creator", name = "Gaming Content Creator", company = "YouTube Gaming", emoji = "📹", salary = 15000, minAge = 14, requirement = nil, category = "esports",
 		minStats = { Smarts = 40 }, difficulty = 2,
-		-- DEEP FIX: Only use flags that ARE actually granted!
-		-- Removed: gaming_prodigy, esports_winner, likes_gaming (not granted)
-		-- Added: gaming_obsessed, healthy_gamer, gamer_adult from actual events
-		requiresFlags = { "gamer", "loves_games", "casual_gamer", "tech_savvy", "competitive_gamer", "passionate_gamer", "gamer_kid", "gaming_interest", "game_obsessed", "balanced_gamer", "gaming_obsessed", "healthy_gamer" },
-		grantsFlags = { "streamer", "content_creator_experience", "esports_experience", "gamer" },
-		description = "Stream games with a small following - requires gaming hobby" },
-	{ id = "content_creator", name = "Gaming Content Creator", company = "YouTube Gaming", emoji = "📹", salary = 25000, minAge = 16, requirement = nil, category = "esports",
-		minStats = { Smarts = 50 }, difficulty = 4,
-		-- DEEP FIX: Removed gaming_prodigy (not granted until casual_gamer grants it)
-		requiresFlags = { "gamer", "streamer", "content_creator_experience", "esports_experience", "competitive_gamer", "passionate_gamer", "gamer_kid", "gaming_interest", "game_obsessed", "content_creator_start", "balanced_gamer", "gaming_obsessed" },
-		grantsFlags = { "youtube_gamer", "content_creator", "growing_audience", "streamer", "gaming_prodigy" },
-		description = "Create gaming content with growing audience - requires gaming interest" },
+		-- Anyone with gaming interest can start creating content
+		requiresFlags = { "gamer", "loves_games", "tech_savvy", "competitive_gamer", "passionate_gamer", "gamer_kid", "gaming_interest", "game_obsessed", "balanced_gamer", "gaming_obsessed", "healthy_gamer" },
+		grantsFlags = { "youtube_gamer", "content_creator", "growing_audience", "streamer", "content_creator_experience", "esports_experience" },
+		description = "ENTRY: Create gaming videos and stream - entry point to esports career!" },
 	{ id = "pro_gamer", name = "Pro Gamer", company = "Esports Organization", emoji = "🕹️", salary = 65000, minAge = 17, requirement = nil, category = "esports",
 		minStats = { Smarts = 60, Health = 50 }, difficulty = 5,
 		-- DEEP FIX: Removed esports_winner (not granted until winning), gaming_prodigy comes from earlier jobs
@@ -6910,14 +6903,11 @@ local JobCatalogList = {
 		requiresCelebrityGamepass = true,
 		description = "A true legend of hip-hop" },
 
-	-- INFLUENCER/CONTENT CREATOR CAREER PATH (Celebrity gamepass)
-	{ id = "new_creator", name = "New Creator", company = "Social Media", emoji = "📱", salary = 2000, minAge = 13, requirement = nil, category = "entertainment",
-		difficulty = 1, grantsFlags = { "content_creator", "social_media_presence" }, isFameCareer = true,
-		description = "Just starting your social media journey" },
-	-- CRITICAL FIX #AAA-2: Add alias for client compatibility (client uses new_influencer)
-	{ id = "new_influencer", name = "New Content Creator", company = "Instagram/TikTok", emoji = "📱", salary = 5000, minAge = 13, requirement = nil, category = "entertainment",
+	-- INFLUENCER/CONTENT CREATOR CAREER PATH (FREE - no gamepass required!)
+	-- CRITICAL FIX: Consolidated new_creator and new_influencer into one entry point
+	{ id = "new_influencer", name = "New Content Creator", company = "Instagram/TikTok", emoji = "📱", salary = 0, minAge = 13, requirement = nil, category = "entertainment",
 		difficulty = 1, grantsFlags = { "content_creator", "social_media_presence", "influencer" }, isFameCareer = true,
-		description = "Just starting your content creation journey" },
+		description = "Just starting your content creation journey - entry point to influencer career!" },
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- INFLUENCER CAREER PATH - COMPLETELY FREE!
 	-- CRITICAL FIX #540: User feedback "FREE PLAYERS CANT GET BORED"
@@ -6927,9 +6917,11 @@ local JobCatalogList = {
 	{ id = "micro_influencer", name = "Micro-Influencer", company = "Social Media", emoji = "📊", salary = 15000, minAge = 14, requirement = nil, category = "entertainment",
 		difficulty = 3, requiresFlags = { "content_creator" }, grantsFlags = { "influencer", "small_following" }, isFameCareer = true,
 		description = "Building a small but engaged following" },
-	{ id = "rising_influencer", name = "Rising Influencer", company = "Social Media", emoji = "📈", salary = 25000, minAge = 15, requirement = nil, category = "entertainment",
-		difficulty = 4, requiresFlags = { "influencer" }, grantsFlags = { "growing_audience", "brand_potential" }, isFameCareer = true,
-		description = "Your audience is growing fast!" },
+	-- CRITICAL FIX: Renamed from rising_influencer to growing_influencer to match OccupationScreen
+	-- This is a PROMOTION-ONLY job - you get it when your following grows, not by applying!
+	{ id = "growing_influencer", name = "Growing Influencer", company = "Social Media", emoji = "📈", salary = 50000, minAge = 16, requirement = nil, category = "entertainment",
+		difficulty = 3, requiresFlags = { "influencer", "small_following" }, grantsFlags = { "growing_audience", "brand_potential" }, isFameCareer = true,
+		description = "Your audience is growing fast! (Promotion from Micro-Influencer)" },
 	{ id = "established_influencer", name = "Established Influencer", company = "Brand Partnerships", emoji = "🤝", salary = 150000, minAge = 17, requirement = nil, category = "entertainment",
 		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
 		requiresFlags = { "growing_audience", "influencer", "brand_potential", "content_creator" }, grantsFlags = { "brand_deals", "influencer_marketing" }, isFameCareer = true,
@@ -6949,12 +6941,10 @@ local JobCatalogList = {
 	-- Streaming is FREE - super popular with young players, keeps them engaged!
 	-- They'll want God Mode when stats are low, or Time Machine for mistakes
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	{ id = "hobbyist_streamer", name = "Hobbyist Streamer", company = "Twitch", emoji = "🎥", salary = 1000, minAge = 13, requirement = nil, category = "entertainment",
+	-- CRITICAL FIX: Consolidated hobbyist_streamer and new_streamer into one entry point
+	{ id = "hobbyist_streamer", name = "Hobbyist Streamer", company = "Twitch", emoji = "🎮", salary = 0, minAge = 13, requirement = nil, category = "entertainment",
 		difficulty = 1, grantsFlags = { "streamer", "broadcaster", "pursuing_streaming" }, isFameCareer = true,
-		description = "Stream as a hobby - just for fun!" },
-	{ id = "new_streamer", name = "New Streamer", company = "Twitch", emoji = "🎮", salary = 3000, minAge = 13, requirement = nil, category = "entertainment",
-		difficulty = 1, grantsFlags = { "streamer", "broadcaster", "pursuing_streaming" }, isFameCareer = true,
-		description = "Just started streaming" },
+		description = "Stream as a hobby - entry point to streaming career!" },
 	{ id = "affiliate_streamer", name = "Affiliate Streamer", company = "Twitch", emoji = "💜", salary = 8000, minAge = 14, requirement = nil, category = "entertainment",
 		difficulty = 3, requiresFlags = { "streamer" }, grantsFlags = { "affiliate", "monetized" }, isFameCareer = true,
 		description = "Earned affiliate status!" },
@@ -7020,16 +7010,15 @@ local JobCatalogList = {
 	-- ACTING CAREER PATH - REQUIRES CELEBRITY GAMEPASS for higher tiers
 	-- Entry-level (extra, background actor) is FREE but speaking roles+ require gamepass
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	{ id = "extra", name = "Background Extra", company = "Casting Agency", emoji = "🎬", salary = 1250, minAge = 6, requirement = nil, category = "entertainment",
-		difficulty = 1, grantsFlags = { "actor", "background_work" }, isFameCareer = true,
-		description = "Stand in the background of scenes" },
-	{ id = "background_actor", name = "Background Actor", company = "Film Studios", emoji = "🎭", salary = 5000, minAge = 12, requirement = nil, category = "entertainment",
-		difficulty = 2, requiresFlags = { "actor" }, grantsFlags = { "featured_extra", "set_experience" }, isFameCareer = true,
-		description = "Featured background roles" },
-	{ id = "bit_part_actor", name = "Bit Part Actor", company = "TV Studios", emoji = "🗣️", salary = 16500, minAge = 16, requirement = nil, category = "entertainment",
+	-- CRITICAL FIX: Consolidated extra and background_actor into one entry point
+	-- "extra" was redundant with "background_actor" - both were background acting roles
+	{ id = "background_actor", name = "Background Extra", company = "Film Studios", emoji = "🎭", salary = 1500, minAge = 10, requirement = nil, category = "entertainment",
+		difficulty = 1, grantsFlags = { "actor", "background_work", "featured_extra", "set_experience" }, isFameCareer = true,
+		description = "ENTRY: Appear in background of movie/TV scenes - entry point to acting career!" },
+	{ id = "bit_part_actor", name = "Small Role Actor", company = "TV Studios", emoji = "🗣️", salary = 16500, minAge = 16, requirement = nil, category = "entertainment",
 		difficulty = 4, requiresFlags = { "featured_extra" }, grantsFlags = { "speaking_role", "sag_card" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
-		description = "Small speaking roles - requires Celebrity Gamepass" },
+		description = "Small speaking roles in TV/film - requires Celebrity Gamepass" },
 	{ id = "guest_star", name = "Guest Star", company = "Network TV", emoji = "📺", salary = 50000, minAge = 18, requirement = nil, category = "entertainment",
 		difficulty = 5, requiresFlags = { "speaking_role" }, grantsFlags = { "recurring_role", "tv_presence" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
@@ -7065,9 +7054,10 @@ local JobCatalogList = {
 	-- Athletes are FREE to keep players engaged and having fun!
 	-- This hooks players into the game - they buy God Mode/Time Machine later
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	{ id = "amateur_athlete", name = "Amateur", company = "Local Leagues", emoji = "🏃", salary = 250, minAge = 14, requirement = nil, category = "entertainment",
+	-- CRITICAL FIX: Renamed from "Amateur" to "Amateur Athlete" for clarity
+	{ id = "amateur_athlete", name = "Amateur Athlete", company = "Local Leagues", emoji = "🏃", salary = 250, minAge = 14, requirement = nil, category = "entertainment",
 		difficulty = 2, minStats = { Health = 60 }, grantsFlags = { "athlete", "amateur_status" }, isFameCareer = true,
-		description = "Competing at amateur level" },
+		description = "Entry point to sports career - competing at amateur level" },
 	{ id = "college_athlete", name = "College Athlete", company = "University", emoji = "🎓", salary = 0, minAge = 18, requirement = nil, category = "entertainment",
 		difficulty = 4, minStats = { Health = 70 }, requiresFlags = { "amateur_status" }, grantsFlags = { "college_sports", "scholarship" }, isFameCareer = true,
 		description = "Playing for your college team" },
@@ -7089,9 +7079,10 @@ local JobCatalogList = {
 		description = "A legend of the sport" },
 
 	-- MODEL CAREER PATH (Celebrity gamepass)
-	{ id = "amateur_model", name = "Amateur Model", company = "Local Agency", emoji = "📸", salary = 550, minAge = 14, requirement = nil, category = "entertainment",
+	-- CRITICAL FIX: Clarified amateur_model is entry point to modeling career
+	{ id = "amateur_model", name = "Aspiring Model", company = "Local Agency", emoji = "📸", salary = 550, minAge = 14, requirement = nil, category = "entertainment",
 		difficulty = 2, minStats = { Looks = 50 }, grantsFlags = { "model", "photogenic" }, isFameCareer = true,
-		description = "Starting your modeling career" },
+		description = "Entry point to modeling career - starting with local agencies" },
 	{ id = "catalog_model", name = "Catalog Model", company = "Retail Brands", emoji = "👗", salary = 15000, minAge = 16, requirement = nil, category = "entertainment",
 		difficulty = 3, minStats = { Looks = 60 }, requiresFlags = { "model" }, grantsFlags = { "catalog_work", "commercial_model" }, isFameCareer = true,
 		description = "Modeling for catalogs and ads" },
@@ -7183,12 +7174,13 @@ function LifeBackend:findJobByInput(query)
 		["new influencer"] = "new_influencer",
 
 		-- Esports/Gaming career aliases
-		["esports player"] = "casual_gamer",
+		-- CRITICAL FIX: Changed casual_gamer references to content_creator (entry point)
+		["esports player"] = "content_creator",
 		["pro gamer"] = "pro_gamer",
 		["professional gamer"] = "pro_gamer",
-		["gamer"] = "casual_gamer",
-		["esports"] = "casual_gamer",
-		["esports_player"] = "casual_gamer",
+		["gamer"] = "content_creator",
+		["esports"] = "content_creator",
+		["esports_player"] = "content_creator",
 		["gaming pro"] = "pro_gamer",
 
 		-- Music/Entertainment aliases
@@ -7409,7 +7401,8 @@ local CareerTracks = {
 	racing = { "go_kart_racer", "amateur_racer", "professional_racer", "f1_driver", "racing_legend" },
 
 	-- Esports path
-	esports = { "casual_gamer", "content_creator", "pro_gamer", "esports_champion", "gaming_legend" },
+	-- CRITICAL FIX: Removed casual_gamer - content_creator is now entry point
+	esports = { "content_creator", "pro_gamer", "esports_champion", "gaming_legend" },
 
 	-- Trades path
 	trades_electric = { "electrician_apprentice", "electrician" },
@@ -7425,10 +7418,12 @@ local CareerTracks = {
 	entertainment_rapper = { "underground_rapper", "local_rapper", "buzzing_rapper", "signed_rapper", "hot_rapper", "mainstream_rapper", "superstar_rapper", "legend_rapper" },
 
 	-- Influencer/Content creator path  
-	entertainment_influencer = { "new_creator", "new_influencer", "micro_influencer", "rising_influencer", "established_influencer", "major_influencer", "mega_influencer" },
+	-- CRITICAL FIX: Removed duplicate new_creator, changed rising_influencer to growing_influencer to match OccupationScreen
+	entertainment_influencer = { "new_influencer", "micro_influencer", "growing_influencer", "established_influencer", "major_influencer", "mega_influencer" },
 
 	-- Streamer path
-	entertainment_streamer = { "hobbyist_streamer", "new_streamer", "affiliate_streamer", "partner_streamer", "popular_streamer", "famous_streamer", "streaming_legend" },
+	-- CRITICAL FIX: Removed duplicate new_streamer - hobbyist_streamer is the entry point
+	entertainment_streamer = { "hobbyist_streamer", "affiliate_streamer", "partner_streamer", "popular_streamer", "famous_streamer", "streaming_legend" },
 
 	-- Musician path
 	entertainment_musician = { "street_performer", "local_artist", "indie_artist", "signed_artist", "touring_artist", "famous_artist", "music_legend" },

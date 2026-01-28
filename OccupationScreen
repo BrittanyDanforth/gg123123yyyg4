@@ -738,7 +738,8 @@ local Jobs = {
 	-- For STREAMING careers, see Celebrity section (hobbyist_streamer path)
 	-- REMOVED: amateur_gamer (useless, merged into content_creator as entry)
 	-- ════════════════════════════════════════════════════════════════
-	{ id = "content_creator", name = "Gaming Content Creator", company = "YouTube Gaming", emoji = "📹", salary = 15000, minAge = 14, requirement = nil, category = "esports", difficulty = 2, minStats = { Smarts = 40 }, description = "ENTRY: Create gaming videos and stream" },
+	-- CRITICAL FIX: Synced with LifeBackend.lua - entry point to esports career
+	{ id = "content_creator", name = "Gaming Content Creator", company = "YouTube Gaming", emoji = "📹", salary = 15000, minAge = 14, requirement = nil, category = "esports", difficulty = 2, minStats = { Smarts = 40 }, description = "ENTRY: Create gaming videos and stream - entry point to esports career!" },
 	-- CRITICAL FIX: Synced pro_gamer salary ($65K) and esports_champion ($350K, difficulty=5) with LifeBackend.lua
 	{ id = "pro_gamer", name = "Pro Gamer", company = "Esports Organization", emoji = "🕹️", salary = 65000, minAge = 17, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 60, Health = 50 }, description = "PROMOTION: Compete professionally" },
 	{ id = "esports_champion", name = "Esports Champion", company = "World Champions", emoji = "🏆", salary = 350000, minAge = 18, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 70, Health = 55 }, description = "PROMOTION: Tournament winner" },
@@ -783,8 +784,9 @@ local Jobs = {
 	-- User feedback: "YouTuber can stay free" - entire influencer path is free!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "new_influencer", name = "New Content Creator", company = "Instagram/TikTok", emoji = "📱", salary = 0, minAge = 13, requirement = nil, category = "celebrity", difficulty = 1 },
-	{ id = "micro_influencer", name = "Micro Influencer", company = "Social Media", emoji = "📲", salary = 10000, minAge = 15, requirement = nil, category = "celebrity", difficulty = 2, requiresExp = "Content creation experience required" },
-	{ id = "growing_influencer", name = "Growing Influencer", company = "Brand Partnerships", emoji = "📈", salary = 50000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 3, requiresExp = "Micro influencer status required" },
+	-- CRITICAL FIX: Synced salary values with LifeBackend.lua
+	{ id = "micro_influencer", name = "Micro Influencer", company = "Social Media", emoji = "📲", salary = 15000, minAge = 14, requirement = nil, category = "celebrity", difficulty = 3, requiresExp = "Content creation experience required" },
+	{ id = "growing_influencer", name = "Growing Influencer", company = "Brand Partnerships", emoji = "📈", salary = 50000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 3, requiresExp = "Micro influencer status required (PROMOTION ONLY)" },
 	{ id = "established_influencer", name = "Established Influencer", company = "Verified Creator", emoji = "✅", salary = 150000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Growing following required" },
 	-- CRITICAL FIX: Synced influencer difficulty (all to 5) and mega_influencer salary ($5M) with LifeBackend.lua
 	{ id = "famous_influencer", name = "Famous Influencer", company = "Millions of Followers", emoji = "⭐", salary = 600000, minAge = 19, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Established presence required" },
