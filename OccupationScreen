@@ -733,15 +733,18 @@ local Jobs = {
 	{ id = "racing_team_owner", name = "Racing Team Owner", company = "Your Racing Team", emoji = "🏢", salary = 5000000, minAge = 35, requirement = nil, category = "racing", difficulty = 5, minStats = { Smarts = 55 }, requiresExp = "Professional racing background required" },
 
 	-- ════════════════════════════════════════════════════════════════
-	-- ESPORTS / GAMING CAREERS - CRITICAL FIX: IDs must match server!
+	-- ESPORTS / COMPETITIVE GAMING CAREERS
+	-- NOTE: This is for COMPETITIVE gaming (tournaments, prize money)
+	-- For STREAMING careers, see Celebrity section (hobbyist_streamer path)
+	-- CRITICAL FIX: Removed "casual_gamer" (was duplicate of hobbyist_streamer)
 	-- ════════════════════════════════════════════════════════════════
-	{ id = "casual_gamer", name = "Casual Streamer", company = "Twitch", emoji = "🎮", salary = 5000, minAge = 13, requirement = nil, category = "esports", difficulty = 1, minStats = { Smarts = 40 } },
-	{ id = "content_creator", name = "Gaming Content Creator", company = "YouTube Gaming", emoji = "📹", salary = 45000, minAge = 16, requirement = nil, category = "esports", difficulty = 3, minStats = { Smarts = 50 } },
+	{ id = "amateur_gamer", name = "Amateur Gamer", company = "Local Tournaments", emoji = "🎮", salary = 0, minAge = 13, requirement = nil, category = "esports", difficulty = 1, minStats = { Smarts = 40 }, description = "Entry: Play in local tournaments" },
+	{ id = "content_creator", name = "Gaming Content Creator", company = "YouTube Gaming", emoji = "📹", salary = 45000, minAge = 16, requirement = nil, category = "esports", difficulty = 3, minStats = { Smarts = 50 }, description = "Create gaming videos and guides" },
 	-- CRITICAL FIX: Synced pro_gamer salary ($65K) and esports_champion ($350K, difficulty=5) with LifeBackend.lua
-	{ id = "pro_gamer", name = "Pro Gamer", company = "Esports Organization", emoji = "🕹️", salary = 65000, minAge = 17, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 60, Health = 50 } },
-	{ id = "esports_champion", name = "Esports Champion", company = "World Champions", emoji = "🏆", salary = 350000, minAge = 18, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 70, Health = 55 } },
+	{ id = "pro_gamer", name = "Pro Gamer", company = "Esports Organization", emoji = "🕹️", salary = 65000, minAge = 17, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 60, Health = 50 }, description = "PROMOTION: Compete professionally" },
+	{ id = "esports_champion", name = "Esports Champion", company = "World Champions", emoji = "🏆", salary = 350000, minAge = 18, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 70, Health = 55 }, description = "PROMOTION: Tournament winner" },
 	-- CRITICAL FIX: Synced gaming_legend difficulty=5, salary=$2M with LifeBackend.lua
-	{ id = "gaming_legend", name = "Gaming Legend", company = "Hall of Fame", emoji = "👑", salary = 2000000, minAge = 22, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 75 } },
+	{ id = "gaming_legend", name = "Gaming Legend", company = "Hall of Fame", emoji = "👑", salary = 2000000, minAge = 22, requirement = nil, category = "esports", difficulty = 5, minStats = { Smarts = 75 }, description = "PROMOTION: Gaming hall of fame" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #653-670: CELEBRITY CAREERS (Requires Celebrity Gamepass)
@@ -3784,9 +3787,9 @@ local PromotionOnlyJobs = {
 	"racing_team_owner",     -- Alternate path after f1_driver
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- ESPORTS / GAMING PROMOTIONS
+	-- ESPORTS / COMPETITIVE GAMING PROMOTIONS
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	"content_creator",       -- CRITICAL FIX: Promoted from casual_gamer
+	"content_creator",       -- CRITICAL FIX: Promoted from amateur_gamer
 	"pro_gamer",             -- Promoted from content_creator
 	"esports_champion",      -- Promoted from pro_gamer
 	"gaming_legend",         -- Promoted from esports_champion - THE TOP
@@ -4075,9 +4078,9 @@ local CareerPaths = {
 	racing_legend = "racing_team_owner",  -- Legends can own teams
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- ESPORTS / GAMING PATH
+	-- ESPORTS / COMPETITIVE GAMING PATH
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	casual_gamer = "content_creator",
+	amateur_gamer = "content_creator",    -- CRITICAL FIX: Renamed from casual_gamer
 	content_creator = "pro_gamer",
 	pro_gamer = "esports_champion",
 	esports_champion = "gaming_legend",   -- THE TOP for esports
