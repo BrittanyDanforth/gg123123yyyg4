@@ -9096,7 +9096,9 @@ end)
 
 ----------------------------------------------------------------
 -- SCREEN MODULE INIT
+-- CRITICAL FIX: Wrapped in do-block to reset local register count
 ----------------------------------------------------------------
+do
 
 local function safeNew(mod, name, ...)
 	if not mod then
@@ -9439,5 +9441,7 @@ task.spawn(function()
 		end
 	end
 end)
+
+end -- CRITICAL FIX: Close do-block for SCREEN MODULE INIT section
 
 print("[LifeClient] ✅ Loaded in " .. string.format("%.1fs", tick() - startTime))
