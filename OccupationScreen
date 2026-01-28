@@ -837,7 +837,9 @@ local EducationRanks = {
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
 
 local InterviewQuestions = {
-	-- Default questions for any job - EXPANDED for variety!
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- DEFAULT QUESTIONS - Used for ALL jobs as backup pool (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	default = {
 		{
 			question = "Why do you want to work here?",
@@ -866,7 +868,6 @@ local InterviewQuestions = {
 				{ text = "Building my skills and taking on more responsibility", bonus = 10 },
 			},
 		},
-		-- NEW QUESTIONS for more variety!
 		{
 			question = "Tell me about a time you overcame a challenge.",
 			options = {
@@ -912,9 +913,65 @@ local InterviewQuestions = {
 				{ text = "I needed a change of environment", bonus = 5 },
 			},
 		},
+		{
+			question = "Describe your ideal work environment.",
+			options = {
+				{ text = "Collaborative, supportive, and growth-oriented", bonus = 15, correct = true },
+				{ text = "One where I'm left alone to do my thing", bonus = -5 },
+				{ text = "Anywhere with good pay", bonus = 0 },
+				{ text = "Fast-paced with lots of challenges", bonus = 10 },
+			},
+		},
+		{
+			question = "What's your biggest weakness?",
+			options = {
+				{ text = "I can be too detail-oriented, but I'm working on finding balance", bonus = 15, correct = true },
+				{ text = "I don't have any weaknesses", bonus = -15 },
+				{ text = "I'm terrible at waking up early", bonus = -10 },
+				{ text = "Sometimes I take on too much, but I'm learning to delegate", bonus = 10 },
+			},
+		},
+		{
+			question = "How do you handle stress?",
+			options = {
+				{ text = "Break tasks into smaller parts, prioritize, and stay organized", bonus = 15, correct = true },
+				{ text = "I usually panic a little then figure it out", bonus = 0 },
+				{ text = "I don't handle stress well honestly", bonus = -15 },
+				{ text = "Exercise and healthy habits keep me balanced", bonus = 10 },
+			},
+		},
+		{
+			question = "Are you a team player or do you prefer working alone?",
+			options = {
+				{ text = "I adapt to what the job requires - both work for me", bonus = 15, correct = true },
+				{ text = "I prefer working alone", bonus = -5 },
+				{ text = "Only team work - I hate being alone", bonus = 0 },
+				{ text = "I'm better in a team but can work independently", bonus = 10 },
+			},
+		},
+		{
+			question = "Tell me about a time you disagreed with a decision at work.",
+			options = {
+				{ text = "I expressed my concerns professionally and then supported the final decision", bonus = 15, correct = true },
+				{ text = "I did what I was told even though I thought it was wrong", bonus = 0 },
+				{ text = "I refused to participate and made my feelings known", bonus = -15 },
+				{ text = "I suggested alternatives through proper channels", bonus = 10 },
+			},
+		},
+		{
+			question = "What do you know about our company?",
+			options = {
+				{ text = "I researched your mission, recent news, and culture before coming", bonus = 15, correct = true },
+				{ text = "Not much, to be honest", bonus = -15 },
+				{ text = "I know you're hiring", bonus = -10 },
+				{ text = "I've heard good things from people who work here", bonus = 5 },
+			},
+		},
 	},
 
-	-- Entry Level Jobs - Easier questions (EXPANDED for variety)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- ENTRY LEVEL JOBS - Fast food, retail, basic positions (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	entry = {
 		{
 			question = "This job requires working with customers. How do you handle difficult people?",
@@ -943,7 +1000,6 @@ local InterviewQuestions = {
 				{ text = "I'm the best candidate you'll find", bonus = 0 },
 			},
 		},
-		-- NEW QUESTIONS
 		{
 			question = "Your coworker calls in sick. Can you cover their shift?",
 			options = {
@@ -980,9 +1036,74 @@ local InterviewQuestions = {
 				{ text = "Text a coworker to cover for me", bonus = 0 },
 			},
 		},
+		{
+			question = "The store is really slow today. How do you stay productive?",
+			options = {
+				{ text = "Find tasks to do - clean, restock, organize", bonus = 15, correct = true },
+				{ text = "Hide in the back and scroll my phone", bonus = -15 },
+				{ text = "Ask my manager what needs to be done", bonus = 10 },
+				{ text = "Just wait for customers", bonus = -5 },
+			},
+		},
+		{
+			question = "A customer wants to return something without a receipt. What do you do?",
+			options = {
+				{ text = "Follow store policy and explain the options politely", bonus = 15, correct = true },
+				{ text = "Just accept the return to avoid conflict", bonus = -10 },
+				{ text = "Refuse and tell them there's nothing I can do", bonus = -5 },
+				{ text = "Get my manager to make the call", bonus = 8 },
+			},
+		},
+		{
+			question = "You see a shoplifter. What's your response?",
+			options = {
+				{ text = "Alert security or management discreetly, don't confront directly", bonus = 15, correct = true },
+				{ text = "Chase them down and tackle them", bonus = -20 },
+				{ text = "Ignore it - not worth the trouble", bonus = -10 },
+				{ text = "Loudly call them out in front of everyone", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you feel about wearing a uniform?",
+			options = {
+				{ text = "No problem - it's part of the job", bonus = 15, correct = true },
+				{ text = "I hate uniforms but I'll wear it", bonus = 0 },
+				{ text = "Can I customize it?", bonus = -5 },
+				{ text = "I'd prefer not to, honestly", bonus = -10 },
+			},
+		},
+		{
+			question = "Your manager gives you criticism. How do you react?",
+			options = {
+				{ text = "Thank them, take notes, and improve", bonus = 15, correct = true },
+				{ text = "Get defensive and explain myself", bonus = -10 },
+				{ text = "Nod and forget about it", bonus = -5 },
+				{ text = "Ask for specific examples so I can do better", bonus = 12 },
+			},
+		},
+		{
+			question = "The rush just started and you're the only cashier. What do you do?",
+			options = {
+				{ text = "Stay calm, work efficiently, and call for backup if possible", bonus = 15, correct = true },
+				{ text = "Panic and make lots of mistakes", bonus = -15 },
+				{ text = "Take my time - they can wait", bonus = -10 },
+				{ text = "Apologize to customers and do my best", bonus = 10 },
+			},
+		},
+		{
+			question = "A coworker isn't pulling their weight. What do you do?",
+			options = {
+				{ text = "Focus on my own work and mention it to a manager if it persists", bonus = 15, correct = true },
+				{ text = "Confront them aggressively", bonus = -15 },
+				{ text = "Do their work for them", bonus = -5 },
+				{ text = "Gossip about them to other coworkers", bonus = -10 },
+			},
+		},
 	},
 
-	-- Service Industry (EXPANDED for variety)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- SERVICE INDUSTRY - Restaurants, hotels, hospitality (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	service = {
 		{
 			question = "A customer complains their food is cold. What do you do?",
@@ -1011,7 +1132,6 @@ local InterviewQuestions = {
 				{ text = "No, but I'm willing to learn", bonus = 10 },
 			},
 		},
-		-- NEW SERVICE QUESTIONS
 		{
 			question = "A customer is angry and yelling at you. What do you do?",
 			options = {
@@ -1048,9 +1168,74 @@ local InterviewQuestions = {
 				{ text = "Finish my food first, then help", bonus = 0 },
 			},
 		},
+		{
+			question = "A customer asks for a recommendation. How do you respond?",
+			options = {
+				{ text = "Ask about their preferences and suggest something they'd enjoy", bonus = 15, correct = true },
+				{ text = "Just say 'everything's good'", bonus = 0 },
+				{ text = "Recommend the most expensive item", bonus = -5 },
+				{ text = "Tell them I don't really know the menu well", bonus = -10 },
+			},
+		},
+		{
+			question = "You drop a customer's order. What do you do?",
+			options = {
+				{ text = "Apologize, get a new order immediately, maybe comp something", bonus = 15, correct = true },
+				{ text = "Pick it up and serve it anyway", bonus = -20 },
+				{ text = "Blame the kitchen for making it slippery", bonus = -15 },
+				{ text = "Hide and hope someone else deals with it", bonus = -10 },
+			},
+		},
+		{
+			question = "A customer has a food allergy. How do you handle it?",
+			options = {
+				{ text = "Take it very seriously, double-check with kitchen, never guess", bonus = 15, correct = true },
+				{ text = "Tell them it's probably fine", bonus = -20 },
+				{ text = "Point them to the menu ingredients", bonus = 0 },
+				{ text = "Get a manager to handle it", bonus = 5 },
+			},
+		},
+		{
+			question = "The kitchen messed up an order. What do you tell the customer?",
+			options = {
+				{ text = "Apologize for the delay, don't blame the kitchen", bonus = 15, correct = true },
+				{ text = "Say 'the kitchen screwed up, not my fault'", bonus = -15 },
+				{ text = "Just bring them the wrong order anyway", bonus = -20 },
+				{ text = "Offer a discount and explain there was a mix-up", bonus = 12 },
+			},
+		},
+		{
+			question = "A table leaves without paying. What do you do?",
+			options = {
+				{ text = "Alert management immediately and provide descriptions", bonus = 15, correct = true },
+				{ text = "Chase them into the parking lot", bonus = -10 },
+				{ text = "Cover it with my own money silently", bonus = -5 },
+				{ text = "Shrug it off and move on", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you handle a customer who's had too much to drink?",
+			options = {
+				{ text = "Stop serving them politely, offer water and food, maybe call a cab", bonus = 15, correct = true },
+				{ text = "Keep serving them - more tips", bonus = -20 },
+				{ text = "Kick them out rudely", bonus = -10 },
+				{ text = "Get the manager to deal with it", bonus = 5 },
+			},
+		},
+		{
+			question = "A large party is being extremely loud and disruptive. What do you do?",
+			options = {
+				{ text = "Politely ask them to keep it down, considering other guests", bonus = 15, correct = true },
+				{ text = "Let them do whatever - not my problem", bonus = -10 },
+				{ text = "Yell at them to shut up", bonus = -15 },
+				{ text = "Alert management and let them handle it", bonus = 8 },
+			},
+		},
 	},
 
-	-- Trades & Skilled Labor
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- TRADES & SKILLED LABOR - Construction, electrician, plumber, etc (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	trades = {
 		{
 			question = "Safety is crucial in this job. How do you approach workplace safety?",
@@ -1071,7 +1256,7 @@ local InterviewQuestions = {
 			},
 		},
 		{
-			question = "Do you have experience with [relevant tools/equipment]?",
+			question = "Do you have experience with tools and equipment?",
 			options = {
 				{ text = "Yes, I'm comfortable with standard industry tools", bonus = 15, correct = true },
 				{ text = "Some experience, always looking to learn more", bonus = 10 },
@@ -1079,9 +1264,92 @@ local InterviewQuestions = {
 				{ text = "No, I've never used those", bonus = -5 },
 			},
 		},
+		{
+			question = "You notice another worker doing something unsafe. What do you do?",
+			options = {
+				{ text = "Speak up immediately - safety is everyone's responsibility", bonus = 15, correct = true },
+				{ text = "Mind my own business", bonus = -15 },
+				{ text = "Report them to the supervisor anonymously", bonus = 5 },
+				{ text = "Only say something if they're about to get hurt", bonus = 0 },
+			},
+		},
+		{
+			question = "A job is taking longer than expected. How do you handle the client?",
+			options = {
+				{ text = "Communicate early, explain the situation, give a new timeline", bonus = 15, correct = true },
+				{ text = "Rush to finish and do a sloppy job", bonus = -20 },
+				{ text = "Avoid them until it's done", bonus = -10 },
+				{ text = "Blame my coworkers for the delay", bonus = -15 },
+			},
+		},
+		{
+			question = "You find a problem that wasn't part of the original job. What do you do?",
+			options = {
+				{ text = "Inform the client, explain the issue, and provide options", bonus = 15, correct = true },
+				{ text = "Fix it without telling them and charge extra", bonus = -15 },
+				{ text = "Ignore it - not what I was hired for", bonus = -10 },
+				{ text = "Cover it up so nobody knows", bonus = -20 },
+			},
+		},
+		{
+			question = "How do you feel about working in extreme weather conditions?",
+			options = {
+				{ text = "It's part of the job - I take precautions and handle it", bonus = 15, correct = true },
+				{ text = "I refuse to work in bad weather", bonus = -15 },
+				{ text = "I can handle it but I don't like it", bonus = 5 },
+				{ text = "I only work indoors", bonus = -10 },
+			},
+		},
+		{
+			question = "A customer questions your work quality. How do you respond?",
+			options = {
+				{ text = "Listen to their concerns, explain my work, and fix any issues", bonus = 15, correct = true },
+				{ text = "Tell them they don't know what they're talking about", bonus = -15 },
+				{ text = "Get defensive and argue", bonus = -10 },
+				{ text = "Walk away from the job", bonus = -20 },
+			},
+		},
+		{
+			question = "You're asked to work with materials you're not familiar with. What do you do?",
+			options = {
+				{ text = "Research them, ask experienced colleagues, get proper training", bonus = 15, correct = true },
+				{ text = "Wing it and figure it out as I go", bonus = -15 },
+				{ text = "Refuse the job entirely", bonus = -5 },
+				{ text = "Pretend I know what I'm doing", bonus = -20 },
+			},
+		},
+		{
+			question = "How do you maintain your tools and equipment?",
+			options = {
+				{ text = "Regular cleaning, inspection, and proper storage", bonus = 15, correct = true },
+				{ text = "I'll fix them when they break", bonus = -10 },
+				{ text = "That's what the company is for", bonus = -5 },
+				{ text = "Keep them decent but nothing special", bonus = 5 },
+			},
+		},
+		{
+			question = "A younger worker asks you for help learning the trade. Your response?",
+			options = {
+				{ text = "Happy to teach - that's how I learned too", bonus = 15, correct = true },
+				{ text = "Tell them to figure it out themselves", bonus = -10 },
+				{ text = "I don't have time for that", bonus = -5 },
+				{ text = "Point them to YouTube videos", bonus = 0 },
+			},
+		},
+		{
+			question = "The job requires working in tight, uncomfortable spaces. How do you feel?",
+			options = {
+				{ text = "No problem - I do what the job requires", bonus = 15, correct = true },
+				{ text = "I'm claustrophobic but I'll manage", bonus = 0 },
+				{ text = "I refuse those kinds of jobs", bonus = -10 },
+				{ text = "I'll do it but I'll complain the whole time", bonus = -5 },
+			},
+		},
 	},
 
-	-- Office & Business
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- OFFICE & BUSINESS - Admin, management, corporate (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	office = {
 		{
 			question = "How do you prioritize when you have multiple deadlines?",
@@ -1110,9 +1378,92 @@ local InterviewQuestions = {
 				{ text = "I stand my ground no matter what", bonus = -10 },
 			},
 		},
+		{
+			question = "Your boss asks you to stay late on short notice. What do you do?",
+			options = {
+				{ text = "Check if I can reschedule my plans and help out", bonus = 12, correct = true },
+				{ text = "Refuse - I have a life outside work", bonus = -10 },
+				{ text = "Stay but complain about it", bonus = -5 },
+				{ text = "Ask if it can wait until tomorrow", bonus = 5 },
+			},
+		},
+		{
+			question = "How do you handle monotonous, repetitive tasks?",
+			options = {
+				{ text = "Stay focused and look for ways to improve efficiency", bonus = 15, correct = true },
+				{ text = "Get bored and make mistakes", bonus = -15 },
+				{ text = "Power through but I hate it", bonus = 0 },
+				{ text = "Try to delegate them to others", bonus = -5 },
+			},
+		},
+		{
+			question = "A meeting is running way over time. What do you do?",
+			options = {
+				{ text = "Politely suggest tabling remaining items or propose solutions", bonus = 15, correct = true },
+				{ text = "Just sit there and suffer", bonus = 0 },
+				{ text = "Leave without saying anything", bonus = -15 },
+				{ text = "Start packing up my things obviously", bonus = -5 },
+			},
+		},
+		{
+			question = "You receive an angry email from a colleague. How do you respond?",
+			options = {
+				{ text = "Wait, cool down, then respond professionally or talk in person", bonus = 15, correct = true },
+				{ text = "Fire back immediately matching their tone", bonus = -20 },
+				{ text = "Forward it to everyone to show how rude they are", bonus = -15 },
+				{ text = "Ignore it completely", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you organize your work and stay on top of tasks?",
+			options = {
+				{ text = "Digital calendar, to-do lists, regular reviews of priorities", bonus = 15, correct = true },
+				{ text = "I keep it all in my head", bonus = -10 },
+				{ text = "Post-it notes everywhere", bonus = 5 },
+				{ text = "I just react to what comes in", bonus = -5 },
+			},
+		},
+		{
+			question = "Your company is going through changes you don't agree with. How do you adapt?",
+			options = {
+				{ text = "Give it a chance, adapt, provide feedback through proper channels", bonus = 15, correct = true },
+				{ text = "Complain loudly to everyone", bonus = -15 },
+				{ text = "Quietly start job hunting immediately", bonus = -5 },
+				{ text = "Do minimal work until things improve", bonus = -10 },
+			},
+		},
+		{
+			question = "A coworker takes credit for your idea. What do you do?",
+			options = {
+				{ text = "Address it privately with them first, escalate if needed", bonus = 15, correct = true },
+				{ text = "Call them out publicly in a meeting", bonus = -10 },
+				{ text = "Say nothing and let it go", bonus = -5 },
+				{ text = "Start taking credit for their ideas in return", bonus = -15 },
+			},
+		},
+		{
+			question = "How do you handle confidential company information?",
+			options = {
+				{ text = "Strict confidentiality - never discuss outside appropriate channels", bonus = 15, correct = true },
+				{ text = "I'm generally careful", bonus = 5 },
+				{ text = "I share some things with close friends", bonus = -20 },
+				{ text = "I follow company policy", bonus = 8 },
+			},
+		},
+		{
+			question = "You're asked to train a new employee. How do you approach it?",
+			options = {
+				{ text = "Create a structured plan, be patient, check in regularly", bonus = 15, correct = true },
+				{ text = "Give them the manual and let them figure it out", bonus = -10 },
+				{ text = "I don't have time for that", bonus = -15 },
+				{ text = "Show them the basics and see how they do", bonus = 5 },
+			},
+		},
 	},
 
-	-- Technology Jobs (EXPANDED for variety)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- TECHNOLOGY JOBS - Software, IT, tech support, data (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	tech = {
 		{
 			question = "How do you stay current with rapidly changing technology?",
@@ -1141,7 +1492,6 @@ local InterviewQuestions = {
 				{ text = "I negotiate for more time", bonus = 0 },
 			},
 		},
-		-- NEW TECH QUESTIONS
 		{
 			question = "Your app crashes in production. What's your first move?",
 			options = {
@@ -1187,9 +1537,56 @@ local InterviewQuestions = {
 				{ text = "Fix it quietly without telling anyone", bonus = 0 },
 			},
 		},
+		{
+			question = "A user reports a bug you can't reproduce. What do you do?",
+			options = {
+				{ text = "Gather more info, check their environment, look at logs", bonus = 15, correct = true },
+				{ text = "Tell them it works on my machine", bonus = -15 },
+				{ text = "Close the ticket as not reproducible", bonus = -10 },
+				{ text = "Ask them to send a video", bonus = 10 },
+			},
+		},
+		{
+			question = "The team wants to use a new technology you're unfamiliar with. How do you react?",
+			options = {
+				{ text = "Excited to learn, research it, evaluate the trade-offs", bonus = 15, correct = true },
+				{ text = "Resist it because I'm comfortable with current tools", bonus = -15 },
+				{ text = "Let others figure it out first", bonus = -5 },
+				{ text = "Question if we really need something new", bonus = 0 },
+			},
+		},
+		{
+			question = "How do you document your code?",
+			options = {
+				{ text = "Clear comments, readme files, explain complex logic", bonus = 15, correct = true },
+				{ text = "The code is self-documenting", bonus = -5 },
+				{ text = "I document when I have time", bonus = 0 },
+				{ text = "That's what the wiki is for", bonus = 5 },
+			},
+		},
+		{
+			question = "You inherit a legacy codebase. What's your approach?",
+			options = {
+				{ text = "Understand it first, document, then improve incrementally", bonus = 15, correct = true },
+				{ text = "Rewrite everything from scratch", bonus = -10 },
+				{ text = "Don't touch it if it works", bonus = -5 },
+				{ text = "Complain about how bad it is", bonus = -15 },
+			},
+		},
+		{
+			question = "A non-technical person needs something explained. How do you handle it?",
+			options = {
+				{ text = "Use analogies and simple terms, avoid jargon", bonus = 15, correct = true },
+				{ text = "Use all the technical terms - they should learn", bonus = -15 },
+				{ text = "Tell them to Google it", bonus = -10 },
+				{ text = "Send them a lengthy email", bonus = -5 },
+			},
+		},
 	},
 
-	-- Medical/Healthcare
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- MEDICAL/HEALTHCARE - Doctors, nurses, medical staff (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	medical = {
 		{
 			question = "How do you handle high-stress medical situations?",
@@ -1218,9 +1615,83 @@ local InterviewQuestions = {
 				{ text = "I enjoy the challenge of medical work", bonus = 10 },
 			},
 		},
+		{
+			question = "A patient is non-compliant with their treatment. What do you do?",
+			options = {
+				{ text = "Educate them on risks, understand their concerns, work together", bonus = 15, correct = true },
+				{ text = "It's their choice, I document and move on", bonus = 0 },
+				{ text = "Get frustrated and lecture them", bonus = -15 },
+				{ text = "Force them to comply", bonus = -20 },
+			},
+		},
+		{
+			question = "You witness a colleague making a mistake. How do you handle it?",
+			options = {
+				{ text = "Address it professionally, patient safety comes first", bonus = 15, correct = true },
+				{ text = "Ignore it - we all make mistakes", bonus = -15 },
+				{ text = "Report them to administration immediately", bonus = 0 },
+				{ text = "Cover for them this time", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you handle delivering bad news to a patient?",
+			options = {
+				{ text = "With compassion, honesty, and support for their emotional needs", bonus = 15, correct = true },
+				{ text = "Get straight to the facts - no point sugarcoating", bonus = -5 },
+				{ text = "Let someone else do it", bonus = -10 },
+				{ text = "I find it very difficult and try to avoid it", bonus = -15 },
+			},
+		},
+		{
+			question = "A patient's family is demanding and difficult. How do you respond?",
+			options = {
+				{ text = "Empathize with their stress, communicate clearly, set boundaries kindly", bonus = 15, correct = true },
+				{ text = "Tell them to stop bothering me", bonus = -20 },
+				{ text = "Avoid them as much as possible", bonus = -10 },
+				{ text = "Get security involved", bonus = -5 },
+			},
+		},
+		{
+			question = "You disagree with a doctor's treatment plan. What do you do?",
+			options = {
+				{ text = "Voice my concerns professionally through proper channels", bonus = 15, correct = true },
+				{ text = "Say nothing - they're the doctor", bonus = -10 },
+				{ text = "Refuse to follow the plan", bonus = -15 },
+				{ text = "Talk to other nurses about it", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you handle working long, irregular shifts?",
+			options = {
+				{ text = "Maintain good self-care, sleep when I can, stay hydrated", bonus = 15, correct = true },
+				{ text = "Lots of caffeine", bonus = -5 },
+				{ text = "I struggle with it honestly", bonus = -10 },
+				{ text = "I avoid night shifts when possible", bonus = 0 },
+			},
+		},
+		{
+			question = "A patient dies under your care. How do you cope?",
+			options = {
+				{ text = "Allow myself to grieve, use support systems, learn and grow", bonus = 15, correct = true },
+				{ text = "Shut down emotionally - can't let it affect me", bonus = -5 },
+				{ text = "I take it very hard every time", bonus = 0 },
+				{ text = "Question if I'm in the right field", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you stay current with medical advances?",
+			options = {
+				{ text = "Continuing education, conferences, reading journals", bonus = 15, correct = true },
+				{ text = "I rely on what I learned in school", bonus = -15 },
+				{ text = "My hospital provides training", bonus = 5 },
+				{ text = "I ask colleagues about new things", bonus = 5 },
+			},
+		},
 	},
 
-	-- Legal
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- LEGAL - Lawyers, paralegals, legal assistants (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	law = {
 		{
 			question = "How do you handle confidential client information?",
@@ -1249,9 +1720,74 @@ local InterviewQuestions = {
 				{ text = "I enjoy analytical work and research", bonus = 10 },
 			},
 		},
+		{
+			question = "You discover evidence that hurts your client's case. What do you do?",
+			options = {
+				{ text = "Disclose appropriately, never destroy evidence, advise client", bonus = 15, correct = true },
+				{ text = "Hide it - my job is to win", bonus = -20 },
+				{ text = "Pretend I never found it", bonus = -15 },
+				{ text = "Quit the case immediately", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you handle a client you believe is guilty?",
+			options = {
+				{ text = "Everyone deserves representation - I do my best within ethical bounds", bonus = 15, correct = true },
+				{ text = "I refuse to take guilty clients", bonus = -10 },
+				{ text = "I do the minimum required", bonus = -5 },
+				{ text = "I push them to take a plea deal", bonus = 0 },
+			},
+		},
+		{
+			question = "Opposing counsel is being unethical. How do you respond?",
+			options = {
+				{ text = "Document everything, report through proper channels", bonus = 15, correct = true },
+				{ text = "Match their tactics - fight fire with fire", bonus = -20 },
+				{ text = "Ignore it and focus on my case", bonus = -5 },
+				{ text = "Confront them directly", bonus = 0 },
+			},
+		},
+		{
+			question = "A client wants you to do something unethical. Your response?",
+			options = {
+				{ text = "Refuse firmly, explain why, potentially withdraw if they persist", bonus = 15, correct = true },
+				{ text = "The client is always right", bonus = -20 },
+				{ text = "Do it but express my concerns", bonus = -15 },
+				{ text = "Drop them immediately without explanation", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you handle high-pressure negotiations?",
+			options = {
+				{ text = "Stay calm, prepared, know my bottom line, focus on interests", bonus = 15, correct = true },
+				{ text = "Be aggressive and never back down", bonus = -10 },
+				{ text = "Let the other side lead", bonus = -5 },
+				{ text = "I prefer to litigate than negotiate", bonus = 0 },
+			},
+		},
+		{
+			question = "You made a mistake on a filing. What do you do?",
+			options = {
+				{ text = "Immediately disclose, file corrections, notify affected parties", bonus = 15, correct = true },
+				{ text = "Hope nobody notices", bonus = -20 },
+				{ text = "Blame the paralegal", bonus = -15 },
+				{ text = "Fix it quietly if possible", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you explain complex legal concepts to clients?",
+			options = {
+				{ text = "Plain language, analogies, confirm understanding", bonus = 15, correct = true },
+				{ text = "Use proper legal terminology - they should learn", bonus = -15 },
+				{ text = "Tell them not to worry about the details", bonus = -10 },
+				{ text = "Send them to read the documents", bonus = -5 },
+			},
+		},
 	},
 
-	-- Finance
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- FINANCE - Banking, accounting, investment (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	finance = {
 		{
 			question = "How do you ensure accuracy in financial work?",
@@ -1280,9 +1816,74 @@ local InterviewQuestions = {
 				{ text = "I don't really follow markets", bonus = -15 },
 			},
 		},
+		{
+			question = "A client wants to make a risky investment. What do you advise?",
+			options = {
+				{ text = "Explain the risks clearly, ensure they understand, document consent", bonus = 15, correct = true },
+				{ text = "Just do what they ask - their money their choice", bonus = -10 },
+				{ text = "Refuse to process the transaction", bonus = -5 },
+				{ text = "Talk them out of it even if they insist", bonus = 0 },
+			},
+		},
+		{
+			question = "You notice irregular transactions in an account. What do you do?",
+			options = {
+				{ text = "Report through proper compliance channels, document everything", bonus = 15, correct = true },
+				{ text = "Mind my own business", bonus = -20 },
+				{ text = "Ask the client about it directly", bonus = -5 },
+				{ text = "Wait and see if it continues", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you handle a demanding, high-net-worth client?",
+			options = {
+				{ text = "Professional service with clear boundaries and expectations", bonus = 15, correct = true },
+				{ text = "Give them whatever they want - they're important", bonus = -10 },
+				{ text = "Pass them to someone more senior", bonus = 0 },
+				{ text = "Treat them like everyone else", bonus = 5 },
+			},
+		},
+		{
+			question = "You're pressured to meet sales targets. How do you handle it?",
+			options = {
+				{ text = "Work harder but never compromise client interests or ethics", bonus = 15, correct = true },
+				{ text = "Sell products clients don't need", bonus = -20 },
+				{ text = "Fudge the numbers a little", bonus = -20 },
+				{ text = "Accept I'll miss targets and deal with consequences", bonus = 5 },
+			},
+		},
+		{
+			question = "A colleague asks you to cover up an error. What do you do?",
+			options = {
+				{ text = "Refuse and report through proper channels", bonus = 15, correct = true },
+				{ text = "Help them out this one time", bonus = -20 },
+				{ text = "Tell them to handle it themselves", bonus = -5 },
+				{ text = "Threaten to report them unless they fix it", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you explain complex financial products to clients?",
+			options = {
+				{ text = "Simple terms, concrete examples, verify understanding", bonus = 15, correct = true },
+				{ text = "Just read them the prospectus", bonus = -15 },
+				{ text = "Tell them to trust me", bonus = -10 },
+				{ text = "Recommend they hire a financial advisor", bonus = 0 },
+			},
+		},
+		{
+			question = "Markets crash and clients are panicking. How do you respond?",
+			options = {
+				{ text = "Stay calm, provide context, discourage panic selling", bonus = 15, correct = true },
+				{ text = "Panic with them and sell everything", bonus = -20 },
+				{ text = "Stop answering their calls", bonus = -15 },
+				{ text = "Blame external factors", bonus = -5 },
+			},
+		},
 	},
 
-	-- Creative
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- CREATIVE - Design, art, media, journalism (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	creative = {
 		{
 			question = "How do you handle creative feedback and criticism?",
@@ -1311,9 +1912,74 @@ local InterviewQuestions = {
 				{ text = "Other artists' work that I can adapt", bonus = 5 },
 			},
 		},
+		{
+			question = "A client wants changes you disagree with artistically. What do you do?",
+			options = {
+				{ text = "Explain my reasoning, show alternatives, but ultimately serve their needs", bonus = 15, correct = true },
+				{ text = "Do exactly what they ask without question", bonus = 0 },
+				{ text = "Refuse to compromise my vision", bonus = -15 },
+				{ text = "Make the changes but resent it", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you handle creative block?",
+			options = {
+				{ text = "Take a break, seek new inputs, try different approaches", bonus = 15, correct = true },
+				{ text = "Force myself to produce something", bonus = 5 },
+				{ text = "Wait for inspiration to return", bonus = -10 },
+				{ text = "Stress out and procrastinate", bonus = -15 },
+			},
+		},
+		{
+			question = "Your work gets copied or plagiarized. How do you respond?",
+			options = {
+				{ text = "Document it, consider legal options, but focus on my own work", bonus = 15, correct = true },
+				{ text = "Publicly call them out and shame them", bonus = -10 },
+				{ text = "Do nothing - it happens", bonus = -5 },
+				{ text = "Start copying other people too", bonus = -20 },
+			},
+		},
+		{
+			question = "How do you balance creative vision with commercial viability?",
+			options = {
+				{ text = "Find the sweet spot - creativity that serves the audience", bonus = 15, correct = true },
+				{ text = "Art is art - commercial doesn't matter", bonus = -10 },
+				{ text = "Always chase what sells", bonus = -5 },
+				{ text = "Keep personal projects separate from paid work", bonus = 10 },
+			},
+		},
+		{
+			question = "A project requires skills you don't have. What do you do?",
+			options = {
+				{ text = "Be honest, learn quickly or collaborate with someone who has them", bonus = 15, correct = true },
+				{ text = "Fake it till I make it", bonus = -15 },
+				{ text = "Turn down the project", bonus = 0 },
+				{ text = "Outsource secretly and take credit", bonus = -20 },
+			},
+		},
+		{
+			question = "How do you present your work to clients?",
+			options = {
+				{ text = "Tell the story behind decisions, show how it meets their goals", bonus = 15, correct = true },
+				{ text = "Just send them files and wait for feedback", bonus = -10 },
+				{ text = "Explain every technical detail", bonus = -5 },
+				{ text = "Let the work speak for itself", bonus = 5 },
+			},
+		},
+		{
+			question = "You're asked to create something that conflicts with your values. How do you handle it?",
+			options = {
+				{ text = "Have an honest conversation, decline if necessary", bonus = 15, correct = true },
+				{ text = "Do it anyway - work is work", bonus = -10 },
+				{ text = "Sabotage it subtly", bonus = -20 },
+				{ text = "Accept but express discomfort", bonus = 0 },
+			},
+		},
 	},
 
-	-- Government/Military
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- GOVERNMENT - Public service, police, city workers (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	government = {
 		{
 			question = "Why do you want to serve in public service?",
@@ -1342,9 +2008,65 @@ local InterviewQuestions = {
 				{ text = "I follow my supervisor's guidance", bonus = 0 },
 			},
 		},
+		{
+			question = "A citizen is angry about something you can't change. How do you respond?",
+			options = {
+				{ text = "Listen empathetically, explain the situation, provide alternatives", bonus = 15, correct = true },
+				{ text = "Tell them there's nothing I can do", bonus = -10 },
+				{ text = "Get defensive about the system", bonus = -15 },
+				{ text = "Redirect them to someone else", bonus = 0 },
+			},
+		},
+		{
+			question = "You witness a colleague abusing their position. What do you do?",
+			options = {
+				{ text = "Report it through proper channels - public trust matters", bonus = 15, correct = true },
+				{ text = "Mind my own business", bonus = -20 },
+				{ text = "Confront them directly", bonus = 0 },
+				{ text = "Wait and see if it continues", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you handle bureaucratic obstacles?",
+			options = {
+				{ text = "Work within the system while looking for improvements", bonus = 15, correct = true },
+				{ text = "Bypass them when I can", bonus = -15 },
+				{ text = "Get frustrated and give up", bonus = -10 },
+				{ text = "Accept that's just how it is", bonus = 0 },
+			},
+		},
+		{
+			question = "Someone offers you something valuable to 'expedite' their request. Your response?",
+			options = {
+				{ text = "Refuse firmly and report the attempted bribery", bonus = 15, correct = true },
+				{ text = "It's just a gift, accept it politely", bonus = -20 },
+				{ text = "Accept but still process normally", bonus = -15 },
+				{ text = "Decline politely without reporting", bonus = 0 },
+			},
+		},
+		{
+			question = "How do you handle politically sensitive situations?",
+			options = {
+				{ text = "Stay neutral, follow policy, document everything", bonus = 15, correct = true },
+				{ text = "Support whoever I agree with politically", bonus = -20 },
+				{ text = "Avoid involvement if possible", bonus = -5 },
+				{ text = "Do whatever my boss tells me", bonus = 0 },
+			},
+		},
+		{
+			question = "Public service can be thankless. How do you stay motivated?",
+			options = {
+				{ text = "Remember the positive impact, even when it's not recognized", bonus = 15, correct = true },
+				{ text = "I don't - just counting down to retirement", bonus = -15 },
+				{ text = "Focus on the stable paycheck", bonus = -5 },
+				{ text = "I need recognition to stay motivated", bonus = -10 },
+			},
+		},
 	},
 
-	-- Military
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- MILITARY - Armed forces, veterans (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	military = {
 		{
 			question = "Are you prepared for the physical and mental demands of military service?",
@@ -1373,9 +2095,65 @@ local InterviewQuestions = {
 				{ text = "To challenge myself and grow", bonus = 10 },
 			},
 		},
+		{
+			question = "You disagree with an order. What do you do?",
+			options = {
+				{ text = "Execute it if lawful, voice concerns through proper channels after", bonus = 15, correct = true },
+				{ text = "Refuse if I think it's wrong", bonus = -15 },
+				{ text = "Do it but complain about it", bonus = -5 },
+				{ text = "Follow it without question no matter what", bonus = 0 },
+			},
+		},
+		{
+			question = "How do you handle being away from family for extended periods?",
+			options = {
+				{ text = "Maintain communication, stay focused on mission, build support systems", bonus = 15, correct = true },
+				{ text = "I don't think I can handle it", bonus = -15 },
+				{ text = "I try not to think about it", bonus = -5 },
+				{ text = "Technology makes it easier now", bonus = 10 },
+			},
+		},
+		{
+			question = "A fellow soldier is struggling. What do you do?",
+			options = {
+				{ text = "Support them, encourage them to seek help, watch their back", bonus = 15, correct = true },
+				{ text = "They need to toughen up", bonus = -15 },
+				{ text = "Report them to the commanding officer", bonus = -5 },
+				{ text = "Mind my own business", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you feel about potentially facing combat?",
+			options = {
+				{ text = "I understand it's part of service and I'm prepared to do my duty", bonus = 15, correct = true },
+				{ text = "I hope I never have to", bonus = 0 },
+				{ text = "That's not why I'm joining", bonus = -10 },
+				{ text = "I'm scared but I'll face it", bonus = 10 },
+			},
+		},
+		{
+			question = "What will you do when you leave the military?",
+			options = {
+				{ text = "Use the skills and discipline I've gained to succeed in civilian life", bonus = 15, correct = true },
+				{ text = "I haven't thought about it", bonus = -5 },
+				{ text = "Probably struggle to adjust", bonus = -10 },
+				{ text = "Stay in as long as possible", bonus = 5 },
+			},
+		},
+		{
+			question = "How do you handle high-stress life-or-death situations?",
+			options = {
+				{ text = "Rely on training, stay calm, focus on the mission", bonus = 15, correct = true },
+				{ text = "I've never been in one so I don't know", bonus = -5 },
+				{ text = "I'd probably freeze up", bonus = -15 },
+				{ text = "Adrenaline kicks in and I react", bonus = 5 },
+			},
+		},
 	},
 
-	-- Science
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- SCIENCE - Research, lab work, scientists (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	science = {
 		{
 			question = "How do you approach experimental failures?",
@@ -1404,9 +2182,65 @@ local InterviewQuestions = {
 				{ text = "I'm careful with my work", bonus = 5 },
 			},
 		},
+		{
+			question = "Your experiment contradicts your hypothesis. What do you do?",
+			options = {
+				{ text = "Report the actual results, revise my hypothesis", bonus = 15, correct = true },
+				{ text = "Run it again until I get what I expected", bonus = -20 },
+				{ text = "Adjust the data slightly", bonus = -20 },
+				{ text = "Bury the results and try something new", bonus = -15 },
+			},
+		},
+		{
+			question = "A colleague scoops your research. How do you respond?",
+			options = {
+				{ text = "Acknowledge their work, find new angles, continue contributing", bonus = 15, correct = true },
+				{ text = "Accuse them of stealing my ideas", bonus = -15 },
+				{ text = "Give up on that research area", bonus = -10 },
+				{ text = "Publish my findings anyway and compete", bonus = 0 },
+			},
+		},
+		{
+			question = "How do you explain your research to non-scientists?",
+			options = {
+				{ text = "Use analogies, avoid jargon, focus on why it matters", bonus = 15, correct = true },
+				{ text = "Use all the proper terminology", bonus = -10 },
+				{ text = "Tell them it's too complex to explain", bonus = -15 },
+				{ text = "I struggle with communicating to non-experts", bonus = -5 },
+			},
+		},
+		{
+			question = "Your funding depends on positive results. How do you handle pressure?",
+			options = {
+				{ text = "Stay honest, negative results are still valuable science", bonus = 15, correct = true },
+				{ text = "Find ways to present data more favorably", bonus = -15 },
+				{ text = "Stress about it constantly", bonus = -5 },
+				{ text = "Focus on areas most likely to show positive results", bonus = 0 },
+			},
+		},
+		{
+			question = "A senior researcher makes a claim you know is wrong. What do you do?",
+			options = {
+				{ text = "Respectfully present evidence to the contrary", bonus = 15, correct = true },
+				{ text = "Stay quiet - they're more experienced", bonus = -10 },
+				{ text = "Call them out publicly", bonus = -5 },
+				{ text = "Agree with them to avoid conflict", bonus = -15 },
+			},
+		},
+		{
+			question = "How do you handle monotonous lab work?",
+			options = {
+				{ text = "Stay focused, understand its importance to the bigger picture", bonus = 15, correct = true },
+				{ text = "Get bored and make mistakes", bonus = -15 },
+				{ text = "Rush through to get to the interesting parts", bonus = -10 },
+				{ text = "Delegate it to junior researchers", bonus = 0 },
+			},
+		},
 	},
 
-	-- Sports/Athletics
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- SPORTS/ATHLETICS - Athletes, coaches, trainers (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	sports = {
 		{
 			question = "How do you handle pressure in competitive situations?",
@@ -1435,9 +2269,65 @@ local InterviewQuestions = {
 				{ text = "I hate losing and it affects me for a while", bonus = -10 },
 			},
 		},
+		{
+			question = "A teammate is dragging the team down. How do you handle it?",
+			options = {
+				{ text = "Encourage and help them improve, focus on team success", bonus = 15, correct = true },
+				{ text = "Call them out in front of everyone", bonus = -15 },
+				{ text = "Complain to the coach", bonus = -5 },
+				{ text = "Focus on my own performance", bonus = 0 },
+			},
+		},
+		{
+			question = "You're injured but there's a big game. What do you do?",
+			options = {
+				{ text = "Be honest with the medical staff, trust their guidance", bonus = 15, correct = true },
+				{ text = "Hide it and play through the pain", bonus = -15 },
+				{ text = "Exaggerate to get more rest", bonus = -10 },
+				{ text = "Push to play regardless of the risk", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you handle media and public attention?",
+			options = {
+				{ text = "Stay professional, represent my team well, keep it focused on the sport", bonus = 15, correct = true },
+				{ text = "I love the spotlight", bonus = 0 },
+				{ text = "I avoid media whenever possible", bonus = -5 },
+				{ text = "Say controversial things for attention", bonus = -20 },
+			},
+		},
+		{
+			question = "The coach benches you. How do you respond?",
+			options = {
+				{ text = "Stay ready, work harder in practice, earn back my spot", bonus = 15, correct = true },
+				{ text = "Complain and demand an explanation", bonus = -10 },
+				{ text = "Stop trying since they don't appreciate me", bonus = -20 },
+				{ text = "Ask for a trade or transfer", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you handle the possibility your career could end from injury?",
+			options = {
+				{ text = "Play smart, take care of my body, have a backup plan", bonus = 15, correct = true },
+				{ text = "I don't think about it", bonus = -5 },
+				{ text = "It terrifies me", bonus = -10 },
+				{ text = "I go all out now and worry later", bonus = 0 },
+			},
+		},
+		{
+			question = "Your sport requires sacrificing social life. How do you feel about it?",
+			options = {
+				{ text = "Worth it for the career, I balance what I can", bonus = 15, correct = true },
+				{ text = "I hate missing things but accept it", bonus = 5 },
+				{ text = "I refuse to give up my social life", bonus = -15 },
+				{ text = "My sport is my social life", bonus = 0 },
+			},
+		},
 	},
 
-	-- Education (Teaching)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- EDUCATION - Teaching, professors, administrators (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	education = {
 		{
 			question = "How do you handle difficult students?",
@@ -1466,9 +2356,65 @@ local InterviewQuestions = {
 				{ text = "I follow school assessment guidelines", bonus = 5 },
 			},
 		},
+		{
+			question = "A parent complains their child deserves a better grade. How do you respond?",
+			options = {
+				{ text = "Listen, explain my grading criteria, discuss how their child can improve", bonus = 15, correct = true },
+				{ text = "Tell them grades are final", bonus = -10 },
+				{ text = "Just change the grade to avoid conflict", bonus = -20 },
+				{ text = "Get defensive about my assessment", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you handle students with different learning styles?",
+			options = {
+				{ text = "Differentiate instruction, use multiple approaches, check for understanding", bonus = 15, correct = true },
+				{ text = "I teach one way and they need to adapt", bonus = -15 },
+				{ text = "Send struggling students to special services", bonus = -5 },
+				{ text = "I try but it's hard with large classes", bonus = 5 },
+			},
+		},
+		{
+			question = "A student confides they're struggling at home. What do you do?",
+			options = {
+				{ text = "Listen supportively, connect them with counseling resources, document appropriately", bonus = 15, correct = true },
+				{ text = "Tell them to focus on schoolwork", bonus = -15 },
+				{ text = "Share it with other teachers", bonus = -10 },
+				{ text = "Report it to their parents immediately", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you stay current with educational research and methods?",
+			options = {
+				{ text = "Professional development, reading journals, trying new approaches", bonus = 15, correct = true },
+				{ text = "I stick with what works for me", bonus = -10 },
+				{ text = "My school provides training", bonus = 5 },
+				{ text = "Experience is the best teacher", bonus = 0 },
+			},
+		},
+		{
+			question = "How do you handle burnout in teaching?",
+			options = {
+				{ text = "Self-care, boundaries, remember why I started, seek support", bonus = 15, correct = true },
+				{ text = "Just push through", bonus = -5 },
+				{ text = "Take it out on students sometimes", bonus = -20 },
+				{ text = "I think about quitting often", bonus = -10 },
+			},
+		},
+		{
+			question = "A student cheats on a test. How do you handle it?",
+			options = {
+				{ text = "Follow school policy, have a private conversation about integrity", bonus = 15, correct = true },
+				{ text = "Publicly humiliate them as an example", bonus = -20 },
+				{ text = "Let it slide this time", bonus = -15 },
+				{ text = "Give them a zero without discussion", bonus = -5 },
+			},
+		},
 	},
 
-	-- Celebrity/Fame
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- CELEBRITY/FAME - Influencers, content creators, streamers (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	celebrity = {
 		{
 			question = "How do you handle public criticism and negative comments?",
@@ -1497,9 +2443,65 @@ local InterviewQuestions = {
 				{ text = "I keep some things private", bonus = 5 },
 			},
 		},
+		{
+			question = "A brand offers you money to promote something you don't believe in. What do you do?",
+			options = {
+				{ text = "Decline - my audience's trust is worth more than the money", bonus = 15, correct = true },
+				{ text = "Take the money, everyone does it", bonus = -15 },
+				{ text = "Negotiate for more money then decide", bonus = -5 },
+				{ text = "Disclose it's an ad and do it anyway", bonus = 0 },
+			},
+		},
+		{
+			question = "Your content isn't performing well lately. What do you do?",
+			options = {
+				{ text = "Analyze what's working, experiment, stay authentic", bonus = 15, correct = true },
+				{ text = "Do whatever's trending even if it's not me", bonus = -10 },
+				{ text = "Get discouraged and post less", bonus = -15 },
+				{ text = "Blame the algorithm", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you handle fans who cross boundaries?",
+			options = {
+				{ text = "Firm but kind boundaries, block if necessary, prioritize safety", bonus = 15, correct = true },
+				{ text = "Put up with it - they're my supporters", bonus = -15 },
+				{ text = "Publicly call them out", bonus = -5 },
+				{ text = "Hire security and ignore it", bonus = 0 },
+			},
+		},
+		{
+			question = "You get 'cancelled' for something you said. How do you respond?",
+			options = {
+				{ text = "Reflect honestly, apologize genuinely if warranted, learn from it", bonus = 15, correct = true },
+				{ text = "Double down and fight back", bonus = -15 },
+				{ text = "Disappear until it blows over", bonus = -5 },
+				{ text = "Blame cancel culture", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you plan for the longevity of your career?",
+			options = {
+				{ text = "Diversify, save money, build transferable skills", bonus = 15, correct = true },
+				{ text = "Ride the wave while I can", bonus = -10 },
+				{ text = "Fame lasts forever if you're good enough", bonus = -15 },
+				{ text = "I'll worry about that later", bonus = -5 },
+			},
+		},
+		{
+			question = "A fellow creator talks negatively about you publicly. What do you do?",
+			options = {
+				{ text = "Take the high road, respond minimally, let my work speak", bonus = 15, correct = true },
+				{ text = "Start a public beef - drama gets views", bonus = -15 },
+				{ text = "Expose all their secrets in retaliation", bonus = -20 },
+				{ text = "Send my fans to attack them", bonus = -20 },
+			},
+		},
 	},
 
-	-- Esports/Gaming
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- ESPORTS/GAMING - Pro gamers, streamers, competitive gaming (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	esports = {
 		{
 			question = "How many hours do you practice your main game?",
@@ -1528,9 +2530,65 @@ local InterviewQuestions = {
 				{ text = "I'd have to think about it", bonus = -5 },
 			},
 		},
+		{
+			question = "Your teammate is underperforming. How do you communicate with them?",
+			options = {
+				{ text = "Constructively, focus on solutions, stay positive", bonus = 15, correct = true },
+				{ text = "Flame them until they do better", bonus = -20 },
+				{ text = "Stay silent and carry harder", bonus = -5 },
+				{ text = "Complain to the coach after", bonus = 0 },
+			},
+		},
+		{
+			question = "How do you handle losing a tournament?",
+			options = {
+				{ text = "Review VODs, identify mistakes, come back stronger", bonus = 15, correct = true },
+				{ text = "Get tilted and stop practicing for a while", bonus = -15 },
+				{ text = "Blame teammates or bad luck", bonus = -15 },
+				{ text = "Shrug it off and move on", bonus = 0 },
+			},
+		},
+		{
+			question = "A toxic player is harassing you in-game. What do you do?",
+			options = {
+				{ text = "Mute, report, focus on my gameplay", bonus = 15, correct = true },
+				{ text = "Argue back and show them who's boss", bonus = -15 },
+				{ text = "Leave the game", bonus = -10 },
+				{ text = "Let it affect my performance", bonus = -10 },
+			},
+		},
+		{
+			question = "The meta shifts and your playstyle is no longer optimal. How do you adapt?",
+			options = {
+				{ text = "Study the new meta, practice new strategies, stay flexible", bonus = 15, correct = true },
+				{ text = "Stick with what I know", bonus = -15 },
+				{ text = "Complain that the game is ruined", bonus = -10 },
+				{ text = "Wait for another patch", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you maintain physical health while gaming for long hours?",
+			options = {
+				{ text = "Regular exercise, stretches, good posture, eye breaks", bonus = 15, correct = true },
+				{ text = "Gaming is my exercise", bonus = -15 },
+				{ text = "I don't really think about it", bonus = -10 },
+				{ text = "I'll worry about that when I'm older", bonus = -10 },
+			},
+		},
+		{
+			question = "What's your plan when your pro career ends?",
+			options = {
+				{ text = "Coaching, streaming, content creation, or other industry roles", bonus = 15, correct = true },
+				{ text = "I haven't thought about it", bonus = -10 },
+				{ text = "I'll be pro forever", bonus = -15 },
+				{ text = "Go back to regular jobs I guess", bonus = 0 },
+			},
+		},
 	},
 
-	-- Racing
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- RACING - Motorsports, drivers, racing careers (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	racing = {
 		{
 			question = "How do you handle high-speed, high-risk situations?",
@@ -1559,9 +2617,56 @@ local InterviewQuestions = {
 				{ text = "I blame external factors sometimes", bonus = -5 },
 			},
 		},
+		{
+			question = "A competitor drives aggressively against you. How do you respond?",
+			options = {
+				{ text = "Drive smart, avoid accidents, report if necessary", bonus = 15, correct = true },
+				{ text = "Match their aggression", bonus = -10 },
+				{ text = "Back off to stay safe", bonus = 0 },
+				{ text = "Retaliate on track", bonus = -20 },
+			},
+		},
+		{
+			question = "You've had a near-miss or crash. How does it affect you?",
+			options = {
+				{ text = "Learn from it, don't let fear control me, get back in the car", bonus = 15, correct = true },
+				{ text = "It shakes me up for a while", bonus = -5 },
+				{ text = "I think about quitting", bonus = -15 },
+				{ text = "It doesn't affect me at all", bonus = 0 },
+			},
+		},
+		{
+			question = "How do you prepare mentally before a race?",
+			options = {
+				{ text = "Visualization, focus routines, study the track", bonus = 15, correct = true },
+				{ text = "I just wing it", bonus = -10 },
+				{ text = "Get pumped up on adrenaline", bonus = 0 },
+				{ text = "Listen to music to relax", bonus = 5 },
+			},
+		},
+		{
+			question = "Your sponsor wants you to do something you're uncomfortable with. What do you do?",
+			options = {
+				{ text = "Have a professional conversation about boundaries", bonus = 15, correct = true },
+				{ text = "Do whatever they say - they pay me", bonus = -15 },
+				{ text = "Refuse and risk losing them", bonus = 0 },
+				{ text = "Complain about it publicly", bonus = -10 },
+			},
+		},
+		{
+			question = "How important is physical fitness to your racing?",
+			options = {
+				{ text = "Essential - I train extensively for stamina, reflexes, and G-force tolerance", bonus = 15, correct = true },
+				{ text = "I stay reasonably fit", bonus = 5 },
+				{ text = "Driving is my workout", bonus = -10 },
+				{ text = "Not very important in a car", bonus = -15 },
+			},
+		},
 	},
 
-	-- Hacker/Cybersecurity
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- HACKER/CYBERSECURITY - Security, pen testing, white/black hat (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	hacker = {
 		{
 			question = "How do you approach ethical boundaries in security work?",
@@ -1590,9 +2695,65 @@ local InterviewQuestions = {
 				{ text = "Company training keeps me updated", bonus = 5 },
 			},
 		},
+		{
+			question = "You find a vulnerability in a major company's system. What do you do?",
+			options = {
+				{ text = "Responsible disclosure through proper channels, never exploit it", bonus = 15, correct = true },
+				{ text = "Post about it on Twitter for clout", bonus = -20 },
+				{ text = "Try to get a bug bounty reward first", bonus = 5 },
+				{ text = "Keep it to myself", bonus = -10 },
+			},
+		},
+		{
+			question = "A company offers you money to hack a competitor. Your response?",
+			options = {
+				{ text = "Refuse - that's illegal regardless of who's paying", bonus = 15, correct = true },
+				{ text = "Do it if the money is good enough", bonus = -20 },
+				{ text = "Report them to authorities", bonus = 10 },
+				{ text = "Negotiate for more", bonus = -15 },
+			},
+		},
+		{
+			question = "You accidentally access systems you shouldn't have. What do you do?",
+			options = {
+				{ text = "Stop immediately, document, report to supervisors", bonus = 15, correct = true },
+				{ text = "Look around since I'm already in", bonus = -20 },
+				{ text = "Delete logs and pretend it never happened", bonus = -15 },
+				{ text = "Back out quietly and say nothing", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you explain security risks to non-technical executives?",
+			options = {
+				{ text = "Business impact, real-world analogies, clear recommendations", bonus = 15, correct = true },
+				{ text = "Technical details - they need to understand", bonus = -10 },
+				{ text = "Just tell them what to do", bonus = -5 },
+				{ text = "Use fear tactics to get budget", bonus = -15 },
+			},
+		},
+		{
+			question = "Your company is underfunding security. How do you handle it?",
+			options = {
+				{ text = "Present risk assessments, make business case, escalate concerns", bonus = 15, correct = true },
+				{ text = "Just do what I can with what I have", bonus = 0 },
+				{ text = "Look for a new job", bonus = -5 },
+				{ text = "Let something bad happen to prove my point", bonus = -20 },
+			},
+		},
+		{
+			question = "How do you balance security with user convenience?",
+			options = {
+				{ text = "Find the right balance - security that doesn't frustrate users", bonus = 15, correct = true },
+				{ text = "Security always comes first, users will adapt", bonus = 0 },
+				{ text = "User convenience is more important", bonus = -15 },
+				{ text = "Whatever management decides", bonus = -5 },
+			},
+		},
 	},
 
-	-- Criminal (Mafia/Street)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- CRIMINAL - Mafia, street crime, illegal activities (MASSIVELY EXPANDED)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	criminal = {
 		{
 			question = "Can you be trusted to keep your mouth shut?",
@@ -1619,6 +2780,60 @@ local InterviewQuestions = {
 				{ text = "No other options", bonus = 0 },
 				{ text = "I want quick money", bonus = -5 },
 				{ text = "I've got connections and skills", bonus = 10 },
+			},
+		},
+		{
+			question = "The cops are questioning you. What do you say?",
+			options = {
+				{ text = "I want my lawyer. Nothing else.", bonus = 15, correct = true },
+				{ text = "Tell them everything - I'm scared", bonus = -20 },
+				{ text = "Lie my way out of it", bonus = -5 },
+				{ text = "Snitch on someone else to save myself", bonus = -20 },
+			},
+		},
+		{
+			question = "Someone in your crew is skimming. What do you do?",
+			options = {
+				{ text = "Report it to the boss - disloyalty can't be tolerated", bonus = 15, correct = true },
+				{ text = "Confront them and take a cut", bonus = -10 },
+				{ text = "Mind my own business", bonus = -15 },
+				{ text = "Handle it myself, quietly", bonus = 5 },
+			},
+		},
+		{
+			question = "A rival crew is moving in on your territory. Your response?",
+			options = {
+				{ text = "Inform leadership, follow their orders, protect what's ours", bonus = 15, correct = true },
+				{ text = "Attack them immediately", bonus = -10 },
+				{ text = "Run away and find new territory", bonus = -15 },
+				{ text = "Try to join them instead", bonus = -20 },
+			},
+		},
+		{
+			question = "You get offered a deal to testify against the boss. What do you do?",
+			options = {
+				{ text = "Refuse. Loyalty is everything in this life.", bonus = 15, correct = true },
+				{ text = "Consider it if the deal is good enough", bonus = -15 },
+				{ text = "Take it and go into witness protection", bonus = -20 },
+				{ text = "Pretend to agree then warn the boss", bonus = 5 },
+			},
+		},
+		{
+			question = "How do you handle heat from law enforcement?",
+			options = {
+				{ text = "Lay low, follow protocol, don't draw attention", bonus = 15, correct = true },
+				{ text = "Bribe them", bonus = -5 },
+				{ text = "Keep operating like normal", bonus = -15 },
+				{ text = "Flee the city", bonus = -10 },
+			},
+		},
+		{
+			question = "Someone you care about asks you to leave this life. What do you say?",
+			options = {
+				{ text = "I hear them, but this is who I am now", bonus = 15, correct = true },
+				{ text = "Immediately quit and go straight", bonus = -10 },
+				{ text = "Tell them to mind their business", bonus = -5 },
+				{ text = "Promise to quit but keep lying", bonus = 0 },
 			},
 		},
 	},
