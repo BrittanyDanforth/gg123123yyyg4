@@ -159,6 +159,28 @@ local function isDiplomat(state)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Check if player is on the Political STORY PATH from StoryPathsScreen
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function isOnPoliticalPath(state)
+	if not state.Flags then return false end
+	return state.Flags.pursuing_politics == true
+		or state.Flags.political_aspirant == true
+		or (state.ActivePath == "political")
+		or (state.Paths and state.Paths.active == "political")
+end
+
+-- CRITICAL FIX: Grant political path progress when completing political events
+-- This syncs with StoryPathsScreen progress tracking
+local function grantPoliticalProgress(state, amount)
+	if not state or not amount then return end
+	ensureFlags(state)
+	-- Update political_influence (primary tracking)
+	state.Flags.political_influence = (state.Flags.political_influence or 0) + amount
+	-- Sync political_progress for StoryPathsScreen
+	state.Flags.political_progress = (state.Flags.political_progress or 0) + amount
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 -- EVENTS
 -- ═══════════════════════════════════════════════════════════════════════════════
 
@@ -711,6 +733,8 @@ GovernmentCareerEvents.events = {
 						addFeed(state, "🎤 Your honesty was refreshing! Approval ratings actually went UP!")
 						flags.political_reputation = (flags.political_reputation or 0) + 2
 						modStatIfPossible(state, "Happiness", 15)
+						-- CRITICAL FIX: Grant political progress for story path!
+						grantPoliticalProgress(state, 8)
 					else
 						addFeed(state, "📉 The confession backfired. Opponents are calling for resignation.")
 						flags.political_reputation = (flags.political_reputation or 0) - 3
@@ -779,9 +803,12 @@ GovernmentCareerEvents.events = {
 						addFeed(state, "✊ Word spread about your integrity. Grassroots donors flooded in!")
 						addMoney(state, 50000)
 						flags.political_reputation = (flags.political_reputation or 0) + 3
+						-- CRITICAL FIX: Grant political progress for story path!
+						grantPoliticalProgress(state, 10)
 					else
 						addFeed(state, "😐 Your opponent got the money instead. Campaign is struggling.")
 						flags.political_reputation = (flags.political_reputation or 0) + 1
+						grantPoliticalProgress(state, 3)
 					end
 				end,
 			},
