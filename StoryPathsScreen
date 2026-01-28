@@ -1396,6 +1396,40 @@ end
 -- User feedback: "StoryPathsScreen doesn't show progression"
 -- Now shows what progress value is needed to unlock each stage
 -- ═══════════════════════════════════════════════════════════════════════════════
+
+-- Stage to job ID mapping for showing unlocked jobs
+local StageJobUnlocks = {
+	-- Political
+	local_office = { jobId = "city_council", jobName = "City Council" },
+	mayor = { jobId = "mayor", jobName = "Mayor" },
+	governor = { jobId = "governor", jobName = "Governor" },
+	senator = { jobId = "senator", jobName = "Senator" },
+	president = { jobId = "president", jobName = "President" },
+	-- Criminal
+	hustler = { jobId = "illegal_dealer_street", jobName = "Street Dealer" },
+	operator = { jobId = "illegal_dealer", jobName = "Dealer" },
+	lieutenant = { jobId = "enforcer", jobName = "Enforcer" },
+	underboss = { jobId = "crew_leader", jobName = "Crew Leader" },
+	boss = { jobId = "crime_boss", jobName = "Crime Boss" },
+	-- Mafia
+	associate = { jobId = nil, jobName = nil },
+	soldier = { jobId = "crew_member", jobName = "Crew Member" },
+	capo = { jobId = "crew_leader", jobName = "Crew Leader" },
+	don = { jobId = "crime_boss", jobName = "Crime Boss" },
+	-- Celebrity
+	aspiring = { jobId = "new_influencer", jobName = "New Influencer" },
+	influencer = { jobId = "micro_influencer", jobName = "Micro Influencer" },
+	rising_star = { jobId = "growing_influencer", jobName = "Growing Influencer" },
+	celebrity = { jobId = "social_media_star", jobName = "Social Media Star" },
+	icon = { jobId = "superstar", jobName = "Superstar" },
+	-- Royal (born)
+	heir = { jobId = nil, jobName = "Royal Heir (title)" },
+	young_royal = { jobId = nil, jobName = "Young Royal (title)" },
+	working_royal = { jobId = nil, jobName = "Working Royal (title)" },
+	heir_apparent = { jobId = nil, jobName = "Heir Apparent (title)" },
+	monarch = { jobId = nil, jobName = "Monarch (title)" },
+}
+
 function StoryPathsScreen:createStageCard(parent, stage, order, unlocked, current, accentColor, paleColor, thresholdValue, actualProgress)
 	-- Default threshold values if not provided
 	thresholdValue = thresholdValue or 0
@@ -1481,12 +1515,23 @@ function StoryPathsScreen:createStageCard(parent, stage, order, unlocked, curren
 	thresholdLabel.ZIndex = 84
 	thresholdLabel.Parent = card
 	
+	-- Get job unlock info for this stage
+	local jobUnlock = StageJobUnlocks[stage.id]
+	
 	if unlocked then
-		thresholdLabel.Text = "✓ Unlocked at " .. thresholdValue .. " pts"
+		if jobUnlock and jobUnlock.jobName then
+			thresholdLabel.Text = "✓ Unlocked: " .. jobUnlock.jobName
+		else
+			thresholdLabel.Text = "✓ Unlocked at " .. thresholdValue .. " pts"
+		end
 		thresholdLabel.TextColor3 = C.Green or Color3.fromRGB(34, 197, 94)
 	else
 		local needed = thresholdValue - math.floor(actualProgress)
-		thresholdLabel.Text = "🔒 Need " .. needed .. " more pts (" .. thresholdValue .. " total)"
+		if jobUnlock and jobUnlock.jobName then
+			thresholdLabel.Text = "🔒 " .. needed .. " pts to unlock " .. jobUnlock.jobName
+		else
+			thresholdLabel.Text = "🔒 Need " .. needed .. " more pts (" .. thresholdValue .. " total)"
+		end
 		thresholdLabel.TextColor3 = C.Amber or Color3.fromRGB(245, 158, 11)
 	end
 

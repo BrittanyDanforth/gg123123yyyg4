@@ -7356,6 +7356,32 @@ function ActivitiesScreen:populateStoryPath()
 	progressFill.Parent = progressBg
 	UI.pill(progressFill)
 	
+	-- Get stage thresholds for this path
+	local pathThresholds = {
+		political = { {0, "Local Office"}, {30, "Mayor"}, {60, "Governor"}, {100, "Senator"}, {150, "President"} },
+		criminal = { {0, "Hustler"}, {25, "Operator"}, {50, "Lieutenant"}, {80, "Underboss"}, {120, "Crime Boss"} },
+		mafia = { {0, "Associate"}, {100, "Soldier"}, {500, "Capo"}, {2000, "Underboss"}, {10000, "Don"} },
+		celebrity = { {0, "Aspiring"}, {20, "Influencer"}, {50, "Rising Star"}, {80, "Celebrity"}, {120, "Icon"} },
+	}
+	
+	local thresholds = pathThresholds[activePath] or {}
+	local currentStageIdx = 1
+	local nextStageIdx = nil
+	local nextThreshold = nil
+	local nextStageName = nil
+	
+	for i, t in ipairs(thresholds) do
+		if progress >= t[1] then
+			currentStageIdx = i
+		end
+	end
+	
+	if currentStageIdx < #thresholds then
+		nextStageIdx = currentStageIdx + 1
+		nextThreshold = thresholds[nextStageIdx][1]
+		nextStageName = thresholds[nextStageIdx][2]
+	end
+	
 	local progressLabel = Instance.new("TextLabel")
 	progressLabel.Size = UDim2.new(1, -80, 0, 20)
 	progressLabel.Position = UDim2.new(0, 80, 0, 62)
@@ -7365,11 +7391,15 @@ function ActivitiesScreen:populateStoryPath()
 	progressLabel.TextColor3 = C.White
 	progressLabel.TextTransparency = 0.2
 	progressLabel.TextXAlignment = Enum.TextXAlignment.Left
-	progressLabel.Text = "📈 Progress: " .. math.floor(progress) .. " points"
+	if nextThreshold then
+		progressLabel.Text = "📈 " .. math.floor(progress) .. "/" .. nextThreshold .. " pts to " .. nextStageName
+	else
+		progressLabel.Text = "👑 MAX RANK - " .. math.floor(progress) .. " pts"
+	end
 	progressLabel.ZIndex = 83
 	progressLabel.Parent = headerCard
 	
-	-- Tip text
+	-- Tip text showing job unlock
 	local tipLabel = Instance.new("TextLabel")
 	tipLabel.Size = UDim2.new(1, -30, 0, 18)
 	tipLabel.Position = UDim2.new(0, 16, 1, -26)
@@ -7379,7 +7409,11 @@ function ActivitiesScreen:populateStoryPath()
 	tipLabel.TextColor3 = C.White
 	tipLabel.TextTransparency = 0.35
 	tipLabel.TextXAlignment = Enum.TextXAlignment.Left
-	tipLabel.Text = "💡 Complete activities to progress on your path!"
+	if nextStageName then
+		tipLabel.Text = "🔓 Reach " .. nextStageName .. " to unlock new job in Occupation tab!"
+	else
+		tipLabel.Text = "👑 Path complete! All jobs unlocked!"
+	end
 	tipLabel.ZIndex = 83
 	tipLabel.Parent = headerCard
 	
