@@ -1290,20 +1290,14 @@ function ActivitiesScreen:rebuildTabs()
 		end
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Add Story Path tab if player has an active story path
-		-- This shows path-specific activities from StoryPathsScreen
+		-- CRITICAL FIX: Story path activities are now INTEGRATED into existing tabs!
+		-- Political -> Crime tab (political activities section)
+		-- Criminal -> Crime tab (criminal activities section)  
+		-- Celebrity -> Fame tab (celebrity activities section)
+		-- Mafia -> Mafia tab (mafia activities section)
+		-- Royal -> Royal tab (royal activities section)
+		-- NO SEPARATE STORYPATH TAB - prevents duplicate tabs!
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		local activePath = self:getActiveStoryPath()
-		if activePath then
-			local pathInfo = self:getStoryPathInfo(activePath)
-			if pathInfo then
-				table.insert(tabs, { 
-					id = "storypath", 
-					text = pathInfo.emoji .. " " .. (pathInfo.shortName or pathInfo.name:sub(1, 8)), 
-					color = pathInfo.color or C.Purple 
-				})
-			end
-		end
 	end
 
 	local tabWidth = 0.95 / #tabs
@@ -1590,7 +1584,7 @@ function ActivitiesScreen:switchTab(tabId)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Story Path tab handler
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	elseif tabId == "storypath" then self:populateStoryPath()
+	-- REMOVED: storypath tab - activities now integrated into existing tabs
 	end
 	log("Tab content populated")
 	
@@ -2193,6 +2187,16 @@ function ActivitiesScreen:populateCrime()
 	-- ORGANIZED CRIME SECTION (BitLife style - prompts purchase if locked)
 	-- ═══════════════════════════════════════════════════════════════════════════
 	self:createOrganizedCrimeSection()
+	
+	-- ═══════════════════════════════════════════════════════════════════════════
+	-- STORY PATH ACTIVITIES: Add Political/Criminal path activities if active
+	-- ═══════════════════════════════════════════════════════════════════════════
+	local activePath = self:getActiveStoryPath()
+	if activePath == "criminal" then
+		self:createPathActivitiesSection("criminal", 50)
+	elseif activePath == "political" then
+		self:createPathActivitiesSection("political", 50)
+	end
 end
 
 function ActivitiesScreen:createOrganizedCrimeSection()
@@ -6878,6 +6882,14 @@ function ActivitiesScreen:populateRoyal()
 			self:createActivityCard(section, duty, i, Color3.fromRGB(218, 165, 32), Color3.fromRGB(255, 248, 220))
 		end
 	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════
+	-- STORY PATH ACTIVITIES: Add Royal path activities if active
+	-- ═══════════════════════════════════════════════════════════════════════════
+	local activePath = self:getActiveStoryPath()
+	if activePath == "royal" or activePath == "royal_born" then
+		self:createPathActivitiesSection(activePath, 10)
+	end
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -7120,6 +7132,14 @@ function ActivitiesScreen:populateFame()
 	for i, activity in ipairs(FameActivities) do
 		self:createActivityCard(section, activity, i, Color3.fromRGB(255, 215, 0), Color3.fromRGB(255, 248, 220))
 	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════
+	-- STORY PATH ACTIVITIES: Add Celebrity path activities if active
+	-- ═══════════════════════════════════════════════════════════════════════════
+	local activePath = self:getActiveStoryPath()
+	if activePath == "celebrity" then
+		self:createPathActivitiesSection("celebrity", 10)
+	end
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -7270,12 +7290,160 @@ function ActivitiesScreen:populateMafia()
 	jobDesc.Text = "You can get a regular job in the Jobs tab as a cover. Having legit income helps hide your criminal activities!"
 	jobDesc.ZIndex = 83
 	jobDesc.Parent = jobInfoCard
+	
+	-- ═══════════════════════════════════════════════════════════════════════════
+	-- STORY PATH ACTIVITIES: Add Mafia path activities if active
+	-- ═══════════════════════════════════════════════════════════════════════════
+	local activePath = self:getActiveStoryPath()
+	if activePath == "mafia" then
+		self:createPathActivitiesSection("mafia", 15)
+	end
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- CRITICAL FIX: STORY PATH ACTIVITIES TAB
--- Activities specific to the player's active story path from StoryPathsScreen
--- Wires StoryPathsScreen.actions into ActivitiesScreen for seamless gameplay
+-- CRITICAL FIX: Path Activities Section for existing tabs
+-- Adds story path progress and activities as a section within existing tabs
+-- (Crime, Fame, Mafia, Royal) instead of a separate duplicate tab
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
+	local pathInfo = self:getStoryPathInfo(pathId)
+	if not pathInfo then return end
+	
+	local progress = self:getStoryPathProgress(pathId)
+	local maxProgress = 100 -- Approximate for display
+	
+	-- Get stage thresholds for this path
+	local pathThresholds = {
+		political = { {0, "Local Office"}, {30, "Mayor"}, {60, "Governor"}, {100, "Senator"}, {150, "President"} },
+		criminal = { {0, "Hustler"}, {25, "Operator"}, {50, "Lieutenant"}, {80, "Underboss"}, {120, "Crime Boss"} },
+		mafia = { {0, "Associate"}, {100, "Soldier"}, {500, "Capo"}, {2000, "Underboss"}, {10000, "Don"} },
+		celebrity = { {0, "Aspiring"}, {20, "Influencer"}, {50, "Rising Star"}, {80, "Celebrity"}, {120, "Icon"} },
+		royal = { {0, "Commoner"}, {25, "Courtier"}, {50, "Noble"}, {80, "Consort"}, {120, "Monarch Consort"} },
+		royal_born = { {0, "Heir"}, {25, "Young Royal"}, {50, "Working Royal"}, {80, "Heir Apparent"}, {120, "Monarch"} },
+	}
+	
+	local thresholds = pathThresholds[pathId] or {}
+	local currentStageIdx = 1
+	local nextStageName = nil
+	local nextThreshold = nil
+	
+	for i, t in ipairs(thresholds) do
+		if progress >= t[1] then
+			currentStageIdx = i
+			maxProgress = math.max(maxProgress, t[1] + 50)
+		end
+	end
+	
+	if currentStageIdx < #thresholds then
+		nextStageName = thresholds[currentStageIdx + 1][2]
+		nextThreshold = thresholds[currentStageIdx + 1][1]
+	end
+	
+	-- Path Progress Section
+	local section = Instance.new("Frame")
+	section.Name = "PathProgressSection"
+	section.Size = UDim2.new(1, 0, 0, 0)
+	section.AutomaticSize = Enum.AutomaticSize.Y
+	section.BackgroundColor3 = pathInfo.colorPale
+	section.LayoutOrder = layoutOrder
+	section.ZIndex = 82
+	section.Parent = self.contentScroll
+	UI.corner(section, 18)
+	UI.stroke(section, 2, 0.6, pathInfo.color)
+	UI.pad(section, 14, 14, 14, 16)
+	
+	local sectionLayout = Instance.new("UIListLayout")
+	sectionLayout.Padding = UDim.new(0, 10)
+	sectionLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	sectionLayout.Parent = section
+	
+	-- Header with path info
+	local header = Instance.new("Frame")
+	header.Size = UDim2.new(1, 0, 0, 50)
+	header.BackgroundTransparency = 1
+	header.LayoutOrder = 0
+	header.ZIndex = 83
+	header.Parent = section
+	
+	local badge = Instance.new("Frame")
+	badge.Size = UDim2.new(0, 160, 0, 30)
+	badge.BackgroundColor3 = pathInfo.color
+	badge.ZIndex = 84
+	badge.Parent = header
+	UI.pill(badge)
+	
+	local badgeLabel = Instance.new("TextLabel")
+	badgeLabel.Size = UDim2.fromScale(1, 1)
+	badgeLabel.BackgroundTransparency = 1
+	badgeLabel.Font = F.Button or Enum.Font.GothamBold
+	badgeLabel.TextSize = 13
+	badgeLabel.TextColor3 = C.White
+	badgeLabel.Text = pathInfo.emoji .. " " .. pathInfo.name .. " Path"
+	badgeLabel.ZIndex = 85
+	badgeLabel.Parent = badge
+	
+	-- Progress bar
+	local progressFrame = Instance.new("Frame")
+	progressFrame.Size = UDim2.new(1, 0, 0, 8)
+	progressFrame.Position = UDim2.new(0, 0, 0, 36)
+	progressFrame.BackgroundColor3 = C.White
+	progressFrame.ZIndex = 84
+	progressFrame.Parent = header
+	UI.pill(progressFrame)
+	
+	local progressPct = math.clamp(progress / (nextThreshold or maxProgress), 0, 1)
+	local progressFill = Instance.new("Frame")
+	progressFill.Size = UDim2.new(progressPct, 0, 1, 0)
+	progressFill.BackgroundColor3 = pathInfo.color
+	progressFill.ZIndex = 85
+	progressFill.Parent = progressFrame
+	UI.pill(progressFill)
+	
+	-- Progress text
+	local progressText = Instance.new("TextLabel")
+	progressText.Size = UDim2.new(1, 0, 0, 22)
+	progressText.Position = UDim2.new(0, 170, 0, 4)
+	progressText.BackgroundTransparency = 1
+	progressText.Font = F.Medium or Enum.Font.GothamMedium
+	progressText.TextSize = 12
+	progressText.TextColor3 = pathInfo.colorDark
+	progressText.TextXAlignment = Enum.TextXAlignment.Left
+	progressText.ZIndex = 84
+	if nextThreshold then
+		progressText.Text = "📈 " .. math.floor(progress) .. "/" .. nextThreshold .. " → " .. nextStageName
+	else
+		progressText.Text = "👑 MAX RANK! (" .. math.floor(progress) .. " pts)"
+	end
+	progressText.Parent = header
+	
+	-- Tip text
+	local tipText = Instance.new("TextLabel")
+	tipText.Size = UDim2.new(1, 0, 0, 18)
+	tipText.BackgroundTransparency = 1
+	tipText.Font = F.Body or Enum.Font.Gotham
+	tipText.TextSize = 11
+	tipText.TextColor3 = pathInfo.colorDark
+	tipText.TextTransparency = 0.3
+	tipText.TextXAlignment = Enum.TextXAlignment.Left
+	tipText.LayoutOrder = 1
+	tipText.ZIndex = 83
+	if nextStageName then
+		tipText.Text = "💡 Complete activities below to reach " .. nextStageName .. " and unlock new jobs!"
+	else
+		tipText.Text = "🏆 You've reached the top! All path jobs unlocked in Occupation tab!"
+	end
+	tipText.Parent = section
+	
+	-- Add activity cards
+	local activities = pathInfo.activities or {}
+	for i, activity in ipairs(activities) do
+		self:createStoryPathActivityCard(section, activity, i + 1, pathInfo)
+	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- REMOVED: populateStoryPath - Activities now integrated into existing tabs
+-- This function kept for backwards compatibility but should not be called
 -- ═══════════════════════════════════════════════════════════════════════════════
 function ActivitiesScreen:populateStoryPath()
 	self:updateInfoBar()
