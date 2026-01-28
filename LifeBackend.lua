@@ -10393,7 +10393,16 @@ local StoryPathActions = {
 			successText = "The cops are on your payroll now. Business just got easier.",
 			setFlags = { has_police_contacts = true, untouchable = true },
 		},
+		-- CRITICAL FIX: Accept both 'war' and 'turf_war' since client sends 'turf_war'
 		war = { 
+			risk = 80, 
+			stats = { Health = -15, Happiness = -5 }, 
+			crime_reputation = 35,
+			successText = "You won the turf war. Your enemies are eliminated.",
+			failText = "The war cost you dearly. Many of your crew are gone.",
+			setFlags = { war_veteran_crime = true, feared = true },
+		},
+		turf_war = { -- Alias for 'war' - client sends this action ID
 			risk = 80, 
 			stats = { Health = -15, Happiness = -5 }, 
 			crime_reputation = 35,
@@ -10538,12 +10547,14 @@ local StoryPathStageThresholds = {
 		{ stage = "underboss", threshold = 80, title = "Underboss" },
 		{ stage = "boss", threshold = 120, title = "Crime Boss" },
 	},
+	-- CRITICAL FIX: Mafia thresholds must match MafiaSystem.lua ranks!
+	-- MafiaSystem uses respect values: 0, 100, 500, 2000, 10000
 	mafia = {
 		{ stage = "associate", threshold = 0, title = "Associate" },
-		{ stage = "soldier", threshold = 30, title = "Soldier" },
-		{ stage = "capo", threshold = 60, title = "Capo" },
-		{ stage = "underboss", threshold = 100, title = "Underboss" },
-		{ stage = "don", threshold = 150, title = "The Don" },
+		{ stage = "soldier", threshold = 100, title = "Soldier" },
+		{ stage = "capo", threshold = 500, title = "Capo" },
+		{ stage = "underboss", threshold = 2000, title = "Underboss" },
+		{ stage = "don", threshold = 10000, title = "The Don" },
 	},
 	celebrity = {
 		{ stage = "aspiring", threshold = 0, title = "Aspiring Star" },
@@ -28925,31 +28936,39 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.street_smart = true
 		state.Flags.first_hustle_done = true
 	elseif pathId == "mafia" then
-		-- CRITICAL FIX: Mafia path flags - enables mafia-specific events
+		-- CRITICAL FIX: Mafia path - use MafiaSystem:joinFamily for proper integration!
+		-- This ensures all the correct flags and state are set by the canonical system
 		state.Flags.pursuing_mafia = true
 		state.Flags.mafia_aspirant = true
 		state.Flags.interested_in_crime = true
 		state.Flags.mafia_path_active = true
 		state.Flags.primary_wish_type = "mafia"
-		-- CRITICAL: Set flags needed for Mafia tab to appear!
-		state.Flags.in_mob = true
 		-- Initialize progress tracking for mafia path
 		state.Flags.mafia_progress = 0
 		state.Flags.mafia_stage = 1
-		-- Initialize MobState for mafia tracking - ACTUALLY JOIN the mob!
-		state.MobState = state.MobState or {}
-		state.MobState.inMob = true
-		state.MobState.familyId = "italian" -- Default to Italian mafia
-		state.MobState.familyName = "The Cosa Nostra"
-		state.MobState.familyEmoji = "🇮🇹"
-		state.MobState.rankIndex = 1
-		state.MobState.rankLevel = 1
-		state.MobState.rankName = "Associate"
-		state.MobState.rankEmoji = "🔰"
-		state.MobState.respect = 10 -- Start with some respect
-		state.MobState.notoriety = 5
-		state.MobState.heat = 0
-		state.MobState.aspirant = true
+		
+		-- CRITICAL FIX: Use MafiaSystem:joinFamily instead of manually setting MobState!
+		-- Default to Italian family but player can change via MafiaScreen later
+		local joinSuccess, joinMsg = MafiaSystem:joinFamily(state, "italian")
+		if joinSuccess then
+			-- MafiaSystem sets all the correct flags and MobState
+			print("[MAFIA PATH] Successfully joined Italian family via MafiaSystem")
+		else
+			-- Fallback in case MafiaSystem fails - set basic state
+			print("[MAFIA PATH] MafiaSystem join failed, using fallback:", joinMsg)
+			state.Flags.in_mob = true
+			state.MobState = state.MobState or {}
+			state.MobState.inMob = true
+			state.MobState.familyId = "italian"
+			state.MobState.familyName = "Italian Mafia"
+			state.MobState.familyEmoji = "🇮🇹"
+			state.MobState.rankIndex = 1
+			state.MobState.rankLevel = 1
+			state.MobState.rankName = "Associate"
+			state.MobState.rankEmoji = "👤"
+			state.MobState.respect = 0
+			state.MobState.heat = 0
+		end
 	elseif pathId == "royal" then
 		-- Royal path flags - NOTE: Does NOT make you royalty!
 		-- The Royal path is about PURSUING/MARRYING INTO royalty, not being born royal
@@ -29145,14 +29164,20 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + progressGained
 		end
 
-		-- Mafia path: Increase mob respect
+		-- Mafia path: Increase mob respect using MafiaSystem for proper integration
 		if action.mob_respect then
 			progressGained = action.mob_respect
-			currentProgress = currentProgress + progressGained
+			-- Use MafiaSystem:addRespect for proper tracking and rank management
+			if MafiaSystem and MafiaSystem.addRespect then
+				MafiaSystem:addRespect(state, progressGained)
+			else
+				-- Fallback: directly update MobState
+				state.MobState = state.MobState or {}
+				state.MobState.respect = (state.MobState.respect or 0) + progressGained
+			end
+			-- Update progress tracking for StoryPathsScreen display
+			currentProgress = state.MobState and state.MobState.respect or currentProgress + progressGained
 			state.Flags[progressKey] = currentProgress
-			-- Also update MobState
-			state.MobState = state.MobState or {}
-			state.MobState.respect = (state.MobState.respect or 0) + progressGained
 		end
 
 		-- Celebrity path: Increase fame and followers
@@ -29219,16 +29244,19 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.is_underboss = true
 					end
 				elseif pathId == "mafia" then
+					-- CRITICAL FIX: Let MafiaSystem handle rank-specific flags
+					-- The MafiaSystem:checkRankUp already sets mob_boss, mob_capo etc flags
 					if stageInfo.stage == "don" then
 						state.Flags.is_don = true
 						state.Flags.mafia_boss = true
-						if state.MobState then
-							state.MobState.rank = "Boss"
-							state.MobState.rankName = "The Don"
-						end
 					elseif stageInfo.stage == "capo" then
 						state.Flags.is_capo = true
+					elseif stageInfo.stage == "underboss" then
+						state.Flags.is_underboss_mafia = true
+					elseif stageInfo.stage == "soldier" then
+						state.Flags.is_made_man = true
 					end
+					-- Note: MobState rank updates are handled by MafiaSystem:checkRankUp
 				elseif pathId == "celebrity" then
 					if stageInfo.stage == "icon" then
 						state.Flags.cultural_icon = true
