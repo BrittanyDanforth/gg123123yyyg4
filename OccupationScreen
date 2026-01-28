@@ -6344,7 +6344,35 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 
 	-- Determine job category for questions
 	local category = jobData.category or "default"
+	
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Category mapping must include LOWERCASE versions!
+	-- Jobs table uses lowercase: "celebrity", "service", "criminal", etc.
+	-- This mapping was only checking Capitalized names which NEVER matched!
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	local categoryToInterviewType = {
+		-- LOWERCASE (what jobs actually use) - PRIMARY MAPPINGS
+		["entry"] = "entry",
+		["service"] = "service",
+		["trades"] = "trades",
+		["office"] = "office",
+		["tech"] = "tech",
+		["medical"] = "medical",
+		["law"] = "law",
+		["finance"] = "finance",
+		["creative"] = "creative",
+		["government"] = "government",
+		["military"] = "military",
+		["science"] = "science",
+		["sports"] = "sports",
+		["education"] = "education",
+		["celebrity"] = "celebrity",
+		["esports"] = "esports",
+		["racing"] = "racing",
+		["hacker"] = "hacker",
+		["criminal"] = "criminal",
+		
+		-- CAPITALIZED (legacy/fallback)
 		["Service"] = "service",
 		["FastFood"] = "entry",
 		["Retail"] = "entry",
@@ -6378,7 +6406,7 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 		["Mafia"] = "criminal",
 	}
 
-	local interviewType = categoryToInterviewType[category] or "default"
+	local interviewType = categoryToInterviewType[category] or category or "default"
 	local difficulty = jobData.difficulty or 1
 	local questions = getInterviewQuestionsForJob(interviewType, difficulty)
 
