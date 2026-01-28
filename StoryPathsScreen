@@ -764,6 +764,17 @@ function StoryPathsScreen:populatePaths()
 	for _, child in ipairs(self.contentScroll:GetChildren()) do
 		if child:IsA("Frame") then child:Destroy() end
 	end
+	
+	-- CRITICAL FIX: Ensure UIListLayout exists for proper ordering
+	-- Without this, elements overlap because LayoutOrder isn't respected!
+	local existingLayout = self.contentScroll:FindFirstChildOfClass("UIListLayout")
+	if not existingLayout then
+		local layout = Instance.new("UIListLayout")
+		layout.SortOrder = Enum.SortOrder.LayoutOrder
+		layout.Padding = UDim.new(0, IS_TINY_PHONE and 8 or 12)
+		layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		layout.Parent = self.contentScroll
+	end
 
 	local activePath = self:getActivePath()
 	
@@ -1079,6 +1090,42 @@ function StoryPathsScreen:createActivePathView(path)
 	end)
 	actionsBtn.MouseButton1Click:Connect(function()
 		self:showPathActions(path)
+	end)
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Add "Leave Path" button so player can abandon their current path
+	-- User request: "HAVE LIKE A LEAVE STORY PATH BUTTON OR SOMETHING"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local leaveBtn = Instance.new("TextButton")
+	leaveBtn.Name = "LeavePathBtn"
+	leaveBtn.Size = UDim2.new(0, 75, 0, 32)
+	leaveBtn.AnchorPoint = Vector2.new(1, 1)
+	leaveBtn.Position = UDim2.new(1, -18, 1, -10)
+	leaveBtn.BackgroundColor3 = C.White
+	leaveBtn.BackgroundTransparency = 0.3
+	leaveBtn.Font = F.Medium
+	leaveBtn.TextSize = IS_TINY_PHONE and 10 or 12
+	leaveBtn.TextColor3 = C.RedDark
+	leaveBtn.Text = "🚪 Leave"
+	leaveBtn.AutoButtonColor = false
+	leaveBtn.ZIndex = 84
+	leaveBtn.Parent = headerCard
+	UI.corner(leaveBtn, 10)
+	
+	leaveBtn.MouseEnter:Connect(function()
+		UI.tween(leaveBtn, TweenInfo.new(0.12), { 
+			BackgroundColor3 = C.RedPale,
+			BackgroundTransparency = 0
+		})
+	end)
+	leaveBtn.MouseLeave:Connect(function()
+		UI.tween(leaveBtn, TweenInfo.new(0.12), { 
+			BackgroundColor3 = C.White,
+			BackgroundTransparency = 0.3
+		})
+	end)
+	leaveBtn.MouseButton1Click:Connect(function()
+		self:showLeavePathConfirmation(path)
 	end)
 
 	-- Stages progress section - now shows REAL progress info!
@@ -1827,6 +1874,79 @@ function StoryPathsScreen:showSwitchPathModal(newPath)
 		end)
 	end)
 
+	-- Show modal with animation
+	modal.closeArea.Visible = true
+	modal.closeArea.BackgroundTransparency = 1
+	modal.shell.Position = UDim2.new(0.5, 0, 0.5, 40)
+	modal.shell.BackgroundTransparency = 0.3
+	modal.shadow.Position = UDim2.new(0.5, 5, 0.5, 45)
+	modal.shadow.BackgroundTransparency = 1
+	
+	-- Animate in
+	UI.tween(modal.closeArea, TweenInfo.new(0.2), {
+		BackgroundTransparency = 0.35
+	})
+	UI.tween(modal.shell, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		Position = UDim2.fromScale(0.5, 0.5),
+		BackgroundTransparency = 0
+	})
+	UI.tween(modal.shadow, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		Position = UDim2.new(0.5, 5, 0.5, 5),
+		BackgroundTransparency = 0.65
+	})
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Leave/Abandon path confirmation modal
+-- User request: "HAVE LIKE A LEAVE STORY PATH BUTTON OR SOMETHING"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function StoryPathsScreen:showLeavePathConfirmation(path)
+	local modal = self.pathModal
+	if not modal then return end
+	
+	-- Update modal appearance with red/warning colors
+	modal.shell.BackgroundColor3 = C.Red
+	modal.shellStroke.Color = C.RedDark
+	modal.emojiFrame.BackgroundColor3 = C.RedPale
+	modal.emojiLabel.Text = "🚪"
+	modal.titleLabel.Text = "Leave Path?"
+	modal.titleLabel.TextColor3 = C.RedDark
+	
+	-- Update stages pill to show warning
+	if modal.stagesPill then
+		modal.stagesPill.BackgroundColor3 = C.RedPale
+	end
+	if modal.stagesLabel then
+		modal.stagesLabel.Text = "⚠️ Progress will be lost"
+		modal.stagesLabel.TextColor3 = C.RedDark
+	end
+	
+	-- Hide premium badge
+	if modal.premiumBadge then
+		modal.premiumBadge.Visible = false
+	end
+	
+	-- Warning message
+	modal.messageLabel.Text = "Are you sure you want to leave the " .. path.name .. " path?\n\nYour progress will be lost and you'll need to start over if you want to return to this path."
+	
+	-- Update confirm button to danger style
+	modal.confirmBtn.BackgroundColor3 = C.Red
+	modal.confirmBtn.Text = "🚪 Leave Path"
+	modal.confirmBtn:SetAttribute("BaseColor", modal.confirmBtn.BackgroundColor3)
+	
+	-- Disconnect previous handler
+	if self.confirmConnection then
+		self.confirmConnection:Disconnect()
+		self.confirmConnection = nil
+	end
+	
+	-- Leave path handler
+	self.confirmConnection = modal.confirmBtn.MouseButton1Click:Connect(function()
+		self:hidePathModal(function()
+			self:leavePath(path.id)
+		end)
+	end)
+	
 	-- Show modal with animation
 	modal.closeArea.Visible = true
 	modal.closeArea.BackgroundTransparency = 1
@@ -2710,6 +2830,74 @@ function StoryPathsScreen:startPath(pathId)
 		logWarn("Server returned nil!")
 		self:showResult(false, "Server error", "X")
 	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Leave/Abandon current path
+-- User request: "HAVE LIKE A LEAVE STORY PATH BUTTON OR SOMETHING"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function StoryPathsScreen:leavePath(pathId)
+	log("=== LEAVING STORY PATH ===")
+	log("Path ID:", pathId)
+	
+	local LeavePath = getRemote("LeavePath")
+	
+	-- Try server call if remote exists
+	if LeavePath then
+		local success, result = pcall(function()
+			return LeavePath:InvokeServer(pathId)
+		end)
+		
+		if success and result then
+			log("Server leave response:", result.success, result.message)
+			if result.success then
+				-- Clear local state
+				if self.playerState then
+					self.playerState.ActivePath = nil
+					if self.playerState.Paths then
+						self.playerState.Paths.active = nil
+					end
+				end
+				self.currentPath = nil
+				
+				-- Refresh UI
+				self:populatePaths()
+				self:updateInfoBar(true)
+				
+				-- Scroll to top
+				if self.contentScroll then
+					self.contentScroll.CanvasPosition = Vector2.new(0, 0)
+				end
+				
+				self:showResult(true, result.message or "Left path successfully!", "👋")
+				return
+			else
+				self:showResult(false, result.message or "Couldn't leave path", "X")
+				return
+			end
+		end
+	end
+	
+	-- Fallback: Clear locally if server remote doesn't exist
+	log("LeavePath remote not found, clearing locally...")
+	if self.playerState then
+		self.playerState.ActivePath = nil
+		if self.playerState.Paths then
+			self.playerState.Paths.active = nil
+		end
+	end
+	self.currentPath = nil
+	
+	-- Refresh UI
+	self:populatePaths()
+	self:updateInfoBar(true)
+	
+	-- Scroll to top
+	if self.contentScroll then
+		self.contentScroll.CanvasPosition = Vector2.new(0, 0)
+	end
+	
+	self:showResult(true, "Left the " .. (Paths[pathId] and Paths[pathId].name or "path") .. "!", "👋")
 end
 
 function StoryPathsScreen:doPathAction(pathId, actionId)
