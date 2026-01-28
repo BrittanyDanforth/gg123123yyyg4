@@ -7376,6 +7376,8 @@ updateNameButtons = function()
 	end
 end
 
+-- CRITICAL FIX: Wrap in IIFE to create new scope and reset local register count
+;(function()
 local genderData = {
 	{ gender = "Male",   icon = "♂", color = C.Male   },
 	{ gender = "Female", icon = "♀", color = C.Female },
@@ -7403,8 +7405,8 @@ for _, g in ipairs(genderData) do
 	btn:SetAttribute("OriginalWidth", 0.85)
 	btn:SetAttribute("OriginalHeight", 46)
 	
-	-- Text size constraint for mobile
-	local textConstraint = safeTextConstraint(btn, 12, 20)
+	-- Text size constraint for mobile (no local needed - result not used)
+	safeTextConstraint(btn, 12, 20)
 
 	-- Stable hover system (using inline UDim2 to save local registers)
 	btn.MouseEnter:Connect(function()
@@ -7484,8 +7486,8 @@ do
 	pill(customizeGenderBtn)
 	stroke(customizeGenderBtn, 2, 0, Color3.fromRGB(217, 119, 6))
 	
-	-- Text size constraint for mobile - using safe constraint
-	local customizeTextConstraint = safeTextConstraint(customizeGenderBtn, 10, 16)
+	-- Text size constraint for mobile (no local needed)
+	safeTextConstraint(customizeGenderBtn, 10, 16)
 	
 	IntroUI.customizeGenderBtn = customizeGenderBtn
 	
@@ -7532,6 +7534,7 @@ do
 	-- Update on show
 	task.defer(updateCustomizeGenderBtn)
 end
+end)() -- End IIFE for gender/customize section
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #103: Add "Born Royal" button to GENDER selection screen
