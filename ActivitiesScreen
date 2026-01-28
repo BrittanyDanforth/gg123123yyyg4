@@ -1398,6 +1398,8 @@ end
 
 -- Story path definitions (synced with StoryPathsScreen)
 local StoryPathData = {
+	-- NOTE: Political path is NOT FULLY IMPLEMENTED yet - activities hidden from Crime tab
+	-- Keeping data here for future use but not showing in UI
 	political = {
 		id = "political",
 		name = "Political Career",
@@ -1406,6 +1408,7 @@ local StoryPathData = {
 		color = Color3.fromRGB(59, 130, 246), -- Blue
 		colorPale = Color3.fromRGB(219, 234, 254),
 		colorDark = Color3.fromRGB(29, 78, 216),
+		notFullyImplemented = true, -- Flag to prevent showing in UI
 		activities = {
 			{ id = "campaign", name = "Campaign", emoji = "📢", desc = "Run a campaign to gain votes", effect = "+Votes", cost = 5000, stat = "political_influence" },
 			{ id = "debate", name = "Debate Opponent", emoji = "🎤", desc = "Challenge your political rival", effect = "+Reputation", stat = "political_influence" },
@@ -2105,14 +2108,14 @@ function ActivitiesScreen:populateCrime()
 	local isInMob = mobState and mobState.inMob
 
 	-- ═══════════════════════════════════════════════════════════════════════════
-	-- STORY PATH ACTIVITIES - SHOW FIRST (most important for active path players!)
-	-- Political/Criminal empire activities at TOP for easy access
+	-- STORY PATH ACTIVITIES - ONLY for players who started Crime Empire path!
+	-- Must have ACTUALLY started the path (state.ActivePath == "criminal")
+	-- Political path removed - not fully implemented yet
 	-- ═══════════════════════════════════════════════════════════════════════════
 	if activePath == "criminal" then
 		self:createPathActivitiesSection("criminal", 0)
-	elseif activePath == "political" then
-		self:createPathActivitiesSection("political", 0)
 	end
+	-- NOTE: Political path activities removed - path not fully implemented
 
 	-- Warning card (after path activities if present)
 	local warningCard = Instance.new("Frame")
@@ -7315,6 +7318,9 @@ end
 function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 	local pathInfo = self:getStoryPathInfo(pathId)
 	if not pathInfo then return end
+	
+	-- Don't show activities for paths that aren't fully implemented
+	if pathInfo.notFullyImplemented then return end
 	
 	local progress = self:getStoryPathProgress(pathId)
 	local maxProgress = 100 -- Approximate for display
