@@ -3158,6 +3158,13 @@ local function createNavButton(info, parent, order)
 					ScreenInstances.relationships:show()
 				else
 					warn("[LifeClient] ❌ RelationshipsScreen exists but has no show method!")
+					-- Debug: Log what the instance looks like
+					warn("[LifeClient] DEBUG: Instance type:", type(ScreenInstances.relationships))
+					local mt = getmetatable(ScreenInstances.relationships)
+					warn("[LifeClient] DEBUG: Has metatable:", mt ~= nil)
+					if mt then
+						warn("[LifeClient] DEBUG: Metatable has show:", mt.show ~= nil)
+					end
 				end
 			else
 				warn("[LifeClient] ❌ RelationshipsScreen not available after retry!")
