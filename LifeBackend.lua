@@ -29605,17 +29605,37 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.criminal = true
 					end
 				elseif pathId == "mafia" then
-					-- CRITICAL FIX: Let MafiaSystem handle rank-specific flags
-					-- The MafiaSystem:checkRankUp already sets mob_boss, mob_capo etc flags
+					-- CRITICAL FIX #35: Grant flags needed for mafia path jobs!
 					if stageInfo.stage == "don" then
 						state.Flags.is_don = true
 						state.Flags.mafia_boss = true
-					elseif stageInfo.stage == "capo" then
-						state.Flags.is_capo = true
+						-- Grant flags for crime_boss job
+						state.Flags.crew_leader_status = true
+						state.Flags.criminal_leadership = true
+						state.Flags.respected_criminal = true
+						state.Flags.syndicate_leader = true
+						state.Flags.don_reached = true
 					elseif stageInfo.stage == "underboss" then
 						state.Flags.is_underboss_mafia = true
+						-- Grant flags for crew_leader job  
+						state.Flags.crew_member_status = true
+						state.Flags.organized_crime = true
+						state.Flags.loyalty_tested = true
+						state.Flags.underboss_reached = true
+					elseif stageInfo.stage == "capo" then
+						state.Flags.is_capo = true
+						-- Grant flags for crew_leader job
+						state.Flags.crew_member_status = true
+						state.Flags.organized_crime = true
+						state.Flags.loyalty_tested = true
+						state.Flags.capo_reached = true
 					elseif stageInfo.stage == "soldier" then
 						state.Flags.is_made_man = true
+						-- Grant flags for crew_member job
+						state.Flags.in_mob = true
+						state.Flags.criminal_connections = true
+						state.Flags.street_smart = true
+						state.Flags.soldier_reached = true
 					end
 					-- Note: MobState rank updates are handled by MafiaSystem:checkRankUp
 				elseif pathId == "celebrity" then
