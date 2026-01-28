@@ -988,15 +988,17 @@ local InterviewQuestions = {
 	},
 
 	-- ════════════════════════════════════════════════════════════════════════════════════════════════
-	-- ENTRY LEVEL JOBS - Fast food, retail, basic positions (MASSIVELY EXPANDED)
+	-- ENTRY LEVEL JOBS - Universal questions that work for ALL entry jobs
+	-- (Fast food, retail, lifeguard, movie usher, camp counselor, etc.)
+	-- CRITICAL: No job-specific questions like "shoplifter" or "cashier" - keep UNIVERSAL!
 	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	entry = {
 		{
-			question = "This job requires working with customers. How do you handle difficult people?",
+			question = "This job requires interacting with people. How do you handle difficult situations?",
 			options = {
-				{ text = "Stay calm and try to understand their concern", bonus = 15, correct = true },
-				{ text = "Get a manager immediately", bonus = 5 },
-				{ text = "Tell them they're wrong", bonus = -15 },
+				{ text = "Stay calm, listen, and try to help resolve the issue", bonus = 15, correct = true },
+				{ text = "Get my supervisor immediately", bonus = 5 },
+				{ text = "Tell them they're being unreasonable", bonus = -15 },
 				{ text = "I've never dealt with that before", bonus = -5 },
 			},
 		},
@@ -1032,16 +1034,16 @@ local InterviewQuestions = {
 			options = {
 				{ text = "Report it immediately to a supervisor", bonus = 15, correct = true },
 				{ text = "Ignore it if it's not my area", bonus = -15 },
-				{ text = "Try to fix it myself", bonus = 5 },
-				{ text = "Tell a coworker about it", bonus = 0 },
+				{ text = "Try to fix it myself if it's simple", bonus = 5 },
+				{ text = "Mention it to a coworker", bonus = 0 },
 			},
 		},
 		{
-			question = "How would you react if a customer asked for something you're not trained to do?",
+			question = "Someone asks you for help with something you're not trained to do. How do you respond?",
 			options = {
-				{ text = "Politely direct them to someone who can help", bonus = 15, correct = true },
+				{ text = "Politely explain and direct them to someone who can help", bonus = 15, correct = true },
 				{ text = "Try it anyway and hope for the best", bonus = -10 },
-				{ text = "Say 'not my job'", bonus = -15 },
+				{ text = "Say 'that's not my job'", bonus = -15 },
 				{ text = "Ask a coworker for quick guidance", bonus = 10 },
 			},
 		},
@@ -1051,70 +1053,88 @@ local InterviewQuestions = {
 				{ text = "Call ahead, apologize, and get there ASAP", bonus = 15, correct = true },
 				{ text = "Just show up late and hope nobody notices", bonus = -10 },
 				{ text = "Make up an excuse when I arrive", bonus = -5 },
-				{ text = "Text a coworker to cover for me", bonus = 0 },
+				{ text = "Text a coworker to let them know", bonus = 5 },
 			},
 		},
 		{
-			question = "The store is really slow today. How do you stay productive?",
+			question = "It's a slow day with not much to do. How do you stay productive?",
 			options = {
-				{ text = "Find tasks to do - clean, restock, organize", bonus = 15, correct = true },
-				{ text = "Hide in the back and scroll my phone", bonus = -15 },
-				{ text = "Ask my manager what needs to be done", bonus = 10 },
-				{ text = "Just wait for customers", bonus = -5 },
+				{ text = "Find tasks - clean, organize, prepare for busy times", bonus = 15, correct = true },
+				{ text = "Take it easy and relax", bonus = -10 },
+				{ text = "Ask my supervisor what needs to be done", bonus = 12 },
+				{ text = "Just wait around for something to happen", bonus = -5 },
 			},
 		},
 		{
-			question = "A customer wants to return something without a receipt. What do you do?",
+			question = "How do you feel about wearing a uniform or dress code?",
 			options = {
-				{ text = "Follow store policy and explain the options politely", bonus = 15, correct = true },
-				{ text = "Just accept the return to avoid conflict", bonus = -10 },
-				{ text = "Refuse and tell them there's nothing I can do", bonus = -5 },
-				{ text = "Get my manager to make the call", bonus = 8 },
+				{ text = "No problem - it's part of being professional", bonus = 15, correct = true },
+				{ text = "I don't love it but I'll follow the rules", bonus = 5 },
+				{ text = "Can I make some personal adjustments?", bonus = -5 },
+				{ text = "I'd rather wear my own clothes", bonus = -10 },
 			},
 		},
 		{
-			question = "You see a shoplifter. What's your response?",
+			question = "Your supervisor gives you criticism. How do you react?",
 			options = {
-				{ text = "Alert security or management discreetly, don't confront directly", bonus = 15, correct = true },
-				{ text = "Chase them down and tackle them", bonus = -20 },
-				{ text = "Ignore it - not worth the trouble", bonus = -10 },
-				{ text = "Loudly call them out in front of everyone", bonus = -5 },
-			},
-		},
-		{
-			question = "How do you feel about wearing a uniform?",
-			options = {
-				{ text = "No problem - it's part of the job", bonus = 15, correct = true },
-				{ text = "I hate uniforms but I'll wear it", bonus = 0 },
-				{ text = "Can I customize it?", bonus = -5 },
-				{ text = "I'd prefer not to, honestly", bonus = -10 },
-			},
-		},
-		{
-			question = "Your manager gives you criticism. How do you react?",
-			options = {
-				{ text = "Thank them, take notes, and improve", bonus = 15, correct = true },
+				{ text = "Thank them, take it seriously, and work to improve", bonus = 15, correct = true },
 				{ text = "Get defensive and explain myself", bonus = -10 },
-				{ text = "Nod and forget about it", bonus = -5 },
-				{ text = "Ask for specific examples so I can do better", bonus = 12 },
+				{ text = "Nod along but don't really listen", bonus = -5 },
+				{ text = "Ask for specific examples so I understand better", bonus = 12 },
 			},
 		},
 		{
-			question = "The rush just started and you're the only cashier. What do you do?",
+			question = "Things suddenly get very busy. How do you handle it?",
 			options = {
-				{ text = "Stay calm, work efficiently, and call for backup if possible", bonus = 15, correct = true },
-				{ text = "Panic and make lots of mistakes", bonus = -15 },
-				{ text = "Take my time - they can wait", bonus = -10 },
-				{ text = "Apologize to customers and do my best", bonus = 10 },
+				{ text = "Stay calm, prioritize, and work efficiently", bonus = 15, correct = true },
+				{ text = "Panic and rush through everything", bonus = -15 },
+				{ text = "Take my time - quality over speed", bonus = -5 },
+				{ text = "Call for help if available", bonus = 10 },
 			},
 		},
 		{
 			question = "A coworker isn't pulling their weight. What do you do?",
 			options = {
-				{ text = "Focus on my own work and mention it to a manager if it persists", bonus = 15, correct = true },
-				{ text = "Confront them aggressively", bonus = -15 },
-				{ text = "Do their work for them", bonus = -5 },
-				{ text = "Gossip about them to other coworkers", bonus = -10 },
+				{ text = "Focus on my own work and mention it to a supervisor if it continues", bonus = 15, correct = true },
+				{ text = "Confront them directly and aggressively", bonus = -15 },
+				{ text = "Just do their work for them", bonus = -5 },
+				{ text = "Complain about them to other coworkers", bonus = -10 },
+			},
+		},
+		{
+			question = "You make a mistake at work. What do you do?",
+			options = {
+				{ text = "Admit it, apologize, and work to fix it", bonus = 15, correct = true },
+				{ text = "Try to cover it up", bonus = -15 },
+				{ text = "Blame someone else", bonus = -20 },
+				{ text = "Hope nobody notices", bonus = -10 },
+			},
+		},
+		{
+			question = "How do you handle repetitive tasks that might get boring?",
+			options = {
+				{ text = "Stay focused, find ways to stay engaged, do quality work", bonus = 15, correct = true },
+				{ text = "Rush through them to get them done faster", bonus = -10 },
+				{ text = "Complain about how boring it is", bonus = -15 },
+				{ text = "Do the minimum required", bonus = -5 },
+			},
+		},
+		{
+			question = "Someone complains about something that isn't your fault. How do you respond?",
+			options = {
+				{ text = "Listen politely, apologize for their experience, try to help", bonus = 15, correct = true },
+				{ text = "Tell them it's not your fault", bonus = -10 },
+				{ text = "Get defensive and argue", bonus = -15 },
+				{ text = "Pass them to someone else immediately", bonus = 0 },
+			},
+		},
+		{
+			question = "What would you do if you disagreed with a workplace rule?",
+			options = {
+				{ text = "Follow it while bringing up my concerns through proper channels", bonus = 15, correct = true },
+				{ text = "Ignore the rule if I think it's dumb", bonus = -20 },
+				{ text = "Complain about it to everyone", bonus = -10 },
+				{ text = "Just follow it without question", bonus = 5 },
 			},
 		},
 	},
@@ -2858,6 +2878,551 @@ local InterviewQuestions = {
 }
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
+-- JOB-SPECIFIC INTERVIEW OVERRIDES
+-- Some jobs need specialized questions that don't fit their category
+-- Key = job ID, Value = array of questions
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+local JobSpecificQuestions = {
+	-- ════════════════════════════════════════════════════════════════
+	-- LIFEGUARD - Pool/beach safety focused
+	-- ════════════════════════════════════════════════════════════════
+	lifeguard = {
+		{
+			question = "You notice a swimmer struggling in the water. What do you do?",
+			options = {
+				{ text = "Immediately enter the water and perform a rescue", bonus = 15, correct = true },
+				{ text = "Blow my whistle and wait for them to swim back", bonus = -15 },
+				{ text = "Ask someone else to check on them", bonus = -10 },
+				{ text = "Assume they're just playing around", bonus = -20 },
+			},
+		},
+		{
+			question = "Are you CPR and First Aid certified?",
+			options = {
+				{ text = "Yes, I'm fully certified and keep my training current", bonus = 15, correct = true },
+				{ text = "I took a class once but it's expired", bonus = -10 },
+				{ text = "No, but I'm willing to get certified", bonus = 5 },
+				{ text = "I don't think that's necessary", bonus = -20 },
+			},
+		},
+		{
+			question = "How would you handle someone ignoring pool rules?",
+			options = {
+				{ text = "Politely but firmly enforce the rules and explain why they exist", bonus = 15, correct = true },
+				{ text = "Ignore it if they're not hurting anyone", bonus = -15 },
+				{ text = "Yell at them aggressively", bonus = -10 },
+				{ text = "Report them to management without saying anything", bonus = 0 },
+			},
+		},
+		{
+			question = "How do you stay alert during long shifts watching the water?",
+			options = {
+				{ text = "Constant scanning, stay hydrated, take focus breaks when covered", bonus = 15, correct = true },
+				{ text = "I browse my phone when it's quiet", bonus = -20 },
+				{ text = "Energy drinks keep me going", bonus = -5 },
+				{ text = "I zone out sometimes but snap back", bonus = -15 },
+			},
+		},
+		{
+			question = "A child is lost and can't find their parents. What do you do?",
+			options = {
+				{ text = "Keep them calm, get their name, make an announcement, follow procedures", bonus = 15, correct = true },
+				{ text = "Tell them to wait here while I keep watching the pool", bonus = -10 },
+				{ text = "Walk them around to find their parents", bonus = 0 },
+				{ text = "That's not really my job", bonus = -15 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- FLIGHT ATTENDANT - Airline specific
+	-- ════════════════════════════════════════════════════════════════
+	flight_attendant = {
+		{
+			question = "A passenger refuses to put on their seatbelt during turbulence. What do you do?",
+			options = {
+				{ text = "Firmly explain it's required by law for their safety", bonus = 15, correct = true },
+				{ text = "Let them make their own choice", bonus = -20 },
+				{ text = "Threaten to have them removed at the next stop", bonus = -5 },
+				{ text = "Ignore it and hope nothing happens", bonus = -15 },
+			},
+		},
+		{
+			question = "How do you handle jet lag and irregular schedules?",
+			options = {
+				{ text = "Good sleep habits, hydration, and adjusting my routine", bonus = 15, correct = true },
+				{ text = "I'll figure it out as I go", bonus = -5 },
+				{ text = "Lots of coffee and energy drinks", bonus = -10 },
+				{ text = "I don't think I could handle it", bonus = -15 },
+			},
+		},
+		{
+			question = "A passenger is having a medical emergency mid-flight. What do you do?",
+			options = {
+				{ text = "Follow emergency procedures, call for medical professionals, assist as trained", bonus = 15, correct = true },
+				{ text = "Panic and ask passengers what to do", bonus = -20 },
+				{ text = "Wait for the plane to land", bonus = -15 },
+				{ text = "Tell them to relax and they'll be fine", bonus = -10 },
+			},
+		},
+		{
+			question = "Are you comfortable being away from home for extended periods?",
+			options = {
+				{ text = "Yes, I enjoy traveling and can adapt to being away", bonus = 15, correct = true },
+				{ text = "I'd prefer shorter trips only", bonus = -5 },
+				{ text = "I'm not sure honestly", bonus = -10 },
+				{ text = "No, I need to be home every night", bonus = -15 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- UNDERGROUND RAPPER / MUSIC CAREERS
+	-- ════════════════════════════════════════════════════════════════
+	underground_rapper = {
+		{
+			question = "What makes your music unique?",
+			options = {
+				{ text = "My authentic voice, experiences, and original style", bonus = 15, correct = true },
+				{ text = "I sound like other popular artists", bonus = -10 },
+				{ text = "I haven't really figured that out yet", bonus = -5 },
+				{ text = "I just copy what's trending", bonus = -15 },
+			},
+		},
+		{
+			question = "How do you plan to build your fanbase?",
+			options = {
+				{ text = "Consistent releases, social media engagement, live performances", bonus = 15, correct = true },
+				{ text = "Wait for someone to discover me", bonus = -15 },
+				{ text = "Buy followers and streams", bonus = -20 },
+				{ text = "I'm not sure, I just make music", bonus = -5 },
+			},
+		},
+		{
+			question = "Someone criticizes your music harshly. How do you react?",
+			options = {
+				{ text = "Take what's useful, ignore the hate, keep improving", bonus = 15, correct = true },
+				{ text = "Attack them back on social media", bonus = -15 },
+				{ text = "Get discouraged and question everything", bonus = -10 },
+				{ text = "My music isn't for everyone and that's okay", bonus = 10 },
+			},
+		},
+		{
+			question = "Are you willing to perform for small crowds to build experience?",
+			options = {
+				{ text = "Absolutely - every opportunity to perform is valuable", bonus = 15, correct = true },
+				{ text = "Only if I get paid well", bonus = -10 },
+				{ text = "I prefer recording to live performance", bonus = -5 },
+				{ text = "I'll only perform for big crowds", bonus = -15 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- FIREFIGHTER - Emergency response focused
+	-- ════════════════════════════════════════════════════════════════
+	firefighter = {
+		{
+			question = "You arrive at a burning building and someone says their child is still inside. What do you do?",
+			options = {
+				{ text = "Follow rescue protocols, assess the situation, coordinate with team", bonus = 15, correct = true },
+				{ text = "Rush in immediately without thinking", bonus = -10 },
+				{ text = "Wait for more backup before doing anything", bonus = -5 },
+				{ text = "Tell them it's too dangerous", bonus = -15 },
+			},
+		},
+		{
+			question = "How do you handle the physical demands of firefighting?",
+			options = {
+				{ text = "I train regularly and maintain excellent fitness", bonus = 15, correct = true },
+				{ text = "I'm in decent shape", bonus = 5 },
+				{ text = "I'll get in shape once I start", bonus = -10 },
+				{ text = "I'm not very athletic", bonus = -15 },
+			},
+		},
+		{
+			question = "How do you handle seeing traumatic scenes?",
+			options = {
+				{ text = "Stay professional during, use support systems after, take care of mental health", bonus = 15, correct = true },
+				{ text = "I bottle it up and move on", bonus = -10 },
+				{ text = "I've never experienced that so I don't know", bonus = -5 },
+				{ text = "It wouldn't affect me at all", bonus = -5 },
+			},
+		},
+		{
+			question = "Are you comfortable working 24-hour shifts?",
+			options = {
+				{ text = "Yes, I understand that's part of the job and I'm ready", bonus = 15, correct = true },
+				{ text = "I'd prefer regular hours", bonus = -15 },
+				{ text = "I can try but it might be hard", bonus = 0 },
+				{ text = "I'd need time to adjust to that", bonus = 5 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- POLICE OFFICER - Law enforcement focused
+	-- ════════════════════════════════════════════════════════════════
+	police_officer = {
+		{
+			question = "How would you handle a situation where use of force might be necessary?",
+			options = {
+				{ text = "De-escalate first, use minimum necessary force, follow training and policy", bonus = 15, correct = true },
+				{ text = "Use force immediately to control the situation", bonus = -20 },
+				{ text = "Avoid any confrontation at all costs", bonus = -10 },
+				{ text = "Wait for backup before doing anything", bonus = 0 },
+			},
+		},
+		{
+			question = "You pull over a friend for speeding. What do you do?",
+			options = {
+				{ text = "Treat them like any other citizen - no special treatment", bonus = 15, correct = true },
+				{ text = "Let them go with a warning", bonus = -15 },
+				{ text = "Pretend I didn't see them", bonus = -20 },
+				{ text = "Give them a verbal warning only", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you feel about building trust with the community you serve?",
+			options = {
+				{ text = "It's essential - police work depends on community cooperation", bonus = 15, correct = true },
+				{ text = "My job is to enforce the law, not make friends", bonus = -15 },
+				{ text = "I'll be respectful but keep distance", bonus = 0 },
+				{ text = "Community relations isn't my focus", bonus = -10 },
+			},
+		},
+		{
+			question = "A colleague does something unethical. What do you do?",
+			options = {
+				{ text = "Report it through proper channels - integrity is non-negotiable", bonus = 15, correct = true },
+				{ text = "Look the other way - we protect our own", bonus = -20 },
+				{ text = "Talk to them privately first", bonus = 5 },
+				{ text = "Depends on how serious it is", bonus = -10 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- EMT / PARAMEDIC - Emergency medical focused
+	-- ════════════════════════════════════════════════════════════════
+	emt = {
+		{
+			question = "You arrive at a scene with multiple casualties. How do you prioritize?",
+			options = {
+				{ text = "Triage based on severity - treat those who can be saved first", bonus = 15, correct = true },
+				{ text = "Help whoever is closest to me", bonus = -10 },
+				{ text = "Wait for direction from the hospital", bonus = -15 },
+				{ text = "Focus on the most severely injured regardless of survival chance", bonus = -5 },
+			},
+		},
+		{
+			question = "A patient refuses treatment but is clearly in danger. What do you do?",
+			options = {
+				{ text = "Assess their mental state, explain risks, document their refusal", bonus = 15, correct = true },
+				{ text = "Treat them anyway - I know what's best", bonus = -20 },
+				{ text = "Leave them alone - their choice", bonus = -10 },
+				{ text = "Call police to force treatment", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you stay calm when lives are on the line?",
+			options = {
+				{ text = "Training takes over, focus on protocols, compartmentalize emotions", bonus = 15, correct = true },
+				{ text = "I just naturally don't get stressed", bonus = -5 },
+				{ text = "Adrenaline keeps me going", bonus = 5 },
+				{ text = "I do panic sometimes but try to hide it", bonus = -10 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- CONSTRUCTION WORKER - Physical labor and safety
+	-- ════════════════════════════════════════════════════════════════
+	construction = {
+		{
+			question = "How important is safety equipment to you on site?",
+			options = {
+				{ text = "Absolutely essential - I never work without proper PPE", bonus = 15, correct = true },
+				{ text = "I wear it most of the time", bonus = -5 },
+				{ text = "It depends on the task", bonus = -10 },
+				{ text = "It slows me down so I skip it sometimes", bonus = -20 },
+			},
+		},
+		{
+			question = "You see a coworker operating equipment unsafely. What do you do?",
+			options = {
+				{ text = "Stop them immediately and report it - safety first", bonus = 15, correct = true },
+				{ text = "Mind my own business", bonus = -20 },
+				{ text = "Tell them after they're done", bonus = -10 },
+				{ text = "Mention it casually later", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you handle working in extreme weather conditions?",
+			options = {
+				{ text = "Take proper precautions, stay hydrated, know my limits", bonus = 15, correct = true },
+				{ text = "I refuse to work in bad weather", bonus = -15 },
+				{ text = "Push through no matter what", bonus = -10 },
+				{ text = "I complain but get it done", bonus = 0 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- BARTENDER - Hospitality and alcohol service
+	-- ════════════════════════════════════════════════════════════════
+	bartender = {
+		{
+			question = "A customer has clearly had too much to drink. What do you do?",
+			options = {
+				{ text = "Stop serving them, offer water/food, help arrange safe transport home", bonus = 15, correct = true },
+				{ text = "Keep serving them - more tips", bonus = -20 },
+				{ text = "Kick them out immediately", bonus = -5 },
+				{ text = "Let them decide when they've had enough", bonus = -15 },
+			},
+		},
+		{
+			question = "Someone orders a drink you don't know how to make. What do you do?",
+			options = {
+				{ text = "Look it up quickly or ask, never pretend to know", bonus = 15, correct = true },
+				{ text = "Make something up and hope they don't notice", bonus = -15 },
+				{ text = "Tell them we don't serve that", bonus = -10 },
+				{ text = "Ask them to order something else", bonus = 0 },
+			},
+		},
+		{
+			question = "How do you handle a rowdy group disturbing other customers?",
+			options = {
+				{ text = "Politely ask them to calm down, get management if needed", bonus = 15, correct = true },
+				{ text = "Let them do whatever as long as they're buying drinks", bonus = -15 },
+				{ text = "Yell at them to shut up", bonus = -10 },
+				{ text = "Ignore it and hope they leave soon", bonus = -5 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- TEACHER - Education focused
+	-- ════════════════════════════════════════════════════════════════
+	teacher = {
+		{
+			question = "A student is consistently disruptive in class. How do you handle it?",
+			options = {
+				{ text = "Understand the root cause, build relationship, use progressive interventions", bonus = 15, correct = true },
+				{ text = "Send them to the principal every time", bonus = -10 },
+				{ text = "Ignore them and focus on other students", bonus = -15 },
+				{ text = "Yell at them to behave", bonus = -20 },
+			},
+		},
+		{
+			question = "A parent disagrees with your teaching methods. How do you respond?",
+			options = {
+				{ text = "Listen to their concerns, explain my approach, find common ground", bonus = 15, correct = true },
+				{ text = "Tell them I'm the professional, not them", bonus = -15 },
+				{ text = "Change my methods to avoid conflict", bonus = -10 },
+				{ text = "Involve the principal immediately", bonus = 0 },
+			},
+		},
+		{
+			question = "You notice a student might be struggling at home. What do you do?",
+			options = {
+				{ text = "Check in privately, document concerns, involve counselors if needed", bonus = 15, correct = true },
+				{ text = "Stay out of their personal life", bonus = -10 },
+				{ text = "Tell the whole class to be supportive", bonus = -15 },
+				{ text = "Call their parents immediately", bonus = 0 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- CAMP COUNSELOR - Youth supervision focused
+	-- ════════════════════════════════════════════════════════════════
+	camp_counselor = {
+		{
+			question = "A camper is homesick and crying. How do you handle it?",
+			options = {
+				{ text = "Comfort them, engage them in activities, check in regularly", bonus = 15, correct = true },
+				{ text = "Tell them to toughen up", bonus = -20 },
+				{ text = "Call their parents to pick them up", bonus = -5 },
+				{ text = "Leave them alone to figure it out", bonus = -15 },
+			},
+		},
+		{
+			question = "Two campers are fighting. What do you do?",
+			options = {
+				{ text = "Separate them safely, hear both sides, mediate appropriately", bonus = 15, correct = true },
+				{ text = "Let them work it out themselves", bonus = -15 },
+				{ text = "Punish both without listening", bonus = -10 },
+				{ text = "Take one camper's side", bonus = -15 },
+			},
+		},
+		{
+			question = "Are you comfortable supervising outdoor activities?",
+			options = {
+				{ text = "Yes, I enjoy the outdoors and working with kids", bonus = 15, correct = true },
+				{ text = "I prefer indoor activities", bonus = -5 },
+				{ text = "Only if it's not too hot or buggy", bonus = -10 },
+				{ text = "I'm scared of nature", bonus = -15 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- MOVIE USHER - Theater/entertainment focused
+	-- ════════════════════════════════════════════════════════════════
+	movie_usher = {
+		{
+			question = "Someone is using their phone brightly during the movie. What do you do?",
+			options = {
+				{ text = "Politely ask them to put it away or step outside", bonus = 15, correct = true },
+				{ text = "Ignore it - not my problem", bonus = -10 },
+				{ text = "Shine a flashlight at them", bonus = -15 },
+				{ text = "Kick them out immediately", bonus = -5 },
+			},
+		},
+		{
+			question = "A customer complains the movie is bad and wants a refund. What do you do?",
+			options = {
+				{ text = "Explain the refund policy politely and get a manager if needed", bonus = 15, correct = true },
+				{ text = "Tell them that's not your fault", bonus = -10 },
+				{ text = "Give them their money back from my own pocket", bonus = -15 },
+				{ text = "Argue that the movie is actually good", bonus = -10 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- DOCTOR / MEDICAL RESIDENT - Advanced medical
+	-- ════════════════════════════════════════════════════════════════
+	doctor = {
+		{
+			question = "You disagree with a senior colleague's diagnosis. What do you do?",
+			options = {
+				{ text = "Respectfully present my findings and reasoning", bonus = 15, correct = true },
+				{ text = "Stay quiet - they're more experienced", bonus = -10 },
+				{ text = "Go over their head to administration", bonus = -5 },
+				{ text = "Tell the patient the other doctor is wrong", bonus = -20 },
+			},
+		},
+		{
+			question = "A patient asks about alternative treatments you don't believe in. How do you respond?",
+			options = {
+				{ text = "Discuss evidence-based options while respecting their autonomy", bonus = 15, correct = true },
+				{ text = "Tell them those treatments are stupid", bonus = -15 },
+				{ text = "Agree with whatever they want", bonus = -10 },
+				{ text = "Refuse to discuss it", bonus = -5 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- NURSE (RN/LPN) - Nursing focused
+	-- ════════════════════════════════════════════════════════════════
+	nurse_rn = {
+		{
+			question = "A doctor gives an order you believe is wrong. What do you do?",
+			options = {
+				{ text = "Question it professionally - patient safety first", bonus = 15, correct = true },
+				{ text = "Follow it anyway - they're the doctor", bonus = -15 },
+				{ text = "Refuse without explanation", bonus = -10 },
+				{ text = "Report them to administration immediately", bonus = 0 },
+			},
+		},
+		{
+			question = "A family member is demanding information you can't share. How do you handle it?",
+			options = {
+				{ text = "Explain privacy regulations kindly, offer what I can share", bonus = 15, correct = true },
+				{ text = "Tell them everything to avoid conflict", bonus = -20 },
+				{ text = "Ignore them and walk away", bonus = -10 },
+				{ text = "Get security involved", bonus = -5 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- SOFTWARE DEVELOPER - Tech coding focused
+	-- ════════════════════════════════════════════════════════════════
+	developer = {
+		{
+			question = "You're stuck on a bug for hours. What do you do?",
+			options = {
+				{ text = "Take a break, review with fresh eyes, ask for help if needed", bonus = 15, correct = true },
+				{ text = "Keep staring at it until it makes sense", bonus = -10 },
+				{ text = "Give up and move to something else", bonus = -5 },
+				{ text = "Delete the code and start over", bonus = -10 },
+			},
+		},
+		{
+			question = "The product manager wants a feature that's technically problematic. What do you do?",
+			options = {
+				{ text = "Explain the issues clearly and propose alternatives", bonus = 15, correct = true },
+				{ text = "Just build it and let it fail", bonus = -15 },
+				{ text = "Refuse to work on it", bonus = -10 },
+				{ text = "Do it but complain to everyone", bonus = -5 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- LAWYER - Legal practice focused
+	-- ════════════════════════════════════════════════════════════════
+	lawyer = {
+		{
+			question = "Your client insists on a legal strategy you believe will fail. What do you do?",
+			options = {
+				{ text = "Explain the risks clearly, document their decision, proceed as instructed", bonus = 15, correct = true },
+				{ text = "Do what they want without discussion", bonus = -10 },
+				{ text = "Refuse to represent them anymore", bonus = -5 },
+				{ text = "Do what I think is best regardless", bonus = -15 },
+			},
+		},
+		{
+			question = "You discover evidence that could hurt your client. What do you do?",
+			options = {
+				{ text = "Follow ethical rules - disclose if required, never destroy evidence", bonus = 15, correct = true },
+				{ text = "Hide it to protect my client", bonus = -20 },
+				{ text = "Pretend I never found it", bonus = -15 },
+				{ text = "Withdraw from the case immediately", bonus = 0 },
+			},
+		},
+	},
+	
+	-- ════════════════════════════════════════════════════════════════
+	-- STREAMER / CONTENT CREATOR - Online entertainment
+	-- ════════════════════════════════════════════════════════════════
+	hobbyist_streamer = {
+		{
+			question = "How do you plan to engage with your audience?",
+			options = {
+				{ text = "Interactive chat, consistent schedule, genuine personality", bonus = 15, correct = true },
+				{ text = "I'll just play games and hope people watch", bonus = -10 },
+				{ text = "Controversy and drama gets views", bonus = -15 },
+				{ text = "I haven't really thought about it", bonus = -5 },
+			},
+		},
+		{
+			question = "A viewer is being toxic in your chat. What do you do?",
+			options = {
+				{ text = "Warn once, then timeout or ban if it continues", bonus = 15, correct = true },
+				{ text = "Ignore them completely", bonus = -5 },
+				{ text = "Argue with them on stream", bonus = -15 },
+				{ text = "Let my mods handle everything", bonus = 5 },
+			},
+		},
+	},
+}
+
+-- Log job-specific questions count
+print("[OCCUPATION INIT] JobSpecificQuestions initialized")
+local jobSpecCount = 0
+for jobId, questions in pairs(JobSpecificQuestions) do
+	if type(questions) == "table" then
+		jobSpecCount = jobSpecCount + 1
+	end
+end
+print("[OCCUPATION INIT] Job-specific question sets: " .. tostring(jobSpecCount))
+
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
 -- DEBUG: Log InterviewQuestions initialization
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
 print("[OCCUPATION INIT] InterviewQuestions table initialized")
@@ -2907,33 +3472,58 @@ local function shuffleArray(arr, rng)
 end
 
 -- Generate interview questions with proper randomization
-local function getInterviewQuestionsForJob(jobCategory, difficulty)
+-- NOW SUPPORTS JOB-SPECIFIC QUESTIONS!
+local function getInterviewQuestionsForJob(jobCategory, difficulty, jobId)
 	difficulty = difficulty or 1
+	jobId = jobId or ""
 	
 	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	-- DEBUG: Log question generation process
 	-- ════════════════════════════════════════════════════════════════════════════════════════════════
-	print("[INTERVIEW QUESTIONS] Generating for category: '" .. tostring(jobCategory) .. "', difficulty: " .. tostring(difficulty))
+	print("[INTERVIEW QUESTIONS] Generating for job: '" .. tostring(jobId) .. "', category: '" .. tostring(jobCategory) .. "', difficulty: " .. tostring(difficulty))
 	
 	-- Create fresh RNG seeded with current time for unique interviews
 	interviewRng = Random.new(os.clock() * 1000000 + tick())
 	
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Check for JOB-SPECIFIC questions FIRST!
+	-- Some jobs need specialized questions (lifeguard, firefighter, etc.)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	local jobSpecificQuestions = JobSpecificQuestions[jobId] or {}
 	local categoryQuestions = InterviewQuestions[jobCategory] or {}
 	local defaultQuestions = InterviewQuestions.default or {}
 	
+	print("[INTERVIEW QUESTIONS] Job-specific questions found: " .. tostring(#jobSpecificQuestions))
 	print("[INTERVIEW QUESTIONS] Category questions found: " .. tostring(#categoryQuestions))
 	print("[INTERVIEW QUESTIONS] Default questions found: " .. tostring(#defaultQuestions))
 	
-	-- Merge category + default into a pool
+	-- Build question pool with priority:
+	-- 1. Job-specific questions (highest priority)
+	-- 2. Category questions
+	-- 3. Default questions (lowest priority, fill gaps)
 	local pool = {}
-	for _, q in ipairs(categoryQuestions) do table.insert(pool, q) end
-	for _, q in ipairs(defaultQuestions) do
-		-- Avoid duplicates
-		local isDup = false
-		for _, existing in ipairs(pool) do
-			if existing.question == q.question then isDup = true break end
+	local usedQuestionTexts = {}
+	
+	-- Add job-specific questions first (all of them if available)
+	for _, q in ipairs(jobSpecificQuestions) do
+		table.insert(pool, q)
+		usedQuestionTexts[q.question] = true
+	end
+	
+	-- Add category questions (avoid duplicates)
+	for _, q in ipairs(categoryQuestions) do
+		if not usedQuestionTexts[q.question] then
+			table.insert(pool, q)
+			usedQuestionTexts[q.question] = true
 		end
-		if not isDup then table.insert(pool, q) end
+	end
+	
+	-- Add default questions to fill the pool (avoid duplicates)
+	for _, q in ipairs(defaultQuestions) do
+		if not usedQuestionTexts[q.question] then
+			table.insert(pool, q)
+			usedQuestionTexts[q.question] = true
+		end
 	end
 	
 	print("[INTERVIEW QUESTIONS] Total pool size: " .. tostring(#pool))
@@ -2946,17 +3536,45 @@ local function getInterviewQuestionsForJob(jobCategory, difficulty)
 	
 	print("[INTERVIEW QUESTIONS] Questions to pick: " .. tostring(count))
 	
-	-- Pick random unique questions
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: ALWAYS include job-specific questions first!
+	-- Then fill remaining slots with random category/default questions
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	local picked = {}
 	local usedIndices = {}
 	
-	while #picked < count and #usedIndices < #pool do
-		local idx = interviewRng:NextInteger(1, #pool)
-		if not usedIndices[idx] then
-			usedIndices[idx] = true
-			table.insert(picked, cloneQuestion(pool[idx]))
+	-- First: Add job-specific questions (up to count)
+	local jobSpecificCount = math.min(#jobSpecificQuestions, count)
+	for i = 1, jobSpecificCount do
+		table.insert(picked, cloneQuestion(jobSpecificQuestions[i]))
+		usedIndices[i] = true -- Mark first N indices as used (they're job-specific)
+	end
+	
+	-- Calculate remaining slots
+	local remaining = count - #picked
+	
+	-- Fill remaining slots from the rest of the pool (skip job-specific)
+	if remaining > 0 and #pool > #jobSpecificQuestions then
+		local startIdx = #jobSpecificQuestions + 1
+		local availableIndices = {}
+		for i = startIdx, #pool do
+			table.insert(availableIndices, i)
+		end
+		
+		-- Shuffle available indices
+		for i = #availableIndices, 2, -1 do
+			local j = interviewRng:NextInteger(1, i)
+			availableIndices[i], availableIndices[j] = availableIndices[j], availableIndices[i]
+		end
+		
+		-- Pick from shuffled indices
+		for i = 1, math.min(remaining, #availableIndices) do
+			table.insert(picked, cloneQuestion(pool[availableIndices[i]]))
 		end
 	end
+	
+	-- Shuffle the picked questions (so job-specific aren't always first)
+	picked = shuffleArray(picked, interviewRng)
 	
 	-- Shuffle options within each cloned question
 	for _, question in ipairs(picked) do
@@ -6398,12 +7016,13 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 	local category = jobData.category or "default"
 	
 	-- ════════════════════════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Category mapping must include LOWERCASE versions!
-	-- Jobs table uses lowercase: "celebrity", "service", "criminal", etc.
-	-- This mapping was only checking Capitalized names which NEVER matched!
+	-- CRITICAL FIX: COMPREHENSIVE CATEGORY MAPPING
+	-- Server may use different category names than client - map ALL possible variations!
 	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	local categoryToInterviewType = {
-		-- LOWERCASE (what jobs actually use) - PRIMARY MAPPINGS
+		-- ════════════════════════════════════════════════════════════════
+		-- PRIMARY MAPPINGS (lowercase - what jobs typically use)
+		-- ════════════════════════════════════════════════════════════════
 		["entry"] = "entry",
 		["service"] = "service",
 		["trades"] = "trades",
@@ -6424,7 +7043,63 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 		["hacker"] = "hacker",
 		["criminal"] = "criminal",
 		
-		-- CAPITALIZED (legacy/fallback)
+		-- ════════════════════════════════════════════════════════════════
+		-- SERVER CATEGORY ALIASES (from LifeBackend JobCatalog)
+		-- Server uses different names for some categories!
+		-- ════════════════════════════════════════════════════════════════
+		["entertainment"] = "celebrity",       -- Server uses "entertainment" for rapper/streamer
+		["music"] = "celebrity",               -- Musicians
+		["streaming"] = "celebrity",           -- Streamers
+		["influencer"] = "celebrity",          -- Social media
+		["fame"] = "celebrity",                -- Fame careers
+		["athletics"] = "sports",              -- Sports alternative
+		["professional_sports"] = "sports",    -- Pro sports
+		["healthcare"] = "medical",            -- Medical alternative
+		["legal"] = "law",                     -- Legal alternative
+		["technology"] = "tech",               -- Tech alternative
+		["it"] = "tech",                       -- IT jobs
+		["cyber"] = "hacker",                  -- Cyber careers
+		["cybersecurity"] = "hacker",          -- Security jobs
+		["security"] = "hacker",               -- Security category
+		["crime"] = "criminal",                -- Crime alternative
+		["illegal"] = "criminal",              -- Illegal jobs
+		["mafia"] = "criminal",                -- Mafia jobs
+		["mob"] = "criminal",                  -- Mob jobs
+		["gaming"] = "esports",                -- Gaming alternative
+		["gamer"] = "esports",                 -- Gamer jobs
+		["art"] = "creative",                  -- Art jobs
+		["arts"] = "creative",                 -- Arts category
+		["media"] = "creative",                -- Media jobs
+		["journalism"] = "creative",           -- Journalism
+		["design"] = "creative",               -- Design jobs
+		["marketing"] = "creative",            -- Marketing
+		["business"] = "office",               -- Business jobs
+		["corporate"] = "office",              -- Corporate jobs
+		["admin"] = "office",                  -- Admin jobs
+		["hr"] = "office",                     -- HR jobs
+		["research"] = "science",              -- Research jobs
+		["lab"] = "science",                   -- Lab jobs
+		["teaching"] = "education",            -- Teaching
+		["academic"] = "education",            -- Academic
+		["police"] = "government",             -- Police
+		["fire"] = "government",               -- Fire department
+		["public_service"] = "government",     -- Public service
+		["politics"] = "government",           -- Politics
+		["construction"] = "trades",           -- Construction
+		["labor"] = "trades",                  -- Labor jobs
+		["skilled_labor"] = "trades",          -- Skilled labor
+		["hospitality"] = "service",           -- Hospitality
+		["food_service"] = "service",          -- Food service
+		["restaurant"] = "service",            -- Restaurant
+		["retail"] = "entry",                  -- Retail (entry level)
+		["fast_food"] = "entry",               -- Fast food
+		["part_time"] = "entry",               -- Part-time jobs
+		["motorsports"] = "racing",            -- Motorsports
+		["driving"] = "racing",                -- Driving careers
+		
+		-- ════════════════════════════════════════════════════════════════
+		-- CAPITALIZED VERSIONS (legacy support)
+		-- ════════════════════════════════════════════════════════════════
 		["Service"] = "service",
 		["FastFood"] = "entry",
 		["Retail"] = "entry",
@@ -6447,6 +7122,7 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 		["Athletics"] = "sports",
 		["Education"] = "education",
 		["Celebrity"] = "celebrity",
+		["Entertainment"] = "celebrity",
 		["Fame"] = "celebrity",
 		["Influencer"] = "celebrity",
 		["Esports"] = "esports",
@@ -6455,6 +7131,7 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 		["Hacker"] = "hacker",
 		["Cybersecurity"] = "hacker",
 		["Crime"] = "criminal",
+		["Criminal"] = "criminal",
 		["Mafia"] = "criminal",
 	}
 
@@ -6468,8 +7145,10 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 	print("[INTERVIEW DEBUG] Job Category (raw): '" .. tostring(category) .. "'")
 	print("[INTERVIEW DEBUG] Mapped Interview Type: '" .. tostring(interviewType) .. "'")
 	print("[INTERVIEW DEBUG] InterviewQuestions has this category: " .. tostring(InterviewQuestions[interviewType] ~= nil))
+	print("[INTERVIEW DEBUG] JobSpecificQuestions has this job: " .. tostring(JobSpecificQuestions[jobId] ~= nil))
 	local difficulty = jobData.difficulty or 1
-	local questions = getInterviewQuestionsForJob(interviewType, difficulty)
+	-- CRITICAL FIX: Pass jobId to get job-specific questions!
+	local questions = getInterviewQuestionsForJob(interviewType, difficulty, jobId)
 
 	-- Reset interview state
 	interviewState = {
