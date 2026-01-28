@@ -5492,6 +5492,59 @@ function OccupationScreen:selectCategory(categoryId)
 	end
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Story Path Integration
+-- Get active story path and show relevant jobs prominently
+-- ═══════════════════════════════════════════════════════════════════════════════
+function OccupationScreen:getActiveStoryPath()
+	local state = self.playerState
+	if not state then return nil end
+	
+	local activePath = state.ActivePath or (state.Paths and state.Paths.active)
+	if activePath and activePath ~= "" then
+		return activePath
+	end
+	
+	-- Born royal fallback
+	local flags = state.Flags or {}
+	if flags.born_royal or flags.is_royalty then
+		return "royal_born"
+	end
+	
+	return nil
+end
+
+-- Map story paths to relevant job categories
+local StoryPathJobCategories = {
+	political = { "government", "law", "office", "education" },
+	criminal = { "criminal" },
+	mafia = { "criminal" },
+	celebrity = { "creative", "sports", "entertainment" },
+	royal = {}, -- Royals don't need regular jobs
+	royal_born = {}, -- Born royals don't need regular jobs
+}
+
+local StoryPathInfo = {
+	political = { emoji = "🏛️", name = "Political Career", color = Color3.fromRGB(59, 130, 246), colorPale = Color3.fromRGB(219, 234, 254), colorDark = Color3.fromRGB(29, 78, 216) },
+	criminal = { emoji = "💀", name = "Crime Empire", color = Color3.fromRGB(239, 68, 68), colorPale = Color3.fromRGB(254, 226, 226), colorDark = Color3.fromRGB(185, 28, 28) },
+	mafia = { emoji = "🔫", name = "Mafia Boss", color = Color3.fromRGB(55, 55, 55), colorPale = Color3.fromRGB(200, 200, 200), colorDark = Color3.fromRGB(30, 30, 30) },
+	celebrity = { emoji = "⭐", name = "Fame & Fortune", color = Color3.fromRGB(245, 158, 11), colorPale = Color3.fromRGB(254, 243, 199), colorDark = Color3.fromRGB(180, 83, 9) },
+	royal = { emoji = "👑", name = "Royal Dynasty", color = Color3.fromRGB(139, 92, 246), colorPale = Color3.fromRGB(237, 233, 254), colorDark = Color3.fromRGB(109, 40, 217) },
+	royal_born = { emoji = "👑", name = "Born Royal", color = Color3.fromRGB(139, 92, 246), colorPale = Color3.fromRGB(237, 233, 254), colorDark = Color3.fromRGB(109, 40, 217) },
+}
+
+function OccupationScreen:isJobRelevantToPath(job, pathId)
+	local categories = StoryPathJobCategories[pathId]
+	if not categories or #categories == 0 then return false end
+	
+	for _, cat in ipairs(categories) do
+		if job.category == cat then
+			return true
+		end
+	end
+	return false
+end
+
 function OccupationScreen:populateJobs()
 	-- CRITICAL FIX: Check if we're still on jobs tab to prevent glitches
 	-- when rapidly switching tabs
@@ -5518,8 +5571,12 @@ function OccupationScreen:populateJobs()
 	local inJail = self:isInJail()
 	local isRetired = self:isRetired()
 	local selectedCategory = self.selectedCategory or "all"
+	
+	-- CRITICAL FIX: Get active story path for job relevancy
+	local activePath = self:getActiveStoryPath()
+	local pathInfo = activePath and StoryPathInfo[activePath]
 
-	log("Populating jobs - Age:", age, "CurrentJob:", currentJob, "EduLevel:", eduLevel, "InJail:", inJail, "Retired:", isRetired, "Category:", selectedCategory)
+	log("Populating jobs - Age:", age, "CurrentJob:", currentJob, "EduLevel:", eduLevel, "InJail:", inJail, "Retired:", isRetired, "Category:", selectedCategory, "ActivePath:", activePath or "None")
 
 	-- Prison warning (if in jail)
 	if inJail then
@@ -5959,6 +6016,69 @@ function OccupationScreen:populateJobs()
 		subText.Text = "Browse available jobs below and apply for positions that match your qualifications!"
 		subText.ZIndex = 83
 		subText.Parent = unemployedCard
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Story Path Integration Card
+	-- Show hint about path-relevant jobs when player has an active story path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if activePath and pathInfo and #(StoryPathJobCategories[activePath] or {}) > 0 then
+		local pathCard = Instance.new("Frame")
+		pathCard.Name = "StoryPathHintCard"
+		pathCard.Size = UDim2.new(1, 0, 0, 85)
+		pathCard.BackgroundColor3 = pathInfo.colorPale
+		pathCard.LayoutOrder = 0
+		pathCard.ZIndex = 82
+		pathCard.Parent = self.contentScroll
+		UI.corner(pathCard, 16)
+		UI.stroke(pathCard, 2, 0.5, pathInfo.color)
+		
+		local pathIcon = Instance.new("Frame")
+		pathIcon.Size = UDim2.new(0, 50, 0, 50)
+		pathIcon.Position = UDim2.new(0, 14, 0.5, -25)
+		pathIcon.BackgroundColor3 = pathInfo.color
+		pathIcon.ZIndex = 83
+		pathIcon.Parent = pathCard
+		UI.corner(pathIcon, 12)
+		
+		local pathIconLabel = Instance.new("TextLabel")
+		pathIconLabel.Size = UDim2.fromScale(1, 1)
+		pathIconLabel.BackgroundTransparency = 1
+		pathIconLabel.Font = F.Body or Enum.Font.Gotham
+		pathIconLabel.TextSize = 28
+		pathIconLabel.Text = pathInfo.emoji
+		pathIconLabel.ZIndex = 84
+		pathIconLabel.Parent = pathIcon
+		
+		local pathTitle = Instance.new("TextLabel")
+		pathTitle.Size = UDim2.new(1, -80, 0, 24)
+		pathTitle.Position = UDim2.new(0, 75, 0, 12)
+		pathTitle.BackgroundTransparency = 1
+		pathTitle.Font = F.Title or Enum.Font.GothamBold
+		pathTitle.TextSize = 15
+		pathTitle.TextColor3 = pathInfo.colorDark
+		pathTitle.TextXAlignment = Enum.TextXAlignment.Left
+		pathTitle.Text = pathInfo.emoji .. " " .. pathInfo.name .. " Path Active"
+		pathTitle.ZIndex = 83
+		pathTitle.Parent = pathCard
+		
+		-- Build relevant categories text
+		local relevantCats = StoryPathJobCategories[activePath] or {}
+		local catText = "Look for jobs in: " .. table.concat(relevantCats, ", ")
+		
+		local pathDesc = Instance.new("TextLabel")
+		pathDesc.Size = UDim2.new(1, -80, 0, 38)
+		pathDesc.Position = UDim2.new(0, 75, 0, 38)
+		pathDesc.BackgroundTransparency = 1
+		pathDesc.Font = F.Body or Enum.Font.Gotham
+		pathDesc.TextSize = 12
+		pathDesc.TextColor3 = pathInfo.colorDark
+		pathDesc.TextTransparency = 0.3
+		pathDesc.TextXAlignment = Enum.TextXAlignment.Left
+		pathDesc.TextWrapped = true
+		pathDesc.Text = catText .. " to boost your path progress!"
+		pathDesc.ZIndex = 83
+		pathDesc.Parent = pathCard
 	end
 
 	-- Available jobs section

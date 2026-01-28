@@ -1066,51 +1066,27 @@ function StoryPathsScreen:createActivePathView(path)
 	end
 	progressLabel.ZIndex = 83
 	progressLabel.Parent = headerCard
-
-	-- Actions button
-	local actionsBtn = Instance.new("TextButton")
-	actionsBtn.Size = UDim2.new(0, 85, 0, 50)
-	actionsBtn.AnchorPoint = Vector2.new(1, 0.5)
-	actionsBtn.Position = UDim2.new(1, -18, 0.5, 0)
-	actionsBtn.BackgroundColor3 = C.White
-	actionsBtn.Font = F.Button
-	actionsBtn.TextSize = 14
-	actionsBtn.TextColor3 = path.color
-	actionsBtn.Text = "Actions"
-	actionsBtn.AutoButtonColor = false
-	actionsBtn.ZIndex = 83
-	actionsBtn.Parent = headerCard
-	UI.corner(actionsBtn, 14)
-
-	actionsBtn.MouseEnter:Connect(function()
-		UI.tween(actionsBtn, TweenInfo.new(0.12), { BackgroundTransparency = 0.1 })
-	end)
-	actionsBtn.MouseLeave:Connect(function()
-		UI.tween(actionsBtn, TweenInfo.new(0.12), { BackgroundTransparency = 0 })
-	end)
-	actionsBtn.MouseButton1Click:Connect(function()
-		self:showPathActions(path)
-	end)
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Add "Leave Path" button so player can abandon their current path
 	-- User request: "HAVE LIKE A LEAVE STORY PATH BUTTON OR SOMETHING"
+	-- NOTE: Removed Actions button - path actions are now in ActivitiesScreen!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local leaveBtn = Instance.new("TextButton")
 	leaveBtn.Name = "LeavePathBtn"
-	leaveBtn.Size = UDim2.new(0, 75, 0, 32)
-	leaveBtn.AnchorPoint = Vector2.new(1, 1)
-	leaveBtn.Position = UDim2.new(1, -18, 1, -10)
+	leaveBtn.Size = UDim2.new(0, 85, 0, 44)
+	leaveBtn.AnchorPoint = Vector2.new(1, 0.5)
+	leaveBtn.Position = UDim2.new(1, -18, 0.5, 0)
 	leaveBtn.BackgroundColor3 = C.White
-	leaveBtn.BackgroundTransparency = 0.3
+	leaveBtn.BackgroundTransparency = 0.15
 	leaveBtn.Font = F.Medium
-	leaveBtn.TextSize = IS_TINY_PHONE and 10 or 12
+	leaveBtn.TextSize = IS_TINY_PHONE and 11 or 13
 	leaveBtn.TextColor3 = C.RedDark
 	leaveBtn.Text = "🚪 Leave"
 	leaveBtn.AutoButtonColor = false
 	leaveBtn.ZIndex = 84
 	leaveBtn.Parent = headerCard
-	UI.corner(leaveBtn, 10)
+	UI.corner(leaveBtn, 12)
 	
 	leaveBtn.MouseEnter:Connect(function()
 		UI.tween(leaveBtn, TweenInfo.new(0.12), { 
@@ -1121,7 +1097,7 @@ function StoryPathsScreen:createActivePathView(path)
 	leaveBtn.MouseLeave:Connect(function()
 		UI.tween(leaveBtn, TweenInfo.new(0.12), { 
 			BackgroundColor3 = C.White,
-			BackgroundTransparency = 0.3
+			BackgroundTransparency = 0.15
 		})
 	end)
 	leaveBtn.MouseButton1Click:Connect(function()
@@ -2044,7 +2020,14 @@ function StoryPathsScreen:showPathModal(path)
 	})
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- DEPRECATED: showPathActions is no longer used - path actions moved to ActivitiesScreen
+-- Keeping for backwards compatibility / future reference
+-- ═══════════════════════════════════════════════════════════════════════════════
 function StoryPathsScreen:showPathActions(path)
+	-- NOTE: This function is deprecated - path actions are now shown in ActivitiesScreen
+	-- under the Story Path tab for better integration
+	
 	-- Create action overlay
 	if self.actionsOverlay then
 		self.actionsOverlay:Destroy()
