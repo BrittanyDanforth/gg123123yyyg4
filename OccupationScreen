@@ -6509,20 +6509,23 @@ function OccupationScreen:populateJobs()
 	for _, job in ipairs(self:getJobCatalog()) do
 		if job.id ~= currentJob then
 			-- ═══════════════════════════════════════════════════════════════════════════════
-			-- CRITICAL FIX: Check if job is unlocked via story path BEFORE checking promotion-only
-			-- Story path progression can bypass the normal promotion requirements!
+			-- CRITICAL FIX #33: Check if job is unlocked via story path
+			-- Story path progression can bypass normal promotion requirements
+			-- ALSO show entry-level path jobs (not just promotion-only) in path section
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			local isPathUnlocked, unlockedAtStage = self:isJobUnlockedByPath(job.id)
 			local isPromotionOnly = self:isPromotionOnlyJob(job.id)
 			
-			-- If it's a promotion-only job that's unlocked via path, handle specially
-			if isPromotionOnly and isPathUnlocked then
+			-- CRITICAL FIX #33: Show ALL path jobs in path section, not just promotion-only
+			-- This ensures entry jobs like illegal_dealer_street and new_influencer appear
+			if isPathUnlocked then
 				-- Check basic requirements (age, not in jail)
 				local canShow = (selectedCategory == "all") or (job.category == selectedCategory)
 				local jobMinAge = job.minAge or 0
 				if canShow and age >= jobMinAge and not inJail then
 					job._pathUnlocked = true
 					job._unlockedStage = unlockedAtStage
+					job._isEntryJob = not isPromotionOnly -- Mark entry jobs for different styling
 					table.insert(pathUnlockedJobs, job)
 				end
 			elseif not isPromotionOnly then

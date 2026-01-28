@@ -29624,19 +29624,35 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.cultural_icon = true
 						state.Flags.a_list_celebrity = true
 						state.Flags.superstar = true
+						-- CRITICAL FIX #34: Grant flags needed for mega_influencer/superstar jobs
+						state.Flags.major_following = true
+						state.Flags.celebrity_status = true
+						state.Flags.icon_reached = true
 						state.Fame = math.max(state.Fame or 0, 100)
 					elseif stageInfo.stage == "celebrity" then
 						state.Flags.is_celebrity = true
 						state.Flags.famous = true
 						state.Flags.entertainment_industry = true
+						-- CRITICAL FIX #34: Grant flags needed for famous_influencer job
+						state.Flags.brand_deals = true
+						state.Flags.influencer_marketing = true
+						state.Flags.celebrity_reached = true
 						state.Fame = math.max(state.Fame or 0, 75)
 					elseif stageInfo.stage == "rising_star" then
 						state.Flags.rising_star = true
 						state.Flags.entertainment_industry = true
+						-- CRITICAL FIX #34: Grant flags needed for established_influencer job
+						state.Flags.growing_audience = true
+						state.Flags.brand_potential = true
+						state.Flags.rising_star_reached = true
 						state.Fame = math.max(state.Fame or 0, 50)
 					elseif stageInfo.stage == "influencer" then
 						state.Flags.influencer = true
 						state.Flags.social_media_presence = true
+						-- CRITICAL FIX #34: Grant flags needed for growing_influencer job
+						state.Flags.small_following = true
+						state.Flags.content_creator = true
+						state.Flags.influencer_reached = true
 						state.Fame = math.max(state.Fame or 0, 25)
 					elseif stageInfo.stage == "aspiring" then
 						-- Starting celebrity career - grant base flags
