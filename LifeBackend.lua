@@ -10347,6 +10347,27 @@ local StoryPathActions = {
 			successText = "Your TV ad went viral! Name recognition is through the roof.",
 			setFlags = { media_presence = true },
 		},
+		-- ALIAS: Client sends "tv_ad", server accepts both
+		tv_ad = { 
+			cost = 50000, 
+			political_influence = 25,
+			fame = 5,
+			successText = "Your TV ad went viral! Name recognition is through the roof.",
+			setFlags = { media_presence = true },
+		},
+		fundraiser = {
+			stats = { Happiness = 5 },
+			political_influence = 18,
+			reward = { 10000, 50000 },
+			successText = "The fundraiser was a huge success! War chest is full.",
+			setFlags = { fundraiser_experience = true },
+		},
+		town_hall = {
+			stats = { Happiness = 8, Smarts = 2 },
+			political_influence = 12,
+			successText = "Town hall was productive! Constituents feel heard.",
+			setFlags = { constituent_connection = true },
+		},
 		scandal = { 
 			risk = 40, 
 			stats = { Happiness = -10 }, 
@@ -10405,6 +10426,14 @@ local StoryPathActions = {
 			failText = "The war cost you dearly. Many of your crew are gone.",
 			setFlags = { war_veteran_crime = true, feared = true },
 		},
+		fence_goods = { -- Client sends this action
+			crime_reputation = 10,
+			reward = { 2000, 15000 },
+			risk = 25,
+			successText = "You moved the stolen goods. Easy money.",
+			failText = "The fence got busted. You barely got away.",
+			setFlags = { fence = true, black_market_contact = true },
+		},
 	},
 	mafia = {
 		collect = { 
@@ -10444,6 +10473,22 @@ local StoryPathActions = {
 			successText = "The war is over. Your family controls the city now.",
 			failText = "The war was devastating. Many soldiers didn't make it.",
 			setFlags = { mob_war_veteran = true, capo = true },
+		},
+		protection = { -- Client sends this action
+			mob_respect = 10,
+			reward = { 3000, 12000 },
+			risk = 15,
+			successText = "Protection money collected. The neighborhood respects the family.",
+			failText = "A business owner refused to pay. Had to send a message.",
+			setFlags = { protection_racket = true },
+		},
+		smuggle = { -- Client sends this action
+			mob_respect = 18,
+			reward = { 10000, 50000 },
+			risk = 40,
+			successText = "The contraband made it through. Big payday for the family.",
+			failText = "Customs intercepted the shipment. A costly setback.",
+			setFlags = { smuggler = true, international_connections = true },
 		},
 	},
 	celebrity = {
@@ -10485,6 +10530,13 @@ local StoryPathActions = {
 			successText = "Your charity event was beautiful. The public loves you.",
 			setFlags = { philanthropist = true, beloved_celebrity = true },
 		},
+		book_deal = { -- Client sends this action
+			fame = 18,
+			reward = { 25000, 150000 },
+			stats = { Smarts = 3, Happiness = 15 },
+			successText = "Your book is a bestseller! Everyone wants to know your story.",
+			setFlags = { published_author = true, bestseller = true },
+		},
 	},
 	royal = {
 		charm = { 
@@ -10520,6 +10572,72 @@ local StoryPathActions = {
 			successText = "Your decree has been issued. The kingdom follows your will.",
 			setFlags = { royal_decree_issued = true },
 			requiresFlags = { is_monarch = true },
+		},
+		public_appearance = { -- Client sends this action
+			stats = { Happiness = 5, Looks = 3 }, 
+			royal_favor = 8,
+			fame = 5,
+			successText = "The public appearance was a success! The people love you.",
+			setFlags = { public_face = true },
+		},
+		royal_charity = { -- Client sends this action
+			cost = 25000,
+			stats = { Happiness = 10 }, 
+			royal_favor = 15,
+			fame = 8,
+			successText = "Your charitable works have inspired the kingdom. You're beloved!",
+			setFlags = { royal_philanthropist = true, beloved_royal = true },
+		},
+		state_dinner = { -- Client sends this action
+			stats = { Smarts = 2, Happiness = 5 }, 
+			royal_favor = 12,
+			successText = "The state dinner was a diplomatic triumph!",
+			setFlags = { diplomat = true, host_experience = true },
+		},
+	},
+	-- CRITICAL FIX: Add royal_born actions
+	royal_born = {
+		royal_duty = {
+			stats = { Happiness = -3, Smarts = 2 },
+			royal_favor = 10,
+			successText = "You fulfilled your royal obligations. The family is pleased.",
+			setFlags = { dutiful = true },
+		},
+		charity = {
+			cost = 10000,
+			stats = { Happiness = 8 },
+			royal_favor = 12,
+			fame = 5,
+			successText = "Your charity event touched the hearts of the people.",
+			setFlags = { charitable_royal = true },
+		},
+		diplomacy = {
+			stats = { Smarts = 3, Happiness = 3 },
+			royal_favor = 15,
+			successText = "Your diplomatic efforts strengthened alliances.",
+			setFlags = { skilled_diplomat = true, international_ties = true },
+		},
+		succession = {
+			stats = { Happiness = 5 },
+			royal_favor = 20,
+			risk = 15,
+			successText = "You've advanced in the line of succession!",
+			failText = "A rival heir has undermined your position.",
+			setFlags = { succession_maneuvering = true },
+		},
+		decree = {
+			stats = { Smarts = 2, Happiness = -5 },
+			royal_favor = 18,
+			successText = "Your royal decree has changed the laws of the land!",
+			setFlags = { lawmaker_royal = true },
+			requiresFlags = { is_monarch = true },
+		},
+		coronation_prep = {
+			stats = { Happiness = 10, Smarts = 3 },
+			royal_favor = 25,
+			successText = "You're ready to rule! The coronation preparations are complete.",
+			setFlags = { ready_to_rule = true, coronation_trained = true },
+			requiresFlags = { heir_apparent_reached = true },
 		},
 	},
 }
