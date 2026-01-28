@@ -365,6 +365,10 @@ local Paths = {
 	},
 }
 
+-- CRITICAL FIX #3: Stable path order to prevent UI "jumping" when refreshing
+-- pairs() order is not stable in Lua, so use this fixed list instead
+local PATH_ORDER = { "political", "criminal", "mafia", "celebrity", "royal", "royal_born" }
+
 function StoryPathsScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc, playerState)
 	log("=== CREATING StoryPathsScreen ===")
 	local self = setmetatable({}, StoryPathsScreen)
@@ -748,8 +752,10 @@ function StoryPathsScreen:populatePaths()
 	
 	-- If player is a born royal, automatically set their active path to royal_born
 	-- (if they don't have another active path)
-	if isBornRoyal and not activePath then
+	-- CRITICAL FIX #4: Also set currentPath to prevent UI state disagreement
+	if isBornRoyal and (not activePath or activePath == "") then
 		activePath = "royal_born"
+		self.currentPath = "royal_born"
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -806,8 +812,7 @@ function StoryPathsScreen:populatePaths()
 	end
 
 	-- Available paths section
-	local availableCount = 0
-	for _ in pairs(Paths) do availableCount = availableCount + 1 end
+	local availableCount = #PATH_ORDER
 
 	local sectionTitle = activePath and "Other Paths" or "Choose Your Path"
 	local sectionSub = activePath and "Switch paths anytime" or "Start your journey"
@@ -822,9 +827,11 @@ function StoryPathsScreen:populatePaths()
 		zIndex = 82
 	})
 
+	-- CRITICAL FIX #3: Use stable PATH_ORDER instead of pairs() to prevent UI jumping
 	local order = 1
-	for pathId, path in pairs(Paths) do
-		if pathId ~= activePath then
+	for _, pathId in ipairs(PATH_ORDER) do
+		local path = Paths[pathId]
+		if path and pathId ~= activePath then
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX: Show correct royal path based on player status
 			-- User bug: "IM ROYALTY AND STUFF ISNT UPDATED FOR ROYALTY"
@@ -1232,9 +1239,9 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Premium paths should show "Get Pass" only if player doesn't own the pass
-	-- AND block starting other paths when one is already active!
-	-- User bug: "NOT LET ME START OTHER STORY PATHS WHEN I LEGIT STARTED ONE ALREADY"
+	-- CRITICAL FIX #2: Button priority order - "Switch?" only shows when switching IS possible
+	-- Order: needsGamepass → locked → switch → start
+	-- User fix: "Switch?" should NOT appear if they can't actually switch (no pass/locked)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isUnlockable = canStart and reqsMet and ownsGamepass
 	local needsGamepass = isPremiumPath and not ownsGamepass
@@ -1242,23 +1249,24 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 	local buttonColor = path.color
 	local buttonTextColor = C.White
 	
-	-- CRITICAL FIX: If player has an active path (and it's not this one), show different UI
-	if hasActivePath and not isThisPathActive then
-		-- Player already has a different path active - show "Switch?" button
-		buttonText = "Switch?"
-		buttonColor = C.Amber
-		buttonTextColor = Color3.fromRGB(100, 70, 0)
-	elseif needsGamepass then
-		-- Premium path - player doesn't own gamepass - show Get Pass button
+	-- Priority order: gamepass → locked → switch → start
+	if needsGamepass then
+		-- Premium path - player doesn't own gamepass - ALWAYS show Get Pass first
 		buttonText = "Get Pass"
 		buttonColor = Color3.fromRGB(255, 215, 0) -- Gold color
 		buttonTextColor = Color3.fromRGB(100, 70, 0) -- Dark gold text
-	elseif not isUnlockable then
-		-- Player owns gamepass but doesn't meet age/stat requirements
+	elseif not canStart or not reqsMet then
+		-- Player doesn't meet age/stat requirements - show Locked
 		buttonText = "Locked"
 		buttonColor = C.Gray300
 		buttonTextColor = C.Gray500
+	elseif hasActivePath and not isThisPathActive then
+		-- Player CAN switch (has pass, meets requirements) - show Switch?
+		buttonText = "Switch?"
+		buttonColor = C.Amber
+		buttonTextColor = Color3.fromRGB(100, 70, 0)
 	end
+	-- else: default is "Start" with path.color
 	
 	local actionBtn = Instance.new("TextButton")
 	actionBtn.Size = UDim2.new(0, 80, 0, 50)
@@ -1275,37 +1283,11 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 	UI.corner(actionBtn, 14)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Handle button interactions based on state
+	-- CRITICAL FIX #2: Handle button interactions - same priority order as button text
+	-- Order: needsGamepass → locked → switch → start
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	if hasActivePath and not isThisPathActive and isUnlockable then
-		-- Player wants to switch paths - show confirmation
-		actionBtn.MouseEnter:Connect(function()
-			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.AmberDark or Color3.fromRGB(200, 130, 0) })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.AmberPale:Lerp(C.White, 0.7) })
-		end)
-		actionBtn.MouseLeave:Connect(function()
-			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.Amber })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
-		end)
-		actionBtn.MouseButton1Click:Connect(function()
-			-- Show switch confirmation modal
-			self:showSwitchPathModal(path)
-		end)
-	elseif isUnlockable and not hasActivePath then
-		-- Normal start path interaction - player owns gamepass and meets requirements
-		actionBtn.MouseEnter:Connect(function()
-			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = path.colorDark })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = path.colorPale:Lerp(C.White, 0.7) })
-		end)
-		actionBtn.MouseLeave:Connect(function()
-			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = path.color })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
-		end)
-		actionBtn.MouseButton1Click:Connect(function()
-			self:showPathModal(path)
-		end)
-	elseif needsGamepass then
-		-- CRITICAL FIX: Player doesn't own gamepass - show purchase popup on click
+	if needsGamepass then
+		-- Player doesn't own gamepass - show purchase popup on click
 		actionBtn.MouseEnter:Connect(function()
 			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = Color3.fromRGB(255, 235, 100) })
 			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = path.colorPale:Lerp(C.White, 0.7) })
@@ -1323,8 +1305,37 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 				path.color
 			)
 		end)
+	elseif not canStart or not reqsMet then
+		-- Locked - no click handler (button is non-interactive)
+		-- Just gray appearance, no hover effects
+	elseif hasActivePath and not isThisPathActive then
+		-- Player wants to switch paths - show confirmation
+		actionBtn.MouseEnter:Connect(function()
+			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.AmberDark or Color3.fromRGB(200, 130, 0) })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.AmberPale:Lerp(C.White, 0.7) })
+		end)
+		actionBtn.MouseLeave:Connect(function()
+			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.Amber })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
+		end)
+		actionBtn.MouseButton1Click:Connect(function()
+			-- Show switch confirmation modal
+			self:showSwitchPathModal(path)
+		end)
+	else
+		-- Normal start path interaction - player can start this path
+		actionBtn.MouseEnter:Connect(function()
+			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = path.colorDark })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = path.colorPale:Lerp(C.White, 0.7) })
+		end)
+		actionBtn.MouseLeave:Connect(function()
+			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = path.color })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
+		end)
+		actionBtn.MouseButton1Click:Connect(function()
+			self:showPathModal(path)
+		end)
 	end
-	-- Note: If player owns gamepass but doesn't meet requirements, button stays gray/locked with no action
 	
 	-- CRITICAL FIX #7: Store isPremium on card for modal to use
 	card:SetAttribute("isPremium", isPremiumPath)
@@ -2636,17 +2647,17 @@ function StoryPathsScreen:startPath(pathId)
 				self.playerState.Paths.active = pathId
 			end
 			
+			-- CRITICAL FIX #1: Refresh immediately so UI switches instantly (even behind the modal)
+			self.currentPath = pathId
+			self:populatePaths()
+			
 			-- Animate the info bar chip to show the change
 			self:updateInfoBar(true) -- true = animate
 			
-			-- Scroll to top after modal is dismissed to show active path
-			task.delay(0.3, function()
-				if self.contentScroll then
-					UI.tween(self.contentScroll, TweenInfo.new(0.3, Enum.EasingStyle.Quad), {
-						CanvasPosition = Vector2.new(0, 0)
-					})
-				end
-			end)
+			-- Scroll to top to show active path
+			if self.contentScroll then
+				self.contentScroll.CanvasPosition = Vector2.new(0, 0)
+			end
 		end
 		
 		self:showResult(result.success, result.message, result.success and "Started!" or "Failed")
