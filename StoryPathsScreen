@@ -2681,10 +2681,44 @@ function StoryPathsScreen:showResult(success, message, emoji)
 	self.resultModal.titleLabel.Text = title
 	self.resultModal.titleLabel.TextColor3 = success and (self.selectedPath and self.selectedPath.colorDark or C.GreenDark) or C.RedDark
 	
-	-- Enhanced message for path started
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Show what ACTUALLY happened, not useless "go do actions" text
+	-- User feedback: "all it said was go to action tab - THAT ISNT CORRECT"
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	local displayMessage = message
 	if isPathStarted and success and self.selectedPath then
-		displayMessage = "You've started the " .. self.selectedPath.name .. " path!\n\nUse the Actions button to progress through stages and advance your story."
+		-- Show what actually happened when starting the path!
+		local pathId = self.selectedPath.id
+		local effects = {}
+		
+		if pathId == "celebrity" then
+			table.insert(effects, "🎬 Assigned: Content Creator job")
+			table.insert(effects, "📱 Social media accounts created")
+			table.insert(effects, "⭐ Fame events now unlocked")
+		elseif pathId == "criminal" then
+			table.insert(effects, "🔪 Street connections established")
+			table.insert(effects, "💰 Crime opportunities unlocked")
+			table.insert(effects, "👥 Can recruit crew members")
+		elseif pathId == "mafia" then
+			table.insert(effects, "🤵 Registered as Mafia Associate")
+			table.insert(effects, "🔫 Family operations available")
+			table.insert(effects, "💵 Collection routes opened")
+		elseif pathId == "political" then
+			table.insert(effects, "🏛️ Political career started")
+			table.insert(effects, "📢 Campaign events unlocked")
+			table.insert(effects, "🗳️ Can run for local office")
+		elseif pathId == "royal" then
+			table.insert(effects, "👑 Royal court access granted")
+			table.insert(effects, "💕 Royal romance events unlocked")
+			table.insert(effects, "🎩 Etiquette training available")
+		end
+		
+		displayMessage = "🚀 " .. self.selectedPath.name .. " PATH STARTED!\n\n"
+		displayMessage = displayMessage .. "What changed:\n"
+		for _, effect in ipairs(effects) do
+			displayMessage = displayMessage .. effect .. "\n"
+		end
+		displayMessage = displayMessage .. "\nDo actions to earn progress points and advance to higher ranks!"
 	end
 	self.resultModal.messageLabel.Text = displayMessage or (success and "Your story advances!" or "Something went wrong...")
 	

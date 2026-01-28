@@ -28930,9 +28930,60 @@ function LifeBackend:startStoryPath(player, pathId)
 		-- Player must marry into royalty or be born royal to become royalty
 	end
 
-	local feed = string.format("🌟 You began the %s path!", tostring(path.name or "new"))
-	self:pushState(player, feed)
-	return { success = true, message = feed }
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Return detailed info about what ACTUALLY happened
+	-- User feedback: "all it said was go to action tab - THAT ISNT CORRECT"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local effects = {}
+	local feedDetails = ""
+	
+	if pathId == "celebrity" then
+		table.insert(effects, "Content Creator job assigned")
+		table.insert(effects, "Social media presence established")
+		table.insert(effects, "Fame events now available")
+		feedDetails = " You're now a Content Creator with growing social media presence!"
+	elseif pathId == "criminal" then
+		table.insert(effects, "Street connections made")
+		table.insert(effects, "Crime opportunities unlocked")
+		table.insert(effects, "Crew recruitment available")
+		feedDetails = " You've entered the criminal underworld!"
+	elseif pathId == "mafia" then
+		table.insert(effects, "Mafia Associate status")
+		table.insert(effects, "Family operations available")
+		table.insert(effects, "Collection routes opened")
+		feedDetails = " You're now an Associate in the family!"
+	elseif pathId == "political" then
+		table.insert(effects, "Political career started")
+		table.insert(effects, "Campaign events unlocked")
+		table.insert(effects, "Local office candidacy available")
+		feedDetails = " Your political journey begins!"
+	elseif pathId == "royal" then
+		table.insert(effects, "Royal court access")
+		table.insert(effects, "Royal romance events unlocked")
+		table.insert(effects, "Etiquette training available")
+		feedDetails = " You've caught the eye of royalty!"
+	end
+	
+	local feed = string.format("🌟 You began the %s path!%s", tostring(path.name or "new"), feedDetails)
+	
+	-- Add to player feed
+	state:AddFeed(feed)
+	
+	self:pushState(player, feed, {
+		showPopup = true,
+		emoji = path.emoji or "🌟",
+		title = "🚀 " .. (path.name or "New Path") .. " Started!",
+		body = "Your journey has begun!\n\n" .. table.concat(effects, "\n• "),
+		wasSuccess = true,
+	})
+	
+	return { 
+		success = true, 
+		message = feed,
+		effects = effects,
+		pathName = path.name,
+		pathId = pathId,
+	}
 end
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
