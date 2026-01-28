@@ -1241,6 +1241,8 @@ local function atomicJobTransition(state, newJob, source)
 
 	-- Step 6: Category-specific flags
 	local category = (newJob.category or ""):lower()
+	local jobId = (newJob.id or ""):lower()
+	
 	if category == "medical" then
 		state.Flags.medical_experience = true
 		state.Flags.healthcare_worker = true
@@ -1254,6 +1256,60 @@ local function atomicJobTransition(state, newJob, source)
 		state.Flags.entertainment_experience = true
 		state.Flags.fame_career = true
 		state.Flags.pursuing_fame = true
+	elseif category == "government" or category == "political" then
+		state.Flags.political_experience = true
+		-- Set political job flags for gamepass users
+		if jobId == "city_council" then
+			state.Flags.elected_official = true
+		elseif jobId == "mayor" then
+			state.Flags.elected_official = true
+			state.Flags.is_mayor = true
+		elseif jobId == "governor" then
+			state.Flags.elected_official = true
+			state.Flags.is_governor = true
+		elseif jobId == "senator" then
+			state.Flags.elected_official = true
+			state.Flags.is_senator = true
+		elseif jobId == "president" then
+			state.Flags.elected_official = true
+			state.Flags.is_president = true
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Criminal/Mafia job flags for gamepass-only users
+	-- When applying for criminal jobs via gamepass (not story path), set the flags
+	-- needed for crime events to fire correctly
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if category == "criminal" or jobId:find("dealer") or jobId:find("hustler") 
+	   or jobId:find("enforcer") or jobId:find("crew") or jobId:find("crime") 
+	   or jobId:find("underboss") or jobId:find("smuggler") then
+		state.Flags.criminal = true
+		state.Flags.criminal_experience = true
+		-- Set specific flags based on job
+		if jobId:find("hustler") or jobId == "street_hustler" then
+			state.Flags.street_hustler = true
+			state.Flags.first_hustle_done = true  -- Allows crime events to fire
+		elseif jobId:find("dealer") then
+			state.Flags.dealer = true
+			state.Flags.first_hustle_done = true
+		end
+	end
+	
+	-- CRITICAL FIX: Mafia job flags for gamepass-only users
+	if jobId:find("mafia") then
+		state.Flags.in_mob = true
+		state.Flags.mafia_member = true
+		state.Flags.mafia_gamepass = true
+	end
+	
+	-- CRITICAL FIX: Content creator/Fame job flags for gamepass-only users
+	if jobId:find("creator") or jobId:find("streamer") or jobId:find("youtuber") 
+	   or jobId:find("influencer") or jobId:find("rapper") then
+		state.Flags.fame_career = true
+		state.Flags.pursuing_fame = true
+		state.FameState = state.FameState or {}
+		state.FameState.careerPath = true
 	end
 
 	print(string.format("[ATOMIC TRANSITION] ✅ Complete: Now %s at %s",
