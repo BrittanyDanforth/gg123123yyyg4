@@ -3393,14 +3393,45 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: STORY PATH CATEGORY INJECTION
-	-- When player is on a StoryPathsScreen path, inject the relevant event categories!
-	-- This ensures story path players get events that help them progress
+	-- CRITICAL FIX: PATH/GAMEPASS CATEGORY INJECTION
+	-- Works for BOTH StoryPathsScreen users AND gamepass-only users!
+	-- Story path users: Have path-active flags from StoryPathsScreen
+	-- Gamepass users: Have jobs/flags from direct job applications or events
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local flags = state.Flags or {}
 	
-	-- CRIMINAL STORY PATH: Inject crime_path category for criminal empire events
-	if flags.crime_path_active or flags.criminal_path or flags.pursuing_crime then
+	-- Helper: Check if player has a criminal job
+	local function hasCriminalJob()
+		if not state.CurrentJob then return false end
+		local jobId = (state.CurrentJob.id or ""):lower()
+		local jobCat = (state.CurrentJob.category or ""):lower()
+		return jobCat == "criminal"
+			or jobId:find("dealer") or jobId:find("hustler") or jobId:find("enforcer")
+			or jobId:find("crew") or jobId:find("crime") or jobId:find("underboss")
+	end
+	
+	-- Helper: Check if player has a political job
+	local function hasPoliticalJob()
+		if not state.CurrentJob then return false end
+		local jobId = (state.CurrentJob.id or ""):lower()
+		return jobId == "city_council" or jobId == "mayor" or jobId == "governor"
+			or jobId == "senator" or jobId == "president" or jobId == "diplomat"
+	end
+	
+	-- Helper: Check if player has a fame/entertainment job
+	local function hasFameJob()
+		if not state.CurrentJob then return false end
+		local jobId = (state.CurrentJob.id or ""):lower()
+		local jobCat = (state.CurrentJob.category or ""):lower()
+		return jobCat == "entertainment" or jobCat == "celebrity" or jobCat == "creative"
+			or jobId:find("influencer") or jobId:find("streamer") or jobId:find("rapper")
+			or jobId:find("actor") or jobId:find("musician") or jobId:find("content")
+	end
+	
+	-- CRIMINAL: Inject crime_path category (BOTH story path AND gamepass users)
+	local isCriminal = flags.crime_path_active or flags.criminal_path or flags.pursuing_crime
+		or flags.street_hustler or flags.criminal or hasCriminalJob()
+	if isCriminal then
 		local hasCrimeCat = false
 		for _, cat in ipairs(categories) do
 			if cat == "crime_path" or cat == "criminal" then hasCrimeCat = true break end
@@ -3411,9 +3442,10 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 	end
 	
-	-- MAFIA STORY PATH: Inject mafia category for organized crime events
-	if flags.mafia_path_active or flags.mafia_path or flags.in_mob or 
-	   (state.MobState and state.MobState.inMob) then
+	-- MAFIA: Inject mafia category (BOTH story path AND gamepass users)
+	local isMafia = flags.mafia_path_active or flags.mafia_path or flags.in_mob
+		or flags.mafia_member or (state.MobState and state.MobState.inMob)
+	if isMafia then
 		local hasMafiaCat = false
 		for _, cat in ipairs(categories) do
 			if cat == "mafia" or cat == "mob" then hasMafiaCat = true break end
@@ -3423,9 +3455,12 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 	end
 	
-	-- CELEBRITY STORY PATH: Inject celebrity/fame categories for fame events
-	if flags.pursuing_fame or flags.celebrity_aspirant or flags.fame_career or 
-	   (state.ActivePath == "celebrity") or (state.Paths and state.Paths.active == "celebrity") then
+	-- CELEBRITY: Inject celebrity/fame categories (BOTH story path AND gamepass users)
+	local isFamePursuer = flags.pursuing_fame or flags.celebrity_aspirant or flags.fame_career
+		or flags.is_famous or hasFameJob()
+		or (state.ActivePath == "celebrity") or (state.Paths and state.Paths.active == "celebrity")
+		or (state.FameState and state.FameState.careerPath)
+	if isFamePursuer then
 		local hasFameCat = false
 		for _, cat in ipairs(categories) do
 			if cat == "celebrity" or cat == "fame" then hasFameCat = true break end
@@ -3439,9 +3474,12 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 	end
 	
-	-- POLITICAL STORY PATH: Inject political/government categories for political events
-	if flags.pursuing_politics or flags.political_aspirant or 
-	   (state.ActivePath == "political") or (state.Paths and state.Paths.active == "political") then
+	-- POLITICAL: Inject political/government categories (BOTH story path AND gamepass users)
+	local isPolitician = flags.pursuing_politics or flags.political_aspirant
+		or flags.elected_official or flags.is_mayor or flags.is_governor
+		or flags.is_senator or flags.is_president or hasPoliticalJob()
+		or (state.ActivePath == "political") or (state.Paths and state.Paths.active == "political")
+	if isPolitician then
 		local hasPoliticsCat = false
 		for _, cat in ipairs(categories) do
 			if cat == "politics" or cat == "political" or cat == "career_government" then hasPoliticsCat = true break end
@@ -3454,7 +3492,7 @@ function LifeEvents.buildYearQueue(state, options)
 	
 	-- CRITICAL FIX: Add street hustler events if player has hustler flags
 	-- Even without a "job", hustlers should get their events
-	if flags.street_hustler or flags.dealer or flags.supplier then
+	if flags.street_hustler or flags.dealer or flags.supplier or hasCriminalJob() then
 		local hasStreet = false
 		for _, cat in ipairs(categories) do
 			if cat == "career_street" then hasStreet = true break end

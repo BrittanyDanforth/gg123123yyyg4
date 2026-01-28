@@ -56,30 +56,62 @@ end
 -- ════════════════════════════════════════════════════════════════════════════════════
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- CRITICAL FIX: Check if player is on the Celebrity STORY PATH from StoryPathsScreen
--- This allows celebrity events to fire for players who started the path
+-- CRITICAL FIX: Check if player is pursuing fame (works for BOTH path AND gamepass users!)
+-- Story path users: pursuing_fame/celebrity_aspirant flags set from StoryPathsScreen
+-- Gamepass-only users: Have fame career job OR FameState from events/direct job application
 -- ═══════════════════════════════════════════════════════════════════════════════
+local function hasFameCareerJob(state)
+	if not state.CurrentJob then return false end
+	local jobId = (state.CurrentJob.id or ""):lower()
+	local jobCat = (state.CurrentJob.category or ""):lower()
+	-- Check for entertainment/celebrity jobs
+	return jobCat == "entertainment" or jobCat == "celebrity" or jobCat == "creative"
+		or jobId:find("influencer") or jobId:find("streamer") or jobId:find("youtuber")
+		or jobId:find("rapper") or jobId:find("actor") or jobId:find("musician")
+		or jobId:find("content") or jobId:find("creator")
+end
+
 local function isOnCelebrityPath(state)
 	if not state.Flags then return false end
-	-- Check flags set when player starts celebrity path in StoryPathsScreen
-	return state.Flags.pursuing_fame == true
-		or state.Flags.celebrity_aspirant == true
-		or state.Flags.fame_career == true
-		or (state.ActivePath == "celebrity")
-		or (state.Paths and state.Paths.active == "celebrity")
+	local flags = state.Flags
+	-- CRITICAL FIX: Works for BOTH story path users AND gamepass-only users!
+	-- Check story path flags
+	if flags.pursuing_fame == true or flags.celebrity_aspirant == true then
+		return true
+	end
+	if (state.ActivePath == "celebrity") or (state.Paths and state.Paths.active == "celebrity") then
+		return true
+	end
+	-- Check gamepass-only user indicators
+	if flags.fame_career == true or flags.is_famous == true then
+		return true
+	end
+	-- Check for fame career job (gamepass users who got job without path)
+	if hasFameCareerJob(state) then
+		return true
+	end
+	-- Check FameState (gamepass users with active fame career)
+	if state.FameState and (state.FameState.careerPath or state.FameState.pursuing) then
+		return true
+	end
+	return false
 end
 
 -- CRITICAL FIX: Grant celebrity path progress when completing fame events
--- This syncs with StoryPathsScreen progress tracking
+-- This syncs with StoryPathsScreen progress tracking AND works for gamepass-only users
 local function grantCelebrityProgress(state, amount)
 	if not state or not amount then return end
 	state.Flags = state.Flags or {}
-	-- Update celebrity_progress for StoryPathsScreen
+	-- Update celebrity_progress for StoryPathsScreen (if on path)
 	state.Flags.celebrity_progress = (state.Flags.celebrity_progress or 0) + amount
-	-- Also update Fame (authoritative)
+	-- Also update Fame (authoritative - works for EVERYONE)
 	state.Fame = (state.Fame or 0) + amount
-	-- Update FameState if exists
+	-- Update FameState if exists (for gamepass users)
 	if state.FameState then
+		state.FameState.fame = (state.FameState.fame or 0) + amount
+	else
+		-- Create FameState for gamepass users who don't have it yet
+		state.FameState = state.FameState or {}
 		state.FameState.fame = (state.FameState.fame or 0) + amount
 	end
 end

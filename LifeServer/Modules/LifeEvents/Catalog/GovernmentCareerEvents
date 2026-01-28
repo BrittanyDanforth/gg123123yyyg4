@@ -159,25 +159,44 @@ local function isDiplomat(state)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- CRITICAL FIX: Check if player is on the Political STORY PATH from StoryPathsScreen
+-- CRITICAL FIX: Check if player is in politics (works for BOTH path AND gamepass users!)
+-- Story path users: pursuing_politics/political_aspirant flags set from StoryPathsScreen
+-- Gamepass-only users: Have political job from direct application or events
 -- ═══════════════════════════════════════════════════════════════════════════════
 local function isOnPoliticalPath(state)
 	if not state.Flags then return false end
-	return state.Flags.pursuing_politics == true
-		or state.Flags.political_aspirant == true
-		or (state.ActivePath == "political")
-		or (state.Paths and state.Paths.active == "political")
+	local flags = state.Flags
+	-- CRITICAL FIX: Works for BOTH story path users AND gamepass-only users!
+	-- Check story path flags
+	if flags.pursuing_politics == true or flags.political_aspirant == true then
+		return true
+	end
+	if (state.ActivePath == "political") or (state.Paths and state.Paths.active == "political") then
+		return true
+	end
+	-- Check gamepass-only user indicators
+	if flags.elected_official == true or flags.is_mayor == true or flags.is_governor == true
+	   or flags.is_senator == true or flags.is_president == true then
+		return true
+	end
+	-- Check if they have a political job (gamepass users who got job without path)
+	if isPolitician(state) then
+		return true
+	end
+	return false
 end
 
 -- CRITICAL FIX: Grant political path progress when completing political events
--- This syncs with StoryPathsScreen progress tracking
+-- This syncs with StoryPathsScreen progress tracking AND works for gamepass-only users
 local function grantPoliticalProgress(state, amount)
 	if not state or not amount then return end
 	ensureFlags(state)
-	-- Update political_influence (primary tracking)
+	-- Update political_influence (primary tracking - works for EVERYONE)
 	state.Flags.political_influence = (state.Flags.political_influence or 0) + amount
-	-- Sync political_progress for StoryPathsScreen
+	-- Sync political_progress for StoryPathsScreen (if on path)
 	state.Flags.political_progress = (state.Flags.political_progress or 0) + amount
+	-- Also set the political_reputation flag (for gamepass users)
+	state.Flags.political_reputation = (state.Flags.political_reputation or 0) + math.floor(amount / 3)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
