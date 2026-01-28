@@ -6322,17 +6322,31 @@ function OccupationScreen:populateJobs()
 		-- Next unlock info
 		if nextUnlock then
 			local unlockLabel = Instance.new("TextLabel")
-			unlockLabel.Size = UDim2.new(1, -80, 0, 40)
-			unlockLabel.Position = UDim2.new(0, 75, 0, 58)
+			unlockLabel.Size = UDim2.new(1, -80, 0, 22)
+			unlockLabel.Position = UDim2.new(0, 75, 0, 55)
 			unlockLabel.BackgroundTransparency = 1
 			unlockLabel.Font = F.Body or Enum.Font.Gotham
 			unlockLabel.TextSize = 12
 			unlockLabel.TextColor3 = pathInfo.colorDark
 			unlockLabel.TextXAlignment = Enum.TextXAlignment.Left
 			unlockLabel.TextWrapped = true
-			unlockLabel.Text = "🔓 Next unlock: " .. nextUnlock.jobName .. " (at " .. nextUnlock.threshold .. " pts)"
+			unlockLabel.Text = "🔓 Next: " .. nextUnlock.jobName .. " (at " .. nextUnlock.threshold .. " pts)"
 			unlockLabel.ZIndex = 83
 			unlockLabel.Parent = pathCard
+			
+			-- Tip to go to Activities
+			local tipLabel = Instance.new("TextLabel")
+			tipLabel.Size = UDim2.new(1, -80, 0, 18)
+			tipLabel.Position = UDim2.new(0, 75, 0, 78)
+			tipLabel.BackgroundTransparency = 1
+			tipLabel.Font = F.Body or Enum.Font.Gotham
+			tipLabel.TextSize = 10
+			tipLabel.TextColor3 = pathInfo.colorDark
+			tipLabel.TextTransparency = 0.4
+			tipLabel.TextXAlignment = Enum.TextXAlignment.Left
+			tipLabel.Text = "💡 Complete activities to earn points!"
+			tipLabel.ZIndex = 83
+			tipLabel.Parent = pathCard
 		else
 			-- At max stage
 			local maxLabel = Instance.new("TextLabel")
@@ -6343,7 +6357,7 @@ function OccupationScreen:populateJobs()
 			maxLabel.TextSize = 12
 			maxLabel.TextColor3 = pathInfo.color
 			maxLabel.TextXAlignment = Enum.TextXAlignment.Left
-			maxLabel.Text = "👑 MAX RANK ACHIEVED!"
+			maxLabel.Text = "👑 MAX RANK! All jobs unlocked!"
 			maxLabel.ZIndex = 83
 			maxLabel.Parent = pathCard
 		end
