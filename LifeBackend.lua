@@ -29111,6 +29111,10 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.fame_career = true
 		state.Flags.content_creator = true
 		state.Flags.primary_wish_type = "celebrity"
+		-- CRITICAL FIX #57: Set first_video_posted so content creator events can trigger
+		-- Without this, isContentCreator() returns false and events don't fire
+		state.Flags.first_video_posted = true
+		state.Flags.social_media_presence = true
 		-- Initialize progress tracking for celebrity path
 		state.Flags.celebrity_progress = 0
 		state.Flags.celebrity_stage = 1
@@ -29125,9 +29129,11 @@ function LifeBackend:startStoryPath(player, pathId)
 			careerPath = "aspiring",
 			socialFollowers = 1000, -- Start with some followers!
 			contentPlatforms = { "YouTube", "TikTok" },
+			totalVideos = 1, -- CRITICAL FIX #57: Set initial video count
 		}
 		state.FameState.pursuing = true
 		state.FameState.careerPath = state.FameState.careerPath or "aspiring"
+		state.FameState.totalVideos = state.FameState.totalVideos or 1 -- Ensure video count exists
 		state.Fame = math.max(state.Fame or 0, 5) -- Give starting fame
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
