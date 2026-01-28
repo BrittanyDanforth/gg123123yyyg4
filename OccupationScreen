@@ -6153,16 +6153,10 @@ function OccupationScreen:populateJobs()
 		end
 	end
 
-	-- Sort: primary by difficulty (ascending), secondary by salary (ascending)
+	-- CRITICAL FIX: Sort by SALARY (lowest to highest) - user requested this!
+	-- Previously sorted by difficulty which made no sense when browsing
 	table.sort(sortedJobs, function(a, b)
-		local diffA = a.difficulty or 1
-		local diffB = b.difficulty or 1
-		if diffA ~= diffB then
-			return diffA < diffB -- Lower difficulty first (easy at top)
-		end
-		local salA = a.salary or 0
-		local salB = b.salary or 0
-		return salA < salB
+		return (a.salary or 0) < (b.salary or 0)
 	end)
 
 	-- Add sorted jobs (available jobs first)
@@ -6179,9 +6173,9 @@ function OccupationScreen:populateJobs()
 	-- These appear AFTER available jobs with a 🔒 indicator and purchase button
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if #lockedJobs > 0 then
-		-- Sort locked jobs by difficulty too
+		-- Sort locked jobs by salary too (lowest to highest)
 		table.sort(lockedJobs, function(a, b)
-			return (a.difficulty or 1) < (b.difficulty or 1)
+			return (a.salary or 0) < (b.salary or 0)
 		end)
 
 		for _, job in ipairs(lockedJobs) do
