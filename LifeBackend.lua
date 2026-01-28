@@ -28834,15 +28834,23 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.pursuing_fame = true
 		state.Flags.celebrity_aspirant = true
 		state.Flags.interested_in_fame = true
+		-- CRITICAL FIX: Set flags needed for Fame tab to appear in ActivitiesScreen!
+		state.Flags.fame_career = true
+		state.Flags.content_creator = true
+		state.Flags.primary_wish_type = "celebrity"
+		-- Initialize progress tracking for celebrity path
+		state.Flags.celebrity_progress = 0
+		state.Flags.celebrity_stage = 1
 		-- Initialize FameState if not exists
 		state.FameState = state.FameState or {
 			fame = 0,
 			careerPath = "aspiring",
-			socialFollowers = 0,
-			contentPlatforms = {},
+			socialFollowers = 1000, -- Start with some followers!
+			contentPlatforms = { "YouTube", "TikTok" },
 		}
 		state.FameState.pursuing = true
 		state.FameState.careerPath = state.FameState.careerPath or "aspiring"
+		state.Fame = math.max(state.Fame or 0, 5) -- Give starting fame
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Assign Content Creator job when starting Fame path!
@@ -28895,30 +28903,52 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.pursuing_politics = true
 		state.Flags.political_aspirant = true
 		state.Flags.interested_in_politics = true
+		state.Flags.primary_wish_type = "political"
+		-- Initialize progress tracking for political path
+		state.Flags.political_progress = 0
+		state.Flags.political_stage = 1
+		state.Flags.political_influence = 5 -- Start with some influence
+		state.Flags.campaign_experience = true
+		state.Flags.entered_local_politics = true
 	elseif pathId == "criminal" then
 		-- Crime path flags - enables crime empire events
 		state.Flags.pursuing_crime = true
 		state.Flags.criminal_aspirant = true
 		state.Flags.interested_in_crime = true
 		state.Flags.crime_path_active = true
+		state.Flags.primary_wish_type = "crime"
+		-- Initialize progress tracking for criminal path
+		state.Flags.criminal_progress = 0
+		state.Flags.criminal_stage = 1
+		state.Flags.crime_reputation = state.Flags.crime_reputation or 5 -- Start with some rep
+		-- Give starting street cred
+		state.Flags.street_smart = true
+		state.Flags.first_hustle_done = true
 	elseif pathId == "mafia" then
 		-- CRITICAL FIX: Mafia path flags - enables mafia-specific events
 		state.Flags.pursuing_mafia = true
 		state.Flags.mafia_aspirant = true
 		state.Flags.interested_in_crime = true
 		state.Flags.mafia_path_active = true
-		-- Initialize MobState for mafia tracking
-		state.MobState = state.MobState or {
-			inMob = false,
-			familyId = nil,
-			familyName = nil,
-			rankIndex = 0,
-			rankLevel = 0,
-			rankName = "Outsider",
-			respect = 0,
-			notoriety = 0,
-			heat = 0,
-		}
+		state.Flags.primary_wish_type = "mafia"
+		-- CRITICAL: Set flags needed for Mafia tab to appear!
+		state.Flags.in_mob = true
+		-- Initialize progress tracking for mafia path
+		state.Flags.mafia_progress = 0
+		state.Flags.mafia_stage = 1
+		-- Initialize MobState for mafia tracking - ACTUALLY JOIN the mob!
+		state.MobState = state.MobState or {}
+		state.MobState.inMob = true
+		state.MobState.familyId = "italian" -- Default to Italian mafia
+		state.MobState.familyName = "The Cosa Nostra"
+		state.MobState.familyEmoji = "🇮🇹"
+		state.MobState.rankIndex = 1
+		state.MobState.rankLevel = 1
+		state.MobState.rankName = "Associate"
+		state.MobState.rankEmoji = "🔰"
+		state.MobState.respect = 10 -- Start with some respect
+		state.MobState.notoriety = 5
+		state.MobState.heat = 0
 		state.MobState.aspirant = true
 	elseif pathId == "royal" then
 		-- Royal path flags - NOTE: Does NOT make you royalty!
@@ -28926,6 +28956,14 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.pursuing_royalty = true
 		state.Flags.royal_aspirant = true
 		state.Flags.interested_in_royalty = true
+		state.Flags.primary_wish_type = "royalty"
+		-- Initialize progress tracking for royal path
+		state.Flags.royal_progress = 0
+		state.Flags.royal_stage = 1
+		state.Flags.royal_favor = 5 -- Start with some favor
+		state.Flags.court_access = true
+		-- Start dating royalty to trigger royal events!
+		state.Flags.dating_royalty = true
 		-- CRITICAL: Do NOT set is_royalty = true here!
 		-- Player must marry into royalty or be born royal to become royalty
 	end
