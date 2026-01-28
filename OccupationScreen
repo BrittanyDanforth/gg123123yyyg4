@@ -368,6 +368,9 @@ local Jobs = {
 	-- ════════════════════════════════════════════════════════════════
 	-- ENTRY LEVEL / PART-TIME (No Education - Teen Jobs) - Difficulty 1
 	-- ════════════════════════════════════════════════════════════════
+	-- ════════════════════════════════════════════════════════════════
+	-- CLEANED: Removed duplicate jobs (fast_food_worker = fastfood, retail_worker = retail)
+	-- ════════════════════════════════════════════════════════════════
 	{ id = "fastfood", name = "Fast Food Worker", company = "Burger Palace", emoji = "🍔", salary = 22000, minAge = 14, requirement = nil, category = "entry", difficulty = 1 },
 	{ id = "retail", name = "Retail Associate", company = "MegaMart", emoji = "🛒", salary = 26000, minAge = 16, requirement = nil, category = "entry", difficulty = 1 },
 	{ id = "cashier", name = "Cashier", company = "QuickMart", emoji = "💵", salary = 24000, minAge = 15, requirement = nil, category = "entry", difficulty = 1 },
@@ -376,12 +379,9 @@ local Jobs = {
 	{ id = "lifeguard", name = "Lifeguard", company = "City Pool", emoji = "🏊", salary = 28000, minAge = 16, requirement = nil, category = "entry", difficulty = 2, minStats = { Health = 50 } },
 	{ id = "camp_counselor", name = "Camp Counselor", company = "Summer Camp", emoji = "🏕️", salary = 22000, minAge = 16, requirement = nil, category = "entry", difficulty = 1 },
 	{ id = "newspaper_delivery", name = "Newspaper Delivery", company = "Daily News", emoji = "📰", salary = 15000, minAge = 12, requirement = nil, category = "entry", difficulty = 1 },
-	-- CRITICAL FIX: Added missing entry jobs from LifeBackend.lua
 	{ id = "entry_career", name = "Associate", company = "Local Company", emoji = "💼", salary = 35000, minAge = 18, requirement = nil, category = "entry", difficulty = 1 },
-	{ id = "retail_worker", name = "Retail Associate", company = "RetailMart", emoji = "🛒", salary = 26000, minAge = 16, requirement = nil, category = "entry", difficulty = 1 },
 	{ id = "shift_supervisor", name = "Shift Supervisor", company = "RetailMart", emoji = "👔", salary = 38000, minAge = 20, requirement = "high_school", category = "entry", difficulty = 3 },
 	{ id = "store_manager", name = "Store Manager", company = "RetailMart", emoji = "🏪", salary = 55000, minAge = 24, requirement = "high_school", category = "entry", difficulty = 4 },
-	{ id = "fast_food_worker", name = "Fast Food Team Member", company = "QuickBurger", emoji = "🍟", salary = 22000, minAge = 14, requirement = nil, category = "entry", difficulty = 1 },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- SERVICE INDUSTRY - Added difficulty
@@ -701,8 +701,8 @@ local Jobs = {
 	{ id = "elite_hacker", name = "Elite Hacker", company = "Anonymous Collective", emoji = "👤", salary = 500000, minAge = 26, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 85 }, requiresExp = "Hacking experience required" },
 	-- CRITICAL FIX: Synced minStats.Smarts (80 not 90) with LifeBackend.lua - was too hard!
 	{ id = "cyber_crime_boss", name = "Cyber Crime Boss", company = "The Syndicate", emoji = "💀", salary = 2000000, minAge = 32, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 80 }, requiresExp = "Elite hacker reputation required" },
-	-- CRITICAL FIX: Synced ransomware_kingpin difficulty=5, minStats.Smarts=85 with LifeBackend.lua
-	{ id = "ransomware_kingpin", name = "Cyber Crime Boss", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 85 }, requiresExp = "Cyber crime history required" },
+	-- CRITICAL FIX: Renamed to avoid duplicate name with cyber_crime_boss
+	{ id = "ransomware_kingpin", name = "Ransomware Kingpin", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 85 }, requiresExp = "Cyber crime history required" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- RACING CAREERS - CRITICAL FIX #340: Requires racing experience!
@@ -2877,11 +2877,19 @@ end
 local function getInterviewQuestionsForJob(jobCategory, difficulty)
 	difficulty = difficulty or 1
 	
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- DEBUG: Log question generation process
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	print("[INTERVIEW QUESTIONS] Generating for category: '" .. tostring(jobCategory) .. "', difficulty: " .. tostring(difficulty))
+	
 	-- Create fresh RNG seeded with current time for unique interviews
 	interviewRng = Random.new(os.clock() * 1000000 + tick())
 	
 	local categoryQuestions = InterviewQuestions[jobCategory] or {}
 	local defaultQuestions = InterviewQuestions.default or {}
+	
+	print("[INTERVIEW QUESTIONS] Category questions found: " .. tostring(#categoryQuestions))
+	print("[INTERVIEW QUESTIONS] Default questions found: " .. tostring(#defaultQuestions))
 	
 	-- Merge category + default into a pool
 	local pool = {}
@@ -2895,11 +2903,15 @@ local function getInterviewQuestionsForJob(jobCategory, difficulty)
 		if not isDup then table.insert(pool, q) end
 	end
 	
+	print("[INTERVIEW QUESTIONS] Total pool size: " .. tostring(#pool))
+	
 	-- How many questions? Scale with difficulty
 	local count = 3
 	if difficulty >= 3 then count = 4 end
 	if difficulty >= 5 then count = 5 end
 	count = math.min(count, #pool)
+	
+	print("[INTERVIEW QUESTIONS] Questions to pick: " .. tostring(count))
 	
 	-- Pick random unique questions
 	local picked = {}
@@ -2918,6 +2930,13 @@ local function getInterviewQuestionsForJob(jobCategory, difficulty)
 		if question.options then
 			question.options = shuffleArray(question.options, interviewRng)
 		end
+	end
+	
+	-- DEBUG: Show first picked question
+	if #picked > 0 then
+		print("[INTERVIEW QUESTIONS] First question: '" .. tostring(picked[1].question):sub(1, 50) .. "...'")
+	else
+		print("[INTERVIEW QUESTIONS] WARNING: No questions picked!")
 	end
 	
 	return picked
@@ -6407,6 +6426,15 @@ function OccupationScreen:showInterviewModal(jobId, jobData)
 	}
 
 	local interviewType = categoryToInterviewType[category] or category or "default"
+	
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- DEBUG: Log interview category mapping for troubleshooting
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	print("[INTERVIEW DEBUG] Job ID: " .. tostring(jobId))
+	print("[INTERVIEW DEBUG] Job Name: " .. tostring(jobData.name or "UNKNOWN"))
+	print("[INTERVIEW DEBUG] Job Category (raw): '" .. tostring(category) .. "'")
+	print("[INTERVIEW DEBUG] Mapped Interview Type: '" .. tostring(interviewType) .. "'")
+	print("[INTERVIEW DEBUG] InterviewQuestions has this category: " .. tostring(InterviewQuestions[interviewType] ~= nil))
 	local difficulty = jobData.difficulty or 1
 	local questions = getInterviewQuestionsForJob(interviewType, difficulty)
 
