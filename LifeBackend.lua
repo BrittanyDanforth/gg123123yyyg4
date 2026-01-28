@@ -29215,8 +29215,9 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.street_smart = true
 		state.Flags.criminal = true
 		state.Flags.hustler_reached = true -- Stage flag for event triggers
-		-- Give starting street cred
-		state.Flags.first_hustle_done = true
+		-- CRITICAL FIX #36: Do NOT set first_hustle_done here!
+		-- Let the first_hustle event trigger so player can choose how to start
+		-- The event will set first_hustle_done when they make their choice
 	elseif pathId == "mafia" then
 		-- CRITICAL FIX: Mafia path - use MafiaSystem:joinFamily for proper integration!
 		-- This ensures all the correct flags and state are set by the canonical system
