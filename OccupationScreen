@@ -5788,10 +5788,12 @@ function OccupationScreen:getStoryPathStage(pathId)
 	elseif pathId == "celebrity" then
 		progress = state.Fame or flags.celebrity_progress or 0
 	elseif pathId == "royal" then
+		-- CRITICAL FIX: royal_favor is the SINGLE SOURCE OF TRUTH (per LifeBackend fix)
 		progress = flags.royal_favor or flags.royal_progress or 0
 	elseif pathId == "royal_born" then
-		local royalState = state.RoyalState or {}
-		progress = royalState.royalInfluence or flags.royal_born_progress or 0
+		-- CRITICAL FIX: Use royal_favor as single source of truth (not royalState.royalInfluence)
+		-- This matches the LifeBackend fix where royal_favor is the canonical value
+		progress = flags.royal_favor or flags.royal_born_progress or flags.royal_progress or 0
 	end
 	
 	-- Calculate stage from thresholds

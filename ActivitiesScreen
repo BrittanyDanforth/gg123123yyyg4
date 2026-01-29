@@ -7595,11 +7595,16 @@ function ActivitiesScreen:populateStoryPath()
 	UI.pill(progressFill)
 	
 	-- Get stage thresholds for this path
+	-- CRITICAL FIX #THRESHOLDS-2: This table was MISSING royal and royal_born entries!
+	-- Bug: Royal players couldn't see their progress in this section
 	local pathThresholds = {
 		political = { {0, "Local Office"}, {30, "Mayor"}, {60, "Governor"}, {100, "Senator"}, {150, "President"} },
 		criminal = { {0, "Hustler"}, {25, "Operator"}, {50, "Lieutenant"}, {80, "Underboss"}, {120, "Crime Boss"} },
 		mafia = { {0, "Associate"}, {100, "Soldier"}, {500, "Capo"}, {2000, "Underboss"}, {10000, "Don"} },
 		celebrity = { {0, "Aspiring"}, {20, "Influencer"}, {50, "Rising Star"}, {80, "Celebrity"}, {120, "Icon"} },
+		-- CRITICAL FIX: Added missing royal thresholds (synced with LifeBackend)
+		royal = { {0, "Commoner"}, {15, "Courtier"}, {35, "Noble"}, {60, "Consort"}, {100, "Monarch Consort"} },
+		royal_born = { {0, "Heir"}, {15, "Young Royal"}, {35, "Working Royal"}, {60, "Heir Apparent"}, {100, "Monarch"} },
 	}
 	
 	local thresholds = pathThresholds[activePath] or {}

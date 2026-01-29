@@ -562,12 +562,14 @@ end
 -- Stage thresholds for progress bars (must match LifeBackend!)
 -- CRITICAL: Must be defined BEFORE functions that use it!
 local StageThresholds = {
-	-- CRITICAL FIX: Removed president since it's not in Paths.political.stages
+	-- CRITICAL FIX #POLITICAL-1: President IS in Paths.political.stages, must include it!
+	-- Bug: UI wasn't showing president stage because threshold was missing
 	political = {
 		{ stage = "local_office", threshold = 0, title = "Local Politician" },
 		{ stage = "mayor", threshold = 30, title = "Mayor" },
 		{ stage = "governor", threshold = 60, title = "Governor" },
 		{ stage = "senator", threshold = 100, title = "Senator" },
+		{ stage = "president", threshold = 150, title = "President" },
 	},
 	criminal = {
 		{ stage = "hustler", threshold = 0, title = "Street Hustler" },
