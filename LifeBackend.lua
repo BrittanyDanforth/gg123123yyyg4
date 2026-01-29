@@ -14487,13 +14487,18 @@ function LifeBackend:tickCareer(state)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #137: Actually PAY the salary during age up AND show feed message!
 	-- The salary WAS being paid but user couldn't see it because no message was shown
-	-- Use catalog job salary if available, otherwise use CurrentJob.salary directly
-	-- This ensures event-created jobs (not in catalog) still pay salary
+	-- 
+	-- CRITICAL BUG FIX: After promotion, catalogJob still points to OLD job!
+	-- Must re-fetch catalog job here to get NEW job's salary after promotion!
+	-- User report: "promoted but didn't pay me" was caused by paying old job salary
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local salary = 0
-	if catalogJob and catalogJob.salary then
-		salary = catalogJob.salary
+	-- RE-FETCH catalog job to get post-promotion job (catalogJob was cached before promotion)
+	local currentCatalogJob = state.CurrentJob and JobCatalog[state.CurrentJob.id]
+	if currentCatalogJob and currentCatalogJob.salary then
+		salary = currentCatalogJob.salary
 	elseif state.CurrentJob and state.CurrentJob.salary then
+		-- Use CurrentJob.salary directly - this includes raises/promotions!
 		salary = state.CurrentJob.salary
 	end
 
