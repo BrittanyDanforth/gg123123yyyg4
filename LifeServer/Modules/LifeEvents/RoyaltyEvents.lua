@@ -2511,19 +2511,21 @@ RoyaltyEvents.LifeEvents = {
 		},
 	},
 	
-	-- ABDICATION AND EXILE
+	-- GIVING UP THE THRONE
 	{
 		id = "abdication_consideration",
-		title = "⚠️ Consider Abdication",
+		-- CRITICAL FIX: Kid-friendly wording
+		title = "⚠️ Thinking About Quitting",
 		emoji = "⚠️",
 		textVariants = {
-			"The pressures of royal life have become overwhelming. You're seriously considering stepping back from your duties.",
-			"Late at night, alone in your chambers, you find yourself dreaming of a simpler life. Is the crown worth the cost?",
-			"The weight of the crown feels heavier each day. Your advisors notice you've been withdrawn. Perhaps it's time to make a choice.",
-			"A quiet voice inside asks: do you even want this anymore? The palace feels more like a prison than a home.",
-			"You've served your country well, but at what personal cost? The thought of walking away grows more tempting.",
+			-- CRITICAL FIX: Kid-friendly wording
+			"Being a ruler is really hard and stressful. You're thinking about giving up and living a normal life.",
+			"Late at night in your room, you dream about having a simpler life. Is being ruler really worth it?",
+			"Being in charge feels harder every day. People notice you've been sad lately. Maybe it's time to make a big decision.",
+			"A little voice in your head asks: do you even want this job anymore? The palace feels more like a jail than a home.",
+			"You've done a lot for your country, but you're so tired. The idea of walking away is starting to sound really nice.",
 		},
-		text = "The pressures of royal life have become overwhelming. You're seriously considering stepping back from your duties.",
+		text = "Being a ruler is really hard and stressful. You're thinking about stepping back from your royal job.",
 		minAge = 25,
 		maxAge = 90,
 		isRoyalOnly = true,
@@ -2625,11 +2627,13 @@ RoyaltyEvents.LifeEvents = {
 				feed = "You will be remembered as a compassionate monarch.",
 			},
 			{
-				text = "Modernizing the monarchy",
+				-- CRITICAL FIX: Kid-friendly wording
+				text = "Making the royal family more modern",
 				effects = { Happiness = 10, Smarts = 5 },
 				royaltyEffect = { popularity = 15 },
 				setFlags = { legacy_modernizer = true },
-				feed = "You brought the monarchy into the modern age.",
+				-- CRITICAL FIX: Kid-friendly wording
+				feed = "You brought the royal family into the modern age.",
 			},
 			{
 				text = "Preserving tradition",
@@ -2733,7 +2737,8 @@ RoyaltyEvents.LifeEvents = {
 		id = "royal_documentary",
 		title = "🎥 Royal Documentary",
 		emoji = "🎥",
-		text = "A major streaming service wants to produce a documentary about your life. This could humanize the monarchy... or expose too much.",
+		-- CRITICAL FIX: Kid-friendly wording
+		text = "A big TV company wants to make a show about your life! This could make people like the royal family more... or show secrets that should stay private.",
 		minAge = 25,
 		maxAge = 90,
 		isRoyalOnly = true,
@@ -2769,7 +2774,8 @@ RoyaltyEvents.LifeEvents = {
 		id = "royal_social_media",
 		title = "📱 Royal Social Media",
 		emoji = "📱",
-		text = "Should you join social media? It could modernize the monarchy's image, but also opens you to direct criticism.",
+		-- CRITICAL FIX: Kid-friendly wording
+		text = "Should you get on social media? It could make the royal family seem more cool and modern, but people might also say mean things about you.",
 		minAge = 18,
 		maxAge = 50,
 		isRoyalOnly = true,
@@ -2857,7 +2863,8 @@ RoyaltyEvents.LifeEvents = {
 				effects = { Happiness = 10, Smarts = 5 },
 				royaltyEffect = { popularity = 15 },
 				setFlags = { modernizer = true },
-				feed = "Your reforms are ushering in a new era for the monarchy!",
+				-- CRITICAL FIX: Kid-friendly wording
+				feed = "Your changes are starting a new era for the royal family!",
 			},
 			{
 				text = "Make small, careful changes",
@@ -2917,7 +2924,8 @@ RoyaltyEvents.LifeEvents = {
 		title = "🚨 Security Threat",
 		emoji = "🚨",
 		textVariants = {
-			"Intelligence has intercepted communications about a plot targeting you. The threat comes from an extremist group opposed to the monarchy. Your security team is on high alert.",
+			-- CRITICAL FIX: Kid-friendly wording
+			"Secret agents have found out about a plan to hurt you. There's a group of bad people who don't like the royal family. Your bodyguards are keeping a close watch on everything.",
 			"A disgruntled former palace employee has made credible threats online. They claim to know your schedules and routines. The police are investigating but haven't made an arrest yet.",
 			"Anonymous letters containing explicit threats have been received at several royal residences. The handwriting analysis suggests someone educated, possibly with insider knowledge.",
 			"A car was spotted multiple times outside your residence with occupants photographing your movements. When approached, they fled. The license plate traces to a known radical organization.",
@@ -3206,18 +3214,21 @@ RoyaltyEvents.LifeEvents = {
 	},
 	{
 		id = "constitutional_crisis",
-		title = "⚠️ Constitutional Crisis",
+		-- CRITICAL FIX: Kid-friendly wording
+		title = "⚠️ Country in Trouble!",
 		emoji = "⚠️",
-		text = "A political crisis threatens the nation. As monarch, you have a role.",
+		-- CRITICAL FIX: Kid-friendly wording
+		text = "There's a big problem in the country and people are arguing. As the ruler, you can help!",
 		minAge = 30,
 		maxAge = 90,
 		isRoyalOnly = true,
 		oneTime = true,
 		conditions = { requiresFlags = { is_monarch = true } },
 		choices = {
-			{ text = "Stay neutral", effects = { Happiness = -10 }, royaltyEffect = { popularity = 5 }, feed = "You maintained constitutional neutrality." },
-			{ text = "Mediate privately", effects = { Happiness = 5, Smarts = 10 }, royaltyEffect = { popularity = 20 }, feed = "Your quiet diplomacy helped!" },
-			{ text = "Call for unity", effects = { Happiness = 10 }, royaltyEffect = { popularity = 15 }, feed = "Your call resonated." },
+			-- CRITICAL FIX: Kid-friendly wording
+			{ text = "Stay out of it and be fair to everyone", effects = { Happiness = -10 }, royaltyEffect = { popularity = 5 }, feed = "You stayed neutral and didn't pick sides." },
+			{ text = "Help both sides talk to each other secretly", effects = { Happiness = 5, Smarts = 10 }, royaltyEffect = { popularity = 20 }, feed = "Your secret help made them work things out!" },
+			{ text = "Tell everyone to work together", effects = { Happiness = 10 }, royaltyEffect = { popularity = 15 }, feed = "Your message of teamwork touched everyone." },
 		},
 	},
 	{
