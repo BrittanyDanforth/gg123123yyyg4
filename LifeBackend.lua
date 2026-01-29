@@ -12265,12 +12265,62 @@ function LifeBackend:setupRemotes()
 
 		print("[LifeBackend] Death state set (Health=0), pushing to client...")
 
-		-- Push the death state to client with death info
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #CONTINUE-20: Include Continue as Kid data for Give Up deaths!
+		-- User bug: "Continue as Kid doesn't appear after dying"
+		-- This was because Give Up deaths weren't including the continue as kid data!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local continueAsKidData = nil
+		local canContinueAsKid = false
+		
+		-- Check if player has any living adult children (18+)
+		if state.Relationships and not state.Flags.already_continued_as_kid then
+			for relId, rel in pairs(state.Relationships) do
+				if type(rel) == "table" then
+					local role = (rel.role or ""):lower()
+					local relIdLower = (relId or ""):lower()
+					
+					local isChild = role:find("son") or role:find("daughter") or 
+						relIdLower:find("^child_") or rel.isChild or rel.isAdult or
+						rel.type == "child" or rel.Type == "Child"
+					
+					local isAlive = rel.alive ~= false and not rel.deceased and not rel.dead
+					local isAdult = (rel.age or 0) >= 18 or rel.isAdult
+					
+					if isChild and isAlive and isAdult then
+						local eligibleChild = {
+							id = relId,
+							name = rel.name or rel.Name or "Your Child",
+							age = rel.age or 18,
+							gender = rel.gender or (role:find("son") and "male" or "female"),
+							relationship = rel.relationship or 50,
+						}
+						
+						-- Calculate inheritance
+						local inheritance = math.floor((state.Money or 0) * 0.7)
+						
+						continueAsKidData = {
+							canContinue = true,
+							child = eligibleChild,
+							inheritance = inheritance,
+							parentName = state.Name or "Parent",
+							parentNetWorth = state.Money or 0,
+						}
+						canContinueAsKid = true
+						break
+					end
+				end
+			end
+		end
+		
+		-- Push the death state to client with death info AND continue as kid data
 		-- The client checks for Health <= 0 to show death screen
 		-- CRITICAL: Use descriptive cause text matching other death screens
 		self:pushState(player, "☠️ You gave up on life...", {
 			fatal = true,
-			cause = "You decided to give up on life. Sometimes the weight of existence becomes too much to bear."
+			cause = "You decided to give up on life. Sometimes the weight of existence becomes too much to bear.",
+			canContinueAsKid = canContinueAsKid,
+			continueAsKidData = continueAsKidData,
 		})
 
 		print("[LifeBackend] ========== GIVE UP COMPLETE ==========")
@@ -16502,13 +16552,34 @@ function LifeBackend:ageRelationships(state)
 			-- REMOVED: Duplicate aging - advanceRelationships() already ages everyone
 			-- REMOVED: Duplicate death checks - advanceRelationships() already handles this
 
+			-- CRITICAL FIX #CONTINUE-16: Comprehensive child detection for aging
+			-- Old code only checked rel.isChild which wasn't always set
+			-- Now we detect children the same way as Continue as Kid eligibility
+			local role = (rel.role or ""):lower()
+			local relIdLower = (relId or ""):lower()
+			local isChild = rel.isChild or 
+				role:find("son") or role:find("daughter") or 
+				relIdLower:find("^child_") or 
+				rel.type == "child" or rel.Type == "Child"
+			
 			-- Children grow up and their role description changes
-			if rel.isChild and rel.age then
+			if isChild and rel.age then
+				-- CRITICAL FIX #CONTINUE-17: Backfill isChild flag if missing
+				-- This fixes children created before the bug fix
+				if not rel.isChild and rel.age < 18 then
+					rel.isChild = true
+					rel.type = rel.type or "child"
+					rel.Type = rel.Type or "Child"
+				end
+				
 				-- Update child role based on age
 				if rel.age >= 18 then
 					rel.role = rel.gender == "male" and "Adult Son" or "Adult Daughter"
 					rel.isChild = nil
 					rel.isAdult = true
+					-- CRITICAL FIX #CONTINUE-18: Set flags for easy lookup
+					rel.type = "child" -- Keep type for identification
+					rel.Type = "Child"
 				elseif rel.age >= 13 then
 					rel.role = rel.gender == "male" and "Teenage Son" or "Teenage Daughter"
 				end
@@ -19581,35 +19652,81 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	end
 
 	-- Find the child to continue as
-	if not childData or not childData.id then
+	-- CRITICAL FIX #CONTINUE-7: Better child lookup with multiple fallback methods
+	if not childData then
 		return { success = false, message = "No child data provided." }
 	end
 
 	local child = nil
+	local childRelId = nil
+	
 	if state.Relationships then
-		child = state.Relationships[childData.id]
-		if not child then
-			-- Try to find by name
+		-- Method 1: Direct ID lookup
+		if childData.id and state.Relationships[childData.id] then
+			child = state.Relationships[childData.id]
+			childRelId = childData.id
+			debugPrint("[ContinueAsKid] Found child by direct ID:", childData.id)
+		end
+		
+		-- Method 2: Try to find by name if ID failed
+		if not child and childData.name then
 			for relId, rel in pairs(state.Relationships) do
-				if type(rel) == "table" and rel.name == childData.name then
-					child = rel
-					break
+				if type(rel) == "table" then
+					if rel.name == childData.name or rel.Name == childData.name then
+						child = rel
+						childRelId = relId
+						debugPrint("[ContinueAsKid] Found child by name:", childData.name, "id:", relId)
+						break
+					end
+				end
+			end
+		end
+		
+		-- Method 3: Try to find any adult child if both above failed
+		-- CRITICAL FIX #CONTINUE-8: Last resort - find ANY eligible adult child
+		if not child then
+			debugPrint("[ContinueAsKid] Direct lookup failed, searching for any eligible child...")
+			for relId, rel in pairs(state.Relationships) do
+				if type(rel) == "table" then
+					local role = (rel.role or ""):lower()
+					local relIdLower = (relId or ""):lower()
+					
+					-- Check if this is a child
+					local isChild = role:find("son") or role:find("daughter") or 
+						relIdLower:find("^child_") or rel.isChild or rel.isAdult
+					
+					-- Check if adult and alive
+					local isAlive = rel.alive ~= false and not rel.deceased and not rel.dead
+					local isAdult = (rel.age or 0) >= 18 or rel.isAdult
+					
+					if isChild and isAlive and isAdult then
+						child = rel
+						childRelId = relId
+						debugPrint("[ContinueAsKid] Found fallback child:", rel.name, "id:", relId)
+						break
+					end
 				end
 			end
 		end
 	end
 
 	if not child then
-		return { success = false, message = "Could not find that child." }
+		debugPrint("[ContinueAsKid] FAILED - No child found in relationships")
+		return { success = false, message = "Could not find that child. Make sure you have adult children (18+)." }
 	end
 
 	-- Verify child is eligible (18+, alive)
-	if child.age and child.age < 18 then
-		return { success = false, message = "Your child must be 18 or older to continue as them." }
+	-- CRITICAL FIX #CONTINUE-9: Better age check with fallback to isAdult flag
+	local childAge = child.age or 0
+	if childAge < 18 and not child.isAdult then
+		debugPrint("[ContinueAsKid] FAILED - Child too young:", childAge)
+		return { success = false, message = string.format("Your child %s is only %d years old. They must be 18 or older.", child.name or "Unknown", childAge) }
 	end
 
-	if child.deceased or child.alive == false then
-		return { success = false, message = "You cannot continue as a deceased child." }
+	-- CRITICAL FIX #CONTINUE-10: Better death check
+	if child.deceased or child.dead or child.alive == false then
+		debugPrint("[ContinueAsKid] FAILED - Child is deceased")
+		return { success = false, message = string.format("Your child %s has passed away. You cannot continue as them.", child.name or "Unknown") }
 	end
 
 	debugPrint("Player", player.Name, "continuing as their child:", child.name or "Child")
@@ -19805,6 +19922,22 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	newState.Flags.already_continued_as_kid = true
 	newState.Flags.inherited_from_parent = true
 	newState.Flags.parent_name = parentName
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CONTINUE-19: Track generation count for dynasty gameplay!
+	-- User idea: "generation counter + dynasty goals" for retention
+	-- Each time player continues as child, generation increments
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local parentGeneration = state.Flags and state.Flags.generation or 1
+	newState.Flags.generation = parentGeneration + 1
+	newState.Flags.dynasty_name = state.Flags and state.Flags.dynasty_name or parentName
+	
+	-- Track family wealth accumulation across generations
+	local previousFamilyWealth = state.Flags and state.Flags.total_family_wealth or parentMoney
+	newState.Flags.total_family_wealth = previousFamilyWealth + inheritance
+	
+	-- Dynasty achievements tracking
+	debugPrint(string.format("[ContinueAsKid] Generation %d of the %s dynasty!", newState.Flags.generation, newState.Flags.dynasty_name))
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Better starting stats based on child's situation
@@ -20088,29 +20221,88 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 		local continueAsKidData = nil
 		local canContinueAsKid = false
 		local eligibleChild = nil
+		local allEligibleChildren = {} -- CRITICAL FIX: Track ALL eligible children
 
 		-- Check if player has any living adult children (18+)
+		-- CRITICAL FIX #CONTINUE-1: The child detection was completely broken!
+		-- Children have role="Son"/"Daughter"/"Adult Son"/"Adult Daughter", NOT "Child"!
+		-- Children have relId like "child_1", "child_2", etc.
+		-- Children may have isChild=true (when young) or isAdult=true (when 18+)
 		if state.Relationships and not state.Flags.already_continued_as_kid then
 			for relId, rel in pairs(state.Relationships) do
 				if type(rel) == "table" then
-					local isChild = rel.type == "child" or rel.role == "Child" 
-						or relId:find("child") or relId:find("son") or relId:find("daughter")
-					local isAlive = rel.alive ~= false and not rel.deceased
-					local isAdult = (rel.age or 0) >= 18
+					-- CRITICAL FIX #CONTINUE-2: Comprehensive child detection
+					-- Check ALL possible ways a relationship could be a child:
+					local role = rel.role or ""
+					local roleLower = role:lower()
+					local relIdLower = (relId or ""):lower()
+					
+					local isChild = false
+					
+					-- Method 1: Check role contains "son" or "daughter" (handles "Son", "Adult Son", etc.)
+					if roleLower:find("son") or roleLower:find("daughter") then
+						isChild = true
+					end
+					
+					-- Method 2: Check relId starts with "child_" (the actual ID format used)
+					if relIdLower:find("^child_") then
+						isChild = true
+					end
+					
+					-- Method 3: Check isChild or isAdult flags
+					if rel.isChild or rel.isAdult then
+						-- isAdult is set when children turn 18, isChild is set when young
+						isChild = true
+					end
+					
+					-- Method 4: Check type field (sometimes set)
+					if rel.type == "child" or rel.Type == "Child" then
+						isChild = true
+					end
+					
+					-- CRITICAL FIX #CONTINUE-3: Proper alive check
+					local isAlive = rel.alive ~= false and not rel.deceased and not rel.dead
+					
+					-- CRITICAL FIX #CONTINUE-4: Proper adult check (18+)
+					local childAge = rel.age or 0
+					local isAdult = childAge >= 18 or rel.isAdult == true
+					
+					-- CRITICAL FIX #CONTINUE-5: Debug logging for troubleshooting
+					if isChild then
+						debugPrint(string.format(
+							"[ContinueAsKid] Found child: %s (id=%s, age=%d, alive=%s, adult=%s, role=%s)",
+							tostring(rel.name), tostring(relId), childAge, 
+							tostring(isAlive), tostring(isAdult), tostring(role)
+						))
+					end
 
 					if isChild and isAlive and isAdult then
-						eligibleChild = {
+						local childData = {
 							id = relId,
 							name = rel.name or rel.Name or "Your Child",
-							age = rel.age or 18,
-							gender = rel.gender or "male",
+							age = childAge,
+							gender = rel.gender or (roleLower:find("son") and "male" or "female"),
 							relationship = rel.relationship or 50,
+							role = role,
 						}
-						canContinueAsKid = true
-						break -- Take first eligible child
+						table.insert(allEligibleChildren, childData)
+						
+						-- Take the oldest eligible child (most likely to be independent)
+						if not eligibleChild or childAge > eligibleChild.age then
+							eligibleChild = childData
+							canContinueAsKid = true
+						end
 					end
 				end
 			end
+		end
+		
+		-- CRITICAL FIX #CONTINUE-6: Log results for debugging
+		debugPrint(string.format("[ContinueAsKid] Found %d eligible children. Can continue: %s", 
+			#allEligibleChildren, tostring(canContinueAsKid)))
+		if eligibleChild then
+			debugPrint(string.format("[ContinueAsKid] Selected child: %s (age %d)", 
+				eligibleChild.name, eligibleChild.age))
 		end
 
 		if canContinueAsKid and eligibleChild then
@@ -27353,11 +27545,17 @@ local InteractionEffects = {
 							babyName = baseName .. " Jr." -- Better than "James 3"
 						end
 
+						-- CRITICAL FIX #CONTINUE-15: Added isChild=true and type="child" for better child detection
+						-- Previous bug: children only had type="family" and role="Son"/"Daughter"
+						-- This caused Continue as Kid to not find children!
 						state.Relationships[babyId] = {
+							id = babyId, -- CRITICAL: Include the ID for easy lookup
 							name = babyName,
-							type = "family",
+							type = "child", -- CRITICAL FIX: Was "family" - now "child" for proper detection
+							Type = "Child", -- Also set uppercase version for compatibility
 							role = babyRole,
 							isFamily = true,
+							isChild = true, -- CRITICAL FIX: Explicitly mark as child!
 							relationship = 100,
 							age = 0,
 							gender = babyGender,

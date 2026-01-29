@@ -4711,27 +4711,58 @@ local function buildDeathUI()
 	end)
 	
 	-- Handler for Continue as Kid button
-	local ContinueAsKid = remotesFolder:FindFirstChild("ContinueAsKid")
+	-- CRITICAL FIX #CONTINUE-11: Use WaitForChild with timeout to ensure remote is available
+	local ContinueAsKid = nil
+	task.spawn(function()
+		ContinueAsKid = remotesFolder:WaitForChild("ContinueAsKid", 5)
+		if not ContinueAsKid then
+			warn("[LifeClient] ContinueAsKid remote not found after 5s!")
+		else
+			print("[LifeClient] ContinueAsKid remote found successfully")
+		end
+	end)
+	
 	DeathUI.continueAsKidBtn.MouseButton1Click:Connect(function()
-		if not DeathUI._continueAsKidData then return end
+		print("[LifeClient] Continue as Kid button clicked!")
+		
+		if not DeathUI._continueAsKidData then 
+			print("[LifeClient] ERROR: No _continueAsKidData stored!")
+			DeathUI.continueAsKidBtn.Text = "❌ No child data"
+			task.delay(2, function()
+				DeathUI.continueAsKidBtn.Text = "👶 Continue as Your Child"
+			end)
+			return 
+		end
+		
+		print("[LifeClient] Child data:", DeathUI._continueAsKidData.child and DeathUI._continueAsKidData.child.name or "nil")
 		
 		DeathUI.continueAsKidBtn.Text = "⏳ Inheriting legacy..."
+		
+		-- CRITICAL FIX #CONTINUE-12: Re-check remote in case it wasn't loaded yet
+		if not ContinueAsKid then
+			ContinueAsKid = remotesFolder:FindFirstChild("ContinueAsKid")
+		end
 		
 		if ContinueAsKid then
 			local ok, result = pcall(function()
 				return ContinueAsKid:InvokeServer(DeathUI._continueAsKidData.child)
 			end)
 			
+			print("[LifeClient] ContinueAsKid result:", ok, result and result.success, result and result.message)
+			
 			if ok and result and result.success then
 				-- Success! Hide death overlay and refresh
+				print("[LifeClient] SUCCESS! Continuing as child...")
 				hideDeathOverlay()
 				if updateFromState then
 					updateFromState()
 				end
 			else
 				-- Failed - show error
-				DeathUI.continueAsKidBtn.Text = "❌ " .. (result and result.message or "Failed")
-				task.delay(2, function()
+				local errorMsg = (result and result.message) or (not ok and tostring(result)) or "Failed"
+				print("[LifeClient] FAILED:", errorMsg)
+				DeathUI.continueAsKidBtn.Text = "❌ " .. errorMsg
+				task.delay(3, function()
 					if DeathUI._continueAsKidData then
 						local child = DeathUI._continueAsKidData.child
 						DeathUI.continueAsKidBtn.Text = string.format("👶 Continue as %s", child.name or "Your Child")
@@ -4739,7 +4770,11 @@ local function buildDeathUI()
 				end)
 			end
 		else
+			print("[LifeClient] ERROR: ContinueAsKid remote still not available!")
 			DeathUI.continueAsKidBtn.Text = "❌ Feature unavailable"
+			task.delay(2, function()
+				DeathUI.continueAsKidBtn.Text = "👶 Continue as Your Child"
+			end)
 		end
 	end)
 
@@ -4843,6 +4878,15 @@ showDeathOverlay = function(causeText, age, canContinueAsKid, continueAsKidData)
 	local birthYear = 2024 - finalAge
 	local deathYear = 2024
 	
+	-- CRITICAL FIX #CONTINUE-13: Add debug logging for death overlay
+	print("[LifeClient] ═══ DEATH OVERLAY SHOWING ═══")
+	print("[LifeClient] Name:", name, "Age:", finalAge)
+	print("[LifeClient] canContinueAsKid:", tostring(canContinueAsKid))
+	print("[LifeClient] continueAsKidData:", continueAsKidData and "EXISTS" or "NIL")
+	if continueAsKidData and continueAsKidData.child then
+		print("[LifeClient] Child:", continueAsKidData.child.name, "Age:", continueAsKidData.child.age)
+	end
+	
 	DeathUI.title.Text = name
 	DeathUI.lifespan.Text = string.format("%d - %d (%d years)", birthYear, deathYear, finalAge)
 	DeathUI.cause.Text = causeText or "Natural causes"
@@ -4868,10 +4912,23 @@ showDeathOverlay = function(causeText, age, canContinueAsKid, continueAsKidData)
 			
 			-- Store data for the button click handler
 			DeathUI._continueAsKidData = continueAsKidData
+			
+			print("[LifeClient] ✅ Continue as Kid button VISIBLE - Child:", child.name)
 		else
 			DeathUI.continueAsKidBtn.Visible = false
 			DeathUI._continueAsKidData = nil
+			
+			-- CRITICAL FIX #CONTINUE-14: Log WHY the button isn't showing
+			if not canContinueAsKid then
+				print("[LifeClient] ❌ Continue as Kid button HIDDEN - canContinueAsKid is false")
+			elseif not continueAsKidData then
+				print("[LifeClient] ❌ Continue as Kid button HIDDEN - continueAsKidData is nil")
+			elseif not continueAsKidData.child then
+				print("[LifeClient] ❌ Continue as Kid button HIDDEN - continueAsKidData.child is nil")
+			end
 		end
+	else
+		print("[LifeClient] ❌ ERROR: DeathUI.continueAsKidBtn does not exist!")
 	end
 
 	-- Clear old stats
