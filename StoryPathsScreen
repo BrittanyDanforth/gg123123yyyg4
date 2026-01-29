@@ -592,21 +592,22 @@ local StageThresholds = {
 		{ stage = "celebrity", threshold = 80, title = "Celebrity" },
 		{ stage = "icon", threshold = 120, title = "Cultural Icon" },
 	},
+	-- CRITICAL FIX: Thresholds MUST match LifeBackend StoryPathStageThresholds!
+	-- Bug: UI was showing wrong progress because thresholds were out of sync
 	royal = {
 		{ stage = "commoner", threshold = 0, title = "Commoner" },
-		{ stage = "courted", threshold = 25, title = "Being Courted" },
-		{ stage = "engaged", threshold = 50, title = "Royal Engaged" },
-		{ stage = "married", threshold = 80, title = "Royal Spouse" },
-		{ stage = "monarch", threshold = 120, title = "Monarch" },
+		{ stage = "courtier", threshold = 15, title = "Courtier" },
+		{ stage = "noble", threshold = 35, title = "Noble" },
+		{ stage = "consort", threshold = 60, title = "Royal Consort" },
+		{ stage = "monarch_consort", threshold = 100, title = "Monarch Consort" },
 	},
-	-- CRITICAL FIX: royal_born thresholds must match Paths.royal_born.stages!
-	-- Actual stages are: heir, young_royal, working_royal, heir_apparent, monarch
+	-- CRITICAL FIX: royal_born thresholds must match LifeBackend!
 	royal_born = {
 		{ stage = "heir", threshold = 0, title = "Royal Heir" },
-		{ stage = "young_royal", threshold = 25, title = "Young Royal" },
-		{ stage = "working_royal", threshold = 50, title = "Working Royal" },
-		{ stage = "heir_apparent", threshold = 80, title = "Heir Apparent" },
-		{ stage = "monarch", threshold = 120, title = "Monarch" },
+		{ stage = "young_royal", threshold = 15, title = "Young Royal" },
+		{ stage = "working_royal", threshold = 35, title = "Working Royal" },
+		{ stage = "heir_apparent", threshold = 60, title = "Heir Apparent" },
+		{ stage = "monarch", threshold = 100, title = "Monarch" },
 	},
 }
 

@@ -7380,13 +7380,16 @@ function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 	local maxProgress = 100 -- Approximate for display
 	
 	-- Get stage thresholds for this path
+	-- CRITICAL FIX: Thresholds MUST match LifeBackend StoryPathStageThresholds!
+	-- Bug: UI was showing wrong progress because thresholds were out of sync
 	local pathThresholds = {
 		political = { {0, "Local Office"}, {30, "Mayor"}, {60, "Governor"}, {100, "Senator"}, {150, "President"} },
 		criminal = { {0, "Hustler"}, {25, "Operator"}, {50, "Lieutenant"}, {80, "Underboss"}, {120, "Crime Boss"} },
 		mafia = { {0, "Associate"}, {100, "Soldier"}, {500, "Capo"}, {2000, "Underboss"}, {10000, "Don"} },
 		celebrity = { {0, "Aspiring"}, {20, "Influencer"}, {50, "Rising Star"}, {80, "Celebrity"}, {120, "Icon"} },
-		royal = { {0, "Commoner"}, {25, "Courtier"}, {50, "Noble"}, {80, "Consort"}, {120, "Monarch Consort"} },
-		royal_born = { {0, "Heir"}, {25, "Young Royal"}, {50, "Working Royal"}, {80, "Heir Apparent"}, {120, "Monarch"} },
+		-- SYNCED with LifeBackend: royal thresholds reduced for balance
+		royal = { {0, "Commoner"}, {15, "Courtier"}, {35, "Noble"}, {60, "Consort"}, {100, "Monarch Consort"} },
+		royal_born = { {0, "Heir"}, {15, "Young Royal"}, {35, "Working Royal"}, {60, "Heir Apparent"}, {100, "Monarch"} },
 	}
 	
 	local thresholds = pathThresholds[pathId] or {}

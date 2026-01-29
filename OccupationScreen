@@ -5738,19 +5738,20 @@ local StoryPathStageThresholds = {
 		{ stage = "celebrity", threshold = 80 },
 		{ stage = "icon", threshold = 120 },
 	},
+	-- CRITICAL FIX: Thresholds MUST match LifeBackend StoryPathStageThresholds!
 	royal = {
 		{ stage = "commoner", threshold = 0 },
-		{ stage = "courtier", threshold = 25 },
-		{ stage = "noble", threshold = 50 },
-		{ stage = "consort", threshold = 80 },
-		{ stage = "monarch_consort", threshold = 120 },
+		{ stage = "courtier", threshold = 15 },
+		{ stage = "noble", threshold = 35 },
+		{ stage = "consort", threshold = 60 },
+		{ stage = "monarch_consort", threshold = 100 },
 	},
 	royal_born = {
 		{ stage = "heir", threshold = 0 },
-		{ stage = "young_royal", threshold = 25 },
-		{ stage = "working_royal", threshold = 50 },
-		{ stage = "heir_apparent", threshold = 80 },
-		{ stage = "monarch", threshold = 120 },
+		{ stage = "young_royal", threshold = 15 },
+		{ stage = "working_royal", threshold = 35 },
+		{ stage = "heir_apparent", threshold = 60 },
+		{ stage = "monarch", threshold = 100 },
 	},
 }
 
