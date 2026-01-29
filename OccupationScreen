@@ -3984,9 +3984,21 @@ local CareerPaths = {
 	marketing_manager = "cmo",
 	cmo = "ceo",                          -- CMO can become CEO (THE TOP!)
 	actor_extra = "actor",
-	actor = "movie_star",                 -- THE TOP for acting
+	actor = "movie_star",                 -- THE TOP for acting (CREATIVE category)
 	musician_local = "musician_signed",
 	musician_signed = "pop_star",         -- THE TOP for music
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ENTERTAINMENT ACTOR PATH (different from creative actor - category: entertainment)
+	-- CRITICAL FIX: These jobs have category "entertainment" not "creative"
+	-- background_actor → bit_part_actor → supporting_actor → lead_role_actor → movie_star_fame → a_list_star → hollywood_legend
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	background_actor = "bit_part_actor",
+	bit_part_actor = "supporting_actor",
+	supporting_actor = "lead_role_actor",
+	lead_role_actor = "movie_star_fame",
+	movie_star_fame = "a_list_star",
+	a_list_star = "hollywood_legend",     -- THE TOP for entertainment acting!
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CELEBRITY CAREER PATHS

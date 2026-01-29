@@ -7572,7 +7572,13 @@ local CareerTracks = {
 	entertainment_musician = { "street_performer", "local_artist", "indie_artist", "signed_artist", "touring_artist", "famous_artist", "music_legend" },
 
 	-- Actor path
-	entertainment_actor = { "actor_extra", "actor", "tv_actor", "film_actor", "movie_star", "a_list_actor" },
+	-- CRITICAL FIX: Updated to match actual job IDs in JobCatalog!
+	-- Previous track used wrong IDs (actor_extra, tv_actor, film_actor) that don't match
+	-- Actual entertainment actor jobs: background_actor → bit_part_actor → supporting_actor → lead_role_actor → movie_star_fame → a_list_star → hollywood_legend
+	entertainment_actor = { "background_actor", "bit_part_actor", "supporting_actor", "lead_role_actor", "movie_star_fame", "a_list_star", "hollywood_legend" },
+	
+	-- ALSO keep creative acting track for the older "actor_extra" jobs (category: creative)
+	-- This is a separate track from entertainment_actor
 }
 
 -- Direct promotion mapping for quick lookups (job -> next job)
