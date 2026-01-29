@@ -8923,23 +8923,32 @@ function OccupationScreen:applyForPathUnlockedJob(job, pathInfo)
 		
 		if success and result then
 			if result.success then
-				-- Update local state
+				-- CRITICAL FIX: Update local state with PROPER job object (not just ID!)
+				-- This was causing "shows unemployed" bug because getCurrentJob() expects an object
 				if self.playerState then
-					self.playerState.CurrentJob = job.id
-					if self.playerState.Career then
-						self.playerState.Career.job = job.id
-						self.playerState.Career.title = job.name
-						self.playerState.Career.company = job.company
-						self.playerState.Career.salary = job.salary
-					end
+					self.playerState.CurrentJob = {
+						id = result.jobId or job.id,
+						name = result.jobName or job.name,
+						title = result.jobTitle or job.name,
+						company = result.company or job.company,
+						salary = result.salary or job.salary,
+						category = result.category or job.category,
+					}
+					self.playerState.Flags = self.playerState.Flags or {}
+					self.playerState.Flags.employed = true
+					self.playerState.Flags.has_job = true
+					log("Updated local state with path-unlocked job:", job.name)
 				end
 				
 				-- Show success using the existing result modal
 				self:showResult(true, "You got the job as " .. job.name .. "!\n\n🔓 Unlocked via " .. pathInfo.name .. " path!", pathInfo.emoji)
 				
-				-- Refresh
-				task.delay(0.5, function()
-					self:populateJobs()
+				-- CRITICAL FIX: Wait for SyncState then refresh
+				task.delay(0.3, function()
+					if self.isVisible then
+						self:updateInfoBar()
+						self:populateJobs()
+					end
 				end)
 			else
 				self:showResult(false, result.message or "Unable to apply for this position.", "❌")
