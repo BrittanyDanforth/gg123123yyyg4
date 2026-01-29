@@ -810,16 +810,16 @@ local Jobs = {
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- ENTERTAINMENT ACTOR PATH (category: entertainment, different from creative actors!)
-	-- CRITICAL FIX: These jobs were missing from client, causing promotion display issues
-	-- background_actor → bit_part_actor → supporting_actor → lead_role_actor → movie_star_fame → a_list_star → hollywood_legend
+	-- CRITICAL FIX: Updated to match actual job IDs in LifeBackend!
+	-- background_actor → bit_part_actor → supporting_actor → tv_lead → movie_star_fame → a_list_celebrity → hollywood_legend
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "background_actor", name = "Background Extra", company = "Film Studios", emoji = "🎭", salary = 1500, minAge = 10, requirement = nil, category = "entertainment", difficulty = 1, description = "ENTRY: Start your acting career as an extra" },
 	{ id = "bit_part_actor", name = "Small Role Actor", company = "TV Studios", emoji = "🗣️", salary = 16500, minAge = 16, requirement = nil, category = "entertainment", difficulty = 2, requiresExp = "Background acting experience required" },
 	{ id = "supporting_actor", name = "Supporting Actor", company = "Film Production", emoji = "🎬", salary = 137500, minAge = 20, requirement = nil, category = "entertainment", difficulty = 3, requiresExp = "Small role experience required" },
-	{ id = "lead_role_actor", name = "Lead Role Actor", company = "Major Studios", emoji = "🌟", salary = 625000, minAge = 22, requirement = nil, category = "entertainment", difficulty = 4, requiresExp = "Supporting role experience required" },
-	{ id = "movie_star_fame", name = "Movie Star", company = "Major Studios", emoji = "🎥", salary = 5500000, minAge = 24, requirement = nil, category = "entertainment", difficulty = 5, requiresExp = "Lead role experience required" },
-	{ id = "a_list_star", name = "A-List Star", company = "Hollywood Elite", emoji = "⭐", salary = 25000000, minAge = 26, requirement = nil, category = "entertainment", difficulty = 5, requiresExp = "Movie star experience required" },
-	{ id = "hollywood_legend", name = "Hollywood Legend", company = "Hall of Fame", emoji = "👑", salary = 75000000, minAge = 30, requirement = nil, category = "entertainment", difficulty = 5, requiresExp = "A-list status required" },
+	{ id = "tv_lead", name = "TV Lead", company = "Major Network", emoji = "📺", salary = 350000, minAge = 22, requirement = nil, category = "entertainment", difficulty = 4, requiresExp = "Supporting role experience required" },
+	{ id = "movie_star_fame", name = "Movie Star", company = "Major Studios", emoji = "🎥", salary = 5500000, minAge = 24, requirement = nil, category = "entertainment", difficulty = 5, requiresExp = "TV lead experience required" },
+	{ id = "a_list_celebrity", name = "A-List Celebrity", company = "Hollywood Elite", emoji = "⭐", salary = 20000000, minAge = 26, requirement = nil, category = "entertainment", difficulty = 5, requiresExp = "Movie star experience required" },
+	{ id = "hollywood_legend", name = "Hollywood Legend", company = "Hall of Fame", emoji = "👑", salary = 62500000, minAge = 35, requirement = nil, category = "entertainment", difficulty = 5, requiresExp = "A-list status required" },
 }
 
 -- CRITICAL FIX #6: Normalize all jobs to have required fields (prevents nil crashes)
@@ -3740,11 +3740,12 @@ local PromotionOnlyJobs = {
 	"actor",                 -- Promoted from actor_extra (CREATIVE category)
 	"movie_star",            -- Promoted from actor - THE TOP for creative actors
 	-- ENTERTAINMENT ACTOR PROMOTIONS (different from creative actor path!)
+	-- CRITICAL FIX: Updated to match actual job IDs in LifeBackend!
 	"bit_part_actor",        -- Promoted from background_actor (ENTERTAINMENT category)
 	"supporting_actor",      -- Promoted from bit_part_actor
-	"lead_role_actor",       -- Promoted from supporting_actor
-	"movie_star_fame",       -- Promoted from lead_role_actor
-	"a_list_star",           -- Promoted from movie_star_fame
+	"tv_lead",               -- Promoted from supporting_actor
+	"movie_star_fame",       -- Promoted from tv_lead
+	"a_list_celebrity",      -- Promoted from movie_star_fame
 	"hollywood_legend",      -- THE TOP for entertainment actors!
 	"musician_signed",       -- Promoted from musician_local
 	"pop_star",              -- Promoted from musician_signed - THE TOP for musicians
@@ -4010,35 +4011,36 @@ local CareerPaths = {
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- ENTERTAINMENT ACTOR PATH (different from creative actor - category: entertainment)
-	-- CRITICAL FIX: These jobs have category "entertainment" not "creative"
-	-- background_actor → bit_part_actor → supporting_actor → lead_role_actor → movie_star_fame → a_list_star → hollywood_legend
+	-- CRITICAL FIX: Updated to match actual job IDs in LifeBackend!
+	-- background_actor → bit_part_actor → supporting_actor → tv_lead → movie_star_fame → a_list_celebrity → hollywood_legend
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	background_actor = "bit_part_actor",
 	bit_part_actor = "supporting_actor",
-	supporting_actor = "lead_role_actor",
-	lead_role_actor = "movie_star_fame",
-	movie_star_fame = "a_list_star",
-	a_list_star = "hollywood_legend",     -- THE TOP for entertainment acting!
+	supporting_actor = "tv_lead",
+	tv_lead = "movie_star_fame",
+	movie_star_fame = "a_list_celebrity",
+	a_list_celebrity = "hollywood_legend", -- THE TOP for entertainment acting!
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CELEBRITY CAREER PATHS
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- Streamer path
+	-- CRITICAL FIX: Updated to match actual job IDs in LifeBackend!
 	hobbyist_streamer = "affiliate_streamer",
-	affiliate_streamer = "small_streamer",
-	small_streamer = "growing_streamer",
-	growing_streamer = "partner_streamer",
-	partner_streamer = "top_streamer",
-	top_streamer = "streaming_legend",    -- THE TOP for streaming
+	affiliate_streamer = "partner_streamer",
+	partner_streamer = "popular_streamer",
+	popular_streamer = "famous_streamer",
+	famous_streamer = "streaming_legend", -- THE TOP for streaming
 
 	-- Rapper path
+	-- CRITICAL FIX: Updated to use correct job ID (legend_rapper, not rap_legend)
 	underground_rapper = "local_rapper",
 	local_rapper = "buzzing_rapper",
 	buzzing_rapper = "signed_rapper",
 	signed_rapper = "hot_rapper",
 	hot_rapper = "mainstream_rapper",
 	mainstream_rapper = "superstar_rapper",
-	superstar_rapper = "rap_legend",      -- THE TOP for rap
+	superstar_rapper = "legend_rapper",   -- THE TOP for rap (correct ID!)
 
 	-- Influencer path
 	new_influencer = "micro_influencer",

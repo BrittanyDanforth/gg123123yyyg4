@@ -7460,8 +7460,9 @@ local CareerTracks = {
 	-- The entry track leads into the office/business track
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	entry = { "entry_career", "office_assistant", "administrative_assistant", "office_manager", "project_manager" },
-	entry_service = { "retail_worker", "cashier", "shift_supervisor", "store_manager", "district_manager" },
-	entry_food = { "fast_food_worker", "server", "shift_lead", "restaurant_manager" },
+	-- CRITICAL FIX: Fixed job IDs to match actual JobCatalog entries
+	entry_service = { "retail", "cashier", "shift_supervisor", "store_manager", "district_manager" },
+	entry_food = { "fastfood", "waiter", "shift_lead", "restaurant_manager" },
 
 	-- Office/Business path
 	office = { "receptionist", "office_assistant", "data_entry", "administrative_assistant", "office_manager", "project_manager", "operations_director", "coo", "ceo" },
@@ -7569,13 +7570,14 @@ local CareerTracks = {
 	entertainment_streamer = { "hobbyist_streamer", "affiliate_streamer", "partner_streamer", "popular_streamer", "famous_streamer", "streaming_legend" },
 
 	-- Musician path
-	entertainment_musician = { "street_performer", "local_artist", "indie_artist", "signed_artist", "touring_artist", "famous_artist", "music_legend" },
+	-- CRITICAL FIX: Updated to match actual job IDs in JobCatalog!
+	-- famous_artist and music_legend don't exist - actual jobs are platinum_artist and music_superstar
+	entertainment_musician = { "street_performer", "local_artist", "indie_artist", "signed_artist", "touring_artist", "platinum_artist", "music_superstar" },
 
 	-- Actor path
 	-- CRITICAL FIX: Updated to match actual job IDs in JobCatalog!
-	-- Previous track used wrong IDs (actor_extra, tv_actor, film_actor) that don't match
-	-- Actual entertainment actor jobs: background_actor → bit_part_actor → supporting_actor → lead_role_actor → movie_star_fame → a_list_star → hollywood_legend
-	entertainment_actor = { "background_actor", "bit_part_actor", "supporting_actor", "lead_role_actor", "movie_star_fame", "a_list_star", "hollywood_legend" },
+	-- Actual entertainment actor jobs: background_actor → bit_part_actor → supporting_actor → tv_lead → movie_star_fame → a_list_celebrity → hollywood_legend
+	entertainment_actor = { "background_actor", "bit_part_actor", "supporting_actor", "tv_lead", "movie_star_fame", "a_list_celebrity", "hollywood_legend" },
 	
 	-- ALSO keep creative acting track for the older "actor_extra" jobs (category: creative)
 	-- This is a separate track from entertainment_actor
