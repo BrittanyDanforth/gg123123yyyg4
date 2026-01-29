@@ -2333,7 +2333,7 @@ RoyaltyEvents.LifeEvents = {
 				{
 					text = "I'm not ready... refuse the crown",
 					effects = { Happiness = -25 },
-					royaltyEffect = { popularity = -40, abdicated = true },
+					royaltyEffect = { popularity = -40, favor = -20, abdicated = true },
 					setFlags = { abdicated = true, coronation_declined = true, refused_throne = true, coronation_completed = true },
 					feedText = string.format("Shocking! %s refused the throne of %s!", name, countryName),
 				},
@@ -2534,14 +2534,14 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Give up the throne and live a normal life",
 				effects = { Happiness = 10 },
-				royaltyEffect = { popularity = -30, abdicated = true },
+				royaltyEffect = { popularity = -30, favor = -15, abdicated = true },
 				setFlags = { abdicated = true, private_life = true },
 				feed = "You shocked the world by giving up being ruler!",
 			},
 			{
 				text = "Give up ruling but stay in the royal family",
 				effects = { Happiness = 8 },
-				royaltyEffect = { popularity = -15, stepDown = true },
+				royaltyEffect = { popularity = -15, favor = -5, stepDown = true },
 				setFlags = { stepped_down = true },
 				feed = "You stopped being ruler but still stay with the royal family.",
 			},
@@ -2574,14 +2574,14 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Move to America and start anew",
 				effects = { Happiness = 15 },
-				royaltyEffect = { popularity = -40, exiled = true },
+				royaltyEffect = { popularity = -40, favor = -20, exiled = true },
 				setFlags = { exiled = true, lives_in_usa = true },
 				feed = "You left the royal life behind for America!",
 			},
 			{
 				text = "Move to a private island",
 				effects = { Happiness = 12 },
-				royaltyEffect = { popularity = -30, exiled = true, wealthCost = 50000000 },
+				royaltyEffect = { popularity = -30, favor = -15, exiled = true, wealthCost = 50000000 },
 				setFlags = { exiled = true, island_life = true },
 				feed = "You retreated to your own private island!",
 			},
@@ -3483,7 +3483,7 @@ RoyaltyEvents.LifeEvents = {
 		},
 		choices = {
 			{ text = "Scale it back to intimate ceremony", effects = { Happiness = 10 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { intimate_wedding = true }, feed = "The simple elegance won hearts worldwide." },
-			{ text = "Double down and go bigger", effects = { Happiness = 5 }, royaltyEffect = { popularity = -5, wealthCost = 10000000 }, setFlags = { extravagant_wedding = true }, feed = "The most expensive royal wedding in history!" },
+			{ text = "Double down and go bigger", effects = { Happiness = 5 }, royaltyEffect = { popularity = -5, favor = 3, wealthCost = 10000000 }, setFlags = { extravagant_wedding = true }, feed = "The most expensive royal wedding in history!" },
 			{ text = "Postpone until things calm down", effects = { Happiness = -10 }, royaltyEffect = { popularity = 5, favor = 5 }, setFlags = { postponed_wedding = true }, feed = "A wise decision to wait." },
 			{ text = "Elope secretly", effects = { Happiness = 25 }, royaltyEffect = { popularity = -20, scandals = 1 }, setFlags = { eloped = true }, feed = "You shocked the world with a secret wedding!" },
 		},
@@ -3507,7 +3507,7 @@ RoyaltyEvents.LifeEvents = {
 			{ text = "Grand palace balcony announcement", effects = { Happiness = 20 }, royaltyEffect = { popularity = 25, favor = 5 }, setFlags = { traditional_announcement = true }, feed = "The nation celebrates the royal baby!" },
 			{ text = "Simple social media post", effects = { Happiness = 15 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { modern_parents = true }, feed = "The tweet broke the internet!" },
 			{ text = "Keep it private as long as possible", effects = { Happiness = 10 }, royaltyEffect = { popularity = -5, favor = 5 }, setFlags = { private_parents = true }, feed = "You protected your privacy." },
-			{ text = "Exclusive magazine deal", effects = { Happiness = 8 }, royaltyEffect = { popularity = -10, wealthGain = 5000000 }, setFlags = { sold_story = true }, feed = "Selling royal news? The public is divided." },
+			{ text = "Exclusive magazine deal", effects = { Happiness = 8 }, royaltyEffect = { popularity = -10, favor = 2, wealthGain = 5000000 }, setFlags = { sold_story = true }, feed = "Selling royal news? The public is divided." },
 		},
 	},
 	
@@ -3524,7 +3524,7 @@ RoyaltyEvents.LifeEvents = {
 		maxOccurrences = 5,
 		choices = {
 			{ text = "Roll up sleeves and help personally", effects = { Happiness = 15, Health = -5 }, royaltyEffect = { popularity = 30, favor = 5 }, setFlags = { hands_on_royal = true }, feed = "Photos of you helping went viral!" },
-			{ text = "Make a large personal donation", effects = { Happiness = 8 }, royaltyEffect = { popularity = 20, wealthCost = 1000000 }, setFlags = { generous_royal = true }, feed = "Your generosity was praised." },
+			{ text = "Make a large personal donation", effects = { Happiness = 8 }, royaltyEffect = { popularity = 20, favor = 10, wealthCost = 1000000 }, setFlags = { generous_royal = true }, feed = "Your generosity was praised." },
 			{ text = "Brief photo-op visit only", effects = { Happiness = 3 }, royaltyEffect = { popularity = 5, favor = 5 }, feed = "Critics called it performative." },
 			{ text = "Stay away - too dangerous", effects = { Happiness = -10 }, royaltyEffect = { popularity = -25, favor = 5 }, setFlags = { absent_royal = true }, feed = "The public was disappointed by your absence." },
 		},
@@ -3714,8 +3714,8 @@ RoyaltyEvents.LifeEvents = {
 		conditions = { blockedFlags = { wrote_memoir = true } },
 		choices = {
 			{ text = "Tell everything - no secrets!", effects = { Happiness = 20 }, royaltyEffect = { popularity = -30, favor = 5, wealthGain = 20000000, scandals = 2 }, setFlags = { wrote_memoir = true, tell_all = true }, feed = "Your explosive book shocked the royal family!" },
-			{ text = "Write a carefully curated story", effects = { Happiness = 10 }, royaltyEffect = { popularity = 10, wealthGain = 8000000 }, setFlags = { wrote_memoir = true, careful_memoir = true }, feed = "A bestseller that revealed nothing too damaging." },
-			{ text = "Donate proceeds to charity", effects = { Happiness = 15 }, royaltyEffect = { popularity = 25, wealthGain = 0 }, setFlags = { wrote_memoir = true, charitable_memoir = true }, feed = "Your selfless gesture won hearts." },
+			{ text = "Write a carefully curated story", effects = { Happiness = 10 }, royaltyEffect = { popularity = 10, favor = 3, wealthGain = 8000000 }, setFlags = { wrote_memoir = true, careful_memoir = true }, feed = "A bestseller that revealed nothing too damaging." },
+			{ text = "Donate proceeds to charity", effects = { Happiness = 15 }, royaltyEffect = { popularity = 25, favor = 8, wealthGain = 0 }, setFlags = { wrote_memoir = true, charitable_memoir = true }, feed = "Your selfless gesture won hearts." },
 			{ text = "Decline - some things should stay private", effects = { Happiness = 5 }, royaltyEffect = { popularity = 5, favor = 5 }, setFlags = { no_memoir = true }, feed = "You value privacy over profit." },
 		},
 	},
@@ -3958,7 +3958,7 @@ RoyaltyEvents.LifeEvents = {
 		maxOccurrences = 2,
 		choices = {
 			{ text = "Address it head-on in a public interview", effects = { Happiness = 5 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { faced_scandal = true }, feed = "Your honesty helped contain the damage." },
-			{ text = "Let lawyers handle everything", effects = { Happiness = -5 }, royaltyEffect = { popularity = -10, wealthCost = 5000000 }, feed = "Legal but cold. People wanted humanity." },
+			{ text = "Let lawyers handle everything", effects = { Happiness = -5 }, royaltyEffect = { popularity = -10, favor = 2, wealthCost = 5000000 }, feed = "Legal but cold. People wanted humanity." },
 			{ text = "Retreat and wait for it to blow over", effects = { Happiness = -15 }, royaltyEffect = { popularity = -20, favor = 5 }, feed = "It didn't blow over. The story grew." },
 			{ text = "Apologize and commit to change", effects = { Happiness = 10 }, royaltyEffect = { popularity = 25, favor = 5 }, setFlags = { apologized_royal = true }, feed = "Your humility won back public support." },
 		},
@@ -3995,9 +3995,9 @@ RoyaltyEvents.LifeEvents = {
 		maxOccurrences = 1,
 		conditions = { requiresFlags = { is_monarch = true } },
 		choices = {
-			{ text = "Use public funds - it's national heritage", effects = { Happiness = 5 }, royaltyEffect = { popularity = -15, wealthCost = 0 }, setFlags = { used_public_funds = true }, feed = "Taxpayers weren't happy about the cost." },
-			{ text = "Pay from personal fortune", effects = { Happiness = 10 }, royaltyEffect = { popularity = 25, wealthCost = 100000000 }, setFlags = { paid_personally = true }, feed = "Your generosity impressed the nation." },
-			{ text = "Open the palace to tourists to fund it", effects = { Happiness = 8, Smarts = 5 }, royaltyEffect = { popularity = 20, wealthCost = 20000000 }, setFlags = { tourist_palace = true }, feed = "Crowds can now see the royal home!" },
+			{ text = "Use public funds - it's national heritage", effects = { Happiness = 5 }, royaltyEffect = { popularity = -15, favor = 3, wealthCost = 0 }, setFlags = { used_public_funds = true }, feed = "Taxpayers weren't happy about the cost." },
+			{ text = "Pay from personal fortune", effects = { Happiness = 10 }, royaltyEffect = { popularity = 25, favor = 12, wealthCost = 100000000 }, setFlags = { paid_personally = true }, feed = "Your generosity impressed the nation." },
+			{ text = "Open the palace to tourists to fund it", effects = { Happiness = 8, Smarts = 5 }, royaltyEffect = { popularity = 20, favor = 10, wealthCost = 20000000 }, setFlags = { tourist_palace = true }, feed = "Crowds can now see the royal home!" },
 			{ text = "Delay indefinitely", effects = { Happiness = -5 }, royaltyEffect = { popularity = 5, favor = 5 }, feed = "The palace crumbles a bit more." },
 		},
 	},
