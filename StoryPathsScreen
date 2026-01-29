@@ -506,6 +506,53 @@ function StoryPathsScreen:getMoney()
 	return state.Money or (state.Stats and state.Stats.Money) or 0
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Get player gender for dynamic title display
+-- ═══════════════════════════════════════════════════════════════════════════════
+function StoryPathsScreen:getGender()
+	local state = self.playerState
+	if not state then return "Male" end
+	return state.Gender or "Male"
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Convert hardcoded dual-gender titles to gender-specific titles
+-- "King/Queen" → "King" or "Queen" based on player gender
+-- "Prince/Princess" → "Prince" or "Princess" based on player gender
+-- ═══════════════════════════════════════════════════════════════════════════════
+function StoryPathsScreen:getGenderAwareTitle(title)
+	if not title then return title end
+	
+	local isFemale = self:getGender() == "Female"
+	
+	-- Map of dual titles to their gender-specific versions
+	local replacements = {
+		["King/Queen"] = isFemale and "Queen" or "King",
+		["Queen/King"] = isFemale and "Queen" or "King",
+		["King/Queen's Partner"] = isFemale and "King's Partner" or "Queen's Partner",
+		["Queen/King's Partner"] = isFemale and "King's Partner" or "Queen's Partner",
+		["Prince/Princess"] = isFemale and "Princess" or "Prince",
+		["Princess/Prince"] = isFemale and "Princess" or "Prince",
+		["Young Prince/Princess"] = isFemale and "Young Princess" or "Young Prince",
+		["Young Princess/Prince"] = isFemale and "Young Princess" or "Young Prince",
+		["Emperor/Empress"] = isFemale and "Empress" or "Emperor",
+		["Empress/Emperor"] = isFemale and "Empress" or "Emperor",
+		["Duke/Duchess"] = isFemale and "Duchess" or "Duke",
+		["Duchess/Duke"] = isFemale and "Duchess" or "Duke",
+		["Lord/Lady"] = isFemale and "Lady" or "Lord",
+		["Lady/Lord"] = isFemale and "Lady" or "Lord",
+	}
+	
+	-- Check if the title matches any dual pattern and replace
+	for pattern, replacement in pairs(replacements) do
+		if title:find(pattern, 1, true) then
+			return title:gsub(pattern:gsub("/", "/"):gsub("([%(%)%.%%%+%-%*%?%[%^%$])", "%%%1"), replacement)
+		end
+	end
+	
+	return title
+end
+
 function StoryPathsScreen:getActivePath()
 	local state = self.playerState
 	if not state then return nil end
@@ -1080,7 +1127,9 @@ function StoryPathsScreen:createActivePathView(path)
 	stageLabel.TextTransparency = 0.2
 	stageLabel.TextXAlignment = Enum.TextXAlignment.Left
 	-- Show current stage title from thresholds
+	-- CRITICAL FIX: Apply gender-aware title conversion
 	local stageTitleText = (currentThreshold and currentThreshold.title) or (currentStage and currentStage.name) or "Starting..."
+	stageTitleText = self:getGenderAwareTitle(stageTitleText)
 	stageLabel.Text = (currentStage and currentStage.emoji or "📜") .. " " .. stageTitleText
 	stageLabel.ZIndex = 83
 	stageLabel.Parent = headerCard
@@ -1113,8 +1162,10 @@ function StoryPathsScreen:createActivePathView(path)
 	progressLabel.TextTransparency = 0.3
 	progressLabel.TextXAlignment = Enum.TextXAlignment.Left
 	-- CRITICAL FIX: Show ACTUAL progress numbers, not just stage count!
+	-- CRITICAL FIX: Apply gender-aware title conversion
 	if nextThreshold then
-		progressLabel.Text = "📈 " .. math.floor(actualProgress) .. "/" .. nextThreshold.threshold .. " to " .. nextThreshold.title
+		local nextTitle = self:getGenderAwareTitle(nextThreshold.title)
+		progressLabel.Text = "📈 " .. math.floor(actualProgress) .. "/" .. nextThreshold.threshold .. " to " .. nextTitle
 	else
 		progressLabel.Text = "👑 MAX RANK ACHIEVED!"
 	end
@@ -1651,7 +1702,8 @@ function StoryPathsScreen:createStageCard(parent, stage, order, unlocked, curren
 	nameLabel.TextColor3 = unlocked and C.Gray900 or C.Gray500
 	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
 	nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	nameLabel.Text = stage.name
+	-- CRITICAL FIX: Apply gender-aware title conversion
+	nameLabel.Text = self:getGenderAwareTitle(stage.name)
 	nameLabel.ZIndex = 84
 	nameLabel.Parent = card
 

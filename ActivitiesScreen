@@ -887,6 +887,56 @@ function ActivitiesScreen:getFlags()
 	return state.Flags or {}
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Get player gender for dynamic title display
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ActivitiesScreen:getGender()
+	local state = self.playerState
+	if not state then return "Male" end
+	return state.Gender or "Male"
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Convert hardcoded dual-gender titles to gender-specific titles
+-- "King/Queen" → "King" or "Queen" based on player gender
+-- "Prince/Princess" → "Prince" or "Princess" based on player gender
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ActivitiesScreen:getGenderAwareTitle(title)
+	if not title then return title end
+	
+	local isFemale = self:getGender() == "Female"
+	
+	-- Map of dual titles to their gender-specific versions
+	local replacements = {
+		["King/Queen"] = isFemale and "Queen" or "King",
+		["Queen/King"] = isFemale and "Queen" or "King",
+		["King/Queen's Partner"] = isFemale and "King's Partner" or "Queen's Partner",
+		["Queen/King's Partner"] = isFemale and "King's Partner" or "Queen's Partner",
+		["Prince/Princess"] = isFemale and "Princess" or "Prince",
+		["Princess/Prince"] = isFemale and "Princess" or "Prince",
+		["Young Prince/Princess"] = isFemale and "Young Princess" or "Young Prince",
+		["Young Princess/Prince"] = isFemale and "Young Princess" or "Young Prince",
+		["Emperor/Empress"] = isFemale and "Empress" or "Emperor",
+		["Empress/Emperor"] = isFemale and "Empress" or "Emperor",
+		["Duke/Duchess"] = isFemale and "Duchess" or "Duke",
+		["Duchess/Duke"] = isFemale and "Duchess" or "Duke",
+		["Lord/Lady"] = isFemale and "Lady" or "Lord",
+		["Lady/Lord"] = isFemale and "Lady" or "Lord",
+	}
+	
+	-- Check if the title matches any dual pattern and replace
+	for pattern, replacement in pairs(replacements) do
+		if title == pattern or title:find(pattern, 1, true) then
+			if title == pattern then
+				return replacement
+			end
+			return title:gsub(pattern:gsub("/", "/"):gsub("([%(%)%.%%%+%-%*%?%[%^%$])", "%%%1"), replacement)
+		end
+	end
+	
+	return title
+end
+
 -- Calculate effectiveness preview for an activity
 function ActivitiesScreen:getActivityEffectiveness(activityId)
 	local happiness = self:getHappiness()
@@ -4343,7 +4393,9 @@ function ActivitiesScreen:createActivityCard(parent, item, order, accentColor, p
 				btnText = "👑 Royalty Only"
 			elseif item.requiresFlag == "is_monarch" then
 				-- CRITICAL FIX #KID-FRIENDLY-ROYAL-9: Kid-friendly text
-				btnText = "👑 King/Queen Only"
+				-- CRITICAL FIX: Apply gender-aware title
+				local monarchTitle = self:getGender() == "Female" and "Queen" or "King"
+				btnText = "👑 " .. monarchTitle .. " Only"
 			elseif item.requiresFlag == "has_job" or item.requiresFlag == "employed" then
 				btnText = "💼 Need Job"
 			else
@@ -6838,7 +6890,11 @@ function ActivitiesScreen:populateRoyal()
 	local popularity = royalState.popularity or 50
 	local countryName = royalState.countryName or "Kingdom"
 	-- CRITICAL FIX #KID-FRIENDLY-ROYAL-10: Kid-friendly default title
-	local title = royalState.title or (isMonarch and "King/Queen" or "Royal")
+	-- CRITICAL FIX: Apply gender-aware title - "King/Queen" becomes "King" or "Queen" based on gender
+	local defaultTitle = isMonarch and (self:getGender() == "Female" and "Queen" or "King") or "Royal"
+	local title = royalState.title or defaultTitle
+	-- Also convert any existing dual-gender title
+	title = self:getGenderAwareTitle(title)
 	
 	-- Royal status header
 	local headerCard = Instance.new("Frame")
@@ -7491,7 +7547,9 @@ function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 	progressText.TextXAlignment = Enum.TextXAlignment.Left
 	progressText.ZIndex = 84
 	if nextThreshold then
-		progressText.Text = "📈 " .. math.floor(progress) .. "/" .. nextThreshold .. " → " .. nextStageName
+		-- CRITICAL FIX: Apply gender-aware title conversion
+		local displayNextStage = self:getGenderAwareTitle(nextStageName)
+		progressText.Text = "📈 " .. math.floor(progress) .. "/" .. nextThreshold .. " → " .. displayNextStage
 	else
 		progressText.Text = "👑 MAX RANK! (" .. math.floor(progress) .. " pts)"
 	end
@@ -7509,7 +7567,9 @@ function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 	tipText.LayoutOrder = 1
 	tipText.ZIndex = 83
 	if nextStageName then
-		tipText.Text = "💡 Complete activities below to reach " .. nextStageName .. " and unlock new jobs!"
+		-- CRITICAL FIX: Apply gender-aware title conversion
+		local displayNextStage = self:getGenderAwareTitle(nextStageName)
+		tipText.Text = "💡 Complete activities below to reach " .. displayNextStage .. " and unlock new jobs!"
 	else
 		tipText.Text = "🏆 You've reached the top! All path jobs unlocked in Occupation tab!"
 	end
@@ -7647,7 +7707,9 @@ function ActivitiesScreen:populateStoryPath()
 	progressLabel.TextTransparency = 0.2
 	progressLabel.TextXAlignment = Enum.TextXAlignment.Left
 	if nextThreshold then
-		progressLabel.Text = "📈 " .. math.floor(progress) .. "/" .. nextThreshold .. " pts to " .. nextStageName
+		-- CRITICAL FIX: Apply gender-aware title conversion
+		local displayNextStage = self:getGenderAwareTitle(nextStageName)
+		progressLabel.Text = "📈 " .. math.floor(progress) .. "/" .. nextThreshold .. " pts to " .. displayNextStage
 	else
 		progressLabel.Text = "👑 MAX RANK - " .. math.floor(progress) .. " pts"
 	end
@@ -7813,7 +7875,8 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	-- Now shows locked state for activities with unmet requiresFlags
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isLocked = false
-	local lockedMsg = activity.lockedText or "🔒 Requirements not met"
+	-- CRITICAL FIX: Apply gender-aware title conversion to locked messages
+	local lockedMsg = self:getGenderAwareTitle(activity.lockedText or "🔒 Requirements not met")
 	local flags = self.playerState and self.playerState.Flags or {}
 	
 	if activity.requiresFlags then
@@ -7910,6 +7973,7 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	nameLabel.Parent = card
 	
 	-- Activity description
+	-- CRITICAL FIX: Apply gender-aware title conversion to description
 	local descLabel = Instance.new("TextLabel")
 	descLabel.Size = UDim2.new(0.55, 0, 0, 18)
 	descLabel.Position = UDim2.new(0, 72, 0, 34)
@@ -7918,7 +7982,7 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	descLabel.TextSize = 12
 	descLabel.TextColor3 = C.Gray500
 	descLabel.TextXAlignment = Enum.TextXAlignment.Left
-	descLabel.Text = activity.desc or activity.effect
+	descLabel.Text = self:getGenderAwareTitle(activity.desc or activity.effect)
 	descLabel.ZIndex = 84
 	descLabel.Parent = card
 	
@@ -8235,6 +8299,8 @@ function ActivitiesScreen:simulateStoryPathActivity(activity, pathInfo)
 				-- Promotion!
 				if newStage > oldStage then
 					local newTitle = pathStages[newStage]
+					-- CRITICAL FIX: Apply gender-aware title conversion
+					newTitle = self:getGenderAwareTitle(newTitle)
 					self:updateInfoBar()
 					self:showActivityResult(true, "🎉 PROMOTED TO " .. string.upper(newTitle) .. "!\n\nYou've advanced on your path!", activity, "🎉")
 					

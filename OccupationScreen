@@ -4410,6 +4410,49 @@ function OccupationScreen:getGender()
 	return state.Gender or "Male"
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Convert hardcoded dual-gender titles to gender-specific titles
+-- "King/Queen" → "King" or "Queen" based on player gender
+-- "Prince/Princess" → "Prince" or "Princess" based on player gender
+-- ═══════════════════════════════════════════════════════════════════════════════
+function OccupationScreen:getGenderAwareTitle(title)
+	if not title then return title end
+	
+	local isFemale = self:getGender() == "Female"
+	
+	-- Map of dual titles to their gender-specific versions
+	local replacements = {
+		["King/Queen"] = isFemale and "Queen" or "King",
+		["Queen/King"] = isFemale and "Queen" or "King",
+		["King/Queen's Partner"] = isFemale and "King's Partner" or "Queen's Partner",
+		["Queen/King's Partner"] = isFemale and "King's Partner" or "Queen's Partner",
+		["Prince/Princess"] = isFemale and "Princess" or "Prince",
+		["Princess/Prince"] = isFemale and "Princess" or "Prince",
+		["Young Prince/Princess"] = isFemale and "Young Princess" or "Young Prince",
+		["Young Princess/Prince"] = isFemale and "Young Princess" or "Young Prince",
+		["Emperor/Empress"] = isFemale and "Empress" or "Emperor",
+		["Empress/Emperor"] = isFemale and "Empress" or "Emperor",
+		["Duke/Duchess"] = isFemale and "Duchess" or "Duke",
+		["Duchess/Duke"] = isFemale and "Duchess" or "Duke",
+		["Lord/Lady"] = isFemale and "Lady" or "Lord",
+		["Lady/Lord"] = isFemale and "Lady" or "Lord",
+		["Heir"] = isFemale and "Young Princess" or "Young Prince",
+		["heir"] = isFemale and "Young Princess" or "Young Prince",
+	}
+	
+	-- Check if the title matches any dual pattern and replace
+	for pattern, replacement in pairs(replacements) do
+		if title == pattern or title:find(pattern, 1, true) then
+			if title == pattern then
+				return replacement
+			end
+			return title:gsub(pattern:gsub("/", "/"):gsub("([%(%)%.%%%+%-%*%?%[%^%$])", "%%%1"), replacement)
+		end
+	end
+	
+	return title
+end
+
 function OccupationScreen:getCurrentJob()
 	local state = self.playerState
 	if not state then return nil end
@@ -5743,19 +5786,21 @@ local StoryPathStageThresholds = {
 		{ stage = "icon", threshold = 120 },
 	},
 	-- CRITICAL FIX: Thresholds MUST match LifeBackend StoryPathStageThresholds!
+	-- CRITICAL FIX: Added title field with kid-friendly names
 	royal = {
-		{ stage = "commoner", threshold = 0 },
-		{ stage = "courtier", threshold = 15 },
-		{ stage = "noble", threshold = 35 },
-		{ stage = "consort", threshold = 60 },
-		{ stage = "monarch_consort", threshold = 100 },
+		{ stage = "commoner", threshold = 0, title = "Newcomer" },
+		{ stage = "courtier", threshold = 15, title = "Palace Friend" },
+		{ stage = "noble", threshold = 35, title = "Royal Helper" },
+		{ stage = "consort", threshold = 60, title = "Royal Spouse" },
+		{ stage = "monarch_consort", threshold = 100, title = "Queen/King's Partner" },
 	},
+	-- CRITICAL FIX: royal_born titles - "King/Queen" etc will be converted by getGenderAwareTitle
 	royal_born = {
-		{ stage = "heir", threshold = 0 },
-		{ stage = "young_royal", threshold = 15 },
-		{ stage = "working_royal", threshold = 35 },
-		{ stage = "heir_apparent", threshold = 60 },
-		{ stage = "monarch", threshold = 100 },
+		{ stage = "heir", threshold = 0, title = "Young Prince/Princess" },
+		{ stage = "young_royal", threshold = 15, title = "Growing Royal" },
+		{ stage = "working_royal", threshold = 35, title = "Working Royal" },
+		{ stage = "heir_apparent", threshold = 60, title = "Next to Rule" },
+		{ stage = "monarch", threshold = 100, title = "King/Queen" },
 	},
 }
 
@@ -6372,6 +6417,8 @@ function OccupationScreen:populateJobs()
 		local thresholds = StoryPathStageThresholds[activePath]
 		
 		-- Get actual progress
+		-- CRITICAL FIX: Added royal and royal_born paths - they were MISSING!
+		-- Bug: Royal paths showed 0 progress because they weren't handled here
 		local flags = self.playerState and self.playerState.Flags or {}
 		local progress = 0
 		if activePath == "political" then
@@ -6383,6 +6430,9 @@ function OccupationScreen:populateJobs()
 			progress = mobState.respect or 0
 		elseif activePath == "celebrity" then
 			progress = self.playerState and self.playerState.Fame or 0
+		elseif activePath == "royal" or activePath == "royal_born" then
+			-- CRITICAL FIX: Use royal_favor as the single source of truth
+			progress = flags.royal_favor or flags.royal_progress or 0
 		end
 		
 		local cardHeight = nextUnlock and 120 or 95
@@ -6415,7 +6465,23 @@ function OccupationScreen:populateJobs()
 		pathIconLabel.Parent = pathIcon
 		
 		-- Current stage title
-		local stageTitle = currentStage and currentStage:gsub("_", " "):gsub("^%l", string.upper) or "Starting"
+		-- CRITICAL FIX: Look up proper display name instead of just capitalizing stage ID
+		-- Also apply gender-aware title conversion (King/Queen → King or Queen based on gender)
+		local stageTitle = "Starting"
+		if currentStage and thresholds then
+			-- Find the threshold entry for current stage to get proper title
+			for _, t in ipairs(thresholds) do
+				if t.stage == currentStage then
+					stageTitle = t.title or currentStage:gsub("_", " "):gsub("^%l", string.upper)
+					break
+				end
+			end
+		elseif currentStage then
+			stageTitle = currentStage:gsub("_", " "):gsub("^%l", string.upper)
+		end
+		-- CRITICAL FIX: Apply gender-aware title conversion
+		stageTitle = self:getGenderAwareTitle(stageTitle)
+		
 		local pathTitle = Instance.new("TextLabel")
 		pathTitle.Size = UDim2.new(1, -80, 0, 22)
 		pathTitle.Position = UDim2.new(0, 75, 0, 12)
@@ -6473,7 +6539,9 @@ function OccupationScreen:populateJobs()
 			unlockLabel.TextColor3 = pathInfo.colorDark
 			unlockLabel.TextXAlignment = Enum.TextXAlignment.Left
 			unlockLabel.TextWrapped = true
-			unlockLabel.Text = "🔓 Next: " .. nextUnlock.jobName .. " (at " .. nextUnlock.threshold .. " pts)"
+			-- CRITICAL FIX: Apply gender-aware title conversion to next unlock name
+			local nextName = self:getGenderAwareTitle(nextUnlock.jobName)
+			unlockLabel.Text = "🔓 Next: " .. nextName .. " (at " .. nextUnlock.threshold .. " pts)"
 			unlockLabel.ZIndex = 83
 			unlockLabel.Parent = pathCard
 			
