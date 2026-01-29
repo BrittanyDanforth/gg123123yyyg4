@@ -105,6 +105,33 @@ C.Gray900    = C.Gray900    or Color3.fromRGB(17, 24, 39)
 C.Bg         = C.Bg         or Color3.fromRGB(246, 248, 252)
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- DARK MODE COLOR DEFINITIONS - CRITICAL FIX: Must be defined BEFORE any functions!
+-- Bug fixed: DarkColors was defined at line 9540+ but used in closures earlier
+-- This caused "attempt to index nil" errors
+-- ═══════════════════════════════════════════════════════════════════════════════
+local DarkColors = {
+	Bg = Color3.fromRGB(17, 24, 39),
+	Surface = Color3.fromRGB(31, 41, 55),
+	Card = Color3.fromRGB(45, 55, 72),
+	CardAlt = Color3.fromRGB(55, 65, 81),
+	TextPrimary = Color3.fromRGB(243, 244, 246),
+	TextSecondary = Color3.fromRGB(156, 163, 175),
+	TextMuted = Color3.fromRGB(107, 114, 128),
+	Border = Color3.fromRGB(75, 85, 99),
+}
+
+local LightColors = {
+	Bg = C.Bg or Color3.fromRGB(246, 248, 252),
+	Surface = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	Card = C.White or Color3.fromRGB(255, 255, 255),
+	CardAlt = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	TextPrimary = C.Gray900 or Color3.fromRGB(17, 24, 39),
+	TextSecondary = C.Gray700 or Color3.fromRGB(55, 65, 81),
+	TextMuted = C.Gray500 or Color3.fromRGB(107, 114, 128),
+	Border = C.Gray200 or Color3.fromRGB(229, 231, 235),
+}
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 -- MOBILE RESPONSIVE SYSTEM
 -- ═══════════════════════════════════════════════════════════════════════════════
 
@@ -9535,29 +9562,9 @@ function ActivitiesScreen:hide()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- DARK MODE SUPPORT - Comprehensive color updates
+-- DARK MODE SUPPORT - Helper functions
+-- NOTE: DarkColors and LightColors are now defined at the TOP of the file
 -- ═══════════════════════════════════════════════════════════════════════════════
-local DarkColors = {
-	Bg = Color3.fromRGB(17, 24, 39),
-	Surface = Color3.fromRGB(31, 41, 55),
-	Card = Color3.fromRGB(45, 55, 72),
-	CardAlt = Color3.fromRGB(55, 65, 81),
-	TextPrimary = Color3.fromRGB(243, 244, 246),
-	TextSecondary = Color3.fromRGB(156, 163, 175),
-	TextMuted = Color3.fromRGB(107, 114, 128),
-	Border = Color3.fromRGB(75, 85, 99),
-}
-
-local LightColors = {
-	Bg = C.Bg or Color3.fromRGB(246, 248, 252),
-	Surface = C.Gray100 or Color3.fromRGB(243, 244, 246),
-	Card = C.White or Color3.fromRGB(255, 255, 255),
-	CardAlt = C.Gray100 or Color3.fromRGB(243, 244, 246),
-	TextPrimary = C.Gray900 or Color3.fromRGB(17, 24, 39),
-	TextSecondary = C.Gray700 or Color3.fromRGB(55, 65, 81),
-	TextMuted = C.Gray500 or Color3.fromRGB(107, 114, 128),
-	Border = C.Gray200 or Color3.fromRGB(229, 231, 235),
-}
 
 -- Helper: Check if two colors are similar (within tolerance)
 local function colorsMatch(c1, c2, tolerance)

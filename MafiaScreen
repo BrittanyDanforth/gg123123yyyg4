@@ -100,6 +100,32 @@ local MafiaColors = {
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- DARK MODE COLOR DEFINITIONS - CRITICAL FIX: Must be defined BEFORE any functions!
+-- Bug fixed: DarkColors was defined at line 2478+ but used in closures earlier
+-- ═══════════════════════════════════════════════════════════════════════════════
+local DarkColors = {
+	Bg = Color3.fromRGB(17, 24, 39),
+	Surface = Color3.fromRGB(31, 41, 55),
+	Card = Color3.fromRGB(45, 55, 72),
+	CardAlt = Color3.fromRGB(55, 65, 81),
+	TextPrimary = Color3.fromRGB(243, 244, 246),
+	TextSecondary = Color3.fromRGB(156, 163, 175),
+	TextMuted = Color3.fromRGB(107, 114, 128),
+	Border = Color3.fromRGB(75, 85, 99),
+}
+
+local LightColors = {
+	Bg = C.Bg or Color3.fromRGB(246, 248, 252),
+	Surface = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	Card = C.White or Color3.fromRGB(255, 255, 255),
+	CardAlt = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	TextPrimary = C.Gray900 or Color3.fromRGB(17, 24, 39),
+	TextSecondary = C.Gray700 or Color3.fromRGB(55, 65, 81),
+	TextMuted = C.Gray500 or Color3.fromRGB(107, 114, 128),
+	Border = C.Gray200 or Color3.fromRGB(229, 231, 235),
+}
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 -- MOBILE RESPONSIVE SYSTEM
 -- ═══════════════════════════════════════════════════════════════════════════════
 
@@ -2473,27 +2499,9 @@ function MafiaScreen:toggle()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- DARK MODE SUPPORT - Comprehensive color updates
+-- DARK MODE SUPPORT - Helper functions
+-- NOTE: DarkColors and LightColors are now defined at the TOP of the file
 -- ═══════════════════════════════════════════════════════════════════════════════
-local DarkColors = {
-	Bg = Color3.fromRGB(17, 24, 39),
-	Surface = Color3.fromRGB(31, 41, 55),
-	Card = Color3.fromRGB(45, 55, 72),
-	CardAlt = Color3.fromRGB(55, 65, 81),
-	TextPrimary = Color3.fromRGB(243, 244, 246),
-	TextSecondary = Color3.fromRGB(156, 163, 175),
-	Border = Color3.fromRGB(75, 85, 99),
-}
-
-local LightColors = {
-	Bg = C.Bg or Color3.fromRGB(246, 248, 252),
-	Surface = C.Gray100 or Color3.fromRGB(243, 244, 246),
-	Card = C.White or Color3.fromRGB(255, 255, 255),
-	CardAlt = C.Gray100 or Color3.fromRGB(243, 244, 246),
-	TextPrimary = C.Gray900 or Color3.fromRGB(17, 24, 39),
-	TextSecondary = C.Gray700 or Color3.fromRGB(55, 65, 81),
-	Border = C.Gray200 or Color3.fromRGB(229, 231, 235),
-}
 
 local function isWhitish(color)
 	local r, g, b = color.R * 255, color.G * 255, color.B * 255
