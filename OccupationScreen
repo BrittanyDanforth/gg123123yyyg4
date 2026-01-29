@@ -807,6 +807,19 @@ local Jobs = {
 	{ id = "mega_influencer", name = "Mega Influencer", company = "Media Empire", emoji = "💎", salary = 5000000, minAge = 20, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Famous status required" },
 	-- CRITICAL FIX: Synced influencer_icon difficulty=5 for OR flag logic consistency
 	{ id = "influencer_icon", name = "Social Media Icon", company = "Cultural Icon", emoji = "👑", salary = 50000000, minAge = 24, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Mega influencer status required" },
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ENTERTAINMENT ACTOR PATH (category: entertainment, different from creative actors!)
+	-- CRITICAL FIX: These jobs were missing from client, causing promotion display issues
+	-- background_actor → bit_part_actor → supporting_actor → lead_role_actor → movie_star_fame → a_list_star → hollywood_legend
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{ id = "background_actor", name = "Background Extra", company = "Film Studios", emoji = "🎭", salary = 1500, minAge = 10, requirement = nil, category = "entertainment", difficulty = 1, description = "ENTRY: Start your acting career as an extra" },
+	{ id = "bit_part_actor", name = "Small Role Actor", company = "TV Studios", emoji = "🗣️", salary = 16500, minAge = 16, requirement = nil, category = "entertainment", difficulty = 2, requiresExp = "Background acting experience required" },
+	{ id = "supporting_actor", name = "Supporting Actor", company = "Film Production", emoji = "🎬", salary = 137500, minAge = 20, requirement = nil, category = "entertainment", difficulty = 3, requiresExp = "Small role experience required" },
+	{ id = "lead_role_actor", name = "Lead Role Actor", company = "Major Studios", emoji = "🌟", salary = 625000, minAge = 22, requirement = nil, category = "entertainment", difficulty = 4, requiresExp = "Supporting role experience required" },
+	{ id = "movie_star_fame", name = "Movie Star", company = "Major Studios", emoji = "🎥", salary = 5500000, minAge = 24, requirement = nil, category = "entertainment", difficulty = 5, requiresExp = "Lead role experience required" },
+	{ id = "a_list_star", name = "A-List Star", company = "Hollywood Elite", emoji = "⭐", salary = 25000000, minAge = 26, requirement = nil, category = "entertainment", difficulty = 5, requiresExp = "Movie star experience required" },
+	{ id = "hollywood_legend", name = "Hollywood Legend", company = "Hall of Fame", emoji = "👑", salary = 75000000, minAge = 30, requirement = nil, category = "entertainment", difficulty = 5, requiresExp = "A-list status required" },
 }
 
 -- CRITICAL FIX #6: Normalize all jobs to have required fields (prevents nil crashes)
