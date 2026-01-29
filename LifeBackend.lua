@@ -30133,22 +30133,28 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		end
 
 		-- Royal path: Increase royal favor
+		-- CRITICAL FIX: Simplified progression sync to prevent duplicate/inconsistent updates
+		-- User bug: Duplicate story progression was causing it to "break and ruin everything"
 		if action.royal_favor then
 			progressGained = action.royal_favor
 			currentProgress = currentProgress + progressGained
+			
+			-- Update the main progress key (based on pathId)
 			state.Flags[progressKey] = currentProgress
-			state.Flags.royal_favor = (state.Flags.royal_favor or 0) + progressGained
-			-- CRITICAL FIX #507: Sync royal_progress and royal_born_progress for consistency!
-			-- Different parts of the code read from different keys, so sync them all
-			state.Flags.royal_progress = state.Flags.royal_favor
+			
+			-- CRITICAL FIX: royal_favor is the SINGLE SOURCE OF TRUTH for royal progression
+			-- All other flags are synced FROM this value
+			state.Flags.royal_favor = currentProgress
+			
+			-- Sync all aliases to the same value (no more confusion!)
+			state.Flags.royal_progress = currentProgress
 			if pathId == "royal_born" then
 				state.Flags.royal_born_progress = currentProgress
-			else
-				state.Flags.royal_progress = currentProgress
 			end
+			
 			-- Also update RoyalState.favor for consistency
 			state.RoyalState = state.RoyalState or {}
-			state.RoyalState.favor = state.Flags.royal_favor
+			state.RoyalState.favor = currentProgress
 		end
 
 		-- Set any flags from the action

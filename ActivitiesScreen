@@ -1504,6 +1504,7 @@ local StoryPathData = {
 			{ id = "book_deal", name = "Sign Book Deal", emoji = "📖", desc = "Write your story", effect = "+Money +Fame", stat = "fame" },
 		}
 	},
+	-- CRITICAL FIX: Added requiresFlags to activities so client can show locked state
 	royal = {
 		id = "royal",
 		name = "Royal Dynasty",
@@ -1519,8 +1520,16 @@ local StoryPathData = {
 			{ id = "public_appearance", name = "Public Appearance", emoji = "👋", desc = "Wave to the commoners", effect = "+Popularity", stat = "royal_favor" },
 			{ id = "royal_charity", name = "Royal Charity", emoji = "💝", desc = "Charitable works", effect = "+Love", stat = "royal_favor" },
 			{ id = "state_dinner", name = "State Dinner", emoji = "🍽️", desc = "Host foreign dignitaries", effect = "+Diplomacy", stat = "royal_favor" },
+			-- CRITICAL FIX: heir requires married_to_royalty flag!
+			{ id = "heir", name = "Have an Heir", emoji = "👶", desc = "Secure the succession", effect = "+Dynasty", stat = "royal_favor",
+				requiresFlags = { married_to_royalty = true }, lockedText = "🔒 Marry into royalty first" },
+			-- CRITICAL FIX: decree requires is_monarch flag!
+			{ id = "decree", name = "Royal Decree", emoji = "📜", desc = "Issue a royal order", effect = "Policy change", stat = "royal_favor",
+				requiresFlags = { is_monarch = true }, lockedText = "🔒 Become Monarch first" },
 		}
 	},
+	-- CRITICAL FIX: Added requiresFlags to activities so client can show locked state
+	-- User bug: "coronation shows but says I don't meet requirements - why can I click it?"
 	royal_born = {
 		id = "royal_born",
 		name = "Born Royal",
@@ -1534,8 +1543,12 @@ local StoryPathData = {
 			{ id = "charity", name = "Charity Event", emoji = "💝", desc = "Help the people", effect = "+Love", stat = "royal_favor" },
 			{ id = "diplomacy", name = "Diplomacy", emoji = "🤝", desc = "Strengthen alliances", effect = "+Alliances", stat = "royal_favor" },
 			{ id = "succession", name = "Advance Succession", emoji = "📈", desc = "Move up the line", effect = "+Position", stat = "royal_favor" },
-			{ id = "decree", name = "Royal Decree", emoji = "📜", desc = "Change the laws", effect = "Policy change", stat = "royal_favor" },
-			{ id = "coronation_prep", name = "Coronation Prep", emoji = "👑", desc = "Prepare to rule", effect = "+Readiness", stat = "royal_favor" },
+			-- CRITICAL FIX: decree requires is_monarch flag!
+			{ id = "decree", name = "Royal Decree", emoji = "📜", desc = "Change the laws", effect = "Policy change", stat = "royal_favor", 
+				requiresFlags = { is_monarch = true }, lockedText = "🔒 Become Monarch first" },
+			-- CRITICAL FIX: coronation_prep requires heir_apparent_reached flag!
+			{ id = "coronation_prep", name = "Coronation Prep", emoji = "👑", desc = "Prepare to rule", effect = "+Readiness", stat = "royal_favor",
+				requiresFlags = { heir_apparent_reached = true }, lockedText = "🔒 Reach Heir Apparent stage" },
 		}
 	},
 }
@@ -7775,6 +7788,27 @@ end
 
 function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, pathInfo)
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Check if player meets requirements for this activity
+	-- User bug: "coronation shows but says I don't meet requirements - why can I click it?"
+	-- Now shows locked state for activities with unmet requiresFlags
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isLocked = false
+	local lockedMsg = activity.lockedText or "🔒 Requirements not met"
+	local flags = self.playerState and self.playerState.Flags or {}
+	
+	if activity.requiresFlags then
+		for flagName, requiredValue in pairs(activity.requiresFlags) do
+			if requiredValue == true and not flags[flagName] then
+				isLocked = true
+				break
+			elseif type(requiredValue) ~= "boolean" and flags[flagName] ~= requiredValue then
+				isLocked = true
+				break
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Check cooldown status for this activity
 	-- User feedback: "I can spam the storypath activity options and get unlimited points"
 	-- Show visual indicator if activity is on cooldown this year
@@ -7794,7 +7828,7 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 		viral_video = 1, record_deal = 1, movie_role = 1, brand_deal = 1,
 		heist = 1, big_score = 1, territory_war = 1, assassination = 1,
 		coronation_prep = 1, state_dinner = 1, royal_wedding = 1, interview = 1,
-		book_deal = 1, hit = 1, war = 1, turf_war = 1,
+		book_deal = 1, hit = 1, war = 1, turf_war = 1, decree = 1, heir = 1,
 		public_appearance = 2, campaign = 2, rally = 2, fundraiser = 2,
 	}
 	local maxUsesPerYear = highImpactActions[activity.id] or 2
@@ -7810,21 +7844,24 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 		end
 	end
 	
+	-- Combined disabled state
+	local isDisabled = isLocked or isOnCooldown
+	
 	local card = Instance.new("Frame")
 	card.Name = activity.id
-	card.Size = UDim2.new(1, 0, 0, 85)
-	card.BackgroundColor3 = isOnCooldown and Color3.fromRGB(245, 245, 250) or C.White
-	card.LayoutOrder = order
+	card.Size = UDim2.new(1, 0, 0, isLocked and 95 or 85) -- Taller if locked to show reason
+	card.BackgroundColor3 = isDisabled and Color3.fromRGB(245, 245, 250) or C.White
+	card.LayoutOrder = isLocked and (order + 100) or order -- Push locked items to bottom
 	card.ZIndex = 83
 	card.Parent = parent
 	UI.corner(card, 14)
-	UI.stroke(card, 1, isOnCooldown and 0.7 or 0.85, isOnCooldown and C.Gray400 or pathInfo.color)
+	UI.stroke(card, 1, isDisabled and 0.7 or 0.85, isDisabled and C.Gray400 or pathInfo.color)
 	
 	-- Activity icon
 	local iconFrame = Instance.new("Frame")
 	iconFrame.Size = UDim2.new(0, 50, 0, 50)
-	iconFrame.Position = UDim2.new(0, 12, 0.5, -25)
-	iconFrame.BackgroundColor3 = pathInfo.colorPale
+	iconFrame.Position = UDim2.new(0, 12, 0.5, isLocked and -30 or -25)
+	iconFrame.BackgroundColor3 = isLocked and C.Gray200 or pathInfo.colorPale
 	iconFrame.ZIndex = 84
 	iconFrame.Parent = card
 	UI.corner(iconFrame, 12)
@@ -7834,7 +7871,8 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	iconLabel.BackgroundTransparency = 1
 	iconLabel.Font = F.Body or Enum.Font.Gotham
 	iconLabel.TextSize = 26
-	iconLabel.Text = activity.emoji
+	iconLabel.Text = isLocked and "🔒" or activity.emoji
+	iconLabel.TextTransparency = isLocked and 0.3 or 0
 	iconLabel.ZIndex = 85
 	iconLabel.Parent = iconFrame
 	
@@ -7904,12 +7942,27 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 		riskLabel.Parent = riskBadge
 	end
 	
+	-- CRITICAL FIX: Add locked reason label if activity is locked
+	if isLocked then
+		local lockedReasonLabel = Instance.new("TextLabel")
+		lockedReasonLabel.Size = UDim2.new(1, -80, 0, 16)
+		lockedReasonLabel.Position = UDim2.new(0, 72, 1, -20)
+		lockedReasonLabel.BackgroundTransparency = 1
+		lockedReasonLabel.Font = F.Medium or Enum.Font.GothamMedium
+		lockedReasonLabel.TextSize = 11
+		lockedReasonLabel.TextColor3 = C.RedDark or Color3.fromRGB(185, 28, 28)
+		lockedReasonLabel.TextXAlignment = Enum.TextXAlignment.Left
+		lockedReasonLabel.Text = lockedMsg
+		lockedReasonLabel.ZIndex = 85
+		lockedReasonLabel.Parent = card
+	end
+	
 	-- Action button
 	local actionBtn = Instance.new("TextButton")
 	actionBtn.Size = UDim2.new(0, 70, 0, 50)
 	actionBtn.AnchorPoint = Vector2.new(1, 0.5)
-	actionBtn.Position = UDim2.new(1, -12, 0.5, 0)
-	actionBtn.BackgroundColor3 = isOnCooldown and C.Gray400 or pathInfo.color
+	actionBtn.Position = UDim2.new(1, -12, 0.5, isLocked and -5 or 0)
+	actionBtn.BackgroundColor3 = isDisabled and C.Gray400 or pathInfo.color
 	actionBtn.Font = F.Button or Enum.Font.GothamBold
 	actionBtn.TextSize = 12
 	actionBtn.TextColor3 = C.White
@@ -7918,8 +7971,11 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	actionBtn.Parent = card
 	UI.corner(actionBtn, 12)
 	
-	-- Show cost, cooldown, or "Do" button
-	if isOnCooldown then
+	-- Show locked, cost, cooldown, or "Do" button
+	if isLocked then
+		actionBtn.Text = "🔒"
+		actionBtn.TextSize = 20
+	elseif isOnCooldown then
 		actionBtn.Text = "⏳ Wait"
 		actionBtn.TextSize = 10
 	elseif activity.cost and activity.cost > 0 then
@@ -7928,8 +7984,8 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 		actionBtn.Text = "Do It"
 	end
 	
-	-- Add cooldown indicator badge if on cooldown
-	if isOnCooldown then
+	-- Add cooldown indicator badge if on cooldown (and not locked)
+	if isOnCooldown and not isLocked then
 		local cooldownBadge = Instance.new("Frame")
 		cooldownBadge.Size = UDim2.new(0, 80, 0, 18)
 		cooldownBadge.Position = UDim2.new(1, -92, 0, 4)
@@ -7949,8 +8005,8 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 		cooldownLabel.Parent = cooldownBadge
 	end
 	
-	-- Hover effects (only if not on cooldown)
-	if not isOnCooldown then
+	-- Hover effects (only if not disabled)
+	if not isDisabled then
 		actionBtn.MouseEnter:Connect(function()
 			UI.tween(actionBtn, TweenInfo.new(0.12), { 
 				BackgroundColor3 = pathInfo.colorDark,
@@ -7967,6 +8023,10 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	
 	-- Click handler
 	actionBtn.MouseButton1Click:Connect(function()
+		if isLocked then
+			self:showActivityResult(false, lockedMsg .. "\n\nKeep progressing to unlock this activity!", activity, "🔒")
+			return
+		end
 		if isOnCooldown then
 			self:showActivityResult(false, "You've already done this activity this year! Wait until next year.", activity, "⏳")
 			return
