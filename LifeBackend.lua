@@ -20797,8 +20797,10 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		if not hasRequiredFlag then
 			if activity.requiresFlag == "is_royalty" then
 				-- Accept multiple ways to be royalty
+				-- CRITICAL FIX #509: Added born_royal to the check for consistency
 				hasRequiredFlag = state.Flags.royal_birth 
-					or state.Flags.is_royal 
+					or state.Flags.is_royal
+					or state.Flags.born_royal
 					or (state.RoyalState and state.RoyalState.isRoyal)
 			elseif activity.requiresFlag == "is_monarch" then
 				-- Accept multiple ways to be monarch

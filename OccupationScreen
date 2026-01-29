@@ -4266,7 +4266,8 @@ function OccupationScreen:healUIState(state)
 	local healed = 0
 	local age = state.Age or 0
 
-	local isRoyal = flags.is_royalty or flags.royal_birth or
+	-- CRITICAL FIX #510: Check ALL royalty flags for consistency
+	local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or
 		(state.RoyalState and state.RoyalState.isRoyal)
 	local isInMob = flags.in_mob or (state.MobState and state.MobState.inMob)
 
@@ -4849,7 +4850,8 @@ function OccupationScreen:getEducationDisplayName(levelId)
 	-- CRITICAL FIX: If no formal degree yet, show appropriate school status by age
 	if not levelId or levelId == "" or levelId == "none" then
 		-- Check for royal education flags first
-		if flags.royal_birth or flags.is_royalty then
+		-- CRITICAL FIX #510b: Check ALL royalty flags for consistency
+		if flags.royal_birth or flags.is_royalty or flags.born_royal or flags.is_royal then
 			if age >= 5 and age <= 10 then
 				return "📚 Royal Private Tutoring"
 			elseif age >= 11 and age <= 13 then
@@ -5624,8 +5626,9 @@ function OccupationScreen:getActiveStoryPath()
 	end
 	
 	-- Born royal fallback
+	-- CRITICAL FIX #510d: Check ALL royalty flags for consistency
 	local flags = state.Flags or {}
-	if flags.born_royal or flags.is_royalty then
+	if flags.born_royal or flags.is_royalty or flags.royal_birth or flags.is_royal then
 		return "royal_born"
 	end
 	
@@ -5973,7 +5976,9 @@ function OccupationScreen:populateJobs()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local flags = self.playerState and self.playerState.Flags or {}
 	local royalState = self.playerState and self.playerState.RoyalState
-	local isRoyalty = flags.is_royalty or flags.royal_birth or (royalState and royalState.isRoyal)
+	-- CRITICAL FIX #510c: Check ALL royalty flags for consistency
+	local isRoyalty = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or 
+		(royalState and royalState.isRoyal)
 
 	if isRoyalty and not inJail then
 		log("Showing ROYALTY card for royal player")
