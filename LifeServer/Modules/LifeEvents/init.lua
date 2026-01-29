@@ -6341,6 +6341,7 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 	if choice.royaltyEffect then
 		local rEffect = choice.royaltyEffect
 		state.RoyalState = state.RoyalState or {}
+		state.Flags = state.Flags or {}
 		
 		if rEffect.popularity then
 			state.RoyalState.popularity = math.clamp((state.RoyalState.popularity or 50) + rEffect.popularity, 0, 100)
@@ -6352,6 +6353,22 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		-- Bug: Events with dutiesCompleted in royaltyEffect weren't incrementing the counter!
 		if rEffect.dutiesCompleted then
 			state.RoyalState.dutiesCompleted = (state.RoyalState.dutiesCompleted or 0) + rEffect.dutiesCompleted
+		end
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #501: Handle favor (royal_favor) for stage progression!
+		-- Bug: Royal events never increased royal_favor so players couldn't progress through stages!
+		-- This is the key metric used by StoryPathsScreen to calculate progress and unlock stages.
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if rEffect.favor then
+			state.Flags.royal_favor = (state.Flags.royal_favor or 0) + rEffect.favor
+			state.Flags.royal_progress = state.Flags.royal_favor -- Keep both in sync
+			state.RoyalState.favor = state.Flags.royal_favor -- Also update RoyalState
+		end
+		-- Also handle royal_favor directly (if someone uses that key instead)
+		if rEffect.royal_favor then
+			state.Flags.royal_favor = (state.Flags.royal_favor or 0) + rEffect.royal_favor
+			state.Flags.royal_progress = state.Flags.royal_favor
+			state.RoyalState.favor = state.Flags.royal_favor
 		end
 		if rEffect.wealthGain then
 			state.Money = (state.Money or 0) + rEffect.wealthGain
