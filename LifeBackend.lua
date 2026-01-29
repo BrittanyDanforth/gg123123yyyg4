@@ -423,14 +423,20 @@ local AWARD_DEFINITIONS = {
 	end },
 
 	-- Royalty-specific achievements
+	-- CRITICAL FIX #ROYAL-STATE-3: Check both RoyalState AND RoyaltyState for compatibility
+	-- Bug: Achievements were checking RoyaltyState but data is stored in RoyalState!
 	{ id = "coronated", check = function(state) return state and state.Flags and state.Flags.coronation_complete end },
 	{ id = "royal_scandal", check = function(state) 
-		if not state or not state.RoyaltyState then return false end
-		return (state.RoyaltyState.scandals or 0) >= 5
+		if not state then return false end
+		local royalState = state.RoyalState or state.RoyaltyState
+		if not royalState then return false end
+		return (royalState.scandals or 0) >= 5
 	end },
 	{ id = "beloved_monarch", check = function(state) 
-		if not state or not state.RoyaltyState then return false end
-		return (state.RoyaltyState.popularity or 0) >= 90
+		if not state then return false end
+		local royalState = state.RoyalState or state.RoyaltyState
+		if not royalState then return false end
+		return (royalState.popularity or 0) >= 90
 	end },
 	{ id = "royal_military", check = function(state) 
 		if not state or not state.Flags then return false end
@@ -10888,21 +10894,23 @@ local StoryPathStageThresholds = {
 	-- CRITICAL FIX #8: Royal path stages must match OccupationScreen and ActivitiesScreen!
 	-- BALANCE FIX: Increased thresholds to prevent "max rank too easy" exploit
 	-- Now requires ~15-25+ years of consistent royal activities (more realistic progression)
+	-- CRITICAL FIX #KID-FRIENDLY-ROYAL-16: Kid-friendly titles
 	royal = {
-		{ stage = "commoner", threshold = 0, title = "Commoner" },
-		{ stage = "courtier", threshold = 15, title = "Courtier" }, -- ~5+ years of activities
-		{ stage = "noble", threshold = 35, title = "Noble" }, -- ~10+ years
-		{ stage = "consort", threshold = 60, title = "Royal Consort" }, -- ~18+ years
-		{ stage = "monarch_consort", threshold = 100, title = "Monarch Consort" }, -- ~30+ years
+		{ stage = "commoner", threshold = 0, title = "Newcomer" },
+		{ stage = "courtier", threshold = 15, title = "Palace Friend" }, -- ~5+ years of activities
+		{ stage = "noble", threshold = 35, title = "Royal Helper" }, -- ~10+ years
+		{ stage = "consort", threshold = 60, title = "Royal Spouse" }, -- ~18+ years
+		{ stage = "monarch_consort", threshold = 100, title = "Queen/King's Partner" }, -- ~30+ years
 	},
 	-- CRITICAL FIX #8: Add royal_born thresholds (was completely missing!)
 	-- BALANCE FIX: Born royals also need to prove themselves over time
+	-- CRITICAL FIX #KID-FRIENDLY-ROYAL-17: Kid-friendly titles for born royals
 	royal_born = {
-		{ stage = "heir", threshold = 0, title = "Royal Heir" },
-		{ stage = "young_royal", threshold = 15, title = "Young Royal" }, -- ~5+ years
+		{ stage = "heir", threshold = 0, title = "Young Prince/Princess" },
+		{ stage = "young_royal", threshold = 15, title = "Growing Royal" }, -- ~5+ years
 		{ stage = "working_royal", threshold = 35, title = "Working Royal" }, -- ~10+ years
-		{ stage = "heir_apparent", threshold = 60, title = "Heir Apparent" }, -- ~18+ years
-		{ stage = "monarch", threshold = 100, title = "Monarch" }, -- ~30+ years (realistic!)
+		{ stage = "heir_apparent", threshold = 60, title = "Next to Rule" }, -- ~18+ years
+		{ stage = "monarch", threshold = 100, title = "King/Queen" }, -- ~30+ years (realistic!)
 	},
 }
 
@@ -30531,13 +30539,14 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		["celebrity.icon"] = "Mega Influencer",
 		-- Royal path (titles, not jobs)
 		["royal.commoner"] = nil,
-		["royal.courtier"] = "Court Access (title)",
-		["royal.noble"] = "Noble (title)",
-		["royal.consort"] = "Royal Consort (title)",
-		["royal.monarch_consort"] = "Monarch Consort (title)",
+		-- CRITICAL FIX #KID-FRIENDLY-ROYAL-18: Kid-friendly title names
+		["royal.courtier"] = "Palace Friend (title)",
+		["royal.noble"] = "Royal Helper (title)",
+		["royal.consort"] = "Royal Spouse (title)",
+		["royal.monarch_consort"] = "Queen/King's Partner (title)",
 		-- Royal born path (titles, not jobs)
-		["royal_born.heir"] = "Royal Heir (title)",
-		["royal_born.young_royal"] = "Young Royal (title)",
+		["royal_born.heir"] = "Young Prince/Princess (title)",
+		["royal_born.young_royal"] = "Growing Royal (title)",
 		["royal_born.working_royal"] = "Working Royal (title)",
 		["royal_born.heir_apparent"] = "Heir Apparent (title)",
 		["royal_born.monarch"] = "Monarch (title)",

@@ -1521,11 +1521,12 @@ local StoryPathData = {
 			{ id = "royal_charity", name = "Royal Charity", emoji = "💝", desc = "Charitable works", effect = "+Love", stat = "royal_favor" },
 			{ id = "state_dinner", name = "State Dinner", emoji = "🍽️", desc = "Host foreign dignitaries", effect = "+Diplomacy", stat = "royal_favor" },
 			-- CRITICAL FIX: heir requires married_to_royalty flag!
-			{ id = "heir", name = "Have an Heir", emoji = "👶", desc = "Secure the succession", effect = "+Dynasty", stat = "royal_favor",
+			-- CRITICAL FIX #KID-FRIENDLY-ROYAL-7: Kid-friendly descriptions
+			{ id = "heir", name = "Have a Royal Baby", emoji = "👶", desc = "Have a child to continue the royal family", effect = "+Family", stat = "royal_favor",
 				requiresFlags = { married_to_royalty = true }, lockedText = "🔒 Marry into royalty first" },
 			-- CRITICAL FIX: decree requires is_monarch flag!
-			{ id = "decree", name = "Royal Decree", emoji = "📜", desc = "Issue a royal order", effect = "Policy change", stat = "royal_favor",
-				requiresFlags = { is_monarch = true }, lockedText = "🔒 Become Monarch first" },
+			{ id = "decree", name = "Royal Order", emoji = "📜", desc = "Tell everyone what to do", effect = "Change rules", stat = "royal_favor",
+				requiresFlags = { is_monarch = true }, lockedText = "🔒 Become King/Queen first" },
 		}
 	},
 	-- CRITICAL FIX: Added requiresFlags to activities so client can show locked state
@@ -1541,14 +1542,16 @@ local StoryPathData = {
 		activities = {
 			{ id = "royal_duty", name = "Royal Duty", emoji = "📋", desc = "Fulfill your obligations", effect = "+Popularity", stat = "royal_favor" },
 			{ id = "charity", name = "Charity Event", emoji = "💝", desc = "Help the people", effect = "+Love", stat = "royal_favor" },
-			{ id = "diplomacy", name = "Diplomacy", emoji = "🤝", desc = "Strengthen alliances", effect = "+Alliances", stat = "royal_favor" },
-			{ id = "succession", name = "Advance Succession", emoji = "📈", desc = "Move up the line", effect = "+Position", stat = "royal_favor" },
+			-- CRITICAL FIX #KID-FRIENDLY-ROYAL-8: Kid-friendly descriptions
+			{ id = "diplomacy", name = "Meet Other Leaders", emoji = "🤝", desc = "Make friends with other countries", effect = "+Friends", stat = "royal_favor" },
+			{ id = "succession", name = "Get Closer to Ruling", emoji = "📈", desc = "Move up in line to be King/Queen", effect = "+Position", stat = "royal_favor" },
 			-- CRITICAL FIX: decree requires is_monarch flag!
-			{ id = "decree", name = "Royal Decree", emoji = "📜", desc = "Change the laws", effect = "Policy change", stat = "royal_favor", 
-				requiresFlags = { is_monarch = true }, lockedText = "🔒 Become Monarch first" },
+			{ id = "decree", name = "Royal Order", emoji = "📜", desc = "Make new rules for the kingdom", effect = "Change rules", stat = "royal_favor", 
+				requiresFlags = { is_monarch = true }, lockedText = "🔒 Become King/Queen first" },
 			-- CRITICAL FIX: coronation_prep requires heir_apparent_reached flag!
-			{ id = "coronation_prep", name = "Coronation Prep", emoji = "👑", desc = "Prepare to rule", effect = "+Readiness", stat = "royal_favor",
-				requiresFlags = { heir_apparent_reached = true }, lockedText = "🔒 Reach Heir Apparent stage" },
+			-- CRITICAL FIX #KID-FRIENDLY-ROYAL-20: Kid-friendly text
+			{ id = "coronation_prep", name = "Get Ready to Rule", emoji = "👑", desc = "Prepare to become King/Queen", effect = "+Readiness", stat = "royal_favor",
+				requiresFlags = { heir_apparent_reached = true }, lockedText = "🔒 Reach 'Next to Rule' stage" },
 		}
 	},
 }
@@ -4339,7 +4342,8 @@ function ActivitiesScreen:createActivityCard(parent, item, order, accentColor, p
 			elseif item.requiresFlag == "is_royalty" or item.requiresFlag == "royal_birth" then
 				btnText = "👑 Royalty Only"
 			elseif item.requiresFlag == "is_monarch" then
-				btnText = "👑 Monarch Only"
+				-- CRITICAL FIX #KID-FRIENDLY-ROYAL-9: Kid-friendly text
+				btnText = "👑 King/Queen Only"
 			elseif item.requiresFlag == "has_job" or item.requiresFlag == "employed" then
 				btnText = "💼 Need Job"
 			else
@@ -6833,7 +6837,8 @@ function ActivitiesScreen:populateRoyal()
 	local isMonarch = royalState.isMonarch
 	local popularity = royalState.popularity or 50
 	local countryName = royalState.countryName or "Kingdom"
-	local title = royalState.title or (isMonarch and "Monarch" or "Royal")
+	-- CRITICAL FIX #KID-FRIENDLY-ROYAL-10: Kid-friendly default title
+	local title = royalState.title or (isMonarch and "King/Queen" or "Royal")
 	
 	-- Royal status header
 	local headerCard = Instance.new("Frame")
@@ -7393,8 +7398,9 @@ function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 		mafia = { {0, "Associate"}, {100, "Soldier"}, {500, "Capo"}, {2000, "Underboss"}, {10000, "Don"} },
 		celebrity = { {0, "Aspiring"}, {20, "Influencer"}, {50, "Rising Star"}, {80, "Celebrity"}, {120, "Icon"} },
 		-- SYNCED with LifeBackend: royal thresholds reduced for balance
-		royal = { {0, "Commoner"}, {15, "Courtier"}, {35, "Noble"}, {60, "Consort"}, {100, "Monarch Consort"} },
-		royal_born = { {0, "Heir"}, {15, "Young Royal"}, {35, "Working Royal"}, {60, "Heir Apparent"}, {100, "Monarch"} },
+		-- CRITICAL FIX #KID-FRIENDLY-ROYAL-11: Kid-friendly stage names
+		royal = { {0, "Newcomer"}, {15, "Palace Friend"}, {35, "Royal Helper"}, {60, "Royal Spouse"}, {100, "Queen/King's Partner"} },
+		royal_born = { {0, "Young Prince/Princess"}, {15, "Growing Royal"}, {35, "Working Royal"}, {60, "Next to Rule"}, {100, "King/Queen"} },
 	}
 	
 	local thresholds = pathThresholds[pathId] or {}
@@ -7608,8 +7614,9 @@ function ActivitiesScreen:populateStoryPath()
 		mafia = { {0, "Associate"}, {100, "Soldier"}, {500, "Capo"}, {2000, "Underboss"}, {10000, "Don"} },
 		celebrity = { {0, "Aspiring"}, {20, "Influencer"}, {50, "Rising Star"}, {80, "Celebrity"}, {120, "Icon"} },
 		-- CRITICAL FIX: Added missing royal thresholds (synced with LifeBackend)
-		royal = { {0, "Commoner"}, {15, "Courtier"}, {35, "Noble"}, {60, "Consort"}, {100, "Monarch Consort"} },
-		royal_born = { {0, "Heir"}, {15, "Young Royal"}, {35, "Working Royal"}, {60, "Heir Apparent"}, {100, "Monarch"} },
+		-- CRITICAL FIX #KID-FRIENDLY-ROYAL-12: Kid-friendly stage names
+		royal = { {0, "Newcomer"}, {15, "Palace Friend"}, {35, "Royal Helper"}, {60, "Royal Spouse"}, {100, "Queen/King's Partner"} },
+		royal_born = { {0, "Young Prince/Princess"}, {15, "Growing Royal"}, {35, "Working Royal"}, {60, "Next to Rule"}, {100, "King/Queen"} },
 	}
 	
 	local thresholds = pathThresholds[activePath] or {}
@@ -8208,8 +8215,9 @@ function ActivitiesScreen:simulateStoryPathActivity(activity, pathInfo)
 				criminal = { "Hustler", "Operator", "Lieutenant", "Underboss", "Crime Boss" },
 				celebrity = { "Aspiring", "Influencer", "Rising Star", "Celebrity", "Icon" },
 				mafia = { "Associate", "Soldier", "Capo", "Underboss", "Don" },
-				royal = { "Commoner", "Courtier", "Noble", "Consort", "Monarch Consort" },
-				royal_born = { "Heir", "Young Royal", "Working Royal", "Heir Apparent", "Monarch" },
+				-- CRITICAL FIX #KID-FRIENDLY-ROYAL-13: Kid-friendly stage names
+				royal = { "Newcomer", "Palace Friend", "Royal Helper", "Royal Spouse", "Queen/King's Partner" },
+				royal_born = { "Young Prince/Princess", "Growing Royal", "Working Royal", "Next to Rule", "King/Queen" },
 			}
 			
 			local pathThresholds = thresholds[pathInfo.id]
@@ -8828,7 +8836,8 @@ local ActivityEventTemplates = {
 			},
 			choices = {
 				{ text = "🏇 Horseback riding", feed = "A gallant ride through the grounds!" },
-				{ text = "🎺 Royal concert", feed = "Music fit for a monarch!" },
+				-- CRITICAL FIX #KID-FRIENDLY-ROYAL-14: Kid-friendly text
+				{ text = "🎺 Royal concert", feed = "Music fit for royalty!" },
 				{ text = "🍵 Tea in the garden", feed = "Refined and relaxing." },
 			},
 		},
