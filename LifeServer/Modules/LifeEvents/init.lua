@@ -831,7 +831,8 @@ local function canEventTrigger(event, state)
 			return false -- Must own Royalty gamepass
 		end
 		-- CRITICAL FIX #62: Must actually BE royalty, not just own gamepass
-		local isActuallyRoyal = flags.is_royalty or flags.royal_birth 
+		-- CRITICAL FIX: Check all possible royal flags for consistency
+		local isActuallyRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal
 			or (state.RoyalState and state.RoyalState.isRoyal)
 		if not isActuallyRoyal then
 			return false -- Must have chosen royal at birth or became royal somehow
@@ -856,7 +857,8 @@ local function canEventTrigger(event, state)
 		if not isWishFulfillmentEvent then
 			-- This is a royal-themed event without explicit isRoyalOnly flag
 			-- Still require player to actually be royalty
-			local isActuallyRoyal = flags.is_royalty or flags.royal_birth 
+			-- CRITICAL FIX: Check all possible royal flags for consistency
+			local isActuallyRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal
 				or (state.RoyalState and state.RoyalState.isRoyal)
 			if not isActuallyRoyal then
 				return false -- Block royal-themed events for non-royals
@@ -1001,7 +1003,8 @@ local function canEventTrigger(event, state)
 	-- User complaint: "IM ROYALTY BUT GETTING NORMAL ELEMENTARY SCHOOL AND LIFE ASSESSMENT EVENTS"
 	-- MASSIVELY expanded list of events that royals should NOT see
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local isRoyal = flags.is_royalty or flags.royal_birth 
+	-- CRITICAL FIX: Check all possible royal flags for consistency
+	local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal
 		or (state.RoyalState and state.RoyalState.isRoyal)
 	
 	if isRoyal then
@@ -2854,7 +2857,8 @@ local function calculateEventWeight(event, state)
 	
 	-- Boost royal events for royal players
 	if event.isRoyalOnly then
-		local isRoyal = flags.is_royalty or flags.royal_birth or (state.RoyalState and state.RoyalState.isRoyal)
+		-- CRITICAL FIX: Check all possible royal flags for consistency
+		local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or (state.RoyalState and state.RoyalState.isRoyal)
 		if isRoyal then
 			weight = weight * 3 -- Triple weight for royal events when player is royal
 		end
@@ -3698,7 +3702,8 @@ function LifeEvents.buildYearQueue(state, options)
 	-- ROYALTY: Only add category if player has gamepass AND is royalty
 	-- CRITICAL FIX: Check both capital and lowercase for compatibility
 	if flags.royalty_gamepass or (state.GamepassOwnership and (state.GamepassOwnership.Royalty or state.GamepassOwnership.royalty)) then
-		local isRoyal = flags.is_royalty or flags.royal_birth or (state.RoyalState and state.RoyalState.isRoyal)
+		-- CRITICAL FIX: Check all possible royal flags for consistency
+		local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or (state.RoyalState and state.RoyalState.isRoyal)
 		if isRoyal then
 			local hasRoyalCat = false
 			for _, cat in ipairs(categories) do
@@ -3896,7 +3901,8 @@ function LifeEvents.buildYearQueue(state, options)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	
 	-- Royal players: 40% chance to get a royal event each year
-	local isRoyal = flags.is_royalty or flags.royal_birth or (state.RoyalState and state.RoyalState.isRoyal)
+	-- CRITICAL FIX: Check all possible royal flags for consistency
+	local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or (state.RoyalState and state.RoyalState.isRoyal)
 	if isRoyal and RANDOM_LOCAL:NextNumber() < 0.40 then
 		local royalEvents = EventsByCategory["royalty"] or {}
 		local eligibleRoyalEvents = {}
@@ -4881,7 +4887,8 @@ function LifeEvents.buildYearQueue(state, options)
 	-- User complaint: "THE ROYALTY BARELY CHANGES STUFF BRUH LIKE ENSURE ROYATLTY IN BEGINNING OF LIFE WORKS GREAT"
 	-- Royals should ONLY see royal-specific events, not normal school/life events!
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local isRoyal = flags.is_royalty or flags.royal_birth or (state.RoyalState and state.RoyalState.isRoyal)
+	-- CRITICAL FIX: Check all possible royal flags for consistency
+	local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or (state.RoyalState and state.RoyalState.isRoyal)
 	
 	if isRoyal and PremiumMilestoneEvents.royalty[age] then
 		local royalMilestones = PremiumMilestoneEvents.royalty[age]
