@@ -3724,8 +3724,15 @@ local PromotionOnlyJobs = {
 	"editor",                -- Promoted from journalist
 	"marketing_manager",     -- Promoted from marketing_associate
 	"cmo",                   -- Chief Marketing Officer - THE TOP
-	"actor",                 -- Promoted from actor_extra
-	"movie_star",            -- Promoted from actor - THE TOP for actors
+	"actor",                 -- Promoted from actor_extra (CREATIVE category)
+	"movie_star",            -- Promoted from actor - THE TOP for creative actors
+	-- ENTERTAINMENT ACTOR PROMOTIONS (different from creative actor path!)
+	"bit_part_actor",        -- Promoted from background_actor (ENTERTAINMENT category)
+	"supporting_actor",      -- Promoted from bit_part_actor
+	"lead_role_actor",       -- Promoted from supporting_actor
+	"movie_star_fame",       -- Promoted from lead_role_actor
+	"a_list_star",           -- Promoted from movie_star_fame
+	"hollywood_legend",      -- THE TOP for entertainment actors!
 	"musician_signed",       -- Promoted from musician_local
 	"pop_star",              -- Promoted from musician_signed - THE TOP for musicians
 	

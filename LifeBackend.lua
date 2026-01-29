@@ -14322,6 +14322,14 @@ function LifeBackend:tickCareer(state)
 				if currentJobId then
 					local promoted = false
 					local currentCategory = (state.CurrentJob.category and state.CurrentJob.category:lower()) or "entry"
+					
+					-- DEBUG: Log promotion attempt details
+					print(string.format("[AUTO-PROMO DEBUG] Attempting promotion for job: %s (ID: %s) | Category: %s | Age: %d",
+						tostring(state.CurrentJob.name or "Unknown"),
+						tostring(currentJobId),
+						tostring(currentCategory),
+						state.Age or 0
+					))
 
 					-- ═══════════════════════════════════════════════════════════════════════════════
 					-- CRITICAL FIX #PROMO-1: Only look in tracks matching the job category!
@@ -14430,6 +14438,11 @@ function LifeBackend:tickCareer(state)
 												local safeOldName = tostring(oldJobName or "previous position")
 												local safeNextName = tostring(nextJob.name or "new position")
 												local safeSalary = formatMoney((state.CurrentJob and state.CurrentJob.salary) or 0)
+												
+												-- DEBUG: Log exactly which track caused the promotion
+												print(string.format("[AUTO-PROMO SUCCESS] ✅ Promoted from %s to %s | Track: %s | NextJobId: %s | Category: %s",
+													safeOldName, safeNextName, tostring(trackName), tostring(nextJobId), tostring(nextJob.category or "unknown")))
+												
 												table.insert(state.YearLog, {
 													type = "promotion",
 													emoji = "🎉",
