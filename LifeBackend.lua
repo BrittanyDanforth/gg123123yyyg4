@@ -19756,127 +19756,22 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	newState.Gender = child.gender or "male"
 	newState.Age = childAge
 	newState.Year = (state.Year or 2025) -- Same year
+	
+	-- Store reference to child ID for sibling conversion
+	local childRelId = childData and childData.id
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #FAMILY-DUP: FIX FAMILY MEMBER DUPLICATION BUG!
-	-- User complaint: "WHEN FAMILYS LIKE FATHER OR MOTHER ANOTHER ONE SPAWNS IN SOMEHOW"
-	-- The old code was creating random NEW parents via createInitialState, but the
-	-- child's actual parent is the deceased player character + their partner!
-	-- 
-	-- Solution: Clear the randomly generated parents and properly set up:
-	-- 1. Deceased parent = the player who just died
-	-- 2. Living parent = the player's partner (if they had one)
+	-- INHERIT MONEY FIRST (before flag reset)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-
-	-- Clear the randomly generated parents from createInitialState
-	newState.Relationships = newState.Relationships or {}
-	newState.Relationships["mother"] = nil
-	newState.Relationships["father"] = nil
-
-	-- Determine which parent the deceased player was (based on their gender)
-	local deceasedIsMotherOrFather = (state.Gender == "Female") and "mother" or "father"
-	local otherParentRole = (state.Gender == "Female") and "father" or "mother"
-
-	-- Create the deceased parent (the player who just died)
-	newState.Relationships[deceasedIsMotherOrFather] = {
-		id = deceasedIsMotherOrFather,
-		name = parentName,
-		type = "family",
-		role = (state.Gender == "Female") and "Mother" or "Father",
-		relationship = child.relationship or 70,
-		age = parentAge,
-		gender = (state.Gender == "Female") and "female" or "male",
-		alive = false, -- DECEASED
-		deceased = true,
-		deathYear = state.Year or 2025,
-		isFamily = true,
-		wasPlayer = true, -- Mark that this was the previous player character
-	}
-
-	-- Set up the other parent (player's spouse/partner if they had one)
-	local partnerData = state.Relationships and (state.Relationships.partner or state.Relationships.spouse)
-	if partnerData and type(partnerData) == "table" then
-		newState.Relationships[otherParentRole] = {
-			id = otherParentRole,
-			name = partnerData.name or "Parent",
-			type = "family",
-			role = (otherParentRole == "mother") and "Mother" or "Father",
-			relationship = math.max(40, (partnerData.relationship or 50)),
-			age = (partnerData.age or parentAge) + childAge, -- Age them up
-			gender = (otherParentRole == "mother") and "female" or "male",
-			alive = partnerData.alive ~= false, -- Assume alive unless marked dead
-			deceased = partnerData.alive == false,
-			isFamily = true,
-			wasPartner = true, -- Mark that this was the player's partner
-		}
-	else
-		-- No partner - create a generic other parent (could be unknown/absent)
-		local RANDOM = Random.new()
-		local nameList = (otherParentRole == "mother") and 
-			{"Sarah", "Jessica", "Emily", "Ashley", "Rachel", "Amanda", "Michelle", "Jennifer"} or
-			{"Michael", "David", "James", "Robert", "William", "Thomas", "Daniel", "Matthew"}
-		local genericName = nameList[RANDOM:NextInteger(1, #nameList)]
-
-		newState.Relationships[otherParentRole] = {
-			id = otherParentRole,
-			name = genericName,
-			type = "family",
-			role = (otherParentRole == "mother") and "Mother" or "Father",
-			relationship = 50,
-			age = parentAge + RANDOM:NextInteger(-5, 5) + childAge,
-			gender = (otherParentRole == "mother") and "female" or "male",
-			alive = true,
-			isFamily = true,
-		}
-	end
-
-	-- Adjust grandparent ages based on child's starting age
-	for relId, rel in pairs(newState.Relationships) do
-		if type(rel) == "table" and rel.age and relId:find("grand") then
-			-- Age up grandparents by child's age
-			rel.age = rel.age + childAge
-
-			-- Check if grandparents should be dead at this age
-			if rel.age >= 85 then
-				rel.alive = false
-				rel.deceased = true
-			end
-		end
-	end
-
-	-- Also adjust sibling ages
-	for relId, rel in pairs(newState.Relationships) do
-		if type(rel) == "table" and (relId:find("brother") or relId:find("sister")) then
-			if rel.ageOffset then
-				rel.age = childAge + rel.ageOffset
-			elseif rel.age then
-				rel.age = rel.age + childAge
-			end
-		end
-	end
-
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Update housing state based on age
-	-- If child is 18+, they shouldn't be "living with parents"
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	newState.HousingState = newState.HousingState or {}
-	if childAge >= 18 then
-		newState.HousingState.status = "renter"
-		newState.HousingState.type = "apartment"
-		newState.HousingState.rent = 1000 -- Basic starting rent
-		newState.Flags.living_with_parents = nil
-		newState.Flags.moved_out = true
-	end
-
-	-- Inherit money
 	newState.Money = inheritance
 
-	-- Inherit assets
-	newState.Assets = newState.Assets or {}
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- INHERIT ASSETS (before flag reset)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	newState.Assets = { Properties = {}, Vehicles = {}, Items = {}, Crypto = {}, Investments = {}, Businesses = {} }
 	if state.Assets then
-		-- Inherit properties (and update housing if inheriting a home)
+		-- Inherit properties
 		if state.Assets.Properties and #state.Assets.Properties > 0 then
-			newState.Assets.Properties = {}
 			for _, prop in ipairs(state.Assets.Properties) do
 				table.insert(newState.Assets.Properties, {
 					id = prop.id,
@@ -19890,17 +19785,10 @@ function LifeBackend:handleContinueAsKid(player, childData)
 					inheritedFrom = parentName,
 				})
 			end
-			-- Update housing to owner if inherited properties
-			newState.HousingState.status = "owner"
-			newState.HousingState.type = state.Assets.Properties[1].type or "house"
-			newState.HousingState.rent = 0
-			newState.Flags.homeowner = true
-			newState.Flags.has_property = true
 		end
 
 		-- Inherit vehicles
 		if state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
-			newState.Assets.Vehicles = {}
 			for _, vehicle in ipairs(state.Assets.Vehicles) do
 				table.insert(newState.Assets.Vehicles, {
 					id = vehicle.id,
@@ -19912,109 +19800,122 @@ function LifeBackend:handleContinueAsKid(player, childData)
 					inheritedFrom = parentName,
 				})
 			end
-			newState.Flags.has_vehicle = true
-			newState.Flags.has_car = true
 		end
+		-- NOTE: Items, Crypto, Investments, Businesses do NOT inherit - start fresh
 	end
 
-	-- Mark that this life used the continue feature (can't use again)
-	newState.Flags = newState.Flags or {}
-	newState.Flags.already_continued_as_kid = true
-	newState.Flags.inherited_from_parent = true
-	newState.Flags.parent_name = parentName
-	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #CONTINUE-19: Track generation count for dynasty gameplay!
-	-- User idea: "generation counter + dynasty goals" for retention
-	-- Each time player continues as child, generation increments
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	local parentGeneration = state.Flags and state.Flags.generation or 1
-	newState.Flags.generation = parentGeneration + 1
-	newState.Flags.dynasty_name = state.Flags and state.Flags.dynasty_name or parentName
-	
-	-- Track family wealth accumulation across generations
-	local previousFamilyWealth = state.Flags and state.Flags.total_family_wealth or parentMoney
-	newState.Flags.total_family_wealth = previousFamilyWealth + inheritance
-	
-	-- Dynasty achievements tracking
-	debugPrint(string.format("[ContinueAsKid] Generation %d of the %s dynasty!", newState.Flags.generation, newState.Flags.dynasty_name))
-
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Better starting stats based on child's situation
+	-- SET STATS (before flag reset)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local relationship = child.relationship or 50
-	newState.Stats = newState.Stats or {}
-	newState.Stats.Happiness = clamp(50 + math.floor(relationship / 5), 20, 80)
-	newState.Stats.Health = clamp(100 - math.floor(childAge / 3), 60, 100)
-	newState.Stats.Smarts = newState.Stats.Smarts or 50
-	newState.Stats.Looks = newState.Stats.Looks or 50
-
-	-- Also set shorthand access
-	newState.Happiness = newState.Stats.Happiness
+	newState.Stats = {
+		Health = clamp(100 - math.floor(childAge / 3), 60, 100),
+		Happiness = clamp(50 + math.floor(relationship / 5), 20, 80),
+		Smarts = 50 + RANDOM:NextInteger(-10, 10),
+		Looks = 50 + RANDOM:NextInteger(-10, 10),
+	}
 	newState.Health = newState.Stats.Health
+	newState.Happiness = newState.Stats.Happiness
 	newState.Smarts = newState.Stats.Smarts
 	newState.Looks = newState.Stats.Looks
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #CHILD-1: Clear ALL old life state when continuing as child
-	-- User complaint: "Continue as child is buggy - weird spawning and age issues"
-	-- Make sure no data from parent life carries over incorrectly
+	-- CRITICAL FIX #CHILD-MEGA: COMPLETE STATE RESET when continuing as child
+	-- User complaint: "SO MANY BUGS STILL FLAG WISE, RELATIONSHIPS WISE, ASSETS DONT CLEAR,
+	-- OLD PAST DECISIONS DONT CLEAR, SOMETHING RELATING TO MY DAD POPS UP"
+	-- 
+	-- This needs to be a COMPLETE reset - the child is a NEW PERSON with FRESH state!
+	-- Only things inherited: money, properties, vehicles, and CORRECT family relationships
 	-- ═══════════════════════════════════════════════════════════════════════════════
 
-	-- Clear education state - child needs their own education journey
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- STEP 1: CLEAR ALL FLAGS FROM PREVIOUS LIFE
+	-- User bug: Old life decisions/flags still affecting new life
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local preservedFlags = {
+		-- ONLY preserve these specific flags
+		already_continued_as_kid = newState.Flags.already_continued_as_kid,
+		inherited_from_parent = true,
+		parent_name = parentName,
+		generation = (state.Flags and state.Flags.generation or 1) + 1,
+		dynasty_name = state.Flags and state.Flags.dynasty_name or parentName,
+		-- Gamepass ownership persists
+		royalty_gamepass = state.Flags and state.Flags.royalty_gamepass,
+		mafia_gamepass = state.Flags and state.Flags.mafia_gamepass,
+		celebrity_gamepass = state.Flags and state.Flags.celebrity_gamepass,
+		god_mode_gamepass = state.Flags and state.Flags.god_mode_gamepass,
+		time_machine_gamepass = state.Flags and state.Flags.time_machine_gamepass,
+		boss_mode_gamepass = state.Flags and state.Flags.boss_mode_gamepass,
+		bitizen = state.Flags and state.Flags.bitizen,
+		premium_player = state.Flags and state.Flags.premium_player,
+		-- Social engagement flags persist
+		joined_group = state.Flags and state.Flags.joined_group,
+		liked_game = state.Flags and state.Flags.liked_game,
+		engagement_bonus = state.Flags and state.Flags.engagement_bonus,
+	}
+	
+	-- WIPE all flags and restore only preserved ones
+	newState.Flags = {}
+	for key, value in pairs(preservedFlags) do
+		if value then
+			newState.Flags[key] = value
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- STEP 2: CLEAR ALL PREMIUM PATH STATES
+	-- User bug: Royal/Mafia/Fame state carrying over from parent
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	newState.RoyalState = nil
+	newState.MobState = nil
+	newState.FameState = nil
+	newState.Fame = 0
+	newState.Karma = 50 -- Neutral karma
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- STEP 3: CLEAR EDUCATION STATE - Child starts with appropriate education
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	newState.EducationData = {
 		Level = childAge >= 18 and "high_school" or nil,
-		Status = childAge >= 18 and nil or "enrolled",
+		Status = nil,
 		inCollege = false,
 		GPA = nil,
 		Debt = 0,
 	}
-
+	newState.Education = childAge >= 18 and "High School" or "None"
+	
 	-- Set appropriate education flags based on age
-	if childAge >= 22 then
+	if childAge >= 18 then
 		newState.Flags.has_diploma = true
 		newState.Flags.graduated_high_school = true
-	elseif childAge >= 18 then
-		newState.Flags.has_diploma = true
-		newState.Flags.graduated_high_school = true
-	else
-		-- Shouldn't happen since we require age 18+, but safety check
-		newState.Flags.in_school = true
+		newState.Flags.has_ged_or_diploma = true
 	end
 
-	-- Clear job/career state - child starts fresh
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- STEP 4: CLEAR JOB/CAREER STATE - Child starts unemployed
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	newState.CurrentJob = nil
 	newState.Career = {}
 	newState.CareerInfo = nil
-	newState.Flags.employed = nil
-	newState.Flags.has_job = nil
 
-	-- Clear any premium path states from parent
-	newState.Flags.is_royalty = nil
-	newState.Flags.royal_birth = nil
-	newState.Flags.in_mob = nil
-	newState.Flags.fame_career = nil
-	newState.Flags.is_famous = nil
-	newState.RoyalState = nil
-	newState.MobState = nil
-	newState.FameState = nil
-
-	-- Clear relationship states - child has fresh relationship slate
-	newState.Flags.married = nil
-	newState.Flags.engaged = nil
-	newState.Flags.has_partner = nil
-	newState.Flags.dating = nil
-	newState.Flags.widowed = nil
-	newState.Relationships.partner = nil
-
-	-- Clear prison state
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- STEP 5: CLEAR PRISON/LEGAL STATE - Child has clean record
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	newState.InJail = false
 	newState.JailYearsLeft = 0
-	newState.Flags.in_prison = nil
-	newState.Flags.incarcerated = nil
-	newState.Flags.criminal_record = nil -- Give child a clean slate
 
-	-- Clear event history so child gets fresh events
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- STEP 6: CLEAR ALL FEEDS AND LOGS - Child starts fresh
+	-- User bug: Old life events showing in feed
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	newState.Feed = {}
+	newState.YearLog = {}
+	newState.PendingFeed = nil
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- STEP 7: CLEAR EVENT HISTORY - Child gets fresh events
+	-- User bug: "old past decisions still pop up"
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	newState.EventHistory = {
 		occurrences = {},
 		lastOccurrence = {},
@@ -20023,10 +19924,172 @@ function LifeBackend:handleContinueAsKid(player, childData)
 		recentEvents = {},
 		lastCategoryOccurrence = {},
 	}
+	newState.PendingEvent = nil
+	newState.QueuedRelationshipPopups = nil
+	newState.awaitingDecision = false
 
-	-- Create parent as a memory
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- STEP 8: FIX RELATIONSHIPS - THIS IS THE BIG ONE!
+	-- User bug: "SOMETHING RELATING TO MY DAD POPS UP (my old self)"
+	-- 
+	-- The child should have:
+	-- - Deceased parent (the player's old character)
+	-- - Living parent (player's spouse if any)
+	-- - Siblings (player's OTHER children)
+	-- - NO partner (starts single)
+	-- - NO friends from parent's life
+	-- - NO children from parent's life (those are now siblings!)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Clear ALL relationships from createInitialState - we'll build fresh
+	newState.Relationships = {}
+	
+	-- Add deceased parent (the player who just died)
+	local deceasedParentRole = (state.Gender == "Female") and "mother" or "father"
+	newState.Relationships[deceasedParentRole] = {
+		id = deceasedParentRole,
+		name = parentName,
+		type = "family",
+		role = (state.Gender == "Female") and "Mother" or "Father",
+		relationship = child.relationship or 70,
+		age = parentAge,
+		gender = (state.Gender == "Female") and "female" or "male",
+		alive = false,
+		deceased = true,
+		deathYear = state.Year or 2025,
+		isFamily = true,
+		wasPlayer = true,
+	}
+	
+	-- Add living parent (player's spouse/partner)
+	local otherParentRole = (state.Gender == "Female") and "father" or "mother"
+	local partnerData = state.Relationships and (state.Relationships.partner or state.Relationships.spouse)
+	if partnerData and type(partnerData) == "table" then
+		newState.Relationships[otherParentRole] = {
+			id = otherParentRole,
+			name = partnerData.name or "Parent",
+			type = "family",
+			role = (otherParentRole == "mother") and "Mother" or "Father",
+			relationship = math.max(40, (partnerData.relationship or 50)),
+			age = (partnerData.age or parentAge),
+			gender = (otherParentRole == "mother") and "female" or "male",
+			alive = partnerData.alive ~= false,
+			deceased = partnerData.alive == false,
+			isFamily = true,
+		}
+	else
+		-- Create generic other parent
+		local RANDOM = Random.new()
+		local nameList = (otherParentRole == "mother") and 
+			{"Sarah", "Jessica", "Emily", "Ashley", "Rachel"} or
+			{"Michael", "David", "James", "Robert", "William"}
+		newState.Relationships[otherParentRole] = {
+			id = otherParentRole,
+			name = nameList[RANDOM:NextInteger(1, #nameList)],
+			type = "family",
+			role = (otherParentRole == "mother") and "Mother" or "Father",
+			relationship = 50,
+			age = parentAge + RANDOM:NextInteger(-5, 5),
+			gender = (otherParentRole == "mother") and "female" or "male",
+			alive = true,
+			isFamily = true,
+		}
+	end
+	
+	-- Convert parent's OTHER children to siblings
+	-- User bug: "relationships don't clear correctly" - parent's kids should be your siblings!
+	if state.Relationships then
+		local siblingCount = 0
+		for relId, rel in pairs(state.Relationships) do
+			if type(rel) == "table" then
+				local role = (rel.role or ""):lower()
+				local relIdLower = (relId or ""):lower()
+				
+				-- Check if this is a child (but not the one we're playing as)
+				local isChild = role:find("son") or role:find("daughter") or 
+					relIdLower:find("^child_") or rel.isChild or rel.isAdult or
+					rel.type == "child" or rel.Type == "Child"
+				
+				-- Skip if this IS the child we're playing as
+				if isChild and relId ~= childRelId and rel.name ~= child.name then
+					siblingCount = siblingCount + 1
+					local siblingRole = rel.gender == "male" and "Brother" or "Sister"
+					local siblingId = "sibling_" .. siblingCount
+					
+					newState.Relationships[siblingId] = {
+						id = siblingId,
+						name = rel.name or "Sibling",
+						type = "family",
+						role = siblingRole,
+						relationship = 60 + RANDOM:NextInteger(-10, 10),
+						age = rel.age or childAge,
+						gender = rel.gender or "male",
+						alive = rel.alive ~= false,
+						deceased = rel.alive == false,
+						isFamily = true,
+						formerlyParentChild = true, -- Track origin
+					}
+				end
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- STEP 9: CLEAR FINANCIAL STATE
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	newState.FinancialState = {
+		yearsBroke = 0,
+		consecutiveYearsBroke = 0,
+		lastBrokeAge = nil,
+	}
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- STEP 10: CLEAR MISC TRACKING DATA
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	newState.FormerFriends = {}
+	newState.DeceasedPartners = {}
+	newState.PastLives = state.PastLives or {} -- Preserve past lives for history
+	newState.DeathReason = nil
+	newState.DeathAge = nil
+	newState.DeathYear = nil
+	newState.CauseOfDeath = nil
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- STEP 11: SET UP PROPER HOUSING STATE
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	newState.HousingState = {
+		status = "renter",
+		type = "apartment",
+		rent = 1000,
+		yearsWithoutPayingRent = 0,
+		missedRentYears = 0,
+	}
+	newState.Flags.moved_out = true
+	
+	-- If inheriting property, update housing
+	if newState.Assets and newState.Assets.Properties and #newState.Assets.Properties > 0 then
+		newState.HousingState.status = "owner"
+		newState.HousingState.type = newState.Assets.Properties[1].type or "house"
+		newState.HousingState.rent = 0
+		newState.Flags.homeowner = true
+		newState.Flags.has_property = true
+		newState.Flags.owns_property = true
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- STEP 12: SET NEW LIFE FLAGS
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	newState.Flags.parent_deceased = true
 	newState.Flags.grieving = true
+	newState.Flags.new_life_started = true
+	newState.Flags.continued_as_child = true
+	
+	-- Track family wealth for dynasty
+	local previousFamilyWealth = state.Flags and state.Flags.total_family_wealth or parentMoney
+	newState.Flags.total_family_wealth = previousFamilyWealth + inheritance
+	
+	debugPrint(string.format("[ContinueAsKid] FULL STATE RESET - Generation %d of %s dynasty", 
+		newState.Flags.generation, newState.Flags.dynasty_name))
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #INHERIT-1: Add more variety and depth to inheritance experience
