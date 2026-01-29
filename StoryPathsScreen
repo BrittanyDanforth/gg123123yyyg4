@@ -342,12 +342,14 @@ local Paths = {
 		isPremium = true,
 		gamepassKey = "ROYALTY",
 		gamepassName = "Royalty Pass",
+		-- CRITICAL FIX: Stage IDs MUST match LifeBackend StoryPathStageThresholds!
+		-- Bug: Stage names were courted/engaged/married but backend uses courtier/noble/consort
 		stages = {
 			{ id = "commoner", name = "Commoner", emoji = "👤", description = "Regular person" },
-			{ id = "courted", name = "Being Courted", emoji = "💕", description = "Royal interest" },
-			{ id = "engaged", name = "Royal Engaged", emoji = "💍", description = "Engagement announced" },
-			{ id = "married", name = "Royal Spouse", emoji = "👰", description = "Part of the family" },
-			{ id = "monarch", name = "Monarch", emoji = "👑", description = "Rule the kingdom!" },
+			{ id = "courtier", name = "Courtier", emoji = "💕", description = "Royal court access" },
+			{ id = "noble", name = "Noble", emoji = "🏰", description = "Granted noble title" },
+			{ id = "consort", name = "Royal Consort", emoji = "💍", description = "Married to royalty" },
+			{ id = "monarch_consort", name = "Monarch's Consort", emoji = "👑", description = "Spouse of the monarch!" },
 		},
 		actions = {
 			{ id = "charm", name = "Charm Royals", emoji = "😊", effect = "+Favor" },
