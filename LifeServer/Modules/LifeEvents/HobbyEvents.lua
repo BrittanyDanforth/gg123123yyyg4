@@ -47,19 +47,24 @@ HobbyEvents.events = {
 			local age = state.Age or 18
 			local isKid = age < 18
 			
-			-- Update choice texts based on age
-			if isKid then
-				-- Kids get hobbies for free (parents buy stuff, use family resources)
+		-- Update choice texts based on age
+		-- CRITICAL FIX: Added nil guards to prevent crash if choices don't exist
+		if isKid and eventDef.choices then
+			-- Kids get hobbies for free (parents buy stuff, use family resources)
+			if eventDef.choices[1] then
 				eventDef.choices[1].text = "🎮 Video games!"
 				eventDef.choices[1].effects = { Happiness = 5 }
 				eventDef.choices[1].eligibility = nil -- No money needed
 				eventDef.choices[1].feedText = "🎮 You got into gaming! So many games to play!"
-				
+			end
+			
+			if eventDef.choices[3] then
 				eventDef.choices[3].text = "👨‍🍳 Cooking/baking with family"
 				eventDef.choices[3].effects = { Happiness = 4, Smarts = 1 }
 				eventDef.choices[3].eligibility = nil -- No money needed
 				eventDef.choices[3].feedText = "👨‍🍳 You're learning to cook with your family! Fun and delicious!"
 			end
+		end
 			return true
 		end,
 		
