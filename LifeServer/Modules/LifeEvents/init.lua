@@ -831,7 +831,8 @@ local function canEventTrigger(event, state)
 			return false -- Must own Royalty gamepass
 		end
 		-- CRITICAL FIX #62: Must actually BE royalty, not just own gamepass
-		local isActuallyRoyal = flags.is_royalty or flags.royal_birth 
+		-- CRITICAL FIX: Check all possible royal flags for consistency
+		local isActuallyRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal
 			or (state.RoyalState and state.RoyalState.isRoyal)
 		if not isActuallyRoyal then
 			return false -- Must have chosen royal at birth or became royal somehow
@@ -856,7 +857,8 @@ local function canEventTrigger(event, state)
 		if not isWishFulfillmentEvent then
 			-- This is a royal-themed event without explicit isRoyalOnly flag
 			-- Still require player to actually be royalty
-			local isActuallyRoyal = flags.is_royalty or flags.royal_birth 
+			-- CRITICAL FIX: Check all possible royal flags for consistency
+			local isActuallyRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal
 				or (state.RoyalState and state.RoyalState.isRoyal)
 			if not isActuallyRoyal then
 				return false -- Block royal-themed events for non-royals
@@ -1001,7 +1003,8 @@ local function canEventTrigger(event, state)
 	-- User complaint: "IM ROYALTY BUT GETTING NORMAL ELEMENTARY SCHOOL AND LIFE ASSESSMENT EVENTS"
 	-- MASSIVELY expanded list of events that royals should NOT see
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local isRoyal = flags.is_royalty or flags.royal_birth 
+	-- CRITICAL FIX: Check all possible royal flags for consistency
+	local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal
 		or (state.RoyalState and state.RoyalState.isRoyal)
 	
 	if isRoyal then
@@ -2854,7 +2857,8 @@ local function calculateEventWeight(event, state)
 	
 	-- Boost royal events for royal players
 	if event.isRoyalOnly then
-		local isRoyal = flags.is_royalty or flags.royal_birth or (state.RoyalState and state.RoyalState.isRoyal)
+		-- CRITICAL FIX: Check all possible royal flags for consistency
+		local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or (state.RoyalState and state.RoyalState.isRoyal)
 		if isRoyal then
 			weight = weight * 3 -- Triple weight for royal events when player is royal
 		end
@@ -3698,7 +3702,8 @@ function LifeEvents.buildYearQueue(state, options)
 	-- ROYALTY: Only add category if player has gamepass AND is royalty
 	-- CRITICAL FIX: Check both capital and lowercase for compatibility
 	if flags.royalty_gamepass or (state.GamepassOwnership and (state.GamepassOwnership.Royalty or state.GamepassOwnership.royalty)) then
-		local isRoyal = flags.is_royalty or flags.royal_birth or (state.RoyalState and state.RoyalState.isRoyal)
+		-- CRITICAL FIX: Check all possible royal flags for consistency
+		local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or (state.RoyalState and state.RoyalState.isRoyal)
 		if isRoyal then
 			local hasRoyalCat = false
 			for _, cat in ipairs(categories) do
@@ -3896,7 +3901,8 @@ function LifeEvents.buildYearQueue(state, options)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	
 	-- Royal players: 40% chance to get a royal event each year
-	local isRoyal = flags.is_royalty or flags.royal_birth or (state.RoyalState and state.RoyalState.isRoyal)
+	-- CRITICAL FIX: Check all possible royal flags for consistency
+	local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or (state.RoyalState and state.RoyalState.isRoyal)
 	if isRoyal and RANDOM_LOCAL:NextNumber() < 0.40 then
 		local royalEvents = EventsByCategory["royalty"] or {}
 		local eligibleRoyalEvents = {}
@@ -4881,7 +4887,8 @@ function LifeEvents.buildYearQueue(state, options)
 	-- User complaint: "THE ROYALTY BARELY CHANGES STUFF BRUH LIKE ENSURE ROYATLTY IN BEGINNING OF LIFE WORKS GREAT"
 	-- Royals should ONLY see royal-specific events, not normal school/life events!
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local isRoyal = flags.is_royalty or flags.royal_birth or (state.RoyalState and state.RoyalState.isRoyal)
+	-- CRITICAL FIX: Check all possible royal flags for consistency
+	local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or (state.RoyalState and state.RoyalState.isRoyal)
 	
 	if isRoyal and PremiumMilestoneEvents.royalty[age] then
 		local royalMilestones = PremiumMilestoneEvents.royalty[age]
@@ -5837,11 +5844,13 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Check per-choice eligibility BEFORE applying effects
 	-- This prevents players from selecting choices they can't afford or aren't qualified for
+	-- CRITICAL FIX #ELIGIBILITY-2: Use "not eligible" instead of "eligible == false"
+	-- Bug: Eligibility functions returning nil were not being rejected!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if choice.eligibility and type(choice.eligibility) == "function" then
 		local success, eligible, failReason = pcall(choice.eligibility, state)
 		if success then
-			if eligible == false then
+			if not eligible then
 				warn("[EventEngine] Choice eligibility failed:", eventDef.id, "choice:", choiceIndex, "reason:", failReason or "unknown")
 				return {
 					success = false,
@@ -6332,12 +6341,34 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 	if choice.royaltyEffect then
 		local rEffect = choice.royaltyEffect
 		state.RoyalState = state.RoyalState or {}
+		state.Flags = state.Flags or {}
 		
 		if rEffect.popularity then
 			state.RoyalState.popularity = math.clamp((state.RoyalState.popularity or 50) + rEffect.popularity, 0, 100)
 		end
 		if rEffect.scandals then
 			state.RoyalState.scandals = (state.RoyalState.scandals or 0) + rEffect.scandals
+		end
+		-- CRITICAL FIX: Handle dutiesCompleted effect!
+		-- Bug: Events with dutiesCompleted in royaltyEffect weren't incrementing the counter!
+		if rEffect.dutiesCompleted then
+			state.RoyalState.dutiesCompleted = (state.RoyalState.dutiesCompleted or 0) + rEffect.dutiesCompleted
+		end
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #501: Handle favor (royal_favor) for stage progression!
+		-- Bug: Royal events never increased royal_favor so players couldn't progress through stages!
+		-- This is the key metric used by StoryPathsScreen to calculate progress and unlock stages.
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if rEffect.favor then
+			state.Flags.royal_favor = (state.Flags.royal_favor or 0) + rEffect.favor
+			state.Flags.royal_progress = state.Flags.royal_favor -- Keep both in sync
+			state.RoyalState.favor = state.Flags.royal_favor -- Also update RoyalState
+		end
+		-- Also handle royal_favor directly (if someone uses that key instead)
+		if rEffect.royal_favor then
+			state.Flags.royal_favor = (state.Flags.royal_favor or 0) + rEffect.royal_favor
+			state.Flags.royal_progress = state.Flags.royal_favor
+			state.RoyalState.favor = state.Flags.royal_favor
 		end
 		if rEffect.wealthGain then
 			state.Money = (state.Money or 0) + rEffect.wealthGain
@@ -6358,6 +6389,31 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		if rEffect.stepDown then
 			state.RoyalState.steppedDown = true
 			state.Flags.stepped_down = true
+		end
+		-- CRITICAL FIX: Handle becomeMonarch effect!
+		-- Bug: Coronation event sets becomeMonarch=true but it wasn't being processed here!
+		-- This caused players to not actually become monarch after coronation!
+		if rEffect.becomeMonarch then
+			state.RoyalState.isMonarch = true
+			state.RoyalState.lineOfSuccession = 0
+			state.RoyalState.reignYears = 0
+			state.Flags = state.Flags or {}
+			state.Flags.is_monarch = true
+			state.Flags.became_monarch = true
+			state.Flags.crowned = true
+			-- Update title to monarch title
+			local gender = (state.Gender or "Male"):lower()
+			local countryId = state.RoyalState.country or "uk"
+			local monarchTitles = {
+				uk = { male = "King", female = "Queen" },
+				japan = { male = "Emperor", female = "Empress" },
+				monaco = { male = "Sovereign Prince", female = "Sovereign Princess" },
+				spain = { male = "King", female = "Queen" },
+				sweden = { male = "King", female = "Queen" },
+				thailand = { male = "King", female = "Queen" },
+			}
+			local countryTitles = monarchTitles[countryId] or monarchTitles.uk
+			state.RoyalState.title = (gender == "male") and countryTitles.male or countryTitles.female
 		end
 	end
 	

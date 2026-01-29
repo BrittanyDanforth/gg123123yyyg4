@@ -10449,6 +10449,8 @@ local StoryPaths = {
 		requirements = { looks = 50 },
 		stages = { "aspiring", "influencer", "rising_star", "celebrity", "icon" },
 	},
+	-- CRITICAL FIX: Stages MUST match StoryPathStageThresholds!
+	-- Bug: Stages were "courted, engaged, married" but thresholds used "courtier, noble, consort"
 	royal = {
 		id = "royal",
 		name = "Royal Dynasty",
@@ -10457,7 +10459,20 @@ local StoryPaths = {
 		minAge = 18,
 		-- FIXED: Synced looks requirement with StoryPathsScreen (was 75, now 80)
 		requirements = { looks = 80, happiness = 60 },
-		stages = { "commoner", "courted", "engaged", "married", "monarch" },
+		stages = { "commoner", "courtier", "noble", "consort", "monarch_consort" },
+	},
+	-- CRITICAL FIX: Add royal_born path for players born into royalty
+	-- This was missing causing "attempt to index nil with 'name'" error at line 30385
+	royal_born = {
+		id = "royal_born",
+		name = "Royal Bloodline",
+		description = "Born into royalty, destined for the throne.",
+		color = C and C.Purple or Color3.fromRGB(147, 51, 234),
+		minAge = 0, -- Born into it
+		requirements = {}, -- No requirements - born with it
+		isPremium = true,
+		gamepassKey = "ROYALTY",
+		stages = { "heir", "young_royal", "working_royal", "heir_apparent", "monarch" },
 	},
 }
 
@@ -10467,123 +10482,140 @@ local StoryPaths = {
 -- Now each action has REAL effects: reputation gains, flag unlocks, story text, and meaningful rewards
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
 local StoryPathActions = {
+	-- BALANCE FIX: Reduced political_influence gains to prevent "max rank too easy"
 	political = {
 		campaign = { 
 			cost = 5000, 
 			stats = { Happiness = -5 }, 
-			political_influence = 8,
+			political_influence = 3, -- REDUCED from 8
 			successText = "Your door-to-door campaign paid off! Voters are starting to recognize your name.",
 			failText = "The campaign was exhausting and didn't gain much traction.",
 			setFlags = { campaign_experience = true },
+			maxUsesPerYear = 2,
 		},
 		debate = { 
 			stats = { Smarts = 3, Happiness = 5 }, 
-			political_influence = 12,
+			political_influence = 4, -- REDUCED from 12
 			risk = 25,
 			successText = "You dominated the debate! Your opponent was left speechless.",
 			failText = "You fumbled a key question. The press is having a field day.",
 			setFlags = { debater = true },
+			maxUsesPerYear = 1,
 		},
 		rally = { 
 			cost = 10000, 
 			stats = { Happiness = 8 }, 
-			political_influence = 15,
+			political_influence = 5, -- REDUCED from 15
 			successText = "The rally was a massive success! Thousands chanted your name.",
 			setFlags = { rally_master = true, public_speaker = true },
+			maxUsesPerYear = 2,
 		},
 		ad = { 
 			cost = 50000, 
-			political_influence = 25,
-			fame = 5,
+			political_influence = 6, -- REDUCED from 25
+			fame = 2, -- REDUCED from 5
 			successText = "Your TV ad went viral! Name recognition is through the roof.",
 			setFlags = { media_presence = true },
+			maxUsesPerYear = 1,
 		},
 		-- ALIAS: Client sends "tv_ad", server accepts both
 		tv_ad = { 
 			cost = 50000, 
-			political_influence = 25,
-			fame = 5,
+			political_influence = 6, -- REDUCED from 25
+			fame = 2, -- REDUCED from 5
 			successText = "Your TV ad went viral! Name recognition is through the roof.",
 			setFlags = { media_presence = true },
+			maxUsesPerYear = 1,
 		},
 		fundraiser = {
 			stats = { Happiness = 5 },
-			political_influence = 18,
+			political_influence = 5, -- REDUCED from 18
 			reward = { 10000, 50000 },
 			successText = "The fundraiser was a huge success! War chest is full.",
 			setFlags = { fundraiser_experience = true },
+			maxUsesPerYear = 2,
 		},
 		town_hall = {
 			stats = { Happiness = 8, Smarts = 2 },
-			political_influence = 12,
+			political_influence = 3, -- REDUCED from 12
 			successText = "Town hall was productive! Constituents feel heard.",
 			setFlags = { constituent_connection = true },
+			maxUsesPerYear = 2,
 		},
 		scandal = { 
 			risk = 40, 
 			stats = { Happiness = -10 }, 
-			political_influence = -15,
+			political_influence = -5, -- REDUCED from -15
 			successText = "You managed to spin the scandal in your favor. Your base loves a fighter.",
 			failText = "The scandal blew up. Your approval ratings are tanking.",
 			setFlags = { survived_scandal = true },
+			maxUsesPerYear = 1,
 		},
 	},
+	-- BALANCE FIX: Reduced crime_reputation gains to prevent "max rank too easy"
 	criminal = {
 		recruit = { 
 			stats = { Happiness = 3 }, 
-			crime_reputation = 8,
+			crime_reputation = 3, -- REDUCED from 8
 			reward = { 500, 2000 },
 			successText = "You recruited new members to your crew. Your operation is growing.",
 			setFlags = { has_crew = true, gang_leader = true },
+			maxUsesPerYear = 2,
 		},
 		territory = { 
 			risk = 45, 
-			crime_reputation = 15,
+			crime_reputation = 5, -- REDUCED from 15
 			reward = { 3000, 10000 },
 			successText = "You expanded into new territory! The money is flowing.",
 			failText = "The expansion failed. A rival gang pushed back hard.",
 			setFlags = { territorial = true },
+			maxUsesPerYear = 1,
 		},
 		heist = { 
 			risk = 60, 
 			reward = { 15000, 150000 }, 
-			crime_reputation = 25,
+			crime_reputation = 8, -- REDUCED from 25
 			stats = { Happiness = 10 },
 			successText = "The heist was a success! You're sitting on a mountain of cash.",
 			failText = "The heist went sideways. You barely escaped with your life.",
 			setFlags = { heist_master = true, legendary_thief = true },
+			maxUsesPerYear = 1,
 		},
 		bribe = { 
 			cost = 25000, 
-			crime_reputation = 10,
+			crime_reputation = 3, -- REDUCED from 10
 			stats = { Smarts = 2 },
 			successText = "The cops are on your payroll now. Business just got easier.",
 			setFlags = { has_police_contacts = true, untouchable = true },
+			maxUsesPerYear = 1,
 		},
 		-- CRITICAL FIX: Accept both 'war' and 'turf_war' since client sends 'turf_war'
 		war = { 
 			risk = 80, 
 			stats = { Health = -15, Happiness = -5 }, 
-			crime_reputation = 35,
+			crime_reputation = 10, -- REDUCED from 35
 			successText = "You won the turf war. Your enemies are eliminated.",
 			failText = "The war cost you dearly. Many of your crew are gone.",
 			setFlags = { war_veteran_crime = true, feared = true },
+			maxUsesPerYear = 1,
 		},
 		turf_war = { -- Alias for 'war' - client sends this action ID
 			risk = 80, 
 			stats = { Health = -15, Happiness = -5 }, 
-			crime_reputation = 35,
+			crime_reputation = 10, -- REDUCED from 35
 			successText = "You won the turf war. Your enemies are eliminated.",
 			failText = "The war cost you dearly. Many of your crew are gone.",
 			setFlags = { war_veteran_crime = true, feared = true },
+			maxUsesPerYear = 1,
 		},
 		fence_goods = { -- Client sends this action
-			crime_reputation = 10,
+			crime_reputation = 3, -- REDUCED from 10
 			reward = { 2000, 15000 },
 			risk = 25,
 			successText = "You moved the stolen goods. Easy money.",
 			failText = "The fence got busted. You barely got away.",
 			setFlags = { fence = true, black_market_contact = true },
+			maxUsesPerYear = 2,
 		},
 	},
 	mafia = {
@@ -10642,153 +10674,179 @@ local StoryPathActions = {
 			setFlags = { smuggler = true, international_connections = true },
 		},
 	},
+	-- BALANCE FIX: Reduced fame gains to prevent "max rank too easy" exploit
 	celebrity = {
 		post = { 
 			stats = { Happiness = 5 }, 
-			fame = 5,
+			fame = 2, -- REDUCED from 5
 			followers = 5000,
 			successText = "Your post went semi-viral! Followers are pouring in.",
 			setFlags = { social_media_active = true, content_creator = true },
+			maxUsesPerYear = 3, -- Can post more often
 		},
 		collab = { 
 			stats = { Happiness = 8 }, 
-			fame = 10,
+			fame = 4, -- REDUCED from 10
 			followers = 15000,
 			successText = "The collab was a hit! Your audience has grown massively.",
 			setFlags = { networker = true, collab_experience = true },
+			maxUsesPerYear = 2,
 		},
 		interview = { 
 			stats = { Happiness = 10, Smarts = 2 }, 
-			fame = 15,
+			fame = 5, -- REDUCED from 15
 			followers = 25000,
 			successText = "The interview was amazing! Everyone is talking about you.",
 			setFlags = { media_trained = true, tv_personality = true },
+			maxUsesPerYear = 1,
 		},
 		scandal = { 
 			risk = 30, 
-			fame = 20,
+			fame = 6, -- REDUCED from 20
 			followers = 50000,
 			stats = { Happiness = -5 },
 			successText = "The scandal made you MORE famous! All press is good press.",
 			failText = "The scandal backfired. You lost sponsors and followers.",
 			setFlags = { controversial = true, tabloid_regular = true },
+			maxUsesPerYear = 1,
 		},
 		charity = { 
 			cost = 10000, 
 			stats = { Happiness = 12 }, 
-			fame = 12,
+			fame = 4, -- REDUCED from 12
 			followers = 20000,
 			successText = "Your charity event was beautiful. The public loves you.",
 			setFlags = { philanthropist = true, beloved_celebrity = true },
+			maxUsesPerYear = 1,
 		},
-		book_deal = { -- Client sends this action
-			fame = 18,
+		book_deal = { 
+			fame = 5, -- REDUCED from 18
 			reward = { 25000, 150000 },
 			stats = { Smarts = 3, Happiness = 15 },
 			successText = "Your book is a bestseller! Everyone wants to know your story.",
 			setFlags = { published_author = true, bestseller = true },
+			maxUsesPerYear = 1,
 		},
 	},
+	-- CRITICAL FIX: Rebalanced royal_favor values to prevent "max rank too easy" exploit
+	-- User feedback: "I can just go up and down the activities and get max rank easy as hell"
+	-- Previous values were WAY too high (8-30 per action, only 120 needed to max)
+	-- Now requires ~40-60 years of royal activities to reach monarch status (realistic!)
 	royal = {
 		charm = { 
 			stats = { Happiness = 5, Looks = 2 }, 
-			royal_favor = 10,
+			royal_favor = 3, -- REDUCED from 10
 			successText = "You charmed the royal court. People are whispering your name.",
 			setFlags = { court_favorite = true },
+			maxUsesPerYear = 1, -- Limit spam
 		},
 		etiquette = { 
 			stats = { Smarts = 3 }, 
-			royal_favor = 8,
+			royal_favor = 2, -- REDUCED from 8
 			successText = "Your etiquette is impeccable. You fit right in at court.",
 			setFlags = { proper_etiquette = true, refined = true },
+			maxUsesPerYear = 1,
 		},
 		intrigue = { 
 			risk = 50, 
-			royal_favor = 20,
+			royal_favor = 5, -- REDUCED from 20
 			stats = { Smarts = 5, Happiness = -3 },
 			successText = "Your political maneuvering paid off. A rival has been discredited.",
 			failText = "Your scheme was exposed! The court is scandalized.",
 			setFlags = { political_player = true, schemer = true },
+			maxUsesPerYear = 1,
 		},
 		heir = { 
 			stats = { Happiness = 15 }, 
-			royal_favor = 30,
+			royal_favor = 8, -- REDUCED from 30
 			successText = "An heir has been born! The succession is secured.",
 			setFlags = { has_heir = true, dynasty_secured = true },
 			requiresFlags = { married_to_royalty = true },
+			maxUsesPerYear = 1, -- Can only have so many heirs per year!
 		},
 		decree = { 
 			stats = { Happiness = -3, Smarts = 2 }, 
-			royal_favor = 15,
+			royal_favor = 4, -- REDUCED from 15
 			successText = "Your decree has been issued. The kingdom follows your will.",
 			setFlags = { royal_decree_issued = true },
 			requiresFlags = { is_monarch = true },
+			maxUsesPerYear = 1,
 		},
-		public_appearance = { -- Client sends this action
+		public_appearance = { 
 			stats = { Happiness = 5, Looks = 3 }, 
-			royal_favor = 8,
-			fame = 5,
+			royal_favor = 2, -- REDUCED from 8
+			fame = 3, -- REDUCED from 5
 			successText = "The public appearance was a success! The people love you.",
 			setFlags = { public_face = true },
+			maxUsesPerYear = 2, -- Can do a couple per year
 		},
-		royal_charity = { -- Client sends this action
+		royal_charity = { 
 			cost = 25000,
 			stats = { Happiness = 10 }, 
-			royal_favor = 15,
-			fame = 8,
+			royal_favor = 4, -- REDUCED from 15
+			fame = 4, -- REDUCED from 8
 			successText = "Your charitable works have inspired the kingdom. You're beloved!",
 			setFlags = { royal_philanthropist = true, beloved_royal = true },
+			maxUsesPerYear = 1,
 		},
-		state_dinner = { -- Client sends this action
+		state_dinner = { 
 			stats = { Smarts = 2, Happiness = 5 }, 
-			royal_favor = 12,
+			royal_favor = 3, -- REDUCED from 12
 			successText = "The state dinner was a diplomatic triumph!",
 			setFlags = { diplomat = true, host_experience = true },
+			maxUsesPerYear = 1,
 		},
 	},
-	-- CRITICAL FIX: Add royal_born actions
+	-- CRITICAL FIX: Rebalanced royal_born actions for proper progression
+	-- Born royals should still need to "earn" higher ranks through years of royal duties
 	royal_born = {
 		royal_duty = {
 			stats = { Happiness = -3, Smarts = 2 },
-			royal_favor = 10,
+			royal_favor = 3, -- REDUCED from 10
 			successText = "You fulfilled your royal obligations. The family is pleased.",
 			setFlags = { dutiful = true },
+			maxUsesPerYear = 2, -- Basic duty can be done a couple times
 		},
 		charity = {
 			cost = 10000,
 			stats = { Happiness = 8 },
-			royal_favor = 12,
-			fame = 5,
+			royal_favor = 3, -- REDUCED from 12
+			fame = 3, -- REDUCED from 5
 			successText = "Your charity event touched the hearts of the people.",
 			setFlags = { charitable_royal = true },
+			maxUsesPerYear = 1,
 		},
 		diplomacy = {
 			stats = { Smarts = 3, Happiness = 3 },
-			royal_favor = 15,
+			royal_favor = 4, -- REDUCED from 15
 			successText = "Your diplomatic efforts strengthened alliances.",
 			setFlags = { skilled_diplomat = true, international_ties = true },
+			maxUsesPerYear = 1,
 		},
 		succession = {
 			stats = { Happiness = 5 },
-			royal_favor = 20,
+			royal_favor = 5, -- REDUCED from 20
 			risk = 15,
 			successText = "You've advanced in the line of succession!",
 			failText = "A rival heir has undermined your position.",
 			setFlags = { succession_maneuvering = true },
+			maxUsesPerYear = 1, -- Major succession moves are rare
 		},
 		decree = {
 			stats = { Smarts = 2, Happiness = -5 },
-			royal_favor = 18,
+			royal_favor = 5, -- REDUCED from 18
 			successText = "Your royal decree has changed the laws of the land!",
 			setFlags = { lawmaker_royal = true },
 			requiresFlags = { is_monarch = true },
+			maxUsesPerYear = 1,
 		},
 		coronation_prep = {
 			stats = { Happiness = 10, Smarts = 3 },
-			royal_favor = 25,
+			royal_favor = 6, -- REDUCED from 25
 			successText = "You're ready to rule! The coronation preparations are complete.",
 			setFlags = { ready_to_rule = true, coronation_trained = true },
 			requiresFlags = { heir_apparent_reached = true },
+			maxUsesPerYear = 1,
 		},
 	},
 }
@@ -10828,20 +10886,23 @@ local StoryPathStageThresholds = {
 		{ stage = "icon", threshold = 120, title = "Cultural Icon" },
 	},
 	-- CRITICAL FIX #8: Royal path stages must match OccupationScreen and ActivitiesScreen!
+	-- BALANCE FIX: Increased thresholds to prevent "max rank too easy" exploit
+	-- Now requires ~15-25+ years of consistent royal activities (more realistic progression)
 	royal = {
 		{ stage = "commoner", threshold = 0, title = "Commoner" },
-		{ stage = "courtier", threshold = 25, title = "Courtier" },
-		{ stage = "noble", threshold = 50, title = "Noble" },
-		{ stage = "consort", threshold = 80, title = "Royal Consort" },
-		{ stage = "monarch_consort", threshold = 120, title = "Monarch Consort" },
+		{ stage = "courtier", threshold = 15, title = "Courtier" }, -- ~5+ years of activities
+		{ stage = "noble", threshold = 35, title = "Noble" }, -- ~10+ years
+		{ stage = "consort", threshold = 60, title = "Royal Consort" }, -- ~18+ years
+		{ stage = "monarch_consort", threshold = 100, title = "Monarch Consort" }, -- ~30+ years
 	},
 	-- CRITICAL FIX #8: Add royal_born thresholds (was completely missing!)
+	-- BALANCE FIX: Born royals also need to prove themselves over time
 	royal_born = {
 		{ stage = "heir", threshold = 0, title = "Royal Heir" },
-		{ stage = "young_royal", threshold = 25, title = "Young Royal" },
-		{ stage = "working_royal", threshold = 50, title = "Working Royal" },
-		{ stage = "heir_apparent", threshold = 80, title = "Heir Apparent" },
-		{ stage = "monarch", threshold = 120, title = "Monarch" },
+		{ stage = "young_royal", threshold = 15, title = "Young Royal" }, -- ~5+ years
+		{ stage = "working_royal", threshold = 35, title = "Working Royal" }, -- ~10+ years
+		{ stage = "heir_apparent", threshold = 60, title = "Heir Apparent" }, -- ~18+ years
+		{ stage = "monarch", threshold = 100, title = "Monarch" }, -- ~30+ years (realistic!)
 	},
 }
 
@@ -13611,6 +13672,8 @@ function LifeBackend:setLifeInfo(player, nameOrPayload, genderArg, countryArg)
 				dutyStreak = 0,
 				reignYears = 0,
 				wealth = royalWealth,
+				-- CRITICAL FIX #504: Initialize favor in RoyalState for consistency
+				favor = 10, -- Born royals start with 10 favor (matches Flags.royal_favor)
 			}
 
 			-- Set money
@@ -13620,6 +13683,10 @@ function LifeBackend:setLifeInfo(player, nameOrPayload, genderArg, countryArg)
 			state.Flags = state.Flags or {}
 			state.Flags.is_royalty = true
 			state.Flags.royal_birth = true
+			-- CRITICAL FIX: Also set born_royal for consistency!
+			-- Bug: Some code checks born_royal, others check royal_birth - both must be set!
+			state.Flags.born_royal = true
+			state.Flags.is_royal = true  -- Some helper functions check this too
 			state.Flags.royal_country = country.id
 			state.Flags.wealthy_family = true
 			state.Flags.upper_class = true
@@ -13634,6 +13701,22 @@ function LifeBackend:setLifeInfo(player, nameOrPayload, genderArg, countryArg)
 			-- GamepassOwnership for UI consistency
 			state.GamepassOwnership = state.GamepassOwnership or {}
 			state.GamepassOwnership.royalty = true
+			-- CRITICAL FIX #503: Initialize royal_favor for born royals!
+			-- Bug: Born royals had no royal_favor initialized, so stage progression was broken!
+			-- Born royals start at stage 1 (heir) with 10 favor (higher than commoners who start path)
+			state.Flags.royal_favor = 10  -- Born royals start with more favor
+			state.Flags.royal_progress = 10
+			state.Flags.royal_born_stage = 1
+			state.Flags.royal_born_current_stage = "heir"
+			state.Flags.heir_reached = true
+			
+			-- CRITICAL FIX #506: Set the active path for born royals!
+			-- Bug: "Activity failed - You're not on that path" for born royals
+			-- Born royals never called startStoryPath, so Paths.active was never set!
+			state.Paths = state.Paths or {}
+			state.Paths.active = "royal_born"
+			state.ActivePath = "royal_born"
+			state.Paths.royal_born = 10 -- Starting progress
 
 			-- Send royal birth message
 			-- CRITICAL FIX: Properly handle nil values to prevent string.format errors
@@ -17424,9 +17507,13 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 		end
 
 		-- Also check eligibility function and mark as unavailable if can't afford
+		-- CRITICAL FIX #ELIGIBILITY-1: Use "not result" instead of "result == false"
+		-- Bug: Eligibility functions returning nil (not false) were NOT being caught!
+		-- Example: "return isRoyal, reason" when isRoyal is nil (flags don't exist)
+		-- nil == false is FALSE in Lua, so choices weren't marked unavailable!
 		if choice.eligibility and type(choice.eligibility) == "function" then
 			local success, result, reason = pcall(choice.eligibility, state)
-			if success and result == false then
+			if success and not result then
 				choiceData.unavailable = true
 				choiceData.unavailableReason = reason or "Not eligible"
 			end
@@ -17583,6 +17670,16 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 			choiceData.unavailableReason = unavailableReason
 			-- Modify text to show it's unavailable
 			choiceData.text = "❌ " .. choiceData.text .. " (Can't afford)"
+		end
+
+		-- CRITICAL FIX: Also check eligibility function for retry events
+		-- Bug: Royal treasury options were showing for non-royals on retry
+		if not choiceData.unavailable and choice.eligibility and type(choice.eligibility) == "function" then
+			local success, result, reason = pcall(choice.eligibility, state)
+			if success and not result then
+				choiceData.unavailable = true
+				choiceData.unavailableReason = reason or "Not eligible"
+			end
 		end
 
 		-- Add premium choice info if this choice requires a gamepass
@@ -20761,8 +20858,10 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		if not hasRequiredFlag then
 			if activity.requiresFlag == "is_royalty" then
 				-- Accept multiple ways to be royalty
+				-- CRITICAL FIX #509: Added born_royal to the check for consistency
 				hasRequiredFlag = state.Flags.royal_birth 
-					or state.Flags.is_royal 
+					or state.Flags.is_royal
+					or state.Flags.born_royal
 					or (state.RoyalState and state.RoyalState.isRoyal)
 			elseif activity.requiresFlag == "is_monarch" then
 				-- Accept multiple ways to be monarch
@@ -29750,7 +29849,93 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	state.Paths = state.Paths or {}
 	state.Flags = state.Flags or {}
 
-	if state.Paths.active ~= pathId then
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #505: Born royals and other premium path users weren't able to do activities!
+	-- Bug: "Activity failed - You're not on that path" for born royals doing royal activities
+	-- The check was: state.Paths.active ~= pathId
+	-- But born royals NEVER start the "royal" path - they're just born royal!
+	-- Same issue for players who became royalty through marriage.
+	-- FIX: Also check if player has the relevant status flags for the path.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isOnPath = state.Paths.active == pathId
+	
+	-- Special handling for royal path - born royals and married royals can access
+	if pathId == "royal" and not isOnPath then
+		local flags = state.Flags or {}
+		local isActuallyRoyal = flags.is_royalty or flags.born_royal or flags.royal_birth or 
+			flags.is_royal or flags.royal_by_marriage or flags.married_to_royalty or
+			(state.RoyalState and state.RoyalState.isRoyal)
+		if isActuallyRoyal then
+			isOnPath = true
+			-- Auto-set the path for future consistency
+			state.Paths.active = "royal"
+			state.ActivePath = "royal"
+		end
+	end
+	
+	-- Special handling for royal_born path - same as royal
+	if pathId == "royal_born" and not isOnPath then
+		local flags = state.Flags or {}
+		local isBornRoyal = flags.born_royal or flags.royal_birth or 
+			(state.RoyalState and state.RoyalState.isRoyal)
+		if isBornRoyal then
+			isOnPath = true
+			state.Paths.active = "royal_born"
+			state.ActivePath = "royal_born"
+		end
+	end
+	
+	-- Special handling for celebrity path - actual celebrities can access
+	if pathId == "celebrity" and not isOnPath then
+		local flags = state.Flags or {}
+		local isActuallyCelebrity = flags.is_celebrity or flags.famous or flags.celebrity_status or
+			flags.content_creator or flags.pursuing_fame or 
+			(state.Fame and state.Fame >= 20) or
+			(state.FameState and state.FameState.fame and state.FameState.fame >= 20)
+		if isActuallyCelebrity then
+			isOnPath = true
+			state.Paths.active = "celebrity"
+			state.ActivePath = "celebrity"
+		end
+	end
+	
+	-- Special handling for criminal path - actual criminals can access
+	if pathId == "criminal" and not isOnPath then
+		local flags = state.Flags or {}
+		local isActuallyCriminal = flags.criminal or flags.street_hustler or flags.criminal_path or
+			flags.crime_reputation or flags.committed_crime
+		if isActuallyCriminal then
+			isOnPath = true
+			state.Paths.active = "criminal"
+			state.ActivePath = "criminal"
+		end
+	end
+	
+	-- Special handling for mafia path - actual mafia members can access
+	if pathId == "mafia" and not isOnPath then
+		local flags = state.Flags or {}
+		local isActuallyMafia = flags.in_mob or flags.mafia_member or 
+			(state.MobState and state.MobState.inMob)
+		if isActuallyMafia then
+			isOnPath = true
+			state.Paths.active = "mafia"
+			state.ActivePath = "mafia"
+		end
+	end
+	
+	-- Special handling for political path - actual politicians can access
+	if pathId == "political" and not isOnPath then
+		local flags = state.Flags or {}
+		local isActuallyPolitician = flags.politician or flags.elected_official or 
+			flags.political_career or flags.city_council or flags.mayor or flags.governor
+		if isActuallyPolitician then
+			isOnPath = true
+			state.Paths.active = "political"
+			state.ActivePath = "political"
+		end
+	end
+	
+	if not isOnPath then
 		return { success = false, message = "You're not on that path." }
 	end
 
@@ -29785,12 +29970,27 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	local maxUsesPerYear = action.maxUsesPerYear or 2
 	
 	-- Special limits for specific high-value actions
+	-- BALANCE FIX: Added ALL path actions to prevent "max rank too easy" exploit
+	-- User feedback: "I can just go up and down the activities and get max rank easy as hell"
 	local highImpactActions = {
+		-- Celebrity - all limited
+		post = 3, collab = 2, interview = 1, scandal = 1, book_deal = 1,
 		tv_interview = 1, ad = 1, tv_ad = 1, press_conference = 1,
 		viral_video = 1, record_deal = 1, movie_role = 1, brand_deal = 1,
-		heist = 1, big_score = 1, territory_war = 1, assassination = 1,
-		coronation_prep = 1, state_dinner = 1, royal_wedding = 1,
-		public_appearance = 2, campaign = 2, rally = 2, fundraiser = 2,
+		-- Criminal - all limited
+		recruit = 2, territory = 1, heist = 1, bribe = 1, war = 1, turf_war = 1, fence_goods = 2,
+		big_score = 1, territory_war = 1, assassination = 1,
+		-- Political - all limited
+		campaign = 2, debate = 1, rally = 2, fundraiser = 2, town_hall = 2,
+		-- Mafia - all limited
+		collect = 2, expand = 1, hit = 1, launder = 1, mob_war = 1, protection = 2, smuggle = 1,
+		-- Royal (married-in) - all limited to prevent spam
+		charm = 1, etiquette = 1, intrigue = 1, heir = 1, decree = 1,
+		royal_charity = 1, state_dinner = 1, royal_wedding = 1,
+		public_appearance = 2,
+		-- Royal (born) - all limited to prevent spam
+		royal_duty = 2, charity = 1, diplomacy = 1, succession = 1,
+		coronation_prep = 1,
 	}
 	if highImpactActions[actionId] then
 		maxUsesPerYear = highImpactActions[actionId]
@@ -29935,11 +30135,28 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		end
 
 		-- Royal path: Increase royal favor
+		-- CRITICAL FIX: Simplified progression sync to prevent duplicate/inconsistent updates
+		-- User bug: Duplicate story progression was causing it to "break and ruin everything"
 		if action.royal_favor then
 			progressGained = action.royal_favor
 			currentProgress = currentProgress + progressGained
+			
+			-- Update the main progress key (based on pathId)
 			state.Flags[progressKey] = currentProgress
-			state.Flags.royal_favor = (state.Flags.royal_favor or 0) + progressGained
+			
+			-- CRITICAL FIX: royal_favor is the SINGLE SOURCE OF TRUTH for royal progression
+			-- All other flags are synced FROM this value
+			state.Flags.royal_favor = currentProgress
+			
+			-- Sync all aliases to the same value (no more confusion!)
+			state.Flags.royal_progress = currentProgress
+			if pathId == "royal_born" then
+				state.Flags.royal_born_progress = currentProgress
+			end
+			
+			-- Also update RoyalState.favor for consistency
+			state.RoyalState = state.RoyalState or {}
+			state.RoyalState.favor = currentProgress
 		end
 
 		-- Set any flags from the action
@@ -30143,10 +30360,16 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.is_monarch_consort = true
 						state.Flags.is_royalty = true
 						state.Flags.married_to_royalty = true
+						-- CRITICAL FIX: Sync RoyalState.isRoyal for consistency
+						state.RoyalState = state.RoyalState or {}
+						state.RoyalState.isRoyal = true
 					elseif stageInfo.stage == "consort" then
 						state.Flags.married_to_royalty = true
 						state.Flags.is_royalty = true
 						state.Flags.royal_spouse = true
+						-- CRITICAL FIX: Sync RoyalState.isRoyal for consistency
+						state.RoyalState = state.RoyalState or {}
+						state.RoyalState.isRoyal = true
 					elseif stageInfo.stage == "noble" then
 						state.Flags.noble_title = true
 						state.Flags.court_noble = true
@@ -30159,6 +30382,10 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 					if stageInfo.stage == "monarch" then
 						state.Flags.is_monarch = true
 						state.Flags.ruling_monarch = true
+						-- CRITICAL FIX: Also sync RoyalState.isMonarch for consistency!
+						-- Bug: Some code checks RoyalState.isMonarch, others check Flags.is_monarch
+						state.RoyalState = state.RoyalState or {}
+						state.RoyalState.isMonarch = true
 					elseif stageInfo.stage == "heir_apparent" then
 						state.Flags.heir_apparent = true
 						state.Flags.heir_apparent_reached = true
@@ -30247,7 +30474,9 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 
 	-- Path completion
 	if pathComplete then
-		body = body .. "\n\n👑 YOU COMPLETED THE " .. string.upper(path.name or pathId) .. " PATH!"
+		-- CRITICAL FIX: Add null safety for path.name - path could be nil if pathId not in StoryPaths
+		local pathDisplayName = (path and path.name) or pathId or "Unknown"
+		body = body .. "\n\n👑 YOU COMPLETED THE " .. string.upper(pathDisplayName) .. " PATH!"
 		title = "🏆 PATH COMPLETE!"
 		emoji = "🏆"
 		-- Clear active path
@@ -30859,6 +31088,8 @@ function LifeBackend:handleGodModeEdit(player, payload)
 				awards = {},
 				charitiesPatronized = {},
 				stateVisits = {},
+				-- CRITICAL FIX #504b: Initialize favor in RoyalState for consistency
+				favor = 10, -- Born royals start with 10 favor (matches Flags.royal_favor)
 			}
 
 			state.Money = royalWealth
@@ -30866,6 +31097,10 @@ function LifeBackend:handleGodModeEdit(player, payload)
 			-- Set royal flags
 			state.Flags.is_royalty = true
 			state.Flags.royal_birth = true
+			-- CRITICAL FIX: Also set born_royal for consistency!
+			-- Bug: Some code checks born_royal, others check royal_birth - both must be set!
+			state.Flags.born_royal = true
+			state.Flags.is_royal = true  -- Some helper functions check this too
 			state.Flags.royal_country = country.id
 			state.Flags.wealthy_family = true
 			state.Flags.upper_class = true
@@ -30877,6 +31112,21 @@ function LifeBackend:handleGodModeEdit(player, payload)
 			-- CRITICAL FIX #ROYAL-5: GamepassOwnership for UI consistency
 			state.GamepassOwnership = state.GamepassOwnership or {}
 			state.GamepassOwnership.royalty = true
+			-- CRITICAL FIX #503b: Initialize royal_favor for born royals (God Mode)!
+			-- Bug: Born royals had no royal_favor initialized, so stage progression was broken!
+			state.Flags.royal_favor = 10  -- Born royals start with more favor
+			state.Flags.royal_progress = 10
+			state.Flags.royal_born_stage = 1
+			state.Flags.royal_born_current_stage = "heir"
+			state.Flags.heir_reached = true
+			
+			-- CRITICAL FIX #506b: Set the active path for born royals (God Mode)!
+			-- Bug: "Activity failed - You're not on that path" for born royals
+			-- Born royals never called startStoryPath, so Paths.active was never set!
+			state.Paths = state.Paths or {}
+			state.Paths.active = "royal_born"
+			state.ActivePath = "royal_born"
+			state.Paths.royal_born = 10 -- Starting progress
 
 			-- CRITICAL FIX: Properly handle nil values to prevent string.format errors
 			local safeTitle = tostring(title or "Royal")

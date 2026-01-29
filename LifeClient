@@ -614,8 +614,9 @@ local F = {
 }
 
 -- Safety: Ensure all font values are valid Enum.Font (double-check everything)
+-- BUG FIX: Use typeof() == "EnumItem" instead of type() == "userdata"
 for key, value in pairs(F) do
-	if type(value) ~= "userdata" then
+	if typeof(value) ~= "EnumItem" then
 		warn("[LifeClient] Font", key, "was invalid, using default")
 		F[key] = DEFAULT_FONT
 	end
@@ -665,9 +666,10 @@ local function ensureSharedUITheme()
 	end
 
 	-- CRITICAL FIX #951: Ensure fonts are ALWAYS valid
+	-- BUG FIX: Use typeof() == "EnumItem" instead of type() == "userdata"
 	sharedUI.Fonts = sharedUI.Fonts or {}
 	for name, font in pairs(F) do
-		if sharedUI.Fonts[name] == nil or type(sharedUI.Fonts[name]) ~= "userdata" then
+		if sharedUI.Fonts[name] == nil or typeof(sharedUI.Fonts[name]) ~= "EnumItem" then
 			sharedUI.Fonts[name] = font
 		end
 	end
@@ -675,7 +677,7 @@ local function ensureSharedUITheme()
 	-- Extra safety: verify all fonts are valid Enum.Font values
 	local DEFAULT_FONT = Enum.Font.SourceSans
 	for name, font in pairs(sharedUI.Fonts) do
-		if type(font) ~= "userdata" then
+		if typeof(font) ~= "EnumItem" then
 			sharedUI.Fonts[name] = DEFAULT_FONT
 		end
 	end

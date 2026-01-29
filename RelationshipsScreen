@@ -17,8 +17,10 @@ local F  = UI.Fonts or {}
 local DEFAULT_FONT = Enum.Font.SourceSans
 
 -- CRITICAL FIX: Create a safe font getter function
+-- BUG FIX: Use typeof() == "EnumItem" instead of type() == "userdata"
+-- type() returns "userdata" inconsistently for Roblox types, typeof() is more reliable
 local function safeFont(fontEnum)
-	if fontEnum and type(fontEnum) == "userdata" then
+	if fontEnum and typeof(fontEnum) == "EnumItem" then
 		return fontEnum
 	end
 	return DEFAULT_FONT
@@ -49,8 +51,9 @@ F.Button = tryFont("GothamBold", "GothamSemibold", "SourceSansBold", "SourceSans
 F.Bold   = tryFont("GothamBold", "GothamBlack", "SourceSansBold", "SourceSans")
 
 -- CRITICAL FIX: Triple-check all fonts are valid
+-- BUG FIX: Use typeof() == "EnumItem" instead of type() == "userdata"
 for key, value in pairs(F) do
-	if not value or type(value) ~= "userdata" then
+	if not value or typeof(value) ~= "EnumItem" then
 		F[key] = DEFAULT_FONT
 	end
 end
@@ -63,19 +66,21 @@ F.Title = F.Title or DEFAULT_FONT
 F.Button = F.Button or DEFAULT_FONT
 
 -- BUG FIX: Create wrapper function to always return valid font
+-- Use typeof() == "EnumItem" instead of type() == "userdata"
 local function getFont(fontKey)
 	local font = F[fontKey]
-	if font and type(font) == "userdata" then
+	if font and typeof(font) == "EnumItem" then
 		return font
 	end
 	return DEFAULT_FONT
 end
 
 -- Apply safe fonts to F table (ensures all access is safe)
+-- BUG FIX: Use typeof() == "EnumItem" instead of type() == "userdata"
 local SafeF = setmetatable({}, {
 	__index = function(_, key)
 		local font = rawget(F, key)
-		if font and type(font) == "userdata" then
+		if font and typeof(font) == "EnumItem" then
 			return font
 		end
 		return DEFAULT_FONT
@@ -134,6 +139,32 @@ C.Gray900    = C.Gray900    or Color3.fromRGB(17, 24, 39)
 
 -- Extra safety colors
 C.Bg         = C.Bg         or Color3.fromRGB(246, 248, 252)
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- DARK MODE COLOR DEFINITIONS - CRITICAL FIX: Must be defined BEFORE any functions!
+-- Bug fixed: DarkColors was defined at line 4434+ but used in closures earlier
+-- ═══════════════════════════════════════════════════════════════════════════════
+local DarkColors = {
+	Bg = Color3.fromRGB(17, 24, 39),
+	Surface = Color3.fromRGB(31, 41, 55),
+	Card = Color3.fromRGB(45, 55, 72),
+	CardAlt = Color3.fromRGB(55, 65, 81),
+	TextPrimary = Color3.fromRGB(243, 244, 246),
+	TextSecondary = Color3.fromRGB(156, 163, 175),
+	TextMuted = Color3.fromRGB(107, 114, 128),
+	Border = Color3.fromRGB(75, 85, 99),
+}
+
+local LightColors = {
+	Bg = C.Bg or Color3.fromRGB(246, 248, 252),
+	Surface = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	Card = C.White or Color3.fromRGB(255, 255, 255),
+	CardAlt = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	TextPrimary = C.Gray900 or Color3.fromRGB(17, 24, 39),
+	TextSecondary = C.Gray700 or Color3.fromRGB(55, 65, 81),
+	TextMuted = C.Gray500 or Color3.fromRGB(107, 114, 128),
+	Border = C.Gray200 or Color3.fromRGB(229, 231, 235),
+}
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- MOBILE RESPONSIVE SYSTEM
@@ -4429,27 +4460,9 @@ function RelationshipsScreen:toggle()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- DARK MODE SUPPORT - Comprehensive color updates
+-- DARK MODE SUPPORT - Helper functions
+-- NOTE: DarkColors and LightColors are now defined at the TOP of the file
 -- ═══════════════════════════════════════════════════════════════════════════════
-local DarkColors = {
-	Bg = Color3.fromRGB(17, 24, 39),
-	Surface = Color3.fromRGB(31, 41, 55),
-	Card = Color3.fromRGB(45, 55, 72),
-	CardAlt = Color3.fromRGB(55, 65, 81),
-	TextPrimary = Color3.fromRGB(243, 244, 246),
-	TextSecondary = Color3.fromRGB(156, 163, 175),
-	Border = Color3.fromRGB(75, 85, 99),
-}
-
-local LightColors = {
-	Bg = C.Bg or Color3.fromRGB(246, 248, 252),
-	Surface = C.Gray100 or Color3.fromRGB(243, 244, 246),
-	Card = C.White or Color3.fromRGB(255, 255, 255),
-	CardAlt = C.Gray100 or Color3.fromRGB(243, 244, 246),
-	TextPrimary = C.Gray900 or Color3.fromRGB(17, 24, 39),
-	TextSecondary = C.Gray700 or Color3.fromRGB(55, 65, 81),
-	Border = C.Gray200 or Color3.fromRGB(229, 231, 235),
-}
 
 local function isWhitish(color)
 	local r, g, b = color.R * 255, color.G * 255, color.B * 255

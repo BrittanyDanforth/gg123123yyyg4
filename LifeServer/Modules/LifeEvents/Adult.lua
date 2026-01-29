@@ -73,7 +73,8 @@ Adult.events = {
 		-- User complaint: "WHY DOES IT SAY MOVING OUT OF PARENTS HOUSE IM ROYALTY LOL"
 		text = function(state)
 			local flags = state.Flags or {}
-			local isRoyal = flags.is_royalty or flags.born_royal
+			-- CRITICAL FIX: Check all possible royal flags for consistency
+			local isRoyal = flags.is_royalty or flags.born_royal or flags.royal_birth or flags.is_royal
 			
 			if isRoyal then
 				return "As you come of age, it's time to consider your own royal residence. The palace has several options for you, from a private wing to your own estate. The royal family is ready to establish your independent household."
@@ -107,7 +108,8 @@ Adult.events = {
 		-- CRITICAL FIX: Royalty doesn't need money - royal treasury pays!
 		eligibility = function(state)
 			local flags = state.Flags or {}
-			local isRoyal = flags.is_royalty or flags.born_royal
+			-- CRITICAL FIX: Check all possible royal flags for consistency
+			local isRoyal = flags.is_royalty or flags.born_royal or flags.royal_birth or flags.is_royal
 			
 			-- Royalty always can move out (royal treasury covers it)
 			if isRoyal then
@@ -248,8 +250,11 @@ Adult.events = {
 				effects = { Happiness = 15 },
 				eligibility = function(state)
 					local flags = state.Flags or {}
-					local isRoyal = flags.is_royalty or flags.born_royal
-					return isRoyal, "This option is for royalty only"
+					-- CRITICAL FIX: Check all possible royal flags for consistency
+					local isRoyal = flags.is_royalty or flags.born_royal or flags.royal_birth or flags.is_royal
+					-- CRITICAL FIX: Explicitly return boolean, not potentially nil value
+					if not isRoyal then return false, "👑 This option is for royalty only" end
+					return true
 				end,
 				setFlags = { 
 					lives_alone = true, 
@@ -446,7 +451,8 @@ Adult.events = {
 		-- User complaint: "IM ROYALTY WHY AM I BUYING A STARTER HOME LOL"
 		text = function(state)
 			local flags = state.Flags or {}
-			local isRoyal = flags.is_royalty or flags.born_royal
+			-- CRITICAL FIX: Check all possible royal flags for consistency
+			local isRoyal = flags.is_royalty or flags.born_royal or flags.royal_birth or flags.is_royal
 			
 			if isRoyal then
 				return "As a member of the royal family, you have access to various estates and properties. The royal treasury can fund the acquisition of a new residence for you. What type of property interests you?"
@@ -462,7 +468,8 @@ Adult.events = {
 		blockedByFlags = { homeowner = true, has_property = true, in_prison = true },
 		eligibility = function(state)
 			local flags = state.Flags or {}
-			local isRoyal = flags.is_royalty or flags.born_royal
+			-- CRITICAL FIX: Check all possible royal flags for consistency
+			local isRoyal = flags.is_royalty or flags.born_royal or flags.royal_birth or flags.is_royal
 			
 			-- Royalty always can acquire properties (royal treasury)
 			if isRoyal then
@@ -586,8 +593,11 @@ Adult.events = {
 				effects = { Happiness = 20 },
 				eligibility = function(state)
 					local flags = state.Flags or {}
-					local isRoyal = flags.is_royalty or flags.born_royal
-					return isRoyal, "This option is for royalty only"
+					-- CRITICAL FIX: Check all possible royal flags for consistency
+					local isRoyal = flags.is_royalty or flags.born_royal or flags.royal_birth or flags.is_royal
+					-- CRITICAL FIX: Explicitly return boolean, not potentially nil value
+					if not isRoyal then return false, "👑 This option is for royalty only" end
+					return true
 				end,
 				setFlags = { homeowner = true, has_property = true, has_royal_estate = true },
 				feedText = "👑 A magnificent royal estate has been added to your portfolio!",
@@ -1981,7 +1991,9 @@ Adult.events = {
 				feedText = "Rediscovering each other and enjoying the quiet!",
 				eligibility = function(state)
 					local flags = state.Flags or {}
-					return flags.has_partner or flags.married
+					-- CRITICAL FIX: Explicitly return boolean
+					if flags.has_partner or flags.married then return true end
+					return false, "Need a partner"
 				end,
 			},
 			{ text = "Proud of the adult they became", effects = { Happiness = 8 }, setFlags = { empty_nester = true, proud_parent = true }, feedText = "You raised them well. They're thriving." },

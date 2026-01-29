@@ -103,6 +103,33 @@ C.TextPrimary   = C.TextPrimary   or Color3.fromRGB(17, 24, 39)   -- Gray900 equ
 C.TextSecondary = C.TextSecondary or Color3.fromRGB(107, 114, 128) -- Gray500 equivalent
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- DARK MODE COLOR DEFINITIONS - CRITICAL FIX: Must be defined BEFORE any functions!
+-- Bug fixed: DarkColors was defined at line 12348+ but used in closures at line 5432
+-- This caused "attempt to index nil with 'CardAlt'" errors
+-- ═══════════════════════════════════════════════════════════════════════════════
+local DarkColors = {
+	Bg = Color3.fromRGB(17, 24, 39),
+	Surface = Color3.fromRGB(31, 41, 55),
+	Card = Color3.fromRGB(45, 55, 72),
+	CardAlt = Color3.fromRGB(55, 65, 81),
+	TextPrimary = Color3.fromRGB(243, 244, 246),
+	TextSecondary = Color3.fromRGB(156, 163, 175),
+	TextMuted = Color3.fromRGB(107, 114, 128),
+	Border = Color3.fromRGB(75, 85, 99),
+}
+
+local LightColors = {
+	Bg = C.Bg or Color3.fromRGB(246, 248, 252),
+	Surface = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	Card = C.White or Color3.fromRGB(255, 255, 255),
+	CardAlt = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	TextPrimary = C.Gray900 or Color3.fromRGB(17, 24, 39),
+	TextSecondary = C.Gray700 or Color3.fromRGB(55, 65, 81),
+	TextMuted = C.Gray500 or Color3.fromRGB(107, 114, 128),
+	Border = C.Gray200 or Color3.fromRGB(229, 231, 235),
+}
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 -- MOBILE RESPONSIVE SYSTEM
 -- ═══════════════════════════════════════════════════════════════════════════════
 
@@ -4239,7 +4266,8 @@ function OccupationScreen:healUIState(state)
 	local healed = 0
 	local age = state.Age or 0
 
-	local isRoyal = flags.is_royalty or flags.royal_birth or
+	-- CRITICAL FIX #510: Check ALL royalty flags for consistency
+	local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or
 		(state.RoyalState and state.RoyalState.isRoyal)
 	local isInMob = flags.in_mob or (state.MobState and state.MobState.inMob)
 
@@ -4822,7 +4850,8 @@ function OccupationScreen:getEducationDisplayName(levelId)
 	-- CRITICAL FIX: If no formal degree yet, show appropriate school status by age
 	if not levelId or levelId == "" or levelId == "none" then
 		-- Check for royal education flags first
-		if flags.royal_birth or flags.is_royalty then
+		-- CRITICAL FIX #510b: Check ALL royalty flags for consistency
+		if flags.royal_birth or flags.is_royalty or flags.born_royal or flags.is_royal then
 			if age >= 5 and age <= 10 then
 				return "📚 Royal Private Tutoring"
 			elseif age >= 11 and age <= 13 then
@@ -5596,10 +5625,15 @@ function OccupationScreen:getActiveStoryPath()
 		return activePath
 	end
 	
-	-- Born royal fallback
+	-- CRITICAL FIX: Distinguish born royals from married-into royalty
+	-- Bug: is_royalty can be true for BOTH born royals AND married royals
 	local flags = state.Flags or {}
-	if flags.born_royal or flags.is_royalty then
+	if flags.born_royal or flags.royal_birth then
+		-- Actually born into royalty
 		return "royal_born"
+	elseif flags.is_royalty or flags.married_to_royalty or flags.royal_by_marriage then
+		-- Married into royalty (not born royal)
+		return "royal"
 	end
 	
 	return nil
@@ -5708,19 +5742,20 @@ local StoryPathStageThresholds = {
 		{ stage = "celebrity", threshold = 80 },
 		{ stage = "icon", threshold = 120 },
 	},
+	-- CRITICAL FIX: Thresholds MUST match LifeBackend StoryPathStageThresholds!
 	royal = {
 		{ stage = "commoner", threshold = 0 },
-		{ stage = "courtier", threshold = 25 },
-		{ stage = "noble", threshold = 50 },
-		{ stage = "consort", threshold = 80 },
-		{ stage = "monarch_consort", threshold = 120 },
+		{ stage = "courtier", threshold = 15 },
+		{ stage = "noble", threshold = 35 },
+		{ stage = "consort", threshold = 60 },
+		{ stage = "monarch_consort", threshold = 100 },
 	},
 	royal_born = {
 		{ stage = "heir", threshold = 0 },
-		{ stage = "young_royal", threshold = 25 },
-		{ stage = "working_royal", threshold = 50 },
-		{ stage = "heir_apparent", threshold = 80 },
-		{ stage = "monarch", threshold = 120 },
+		{ stage = "young_royal", threshold = 15 },
+		{ stage = "working_royal", threshold = 35 },
+		{ stage = "heir_apparent", threshold = 60 },
+		{ stage = "monarch", threshold = 100 },
 	},
 }
 
@@ -5757,10 +5792,12 @@ function OccupationScreen:getStoryPathStage(pathId)
 	elseif pathId == "celebrity" then
 		progress = state.Fame or flags.celebrity_progress or 0
 	elseif pathId == "royal" then
+		-- CRITICAL FIX: royal_favor is the SINGLE SOURCE OF TRUTH (per LifeBackend fix)
 		progress = flags.royal_favor or flags.royal_progress or 0
 	elseif pathId == "royal_born" then
-		local royalState = state.RoyalState or {}
-		progress = royalState.royalInfluence or flags.royal_born_progress or 0
+		-- CRITICAL FIX: Use royal_favor as single source of truth (not royalState.royalInfluence)
+		-- This matches the LifeBackend fix where royal_favor is the canonical value
+		progress = flags.royal_favor or flags.royal_born_progress or flags.royal_progress or 0
 	end
 	
 	-- Calculate stage from thresholds
@@ -5946,7 +5983,9 @@ function OccupationScreen:populateJobs()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local flags = self.playerState and self.playerState.Flags or {}
 	local royalState = self.playerState and self.playerState.RoyalState
-	local isRoyalty = flags.is_royalty or flags.royal_birth or (royalState and royalState.isRoyal)
+	-- CRITICAL FIX #510c: Check ALL royalty flags for consistency
+	local isRoyalty = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or 
+		(royalState and royalState.isRoyal)
 
 	if isRoyalty and not inJail then
 		log("Showing ROYALTY card for royal player")
@@ -12343,29 +12382,10 @@ function OccupationScreen:hide()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- DARK MODE SUPPORT - Comprehensive color updates
+-- DARK MODE SUPPORT - Helper functions
+-- NOTE: DarkColors and LightColors are now defined at the TOP of the file
+-- to prevent "attempt to index nil" errors in closures
 -- ═══════════════════════════════════════════════════════════════════════════════
-local DarkColors = {
-	Bg = Color3.fromRGB(17, 24, 39),
-	Surface = Color3.fromRGB(31, 41, 55),
-	Card = Color3.fromRGB(45, 55, 72),
-	CardAlt = Color3.fromRGB(55, 65, 81),
-	TextPrimary = Color3.fromRGB(243, 244, 246),
-	TextSecondary = Color3.fromRGB(156, 163, 175),
-	TextMuted = Color3.fromRGB(107, 114, 128),
-	Border = Color3.fromRGB(75, 85, 99),
-}
-
-local LightColors = {
-	Bg = C.Bg or Color3.fromRGB(246, 248, 252),
-	Surface = C.Gray100 or Color3.fromRGB(243, 244, 246),
-	Card = C.White or Color3.fromRGB(255, 255, 255),
-	CardAlt = C.Gray100 or Color3.fromRGB(243, 244, 246),
-	TextPrimary = C.Gray900 or Color3.fromRGB(17, 24, 39),
-	TextSecondary = C.Gray700 or Color3.fromRGB(55, 65, 81),
-	TextMuted = C.Gray500 or Color3.fromRGB(107, 114, 128),
-	Border = C.Gray200 or Color3.fromRGB(229, 231, 235),
-}
 
 -- Helper: Check if color is "white-ish" (light background)
 local function isWhitish(color)

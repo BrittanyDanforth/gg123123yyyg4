@@ -28,8 +28,9 @@ local function isActiveRoyal(state)
 	if not state then return false end
 	
 	-- Check flags for royalty status
+	-- CRITICAL FIX: Also check royal_birth for consistency with other files!
 	local flags = state.Flags or {}
-	if flags.is_royalty or flags.royal_by_marriage or flags.born_royal then
+	if flags.is_royalty or flags.royal_by_marriage or flags.born_royal or flags.royal_birth or flags.is_royal then
 		return true
 	end
 	
@@ -71,18 +72,20 @@ RoyalActivityEvents.RoyalDuty = {
 	-- CRITICAL FIX: Category-wide eligibility - must be royalty!
 	eligibility = canDoRoyalActivities,
 	blockedByFlags = { in_prison = true, incarcerated = true, in_jail = true, dead = true, is_dead = true },
-	-- CRITICAL FIX: Accept ALL royalty flags, not just is_royalty!
-	requiresFlags = { is_royalty = true, born_royal = true, royal_by_marriage = true, is_royal = true },
+	-- CRITICAL FIX: Use requiresAnyFlags, not requiresFlags!
+	-- BUG FIX: requiresFlags requires ALL flags to be true (almost never happens!)
+	-- A player will have ONE of these flags, not all four at once!
+	requiresAnyFlags = { is_royalty = true, born_royal = true, royal_by_marriage = true, is_royal = true },
 	minAge = 16, -- Must be at least 16 for royal duties
 	{
 		id = "royal_charity_gala",
-		title = "👑 Royal Charity Gala",
+		title = "👑 Royal Charity Party",
 		emoji = "👑",
 		weight = 25,
 		texts = {
-			"You attended a prestigious charity gala as the guest of honor.",
-			"The royal family hosted a charity event and all eyes were on you.",
-			"Dignitaries from around the world attended the royal charity function.",
+			"You went to a fancy charity party as the special guest!",
+			"The royal family hosted a charity event and everyone was watching you.",
+			"Important guests from around the world came to the royal charity event.",
 		},
 		effects = { Happiness = {5, 15}, Fame = {3, 8} },
 		choices = {
@@ -91,27 +94,28 @@ RoyalActivityEvents.RoyalDuty = {
 			feed = "Your generosity made headlines!", 
 			cost = 10000, 
 			effects = { Fame = 15, Happiness = 10 },
-			-- CRITICAL FIX: Money eligibility check
-			eligibility = function(state) return (state.Money or 0) >= 10000 end,
+			royaltyEffect = { popularity = 10, favor = 8, dutiesCompleted = 1 },
+			-- CRITICAL FIX: Money eligibility check with helpful message
+			eligibility = function(state) return (state.Money or 0) >= 10000, "💸 Need $10,000 for donation" end,
 		},
-			{ text = "📢 Give a speech", feed = "Your speech moved the audience.", effects = { Fame = 8 } },
-			{ text = "🤝 Network with nobles", feed = "You made valuable connections." },
+			{ text = "📢 Give a speech", feed = "Your speech moved the audience.", effects = { Fame = 8 }, royaltyEffect = { popularity = 5, favor = 5, dutiesCompleted = 1 } },
+			{ text = "🤝 Make friends with other important people", feed = "You made valuable connections.", royaltyEffect = { popularity = 3, favor = 3, dutiesCompleted = 1 } },
 		},
 	},
 	{
 		id = "royal_state_visit",
-		title = "🏰 State Visit",
+		title = "🏰 Official Visit",
 		emoji = "🏰",
 		weight = 20,
 		texts = {
-			"You represented the royal family on an official state visit.",
-			"Foreign dignitaries arrived and you were part of the welcoming ceremony.",
+			"You represented the royal family on an official country visit.",
+			"Important guests from another country arrived and you were part of the welcome party.",
 		},
 		effects = { Happiness = {3, 10}, Fame = {5, 12} },
 		choices = {
-			{ text = "🎩 Be perfectly diplomatic", feed = "You were the picture of royal grace.", effects = { Fame = 8 } },
-			{ text = "😊 Be warmly welcoming", feed = "Your warmth impressed the visitors.", effects = { Happiness = 10 } },
-			{ text = "😎 Show off the kingdom", feed = "You gave them an impressive tour." },
+			{ text = "🎩 Be on your best behavior", feed = "You were the picture of royal grace.", effects = { Fame = 8 }, royaltyEffect = { popularity = 8, favor = 6, dutiesCompleted = 1 } },
+			{ text = "😊 Be super friendly and welcoming", feed = "Your warmth impressed the visitors.", effects = { Happiness = 10 }, royaltyEffect = { popularity = 10, favor = 7, dutiesCompleted = 1 } },
+			{ text = "😎 Show off your amazing country", feed = "You gave them an impressive tour.", royaltyEffect = { popularity = 5, favor = 5, dutiesCompleted = 1 } },
 		},
 	},
 	{
@@ -127,15 +131,16 @@ RoyalActivityEvents.RoyalDuty = {
 		effects = { Happiness = {-10, -20}, Fame = {-5, 10} },
 		category = "disaster",
 		choices = {
-			{ text = "🗞️ Issue a statement", feed = "You addressed the rumors directly.", effects = { Fame = 5 } },
-			{ text = "🤫 Stay silent", feed = "You let the rumors die down on their own." },
+			{ text = "🗞️ Issue a statement", feed = "You addressed the rumors directly.", effects = { Fame = 5 }, royaltyEffect = { popularity = 5, favor = 3 } },
+			{ text = "🤫 Stay silent", feed = "You let the rumors die down on their own.", royaltyEffect = { popularity = -2, favor = 1 } },
 			{ 
-			text = "⚖️ Sue for defamation ($50,000)", 
+			text = "⚖️ Take them to court for lying ($50,000)", 
 			feed = "Your lawyers are on it.", 
 			cost = 50000, 
 			effects = { Fame = 10 },
-			-- CRITICAL FIX: Money eligibility check
-			eligibility = function(state) return (state.Money or 0) >= 50000 end,
+			royaltyEffect = { popularity = 8, favor = 4 },
+			-- CRITICAL FIX: Money eligibility check with helpful message
+			eligibility = function(state) return (state.Money or 0) >= 50000, "💸 Need $50,000 for lawyers" end,
 		},
 		},
 	},
@@ -151,8 +156,8 @@ RoyalActivityEvents.RoyalDuty = {
 		},
 		effects = { Happiness = {8, 18}, Fame = {5, 12} },
 		choices = {
-			{ text = "👑 Embrace tradition", feed = "You performed flawlessly.", effects = { Fame = 8 } },
-			{ text = "💭 Modernize it a bit", feed = "Your fresh approach was noticed.", effects = { Happiness = 5 } },
+			{ text = "👑 Embrace tradition", feed = "You performed flawlessly.", effects = { Fame = 8 }, royaltyEffect = { popularity = 8, favor = 6, dutiesCompleted = 1 } },
+			{ text = "💭 Modernize it a bit", feed = "Your fresh approach was noticed.", effects = { Happiness = 5 }, royaltyEffect = { popularity = 5, favor = 4, dutiesCompleted = 1 } },
 		},
 	},
 	{
@@ -167,9 +172,9 @@ RoyalActivityEvents.RoyalDuty = {
 		},
 		effects = { Happiness = {5, 12}, Fame = {2, 8} },
 		choices = {
-			{ text = "🤝 Shake hands with everyone", feed = "The people loved your accessibility!", effects = { Fame = 8, Happiness = 8 } },
-			{ text = "👶 Hold a baby", feed = "The photo went viral!", effects = { Fame = 12 } },
-			{ text = "🚗 Wave from the car", feed = "You maintained proper royal distance." },
+			{ text = "🤝 Shake hands with everyone", feed = "The people loved your accessibility!", effects = { Fame = 8, Happiness = 8 }, royaltyEffect = { popularity = 12, favor = 7, dutiesCompleted = 1 } },
+			{ text = "👶 Hold a baby", feed = "The photo went viral!", effects = { Fame = 12 }, royaltyEffect = { popularity = 15, favor = 8, dutiesCompleted = 1 } },
+			{ text = "🚗 Wave from the car", feed = "You maintained proper royal distance.", royaltyEffect = { popularity = 3, favor = 3, dutiesCompleted = 1 } },
 		},
 	},
 }
@@ -181,8 +186,8 @@ RoyalActivityEvents.RoyalLeisure = {
 	-- CRITICAL FIX: Category-wide eligibility - must be royalty!
 	eligibility = canDoRoyalActivities,
 	blockedByFlags = { in_prison = true, incarcerated = true, in_jail = true, dead = true, is_dead = true },
-	-- CRITICAL FIX: Accept ALL royalty flags!
-	requiresFlags = { is_royalty = true, born_royal = true, royal_by_marriage = true, is_royal = true },
+	-- CRITICAL FIX: Use requiresAnyFlags - player has ONE of these flags, not all!
+	requiresAnyFlags = { is_royalty = true, born_royal = true, royal_by_marriage = true, is_royal = true },
 	minAge = 10, -- Leisure activities from age 10
 	{
 		id = "royal_polo",
@@ -195,8 +200,8 @@ RoyalActivityEvents.RoyalLeisure = {
 		},
 		effects = { Happiness = {10, 20}, Health = {2, 8} },
 		choices = {
-			{ text = "🏆 Play to win", feed = "You showed impressive riding skills!", effects = { Fame = 5 } },
-			{ text = "🤝 Play for fun", feed = "Everyone had a wonderful time.", effects = { Happiness = 10 } },
+			{ text = "🏆 Play to win", feed = "You showed impressive riding skills!", effects = { Fame = 5 }, royaltyEffect = { popularity = 5, favor = 3 } },
+			{ text = "🤝 Play for fun", feed = "Everyone had a wonderful time.", effects = { Happiness = 10 }, royaltyEffect = { popularity = 3, favor = 2 } },
 		},
 	},
 	{
@@ -210,9 +215,9 @@ RoyalActivityEvents.RoyalLeisure = {
 		},
 		effects = { Happiness = {5, 15}, Health = {3, 8} },
 		choices = {
-			{ text = "🎯 Hunt traditionally", feed = "A successful hunt!", effects = { Health = 5 } },
-			{ text = "📷 Photo hunt only", feed = "You captured wildlife on camera instead.", effects = { Happiness = 8 } },
-			{ text = "🦌 Release the animals", feed = "You're known as the compassionate royal.", effects = { Fame = 5 } },
+			{ text = "🎯 Hunt traditionally", feed = "A successful hunt!", effects = { Health = 5 }, royaltyEffect = { popularity = 3, favor = 2 } },
+			{ text = "📷 Photo hunt only", feed = "You captured wildlife on camera instead.", effects = { Happiness = 8 }, royaltyEffect = { popularity = 5, favor = 3 } },
+			{ text = "🦌 Release the animals", feed = "You're known as the compassionate royal.", effects = { Fame = 5 }, royaltyEffect = { popularity = 8, favor = 4 } },
 		},
 	},
 	{
@@ -226,8 +231,8 @@ RoyalActivityEvents.RoyalLeisure = {
 		},
 		effects = { Happiness = {15, 25} },
 		choices = {
-			{ text = "🎉 Host a party", feed = "Quite the royal gathering!", effects = { Happiness = 15, Fame = 5 } },
-			{ text = "☀️ Relax privately", feed = "Peace and quiet at last." },
+			{ text = "🎉 Host a party", feed = "Quite the royal gathering!", effects = { Happiness = 15, Fame = 5 }, royaltyEffect = { popularity = 5, favor = 3 } },
+			{ text = "☀️ Relax privately", feed = "Peace and quiet at last.", royaltyEffect = { popularity = 0, favor = 1 } },
 		},
 	},
 	{
@@ -241,9 +246,9 @@ RoyalActivityEvents.RoyalLeisure = {
 		},
 		effects = { Happiness = {12, 22}, Fame = {3, 10} },
 		choices = {
-			{ text = "💃 Dance the night away", feed = "You were the belle of the ball!", effects = { Happiness = 15 } },
-			{ text = "👑 Make royal observations", feed = "You watched and networked strategically.", effects = { Fame = 8 } },
-			{ text = "💕 Find a dance partner", feed = "You shared several dances with someone special...", effects = { Happiness = 20 } },
+			{ text = "💃 Dance the night away", feed = "You were the belle of the ball!", effects = { Happiness = 15 }, royaltyEffect = { popularity = 8, favor = 4 } },
+			{ text = "👑 Make royal observations", feed = "You watched and networked strategically.", effects = { Fame = 8 }, royaltyEffect = { popularity = 5, favor = 3 } },
+			{ text = "💕 Find a dance partner", feed = "You shared several dances with someone special...", effects = { Happiness = 20 }, royaltyEffect = { popularity = 10, favor = 5 } },
 		},
 	},
 }
@@ -255,8 +260,8 @@ RoyalActivityEvents.RoyalPolitics = {
 	-- CRITICAL FIX: Category-wide eligibility - must be royalty!
 	eligibility = canDoRoyalActivities,
 	blockedByFlags = { in_prison = true, incarcerated = true, in_jail = true, dead = true, is_dead = true },
-	-- CRITICAL FIX: Accept ALL royalty flags!
-	requiresFlags = { is_royalty = true, born_royal = true, royal_by_marriage = true, is_royal = true },
+	-- CRITICAL FIX: Use requiresAnyFlags - player has ONE of these flags, not all!
+	requiresAnyFlags = { is_royalty = true, born_royal = true, royal_by_marriage = true, is_royal = true },
 	minAge = 18, -- Must be adult for political activities
 	{
 		id = "royal_council",
@@ -269,24 +274,26 @@ RoyalActivityEvents.RoyalPolitics = {
 		},
 		effects = { Smarts = {3, 8}, Happiness = {-2, 5} },
 		choices = {
-			{ text = "📋 Listen carefully", feed = "You're well-informed on state matters.", effects = { Smarts = 5 } },
-			{ text = "💬 Share your opinion", feed = "Your input was noted by the council.", effects = { Fame = 3 } },
-			{ text = "😴 Zone out", feed = "Politics can be so boring...", effects = { Happiness = -5 } },
+			{ text = "📋 Listen carefully", feed = "You're well-informed on state matters.", effects = { Smarts = 5 }, royaltyEffect = { popularity = 3, favor = 4, dutiesCompleted = 1 } },
+			{ text = "💬 Share your opinion", feed = "Your input was noted by the council.", effects = { Fame = 3 }, royaltyEffect = { popularity = 5, favor = 5, dutiesCompleted = 1 } },
+			{ text = "😴 Zone out", feed = "Politics can be so boring...", effects = { Happiness = -5 }, royaltyEffect = { popularity = -2, favor = 1 } },
 		},
 	},
 	{
 		id = "royal_decree",
-		title = "📜 Royal Decree",
+		-- CRITICAL FIX: Kid-friendly wording - "decree" is confusing
+		title = "📜 Royal Order",
 		emoji = "📜",
 		weight = 15,
 		-- CRITICAL FIX: Lower requirement to rank 1+ so new royalty can participate
 		-- (Higher ranks get more impactful decrees)
 		condition = function(state) return getRoyalRank(state) >= 1 end,
-		minAge = 21, -- Must be adult to issue decrees
+		minAge = 21, -- Must be adult to make royal orders
 		texts = {
-			"You have the opportunity to issue a royal decree.",
-			"The people await your royal proclamation.",
-			"Your advisors have prepared options for a new royal decree.",
+			-- CRITICAL FIX: Kid-friendly wording
+			"You can make an official royal order that everyone must follow!",
+			"The people are waiting to hear your royal announcement.",
+			"Your helpers have some ideas for new rules you could make.",
 		},
 		effects = { Fame = {5, 15} },
 		choices = {
@@ -294,43 +301,47 @@ RoyalActivityEvents.RoyalPolitics = {
 				text = "💰 Lower taxes", 
 				feed = "The people rejoice at your generosity!", 
 				effects = { Fame = 15, Happiness = 10 },
+				royaltyEffect = { popularity = 15, favor = 10, dutiesCompleted = 1 },
 				setFlags = { issued_tax_decree = true },
 			},
 			{ 
 				text = "🏛️ Fund public works", 
 				feed = "Infrastructure improves across the kingdom.", 
 				effects = { Fame = 10 },
+				royaltyEffect = { popularity = 10, favor = 8, dutiesCompleted = 1 },
 				setFlags = { issued_public_works_decree = true },
 			},
 			{ 
 				text = "🎉 Declare a holiday", 
 				feed = "Everyone celebrates the new royal holiday!", 
 				effects = { Fame = 12, Happiness = 15 },
+				royaltyEffect = { popularity = 12, favor = 8, dutiesCompleted = 1 },
 				setFlags = { issued_holiday_decree = true },
 			},
 			{
 				text = "📚 Expand education access",
 				feed = "New schools and scholarships for the people!",
 				effects = { Fame = 12, Smarts = 3 },
+				royaltyEffect = { popularity = 12, favor = 9, dutiesCompleted = 1 },
 				setFlags = { issued_education_decree = true },
 			},
 		},
 	},
 	{
 		id = "royal_succession_drama",
-		title = "👑 Succession Drama",
+		title = "👑 Royal Drama!",
 		emoji = "👑",
 		weight = 10,
 		texts = {
-			"There's talk at court about the line of succession...",
-			"A distant relative is challenging your place in the succession.",
+			"People at the palace are talking about who will become ruler next...",
+			"A distant relative says they should be ruler instead of you!",
 		},
 		effects = { Happiness = {-10, -5} },
 		category = "drama",
 		choices = {
-			{ text = "⚔️ Assert your claim", feed = "You made your position clear.", effects = { Fame = 5 } },
-			{ text = "🤝 Seek allies", feed = "You strengthened your political position." },
-			{ text = "🙏 Rise above it", feed = "You refused to engage in petty politics.", effects = { Happiness = 5 } },
+			{ text = "⚔️ Stand up for yourself", feed = "You made it clear you deserve your position.", effects = { Fame = 5 }, royaltyEffect = { popularity = 5, favor = 4 } },
+			{ text = "🤝 Find friends to support you", feed = "You got people on your side.", royaltyEffect = { popularity = 3, favor = 3 } },
+			{ text = "🙏 Stay calm and ignore it", feed = "You refused to get into silly arguments.", effects = { Happiness = 5 }, royaltyEffect = { popularity = 2, favor = 2 } },
 		},
 	},
 }
@@ -342,8 +353,8 @@ RoyalActivityEvents.RoyalEducation = {
 	-- CRITICAL FIX: Category-wide eligibility - must be royalty!
 	eligibility = canDoRoyalActivities,
 	blockedByFlags = { in_prison = true, incarcerated = true, in_jail = true, dead = true, is_dead = true },
-	-- CRITICAL FIX: Accept ALL royalty flags!
-	requiresFlags = { is_royalty = true, born_royal = true, royal_by_marriage = true, is_royal = true },
+	-- CRITICAL FIX: Use requiresAnyFlags - player has ONE of these flags, not all!
+	requiresAnyFlags = { is_royalty = true, born_royal = true, royal_by_marriage = true, is_royal = true },
 	minAge = 5, -- Education starts young for royalty
 	maxAge = 25, -- Education activities until mid-20s
 	{
@@ -357,9 +368,9 @@ RoyalActivityEvents.RoyalEducation = {
 		},
 		effects = { Smarts = {5, 12}, Happiness = {-2, 5} },
 		choices = {
-			{ text = "📖 Study diligently", feed = "You impressed your tutor.", effects = { Smarts = 8 } },
-			{ text = "❓ Ask many questions", feed = "Your curiosity serves you well.", effects = { Smarts = 10, Happiness = 3 } },
-			{ text = "😴 Daydream", feed = "Royal lessons can be tedious...", effects = { Happiness = -3 } },
+			{ text = "📖 Study diligently", feed = "You impressed your tutor.", effects = { Smarts = 8 }, royaltyEffect = { popularity = 3, favor = 4 } },
+			{ text = "❓ Ask many questions", feed = "Your curiosity serves you well.", effects = { Smarts = 10, Happiness = 3 }, royaltyEffect = { popularity = 5, favor = 5 } },
+			{ text = "😴 Daydream", feed = "Royal lessons can be tedious...", effects = { Happiness = -3 }, royaltyEffect = { popularity = -1, favor = 1 } },
 		},
 	},
 	{
@@ -368,9 +379,9 @@ RoyalActivityEvents.RoyalEducation = {
 		emoji = "🌍",
 		weight = 20,
 		texts = {
-			"Time for your foreign language instruction.",
-			"Diplomatic relations require linguistic skills.",
-			"Your royal language tutor has arrived for today's lesson.",
+			"Time for your language lessons!",
+			"Learning other languages helps you talk to people from different countries.",
+			"Your royal language teacher has arrived for today's lesson.",
 		},
 		effects = { Smarts = {3, 8} },
 		choices = {
@@ -378,12 +389,14 @@ RoyalActivityEvents.RoyalEducation = {
 				text = "🇫🇷 Learn French", 
 				feed = "Très bien! You're becoming fluent in the language of diplomacy.", 
 				effects = { Smarts = 5 },
+				royaltyEffect = { popularity = 3, favor = 3 },
 				setFlags = { speaks_french = true, multilingual = true },
 			},
 			{ 
 				text = "🇪🇸 Learn Spanish", 
 				feed = "¡Excelente! Spanish will serve you well in many countries.", 
 				effects = { Smarts = 5 },
+				royaltyEffect = { popularity = 3, favor = 3 },
 				setFlags = { speaks_spanish = true, multilingual = true },
 			},
 			{ 
@@ -402,17 +415,18 @@ RoyalActivityEvents.RoyalEducation = {
 	},
 	{
 		id = "royal_etiquette",
-		title = "🎩 Etiquette Training",
+		title = "🎩 Royal Manners Training",
 		emoji = "🎩",
 		weight = 25,
 		texts = {
-			"The royal etiquette instructor is drilling you on proper protocol.",
-			"Table manners, greetings, and diplomatic protocol are on today's agenda.",
+			-- CRITICAL FIX: Kid-friendly wording
+			"Your royal manners teacher is teaching you how to act properly.",
+			"Table manners, how to greet people, and being polite are today's lessons.",
 		},
 		effects = { Smarts = {2, 5}, Looks = {1, 4} },
 		choices = {
 			{ text = "✨ Practice perfectly", feed = "You're the model of royal grace.", effects = { Fame = 3 } },
-			{ text = "🙄 It's all so stuffy", feed = "You went through the motions.", effects = { Happiness = -3 } },
+			{ text = "🙄 It's all so boring", feed = "You went through the motions.", effects = { Happiness = -3 } },
 		},
 	},
 }
@@ -686,12 +700,27 @@ function RoyalActivityEvents.processChoice(state, choice)
 	end
 	
 	-- Apply royalty-specific effects
-	if choice.royaltyEffect and state.RoyalState then
+	if choice.royaltyEffect then
+		state.RoyalState = state.RoyalState or {}
+		state.Flags = state.Flags or {}
+		
 		if choice.royaltyEffect.popularity then
 			state.RoyalState.popularity = (state.RoyalState.popularity or 50) + choice.royaltyEffect.popularity
 		end
 		if choice.royaltyEffect.dutiesCompleted then
 			state.RoyalState.dutiesCompleted = (state.RoyalState.dutiesCompleted or 0) + choice.royaltyEffect.dutiesCompleted
+		end
+		-- CRITICAL FIX #502: Handle favor for stage progression!
+		-- Bug: Royal activities never increased royal_favor so players couldn't progress!
+		if choice.royaltyEffect.favor then
+			state.Flags.royal_favor = (state.Flags.royal_favor or 0) + choice.royaltyEffect.favor
+			state.Flags.royal_progress = state.Flags.royal_favor
+			state.RoyalState.favor = state.Flags.royal_favor
+		end
+		if choice.royaltyEffect.royal_favor then
+			state.Flags.royal_favor = (state.Flags.royal_favor or 0) + choice.royaltyEffect.royal_favor
+			state.Flags.royal_progress = state.Flags.royal_favor
+			state.RoyalState.favor = state.Flags.royal_favor
 		end
 	end
 	

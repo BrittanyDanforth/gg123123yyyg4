@@ -2990,9 +2990,11 @@ You have a narrow window to act. How do you handle this threat?]], identity)
 		
 		choices = {
 			{
-				text = "💰 Bribe the investigator",
+				text = "💰 Bribe the investigator ($50K)",
 				effects = { Money = -50000 },
 				feedText = "Making an offer...",
+				-- CRITICAL FIX: Add eligibility check for $50K cost
+				eligibility = function(state) return (state.Money or 0) >= 50000, "💸 Need $50,000 to bribe" end,
 				onResolve = function(state)
 					local roll = RANDOM:NextNumber()
 					if roll < 0.7 then

@@ -300,7 +300,7 @@ RoyaltyEvents.RoyalDuties = {
 		name = "State Opening of Parliament",
 		emoji = "🏛️",
 		category = "political",
-		description = "Deliver the Speech from the Throne",
+		description = "Give the important royal speech",
 		popularityEffect = { min = 1, max = 5 },
 		wealthCost = 25000,
 		minAge = 21,
@@ -309,10 +309,10 @@ RoyaltyEvents.RoyalDuties = {
 	},
 	{
 		id = "diplomatic_reception",
-		name = "Diplomatic Reception",
+		name = "Welcome Party for Visitors",
 		emoji = "🍾",
 		category = "diplomatic",
-		description = "Host foreign ambassadors at the palace",
+		description = "Host important guests from other countries at the palace",
 		popularityEffect = { min = 1, max = 4 },
 		wealthCost = 75000,
 		minAge = 21,
@@ -707,7 +707,7 @@ RoyaltyEvents.LifeEvents = {
 		id = "royal_learning_to_read",
 		title = "👑 Royal Reading Lessons",
 		emoji = "📚",
-		text = "Your private tutor, a renowned scholar, begins teaching you to read in the palace library. Surrounded by ancient royal texts and first-edition books, you start your literacy journey. Learning to read is essential for a future monarch!",
+		text = "Your private teacher, a famous expert, starts teaching you to read in the palace library. Surrounded by old royal books and special first-edition stories, you begin learning to read. Reading is very important for someone who might rule the kingdom one day!",
 		question = "How do your royal reading lessons progress?",
 		minAge = 3,
 		maxAge = 4,
@@ -770,7 +770,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Show it off to palace visitors",
 				effects = { Happiness = 8 },
-				royaltyEffect = { popularity = 3 },
+				royaltyEffect = { popularity = 3, favor = 2 },
 				setFlags = { royal_tooth_lost = true, sociable_royal = true },
 				feed = "👑 Everyone thought your gap-toothed royal smile was adorable!",
 			},
@@ -859,7 +859,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Charity work - helping people matters!",
 				effects = { Happiness = 12 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { discovered_passion = true, charitable_royal = true, loves_charity = true },
 				feed = "👑 Your compassionate heart will make you a beloved royal!",
 			},
@@ -873,7 +873,7 @@ RoyaltyEvents.LifeEvents = {
 		id = "royal_nursery_life",
 		title = "👑 Royal Nursery Days",
 		emoji = "🍼",
-		text = "Life in the royal nursery is quite different from ordinary babies! You have nannies around the clock, the finest toys, and visitors from foreign dignitaries who all want to see the little prince/princess!",
+		text = "Life in the royal nursery is very special! You have nannies taking care of you all the time, the fanciest toys, and important visitors from other countries who all want to see the adorable little prince or princess!",
 		question = "How do you spend your days in the royal nursery?",
 		minAge = 0,
 		maxAge = 1,
@@ -885,19 +885,19 @@ RoyaltyEvents.LifeEvents = {
 				text = "Play with expensive royal toys",
 				effects = { Happiness = 8 },
 				setFlags = { pampered_royal = true },
-				feed = "👑 Your toys are fit for a future monarch!",
+				feed = "👑 Your toys are fit for a future king or queen!",
 			},
 			{
 				text = "Charm all the palace visitors",
 				effects = { Happiness = 10 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 3 },
 				setFlags = { charming_baby = true },
 				feed = "👑 Everyone who visits the nursery falls in love with you!",
 			},
 			{
-				text = "Cry at inappropriate diplomatic moments",
+				text = "Cry at the worst possible times during important visits",
 				effects = { Happiness = 3 },
-				royaltyEffect = { popularity = -2 },
+				royaltyEffect = { popularity = -2, favor = 1 },
 				setFlags = { fussy_royal_baby = true },
 				feed = "👑 You interrupted an important meeting with your cries! Babies will be babies.",
 			},
@@ -922,7 +922,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Throw a magnificent royal tantrum",
 				effects = { Happiness = 3 },
-				royaltyEffect = { popularity = -3 },
+				royaltyEffect = { popularity = -3, favor = 1 },
 				setFlags = { royal_tantrum = true, strong_willed = true },
 				feed = "👑 The palace echoed with your royal displeasure! Nannies scrambled!",
 			},
@@ -971,7 +971,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Get lost and cause a palace-wide search",
 				effects = { Happiness = 5 },
-				royaltyEffect = { popularity = 2 },
+				royaltyEffect = { popularity = 2, favor = 2 },
 				setFlags = { caused_panic = true, adventurous_royal = true },
 				feed = "👑 The palace guard searched everywhere! You were found napping in the throne room!",
 			},
@@ -996,21 +996,21 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Wave and smile - you love the cameras!",
 				effects = { Happiness = 10 },
-				royaltyEffect = { popularity = 8 },
+				royaltyEffect = { popularity = 8, favor = 4 },
 				setFlags = { media_darling = true, photogenic = true },
 				feed = "👑 Your photos go viral! The public adores you!",
 			},
 			{
 				text = "Hide from the cameras - it's scary!",
 				effects = { Happiness = 3 },
-				royaltyEffect = { popularity = 2 },
+				royaltyEffect = { popularity = 2, favor = 2 },
 				setFlags = { camera_shy = true, private_royal = true },
 				feed = "👑 Your shyness makes the media want pictures even more!",
 			},
 			{
 				text = "Make silly faces at the paparazzi",
 				effects = { Happiness = 12 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 3 },
 				setFlags = { playful_with_media = true, funny_royal = true },
 				feed = "👑 Your silly face became a meme! The internet thinks you're hilarious!",
 			},
@@ -1037,21 +1037,21 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Wave enthusiastically to the crowd",
 				effects = { Happiness = 8 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				setFlags = { natural_public_speaker = true, first_appearance_done = true },
 				feed = "The crowd loved your enthusiastic wave!",
 			},
 			{
 				text = "Hide behind your parent shyly",
 				effects = { Happiness = 3 },
-				royaltyEffect = { popularity = 2 },
+				royaltyEffect = { popularity = 2, favor = 2 },
 				setFlags = { shy_royal = true, first_appearance_done = true },
 				feed = "You were adorably shy at your first appearance.",
 			},
 		{
 			text = "Make a funny face at the cameras",
 			effects = { Happiness = 10 },
-			royaltyEffect = { popularity = 3, scandals = 0 },
+			royaltyEffect = { popularity = 3, scandals = 0, favor = 3 },
 			setFlags = { first_appearance_done = true, playful_royal = true },
 			feed = "Your funny face became a viral meme!",
 		},
@@ -1087,7 +1087,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Public school (break tradition)",
 				effects = { Smarts = 5, Happiness = 8 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { public_school_royal = true, common_touch = true },
 				feed = "You made history by attending public school!",
 			},
@@ -1114,14 +1114,14 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Play with the Duke's children",
 				effects = { Happiness = 8 },
-				royaltyEffect = { popularity = 3 },
+				royaltyEffect = { popularity = 3, favor = 2 },
 				setFlags = { noble_friends = true },
 				feed = "You made friends with other noble children.",
 			},
 			{
 				text = "Sneak out to play with commoner kids",
 				effects = { Happiness = 12 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 3 },
 				setFlags = { commoner_friends = true, adventurous_royal = true },
 				feed = "You had the best day playing with regular kids!",
 			},
@@ -1148,7 +1148,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Mount up and ride like the wind!",
 				effects = { Happiness = 10, Health = 5 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 3 },
 				setFlags = { horse_rider = true, equestrian = true },
 				feed = "You're a natural in the saddle!",
 			},
@@ -1175,7 +1175,7 @@ RoyaltyEvents.LifeEvents = {
 			"Christmas is a magical time at the palace! The nation watches as your family celebrates.",
 			"The palace is decorated beautifully for the holidays. Lights twinkle everywhere and carol singers perform in the halls.",
 			"It's Christmas morning! Presents, family time, and royal traditions await.",
-			"The annual Christmas celebration at the palace is in full swing. Dignitaries, family, and festive cheer!",
+			"The annual Christmas celebration at the palace is in full swing. Important guests, family, and festive cheer!",
 			"Snow blankets the palace grounds as Christmas arrives. The whole kingdom feels the holiday spirit.",
 		},
 		text = "Christmas is a magical time at the palace! The nation watches as your family celebrates.",
@@ -1189,13 +1189,13 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Wave to the crowds from the balcony",
 				effects = { Happiness = 10 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 3 },
 				feed = "The crowds loved seeing you!",
 			},
 			{
 				text = "Help give out gifts to charity children",
 				effects = { Happiness = 12 },
-				royaltyEffect = { popularity = 8 },
+				royaltyEffect = { popularity = 8, favor = 4 },
 				setFlags = { charitable_spirit = true },
 				feed = "Your kindness touched many hearts.",
 			},
@@ -1221,14 +1221,14 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Study hard and impress them",
 				effects = { Smarts = 8, Happiness = -2 },
-				royaltyEffect = { popularity = 2 },
+				royaltyEffect = { popularity = 2, favor = 2 },
 				setFlags = { excellent_student = true },
 				feed = "Your tutor praised your dedication!",
 			},
 			{
 				text = "Pull a prank on the tutor",
 				effects = { Happiness = 8, Smarts = -2 },
-				royaltyEffect = { popularity = -3 },
+				royaltyEffect = { popularity = -3, favor = 1 },
 				setFlags = { prankster = true },
 				feed = "The tutor was NOT amused... but the staff laughed!",
 			},
@@ -1265,7 +1265,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Visit other royals abroad",
 				effects = { Happiness = 6, Smarts = 5 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 4 },
 				setFlags = { well_traveled_royal = true },
 				feed = "You made connections with foreign royals.",
 			},
@@ -1297,21 +1297,21 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Excel at academics",
 				effects = { Smarts = 8, Happiness = 3 },
-				royaltyEffect = { popularity = 3 },
+				royaltyEffect = { popularity = 3, favor = 2 },
 				setFlags = { top_student = true },
 				feed = "Your grades are the talk of the school!",
 			},
 			{
 				text = "Become captain of a sports team",
 				effects = { Health = 8, Happiness = 8 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 3 },
 				setFlags = { sports_captain = true },
 				feed = "You led your team with royal spirit!",
 			},
 			{
 				text = "Focus on making influential friends",
 				effects = { Happiness = 6 },
-				royaltyEffect = { popularity = 3 },
+				royaltyEffect = { popularity = 3, favor = 2 },
 				setFlags = { social_climber = true },
 				feed = "You built connections that will last a lifetime.",
 			},
@@ -1374,28 +1374,28 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Children's hospital",
 				effects = { Happiness = 10 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { charity_patron = true, helps_children = true },
 				feed = "You became patron of a children's hospital.",
 			},
 			{
 				text = "Environmental conservation",
 				effects = { Happiness = 8, Smarts = 3 },
-				royaltyEffect = { popularity = 8 },
+				royaltyEffect = { popularity = 8, favor = 4 },
 				setFlags = { charity_patron = true, environmentalist = true },
 				feed = "You're fighting for the planet!",
 			},
 			{
 				text = "Mental health awareness",
 				effects = { Happiness = 8 },
-				royaltyEffect = { popularity = 12 },
+				royaltyEffect = { popularity = 12, favor = 6 },
 				setFlags = { charity_patron = true, mental_health_advocate = true },
 				feed = "Your openness about mental health inspired many.",
 			},
 			{
 				text = "Arts and culture",
 				effects = { Happiness = 6, Smarts = 5 },
-				royaltyEffect = { popularity = 6 },
+				royaltyEffect = { popularity = 6, favor = 3 },
 				setFlags = { charity_patron = true, arts_supporter = true },
 				feed = "You became a patron of the arts.",
 			},
@@ -1417,21 +1417,21 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Be polished and professional",
 				effects = { Smarts = 5, Happiness = 5 },
-				royaltyEffect = { popularity = 8 },
+				royaltyEffect = { popularity = 8, favor = 5 },
 				setFlags = { first_interview = true, professional_image = true },
 				feed = "You came across as mature beyond your years.",
 			},
 			{
 				text = "Be yourself - relatable and honest",
 				effects = { Happiness = 10 },
-				royaltyEffect = { popularity = 15 },
+				royaltyEffect = { popularity = 15, favor = 8 },
 				setFlags = { first_interview = true, peoples_royal = true },
 				feed = "The public fell in love with your authenticity!",
 			},
 			{
 				text = "Refuse the interview",
 				effects = { Happiness = 3 },
-				royaltyEffect = { popularity = -5 },
+				royaltyEffect = { popularity = -5, favor = 1 },
 				setFlags = { avoids_media = true },
 				feed = "You value your privacy. Fair enough.",
 			},
@@ -1450,21 +1450,21 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Charity work in Africa",
 				effects = { Happiness = 10, Health = 3 },
-				royaltyEffect = { popularity = 15 },
+				royaltyEffect = { popularity = 15, favor = 8 },
 				setFlags = { gap_year = true, charity_gap_year = true },
 				feed = "Your humanitarian gap year made headlines!",
 			},
 			{
 				text = "Travel the world incognito",
 				effects = { Happiness = 15 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 3 },
 				setFlags = { gap_year = true, world_traveler = true },
 				feed = "You experienced the world like a normal person!",
 			},
 			{
 				text = "Military training",
 				effects = { Health = 10, Happiness = 3 },
-				royaltyEffect = { popularity = 8 },
+				royaltyEffect = { popularity = 8, favor = 5 },
 				setFlags = { gap_year = true, military_training = true },
 				feed = "You started your military training early.",
 			},
@@ -1496,21 +1496,21 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Embrace your new responsibilities",
 				effects = { Happiness = 5, Smarts = 5 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 10 },
 				setFlags = { dutiful_royal = true, came_of_age = true },
 				feed = "You embraced your royal duties with grace.",
 			},
 			{
 				text = "Party like there's no tomorrow",
 				effects = { Happiness = 15, Health = -5 },
-				royaltyEffect = { popularity = -5 },
+				royaltyEffect = { popularity = -5, favor = 2 },
 				setFlags = { party_royal = true, came_of_age = true },
 				feed = "Your coming-of-age party was legendary!",
 			},
 			{
 				text = "Give a speech about your vision for the future",
 				effects = { Happiness = 5, Smarts = 8 },
-				royaltyEffect = { popularity = 15 },
+				royaltyEffect = { popularity = 15, favor = 8 },
 				setFlags = { visionary_royal = true, public_speaker = true, came_of_age = true },
 				feed = "Your speech inspired the nation!",
 			},
@@ -1536,7 +1536,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "🪖 Join the Army",
 				effects = { Health = 10, Happiness = 5 },
-				royaltyEffect = { popularity = 8 },
+				royaltyEffect = { popularity = 8, favor = 10 },
 				setFlags = { military_service = true, army_veteran = true, is_military = true, in_military = true, soldier = true },
 				feed = "You proudly serve in the Royal Army!",
 				onResolve = function(state)
@@ -1573,7 +1573,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "⚓ Join the Navy",
 				effects = { Health = 8, Smarts = 5 },
-				royaltyEffect = { popularity = 8 },
+				royaltyEffect = { popularity = 8, favor = 10 },
 				setFlags = { military_service = true, navy_veteran = true, is_military = true, in_military = true },
 				feed = "You serve honorably in the Royal Navy!",
 				onResolve = function(state)
@@ -1607,7 +1607,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "✈️ Join the Air Force (become a pilot)",
 				effects = { Health = 5, Smarts = 8, Happiness = 10 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 10 },
 				setFlags = { military_service = true, pilot = true, air_force_veteran = true, is_military = true, in_military = true },
 				feed = "You've earned your wings as a Royal Air Force pilot!",
 				onResolve = function(state)
@@ -1642,7 +1642,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "❌ Decline military service",
 				effects = { Happiness = 5 },
-				royaltyEffect = { popularity = -15 },
+				royaltyEffect = { popularity = -15, favor = -5 },
 				setFlags = { declined_service = true, avoided_military = true },
 				feed = "You broke tradition by declining military service.",
 				onResolve = function(state)
@@ -1674,21 +1674,21 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Nail it with charm and grace",
 				effects = { Happiness = 10 },
-				royaltyEffect = { popularity = 12 },
+				royaltyEffect = { popularity = 12, favor = 8 },
 				setFlags = { solo_success = true },
 				feed = "Your first solo engagement was a resounding success!",
 			},
 			{
 				text = "Make a small mistake but recover",
 				effects = { Happiness = 3, Smarts = 3 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 4 },
 				setFlags = { learned_from_mistake = true },
 				feed = "A minor gaffe, but you handled it with grace.",
 			},
 			{
 				text = "Totally mess it up",
 				effects = { Happiness = -10 },
-				royaltyEffect = { popularity = -10 },
+				royaltyEffect = { popularity = -10, favor = -3 },
 				setFlags = { engagement_disaster = true },
 				feed = "Your first solo engagement was... memorable for the wrong reasons.",
 			},
@@ -1728,7 +1728,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Date someone from nobility",
 				effects = { Happiness = 8 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 3 },
 				-- CRITICAL FIX: Dating is NOT engaged! Removed engaged = true
 				setFlags = { dating_noble = true, traditional_romance = true, royal_courtship_done = true, dating = true, has_partner = true },
 				feed = "You began courting someone from a noble family.",
@@ -1758,7 +1758,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Date a commoner (break tradition!)",
 				effects = { Happiness = 12 },
-				royaltyEffect = { popularity = 15 },
+				royaltyEffect = { popularity = 15, favor = 6 },
 				-- CRITICAL FIX: Dating is NOT engaged! Removed engaged = true
 				setFlags = { dating_commoner = true, modern_royal = true, royal_courtship_done = true, dating = true, has_partner = true },
 				feed = "The public loves your down-to-earth romance!",
@@ -1788,7 +1788,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Date a foreign royal (alliance)",
 				effects = { Happiness = 6 },
-				royaltyEffect = { popularity = 3 },
+				royaltyEffect = { popularity = 3, favor = 4 },
 				-- CRITICAL FIX: Dating is NOT engaged! Removed engaged = true
 				setFlags = { dating_foreign_royal = true, diplomatic_romance = true, royal_courtship_done = true, dating = true, has_partner = true },
 				feed = "Your relationship could unite two kingdoms!",
@@ -1818,7 +1818,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Keep your relationship secret",
 				effects = { Happiness = 10 },
-				royaltyEffect = { popularity = 0 },
+				royaltyEffect = { popularity = 0, favor = 2 },
 				setFlags = { secret_romance = true, royal_courtship_done = true, dating = true, has_partner = true },
 				feed = "You're keeping your love life private... for now.",
 				-- CRITICAL FIX: Create secret partner relationship
@@ -1861,7 +1861,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Traditional grand ceremony ($50 million)",
 				effects = { Happiness = 15 },
-				royaltyEffect = { popularity = 20 },
+				royaltyEffect = { popularity = 20, favor = 5 },
 				setFlags = { grand_wedding = true, married = true },
 				feed = "Your fairy-tale wedding captivated the world!",
 				-- CRITICAL FIX #540: Royal treasury covers wedding costs with overflow protection
@@ -1877,7 +1877,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Modern intimate wedding ($10 million)",
 				effects = { Happiness = 18 },
-				royaltyEffect = { popularity = 25 },
+				royaltyEffect = { popularity = 25, favor = 5 },
 				setFlags = { intimate_wedding = true, relatable_royal = true, married = true },
 				feed = "Your intimate wedding touched hearts everywhere!",
 				-- CRITICAL FIX #541: Prevent negative money
@@ -1891,7 +1891,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Lavish destination wedding ($100 million)",
 				effects = { Happiness = 12 },
-				royaltyEffect = { popularity = -10 },
+				royaltyEffect = { popularity = -10, favor = 5 },
 				setFlags = { extravagant_wedding = true, married = true },
 				feed = "Your extravagant wedding drew criticism for its cost.",
 				-- CRITICAL FIX #542: Prevent negative money
@@ -1934,21 +1934,21 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Traditional royal announcement",
 				effects = { Happiness = 15 },
-				royaltyEffect = { popularity = 20 },
+				royaltyEffect = { popularity = 20, favor = 5 },
 				setFlags = { royal_parent = true },
 				feed = "The birth was announced in traditional royal fashion!",
 			},
 			{
 				text = "Share on social media first",
 				effects = { Happiness = 12 },
-				royaltyEffect = { popularity = 25 },
+				royaltyEffect = { popularity = 25, favor = 5 },
 				setFlags = { royal_parent = true, modern_royal = true },
 				feed = "Your personal touch on the announcement went viral!",
 			},
 			{
 				text = "Keep it private initially",
 				effects = { Happiness = 18 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { royal_parent = true, private_royal = true },
 				feed = "You enjoyed private moments before the public announcement.",
 			},
@@ -1974,20 +1974,20 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Share proudly - they're doing wonderfully!",
 				effects = { Happiness = 12 },
-				royaltyEffect = { popularity = 15 },
+				royaltyEffect = { popularity = 15, favor = 5 },
 				feed = "The nation loved hearing about the young royal!",
 			},
 			{
 				text = "Keep it vague - protect their privacy",
 				effects = { Happiness = 5 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				setFlags = { protective_parent = true },
 				feed = "You skillfully deflected while remaining charming.",
 			},
 			{
 				text = "Change the subject - no comment on family",
 				effects = { Happiness = 2 },
-				royaltyEffect = { popularity = -5 },
+				royaltyEffect = { popularity = -5, favor = 5 },
 				feed = "The press noted you seemed guarded about your children.",
 			},
 		},
@@ -2007,7 +2007,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Grand celebration with the nation!",
 				effects = { Happiness = 15 },
-				royaltyEffect = { popularity = 20 },
+				royaltyEffect = { popularity = 20, favor = 5 },
 				onResolve = function(state)
 					state.Money = math.max(0, (state.Money or 0) - 500000)
 					if state.AddFeed then
@@ -2018,14 +2018,14 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Intimate family gathering only",
 				effects = { Happiness = 18 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				setFlags = { family_focused_royal = true },
 				feed = "A beautiful private moment with your family.",
 			},
 			{
 				text = "Virtual celebration - modern approach",
 				effects = { Happiness = 12 },
-				royaltyEffect = { popularity = 12 },
+				royaltyEffect = { popularity = 12, favor = 5 },
 				setFlags = { modern_royal = true },
 				feed = "The livestream got millions of views!",
 			},
@@ -2046,7 +2046,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Elite private boarding school",
 				effects = { Happiness = 8 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				onResolve = function(state)
 					state.Money = math.max(0, (state.Money or 0) - 200000)
 					if state.AddFeed then
@@ -2057,14 +2057,14 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Public school - be relatable!",
 				effects = { Happiness = 5 },
-				royaltyEffect = { popularity = 25 },
+				royaltyEffect = { popularity = 25, favor = 5 },
 				setFlags = { progressive_royal = true },
 				feed = "The public loves your modern approach to parenting!",
 			},
 			{
 				text = "Private tutors at the palace",
 				effects = { Happiness = 10 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				onResolve = function(state)
 					state.Money = math.max(0, (state.Money or 0) - 300000)
 					if state.AddFeed then
@@ -2089,7 +2089,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Private yacht trip 🛥️",
 				effects = { Happiness = 20 },
-				royaltyEffect = { popularity = 0 },
+				royaltyEffect = { popularity = 0, favor = 5 },
 				onResolve = function(state)
 					state.Money = math.max(0, (state.Money or 0) - 50000)
 					if state.AddFeed then
@@ -2100,13 +2100,13 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Picnic on palace grounds",
 				effects = { Happiness = 15, Health = 3 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				feed = "Simple pleasures with your royal family!",
 			},
 			{
 				text = "Visit an amusement park (disguised!)",
 				effects = { Happiness = 18 },
-				royaltyEffect = { popularity = 0 },
+				royaltyEffect = { popularity = 0, favor = 5 },
 				onResolve = function(state)
 					state.Money = math.max(0, (state.Money or 0) - 5000)
 					local roll = math.random()
@@ -2127,7 +2127,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Movie night at the palace cinema",
 				effects = { Happiness = 12 },
-				royaltyEffect = { popularity = 0 },
+				royaltyEffect = { popularity = 0, favor = 5 },
 				feed = "Cozy family movie night in the private cinema!",
 			},
 		},
@@ -2144,16 +2144,16 @@ RoyaltyEvents.LifeEvents = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "throne_succession",
-		title = "👑 Succession Approaches",
+		title = "👑 Getting Ready to Rule",
 		emoji = "👑",
 		textVariants = {
-			"The current monarch's health is failing. As next in line, you must prepare for the weight of the crown. The doctors say it could be weeks, months, or even years - but the time is coming.",
-			"Your parent the monarch has been unwell lately. The palace is buzzing with whispered concerns about succession. You feel the weight of expectations growing heavier each day.",
-			"News of the monarch's declining health has spread. Foreign dignitaries are already speculating about the transition. Are you ready to lead when the time comes?",
-			"The monarch has had another health scare. The prime minister has requested a private meeting with you about 'continuity of government'. The reality is setting in.",
-			"Advisors have begun briefing you more intensely on state matters. It's unspoken, but everyone knows why - the monarch's condition is worsening.",
+			"The King/Queen is getting older and not feeling well. As the next one to become ruler, you need to get ready for the big responsibility ahead. It could be soon, or it could be years - but your time is coming.",
+			"Your royal parent has been sick lately. Everyone at the palace is talking quietly about who will be ruler next. You can feel that big changes are coming.",
+			"News that the ruler is getting weaker has spread. Important visitors from other countries are wondering what will happen next. Are you ready to lead when it's your turn?",
+			"The ruler had another health scare. The leaders want to meet with you privately about what happens next. It's becoming very real now.",
+			"Your teachers and advisors are spending more time with you, teaching you important things. Nobody says it out loud, but everyone knows why - the ruler's health is getting worse.",
 		},
-		text = "The current monarch's health is failing. As next in line, you must prepare for the weight of the crown.",
+		text = "The King/Queen is not feeling well. As the next one to become ruler, you must prepare for the responsibility of leading.",
 		minAge = 25,
 		maxAge = 80,
 		isRoyalOnly = true,
@@ -2180,27 +2180,27 @@ RoyaltyEvents.LifeEvents = {
 		end,
 		choices = {
 			{
-				text = "Accept your destiny with grace",
+				text = "I'm ready to become ruler someday!",
 				effects = { Happiness = 5, Smarts = 5 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				-- CRITICAL FIX: Do NOT set throne_ready! Only set mental preparedness flags
 				setFlags = { prepared_for_succession = true, ready_for_throne = true, succession_approached = true },
-				feed = "You prepared yourself for the responsibilities ahead. But only when the monarch passes will the crown truly await you.",
+				feed = "You're preparing yourself for your future duties. When the time comes, you'll be ready!",
 			},
 			{
-				text = "Feel overwhelmed by the responsibility",
+				text = "I'm scared... it's such a big job!",
 				effects = { Happiness = -10 },
-				royaltyEffect = { popularity = 0 },
+				royaltyEffect = { popularity = 0, favor = 5 },
 				-- CRITICAL FIX: Do NOT set throne_ready!
 				setFlags = { prepared_for_succession = true, reluctant_heir = true, succession_approached = true },
-				feed = "The weight of the crown weighs heavily on you. But for now, you wait.",
+				feed = "Being ruler is a huge responsibility. It's okay to be nervous about it.",
 			},
 			{
-				text = "Consider abdicating before coronation",
+				text = "Maybe I don't want to be ruler...",
 				effects = { Happiness = 0 },
-				royaltyEffect = { popularity = -20 },
+				royaltyEffect = { popularity = -20, favor = 5 },
 				setFlags = { considering_abdication = true, succession_approached = true },
-				feed = "Rumors spread that you may refuse the throne when the time comes.",
+				feed = "People are saying you might not want to become ruler when the time comes.",
 			},
 		},
 	},
@@ -2213,9 +2213,10 @@ RoyaltyEvents.LifeEvents = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "coronation",
-		title = "👑 Your Coronation Day!",
+		title = "👑 Your Crowning Day!",
 		emoji = "👑",
 		-- CRITICAL FIX: Dynamic personalized text based on player's country and title
+		-- CRITICAL FIX: Rewording to be kid-friendly
 		text = function(state)
 			local rs = state.RoyalState or {}
 			local countryName = rs.countryName or "the kingdom"
@@ -2241,7 +2242,7 @@ RoyaltyEvents.LifeEvents = {
 			local name = state.Name or "Your Highness"
 			
 			return string.format(
-				"The moment has arrived! After the passing of the monarch, you, %s %s, are about to be crowned as the new %s of %s! The ceremony at %s will be watched by millions. This is your destiny!",
+				"This is the big day! After the previous ruler passed away, you, %s %s, are about to become the new %s of %s! The special ceremony at %s will be watched by millions of people. This is what you were born for!",
 				(gender == "male") and "Prince" or "Princess",
 				name,
 				newTitle,
@@ -2332,7 +2333,7 @@ RoyaltyEvents.LifeEvents = {
 				{
 					text = "I'm not ready... refuse the crown",
 					effects = { Happiness = -25 },
-					royaltyEffect = { popularity = -40, abdicated = true },
+					royaltyEffect = { popularity = -40, favor = -20, abdicated = true },
 					setFlags = { abdicated = true, coronation_declined = true, refused_throne = true, coronation_completed = true },
 					feedText = string.format("Shocking! %s refused the throne of %s!", name, countryName),
 				},
@@ -2356,28 +2357,28 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Promise to serve the people",
 				effects = { Happiness = 10 },
-				royaltyEffect = { popularity = 15 },
+				royaltyEffect = { popularity = 15, favor = 5 },
 				setFlags = { gave_first_speech = true, servant_monarch = true },
 				feed = "Your humble promise resonated with the people.",
 			},
 			{
 				text = "Outline ambitious reforms",
 				effects = { Happiness = 5, Smarts = 5 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { gave_first_speech = true, reformer_monarch = true },
 				feed = "Your vision for change excited the nation!",
 			},
 			{
 				text = "Honor tradition and continuity",
 				effects = { Happiness = 8 },
-				royaltyEffect = { popularity = 12 },
+				royaltyEffect = { popularity = 12, favor = 5 },
 				setFlags = { gave_first_speech = true, traditional_monarch = true },
 				feed = "Your respect for tradition earned praise.",
 			},
 			{
 				text = "Make it personal and emotional",
 				effects = { Happiness = 15 },
-				royaltyEffect = { popularity = 20 },
+				royaltyEffect = { popularity = 20, favor = 5 },
 				setFlags = { gave_first_speech = true, emotional_monarch = true },
 				feed = "Tears flowed as you shared your personal story.",
 			},
@@ -2400,21 +2401,21 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Issue a formal denial",
 				effects = { Happiness = -5 },
-				royaltyEffect = { popularity = -5 },
+				royaltyEffect = { popularity = -5, favor = 5 },
 				setFlags = { denied_scandal = true },
 				feed = "You denied the allegations through official channels.",
 			},
 			{
 				text = "Ignore it and let it blow over",
 				effects = { Happiness = -8 },
-				royaltyEffect = { popularity = -10 },
+				royaltyEffect = { popularity = -10, favor = 5 },
 				setFlags = { ignored_scandal = true },
 				feed = "Your silence spoke volumes to some.",
 			},
 			{
 				text = "Confess and apologize publicly",
 				effects = { Happiness = -15 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				setFlags = { confessed_scandal = true, honest_royal = true },
 				feed = "Your honesty was appreciated by many.",
 			},
@@ -2442,27 +2443,27 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Smile and wave professionally",
 				effects = { Happiness = -3 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				setFlags = { graceful_under_pressure = true },
 				feed = "You handled the paparazzi with grace.",
 			},
 			{
 				text = "Confront them angrily",
 				effects = { Happiness = 5 },
-				royaltyEffect = { popularity = -15 },
+				royaltyEffect = { popularity = -15, favor = 5 },
 				setFlags = { lost_temper = true },
 				feed = "Your angry outburst was caught on camera!",
 			},
 			{
 				text = "Have security handle it",
 				effects = { Happiness = 0 },
-				royaltyEffect = { popularity = 0 },
+				royaltyEffect = { popularity = 0, favor = 5 },
 				feed = "Security cleared the paparazzi.",
 			},
 			{
 				text = "Flee through a back exit",
 				effects = { Happiness = -5 },
-				royaltyEffect = { popularity = -5 },
+				royaltyEffect = { popularity = -5, favor = 5 },
 				feed = "You escaped the paparazzi through a back door.",
 			},
 		},
@@ -2482,7 +2483,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Try to resolve it privately",
 				effects = { Happiness = -5, Smarts = 3 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				setFlags = { family_mediator = true },
 				feed = "You attempted to heal the family rift in private.",
 			},
@@ -2496,63 +2497,65 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Distance yourself completely",
 				effects = { Happiness = 0 },
-				royaltyEffect = { popularity = 0 },
+				royaltyEffect = { popularity = 0, favor = 5 },
 				setFlags = { family_distant = true },
 				feed = "You stepped back from the family drama.",
 			},
 			{
 				text = "Support the troublemaker",
 				effects = { Happiness = 3 },
-				royaltyEffect = { popularity = -10 },
+				royaltyEffect = { popularity = -10, favor = 5 },
 				setFlags = { supported_rebel = true },
 				feed = "You stood by your troubled relative.",
 			},
 		},
 	},
 	
-	-- ABDICATION AND EXILE
+	-- GIVING UP THE THRONE
 	{
 		id = "abdication_consideration",
-		title = "⚠️ Consider Abdication",
+		-- CRITICAL FIX: Kid-friendly wording
+		title = "⚠️ Thinking About Quitting",
 		emoji = "⚠️",
 		textVariants = {
-			"The pressures of royal life have become overwhelming. You're seriously considering stepping back from your duties.",
-			"Late at night, alone in your chambers, you find yourself dreaming of a simpler life. Is the crown worth the cost?",
-			"The weight of the crown feels heavier each day. Your advisors notice you've been withdrawn. Perhaps it's time to make a choice.",
-			"A quiet voice inside asks: do you even want this anymore? The palace feels more like a prison than a home.",
-			"You've served your country well, but at what personal cost? The thought of walking away grows more tempting.",
+			-- CRITICAL FIX: Kid-friendly wording
+			"Being a ruler is really hard and stressful. You're thinking about giving up and living a normal life.",
+			"Late at night in your room, you dream about having a simpler life. Is being ruler really worth it?",
+			"Being in charge feels harder every day. People notice you've been sad lately. Maybe it's time to make a big decision.",
+			"A little voice in your head asks: do you even want this job anymore? The palace feels more like a jail than a home.",
+			"You've done a lot for your country, but you're so tired. The idea of walking away is starting to sound really nice.",
 		},
-		text = "The pressures of royal life have become overwhelming. You're seriously considering stepping back from your duties.",
+		text = "Being a ruler is really hard and stressful. You're thinking about stepping back from your royal job.",
 		minAge = 25,
 		maxAge = 90,
 		isRoyalOnly = true,
 		conditions = { requiresFlags = { is_monarch = true } },
 		choices = {
 			{
-				text = "Abdicate and live privately",
+				text = "Give up the throne and live a normal life",
 				effects = { Happiness = 10 },
-				royaltyEffect = { popularity = -30, abdicated = true },
+				royaltyEffect = { popularity = -30, favor = -15, abdicated = true },
 				setFlags = { abdicated = true, private_life = true },
-				feed = "You shocked the world by abdicating the throne!",
+				feed = "You shocked the world by giving up being ruler!",
 			},
 			{
-				text = "Abdicate but remain a senior royal",
+				text = "Give up ruling but stay in the royal family",
 				effects = { Happiness = 8 },
-				royaltyEffect = { popularity = -15, stepDown = true },
+				royaltyEffect = { popularity = -15, favor = -5, stepDown = true },
 				setFlags = { stepped_down = true },
-				feed = "You stepped down but remain part of the royal family.",
+				feed = "You stopped being ruler but still stay with the royal family.",
 			},
 			{
 				text = "Stay and push through",
 				effects = { Happiness = -5, Health = -5 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				setFlags = { persevered = true },
 				feed = "You chose duty over personal happiness.",
 			},
 			{
 				text = "Take extended leave for mental health",
 				effects = { Happiness = 10, Health = 10 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { royal_leave = true, mental_health_advocate = true },
 				feed = "Your honesty about mental health won praise.",
 			},
@@ -2571,21 +2574,21 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Move to America and start anew",
 				effects = { Happiness = 15 },
-				royaltyEffect = { popularity = -40, exiled = true },
+				royaltyEffect = { popularity = -40, favor = -20, exiled = true },
 				setFlags = { exiled = true, lives_in_usa = true },
 				feed = "You left the royal life behind for America!",
 			},
 			{
 				text = "Move to a private island",
 				effects = { Happiness = 12 },
-				royaltyEffect = { popularity = -30, exiled = true, wealthCost = 50000000 },
+				royaltyEffect = { popularity = -30, favor = -15, exiled = true, wealthCost = 50000000 },
 				setFlags = { exiled = true, island_life = true },
 				feed = "You retreated to your own private island!",
 			},
 			{
 				text = "Stay and fight for your place",
 				effects = { Happiness = -5 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { stood_ground = true },
 				feed = "You refused to be driven from your homeland.",
 			},
@@ -2619,28 +2622,30 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Charity work and compassion",
 				effects = { Happiness = 15 },
-				royaltyEffect = { popularity = 20 },
+				royaltyEffect = { popularity = 20, favor = 5 },
 				setFlags = { legacy_charity = true },
 				feed = "You will be remembered as a compassionate monarch.",
 			},
 			{
-				text = "Modernizing the monarchy",
+				-- CRITICAL FIX: Kid-friendly wording
+				text = "Making the royal family more modern",
 				effects = { Happiness = 10, Smarts = 5 },
-				royaltyEffect = { popularity = 15 },
+				royaltyEffect = { popularity = 15, favor = 5 },
 				setFlags = { legacy_modernizer = true },
-				feed = "You brought the monarchy into the modern age.",
+				-- CRITICAL FIX: Kid-friendly wording
+				feed = "You brought the royal family into the modern age.",
 			},
 			{
 				text = "Preserving tradition",
 				effects = { Happiness = 10 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { legacy_traditionalist = true },
 				feed = "You upheld centuries of royal tradition.",
 			},
 			{
 				text = "The scandals and drama",
 				effects = { Happiness = -10 },
-				royaltyEffect = { popularity = -10 },
+				royaltyEffect = { popularity = -10, favor = 5 },
 				setFlags = { legacy_controversial = true },
 				feed = "Your reign will be remembered as... eventful.",
 			},
@@ -2648,41 +2653,41 @@ RoyaltyEvents.LifeEvents = {
 	},
 	{
 		id = "succession_planning",
-		title = "👑 Succession Planning",
+		title = "👑 Planning Who Rules Next",
 		emoji = "👑",
-		text = "It's time to think about who will succeed you. The future of the monarchy depends on this decision.",
+		text = "It's time to think about who will become the next ruler after you. The future of the royal family depends on this decision.",
 		minAge = 60,
 		maxAge = 95,
 		isRoyalOnly = true,
 		conditions = { requiresFlags = { is_monarch = true } },
 		choices = {
 			{
-				text = "Prepare your eldest for the throne",
+				text = "Teach my oldest child to be the next ruler",
 				effects = { Happiness = 5 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { traditional_succession = true },
-				feed = "You're grooming your heir for the crown.",
+				feed = "You're teaching your child everything they need to know about being ruler.",
 			},
 			{
-				text = "Choose the most capable heir (skip line)",
+				text = "Pick the child who would be the best ruler (even if not oldest)",
 				effects = { Happiness = 3, Smarts = 5 },
 				royaltyEffect = { popularity = -5, scandals = 1 },
 				setFlags = { merit_succession = true },
-				feed = "You broke tradition by choosing capability over birth order!",
+				feed = "You broke tradition by choosing skill over age order!",
 			},
 			{
-				text = "Plan to reign until death",
+				text = "Keep ruling until I pass away",
 				effects = { Happiness = 5 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				setFlags = { reign_to_death = true },
-				feed = "You'll wear the crown until your last breath.",
+				feed = "You'll stay as ruler for as long as you live.",
 			},
 			{
-				text = "Consider abolishing the monarchy",
+				text = "Maybe the country shouldn't have a royal family anymore",
 				effects = { Happiness = 0 },
-				royaltyEffect = { popularity = -25 },
+				royaltyEffect = { popularity = -25, favor = 5 },
 				setFlags = { considers_abolition = true },
-				feed = "Whispers of abolition shocked the nation!",
+				feed = "People were shocked to hear you say this!",
 			},
 		},
 	},
@@ -2707,21 +2712,21 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Embrace high fashion and bold choices",
 				effects = { Happiness = 10, Looks = 5 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { fashion_icon = true },
 				feed = "You've become a global fashion icon!",
 			},
 			{
 				text = "Stick to traditional royal attire",
 				effects = { Happiness = 3 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				setFlags = { traditional_dresser = true },
 				feed = "Your classic style is timeless elegance.",
 			},
 			{
 				text = "Support local designers exclusively",
 				effects = { Happiness = 8 },
-				royaltyEffect = { popularity = 12 },
+				royaltyEffect = { popularity = 12, favor = 5 },
 				setFlags = { supports_local = true },
 				feed = "Your patriotic fashion choices boosted the local industry!",
 			},
@@ -2732,7 +2737,8 @@ RoyaltyEvents.LifeEvents = {
 		id = "royal_documentary",
 		title = "🎥 Royal Documentary",
 		emoji = "🎥",
-		text = "A major streaming service wants to produce a documentary about your life. This could humanize the monarchy... or expose too much.",
+		-- CRITICAL FIX: Kid-friendly wording
+		text = "A big TV company wants to make a show about your life! This could make people like the royal family more... or show secrets that should stay private.",
 		minAge = 25,
 		maxAge = 90,
 		isRoyalOnly = true,
@@ -2743,21 +2749,21 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Allow full access - nothing to hide",
 				effects = { Happiness = 5 },
-				royaltyEffect = { popularity = 20 },
+				royaltyEffect = { popularity = 20, favor = 5 },
 				setFlags = { documentary_open = true },
 				feed = "The documentary was a huge success! People loved seeing the real you.",
 			},
 			{
 				text = "Strictly controlled access only",
 				effects = { Happiness = 3 },
-				royaltyEffect = { popularity = 8 },
+				royaltyEffect = { popularity = 8, favor = 5 },
 				setFlags = { documentary_controlled = true },
 				feed = "The documentary showed a polished version of royal life.",
 			},
 			{
 				text = "Decline - maintain the mystique",
 				effects = { Happiness = 5 },
-				royaltyEffect = { popularity = -5 },
+				royaltyEffect = { popularity = -5, favor = 5 },
 				setFlags = { declined_documentary = true },
 				feed = "You value your privacy over publicity.",
 			},
@@ -2768,7 +2774,8 @@ RoyaltyEvents.LifeEvents = {
 		id = "royal_social_media",
 		title = "📱 Royal Social Media",
 		emoji = "📱",
-		text = "Should you join social media? It could modernize the monarchy's image, but also opens you to direct criticism.",
+		-- CRITICAL FIX: Kid-friendly wording
+		text = "Should you get on social media? It could make the royal family seem more cool and modern, but people might also say mean things about you.",
 		minAge = 18,
 		maxAge = 50,
 		isRoyalOnly = true,
@@ -2779,21 +2786,21 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Launch official accounts on all platforms",
 				effects = { Happiness = 8 },
-				royaltyEffect = { popularity = 15 },
+				royaltyEffect = { popularity = 15, favor = 5 },
 				setFlags = { has_social_media = true, social_media_savvy = true },
 				feed = "Your social media presence took off! Millions of followers.",
 			},
 			{
 				text = "Start with just one platform (Instagram)",
 				effects = { Happiness = 5 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { has_social_media = true },
 				feed = "Your Instagram is carefully curated and very popular.",
 			},
 			{
 				text = "Stay off social media entirely",
 				effects = { Happiness = 3 },
-				royaltyEffect = { popularity = -3 },
+				royaltyEffect = { popularity = -3, favor = 5 },
 				setFlags = { no_social_media = true },
 				feed = "You prefer to remain mysterious.",
 			},
@@ -2814,14 +2821,14 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Lead the mission personally",
 				effects = { Happiness = 15, Health = -5 },
-				royaltyEffect = { popularity = 25 },
+				royaltyEffect = { popularity = 25, favor = 5 },
 				setFlags = { humanitarian_leader = true },
 				feed = "Your hands-on approach inspired the world!",
 			},
 		{
 			text = "Donate significantly and send representatives ($5M)",
 			effects = { Happiness = 8, Money = -5000000 },
-			royaltyEffect = { popularity = 15 },
+			royaltyEffect = { popularity = 15, favor = 5 },
 			setFlags = { generous_royal = true },
 			feed = "Your generous donation made a real difference.",
 			eligibility = function(state) return (state.Money or 0) >= 5000000, "💸 Need $5M for significant donation" end,
@@ -2829,7 +2836,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Make a public statement of support",
 				effects = { Happiness = 3 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				feed = "Your words were appreciated, though some hoped for more.",
 			},
 		},
@@ -2837,9 +2844,10 @@ RoyaltyEvents.LifeEvents = {
 	-- CRITICAL FIX #279: Added cooldown and oneTime to modernization debate
 	{
 		id = "royal_modernization_debate",
-		title = "⚖️ Monarchy Modernization",
+		title = "⚖️ Changing the Royal Family",
 		emoji = "⚖️",
-		text = "There's growing debate about modernizing the monarchy. Some want more transparency, others want to preserve tradition.",
+		-- CRITICAL FIX: Kid-friendly wording
+		text = "People are talking about whether the royal family should change to be more modern. Some want more openness, others want to keep things the traditional way.",
 		minAge = 30,
 		maxAge = 90,
 		isRoyalOnly = true,
@@ -2853,21 +2861,22 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Push for significant modernization",
 				effects = { Happiness = 10, Smarts = 5 },
-				royaltyEffect = { popularity = 15 },
+				royaltyEffect = { popularity = 15, favor = 5 },
 				setFlags = { modernizer = true },
-				feed = "Your reforms are ushering in a new era for the monarchy!",
+				-- CRITICAL FIX: Kid-friendly wording
+				feed = "Your changes are starting a new era for the royal family!",
 			},
 			{
 				text = "Make small, careful changes",
 				effects = { Happiness = 5 },
-				royaltyEffect = { popularity = 8 },
+				royaltyEffect = { popularity = 8, favor = 5 },
 				setFlags = { careful_reformer = true },
 				feed = "Gradual change keeps everyone happy.",
 			},
 			{
 				text = "Defend tradition staunchly",
 				effects = { Happiness = 3 },
-				royaltyEffect = { popularity = -5 },
+				royaltyEffect = { popularity = -5, favor = 5 },
 				setFlags = { traditionalist = true },
 				feed = "Your dedication to tradition is unwavering.",
 			},
@@ -2888,7 +2897,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Present a united front publicly",
 				effects = { Happiness = 8 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { united_family = true },
 				feed = "The world admires your family unity.",
 			},
@@ -2902,7 +2911,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Support their independent path",
 				effects = { Happiness = 10 },
-				royaltyEffect = { popularity = 8 },
+				royaltyEffect = { popularity = 8, favor = 5 },
 				setFlags = { supportive_sibling = true },
 				feed = "Your support shows true royal grace.",
 			},
@@ -2915,7 +2924,8 @@ RoyaltyEvents.LifeEvents = {
 		title = "🚨 Security Threat",
 		emoji = "🚨",
 		textVariants = {
-			"Intelligence has intercepted communications about a plot targeting you. The threat comes from an extremist group opposed to the monarchy. Your security team is on high alert.",
+			-- CRITICAL FIX: Kid-friendly wording
+			"Secret agents have found out about a plan to hurt you. There's a group of bad people who don't like the royal family. Your bodyguards are keeping a close watch on everything.",
 			"A disgruntled former palace employee has made credible threats online. They claim to know your schedules and routines. The police are investigating but haven't made an arrest yet.",
 			"Anonymous letters containing explicit threats have been received at several royal residences. The handwriting analysis suggests someone educated, possibly with insider knowledge.",
 			"A car was spotted multiple times outside your residence with occupants photographing your movements. When approached, they fled. The license plate traces to a known radical organization.",
@@ -2934,28 +2944,28 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Increase security dramatically",
 				effects = { Happiness = -10, Health = 5 },
-				royaltyEffect = { popularity = 0 },
+				royaltyEffect = { popularity = 0, favor = 5 },
 				setFlags = { high_security = true },
 				feed = "Your security is now fortress-level. Armed guards, armored vehicles, and 24/7 surveillance. You're safe but it feels like living in a prison.",
 			},
 			{
 				text = "Continue normal duties to show strength",
 				effects = { Happiness = 5, Health = -5 },
-				royaltyEffect = { popularity = 15 },
+				royaltyEffect = { popularity = 15, favor = 5 },
 				setFlags = { brave_royal = true },
 				feed = "Your courage in the face of threats impressed everyone! Headlines praise your bravery. But the risk was real - your security team was terrified.",
 			},
 			{
 				text = "Take a temporary break from public life",
 				effects = { Happiness = 3 },
-				royaltyEffect = { popularity = -5 },
+				royaltyEffect = { popularity = -5, favor = 5 },
 				setFlags = { took_break = true },
 				feed = "Safety first. You retreated to a secure location until the threat was neutralized. Some called it wise, others called it cowardly.",
 			},
 			{
 				text = "Address it publicly - transparency wins",
 				effects = { Happiness = 0, Health = -2 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { transparent_royal = true },
 				feed = "You held a press conference acknowledging the threat and reassuring the public. Your honesty was refreshing, though some worried it showed vulnerability.",
 			},
@@ -2984,14 +2994,14 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Write a dignified, measured account",
 				effects = { Happiness = 8, Money = 10000000 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { wrote_memoirs = true },
 				feed = "Your graceful memoirs were well-received.",
 			},
 			{
 				text = "Decline - some things should stay private",
 				effects = { Happiness = 5 },
-				royaltyEffect = { popularity = 3 },
+				royaltyEffect = { popularity = 3, favor = 5 },
 				setFlags = { declined_memoirs = true },
 				feed = "You chose discretion over disclosure.",
 			},
@@ -3012,20 +3022,20 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Embrace every engagement enthusiastically",
 				effects = { Happiness = 5, Health = -10 },
-				royaltyEffect = { popularity = 20 },
+				royaltyEffect = { popularity = 20, favor = 5 },
 				setFlags = { touring_royal = true },
 				feed = "Your energy and warmth won hearts across nations!",
 			},
 			{
 				text = "Focus on key diplomatic moments",
 				effects = { Happiness = 3, Health = -5 },
-				royaltyEffect = { popularity = 12 },
+				royaltyEffect = { popularity = 12, favor = 5 },
 				feed = "Strategic engagement was efficient and effective.",
 			},
 			{
 				text = "Cut the tour short due to health",
 				effects = { Happiness = -5, Health = 5 },
-				royaltyEffect = { popularity = -8 },
+				royaltyEffect = { popularity = -8, favor = 5 },
 				setFlags = { cut_tour_short = true },
 				feed = "Some were disappointed, but health comes first.",
 			},
@@ -3046,9 +3056,9 @@ RoyaltyEvents.LifeEvents = {
 		isRoyalOnly = true,
 		cooldown = 4,
 		choices = {
-		{ text = "Grand public celebration ($500K)", effects = { Happiness = 15, Money = -500000 }, royaltyEffect = { popularity = 15 }, feed = "The nation celebrated!", eligibility = function(state) return (state.Money or 0) >= 500000, "💸 Need $500K for celebration" end },
-		{ text = "Intimate family gathering", effects = { Happiness = 20 }, royaltyEffect = { popularity = 5 }, feed = "A private celebration." },
-		{ text = "Charitable donation instead ($1M)", effects = { Happiness = 15, Money = -1000000 }, royaltyEffect = { popularity = 20 }, feed = "You asked for charity donations!", eligibility = function(state) return (state.Money or 0) >= 1000000, "💸 Need $1M for charitable donation" end },
+		{ text = "Grand public celebration ($500K)", effects = { Happiness = 15, Money = -500000 }, royaltyEffect = { popularity = 15, favor = 5 }, feed = "The nation celebrated!", eligibility = function(state) return (state.Money or 0) >= 500000, "💸 Need $500K for celebration" end },
+		{ text = "Intimate family gathering", effects = { Happiness = 20 }, royaltyEffect = { popularity = 5, favor = 5 }, feed = "A private celebration." },
+		{ text = "Charitable donation instead ($1M)", effects = { Happiness = 15, Money = -1000000 }, royaltyEffect = { popularity = 20, favor = 5 }, feed = "You asked for charity donations!", eligibility = function(state) return (state.Money or 0) >= 1000000, "💸 Need $1M for charitable donation" end },
 		},
 	},
 	{
@@ -3061,9 +3071,9 @@ RoyaltyEvents.LifeEvents = {
 		isRoyalOnly = true,
 		cooldown = 3,
 		choices = {
-			{ text = "Accept and champion", effects = { Happiness = 10 }, royaltyEffect = { popularity = 12 }, feed = "You became a passionate advocate!" },
-			{ text = "Accept ceremonially", effects = { Happiness = 5 }, royaltyEffect = { popularity = 5 }, feed = "You lent your name." },
-			{ text = "Decline", effects = { Happiness = 0 }, royaltyEffect = { popularity = -3 }, feed = "Too many commitments." },
+			{ text = "Accept and champion", effects = { Happiness = 10 }, royaltyEffect = { popularity = 12, favor = 5 }, feed = "You became a passionate advocate!" },
+			{ text = "Accept ceremonially", effects = { Happiness = 5 }, royaltyEffect = { popularity = 5, favor = 5 }, feed = "You lent your name." },
+			{ text = "Decline", effects = { Happiness = 0 }, royaltyEffect = { popularity = -3, favor = 5 }, feed = "Too many commitments." },
 		},
 	},
 	{
@@ -3079,7 +3089,7 @@ RoyaltyEvents.LifeEvents = {
 		{ text = "Issue dignified denial", effects = { Happiness = -10 }, royaltyEffect = { popularity = -5, scandals = 1 }, feed = "Your denial was measured." },
 		{ text = "Sue for defamation ($500K)", effects = { Happiness = -15, Money = -500000 }, royaltyEffect = { popularity = -3, scandals = 1 }, feed = "You took legal action.", eligibility = function(state) return (state.Money or 0) >= 500000, "💸 Need $500K for legal fees" end },
 			{ text = "Ignore it", effects = { Happiness = -5 }, royaltyEffect = { popularity = -10, scandals = 1 }, feed = "Your silence spoke volumes." },
-			{ text = "Address with humor", effects = { Happiness = 5 }, royaltyEffect = { popularity = 10 }, feed = "Your wit won the day!" },
+			{ text = "Address with humor", effects = { Happiness = 5 }, royaltyEffect = { popularity = 10, favor = 5 }, feed = "Your wit won the day!" },
 		},
 	},
 	{
@@ -3101,9 +3111,9 @@ RoyaltyEvents.LifeEvents = {
 		cooldown = 5, -- CRITICAL FIX: Increased from 2 to 5 to prevent spam
 		conditions = { requiresFlags = { is_monarch = true } },
 		choices = {
-			{ text = "Uplifting and hopeful", effects = { Happiness = 10 }, royaltyEffect = { popularity = 12 }, feed = "Your message resonated." },
-			{ text = "Serious and reflective", effects = { Happiness = 5 }, royaltyEffect = { popularity = 8 }, feed = "Your address was thoughtful." },
-			{ text = "Personal and vulnerable", effects = { Happiness = 15 }, royaltyEffect = { popularity = 20 }, feed = "Your sharing touched millions!" },
+			{ text = "Uplifting and hopeful", effects = { Happiness = 10 }, royaltyEffect = { popularity = 12, favor = 5 }, feed = "Your message resonated." },
+			{ text = "Serious and reflective", effects = { Happiness = 5 }, royaltyEffect = { popularity = 8, favor = 5 }, feed = "Your address was thoughtful." },
+			{ text = "Personal and vulnerable", effects = { Happiness = 15 }, royaltyEffect = { popularity = 20, favor = 5 }, feed = "Your sharing touched millions!" },
 		},
 	},
 	{
@@ -3130,11 +3140,11 @@ RoyaltyEvents.LifeEvents = {
 			end
 		end,
 		choices = {
-			{ text = "Traditional grand ceremony ($5M)", effects = { Happiness = 25, Money = -5000000 }, royaltyEffect = { popularity = 30 }, setFlags = { married = true }, feed = "A fairy tale wedding!", eligibility = function(state) return (state.Money or 0) >= 5000000, "💸 Need $5M for grand ceremony" end },
-			{ text = "Modern celebration ($2M)", effects = { Happiness = 22, Money = -2000000 }, royaltyEffect = { popularity = 20 }, setFlags = { married = true }, feed = "A modern royal wedding!", eligibility = function(state) return (state.Money or 0) >= 2000000, "💸 Need $2M for modern wedding" end },
-			{ text = "Private ceremony ($500K)", effects = { Happiness = 20, Money = -500000 }, royaltyEffect = { popularity = 10 }, setFlags = { married = true }, feed = "Beautifully intimate.", eligibility = function(state) return (state.Money or 0) >= 500000, "💸 Need $500K for private ceremony" end },
+			{ text = "Traditional grand ceremony ($5M)", effects = { Happiness = 25, Money = -5000000 }, royaltyEffect = { popularity = 30, favor = 5 }, setFlags = { married = true }, feed = "A fairy tale wedding!", eligibility = function(state) return (state.Money or 0) >= 5000000, "💸 Need $5M for grand ceremony" end },
+			{ text = "Modern celebration ($2M)", effects = { Happiness = 22, Money = -2000000 }, royaltyEffect = { popularity = 20, favor = 5 }, setFlags = { married = true }, feed = "A modern royal wedding!", eligibility = function(state) return (state.Money or 0) >= 2000000, "💸 Need $2M for modern wedding" end },
+			{ text = "Private ceremony ($500K)", effects = { Happiness = 20, Money = -500000 }, royaltyEffect = { popularity = 10, favor = 5 }, setFlags = { married = true }, feed = "Beautifully intimate.", eligibility = function(state) return (state.Money or 0) >= 500000, "💸 Need $500K for private ceremony" end },
 			-- CRITICAL FIX: FREE option to prevent hard lock!
-			{ text = "Simple state-funded ceremony", effects = { Happiness = 18 }, royaltyEffect = { popularity = 5 }, setFlags = { married = true }, feed = "💒 A modest royal wedding. Some call it refreshingly modern, others disappointed." },
+			{ text = "Simple state-funded ceremony", effects = { Happiness = 18 }, royaltyEffect = { popularity = 5, favor = 5 }, setFlags = { married = true }, feed = "💒 A modest royal wedding. Some call it refreshingly modern, others disappointed." },
 		},
 	},
 	{
@@ -3181,21 +3191,21 @@ RoyaltyEvents.LifeEvents = {
 				{ 
 					text = string.format("Grand royal announcement to all of %s!", countryName), 
 					effects = { Happiness = 30 }, 
-					royaltyEffect = { popularity = 25 }, 
+					royaltyEffect = { popularity = 25, favor = 5 }, 
 					setFlags = { has_heir = true, royal_parent = true }, 
 					feedText = string.format("All of %s celebrates the royal birth!", countryName),
 				},
 				{ 
 					text = "Private bonding time with the baby first", 
 					effects = { Happiness = 35 }, 
-					royaltyEffect = { popularity = 15 }, 
+					royaltyEffect = { popularity = 15, favor = 5 }, 
 					setFlags = { has_heir = true, royal_parent = true, private_birth = true }, 
 					feedText = "Precious private moments with your newborn.",
 				},
 				{
 					text = "Modern, low-key announcement on social media",
 					effects = { Happiness = 25 },
-					royaltyEffect = { popularity = 20 },
+					royaltyEffect = { popularity = 20, favor = 5 },
 					setFlags = { has_heir = true, royal_parent = true, social_media_royal = true },
 					feedText = "Your cute baby announcement broke the internet!",
 				},
@@ -3204,18 +3214,21 @@ RoyaltyEvents.LifeEvents = {
 	},
 	{
 		id = "constitutional_crisis",
-		title = "⚠️ Constitutional Crisis",
+		-- CRITICAL FIX: Kid-friendly wording
+		title = "⚠️ Country in Trouble!",
 		emoji = "⚠️",
-		text = "A political crisis threatens the nation. As monarch, you have a role.",
+		-- CRITICAL FIX: Kid-friendly wording
+		text = "There's a big problem in the country and people are arguing. As the ruler, you can help!",
 		minAge = 30,
 		maxAge = 90,
 		isRoyalOnly = true,
 		oneTime = true,
 		conditions = { requiresFlags = { is_monarch = true } },
 		choices = {
-			{ text = "Stay neutral", effects = { Happiness = -10 }, royaltyEffect = { popularity = 5 }, feed = "You maintained constitutional neutrality." },
-			{ text = "Mediate privately", effects = { Happiness = 5, Smarts = 10 }, royaltyEffect = { popularity = 20 }, feed = "Your quiet diplomacy helped!" },
-			{ text = "Call for unity", effects = { Happiness = 10 }, royaltyEffect = { popularity = 15 }, feed = "Your call resonated." },
+			-- CRITICAL FIX: Kid-friendly wording
+			{ text = "Stay out of it and be fair to everyone", effects = { Happiness = -10 }, royaltyEffect = { popularity = 5, favor = 5 }, feed = "You stayed neutral and didn't pick sides." },
+			{ text = "Help both sides talk to each other secretly", effects = { Happiness = 5, Smarts = 10 }, royaltyEffect = { popularity = 20, favor = 5 }, feed = "Your secret help made them work things out!" },
+			{ text = "Tell everyone to work together", effects = { Happiness = 10 }, royaltyEffect = { popularity = 15, favor = 5 }, feed = "Your message of teamwork touched everyone." },
 		},
 	},
 	{
@@ -3228,12 +3241,12 @@ RoyaltyEvents.LifeEvents = {
 		isRoyalOnly = true,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		choices = {
-			{ text = "Mental health ($2M)", effects = { Happiness = 15, Money = -2000000 }, royaltyEffect = { popularity = 20 }, feed = "Your campaign saved lives!", eligibility = function(state) return (state.Money or 0) >= 2000000, "💸 Need $2M for mental health initiative" end },
-			{ text = "Environment ($3M)", effects = { Happiness = 12, Money = -3000000 }, royaltyEffect = { popularity = 18 }, feed = "You're protecting the planet!", eligibility = function(state) return (state.Money or 0) >= 3000000, "💸 Need $3M for environment initiative" end },
-			{ text = "Youth empowerment ($1.5M)", effects = { Happiness = 15, Money = -1500000 }, royaltyEffect = { popularity = 22 }, feed = "Inspiring young leaders!", eligibility = function(state) return (state.Money or 0) >= 1500000, "💸 Need $1.5M for youth initiative" end },
+			{ text = "Mental health ($2M)", effects = { Happiness = 15, Money = -2000000 }, royaltyEffect = { popularity = 20, favor = 5 }, feed = "Your campaign saved lives!", eligibility = function(state) return (state.Money or 0) >= 2000000, "💸 Need $2M for mental health initiative" end },
+			{ text = "Environment ($3M)", effects = { Happiness = 12, Money = -3000000 }, royaltyEffect = { popularity = 18, favor = 5 }, feed = "You're protecting the planet!", eligibility = function(state) return (state.Money or 0) >= 3000000, "💸 Need $3M for environment initiative" end },
+			{ text = "Youth empowerment ($1.5M)", effects = { Happiness = 15, Money = -1500000 }, royaltyEffect = { popularity = 22, favor = 5 }, feed = "Inspiring young leaders!", eligibility = function(state) return (state.Money or 0) >= 1500000, "💸 Need $1.5M for youth initiative" end },
 			-- CRITICAL FIX: FREE options to prevent hard lock!
-			{ text = "Raise awareness through speeches", effects = { Happiness = 10, Smarts = 5 }, royaltyEffect = { popularity = 12 }, feed = "❤️ Your passionate advocacy is inspiring change! Words matter!" },
-			{ text = "Volunteer your time personally", effects = { Happiness = 12, Health = -2 }, royaltyEffect = { popularity = 15 }, feed = "❤️ Rolling up your sleeves! The public loves seeing you in the trenches!" },
+			{ text = "Raise awareness through speeches", effects = { Happiness = 10, Smarts = 5 }, royaltyEffect = { popularity = 12, favor = 5 }, feed = "❤️ Your passionate advocacy is inspiring change! Words matter!" },
+			{ text = "Volunteer your time personally", effects = { Happiness = 12, Health = -2 }, royaltyEffect = { popularity = 15, favor = 5 }, feed = "❤️ Rolling up your sleeves! The public loves seeing you in the trenches!" },
 		},
 	},
 	
@@ -3253,10 +3266,10 @@ RoyaltyEvents.LifeEvents = {
 		cooldown = 3,
 		conditions = { requiresFlags = { is_monarch = true } },
 		choices = {
-			{ text = "Focus on economic reforms", effects = { Smarts = 5 }, royaltyEffect = { popularity = 8 }, feed = "Your economic vision impressed the council." },
-			{ text = "Prioritize social welfare programs", effects = { Happiness = 8 }, royaltyEffect = { popularity = 15 }, feed = "The people appreciate your compassion." },
-			{ text = "Strengthen military and defense", effects = { Smarts = 3, Health = 2 }, royaltyEffect = { popularity = 5 }, feed = "The kingdom is secure under your leadership." },
-			{ text = "Delegate to your advisors", effects = { Happiness = 5 }, royaltyEffect = { popularity = -3 }, feed = "You trust your council to handle affairs." },
+			{ text = "Focus on economic reforms", effects = { Smarts = 5 }, royaltyEffect = { popularity = 8, favor = 5 }, feed = "Your economic vision impressed the council." },
+			{ text = "Prioritize social welfare programs", effects = { Happiness = 8 }, royaltyEffect = { popularity = 15, favor = 5 }, feed = "The people appreciate your compassion." },
+			{ text = "Strengthen military and defense", effects = { Smarts = 3, Health = 2 }, royaltyEffect = { popularity = 5, favor = 5 }, feed = "The kingdom is secure under your leadership." },
+			{ text = "Delegate to your advisors", effects = { Happiness = 5 }, royaltyEffect = { popularity = -3, favor = 5 }, feed = "You trust your council to handle affairs." },
 		},
 	},
 	{
@@ -3270,10 +3283,10 @@ RoyaltyEvents.LifeEvents = {
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		baseChance = 0.55,
 		choices = {
-			{ text = "Sue the tabloid for defamation ($500K)", effects = { Happiness = -5, Money = -500000 }, royaltyEffect = { popularity = 5 }, feed = "You fought back legally!", eligibility = function(state) return (state.Money or 0) >= 500000, "💸 Need $500K for legal fees" end },
-			{ text = "Issue a dignified statement", effects = { Happiness = -3 }, royaltyEffect = { popularity = 8 }, feed = "Your grace under pressure impressed many." },
-			{ text = "Ignore it completely", effects = { Happiness = -8 }, royaltyEffect = { popularity = -10 }, feed = "Your silence let rumors spread." },
-			{ text = "Turn it into a joke on social media", effects = { Happiness = 10 }, royaltyEffect = { popularity = 15 }, feed = "Your sense of humor won the day!" },
+			{ text = "Sue the tabloid for defamation ($500K)", effects = { Happiness = -5, Money = -500000 }, royaltyEffect = { popularity = 5, favor = 5 }, feed = "You fought back legally!", eligibility = function(state) return (state.Money or 0) >= 500000, "💸 Need $500K for legal fees" end },
+			{ text = "Issue a dignified statement", effects = { Happiness = -3 }, royaltyEffect = { popularity = 8, favor = 5 }, feed = "Your grace under pressure impressed many." },
+			{ text = "Ignore it completely", effects = { Happiness = -8 }, royaltyEffect = { popularity = -10, favor = 5 }, feed = "Your silence let rumors spread." },
+			{ text = "Turn it into a joke on social media", effects = { Happiness = 10 }, royaltyEffect = { popularity = 15, favor = 5 }, feed = "Your sense of humor won the day!" },
 		},
 	},
 	{
@@ -3289,7 +3302,7 @@ RoyaltyEvents.LifeEvents = {
 			{
 				text = "Invest in sustainable energy",
 				effects = { Smarts = 3 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				feed = "A forward-thinking investment!",
 				onResolve = function(state)
 					local roll = math.random()
@@ -3320,7 +3333,7 @@ RoyaltyEvents.LifeEvents = {
 		{
 			text = "Start a charitable foundation ($10M)",
 			effects = { Happiness = 15, Money = -10000000 },
-			royaltyEffect = { popularity = 25 },
+			royaltyEffect = { popularity = 25, favor = 5 },
 			setFlags = { royal_foundation = true },
 			feed = "Your foundation will help millions!",
 			eligibility = function(state) return (state.Money or 0) >= 10000000, "💸 Need $10M to start a foundation" end,
@@ -3344,8 +3357,8 @@ RoyaltyEvents.LifeEvents = {
 		choices = {
 		{ text = "The pet stays - hire more staff ($50K)", effects = { Happiness = 10, Money = -50000 }, feed = "Your loyalty to your pet is admirable!", eligibility = function(state) return (state.Money or 0) >= 50000, "💸 Need $50K for staff" end },
 		{ text = "Get professional training ($20K)", effects = { Happiness = 5, Money = -20000 }, feed = "Your pet is now palace-worthy.", eligibility = function(state) return (state.Money or 0) >= 20000, "💸 Need $20K for training" end },
-		{ text = "Find a loving new home", effects = { Happiness = -15 }, royaltyEffect = { popularity = -5 }, feed = "A hard decision but necessary." },
-		{ text = "Add MORE pets! ($100K)", effects = { Happiness = 15, Money = -100000 }, royaltyEffect = { popularity = 8 }, feed = "The palace is now a zoo! The public loves it.", eligibility = function(state) return (state.Money or 0) >= 100000, "💸 Need $100K for more pets" end },
+		{ text = "Find a loving new home", effects = { Happiness = -15 }, royaltyEffect = { popularity = -5, favor = 5 }, feed = "A hard decision but necessary." },
+		{ text = "Add MORE pets! ($100K)", effects = { Happiness = 15, Money = -100000 }, royaltyEffect = { popularity = 8, favor = 5 }, feed = "The palace is now a zoo! The public loves it.", eligibility = function(state) return (state.Money or 0) >= 100000, "💸 Need $100K for more pets" end },
 		},
 	},
 	{
@@ -3359,10 +3372,10 @@ RoyaltyEvents.LifeEvents = {
 		oneTime = true,
 		conditions = { blockedFlags = { royal_degree = true } },
 		choices = {
-			{ text = "Oxford - History and Politics", effects = { Smarts = 15, Happiness = 5 }, royaltyEffect = { popularity = 10 }, setFlags = { royal_degree = true, oxford_grad = true }, feed = "You graduated from Oxford with honors!" },
-			{ text = "Cambridge - Economics", effects = { Smarts = 12, Happiness = 3 }, royaltyEffect = { popularity = 10 }, setFlags = { royal_degree = true, cambridge_grad = true }, feed = "A Cambridge economist on the throne!" },
-			{ text = "Harvard - International Relations", effects = { Smarts = 10, Happiness = 8 }, royaltyEffect = { popularity = 8 }, setFlags = { royal_degree = true, harvard_grad = true }, feed = "You expanded your global perspective." },
-			{ text = "Skip university - learn through royal duties", effects = { Happiness = 5 }, royaltyEffect = { popularity = -5 }, setFlags = { no_university = true }, feed = "Some lessons can't be taught in classrooms." },
+			{ text = "Oxford - History and Politics", effects = { Smarts = 15, Happiness = 5 }, royaltyEffect = { popularity = 10, favor = 5 }, setFlags = { royal_degree = true, oxford_grad = true }, feed = "You graduated from Oxford with honors!" },
+			{ text = "Cambridge - Economics", effects = { Smarts = 12, Happiness = 3 }, royaltyEffect = { popularity = 10, favor = 5 }, setFlags = { royal_degree = true, cambridge_grad = true }, feed = "A Cambridge economist on the throne!" },
+			{ text = "Harvard - International Relations", effects = { Smarts = 10, Happiness = 8 }, royaltyEffect = { popularity = 8, favor = 5 }, setFlags = { royal_degree = true, harvard_grad = true }, feed = "You expanded your global perspective." },
+			{ text = "Skip university - learn through royal duties", effects = { Happiness = 5 }, royaltyEffect = { popularity = -5, favor = 5 }, setFlags = { no_university = true }, feed = "Some lessons can't be taught in classrooms." },
 		},
 	},
 	{
@@ -3376,9 +3389,9 @@ RoyaltyEvents.LifeEvents = {
 		oneTime = true,
 		conditions = { blockedFlags = { married = true, love_triangle_resolved = true } },
 		choices = {
-			{ text = "Choose the one your heart desires", effects = { Happiness = 20 }, royaltyEffect = { popularity = 5 }, setFlags = { love_triangle_resolved = true, passionate_royal = true }, feed = "Love wins! The public adores your romance." },
-			{ text = "Choose the politically advantageous match", effects = { Happiness = -5, Smarts = 5 }, royaltyEffect = { popularity = 10 }, setFlags = { love_triangle_resolved = true, strategic_royal = true }, feed = "A wise choice for the kingdom." },
-			{ text = "Reject both and focus on yourself", effects = { Happiness = 5 }, royaltyEffect = { popularity = -3 }, setFlags = { love_triangle_resolved = true, independent_royal = true }, feed = "You're not ready to settle down." },
+			{ text = "Choose the one your heart desires", effects = { Happiness = 20 }, royaltyEffect = { popularity = 5, favor = 5 }, setFlags = { love_triangle_resolved = true, passionate_royal = true }, feed = "Love wins! The public adores your romance." },
+			{ text = "Choose the politically advantageous match", effects = { Happiness = -5, Smarts = 5 }, royaltyEffect = { popularity = 10, favor = 5 }, setFlags = { love_triangle_resolved = true, strategic_royal = true }, feed = "A wise choice for the kingdom." },
+			{ text = "Reject both and focus on yourself", effects = { Happiness = 5 }, royaltyEffect = { popularity = -3, favor = 5 }, setFlags = { love_triangle_resolved = true, independent_royal = true }, feed = "You're not ready to settle down." },
 			{ text = "Try to keep seeing both secretly", effects = { Happiness = 10 }, royaltyEffect = { popularity = -15, scandals = 1 }, setFlags = { love_triangle_resolved = true, scandalous_royal = true }, feed = "This can only end badly..." },
 		},
 	},
@@ -3392,10 +3405,10 @@ RoyaltyEvents.LifeEvents = {
 		isRoyalOnly = true,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		choices = {
-			{ text = "Wave enthusiastically and blow kisses", effects = { Happiness = 12 }, royaltyEffect = { popularity = 10 }, feed = "The crowd went wild!" },
-			{ text = "Maintain dignified composure", effects = { Happiness = 5 }, royaltyEffect = { popularity = 5 }, feed = "Regal and refined as always." },
-			{ text = "Make funny faces at the kids below", effects = { Happiness = 15 }, royaltyEffect = { popularity = 15 }, feed = "You're the people's favorite!" },
-			{ text = "Quickly retreat inside", effects = { Happiness = -5 }, royaltyEffect = { popularity = -8 }, feed = "The crowd was disappointed." },
+			{ text = "Wave enthusiastically and blow kisses", effects = { Happiness = 12 }, royaltyEffect = { popularity = 10, favor = 5 }, feed = "The crowd went wild!" },
+			{ text = "Maintain dignified composure", effects = { Happiness = 5 }, royaltyEffect = { popularity = 5, favor = 5 }, feed = "Regal and refined as always." },
+			{ text = "Make funny faces at the kids below", effects = { Happiness = 15 }, royaltyEffect = { popularity = 15, favor = 5 }, feed = "You're the people's favorite!" },
+			{ text = "Quickly retreat inside", effects = { Happiness = -5 }, royaltyEffect = { popularity = -8, favor = 5 }, feed = "The crowd was disappointed." },
 		},
 	},
 	{
@@ -3408,10 +3421,10 @@ RoyaltyEvents.LifeEvents = {
 		isRoyalOnly = true,
 		cooldown = 3,
 		choices = {
-			{ text = "Be warm and personally engaging", effects = { Happiness = 8 }, royaltyEffect = { popularity = 12 }, feed = "You charmed the diplomatic delegation!" },
-			{ text = "Stick strictly to protocol", effects = { Smarts = 3 }, royaltyEffect = { popularity = 5 }, feed = "A flawless diplomatic performance." },
-			{ text = "Make a bold political statement", effects = { Happiness = 5, Smarts = 5 }, royaltyEffect = { popularity = -5 }, feed = "Controversial but memorable." },
-			{ text = "Focus on learning about their culture", effects = { Smarts = 8, Happiness = 5 }, royaltyEffect = { popularity = 10 }, feed = "Your cultural curiosity impressed everyone." },
+			{ text = "Be warm and personally engaging", effects = { Happiness = 8 }, royaltyEffect = { popularity = 12, favor = 5 }, feed = "You charmed the diplomatic delegation!" },
+			{ text = "Stick strictly to protocol", effects = { Smarts = 3 }, royaltyEffect = { popularity = 5, favor = 5 }, feed = "A flawless diplomatic performance." },
+			{ text = "Make a bold political statement", effects = { Happiness = 5, Smarts = 5 }, royaltyEffect = { popularity = -5, favor = 5 }, feed = "Controversial but memorable." },
+			{ text = "Focus on learning about their culture", effects = { Smarts = 8, Happiness = 5 }, royaltyEffect = { popularity = 10, favor = 5 }, feed = "Your cultural curiosity impressed everyone." },
 		},
 	},
 	{
@@ -3424,10 +3437,10 @@ RoyaltyEvents.LifeEvents = {
 		isRoyalOnly = true,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		choices = {
-			{ text = "Lead the traditional hunt", effects = { Health = 5, Happiness = 8 }, royaltyEffect = { popularity = -10 }, feed = "Traditionalists approved, activists didn't." },
-			{ text = "Convert it to a photography safari", effects = { Happiness = 10, Smarts = 3 }, royaltyEffect = { popularity = 15 }, feed = "Modern and environmentally conscious!" },
-			{ text = "Cancel the hunt entirely", effects = { Happiness = -3 }, royaltyEffect = { popularity = 12 }, feed = "Animal rights groups praised your decision." },
-			{ text = "Make it a conservation education event", effects = { Happiness = 8, Smarts = 5 }, royaltyEffect = { popularity = 20 }, setFlags = { conservation_royal = true }, feed = "You turned tradition into progress!" },
+			{ text = "Lead the traditional hunt", effects = { Health = 5, Happiness = 8 }, royaltyEffect = { popularity = -10, favor = 5 }, feed = "Traditionalists approved, activists didn't." },
+			{ text = "Convert it to a photography safari", effects = { Happiness = 10, Smarts = 3 }, royaltyEffect = { popularity = 15, favor = 5 }, feed = "Modern and environmentally conscious!" },
+			{ text = "Cancel the hunt entirely", effects = { Happiness = -3 }, royaltyEffect = { popularity = 12, favor = 5 }, feed = "Animal rights groups praised your decision." },
+			{ text = "Make it a conservation education event", effects = { Happiness = 8, Smarts = 5 }, royaltyEffect = { popularity = 20, favor = 5 }, setFlags = { conservation_royal = true }, feed = "You turned tradition into progress!" },
 		},
 	},
 	{
@@ -3441,10 +3454,10 @@ RoyaltyEvents.LifeEvents = {
 		cooldown = 3,
 		baseChance = 0.45,
 		choices = {
-			{ text = "Get ahead of the story - own it publicly", effects = { Happiness = -10 }, royaltyEffect = { popularity = 10 }, feed = "Your honesty was respected." },
-			{ text = "Deny everything through official channels", effects = { Happiness = -5 }, royaltyEffect = { popularity = -15 }, feed = "The cover-up made it worse." },
-			{ text = "Fire the leaker and tighten security", effects = { Happiness = -8 }, royaltyEffect = { popularity = -5 }, feed = "Trust in the palace is broken." },
-			{ text = "Address it with humor on social media", effects = { Happiness = 8 }, royaltyEffect = { popularity = 20 }, feed = "Your relatability won the day!" },
+			{ text = "Get ahead of the story - own it publicly", effects = { Happiness = -10 }, royaltyEffect = { popularity = 10, favor = 5 }, feed = "Your honesty was respected." },
+			{ text = "Deny everything through official channels", effects = { Happiness = -5 }, royaltyEffect = { popularity = -15, favor = 5 }, feed = "The cover-up made it worse." },
+			{ text = "Fire the leaker and tighten security", effects = { Happiness = -8 }, royaltyEffect = { popularity = -5, favor = 5 }, feed = "Trust in the palace is broken." },
+			{ text = "Address it with humor on social media", effects = { Happiness = 8 }, royaltyEffect = { popularity = 20, favor = 5 }, feed = "Your relatability won the day!" },
 		},
 	},
 	
@@ -3469,9 +3482,9 @@ RoyaltyEvents.LifeEvents = {
 			blockedFlags = { married = true },
 		},
 		choices = {
-			{ text = "Scale it back to intimate ceremony", effects = { Happiness = 10 }, royaltyEffect = { popularity = 15 }, setFlags = { intimate_wedding = true }, feed = "The simple elegance won hearts worldwide." },
-			{ text = "Double down and go bigger", effects = { Happiness = 5 }, royaltyEffect = { popularity = -5, wealthCost = 10000000 }, setFlags = { extravagant_wedding = true }, feed = "The most expensive royal wedding in history!" },
-			{ text = "Postpone until things calm down", effects = { Happiness = -10 }, royaltyEffect = { popularity = 5 }, setFlags = { postponed_wedding = true }, feed = "A wise decision to wait." },
+			{ text = "Scale it back to intimate ceremony", effects = { Happiness = 10 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { intimate_wedding = true }, feed = "The simple elegance won hearts worldwide." },
+			{ text = "Double down and go bigger", effects = { Happiness = 5 }, royaltyEffect = { popularity = -5, favor = 3, wealthCost = 10000000 }, setFlags = { extravagant_wedding = true }, feed = "The most expensive royal wedding in history!" },
+			{ text = "Postpone until things calm down", effects = { Happiness = -10 }, royaltyEffect = { popularity = 5, favor = 5 }, setFlags = { postponed_wedding = true }, feed = "A wise decision to wait." },
 			{ text = "Elope secretly", effects = { Happiness = 25 }, royaltyEffect = { popularity = -20, scandals = 1 }, setFlags = { eloped = true }, feed = "You shocked the world with a secret wedding!" },
 		},
 	},
@@ -3491,10 +3504,10 @@ RoyaltyEvents.LifeEvents = {
 			requiresFlags = { married = true },
 		},
 		choices = {
-			{ text = "Grand palace balcony announcement", effects = { Happiness = 20 }, royaltyEffect = { popularity = 25 }, setFlags = { traditional_announcement = true }, feed = "The nation celebrates the royal baby!" },
-			{ text = "Simple social media post", effects = { Happiness = 15 }, royaltyEffect = { popularity = 15 }, setFlags = { modern_parents = true }, feed = "The tweet broke the internet!" },
-			{ text = "Keep it private as long as possible", effects = { Happiness = 10 }, royaltyEffect = { popularity = -5 }, setFlags = { private_parents = true }, feed = "You protected your privacy." },
-			{ text = "Exclusive magazine deal", effects = { Happiness = 8 }, royaltyEffect = { popularity = -10, wealthGain = 5000000 }, setFlags = { sold_story = true }, feed = "Selling royal news? The public is divided." },
+			{ text = "Grand palace balcony announcement", effects = { Happiness = 20 }, royaltyEffect = { popularity = 25, favor = 5 }, setFlags = { traditional_announcement = true }, feed = "The nation celebrates the royal baby!" },
+			{ text = "Simple social media post", effects = { Happiness = 15 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { modern_parents = true }, feed = "The tweet broke the internet!" },
+			{ text = "Keep it private as long as possible", effects = { Happiness = 10 }, royaltyEffect = { popularity = -5, favor = 5 }, setFlags = { private_parents = true }, feed = "You protected your privacy." },
+			{ text = "Exclusive magazine deal", effects = { Happiness = 8 }, royaltyEffect = { popularity = -10, favor = 2, wealthGain = 5000000 }, setFlags = { sold_story = true }, feed = "Selling royal news? The public is divided." },
 		},
 	},
 	
@@ -3510,10 +3523,10 @@ RoyaltyEvents.LifeEvents = {
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		maxOccurrences = 5,
 		choices = {
-			{ text = "Roll up sleeves and help personally", effects = { Happiness = 15, Health = -5 }, royaltyEffect = { popularity = 30 }, setFlags = { hands_on_royal = true }, feed = "Photos of you helping went viral!" },
-			{ text = "Make a large personal donation", effects = { Happiness = 8 }, royaltyEffect = { popularity = 20, wealthCost = 1000000 }, setFlags = { generous_royal = true }, feed = "Your generosity was praised." },
-			{ text = "Brief photo-op visit only", effects = { Happiness = 3 }, royaltyEffect = { popularity = 5 }, feed = "Critics called it performative." },
-			{ text = "Stay away - too dangerous", effects = { Happiness = -10 }, royaltyEffect = { popularity = -25 }, setFlags = { absent_royal = true }, feed = "The public was disappointed by your absence." },
+			{ text = "Roll up sleeves and help personally", effects = { Happiness = 15, Health = -5 }, royaltyEffect = { popularity = 30, favor = 5 }, setFlags = { hands_on_royal = true }, feed = "Photos of you helping went viral!" },
+			{ text = "Make a large personal donation", effects = { Happiness = 8 }, royaltyEffect = { popularity = 20, favor = 10, wealthCost = 1000000 }, setFlags = { generous_royal = true }, feed = "Your generosity was praised." },
+			{ text = "Brief photo-op visit only", effects = { Happiness = 3 }, royaltyEffect = { popularity = 5, favor = 5 }, feed = "Critics called it performative." },
+			{ text = "Stay away - too dangerous", effects = { Happiness = -10 }, royaltyEffect = { popularity = -25, favor = 5 }, setFlags = { absent_royal = true }, feed = "The public was disappointed by your absence." },
 		},
 	},
 	
@@ -3544,10 +3557,10 @@ RoyaltyEvents.LifeEvents = {
 		-- Block if already handled this or became ethical investor
 		blockedByFlags = { ethical_investor = true, ethical_investing = true },
 		choices = {
-			{ text = "Divest immediately and apologize", effects = { Happiness = -5 }, royaltyEffect = { popularity = 10 }, setFlags = { ethical_investor = true }, feed = "Your swift action was praised." },
-			{ text = "Defend the investments as legal", effects = { Happiness = 0 }, royaltyEffect = { popularity = -15 }, feed = "Technically legal, but the optics were bad." },
-			{ text = "Create an ethical investment fund", effects = { Happiness = 10, Smarts = 5 }, royaltyEffect = { popularity = 25 }, setFlags = { created_ethical_fund = true, ethical_investor = true }, feed = "You turned controversy into opportunity!" },
-			{ text = "Blame your financial advisors", effects = { Happiness = -5 }, royaltyEffect = { popularity = -10 }, setFlags = { blamed_staff = true }, feed = "Passing the buck didn't go over well." },
+			{ text = "Divest immediately and apologize", effects = { Happiness = -5 }, royaltyEffect = { popularity = 10, favor = 5 }, setFlags = { ethical_investor = true }, feed = "Your swift action was praised." },
+			{ text = "Defend the investments as legal", effects = { Happiness = 0 }, royaltyEffect = { popularity = -15, favor = 5 }, feed = "Technically legal, but the optics were bad." },
+			{ text = "Create an ethical investment fund", effects = { Happiness = 10, Smarts = 5 }, royaltyEffect = { popularity = 25, favor = 5 }, setFlags = { created_ethical_fund = true, ethical_investor = true }, feed = "You turned controversy into opportunity!" },
+			{ text = "Blame your financial advisors", effects = { Happiness = -5 }, royaltyEffect = { popularity = -10, favor = 5 }, setFlags = { blamed_staff = true }, feed = "Passing the buck didn't go over well." },
 		},
 	},
 	
@@ -3563,10 +3576,10 @@ RoyaltyEvents.LifeEvents = {
 		cooldown = 3,
 		maxOccurrences = 8,
 		choices = {
-			{ text = "Attend and cheer enthusiastically", effects = { Happiness = 15 }, royaltyEffect = { popularity = 15 }, feed = "Your passion matched the crowd's!" },
-			{ text = "Attend with diplomatic neutrality", effects = { Happiness = 5 }, royaltyEffect = { popularity = 5 }, feed = "Professional as always." },
-			{ text = "Meet the team in the locker room", effects = { Happiness = 10 }, royaltyEffect = { popularity = 12 }, setFlags = { team_supporter = true }, feed = "The players were thrilled to meet you!" },
-			{ text = "Skip it for a scheduled duty", effects = { Happiness = -8 }, royaltyEffect = { popularity = -5 }, feed = "Duty before fun." },
+			{ text = "Attend and cheer enthusiastically", effects = { Happiness = 15 }, royaltyEffect = { popularity = 15, favor = 5 }, feed = "Your passion matched the crowd's!" },
+			{ text = "Attend with diplomatic neutrality", effects = { Happiness = 5 }, royaltyEffect = { popularity = 5, favor = 5 }, feed = "Professional as always." },
+			{ text = "Meet the team in the locker room", effects = { Happiness = 10 }, royaltyEffect = { popularity = 12, favor = 5 }, setFlags = { team_supporter = true }, feed = "The players were thrilled to meet you!" },
+			{ text = "Skip it for a scheduled duty", effects = { Happiness = -8 }, royaltyEffect = { popularity = -5, favor = 5 }, feed = "Duty before fun." },
 		},
 	},
 	
@@ -3583,29 +3596,29 @@ RoyaltyEvents.LifeEvents = {
 		maxOccurrences = 3,
 		conditions = { blockedFlags = { only_child = true } },
 		choices = {
-			{ text = "Public joint appearance to show unity", effects = { Happiness = 8 }, royaltyEffect = { popularity = 15 }, setFlags = { united_siblings = true }, feed = "You silenced the rumors together." },
-			{ text = "Ignore the press entirely", effects = { Happiness = -5 }, royaltyEffect = { popularity = -5 }, feed = "The speculation continued." },
+			{ text = "Public joint appearance to show unity", effects = { Happiness = 8 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { united_siblings = true }, feed = "You silenced the rumors together." },
+			{ text = "Ignore the press entirely", effects = { Happiness = -5 }, royaltyEffect = { popularity = -5, favor = 5 }, feed = "The speculation continued." },
 			{ text = "Leak your side of the story", effects = { Happiness = 5 }, royaltyEffect = { popularity = -10, scandals = 1 }, setFlags = { tabloid_source = true }, feed = "Playing the media game has consequences." },
-			{ text = "Address it honestly in interview", effects = { Happiness = 10 }, royaltyEffect = { popularity = 20 }, setFlags = { honest_royal = true }, feed = "Your openness resonated with the public." },
+			{ text = "Address it honestly in interview", effects = { Happiness = 10 }, royaltyEffect = { popularity = 20, favor = 5 }, setFlags = { honest_royal = true }, feed = "Your openness resonated with the public." },
 		},
 	},
 	
-	-- ROYAL DIPLOMATIC CRISIS
+	-- ROYAL INTERNATIONAL TROUBLE
 	{
 		id = "diplomatic_incident",
-		title = "🌍 Diplomatic Crisis",
+		title = "🌍 International Mix-Up",
 		emoji = "🌍",
-		text = "Your comments during an official visit were misinterpreted. It's now an international incident!",
+		text = "Something you said during an official visit was understood the wrong way. Now it's causing problems between countries!",
 		minAge = 21,
 		maxAge = 80,
 		isRoyalOnly = true,
 		cooldown = 3,
 		maxOccurrences = 2,
 		choices = {
-			{ text = "Issue a formal apology", effects = { Happiness = -10 }, royaltyEffect = { popularity = 10 }, setFlags = { apologized_diplomatically = true }, feed = "Crisis averted through diplomacy." },
-			{ text = "Stand by your words", effects = { Happiness = 5 }, royaltyEffect = { popularity = -15 }, setFlags = { stubborn_royal = true }, feed = "Some admired your spine, others didn't." },
-			{ text = "Blame the translation", effects = { Happiness = 0 }, royaltyEffect = { popularity = 0 }, feed = "A convenient excuse, but did anyone believe it?" },
-			{ text = "Make a personal call to the leader", effects = { Happiness = 5, Smarts = 8 }, royaltyEffect = { popularity = 20 }, setFlags = { personal_diplomacy = true }, feed = "Your personal touch resolved everything!" },
+			{ text = "Say sorry officially", effects = { Happiness = -10 }, royaltyEffect = { popularity = 10, favor = 5 }, setFlags = { apologized_diplomatically = true }, feed = "You fixed the problem by apologizing." },
+			{ text = "Stand by what you said", effects = { Happiness = 5 }, royaltyEffect = { popularity = -15, favor = 5 }, setFlags = { stubborn_royal = true }, feed = "Some people admired you for not backing down, others didn't." },
+			{ text = "Blame the translator", effects = { Happiness = 0 }, royaltyEffect = { popularity = 0, favor = 5 }, feed = "A handy excuse, but did anyone really believe it?" },
+			{ text = "Call the other country's leader personally", effects = { Happiness = 5, Smarts = 8 }, royaltyEffect = { popularity = 20, favor = 5 }, setFlags = { personal_diplomacy = true }, feed = "Your personal phone call fixed everything!" },
 		},
 	},
 	
@@ -3621,10 +3634,10 @@ RoyaltyEvents.LifeEvents = {
 		cooldown = 4,
 		maxOccurrences = 2,
 		choices = {
-			{ text = "Full transparency about your condition", effects = { Happiness = 10, Health = 10 }, royaltyEffect = { popularity = 25 }, setFlags = { health_transparent = true }, feed = "The public sent overwhelming support." },
-			{ text = "Brief statement, no details", effects = { Happiness = 0 }, royaltyEffect = { popularity = 5 }, feed = "Privacy maintained." },
-			{ text = "Deny any health issues", effects = { Happiness = -10 }, royaltyEffect = { popularity = -10 }, feed = "The cover-up raised more questions." },
-			{ text = "Advocate for the condition publicly", effects = { Happiness = 15, Health = 5 }, royaltyEffect = { popularity = 35 }, setFlags = { health_advocate = true }, feed = "You became a champion for awareness!" },
+			{ text = "Full transparency about your condition", effects = { Happiness = 10, Health = 10 }, royaltyEffect = { popularity = 25, favor = 5 }, setFlags = { health_transparent = true }, feed = "The public sent overwhelming support." },
+			{ text = "Brief statement, no details", effects = { Happiness = 0 }, royaltyEffect = { popularity = 5, favor = 5 }, feed = "Privacy maintained." },
+			{ text = "Deny any health issues", effects = { Happiness = -10 }, royaltyEffect = { popularity = -10, favor = 5 }, feed = "The cover-up raised more questions." },
+			{ text = "Advocate for the condition publicly", effects = { Happiness = 15, Health = 5 }, royaltyEffect = { popularity = 35, favor = 5 }, setFlags = { health_advocate = true }, feed = "You became a champion for awareness!" },
 		},
 	},
 	
@@ -3641,10 +3654,10 @@ RoyaltyEvents.LifeEvents = {
 		maxOccurrences = 1,
 		conditions = { blockedFlags = { arts_patron = true, music_patron = true, theater_patron = true, literature_patron = true } },
 		choices = {
-			{ text = "Patron of the National Gallery", effects = { Happiness = 10, Smarts = 5 }, royaltyEffect = { popularity = 12 }, setFlags = { arts_patron = true }, feed = "Your love of visual arts is now official." },
-			{ text = "Patron of the Royal Opera", effects = { Happiness = 8, Smarts = 3 }, royaltyEffect = { popularity = 10 }, setFlags = { music_patron = true }, feed = "High culture becomes your domain." },
-			{ text = "Patron of the National Theatre", effects = { Happiness = 12 }, royaltyEffect = { popularity = 15 }, setFlags = { theater_patron = true }, feed = "The stage is now your world!" },
-			{ text = "Champion emerging artists instead", effects = { Happiness = 15 }, royaltyEffect = { popularity = 20 }, setFlags = { modern_patron = true }, feed = "You're bringing fresh talent to the spotlight!" },
+			{ text = "Patron of the National Gallery", effects = { Happiness = 10, Smarts = 5 }, royaltyEffect = { popularity = 12, favor = 5 }, setFlags = { arts_patron = true }, feed = "Your love of visual arts is now official." },
+			{ text = "Patron of the Royal Opera", effects = { Happiness = 8, Smarts = 3 }, royaltyEffect = { popularity = 10, favor = 5 }, setFlags = { music_patron = true }, feed = "High culture becomes your domain." },
+			{ text = "Patron of the National Theatre", effects = { Happiness = 12 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { theater_patron = true }, feed = "The stage is now your world!" },
+			{ text = "Champion emerging artists instead", effects = { Happiness = 15 }, royaltyEffect = { popularity = 20, favor = 5 }, setFlags = { modern_patron = true }, feed = "You're bringing fresh talent to the spotlight!" },
 		},
 	},
 	
@@ -3660,10 +3673,10 @@ RoyaltyEvents.LifeEvents = {
 		cooldown = 3,
 		maxOccurrences = 2,
 		choices = {
-			{ text = "Increase security and continue duties", effects = { Happiness = -5, Health = -5 }, royaltyEffect = { popularity = 15 }, setFlags = { brave_royal = true }, feed = "Your courage under pressure impressed the nation." },
-			{ text = "Temporary retreat to safe location", effects = { Happiness = -15 }, royaltyEffect = { popularity = -5 }, feed = "Safety first. The public understood." },
-			{ text = "Address the threat publicly", effects = { Happiness = 5 }, royaltyEffect = { popularity = 20 }, setFlags = { defiant_royal = true }, feed = "You refused to be intimidated!" },
-			{ text = "Make no changes - refuse to show fear", effects = { Happiness = 10, Health = -10 }, royaltyEffect = { popularity = 10 }, setFlags = { fearless_royal = true }, feed = "Brave? Or reckless? Time will tell." },
+			{ text = "Increase security and continue duties", effects = { Happiness = -5, Health = -5 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { brave_royal = true }, feed = "Your courage under pressure impressed the nation." },
+			{ text = "Temporary retreat to safe location", effects = { Happiness = -15 }, royaltyEffect = { popularity = -5, favor = 5 }, feed = "Safety first. The public understood." },
+			{ text = "Address the threat publicly", effects = { Happiness = 5 }, royaltyEffect = { popularity = 20, favor = 5 }, setFlags = { defiant_royal = true }, feed = "You refused to be intimidated!" },
+			{ text = "Make no changes - refuse to show fear", effects = { Happiness = 10, Health = -10 }, royaltyEffect = { popularity = 10, favor = 5 }, setFlags = { fearless_royal = true }, feed = "Brave? Or reckless? Time will tell." },
 		},
 	},
 	
@@ -3680,10 +3693,10 @@ RoyaltyEvents.LifeEvents = {
 		maxOccurrences = 1,
 		conditions = { blockedFlags = { climate_champion = true, stays_neutral = true } },
 		choices = {
-			{ text = "Become a global climate ambassador", effects = { Happiness = 15, Smarts = 8 }, royaltyEffect = { popularity = 25 }, setFlags = { climate_champion = true }, feed = "You're now a face of the climate movement!" },
-			{ text = "Start with your own estates going green", effects = { Happiness = 10 }, royaltyEffect = { popularity = 15 }, setFlags = { eco_estates = true }, feed = "Leading by example with green palaces." },
-			{ text = "Focus on ocean conservation", effects = { Happiness = 12, Smarts = 5 }, royaltyEffect = { popularity = 18 }, setFlags = { ocean_advocate = true }, feed = "The seas have a royal protector now!" },
-			{ text = "Stay politically neutral on this", effects = { Happiness = -5 }, royaltyEffect = { popularity = -10 }, setFlags = { stays_neutral = true }, feed = "Critics called you out of touch." },
+			{ text = "Become a global climate ambassador", effects = { Happiness = 15, Smarts = 8 }, royaltyEffect = { popularity = 25, favor = 5 }, setFlags = { climate_champion = true }, feed = "You're now a face of the climate movement!" },
+			{ text = "Start with your own estates going green", effects = { Happiness = 10 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { eco_estates = true }, feed = "Leading by example with green palaces." },
+			{ text = "Focus on ocean conservation", effects = { Happiness = 12, Smarts = 5 }, royaltyEffect = { popularity = 18, favor = 5 }, setFlags = { ocean_advocate = true }, feed = "The seas have a royal protector now!" },
+			{ text = "Stay politically neutral on this", effects = { Happiness = -5 }, royaltyEffect = { popularity = -10, favor = 5 }, setFlags = { stays_neutral = true }, feed = "Critics called you out of touch." },
 		},
 	},
 	
@@ -3700,10 +3713,10 @@ RoyaltyEvents.LifeEvents = {
 		maxOccurrences = 1,
 		conditions = { blockedFlags = { wrote_memoir = true } },
 		choices = {
-			{ text = "Tell everything - no holds barred", effects = { Happiness = 20 }, royaltyEffect = { popularity = -30, wealthGain = 20000000, scandals = 2 }, setFlags = { wrote_memoir = true, tell_all = true }, feed = "Your explosive memoir rocked the monarchy!" },
-			{ text = "Write a carefully curated story", effects = { Happiness = 10 }, royaltyEffect = { popularity = 10, wealthGain = 8000000 }, setFlags = { wrote_memoir = true, careful_memoir = true }, feed = "A bestseller that revealed nothing too damaging." },
-			{ text = "Donate proceeds to charity", effects = { Happiness = 15 }, royaltyEffect = { popularity = 25, wealthGain = 0 }, setFlags = { wrote_memoir = true, charitable_memoir = true }, feed = "Your selfless gesture won hearts." },
-			{ text = "Decline - some things should stay private", effects = { Happiness = 5 }, royaltyEffect = { popularity = 5 }, setFlags = { no_memoir = true }, feed = "You value privacy over profit." },
+			{ text = "Tell everything - no secrets!", effects = { Happiness = 20 }, royaltyEffect = { popularity = -30, favor = 5, wealthGain = 20000000, scandals = 2 }, setFlags = { wrote_memoir = true, tell_all = true }, feed = "Your explosive book shocked the royal family!" },
+			{ text = "Write a carefully curated story", effects = { Happiness = 10 }, royaltyEffect = { popularity = 10, favor = 3, wealthGain = 8000000 }, setFlags = { wrote_memoir = true, careful_memoir = true }, feed = "A bestseller that revealed nothing too damaging." },
+			{ text = "Donate proceeds to charity", effects = { Happiness = 15 }, royaltyEffect = { popularity = 25, favor = 8, wealthGain = 0 }, setFlags = { wrote_memoir = true, charitable_memoir = true }, feed = "Your selfless gesture won hearts." },
+			{ text = "Decline - some things should stay private", effects = { Happiness = 5 }, royaltyEffect = { popularity = 5, favor = 5 }, setFlags = { no_memoir = true }, feed = "You value privacy over profit." },
 		},
 	},
 	
@@ -3723,10 +3736,10 @@ RoyaltyEvents.LifeEvents = {
 			blockedFlags = { coronation_complete = true },
 		},
 		choices = {
-			{ text = "Full traditional ceremony", effects = { Happiness = 25 }, royaltyEffect = { popularity = 20, wealthCost = 50000000 }, setFlags = { coronation_complete = true, traditional_coronation = true }, feed = "A coronation for the ages!" },
-			{ text = "Modernized slimmed-down ceremony", effects = { Happiness = 20 }, royaltyEffect = { popularity = 25, wealthCost = 10000000 }, setFlags = { coronation_complete = true, modern_coronation = true }, feed = "A new kind of monarch for a new era." },
-			{ text = "Include multicultural elements", effects = { Happiness = 22, Smarts = 5 }, royaltyEffect = { popularity = 30, wealthCost = 30000000 }, setFlags = { coronation_complete = true, inclusive_coronation = true }, feed = "Your inclusive ceremony united the nation!" },
-			{ text = "Private ceremony - reject the spectacle", effects = { Happiness = 10 }, royaltyEffect = { popularity = -15, wealthCost = 1000000 }, setFlags = { coronation_complete = true, private_coronation = true }, feed = "A monarch without fanfare. Unusual but respected by some." },
+			{ text = "Full traditional ceremony", effects = { Happiness = 25 }, royaltyEffect = { popularity = 20, favor = 25, wealthCost = 50000000 }, setFlags = { coronation_complete = true, traditional_coronation = true }, feed = "A coronation for the ages!" },
+			{ text = "Modernized slimmed-down ceremony", effects = { Happiness = 20 }, royaltyEffect = { popularity = 25, favor = 25, wealthCost = 10000000 }, setFlags = { coronation_complete = true, modern_coronation = true }, feed = "A new kind of monarch for a new era." },
+			{ text = "Include multicultural elements", effects = { Happiness = 22, Smarts = 5 }, royaltyEffect = { popularity = 30, favor = 30, wealthCost = 30000000 }, setFlags = { coronation_complete = true, inclusive_coronation = true }, feed = "Your inclusive ceremony united the nation!" },
+			{ text = "Private ceremony - reject the spectacle", effects = { Happiness = 10 }, royaltyEffect = { popularity = -15, favor = 10, wealthCost = 1000000 }, setFlags = { coronation_complete = true, private_coronation = true }, feed = "A monarch without fanfare. Unusual but respected by some." },
 		},
 	},
 	
@@ -3756,7 +3769,7 @@ RoyaltyEvents.LifeEvents = {
 			{ 
 				text = "🪖 Join the Army - Ground forces!", 
 				effects = { Happiness = 10, Health = 15 }, 
-				royaltyEffect = { popularity = 20 }, 
+				royaltyEffect = { popularity = 20, favor = 5 }, 
 				setFlags = { military_service = true, army_royal = true, is_military = true, in_military = true }, 
 				feed = "You trained with the Army. Respected.",
 				onResolve = function(state)
@@ -3791,7 +3804,7 @@ RoyaltyEvents.LifeEvents = {
 			{ 
 				text = "⚓ Join the Navy - Rule the seas!", 
 				effects = { Happiness = 12, Health = 12 }, 
-				royaltyEffect = { popularity = 18 }, 
+				royaltyEffect = { popularity = 18, favor = 5 }, 
 				setFlags = { military_service = true, navy_royal = true, is_military = true, in_military = true }, 
 				feed = "A seafaring royal. Traditional and noble.",
 				onResolve = function(state)
@@ -3825,7 +3838,7 @@ RoyaltyEvents.LifeEvents = {
 			{ 
 				text = "✈️ Join the Air Force - Become a pilot!", 
 				effects = { Happiness = 15, Smarts = 5 }, 
-				royaltyEffect = { popularity = 22 }, 
+				royaltyEffect = { popularity = 22, favor = 5 }, 
 				setFlags = { military_service = true, pilot_royal = true, pilot = true, is_military = true, in_military = true }, 
 				feed = "A royal pilot! The photos are incredible.",
 				onResolve = function(state)
@@ -3860,7 +3873,7 @@ RoyaltyEvents.LifeEvents = {
 			{ 
 				text = "❌ Skip military service", 
 				effects = { Happiness = 5 }, 
-				royaltyEffect = { popularity = -15 }, 
+				royaltyEffect = { popularity = -15, favor = 5 }, 
 				setFlags = { avoided_military = true, declined_service = true }, 
 				feed = "Critics questioned your patriotism.",
 				onResolve = function(state)
@@ -3880,17 +3893,17 @@ RoyaltyEvents.LifeEvents = {
 		id = "royal_world_tour",
 		title = "🌍 World Tour",
 		emoji = "🌍",
-		text = "You're embarking on an official world tour to represent the monarchy abroad.",
+		text = "You're going on an official world tour to represent the royal family in other countries!",
 		minAge = 21,
 		maxAge = 70,
 		isRoyalOnly = true,
 		cooldown = 3,
 		maxOccurrences = 4,
 		choices = {
-			{ text = "Focus on charity and humanitarian causes", effects = { Happiness = 15 }, royaltyEffect = { popularity = 25 }, setFlags = { humanitarian_tour = true }, feed = "Your compassion touched millions worldwide." },
-			{ text = "Emphasize trade and diplomacy", effects = { Happiness = 8, Smarts = 8 }, royaltyEffect = { popularity = 15 }, setFlags = { diplomatic_tour = true }, feed = "You strengthened international ties." },
-			{ text = "Connect with the diaspora", effects = { Happiness = 12 }, royaltyEffect = { popularity = 20 }, setFlags = { diaspora_champion = true }, feed = "Expats felt connected to home through you." },
-			{ text = "Make it a low-key private tour", effects = { Happiness = 10 }, royaltyEffect = { popularity = 5 }, feed = "Less fanfare, more genuine connections." },
+			{ text = "Focus on charity and humanitarian causes", effects = { Happiness = 15 }, royaltyEffect = { popularity = 25, favor = 5 }, setFlags = { humanitarian_tour = true }, feed = "Your compassion touched millions worldwide." },
+			{ text = "Emphasize trade and diplomacy", effects = { Happiness = 8, Smarts = 8 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { diplomatic_tour = true }, feed = "You strengthened international ties." },
+			{ text = "Connect with the diaspora", effects = { Happiness = 12 }, royaltyEffect = { popularity = 20, favor = 5 }, setFlags = { diaspora_champion = true }, feed = "Expats felt connected to home through you." },
+			{ text = "Make it a low-key private tour", effects = { Happiness = 10 }, royaltyEffect = { popularity = 5, favor = 5 }, feed = "Less fanfare, more genuine connections." },
 		},
 	},
 	
@@ -3899,7 +3912,7 @@ RoyaltyEvents.LifeEvents = {
 		id = "arranged_marriage_proposal",
 		title = "💍 Arranged Match",
 		emoji = "💍",
-		text = "A strategic match has been proposed. This person could strengthen the monarchy's alliances.",
+		text = "Your family wants you to meet someone special. Marrying them could help the royal family make new friends with other countries!",
 		minAge = 21,
 		maxAge = 40,
 		isRoyalOnly = true,
@@ -3907,9 +3920,9 @@ RoyaltyEvents.LifeEvents = {
 		maxOccurrences = 1,
 		conditions = { blockedFlags = { married = true } },
 		choices = {
-			{ text = "Accept for duty to the crown", effects = { Happiness = -5 }, royaltyEffect = { popularity = 15 }, setFlags = { arranged_marriage = true }, feed = "A match made for politics, not passion." },
-			{ text = "Decline and marry for love", effects = { Happiness = 20 }, royaltyEffect = { popularity = 10 }, setFlags = { married_for_love = true }, feed = "You chose your heart over politics." },
-			{ text = "Request time to get to know them", effects = { Happiness = 5 }, royaltyEffect = { popularity = 8 }, setFlags = { considering_match = true }, feed = "A modern approach to an old tradition." },
+			{ text = "Accept for duty to the crown", effects = { Happiness = -5 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { arranged_marriage = true }, feed = "A match made for politics, not passion." },
+			{ text = "Decline and marry for love", effects = { Happiness = 20 }, royaltyEffect = { popularity = 10, favor = 5 }, setFlags = { married_for_love = true }, feed = "You chose your heart over politics." },
+			{ text = "Request time to get to know them", effects = { Happiness = 5 }, royaltyEffect = { popularity = 8, favor = 5 }, setFlags = { considering_match = true }, feed = "A modern approach to an old tradition." },
 			{ text = "Cause a scandal by dating someone else", effects = { Happiness = 15 }, royaltyEffect = { popularity = -20, scandals = 1 }, setFlags = { rebellious_royal = true }, feed = "The tabloids are having a field day!" },
 		},
 	},
@@ -3926,9 +3939,9 @@ RoyaltyEvents.LifeEvents = {
 		cooldown = 5,
 		maxOccurrences = 1,
 		choices = {
-			{ text = "Full transparency about your condition", effects = { Happiness = 10, Health = 10 }, royaltyEffect = { popularity = 30 }, setFlags = { health_advocate = true }, feed = "Your courage inspired millions." },
-			{ text = "Brief statement, minimal details", effects = { Happiness = 0 }, royaltyEffect = { popularity = 10 }, feed = "Privacy maintained, concern addressed." },
-			{ text = "Complete media blackout", effects = { Happiness = -10 }, royaltyEffect = { popularity = -15 }, feed = "Rumors spread. The silence was worse." },
+			{ text = "Full transparency about your condition", effects = { Happiness = 10, Health = 10 }, royaltyEffect = { popularity = 30, favor = 5 }, setFlags = { health_advocate = true }, feed = "Your courage inspired millions." },
+			{ text = "Brief statement, minimal details", effects = { Happiness = 0 }, royaltyEffect = { popularity = 10, favor = 5 }, feed = "Privacy maintained, concern addressed." },
+			{ text = "Complete media blackout", effects = { Happiness = -10 }, royaltyEffect = { popularity = -15, favor = 5 }, feed = "Rumors spread. The silence was worse." },
 		},
 	},
 	
@@ -3944,10 +3957,10 @@ RoyaltyEvents.LifeEvents = {
 		cooldown = 4,
 		maxOccurrences = 2,
 		choices = {
-			{ text = "Address it head-on in a public interview", effects = { Happiness = 5 }, royaltyEffect = { popularity = 15 }, setFlags = { faced_scandal = true }, feed = "Your honesty helped contain the damage." },
-			{ text = "Let lawyers handle everything", effects = { Happiness = -5 }, royaltyEffect = { popularity = -10, wealthCost = 5000000 }, feed = "Legal but cold. People wanted humanity." },
-			{ text = "Retreat and wait for it to blow over", effects = { Happiness = -15 }, royaltyEffect = { popularity = -20 }, feed = "It didn't blow over. The story grew." },
-			{ text = "Apologize and commit to change", effects = { Happiness = 10 }, royaltyEffect = { popularity = 25 }, setFlags = { apologized_royal = true }, feed = "Your humility won back public support." },
+			{ text = "Address it head-on in a public interview", effects = { Happiness = 5 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { faced_scandal = true }, feed = "Your honesty helped contain the damage." },
+			{ text = "Let lawyers handle everything", effects = { Happiness = -5 }, royaltyEffect = { popularity = -10, favor = 2, wealthCost = 5000000 }, feed = "Legal but cold. People wanted humanity." },
+			{ text = "Retreat and wait for it to blow over", effects = { Happiness = -15 }, royaltyEffect = { popularity = -20, favor = 5 }, feed = "It didn't blow over. The story grew." },
+			{ text = "Apologize and commit to change", effects = { Happiness = 10 }, royaltyEffect = { popularity = 25, favor = 5 }, setFlags = { apologized_royal = true }, feed = "Your humility won back public support." },
 		},
 	},
 	
@@ -3963,9 +3976,9 @@ RoyaltyEvents.LifeEvents = {
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		maxOccurrences = 3,
 		choices = {
-		{ text = "Feature them in official photos", effects = { Happiness = 15 }, royaltyEffect = { popularity = 12 }, setFlags = { pet_parent = true }, feed = "The nation has a new favorite royal pet!" },
-		{ text = "Start a pet charity in their name ($50K)", effects = { Happiness = 12, Money = -50000 }, royaltyEffect = { popularity = 20 }, setFlags = { animal_advocate = true }, feed = "Your charity helps animals nationwide.", eligibility = function(state) return (state.Money or 0) >= 50000, "💸 Need $50K for charity" end },
-			{ text = "Keep your pet life private", effects = { Happiness = 8 }, royaltyEffect = { popularity = 3 }, feed = "Some things are just for you." },
+		{ text = "Feature them in official photos", effects = { Happiness = 15 }, royaltyEffect = { popularity = 12, favor = 5 }, setFlags = { pet_parent = true }, feed = "The nation has a new favorite royal pet!" },
+		{ text = "Start a pet charity in their name ($50K)", effects = { Happiness = 12, Money = -50000 }, royaltyEffect = { popularity = 20, favor = 5 }, setFlags = { animal_advocate = true }, feed = "Your charity helps animals nationwide.", eligibility = function(state) return (state.Money or 0) >= 50000, "💸 Need $50K for charity" end },
+			{ text = "Keep your pet life private", effects = { Happiness = 8 }, royaltyEffect = { popularity = 3, favor = 5 }, feed = "Some things are just for you." },
 		},
 	},
 	
@@ -3982,10 +3995,10 @@ RoyaltyEvents.LifeEvents = {
 		maxOccurrences = 1,
 		conditions = { requiresFlags = { is_monarch = true } },
 		choices = {
-			{ text = "Use public funds - it's national heritage", effects = { Happiness = 5 }, royaltyEffect = { popularity = -15, wealthCost = 0 }, setFlags = { used_public_funds = true }, feed = "Taxpayers weren't happy about the cost." },
-			{ text = "Pay from personal fortune", effects = { Happiness = 10 }, royaltyEffect = { popularity = 25, wealthCost = 100000000 }, setFlags = { paid_personally = true }, feed = "Your generosity impressed the nation." },
-			{ text = "Open the palace to tourists to fund it", effects = { Happiness = 8, Smarts = 5 }, royaltyEffect = { popularity = 20, wealthCost = 20000000 }, setFlags = { tourist_palace = true }, feed = "Crowds can now see the royal home!" },
-			{ text = "Delay indefinitely", effects = { Happiness = -5 }, royaltyEffect = { popularity = 5 }, feed = "The palace crumbles a bit more." },
+			{ text = "Use public funds - it's national heritage", effects = { Happiness = 5 }, royaltyEffect = { popularity = -15, favor = 3, wealthCost = 0 }, setFlags = { used_public_funds = true }, feed = "Taxpayers weren't happy about the cost." },
+			{ text = "Pay from personal fortune", effects = { Happiness = 10 }, royaltyEffect = { popularity = 25, favor = 12, wealthCost = 100000000 }, setFlags = { paid_personally = true }, feed = "Your generosity impressed the nation." },
+			{ text = "Open the palace to tourists to fund it", effects = { Happiness = 8, Smarts = 5 }, royaltyEffect = { popularity = 20, favor = 10, wealthCost = 20000000 }, setFlags = { tourist_palace = true }, feed = "Crowds can now see the royal home!" },
+			{ text = "Delay indefinitely", effects = { Happiness = -5 }, royaltyEffect = { popularity = 5, favor = 5 }, feed = "The palace crumbles a bit more." },
 		},
 	},
 }
@@ -5313,7 +5326,7 @@ RoyaltyEvents.RoyalEducationEvents = {
 			{
 				text = "Palace tutors - Learn at home with the best educators",
 				effects = { Smarts = 5, Happiness = 8 },
-				royaltyEffect = { popularity = 3 },
+				royaltyEffect = { popularity = 3, favor = 5 },
 				setFlags = { royal_education_started = true, palace_educated = true, has_royal_tutors = true },
 				feed = "You begin your education with world-class private tutors at the palace.",
 				onResolve = function(state)
@@ -5337,7 +5350,7 @@ RoyaltyEvents.RoyalEducationEvents = {
 			{
 				text = "Elite preparatory school - Mix with other noble children",
 				effects = { Smarts = 4, Happiness = 6, Looks = 2 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				setFlags = { royal_education_started = true, prep_school_student = true },
 				feed = "You'll attend an exclusive preparatory school for children of nobility.",
 				onResolve = function(state)
@@ -5381,7 +5394,7 @@ RoyaltyEvents.RoyalEducationEvents = {
 			{
 				text = "Eton College - Britain's most famous school",
 				effects = { Smarts = 8, Happiness = 5 },
-				royaltyEffect = { popularity = 8 },
+				royaltyEffect = { popularity = 8, favor = 5 },
 				setFlags = { in_boarding_school = true, eton_student = true, elite_connections = true },
 				feed = "You'll join the ranks of kings, prime ministers, and leaders at Eton!",
 				onResolve = function(state)
@@ -5407,7 +5420,7 @@ RoyaltyEvents.RoyalEducationEvents = {
 			{
 				text = "Le Rosey (Switzerland) - The 'School of Kings'",
 				effects = { Smarts = 7, Happiness = 8, Looks = 3 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { in_boarding_school = true, le_rosey_student = true, international_connections = true },
 				feed = "The most expensive and exclusive school in the world awaits!",
 				onResolve = function(state)
@@ -5434,7 +5447,7 @@ RoyaltyEvents.RoyalEducationEvents = {
 			{
 				text = "Gordonstoun - Where Prince Charles and Prince Philip went",
 				effects = { Smarts = 6, Health = 5, Happiness = 3 },
-				royaltyEffect = { popularity = 6 },
+				royaltyEffect = { popularity = 6, favor = 5 },
 				setFlags = { in_boarding_school = true, gordonstoun_student = true, outdoor_trained = true },
 				feed = "A rigorous outdoor education in the Scottish Highlands!",
 				onResolve = function(state)
@@ -5461,7 +5474,7 @@ RoyaltyEvents.RoyalEducationEvents = {
 			{
 				text = "Continue with palace tutors - Stay close to family",
 				effects = { Smarts = 5, Happiness = 10 },
-				royaltyEffect = { popularity = -2 },
+				royaltyEffect = { popularity = -2, favor = 5 },
 				setFlags = { declined_boarding_school = true, palace_educated = true },
 				feed = "You'll continue your private education at the palace.",
 				onResolve = function(state)
@@ -5499,7 +5512,7 @@ RoyaltyEvents.RoyalEducationEvents = {
 			{
 				text = "Oxford University - History and tradition",
 				effects = { Smarts = 12, Happiness = 7 },
-				royaltyEffect = { popularity = 8 },
+				royaltyEffect = { popularity = 8, favor = 5 },
 				setFlags = { royal_university_chosen = true, oxford_student = true, in_university = true },
 				feed = "Oxford University welcomes you!",
 				onResolve = function(state)
@@ -5522,7 +5535,7 @@ RoyaltyEvents.RoyalEducationEvents = {
 			{
 				text = "University of St Andrews - Meet your future spouse?",
 				effects = { Smarts = 10, Happiness = 10, Looks = 2 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { royal_university_chosen = true, st_andrews_student = true, in_university = true },
 				feed = "St Andrews - where Prince William met Kate!",
 				onResolve = function(state)
@@ -5546,7 +5559,7 @@ RoyaltyEvents.RoyalEducationEvents = {
 			{
 				text = "Royal Military Academy Sandhurst - Serve your country",
 				effects = { Smarts = 6, Health = 12, Happiness = 5 },
-				royaltyEffect = { popularity = 12 },
+				royaltyEffect = { popularity = 12, favor = 5 },
 				setFlags = { royal_university_chosen = true, sandhurst_cadet = true, military_training = true },
 				feed = "You'll train as a military officer!",
 				onResolve = function(state)
@@ -5599,14 +5612,14 @@ RoyaltyEvents.RoyalEducationEvents = {
 			{
 				text = "Become a prefect - Show leadership",
 				effects = { Smarts = 3, Happiness = 5 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				setFlags = { school_prefect = true, natural_leader = true },
 				feed = "You're appointed as a school prefect!",
 			},
 			{
 				text = "Join the sports team - Excel athletically",
 				effects = { Health = 5, Happiness = 6, Looks = 2 },
-				royaltyEffect = { popularity = 4 },
+				royaltyEffect = { popularity = 4, favor = 5 },
 				setFlags = { school_athlete = true },
 				feed = "You become a star athlete at school!",
 			},
@@ -5698,7 +5711,7 @@ RoyaltyEvents.RoyalEducationEvents = {
 			{
 				text = "🎓 Graduate and attend Oxford/Cambridge - Royal treasury funds it!",
 				effects = { Smarts = 8, Happiness = 15 },
-				royaltyEffect = { popularity = 12 },
+				royaltyEffect = { popularity = 12, favor = 5 },
 				setFlags = { 
 					royal_graduated = true, 
 					graduated_with_honors = true, 
@@ -5730,7 +5743,7 @@ RoyaltyEvents.RoyalEducationEvents = {
 			{
 				text = "🎖️ Graduate and join the Royal Military Academy",
 				effects = { Health = 8, Smarts = 4, Happiness = 10 },
-				royaltyEffect = { popularity = 15 },
+				royaltyEffect = { popularity = 15, favor = 5 },
 				setFlags = { 
 					royal_graduated = true, 
 					military_training = true,
@@ -5878,7 +5891,7 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 			{
 				text = "Deliberately misbehave",
 				effects = { Happiness = 6, Smarts = -3 },
-				royaltyEffect = { popularity = -5 },
+				royaltyEffect = { popularity = -5, favor = 5 },
 				setFlags = { rebellious_royal = true },
 				feed = "The palace is abuzz with gossip about your behavior!",
 			},
@@ -5935,21 +5948,21 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 			{
 				text = "Connect with the children genuinely",
 				effects = { Happiness = 15 },
-				royaltyEffect = { popularity = 20 },
+				royaltyEffect = { popularity = 20, favor = 5 },
 				setFlags = { charitable_heart = true, loves_charity = true },
 				feed = "The children adored you and so did the media! You're a natural philanthropist.",
 			},
 			{
 				text = "Be polite but formal",
 				effects = { Happiness = 5 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { formal_royal = true },
 				feed = "You performed your duties with proper decorum.",
 			},
 			{
 				text = "Feel overwhelmed by the experience",
 				effects = { Happiness = -5 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				setFlags = { sensitive_soul = true },
 				feed = "The experience left a deep impression on you.",
 			},
@@ -5978,7 +5991,7 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 			{
 				text = "Prefer the company of palace staff's children",
 				effects = { Happiness = 8 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				setFlags = { down_to_earth = true },
 				feed = "Your choice of friends shows your humble character.",
 			},
@@ -6041,21 +6054,21 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 			{
 				text = "Nail it - Give a small speech confidently",
 				effects = { Happiness = 12, Smarts = 3 },
-				royaltyEffect = { popularity = 15 },
+				royaltyEffect = { popularity = 15, favor = 5 },
 				setFlags = { confident_speaker = true, solo_debut_success = true },
 				feed = "Your first solo engagement was a massive success! The press loves you!",
 			},
 			{
 				text = "Manage adequately - A bit nervous but okay",
 				effects = { Happiness = 5 },
-				royaltyEffect = { popularity = 8 },
+				royaltyEffect = { popularity = 8, favor = 5 },
 				setFlags = { nervous_performer = true },
 				feed = "You got through it! Experience will build confidence.",
 			},
 			{
 				text = "Struggle - Stage fright hits hard",
 				effects = { Happiness = -8 },
-				royaltyEffect = { popularity = -5 },
+				royaltyEffect = { popularity = -5, favor = 5 },
 				setFlags = { stage_fright = true },
 				feed = "The experience was overwhelming... but you survived.",
 			},
@@ -6186,21 +6199,21 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 			{
 				text = "Grand ball with nobility from around the world",
 				effects = { Happiness = 15 },
-				royaltyEffect = { popularity = 20 },
+				royaltyEffect = { popularity = 20, favor = 5 },
 				setFlags = { sweet_sixteen_ball = true },
 				feed = "A magnificent celebration worthy of a future monarch!",
 			},
 			{
 				text = "Intimate celebration with close friends",
 				effects = { Happiness = 12 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { private_celebration = true },
 				feed = "A wonderful birthday surrounded by those who truly know you.",
 			},
 			{
 				text = "Charity gala in your honor",
 				effects = { Happiness = 10 },
-				royaltyEffect = { popularity = 25 },
+				royaltyEffect = { popularity = 25, favor = 5 },
 				setFlags = { charitable_birthday = true, loves_charity = true },
 				feed = "Your birthday raised millions for charity! What a noble gesture!",
 			},
@@ -6224,7 +6237,7 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 			{
 				text = "World tour with charitable work",
 				effects = { Happiness = 15, Smarts = 5 },
-				royaltyEffect = { popularity = 20 },
+				royaltyEffect = { popularity = 20, favor = 5 },
 				setFlags = { gap_year_charity = true, world_traveler = true },
 				feed = "Your gap year combined adventure with meaningful service!",
 			},
@@ -6258,14 +6271,14 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 			{
 				text = "Wave to the crowd adorably",
 				effects = { Happiness = 5 },
-				royaltyEffect = { popularity = 15 },
+				royaltyEffect = { popularity = 15, favor = 5 },
 				setFlags = { first_appearance = true, adorable_royal = true },
 				feed = "The world falls in love with the adorable young royal!",
 			},
 			{
 				text = "Cry and hide - Too overwhelming",
 				effects = { Happiness = -3 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				setFlags = { first_appearance = true, shy_child = true },
 				feed = "You cried, but the public found it endearing anyway!",
 			},
@@ -6295,20 +6308,20 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 			{
 				text = "Join in all the royal traditions",
 				effects = { Happiness = 10 },
-				royaltyEffect = { popularity = 3 },
+				royaltyEffect = { popularity = 3, favor = 5 },
 				setFlags = { loves_traditions = true },
 				feed = "A magical royal Christmas with the whole family!",
 			},
 			{
 				text = "Appear in the Christmas photo",
 				effects = { Happiness = 6, Looks = 1 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				feed = "The official Christmas photo is shared worldwide!",
 			},
 			{
 				text = "Skip some events - Need private time",
 				effects = { Happiness = 5 },
-				royaltyEffect = { popularity = -2 },
+				royaltyEffect = { popularity = -2, favor = 5 },
 				setFlags = { values_privacy = true },
 				feed = "You took some time for yourself amid the festivities.",
 			},
@@ -6332,21 +6345,21 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 			{
 				text = "Charm everyone with natural warmth",
 				effects = { Happiness = 8, Smarts = 2 },
-				royaltyEffect = { popularity = 12 },
+				royaltyEffect = { popularity = 12, favor = 5 },
 				setFlags = { natural_charmer = true, good_with_public = true },
 				feed = "Your natural warmth wins hearts! A future star of the royal family!",
 			},
 			{
 				text = "Follow protocol perfectly",
 				effects = { Happiness = 5, Smarts = 3 },
-				royaltyEffect = { popularity = 8 },
+				royaltyEffect = { popularity = 8, favor = 5 },
 				setFlags = { follows_protocol = true },
 				feed = "You handled everything with perfect royal composure.",
 			},
 			{
 				text = "Nervous but get through it",
 				effects = { Happiness = 3 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				setFlags = { nervous_in_public = true },
 				feed = "It was nerve-wracking, but you did it!",
 			},
@@ -6367,7 +6380,7 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 			{
 				text = "Take it seriously - Master the skills",
 				effects = { Smarts = 5, Happiness = 3 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				setFlags = { media_trained = true, polished_speaker = true },
 				feed = "You've become an expert at handling the media!",
 			},
@@ -6380,7 +6393,7 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 			{
 				text = "Reject all the PR coaching",
 				effects = { Happiness = 5, Smarts = -1 },
-				royaltyEffect = { popularity = -5 },
+				royaltyEffect = { popularity = -5, favor = 5 },
 				setFlags = { unpolished = true, authentic = true },
 				feed = "You want to be yourself, not a PR creation.",
 			},
@@ -6402,28 +6415,28 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 			{
 				text = "Children's charity - Help the young",
 				effects = { Happiness = 10 },
-				royaltyEffect = { popularity = 15 },
+				royaltyEffect = { popularity = 15, favor = 5 },
 				setFlags = { charity_patron = true, childrens_advocate = true },
 				feed = "You become patron of a major children's charity!",
 			},
 			{
 				text = "Mental health charity - Break stigma",
 				effects = { Happiness = 8, Smarts = 2 },
-				royaltyEffect = { popularity = 12 },
+				royaltyEffect = { popularity = 12, favor = 5 },
 				setFlags = { charity_patron = true, mental_health_advocate = true },
 				feed = "You champion mental health awareness!",
 			},
 			{
 				text = "Environmental charity - Save the planet",
 				effects = { Happiness = 8 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { charity_patron = true, environmental_advocate = true },
 				feed = "You dedicate yourself to environmental causes!",
 			},
 			{
 				text = "Military charity - Support veterans",
 				effects = { Happiness = 8 },
-				royaltyEffect = { popularity = 12 },
+				royaltyEffect = { popularity = 12, favor = 5 },
 				setFlags = { charity_patron = true, military_supporter = true },
 				feed = "You honor those who served!",
 			},
@@ -6445,7 +6458,7 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 			{
 				text = "Commonwealth tour - Strengthen ties",
 				effects = { Happiness = 8, Health = -5 },
-				royaltyEffect = { popularity = 15 },
+				royaltyEffect = { popularity = 15, favor = 5 },
 				setFlags = { completed_royal_tour = true, commonwealth_ambassador = true },
 				feed = "A successful tour through Commonwealth nations!",
 				onResolve = function(state)
@@ -6461,14 +6474,14 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 			{
 				text = "Diplomatic tour - Important meetings",
 				effects = { Smarts = 5, Happiness = 5, Health = -3 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { completed_royal_tour = true, diplomatic_experience = true },
 				feed = "You met world leaders and discussed important matters!",
 			},
 			{
 				text = "Charity-focused tour - Help those in need",
 				effects = { Happiness = 12, Health = -4 },
-				royaltyEffect = { popularity = 18 },
+				royaltyEffect = { popularity = 18, favor = 5 },
 				setFlags = { completed_royal_tour = true, humanitarian_royal = true },
 				feed = "You brought attention to important causes around the world!",
 			},
@@ -6490,7 +6503,7 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 			{
 				text = "Write a dignified, careful memoir",
 				effects = { Happiness = 8, Money = 5000000 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				setFlags = { wrote_memoir = true, dignified_author = true },
 				feed = "Your tasteful memoir becomes a bestseller!",
 			},
@@ -6504,7 +6517,7 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 			{
 				text = "Decline - Some things are private",
 				effects = { Happiness = 5 },
-				royaltyEffect = { popularity = 8 },
+				royaltyEffect = { popularity = 8, favor = 5 },
 				setFlags = { refused_memoir = true, maintains_dignity = true },
 				feed = "You choose to keep royal secrets private.",
 			},
@@ -6525,7 +6538,7 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		{
 			text = "Establish a major foundation ($10M)",
 			effects = { Happiness = 12, Money = -10000000 },
-			royaltyEffect = { popularity = 20 },
+			royaltyEffect = { popularity = 20, favor = 5 },
 			setFlags = { established_foundation = true, philanthropist = true },
 			feed = "Your foundation will help millions for generations!",
 			eligibility = function(state) return (state.Money or 0) >= 10000000, "💸 Need $10M for foundation" end,
@@ -6533,7 +6546,7 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		{
 			text = "Commission a lasting monument ($5M)",
 			effects = { Happiness = 8, Money = -5000000 },
-			royaltyEffect = { popularity = 10 },
+			royaltyEffect = { popularity = 10, favor = 5 },
 			setFlags = { commissioned_monument = true },
 			feed = "A beautiful monument will bear your name forever!",
 			eligibility = function(state) return (state.Money or 0) >= 5000000, "💸 Need $5M for monument" end,
@@ -6541,7 +6554,7 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 			{
 				text = "Focus on family - Your children are your legacy",
 				effects = { Happiness = 15 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				setFlags = { family_focused_legacy = true },
 				feed = "Your greatest legacy is the family you've raised.",
 			},
@@ -6564,9 +6577,9 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		-- CRITICAL FIX: Eligibility function REQUIRED to block non-royals!
 		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
 		choices = {
-			{ text = "Host a grand celebration", effects = { Happiness = 20, Money = -500000 }, royaltyEffect = { popularity = 15 }, setFlags = { proud_grandparent = true }, feed = "The palace celebrations were spectacular!", eligibility = function(state) return (state.Money or 0) >= 500000, "💸 Need $500K for celebration" end },
-			{ text = "Welcome them with a private family gathering", effects = { Happiness = 15 }, royaltyEffect = { popularity = 8 }, feed = "A warm, intimate family moment." },
-			{ text = "Establish a trust fund for them ($2M)", effects = { Happiness = 12, Money = -2000000 }, royaltyEffect = { popularity = 10 }, setFlags = { generous_grandparent = true }, feed = "You've secured their future!", eligibility = function(state) return (state.Money or 0) >= 2000000, "💸 Need $2M for trust fund" end },
+			{ text = "Host a grand celebration", effects = { Happiness = 20, Money = -500000 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { proud_grandparent = true }, feed = "The palace celebrations were spectacular!", eligibility = function(state) return (state.Money or 0) >= 500000, "💸 Need $500K for celebration" end },
+			{ text = "Welcome them with a private family gathering", effects = { Happiness = 15 }, royaltyEffect = { popularity = 8, favor = 5 }, feed = "A warm, intimate family moment." },
+			{ text = "Establish a trust fund for them ($2M)", effects = { Happiness = 12, Money = -2000000 }, royaltyEffect = { popularity = 10, favor = 5 }, setFlags = { generous_grandparent = true }, feed = "You've secured their future!", eligibility = function(state) return (state.Money or 0) >= 2000000, "💸 Need $2M for trust fund" end },
 		},
 	},
 	{
@@ -6581,9 +6594,9 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		-- CRITICAL FIX: Eligibility function REQUIRED!
 		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
 		choices = {
-			{ text = "Reduce duties but remain active", effects = { Happiness = 10, Health = 5 }, royaltyEffect = { popularity = 5 }, setFlags = { semi_retired_royal = true }, feed = "A graceful transition to fewer responsibilities." },
-			{ text = "Continue at full capacity", effects = { Happiness = -5, Health = -10 }, royaltyEffect = { popularity = 12 }, setFlags = { dedicated_royal = true }, feed = "Your dedication to duty is admirable." },
-			{ text = "Pass major duties to the next generation", effects = { Happiness = 15, Health = 8 }, royaltyEffect = { popularity = 15 }, setFlags = { wise_elder = true }, feed = "The transition strengthens the monarchy." },
+			{ text = "Reduce duties but remain active", effects = { Happiness = 10, Health = 5 }, royaltyEffect = { popularity = 5, favor = 5 }, setFlags = { semi_retired_royal = true }, feed = "A graceful transition to fewer responsibilities." },
+			{ text = "Continue at full capacity", effects = { Happiness = -5, Health = -10 }, royaltyEffect = { popularity = 12, favor = 5 }, setFlags = { dedicated_royal = true }, feed = "Your dedication to duty is admirable." },
+			{ text = "Pass major duties to the next generation", effects = { Happiness = 15, Health = 8 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { wise_elder = true }, feed = "The transition strengthens the monarchy." },
 		},
 	},
 	{
@@ -6598,10 +6611,10 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		-- CRITICAL FIX: Eligibility function REQUIRED!
 		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
 		choices = {
-			{ text = "Reflect on tradition and continuity", effects = { Happiness = 8, Smarts = 3 }, royaltyEffect = { popularity = 12 }, feed = "Your respect for history resonated deeply." },
-			{ text = "Call for unity and hope", effects = { Happiness = 12 }, royaltyEffect = { popularity = 18 }, feed = "Your message of hope inspired the nation." },
-			{ text = "Share personal stories and lessons", effects = { Happiness = 15 }, royaltyEffect = { popularity = 22 }, feed = "Your authenticity touched millions of hearts." },
-			{ text = "Focus on the achievements of your reign", effects = { Happiness = 5 }, royaltyEffect = { popularity = 8 }, feed = "A proud look back at your accomplishments." },
+			{ text = "Reflect on tradition and continuity", effects = { Happiness = 8, Smarts = 3 }, royaltyEffect = { popularity = 12, favor = 5 }, feed = "Your respect for history resonated deeply." },
+			{ text = "Call for unity and hope", effects = { Happiness = 12 }, royaltyEffect = { popularity = 18, favor = 5 }, feed = "Your message of hope inspired the nation." },
+			{ text = "Share personal stories and lessons", effects = { Happiness = 15 }, royaltyEffect = { popularity = 22, favor = 5 }, feed = "Your authenticity touched millions of hearts." },
+			{ text = "Focus on the achievements of your reign", effects = { Happiness = 5 }, royaltyEffect = { popularity = 8, favor = 5 }, feed = "A proud look back at your accomplishments." },
 		},
 	},
 	
@@ -6621,9 +6634,9 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		-- CRITICAL FIX: Eligibility function REQUIRED!
 		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
 		choices = {
-			{ text = "Recommit to royal duty with vigor", effects = { Happiness = 8, Health = 5 }, royaltyEffect = { popularity = 15 }, setFlags = { renewed_purpose = true }, feed = "You found renewed purpose in service." },
-			{ text = "Take a sabbatical to find yourself", effects = { Happiness = 15, Health = 8 }, royaltyEffect = { popularity = -10 }, setFlags = { royal_sabbatical = true }, feed = "Time away gave you clarity." },
-			{ text = "Focus on a passion project ($3M)", effects = { Happiness = 20, Money = -3000000 }, royaltyEffect = { popularity = 18 }, setFlags = { passion_project = true }, feed = "Your passion project became a legacy!", eligibility = function(state) return (state.Money or 0) >= 3000000, "💸 Need $3M for passion project" end },
+			{ text = "Recommit to royal duty with vigor", effects = { Happiness = 8, Health = 5 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { renewed_purpose = true }, feed = "You found renewed purpose in service." },
+			{ text = "Take a sabbatical to find yourself", effects = { Happiness = 15, Health = 8 }, royaltyEffect = { popularity = -10, favor = 5 }, setFlags = { royal_sabbatical = true }, feed = "Time away gave you clarity." },
+			{ text = "Focus on a passion project ($3M)", effects = { Happiness = 20, Money = -3000000 }, royaltyEffect = { popularity = 18, favor = 5 }, setFlags = { passion_project = true }, feed = "Your passion project became a legacy!", eligibility = function(state) return (state.Money or 0) >= 3000000, "💸 Need $3M for passion project" end },
 		},
 	},
 	{
@@ -6654,8 +6667,8 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 					end
 				end,
 			},
-			{ text = "Publicly champion a green business ($2M)", effects = { Happiness = 10, Money = -2000000 }, royaltyEffect = { popularity = 15 }, setFlags = { eco_entrepreneur = true }, feed = "Your eco-investment makes headlines!", eligibility = function(state) return (state.Money or 0) >= 2000000, "💸 Need $2M to invest" end },
-			{ text = "Decline - Royalty shouldn't do business", effects = { Happiness = 3 }, royaltyEffect = { popularity = 5 }, feed = "Traditional values preserved." },
+			{ text = "Publicly champion a green business ($2M)", effects = { Happiness = 10, Money = -2000000 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { eco_entrepreneur = true }, feed = "Your eco-investment makes headlines!", eligibility = function(state) return (state.Money or 0) >= 2000000, "💸 Need $2M to invest" end },
+			{ text = "Decline - Royalty shouldn't do business", effects = { Happiness = 3 }, royaltyEffect = { popularity = 5, favor = 5 }, feed = "Traditional values preserved." },
 		},
 	},
 	{
@@ -6670,9 +6683,9 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		-- CRITICAL FIX: Eligibility function REQUIRED!
 		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
 		choices = {
-			{ text = "Host an extravagant celebration ($1M)", effects = { Happiness = 20, Money = -1000000 }, royaltyEffect = { popularity = 12 }, setFlags = { family_host = true }, feed = "A magnificent family gathering!", eligibility = function(state) return (state.Money or 0) >= 1000000, "💸 Need $1M for celebration" end },
-			{ text = "Keep it intimate and private", effects = { Happiness = 15 }, royaltyEffect = { popularity = 5 }, feed = "Precious private family time." },
-			{ text = "Use it for a charity event - combine family and philanthropy", effects = { Happiness = 12, Money = -500000 }, royaltyEffect = { popularity = 20 }, feed = "Family and charity made a powerful combination!", eligibility = function(state) return (state.Money or 0) >= 500000, "💸 Need $500K for charity event" end },
+			{ text = "Host an extravagant celebration ($1M)", effects = { Happiness = 20, Money = -1000000 }, royaltyEffect = { popularity = 12, favor = 5 }, setFlags = { family_host = true }, feed = "A magnificent family gathering!", eligibility = function(state) return (state.Money or 0) >= 1000000, "💸 Need $1M for celebration" end },
+			{ text = "Keep it intimate and private", effects = { Happiness = 15 }, royaltyEffect = { popularity = 5, favor = 5 }, feed = "Precious private family time." },
+			{ text = "Use it for a charity event - combine family and philanthropy", effects = { Happiness = 12, Money = -500000 }, royaltyEffect = { popularity = 20, favor = 5 }, feed = "Family and charity made a powerful combination!", eligibility = function(state) return (state.Money or 0) >= 500000, "💸 Need $500K for charity event" end },
 		},
 	},
 	{
@@ -6687,9 +6700,9 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		-- CRITICAL FIX: Eligibility function REQUIRED!
 		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
 		choices = {
-			{ text = "Stay in the main palace - duty first", effects = { Happiness = -5 }, royaltyEffect = { popularity = 8 }, setFlags = { palace_resident = true }, feed = "Duty before comfort." },
-			{ text = "Move to a country estate - peace and privacy", effects = { Happiness = 15, Health = 5 }, royaltyEffect = { popularity = -5 }, setFlags = { country_royal = true }, feed = "Fresh air and freedom at last!" },
-			{ text = "Split time between both locations", effects = { Happiness = 10 }, royaltyEffect = { popularity = 3 }, setFlags = { flexible_royal = true }, feed = "Best of both worlds." },
+			{ text = "Stay in the main palace - duty first", effects = { Happiness = -5 }, royaltyEffect = { popularity = 8, favor = 5 }, setFlags = { palace_resident = true }, feed = "Duty before comfort." },
+			{ text = "Move to a country estate - peace and privacy", effects = { Happiness = 15, Health = 5 }, royaltyEffect = { popularity = -5, favor = 5 }, setFlags = { country_royal = true }, feed = "Fresh air and freedom at last!" },
+			{ text = "Split time between both locations", effects = { Happiness = 10 }, royaltyEffect = { popularity = 3, favor = 5 }, setFlags = { flexible_royal = true }, feed = "Best of both worlds." },
 		},
 	},
 	{
@@ -6705,10 +6718,10 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		-- CRITICAL FIX: Eligibility function REQUIRED!
 		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
 		choices = {
-			{ text = "Issue a formal apology immediately", effects = { Happiness = -5 }, royaltyEffect = { popularity = 5 }, setFlags = { apologized_gaffe = true }, feed = "Your quick apology limited the damage." },
-			{ text = "Explain the context - double down", effects = { Happiness = 3 }, royaltyEffect = { popularity = -10 }, setFlags = { defiant_royal = true }, feed = "Some appreciated your honesty, others didn't." },
-			{ text = "Laugh it off with humor", effects = { Happiness = 10 }, royaltyEffect = { popularity = 15 }, feed = "Your sense of humor won the day!" },
-			{ text = "Stay silent and let it blow over", effects = { Happiness = -3 }, royaltyEffect = { popularity = -5 }, feed = "The controversy eventually faded." },
+			{ text = "Issue a formal apology immediately", effects = { Happiness = -5 }, royaltyEffect = { popularity = 5, favor = 5 }, setFlags = { apologized_gaffe = true }, feed = "Your quick apology limited the damage." },
+			{ text = "Explain the context - double down", effects = { Happiness = 3 }, royaltyEffect = { popularity = -10, favor = 5 }, setFlags = { defiant_royal = true }, feed = "Some appreciated your honesty, others didn't." },
+			{ text = "Laugh it off with humor", effects = { Happiness = 10 }, royaltyEffect = { popularity = 15, favor = 5 }, feed = "Your sense of humor won the day!" },
+			{ text = "Stay silent and let it blow over", effects = { Happiness = -3 }, royaltyEffect = { popularity = -5, favor = 5 }, feed = "The controversy eventually faded." },
 		},
 	},
 }
@@ -6744,9 +6757,9 @@ local AdditionalRoyalEvents = {
 		cooldown = 5,
 		eligibility = function(state) return canHaveRoyalEvents(state) end,
 		choices = {
-			{ text = "Maintain a close bond", effects = { Happiness = 10 }, royaltyEffect = { popularity = 8 }, setFlags = { close_siblings = true }, feedText = "Family unity wins the day." },
-			{ text = "Focus on your own path", effects = { Happiness = 5, Smarts = 5 }, royaltyEffect = { popularity = 3 }, feedText = "You're carving your own identity." },
-			{ text = "Compete for attention", effects = { Happiness = -5 }, royaltyEffect = { popularity = -10 }, setFlags = { competitive_royal = true }, feedText = "The rivalry becomes public knowledge." },
+			{ text = "Maintain a close bond", effects = { Happiness = 10 }, royaltyEffect = { popularity = 8, favor = 5 }, setFlags = { close_siblings = true }, feedText = "Family unity wins the day." },
+			{ text = "Focus on your own path", effects = { Happiness = 5, Smarts = 5 }, royaltyEffect = { popularity = 3, favor = 5 }, feedText = "You're carving your own identity." },
+			{ text = "Compete for attention", effects = { Happiness = -5 }, royaltyEffect = { popularity = -10, favor = 5 }, setFlags = { competitive_royal = true }, feedText = "The rivalry becomes public knowledge." },
 		},
 	},
 	
@@ -6773,10 +6786,10 @@ local AdditionalRoyalEvents = {
 		cooldown = 2,
 		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
 		choices = {
-			{ text = "Embrace every duty with energy", effects = { Happiness = 5, Health = -3 }, royaltyEffect = { popularity = 10 }, feedText = "Your dedication is admired." },
-			{ text = "Balance work and personal time", effects = { Happiness = 10 }, royaltyEffect = { popularity = 5 }, feedText = "A healthy balance keeps you going." },
-			{ text = "Delegate to staff and relax", effects = { Happiness = 15, Health = 5 }, royaltyEffect = { popularity = -5 }, feedText = "Some call it lazy, you call it self-care." },
-			{ text = "Skip duties for a secret adventure", effects = { Happiness = 20 }, royaltyEffect = { popularity = -15 }, setFlags = { rebellious_royal = true }, feedText = "What happens outside the palace stays outside!" },
+			{ text = "Embrace every duty with energy", effects = { Happiness = 5, Health = -3 }, royaltyEffect = { popularity = 10, favor = 5 }, feedText = "Your dedication is admired." },
+			{ text = "Balance work and personal time", effects = { Happiness = 10 }, royaltyEffect = { popularity = 5, favor = 5 }, feedText = "A healthy balance keeps you going." },
+			{ text = "Delegate to staff and relax", effects = { Happiness = 15, Health = 5 }, royaltyEffect = { popularity = -5, favor = 5 }, feedText = "Some call it lazy, you call it self-care." },
+			{ text = "Skip duties for a secret adventure", effects = { Happiness = 20 }, royaltyEffect = { popularity = -15, favor = 5 }, setFlags = { rebellious_royal = true }, feedText = "What happens outside the palace stays outside!" },
 		},
 	},
 	
@@ -6799,10 +6812,10 @@ local AdditionalRoyalEvents = {
 		cooldown = 3,
 		eligibility = function(state) return canHaveRoyalEvents(state) and isActiveRoyal(state) end,
 		choices = {
-			{ text = "Focus on formal diplomacy", effects = { Smarts = 5 }, royaltyEffect = { popularity = 15 }, feedText = "Your diplomatic skills impressed world leaders." },
-			{ text = "Connect with local people", effects = { Happiness = 10 }, royaltyEffect = { popularity = 20 }, feedText = "The locals loved meeting you!" },
-			{ text = "Promote trade and business", effects = { Money = 500000 }, royaltyEffect = { popularity = 10 }, feedText = "Your economic diplomacy paid off!" },
-			{ text = "Have too much fun and cause a scandal", effects = { Happiness = 15 }, royaltyEffect = { popularity = -25 }, setFlags = { diplomatic_scandal = true }, feedText = "The tabloids have a field day!" },
+			{ text = "Focus on formal diplomacy", effects = { Smarts = 5 }, royaltyEffect = { popularity = 15, favor = 5 }, feedText = "Your diplomatic skills impressed world leaders." },
+			{ text = "Connect with local people", effects = { Happiness = 10 }, royaltyEffect = { popularity = 20, favor = 5 }, feedText = "The locals loved meeting you!" },
+			{ text = "Promote trade and business", effects = { Money = 500000 }, royaltyEffect = { popularity = 10, favor = 5 }, feedText = "Your economic diplomacy paid off!" },
+			{ text = "Have too much fun and cause a scandal", effects = { Happiness = 15 }, royaltyEffect = { popularity = -25, favor = 5 }, setFlags = { diplomatic_scandal = true }, feedText = "The tabloids have a field day!" },
 		},
 	},
 	
@@ -6825,10 +6838,10 @@ local AdditionalRoyalEvents = {
 		cooldown = 2,
 		eligibility = function(state) return canHaveRoyalEvents(state) end,
 		choices = {
-			{ text = "Wear a classic, timeless outfit", effects = { Looks = 3 }, royaltyEffect = { popularity = 10 }, feedText = "Elegant and sophisticated!" },
-			{ text = "Take a fashion risk with bold choices", effects = { Looks = 5, Happiness = 5 }, royaltyEffect = { popularity = 15 }, feedText = "Fashion magazines are obsessed!" },
-			{ text = "Support a local designer", effects = { Happiness = 8, Money = -50000 }, royaltyEffect = { popularity = 20 }, feedText = "Your patriotic fashion choice wins hearts!", eligibility = function(state) return (state.Money or 0) >= 50000 end },
-			{ text = "Repeat an outfit to reduce waste", effects = { Happiness = 5 }, royaltyEffect = { popularity = 12 }, feedText = "Sustainable royalty! The eco-conscious love it." },
+			{ text = "Wear a classic, timeless outfit", effects = { Looks = 3 }, royaltyEffect = { popularity = 10, favor = 5 }, feedText = "Elegant and sophisticated!" },
+			{ text = "Take a fashion risk with bold choices", effects = { Looks = 5, Happiness = 5 }, royaltyEffect = { popularity = 15, favor = 5 }, feedText = "Fashion magazines are obsessed!" },
+			{ text = "Support a local designer", effects = { Happiness = 8, Money = -50000 }, royaltyEffect = { popularity = 20, favor = 5 }, feedText = "Your patriotic fashion choice wins hearts!", eligibility = function(state) return (state.Money or 0) >= 50000 end },
+			{ text = "Repeat an outfit to reduce waste", effects = { Happiness = 5 }, royaltyEffect = { popularity = 12, favor = 5 }, feedText = "Sustainable royalty! The eco-conscious love it." },
 		},
 	},
 	
@@ -6845,10 +6858,10 @@ local AdditionalRoyalEvents = {
 		conditions = { requiresFlags = { has_heir = true } },
 		eligibility = function(state) return canHaveRoyalEvents(state) and state.Flags and state.Flags.has_heir end,
 		choices = {
-			{ text = "Traditional royal upbringing", effects = { Smarts = 3 }, royaltyEffect = { popularity = 8 }, setFlags = { traditional_parent = true }, feedText = "Maintaining centuries of tradition." },
-			{ text = "Send them to regular school", effects = { Happiness = 10 }, royaltyEffect = { popularity = 15 }, setFlags = { modern_parent = true }, feedText = "A more normal childhood for the next generation." },
-			{ text = "Homeschool with the best tutors", effects = { Smarts = 5, Money = -200000 }, royaltyEffect = { popularity = 5 }, feedText = "The finest education money can buy!", eligibility = function(state) return (state.Money or 0) >= 200000 end },
-			{ text = "Let them choose their own path", effects = { Happiness = 8 }, royaltyEffect = { popularity = 10 }, setFlags = { relaxed_parent = true }, feedText = "Freedom within the palace walls." },
+			{ text = "Traditional royal upbringing", effects = { Smarts = 3 }, royaltyEffect = { popularity = 8, favor = 5 }, setFlags = { traditional_parent = true }, feedText = "Maintaining centuries of tradition." },
+			{ text = "Send them to regular school", effects = { Happiness = 10 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { modern_parent = true }, feedText = "A more normal childhood for the next generation." },
+			{ text = "Homeschool with the best tutors", effects = { Smarts = 5, Money = -200000 }, royaltyEffect = { popularity = 5, favor = 5 }, feedText = "The finest education money can buy!", eligibility = function(state) return (state.Money or 0) >= 200000 end },
+			{ text = "Let them choose their own path", effects = { Happiness = 8 }, royaltyEffect = { popularity = 10, favor = 5 }, setFlags = { relaxed_parent = true }, feedText = "Freedom within the palace walls." },
 		},
 	},
 	
@@ -6879,10 +6892,10 @@ local AdditionalRoyalEvents = {
 			return canHaveRoyalEvents(state) and (age == 30 or age == 40 or age == 50 or age == 60 or age == 70 or age == 80 or age == 90)
 		end,
 		choices = {
-			{ text = "Grand national celebration", effects = { Happiness = 20, Money = -5000000 }, royaltyEffect = { popularity = 25 }, feedText = "An unforgettable celebration!", eligibility = function(state) return (state.Money or 0) >= 5000000 end },
-			{ text = "Charity gala in your honor", effects = { Happiness = 15, Money = -1000000 }, royaltyEffect = { popularity = 30 }, feedText = "Celebrating by giving back!", eligibility = function(state) return (state.Money or 0) >= 1000000 end },
-			{ text = "Private family gathering", effects = { Happiness = 15 }, royaltyEffect = { popularity = 5 }, feedText = "Precious time with loved ones." },
-			{ text = "Work as usual - no fuss", effects = { Happiness = 5 }, royaltyEffect = { popularity = 10 }, feedText = "Your humility is admired." },
+			{ text = "Grand national celebration", effects = { Happiness = 20, Money = -5000000 }, royaltyEffect = { popularity = 25, favor = 5 }, feedText = "An unforgettable celebration!", eligibility = function(state) return (state.Money or 0) >= 5000000 end },
+			{ text = "Charity gala in your honor", effects = { Happiness = 15, Money = -1000000 }, royaltyEffect = { popularity = 30, favor = 5 }, feedText = "Celebrating by giving back!", eligibility = function(state) return (state.Money or 0) >= 1000000 end },
+			{ text = "Private family gathering", effects = { Happiness = 15 }, royaltyEffect = { popularity = 5, favor = 5 }, feedText = "Precious time with loved ones." },
+			{ text = "Work as usual - no fuss", effects = { Happiness = 5 }, royaltyEffect = { popularity = 10, favor = 5 }, feedText = "Your humility is admired." },
 		},
 	},
 	
@@ -6908,10 +6921,10 @@ local AdditionalRoyalEvents = {
 		oneTime = true,
 		eligibility = function(state) return canHaveRoyalEvents(state) end,
 		choices = {
-			{ text = "Champion modernization", effects = { Smarts = 10 }, royaltyEffect = { popularity = 15 }, setFlags = { legacy_modernizer = true }, feedText = "A monarch of progress!" },
-			{ text = "Preserve traditions", effects = { Happiness = 5 }, royaltyEffect = { popularity = 12 }, setFlags = { legacy_traditionalist = true }, feedText = "Guardian of heritage." },
-			{ text = "Focus on charitable works", effects = { Happiness = 15 }, royaltyEffect = { popularity = 25 }, setFlags = { legacy_philanthropist = true }, feedText = "A legacy of compassion." },
-			{ text = "Build monuments and institutions", effects = { Money = -10000000 }, royaltyEffect = { popularity = 20 }, setFlags = { legacy_builder = true }, feedText = "Your name will endure in stone!", eligibility = function(state) return (state.Money or 0) >= 10000000 end },
+			{ text = "Champion modernization", effects = { Smarts = 10 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { legacy_modernizer = true }, feedText = "A monarch of progress!" },
+			{ text = "Preserve traditions", effects = { Happiness = 5 }, royaltyEffect = { popularity = 12, favor = 5 }, setFlags = { legacy_traditionalist = true }, feedText = "Guardian of heritage." },
+			{ text = "Focus on charitable works", effects = { Happiness = 15 }, royaltyEffect = { popularity = 25, favor = 5 }, setFlags = { legacy_philanthropist = true }, feedText = "A legacy of compassion." },
+			{ text = "Build monuments and institutions", effects = { Money = -10000000 }, royaltyEffect = { popularity = 20, favor = 5 }, setFlags = { legacy_builder = true }, feedText = "Your name will endure in stone!", eligibility = function(state) return (state.Money or 0) >= 10000000 end },
 		},
 	},
 }
@@ -6944,10 +6957,10 @@ local RoyalRecognitionEvents = {
 		maxOccurrences = 15,
 		eligibility = function(state) return canHaveRoyalEvents(state) end,
 		choices = {
-			{ text = "Wave gracefully and pose for photos", effects = { Happiness = 8 }, royaltyEffect = { popularity = 5 }, setFlags = { photogenic_royal = true }, feed = "You handled the attention like a true royal! The photos will be all over social media." },
-			{ text = "Stop and chat with your subjects warmly", effects = { Happiness = 10, Looks = 2 }, royaltyEffect = { popularity = 10 }, setFlags = { people_person_royal = true }, feed = "Your warmth and accessibility made everyone's day! 'The royal actually talked to me!'" },
-			{ text = "Politely excuse yourself - duty calls", effects = { Happiness = 3 }, royaltyEffect = { popularity = -2 }, feed = "You maintained your privacy but seemed a bit aloof." },
-			{ text = "Security escorts you away quickly", effects = { Happiness = -2 }, royaltyEffect = { popularity = -5 }, setFlags = { privacy_focused = true }, feed = "Your security team swept you away. 'Too good for us commoners?' some muttered." },
+			{ text = "Wave gracefully and pose for photos", effects = { Happiness = 8 }, royaltyEffect = { popularity = 5, favor = 5 }, setFlags = { photogenic_royal = true }, feed = "You handled the attention like a true royal! The photos will be all over social media." },
+			{ text = "Stop and chat with your subjects warmly", effects = { Happiness = 10, Looks = 2 }, royaltyEffect = { popularity = 10, favor = 5 }, setFlags = { people_person_royal = true }, feed = "Your warmth and accessibility made everyone's day! 'The royal actually talked to me!'" },
+			{ text = "Politely excuse yourself - duty calls", effects = { Happiness = 3 }, royaltyEffect = { popularity = -2, favor = 5 }, feed = "You maintained your privacy but seemed a bit aloof." },
+			{ text = "Security escorts you away quickly", effects = { Happiness = -2 }, royaltyEffect = { popularity = -5, favor = 5 }, setFlags = { privacy_focused = true }, feed = "Your security team swept you away. 'Too good for us commoners?' some muttered." },
 		},
 	},
 	{
@@ -6968,10 +6981,10 @@ local RoyalRecognitionEvents = {
 		maxOccurrences = 12,
 		eligibility = function(state) return canHaveRoyalEvents(state) end,
 		choices = {
-			{ text = "Accept the VIP treatment graciously", effects = { Happiness = 12 }, royaltyEffect = { popularity = 3 }, feed = "Being royalty has its perks! The VIP treatment was divine." },
-			{ text = "Invite some regular people to join you", effects = { Happiness = 10 }, royaltyEffect = { popularity = 8 }, setFlags = { generous_royal = true }, feed = "You made some lucky commoners' night by inviting them to the VIP section!" },
-			{ text = "Leave a massive tip for the staff", effects = { Happiness = 8, Money = -5000 }, royaltyEffect = { popularity = 5 }, feed = "Your generosity will be talked about for weeks!" },
-			{ text = "Ask to be treated like everyone else", effects = { Happiness = 5 }, royaltyEffect = { popularity = 10 }, setFlags = { humble_royal = true }, feed = "Your humility impressed everyone. 'A royal who wants to be normal!'" },
+			{ text = "Accept the VIP treatment graciously", effects = { Happiness = 12 }, royaltyEffect = { popularity = 3, favor = 5 }, feed = "Being royalty has its perks! The VIP treatment was divine." },
+			{ text = "Invite some regular people to join you", effects = { Happiness = 10 }, royaltyEffect = { popularity = 8, favor = 5 }, setFlags = { generous_royal = true }, feed = "You made some lucky commoners' night by inviting them to the VIP section!" },
+			{ text = "Leave a massive tip for the staff", effects = { Happiness = 8, Money = -5000 }, royaltyEffect = { popularity = 5, favor = 5 }, feed = "Your generosity will be talked about for weeks!" },
+			{ text = "Ask to be treated like everyone else", effects = { Happiness = 5 }, royaltyEffect = { popularity = 10, favor = 5 }, setFlags = { humble_royal = true }, feed = "Your humility impressed everyone. 'A royal who wants to be normal!'" },
 		},
 	},
 	{
@@ -6990,10 +7003,10 @@ local RoyalRecognitionEvents = {
 		maxOccurrences = 8,
 		eligibility = function(state) return canHaveRoyalEvents(state) end,
 		choices = {
-			{ text = "Kneel down and chat with them warmly", effects = { Happiness = 15 }, royaltyEffect = { popularity = 12 }, setFlags = { loves_children = true }, feed = "The child was speechless with joy! This moment will be a core memory for them." },
-			{ text = "Give them a royal pin or small gift", effects = { Happiness = 12, Money = -100 }, royaltyEffect = { popularity = 10 }, feed = "The child screamed with joy! 'I got a gift from royalty!'" },
-			{ text = "Pose for a photo with them", effects = { Happiness = 10 }, royaltyEffect = { popularity = 8 }, feed = "That photo is going to be framed on their wall forever!" },
-			{ text = "Have security move them along", effects = { Happiness = -3 }, royaltyEffect = { popularity = -8 }, feed = "The child burst into tears. The parent gave you a dirty look. Not your finest moment." },
+			{ text = "Kneel down and chat with them warmly", effects = { Happiness = 15 }, royaltyEffect = { popularity = 12, favor = 5 }, setFlags = { loves_children = true }, feed = "The child was speechless with joy! This moment will be a core memory for them." },
+			{ text = "Give them a royal pin or small gift", effects = { Happiness = 12, Money = -100 }, royaltyEffect = { popularity = 10, favor = 5 }, feed = "The child screamed with joy! 'I got a gift from royalty!'" },
+			{ text = "Pose for a photo with them", effects = { Happiness = 10 }, royaltyEffect = { popularity = 8, favor = 5 }, feed = "That photo is going to be framed on their wall forever!" },
+			{ text = "Have security move them along", effects = { Happiness = -3 }, royaltyEffect = { popularity = -8, favor = 5 }, feed = "The child burst into tears. The parent gave you a dirty look. Not your finest moment." },
 		},
 	},
 	{
@@ -7015,10 +7028,10 @@ local RoyalRecognitionEvents = {
 		maxOccurrences = 20,
 		eligibility = function(state) return canHaveRoyalEvents(state) end,
 		choices = {
-			{ text = "Embrace it - post more on royal social media", effects = { Happiness = 5 }, royaltyEffect = { popularity = 5 }, setFlags = { media_savvy = true }, feed = "Your social media engagement is through the roof!" },
-			{ text = "Give an exclusive interview", effects = { Happiness = 3 }, royaltyEffect = { popularity = 8 }, feed = "The interview humanized you. Public approval rises." },
-			{ text = "No comment - maintain royal mystery", effects = { Happiness = 2 }, royaltyEffect = { popularity = 0 }, feed = "The mystery continues. Some respect it, others want more." },
-			{ text = "Release a stern statement demanding privacy", effects = { Happiness = -2 }, royaltyEffect = { popularity = -5 }, feed = "Your statement backfired. 'They chose to be royal!'" },
+			{ text = "Embrace it - post more on royal social media", effects = { Happiness = 5 }, royaltyEffect = { popularity = 5, favor = 5 }, setFlags = { media_savvy = true }, feed = "Your social media engagement is through the roof!" },
+			{ text = "Give an exclusive interview", effects = { Happiness = 3 }, royaltyEffect = { popularity = 8, favor = 5 }, feed = "The interview humanized you. Public approval rises." },
+			{ text = "No comment - maintain royal mystery", effects = { Happiness = 2 }, royaltyEffect = { popularity = 0, favor = 5 }, feed = "The mystery continues. Some respect it, others want more." },
+			{ text = "Release a stern statement demanding privacy", effects = { Happiness = -2 }, royaltyEffect = { popularity = -5, favor = 5 }, feed = "Your statement backfired. 'They chose to be royal!'" },
 		},
 	},
 	{
@@ -7037,10 +7050,10 @@ local RoyalRecognitionEvents = {
 		maxOccurrences = 6,
 		eligibility = function(state) return canHaveRoyalEvents(state) end,
 		choices = {
-			{ text = "They want a photo with you - grant it warmly", effects = { Happiness = 8 }, royaltyEffect = { popularity = 5 }, setFlags = { kind_to_staff = true }, feed = "The staff member was overjoyed! 'The royal family are so kind!'" },
-			{ text = "They need help with a family medical bill - help them", effects = { Happiness = 12, Money = -10000 }, royaltyEffect = { popularity = 8 }, setFlags = { generous_employer = true }, feed = "You changed their life. Word spread about your generosity." },
-			{ text = "They have a suggestion for improving palace operations - listen", effects = { Happiness = 5, Smarts = 3 }, royaltyEffect = { popularity = 3 }, feed = "Their suggestion was actually brilliant! Staff feel valued." },
-			{ text = "Tell them to go through proper channels", effects = { Happiness = -2 }, royaltyEffect = { popularity = -3 }, feed = "Bureaucracy wins. The staff member looked disappointed." },
+			{ text = "They want a photo with you - grant it warmly", effects = { Happiness = 8 }, royaltyEffect = { popularity = 5, favor = 5 }, setFlags = { kind_to_staff = true }, feed = "The staff member was overjoyed! 'The royal family are so kind!'" },
+			{ text = "They need help with a family medical bill - help them", effects = { Happiness = 12, Money = -10000 }, royaltyEffect = { popularity = 8, favor = 5 }, setFlags = { generous_employer = true }, feed = "You changed their life. Word spread about your generosity." },
+			{ text = "They have a suggestion for improving palace operations - listen", effects = { Happiness = 5, Smarts = 3 }, royaltyEffect = { popularity = 3, favor = 5 }, feed = "Their suggestion was actually brilliant! Staff feel valued." },
+			{ text = "Tell them to go through proper channels", effects = { Happiness = -2 }, royaltyEffect = { popularity = -3, favor = 5 }, feed = "Bureaucracy wins. The staff member looked disappointed." },
 		},
 	},
 	{
@@ -7059,10 +7072,10 @@ local RoyalRecognitionEvents = {
 		maxOccurrences = 10,
 		eligibility = function(state) return canHaveRoyalEvents(state) end,
 		choices = {
-			{ text = "Wave regally to the crowds from the window", effects = { Happiness = 10 }, royaltyEffect = { popularity = 8 }, setFlags = { loves_motorcades = true }, feed = "The crowds went wild when you waved! Photos everywhere!" },
-			{ text = "Roll down the window and really connect with people", effects = { Happiness = 12 }, royaltyEffect = { popularity = 12 }, feed = "Security was nervous but the people LOVED your accessibility!" },
-			{ text = "Read a book - it's just transport", effects = { Happiness = 2, Smarts = 3 }, royaltyEffect = { popularity = -2 }, feed = "Efficient use of time, but missed an opportunity to connect." },
-			{ text = "Ask the driver to take a scenic detour", effects = { Happiness = 6 }, royaltyEffect = { popularity = 3 }, feed = "You got to see parts of the kingdom you'd never noticed before!" },
+			{ text = "Wave regally to the crowds from the window", effects = { Happiness = 10 }, royaltyEffect = { popularity = 8, favor = 5 }, setFlags = { loves_motorcades = true }, feed = "The crowds went wild when you waved! Photos everywhere!" },
+			{ text = "Roll down the window and really connect with people", effects = { Happiness = 12 }, royaltyEffect = { popularity = 12, favor = 5 }, feed = "Security was nervous but the people LOVED your accessibility!" },
+			{ text = "Read a book - it's just transport", effects = { Happiness = 2, Smarts = 3 }, royaltyEffect = { popularity = -2, favor = 5 }, feed = "Efficient use of time, but missed an opportunity to connect." },
+			{ text = "Ask the driver to take a scenic detour", effects = { Happiness = 6 }, royaltyEffect = { popularity = 3, favor = 5 }, feed = "You got to see parts of the kingdom you'd never noticed before!" },
 		},
 	},
 }
@@ -7101,7 +7114,7 @@ local ExpandedRoyalVariety = {
 			{
 				text = "Buy something extravagant ($100,000+)",
 				effects = { Happiness = 15, Money = -150000 },
-				royaltyEffect = { popularity = -5 },
+				royaltyEffect = { popularity = -5, favor = 5 },
 				setFlags = { luxury_shopper = true },
 				feed = "You purchased an incredible piece! The tabloids will have opinions about this...",
 				eligibility = function(state) return (state.Money or 0) >= 150000, "💸 Need $150K" end,
@@ -7109,20 +7122,20 @@ local ExpandedRoyalVariety = {
 			{
 				text = "Browse and appreciate but buy nothing",
 				effects = { Happiness = 8, Smarts = 2 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				feed = "You showed restraint and class. 'A wise royal!' the staff whispered.",
 			},
 			{
 				text = "Buy gifts for the staff who served you",
 				effects = { Happiness = 12, Money = -5000 },
-				royaltyEffect = { popularity = 15 },
+				royaltyEffect = { popularity = 15, favor = 5 },
 				setFlags = { generous_royal = true },
 				feed = "The staff were moved to tears! Word of your generosity spread quickly.",
 			},
 			{
 				text = "Request items be sent to a charity auction",
 				effects = { Happiness = 10 },
-				royaltyEffect = { popularity = 20 },
+				royaltyEffect = { popularity = 20, favor = 5 },
 				setFlags = { charitable_shopper = true },
 				feed = "Your charitable thinking impressed everyone! Headlines praised your philanthropy.",
 			},
@@ -7153,21 +7166,21 @@ local ExpandedRoyalVariety = {
 			{
 				text = "Follow all medical advice strictly",
 				effects = { Health = 10, Happiness = -3 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				setFlags = { health_conscious_royal = true },
 				feed = "You're taking your royal responsibility to stay healthy seriously!",
 			},
 			{
 				text = "Hire additional private specialists",
 				effects = { Health = 15, Money = -50000, Happiness = 5 },
-				royaltyEffect = { popularity = 3 },
+				royaltyEffect = { popularity = 3, favor = 5 },
 				feed = "The best doctors in the world are now monitoring your health!",
 				eligibility = function(state) return (state.Money or 0) >= 50000, "💸 Need $50K" end,
 			},
 			{
 				text = "Politely ignore the recommendations",
 				effects = { Health = -5, Happiness = 5 },
-				royaltyEffect = { popularity = -2 },
+				royaltyEffect = { popularity = -2, favor = 5 },
 				feed = "You'll live your royal life your way, health be damned!",
 			},
 		},
@@ -7195,7 +7208,7 @@ local ExpandedRoyalVariety = {
 			{
 				text = "Pay for their silence ($200,000)",
 				effects = { Money = -200000, Happiness = -5 },
-				royaltyEffect = { popularity = 0 },
+				royaltyEffect = { popularity = 0, favor = 5 },
 				setFlags = { paid_for_silence = true },
 				feed = "The scandal was buried. But at what cost to your integrity?",
 				eligibility = function(state) return (state.Money or 0) >= 200000, "💸 Need $200K" end,
@@ -7203,20 +7216,20 @@ local ExpandedRoyalVariety = {
 			{
 				text = "Let the palace PR team handle it",
 				effects = { Happiness = 2 },
-				royaltyEffect = { popularity = -5 },
+				royaltyEffect = { popularity = -5, favor = 5 },
 				feed = "The official response was... bureaucratic. Some believed it, some didn't.",
 			},
 			{
 				text = "Get ahead of it - address it publicly",
 				effects = { Happiness = 8 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { transparent_royal = true },
 				feed = "Your honesty was refreshing! The public appreciated your transparency.",
 			},
 			{
 				text = "Have palace security investigate",
 				effects = { Happiness = -2 },
-				royaltyEffect = { popularity = -3 },
+				royaltyEffect = { popularity = -3, favor = 5 },
 				setFlags = { paranoid_royal = true },
 				feed = "The investigation found nothing concrete, but rumors persist.",
 			},
@@ -7244,14 +7257,14 @@ local ExpandedRoyalVariety = {
 			{
 				text = "Fully immerse yourself and learn",
 				effects = { Happiness = 12, Smarts = 5 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { cultured_royal = true },
 				feed = "Your genuine interest in the arts impressed everyone! A true patron!",
 			},
 			{
 				text = "Make a substantial donation ($500,000)",
 				effects = { Happiness = 10, Money = -500000 },
-				royaltyEffect = { popularity = 15 },
+				royaltyEffect = { popularity = 15, favor = 5 },
 				setFlags = { arts_benefactor = true },
 				feed = "Your donation will support the arts for years! Buildings may be named after you!",
 				eligibility = function(state) return (state.Money or 0) >= 500000, "💸 Need $500K" end,
@@ -7259,7 +7272,7 @@ local ExpandedRoyalVariety = {
 			{
 				text = "Attend but stay for minimum time",
 				effects = { Happiness = 3 },
-				royaltyEffect = { popularity = 2 },
+				royaltyEffect = { popularity = 2, favor = 5 },
 				feed = "You showed up. That's what matters... technically.",
 			},
 		},
@@ -7286,14 +7299,14 @@ local ExpandedRoyalVariety = {
 			{
 				text = "Diplomatic state visit (official)",
 				effects = { Happiness = 8, Smarts = 5 },
-				royaltyEffect = { popularity = 15 },
+				royaltyEffect = { popularity = 15, favor = 5 },
 				setFlags = { diplomatic_traveler = true },
 				feed = "Your state visit strengthened international relations! A royal success!",
 			},
 			{
 				text = "Private luxury vacation ($300,000)",
 				effects = { Happiness = 20, Health = 5, Money = -300000 },
-				royaltyEffect = { popularity = -8 },
+				royaltyEffect = { popularity = -8, favor = 5 },
 				setFlags = { jet_setter = true },
 				feed = "Pure relaxation! But tabloids criticized your 'extravagance'.",
 				eligibility = function(state) return (state.Money or 0) >= 300000, "💸 Need $300K" end,
@@ -7301,14 +7314,14 @@ local ExpandedRoyalVariety = {
 			{
 				text = "Humanitarian mission abroad",
 				effects = { Happiness = 15 },
-				royaltyEffect = { popularity = 25 },
+				royaltyEffect = { popularity = 25, favor = 5 },
 				setFlags = { humanitarian_royal = true },
 				feed = "Your visit to crisis zones moved the nation. You're truly making a difference!",
 			},
 			{
 				text = "Stay home and enjoy palace life",
 				effects = { Happiness = 5 },
-				royaltyEffect = { popularity = 0 },
+				royaltyEffect = { popularity = 0, favor = 5 },
 				feed = "Sometimes the best trip is no trip at all. Palace comforts await.",
 			},
 		},
@@ -7335,20 +7348,20 @@ local ExpandedRoyalVariety = {
 			{
 				text = "Take them on an official appearance",
 				effects = { Happiness = 12 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				setFlags = { pet_loving_royal = true },
 				feed = "The public went crazy for your adorable pets! 'Best royal moment ever!'",
 			},
 			{
 				text = "Spend quiet time in the gardens together",
 				effects = { Happiness = 15, Health = 3 },
-				royaltyEffect = { popularity = 3 },
+				royaltyEffect = { popularity = 3, favor = 5 },
 				feed = "Peaceful moments like these are priceless. Pure royal relaxation.",
 			},
 			{
 				text = "Commission a portrait of your pet ($50,000)",
 				effects = { Happiness = 10, Money = -50000 },
-				royaltyEffect = { popularity = -2 },
+				royaltyEffect = { popularity = -2, favor = 5 },
 				setFlags = { pet_portrait = true },
 				feed = "A master artist has immortalized your beloved companion!",
 				eligibility = function(state) return (state.Money or 0) >= 50000, "💸 Need $50K" end,
@@ -7379,21 +7392,21 @@ local ExpandedRoyalVariety = {
 			{
 				text = "Launch a modern royal social media presence",
 				effects = { Happiness = 10, Smarts = 3 },
-				royaltyEffect = { popularity = 20 },
+				royaltyEffect = { popularity = 20, favor = 5 },
 				setFlags = { tech_savvy_royal = true },
 				feed = "The royal accounts went viral! Young people are actually interested in the monarchy now!",
 			},
 			{
 				text = "Keep traditions - no major changes",
 				effects = { Happiness = 3 },
-				royaltyEffect = { popularity = -5 },
+				royaltyEffect = { popularity = -5, favor = 5 },
 				setFlags = { traditional_royal = true },
 				feed = "Critics say you're out of touch. But some appreciate the stability.",
 			},
 			{
 				text = "Hire a young tech-savvy advisor",
 				effects = { Money = -100000, Happiness = 8 },
-				royaltyEffect = { popularity = 12 },
+				royaltyEffect = { popularity = 12, favor = 5 },
 				feed = "The advisor's ideas are transforming how people see the monarchy!",
 				eligibility = function(state) return (state.Money or 0) >= 100000, "💸 Need $100K" end,
 			},
@@ -7428,7 +7441,7 @@ local ExpandedRoyalVariety = {
 			{
 				text = "Grand public celebration ($2,000,000)",
 				effects = { Happiness = 25, Money = -2000000 },
-				royaltyEffect = { popularity = 30 },
+				royaltyEffect = { popularity = 30, favor = 5 },
 				setFlags = { grand_birthday = true },
 				feed = "The celebration was magnificent! Streets filled with well-wishers!",
 				eligibility = function(state) return (state.Money or 0) >= 2000000, "💸 Need $2M" end,
@@ -7436,21 +7449,21 @@ local ExpandedRoyalVariety = {
 			{
 				text = "Intimate palace celebration ($100,000)",
 				effects = { Happiness = 20, Money = -100000 },
-				royaltyEffect = { popularity = 10 },
+				royaltyEffect = { popularity = 10, favor = 5 },
 				feed = "A beautiful celebration with close family and friends.",
 				eligibility = function(state) return (state.Money or 0) >= 100000, "💸 Need $100K" end,
 			},
 			{
 				text = "Charity gala in your honor",
 				effects = { Happiness = 18 },
-				royaltyEffect = { popularity = 25 },
+				royaltyEffect = { popularity = 25, favor = 5 },
 				setFlags = { charitable_birthday = true },
 				feed = "Your birthday raised millions for charity! Headlines praised your generosity.",
 			},
 			{
 				text = "Private day - just for you",
 				effects = { Happiness = 15, Health = 5 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				feed = "A quiet day of reflection. Sometimes royalty needs peace too.",
 			},
 		},
@@ -7477,7 +7490,7 @@ local ExpandedRoyalVariety = {
 			{
 				text = "Make a bold investment ($5,000,000)",
 				effects = { Money = -5000000 },
-				royaltyEffect = { popularity = -3 },
+				royaltyEffect = { popularity = -3, favor = 5 },
 				feedText = "Investing...",
 				eligibility = function(state) return (state.Money or 0) >= 5000000, "💸 Need $5M" end,
 				onResolve = function(state)
@@ -7499,7 +7512,7 @@ local ExpandedRoyalVariety = {
 			{
 				text = "Conservative investment ($1,000,000)",
 				effects = { Money = -1000000 },
-				royaltyEffect = { popularity = 0 },
+				royaltyEffect = { popularity = 0, favor = 5 },
 				feedText = "Playing it safe...",
 				eligibility = function(state) return (state.Money or 0) >= 1000000, "💸 Need $1M" end,
 				onResolve = function(state)
@@ -7512,7 +7525,7 @@ local ExpandedRoyalVariety = {
 			{
 				text = "Invest in sustainable/ethical causes",
 				effects = { Money = -500000, Happiness = 10 },
-				royaltyEffect = { popularity = 15 },
+				royaltyEffect = { popularity = 15, favor = 5 },
 				setFlags = { ethical_investor = true },
 				feed = "Your ethical investments make a statement! The public loves socially conscious royalty.",
 				eligibility = function(state) return (state.Money or 0) >= 500000, "💸 Need $500K" end,
@@ -7547,28 +7560,28 @@ local ExpandedRoyalVariety = {
 			{
 				text = "Date whoever you want - protocol be damned",
 				effects = { Happiness = 15 },
-				royaltyEffect = { popularity = -10 },
+				royaltyEffect = { popularity = -10, favor = 5 },
 				setFlags = { rebellious_romantic = true },
 				feed = "Your choice of partner shocked the traditionalists! But love is love.",
 			},
 			{
 				text = "Only consider 'suitable' matches",
 				effects = { Happiness = -5, Smarts = 2 },
-				royaltyEffect = { popularity = 5 },
+				royaltyEffect = { popularity = 5, favor = 5 },
 				setFlags = { traditional_romantic = true },
 				feed = "Playing by the rules. Your options are limited but 'appropriate'.",
 			},
 			{
 				text = "Focus on royal duties, not romance",
 				effects = { Happiness = -3 },
-				royaltyEffect = { popularity = 8 },
+				royaltyEffect = { popularity = 8, favor = 5 },
 				setFlags = { duty_first = true },
 				feed = "Crown before heart. Some admire your dedication, others pity you.",
 			},
 			{
 				text = "Keep your private life completely secret",
 				effects = { Happiness = 8 },
-				royaltyEffect = { popularity = 0 },
+				royaltyEffect = { popularity = 0, favor = 5 },
 				setFlags = { private_romantic = true },
 				feed = "The mystery only makes people more curious! But you have peace.",
 			},

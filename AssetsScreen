@@ -41,8 +41,9 @@ F.Button = tryFont("GothamBold", "GothamSemibold", "SourceSansBold", "SourceSans
 F.Bold   = tryFont("GothamBold", "GothamBlack", "SourceSansBold", "SourceSans")
 
 -- CRITICAL FIX: Triple-check all fonts are valid
+-- BUG FIX: Use typeof() == "EnumItem" instead of type() == "userdata"
 for key, value in pairs(F) do
-	if not value or type(value) ~= "userdata" then
+	if not value or typeof(value) ~= "EnumItem" then
 		F[key] = DEFAULT_FONT
 	end
 end
@@ -101,6 +102,32 @@ C.Gray900    = C.Gray900    or Color3.fromRGB(17, 24, 39)
 
 -- Extra safety colors
 C.Bg         = C.Bg         or Color3.fromRGB(246, 248, 252)
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- DARK MODE COLOR DEFINITIONS - CRITICAL FIX: Must be defined BEFORE any functions!
+-- Bug fixed: DarkColors was defined at line 2655+ but used in closures earlier
+-- ═══════════════════════════════════════════════════════════════════════════════
+local DarkColors = {
+	Bg = Color3.fromRGB(17, 24, 39),
+	Surface = Color3.fromRGB(31, 41, 55),
+	Card = Color3.fromRGB(45, 55, 72),
+	CardAlt = Color3.fromRGB(55, 65, 81),
+	TextPrimary = Color3.fromRGB(243, 244, 246),
+	TextSecondary = Color3.fromRGB(156, 163, 175),
+	TextMuted = Color3.fromRGB(107, 114, 128),
+	Border = Color3.fromRGB(75, 85, 99),
+}
+
+local LightColors = {
+	Bg = C.Bg or Color3.fromRGB(246, 248, 252),
+	Surface = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	Card = C.White or Color3.fromRGB(255, 255, 255),
+	CardAlt = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	TextPrimary = C.Gray900 or Color3.fromRGB(17, 24, 39),
+	TextSecondary = C.Gray700 or Color3.fromRGB(55, 65, 81),
+	TextMuted = C.Gray500 or Color3.fromRGB(107, 114, 128),
+	Border = C.Gray200 or Color3.fromRGB(229, 231, 235),
+}
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- MOBILE RESPONSIVE SYSTEM
@@ -424,7 +451,8 @@ function AssetsScreen:healUIState(state)
 	-- HOUSING DISPLAY VALIDATION
 	-- Palace should only display for actual royalty
 	-- ═══════════════════════════════════════════════════════════════════════
-	local isRoyal = flags.is_royalty or flags.royal_birth or
+	-- CRITICAL FIX #511: Check ALL royalty flags for consistency
+	local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or
 		(state.RoyalState and state.RoyalState.isRoyal)
 	
 	if state.HousingState then
@@ -1142,7 +1170,9 @@ function AssetsScreen:populateProperty()
 	local royalState = self.playerState and self.playerState.RoyalState
 	
 	-- PRIORITY 1: Royalty (palace)
-	if flags.is_royalty or (royalState and royalState.isRoyal) then
+	-- CRITICAL FIX #511b: Check ALL royalty flags for consistency
+	if flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or 
+		(royalState and royalState.isRoyal) then
 		livingEmoji = "🏰"
 		livingStatus = "Royal Palace"
 		local country = royalState and royalState.countryName or "European Kingdom"
@@ -1417,7 +1447,9 @@ function AssetsScreen:populateProperty()
 		local royalState = self.playerState and self.playerState.RoyalState
 		
 		-- CRITICAL FIX: Royalty gets a palace as their primary residence!
-		if flags.is_royalty or (royalState and royalState.isRoyal) then
+		-- CRITICAL FIX #511c: Check ALL royalty flags for consistency
+		if flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or 
+			(royalState and royalState.isRoyal) then
 			local country = royalState and royalState.countryName or "European Kingdom"
 			local title = royalState and royalState.title or "Royal"
 			local residenceEntry = {
@@ -2650,27 +2682,9 @@ function AssetsScreen:hide()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- DARK MODE SUPPORT - Comprehensive color updates
+-- DARK MODE SUPPORT - Helper functions
+-- NOTE: DarkColors and LightColors are now defined at the TOP of the file
 -- ═══════════════════════════════════════════════════════════════════════════════
-local DarkColors = {
-	Bg = Color3.fromRGB(17, 24, 39),
-	Surface = Color3.fromRGB(31, 41, 55),
-	Card = Color3.fromRGB(45, 55, 72),
-	CardAlt = Color3.fromRGB(55, 65, 81),
-	TextPrimary = Color3.fromRGB(243, 244, 246),
-	TextSecondary = Color3.fromRGB(156, 163, 175),
-	Border = Color3.fromRGB(75, 85, 99),
-}
-
-local LightColors = {
-	Bg = C.Bg or Color3.fromRGB(246, 248, 252),
-	Surface = C.Gray100 or Color3.fromRGB(243, 244, 246),
-	Card = C.White or Color3.fromRGB(255, 255, 255),
-	CardAlt = C.Gray100 or Color3.fromRGB(243, 244, 246),
-	TextPrimary = C.Gray900 or Color3.fromRGB(17, 24, 39),
-	TextSecondary = C.Gray700 or Color3.fromRGB(55, 65, 81),
-	Border = C.Gray200 or Color3.fromRGB(229, 231, 235),
-}
 
 local function isWhitish(color)
 	local r, g, b = color.R * 255, color.G * 255, color.B * 255

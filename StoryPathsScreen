@@ -99,6 +99,33 @@ C.Gray900    = C.Gray900    or Color3.fromRGB(17, 24, 39)
 C.Bg         = C.Bg         or Color3.fromRGB(246, 248, 252)
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- DARK MODE COLOR DEFINITIONS - CRITICAL FIX: Must be defined BEFORE any functions!
+-- Bug fixed: DarkColors was defined at line 3205+ but used in closures earlier
+-- This caused "attempt to index nil" errors
+-- ═══════════════════════════════════════════════════════════════════════════════
+local DarkColors = {
+	Bg = Color3.fromRGB(17, 24, 39),
+	Surface = Color3.fromRGB(31, 41, 55),
+	Card = Color3.fromRGB(45, 55, 72),
+	CardAlt = Color3.fromRGB(55, 65, 81),
+	TextPrimary = Color3.fromRGB(243, 244, 246),
+	TextSecondary = Color3.fromRGB(156, 163, 175),
+	TextMuted = Color3.fromRGB(107, 114, 128),
+	Border = Color3.fromRGB(75, 85, 99),
+}
+
+local LightColors = {
+	Bg = C.Bg or Color3.fromRGB(246, 248, 252),
+	Surface = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	Card = C.White or Color3.fromRGB(255, 255, 255),
+	CardAlt = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	TextPrimary = C.Gray900 or Color3.fromRGB(17, 24, 39),
+	TextSecondary = C.Gray700 or Color3.fromRGB(55, 65, 81),
+	TextMuted = C.Gray500 or Color3.fromRGB(107, 114, 128),
+	Border = C.Gray200 or Color3.fromRGB(229, 231, 235),
+}
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 -- MOBILE RESPONSIVE SYSTEM
 -- ═══════════════════════════════════════════════════════════════════════════════
 
@@ -315,12 +342,14 @@ local Paths = {
 		isPremium = true,
 		gamepassKey = "ROYALTY",
 		gamepassName = "Royalty Pass",
+		-- CRITICAL FIX: Stage IDs MUST match LifeBackend StoryPathStageThresholds!
+		-- Bug: Stage names were courted/engaged/married but backend uses courtier/noble/consort
 		stages = {
 			{ id = "commoner", name = "Commoner", emoji = "👤", description = "Regular person" },
-			{ id = "courted", name = "Being Courted", emoji = "💕", description = "Royal interest" },
-			{ id = "engaged", name = "Royal Engaged", emoji = "💍", description = "Engagement announced" },
-			{ id = "married", name = "Royal Spouse", emoji = "👰", description = "Part of the family" },
-			{ id = "monarch", name = "Monarch", emoji = "👑", description = "Rule the kingdom!" },
+			{ id = "courtier", name = "Courtier", emoji = "💕", description = "Royal court access" },
+			{ id = "noble", name = "Noble", emoji = "🏰", description = "Granted noble title" },
+			{ id = "consort", name = "Royal Consort", emoji = "💍", description = "Married to royalty" },
+			{ id = "monarch_consort", name = "Monarch's Consort", emoji = "👑", description = "Spouse of the monarch!" },
 		},
 		actions = {
 			{ id = "charm", name = "Charm Royals", emoji = "😊", effect = "+Favor" },
@@ -497,7 +526,10 @@ function StoryPathsScreen:isBornRoyal()
 	local state = self.playerState
 	if not state then return false end
 	local flags = state.Flags or {}
-	return flags.born_royal == true or flags.is_royalty == true
+	-- CRITICAL FIX: Only check born_royal and royal_birth flags
+	-- Bug: Previously included is_royalty which can be true for married-into royalty!
+	-- is_royalty is set for BOTH born royals AND married royals, so don't use it here
+	return flags.born_royal == true or flags.royal_birth == true
 end
 
 function StoryPathsScreen:isMarriedRoyalty()
@@ -533,12 +565,14 @@ end
 -- Stage thresholds for progress bars (must match LifeBackend!)
 -- CRITICAL: Must be defined BEFORE functions that use it!
 local StageThresholds = {
-	-- CRITICAL FIX: Removed president since it's not in Paths.political.stages
+	-- CRITICAL FIX #POLITICAL-1: President IS in Paths.political.stages, must include it!
+	-- Bug: UI wasn't showing president stage because threshold was missing
 	political = {
 		{ stage = "local_office", threshold = 0, title = "Local Politician" },
 		{ stage = "mayor", threshold = 30, title = "Mayor" },
 		{ stage = "governor", threshold = 60, title = "Governor" },
 		{ stage = "senator", threshold = 100, title = "Senator" },
+		{ stage = "president", threshold = 150, title = "President" },
 	},
 	criminal = {
 		{ stage = "hustler", threshold = 0, title = "Street Hustler" },
@@ -563,21 +597,22 @@ local StageThresholds = {
 		{ stage = "celebrity", threshold = 80, title = "Celebrity" },
 		{ stage = "icon", threshold = 120, title = "Cultural Icon" },
 	},
+	-- CRITICAL FIX: Thresholds MUST match LifeBackend StoryPathStageThresholds!
+	-- Bug: UI was showing wrong progress because thresholds were out of sync
 	royal = {
 		{ stage = "commoner", threshold = 0, title = "Commoner" },
-		{ stage = "courted", threshold = 25, title = "Being Courted" },
-		{ stage = "engaged", threshold = 50, title = "Royal Engaged" },
-		{ stage = "married", threshold = 80, title = "Royal Spouse" },
-		{ stage = "monarch", threshold = 120, title = "Monarch" },
+		{ stage = "courtier", threshold = 15, title = "Courtier" },
+		{ stage = "noble", threshold = 35, title = "Noble" },
+		{ stage = "consort", threshold = 60, title = "Royal Consort" },
+		{ stage = "monarch_consort", threshold = 100, title = "Monarch Consort" },
 	},
-	-- CRITICAL FIX: royal_born thresholds must match Paths.royal_born.stages!
-	-- Actual stages are: heir, young_royal, working_royal, heir_apparent, monarch
+	-- CRITICAL FIX: royal_born thresholds must match LifeBackend!
 	royal_born = {
 		{ stage = "heir", threshold = 0, title = "Royal Heir" },
-		{ stage = "young_royal", threshold = 25, title = "Young Royal" },
-		{ stage = "working_royal", threshold = 50, title = "Working Royal" },
-		{ stage = "heir_apparent", threshold = 80, title = "Heir Apparent" },
-		{ stage = "monarch", threshold = 120, title = "Monarch" },
+		{ stage = "young_royal", threshold = 15, title = "Young Royal" },
+		{ stage = "working_royal", threshold = 35, title = "Working Royal" },
+		{ stage = "heir_apparent", threshold = 60, title = "Heir Apparent" },
+		{ stage = "monarch", threshold = 100, title = "Monarch" },
 	},
 }
 
@@ -3200,27 +3235,9 @@ function StoryPathsScreen:hide()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- DARK MODE SUPPORT - Comprehensive color updates
+-- DARK MODE SUPPORT - Helper functions
+-- NOTE: DarkColors and LightColors are now defined at the TOP of the file
 -- ═══════════════════════════════════════════════════════════════════════════════
-local DarkColors = {
-	Bg = Color3.fromRGB(17, 24, 39),
-	Surface = Color3.fromRGB(31, 41, 55),
-	Card = Color3.fromRGB(45, 55, 72),
-	CardAlt = Color3.fromRGB(55, 65, 81),
-	TextPrimary = Color3.fromRGB(243, 244, 246),
-	TextSecondary = Color3.fromRGB(156, 163, 175),
-	Border = Color3.fromRGB(75, 85, 99),
-}
-
-local LightColors = {
-	Bg = C.Bg or Color3.fromRGB(246, 248, 252),
-	Surface = C.Gray100 or Color3.fromRGB(243, 244, 246),
-	Card = C.White or Color3.fromRGB(255, 255, 255),
-	CardAlt = C.Gray100 or Color3.fromRGB(243, 244, 246),
-	TextPrimary = C.Gray900 or Color3.fromRGB(17, 24, 39),
-	TextSecondary = C.Gray700 or Color3.fromRGB(55, 65, 81),
-	Border = C.Gray200 or Color3.fromRGB(229, 231, 235),
-}
 
 local function isWhitish(color)
 	local r, g, b = color.R * 255, color.G * 255, color.B * 255

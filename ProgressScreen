@@ -35,8 +35,9 @@ F.Medium = tryFont("GothamMedium", "Gotham", "SourceSans")
 F.Button = tryFont("GothamBold", "GothamSemibold", "SourceSansBold", "SourceSans")
 F.Bold   = tryFont("GothamBold", "GothamBlack", "SourceSansBold", "SourceSans")
 
+-- CRITICAL FIX: Use typeof() == "EnumItem" instead of type() == "userdata"
 for key, value in pairs(F) do
-	if not value or type(value) ~= "userdata" then
+	if not value or typeof(value) ~= "EnumItem" then
 		F[key] = DEFAULT_FONT
 	end
 end
@@ -72,6 +73,32 @@ C.Gray700    = C.Gray700    or Color3.fromRGB(55, 65, 81)
 C.Gray800    = C.Gray800    or Color3.fromRGB(31, 41, 55)
 C.Gray900    = C.Gray900    or Color3.fromRGB(17, 24, 39)
 C.Bg         = C.Bg         or Color3.fromRGB(246, 248, 252)
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- DARK MODE COLOR DEFINITIONS - CRITICAL FIX: Must be defined BEFORE any functions!
+-- Bug fixed: DarkColors was defined at line 1443+ but used in closures earlier
+-- ═══════════════════════════════════════════════════════════════════════════════
+local DarkColors = {
+	Bg = Color3.fromRGB(17, 24, 39),
+	Surface = Color3.fromRGB(31, 41, 55),
+	Card = Color3.fromRGB(45, 55, 72),
+	CardAlt = Color3.fromRGB(55, 65, 81),
+	TextPrimary = Color3.fromRGB(243, 244, 246),
+	TextSecondary = Color3.fromRGB(156, 163, 175),
+	TextMuted = Color3.fromRGB(107, 114, 128),
+	Border = Color3.fromRGB(75, 85, 99),
+}
+
+local LightColors = {
+	Bg = C.Bg or Color3.fromRGB(246, 248, 252),
+	Surface = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	Card = C.White or Color3.fromRGB(255, 255, 255),
+	CardAlt = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	TextPrimary = C.Gray900 or Color3.fromRGB(17, 24, 39),
+	TextSecondary = C.Gray700 or Color3.fromRGB(55, 65, 81),
+	TextMuted = C.Gray500 or Color3.fromRGB(107, 114, 128),
+	Border = C.Gray200 or Color3.fromRGB(229, 231, 235),
+}
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- MOBILE RESPONSIVE SYSTEM
@@ -133,7 +160,11 @@ local AWARDS = {
 	end },
 	{ id = "famous", icon = "🌟", name = "Famous", desc = "Reach 100 Fame", check = function(state) return state and (state.Fame or 0) >= 100 end },
 	{ id = "married", icon = "💒", name = "Married", desc = "Get married", check = function(state) return state and state.Flags and state.Flags.married end },
-	{ id = "royalty", icon = "👑", name = "Royal Blood", desc = "Become royalty", check = function(state) return state and state.Flags and (state.Flags.is_royalty or state.Flags.royal_birth) end },
+	-- CRITICAL FIX #512: Check ALL royalty flags for consistency
+	{ id = "royalty", icon = "👑", name = "Royal Blood", desc = "Become royalty", check = function(state) 
+		return state and state.Flags and (state.Flags.is_royalty or state.Flags.royal_birth or 
+			state.Flags.born_royal or state.Flags.is_royal) 
+	end },
 	{ id = "mafia_boss", icon = "🔫", name = "Crime Boss", desc = "Become a mafia boss", check = function(state) return state and state.MobState and state.MobState.rank == "Boss" end },
 	-- CRITICAL FIX: Check multiple athlete flags, not just signed_athlete!
 	{ id = "athlete", icon = "🏅", name = "Pro Athlete", desc = "Become a professional athlete", check = function(state) 
@@ -184,9 +215,11 @@ local AWARDS = {
 		if not state or not state.RoyaltyState then return false end
 		return (state.RoyaltyState.popularity or 0) >= 90
 	end },
+	-- CRITICAL FIX #512b: Check ALL royalty flags for consistency
 	{ id = "royal_military", icon = "⚔️👑", name = "Royal Soldier", desc = "Serve in military as royalty", check = function(state) 
 		if not state or not state.Flags then return false end
-		return (state.Flags.is_royalty or state.Flags.born_royal) and state.Flags.military_service
+		return (state.Flags.is_royalty or state.Flags.born_royal or state.Flags.royal_birth or state.Flags.is_royal) 
+			and state.Flags.military_service
 	end },
 	-- Crime achievements
 	{ id = "killer", icon = "🔪", name = "Killer", desc = "Take someone's life", check = function(state) return state and state.Flags and (state.Flags.murderer or state.Flags.killed_someone) end },
@@ -1438,27 +1471,9 @@ function ProgressScreen:hide()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- DARK MODE SUPPORT - Comprehensive color updates
+-- DARK MODE SUPPORT - Helper functions
+-- NOTE: DarkColors and LightColors are now defined at the TOP of the file
 -- ═══════════════════════════════════════════════════════════════════════════════
-local DarkColors = {
-	Bg = Color3.fromRGB(17, 24, 39),
-	Surface = Color3.fromRGB(31, 41, 55),
-	Card = Color3.fromRGB(45, 55, 72),
-	CardAlt = Color3.fromRGB(55, 65, 81),
-	TextPrimary = Color3.fromRGB(243, 244, 246),
-	TextSecondary = Color3.fromRGB(156, 163, 175),
-	Border = Color3.fromRGB(75, 85, 99),
-}
-
-local LightColors = {
-	Bg = C.Bg or Color3.fromRGB(246, 248, 252),
-	Surface = C.Gray100 or Color3.fromRGB(243, 244, 246),
-	Card = C.White or Color3.fromRGB(255, 255, 255),
-	CardAlt = C.Gray100 or Color3.fromRGB(243, 244, 246),
-	TextPrimary = C.Gray900 or Color3.fromRGB(17, 24, 39),
-	TextSecondary = C.Gray700 or Color3.fromRGB(55, 65, 81),
-	Border = C.Gray200 or Color3.fromRGB(229, 231, 235),
-}
 
 local function isWhitish(color)
 	local r, g, b = color.R * 255, color.G * 255, color.B * 255
