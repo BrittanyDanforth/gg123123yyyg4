@@ -13648,6 +13648,14 @@ function LifeBackend:setLifeInfo(player, nameOrPayload, genderArg, countryArg)
 			state.Flags.royal_born_stage = 1
 			state.Flags.royal_born_current_stage = "heir"
 			state.Flags.heir_reached = true
+			
+			-- CRITICAL FIX #506: Set the active path for born royals!
+			-- Bug: "Activity failed - You're not on that path" for born royals
+			-- Born royals never called startStoryPath, so Paths.active was never set!
+			state.Paths = state.Paths or {}
+			state.Paths.active = "royal_born"
+			state.ActivePath = "royal_born"
+			state.Paths.royal_born = 10 -- Starting progress
 
 			-- Send royal birth message
 			-- CRITICAL FIX: Properly handle nil values to prevent string.format errors
@@ -29778,7 +29786,93 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	state.Paths = state.Paths or {}
 	state.Flags = state.Flags or {}
 
-	if state.Paths.active ~= pathId then
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #505: Born royals and other premium path users weren't able to do activities!
+	-- Bug: "Activity failed - You're not on that path" for born royals doing royal activities
+	-- The check was: state.Paths.active ~= pathId
+	-- But born royals NEVER start the "royal" path - they're just born royal!
+	-- Same issue for players who became royalty through marriage.
+	-- FIX: Also check if player has the relevant status flags for the path.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isOnPath = state.Paths.active == pathId
+	
+	-- Special handling for royal path - born royals and married royals can access
+	if pathId == "royal" and not isOnPath then
+		local flags = state.Flags or {}
+		local isActuallyRoyal = flags.is_royalty or flags.born_royal or flags.royal_birth or 
+			flags.is_royal or flags.royal_by_marriage or flags.married_to_royalty or
+			(state.RoyalState and state.RoyalState.isRoyal)
+		if isActuallyRoyal then
+			isOnPath = true
+			-- Auto-set the path for future consistency
+			state.Paths.active = "royal"
+			state.ActivePath = "royal"
+		end
+	end
+	
+	-- Special handling for royal_born path - same as royal
+	if pathId == "royal_born" and not isOnPath then
+		local flags = state.Flags or {}
+		local isBornRoyal = flags.born_royal or flags.royal_birth or 
+			(state.RoyalState and state.RoyalState.isRoyal)
+		if isBornRoyal then
+			isOnPath = true
+			state.Paths.active = "royal_born"
+			state.ActivePath = "royal_born"
+		end
+	end
+	
+	-- Special handling for celebrity path - actual celebrities can access
+	if pathId == "celebrity" and not isOnPath then
+		local flags = state.Flags or {}
+		local isActuallyCelebrity = flags.is_celebrity or flags.famous or flags.celebrity_status or
+			flags.content_creator or flags.pursuing_fame or 
+			(state.Fame and state.Fame >= 20) or
+			(state.FameState and state.FameState.fame and state.FameState.fame >= 20)
+		if isActuallyCelebrity then
+			isOnPath = true
+			state.Paths.active = "celebrity"
+			state.ActivePath = "celebrity"
+		end
+	end
+	
+	-- Special handling for criminal path - actual criminals can access
+	if pathId == "criminal" and not isOnPath then
+		local flags = state.Flags or {}
+		local isActuallyCriminal = flags.criminal or flags.street_hustler or flags.criminal_path or
+			flags.crime_reputation or flags.committed_crime
+		if isActuallyCriminal then
+			isOnPath = true
+			state.Paths.active = "criminal"
+			state.ActivePath = "criminal"
+		end
+	end
+	
+	-- Special handling for mafia path - actual mafia members can access
+	if pathId == "mafia" and not isOnPath then
+		local flags = state.Flags or {}
+		local isActuallyMafia = flags.in_mob or flags.mafia_member or 
+			(state.MobState and state.MobState.inMob)
+		if isActuallyMafia then
+			isOnPath = true
+			state.Paths.active = "mafia"
+			state.ActivePath = "mafia"
+		end
+	end
+	
+	-- Special handling for political path - actual politicians can access
+	if pathId == "political" and not isOnPath then
+		local flags = state.Flags or {}
+		local isActuallyPolitician = flags.politician or flags.elected_official or 
+			flags.political_career or flags.city_council or flags.mayor or flags.governor
+		if isActuallyPolitician then
+			isOnPath = true
+			state.Paths.active = "political"
+			state.ActivePath = "political"
+		end
+	end
+	
+	if not isOnPath then
 		return { success = false, message = "You're not on that path." }
 	end
 
@@ -30918,6 +31012,14 @@ function LifeBackend:handleGodModeEdit(player, payload)
 			state.Flags.royal_born_stage = 1
 			state.Flags.royal_born_current_stage = "heir"
 			state.Flags.heir_reached = true
+			
+			-- CRITICAL FIX #506b: Set the active path for born royals (God Mode)!
+			-- Bug: "Activity failed - You're not on that path" for born royals
+			-- Born royals never called startStoryPath, so Paths.active was never set!
+			state.Paths = state.Paths or {}
+			state.Paths.active = "royal_born"
+			state.ActivePath = "royal_born"
+			state.Paths.royal_born = 10 -- Starting progress
 
 			-- CRITICAL FIX: Properly handle nil values to prevent string.format errors
 			local safeTitle = tostring(title or "Royal")
