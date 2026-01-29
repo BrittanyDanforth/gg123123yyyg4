@@ -93,8 +93,8 @@ RoyalActivityEvents.RoyalDuty = {
 			feed = "Your generosity made headlines!", 
 			cost = 10000, 
 			effects = { Fame = 15, Happiness = 10 },
-			-- CRITICAL FIX: Money eligibility check
-			eligibility = function(state) return (state.Money or 0) >= 10000 end,
+			-- CRITICAL FIX: Money eligibility check with helpful message
+			eligibility = function(state) return (state.Money or 0) >= 10000, "💸 Need $10,000 for donation" end,
 		},
 			{ text = "📢 Give a speech", feed = "Your speech moved the audience.", effects = { Fame = 8 } },
 			{ text = "🤝 Network with nobles", feed = "You made valuable connections." },
@@ -136,8 +136,8 @@ RoyalActivityEvents.RoyalDuty = {
 			feed = "Your lawyers are on it.", 
 			cost = 50000, 
 			effects = { Fame = 10 },
-			-- CRITICAL FIX: Money eligibility check
-			eligibility = function(state) return (state.Money or 0) >= 50000 end,
+			-- CRITICAL FIX: Money eligibility check with helpful message
+			eligibility = function(state) return (state.Money or 0) >= 50000, "💸 Need $50,000 for lawyers" end,
 		},
 		},
 	},
