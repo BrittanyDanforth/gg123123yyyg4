@@ -1678,7 +1678,9 @@ AdultExpanded.events = {
 				eligibility = function(state)
 					local flags = state.Flags or {}
 					local isRoyal = flags.is_royalty or flags.born_royal or flags.royal_birth
-					return isRoyal, "👑 Royal option only"
+					-- CRITICAL FIX: Explicitly return boolean, not potentially nil value
+					if not isRoyal then return false, "👑 Royal option only" end
+					return true
 				end,
 				setFlags = { homeowner = true, has_property = true, treasury_funded = true },
 				feedText = "👑 The Crown has funded your new residence!",

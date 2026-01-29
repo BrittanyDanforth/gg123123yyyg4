@@ -17424,9 +17424,13 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 		end
 
 		-- Also check eligibility function and mark as unavailable if can't afford
+		-- CRITICAL FIX #ELIGIBILITY-1: Use "not result" instead of "result == false"
+		-- Bug: Eligibility functions returning nil (not false) were NOT being caught!
+		-- Example: "return isRoyal, reason" when isRoyal is nil (flags don't exist)
+		-- nil == false is FALSE in Lua, so choices weren't marked unavailable!
 		if choice.eligibility and type(choice.eligibility) == "function" then
 			local success, result, reason = pcall(choice.eligibility, state)
-			if success and result == false then
+			if success and not result then
 				choiceData.unavailable = true
 				choiceData.unavailableReason = reason or "Not eligible"
 			end
@@ -17583,6 +17587,16 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 			choiceData.unavailableReason = unavailableReason
 			-- Modify text to show it's unavailable
 			choiceData.text = "❌ " .. choiceData.text .. " (Can't afford)"
+		end
+
+		-- CRITICAL FIX: Also check eligibility function for retry events
+		-- Bug: Royal treasury options were showing for non-royals on retry
+		if not choiceData.unavailable and choice.eligibility and type(choice.eligibility) == "function" then
+			local success, result, reason = pcall(choice.eligibility, state)
+			if success and not result then
+				choiceData.unavailable = true
+				choiceData.unavailableReason = reason or "Not eligible"
+			end
 		end
 
 		-- Add premium choice info if this choice requires a gamepass

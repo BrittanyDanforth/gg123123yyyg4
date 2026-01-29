@@ -249,7 +249,9 @@ Adult.events = {
 				eligibility = function(state)
 					local flags = state.Flags or {}
 					local isRoyal = flags.is_royalty or flags.born_royal
-					return isRoyal, "This option is for royalty only"
+					-- CRITICAL FIX: Explicitly return boolean, not potentially nil value
+					if not isRoyal then return false, "This option is for royalty only" end
+					return true
 				end,
 				setFlags = { 
 					lives_alone = true, 
@@ -587,7 +589,9 @@ Adult.events = {
 				eligibility = function(state)
 					local flags = state.Flags or {}
 					local isRoyal = flags.is_royalty or flags.born_royal
-					return isRoyal, "This option is for royalty only"
+					-- CRITICAL FIX: Explicitly return boolean, not potentially nil value
+					if not isRoyal then return false, "This option is for royalty only" end
+					return true
 				end,
 				setFlags = { homeowner = true, has_property = true, has_royal_estate = true },
 				feedText = "👑 A magnificent royal estate has been added to your portfolio!",
@@ -1981,7 +1985,9 @@ Adult.events = {
 				feedText = "Rediscovering each other and enjoying the quiet!",
 				eligibility = function(state)
 					local flags = state.Flags or {}
-					return flags.has_partner or flags.married
+					-- CRITICAL FIX: Explicitly return boolean
+					if flags.has_partner or flags.married then return true end
+					return false, "Need a partner"
 				end,
 			},
 			{ text = "Proud of the adult they became", effects = { Happiness = 8 }, setFlags = { empty_nester = true, proud_parent = true }, feedText = "You raised them well. They're thriving." },

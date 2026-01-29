@@ -5837,11 +5837,13 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Check per-choice eligibility BEFORE applying effects
 	-- This prevents players from selecting choices they can't afford or aren't qualified for
+	-- CRITICAL FIX #ELIGIBILITY-2: Use "not eligible" instead of "eligible == false"
+	-- Bug: Eligibility functions returning nil were not being rejected!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if choice.eligibility and type(choice.eligibility) == "function" then
 		local success, eligible, failReason = pcall(choice.eligibility, state)
 		if success then
-			if eligible == false then
+			if not eligible then
 				warn("[EventEngine] Choice eligibility failed:", eventDef.id, "choice:", choiceIndex, "reason:", failReason or "unknown")
 				return {
 					success = false,
