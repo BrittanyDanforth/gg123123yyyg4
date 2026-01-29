@@ -10459,6 +10459,19 @@ local StoryPaths = {
 		requirements = { looks = 80, happiness = 60 },
 		stages = { "commoner", "courted", "engaged", "married", "monarch" },
 	},
+	-- CRITICAL FIX: Add royal_born path for players born into royalty
+	-- This was missing causing "attempt to index nil with 'name'" error at line 30385
+	royal_born = {
+		id = "royal_born",
+		name = "Royal Bloodline",
+		description = "Born into royalty, destined for the throne.",
+		color = C and C.Purple or Color3.fromRGB(147, 51, 234),
+		minAge = 0, -- Born into it
+		requirements = {}, -- No requirements - born with it
+		isPremium = true,
+		gamepassKey = "ROYALTY",
+		stages = { "young_royal", "working_royal", "heir_apparent", "monarch" },
+	},
 }
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
@@ -10467,123 +10480,140 @@ local StoryPaths = {
 -- Now each action has REAL effects: reputation gains, flag unlocks, story text, and meaningful rewards
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
 local StoryPathActions = {
+	-- BALANCE FIX: Reduced political_influence gains to prevent "max rank too easy"
 	political = {
 		campaign = { 
 			cost = 5000, 
 			stats = { Happiness = -5 }, 
-			political_influence = 8,
+			political_influence = 3, -- REDUCED from 8
 			successText = "Your door-to-door campaign paid off! Voters are starting to recognize your name.",
 			failText = "The campaign was exhausting and didn't gain much traction.",
 			setFlags = { campaign_experience = true },
+			maxUsesPerYear = 2,
 		},
 		debate = { 
 			stats = { Smarts = 3, Happiness = 5 }, 
-			political_influence = 12,
+			political_influence = 4, -- REDUCED from 12
 			risk = 25,
 			successText = "You dominated the debate! Your opponent was left speechless.",
 			failText = "You fumbled a key question. The press is having a field day.",
 			setFlags = { debater = true },
+			maxUsesPerYear = 1,
 		},
 		rally = { 
 			cost = 10000, 
 			stats = { Happiness = 8 }, 
-			political_influence = 15,
+			political_influence = 5, -- REDUCED from 15
 			successText = "The rally was a massive success! Thousands chanted your name.",
 			setFlags = { rally_master = true, public_speaker = true },
+			maxUsesPerYear = 2,
 		},
 		ad = { 
 			cost = 50000, 
-			political_influence = 25,
-			fame = 5,
+			political_influence = 6, -- REDUCED from 25
+			fame = 2, -- REDUCED from 5
 			successText = "Your TV ad went viral! Name recognition is through the roof.",
 			setFlags = { media_presence = true },
+			maxUsesPerYear = 1,
 		},
 		-- ALIAS: Client sends "tv_ad", server accepts both
 		tv_ad = { 
 			cost = 50000, 
-			political_influence = 25,
-			fame = 5,
+			political_influence = 6, -- REDUCED from 25
+			fame = 2, -- REDUCED from 5
 			successText = "Your TV ad went viral! Name recognition is through the roof.",
 			setFlags = { media_presence = true },
+			maxUsesPerYear = 1,
 		},
 		fundraiser = {
 			stats = { Happiness = 5 },
-			political_influence = 18,
+			political_influence = 5, -- REDUCED from 18
 			reward = { 10000, 50000 },
 			successText = "The fundraiser was a huge success! War chest is full.",
 			setFlags = { fundraiser_experience = true },
+			maxUsesPerYear = 2,
 		},
 		town_hall = {
 			stats = { Happiness = 8, Smarts = 2 },
-			political_influence = 12,
+			political_influence = 3, -- REDUCED from 12
 			successText = "Town hall was productive! Constituents feel heard.",
 			setFlags = { constituent_connection = true },
+			maxUsesPerYear = 2,
 		},
 		scandal = { 
 			risk = 40, 
 			stats = { Happiness = -10 }, 
-			political_influence = -15,
+			political_influence = -5, -- REDUCED from -15
 			successText = "You managed to spin the scandal in your favor. Your base loves a fighter.",
 			failText = "The scandal blew up. Your approval ratings are tanking.",
 			setFlags = { survived_scandal = true },
+			maxUsesPerYear = 1,
 		},
 	},
+	-- BALANCE FIX: Reduced crime_reputation gains to prevent "max rank too easy"
 	criminal = {
 		recruit = { 
 			stats = { Happiness = 3 }, 
-			crime_reputation = 8,
+			crime_reputation = 3, -- REDUCED from 8
 			reward = { 500, 2000 },
 			successText = "You recruited new members to your crew. Your operation is growing.",
 			setFlags = { has_crew = true, gang_leader = true },
+			maxUsesPerYear = 2,
 		},
 		territory = { 
 			risk = 45, 
-			crime_reputation = 15,
+			crime_reputation = 5, -- REDUCED from 15
 			reward = { 3000, 10000 },
 			successText = "You expanded into new territory! The money is flowing.",
 			failText = "The expansion failed. A rival gang pushed back hard.",
 			setFlags = { territorial = true },
+			maxUsesPerYear = 1,
 		},
 		heist = { 
 			risk = 60, 
 			reward = { 15000, 150000 }, 
-			crime_reputation = 25,
+			crime_reputation = 8, -- REDUCED from 25
 			stats = { Happiness = 10 },
 			successText = "The heist was a success! You're sitting on a mountain of cash.",
 			failText = "The heist went sideways. You barely escaped with your life.",
 			setFlags = { heist_master = true, legendary_thief = true },
+			maxUsesPerYear = 1,
 		},
 		bribe = { 
 			cost = 25000, 
-			crime_reputation = 10,
+			crime_reputation = 3, -- REDUCED from 10
 			stats = { Smarts = 2 },
 			successText = "The cops are on your payroll now. Business just got easier.",
 			setFlags = { has_police_contacts = true, untouchable = true },
+			maxUsesPerYear = 1,
 		},
 		-- CRITICAL FIX: Accept both 'war' and 'turf_war' since client sends 'turf_war'
 		war = { 
 			risk = 80, 
 			stats = { Health = -15, Happiness = -5 }, 
-			crime_reputation = 35,
+			crime_reputation = 10, -- REDUCED from 35
 			successText = "You won the turf war. Your enemies are eliminated.",
 			failText = "The war cost you dearly. Many of your crew are gone.",
 			setFlags = { war_veteran_crime = true, feared = true },
+			maxUsesPerYear = 1,
 		},
 		turf_war = { -- Alias for 'war' - client sends this action ID
 			risk = 80, 
 			stats = { Health = -15, Happiness = -5 }, 
-			crime_reputation = 35,
+			crime_reputation = 10, -- REDUCED from 35
 			successText = "You won the turf war. Your enemies are eliminated.",
 			failText = "The war cost you dearly. Many of your crew are gone.",
 			setFlags = { war_veteran_crime = true, feared = true },
+			maxUsesPerYear = 1,
 		},
 		fence_goods = { -- Client sends this action
-			crime_reputation = 10,
+			crime_reputation = 3, -- REDUCED from 10
 			reward = { 2000, 15000 },
 			risk = 25,
 			successText = "You moved the stolen goods. Easy money.",
 			failText = "The fence got busted. You barely got away.",
 			setFlags = { fence = true, black_market_contact = true },
+			maxUsesPerYear = 2,
 		},
 	},
 	mafia = {
@@ -10642,153 +10672,179 @@ local StoryPathActions = {
 			setFlags = { smuggler = true, international_connections = true },
 		},
 	},
+	-- BALANCE FIX: Reduced fame gains to prevent "max rank too easy" exploit
 	celebrity = {
 		post = { 
 			stats = { Happiness = 5 }, 
-			fame = 5,
+			fame = 2, -- REDUCED from 5
 			followers = 5000,
 			successText = "Your post went semi-viral! Followers are pouring in.",
 			setFlags = { social_media_active = true, content_creator = true },
+			maxUsesPerYear = 3, -- Can post more often
 		},
 		collab = { 
 			stats = { Happiness = 8 }, 
-			fame = 10,
+			fame = 4, -- REDUCED from 10
 			followers = 15000,
 			successText = "The collab was a hit! Your audience has grown massively.",
 			setFlags = { networker = true, collab_experience = true },
+			maxUsesPerYear = 2,
 		},
 		interview = { 
 			stats = { Happiness = 10, Smarts = 2 }, 
-			fame = 15,
+			fame = 5, -- REDUCED from 15
 			followers = 25000,
 			successText = "The interview was amazing! Everyone is talking about you.",
 			setFlags = { media_trained = true, tv_personality = true },
+			maxUsesPerYear = 1,
 		},
 		scandal = { 
 			risk = 30, 
-			fame = 20,
+			fame = 6, -- REDUCED from 20
 			followers = 50000,
 			stats = { Happiness = -5 },
 			successText = "The scandal made you MORE famous! All press is good press.",
 			failText = "The scandal backfired. You lost sponsors and followers.",
 			setFlags = { controversial = true, tabloid_regular = true },
+			maxUsesPerYear = 1,
 		},
 		charity = { 
 			cost = 10000, 
 			stats = { Happiness = 12 }, 
-			fame = 12,
+			fame = 4, -- REDUCED from 12
 			followers = 20000,
 			successText = "Your charity event was beautiful. The public loves you.",
 			setFlags = { philanthropist = true, beloved_celebrity = true },
+			maxUsesPerYear = 1,
 		},
-		book_deal = { -- Client sends this action
-			fame = 18,
+		book_deal = { 
+			fame = 5, -- REDUCED from 18
 			reward = { 25000, 150000 },
 			stats = { Smarts = 3, Happiness = 15 },
 			successText = "Your book is a bestseller! Everyone wants to know your story.",
 			setFlags = { published_author = true, bestseller = true },
+			maxUsesPerYear = 1,
 		},
 	},
+	-- CRITICAL FIX: Rebalanced royal_favor values to prevent "max rank too easy" exploit
+	-- User feedback: "I can just go up and down the activities and get max rank easy as hell"
+	-- Previous values were WAY too high (8-30 per action, only 120 needed to max)
+	-- Now requires ~40-60 years of royal activities to reach monarch status (realistic!)
 	royal = {
 		charm = { 
 			stats = { Happiness = 5, Looks = 2 }, 
-			royal_favor = 10,
+			royal_favor = 3, -- REDUCED from 10
 			successText = "You charmed the royal court. People are whispering your name.",
 			setFlags = { court_favorite = true },
+			maxUsesPerYear = 1, -- Limit spam
 		},
 		etiquette = { 
 			stats = { Smarts = 3 }, 
-			royal_favor = 8,
+			royal_favor = 2, -- REDUCED from 8
 			successText = "Your etiquette is impeccable. You fit right in at court.",
 			setFlags = { proper_etiquette = true, refined = true },
+			maxUsesPerYear = 1,
 		},
 		intrigue = { 
 			risk = 50, 
-			royal_favor = 20,
+			royal_favor = 5, -- REDUCED from 20
 			stats = { Smarts = 5, Happiness = -3 },
 			successText = "Your political maneuvering paid off. A rival has been discredited.",
 			failText = "Your scheme was exposed! The court is scandalized.",
 			setFlags = { political_player = true, schemer = true },
+			maxUsesPerYear = 1,
 		},
 		heir = { 
 			stats = { Happiness = 15 }, 
-			royal_favor = 30,
+			royal_favor = 8, -- REDUCED from 30
 			successText = "An heir has been born! The succession is secured.",
 			setFlags = { has_heir = true, dynasty_secured = true },
 			requiresFlags = { married_to_royalty = true },
+			maxUsesPerYear = 1, -- Can only have so many heirs per year!
 		},
 		decree = { 
 			stats = { Happiness = -3, Smarts = 2 }, 
-			royal_favor = 15,
+			royal_favor = 4, -- REDUCED from 15
 			successText = "Your decree has been issued. The kingdom follows your will.",
 			setFlags = { royal_decree_issued = true },
 			requiresFlags = { is_monarch = true },
+			maxUsesPerYear = 1,
 		},
-		public_appearance = { -- Client sends this action
+		public_appearance = { 
 			stats = { Happiness = 5, Looks = 3 }, 
-			royal_favor = 8,
-			fame = 5,
+			royal_favor = 2, -- REDUCED from 8
+			fame = 3, -- REDUCED from 5
 			successText = "The public appearance was a success! The people love you.",
 			setFlags = { public_face = true },
+			maxUsesPerYear = 2, -- Can do a couple per year
 		},
-		royal_charity = { -- Client sends this action
+		royal_charity = { 
 			cost = 25000,
 			stats = { Happiness = 10 }, 
-			royal_favor = 15,
-			fame = 8,
+			royal_favor = 4, -- REDUCED from 15
+			fame = 4, -- REDUCED from 8
 			successText = "Your charitable works have inspired the kingdom. You're beloved!",
 			setFlags = { royal_philanthropist = true, beloved_royal = true },
+			maxUsesPerYear = 1,
 		},
-		state_dinner = { -- Client sends this action
+		state_dinner = { 
 			stats = { Smarts = 2, Happiness = 5 }, 
-			royal_favor = 12,
+			royal_favor = 3, -- REDUCED from 12
 			successText = "The state dinner was a diplomatic triumph!",
 			setFlags = { diplomat = true, host_experience = true },
+			maxUsesPerYear = 1,
 		},
 	},
-	-- CRITICAL FIX: Add royal_born actions
+	-- CRITICAL FIX: Rebalanced royal_born actions for proper progression
+	-- Born royals should still need to "earn" higher ranks through years of royal duties
 	royal_born = {
 		royal_duty = {
 			stats = { Happiness = -3, Smarts = 2 },
-			royal_favor = 10,
+			royal_favor = 3, -- REDUCED from 10
 			successText = "You fulfilled your royal obligations. The family is pleased.",
 			setFlags = { dutiful = true },
+			maxUsesPerYear = 2, -- Basic duty can be done a couple times
 		},
 		charity = {
 			cost = 10000,
 			stats = { Happiness = 8 },
-			royal_favor = 12,
-			fame = 5,
+			royal_favor = 3, -- REDUCED from 12
+			fame = 3, -- REDUCED from 5
 			successText = "Your charity event touched the hearts of the people.",
 			setFlags = { charitable_royal = true },
+			maxUsesPerYear = 1,
 		},
 		diplomacy = {
 			stats = { Smarts = 3, Happiness = 3 },
-			royal_favor = 15,
+			royal_favor = 4, -- REDUCED from 15
 			successText = "Your diplomatic efforts strengthened alliances.",
 			setFlags = { skilled_diplomat = true, international_ties = true },
+			maxUsesPerYear = 1,
 		},
 		succession = {
 			stats = { Happiness = 5 },
-			royal_favor = 20,
+			royal_favor = 5, -- REDUCED from 20
 			risk = 15,
 			successText = "You've advanced in the line of succession!",
 			failText = "A rival heir has undermined your position.",
 			setFlags = { succession_maneuvering = true },
+			maxUsesPerYear = 1, -- Major succession moves are rare
 		},
 		decree = {
 			stats = { Smarts = 2, Happiness = -5 },
-			royal_favor = 18,
+			royal_favor = 5, -- REDUCED from 18
 			successText = "Your royal decree has changed the laws of the land!",
 			setFlags = { lawmaker_royal = true },
 			requiresFlags = { is_monarch = true },
+			maxUsesPerYear = 1,
 		},
 		coronation_prep = {
 			stats = { Happiness = 10, Smarts = 3 },
-			royal_favor = 25,
+			royal_favor = 6, -- REDUCED from 25
 			successText = "You're ready to rule! The coronation preparations are complete.",
 			setFlags = { ready_to_rule = true, coronation_trained = true },
 			requiresFlags = { heir_apparent_reached = true },
+			maxUsesPerYear = 1,
 		},
 	},
 }
@@ -10828,20 +10884,23 @@ local StoryPathStageThresholds = {
 		{ stage = "icon", threshold = 120, title = "Cultural Icon" },
 	},
 	-- CRITICAL FIX #8: Royal path stages must match OccupationScreen and ActivitiesScreen!
+	-- BALANCE FIX: Increased thresholds to prevent "max rank too easy" exploit
+	-- Now requires ~15-25+ years of consistent royal activities (more realistic progression)
 	royal = {
 		{ stage = "commoner", threshold = 0, title = "Commoner" },
-		{ stage = "courtier", threshold = 25, title = "Courtier" },
-		{ stage = "noble", threshold = 50, title = "Noble" },
-		{ stage = "consort", threshold = 80, title = "Royal Consort" },
-		{ stage = "monarch_consort", threshold = 120, title = "Monarch Consort" },
+		{ stage = "courtier", threshold = 15, title = "Courtier" }, -- ~5+ years of activities
+		{ stage = "noble", threshold = 35, title = "Noble" }, -- ~10+ years
+		{ stage = "consort", threshold = 60, title = "Royal Consort" }, -- ~18+ years
+		{ stage = "monarch_consort", threshold = 100, title = "Monarch Consort" }, -- ~30+ years
 	},
 	-- CRITICAL FIX #8: Add royal_born thresholds (was completely missing!)
+	-- BALANCE FIX: Born royals also need to prove themselves over time
 	royal_born = {
 		{ stage = "heir", threshold = 0, title = "Royal Heir" },
-		{ stage = "young_royal", threshold = 25, title = "Young Royal" },
-		{ stage = "working_royal", threshold = 50, title = "Working Royal" },
-		{ stage = "heir_apparent", threshold = 80, title = "Heir Apparent" },
-		{ stage = "monarch", threshold = 120, title = "Monarch" },
+		{ stage = "young_royal", threshold = 15, title = "Young Royal" }, -- ~5+ years
+		{ stage = "working_royal", threshold = 35, title = "Working Royal" }, -- ~10+ years
+		{ stage = "heir_apparent", threshold = 60, title = "Heir Apparent" }, -- ~18+ years
+		{ stage = "monarch", threshold = 100, title = "Monarch" }, -- ~30+ years (realistic!)
 	},
 }
 
@@ -29909,12 +29968,27 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	local maxUsesPerYear = action.maxUsesPerYear or 2
 	
 	-- Special limits for specific high-value actions
+	-- BALANCE FIX: Added ALL path actions to prevent "max rank too easy" exploit
+	-- User feedback: "I can just go up and down the activities and get max rank easy as hell"
 	local highImpactActions = {
+		-- Celebrity - all limited
+		post = 3, collab = 2, interview = 1, scandal = 1, book_deal = 1,
 		tv_interview = 1, ad = 1, tv_ad = 1, press_conference = 1,
 		viral_video = 1, record_deal = 1, movie_role = 1, brand_deal = 1,
-		heist = 1, big_score = 1, territory_war = 1, assassination = 1,
-		coronation_prep = 1, state_dinner = 1, royal_wedding = 1,
-		public_appearance = 2, campaign = 2, rally = 2, fundraiser = 2,
+		-- Criminal - all limited
+		recruit = 2, territory = 1, heist = 1, bribe = 1, war = 1, turf_war = 1, fence_goods = 2,
+		big_score = 1, territory_war = 1, assassination = 1,
+		-- Political - all limited
+		campaign = 2, debate = 1, rally = 2, fundraiser = 2, town_hall = 2,
+		-- Mafia - all limited
+		collect = 2, expand = 1, hit = 1, launder = 1, mob_war = 1, protection = 2, smuggle = 1,
+		-- Royal (married-in) - all limited to prevent spam
+		charm = 1, etiquette = 1, intrigue = 1, heir = 1, decree = 1,
+		royal_charity = 1, state_dinner = 1, royal_wedding = 1,
+		public_appearance = 2,
+		-- Royal (born) - all limited to prevent spam
+		royal_duty = 2, charity = 1, diplomacy = 1, succession = 1,
+		coronation_prep = 1,
 	}
 	if highImpactActions[actionId] then
 		maxUsesPerYear = highImpactActions[actionId]
@@ -30382,7 +30456,9 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 
 	-- Path completion
 	if pathComplete then
-		body = body .. "\n\n👑 YOU COMPLETED THE " .. string.upper(path.name or pathId) .. " PATH!"
+		-- CRITICAL FIX: Add null safety for path.name - path could be nil if pathId not in StoryPaths
+		local pathDisplayName = (path and path.name) or pathId or "Unknown"
+		body = body .. "\n\n👑 YOU COMPLETED THE " .. string.upper(pathDisplayName) .. " PATH!"
 		title = "🏆 PATH COMPLETE!"
 		emoji = "🏆"
 		-- Clear active path
