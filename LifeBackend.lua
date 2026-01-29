@@ -10449,6 +10449,8 @@ local StoryPaths = {
 		requirements = { looks = 50 },
 		stages = { "aspiring", "influencer", "rising_star", "celebrity", "icon" },
 	},
+	-- CRITICAL FIX: Stages MUST match StoryPathStageThresholds!
+	-- Bug: Stages were "courted, engaged, married" but thresholds used "courtier, noble, consort"
 	royal = {
 		id = "royal",
 		name = "Royal Dynasty",
@@ -10457,7 +10459,7 @@ local StoryPaths = {
 		minAge = 18,
 		-- FIXED: Synced looks requirement with StoryPathsScreen (was 75, now 80)
 		requirements = { looks = 80, happiness = 60 },
-		stages = { "commoner", "courted", "engaged", "married", "monarch" },
+		stages = { "commoner", "courtier", "noble", "consort", "monarch_consort" },
 	},
 	-- CRITICAL FIX: Add royal_born path for players born into royalty
 	-- This was missing causing "attempt to index nil with 'name'" error at line 30385
@@ -10470,7 +10472,7 @@ local StoryPaths = {
 		requirements = {}, -- No requirements - born with it
 		isPremium = true,
 		gamepassKey = "ROYALTY",
-		stages = { "young_royal", "working_royal", "heir_apparent", "monarch" },
+		stages = { "heir", "young_royal", "working_royal", "heir_apparent", "monarch" },
 	},
 }
 
