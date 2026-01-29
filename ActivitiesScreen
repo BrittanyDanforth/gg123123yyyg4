@@ -8193,13 +8193,15 @@ function ActivitiesScreen:simulateStoryPathActivity(activity, pathInfo)
 			self.playerState.Flags[statKey] = newProgress
 			
 			-- Check for stage advancement locally
+			-- CRITICAL FIX: Thresholds MUST match LifeBackend StoryPathStageThresholds!
 			local thresholds = {
 				political = { 0, 30, 60, 100, 150 },
 				criminal = { 0, 25, 50, 80, 120 },
 				celebrity = { 0, 20, 50, 80, 120 },
 				mafia = { 0, 100, 500, 2000, 10000 },
-				royal = { 0, 25, 50, 80, 120 },
-				royal_born = { 0, 25, 50, 80, 120 },
+				-- CRITICAL FIX: royal and royal_born were {0, 25, 50, 80, 120} but should be {0, 15, 35, 60, 100}
+				royal = { 0, 15, 35, 60, 100 },
+				royal_born = { 0, 15, 35, 60, 100 },
 			}
 			local stageNames = {
 				political = { "Local Office", "Mayor", "Governor", "Senator", "President" },
