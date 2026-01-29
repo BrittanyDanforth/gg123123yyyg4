@@ -3242,6 +3242,27 @@ local function isMediumGrayText(color)
 	return r >= 75 and r <= 160 and g >= 80 and g <= 170 and b >= 90 and b <= 180
 end
 
+-- CRITICAL FIX: Helper functions to detect DARK colors (for light mode restoration)
+local function isDarkBackground(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r < 80 and g < 90 and b < 110
+end
+
+local function isDarkSurface(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r >= 30 and r <= 80 and g >= 40 and g <= 90 and b >= 50 and b <= 110
+end
+
+local function isLightText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r > 200 and g > 200 and b > 200
+end
+
+local function isGrayLightText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r >= 140 and r <= 200 and g >= 150 and g <= 200 and b >= 160 and b <= 210
+end
+
 -- Helper: Apply current theme state
 function StoryPathsScreen:applyTheme()
 	if self.isDarkMode then
@@ -3269,6 +3290,7 @@ function StoryPathsScreen:setDarkMode(enabled)
 	local colors = enabled and DarkColors or LightColors
 	self.overlay.BackgroundColor3 = colors.Bg
 	
+	-- CRITICAL FIX: Now handles BOTH directions (light→dark AND dark→light)
 	local function updateDescendants(parent)
 		for _, child in ipairs(parent:GetDescendants()) do
 			local skipElement = false
@@ -3286,28 +3308,52 @@ function StoryPathsScreen:setDarkMode(enabled)
 			if not skipElement then
 				if child:IsA("Frame") and child.BackgroundTransparency < 0.5 then
 					local bg = child.BackgroundColor3
-					if isWhitish(bg) then
-						child.BackgroundColor3 = colors.Card
-					elseif isLightGray(bg) then
-						child.BackgroundColor3 = colors.Surface
+					if enabled then
+						if isWhitish(bg) then
+							child.BackgroundColor3 = colors.Card
+						elseif isLightGray(bg) then
+							child.BackgroundColor3 = colors.Surface
+						end
+					else
+						if isDarkBackground(bg) then
+							child.BackgroundColor3 = colors.Bg
+						elseif isDarkSurface(bg) then
+							child.BackgroundColor3 = colors.Card
+						end
 					end
 				end
 				if child:IsA("TextButton") and child.BackgroundTransparency < 0.5 then
 					local bg = child.BackgroundColor3
-					if isWhitish(bg) then
-						child.BackgroundColor3 = colors.Card
-					elseif isLightGray(bg) then
-						child.BackgroundColor3 = colors.CardAlt
+					if enabled then
+						if isWhitish(bg) then
+							child.BackgroundColor3 = colors.Card
+						elseif isLightGray(bg) then
+							child.BackgroundColor3 = colors.CardAlt
+						end
+					else
+						if isDarkBackground(bg) then
+							child.BackgroundColor3 = colors.Card
+						elseif isDarkSurface(bg) then
+							child.BackgroundColor3 = colors.Card
+						end
 					end
 				end
 			end
 			
 			if child:IsA("TextLabel") or child:IsA("TextButton") then
 				local tc = child.TextColor3
-				if isDarkText(tc) then
-					child.TextColor3 = colors.TextPrimary
-				elseif isMediumGrayText(tc) then
-					child.TextColor3 = colors.TextSecondary
+				if enabled then
+					if isDarkText(tc) then
+						child.TextColor3 = colors.TextPrimary
+					elseif isMediumGrayText(tc) then
+						child.TextColor3 = colors.TextSecondary
+					end
+				else
+					if isLightText(tc) then
+						child.TextColor3 = colors.TextPrimary
+					elseif isGrayLightText(tc) then
+						child.TextColor3 = colors.TextSecondary
+					end
 				end
 			end
 			
