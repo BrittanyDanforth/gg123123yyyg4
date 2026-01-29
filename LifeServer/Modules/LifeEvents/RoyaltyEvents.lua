@@ -3736,10 +3736,10 @@ RoyaltyEvents.LifeEvents = {
 			blockedFlags = { coronation_complete = true },
 		},
 		choices = {
-			{ text = "Full traditional ceremony", effects = { Happiness = 25 }, royaltyEffect = { popularity = 20, wealthCost = 50000000 }, setFlags = { coronation_complete = true, traditional_coronation = true }, feed = "A coronation for the ages!" },
-			{ text = "Modernized slimmed-down ceremony", effects = { Happiness = 20 }, royaltyEffect = { popularity = 25, wealthCost = 10000000 }, setFlags = { coronation_complete = true, modern_coronation = true }, feed = "A new kind of monarch for a new era." },
-			{ text = "Include multicultural elements", effects = { Happiness = 22, Smarts = 5 }, royaltyEffect = { popularity = 30, wealthCost = 30000000 }, setFlags = { coronation_complete = true, inclusive_coronation = true }, feed = "Your inclusive ceremony united the nation!" },
-			{ text = "Private ceremony - reject the spectacle", effects = { Happiness = 10 }, royaltyEffect = { popularity = -15, wealthCost = 1000000 }, setFlags = { coronation_complete = true, private_coronation = true }, feed = "A monarch without fanfare. Unusual but respected by some." },
+			{ text = "Full traditional ceremony", effects = { Happiness = 25 }, royaltyEffect = { popularity = 20, favor = 25, wealthCost = 50000000 }, setFlags = { coronation_complete = true, traditional_coronation = true }, feed = "A coronation for the ages!" },
+			{ text = "Modernized slimmed-down ceremony", effects = { Happiness = 20 }, royaltyEffect = { popularity = 25, favor = 25, wealthCost = 10000000 }, setFlags = { coronation_complete = true, modern_coronation = true }, feed = "A new kind of monarch for a new era." },
+			{ text = "Include multicultural elements", effects = { Happiness = 22, Smarts = 5 }, royaltyEffect = { popularity = 30, favor = 30, wealthCost = 30000000 }, setFlags = { coronation_complete = true, inclusive_coronation = true }, feed = "Your inclusive ceremony united the nation!" },
+			{ text = "Private ceremony - reject the spectacle", effects = { Happiness = 10 }, royaltyEffect = { popularity = -15, favor = 10, wealthCost = 1000000 }, setFlags = { coronation_complete = true, private_coronation = true }, feed = "A monarch without fanfare. Unusual but respected by some." },
 		},
 	},
 	

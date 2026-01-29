@@ -13611,6 +13611,8 @@ function LifeBackend:setLifeInfo(player, nameOrPayload, genderArg, countryArg)
 				dutyStreak = 0,
 				reignYears = 0,
 				wealth = royalWealth,
+				-- CRITICAL FIX #504: Initialize favor in RoyalState for consistency
+				favor = 10, -- Born royals start with 10 favor (matches Flags.royal_favor)
 			}
 
 			-- Set money
@@ -13638,6 +13640,14 @@ function LifeBackend:setLifeInfo(player, nameOrPayload, genderArg, countryArg)
 			-- GamepassOwnership for UI consistency
 			state.GamepassOwnership = state.GamepassOwnership or {}
 			state.GamepassOwnership.royalty = true
+			-- CRITICAL FIX #503: Initialize royal_favor for born royals!
+			-- Bug: Born royals had no royal_favor initialized, so stage progression was broken!
+			-- Born royals start at stage 1 (heir) with 10 favor (higher than commoners who start path)
+			state.Flags.royal_favor = 10  -- Born royals start with more favor
+			state.Flags.royal_progress = 10
+			state.Flags.royal_born_stage = 1
+			state.Flags.royal_born_current_stage = "heir"
+			state.Flags.heir_reached = true
 
 			-- Send royal birth message
 			-- CRITICAL FIX: Properly handle nil values to prevent string.format errors
@@ -30877,6 +30887,8 @@ function LifeBackend:handleGodModeEdit(player, payload)
 				awards = {},
 				charitiesPatronized = {},
 				stateVisits = {},
+				-- CRITICAL FIX #504b: Initialize favor in RoyalState for consistency
+				favor = 10, -- Born royals start with 10 favor (matches Flags.royal_favor)
 			}
 
 			state.Money = royalWealth
@@ -30899,6 +30911,13 @@ function LifeBackend:handleGodModeEdit(player, payload)
 			-- CRITICAL FIX #ROYAL-5: GamepassOwnership for UI consistency
 			state.GamepassOwnership = state.GamepassOwnership or {}
 			state.GamepassOwnership.royalty = true
+			-- CRITICAL FIX #503b: Initialize royal_favor for born royals (God Mode)!
+			-- Bug: Born royals had no royal_favor initialized, so stage progression was broken!
+			state.Flags.royal_favor = 10  -- Born royals start with more favor
+			state.Flags.royal_progress = 10
+			state.Flags.royal_born_stage = 1
+			state.Flags.royal_born_current_stage = "heir"
+			state.Flags.heir_reached = true
 
 			-- CRITICAL FIX: Properly handle nil values to prevent string.format errors
 			local safeTitle = tostring(title or "Royal")
