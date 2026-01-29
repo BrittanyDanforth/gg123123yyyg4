@@ -451,7 +451,8 @@ function AssetsScreen:healUIState(state)
 	-- HOUSING DISPLAY VALIDATION
 	-- Palace should only display for actual royalty
 	-- ═══════════════════════════════════════════════════════════════════════
-	local isRoyal = flags.is_royalty or flags.royal_birth or
+	-- CRITICAL FIX #511: Check ALL royalty flags for consistency
+	local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or
 		(state.RoyalState and state.RoyalState.isRoyal)
 	
 	if state.HousingState then
@@ -1169,7 +1170,9 @@ function AssetsScreen:populateProperty()
 	local royalState = self.playerState and self.playerState.RoyalState
 	
 	-- PRIORITY 1: Royalty (palace)
-	if flags.is_royalty or (royalState and royalState.isRoyal) then
+	-- CRITICAL FIX #511b: Check ALL royalty flags for consistency
+	if flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or 
+		(royalState and royalState.isRoyal) then
 		livingEmoji = "🏰"
 		livingStatus = "Royal Palace"
 		local country = royalState and royalState.countryName or "European Kingdom"
@@ -1444,7 +1447,9 @@ function AssetsScreen:populateProperty()
 		local royalState = self.playerState and self.playerState.RoyalState
 		
 		-- CRITICAL FIX: Royalty gets a palace as their primary residence!
-		if flags.is_royalty or (royalState and royalState.isRoyal) then
+		-- CRITICAL FIX #511c: Check ALL royalty flags for consistency
+		if flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or 
+			(royalState and royalState.isRoyal) then
 			local country = royalState and royalState.countryName or "European Kingdom"
 			local title = royalState and royalState.title or "Royal"
 			local residenceEntry = {
