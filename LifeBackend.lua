@@ -30360,10 +30360,16 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.is_monarch_consort = true
 						state.Flags.is_royalty = true
 						state.Flags.married_to_royalty = true
+						-- CRITICAL FIX: Sync RoyalState.isRoyal for consistency
+						state.RoyalState = state.RoyalState or {}
+						state.RoyalState.isRoyal = true
 					elseif stageInfo.stage == "consort" then
 						state.Flags.married_to_royalty = true
 						state.Flags.is_royalty = true
 						state.Flags.royal_spouse = true
+						-- CRITICAL FIX: Sync RoyalState.isRoyal for consistency
+						state.RoyalState = state.RoyalState or {}
+						state.RoyalState.isRoyal = true
 					elseif stageInfo.stage == "noble" then
 						state.Flags.noble_title = true
 						state.Flags.court_noble = true
@@ -30376,6 +30382,10 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 					if stageInfo.stage == "monarch" then
 						state.Flags.is_monarch = true
 						state.Flags.ruling_monarch = true
+						-- CRITICAL FIX: Also sync RoyalState.isMonarch for consistency!
+						-- Bug: Some code checks RoyalState.isMonarch, others check Flags.is_monarch
+						state.RoyalState = state.RoyalState or {}
+						state.RoyalState.isMonarch = true
 					elseif stageInfo.stage == "heir_apparent" then
 						state.Flags.heir_apparent = true
 						state.Flags.heir_apparent_reached = true

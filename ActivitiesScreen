@@ -1562,10 +1562,15 @@ function ActivitiesScreen:getActiveStoryPath()
 		return activePath
 	end
 	
-	-- Born royal fallback
+	-- CRITICAL FIX: Distinguish between born_royal and married-into royalty
+	-- Bug: is_royalty without born_royal was returning "royal_born" incorrectly
 	local flags = state.Flags or {}
-	if flags.born_royal or flags.is_royalty then
+	if flags.born_royal or flags.royal_birth then
+		-- Actually born into royalty
 		return "royal_born"
+	elseif flags.is_royalty or flags.married_to_royalty or flags.royal_by_marriage then
+		-- Married into royalty (not born royal)
+		return "royal"
 	end
 	
 	return nil
