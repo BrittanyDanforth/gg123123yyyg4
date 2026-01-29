@@ -3392,9 +3392,133 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: PATH/GAMEPASS CATEGORY INJECTION
+	-- Works for BOTH StoryPathsScreen users AND gamepass-only users!
+	-- Story path users: Have path-active flags from StoryPathsScreen
+	-- Gamepass users: Have jobs/flags from direct job applications or events
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local flags = state.Flags or {}
+	
+	-- Helper: Check if player has a criminal job
+	local function hasCriminalJob()
+		if not state.CurrentJob then return false end
+		local jobId = (state.CurrentJob.id or ""):lower()
+		local jobCat = (state.CurrentJob.category or ""):lower()
+		return jobCat == "criminal"
+			or jobId:find("dealer") or jobId:find("hustler") or jobId:find("enforcer")
+			or jobId:find("crew") or jobId:find("crime") or jobId:find("underboss")
+	end
+	
+	-- Helper: Check if player has a political job
+	local function hasPoliticalJob()
+		if not state.CurrentJob then return false end
+		local jobId = (state.CurrentJob.id or ""):lower()
+		return jobId == "city_council" or jobId == "mayor" or jobId == "governor"
+			or jobId == "senator" or jobId == "president" or jobId == "diplomat"
+	end
+	
+	-- Helper: Check if player has a fame/entertainment job
+	local function hasFameJob()
+		if not state.CurrentJob then return false end
+		local jobId = (state.CurrentJob.id or ""):lower()
+		local jobCat = (state.CurrentJob.category or ""):lower()
+		return jobCat == "entertainment" or jobCat == "celebrity" or jobCat == "creative"
+			or jobId:find("influencer") or jobId:find("streamer") or jobId:find("rapper")
+			or jobId:find("actor") or jobId:find("musician") or jobId:find("content")
+	end
+	
+	-- CRIMINAL: Inject crime_path category (BOTH story path AND gamepass users)
+	local isCriminal = flags.crime_path_active or flags.criminal_path or flags.pursuing_crime
+		or flags.street_hustler or flags.criminal or hasCriminalJob()
+	if isCriminal then
+		local hasCrimeCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "crime_path" or cat == "criminal" then hasCrimeCat = true break end
+		end
+		if not hasCrimeCat then
+			table.insert(categories, "crime_path")
+			table.insert(categories, "criminal")
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MAFIA: PREMIUM - Requires mafia_gamepass!
+	-- Only inject mafia category if player OWNS the gamepass AND is in the mafia
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasMafiaGamepass = flags.mafia_gamepass == true
+	local isMafia = hasMafiaGamepass and (
+		flags.mafia_path_active or flags.mafia_path or flags.in_mob
+		or flags.mafia_member or (state.MobState and state.MobState.inMob)
+	)
+	if isMafia then
+		local hasMafiaCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "mafia" or cat == "mob" then hasMafiaCat = true break end
+		end
+		if not hasMafiaCat then
+			table.insert(categories, "mafia")
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CELEBRITY: PREMIUM - Requires celebrity_gamepass (except underground rapper)!
+	-- Underground rapper is FREE and gets basic rapper events
+	-- Full celebrity content requires the gamepass
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasCelebrityGamepass = flags.celebrity_gamepass == true
+	local isUndergroundRapper = state.CurrentJob and (state.CurrentJob.id or ""):lower() == "underground_rapper"
+	
+	-- Underground rapper gets basic fame category (FREE)
+	if isUndergroundRapper then
+		local hasFameCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "fame" or cat == "career_rapper" then hasFameCat = true break end
+		end
+		if not hasFameCat then
+			table.insert(categories, "fame")
+			table.insert(categories, "career_rapper")
+		end
+	-- Full celebrity content requires gamepass
+	elseif hasCelebrityGamepass then
+		local isFamePursuer = flags.pursuing_fame or flags.celebrity_aspirant or flags.fame_career
+			or flags.is_famous or hasFameJob()
+			or (state.ActivePath == "celebrity") or (state.Paths and state.Paths.active == "celebrity")
+			or (state.FameState and state.FameState.careerPath)
+		if isFamePursuer then
+			local hasFameCat = false
+			for _, cat in ipairs(categories) do
+				if cat == "celebrity" or cat == "fame" then hasFameCat = true break end
+			end
+			if not hasFameCat then
+				table.insert(categories, "fame")
+				-- Only add celebrity for higher fame levels (Rising Star+)
+				if (state.Fame or 0) >= 30 then
+					table.insert(categories, "celebrity")
+				end
+			end
+		end
+	end
+	
+	-- POLITICAL: Inject political/government categories (BOTH story path AND gamepass users)
+	local isPolitician = flags.pursuing_politics or flags.political_aspirant
+		or flags.elected_official or flags.is_mayor or flags.is_governor
+		or flags.is_senator or flags.is_president or hasPoliticalJob()
+		or (state.ActivePath == "political") or (state.Paths and state.Paths.active == "political")
+	if isPolitician then
+		local hasPoliticsCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "politics" or cat == "political" or cat == "career_government" then hasPoliticsCat = true break end
+		end
+		if not hasPoliticsCat then
+			table.insert(categories, "politics")
+			table.insert(categories, "career_government")
+		end
+	end
+	
 	-- CRITICAL FIX: Add street hustler events if player has hustler flags
 	-- Even without a "job", hustlers should get their events
-	if state.Flags and (state.Flags.street_hustler or state.Flags.dealer or state.Flags.supplier) then
+	if flags.street_hustler or flags.dealer or flags.supplier or hasCriminalJob() then
 		local hasStreet = false
 		for _, cat in ipairs(categories) do
 			if cat == "career_street" then hasStreet = true break end
@@ -6010,6 +6134,30 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		outcome.flagChanges[flag] = value
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Sync story path progress when reputation/progress flags are set!
+	-- When events set crime_reputation, mafia_progress, etc. also update the _progress vars
+	-- This ensures StoryPathsScreen stage thresholds work correctly with events
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if flagChanges.crime_reputation then
+		-- Sync criminal path progress: use the higher of crime_reputation or criminal_progress
+		local crimeRep = state.Flags.crime_reputation or 0
+		local crimeProgress = state.Flags.criminal_progress or 0
+		state.Flags.criminal_progress = math.max(crimeRep, crimeProgress)
+	end
+	if flagChanges.political_influence then
+		-- Sync political path progress
+		local influence = state.Flags.political_influence or 0
+		local progress = state.Flags.political_progress or 0
+		state.Flags.political_progress = math.max(influence, progress)
+	end
+	if flagChanges.mob_respect then
+		-- Sync mafia path progress (also handled in mafiaEffect, but just in case)
+		local respect = state.Flags.mob_respect or 0
+		local progress = state.Flags.mafia_progress or 0
+		state.Flags.mafia_progress = math.max(respect, progress)
+	end
+	
 	-- CRITICAL FIX: Handle clearFlags (for events like prison escape that need to remove flags)
 	local clearFlagChanges = choice.clearFlags or {}
 	for flag, _ in pairs(clearFlagChanges) do
@@ -6088,6 +6236,10 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		end
 		if mEffect.respect then
 			state.MobState.respect = (state.MobState.respect or 0) + mEffect.respect
+			-- CRITICAL FIX: Sync mafia_progress with StoryPathsScreen!
+			-- When respect is gained from events, also update mafia_progress so stage thresholds work
+			state.Flags = state.Flags or {}
+			state.Flags.mafia_progress = (state.Flags.mafia_progress or 0) + mEffect.respect
 		end
 		if mEffect.money then
 			-- CRITICAL FIX #531: Protect mafia money effect from going negative

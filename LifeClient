@@ -570,6 +570,37 @@ local C = {
 	Bg = Color3.fromRGB(249, 250, 251), -- Same as Gray50
 }
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- DARK MODE COLORS (Premium Dark Theme)
+-- ═══════════════════════════════════════════════════════════════════════════════
+local DarkC = {
+	-- Primary surfaces
+	Bg         = Color3.fromRGB(17, 24, 39),      -- Dark background
+	Surface    = Color3.fromRGB(31, 41, 55),      -- Card/container background
+	SurfaceAlt = Color3.fromRGB(55, 65, 81),      -- Elevated surface
+	CardBg     = Color3.fromRGB(45, 55, 72),      -- Stat card background
+	
+	-- Text
+	TextPrimary   = Color3.fromRGB(243, 244, 246), -- Main text (light)
+	TextSecondary = Color3.fromRGB(156, 163, 175), -- Secondary text
+	TextMuted     = Color3.fromRGB(107, 114, 128), -- Muted text
+	TextFeed      = Color3.fromRGB(229, 231, 235), -- Feed text
+	
+	-- Borders & Bars
+	Border     = Color3.fromRGB(75, 85, 99),
+	BorderLight = Color3.fromRGB(55, 65, 81),
+	BarBg      = Color3.fromRGB(75, 85, 99),      -- Progress bar background
+	
+	-- Accent
+	Accent     = Color3.fromRGB(99, 102, 241),    -- Indigo accent
+}
+
+-- Dark mode state
+local isDarkMode = false
+local darkModeElements = {} -- Track static elements to update when toggling
+local darkModeStatCards = {} -- Track stat card elements {card, barBg}
+local darkModeFeedEntries = {} -- Track feed entry elements {entry, label}
+
 -- CRITICAL FIX #951: Fonts must ALWAYS have valid values to prevent nil errors
 -- "Unable to assign property Font. EnumItem, number, or string expected, got nil"
 local DEFAULT_FONT = Enum.Font.SourceSans
@@ -1569,6 +1600,20 @@ local function createResultPopup()
 			resultCallback = nil
 		end
 	end)
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DARK MODE: Track ResultUI elements for theme switching
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	table.insert(darkModeElements, { element = ResultUI.card, property = "BackgroundColor3", light = C.White, dark = DarkC.Surface })
+	table.insert(darkModeElements, { element = ResultUI.title, property = "TextColor3", light = C.Gray900, dark = DarkC.TextPrimary })
+	table.insert(darkModeElements, { element = ResultUI.body, property = "TextColor3", light = C.Gray600, dark = DarkC.TextFeed })
+	
+	-- Apply current dark mode state if active
+	if isDarkMode then
+		ResultUI.card.BackgroundColor3 = DarkC.Surface
+		ResultUI.title.TextColor3 = DarkC.TextPrimary
+		ResultUI.body.TextColor3 = DarkC.TextFeed
+	end
 end
 
 hideResultPopup = function()
@@ -2237,6 +2282,144 @@ moneyLabel = HeaderUI.moneyLabel
 headerBar = HeaderUI.bar
 
 ----------------------------------------------------------------
+-- DARK MODE TOGGLE (Premium Feature)
+-- Clean, minimal toggle in top-right corner
+----------------------------------------------------------------
+
+local DarkModeUI = {}
+
+;(function()
+	-- Toggle button container - positioned in header bar, next to GodMode button
+	local toggleSize = Device.IS_TINY_PHONE and 28 or (Device.IS_SMALL_PHONE and 30 or 34)
+	-- Position to the left of GodMode button (GodMode offset + button size + gap)
+	local godModeBtnOffset = Device.IS_TINY_PHONE and 95 or (Device.IS_SMALL_PHONE and 110 or 140)
+	local godModeBtnSize = Device.IS_TINY_PHONE and 28 or (Device.IS_SMALL_PHONE and 30 or 34)
+	local darkModeOffset = godModeBtnOffset + godModeBtnSize + (Device.IS_TINY_PHONE and 6 or 10)
+	
+	local toggleContainer = Instance.new("Frame")
+	toggleContainer.Name = "DarkModeToggle"
+	toggleContainer.Size = UDim2.new(0, toggleSize, 0, toggleSize)
+	toggleContainer.AnchorPoint = Vector2.new(0, 0.5)
+	-- Position in header bar, to the left of the GodMode button
+	toggleContainer.Position = UDim2.new(1, -(toggleSize + darkModeOffset), 0.5, 0)
+	toggleContainer.BackgroundColor3 = C.Gray100
+	toggleContainer.BackgroundTransparency = 0
+	toggleContainer.ZIndex = 8
+	toggleContainer.Parent = headerBar
+	corner(toggleContainer, toggleSize / 2) -- Circular button
+	stroke(toggleContainer, 1.5, 0.5, C.Gray300) -- Subtle border
+	
+	-- Icon (Sun for light mode, Moon for dark mode) - Using emoji for reliability
+	local iconLabel = Instance.new("TextLabel")
+	iconLabel.Name = "Icon"
+	iconLabel.Size = UDim2.new(1, 0, 1, 0)
+	iconLabel.Position = UDim2.new(0, 0, 0, 0)
+	iconLabel.BackgroundTransparency = 1
+	iconLabel.Text = "☀️" -- Sun emoji (light mode)
+	iconLabel.TextSize = Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 16 or 18)
+	iconLabel.Font = Enum.Font.GothamBold
+	iconLabel.TextColor3 = C.Gray700
+	iconLabel.ZIndex = 9
+	iconLabel.Parent = toggleContainer
+	
+	DarkModeUI.container = toggleContainer
+	DarkModeUI.icon = iconLabel
+	
+	-- Track main elements for dark mode updates
+	table.insert(darkModeElements, { element = mainContainer, property = "BackgroundColor3", light = C.Gray100, dark = DarkC.Bg })
+	table.insert(darkModeElements, { element = HeaderUI.bar, property = "BackgroundColor3", light = C.White, dark = DarkC.Surface })
+	table.insert(darkModeElements, { element = HeaderUI.nameLabel, property = "TextColor3", light = C.Gray900, dark = DarkC.TextPrimary })
+	table.insert(darkModeElements, { element = HeaderUI.ageYearLabel, property = "TextColor3", light = C.Gray500, dark = DarkC.TextSecondary })
+	table.insert(darkModeElements, { element = HeaderUI.moneyLabel, property = "TextColor3", light = C.GreenDark, dark = C.Green })
+	table.insert(darkModeElements, { element = toggleContainer, property = "BackgroundColor3", light = C.Gray100, dark = DarkC.Surface })
+	
+	-- Apply dark mode to all tracked elements
+	local function applyDarkMode(enabled)
+		isDarkMode = enabled
+		
+		-- Update static elements (header, main container, etc.)
+		for _, item in ipairs(darkModeElements) do
+			if item.element and item.element.Parent then
+				local targetColor = enabled and item.dark or item.light
+				tween(item.element, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { [item.property] = targetColor })
+			end
+		end
+		
+		-- Update all stat cards (dynamically created)
+		for _, cardData in ipairs(darkModeStatCards) do
+			if cardData.card and cardData.card.Parent then
+				local cardBg = enabled and DarkC.CardBg or C.Gray50
+				local barBgColor = enabled and DarkC.BarBg or C.Gray200
+				tween(cardData.card, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { BackgroundColor3 = cardBg })
+				if cardData.barBg and cardData.barBg.Parent then
+					tween(cardData.barBg, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { BackgroundColor3 = barBgColor })
+				end
+			end
+		end
+		
+		-- Update all feed entries (dynamically created)
+		for _, feedData in ipairs(darkModeFeedEntries) do
+			if feedData.entry and feedData.entry.Parent then
+				local entryBg = enabled and DarkC.CardBg or C.Gray50
+				tween(feedData.entry, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { BackgroundColor3 = entryBg })
+				if feedData.label and feedData.label.Parent then
+					-- Keep age entries blue, change others
+					local textColor = feedData.isAge and C.Blue or (enabled and DarkC.TextFeed or C.Gray700)
+					tween(feedData.label, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { TextColor3 = textColor })
+				end
+			end
+		end
+		
+		-- Update toggle icon (emoji-based)
+		if enabled then
+			-- Dark mode: show moon
+			tween(iconLabel, TweenInfo.new(0.2), { TextTransparency = 1 })
+			task.delay(0.2, function()
+				iconLabel.Text = "🌙" -- Moon emoji
+				tween(iconLabel, TweenInfo.new(0.2), { TextTransparency = 0 })
+			end)
+		else
+			-- Light mode: show sun
+			tween(iconLabel, TweenInfo.new(0.2), { TextTransparency = 1 })
+			task.delay(0.2, function()
+				iconLabel.Text = "☀️" -- Sun emoji
+				tween(iconLabel, TweenInfo.new(0.2), { TextTransparency = 0 })
+			end)
+		end
+		
+		-- Update all screen instances (OccupationScreen, AssetsScreen, etc.)
+		-- ScreenInstances is defined later but we can safely call this deferred
+		task.defer(function()
+			if ScreenInstances then
+				for _, screen in pairs(ScreenInstances) do
+					if type(screen) == "table" and screen.setDarkMode then
+						pcall(screen.setDarkMode, screen, enabled)
+					end
+				end
+			end
+		end)
+	end
+	
+	DarkModeUI.apply = applyDarkMode
+	
+	-- Click handler with hover effects (simpler for header button)
+	toggleContainer.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement then
+			tween(toggleContainer, TweenInfo.new(0.1), { BackgroundColor3 = isDarkMode and DarkC.Accent or C.Gray200 })
+		elseif input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			-- Toggle dark mode
+			applyDarkMode(not isDarkMode)
+		end
+	end)
+	
+	toggleContainer.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement then
+			tween(toggleContainer, TweenInfo.new(0.1), { BackgroundColor3 = isDarkMode and DarkC.Surface or C.Gray100 })
+		end
+	end)
+end)()
+
+----------------------------------------------------------------
 -- LIFE FEED AREA - TINY PHONE FIX: More compact layout
 ----------------------------------------------------------------
 
@@ -2257,6 +2440,9 @@ corner(feedContainer, Device.IS_TINY_PHONE and 10 or px(16))
 local feedPad = Device.IS_TINY_PHONE and 8 or padSize(14)
 pad(feedContainer, feedPad, feedPad, Device.IS_TINY_PHONE and 6 or padSize(12), Device.IS_TINY_PHONE and 6 or padSize(12))
 
+-- Track feed container for dark mode
+table.insert(darkModeElements, { element = feedContainer, property = "BackgroundColor3", light = C.White, dark = DarkC.Surface })
+
 local feedScroll = Instance.new("ScrollingFrame")
 feedScroll.Size = UDim2.fromScale(1, 1)
 feedScroll.BackgroundTransparency = 1
@@ -2266,6 +2452,9 @@ feedScroll.ScrollBarThickness = Device.IS_MOBILE and 6 or 3  -- MOBILE FIX: Thic
 feedScroll.ScrollBarImageColor3 = C.Gray300
 feedScroll.ScrollingDirection = Enum.ScrollingDirection.Y
 feedScroll.Parent = feedContainer
+
+-- Track scrollbar for dark mode
+table.insert(darkModeElements, { element = feedScroll, property = "ScrollBarImageColor3", light = C.Gray300, dark = DarkC.Border })
 
 local feedLayout = Instance.new("UIListLayout")
 feedLayout.Padding = UDim.new(0, padSize(8))
@@ -2281,7 +2470,8 @@ local function addFeedEntry(text)
 	local entry = Instance.new("Frame")
 	entry.Size = UDim2.new(1, 0, 0, 0)
 	entry.AutomaticSize = Enum.AutomaticSize.Y
-	entry.BackgroundColor3 = C.Gray50
+	-- Use dark mode color if active
+	entry.BackgroundColor3 = isDarkMode and DarkC.CardBg or C.Gray50
 	entry.LayoutOrder = feedEntryCount
 	entry.Parent = feedScroll
 	corner(entry, 10)
@@ -2295,11 +2485,19 @@ local function addFeedEntry(text)
 	label.BackgroundTransparency = 1
 	label.Font = isAge and F.Title or F.Body
 	label.TextSize = isAge and 14 or 13
-	label.TextColor3 = isAge and C.Blue or C.Gray700
+	-- Use dark mode text color if active
+	if isDarkMode then
+		label.TextColor3 = isAge and C.Blue or DarkC.TextFeed
+	else
+		label.TextColor3 = isAge and C.Blue or C.Gray700
+	end
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.TextWrapped = true
 	label.Text = text
 	label.Parent = entry
+	
+	-- Track for dark mode updates
+	table.insert(darkModeFeedEntries, { entry = entry, label = label, isAge = isAge })
 
 	entry.BackgroundTransparency = 1
 	label.TextTransparency = 1
@@ -2350,6 +2548,9 @@ statsRow.Parent = mainContainer
 corner(statsRow, Device.IS_TINY_PHONE and 10 or 14)
 stroke(statsRow, 1, 0.85, C.Gray200)
 
+-- Track statsRow for dark mode
+table.insert(darkModeElements, { element = statsRow, property = "BackgroundColor3", light = C.White, dark = DarkC.Surface })
+
 -- left stats
 local statsLeft = Instance.new("Frame")
 statsLeft.Name = "StatsLeft"
@@ -2397,7 +2598,8 @@ local function createStatCard(info, parent, order)
 	local statCard = Instance.new("Frame")
 	statCard.Name = "Stat_" .. info.key
 	statCard.Size = UDim2.new(0, statCardWidth, 0, statCardHeight)
-	statCard.BackgroundColor3 = C.Gray50
+	-- Use dark mode color if active
+	statCard.BackgroundColor3 = isDarkMode and DarkC.CardBg or C.Gray50
 	statCard.LayoutOrder = order
 	statCard.ZIndex = 10
 	statCard.Parent = parent
@@ -2430,7 +2632,8 @@ local function createStatCard(info, parent, order)
 	local barBg = Instance.new("Frame")
 	barBg.Size = UDim2.new(1, Device.IS_TINY_PHONE and -8 or -12, 0, Device.IS_TINY_PHONE and 5 or (Device.IS_SMALL_PHONE and 6 or 8))
 	barBg.Position = UDim2.new(0, Device.IS_TINY_PHONE and 4 or 6, 1, Device.IS_TINY_PHONE and -9 or -14)
-	barBg.BackgroundColor3 = C.Gray200
+	-- Use dark mode color if active
+	barBg.BackgroundColor3 = isDarkMode and DarkC.BarBg or C.Gray200
 	barBg.ZIndex = 11
 	barBg.Parent = statCard
 	corner(barBg, Device.IS_TINY_PHONE and 2 or 3)
@@ -2442,6 +2645,9 @@ local function createStatCard(info, parent, order)
 	barFill.ZIndex = 12
 	barFill.Parent = barBg
 	corner(barFill, Device.IS_TINY_PHONE and 2 or 3)
+
+	-- Track for dark mode updates
+	table.insert(darkModeStatCards, { card = statCard, barBg = barBg })
 
 	statCards[info.key] = {
 		percentLabel = percentLbl,
@@ -3945,6 +4151,16 @@ end
 -- Build the event modal immediately
 buildEventModal()
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- DARK MODE: Track EventUI elements for theme switching
+-- ═══════════════════════════════════════════════════════════════════════════════
+table.insert(darkModeElements, { element = EventUI.card, property = "BackgroundColor3", light = C.White, dark = DarkC.Surface })
+table.insert(darkModeElements, { element = EventUI.header, property = "BackgroundColor3", light = C.White, dark = DarkC.Surface })
+table.insert(darkModeElements, { element = EventUI.title, property = "TextColor3", light = C.Gray900, dark = DarkC.TextPrimary })
+table.insert(darkModeElements, { element = EventUI.body, property = "TextColor3", light = C.Gray700, dark = DarkC.TextFeed })
+table.insert(darkModeElements, { element = EventUI.question, property = "TextColor3", light = C.Gray800, dark = DarkC.TextPrimary })
+table.insert(darkModeElements, { element = EventUI.nameLbl, property = "TextColor3", light = C.Gray900, dark = DarkC.TextPrimary })
+
 local function clearChoices()
 	for _, b in ipairs(EventUI.activeChoiceButtons) do
 		b:Destroy()
@@ -3974,8 +4190,11 @@ surpriseBtn.MouseEnter:Connect(function()
 	surpriseBtn.TextColor3 = C.Blue
 end)
 surpriseBtn.MouseLeave:Connect(function()
-	surpriseBtn.TextColor3 = C.Gray400
+	surpriseBtn.TextColor3 = isDarkMode and DarkC.TextSecondary or C.Gray400
 end)
+
+-- Track surprise button for dark mode
+table.insert(darkModeElements, { element = surpriseBtn, property = "TextColor3", light = C.Gray400, dark = DarkC.TextSecondary })
 
 ----------------------------------------------------------------
 -- DEATH OVERLAY - MOBILE FIX: Responsive death screen
@@ -4353,48 +4572,69 @@ local function buildDeathUI()
 		
 		tmBtn.MouseButton1Click:Connect(function()
 			local UseTimeMachine = remotesFolder:FindFirstChild("UseTimeMachine")
-			if UseTimeMachine then
-				tmBtn.Text = "⏳..."
-				local ok, result = pcall(function() return UseTimeMachine:InvokeServer(opt[1]) end)
-				if ok and result and result.success then
-					-- CRITICAL FIX: After Time Machine success:
-					-- 1. Hide the death overlay
-					-- 2. Update the current state from server result
-					-- 3. Refresh the UI to show new age/stats
-					hideDeathOverlay()
+			if not UseTimeMachine then
+				warn("[LifeClient] UseTimeMachine remote not found!")
+				return
+			end
+			
+			-- CRITICAL FIX: Debounce to prevent multiple clicks
+			if tmBtn:GetAttribute("processing") then return end
+			tmBtn:SetAttribute("processing", true)
+			
+			local originalText = tmBtn.Text
+			tmBtn.Text = "⏳..."
+			
+			local ok, result = pcall(function() return UseTimeMachine:InvokeServer(opt[1]) end)
+			
+			-- CRITICAL FIX: Always reset processing state
+			tmBtn:SetAttribute("processing", nil)
+			
+			if ok and result and result.success then
+				-- CRITICAL FIX: After Time Machine success:
+				-- 1. Hide the death overlay
+				-- 2. Update the current state from server result
+				-- 3. Refresh the UI to show new age/stats
+				hideDeathOverlay()
+				
+				-- Update currentState with new age if provided
+				if result.newAge then
+					currentState.Age = result.newAge
+					currentState.Health = 100 -- Restore health
+					currentState.Stats = currentState.Stats or {}
+					currentState.Stats.Health = 100
 					
-					-- Update currentState with new age if provided
-					if result.newAge then
-						currentState.Age = result.newAge
-						currentState.Health = 100 -- Restore health
-						currentState.Stats = currentState.Stats or {}
-						currentState.Stats.Health = 100
-						
-						-- Clear death flags
-						if currentState.Flags then
-							currentState.Flags.dead = nil
-						end
+					-- Clear death flags
+					if currentState.Flags then
+						currentState.Flags.dead = nil
 					end
-					
-					-- Refresh UI
-					if updateFromState then
-						updateFromState()
-					end
-				elseif ok and result and result.needsProduct then
-					-- CRITICAL FIX #363: Player needs to purchase developer product (one-time use)
-					tmBtn.Text = "💰 " .. opt[2]
-					-- The server already prompted the product purchase
-					-- The ProcessReceipt will handle the time travel
-				elseif ok and result and result.needsGamepass then
-					-- CRITICAL FIX: Player needs to purchase the gamepass for unlimited uses
-					tmBtn.Text = "👑 " .. opt[2]
-					-- ═══════════════════════════════════════════════════════════════════════════════
-					-- CRITICAL FIX #515: Use direct client-side prompt instead of server!
-					-- ═══════════════════════════════════════════════════════════════════════════════
-					promptGamepassDirect("TIME_MACHINE")
-				else
-					tmBtn.Text = "⏰ " .. opt[2]
 				end
+				
+				-- Reset button text for next time death overlay shows
+				tmBtn.Text = "⏰ " .. opt[2]
+				
+				-- Refresh UI
+				if updateFromState then
+					updateFromState()
+				end
+			elseif ok and result and result.needsProduct then
+				-- CRITICAL FIX #363: Player needs to purchase developer product (one-time use)
+				tmBtn.Text = "💰 " .. opt[2]
+				-- The server already prompted the product purchase
+				-- The ProcessReceipt will handle the time travel
+			elseif ok and result and result.needsGamepass then
+				-- CRITICAL FIX: Player needs to purchase the gamepass for unlimited uses
+				tmBtn.Text = "👑 " .. opt[2]
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX #515: Use direct client-side prompt instead of server!
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				promptGamepassDirect("TIME_MACHINE")
+			elseif not ok then
+				-- CRITICAL FIX: If pcall failed, reset to original text and warn
+				warn("[LifeClient] Time Machine call failed:", result)
+				tmBtn.Text = originalText
+			else
+				-- Unknown response - reset to normal
+				tmBtn.Text = "⏰ " .. opt[2]
 			end
 		end)
 	end
@@ -7196,27 +7436,22 @@ updateNameButtons = function()
 	end
 end
 
+-- CRITICAL FIX: Wrap in IIFE to create new scope and reset local register count
+;(function()
 local genderData = {
 	{ gender = "Male",   icon = "♂", color = C.Male   },
 	{ gender = "Female", icon = "♀", color = C.Female },
 }
 
 for _, g in ipairs(genderData) do
+	-- CRITICAL FIX: Reduce local variables to avoid register limit
+	-- Inline constants directly instead of using locals
 	local btn = Instance.new("TextButton")
 	
-	local btnWidth = 0.85
-	local btnHeight = 46
-	local btnTextSize = 18
-	
-	-- Store original size for stable reset
-	local originalSize = UDim2.new(btnWidth, 0, 0, btnHeight)
-	-- Minimal hover increase
-	local hoverSize = UDim2.new(btnWidth + 0.02, 0, 0, btnHeight + 2)
-	
-	btn.Size = originalSize
+	btn.Size = UDim2.new(0.85, 0, 0, 46)
 	btn.BackgroundColor3 = g.color
 	btn.Font = F.Title or Enum.Font.GothamBold
-	btn.TextSize = btnTextSize
+	btn.TextSize = 18
 	btn.TextScaled = true
 	btn.TextColor3 = C.White
 	btn.Text = g.icon .. " " .. g.gender
@@ -7227,19 +7462,19 @@ for _, g in ipairs(genderData) do
 	stroke(btn, 2, 0.5, C.White)
 	
 	-- Store original size as attributes for stable reset
-	btn:SetAttribute("OriginalWidth", btnWidth)
-	btn:SetAttribute("OriginalHeight", btnHeight)
+	btn:SetAttribute("OriginalWidth", 0.85)
+	btn:SetAttribute("OriginalHeight", 46)
 	
-	-- Text size constraint for mobile
-	local textConstraint = safeTextConstraint(btn, 12, 20)
+	-- Text size constraint for mobile (no local needed - result not used)
+	safeTextConstraint(btn, 12, 20)
 
-	-- Stable hover system
+	-- Stable hover system (using inline UDim2 to save local registers)
 	btn.MouseEnter:Connect(function()
-		btn.Size = hoverSize
+		btn.Size = UDim2.new(0.87, 0, 0, 48) -- Hover size
 	end)
 	
 	btn.MouseLeave:Connect(function()
-		btn.Size = originalSize
+		btn.Size = UDim2.new(0.85, 0, 0, 46) -- Original size
 	end)
 
 	btn.MouseButton1Click:Connect(function()
@@ -7249,7 +7484,7 @@ for _, g in ipairs(genderData) do
 
 		-- CRITICAL FIX: Reset button size to original before fade transition
 		-- This prevents buttons from staying stuck at hover size
-		btn.Size = originalSize
+		btn.Size = UDim2.new(0.85, 0, 0, 46)
 		
 		-- Smooth fade transition from gender to country selection
 		for _, genderBtn in ipairs(IntroUI.genderBtns:GetChildren()) do
@@ -7311,8 +7546,8 @@ do
 	pill(customizeGenderBtn)
 	stroke(customizeGenderBtn, 2, 0, Color3.fromRGB(217, 119, 6))
 	
-	-- Text size constraint for mobile - using safe constraint
-	local customizeTextConstraint = safeTextConstraint(customizeGenderBtn, 10, 16)
+	-- Text size constraint for mobile (no local needed)
+	safeTextConstraint(customizeGenderBtn, 10, 16)
 	
 	IntroUI.customizeGenderBtn = customizeGenderBtn
 	
@@ -7359,6 +7594,7 @@ do
 	-- Update on show
 	task.defer(updateCustomizeGenderBtn)
 end
+end)() -- End IIFE for gender/customize section
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #103: Add "Born Royal" button to GENDER selection screen
@@ -8390,6 +8626,8 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 
 		-- Clear feed entries
 		feedEntryCount = 0
+		-- Clear dark mode feed entry tracking
+		darkModeFeedEntries = {}
 		for _, child in ipairs(feedScroll:GetChildren()) do
 			if child:IsA("Frame") then
 				child:Destroy()
@@ -8897,7 +9135,9 @@ end
 
 ----------------------------------------------------------------
 -- AGE BUTTON LOGIC
+-- CRITICAL FIX: Wrapped in IIFE to reset local register count
 ----------------------------------------------------------------
+;(function()
 
 local function pulseAge()
 	local ti = TweenInfo.new(0.08, Enum.EasingStyle.Quad)
@@ -8948,9 +9188,14 @@ ageButton.MouseLeave:Connect(function()
 	tween(ageOuterRing, TweenInfo.new(0.15), { Size = UDim2.new(1, 8, 1, 8) })
 end)
 
+end)() -- End AGE BUTTON LOGIC IIFE
+
 ----------------------------------------------------------------
 -- SCREEN MODULE INIT
+-- CRITICAL FIX: Wrapped in IIFE to create new function scope and reset registers
+-- do-blocks share parent scope registers, but IIFE creates new register set
 ----------------------------------------------------------------
+;(function()
 
 local function safeNew(mod, name, ...)
 	if not mod then
@@ -9293,5 +9538,7 @@ task.spawn(function()
 		end
 	end
 end)
+
+end)() -- CRITICAL FIX: Close IIFE for SCREEN MODULE INIT section
 
 print("[LifeClient] ✅ Loaded in " .. string.format("%.1fs", tick() - startTime))

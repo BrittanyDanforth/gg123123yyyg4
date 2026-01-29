@@ -585,6 +585,8 @@ local Jobs = {
 	-- CRITICAL FIX: Synced difficulty (5 not 4) with LifeBackend.lua
 	{ id = "city_council", name = "City Council Member", company = "City Government", emoji = "🏛️", salary = 72000, minAge = 25, requirement = "bachelor", category = "government", difficulty = 5, description = "Local elected official" },
 	{ id = "mayor", name = "Mayor", company = "City Hall", emoji = "🏛️", salary = 185000, minAge = 35, requirement = "bachelor", category = "government", difficulty = 5, description = "Lead the city" },
+	-- CRITICAL FIX #11: Added governor job for political story path progression
+	{ id = "governor", name = "Governor", company = "State Government", emoji = "🏛️", salary = 225000, minAge = 35, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 55 }, description = "Lead your state" },
 	-- MINOR FIX: Synced difficulty (5 not 4) with LifeBackend.lua
 	{ id = "fbi_agent", name = "FBI Agent", company = "Federal Bureau of Investigation", emoji = "🕵️", salary = 95000, minAge = 25, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 60, Health = 50 }, description = "Federal law enforcement" },
 	{ id = "cia_agent", name = "CIA Agent", company = "Central Intelligence Agency", emoji = "🕵️‍♂️", salary = 105000, minAge = 26, requirement = "bachelor", category = "government", difficulty = 5, minStats = { Smarts = 65 }, description = "Intelligence gathering" },
@@ -695,6 +697,20 @@ local Jobs = {
 	{ id = "crew_leader", name = "Crew Leader", company = "The Crew", emoji = "🔥", salary = 140000, minAge = 22, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 50 } },
 	-- CRITICAL FIX: Synced crime_boss difficulty with LifeBackend.lua (reduced from 9 to 5 for OR flag logic)
 	{ id = "crime_boss", name = "Crime Boss", company = "The Syndicate", emoji = "🎩", salary = 500000, minAge = 30, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 65 } },
+	-- CRITICAL FIX: New Underboss job for criminal path (between Crew Leader and Crime Boss)
+	{ id = "underboss", name = "Underboss", company = "The Syndicate", emoji = "🕶️", salary = 300000, minAge = 28, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 60 } },
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MAFIA-SPECIFIC JOBS - Distinct from generic criminal jobs!
+	-- User feedback: "Mafia underboss shows Crew Leader - that's confusing!"
+	-- These are SEPARATE from the criminal path jobs, used exclusively by Mafia story path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{ id = "mafia_associate", name = "Mafia Associate", company = "The Family", emoji = "🤵", salary = 25000, minAge = 18, requirement = nil, category = "criminal", illegal = true, difficulty = 3 },
+	{ id = "mafia_soldier", name = "Made Man", company = "The Family", emoji = "💪", salary = 75000, minAge = 20, requirement = nil, category = "criminal", illegal = true, difficulty = 4 },
+	{ id = "mafia_capo", name = "Capo", company = "The Family", emoji = "📋", salary = 200000, minAge = 25, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 55 } },
+	{ id = "mafia_underboss", name = "Mafia Underboss", company = "The Family", emoji = "🎩", salary = 400000, minAge = 30, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 60 } },
+	{ id = "mafia_don", name = "The Don", company = "The Family", emoji = "👑", salary = 1000000, minAge = 35, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 70 } },
+
 	{ id = "smuggler", name = "Smuggler", company = "Import/Export", emoji = "📦", salary = 95000, minAge = 21, requirement = nil, category = "criminal", illegal = true, difficulty = 5 },
 	{ id = "fence", name = "Stolen Goods Dealer", company = "Underground Market", emoji = "💎", salary = 85000, minAge = 20, requirement = nil, category = "criminal", illegal = true, difficulty = 4, description = "Buy and sell stolen merchandise" },
 
@@ -783,14 +799,27 @@ local Jobs = {
 	-- User feedback: "YouTuber can stay free" - entire influencer path is free!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "new_influencer", name = "New Content Creator", company = "Instagram/TikTok", emoji = "📱", salary = 0, minAge = 13, requirement = nil, category = "celebrity", difficulty = 1 },
-	{ id = "micro_influencer", name = "Micro Influencer", company = "Social Media", emoji = "📲", salary = 10000, minAge = 15, requirement = nil, category = "celebrity", difficulty = 2, requiresExp = "Content creation experience required" },
+	{ id = "micro_influencer", name = "Micro-Influencer", company = "Social Media", emoji = "📊", salary = 15000, minAge = 14, requirement = nil, category = "celebrity", difficulty = 2, requiresExp = "Content creation experience required" }, -- SYNCED with LifeBackend.lua
 	{ id = "growing_influencer", name = "Growing Influencer", company = "Brand Partnerships", emoji = "📈", salary = 50000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 3, requiresExp = "Micro influencer status required" },
 	{ id = "established_influencer", name = "Established Influencer", company = "Verified Creator", emoji = "✅", salary = 150000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Growing following required" },
 	-- CRITICAL FIX: Synced influencer difficulty (all to 5) and mega_influencer salary ($5M) with LifeBackend.lua
-	{ id = "famous_influencer", name = "Famous Influencer", company = "Millions of Followers", emoji = "⭐", salary = 600000, minAge = 19, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Established presence required" },
+	{ id = "major_influencer", name = "Major Influencer", company = "Management Agency", emoji = "⭐", salary = 750000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Established presence required" }, -- CRITICAL FIX: Renamed from famous_influencer to match LifeBackend
 	{ id = "mega_influencer", name = "Mega Influencer", company = "Media Empire", emoji = "💎", salary = 5000000, minAge = 20, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Famous status required" },
 	-- CRITICAL FIX: Synced influencer_icon difficulty=5 for OR flag logic consistency
 	{ id = "influencer_icon", name = "Social Media Icon", company = "Cultural Icon", emoji = "👑", salary = 50000000, minAge = 24, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Mega influencer status required" },
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ENTERTAINMENT ACTOR PATH (category: entertainment, different from creative actors!)
+	-- CRITICAL FIX: Updated to match actual job IDs in LifeBackend!
+	-- background_actor → bit_part_actor → supporting_actor → tv_lead → movie_star_fame → a_list_celebrity → hollywood_legend
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{ id = "background_actor", name = "Background Extra", company = "Film Studios", emoji = "🎭", salary = 1500, minAge = 10, requirement = nil, category = "entertainment", difficulty = 1, description = "ENTRY: Start your acting career as an extra" },
+	{ id = "bit_part_actor", name = "Small Role Actor", company = "TV Studios", emoji = "🗣️", salary = 16500, minAge = 16, requirement = nil, category = "entertainment", difficulty = 2, requiresExp = "Background acting experience required" },
+	{ id = "supporting_actor", name = "Supporting Actor", company = "Film Production", emoji = "🎬", salary = 137500, minAge = 20, requirement = nil, category = "entertainment", difficulty = 3, requiresExp = "Small role experience required" },
+	{ id = "tv_lead", name = "TV Lead", company = "Major Network", emoji = "📺", salary = 350000, minAge = 22, requirement = nil, category = "entertainment", difficulty = 4, requiresExp = "Supporting role experience required" },
+	{ id = "movie_star_fame", name = "Movie Star", company = "Major Studios", emoji = "🎥", salary = 5500000, minAge = 24, requirement = nil, category = "entertainment", difficulty = 5, requiresExp = "TV lead experience required" },
+	{ id = "a_list_celebrity", name = "A-List Celebrity", company = "Hollywood Elite", emoji = "⭐", salary = 20000000, minAge = 26, requirement = nil, category = "entertainment", difficulty = 5, requiresExp = "Movie star experience required" },
+	{ id = "hollywood_legend", name = "Hollywood Legend", company = "Hall of Fame", emoji = "👑", salary = 62500000, minAge = 35, requirement = nil, category = "entertainment", difficulty = 5, requiresExp = "A-list status required" },
 }
 
 -- CRITICAL FIX #6: Normalize all jobs to have required fields (prevents nil crashes)
@@ -3708,8 +3737,16 @@ local PromotionOnlyJobs = {
 	"editor",                -- Promoted from journalist
 	"marketing_manager",     -- Promoted from marketing_associate
 	"cmo",                   -- Chief Marketing Officer - THE TOP
-	"actor",                 -- Promoted from actor_extra
-	"movie_star",            -- Promoted from actor - THE TOP for actors
+	"actor",                 -- Promoted from actor_extra (CREATIVE category)
+	"movie_star",            -- Promoted from actor - THE TOP for creative actors
+	-- ENTERTAINMENT ACTOR PROMOTIONS (different from creative actor path!)
+	-- CRITICAL FIX: Updated to match actual job IDs in LifeBackend!
+	"bit_part_actor",        -- Promoted from background_actor (ENTERTAINMENT category)
+	"supporting_actor",      -- Promoted from bit_part_actor
+	"tv_lead",               -- Promoted from supporting_actor
+	"movie_star_fame",       -- Promoted from tv_lead
+	"a_list_celebrity",      -- Promoted from movie_star_fame
+	"hollywood_legend",      -- THE TOP for entertainment actors!
 	"musician_signed",       -- Promoted from musician_local
 	"pop_star",              -- Promoted from musician_signed - THE TOP for musicians
 	
@@ -3719,8 +3756,11 @@ local PromotionOnlyJobs = {
 	"detective",             -- Promoted from police_officer
 	"police_chief",          -- Promoted from detective - THE TOP for police
 	"fire_captain",          -- Promoted from firefighter
+	-- CRITICAL FIX #11: Added all political jobs to promotion-only so they can be unlocked via story path
+	"city_council",          -- Entry political job - unlocked via political story path
 	"mayor",                 -- Promoted from city_council (elected officials path)
-	"senator",               -- Promoted from mayor
+	"governor",              -- Promoted from mayor - CRITICAL FIX #11: Was missing!
+	"senator",               -- Promoted from governor
 	"president",             -- Promoted from senator - THE TOP!
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -3809,7 +3849,17 @@ local PromotionOnlyJobs = {
 	-- Rapper path promotions
 	"local_rapper", "buzzing_rapper", "signed_rapper", "hot_rapper", "mainstream_rapper", "superstar_rapper", "rap_legend",
 	-- Influencer path promotions
-	"micro_influencer", "growing_influencer", "established_influencer", "famous_influencer", "mega_influencer", "influencer_icon",
+	"micro_influencer", "growing_influencer", "established_influencer", "major_influencer", "mega_influencer", "influencer_icon", -- CRITICAL FIX: famous_influencer → major_influencer
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRIMINAL CAREER PROMOTIONS - Can only be accessed via story paths!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"illegal_dealer", "enforcer", "crew_member", "crew_leader", "underboss", "crime_boss",
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MAFIA-SPECIFIC PROMOTIONS - Accessed via Mafia story path only!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"mafia_soldier", "mafia_capo", "mafia_underboss", "mafia_don",
 }
 
 -- Convert to lookup table for O(1) access
@@ -3955,36 +4005,49 @@ local CareerPaths = {
 	marketing_manager = "cmo",
 	cmo = "ceo",                          -- CMO can become CEO (THE TOP!)
 	actor_extra = "actor",
-	actor = "movie_star",                 -- THE TOP for acting
+	actor = "movie_star",                 -- THE TOP for acting (CREATIVE category)
 	musician_local = "musician_signed",
 	musician_signed = "pop_star",         -- THE TOP for music
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ENTERTAINMENT ACTOR PATH (different from creative actor - category: entertainment)
+	-- CRITICAL FIX: Updated to match actual job IDs in LifeBackend!
+	-- background_actor → bit_part_actor → supporting_actor → tv_lead → movie_star_fame → a_list_celebrity → hollywood_legend
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	background_actor = "bit_part_actor",
+	bit_part_actor = "supporting_actor",
+	supporting_actor = "tv_lead",
+	tv_lead = "movie_star_fame",
+	movie_star_fame = "a_list_celebrity",
+	a_list_celebrity = "hollywood_legend", -- THE TOP for entertainment acting!
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CELEBRITY CAREER PATHS
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- Streamer path
+	-- CRITICAL FIX: Updated to match actual job IDs in LifeBackend!
 	hobbyist_streamer = "affiliate_streamer",
-	affiliate_streamer = "small_streamer",
-	small_streamer = "growing_streamer",
-	growing_streamer = "partner_streamer",
-	partner_streamer = "top_streamer",
-	top_streamer = "streaming_legend",    -- THE TOP for streaming
+	affiliate_streamer = "partner_streamer",
+	partner_streamer = "popular_streamer",
+	popular_streamer = "famous_streamer",
+	famous_streamer = "streaming_legend", -- THE TOP for streaming
 
 	-- Rapper path
+	-- CRITICAL FIX: Updated to use correct job ID (legend_rapper, not rap_legend)
 	underground_rapper = "local_rapper",
 	local_rapper = "buzzing_rapper",
 	buzzing_rapper = "signed_rapper",
 	signed_rapper = "hot_rapper",
 	hot_rapper = "mainstream_rapper",
 	mainstream_rapper = "superstar_rapper",
-	superstar_rapper = "rap_legend",      -- THE TOP for rap
+	superstar_rapper = "legend_rapper",   -- THE TOP for rap (correct ID!)
 
 	-- Influencer path
 	new_influencer = "micro_influencer",
 	micro_influencer = "growing_influencer",
 	growing_influencer = "established_influencer",
-	established_influencer = "famous_influencer",
-	famous_influencer = "mega_influencer",
+	established_influencer = "major_influencer", -- CRITICAL FIX: Renamed to match LifeBackend
+	major_influencer = "mega_influencer", -- CRITICAL FIX: Renamed from famous_influencer
 	mega_influencer = "influencer_icon",  -- THE TOP for influencers
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -3999,8 +4062,10 @@ local CareerPaths = {
 	probation_officer = "fbi_agent",      -- Probation -> FBI
 	fbi_agent = "cia_agent",              -- FBI -> CIA
 	cia_agent = "diplomat",               -- CIA -> Diplomat
+	-- CRITICAL FIX #11: Fixed political career progression chain to include governor
 	city_council = "mayor",
-	mayor = "senator",
+	mayor = "governor",                   -- FIXED: Mayor -> Governor (not Senator)
+	governor = "senator",                 -- ADDED: Governor -> Senator
 	senator = "president",                -- THE TOP for politics!
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -4054,15 +4119,23 @@ local CareerPaths = {
 	colonel = "general",                  -- THE TOP for military
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRIMINAL EMPIRE PATH
+	-- CRIMINAL EMPIRE PATH - CRITICAL FIX: Added underboss between crew_leader and crime_boss!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	illegal_dealer_street = "illegal_dealer",
 	illegal_dealer = "enforcer",
-	enforcer = "crew_leader",             -- CRITICAL FIX: Enforcer -> Crew Leader
+	enforcer = "crew_leader",
 	crew_member = "crew_leader",
-	crew_leader = "crime_boss",
-	smuggler = "crew_leader",             -- Smugglers can become crew leaders
-	fence = "smuggler",                   -- Fence -> Smuggler
+	crew_leader = "underboss", -- CRITICAL FIX: Now goes to underboss first!
+	underboss = "crime_boss", -- CRITICAL FIX: New underboss job in chain!
+	smuggler = "crew_leader",
+	fence = "smuggler",
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MAFIA-SPECIFIC PATH - Distinct from generic criminal jobs!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	mafia_associate = "mafia_soldier",
+	mafia_soldier = "mafia_capo",
+	mafia_capo = "mafia_underboss",
+	mafia_underboss = "mafia_don",
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- HACKER PATH (White hat and Black hat)
@@ -4134,6 +4207,7 @@ function OccupationScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc
 	self.selectedCategory = "all" -- For job category filtering
 	self.careerInfo = nil -- Cached career info from server
 	self.educationInfo = nil -- Cached education info (GPA, progress, transcript)
+	self.isDarkMode = false -- Dark mode state for theme persistence
 	log("Initial state - Age:", self:getAge(), "Money:", self:getMoney(), "Job:", self:getCurrentJob() or "None")
 	self:createUI()
 	log("✅ OccupationScreen created successfully")
@@ -5354,12 +5428,16 @@ function OccupationScreen:createUI()
 
 		chip.MouseEnter:Connect(function()
 			if self.selectedCategory ~= category.id then
-				UI.tween(chip, TweenInfo.new(0.1), { BackgroundColor3 = C.Gray200 })
+				-- CRITICAL FIX: Use dark mode colors when isDarkMode is active
+				local hoverBg = self.isDarkMode and DarkColors.CardAlt or C.Gray200
+				UI.tween(chip, TweenInfo.new(0.1), { BackgroundColor3 = hoverBg })
 			end
 		end)
 		chip.MouseLeave:Connect(function()
 			if self.selectedCategory ~= category.id then
-				UI.tween(chip, TweenInfo.new(0.1), { BackgroundColor3 = C.Gray100 })
+				-- CRITICAL FIX: Use dark mode colors when isDarkMode is active
+				local normalBg = self.isDarkMode and DarkColors.Card or C.Gray100
+				UI.tween(chip, TweenInfo.new(0.1), { BackgroundColor3 = normalBg })
 			end
 		end)
 	end
@@ -5387,6 +5465,9 @@ function OccupationScreen:createUI()
 
 	-- Initial populate
 	self:populateJobs()
+	
+	-- Bind auto-theme for dynamically created elements
+	self:bindThemeAutoApply()
 end
 
 function OccupationScreen:updateInfoBar()
@@ -5468,6 +5549,9 @@ function OccupationScreen:switchTab(tabId)
 		self.contentScroll.Position = UDim2.new(0, 0, 0, scrollY_noCategory)
 		self:populateEducation()
 	end
+	
+	-- Apply dark mode theme to newly created elements
+	self:applyTheme()
 end
 
 function OccupationScreen:selectCategory(categoryId)
@@ -5477,12 +5561,19 @@ function OccupationScreen:selectCategory(categoryId)
 	local previousCategory = self.selectedCategory
 	self.selectedCategory = categoryId
 
+	-- CRITICAL FIX: Use dark mode colors when isDarkMode is active
+	local colors = self.isDarkMode and DarkColors or LightColors
+
 	-- Update chip colors
 	for id, chip in pairs(self.categoryChips) do
 		if id == categoryId then
+			-- Selected chip: Blue background with white text (same in both modes)
 			UI.tween(chip, TweenInfo.new(0.15), { BackgroundColor3 = C.Blue, TextColor3 = C.White })
 		else
-			UI.tween(chip, TweenInfo.new(0.15), { BackgroundColor3 = C.Gray100, TextColor3 = C.Gray600 })
+			-- Unselected chip: Use theme-appropriate colors
+			local bgColor = self.isDarkMode and colors.Card or C.Gray100
+			local textColor = self.isDarkMode and colors.TextSecondary or C.Gray600
+			UI.tween(chip, TweenInfo.new(0.15), { BackgroundColor3 = bgColor, TextColor3 = textColor })
 		end
 	end
 
@@ -5525,12 +5616,13 @@ local StoryPathJobCategories = {
 }
 
 local StoryPathInfo = {
-	political = { emoji = "🏛️", name = "Political Career", color = Color3.fromRGB(59, 130, 246), colorPale = Color3.fromRGB(219, 234, 254), colorDark = Color3.fromRGB(29, 78, 216) },
-	criminal = { emoji = "💀", name = "Crime Empire", color = Color3.fromRGB(239, 68, 68), colorPale = Color3.fromRGB(254, 226, 226), colorDark = Color3.fromRGB(185, 28, 28) },
-	mafia = { emoji = "🔫", name = "Mafia Boss", color = Color3.fromRGB(55, 55, 55), colorPale = Color3.fromRGB(200, 200, 200), colorDark = Color3.fromRGB(30, 30, 30) },
-	celebrity = { emoji = "⭐", name = "Fame & Fortune", color = Color3.fromRGB(245, 158, 11), colorPale = Color3.fromRGB(254, 243, 199), colorDark = Color3.fromRGB(180, 83, 9) },
-	royal = { emoji = "👑", name = "Royal Dynasty", color = Color3.fromRGB(139, 92, 246), colorPale = Color3.fromRGB(237, 233, 254), colorDark = Color3.fromRGB(109, 40, 217) },
-	royal_born = { emoji = "👑", name = "Born Royal", color = Color3.fromRGB(139, 92, 246), colorPale = Color3.fromRGB(237, 233, 254), colorDark = Color3.fromRGB(109, 40, 217) },
+	-- CRITICAL FIX #1: Added `id` field to each path so applyForPathUnlockedJob can pass it to server
+	political = { id = "political", emoji = "🏛️", name = "Political Career", color = Color3.fromRGB(59, 130, 246), colorPale = Color3.fromRGB(219, 234, 254), colorDark = Color3.fromRGB(29, 78, 216) },
+	criminal = { id = "criminal", emoji = "💀", name = "Crime Empire", color = Color3.fromRGB(239, 68, 68), colorPale = Color3.fromRGB(254, 226, 226), colorDark = Color3.fromRGB(185, 28, 28) },
+	mafia = { id = "mafia", emoji = "🔫", name = "Mafia Boss", color = Color3.fromRGB(55, 55, 55), colorPale = Color3.fromRGB(200, 200, 200), colorDark = Color3.fromRGB(30, 30, 30) },
+	celebrity = { id = "celebrity", emoji = "⭐", name = "Fame & Fortune", color = Color3.fromRGB(245, 158, 11), colorPale = Color3.fromRGB(254, 243, 199), colorDark = Color3.fromRGB(180, 83, 9) },
+	royal = { id = "royal", emoji = "👑", name = "Royal Dynasty", color = Color3.fromRGB(139, 92, 246), colorPale = Color3.fromRGB(237, 233, 254), colorDark = Color3.fromRGB(109, 40, 217) },
+	royal_born = { id = "royal_born", emoji = "👑", name = "Born Royal", color = Color3.fromRGB(139, 92, 246), colorPale = Color3.fromRGB(237, 233, 254), colorDark = Color3.fromRGB(109, 40, 217) },
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -5549,22 +5641,24 @@ local StoryPathStageJobs = {
 		hustler = "illegal_dealer_street",
 		operator = "illegal_dealer",
 		lieutenant = "enforcer",
-		underboss = "crew_leader",
+		underboss = "underboss", -- CRITICAL FIX: Now maps to actual "underboss" job!
 		boss = "crime_boss",
 	},
 	mafia = {
-		associate = nil, -- Just joined, no special job yet
-		soldier = "crew_member",
-		capo = "crew_leader",
-		underboss = "crew_leader",
-		don = "crime_boss",
+		-- CRITICAL FIX: Each mafia stage now maps to DISTINCT mafia-specific jobs!
+		-- User feedback: "underboss shows Crew Leader - that's confusing!"
+		associate = "mafia_associate", -- FIX: Was nil, now has proper entry job
+		soldier = "mafia_soldier", -- FIX: Distinct "Made Man" job
+		capo = "mafia_capo", -- FIX: Distinct "Capo" job
+		underboss = "mafia_underboss", -- FIX: Distinct "Mafia Underboss" job!
+		don = "mafia_don", -- FIX: Distinct "The Don" job
 	},
 	celebrity = {
 		aspiring = "new_influencer",
 		influencer = "micro_influencer",
 		rising_star = "growing_influencer",
-		celebrity = "social_media_star",
-		icon = "superstar",
+		celebrity = "established_influencer", -- CRITICAL FIX: social_media_star doesn't exist
+		icon = "mega_influencer", -- CRITICAL FIX: superstar is a flag, not a job
 	},
 	-- Royal path (pursuing royalty) - mostly titles, not jobs
 	royal = {
@@ -5732,6 +5826,7 @@ function OccupationScreen:getNextPathUnlock()
 	if stageIndex < #thresholds then
 		local nextStage = thresholds[stageIndex + 1]
 		local nextJobId = stageJobs[nextStage.stage]
+		-- MINOR FIX #4: Handle royal paths where jobs are nil (they unlock titles, not jobs)
 		if nextJobId then
 			local nextJob = self:findJobById(nextJobId)
 			return {
@@ -5739,6 +5834,15 @@ function OccupationScreen:getNextPathUnlock()
 				threshold = nextStage.threshold,
 				jobId = nextJobId,
 				jobName = nextJob and nextJob.name or nextJobId,
+			}
+		else
+			-- For royal paths, return stage name as "title" instead of job
+			local stageName = nextStage.stage:gsub("_", " "):gsub("^%l", string.upper)
+			return {
+				stage = nextStage.stage,
+				threshold = nextStage.threshold,
+				jobId = nil,
+				jobName = stageName .. " (title)",
 			}
 		end
 	end
@@ -6491,20 +6595,23 @@ function OccupationScreen:populateJobs()
 	for _, job in ipairs(self:getJobCatalog()) do
 		if job.id ~= currentJob then
 			-- ═══════════════════════════════════════════════════════════════════════════════
-			-- CRITICAL FIX: Check if job is unlocked via story path BEFORE checking promotion-only
-			-- Story path progression can bypass the normal promotion requirements!
+			-- CRITICAL FIX #33: Check if job is unlocked via story path
+			-- Story path progression can bypass normal promotion requirements
+			-- ALSO show entry-level path jobs (not just promotion-only) in path section
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			local isPathUnlocked, unlockedAtStage = self:isJobUnlockedByPath(job.id)
 			local isPromotionOnly = self:isPromotionOnlyJob(job.id)
 			
-			-- If it's a promotion-only job that's unlocked via path, handle specially
-			if isPromotionOnly and isPathUnlocked then
-				-- Check basic requirements (age, not in jail)
-				local canShow = (selectedCategory == "all") or (job.category == selectedCategory)
+			-- CRITICAL FIX #33 & #35: Show ALL path jobs REGARDLESS of category filter
+			-- This ensures entry jobs like illegal_dealer_street and new_influencer appear
+			-- Path jobs ALWAYS show at top, they're not filtered by category selection
+			if isPathUnlocked then
+				-- Check basic requirements (age, not in jail) but NOT category filter!
 				local jobMinAge = job.minAge or 0
-				if canShow and age >= jobMinAge and not inJail then
+				if age >= jobMinAge and not inJail then
 					job._pathUnlocked = true
 					job._unlockedStage = unlockedAtStage
+					job._isEntryJob = not isPromotionOnly -- Mark entry jobs for different styling
 					table.insert(pathUnlockedJobs, job)
 				end
 			elseif not isPromotionOnly then
@@ -6579,32 +6686,27 @@ function OccupationScreen:populateJobs()
 		return (a.salary or 0) < (b.salary or 0)
 	end)
 
-	-- Add sorted jobs (available jobs first)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #28: PATH UNLOCKED JOBS SECTION - NOW AT TOP!
+	-- Jobs unlocked through story path progression (bypasses normal promotion requirements)
+	-- MOVED TO TOP so players can easily find their path-unlocked jobs
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	local order = 1
 	local jobsShown = 0
-	for _, job in ipairs(sortedJobs) do
-		self:createJobCard(section, job, order, age, eduLevel)
-		order = order + 1
-		jobsShown = jobsShown + 1
-	end
-
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: PATH UNLOCKED JOBS SECTION
-	-- Jobs unlocked through story path progression (bypasses normal promotion requirements)
-	-- ═══════════════════════════════════════════════════════════════════════════════
+	
 	if #pathUnlockedJobs > 0 and activePath and pathInfo then
-		-- Sort by salary
+		-- Sort by salary (lowest first for natural progression)
 		table.sort(pathUnlockedJobs, function(a, b)
 			return (a.salary or 0) < (b.salary or 0)
 		end)
 		
-		-- Path Unlocked Section Header
+		-- Path Unlocked Section Header - NOW LayoutOrder = 0 (FIRST!)
 		local pathSection = Instance.new("Frame")
 		pathSection.Name = "PathUnlockedSection"
 		pathSection.Size = UDim2.new(1, 0, 0, 0)
 		pathSection.AutomaticSize = Enum.AutomaticSize.Y
 		pathSection.BackgroundColor3 = pathInfo.colorPale
-		pathSection.LayoutOrder = 2
+		pathSection.LayoutOrder = 0 -- CRITICAL FIX: Was 2, now 0 to appear at TOP
 		pathSection.ZIndex = 82
 		pathSection.Parent = self.contentScroll
 		UI.corner(pathSection, 18)
@@ -6616,17 +6718,17 @@ function OccupationScreen:populateJobs()
 		pathSectionLayout.SortOrder = Enum.SortOrder.LayoutOrder
 		pathSectionLayout.Parent = pathSection
 		
-		-- Section header
+		-- Section header with prominent styling
 		local pathHeaderFrame = Instance.new("Frame")
 		pathHeaderFrame.Name = "PathHeader"
-		pathHeaderFrame.Size = UDim2.new(1, 0, 0, 44)
+		pathHeaderFrame.Size = UDim2.new(1, 0, 0, 55)
 		pathHeaderFrame.BackgroundTransparency = 1
 		pathHeaderFrame.LayoutOrder = 0
 		pathHeaderFrame.ZIndex = 83
 		pathHeaderFrame.Parent = pathSection
 		
 		local pathBadge = Instance.new("Frame")
-		pathBadge.Size = UDim2.new(0, 160, 0, 32)
+		pathBadge.Size = UDim2.new(0, 180, 0, 34)
 		pathBadge.BackgroundColor3 = pathInfo.color
 		pathBadge.ZIndex = 84
 		pathBadge.Parent = pathHeaderFrame
@@ -6636,21 +6738,22 @@ function OccupationScreen:populateJobs()
 		pathBadgeLabel.Size = UDim2.fromScale(1, 1)
 		pathBadgeLabel.BackgroundTransparency = 1
 		pathBadgeLabel.Font = F.Button or Enum.Font.GothamBold
-		pathBadgeLabel.TextSize = 13
+		pathBadgeLabel.TextSize = 14
 		pathBadgeLabel.TextColor3 = C.White
-		pathBadgeLabel.Text = pathInfo.emoji .. " Path Unlocked Jobs"
+		pathBadgeLabel.Text = pathInfo.emoji .. " " .. pathInfo.name .. " Jobs"
 		pathBadgeLabel.ZIndex = 85
 		pathBadgeLabel.Parent = pathBadge
 		
 		local pathSubtext = Instance.new("TextLabel")
-		pathSubtext.Size = UDim2.new(1, 0, 0, 18)
-		pathSubtext.Position = UDim2.new(0, 0, 0, 34)
+		pathSubtext.Size = UDim2.new(1, 0, 0, 20)
+		pathSubtext.Position = UDim2.new(0, 0, 0, 36)
 		pathSubtext.BackgroundTransparency = 1
 		pathSubtext.Font = F.Body or Enum.Font.Gotham
-		pathSubtext.TextSize = 11
+		pathSubtext.TextSize = 12
 		pathSubtext.TextColor3 = pathInfo.colorDark
 		pathSubtext.TextXAlignment = Enum.TextXAlignment.Left
-		pathSubtext.Text = "🔓 Unlocked via your " .. pathInfo.name .. " progression!"
+		-- CRITICAL FIX #54: Clearer text explaining what these jobs are
+		pathSubtext.Text = "Jobs available through your " .. pathInfo.name .. " story path"
 		pathSubtext.ZIndex = 83
 		pathSubtext.Parent = pathHeaderFrame
 		
@@ -6659,6 +6762,16 @@ function OccupationScreen:populateJobs()
 			self:createPathUnlockedJobCard(pathSection, job, i, pathInfo)
 			jobsShown = jobsShown + 1
 		end
+		
+		-- Start regular jobs at order 100 to leave room for path section
+		order = 100
+	end
+
+	-- Add sorted jobs (after path-unlocked jobs)
+	for _, job in ipairs(sortedJobs) do
+		self:createJobCard(section, job, order, age, eduLevel)
+		order = order + 1
+		jobsShown = jobsShown + 1
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -8447,10 +8560,34 @@ function OccupationScreen:finalizeJobApplication(jobId, interviewScore)
 			if result.salary then
 				self:addFeed("💵 Starting salary: $" .. tostring(result.salary) .. "/year")
 			end
-			-- Refresh the occupation display
-			self:updateState(self.state)
+			-- CRITICAL FIX: Update state with NEW job data immediately!
+			-- The server returns job info, use it to update our local state
+			-- before SyncState arrives (prevents race condition where old state shows)
+			if result.jobName or result.jobTitle then
+				self.playerState = self.playerState or {}
+				self.playerState.CurrentJob = {
+					id = result.jobId or result.jobName,
+					name = result.jobName or result.jobTitle,
+					title = result.jobTitle or result.jobName,
+					company = result.company,
+					salary = result.salary,
+					category = result.category,
+				}
+				self.playerState.Flags = self.playerState.Flags or {}
+				self.playerState.Flags.employed = true
+				self.playerState.Flags.has_job = true
+				log("Updated local state with new job:", result.jobName)
+			end
+			-- CRITICAL FIX: Wait a brief moment for SyncState to arrive, then refresh
+			-- This ensures the UI shows the correct job from server state
+			task.delay(0.3, function()
+				if self.isVisible then
+					self:updateInfoBar()
+					self:populateJobs()
+				end
+			end)
 		else
-			local reason = result and result.reason or "Unknown error"
+			local reason = result and result.reason or result.message or "Unknown error"
 			self:addFeed("❌ Application issue: " .. reason)
 		end
 	else
@@ -8831,23 +8968,32 @@ function OccupationScreen:applyForPathUnlockedJob(job, pathInfo)
 		
 		if success and result then
 			if result.success then
-				-- Update local state
+				-- CRITICAL FIX: Update local state with PROPER job object (not just ID!)
+				-- This was causing "shows unemployed" bug because getCurrentJob() expects an object
 				if self.playerState then
-					self.playerState.CurrentJob = job.id
-					if self.playerState.Career then
-						self.playerState.Career.job = job.id
-						self.playerState.Career.title = job.name
-						self.playerState.Career.company = job.company
-						self.playerState.Career.salary = job.salary
-					end
+					self.playerState.CurrentJob = {
+						id = result.jobId or job.id,
+						name = result.jobName or job.name,
+						title = result.jobTitle or job.name,
+						company = result.company or job.company,
+						salary = result.salary or job.salary,
+						category = result.category or job.category,
+					}
+					self.playerState.Flags = self.playerState.Flags or {}
+					self.playerState.Flags.employed = true
+					self.playerState.Flags.has_job = true
+					log("Updated local state with path-unlocked job:", job.name)
 				end
 				
 				-- Show success using the existing result modal
 				self:showResult(true, "You got the job as " .. job.name .. "!\n\n🔓 Unlocked via " .. pathInfo.name .. " path!", pathInfo.emoji)
 				
-				-- Refresh
-				task.delay(0.5, function()
-					self:populateJobs()
+				-- CRITICAL FIX: Wait for SyncState then refresh
+				task.delay(0.3, function()
+					if self.isVisible then
+						self:updateInfoBar()
+						self:populateJobs()
+					end
 				end)
 			else
 				self:showResult(false, result.message or "Unable to apply for this position.", "❌")
@@ -8980,7 +9126,8 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 		pressArea.MouseEnter:Connect(function()
 			if isPressed then return end
 			isHovering = true
-			-- Premium hover: scale up slightly, brighten shell, lift shadow
+			-- Premium hover: scale up slightly, brighten shell, lift shadow - dark mode aware
+			local hoverColor = self.isDarkMode and C.BluePale:Lerp(Color3.fromRGB(55, 65, 81), 0.7) or C.BluePale:Lerp(C.White, 0.85)
 			UI.tween(container, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
 				Size = UDim2.new(1, 0, 0, hoverHeight)
 			})
@@ -8989,13 +9136,14 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 				BackgroundTransparency = 0.85,
 				Position = UDim2.new(0, shadowOffset + 1, 0, shadowOffset + 2)
 			})
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.BluePale:Lerp(C.White, 0.85) })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = hoverColor })
 		end)
 
 		pressArea.MouseLeave:Connect(function()
 			isHovering = false
 			isPressed = false
-			-- Return to normal
+			-- Return to normal - dark mode aware
+			local cardBgColor = self.isDarkMode and Color3.fromRGB(45, 55, 72) or C.White
 			UI.tween(container, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
 				Size = UDim2.new(1, 0, 0, JOB_CARD_HEIGHT)
 			})
@@ -9004,7 +9152,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 				BackgroundTransparency = 0.92,
 				Position = UDim2.new(0, shadowOffset, 0, shadowOffset)
 			})
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = cardBgColor })
 		end)
 
 		pressArea.MouseButton1Down:Connect(function()
@@ -10090,12 +10238,14 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 		enrollBtn.Text = not meetsMoney and "Loan" or "Enroll"
 
 		enrollBtn.MouseEnter:Connect(function()
+			local hoverColor = self.isDarkMode and C.PurplePale:Lerp(Color3.fromRGB(55, 65, 81), 0.6) or C.PurplePale:Lerp(C.White, 0.7)
 			UI.tween(enrollBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.PurpleDark })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.PurplePale:Lerp(C.White, 0.7) })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = hoverColor })
 		end)
 		enrollBtn.MouseLeave:Connect(function()
+			local cardBgColor = self.isDarkMode and Color3.fromRGB(45, 55, 72) or C.White
 			UI.tween(enrollBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.Purple })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = cardBgColor })
 		end)
 		enrollBtn.MouseButton1Click:Connect(function()
 			-- Server handles loan/debt automatically
@@ -10929,6 +11079,32 @@ function OccupationScreen:directApplyForJob(jobId)
 			end)
 		else
 			self:showResult(result.success, result.message, result.success and "Hired!" or "Rejected")
+			
+			-- CRITICAL FIX: If hired, update local state immediately with job data
+			-- This prevents the race condition where UI shows "unemployed" briefly
+			if result.success and (result.jobName or result.jobTitle) then
+				self.playerState = self.playerState or {}
+				self.playerState.CurrentJob = {
+					id = result.jobId or result.jobName,
+					name = result.jobName or result.jobTitle,
+					title = result.jobTitle or result.jobName,
+					company = result.company,
+					salary = result.salary,
+					category = result.category,
+				}
+				self.playerState.Flags = self.playerState.Flags or {}
+				self.playerState.Flags.employed = true
+				self.playerState.Flags.has_job = true
+				log("Updated local state with new job:", result.jobName)
+				
+				-- Refresh UI after brief delay to allow SyncState to arrive
+				task.delay(0.3, function()
+					if self.isVisible then
+						self:updateInfoBar()
+						self:populateJobs()
+					end
+				end)
+			end
 		end
 	else
 		logWarn("Server returned nil!")
@@ -12136,6 +12312,9 @@ function OccupationScreen:show()
 	-- CRITICAL FIX: Force tab repopulation every time screen opens
 	-- This ensures stale UI is never shown
 	self:switchTab(self.currentTab)
+	
+	-- Apply theme after rebuilding UI
+	self:applyTheme()
 
 	UI.slideInScreen(self.overlay, "right")
 	self.isVisible = true
@@ -12161,6 +12340,243 @@ function OccupationScreen:hide()
 		log("✅ OccupationScreen hidden, modals cleaned up")
 	end)
 	self.isVisible = false
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- DARK MODE SUPPORT - Comprehensive color updates
+-- ═══════════════════════════════════════════════════════════════════════════════
+local DarkColors = {
+	Bg = Color3.fromRGB(17, 24, 39),
+	Surface = Color3.fromRGB(31, 41, 55),
+	Card = Color3.fromRGB(45, 55, 72),
+	CardAlt = Color3.fromRGB(55, 65, 81),
+	TextPrimary = Color3.fromRGB(243, 244, 246),
+	TextSecondary = Color3.fromRGB(156, 163, 175),
+	TextMuted = Color3.fromRGB(107, 114, 128),
+	Border = Color3.fromRGB(75, 85, 99),
+}
+
+local LightColors = {
+	Bg = C.Bg or Color3.fromRGB(246, 248, 252),
+	Surface = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	Card = C.White or Color3.fromRGB(255, 255, 255),
+	CardAlt = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	TextPrimary = C.Gray900 or Color3.fromRGB(17, 24, 39),
+	TextSecondary = C.Gray700 or Color3.fromRGB(55, 65, 81),
+	TextMuted = C.Gray500 or Color3.fromRGB(107, 114, 128),
+	Border = C.Gray200 or Color3.fromRGB(229, 231, 235),
+}
+
+-- Helper: Check if color is "white-ish" (light background)
+local function isWhitish(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r > 230 and g > 230 and b > 230
+end
+
+-- Helper: Check if color is "light gray" (Gray50-Gray200 range)
+local function isLightGray(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r > 200 and g > 200 and b > 200 and r < 255
+end
+
+-- Helper: Check if color is "dark text" (Gray600-Gray900 range)
+local function isDarkText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r < 120 and g < 120 and b < 140
+end
+
+-- Helper: Check if color is "medium gray text" (Gray400-Gray600 range)
+local function isMediumGrayText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r >= 75 and r <= 160 and g >= 80 and g <= 170 and b >= 90 and b <= 180
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Helper functions to detect DARK colors (for light mode restoration)
+-- Without these, switching from dark mode back to light mode doesn't work!
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+-- Helper: Check if color is "dark background" (used in dark mode)
+local function isDarkBackground(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r < 80 and g < 90 and b < 110
+end
+
+-- Helper: Check if color is "dark surface/card" (Gray700-Gray800 range in dark mode)
+local function isDarkSurface(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r >= 30 and r <= 80 and g >= 40 and g <= 90 and b >= 50 and b <= 110
+end
+
+-- Helper: Check if color is "light text" (used in dark mode)
+local function isLightText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r > 200 and g > 200 and b > 200
+end
+
+-- Helper: Check if color is "gray light text" (secondary text in dark mode)
+local function isGrayLightText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r >= 140 and r <= 200 and g >= 150 and g <= 200 and b >= 160 and b <= 210
+end
+
+-- Helper: Apply current theme state
+function OccupationScreen:applyTheme()
+	if self.isDarkMode then
+		self:setDarkMode(true)
+	end
+end
+
+-- Helper: Auto-apply theme to newly created elements
+function OccupationScreen:bindThemeAutoApply()
+	if self._themeConn then self._themeConn:Disconnect() end
+	self._themeConn = self.overlay.DescendantAdded:Connect(function(child)
+		if self.isDarkMode then
+			task.defer(function()
+				self:setDarkMode(true)
+			end)
+		end
+	end)
+end
+
+function OccupationScreen:setDarkMode(enabled)
+	if not self.overlay then return end
+	self.isDarkMode = enabled -- Store the state!
+	
+	local colors = enabled and DarkColors or LightColors
+	
+	-- Main overlay
+	self.overlay.BackgroundColor3 = colors.Bg
+	
+	-- Header
+	if self.header then
+		self.header.BackgroundColor3 = colors.Surface
+		local title = self.header:FindFirstChild("Title")
+		if title then title.TextColor3 = colors.TextPrimary end
+		local closeBtn = self.header:FindFirstChild("CloseButton")
+		if closeBtn then
+			closeBtn.BackgroundColor3 = colors.Card
+			closeBtn.TextColor3 = colors.TextSecondary
+		end
+		local border = self.header:FindFirstChild("BottomBorder")
+		if border then border.BackgroundColor3 = colors.Border end
+	end
+	
+	-- Info bar
+	if self.infoBar then
+		self.infoBar.BackgroundColor3 = colors.Card
+	end
+	
+	-- Tab bar
+	if self.tabBar then
+		self.tabBar.BackgroundColor3 = colors.Surface
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Update category filter chips for dark mode
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if self.categoryChips then
+		for id, chip in pairs(self.categoryChips) do
+			if id == self.selectedCategory then
+				-- Selected chip stays blue
+				chip.BackgroundColor3 = C.Blue
+				chip.TextColor3 = C.White
+			else
+				-- Unselected chips use theme colors
+				chip.BackgroundColor3 = enabled and colors.Card or C.Gray100
+				chip.TextColor3 = enabled and colors.TextSecondary or C.Gray600
+			end
+		end
+	end
+	
+	-- Update ALL descendants with smart color detection
+	-- CRITICAL FIX: Now handles BOTH directions (light→dark AND dark→light)
+	local function updateDescendants(parent)
+		for _, child in ipairs(parent:GetDescendants()) do
+			-- Skip elements that have accent colors (keep colored buttons colored)
+			local skipElement = false
+			if child:IsA("Frame") or child:IsA("TextButton") then
+				local bg = child.BackgroundColor3
+				if bg then
+					local r, g, b = bg.R * 255, bg.G * 255, bg.B * 255
+					local isGrayScale = math.abs(r - g) < 30 and math.abs(g - b) < 30
+					if not isGrayScale and child.BackgroundTransparency < 0.5 then
+						skipElement = true
+					end
+				end
+			end
+			
+			if not skipElement then
+				if child:IsA("Frame") and child.BackgroundTransparency < 0.5 then
+					local bg = child.BackgroundColor3
+					if enabled then
+						-- Going TO dark mode: convert light colors to dark
+						if isWhitish(bg) then
+							child.BackgroundColor3 = colors.Card
+						elseif isLightGray(bg) then
+							child.BackgroundColor3 = colors.Surface
+						end
+					else
+						-- Going TO light mode: convert dark colors to light
+						if isDarkBackground(bg) then
+							child.BackgroundColor3 = colors.Bg
+						elseif isDarkSurface(bg) then
+							child.BackgroundColor3 = colors.Card
+						end
+					end
+				end
+				
+				if child:IsA("TextButton") and child.BackgroundTransparency < 0.5 then
+					local bg = child.BackgroundColor3
+					if enabled then
+						-- Going TO dark mode: convert light colors to dark
+						if isWhitish(bg) then
+							child.BackgroundColor3 = colors.Card
+						elseif isLightGray(bg) then
+							child.BackgroundColor3 = colors.CardAlt
+						end
+					else
+						-- Going TO light mode: convert dark colors to light
+						if isDarkBackground(bg) then
+							child.BackgroundColor3 = colors.Card
+						elseif isDarkSurface(bg) then
+							child.BackgroundColor3 = colors.Card
+						end
+					end
+				end
+			end
+			
+			if child:IsA("TextLabel") or child:IsA("TextButton") then
+				local tc = child.TextColor3
+				if enabled then
+					-- Going TO dark mode: convert dark text to light
+					if isDarkText(tc) then
+						child.TextColor3 = colors.TextPrimary
+					elseif isMediumGrayText(tc) then
+						child.TextColor3 = colors.TextSecondary
+					end
+				else
+					-- Going TO light mode: convert light text to dark
+					if isLightText(tc) then
+						child.TextColor3 = colors.TextPrimary
+					elseif isGrayLightText(tc) then
+						child.TextColor3 = colors.TextSecondary
+					end
+				end
+			end
+			
+			if child:IsA("ScrollingFrame") then
+				child.ScrollBarImageColor3 = colors.Border
+			end
+		end
+	end
+	
+	if self.contentRoot then
+		updateDescendants(self.contentRoot)
+	end
+	updateDescendants(self.overlay)
+	
+	self.isDarkMode = enabled
 end
 
 return OccupationScreen

@@ -28,7 +28,10 @@ local function hasRoyaltyGamepass(state)
 end
 
 local function isRoyal(state)
-	-- CRITICAL FIX: Check BOTH is_royal AND is_royalty flags for consistency
+	-- CRITICAL FIX: Must have royalty gamepass AND be royal!
+	-- Royalty is PREMIUM content - free users cannot be royalty!
+	if not hasRoyaltyGamepass(state) then return false end
+	-- Check BOTH is_royal AND is_royalty flags for consistency
 	-- Some code uses is_royal, others use is_royalty - both should work!
 	return state.Flags and (state.Flags.is_royal == true or state.Flags.is_royalty == true or state.Flags.born_royal == true)
 end
@@ -5356,6 +5359,7 @@ RoyaltyEvents.RoyalEducationEvents = {
 						state:AddFeed(string.format("🏫 You begin at %s, one of the most exclusive schools in the world!", school))
 					end
 				end,
+			},
 		},
 	},
 	

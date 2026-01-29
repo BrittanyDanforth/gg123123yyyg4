@@ -522,6 +522,7 @@ function ActivitiesScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc
 	self.hideBlur = hideBlurFunc
 	self.isVisible = false
 	self.currentTab = "mindbody"
+	self.isDarkMode = false -- Dark mode state for theme persistence
 	-- CRITICAL FIX: Store callback for showing BitLife-style event cards
 	self.onShowEventCard = onShowEventCard
 	-- CRITICAL FIX: Store callback to refresh main UI stats after activities
@@ -1147,6 +1148,9 @@ function ActivitiesScreen:createUI()
 
 	-- Initial populate
 	self:populateMindBody()
+	
+	-- Bind auto-theme for dynamically created elements
+	self:bindThemeAutoApply()
 end
 
 function ActivitiesScreen:rebuildTabs()
@@ -1398,8 +1402,7 @@ end
 
 -- Story path definitions (synced with StoryPathsScreen)
 local StoryPathData = {
-	-- NOTE: Political path is NOT FULLY IMPLEMENTED yet - activities hidden from Crime tab
-	-- Keeping data here for future use but not showing in UI
+	-- CRITICAL FIX #11: Political path is now FULLY IMPLEMENTED with job unlocks
 	political = {
 		id = "political",
 		name = "Political Career",
@@ -1408,7 +1411,7 @@ local StoryPathData = {
 		color = Color3.fromRGB(59, 130, 246), -- Blue
 		colorPale = Color3.fromRGB(219, 234, 254),
 		colorDark = Color3.fromRGB(29, 78, 216),
-		notFullyImplemented = true, -- Flag to prevent showing in UI
+		-- notFullyImplemented removed - path is now complete!
 		activities = {
 			{ id = "campaign", name = "Campaign", emoji = "📢", desc = "Run a campaign to gain votes", effect = "+Votes", cost = 5000, stat = "political_influence" },
 			{ id = "debate", name = "Debate Opponent", emoji = "🎤", desc = "Challenge your political rival", effect = "+Reputation", stat = "political_influence" },
@@ -1590,6 +1593,9 @@ function ActivitiesScreen:switchTab(tabId)
 	-- REMOVED: storypath tab - activities now integrated into existing tabs
 	end
 	log("Tab content populated")
+	
+	-- Apply dark mode theme to newly created elements
+	self:applyTheme()
 	
 	-- CRITICAL FIX #313: Release debounce after a short delay
 	task.delay(0.1, function()
@@ -2108,14 +2114,15 @@ function ActivitiesScreen:populateCrime()
 	local isInMob = mobState and mobState.inMob
 
 	-- ═══════════════════════════════════════════════════════════════════════════
-	-- STORY PATH ACTIVITIES - ONLY for players who started Crime Empire path!
-	-- Must have ACTUALLY started the path (state.ActivePath == "criminal")
-	-- Political path removed - not fully implemented yet
+	-- STORY PATH ACTIVITIES - For players who started Crime Empire or Political paths
+	-- Must have ACTUALLY started the path (state.ActivePath == "criminal" or "political")
 	-- ═══════════════════════════════════════════════════════════════════════════
 	if activePath == "criminal" then
 		self:createPathActivitiesSection("criminal", 0)
+	elseif activePath == "political" then
+		-- CRITICAL FIX #11: Political path activities now enabled!
+		self:createPathActivitiesSection("political", 0)
 	end
-	-- NOTE: Political path activities removed - path not fully implemented
 
 	-- Warning card (after path activities if present)
 	local warningCard = Instance.new("Frame")
@@ -3991,7 +3998,8 @@ function ActivitiesScreen:createActivityCard(parent, item, order, accentColor, p
 		pressArea.MouseEnter:Connect(function()
 			if isPressed then return end
 			isHovering = true
-			-- Premium hover: lift and brighten
+			-- Premium hover: lift and brighten - use dark mode colors if enabled
+			local hoverColor = self.isDarkMode and paleColor:Lerp(Color3.fromRGB(55, 65, 81), 0.7) or paleColor:Lerp(C.White, 0.85)
 			UI.tween(container, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
 				Size = UDim2.new(1, 0, 0, 99)
 			})
@@ -4000,13 +4008,14 @@ function ActivitiesScreen:createActivityCard(parent, item, order, accentColor, p
 				BackgroundTransparency = 0.85,
 				Position = UDim2.new(0, 3, 0, 4)
 			})
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = paleColor:Lerp(C.White, 0.85) })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = hoverColor })
 		end)
 		
 		pressArea.MouseLeave:Connect(function()
 			isHovering = false
 			isPressed = false
-			-- Return to normal
+			-- Return to normal - use dark mode color if enabled
+			local cardBgColor = self.isDarkMode and Color3.fromRGB(45, 55, 72) or C.White
 			UI.tween(container, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
 				Size = UDim2.new(1, 0, 0, 95)
 			})
@@ -4015,7 +4024,7 @@ function ActivitiesScreen:createActivityCard(parent, item, order, accentColor, p
 				BackgroundTransparency = 0.92,
 				Position = UDim2.new(0, 2, 0, 2)
 			})
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = cardBgColor })
 		end)
 		
 		pressArea.MouseButton1Down:Connect(function()
@@ -9509,6 +9518,7 @@ function ActivitiesScreen:show()
 	end
 
 	self:switchTab(self.currentTab)
+	self:applyTheme() -- Apply theme after rebuilding UI
 	UI.slideInScreen(self.overlay, "right")
 	self.isVisible = true
 	log("✅ ActivitiesScreen is now visible")
@@ -9522,6 +9532,240 @@ function ActivitiesScreen:hide()
 		log("✅ ActivitiesScreen hidden, modals cleaned up")
 	end)
 	self.isVisible = false
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- DARK MODE SUPPORT - Comprehensive color updates
+-- ═══════════════════════════════════════════════════════════════════════════════
+local DarkColors = {
+	Bg = Color3.fromRGB(17, 24, 39),
+	Surface = Color3.fromRGB(31, 41, 55),
+	Card = Color3.fromRGB(45, 55, 72),
+	CardAlt = Color3.fromRGB(55, 65, 81),
+	TextPrimary = Color3.fromRGB(243, 244, 246),
+	TextSecondary = Color3.fromRGB(156, 163, 175),
+	TextMuted = Color3.fromRGB(107, 114, 128),
+	Border = Color3.fromRGB(75, 85, 99),
+}
+
+local LightColors = {
+	Bg = C.Bg or Color3.fromRGB(246, 248, 252),
+	Surface = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	Card = C.White or Color3.fromRGB(255, 255, 255),
+	CardAlt = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	TextPrimary = C.Gray900 or Color3.fromRGB(17, 24, 39),
+	TextSecondary = C.Gray700 or Color3.fromRGB(55, 65, 81),
+	TextMuted = C.Gray500 or Color3.fromRGB(107, 114, 128),
+	Border = C.Gray200 or Color3.fromRGB(229, 231, 235),
+}
+
+-- Helper: Check if two colors are similar (within tolerance)
+local function colorsMatch(c1, c2, tolerance)
+	tolerance = tolerance or 15
+	local r1, g1, b1 = c1.R * 255, c1.G * 255, c1.B * 255
+	local r2, g2, b2 = c2.R * 255, c2.G * 255, c2.B * 255
+	return math.abs(r1 - r2) <= tolerance and math.abs(g1 - g2) <= tolerance and math.abs(b1 - b2) <= tolerance
+end
+
+-- Helper: Check if color is "white-ish" (light background)
+local function isWhitish(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r > 230 and g > 230 and b > 230
+end
+
+-- Helper: Check if color is "light gray" (Gray50-Gray200 range)
+local function isLightGray(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r > 200 and g > 200 and b > 200 and r < 255
+end
+
+-- Helper: Check if color is "dark text" (Gray600-Gray900 range)
+local function isDarkText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r < 120 and g < 120 and b < 140
+end
+
+-- Helper: Check if color is "medium gray text" (Gray400-Gray600 range)
+local function isMediumGrayText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r >= 75 and r <= 160 and g >= 80 and g <= 170 and b >= 90 and b <= 180
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Helper functions to detect DARK colors (for light mode restoration)
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+-- Helper: Check if color is "dark background" (used in dark mode)
+local function isDarkBackground(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r < 80 and g < 90 and b < 110
+end
+
+-- Helper: Check if color is "dark surface/card" (Gray700-Gray800 range in dark mode)
+local function isDarkSurface(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r >= 30 and r <= 80 and g >= 40 and g <= 90 and b >= 50 and b <= 110
+end
+
+-- Helper: Check if color is "light text" (used in dark mode)
+local function isLightText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r > 200 and g > 200 and b > 200
+end
+
+-- Helper: Check if color is "gray light text" (secondary text in dark mode)
+local function isGrayLightText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r >= 140 and r <= 200 and g >= 150 and g <= 200 and b >= 160 and b <= 210
+end
+
+-- Helper: Apply current theme state
+function ActivitiesScreen:applyTheme()
+	if self.isDarkMode then
+		self:setDarkMode(true)
+	end
+end
+
+-- Helper: Auto-apply theme to newly created elements
+function ActivitiesScreen:bindThemeAutoApply()
+	if self._themeConn then self._themeConn:Disconnect() end
+	self._themeConn = self.overlay.DescendantAdded:Connect(function(child)
+		if self.isDarkMode then
+			task.defer(function()
+				self:setDarkMode(true)
+			end)
+		end
+	end)
+end
+
+function ActivitiesScreen:setDarkMode(enabled)
+	if not self.overlay then return end
+	self.isDarkMode = enabled -- Store the state!
+	
+	local colors = enabled and DarkColors or LightColors
+	
+	-- Main overlay
+	self.overlay.BackgroundColor3 = colors.Bg
+	
+	-- Header
+	if self.header then
+		self.header.BackgroundColor3 = colors.Surface
+		local title = self.header:FindFirstChild("Title")
+		if title then title.TextColor3 = colors.TextPrimary end
+		local closeBtn = self.header:FindFirstChild("CloseButton")
+		if closeBtn then
+			closeBtn.BackgroundColor3 = colors.Card
+			closeBtn.TextColor3 = colors.TextSecondary
+		end
+		local border = self.header:FindFirstChild("BottomBorder")
+		if border then border.BackgroundColor3 = colors.Border end
+	end
+	
+	-- Info bar
+	if self.infoBar then
+		self.infoBar.BackgroundColor3 = colors.Card
+	end
+	
+	-- Tab bar
+	if self.tabBar then
+		self.tabBar.BackgroundColor3 = colors.Surface
+	end
+	
+	-- Update ALL descendants with smart color detection
+	-- CRITICAL FIX: Now handles BOTH directions (light→dark AND dark→light)
+	local function updateDescendants(parent)
+		for _, child in ipairs(parent:GetDescendants()) do
+			-- Skip elements that have accent colors (keep colored buttons colored)
+			local skipElement = false
+			if child:IsA("Frame") or child:IsA("TextButton") or child:IsA("TextLabel") then
+				local bg = child:IsA("Frame") and child.BackgroundColor3 or (child:IsA("TextButton") and child.BackgroundColor3)
+				if bg then
+					-- Skip if it's a colored element (not white/gray)
+					local r, g, b = bg.R * 255, bg.G * 255, bg.B * 255
+					local isGrayScale = math.abs(r - g) < 30 and math.abs(g - b) < 30
+					if not isGrayScale and child.BackgroundTransparency < 0.5 then
+						skipElement = true -- Keep accent-colored elements
+					end
+				end
+			end
+			
+			if not skipElement then
+				if child:IsA("Frame") and child.BackgroundTransparency < 0.5 then
+					local bg = child.BackgroundColor3
+					if enabled then
+						-- Going TO dark mode: convert light colors to dark
+						if isWhitish(bg) then
+							child.BackgroundColor3 = colors.Card
+						elseif isLightGray(bg) then
+							child.BackgroundColor3 = colors.Surface
+						end
+					else
+						-- Going TO light mode: convert dark colors to light
+						if isDarkBackground(bg) then
+							child.BackgroundColor3 = colors.Bg
+						elseif isDarkSurface(bg) then
+							child.BackgroundColor3 = colors.Card
+						end
+					end
+				end
+				
+				if child:IsA("TextButton") and child.BackgroundTransparency < 0.5 then
+					local bg = child.BackgroundColor3
+					if enabled then
+						-- Going TO dark mode: convert light colors to dark
+						if isWhitish(bg) then
+							child.BackgroundColor3 = colors.Card
+						elseif isLightGray(bg) then
+							child.BackgroundColor3 = colors.CardAlt
+						end
+					else
+						-- Going TO light mode: convert dark colors to light
+						if isDarkBackground(bg) then
+							child.BackgroundColor3 = colors.Card
+						elseif isDarkSurface(bg) then
+							child.BackgroundColor3 = colors.Card
+						end
+					end
+				end
+			end
+			
+			-- Update text colors
+			if child:IsA("TextLabel") or child:IsA("TextButton") then
+				local tc = child.TextColor3
+				if enabled then
+					-- Going TO dark mode: convert dark text to light
+					if isDarkText(tc) then
+						child.TextColor3 = colors.TextPrimary
+					elseif isMediumGrayText(tc) then
+						child.TextColor3 = colors.TextSecondary
+					end
+				else
+					-- Going TO light mode: convert light text to dark
+					if isLightText(tc) then
+						child.TextColor3 = colors.TextPrimary
+					elseif isGrayLightText(tc) then
+						child.TextColor3 = colors.TextSecondary
+					end
+				end
+			end
+			
+			-- Scrollbars
+			if child:IsA("ScrollingFrame") then
+				child.ScrollBarImageColor3 = colors.Border
+			end
+		end
+	end
+	
+	-- Update content
+	if self.contentRoot then
+		updateDescendants(self.contentRoot)
+	end
+	if self.scrollFrame then
+		updateDescendants(self.scrollFrame)
+	end
+	updateDescendants(self.overlay)
+	
+	self.isDarkMode = enabled
 end
 
 return ActivitiesScreen

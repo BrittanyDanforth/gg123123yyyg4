@@ -213,6 +213,7 @@ function ProgressScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc, 
 	self.isVisible = false
 	self.currentTab = "awards"
 	self.pastLivesCards = {}
+	self.isDarkMode = false -- Dark mode state for theme persistence
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #LEADERBOARD-DEBOUNCE: Add debounce for leaderboard fetching
 	-- User complaint: "WHEN I SPAM SWITCH TABS IT ATTEMPTS LOAD LIKE 5 OF THEM"
@@ -261,6 +262,9 @@ function ProgressScreen:createUI()
 	-- CRITICAL FIX: Removed buildPastLivesTab() as user requested removal of Lives tab!
 	self:buildLeaderboardsTab()
 	self:buildGiveUpTab()
+	
+	-- Bind auto-theme for dynamically created elements
+	self:bindThemeAutoApply()
 end
 
 function ProgressScreen:createHeader()
@@ -1120,6 +1124,9 @@ function ProgressScreen:switchTab(tabId)
 	elseif tabId == "leaderboards" then
 		self:refreshLeaderboards()
 	end
+	
+	-- Apply dark mode theme to newly created/refreshed elements
+	self:applyTheme()
 end
 
 function ProgressScreen:refreshAwards()
@@ -1414,6 +1421,7 @@ function ProgressScreen:show(tabId)
 	
 	UI.slideInScreen(self.overlay, "right")
 	self:switchTab(tabId or self.currentTab or "awards")
+	self:applyTheme() -- Apply theme after UI rebuild
 end
 
 function ProgressScreen:hide()
@@ -1427,6 +1435,127 @@ function ProgressScreen:hide()
 	end)
 	
 	self.isVisible = false
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- DARK MODE SUPPORT - Comprehensive color updates
+-- ═══════════════════════════════════════════════════════════════════════════════
+local DarkColors = {
+	Bg = Color3.fromRGB(17, 24, 39),
+	Surface = Color3.fromRGB(31, 41, 55),
+	Card = Color3.fromRGB(45, 55, 72),
+	CardAlt = Color3.fromRGB(55, 65, 81),
+	TextPrimary = Color3.fromRGB(243, 244, 246),
+	TextSecondary = Color3.fromRGB(156, 163, 175),
+	Border = Color3.fromRGB(75, 85, 99),
+}
+
+local LightColors = {
+	Bg = C.Bg or Color3.fromRGB(246, 248, 252),
+	Surface = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	Card = C.White or Color3.fromRGB(255, 255, 255),
+	CardAlt = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	TextPrimary = C.Gray900 or Color3.fromRGB(17, 24, 39),
+	TextSecondary = C.Gray700 or Color3.fromRGB(55, 65, 81),
+	Border = C.Gray200 or Color3.fromRGB(229, 231, 235),
+}
+
+local function isWhitish(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r > 230 and g > 230 and b > 230
+end
+
+local function isLightGray(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r > 200 and g > 200 and b > 200 and r < 255
+end
+
+local function isDarkText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r < 120 and g < 120 and b < 140
+end
+
+local function isMediumGrayText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r >= 75 and r <= 160 and g >= 80 and g <= 170 and b >= 90 and b <= 180
+end
+
+-- Helper: Apply current theme state
+function ProgressScreen:applyTheme()
+	if self.isDarkMode then
+		self:setDarkMode(true)
+	end
+end
+
+-- Helper: Auto-apply theme to newly created elements
+function ProgressScreen:bindThemeAutoApply()
+	if self._themeConn then self._themeConn:Disconnect() end
+	self._themeConn = self.overlay.DescendantAdded:Connect(function(child)
+		if self.isDarkMode then
+			task.defer(function()
+				self:setDarkMode(true)
+			end)
+		end
+	end)
+end
+
+function ProgressScreen:setDarkMode(enabled)
+	if not self.overlay then return end
+	self.isDarkMode = enabled -- Store the state!
+	
+	local colors = enabled and DarkColors or LightColors
+	self.overlay.BackgroundColor3 = colors.Bg
+	
+	local function updateDescendants(parent)
+		for _, child in ipairs(parent:GetDescendants()) do
+			local skipElement = false
+			if child:IsA("Frame") or child:IsA("TextButton") then
+				local bg = child.BackgroundColor3
+				if bg then
+					local r, g, b = bg.R * 255, bg.G * 255, bg.B * 255
+					local isGrayScale = math.abs(r - g) < 30 and math.abs(g - b) < 30
+					if not isGrayScale and child.BackgroundTransparency < 0.5 then
+						skipElement = true
+					end
+				end
+			end
+			
+			if not skipElement then
+				if child:IsA("Frame") and child.BackgroundTransparency < 0.5 then
+					local bg = child.BackgroundColor3
+					if isWhitish(bg) then
+						child.BackgroundColor3 = colors.Card
+					elseif isLightGray(bg) then
+						child.BackgroundColor3 = colors.Surface
+					end
+				end
+				if child:IsA("TextButton") and child.BackgroundTransparency < 0.5 then
+					local bg = child.BackgroundColor3
+					if isWhitish(bg) then
+						child.BackgroundColor3 = colors.Card
+					elseif isLightGray(bg) then
+						child.BackgroundColor3 = colors.CardAlt
+					end
+				end
+			end
+			
+			if child:IsA("TextLabel") or child:IsA("TextButton") then
+				local tc = child.TextColor3
+				if isDarkText(tc) then
+					child.TextColor3 = colors.TextPrimary
+				elseif isMediumGrayText(tc) then
+					child.TextColor3 = colors.TextSecondary
+				end
+			end
+			
+			if child:IsA("ScrollingFrame") then
+				child.ScrollBarImageColor3 = colors.Border
+			end
+		end
+	end
+	
+	updateDescendants(self.overlay)
+	self.isDarkMode = enabled
 end
 
 print("[ProgressScreen] Module fully loaded, .new exists:", ProgressScreen.new ~= nil)

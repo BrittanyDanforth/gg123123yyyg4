@@ -20,6 +20,24 @@
 local RapperContentCreatorEvents = {}
 
 -- ═════════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Celebrity gamepass check
+-- Most celebrity content requires gamepass, except underground rapper (FREE)
+-- ═════════════════════════════════════════════════════════════════════════════════════
+local function hasCelebrityGamepass(state)
+	if not state.Flags then return false end
+	return state.Flags.celebrity_gamepass == true
+end
+
+-- CRITICAL FIX: Check if player is an underground/free rapper (no gamepass needed)
+-- Underground rappers are FREE - they can do basic rap stuff without gamepass
+local function isUndergroundRapper(state)
+	if not state.CurrentJob then return false end
+	local jobId = (state.CurrentJob.id or ""):lower()
+	-- Only underground_rapper is free
+	return jobId == "underground_rapper"
+end
+
+-- ═════════════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #RVS-FAME-1: Premium path blocking
 -- Fame/entertainment events should NOT fire for royalty or mafia players
 -- unless they're already on the celebrity path
@@ -54,6 +72,77 @@ end
 -- The job grants "rapper" flag but events were checking "pursuing_rap" - MISMATCH!
 -- These helpers check BOTH the job AND the flags to ensure events trigger properly
 -- ════════════════════════════════════════════════════════════════════════════════════
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Check if player is pursuing fame (works for BOTH path AND gamepass users!)
+-- Story path users: pursuing_fame/celebrity_aspirant flags set from StoryPathsScreen
+-- Gamepass-only users: Have fame career job OR FameState from events/direct job application
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function hasFameCareerJob(state)
+	if not state.CurrentJob then return false end
+	local jobId = (state.CurrentJob.id or ""):lower()
+	local jobCat = (state.CurrentJob.category or ""):lower()
+	-- Check for entertainment/celebrity jobs
+	return jobCat == "entertainment" or jobCat == "celebrity" or jobCat == "creative"
+		or jobId:find("influencer") or jobId:find("streamer") or jobId:find("youtuber")
+		or jobId:find("rapper") or jobId:find("actor") or jobId:find("musician")
+		or jobId:find("content") or jobId:find("creator")
+end
+
+local function isOnCelebrityPath(state)
+	if not state.Flags then return false end
+	local flags = state.Flags
+	
+	-- CRITICAL FIX: Underground rapper is FREE - allow without gamepass check
+	if isUndergroundRapper(state) then
+		return true
+	end
+	
+	-- CRITICAL: All other celebrity content requires gamepass!
+	if not hasCelebrityGamepass(state) then return false end
+	
+	-- Check story path flags (gamepass owners)
+	if flags.pursuing_fame == true or flags.celebrity_aspirant == true then
+		return true
+	end
+	if (state.ActivePath == "celebrity") or (state.Paths and state.Paths.active == "celebrity") then
+		return true
+	end
+	-- Check gamepass user indicators
+	if flags.fame_career == true or flags.is_famous == true then
+		return true
+	end
+	-- Check for fame career job (gamepass users who got job)
+	if hasFameCareerJob(state) then
+		return true
+	end
+	-- Check FameState (gamepass users with active fame career)
+	if state.FameState and (state.FameState.careerPath or state.FameState.pursuing) then
+		return true
+	end
+	return false
+end
+
+-- CRITICAL FIX: Grant celebrity path progress when completing fame events
+-- REQUIRES celebrity gamepass OR being an underground rapper (free)
+local function grantCelebrityProgress(state, amount)
+	if not state or not amount then return end
+	-- CRITICAL: Must have celebrity gamepass OR be underground rapper!
+	if not hasCelebrityGamepass(state) and not isUndergroundRapper(state) then return end
+	state.Flags = state.Flags or {}
+	-- Update celebrity_progress for StoryPathsScreen (if on path)
+	state.Flags.celebrity_progress = (state.Flags.celebrity_progress or 0) + amount
+	-- Also update Fame (authoritative - works for gamepass owners)
+	state.Fame = (state.Fame or 0) + amount
+	-- Update FameState if exists (for gamepass users)
+	if state.FameState then
+		state.FameState.fame = (state.FameState.fame or 0) + amount
+	else
+		-- Create FameState for gamepass users who don't have it yet
+		state.FameState = state.FameState or {}
+		state.FameState.fame = (state.FameState.fame or 0) + amount
+	end
+end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #MOBILE-7: STRICT rapper check - MUST NOT trigger for streamers!
@@ -160,18 +249,36 @@ local function isContentCreator(state)
 	-- CRITICAL FIX #RVS-FAME-3: Check premium path blocking first
 	if isBlockedByPremiumPath(state) then return false end
 	
-	-- Check job
+	-- CRITICAL FIX #51: Must have ACTUAL content creator job OR have posted first video
+	-- The content_creator flag alone is NOT enough - it gets set just by starting celebrity path
+	-- This was causing "consistency grind" spam for players who never created content
+	
+	-- Check job first - this is the primary check
 	if isContentCreatorJob(state) then
 		return true
 	end
-	-- Check flags
+	
+	-- Check for actual content creation activity (not just flags from path start)
 	if state.Flags then
-		if state.Flags.content_creator or state.Flags.streamer or state.Flags.pursuing_streaming 
-		   or state.Flags.pursuing_influencer or state.Flags.pursuing_content or state.Flags.youtuber
-		   or state.Flags.social_media_presence or state.Flags.first_video_uploaded then
+		-- MUST have first_video_posted OR first_video_uploaded to prove they actually create content
+		if flags.first_video_posted or flags.first_video_uploaded then
+			return true
+		end
+		-- Active streamers who have actually streamed
+		if flags.streamer and flags.first_stream_done then
+			return true
+		end
+		-- Youtubers who have actually uploaded
+		if flags.youtuber and (flags.first_video_posted or flags.first_video_uploaded) then
 			return true
 		end
 	end
+	
+	-- Fallback: check FameState for actual video count
+	if state.FameState and state.FameState.totalVideos and state.FameState.totalVideos > 0 then
+		return true
+	end
+	
 	return false
 end
 

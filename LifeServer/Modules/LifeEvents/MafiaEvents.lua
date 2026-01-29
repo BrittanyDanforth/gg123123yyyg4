@@ -100,6 +100,46 @@ local function canBeApproached(state)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Check if player is in the Mafia AND has gamepass!
+-- Mafia is PREMIUM content - requires mafia_gamepass to access!
+-- Free users should NOT get mafia events even if they somehow have in_mob flag
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function isOnMafiaPath(state)
+	if not state.Flags then return false end
+	-- CRITICAL: Must have mafia gamepass to access ANY mafia content!
+	if not hasMafiaGamepass(state) then return false end
+	-- Check story path flags
+	if state.Flags.mafia_path_active == true or state.Flags.mafia_path == true then
+		return true
+	end
+	-- Check gamepass user flags (in_mob is set when joining via events/MafiaSystem)
+	if state.Flags.in_mob == true or state.Flags.mafia_member == true then
+		return true
+	end
+	-- Check MobState (authoritative for mafia membership)
+	if state.MobState and state.MobState.inMob then
+		return true
+	end
+	return false
+end
+
+-- CRITICAL FIX: Update mafia_progress when completing mafia events
+-- This syncs with StoryPathsScreen progress tracking - REQUIRES GAMEPASS!
+local function grantMafiaProgress(state, amount)
+	if not state or not amount then return end
+	-- CRITICAL: Must have mafia gamepass to grant mafia progress!
+	if not hasMafiaGamepass(state) then return end
+	state.Flags = state.Flags or {}
+	-- Update mafia_progress for StoryPathsScreen (if on path)
+	state.Flags.mafia_progress = (state.Flags.mafia_progress or 0) + amount
+	-- Also update mob_respect flag (for gamepass users not on path)
+	state.Flags.mob_respect = (state.Flags.mob_respect or 0) + amount
+	-- Also update MobState.respect (authoritative for rank - works for gamepass owners)
+	state.MobState = state.MobState or {}
+	state.MobState.respect = (state.MobState.respect or 0) + amount
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX: PERSONALIZATION HELPERS
 -- User complaint: "events need more personalization based on rank/family"
 -- These helpers generate personalized text based on player's mafia status

@@ -1023,6 +1023,7 @@ function RelationshipsScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurF
 	-- This allows us to show proper BitLife-style event cards in main UI
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	self.onShowEventCard = onShowEventCardCallback
+	self.isDarkMode = false -- Dark mode state for theme persistence
 
 	log("Initial state - Age:", self:getAge(), "Money:", self:getMoney())
 	self:createUI()
@@ -1388,6 +1389,9 @@ function RelationshipsScreen:createUI()
 
 	-- Initial populate
 	self:populateFamily()
+	
+	-- Bind auto-theme for dynamically created elements
+	self:bindThemeAutoApply()
 end
 
 function RelationshipsScreen:updateInfoBar()
@@ -1431,6 +1435,9 @@ function RelationshipsScreen:switchTab(tabId)
 	elseif tabId == "enemies" then
 		self:populateEnemies()
 	end
+	
+	-- Apply dark mode theme to newly created elements
+	self:applyTheme()
 end
 
 -- FAMILY -----------------------------------------------------------------------
@@ -2740,7 +2747,8 @@ function RelationshipsScreen:createPersonCard(parent, person, order, accentColor
 		pressArea.MouseEnter:Connect(function()
 			if isPressed then return end
 			isHovering = true
-			-- Premium hover: lift and brighten
+			-- Premium hover: lift and brighten - use dark mode colors if enabled
+			local hoverColor = self.isDarkMode and paleColor:Lerp(Color3.fromRGB(55, 65, 81), 0.7) or paleColor:Lerp(C.White, 0.85)
 			UI.tween(container, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
 				Size = UDim2.new(1, 0, 0, hoverHeight)
 			})
@@ -2749,13 +2757,14 @@ function RelationshipsScreen:createPersonCard(parent, person, order, accentColor
 				BackgroundTransparency = 0.85,
 				Position = UDim2.new(0, shadowOffset + 1, 0, shadowOffset + 2)
 			})
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = paleColor:Lerp(C.White, 0.85) })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = hoverColor })
 		end)
 		
 		pressArea.MouseLeave:Connect(function()
 			isHovering = false
 			isPressed = false
-			-- Return to normal
+			-- Return to normal - use dark mode color if enabled
+			local cardBgColor = self.isDarkMode and Color3.fromRGB(45, 55, 72) or C.White
 			UI.tween(container, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
 				Size = UDim2.new(1, 0, 0, PERSON_CARD_HEIGHT)
 			})
@@ -2764,7 +2773,7 @@ function RelationshipsScreen:createPersonCard(parent, person, order, accentColor
 				BackgroundTransparency = 0.92,
 				Position = UDim2.new(0, shadowOffset, 0, shadowOffset)
 			})
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = cardBgColor })
 		end)
 		
 		pressArea.MouseButton1Down:Connect(function()
@@ -4384,6 +4393,9 @@ function RelationshipsScreen:show(tabId)
 	else
 		self:switchTab(self.currentTab or "family")
 	end
+	
+	-- Apply theme after rebuilding UI
+	self:applyTheme()
 end
 
 function RelationshipsScreen:hide()
@@ -4414,6 +4426,176 @@ function RelationshipsScreen:toggle()
 	else
 		self:show()
 	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- DARK MODE SUPPORT - Comprehensive color updates
+-- ═══════════════════════════════════════════════════════════════════════════════
+local DarkColors = {
+	Bg = Color3.fromRGB(17, 24, 39),
+	Surface = Color3.fromRGB(31, 41, 55),
+	Card = Color3.fromRGB(45, 55, 72),
+	CardAlt = Color3.fromRGB(55, 65, 81),
+	TextPrimary = Color3.fromRGB(243, 244, 246),
+	TextSecondary = Color3.fromRGB(156, 163, 175),
+	Border = Color3.fromRGB(75, 85, 99),
+}
+
+local LightColors = {
+	Bg = C.Bg or Color3.fromRGB(246, 248, 252),
+	Surface = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	Card = C.White or Color3.fromRGB(255, 255, 255),
+	CardAlt = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	TextPrimary = C.Gray900 or Color3.fromRGB(17, 24, 39),
+	TextSecondary = C.Gray700 or Color3.fromRGB(55, 65, 81),
+	Border = C.Gray200 or Color3.fromRGB(229, 231, 235),
+}
+
+local function isWhitish(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r > 230 and g > 230 and b > 230
+end
+
+local function isLightGray(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r > 200 and g > 200 and b > 200 and r < 255
+end
+
+local function isDarkText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r < 120 and g < 120 and b < 140
+end
+
+local function isMediumGrayText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r >= 75 and r <= 160 and g >= 80 and g <= 170 and b >= 90 and b <= 180
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Helper functions to detect DARK colors (for light mode restoration)
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+local function isDarkBackground(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r < 80 and g < 90 and b < 110
+end
+
+local function isDarkSurface(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r >= 30 and r <= 80 and g >= 40 and g <= 90 and b >= 50 and b <= 110
+end
+
+local function isLightText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r > 200 and g > 200 and b > 200
+end
+
+local function isGrayLightText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r >= 140 and r <= 200 and g >= 150 and g <= 200 and b >= 160 and b <= 210
+end
+
+-- Helper: Apply current theme state
+function RelationshipsScreen:applyTheme()
+	if self.isDarkMode then
+		self:setDarkMode(true)
+	end
+end
+
+-- Helper: Auto-apply theme to newly created elements
+function RelationshipsScreen:bindThemeAutoApply()
+	if self._themeConn then self._themeConn:Disconnect() end
+	self._themeConn = self.overlay.DescendantAdded:Connect(function(child)
+		if self.isDarkMode then
+			task.defer(function()
+				self:setDarkMode(true)
+			end)
+		end
+	end)
+end
+
+function RelationshipsScreen:setDarkMode(enabled)
+	if not self.overlay then return end
+	self.isDarkMode = enabled -- Store the state!
+	
+	local colors = enabled and DarkColors or LightColors
+	self.overlay.BackgroundColor3 = colors.Bg
+	
+	-- CRITICAL FIX: Now handles BOTH directions (light→dark AND dark→light)
+	local function updateDescendants(parent)
+		for _, child in ipairs(parent:GetDescendants()) do
+			local skipElement = false
+			if child:IsA("Frame") or child:IsA("TextButton") then
+				local bg = child.BackgroundColor3
+				if bg then
+					local r, g, b = bg.R * 255, bg.G * 255, bg.B * 255
+					local isGrayScale = math.abs(r - g) < 30 and math.abs(g - b) < 30
+					if not isGrayScale and child.BackgroundTransparency < 0.5 then
+						skipElement = true
+					end
+				end
+			end
+			
+			if not skipElement then
+				if child:IsA("Frame") and child.BackgroundTransparency < 0.5 then
+					local bg = child.BackgroundColor3
+					if enabled then
+						if isWhitish(bg) then
+							child.BackgroundColor3 = colors.Card
+						elseif isLightGray(bg) then
+							child.BackgroundColor3 = colors.Surface
+						end
+					else
+						if isDarkBackground(bg) then
+							child.BackgroundColor3 = colors.Bg
+						elseif isDarkSurface(bg) then
+							child.BackgroundColor3 = colors.Card
+						end
+					end
+				end
+				if child:IsA("TextButton") and child.BackgroundTransparency < 0.5 then
+					local bg = child.BackgroundColor3
+					if enabled then
+						if isWhitish(bg) then
+							child.BackgroundColor3 = colors.Card
+						elseif isLightGray(bg) then
+							child.BackgroundColor3 = colors.CardAlt
+						end
+					else
+						if isDarkBackground(bg) then
+							child.BackgroundColor3 = colors.Card
+						elseif isDarkSurface(bg) then
+							child.BackgroundColor3 = colors.Card
+						end
+					end
+				end
+			end
+			
+			if child:IsA("TextLabel") or child:IsA("TextButton") then
+				local tc = child.TextColor3
+				if enabled then
+					if isDarkText(tc) then
+						child.TextColor3 = colors.TextPrimary
+					elseif isMediumGrayText(tc) then
+						child.TextColor3 = colors.TextSecondary
+					end
+				else
+					if isLightText(tc) then
+						child.TextColor3 = colors.TextPrimary
+					elseif isGrayLightText(tc) then
+						child.TextColor3 = colors.TextSecondary
+					end
+				end
+			end
+			
+			if child:IsA("ScrollingFrame") then
+				child.ScrollBarImageColor3 = colors.Border
+			end
+		end
+	end
+	
+	updateDescendants(self.overlay)
+	self.isDarkMode = enabled
 end
 
 return RelationshipsScreen

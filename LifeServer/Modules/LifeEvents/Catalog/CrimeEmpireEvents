@@ -46,14 +46,32 @@ local function isBlockedByPremiumPath(state)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- CRITICAL FIX #1: Helper functions to verify player is on crime path
--- Prevents crime events from triggering for non-criminals
+-- CRITICAL FIX #1: Helper functions to verify player is a criminal
+-- Works for BOTH story path users AND gamepass-only users with criminal jobs/flags!
 -- ═══════════════════════════════════════════════════════════════════════════════
+local function hasCriminalJob(state)
+	if not state.CurrentJob then return false end
+	local jobId = (state.CurrentJob.id or ""):lower()
+	local jobCat = (state.CurrentJob.category or ""):lower()
+	-- Check for criminal job category or specific criminal job IDs
+	return jobCat == "criminal"
+		or jobId:find("dealer") or jobId:find("hustler") or jobId:find("enforcer")
+		or jobId:find("crew") or jobId:find("crime") or jobId:find("smuggler")
+		or jobId:find("fence") or jobId:find("underboss")
+end
+
 local function isOnCrimePath(state)
 	if not state.Flags then return false end
 	-- CRITICAL FIX: Also check premium path blocking
 	if isBlockedByPremiumPath(state) then return false end
+	-- CRITICAL FIX: Works for BOTH story path users AND gamepass-only users!
+	-- Story path users: crime_path_active flag is set
+	-- Gamepass users: Have criminal flags or criminal job without using story path
 	return state.Flags.crime_path_active == true
+		or state.Flags.criminal_path == true
+		or state.Flags.street_hustler == true
+		or state.Flags.criminal == true
+		or hasCriminalJob(state)
 end
 
 local function hasCrimeReputation(state, minRep)
@@ -65,25 +83,37 @@ end
 local function isCrimeBoss(state)
 	if not state.Flags then return false end
 	return state.Flags.crime_boss == true or state.Flags.kingpin == true
+		or state.Flags.crime_boss_status == true
 		or (state.Flags.crime_reputation or 0) >= 100
+end
+
+-- CRITICAL FIX: Street/Mid/High level functions now work for non-path users too!
+-- Check for criminal status via flags OR criminal job, not just crime_path_active
+local function isCriminal(state)
+	if not state.Flags then return false end
+	return state.Flags.crime_path_active == true
+		or state.Flags.criminal_path == true
+		or state.Flags.street_hustler == true
+		or state.Flags.criminal == true
+		or hasCriminalJob(state)
 end
 
 local function isStreetLevel(state)
 	if not state.Flags then return false end
 	local rep = state.Flags.crime_reputation or 0
-	return rep < 30 and state.Flags.crime_path_active
+	return rep < 30 and isCriminal(state)
 end
 
 local function isMidLevel(state)
 	if not state.Flags then return false end
 	local rep = state.Flags.crime_reputation or 0
-	return rep >= 30 and rep < 70 and state.Flags.crime_path_active
+	return rep >= 30 and rep < 70 and isCriminal(state)
 end
 
 local function isHighLevel(state)
 	if not state.Flags then return false end
 	local rep = state.Flags.crime_reputation or 0
-	return rep >= 70 and state.Flags.crime_path_active
+	return rep >= 70 and isCriminal(state)
 end
 
 -- CRITICAL FIX #2: Prevent crime events for legitimate careers
@@ -96,6 +126,25 @@ local function isNotLegitCareer(state)
 		return false
 	end
 	return true
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Check if player is "active criminal" for events
+-- Works for BOTH story path users (first_hustle_done) AND gamepass users (criminal job)
+-- Story path: Has crime_path_active or first_hustle_done flag
+-- Gamepass: Has a criminal job (they've already "done their first hustle" by working)
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function isActiveCriminal(state)
+	if not state.Flags then return false end
+	-- Check premium path blocking
+	if isBlockedByPremiumPath(state) then return false end
+	-- Story path users: have completed first hustle
+	if state.Flags.first_hustle_done == true then return true end
+	-- Gamepass users: have a criminal job (counts as having done their first hustle)
+	if hasCriminalJob(state) then return true end
+	-- Also check for specific criminal flags that indicate active criminal
+	if state.Flags.street_hustler == true or state.Flags.dealer == true then return true end
+	return false
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
@@ -187,10 +236,11 @@ local events = {
 		minAge = 16,
 		maxAge = 50,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
-		requiresFlags = { crime_path_active = true, first_hustle_done = true },
+		-- CRITICAL FIX: Removed crime_path_active requirement - eligibility handles this more flexibly
+		-- Works for BOTH story path users AND gamepass users with criminal jobs!
 		blockedByFlags = { in_prison = true },
-		-- CRITICAL FIX #3: Eligibility check to ensure on crime path
-		eligibility = function(state) return isOnCrimePath(state) and isNotLegitCareer(state) end,
+		-- CRITICAL FIX: isActiveCriminal works for both path AND gamepass users
+		eligibility = function(state) return isActiveCriminal(state) and isNotLegitCareer(state) end,
 		hasMinigame = true,
 		minigameType = "confrontation",
 		minigameOptions = {
@@ -273,10 +323,10 @@ local events = {
 		maxAge = 45,
 		cooldown = 3,
 		oneTime = true,
-		requiresFlags = { crime_path_active = true, first_hustle_done = true },
+		-- CRITICAL FIX: Works for BOTH story path AND gamepass users
 		blockedByFlags = { in_prison = true, has_crew = true },
 		eligibility = function(state)
-			return (state.Flags.crime_reputation or 0) >= 20
+			return isActiveCriminal(state) and (state.Flags.crime_reputation or 0) >= 20
 		end,
 		choices = {
 			{
@@ -326,10 +376,11 @@ local events = {
 		minAge = 20,
 		maxAge = 55,
 		cooldown = 4,
-		requiresFlags = { crime_path_active = true, has_crew = true },
+		-- CRITICAL FIX: Works for BOTH story path AND gamepass users
+		requiresFlags = { has_crew = true },
 		blockedByFlags = { in_prison = true },
-		-- CRITICAL FIX #4: Must have minimum crime reputation
-		eligibility = function(state) return hasCrimeReputation(state, 30) end,
+		-- CRITICAL FIX: isActiveCriminal works for both path AND gamepass users
+		eligibility = function(state) return isActiveCriminal(state) and hasCrimeReputation(state, 30) end,
 		hasMinigame = true,
 		minigameType = "heist",
 		minigameOptions = {
@@ -434,7 +485,8 @@ local events = {
 		minAge = 22,
 		maxAge = 55,
 		cooldown = 3,
-		requiresFlags = { crime_path_active = true, has_crew = true },
+		-- CRITICAL FIX: Works for BOTH story path AND gamepass users
+		requiresFlags = { has_crew = true },
 		blockedByFlags = { in_prison = true },
 		hasMinigame = true,
 		minigameType = "confrontation",
@@ -444,7 +496,7 @@ local events = {
 			difficulty = "hard",
 		},
 		eligibility = function(state)
-			return (state.Flags.crime_reputation or 0) >= 50
+			return isActiveCriminal(state) and (state.Flags.crime_reputation or 0) >= 50
 		end,
 		choices = {
 			{
@@ -518,10 +570,10 @@ local events = {
 		minAge = 25,
 		maxAge = 55,
 		cooldown = 4,
-		requiresFlags = { crime_path_active = true },
+		-- CRITICAL FIX: Works for BOTH story path AND gamepass users
 		blockedByFlags = { in_prison = true },
 		eligibility = function(state)
-			return (state.Flags.crime_reputation or 0) >= 40
+			return isActiveCriminal(state) and (state.Flags.crime_reputation or 0) >= 40
 		end,
 		choices = {
 			{
@@ -579,10 +631,10 @@ local events = {
 		maxAge = 55,
 		cooldown = 5,
 		oneTime = true,
-		requiresFlags = { crime_path_active = true },
+		-- CRITICAL FIX: Works for BOTH story path AND gamepass users
 		blockedByFlags = { in_prison = true, is_underboss = true },
 		eligibility = function(state)
-			return (state.Flags.crime_reputation or 0) >= 80
+			return isActiveCriminal(state) and (state.Flags.crime_reputation or 0) >= 80
 		end,
 		choices = {
 			{
@@ -634,9 +686,11 @@ local events = {
 		maxAge = 65,
 		cooldown = 0,
 		oneTime = true,
-		requiresFlags = { crime_path_active = true, is_underboss = true },
+		-- CRITICAL FIX: Works for BOTH story path AND gamepass users
+		requiresFlags = { is_underboss = true },
 		blockedByFlags = { in_prison = true, is_crime_boss = true },
 		isMilestone = true,
+		eligibility = function(state) return isActiveCriminal(state) end,
 		choices = {
 			{
 				text = "👑 Take the crown - become the Boss",
@@ -676,8 +730,9 @@ local events = {
 		minAge = 18,
 		maxAge = 70,
 		cooldown = 3,
-		requiresFlags = { crime_path_active = true },
+		-- CRITICAL FIX: Works for BOTH story path AND gamepass users
 		blockedByFlags = { in_prison = true },
+		eligibility = function(state) return isActiveCriminal(state) end,
 		choices = {
 			{
 				text = "🏝️ Lay low for a while",
@@ -739,8 +794,10 @@ local events = {
 		minAge = 20,
 		maxAge = 60,
 		cooldown = 4,
-		requiresFlags = { crime_path_active = true, has_crew = true },
+		-- CRITICAL FIX: Works for BOTH story path AND gamepass users
+		requiresFlags = { has_crew = true },
 		blockedByFlags = { in_prison = true },
+		eligibility = function(state) return isActiveCriminal(state) end,
 		hasMinigame = true,
 		minigameType = "confrontation",
 		minigameOptions = {
@@ -802,10 +859,10 @@ local events = {
 		minAge = 25,
 		maxAge = 55,
 		cooldown = 4,
-		requiresFlags = { crime_path_active = true },
+		-- CRITICAL FIX: Works for BOTH story path AND gamepass users
 		blockedByFlags = { in_prison = true },
 		eligibility = function(state)
-			return (state.Flags.crime_reputation or 0) >= 30 and (state.Money or 0) >= 20000
+			return isActiveCriminal(state) and (state.Flags.crime_reputation or 0) >= 30 and (state.Money or 0) >= 20000
 		end,
 		choices = {
 			{

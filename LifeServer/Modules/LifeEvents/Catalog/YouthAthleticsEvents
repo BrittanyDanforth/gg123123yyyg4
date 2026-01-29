@@ -1613,13 +1613,26 @@ YouthAthleticsEvents.events = {
 		minAge = 15, maxAge = 18,
 		baseChance = 0.25,
 		oneTime = true,
+		-- CRITICAL FIX #52: Stricter eligibility - must ACTUALLY be playing sports, not just have flags
 		eligibility = function(state)
 			if not state.Flags then return false end
-			return (state.Flags.varsity_athlete or state.Flags.varsity_basketball or 
-				    state.Flags.varsity_football or state.Flags.varsity_baseball) and
-				   (state.Flags.athletic_talent or state.Flags.state_champion or state.Flags.district_champion)
+			local flags = state.Flags
+			
+			-- Must be ACTIVELY playing a varsity sport (not just have varsity_athlete flag from random events)
+			local isVarsityAthlete = (flags.varsity_basketball and flags.plays_basketball) or
+				(flags.varsity_football and flags.plays_football) or
+				(flags.varsity_baseball and flags.plays_baseball) or
+				(flags.varsity_soccer and flags.plays_soccer)
+			
+			if not isVarsityAthlete then return false end
+			
+			-- Must have achieved something notable in their sport
+			local hasAchievement = flags.state_champion or flags.district_champion or 
+				flags.regional_champion or flags.conference_mvp or flags.all_conference
+			
+			return hasAchievement
 		end,
-		blockedByFlags = { all_state_athlete = true },
+		blockedByFlags = { all_state_athlete = true, hates_sports = true, prefers_studying = true },
 		
 		choices = {
 			{

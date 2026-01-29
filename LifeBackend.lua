@@ -1241,6 +1241,8 @@ local function atomicJobTransition(state, newJob, source)
 
 	-- Step 6: Category-specific flags
 	local category = (newJob.category or ""):lower()
+	local jobId = (newJob.id or ""):lower()
+	
 	if category == "medical" then
 		state.Flags.medical_experience = true
 		state.Flags.healthcare_worker = true
@@ -1252,8 +1254,80 @@ local function atomicJobTransition(state, newJob, source)
 		state.Flags.financial_experience = true
 	elseif category == "entertainment" then
 		state.Flags.entertainment_experience = true
+		-- CRITICAL: Only set fame flags if player has celebrity gamepass OR is underground rapper
+		if state.Flags.celebrity_gamepass or jobId == "underground_rapper" then
+			state.Flags.fame_career = true
+			state.Flags.pursuing_fame = true
+		end
+	elseif category == "government" or category == "political" then
+		state.Flags.political_experience = true
+		-- Set political job flags for gamepass users
+		if jobId == "city_council" then
+			state.Flags.elected_official = true
+		elseif jobId == "mayor" then
+			state.Flags.elected_official = true
+			state.Flags.is_mayor = true
+		elseif jobId == "governor" then
+			state.Flags.elected_official = true
+			state.Flags.is_governor = true
+		elseif jobId == "senator" then
+			state.Flags.elected_official = true
+			state.Flags.is_senator = true
+		elseif jobId == "president" then
+			state.Flags.elected_official = true
+			state.Flags.is_president = true
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Criminal/Mafia job flags for gamepass-only users
+	-- When applying for criminal jobs via gamepass (not story path), set the flags
+	-- needed for crime events to fire correctly
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if category == "criminal" or jobId:find("dealer") or jobId:find("hustler") 
+	   or jobId:find("enforcer") or jobId:find("crew") or jobId:find("crime") 
+	   or jobId:find("underboss") or jobId:find("smuggler") then
+		state.Flags.criminal = true
+		state.Flags.criminal_experience = true
+		-- Set specific flags based on job
+		if jobId:find("hustler") or jobId == "street_hustler" then
+			state.Flags.street_hustler = true
+			state.Flags.first_hustle_done = true  -- Allows crime events to fire
+		elseif jobId:find("dealer") then
+			state.Flags.dealer = true
+			state.Flags.first_hustle_done = true
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Mafia job flags - REQUIRES mafia_gamepass!
+	-- Mafia is PREMIUM content - cannot set flags without gamepass
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if jobId:find("mafia") and state.Flags.mafia_gamepass then
+		state.Flags.in_mob = true
+		state.Flags.mafia_member = true
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Content creator/Fame job flags - REQUIRES celebrity_gamepass!
+	-- Exception: underground_rapper is FREE
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isUndergroundRapper = jobId == "underground_rapper"
+	local hasCelebrityGamepass = state.Flags.celebrity_gamepass == true
+	
+	if isUndergroundRapper then
+		-- Underground rapper is FREE - set basic flags
+		state.Flags.underground_rapper = true
+		state.Flags.pursuing_rap = true
+		state.FameState = state.FameState or {}
+		state.FameState.careerPath = "underground_rapper"
+	elseif (jobId:find("creator") or jobId:find("streamer") or jobId:find("youtuber") 
+	   or jobId:find("influencer") or jobId:find("rapper")) and hasCelebrityGamepass then
+		-- Premium celebrity content - requires gamepass
 		state.Flags.fame_career = true
 		state.Flags.pursuing_fame = true
+		state.FameState = state.FameState or {}
+		state.FameState.careerPath = true
 	end
 
 	print(string.format("[ATOMIC TRANSITION] ✅ Complete: Now %s at %s",
@@ -6433,6 +6507,11 @@ local JobCatalogList = {
 		difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
 		requiresFlags = { "political_experience", "local_politics", "elected_official", "public_service" }, grantsFlags = { "executive_experience", "city_leadership", "mayor" },
 		description = "Requires city council or political experience" },
+	-- CRITICAL FIX #11: Added governor job for political story path progression
+	{ id = "governor", name = "Governor", company = "State Government", emoji = "🏛️", salary = 225000, minAge = 35, requirement = "bachelor", category = "government",
+		difficulty = 5, minStats = { Smarts = 55 },
+		requiresFlags = { "executive_experience", "city_leadership", "mayor" }, grantsFlags = { "is_governor", "state_politics", "executive_leadership" },
+		description = "Requires mayoral or executive experience" },
 	{ id = "fbi_agent", name = "FBI Agent", company = "Federal Bureau of Investigation", emoji = "🕵️", salary = 95000, minAge = 25, requirement = "bachelor", category = "government",
 		difficulty = 5, minStats = { Smarts = 60, Health = 50 }, -- CRITICAL FIX: Reduced from 6 to 5
 		grantsFlags = { "federal_agent", "investigation_experience", "security_clearance" },
@@ -6447,8 +6526,9 @@ local JobCatalogList = {
 		description = "Foreign service career" },
 	{ id = "senator", name = "Senator", company = "US Senate", emoji = "🏛️", salary = 174000, minAge = 35, requirement = "bachelor", category = "government",
 		difficulty = 5, minStats = { Smarts = 60 }, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
-		requiresFlags = { "political_experience", "elected_official", "executive_experience", "city_leadership", "local_politics", "mayor", "city_council" }, grantsFlags = { "national_politics", "senator_status", "legislative_experience", "state_politics" },
-		description = "Requires prior political office (mayor, state rep, etc.)" },
+		-- CRITICAL FIX #11: Added is_governor and state_politics to requiresFlags for proper progression
+		requiresFlags = { "political_experience", "elected_official", "executive_experience", "city_leadership", "local_politics", "is_governor", "state_politics" }, grantsFlags = { "national_politics", "senator_status", "legislative_experience", "is_senator" },
+		description = "Requires governor or significant state political experience" },
 	{ id = "president", name = "President", company = "United States", emoji = "🇺🇸", salary = 400000, minAge = 35, requirement = "bachelor", category = "government",
 		difficulty = 5, minStats = { Smarts = 70 }, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
 		requiresFlags = { "senator_status", "national_politics", "executive_experience", "legislative_experience", "city_leadership" }, grantsFlags = { "president", "commander_in_chief" },
@@ -6732,6 +6812,44 @@ local JobCatalogList = {
 		requiresFlags = { "crew_leader_status", "criminal_leadership", "respected_criminal", "organized_crime" }, -- CRITICAL: Must be crew leader first
 		grantsFlags = { "crime_boss_status", "syndicate_leader", "kingpin" },
 		description = "Run a criminal empire - requires crew leader experience" },
+	-- CRITICAL FIX: New Underboss job for criminal path (between Crew Leader and Crime Boss)
+	{ id = "underboss", name = "Underboss", company = "The Syndicate", emoji = "🕶️", salary = 300000, minAge = 28, requirement = nil, category = "criminal", illegal = true,
+		difficulty = 5, minStats = { Smarts = 60 },
+		requiresFlags = { "crew_leader_status", "criminal_leadership", "respected_criminal" }, -- Must be crew leader
+		grantsFlags = { "underboss_status", "syndicate_second", "criminal_elite" },
+		description = "Second in command of criminal empire - unlocked via Criminal path" },
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MAFIA-SPECIFIC JOBS - Distinct from generic criminal jobs!
+	-- User feedback: "Mafia underboss shows Crew Leader - that's confusing!"
+	-- These are SEPARATE from the criminal path jobs, used exclusively by Mafia story path
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{ id = "mafia_associate", name = "Mafia Associate", company = "The Family", emoji = "🤵", salary = 25000, minAge = 18, requirement = nil, category = "criminal", illegal = true,
+		difficulty = 3,
+		requiresFlags = { "mafia_path", "in_mob" }, -- Must be on mafia path
+		grantsFlags = { "mafia_associate_status", "family_connections" },
+		description = "ENTRY: Newly connected to the family - prove your loyalty" },
+	{ id = "mafia_soldier", name = "Made Man", company = "The Family", emoji = "💪", salary = 75000, minAge = 20, requirement = nil, category = "criminal", illegal = true,
+		difficulty = 4,
+		requiresFlags = { "mafia_path", "mafia_associate_status", "is_made_man" }, -- Must be associate first
+		grantsFlags = { "made_man_status", "family_soldier", "omerta" },
+		description = "Made member of the family - requires associate status" },
+	{ id = "mafia_capo", name = "Capo", company = "The Family", emoji = "📋", salary = 200000, minAge = 25, requirement = nil, category = "criminal", illegal = true,
+		difficulty = 5, minStats = { Smarts = 55 },
+		requiresFlags = { "mafia_path", "made_man_status", "is_capo" }, -- Must be soldier first
+		grantsFlags = { "capo_status", "crew_leader_mafia", "family_captain" },
+		description = "Captain - lead your own crew within the family" },
+	{ id = "mafia_underboss", name = "Mafia Underboss", company = "The Family", emoji = "🎩", salary = 400000, minAge = 30, requirement = nil, category = "criminal", illegal = true,
+		difficulty = 5, minStats = { Smarts = 60 },
+		requiresFlags = { "mafia_path", "capo_status", "is_underboss_mafia" }, -- Must be capo first
+		grantsFlags = { "mafia_underboss_status", "family_underboss", "boss_right_hand" },
+		description = "Right hand of the boss - second in command of the family" },
+	{ id = "mafia_don", name = "The Don", company = "The Family", emoji = "👑", salary = 1000000, minAge = 35, requirement = nil, category = "criminal", illegal = true,
+		difficulty = 5, minStats = { Smarts = 70 },
+		requiresFlags = { "mafia_path", "mafia_underboss_status", "is_don" }, -- Must be underboss first
+		grantsFlags = { "don_status", "mafia_boss", "family_patriarch", "crime_lord" },
+		description = "Head of the family - you run everything" },
+
 	{ id = "smuggler", name = "Smuggler", company = "Import/Export", emoji = "📦", salary = 85000, minAge = 21, requirement = nil, category = "criminal", illegal = true,
 		difficulty = 5,
 		requiresFlags = { "criminal_path", "criminal_connections", "street_hustler" }, -- Need criminal network
@@ -6948,6 +7066,11 @@ local JobCatalogList = {
 		difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
 		requiresFlags = { "major_following", "celebrity_status", "brand_deals" }, grantsFlags = { "mega_fame", "household_name" }, isFameCareer = true,
 		description = "A household name on social media!" },
+	-- CRITICAL FIX: Added influencer_icon to match OccupationScreen - THE TOP influencer job
+	{ id = "influencer_icon", name = "Social Media Icon", company = "Cultural Icon", emoji = "👑", salary = 50000000, minAge = 24, requirement = nil, category = "entertainment",
+		difficulty = 5,
+		requiresFlags = { "mega_fame", "household_name", "major_following", "celebrity_status" }, grantsFlags = { "social_media_icon", "cultural_icon", "influencer_legend" }, isFameCareer = true,
+		description = "THE TOP - Global social media icon with cultural influence!" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- STREAMER CAREER PATH - COMPLETELY FREE!
@@ -7141,6 +7264,10 @@ local PromotionOnlyJobs = {
 	["chief_pilot"] = true, ["airline_executive"] = true,
 	["cia_director"] = true, ["fbi_director"] = true,
 	["senator"] = true, ["governor"] = true, ["president"] = true,
+	-- CRITICAL FIX: Criminal path jobs (via story path only)
+	["illegal_dealer"] = true, ["enforcer"] = true, ["crew_member"] = true, ["crew_leader"] = true, ["underboss"] = true, ["crime_boss"] = true,
+	-- CRITICAL FIX: Mafia-specific jobs (via Mafia story path only)
+	["mafia_soldier"] = true, ["mafia_capo"] = true, ["mafia_underboss"] = true, ["mafia_don"] = true,
 }
 
 function LifeBackend:findJobByInput(query)
@@ -7333,8 +7460,9 @@ local CareerTracks = {
 	-- The entry track leads into the office/business track
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	entry = { "entry_career", "office_assistant", "administrative_assistant", "office_manager", "project_manager" },
-	entry_service = { "retail_worker", "cashier", "shift_supervisor", "store_manager", "district_manager" },
-	entry_food = { "fast_food_worker", "server", "shift_lead", "restaurant_manager" },
+	-- CRITICAL FIX: Fixed job IDs to match actual JobCatalog entries
+	entry_service = { "retail", "cashier", "shift_supervisor", "store_manager", "district_manager" },
+	entry_food = { "fastfood", "waiter", "shift_lead", "restaurant_manager" },
 
 	-- Office/Business path
 	office = { "receptionist", "office_assistant", "data_entry", "administrative_assistant", "office_manager", "project_manager", "operations_director", "coo", "ceo" },
@@ -7378,7 +7506,7 @@ local CareerTracks = {
 	-- Government path
 	gov_police = { "police_officer", "detective", "police_chief" },
 	gov_fire = { "firefighter", "fire_captain" },
-	gov_politics = { "city_council", "mayor", "senator", "president" },
+	gov_politics = { "city_council", "mayor", "governor", "senator", "president" }, -- CRITICAL FIX: Added governor!
 	gov_federal = { "fbi_agent", "cia_agent", "diplomat" },
 
 	-- Education path
@@ -7403,9 +7531,11 @@ local CareerTracks = {
 	military_enlisted = { "enlisted", "sergeant" },
 	military_officer = { "officer", "captain", "colonel", "general" },
 
-	-- Criminal path
-	criminal_street = { "illegal_dealer_street", "illegal_dealer", "enforcer", "crew_leader", "crime_boss" },
-	criminal_crew = { "crew_member", "crew_leader", "crime_boss" },
+	-- Criminal path - CRITICAL FIX: Added underboss job between crew_leader and crime_boss!
+	criminal_street = { "illegal_dealer_street", "illegal_dealer", "enforcer", "crew_leader", "underboss", "crime_boss" },
+	criminal_crew = { "crew_member", "crew_leader", "underboss", "crime_boss" },
+	-- Mafia-specific path - DISTINCT from generic criminal!
+	mafia_family = { "mafia_associate", "mafia_soldier", "mafia_capo", "mafia_underboss", "mafia_don" },
 
 	-- Hacker paths
 	hacker_whitehat = { "script_kiddie", "freelance_hacker", "pen_tester", "security_consultant", "ciso" },
@@ -7433,17 +7563,24 @@ local CareerTracks = {
 
 	-- Influencer/Content creator path  
 	-- CRITICAL FIX: Removed duplicate new_creator, changed rising_influencer to growing_influencer to match OccupationScreen
-	entertainment_influencer = { "new_influencer", "micro_influencer", "growing_influencer", "established_influencer", "major_influencer", "mega_influencer" },
+	entertainment_influencer = { "new_influencer", "micro_influencer", "growing_influencer", "established_influencer", "major_influencer", "mega_influencer", "influencer_icon" }, -- CRITICAL FIX: Added influencer_icon as THE TOP
 
 	-- Streamer path
 	-- CRITICAL FIX: Removed duplicate new_streamer - hobbyist_streamer is the entry point
 	entertainment_streamer = { "hobbyist_streamer", "affiliate_streamer", "partner_streamer", "popular_streamer", "famous_streamer", "streaming_legend" },
 
 	-- Musician path
-	entertainment_musician = { "street_performer", "local_artist", "indie_artist", "signed_artist", "touring_artist", "famous_artist", "music_legend" },
+	-- CRITICAL FIX: Updated to match actual job IDs in JobCatalog!
+	-- famous_artist and music_legend don't exist - actual jobs are platinum_artist and music_superstar
+	entertainment_musician = { "street_performer", "local_artist", "indie_artist", "signed_artist", "touring_artist", "platinum_artist", "music_superstar" },
 
 	-- Actor path
-	entertainment_actor = { "actor_extra", "actor", "tv_actor", "film_actor", "movie_star", "a_list_actor" },
+	-- CRITICAL FIX: Updated to match actual job IDs in JobCatalog!
+	-- Actual entertainment actor jobs: background_actor → bit_part_actor → supporting_actor → tv_lead → movie_star_fame → a_list_celebrity → hollywood_legend
+	entertainment_actor = { "background_actor", "bit_part_actor", "supporting_actor", "tv_lead", "movie_star_fame", "a_list_celebrity", "hollywood_legend" },
+	
+	-- ALSO keep creative acting track for the older "actor_extra" jobs (category: creative)
+	-- This is a separate track from entertainment_actor
 }
 
 -- Direct promotion mapping for quick lookups (job -> next job)
@@ -10690,11 +10827,20 @@ local StoryPathStageThresholds = {
 		{ stage = "celebrity", threshold = 80, title = "Celebrity" },
 		{ stage = "icon", threshold = 120, title = "Cultural Icon" },
 	},
+	-- CRITICAL FIX #8: Royal path stages must match OccupationScreen and ActivitiesScreen!
 	royal = {
 		{ stage = "commoner", threshold = 0, title = "Commoner" },
-		{ stage = "courted", threshold = 25, title = "Being Courted" },
-		{ stage = "engaged", threshold = 50, title = "Royal Engaged" },
-		{ stage = "married", threshold = 80, title = "Royal Spouse" },
+		{ stage = "courtier", threshold = 25, title = "Courtier" },
+		{ stage = "noble", threshold = 50, title = "Noble" },
+		{ stage = "consort", threshold = 80, title = "Royal Consort" },
+		{ stage = "monarch_consort", threshold = 120, title = "Monarch Consort" },
+	},
+	-- CRITICAL FIX #8: Add royal_born thresholds (was completely missing!)
+	royal_born = {
+		{ stage = "heir", threshold = 0, title = "Royal Heir" },
+		{ stage = "young_royal", threshold = 25, title = "Young Royal" },
+		{ stage = "working_royal", threshold = 50, title = "Working Royal" },
+		{ stage = "heir_apparent", threshold = 80, title = "Heir Apparent" },
 		{ stage = "monarch", threshold = 120, title = "Monarch" },
 	},
 }
@@ -14178,6 +14324,14 @@ function LifeBackend:tickCareer(state)
 				if currentJobId then
 					local promoted = false
 					local currentCategory = (state.CurrentJob.category and state.CurrentJob.category:lower()) or "entry"
+					
+					-- DEBUG: Log promotion attempt details
+					print(string.format("[AUTO-PROMO DEBUG] Attempting promotion for job: %s (ID: %s) | Category: %s | Age: %d",
+						tostring(state.CurrentJob.name or "Unknown"),
+						tostring(currentJobId),
+						tostring(currentCategory),
+						state.Age or 0
+					))
 
 					-- ═══════════════════════════════════════════════════════════════════════════════
 					-- CRITICAL FIX #PROMO-1: Only look in tracks matching the job category!
@@ -14219,6 +14373,22 @@ function LifeBackend:tickCareer(state)
 									if nextJobId then
 										local nextJob = JobCatalog[nextJobId]
 										if nextJob then
+											-- ═══════════════════════════════════════════════════════════════════════
+											-- SAFETY CHECK: Ensure next job category matches or is compatible
+											-- This prevents bugs where wrong-category promotions could occur
+											-- ═══════════════════════════════════════════════════════════════════════
+											local nextCategory = (nextJob.category or ""):lower()
+											local categoryMatches = (nextCategory == currentCategory) 
+												or (currentCategory == "entry" and nextCategory == "office")
+												or (currentCategory == "office" and nextCategory == "entry")
+											
+											if not categoryMatches then
+												warn(string.format("[AUTO-PROMO BLOCKED] Category mismatch! Current: %s (%s) → Next: %s (%s) | Track: %s",
+													tostring(state.CurrentJob.name), currentCategory,
+													tostring(nextJob.name), nextCategory, tostring(trackName)))
+												break  -- Don't promote to a different category
+											end
+											
 											-- Grant flags from current job first (CRITICAL FIX #1: Use grantCareerFlag)
 											local currentJob = JobCatalog[currentJobId]
 											if currentJob and currentJob.grantsFlags then
@@ -14286,6 +14456,11 @@ function LifeBackend:tickCareer(state)
 												local safeOldName = tostring(oldJobName or "previous position")
 												local safeNextName = tostring(nextJob.name or "new position")
 												local safeSalary = formatMoney((state.CurrentJob and state.CurrentJob.salary) or 0)
+												
+												-- DEBUG: Log exactly which track caused the promotion
+												print(string.format("[AUTO-PROMO SUCCESS] ✅ Promoted from %s to %s | Track: %s | NextJobId: %s | Category: %s",
+													safeOldName, safeNextName, tostring(trackName), tostring(nextJobId), tostring(nextJob.category or "unknown")))
+												
 												table.insert(state.YearLog, {
 													type = "promotion",
 													emoji = "🎉",
@@ -14349,13 +14524,18 @@ function LifeBackend:tickCareer(state)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #137: Actually PAY the salary during age up AND show feed message!
 	-- The salary WAS being paid but user couldn't see it because no message was shown
-	-- Use catalog job salary if available, otherwise use CurrentJob.salary directly
-	-- This ensures event-created jobs (not in catalog) still pay salary
+	-- 
+	-- CRITICAL BUG FIX: After promotion, catalogJob still points to OLD job!
+	-- Must re-fetch catalog job here to get NEW job's salary after promotion!
+	-- User report: "promoted but didn't pay me" was caused by paying old job salary
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local salary = 0
-	if catalogJob and catalogJob.salary then
-		salary = catalogJob.salary
+	-- RE-FETCH catalog job to get post-promotion job (catalogJob was cached before promotion)
+	local currentCatalogJob = state.CurrentJob and JobCatalog[state.CurrentJob.id]
+	if currentCatalogJob and currentCatalogJob.salary then
+		salary = currentCatalogJob.salary
 	elseif state.CurrentJob and state.CurrentJob.salary then
+		-- Use CurrentJob.salary directly - this includes raises/promotions!
 		salary = state.CurrentJob.salary
 	end
 
@@ -23932,24 +24112,44 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		end
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #563: Set rapper flags for rapper jobs
+	-- Underground rapper is FREE, all other rappers require celebrity_gamepass
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isUndergroundRapperJob = jobIdLower == "underground_rapper"
+	local hasCelebrityGP = state.Flags.celebrity_gamepass == true
+	
 	if jobIdLower:find("rapper") or jobNameLower:find("rapper") or jobNameLower:find("hip.?hop") then
-		state.Flags.rapper = true
-		state.Flags.pursuing_rap = true
-		state.Flags.hip_hop_experience = true
-		state.Flags.music_experience = true
-		-- CRITICAL FIX #USER-31: Set careerPath so FameState gets serialized!
-		state.FameState.careerPath = "rapper"
-		state.FameState.careerName = job.name
-		state.FameState.isFamous = true
-		-- Initialize stats if they don't exist
-		state.FameState.monthlyListeners = state.FameState.monthlyListeners or 0
-		state.FameState.totalStreams = state.FameState.totalStreams or 0
-		state.FameState.totalTracks = state.FameState.totalTracks or 0
+		-- Basic rap flags (FREE for underground, requires gamepass for others)
+		if isUndergroundRapperJob then
+			-- Underground rapper is FREE
+			state.Flags.underground_rapper = true
+			state.Flags.pursuing_rap = true
+			state.Flags.hip_hop_experience = true
+			state.FameState.careerPath = "underground_rapper"
+			state.FameState.careerName = job.name
+		elseif hasCelebrityGP then
+			-- Premium rapper - requires gamepass
+			state.Flags.rapper = true
+			state.Flags.pursuing_rap = true
+			state.Flags.hip_hop_experience = true
+			state.Flags.music_experience = true
+			state.Flags.pursuing_fame = true
+			state.FameState.careerPath = "rapper"
+			state.FameState.careerName = job.name
+			state.FameState.isFamous = true
+			-- Initialize stats if they don't exist
+			state.FameState.monthlyListeners = state.FameState.monthlyListeners or 0
+			state.FameState.totalStreams = state.FameState.totalStreams or 0
+			state.FameState.totalTracks = state.FameState.totalTracks or 0
+		end
 	end
 
-	-- CRITICAL FIX #564: Set streamer/creator flags for those jobs
-	if jobIdLower:find("streamer") or jobIdLower:find("creator") or jobIdLower:find("youtuber") or jobIdLower:find("influencer") then
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #564: Set streamer/creator flags - REQUIRES celebrity_gamepass!
+	-- These are PREMIUM careers, not free content
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if (jobIdLower:find("streamer") or jobIdLower:find("creator") or jobIdLower:find("youtuber") or jobIdLower:find("influencer")) and hasCelebrityGP then
 		state.Flags.streamer = true
 		state.Flags.content_creator = true
 		state.Flags.pursuing_streaming = true
@@ -24148,14 +24348,41 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		state.Flags.research_experience = true
 	end
 
-	-- Government/Politics careers
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Government/Politics careers - full flag support for gamepass users
+	-- When applying for political jobs directly (without story path), set all flags needed
+	-- for political events to fire correctly
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	if jobCategory == "government" or jobCategory == "politics"
 		or jobIdLower:find("mayor") or jobIdLower:find("senator") or jobIdLower:find("governor")
-		or jobIdLower:find("president") or jobIdLower:find("politician") or jobIdLower:find("congressman") then
+		or jobIdLower:find("president") or jobIdLower:find("politician") or jobIdLower:find("congressman")
+		or jobIdLower:find("city_council") or jobIdLower:find("diplomat") then
 		state.Flags.is_politician = true
 		state.Flags.in_politics = true
 		state.Flags.politics_career = true
 		state.Flags.government_official = true
+		state.Flags.political_experience = true
+		-- Set specific position flags for gamepass users
+		if jobIdLower:find("city_council") then
+			state.Flags.elected_official = true
+			state.Flags.local_politician = true
+		end
+		if jobIdLower:find("mayor") then
+			state.Flags.elected_official = true
+			state.Flags.is_mayor = true
+		end
+		if jobIdLower:find("governor") then
+			state.Flags.elected_official = true
+			state.Flags.is_governor = true
+		end
+		if jobIdLower:find("senator") or jobIdLower:find("congressman") then
+			state.Flags.elected_official = true
+			state.Flags.is_senator = true
+		end
+		if jobIdLower:find("president") then
+			state.Flags.elected_official = true
+			state.Flags.is_president = true
+		end
 	end
 
 	-- Firefighter/Emergency careers
@@ -24167,14 +24394,76 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		state.Flags.first_responder = true
 	end
 
-	-- Criminal/Underground careers
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Criminal/Underground careers - full flag support for gamepass users
+	-- When applying for criminal jobs directly (without story path), set all flags needed
+	-- for crime events to fire correctly
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	if jobCategory == "crime" or jobCategory == "criminal"
 		or jobIdLower:find("contraband") or jobIdLower:find("dealer") or jobIdLower:find("hustler")
-		or jobIdLower:find("thief") or jobIdLower:find("smuggler") then
+		or jobIdLower:find("thief") or jobIdLower:find("smuggler") or jobIdLower:find("enforcer")
+		or jobIdLower:find("crew") or jobIdLower:find("underboss") or jobIdLower:find("crime_boss") then
 		state.Flags.is_criminal = true
 		state.Flags.in_crime = true
 		state.Flags.criminal_career = true
 		state.Flags.street_smart = true
+		-- CRITICAL: Set flags for crime events to work for gamepass users
+		state.Flags.criminal = true
+		state.Flags.criminal_experience = true
+		-- Set first_hustle_done so crime events can fire (they already "did their hustle" by getting the job)
+		state.Flags.first_hustle_done = true
+		-- Set specific job-related flags
+		if jobIdLower:find("hustler") or jobIdLower == "street_hustler" then
+			state.Flags.street_hustler = true
+		end
+		if jobIdLower:find("dealer") then
+			state.Flags.dealer = true
+		end
+		if jobIdLower:find("enforcer") then
+			state.Flags.enforcer = true
+		end
+		if jobIdLower:find("crew") then
+			state.Flags.has_crew = true
+		end
+		if jobIdLower:find("underboss") then
+			state.Flags.is_underboss = true
+		end
+		if jobIdLower:find("crime_boss") then
+			state.Flags.is_crime_boss = true
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Mafia careers - REQUIRES mafia_gamepass!
+	-- Mafia is PREMIUM content - cannot get mafia jobs or flags without gamepass
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasMafiaGP = state.Flags.mafia_gamepass == true
+	if jobIdLower:find("mafia") and hasMafiaGP then
+		state.Flags.in_mob = true
+		state.Flags.mafia_member = true
+		state.Flags.organized_crime = true
+		-- Initialize MobState if not exists
+		state.MobState = state.MobState or { inMob = true, familyId = "generic_family", respect = 0 }
+		state.MobState.inMob = true
+		-- Set rank-specific flags
+		if jobIdLower:find("associate") then
+			state.Flags.mafia_associate = true
+		elseif jobIdLower:find("soldier") then
+			state.Flags.initiated = true
+			state.Flags.made_member = true
+		elseif jobIdLower:find("capo") then
+			state.Flags.initiated = true
+			state.Flags.made_member = true
+			state.Flags.is_captain = true
+		elseif jobIdLower:find("underboss") then
+			state.Flags.initiated = true
+			state.Flags.made_member = true
+			state.Flags.underboss = true
+		elseif jobIdLower:find("don") then
+			state.Flags.initiated = true
+			state.Flags.made_member = true
+			state.Flags.mob_boss = true
+		end
 	end
 
 	-- Pilot/Aviation careers
@@ -24200,10 +24489,12 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 
 	local feed = string.format("🎉 Congratulations! You were hired as a %s at %s!", tostring(job.name or "employee"), tostring(job.company or "a company"))
 	self:pushState(player, feed)
-	-- CRITICAL FIX: Return job info for client display
+	-- CRITICAL FIX: Return COMPLETE job info for client to update state immediately
+	-- This prevents the race condition where client shows "unemployed" before SyncState arrives
 	return { 
 		success = true, 
 		message = feed,
+		jobId = job.id,  -- CRITICAL: Include job ID for proper state update!
 		jobName = job.name,
 		jobTitle = job.name,
 		company = job.company,
@@ -28942,23 +29233,24 @@ local PathStageJobMap = {
 	["political.governor"] = "governor",
 	["political.senator"] = "senator",
 	["political.president"] = "president",
-	-- Criminal path
+	-- Criminal path - CRITICAL FIX: Now uses actual "underboss" job!
 	["criminal.hustler"] = "illegal_dealer_street",
 	["criminal.operator"] = "illegal_dealer",
 	["criminal.lieutenant"] = "enforcer",
-	["criminal.underboss"] = "crew_leader",
+	["criminal.underboss"] = "underboss", -- FIX: Was "crew_leader", now proper "underboss" job
 	["criminal.boss"] = "crime_boss",
-	-- Mafia path
-	["mafia.soldier"] = "crew_member",
-	["mafia.capo"] = "crew_leader",
-	["mafia.underboss"] = "crew_leader",
-	["mafia.don"] = "crime_boss",
+	-- Mafia path - CRITICAL FIX: Each stage now maps to DISTINCT mafia-specific jobs!
+	["mafia.associate"] = "mafia_associate", -- FIX: Was missing, now has entry job
+	["mafia.soldier"] = "mafia_soldier", -- FIX: Was "crew_member", now "Made Man"
+	["mafia.capo"] = "mafia_capo", -- FIX: Was "crew_leader", now distinct "Capo"
+	["mafia.underboss"] = "mafia_underboss", -- FIX: Was "crew_leader", now "Mafia Underboss"!
+	["mafia.don"] = "mafia_don", -- FIX: Was "crime_boss", now distinct "The Don"
 	-- Celebrity path
 	["celebrity.aspiring"] = "new_influencer",
 	["celebrity.influencer"] = "micro_influencer",
 	["celebrity.rising_star"] = "growing_influencer",
-	["celebrity.celebrity"] = "social_media_star",
-	["celebrity.icon"] = "superstar",
+	["celebrity.celebrity"] = "established_influencer",
+	["celebrity.icon"] = "mega_influencer",
 }
 
 -- Reverse map: job to path.stage
@@ -28994,6 +29286,9 @@ function LifeBackend:verifyPathUnlockedJob(state, jobId, pathId)
 		progress = mobState.respect or flags.mafia_progress or 0
 	elseif pathId == "celebrity" then
 		progress = state.Fame or flags.celebrity_progress or 0
+	elseif pathId == "royal" or pathId == "royal_born" then
+		-- CRITICAL FIX #32: Add royal path progress checking
+		progress = flags.royal_favor or flags.royal_progress or 0
 	end
 	
 	-- Determine current stage
@@ -29093,18 +29388,29 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.fame_career = true
 		state.Flags.content_creator = true
 		state.Flags.primary_wish_type = "celebrity"
+		-- CRITICAL FIX #57: Set first_video_posted so content creator events can trigger
+		-- Without this, isContentCreator() returns false and events don't fire
+		state.Flags.first_video_posted = true
+		state.Flags.social_media_presence = true
 		-- Initialize progress tracking for celebrity path
 		state.Flags.celebrity_progress = 0
 		state.Flags.celebrity_stage = 1
+		state.Flags.celebrity_current_stage = "aspiring" -- CRITICAL FIX: Track current stage name
+		-- CRITICAL FIX: Grant aspiring stage flags IMMEDIATELY when starting path
+		state.Flags.aspiring_star = true
+		state.Flags.entertainment_ambition = true
+		state.Flags.aspiring_reached = true -- Stage flag for event triggers
 		-- Initialize FameState if not exists
 		state.FameState = state.FameState or {
 			fame = 0,
 			careerPath = "aspiring",
 			socialFollowers = 1000, -- Start with some followers!
 			contentPlatforms = { "YouTube", "TikTok" },
+			totalVideos = 1, -- CRITICAL FIX #57: Set initial video count
 		}
 		state.FameState.pursuing = true
 		state.FameState.careerPath = state.FameState.careerPath or "aspiring"
+		state.FameState.totalVideos = state.FameState.totalVideos or 1 -- Ensure video count exists
 		state.Fame = math.max(state.Fame or 0, 5) -- Give starting fame
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
@@ -29162,9 +29468,55 @@ function LifeBackend:startStoryPath(player, pathId)
 		-- Initialize progress tracking for political path
 		state.Flags.political_progress = 0
 		state.Flags.political_stage = 1
+		state.Flags.political_current_stage = "local_office" -- CRITICAL FIX #10: Track current stage name
 		state.Flags.political_influence = 5 -- Start with some influence
 		state.Flags.campaign_experience = true
 		state.Flags.entered_local_politics = true
+		-- CRITICAL FIX #10: Grant local_office stage flags IMMEDIATELY when starting path
+		state.Flags.political_experience = true
+		state.Flags.elected_official = true
+		state.Flags.local_politics = true
+		state.Flags.public_service = true
+		state.Flags.city_council = true
+		state.Flags.local_office_reached = true -- Stage flag for event triggers
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #50: Auto-assign City Council job when starting Political path!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local cityCouncilJob = JobCatalog["city_council"]
+		if cityCouncilJob then
+			state.CurrentJob = {
+				id = cityCouncilJob.id,
+				name = cityCouncilJob.name,
+				company = cityCouncilJob.company,
+				salary = cityCouncilJob.salary,
+				category = cityCouncilJob.category,
+				difficulty = cityCouncilJob.difficulty or 5,
+			}
+			
+			state.CareerInfo = state.CareerInfo or {}
+			state.CareerInfo.performance = 60
+			state.CareerInfo.promotionProgress = 0
+			state.CareerInfo.yearsAtJob = 0
+			state.CareerInfo.raises = 0
+			state.CareerInfo.promotions = 0
+			
+			state.Career = state.Career or {}
+			state.Career.track = "government"
+			
+			state.Flags.employed = true
+			state.Flags.has_job = true
+			state.Flags.between_jobs = nil
+			state.Flags.unemployed = nil
+			
+			if cityCouncilJob.grantsFlags then
+				for _, flagName in ipairs(cityCouncilJob.grantsFlags) do
+					grantCareerFlag(state, flagName, "political_path:city_council")
+				end
+			end
+			
+			print("[POLITICAL PATH] Assigned City Council job:", cityCouncilJob.name)
+		end
 	elseif pathId == "criminal" then
 		-- Crime path flags - enables crime empire events
 		state.Flags.pursuing_crime = true
@@ -29175,10 +29527,61 @@ function LifeBackend:startStoryPath(player, pathId)
 		-- Initialize progress tracking for criminal path
 		state.Flags.criminal_progress = 0
 		state.Flags.criminal_stage = 1
+		state.Flags.criminal_current_stage = "hustler" -- CRITICAL FIX #17: Track current stage name
 		state.Flags.crime_reputation = state.Flags.crime_reputation or 5 -- Start with some rep
-		-- Give starting street cred
+		-- CRITICAL FIX #14 & #17: Grant hustler stage flags IMMEDIATELY when starting path
+		-- These same flags are granted by performPathAction when stage advances
+		state.Flags.street_hustler = true
+		state.Flags.criminal_path = true
 		state.Flags.street_smart = true
-		state.Flags.first_hustle_done = true
+		state.Flags.criminal = true
+		state.Flags.hustler_reached = true -- Stage flag for event triggers
+		state.Flags.first_hustle_done = true -- Allow crime events to trigger
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #49: Auto-assign Street Hustler job when starting Criminal path!
+		-- Just like Celebrity path auto-assigns New Content Creator
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local streetHustlerJob = JobCatalog["illegal_dealer_street"]
+		if streetHustlerJob then
+			-- Assign the Street Hustler job
+			state.CurrentJob = {
+				id = streetHustlerJob.id,
+				name = streetHustlerJob.name,
+				company = streetHustlerJob.company,
+				salary = streetHustlerJob.salary,
+				category = streetHustlerJob.category,
+				difficulty = streetHustlerJob.difficulty or 3,
+				illegal = true,
+			}
+			
+			-- Initialize career info
+			state.CareerInfo = state.CareerInfo or {}
+			state.CareerInfo.performance = 60
+			state.CareerInfo.promotionProgress = 0
+			state.CareerInfo.yearsAtJob = 0
+			state.CareerInfo.raises = 0
+			state.CareerInfo.promotions = 0
+			
+			-- Set career track
+			state.Career = state.Career or {}
+			state.Career.track = "criminal"
+			
+			-- Set employment flags
+			state.Flags.employed = true
+			state.Flags.has_job = true
+			state.Flags.between_jobs = nil
+			state.Flags.unemployed = nil
+			
+			-- Grant job flags
+			if streetHustlerJob.grantsFlags then
+				for _, flagName in ipairs(streetHustlerJob.grantsFlags) do
+					grantCareerFlag(state, flagName, "crime_path:street_hustler")
+				end
+			end
+			
+			print("[CRIME PATH] Assigned Street Hustler job:", streetHustlerJob.name)
+		end
 	elseif pathId == "mafia" then
 		-- CRITICAL FIX: Mafia path - use MafiaSystem:joinFamily for proper integration!
 		-- This ensures all the correct flags and state are set by the canonical system
@@ -29187,9 +29590,13 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.interested_in_crime = true
 		state.Flags.mafia_path_active = true
 		state.Flags.primary_wish_type = "mafia"
+		state.Flags.mafia_path = true -- For job requirements
+		state.Flags.in_mob = true -- For job requirements
 		-- Initialize progress tracking for mafia path
 		state.Flags.mafia_progress = 0
 		state.Flags.mafia_stage = 1
+		state.Flags.mafia_current_stage = "associate" -- CRITICAL FIX: Track current stage name
+		state.Flags.associate_reached = true -- Stage flag for event triggers
 		
 		-- CRITICAL FIX: Use MafiaSystem:joinFamily instead of manually setting MobState!
 		-- Default to Italian family but player can change via MafiaScreen later
@@ -29213,6 +29620,46 @@ function LifeBackend:startStoryPath(player, pathId)
 			state.MobState.respect = 0
 			state.MobState.heat = 0
 		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Auto-assign Mafia Associate job when starting Mafia path!
+		-- User feedback: "mafia path doesn't give job automatically like criminal path does"
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local mafiaAssociateJob = JobCatalog["mafia_associate"]
+		if mafiaAssociateJob then
+			state.CurrentJob = {
+				id = "mafia_associate",
+				name = mafiaAssociateJob.name,
+				company = mafiaAssociateJob.company or "The Family",
+				salary = mafiaAssociateJob.salary,
+				emoji = mafiaAssociateJob.emoji or "🤵",
+				startAge = state.Age or 18,
+				category = "criminal",
+				performance = 60,
+				yearsEmployed = 0,
+				pathUnlocked = true, -- Flag to indicate this job was auto-assigned via path
+			}
+			
+			-- Set career info
+			state.CareerInfo = state.CareerInfo or {}
+			state.CareerInfo.currentTrack = "mafia"
+			
+			-- Set career track
+			state.Career = state.Career or {}
+			state.Career.track = "mafia"
+			
+			-- Set employment flags
+			state.Flags.employed = true
+			state.Flags.has_job = true
+			state.Flags.between_jobs = nil
+			state.Flags.unemployed = nil
+			
+			-- Grant job flags for mafia_associate
+			state.Flags.mafia_associate_status = true
+			state.Flags.family_connections = true
+			
+			print("[MAFIA PATH] Assigned Mafia Associate job:", mafiaAssociateJob.name)
+		end
 	elseif pathId == "royal" then
 		-- Royal path flags - NOTE: Does NOT make you royalty!
 		-- The Royal path is about PURSUING/MARRYING INTO royalty, not being born royal
@@ -29223,10 +29670,12 @@ function LifeBackend:startStoryPath(player, pathId)
 		-- Initialize progress tracking for royal path
 		state.Flags.royal_progress = 0
 		state.Flags.royal_stage = 1
+		state.Flags.royal_current_stage = "commoner" -- CRITICAL FIX: Track current stage name
 		state.Flags.royal_favor = 5 -- Start with some favor
 		state.Flags.court_access = true
 		-- Start dating royalty to trigger royal events!
 		state.Flags.dating_royalty = true
+		state.Flags.commoner_reached = true -- Stage flag for event triggers
 		-- CRITICAL: Do NOT set is_royalty = true here!
 		-- Player must marry into royalty or be born royal to become royalty
 	end
@@ -29533,43 +29982,75 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.crime_boss_status = true
 						state.Flags.kingpin = true
 						state.Flags.syndicate_leader = true
-						-- Grant all previous stage flags
-						state.Flags.is_underboss = true
-						state.Flags.crew_member_status = true
-						state.Flags.organized_crime = true
-						state.Flags.loyalty_tested = true
+						-- Grant underboss flags (required for crime_boss job)
+						state.Flags.underboss_status = true
+						state.Flags.syndicate_second = true
+						state.Flags.criminal_elite = true
+						state.Flags.boss_reached = true
 					elseif stageInfo.stage == "underboss" then
 						state.Flags.is_underboss = true
-						state.Flags.crew_member_status = true
-						state.Flags.organized_crime = true
-						state.Flags.loyalty_tested = true
+						-- Grant flags for new "underboss" job
+						state.Flags.crew_leader_status = true
+						state.Flags.criminal_leadership = true
+						state.Flags.respected_criminal = true
+						state.Flags.underboss_reached = true
 					elseif stageInfo.stage == "lieutenant" then
 						state.Flags.criminal_connections = true
 						state.Flags.violent_crimes = true
 						state.Flags.street_fighter = true
 						state.Flags.brawler = true
+						state.Flags.lieutenant_reached = true
 					elseif stageInfo.stage == "operator" then
+						-- Grant flags for illegal_dealer job
 						state.Flags.street_dealer_experience = true
 						state.Flags.criminal_connections = true
+						state.Flags.established_dealer = true
+						state.Flags.contraband_network = true
+						state.Flags.operator_reached = true
 					elseif stageInfo.stage == "hustler" then
 						-- Starting criminal career - grant base flags
 						state.Flags.street_hustler = true
 						state.Flags.criminal_path = true
 						state.Flags.street_smart = true
 						state.Flags.criminal = true
+						state.Flags.hustler_reached = true
 					end
 				elseif pathId == "mafia" then
-					-- CRITICAL FIX: Let MafiaSystem handle rank-specific flags
-					-- The MafiaSystem:checkRankUp already sets mob_boss, mob_capo etc flags
+					-- CRITICAL FIX: Grant flags needed for NEW mafia-specific jobs!
+					-- User feedback: "Mafia jobs should be distinct from generic criminal jobs"
 					if stageInfo.stage == "don" then
 						state.Flags.is_don = true
 						state.Flags.mafia_boss = true
-					elseif stageInfo.stage == "capo" then
-						state.Flags.is_capo = true
+						-- Grant flags for mafia_don job
+						state.Flags.mafia_underboss_status = true
+						state.Flags.family_underboss = true
+						state.Flags.boss_right_hand = true
+						state.Flags.don_reached = true
 					elseif stageInfo.stage == "underboss" then
 						state.Flags.is_underboss_mafia = true
+						-- Grant flags for mafia_underboss job
+						state.Flags.capo_status = true
+						state.Flags.crew_leader_mafia = true
+						state.Flags.family_captain = true
+						state.Flags.underboss_reached = true
+					elseif stageInfo.stage == "capo" then
+						state.Flags.is_capo = true
+						-- Grant flags for mafia_capo job
+						state.Flags.made_man_status = true
+						state.Flags.family_soldier = true
+						state.Flags.omerta = true
+						state.Flags.capo_reached = true
 					elseif stageInfo.stage == "soldier" then
 						state.Flags.is_made_man = true
+						-- Grant flags for mafia_soldier job
+						state.Flags.mafia_associate_status = true
+						state.Flags.family_connections = true
+						state.Flags.soldier_reached = true
+					elseif stageInfo.stage == "associate" then
+						-- Grant flags for mafia_associate job
+						state.Flags.mafia_path = true
+						state.Flags.in_mob = true
+						state.Flags.associate_reached = true
 					end
 					-- Note: MobState rank updates are handled by MafiaSystem:checkRankUp
 				elseif pathId == "celebrity" then
@@ -29578,19 +30059,35 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.cultural_icon = true
 						state.Flags.a_list_celebrity = true
 						state.Flags.superstar = true
+						-- CRITICAL FIX #34: Grant flags needed for mega_influencer/superstar jobs
+						state.Flags.major_following = true
+						state.Flags.celebrity_status = true
+						state.Flags.icon_reached = true
 						state.Fame = math.max(state.Fame or 0, 100)
 					elseif stageInfo.stage == "celebrity" then
 						state.Flags.is_celebrity = true
 						state.Flags.famous = true
 						state.Flags.entertainment_industry = true
+						-- CRITICAL FIX #34: Grant flags needed for major_influencer job
+						state.Flags.brand_deals = true
+						state.Flags.influencer_marketing = true
+						state.Flags.celebrity_reached = true
 						state.Fame = math.max(state.Fame or 0, 75)
 					elseif stageInfo.stage == "rising_star" then
 						state.Flags.rising_star = true
 						state.Flags.entertainment_industry = true
+						-- CRITICAL FIX #34: Grant flags needed for established_influencer job
+						state.Flags.growing_audience = true
+						state.Flags.brand_potential = true
+						state.Flags.rising_star_reached = true
 						state.Fame = math.max(state.Fame or 0, 50)
 					elseif stageInfo.stage == "influencer" then
 						state.Flags.influencer = true
 						state.Flags.social_media_presence = true
+						-- CRITICAL FIX #34: Grant flags needed for growing_influencer job
+						state.Flags.small_following = true
+						state.Flags.content_creator = true
+						state.Flags.influencer_reached = true
 						state.Fame = math.max(state.Fame or 0, 25)
 					elseif stageInfo.stage == "aspiring" then
 						-- Starting celebrity career - grant base flags
@@ -29641,12 +30138,75 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.city_council = true
 					end
 				elseif pathId == "royal" then
-					if stageInfo.stage == "monarch" then
-						state.Flags.is_monarch = true
+					-- CRITICAL FIX #8: Updated royal stage names to match OccupationScreen
+					if stageInfo.stage == "monarch_consort" then
+						state.Flags.is_monarch_consort = true
 						state.Flags.is_royalty = true
-					elseif stageInfo.stage == "married" then
+						state.Flags.married_to_royalty = true
+					elseif stageInfo.stage == "consort" then
 						state.Flags.married_to_royalty = true
 						state.Flags.is_royalty = true
+						state.Flags.royal_spouse = true
+					elseif stageInfo.stage == "noble" then
+						state.Flags.noble_title = true
+						state.Flags.court_noble = true
+					elseif stageInfo.stage == "courtier" then
+						state.Flags.is_courtier = true
+						state.Flags.court_access = true
+					end
+				elseif pathId == "royal_born" then
+					-- CRITICAL FIX #8: Add royal_born stage advancement flags
+					if stageInfo.stage == "monarch" then
+						state.Flags.is_monarch = true
+						state.Flags.ruling_monarch = true
+					elseif stageInfo.stage == "heir_apparent" then
+						state.Flags.heir_apparent = true
+						state.Flags.heir_apparent_reached = true
+					elseif stageInfo.stage == "working_royal" then
+						state.Flags.working_royal = true
+						state.Flags.public_duties = true
+					elseif stageInfo.stage == "young_royal" then
+						state.Flags.young_royal = true
+					end
+				end
+
+				-- ════════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX: AUTO-ASSIGN JOB when stage advances!
+				-- User feedback: "I got promotion but it didn't automatically give it"
+				-- When player advances to new stage, automatically assign the corresponding job
+				-- ════════════════════════════════════════════════════════════════════════════════
+				local stageJobId = PathStageJobMap[pathId .. "." .. stageInfo.stage]
+				if stageJobId then
+					local jobData = JobCatalog[stageJobId]
+					if jobData then
+						-- Auto-assign the job!
+						state.CurrentJob = {
+							id = stageJobId,
+							name = jobData.name,
+							company = jobData.company or "Story Path",
+							salary = jobData.salary,
+							emoji = jobData.emoji or "💼",
+							startAge = state.Age or 18,
+							category = jobData.category or "criminal",
+							performance = 70, -- Start with good performance
+							yearsEmployed = 0,
+							pathUnlocked = true, -- Flag to indicate this job was auto-assigned via path
+						}
+						state.CareerInfo = state.CareerInfo or {}
+						state.CareerInfo.currentTrack = pathId
+						state.Career = state.Career or {}
+						state.Career.track = pathId
+						-- Set employment flags
+						state.Flags.employed = true
+						state.Flags.has_job = true
+						state.Flags["job_" .. stageJobId] = true
+						-- Grant any flags from the job
+						if jobData.grantsFlags then
+							for _, flag in ipairs(jobData.grantsFlags) do
+								state.Flags[flag] = true
+							end
+						end
+						print("[LifeBackend] AUTO-ASSIGNED JOB on stage advance:", stageJobId, "for path:", pathId, "stage:", stageInfo.stage)
 					end
 				end
 			end
@@ -29713,30 +30273,45 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	-- This tells the client what job was unlocked when promoted
 	-- ════════════════════════════════════════════════════════════════════════════════
 	local unlockedJob = nil
+	-- CRITICAL FIX: stageJobMap now shows CORRECT job names that match actual JobCatalog!
+	-- User reported: "hustler shows Street Dealer but job is Street Hustler"
 	local stageJobMap = {
 		-- Political
-		["political.local_office"] = "City Council",
+		["political.local_office"] = "City Council Member", -- SYNCED: Match actual job name
 		["political.mayor"] = "Mayor",
 		["political.governor"] = "Governor",
 		["political.senator"] = "Senator",
 		["political.president"] = "President",
-		-- Criminal
-		["criminal.hustler"] = "Street Dealer",
-		["criminal.operator"] = "Dealer",
+		-- Criminal - CRITICAL FIX: Names now match actual job names!
+		["criminal.hustler"] = "Street Hustler", -- FIX: Was "Street Dealer"
+		["criminal.operator"] = "Illegal Dealer", -- FIX: Was "Dealer"
 		["criminal.lieutenant"] = "Enforcer",
-		["criminal.underboss"] = "Crew Leader",
+		["criminal.underboss"] = "Underboss", -- FIX: Was "Crew Leader", now proper Underboss job
 		["criminal.boss"] = "Crime Boss",
-		-- Mafia
-		["mafia.soldier"] = "Crew Member",
-		["mafia.capo"] = "Crew Leader",
-		["mafia.underboss"] = "Underboss",
-		["mafia.don"] = "Crime Boss",
+		-- Mafia - CRITICAL FIX: Each stage now has DISTINCT job name!
+		["mafia.associate"] = "Mafia Associate", -- FIX: Was missing
+		["mafia.soldier"] = "Made Man", -- FIX: Was "Crew Member"
+		["mafia.capo"] = "Capo", -- FIX: Was "Crew Leader"
+		["mafia.underboss"] = "Mafia Underboss", -- FIX: Was just "Underboss"
+		["mafia.don"] = "The Don", -- FIX: Was "Crime Boss"
 		-- Celebrity
-		["celebrity.aspiring"] = "New Influencer",
-		["celebrity.influencer"] = "Micro Influencer",
+		["celebrity.aspiring"] = "New Content Creator", -- FIX: Match actual job name
+		["celebrity.influencer"] = "Micro-Influencer", -- SYNCED: Match actual job name (hyphen)
 		["celebrity.rising_star"] = "Growing Influencer",
-		["celebrity.celebrity"] = "Social Media Star",
-		["celebrity.icon"] = "Superstar",
+		["celebrity.celebrity"] = "Established Influencer",
+		["celebrity.icon"] = "Mega Influencer",
+		-- Royal path (titles, not jobs)
+		["royal.commoner"] = nil,
+		["royal.courtier"] = "Court Access (title)",
+		["royal.noble"] = "Noble (title)",
+		["royal.consort"] = "Royal Consort (title)",
+		["royal.monarch_consort"] = "Monarch Consort (title)",
+		-- Royal born path (titles, not jobs)
+		["royal_born.heir"] = "Royal Heir (title)",
+		["royal_born.young_royal"] = "Young Royal (title)",
+		["royal_born.working_royal"] = "Working Royal (title)",
+		["royal_born.heir_apparent"] = "Heir Apparent (title)",
+		["royal_born.monarch"] = "Monarch (title)",
 	}
 	
 	if promoted then

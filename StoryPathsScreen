@@ -381,6 +381,7 @@ function StoryPathsScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc
 	self.hideBlur = hideBlurFunc
 	self.isVisible = false
 	self.currentPath = nil
+	self.isDarkMode = false -- Dark mode state for theme persistence
 	log("Initial state - Age:", self:getAge(), "Money:", self:getMoney(), "Active Path:", self:getActivePath() or "None")
 	self:createUI()
 	
@@ -715,6 +716,9 @@ function StoryPathsScreen:createUI()
 
 	-- Initial populate
 	self:populatePaths()
+	
+	-- Bind auto-theme for dynamically created elements
+	self:bindThemeAutoApply()
 end
 
 function StoryPathsScreen:updateInfoBar(animate)
@@ -892,6 +896,9 @@ function StoryPathsScreen:populatePaths()
 			end
 		end
 	end
+	
+	-- Apply dark mode theme to newly created elements
+	self:applyTheme()
 end
 
 function StoryPathsScreen:createActivePathView(path)
@@ -1131,12 +1138,13 @@ function StoryPathsScreen:createActivePathView(path)
 	})
 
 	-- Pass threshold info to stage cards for proper display
+	-- CRITICAL FIX: Also pass path.id so stage cards can differentiate between paths with same stage IDs
 	for i, stage in ipairs(path.stages) do
 		local thresholdInfo = thresholds[i]
 		local isUnlocked = i <= stageIdx
 		local isCurrent = i == stageIdx
 		local thresholdValue = thresholdInfo and thresholdInfo.threshold or 0
-		self:createStageCard(stagesSection, stage, i, isUnlocked, isCurrent, path.color, path.colorPale, thresholdValue, actualProgress)
+		self:createStageCard(stagesSection, stage, i, isUnlocked, isCurrent, path.color, path.colorPale, thresholdValue, actualProgress, path.id)
 	end
 end
 
@@ -1415,12 +1423,14 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 	elseif needsGamepass then
 		-- Player doesn't own gamepass - show purchase popup on click
 		actionBtn.MouseEnter:Connect(function()
+			local hoverColor = self.isDarkMode and path.colorPale:Lerp(Color3.fromRGB(55, 65, 81), 0.6) or path.colorPale:Lerp(C.White, 0.7)
 			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = Color3.fromRGB(255, 235, 100) })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = path.colorPale:Lerp(C.White, 0.7) })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = hoverColor })
 		end)
 		actionBtn.MouseLeave:Connect(function()
+			local cardBgColor = self.isDarkMode and Color3.fromRGB(45, 55, 72) or C.White
 			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = Color3.fromRGB(255, 215, 0) })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = cardBgColor })
 		end)
 		actionBtn.MouseButton1Click:Connect(function()
 			-- Show gamepass purchase prompt!
@@ -1437,12 +1447,14 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 	elseif hasActivePath and not isThisPathActive then
 		-- Player wants to switch paths - show confirmation
 		actionBtn.MouseEnter:Connect(function()
+			local hoverColor = self.isDarkMode and C.AmberPale:Lerp(Color3.fromRGB(55, 65, 81), 0.6) or C.AmberPale:Lerp(C.White, 0.7)
 			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.AmberDark or Color3.fromRGB(200, 130, 0) })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.AmberPale:Lerp(C.White, 0.7) })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = hoverColor })
 		end)
 		actionBtn.MouseLeave:Connect(function()
+			local cardBgColor = self.isDarkMode and Color3.fromRGB(45, 55, 72) or C.White
 			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.Amber })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = cardBgColor })
 		end)
 		actionBtn.MouseButton1Click:Connect(function()
 			-- Show switch confirmation modal
@@ -1451,12 +1463,14 @@ function StoryPathsScreen:createPathCard(parent, path, order)
 	else
 		-- Normal start path interaction - player can start this path
 		actionBtn.MouseEnter:Connect(function()
+			local hoverColor = self.isDarkMode and path.colorPale:Lerp(Color3.fromRGB(55, 65, 81), 0.6) or path.colorPale:Lerp(C.White, 0.7)
 			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = path.colorDark })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = path.colorPale:Lerp(C.White, 0.7) })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = hoverColor })
 		end)
 		actionBtn.MouseLeave:Connect(function()
+			local cardBgColor = self.isDarkMode and Color3.fromRGB(45, 55, 72) or C.White
 			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = path.color })
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
+			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = cardBgColor })
 		end)
 		actionBtn.MouseButton1Click:Connect(function()
 			self:showPathModal(path)
@@ -1476,31 +1490,43 @@ end
 -- ═══════════════════════════════════════════════════════════════════════════════
 
 -- Stage to job ID mapping for showing unlocked jobs
+-- CRITICAL FIX: StageJobUnlocks now uses CORRECT job names that match JobCatalog!
+-- User reported: "Hustler with skull says Street Hustler but showed Street Dealer"
+-- Each entry has: jobId (actual ID in JobCatalog), jobName (MUST match the job's actual name!)
+-- NOTE: For stages with same ID across different paths (e.g., "underboss" in both criminal and mafia),
+-- use path-prefixed keys like "criminal_underboss" and "mafia_underboss"
 local StageJobUnlocks = {
 	-- Political
-	local_office = { jobId = "city_council", jobName = "City Council" },
+	local_office = { jobId = "city_council", jobName = "City Council Member" }, -- SYNCED: Match actual job name
 	mayor = { jobId = "mayor", jobName = "Mayor" },
 	governor = { jobId = "governor", jobName = "Governor" },
 	senator = { jobId = "senator", jobName = "Senator" },
 	president = { jobId = "president", jobName = "President" },
-	-- Criminal
-	hustler = { jobId = "illegal_dealer_street", jobName = "Street Dealer" },
-	operator = { jobId = "illegal_dealer", jobName = "Dealer" },
+	-- Criminal - CRITICAL FIX: Names now match actual job names in JobCatalog!
+	hustler = { jobId = "illegal_dealer_street", jobName = "Street Hustler" }, -- FIX: Was "Street Dealer", job is actually "Street Hustler"
+	operator = { jobId = "illegal_dealer", jobName = "Illegal Dealer" }, -- FIX: Was "Dealer", job is actually "Illegal Dealer"
 	lieutenant = { jobId = "enforcer", jobName = "Enforcer" },
-	underboss = { jobId = "crew_leader", jobName = "Crew Leader" },
+	criminal_underboss = { jobId = "underboss", jobName = "Underboss" }, -- Path-prefixed: criminal path's underboss stage
 	boss = { jobId = "crime_boss", jobName = "Crime Boss" },
-	-- Mafia
-	associate = { jobId = nil, jobName = nil },
-	soldier = { jobId = "crew_member", jobName = "Crew Member" },
-	capo = { jobId = "crew_leader", jobName = "Crew Leader" },
-	don = { jobId = "crime_boss", jobName = "Crime Boss" },
+	-- Mafia - CRITICAL FIX: Each mafia stage now has PROPER distinct job!
+	associate = { jobId = "mafia_associate", jobName = "Mafia Associate" }, -- FIX: Was nil, now has proper entry job
+	soldier = { jobId = "mafia_soldier", jobName = "Made Man" }, -- FIX: Distinct from generic crew_member
+	capo = { jobId = "mafia_capo", jobName = "Capo" }, -- FIX: Was crew_leader, now distinct job
+	mafia_underboss = { jobId = "mafia_underboss", jobName = "Mafia Underboss" }, -- Path-prefixed: mafia path's underboss stage
+	don = { jobId = "mafia_don", jobName = "The Don" }, -- FIX: Was crime_boss, now distinct "The Don"
 	-- Celebrity
-	aspiring = { jobId = "new_influencer", jobName = "New Influencer" },
-	influencer = { jobId = "micro_influencer", jobName = "Micro Influencer" },
+	aspiring = { jobId = "new_influencer", jobName = "New Content Creator" }, -- FIX: Match actual job name
+	influencer = { jobId = "micro_influencer", jobName = "Micro-Influencer" }, -- SYNCED with LifeBackend.lua
 	rising_star = { jobId = "growing_influencer", jobName = "Growing Influencer" },
-	celebrity = { jobId = "social_media_star", jobName = "Social Media Star" },
-	icon = { jobId = "superstar", jobName = "Superstar" },
-	-- Royal (born)
+	celebrity = { jobId = "established_influencer", jobName = "Established Influencer" },
+	icon = { jobId = "mega_influencer", jobName = "Mega Influencer" },
+	-- Royal (pursuing royalty path) - These are TITLES, not jobs
+	commoner = { jobId = nil, jobName = nil },
+	courtier = { jobId = nil, jobName = "Court Access (title)" },
+	noble = { jobId = nil, jobName = "Noble (title)" },
+	consort = { jobId = nil, jobName = "Royal Consort (title)" },
+	monarch_consort = { jobId = nil, jobName = "Monarch Consort (title)" },
+	-- Royal (born royal path) - These are TITLES, not jobs
 	heir = { jobId = nil, jobName = "Royal Heir (title)" },
 	young_royal = { jobId = nil, jobName = "Young Royal (title)" },
 	working_royal = { jobId = nil, jobName = "Working Royal (title)" },
@@ -1508,7 +1534,7 @@ local StageJobUnlocks = {
 	monarch = { jobId = nil, jobName = "Monarch (title)" },
 }
 
-function StoryPathsScreen:createStageCard(parent, stage, order, unlocked, current, accentColor, paleColor, thresholdValue, actualProgress)
+function StoryPathsScreen:createStageCard(parent, stage, order, unlocked, current, accentColor, paleColor, thresholdValue, actualProgress, pathId)
 	-- Default threshold values if not provided
 	thresholdValue = thresholdValue or 0
 	actualProgress = actualProgress or 0
@@ -1594,7 +1620,10 @@ function StoryPathsScreen:createStageCard(parent, stage, order, unlocked, curren
 	thresholdLabel.Parent = card
 	
 	-- Get job unlock info for this stage
-	local jobUnlock = StageJobUnlocks[stage.id]
+	-- CRITICAL FIX: Use path-prefixed key for stages that exist in multiple paths (e.g., underboss)
+	-- Try path-specific key first, then fall back to generic stage ID
+	local pathSpecificKey = pathId and (pathId .. "_" .. stage.id) or nil
+	local jobUnlock = (pathSpecificKey and StageJobUnlocks[pathSpecificKey]) or StageJobUnlocks[stage.id]
 	
 	if unlocked then
 		if jobUnlock and jobUnlock.jobName then
@@ -3151,6 +3180,7 @@ function StoryPathsScreen:show()
 	log("Current state - Age:", self:getAge(), "Money:", self:getMoney(), "Active Path:", self:getActivePath() or "None")
 	self:updateInfoBar()
 	self:populatePaths()
+	self:applyTheme() -- Apply theme after rebuilding UI
 	UI.slideInScreen(self.overlay, "right")
 	self.isVisible = true
 	log("✅ StoryPathsScreen is now visible")
@@ -3167,6 +3197,174 @@ function StoryPathsScreen:hide()
 		log("✅ StoryPathsScreen hidden, modals cleaned up")
 	end)
 	self.isVisible = false
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- DARK MODE SUPPORT - Comprehensive color updates
+-- ═══════════════════════════════════════════════════════════════════════════════
+local DarkColors = {
+	Bg = Color3.fromRGB(17, 24, 39),
+	Surface = Color3.fromRGB(31, 41, 55),
+	Card = Color3.fromRGB(45, 55, 72),
+	CardAlt = Color3.fromRGB(55, 65, 81),
+	TextPrimary = Color3.fromRGB(243, 244, 246),
+	TextSecondary = Color3.fromRGB(156, 163, 175),
+	Border = Color3.fromRGB(75, 85, 99),
+}
+
+local LightColors = {
+	Bg = C.Bg or Color3.fromRGB(246, 248, 252),
+	Surface = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	Card = C.White or Color3.fromRGB(255, 255, 255),
+	CardAlt = C.Gray100 or Color3.fromRGB(243, 244, 246),
+	TextPrimary = C.Gray900 or Color3.fromRGB(17, 24, 39),
+	TextSecondary = C.Gray700 or Color3.fromRGB(55, 65, 81),
+	Border = C.Gray200 or Color3.fromRGB(229, 231, 235),
+}
+
+local function isWhitish(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r > 230 and g > 230 and b > 230
+end
+
+local function isLightGray(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r > 200 and g > 200 and b > 200 and r < 255
+end
+
+local function isDarkText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r < 120 and g < 120 and b < 140
+end
+
+local function isMediumGrayText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r >= 75 and r <= 160 and g >= 80 and g <= 170 and b >= 90 and b <= 180
+end
+
+-- CRITICAL FIX: Helper functions to detect DARK colors (for light mode restoration)
+local function isDarkBackground(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r < 80 and g < 90 and b < 110
+end
+
+local function isDarkSurface(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r >= 30 and r <= 80 and g >= 40 and g <= 90 and b >= 50 and b <= 110
+end
+
+local function isLightText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r > 200 and g > 200 and b > 200
+end
+
+local function isGrayLightText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r >= 140 and r <= 200 and g >= 150 and g <= 200 and b >= 160 and b <= 210
+end
+
+-- Helper: Apply current theme state
+function StoryPathsScreen:applyTheme()
+	if self.isDarkMode then
+		self:setDarkMode(true)
+	end
+end
+
+-- Helper: Auto-apply theme to newly created elements
+function StoryPathsScreen:bindThemeAutoApply()
+	if self._themeConn then self._themeConn:Disconnect() end
+	self._themeConn = self.overlay.DescendantAdded:Connect(function(child)
+		if self.isDarkMode then
+			-- Delay slightly to let the element finish initializing
+			task.defer(function()
+				self:setDarkMode(true)
+			end)
+		end
+	end)
+end
+
+function StoryPathsScreen:setDarkMode(enabled)
+	if not self.overlay then return end
+	self.isDarkMode = enabled -- Store the state!
+	
+	local colors = enabled and DarkColors or LightColors
+	self.overlay.BackgroundColor3 = colors.Bg
+	
+	-- CRITICAL FIX: Now handles BOTH directions (light→dark AND dark→light)
+	local function updateDescendants(parent)
+		for _, child in ipairs(parent:GetDescendants()) do
+			local skipElement = false
+			if child:IsA("Frame") or child:IsA("TextButton") then
+				local bg = child.BackgroundColor3
+				if bg then
+					local r, g, b = bg.R * 255, bg.G * 255, bg.B * 255
+					local isGrayScale = math.abs(r - g) < 30 and math.abs(g - b) < 30
+					if not isGrayScale and child.BackgroundTransparency < 0.5 then
+						skipElement = true
+					end
+				end
+			end
+			
+			if not skipElement then
+				if child:IsA("Frame") and child.BackgroundTransparency < 0.5 then
+					local bg = child.BackgroundColor3
+					if enabled then
+						if isWhitish(bg) then
+							child.BackgroundColor3 = colors.Card
+						elseif isLightGray(bg) then
+							child.BackgroundColor3 = colors.Surface
+						end
+					else
+						if isDarkBackground(bg) then
+							child.BackgroundColor3 = colors.Bg
+						elseif isDarkSurface(bg) then
+							child.BackgroundColor3 = colors.Card
+						end
+					end
+				end
+				if child:IsA("TextButton") and child.BackgroundTransparency < 0.5 then
+					local bg = child.BackgroundColor3
+					if enabled then
+						if isWhitish(bg) then
+							child.BackgroundColor3 = colors.Card
+						elseif isLightGray(bg) then
+							child.BackgroundColor3 = colors.CardAlt
+						end
+					else
+						if isDarkBackground(bg) then
+							child.BackgroundColor3 = colors.Card
+						elseif isDarkSurface(bg) then
+							child.BackgroundColor3 = colors.Card
+						end
+					end
+				end
+			end
+			
+			if child:IsA("TextLabel") or child:IsA("TextButton") then
+				local tc = child.TextColor3
+				if enabled then
+					if isDarkText(tc) then
+						child.TextColor3 = colors.TextPrimary
+					elseif isMediumGrayText(tc) then
+						child.TextColor3 = colors.TextSecondary
+					end
+				else
+					if isLightText(tc) then
+						child.TextColor3 = colors.TextPrimary
+					elseif isGrayLightText(tc) then
+						child.TextColor3 = colors.TextSecondary
+					end
+				end
+			end
+			
+			if child:IsA("ScrollingFrame") then
+				child.ScrollBarImageColor3 = colors.Border
+			end
+		end
+	end
+	
+	updateDescendants(self.overlay)
+	self.isDarkMode = enabled
 end
 
 return StoryPathsScreen
