@@ -710,13 +710,14 @@ PremiumIntegratedEvents.events = {
 				feedText = "Not your circus, not your monkeys. Wise choice.",
 			},
 			-- 👑 ROYALTY PREMIUM OPTION
+			-- CRITICAL FIX: Kid-friendly wording - "decree" is confusing
 			{
-				text = "👑 [Royalty] Issue a royal decree",
+				text = "👑 [Royalty] Order them to make peace",
 				effects = { Happiness = 15 },
 				requiresGamepass = "ROYALTY",
 				requiresFlags = { is_royalty = true },
 				gamepassEmoji = "👑",
-				feedText = "👑 As royalty, you commanded peace. They had to comply.",
+				feedText = "👑 You're royalty! You told them to stop fighting and they had to listen!",
 				setFlags = { royal_authority_used = true },
 			},
 			-- ⚡ GOD MODE PREMIUM OPTION

@@ -279,17 +279,19 @@ RoyalActivityEvents.RoyalPolitics = {
 	},
 	{
 		id = "royal_decree",
-		title = "📜 Royal Decree",
+		-- CRITICAL FIX: Kid-friendly wording - "decree" is confusing
+		title = "📜 Royal Order",
 		emoji = "📜",
 		weight = 15,
 		-- CRITICAL FIX: Lower requirement to rank 1+ so new royalty can participate
 		-- (Higher ranks get more impactful decrees)
 		condition = function(state) return getRoyalRank(state) >= 1 end,
-		minAge = 21, -- Must be adult to issue decrees
+		minAge = 21, -- Must be adult to make royal orders
 		texts = {
-			"You have the opportunity to issue a royal decree.",
-			"The people await your royal proclamation.",
-			"Your advisors have prepared options for a new royal decree.",
+			-- CRITICAL FIX: Kid-friendly wording
+			"You can make an official royal order that everyone must follow!",
+			"The people are waiting to hear your royal announcement.",
+			"Your helpers have some ideas for new rules you could make.",
 		},
 		effects = { Fame = {5, 15} },
 		choices = {
