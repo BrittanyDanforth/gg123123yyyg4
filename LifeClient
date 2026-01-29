@@ -4572,48 +4572,69 @@ local function buildDeathUI()
 		
 		tmBtn.MouseButton1Click:Connect(function()
 			local UseTimeMachine = remotesFolder:FindFirstChild("UseTimeMachine")
-			if UseTimeMachine then
-				tmBtn.Text = "⏳..."
-				local ok, result = pcall(function() return UseTimeMachine:InvokeServer(opt[1]) end)
-				if ok and result and result.success then
-					-- CRITICAL FIX: After Time Machine success:
-					-- 1. Hide the death overlay
-					-- 2. Update the current state from server result
-					-- 3. Refresh the UI to show new age/stats
-					hideDeathOverlay()
+			if not UseTimeMachine then
+				warn("[LifeClient] UseTimeMachine remote not found!")
+				return
+			end
+			
+			-- CRITICAL FIX: Debounce to prevent multiple clicks
+			if tmBtn:GetAttribute("processing") then return end
+			tmBtn:SetAttribute("processing", true)
+			
+			local originalText = tmBtn.Text
+			tmBtn.Text = "⏳..."
+			
+			local ok, result = pcall(function() return UseTimeMachine:InvokeServer(opt[1]) end)
+			
+			-- CRITICAL FIX: Always reset processing state
+			tmBtn:SetAttribute("processing", nil)
+			
+			if ok and result and result.success then
+				-- CRITICAL FIX: After Time Machine success:
+				-- 1. Hide the death overlay
+				-- 2. Update the current state from server result
+				-- 3. Refresh the UI to show new age/stats
+				hideDeathOverlay()
+				
+				-- Update currentState with new age if provided
+				if result.newAge then
+					currentState.Age = result.newAge
+					currentState.Health = 100 -- Restore health
+					currentState.Stats = currentState.Stats or {}
+					currentState.Stats.Health = 100
 					
-					-- Update currentState with new age if provided
-					if result.newAge then
-						currentState.Age = result.newAge
-						currentState.Health = 100 -- Restore health
-						currentState.Stats = currentState.Stats or {}
-						currentState.Stats.Health = 100
-						
-						-- Clear death flags
-						if currentState.Flags then
-							currentState.Flags.dead = nil
-						end
+					-- Clear death flags
+					if currentState.Flags then
+						currentState.Flags.dead = nil
 					end
-					
-					-- Refresh UI
-					if updateFromState then
-						updateFromState()
-					end
-				elseif ok and result and result.needsProduct then
-					-- CRITICAL FIX #363: Player needs to purchase developer product (one-time use)
-					tmBtn.Text = "💰 " .. opt[2]
-					-- The server already prompted the product purchase
-					-- The ProcessReceipt will handle the time travel
-				elseif ok and result and result.needsGamepass then
-					-- CRITICAL FIX: Player needs to purchase the gamepass for unlimited uses
-					tmBtn.Text = "👑 " .. opt[2]
-					-- ═══════════════════════════════════════════════════════════════════════════════
-					-- CRITICAL FIX #515: Use direct client-side prompt instead of server!
-					-- ═══════════════════════════════════════════════════════════════════════════════
-					promptGamepassDirect("TIME_MACHINE")
-				else
-					tmBtn.Text = "⏰ " .. opt[2]
 				end
+				
+				-- Reset button text for next time death overlay shows
+				tmBtn.Text = "⏰ " .. opt[2]
+				
+				-- Refresh UI
+				if updateFromState then
+					updateFromState()
+				end
+			elseif ok and result and result.needsProduct then
+				-- CRITICAL FIX #363: Player needs to purchase developer product (one-time use)
+				tmBtn.Text = "💰 " .. opt[2]
+				-- The server already prompted the product purchase
+				-- The ProcessReceipt will handle the time travel
+			elseif ok and result and result.needsGamepass then
+				-- CRITICAL FIX: Player needs to purchase the gamepass for unlimited uses
+				tmBtn.Text = "👑 " .. opt[2]
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX #515: Use direct client-side prompt instead of server!
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				promptGamepassDirect("TIME_MACHINE")
+			elseif not ok then
+				-- CRITICAL FIX: If pcall failed, reset to original text and warn
+				warn("[LifeClient] Time Machine call failed:", result)
+				tmBtn.Text = originalText
+			else
+				-- Unknown response - reset to normal
+				tmBtn.Text = "⏰ " .. opt[2]
 			end
 		end)
 	end

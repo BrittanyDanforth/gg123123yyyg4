@@ -8515,10 +8515,34 @@ function OccupationScreen:finalizeJobApplication(jobId, interviewScore)
 			if result.salary then
 				self:addFeed("💵 Starting salary: $" .. tostring(result.salary) .. "/year")
 			end
-			-- Refresh the occupation display
-			self:updateState(self.state)
+			-- CRITICAL FIX: Update state with NEW job data immediately!
+			-- The server returns job info, use it to update our local state
+			-- before SyncState arrives (prevents race condition where old state shows)
+			if result.jobName or result.jobTitle then
+				self.playerState = self.playerState or {}
+				self.playerState.CurrentJob = {
+					id = result.jobId or result.jobName,
+					name = result.jobName or result.jobTitle,
+					title = result.jobTitle or result.jobName,
+					company = result.company,
+					salary = result.salary,
+					category = result.category,
+				}
+				self.playerState.Flags = self.playerState.Flags or {}
+				self.playerState.Flags.employed = true
+				self.playerState.Flags.has_job = true
+				log("Updated local state with new job:", result.jobName)
+			end
+			-- CRITICAL FIX: Wait a brief moment for SyncState to arrive, then refresh
+			-- This ensures the UI shows the correct job from server state
+			task.delay(0.3, function()
+				if self.isVisible then
+					self:updateInfoBar()
+					self:populateJobs()
+				end
+			end)
 		else
-			local reason = result and result.reason or "Unknown error"
+			local reason = result and result.reason or result.message or "Unknown error"
 			self:addFeed("❌ Application issue: " .. reason)
 		end
 	else
@@ -11001,6 +11025,32 @@ function OccupationScreen:directApplyForJob(jobId)
 			end)
 		else
 			self:showResult(result.success, result.message, result.success and "Hired!" or "Rejected")
+			
+			-- CRITICAL FIX: If hired, update local state immediately with job data
+			-- This prevents the race condition where UI shows "unemployed" briefly
+			if result.success and (result.jobName or result.jobTitle) then
+				self.playerState = self.playerState or {}
+				self.playerState.CurrentJob = {
+					id = result.jobId or result.jobName,
+					name = result.jobName or result.jobTitle,
+					title = result.jobTitle or result.jobName,
+					company = result.company,
+					salary = result.salary,
+					category = result.category,
+				}
+				self.playerState.Flags = self.playerState.Flags or {}
+				self.playerState.Flags.employed = true
+				self.playerState.Flags.has_job = true
+				log("Updated local state with new job:", result.jobName)
+				
+				-- Refresh UI after brief delay to allow SyncState to arrive
+				task.delay(0.3, function()
+					if self.isVisible then
+						self:updateInfoBar()
+						self:populateJobs()
+					end
+				end)
+			end
 		end
 	else
 		logWarn("Server returned nil!")

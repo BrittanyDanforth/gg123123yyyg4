@@ -24447,10 +24447,12 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 
 	local feed = string.format("🎉 Congratulations! You were hired as a %s at %s!", tostring(job.name or "employee"), tostring(job.company or "a company"))
 	self:pushState(player, feed)
-	-- CRITICAL FIX: Return job info for client display
+	-- CRITICAL FIX: Return COMPLETE job info for client to update state immediately
+	-- This prevents the race condition where client shows "unemployed" before SyncState arrives
 	return { 
 		success = true, 
 		message = feed,
+		jobId = job.id,  -- CRITICAL: Include job ID for proper state update!
 		jobName = job.name,
 		jobTitle = job.name,
 		company = job.company,
