@@ -8622,6 +8622,7 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	-- STEP 1: DETECT IF THIS IS A NEW LIFE (BEFORE updating currentState)
 	-- ═══════════════════════════════════════════════════════════════
 	local isNewLife = false
+	local isContinuedAsChild = false -- CRITICAL FIX: Track Continue as Child separately
 
 	-- CRITICAL: Check if data was RESTORED from save - if so, NEVER treat as new life!
 	local dataRestored = state.Flags and state.Flags.data_restored
@@ -8648,11 +8649,28 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	if (state.Age == 0 or state.Age == nil) and (not state.Name or state.Name == "") then
 		isNewLife = true
 	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CONTINUE-CLIENT-1: Detect Continue as Child!
+	-- User bug: "OLD PAST DECISIONS DONT CLEAR" "SOMETHING RELATING TO MY DAD POPS UP"
+	-- Continue as Child needs special handling - it's a NEW person but NOT age 0
+	-- Check for the continued_as_child flag or the inherit message
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.Flags and state.Flags.continued_as_child then
+		isContinuedAsChild = true
+		print("[LifeClient] 🧒 CONTINUE AS CHILD detected! Resetting UI state...")
+	end
+	-- Also check for the inheritance message pattern
+	if lastFeedText and lastFeedText:find("You are now") and lastFeedText:find("inherited") then
+		isContinuedAsChild = true
+		print("[LifeClient] 🧒 Continue as Child detected from feed text!")
+	end
 
 	-- CRITICAL OVERRIDE: If data was restored from save, this is NOT a new life!
 	-- This takes precedence over all other checks
 	if dataRestored and state.Name and state.Name ~= "" then
 		isNewLife = false
+		isContinuedAsChild = false -- Also not a continue
 		if not introComplete then
 			introComplete = true  -- Skip intro entirely
 			-- Only print once on actual data restore, not every sync
@@ -8661,13 +8679,25 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════
-	-- STEP 2: HANDLE NEW LIFE RESET
+	-- STEP 2: HANDLE NEW LIFE RESET OR CONTINUE AS CHILD
 	-- ═══════════════════════════════════════════════════════════════
-	if isNewLife then
-
-		-- Reset all intro/game flags
-		introComplete = false
-		selectedGender = nil
+	if isNewLife or isContinuedAsChild then
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #CONTINUE-CLIENT-2: Reset UI state for Continue as Child
+		-- User bug: Old life UI state was carrying over
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if isContinuedAsChild then
+			print("[LifeClient] 🔄 Resetting UI for continued life as child...")
+			introComplete = true  -- Skip intro - they already have a name/gender
+			selectedGender = state.Gender -- Use the child's gender
+		else
+			-- Regular new life - show intro
+			introComplete = false
+			selectedGender = nil
+		end
+		
+		-- Reset all game state flags
 		awaitingEvent = false
 		hasShownAgeHint = false
 		
@@ -8683,7 +8713,8 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 		pendingMinigameEventId = nil
 		pendingMinigameChoiceIndex = nil
 
-		-- Clear feed entries
+		-- Clear feed entries - VERY IMPORTANT for Continue as Child!
+		-- User bug: "OLD PAST DECISIONS DONT CLEAR"
 		feedEntryCount = 0
 		-- Clear dark mode feed entry tracking
 		darkModeFeedEntries = {}
@@ -8804,8 +8835,44 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 			ScreenInstances.progress:updateState(currentState)
 		end
 
-		-- SHOW INTRO MODAL
-		showIntro()
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #CONTINUE-CLIENT-3: Only show intro for NEW life, not Continue as Child
+		-- User bug: "intro pops up after continuing as child"
+		-- Continue as Child already has name/gender - skip directly to gameplay
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if isContinuedAsChild then
+			-- Skip intro for continued life - they already have identity
+			print("[LifeClient] 🧒 Skipping intro for continued child life:", state.Name)
+			introComplete = true
+			
+			-- Update header with new child's info
+			if state.Name and state.Name ~= "" then
+				nameLabel.Text = state.Name
+			end
+			ageYearLabel.Text = string.format("Age %d • %d", state.Age or 18, getCurrentYear(state.Age))
+			moneyLabel.Text = formatMoney(state.Money or 0)
+			avatarEmoji.Text = state.Gender == "Female" and "👩" or "👨"
+			
+			-- Add a feed entry about the inheritance
+			if lastFeedText and lastFeedText ~= "" then
+				-- The inheritance message was already set
+				task.defer(function()
+					if addFeedEntry then
+						addFeedEntry(lastFeedText)
+					end
+				end)
+			end
+			
+			-- Force update from state to refresh all UI
+			task.defer(function()
+				if updateFromState then
+					updateFromState()
+				end
+			end)
+		else
+			-- Regular new life - SHOW INTRO MODAL
+			showIntro()
+		end
 		
 		-- CRITICAL FIX #434: Update gamepass buttons after new life starts
 		-- The gamepass caches were just updated from server state, so update UI
