@@ -28,8 +28,9 @@ local function isActiveRoyal(state)
 	if not state then return false end
 	
 	-- Check flags for royalty status
+	-- CRITICAL FIX: Also check royal_birth for consistency with other files!
 	local flags = state.Flags or {}
-	if flags.is_royalty or flags.royal_by_marriage or flags.born_royal then
+	if flags.is_royalty or flags.royal_by_marriage or flags.born_royal or flags.royal_birth or flags.is_royal then
 		return true
 	end
 	

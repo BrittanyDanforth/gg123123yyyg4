@@ -282,7 +282,8 @@ AdultExpanded.events = {
 		-- CRITICAL FIX: Dynamic choices based on royalty/fame status
 		choices = function(state)
 			local flags = state.Flags or {}
-			local isRoyal = flags.is_royalty or flags.born_royal
+			-- CRITICAL FIX: Check all possible royal flags for consistency
+			local isRoyal = flags.is_royalty or flags.born_royal or flags.royal_birth or flags.is_royal
 			local isFamous = (state.Fame or 0) >= 50
 			
 			if isRoyal then
@@ -955,7 +956,8 @@ AdultExpanded.events = {
 		choices = function(state)
 			local flags = state.Flags or {}
 			local money = state.Money or 0
-			local isRoyal = flags.is_royalty or flags.born_royal
+			-- CRITICAL FIX: Check all possible royal flags for consistency
+			local isRoyal = flags.is_royalty or flags.born_royal or flags.royal_birth or flags.is_royal
 			local isWealthy = money >= 500000
 			
 			if isRoyal then
