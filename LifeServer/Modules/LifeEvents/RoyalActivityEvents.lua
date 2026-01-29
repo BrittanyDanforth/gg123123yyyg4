@@ -71,8 +71,10 @@ RoyalActivityEvents.RoyalDuty = {
 	-- CRITICAL FIX: Category-wide eligibility - must be royalty!
 	eligibility = canDoRoyalActivities,
 	blockedByFlags = { in_prison = true, incarcerated = true, in_jail = true, dead = true, is_dead = true },
-	-- CRITICAL FIX: Accept ALL royalty flags, not just is_royalty!
-	requiresFlags = { is_royalty = true, born_royal = true, royal_by_marriage = true, is_royal = true },
+	-- CRITICAL FIX: Use requiresAnyFlags, not requiresFlags!
+	-- BUG FIX: requiresFlags requires ALL flags to be true (almost never happens!)
+	-- A player will have ONE of these flags, not all four at once!
+	requiresAnyFlags = { is_royalty = true, born_royal = true, royal_by_marriage = true, is_royal = true },
 	minAge = 16, -- Must be at least 16 for royal duties
 	{
 		id = "royal_charity_gala",
@@ -181,8 +183,8 @@ RoyalActivityEvents.RoyalLeisure = {
 	-- CRITICAL FIX: Category-wide eligibility - must be royalty!
 	eligibility = canDoRoyalActivities,
 	blockedByFlags = { in_prison = true, incarcerated = true, in_jail = true, dead = true, is_dead = true },
-	-- CRITICAL FIX: Accept ALL royalty flags!
-	requiresFlags = { is_royalty = true, born_royal = true, royal_by_marriage = true, is_royal = true },
+	-- CRITICAL FIX: Use requiresAnyFlags - player has ONE of these flags, not all!
+	requiresAnyFlags = { is_royalty = true, born_royal = true, royal_by_marriage = true, is_royal = true },
 	minAge = 10, -- Leisure activities from age 10
 	{
 		id = "royal_polo",
@@ -255,8 +257,8 @@ RoyalActivityEvents.RoyalPolitics = {
 	-- CRITICAL FIX: Category-wide eligibility - must be royalty!
 	eligibility = canDoRoyalActivities,
 	blockedByFlags = { in_prison = true, incarcerated = true, in_jail = true, dead = true, is_dead = true },
-	-- CRITICAL FIX: Accept ALL royalty flags!
-	requiresFlags = { is_royalty = true, born_royal = true, royal_by_marriage = true, is_royal = true },
+	-- CRITICAL FIX: Use requiresAnyFlags - player has ONE of these flags, not all!
+	requiresAnyFlags = { is_royalty = true, born_royal = true, royal_by_marriage = true, is_royal = true },
 	minAge = 18, -- Must be adult for political activities
 	{
 		id = "royal_council",
@@ -342,8 +344,8 @@ RoyalActivityEvents.RoyalEducation = {
 	-- CRITICAL FIX: Category-wide eligibility - must be royalty!
 	eligibility = canDoRoyalActivities,
 	blockedByFlags = { in_prison = true, incarcerated = true, in_jail = true, dead = true, is_dead = true },
-	-- CRITICAL FIX: Accept ALL royalty flags!
-	requiresFlags = { is_royalty = true, born_royal = true, royal_by_marriage = true, is_royal = true },
+	-- CRITICAL FIX: Use requiresAnyFlags - player has ONE of these flags, not all!
+	requiresAnyFlags = { is_royalty = true, born_royal = true, royal_by_marriage = true, is_royal = true },
 	minAge = 5, -- Education starts young for royalty
 	maxAge = 25, -- Education activities until mid-20s
 	{
