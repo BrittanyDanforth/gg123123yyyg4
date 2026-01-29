@@ -67,7 +67,8 @@ GLeagueEvents.events = {
 		id = "g_league_tryout_opportunity",
 		title = "🏀 G-League Open Tryout!",
 		emoji = "🏀",
-		text = "The NBA G-League is holding open tryouts! It's a long shot, but this is how undrafted players make it to the NBA!",
+		-- CRITICAL FIX #KID-FRIENDLY-3: Simplified explanation
+		text = "The G-League is like the minor leagues for basketball! They're having tryouts - this could be your path to the NBA!",
 		category = "g_league",
 		weight = 20,
 		minAge = 18, maxAge = 30,

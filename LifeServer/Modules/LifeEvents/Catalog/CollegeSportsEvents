@@ -494,7 +494,8 @@ CollegeSportsEvents.events = {
 		id = "march_madness_tournament",
 		title = "🏀 MARCH MADNESS!",
 		emoji = "🏀",
-		text = "The NCAA Tournament is HERE! 64 teams, single elimination, EVERY GAME MATTERS! The whole country is watching!",
+		-- CRITICAL FIX #KID-FRIENDLY-2: Simplified text
+		text = "The BIG college basketball tournament is HERE! 64 teams compete - lose once and you're OUT! Everyone in America is watching!",
 		category = "college_sports",
 		weight = 20,
 		minAge = 18, maxAge = 23,
@@ -504,7 +505,8 @@ CollegeSportsEvents.events = {
 			if not isCollegeBasketball(state) then return false end
 			return state.Flags and (state.Flags.march_madness_bid or state.Flags.conference_champion)
 		end,
-		blockedByFlags = { in_prison = true },
+		-- CRITICAL FIX: Added blockedByFlags for non-basketball players
+		blockedByFlags = { in_prison = true, hates_sports = true, prefers_non_sports = true },
 		
 		choices = {
 			{
@@ -879,7 +881,9 @@ CollegeSportsEvents.events = {
 		id = "nil_deal_offer",
 		title = "💰 NIL Deal Offer!",
 		emoji = "💰",
-		text = "A company wants to pay you for your Name, Image, and Likeness! Social media posts and appearances!",
+		-- CRITICAL FIX #KID-FRIENDLY-1: Simplified text for kids
+		-- "NIL" and "Name, Image, and Likeness" are confusing legal terms
+		text = "A company wants to PAY YOU to post about their stuff on social media! Being a famous college athlete has perks!",
 		category = "college_sports",
 		weight = 16,
 		minAge = 18, maxAge = 23,
@@ -889,7 +893,8 @@ CollegeSportsEvents.events = {
 			if not isCollegeAthlete(state) then return false end
 			return (state.Fame or 0) >= 20 or state.Flags.star_college_player
 		end,
-		blockedByFlags = { in_prison = true },
+		-- CRITICAL FIX: Added more blockedByFlags for non-athletes
+		blockedByFlags = { in_prison = true, hates_sports = true, prefers_non_sports = true },
 		
 		choices = {
 			{
@@ -1260,16 +1265,30 @@ CollegeSportsEvents.events = {
 		id = "nfl_combine_prep",
 		title = "🏈 NFL Combine Preparation",
 		emoji = "🏈",
-		text = "The NFL Combine is coming! Time to train for the 40-yard dash, bench press, and position drills!",
+		-- CRITICAL FIX #SPORTS-SPAM-3: Simplified text for kids
+		text = "The NFL Combine is coming! Time to train hard - running fast, lifting weights, and showing off your football skills!",
 		category = "college_sports",
 		weight = 16,
 		minAge = 20, maxAge = 24,
 		baseChance = 0.60,
 		oneTime = true,
+		-- CRITICAL FIX #SPORTS-SPAM-4: Much stricter eligibility!
+		-- BUG: Non-athletes were getting this event because category was injected too broadly
+		-- Now requires: nfl_declared AND (college_football OR plays_football with varsity experience)
 		eligibility = function(state)
-			return state.Flags and state.Flags.nfl_declared
+			if not state.Flags then return false end
+			-- MUST have declared for NFL draft
+			if not state.Flags.nfl_declared then return false end
+			-- MUST have actual football background
+			local hasFootballBackground = state.Flags.college_football or state.Flags.varsity_football or
+				state.Flags.football_star or state.Flags.heisman_winner or state.Flags.bowl_game_mvp
+			if not hasFootballBackground then return false end
+			-- Block if they hate sports or chose non-sports path
+			if state.Flags.hates_sports or state.Flags.prefers_non_sports then return false end
+			return true
 		end,
-		blockedByFlags = { combine_trained = true },
+		-- CRITICAL FIX: Added more blockedByFlags
+		blockedByFlags = { combine_trained = true, hates_sports = true, prefers_non_sports = true, academic_focus = true },
 		
 		choices = {
 			{
@@ -1311,16 +1330,30 @@ CollegeSportsEvents.events = {
 		id = "nba_combine_prep",
 		title = "🏀 NBA Combine/Pro Day Preparation",
 		emoji = "🏀",
-		text = "The NBA Combine and Pro Day workouts are coming! Time to show scouts what you've got!",
+		-- CRITICAL FIX #SPORTS-SPAM-5: Simplified text for kids
+		text = "The NBA tryouts are coming! Time to practice shooting, dribbling, and showing off your basketball skills to the team scouts!",
 		category = "college_sports",
 		weight = 16,
 		minAge = 19, maxAge = 23,
 		baseChance = 0.60,
 		oneTime = true,
+		-- CRITICAL FIX #SPORTS-SPAM-6: Much stricter eligibility!
+		-- BUG: Non-basketball players were getting this event
+		-- Now requires: nba_declared AND actual basketball background
 		eligibility = function(state)
-			return state.Flags and state.Flags.nba_declared
+			if not state.Flags then return false end
+			-- MUST have declared for NBA draft
+			if not state.Flags.nba_declared then return false end
+			-- MUST have actual basketball background
+			local hasBasketballBackground = state.Flags.college_basketball or state.Flags.varsity_basketball or
+				state.Flags.basketball_prodigy or state.Flags.march_madness_star or state.Flags.college_poy
+			if not hasBasketballBackground then return false end
+			-- Block if they hate sports or chose non-sports path
+			if state.Flags.hates_sports or state.Flags.prefers_non_sports then return false end
+			return true
 		end,
-		blockedByFlags = { nba_combine_trained = true },
+		-- CRITICAL FIX: Added more blockedByFlags
+		blockedByFlags = { nba_combine_trained = true, hates_sports = true, prefers_non_sports = true, academic_focus = true },
 		
 		choices = {
 			{

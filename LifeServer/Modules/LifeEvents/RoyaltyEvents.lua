@@ -4296,7 +4296,8 @@ function RoyaltyEvents.processYearlyRoyalUpdates(lifeState)
 				" Your older sibling has passed away unexpectedly.",
 				" The royal ahead of you renounced their claim.",
 				" A succession scandal removed the heir before you.",
-				" Your sibling has abdicated their position in line.",
+				-- CRITICAL FIX: Kid-friendly wording
+				" Your sibling has given up their place in line.",
 				" The previous heir married a commoner and lost their place.",
 				" A constitutional change altered the line of succession.",
 			}
@@ -4368,7 +4369,8 @@ function RoyaltyEvents.processYearlyRoyalUpdates(lifeState)
 			royalState.parentMonarchDeceased = true
 			table.insert(events, {
 				type = "monarch_abdication",
-				message = "👑 The monarch has decided to abdicate! They have chosen to step down and pass the crown to you. Your coronation awaits!",
+				-- CRITICAL FIX: Kid-friendly wording - "abdicate" -> "step down"
+				message = "👑 The ruler has decided to step down! They have chosen to pass the crown to you. Your crowning ceremony awaits!",
 			})
 		-- Health warning (teaser)
 		elseif parentMonarchAge >= 70 and not lifeState.Flags.monarch_health_warned and math.random(100) <= 20 then
@@ -4497,7 +4499,8 @@ function RoyaltyEvents.abdicate(lifeState)
 	lifeState.Flags.is_monarch = nil
 	lifeState.Flags.former_monarch = true
 	
-	return true, "You have abdicated the throne."
+	-- CRITICAL FIX: Kid-friendly wording
+	return true, "You have given up the throne."
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
@@ -6596,7 +6599,8 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		choices = {
 			{ text = "Reduce duties but remain active", effects = { Happiness = 10, Health = 5 }, royaltyEffect = { popularity = 5, favor = 5 }, setFlags = { semi_retired_royal = true }, feed = "A graceful transition to fewer responsibilities." },
 			{ text = "Continue at full capacity", effects = { Happiness = -5, Health = -10 }, royaltyEffect = { popularity = 12, favor = 5 }, setFlags = { dedicated_royal = true }, feed = "Your dedication to duty is admirable." },
-			{ text = "Pass major duties to the next generation", effects = { Happiness = 15, Health = 8 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { wise_elder = true }, feed = "The transition strengthens the monarchy." },
+			-- CRITICAL FIX: Kid-friendly wording - "monarchy" -> "royal family"
+			{ text = "Pass major duties to the next generation", effects = { Happiness = 15, Health = 8 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { wise_elder = true }, feed = "The transition strengthens the royal family." },
 		},
 	},
 	{
@@ -7378,7 +7382,8 @@ local ExpandedRoyalVariety = {
 			if age < 35 then
 				return "As a younger royal, you understand social media and technology better than the old guard. The palace needs modernizing!"
 			else
-				return "Technology is changing how the monarchy connects with people. Should the palace embrace the digital age?"
+				-- CRITICAL FIX: Kid-friendly wording
+				return "Technology is changing how the royal family connects with people. Should the palace use more technology?"
 			end
 		end,
 		question = "How should the royal family approach technology?",
@@ -7394,7 +7399,8 @@ local ExpandedRoyalVariety = {
 				effects = { Happiness = 10, Smarts = 3 },
 				royaltyEffect = { popularity = 20, favor = 5 },
 				setFlags = { tech_savvy_royal = true },
-				feed = "The royal accounts went viral! Young people are actually interested in the monarchy now!",
+				-- CRITICAL FIX: Kid-friendly wording
+				feed = "The royal accounts went viral! Young people are actually interested in the royal family now!",
 			},
 			{
 				text = "Keep traditions - no major changes",
@@ -7407,7 +7413,8 @@ local ExpandedRoyalVariety = {
 				text = "Hire a young tech-savvy advisor",
 				effects = { Money = -100000, Happiness = 8 },
 				royaltyEffect = { popularity = 12, favor = 5 },
-				feed = "The advisor's ideas are transforming how people see the monarchy!",
+				-- CRITICAL FIX: Kid-friendly wording
+				feed = "The advisor's ideas are transforming how people see the royal family!",
 				eligibility = function(state) return (state.Money or 0) >= 100000, "💸 Need $100K" end,
 			},
 		},
