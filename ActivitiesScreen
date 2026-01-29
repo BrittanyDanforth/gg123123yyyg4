@@ -637,7 +637,9 @@ function ActivitiesScreen:healUIState(state)
 	-- ═══════════════════════════════════════════════════════════════════════
 	
 	-- Royal tab requires actual royal state
-	local isRoyal = flags.is_royalty or flags.royal_birth or
+	-- CRITICAL FIX #508: Check ALL possible royalty flags for consistency!
+	-- Bug: Born royals weren't getting royal tab because born_royal wasn't checked
+	local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or
 		(state.RoyalState and state.RoyalState.isRoyal)
 	local isDatingRoyal = flags.dating_royalty or flags.royal_romance
 	
@@ -1259,7 +1261,9 @@ function ActivitiesScreen:rebuildTabs()
 		local hasGodMode = flags.god_mode_gamepass or gamepassOwnership.godMode or gamepassOwnership.god_mode
 		
 		-- Determine actual player states
-		local isRoyal = flags.is_royalty or flags.royal_birth or (royalState and royalState.isRoyal)
+		-- CRITICAL FIX #508b: Check ALL possible royalty flags for consistency!
+		local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or 
+			(royalState and royalState.isRoyal)
 		local isDatingRoyalty = flags.dating_royalty or flags.royal_romance
 		local isInMob = flags.in_mob or (mobState and mobState.inMob)
 		local hasFameCareer = flags.fame_career or (fameState and fameState.careerPath)
