@@ -1470,26 +1470,29 @@ AdultExpanded.events = {
 		title = function(state)
 			local flags = state.Flags or {}
 			if flags.is_royalty or flags.born_royal then
-				return "Royal Succession"
+				-- CRITICAL FIX: Kid-friendly wording
+				return "Royal Baby Talk"
 			end
 			return "Children Discussion"
 		end,
 		emoji = "👶",
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Dynamic text for royalty vs commoners
-		-- Royalty faces pressure to produce heirs for succession!
+		-- Royalty faces pressure to have children to continue the royal family!
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		text = function(state)
 			local flags = state.Flags or {}
 			if flags.is_royalty or flags.born_royal then
-				return "The question of royal succession weighs heavily. Your family and the nation expect an heir to continue the dynasty. This isn't just about personal choice - it's about duty to the crown."
+				-- CRITICAL FIX: Kid-friendly wording
+				return "Everyone is wondering about whether you'll have children to continue the royal family. Your family and the whole country hope you'll have a baby who can become ruler after you. This is a big responsibility!"
 			end
 			return "The question of having children comes up with your partner."
 		end,
 		question = function(state)
 			local flags = state.Flags or {}
 			if flags.is_royalty or flags.born_royal then
-				return "What about an heir to the throne?"
+				-- CRITICAL FIX: Kid-friendly wording
+				return "Will you have a royal baby?"
 			end
 			return "What are your thoughts on kids?"
 		end,
@@ -1511,15 +1514,15 @@ AdultExpanded.events = {
 			return true
 		end,
 		
-		-- CRITICAL FIX: Dynamic choices for royalty
+		-- CRITICAL FIX: Dynamic choices for royalty (kid-friendly wording)
 		choices = function(state)
 			local flags = state.Flags or {}
 			if flags.is_royalty or flags.born_royal then
 				return {
-					{ index = 1, text = "An heir is essential - start trying immediately", effects = { Happiness = 3 }, royaltyEffect = { popularity = 5 }, setFlags = { wants_heir = true, trying_for_baby = true }, feedText = "The dynasty must continue. This is your duty." },
-					{ index = 2, text = "When the time is right - don't rush", effects = { Happiness = 4 }, setFlags = { patient_royal = true }, feedText = "You'll produce an heir when you're ready. The crown can wait." },
-					{ index = 3, text = "Considering adoption - any heir is valid", effects = { Happiness = 5, Smarts = 3 }, royaltyEffect = { popularity = -5 }, setFlags = { considering_adoption = true }, feedText = "Some may object, but adopted children can inherit. Progressive stance." },
-					{ index = 4, text = "My sibling can continue the line", effects = { Happiness = 6 }, royaltyEffect = { popularity = -3 }, setFlags = { no_heir_intended = true }, feedText = "You'll pass succession to your siblings. Controversial but liberating." },
+					{ index = 1, text = "Yes! Having a royal baby is very important!", effects = { Happiness = 3 }, royaltyEffect = { popularity = 5 }, setFlags = { wants_heir = true, trying_for_baby = true }, feedText = "The royal family must continue. This is your duty!" },
+					{ index = 2, text = "Maybe someday - no need to rush", effects = { Happiness = 4 }, setFlags = { patient_royal = true }, feedText = "You'll have a baby when you're ready. No rush!" },
+					{ index = 3, text = "Maybe we'll adopt a child", effects = { Happiness = 5, Smarts = 3 }, royaltyEffect = { popularity = -5 }, setFlags = { considering_adoption = true }, feedText = "Some people might not like it, but adopted kids can become rulers too. Very modern thinking!" },
+					{ index = 4, text = "My brother or sister can have the royal babies", effects = { Happiness = 6 }, royaltyEffect = { popularity = -3 }, setFlags = { no_heir_intended = true }, feedText = "You'll let your siblings continue the royal family line instead." },
 				}
 			else
 				return {
@@ -2059,7 +2062,8 @@ AdultExpanded.events = {
 		text = function(state)
 			local flags = state.Flags or {}
 			if flags.is_royalty or flags.born_royal then
-				return "Royal duties are demanding! Public appearances, charity events, diplomatic meetings... Finding time for yourself is a challenge."
+				-- CRITICAL FIX: Kid-friendly wording
+				return "Royal life keeps you super busy! Public events, helping charities, meeting important visitors... Finding time just for yourself is really hard."
 			end
 			return "Struggling to find balance between work and life."
 		end,

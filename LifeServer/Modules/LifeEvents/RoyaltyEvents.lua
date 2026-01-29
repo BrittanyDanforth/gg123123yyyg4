@@ -300,7 +300,7 @@ RoyaltyEvents.RoyalDuties = {
 		name = "State Opening of Parliament",
 		emoji = "🏛️",
 		category = "political",
-		description = "Deliver the Speech from the Throne",
+		description = "Give the important royal speech",
 		popularityEffect = { min = 1, max = 5 },
 		wealthCost = 25000,
 		minAge = 21,
@@ -309,10 +309,10 @@ RoyaltyEvents.RoyalDuties = {
 	},
 	{
 		id = "diplomatic_reception",
-		name = "Diplomatic Reception",
+		name = "Welcome Party for Visitors",
 		emoji = "🍾",
 		category = "diplomatic",
-		description = "Host foreign ambassadors at the palace",
+		description = "Host important guests from other countries at the palace",
 		popularityEffect = { min = 1, max = 4 },
 		wealthCost = 75000,
 		minAge = 21,
@@ -707,7 +707,7 @@ RoyaltyEvents.LifeEvents = {
 		id = "royal_learning_to_read",
 		title = "👑 Royal Reading Lessons",
 		emoji = "📚",
-		text = "Your private tutor, a renowned scholar, begins teaching you to read in the palace library. Surrounded by ancient royal texts and first-edition books, you start your literacy journey. Learning to read is essential for a future monarch!",
+		text = "Your private teacher, a famous expert, starts teaching you to read in the palace library. Surrounded by old royal books and special first-edition stories, you begin learning to read. Reading is very important for someone who might rule the kingdom one day!",
 		question = "How do your royal reading lessons progress?",
 		minAge = 3,
 		maxAge = 4,
@@ -873,7 +873,7 @@ RoyaltyEvents.LifeEvents = {
 		id = "royal_nursery_life",
 		title = "👑 Royal Nursery Days",
 		emoji = "🍼",
-		text = "Life in the royal nursery is quite different from ordinary babies! You have nannies around the clock, the finest toys, and visitors from foreign dignitaries who all want to see the little prince/princess!",
+		text = "Life in the royal nursery is very special! You have nannies taking care of you all the time, the fanciest toys, and important visitors from other countries who all want to see the adorable little prince or princess!",
 		question = "How do you spend your days in the royal nursery?",
 		minAge = 0,
 		maxAge = 1,
@@ -885,7 +885,7 @@ RoyaltyEvents.LifeEvents = {
 				text = "Play with expensive royal toys",
 				effects = { Happiness = 8 },
 				setFlags = { pampered_royal = true },
-				feed = "👑 Your toys are fit for a future monarch!",
+				feed = "👑 Your toys are fit for a future king or queen!",
 			},
 			{
 				text = "Charm all the palace visitors",
@@ -895,7 +895,7 @@ RoyaltyEvents.LifeEvents = {
 				feed = "👑 Everyone who visits the nursery falls in love with you!",
 			},
 			{
-				text = "Cry at inappropriate diplomatic moments",
+				text = "Cry at the worst possible times during important visits",
 				effects = { Happiness = 3 },
 				royaltyEffect = { popularity = -2 },
 				setFlags = { fussy_royal_baby = true },
@@ -2144,16 +2144,16 @@ RoyaltyEvents.LifeEvents = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "throne_succession",
-		title = "👑 Succession Approaches",
+		title = "👑 Getting Ready to Rule",
 		emoji = "👑",
 		textVariants = {
-			"The current monarch's health is failing. As next in line, you must prepare for the weight of the crown. The doctors say it could be weeks, months, or even years - but the time is coming.",
-			"Your parent the monarch has been unwell lately. The palace is buzzing with whispered concerns about succession. You feel the weight of expectations growing heavier each day.",
-			"News of the monarch's declining health has spread. Foreign dignitaries are already speculating about the transition. Are you ready to lead when the time comes?",
-			"The monarch has had another health scare. The prime minister has requested a private meeting with you about 'continuity of government'. The reality is setting in.",
-			"Advisors have begun briefing you more intensely on state matters. It's unspoken, but everyone knows why - the monarch's condition is worsening.",
+			"The King/Queen is getting older and not feeling well. As the next one to become ruler, you need to get ready for the big responsibility ahead. It could be soon, or it could be years - but your time is coming.",
+			"Your royal parent has been sick lately. Everyone at the palace is talking quietly about who will be ruler next. You can feel that big changes are coming.",
+			"News that the ruler is getting weaker has spread. Important visitors from other countries are wondering what will happen next. Are you ready to lead when it's your turn?",
+			"The ruler had another health scare. The leaders want to meet with you privately about what happens next. It's becoming very real now.",
+			"Your teachers and advisors are spending more time with you, teaching you important things. Nobody says it out loud, but everyone knows why - the ruler's health is getting worse.",
 		},
-		text = "The current monarch's health is failing. As next in line, you must prepare for the weight of the crown.",
+		text = "The King/Queen is not feeling well. As the next one to become ruler, you must prepare for the responsibility of leading.",
 		minAge = 25,
 		maxAge = 80,
 		isRoyalOnly = true,
@@ -2180,27 +2180,27 @@ RoyaltyEvents.LifeEvents = {
 		end,
 		choices = {
 			{
-				text = "Accept your destiny with grace",
+				text = "I'm ready to become ruler someday!",
 				effects = { Happiness = 5, Smarts = 5 },
 				royaltyEffect = { popularity = 10 },
 				-- CRITICAL FIX: Do NOT set throne_ready! Only set mental preparedness flags
 				setFlags = { prepared_for_succession = true, ready_for_throne = true, succession_approached = true },
-				feed = "You prepared yourself for the responsibilities ahead. But only when the monarch passes will the crown truly await you.",
+				feed = "You're preparing yourself for your future duties. When the time comes, you'll be ready!",
 			},
 			{
-				text = "Feel overwhelmed by the responsibility",
+				text = "I'm scared... it's such a big job!",
 				effects = { Happiness = -10 },
 				royaltyEffect = { popularity = 0 },
 				-- CRITICAL FIX: Do NOT set throne_ready!
 				setFlags = { prepared_for_succession = true, reluctant_heir = true, succession_approached = true },
-				feed = "The weight of the crown weighs heavily on you. But for now, you wait.",
+				feed = "Being ruler is a huge responsibility. It's okay to be nervous about it.",
 			},
 			{
-				text = "Consider abdicating before coronation",
+				text = "Maybe I don't want to be ruler...",
 				effects = { Happiness = 0 },
 				royaltyEffect = { popularity = -20 },
 				setFlags = { considering_abdication = true, succession_approached = true },
-				feed = "Rumors spread that you may refuse the throne when the time comes.",
+				feed = "People are saying you might not want to become ruler when the time comes.",
 			},
 		},
 	},
@@ -2213,9 +2213,10 @@ RoyaltyEvents.LifeEvents = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "coronation",
-		title = "👑 Your Coronation Day!",
+		title = "👑 Your Crowning Day!",
 		emoji = "👑",
 		-- CRITICAL FIX: Dynamic personalized text based on player's country and title
+		-- CRITICAL FIX: Rewording to be kid-friendly
 		text = function(state)
 			local rs = state.RoyalState or {}
 			local countryName = rs.countryName or "the kingdom"
@@ -2241,7 +2242,7 @@ RoyaltyEvents.LifeEvents = {
 			local name = state.Name or "Your Highness"
 			
 			return string.format(
-				"The moment has arrived! After the passing of the monarch, you, %s %s, are about to be crowned as the new %s of %s! The ceremony at %s will be watched by millions. This is your destiny!",
+				"This is the big day! After the previous ruler passed away, you, %s %s, are about to become the new %s of %s! The special ceremony at %s will be watched by millions of people. This is what you were born for!",
 				(gender == "male") and "Prince" or "Princess",
 				name,
 				newTitle,
@@ -2529,18 +2530,18 @@ RoyaltyEvents.LifeEvents = {
 		conditions = { requiresFlags = { is_monarch = true } },
 		choices = {
 			{
-				text = "Abdicate and live privately",
+				text = "Give up the throne and live a normal life",
 				effects = { Happiness = 10 },
 				royaltyEffect = { popularity = -30, abdicated = true },
 				setFlags = { abdicated = true, private_life = true },
-				feed = "You shocked the world by abdicating the throne!",
+				feed = "You shocked the world by giving up being ruler!",
 			},
 			{
-				text = "Abdicate but remain a senior royal",
+				text = "Give up ruling but stay in the royal family",
 				effects = { Happiness = 8 },
 				royaltyEffect = { popularity = -15, stepDown = true },
 				setFlags = { stepped_down = true },
-				feed = "You stepped down but remain part of the royal family.",
+				feed = "You stopped being ruler but still stay with the royal family.",
 			},
 			{
 				text = "Stay and push through",
@@ -2648,41 +2649,41 @@ RoyaltyEvents.LifeEvents = {
 	},
 	{
 		id = "succession_planning",
-		title = "👑 Succession Planning",
+		title = "👑 Planning Who Rules Next",
 		emoji = "👑",
-		text = "It's time to think about who will succeed you. The future of the monarchy depends on this decision.",
+		text = "It's time to think about who will become the next ruler after you. The future of the royal family depends on this decision.",
 		minAge = 60,
 		maxAge = 95,
 		isRoyalOnly = true,
 		conditions = { requiresFlags = { is_monarch = true } },
 		choices = {
 			{
-				text = "Prepare your eldest for the throne",
+				text = "Teach my oldest child to be the next ruler",
 				effects = { Happiness = 5 },
 				royaltyEffect = { popularity = 10 },
 				setFlags = { traditional_succession = true },
-				feed = "You're grooming your heir for the crown.",
+				feed = "You're teaching your child everything they need to know about being ruler.",
 			},
 			{
-				text = "Choose the most capable heir (skip line)",
+				text = "Pick the child who would be the best ruler (even if not oldest)",
 				effects = { Happiness = 3, Smarts = 5 },
 				royaltyEffect = { popularity = -5, scandals = 1 },
 				setFlags = { merit_succession = true },
-				feed = "You broke tradition by choosing capability over birth order!",
+				feed = "You broke tradition by choosing skill over age order!",
 			},
 			{
-				text = "Plan to reign until death",
+				text = "Keep ruling until I pass away",
 				effects = { Happiness = 5 },
 				royaltyEffect = { popularity = 5 },
 				setFlags = { reign_to_death = true },
-				feed = "You'll wear the crown until your last breath.",
+				feed = "You'll stay as ruler for as long as you live.",
 			},
 			{
-				text = "Consider abolishing the monarchy",
+				text = "Maybe the country shouldn't have a royal family anymore",
 				effects = { Happiness = 0 },
 				royaltyEffect = { popularity = -25 },
 				setFlags = { considers_abolition = true },
-				feed = "Whispers of abolition shocked the nation!",
+				feed = "People were shocked to hear you say this!",
 			},
 		},
 	},
@@ -2837,9 +2838,10 @@ RoyaltyEvents.LifeEvents = {
 	-- CRITICAL FIX #279: Added cooldown and oneTime to modernization debate
 	{
 		id = "royal_modernization_debate",
-		title = "⚖️ Monarchy Modernization",
+		title = "⚖️ Changing the Royal Family",
 		emoji = "⚖️",
-		text = "There's growing debate about modernizing the monarchy. Some want more transparency, others want to preserve tradition.",
+		-- CRITICAL FIX: Kid-friendly wording
+		text = "People are talking about whether the royal family should change to be more modern. Some want more openness, others want to keep things the traditional way.",
 		minAge = 30,
 		maxAge = 90,
 		isRoyalOnly = true,
@@ -3590,22 +3592,22 @@ RoyaltyEvents.LifeEvents = {
 		},
 	},
 	
-	-- ROYAL DIPLOMATIC CRISIS
+	-- ROYAL INTERNATIONAL TROUBLE
 	{
 		id = "diplomatic_incident",
-		title = "🌍 Diplomatic Crisis",
+		title = "🌍 International Mix-Up",
 		emoji = "🌍",
-		text = "Your comments during an official visit were misinterpreted. It's now an international incident!",
+		text = "Something you said during an official visit was understood the wrong way. Now it's causing problems between countries!",
 		minAge = 21,
 		maxAge = 80,
 		isRoyalOnly = true,
 		cooldown = 3,
 		maxOccurrences = 2,
 		choices = {
-			{ text = "Issue a formal apology", effects = { Happiness = -10 }, royaltyEffect = { popularity = 10 }, setFlags = { apologized_diplomatically = true }, feed = "Crisis averted through diplomacy." },
-			{ text = "Stand by your words", effects = { Happiness = 5 }, royaltyEffect = { popularity = -15 }, setFlags = { stubborn_royal = true }, feed = "Some admired your spine, others didn't." },
-			{ text = "Blame the translation", effects = { Happiness = 0 }, royaltyEffect = { popularity = 0 }, feed = "A convenient excuse, but did anyone believe it?" },
-			{ text = "Make a personal call to the leader", effects = { Happiness = 5, Smarts = 8 }, royaltyEffect = { popularity = 20 }, setFlags = { personal_diplomacy = true }, feed = "Your personal touch resolved everything!" },
+			{ text = "Say sorry officially", effects = { Happiness = -10 }, royaltyEffect = { popularity = 10 }, setFlags = { apologized_diplomatically = true }, feed = "You fixed the problem by apologizing." },
+			{ text = "Stand by what you said", effects = { Happiness = 5 }, royaltyEffect = { popularity = -15 }, setFlags = { stubborn_royal = true }, feed = "Some people admired you for not backing down, others didn't." },
+			{ text = "Blame the translator", effects = { Happiness = 0 }, royaltyEffect = { popularity = 0 }, feed = "A handy excuse, but did anyone really believe it?" },
+			{ text = "Call the other country's leader personally", effects = { Happiness = 5, Smarts = 8 }, royaltyEffect = { popularity = 20 }, setFlags = { personal_diplomacy = true }, feed = "Your personal phone call fixed everything!" },
 		},
 	},
 	

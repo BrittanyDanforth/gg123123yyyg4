@@ -524,7 +524,9 @@ function StoryPathsScreen:isBornRoyal()
 	local state = self.playerState
 	if not state then return false end
 	local flags = state.Flags or {}
-	return flags.born_royal == true or flags.is_royalty == true
+	-- CRITICAL FIX: Check ALL possible born royal flags for consistency!
+	-- Bug: Some code sets born_royal, others set royal_birth, check both!
+	return flags.born_royal == true or flags.royal_birth == true or flags.is_royalty == true
 end
 
 function StoryPathsScreen:isMarriedRoyalty()

@@ -6341,6 +6341,11 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		if rEffect.scandals then
 			state.RoyalState.scandals = (state.RoyalState.scandals or 0) + rEffect.scandals
 		end
+		-- CRITICAL FIX: Handle dutiesCompleted effect!
+		-- Bug: Events with dutiesCompleted in royaltyEffect weren't incrementing the counter!
+		if rEffect.dutiesCompleted then
+			state.RoyalState.dutiesCompleted = (state.RoyalState.dutiesCompleted or 0) + rEffect.dutiesCompleted
+		end
 		if rEffect.wealthGain then
 			state.Money = (state.Money or 0) + rEffect.wealthGain
 			outcome.moneyChange = (outcome.moneyChange or 0) + rEffect.wealthGain
@@ -6360,6 +6365,31 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		if rEffect.stepDown then
 			state.RoyalState.steppedDown = true
 			state.Flags.stepped_down = true
+		end
+		-- CRITICAL FIX: Handle becomeMonarch effect!
+		-- Bug: Coronation event sets becomeMonarch=true but it wasn't being processed here!
+		-- This caused players to not actually become monarch after coronation!
+		if rEffect.becomeMonarch then
+			state.RoyalState.isMonarch = true
+			state.RoyalState.lineOfSuccession = 0
+			state.RoyalState.reignYears = 0
+			state.Flags = state.Flags or {}
+			state.Flags.is_monarch = true
+			state.Flags.became_monarch = true
+			state.Flags.crowned = true
+			-- Update title to monarch title
+			local gender = (state.Gender or "Male"):lower()
+			local countryId = state.RoyalState.country or "uk"
+			local monarchTitles = {
+				uk = { male = "King", female = "Queen" },
+				japan = { male = "Emperor", female = "Empress" },
+				monaco = { male = "Sovereign Prince", female = "Sovereign Princess" },
+				spain = { male = "King", female = "Queen" },
+				sweden = { male = "King", female = "Queen" },
+				thailand = { male = "King", female = "Queen" },
+			}
+			local countryTitles = monarchTitles[countryId] or monarchTitles.uk
+			state.RoyalState.title = (gender == "male") and countryTitles.male or countryTitles.female
 		end
 	end
 	

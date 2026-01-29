@@ -78,13 +78,13 @@ RoyalActivityEvents.RoyalDuty = {
 	minAge = 16, -- Must be at least 16 for royal duties
 	{
 		id = "royal_charity_gala",
-		title = "👑 Royal Charity Gala",
+		title = "👑 Royal Charity Party",
 		emoji = "👑",
 		weight = 25,
 		texts = {
-			"You attended a prestigious charity gala as the guest of honor.",
-			"The royal family hosted a charity event and all eyes were on you.",
-			"Dignitaries from around the world attended the royal charity function.",
+			"You went to a fancy charity party as the special guest!",
+			"The royal family hosted a charity event and everyone was watching you.",
+			"Important guests from around the world came to the royal charity event.",
 		},
 		effects = { Happiness = {5, 15}, Fame = {3, 8} },
 		choices = {
@@ -97,23 +97,23 @@ RoyalActivityEvents.RoyalDuty = {
 			eligibility = function(state) return (state.Money or 0) >= 10000, "💸 Need $10,000 for donation" end,
 		},
 			{ text = "📢 Give a speech", feed = "Your speech moved the audience.", effects = { Fame = 8 } },
-			{ text = "🤝 Network with nobles", feed = "You made valuable connections." },
+			{ text = "🤝 Make friends with other important people", feed = "You made valuable connections." },
 		},
 	},
 	{
 		id = "royal_state_visit",
-		title = "🏰 State Visit",
+		title = "🏰 Official Visit",
 		emoji = "🏰",
 		weight = 20,
 		texts = {
-			"You represented the royal family on an official state visit.",
-			"Foreign dignitaries arrived and you were part of the welcoming ceremony.",
+			"You represented the royal family on an official country visit.",
+			"Important guests from another country arrived and you were part of the welcome party.",
 		},
 		effects = { Happiness = {3, 10}, Fame = {5, 12} },
 		choices = {
-			{ text = "🎩 Be perfectly diplomatic", feed = "You were the picture of royal grace.", effects = { Fame = 8 } },
-			{ text = "😊 Be warmly welcoming", feed = "Your warmth impressed the visitors.", effects = { Happiness = 10 } },
-			{ text = "😎 Show off the kingdom", feed = "You gave them an impressive tour." },
+			{ text = "🎩 Be on your best behavior", feed = "You were the picture of royal grace.", effects = { Fame = 8 } },
+			{ text = "😊 Be super friendly and welcoming", feed = "Your warmth impressed the visitors.", effects = { Happiness = 10 } },
+			{ text = "😎 Show off your amazing country", feed = "You gave them an impressive tour." },
 		},
 	},
 	{
@@ -132,7 +132,7 @@ RoyalActivityEvents.RoyalDuty = {
 			{ text = "🗞️ Issue a statement", feed = "You addressed the rumors directly.", effects = { Fame = 5 } },
 			{ text = "🤫 Stay silent", feed = "You let the rumors die down on their own." },
 			{ 
-			text = "⚖️ Sue for defamation ($50,000)", 
+			text = "⚖️ Take them to court for lying ($50,000)", 
 			feed = "Your lawyers are on it.", 
 			cost = 50000, 
 			effects = { Fame = 10 },
@@ -320,19 +320,19 @@ RoyalActivityEvents.RoyalPolitics = {
 	},
 	{
 		id = "royal_succession_drama",
-		title = "👑 Succession Drama",
+		title = "👑 Royal Drama!",
 		emoji = "👑",
 		weight = 10,
 		texts = {
-			"There's talk at court about the line of succession...",
-			"A distant relative is challenging your place in the succession.",
+			"People at the palace are talking about who will become ruler next...",
+			"A distant relative says they should be ruler instead of you!",
 		},
 		effects = { Happiness = {-10, -5} },
 		category = "drama",
 		choices = {
-			{ text = "⚔️ Assert your claim", feed = "You made your position clear.", effects = { Fame = 5 } },
-			{ text = "🤝 Seek allies", feed = "You strengthened your political position." },
-			{ text = "🙏 Rise above it", feed = "You refused to engage in petty politics.", effects = { Happiness = 5 } },
+			{ text = "⚔️ Stand up for yourself", feed = "You made it clear you deserve your position.", effects = { Fame = 5 } },
+			{ text = "🤝 Find friends to support you", feed = "You got people on your side." },
+			{ text = "🙏 Stay calm and ignore it", feed = "You refused to get into silly arguments.", effects = { Happiness = 5 } },
 		},
 	},
 }
@@ -370,9 +370,9 @@ RoyalActivityEvents.RoyalEducation = {
 		emoji = "🌍",
 		weight = 20,
 		texts = {
-			"Time for your foreign language instruction.",
-			"Diplomatic relations require linguistic skills.",
-			"Your royal language tutor has arrived for today's lesson.",
+			"Time for your language lessons!",
+			"Learning other languages helps you talk to people from different countries.",
+			"Your royal language teacher has arrived for today's lesson.",
 		},
 		effects = { Smarts = {3, 8} },
 		choices = {
@@ -404,17 +404,18 @@ RoyalActivityEvents.RoyalEducation = {
 	},
 	{
 		id = "royal_etiquette",
-		title = "🎩 Etiquette Training",
+		title = "🎩 Royal Manners Training",
 		emoji = "🎩",
 		weight = 25,
 		texts = {
-			"The royal etiquette instructor is drilling you on proper protocol.",
-			"Table manners, greetings, and diplomatic protocol are on today's agenda.",
+			-- CRITICAL FIX: Kid-friendly wording
+			"Your royal manners teacher is teaching you how to act properly.",
+			"Table manners, how to greet people, and being polite are today's lessons.",
 		},
 		effects = { Smarts = {2, 5}, Looks = {1, 4} },
 		choices = {
 			{ text = "✨ Practice perfectly", feed = "You're the model of royal grace.", effects = { Fame = 3 } },
-			{ text = "🙄 It's all so stuffy", feed = "You went through the motions.", effects = { Happiness = -3 } },
+			{ text = "🙄 It's all so boring", feed = "You went through the motions.", effects = { Happiness = -3 } },
 		},
 	},
 }

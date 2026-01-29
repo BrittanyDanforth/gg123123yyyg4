@@ -13620,6 +13620,10 @@ function LifeBackend:setLifeInfo(player, nameOrPayload, genderArg, countryArg)
 			state.Flags = state.Flags or {}
 			state.Flags.is_royalty = true
 			state.Flags.royal_birth = true
+			-- CRITICAL FIX: Also set born_royal for consistency!
+			-- Bug: Some code checks born_royal, others check royal_birth - both must be set!
+			state.Flags.born_royal = true
+			state.Flags.is_royal = true  -- Some helper functions check this too
 			state.Flags.royal_country = country.id
 			state.Flags.wealthy_family = true
 			state.Flags.upper_class = true
@@ -30880,6 +30884,10 @@ function LifeBackend:handleGodModeEdit(player, payload)
 			-- Set royal flags
 			state.Flags.is_royalty = true
 			state.Flags.royal_birth = true
+			-- CRITICAL FIX: Also set born_royal for consistency!
+			-- Bug: Some code checks born_royal, others check royal_birth - both must be set!
+			state.Flags.born_royal = true
+			state.Flags.is_royal = true  -- Some helper functions check this too
 			state.Flags.royal_country = country.id
 			state.Flags.wealthy_family = true
 			state.Flags.upper_class = true
