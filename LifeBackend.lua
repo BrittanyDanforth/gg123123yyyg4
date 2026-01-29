@@ -14371,6 +14371,22 @@ function LifeBackend:tickCareer(state)
 									if nextJobId then
 										local nextJob = JobCatalog[nextJobId]
 										if nextJob then
+											-- ═══════════════════════════════════════════════════════════════════════
+											-- SAFETY CHECK: Ensure next job category matches or is compatible
+											-- This prevents bugs where wrong-category promotions could occur
+											-- ═══════════════════════════════════════════════════════════════════════
+											local nextCategory = (nextJob.category or ""):lower()
+											local categoryMatches = (nextCategory == currentCategory) 
+												or (currentCategory == "entry" and nextCategory == "office")
+												or (currentCategory == "office" and nextCategory == "entry")
+											
+											if not categoryMatches then
+												warn(string.format("[AUTO-PROMO BLOCKED] Category mismatch! Current: %s (%s) → Next: %s (%s) | Track: %s",
+													tostring(state.CurrentJob.name), currentCategory,
+													tostring(nextJob.name), nextCategory, tostring(trackName)))
+												break  -- Don't promote to a different category
+											end
+											
 											-- Grant flags from current job first (CRITICAL FIX #1: Use grantCareerFlag)
 											local currentJob = JobCatalog[currentJobId]
 											if currentJob and currentJob.grantsFlags then
