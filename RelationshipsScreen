@@ -17,8 +17,10 @@ local F  = UI.Fonts or {}
 local DEFAULT_FONT = Enum.Font.SourceSans
 
 -- CRITICAL FIX: Create a safe font getter function
+-- BUG FIX: Use typeof() == "EnumItem" instead of type() == "userdata"
+-- type() returns "userdata" inconsistently for Roblox types, typeof() is more reliable
 local function safeFont(fontEnum)
-	if fontEnum and type(fontEnum) == "userdata" then
+	if fontEnum and typeof(fontEnum) == "EnumItem" then
 		return fontEnum
 	end
 	return DEFAULT_FONT
@@ -49,8 +51,9 @@ F.Button = tryFont("GothamBold", "GothamSemibold", "SourceSansBold", "SourceSans
 F.Bold   = tryFont("GothamBold", "GothamBlack", "SourceSansBold", "SourceSans")
 
 -- CRITICAL FIX: Triple-check all fonts are valid
+-- BUG FIX: Use typeof() == "EnumItem" instead of type() == "userdata"
 for key, value in pairs(F) do
-	if not value or type(value) ~= "userdata" then
+	if not value or typeof(value) ~= "EnumItem" then
 		F[key] = DEFAULT_FONT
 	end
 end
@@ -63,19 +66,21 @@ F.Title = F.Title or DEFAULT_FONT
 F.Button = F.Button or DEFAULT_FONT
 
 -- BUG FIX: Create wrapper function to always return valid font
+-- Use typeof() == "EnumItem" instead of type() == "userdata"
 local function getFont(fontKey)
 	local font = F[fontKey]
-	if font and type(font) == "userdata" then
+	if font and typeof(font) == "EnumItem" then
 		return font
 	end
 	return DEFAULT_FONT
 end
 
 -- Apply safe fonts to F table (ensures all access is safe)
+-- BUG FIX: Use typeof() == "EnumItem" instead of type() == "userdata"
 local SafeF = setmetatable({}, {
 	__index = function(_, key)
 		local font = rawget(F, key)
-		if font and type(font) == "userdata" then
+		if font and typeof(font) == "EnumItem" then
 			return font
 		end
 		return DEFAULT_FONT

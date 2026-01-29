@@ -41,8 +41,9 @@ F.Button = tryFont("GothamBold", "GothamSemibold", "SourceSansBold", "SourceSans
 F.Bold   = tryFont("GothamBold", "GothamBlack", "SourceSansBold", "SourceSans")
 
 -- CRITICAL FIX: Triple-check all fonts are valid
+-- BUG FIX: Use typeof() == "EnumItem" instead of type() == "userdata"
 for key, value in pairs(F) do
-	if not value or type(value) ~= "userdata" then
+	if not value or typeof(value) ~= "EnumItem" then
 		F[key] = DEFAULT_FONT
 	end
 end
