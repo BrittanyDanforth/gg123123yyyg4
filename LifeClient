@@ -8853,6 +8853,34 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 			moneyLabel.Text = formatMoney(state.Money or 0)
 			avatarEmoji.Text = state.Gender == "Female" and "👩" or "👨"
 			
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX #CONTINUE-CLIENT-4: Update ALL screen instances with new state!
+			-- BUG: Screen instances were NOT being updated for Continue as Child!
+			-- This caused old life data to show in Activities, Relationships, etc.
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			print("[LifeClient] 🔄 Updating all screen instances for continued child...")
+			if ScreenInstances.occupation and ScreenInstances.occupation.updateState then
+				ScreenInstances.occupation:updateState(currentState)
+			end
+			if ScreenInstances.assets and ScreenInstances.assets.updateState then
+				ScreenInstances.assets:updateState(currentState)
+			end
+			if ScreenInstances.relationships and ScreenInstances.relationships.updateState then
+				ScreenInstances.relationships:updateState(currentState)
+			end
+			if ScreenInstances.activities and ScreenInstances.activities.updateState then
+				ScreenInstances.activities:updateState(currentState)
+			end
+			if ScreenInstances.mafia and ScreenInstances.mafia.updateState then
+				ScreenInstances.mafia:updateState(currentState)
+			end
+			if ScreenInstances.storypaths and ScreenInstances.storypaths.updateState then
+				ScreenInstances.storypaths:updateState(currentState)
+			end
+			if ScreenInstances.progress and ScreenInstances.progress.updateState then
+				ScreenInstances.progress:updateState(currentState)
+			end
+			
 			-- Add a feed entry about the inheritance
 			if lastFeedText and lastFeedText ~= "" then
 				-- The inheritance message was already set

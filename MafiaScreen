@@ -593,14 +593,37 @@ function MafiaScreen:updateState(newState)
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #27: Detect new life and reset mafia state display
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #CONTINUE-SCREEN-5: Also detect Continue as Child!
+		-- Continue as Child starts at age 18+, so age <= 1 doesn't catch it!
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		local wasAge = self.playerState and self.playerState.Age or 0
 		local newAge = newState.Age or 0
 		local isNewLife = (wasAge > 5 and newAge <= 1)
 		
+		-- CRITICAL FIX: Detect Continue as Child by checking flags or name change
+		local isContinuedAsChild = false
+		if newState.Flags then
+			isContinuedAsChild = newState.Flags.continued_as_child == true or
+			                     newState.Flags.inherited_from_parent == true or
+			                     newState.Flags.new_life_started == true
+		end
+		-- Also detect by name change mid-life (shouldn't happen in normal gameplay)
+		local wasName = self.playerState and self.playerState.Name or ""
+		local newName = newState.Name or ""
+		if wasAge >= 10 and newName ~= "" and wasName ~= "" and newName ~= wasName then
+			isContinuedAsChild = true
+			print("[MafiaScreen] 🔄 NAME CHANGED MID-LIFE (Continue as Child detected) - Was:", wasName, "Now:", newName)
+		end
+		
 		self.playerState = newState 
 		
-		-- Force refresh on new life to show correct mafia status (should be not in mob)
-		if isNewLife or self.isVisible then
+		-- Force refresh on new life OR continue as child to show correct mafia status
+		if isNewLife or isContinuedAsChild then
+			print("[MafiaScreen] 🔄 NEW LIFE/CONTINUE AS CHILD DETECTED! Forcing refresh")
+			print("  isNewLife:", isNewLife, "isContinuedAsChild:", isContinuedAsChild)
+		end
+		
+		if isNewLife or isContinuedAsChild or self.isVisible then
 			self:refreshContent()
 		end
 	end

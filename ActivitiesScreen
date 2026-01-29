@@ -768,11 +768,30 @@ function ActivitiesScreen:updateState(newState)
 		-- CRITICAL FIX #24: Detect new life and rebuild UI completely
 		-- If age went from high to 0-1, this is a new life - need fresh UI
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #CONTINUE-SCREEN-1: Also detect Continue as Child!
+		-- Continue as Child starts at age 18+, so age <= 1 doesn't catch it!
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		local newAge = newState.Age or 0
 		local isNewLife = (wasAge > 5 and newAge <= 1)
 		
-		if isNewLife then
-			log("🔄 NEW LIFE DETECTED! Rebuilding activities UI completely")
+		-- CRITICAL FIX: Detect Continue as Child by checking flags or name change
+		local isContinuedAsChild = false
+		if newState.Flags then
+			isContinuedAsChild = newState.Flags.continued_as_child == true or
+			                     newState.Flags.inherited_from_parent == true or
+			                     newState.Flags.new_life_started == true
+		end
+		-- Also detect by name change mid-life (shouldn't happen in normal gameplay)
+		local wasName = self.playerState and self.playerState.Name or ""
+		local newName = newState.Name or ""
+		if wasAge >= 10 and newName ~= "" and wasName ~= "" and newName ~= wasName then
+			isContinuedAsChild = true
+			log("🔄 NAME CHANGED MID-LIFE (Continue as Child detected) - Was:", wasName, "Now:", newName)
+		end
+		
+		if isNewLife or isContinuedAsChild then
+			log("🔄 NEW LIFE/CONTINUE AS CHILD DETECTED! Rebuilding activities UI completely")
+			log("  isNewLife:", isNewLife, "isContinuedAsChild:", isContinuedAsChild)
 			-- Reset to default tab for new life
 			self.currentTab = "mindbody"
 			if self.isVisible then

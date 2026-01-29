@@ -19874,6 +19874,7 @@ function LifeBackend:handleContinueAsKid(player, childData)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- STEP 3: CLEAR EDUCATION STATE - Child starts with appropriate education
+	-- CRITICAL FIX #CHILD-EDU: Clear ALL education data including degrees earned!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	newState.EducationData = {
 		Level = childAge >= 18 and "high_school" or nil,
@@ -19883,6 +19884,7 @@ function LifeBackend:handleContinueAsKid(player, childData)
 		Debt = 0,
 	}
 	newState.Education = childAge >= 18 and "High School" or "None"
+	newState.DegreesEarned = {} -- Clear parent's degrees - child starts fresh!
 	
 	-- Set appropriate education flags based on age
 	if childAge >= 18 then
@@ -20054,6 +20056,34 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	newState.DeathYear = nil
 	newState.CauseOfDeath = nil
 	
+	-- CRITICAL FIX #CHILD-COUNT: Clear child count - continued player has no children!
+	-- User bug: Events requiring children firing when player has no children
+	newState.ChildCount = 0
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- STEP 10B: CLEAR ALL INTERNAL TRACKING FIELDS (underscore prefixed)
+	-- CRITICAL FIX #CHILD-INTERNAL: These internal fields from old life can cause bugs!
+	-- User bug: "old past decisions still pop up" - often caused by stale internal state
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	newState._lastDecayPopupAge = nil
+	newState._feedQueue = nil
+	newState._feedSeen = nil
+	newState._majorActionPending = nil
+	newState._lastIntegrityCheck = nil
+	newState._feedMessages = nil
+	newState._awaitingDecisionTimestamp = nil
+	newState._lastPrisonEventAge = nil
+	newState._skipRelationshipRestore = nil
+	newState._skipCareerRestore = nil
+	newState._skipPremiumRestore = nil
+	newState._pending_parent_death = nil
+	newState._pendingBabyGender = nil
+	newState.Milestones = {} -- Clear milestones - fresh life, fresh achievements
+	newState.Skills = {} -- Clear parent's skills - child starts fresh
+	newState.PetData = {} -- Clear parent's pets - child doesn't inherit them
+	newState.Hobbies = {} -- Clear hobbies
+	newState.PathActionCooldowns = {} -- Clear activity cooldowns - child has fresh cooldowns
+	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- STEP 11: SET UP PROPER HOUSING STATE
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -20078,11 +20108,24 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- STEP 12: SET NEW LIFE FLAGS
+	-- CRITICAL FIX #CHILD-FLAGS: Set proper parent death flags based on gender!
+	-- Events check mother_deceased/father_deceased specifically - we need to set them!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	newState.Flags.parent_deceased = true
+	newState.Flags.lost_parent = true
+	newState.Flags.lost_first_parent = true
 	newState.Flags.grieving = true
+	newState.Flags.recently_bereaved = true
 	newState.Flags.new_life_started = true
 	newState.Flags.continued_as_child = true
+	
+	-- Set specific parent death flag based on deceased parent's gender
+	-- CRITICAL: Events check for mother_deceased or father_deceased specifically!
+	if state.Gender == "Female" then
+		newState.Flags.mother_deceased = true
+	else
+		newState.Flags.father_deceased = true
+	end
 	
 	-- Track family wealth for dynasty
 	local previousFamilyWealth = state.Flags and state.Flags.total_family_wealth or parentMoney

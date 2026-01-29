@@ -505,9 +505,27 @@ function AssetsScreen:updateState(newState)
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #26: Detect new life and reset assets view
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #CONTINUE-SCREEN-4: Also detect Continue as Child!
+		-- Continue as Child starts at age 18+, so age <= 1 doesn't catch it!
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		local wasAge = self.playerState and self.playerState.Age or 0
 		local newAge = newState.Age or 0
 		local isNewLife = (wasAge > 5 and newAge <= 1)
+		
+		-- CRITICAL FIX: Detect Continue as Child by checking flags or name change
+		local isContinuedAsChild = false
+		if newState.Flags then
+			isContinuedAsChild = newState.Flags.continued_as_child == true or
+			                     newState.Flags.inherited_from_parent == true or
+			                     newState.Flags.new_life_started == true
+		end
+		-- Also detect by name change mid-life (shouldn't happen in normal gameplay)
+		local wasName = self.playerState and self.playerState.Name or ""
+		local newName = newState.Name or ""
+		if wasAge >= 10 and newName ~= "" and wasName ~= "" and newName ~= wasName then
+			isContinuedAsChild = true
+			log("🔄 NAME CHANGED MID-LIFE (Continue as Child detected) - Was:", wasName, "Now:", newName)
+		end
 		
 		self.playerState = newState
 		
@@ -531,9 +549,10 @@ function AssetsScreen:updateState(newState)
 			end)(), ", "))
 		end
 		
-		-- Force refresh on new life to clear old assets display
-		if isNewLife then
-			log("🔄 NEW LIFE DETECTED! Forcing assets UI refresh")
+		-- Force refresh on new life OR continue as child to clear old assets display
+		if isNewLife or isContinuedAsChild then
+			log("🔄 NEW LIFE/CONTINUE AS CHILD DETECTED! Forcing assets UI refresh")
+			log("  isNewLife:", isNewLife, "isContinuedAsChild:", isContinuedAsChild)
 			self.currentTab = "shop" -- Reset to shop tab for new life (baby has no assets)
 		end
 		

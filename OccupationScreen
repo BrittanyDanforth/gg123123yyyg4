@@ -4346,10 +4346,30 @@ function OccupationScreen:updateState(newState)
 
 		-- CRITICAL FIX: Check for new life (age 0 or 1) - ALWAYS clear everything
 		local isNewLife = (newState.Age or 0) <= 1
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #CONTINUE-SCREEN-3: Detect Continue as Child!
+		-- Continue as Child starts at age 18+, so age <= 1 doesn't catch it!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local isContinuedAsChild = false
+		if newState.Flags then
+			isContinuedAsChild = newState.Flags.continued_as_child == true or
+			                     newState.Flags.inherited_from_parent == true or
+			                     newState.Flags.new_life_started == true
+		end
+		-- Also detect by name change mid-life (shouldn't happen in normal gameplay)
+		local wasAge = self.playerState and self.playerState.Age or 0
+		local wasName = self.playerState and self.playerState.Name or ""
+		local newName = newState.Name or ""
+		if wasAge >= 10 and newName ~= "" and wasName ~= "" and newName ~= wasName then
+			isContinuedAsChild = true
+			log("🔄 NAME CHANGED MID-LIFE (Continue as Child detected) - Was:", wasName, "Now:", newName)
+		end
 
-		if isNewLife then
-			-- NEW LIFE: Clear ALL cached data unconditionally
-			log("NEW LIFE DETECTED (age " .. tostring(newState.Age) .. ") - FORCE CLEARING ALL CACHES")
+		if isNewLife or isContinuedAsChild then
+			-- NEW LIFE OR CONTINUE AS CHILD: Clear ALL cached data unconditionally
+			log("NEW LIFE/CONTINUE AS CHILD DETECTED - FORCE CLEARING ALL CACHES")
+			log("  isNewLife:", isNewLife, "isContinuedAsChild:", isContinuedAsChild, "age:", newState.Age)
 			self.careerInfo = nil
 			self.jobEligibility = nil
 			self.educationInfo = nil
