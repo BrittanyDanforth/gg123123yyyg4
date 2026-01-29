@@ -1350,17 +1350,21 @@ Adult.events = {
 				eligibility = function(state) return (state.Money or 0) >= 1000, "💸 Need $1,000 for baby supplies" end,
 				-- CRITICAL FIX: Create actual child in Relationships table
 				-- CRITICAL FIX: Use helper function to avoid duplicate child names
+				-- CRITICAL FIX #CONTINUE-24: Use type="child" for Continue as Kid detection!
 				onResolve = function(state)
 					state.Relationships = state.Relationships or {}
 					local childCount = (state.ChildCount or 0) + 1
 					state.ChildCount = childCount
+					state.Flags = state.Flags or {}
+					state.Flags.child_count = childCount
 					local isBoy = math.random() > 0.5
 					local childName = getUniqueChildName(state, isBoy)
 					local childId = "child_" .. tostring(childCount)
 					state.Relationships[childId] = {
 						id = childId,
 						name = childName,
-						type = "family",
+						type = "child", -- CRITICAL: Must be "child" for Continue as Kid!
+						Type = "Child",
 						role = isBoy and "Son" or "Daughter",
 						relationship = 100,
 						age = 0,
@@ -1377,18 +1381,21 @@ Adult.events = {
 				setFlags = { has_child = true, parent = true, overwhelmed_parent = true }, 
 				feedText = "This is harder than you imagined.",
 				eligibility = function(state) return (state.Money or 0) >= 1000, "💸 Need $1,000 for baby supplies" end,
-				-- CRITICAL FIX: Use helper function to avoid duplicate child names
+				-- CRITICAL FIX #CONTINUE-25: Use type="child" for Continue as Kid detection!
 				onResolve = function(state)
 					state.Relationships = state.Relationships or {}
 					local childCount = (state.ChildCount or 0) + 1
 					state.ChildCount = childCount
+					state.Flags = state.Flags or {}
+					state.Flags.child_count = childCount
 					local isBoy = math.random() > 0.5
 					local childName = getUniqueChildName(state, isBoy)
 					local childId = "child_" .. tostring(childCount)
 					state.Relationships[childId] = {
 						id = childId,
 						name = childName,
-						type = "family",
+						type = "child", -- CRITICAL: Must be "child" for Continue as Kid!
+						Type = "Child",
 						role = isBoy and "Son" or "Daughter",
 						relationship = 80,
 						age = 0,
@@ -1405,18 +1412,21 @@ Adult.events = {
 				setFlags = { has_child = true, parent = true, natural_parent = true }, 
 				feedText = "You were born for this!",
 				eligibility = function(state) return (state.Money or 0) >= 1000, "💸 Need $1,000 for baby supplies" end,
-				-- CRITICAL FIX: Use helper function to avoid duplicate child names
+				-- CRITICAL FIX #CONTINUE-26: Use type="child" for Continue as Kid detection!
 				onResolve = function(state)
 					state.Relationships = state.Relationships or {}
 					local childCount = (state.ChildCount or 0) + 1
 					state.ChildCount = childCount
+					state.Flags = state.Flags or {}
+					state.Flags.child_count = childCount
 					local isBoy = math.random() > 0.5
 					local childName = getUniqueChildName(state, isBoy)
 					local childId = "child_" .. tostring(childCount)
 					state.Relationships[childId] = {
 						id = childId,
 						name = childName,
-						type = "family",
+						type = "child", -- CRITICAL: Must be "child" for Continue as Kid!
+						Type = "Child",
 						role = isBoy and "Son" or "Daughter",
 						relationship = 100,
 						age = 0,
@@ -1433,18 +1443,22 @@ Adult.events = {
 				setFlags = { has_child = true, parent = true }, 
 				feedText = "You're not pulling your weight...",
 				eligibility = function(state) return (state.Money or 0) >= 1000, "💸 Need $1,000 for baby supplies" end,
+				-- CRITICAL FIX #CONTINUE-27: Use type="child" for Continue as Kid detection!
 				onResolve = function(state)
 					state.Money = math.max(0, (state.Money or 0) - 1000)
 					state.Relationships = state.Relationships or {}
 					local childCount = (state.ChildCount or 0) + 1
 					state.ChildCount = childCount
+					state.Flags = state.Flags or {}
+					state.Flags.child_count = childCount
 					local isBoy = math.random() > 0.5
 					local childName = getUniqueChildName(state, isBoy)
 					local childId = "child_" .. tostring(childCount)
 					state.Relationships[childId] = {
 						id = childId,
 						name = childName,
-						type = "family",
+						type = "child", -- CRITICAL: Must be "child" for Continue as Kid!
+						Type = "Child",
 						role = isBoy and "Son" or "Daughter",
 						relationship = 90,
 						age = 0,
@@ -1461,18 +1475,21 @@ Adult.events = {
 				effects = { Happiness = 12, Health = -4 }, 
 				setFlags = { has_child = true, parent = true, family_support = true }, 
 				feedText = "👶 Baby shower gifts, hand-me-downs, and grandparents pitching in! Community stepped up BIG!",
-				-- CRITICAL FIX: Use helper function to avoid duplicate child names
+				-- CRITICAL FIX #CONTINUE-28: Use type="child" for Continue as Kid detection!
 				onResolve = function(state)
 					state.Relationships = state.Relationships or {}
 					local childCount = (state.ChildCount or 0) + 1
 					state.ChildCount = childCount
+					state.Flags = state.Flags or {}
+					state.Flags.child_count = childCount
 					local isBoy = math.random() > 0.5
 					local childName = getUniqueChildName(state, isBoy)
 					local childId = "child_" .. tostring(childCount)
 					state.Relationships[childId] = {
 						id = childId,
 						name = childName,
-						type = "family",
+						type = "child", -- CRITICAL: Must be "child" for Continue as Kid!
+						Type = "Child",
 						role = isBoy and "Son" or "Daughter",
 						relationship = 95,
 						age = 0,

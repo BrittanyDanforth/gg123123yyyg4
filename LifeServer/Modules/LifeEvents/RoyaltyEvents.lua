@@ -3151,6 +3151,8 @@ RoyaltyEvents.LifeEvents = {
 		id = "royal_heir_born",
 		title = "👶 Royal Heir Born!",
 		emoji = "👶",
+		-- Store baby gender for use in onResolve
+		_babyGender = nil, -- Will be set in text function
 		-- CRITICAL FIX: Personalized text based on player's country and title
 		text = function(state)
 			local rs = state.RoyalState or {}
@@ -3160,9 +3162,12 @@ RoyaltyEvents.LifeEvents = {
 			local name = state.Name or "Your Highness"
 			local isMonarch = state.Flags and state.Flags.is_monarch
 			
-			-- Random baby gender
+			-- Random baby gender - store for later use in onResolve
 			local babyGender = math.random() > 0.5 and "son" or "daughter"
 			local babyTitle = (babyGender == "son") and "Prince" or "Princess"
+			
+			-- CRITICAL FIX #CONTINUE-21: Store baby gender in state for onResolve
+			state._pendingBabyGender = (babyGender == "son") and "male" or "female"
 			
 			if isMonarch then
 				return string.format(
@@ -3183,6 +3188,70 @@ RoyaltyEvents.LifeEvents = {
 		cooldown = 2,
 		conditions = { requiresFlags = { married = true } },
 		eligibility = function(state) return canHaveRoyalEvents(state) and state.Flags and state.Flags.married end,
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #CONTINUE-22: Actually CREATE the baby in relationships!
+		-- Previous bug: Event just displayed text but never created the child
+		-- This caused Continue as Kid to not work because there were no children!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		onResolve = function(state, choiceIndex)
+			state.Relationships = state.Relationships or {}
+			state.Flags = state.Flags or {}
+			
+			-- Get baby gender from stored value or random
+			local babyGender = state._pendingBabyGender or (math.random() > 0.5 and "male" or "female")
+			state._pendingBabyGender = nil -- Clear temp storage
+			
+			-- Increment child count
+			state.Flags.child_count = (state.Flags.child_count or 0) + 1
+			local childNum = state.Flags.child_count
+			local babyId = "child_" .. tostring(childNum)
+			local babyRole = babyGender == "male" and "Son" or "Daughter"
+			
+			-- Royal baby names
+			local boyNames = {"William", "George", "Alexander", "Charles", "Edward", "James", "Arthur", "Philip", "Henry", "Albert"}
+			local girlNames = {"Charlotte", "Elizabeth", "Victoria", "Alexandra", "Catherine", "Margaret", "Diana", "Anne", "Mary", "Beatrice"}
+			local namePool = babyGender == "male" and boyNames or girlNames
+			
+			-- Avoid duplicate names
+			local existingNames = {}
+			for _, rel in pairs(state.Relationships) do
+				if type(rel) == "table" and rel.name then
+					existingNames[rel.name:lower()] = true
+				end
+			end
+			
+			local babyName = nil
+			for _, name in ipairs(namePool) do
+				if not existingNames[name:lower()] then
+					babyName = name
+					break
+				end
+			end
+			babyName = babyName or namePool[math.random(1, #namePool)]
+			
+			-- Create the royal baby with all required fields for Continue as Kid!
+			state.Relationships[babyId] = {
+				id = babyId,
+				name = babyName,
+				type = "child",
+				Type = "Child",
+				role = babyRole,
+				isFamily = true,
+				isChild = true, -- CRITICAL: Required for Continue as Kid!
+				relationship = 100,
+				age = 0,
+				gender = babyGender,
+				alive = true,
+				bornAt = state.Age or 25,
+				isRoyal = true,
+				royalTitle = babyGender == "male" and "Prince" or "Princess",
+			}
+			
+			-- Set parent flags
+			state.Flags.has_children = true
+			state.Flags.has_heir = true
+			state.Flags.royal_parent = true
+		end,
 		choices = function(state)
 			local rs = state.RoyalState or {}
 			local countryName = rs.countryName or "the kingdom"
