@@ -160,7 +160,11 @@ local AWARDS = {
 	end },
 	{ id = "famous", icon = "🌟", name = "Famous", desc = "Reach 100 Fame", check = function(state) return state and (state.Fame or 0) >= 100 end },
 	{ id = "married", icon = "💒", name = "Married", desc = "Get married", check = function(state) return state and state.Flags and state.Flags.married end },
-	{ id = "royalty", icon = "👑", name = "Royal Blood", desc = "Become royalty", check = function(state) return state and state.Flags and (state.Flags.is_royalty or state.Flags.royal_birth) end },
+	-- CRITICAL FIX #512: Check ALL royalty flags for consistency
+	{ id = "royalty", icon = "👑", name = "Royal Blood", desc = "Become royalty", check = function(state) 
+		return state and state.Flags and (state.Flags.is_royalty or state.Flags.royal_birth or 
+			state.Flags.born_royal or state.Flags.is_royal) 
+	end },
 	{ id = "mafia_boss", icon = "🔫", name = "Crime Boss", desc = "Become a mafia boss", check = function(state) return state and state.MobState and state.MobState.rank == "Boss" end },
 	-- CRITICAL FIX: Check multiple athlete flags, not just signed_athlete!
 	{ id = "athlete", icon = "🏅", name = "Pro Athlete", desc = "Become a professional athlete", check = function(state) 
@@ -211,9 +215,11 @@ local AWARDS = {
 		if not state or not state.RoyaltyState then return false end
 		return (state.RoyaltyState.popularity or 0) >= 90
 	end },
+	-- CRITICAL FIX #512b: Check ALL royalty flags for consistency
 	{ id = "royal_military", icon = "⚔️👑", name = "Royal Soldier", desc = "Serve in military as royalty", check = function(state) 
 		if not state or not state.Flags then return false end
-		return (state.Flags.is_royalty or state.Flags.born_royal) and state.Flags.military_service
+		return (state.Flags.is_royalty or state.Flags.born_royal or state.Flags.royal_birth or state.Flags.is_royal) 
+			and state.Flags.military_service
 	end },
 	-- Crime achievements
 	{ id = "killer", icon = "🔪", name = "Killer", desc = "Take someone's life", check = function(state) return state and state.Flags and (state.Flags.murderer or state.Flags.killed_someone) end },
