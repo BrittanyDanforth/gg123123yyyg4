@@ -8731,16 +8731,19 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #20: Explicitly set CurrentJob to nil for new life
 		-- This ensures no stale job data from previous life is carried over
+		-- CRITICAL FIX #CONTINUE-CLIENT-5: For Continue as Child, use server's Name/Gender!
+		-- Bug: Name/Gender were nil for continued life, causing screens to show blank data
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		currentState = {
-			Name = nil,
+			-- CRITICAL FIX: Use server's Name/Gender for Continue as Child, nil for new life
+			Name = isContinuedAsChild and state.Name or nil,
 			Age = state.Age or 0,
 			Money = state.Money or 0,
 			Happiness = state.Happiness or 50,
 			Health = state.Health or 100,
 			Smarts = state.Smarts or 50,
 			Looks = state.Looks or 50,
-			Gender = nil,
+			Gender = isContinuedAsChild and state.Gender or nil,
 			-- CRITICAL: Include Assets and other fields from server state
 			Assets = state.Assets or { Properties = {}, Vehicles = {}, Items = {} },
 			Relationships = state.Relationships or {},
@@ -8800,6 +8803,13 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 		end
 		hideTutorial()
 		hideDeathOverlay()
+		
+		-- CRITICAL FIX #CONTINUE-CLIENT-6: Clear event state explicitly
+		-- Ensures no stale event data from old life carries over
+		if EventUI then
+			EventUI.currentEventId = nil
+		end
+		awaitingEvent = false
 		
 		-- CRITICAL FIX: Hide ALL screens when starting new life!
 		-- This prevents screens like ProgressScreen from staying visible after death
