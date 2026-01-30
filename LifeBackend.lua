@@ -19757,6 +19757,15 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	newState.Age = childAge
 	newState.Year = (state.Year or 2025) -- Same year
 	
+	-- CRITICAL FIX #CHILD-BIRTHYEAR: Calculate correct birth year for the child!
+	-- Without this, age/year calculations could be wrong
+	newState.BirthYear = newState.Year - childAge
+	
+	-- CRITICAL FIX #CHILD-LOCATION: Inherit country/city from parent
+	-- Child was born in the same location as parent
+	newState.Country = state.Country or "usa"
+	newState.City = state.City or "New York"
+	
 	-- Store reference to child ID for sibling conversion
 	local childRelId = childData and childData.id
 
@@ -20030,6 +20039,9 @@ function LifeBackend:handleContinueAsKid(player, childData)
 						deceased = rel.alive == false,
 						isFamily = true,
 						formerlyParentChild = true, -- Track origin
+						-- CRITICAL FIX #CHILD-SIBLING-ROYAL: Preserve royal status for royal siblings!
+						isRoyal = rel.isRoyal,
+						royalTitle = rel.royalTitle,
 					}
 				end
 			end
@@ -20177,6 +20189,39 @@ function LifeBackend:handleContinueAsKid(player, childData)
 
 	if state.Flags and (state.Flags.criminal or state.Flags.has_criminal_record or state.Flags.notorious) then
 		newState.Flags.criminal_parent = true
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CHILD-ROYAL: If child was born royal, they inherit royal status!
+	-- When a royal parent has children, those children are princes/princesses
+	-- If we continue as that child, they should retain their royal birth status!
+	-- Only applies if royalty gamepass persists
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if child.isRoyal and newState.Flags.royalty_gamepass then
+		debugPrint("[ContinueAsKid] Child was born royal! Setting up royal inheritance...")
+		newState.Flags.royal_birth = true
+		newState.Flags.born_royal = true
+		newState.Flags.is_royalty = true
+		
+		-- Set up RoyalState for the child
+		-- They are NOT the monarch - they're a royal family member who might become one
+		local parentRoyalState = state.RoyalState or {}
+		newState.RoyalState = {
+			isRoyal = true,
+			isMonarch = false, -- Not automatically monarch - that's earned
+			country = parentRoyalState.country or "england",
+			countryName = parentRoyalState.countryName or "United Kingdom",
+			countryEmoji = parentRoyalState.countryEmoji or "🇬🇧",
+			palace = parentRoyalState.palace or "Royal Palace",
+			title = child.royalTitle or (child.gender == "male" and "Prince" or "Princess"),
+			popularity = 50, -- Fresh start on popularity
+			royalFavor = 50,
+			scandals = 0,
+			dutyStreak = 0,
+			lineOfSuccession = 2, -- Behind any surviving parent/siblings
+		}
+		
+		debugPrint("[ContinueAsKid] Royal child setup complete - Title:", newState.RoyalState.title)
+	end
 		newState.Flags.parents_shadow = true
 	end
 
