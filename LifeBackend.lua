@@ -19662,9 +19662,17 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	if not state.Flags or not state.Flags.dead then
 		return { success = false, message = "You can only continue as your kid after dying." }
 	end
+	
+	-- CRITICAL FIX #CHILD-MUTEX: Prevent concurrent Continue as Child requests!
+	-- Without this, rapid clicking could cause race conditions
+	if state.Flags._continuing_as_child then
+		return { success = false, message = "Please wait - already processing..." }
+	end
+	state.Flags._continuing_as_child = true
 
 	-- Cannot chain infinitely - check if already used this feature
 	if state.Flags.already_continued_as_kid then
+		state.Flags._continuing_as_child = nil -- Clear mutex
 		return { success = false, message = "You can only continue as your child once per life." }
 	end
 
@@ -19729,6 +19737,7 @@ function LifeBackend:handleContinueAsKid(player, childData)
 
 	if not child then
 		debugPrint("[ContinueAsKid] FAILED - No child found in relationships")
+		state.Flags._continuing_as_child = nil -- Clear mutex
 		return { success = false, message = "Could not find that child. Make sure you have adult children (18+)." }
 	end
 
@@ -19737,12 +19746,14 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	local childAge = child.age or 0
 	if childAge < 18 and not child.isAdult then
 		debugPrint("[ContinueAsKid] FAILED - Child too young:", childAge)
+		state.Flags._continuing_as_child = nil -- Clear mutex
 		return { success = false, message = string.format("Your child %s is only %d years old. They must be 18 or older.", child.name or "Unknown", childAge) }
 	end
 
 	-- CRITICAL FIX #CONTINUE-10: Better death check
 	if child.deceased or child.dead or child.alive == false then
 		debugPrint("[ContinueAsKid] FAILED - Child is deceased")
+		state.Flags._continuing_as_child = nil -- Clear mutex
 		return { success = false, message = string.format("Your child %s has passed away. You cannot continue as them.", child.name or "Unknown") }
 	end
 
