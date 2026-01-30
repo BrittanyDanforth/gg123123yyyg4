@@ -356,6 +356,51 @@ local function serializeState(state)
 	if state.PathActionCooldowns then
 		serialized.PathActionCooldowns = state.PathActionCooldowns
 	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SERIALIZE-MISSING: Save additional fields that were missing!
+	-- These fields were not being serialized, causing data loss on rejoin
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Save ChildCount for tracking number of children
+	if state.ChildCount then
+		serialized.ChildCount = state.ChildCount
+	end
+	
+	-- Save DegreesEarned for education achievement tracking
+	if state.DegreesEarned then
+		serialized.DegreesEarned = state.DegreesEarned
+	end
+	
+	-- Save Skills for skill-based gameplay
+	if state.Skills then
+		serialized.Skills = state.Skills
+	end
+	
+	-- Save Hobbies for hobby tracking
+	if state.Hobbies then
+		serialized.Hobbies = state.Hobbies
+	end
+	
+	-- Save Milestones for achievement tracking
+	if state.Milestones then
+		serialized.Milestones = state.Milestones
+	end
+	
+	-- Save FormerFriends for relationship history
+	if state.FormerFriends then
+		serialized.FormerFriends = state.FormerFriends
+	end
+	
+	-- Save DeceasedPartners for relationship history
+	if state.DeceasedPartners then
+		serialized.DeceasedPartners = state.DeceasedPartners
+	end
+	
+	-- Save StoryPathProgress for story tracking
+	if state.StoryPathProgress then
+		serialized.StoryPathProgress = state.StoryPathProgress
+	end
 
 	-- Timestamp for debugging
 	serialized._savedAt = os.time()
@@ -13601,6 +13646,70 @@ function LifeBackend:onPlayerAdded(player)
 		-- Restore assets
 		if savedData.Assets then
 			state.Assets = savedData.Assets
+		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #RESTORE-MISSING: Restore additional fields that were missing!
+		-- These fields are now serialized but also need to be restored on rejoin
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		
+		-- Restore story path data
+		if savedData.Paths then
+			state.Paths = savedData.Paths
+		end
+		if savedData.ActivePath then
+			state.ActivePath = savedData.ActivePath
+		end
+		if savedData.PathActionCooldowns then
+			state.PathActionCooldowns = savedData.PathActionCooldowns
+		end
+		if savedData.StoryPathProgress then
+			state.StoryPathProgress = savedData.StoryPathProgress
+		end
+		
+		-- Restore ChildCount
+		if savedData.ChildCount then
+			state.ChildCount = savedData.ChildCount
+		end
+		
+		-- Restore DegreesEarned
+		if savedData.DegreesEarned then
+			state.DegreesEarned = savedData.DegreesEarned
+		end
+		
+		-- Restore Skills
+		if savedData.Skills then
+			state.Skills = savedData.Skills
+		end
+		
+		-- Restore Hobbies
+		if savedData.Hobbies then
+			state.Hobbies = savedData.Hobbies
+		end
+		
+		-- Restore Milestones
+		if savedData.Milestones then
+			state.Milestones = savedData.Milestones
+		end
+		
+		-- Restore FormerFriends
+		if savedData.FormerFriends then
+			state.FormerFriends = savedData.FormerFriends
+		end
+		
+		-- Restore DeceasedPartners
+		if savedData.DeceasedPartners then
+			state.DeceasedPartners = savedData.DeceasedPartners
+		end
+		
+		-- Restore EventHistory (for cooldowns)
+		if savedData.EventHistory then
+			state.EventHistory = savedData.EventHistory
+		end
+		
+		-- Restore FinancialState
+		if savedData.FinancialState then
+			state.FinancialState = savedData.FinancialState
 		end
 
 		-- CRITICAL: Set flag to tell client to SKIP the intro (data was restored)
