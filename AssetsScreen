@@ -505,9 +505,48 @@ function AssetsScreen:updateState(newState)
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #26: Detect new life and reset assets view
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #CONTINUE-SCREEN-4: Also detect Continue as Child!
+		-- Continue as Child starts at age 18+, so age <= 1 doesn't catch it!
+		-- CRITICAL FIX #CONTINUE-SCREEN-4B: Only trigger on FIRST detection!
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		local wasAge = self.playerState and self.playerState.Age or 0
 		local newAge = newState.Age or 0
 		local isNewLife = (wasAge > 5 and newAge <= 1)
+		
+		-- CRITICAL FIX: Detect Continue as Child by checking flags or name change
+		-- Only trigger if NEW state has the flag but OLD state didn't
+		local isContinuedAsChild = false
+		local oldFlags = self.playerState and self.playerState.Flags or {}
+		local newFlags = newState.Flags or {}
+		
+		local newHasContinueFlag = newFlags.continued_as_child == true or
+		                           newFlags.inherited_from_parent == true or
+		                           newFlags.new_life_started == true
+		local oldHadContinueFlag = oldFlags.continued_as_child == true or
+		                           oldFlags.inherited_from_parent == true or
+		                           oldFlags.new_life_started == true
+		
+		if newHasContinueFlag and not oldHadContinueFlag then
+			isContinuedAsChild = true
+			log("🔄 CONTINUE AS CHILD FLAG DETECTED (first time)")
+		end
+		
+		-- Also detect by name change mid-life (shouldn't happen in normal gameplay)
+		local wasName = self.playerState and self.playerState.Name or ""
+		local newName = newState.Name or ""
+		if wasAge >= 10 and newName ~= "" and wasName ~= "" and newName ~= wasName then
+			isContinuedAsChild = true
+			log("🔄 NAME CHANGED MID-LIFE (Continue as Child detected) - Was:", wasName, "Now:", newName)
+		end
+		
+		-- CRITICAL FIX #TIME-MACHINE-SCREEN-4: Detect Time Machine to baby!
+		-- User bug: "When i used time travel back to baby i still have my kid"
+		local isTimeMachineToBaby = false
+		if wasAge > 10 and newAge == 0 and newName ~= "" and newName == wasName then
+			isTimeMachineToBaby = true
+			log("⏰ TIME MACHINE TO BABY DETECTED! Was age:", wasAge, "Now:", newAge)
+		end
 		
 		self.playerState = newState
 		
@@ -531,9 +570,10 @@ function AssetsScreen:updateState(newState)
 			end)(), ", "))
 		end
 		
-		-- Force refresh on new life to clear old assets display
-		if isNewLife then
-			log("🔄 NEW LIFE DETECTED! Forcing assets UI refresh")
+		-- Force refresh on new life OR continue as child OR time machine to clear old assets display
+		if isNewLife or isContinuedAsChild or isTimeMachineToBaby then
+			log("🔄 LIFE RESET DETECTED! Forcing assets UI refresh")
+			log("  isNewLife:", isNewLife, "isContinuedAsChild:", isContinuedAsChild, "isTimeMachineToBaby:", isTimeMachineToBaby)
 			self.currentTab = "shop" -- Reset to shop tab for new life (baby has no assets)
 		end
 		

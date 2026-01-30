@@ -3255,18 +3255,26 @@ function LifeEvents.buildYearQueue(state, options)
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #NBA-1: ADD NBA CAREER CATEGORY INJECTION
-	-- Inject NBA events for basketball players or those with basketball background
+	-- CRITICAL FIX #SPORTS-SPAM-7: STRICTER eligibility - don't inject for casual players!
+	-- BUG: Players who just "liked basketball" as a kid were getting NBA draft events!
+	-- Now requires: college/varsity basketball OR actual NBA career flags
+	-- plays_basketball alone is NOT enough - that's just childhood interest
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local isNBAEligible = state.Flags and (
-		state.Flags.plays_basketball or state.Flags.nba_player or state.Flags.nba_declared or
-		state.Flags.college_basketball or state.Flags.basketball_prodigy
+	local hatesSportsNBA = state.Flags and (state.Flags.hates_sports or state.Flags.prefers_non_sports)
+	local isNBAEligible = not hatesSportsNBA and state.Flags and (
+		-- Must have SERIOUS basketball background, not just childhood play
+		state.Flags.nba_player or state.Flags.nba_declared or state.Flags.nba_drafted or
+		state.Flags.college_basketball or state.Flags.varsity_basketball or
+		state.Flags.basketball_prodigy or state.Flags.aau_player or
+		state.Flags.march_madness_star or state.Flags.college_poy
+		-- NOTE: plays_basketball alone is NOT enough for NBA career events!
 	)
 	local hasNBAJob = state.CurrentJob and (
 		(state.CurrentJob.id or ""):lower():find("nba") or
 		(state.CurrentJob.id or ""):lower():find("basketball")
 	)
 	
-	if isNBAEligible or hasNBAJob then
+	if (isNBAEligible or hasNBAJob) and not hatesSportsNBA then
 		local hasNBACat = false
 		for _, cat in ipairs(categories) do
 			if cat == "career_nba" then hasNBACat = true break end
@@ -3278,18 +3286,26 @@ function LifeEvents.buildYearQueue(state, options)
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #NFL-1: ADD NFL CAREER CATEGORY INJECTION
-	-- Inject NFL events for football players or those with football background
+	-- CRITICAL FIX #SPORTS-SPAM-8: STRICTER eligibility - don't inject for casual players!
+	-- BUG: Players who just "liked football" as a kid were getting NFL Combine events!
+	-- Now requires: college/varsity football OR actual NFL career flags
+	-- plays_football alone is NOT enough - that's just childhood interest
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local isNFLEligible = state.Flags and (
-		state.Flags.plays_football or state.Flags.nfl_player or state.Flags.nfl_declared or
-		state.Flags.college_football or state.Flags.football_star
+	local hatesSportsNFL = state.Flags and (state.Flags.hates_sports or state.Flags.prefers_non_sports)
+	local isNFLEligible = not hatesSportsNFL and state.Flags and (
+		-- Must have SERIOUS football background, not just childhood play
+		state.Flags.nfl_player or state.Flags.nfl_declared or state.Flags.nfl_drafted or
+		state.Flags.college_football or state.Flags.varsity_football or
+		state.Flags.football_star or state.Flags.heisman_winner or
+		state.Flags.bowl_game_mvp or state.Flags.camp_standout
+		-- NOTE: plays_football alone is NOT enough for NFL career events!
 	)
 	local hasNFLJob = state.CurrentJob and (
 		(state.CurrentJob.id or ""):lower():find("nfl") or
 		(state.CurrentJob.id or ""):lower():find("football")
 	)
 	
-	if isNFLEligible or hasNFLJob then
+	if (isNFLEligible or hasNFLJob) and not hatesSportsNFL then
 		local hasNFLCat = false
 		for _, cat in ipairs(categories) do
 			if cat == "career_nfl" then hasNFLCat = true break end
@@ -3302,17 +3318,45 @@ function LifeEvents.buildYearQueue(state, options)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- YOUTH ATHLETICS CATEGORY INJECTION
 	-- Ages 4-18: Foundation athletic events for young players
-	-- Inject for kids/teens with athletic interest OR all players 4-18
+	-- CRITICAL FIX #SPORTS-SPAM-2: Don't inject for ALL kids - only those with interest!
+	-- BUG: Non-athletic kids were getting sports events constantly
+	-- Now: Young discovery phase (4-9) has LOW chance injection, older kids need interest
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local age = state.Age or 0
 	local isYouthAthleticsAge = age >= 4 and age <= 18
+	local isDiscoveryAge = age >= 4 and age <= 9  -- Young enough to discover sports interest
+	-- CRITICAL FIX: Stronger check for actual athletic participation
 	local hasAthleticInterest = state.Flags and (
-		state.Flags.athletic_kid or state.Flags.likes_sports or state.Flags.sporty_kid or
+		state.Flags.athletic_kid or state.Flags.sporty_kid or
 		state.Flags.plays_basketball or state.Flags.plays_football or state.Flags.plays_baseball or
-		state.Flags.on_sports_team or state.Flags.school_sports or state.Flags.athletic_talent
+		state.Flags.on_sports_team or state.Flags.school_sports or state.Flags.athletic_talent or
+		state.Flags.natural_athlete or state.Flags.youth_sports
+	)
+	-- likes_sports alone is weaker - they showed interest but may not be committed
+	local hasWeakInterest = state.Flags and state.Flags.likes_sports and not hasAthleticInterest
+	-- Check if player actively dislikes sports
+	local hatesSportsYouth = state.Flags and (
+		state.Flags.hates_sports or state.Flags.prefers_non_sports or 
+		state.Flags.declined_sports or state.Flags.bookworm or
+		state.Flags.prefers_studying or state.Flags.gamer_kid or
+		state.Flags.academic_focus or state.Flags.nerd_group
 	)
 	
-	if isYouthAthleticsAge or hasAthleticInterest then
+	-- CRITICAL FIX: More selective injection
+	-- Discovery age (4-9): Allow some events so kids can discover if they like sports
+	-- Development age (10-18): Only if they showed interest AND don't hate sports
+	local shouldInjectYouthAthletics = false
+	if hatesSportsYouth then
+		shouldInjectYouthAthletics = false -- Never inject for kids who hate sports
+	elseif hasAthleticInterest then
+		shouldInjectYouthAthletics = true -- Always inject for athletic kids
+	elseif isDiscoveryAge and not hatesSportsYouth then
+		shouldInjectYouthAthletics = true -- Young kids can discover sports
+	elseif hasWeakInterest and isYouthAthleticsAge then
+		shouldInjectYouthAthletics = true -- Kids who showed some interest get more chances
+	end
+	
+	if shouldInjectYouthAthletics then
 		local hasYouthAthCat = false
 		for _, cat in ipairs(categories) do
 			if cat == "youth_athletics" then hasYouthAthCat = true break end
@@ -3325,17 +3369,27 @@ function LifeEvents.buildYearQueue(state, options)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- COLLEGE SPORTS CATEGORY INJECTION
 	-- Ages 17-24: College basketball, football, baseball events
-	-- Inject for college athletes or those with varsity/athletic background
+	-- CRITICAL FIX #SPORTS-SPAM-1: Only inject for players with ACTUAL sports background!
+	-- BUG: "NFL Combine is coming!" event for non-athletes because likes_sports was too weak
+	-- Now requires: college sports flags, varsity sports, or declared for draft
+	-- Removed hasAthleticInterest - likes_sports alone is NOT enough for college sports!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isCollegeSportsAge = age >= 17 and age <= 24
+	-- CRITICAL FIX: Stricter flags - must have ACTUAL sports participation, not just interest
 	local hasCollegeSportsFlags = state.Flags and (
 		state.Flags.college_basketball or state.Flags.college_football or state.Flags.college_baseball or
-		state.Flags.college_athlete or state.Flags.scholarship_athlete or state.Flags.varsity_athlete or
+		state.Flags.college_athlete or state.Flags.scholarship_athlete or 
+		-- CRITICAL: Varsity sports require actual participation, not just tryouts
+		(state.Flags.varsity_athlete and (state.Flags.plays_basketball or state.Flags.plays_football or state.Flags.plays_baseball)) or
 		state.Flags.varsity_basketball or state.Flags.varsity_football or state.Flags.varsity_baseball or
-		state.Flags.nba_draft_eligible or state.Flags.nfl_draft_eligible or state.Flags.march_madness_bid
+		state.Flags.nba_draft_eligible or state.Flags.nfl_draft_eligible or state.Flags.nfl_declared or state.Flags.nba_declared or
+		state.Flags.march_madness_bid or state.Flags.bowl_game_mvp or state.Flags.heisman_winner
 	)
+	-- CRITICAL FIX: Also check they don't hate sports
+	local hatesSports = state.Flags and (state.Flags.hates_sports or state.Flags.prefers_non_sports or state.Flags.declined_sports)
 	
-	if (isCollegeSportsAge and hasAthleticInterest) or hasCollegeSportsFlags then
+	-- CRITICAL FIX: ONLY inject if player has ACTUAL college sports flags, not just age + interest!
+	if hasCollegeSportsFlags and not hatesSports then
 		local hasColSportsCat = false
 		for _, cat in ipairs(categories) do
 			if cat == "college_sports" then hasColSportsCat = true break end

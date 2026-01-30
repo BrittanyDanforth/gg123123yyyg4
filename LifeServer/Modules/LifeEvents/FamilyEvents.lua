@@ -160,16 +160,19 @@ FamilyEvents.events = {
 					
 					local childId = "child_" .. tostring(os.clock()):gsub("%.", "") .. "_" .. math.random(1000, 9999)
 					
+					-- CRITICAL FIX #CONTINUE-23: Use type="child" for proper detection by Continue as Kid!
+					-- Previous bug: type="family" made it harder to detect children
 					state.Relationships[childId] = {
 						id = childId,
 						name = childName,
-						type = "family",
+						type = "child", -- CRITICAL: Must be "child" for Continue as Kid detection!
+						Type = "Child", -- Also set uppercase for compatibility
 						role = isBoy and "Son" or "Daughter",
 						relationship = 100, -- Babies start with max love!
 						age = 0,
 						gender = isBoy and "male" or "female",
 						alive = true,
-						isChild = true,
+						isChild = true, -- CRITICAL: Must be true for aging system!
 						isFamily = true,
 						birthYear = state.Year or 2025,
 						pendingName = true, -- Flag to allow renaming

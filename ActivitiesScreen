@@ -768,11 +768,53 @@ function ActivitiesScreen:updateState(newState)
 		-- CRITICAL FIX #24: Detect new life and rebuild UI completely
 		-- If age went from high to 0-1, this is a new life - need fresh UI
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #CONTINUE-SCREEN-1: Also detect Continue as Child!
+		-- Continue as Child starts at age 18+, so age <= 1 doesn't catch it!
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		local newAge = newState.Age or 0
 		local isNewLife = (wasAge > 5 and newAge <= 1)
 		
-		if isNewLife then
-			log("🔄 NEW LIFE DETECTED! Rebuilding activities UI completely")
+		-- CRITICAL FIX: Detect Continue as Child by checking flags or name change
+		-- CRITICAL FIX #CONTINUE-SCREEN-1B: Only trigger on FIRST detection!
+		-- The flags persist forever, so check if we ALREADY had these flags
+		local isContinuedAsChild = false
+		local oldFlags = self.playerState and self.playerState.Flags or {}
+		local newFlags = newState.Flags or {}
+		
+		-- Only trigger if NEW state has the flag but OLD state didn't
+		local newHasContinueFlag = newFlags.continued_as_child == true or
+		                           newFlags.inherited_from_parent == true or
+		                           newFlags.new_life_started == true
+		local oldHadContinueFlag = oldFlags.continued_as_child == true or
+		                           oldFlags.inherited_from_parent == true or
+		                           oldFlags.new_life_started == true
+		
+		if newHasContinueFlag and not oldHadContinueFlag then
+			isContinuedAsChild = true
+			log("🔄 CONTINUE AS CHILD FLAG DETECTED (first time)")
+		end
+		
+		-- Also detect by name change mid-life (shouldn't happen in normal gameplay)
+		local wasName = self.playerState and self.playerState.Name or ""
+		local newName = newState.Name or ""
+		if wasAge >= 10 and newName ~= "" and wasName ~= "" and newName ~= wasName then
+			isContinuedAsChild = true
+			log("🔄 NAME CHANGED MID-LIFE (Continue as Child detected) - Was:", wasName, "Now:", newName)
+		end
+		
+		-- CRITICAL FIX #TIME-MACHINE-SCREEN-1: Detect Time Machine to baby!
+		-- User bug: "When i used time travel back to baby i still have my kid"
+		-- When someone uses Time Machine to go back to baby, we need to rebuild UI
+		local isTimeMachineToBaby = false
+		if wasAge > 10 and newAge == 0 and newName ~= "" and newName == wasName then
+			-- Same person but went back to baby = Time Machine
+			isTimeMachineToBaby = true
+			log("⏰ TIME MACHINE TO BABY DETECTED! Was age:", wasAge, "Now:", newAge)
+		end
+		
+		if isNewLife or isContinuedAsChild or isTimeMachineToBaby then
+			log("🔄 LIFE RESET DETECTED! Rebuilding activities UI completely")
+			log("  isNewLife:", isNewLife, "isContinuedAsChild:", isContinuedAsChild, "isTimeMachineToBaby:", isTimeMachineToBaby)
 			-- Reset to default tab for new life
 			self.currentTab = "mindbody"
 			if self.isVisible then
@@ -885,6 +927,56 @@ function ActivitiesScreen:getFlags()
 	local state = self.playerState
 	if not state then return {} end
 	return state.Flags or {}
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Get player gender for dynamic title display
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ActivitiesScreen:getGender()
+	local state = self.playerState
+	if not state then return "Male" end
+	return state.Gender or "Male"
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Convert hardcoded dual-gender titles to gender-specific titles
+-- "King/Queen" → "King" or "Queen" based on player gender
+-- "Prince/Princess" → "Prince" or "Princess" based on player gender
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ActivitiesScreen:getGenderAwareTitle(title)
+	if not title then return title end
+	
+	local isFemale = self:getGender() == "Female"
+	
+	-- Map of dual titles to their gender-specific versions
+	local replacements = {
+		["King/Queen"] = isFemale and "Queen" or "King",
+		["Queen/King"] = isFemale and "Queen" or "King",
+		["King/Queen's Partner"] = isFemale and "King's Partner" or "Queen's Partner",
+		["Queen/King's Partner"] = isFemale and "King's Partner" or "Queen's Partner",
+		["Prince/Princess"] = isFemale and "Princess" or "Prince",
+		["Princess/Prince"] = isFemale and "Princess" or "Prince",
+		["Young Prince/Princess"] = isFemale and "Young Princess" or "Young Prince",
+		["Young Princess/Prince"] = isFemale and "Young Princess" or "Young Prince",
+		["Emperor/Empress"] = isFemale and "Empress" or "Emperor",
+		["Empress/Emperor"] = isFemale and "Empress" or "Emperor",
+		["Duke/Duchess"] = isFemale and "Duchess" or "Duke",
+		["Duchess/Duke"] = isFemale and "Duchess" or "Duke",
+		["Lord/Lady"] = isFemale and "Lady" or "Lord",
+		["Lady/Lord"] = isFemale and "Lady" or "Lord",
+	}
+	
+	-- Check if the title matches any dual pattern and replace
+	for pattern, replacement in pairs(replacements) do
+		if title == pattern or title:find(pattern, 1, true) then
+			if title == pattern then
+				return replacement
+			end
+			return title:gsub(pattern:gsub("/", "/"):gsub("([%(%)%.%%%+%-%*%?%[%^%$])", "%%%1"), replacement)
+		end
+	end
+	
+	return title
 end
 
 -- Calculate effectiveness preview for an activity
@@ -1521,11 +1613,12 @@ local StoryPathData = {
 			{ id = "royal_charity", name = "Royal Charity", emoji = "💝", desc = "Charitable works", effect = "+Love", stat = "royal_favor" },
 			{ id = "state_dinner", name = "State Dinner", emoji = "🍽️", desc = "Host foreign dignitaries", effect = "+Diplomacy", stat = "royal_favor" },
 			-- CRITICAL FIX: heir requires married_to_royalty flag!
-			{ id = "heir", name = "Have an Heir", emoji = "👶", desc = "Secure the succession", effect = "+Dynasty", stat = "royal_favor",
+			-- CRITICAL FIX #KID-FRIENDLY-ROYAL-7: Kid-friendly descriptions
+			{ id = "heir", name = "Have a Royal Baby", emoji = "👶", desc = "Have a child to continue the royal family", effect = "+Family", stat = "royal_favor",
 				requiresFlags = { married_to_royalty = true }, lockedText = "🔒 Marry into royalty first" },
 			-- CRITICAL FIX: decree requires is_monarch flag!
-			{ id = "decree", name = "Royal Decree", emoji = "📜", desc = "Issue a royal order", effect = "Policy change", stat = "royal_favor",
-				requiresFlags = { is_monarch = true }, lockedText = "🔒 Become Monarch first" },
+			{ id = "decree", name = "Royal Order", emoji = "📜", desc = "Tell everyone what to do", effect = "Change rules", stat = "royal_favor",
+				requiresFlags = { is_monarch = true }, lockedText = "🔒 Become King/Queen first" },
 		}
 	},
 	-- CRITICAL FIX: Added requiresFlags to activities so client can show locked state
@@ -1541,14 +1634,16 @@ local StoryPathData = {
 		activities = {
 			{ id = "royal_duty", name = "Royal Duty", emoji = "📋", desc = "Fulfill your obligations", effect = "+Popularity", stat = "royal_favor" },
 			{ id = "charity", name = "Charity Event", emoji = "💝", desc = "Help the people", effect = "+Love", stat = "royal_favor" },
-			{ id = "diplomacy", name = "Diplomacy", emoji = "🤝", desc = "Strengthen alliances", effect = "+Alliances", stat = "royal_favor" },
-			{ id = "succession", name = "Advance Succession", emoji = "📈", desc = "Move up the line", effect = "+Position", stat = "royal_favor" },
+			-- CRITICAL FIX #KID-FRIENDLY-ROYAL-8: Kid-friendly descriptions
+			{ id = "diplomacy", name = "Meet Other Leaders", emoji = "🤝", desc = "Make friends with other countries", effect = "+Friends", stat = "royal_favor" },
+			{ id = "succession", name = "Get Closer to Ruling", emoji = "📈", desc = "Move up in line to be King/Queen", effect = "+Position", stat = "royal_favor" },
 			-- CRITICAL FIX: decree requires is_monarch flag!
-			{ id = "decree", name = "Royal Decree", emoji = "📜", desc = "Change the laws", effect = "Policy change", stat = "royal_favor", 
-				requiresFlags = { is_monarch = true }, lockedText = "🔒 Become Monarch first" },
+			{ id = "decree", name = "Royal Order", emoji = "📜", desc = "Make new rules for the kingdom", effect = "Change rules", stat = "royal_favor", 
+				requiresFlags = { is_monarch = true }, lockedText = "🔒 Become King/Queen first" },
 			-- CRITICAL FIX: coronation_prep requires heir_apparent_reached flag!
-			{ id = "coronation_prep", name = "Coronation Prep", emoji = "👑", desc = "Prepare to rule", effect = "+Readiness", stat = "royal_favor",
-				requiresFlags = { heir_apparent_reached = true }, lockedText = "🔒 Reach Heir Apparent stage" },
+			-- CRITICAL FIX #KID-FRIENDLY-ROYAL-20: Kid-friendly text
+			{ id = "coronation_prep", name = "Get Ready to Rule", emoji = "👑", desc = "Prepare to become King/Queen", effect = "+Readiness", stat = "royal_favor",
+				requiresFlags = { heir_apparent_reached = true }, lockedText = "🔒 Reach 'Next to Rule' stage" },
 		}
 	},
 }
@@ -4339,7 +4434,10 @@ function ActivitiesScreen:createActivityCard(parent, item, order, accentColor, p
 			elseif item.requiresFlag == "is_royalty" or item.requiresFlag == "royal_birth" then
 				btnText = "👑 Royalty Only"
 			elseif item.requiresFlag == "is_monarch" then
-				btnText = "👑 Monarch Only"
+				-- CRITICAL FIX #KID-FRIENDLY-ROYAL-9: Kid-friendly text
+				-- CRITICAL FIX: Apply gender-aware title
+				local monarchTitle = self:getGender() == "Female" and "Queen" or "King"
+				btnText = "👑 " .. monarchTitle .. " Only"
 			elseif item.requiresFlag == "has_job" or item.requiresFlag == "employed" then
 				btnText = "💼 Need Job"
 			else
@@ -6833,7 +6931,12 @@ function ActivitiesScreen:populateRoyal()
 	local isMonarch = royalState.isMonarch
 	local popularity = royalState.popularity or 50
 	local countryName = royalState.countryName or "Kingdom"
-	local title = royalState.title or (isMonarch and "Monarch" or "Royal")
+	-- CRITICAL FIX #KID-FRIENDLY-ROYAL-10: Kid-friendly default title
+	-- CRITICAL FIX: Apply gender-aware title - "King/Queen" becomes "King" or "Queen" based on gender
+	local defaultTitle = isMonarch and (self:getGender() == "Female" and "Queen" or "King") or "Royal"
+	local title = royalState.title or defaultTitle
+	-- Also convert any existing dual-gender title
+	title = self:getGenderAwareTitle(title)
 	
 	-- Royal status header
 	local headerCard = Instance.new("Frame")
@@ -7393,8 +7496,9 @@ function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 		mafia = { {0, "Associate"}, {100, "Soldier"}, {500, "Capo"}, {2000, "Underboss"}, {10000, "Don"} },
 		celebrity = { {0, "Aspiring"}, {20, "Influencer"}, {50, "Rising Star"}, {80, "Celebrity"}, {120, "Icon"} },
 		-- SYNCED with LifeBackend: royal thresholds reduced for balance
-		royal = { {0, "Commoner"}, {15, "Courtier"}, {35, "Noble"}, {60, "Consort"}, {100, "Monarch Consort"} },
-		royal_born = { {0, "Heir"}, {15, "Young Royal"}, {35, "Working Royal"}, {60, "Heir Apparent"}, {100, "Monarch"} },
+		-- CRITICAL FIX #KID-FRIENDLY-ROYAL-11: Kid-friendly stage names
+		royal = { {0, "Newcomer"}, {15, "Palace Friend"}, {35, "Royal Helper"}, {60, "Royal Spouse"}, {100, "Queen/King's Partner"} },
+		royal_born = { {0, "Young Prince/Princess"}, {15, "Growing Royal"}, {35, "Working Royal"}, {60, "Next to Rule"}, {100, "King/Queen"} },
 	}
 	
 	local thresholds = pathThresholds[pathId] or {}
@@ -7485,7 +7589,9 @@ function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 	progressText.TextXAlignment = Enum.TextXAlignment.Left
 	progressText.ZIndex = 84
 	if nextThreshold then
-		progressText.Text = "📈 " .. math.floor(progress) .. "/" .. nextThreshold .. " → " .. nextStageName
+		-- CRITICAL FIX: Apply gender-aware title conversion
+		local displayNextStage = self:getGenderAwareTitle(nextStageName)
+		progressText.Text = "📈 " .. math.floor(progress) .. "/" .. nextThreshold .. " → " .. displayNextStage
 	else
 		progressText.Text = "👑 MAX RANK! (" .. math.floor(progress) .. " pts)"
 	end
@@ -7503,7 +7609,9 @@ function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 	tipText.LayoutOrder = 1
 	tipText.ZIndex = 83
 	if nextStageName then
-		tipText.Text = "💡 Complete activities below to reach " .. nextStageName .. " and unlock new jobs!"
+		-- CRITICAL FIX: Apply gender-aware title conversion
+		local displayNextStage = self:getGenderAwareTitle(nextStageName)
+		tipText.Text = "💡 Complete activities below to reach " .. displayNextStage .. " and unlock new jobs!"
 	else
 		tipText.Text = "🏆 You've reached the top! All path jobs unlocked in Occupation tab!"
 	end
@@ -7608,8 +7716,9 @@ function ActivitiesScreen:populateStoryPath()
 		mafia = { {0, "Associate"}, {100, "Soldier"}, {500, "Capo"}, {2000, "Underboss"}, {10000, "Don"} },
 		celebrity = { {0, "Aspiring"}, {20, "Influencer"}, {50, "Rising Star"}, {80, "Celebrity"}, {120, "Icon"} },
 		-- CRITICAL FIX: Added missing royal thresholds (synced with LifeBackend)
-		royal = { {0, "Commoner"}, {15, "Courtier"}, {35, "Noble"}, {60, "Consort"}, {100, "Monarch Consort"} },
-		royal_born = { {0, "Heir"}, {15, "Young Royal"}, {35, "Working Royal"}, {60, "Heir Apparent"}, {100, "Monarch"} },
+		-- CRITICAL FIX #KID-FRIENDLY-ROYAL-12: Kid-friendly stage names
+		royal = { {0, "Newcomer"}, {15, "Palace Friend"}, {35, "Royal Helper"}, {60, "Royal Spouse"}, {100, "Queen/King's Partner"} },
+		royal_born = { {0, "Young Prince/Princess"}, {15, "Growing Royal"}, {35, "Working Royal"}, {60, "Next to Rule"}, {100, "King/Queen"} },
 	}
 	
 	local thresholds = pathThresholds[activePath] or {}
@@ -7640,7 +7749,9 @@ function ActivitiesScreen:populateStoryPath()
 	progressLabel.TextTransparency = 0.2
 	progressLabel.TextXAlignment = Enum.TextXAlignment.Left
 	if nextThreshold then
-		progressLabel.Text = "📈 " .. math.floor(progress) .. "/" .. nextThreshold .. " pts to " .. nextStageName
+		-- CRITICAL FIX: Apply gender-aware title conversion
+		local displayNextStage = self:getGenderAwareTitle(nextStageName)
+		progressLabel.Text = "📈 " .. math.floor(progress) .. "/" .. nextThreshold .. " pts to " .. displayNextStage
 	else
 		progressLabel.Text = "👑 MAX RANK - " .. math.floor(progress) .. " pts"
 	end
@@ -7806,7 +7917,8 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	-- Now shows locked state for activities with unmet requiresFlags
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isLocked = false
-	local lockedMsg = activity.lockedText or "🔒 Requirements not met"
+	-- CRITICAL FIX: Apply gender-aware title conversion to locked messages
+	local lockedMsg = self:getGenderAwareTitle(activity.lockedText or "🔒 Requirements not met")
 	local flags = self.playerState and self.playerState.Flags or {}
 	
 	if activity.requiresFlags then
@@ -7903,6 +8015,7 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	nameLabel.Parent = card
 	
 	-- Activity description
+	-- CRITICAL FIX: Apply gender-aware title conversion to description
 	local descLabel = Instance.new("TextLabel")
 	descLabel.Size = UDim2.new(0.55, 0, 0, 18)
 	descLabel.Position = UDim2.new(0, 72, 0, 34)
@@ -7911,7 +8024,7 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	descLabel.TextSize = 12
 	descLabel.TextColor3 = C.Gray500
 	descLabel.TextXAlignment = Enum.TextXAlignment.Left
-	descLabel.Text = activity.desc or activity.effect
+	descLabel.Text = self:getGenderAwareTitle(activity.desc or activity.effect)
 	descLabel.ZIndex = 84
 	descLabel.Parent = card
 	
@@ -8208,8 +8321,9 @@ function ActivitiesScreen:simulateStoryPathActivity(activity, pathInfo)
 				criminal = { "Hustler", "Operator", "Lieutenant", "Underboss", "Crime Boss" },
 				celebrity = { "Aspiring", "Influencer", "Rising Star", "Celebrity", "Icon" },
 				mafia = { "Associate", "Soldier", "Capo", "Underboss", "Don" },
-				royal = { "Commoner", "Courtier", "Noble", "Consort", "Monarch Consort" },
-				royal_born = { "Heir", "Young Royal", "Working Royal", "Heir Apparent", "Monarch" },
+				-- CRITICAL FIX #KID-FRIENDLY-ROYAL-13: Kid-friendly stage names
+				royal = { "Newcomer", "Palace Friend", "Royal Helper", "Royal Spouse", "Queen/King's Partner" },
+				royal_born = { "Young Prince/Princess", "Growing Royal", "Working Royal", "Next to Rule", "King/Queen" },
 			}
 			
 			local pathThresholds = thresholds[pathInfo.id]
@@ -8227,6 +8341,8 @@ function ActivitiesScreen:simulateStoryPathActivity(activity, pathInfo)
 				-- Promotion!
 				if newStage > oldStage then
 					local newTitle = pathStages[newStage]
+					-- CRITICAL FIX: Apply gender-aware title conversion
+					newTitle = self:getGenderAwareTitle(newTitle)
 					self:updateInfoBar()
 					self:showActivityResult(true, "🎉 PROMOTED TO " .. string.upper(newTitle) .. "!\n\nYou've advanced on your path!", activity, "🎉")
 					
@@ -8828,7 +8944,8 @@ local ActivityEventTemplates = {
 			},
 			choices = {
 				{ text = "🏇 Horseback riding", feed = "A gallant ride through the grounds!" },
-				{ text = "🎺 Royal concert", feed = "Music fit for a monarch!" },
+				-- CRITICAL FIX #KID-FRIENDLY-ROYAL-14: Kid-friendly text
+				{ text = "🎺 Royal concert", feed = "Music fit for royalty!" },
 				{ text = "🍵 Tea in the garden", feed = "Refined and relaxing." },
 			},
 		},

@@ -206,14 +206,21 @@ local AWARDS = {
 		return state.Flags.has_secret_identity and (state.Flags.missions_completed or 0) >= 10
 	end },
 	-- Royalty-specific achievements
-	{ id = "coronated", icon = "👑", name = "Coronated", desc = "Be crowned as monarch", check = function(state) return state and state.Flags and state.Flags.coronation_complete end },
-	{ id = "royal_scandal", icon = "📸", name = "Scandalous Royal", desc = "Cause 5+ royal scandals", check = function(state) 
-		if not state or not state.RoyaltyState then return false end
-		return (state.RoyaltyState.scandals or 0) >= 5
+	-- CRITICAL FIX #KID-FRIENDLY-ROYAL-15: Kid-friendly text + fixed RoyaltyState -> RoyalState
+	{ id = "coronated", icon = "👑", name = "Crowned!", desc = "Become King or Queen", check = function(state) return state and state.Flags and state.Flags.coronation_complete end },
+	{ id = "royal_scandal", icon = "📸", name = "Royal Trouble", desc = "Get into 5+ royal scandals", check = function(state) 
+		-- CRITICAL FIX #ROYAL-STATE-1: Check both RoyaltyState AND RoyalState for compatibility
+		if not state then return false end
+		local royalState = state.RoyalState or state.RoyaltyState
+		if not royalState then return false end
+		return (royalState.scandals or 0) >= 5
 	end },
-	{ id = "beloved_monarch", icon = "❤️", name = "Beloved Monarch", desc = "Reach 90+ royal popularity", check = function(state) 
-		if not state or not state.RoyaltyState then return false end
-		return (state.RoyaltyState.popularity or 0) >= 90
+	{ id = "beloved_monarch", icon = "❤️", name = "Everyone Loves You!", desc = "Reach 90+ popularity as a royal", check = function(state) 
+		-- CRITICAL FIX #ROYAL-STATE-2: Check both RoyaltyState AND RoyalState for compatibility
+		if not state then return false end
+		local royalState = state.RoyalState or state.RoyaltyState
+		if not royalState then return false end
+		return (royalState.popularity or 0) >= 90
 	end },
 	-- CRITICAL FIX #512b: Check ALL royalty flags for consistency
 	{ id = "royal_military", icon = "⚔️👑", name = "Royal Soldier", desc = "Serve in military as royalty", check = function(state) 

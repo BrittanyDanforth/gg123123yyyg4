@@ -4711,27 +4711,58 @@ local function buildDeathUI()
 	end)
 	
 	-- Handler for Continue as Kid button
-	local ContinueAsKid = remotesFolder:FindFirstChild("ContinueAsKid")
+	-- CRITICAL FIX #CONTINUE-11: Use WaitForChild with timeout to ensure remote is available
+	local ContinueAsKid = nil
+	task.spawn(function()
+		ContinueAsKid = remotesFolder:WaitForChild("ContinueAsKid", 5)
+		if not ContinueAsKid then
+			warn("[LifeClient] ContinueAsKid remote not found after 5s!")
+		else
+			print("[LifeClient] ContinueAsKid remote found successfully")
+		end
+	end)
+	
 	DeathUI.continueAsKidBtn.MouseButton1Click:Connect(function()
-		if not DeathUI._continueAsKidData then return end
+		print("[LifeClient] Continue as Kid button clicked!")
+		
+		if not DeathUI._continueAsKidData then 
+			print("[LifeClient] ERROR: No _continueAsKidData stored!")
+			DeathUI.continueAsKidBtn.Text = "❌ No child data"
+			task.delay(2, function()
+				DeathUI.continueAsKidBtn.Text = "👶 Continue as Your Child"
+			end)
+			return 
+		end
+		
+		print("[LifeClient] Child data:", DeathUI._continueAsKidData.child and DeathUI._continueAsKidData.child.name or "nil")
 		
 		DeathUI.continueAsKidBtn.Text = "⏳ Inheriting legacy..."
+		
+		-- CRITICAL FIX #CONTINUE-12: Re-check remote in case it wasn't loaded yet
+		if not ContinueAsKid then
+			ContinueAsKid = remotesFolder:FindFirstChild("ContinueAsKid")
+		end
 		
 		if ContinueAsKid then
 			local ok, result = pcall(function()
 				return ContinueAsKid:InvokeServer(DeathUI._continueAsKidData.child)
 			end)
 			
+			print("[LifeClient] ContinueAsKid result:", ok, result and result.success, result and result.message)
+			
 			if ok and result and result.success then
 				-- Success! Hide death overlay and refresh
+				print("[LifeClient] SUCCESS! Continuing as child...")
 				hideDeathOverlay()
 				if updateFromState then
 					updateFromState()
 				end
 			else
 				-- Failed - show error
-				DeathUI.continueAsKidBtn.Text = "❌ " .. (result and result.message or "Failed")
-				task.delay(2, function()
+				local errorMsg = (result and result.message) or (not ok and tostring(result)) or "Failed"
+				print("[LifeClient] FAILED:", errorMsg)
+				DeathUI.continueAsKidBtn.Text = "❌ " .. errorMsg
+				task.delay(3, function()
 					if DeathUI._continueAsKidData then
 						local child = DeathUI._continueAsKidData.child
 						DeathUI.continueAsKidBtn.Text = string.format("👶 Continue as %s", child.name or "Your Child")
@@ -4739,7 +4770,11 @@ local function buildDeathUI()
 				end)
 			end
 		else
+			print("[LifeClient] ERROR: ContinueAsKid remote still not available!")
 			DeathUI.continueAsKidBtn.Text = "❌ Feature unavailable"
+			task.delay(2, function()
+				DeathUI.continueAsKidBtn.Text = "👶 Continue as Your Child"
+			end)
 		end
 	end)
 
@@ -4843,6 +4878,15 @@ showDeathOverlay = function(causeText, age, canContinueAsKid, continueAsKidData)
 	local birthYear = 2024 - finalAge
 	local deathYear = 2024
 	
+	-- CRITICAL FIX #CONTINUE-13: Add debug logging for death overlay
+	print("[LifeClient] ═══ DEATH OVERLAY SHOWING ═══")
+	print("[LifeClient] Name:", name, "Age:", finalAge)
+	print("[LifeClient] canContinueAsKid:", tostring(canContinueAsKid))
+	print("[LifeClient] continueAsKidData:", continueAsKidData and "EXISTS" or "NIL")
+	if continueAsKidData and continueAsKidData.child then
+		print("[LifeClient] Child:", continueAsKidData.child.name, "Age:", continueAsKidData.child.age)
+	end
+	
 	DeathUI.title.Text = name
 	DeathUI.lifespan.Text = string.format("%d - %d (%d years)", birthYear, deathYear, finalAge)
 	DeathUI.cause.Text = causeText or "Natural causes"
@@ -4868,10 +4912,23 @@ showDeathOverlay = function(causeText, age, canContinueAsKid, continueAsKidData)
 			
 			-- Store data for the button click handler
 			DeathUI._continueAsKidData = continueAsKidData
+			
+			print("[LifeClient] ✅ Continue as Kid button VISIBLE - Child:", child.name)
 		else
 			DeathUI.continueAsKidBtn.Visible = false
 			DeathUI._continueAsKidData = nil
+			
+			-- CRITICAL FIX #CONTINUE-14: Log WHY the button isn't showing
+			if not canContinueAsKid then
+				print("[LifeClient] ❌ Continue as Kid button HIDDEN - canContinueAsKid is false")
+			elseif not continueAsKidData then
+				print("[LifeClient] ❌ Continue as Kid button HIDDEN - continueAsKidData is nil")
+			elseif not continueAsKidData.child then
+				print("[LifeClient] ❌ Continue as Kid button HIDDEN - continueAsKidData.child is nil")
+			end
 		end
+	else
+		print("[LifeClient] ❌ ERROR: DeathUI.continueAsKidBtn does not exist!")
 	end
 
 	-- Clear old stats
@@ -8565,6 +8622,7 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	-- STEP 1: DETECT IF THIS IS A NEW LIFE (BEFORE updating currentState)
 	-- ═══════════════════════════════════════════════════════════════
 	local isNewLife = false
+	local isContinuedAsChild = false -- CRITICAL FIX: Track Continue as Child separately
 
 	-- CRITICAL: Check if data was RESTORED from save - if so, NEVER treat as new life!
 	local dataRestored = state.Flags and state.Flags.data_restored
@@ -8591,11 +8649,59 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	if (state.Age == 0 or state.Age == nil) and (not state.Name or state.Name == "") then
 		isNewLife = true
 	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CONTINUE-CLIENT-1: Detect Continue as Child!
+	-- User bug: "OLD PAST DECISIONS DONT CLEAR" "SOMETHING RELATING TO MY DAD POPS UP"
+	-- Continue as Child needs special handling - it's a NEW person but NOT age 0
+	-- Check for the continued_as_child flag or the inherit message
+	-- CRITICAL FIX #CONTINUE-CLIENT-7: Only trigger on FIRST sync after continue!
+	-- The flag persists forever, so we must check if this is ALREADY our state
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.Flags and state.Flags.continued_as_child then
+		-- Only trigger if this is NEW to us (not already processed)
+		local alreadyProcessed = currentState and currentState.Flags and currentState.Flags.continued_as_child
+		local sameIdentity = currentState and currentState.Name == state.Name and currentState.Age <= state.Age
+		
+		if not alreadyProcessed and not sameIdentity then
+			isContinuedAsChild = true
+			print("[LifeClient] 🧒 CONTINUE AS CHILD detected! Resetting UI state...")
+		end
+	end
+	-- Also check for the inheritance message pattern (this is always a one-time event)
+	if lastFeedText and lastFeedText:find("You are now") and lastFeedText:find("inherited") then
+		isContinuedAsChild = true
+		print("[LifeClient] 🧒 Continue as Child detected from feed text!")
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #TIME-MACHINE-CLIENT: Detect Time Machine to baby!
+	-- User bug: "When i used time travel back to baby i still have my kid"
+	-- When someone uses Time Machine to go back to baby (age 0), we need to clear
+	-- the feed and reset UI state like a new life
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isTimeMachineToBaby = false
+	if lastFeedText and lastFeedText:find("Time traveled back to age 0") then
+		isTimeMachineToBaby = true
+		print("[LifeClient] ⏰ TIME MACHINE TO BABY detected! Resetting UI state...")
+	end
+	-- Also detect by checking age went to 0 with time machine message
+	if lastFeedText and lastFeedText:find("⏰") and lastFeedText:find("age 0") then
+		isTimeMachineToBaby = true
+		print("[LifeClient] ⏰ Time Machine to baby detected from feed!")
+	end
+	-- Detect significant age decrease (went back more than 10 years) with baby state
+	if currentState and state.Age == 0 and currentState.Age and currentState.Age > 10 then
+		isTimeMachineToBaby = true
+		print("[LifeClient] ⏰ Major age rewind to baby detected! Old age:", currentState.Age)
+	end
 
 	-- CRITICAL OVERRIDE: If data was restored from save, this is NOT a new life!
 	-- This takes precedence over all other checks
 	if dataRestored and state.Name and state.Name ~= "" then
 		isNewLife = false
+		isContinuedAsChild = false -- Also not a continue
+		isTimeMachineToBaby = false -- Also not a time machine reset
 		if not introComplete then
 			introComplete = true  -- Skip intro entirely
 			-- Only print once on actual data restore, not every sync
@@ -8604,13 +8710,32 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════
-	-- STEP 2: HANDLE NEW LIFE RESET
+	-- STEP 2: HANDLE NEW LIFE RESET, CONTINUE AS CHILD, OR TIME MACHINE TO BABY
 	-- ═══════════════════════════════════════════════════════════════
-	if isNewLife then
-
-		-- Reset all intro/game flags
-		introComplete = false
-		selectedGender = nil
+	if isNewLife or isContinuedAsChild or isTimeMachineToBaby then
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #CONTINUE-CLIENT-2: Reset UI state for Continue as Child
+		-- User bug: Old life UI state was carrying over
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if isContinuedAsChild then
+			print("[LifeClient] 🔄 Resetting UI for continued life as child...")
+			introComplete = true  -- Skip intro - they already have a name/gender
+			selectedGender = state.Gender -- Use the child's gender
+		elseif isTimeMachineToBaby then
+			-- CRITICAL FIX #TIME-MACHINE-CLIENT-2: Reset UI for Time Machine to baby
+			-- User bug: "When i used time travel back to baby i still have my kid"
+			-- Time Machine to baby = same person but reset life, show intro to choose gender
+			print("[LifeClient] ⏰ Resetting UI for Time Machine to baby...")
+			introComplete = false  -- Show intro - they need to choose gender again
+			selectedGender = nil
+		else
+			-- Regular new life - show intro
+			introComplete = false
+			selectedGender = nil
+		end
+		
+		-- Reset all game state flags
 		awaitingEvent = false
 		hasShownAgeHint = false
 		
@@ -8626,7 +8751,8 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 		pendingMinigameEventId = nil
 		pendingMinigameChoiceIndex = nil
 
-		-- Clear feed entries
+		-- Clear feed entries - VERY IMPORTANT for Continue as Child!
+		-- User bug: "OLD PAST DECISIONS DONT CLEAR"
 		feedEntryCount = 0
 		-- Clear dark mode feed entry tracking
 		darkModeFeedEntries = {}
@@ -8643,16 +8769,19 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #20: Explicitly set CurrentJob to nil for new life
 		-- This ensures no stale job data from previous life is carried over
+		-- CRITICAL FIX #CONTINUE-CLIENT-5: For Continue as Child, use server's Name/Gender!
+		-- Bug: Name/Gender were nil for continued life, causing screens to show blank data
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		currentState = {
-			Name = nil,
+			-- CRITICAL FIX: Use server's Name/Gender for Continue as Child, nil for new life
+			Name = isContinuedAsChild and state.Name or nil,
 			Age = state.Age or 0,
 			Money = state.Money or 0,
 			Happiness = state.Happiness or 50,
 			Health = state.Health or 100,
 			Smarts = state.Smarts or 50,
 			Looks = state.Looks or 50,
-			Gender = nil,
+			Gender = isContinuedAsChild and state.Gender or nil,
 			-- CRITICAL: Include Assets and other fields from server state
 			Assets = state.Assets or { Properties = {}, Vehicles = {}, Items = {} },
 			Relationships = state.Relationships or {},
@@ -8713,6 +8842,13 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 		hideTutorial()
 		hideDeathOverlay()
 		
+		-- CRITICAL FIX #CONTINUE-CLIENT-6: Clear event state explicitly
+		-- Ensures no stale event data from old life carries over
+		if EventUI then
+			EventUI.currentEventId = nil
+		end
+		awaitingEvent = false
+		
 		-- CRITICAL FIX: Hide ALL screens when starting new life!
 		-- This prevents screens like ProgressScreen from staying visible after death
 		for screenName, screenInstance in pairs(ScreenInstances) do
@@ -8747,8 +8883,72 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 			ScreenInstances.progress:updateState(currentState)
 		end
 
-		-- SHOW INTRO MODAL
-		showIntro()
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #CONTINUE-CLIENT-3: Only show intro for NEW life, not Continue as Child
+		-- User bug: "intro pops up after continuing as child"
+		-- Continue as Child already has name/gender - skip directly to gameplay
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if isContinuedAsChild then
+			-- Skip intro for continued life - they already have identity
+			print("[LifeClient] 🧒 Skipping intro for continued child life:", state.Name)
+			introComplete = true
+			
+			-- Update header with new child's info
+			if state.Name and state.Name ~= "" then
+				nameLabel.Text = state.Name
+			end
+			ageYearLabel.Text = string.format("Age %d • %d", state.Age or 18, getCurrentYear(state.Age))
+			moneyLabel.Text = formatMoney(state.Money or 0)
+			avatarEmoji.Text = state.Gender == "Female" and "👩" or "👨"
+			
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX #CONTINUE-CLIENT-4: Update ALL screen instances with new state!
+			-- BUG: Screen instances were NOT being updated for Continue as Child!
+			-- This caused old life data to show in Activities, Relationships, etc.
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			print("[LifeClient] 🔄 Updating all screen instances for continued child...")
+			if ScreenInstances.occupation and ScreenInstances.occupation.updateState then
+				ScreenInstances.occupation:updateState(currentState)
+			end
+			if ScreenInstances.assets and ScreenInstances.assets.updateState then
+				ScreenInstances.assets:updateState(currentState)
+			end
+			if ScreenInstances.relationships and ScreenInstances.relationships.updateState then
+				ScreenInstances.relationships:updateState(currentState)
+			end
+			if ScreenInstances.activities and ScreenInstances.activities.updateState then
+				ScreenInstances.activities:updateState(currentState)
+			end
+			if ScreenInstances.mafia and ScreenInstances.mafia.updateState then
+				ScreenInstances.mafia:updateState(currentState)
+			end
+			if ScreenInstances.storypaths and ScreenInstances.storypaths.updateState then
+				ScreenInstances.storypaths:updateState(currentState)
+			end
+			if ScreenInstances.progress and ScreenInstances.progress.updateState then
+				ScreenInstances.progress:updateState(currentState)
+			end
+			
+			-- Add a feed entry about the inheritance
+			if lastFeedText and lastFeedText ~= "" then
+				-- The inheritance message was already set
+				task.defer(function()
+					if addFeedEntry then
+						addFeedEntry(lastFeedText)
+					end
+				end)
+			end
+			
+			-- Force update from state to refresh all UI
+			task.defer(function()
+				if updateFromState then
+					updateFromState()
+				end
+			end)
+		else
+			-- Regular new life - SHOW INTRO MODAL
+			showIntro()
+		end
 		
 		-- CRITICAL FIX #434: Update gamepass buttons after new life starts
 		-- The gamepass caches were just updated from server state, so update UI

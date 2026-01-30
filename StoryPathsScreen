@@ -344,19 +344,22 @@ local Paths = {
 		gamepassName = "Royalty Pass",
 		-- CRITICAL FIX: Stage IDs MUST match LifeBackend StoryPathStageThresholds!
 		-- Bug: Stage names were courted/engaged/married but backend uses courtier/noble/consort
+		-- CRITICAL FIX #KID-FRIENDLY-ROYAL-1: Kid-friendly stage names
+		-- Removed confusing terms: "courtier", "consort", "monarch"
 		stages = {
-			{ id = "commoner", name = "Commoner", emoji = "👤", description = "Regular person" },
-			{ id = "courtier", name = "Courtier", emoji = "💕", description = "Royal court access" },
-			{ id = "noble", name = "Noble", emoji = "🏰", description = "Granted noble title" },
-			{ id = "consort", name = "Royal Consort", emoji = "💍", description = "Married to royalty" },
-			{ id = "monarch_consort", name = "Monarch's Consort", emoji = "👑", description = "Spouse of the monarch!" },
+			{ id = "commoner", name = "Newcomer", emoji = "👤", description = "Just starting out" },
+			{ id = "courtier", name = "Palace Friend", emoji = "💕", description = "You know the royals!" },
+			{ id = "noble", name = "Royal Helper", emoji = "🏰", description = "Given a fancy title!" },
+			{ id = "consort", name = "Royal Spouse", emoji = "💍", description = "Married to royalty!" },
+			{ id = "monarch_consort", name = "Queen/King's Partner", emoji = "👑", description = "Spouse of the ruler!" },
 		},
+		-- CRITICAL FIX #KID-FRIENDLY-ROYAL-3: Kid-friendly action names
 		actions = {
-			{ id = "charm", name = "Charm Royals", emoji = "😊", effect = "+Favor" },
-			{ id = "etiquette", name = "Learn Etiquette", emoji = "🎩", effect = "+Respect" },
-			{ id = "intrigue", name = "Palace Intrigue", emoji = "🗡️", effect = "Power play!", risk = 50 },
-			{ id = "heir", name = "Produce Heir", emoji = "👶", effect = "+Legacy" },
-			{ id = "decree", name = "Royal Decree", emoji = "📜", effect = "Change laws" },
+			{ id = "charm", name = "Be Nice to Royals", emoji = "😊", effect = "+Royal Standing" },
+			{ id = "etiquette", name = "Learn Royal Manners", emoji = "🎩", effect = "+Respect" },
+			{ id = "intrigue", name = "Palace Secrets", emoji = "🗡️", effect = "Risky move!", risk = 50 },
+			{ id = "heir", name = "Have a Royal Baby", emoji = "👶", effect = "+Family" },
+			{ id = "decree", name = "Royal Order", emoji = "📜", effect = "Make new rules" },
 		}
 	},
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -380,19 +383,22 @@ local Paths = {
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL: Born royal stages are different - they start at heir, not commoner!
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #KID-FRIENDLY-ROYAL-2: Kid-friendly stage names
+		-- Removed confusing terms: "heir apparent", "monarch"
 		stages = {
-			{ id = "heir", name = "Royal Heir", emoji = "👶", description = "Prince/Princess in training" },
-			{ id = "young_royal", name = "Young Royal", emoji = "🎓", description = "Education and duty" },
-			{ id = "working_royal", name = "Working Royal", emoji = "📋", description = "Full royal duties" },
-			{ id = "heir_apparent", name = "Heir Apparent", emoji = "⭐", description = "Next in line!" },
-			{ id = "monarch", name = "Monarch", emoji = "👑", description = "Rule the kingdom!" },
+			{ id = "heir", name = "Young Prince/Princess", emoji = "👶", description = "Learning to be royal" },
+			{ id = "young_royal", name = "Growing Royal", emoji = "🎓", description = "Going to school and learning" },
+			{ id = "working_royal", name = "Working Royal", emoji = "📋", description = "Doing royal jobs" },
+			{ id = "heir_apparent", name = "Next to Rule", emoji = "⭐", description = "You're next in line!" },
+			{ id = "monarch", name = "King/Queen", emoji = "👑", description = "You rule the kingdom!" },
 		},
+		-- CRITICAL FIX #KID-FRIENDLY-ROYAL-4: Kid-friendly action names
 		actions = {
-			{ id = "royal_duty", name = "Royal Duty", emoji = "📋", effect = "+Popularity" },
-			{ id = "charity", name = "Charity Event", emoji = "💝", effect = "+Love", cost = 0 }, -- Free for royals!
-			{ id = "diplomacy", name = "Diplomacy", emoji = "🤝", effect = "+Alliances" },
-			{ id = "succession", name = "Advance Succession", emoji = "📈", effect = "Move up the line" },
-			{ id = "decree", name = "Royal Decree", emoji = "📜", effect = "Change laws" },
+			{ id = "royal_duty", name = "Royal Job", emoji = "📋", effect = "+People Like You" },
+			{ id = "charity", name = "Help Others", emoji = "💝", effect = "+Love", cost = 0 }, -- Free for royals!
+			{ id = "diplomacy", name = "Meet Other Leaders", emoji = "🤝", effect = "+Friends" },
+			{ id = "succession", name = "Get Closer to Ruling", emoji = "📈", effect = "Move up the line" },
+			{ id = "decree", name = "Royal Order", emoji = "📜", effect = "Make new rules" },
 		}
 	},
 }
@@ -500,6 +506,53 @@ function StoryPathsScreen:getMoney()
 	return state.Money or (state.Stats and state.Stats.Money) or 0
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Get player gender for dynamic title display
+-- ═══════════════════════════════════════════════════════════════════════════════
+function StoryPathsScreen:getGender()
+	local state = self.playerState
+	if not state then return "Male" end
+	return state.Gender or "Male"
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Convert hardcoded dual-gender titles to gender-specific titles
+-- "King/Queen" → "King" or "Queen" based on player gender
+-- "Prince/Princess" → "Prince" or "Princess" based on player gender
+-- ═══════════════════════════════════════════════════════════════════════════════
+function StoryPathsScreen:getGenderAwareTitle(title)
+	if not title then return title end
+	
+	local isFemale = self:getGender() == "Female"
+	
+	-- Map of dual titles to their gender-specific versions
+	local replacements = {
+		["King/Queen"] = isFemale and "Queen" or "King",
+		["Queen/King"] = isFemale and "Queen" or "King",
+		["King/Queen's Partner"] = isFemale and "King's Partner" or "Queen's Partner",
+		["Queen/King's Partner"] = isFemale and "King's Partner" or "Queen's Partner",
+		["Prince/Princess"] = isFemale and "Princess" or "Prince",
+		["Princess/Prince"] = isFemale and "Princess" or "Prince",
+		["Young Prince/Princess"] = isFemale and "Young Princess" or "Young Prince",
+		["Young Princess/Prince"] = isFemale and "Young Princess" or "Young Prince",
+		["Emperor/Empress"] = isFemale and "Empress" or "Emperor",
+		["Empress/Emperor"] = isFemale and "Empress" or "Emperor",
+		["Duke/Duchess"] = isFemale and "Duchess" or "Duke",
+		["Duchess/Duke"] = isFemale and "Duchess" or "Duke",
+		["Lord/Lady"] = isFemale and "Lady" or "Lord",
+		["Lady/Lord"] = isFemale and "Lady" or "Lord",
+	}
+	
+	-- Check if the title matches any dual pattern and replace
+	for pattern, replacement in pairs(replacements) do
+		if title:find(pattern, 1, true) then
+			return title:gsub(pattern:gsub("/", "/"):gsub("([%(%)%.%%%+%-%*%?%[%^%$])", "%%%1"), replacement)
+		end
+	end
+	
+	return title
+end
+
 function StoryPathsScreen:getActivePath()
 	local state = self.playerState
 	if not state then return nil end
@@ -549,12 +602,15 @@ function StoryPathsScreen:getRoyalTitle()
 	return state.RoyalState.title
 end
 
+-- CRITICAL FIX: Check if player is the ruler (King/Queen)
+-- Internal flag is_monarch but displayed as "Ruler" or "King/Queen"
 function StoryPathsScreen:isMonarch()
 	local state = self.playerState
 	if not state then return false end
 	local flags = state.Flags or {}
+	-- Check all possible ruler flags
 	if state.RoyalState and state.RoyalState.isMonarch then return true end
-	return flags.is_monarch == true
+	return flags.is_monarch == true or flags.is_king == true or flags.is_queen == true or flags.is_ruler == true
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -599,20 +655,22 @@ local StageThresholds = {
 	},
 	-- CRITICAL FIX: Thresholds MUST match LifeBackend StoryPathStageThresholds!
 	-- Bug: UI was showing wrong progress because thresholds were out of sync
+	-- CRITICAL FIX #KID-FRIENDLY-ROYAL-5: Kid-friendly titles
 	royal = {
-		{ stage = "commoner", threshold = 0, title = "Commoner" },
-		{ stage = "courtier", threshold = 15, title = "Courtier" },
-		{ stage = "noble", threshold = 35, title = "Noble" },
-		{ stage = "consort", threshold = 60, title = "Royal Consort" },
-		{ stage = "monarch_consort", threshold = 100, title = "Monarch Consort" },
+		{ stage = "commoner", threshold = 0, title = "Newcomer" },
+		{ stage = "courtier", threshold = 15, title = "Palace Friend" },
+		{ stage = "noble", threshold = 35, title = "Royal Helper" },
+		{ stage = "consort", threshold = 60, title = "Royal Spouse" },
+		{ stage = "monarch_consort", threshold = 100, title = "Queen/King's Partner" },
 	},
 	-- CRITICAL FIX: royal_born thresholds must match LifeBackend!
+	-- CRITICAL FIX #KID-FRIENDLY-ROYAL-6: Kid-friendly titles for born royals
 	royal_born = {
-		{ stage = "heir", threshold = 0, title = "Royal Heir" },
-		{ stage = "young_royal", threshold = 15, title = "Young Royal" },
+		{ stage = "heir", threshold = 0, title = "Young Prince/Princess" },
+		{ stage = "young_royal", threshold = 15, title = "Growing Royal" },
 		{ stage = "working_royal", threshold = 35, title = "Working Royal" },
-		{ stage = "heir_apparent", threshold = 60, title = "Heir Apparent" },
-		{ stage = "monarch", threshold = 100, title = "Monarch" },
+		{ stage = "heir_apparent", threshold = 60, title = "Next to Rule" },
+		{ stage = "monarch", threshold = 100, title = "King/Queen" },
 	},
 }
 
@@ -1069,7 +1127,9 @@ function StoryPathsScreen:createActivePathView(path)
 	stageLabel.TextTransparency = 0.2
 	stageLabel.TextXAlignment = Enum.TextXAlignment.Left
 	-- Show current stage title from thresholds
+	-- CRITICAL FIX: Apply gender-aware title conversion
 	local stageTitleText = (currentThreshold and currentThreshold.title) or (currentStage and currentStage.name) or "Starting..."
+	stageTitleText = self:getGenderAwareTitle(stageTitleText)
 	stageLabel.Text = (currentStage and currentStage.emoji or "📜") .. " " .. stageTitleText
 	stageLabel.ZIndex = 83
 	stageLabel.Parent = headerCard
@@ -1102,15 +1162,18 @@ function StoryPathsScreen:createActivePathView(path)
 	progressLabel.TextTransparency = 0.3
 	progressLabel.TextXAlignment = Enum.TextXAlignment.Left
 	-- CRITICAL FIX: Show ACTUAL progress numbers, not just stage count!
+	-- CRITICAL FIX: Apply gender-aware title conversion
 	if nextThreshold then
-		progressLabel.Text = "📈 " .. math.floor(actualProgress) .. "/" .. nextThreshold.threshold .. " to " .. nextThreshold.title
+		local nextTitle = self:getGenderAwareTitle(nextThreshold.title)
+		progressLabel.Text = "📈 " .. math.floor(actualProgress) .. "/" .. nextThreshold.threshold .. " to " .. nextTitle
 	else
 		progressLabel.Text = "👑 MAX RANK ACHIEVED!"
 	end
 	progressLabel.ZIndex = 83
 	progressLabel.Parent = headerCard
 	
-	-- Tip: Go to Activities to earn points
+	-- Tip: Go to Activities to earn progress
+	-- CRITICAL FIX #KID-FRIENDLY-ROYAL-19: Path-specific tip text
 	local tipLabel = Instance.new("TextLabel")
 	tipLabel.Size = UDim2.new(0.6, 0, 0, 16)
 	tipLabel.Position = UDim2.new(0, 100, 0, 124)
@@ -1120,7 +1183,20 @@ function StoryPathsScreen:createActivePathView(path)
 	tipLabel.TextColor3 = C.White
 	tipLabel.TextTransparency = 0.5
 	tipLabel.TextXAlignment = Enum.TextXAlignment.Left
-	tipLabel.Text = "💡 Go to Activities tab to earn points!"
+	-- Use path-specific wording
+	local tipText = "💡 Go to Activities tab to progress!"
+	if path.id == "royal" or path.id == "royal_born" then
+		tipText = "💡 Go to Activities to increase your Royal Standing!"
+	elseif path.id == "celebrity" then
+		tipText = "💡 Go to Activities to increase your Fame!"
+	elseif path.id == "mafia" then
+		tipText = "💡 Go to Activities to increase your Respect!"
+	elseif path.id == "criminal" then
+		tipText = "💡 Go to Activities to increase your Reputation!"
+	elseif path.id == "political" then
+		tipText = "💡 Go to Activities to increase your Influence!"
+	end
+	tipLabel.Text = tipText
 	tipLabel.ZIndex = 83
 	tipLabel.Parent = headerCard
 	
@@ -1565,7 +1641,8 @@ local StageJobUnlocks = {
 	heir = { jobId = nil, jobName = "Royal Heir (title)" },
 	young_royal = { jobId = nil, jobName = "Young Royal (title)" },
 	working_royal = { jobId = nil, jobName = "Working Royal (title)" },
-	heir_apparent = { jobId = nil, jobName = "Heir Apparent (title)" },
+	-- CRITICAL FIX #KID-FRIENDLY-ROYAL-21: Kid-friendly text
+	heir_apparent = { jobId = nil, jobName = "Next to Rule (title)" },
 	monarch = { jobId = nil, jobName = "Monarch (title)" },
 }
 
@@ -1625,7 +1702,8 @@ function StoryPathsScreen:createStageCard(parent, stage, order, unlocked, curren
 	nameLabel.TextColor3 = unlocked and C.Gray900 or C.Gray500
 	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
 	nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	nameLabel.Text = stage.name
+	-- CRITICAL FIX: Apply gender-aware title conversion
+	nameLabel.Text = self:getGenderAwareTitle(stage.name)
 	nameLabel.ZIndex = 84
 	nameLabel.Parent = card
 

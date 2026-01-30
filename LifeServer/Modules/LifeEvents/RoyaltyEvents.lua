@@ -3151,6 +3151,8 @@ RoyaltyEvents.LifeEvents = {
 		id = "royal_heir_born",
 		title = "👶 Royal Heir Born!",
 		emoji = "👶",
+		-- Store baby gender for use in onResolve
+		_babyGender = nil, -- Will be set in text function
 		-- CRITICAL FIX: Personalized text based on player's country and title
 		text = function(state)
 			local rs = state.RoyalState or {}
@@ -3160,9 +3162,12 @@ RoyaltyEvents.LifeEvents = {
 			local name = state.Name or "Your Highness"
 			local isMonarch = state.Flags and state.Flags.is_monarch
 			
-			-- Random baby gender
+			-- Random baby gender - store for later use in onResolve
 			local babyGender = math.random() > 0.5 and "son" or "daughter"
 			local babyTitle = (babyGender == "son") and "Prince" or "Princess"
+			
+			-- CRITICAL FIX #CONTINUE-21: Store baby gender in state for onResolve
+			state._pendingBabyGender = (babyGender == "son") and "male" or "female"
 			
 			if isMonarch then
 				return string.format(
@@ -3183,6 +3188,70 @@ RoyaltyEvents.LifeEvents = {
 		cooldown = 2,
 		conditions = { requiresFlags = { married = true } },
 		eligibility = function(state) return canHaveRoyalEvents(state) and state.Flags and state.Flags.married end,
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #CONTINUE-22: Actually CREATE the baby in relationships!
+		-- Previous bug: Event just displayed text but never created the child
+		-- This caused Continue as Kid to not work because there were no children!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		onResolve = function(state, choiceIndex)
+			state.Relationships = state.Relationships or {}
+			state.Flags = state.Flags or {}
+			
+			-- Get baby gender from stored value or random
+			local babyGender = state._pendingBabyGender or (math.random() > 0.5 and "male" or "female")
+			state._pendingBabyGender = nil -- Clear temp storage
+			
+			-- Increment child count
+			state.Flags.child_count = (state.Flags.child_count or 0) + 1
+			local childNum = state.Flags.child_count
+			local babyId = "child_" .. tostring(childNum)
+			local babyRole = babyGender == "male" and "Son" or "Daughter"
+			
+			-- Royal baby names
+			local boyNames = {"William", "George", "Alexander", "Charles", "Edward", "James", "Arthur", "Philip", "Henry", "Albert"}
+			local girlNames = {"Charlotte", "Elizabeth", "Victoria", "Alexandra", "Catherine", "Margaret", "Diana", "Anne", "Mary", "Beatrice"}
+			local namePool = babyGender == "male" and boyNames or girlNames
+			
+			-- Avoid duplicate names
+			local existingNames = {}
+			for _, rel in pairs(state.Relationships) do
+				if type(rel) == "table" and rel.name then
+					existingNames[rel.name:lower()] = true
+				end
+			end
+			
+			local babyName = nil
+			for _, name in ipairs(namePool) do
+				if not existingNames[name:lower()] then
+					babyName = name
+					break
+				end
+			end
+			babyName = babyName or namePool[math.random(1, #namePool)]
+			
+			-- Create the royal baby with all required fields for Continue as Kid!
+			state.Relationships[babyId] = {
+				id = babyId,
+				name = babyName,
+				type = "child",
+				Type = "Child",
+				role = babyRole,
+				isFamily = true,
+				isChild = true, -- CRITICAL: Required for Continue as Kid!
+				relationship = 100,
+				age = 0,
+				gender = babyGender,
+				alive = true,
+				bornAt = state.Age or 25,
+				isRoyal = true,
+				royalTitle = babyGender == "male" and "Prince" or "Princess",
+			}
+			
+			-- Set parent flags
+			state.Flags.has_children = true
+			state.Flags.has_heir = true
+			state.Flags.royal_parent = true
+		end,
 		choices = function(state)
 			local rs = state.RoyalState or {}
 			local countryName = rs.countryName or "the kingdom"
@@ -4296,7 +4365,8 @@ function RoyaltyEvents.processYearlyRoyalUpdates(lifeState)
 				" Your older sibling has passed away unexpectedly.",
 				" The royal ahead of you renounced their claim.",
 				" A succession scandal removed the heir before you.",
-				" Your sibling has abdicated their position in line.",
+				-- CRITICAL FIX: Kid-friendly wording
+				" Your sibling has given up their place in line.",
 				" The previous heir married a commoner and lost their place.",
 				" A constitutional change altered the line of succession.",
 			}
@@ -4368,7 +4438,8 @@ function RoyaltyEvents.processYearlyRoyalUpdates(lifeState)
 			royalState.parentMonarchDeceased = true
 			table.insert(events, {
 				type = "monarch_abdication",
-				message = "👑 The monarch has decided to abdicate! They have chosen to step down and pass the crown to you. Your coronation awaits!",
+				-- CRITICAL FIX: Kid-friendly wording - "abdicate" -> "step down"
+				message = "👑 The ruler has decided to step down! They have chosen to pass the crown to you. Your crowning ceremony awaits!",
 			})
 		-- Health warning (teaser)
 		elseif parentMonarchAge >= 70 and not lifeState.Flags.monarch_health_warned and math.random(100) <= 20 then
@@ -4497,7 +4568,8 @@ function RoyaltyEvents.abdicate(lifeState)
 	lifeState.Flags.is_monarch = nil
 	lifeState.Flags.former_monarch = true
 	
-	return true, "You have abdicated the throne."
+	-- CRITICAL FIX: Kid-friendly wording
+	return true, "You have given up the throne."
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
@@ -6596,7 +6668,8 @@ RoyaltyEvents.ExpandedRoyalEvents = {
 		choices = {
 			{ text = "Reduce duties but remain active", effects = { Happiness = 10, Health = 5 }, royaltyEffect = { popularity = 5, favor = 5 }, setFlags = { semi_retired_royal = true }, feed = "A graceful transition to fewer responsibilities." },
 			{ text = "Continue at full capacity", effects = { Happiness = -5, Health = -10 }, royaltyEffect = { popularity = 12, favor = 5 }, setFlags = { dedicated_royal = true }, feed = "Your dedication to duty is admirable." },
-			{ text = "Pass major duties to the next generation", effects = { Happiness = 15, Health = 8 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { wise_elder = true }, feed = "The transition strengthens the monarchy." },
+			-- CRITICAL FIX: Kid-friendly wording - "monarchy" -> "royal family"
+			{ text = "Pass major duties to the next generation", effects = { Happiness = 15, Health = 8 }, royaltyEffect = { popularity = 15, favor = 5 }, setFlags = { wise_elder = true }, feed = "The transition strengthens the royal family." },
 		},
 	},
 	{
@@ -7378,7 +7451,8 @@ local ExpandedRoyalVariety = {
 			if age < 35 then
 				return "As a younger royal, you understand social media and technology better than the old guard. The palace needs modernizing!"
 			else
-				return "Technology is changing how the monarchy connects with people. Should the palace embrace the digital age?"
+				-- CRITICAL FIX: Kid-friendly wording
+				return "Technology is changing how the royal family connects with people. Should the palace use more technology?"
 			end
 		end,
 		question = "How should the royal family approach technology?",
@@ -7394,7 +7468,8 @@ local ExpandedRoyalVariety = {
 				effects = { Happiness = 10, Smarts = 3 },
 				royaltyEffect = { popularity = 20, favor = 5 },
 				setFlags = { tech_savvy_royal = true },
-				feed = "The royal accounts went viral! Young people are actually interested in the monarchy now!",
+				-- CRITICAL FIX: Kid-friendly wording
+				feed = "The royal accounts went viral! Young people are actually interested in the royal family now!",
 			},
 			{
 				text = "Keep traditions - no major changes",
@@ -7407,7 +7482,8 @@ local ExpandedRoyalVariety = {
 				text = "Hire a young tech-savvy advisor",
 				effects = { Money = -100000, Happiness = 8 },
 				royaltyEffect = { popularity = 12, favor = 5 },
-				feed = "The advisor's ideas are transforming how people see the monarchy!",
+				-- CRITICAL FIX: Kid-friendly wording
+				feed = "The advisor's ideas are transforming how people see the royal family!",
 				eligibility = function(state) return (state.Money or 0) >= 100000, "💸 Need $100K" end,
 			},
 		},
