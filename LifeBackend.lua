@@ -20206,6 +20206,10 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	newState._skipPremiumRestore = nil
 	newState._pending_parent_death = nil
 	newState._pendingBabyGender = nil
+	-- CRITICAL FIX #CHILD-INTERNAL-2: Clear additional internal tracking fields!
+	-- These were missed previously and could cause issues:
+	newState._purchaseTimes = nil -- Rate limiting for purchases - child has fresh limit
+	newState._purchaseCelebrations = nil -- Purchase celebration tracking
 	newState.Milestones = {} -- Clear milestones - fresh life, fresh achievements
 	newState.Skills = {} -- Clear parent's skills - child starts fresh
 	newState.PetData = {} -- Clear parent's pets - child doesn't inherit them
