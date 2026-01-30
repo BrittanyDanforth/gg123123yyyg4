@@ -19772,8 +19772,10 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	debugPrint("Player", player.Name, "continuing as their child:", child.name or "Child")
 
 	-- Calculate inheritance (70% after taxes/fees)
+	-- CRITICAL FIX #CHILD-DEBT: Don't inherit negative money (debt)!
+	-- In real life, debts are paid from the estate, you don't inherit negative wealth
 	local parentMoney = state.Money or 0
-	local inheritance = math.floor(parentMoney * 0.7)
+	local inheritance = math.floor(math.max(0, parentMoney) * 0.7)
 
 	-- Store parent name for reference
 	local parentName = state.Name or "Parent"
