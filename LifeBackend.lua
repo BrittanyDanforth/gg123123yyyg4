@@ -13469,7 +13469,39 @@ function LifeBackend:onPlayerAdded(player)
 				state.Karma = 50
 
 				-- Clear assets (new life starts fresh)
-				state.Assets = { Properties = {}, Vehicles = {}, Items = {} }
+				state.Assets = { Properties = {}, Vehicles = {}, Items = {}, Crypto = {}, Investments = {}, Businesses = {} }
+				
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX #NEW-LIFE-1: Clear ALL state that was missing!
+				-- Same fields as Time Machine baby reset - new life = fresh start!
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				state.ChildCount = 0
+				state.DegreesEarned = {}
+				state.Skills = {}
+				state.PetData = {}
+				state.Hobbies = {}
+				state.PathActionCooldowns = {}
+				state.Milestones = {}
+				state.EventHistory = { occurrences = {}, lastOccurrence = {}, completed = {} }
+				state.Paths = { active = nil }
+				state.ActivePath = nil
+				state.StoryPathProgress = nil
+				state.FormerFriends = {}
+				state.DeceasedPartners = {}
+				state.FinancialState = { yearsBroke = 0, consecutiveYearsBroke = 0 }
+				
+				-- Clear all internal underscore fields
+				state._lastDecayPopupAge = nil
+				state._feedQueue = nil
+				state._feedSeen = nil
+				state._majorActionPending = nil
+				state._lastIntegrityCheck = nil
+				state._feedMessages = nil
+				state._awaitingDecisionTimestamp = nil
+				state._lastPrisonEventAge = nil
+				state._purchaseTimes = nil
+				state._purchaseCelebrations = nil
+				state._pendingBabyGender = nil
 
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				-- CRITICAL FIX: Set flag to prevent restoring old relationships!
