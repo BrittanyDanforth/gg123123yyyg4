@@ -569,6 +569,18 @@ function LifeBackend:savePlayerData(player)
 				-- Player started a new life, save it
 				return serialized
 			end
+			
+			-- CRITICAL FIX #CHILD-SAVE: Continue as Child starts at 18+, not 0!
+			-- If new state has continued_as_child flag, always save regardless of age
+			-- Without this, child's state at age 22 wouldn't save if parent died at age 70!
+			if serialized.Flags and serialized.Flags.continued_as_child then
+				return serialized
+			end
+			
+			-- Also detect new life by generation increase or inherited_from_parent flag
+			if serialized.Flags and (serialized.Flags.inherited_from_parent or serialized.Flags.new_life_started) then
+				return serialized
+			end
 
 			-- Otherwise, silently skip (avoid warn spam)
 			return nil
