@@ -19780,6 +19780,7 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	newState.Assets = { Properties = {}, Vehicles = {}, Items = {}, Crypto = {}, Investments = {}, Businesses = {} }
 	if state.Assets then
 		-- Inherit properties
+		-- CRITICAL FIX #CHILD-PROPERTY: Include ALL property fields including mortgage!
 		if state.Assets.Properties and #state.Assets.Properties > 0 then
 			for _, prop in ipairs(state.Assets.Properties) do
 				table.insert(newState.Assets.Properties, {
@@ -19789,6 +19790,8 @@ function LifeBackend:handleContinueAsKid(player, childData)
 					price = prop.price,
 					value = prop.value,
 					income = prop.income,
+					mortgage = prop.mortgage or 0, -- Include mortgage debt!
+					type = prop.type, -- Property type (house, apartment, etc.)
 					purchasedAt = childAge,
 					inherited = true,
 					inheritedFrom = parentName,
@@ -19797,6 +19800,7 @@ function LifeBackend:handleContinueAsKid(player, childData)
 		end
 
 		-- Inherit vehicles
+		-- CRITICAL FIX #CHILD-VEHICLE: Include ALL vehicle fields including condition!
 		if state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
 			for _, vehicle in ipairs(state.Assets.Vehicles) do
 				table.insert(newState.Assets.Vehicles, {
@@ -19805,6 +19809,10 @@ function LifeBackend:handleContinueAsKid(player, childData)
 					emoji = vehicle.emoji,
 					price = vehicle.price,
 					value = vehicle.value,
+					condition = vehicle.condition or 80, -- Include condition! Default to 80% if missing
+					isCollector = vehicle.isCollector, -- Collector vehicles appreciate
+					purchaseYear = vehicle.purchaseYear,
+					purchasePrice = vehicle.purchasePrice,
 					inherited = true,
 					inheritedFrom = parentName,
 				})
