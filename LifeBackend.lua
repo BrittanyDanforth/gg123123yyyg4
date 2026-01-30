@@ -5597,8 +5597,22 @@ local function pruneRelationshipsForAge(state, targetAge)
 		if type(rel) == "table" then
 			local familyRel = isFamilyRelationship(rel, relId)
 			local romanticRel = isRomanticRelationship(rel)
-
-			if targetAge < 13 and romanticRel then
+			
+			-- CRITICAL FIX #TIME-MACHINE-1: Detect child relationships
+			-- Children are "family" but should be removed when going back before having kids!
+			local isChildRelationship = false
+			local role = (rel.role or ""):lower()
+			local relIdLower = (relId or ""):lower()
+			if role:find("son") or role:find("daughter") or relIdLower:find("^child_") or 
+			   rel.isChild or rel.type == "child" or rel.Type == "Child" then
+				isChildRelationship = true
+			end
+			
+			-- CRITICAL FIX #TIME-MACHINE-2: Remove children when time traveling back!
+			-- Can't have children before you're old enough to have them
+			if isChildRelationship and targetAge < 18 then
+				table.insert(toRemove, relId)
+			elseif targetAge < 13 and romanticRel then
 				table.insert(toRemove, relId)
 				-- AAA FIX: Nil safety check
 				local partner = state.Relationships.partner
@@ -5624,6 +5638,22 @@ local function pruneRelationshipsForAge(state, targetAge)
 		state.Flags.has_partner = nil
 		state.Flags.dating = nil
 		state.Flags.married = nil
+	end
+	
+	-- CRITICAL FIX #TIME-MACHINE-3: Clear spouse when going back to before marriage age
+	if targetAge < 18 then
+		state.Relationships.spouse = nil
+		state.Flags = state.Flags or {}
+		state.Flags.married = nil
+		state.Flags.has_spouse = nil
+		state.Flags.widowed = nil
+		state.Flags.divorced = nil
+		state.Flags.engaged = nil
+	end
+	
+	-- CRITICAL FIX #TIME-MACHINE-4: Clear ChildCount when children are removed
+	if targetAge < 18 then
+		state.ChildCount = 0
 	end
 end
 
@@ -32084,8 +32114,99 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 			state.FameState.scandals = 0
 			state.FameState.yearsInCareer = 0
 		end
-		-- Clear most flags but keep some identity ones
-		local keepFlags = { gender = state.Flags.gender }
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #TIME-MACHINE-5: Clear ALL additional state that was missing!
+		-- User reported: "When i used time travel back to baby i still have my kid"
+		-- These fields were never being cleared, causing data to persist incorrectly
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		
+		-- Clear child count
+		state.ChildCount = 0
+		
+		-- Clear education achievements
+		state.DegreesEarned = {}
+		
+		-- Clear skills, hobbies, pets
+		state.Skills = {}
+		state.PetData = {}
+		state.Hobbies = {}
+		
+		-- Clear activity cooldowns
+		state.PathActionCooldowns = {}
+		
+		-- Clear milestones (fresh achievements)
+		state.Milestones = {}
+		
+		-- Clear event history (fresh event cooldowns)
+		state.EventHistory = {
+			occurrences = {},
+			lastOccurrence = {},
+			completed = {},
+			recentCategories = {},
+			recentEvents = {},
+			lastCategoryOccurrence = {},
+		}
+		
+		-- Clear story paths
+		state.Paths = { active = nil }
+		state.ActivePath = nil
+		state.StoryPathProgress = nil
+		
+		-- Clear tracking data
+		state.FormerFriends = {}
+		state.DeceasedPartners = {}
+		
+		-- Clear all internal underscore fields
+		state._lastDecayPopupAge = nil
+		state._feedQueue = nil
+		state._feedSeen = nil
+		state._majorActionPending = nil
+		state._lastIntegrityCheck = nil
+		state._feedMessages = nil
+		state._awaitingDecisionTimestamp = nil
+		state._lastPrisonEventAge = nil
+		state._purchaseTimes = nil
+		state._purchaseCelebrations = nil
+		state._pendingBabyGender = nil
+		
+		-- Clear assets (baby has no assets)
+		state.Assets = {
+			Properties = {},
+			Vehicles = {},
+			Items = {},
+			Crypto = {},
+			Investments = {},
+			Businesses = {},
+		}
+		
+		-- Clear financial state
+		state.FinancialState = {
+			yearsBroke = 0,
+			consecutiveYearsBroke = 0,
+			lastBrokeAge = nil,
+		}
+		
+		-- Clear housing (baby lives with parents)
+		state.HousingState = {
+			status = "with_parents",
+			type = "family_home",
+			rent = 0,
+		}
+		
+		-- Clear most flags but keep gamepass and identity ones
+		local keepFlags = { 
+			gender = state.Flags.gender,
+			-- Preserve gamepasses
+			royalty_gamepass = state.Flags.royalty_gamepass,
+			mafia_gamepass = state.Flags.mafia_gamepass,
+			celebrity_gamepass = state.Flags.celebrity_gamepass,
+			god_mode_gamepass = state.Flags.god_mode_gamepass,
+			time_machine_gamepass = state.Flags.time_machine_gamepass,
+			boss_mode_gamepass = state.Flags.boss_mode_gamepass,
+			bitizen = state.Flags.bitizen,
+			premium_player = state.Flags.premium_player,
+		}
 		state.Flags = keepFlags
 	else
 		-- Partial reset - restore health somewhat
