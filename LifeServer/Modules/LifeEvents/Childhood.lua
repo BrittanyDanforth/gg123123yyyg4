@@ -340,7 +340,8 @@ Childhood.events = {
 		oneTime = true,
 		isMilestone = true,
 		-- CRITICAL FIX #ROYAL-BLOCK-3: Royals learn to ride in palace gardens with staff!
-		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true },
+		-- CRITICAL FIX #DUPE-BIKE-1: Block if already learned to ride (prevents duplicate with CoreMilestones version)
+		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true, bike_rider = true },
 
 		-- META
 		stage = STAGE,
@@ -359,16 +360,17 @@ Childhood.events = {
 					local health = (state.Stats and state.Stats.Health) or 50
 					local roll = math.random()
 					local successChance = 0.40 + (health / 150)
+					-- CRITICAL FIX #DUPE-BIKE-2: Always set bike_rider flag to prevent duplicate events
+					state.Flags = state.Flags or {}
+					state.Flags.bike_rider = true
 					if roll < successChance then
 						if state.ModifyStat then state:ModifyStat("Happiness", 8) end
 						if state.ModifyStat then state:ModifyStat("Health", 3) end
-						state.Flags = state.Flags or {}
 						state.Flags.natural_athlete = true
 						if state.AddFeed then state:AddFeed("🚲 You're a natural! Freedom on two wheels!") end
 					elseif roll < successChance + 0.35 then
 						if state.ModifyStat then state:ModifyStat("Happiness", 5) end
 						if state.ModifyStat then state:ModifyStat("Health", -2) end
-						state.Flags = state.Flags or {}
 						state.Flags.persistent = true
 						if state.AddFeed then state:AddFeed("🚲 You fell a few times, but kept trying. You did it!") end
 					else
@@ -385,9 +387,11 @@ Childhood.events = {
 				onResolve = function(state)
 					-- CRITICAL FIX: Added nil checks for all method calls
 					local roll = math.random()
+					-- CRITICAL FIX #DUPE-BIKE-3: Always set bike_rider flag to prevent duplicate events
+					state.Flags = state.Flags or {}
+					state.Flags.bike_rider = true
 					if roll < 0.60 then
 						if state.ModifyStat then state:ModifyStat("Happiness", 5) end
-						state.Flags = state.Flags or {}
 						state.Flags.cautious_learner = true
 						if state.AddFeed then state:AddFeed("🚲 Taking your time paid off! You learned safely.") end
 					elseif roll < 0.85 then

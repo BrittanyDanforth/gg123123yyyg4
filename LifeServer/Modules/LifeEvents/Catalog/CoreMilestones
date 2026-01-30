@@ -142,7 +142,8 @@ local events = {
 		maxAge = 10,
 		oneTime = true,
 		-- CRITICAL FIX #ROYAL-BLOCK-7: Royals learn to ride in palace grounds!
-		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true },
+		-- CRITICAL FIX #DUPE-BIKE-4: Block if already learned to ride (prevents duplicate with Childhood.lua version)
+		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true, bike_rider = true },
 	choices = {
 		{
 			index = 1,
@@ -166,7 +167,8 @@ local events = {
 			index = 2,
 			text = "Practice with training wheels first - be smart",
 			effects = { Happiness = 4, Smarts = 3 },
-			setFlags = { cautious = true, practical = true },
+			-- CRITICAL FIX #DUPE-BIKE-5: Set bike_rider flag to prevent duplicate events
+			setFlags = { bike_rider = true, cautious = true, practical = true },
 			feedText = "Smart approach...",
 			onResolve = function(state)
 				local outcomes = {
@@ -181,7 +183,8 @@ local events = {
 			index = 3,
 			text = "Too scary - keep the training wheels on",
 			effects = { Happiness = -3, Health = 2 },
-			setFlags = { risk_averse = true, scared_of_failure = true },
+			-- CRITICAL FIX #DUPE-BIKE-6: Set bike_rider flag even if failed - event was attempted
+			setFlags = { bike_rider = true, risk_averse = true, scared_of_failure = true },
 			feedText = "Not ready yet...",
 			onResolve = function(state)
 				local outcomes = {
