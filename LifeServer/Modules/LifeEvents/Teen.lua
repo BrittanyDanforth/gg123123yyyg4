@@ -2261,6 +2261,8 @@ Teen.events = {
 		minAge = 13, maxAge = 17,
 		oneTime = true,
 		baseChance = 0.4,
+		-- CRITICAL FIX #KISS-1: Block if already had first kiss to prevent re-triggering on load
+		blockedByFlags = { had_first_kiss = true },
 		
 		-- CRITICAL FIX: Random kiss outcome
 		choices = {
