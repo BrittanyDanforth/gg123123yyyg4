@@ -258,6 +258,19 @@ local function serializeState(state)
 					lastContact = rel.lastContact,
 					createdAt = rel.createdAt,
 					metAt = rel.metAt,
+					-- CRITICAL FIX #SERIALIZE-MARRIAGE: Include marriage tracking!
+					-- Without this, marriedAt would be lost on rejoin
+					marriedAt = rel.marriedAt,
+					-- Include other spouse-related fields that might exist
+					widowed = rel.widowed,
+					divorced = rel.divorced,
+					-- CRITICAL FIX #SERIALIZE-EXTRA: Include additional relationship tracking!
+					yearsKnown = rel.yearsKnown,  -- How long we've known this person
+					wealth = rel.wealth,  -- Wealth for inheritance calculations
+					wasPlayer = rel.wasPlayer,  -- If this was a player's previous character
+					formerlyParentChild = rel.formerlyParentChild,  -- Sibling from Continue as Child
+					inherited = rel.inherited,  -- If inherited through Continue as Child
+					orphaned = rel.orphaned,  -- If child is orphaned
 				}
 			end
 		end
