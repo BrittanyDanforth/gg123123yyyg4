@@ -593,20 +593,33 @@ function MafiaScreen:updateState(newState)
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #27: Detect new life and reset mafia state display
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #CONTINUE-SCREEN-5: Also detect Continue as Child!
 		-- Continue as Child starts at age 18+, so age <= 1 doesn't catch it!
+		-- CRITICAL FIX #CONTINUE-SCREEN-5B: Only trigger on FIRST detection!
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		local wasAge = self.playerState and self.playerState.Age or 0
 		local newAge = newState.Age or 0
 		local isNewLife = (wasAge > 5 and newAge <= 1)
 		
 		-- CRITICAL FIX: Detect Continue as Child by checking flags or name change
+		-- Only trigger if NEW state has the flag but OLD state didn't
 		local isContinuedAsChild = false
-		if newState.Flags then
-			isContinuedAsChild = newState.Flags.continued_as_child == true or
-			                     newState.Flags.inherited_from_parent == true or
-			                     newState.Flags.new_life_started == true
+		local oldFlags = self.playerState and self.playerState.Flags or {}
+		local newFlags = newState.Flags or {}
+		
+		local newHasContinueFlag = newFlags.continued_as_child == true or
+		                           newFlags.inherited_from_parent == true or
+		                           newFlags.new_life_started == true
+		local oldHadContinueFlag = oldFlags.continued_as_child == true or
+		                           oldFlags.inherited_from_parent == true or
+		                           oldFlags.new_life_started == true
+		
+		if newHasContinueFlag and not oldHadContinueFlag then
+			isContinuedAsChild = true
+			print("[MafiaScreen] 🔄 CONTINUE AS CHILD FLAG DETECTED (first time)")
 		end
+		
 		-- Also detect by name change mid-life (shouldn't happen in normal gameplay)
 		local wasName = self.playerState and self.playerState.Name or ""
 		local newName = newState.Name or ""
