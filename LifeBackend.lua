@@ -17418,6 +17418,11 @@ function LifeBackend:processDeathCleanup(state, player)
 
 	-- Clear current job
 	state.CurrentJob = nil
+	
+	-- CRITICAL FIX #DEATH-CAREER: Also clear CareerInfo on death!
+	-- This was causing stale career data to persist after death
+	state.CareerInfo = nil
+	state.Career = {}
 
 	-- Clear education status
 	if state.EducationData then
