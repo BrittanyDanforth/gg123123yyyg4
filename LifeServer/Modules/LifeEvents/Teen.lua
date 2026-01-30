@@ -1105,9 +1105,12 @@ Teen.events = {
 		text = "A video or post you made is going viral!",
 		question = "What kind of viral moment is it?",
 		minAge = 13, maxAge = 17,
-		baseChance = 0.45,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
-		requiresFlags = { social_online = true },
+		baseChance = 0.25, -- CRITICAL FIX #PROGRESSION-4: Reduced from 0.45 - viral should be RARE
+		cooldown = 5, -- CRITICAL FIX: Increased to reduce spam
+		-- CRITICAL FIX #PROGRESSION-5: Must have ACTUALLY posted content!
+		-- BUG: This event says "a video or post YOU MADE" but didn't check for actual content creation
+		requiresFlags = { first_video_posted = true },
+		blockedByFlags = { went_viral = true, social_media_famous = true }, -- Block if already went viral
 
 		choices = {
 			{ text = "A funny video everyone loves", effects = { Happiness = 10, Looks = 2 }, setFlags = { social_media_famous = true }, hintCareer = "entertainment", feedText = "You're internet famous! Everyone at school has seen it!" },
@@ -2821,14 +2824,21 @@ Teen.events = {
 	},
 	{
 		-- CRITICAL FIX: Renamed from "viral_moment" to avoid duplicate ID with Adult.lua/CelebrityEvents.lua
+		-- CRITICAL FIX #PROGRESSION-3: This is a RANDOM viral moment (someone else filmed you)
+		-- Should be RARE and only happen once per life - not for active content creators
 		id = "teen_filmed_viral",
 		title = "Your Video Went VIRAL!",
 		emoji = "📱",
 		text = "Someone filmed you doing something and posted it online. It's blowing up!",
 		question = "What kind of viral moment was it?",
 		minAge = 13, maxAge = 17,
-		baseChance = 0.455,
+		baseChance = 0.15, -- CRITICAL FIX: Reduced from 0.455 - this should be RARE
+		cooldown = 99, -- CRITICAL FIX: Only once per life
 		oneTime = true,
+		-- CRITICAL FIX: Block if player is already a content creator or has gone viral before
+		-- Content creators have their OWN viral events through their career
+		blockedByFlags = { went_viral = true, internet_famous = true, content_creator = true, 
+			first_video_posted = true, pursuing_fame = true, celebrity_aspirant = true },
 		
 		choices = {
 			{
@@ -3156,16 +3166,18 @@ Teen.events = {
 		-- CRITICAL FIX #605: Viral events REQUIRE player to have actually posted content!
 		-- User complaint: "Video went viral but I never posted any videos"
 		-- A video of you can only go viral if you've been posting/creating content
+		-- CRITICAL FIX #PROGRESSION-2: STRICT check - must have ACTUALLY POSTED, not just started path!
+		-- BUG: content_creator flag was set when starting Fame path, allowing viral events immediately
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		eligibility = function(state)
 			local flags = state.Flags or {}
-			-- Player MUST have some form of content creation or social media activity!
-			local hasCreatedContent = flags.content_creator or flags.streamer or flags.influencer
-				or flags.first_video_posted or flags.first_video_uploaded or flags.youtube_started
-				or flags.social_media_active or flags.pursuing_streaming or flags.youtube_channel
-				or flags.gaming_content or flags.vlogger or flags.social_media_star or flags.talent_social
-			if not hasCreatedContent then
-				return false, "Player hasn't created any content yet"
+			-- Player MUST have ACTUALLY POSTED content - not just have intent flags!
+			-- first_video_posted OR first_video_uploaded are the ONLY valid proofs
+			local hasActuallyPosted = flags.first_video_posted or flags.first_video_uploaded 
+				or flags.youtube_started or flags.first_stream_done
+				or (state.FameState and state.FameState.totalVideos and state.FameState.totalVideos > 0)
+			if not hasActuallyPosted then
+				return false, "Player hasn't ACTUALLY posted any videos yet"
 			end
 			return true
 		end,

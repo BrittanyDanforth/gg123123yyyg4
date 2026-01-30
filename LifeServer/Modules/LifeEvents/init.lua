@@ -4863,7 +4863,14 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- CRITICAL FIX #602: GUARANTEED first video for creators who haven't posted yet!
-	if (hasCreatorJob or flags.content_creator or flags.streamer) and not flags.first_video_posted then
+	-- CRITICAL FIX #PROGRESSION-1: Also check Fame path flags for proper progression!
+	-- BUG: Player started Fame path but first video event wasn't triggering because
+	-- they didn't have content_creator/streamer flags yet
+	-- CRITICAL FIX #PROGRESSION-8: Also check aspiring_content_creator flag (set by Fame path)
+	local wantsToCreate = flags.wants_to_create_content or flags.ready_to_start_creating 
+		or flags.pursuing_fame or flags.celebrity_aspirant or flags.pursuing_streaming
+		or flags.aspiring_content_creator
+	if (hasCreatorJob or flags.content_creator or flags.streamer or wantsToCreate) and not flags.first_video_posted then
 		local firstVideoEvent = AllEvents["creator_first_video"]
 		if firstVideoEvent and canEventTrigger(firstVideoEvent, state) then
 			table.insert(selectedEvents, firstVideoEvent)

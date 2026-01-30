@@ -30568,7 +30568,11 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.interested_in_fame = true
 		-- CRITICAL FIX: Set flags needed for Fame tab to appear in ActivitiesScreen!
 		state.Flags.fame_career = true
-		state.Flags.content_creator = true
+		-- CRITICAL FIX #PROGRESSION-7: Do NOT set content_creator flag!
+		-- BUG: content_creator flag allowed viral events to fire immediately
+		-- The content_creator flag should ONLY be set after first video is posted
+		-- state.Flags.content_creator = true  -- REMOVED! Allows viral events
+		state.Flags.aspiring_content_creator = true -- Intent flag - doesn't trigger viral events
 		state.Flags.primary_wish_type = "celebrity"
 		-- CRITICAL FIX #VIRAL-BUG-1: Do NOT set first_video_posted when starting path!
 		-- User bug: "i started the fame and fortune path and immediately a lifeevent says your video went viral!"

@@ -327,16 +327,17 @@ TeenExpanded.events = {
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #602: Viral events REQUIRE player to have actually posted content!
 		-- User complaint: "Video went viral but I never posted any videos"
+		-- CRITICAL FIX #PROGRESSION-6: STRICT check - must have ACTUALLY POSTED!
+		-- BUG: content_creator flag was set when starting Fame path, allowing viral immediately
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		eligibility = function(state)
 			local flags = state.Flags or {}
-			-- Player MUST have some form of social media/content activity!
-			local hasPostedContent = flags.content_creator or flags.streamer or flags.influencer
-				or flags.first_video_posted or flags.first_video_uploaded or flags.youtube_started
-				or flags.social_media_active or flags.pursuing_streaming or flags.youtube_channel
-				or flags.gaming_content or flags.vlogger or flags.social_media_star
-			if not hasPostedContent then
-				return false, "Player hasn't posted content yet"
+			-- Player MUST have ACTUALLY POSTED content - not just intent flags!
+			local hasActuallyPosted = flags.first_video_posted or flags.first_video_uploaded 
+				or flags.youtube_started or flags.first_stream_done
+				or (state.FameState and state.FameState.totalVideos and state.FameState.totalVideos > 0)
+			if not hasActuallyPosted then
+				return false, "Player hasn't ACTUALLY posted content yet"
 			end
 			return true
 		end,
