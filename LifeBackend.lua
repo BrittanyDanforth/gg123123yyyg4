@@ -401,6 +401,13 @@ local function serializeState(state)
 	if state.StoryPathProgress then
 		serialized.StoryPathProgress = state.StoryPathProgress
 	end
+	
+	-- CRITICAL FIX #SERIALIZE-COOLDOWNS: Save InteractionCooldowns!
+	-- User bug: "I CAN SPAM PROPOSE??" after rejoin - cooldowns were lost
+	-- This tracks cooldowns for actions like proposals to prevent spam
+	if state.InteractionCooldowns then
+		serialized.InteractionCooldowns = state.InteractionCooldowns
+	end
 
 	-- Timestamp for debugging
 	serialized._savedAt = os.time()
@@ -4221,6 +4228,7 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		state.ActivePath = nil
 		state.FormerFriends = {}
 		state.DeceasedPartners = {}
+		state.InteractionCooldowns = {}  -- CRITICAL FIX: Clear interaction cooldowns on reset
 		state._lastDecayPopupAge = nil
 		state._feedQueue = nil
 		state._feedSeen = nil
@@ -13540,6 +13548,7 @@ function LifeBackend:onPlayerAdded(player)
 				state.FormerFriends = {}
 				state.DeceasedPartners = {}
 				state.FinancialState = { yearsBroke = 0, consecutiveYearsBroke = 0 }
+				state.InteractionCooldowns = {}  -- CRITICAL FIX: Clear interaction cooldowns on new life
 				
 				-- Clear all internal underscore fields
 				state._lastDecayPopupAge = nil
@@ -13737,6 +13746,12 @@ function LifeBackend:onPlayerAdded(player)
 		-- Restore PetData
 		if savedData.PetData then
 			state.PetData = savedData.PetData
+		end
+		
+		-- CRITICAL FIX #RESTORE-COOLDOWNS: Restore InteractionCooldowns!
+		-- User bug: "I CAN SPAM PROPOSE??" after rejoin - cooldowns were lost
+		if savedData.InteractionCooldowns then
+			state.InteractionCooldowns = savedData.InteractionCooldowns
 		end
 
 		-- CRITICAL: Set flag to tell client to SKIP the intro (data was restored)
@@ -32427,6 +32442,7 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 		-- Clear tracking data
 		state.FormerFriends = {}
 		state.DeceasedPartners = {}
+		state.InteractionCooldowns = {}  -- CRITICAL FIX: Clear interaction cooldowns on time machine
 		
 		-- Clear all internal underscore fields
 		state._lastDecayPopupAge = nil
