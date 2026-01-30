@@ -817,6 +817,9 @@ function ActivitiesScreen:updateState(newState)
 			log("  isNewLife:", isNewLife, "isContinuedAsChild:", isContinuedAsChild, "isTimeMachineToBaby:", isTimeMachineToBaby)
 			-- Reset to default tab for new life
 			self.currentTab = "mindbody"
+			-- CRITICAL FIX #SCREEN-COOLDOWN-1: Clear path action cooldowns on life reset!
+			-- Without this, old life's activity cooldowns persist into new life
+			self._pathActionCooldowns = {}
 			if self.isVisible then
 				self:rebuildTabs()
 				self:updateInfoBar()

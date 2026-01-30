@@ -1142,6 +1142,9 @@ function RelationshipsScreen:updateState(newState)
 		log("🔄 LIFE RESET DETECTED! Forcing relationship UI refresh")
 		log("  isNewLife:", isNewLife, "isContinuedAsChild:", isContinuedAsChild, "isTimeMachineToBaby:", isTimeMachineToBaby)
 		self.currentTab = "family" -- Reset to family tab for new life
+		-- CRITICAL FIX #SCREEN-CACHE-1: Clear cached state on life reset!
+		-- Without this, old life's rate limits could affect new life
+		self._interactionRateLimits = nil
 	end
 
 	if self.isVisible then
