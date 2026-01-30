@@ -12309,8 +12309,11 @@ function LifeBackend:setupRemotes()
 					local role = (rel.role or ""):lower()
 					local relIdLower = (relId or ""):lower()
 					
+					-- CRITICAL FIX #CHILD-DETECT-1: Do NOT use rel.isAdult here!
+					-- rel.isAdult means "this person is 18+", not "this is a child relationship"
+					-- Using isAdult in the isChild check would match friends incorrectly!
 					local isChild = role:find("son") or role:find("daughter") or 
-						relIdLower:find("^child_") or rel.isChild or rel.isAdult or
+						relIdLower:find("^child_") or rel.isChild or
 						rel.type == "child" or rel.Type == "Child"
 					
 					local isAlive = rel.alive ~= false and not rel.deceased and not rel.dead
@@ -19728,9 +19731,12 @@ function LifeBackend:handleContinueAsKid(player, childData)
 					local role = (rel.role or ""):lower()
 					local relIdLower = (relId or ""):lower()
 					
-					-- Check if this is a child
+					-- Check if this is a child relationship
+					-- CRITICAL FIX #CHILD-DETECT-2: Do NOT use rel.isAdult in isChild check!
+					-- rel.isAdult means "18+", not "is a child relationship"
 					local isChild = role:find("son") or role:find("daughter") or 
-						relIdLower:find("^child_") or rel.isChild or rel.isAdult
+						relIdLower:find("^child_") or rel.isChild or
+						rel.type == "child" or rel.Type == "Child"
 					
 					-- Check if adult and alive
 					local isAlive = rel.alive ~= false and not rel.deceased and not rel.dead
@@ -20110,9 +20116,12 @@ function LifeBackend:handleContinueAsKid(player, childData)
 				local role = (rel.role or ""):lower()
 				local relIdLower = (relId or ""):lower()
 				
-				-- Check if this is a child (but not the one we're playing as)
+				-- Check if this is a child relationship (but not the one we're playing as)
+				-- CRITICAL FIX #CHILD-SIBLING-DETECT: Do NOT use rel.isAdult here!
+				-- rel.isAdult means "this person is 18+", not "this is a child relationship"
+				-- Using isAdult would incorrectly match friends and other adults!
 				local isChild = role:find("son") or role:find("daughter") or 
-					relIdLower:find("^child_") or rel.isChild or rel.isAdult or
+					relIdLower:find("^child_") or rel.isChild or
 					rel.type == "child" or rel.Type == "Child"
 				
 				-- Skip if this IS the child we're playing as
@@ -20528,9 +20537,11 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 						isChild = true
 					end
 					
-					-- Method 3: Check isChild or isAdult flags
-					if rel.isChild or rel.isAdult then
-						-- isAdult is set when children turn 18, isChild is set when young
+					-- Method 3: Check isChild flag
+					-- CRITICAL FIX #CHILD-DETECT-3: Do NOT use rel.isAdult alone here!
+					-- rel.isAdult just means "18+" and could be true for friends too!
+					-- Only use isChild flag which is specifically set on child relationships
+					if rel.isChild then
 						isChild = true
 					end
 					
