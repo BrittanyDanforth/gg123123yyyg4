@@ -20062,11 +20062,31 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	newState.FormerFriends = {}
 	newState.DeceasedPartners = {}
-	newState.PastLives = state.PastLives or {} -- Preserve past lives for history
 	newState.DeathReason = nil
 	newState.DeathAge = nil
 	newState.DeathYear = nil
 	newState.CauseOfDeath = nil
+	
+	-- CRITICAL FIX #CHILD-PASTLIVES: Add deceased parent to PastLives before preserving!
+	-- The parent who just died should appear in the Progress screen's past lives
+	local pastLives = state.PastLives or {}
+	table.insert(pastLives, {
+		name = state.Name or "Unknown",
+		gender = state.Gender or "Male",
+		age = state.Age or 0,
+		netWorth = state.Money or 0,
+		country = state.Country or "USA",
+		timestamp = os.time(),
+		causeOfDeath = state.CauseOfDeath or "Natural Causes",
+		continuedAsChild = true, -- Mark that player continued as their child
+		childName = child.name,
+	})
+	newState.PastLives = pastLives
+	
+	-- CRITICAL FIX #CHILD-AWARDS: Preserve UnlockedAwards - these are PERMANENT achievements!
+	-- User bug: "ENSURE AWARDS DONT KEEP RESETTING EVERY TIME I DIE AND START NEW LIFE"
+	-- Awards persist forever once unlocked, even across Continue as Child!
+	newState.UnlockedAwards = state.UnlockedAwards or {}
 	
 	-- CRITICAL FIX #CHILD-COUNT: Clear child count - continued player has no children!
 	-- User bug: Events requiring children firing when player has no children
@@ -20189,6 +20209,8 @@ function LifeBackend:handleContinueAsKid(player, childData)
 
 	if state.Flags and (state.Flags.criminal or state.Flags.has_criminal_record or state.Flags.notorious) then
 		newState.Flags.criminal_parent = true
+		newState.Flags.parents_shadow = true
+	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #CHILD-ROYAL: If child was born royal, they inherit royal status!
@@ -20221,8 +20243,6 @@ function LifeBackend:handleContinueAsKid(player, childData)
 		}
 		
 		debugPrint("[ContinueAsKid] Royal child setup complete - Title:", newState.RoyalState.title)
-	end
-		newState.Flags.parents_shadow = true
 	end
 
 	if state.Flags and (state.Flags.philanthropist or state.Flags.charitable or state.Flags.community_pillar) then
