@@ -30570,10 +30570,13 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.fame_career = true
 		state.Flags.content_creator = true
 		state.Flags.primary_wish_type = "celebrity"
-		-- CRITICAL FIX #57: Set first_video_posted so content creator events can trigger
-		-- Without this, isContentCreator() returns false and events don't fire
-		state.Flags.first_video_posted = true
-		state.Flags.social_media_presence = true
+		-- CRITICAL FIX #VIRAL-BUG-1: Do NOT set first_video_posted when starting path!
+		-- User bug: "i started the fame and fortune path and immediately a lifeevent says your video went viral!"
+		-- These flags should only be set AFTER player actually posts their first video via activity/event!
+		-- state.Flags.first_video_posted = true  -- REMOVED! Must be earned
+		-- state.Flags.social_media_presence = true  -- REMOVED! Must be earned
+		state.Flags.wants_to_create_content = true -- This indicates intent, not action
+		state.Flags.ready_to_start_creating = true -- This allows "first video" events to trigger
 		-- Initialize progress tracking for celebrity path
 		state.Flags.celebrity_progress = 0
 		state.Flags.celebrity_stage = 1
@@ -30582,18 +30585,21 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.aspiring_star = true
 		state.Flags.entertainment_ambition = true
 		state.Flags.aspiring_reached = true -- Stage flag for event triggers
-		-- Initialize FameState if not exists
+		-- Initialize FameState if not exists - but with 0 videos!
 		state.FameState = state.FameState or {
 			fame = 0,
 			careerPath = "aspiring",
-			socialFollowers = 1000, -- Start with some followers!
+			socialFollowers = 100, -- Start with minimal followers (friends/family)
 			contentPlatforms = { "YouTube", "TikTok" },
-			totalVideos = 1, -- CRITICAL FIX #57: Set initial video count
+			totalVideos = 0, -- CRITICAL FIX #VIRAL-BUG-2: Start with 0 videos!
 		}
 		state.FameState.pursuing = true
 		state.FameState.careerPath = state.FameState.careerPath or "aspiring"
-		state.FameState.totalVideos = state.FameState.totalVideos or 1 -- Ensure video count exists
-		state.Fame = math.max(state.Fame or 0, 5) -- Give starting fame
+		-- CRITICAL FIX: Don't override totalVideos if it already exists (from actual content creation)
+		if not state.FameState.totalVideos or state.FameState.totalVideos < 0 then
+			state.FameState.totalVideos = 0
+		end
+		state.Fame = math.max(state.Fame or 0, 1) -- Small starting fame (just from starting)
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Assign Content Creator job when starting Fame path!

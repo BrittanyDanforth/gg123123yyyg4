@@ -1436,10 +1436,11 @@ RapperContentCreatorEvents.events = {
 		baseChance = 1.0,  -- CRITICAL FIX #621: GUARANTEED trigger
 		cooldown = 0,  -- CRITICAL FIX #622: No cooldown for foundation event
 		oneTime = true,
-		priority = "high",  -- CRITICAL FIX #623: High priority
+		priority = "critical",  -- CRITICAL FIX #VIRAL-BUG-3: CRITICAL priority to guarantee this fires FIRST!
 		isMilestone = true,  -- CRITICAL FIX #624: Treat as milestone
 		category = "career_creative",
 		-- CRITICAL FIX #625: Better eligibility check for content creators
+		-- CRITICAL FIX #VIRAL-BUG-4: Also include wants_to_create_content/ready_to_start_creating flags
 		eligibility = function(state)
 			-- Check job first
 			if state.CurrentJob then
@@ -1452,15 +1453,17 @@ RapperContentCreatorEvents.events = {
 					return true
 				end
 			end
-			-- Check flags
+			-- Check flags - including new "ready to start" flags from Fame path start
 			local flags = state.Flags or {}
 			if flags.pursuing_streaming or flags.pursuing_influencer or flags.pursuing_content 
-			   or flags.content_creator or flags.streamer or flags.youtuber then
+			   or flags.content_creator or flags.streamer or flags.youtuber
+			   or flags.wants_to_create_content or flags.ready_to_start_creating
+			   or flags.pursuing_fame or flags.celebrity_aspirant then
 				return true
 			end
 			return false
 		end,
-		blockedByFlags = { first_video_posted = true },
+		blockedByFlags = { first_video_posted = true, first_video_uploaded = true },
 		
 		choices = {
 			{
