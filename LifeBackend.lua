@@ -14803,6 +14803,47 @@ function LifeBackend:tickCareer(state)
 	-- This handles jobs created by events that aren't in the main JobCatalog
 	local catalogJob = JobCatalog[state.CurrentJob.id or state.CurrentJob]
 
+	-- CRITICAL FIX #AGE-MAX-FORCED-RETIRE: Force retirement when player exceeds job maxAge!
+	-- User bug: "WHEN IM 60-70 YEARS OLD... I APPLY TO NBA AND IT LETS ME" and staying employed
+	-- Sports careers like NBA (maxAge=38) should force retirement when the player ages out
+	if catalogJob and catalogJob.maxAge and (state.Age or 0) > catalogJob.maxAge then
+		warn(string.format("[CareerTick] FORCED RETIREMENT: %s is too old (%d) for %s (maxAge=%d)", 
+			state.Name or "Player", state.Age or 0, catalogJob.name or state.CurrentJob.id, catalogJob.maxAge))
+		
+		-- Set appropriate retirement flags based on job type
+		state.Flags = state.Flags or {}
+		if catalogJob.category == "sports" then
+			state.Flags.retired_athlete = true
+			-- Set specific sport retirement flags
+			local jobId = (state.CurrentJob.id or ""):lower()
+			if jobId:find("nba") then
+				state.Flags.nba_retired = true
+			elseif jobId:find("nfl") then
+				state.Flags.nfl_retired = true
+			elseif jobId:find("mlb") then
+				state.Flags.mlb_retired = true
+			end
+			-- Calculate pension (roughly 50% of last salary)
+			local pension = math.floor((catalogJob.salary or state.CurrentJob.salary or 50000) * 0.5)
+			state.Flags.pension_amount = pension
+		end
+		state.Flags.retired = true
+		state.Flags.forced_retirement = true
+		state.Flags.retired_at_age = state.Age
+		
+		-- Add to feed
+		local oldJobName = catalogJob.name or state.CurrentJob.name or "your job"
+		table.insert(state.Feed or {}, {
+			emoji = "🎭",
+			text = string.format("You were forced to retire from %s due to age limits. You've had a good run!", oldJobName),
+		})
+		
+		-- Clear job
+		state.CurrentJob = nil
+		state.CareerInfo = {}
+		return
+	end
+
 	-- For semi-retired, only tick at half rate (less aggressive career progression)
 	if state.Flags and state.Flags.semi_retired then
 		if RANDOM:NextNumber() < 0.5 then
@@ -23919,11 +23960,28 @@ function LifeBackend:getJobEligibility(player)
 			tooYoung = false,
 		}
 
-		-- Check age requirement
+		-- Check age requirement (minimum)
 		if (state.Age or 0) < (job.minAge or 0) then
 			info.eligible = false
 			info.tooYoung = true
 			table.insert(info.reasons, string.format("Must be %d+ years old", job.minAge))
+		end
+
+		-- CRITICAL FIX #AGE-MAX-1: Check max age requirement!
+		-- User bug: "WHEN IM 60-70 YEARS OLD... I GO TO OCCUPATIONSCREEN AND JOBS TAB AND APPLY TO NBA AND IT LETS ME"
+		-- Jobs like NBA have maxAge = 38, but this was NEVER enforced!
+		if job.maxAge and (state.Age or 0) > job.maxAge then
+			info.eligible = false
+			info.tooOld = true
+			table.insert(info.reasons, string.format("Maximum age is %d (you're %d)", job.maxAge, state.Age or 0))
+		end
+
+		-- CRITICAL FIX #RETIRED-1: Retired players can't apply for new jobs!
+		-- User bug: "EVEN AFTER THE YOUR RETIRED POPUP I GO TO OCCUPATIONSCREEN AND JOBS TAB AND APPLY TO NBA"
+		if state.Flags and state.Flags.retired then
+			info.eligible = false
+			info.retired = true
+			table.insert(info.reasons, "You're retired - can't apply for new jobs")
 		end
 
 		-- Check education requirement
@@ -24341,8 +24399,21 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		return { success = false, message = "You can't apply while incarcerated." }
 	end
 
+	-- CRITICAL FIX #RETIRED-2: Block retired players from applying for jobs!
+	-- User bug: "WHEN IM 60-70 YEARS OLD EVEN AFTER THE YOUR RETIRED POPUP I GO TO OCCUPATIONSCREEN AND APPLY TO NBA AND IT LETS ME"
+	if state.Flags and state.Flags.retired then
+		return { success = false, message = "You're retired! Enjoy your golden years instead of job hunting." }
+	end
+
 	if (state.Age or 0) < job.minAge then
 		return { success = false, message = string.format("You must be at least %d years old to apply.", job.minAge) }
+	end
+
+	-- CRITICAL FIX #AGE-MAX-2: Enforce max age limits for jobs!
+	-- User bug: "I'm 60-70 years old and can apply to NBA"
+	-- Sports jobs have maxAge limits (e.g., NBA maxAge = 38) that were never enforced!
+	if job.maxAge and (state.Age or 0) > job.maxAge then
+		return { success = false, message = string.format("You're too old for this position. Maximum age is %d.", job.maxAge) }
 	end
 
 	if not self:meetsEducationRequirement(state, job.requirement) then
@@ -28183,6 +28254,16 @@ local InteractionEffects = {
 			cooldownYears = 1, -- Can only try once per year
 			message = function(state, relationship)
 				state.Flags = state.Flags or {}
+
+				-- CRITICAL FIX #AGE-BABY-1: Add max age limit for having children!
+				-- User bug: "at 60-70 years old... HAVE A KID EVEN THO IM SO OLD?? BRUH"
+				-- Biologically unrealistic to have children at 55+
+				local playerAge = state.Age or 25
+				if playerAge >= 55 then
+					return "👴 You're too old to have children. Biology has its limits!"
+				elseif playerAge >= 50 then
+					return "⚠️ At " .. playerAge .. ", having a child naturally is nearly impossible. Consider adoption instead!"
+				end
 
 				-- Must be in a committed relationship
 				if not (state.Flags.has_partner or state.Flags.married or state.Flags.engaged) then

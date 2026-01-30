@@ -664,8 +664,10 @@ local RomanceActions = {
 	-- CRITICAL FIX: Added "Have a Kid" option!
 	-- User bug: "I DONT HAVE A HAVE A KID OPTION IN RELASHONSHIP"
 	-- Partner can accept or decline, then you have a baby!
+	-- CRITICAL FIX #AGE-BABY-CLIENT-1: Add maxAge to prevent 60+ year olds from having kids!
+	-- User bug: "have a KID EVEN THO IM SO OLD?? BRUH"
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	{ id = "try_baby",   name = "Have a Kid",   emoji = "Baby",  effect = "Maybe Baby!", minAge = 18 },
+	{ id = "try_baby",   name = "Have a Kid",   emoji = "Baby",  effect = "Maybe Baby!", minAge = 18, maxAge = 50 },
 	{ id = "breakup",    name = "Break Up",     emoji = "Break", effect = "End Relationship", minAge = 16 },
 	-- BITLIFE FEATURE: Eliminate option for partners
 	{ id = "eliminate", name = "Eliminate...",  emoji = "💀",    effect = "VERY RISKY!", minAge = 18, isDangerous = true },
