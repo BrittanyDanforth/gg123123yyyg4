@@ -5695,11 +5695,15 @@ end
 
 local function pruneRelationshipsForAge(state, targetAge)
 	if not state or not state.Relationships then
+		print("[TimeMachine-Prune] No state or relationships to prune")
 		return
 	end
 
+	print(string.format("[TimeMachine-Prune] ═══ PRUNING RELATIONSHIPS FOR AGE %d ═══", targetAge))
+	
 	local toRemove = {}
 	local shouldClearPartner = false
+	local childrenRemoved = 0
 
 	for relId, rel in pairs(state.Relationships) do
 		if type(rel) == "table" then
@@ -5720,8 +5724,13 @@ local function pruneRelationshipsForAge(state, targetAge)
 			-- Can't have children before you're old enough to have them
 			if isChildRelationship and targetAge < 18 then
 				table.insert(toRemove, relId)
+				childrenRemoved = childrenRemoved + 1
+				print(string.format("[TimeMachine-Prune] 🗑️ Removing child: %s (id=%s, age=%s)", 
+					rel.name or "Unknown", relId, tostring(rel.age)))
 			elseif targetAge < 13 and romanticRel then
 				table.insert(toRemove, relId)
+				print(string.format("[TimeMachine-Prune] 🗑️ Removing romantic: %s (id=%s)", 
+					rel.name or "Unknown", relId))
 				-- AAA FIX: Nil safety check
 				local partner = state.Relationships.partner
 				if partner and type(partner) == "table" and partner.id == rel.id then
@@ -5729,6 +5738,8 @@ local function pruneRelationshipsForAge(state, targetAge)
 				end
 			elseif targetAge < 10 and not familyRel then
 				table.insert(toRemove, relId)
+				print(string.format("[TimeMachine-Prune] 🗑️ Removing non-family: %s (id=%s)", 
+					rel.name or "Unknown", relId))
 			end
 		end
 	end
@@ -5757,12 +5768,26 @@ local function pruneRelationshipsForAge(state, targetAge)
 		state.Flags.widowed = nil
 		state.Flags.divorced = nil
 		state.Flags.engaged = nil
+		
+		-- CRITICAL FIX #TIME-MACHINE-6: Clear ALL child-related flags!
+		-- User bug: "When i used time travel back to baby i still have my kid"
+		-- The children were being removed but the FLAGS were persisting!
+		state.Flags.has_child = nil
+		state.Flags.has_children = nil
+		state.Flags.parent = nil
+		state.Flags.has_kid = nil
+		state.Flags.has_kids = nil
+		print("[TimeMachine-Prune] 🚫 Cleared child-related flags: has_child, has_children, parent, has_kid, has_kids")
 	end
 	
 	-- CRITICAL FIX #TIME-MACHINE-4: Clear ChildCount when children are removed
 	if targetAge < 18 then
 		state.ChildCount = 0
+		print("[TimeMachine-Prune] 🚫 Reset ChildCount to 0")
 	end
+	
+	print(string.format("[TimeMachine-Prune] ═══ PRUNING COMPLETE: Removed %d children, %d total relationships ═══", 
+		childrenRemoved, #toRemove))
 end
 
 local function resetMobStateForAge(state, targetAge)
@@ -12449,9 +12474,23 @@ function LifeBackend:setupRemotes()
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		local continueAsKidData = nil
 		local canContinueAsKid = false
+		local eligibleChild = nil
+		
+		-- CRITICAL FIX #GIVEUP-DEBUG-1: Log relationship count for debugging
+		local relationshipCount = 0
+		if state.Relationships then
+			for _ in pairs(state.Relationships) do
+				relationshipCount = relationshipCount + 1
+			end
+		end
+		print(string.format("[GiveUp-ContinueAsKid] ═══ GIVE UP CHILD DETECTION ═══"))
+		print(string.format("[GiveUp-ContinueAsKid] Player: %s, Age: %d", state.Name or "Unknown", state.Age or 0))
+		print(string.format("[GiveUp-ContinueAsKid] Total relationships: %d", relationshipCount))
+		print(string.format("[GiveUp-ContinueAsKid] ChildCount field: %s", tostring(state.ChildCount)))
+		print(string.format("[GiveUp-ContinueAsKid] already_continued_as_kid flag: %s", tostring(state.Flags and state.Flags.already_continued_as_kid)))
 		
 		-- Check if player has any living adult children (18+)
-		if state.Relationships and not state.Flags.already_continued_as_kid then
+		if state.Relationships and not (state.Flags and state.Flags.already_continued_as_kid) then
 			for relId, rel in pairs(state.Relationships) do
 				if type(rel) == "table" then
 					local role = (rel.role or ""):lower()
@@ -12465,16 +12504,26 @@ function LifeBackend:setupRemotes()
 						rel.type == "child" or rel.Type == "Child"
 					
 					local isAlive = rel.alive ~= false and not rel.deceased and not rel.dead
-					local isAdult = (rel.age or 0) >= 18 or rel.isAdult
+					local childAge = rel.age or 0
+					local isAdult = childAge >= 18 or rel.isAdult
+					
+					-- CRITICAL FIX #GIVEUP-DEBUG-2: Log all relationships for debugging
+					print(string.format(
+						"[GiveUp-ContinueAsKid] Rel: %s | role='%s' | type='%s' | isChild=%s | age=%d | alive=%s | isAdult=%s | detected=%s",
+						tostring(relId), tostring(rel.role), tostring(rel.type or rel.Type),
+						tostring(rel.isChild), childAge, tostring(isAlive), tostring(rel.isAdult),
+						isChild and "YES" or "NO"
+					))
 					
 					if isChild and isAlive and isAdult then
-						local eligibleChild = {
+						eligibleChild = {
 							id = relId,
 							name = rel.name or rel.Name or "Your Child",
-							age = rel.age or 18,
+							age = childAge,
 							gender = rel.gender or (role:find("son") and "male" or "female"),
 							relationship = rel.relationship or 50,
 						}
+						print(string.format("[GiveUp-ContinueAsKid] ✅ ELIGIBLE CHILD: %s (age %d)", eligibleChild.name, eligibleChild.age))
 						
 						-- Calculate inheritance
 						local inheritance = math.floor((state.Money or 0) * 0.7)
@@ -12488,10 +12537,26 @@ function LifeBackend:setupRemotes()
 						}
 						canContinueAsKid = true
 						break
+					elseif isChild then
+						-- Child detected but not eligible - log why
+						local reason = ""
+						if not isAlive then reason = reason .. "deceased," end
+						if not isAdult then reason = reason .. "too young (age " .. childAge .. ")," end
+						print(string.format("[GiveUp-ContinueAsKid] ❌ INELIGIBLE CHILD: %s - Reason: %s", rel.name or relId, reason))
 					end
 				end
 			end
+		else
+			if not state.Relationships then
+				print("[GiveUp-ContinueAsKid] ❌ No Relationships table exists!")
+			end
+			if state.Flags and state.Flags.already_continued_as_kid then
+				print("[GiveUp-ContinueAsKid] ❌ already_continued_as_kid flag is true - cannot continue again")
+			end
 		end
+		
+		print(string.format("[GiveUp-ContinueAsKid] ═══ RESULT: canContinueAsKid=%s, eligibleChild=%s ═══", 
+			tostring(canContinueAsKid), eligibleChild and eligibleChild.name or "nil"))
 		
 		-- Push the death state to client with death info AND continue as kid data
 		-- The client checks for Health <= 0 to show death screen
@@ -16882,7 +16947,10 @@ function LifeBackend:ageRelationships(state)
 				-- Update child role based on age
 				if rel.age >= 18 then
 					rel.role = rel.gender == "male" and "Adult Son" or "Adult Daughter"
-					rel.isChild = nil
+					-- CRITICAL FIX #CONTINUE-19: Keep isChild=true for adult children!
+					-- Previously this was set to nil, which broke child detection for Continue as Kid
+					-- The isAdult flag indicates they're 18+, but isChild indicates they're YOUR child
+					rel.isChild = true  -- Keep this! They're still your child even as adults
 					rel.isAdult = true
 					-- CRITICAL FIX #CONTINUE-18: Set flags for easy lookup
 					rel.type = "child" -- Keep type for identification
@@ -20795,12 +20863,25 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 		local eligibleChild = nil
 		local allEligibleChildren = {} -- CRITICAL FIX: Track ALL eligible children
 
+		-- CRITICAL FIX #CONTINUE-DEBUG-1: Log relationship count for debugging
+		local relationshipCount = 0
+		if state.Relationships then
+			for _ in pairs(state.Relationships) do
+				relationshipCount = relationshipCount + 1
+			end
+		end
+		print(string.format("[ContinueAsKid] ═══ DEATH CHILD DETECTION ═══"))
+		print(string.format("[ContinueAsKid] Player: %s, Age: %d", state.Name or "Unknown", state.Age or 0))
+		print(string.format("[ContinueAsKid] Total relationships: %d", relationshipCount))
+		print(string.format("[ContinueAsKid] ChildCount field: %s", tostring(state.ChildCount)))
+		print(string.format("[ContinueAsKid] already_continued_as_kid flag: %s", tostring(state.Flags and state.Flags.already_continued_as_kid)))
+
 		-- Check if player has any living adult children (18+)
 		-- CRITICAL FIX #CONTINUE-1: The child detection was completely broken!
 		-- Children have role="Son"/"Daughter"/"Adult Son"/"Adult Daughter", NOT "Child"!
 		-- Children have relId like "child_1", "child_2", etc.
 		-- Children may have isChild=true (when young) or isAdult=true (when 18+)
-		if state.Relationships and not state.Flags.already_continued_as_kid then
+		if state.Relationships and not (state.Flags and state.Flags.already_continued_as_kid) then
 			for relId, rel in pairs(state.Relationships) do
 				if type(rel) == "table" then
 					-- CRITICAL FIX #CONTINUE-2: Comprehensive child detection
@@ -20810,15 +20891,18 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 					local relIdLower = (relId or ""):lower()
 					
 					local isChild = false
+					local detectedBy = ""
 					
 					-- Method 1: Check role contains "son" or "daughter" (handles "Son", "Adult Son", etc.)
 					if roleLower:find("son") or roleLower:find("daughter") then
 						isChild = true
+						detectedBy = detectedBy .. "role,"
 					end
 					
 					-- Method 2: Check relId starts with "child_" (the actual ID format used)
 					if relIdLower:find("^child_") then
 						isChild = true
+						detectedBy = detectedBy .. "relId,"
 					end
 					
 					-- Method 3: Check isChild flag
@@ -20827,11 +20911,13 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 					-- Only use isChild flag which is specifically set on child relationships
 					if rel.isChild then
 						isChild = true
+						detectedBy = detectedBy .. "isChild,"
 					end
 					
 					-- Method 4: Check type field (sometimes set)
 					if rel.type == "child" or rel.Type == "Child" then
 						isChild = true
+						detectedBy = detectedBy .. "type,"
 					end
 					
 					-- CRITICAL FIX #CONTINUE-3: Proper alive check
@@ -20841,14 +20927,13 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 					local childAge = rel.age or 0
 					local isAdult = childAge >= 18 or rel.isAdult == true
 					
-					-- CRITICAL FIX #CONTINUE-5: Debug logging for troubleshooting
-					if isChild then
-						debugPrint(string.format(
-							"[ContinueAsKid] Found child: %s (id=%s, age=%d, alive=%s, adult=%s, role=%s)",
-							tostring(rel.name), tostring(relId), childAge, 
-							tostring(isAlive), tostring(isAdult), tostring(role)
-						))
-					end
+					-- CRITICAL FIX #CONTINUE-DEBUG-2: ALWAYS log for debugging, not just detected children
+					print(string.format(
+						"[ContinueAsKid] Rel: %s | role='%s' | type='%s' | isChild=%s | age=%d | alive=%s | isAdult=%s | detected=%s",
+						tostring(relId), tostring(role), tostring(rel.type or rel.Type),
+						tostring(rel.isChild), childAge, tostring(isAlive), tostring(rel.isAdult),
+						isChild and ("YES by " .. detectedBy) or "NO"
+					))
 
 					if isChild and isAlive and isAdult then
 						local childData = {
@@ -20860,14 +20945,28 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 							role = role,
 						}
 						table.insert(allEligibleChildren, childData)
+						print(string.format("[ContinueAsKid] ✅ ELIGIBLE CHILD: %s (age %d)", childData.name, childData.age))
 						
 						-- Take the oldest eligible child (most likely to be independent)
 						if not eligibleChild or childAge > eligibleChild.age then
 							eligibleChild = childData
 							canContinueAsKid = true
 						end
+					elseif isChild then
+						-- Child detected but not eligible - log why
+						local reason = ""
+						if not isAlive then reason = reason .. "deceased," end
+						if not isAdult then reason = reason .. "too young (age " .. childAge .. ")," end
+						print(string.format("[ContinueAsKid] ❌ INELIGIBLE CHILD: %s - Reason: %s", rel.name or relId, reason))
 					end
 				end
+			end
+		else
+			if not state.Relationships then
+				print("[ContinueAsKid] ❌ No Relationships table exists!")
+			end
+			if state.Flags and state.Flags.already_continued_as_kid then
+				print("[ContinueAsKid] ❌ already_continued_as_kid flag is true - cannot continue again")
 			end
 		end
 		
