@@ -30046,6 +30046,40 @@ function LifeBackend:handleInteraction(player, payload)
 		end
 	end
 
+	-- CRITICAL FIX #AGE-INTERACTION-SERVER: Validate age on server side!
+	-- Client validates age but exploiters could bypass it - server must also check
+	-- User bug: Clients could call interactions at inappropriate ages
+	local playerAge = state.Age or 0
+	
+	-- Check minimum age for action (varies by action type)
+	-- Define minimum ages for sensitive actions on server side
+	local serverMinAges = {
+		propose = 18,
+		get_married = 18,
+		try_baby = 18,
+		eliminate = 18,
+		date = 16,
+		kiss = 16,
+		flirt = 16,
+		breakup = 16,
+		fight = 10,
+		party = 14,
+	}
+	
+	local serverMaxAges = {
+		try_baby = 55, -- Biological limit for having children
+	}
+	
+	local requiredMinAge = serverMinAges[actionId] or 0
+	if playerAge < requiredMinAge then
+		return { success = false, message = string.format("You must be at least %d years old.", requiredMinAge) }
+	end
+	
+	local maxAge = serverMaxAges[actionId]
+	if maxAge and playerAge > maxAge then
+		return { success = false, message = string.format("You're too old for this (max age: %d).", maxAge) }
+	end
+
 	-- Single-only actions (meet_someone etc.)
 	-- CRITICAL FIX: Check BOTH partner AND spouse (partner becomes spouse after marriage!)
 	-- Also check relationship flags for complete detection
