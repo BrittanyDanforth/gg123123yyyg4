@@ -13711,6 +13711,27 @@ function LifeBackend:onPlayerAdded(player)
 		if savedData.FinancialState then
 			state.FinancialState = savedData.FinancialState
 		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #RESTORE-AWARDS: Restore UnlockedAwards!
+		-- User complaint: "ENSURE AWARDS DONT KEEP RESETTING EVERY TIME I DIE AND START NEW LIFE"
+		-- Awards are PERMANENT achievements that persist forever once unlocked!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if savedData.UnlockedAwards then
+			state.UnlockedAwards = savedData.UnlockedAwards
+			print("[LifeBackend] 🏆 Restored UnlockedAwards -", #(savedData.UnlockedAwards or {}), "awards")
+		end
+		
+		-- Restore PastLives (for leaderboard/history)
+		if savedData.PastLives then
+			state.PastLives = savedData.PastLives
+			print("[LifeBackend] 📜 Restored PastLives -", #(savedData.PastLives or {}), "past lives")
+		end
+		
+		-- Restore PetData
+		if savedData.PetData then
+			state.PetData = savedData.PetData
+		end
 
 		-- CRITICAL: Set flag to tell client to SKIP the intro (data was restored)
 		state.Flags = state.Flags or {}
