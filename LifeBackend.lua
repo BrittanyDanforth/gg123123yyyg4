@@ -4135,6 +4135,11 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 			end
 		end
 	end
+	
+	-- CRITICAL FIX #TIME-MACHINE-PRODUCT: Call the same prune/reset functions as handleTimeMachine!
+	-- This function was missing these calls, causing data to persist incorrectly
+	pruneRelationshipsForAge(state, targetAge)
+	resetMobStateForAge(state, targetAge)
 
 	-- Reset stats based on age
 	if targetAge == 0 then
@@ -4147,11 +4152,61 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		state.Education = "none"
 		state.CurrentJob = nil
 		state.Career = {}
+		state.CareerInfo = {
+			performance = 0,
+			promotionProgress = 0,
+			yearsAtJob = 0,
+			raises = 0,
+			promotions = 0,
+			totalYearsWorked = 0,
+		}
+		state.InJail = false
+		state.JailYearsLeft = 0
+		
+		-- CRITICAL FIX: Complete baby reset (same as handleTimeMachine)
+		state.ChildCount = 0
+		state.DegreesEarned = {}
+		state.Skills = {}
+		state.PetData = {}
+		state.Hobbies = {}
+		state.PathActionCooldowns = {}
+		state.Milestones = {}
+		state.EventHistory = { occurrences = {}, lastOccurrence = {}, completed = {} }
+		state.Paths = { active = nil }
+		state.ActivePath = nil
+		state.FormerFriends = {}
+		state.DeceasedPartners = {}
+		state._lastDecayPopupAge = nil
+		state._feedQueue = nil
+		state._feedSeen = nil
+		state._purchaseTimes = nil
+		state.Assets = { Properties = {}, Vehicles = {}, Items = {}, Crypto = {}, Investments = {}, Businesses = {} }
+		state.FinancialState = { yearsBroke = 0, consecutiveYearsBroke = 0 }
+		state.HousingState = { status = "with_parents", type = "family_home", rent = 0 }
+		
+		-- Clear flags but keep gamepasses
+		local keepFlags = { 
+			gender = state.Flags.gender,
+			royalty_gamepass = state.Flags.royalty_gamepass,
+			mafia_gamepass = state.Flags.mafia_gamepass,
+			celebrity_gamepass = state.Flags.celebrity_gamepass,
+			god_mode_gamepass = state.Flags.god_mode_gamepass,
+			time_machine_gamepass = state.Flags.time_machine_gamepass,
+			bitizen = state.Flags.bitizen,
+		}
+		state.Flags = keepFlags
+		
+		-- Reset premium states
+		if state.MobState then state.MobState.inMob = false end
+		if state.RoyalState then state.RoyalState.isRoyal = false end
+		if state.FameState then state.FameState.isFamous = false end
 	else
 		-- Partial reset - restore some stats
 		state.Stats = state.Stats or {}
 		state.Stats.Health = math.min(100, (state.Stats.Health or 50) + 30)
 		state.Health = state.Stats.Health
+		state.InJail = false
+		state.JailYearsLeft = 0
 	end
 
 	-- Clear pending action
