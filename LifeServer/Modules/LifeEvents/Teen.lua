@@ -983,6 +983,8 @@ Teen.events = {
 		question = "What's your prom plan?",
 		minAge = 16, maxAge = 18,
 		oneTime = true,
+		-- CRITICAL FIX #DUPE-PROM-4: Block if already experienced another prom event!
+		blockedByFlags = { went_to_prom = true, prom_date = true, prom_attended = true, skipped_prom = true, in_prison = true },
 		-- CRITICAL FIX: Random promposal outcomes
 		choices = {
 		{
