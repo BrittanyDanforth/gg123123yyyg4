@@ -8673,12 +8673,35 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 		isContinuedAsChild = true
 		print("[LifeClient] 🧒 Continue as Child detected from feed text!")
 	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #TIME-MACHINE-CLIENT: Detect Time Machine to baby!
+	-- User bug: "When i used time travel back to baby i still have my kid"
+	-- When someone uses Time Machine to go back to baby (age 0), we need to clear
+	-- the feed and reset UI state like a new life
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isTimeMachineToBaby = false
+	if lastFeedText and lastFeedText:find("Time traveled back to age 0") then
+		isTimeMachineToBaby = true
+		print("[LifeClient] ⏰ TIME MACHINE TO BABY detected! Resetting UI state...")
+	end
+	-- Also detect by checking age went to 0 with time machine message
+	if lastFeedText and lastFeedText:find("⏰") and lastFeedText:find("age 0") then
+		isTimeMachineToBaby = true
+		print("[LifeClient] ⏰ Time Machine to baby detected from feed!")
+	end
+	-- Detect significant age decrease (went back more than 10 years) with baby state
+	if currentState and state.Age == 0 and currentState.Age and currentState.Age > 10 then
+		isTimeMachineToBaby = true
+		print("[LifeClient] ⏰ Major age rewind to baby detected! Old age:", currentState.Age)
+	end
 
 	-- CRITICAL OVERRIDE: If data was restored from save, this is NOT a new life!
 	-- This takes precedence over all other checks
 	if dataRestored and state.Name and state.Name ~= "" then
 		isNewLife = false
 		isContinuedAsChild = false -- Also not a continue
+		isTimeMachineToBaby = false -- Also not a time machine reset
 		if not introComplete then
 			introComplete = true  -- Skip intro entirely
 			-- Only print once on actual data restore, not every sync
@@ -8687,9 +8710,9 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════
-	-- STEP 2: HANDLE NEW LIFE RESET OR CONTINUE AS CHILD
+	-- STEP 2: HANDLE NEW LIFE RESET, CONTINUE AS CHILD, OR TIME MACHINE TO BABY
 	-- ═══════════════════════════════════════════════════════════════
-	if isNewLife or isContinuedAsChild then
+	if isNewLife or isContinuedAsChild or isTimeMachineToBaby then
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #CONTINUE-CLIENT-2: Reset UI state for Continue as Child
@@ -8699,6 +8722,13 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 			print("[LifeClient] 🔄 Resetting UI for continued life as child...")
 			introComplete = true  -- Skip intro - they already have a name/gender
 			selectedGender = state.Gender -- Use the child's gender
+		elseif isTimeMachineToBaby then
+			-- CRITICAL FIX #TIME-MACHINE-CLIENT-2: Reset UI for Time Machine to baby
+			-- User bug: "When i used time travel back to baby i still have my kid"
+			-- Time Machine to baby = same person but reset life, show intro to choose gender
+			print("[LifeClient] ⏰ Resetting UI for Time Machine to baby...")
+			introComplete = false  -- Show intro - they need to choose gender again
+			selectedGender = nil
 		else
 			-- Regular new life - show intro
 			introComplete = false
