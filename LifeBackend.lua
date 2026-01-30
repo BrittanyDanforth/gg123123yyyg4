@@ -20271,6 +20271,14 @@ function LifeBackend:handleContinueAsKid(player, childData)
 
 	-- Clear pending events
 	self.pendingEvents[player.UserId] = nil
+	
+	-- CRITICAL FIX #CHILD-PENDING: Clear ALL pending event caches to prevent stale events
+	if self.pendingEducationEvents then
+		self.pendingEducationEvents[player.UserId] = nil
+	end
+	if self.pendingMinigameEvents then
+		self.pendingMinigameEvents[player.UserId] = nil
+	end
 
 	-- Build a nice starting message
 	local genderText = newState.Gender == "female" and "daughter" or "son"
