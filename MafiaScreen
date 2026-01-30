@@ -628,15 +628,23 @@ function MafiaScreen:updateState(newState)
 			print("[MafiaScreen] 🔄 NAME CHANGED MID-LIFE (Continue as Child detected) - Was:", wasName, "Now:", newName)
 		end
 		
-		self.playerState = newState 
-		
-		-- Force refresh on new life OR continue as child to show correct mafia status
-		if isNewLife or isContinuedAsChild then
-			print("[MafiaScreen] 🔄 NEW LIFE/CONTINUE AS CHILD DETECTED! Forcing refresh")
-			print("  isNewLife:", isNewLife, "isContinuedAsChild:", isContinuedAsChild)
+		-- CRITICAL FIX #TIME-MACHINE-SCREEN-5: Detect Time Machine to baby!
+		-- User bug: "When i used time travel back to baby i still have my kid"
+		local isTimeMachineToBaby = false
+		if wasAge > 10 and newAge == 0 and newName ~= "" and newName == wasName then
+			isTimeMachineToBaby = true
+			print("[MafiaScreen] ⏰ TIME MACHINE TO BABY DETECTED! Was age:", wasAge, "Now:", newAge)
 		end
 		
-		if isNewLife or isContinuedAsChild or self.isVisible then
+		self.playerState = newState 
+		
+		-- Force refresh on new life OR continue as child OR time machine to show correct mafia status
+		if isNewLife or isContinuedAsChild or isTimeMachineToBaby then
+			print("[MafiaScreen] 🔄 LIFE RESET DETECTED! Forcing refresh")
+			print("  isNewLife:", isNewLife, "isContinuedAsChild:", isContinuedAsChild, "isTimeMachineToBaby:", isTimeMachineToBaby)
+		end
+		
+		if isNewLife or isContinuedAsChild or isTimeMachineToBaby or self.isVisible then
 			self:refreshContent()
 		end
 	end

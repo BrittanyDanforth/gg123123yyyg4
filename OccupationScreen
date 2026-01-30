@@ -4373,15 +4373,24 @@ function OccupationScreen:updateState(newState)
 		local wasAge = self.playerState and self.playerState.Age or 0
 		local wasName = self.playerState and self.playerState.Name or ""
 		local newName = newState.Name or ""
+		local newAge = newState.Age or 0
 		if wasAge >= 10 and newName ~= "" and wasName ~= "" and newName ~= wasName then
 			isContinuedAsChild = true
 			log("🔄 NAME CHANGED MID-LIFE (Continue as Child detected) - Was:", wasName, "Now:", newName)
 		end
+		
+		-- CRITICAL FIX #TIME-MACHINE-SCREEN-3: Detect Time Machine to baby!
+		-- User bug: "When i used time travel back to baby i still have my kid"
+		local isTimeMachineToBaby = false
+		if wasAge > 10 and newAge == 0 and newName ~= "" and newName == wasName then
+			isTimeMachineToBaby = true
+			log("⏰ TIME MACHINE TO BABY DETECTED! Was age:", wasAge, "Now:", newAge)
+		end
 
-		if isNewLife or isContinuedAsChild then
-			-- NEW LIFE OR CONTINUE AS CHILD: Clear ALL cached data unconditionally
-			log("NEW LIFE/CONTINUE AS CHILD DETECTED - FORCE CLEARING ALL CACHES")
-			log("  isNewLife:", isNewLife, "isContinuedAsChild:", isContinuedAsChild, "age:", newState.Age)
+		if isNewLife or isContinuedAsChild or isTimeMachineToBaby then
+			-- NEW LIFE, CONTINUE AS CHILD, OR TIME MACHINE: Clear ALL cached data unconditionally
+			log("LIFE RESET DETECTED - FORCE CLEARING ALL CACHES")
+			log("  isNewLife:", isNewLife, "isContinuedAsChild:", isContinuedAsChild, "isTimeMachineToBaby:", isTimeMachineToBaby, "age:", newState.Age)
 			self.careerInfo = nil
 			self.jobEligibility = nil
 			self.educationInfo = nil

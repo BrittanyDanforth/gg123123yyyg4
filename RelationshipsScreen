@@ -1107,6 +1107,14 @@ function RelationshipsScreen:updateState(newState)
 		isContinuedAsChild = true
 		log("🔄 NAME CHANGED MID-LIFE (Continue as Child detected) - Was:", wasName, "Now:", newName)
 	end
+	
+	-- CRITICAL FIX #TIME-MACHINE-SCREEN-2: Detect Time Machine to baby!
+	-- User bug: "When i used time travel back to baby i still have my kid"
+	local isTimeMachineToBaby = false
+	if wasAge > 10 and newAge == 0 and newName ~= "" and newName == wasName then
+		isTimeMachineToBaby = true
+		log("⏰ TIME MACHINE TO BABY DETECTED! Was age:", wasAge, "Now:", newAge)
+	end
 
 	self.playerState = newState
 	log("State updated - Age:", self:getAge(), "Money:", self:getMoney())
@@ -1129,10 +1137,10 @@ function RelationshipsScreen:updateState(newState)
 	end
 	log("Total relationships from getRelationships():", relCount)
 
-	-- Force refresh on new life OR continue as child to show new family members
-	if isNewLife or isContinuedAsChild then
-		log("🔄 NEW LIFE/CONTINUE AS CHILD DETECTED! Forcing relationship UI refresh")
-		log("  isNewLife:", isNewLife, "isContinuedAsChild:", isContinuedAsChild)
+	-- Force refresh on new life OR continue as child OR time machine to show new family members
+	if isNewLife or isContinuedAsChild or isTimeMachineToBaby then
+		log("🔄 LIFE RESET DETECTED! Forcing relationship UI refresh")
+		log("  isNewLife:", isNewLife, "isContinuedAsChild:", isContinuedAsChild, "isTimeMachineToBaby:", isTimeMachineToBaby)
 		self.currentTab = "family" -- Reset to family tab for new life
 	end
 

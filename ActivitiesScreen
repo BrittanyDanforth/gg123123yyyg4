@@ -802,9 +802,19 @@ function ActivitiesScreen:updateState(newState)
 			log("🔄 NAME CHANGED MID-LIFE (Continue as Child detected) - Was:", wasName, "Now:", newName)
 		end
 		
-		if isNewLife or isContinuedAsChild then
-			log("🔄 NEW LIFE/CONTINUE AS CHILD DETECTED! Rebuilding activities UI completely")
-			log("  isNewLife:", isNewLife, "isContinuedAsChild:", isContinuedAsChild)
+		-- CRITICAL FIX #TIME-MACHINE-SCREEN-1: Detect Time Machine to baby!
+		-- User bug: "When i used time travel back to baby i still have my kid"
+		-- When someone uses Time Machine to go back to baby, we need to rebuild UI
+		local isTimeMachineToBaby = false
+		if wasAge > 10 and newAge == 0 and newName ~= "" and newName == wasName then
+			-- Same person but went back to baby = Time Machine
+			isTimeMachineToBaby = true
+			log("⏰ TIME MACHINE TO BABY DETECTED! Was age:", wasAge, "Now:", newAge)
+		end
+		
+		if isNewLife or isContinuedAsChild or isTimeMachineToBaby then
+			log("🔄 LIFE RESET DETECTED! Rebuilding activities UI completely")
+			log("  isNewLife:", isNewLife, "isContinuedAsChild:", isContinuedAsChild, "isTimeMachineToBaby:", isTimeMachineToBaby)
 			-- Reset to default tab for new life
 			self.currentTab = "mindbody"
 			if self.isVisible then

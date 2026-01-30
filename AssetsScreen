@@ -540,6 +540,14 @@ function AssetsScreen:updateState(newState)
 			log("🔄 NAME CHANGED MID-LIFE (Continue as Child detected) - Was:", wasName, "Now:", newName)
 		end
 		
+		-- CRITICAL FIX #TIME-MACHINE-SCREEN-4: Detect Time Machine to baby!
+		-- User bug: "When i used time travel back to baby i still have my kid"
+		local isTimeMachineToBaby = false
+		if wasAge > 10 and newAge == 0 and newName ~= "" and newName == wasName then
+			isTimeMachineToBaby = true
+			log("⏰ TIME MACHINE TO BABY DETECTED! Was age:", wasAge, "Now:", newAge)
+		end
+		
 		self.playerState = newState
 		
 		-- ═══════════════════════════════════════════════════════════════════════
@@ -562,10 +570,10 @@ function AssetsScreen:updateState(newState)
 			end)(), ", "))
 		end
 		
-		-- Force refresh on new life OR continue as child to clear old assets display
-		if isNewLife or isContinuedAsChild then
-			log("🔄 NEW LIFE/CONTINUE AS CHILD DETECTED! Forcing assets UI refresh")
-			log("  isNewLife:", isNewLife, "isContinuedAsChild:", isContinuedAsChild)
+		-- Force refresh on new life OR continue as child OR time machine to clear old assets display
+		if isNewLife or isContinuedAsChild or isTimeMachineToBaby then
+			log("🔄 LIFE RESET DETECTED! Forcing assets UI refresh")
+			log("  isNewLife:", isNewLife, "isContinuedAsChild:", isContinuedAsChild, "isTimeMachineToBaby:", isTimeMachineToBaby)
 			self.currentTab = "shop" -- Reset to shop tab for new life (baby has no assets)
 		end
 		
