@@ -8655,12 +8655,20 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	-- User bug: "OLD PAST DECISIONS DONT CLEAR" "SOMETHING RELATING TO MY DAD POPS UP"
 	-- Continue as Child needs special handling - it's a NEW person but NOT age 0
 	-- Check for the continued_as_child flag or the inherit message
+	-- CRITICAL FIX #CONTINUE-CLIENT-7: Only trigger on FIRST sync after continue!
+	-- The flag persists forever, so we must check if this is ALREADY our state
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if state.Flags and state.Flags.continued_as_child then
-		isContinuedAsChild = true
-		print("[LifeClient] 🧒 CONTINUE AS CHILD detected! Resetting UI state...")
+		-- Only trigger if this is NEW to us (not already processed)
+		local alreadyProcessed = currentState and currentState.Flags and currentState.Flags.continued_as_child
+		local sameIdentity = currentState and currentState.Name == state.Name and currentState.Age <= state.Age
+		
+		if not alreadyProcessed and not sameIdentity then
+			isContinuedAsChild = true
+			print("[LifeClient] 🧒 CONTINUE AS CHILD detected! Resetting UI state...")
+		end
 	end
-	-- Also check for the inheritance message pattern
+	-- Also check for the inheritance message pattern (this is always a one-time event)
 	if lastFeedText and lastFeedText:find("You are now") and lastFeedText:find("inherited") then
 		isContinuedAsChild = true
 		print("[LifeClient] 🧒 Continue as Child detected from feed text!")
