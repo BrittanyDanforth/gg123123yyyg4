@@ -12407,12 +12407,17 @@ function LifeBackend:setupRemotes()
 		state.Feed = state.Feed or {}
 		table.insert(state.Feed, "☠️ You gave up on life at age " .. (state.Age or 0) .. "...")
 
+		-- CRITICAL FIX #LEADERBOARD-1: Calculate actual net worth, not just cash!
+		-- User bug: "leaderboard isn't updating correctly"
+		-- Must use computeNetWorth which includes assets - debts
+		local actualNetWorth = computeNetWorth(state)
+		
 		-- Save past life data with full details
 		state.PastLives = state.PastLives or {}
 		table.insert(state.PastLives, {
 			name = state.Name or "Unknown",
 			age = state.Age or 0,
-			netWorth = state.Money or 0,
+			netWorth = actualNetWorth,  -- FIXED: Use actual net worth!
 			cause = "Gave Up",
 			timestamp = os.time(),
 			gender = state.Gender or "Male",
@@ -12423,8 +12428,9 @@ function LifeBackend:setupRemotes()
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- GLOBAL LEADERBOARD UPDATE: Record this life's achievements globally!
 		-- User complaint: "leaderboard... ITS FOR EVERYBODY WHO PLAYS GAME"
+		-- CRITICAL FIX: Use actualNetWorth, not just state.Money!
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, state.Money or 0)
+		updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, actualNetWorth)
 
 		print("[LifeBackend] Death state set (Health=0), pushing to client...")
 
@@ -17359,11 +17365,14 @@ function LifeBackend:processDeathCleanup(state, player)
 	end
 
 	if not alreadyRecorded then
+		-- CRITICAL FIX #LEADERBOARD-2: Calculate actual net worth, not just cash!
+		local actualNetWorth = computeNetWorth(state)
+		
 		table.insert(state.PastLives, {
 			name = state.Name or "Unknown",
 			gender = state.Gender or "Male",
 			age = state.Age or 0,
-			netWorth = state.Money or 0,
+			netWorth = actualNetWorth,  -- FIXED: Use actual net worth!
 			cause = state.Flags.cause_of_death or state.CauseOfDeath or state.DeathReason or "Natural causes",
 			timestamp = os.time(),
 			-- Extra details for Past Lives display
@@ -17382,9 +17391,10 @@ function LifeBackend:processDeathCleanup(state, player)
 		-- GLOBAL LEADERBOARD UPDATE: Record this life's achievements globally!
 		-- User complaint: "leaderboard... ITS FOR EVERYBODY WHO PLAYS GAME"
 		-- Only update if not already recorded (to prevent duplicates with GiveUp)
+		-- CRITICAL FIX: Use actualNetWorth, not just state.Money!
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		if player then
-			updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, state.Money or 0)
+			updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, actualNetWorth)
 		end
 	end
 
@@ -29987,23 +29997,62 @@ function LifeBackend:handleInteraction(player, payload)
 			state.Relationships[relationship.id] = nil
 		end
 
-		if relType == "romance" and state.Relationships.partner == relationship then
+		if relType == "romance" then
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX #BREAKUP-1: Clear BOTH partner AND spouse references!
+			-- User bug: "relationships not clearing after breaking up even as married etc SPOUSE"
+			-- When married, the relationship might be stored in .spouse instead of .partner!
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			
 			-- Store ex for history
 			state.Relationships.ex_partners = state.Relationships.ex_partners or {}
-			if relationship.name then
+			if relationship and relationship.name then
 				table.insert(state.Relationships.ex_partners, {
 					name = relationship.name,
 					wasMarried = wasDivorce,
 					endedYear = state.Year,
 				})
 			end
-
-			state.Relationships.partner = nil
+			
+			-- Clear partner reference if it matches
+			if state.Relationships.partner and 
+			   (state.Relationships.partner == relationship or 
+			    (relationship.id and state.Relationships.partner.id == relationship.id) or
+			    (relationship.name and state.Relationships.partner.name == relationship.name)) then
+				state.Relationships.partner = nil
+			end
+			
+			-- CRITICAL FIX #BREAKUP-2: Also clear spouse reference!
+			-- When married, the relationship is stored in SPOUSE not PARTNER!
+			if state.Relationships.spouse and 
+			   (state.Relationships.spouse == relationship or 
+			    (relationship.id and state.Relationships.spouse.id == relationship.id) or
+			    (relationship.name and state.Relationships.spouse.name == relationship.name)) then
+				state.Relationships.spouse = nil
+			end
+			
+			-- CRITICAL FIX #BREAKUP-3: Also clear by ID directly from Relationships table
+			-- Sometimes the relationship is stored with a unique ID like "partner_12345" or "spouse_12345"
+			if relationship.id then
+				state.Relationships[relationship.id] = nil
+			end
+			
+			-- Clear all romance flags comprehensively
 			state.Flags.has_partner = nil
+			state.Flags.has_spouse = nil
 			state.Flags.dating = nil
 			state.Flags.committed_relationship = nil
 			state.Flags.married = nil
 			state.Flags.engaged = nil
+			state.Flags.in_relationship = nil
+			
+			-- Set appropriate "single" flag based on how it ended
+			if wasDivorce then
+				state.Flags.divorced = true
+				state.Flags.recently_divorced = true
+			else
+				state.Flags.recently_single = true
+			end
 		end
 	end
 
