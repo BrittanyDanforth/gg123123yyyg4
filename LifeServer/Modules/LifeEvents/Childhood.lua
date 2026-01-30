@@ -304,7 +304,10 @@ Childhood.events = {
 		oneTime = true,
 		isMilestone = true,
 		-- CRITICAL FIX #ROYAL-BLOCK-2: Royals have their own fancy tooth fairy event!
-		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true },
+		-- CRITICAL FIX #DUPE-TOOTH-1: Block if already lost a tooth (prevents duplicate with EarlyLifeEvents version)
+		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true, lost_first_tooth = true },
+		-- Set flag to prevent duplicate tooth events
+		setFlags = { lost_first_tooth = true },
 
 		-- META
 		stage = STAGE,

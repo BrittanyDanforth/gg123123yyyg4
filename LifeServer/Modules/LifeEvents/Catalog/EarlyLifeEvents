@@ -484,6 +484,8 @@ EarlyLifeEvents.events = {
 		cooldown = 2, -- CRITICAL FIX: Increased from 1 to prevent spam
 		category = "childhood", -- CRITICAL FIX: Proper category
 		tags = { "teeth", "childhood", "milestone" },
+		-- CRITICAL FIX #DUPE-TOOTH-2: Set lost_first_tooth flag to prevent duplicate "First Lost Tooth" event
+		setFlags = { lost_first_tooth = true },
 		
 		choices = {
 			{
