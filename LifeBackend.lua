@@ -4233,9 +4233,25 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		state._feedQueue = nil
 		state._feedSeen = nil
 		state._purchaseTimes = nil
+		state._purchaseCelebrations = nil
+		state._pendingBabyGender = nil
+		state._majorActionPending = nil
+		state._lastIntegrityCheck = nil
+		state._feedMessages = nil
+		state._awaitingDecisionTimestamp = nil
+		state._lastPrisonEventAge = nil
 		state.Assets = { Properties = {}, Vehicles = {}, Items = {}, Crypto = {}, Investments = {}, Businesses = {} }
 		state.FinancialState = { yearsBroke = 0, consecutiveYearsBroke = 0 }
 		state.HousingState = { status = "with_parents", type = "family_home", rent = 0 }
+		
+		-- CRITICAL FIX #PRODUCT-POPUPS: Clear queued popups and pending events!
+		state.QueuedRelationshipPopups = nil
+		state.PendingEvent = nil
+		state.awaitingDecision = false
+		state.Feed = {}
+		state.YearLog = {}
+		state.PendingFeed = nil
+		state.StoryPathProgress = nil
 		
 		-- Clear flags but keep gamepasses
 		local keepFlags = { 
@@ -13627,6 +13643,15 @@ function LifeBackend:onPlayerAdded(player)
 				state._purchaseTimes = nil
 				state._purchaseCelebrations = nil
 				state._pendingBabyGender = nil
+				
+				-- CRITICAL FIX #NEW-LIFE-POPUPS: Clear queued popups and pending events!
+				-- Without this, old life's popups and events would show for new life
+				state.QueuedRelationshipPopups = nil
+				state.PendingEvent = nil
+				state.awaitingDecision = false
+				state.Feed = {}
+				state.YearLog = {}
+				state.PendingFeed = nil
 
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				-- CRITICAL FIX: Set flag to prevent restoring old relationships!
@@ -13673,6 +13698,12 @@ function LifeBackend:onPlayerAdded(player)
 			end
 			if savedData.FameState then
 				state.FameState = savedData.FameState
+			end
+			-- CRITICAL FIX #RESTORE-GODMODE: GodModeState was serialized but NOT restored!
+			-- This caused God Mode settings to reset on rejoin
+			if savedData.GodModeState then
+				state.GodModeState = savedData.GodModeState
+				print("[LifeBackend] 🔧 Restored GodModeState - Enabled:", tostring(savedData.GodModeState.enabled))
 			end
 		end
 
@@ -19882,6 +19913,12 @@ function LifeBackend:resetLife(player)
 	newState.YearLog = {}
 	newState.PendingFeed = nil
 	newState.lastFeed = nil
+	newState.Feed = {}
+	-- CRITICAL FIX #RESET-POPUPS: Clear queued popups and pending events!
+	-- Without this, old life's relationship popups could show for new baby
+	newState.QueuedRelationshipPopups = nil
+	newState.PendingEvent = nil
+	newState.awaitingDecision = false
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #16: Reset assets (new life starts with nothing)
@@ -32542,6 +32579,15 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 		state.FormerFriends = {}
 		state.DeceasedPartners = {}
 		state.InteractionCooldowns = {}  -- CRITICAL FIX: Clear interaction cooldowns on time machine
+		
+		-- CRITICAL FIX #TIME-MACHINE-POPUPS: Clear queued popups and pending events!
+		-- Without this, old life's relationship popups and pending events would show for baby
+		state.QueuedRelationshipPopups = nil
+		state.PendingEvent = nil
+		state.awaitingDecision = false
+		state.Feed = {}  -- Clear feed for fresh start
+		state.YearLog = {}
+		state.PendingFeed = nil
 		
 		-- Clear all internal underscore fields
 		state._lastDecayPopupAge = nil
