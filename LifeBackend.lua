@@ -181,6 +181,10 @@ local function serializeState(state)
 	serialized.Name = state.Name  -- Full name like "John Smith"
 	serialized.Gender = state.Gender
 	serialized.Age = state.Age
+	-- CRITICAL FIX #SERIALIZE-YEAR: Year was NOT being serialized!
+	-- Without this, players rejoining would lose their current year
+	-- Year is important for age/time calculations
+	serialized.Year = state.Year
 	serialized.Money = state.Money
 	serialized.Fame = state.Fame
 	serialized.Karma = state.Karma
@@ -13276,6 +13280,9 @@ function LifeBackend:onPlayerAdded(player)
 		state.Name = savedData.Name  -- Full name like "John Smith"
 		state.Gender = savedData.Gender or state.Gender
 		state.Age = savedData.Age
+		-- CRITICAL FIX #RESTORE-YEAR: Year was NOT being restored!
+		-- Without this, rejoining players would have wrong year
+		state.Year = savedData.Year or (state.BirthYear or 2025) + (state.Age or 0)
 		state.Money = savedData.Money or state.Money
 		state.Fame = savedData.Fame or state.Fame
 		state.Karma = savedData.Karma or state.Karma
