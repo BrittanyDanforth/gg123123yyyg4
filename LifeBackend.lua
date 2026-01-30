@@ -221,6 +221,9 @@ local function serializeState(state)
 
 	-- Relationships (simplified for storage)
 	-- CRITICAL FIX #ELIMINATE-1: Added deceased and causeOfDeath fields for eliminate feature
+	-- CRITICAL FIX #SERIALIZE-REL: Include ALL important relationship fields!
+	-- Previously missing: isRoyal, royalTitle, isFamily, isChild, isAdult, deathYear, etc.
+	-- This caused royal siblings to lose their royal status on the client!
 	if state.Relationships then
 		serialized.Relationships = {}
 		for id, rel in pairs(state.Relationships) do
@@ -228,6 +231,7 @@ local function serializeState(state)
 				serialized.Relationships[id] = {
 					id = rel.id,
 					type = rel.type,
+					Type = rel.Type,
 					name = rel.name,
 					age = rel.age,
 					relationship = rel.relationship,
@@ -236,7 +240,20 @@ local function serializeState(state)
 					-- CRITICAL FIX #ELIMINATE-2: Include deceased status for proper display
 					deceased = rel.deceased,
 					causeOfDeath = rel.causeOfDeath,
+					deathYear = rel.deathYear,
 					role = rel.role,
+					subtype = rel.subtype,
+					-- CRITICAL FIX #SERIALIZE-ROYAL: Include royal status for royal family!
+					isRoyal = rel.isRoyal,
+					royalTitle = rel.royalTitle,
+					-- CRITICAL FIX #SERIALIZE-FAMILY: Include family tracking fields!
+					isFamily = rel.isFamily,
+					isChild = rel.isChild,
+					isAdult = rel.isAdult,
+					-- CRITICAL FIX #SERIALIZE-DECAY: Include contact tracking for decay!
+					lastContact = rel.lastContact,
+					createdAt = rel.createdAt,
+					metAt = rel.metAt,
 				}
 			end
 		end
@@ -19777,6 +19794,9 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- INHERIT ASSETS (before flag reset)
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CHILD-LOAN: Track car loan to preserve after flag wipe
+	local inheritedCarLoan = nil
+	
 	newState.Assets = { Properties = {}, Vehicles = {}, Items = {}, Crypto = {}, Investments = {}, Businesses = {} }
 	if state.Assets then
 		-- Inherit properties
@@ -19801,8 +19821,13 @@ function LifeBackend:handleContinueAsKid(player, childData)
 
 		-- Inherit vehicles
 		-- CRITICAL FIX #CHILD-VEHICLE: Include ALL vehicle fields including condition!
+		local hasFinancedVehicle = false
 		if state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
 			for _, vehicle in ipairs(state.Assets.Vehicles) do
+				-- CRITICAL FIX #CHILD-LOAN: Track if any vehicles are financed (have loans)
+				if vehicle.financed then
+					hasFinancedVehicle = true
+				end
 				table.insert(newState.Assets.Vehicles, {
 					id = vehicle.id,
 					name = vehicle.name,
@@ -19813,10 +19838,22 @@ function LifeBackend:handleContinueAsKid(player, childData)
 					isCollector = vehicle.isCollector, -- Collector vehicles appreciate
 					purchaseYear = vehicle.purchaseYear,
 					purchasePrice = vehicle.purchasePrice,
+					-- CRITICAL FIX #CHILD-LOAN: Inherit the financed flag so child inherits debt!
+					financed = vehicle.financed,
 					inherited = true,
 					inheritedFrom = parentName,
 				})
 			end
+		end
+		-- CRITICAL FIX #CHILD-LOAN-FLAGS: If child inherits financed vehicle, also inherit the loan!
+		-- Without this, child gets free vehicle with no debt - huge exploit!
+		if hasFinancedVehicle and state.Flags then
+			-- Store these for later preservation after flag wipe
+			inheritedCarLoan = {
+				car_loan_balance = state.Flags.car_loan_balance,
+				car_loan_payment = state.Flags.car_loan_payment,
+				has_car_loan = state.Flags.has_car_loan,
+			}
 		end
 		-- NOTE: Items, Crypto, Investments, Businesses do NOT inherit - start fresh
 	end
@@ -19851,7 +19888,10 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local preservedFlags = {
 		-- ONLY preserve these specific flags
-		already_continued_as_kid = newState.Flags.already_continued_as_kid,
+		-- CRITICAL FIX #CHILD-CHAIN: SET already_continued_as_kid to TRUE to prevent infinite chaining!
+		-- The child who continues CANNOT continue as their own kid
+		-- Previously this read from newState.Flags which was nil, allowing infinite chains!
+		already_continued_as_kid = true,
 		inherited_from_parent = true,
 		parent_name = parentName,
 		generation = (state.Flags and state.Flags.generation or 1) + 1,
@@ -19876,6 +19916,20 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	for key, value in pairs(preservedFlags) do
 		if value then
 			newState.Flags[key] = value
+		end
+	end
+	
+	-- CRITICAL FIX #CHILD-LOAN-RESTORE: Restore car loan flags if child inherited financed vehicle!
+	-- Without this, child gets free vehicle - huge financial exploit!
+	if inheritedCarLoan then
+		if inheritedCarLoan.car_loan_balance then
+			newState.Flags.car_loan_balance = inheritedCarLoan.car_loan_balance
+		end
+		if inheritedCarLoan.car_loan_payment then
+			newState.Flags.car_loan_payment = inheritedCarLoan.car_loan_payment
+		end
+		if inheritedCarLoan.has_car_loan then
+			newState.Flags.has_car_loan = inheritedCarLoan.has_car_loan
 		end
 	end
 
@@ -19978,6 +20032,9 @@ function LifeBackend:handleContinueAsKid(player, childData)
 		deathYear = state.Year or 2025,
 		isFamily = true,
 		wasPlayer = true,
+		-- CRITICAL FIX #CHILD-LASTCONTACT: Set lastContact to prevent immediate decay!
+		-- Without this, yearsSinceContact = childAge - 0 = 18+ which triggers furious events!
+		lastContact = childAge, -- Just "saw" them at their death
 	}
 	
 	-- Add living parent (player's spouse/partner)
@@ -19995,6 +20052,8 @@ function LifeBackend:handleContinueAsKid(player, childData)
 			alive = partnerData.alive ~= false,
 			deceased = partnerData.alive == false,
 			isFamily = true,
+			-- CRITICAL FIX #CHILD-LASTCONTACT: Set lastContact to prevent immediate decay!
+			lastContact = childAge,
 		}
 	else
 		-- Create generic other parent
@@ -20012,6 +20071,8 @@ function LifeBackend:handleContinueAsKid(player, childData)
 			gender = (otherParentRole == "mother") and "female" or "male",
 			alive = true,
 			isFamily = true,
+			-- CRITICAL FIX #CHILD-LASTCONTACT: Set lastContact to prevent immediate decay!
+			lastContact = childAge,
 		}
 	end
 	
@@ -20035,22 +20096,24 @@ function LifeBackend:handleContinueAsKid(player, childData)
 					local siblingRole = rel.gender == "male" and "Brother" or "Sister"
 					local siblingId = "sibling_" .. siblingCount
 					
-					newState.Relationships[siblingId] = {
-						id = siblingId,
-						name = rel.name or "Sibling",
-						type = "family",
-						role = siblingRole,
-						relationship = 60 + RANDOM:NextInteger(-10, 10),
-						age = rel.age or childAge,
-						gender = rel.gender or "male",
-						alive = rel.alive ~= false,
-						deceased = rel.alive == false,
-						isFamily = true,
-						formerlyParentChild = true, -- Track origin
-						-- CRITICAL FIX #CHILD-SIBLING-ROYAL: Preserve royal status for royal siblings!
-						isRoyal = rel.isRoyal,
-						royalTitle = rel.royalTitle,
-					}
+				newState.Relationships[siblingId] = {
+					id = siblingId,
+					name = rel.name or "Sibling",
+					type = "family",
+					role = siblingRole,
+					relationship = 60 + RANDOM:NextInteger(-10, 10),
+					age = rel.age or childAge,
+					gender = rel.gender or "male",
+					alive = rel.alive ~= false,
+					deceased = rel.alive == false,
+					isFamily = true,
+					formerlyParentChild = true, -- Track origin
+					-- CRITICAL FIX #CHILD-SIBLING-ROYAL: Preserve royal status for royal siblings!
+					isRoyal = rel.isRoyal,
+					royalTitle = rel.royalTitle,
+					-- CRITICAL FIX #CHILD-LASTCONTACT: Set lastContact to prevent immediate decay!
+					lastContact = childAge,
+				}
 				end
 			end
 		end
