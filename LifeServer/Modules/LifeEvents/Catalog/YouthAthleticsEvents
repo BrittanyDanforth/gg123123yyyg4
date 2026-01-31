@@ -836,7 +836,11 @@ YouthAthleticsEvents.events = {
 			if not canPlaySports(state) then return false end
 			if not state.Flags then return false end
 			-- Only triggers if they chose a sport earlier
-			return state.Flags.sports_preference_set and (state.Flags.plays_basketball or state.Flags.plays_football or state.Flags.plays_soccer or state.Flags.plays_baseball)
+			-- CRITICAL FIX: Explicitly return true/false, not nil
+			if state.Flags.sports_preference_set and (state.Flags.plays_basketball or state.Flags.plays_football or state.Flags.plays_soccer or state.Flags.plays_baseball) then
+				return true
+			end
+			return false
 		end,
 		
 		choices = {
@@ -953,7 +957,9 @@ YouthAthleticsEvents.events = {
 							 state.Flags.plays_soccer or state.Flags.plays_baseball
 			local hasInterest = state.Flags.sporty_kid or state.Flags.athletic_kid or 
 								state.Flags.dedicated_athlete or state.Flags.natural_athlete
-			return hasSport or hasInterest
+			-- CRITICAL FIX: Explicitly return true/false, not nil
+			if hasSport or hasInterest then return true end
+			return false
 		end,
 		
 		choices = {
@@ -1185,7 +1191,9 @@ YouthAthleticsEvents.events = {
 		cooldown = 2,
 		eligibility = function(state)
 			if not state.Flags then return false end
-			return state.Flags.school_sports
+			-- CRITICAL FIX: Explicitly return true/false, not nil
+			if state.Flags.school_sports then return true end
+			return false
 		end,
 		blockedByFlags = { middle_school_standout = true },
 		
@@ -1244,8 +1252,12 @@ YouthAthleticsEvents.events = {
 		oneTime = true,
 		eligibility = function(state)
 			if not state.Flags then return false end
-			return state.Flags.plays_basketball and 
-				   (state.Flags.basketball_talent or state.Flags.athletic_talent or state.Flags.school_basketball)
+			-- CRITICAL FIX: Explicitly return true/false, not nil
+			if state.Flags.plays_basketball and 
+			   (state.Flags.basketball_talent or state.Flags.athletic_talent or state.Flags.school_basketball) then
+				return true
+			end
+			return false
 		end,
 		blockedByFlags = { aau_player = true, aau_basketball = true },
 		
@@ -1297,8 +1309,12 @@ YouthAthleticsEvents.events = {
 		oneTime = true,
 		eligibility = function(state)
 			if not state.Flags then return false end
-			return state.Flags.plays_baseball and 
-				   (state.Flags.baseball_talent or state.Flags.athletic_talent or state.Flags.school_baseball)
+			-- CRITICAL FIX: Explicitly return true/false, not nil
+			if state.Flags.plays_baseball and 
+			   (state.Flags.baseball_talent or state.Flags.athletic_talent or state.Flags.school_baseball) then
+				return true
+			end
+			return false
 		end,
 		blockedByFlags = { travel_baseball = true },
 		
@@ -1349,8 +1365,12 @@ YouthAthleticsEvents.events = {
 		cooldown = 3,
 		eligibility = function(state)
 			if not state.Flags then return false end
-			return state.Flags.plays_football and 
-				   (state.Flags.football_star or state.Flags.athletic_talent or state.Flags.school_football)
+			-- CRITICAL FIX: Explicitly return true/false, not nil
+			if state.Flags.plays_football and 
+			   (state.Flags.football_star or state.Flags.athletic_talent or state.Flags.school_football) then
+				return true
+			end
+			return false
 		end,
 		-- CRITICAL FIX: Block if player chose "I don't like sports"
 		blockedByFlags = { hates_sports = true, prefers_non_sports = true, declined_sports = true },
@@ -1635,6 +1655,7 @@ YouthAthleticsEvents.events = {
 		baseChance = 0.40,
 		cooldown = 2,
 		eligibility = function(state)
+			if not canPlaySports(state) then return false end -- Check for incompatible paths
 			if not state.Flags then return false end
 			local flags = state.Flags
 			-- CRITICAL FIX: Require BOTH varsity_* AND plays_* flags to ensure player is ACTIVELY on a team
@@ -1643,9 +1664,12 @@ YouthAthleticsEvents.events = {
 				(flags.varsity_baseball and flags.plays_baseball) or
 				(flags.varsity_soccer and flags.plays_soccer) or
 				(flags.varsity_track and flags.runs_track)
-			return isActivelyOnTeam
+			-- CRITICAL FIX: Explicitly return true/false, not nil
+			if isActivelyOnTeam then return true end
+			return false
 		end,
-		blockedByFlags = { in_prison = true },
+		-- CRITICAL FIX: Block for players who chose non-sports paths
+		blockedByFlags = { in_prison = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
 		
 		choices = {
 			{
@@ -1702,6 +1726,7 @@ YouthAthleticsEvents.events = {
 		baseChance = 0.30,
 		cooldown = 2,
 		eligibility = function(state)
+			if not canPlaySports(state) then return false end -- Check for incompatible paths
 			if not state.Flags then return false end
 			local flags = state.Flags
 			-- CRITICAL FIX: Require BOTH varsity_* AND plays_* flags to ensure player is ACTIVELY on a team
@@ -1712,9 +1737,12 @@ YouthAthleticsEvents.events = {
 				(flags.varsity_track and flags.runs_track)
 			-- Also need to have won district or regional first
 			local hasQualified = flags.district_champion or flags.regional_champion
-			return isActivelyOnTeam and hasQualified
+			-- CRITICAL FIX: Explicitly return true/false, not nil
+			if isActivelyOnTeam and hasQualified then return true end
+			return false
 		end,
-		blockedByFlags = { in_prison = true },
+		-- CRITICAL FIX: Block for players who chose non-sports paths
+		blockedByFlags = { in_prison = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
 		
 		choices = {
 			{
@@ -1794,7 +1822,9 @@ YouthAthleticsEvents.events = {
 			local hasAchievement = flags.state_champion or flags.district_champion or 
 				flags.regional_champion or flags.conference_mvp or flags.all_conference
 			
-			return hasAchievement
+			-- CRITICAL FIX: Explicitly return true/false, not nil
+			if hasAchievement then return true end
+			return false
 		end,
 		blockedByFlags = { all_state_athlete = true, hates_sports = true, prefers_studying = true },
 		
@@ -1843,8 +1873,12 @@ YouthAthleticsEvents.events = {
 		cooldown = 3,
 		eligibility = function(state)
 			if not state.Flags then return false end
-			return (state.Flags.varsity_athlete or state.Flags.school_sports or 
-				    state.Flags.on_sports_team) and state.Flags.athletic_talent
+			-- CRITICAL FIX: Explicitly return true/false, not nil
+			if (state.Flags.varsity_athlete or state.Flags.school_sports or 
+			    state.Flags.on_sports_team) and state.Flags.athletic_talent then
+				return true
+			end
+			return false
 		end,
 		blockedByFlags = { multi_sport_declined = true },
 		
@@ -1898,10 +1932,17 @@ YouthAthleticsEvents.events = {
 		baseChance = 0.25,
 		cooldown = 4,
 		eligibility = function(state)
+			if not canPlaySports(state) then return false end -- Check for incompatible paths
 			if not state.Flags then return false end
-			return state.Flags.on_sports_team or state.Flags.school_sports or state.Flags.varsity_athlete
+			-- CRITICAL FIX: Explicitly return true/false, not nil
+			-- Bug: returning nil from eligibility was treated as "allow" by canEventTrigger
+			if state.Flags.on_sports_team or state.Flags.school_sports or state.Flags.varsity_athlete then
+				return true
+			end
+			return false
 		end,
-		blockedByFlags = { in_prison = true },
+		-- CRITICAL FIX: Block for players who chose non-sports paths
+		blockedByFlags = { in_prison = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
 		
 		choices = {
 			{
@@ -1965,10 +2006,17 @@ YouthAthleticsEvents.events = {
 		baseChance = 0.45,
 		cooldown = 2,
 		eligibility = function(state)
+			if not canPlaySports(state) then return false end -- Check for incompatible paths
 			if not state.Flags then return false end
-			return state.Flags.on_sports_team or state.Flags.school_sports or state.Flags.varsity_athlete
+			-- CRITICAL FIX: Explicitly return true/false, not nil
+			-- Bug: returning nil from eligibility was treated as "allow" by canEventTrigger
+			if state.Flags.on_sports_team or state.Flags.school_sports or state.Flags.varsity_athlete then
+				return true
+			end
+			return false
 		end,
-		blockedByFlags = { in_prison = true },
+		-- CRITICAL FIX: Block for players who chose non-sports paths
+		blockedByFlags = { in_prison = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
 		
 		choices = {
 			{
