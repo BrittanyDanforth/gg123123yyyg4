@@ -2252,10 +2252,15 @@ local function canEventTrigger(event, state)
 	if event.eligibility and type(event.eligibility) == "function" then
 		local success, result = pcall(event.eligibility, state)
 		if success then
-			if result == false then
-				return false -- Custom eligibility check failed
+			-- CRITICAL FIX: Treat nil as false (block the event)
+			-- BUG: Previously, eligibility functions returning nil (e.g., from 
+			-- "return flags.on_sports_team or flags.school_sports" when no flags exist)
+			-- would allow the event because nil ~= false.
+			-- This caused youth athletics events to trigger for players who never joined sports.
+			if not result then
+				return false -- Custom eligibility check failed (returns false OR nil)
 			end
-			-- CRITICAL FIX #548: If eligibility returns nil or true, allow the event
+			-- Only allow if result is explicitly truthy
 		else
 			-- ═══════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX #AAA-MEGA-5: If eligibility function ERRORS, BLOCK the event!
