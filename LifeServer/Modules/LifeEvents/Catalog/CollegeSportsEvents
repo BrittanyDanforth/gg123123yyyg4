@@ -66,7 +66,9 @@ local function hasAthleticCredentials(state)
 	local f = state.Flags
 	return f.varsity_athlete or f.varsity_basketball or f.varsity_football or 
 		   f.varsity_baseball or f.state_champion or f.all_state_athlete or
-		   f.aau_player or f.athletic_talent or f.scholarship_likely
+		   f.aau_player or f.athletic_talent or f.scholarship_likely or
+		   -- Multi-sport athletes are attractive to college recruiters!
+		   f.multi_sport_athlete or f.well_rounded_athlete
 end
 
 -- Check if player can play college sports

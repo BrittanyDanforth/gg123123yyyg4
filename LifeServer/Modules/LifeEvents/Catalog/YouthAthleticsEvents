@@ -836,7 +836,11 @@ YouthAthleticsEvents.events = {
 			if not canPlaySports(state) then return false end
 			if not state.Flags then return false end
 			-- Only triggers if they chose a sport earlier
-			return state.Flags.sports_preference_set and (state.Flags.plays_basketball or state.Flags.plays_football or state.Flags.plays_soccer or state.Flags.plays_baseball)
+			-- CRITICAL FIX: Explicitly return true/false, not nil
+			if state.Flags.sports_preference_set and (state.Flags.plays_basketball or state.Flags.plays_football or state.Flags.plays_soccer or state.Flags.plays_baseball) then
+				return true
+			end
+			return false
 		end,
 		
 		choices = {
@@ -953,7 +957,9 @@ YouthAthleticsEvents.events = {
 							 state.Flags.plays_soccer or state.Flags.plays_baseball
 			local hasInterest = state.Flags.sporty_kid or state.Flags.athletic_kid or 
 								state.Flags.dedicated_athlete or state.Flags.natural_athlete
-			return hasSport or hasInterest
+			-- CRITICAL FIX: Explicitly return true/false, not nil
+			if hasSport or hasInterest then return true end
+			return false
 		end,
 		
 		choices = {
@@ -1816,7 +1822,9 @@ YouthAthleticsEvents.events = {
 			local hasAchievement = flags.state_champion or flags.district_champion or 
 				flags.regional_champion or flags.conference_mvp or flags.all_conference
 			
-			return hasAchievement
+			-- CRITICAL FIX: Explicitly return true/false, not nil
+			if hasAchievement then return true end
+			return false
 		end,
 		blockedByFlags = { all_state_athlete = true, hates_sports = true, prefers_studying = true },
 		

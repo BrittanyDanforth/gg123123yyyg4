@@ -97,6 +97,11 @@ local function hasStrongFootballBackground(state)
 	if f.draft_eligible then achievements = achievements + 1 end
 	if f.passionate_athlete then achievements = achievements + 1 end
 	if f.college_sports then achievements = achievements + 1 end
+	-- CRITICAL FIX: Multi-sport athletes are attractive to scouts!
+	if f.multi_sport_athlete then achievements = achievements + 1 end
+	if f.well_rounded_athlete then achievements = achievements + 1 end
+	-- Specialized athletes are focused and excellent at their sport!
+	if f.specialized_athlete then achievements = achievements + 1 end
 	
 	print("[NFLCareerEvents] 🏈 hasStrongFootballBackground: achievements =", achievements)
 	return achievements >= 2 -- Need at least 2 achievements (now easier to get!)
@@ -139,6 +144,11 @@ local function getDraftBonus(state)
 	if f.bowl_game_mvp then bonus = bonus + 20 end
 	if f.college_national_champion then bonus = bonus + 25 end
 	if f.combine_standout then bonus = bonus + 20 end
+	-- Multi-sport athletes are well-rounded and more attractive to scouts!
+	if f.multi_sport_athlete then bonus = bonus + 15 end
+	if f.well_rounded_athlete then bonus = bonus + 10 end
+	-- Specialized athletes are EXCELLENT at their one sport - bigger bonus!
+	if f.specialized_athlete then bonus = bonus + 20 end
 	
 	-- Health matters for athletes
 	if (state.Health or 0) >= 90 then bonus = bonus + 15
