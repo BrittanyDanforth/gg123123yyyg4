@@ -39,6 +39,18 @@ local function hasIncompatiblePath(state)
 	-- Block if explicitly chose non-sports paths
 	if f.hates_sports then return true end
 	if f.prefers_studying and not f.likes_sports then return true end
+	-- CRITICAL FIX #PASSION-BLOCK-SPORTS: Block sports events for kids who chose non-sports passions!
+	-- User feedback: "Gets basketball league events even after choosing coding passion"
+	-- If they chose a different passion AND don't have any sports interest, block sports events
+	local hasNonSportsPassion = f.passionate_coder or f.passionate_scientist or 
+		f.passionate_gamer or f.passionate_performer or f.coding_interest or
+		f.tech_talent or f.science_talent or f.gaming_interest or f.musical_talent
+	local hasAnySportsInterest = f.likes_sports or f.athletic_kid or f.sporty_kid or
+		f.plays_basketball or f.plays_football or f.plays_baseball or f.plays_soccer or
+		f.passionate_athlete or f.sports_interest
+	if hasNonSportsPassion and not hasAnySportsInterest then
+		return true -- Don't show random sports to coding/gaming/music/science kids
+	end
 	return false
 end
 

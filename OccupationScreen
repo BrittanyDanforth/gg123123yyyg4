@@ -597,6 +597,18 @@ local Jobs = {
 	{ id = "pop_star", name = "Pop Star", company = "Global Records", emoji = "🎤", salary = 5000000, minAge = 22, requirement = nil, category = "creative", difficulty = 5, minStats = { Looks = 70 }, requiresExp = "Signed artist experience required" },
 
 	-- ════════════════════════════════════════════════════════════════
+	-- MODELING CAREER PATH
+	-- CRITICAL FIX #OCCUPATION-MODEL: These jobs were MISSING from OccupationScreen!
+	-- Added to sync with LifeBackend.lua lines 7511-7533
+	-- ════════════════════════════════════════════════════════════════
+	{ id = "amateur_model", name = "Aspiring Model", company = "Local Agency", emoji = "📸", salary = 550, minAge = 14, requirement = nil, category = "creative", difficulty = 2, minStats = { Looks = 50 }, description = "ENTRY: Portfolio building and local shoots" },
+	{ id = "catalog_model", name = "Catalog Model", company = "Retail Brands", emoji = "👗", salary = 15000, minAge = 16, requirement = nil, category = "creative", difficulty = 3, minStats = { Looks = 60 }, requiresExp = "Modeling portfolio required" },
+	{ id = "fashion_model", name = "Fashion Model", company = "Fashion Agency", emoji = "👠", salary = 75000, minAge = 17, requirement = nil, category = "creative", difficulty = 4, minStats = { Looks = 75 }, requiresExp = "Catalog/commercial experience required" },
+	{ id = "top_model", name = "Top Model", company = "Elite Agency", emoji = "💃", salary = 500000, minAge = 19, requirement = nil, category = "creative", difficulty = 5, minStats = { Looks = 85 }, requiresExp = "Fashion industry experience required" },
+	{ id = "supermodel", name = "Supermodel", company = "Global Fashion", emoji = "🌟", salary = 5000000, minAge = 20, requirement = nil, category = "creative", difficulty = 5, minStats = { Looks = 90 }, requiresFlags = { "top_model", "magazine_covers", "runway_ready" }, requiresExp = "Must be internationally recognized" },
+	{ id = "modeling_legend", name = "Modeling Legend", company = "Hall of Fame", emoji = "👑", salary = 20000000, minAge = 28, requirement = nil, category = "creative", difficulty = 5, minStats = { Looks = 90 }, requiresFlags = { "supermodel", "fashion_icon" }, requiresExp = "Legendary status required" },
+
+	-- ════════════════════════════════════════════════════════════════
 	-- GOVERNMENT / PUBLIC SERVICE - SYNCED WITH LIFEBACKEND.LUA!
 	-- CRITICAL FIX: Difficulty values must match server for job applications to work!
 	-- ════════════════════════════════════════════════════════════════
@@ -709,6 +721,19 @@ local Jobs = {
 	{ id = "nfl_superstar", name = "NFL Superstar", company = "Super Bowl Contender", emoji = "🏆🏈", salary = 45000000, minAge = 24, maxAge = 34, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 92 }, requiresFlags = { "nfl_mvp" }, requiresExp = "Must win MVP award" },
 
 	-- ════════════════════════════════════════════════════════════════
+	-- MLB BASEBALL CAREER PATH
+	-- CRITICAL FIX #OCCUPATION-MLB: These jobs were MISSING from OccupationScreen!
+	-- Player feedback: "Can't find baseball jobs in career screen"
+	-- Added to sync with LifeBackend.lua lines 6981-7012
+	-- ════════════════════════════════════════════════════════════════
+	{ id = "minor_league_baseball", name = "Minor League Player", company = "MLB Organization", emoji = "⚾", salary = 15000, minAge = 17, maxAge = 35, requirement = nil, category = "sports", difficulty = 3, minStats = { Health = 70 }, requiresFlags = { "mlb_drafted", "college_baseball", "travel_baseball", "baseball_talent", "varsity_baseball", "plays_baseball", "amateur_status", "college_athlete", "baseball_player", "pro_potential" }, requiresExp = "Must have baseball experience - college, travel, or Amateur Athlete path!" },
+	{ id = "aaa_player", name = "Triple-A Player", company = "MLB Organization", emoji = "⚾", salary = 25000, minAge = 19, maxAge = 35, requirement = nil, category = "sports", difficulty = 3, minStats = { Health = 75 }, requiresFlags = { "minor_league_player", "aa_player", "breakout_season", "mlb_prospect", "pro_baseball", "pro_potential", "college_baseball" }, requiresExp = "Must progress through minor leagues" },
+	{ id = "mlb_player", name = "MLB Player", company = "MLB Team", emoji = "⚾", salary = 720000, minAge = 19, maxAge = 40, requirement = nil, category = "sports", difficulty = 4, minStats = { Health = 80 }, requiresFlags = { "mlb_player", "aaa_player", "mlb_prospect", "top_10_prospect", "pro_baseball" }, requiresExp = "Must be called up from Triple-A" },
+	{ id = "mlb_starter", name = "MLB Starter", company = "MLB Team", emoji = "⚾", salary = 8000000, minAge = 22, maxAge = 38, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 82 }, requiresFlags = { "mlb_player", "mlb_active", "pro_baseball" }, requiresExp = "Must already be in MLB" },
+	{ id = "mlb_allstar", name = "MLB All-Star", company = "MLB Team", emoji = "⭐⚾", salary = 25000000, minAge = 23, maxAge = 40, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 85 }, requiresFlags = { "mlb_allstar", "mlb_starter", "mlb_active" }, requiresExp = "Must be selected to All-Star Game" },
+	{ id = "mlb_superstar", name = "MLB Superstar", company = "World Series Contender", emoji = "🏆⚾", salary = 40000000, minAge = 25, maxAge = 38, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 88 }, requiresFlags = { "mlb_mvp", "world_series_champion", "mlb_star" }, requiresExp = "Must win MVP or World Series" },
+
+	-- ════════════════════════════════════════════════════════════════
 	-- MILITARY - CRITICAL FIX: Added difficulty & minStats (Health REQUIRED!)
 	-- ════════════════════════════════════════════════════════════════
 	{ id = "enlisted", name = "Enlisted Soldier", company = "US Army", emoji = "🪖", salary = 35000, minAge = 18, requirement = "high_school", category = "military", difficulty = 4, minStats = { Health = 50 } },
@@ -808,15 +833,15 @@ local Jobs = {
 	-- STREAMER / CONTENT CREATOR PATH - ALL FREE (NO GAMEPASS REQUIRED)
 	-- User feedback: "YouTuber can stay free" - entire streaming path is free!
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #OCCUPATION-STREAMER: Synced streamer job IDs with LifeBackend.lua!
+	-- Was: small_streamer, growing_streamer, top_streamer (didn't exist in backend!)
+	-- Now: Uses actual LifeBackend job IDs for proper hire/promotion
 	{ id = "hobbyist_streamer", name = "Hobbyist Streamer", company = "Twitch", emoji = "🎮", salary = 0, minAge = 13, requirement = nil, category = "celebrity", difficulty = 1 },
-	{ id = "affiliate_streamer", name = "Affiliate Streamer", company = "Twitch", emoji = "🟣", salary = 5000, minAge = 14, requirement = nil, category = "celebrity", difficulty = 2, requiresExp = "Streaming experience required" },
-	{ id = "small_streamer", name = "Small Streamer", company = "Multi-Platform", emoji = "📺", salary = 25000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 3, requiresExp = "Affiliate status required" },
-	{ id = "growing_streamer", name = "Growing Streamer", company = "YouTube/Twitch", emoji = "📈", salary = 75000, minAge = 17, requirement = nil, category = "celebrity", difficulty = 4, requiresExp = "Established streaming presence required" },
-	-- CRITICAL FIX: Synced streamer difficulty and salary with LifeBackend.lua (partner_streamer=$15K salary!)
-	{ id = "partner_streamer", name = "Partner Streamer", company = "Twitch Partner", emoji = "💎", salary = 15000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Growing streamer status required" },
-	{ id = "top_streamer", name = "Top Streamer", company = "Platform Featured", emoji = "⭐", salary = 2000000, minAge = 19, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Partner status required" },
-	-- CRITICAL FIX: Synced streaming_legend difficulty=5, salary=$10M with LifeBackend.lua
-	{ id = "streaming_legend", name = "Streaming Legend", company = "Hall of Fame", emoji = "👑", salary = 10000000, minAge = 22, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Top streamer status required" },
+	{ id = "affiliate_streamer", name = "Affiliate Streamer", company = "Twitch", emoji = "🟣", salary = 8000, minAge = 14, requirement = nil, category = "celebrity", difficulty = 3, requiresFlags = { "streamer" }, requiresExp = "Streaming experience required" },
+	{ id = "partner_streamer", name = "Partner Streamer", company = "Twitch Partner", emoji = "💎", salary = 15000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 5, requiresFlags = { "affiliate" }, requiresExp = "Affiliate status required" },
+	{ id = "popular_streamer", name = "Popular Streamer", company = "Multi-Platform", emoji = "📺", salary = 150000, minAge = 17, requirement = nil, category = "celebrity", difficulty = 5, requiresFlags = { "partner", "verified_streamer" }, requiresExp = "Partner status required" },
+	{ id = "famous_streamer", name = "Famous Streamer", company = "Exclusive Contract", emoji = "⭐", salary = 1000000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 5, requiresFlags = { "popular_broadcaster", "streaming_income" }, requiresExp = "Popular streamer status required" },
+	{ id = "streaming_legend", name = "Streaming Legend", company = "Hall of Fame", emoji = "👑", salary = 10000000, minAge = 22, requirement = nil, category = "celebrity", difficulty = 5, requiresFlags = { "famous_streamer", "platform_face" }, requiresExp = "Famous streamer status required" },
 
 	-- RAPPER / HIP-HOP PATH
 	-- CRITICAL FIX #MOBILE-9: Underground Rapper is NOW FREE (no gamepass required)!
@@ -829,8 +854,10 @@ local Jobs = {
 	{ id = "hot_rapper", name = "Hot Rapper", company = "Major Label", emoji = "🔥", salary = 500000, minAge = 19, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Label experience required" },
 	{ id = "mainstream_rapper", name = "Mainstream Rapper", company = "A-List", emoji = "⭐", salary = 3000000, minAge = 20, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Chart success required" },
 	{ id = "superstar_rapper", name = "Superstar Rapper", company = "Global", emoji = "💎", salary = 25000000, minAge = 22, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Mainstream success required" },
-	-- CRITICAL FIX: Synced rap_legend difficulty=5 for OR flag logic consistency
-	{ id = "rap_legend", name = "Hip-Hop Legend", company = "GOAT Status", emoji = "👑", salary = 75000000, minAge = 28, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Superstar status required" },
+	-- CRITICAL FIX #OCCUPATION-RAPPER: Changed rap_legend → legend_rapper to match LifeBackend.lua!
+	-- Was: id = "rap_legend" (didn't exist in backend!)
+	-- Now: id = "legend_rapper" (actual LifeBackend job ID, salary synced to $90M)
+	{ id = "legend_rapper", name = "Hip-Hop Legend", company = "GOAT Status", emoji = "👑", salary = 90000000, minAge = 28, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Superstar status required" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- SOCIAL MEDIA INFLUENCER PATH - ALL FREE (NO GAMEPASS REQUIRED)
