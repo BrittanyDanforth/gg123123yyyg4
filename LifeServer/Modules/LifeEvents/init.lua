@@ -1588,7 +1588,7 @@ local function canEventTrigger(event, state)
 			career_law = 3,       -- At least 3 years between law events
 			career_education = 3, -- At least 3 years between education events
 			career_racing = 3,    -- At least 3 years between racing events
-			career_hacker = 4,    -- At least 4 years between hacker events (was 3)
+			career_hacker = 2,    -- CRITICAL FIX: Reduced from 4 to 2 - hacker events weren't firing often enough
 			career_gaming = 3,    -- At least 3 years between gaming/esports events (was 2)
 			career_acting = 3,    -- At least 3 years between acting events (was 2)
 			career_music = 3,     -- At least 3 years between music events (was 2)
