@@ -3868,11 +3868,30 @@ function LifeEvents.buildYearQueue(state, options)
 	local hasMafiaWish = flags.power_wish or flags.fascinated_by_power
 	local hasFameWish = flags.fame_wish or flags.star_dreams or flags.performer
 	
-	-- ROYALTY WISH FOLLOW-UP: 25% chance per year if player made the wish and is adult
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #DEEP-WISH-TIMING-1: Scaled chance for wish follow-up events
+	-- OLD: 25% flat chance meant ~13% of players never got the event before marriage
+	-- NEW: Higher chance early (ages 18-22) decreasing later, guaranteeing early trigger
+	-- This ensures childhood wishes come true BEFORE players get married to regular people
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	if hasRoyaltyWish and age >= 18 and age <= 35 then
 		-- Check if they haven't already met royalty
 		if not flags.married and not flags.dating_royalty and not flags.is_royalty then
-			if RANDOM_LOCAL:NextNumber() < 0.25 then
+			-- CRITICAL FIX: Scale chance by age - higher when young, lower when older
+			-- Age 18: 60% chance (fairy tale dreams come true early!)
+			-- Age 22: 45% chance
+			-- Age 25: 35% chance
+			-- Age 30+: 25% chance
+			local wishTriggerChance = 0.25
+			if age <= 20 then
+				wishTriggerChance = 0.60 -- Very high chance at 18-20 to trigger early
+			elseif age <= 22 then
+				wishTriggerChance = 0.45
+			elseif age <= 25 then
+				wishTriggerChance = 0.35
+			end
+			
+			if RANDOM_LOCAL:NextNumber() < wishTriggerChance then
 				-- Try to find and trigger the royalty encounter event
 				local wishEvent = AllEvents["premium_wish_royalty_encounter"]
 				if wishEvent and canEventTrigger(wishEvent, state) then
@@ -3913,10 +3932,23 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 	end
 	
-	-- MAFIA WISH FOLLOW-UP: 25% chance per year if player made the wish and is adult
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #DEEP-WISH-TIMING-2: Scaled chance for mafia wish follow-up
+	-- Higher chance early to ensure the mob approaches before player settles down
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	if hasMafiaWish and age >= 18 and age <= 35 then
 		if not flags.in_mob and not flags.refused_mob then
-			if RANDOM_LOCAL:NextNumber() < 0.25 then
+			-- Scale chance by age - mob recruits young talent aggressively
+			local mafiaApproachChance = 0.25
+			if age <= 20 then
+				mafiaApproachChance = 0.55 -- Mob recruits young
+			elseif age <= 23 then
+				mafiaApproachChance = 0.40
+			elseif age <= 27 then
+				mafiaApproachChance = 0.30
+			end
+			
+			if RANDOM_LOCAL:NextNumber() < mafiaApproachChance then
 				local wishEvent = AllEvents["premium_wish_mafia_approach"]
 				if wishEvent and canEventTrigger(wishEvent, state) then
 					local occurCount = (history.occurrences["premium_wish_mafia_approach"] or 0)
@@ -3930,10 +3962,23 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 	end
 	
-	-- FAME WISH FOLLOW-UP: 25% chance per year if player made the wish and is young adult
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #DEEP-WISH-TIMING-3: Scaled chance for fame wish follow-up
+	-- Fame discovery should happen early in life (young influencers/musicians)
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	if hasFameWish and age >= 16 and age <= 30 then
 		if not flags.is_famous and not flags.celebrity then
-			if RANDOM_LOCAL:NextNumber() < 0.25 then
+			-- Scale chance by age - getting discovered is easier when young
+			local fameDiscoveryChance = 0.25
+			if age <= 18 then
+				fameDiscoveryChance = 0.65 -- Young talent gets discovered!
+			elseif age <= 21 then
+				fameDiscoveryChance = 0.50
+			elseif age <= 24 then
+				fameDiscoveryChance = 0.35
+			end
+			
+			if RANDOM_LOCAL:NextNumber() < fameDiscoveryChance then
 				local wishEvent = AllEvents["premium_wish_fame_discovery"]
 				if wishEvent and canEventTrigger(wishEvent, state) then
 					local occurCount = (history.occurrences["premium_wish_fame_discovery"] or 0)

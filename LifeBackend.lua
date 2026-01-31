@@ -2003,20 +2003,50 @@ function LifeBackend:validatePremiumFlags(state)
 	if primaryWish then
 		local wishMatchesState = false
 
+		-- ═══════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #DEEP-WISH-1: Include story path flags in validation
+		-- When a player STARTS a story path, they get aspirant/interest flags
+		-- These flags show they're PURSUING the path, not that they've achieved it
+		-- The old check only looked for achievement flags, causing wishes to expire
+		-- even when players were actively pursuing their chosen path!
+		-- ═══════════════════════════════════════════════════════════════════════
 		if primaryWish == "royalty" then
+			-- Achievement flags OR pursuit flags
 			wishMatchesState = flags.is_royalty or flags.dating_royalty or flags.palace_wish
+				or flags.royal_aspirant or flags.pursuing_royalty or flags.interested_in_royalty
+				or flags.royal_romance or flags.received_royal_proposal or flags.married_to_royalty
+				or (state.RoyalState and state.RoyalState.isRoyal)
 		elseif primaryWish == "mafia" then
+			-- Achievement flags OR pursuit flags
 			wishMatchesState = flags.in_mob or flags.power_wish
+				or flags.mafia_aspirant or flags.mafia_path_active or flags.pursuing_mafia
+				or flags.mafia_path or flags.interested_in_crime or flags.mob_approached
+				or (state.MobState and state.MobState.inMob)
 		elseif primaryWish == "celebrity" then
+			-- Achievement flags OR pursuit flags
 			wishMatchesState = flags.is_famous or flags.fame_career or flags.fame_wish
+				or flags.aspiring_content_creator or flags.pursuing_fame or flags.content_creator
+				or flags.star_dreams or flags.fame_path or flags.rapper or flags.influencer
+				or (state.FameState and state.FameState.careerPath)
+		elseif primaryWish == "crime" then
+			-- Criminal path flags
+			wishMatchesState = flags.crime_path_active or flags.criminal_aspirant
+				or flags.pursuing_crime or flags.interested_in_crime or flags.criminal_history
+		elseif primaryWish == "political" then
+			-- Political path flags
+			wishMatchesState = flags.political_aspirant or flags.interested_in_politics
+				or flags.politician or flags.elected_official
 		end
 
 		-- If wish exists but no progression, check if they should still have events trigger
 		if not wishMatchesState then
 			-- Keep the wish - player may still be waiting for follow-up event
 			-- But clear if they're too old for wish events
+			-- CRITICAL FIX #DEEP-WISH-2: Increase age limit from 40 to 50
+			-- Many premium paths (especially royalty) can take decades to complete
+			-- Clearing at 40 was too aggressive and frustrated players
 			local age = state.Age or 0
-			if age > 40 then
+			if age > 50 then
 				-- Only warn once per player to reduce log spam
 				if not flags._wish_expired_logged then
 					warn("[RVS] Primary wish expired: Player too old for wish events - clearing")
@@ -14976,9 +15006,35 @@ function LifeBackend:tickCareer(state)
 											-- This prevents bugs where wrong-category promotions could occur
 											-- ═══════════════════════════════════════════════════════════════════════
 											local nextCategory = (nextJob.category or ""):lower()
+											
+											-- ═══════════════════════════════════════════════════════════════════════
+											-- CRITICAL FIX #DEEP-PROMO-1: Valid career path transitions
+											-- Some career tracks intentionally cross categories:
+											-- - hacker → tech: Script kiddie goes legit to cybersecurity
+											-- - criminal → hacker: Crime crew member becomes cyber criminal
+											-- - esports → entertainment: Pro gamer becomes content creator
+											-- These are REALISTIC career progressions, not bugs!
+											-- ═══════════════════════════════════════════════════════════════════════
+											local validTransitions = {
+												-- Hacker to Tech Security (going legit)
+												["hacker_tech"] = true,
+												["tech_hacker"] = true, -- Can go both ways
+												-- Entry-level transitions
+												["entry_office"] = true,
+												["office_entry"] = true,
+												["entry_service"] = true,
+												["service_entry"] = true,
+												-- Creative/Entertainment transitions
+												["creative_entertainment"] = true,
+												["entertainment_creative"] = true,
+												-- Criminal career transitions (within crime)
+												["criminal_hacker"] = true, -- Criminal hackers
+												["hacker_criminal"] = true,
+											}
+											
+											local transitionKey = currentCategory .. "_" .. nextCategory
 											local categoryMatches = (nextCategory == currentCategory) 
-												or (currentCategory == "entry" and nextCategory == "office")
-												or (currentCategory == "office" and nextCategory == "entry")
+												or validTransitions[transitionKey]
 											
 											if not categoryMatches then
 												warn(string.format("[AUTO-PROMO BLOCKED] Category mismatch! Current: %s (%s) → Next: %s (%s) | Track: %s",
