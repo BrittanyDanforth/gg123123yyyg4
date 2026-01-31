@@ -1641,7 +1641,7 @@ local events = {
 						state.Flags.malware_author = true
 						state.Flags.bank_hacker = true
 						state.Flags.most_wanted = true
-						if state.AddFeed then state:AddFeed(string.format("🔒 Lockdown code deployed! They're paying to unlock their files. $%d in crypto!", payout)) end
+						if state.AddFeed then state:AddFeed(string.format("🔒 Code deployed! They're paying to restore system access. $%d in crypto!", payout)) end
 					else
 						state.Flags.heat_level = (state.Flags.heat_level or 0) + 3
 						if state.AddFeed then state:AddFeed("🔒 Security companies detected your code. Signature added to databases.") end
