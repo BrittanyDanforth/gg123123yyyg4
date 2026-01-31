@@ -456,11 +456,65 @@ local Paths = {
 		trackChoices = true, -- UI will track white_hat vs black_hat actions
 		branchingDescription = "Your choices shape your path: 🤍 White Hat = Ethical Security | 🖤 Black Hat = Criminal Hacking",
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO/VILLAIN PATH
+	-- Hidden Power - discover powers and choose Hero or Villain!
+	-- FREE base path with premium expansion for deeper content
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	superhero = {
+		id = "superhero",
+		name = "Hidden Power",
+		emoji = "🦸",
+		description = "Discover your hidden powers! Choose to become a Hero, Villain, or walk the line between them.",
+		color = Color3.fromRGB(138, 43, 226), -- Purple
+		colorPale = Color3.fromRGB(233, 213, 255), -- Light purple
+		colorDark = Color3.fromRGB(88, 28, 135), -- Dark purple
+		minAge = 8, -- Powers can manifest young
+		requirements = {}, -- Anyone can discover powers
+		isPremium = false, -- Free base path
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- STAGES: Progress from dormant to legendary
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		stages = {
+			{ id = "dormant", name = "Normal Life", emoji = "👤", description = "Living a normal life... for now" },
+			{ id = "awakening", name = "Strange Awakening", emoji = "✨", description = "Something strange is happening to you" },
+			{ id = "fledgling", name = "Fledgling Power", emoji = "⚡", description = "Learning to control your abilities" },
+			{ id = "rising", name = "Rising Force", emoji = "🌟", description = "Making a name for yourself" },
+			{ id = "powerful", name = "Known Power", emoji = "💫", description = "A force to be reckoned with" },
+			{ id = "legendary", name = "Living Legend", emoji = "👑", description = "Your legend echoes through history" },
+		},
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- ACTIONS: Hero and Villain paths
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		actions = {
+			-- NEUTRAL/TRAINING ACTIONS
+			{ id = "train_power", name = "Train Powers", emoji = "💪", effect = "+Power", description = "Practice using your abilities" },
+			{ id = "meditate", name = "Meditate", emoji = "🧘", effect = "+Control", description = "Focus on mastering your powers" },
+			{ id = "study_others", name = "Research Powers", emoji = "📚", effect = "+Knowledge", description = "Learn about others with powers" },
+			
+			-- HERO ACTIONS
+			{ id = "patrol", name = "Patrol City", emoji = "🦸", effect = "+Fame +Good", description = "Protect the city from crime", isHero = true },
+			{ id = "rescue", name = "Rescue Mission", emoji = "🔥", effect = "+Fame +Heroic", description = "Save people in danger", isHero = true },
+			{ id = "community", name = "Help Community", emoji = "🏘️", effect = "+Love +Fame", description = "Use powers to help neighbors", isHero = true },
+			{ id = "team_up", name = "Team Up", emoji = "🤝", effect = "+Allies", description = "Join forces with other heroes", isHero = true },
+			
+			-- VILLAIN ACTIONS
+			{ id = "intimidate", name = "Intimidate", emoji = "😈", effect = "+Money +Fear", description = "Use powers to frighten for profit", risk = 20, isVillain = true },
+			{ id = "heist", name = "Super Heist", emoji = "💰", effect = "+Big Money", description = "Use powers for the ultimate robbery", risk = 40, isVillain = true },
+			{ id = "build_network", name = "Build Empire", emoji = "🕸️", effect = "+Power", description = "Create a criminal network", risk = 30, isVillain = true },
+			{ id = "terrorize", name = "Terrorize", emoji = "😨", effect = "+Fear", description = "Make the world fear you", risk = 50, isVillain = true },
+		},
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- BRANCHING: Track player's moral choices
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		trackChoices = true,
+		branchingDescription = "Your choices define you: 🦸 Hero = Protect the innocent | 😈 Villain = Take what you want",
+	},
 }
 
 -- CRITICAL FIX #3: Stable path order to prevent UI "jumping" when refreshing
 -- pairs() order is not stable in Lua, so use this fixed list instead
-local PATH_ORDER = { "political", "criminal", "mafia", "celebrity", "royal", "royal_born", "hacker" }
+local PATH_ORDER = { "political", "criminal", "mafia", "celebrity", "royal", "royal_born", "hacker", "superhero" }
 
 function StoryPathsScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc, playerState)
 	log("=== CREATING StoryPathsScreen ===")

@@ -1445,6 +1445,19 @@ function ActivitiesScreen:rebuildTabs()
 		end
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- SUPERHERO PATH - FREE! Tab shows when player has discovered powers
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local isOnSuperheroPath = self.playerState.Flags and (
+			self.playerState.Flags.has_powers or 
+			self.playerState.Flags.superhero_path_started or
+			self.playerState.Flags.hero_path or
+			self.playerState.Flags.villain_path
+		)
+		if isOnSuperheroPath then
+			table.insert(tabs, { id = "superhero", text = "🦸 Powers", color = Color3.fromRGB(138, 43, 226) })
+		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Story path activities are now INTEGRATED into existing tabs!
 		-- Political -> Crime tab (political activities section)
 		-- Criminal -> Crime tab (criminal activities section)  
@@ -1701,6 +1714,35 @@ local StoryPathData = {
 			{ id = "system_lockdown", name = "System Lockdown", emoji = "🔒", desc = "Lock systems for payment", effect = "+Money", risk = 70, stat = "hacker_progress", isBlackHat = true },
 		}
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO/VILLAIN PATH - Hidden Power
+	-- Discover powers and choose Hero or Villain!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	superhero = {
+		id = "superhero",
+		name = "Hidden Power",
+		shortName = "Powers",
+		emoji = "🦸",
+		color = Color3.fromRGB(138, 43, 226), -- Purple
+		colorPale = Color3.fromRGB(233, 213, 255),
+		colorDark = Color3.fromRGB(88, 28, 135),
+		activities = {
+			-- NEUTRAL/TRAINING ACTIONS - Available to all powered individuals
+			{ id = "train_power", name = "Train Powers", emoji = "💪", desc = "Practice using your abilities", effect = "+Power", stat = "superhero_progress" },
+			{ id = "meditate", name = "Meditate", emoji = "🧘", desc = "Focus on control and mastery", effect = "+Control", stat = "superhero_progress" },
+			{ id = "study_others", name = "Research Powers", emoji = "📚", desc = "Learn about others with powers", effect = "+Knowledge", stat = "superhero_progress" },
+			-- HERO ACTIONS
+			{ id = "patrol", name = "Patrol City", emoji = "🦸", desc = "Protect the streets from crime", effect = "+Fame +Heroism", stat = "superhero_progress", isHero = true },
+			{ id = "rescue", name = "Rescue Mission", emoji = "🔥", desc = "Save people in danger", effect = "+Fame +Heroism", risk = 25, stat = "superhero_progress", isHero = true },
+			{ id = "community", name = "Help Community", emoji = "🏘️", desc = "Use powers to help neighbors", effect = "+Love +Fame", stat = "superhero_progress", isHero = true },
+			{ id = "team_up", name = "Team Up", emoji = "🤝", desc = "Join forces with other heroes", effect = "+Allies", stat = "superhero_progress", isHero = true },
+			-- VILLAIN ACTIONS
+			{ id = "intimidate", name = "Intimidate", emoji = "😈", desc = "Use powers to frighten for profit", effect = "+Money +Fear", risk = 20, stat = "superhero_progress", isVillain = true },
+			{ id = "heist", name = "Super Heist", emoji = "💰", desc = "Use powers for the ultimate robbery", effect = "+Big Money", risk = 40, stat = "superhero_progress", isVillain = true },
+			{ id = "build_network", name = "Build Empire", emoji = "🕸️", desc = "Create a criminal network", effect = "+Power", risk = 30, stat = "superhero_progress", isVillain = true },
+			{ id = "terrorize", name = "Terrorize", emoji = "😨", desc = "Make the world fear you", effect = "+Fear", risk = 50, stat = "superhero_progress", isVillain = true },
+		}
+	},
 }
 
 function ActivitiesScreen:getActiveStoryPath()
@@ -1730,12 +1772,23 @@ function ActivitiesScreen:getActiveStoryPath()
 		end
 	end
 	
+	-- CRITICAL FIX: Detect superhero path from flags
+	if flags.superhero_path_started or flags.has_powers then
+		return "superhero"
+	end
+	if flags.hero_path or flags.villain_path then
+		return "superhero"
+	end
+	
 	-- Also detect from current job
 	if state.CurrentJob then
 		local jobCat = (state.CurrentJob.category or ""):lower()
 		local jobId = (state.CurrentJob.id or ""):lower()
 		if jobCat == "hacker" or jobId:find("hacker") or jobId:find("cyber") then
 			return "hacker"
+		end
+		if jobCat == "superhero" or jobId:find("hero") or jobId:find("villain") or jobId:find("vigilante") then
+			return "superhero"
 		end
 	end
 	
@@ -1810,6 +1863,10 @@ function ActivitiesScreen:switchTab(tabId)
 	-- CRITICAL FIX: Hacker path tab - FREE path for all players!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	elseif tabId == "hacker" then self:populateHacker()
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO PATH tab - FREE path for all powered players!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	elseif tabId == "superhero" then self:populateSuperhero()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Story Path tab handler
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -7727,9 +7784,157 @@ function ActivitiesScreen:populateHacker()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- SUPERHERO PATH TAB - Hidden Power
+-- Discover powers and choose Hero or Villain!
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ActivitiesScreen:populateSuperhero()
+	self:updateInfoBar()
+	
+	local flags = self.playerState and self.playerState.Flags or {}
+	local superheroProgress = flags.superhero_progress or 0
+	local heroAlignment = flags.hero_alignment or 0
+	local villainAlignment = flags.villain_alignment or 0
+	local isHero = flags.hero_path
+	local isVillain = flags.villain_path
+	local powerType = nil
+	
+	-- Detect power type
+	if flags.strength_power then powerType = "💪 Strength"
+	elseif flags.speed_power then powerType = "⚡ Speed"
+	elseif flags.telepathy_power then powerType = "🧠 Telepathy"
+	elseif flags.flight_power then powerType = "🦅 Flight"
+	elseif flags.invisibility_power then powerType = "👻 Invisibility"
+	elseif flags.elemental_power then powerType = "🔥 Elemental"
+	elseif flags.healing_power then powerType = "💚 Healing"
+	elseif flags.tech_power then powerType = "🤖 Tech"
+	else powerType = "✨ Unknown"
+	end
+	
+	-- Determine alignment
+	local alignmentText = "Neutral"
+	local alignmentEmoji = "⚖️"
+	if isHero and not isVillain then
+		alignmentText = "Hero"
+		alignmentEmoji = "🦸"
+	elseif isVillain and not isHero then
+		alignmentText = "Villain"
+		alignmentEmoji = "😈"
+	elseif isHero and isVillain then
+		if heroAlignment > villainAlignment then
+			alignmentText = "Mostly Heroic"
+			alignmentEmoji = "🦸"
+		elseif villainAlignment > heroAlignment then
+			alignmentText = "Mostly Villainous"
+			alignmentEmoji = "😈"
+		else
+			alignmentText = "Antihero"
+			alignmentEmoji = "⚔️"
+		end
+	end
+	
+	-- Superhero status header
+	local headerCard = Instance.new("Frame")
+	headerCard.Size = UDim2.new(1, 0, 0, 110)
+	headerCard.BackgroundColor3 = Color3.fromRGB(138, 43, 226) -- Purple
+	headerCard.LayoutOrder = 0
+	headerCard.ZIndex = 82
+	headerCard.Parent = self.contentScroll
+	UI.corner(headerCard, 18)
+	
+	local iconFrame = Instance.new("Frame")
+	iconFrame.Size = UDim2.new(0, 55, 0, 55)
+	iconFrame.Position = UDim2.new(0, 16, 0.5, -27.5)
+	iconFrame.BackgroundColor3 = Color3.fromRGB(88, 28, 135)
+	iconFrame.ZIndex = 83
+	iconFrame.Parent = headerCard
+	UI.corner(iconFrame, 12)
+	
+	local headerIcon = Instance.new("TextLabel")
+	headerIcon.Size = UDim2.fromScale(1, 1)
+	headerIcon.BackgroundTransparency = 1
+	headerIcon.Font = F.Body or Enum.Font.Gotham
+	headerIcon.TextSize = 32
+	headerIcon.Text = alignmentEmoji
+	headerIcon.ZIndex = 84
+	headerIcon.Parent = iconFrame
+	
+	local headerText = Instance.new("TextLabel")
+	headerText.Size = UDim2.new(1, -85, 0, 26)
+	headerText.Position = UDim2.new(0, 80, 0, 10)
+	headerText.BackgroundTransparency = 1
+	headerText.Font = F.Title or Enum.Font.GothamBold
+	headerText.TextSize = 18
+	headerText.TextColor3 = C.White
+	headerText.TextXAlignment = Enum.TextXAlignment.Left
+	headerText.Text = alignmentEmoji .. " " .. alignmentText
+	headerText.ZIndex = 83
+	headerText.Parent = headerCard
+	
+	-- Power type badge
+	local powerBadge = Instance.new("Frame")
+	powerBadge.Size = UDim2.new(0, 150, 0, 24)
+	powerBadge.Position = UDim2.new(0, 80, 0, 38)
+	powerBadge.BackgroundColor3 = Color3.fromRGB(88, 28, 135)
+	powerBadge.ZIndex = 83
+	powerBadge.Parent = headerCard
+	UI.pill(powerBadge)
+	
+	local powerText = Instance.new("TextLabel")
+	powerText.Size = UDim2.fromScale(1, 1)
+	powerText.BackgroundTransparency = 1
+	powerText.Font = F.Medium or Enum.Font.GothamMedium
+	powerText.TextSize = 12
+	powerText.TextColor3 = C.White
+	powerText.Text = "Power: " .. powerType
+	powerText.ZIndex = 84
+	powerText.Parent = powerBadge
+	
+	-- Stats badge
+	local statsBadge = Instance.new("Frame")
+	statsBadge.Size = UDim2.new(0, 200, 0, 24)
+	statsBadge.Position = UDim2.new(0, 80, 0, 66)
+	statsBadge.BackgroundColor3 = Color3.fromRGB(88, 28, 135)
+	statsBadge.ZIndex = 83
+	statsBadge.Parent = headerCard
+	UI.pill(statsBadge)
+	
+	local statsText = Instance.new("TextLabel")
+	statsText.Size = UDim2.fromScale(1, 1)
+	statsText.BackgroundTransparency = 1
+	statsText.Font = F.Medium or Enum.Font.GothamMedium
+	statsText.TextSize = 12
+	statsText.TextColor3 = C.White
+	statsText.Text = "🦸 " .. heroAlignment .. " | 😈 " .. villainAlignment .. " | 📊 " .. superheroProgress
+	statsText.ZIndex = 84
+	statsText.Parent = statsBadge
+	
+	-- Branching info
+	local branchingBadge = Instance.new("Frame")
+	branchingBadge.Size = UDim2.new(0, 260, 0, 22)
+	branchingBadge.Position = UDim2.new(0, 80, 0, 94)
+	branchingBadge.BackgroundColor3 = Color3.fromRGB(233, 213, 255)
+	branchingBadge.ZIndex = 83
+	branchingBadge.Parent = headerCard
+	UI.pill(branchingBadge)
+	
+	local branchingText = Instance.new("TextLabel")
+	branchingText.Size = UDim2.fromScale(1, 1)
+	branchingText.BackgroundTransparency = 1
+	branchingText.Font = F.Medium or Enum.Font.GothamMedium
+	branchingText.TextSize = 10
+	branchingText.TextColor3 = Color3.fromRGB(88, 28, 135)
+	branchingText.Text = "⚖️ Your choices define your path: Hero or Villain!"
+	branchingText.ZIndex = 84
+	branchingText.Parent = branchingBadge
+	
+	-- Superhero activities section
+	self:createPathActivitiesSection("superhero", 1)
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX: Path Activities Section for existing tabs
 -- Adds story path progress and activities as a section within existing tabs
--- (Crime, Fame, Mafia, Royal, Hacker) instead of a separate duplicate tab
+-- (Crime, Fame, Mafia, Royal, Hacker, Superhero) instead of a separate duplicate tab
 -- ═══════════════════════════════════════════════════════════════════════════════
 function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 	local pathInfo = self:getStoryPathInfo(pathId)
@@ -7755,6 +7960,8 @@ function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 		royal_born = { {0, "Young Prince/Princess"}, {15, "Growing Royal"}, {35, "Working Royal"}, {60, "Next to Rule"}, {100, "King/Queen"} },
 		-- CRITICAL FIX: Add hacker thresholds (synced with LifeBackend StoryPathStageThresholds)
 		hacker = { {0, "Curious Kid"}, {15, "Script Kiddie"}, {35, "Hacker"}, {60, "Specialist"}, {100, "Elite Hacker"}, {150, "Cyber Legend"} },
+		-- SUPERHERO PATH thresholds (synced with LifeBackend StoryPathStageThresholds)
+		superhero = { {0, "Normal Life"}, {15, "Strange Awakening"}, {35, "Fledgling Power"}, {60, "Rising Force"}, {100, "Known Power"}, {150, "Living Legend"} },
 	}
 	
 	local thresholds = pathThresholds[pathId] or {}
