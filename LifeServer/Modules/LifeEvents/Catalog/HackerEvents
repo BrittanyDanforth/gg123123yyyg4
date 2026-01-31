@@ -199,9 +199,18 @@ local events = {
 				index = 2,
 				text = "Join the criminal organization (Black Hat)",
 				effects = { Happiness = 5, Money = 50000 },
-				setFlags = { path_chosen = true, black_hat = true, criminal = true, employed = true, has_job = true },
+				-- CRITICAL FIX: Add hacker_discovered and first_hack_done flags to enable black hat events
+				setFlags = { path_chosen = true, black_hat = true, criminal = true, employed = true, has_job = true, hacker_discovered = true, first_hack_done = true },
 				feedText = "You chose the dark side. The money is incredible...",
 				onResolve = function(state)
+					-- CRITICAL FIX: Also set flags in onResolve for redundancy
+					state.Flags = state.Flags or {}
+					state.Flags.black_hat = true
+					state.Flags.hacker_discovered = true
+					state.Flags.first_hack_done = true
+					state.Flags.path_chosen = true
+					state.Flags.criminal = true
+					
 					if state.SetCareer then
 						state:SetCareer({
 							id = "black_hat_hacker",
@@ -256,12 +265,15 @@ local events = {
 				index = 1,
 				text = "🖤 Join them - go full Black Hat!",
 				effects = { Money = 100000, Happiness = 10 },
-				setFlags = { black_hat = true, employed = true, has_job = true },
+				-- CRITICAL FIX: Add hacker_discovered and first_hack_done flags
+				setFlags = { black_hat = true, employed = true, has_job = true, hacker_discovered = true, first_hack_done = true },
 				feedText = "You've crossed to the dark side!",
 				onResolve = function(state)
 					-- CRITICAL: Actually assign the Black Hat job!
 					state.Flags = state.Flags or {}
 					state.Flags.black_hat = true
+					state.Flags.hacker_discovered = true
+					state.Flags.first_hack_done = true
 					state.Flags.freelance_hacker = nil
 					state.Flags.criminal = true
 					state.Flags.criminal_background = true
@@ -627,11 +639,12 @@ local events = {
 		title = "The Big Score",
 		text = "The organization wants you to hack a bank's systems and transfer millions.",
 		category = "career_hacker",
-		weight = 8,
+		weight = 15, -- CRITICAL FIX: Increased weight for more frequent triggering
 		minAge = 20,
 		maxAge = 45,
+		baseChance = 0.5, -- CRITICAL FIX: Added baseChance
 		requiresFlags = { black_hat = true },
-		cooldown = 5, -- CRITICAL FIX #607: Increased from 3 to 5 to prevent spam
+		cooldown = 4, -- CRITICAL FIX: Lowered from 5 to 4
 		choices = {
 			{
 				index = 1,
@@ -1045,10 +1058,10 @@ local events = {
 		title = "Crypto Exchange Vulnerability",
 		text = "You found a flaw in a crypto exchange's hot wallet. You could drain millions... but the blockchain is permanent evidence.",
 		category = "career_hacker",
-		weight = 8,
+		weight = 12, -- CRITICAL FIX: Increased weight
 		minAge = 20, maxAge = 50,
-		baseChance = 0.35,
-		cooldown = 10,
+		baseChance = 0.45, -- CRITICAL FIX: Increased chance
+		cooldown = 5, -- CRITICAL FIX: Lowered from 10 to 5
 		requiresFlags = { black_hat = true },
 		blockedByFlags = { in_prison = true },
 		choices = {
@@ -1304,6 +1317,347 @@ local events = {
 				text = "Consult instead - keep my freedom",
 				effects = { Money = 50000, Happiness = 5 },
 				feedText = "💰 Took a consulting fee instead. Less risk, guaranteed money.",
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: MORE BLACK HAT EVENTS
+	-- User complaint: "when i became a black hat hacker no events to coding popped up"
+	-- Adding more events that only require black_hat = true for variety
+	-- ═══════════════════════════════════════════════════════════════════════════════
+
+	{
+		id = "black_hat_dark_web_job",
+		emoji = "🕸️",
+		title = "Dark Web Contract",
+		text = "A mysterious client on the dark web is offering a lucrative contract. They need someone hacked.",
+		category = "career_hacker",
+		weight = 15, -- Higher weight for more frequent triggering
+		minAge = 18, maxAge = 55,
+		baseChance = 0.5,
+		cooldown = 3, -- Low cooldown for variety
+		requiresFlags = { black_hat = true },
+		blockedByFlags = { in_prison = true, incarcerated = true },
+		choices = {
+			{
+				text = "🖤 Take the contract!",
+				effects = { Smarts = 2 },
+				feedText = "Time to earn...",
+				triggerMinigame = "hacking",
+				minigameOptions = { codes = 4, time = 35 },
+				onResolve = function(state, minigameResult)
+					state.Flags = state.Flags or {}
+					if minigameResult and minigameResult.success then
+						local payout = math.random(20000, 80000)
+						state.Money = (state.Money or 0) + payout
+						state.Flags.dark_web_hacker = true
+						state.Flags.heat_level = (state.Flags.heat_level or 0) + 1
+						if state.AddFeed then state:AddFeed(string.format("💰 Contract complete! $%d in crypto deposited to your wallet!", payout)) end
+					else
+						if state.ModifyStat then state:ModifyStat("Happiness", -8) end
+						state.Flags.heat_level = (state.Flags.heat_level or 0) + 1
+						if state.AddFeed then state:AddFeed("❌ Failed the hack. Client is NOT happy. Reputation damaged.") end
+					end
+				end,
+			},
+			{
+				text = "🔍 Investigate the client first",
+				effects = { Smarts = 3 },
+				feedText = "Being careful...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 40 then
+						state.Money = (state.Money or 0) + 15000
+						if state.AddFeed then state:AddFeed("🔍 Good call! The client was legit. Got a smaller but safer payment.") end
+					elseif roll <= 70 then
+						if state.AddFeed then state:AddFeed("🔍 Client checked out. But someone else took the job while you were investigating.") end
+					else
+						if state.AddFeed then state:AddFeed("🔍 It was a sting operation! Your caution saved you from prison.") end
+					end
+				end,
+			},
+			{
+				text = "❌ Too risky, pass",
+				effects = { Happiness = -3 },
+				feedText = "You passed on this one.",
+			},
+		},
+	},
+
+	{
+		id = "black_hat_corporate_espionage",
+		emoji = "🏢",
+		title = "Corporate Espionage",
+		text = "A rival corporation wants you to steal trade secrets from their competitor. Industrial espionage pays well.",
+		category = "career_hacker",
+		weight = 12,
+		minAge = 20, maxAge = 50,
+		baseChance = 0.45,
+		cooldown = 4,
+		requiresFlags = { black_hat = true },
+		blockedByFlags = { in_prison = true, incarcerated = true },
+		choices = {
+			{
+				text = "🕵️ Infiltrate their systems",
+				effects = {},
+				feedText = "Corporate espionage time...",
+				triggerMinigame = "hacking",
+				minigameOptions = { codes = 5, time = 30 },
+				onResolve = function(state, minigameResult)
+					state.Flags = state.Flags or {}
+					if minigameResult and minigameResult.success then
+						local payout = math.random(75000, 250000)
+						state.Money = (state.Money or 0) + payout
+						state.Flags.corporate_spy = true
+						state.Flags.bank_hacker = true -- This unlocks more advanced events!
+						if state.AddFeed then state:AddFeed(string.format("🏢 Trade secrets extracted! $%d payment received. Moving up in the criminal world!", payout)) end
+					else
+						state.Flags.heat_level = (state.Flags.heat_level or 0) + 2
+						if state.ModifyStat then state:ModifyStat("Happiness", -10) end
+						if state.AddFeed then state:AddFeed("🚨 Security caught your intrusion! They're investigating...") end
+					end
+				end,
+			},
+			{
+				text = "💼 Demand double the fee for the risk",
+				effects = { Smarts = 2 },
+				feedText = "Negotiating...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 50 then
+						local payout = math.random(150000, 350000)
+						state.Money = (state.Money or 0) + payout
+						state.Flags = state.Flags or {}
+						state.Flags.bank_hacker = true
+						if state.AddFeed then state:AddFeed(string.format("💰 They agreed! Got $%d for the job!", payout)) end
+					else
+						if state.AddFeed then state:AddFeed("❌ They found someone else willing to do it cheaper.") end
+					end
+				end,
+			},
+			{
+				text = "❌ Corporate espionage is too risky",
+				effects = { Happiness = -5 },
+				feedText = "You declined. Some jobs aren't worth the risk.",
+			},
+		},
+	},
+
+	{
+		id = "black_hat_identity_theft_ring",
+		emoji = "🎭",
+		title = "Identity Theft Operation",
+		text = "An identity theft ring wants your skills to harvest personal data. Thousands of identities, millions in potential profit.",
+		category = "career_hacker",
+		weight = 10,
+		minAge = 18, maxAge = 50,
+		baseChance = 0.4,
+		cooldown = 5,
+		requiresFlags = { black_hat = true },
+		blockedByFlags = { in_prison = true, incarcerated = true },
+		choices = {
+			{
+				text = "🎭 Join the operation",
+				effects = { Happiness = -5 }, -- Guilt
+				feedText = "This is dark... but the money...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					state.Flags = state.Flags or {}
+					if roll <= 55 then
+						local payout = math.random(50000, 150000)
+						state.Money = (state.Money or 0) + payout
+						state.Flags.identity_thief = true
+						state.Flags.heat_level = (state.Flags.heat_level or 0) + 3
+						if state.AddFeed then state:AddFeed(string.format("🎭 Harvested thousands of identities. $%d cut of the profits. You feel dirty.", payout)) end
+					else
+						local jailYears = math.random(3, 8)
+						state.InJail = true
+						state.JailYearsLeft = jailYears
+						state.Flags.in_prison = true
+						state.Flags.incarcerated = true
+						state.CurrentJob = nil
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
+						if state.AddFeed then state:AddFeed("🔒 FBI traced the ring! You're going to prison for " .. jailYears .. " years!") end
+					end
+				end,
+			},
+			{
+				text = "💰 Steal from the ring instead",
+				effects = { Smarts = 3 },
+				feedText = "Robbing the robbers...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					state.Flags = state.Flags or {}
+					if roll <= 35 then
+						local steal = math.random(100000, 300000)
+						state.Money = (state.Money or 0) + steal
+						if state.AddFeed then state:AddFeed(string.format("😈 You hacked the hackers! Stole $%d from the ring!", steal)) end
+					else
+						if state.ModifyStat then state:ModifyStat("Health", -15) end
+						if state.AddFeed then state:AddFeed("😰 They caught on. Sent someone to 'teach you a lesson'.") end
+					end
+				end,
+			},
+			{
+				text = "❌ This crosses a line",
+				effects = { Happiness = 5 },
+				setFlags = { has_ethics = true },
+				feedText = "Even criminals have limits. Identity theft destroys lives.",
+			},
+		},
+	},
+
+	{
+		-- TOS COMPLIANT: Changed "DDoS" to "Network Takedown"
+		id = "black_hat_network_takedown",
+		emoji = "📡",
+		title = "Network Takedown Job",
+		text = "Someone wants to crash a competitor's servers. They're paying well for a massive traffic flood.",
+		category = "career_hacker",
+		weight = 14, -- Higher weight
+		minAge = 18, maxAge = 55,
+		baseChance = 0.5,
+		cooldown = 3,
+		requiresFlags = { black_hat = true },
+		blockedByFlags = { in_prison = true, incarcerated = true },
+		choices = {
+			{
+				text = "📡 Overload their servers!",
+				effects = { Smarts = 2 },
+				feedText = "Traffic flood activated...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					state.Flags = state.Flags or {}
+					if roll <= 70 then
+						local payout = math.random(10000, 40000)
+						state.Money = (state.Money or 0) + payout
+						state.Flags.network_attack_expert = true
+						if state.AddFeed then state:AddFeed(string.format("📡 Target DOWN! Their servers crashed for days. $%d payment received.", payout)) end
+					else
+						state.Flags.heat_level = (state.Flags.heat_level or 0) + 2
+						if state.AddFeed then state:AddFeed("📡 Attack traced back to you. Time to lay low...") end
+					end
+				end,
+			},
+			{
+				text = "📊 Sell them network access instead",
+				effects = { Money = 25000 },
+				setFlags = { botnet_dealer = true },
+				feedText = "💰 Sold network access for $25K. Let THEM do the dirty work.",
+			},
+			{
+				text = "❌ Pass on this job",
+				effects = { Happiness = -2 },
+				feedText = "You passed. Server crashes are low-skill work anyway.",
+			},
+		},
+	},
+
+	{
+		id = "black_hat_phishing_campaign",
+		emoji = "🎣",
+		title = "Phishing Campaign",
+		text = "Time to run a phishing campaign. Fake login pages, fake emails, real money.",
+		category = "career_hacker",
+		weight = 14,
+		minAge = 18, maxAge = 55,
+		baseChance = 0.5,
+		cooldown = 3,
+		requiresFlags = { black_hat = true },
+		blockedByFlags = { in_prison = true, incarcerated = true },
+		choices = {
+			{
+				text = "🎣 Launch the phishing campaign",
+				effects = { Smarts = 2 },
+				feedText = "Sending thousands of emails...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					state.Flags = state.Flags or {}
+					if roll <= 65 then
+						local victims = math.random(50, 200)
+						local payout = victims * math.random(100, 500)
+						state.Money = (state.Money or 0) + payout
+						state.Flags.phishing_expert = true
+						if state.AddFeed then state:AddFeed(string.format("🎣 %d people clicked! Harvested credentials worth $%d!", victims, payout)) end
+					else
+						state.Flags.heat_level = (state.Flags.heat_level or 0) + 1
+						if state.AddFeed then state:AddFeed("🎣 Campaign flagged by security companies. Need new domains.") end
+					end
+				end,
+			},
+			{
+				text = "🎯 Target a specific wealthy individual",
+				effects = { Smarts = 3 },
+				feedText = "Spear phishing the rich...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					state.Flags = state.Flags or {}
+					if roll <= 45 then
+						local payout = math.random(50000, 200000)
+						state.Money = (state.Money or 0) + payout
+						state.Flags.bank_hacker = true -- Unlocks advanced events
+						if state.AddFeed then state:AddFeed(string.format("🎯 WHALE LANDED! Rich target fell for it. $%d drained!", payout)) end
+					else
+						if state.AddFeed then state:AddFeed("🎯 They were suspicious. Didn't click. Time wasted.") end
+					end
+				end,
+			},
+			{
+				text = "❌ Phishing is beneath me",
+				effects = { Happiness = -3 },
+				feedText = "Low-hanging fruit isn't your style.",
+			},
+		},
+	},
+
+	{
+		-- TOS COMPLIANT: Changed "Malware Development" to "Exploit Development"
+		id = "black_hat_exploit_development",
+		emoji = "💻",
+		title = "Exploit Development",
+		text = "The underground needs new hacking tools. Writing custom exploits pays extremely well.",
+		category = "career_hacker",
+		weight = 12,
+		minAge = 20, maxAge = 55,
+		baseChance = 0.45,
+		cooldown = 4,
+		requiresFlags = { black_hat = true },
+		blockedByFlags = { in_prison = true, incarcerated = true },
+		requiresStats = { Smarts = 50 },
+		choices = {
+			{
+				-- TOS COMPLIANT: Changed "ransomware" to "system lockdown code"
+				text = "🔒 Create system lockdown code",
+				effects = { Smarts = 5 },
+				feedText = "Coding something powerful...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					state.Flags = state.Flags or {}
+					if roll <= 55 then
+						local payout = math.random(80000, 300000)
+						state.Money = (state.Money or 0) + payout
+						state.Flags.malware_author = true
+						state.Flags.bank_hacker = true
+						state.Flags.most_wanted = true
+						if state.AddFeed then state:AddFeed(string.format("🔒 Code deployed! They're paying to restore system access. $%d in crypto!", payout)) end
+					else
+						state.Flags.heat_level = (state.Flags.heat_level or 0) + 3
+						if state.AddFeed then state:AddFeed("🔒 Security companies detected your code. Signature added to databases.") end
+					end
+				end,
+			},
+			{
+				text = "🔧 Create remote access software",
+				effects = { Smarts = 4, Money = 50000 },
+				setFlags = { malware_author = true },
+				feedText = "🔧 Built custom remote access software. Sold it for $50K to other hackers.",
+			},
+			{
+				text = "❌ This crosses a line",
+				effects = { Happiness = 5 },
+				feedText = "Even for a black hat, creating this stuff feels wrong.",
 			},
 		},
 	},

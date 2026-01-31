@@ -1293,10 +1293,15 @@ YouthAthleticsEvents.events = {
 		oneTime = true,
 		eligibility = function(state)
 			if not canPlaySports(state) then return false end
-			if not state.Flags then return true end
+			if not state.Flags then return false end -- CRITICAL FIX: Must have flags to play sports
 			-- Already on varsity? No need
 			if state.Flags.varsity_basketball then return false end
-			return true
+			-- CRITICAL FIX: Must have SOME prior sports interest - can't just randomly get varsity tryouts
+			local hasSportsInterest = state.Flags.plays_basketball or state.Flags.likes_sports or
+				state.Flags.athletic_kid or state.Flags.sporty_kid or state.Flags.natural_athlete or
+				state.Flags.school_sports or state.Flags.on_sports_team or state.Flags.basketball_talent or
+				state.Flags.school_basketball or state.Flags.aau_basketball or state.Flags.aau_player
+			return hasSportsInterest
 		end,
 		-- CRITICAL FIX: Block if player chose "I don't like sports"
 		blockedByFlags = { varsity_basketball = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
@@ -1358,9 +1363,14 @@ YouthAthleticsEvents.events = {
 		oneTime = true,
 		eligibility = function(state)
 			if not canPlaySports(state) then return false end
-			if not state.Flags then return true end
+			if not state.Flags then return false end -- CRITICAL FIX: Must have flags to play sports
 			if state.Flags.varsity_football then return false end
-			return true
+			-- CRITICAL FIX: Must have SOME prior sports interest - can't just randomly get varsity tryouts
+			local hasSportsInterest = state.Flags.plays_football or state.Flags.likes_sports or
+				state.Flags.athletic_kid or state.Flags.sporty_kid or state.Flags.natural_athlete or
+				state.Flags.school_sports or state.Flags.on_sports_team or state.Flags.football_talent or
+				state.Flags.school_football or state.Flags.football_star
+			return hasSportsInterest
 		end,
 		-- CRITICAL FIX: Block if player chose "I don't like sports"
 		blockedByFlags = { varsity_football = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
@@ -1422,9 +1432,14 @@ YouthAthleticsEvents.events = {
 		oneTime = true,
 		eligibility = function(state)
 			if not canPlaySports(state) then return false end
-			if not state.Flags then return true end
+			if not state.Flags then return false end -- CRITICAL FIX: Must have flags to play sports
 			if state.Flags.varsity_baseball then return false end
-			return true
+			-- CRITICAL FIX: Must have SOME prior sports interest - can't just randomly get varsity tryouts
+			local hasSportsInterest = state.Flags.plays_baseball or state.Flags.likes_sports or
+				state.Flags.athletic_kid or state.Flags.sporty_kid or state.Flags.natural_athlete or
+				state.Flags.school_sports or state.Flags.on_sports_team or state.Flags.baseball_talent or
+				state.Flags.little_league
+			return hasSportsInterest
 		end,
 		-- CRITICAL FIX: Block if player chose "I don't like sports"
 		blockedByFlags = { varsity_baseball = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
@@ -1486,8 +1501,14 @@ YouthAthleticsEvents.events = {
 		cooldown = 2,
 		eligibility = function(state)
 			if not state.Flags then return false end
-			return state.Flags.varsity_athlete or state.Flags.varsity_basketball or 
-				   state.Flags.varsity_football or state.Flags.varsity_baseball
+			local flags = state.Flags
+			-- CRITICAL FIX: Require BOTH varsity_* AND plays_* flags to ensure player is ACTIVELY on a team
+			local isActivelyOnTeam = (flags.varsity_basketball and flags.plays_basketball) or
+				(flags.varsity_football and flags.plays_football) or
+				(flags.varsity_baseball and flags.plays_baseball) or
+				(flags.varsity_soccer and flags.plays_soccer) or
+				(flags.varsity_track and flags.runs_track)
+			return isActivelyOnTeam
 		end,
 		blockedByFlags = { in_prison = true },
 		
@@ -1547,9 +1568,16 @@ YouthAthleticsEvents.events = {
 		cooldown = 2,
 		eligibility = function(state)
 			if not state.Flags then return false end
-			return (state.Flags.varsity_athlete or state.Flags.varsity_basketball or 
-				    state.Flags.varsity_football or state.Flags.varsity_baseball) and
-				   (state.Flags.district_champion or state.Flags.regional_champion)
+			local flags = state.Flags
+			-- CRITICAL FIX: Require BOTH varsity_* AND plays_* flags to ensure player is ACTIVELY on a team
+			local isActivelyOnTeam = (flags.varsity_basketball and flags.plays_basketball) or
+				(flags.varsity_football and flags.plays_football) or
+				(flags.varsity_baseball and flags.plays_baseball) or
+				(flags.varsity_soccer and flags.plays_soccer) or
+				(flags.varsity_track and flags.runs_track)
+			-- Also need to have won district or regional first
+			local hasQualified = flags.district_champion or flags.regional_champion
+			return isActivelyOnTeam and hasQualified
 		end,
 		blockedByFlags = { in_prison = true },
 		
@@ -1622,7 +1650,8 @@ YouthAthleticsEvents.events = {
 			local isVarsityAthlete = (flags.varsity_basketball and flags.plays_basketball) or
 				(flags.varsity_football and flags.plays_football) or
 				(flags.varsity_baseball and flags.plays_baseball) or
-				(flags.varsity_soccer and flags.plays_soccer)
+				(flags.varsity_soccer and flags.plays_soccer) or
+				(flags.varsity_track and flags.runs_track)
 			
 			if not isVarsityAthlete then return false end
 			

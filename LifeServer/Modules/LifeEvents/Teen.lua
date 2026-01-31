@@ -703,8 +703,10 @@ Teen.events = {
 		choices = {
 			{ text = "Football", effects = { Health = 5, Happiness = 5 }, setFlags = { varsity_athlete = true, varsity_football = true, plays_football = true }, hintCareer = "sports", feedText = "You made the football team!" },
 			{ text = "Basketball", effects = { Health = 5, Happiness = 5 }, setFlags = { varsity_athlete = true, varsity_basketball = true, plays_basketball = true }, hintCareer = "sports", feedText = "You made the basketball team!" },
-			{ text = "Soccer", effects = { Health = 5, Happiness = 5 }, setFlags = { varsity_athlete = true, plays_soccer = true }, hintCareer = "sports", feedText = "You made the soccer team!" },
-			{ text = "Track & Field", effects = { Health = 7, Happiness = 5 }, setFlags = { varsity_athlete = true, runs_track = true }, hintCareer = "sports", feedText = "You joined the track team!" },
+			-- CRITICAL FIX: Add varsity_soccer flag for consistency with basketball/football
+			{ text = "Soccer", effects = { Health = 5, Happiness = 5 }, setFlags = { varsity_athlete = true, varsity_soccer = true, plays_soccer = true }, hintCareer = "sports", feedText = "You made the soccer team!" },
+			-- CRITICAL FIX: Add varsity_track flag for consistency with other sports
+			{ text = "Track & Field", effects = { Health = 7, Happiness = 5 }, setFlags = { varsity_athlete = true, varsity_track = true, runs_track = true }, hintCareer = "sports", feedText = "You joined the track team!" },
 			{ 
 				text = "Not really into sports", 
 				effects = { }, 
@@ -806,7 +808,18 @@ Teen.events = {
 		baseChance = 0.3,
 		cooldown = 10,
 		oneTime = true,
-		requiresFlags = { varsity_athlete = true },
+		-- CRITICAL FIX: Require BOTH varsity_* AND plays_* flags to ensure player is ACTIVELY on a team
+		eligibility = function(state)
+			if not state.Flags then return false end
+			local flags = state.Flags
+			-- Must have BOTH varsity specific flag AND plays flag - no fallback to generic varsity_athlete
+			local isActivelyOnTeam = (flags.varsity_basketball and flags.plays_basketball) or
+				(flags.varsity_football and flags.plays_football) or
+				(flags.varsity_baseball and flags.plays_baseball) or
+				(flags.varsity_soccer and flags.plays_soccer) or
+				(flags.varsity_track and flags.runs_track)
+			return isActivelyOnTeam
+		end,
 		blockedByFlags = { quit_sports = true },
 		
 		choices = {
@@ -1569,7 +1582,27 @@ Teen.events = {
 
 		choices = {
 			{ text = "Go all out with face paint and cheering", effects = { Happiness = 7 }, setFlags = { school_spirit = true }, feedText = "You were the loudest fan in the stands!" },
-			{ text = "Play in the big game", effects = { Health = 3, Happiness = 8 }, setFlags = { varsity_athlete = true }, hintCareer = "sports", feedText = "You played your heart out! What a game!" },
+			-- CRITICAL FIX: "Play in the big game" should only be available if player is ALREADY on a team
+			-- Changed to only set school_spirit - varsity_athlete should only come from actual tryouts
+			{ 
+				text = "Play in the big game", 
+				effects = { Health = 3, Happiness = 8 }, 
+				setFlags = { school_spirit = true, played_rivalry_game = true }, 
+				hintCareer = "sports", 
+				feedText = "You played your heart out! What a game!",
+				-- Only show this option if player is ACTUALLY on a team
+				eligibility = function(state)
+					if not state.Flags then return false end -- No flags = no sports
+					-- Must have BOTH varsity flag AND playing flag to actually play
+					local isOnTeam = (state.Flags.varsity_basketball and state.Flags.plays_basketball) or
+						(state.Flags.varsity_football and state.Flags.plays_football) or
+						(state.Flags.varsity_baseball and state.Flags.plays_baseball) or
+						(state.Flags.varsity_soccer and state.Flags.plays_soccer) or
+						(state.Flags.varsity_track and state.Flags.runs_track) or
+						state.Flags.on_sports_team or state.Flags.school_sports
+					return isOnTeam
+				end,
+			},
 			{ text = "Don't really care about sports", effects = { Happiness = 1 }, feedText = "School spirit isn't really your thing." },
 			{ text = "Prank the rival school", effects = { Happiness = 6, Smarts = -2 }, setFlags = { prankster = true }, feedText = "The prank was legendary! But also kinda risky." },
 		},

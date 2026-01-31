@@ -759,8 +759,8 @@ local Jobs = {
 	{ id = "elite_hacker", name = "Elite Hacker", company = "Anonymous Collective", emoji = "👤", salary = 500000, minAge = 26, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 85 }, requiresExp = "Hacking experience required" },
 	-- CRITICAL FIX: Synced minStats.Smarts (80 not 90) with LifeBackend.lua - was too hard!
 	{ id = "cyber_crime_boss", name = "Cyber Crime Boss", company = "The Syndicate", emoji = "💀", salary = 2000000, minAge = 32, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 80 }, requiresExp = "Elite hacker reputation required" },
-	-- CRITICAL FIX: Renamed to avoid duplicate name with cyber_crime_boss
-	{ id = "ransomware_kingpin", name = "Ransomware Kingpin", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 85 }, requiresExp = "Cyber crime history required" },
+	-- TOS COMPLIANT: Changed from "Ransomware Kingpin" to "Cyber Overlord"
+	{ id = "cyber_overlord", name = "Cyber Overlord", company = "Shadow Network", emoji = "👑", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true, difficulty = 5, minStats = { Smarts = 85 }, requiresExp = "Cyber crime history required" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- RACING CAREERS - CRITICAL FIX #340: Requires racing experience!
@@ -3848,7 +3848,7 @@ local PromotionOnlyJobs = {
 	"black_hat_hacker",      -- Promoted from freelance_hacker (black hat path)
 	"elite_hacker",          -- Promoted from black_hat_hacker
 	"cyber_crime_boss",      -- Promoted from elite_hacker
-	"ransomware_kingpin",    -- Promoted from cyber_crime_boss - THE TOP (black hat)
+	"cyber_overlord",        -- TOS COMPLIANT: Changed from ransomware_kingpin - THE TOP (black hat)
 	"security_consultant",   -- Promoted from pen_tester (white hat path)
 	"ciso",                  -- Promoted from security_consultant - THE TOP (white hat)
 	
@@ -4171,7 +4171,8 @@ local CareerPaths = {
 	freelance_hacker = "black_hat_hacker",
 	black_hat_hacker = "elite_hacker",
 	elite_hacker = "cyber_crime_boss",
-	cyber_crime_boss = "ransomware_kingpin", -- THE TOP for black hat
+	-- TOS COMPLIANT: Changed from ransomware_kingpin to cyber_overlord
+	cyber_crime_boss = "cyber_overlord", -- THE TOP for black hat
 	pen_tester = "security_consultant",
 	security_consultant = "ciso",         -- THE TOP for white hat
 
@@ -5720,6 +5721,23 @@ function OccupationScreen:getActiveStoryPath()
 		return "royal"
 	end
 	
+	-- CRITICAL FIX: Detect hacker path from flags
+	if flags.hacker_path_started or flags.hacker_discovered then
+		-- Check if actively on hacker path
+		if flags.black_hat or flags.white_hat or flags.hacker_progress then
+			return "hacker"
+		end
+	end
+	
+	-- Also detect from current job
+	if state.CurrentJob then
+		local jobCat = (state.CurrentJob.category or ""):lower()
+		local jobId = (state.CurrentJob.id or ""):lower()
+		if jobCat == "hacker" or jobId:find("hacker") or jobId:find("cyber") then
+			return "hacker"
+		end
+	end
+	
 	return nil
 end
 
@@ -5731,6 +5749,8 @@ local StoryPathJobCategories = {
 	celebrity = { "creative", "sports", "entertainment" },
 	royal = {}, -- Royals don't need regular jobs
 	royal_born = {}, -- Born royals don't need regular jobs
+	-- CRITICAL FIX: Added hacker path to job categories
+	hacker = { "hacker", "tech" },
 }
 
 local StoryPathInfo = {
@@ -5741,6 +5761,8 @@ local StoryPathInfo = {
 	celebrity = { id = "celebrity", emoji = "⭐", name = "Fame & Fortune", color = Color3.fromRGB(245, 158, 11), colorPale = Color3.fromRGB(254, 243, 199), colorDark = Color3.fromRGB(180, 83, 9) },
 	royal = { id = "royal", emoji = "👑", name = "Royal Dynasty", color = Color3.fromRGB(139, 92, 246), colorPale = Color3.fromRGB(237, 233, 254), colorDark = Color3.fromRGB(109, 40, 217) },
 	royal_born = { id = "royal_born", emoji = "👑", name = "Born Royal", color = Color3.fromRGB(139, 92, 246), colorPale = Color3.fromRGB(237, 233, 254), colorDark = Color3.fromRGB(109, 40, 217) },
+	-- CRITICAL FIX: Added hacker path info
+	hacker = { id = "hacker", emoji = "💻", name = "Hacker's Path", color = Color3.fromRGB(16, 185, 129), colorPale = Color3.fromRGB(209, 250, 229), colorDark = Color3.fromRGB(4, 120, 87) },
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -5794,6 +5816,19 @@ local StoryPathStageJobs = {
 		heir_apparent = nil,
 		monarch = nil,
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Hacker path stage to job mapping
+	-- White Hat path: script_kiddie -> pen_tester -> security_consultant -> ciso
+	-- Black Hat path: script_kiddie -> black_hat_hacker -> elite_hacker -> cyber_crime_boss -> cyber_overlord
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	hacker = {
+		curious = "script_kiddie", -- Entry point
+		script_kiddie = "freelance_hacker", -- Learning
+		hacker = "black_hat_hacker", -- Skilled (black hat) or pen_tester (white hat)
+		specialist = "elite_hacker", -- Expert (black hat) or security_consultant (white hat)
+		elite = "cyber_crime_boss", -- Top tier (black hat) or ciso (white hat)
+		legend = "cyber_overlord", -- Ultimate black hat achievement
+	},
 }
 
 -- Stage thresholds synced with LifeBackend
@@ -5843,6 +5878,17 @@ local StoryPathStageThresholds = {
 		{ stage = "heir_apparent", threshold = 60, title = "Next to Rule" },
 		{ stage = "monarch", threshold = 100, title = "King/Queen" },
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Hacker path thresholds (synced with LifeBackend)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	hacker = {
+		{ stage = "curious", threshold = 0, title = "Curious Kid" },
+		{ stage = "script_kiddie", threshold = 15, title = "Script Kiddie" },
+		{ stage = "hacker", threshold = 35, title = "Hacker" },
+		{ stage = "specialist", threshold = 60, title = "Specialist" },
+		{ stage = "elite", threshold = 100, title = "Elite" },
+		{ stage = "legend", threshold = 150, title = "Cyber Legend" },
+	},
 }
 
 function OccupationScreen:isJobRelevantToPath(job, pathId)
@@ -5884,6 +5930,9 @@ function OccupationScreen:getStoryPathStage(pathId)
 		-- CRITICAL FIX: Use royal_favor as single source of truth (not royalState.royalInfluence)
 		-- This matches the LifeBackend fix where royal_favor is the canonical value
 		progress = flags.royal_favor or flags.royal_born_progress or flags.royal_progress or 0
+	elseif pathId == "hacker" then
+		-- CRITICAL FIX: Hacker path progress
+		progress = flags.hacker_progress or 0
 	end
 	
 	-- Calculate stage from thresholds
@@ -6474,6 +6523,9 @@ function OccupationScreen:populateJobs()
 		elseif activePath == "royal" or activePath == "royal_born" then
 			-- CRITICAL FIX: Use royal_favor as the single source of truth
 			progress = flags.royal_favor or flags.royal_progress or 0
+		elseif activePath == "hacker" then
+			-- CRITICAL FIX: Hacker path progress
+			progress = flags.hacker_progress or 0
 		end
 		
 		local cardHeight = nextUnlock and 120 or 95

@@ -7208,11 +7208,12 @@ local JobCatalogList = {
 		-- CRITICAL FIX: Smarts 90 was nearly impossible - lowered to 80 to be achievable
 		-- CRITICAL FIX #BUG-15: Added missing difficulty = 5 for OR logic consistency
 		minStats = { Smarts = 80 }, difficulty = 5, requiresFlags = { "elite_hacker_rep" }, grantsFlags = { "cyber_crime_history" }, description = "Must be a known elite hacker" },
-	{ id = "ransomware_kingpin", name = "Ransomware Kingpin", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true,
+	-- TOS COMPLIANT: Changed "Ransomware Kingpin" to "Cyber Overlord"
+	{ id = "cyber_overlord", name = "Cyber Overlord", company = "Shadow Network", emoji = "👑", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true,
 		-- CRITICAL FIX: Smarts 95 was nearly impossible - lowered to 85 to be achievable
 		minStats = { Smarts = 85 }, difficulty = 5,
 		requiresFlags = { "cyber_crime_history", "elite_hacker_rep" }, 
-		grantsFlags = { "ransomware_kingpin", "cybercrime_legend", "most_wanted" },
+		grantsFlags = { "cyber_overlord", "cybercrime_legend", "most_wanted" },
 		description = "Top of the cybercrime world - requires cyber crime boss experience" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -7800,7 +7801,8 @@ local CareerTracks = {
 
 	-- Hacker paths
 	hacker_whitehat = { "script_kiddie", "freelance_hacker", "pen_tester", "security_consultant", "ciso" },
-	hacker_blackhat = { "script_kiddie", "freelance_hacker", "black_hat_hacker", "elite_hacker", "cyber_crime_boss", "ransomware_kingpin" },
+	-- TOS COMPLIANT: Changed "ransomware_kingpin" to "cyber_overlord"
+	hacker_blackhat = { "script_kiddie", "freelance_hacker", "black_hat_hacker", "elite_hacker", "cyber_crime_boss", "cyber_overlord" },
 
 	-- Racing path
 	racing = { "go_kart_racer", "amateur_racer", "professional_racer", "f1_driver", "racing_legend" },
@@ -10735,6 +10737,21 @@ local StoryPaths = {
 		gamepassKey = "ROYALTY",
 		stages = { "heir", "young_royal", "working_royal", "heir_apparent", "monarch" },
 	},
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- HACKER PATH
+	-- User request: "your choices decide if youra good hacker or bad"
+	-- Two branching paths based on player choices: White Hat (ethical) vs Black Hat (criminal)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	hacker = {
+		id = "hacker",
+		name = "Hacker's Path",
+		description = "Master the digital world! Choose White Hat (ethical) or Black Hat (criminal).",
+		color = Color3.fromRGB(16, 185, 129), -- Emerald/Teal
+		minAge = 12, -- Can discover hacking young
+		requirements = { smarts = 40 }, -- Need some intelligence
+		isPremium = false, -- Free for all players
+		stages = { "curious", "script_kiddie", "hacker", "specialist", "elite", "legend" },
+	},
 }
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
@@ -11110,6 +11127,100 @@ local StoryPathActions = {
 			maxUsesPerYear = 1,
 		},
 	},
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- HACKER PATH ACTIONS
+	-- User request: "your choices decide if youra good hacker or bad"
+	-- Actions are split into neutral (learning), white hat (ethical), and black hat (criminal)
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	hacker = {
+		-- NEUTRAL/LEARNING ACTIONS - Available to all hackers
+		study = {
+			stats = { Smarts = 3, Happiness = 2 },
+			hacker_progress = 3,
+			successText = "📚 You studied cybersecurity concepts. Your skills are improving!",
+			setFlags = { studying_security = true },
+			maxUsesPerYear = 3,
+		},
+		practice = {
+			stats = { Smarts = 2, Happiness = 3 },
+			hacker_progress = 2,
+			successText = "⌨️ Practice makes perfect! Your coding skills are sharper.",
+			setFlags = { practiced_coding = true },
+			maxUsesPerYear = 3,
+		},
+		ctf = {
+			stats = { Smarts = 4, Happiness = 5 },
+			hacker_progress = 5,
+			risk = 20,
+			successText = "🏆 You competed in a CTF competition and won! Your reputation grows.",
+			failText = "🏆 You didn't win this time, but learned a lot.",
+			setFlags = { ctf_competitor = true },
+			maxUsesPerYear = 2,
+		},
+		
+		-- WHITE HAT (ETHICAL) ACTIONS - Sets white_hat flag, gives legitimate rewards
+		bug_bounty = {
+			stats = { Smarts = 3, Happiness = 8 },
+			reward = { 5000, 25000 },
+			hacker_progress = 6,
+			successText = "🐛 You found and reported a critical vulnerability! Bug bounty paid.",
+			setFlags = { white_hat = true, bug_hunter = true, ethical_hacker = true },
+			maxUsesPerYear = 2,
+		},
+		pen_test = {
+			stats = { Smarts = 4, Happiness = 5 },
+			reward = { 10000, 50000 },
+			hacker_progress = 7,
+			successText = "🔓 Penetration test complete! You found security holes and got paid.",
+			setFlags = { white_hat = true, pen_tester = true, security_professional = true },
+			maxUsesPerYear = 2,
+		},
+		consult = {
+			stats = { Smarts = 2, Happiness = 6 },
+			reward = { 15000, 75000 },
+			hacker_progress = 5,
+			fame = 2,
+			successText = "💼 Your security consulting gig paid off! Companies value your expertise.",
+			setFlags = { white_hat = true, security_consultant = true, respected_in_industry = true },
+			maxUsesPerYear = 2,
+		},
+		
+		-- BLACK HAT (CRIMINAL) ACTIONS - Sets black_hat flag, high risk/reward
+		dark_web = {
+			risk = 40,
+			reward = { 20000, 100000 },
+			hacker_progress = 7,
+			stats = { Happiness = -3 },
+			successText = "🕸️ Dark web contract complete. Crypto deposited to your wallet.",
+			failText = "🕸️ The job went wrong. FBI is investigating...",
+			setFlags = { black_hat = true, dark_web_hacker = true, criminal = true },
+			onFail = { jailRisk = 30, jailYears = { 2, 5 } },
+			maxUsesPerYear = 2,
+		},
+		hack_bank = {
+			risk = 60,
+			reward = { 100000, 500000 },
+			hacker_progress = 10,
+			stats = { Happiness = -5 },
+			successText = "🏦 You hacked the bank systems! Millions transferred to offshore accounts.",
+			failText = "🏦 Bank security caught your intrusion. Feds are on the way...",
+			setFlags = { black_hat = true, bank_hacker = true, most_wanted = true, criminal = true },
+			onFail = { jailRisk = 60, jailYears = { 5, 15 } },
+			maxUsesPerYear = 1,
+		},
+		-- TOS COMPLIANT: Changed "ransomware" to "system_lockdown"
+		system_lockdown = {
+			risk = 70,
+			reward = { 50000, 300000 },
+			hacker_progress = 8,
+			stats = { Happiness = -10 },
+			successText = "🔒 System lockdown deployed. They're paying to restore access.",
+			failText = "🔒 Your code was traced. They're coming for you...",
+			setFlags = { black_hat = true, malware_author = true, cyber_criminal = true, criminal = true },
+			onFail = { jailRisk = 70, jailYears = { 8, 20 } },
+			maxUsesPerYear = 1,
+		},
+	},
 }
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
@@ -11166,6 +11277,19 @@ local StoryPathStageThresholds = {
 		{ stage = "working_royal", threshold = 35, title = "Working Royal" }, -- ~10+ years
 		{ stage = "heir_apparent", threshold = 60, title = "Next to Rule" }, -- ~18+ years
 		{ stage = "monarch", threshold = 100, title = "King/Queen" }, -- ~30+ years (realistic!)
+	},
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- HACKER PATH STAGE THRESHOLDS
+	-- User request: "your choices decide if youra good hacker or bad"
+	-- Progress from curious kid to cyber legend - choices determine White Hat vs Black Hat
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	hacker = {
+		{ stage = "curious", threshold = 0, title = "Curious Kid" },
+		{ stage = "script_kiddie", threshold = 15, title = "Script Kiddie" }, -- ~3+ actions
+		{ stage = "hacker", threshold = 35, title = "Hacker" }, -- ~8+ actions
+		{ stage = "specialist", threshold = 60, title = "Specialist" }, -- ~15+ actions
+		{ stage = "elite", threshold = 100, title = "Elite" }, -- ~25+ actions
+		{ stage = "legend", threshold = 150, title = "Cyber Legend" }, -- ~40+ actions (rare achievement)
 	},
 }
 
@@ -30489,6 +30613,16 @@ local PathStageJobMap = {
 	["celebrity.rising_star"] = "growing_influencer",
 	["celebrity.celebrity"] = "established_influencer",
 	["celebrity.icon"] = "mega_influencer",
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HACKER PATH - Maps stages to jobs (black hat progression)
+	-- Note: White hat path uses different jobs (pen_tester, security_consultant, ciso)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	["hacker.curious"] = "script_kiddie",
+	["hacker.script_kiddie"] = "freelance_hacker",
+	["hacker.hacker"] = "black_hat_hacker",
+	["hacker.specialist"] = "elite_hacker",
+	["hacker.elite"] = "cyber_crime_boss",
+	["hacker.legend"] = "cyber_overlord",
 }
 
 -- Reverse map: job to path.stage
@@ -30527,6 +30661,9 @@ function LifeBackend:verifyPathUnlockedJob(state, jobId, pathId)
 	elseif pathId == "royal" or pathId == "royal_born" then
 		-- CRITICAL FIX #32: Add royal path progress checking
 		progress = flags.royal_favor or flags.royal_progress or 0
+	elseif pathId == "hacker" then
+		-- Hacker path progress
+		progress = flags.hacker_progress or 0
 	end
 	
 	-- Determine current stage
@@ -30926,6 +31063,24 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.commoner_reached = true -- Stage flag for event triggers
 		-- CRITICAL: Do NOT set is_royalty = true here!
 		-- Player must marry into royalty or be born royal to become royalty
+	elseif pathId == "hacker" then
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- HACKER PATH INITIALIZATION
+		-- User request: "your choices decide if youra good hacker or bad"
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		state.Flags.hacker_discovered = true
+		state.Flags.tech_interest = true
+		state.Flags.coder = true
+		state.Flags.hacker_path_started = true
+		state.Flags.primary_wish_type = "hacker"
+		-- Initialize progress tracking
+		state.Flags.hacker_progress = 5 -- Start with some progress
+		state.Flags.hacker_stage = 1
+		state.Flags.hacker_current_stage = "curious"
+		-- Track choices - player starts neutral, actions determine white/black hat
+		state.Flags.white_hat_actions = 0
+		state.Flags.black_hat_actions = 0
+		state.Flags.curious_reached = true -- Stage flag for event triggers
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -30960,6 +31115,12 @@ function LifeBackend:startStoryPath(player, pathId)
 		table.insert(effects, "Royal romance events unlocked")
 		table.insert(effects, "Etiquette training available")
 		feedDetails = " You've caught the eye of royalty!"
+	elseif pathId == "hacker" then
+		table.insert(effects, "Hacking skills discovered")
+		table.insert(effects, "Coding practice available")
+		table.insert(effects, "CTF competitions unlocked")
+		table.insert(effects, "Choose: White Hat (ethical) or Black Hat (criminal)")
+		feedDetails = " You've discovered your hacking talents! Your choices will determine your path."
 	end
 	
 	local feed = string.format("🌟 You began the %s path!%s", tostring(path.name or "new"), feedDetails)
@@ -31081,6 +31242,27 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			isOnPath = true
 			state.Paths.active = "political"
 			state.ActivePath = "political"
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HACKER PATH: Allow hackers to access their path
+	-- User request: "your choices decide if youra good hacker or bad"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if pathId == "hacker" and not isOnPath then
+		local flags = state.Flags or {}
+		local isActuallyHacker = flags.hacker_discovered or flags.hacker_interest or 
+			flags.black_hat or flags.white_hat or flags.script_kiddie or
+			flags.coder or flags.tech_savvy or flags.coding_prodigy or
+			flags.first_hack_done or flags.hacker_knowledge or
+			(state.CurrentJob and state.CurrentJob.category == "hacker") or
+			(state.CurrentJob and (state.CurrentJob.id or ""):lower():find("hacker"))
+		if isActuallyHacker then
+			isOnPath = true
+			state.Paths.active = "hacker"
+			state.ActivePath = "hacker"
+			-- Set discovery flag if not already set
+			state.Flags.hacker_discovered = true
 		end
 	end
 	
@@ -31306,6 +31488,32 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			-- Also update RoyalState.favor for consistency
 			state.RoyalState = state.RoyalState or {}
 			state.RoyalState.favor = currentProgress
+		end
+
+		-- ════════════════════════════════════════════════════════════════════════════════
+		-- HACKER PATH: Increase hacker progress
+		-- User request: "your choices decide if youra good hacker or bad"
+		-- ════════════════════════════════════════════════════════════════════════════════
+		if action.hacker_progress then
+			progressGained = action.hacker_progress
+			currentProgress = currentProgress + progressGained
+			
+			-- Update the main progress key
+			state.Flags[progressKey] = currentProgress
+			
+			-- hacker_progress is the SINGLE SOURCE OF TRUTH for hacker progression
+			state.Flags.hacker_progress = currentProgress
+			
+			-- Track white hat vs black hat choices for branching
+			-- This determines the player's "alignment" in the hacker world
+			if action.setFlags then
+				if action.setFlags.white_hat then
+					state.Flags.white_hat_actions = (state.Flags.white_hat_actions or 0) + 1
+				end
+				if action.setFlags.black_hat then
+					state.Flags.black_hat_actions = (state.Flags.black_hat_actions or 0) + 1
+				end
+			end
 		end
 
 		-- Set any flags from the action
