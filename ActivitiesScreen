@@ -8515,6 +8515,8 @@ function ActivitiesScreen:simulateStoryPathActivity(activity, pathInfo)
 				-- CRITICAL FIX: royal and royal_born were {0, 25, 50, 80, 120} but should be {0, 15, 35, 60, 100}
 				royal = { 0, 15, 35, 60, 100 },
 				royal_born = { 0, 15, 35, 60, 100 },
+				-- CRITICAL FIX: Hacker thresholds were missing! (synced with LifeBackend)
+				hacker = { 0, 15, 35, 60, 100, 150 },
 			}
 			local stageNames = {
 				political = { "Local Office", "Mayor", "Governor", "Senator", "President" },
