@@ -93,7 +93,7 @@ local events = {
 		baseChance = 0.6, -- CRITICAL FIX: More likely to trigger
 		minAge = 14,
 		maxAge = 40, -- CRITICAL FIX: Extended from 22 to 40 for late starters
-		allowUnemployed = true, -- CRITICAL FIX: First hack doesn't need a job!
+		-- NOTE: allowUnemployed not needed - players 14+ auto-get script_kiddie job on path start
 		requiresFlags = { hacker_discovered = true },
 		blockedByFlags = { first_hack_done = true },
 		requiresStats = { Smarts = 50 }, -- CRITICAL FIX: Lowered from 60 for accessibility
@@ -198,7 +198,7 @@ local events = {
 		minAge = 14,
 		maxAge = 50,
 		cooldown = 2,
-		allowUnemployed = true, -- CRITICAL FIX: Competition events don't need a job!
+		-- NOTE: allowUnemployed not needed - players 14+ auto-get script_kiddie job on path start
 		requiresFlags = { hacker_discovered = true },
 		blockedByFlags = { in_prison = true },
 		choices = {
@@ -309,7 +309,7 @@ local events = {
 		maxAge = 40,
 		cooldown = 4,
 		oneTime = true,
-		allowUnemployed = true, -- CRITICAL FIX: Underground invite doesn't need a job!
+		-- NOTE: allowUnemployed not needed - players 14+ auto-get script_kiddie job on path start
 		requiresFlags = { hacker_discovered = true },
 		blockedByFlags = { in_prison = true, white_hat = true },
 		choices = {
@@ -362,7 +362,7 @@ local events = {
 		minAge = 16,
 		maxAge = 50,
 		cooldown = 3,
-		allowUnemployed = true, -- CRITICAL FIX: Freelance doesn't need a full-time job!
+		-- NOTE: allowUnemployed not needed - players 14+ auto-get script_kiddie job on path start
 		requiresFlags = { hacker_discovered = true },
 		blockedByFlags = { in_prison = true },
 		choices = {
@@ -429,7 +429,7 @@ local events = {
 		minAge = 16, -- CRITICAL FIX: Lowered from 18
 		maxAge = 45, -- CRITICAL FIX: Extended from 30 to 45 for late starters
 		oneTime = true,
-		allowUnemployed = true, -- CRITICAL FIX: Career choice doesn't require existing hacker job!
+		-- NOTE: allowUnemployed not needed - players 14+ auto-get script_kiddie job on path start
 		requiresFlags = { hacker_discovered = true }, -- CRITICAL FIX: Only require hacker_discovered, not first_hack_done
 		blockedByFlags = { path_chosen = true, white_hat = true, black_hat = true },
 		requiresStats = { Smarts = 50 }, -- CRITICAL FIX: Lowered from 65 for accessibility

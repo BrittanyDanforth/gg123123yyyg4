@@ -31072,6 +31072,7 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.hacker_discovered = true
 		state.Flags.tech_interest = true
 		state.Flags.coder = true
+		state.Flags.tech_savvy = true
 		state.Flags.hacker_path_started = true
 		state.Flags.primary_wish_type = "hacker"
 		-- Initialize progress tracking
@@ -31082,6 +31083,36 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.white_hat_actions = 0
 		state.Flags.black_hat_actions = 0
 		state.Flags.curious_reached = true -- Stage flag for event triggers
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Auto-assign script_kiddie job if player is 14+
+		-- User feedback: "script_kiddie job is a thing, why need allowUnemployed?"
+		-- This ensures hacker career events fire without needing special handling
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local playerAge = state.Age or 0
+		if playerAge >= 14 then
+			local jobData = JobCatalog["script_kiddie"]
+			if jobData then
+				state.CurrentJob = {
+					id = "script_kiddie",
+					name = jobData.name or "Script Kiddie",
+					company = jobData.company or "The Internet",
+					salary = jobData.salary or 1500,
+					emoji = jobData.emoji or "👶💻",
+					startAge = playerAge,
+					category = "hacker",
+					performance = 70,
+					yearsEmployed = 0,
+					pathUnlocked = true,
+				}
+				state.Flags.employed = true
+				state.Flags.has_job = true
+				state.Flags.script_kiddie = true
+				state.Flags.tech_experience = true
+				state.Flags.hacker_interest = true
+				print("[LifeBackend] 💻 HACKER PATH: Auto-assigned script_kiddie job for age", playerAge)
+			end
+		end
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -31121,7 +31152,13 @@ function LifeBackend:startStoryPath(player, pathId)
 		table.insert(effects, "Coding practice available")
 		table.insert(effects, "CTF competitions unlocked")
 		table.insert(effects, "Choose: White Hat (ethical) or Black Hat (criminal)")
-		feedDetails = " You've discovered your hacking talents! Your choices will determine your path."
+		-- Show job assignment if player is 14+
+		if (state.Age or 0) >= 14 then
+			table.insert(effects, "💻 Script Kiddie job assigned!")
+			feedDetails = " You've discovered your hacking talents and started as a Script Kiddie! Your choices will determine your path."
+		else
+			feedDetails = " You've discovered your hacking talents! Start working as a Script Kiddie when you turn 14."
+		end
 	end
 	
 	local feed = string.format("🌟 You began the %s path!%s", tostring(path.name or "new"), feedDetails)

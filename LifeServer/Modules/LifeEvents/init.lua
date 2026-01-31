@@ -1858,19 +1858,9 @@ local function canEventTrigger(event, state)
 		or eventTitle:find("performance review") or eventTitle:find("manager")
 	
 	-- Automatically require job for career events
-	-- CRITICAL FIX #HACKER-JOB: Hacker path events should trigger WITHOUT a hacker job!
-	-- User complaint: "hacker stuff wasn't working, aged to 40 with no events"
-	-- BUG: career_hacker events were blocked because player had no job or different job
-	-- Players on hacker path (via StoryPathsScreen) should get hacker events WITHOUT needing a hacker job first
-	local isHackerPathEvent = eventCategory == "career_hacker"
-	local isOnHackerPath = flags.hacker_discovered or flags.hacker_path_started or 
-		flags.coder or flags.tech_savvy or flags.hacker_progress or
-		(flags.primary_wish_type == "hacker")
-	
-	-- Skip job requirement for hacker events if player is on hacker path
-	local skipJobRequirement = isHackerPathEvent and isOnHackerPath
-	
-	if isCareerEvent and not event.allowUnemployed and not skipJobRequirement then
+	-- NOTE: Discovery/learning events use allowUnemployed = true to bypass this
+	-- Career advancement events require a job (as they should)
+	if isCareerEvent and not event.allowUnemployed then
 		if not state.CurrentJob then
 			return false -- Career events require a job
 		end
