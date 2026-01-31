@@ -278,11 +278,12 @@ end
 
 ## QUICK WINS
 
-1. **Add passion flags to HackerEvents** (+6 flags to eligibility) - 5 min fix, huge impact
-2. **Add `declined_sports` to varsity blockedByFlags** - already partially done, complete it
-3. **Clear `in_high_school` on age 18+** in LifeBackend - prevents stale flags
-4. **Add career_nba/career_nfl cooldowns** - already added in recent fix, verify it works
-5. **Add `future_streamer` to RapperContentCreatorEvents** - 1 line fix
+1. **Add passion flags to HackerEvents** (+6 flags to eligibility) - 5 min fix, huge impact ✅ FIXED
+2. **Add `declined_sports` to varsity blockedByFlags** - already partially done, complete it ✅ FIXED
+3. **Clear `in_high_school` on age 18+** in LifeBackend - prevents stale flags ✅ FIXED
+4. **Add career_nba/career_nfl cooldowns** - already added in recent fix, verify it works ✅ EXISTS
+5. **Add `future_streamer` to RapperContentCreatorEvents** - 1 line fix ✅ FIXED
+6. **Clear `quit_sports` at age 14** - gives second chance in high school ✅ FIXED
 
 ---
 

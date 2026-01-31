@@ -1460,7 +1460,11 @@ RapperContentCreatorEvents.events = {
 			   or flags.content_creator or flags.streamer or flags.youtuber
 			   or flags.wants_to_create_content or flags.ready_to_start_creating
 			   or flags.pursuing_fame or flags.celebrity_aspirant
-			   or flags.aspiring_content_creator then
+			   or flags.aspiring_content_creator
+			   -- CRITICAL FIX #PASSION-STREAMER-1: Add childhood passion discovery flags!
+			   -- Kid choosing "I love video games!" sets future_streamer but it wasn't checked here!
+			   or flags.future_streamer or flags.passionate_gamer or flags.gaming_interest
+			   or flags.content_creator_interest or flags.future_influencer then
 				return true
 			end
 			return false

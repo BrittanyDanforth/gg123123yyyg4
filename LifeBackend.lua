@@ -18961,6 +18961,18 @@ function LifeBackend:handleAgeUp(player)
 			print("[LifeBackend] 🎓 Cleared stale college flags at age", state.Age)
 		end
 	end
+	
+	-- CRITICAL FIX #QUIT-SPORTS-EXPIRE: Let kids try sports again after a few years!
+	-- Bug: quit_sports at age 8 blocked ALL sports events forever
+	-- Now: quit_sports expires when entering high school (new stage, new opportunities)
+	if state.Age and state.Age == 14 then
+		if state.Flags.quit_sports and not state.Flags.hates_sports then
+			-- Give them another chance in high school (unless they HATE sports)
+			state.Flags.quit_sports = nil
+			state.Flags.former_quitter = true -- Track that they quit before
+			print("[LifeBackend] 🏃 Cleared quit_sports at high school age - giving second chance!")
+		end
+	end
 
 	-- AAA FIX: Clear feed message tracking for new year (prevents duplicate prevention from persisting)
 	state._feedMessages = nil
