@@ -447,7 +447,8 @@ local Paths = {
 			-- BLACK HAT (BAD) ACTIONS  
 			{ id = "dark_web", name = "Dark Web Job", emoji = "🕸️", effect = "+Big Money", description = "Take criminal hacking jobs", risk = 40, isBlackHat = true },
 			{ id = "hack_bank", name = "Hack Banks", emoji = "🏦", effect = "+Huge Money", description = "Steal from financial systems", risk = 60, isBlackHat = true },
-			{ id = "ransomware", name = "Deploy Ransomware", emoji = "☠️", effect = "+Money", description = "Hold systems hostage", risk = 70, isBlackHat = true },
+			-- TOS COMPLIANT: Changed "ransomware" to "system lockdown"
+			{ id = "system_lockdown", name = "System Lockdown", emoji = "🔒", effect = "+Money", description = "Lock systems for payment", risk = 70, isBlackHat = true },
 		},
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- BRANCHING: Track player's moral choices

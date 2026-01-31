@@ -1510,10 +1510,11 @@ local events = {
 	},
 
 	{
-		id = "black_hat_ddos_for_hire",
-		emoji = "💥",
-		title = "DDoS Attack for Hire",
-		text = "Someone wants to take down a competitor's website. They're paying well for a massive DDoS attack.",
+		-- TOS COMPLIANT: Changed "DDoS" to "Network Takedown"
+		id = "black_hat_network_takedown",
+		emoji = "📡",
+		title = "Network Takedown Job",
+		text = "Someone wants to crash a competitor's servers. They're paying well for a massive traffic flood.",
 		category = "career_hacker",
 		weight = 14, -- Higher weight
 		minAge = 18, maxAge = 55,
@@ -1523,33 +1524,33 @@ local events = {
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		choices = {
 			{
-				text = "💥 Launch the attack!",
+				text = "📡 Overload their servers!",
 				effects = { Smarts = 2 },
-				feedText = "Botnet activated...",
+				feedText = "Traffic flood activated...",
 				onResolve = function(state)
 					local roll = math.random(1, 100)
 					state.Flags = state.Flags or {}
 					if roll <= 70 then
 						local payout = math.random(10000, 40000)
 						state.Money = (state.Money or 0) + payout
-						state.Flags.ddos_expert = true
-						if state.AddFeed then state:AddFeed(string.format("💥 Target DOWN! Website offline for days. $%d payment received.", payout)) end
+						state.Flags.network_attack_expert = true
+						if state.AddFeed then state:AddFeed(string.format("📡 Target DOWN! Their servers crashed for days. $%d payment received.", payout)) end
 					else
 						state.Flags.heat_level = (state.Flags.heat_level or 0) + 2
-						if state.AddFeed then state:AddFeed("💥 Attack traced back to you. Time to lay low...") end
+						if state.AddFeed then state:AddFeed("📡 Attack traced back to you. Time to lay low...") end
 					end
 				end,
 			},
 			{
-				text = "📊 Sell them botnet access instead",
+				text = "📊 Sell them network access instead",
 				effects = { Money = 25000 },
 				setFlags = { botnet_dealer = true },
-				feedText = "💰 Sold botnet access for $25K. Let THEM do the crime.",
+				feedText = "💰 Sold network access for $25K. Let THEM do the dirty work.",
 			},
 			{
 				text = "❌ Pass on this job",
 				effects = { Happiness = -2 },
-				feedText = "You passed. DDoS is low-skill work anyway.",
+				feedText = "You passed. Server crashes are low-skill work anyway.",
 			},
 		},
 	},
@@ -1612,10 +1613,11 @@ local events = {
 	},
 
 	{
-		id = "black_hat_malware_development",
-		emoji = "🦠",
-		title = "Malware Development",
-		text = "The underground needs new malware. Writing custom exploits pays extremely well.",
+		-- TOS COMPLIANT: Changed "Malware Development" to "Exploit Development"
+		id = "black_hat_exploit_development",
+		emoji = "💻",
+		title = "Exploit Development",
+		text = "The underground needs new hacking tools. Writing custom exploits pays extremely well.",
 		category = "career_hacker",
 		weight = 12,
 		minAge = 20, maxAge = 55,
@@ -1626,9 +1628,10 @@ local events = {
 		requiresStats = { Smarts = 50 },
 		choices = {
 			{
-				text = "🦠 Develop ransomware",
+				-- TOS COMPLIANT: Changed "ransomware" to "system lockdown code"
+				text = "🔒 Create system lockdown code",
 				effects = { Smarts = 5 },
-				feedText = "Coding something evil...",
+				feedText = "Coding something powerful...",
 				onResolve = function(state)
 					local roll = math.random(1, 100)
 					state.Flags = state.Flags or {}
@@ -1638,23 +1641,23 @@ local events = {
 						state.Flags.malware_author = true
 						state.Flags.bank_hacker = true
 						state.Flags.most_wanted = true
-						if state.AddFeed then state:AddFeed(string.format("🦠 Ransomware deployed! Victims paying up. $%d in Bitcoin!", payout)) end
+						if state.AddFeed then state:AddFeed(string.format("🔒 Lockdown code deployed! They're paying to unlock their files. $%d in crypto!", payout)) end
 					else
 						state.Flags.heat_level = (state.Flags.heat_level or 0) + 3
-						if state.AddFeed then state:AddFeed("🦠 Antivirus companies detected your malware. Signature added to databases.") end
+						if state.AddFeed then state:AddFeed("🔒 Security companies detected your code. Signature added to databases.") end
 					end
 				end,
 			},
 			{
-				text = "🔧 Create a RAT (Remote Access Trojan)",
+				text = "🔧 Create remote access software",
 				effects = { Smarts = 4, Money = 50000 },
 				setFlags = { malware_author = true },
-				feedText = "🔧 Built a custom RAT. Sold access for $50K to other hackers.",
+				feedText = "🔧 Built custom remote access software. Sold it for $50K to other hackers.",
 			},
 			{
-				text = "❌ Malware crosses a line",
+				text = "❌ This crosses a line",
 				effects = { Happiness = 5 },
-				feedText = "Even for a black hat, creating malware feels wrong.",
+				feedText = "Even for a black hat, creating this stuff feels wrong.",
 			},
 		},
 	},

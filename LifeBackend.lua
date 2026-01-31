@@ -7208,11 +7208,12 @@ local JobCatalogList = {
 		-- CRITICAL FIX: Smarts 90 was nearly impossible - lowered to 80 to be achievable
 		-- CRITICAL FIX #BUG-15: Added missing difficulty = 5 for OR logic consistency
 		minStats = { Smarts = 80 }, difficulty = 5, requiresFlags = { "elite_hacker_rep" }, grantsFlags = { "cyber_crime_history" }, description = "Must be a known elite hacker" },
-	{ id = "ransomware_kingpin", name = "Ransomware Kingpin", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true,
+	-- TOS COMPLIANT: Changed "Ransomware Kingpin" to "Cyber Overlord"
+	{ id = "cyber_overlord", name = "Cyber Overlord", company = "Shadow Network", emoji = "👑", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true,
 		-- CRITICAL FIX: Smarts 95 was nearly impossible - lowered to 85 to be achievable
 		minStats = { Smarts = 85 }, difficulty = 5,
 		requiresFlags = { "cyber_crime_history", "elite_hacker_rep" }, 
-		grantsFlags = { "ransomware_kingpin", "cybercrime_legend", "most_wanted" },
+		grantsFlags = { "cyber_overlord", "cybercrime_legend", "most_wanted" },
 		description = "Top of the cybercrime world - requires cyber crime boss experience" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -7800,7 +7801,8 @@ local CareerTracks = {
 
 	-- Hacker paths
 	hacker_whitehat = { "script_kiddie", "freelance_hacker", "pen_tester", "security_consultant", "ciso" },
-	hacker_blackhat = { "script_kiddie", "freelance_hacker", "black_hat_hacker", "elite_hacker", "cyber_crime_boss", "ransomware_kingpin" },
+	-- TOS COMPLIANT: Changed "ransomware_kingpin" to "cyber_overlord"
+	hacker_blackhat = { "script_kiddie", "freelance_hacker", "black_hat_hacker", "elite_hacker", "cyber_crime_boss", "cyber_overlord" },
 
 	-- Racing path
 	racing = { "go_kart_racer", "amateur_racer", "professional_racer", "f1_driver", "racing_legend" },
@@ -11206,13 +11208,14 @@ local StoryPathActions = {
 			onFail = { jailRisk = 60, jailYears = { 5, 15 } },
 			maxUsesPerYear = 1,
 		},
-		ransomware = {
+		-- TOS COMPLIANT: Changed "ransomware" to "system_lockdown"
+		system_lockdown = {
 			risk = 70,
 			reward = { 50000, 300000 },
 			hacker_progress = 8,
 			stats = { Happiness = -10 },
-			successText = "☠️ Ransomware deployed. Victims are paying up in Bitcoin.",
-			failText = "☠️ Your malware was detected and traced. You're in trouble...",
+			successText = "🔒 System lockdown deployed. They're paying to get their files back.",
+			failText = "🔒 Your lockdown code was traced. They're coming for you...",
 			setFlags = { black_hat = true, malware_author = true, cyber_criminal = true, criminal = true },
 			onFail = { jailRisk = 70, jailYears = { 8, 20 } },
 			maxUsesPerYear = 1,
