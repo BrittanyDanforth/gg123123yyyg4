@@ -727,6 +727,18 @@ local StageThresholds = {
 		{ stage = "heir_apparent", threshold = 60, title = "Next to Rule" },
 		{ stage = "monarch", threshold = 100, title = "King/Queen" },
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Hacker thresholds were MISSING - caused "MAX RANK" bug!
+	-- Must match LifeBackend StoryPathStageThresholds.hacker exactly
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	hacker = {
+		{ stage = "curious", threshold = 0, title = "Curious Kid" },
+		{ stage = "script_kiddie", threshold = 15, title = "Script Kiddie" },
+		{ stage = "hacker", threshold = 35, title = "Hacker" },
+		{ stage = "specialist", threshold = 60, title = "Specialist" },
+		{ stage = "elite", threshold = 100, title = "Elite Hacker" },
+		{ stage = "legend", threshold = 150, title = "Cyber Legend" },
+	},
 }
 
 function StoryPathsScreen:getPathProgress(pathId)
@@ -753,6 +765,10 @@ function StoryPathsScreen:getPathProgress(pathId)
 	elseif pathId == "royal" or pathId == "royal_born" then
 		-- Royal: Use royal_favor flag
 		return flags.royal_favor or flags.royal_progress or 0
+	elseif pathId == "hacker" then
+		-- CRITICAL FIX: Hacker path progress was missing - caused MAX RANK bug!
+		-- hacker_progress is the SINGLE SOURCE OF TRUTH (set by StoryPathActions in LifeBackend)
+		return flags.hacker_progress or 0
 	end
 	
 	-- Default fallback to flags-based progress
@@ -1250,6 +1266,9 @@ function StoryPathsScreen:createActivePathView(path)
 		tipText = "💡 Go to Activities to increase your Reputation!"
 	elseif path.id == "political" then
 		tipText = "💡 Go to Activities to increase your Influence!"
+	elseif path.id == "hacker" then
+		-- CRITICAL FIX: Add hacker-specific tip with branching info
+		tipText = "⚖️ Your choices matter! 🤍 White Hat = Ethical | 🖤 Black Hat = Criminal"
 	end
 	tipLabel.Text = tipText
 	tipLabel.ZIndex = 83
@@ -2512,7 +2531,14 @@ function StoryPathsScreen:createActionCard(parent, path, action, order)
 	nameLabel.TextColor3 = C.Gray900
 	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
 	nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	nameLabel.Text = action.name
+	-- CRITICAL FIX: Add visual indicator for white hat vs black hat actions
+	local actionPrefix = ""
+	if action.isWhiteHat then
+		actionPrefix = "🤍 "
+	elseif action.isBlackHat then
+		actionPrefix = "🖤 "
+	end
+	nameLabel.Text = actionPrefix .. action.name
 	nameLabel.ZIndex = 98
 	nameLabel.Parent = card
 
@@ -3316,6 +3342,12 @@ function StoryPathsScreen:showResult(success, message, emoji)
 			table.insert(effects, "👑 Royal court access granted")
 			table.insert(effects, "💕 Royal romance events unlocked")
 			table.insert(effects, "🎩 Etiquette training available")
+		elseif pathId == "hacker" then
+			-- CRITICAL FIX: Hacker path start effects were missing!
+			table.insert(effects, "💻 Hacking skills discovered")
+			table.insert(effects, "⌨️ Coding practice available")
+			table.insert(effects, "🏆 CTF competitions unlocked")
+			table.insert(effects, "⚖️ Choose: White Hat 🤍 or Black Hat 🖤")
 		end
 		
 		displayMessage = "🚀 " .. self.selectedPath.name .. " PATH STARTED!\n\n"
