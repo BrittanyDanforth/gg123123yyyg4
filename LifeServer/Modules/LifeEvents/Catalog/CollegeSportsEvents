@@ -139,7 +139,8 @@ CollegeSportsEvents.events = {
 					
 					state:ModifyStat("Happiness", 10)
 					state.Fame = math.min(100, (state.Fame or 0) + 10)
-					state:AddFeed(string.format("🏀 Full scholarship to %s! Path to the NBA begins! March Madness awaits!", school))
+					-- CRITICAL FIX #SPORTS-PROGRESSION-10: Clear progression tip!
+					state:AddFeed(string.format("🏀 Full scholarship to %s! 🌟 NEXT STEP: Play well in college, then DECLARE FOR THE NBA DRAFT at age 19-22!", school))
 				end,
 			},
 			{
@@ -234,7 +235,8 @@ CollegeSportsEvents.events = {
 					state.Money = (state.Money or 0) + nilMoney
 					
 					state.Fame = math.min(100, (state.Fame or 0) + 15)
-					state:AddFeed(string.format("🏈 Full scholarship to %s! %s NIL deal! Bowl game dreams begin!", school, formatMoney(nilMoney)))
+					-- CRITICAL FIX #SPORTS-PROGRESSION-11: Clear progression tip!
+					state:AddFeed(string.format("🏈 Full scholarship to %s! %s NIL deal! 🌟 NEXT STEP: Play well in college, then DECLARE FOR THE NFL DRAFT at age 21-24!", school, formatMoney(nilMoney)))
 				end,
 			},
 			{

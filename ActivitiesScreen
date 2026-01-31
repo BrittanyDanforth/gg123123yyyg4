@@ -298,6 +298,12 @@ local Education = {
 	{ id = "study_hard", name = "Study Hard", emoji = "📖", effect = "+6 Smarts -1 Happiness", minAge = 5, maxAge = 22, cost = 0, hasMinigame = true, minigameType = "mash" },
 	{ id = "join_club", name = "Join a Club", emoji = "🎭", effect = "+3 Happiness +2 Smarts", minAge = 10, maxAge = 22, cost = 0 },
 	{ id = "sports_tryout", name = "Sports Tryout", emoji = "⚽", effect = "+4 Health +2 Happiness", minAge = 10, maxAge = 22, cost = 0, hasMinigame = true, minigameType = "mash" },
+	-- CRITICAL FIX #SPORTS-PROGRESSION-1: Sport-specific tryouts that SET proper flags for NBA/NFL pipeline!
+	-- These are the CRITICAL activities players need to use to progress toward professional sports careers!
+	{ id = "basketball_tryout", name = "🏀 Basketball Tryout", emoji = "🏀", effect = "Try out for basketball team!", minAge = 10, maxAge = 22, cost = 0, hasMinigame = true, minigameType = "mash" },
+	{ id = "football_tryout", name = "🏈 Football Tryout", emoji = "🏈", effect = "Try out for football team!", minAge = 10, maxAge = 22, cost = 0, hasMinigame = true, minigameType = "mash" },
+	{ id = "soccer_tryout", name = "⚽ Soccer Tryout", emoji = "⚽", effect = "Try out for soccer team!", minAge = 10, maxAge = 22, cost = 0, hasMinigame = true, minigameType = "mash" },
+	{ id = "baseball_tryout", name = "⚾ Baseball Tryout", emoji = "⚾", effect = "Try out for baseball team!", minAge = 10, maxAge = 22, cost = 0, hasMinigame = true, minigameType = "mash" },
 	{ id = "school_play", name = "Join School Play", emoji = "🎭", effect = "+4 Happiness +2 Looks", minAge = 8, maxAge = 18, cost = 0 },
 	{ id = "ask_teacher_help", name = "Ask Teacher for Help", emoji = "👩‍🏫", effect = "+5 Smarts", minAge = 5, maxAge = 22, cost = 0 },
 	{ id = "library_time", name = "Library Time", emoji = "📚", effect = "+4 Smarts +1 Happiness", minAge = 5, maxAge = 22, cost = 0 },

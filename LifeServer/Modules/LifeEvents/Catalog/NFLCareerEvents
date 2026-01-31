@@ -60,6 +60,8 @@ local function hasFootballBackground(state)
 end
 
 -- CRITICAL FIX #NFL-2: Check if player has STRONG football background (for draft)
+-- CRITICAL FIX #SPORTS-PROGRESSION-7: Made more accessible based on user feedback!
+-- User said "Joining NFL is confusing" - we need to count more achievements!
 local function hasStrongFootballBackground(state)
 	if not state or not state.Flags then return false end
 	local f = state.Flags
@@ -76,7 +78,21 @@ local function hasStrongFootballBackground(state)
 	if f.college_national_champion then achievements = achievements + 1 end
 	if f.football_dedicated then achievements = achievements + 1 end
 	if f.camp_standout then achievements = achievements + 1 end
-	return achievements >= 2 -- Need at least 2 achievements
+	-- CRITICAL FIX: Count more flags that indicate football skill!
+	if f.natural_athlete then achievements = achievements + 1 end
+	if f.athletic_talent then achievements = achievements + 1 end
+	if f.sporty_kid then achievements = achievements + 1 end
+	if f.athletic_kid then achievements = achievements + 1 end
+	if f.on_sports_team then achievements = achievements + 1 end
+	if f.school_football then achievements = achievements + 1 end
+	if f.jv_football then achievements = achievements + 1 end
+	if f.football_player then achievements = achievements + 1 end
+	if f.college_athlete then achievements = achievements + 1 end
+	if f.scholarship_athlete then achievements = achievements + 1 end
+	if f.football_talent then achievements = achievements + 1 end
+	
+	print("[NFLCareerEvents] 🏈 hasStrongFootballBackground: achievements =", achievements)
+	return achievements >= 2 -- Need at least 2 achievements (now easier to get!)
 end
 
 local function isActiveNFLPlayer(state)
@@ -956,18 +972,33 @@ NFLCareerEvents.events = {
 			if not state.Flags then return false end
 			if state.Flags.nfl_declared or state.Flags.nfl_player then return false end
 			
-			-- CRITICAL FIX #NFL-5: Much stricter requirements!
-			-- Must have FULL football pipeline: played football -> varsity -> college
-			local hasPlayedFootball = state.Flags.plays_football
-			local hasVarsity = state.Flags.varsity_football or state.Flags.varsity_athlete
-			local hasCollegeFootball = state.Flags.college_football
+			-- CRITICAL FIX #SPORTS-PROGRESSION-8: More accessible path to NFL!
+			-- User feedback: "Joining NFL is confusing" - need clearer requirements
+			-- Path 1: Traditional - college football (most common, 99% of NFL players)
+			-- Path 2: International/alternative leagues (very rare)
+			local hasPlayedFootball = state.Flags.plays_football or state.Flags.football_player
+			local hasCollegeFootball = state.Flags.college_football or state.Flags.college_athlete
+			local hasVarsityFootball = state.Flags.varsity_football
 			
-			-- Must have the full pipeline
-			if not hasPlayedFootball or not hasCollegeFootball then return false end
+			-- Path 1: College football (standard path - almost all NFL players)
+			local hasCollegePath = hasPlayedFootball and hasCollegeFootball
+			
+			-- Path 2: Elite college prospect with Heisman/combine performance
+			local hasElitePath = hasPlayedFootball and hasVarsityFootball and 
+								 (state.Flags.heisman_winner or state.Flags.combine_standout or state.Flags.football_star)
+			
+			if not (hasCollegePath or hasElitePath) then 
+				print("[NFLCareerEvents] ❌ NFL Draft ineligible - no valid path. College:", hasCollegePath, "Elite:", hasElitePath)
+				return false 
+			end
 			
 			-- CRITICAL: Must have MULTIPLE standout achievements (at least 2)
-			if not hasStrongFootballBackground(state) then return false end
+			if not hasStrongFootballBackground(state) then 
+				print("[NFLCareerEvents] ❌ NFL Draft ineligible - not enough achievements")
+				return false 
+			end
 			
+			print("[NFLCareerEvents] ✅ NFL Draft ELIGIBLE! Path - College:", hasCollegePath, "Elite:", hasElitePath)
 			return true
 		end,
 		blockedByFlags = { 

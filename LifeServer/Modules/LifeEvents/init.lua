@@ -4186,11 +4186,19 @@ function LifeEvents.buildYearQueue(state, options)
 	elseif isDevelopmentAge and hasAthleticInterest and not hatesSports then
 		-- DEVELOPMENT PHASE: Only for kids who have shown athletic interest!
 		shouldTryYouthAthletics = true
-		youthAthleticsChance = 0.45 -- 45% chance for athletic kids
+		youthAthleticsChance = 0.50 -- 50% chance for athletic kids (increased from 45%)
 		
 		-- Even higher for very athletic kids
 		if flags.natural_athlete or flags.athletic_talent or flags.on_sports_team then
-			youthAthleticsChance = 0.60 -- 60% for talented/team players
+			youthAthleticsChance = 0.65 -- 65% for talented/team players (increased from 60%)
+		end
+		
+		-- CRITICAL FIX #SPORTS-PROGRESSION-4: VARSITY AGE gets highest priority!
+		-- User feedback: "Joining NBA/NFL is confusing" - need more varsity events!
+		local isVarsityAge = age >= 14 and age <= 18
+		if isVarsityAge and (flags.plays_basketball or flags.plays_football or flags.plays_baseball or flags.plays_soccer) then
+			youthAthleticsChance = 0.70 -- 70% for sports players at varsity age!
+			print("[LifeEvents] 🏆 VARSITY AGE athlete detected at age", age, "- boosting youth athletics to 70%!")
 		end
 	end
 	
@@ -4237,7 +4245,15 @@ function LifeEvents.buildYearQueue(state, options)
 			local chosenEvent = eligibleYouthEvents[RANDOM_LOCAL:NextInteger(1, #eligibleYouthEvents)]
 			table.insert(selectedEvents, chosenEvent)
 			recordEventShown(state, chosenEvent)
+			print("[LifeEvents] 🏆 YOUTH ATHLETICS EVENT SELECTED:", chosenEvent.id, "at age", age)
 			return selectedEvents -- Youth athletics takes priority for athletic kids!
+		else
+			print("[LifeEvents] ⚠️ No eligible youth athletics events found at age", age)
+		end
+	else
+		-- Debug logging for when youth athletics is skipped
+		if isYouthAthleticsAge and hasAthleticInterest and not hatesSports then
+			print("[LifeEvents] 🎲 Youth athletics check failed random roll at age", age, "- chance was", youthAthleticsChance)
 		end
 	end
 	
@@ -4477,7 +4493,8 @@ function LifeEvents.buildYearQueue(state, options)
 	-- CRITICAL FIX #COLLEGE-SPORTS-1: College athletes get college sports events!
 	-- BUG: Walk-on players and scholarship athletes weren't getting follow-up events
 	-- After making the team, players need conference tournaments, March Madness, etc.
-	-- 45% chance for college athletes to get college_sports events
+	-- CRITICAL FIX #SPORTS-PROGRESSION-3: Also check for VARSITY athletes entering college age!
+	-- User feedback: "Joining NBA/NFL is confusing" - varsity athletes need scholarship offers!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isCollegeAthlete = flags.college_athlete == true or 
 							 flags.college_basketball == true or 
@@ -4487,8 +4504,31 @@ function LifeEvents.buildYearQueue(state, options)
 							 flags.walkon_player == true
 	local isCollegeAge = age >= 18 and age <= 24
 	
-	-- 45% chance to get college sports event when you're a college athlete
-	if isCollegeAthlete and isCollegeAge and RANDOM_LOCAL:NextNumber() < 0.45 then
+	-- CRITICAL FIX: Varsity athletes entering college should get scholarship events!
+	local isVarsityAthlete = flags.varsity_basketball == true or 
+							 flags.varsity_football == true or 
+							 flags.varsity_baseball == true or
+							 flags.varsity_athlete == true
+	local isScholarshipAge = age >= 17 and age <= 19 -- Key age for scholarship offers!
+	
+	-- Varsity athletes get 60% chance for college sports events at scholarship age!
+	local shouldCheckCollegeSports = false
+	local collegeSportsChance = 0.45
+	
+	if isVarsityAthlete and isScholarshipAge then
+		shouldCheckCollegeSports = true
+		collegeSportsChance = 0.60 -- 60% for varsity athletes at scholarship age!
+		print("[LifeEvents] 🏆 VARSITY ATHLETE detected at scholarship age", age, "- boosting college sports chance to 60%!")
+	elseif isCollegeAthlete and isCollegeAge then
+		shouldCheckCollegeSports = true
+		collegeSportsChance = 0.50 -- 50% for active college athletes
+	elseif isCollegeAge and (flags.plays_basketball or flags.plays_football or flags.plays_baseball) then
+		-- Even non-varsity athletes who played sports in high school get a chance at walk-ons!
+		shouldCheckCollegeSports = true
+		collegeSportsChance = 0.25 -- 25% for former high school players
+	end
+	
+	if shouldCheckCollegeSports and RANDOM_LOCAL:NextNumber() < collegeSportsChance then
 		local collegeSportsEvents = EventsByCategory["college_sports"] or {}
 		local eligibleCollegeEvents = {}
 		

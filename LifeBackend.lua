@@ -8014,7 +8014,79 @@ local ActivityCatalog = {
 		cost = 0,
 		requiresAge = 10,
 		maxAge = 22,
-		setFlags = { tried_sports = true },
+		setFlags = { tried_sports = true, athletic_interest = true, school_sports = true },
+	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPORTS-PROGRESSION-1: Sport-specific tryout activities!
+	-- These set the CRITICAL FLAGS needed for NBA/NFL/Pro sports career pipeline!
+	-- User feedback: Players confused about how to join NBA/NFL - these are the key activities!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	basketball_tryout = {
+		stats = { Health = 5, Happiness = 5 },
+		feed = "tried out for basketball!",
+		cost = 0,
+		requiresAge = 10,
+		maxAge = 22,
+		-- CRITICAL: These flags are needed for varsity/college/NBA events to fire!
+		setFlags = { 
+			plays_basketball = true,
+			likes_sports = true, 
+			athletic_interest = true,
+			school_sports = true,
+			on_sports_team = true,
+			basketball_player = true,
+		},
+		-- Dynamic flag setting based on age in handleActivity
+		dynamicFlagsHandler = "basketball_tryout",
+	},
+	football_tryout = {
+		stats = { Health = 5, Happiness = 5 },
+		feed = "tried out for football!",
+		cost = 0,
+		requiresAge = 10,
+		maxAge = 22,
+		-- CRITICAL: These flags are needed for varsity/college/NFL events to fire!
+		setFlags = { 
+			plays_football = true,
+			likes_sports = true, 
+			athletic_interest = true,
+			school_sports = true,
+			on_sports_team = true,
+			football_player = true,
+		},
+		dynamicFlagsHandler = "football_tryout",
+	},
+	soccer_tryout = {
+		stats = { Health = 5, Happiness = 5 },
+		feed = "tried out for soccer!",
+		cost = 0,
+		requiresAge = 10,
+		maxAge = 22,
+		setFlags = { 
+			plays_soccer = true,
+			likes_sports = true, 
+			athletic_interest = true,
+			school_sports = true,
+			on_sports_team = true,
+			soccer_player = true,
+		},
+		dynamicFlagsHandler = "soccer_tryout",
+	},
+	baseball_tryout = {
+		stats = { Health = 5, Happiness = 5 },
+		feed = "tried out for baseball!",
+		cost = 0,
+		requiresAge = 10,
+		maxAge = 22,
+		setFlags = { 
+			plays_baseball = true,
+			likes_sports = true, 
+			athletic_interest = true,
+			school_sports = true,
+			on_sports_team = true,
+			baseball_player = true,
+		},
+		dynamicFlagsHandler = "baseball_tryout",
 	},
 	school_play = { 
 		stats = { Happiness = 4, Looks = 2 }, 
@@ -22262,6 +22334,197 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	if activity.setFlags then
 		for flagName, flagValue in pairs(activity.setFlags) do
 			state.Flags[flagName] = flagValue
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPORTS-PROGRESSION-2: Dynamic sports tryout flag handler!
+	-- User feedback: Players confused about NBA/NFL - tryouts need to set proper flags!
+	-- Based on player age, set varsity/JV/school team flags appropriately
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if activity.dynamicFlagsHandler then
+		local handler = activity.dynamicFlagsHandler
+		local playerAge = state.Age or 0
+		
+		if handler == "basketball_tryout" then
+			print("[LifeBackend] 🏀 BASKETBALL TRYOUT: Age", playerAge)
+			state.Flags.athletic_kid = true
+			state.Flags.sporty_kid = true
+			state.Flags.athletic_background = true
+			
+			if playerAge >= 14 and playerAge <= 18 then
+				-- High school - chance for varsity!
+				local roll = RANDOM:NextInteger(1, 100)
+				local bonus = 0
+				if state.Flags.basketball_talent then bonus = bonus + 30 end
+				if state.Flags.natural_athlete then bonus = bonus + 20 end
+				if state.Flags.aau_player then bonus = bonus + 25 end
+				if state.Flags.school_basketball then bonus = bonus + 15 end
+				
+				if roll + bonus >= 50 then
+					state.Flags.varsity_basketball = true
+					state.Flags.varsity_athlete = true
+					self:logYearEvent(state, "achievement", "🏀 Made the VARSITY basketball team! College scouts will be watching!", "🏀")
+					print("[LifeBackend] 🏀 MADE VARSITY BASKETBALL!")
+				else
+					state.Flags.jv_basketball = true
+					state.Flags.school_basketball = true
+					self:logYearEvent(state, "sports", "🏀 Made the JV basketball team! Keep working hard!", "🏀")
+					print("[LifeBackend] 🏀 Made JV basketball")
+				end
+			elseif playerAge >= 17 and playerAge <= 24 then
+				-- College age - chance for college team!
+				if state.Flags.in_college or state.Flags.college_student or state.Flags.enrolled_college then
+					local roll = RANDOM:NextInteger(1, 100)
+					local bonus = 0
+					if state.Flags.varsity_basketball then bonus = bonus + 35 end
+					if state.Flags.basketball_talent then bonus = bonus + 25 end
+					if state.Flags.aau_player then bonus = bonus + 20 end
+					
+					if roll + bonus >= 55 then
+						state.Flags.college_basketball = true
+						state.Flags.college_athlete = true
+						state.Flags.scholarship_athlete = true
+						self:logYearEvent(state, "achievement", "🏀 Made the COLLEGE BASKETBALL team! NBA scouts will be watching!", "🏀")
+						print("[LifeBackend] 🏀 MADE COLLEGE BASKETBALL!")
+					else
+						state.Flags.college_intramural = true
+						self:logYearEvent(state, "sports", "🏀 Didn't make the college team, but you're playing intramural!", "🏀")
+					end
+				end
+			else
+				-- Younger age - youth basketball
+				state.Flags.youth_sports = true
+				state.Flags.youth_basketball = true
+				self:logYearEvent(state, "sports", "🏀 Joined a youth basketball team! You're learning the game!", "🏀")
+			end
+			
+		elseif handler == "football_tryout" then
+			print("[LifeBackend] 🏈 FOOTBALL TRYOUT: Age", playerAge)
+			state.Flags.athletic_kid = true
+			state.Flags.sporty_kid = true
+			state.Flags.athletic_background = true
+			
+			if playerAge >= 14 and playerAge <= 18 then
+				-- High school - chance for varsity!
+				local roll = RANDOM:NextInteger(1, 100)
+				local bonus = 0
+				if state.Flags.football_talent then bonus = bonus + 30 end
+				if state.Flags.natural_athlete then bonus = bonus + 20 end
+				if state.Flags.football_star then bonus = bonus + 25 end
+				if state.Flags.school_football then bonus = bonus + 15 end
+				
+				if roll + bonus >= 50 then
+					state.Flags.varsity_football = true
+					state.Flags.varsity_athlete = true
+					self:logYearEvent(state, "achievement", "🏈 Made the VARSITY football team! Friday night lights await!", "🏈")
+					print("[LifeBackend] 🏈 MADE VARSITY FOOTBALL!")
+				else
+					state.Flags.jv_football = true
+					state.Flags.school_football = true
+					self:logYearEvent(state, "sports", "🏈 Made the JV football team! Keep grinding!", "🏈")
+					print("[LifeBackend] 🏈 Made JV football")
+				end
+			elseif playerAge >= 17 and playerAge <= 24 then
+				-- College age - chance for college team!
+				if state.Flags.in_college or state.Flags.college_student or state.Flags.enrolled_college then
+					local roll = RANDOM:NextInteger(1, 100)
+					local bonus = 0
+					if state.Flags.varsity_football then bonus = bonus + 35 end
+					if state.Flags.football_talent then bonus = bonus + 25 end
+					if state.Flags.football_star then bonus = bonus + 20 end
+					
+					if roll + bonus >= 55 then
+						state.Flags.college_football = true
+						state.Flags.college_athlete = true
+						state.Flags.scholarship_athlete = true
+						self:logYearEvent(state, "achievement", "🏈 Made the COLLEGE FOOTBALL team! NFL scouts will be watching!", "🏈")
+						print("[LifeBackend] 🏈 MADE COLLEGE FOOTBALL!")
+					else
+						state.Flags.college_intramural = true
+						self:logYearEvent(state, "sports", "🏈 Didn't make the college team, but you're playing intramural!", "🏈")
+					end
+				end
+			else
+				-- Younger age - youth football
+				state.Flags.youth_sports = true
+				state.Flags.youth_football = true
+				self:logYearEvent(state, "sports", "🏈 Joined a youth football team! Learning the plays!", "🏈")
+			end
+			
+		elseif handler == "soccer_tryout" then
+			print("[LifeBackend] ⚽ SOCCER TRYOUT: Age", playerAge)
+			state.Flags.athletic_kid = true
+			state.Flags.sporty_kid = true
+			state.Flags.athletic_background = true
+			
+			if playerAge >= 14 and playerAge <= 18 then
+				local roll = RANDOM:NextInteger(1, 100)
+				local bonus = 0
+				if state.Flags.soccer_talent then bonus = bonus + 30 end
+				if state.Flags.natural_athlete then bonus = bonus + 20 end
+				
+				if roll + bonus >= 50 then
+					state.Flags.varsity_soccer = true
+					state.Flags.varsity_athlete = true
+					self:logYearEvent(state, "achievement", "⚽ Made the VARSITY soccer team!", "⚽")
+					print("[LifeBackend] ⚽ MADE VARSITY SOCCER!")
+				else
+					state.Flags.jv_soccer = true
+					state.Flags.school_soccer = true
+					self:logYearEvent(state, "sports", "⚽ Made the JV soccer team!", "⚽")
+				end
+			elseif playerAge >= 17 and playerAge <= 24 then
+				if state.Flags.in_college or state.Flags.college_student or state.Flags.enrolled_college then
+					local roll = RANDOM:NextInteger(1, 100)
+					if state.Flags.varsity_soccer then
+						state.Flags.college_soccer = true
+						state.Flags.college_athlete = true
+						self:logYearEvent(state, "achievement", "⚽ Made the COLLEGE soccer team!", "⚽")
+					end
+				end
+			else
+				state.Flags.youth_sports = true
+				state.Flags.youth_soccer = true
+				self:logYearEvent(state, "sports", "⚽ Joined a youth soccer team!", "⚽")
+			end
+			
+		elseif handler == "baseball_tryout" then
+			print("[LifeBackend] ⚾ BASEBALL TRYOUT: Age", playerAge)
+			state.Flags.athletic_kid = true
+			state.Flags.sporty_kid = true
+			state.Flags.athletic_background = true
+			
+			if playerAge >= 14 and playerAge <= 18 then
+				local roll = RANDOM:NextInteger(1, 100)
+				local bonus = 0
+				if state.Flags.baseball_talent then bonus = bonus + 30 end
+				if state.Flags.natural_athlete then bonus = bonus + 20 end
+				
+				if roll + bonus >= 50 then
+					state.Flags.varsity_baseball = true
+					state.Flags.varsity_athlete = true
+					self:logYearEvent(state, "achievement", "⚾ Made the VARSITY baseball team!", "⚾")
+					print("[LifeBackend] ⚾ MADE VARSITY BASEBALL!")
+				else
+					state.Flags.jv_baseball = true
+					state.Flags.school_baseball = true
+					self:logYearEvent(state, "sports", "⚾ Made the JV baseball team!", "⚾")
+				end
+			elseif playerAge >= 17 and playerAge <= 24 then
+				if state.Flags.in_college or state.Flags.college_student or state.Flags.enrolled_college then
+					local roll = RANDOM:NextInteger(1, 100)
+					if state.Flags.varsity_baseball then
+						state.Flags.college_baseball = true
+						state.Flags.college_athlete = true
+						self:logYearEvent(state, "achievement", "⚾ Made the COLLEGE baseball team!", "⚾")
+					end
+				end
+			else
+				state.Flags.youth_sports = true
+				state.Flags.youth_baseball = true
+				self:logYearEvent(state, "sports", "⚾ Joined a youth baseball team!", "⚾")
+			end
 		end
 	end
 

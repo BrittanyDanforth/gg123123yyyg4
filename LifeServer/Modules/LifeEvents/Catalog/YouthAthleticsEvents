@@ -118,10 +118,12 @@ YouthAthleticsEvents.events = {
 						state.Flags.basketball_talent = true
 						state.Flags.natural_athlete = true
 						state:ModifyStat("Happiness", 12)
-						state:AddFeed("🏀 You're a NATURAL at basketball! Coaches say you have real talent! 🌟")
+						-- CRITICAL FIX #SPORTS-PROGRESSION-13: Clear path to NBA tip!
+						state:AddFeed("🏀 You're a NATURAL at basketball! 🌟 PATH TO NBA: Youth leagues → Varsity → College → NBA Draft!")
 					else
 						state:ModifyStat("Happiness", 8)
-						state:AddFeed("🏀 You love basketball! Dribbling, passing, shooting - it's so much fun!")
+						-- CRITICAL FIX #SPORTS-PROGRESSION-13: Clear path to NBA tip!
+						state:AddFeed("🏀 You love basketball! 💪 TIP: Keep playing and try out for VARSITY in high school!")
 					end
 				end,
 			},
@@ -144,10 +146,12 @@ YouthAthleticsEvents.events = {
 						state.Flags.football_star = true
 						state.Flags.natural_athlete = true
 						state:ModifyStat("Happiness", 12)
-						state:AddFeed("🏈 You're a NATURAL at football! Amazing throwing arm! Coaches are impressed! 🌟")
+						-- CRITICAL FIX #SPORTS-PROGRESSION-14: Clear path to NFL tip!
+						state:AddFeed("🏈 You're a NATURAL at football! 🌟 PATH TO NFL: Youth leagues → Varsity → College → NFL Draft!")
 					else
 						state:ModifyStat("Happiness", 8)
-						state:AddFeed("🏈 You love football! Touchdowns and tackles - this is YOUR sport!")
+						-- CRITICAL FIX #SPORTS-PROGRESSION-14: Clear path to NFL tip!
+						state:AddFeed("🏈 You love football! 💪 TIP: Keep playing and try out for VARSITY in high school!")
 					end
 				end,
 			},
@@ -1330,12 +1334,14 @@ YouthAthleticsEvents.events = {
 						state.Flags.school_sports = true
 						state:ModifyStat("Happiness", 20)
 						state.Fame = math.min(100, (state.Fame or 0) + 5)
-						state:AddFeed("🏀 MADE VARSITY! You're playing high school basketball! Friday nights under the lights!")
+						-- CRITICAL FIX #SPORTS-PROGRESSION-9: Clear progression tip!
+						state:AddFeed("🏀 MADE VARSITY! College scouts will be watching! 🎓 Next step: Get a COLLEGE BASKETBALL SCHOLARSHIP when you graduate!")
 					else
 						state.Flags.jv_basketball = true
 						state.Flags.plays_basketball = true
 						state:ModifyStat("Happiness", 5)
-						state:AddFeed("🏀 Made JV. Not varsity yet, but keep working! Next year is your chance!")
+						-- CRITICAL FIX #SPORTS-PROGRESSION-9: Clear progression tip!
+						state:AddFeed("🏀 Made JV basketball! 💪 TIP: Use 'Basketball Tryout' activity in Activities tab to try out again next year!")
 					end
 				end,
 			},
@@ -1399,12 +1405,14 @@ YouthAthleticsEvents.events = {
 						state.Flags.school_sports = true
 						state:ModifyStat("Happiness", 20)
 						state.Fame = math.min(100, (state.Fame or 0) + 5)
-						state:AddFeed("🏈 MADE VARSITY! Friday Night Lights here you come! Scouts are watching!")
+						-- CRITICAL FIX #SPORTS-PROGRESSION-12: Clear progression tip!
+						state:AddFeed("🏈 MADE VARSITY! Friday Night Lights here you come! 🎓 NEXT STEP: Get a COLLEGE FOOTBALL SCHOLARSHIP when you graduate!")
 					else
 						state.Flags.jv_football = true
 						state.Flags.plays_football = true
 						state:ModifyStat("Happiness", 5)
-						state:AddFeed("🏈 Made JV. Keep grinding - varsity next year!")
+						-- CRITICAL FIX #SPORTS-PROGRESSION-12: Clear progression tip!
+						state:AddFeed("🏈 Made JV football! 💪 TIP: Use 'Football Tryout' activity in Activities tab to try out again next year!")
 					end
 				end,
 			},
