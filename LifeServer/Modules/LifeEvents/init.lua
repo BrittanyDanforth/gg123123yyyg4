@@ -7251,6 +7251,7 @@ LifeEvents.WeightModifiers = {
 		mafia = 1.5,  -- Good for mob members
 		royalty = 1.5,  -- Good for royals
 		celebrity = 1.5,  -- Good for famous
+		career_hacker = 2.0,  -- CRITICAL FIX: Hacker career events should have good weight like other careers!
 	},
 	
 	-- Boost events based on player flags
