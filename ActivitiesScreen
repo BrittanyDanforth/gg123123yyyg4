@@ -8194,6 +8194,14 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	iconLabel.Parent = iconFrame
 	
 	-- Activity name
+	-- CRITICAL FIX: Add visual indicator for white hat vs black hat actions
+	local activityPrefix = ""
+	if activity.isWhiteHat then
+		activityPrefix = "🤍 "
+	elseif activity.isBlackHat then
+		activityPrefix = "🖤 "
+	end
+	
 	local nameLabel = Instance.new("TextLabel")
 	nameLabel.Size = UDim2.new(0.55, 0, 0, 22)
 	nameLabel.Position = UDim2.new(0, 72, 0, 12)
@@ -8202,7 +8210,7 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	nameLabel.TextSize = 15
 	nameLabel.TextColor3 = C.Gray800
 	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
-	nameLabel.Text = activity.name
+	nameLabel.Text = activityPrefix .. activity.name
 	nameLabel.ZIndex = 84
 	nameLabel.Parent = card
 	
