@@ -31796,10 +31796,12 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 							state.Flags.ethical_hacker = true
 							state.Flags.security_experience = true
 							state.Flags.cybersecurity = true
+							state.Flags.senior_security = true -- CRITICAL: Required for some white hat events!
 						else
 							state.Flags.black_hat = true
 							state.Flags.cybercriminal = true
 							state.Flags.criminal = true
+							-- bank_hacker is earned through events, not stage advancement
 						end
 					elseif stageInfo.stage == "hacker" then
 						state.Flags.real_hacker = true
@@ -31813,6 +31815,7 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.coder = true
 						state.Flags.tech_experience = true
 						state.Flags.hacker_interest = true -- CRITICAL: Required for freelance_hacker job!
+						state.Flags.freelance_hacker = true -- CRITICAL: Required for some career events!
 					elseif stageInfo.stage == "curious" then
 						state.Flags.hacker_discovered = true
 						state.Flags.tech_interest = true
