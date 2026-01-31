@@ -3915,6 +3915,18 @@ function LifeEvents.buildYearQueue(state, options)
 			local proposalChance = 0.40 + (datingYears * 0.10) -- 40% base + 10% per year dating
 			proposalChance = math.min(0.80, proposalChance) -- Max 80%
 			
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX #DEEP-FORCE-PROPOSAL: Force proposal when EventReconciler sets flag
+			-- The LifeBackend EventReconciler sets force_royal_proposal when player is stuck
+			-- dating royalty for 7+ years without a proposal. This flag was set but NEVER used!
+			-- Now we guarantee the proposal happens when this flag is true.
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			local forceProposal = flags.force_royal_proposal
+			if forceProposal then
+				proposalChance = 1.0 -- 100% - guaranteed proposal!
+				flags.force_royal_proposal = nil -- Clear the flag after using it
+			end
+			
 			if RANDOM_LOCAL:NextNumber() < proposalChance then
 				local proposalEvent = AllEvents["premium_wish_royal_proposal"]
 				if proposalEvent and canEventTrigger(proposalEvent, state) then
