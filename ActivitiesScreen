@@ -2023,6 +2023,63 @@ function ActivitiesScreen:populateEducation()
 		loanHint.Parent = loanSection
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPORTS-PROGRESSION-15: SPORTS CAREER TIP FOR ATHLETIC PLAYERS!
+	-- User feedback: "joining NBA/NFL is confusing" - make sports path CLEAR!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local age = self:getAge()
+	local hasAthleticInterest = flags.plays_basketball or flags.plays_football or 
+								flags.plays_soccer or flags.plays_baseball or
+								flags.likes_sports or flags.athletic_kid or flags.sporty_kid
+	
+	if hasAthleticInterest and age >= 10 and age <= 22 then
+		local sportsTip = Instance.new("Frame")
+		sportsTip.Name = "SportsTipSection"
+		sportsTip.Size = UDim2.new(1, 0, 0, 70)
+		sportsTip.BackgroundColor3 = Color3.fromRGB(220, 252, 231) -- Green pale
+		sportsTip.LayoutOrder = 2
+		sportsTip.ZIndex = 83
+		sportsTip.Parent = section
+		UI.corner(sportsTip, 12)
+		UI.stroke(sportsTip, 2, 0.7, Color3.fromRGB(34, 197, 94)) -- Green
+		UI.pad(sportsTip, 12, 12, 12, 12)
+		
+		local sportsTipTitle = Instance.new("TextLabel")
+		sportsTipTitle.Size = UDim2.new(1, 0, 0, 22)
+		sportsTipTitle.BackgroundTransparency = 1
+		sportsTipTitle.Font = F.Bold
+		sportsTipTitle.TextSize = 15
+		sportsTipTitle.TextColor3 = Color3.fromRGB(22, 163, 74) -- Green dark
+		sportsTipTitle.TextXAlignment = Enum.TextXAlignment.Left
+		sportsTipTitle.Text = "🏆 SPORTS CAREER PATH"
+		sportsTipTitle.ZIndex = 84
+		sportsTipTitle.Parent = sportsTip
+		
+		local tipText = "Youth → Varsity (age 14-18) → College Scholarship → Pro Draft!"
+		if flags.plays_basketball then
+			tipText = "🏀 Use 'Basketball Tryout' below to make the team! Varsity → College → NBA!"
+		elseif flags.plays_football then
+			tipText = "🏈 Use 'Football Tryout' below to make the team! Varsity → College → NFL!"
+		elseif flags.plays_soccer then
+			tipText = "⚽ Use 'Soccer Tryout' below to make the team! Varsity → College → Pro!"
+		elseif flags.plays_baseball then
+			tipText = "⚾ Use 'Baseball Tryout' below to make the team! Varsity → College → MLB!"
+		end
+		
+		local sportsTipText = Instance.new("TextLabel")
+		sportsTipText.Size = UDim2.new(1, 0, 0, 36)
+		sportsTipText.Position = UDim2.new(0, 0, 0, 22)
+		sportsTipText.BackgroundTransparency = 1
+		sportsTipText.Font = F.Medium
+		sportsTipText.TextSize = 13
+		sportsTipText.TextColor3 = Color3.fromRGB(22, 101, 52) -- Green darker
+		sportsTipText.TextWrapped = true
+		sportsTipText.TextXAlignment = Enum.TextXAlignment.Left
+		sportsTipText.Text = tipText
+		sportsTipText.ZIndex = 84
+		sportsTipText.Parent = sportsTip
+	end
+
 	local layoutOrder = 3
 	for i, item in ipairs(Education) do
 		-- Filter loan payment options based on actual debt
