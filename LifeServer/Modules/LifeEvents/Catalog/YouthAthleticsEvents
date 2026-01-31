@@ -1554,12 +1554,15 @@ YouthAthleticsEvents.events = {
 			if not canPlaySports(state) then return false end
 			if not state.Flags then return false end -- CRITICAL FIX: Must have flags to play sports
 			if state.Flags.varsity_baseball then return false end
-			-- CRITICAL FIX: Must have SOME prior sports interest - can't just randomly get varsity tryouts
-			local hasSportsInterest = state.Flags.plays_baseball or state.Flags.likes_sports or
-				state.Flags.athletic_kid or state.Flags.sporty_kid or state.Flags.natural_athlete or
-				state.Flags.school_sports or state.Flags.on_sports_team or state.Flags.baseball_talent or
-				state.Flags.little_league
-			return hasSportsInterest
+			-- CRITICAL FIX #VARSITY-GATE-3: Must have ACTUAL playing experience!
+			-- Just having "likes_sports" or "athletic_kid" from passion discovery is NOT enough!
+			-- Player must have actually PLAYED baseball before (little league, school, travel, etc.)
+			local hasActualExperience = state.Flags.plays_baseball or 
+				state.Flags.school_baseball or state.Flags.little_league or
+				state.Flags.travel_baseball or state.Flags.baseball_talent or
+				state.Flags.baseball_player or state.Flags.jv_baseball or
+				state.Flags.on_sports_team
+			return hasActualExperience
 		end,
 		-- CRITICAL FIX: Block if player chose "I don't like sports"
 		blockedByFlags = { varsity_baseball = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
