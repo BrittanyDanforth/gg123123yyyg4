@@ -1367,6 +1367,11 @@ function ActivitiesScreen:rebuildTabs()
 		-- GOD MODE: Show ALL premium tabs the player has access to!
 		-- This is the main feature of God Mode - be royalty AND mafia AND celebrity!
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Check if player is on hacker path (FREE path, not premium!)
+		local isOnHackerPath = flags.hacker_path_started or flags.hacker_discovered or 
+			flags.black_hat or flags.white_hat or 
+			(primaryWish == "hacker")
+		
 		if hasGodMode then
 			-- God Mode: Add ALL tabs for paths the player is actively part of
 			if isRoyal then
@@ -1379,6 +1384,10 @@ function ActivitiesScreen:rebuildTabs()
 			end
 			if hasFameCareer then
 				table.insert(tabs, { id = "fame", text = "⭐ Fame", color = Color3.fromRGB(255, 215, 0) })
+			end
+			-- CRITICAL FIX: Add hacker tab for God Mode users on hacker path
+			if isOnHackerPath then
+				table.insert(tabs, { id = "hacker", text = "💻 Hacker", color = Color3.fromRGB(16, 185, 129) })
 			end
 		else
 			-- Normal players: STRICT MUTEX - only ONE premium tab
@@ -1421,12 +1430,22 @@ function ActivitiesScreen:rebuildTabs()
 		end
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Hacker path is FREE (not premium) - add tab for all players!
+		-- Hacker tab shows when player has started the hacker story path
+		-- This is SEPARATE from premium exclusion logic above
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if isOnHackerPath then
+			table.insert(tabs, { id = "hacker", text = "💻 Hacker", color = Color3.fromRGB(16, 185, 129) })
+		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Story path activities are now INTEGRATED into existing tabs!
 		-- Political -> Crime tab (political activities section)
 		-- Criminal -> Crime tab (criminal activities section)  
 		-- Celebrity -> Fame tab (celebrity activities section)
 		-- Mafia -> Mafia tab (mafia activities section)
 		-- Royal -> Royal tab (royal activities section)
+		-- Hacker -> Hacker tab (hacker activities section) - NEW!
 		-- NO SEPARATE STORYPATH TAB - prevents duplicate tabs!
 		-- ═══════════════════════════════════════════════════════════════════════════════
 	end
@@ -1781,6 +1800,10 @@ function ActivitiesScreen:switchTab(tabId)
 	elseif tabId == "dating_royal" then self:populateDatingRoyal()
 	elseif tabId == "fame" then self:populateFame()
 	elseif tabId == "mafia" then self:populateMafia()
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Hacker path tab - FREE path for all players!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	elseif tabId == "hacker" then self:populateHacker()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Story Path tab handler
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -7522,9 +7545,125 @@ function ActivitiesScreen:populateMafia()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Hacker Path Tab - FREE for all players!
+-- Shows white hat vs black hat activities
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ActivitiesScreen:populateHacker()
+	self:updateInfoBar()
+	
+	local flags = self.playerState and self.playerState.Flags or {}
+	local hackerProgress = flags.hacker_progress or 0
+	local whiteHatActions = flags.white_hat_actions or 0
+	local blackHatActions = flags.black_hat_actions or 0
+	local isWhiteHat = flags.white_hat
+	local isBlackHat = flags.black_hat
+	
+	-- Determine alignment
+	local alignmentText = "Neutral"
+	local alignmentEmoji = "⚖️"
+	if isWhiteHat and not isBlackHat then
+		alignmentText = "White Hat (Ethical)"
+		alignmentEmoji = "🤍"
+	elseif isBlackHat and not isWhiteHat then
+		alignmentText = "Black Hat (Criminal)"
+		alignmentEmoji = "🖤"
+	elseif isWhiteHat and isBlackHat then
+		if whiteHatActions > blackHatActions then
+			alignmentText = "Mostly White Hat"
+			alignmentEmoji = "🤍"
+		elseif blackHatActions > whiteHatActions then
+			alignmentText = "Mostly Black Hat"
+			alignmentEmoji = "🖤"
+		else
+			alignmentText = "Grey Hat"
+			alignmentEmoji = "🩶"
+		end
+	end
+	
+	-- Hacker status header
+	local headerCard = Instance.new("Frame")
+	headerCard.Size = UDim2.new(1, 0, 0, 100)
+	headerCard.BackgroundColor3 = Color3.fromRGB(16, 185, 129) -- Teal/Emerald
+	headerCard.LayoutOrder = 0
+	headerCard.ZIndex = 82
+	headerCard.Parent = self.contentScroll
+	UI.corner(headerCard, 18)
+	
+	local iconFrame = Instance.new("Frame")
+	iconFrame.Size = UDim2.new(0, 55, 0, 55)
+	iconFrame.Position = UDim2.new(0, 16, 0.5, -27.5)
+	iconFrame.BackgroundColor3 = Color3.fromRGB(4, 120, 87)
+	iconFrame.ZIndex = 83
+	iconFrame.Parent = headerCard
+	UI.corner(iconFrame, 12)
+	
+	local headerIcon = Instance.new("TextLabel")
+	headerIcon.Size = UDim2.fromScale(1, 1)
+	headerIcon.BackgroundTransparency = 1
+	headerIcon.Font = F.Body or Enum.Font.Gotham
+	headerIcon.TextSize = 32
+	headerIcon.Text = "💻"
+	headerIcon.ZIndex = 84
+	headerIcon.Parent = iconFrame
+	
+	local headerText = Instance.new("TextLabel")
+	headerText.Size = UDim2.new(1, -85, 0, 26)
+	headerText.Position = UDim2.new(0, 80, 0, 14)
+	headerText.BackgroundTransparency = 1
+	headerText.Font = F.Title or Enum.Font.GothamBold
+	headerText.TextSize = 18
+	headerText.TextColor3 = C.White
+	headerText.TextXAlignment = Enum.TextXAlignment.Left
+	headerText.Text = alignmentEmoji .. " Hacker - " .. alignmentText
+	headerText.ZIndex = 83
+	headerText.Parent = headerCard
+	
+	local statsBadge = Instance.new("Frame")
+	statsBadge.Size = UDim2.new(0, 240, 0, 26)
+	statsBadge.Position = UDim2.new(0, 80, 0, 42)
+	statsBadge.BackgroundColor3 = Color3.fromRGB(4, 120, 87)
+	statsBadge.ZIndex = 83
+	statsBadge.Parent = headerCard
+	UI.pill(statsBadge)
+	
+	local statsText = Instance.new("TextLabel")
+	statsText.Size = UDim2.fromScale(1, 1)
+	statsText.BackgroundTransparency = 1
+	statsText.Font = F.Medium or Enum.Font.GothamMedium
+	statsText.TextSize = 12
+	statsText.TextColor3 = C.White
+	statsText.Text = "📊 Progress: " .. hackerProgress .. " | 🤍 " .. whiteHatActions .. " | 🖤 " .. blackHatActions
+	statsText.ZIndex = 84
+	statsText.Parent = statsBadge
+	
+	-- Info about branching
+	local branchingBadge = Instance.new("Frame")
+	branchingBadge.Size = UDim2.new(0, 220, 0, 22)
+	branchingBadge.Position = UDim2.new(0, 80, 0, 72)
+	branchingBadge.BackgroundColor3 = Color3.fromRGB(209, 250, 229)
+	branchingBadge.ZIndex = 83
+	branchingBadge.Parent = headerCard
+	UI.pill(branchingBadge)
+	
+	local branchingText = Instance.new("TextLabel")
+	branchingText.Size = UDim2.fromScale(1, 1)
+	branchingText.BackgroundTransparency = 1
+	branchingText.Font = F.Medium or Enum.Font.GothamMedium
+	branchingText.TextSize = 10
+	branchingText.TextColor3 = Color3.fromRGB(4, 120, 87)
+	branchingText.Text = "⚖️ Your choices determine your path!"
+	branchingText.ZIndex = 84
+	branchingText.Parent = branchingBadge
+	
+	-- Hacker activities section
+	-- Add the path activities for hacker
+	self:createPathActivitiesSection("hacker", 1)
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX: Path Activities Section for existing tabs
 -- Adds story path progress and activities as a section within existing tabs
--- (Crime, Fame, Mafia, Royal) instead of a separate duplicate tab
+-- (Crime, Fame, Mafia, Royal, Hacker) instead of a separate duplicate tab
 -- ═══════════════════════════════════════════════════════════════════════════════
 function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 	local pathInfo = self:getStoryPathInfo(pathId)
@@ -7548,6 +7687,8 @@ function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 		-- CRITICAL FIX #KID-FRIENDLY-ROYAL-11: Kid-friendly stage names
 		royal = { {0, "Newcomer"}, {15, "Palace Friend"}, {35, "Royal Helper"}, {60, "Royal Spouse"}, {100, "Queen/King's Partner"} },
 		royal_born = { {0, "Young Prince/Princess"}, {15, "Growing Royal"}, {35, "Working Royal"}, {60, "Next to Rule"}, {100, "King/Queen"} },
+		-- CRITICAL FIX: Add hacker thresholds (synced with LifeBackend StoryPathStageThresholds)
+		hacker = { {0, "Curious Kid"}, {15, "Script Kiddie"}, {35, "Hacker"}, {60, "Specialist"}, {100, "Elite Hacker"}, {150, "Cyber Legend"} },
 	}
 	
 	local thresholds = pathThresholds[pathId] or {}
@@ -7768,6 +7909,8 @@ function ActivitiesScreen:populateStoryPath()
 		-- CRITICAL FIX #KID-FRIENDLY-ROYAL-12: Kid-friendly stage names
 		royal = { {0, "Newcomer"}, {15, "Palace Friend"}, {35, "Royal Helper"}, {60, "Royal Spouse"}, {100, "Queen/King's Partner"} },
 		royal_born = { {0, "Young Prince/Princess"}, {15, "Growing Royal"}, {35, "Working Royal"}, {60, "Next to Rule"}, {100, "King/Queen"} },
+		-- CRITICAL FIX: Add hacker thresholds (synced with LifeBackend StoryPathStageThresholds)
+		hacker = { {0, "Curious Kid"}, {15, "Script Kiddie"}, {35, "Hacker"}, {60, "Specialist"}, {100, "Elite Hacker"}, {150, "Cyber Legend"} },
 	}
 	
 	local thresholds = pathThresholds[activePath] or {}
@@ -8373,6 +8516,8 @@ function ActivitiesScreen:simulateStoryPathActivity(activity, pathInfo)
 				-- CRITICAL FIX #KID-FRIENDLY-ROYAL-13: Kid-friendly stage names
 				royal = { "Newcomer", "Palace Friend", "Royal Helper", "Royal Spouse", "Queen/King's Partner" },
 				royal_born = { "Young Prince/Princess", "Growing Royal", "Working Royal", "Next to Rule", "King/Queen" },
+				-- CRITICAL FIX: Add hacker thresholds
+				hacker = { "Curious Kid", "Script Kiddie", "Hacker", "Specialist", "Elite Hacker", "Cyber Legend" },
 			}
 			
 			local pathThresholds = thresholds[pathInfo.id]
