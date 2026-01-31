@@ -791,7 +791,13 @@ Teen.events = {
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.casual_athlete = true
-					state.Flags.varsity_athlete = nil
+					-- CRITICAL FIX #MULTI-SPORT-1: Only clear varsity_athlete if NOT on any other varsity team!
+					-- Bug: Quitting one sport would remove varsity status even if still on another team
+					local stillOnVarsity = state.Flags.varsity_basketball or state.Flags.varsity_football or
+										   state.Flags.varsity_baseball or state.Flags.varsity_soccer
+					if not stillOnVarsity then
+						state.Flags.varsity_athlete = nil
+					end
 					state:AddFeed("🎓 You decided sports will stay a hobby, not a career. There are other paths!")
 				end,
 			},
@@ -918,7 +924,13 @@ Teen.events = {
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.quit_sports = true
+					-- CRITICAL FIX #QUIT-SPORTS-1: Clear ALL varsity flags when quitting sports entirely
 					state.Flags.varsity_athlete = nil
+					state.Flags.varsity_basketball = nil
+					state.Flags.varsity_football = nil
+					state.Flags.varsity_baseball = nil
+					state.Flags.varsity_soccer = nil
+					state.Flags.on_sports_team = nil
 					state:AddFeed("🤕 You decided sports aren't worth the physical toll. Time for new pursuits.")
 				end,
 			},

@@ -75,7 +75,14 @@ local function canPlayCollegeSports(state)
 	if state.Flags and state.Flags.in_prison then return false end
 	if state.Flags and state.Flags.college_sports_ineligible then return false end
 	local age = state.Age or 18
-	return age >= 17 and age <= 24
+	if age < 17 or age > 24 then return false end
+	-- CRITICAL FIX #COLLEGE-ENROLL-1: Must be enrolled in or going to college!
+	-- Bug: Players who skipped college were still getting scholarship offers!
+	local isEnrolledOrGoing = state.Flags.in_college or state.Flags.college_student or 
+							  state.Flags.enrolled_college or state.Flags.college_bound or
+							  state.Flags.plans_for_college or state.Flags.scholarship_athlete or
+							  state.Flags.college_athlete or state.Flags.higher_education_path
+	return isEnrolledOrGoing
 end
 
 CollegeSportsEvents.events = {

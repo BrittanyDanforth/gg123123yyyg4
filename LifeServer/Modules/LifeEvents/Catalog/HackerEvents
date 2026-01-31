@@ -57,7 +57,12 @@ local events = {
 			if state.Flags then
 				if state.Flags.coder or state.Flags.tech_savvy or state.Flags.gamer or 
 				   state.Flags.hacker_interest or state.Flags.computer_interest or
-				   state.Flags.coding_prodigy or state.Flags.script_kiddie then
+				   state.Flags.coding_prodigy or state.Flags.script_kiddie or
+				   -- CRITICAL FIX #PASSION-HACKER-1: Add passion discovery flags!
+				   -- User chooses "I love coding and computers!" but it did NOTHING for hacker path!
+				   state.Flags.passionate_coder or state.Flags.future_developer or
+				   state.Flags.coding_interest or state.Flags.tech_talent or
+				   state.Flags.likes_tech or state.Flags.problem_solver then
 					return true -- Bypass stat check for tech-interested players!
 				end
 			end

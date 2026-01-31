@@ -1406,12 +1406,15 @@ YouthAthleticsEvents.events = {
 			if not state.Flags then return false end -- CRITICAL FIX: Must have flags to play sports
 			-- Already on varsity? No need
 			if state.Flags.varsity_basketball then return false end
-			-- CRITICAL FIX: Must have SOME prior sports interest - can't just randomly get varsity tryouts
-			local hasSportsInterest = state.Flags.plays_basketball or state.Flags.likes_sports or
-				state.Flags.athletic_kid or state.Flags.sporty_kid or state.Flags.natural_athlete or
-				state.Flags.school_sports or state.Flags.on_sports_team or state.Flags.basketball_talent or
-				state.Flags.school_basketball or state.Flags.aau_basketball or state.Flags.aau_player
-			return hasSportsInterest
+			-- CRITICAL FIX #VARSITY-GATE-1: Must have ACTUAL playing experience!
+			-- Just having "likes_sports" or "athletic_kid" from passion discovery is NOT enough!
+			-- Player must have actually PLAYED basketball before (school, youth, aau, etc.)
+			local hasActualExperience = state.Flags.plays_basketball or 
+				state.Flags.school_basketball or state.Flags.youth_basketball or
+				state.Flags.aau_basketball or state.Flags.aau_player or
+				state.Flags.basketball_talent or state.Flags.basketball_player or
+				state.Flags.jv_basketball or state.Flags.on_sports_team
+			return hasActualExperience
 		end,
 		-- CRITICAL FIX: Block if player chose "I don't like sports"
 		blockedByFlags = { varsity_basketball = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
@@ -1477,12 +1480,15 @@ YouthAthleticsEvents.events = {
 			if not canPlaySports(state) then return false end
 			if not state.Flags then return false end -- CRITICAL FIX: Must have flags to play sports
 			if state.Flags.varsity_football then return false end
-			-- CRITICAL FIX: Must have SOME prior sports interest - can't just randomly get varsity tryouts
-			local hasSportsInterest = state.Flags.plays_football or state.Flags.likes_sports or
-				state.Flags.athletic_kid or state.Flags.sporty_kid or state.Flags.natural_athlete or
-				state.Flags.school_sports or state.Flags.on_sports_team or state.Flags.football_talent or
-				state.Flags.school_football or state.Flags.football_star
-			return hasSportsInterest
+			-- CRITICAL FIX #VARSITY-GATE-2: Must have ACTUAL playing experience!
+			-- Just having "likes_sports" or "athletic_kid" from passion discovery is NOT enough!
+			-- Player must have actually PLAYED football before (school, youth, etc.)
+			local hasActualExperience = state.Flags.plays_football or 
+				state.Flags.school_football or state.Flags.youth_football or
+				state.Flags.football_talent or state.Flags.football_star or
+				state.Flags.football_player or state.Flags.jv_football or
+				state.Flags.on_sports_team
+			return hasActualExperience
 		end,
 		-- CRITICAL FIX: Block if player chose "I don't like sports"
 		blockedByFlags = { varsity_football = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },

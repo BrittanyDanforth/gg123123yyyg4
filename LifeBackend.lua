@@ -18942,6 +18942,25 @@ function LifeBackend:handleAgeUp(player)
 	state.Flags.just_hired = nil    -- Allow new hire events again
 	state.Flags.worked_hard_this_year = nil  -- CRITICAL FIX #931: Reset work hard flag for new year
 	state.Flags.noticed_by_boss = nil        -- Reset boss notice flag
+	
+	-- CRITICAL FIX #EDUCATION-STATE-1: Clear stale education flags based on age!
+	-- Bug: in_high_school persisted forever if graduation event didn't fire
+	if state.Age and state.Age >= 19 then
+		-- After age 19, definitely not in high school anymore (graduated or dropped out)
+		if state.Flags.in_high_school then
+			state.Flags.in_high_school = nil
+			print("[LifeBackend] 🎓 Cleared stale in_high_school flag at age", state.Age)
+		end
+	end
+	if state.Age and state.Age >= 26 then
+		-- After age 26, most people are done with college (unless grad school, but that's tracked differently)
+		if state.Flags.in_college and not state.Flags.in_grad_school and not state.Flags.in_law_school and not state.Flags.in_med_school then
+			state.Flags.in_college = nil
+			state.Flags.college_student = nil
+			state.Flags.enrolled_college = nil
+			print("[LifeBackend] 🎓 Cleared stale college flags at age", state.Age)
+		end
+	end
 
 	-- AAA FIX: Clear feed message tracking for new year (prevents duplicate prevention from persisting)
 	state._feedMessages = nil
