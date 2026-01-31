@@ -1592,7 +1592,9 @@ local function canEventTrigger(event, state)
 			career_gaming = 3,    -- At least 3 years between gaming/esports events (was 2)
 			career_acting = 3,    -- At least 3 years between acting events (was 2)
 			career_music = 3,     -- At least 3 years between music events (was 2)
-			career_sports = 3,    -- At least 3 years between sports events (was 2)
+			career_sports = 2,    -- CRITICAL FIX #SPORTS-55: Reduced from 3 to 2 for Amateur Athlete path!
+			career_nba = 2,       -- CRITICAL FIX #SPORTS-56: NBA events every 2 years for progression
+			career_nfl = 2,       -- CRITICAL FIX #SPORTS-57: NFL events every 2 years for progression
 			career_influencer = 3, -- At least 3 years between influencer events (was 2)
 			career_streaming = 3,  -- At least 3 years between streaming events (was 2)
 			-- Life category cooldowns - CRITICAL FIX #920-930: Increased to reduce spam
@@ -3238,9 +3240,12 @@ function LifeEvents.buildYearQueue(state, options)
 	-- BUG: AthleteCareerEvents had issues because career_sports category wasn't always injected!
 	-- FIX: Check for sports job or athlete flags and inject career_sports category
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPORTS-52: Include Amateur Athlete flags!
 	local isAthleteFlags = state.Flags and (
 		state.Flags.signed_athlete or state.Flags.pro_athlete or state.Flags.champion_athlete or
-		state.Flags.hall_of_famer or state.Flags.endorsed_athlete or state.Flags.franchise_player
+		state.Flags.hall_of_famer or state.Flags.endorsed_athlete or state.Flags.franchise_player or
+		state.Flags.amateur_status or state.Flags.college_athlete or state.Flags.college_sports or
+		state.Flags.varsity_athlete or state.Flags.pro_potential or state.Flags.draft_eligible
 	)
 	local hasAthleteJob = state.CurrentJob and (
 		(state.CurrentJob.id or ""):lower():find("athlete") or
@@ -3272,13 +3277,17 @@ function LifeEvents.buildYearQueue(state, options)
 	-- plays_basketball alone is NOT enough - that's just childhood interest
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local hatesSportsNBA = state.Flags and (state.Flags.hates_sports or state.Flags.prefers_non_sports)
+	-- CRITICAL FIX #SPORTS-53: Include Amateur Athlete basketball choice flags!
 	local isNBAEligible = not hatesSportsNBA and state.Flags and (
 		-- Must have SERIOUS basketball background, not just childhood play
 		state.Flags.nba_player or state.Flags.nba_declared or state.Flags.nba_drafted or
 		state.Flags.college_basketball or state.Flags.varsity_basketball or
 		state.Flags.basketball_prodigy or state.Flags.aau_player or
-		state.Flags.march_madness_star or state.Flags.college_poy
-		-- NOTE: plays_basketball alone is NOT enough for NBA career events!
+		state.Flags.march_madness_star or state.Flags.college_poy or
+		-- CRITICAL: Amateur Athlete basketball path!
+		(state.Flags.nba_dream and state.Flags.amateur_status) or
+		(state.Flags.plays_basketball and state.Flags.pro_potential) or
+		(state.Flags.plays_basketball and state.Flags.college_athlete)
 	)
 	local hasNBAJob = state.CurrentJob and (
 		(state.CurrentJob.id or ""):lower():find("nba") or
@@ -3303,13 +3312,17 @@ function LifeEvents.buildYearQueue(state, options)
 	-- plays_football alone is NOT enough - that's just childhood interest
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local hatesSportsNFL = state.Flags and (state.Flags.hates_sports or state.Flags.prefers_non_sports)
+	-- CRITICAL FIX #SPORTS-54: Include Amateur Athlete football choice flags!
 	local isNFLEligible = not hatesSportsNFL and state.Flags and (
 		-- Must have SERIOUS football background, not just childhood play
 		state.Flags.nfl_player or state.Flags.nfl_declared or state.Flags.nfl_drafted or
 		state.Flags.college_football or state.Flags.varsity_football or
 		state.Flags.football_star or state.Flags.heisman_winner or
-		state.Flags.bowl_game_mvp or state.Flags.camp_standout
-		-- NOTE: plays_football alone is NOT enough for NFL career events!
+		state.Flags.bowl_game_mvp or state.Flags.camp_standout or
+		-- CRITICAL: Amateur Athlete football path!
+		(state.Flags.nfl_dream and state.Flags.amateur_status) or
+		(state.Flags.plays_football and state.Flags.pro_potential) or
+		(state.Flags.plays_football and state.Flags.college_athlete)
 	)
 	local hasNFLJob = state.CurrentJob and (
 		(state.CurrentJob.id or ""):lower():find("nfl") or

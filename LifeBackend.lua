@@ -22514,11 +22514,34 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			state.Flags.sporty_kid = true
 			state.Flags.athletic_background = true
 			
-			if playerAge >= 14 and playerAge <= 18 then
+			-- CRITICAL FIX #SPORTS-50: Check college FIRST before high school!
+			local isInCollege = state.Flags.in_college or state.Flags.college_student or state.Flags.enrolled_college or state.Flags.college_athlete
+			
+			if playerAge >= 17 and playerAge <= 24 and isInCollege then
+				-- College age AND in college - chance for college team!
+				local roll = RANDOM:NextInteger(1, 100)
+				local bonus = 0
+				if state.Flags.varsity_soccer then bonus = bonus + 35 end
+				if state.Flags.soccer_talent then bonus = bonus + 25 end
+				if state.Flags.amateur_status then bonus = bonus + 15 end
+				
+				if roll + bonus >= 55 then
+					state.Flags.college_soccer = true
+					state.Flags.college_athlete = true
+					state.Flags.scholarship_athlete = true
+					state.Flags.college_sports = true
+					self:logYearEvent(state, "achievement", "⚽ Made the COLLEGE soccer team!", "⚽")
+					print("[LifeBackend] ⚽ MADE COLLEGE SOCCER!")
+				else
+					state.Flags.college_intramural = true
+					self:logYearEvent(state, "sports", "⚽ Playing intramural soccer!", "⚽")
+				end
+			elseif playerAge >= 14 and playerAge <= 18 then
 				local roll = RANDOM:NextInteger(1, 100)
 				local bonus = 0
 				if state.Flags.soccer_talent then bonus = bonus + 30 end
 				if state.Flags.natural_athlete then bonus = bonus + 20 end
+				if state.Flags.amateur_status then bonus = bonus + 15 end
 				
 				if roll + bonus >= 50 then
 					state.Flags.varsity_soccer = true
@@ -22530,15 +22553,11 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 					state.Flags.school_soccer = true
 					self:logYearEvent(state, "sports", "⚽ Made the JV soccer team!", "⚽")
 				end
-			elseif playerAge >= 17 and playerAge <= 24 then
-				if state.Flags.in_college or state.Flags.college_student or state.Flags.enrolled_college then
-					local roll = RANDOM:NextInteger(1, 100)
-					if state.Flags.varsity_soccer then
-						state.Flags.college_soccer = true
-						state.Flags.college_athlete = true
-						self:logYearEvent(state, "achievement", "⚽ Made the COLLEGE soccer team!", "⚽")
-					end
-				end
+			elseif playerAge >= 19 and playerAge <= 24 then
+				-- Not in college but college age - amateur leagues
+				state.Flags.amateur_soccer = true
+				state.Flags.plays_soccer = true
+				self:logYearEvent(state, "sports", "⚽ Playing in amateur soccer leagues!", "⚽")
 			else
 				state.Flags.youth_sports = true
 				state.Flags.youth_soccer = true
@@ -22551,11 +22570,36 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			state.Flags.sporty_kid = true
 			state.Flags.athletic_background = true
 			
-			if playerAge >= 14 and playerAge <= 18 then
+			-- CRITICAL FIX #SPORTS-51: Check college FIRST before high school!
+			local isInCollege = state.Flags.in_college or state.Flags.college_student or state.Flags.enrolled_college or state.Flags.college_athlete
+			
+			if playerAge >= 17 and playerAge <= 24 and isInCollege then
+				-- College age AND in college - chance for college team!
+				local roll = RANDOM:NextInteger(1, 100)
+				local bonus = 0
+				if state.Flags.varsity_baseball then bonus = bonus + 35 end
+				if state.Flags.baseball_talent then bonus = bonus + 25 end
+				if state.Flags.travel_baseball then bonus = bonus + 20 end
+				if state.Flags.amateur_status then bonus = bonus + 15 end
+				
+				if roll + bonus >= 55 then
+					state.Flags.college_baseball = true
+					state.Flags.college_athlete = true
+					state.Flags.scholarship_athlete = true
+					state.Flags.college_sports = true
+					self:logYearEvent(state, "achievement", "⚾ Made the COLLEGE baseball team! MLB scouts watching!", "⚾")
+					print("[LifeBackend] ⚾ MADE COLLEGE BASEBALL!")
+				else
+					state.Flags.college_intramural = true
+					self:logYearEvent(state, "sports", "⚾ Playing intramural baseball!", "⚾")
+				end
+			elseif playerAge >= 14 and playerAge <= 18 then
 				local roll = RANDOM:NextInteger(1, 100)
 				local bonus = 0
 				if state.Flags.baseball_talent then bonus = bonus + 30 end
 				if state.Flags.natural_athlete then bonus = bonus + 20 end
+				if state.Flags.travel_baseball then bonus = bonus + 15 end
+				if state.Flags.amateur_status then bonus = bonus + 15 end
 				
 				if roll + bonus >= 50 then
 					state.Flags.varsity_baseball = true
@@ -22567,15 +22611,11 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 					state.Flags.school_baseball = true
 					self:logYearEvent(state, "sports", "⚾ Made the JV baseball team!", "⚾")
 				end
-			elseif playerAge >= 17 and playerAge <= 24 then
-				if state.Flags.in_college or state.Flags.college_student or state.Flags.enrolled_college then
-					local roll = RANDOM:NextInteger(1, 100)
-					if state.Flags.varsity_baseball then
-						state.Flags.college_baseball = true
-						state.Flags.college_athlete = true
-						self:logYearEvent(state, "achievement", "⚾ Made the COLLEGE baseball team!", "⚾")
-					end
-				end
+			elseif playerAge >= 19 and playerAge <= 24 then
+				-- Not in college but college age - amateur leagues
+				state.Flags.amateur_baseball = true
+				state.Flags.plays_baseball = true
+				self:logYearEvent(state, "sports", "⚾ Playing in amateur baseball leagues!", "⚾")
 			else
 				state.Flags.youth_sports = true
 				state.Flags.youth_baseball = true
