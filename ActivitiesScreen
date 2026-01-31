@@ -2055,15 +2055,18 @@ function ActivitiesScreen:populateEducation()
 		sportsTipTitle.ZIndex = 84
 		sportsTipTitle.Parent = sportsTip
 		
-		local tipText = "Youth → Varsity (age 14-18) → College Scholarship → Pro Draft!"
+		-- CRITICAL FIX #SPORTS-61: Updated tip to mention BOTH paths!
+		local tipText = "Youth → Varsity → College → Pro! OR join 'Amateur Athlete' job at age 14!"
 		if flags.plays_basketball then
-			tipText = "🏀 Use 'Basketball Tryout' below to make the team! Varsity → College → NBA!"
+			tipText = "🏀 Basketball Tryout → Varsity → College → NBA! OR 'Amateur Athlete' job → College Athlete → Pro!"
 		elseif flags.plays_football then
-			tipText = "🏈 Use 'Football Tryout' below to make the team! Varsity → College → NFL!"
+			tipText = "🏈 Football Tryout → Varsity → College → NFL! OR 'Amateur Athlete' job → College Athlete → Pro!"
 		elseif flags.plays_soccer then
-			tipText = "⚽ Use 'Soccer Tryout' below to make the team! Varsity → College → Pro!"
+			tipText = "⚽ Soccer Tryout → Varsity → College → Pro! OR 'Amateur Athlete' job → College Athlete → Pro!"
 		elseif flags.plays_baseball then
-			tipText = "⚾ Use 'Baseball Tryout' below to make the team! Varsity → College → MLB!"
+			tipText = "⚾ Baseball Tryout → Varsity → College → MLB! OR 'Amateur Athlete' job → College Athlete → Pro!"
+		elseif flags.amateur_status then
+			tipText = "🏆 You're an Amateur Athlete! Keep aging to get college recruiting events!"
 		end
 		
 		local sportsTipText = Instance.new("TextLabel")

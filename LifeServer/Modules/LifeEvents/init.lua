@@ -7295,6 +7295,11 @@ LifeEvents.WeightModifiers = {
 		royalty = 1.5,  -- Good for royals
 		celebrity = 1.5,  -- Good for famous
 		career_hacker = 2.0,  -- CRITICAL FIX: Hacker career events should have good weight like other careers!
+		-- CRITICAL FIX #SPORTS-62: Added sports career category weights!
+		career_sports = 2.0,  -- Good weight for athletes
+		career_nba = 2.5,     -- High weight for NBA players
+		career_nfl = 2.5,     -- High weight for NFL players
+		youth_athletics = 2.0, -- Good weight for young athletes
 	},
 	
 	-- Boost events based on player flags
@@ -7313,6 +7318,17 @@ LifeEvents.WeightModifiers = {
 		white_hat = { "career_hacker" },
 		coder = { "career_hacker", "career_tech" },
 		tech_savvy = { "career_hacker", "career_tech" },
+		-- CRITICAL FIX #SPORTS-63: Add sports flag boosts!
+		amateur_status = { "career_sports", "youth_athletics" },
+		college_athlete = { "career_sports", "career_nba", "career_nfl" },
+		plays_basketball = { "career_nba", "youth_athletics", "career_sports" },
+		plays_football = { "career_nfl", "youth_athletics", "career_sports" },
+		varsity_athlete = { "career_sports", "youth_athletics" },
+		nba_dream = { "career_nba", "career_sports" },
+		nfl_dream = { "career_nfl", "career_sports" },
+		nba_player = { "career_nba" },
+		nfl_player = { "career_nfl" },
+		pro_potential = { "career_sports", "career_nba", "career_nfl" },
 	},
 }
 
