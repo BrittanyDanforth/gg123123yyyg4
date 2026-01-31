@@ -1649,6 +1649,33 @@ local StoryPathData = {
 				requiresFlags = { heir_apparent_reached = true }, lockedText = "🔒 Reach 'Next to Rule' stage" },
 		}
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HACKER PATH - White Hat (ethical) vs Black Hat (criminal)
+	-- User request: "your choices decide if youra good hacker or bad"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	hacker = {
+		id = "hacker",
+		name = "Hacker's Path",
+		shortName = "Hacker",
+		emoji = "💻",
+		color = Color3.fromRGB(16, 185, 129), -- Emerald/Teal
+		colorPale = Color3.fromRGB(209, 250, 229),
+		colorDark = Color3.fromRGB(4, 120, 87),
+		activities = {
+			-- NEUTRAL ACTIONS - Available to all hackers
+			{ id = "study", name = "Study Security", emoji = "📚", desc = "Learn cybersecurity fundamentals", effect = "+Skills", stat = "hacker_progress" },
+			{ id = "practice", name = "Practice Coding", emoji = "⌨️", desc = "Improve your programming", effect = "+Programming", stat = "hacker_progress" },
+			{ id = "ctf", name = "CTF Competition", emoji = "🏆", desc = "Compete in Capture The Flag", effect = "+Reputation", stat = "hacker_progress" },
+			-- WHITE HAT (GOOD) ACTIONS
+			{ id = "bug_bounty", name = "Bug Bounty", emoji = "🐛", desc = "Find and report vulnerabilities", effect = "+Money +Ethics", stat = "hacker_progress", isWhiteHat = true },
+			{ id = "pen_test", name = "Pen Test Job", emoji = "🔓", desc = "Get hired to test security", effect = "+Money +Career", stat = "hacker_progress", isWhiteHat = true },
+			{ id = "consult", name = "Security Consult", emoji = "💼", desc = "Advise companies on security", effect = "+Money +Fame", stat = "hacker_progress", isWhiteHat = true },
+			-- BLACK HAT (BAD) ACTIONS - TOS COMPLIANT NAMING
+			{ id = "dark_web", name = "Dark Web Job", emoji = "🕸️", desc = "Take underground hacking jobs", effect = "+Big Money", risk = 40, stat = "hacker_progress", isBlackHat = true },
+			{ id = "hack_bank", name = "Hack Banks", emoji = "🏦", desc = "Steal from financial systems", effect = "+Huge Money", risk = 60, stat = "hacker_progress", isBlackHat = true },
+			{ id = "system_lockdown", name = "System Lockdown", emoji = "🔒", desc = "Lock systems for payment", effect = "+Money", risk = 70, stat = "hacker_progress", isBlackHat = true },
+		}
+	},
 }
 
 function ActivitiesScreen:getActiveStoryPath()
@@ -1669,6 +1696,22 @@ function ActivitiesScreen:getActiveStoryPath()
 	elseif flags.is_royalty or flags.married_to_royalty or flags.royal_by_marriage then
 		-- Married into royalty (not born royal)
 		return "royal"
+	end
+	
+	-- CRITICAL FIX: Detect hacker path from flags
+	if flags.hacker_path_started or flags.hacker_discovered then
+		if flags.black_hat or flags.white_hat or flags.hacker_progress then
+			return "hacker"
+		end
+	end
+	
+	-- Also detect from current job
+	if state.CurrentJob then
+		local jobCat = (state.CurrentJob.category or ""):lower()
+		local jobId = (state.CurrentJob.id or ""):lower()
+		if jobCat == "hacker" or jobId:find("hacker") or jobId:find("cyber") then
+			return "hacker"
+		end
 	end
 	
 	return nil
@@ -1695,6 +1738,9 @@ function ActivitiesScreen:getStoryPathProgress(pathId)
 		return flags.political_influence or flags.political_progress or 0
 	elseif pathId == "royal" or pathId == "royal_born" then
 		return flags.royal_favor or flags.royal_progress or 0
+	elseif pathId == "hacker" then
+		-- CRITICAL FIX: Hacker path progress
+		return flags.hacker_progress or 0
 	end
 	
 	return flags[pathId .. "_progress"] or 0

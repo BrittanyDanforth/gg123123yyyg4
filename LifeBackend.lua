@@ -30613,6 +30613,16 @@ local PathStageJobMap = {
 	["celebrity.rising_star"] = "growing_influencer",
 	["celebrity.celebrity"] = "established_influencer",
 	["celebrity.icon"] = "mega_influencer",
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HACKER PATH - Maps stages to jobs (black hat progression)
+	-- Note: White hat path uses different jobs (pen_tester, security_consultant, ciso)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	["hacker.curious"] = "script_kiddie",
+	["hacker.script_kiddie"] = "freelance_hacker",
+	["hacker.hacker"] = "black_hat_hacker",
+	["hacker.specialist"] = "elite_hacker",
+	["hacker.elite"] = "cyber_crime_boss",
+	["hacker.legend"] = "cyber_overlord",
 }
 
 -- Reverse map: job to path.stage
