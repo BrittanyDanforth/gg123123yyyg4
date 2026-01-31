@@ -3169,12 +3169,16 @@ function LifeEvents.buildYearQueue(state, options)
 	-- CRITICAL FIX #HACKER-1: ADD HACKER CAREER CATEGORY INJECTION!
 	-- BUG: HackerEvents not triggering for players with tech interest from early life!
 	-- FIX: Check for tech flags from EarlyLifeEvents and inject career_hacker category
+	-- CRITICAL FIX #HACKER-2: Also check hacker_path_started flag from StoryPathsScreen!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isHackerFlags = state.Flags and (
 		state.Flags.hacker_discovered or state.Flags.hacker_interest or state.Flags.hacker_knowledge or
 		state.Flags.tech_savvy or state.Flags.coder or state.Flags.coding_prodigy or
 		state.Flags.script_kiddie or state.Flags.black_hat or state.Flags.white_hat or
-		state.Flags.computer_interest or state.Flags.early_coder or state.Flags.programming_knowledge
+		state.Flags.computer_interest or state.Flags.early_coder or state.Flags.programming_knowledge or
+		state.Flags.hacker_path_started or  -- CRITICAL: Added for StoryPathsScreen started players
+		state.Flags.hacker_progress or       -- CRITICAL: If they have any progress
+		(state.Flags.primary_wish_type == "hacker")  -- CRITICAL: If they chose hacker as wish
 	)
 	local hasHackerJob = state.CurrentJob and (
 		(state.CurrentJob.id or ""):lower():find("hacker") or
@@ -3191,6 +3195,11 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 		if not hasHackerCat then
 			table.insert(categories, "career_hacker")
+			-- DEBUG: Log when hacker category is injected
+			print("[LifeEvents] 💻 HACKER category injected! Flags:", 
+				"hacker_discovered=", state.Flags.hacker_discovered,
+				"hacker_path_started=", state.Flags.hacker_path_started,
+				"primary_wish=", state.Flags.primary_wish_type)
 		end
 	end
 	
@@ -7187,6 +7196,13 @@ LifeEvents.WeightModifiers = {
 		famous = { "celebrity" },
 		in_mob = { "mafia", "crime" },
 		is_royalty = { "royalty" },
+		-- CRITICAL FIX: Add hacker flag boosts for career_hacker events
+		hacker_discovered = { "career_hacker" },
+		hacker_path_started = { "career_hacker" },
+		black_hat = { "career_hacker", "crime" },
+		white_hat = { "career_hacker" },
+		coder = { "career_hacker", "career_tech" },
+		tech_savvy = { "career_hacker", "career_tech" },
 	},
 }
 

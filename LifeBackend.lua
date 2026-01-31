@@ -11134,19 +11134,20 @@ local StoryPathActions = {
 	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	hacker = {
 		-- NEUTRAL/LEARNING ACTIONS - Available to all hackers
+		-- CRITICAL FIX: All hacker activities now limited to 1 per year to slow progression
 		study = {
 			stats = { Smarts = 3, Happiness = 2 },
 			hacker_progress = 3,
 			successText = "📚 You studied cybersecurity concepts. Your skills are improving!",
 			setFlags = { studying_security = true },
-			maxUsesPerYear = 3,
+			maxUsesPerYear = 1, -- CRITICAL FIX: Limited to 1 per year
 		},
 		practice = {
 			stats = { Smarts = 2, Happiness = 3 },
 			hacker_progress = 2,
 			successText = "⌨️ Practice makes perfect! Your coding skills are sharper.",
 			setFlags = { practiced_coding = true },
-			maxUsesPerYear = 3,
+			maxUsesPerYear = 1, -- CRITICAL FIX: Limited to 1 per year
 		},
 		ctf = {
 			stats = { Smarts = 4, Happiness = 5 },
@@ -11155,7 +11156,7 @@ local StoryPathActions = {
 			successText = "🏆 You competed in a CTF competition and won! Your reputation grows.",
 			failText = "🏆 You didn't win this time, but learned a lot.",
 			setFlags = { ctf_competitor = true },
-			maxUsesPerYear = 2,
+			maxUsesPerYear = 1, -- CRITICAL FIX: Limited to 1 per year
 		},
 		
 		-- WHITE HAT (ETHICAL) ACTIONS - Sets white_hat flag, gives legitimate rewards
@@ -11165,7 +11166,7 @@ local StoryPathActions = {
 			hacker_progress = 6,
 			successText = "🐛 You found and reported a critical vulnerability! Bug bounty paid.",
 			setFlags = { white_hat = true, bug_hunter = true, ethical_hacker = true },
-			maxUsesPerYear = 2,
+			maxUsesPerYear = 1, -- CRITICAL FIX: Limited to 1 per year
 		},
 		pen_test = {
 			stats = { Smarts = 4, Happiness = 5 },
@@ -11173,7 +11174,7 @@ local StoryPathActions = {
 			hacker_progress = 7,
 			successText = "🔓 Penetration test complete! You found security holes and got paid.",
 			setFlags = { white_hat = true, pen_tester = true, security_professional = true },
-			maxUsesPerYear = 2,
+			maxUsesPerYear = 1, -- CRITICAL FIX: Limited to 1 per year
 		},
 		consult = {
 			stats = { Smarts = 2, Happiness = 6 },
@@ -11182,7 +11183,7 @@ local StoryPathActions = {
 			fame = 2,
 			successText = "💼 Your security consulting gig paid off! Companies value your expertise.",
 			setFlags = { white_hat = true, security_consultant = true, respected_in_industry = true },
-			maxUsesPerYear = 2,
+			maxUsesPerYear = 1, -- CRITICAL FIX: Limited to 1 per year
 		},
 		
 		-- BLACK HAT (CRIMINAL) ACTIONS - Sets black_hat flag, high risk/reward
@@ -11195,7 +11196,7 @@ local StoryPathActions = {
 			failText = "🕸️ The job went wrong. FBI is investigating...",
 			setFlags = { black_hat = true, dark_web_hacker = true, criminal = true },
 			onFail = { jailRisk = 30, jailYears = { 2, 5 } },
-			maxUsesPerYear = 2,
+			maxUsesPerYear = 1, -- CRITICAL FIX: Limited to 1 per year
 		},
 		hack_bank = {
 			risk = 60,
