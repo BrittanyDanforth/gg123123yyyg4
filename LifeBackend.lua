@@ -31806,14 +31806,19 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.hacker_experience = true
 						state.Flags.hacker_interest = true
 						state.Flags.tech_experience = true
+						state.Flags.script_kiddie = true -- CRITICAL: Required for pen_tester and black_hat_hacker jobs!
+						state.Flags.coder = true
 					elseif stageInfo.stage == "script_kiddie" then
 						state.Flags.script_kiddie = true
 						state.Flags.coder = true
 						state.Flags.tech_experience = true
+						state.Flags.hacker_interest = true -- CRITICAL: Required for freelance_hacker job!
 					elseif stageInfo.stage == "curious" then
 						state.Flags.hacker_discovered = true
 						state.Flags.tech_interest = true
 						state.Flags.computer_interest = true
+						state.Flags.coder = true -- CRITICAL: Required for script_kiddie job!
+						state.Flags.tech_savvy = true -- CRITICAL: Required for script_kiddie job!
 					end
 				end
 
