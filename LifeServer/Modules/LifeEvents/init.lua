@@ -1858,7 +1858,19 @@ local function canEventTrigger(event, state)
 		or eventTitle:find("performance review") or eventTitle:find("manager")
 	
 	-- Automatically require job for career events
-	if isCareerEvent and not event.allowUnemployed then
+	-- CRITICAL FIX #HACKER-JOB: Hacker path events should trigger WITHOUT a hacker job!
+	-- User complaint: "hacker stuff wasn't working, aged to 40 with no events"
+	-- BUG: career_hacker events were blocked because player had no job or different job
+	-- Players on hacker path (via StoryPathsScreen) should get hacker events WITHOUT needing a hacker job first
+	local isHackerPathEvent = eventCategory == "career_hacker"
+	local isOnHackerPath = flags.hacker_discovered or flags.hacker_path_started or 
+		flags.coder or flags.tech_savvy or flags.hacker_progress or
+		(flags.primary_wish_type == "hacker")
+	
+	-- Skip job requirement for hacker events if player is on hacker path
+	local skipJobRequirement = isHackerPathEvent and isOnHackerPath
+	
+	if isCareerEvent and not event.allowUnemployed and not skipJobRequirement then
 		if not state.CurrentJob then
 			return false -- Career events require a job
 		end
@@ -4711,6 +4723,60 @@ function LifeEvents.buildYearQueue(state, options)
 			table.insert(selectedEvents, chosenEvent)
 			recordEventShown(state, chosenEvent)
 			return selectedEvents
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #HACKER-PRIORITY: HACKER PATH PRIORITY EVENT SELECTION!
+	-- User complaint: "hacker stuff wasn't working, aged to 40 with no events"
+	-- BUG: Hacker path had NO priority event selection like mafia/celebrity/military
+	-- Players who started hacker path via StoryPathsScreen got NO hacker events!
+	-- FIX: 50% chance for hacker path players to get career_hacker event each year
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isOnHackerPath = flags.hacker_discovered or flags.hacker_path_started or 
+		flags.black_hat or flags.white_hat or flags.coder or flags.tech_savvy or
+		flags.hacker_progress or (flags.primary_wish_type == "hacker")
+	local hasHackerJob = state.CurrentJob and (
+		(state.CurrentJob.category or ""):lower() == "hacker" or
+		(state.CurrentJob.id or ""):lower():find("hacker") or
+		(state.CurrentJob.id or ""):lower():find("cyber")
+	)
+	
+	-- 50% chance for hacker path players to get career_hacker event (higher than other careers!)
+	if (isOnHackerPath or hasHackerJob) and RANDOM_LOCAL:NextNumber() < 0.50 then
+		local hackerEvents = EventsByCategory["career_hacker"] or {}
+		local eligibleHackerEvents = {}
+		
+		-- DEBUG: Log what's happening
+		print("[LifeEvents] 💻 HACKER PRIORITY CHECK: isOnHackerPath=", isOnHackerPath, "hasHackerJob=", hasHackerJob, "eventCount=", #hackerEvents)
+		
+		for _, event in ipairs(hackerEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleHackerEvents, event)
+				end
+			end
+		end
+		
+		print("[LifeEvents] 💻 HACKER ELIGIBLE EVENTS:", #eligibleHackerEvents)
+		
+		if #eligibleHackerEvents > 0 then
+			local chosenEvent = eligibleHackerEvents[RANDOM_LOCAL:NextInteger(1, #eligibleHackerEvents)]
+			print("[LifeEvents] 💻 HACKER EVENT SELECTED:", chosenEvent.id, chosenEvent.title)
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Hacker event takes priority!
+		else
+			print("[LifeEvents] 💻 NO ELIGIBLE HACKER EVENTS - checking why:")
+			-- Debug: Show why events might not be eligible
+			for _, event in ipairs(hackerEvents) do
+				local canTrigger = canEventTrigger(event, state)
+				local occurCount = (history.occurrences[event.id] or 0)
+				if not canTrigger or (occurCount > 0 and event.oneTime) then
+					print("[LifeEvents]   ❌", event.id, "canTrigger=", canTrigger, "occurCount=", occurCount, "oneTime=", event.oneTime)
+				end
+			end
 		end
 	end
 

@@ -5953,6 +5953,51 @@ function OccupationScreen:getStoryPathStage(pathId)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #HACKER-BRANCHING: Get the correct hacker job based on alignment!
+-- User feedback: "your choices decide if youra good hacker or bad"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function OccupationScreen:getHackerStageJob(stageName)
+	local flags = self.currentFlags or {}
+	local isWhiteHat = flags.white_hat == true
+	local isBlackHat = flags.black_hat == true
+	
+	-- White Hat career track
+	local whiteHatJobs = {
+		curious = "script_kiddie",
+		script_kiddie = "freelance_hacker",
+		hacker = "pen_tester",
+		specialist = "security_consultant",
+		elite = "ciso",
+		legend = "ciso", -- Top white hat is CISO
+	}
+	
+	-- Black Hat career track (default)
+	local blackHatJobs = {
+		curious = "script_kiddie",
+		script_kiddie = "freelance_hacker",
+		hacker = "black_hat_hacker",
+		specialist = "elite_hacker",
+		elite = "cyber_crime_boss",
+		legend = "cyber_overlord",
+	}
+	
+	if isWhiteHat then
+		return whiteHatJobs[stageName]
+	elseif isBlackHat then
+		return blackHatJobs[stageName]
+	else
+		-- Neutral - return entry level jobs only
+		if stageName == "curious" then
+			return "script_kiddie"
+		elseif stageName == "script_kiddie" then
+			return "freelance_hacker"
+		else
+			return nil -- No auto-assigned job until path choice is made
+		end
+	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX: Check if a job is unlocked by story path progression
 -- ═══════════════════════════════════════════════════════════════════════════════
 function OccupationScreen:isJobUnlockedByPath(jobId)
@@ -5970,7 +6015,13 @@ function OccupationScreen:isJobUnlockedByPath(jobId)
 	-- Check if this job is unlocked at any stage up to current
 	for i = 1, stageIndex do
 		local stageName = thresholds[i].stage
-		local unlockedJobId = stageJobs[stageName]
+		-- CRITICAL FIX #HACKER-BRANCHING: Use dynamic job lookup for hacker path!
+		local unlockedJobId
+		if activePath == "hacker" then
+			unlockedJobId = self:getHackerStageJob(stageName)
+		else
+			unlockedJobId = stageJobs[stageName]
+		end
 		if unlockedJobId and unlockedJobId == jobId then
 			return true, stageName
 		end
@@ -5997,7 +6048,13 @@ function OccupationScreen:getNextPathUnlock()
 	-- Get next stage if not at max
 	if stageIndex < #thresholds then
 		local nextStage = thresholds[stageIndex + 1]
-		local nextJobId = stageJobs[nextStage.stage]
+		-- CRITICAL FIX #HACKER-BRANCHING: Use dynamic job lookup for hacker path!
+		local nextJobId
+		if activePath == "hacker" then
+			nextJobId = self:getHackerStageJob(nextStage.stage)
+		else
+			nextJobId = stageJobs[nextStage.stage]
+		end
 		-- MINOR FIX #4: Handle royal paths where jobs are nil (they unlock titles, not jobs)
 		if nextJobId then
 			local nextJob = self:findJobById(nextJobId)

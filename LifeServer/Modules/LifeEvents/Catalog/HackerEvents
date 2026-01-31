@@ -48,6 +48,7 @@ local events = {
 		minAge = 12,
 		maxAge = 22,
 		oneTime = true,
+		allowUnemployed = true, -- CRITICAL FIX: Discovery events don't need a job!
 		-- CRITICAL FIX: Lower stat threshold OR boost if has tech flags
 		requiresStats = { Smarts = 35 }, -- Lowered from 45 for accessibility
 		blockedByFlags = { hacker_discovered = true },
@@ -92,6 +93,7 @@ local events = {
 		baseChance = 0.6, -- CRITICAL FIX: More likely to trigger
 		minAge = 14,
 		maxAge = 40, -- CRITICAL FIX: Extended from 22 to 40 for late starters
+		allowUnemployed = true, -- CRITICAL FIX: First hack doesn't need a job!
 		requiresFlags = { hacker_discovered = true },
 		blockedByFlags = { first_hack_done = true },
 		requiresStats = { Smarts = 50 }, -- CRITICAL FIX: Lowered from 60 for accessibility
@@ -160,6 +162,7 @@ local events = {
 		minAge = 13,
 		maxAge = 45,
 		cooldown = 2,
+		allowUnemployed = true, -- CRITICAL FIX: Learning events don't need a job!
 		requiresFlags = { hacker_discovered = true },
 		blockedByFlags = { in_prison = true },
 		choices = {
@@ -195,6 +198,7 @@ local events = {
 		minAge = 14,
 		maxAge = 50,
 		cooldown = 2,
+		allowUnemployed = true, -- CRITICAL FIX: Competition events don't need a job!
 		requiresFlags = { hacker_discovered = true },
 		blockedByFlags = { in_prison = true },
 		choices = {
@@ -240,6 +244,7 @@ local events = {
 		minAge = 13,
 		maxAge = 55,
 		cooldown = 3,
+		allowUnemployed = true, -- CRITICAL FIX: Bug discovery doesn't need a job!
 		requiresFlags = { hacker_discovered = true },
 		blockedByFlags = { in_prison = true },
 		choices = {
@@ -304,6 +309,7 @@ local events = {
 		maxAge = 40,
 		cooldown = 4,
 		oneTime = true,
+		allowUnemployed = true, -- CRITICAL FIX: Underground invite doesn't need a job!
 		requiresFlags = { hacker_discovered = true },
 		blockedByFlags = { in_prison = true, white_hat = true },
 		choices = {
@@ -356,6 +362,7 @@ local events = {
 		minAge = 16,
 		maxAge = 50,
 		cooldown = 3,
+		allowUnemployed = true, -- CRITICAL FIX: Freelance doesn't need a full-time job!
 		requiresFlags = { hacker_discovered = true },
 		blockedByFlags = { in_prison = true },
 		choices = {
@@ -422,11 +429,20 @@ local events = {
 		minAge = 16, -- CRITICAL FIX: Lowered from 18
 		maxAge = 45, -- CRITICAL FIX: Extended from 30 to 45 for late starters
 		oneTime = true,
+		allowUnemployed = true, -- CRITICAL FIX: Career choice doesn't require existing hacker job!
 		requiresFlags = { hacker_discovered = true }, -- CRITICAL FIX: Only require hacker_discovered, not first_hack_done
 		blockedByFlags = { path_chosen = true, white_hat = true, black_hat = true },
 		requiresStats = { Smarts = 50 }, -- CRITICAL FIX: Lowered from 65 for accessibility
-		-- CRITICAL FIX: Block if already has a different career!
+		-- CRITICAL FIX: Allow for StoryPathsScreen players even with different jobs!
 		eligibility = function(state)
+			-- CRITICAL FIX: ALWAYS allow if player started hacker path from StoryPathsScreen!
+			if state.Flags and state.Flags.hacker_path_started then
+				return true -- StoryPathsScreen players always get this choice!
+			end
+			-- CRITICAL FIX: Also allow if player has significant hacker progress
+			if state.Flags and (state.Flags.hacker_progress or 0) >= 10 then
+				return true -- Has enough progress to warrant the choice
+			end
 			-- If already has job (not hacking), don't offer this career change
 			if state.CurrentJob then
 				local cat = state.CurrentJob.category

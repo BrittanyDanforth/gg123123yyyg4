@@ -31753,6 +31753,68 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 					elseif stageInfo.stage == "young_royal" then
 						state.Flags.young_royal = true
 					end
+				elseif pathId == "hacker" then
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					-- CRITICAL FIX #HACKER-STAGES: Grant flags needed for hacker job progression!
+					-- User feedback: "hacker stuff wasn't working correctly"
+					-- Without these flags, hacker jobs can't be unlocked via path progression
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					if stageInfo.stage == "legend" then
+						state.Flags.cyber_legend = true
+						state.Flags.elite_hacker_rep = true
+						state.Flags.cyber_crime_history = true
+						state.Flags.hacker_legendary = true
+						-- Grant all flags for either path
+						if state.Flags.white_hat then
+							state.Flags.ciso = true
+							state.Flags.c_level_security = true
+							state.Flags.security_expert = true
+						else
+							state.Flags.cyber_overlord = true
+							state.Flags.cybercrime_legend = true
+							state.Flags.most_wanted = true
+						end
+					elseif stageInfo.stage == "elite" then
+						state.Flags.elite_hacker = true
+						state.Flags.elite_hacker_rep = true
+						state.Flags.hacker_experience = true
+						-- Grant flags based on alignment
+						if state.Flags.white_hat then
+							state.Flags.security_consultant = true
+							state.Flags.security_expert = true
+						else
+							state.Flags.cyber_crime_boss = true
+							state.Flags.cybercriminal = true
+						end
+					elseif stageInfo.stage == "specialist" then
+						state.Flags.hacker_specialist = true
+						state.Flags.hacker_experience = true
+						state.Flags.coder = true
+						-- Grant flags based on alignment
+						if state.Flags.white_hat then
+							state.Flags.pen_tester = true
+							state.Flags.ethical_hacker = true
+							state.Flags.security_experience = true
+							state.Flags.cybersecurity = true
+						else
+							state.Flags.black_hat = true
+							state.Flags.cybercriminal = true
+							state.Flags.criminal = true
+						end
+					elseif stageInfo.stage == "hacker" then
+						state.Flags.real_hacker = true
+						state.Flags.hacker_experience = true
+						state.Flags.hacker_interest = true
+						state.Flags.tech_experience = true
+					elseif stageInfo.stage == "script_kiddie" then
+						state.Flags.script_kiddie = true
+						state.Flags.coder = true
+						state.Flags.tech_experience = true
+					elseif stageInfo.stage == "curious" then
+						state.Flags.hacker_discovered = true
+						state.Flags.tech_interest = true
+						state.Flags.computer_interest = true
+					end
 				end
 
 				-- ════════════════════════════════════════════════════════════════════════════════
@@ -31761,6 +31823,51 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 				-- When player advances to new stage, automatically assign the corresponding job
 				-- ════════════════════════════════════════════════════════════════════════════════
 				local stageJobId = PathStageJobMap[pathId .. "." .. stageInfo.stage]
+				
+				-- ════════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX #HACKER-BRANCHING: Hacker path uses different jobs based on choice!
+				-- User feedback: "your choices decide if youra good hacker or bad"
+				-- White hat = pen_tester, security_consultant, ciso
+				-- Black hat = black_hat_hacker, elite_hacker, cyber_crime_boss, cyber_overlord
+				-- ════════════════════════════════════════════════════════════════════════════════
+				if pathId == "hacker" then
+					local isWhiteHat = state.Flags.white_hat == true
+					local isBlackHat = state.Flags.black_hat == true
+					local hackerStage = stageInfo.stage
+					
+					print("[LifeBackend] 💻 HACKER JOB SELECTION: stage=", hackerStage, "white_hat=", isWhiteHat, "black_hat=", isBlackHat)
+					
+					-- Map stages to jobs based on chosen alignment
+					if isWhiteHat then
+						-- White Hat career track
+						if hackerStage == "curious" or hackerStage == "script_kiddie" then
+							stageJobId = "freelance_hacker" -- Entry level shared
+						elseif hackerStage == "hacker" then
+							stageJobId = "pen_tester" -- White hat tier 1
+						elseif hackerStage == "specialist" then
+							stageJobId = "security_consultant" -- White hat tier 2
+						elseif hackerStage == "elite" or hackerStage == "legend" then
+							stageJobId = "ciso" -- White hat top tier
+						end
+						print("[LifeBackend] 🤍 WHITE HAT job selected:", stageJobId)
+					elseif isBlackHat then
+						-- Black Hat career track (uses default map)
+						-- Leave stageJobId as-is (from PathStageJobMap)
+						print("[LifeBackend] 🖤 BLACK HAT job selected:", stageJobId)
+					else
+						-- Neutral - haven't made a choice yet, use entry level jobs
+						if hackerStage == "curious" then
+							stageJobId = "script_kiddie"
+						elseif hackerStage == "script_kiddie" then
+							stageJobId = "freelance_hacker"
+						else
+							-- Force the choice event to trigger by not auto-assigning
+							print("[LifeBackend] ⚖️ HACKER NEUTRAL: no job auto-assigned, waiting for path choice")
+							stageJobId = nil
+						end
+					end
+				end
+				
 				if stageJobId then
 					local jobData = JobCatalog[stageJobId]
 					if jobData then
@@ -31900,7 +32007,37 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		["royal_born.working_royal"] = "Working Royal (title)",
 		["royal_born.heir_apparent"] = "Heir Apparent (title)",
 		["royal_born.monarch"] = "Monarch (title)",
+		-- Hacker path - CRITICAL FIX: Shows branching job names!
+		["hacker.curious"] = "Script Kiddie",
+		["hacker.script_kiddie"] = "Freelance Hacker",
+		-- hacker.hacker is WHITE/BLACK HAT dependent - determined at runtime
+		-- hacker.specialist is WHITE/BLACK HAT dependent - determined at runtime
+		-- hacker.elite is WHITE/BLACK HAT dependent - determined at runtime
+		-- hacker.legend is WHITE/BLACK HAT dependent - determined at runtime
 	}
+	
+	-- CRITICAL FIX #HACKER-UI: Dynamic job name based on alignment for hacker path
+	if pathId == "hacker" then
+		local isWhiteHat = state.Flags.white_hat == true
+		local isBlackHat = state.Flags.black_hat == true
+		if isWhiteHat then
+			stageJobMap["hacker.hacker"] = "Penetration Tester"
+			stageJobMap["hacker.specialist"] = "Security Consultant"
+			stageJobMap["hacker.elite"] = "Chief Information Security Officer"
+			stageJobMap["hacker.legend"] = "Cybersecurity Legend"
+		elseif isBlackHat then
+			stageJobMap["hacker.hacker"] = "Black Hat Hacker"
+			stageJobMap["hacker.specialist"] = "Elite Hacker"
+			stageJobMap["hacker.elite"] = "Cyber Crime Boss"
+			stageJobMap["hacker.legend"] = "Cyber Overlord"
+		else
+			-- Neutral - show generic titles until choice is made
+			stageJobMap["hacker.hacker"] = "Hacker (choose your path!)"
+			stageJobMap["hacker.specialist"] = "Specialist (make a choice!)"
+			stageJobMap["hacker.elite"] = "Elite (path pending)"
+			stageJobMap["hacker.legend"] = "Legend (path pending)"
+		end
+	end
 	
 	if promoted then
 		local newStage = state.Flags[pathId .. "_current_stage"]
