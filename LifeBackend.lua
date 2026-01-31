@@ -7452,30 +7452,51 @@ local JobCatalogList = {
 	-- CRITICAL FIX #540: User feedback "THATS SO BORING FOR FREE PLAYERS"
 	-- Athletes are FREE to keep players engaged and having fun!
 	-- This hooks players into the game - they buy God Mode/Time Machine later
+	-- CRITICAL FIX #SPORTS-PROGRESSION-17: Changed category to "sports" for proper event injection!
+	-- User feedback: "Amateur Athlete doesn't progress to NBA" - was in wrong category!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Renamed from "Amateur" to "Amateur Athlete" for clarity
-	{ id = "amateur_athlete", name = "Amateur Athlete", company = "Local Leagues", emoji = "🏃", salary = 250, minAge = 14, requirement = nil, category = "entertainment",
-		difficulty = 2, minStats = { Health = 60 }, grantsFlags = { "athlete", "amateur_status" }, isFameCareer = true,
-		description = "Entry point to sports career - competing at amateur level" },
-	{ id = "college_athlete", name = "College Athlete", company = "University", emoji = "🎓", salary = 0, minAge = 18, requirement = nil, category = "entertainment",
-		difficulty = 4, minStats = { Health = 70 }, requiresFlags = { "amateur_status" }, grantsFlags = { "college_sports", "scholarship" }, isFameCareer = true,
-		description = "Playing for your college team" },
-	{ id = "pro_prospect", name = "Pro Prospect", company = "Draft Pool", emoji = "📋", salary = 50000, minAge = 20, requirement = nil, category = "entertainment",
-		difficulty = 5, minStats = { Health = 75 }, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
-		requiresFlags = { "college_sports", "varsity_athlete", "athletic_talent" }, grantsFlags = { "draft_eligible", "pro_potential" }, isFameCareer = true,
-		description = "Scouts are watching!" },
-	{ id = "pro_athlete_fame", name = "Professional Athlete", company = "Pro Team", emoji = "🏆", salary = 1000000, minAge = 21, requirement = nil, category = "entertainment",
-		difficulty = 5, minStats = { Health = 80 }, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
-		requiresFlags = { "pro_potential", "draft_eligible", "college_sports" }, grantsFlags = { "pro_athlete", "team_player" }, isFameCareer = true,
-		description = "Playing professionally" },
-	{ id = "star_player", name = "Star Player", company = "Champion Team", emoji = "⭐", salary = 15000000, minAge = 23, requirement = nil, category = "entertainment",
-		difficulty = 5, minStats = { Health = 85 }, -- CRITICAL FIX: Reduced from 8 to 5 for OR logic
-		requiresFlags = { "pro_athlete", "team_player", "pro_potential" }, grantsFlags = { "star_athlete", "mvp_candidate" }, isFameCareer = true,
-		description = "One of the best in the league" },
-	{ id = "sports_legend", name = "Sports Legend", company = "Hall of Fame", emoji = "👑", salary = 50000000, minAge = 28, requirement = nil, category = "entertainment",
-		difficulty = 5, minStats = { Health = 80 }, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
-		requiresFlags = { "star_athlete", "mvp_candidate", "pro_athlete" }, grantsFlags = { "sports_legend", "hall_of_famer" }, isFameCareer = true,
-		description = "A legend of the sport" },
+	{ id = "amateur_athlete", name = "Amateur Athlete", company = "Local Leagues", emoji = "🏃", salary = 250, minAge = 14, requirement = nil, category = "sports",
+		difficulty = 2, minStats = { Health = 60 }, 
+		-- CRITICAL FIX #SPORTS-PROGRESSION-18: Grant MANY sports flags to enable progression!
+		grantsFlags = { "athlete", "amateur_status", "plays_sports", "athletic_background", "on_sports_team", "sporty_kid", "athletic_kid", "likes_sports", "athletic_talent" }, 
+		isFameCareer = true,
+		description = "Entry point to sports career - competing at amateur level. Path to NBA/NFL!" },
+	{ id = "college_athlete", name = "College Athlete", company = "University", emoji = "🎓", salary = 0, minAge = 18, requirement = nil, category = "sports",
+		difficulty = 3, minStats = { Health = 70 }, -- CRITICAL FIX: Reduced from 4 to 3
+		requiresFlags = { "amateur_status" }, 
+		-- CRITICAL FIX: Grant more flags including varsity flags!
+		grantsFlags = { "college_sports", "scholarship", "college_athlete", "scholarship_athlete", "varsity_athlete", "athletic_background" }, 
+		isFameCareer = true,
+		description = "Playing for your college team - scouts are watching!" },
+	{ id = "pro_prospect", name = "Pro Prospect", company = "Draft Pool", emoji = "📋", salary = 50000, minAge = 20, requirement = nil, category = "sports",
+		difficulty = 4, minStats = { Health = 75 }, -- CRITICAL FIX: Reduced from 5 to 4
+		-- CRITICAL FIX #SPORTS-PROGRESSION-19: Only require college_sports (not 3 flags with AND logic!)
+		requiresFlags = { "college_sports" }, 
+		grantsFlags = { "draft_eligible", "pro_potential", "nba_draft_eligible", "nfl_draft_eligible" }, 
+		isFameCareer = true,
+		description = "Scouts are watching! You could be drafted to NBA or NFL!" },
+	{ id = "pro_athlete_fame", name = "Professional Athlete", company = "Pro Team", emoji = "🏆", salary = 1000000, minAge = 21, requirement = nil, category = "sports",
+		difficulty = 4, minStats = { Health = 80 }, -- CRITICAL FIX: Reduced from 5 to 4
+		-- CRITICAL FIX: Only require pro_potential (not 3 flags with AND logic!)
+		requiresFlags = { "pro_potential" }, 
+		grantsFlags = { "pro_athlete", "team_player", "professional_athlete", "nba_player", "nfl_player" }, 
+		isFameCareer = true,
+		description = "Playing professionally - you made it to the big leagues!" },
+	{ id = "star_player", name = "Star Player", company = "Champion Team", emoji = "⭐", salary = 15000000, minAge = 23, requirement = nil, category = "sports",
+		difficulty = 4, minStats = { Health = 85 }, -- CRITICAL FIX: Reduced from 5 to 4
+		-- CRITICAL FIX: Only require pro_athlete (not 3 flags with AND logic!)
+		requiresFlags = { "pro_athlete" }, 
+		grantsFlags = { "star_athlete", "mvp_candidate", "nba_allstar", "nfl_pro_bowler" }, 
+		isFameCareer = true,
+		description = "One of the best in the league - All-Star/Pro Bowl!" },
+	{ id = "sports_legend", name = "Sports Legend", company = "Hall of Fame", emoji = "👑", salary = 50000000, minAge = 28, requirement = nil, category = "sports",
+		difficulty = 4, minStats = { Health = 80 }, -- CRITICAL FIX: Reduced from 5 to 4
+		-- CRITICAL FIX: Only require star_athlete (not 3 flags with AND logic!)
+		requiresFlags = { "star_athlete" }, 
+		grantsFlags = { "sports_legend", "hall_of_famer", "nba_superstar", "nfl_superstar" }, 
+		isFameCareer = true,
+		description = "A legend of the sport - Hall of Fame bound!" },
 
 	-- MODEL CAREER PATH (Celebrity gamepass)
 	-- CRITICAL FIX: Clarified amateur_model is entry point to modeling career
@@ -7781,6 +7802,13 @@ local CareerTracks = {
 	-- Sports path
 	sports_player = { "minor_league", "professional_athlete", "star_athlete" },
 	sports_coach = { "gym_instructor", "sports_coach", "head_coach" },
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPORTS-PROGRESSION-20: ATHLETE CAREER TRACK!
+	-- User feedback: "Amateur Athlete doesn't progress to NBA"
+	-- This track connects amateur_athlete → college_athlete → pro_prospect → pro_athlete → star → legend
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	sports_athlete = { "amateur_athlete", "college_athlete", "pro_prospect", "pro_athlete_fame", "star_player", "sports_legend" },
 
 	-- CRITICAL FIX: NBA and NFL career tracks for proper promotion!
 	sports_nba = { "nba_g_league", "nba_player", "nba_starter", "nba_allstar", "nba_superstar" },
@@ -15176,7 +15204,8 @@ function LifeBackend:tickCareer(state)
 						education = { "education_school", "education_university" },
 						science = { "science" },
 						-- CRITICAL FIX: Added sports_nba, sports_nfl, sports_mlb for NBA/NFL/MLB auto-promotion!
-						sports = { "sports_player", "sports_coach", "sports_nba", "sports_nfl", "sports_mlb" },
+						-- CRITICAL FIX #SPORTS-PROGRESSION-21: Added sports_athlete track for Amateur Athlete progression!
+						sports = { "sports_player", "sports_coach", "sports_nba", "sports_nfl", "sports_mlb", "sports_athlete" },
 						military = { "military_enlisted", "military_officer" },
 						esports = { "esports" },
 						racing = { "racing" },
