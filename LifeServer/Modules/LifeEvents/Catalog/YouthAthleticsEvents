@@ -1506,7 +1506,8 @@ YouthAthleticsEvents.events = {
 			local isActivelyOnTeam = (flags.varsity_basketball and flags.plays_basketball) or
 				(flags.varsity_football and flags.plays_football) or
 				(flags.varsity_baseball and flags.plays_baseball) or
-				(flags.varsity_soccer and flags.plays_soccer)
+				(flags.varsity_soccer and flags.plays_soccer) or
+				(flags.varsity_track and flags.runs_track)
 			return isActivelyOnTeam
 		end,
 		blockedByFlags = { in_prison = true },
@@ -1572,7 +1573,8 @@ YouthAthleticsEvents.events = {
 			local isActivelyOnTeam = (flags.varsity_basketball and flags.plays_basketball) or
 				(flags.varsity_football and flags.plays_football) or
 				(flags.varsity_baseball and flags.plays_baseball) or
-				(flags.varsity_soccer and flags.plays_soccer)
+				(flags.varsity_soccer and flags.plays_soccer) or
+				(flags.varsity_track and flags.runs_track)
 			-- Also need to have won district or regional first
 			local hasQualified = flags.district_champion or flags.regional_champion
 			return isActivelyOnTeam and hasQualified
@@ -1648,7 +1650,8 @@ YouthAthleticsEvents.events = {
 			local isVarsityAthlete = (flags.varsity_basketball and flags.plays_basketball) or
 				(flags.varsity_football and flags.plays_football) or
 				(flags.varsity_baseball and flags.plays_baseball) or
-				(flags.varsity_soccer and flags.plays_soccer)
+				(flags.varsity_soccer and flags.plays_soccer) or
+				(flags.varsity_track and flags.runs_track)
 			
 			if not isVarsityAthlete then return false end
 			

@@ -812,12 +812,12 @@ Teen.events = {
 		eligibility = function(state)
 			if not state.Flags then return false end
 			local flags = state.Flags
+			-- Must have BOTH varsity specific flag AND plays flag - no fallback to generic varsity_athlete
 			local isActivelyOnTeam = (flags.varsity_basketball and flags.plays_basketball) or
 				(flags.varsity_football and flags.plays_football) or
 				(flags.varsity_baseball and flags.plays_baseball) or
 				(flags.varsity_soccer and flags.plays_soccer) or
-				(flags.varsity_track and flags.runs_track) or
-				(flags.varsity_athlete and (flags.plays_basketball or flags.plays_football or flags.plays_baseball or flags.plays_soccer or flags.runs_track))
+				(flags.varsity_track and flags.runs_track)
 			return isActivelyOnTeam
 		end,
 		blockedByFlags = { quit_sports = true },
@@ -1582,19 +1582,25 @@ Teen.events = {
 
 		choices = {
 			{ text = "Go all out with face paint and cheering", effects = { Happiness = 7 }, setFlags = { school_spirit = true }, feedText = "You were the loudest fan in the stands!" },
-			-- CRITICAL FIX: "Play in the big game" should only be available if player is already on a team
+			-- CRITICAL FIX: "Play in the big game" should only be available if player is ALREADY on a team
 			-- Changed to only set school_spirit - varsity_athlete should only come from actual tryouts
 			{ 
 				text = "Play in the big game", 
 				effects = { Health = 3, Happiness = 8 }, 
 				setFlags = { school_spirit = true, played_rivalry_game = true }, 
 				hintCareer = "sports", 
-				feedText = "You cheered on your team with passion!",
-				-- Only show this option if player is already on a team - otherwise they're just a fan
+				feedText = "You played your heart out! What a game!",
+				-- Only show this option if player is ACTUALLY on a team
 				eligibility = function(state)
-					if not state.Flags then return true end -- Default to fan experience
-					-- If player is on a varsity team, they get to "play" - otherwise they're cheering
-					return state.Flags.varsity_athlete or state.Flags.on_sports_team or state.Flags.school_sports
+					if not state.Flags then return false end -- No flags = no sports
+					-- Must have BOTH varsity flag AND playing flag to actually play
+					local isOnTeam = (state.Flags.varsity_basketball and state.Flags.plays_basketball) or
+						(state.Flags.varsity_football and state.Flags.plays_football) or
+						(state.Flags.varsity_baseball and state.Flags.plays_baseball) or
+						(state.Flags.varsity_soccer and state.Flags.plays_soccer) or
+						(state.Flags.varsity_track and state.Flags.runs_track) or
+						state.Flags.on_sports_team or state.Flags.school_sports
+					return isOnTeam
 				end,
 			},
 			{ text = "Don't really care about sports", effects = { Happiness = 1 }, feedText = "School spirit isn't really your thing." },
