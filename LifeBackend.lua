@@ -6866,23 +6866,27 @@ local JobCatalogList = {
 		grantsFlags = { "fitness_experience", "trainer" },
 		description = "Must be in excellent physical shape" },
 	{ id = "minor_league", name = "Minor League Player", company = "Farm Team", emoji = "⚾", salary = 45000, minAge = 18, requirement = nil, category = "sports",
-		minStats = { Health = 70 }, difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 so requiresFlags uses OR logic (need ANY, not ALL)
-		requiresFlags = { "athlete", "school_sports", "plays_soccer", "plays_basketball", "varsity_athlete", "team_player", "camp_athlete", "passionate_athlete", "athletic_talent", "sports_interest", "athletic_kid", "sporty_kid", "on_sports_team", "school_athlete" }, -- OR logic - any works
+		minStats = { Health = 70 }, difficulty = 3, -- CRITICAL FIX #SPORTS-31: Reduced to 3
+		-- CRITICAL FIX #SPORTS-31: Accept flags from amateur_athlete path AND youth sports path!
+		requiresFlags = { "athlete", "school_sports", "plays_soccer", "plays_basketball", "varsity_athlete", "team_player", "camp_athlete", "passionate_athlete", "athletic_talent", "sports_interest", "athletic_kid", "sporty_kid", "on_sports_team", "school_athlete", "amateur_status", "college_athlete", "college_sports", "plays_football", "plays_baseball" },
 		grantsFlags = { "minor_league_player", "pro_sports_experience", "professional_athlete_training" },
-		description = "Requires sports background - must have athletic experience from youth" },
+		description = "Farm team player - working toward the majors. Path from Amateur Athlete!" },
 	{ id = "professional_athlete", name = "Professional Athlete", company = "Sports Team", emoji = "🏆", salary = 450000, minAge = 21, requirement = nil, category = "sports",
-		minStats = { Health = 80 }, difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
-		requiresFlags = { "minor_league_player", "pro_sports_experience", "professional_athlete_training", "varsity_athlete" }, -- CRITICAL FIX: Must go through minor leagues
-		grantsFlags = { "pro_athlete", "sports_star", "famous_athlete" },
+		minStats = { Health = 80 }, difficulty = 3, -- CRITICAL FIX #SPORTS-32: Reduced to 3
+		-- CRITICAL FIX #SPORTS-32: Accept flags from amateur_athlete path AND minor league path!
+		requiresFlags = { "minor_league_player", "pro_sports_experience", "professional_athlete_training", "varsity_athlete", "college_athlete", "college_sports", "pro_potential", "draft_eligible", "amateur_status", "athletic_talent" },
+		grantsFlags = { "pro_athlete", "sports_star", "famous_athlete", "professional_athlete" },
 		description = "Requires minor league experience - elite athletic ability" },
 	{ id = "star_athlete", name = "Star Athlete", company = "Champion Team", emoji = "⭐", salary = 8000000, minAge = 24, requirement = nil, category = "sports",
-		minStats = { Health = 85 }, difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
-		requiresFlags = { "pro_athlete", "sports_star", "famous_athlete" }, -- CRITICAL FIX: Must be pro first
+		minStats = { Health = 85 }, difficulty = 3, -- CRITICAL FIX #SPORTS-47: Reduced to 3
+		-- CRITICAL FIX #SPORTS-47: Accept flags from multiple paths!
+		requiresFlags = { "pro_athlete", "sports_star", "famous_athlete", "professional_athlete", "nba_player", "nfl_player", "mlb_player", "star_athlete" },
 		grantsFlags = { "superstar_athlete", "sports_legend", "sports_icon" },
 		description = "Requires pro athlete career - world-class ability" },
 	{ id = "sports_coach", name = "Sports Coach", company = "High School", emoji = "📋", salary = 55000, minAge = 25, requirement = "bachelor", category = "sports",
-		minStats = { Smarts = 45 }, difficulty = 4, 
-		requiresFlags = { "athlete", "school_sports", "fitness_experience", "minor_league_player", "pro_athlete", "coach_experience", "passionate_athlete", "athletic_talent", "athletic_kid", "sporty_kid", "on_sports_team", "team_player" }, -- CRITICAL FIX: Accept childhood athletic flags
+		minStats = { Smarts = 45 }, difficulty = 3, -- CRITICAL FIX #SPORTS-34: Reduced to 3
+		-- CRITICAL FIX #SPORTS-34: Accept flags from amateur_athlete path!
+		requiresFlags = { "athlete", "school_sports", "fitness_experience", "minor_league_player", "pro_athlete", "coach_experience", "passionate_athlete", "athletic_talent", "athletic_kid", "sporty_kid", "on_sports_team", "team_player", "amateur_status", "college_athlete", "varsity_athlete" },
 		grantsFlags = { "coach_experience", "coaching_career" },
 		description = "Requires athletic background - teaching and athletic knowledge" },
 	-- CRITICAL FIX: Added senior_coach position between coach and head_coach
@@ -6903,11 +6907,11 @@ local JobCatalogList = {
 	-- Player must have proper basketball background and be drafted to access these
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "nba_g_league", name = "G-League Player", company = "NBA G-League", emoji = "🏀", salary = 45000, minAge = 19, maxAge = 28, requirement = nil, category = "sports",
-		minStats = { Health = 75 }, difficulty = 5, -- CRITICAL FIX: Reduced from 8 to 5 so requiresFlags uses OR logic (need ANY, not ALL)
-		-- CRITICAL FIX: Accept all basketball-related flags from NBA events AND childhood athletic flags (OR logic - any works)
-		requiresFlags = { "college_basketball", "basketball_prodigy", "march_madness_star", "nba_dream_setback", "basketball_talent", "camp_standout", "varsity_athlete", "plays_basketball", "aau_player", "passionate_athlete", "athletic_talent", "sports_interest", "athletic_kid", "sporty_kid", "on_sports_team" },
-		grantsFlags = { "nba_g_league_player", "pro_basketball" },
-		description = "Development league - requires basketball background" },
+		minStats = { Health = 75 }, difficulty = 3, -- CRITICAL FIX #SPORTS-29: Reduced to 3 for OR logic
+		-- CRITICAL FIX #SPORTS-29: Accept flags from amateur_athlete path AND youth sports path!
+		requiresFlags = { "college_basketball", "basketball_prodigy", "march_madness_star", "nba_dream_setback", "basketball_talent", "camp_standout", "varsity_athlete", "plays_basketball", "aau_player", "passionate_athlete", "athletic_talent", "sports_interest", "athletic_kid", "sporty_kid", "on_sports_team", "amateur_status", "college_athlete", "college_sports", "nba_dream", "basketball_player", "pro_potential" },
+		grantsFlags = { "nba_g_league_player", "pro_basketball", "nba_development" },
+		description = "Development league - requires basketball background. Path from Amateur Athlete!" },
 	{ id = "nba_player", name = "NBA Player", company = "NBA Team", emoji = "🏀", salary = 925000, minAge = 19, maxAge = 38, requirement = nil, category = "sports",
 		minStats = { Health = 80 }, difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
 		-- Must have nba_player flag from draft events OR g-league experience OR basketball prodigy
@@ -6939,12 +6943,11 @@ local JobCatalogList = {
 	-- Player must have proper football background and be drafted to access these
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "nfl_practice_squad", name = "NFL Practice Squad", company = "NFL Team", emoji = "🏈", salary = 200000, minAge = 21, maxAge = 28, requirement = nil, category = "sports",
-		minStats = { Health = 80 }, difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 so requiresFlags uses OR logic (need ANY, not ALL)
-		-- CRITICAL FIX: Accept all football-related flags from NFL events! (OR logic - any works)
-		-- Added plays_football and varsity_athlete for better compatibility with events
-		requiresFlags = { "college_football", "football_star", "bowl_game_mvp", "nfl_dream_crushed", "football_talent", "camp_standout", "varsity_football", "plays_football", "varsity_athlete" },
-		grantsFlags = { "nfl_practice_squad_player", "pro_football" },
-		description = "Practice squad - requires football background" },
+		minStats = { Health = 80 }, difficulty = 3, -- CRITICAL FIX #SPORTS-30: Reduced to 3 for OR logic
+		-- CRITICAL FIX #SPORTS-30: Accept flags from amateur_athlete path AND youth sports path!
+		requiresFlags = { "college_football", "football_star", "bowl_game_mvp", "nfl_dream_crushed", "football_talent", "camp_standout", "varsity_football", "plays_football", "varsity_athlete", "amateur_status", "college_athlete", "college_sports", "nfl_dream", "football_player", "pro_potential", "athletic_talent", "sporty_kid", "athletic_kid", "on_sports_team" },
+		grantsFlags = { "nfl_practice_squad_player", "pro_football", "nfl_development" },
+		description = "Practice squad - requires football background. Path from Amateur Athlete!" },
 	{ id = "nfl_player", name = "NFL Player", company = "NFL Team", emoji = "🏈", salary = 750000, minAge = 21, maxAge = 36, requirement = nil, category = "sports",
 		minStats = { Health = 85 }, difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
 		-- Must have nfl_drafted flag from draft events OR practice squad experience OR football prodigy
@@ -6976,16 +6979,17 @@ local JobCatalogList = {
 	-- Player must have proper baseball background and be drafted to access these
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "minor_league_baseball", name = "Minor League Player", company = "MLB Organization", emoji = "⚾", salary = 15000, minAge = 17, maxAge = 35, requirement = nil, category = "sports",
-		minStats = { Health = 70 }, difficulty = 5,
-		-- Accept all baseball-related flags from events AND childhood athletic flags (OR logic)
-		requiresFlags = { "mlb_drafted", "college_baseball", "travel_baseball", "baseball_talent", "varsity_baseball", "plays_baseball", "athletic_talent", "sporty_kid", "on_sports_team" },
+		minStats = { Health = 70 }, difficulty = 3, -- CRITICAL FIX #SPORTS-42: Reduced for OR logic
+		-- CRITICAL FIX #SPORTS-42: Accept flags from amateur_athlete path AND youth sports path!
+		requiresFlags = { "mlb_drafted", "college_baseball", "travel_baseball", "baseball_talent", "varsity_baseball", "plays_baseball", "athletic_talent", "sporty_kid", "on_sports_team", "amateur_status", "college_athlete", "college_sports", "baseball_player", "pro_potential" },
 		grantsFlags = { "minor_league_player", "pro_baseball", "baseball_career" },
-		description = "Minor leagues - requires baseball background" },
+		description = "Minor leagues - requires baseball background. Path from Amateur Athlete!" },
 	{ id = "aaa_player", name = "Triple-A Player", company = "MLB Organization", emoji = "⚾", salary = 25000, minAge = 19, maxAge = 35, requirement = nil, category = "sports",
-		minStats = { Health = 75 }, difficulty = 5,
-		requiresFlags = { "minor_league_player", "aa_player", "breakout_season", "mlb_prospect", "pro_baseball" },
+		minStats = { Health = 75 }, difficulty = 3, -- CRITICAL FIX #SPORTS-43: Reduced for OR logic
+		-- CRITICAL FIX #SPORTS-43: Accept flags from multiple paths!
+		requiresFlags = { "minor_league_player", "aa_player", "breakout_season", "mlb_prospect", "pro_baseball", "pro_potential", "college_baseball", "baseball_talent" },
 		grantsFlags = { "aaa_player", "one_step_away", "pro_baseball" },
-		description = "One step from the majors - promoted from AA" },
+		description = "One step from the majors - promoted from AA or minor leagues!" },
 	{ id = "mlb_player", name = "MLB Player", company = "MLB Team", emoji = "⚾", salary = 720000, minAge = 19, maxAge = 40, requirement = nil, category = "sports",
 		minStats = { Health = 80 }, difficulty = 5,
 		-- Must have mlb_player flag from call-up events OR AAA experience
@@ -7458,43 +7462,47 @@ local JobCatalogList = {
 	-- CRITICAL FIX: Renamed from "Amateur" to "Amateur Athlete" for clarity
 	{ id = "amateur_athlete", name = "Amateur Athlete", company = "Local Leagues", emoji = "🏃", salary = 250, minAge = 14, requirement = nil, category = "sports",
 		difficulty = 2, minStats = { Health = 60 }, 
-		-- CRITICAL FIX #SPORTS-PROGRESSION-18: Grant MANY sports flags to enable progression!
-		grantsFlags = { "athlete", "amateur_status", "plays_sports", "athletic_background", "on_sports_team", "sporty_kid", "athletic_kid", "likes_sports", "athletic_talent" }, 
+		-- CRITICAL FIX #SPORTS-35: Grant MANY sports flags to enable progression!
+		-- These flags work with: 1) Youth events (varsity tryouts), 2) College sports events, 3) Pro draft events
+		grantsFlags = { "athlete", "amateur_status", "plays_sports", "athletic_background", "on_sports_team", "sporty_kid", "athletic_kid", "likes_sports", "athletic_talent", "passionate_athlete", "school_sports", "natural_athlete", "team_player", "sports_interest" }, 
 		isFameCareer = true,
 		description = "Entry point to sports career - competing at amateur level. Path to NBA/NFL!" },
 	{ id = "college_athlete", name = "College Athlete", company = "University", emoji = "🎓", salary = 0, minAge = 18, requirement = nil, category = "sports",
 		difficulty = 3, minStats = { Health = 70 }, -- CRITICAL FIX: Reduced from 4 to 3
-		requiresFlags = { "amateur_status" }, 
-		-- CRITICAL FIX: Grant more flags including varsity flags!
-		grantsFlags = { "college_sports", "scholarship", "college_athlete", "scholarship_athlete", "varsity_athlete", "athletic_background" }, 
+		-- CRITICAL FIX #SPORTS-24: Accept MANY flags! Works for amateur_athlete path AND youth sports path!
+		-- This ensures compatibility with: 1) Amateur Athlete job path, 2) Varsity tryout events, 3) College scholarship events
+		requiresFlags = { "amateur_status", "varsity_athlete", "varsity_basketball", "varsity_football", "varsity_baseball", "varsity_soccer", "college_basketball", "college_football", "college_baseball", "college_soccer", "scholarship_athlete", "athletic_talent", "sporty_kid", "athletic_kid", "plays_basketball", "plays_football" }, 
+		-- CRITICAL FIX: Grant more flags including varsity flags and in_college!
+		grantsFlags = { "college_sports", "scholarship", "college_athlete", "scholarship_athlete", "varsity_athlete", "athletic_background", "in_college", "college_student", "enrolled_college" }, 
 		isFameCareer = true,
 		description = "Playing for your college team - scouts are watching!" },
 	{ id = "pro_prospect", name = "Pro Prospect", company = "Draft Pool", emoji = "📋", salary = 50000, minAge = 20, requirement = nil, category = "sports",
-		difficulty = 4, minStats = { Health = 75 }, -- CRITICAL FIX: Reduced from 5 to 4
-		-- CRITICAL FIX #SPORTS-PROGRESSION-19: Only require college_sports (not 3 flags with AND logic!)
-		requiresFlags = { "college_sports" }, 
-		grantsFlags = { "draft_eligible", "pro_potential", "nba_draft_eligible", "nfl_draft_eligible" }, 
+		difficulty = 3, minStats = { Health = 75 }, -- CRITICAL FIX: Reduced from 4 to 3
+		-- CRITICAL FIX #SPORTS-25: Accept flags from BOTH paths - amateur_athlete AND youth sports!
+		-- OR logic: need ANY of these flags
+		requiresFlags = { "college_sports", "college_athlete", "college_basketball", "college_football", "college_baseball", "scholarship_athlete", "varsity_athlete", "march_madness_star", "bowl_game_mvp", "nba_draft_eligible", "nfl_draft_eligible", "athletic_talent", "sporty_kid" }, 
+		grantsFlags = { "draft_eligible", "pro_potential", "nba_draft_eligible", "nfl_draft_eligible", "nba_declared", "nfl_declared" }, 
 		isFameCareer = true,
 		description = "Scouts are watching! You could be drafted to NBA or NFL!" },
 	{ id = "pro_athlete_fame", name = "Professional Athlete", company = "Pro Team", emoji = "🏆", salary = 1000000, minAge = 21, requirement = nil, category = "sports",
-		difficulty = 4, minStats = { Health = 80 }, -- CRITICAL FIX: Reduced from 5 to 4
-		-- CRITICAL FIX: Only require pro_potential (not 3 flags with AND logic!)
-		requiresFlags = { "pro_potential" }, 
-		grantsFlags = { "pro_athlete", "team_player", "professional_athlete", "nba_player", "nfl_player" }, 
+		difficulty = 3, minStats = { Health = 80 }, -- CRITICAL FIX: Reduced from 4 to 3
+		-- CRITICAL FIX #SPORTS-26: Accept flags from BOTH paths!
+		requiresFlags = { "pro_potential", "draft_eligible", "nba_drafted", "nfl_drafted", "nba_declared", "nfl_declared", "nba_player", "nfl_player", "pro_basketball", "pro_football", "nba_g_league_player", "nfl_practice_squad_player" }, 
+		grantsFlags = { "pro_athlete", "team_player", "professional_athlete", "nba_player", "nfl_player", "nba_active", "nfl_active" }, 
 		isFameCareer = true,
 		description = "Playing professionally - you made it to the big leagues!" },
 	{ id = "star_player", name = "Star Player", company = "Champion Team", emoji = "⭐", salary = 15000000, minAge = 23, requirement = nil, category = "sports",
-		difficulty = 4, minStats = { Health = 85 }, -- CRITICAL FIX: Reduced from 5 to 4
-		-- CRITICAL FIX: Only require pro_athlete (not 3 flags with AND logic!)
-		requiresFlags = { "pro_athlete" }, 
-		grantsFlags = { "star_athlete", "mvp_candidate", "nba_allstar", "nfl_pro_bowler" }, 
+		difficulty = 3, minStats = { Health = 85 }, -- CRITICAL FIX: Reduced from 4 to 3
+		-- CRITICAL FIX #SPORTS-27: Accept flags from BOTH paths!
+		requiresFlags = { "pro_athlete", "professional_athlete", "nba_active", "nfl_active", "nba_player", "nfl_player", "nba_starter", "nfl_starter", "allstar_candidate", "mvp_candidate" }, 
+		grantsFlags = { "star_athlete", "mvp_candidate", "nba_allstar", "nfl_pro_bowler", "nba_star", "nfl_star", "all_star_player" }, 
 		isFameCareer = true,
 		description = "One of the best in the league - All-Star/Pro Bowl!" },
 	{ id = "sports_legend", name = "Sports Legend", company = "Hall of Fame", emoji = "👑", salary = 50000000, minAge = 28, requirement = nil, category = "sports",
-		difficulty = 4, minStats = { Health = 80 }, -- CRITICAL FIX: Reduced from 5 to 4
-		-- CRITICAL FIX: Only require star_athlete (not 3 flags with AND logic!)
-		requiresFlags = { "star_athlete" }, 
-		grantsFlags = { "sports_legend", "hall_of_famer", "nba_superstar", "nfl_superstar" }, 
+		difficulty = 3, minStats = { Health = 80 }, -- CRITICAL FIX: Reduced from 4 to 3
+		-- CRITICAL FIX #SPORTS-28: Accept flags from BOTH paths!
+		requiresFlags = { "star_athlete", "nba_star", "nfl_star", "nba_allstar", "nfl_pro_bowler", "all_star_player", "nba_mvp", "nfl_mvp", "nba_champion", "super_bowl_champion" }, 
+		grantsFlags = { "sports_legend", "hall_of_famer", "nba_superstar", "nfl_superstar", "basketball_legend", "football_legend" }, 
 		isFameCareer = true,
 		description = "A legend of the sport - Hall of Fame bound!" },
 
@@ -22381,7 +22389,31 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			state.Flags.sporty_kid = true
 			state.Flags.athletic_background = true
 			
-			if playerAge >= 14 and playerAge <= 18 then
+			-- CRITICAL FIX #SPORTS-48: Check college FIRST before high school!
+			-- If player is in college (17-24) AND has college flags, do college logic
+			local isInCollege = state.Flags.in_college or state.Flags.college_student or state.Flags.enrolled_college or state.Flags.college_athlete
+			
+			if playerAge >= 17 and playerAge <= 24 and isInCollege then
+				-- College age AND in college - chance for college team!
+				local roll = RANDOM:NextInteger(1, 100)
+				local bonus = 0
+				if state.Flags.varsity_basketball then bonus = bonus + 35 end
+				if state.Flags.basketball_talent then bonus = bonus + 25 end
+				if state.Flags.aau_player then bonus = bonus + 20 end
+				if state.Flags.amateur_status then bonus = bonus + 15 end
+				
+				if roll + bonus >= 55 then
+					state.Flags.college_basketball = true
+					state.Flags.college_athlete = true
+					state.Flags.scholarship_athlete = true
+					state.Flags.college_sports = true
+					self:logYearEvent(state, "achievement", "🏀 Made the COLLEGE BASKETBALL team! NBA scouts will be watching!", "🏀")
+					print("[LifeBackend] 🏀 MADE COLLEGE BASKETBALL!")
+				else
+					state.Flags.college_intramural = true
+					self:logYearEvent(state, "sports", "🏀 Didn't make the college team, but you're playing intramural!", "🏀")
+				end
+			elseif playerAge >= 14 and playerAge <= 18 then
 				-- High school - chance for varsity!
 				local roll = RANDOM:NextInteger(1, 100)
 				local bonus = 0
@@ -22389,6 +22421,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				if state.Flags.natural_athlete then bonus = bonus + 20 end
 				if state.Flags.aau_player then bonus = bonus + 25 end
 				if state.Flags.school_basketball then bonus = bonus + 15 end
+				if state.Flags.amateur_status then bonus = bonus + 15 end
 				
 				if roll + bonus >= 50 then
 					state.Flags.varsity_basketball = true
@@ -22401,26 +22434,11 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 					self:logYearEvent(state, "sports", "🏀 Made the JV basketball team! Keep working hard!", "🏀")
 					print("[LifeBackend] 🏀 Made JV basketball")
 				end
-			elseif playerAge >= 17 and playerAge <= 24 then
-				-- College age - chance for college team!
-				if state.Flags.in_college or state.Flags.college_student or state.Flags.enrolled_college then
-					local roll = RANDOM:NextInteger(1, 100)
-					local bonus = 0
-					if state.Flags.varsity_basketball then bonus = bonus + 35 end
-					if state.Flags.basketball_talent then bonus = bonus + 25 end
-					if state.Flags.aau_player then bonus = bonus + 20 end
-					
-					if roll + bonus >= 55 then
-						state.Flags.college_basketball = true
-						state.Flags.college_athlete = true
-						state.Flags.scholarship_athlete = true
-						self:logYearEvent(state, "achievement", "🏀 Made the COLLEGE BASKETBALL team! NBA scouts will be watching!", "🏀")
-						print("[LifeBackend] 🏀 MADE COLLEGE BASKETBALL!")
-					else
-						state.Flags.college_intramural = true
-						self:logYearEvent(state, "sports", "🏀 Didn't make the college team, but you're playing intramural!", "🏀")
-					end
-				end
+			elseif playerAge >= 19 and playerAge <= 24 then
+				-- Not in college but college age - try semi-pro/amateur leagues
+				state.Flags.amateur_basketball = true
+				state.Flags.plays_basketball = true
+				self:logYearEvent(state, "sports", "🏀 Playing in amateur basketball leagues! Consider joining a team!", "🏀")
 			else
 				-- Younger age - youth basketball
 				state.Flags.youth_sports = true
@@ -22434,7 +22452,30 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			state.Flags.sporty_kid = true
 			state.Flags.athletic_background = true
 			
-			if playerAge >= 14 and playerAge <= 18 then
+			-- CRITICAL FIX #SPORTS-49: Check college FIRST before high school!
+			local isInCollege = state.Flags.in_college or state.Flags.college_student or state.Flags.enrolled_college or state.Flags.college_athlete
+			
+			if playerAge >= 17 and playerAge <= 24 and isInCollege then
+				-- College age AND in college - chance for college team!
+				local roll = RANDOM:NextInteger(1, 100)
+				local bonus = 0
+				if state.Flags.varsity_football then bonus = bonus + 35 end
+				if state.Flags.football_talent then bonus = bonus + 25 end
+				if state.Flags.football_star then bonus = bonus + 20 end
+				if state.Flags.amateur_status then bonus = bonus + 15 end
+				
+				if roll + bonus >= 55 then
+					state.Flags.college_football = true
+					state.Flags.college_athlete = true
+					state.Flags.scholarship_athlete = true
+					state.Flags.college_sports = true
+					self:logYearEvent(state, "achievement", "🏈 Made the COLLEGE FOOTBALL team! NFL scouts will be watching!", "🏈")
+					print("[LifeBackend] 🏈 MADE COLLEGE FOOTBALL!")
+				else
+					state.Flags.college_intramural = true
+					self:logYearEvent(state, "sports", "🏈 Didn't make the college team, but you're playing intramural!", "🏈")
+				end
+			elseif playerAge >= 14 and playerAge <= 18 then
 				-- High school - chance for varsity!
 				local roll = RANDOM:NextInteger(1, 100)
 				local bonus = 0
@@ -22442,6 +22483,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				if state.Flags.natural_athlete then bonus = bonus + 20 end
 				if state.Flags.football_star then bonus = bonus + 25 end
 				if state.Flags.school_football then bonus = bonus + 15 end
+				if state.Flags.amateur_status then bonus = bonus + 15 end
 				
 				if roll + bonus >= 50 then
 					state.Flags.varsity_football = true
@@ -22454,26 +22496,11 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 					self:logYearEvent(state, "sports", "🏈 Made the JV football team! Keep grinding!", "🏈")
 					print("[LifeBackend] 🏈 Made JV football")
 				end
-			elseif playerAge >= 17 and playerAge <= 24 then
-				-- College age - chance for college team!
-				if state.Flags.in_college or state.Flags.college_student or state.Flags.enrolled_college then
-					local roll = RANDOM:NextInteger(1, 100)
-					local bonus = 0
-					if state.Flags.varsity_football then bonus = bonus + 35 end
-					if state.Flags.football_talent then bonus = bonus + 25 end
-					if state.Flags.football_star then bonus = bonus + 20 end
-					
-					if roll + bonus >= 55 then
-						state.Flags.college_football = true
-						state.Flags.college_athlete = true
-						state.Flags.scholarship_athlete = true
-						self:logYearEvent(state, "achievement", "🏈 Made the COLLEGE FOOTBALL team! NFL scouts will be watching!", "🏈")
-						print("[LifeBackend] 🏈 MADE COLLEGE FOOTBALL!")
-					else
-						state.Flags.college_intramural = true
-						self:logYearEvent(state, "sports", "🏈 Didn't make the college team, but you're playing intramural!", "🏈")
-					end
-				end
+			elseif playerAge >= 19 and playerAge <= 24 then
+				-- Not in college but college age - try semi-pro/amateur leagues
+				state.Flags.amateur_football = true
+				state.Flags.plays_football = true
+				self:logYearEvent(state, "sports", "🏈 Playing in amateur football leagues! Consider joining a team!", "🏈")
 			else
 				-- Younger age - youth football
 				state.Flags.youth_sports = true
@@ -26650,7 +26677,8 @@ function LifeBackend:handlePromotion(player)
 		education = { "education_school", "education_university" },
 		science = { "science" },
 		-- CRITICAL FIX: Added sports_nba, sports_nfl, sports_mlb for NBA/NFL/MLB auto-promotion!
-		sports = { "sports_player", "sports_coach", "sports_nba", "sports_nfl", "sports_mlb" },
+		-- CRITICAL FIX #SPORTS-33: Added sports_athlete for Amateur Athlete progression!
+		sports = { "sports_player", "sports_coach", "sports_nba", "sports_nfl", "sports_mlb", "sports_athlete" },
 		military = { "military_enlisted", "military_officer" },
 		esports = { "esports" },
 		racing = { "racing" },

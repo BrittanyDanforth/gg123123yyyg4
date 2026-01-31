@@ -90,6 +90,13 @@ local function hasStrongFootballBackground(state)
 	if f.college_athlete then achievements = achievements + 1 end
 	if f.scholarship_athlete then achievements = achievements + 1 end
 	if f.football_talent then achievements = achievements + 1 end
+	-- CRITICAL FIX #SPORTS-40: Count Amateur Athlete path flags!
+	if f.amateur_status then achievements = achievements + 1 end
+	if f.nfl_dream then achievements = achievements + 1 end
+	if f.pro_potential then achievements = achievements + 1 end
+	if f.draft_eligible then achievements = achievements + 1 end
+	if f.passionate_athlete then achievements = achievements + 1 end
+	if f.college_sports then achievements = achievements + 1 end
 	
 	print("[NFLCareerEvents] 🏈 hasStrongFootballBackground: achievements =", achievements)
 	return achievements >= 2 -- Need at least 2 achievements (now easier to get!)
@@ -976,9 +983,10 @@ NFLCareerEvents.events = {
 			-- User feedback: "Joining NFL is confusing" - need clearer requirements
 			-- Path 1: Traditional - college football (most common, 99% of NFL players)
 			-- Path 2: International/alternative leagues (very rare)
-			local hasPlayedFootball = state.Flags.plays_football or state.Flags.football_player
-			local hasCollegeFootball = state.Flags.college_football or state.Flags.college_athlete
-			local hasVarsityFootball = state.Flags.varsity_football
+			-- Path 3: Amateur Athlete job path!
+			local hasPlayedFootball = state.Flags.plays_football or state.Flags.football_player or state.Flags.nfl_dream
+			local hasCollegeFootball = state.Flags.college_football or state.Flags.college_athlete or state.Flags.college_sports
+			local hasVarsityFootball = state.Flags.varsity_football or state.Flags.varsity_athlete
 			
 			-- Path 1: College football (standard path - almost all NFL players)
 			local hasCollegePath = hasPlayedFootball and hasCollegeFootball
@@ -987,8 +995,12 @@ NFLCareerEvents.events = {
 			local hasElitePath = hasPlayedFootball and hasVarsityFootball and 
 								 (state.Flags.heisman_winner or state.Flags.combine_standout or state.Flags.football_star)
 			
-			if not (hasCollegePath or hasElitePath) then 
-				print("[NFLCareerEvents] ❌ NFL Draft ineligible - no valid path. College:", hasCollegePath, "Elite:", hasElitePath)
+			-- Path 3: CRITICAL FIX #SPORTS-39: Amateur Athlete job path!
+			local hasAmateurPath = state.Flags.amateur_status and hasPlayedFootball and 
+								   (state.Flags.pro_potential or state.Flags.draft_eligible or state.Flags.nfl_draft_eligible)
+			
+			if not (hasCollegePath or hasElitePath or hasAmateurPath) then 
+				print("[NFLCareerEvents] ❌ NFL Draft ineligible - no valid path. College:", hasCollegePath, "Elite:", hasElitePath, "Amateur:", hasAmateurPath)
 				return false 
 			end
 			
@@ -998,7 +1010,7 @@ NFLCareerEvents.events = {
 				return false 
 			end
 			
-			print("[NFLCareerEvents] ✅ NFL Draft ELIGIBLE! Path - College:", hasCollegePath, "Elite:", hasElitePath)
+			print("[NFLCareerEvents] ✅ NFL Draft ELIGIBLE! Path - College:", hasCollegePath, "Elite:", hasElitePath, "Amateur:", hasAmateurPath)
 			return true
 		end,
 		blockedByFlags = { 

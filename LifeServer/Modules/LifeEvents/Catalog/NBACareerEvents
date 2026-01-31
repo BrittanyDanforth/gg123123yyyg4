@@ -89,6 +89,13 @@ local function hasStrongBasketballBackground(state)
 	if f.basketball_player then achievements = achievements + 1 end
 	if f.college_athlete then achievements = achievements + 1 end
 	if f.scholarship_athlete then achievements = achievements + 1 end
+	-- CRITICAL FIX #SPORTS-41: Count Amateur Athlete path flags!
+	if f.amateur_status then achievements = achievements + 1 end
+	if f.nba_dream then achievements = achievements + 1 end
+	if f.pro_potential then achievements = achievements + 1 end
+	if f.draft_eligible then achievements = achievements + 1 end
+	if f.passionate_athlete then achievements = achievements + 1 end
+	if f.college_sports then achievements = achievements + 1 end
 	
 	print("[NBACareerEvents] 🏀 hasStrongBasketballBackground: achievements =", achievements)
 	return achievements >= 2 -- Need at least 2 achievements (now easier to get!)
@@ -659,12 +666,13 @@ NBACareerEvents.events = {
 			-- Path 1: Traditional - college basketball (most common)
 			-- Path 2: High school phenom - varsity + elite talent (rare but possible)
 			-- Path 3: G-League/International - alternative paths
-			local hasPlayedBasketball = state.Flags.plays_basketball or state.Flags.basketball_player
-			local hasCollegeBasketball = state.Flags.college_basketball or state.Flags.college_athlete
-			local hasVarsityBasketball = state.Flags.varsity_basketball
+			-- Path 4: Amateur Athlete path - through job progression!
+			local hasPlayedBasketball = state.Flags.plays_basketball or state.Flags.basketball_player or state.Flags.nba_dream
+			local hasCollegeBasketball = state.Flags.college_basketball or state.Flags.college_athlete or state.Flags.college_sports
+			local hasVarsityBasketball = state.Flags.varsity_basketball or state.Flags.varsity_athlete
 			local isEliteProspect = state.Flags.basketball_prodigy or 
 									(state.Flags.basketball_talent and state.Flags.natural_athlete) or
-									state.Flags.nba_prospect
+									state.Flags.nba_prospect or state.Flags.pro_potential
 			
 			-- Path 1: College basketball (standard path)
 			local hasCollegePath = hasPlayedBasketball and hasCollegeBasketball
@@ -675,8 +683,12 @@ NBACareerEvents.events = {
 			-- Path 3: G-League or international experience
 			local hasAlternativePath = state.Flags.gleague_player or state.Flags.international_basketball
 			
-			if not (hasCollegePath or hasProdigyPath or hasAlternativePath) then 
-				print("[NBACareerEvents] ❌ NBA Draft ineligible - no valid path. College:", hasCollegePath, "Prodigy:", hasProdigyPath, "Alt:", hasAlternativePath)
+			-- Path 4: CRITICAL FIX #SPORTS-38: Amateur Athlete job path!
+			local hasAmateurPath = state.Flags.amateur_status and hasPlayedBasketball and 
+								   (state.Flags.pro_potential or state.Flags.draft_eligible or state.Flags.nba_draft_eligible)
+			
+			if not (hasCollegePath or hasProdigyPath or hasAlternativePath or hasAmateurPath) then 
+				print("[NBACareerEvents] ❌ NBA Draft ineligible - no valid path. College:", hasCollegePath, "Prodigy:", hasProdigyPath, "Alt:", hasAlternativePath, "Amateur:", hasAmateurPath)
 				return false 
 			end
 			
@@ -686,7 +698,7 @@ NBACareerEvents.events = {
 				return false 
 			end
 			
-			print("[NBACareerEvents] ✅ NBA Draft ELIGIBLE! Path - College:", hasCollegePath, "Prodigy:", hasProdigyPath, "Alt:", hasAlternativePath)
+			print("[NBACareerEvents] ✅ NBA Draft ELIGIBLE! Path - College:", hasCollegePath, "Prodigy:", hasProdigyPath, "Alt:", hasAlternativePath, "Amateur:", hasAmateurPath)
 			return true
 		end,
 		blockedByFlags = { 

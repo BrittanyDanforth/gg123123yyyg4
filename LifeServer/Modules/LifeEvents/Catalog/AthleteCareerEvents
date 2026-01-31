@@ -183,6 +183,11 @@ AthleteCareerEvents.events = {
 					state.Flags.basketball_player = true
 					state.Flags.basketball_talent = true
 					state.Flags.nba_dream = true
+					-- CRITICAL FIX #SPORTS-36: Grant flags for college basketball events!
+					state.Flags.varsity_basketball = true
+					state.Flags.varsity_athlete = true
+					state.Flags.aau_player = true
+					state.Flags.school_basketball = true
 					state:ModifyStat("Happiness", 10)
 					state:AddFeed("🏀 You're training for the NBA! PATH: Amateur → College → Pro Prospect → NBA Player! 🌟 Age up to see sports career events!")
 				end,
@@ -199,6 +204,11 @@ AthleteCareerEvents.events = {
 					state.Flags.football_player = true
 					state.Flags.football_talent = true
 					state.Flags.nfl_dream = true
+					-- CRITICAL FIX #SPORTS-37: Grant flags for college football events!
+					state.Flags.varsity_football = true
+					state.Flags.varsity_athlete = true
+					state.Flags.football_star = true
+					state.Flags.school_football = true
 					state:ModifyStat("Happiness", 10)
 					state:AddFeed("🏈 You're training for the NFL! PATH: Amateur → College → Pro Prospect → NFL Player! 🌟 Age up to see sports career events!")
 				end,
@@ -215,6 +225,11 @@ AthleteCareerEvents.events = {
 					state.Flags.baseball_player = true
 					state.Flags.baseball_talent = true
 					state.Flags.mlb_dream = true
+					-- CRITICAL FIX #SPORTS-44: Grant flags for college baseball events!
+					state.Flags.varsity_baseball = true
+					state.Flags.varsity_athlete = true
+					state.Flags.travel_baseball = true
+					state.Flags.school_baseball = true
 					state:ModifyStat("Happiness", 10)
 					state:AddFeed("⚾ You're training for the MLB! PATH: Amateur → College → Minor League → MLB Player! 🌟")
 				end,
@@ -230,6 +245,10 @@ AthleteCareerEvents.events = {
 					state.Flags.plays_soccer = true
 					state.Flags.soccer_player = true
 					state.Flags.soccer_talent = true
+					-- CRITICAL FIX #SPORTS-45: Grant flags for college soccer events!
+					state.Flags.varsity_soccer = true
+					state.Flags.varsity_athlete = true
+					state.Flags.school_soccer = true
 					state:ModifyStat("Happiness", 10)
 					state:AddFeed("⚽ You're training for professional soccer! PATH: Amateur → College → Pro League! 🌟")
 				end,
@@ -287,6 +306,26 @@ AthleteCareerEvents.events = {
 					state.Flags.scholarship_athlete = true
 					state.Flags.college_athlete = true
 					state.Flags.varsity_athlete = true
+					state.Flags.in_college = true
+					state.Flags.college_student = true
+					
+					-- CRITICAL FIX #SPORTS-46: Set sport-specific college flags based on chosen sport!
+					if state.Flags.chosen_sport == "basketball" or state.Flags.plays_basketball then
+						state.Flags.college_basketball = true
+						state.Flags.college_basketball_player = true
+					end
+					if state.Flags.chosen_sport == "football" or state.Flags.plays_football then
+						state.Flags.college_football = true
+						state.Flags.college_football_player = true
+					end
+					if state.Flags.chosen_sport == "baseball" or state.Flags.plays_baseball then
+						state.Flags.college_baseball = true
+						state.Flags.college_baseball_player = true
+					end
+					if state.Flags.chosen_sport == "soccer" or state.Flags.plays_soccer then
+						state.Flags.college_soccer = true
+						state.Flags.college_soccer_player = true
+					end
 					
 					-- CRITICAL: This sets up for promotion to college_athlete job!
 					state:ModifyStat("Happiness", 15)
