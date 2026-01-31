@@ -910,6 +910,112 @@ YouthAthleticsEvents.events = {
 	},
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPORTS-PROGRESSION-16: PRO SPORTS DREAM GUIDE EVENT!
+	-- User feedback: "joining NBA/NFL is confusing" - explicitly explain the path!
+	-- This event fires for athletes age 12-14 and tells them EXACTLY what to do
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	{
+		id = "pro_sports_dream_guide",
+		title = "🌟 Dreaming of the Pros!",
+		emoji = "🌟",
+		textVariants = {
+			"Your coach pulls you aside after practice. 'Kid, you've got potential. Have you ever thought about playing professionally?'",
+			"You're watching the big game on TV when Dad says, 'You know, with talent like yours, that could be YOU one day.'",
+			"A local sports reporter interviews you for a story about youth athletes. 'What's your dream?' they ask.",
+			"At the youth sports banquet, a speaker who played professionally tells their story. Could that be YOUR future?",
+			"Your favorite pro player releases a documentary about their journey from youth leagues to the pros. You're inspired!",
+		},
+		text = "Your coach pulls you aside after practice. 'Kid, you've got potential. Have you ever thought about playing professionally?'",
+		category = "youth_athletics",
+		weight = 28,
+		minAge = 12, maxAge = 14,
+		baseChance = 0.60,
+		oneTime = true,
+		blockedByFlags = { pro_dream_explained = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
+		eligibility = function(state)
+			if not canPlaySports(state) then return false end
+			if not state.Flags then return false end
+			-- Must have a sport and some athletic interest
+			local hasSport = state.Flags.plays_basketball or state.Flags.plays_football or 
+							 state.Flags.plays_soccer or state.Flags.plays_baseball
+			local hasInterest = state.Flags.sporty_kid or state.Flags.athletic_kid or 
+								state.Flags.dedicated_athlete or state.Flags.natural_athlete
+			return hasSport or hasInterest
+		end,
+		
+		choices = {
+			{
+				text = "🏀 I want to play in the NBA!",
+				effects = { Happiness = 10 },
+				feedText = "NBA dreams!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.pro_dream_explained = true
+					state.Flags.nba_dream = true
+					state.Flags.plays_basketball = true
+					state.Flags.basketball_dream = true
+					state:ModifyStat("Happiness", 8)
+					-- CRITICAL: Explain the EXACT path to NBA!
+					state:AddFeed("🏀 PATH TO NBA:\n1️⃣ Try out for VARSITY in high school (age 14-18)\n2️⃣ Get a COLLEGE BASKETBALL SCHOLARSHIP\n3️⃣ DECLARE FOR NBA DRAFT at age 19-22\n💡 Use 'Basketball Tryout' in Activities → Education!")
+				end,
+			},
+			{
+				text = "🏈 I want to play in the NFL!",
+				effects = { Happiness = 10 },
+				feedText = "NFL dreams!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.pro_dream_explained = true
+					state.Flags.nfl_dream = true
+					state.Flags.plays_football = true
+					state.Flags.football_dream = true
+					state:ModifyStat("Happiness", 8)
+					-- CRITICAL: Explain the EXACT path to NFL!
+					state:AddFeed("🏈 PATH TO NFL:\n1️⃣ Try out for VARSITY in high school (age 14-18)\n2️⃣ Get a COLLEGE FOOTBALL SCHOLARSHIP\n3️⃣ DECLARE FOR NFL DRAFT at age 21-24\n💡 Use 'Football Tryout' in Activities → Education!")
+				end,
+			},
+			{
+				text = "⚽ I want to play professional soccer!",
+				effects = { Happiness = 10 },
+				feedText = "Soccer dreams!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.pro_dream_explained = true
+					state.Flags.soccer_dream = true
+					state.Flags.plays_soccer = true
+					state:ModifyStat("Happiness", 8)
+					state:AddFeed("⚽ PATH TO PRO SOCCER: Youth → Varsity → College → Professional League!\n💡 Use 'Soccer Tryout' in Activities!")
+				end,
+			},
+			{
+				text = "⚾ I want to play in the MLB!",
+				effects = { Happiness = 10 },
+				feedText = "MLB dreams!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.pro_dream_explained = true
+					state.Flags.mlb_dream = true
+					state.Flags.plays_baseball = true
+					state:ModifyStat("Happiness", 8)
+					state:AddFeed("⚾ PATH TO MLB: Youth → Varsity → College → Minor Leagues → MLB Draft!\n💡 Use 'Baseball Tryout' in Activities!")
+				end,
+			},
+			{
+				text = "I'm just playing for fun",
+				effects = { Happiness = 5 },
+				feedText = "Having fun is what matters!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.pro_dream_explained = true
+					state.Flags.casual_athlete = true
+					state:AddFeed("🎮 Sports are fun! No pressure to go pro. Enjoy the game!")
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- MIDDLE SCHOOL SPORTS (Ages 10-14): School teams and competition
 	-- These set school_sports, athletic_background, and sport-specific skill flags
 	-- ═══════════════════════════════════════════════════════════════════════════════
