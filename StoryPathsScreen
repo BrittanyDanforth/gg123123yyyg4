@@ -401,11 +401,65 @@ local Paths = {
 			{ id = "decree", name = "Royal Order", emoji = "📜", effect = "Make new rules" },
 		}
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HACKER STORY PATH
+	-- User request: "add Hacker and like your choices decide if youra good hacker or bad"
+	-- Two branching paths: White Hat (ethical security) vs Black Hat (criminal)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	hacker = {
+		id = "hacker",
+		name = "Hacker's Path",
+		emoji = "💻",
+		description = "Master the digital world! Choose between White Hat (ethical security) or Black Hat (criminal hacking).",
+		color = Color3.fromRGB(16, 185, 129), -- Emerald/Teal
+		colorPale = Color3.fromRGB(209, 250, 229), -- Light green
+		colorDark = Color3.fromRGB(4, 120, 87), -- Dark teal
+		minAge = 12, -- Can discover hacking young
+		requirements = { smarts = 40 }, -- Need some intelligence
+		isPremium = false, -- Free path for all players
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- STAGES: Progress from beginner to legend
+		-- Early stages are neutral - later stages branch based on choices
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		stages = {
+			{ id = "curious", name = "Curious Kid", emoji = "🤔", description = "Discovered computers and coding" },
+			{ id = "script_kiddie", name = "Script Kiddie", emoji = "📝", description = "Learning basic hacks and scripts" },
+			{ id = "hacker", name = "Hacker", emoji = "💻", description = "Real hacking skills developing" },
+			{ id = "specialist", name = "Specialist", emoji = "🔐", description = "Expert in your chosen field" },
+			{ id = "elite", name = "Elite", emoji = "⚡", description = "Among the best in the world" },
+			{ id = "legend", name = "Cyber Legend", emoji = "👑", description = "Your name is whispered in awe!" },
+		},
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- ACTIONS: Mix of White Hat and Black Hat choices
+		-- Player's choices determine their path!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		actions = {
+			-- NEUTRAL/LEARNING ACTIONS
+			{ id = "study", name = "Study Security", emoji = "📚", effect = "+Skills", description = "Learn cybersecurity fundamentals" },
+			{ id = "practice", name = "Practice Coding", emoji = "⌨️", effect = "+Programming", description = "Improve your coding skills" },
+			{ id = "ctf", name = "CTF Competition", emoji = "🏆", effect = "+Reputation", description = "Compete in Capture The Flag events" },
+			
+			-- WHITE HAT (GOOD) ACTIONS
+			{ id = "bug_bounty", name = "Bug Bounty", emoji = "🐛", effect = "+Money +Ethics", description = "Find and report vulnerabilities legally", isWhiteHat = true },
+			{ id = "pen_test", name = "Pen Test Job", emoji = "🔓", effect = "+Money +Career", description = "Get hired to test security", isWhiteHat = true },
+			{ id = "consult", name = "Security Consult", emoji = "💼", effect = "+Money +Fame", description = "Advise companies on security", isWhiteHat = true, cost = 0 },
+			
+			-- BLACK HAT (BAD) ACTIONS  
+			{ id = "dark_web", name = "Dark Web Job", emoji = "🕸️", effect = "+Big Money", description = "Take criminal hacking jobs", risk = 40, isBlackHat = true },
+			{ id = "hack_bank", name = "Hack Banks", emoji = "🏦", effect = "+Huge Money", description = "Steal from financial systems", risk = 60, isBlackHat = true },
+			{ id = "ransomware", name = "Deploy Ransomware", emoji = "☠️", effect = "+Money", description = "Hold systems hostage", risk = 70, isBlackHat = true },
+		},
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- BRANCHING: Track player's moral choices
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		trackChoices = true, -- UI will track white_hat vs black_hat actions
+		branchingDescription = "Your choices shape your path: 🤍 White Hat = Ethical Security | 🖤 Black Hat = Criminal Hacking",
+	},
 }
 
 -- CRITICAL FIX #3: Stable path order to prevent UI "jumping" when refreshing
 -- pairs() order is not stable in Lua, so use this fixed list instead
-local PATH_ORDER = { "political", "criminal", "mafia", "celebrity", "royal", "royal_born" }
+local PATH_ORDER = { "political", "criminal", "mafia", "celebrity", "royal", "royal_born", "hacker" }
 
 function StoryPathsScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc, playerState)
 	log("=== CREATING StoryPathsScreen ===")
