@@ -1,0 +1,1155 @@
+--[[
+	SuperheroEvents.lua
+	
+	Comprehensive Superhero/Villain life path events for BitLife-style game.
+	
+	═══════════════════════════════════════════════════════════════════════════════
+	SYSTEM OVERVIEW:
+	═══════════════════════════════════════════════════════════════════════════════
+	
+	TWO MAIN PATHS:
+	1. HERO PATH: Protect the innocent, work with authorities, gain public trust
+	2. VILLAIN PATH: Pursue power, control, fear - become a menace
+	3. ANTIHERO PATH: Walk the line between hero and villain
+	
+	POWER TYPES (mutually exclusive - player picks ONE):
+	- strength_power: 💪 Super Strength (lift cars, punch through walls)
+	- speed_power: ⚡ Super Speed (move faster than the eye can see)
+	- telepathy_power: 🧠 Mind Reading/Control
+	- flight_power: 🦅 Flight
+	- invisibility_power: 👻 Invisibility
+	- elemental_power: 🔥 Fire/Ice/Lightning control
+	- healing_power: 💚 Healing (self and others)
+	- tech_power: 🤖 Tech Genius (gadgets, suits, AI)
+	
+	PROGRESSION:
+	- Discovery (ages 8-16): Strange things happen, powers manifest
+	- Awakening (ages 12-18): Learning to control powers
+	- Choice (ages 14-20): Hero or Villain path decision
+	- Rising (ages 16+): Building reputation
+	- Powerful (ages 20+): Major events, teams, nemesis
+	- Legendary (ages 25+): World-changing events
+	
+	FREE vs PREMIUM:
+	- FREE: Basic powers, local hero/villain activities, some story events
+	- PREMIUM (SUPERHERO gamepass): More powers, teams, bases, nemesis, world events
+	
+	CRITICAL FIX: This file follows the exact patterns used in HackerEvents and MafiaEvents
+	to ensure proper integration with LifeBackend, OccupationScreen, and event engine.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local SuperheroEvents = {}
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- HELPER FUNCTIONS
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+-- Random number generator (consistent with other event files)
+local RANDOM = Random.new()
+
+-- Check if player has superhero gamepass (for premium content)
+local function hasSuperheroGamepass(state)
+	return state.Flags and state.Flags.superhero_gamepass == true
+end
+
+-- Check if player has discovered powers
+local function hasPowers(state)
+	return state.Flags and state.Flags.has_powers == true
+end
+
+-- Check if player is on hero path
+local function isHeroPath(state)
+	if not state.Flags then return false end
+	return state.Flags.hero_path == true
+end
+
+-- Check if player is on villain path
+local function isVillainPath(state)
+	if not state.Flags then return false end
+	return state.Flags.villain_path == true
+end
+
+-- Check if player is on antihero path
+local function isAntiheroPath(state)
+	if not state.Flags then return false end
+	-- Antihero is anyone with powers who hasn't committed to hero or villain
+	return state.Flags.has_powers and not state.Flags.hero_path and not state.Flags.villain_path
+end
+
+-- Get player's power type
+local function getPowerType(state)
+	if not state.Flags then return nil end
+	if state.Flags.strength_power then return "strength" end
+	if state.Flags.speed_power then return "speed" end
+	if state.Flags.telepathy_power then return "telepathy" end
+	if state.Flags.flight_power then return "flight" end
+	if state.Flags.invisibility_power then return "invisibility" end
+	if state.Flags.elemental_power then return "elemental" end
+	if state.Flags.healing_power then return "healing" end
+	if state.Flags.tech_power then return "tech" end
+	return nil
+end
+
+-- Get power emoji
+local function getPowerEmoji(powerType)
+	local emojis = {
+		strength = "💪",
+		speed = "⚡",
+		telepathy = "🧠",
+		flight = "🦅",
+		invisibility = "👻",
+		elemental = "🔥",
+		healing = "💚",
+		tech = "🤖",
+	}
+	return emojis[powerType] or "✨"
+end
+
+-- Get alignment score (positive = hero, negative = villain)
+local function getAlignment(state)
+	if not state.Flags then return 0 end
+	local heroAlign = state.Flags.hero_alignment or 0
+	local villainAlign = state.Flags.villain_alignment or 0
+	return heroAlign - villainAlign
+end
+
+-- Modify alignment (positive = more heroic, negative = more villainous)
+local function modifyAlignment(state, amount)
+	state.Flags = state.Flags or {}
+	if amount > 0 then
+		state.Flags.hero_alignment = (state.Flags.hero_alignment or 0) + amount
+	else
+		state.Flags.villain_alignment = (state.Flags.villain_alignment or 0) + math.abs(amount)
+	end
+	
+	-- Update path flags based on alignment
+	local alignment = getAlignment(state)
+	if alignment >= 30 then
+		state.Flags.hero_path = true
+		state.Flags.villain_path = nil
+		state.Flags.antihero_path = nil
+	elseif alignment <= -30 then
+		state.Flags.villain_path = true
+		state.Flags.hero_path = nil
+		state.Flags.antihero_path = nil
+	else
+		state.Flags.antihero_path = true
+	end
+end
+
+-- Check if on superhero story path
+local function isOnSuperheroPath(state)
+	if not state.Paths then return false end
+	return state.Paths.active == "superhero"
+end
+
+-- Block premium events for non-gamepass players
+local function isBlockedByGamepass(state)
+	-- If player has gamepass, never blocked
+	if hasSuperheroGamepass(state) then return false end
+	-- Otherwise blocked for premium content
+	return true
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- POWER DISCOVERY EVENTS (Ages 8-16)
+-- These are the foundational events where players discover they have powers
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+SuperheroEvents.DiscoveryEvents = {
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- PRIMARY POWER DISCOVERY EVENT
+	-- This is the main event where players choose their power type
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "power_awakening",
+		title = "✨ Something Strange...",
+		emoji = "✨",
+		textVariants = {
+			"During a stressful moment at school, something impossible happens. You can't explain it, but you FELT it - power, surging through you.",
+			"You wake up from a vivid dream, and for just a moment, something strange happens. It felt so real...",
+			"Walking home alone, you sense danger before you see it. And then, instinctively, your body does something impossible.",
+			"A near-accident at school should have hurt you. Instead, something protected you. Something from INSIDE you.",
+			"You've always felt different. Today, during gym class, you finally understand why.",
+		},
+		text = "During a stressful moment at school, something impossible happens. You can't explain it, but you FELT it - power, surging through you.",
+		question = "What happened to you?",
+		category = "superhero_discovery",
+		weight = 25,
+		baseChance = 0.40, -- 40% base chance to discover powers
+		minAge = 8,
+		maxAge = 16,
+		oneTime = true,
+		isMilestone = true,
+		blockedByFlags = { has_powers = true, rejected_powers = true },
+		
+		-- Boost chance for players with certain traits
+		eligibility = function(state)
+			if not state or not state.Flags then return true end
+			-- Higher chance if player has "special" traits
+			if state.Flags.curious_mind or state.Flags.brave or state.Flags.athletic_kid then
+				return true
+			end
+			return true
+		end,
+		
+		choices = {
+			{
+				text = "💪 I lifted something impossibly heavy!",
+				effects = { Happiness = 15, Health = 5 },
+				setFlags = { 
+					has_powers = true, 
+					strength_power = true, 
+					power_discovered = true,
+					superhero_path_started = true,
+				},
+				feedText = "💪 YOU HAVE SUPER STRENGTH! You lifted a car like it was nothing!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.power_level = 1
+					state.Flags.power_control = 10 -- Low control initially
+					state:AddFeed("✨ Something has AWAKENED inside you. You have SUPER STRENGTH!")
+				end,
+			},
+			{
+				text = "⚡ Everything around me seemed to slow down!",
+				effects = { Happiness = 15, Health = 5 },
+				setFlags = { 
+					has_powers = true, 
+					speed_power = true, 
+					power_discovered = true,
+					superhero_path_started = true,
+				},
+				feedText = "⚡ YOU HAVE SUPER SPEED! The world moved in slow motion around you!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.power_level = 1
+					state.Flags.power_control = 10
+					state:AddFeed("✨ Something has AWAKENED inside you. You have SUPER SPEED!")
+				end,
+			},
+			{
+				text = "🧠 I heard someone's thoughts in my head!",
+				effects = { Happiness = 10, Smarts = 10 },
+				setFlags = { 
+					has_powers = true, 
+					telepathy_power = true, 
+					power_discovered = true,
+					superhero_path_started = true,
+				},
+				feedText = "🧠 YOU HAVE TELEPATHY! You heard thoughts that weren't your own!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.power_level = 1
+					state.Flags.power_control = 5 -- Telepathy is harder to control
+					state:AddFeed("✨ Something has AWAKENED inside you. You can READ MINDS!")
+				end,
+			},
+			{
+				text = "🦅 I floated off the ground!",
+				effects = { Happiness = 20 },
+				setFlags = { 
+					has_powers = true, 
+					flight_power = true, 
+					power_discovered = true,
+					superhero_path_started = true,
+				},
+				feedText = "🦅 YOU CAN FLY! You defied gravity itself!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.power_level = 1
+					state.Flags.power_control = 15 -- Flight is intuitive
+					state:AddFeed("✨ Something has AWAKENED inside you. You can FLY!")
+				end,
+			},
+			{
+				text = "🤔 Must have imagined it... I'm just a normal kid.",
+				effects = { Happiness = -5 },
+				setFlags = { power_denial = true },
+				feedText = "You convinced yourself it was nothing... but was it?",
+				-- Player can get this event again later if they denied it
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SECONDARY DISCOVERY EVENT (For players who denied first time)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "power_undeniable",
+		title = "⚡ It Happened Again!",
+		emoji = "⚡",
+		textVariants = {
+			"You tried to ignore it, but it happened AGAIN. This time, there's no denying it.",
+			"Remember that strange thing that happened? It just happened again, and this time someone SAW.",
+			"You can't hide from this anymore. Your powers are REAL, and they're getting stronger.",
+		},
+		text = "You tried to ignore it, but it happened AGAIN. This time, there's no denying it.",
+		question = "You can't deny it anymore. What is your power?",
+		category = "superhero_discovery",
+		weight = 30,
+		baseChance = 0.60, -- Higher chance second time
+		minAge = 10,
+		maxAge = 18,
+		oneTime = true,
+		isMilestone = true,
+		requiresFlags = { power_denial = true },
+		blockedByFlags = { has_powers = true },
+		
+		choices = {
+			{
+				text = "💪 I have incredible strength!",
+				effects = { Happiness = 15 },
+				setFlags = { has_powers = true, strength_power = true, power_discovered = true, superhero_path_started = true },
+				feedText = "💪 You finally accept it - you have SUPER STRENGTH!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.power_level = 1
+					state.Flags.power_control = 10
+					state.Flags.power_denial = nil -- Clear denial flag
+				end,
+			},
+			{
+				text = "⚡ I can move at super speed!",
+				effects = { Happiness = 15 },
+				setFlags = { has_powers = true, speed_power = true, power_discovered = true, superhero_path_started = true },
+				feedText = "⚡ You finally accept it - you have SUPER SPEED!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.power_level = 1
+					state.Flags.power_control = 10
+					state.Flags.power_denial = nil
+				end,
+			},
+			{
+				text = "👻 I can become invisible!",
+				effects = { Happiness = 15 },
+				setFlags = { has_powers = true, invisibility_power = true, power_discovered = true, superhero_path_started = true },
+				feedText = "👻 You finally accept it - you can turn INVISIBLE!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.power_level = 1
+					state.Flags.power_control = 15
+					state.Flags.power_denial = nil
+				end,
+			},
+			{
+				text = "🔥 I can control fire/ice/lightning!",
+				effects = { Happiness = 15 },
+				setFlags = { has_powers = true, elemental_power = true, power_discovered = true, superhero_path_started = true },
+				feedText = "🔥 You finally accept it - you control the ELEMENTS!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.power_level = 1
+					state.Flags.power_control = 5 -- Elements are dangerous
+					state.Flags.power_denial = nil
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- TECH GENIUS DISCOVERY (Alternative path - no supernatural powers)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "tech_genius_awakening",
+		title = "🤖 Breakthrough!",
+		emoji = "🤖",
+		textVariants = {
+			"You've always been good with technology. But tonight, you built something that shouldn't be possible.",
+			"Your garage project is finally done. An exosuit that actually WORKS. You're like... a superhero.",
+			"The AI you coded has become something more. It calls you 'creator' and wants to help you change the world.",
+		},
+		text = "You've always been good with technology. But tonight, you built something that shouldn't be possible.",
+		question = "What did you create?",
+		category = "superhero_discovery",
+		weight = 15,
+		baseChance = 0.30,
+		minAge = 14,
+		maxAge = 25,
+		oneTime = true,
+		requiresStats = { Smarts = 70 },
+		blockedByFlags = { has_powers = true },
+		
+		-- More likely for tech-savvy players
+		eligibility = function(state)
+			if not state or not state.Flags then return true end
+			if state.Flags.tech_talent or state.Flags.passionate_coder or state.Flags.coding_prodigy then
+				return true
+			end
+			return true
+		end,
+		
+		choices = {
+			{
+				text = "🦾 A powered exosuit that enhances my abilities!",
+				effects = { Happiness = 20, Smarts = 5 },
+				setFlags = { has_powers = true, tech_power = true, power_discovered = true, superhero_path_started = true, exosuit_creator = true },
+				feedText = "🤖 You've built your own superhero suit! TECH GENIUS!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.power_level = 2 -- Tech starts slightly higher
+					state.Flags.power_control = 50 -- Good control since it's technology
+				end,
+			},
+			{
+				text = "🤖 An AI companion that can help me fight crime!",
+				effects = { Happiness = 15, Smarts = 10 },
+				setFlags = { has_powers = true, tech_power = true, power_discovered = true, superhero_path_started = true, has_ai_companion = true },
+				feedText = "🤖 You've created an AI sidekick! TECH GENIUS!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.power_level = 2
+					state.Flags.power_control = 60
+				end,
+			},
+			{
+				text = "🔧 This is too dangerous. Destroy the prototype.",
+				effects = { Smarts = 5 },
+				setFlags = { destroyed_prototype = true },
+				feedText = "You destroyed your creation. But you remember how to build it...",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HEALING POWER DISCOVERY
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "healing_discovery",
+		title = "💚 The Healing Touch",
+		emoji = "💚",
+		textVariants = {
+			"Someone you love was hurt badly. In desperation, you reached out... and they healed before your eyes.",
+			"A wounded bird landed near you. You picked it up, and it flew away - completely healed.",
+			"Your own injuries heal impossibly fast. Within hours instead of weeks.",
+		},
+		text = "Someone you love was hurt badly. In desperation, you reached out... and they healed before your eyes.",
+		question = "What did you feel?",
+		category = "superhero_discovery",
+		weight = 10,
+		baseChance = 0.25,
+		minAge = 10,
+		maxAge = 20,
+		oneTime = true,
+		blockedByFlags = { has_powers = true },
+		
+		choices = {
+			{
+				text = "💚 A warm energy flowing from my hands!",
+				effects = { Happiness = 20, Health = 10 },
+				setFlags = { has_powers = true, healing_power = true, power_discovered = true, superhero_path_started = true, healer = true },
+				feedText = "💚 You have the power to HEAL! A rare and precious gift!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.power_level = 1
+					state.Flags.power_control = 20 -- Healing is instinctive
+					-- Healing powers start slightly heroic
+					modifyAlignment(state, 10)
+				end,
+			},
+			{
+				text = "😰 It scared me! I don't want this responsibility!",
+				effects = { Happiness = -10 },
+				setFlags = { healing_power_fear = true },
+				feedText = "The power terrifies you. But it won't go away...",
+			},
+		},
+	},
+}
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- ALIGNMENT CHOICE EVENTS (Ages 12-20)
+-- These events determine whether the player becomes a hero or villain
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+SuperheroEvents.AlignmentEvents = {
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- FIRST MORAL CHOICE
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "first_moral_choice",
+		title = "⚖️ Using Your Power",
+		emoji = "⚖️",
+		textVariants = {
+			"Walking home late, you see a mugging happening in an alley. Your powers could easily stop it.",
+			"A bully is beating up a smaller kid after school. You could end this instantly.",
+			"You witness a robbery at a local store. The criminal has a weapon, but you're not afraid.",
+		},
+		text = "Walking home late, you see a mugging happening in an alley. Your powers could easily stop it.",
+		question = "What do you do?",
+		category = "superhero_alignment",
+		weight = 25,
+		baseChance = 0.70,
+		minAge = 12,
+		maxAge = 20,
+		oneTime = true,
+		isMilestone = true,
+		requiresFlags = { has_powers = true },
+		blockedByFlags = { first_alignment_choice = true },
+		
+		choices = {
+			{
+				text = "🦸 Stop the criminal and save the victim!",
+				effects = { Happiness = 15 },
+				setFlags = { first_alignment_choice = true, protected_innocent = true, first_save = true },
+				feedText = "🦸 You SAVED someone! You're a HERO!",
+				onResolve = function(state)
+					modifyAlignment(state, 25)
+					state:AddFeed("⭐ Your first act as a hero! You protected an innocent person!")
+				end,
+			},
+			{
+				text = "😈 Help the criminal and demand a cut!",
+				effects = { Happiness = 5 },
+				setFlags = { first_alignment_choice = true, aided_crime = true, first_crime = true },
+				feedText = "😈 You joined the criminal! Easy money!",
+				onResolve = function(state)
+					modifyAlignment(state, -25)
+					state.Money = (state.Money or 0) + 500
+					state:AddFeed("💰 Your first act as a villain! You took what you wanted!")
+				end,
+			},
+			{
+				text = "🚶 Walk away - not my problem.",
+				effects = { Happiness = -5 },
+				setFlags = { first_alignment_choice = true, bystander = true },
+				feedText = "You walked away. Someone else's problem.",
+				onResolve = function(state)
+					-- Neutral choice - no alignment change
+				end,
+			},
+			{
+				text = "📱 Call 911 anonymously and watch from shadows.",
+				effects = { Happiness = 5 },
+				setFlags = { first_alignment_choice = true, cautious_hero = true },
+				feedText = "You helped without revealing yourself. Smart.",
+				onResolve = function(state)
+					modifyAlignment(state, 10) -- Slightly heroic
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CHOOSING A NAME
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "choosing_hero_name",
+		title = "🎭 What Do They Call You?",
+		emoji = "🎭",
+		textVariants = {
+			"News of your actions is spreading. People are giving you a name. What sticks?",
+			"Social media is buzzing about the mysterious figure with powers. What do they call you?",
+			"The city needs a name for its new protector (or threat). What name will echo through the streets?",
+		},
+		text = "News of your actions is spreading. People are giving you a name. What sticks?",
+		question = "What's your superhero/villain name?",
+		category = "superhero_identity",
+		weight = 20,
+		baseChance = 0.80,
+		minAge = 14,
+		maxAge = 25,
+		oneTime = true,
+		requiresFlags = { has_powers = true, first_alignment_choice = true },
+		blockedByFlags = { has_hero_name = true },
+		
+		-- Dynamic choices based on power type and alignment
+		eligibility = function(state)
+			return hasPowers(state)
+		end,
+		
+		onGenerate = function(state)
+			-- Generate power-appropriate names
+			local powerType = getPowerType(state)
+			local isHero = isHeroPath(state)
+			
+			local names = {}
+			if powerType == "strength" then
+				names = isHero 
+					and { "Titan", "Colossus", "Fortress", "Boulder" }
+					or { "Crusher", "Demolisher", "Wrecker", "Brute" }
+			elseif powerType == "speed" then
+				names = isHero
+					and { "Velocity", "Flash", "Swift", "Blur" }
+					or { "Phantom", "Ghost Runner", "Speed Demon", "Quicksilver" }
+			elseif powerType == "telepathy" then
+				names = isHero
+					and { "Oracle", "Mindkeeper", "Psi", "Thoughtweaver" }
+					or { "Mindbender", "Puppetmaster", "Whisper", "Brainstorm" }
+			elseif powerType == "flight" then
+				names = isHero
+					and { "Skyward", "Icarus", "Horizon", "Soar" }
+					or { "Nightwing", "Reaper", "Shadowflight", "Vulture" }
+			elseif powerType == "invisibility" then
+				names = isHero
+					and { "Shade", "Unseen", "Specter", "Phantom" }
+					or { "Wraith", "Shadow", "Stalker", "Void" }
+			elseif powerType == "elemental" then
+				names = isHero
+					and { "Storm", "Inferno", "Tempest", "Blaze" }
+					or { "Wildfire", "Cataclysm", "Havoc", "Ragnarok" }
+			elseif powerType == "healing" then
+				names = isHero
+					and { "Remedy", "Beacon", "Lifegiver", "Hope" }
+					or { "Plague", "Decay", "Blight", "Corruption" }
+			elseif powerType == "tech" then
+				names = isHero
+					and { "Nexus", "Circuit", "Mainframe", "Gear" }
+					or { "Override", "Virus", "Glitch", "Malware" }
+			else
+				names = isHero
+					and { "Guardian", "Sentinel", "Protector", "Aegis" }
+					or { "Menace", "Terror", "Chaos", "Doom" }
+			end
+			
+			return names
+		end,
+		
+		choices = {
+			{
+				text = "🌟 Accept the first name they give me",
+				effects = { Happiness = 10 },
+				setFlags = { has_hero_name = true, public_identity_started = true },
+				feedText = "🎭 Your name spreads across the city!",
+				onResolve = function(state)
+					-- Name would be set based on onGenerate
+					state:AddFeed("🎭 You have a name now. People will remember it.")
+				end,
+			},
+			{
+				text = "😎 I'll choose my own name!",
+				effects = { Happiness = 15 },
+				setFlags = { has_hero_name = true, self_named = true },
+				feedText = "🎭 You picked your own name - it's perfect!",
+			},
+			{
+				text = "🤫 Stay nameless - mystery is power",
+				effects = { Happiness = 5 },
+				setFlags = { nameless = true, mysterious = true },
+				feedText = "🎭 No name. No face. Just... power.",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SECRET IDENTITY CHOICE
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "secret_identity_decision",
+		title = "🎭 Protecting Your Identity",
+		emoji = "🎭",
+		textVariants = {
+			"Your actions are getting noticed. People are looking for the person behind the mask.",
+			"A journalist is investigating the mysterious vigilante. They're getting close to the truth.",
+			"Your family has noticed you sneaking out at night. Questions are being asked.",
+		},
+		text = "Your actions are getting noticed. People are looking for the person behind the mask.",
+		question = "How will you protect your identity?",
+		category = "superhero_identity",
+		weight = 20,
+		baseChance = 0.65,
+		minAge = 14,
+		maxAge = 30,
+		oneTime = true,
+		requiresFlags = { has_powers = true, first_alignment_choice = true },
+		blockedByFlags = { identity_decision_made = true },
+		
+		choices = {
+			{
+				text = "🎭 Create a secret identity with a disguise",
+				effects = { Happiness = 10 },
+				setFlags = { identity_decision_made = true, secret_identity = true, wears_mask = true },
+				feedText = "🎭 Your secret is safe... for now.",
+				onResolve = function(state)
+					state.Flags.identity_protected = true
+				end,
+			},
+			{
+				text = "📺 Go public - let the world know who I am!",
+				effects = { Happiness = 15 },
+				setFlags = { identity_decision_made = true, public_identity = true, identity_revealed = true },
+				feedText = "📺 You revealed yourself! You're FAMOUS!",
+				onResolve = function(state)
+					state.Fame = (state.Fame or 0) + 20
+					if isHeroPath(state) then
+						state:AddFeed("🦸 The world knows you're a HERO!")
+					else
+						state:AddFeed("😈 The world knows you're a VILLAIN!")
+					end
+				end,
+			},
+			{
+				text = "🏃 Disappear - start over somewhere new",
+				effects = { Happiness = -10 },
+				setFlags = { identity_decision_made = true, relocated = true, identity_hidden = true },
+				feedText = "You vanished. Started over in a new city.",
+			},
+		},
+	},
+}
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- TRAINING EVENTS (Ages 12+)
+-- Events where players learn to control and improve their powers
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+SuperheroEvents.TrainingEvents = {
+	{
+		id = "power_training_basic",
+		title = "⚡ Training Your Powers",
+		emoji = "⚡",
+		textVariants = {
+			"You've been practicing in secret. Your control is getting better.",
+			"Every night after everyone sleeps, you train. It's paying off.",
+			"You found an abandoned place to practice. Your powers are growing stronger.",
+		},
+		text = "You've been practicing in secret. Your control is getting better.",
+		question = "How do you train?",
+		category = "superhero_training",
+		weight = 20,
+		baseChance = 0.50,
+		minAge = 12,
+		cooldown = 2,
+		requiresFlags = { has_powers = true },
+		
+		choices = {
+			{
+				text = "💪 Push your limits - max power!",
+				effects = { Health = -5, Happiness = 10 },
+				feedText = "You pushed hard! Exhausted, but stronger!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.power_level = (state.Flags.power_level or 1) + 1
+					state.Flags.training_intense = true
+					-- 20% chance of accident
+					if RANDOM:NextInteger(1, 100) <= 20 then
+						state:ModifyStat("Health", -10)
+						state:AddFeed("⚠️ You pushed too hard and got hurt!")
+					else
+						state:AddFeed("💪 Your power level increased!")
+					end
+				end,
+			},
+			{
+				text = "🧘 Focus on control and precision",
+				effects = { Smarts = 5, Happiness = 5 },
+				feedText = "Slow and steady. Your control improves.",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 10)
+					state:AddFeed("🎯 Your control over your powers improved!")
+				end,
+			},
+			{
+				text = "📚 Study others with powers (research)",
+				effects = { Smarts = 10 },
+				setFlags = { studied_powers = true },
+				feedText = "You learned about others like you...",
+				onResolve = function(state)
+					state.Flags.power_knowledge = (state.Flags.power_knowledge or 0) + 1
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "power_loss_of_control",
+		title = "😰 Losing Control!",
+		emoji = "😰",
+		textVariants = {
+			"Your powers surge out of control! Something triggered an emotional response!",
+			"An argument with someone pushed you too far. Your powers lash out!",
+			"In a moment of intense emotion, your powers activate on their own!",
+		},
+		text = "Your powers surge out of control! Something triggered an emotional response!",
+		question = "What happens?",
+		category = "superhero_training",
+		weight = 15,
+		baseChance = 0.35,
+		minAge = 10,
+		cooldown = 3,
+		requiresFlags = { has_powers = true },
+		-- More likely with low control
+		eligibility = function(state)
+			local control = state.Flags and state.Flags.power_control or 10
+			return control < 50 -- Only fires if control is low
+		end,
+		
+		choices = {
+			{
+				text = "😤 Let it out! Show them your power!",
+				effects = { Happiness = 5 },
+				feedText = "Your power explodes outward!",
+				onResolve = function(state)
+					modifyAlignment(state, -15) -- Slightly villainous
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 30 then
+						state:AddFeed("💥 You destroyed property! People are scared of you now.")
+						state.Flags.property_damage = true
+						state.Flags.feared = true
+					else
+						state:AddFeed("💥 Your power burst was impressive... and terrifying.")
+					end
+				end,
+			},
+			{
+				text = "🧘 Fight for control! Breathe... focus!",
+				effects = { Happiness = -5, Smarts = 5 },
+				feedText = "You struggle to contain it...",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					local control = state.Flags.power_control or 10
+					if roll <= control then
+						state:AddFeed("✅ You regained control! That was close!")
+						state.Flags.power_control = math.min(100, control + 5)
+					else
+						state:AddFeed("😰 You couldn't contain it completely. Minor damage.")
+						state.Flags.control_failure = true
+					end
+				end,
+			},
+			{
+				text = "🏃 Run away before you hurt someone!",
+				effects = { Health = -5, Happiness = -10 },
+				feedText = "You fled the scene!",
+				onResolve = function(state)
+					modifyAlignment(state, 5) -- Slightly heroic (protecting others)
+					state:AddFeed("🏃 You protected people by removing yourself!")
+				end,
+			},
+		},
+	},
+}
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- HERO PATH EVENTS (Ages 16+)
+-- Events for players who chose the hero path
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+SuperheroEvents.HeroEvents = {
+	{
+		id = "hero_first_patrol",
+		title = "🦸 First Patrol",
+		emoji = "🦸",
+		textVariants = {
+			"Tonight, you go out looking for trouble. Time to be a hero.",
+			"The city needs protecting. You put on your disguise and head out.",
+			"Crime doesn't rest. Neither do you. First official patrol begins.",
+		},
+		text = "Tonight, you go out looking for trouble. Time to be a hero.",
+		question = "How does your first patrol go?",
+		category = "superhero_mission",
+		weight = 20,
+		baseChance = 0.60,
+		minAge = 16,
+		oneTime = true,
+		requiresFlags = { has_powers = true, hero_path = true },
+		blockedByFlags = { first_patrol_done = true },
+		
+		choices = {
+			{
+				text = "🦸 Stop a robbery in progress!",
+				effects = { Happiness = 20, Health = -5 },
+				setFlags = { first_patrol_done = true, stopped_robbery = true },
+				feedText = "🦸 You stopped a robbery! HERO!",
+				onResolve = function(state)
+					modifyAlignment(state, 20)
+					state.Fame = (state.Fame or 0) + 5
+					state:AddFeed("⭐ News reports: 'Mysterious hero stops robbery!'")
+				end,
+			},
+			{
+				text = "🔥 Save people from a building fire!",
+				effects = { Happiness = 25, Health = -10 },
+				setFlags = { first_patrol_done = true, fire_rescue = true },
+				feedText = "🔥 You saved people from a fire! HERO!",
+				onResolve = function(state)
+					modifyAlignment(state, 30)
+					state.Fame = (state.Fame or 0) + 10
+					state:AddFeed("⭐ News reports: 'Superpowered hero saves family from inferno!'")
+				end,
+			},
+			{
+				text = "👀 Just observe tonight - learn the city",
+				effects = { Smarts = 5 },
+				setFlags = { first_patrol_done = true, cautious_patrol = true },
+				feedText = "You scouted the city. Knowledge is power.",
+				onResolve = function(state)
+					state.Flags.city_knowledge = true
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "hero_recognized",
+		title = "⭐ Recognition!",
+		emoji = "⭐",
+		textVariants = {
+			"You saved someone, and now the city knows your name!",
+			"A grateful citizen started a social media campaign praising you!",
+			"The mayor wants to give you a key to the city!",
+		},
+		text = "You saved someone, and now the city knows your name!",
+		question = "How do you respond to the recognition?",
+		category = "superhero_mission",
+		weight = 15,
+		baseChance = 0.50,
+		minAge = 16,
+		cooldown = 3,
+		requiresFlags = { has_powers = true, hero_path = true, first_patrol_done = true },
+		
+		choices = {
+			{
+				text = "🎤 Accept the praise publicly!",
+				effects = { Happiness = 20 },
+				feedText = "⭐ You're a PUBLIC HERO!",
+				onResolve = function(state)
+					state.Fame = (state.Fame or 0) + 15
+					state.Flags.public_hero = true
+					modifyAlignment(state, 10)
+				end,
+			},
+			{
+				text = "🎭 Stay humble - 'Just doing my job'",
+				effects = { Happiness = 10, Smarts = 5 },
+				feedText = "Your humility impresses people even more.",
+				onResolve = function(state)
+					state.Fame = (state.Fame or 0) + 5
+					state.Flags.humble_hero = true
+					modifyAlignment(state, 15)
+				end,
+			},
+			{
+				text = "👻 Disappear before anyone can thank you",
+				effects = { Happiness = 5 },
+				setFlags = { mysterious_hero = true },
+				feedText = "You vanished. The mystery deepens.",
+				onResolve = function(state)
+					state.Flags.legendary_mystery = true
+				end,
+			},
+		},
+	},
+}
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- VILLAIN PATH EVENTS (Ages 16+)
+-- Events for players who chose the villain path
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+SuperheroEvents.VillainEvents = {
+	{
+		id = "villain_first_crime",
+		title = "😈 First Big Score",
+		emoji = "😈",
+		textVariants = {
+			"Time to use your powers for profit. What's your first target?",
+			"Why struggle when you have power? Let's take what you want.",
+			"The world takes from people like you. Time to take back.",
+		},
+		text = "Time to use your powers for profit. What's your first target?",
+		question = "What do you do?",
+		category = "superhero_mission",
+		weight = 20,
+		baseChance = 0.60,
+		minAge = 16,
+		oneTime = true,
+		requiresFlags = { has_powers = true, villain_path = true },
+		blockedByFlags = { first_big_crime = true },
+		
+		choices = {
+			{
+				text = "🏦 Rob a bank - go big or go home!",
+				effects = { Happiness = 15 },
+				setFlags = { first_big_crime = true, bank_robber = true },
+				feedText = "💰 You robbed a BANK! The police are baffled!",
+				onResolve = function(state)
+					modifyAlignment(state, -30)
+					state.Money = (state.Money or 0) + RANDOM:NextInteger(50000, 200000)
+					state.Flags.wanted = true
+					state:AddFeed("💰 You're rich! But the authorities are now hunting you...")
+				end,
+			},
+			{
+				text = "💎 Hit a jewelry store - clean and quick",
+				effects = { Happiness = 10 },
+				setFlags = { first_big_crime = true, jewel_thief = true },
+				feedText = "💎 Clean job! You have expensive taste!",
+				onResolve = function(state)
+					modifyAlignment(state, -20)
+					state.Money = (state.Money or 0) + RANDOM:NextInteger(20000, 80000)
+					state:AddFeed("💎 You're a jewel thief now. Elegant and dangerous.")
+				end,
+			},
+			{
+				text = "👔 Threaten a corrupt businessman for money",
+				effects = { Happiness = 10, Smarts = 5 },
+				setFlags = { first_big_crime = true, extortionist = true },
+				feedText = "👔 You extorted a corrupt businessman! Villain with morals?",
+				onResolve = function(state)
+					modifyAlignment(state, -15)
+					state.Money = (state.Money or 0) + RANDOM:NextInteger(30000, 100000)
+					state:AddFeed("💰 He was corrupt anyway. That makes it okay... right?")
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "villain_feared",
+		title = "😨 They Fear You",
+		emoji = "😨",
+		textVariants = {
+			"Your reputation is spreading. People cross the street to avoid you.",
+			"Criminals are afraid to cross into your territory now.",
+			"The news calls you a 'menace' and 'public threat'. You kind of like it.",
+		},
+		text = "Your reputation is spreading. People cross the street to avoid you.",
+		question = "How does this make you feel?",
+		category = "superhero_mission",
+		weight = 15,
+		baseChance = 0.50,
+		minAge = 18,
+		cooldown = 3,
+		requiresFlags = { has_powers = true, villain_path = true, first_big_crime = true },
+		
+		choices = {
+			{
+				text = "😈 GOOD. Fear means power!",
+				effects = { Happiness = 15 },
+				feedText = "Fear is respect. You embrace it.",
+				onResolve = function(state)
+					modifyAlignment(state, -20)
+					state.Flags.feared = true
+					state.Flags.embraced_fear = true
+				end,
+			},
+			{
+				text = "🤔 Maybe I've gone too far...",
+				effects = { Happiness = -10 },
+				feedText = "Doubt creeps in. Is this who you want to be?",
+				onResolve = function(state)
+					modifyAlignment(state, 10) -- Slight shift back
+					state.Flags.villain_doubt = true
+				end,
+			},
+			{
+				text = "👑 I should BUILD something, not just take!",
+				effects = { Smarts = 10 },
+				setFlags = { empire_builder = true },
+				feedText = "Why be a thief when you can be a king?",
+				onResolve = function(state)
+					state.Flags.ambitious_villain = true
+				end,
+			},
+		},
+	},
+}
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- AUTHORITY INTERACTION EVENTS (Ages 18+)
+-- Events involving police, government, other powered individuals
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+SuperheroEvents.AuthorityEvents = {
+	{
+		id = "government_contact",
+		title = "🏛️ The Government Calls",
+		emoji = "🏛️",
+		textVariants = {
+			"A mysterious agent approaches you. 'The government has a proposition...'",
+			"Men in suits are waiting outside your home. They want to talk.",
+			"An official-looking letter arrives. It's from a 'Special Task Force'.",
+		},
+		text = "A mysterious agent approaches you. 'The government has a proposition...'",
+		question = "What do you do?",
+		category = "superhero_faction",
+		weight = 15,
+		baseChance = 0.40,
+		minAge = 18,
+		oneTime = true,
+		requiresFlags = { has_powers = true },
+		blockedByFlags = { government_contact_made = true },
+		
+		choices = {
+			{
+				text = "🤝 Hear them out - maybe we can work together",
+				effects = { Smarts = 5 },
+				setFlags = { government_contact_made = true, government_ally = true },
+				feedText = "You agreed to work with the government...",
+				onResolve = function(state)
+					if isHeroPath(state) then
+						modifyAlignment(state, 10)
+						state:AddFeed("🏛️ You're now a government-sanctioned hero!")
+					else
+						state:AddFeed("🏛️ They're watching you now. Be careful.")
+					end
+				end,
+			},
+			{
+				text = "🏃 Run! I don't trust the government!",
+				effects = { Health = -5 },
+				setFlags = { government_contact_made = true, government_fugitive = true },
+				feedText = "You fled! You're off the grid now!",
+				onResolve = function(state)
+					state.Flags.underground = true
+					state:AddFeed("🏃 You're now a fugitive. But you're FREE.")
+				end,
+			},
+			{
+				text = "😈 Attack them! No one controls me!",
+				effects = { Happiness = 10 },
+				setFlags = { government_contact_made = true, government_enemy = true },
+				feedText = "😈 You attacked government agents! You're PUBLIC ENEMY #1!",
+				onResolve = function(state)
+					modifyAlignment(state, -30)
+					state.Flags.wanted = true
+					state.Flags.public_enemy = true
+					state:AddFeed("🚨 The government is now hunting you!")
+				end,
+			},
+		},
+	},
+}
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- COMPILE ALL EVENTS
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+SuperheroEvents.events = {}
+
+-- Add all discovery events
+for _, event in ipairs(SuperheroEvents.DiscoveryEvents) do
+	table.insert(SuperheroEvents.events, event)
+end
+
+-- Add all alignment events
+for _, event in ipairs(SuperheroEvents.AlignmentEvents) do
+	table.insert(SuperheroEvents.events, event)
+end
+
+-- Add all training events
+for _, event in ipairs(SuperheroEvents.TrainingEvents) do
+	table.insert(SuperheroEvents.events, event)
+end
+
+-- Add all hero events
+for _, event in ipairs(SuperheroEvents.HeroEvents) do
+	table.insert(SuperheroEvents.events, event)
+end
+
+-- Add all villain events
+for _, event in ipairs(SuperheroEvents.VillainEvents) do
+	table.insert(SuperheroEvents.events, event)
+end
+
+-- Add all authority events
+for _, event in ipairs(SuperheroEvents.AuthorityEvents) do
+	table.insert(SuperheroEvents.events, event)
+end
+
+return SuperheroEvents

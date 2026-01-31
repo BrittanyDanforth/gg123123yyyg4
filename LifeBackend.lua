@@ -7539,6 +7539,62 @@ local JobCatalogList = {
 		difficulty = 5, minStats = { Looks = 80 }, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
 		requiresFlags = { "supermodel", "fashion_icon", "top_model" }, grantsFlags = { "modeling_legend", "beauty_icon" }, isFameCareer = true,
 		description = "A legend of the fashion world" },
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO/VILLAIN JOBS
+	-- Career paths for powered individuals - heroes and villains
+	-- Note: These are SIDE careers - players can hold a normal job AND be a hero/villain
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- HERO PATH JOBS
+	{ id = "vigilante", name = "Vigilante", company = "Independent", emoji = "🦸", salary = 0, minAge = 16, requirement = nil, category = "superhero",
+		difficulty = 3, 
+		requiresFlags = { "has_powers", "hero_path" }, grantsFlags = { "vigilante", "crime_fighter", "active_hero" },
+		description = "You fight crime in the shadows, outside the law" },
+	{ id = "local_hero", name = "Local Hero", company = "Community", emoji = "⭐", salary = 25000, minAge = 18, requirement = nil, category = "superhero",
+		difficulty = 3,
+		requiresFlags = { "vigilante", "crime_fighter", "hero_path" }, grantsFlags = { "local_hero", "neighborhood_protector", "public_hero" },
+		description = "The neighborhood knows and loves you" },
+	{ id = "city_defender", name = "City Defender", company = "Metro Protection", emoji = "🏙️", salary = 75000, minAge = 20, requirement = nil, category = "superhero",
+		difficulty = 4,
+		requiresFlags = { "local_hero", "public_hero", "hero_path" }, grantsFlags = { "city_defender", "city_protector", "known_hero" },
+		description = "The entire city relies on you for protection" },
+	{ id = "national_hero", name = "National Hero", company = "Government Liaison", emoji = "🇺🇸", salary = 200000, minAge = 25, requirement = nil, category = "superhero",
+		difficulty = 5,
+		requiresFlags = { "city_defender", "known_hero", "hero_path" }, grantsFlags = { "national_hero", "government_ally", "famous_hero" },
+		description = "The nation's greatest protector" },
+	{ id = "superhero_legend", name = "Superhero Legend", company = "Hall of Heroes", emoji = "🌟", salary = 500000, minAge = 30, requirement = nil, category = "superhero",
+		difficulty = 5,
+		requiresFlags = { "national_hero", "famous_hero", "hero_path" }, grantsFlags = { "superhero_legend", "living_legend", "icon" }, isFameCareer = true,
+		description = "A living legend among heroes" },
+	
+	-- VILLAIN PATH JOBS
+	{ id = "troublemaker", name = "Troublemaker", company = "Independent", emoji = "😈", salary = 10000, minAge = 16, requirement = nil, category = "superhero",
+		difficulty = 2,
+		requiresFlags = { "has_powers", "villain_path" }, grantsFlags = { "troublemaker", "petty_criminal", "powered_criminal" },
+		description = "You use your powers for petty crimes" },
+	{ id = "super_thief", name = "Super Thief", company = "Underground", emoji = "💎", salary = 100000, minAge = 18, requirement = nil, category = "superhero",
+		difficulty = 3,
+		requiresFlags = { "troublemaker", "villain_path" }, grantsFlags = { "super_thief", "master_criminal", "wanted" },
+		description = "Your powers make every heist child's play" },
+	{ id = "crime_mastermind", name = "Crime Mastermind", company = "Criminal Empire", emoji = "🧠", salary = 500000, minAge = 22, requirement = nil, category = "superhero",
+		difficulty = 4,
+		requiresFlags = { "super_thief", "wanted", "villain_path" }, grantsFlags = { "crime_mastermind", "criminal_genius", "underworld_boss" },
+		description = "You run a criminal empire with your powers" },
+	{ id = "super_villain", name = "Super Villain", company = "World Threat", emoji = "💀", salary = 2000000, minAge = 28, requirement = nil, category = "superhero",
+		difficulty = 5,
+		requiresFlags = { "crime_mastermind", "underworld_boss", "villain_path" }, grantsFlags = { "super_villain", "public_menace", "feared_worldwide" },
+		description = "You are a threat to society itself" },
+	{ id = "villain_overlord", name = "Villain Overlord", company = "Global Domination", emoji = "👑", salary = 10000000, minAge = 35, requirement = nil, category = "superhero",
+		difficulty = 5,
+		requiresFlags = { "super_villain", "feared_worldwide", "villain_path" }, grantsFlags = { "villain_overlord", "world_threat", "legendary_villain" },
+		description = "The world trembles at your name" },
+	
+	-- ANTIHERO PATH JOBS
+	{ id = "mercenary", name = "Powered Mercenary", company = "Contract Work", emoji = "⚔️", salary = 150000, minAge = 20, requirement = nil, category = "superhero",
+		difficulty = 4,
+		requiresFlags = { "has_powers" }, grantsFlags = { "mercenary", "for_hire", "dangerous" },
+		description = "You sell your powers to the highest bidder" },
 }
 
 local JobCatalog = {}
@@ -10868,6 +10924,21 @@ local StoryPaths = {
 		isPremium = false, -- Free for all players
 		stages = { "curious", "script_kiddie", "hacker", "specialist", "elite", "legend" },
 	},
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO/VILLAIN PATH
+	-- User request: "Hidden Power" path - discover powers and choose Hero or Villain!
+	-- Free path with premium expansion for deeper content
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	superhero = {
+		id = "superhero",
+		name = "Hidden Power",
+		description = "Discover your powers and choose your path - Hero or Villain!",
+		color = Color3.fromRGB(138, 43, 226), -- Purple (mysterious)
+		minAge = 8, -- Powers can manifest young
+		requirements = {}, -- Anyone can discover powers
+		isPremium = false, -- FREE base path
+		stages = { "dormant", "awakening", "fledgling", "rising", "powerful", "legendary" },
+	},
 }
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
@@ -11338,6 +11409,120 @@ local StoryPathActions = {
 			maxUsesPerYear = 1,
 		},
 	},
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO/VILLAIN PATH ACTIONS
+	-- User request: "Hidden Power" - actions to train powers and build reputation
+	-- Split into neutral (training), hero (protect), and villain (exploit) actions
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	superhero = {
+		-- NEUTRAL ACTIONS - Available to all powered individuals
+		train_power = {
+			stats = { Health = 3, Happiness = 5 },
+			superhero_progress = 3,
+			successText = "💪 You trained your powers in secret. Getting stronger!",
+			setFlags = { power_training = true },
+			maxUsesPerYear = 2,
+		},
+		meditate = {
+			stats = { Smarts = 3, Happiness = 5 },
+			superhero_progress = 2,
+			successText = "🧘 Meditation improved your control. Your powers feel more stable.",
+			setFlags = { power_control_training = true },
+			maxUsesPerYear = 2,
+		},
+		study_others = {
+			stats = { Smarts = 5 },
+			superhero_progress = 2,
+			successText = "📚 You researched others with powers. Knowledge is power.",
+			setFlags = { researched_powers = true },
+			maxUsesPerYear = 1,
+		},
+		
+		-- HERO ACTIONS - Sets hero_path flag, builds positive reputation
+		patrol = {
+			stats = { Health = -3, Happiness = 8 },
+			superhero_progress = 4,
+			successText = "🦸 Night patrol complete! You stopped 3 muggings and a car theft.",
+			setFlags = { hero_path = true, active_hero = true, crime_fighter = true },
+			requiresFlags = { has_powers = true },
+			maxUsesPerYear = 3,
+		},
+		rescue = {
+			risk = 25,
+			stats = { Health = -5, Happiness = 15 },
+			superhero_progress = 6,
+			fame = 3,
+			successText = "🔥 You saved people from a burning building! The news is calling you a hero!",
+			failText = "🔥 You tried to help but got injured in the process. Still heroic though.",
+			setFlags = { hero_path = true, rescue_hero = true, life_saver = true },
+			requiresFlags = { has_powers = true },
+			maxUsesPerYear = 2,
+		},
+		community = {
+			cost = 5000,
+			stats = { Happiness = 10 },
+			superhero_progress = 3,
+			fame = 2,
+			successText = "🏘️ You helped rebuild a community center using your powers. People love you!",
+			setFlags = { hero_path = true, community_hero = true, beloved = true },
+			requiresFlags = { has_powers = true },
+			maxUsesPerYear = 2,
+		},
+		team_up = {
+			stats = { Happiness = 8, Smarts = 3 },
+			superhero_progress = 5,
+			successText = "🤝 You teamed up with another hero! Together you're unstoppable!",
+			setFlags = { hero_path = true, team_player = true, has_allies = true },
+			requiresFlags = { has_powers = true, hero_path = true },
+			maxUsesPerYear = 1,
+		},
+		
+		-- VILLAIN ACTIONS - Sets villain_path flag, high risk/reward
+		intimidate = {
+			risk = 20,
+			stats = { Happiness = 5 },
+			superhero_progress = 4,
+			reward = { 5000, 20000 },
+			successText = "😈 You used your powers to intimidate a business owner. They paid up.",
+			failText = "😈 They called the cops. You had to disappear fast.",
+			setFlags = { villain_path = true, extortionist = true, feared = true },
+			requiresFlags = { has_powers = true },
+			maxUsesPerYear = 3,
+		},
+		heist = {
+			risk = 40,
+			stats = { Happiness = 10 },
+			superhero_progress = 7,
+			reward = { 50000, 200000 },
+			successText = "💰 Your powers made this heist child's play! Security couldn't touch you!",
+			failText = "💰 The job went wrong. Authorities are hunting you now.",
+			setFlags = { villain_path = true, super_thief = true, wanted = true },
+			requiresFlags = { has_powers = true },
+			onFail = { jailRisk = 25, jailYears = { 2, 8 } },
+			maxUsesPerYear = 2,
+		},
+		build_network = {
+			cost = 10000,
+			stats = { Smarts = 5 },
+			superhero_progress = 5,
+			successText = "🕸️ You're building a network of criminals who fear and respect you.",
+			setFlags = { villain_path = true, crime_lord = true, has_underlings = true },
+			requiresFlags = { has_powers = true, villain_path = true },
+			maxUsesPerYear = 1,
+		},
+		terrorize = {
+			risk = 50,
+			stats = { Happiness = -5 },
+			superhero_progress = 8,
+			fame = -5,
+			successText = "😨 The city FEARS you now. Your power is undeniable.",
+			failText = "😨 Heroes fought back. You barely escaped.",
+			setFlags = { villain_path = true, public_menace = true, wanted = true, feared_villain = true },
+			requiresFlags = { has_powers = true, villain_path = true },
+			onFail = { jailRisk = 40, jailYears = { 5, 15 } },
+			maxUsesPerYear = 1,
+		},
+	},
 }
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
@@ -11407,6 +11592,19 @@ local StoryPathStageThresholds = {
 		{ stage = "specialist", threshold = 60, title = "Specialist" }, -- ~15+ actions
 		{ stage = "elite", threshold = 100, title = "Elite" }, -- ~25+ actions
 		{ stage = "legend", threshold = 150, title = "Cyber Legend" }, -- ~40+ actions (rare achievement)
+	},
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO/VILLAIN PATH STAGE THRESHOLDS
+	-- Progression from dormant powers to legendary status
+	-- Title changes based on hero_path vs villain_path flags
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	superhero = {
+		{ stage = "dormant", threshold = 0, title = "Normal Life" },
+		{ stage = "awakening", threshold = 15, title = "Strange Awakening" }, -- ~3+ events
+		{ stage = "fledgling", threshold = 35, title = "Fledgling Power" }, -- ~8+ events
+		{ stage = "rising", threshold = 60, title = "Rising Force" }, -- ~15+ events
+		{ stage = "powerful", threshold = 100, title = "Known Power" }, -- ~25+ events
+		{ stage = "legendary", threshold = 150, title = "Living Legend" }, -- ~40+ events
 	},
 }
 

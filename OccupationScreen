@@ -885,6 +885,40 @@ local Jobs = {
 	{ id = "movie_star_fame", name = "Movie Star", company = "Major Studios", emoji = "🎥", salary = 5500000, minAge = 24, requirement = nil, category = "entertainment", difficulty = 5, requiresExp = "TV lead experience required" },
 	{ id = "a_list_celebrity", name = "A-List Celebrity", company = "Hollywood Elite", emoji = "⭐", salary = 20000000, minAge = 26, requirement = nil, category = "entertainment", difficulty = 5, requiresExp = "Movie star experience required" },
 	{ id = "hollywood_legend", name = "Hollywood Legend", company = "Hall of Fame", emoji = "👑", salary = 62500000, minAge = 35, requirement = nil, category = "entertainment", difficulty = 5, requiresExp = "A-list status required" },
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO / VILLAIN CAREERS
+	-- Hidden Power path - for powered individuals (hero or villain)
+	-- IDs MUST match LifeBackend.lua exactly!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- HERO PATH JOBS
+	{ id = "vigilante", name = "Vigilante", company = "Independent", emoji = "🦸", salary = 0, minAge = 16, requirement = nil, category = "superhero", difficulty = 3, 
+		requiresFlags = { "has_powers", "hero_path" }, description = "Fight crime in the shadows, outside the law" },
+	{ id = "local_hero", name = "Local Hero", company = "Community", emoji = "⭐", salary = 25000, minAge = 18, requirement = nil, category = "superhero", difficulty = 3,
+		requiresFlags = { "vigilante", "crime_fighter", "hero_path" }, requiresExp = "Vigilante experience required", description = "The neighborhood knows and loves you" },
+	{ id = "city_defender", name = "City Defender", company = "Metro Protection", emoji = "🏙️", salary = 75000, minAge = 20, requirement = nil, category = "superhero", difficulty = 4,
+		requiresFlags = { "local_hero", "public_hero", "hero_path" }, requiresExp = "Local hero status required", description = "The entire city relies on you" },
+	{ id = "national_hero", name = "National Hero", company = "Government Liaison", emoji = "🇺🇸", salary = 200000, minAge = 25, requirement = nil, category = "superhero", difficulty = 5,
+		requiresFlags = { "city_defender", "known_hero", "hero_path" }, requiresExp = "City defender experience required", description = "The nation's greatest protector" },
+	{ id = "superhero_legend", name = "Superhero Legend", company = "Hall of Heroes", emoji = "🌟", salary = 500000, minAge = 30, requirement = nil, category = "superhero", difficulty = 5,
+		requiresFlags = { "national_hero", "famous_hero", "hero_path" }, requiresExp = "National hero status required", description = "A living legend among heroes" },
+	
+	-- VILLAIN PATH JOBS
+	{ id = "troublemaker", name = "Troublemaker", company = "Independent", emoji = "😈", salary = 10000, minAge = 16, requirement = nil, category = "superhero", difficulty = 2,
+		requiresFlags = { "has_powers", "villain_path" }, description = "Use your powers for petty crimes", illegal = true },
+	{ id = "super_thief", name = "Super Thief", company = "Underground", emoji = "💎", salary = 100000, minAge = 18, requirement = nil, category = "superhero", difficulty = 3,
+		requiresFlags = { "troublemaker", "villain_path" }, requiresExp = "Troublemaker experience required", description = "Your powers make every heist easy", illegal = true },
+	{ id = "crime_mastermind", name = "Crime Mastermind", company = "Criminal Empire", emoji = "🧠", salary = 500000, minAge = 22, requirement = nil, category = "superhero", difficulty = 4,
+		requiresFlags = { "super_thief", "wanted", "villain_path" }, requiresExp = "Super thief experience required", description = "You run a criminal empire", illegal = true },
+	{ id = "super_villain", name = "Super Villain", company = "World Threat", emoji = "💀", salary = 2000000, minAge = 28, requirement = nil, category = "superhero", difficulty = 5,
+		requiresFlags = { "crime_mastermind", "underworld_boss", "villain_path" }, requiresExp = "Crime mastermind status required", description = "A threat to society itself", illegal = true },
+	{ id = "villain_overlord", name = "Villain Overlord", company = "Global Domination", emoji = "👑", salary = 10000000, minAge = 35, requirement = nil, category = "superhero", difficulty = 5,
+		requiresFlags = { "super_villain", "feared_worldwide", "villain_path" }, requiresExp = "Super villain status required", description = "The world trembles at your name", illegal = true },
+	
+	-- ANTIHERO / NEUTRAL PATH
+	{ id = "mercenary", name = "Powered Mercenary", company = "Contract Work", emoji = "⚔️", salary = 150000, minAge = 20, requirement = nil, category = "superhero", difficulty = 4,
+		requiresFlags = { "has_powers" }, description = "Sell your powers to the highest bidder" },
 }
 
 -- CRITICAL FIX #6: Normalize all jobs to have required fields (prevents nil crashes)
