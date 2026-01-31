@@ -120,6 +120,11 @@ CollegeSportsEvents.events = {
 					state.Flags.college_committed = true
 					state.Flags.athletic_background = true
 					state.Flags.plays_basketball = true
+					-- CRITICAL FIX #SPORTS-64: Set in_college flags for proper recognition!
+					state.Flags.in_college = true
+					state.Flags.college_student = true
+					state.Flags.enrolled_college = true
+					state.Flags.college_sports = true
 					state.Education = "University (Athletic Scholarship)"
 					
 					-- Determine school tier based on credentials
@@ -212,6 +217,11 @@ CollegeSportsEvents.events = {
 					state.Flags.college_committed = true
 					state.Flags.athletic_background = true
 					state.Flags.plays_football = true
+					-- CRITICAL FIX #SPORTS-65: Set in_college flags for proper recognition!
+					state.Flags.in_college = true
+					state.Flags.college_student = true
+					state.Flags.enrolled_college = true
+					state.Flags.college_sports = true
 					state.Education = "University (Athletic Scholarship)"
 					
 					local schools = { "State University", "Tech University", "Central College" }
