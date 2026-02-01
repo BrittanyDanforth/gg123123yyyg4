@@ -4820,15 +4820,92 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SUPERHERO-PRIORITY: SUPERHERO PATH PRIORITY EVENT SELECTION!
+	-- User complaint: "barely anything pops up superhero wise, I have to use Activities"
+	-- BUG: Superhero path had NO priority event selection like mafia/celebrity/hacker
+	-- Players who started superhero path via StoryPathsScreen got almost NO superhero events!
+	-- FIX: 60% chance for superhero path players to get superhero event each year
+	-- NOTE: This runs BEFORE hacker priority - superhero takes precedence!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isOnSuperheroPath = flags.superhero_path_started or flags.pursuing_powers or
+		flags.has_powers or flags.hero_path or flags.villain_path or
+		flags.superhero_progress or (flags.primary_wish_type == "superhero") or
+		flags.strength_power or flags.speed_power or flags.telepathy_power or
+		flags.flight_power or flags.invisibility_power or flags.elemental_power or
+		flags.healing_power or flags.tech_power
+	local hasSuperheroJob = state.CurrentJob and (
+		(state.CurrentJob.category or ""):lower() == "superhero" or
+		(state.CurrentJob.id or ""):lower():find("hero") or
+		(state.CurrentJob.id or ""):lower():find("vigilante") or
+		(state.CurrentJob.id or ""):lower():find("villain")
+	)
+	
+	-- 60% chance for superhero path players to get superhero event (higher than other paths!)
+	if (isOnSuperheroPath or hasSuperheroJob) and RANDOM_LOCAL:NextNumber() < 0.60 then
+		-- Collect ALL superhero event categories
+		local superheroCategories = {
+			"superhero_discovery", "superhero_training", "superhero_mission",
+			"superhero_alignment", "superhero_identity", "superhero_faction",
+			"superhero_nemesis", "superhero_crisis"
+		}
+		local allSuperheroEvents = {}
+		for _, catName in ipairs(superheroCategories) do
+			local catEvents = EventsByCategory[catName] or {}
+			for _, event in ipairs(catEvents) do
+				table.insert(allSuperheroEvents, event)
+			end
+		end
+		
+		local eligibleSuperheroEvents = {}
+		
+		-- DEBUG: Log what's happening
+		print("[LifeEvents] 🦸 SUPERHERO PRIORITY CHECK: isOnPath=", isOnSuperheroPath, "hasJob=", hasSuperheroJob, "eventCount=", #allSuperheroEvents)
+		
+		for _, event in ipairs(allSuperheroEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleSuperheroEvents, event)
+				end
+			end
+		end
+		
+		print("[LifeEvents] 🦸 SUPERHERO ELIGIBLE EVENTS:", #eligibleSuperheroEvents)
+		
+		if #eligibleSuperheroEvents > 0 then
+			local chosenEvent = eligibleSuperheroEvents[RANDOM_LOCAL:NextInteger(1, #eligibleSuperheroEvents)]
+			print("[LifeEvents] 🦸 SUPERHERO EVENT SELECTED:", chosenEvent.id, chosenEvent.title)
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Superhero event takes priority!
+		else
+			print("[LifeEvents] 🦸 NO ELIGIBLE SUPERHERO EVENTS - checking eligibility for first 10:")
+			-- Debug: Show why events might not be eligible
+			local debugCount = 0
+			for _, event in ipairs(allSuperheroEvents) do
+				if debugCount >= 10 then break end
+				local canTrigger = canEventTrigger(event, state)
+				local occurCount = (history.occurrences[event.id] or 0)
+				if not canTrigger or (occurCount > 0 and event.oneTime) then
+					print("[LifeEvents]   ❌", event.id, "canTrigger=", canTrigger, "occurCount=", occurCount, "oneTime=", event.oneTime)
+					debugCount = debugCount + 1
+				end
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #HACKER-PRIORITY: HACKER PATH PRIORITY EVENT SELECTION!
 	-- User complaint: "hacker stuff wasn't working, aged to 40 with no events"
 	-- BUG: Hacker path had NO priority event selection like mafia/celebrity/military
 	-- Players who started hacker path via StoryPathsScreen got NO hacker events!
 	-- FIX: 50% chance for hacker path players to get career_hacker event each year
+	-- CRITICAL FIX #PATH-CONFLICT-2: Exclude players on superhero path!
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local isOnHackerPath = flags.hacker_discovered or flags.hacker_path_started or 
-		flags.black_hat or flags.white_hat or flags.coder or flags.tech_savvy or
-		flags.hacker_progress or (flags.primary_wish_type == "hacker")
+	local isOnHackerPath = (flags.hacker_discovered or flags.hacker_path_started or 
+		flags.black_hat or flags.white_hat or 
+		flags.hacker_progress or (flags.primary_wish_type == "hacker"))
+		and not isOnSuperheroPath -- CRITICAL: Exclude superhero players!
 	local hasHackerJob = state.CurrentJob and (
 		(state.CurrentJob.category or ""):lower() == "hacker" or
 		(state.CurrentJob.id or ""):lower():find("hacker") or

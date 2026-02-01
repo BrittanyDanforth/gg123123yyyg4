@@ -8380,9 +8380,10 @@ end
 
 function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, pathInfo)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Check if player meets requirements for this activity
-	-- User bug: "coronation shows but says I don't meet requirements - why can I click it?"
-	-- Now shows locked state for activities with unmet requiresFlags
+	-- CRITICAL FIX #HIDE-UNAVAILABLE: Hide activities player can't do instead of showing locked
+	-- User complaint: "it shows stuff im not able to do yet - JUST HIDE IT THEN"
+	-- Previously: Showed locked activities at bottom with "requirements not met" 
+	-- Now: Completely hides activities that require flags player doesn't have
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isLocked = false
 	-- CRITICAL FIX: Apply gender-aware title conversion to locked messages
@@ -8399,6 +8400,14 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 				break
 			end
 		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: COMPLETELY HIDE locked activities instead of showing them grayed out
+	-- User doesn't want to see "you don't meet requirements" - just hide it!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if isLocked then
+		return -- Don't create the card at all
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════

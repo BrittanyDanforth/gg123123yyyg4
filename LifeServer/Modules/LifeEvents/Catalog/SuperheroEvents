@@ -407,7 +407,7 @@ SuperheroEvents.DiscoveryEvents = {
 		weight = 15,
 		baseChance = 0.50,
 		minAge = 14,
-		maxAge = 25,
+		maxAge = 60, -- CRITICAL FIX: Adults can be tech geniuses too
 		oneTime = true,
 		requiresStats = { Smarts = 70 },
 		blockedByFlags = { has_powers = true },
@@ -485,7 +485,7 @@ SuperheroEvents.DiscoveryEvents = {
 		weight = 10,
 		baseChance = 0.50,
 		minAge = 10,
-		maxAge = 20,
+		maxAge = 60, -- CRITICAL FIX: Healing powers can manifest at any age
 		oneTime = true,
 		blockedByFlags = { has_powers = true },
 		
@@ -533,11 +533,188 @@ SuperheroEvents.DiscoveryEvents = {
 			},
 		},
 	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ADULT-DISCOVERY: Power discovery event for ADULT players!
+	-- User complaint: "I started superhero path at age 22 but no events popped up"
+	-- BUG: All discovery events had maxAge = 16-25, missing adults 26+
+	-- FIX: Add adult-specific power discovery event for ages 18-60
+	-- This ensures players who start superhero path as adults can still discover powers!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "adult_power_awakening",
+		title = "⚡ An Impossible Moment",
+		emoji = "⚡",
+		textVariants = {
+			"A near-death experience should have ended you. Instead, something AWAKENED.",
+			"In a moment of extreme stress at work, something impossible happened to your body.",
+			"You were in an accident. You should be dead. Instead, you walked away with... more.",
+			"A strange experiment, a freak accident, or perhaps it was always dormant inside you.",
+		},
+		text = "Something impossible just happened. You can't explain it, but you FELT it - power, surging through you for the first time.",
+		question = "What power has awakened in you?",
+		category = "superhero_discovery",
+		weight = 30, -- High weight for adult discovery
+		baseChance = 0.80, -- Very high chance IF eligibility passes
+		minAge = 18,
+		maxAge = 60, -- Adults through seniors
+		oneTime = true,
+		isMilestone = true,
+		blockedByFlags = { has_powers = true, rejected_powers = true },
+		
+		eligibility = function(state)
+			if not state or not state.Flags then return false end
+			local flags = state.Flags
+			
+			-- ONLY fire if player explicitly started superhero path
+			if flags.superhero_path_started or flags.pursuing_powers or 
+			   flags.power_interest or flags.superhero_aspirant then
+				return true
+			end
+			
+			-- Check if path was explicitly started
+			if state.Paths and state.Paths.active == "superhero" then
+				return true
+			end
+			
+			-- Very rare spontaneous awakening for adults (5% chance)
+			if flags.near_death_experience or flags.survived_accident then
+				return math.random() < 0.10
+			end
+			
+			return false
+		end,
+		
+		choices = {
+			{
+				text = "💪 I have incredible strength!",
+				effects = { Happiness = 20, Health = 5 },
+				setFlags = { 
+					has_powers = true, 
+					strength_power = true, 
+					power_discovered = true,
+					superhero_path_started = true,
+					adult_awakening = true,
+				},
+				feedText = "💪 YOU HAVE SUPER STRENGTH! You can lift a car like it weighs nothing!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.power_level = 1
+					state.Flags.power_control = 15 -- Adults have slightly more control
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 15
+					state:AddFeed("✨ Something has AWAKENED inside you. You have SUPER STRENGTH!")
+				end,
+			},
+			{
+				text = "⚡ I can move at incredible speeds!",
+				effects = { Happiness = 20, Health = 5 },
+				setFlags = { 
+					has_powers = true, 
+					speed_power = true, 
+					power_discovered = true,
+					superhero_path_started = true,
+					adult_awakening = true,
+				},
+				feedText = "⚡ YOU HAVE SUPER SPEED! The world moves in slow motion around you!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.power_level = 1
+					state.Flags.power_control = 15
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 15
+					state:AddFeed("✨ Something has AWAKENED inside you. You have SUPER SPEED!")
+				end,
+			},
+			{
+				text = "🧠 I can read minds!",
+				effects = { Happiness = 15, Smarts = 10 },
+				setFlags = { 
+					has_powers = true, 
+					telepathy_power = true, 
+					power_discovered = true,
+					superhero_path_started = true,
+					adult_awakening = true,
+				},
+				feedText = "🧠 YOU HAVE TELEPATHY! You can hear others' thoughts!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.power_level = 1
+					state.Flags.power_control = 10
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 15
+					state:AddFeed("✨ Something has AWAKENED inside you. You can READ MINDS!")
+				end,
+			},
+			{
+				text = "🦅 I can fly!",
+				effects = { Happiness = 25 },
+				setFlags = { 
+					has_powers = true, 
+					flight_power = true, 
+					power_discovered = true,
+					superhero_path_started = true,
+					adult_awakening = true,
+				},
+				feedText = "🦅 YOU CAN FLY! You've defied gravity itself!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.power_level = 1
+					state.Flags.power_control = 20
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 15
+					state:AddFeed("✨ Something has AWAKENED inside you. You can FLY!")
+				end,
+			},
+			{
+				text = "👻 I can turn invisible!",
+				effects = { Happiness = 18 },
+				setFlags = { 
+					has_powers = true, 
+					invisibility_power = true, 
+					power_discovered = true,
+					superhero_path_started = true,
+					adult_awakening = true,
+				},
+				feedText = "👻 YOU CAN TURN INVISIBLE! You vanished right in front of someone!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.power_level = 1
+					state.Flags.power_control = 15
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 15
+					state:AddFeed("✨ Something has AWAKENED inside you. You can turn INVISIBLE!")
+				end,
+			},
+			{
+				text = "🔥 I can control fire!",
+				effects = { Happiness = 20 },
+				setFlags = { 
+					has_powers = true, 
+					elemental_power = true, 
+					power_discovered = true,
+					superhero_path_started = true,
+					adult_awakening = true,
+					fire_element = true,
+				},
+				feedText = "🔥 YOU CAN CONTROL FIRE! Flames dance at your command!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.power_level = 1
+					state.Flags.power_control = 10 -- Elemental is harder to control
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 15
+					state:AddFeed("✨ Something has AWAKENED inside you. You can control FIRE!")
+				end,
+			},
+			{
+				text = "🤔 I must be imagining things...",
+				effects = { Happiness = -10 },
+				setFlags = { power_denial = true },
+				feedText = "You try to convince yourself it was nothing... but it wasn't.",
+			},
+		},
+	},
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- ALIGNMENT CHOICE EVENTS (Ages 12-20)
+-- ALIGNMENT CHOICE EVENTS (Ages 12-60)
 -- These events determine whether the player becomes a hero or villain
+-- CRITICAL FIX: Expanded age range to 60 so adults can make alignment choices too
 -- ═══════════════════════════════════════════════════════════════════════════════
 
 SuperheroEvents.AlignmentEvents = {
@@ -559,7 +736,7 @@ SuperheroEvents.AlignmentEvents = {
 		weight = 25,
 		baseChance = 0.70,
 		minAge = 12,
-		maxAge = 20,
+		maxAge = 60, -- CRITICAL FIX: Allow adults to make alignment choices
 		oneTime = true,
 		isMilestone = true,
 		requiresFlags = { has_powers = true },
@@ -626,7 +803,7 @@ SuperheroEvents.AlignmentEvents = {
 		weight = 20,
 		baseChance = 0.80,
 		minAge = 14,
-		maxAge = 25,
+		maxAge = 60, -- CRITICAL FIX: Adults need names too!
 		oneTime = true,
 		requiresFlags = { has_powers = true, first_alignment_choice = true },
 		blockedByFlags = { has_hero_name = true },

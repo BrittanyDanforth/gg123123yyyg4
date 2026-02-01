@@ -31719,6 +31719,21 @@ function LifeBackend:startStoryPath(player, pathId)
 		-- CRITICAL FIX: When player starts superhero path from StoryPathsScreen,
 		-- set the proper flags so power discovery events will fire!
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #PATH-CONFLICT-1: Clear conflicting hacker path flags!
+		-- Bug: Player chose coding/games as passion, got hacker_discovered, then started superhero.
+		-- The event engine was detecting them as on BOTH paths because hacker detection checks:
+		-- hacker_discovered, hacker_path_started, black_hat, white_hat, coder, tech_savvy, etc.
+		-- We clear the PATH-SPECIFIC flags (not skill flags like coder which are legitimate skills)
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		state.Flags.hacker_discovered = nil
+		state.Flags.hacker_path_started = nil
+		state.Flags.hacker_interest = nil -- Path interest, not skill
+		state.Flags.hacker_progress = nil -- Clear hacker progress
+		-- Note: We DON'T clear coder/tech_savvy as those are skills, not path commitment
+		-- Note: We DON'T clear black_hat/white_hat as player may have earned those legitimately
+		
 		state.Flags.superhero_path_started = true
 		state.Flags.pursuing_powers = true
 		state.Flags.power_interest = true
@@ -31735,7 +31750,7 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.villain_alignment = 0
 		state.Flags.dormant_reached = true -- Stage flag for event triggers
 		
-		print("[LifeBackend] 🦸 SUPERHERO PATH: Player started pursuing powers!")
+		print("[LifeBackend] 🦸 SUPERHERO PATH: Player started pursuing powers! Cleared conflicting hacker path flags.")
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
