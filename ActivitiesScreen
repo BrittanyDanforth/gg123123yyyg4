@@ -8453,15 +8453,16 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 		-- Crime actions
 		heist = 1, big_score = 1, territory_war = 1, assassination = 1,
 		hit = 1, war = 1, turf_war = 1,
-		-- Royal actions - CRITICAL FIX: All royal actions are 1/year in LifeBackend!
+		-- Royal (married-in) actions - synced with LifeBackend
 		charm = 1, etiquette = 1, intrigue = 1,
 		coronation_prep = 1, state_dinner = 1, royal_wedding = 1, decree = 1, heir = 1,
-		public_appearance = 1, royal_charity = 1, charity_visit = 1,
+		royal_charity = 1, charity_visit = 1,
 		-- Royal born actions
-		royal_duty = 1, charity = 1, diplomacy = 1, succession = 1,
-		-- Political actions (some allow 2/year)
-		public_appearance = 2, campaign = 2, rally = 2, fundraiser = 2,
-		debate = 1, town_hall = 2,
+		royal_duty = 2, charity = 1, diplomacy = 1, succession = 1,
+		-- Political actions
+		campaign = 2, rally = 2, fundraiser = 2, debate = 1, town_hall = 2,
+		-- public_appearance = 2 in LifeBackend (used by multiple paths)
+		public_appearance = 2,
 	}
 	local maxUsesPerYear = highImpactActions[activity.id] or 2
 	
