@@ -168,6 +168,8 @@ SuperheroEvents.DiscoveryEvents = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- PRIMARY POWER DISCOVERY EVENT
 	-- This is the main event where players choose their power type
+	-- CRITICAL FIX: Only fires if player has started superhero path from StoryPathsScreen
+	-- OR has a VERY rare spontaneous awakening (5% base chance with special traits)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "power_awakening",
@@ -184,21 +186,44 @@ SuperheroEvents.DiscoveryEvents = {
 		question = "What happened to you?",
 		category = "superhero_discovery",
 		weight = 25,
-		baseChance = 0.40, -- 40% base chance to discover powers
+		baseChance = 0.70, -- High chance IF eligibility passes
 		minAge = 8,
 		maxAge = 16,
 		oneTime = true,
 		isMilestone = true,
 		blockedByFlags = { has_powers = true, rejected_powers = true },
 		
-		-- Boost chance for players with certain traits
+		-- CRITICAL FIX: Only fire if player explicitly started superhero path
+		-- OR has special traits that could trigger spontaneous awakening (rare)
 		eligibility = function(state)
-			if not state or not state.Flags then return true end
-			-- Higher chance if player has "special" traits
-			if state.Flags.curious_mind or state.Flags.brave or state.Flags.athletic_kid then
+			if not state or not state.Flags then return false end
+			local flags = state.Flags
+			
+			-- ALWAYS allow if player started the superhero path from StoryPathsScreen
+			if flags.superhero_path_started or flags.pursuing_powers or 
+			   flags.power_interest or flags.superhero_aspirant then
 				return true
 			end
-			return true
+			
+			-- Check if path was explicitly started
+			if state.Paths and state.Paths.active == "superhero" then
+				return true
+			end
+			
+			-- RARE spontaneous awakening for players with special circumstances
+			-- Near-death experience or traumatic event can trigger powers
+			if flags.near_death_experience or flags.survived_accident or 
+			   flags.traumatic_event or flags.special_birth then
+				return math.random() < 0.25 -- 25% chance if had special circumstance
+			end
+			
+			-- VERY rare spontaneous awakening (2% chance) for curious/brave kids
+			if flags.curious_mind or flags.brave or flags.imaginative then
+				return math.random() < 0.02 -- 2% chance
+			end
+			
+			-- Normal people don't randomly get superpowers
+			return false
 		end,
 		
 		choices = {
@@ -380,20 +405,32 @@ SuperheroEvents.DiscoveryEvents = {
 		question = "What did you create?",
 		category = "superhero_discovery",
 		weight = 15,
-		baseChance = 0.30,
+		baseChance = 0.50,
 		minAge = 14,
 		maxAge = 25,
 		oneTime = true,
 		requiresStats = { Smarts = 70 },
 		blockedByFlags = { has_powers = true },
 		
-		-- More likely for tech-savvy players
+		-- CRITICAL FIX: Require superhero path started OR tech genius traits
 		eligibility = function(state)
-			if not state or not state.Flags then return true end
-			if state.Flags.tech_talent or state.Flags.passionate_coder or state.Flags.coding_prodigy then
+			if not state or not state.Flags then return false end
+			local flags = state.Flags
+			
+			-- Always allow if on superhero path
+			if flags.superhero_path_started or flags.pursuing_powers or
+			   (state.Paths and state.Paths.active == "superhero") then
 				return true
 			end
-			return true
+			
+			-- Tech geniuses have a chance at tech-based powers
+			if flags.tech_talent or flags.passionate_coder or flags.coding_prodigy or
+			   flags.tech_savvy or flags.hacker_discovered then
+				return math.random() < 0.15 -- 15% chance for tech geniuses
+			end
+			
+			-- Normal people don't randomly become tech superheroes
+			return false
 		end,
 		
 		choices = {
@@ -446,11 +483,32 @@ SuperheroEvents.DiscoveryEvents = {
 		question = "What did you feel?",
 		category = "superhero_discovery",
 		weight = 10,
-		baseChance = 0.25,
+		baseChance = 0.50,
 		minAge = 10,
 		maxAge = 20,
 		oneTime = true,
 		blockedByFlags = { has_powers = true },
+		
+		-- CRITICAL FIX: Require superhero path started OR compassionate traits
+		eligibility = function(state)
+			if not state or not state.Flags then return false end
+			local flags = state.Flags
+			
+			-- Always allow if on superhero path
+			if flags.superhero_path_started or flags.pursuing_powers or
+			   (state.Paths and state.Paths.active == "superhero") then
+				return true
+			end
+			
+			-- Compassionate healers have a chance
+			if flags.compassionate or flags.healer_spirit or flags.kind_hearted or
+			   flags.volunteers or flags.helps_others then
+				return math.random() < 0.10 -- 10% chance for compassionate people
+			end
+			
+			-- Very rare for others
+			return false
+		end,
 		
 		choices = {
 			{
@@ -3044,7 +3102,7 @@ SuperheroEvents.PublicPerceptionEvents = {
 	},
 	
 	{
-		id = "fan_encounter",
+		id = "superhero_fan_encounter",
 		title = "⭐ Biggest Fan!",
 		emoji = "⭐",
 		text = "Someone approaches you - they're your BIGGEST fan! They want an autograph!",
