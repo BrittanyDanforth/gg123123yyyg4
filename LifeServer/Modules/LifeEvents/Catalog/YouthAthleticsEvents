@@ -39,6 +39,18 @@ local function hasIncompatiblePath(state)
 	-- Block if explicitly chose non-sports paths
 	if f.hates_sports then return true end
 	if f.prefers_studying and not f.likes_sports then return true end
+	-- CRITICAL FIX #PASSION-BLOCK-SPORTS: Block sports events for kids who chose non-sports passions!
+	-- User feedback: "Gets basketball league events even after choosing coding passion"
+	-- If they chose a different passion AND don't have any sports interest, block sports events
+	local hasNonSportsPassion = f.passionate_coder or f.passionate_scientist or 
+		f.passionate_gamer or f.passionate_performer or f.coding_interest or
+		f.tech_talent or f.science_talent or f.gaming_interest or f.musical_talent
+	local hasAnySportsInterest = f.likes_sports or f.athletic_kid or f.sporty_kid or
+		f.plays_basketball or f.plays_football or f.plays_baseball or f.plays_soccer or
+		f.passionate_athlete or f.sports_interest
+	if hasNonSportsPassion and not hasAnySportsInterest then
+		return true -- Don't show random sports to coding/gaming/music/science kids
+	end
 	return false
 end
 
@@ -118,10 +130,12 @@ YouthAthleticsEvents.events = {
 						state.Flags.basketball_talent = true
 						state.Flags.natural_athlete = true
 						state:ModifyStat("Happiness", 12)
-						state:AddFeed("🏀 You're a NATURAL at basketball! Coaches say you have real talent! 🌟")
+						-- CRITICAL FIX #SPORTS-PROGRESSION-13: Clear path to NBA tip!
+						state:AddFeed("🏀 You're a NATURAL at basketball! 🌟 PATH TO NBA: Youth leagues → Varsity → College → NBA Draft!")
 					else
 						state:ModifyStat("Happiness", 8)
-						state:AddFeed("🏀 You love basketball! Dribbling, passing, shooting - it's so much fun!")
+						-- CRITICAL FIX #SPORTS-PROGRESSION-13: Clear path to NBA tip!
+						state:AddFeed("🏀 You love basketball! 💪 TIP: Keep playing and try out for VARSITY in high school!")
 					end
 				end,
 			},
@@ -144,10 +158,12 @@ YouthAthleticsEvents.events = {
 						state.Flags.football_star = true
 						state.Flags.natural_athlete = true
 						state:ModifyStat("Happiness", 12)
-						state:AddFeed("🏈 You're a NATURAL at football! Amazing throwing arm! Coaches are impressed! 🌟")
+						-- CRITICAL FIX #SPORTS-PROGRESSION-14: Clear path to NFL tip!
+						state:AddFeed("🏈 You're a NATURAL at football! 🌟 PATH TO NFL: Youth leagues → Varsity → College → NFL Draft!")
 					else
 						state:ModifyStat("Happiness", 8)
-						state:AddFeed("🏈 You love football! Touchdowns and tackles - this is YOUR sport!")
+						-- CRITICAL FIX #SPORTS-PROGRESSION-14: Clear path to NFL tip!
+						state:AddFeed("🏈 You love football! 💪 TIP: Keep playing and try out for VARSITY in high school!")
 					end
 				end,
 			},
@@ -906,6 +922,112 @@ YouthAthleticsEvents.events = {
 	},
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPORTS-PROGRESSION-16: PRO SPORTS DREAM GUIDE EVENT!
+	-- User feedback: "joining NBA/NFL is confusing" - explicitly explain the path!
+	-- This event fires for athletes age 12-14 and tells them EXACTLY what to do
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	{
+		id = "pro_sports_dream_guide",
+		title = "🌟 Dreaming of the Pros!",
+		emoji = "🌟",
+		textVariants = {
+			"Your coach pulls you aside after practice. 'Kid, you've got potential. Have you ever thought about playing professionally?'",
+			"You're watching the big game on TV when Dad says, 'You know, with talent like yours, that could be YOU one day.'",
+			"A local sports reporter interviews you for a story about youth athletes. 'What's your dream?' they ask.",
+			"At the youth sports banquet, a speaker who played professionally tells their story. Could that be YOUR future?",
+			"Your favorite pro player releases a documentary about their journey from youth leagues to the pros. You're inspired!",
+		},
+		text = "Your coach pulls you aside after practice. 'Kid, you've got potential. Have you ever thought about playing professionally?'",
+		category = "youth_athletics",
+		weight = 28,
+		minAge = 12, maxAge = 14,
+		baseChance = 0.60,
+		oneTime = true,
+		blockedByFlags = { pro_dream_explained = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
+		eligibility = function(state)
+			if not canPlaySports(state) then return false end
+			if not state.Flags then return false end
+			-- Must have a sport and some athletic interest
+			local hasSport = state.Flags.plays_basketball or state.Flags.plays_football or 
+							 state.Flags.plays_soccer or state.Flags.plays_baseball
+			local hasInterest = state.Flags.sporty_kid or state.Flags.athletic_kid or 
+								state.Flags.dedicated_athlete or state.Flags.natural_athlete
+			return hasSport or hasInterest
+		end,
+		
+		choices = {
+			{
+				text = "🏀 I want to play in the NBA!",
+				effects = { Happiness = 10 },
+				feedText = "NBA dreams!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.pro_dream_explained = true
+					state.Flags.nba_dream = true
+					state.Flags.plays_basketball = true
+					state.Flags.basketball_dream = true
+					state:ModifyStat("Happiness", 8)
+					-- CRITICAL: Explain the EXACT path to NBA!
+					state:AddFeed("🏀 PATH TO NBA:\n1️⃣ Try out for VARSITY in high school (age 14-18)\n2️⃣ Get a COLLEGE BASKETBALL SCHOLARSHIP\n3️⃣ DECLARE FOR NBA DRAFT at age 19-22\n💡 Use 'Basketball Tryout' in Activities → Education!")
+				end,
+			},
+			{
+				text = "🏈 I want to play in the NFL!",
+				effects = { Happiness = 10 },
+				feedText = "NFL dreams!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.pro_dream_explained = true
+					state.Flags.nfl_dream = true
+					state.Flags.plays_football = true
+					state.Flags.football_dream = true
+					state:ModifyStat("Happiness", 8)
+					-- CRITICAL: Explain the EXACT path to NFL!
+					state:AddFeed("🏈 PATH TO NFL:\n1️⃣ Try out for VARSITY in high school (age 14-18)\n2️⃣ Get a COLLEGE FOOTBALL SCHOLARSHIP\n3️⃣ DECLARE FOR NFL DRAFT at age 21-24\n💡 Use 'Football Tryout' in Activities → Education!")
+				end,
+			},
+			{
+				text = "⚽ I want to play professional soccer!",
+				effects = { Happiness = 10 },
+				feedText = "Soccer dreams!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.pro_dream_explained = true
+					state.Flags.soccer_dream = true
+					state.Flags.plays_soccer = true
+					state:ModifyStat("Happiness", 8)
+					state:AddFeed("⚽ PATH TO PRO SOCCER: Youth → Varsity → College → Professional League!\n💡 Use 'Soccer Tryout' in Activities!")
+				end,
+			},
+			{
+				text = "⚾ I want to play in the MLB!",
+				effects = { Happiness = 10 },
+				feedText = "MLB dreams!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.pro_dream_explained = true
+					state.Flags.mlb_dream = true
+					state.Flags.plays_baseball = true
+					state:ModifyStat("Happiness", 8)
+					state:AddFeed("⚾ PATH TO MLB: Youth → Varsity → College → Minor Leagues → MLB Draft!\n💡 Use 'Baseball Tryout' in Activities!")
+				end,
+			},
+			{
+				text = "I'm just playing for fun",
+				effects = { Happiness = 5 },
+				feedText = "Having fun is what matters!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.pro_dream_explained = true
+					state.Flags.casual_athlete = true
+					state:AddFeed("🎮 Sports are fun! No pressure to go pro. Enjoy the game!")
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- MIDDLE SCHOOL SPORTS (Ages 10-14): School teams and competition
 	-- These set school_sports, athletic_background, and sport-specific skill flags
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -1296,12 +1418,15 @@ YouthAthleticsEvents.events = {
 			if not state.Flags then return false end -- CRITICAL FIX: Must have flags to play sports
 			-- Already on varsity? No need
 			if state.Flags.varsity_basketball then return false end
-			-- CRITICAL FIX: Must have SOME prior sports interest - can't just randomly get varsity tryouts
-			local hasSportsInterest = state.Flags.plays_basketball or state.Flags.likes_sports or
-				state.Flags.athletic_kid or state.Flags.sporty_kid or state.Flags.natural_athlete or
-				state.Flags.school_sports or state.Flags.on_sports_team or state.Flags.basketball_talent or
-				state.Flags.school_basketball or state.Flags.aau_basketball or state.Flags.aau_player
-			return hasSportsInterest
+			-- CRITICAL FIX #VARSITY-GATE-1: Must have ACTUAL playing experience!
+			-- Just having "likes_sports" or "athletic_kid" from passion discovery is NOT enough!
+			-- Player must have actually PLAYED basketball before (school, youth, aau, etc.)
+			local hasActualExperience = state.Flags.plays_basketball or 
+				state.Flags.school_basketball or state.Flags.youth_basketball or
+				state.Flags.aau_basketball or state.Flags.aau_player or
+				state.Flags.basketball_talent or state.Flags.basketball_player or
+				state.Flags.jv_basketball or state.Flags.on_sports_team
+			return hasActualExperience
 		end,
 		-- CRITICAL FIX: Block if player chose "I don't like sports"
 		blockedByFlags = { varsity_basketball = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
@@ -1330,12 +1455,14 @@ YouthAthleticsEvents.events = {
 						state.Flags.school_sports = true
 						state:ModifyStat("Happiness", 20)
 						state.Fame = math.min(100, (state.Fame or 0) + 5)
-						state:AddFeed("🏀 MADE VARSITY! You're playing high school basketball! Friday nights under the lights!")
+						-- CRITICAL FIX #SPORTS-PROGRESSION-9: Clear progression tip!
+						state:AddFeed("🏀 MADE VARSITY! College scouts will be watching! 🎓 Next step: Get a COLLEGE BASKETBALL SCHOLARSHIP when you graduate!")
 					else
 						state.Flags.jv_basketball = true
 						state.Flags.plays_basketball = true
 						state:ModifyStat("Happiness", 5)
-						state:AddFeed("🏀 Made JV. Not varsity yet, but keep working! Next year is your chance!")
+						-- CRITICAL FIX #SPORTS-PROGRESSION-9: Clear progression tip!
+						state:AddFeed("🏀 Made JV basketball! 💪 TIP: Use 'Basketball Tryout' activity in Activities tab to try out again next year!")
 					end
 				end,
 			},
@@ -1365,12 +1492,15 @@ YouthAthleticsEvents.events = {
 			if not canPlaySports(state) then return false end
 			if not state.Flags then return false end -- CRITICAL FIX: Must have flags to play sports
 			if state.Flags.varsity_football then return false end
-			-- CRITICAL FIX: Must have SOME prior sports interest - can't just randomly get varsity tryouts
-			local hasSportsInterest = state.Flags.plays_football or state.Flags.likes_sports or
-				state.Flags.athletic_kid or state.Flags.sporty_kid or state.Flags.natural_athlete or
-				state.Flags.school_sports or state.Flags.on_sports_team or state.Flags.football_talent or
-				state.Flags.school_football or state.Flags.football_star
-			return hasSportsInterest
+			-- CRITICAL FIX #VARSITY-GATE-2: Must have ACTUAL playing experience!
+			-- Just having "likes_sports" or "athletic_kid" from passion discovery is NOT enough!
+			-- Player must have actually PLAYED football before (school, youth, etc.)
+			local hasActualExperience = state.Flags.plays_football or 
+				state.Flags.school_football or state.Flags.youth_football or
+				state.Flags.football_talent or state.Flags.football_star or
+				state.Flags.football_player or state.Flags.jv_football or
+				state.Flags.on_sports_team
+			return hasActualExperience
 		end,
 		-- CRITICAL FIX: Block if player chose "I don't like sports"
 		blockedByFlags = { varsity_football = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
@@ -1399,12 +1529,14 @@ YouthAthleticsEvents.events = {
 						state.Flags.school_sports = true
 						state:ModifyStat("Happiness", 20)
 						state.Fame = math.min(100, (state.Fame or 0) + 5)
-						state:AddFeed("🏈 MADE VARSITY! Friday Night Lights here you come! Scouts are watching!")
+						-- CRITICAL FIX #SPORTS-PROGRESSION-12: Clear progression tip!
+						state:AddFeed("🏈 MADE VARSITY! Friday Night Lights here you come! 🎓 NEXT STEP: Get a COLLEGE FOOTBALL SCHOLARSHIP when you graduate!")
 					else
 						state.Flags.jv_football = true
 						state.Flags.plays_football = true
 						state:ModifyStat("Happiness", 5)
-						state:AddFeed("🏈 Made JV. Keep grinding - varsity next year!")
+						-- CRITICAL FIX #SPORTS-PROGRESSION-12: Clear progression tip!
+						state:AddFeed("🏈 Made JV football! 💪 TIP: Use 'Football Tryout' activity in Activities tab to try out again next year!")
 					end
 				end,
 			},
@@ -1434,12 +1566,15 @@ YouthAthleticsEvents.events = {
 			if not canPlaySports(state) then return false end
 			if not state.Flags then return false end -- CRITICAL FIX: Must have flags to play sports
 			if state.Flags.varsity_baseball then return false end
-			-- CRITICAL FIX: Must have SOME prior sports interest - can't just randomly get varsity tryouts
-			local hasSportsInterest = state.Flags.plays_baseball or state.Flags.likes_sports or
-				state.Flags.athletic_kid or state.Flags.sporty_kid or state.Flags.natural_athlete or
-				state.Flags.school_sports or state.Flags.on_sports_team or state.Flags.baseball_talent or
-				state.Flags.little_league
-			return hasSportsInterest
+			-- CRITICAL FIX #VARSITY-GATE-3: Must have ACTUAL playing experience!
+			-- Just having "likes_sports" or "athletic_kid" from passion discovery is NOT enough!
+			-- Player must have actually PLAYED baseball before (little league, school, travel, etc.)
+			local hasActualExperience = state.Flags.plays_baseball or 
+				state.Flags.school_baseball or state.Flags.little_league or
+				state.Flags.travel_baseball or state.Flags.baseball_talent or
+				state.Flags.baseball_player or state.Flags.jv_baseball or
+				state.Flags.on_sports_team
+			return hasActualExperience
 		end,
 		-- CRITICAL FIX: Block if player chose "I don't like sports"
 		blockedByFlags = { varsity_baseball = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },

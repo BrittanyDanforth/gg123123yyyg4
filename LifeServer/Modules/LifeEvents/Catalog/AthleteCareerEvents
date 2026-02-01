@@ -145,6 +145,210 @@ end
 
 AthleteCareerEvents.events = {
 	-- ══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPORTS-PROGRESSION-22: AMATEUR ATHLETE SPORT SPECIALTY CHOICE!
+	-- User feedback: "Amateur Athlete doesn't progress to NBA" - need to choose sport!
+	-- This event fires when someone joins as Amateur Athlete and helps them specialize
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "amateur_athlete_specialty_choice",
+		title = "🏆 Choose Your Sport!",
+		emoji = "🏆",
+		text = "You're officially an Amateur Athlete! Now it's time to specialize. Which sport do you want to focus on for your professional career?",
+		category = "career_sports",
+		weight = 35, -- High weight to ensure it triggers
+		minAge = 14, maxAge = 30,
+		baseChance = 0.85, -- Very high chance
+		oneTime = true,
+		blockedByFlags = { sport_specialty_chosen = true, hates_sports = true },
+		eligibility = function(state)
+			-- Must be an amateur athlete
+			if not state.CurrentJob then return false end
+			local jobId = (state.CurrentJob.id or ""):lower()
+			if jobId ~= "amateur_athlete" then return false end
+			-- Must not have already chosen a specialty
+			if state.Flags and state.Flags.sport_specialty_chosen then return false end
+			return true
+		end,
+		
+		choices = {
+			{
+				text = "🏀 Basketball - I want to play in the NBA!",
+				effects = { Happiness = 10, Health = 5 },
+				feedText = "NBA dreams begin!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sport_specialty_chosen = true
+					state.Flags.chosen_sport = "basketball"
+					state.Flags.plays_basketball = true
+					state.Flags.basketball_player = true
+					state.Flags.basketball_talent = true
+					state.Flags.nba_dream = true
+					-- CRITICAL FIX #SPORTS-36: Grant flags for college basketball events!
+					state.Flags.varsity_basketball = true
+					state.Flags.varsity_athlete = true
+					state.Flags.aau_player = true
+					state.Flags.school_basketball = true
+					state:ModifyStat("Happiness", 10)
+					state:AddFeed("🏀 You're training for the NBA! PATH: Amateur → College → Pro Prospect → NBA Player! 🌟 Age up to see sports career events!")
+				end,
+			},
+			{
+				text = "🏈 Football - I want to play in the NFL!",
+				effects = { Happiness = 10, Health = 5 },
+				feedText = "NFL dreams begin!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sport_specialty_chosen = true
+					state.Flags.chosen_sport = "football"
+					state.Flags.plays_football = true
+					state.Flags.football_player = true
+					state.Flags.football_talent = true
+					state.Flags.nfl_dream = true
+					-- CRITICAL FIX #SPORTS-37: Grant flags for college football events!
+					state.Flags.varsity_football = true
+					state.Flags.varsity_athlete = true
+					state.Flags.football_star = true
+					state.Flags.school_football = true
+					state:ModifyStat("Happiness", 10)
+					state:AddFeed("🏈 You're training for the NFL! PATH: Amateur → College → Pro Prospect → NFL Player! 🌟 Age up to see sports career events!")
+				end,
+			},
+			{
+				text = "⚾ Baseball - I want to play in the MLB!",
+				effects = { Happiness = 10, Health = 5 },
+				feedText = "MLB dreams begin!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sport_specialty_chosen = true
+					state.Flags.chosen_sport = "baseball"
+					state.Flags.plays_baseball = true
+					state.Flags.baseball_player = true
+					state.Flags.baseball_talent = true
+					state.Flags.mlb_dream = true
+					-- CRITICAL FIX #SPORTS-44: Grant flags for college baseball events!
+					state.Flags.varsity_baseball = true
+					state.Flags.varsity_athlete = true
+					state.Flags.travel_baseball = true
+					state.Flags.school_baseball = true
+					state:ModifyStat("Happiness", 10)
+					state:AddFeed("⚾ You're training for the MLB! PATH: Amateur → College → Minor League → MLB Player! 🌟")
+				end,
+			},
+			{
+				text = "⚽ Soccer - I want to play professionally!",
+				effects = { Happiness = 10, Health = 5 },
+				feedText = "Pro soccer dreams!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sport_specialty_chosen = true
+					state.Flags.chosen_sport = "soccer"
+					state.Flags.plays_soccer = true
+					state.Flags.soccer_player = true
+					state.Flags.soccer_talent = true
+					-- CRITICAL FIX #SPORTS-45: Grant flags for college soccer events!
+					state.Flags.varsity_soccer = true
+					state.Flags.varsity_athlete = true
+					state.Flags.school_soccer = true
+					state:ModifyStat("Happiness", 10)
+					state:AddFeed("⚽ You're training for professional soccer! PATH: Amateur → College → Pro League! 🌟")
+				end,
+			},
+			{
+				text = "🏃 General Athletics - I'll compete in multiple sports",
+				effects = { Happiness = 8, Health = 5 },
+				feedText = "Multi-sport athlete!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.sport_specialty_chosen = true
+					state.Flags.multi_sport = true
+					state.Flags.versatile_athlete = true
+					state:ModifyStat("Happiness", 8)
+					state:AddFeed("🏃 You're a versatile multi-sport athlete! You can specialize later!")
+				end,
+			},
+		},
+	},
+	
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPORTS-PROGRESSION-23: AMATEUR ATHLETE PROMOTION EVENT!
+	-- This event helps Amateur Athletes understand when they're ready for promotion
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "amateur_to_college_athlete",
+		title = "🎓 College Recruiting!",
+		emoji = "🎓",
+		text = "College scouts have noticed your athletic talent! They're offering you a spot on the team with a scholarship! This is your path to the pros!",
+		category = "career_sports",
+		weight = 30,
+		minAge = 17, maxAge = 22,
+		baseChance = 0.70,
+		oneTime = true,
+		blockedByFlags = { college_athlete_offer = true, college_athlete = true },
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local jobId = (state.CurrentJob.id or ""):lower()
+			-- Must be amateur athlete or similar entry-level sports job
+			if jobId ~= "amateur_athlete" then return false end
+			-- Must have amateur_status flag
+			if not state.Flags or not state.Flags.amateur_status then return false end
+			return true
+		end,
+		
+		choices = {
+			{
+				text = "🎓 Accept the scholarship - go to college!",
+				effects = { Happiness = 20 },
+				feedText = "College athletics!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.college_athlete_offer = true
+					state.Flags.college_sports = true
+					state.Flags.scholarship_athlete = true
+					state.Flags.college_athlete = true
+					state.Flags.varsity_athlete = true
+					state.Flags.in_college = true
+					state.Flags.college_student = true
+					
+					-- CRITICAL FIX #SPORTS-46: Set sport-specific college flags based on chosen sport!
+					if state.Flags.chosen_sport == "basketball" or state.Flags.plays_basketball then
+						state.Flags.college_basketball = true
+						state.Flags.college_basketball_player = true
+					end
+					if state.Flags.chosen_sport == "football" or state.Flags.plays_football then
+						state.Flags.college_football = true
+						state.Flags.college_football_player = true
+					end
+					if state.Flags.chosen_sport == "baseball" or state.Flags.plays_baseball then
+						state.Flags.college_baseball = true
+						state.Flags.college_baseball_player = true
+					end
+					if state.Flags.chosen_sport == "soccer" or state.Flags.plays_soccer then
+						state.Flags.college_soccer = true
+						state.Flags.college_soccer_player = true
+					end
+					
+					-- CRITICAL: This sets up for promotion to college_athlete job!
+					state:ModifyStat("Happiness", 15)
+					state.Fame = math.min(100, (state.Fame or 0) + 10)
+					
+					-- Tell player about promotion
+					state:AddFeed("🎓 You're now a COLLEGE ATHLETE! 🏆 Your job will be promoted! PATH: → Pro Prospect → Professional Athlete → Star Player!")
+				end,
+			},
+			{
+				text = "Stay amateur for now",
+				effects = { Happiness = -5 },
+				feedText = "Not ready yet.",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.stayed_amateur = true
+					state:AddFeed("You passed on college for now. You can still try out later!")
+				end,
+			},
+		},
+	},
+	
+	-- ══════════════════════════════════════════════════════════════════════════════
 	-- PROFESSIONAL ATHLETE EVENTS
 	-- ══════════════════════════════════════════════════════════════════════════════
 	{

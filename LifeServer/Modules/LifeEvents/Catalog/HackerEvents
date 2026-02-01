@@ -48,6 +48,7 @@ local events = {
 		minAge = 12,
 		maxAge = 22,
 		oneTime = true,
+		allowUnemployed = true, -- CRITICAL FIX: Discovery events don't need a job!
 		-- CRITICAL FIX: Lower stat threshold OR boost if has tech flags
 		requiresStats = { Smarts = 35 }, -- Lowered from 45 for accessibility
 		blockedByFlags = { hacker_discovered = true },
@@ -56,7 +57,12 @@ local events = {
 			if state.Flags then
 				if state.Flags.coder or state.Flags.tech_savvy or state.Flags.gamer or 
 				   state.Flags.hacker_interest or state.Flags.computer_interest or
-				   state.Flags.coding_prodigy or state.Flags.script_kiddie then
+				   state.Flags.coding_prodigy or state.Flags.script_kiddie or
+				   -- CRITICAL FIX #PASSION-HACKER-1: Add passion discovery flags!
+				   -- User chooses "I love coding and computers!" but it did NOTHING for hacker path!
+				   state.Flags.passionate_coder or state.Flags.future_developer or
+				   state.Flags.coding_interest or state.Flags.tech_talent or
+				   state.Flags.likes_tech or state.Flags.problem_solver then
 					return true -- Bypass stat check for tech-interested players!
 				end
 			end
@@ -86,14 +92,16 @@ local events = {
 		id = "first_hack",
 		emoji = "🔓",
 		title = "First Real Hack",
-		text = "You've learned enough to try your first real hack. Your school's network has weak security...",
+		text = "You've learned enough to try your first real hack. A local network has weak security...",
 		category = "career_hacker",
-		weight = 10,
+		weight = 25, -- CRITICAL FIX: Higher weight to ensure it triggers
+		baseChance = 0.6, -- CRITICAL FIX: More likely to trigger
 		minAge = 14,
-		maxAge = 22,
+		maxAge = 40, -- CRITICAL FIX: Extended from 22 to 40 for late starters
+		-- NOTE: allowUnemployed not needed - players 14+ auto-get script_kiddie job on path start
 		requiresFlags = { hacker_discovered = true },
 		blockedByFlags = { first_hack_done = true },
-		requiresStats = { Smarts = 60 },
+		requiresStats = { Smarts = 50 }, -- CRITICAL FIX: Lowered from 60 for accessibility
 		choices = {
 			{
 				index = 1,
@@ -144,6 +152,275 @@ local events = {
 	},
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- EARLY HACKER PROGRESSION EVENTS
+	-- These fire between discovery and the big choice to help players progress
+	-- User complaint: "barely anything happens" - these fill the gap
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "hacker_online_course",
+		emoji = "📚",
+		title = "Online Hacking Course",
+		text = "You found an online course teaching cybersecurity fundamentals. It's intensive but could boost your skills.",
+		category = "career_hacker",
+		weight = 20,
+		baseChance = 0.7,
+		minAge = 13,
+		maxAge = 45,
+		cooldown = 2,
+		allowUnemployed = true, -- CRITICAL FIX: Learning events don't need a job!
+		requiresFlags = { hacker_discovered = true },
+		blockedByFlags = { in_prison = true },
+		choices = {
+			{
+				index = 1,
+				text = "Take the course",
+				effects = { Smarts = 5, Happiness = 3 },
+				feedText = "You completed the course and learned a lot about security!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.hacker_progress = (state.Flags.hacker_progress or 0) + 5
+					if state.AddFeed then
+						state:AddFeed("📚 Hacker progress +5!")
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Too time consuming",
+				effects = { Happiness = -2 },
+				feedText = "You skipped the course.",
+			},
+		},
+	},
+	{
+		id = "hacker_ctf_event",
+		emoji = "🏆",
+		title = "Local CTF Competition",
+		text = "There's a Capture The Flag hacking competition happening locally. Great chance to test your skills!",
+		category = "career_hacker",
+		weight = 18,
+		baseChance = 0.6,
+		minAge = 14,
+		maxAge = 50,
+		cooldown = 2,
+		-- NOTE: allowUnemployed not needed - players 14+ auto-get script_kiddie job on path start
+		requiresFlags = { hacker_discovered = true },
+		blockedByFlags = { in_prison = true },
+		choices = {
+			{
+				index = 1,
+				text = "Compete in the CTF",
+				effects = { Smarts = 4, Happiness = 5 },
+				feedText = "Time to show off your hacking skills!",
+				triggerMinigame = "hacking",
+				minigameOptions = { codes = 4, time = 50 },
+				onResolve = function(state, minigameResult)
+					state.Flags = state.Flags or {}
+					if minigameResult and minigameResult.success then
+						state.Flags.hacker_progress = (state.Flags.hacker_progress or 0) + 8
+						state.Flags.ctf_winner = true
+						if state.AddFeed then
+							state:AddFeed("🏆 You won the CTF! Hacker progress +8!")
+						end
+					else
+						state.Flags.hacker_progress = (state.Flags.hacker_progress or 0) + 3
+						if state.AddFeed then
+							state:AddFeed("💻 You tried hard. Hacker progress +3!")
+						end
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Skip it",
+				effects = { Happiness = -1 },
+				feedText = "You stayed home instead.",
+			},
+		},
+	},
+	{
+		id = "hacker_bug_find",
+		emoji = "🐛",
+		title = "Discovered a Bug",
+		text = "While browsing, you accidentally discovered a security vulnerability in a website. What do you do?",
+		category = "career_hacker",
+		weight = 20,
+		baseChance = 0.6,
+		minAge = 13,
+		maxAge = 55,
+		cooldown = 3,
+		allowUnemployed = true, -- CRITICAL FIX: Bug discovery doesn't need a job!
+		requiresFlags = { hacker_discovered = true },
+		blockedByFlags = { in_prison = true },
+		choices = {
+			{
+				index = 1,
+				text = "🤍 Report it responsibly",
+				effects = { Smarts = 3, Happiness = 5 },
+				feedText = "You did the right thing!",
+				setFlags = { ethical_hacker = true },
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.hacker_progress = (state.Flags.hacker_progress or 0) + 4
+					state.Flags.white_hat_actions = (state.Flags.white_hat_actions or 0) + 1
+					local reward = math.random(500, 2000)
+					state.Money = (state.Money or 0) + reward
+					if state.AddFeed then
+						state:AddFeed("🤍 White hat action! Bug bounty: $" .. reward .. "! Progress +4!")
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "🖤 Exploit it for profit",
+				effects = { Smarts = 3, Happiness = -2 },
+				feedText = "Time to make some money...",
+				setFlags = { unethical_hacker = true },
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.hacker_progress = (state.Flags.hacker_progress or 0) + 4
+					state.Flags.black_hat_actions = (state.Flags.black_hat_actions or 0) + 1
+					local reward = math.random(2000, 8000)
+					state.Money = (state.Money or 0) + reward
+					if state.AddFeed then
+						state:AddFeed("🖤 Black hat action! Exploited for $" .. reward .. "! Progress +4!")
+					end
+					-- Risk of getting caught
+					if math.random(100) < 20 then
+						state.Flags.criminal = true
+						if state.AddFeed then
+							state:AddFeed("⚠️ Someone noticed suspicious activity...")
+						end
+					end
+				end,
+			},
+			{
+				index = 3,
+				text = "Ignore it",
+				effects = {},
+				feedText = "You moved on.",
+			},
+		},
+	},
+	{
+		id = "hacker_dark_web_invite",
+		emoji = "🕸️",
+		title = "Dark Web Invitation",
+		text = "Someone on a hacker forum sent you an encrypted invitation to join an underground hacking group.",
+		category = "career_hacker",
+		weight = 15,
+		baseChance = 0.5,
+		minAge = 16,
+		maxAge = 40,
+		cooldown = 4,
+		oneTime = true,
+		-- NOTE: allowUnemployed not needed - players 14+ auto-get script_kiddie job on path start
+		requiresFlags = { hacker_discovered = true },
+		blockedByFlags = { in_prison = true, white_hat = true },
+		choices = {
+			{
+				index = 1,
+				text = "🖤 Accept the invitation",
+				effects = { Smarts = 3, Happiness = 5 },
+				feedText = "You're in the underground now...",
+				setFlags = { black_hat = true, underground_hacker = true },
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.hacker_progress = (state.Flags.hacker_progress or 0) + 6
+					state.Flags.black_hat_actions = (state.Flags.black_hat_actions or 0) + 1
+					if state.AddFeed then
+						state:AddFeed("🖤 You joined the underground! Black hat path started! Progress +6!")
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "🤍 Report it to authorities",
+				effects = { Smarts = 2, Happiness = 3 },
+				feedText = "You did the right thing.",
+				setFlags = { white_hat = true, reported_criminals = true },
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.hacker_progress = (state.Flags.hacker_progress or 0) + 4
+					state.Flags.white_hat_actions = (state.Flags.white_hat_actions or 0) + 1
+					if state.AddFeed then
+						state:AddFeed("🤍 Reported to authorities! White hat path started! Progress +4!")
+					end
+				end,
+			},
+			{
+				index = 3,
+				text = "Ignore it",
+				effects = {},
+				feedText = "You deleted the message.",
+			},
+		},
+	},
+	{
+		id = "hacker_freelance_gig",
+		emoji = "💻",
+		title = "Freelance Hacking Job",
+		text = "Someone is offering good money for a 'security assessment' of their competitor's website. Sounds sketchy...",
+		category = "career_hacker",
+		weight = 18,
+		baseChance = 0.55,
+		minAge = 16,
+		maxAge = 50,
+		cooldown = 3,
+		-- NOTE: allowUnemployed not needed - players 14+ auto-get script_kiddie job on path start
+		requiresFlags = { hacker_discovered = true },
+		blockedByFlags = { in_prison = true },
+		choices = {
+			{
+				index = 1,
+				text = "🖤 Take the shady job",
+				effects = { Smarts = 2, Happiness = 3 },
+				feedText = "Money is money...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.hacker_progress = (state.Flags.hacker_progress or 0) + 5
+					state.Flags.black_hat_actions = (state.Flags.black_hat_actions or 0) + 1
+					local reward = math.random(5000, 20000)
+					state.Money = (state.Money or 0) + reward
+					if state.AddFeed then
+						state:AddFeed("🖤 Completed shady job for $" .. reward .. "! Progress +5!")
+					end
+					-- Risk
+					if math.random(100) < 25 then
+						state.Flags.criminal = true
+						state.Flags.heat_level = (state.Flags.heat_level or 0) + 2
+						if state.AddFeed then
+							state:AddFeed("⚠️ Someone is looking into you...")
+						end
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "🤍 Find a legitimate client",
+				effects = { Smarts = 3, Happiness = 2 },
+				feedText = "Better to stay legal.",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.hacker_progress = (state.Flags.hacker_progress or 0) + 4
+					state.Flags.white_hat_actions = (state.Flags.white_hat_actions or 0) + 1
+					local reward = math.random(2000, 8000)
+					state.Money = (state.Money or 0) + reward
+					if state.AddFeed then
+						state:AddFeed("🤍 Found legit work for $" .. reward .. "! Progress +4!")
+					end
+				end,
+			},
+			{
+				index = 3,
+				text = "Skip freelancing",
+				effects = {},
+				feedText = "Not worth the hassle.",
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- THE CHOICE: WHITE HAT OR BLACK HAT
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
@@ -152,15 +429,25 @@ local events = {
 		title = "The Crossroads",
 		text = "Your hacking skills have grown. You've been contacted by both a security firm AND a criminal organization.",
 		category = "career_hacker",
-		weight = 12,
-		minAge = 18,
-		maxAge = 30,
+		weight = 25, -- CRITICAL FIX: Higher weight for important choice event
+		baseChance = 0.7, -- CRITICAL FIX: More likely to trigger
+		minAge = 16, -- CRITICAL FIX: Lowered from 18
+		maxAge = 45, -- CRITICAL FIX: Extended from 30 to 45 for late starters
 		oneTime = true,
-		requiresFlags = { first_hack_done = true },
-		blockedByFlags = { path_chosen = true },
-		requiresStats = { Smarts = 65 },
-		-- CRITICAL FIX: Block if already has a different career!
+		-- NOTE: allowUnemployed not needed - players 14+ auto-get script_kiddie job on path start
+		requiresFlags = { hacker_discovered = true }, -- CRITICAL FIX: Only require hacker_discovered, not first_hack_done
+		blockedByFlags = { path_chosen = true, white_hat = true, black_hat = true },
+		requiresStats = { Smarts = 50 }, -- CRITICAL FIX: Lowered from 65 for accessibility
+		-- CRITICAL FIX: Allow for StoryPathsScreen players even with different jobs!
 		eligibility = function(state)
+			-- CRITICAL FIX: ALWAYS allow if player started hacker path from StoryPathsScreen!
+			if state.Flags and state.Flags.hacker_path_started then
+				return true -- StoryPathsScreen players always get this choice!
+			end
+			-- CRITICAL FIX: Also allow if player has significant hacker progress
+			if state.Flags and (state.Flags.hacker_progress or 0) >= 10 then
+				return true -- Has enough progress to warrant the choice
+			end
 			-- If already has job (not hacking), don't offer this career change
 			if state.CurrentJob then
 				local cat = state.CurrentJob.category

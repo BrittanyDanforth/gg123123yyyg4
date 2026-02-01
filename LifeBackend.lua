@@ -6339,11 +6339,19 @@ local JobCatalogList = {
 	{ id = "plumber", name = "Licensed Plumber", company = "FlowRight Plumbing", emoji = "🔧", salary = 58000, minAge = 22, requirement = "high_school", category = "trades",
 		difficulty = 4, requiresFlags = { "plumbing_training", "apprentice_plumber" }, grantsFlags = { "licensed_plumber", "journeyman_plumber" },
 		description = "Licensed journeyman plumber" },
+	-- CRITICAL FIX #OCCUPATION-APPRENTICE: Added apprentice jobs to match OccupationScreen!
+	-- OccupationScreen had hvac_apprentice and mechanic_apprentice but backend was missing them!
+	{ id = "mechanic_apprentice", name = "Mechanic Apprentice", company = "QuickFix Auto", emoji = "🔩", salary = 30000, minAge = 18, requirement = "high_school", category = "trades",
+		difficulty = 2, grantsFlags = { "apprentice_mechanic", "learning_automotive" },
+		description = "Learn auto repair under supervision" },
 	{ id = "mechanic", name = "Auto Mechanic", company = "QuickFix Auto", emoji = "🔩", salary = 45000, minAge = 18, requirement = "high_school", category = "trades",
-		difficulty = 3, grantsFlags = { "mechanic_experience", "automotive_skills" },
+		difficulty = 3, requiresFlags = { "apprentice_mechanic", "mechanic_training", "automotive_skills" }, grantsFlags = { "mechanic_experience", "automotive_skills" },
 		description = "Repair and maintain vehicles" },
+	{ id = "hvac_apprentice", name = "HVAC Apprentice", company = "CoolAir Systems", emoji = "❄️", salary = 32000, minAge = 18, requirement = "high_school", category = "trades",
+		difficulty = 3, grantsFlags = { "apprentice_hvac", "learning_hvac" },
+		description = "Learn heating/cooling systems under supervision" },
 	{ id = "hvac_tech", name = "HVAC Technician", company = "CoolAir Systems", emoji = "❄️", salary = 52000, minAge = 20, requirement = "high_school", category = "trades",
-		difficulty = 4, grantsFlags = { "hvac_experience", "climate_control" },
+		difficulty = 4, requiresFlags = { "apprentice_hvac", "hvac_training", "hvac_experience" }, grantsFlags = { "hvac_experience", "climate_control" },
 		description = "Install and repair heating/cooling systems" },
 	{ id = "welder", name = "Welder", company = "Steel Works Inc", emoji = "🔥", salary = 48000, minAge = 18, requirement = "high_school", category = "trades",
 		difficulty = 3, grantsFlags = { "welding_skills", "metalwork" },
@@ -6866,23 +6874,27 @@ local JobCatalogList = {
 		grantsFlags = { "fitness_experience", "trainer" },
 		description = "Must be in excellent physical shape" },
 	{ id = "minor_league", name = "Minor League Player", company = "Farm Team", emoji = "⚾", salary = 45000, minAge = 18, requirement = nil, category = "sports",
-		minStats = { Health = 70 }, difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 so requiresFlags uses OR logic (need ANY, not ALL)
-		requiresFlags = { "athlete", "school_sports", "plays_soccer", "plays_basketball", "varsity_athlete", "team_player", "camp_athlete", "passionate_athlete", "athletic_talent", "sports_interest", "athletic_kid", "sporty_kid", "on_sports_team", "school_athlete" }, -- OR logic - any works
+		minStats = { Health = 70 }, difficulty = 3, -- CRITICAL FIX #SPORTS-31: Reduced to 3
+		-- CRITICAL FIX #SPORTS-31: Accept flags from amateur_athlete path AND youth sports path!
+		requiresFlags = { "athlete", "school_sports", "plays_soccer", "plays_basketball", "varsity_athlete", "team_player", "camp_athlete", "passionate_athlete", "athletic_talent", "sports_interest", "athletic_kid", "sporty_kid", "on_sports_team", "school_athlete", "amateur_status", "college_athlete", "college_sports", "plays_football", "plays_baseball" },
 		grantsFlags = { "minor_league_player", "pro_sports_experience", "professional_athlete_training" },
-		description = "Requires sports background - must have athletic experience from youth" },
+		description = "Farm team player - working toward the majors. Path from Amateur Athlete!" },
 	{ id = "professional_athlete", name = "Professional Athlete", company = "Sports Team", emoji = "🏆", salary = 450000, minAge = 21, requirement = nil, category = "sports",
-		minStats = { Health = 80 }, difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
-		requiresFlags = { "minor_league_player", "pro_sports_experience", "professional_athlete_training", "varsity_athlete" }, -- CRITICAL FIX: Must go through minor leagues
-		grantsFlags = { "pro_athlete", "sports_star", "famous_athlete" },
+		minStats = { Health = 80 }, difficulty = 3, -- CRITICAL FIX #SPORTS-32: Reduced to 3
+		-- CRITICAL FIX #SPORTS-32: Accept flags from amateur_athlete path AND minor league path!
+		requiresFlags = { "minor_league_player", "pro_sports_experience", "professional_athlete_training", "varsity_athlete", "college_athlete", "college_sports", "pro_potential", "draft_eligible", "amateur_status", "athletic_talent" },
+		grantsFlags = { "pro_athlete", "sports_star", "famous_athlete", "professional_athlete" },
 		description = "Requires minor league experience - elite athletic ability" },
 	{ id = "star_athlete", name = "Star Athlete", company = "Champion Team", emoji = "⭐", salary = 8000000, minAge = 24, requirement = nil, category = "sports",
-		minStats = { Health = 85 }, difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
-		requiresFlags = { "pro_athlete", "sports_star", "famous_athlete" }, -- CRITICAL FIX: Must be pro first
+		minStats = { Health = 85 }, difficulty = 3, -- CRITICAL FIX #SPORTS-47: Reduced to 3
+		-- CRITICAL FIX #SPORTS-47: Accept flags from multiple paths!
+		requiresFlags = { "pro_athlete", "sports_star", "famous_athlete", "professional_athlete", "nba_player", "nfl_player", "mlb_player", "star_athlete" },
 		grantsFlags = { "superstar_athlete", "sports_legend", "sports_icon" },
 		description = "Requires pro athlete career - world-class ability" },
 	{ id = "sports_coach", name = "Sports Coach", company = "High School", emoji = "📋", salary = 55000, minAge = 25, requirement = "bachelor", category = "sports",
-		minStats = { Smarts = 45 }, difficulty = 4, 
-		requiresFlags = { "athlete", "school_sports", "fitness_experience", "minor_league_player", "pro_athlete", "coach_experience", "passionate_athlete", "athletic_talent", "athletic_kid", "sporty_kid", "on_sports_team", "team_player" }, -- CRITICAL FIX: Accept childhood athletic flags
+		minStats = { Smarts = 45 }, difficulty = 3, -- CRITICAL FIX #SPORTS-34: Reduced to 3
+		-- CRITICAL FIX #SPORTS-34: Accept flags from amateur_athlete path!
+		requiresFlags = { "athlete", "school_sports", "fitness_experience", "minor_league_player", "pro_athlete", "coach_experience", "passionate_athlete", "athletic_talent", "athletic_kid", "sporty_kid", "on_sports_team", "team_player", "amateur_status", "college_athlete", "varsity_athlete" },
 		grantsFlags = { "coach_experience", "coaching_career" },
 		description = "Requires athletic background - teaching and athletic knowledge" },
 	-- CRITICAL FIX: Added senior_coach position between coach and head_coach
@@ -6903,11 +6915,11 @@ local JobCatalogList = {
 	-- Player must have proper basketball background and be drafted to access these
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "nba_g_league", name = "G-League Player", company = "NBA G-League", emoji = "🏀", salary = 45000, minAge = 19, maxAge = 28, requirement = nil, category = "sports",
-		minStats = { Health = 75 }, difficulty = 5, -- CRITICAL FIX: Reduced from 8 to 5 so requiresFlags uses OR logic (need ANY, not ALL)
-		-- CRITICAL FIX: Accept all basketball-related flags from NBA events AND childhood athletic flags (OR logic - any works)
-		requiresFlags = { "college_basketball", "basketball_prodigy", "march_madness_star", "nba_dream_setback", "basketball_talent", "camp_standout", "varsity_athlete", "plays_basketball", "aau_player", "passionate_athlete", "athletic_talent", "sports_interest", "athletic_kid", "sporty_kid", "on_sports_team" },
-		grantsFlags = { "nba_g_league_player", "pro_basketball" },
-		description = "Development league - requires basketball background" },
+		minStats = { Health = 75 }, difficulty = 3, -- CRITICAL FIX #SPORTS-29: Reduced to 3 for OR logic
+		-- CRITICAL FIX #SPORTS-29: Accept flags from amateur_athlete path AND youth sports path!
+		requiresFlags = { "college_basketball", "basketball_prodigy", "march_madness_star", "nba_dream_setback", "basketball_talent", "camp_standout", "varsity_athlete", "plays_basketball", "aau_player", "passionate_athlete", "athletic_talent", "sports_interest", "athletic_kid", "sporty_kid", "on_sports_team", "amateur_status", "college_athlete", "college_sports", "nba_dream", "basketball_player", "pro_potential" },
+		grantsFlags = { "nba_g_league_player", "pro_basketball", "nba_development" },
+		description = "Development league - requires basketball background. Path from Amateur Athlete!" },
 	{ id = "nba_player", name = "NBA Player", company = "NBA Team", emoji = "🏀", salary = 925000, minAge = 19, maxAge = 38, requirement = nil, category = "sports",
 		minStats = { Health = 80 }, difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
 		-- Must have nba_player flag from draft events OR g-league experience OR basketball prodigy
@@ -6939,12 +6951,11 @@ local JobCatalogList = {
 	-- Player must have proper football background and be drafted to access these
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "nfl_practice_squad", name = "NFL Practice Squad", company = "NFL Team", emoji = "🏈", salary = 200000, minAge = 21, maxAge = 28, requirement = nil, category = "sports",
-		minStats = { Health = 80 }, difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 so requiresFlags uses OR logic (need ANY, not ALL)
-		-- CRITICAL FIX: Accept all football-related flags from NFL events! (OR logic - any works)
-		-- Added plays_football and varsity_athlete for better compatibility with events
-		requiresFlags = { "college_football", "football_star", "bowl_game_mvp", "nfl_dream_crushed", "football_talent", "camp_standout", "varsity_football", "plays_football", "varsity_athlete" },
-		grantsFlags = { "nfl_practice_squad_player", "pro_football" },
-		description = "Practice squad - requires football background" },
+		minStats = { Health = 80 }, difficulty = 3, -- CRITICAL FIX #SPORTS-30: Reduced to 3 for OR logic
+		-- CRITICAL FIX #SPORTS-30: Accept flags from amateur_athlete path AND youth sports path!
+		requiresFlags = { "college_football", "football_star", "bowl_game_mvp", "nfl_dream_crushed", "football_talent", "camp_standout", "varsity_football", "plays_football", "varsity_athlete", "amateur_status", "college_athlete", "college_sports", "nfl_dream", "football_player", "pro_potential", "athletic_talent", "sporty_kid", "athletic_kid", "on_sports_team" },
+		grantsFlags = { "nfl_practice_squad_player", "pro_football", "nfl_development" },
+		description = "Practice squad - requires football background. Path from Amateur Athlete!" },
 	{ id = "nfl_player", name = "NFL Player", company = "NFL Team", emoji = "🏈", salary = 750000, minAge = 21, maxAge = 36, requirement = nil, category = "sports",
 		minStats = { Health = 85 }, difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
 		-- Must have nfl_drafted flag from draft events OR practice squad experience OR football prodigy
@@ -6976,16 +6987,17 @@ local JobCatalogList = {
 	-- Player must have proper baseball background and be drafted to access these
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "minor_league_baseball", name = "Minor League Player", company = "MLB Organization", emoji = "⚾", salary = 15000, minAge = 17, maxAge = 35, requirement = nil, category = "sports",
-		minStats = { Health = 70 }, difficulty = 5,
-		-- Accept all baseball-related flags from events AND childhood athletic flags (OR logic)
-		requiresFlags = { "mlb_drafted", "college_baseball", "travel_baseball", "baseball_talent", "varsity_baseball", "plays_baseball", "athletic_talent", "sporty_kid", "on_sports_team" },
+		minStats = { Health = 70 }, difficulty = 3, -- CRITICAL FIX #SPORTS-42: Reduced for OR logic
+		-- CRITICAL FIX #SPORTS-42: Accept flags from amateur_athlete path AND youth sports path!
+		requiresFlags = { "mlb_drafted", "college_baseball", "travel_baseball", "baseball_talent", "varsity_baseball", "plays_baseball", "athletic_talent", "sporty_kid", "on_sports_team", "amateur_status", "college_athlete", "college_sports", "baseball_player", "pro_potential" },
 		grantsFlags = { "minor_league_player", "pro_baseball", "baseball_career" },
-		description = "Minor leagues - requires baseball background" },
+		description = "Minor leagues - requires baseball background. Path from Amateur Athlete!" },
 	{ id = "aaa_player", name = "Triple-A Player", company = "MLB Organization", emoji = "⚾", salary = 25000, minAge = 19, maxAge = 35, requirement = nil, category = "sports",
-		minStats = { Health = 75 }, difficulty = 5,
-		requiresFlags = { "minor_league_player", "aa_player", "breakout_season", "mlb_prospect", "pro_baseball" },
+		minStats = { Health = 75 }, difficulty = 3, -- CRITICAL FIX #SPORTS-43: Reduced for OR logic
+		-- CRITICAL FIX #SPORTS-43: Accept flags from multiple paths!
+		requiresFlags = { "minor_league_player", "aa_player", "breakout_season", "mlb_prospect", "pro_baseball", "pro_potential", "college_baseball", "baseball_talent" },
 		grantsFlags = { "aaa_player", "one_step_away", "pro_baseball" },
-		description = "One step from the majors - promoted from AA" },
+		description = "One step from the majors - promoted from AA or minor leagues!" },
 	{ id = "mlb_player", name = "MLB Player", company = "MLB Team", emoji = "⚾", salary = 720000, minAge = 19, maxAge = 40, requirement = nil, category = "sports",
 		minStats = { Health = 80 }, difficulty = 5,
 		-- Must have mlb_player flag from call-up events OR AAA experience
@@ -7452,30 +7464,55 @@ local JobCatalogList = {
 	-- CRITICAL FIX #540: User feedback "THATS SO BORING FOR FREE PLAYERS"
 	-- Athletes are FREE to keep players engaged and having fun!
 	-- This hooks players into the game - they buy God Mode/Time Machine later
+	-- CRITICAL FIX #SPORTS-PROGRESSION-17: Changed category to "sports" for proper event injection!
+	-- User feedback: "Amateur Athlete doesn't progress to NBA" - was in wrong category!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Renamed from "Amateur" to "Amateur Athlete" for clarity
-	{ id = "amateur_athlete", name = "Amateur Athlete", company = "Local Leagues", emoji = "🏃", salary = 250, minAge = 14, requirement = nil, category = "entertainment",
-		difficulty = 2, minStats = { Health = 60 }, grantsFlags = { "athlete", "amateur_status" }, isFameCareer = true,
-		description = "Entry point to sports career - competing at amateur level" },
-	{ id = "college_athlete", name = "College Athlete", company = "University", emoji = "🎓", salary = 0, minAge = 18, requirement = nil, category = "entertainment",
-		difficulty = 4, minStats = { Health = 70 }, requiresFlags = { "amateur_status" }, grantsFlags = { "college_sports", "scholarship" }, isFameCareer = true,
-		description = "Playing for your college team" },
-	{ id = "pro_prospect", name = "Pro Prospect", company = "Draft Pool", emoji = "📋", salary = 50000, minAge = 20, requirement = nil, category = "entertainment",
-		difficulty = 5, minStats = { Health = 75 }, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
-		requiresFlags = { "college_sports", "varsity_athlete", "athletic_talent" }, grantsFlags = { "draft_eligible", "pro_potential" }, isFameCareer = true,
-		description = "Scouts are watching!" },
-	{ id = "pro_athlete_fame", name = "Professional Athlete", company = "Pro Team", emoji = "🏆", salary = 1000000, minAge = 21, requirement = nil, category = "entertainment",
-		difficulty = 5, minStats = { Health = 80 }, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
-		requiresFlags = { "pro_potential", "draft_eligible", "college_sports" }, grantsFlags = { "pro_athlete", "team_player" }, isFameCareer = true,
-		description = "Playing professionally" },
-	{ id = "star_player", name = "Star Player", company = "Champion Team", emoji = "⭐", salary = 15000000, minAge = 23, requirement = nil, category = "entertainment",
-		difficulty = 5, minStats = { Health = 85 }, -- CRITICAL FIX: Reduced from 8 to 5 for OR logic
-		requiresFlags = { "pro_athlete", "team_player", "pro_potential" }, grantsFlags = { "star_athlete", "mvp_candidate" }, isFameCareer = true,
-		description = "One of the best in the league" },
-	{ id = "sports_legend", name = "Sports Legend", company = "Hall of Fame", emoji = "👑", salary = 50000000, minAge = 28, requirement = nil, category = "entertainment",
-		difficulty = 5, minStats = { Health = 80 }, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
-		requiresFlags = { "star_athlete", "mvp_candidate", "pro_athlete" }, grantsFlags = { "sports_legend", "hall_of_famer" }, isFameCareer = true,
-		description = "A legend of the sport" },
+	{ id = "amateur_athlete", name = "Amateur Athlete", company = "Local Leagues", emoji = "🏃", salary = 250, minAge = 14, requirement = nil, category = "sports",
+		difficulty = 2, minStats = { Health = 60 }, 
+		-- CRITICAL FIX #SPORTS-35: Grant MANY sports flags to enable progression!
+		-- These flags work with: 1) Youth events (varsity tryouts), 2) College sports events, 3) Pro draft events
+		grantsFlags = { "athlete", "amateur_status", "plays_sports", "athletic_background", "on_sports_team", "sporty_kid", "athletic_kid", "likes_sports", "athletic_talent", "passionate_athlete", "school_sports", "natural_athlete", "team_player", "sports_interest" }, 
+		isFameCareer = true,
+		description = "Entry point to sports career - competing at amateur level. Path to NBA/NFL!" },
+	{ id = "college_athlete", name = "College Athlete", company = "University", emoji = "🎓", salary = 0, minAge = 18, requirement = nil, category = "sports",
+		difficulty = 3, minStats = { Health = 70 }, -- CRITICAL FIX: Reduced from 4 to 3
+		-- CRITICAL FIX #SPORTS-24: Accept MANY flags! Works for amateur_athlete path AND youth sports path!
+		-- This ensures compatibility with: 1) Amateur Athlete job path, 2) Varsity tryout events, 3) College scholarship events
+		requiresFlags = { "amateur_status", "varsity_athlete", "varsity_basketball", "varsity_football", "varsity_baseball", "varsity_soccer", "college_basketball", "college_football", "college_baseball", "college_soccer", "scholarship_athlete", "athletic_talent", "sporty_kid", "athletic_kid", "plays_basketball", "plays_football" }, 
+		-- CRITICAL FIX: Grant more flags including varsity flags and in_college!
+		grantsFlags = { "college_sports", "scholarship", "college_athlete", "scholarship_athlete", "varsity_athlete", "athletic_background", "in_college", "college_student", "enrolled_college" }, 
+		isFameCareer = true,
+		description = "Playing for your college team - scouts are watching!" },
+	{ id = "pro_prospect", name = "Pro Prospect", company = "Draft Pool", emoji = "📋", salary = 50000, minAge = 20, requirement = nil, category = "sports",
+		difficulty = 3, minStats = { Health = 75 }, -- CRITICAL FIX: Reduced from 4 to 3
+		-- CRITICAL FIX #SPORTS-25: Accept flags from BOTH paths - amateur_athlete AND youth sports!
+		-- OR logic: need ANY of these flags
+		requiresFlags = { "college_sports", "college_athlete", "college_basketball", "college_football", "college_baseball", "scholarship_athlete", "varsity_athlete", "march_madness_star", "bowl_game_mvp", "nba_draft_eligible", "nfl_draft_eligible", "athletic_talent", "sporty_kid" }, 
+		grantsFlags = { "draft_eligible", "pro_potential", "nba_draft_eligible", "nfl_draft_eligible", "nba_declared", "nfl_declared" }, 
+		isFameCareer = true,
+		description = "Scouts are watching! You could be drafted to NBA or NFL!" },
+	{ id = "pro_athlete_fame", name = "Professional Athlete", company = "Pro Team", emoji = "🏆", salary = 1000000, minAge = 21, requirement = nil, category = "sports",
+		difficulty = 3, minStats = { Health = 80 }, -- CRITICAL FIX: Reduced from 4 to 3
+		-- CRITICAL FIX #SPORTS-26: Accept flags from BOTH paths!
+		requiresFlags = { "pro_potential", "draft_eligible", "nba_drafted", "nfl_drafted", "nba_declared", "nfl_declared", "nba_player", "nfl_player", "pro_basketball", "pro_football", "nba_g_league_player", "nfl_practice_squad_player" }, 
+		grantsFlags = { "pro_athlete", "team_player", "professional_athlete", "nba_player", "nfl_player", "nba_active", "nfl_active" }, 
+		isFameCareer = true,
+		description = "Playing professionally - you made it to the big leagues!" },
+	{ id = "star_player", name = "Star Player", company = "Champion Team", emoji = "⭐", salary = 15000000, minAge = 23, requirement = nil, category = "sports",
+		difficulty = 3, minStats = { Health = 85 }, -- CRITICAL FIX: Reduced from 4 to 3
+		-- CRITICAL FIX #SPORTS-27: Accept flags from BOTH paths!
+		requiresFlags = { "pro_athlete", "professional_athlete", "nba_active", "nfl_active", "nba_player", "nfl_player", "nba_starter", "nfl_starter", "allstar_candidate", "mvp_candidate" }, 
+		grantsFlags = { "star_athlete", "mvp_candidate", "nba_allstar", "nfl_pro_bowler", "nba_star", "nfl_star", "all_star_player" }, 
+		isFameCareer = true,
+		description = "One of the best in the league - All-Star/Pro Bowl!" },
+	{ id = "sports_legend", name = "Sports Legend", company = "Hall of Fame", emoji = "👑", salary = 50000000, minAge = 28, requirement = nil, category = "sports",
+		difficulty = 3, minStats = { Health = 80 }, -- CRITICAL FIX: Reduced from 4 to 3
+		-- CRITICAL FIX #SPORTS-28: Accept flags from BOTH paths!
+		requiresFlags = { "star_athlete", "nba_star", "nfl_star", "nba_allstar", "nfl_pro_bowler", "all_star_player", "nba_mvp", "nfl_mvp", "nba_champion", "super_bowl_champion" }, 
+		grantsFlags = { "sports_legend", "hall_of_famer", "nba_superstar", "nfl_superstar", "basketball_legend", "football_legend" }, 
+		isFameCareer = true,
+		description = "A legend of the sport - Hall of Fame bound!" },
 
 	-- MODEL CAREER PATH (Celebrity gamepass)
 	-- CRITICAL FIX: Clarified amateur_model is entry point to modeling career
@@ -7502,6 +7539,62 @@ local JobCatalogList = {
 		difficulty = 5, minStats = { Looks = 80 }, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
 		requiresFlags = { "supermodel", "fashion_icon", "top_model" }, grantsFlags = { "modeling_legend", "beauty_icon" }, isFameCareer = true,
 		description = "A legend of the fashion world" },
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO/VILLAIN JOBS
+	-- Career paths for powered individuals - heroes and villains
+	-- Note: These are SIDE careers - players can hold a normal job AND be a hero/villain
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- HERO PATH JOBS
+	{ id = "vigilante", name = "Vigilante", company = "Independent", emoji = "🦸", salary = 0, minAge = 16, requirement = nil, category = "superhero",
+		difficulty = 3, 
+		requiresFlags = { "has_powers", "hero_path" }, grantsFlags = { "vigilante", "crime_fighter", "active_hero" },
+		description = "You fight crime in the shadows, outside the law" },
+	{ id = "local_hero", name = "Local Hero", company = "Community", emoji = "⭐", salary = 25000, minAge = 18, requirement = nil, category = "superhero",
+		difficulty = 3,
+		requiresFlags = { "vigilante", "crime_fighter", "hero_path" }, grantsFlags = { "local_hero", "neighborhood_protector", "public_hero" },
+		description = "The neighborhood knows and loves you" },
+	{ id = "city_defender", name = "City Defender", company = "Metro Protection", emoji = "🏙️", salary = 75000, minAge = 20, requirement = nil, category = "superhero",
+		difficulty = 4,
+		requiresFlags = { "local_hero", "public_hero", "hero_path" }, grantsFlags = { "city_defender", "city_protector", "known_hero" },
+		description = "The entire city relies on you for protection" },
+	{ id = "national_hero", name = "National Hero", company = "Government Liaison", emoji = "🇺🇸", salary = 200000, minAge = 25, requirement = nil, category = "superhero",
+		difficulty = 5,
+		requiresFlags = { "city_defender", "known_hero", "hero_path" }, grantsFlags = { "national_hero", "government_ally", "famous_hero" },
+		description = "The nation's greatest protector" },
+	{ id = "superhero_legend", name = "Superhero Legend", company = "Hall of Heroes", emoji = "🌟", salary = 500000, minAge = 30, requirement = nil, category = "superhero",
+		difficulty = 5,
+		requiresFlags = { "national_hero", "famous_hero", "hero_path" }, grantsFlags = { "superhero_legend", "living_legend", "icon" }, isFameCareer = true,
+		description = "A living legend among heroes" },
+	
+	-- VILLAIN PATH JOBS
+	{ id = "troublemaker", name = "Troublemaker", company = "Independent", emoji = "😈", salary = 10000, minAge = 16, requirement = nil, category = "superhero",
+		difficulty = 2,
+		requiresFlags = { "has_powers", "villain_path" }, grantsFlags = { "troublemaker", "petty_criminal", "powered_criminal" },
+		description = "You use your powers for petty crimes" },
+	{ id = "super_thief", name = "Super Thief", company = "Underground", emoji = "💎", salary = 100000, minAge = 18, requirement = nil, category = "superhero",
+		difficulty = 3,
+		requiresFlags = { "troublemaker", "villain_path" }, grantsFlags = { "super_thief", "master_criminal", "wanted" },
+		description = "Your powers make every heist child's play" },
+	{ id = "crime_mastermind", name = "Crime Mastermind", company = "Criminal Empire", emoji = "🧠", salary = 500000, minAge = 22, requirement = nil, category = "superhero",
+		difficulty = 4,
+		requiresFlags = { "super_thief", "wanted", "villain_path" }, grantsFlags = { "crime_mastermind", "criminal_genius", "underworld_boss" },
+		description = "You run a criminal empire with your powers" },
+	{ id = "super_villain", name = "Super Villain", company = "World Threat", emoji = "💀", salary = 2000000, minAge = 28, requirement = nil, category = "superhero",
+		difficulty = 5,
+		requiresFlags = { "crime_mastermind", "underworld_boss", "villain_path" }, grantsFlags = { "super_villain", "public_menace", "feared_worldwide" },
+		description = "You are a threat to society itself" },
+	{ id = "villain_overlord", name = "Villain Overlord", company = "Global Domination", emoji = "👑", salary = 10000000, minAge = 35, requirement = nil, category = "superhero",
+		difficulty = 5,
+		requiresFlags = { "super_villain", "feared_worldwide", "villain_path" }, grantsFlags = { "villain_overlord", "world_threat", "legendary_villain" },
+		description = "The world trembles at your name" },
+	
+	-- ANTIHERO PATH JOBS
+	{ id = "mercenary", name = "Powered Mercenary", company = "Contract Work", emoji = "⚔️", salary = 150000, minAge = 20, requirement = nil, category = "superhero",
+		difficulty = 4,
+		requiresFlags = { "has_powers" }, grantsFlags = { "mercenary", "for_hire", "dangerous" },
+		description = "You sell your powers to the highest bidder" },
 }
 
 local JobCatalog = {}
@@ -7781,6 +7874,13 @@ local CareerTracks = {
 	-- Sports path
 	sports_player = { "minor_league", "professional_athlete", "star_athlete" },
 	sports_coach = { "gym_instructor", "sports_coach", "head_coach" },
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPORTS-PROGRESSION-20: ATHLETE CAREER TRACK!
+	-- User feedback: "Amateur Athlete doesn't progress to NBA"
+	-- This track connects amateur_athlete → college_athlete → pro_prospect → pro_athlete → star → legend
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	sports_athlete = { "amateur_athlete", "college_athlete", "pro_prospect", "pro_athlete_fame", "star_player", "sports_legend" },
 
 	-- CRITICAL FIX: NBA and NFL career tracks for proper promotion!
 	sports_nba = { "nba_g_league", "nba_player", "nba_starter", "nba_allstar", "nba_superstar" },
@@ -8014,7 +8114,79 @@ local ActivityCatalog = {
 		cost = 0,
 		requiresAge = 10,
 		maxAge = 22,
-		setFlags = { tried_sports = true },
+		setFlags = { tried_sports = true, athletic_interest = true, school_sports = true },
+	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPORTS-PROGRESSION-1: Sport-specific tryout activities!
+	-- These set the CRITICAL FLAGS needed for NBA/NFL/Pro sports career pipeline!
+	-- User feedback: Players confused about how to join NBA/NFL - these are the key activities!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	basketball_tryout = {
+		stats = { Health = 5, Happiness = 5 },
+		feed = "tried out for basketball!",
+		cost = 0,
+		requiresAge = 10,
+		maxAge = 22,
+		-- CRITICAL: These flags are needed for varsity/college/NBA events to fire!
+		setFlags = { 
+			plays_basketball = true,
+			likes_sports = true, 
+			athletic_interest = true,
+			school_sports = true,
+			on_sports_team = true,
+			basketball_player = true,
+		},
+		-- Dynamic flag setting based on age in handleActivity
+		dynamicFlagsHandler = "basketball_tryout",
+	},
+	football_tryout = {
+		stats = { Health = 5, Happiness = 5 },
+		feed = "tried out for football!",
+		cost = 0,
+		requiresAge = 10,
+		maxAge = 22,
+		-- CRITICAL: These flags are needed for varsity/college/NFL events to fire!
+		setFlags = { 
+			plays_football = true,
+			likes_sports = true, 
+			athletic_interest = true,
+			school_sports = true,
+			on_sports_team = true,
+			football_player = true,
+		},
+		dynamicFlagsHandler = "football_tryout",
+	},
+	soccer_tryout = {
+		stats = { Health = 5, Happiness = 5 },
+		feed = "tried out for soccer!",
+		cost = 0,
+		requiresAge = 10,
+		maxAge = 22,
+		setFlags = { 
+			plays_soccer = true,
+			likes_sports = true, 
+			athletic_interest = true,
+			school_sports = true,
+			on_sports_team = true,
+			soccer_player = true,
+		},
+		dynamicFlagsHandler = "soccer_tryout",
+	},
+	baseball_tryout = {
+		stats = { Health = 5, Happiness = 5 },
+		feed = "tried out for baseball!",
+		cost = 0,
+		requiresAge = 10,
+		maxAge = 22,
+		setFlags = { 
+			plays_baseball = true,
+			likes_sports = true, 
+			athletic_interest = true,
+			school_sports = true,
+			on_sports_team = true,
+			baseball_player = true,
+		},
+		dynamicFlagsHandler = "baseball_tryout",
 	},
 	school_play = { 
 		stats = { Happiness = 4, Looks = 2 }, 
@@ -10752,6 +10924,21 @@ local StoryPaths = {
 		isPremium = false, -- Free for all players
 		stages = { "curious", "script_kiddie", "hacker", "specialist", "elite", "legend" },
 	},
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO/VILLAIN PATH
+	-- User request: "Hidden Power" path - discover powers and choose Hero or Villain!
+	-- Free path with premium expansion for deeper content
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	superhero = {
+		id = "superhero",
+		name = "Hidden Power",
+		description = "Discover your powers and choose your path - Hero or Villain!",
+		color = Color3.fromRGB(138, 43, 226), -- Purple (mysterious)
+		minAge = 8, -- Powers can manifest young
+		requirements = {}, -- Anyone can discover powers
+		isPremium = false, -- FREE base path
+		stages = { "dormant", "awakening", "fledgling", "rising", "powerful", "legendary" },
+	},
 }
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
@@ -11134,19 +11321,20 @@ local StoryPathActions = {
 	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	hacker = {
 		-- NEUTRAL/LEARNING ACTIONS - Available to all hackers
+		-- CRITICAL FIX: All hacker activities now limited to 1 per year to slow progression
 		study = {
 			stats = { Smarts = 3, Happiness = 2 },
 			hacker_progress = 3,
 			successText = "📚 You studied cybersecurity concepts. Your skills are improving!",
 			setFlags = { studying_security = true },
-			maxUsesPerYear = 3,
+			maxUsesPerYear = 1, -- CRITICAL FIX: Limited to 1 per year
 		},
 		practice = {
 			stats = { Smarts = 2, Happiness = 3 },
 			hacker_progress = 2,
 			successText = "⌨️ Practice makes perfect! Your coding skills are sharper.",
 			setFlags = { practiced_coding = true },
-			maxUsesPerYear = 3,
+			maxUsesPerYear = 1, -- CRITICAL FIX: Limited to 1 per year
 		},
 		ctf = {
 			stats = { Smarts = 4, Happiness = 5 },
@@ -11155,7 +11343,7 @@ local StoryPathActions = {
 			successText = "🏆 You competed in a CTF competition and won! Your reputation grows.",
 			failText = "🏆 You didn't win this time, but learned a lot.",
 			setFlags = { ctf_competitor = true },
-			maxUsesPerYear = 2,
+			maxUsesPerYear = 1, -- CRITICAL FIX: Limited to 1 per year
 		},
 		
 		-- WHITE HAT (ETHICAL) ACTIONS - Sets white_hat flag, gives legitimate rewards
@@ -11165,7 +11353,7 @@ local StoryPathActions = {
 			hacker_progress = 6,
 			successText = "🐛 You found and reported a critical vulnerability! Bug bounty paid.",
 			setFlags = { white_hat = true, bug_hunter = true, ethical_hacker = true },
-			maxUsesPerYear = 2,
+			maxUsesPerYear = 1, -- CRITICAL FIX: Limited to 1 per year
 		},
 		pen_test = {
 			stats = { Smarts = 4, Happiness = 5 },
@@ -11173,7 +11361,7 @@ local StoryPathActions = {
 			hacker_progress = 7,
 			successText = "🔓 Penetration test complete! You found security holes and got paid.",
 			setFlags = { white_hat = true, pen_tester = true, security_professional = true },
-			maxUsesPerYear = 2,
+			maxUsesPerYear = 1, -- CRITICAL FIX: Limited to 1 per year
 		},
 		consult = {
 			stats = { Smarts = 2, Happiness = 6 },
@@ -11182,7 +11370,7 @@ local StoryPathActions = {
 			fame = 2,
 			successText = "💼 Your security consulting gig paid off! Companies value your expertise.",
 			setFlags = { white_hat = true, security_consultant = true, respected_in_industry = true },
-			maxUsesPerYear = 2,
+			maxUsesPerYear = 1, -- CRITICAL FIX: Limited to 1 per year
 		},
 		
 		-- BLACK HAT (CRIMINAL) ACTIONS - Sets black_hat flag, high risk/reward
@@ -11195,7 +11383,7 @@ local StoryPathActions = {
 			failText = "🕸️ The job went wrong. FBI is investigating...",
 			setFlags = { black_hat = true, dark_web_hacker = true, criminal = true },
 			onFail = { jailRisk = 30, jailYears = { 2, 5 } },
-			maxUsesPerYear = 2,
+			maxUsesPerYear = 1, -- CRITICAL FIX: Limited to 1 per year
 		},
 		hack_bank = {
 			risk = 60,
@@ -11218,6 +11406,130 @@ local StoryPathActions = {
 			failText = "🔒 Your code was traced. They're coming for you...",
 			setFlags = { black_hat = true, malware_author = true, cyber_criminal = true, criminal = true },
 			onFail = { jailRisk = 70, jailYears = { 8, 20 } },
+			maxUsesPerYear = 1,
+		},
+	},
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO/VILLAIN PATH ACTIONS - STAGE-BASED SYSTEM
+	-- User spec: "Powers tab actions NOT progressing" and "No powers tab actions should work until power is set"
+	-- 
+	-- ALL actions now require:
+	-- 1. superhero_confirmed = true (Stage 2+)
+	-- 2. superhero_power_type is set (player chose their power)
+	-- 
+	-- These requirements are ENFORCED in performPathAction, not just here
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	superhero = {
+		-- NEUTRAL ACTIONS - Available to all confirmed powered individuals
+		-- CRITICAL FIX: Require superhero_confirmed and superhero_power_type
+		train_power = {
+			stats = { Health = 3, Happiness = 5 },
+			superhero_progress = 3,
+			successText = "💪 You trained your powers in secret. Getting stronger!",
+			setFlags = { power_training = true },
+			requiresFlags = { superhero_confirmed = true }, -- Server validates power_type
+			maxUsesPerYear = 2,
+		},
+		meditate = {
+			stats = { Smarts = 3, Happiness = 5 },
+			superhero_progress = 2,
+			successText = "🧘 Meditation improved your control. Your powers feel more stable.",
+			setFlags = { power_control_training = true },
+			requiresFlags = { superhero_confirmed = true },
+			maxUsesPerYear = 2,
+		},
+		study_others = {
+			stats = { Smarts = 5 },
+			superhero_progress = 2,
+			successText = "📚 You researched others with powers. Knowledge is power.",
+			setFlags = { researched_powers = true },
+			requiresFlags = { superhero_confirmed = true },
+			maxUsesPerYear = 1,
+		},
+		
+		-- HERO ACTIONS - Sets hero_path flag, builds positive reputation
+		-- Require Stage 2+ (confirmed) with power type selected
+		patrol = {
+			stats = { Health = -3, Happiness = 8 },
+			superhero_progress = 4,
+			successText = "🦸 Night patrol complete! You stopped 3 muggings and a car theft.",
+			setFlags = { hero_path = true, active_hero = true, crime_fighter = true },
+			requiresFlags = { superhero_confirmed = true, has_powers = true },
+			maxUsesPerYear = 3,
+		},
+		rescue = {
+			risk = 25,
+			stats = { Health = -5, Happiness = 15 },
+			superhero_progress = 6,
+			fame = 3,
+			successText = "🔥 You saved people from a burning building! The news is calling you a hero!",
+			failText = "🔥 You tried to help but got injured in the process. Still heroic though.",
+			setFlags = { hero_path = true, rescue_hero = true, life_saver = true },
+			requiresFlags = { superhero_confirmed = true, has_powers = true },
+			maxUsesPerYear = 2,
+		},
+		community = {
+			cost = 5000,
+			stats = { Happiness = 10 },
+			superhero_progress = 3,
+			fame = 2,
+			successText = "🏘️ You helped rebuild a community center using your powers. People love you!",
+			setFlags = { hero_path = true, community_hero = true, beloved = true },
+			requiresFlags = { superhero_confirmed = true, has_powers = true },
+			maxUsesPerYear = 2,
+		},
+		team_up = {
+			stats = { Happiness = 8, Smarts = 3 },
+			superhero_progress = 5,
+			successText = "🤝 You teamed up with another hero! Together you're unstoppable!",
+			setFlags = { hero_path = true, team_player = true, has_allies = true },
+			requiresFlags = { superhero_confirmed = true, has_powers = true, hero_path = true },
+			maxUsesPerYear = 1,
+		},
+		
+		-- VILLAIN ACTIONS - Sets villain_path flag, high risk/reward
+		intimidate = {
+			risk = 20,
+			stats = { Happiness = 5 },
+			superhero_progress = 4,
+			reward = { 5000, 20000 },
+			successText = "😈 You used your powers to intimidate a business owner. They paid up.",
+			failText = "😈 They called the cops. You had to disappear fast.",
+			setFlags = { villain_path = true, extortionist = true, feared = true },
+			requiresFlags = { superhero_confirmed = true, has_powers = true },
+			maxUsesPerYear = 3,
+		},
+		heist = {
+			risk = 40,
+			stats = { Happiness = 10 },
+			superhero_progress = 7,
+			reward = { 50000, 200000 },
+			successText = "💰 Your powers made this heist child's play! Security couldn't touch you!",
+			failText = "💰 The job went wrong. Authorities are hunting you now.",
+			setFlags = { villain_path = true, super_thief = true, wanted = true },
+			requiresFlags = { superhero_confirmed = true, has_powers = true },
+			onFail = { jailRisk = 25, jailYears = { 2, 8 } },
+			maxUsesPerYear = 2,
+		},
+		build_network = {
+			cost = 10000,
+			stats = { Smarts = 5 },
+			superhero_progress = 5,
+			successText = "🕸️ You're building a network of criminals who fear and respect you.",
+			setFlags = { villain_path = true, crime_lord = true, has_underlings = true },
+			requiresFlags = { superhero_confirmed = true, has_powers = true, villain_path = true },
+			maxUsesPerYear = 1,
+		},
+		terrorize = {
+			risk = 50,
+			stats = { Happiness = -5 },
+			superhero_progress = 8,
+			fame = -5,
+			successText = "😨 The city FEARS you now. Your power is undeniable.",
+			failText = "😨 Heroes fought back. You barely escaped.",
+			setFlags = { villain_path = true, public_menace = true, wanted = true, feared_villain = true },
+			requiresFlags = { superhero_confirmed = true, has_powers = true, villain_path = true },
+			onFail = { jailRisk = 40, jailYears = { 5, 15 } },
 			maxUsesPerYear = 1,
 		},
 	},
@@ -11290,6 +11602,27 @@ local StoryPathStageThresholds = {
 		{ stage = "specialist", threshold = 60, title = "Specialist" }, -- ~15+ actions
 		{ stage = "elite", threshold = 100, title = "Elite" }, -- ~25+ actions
 		{ stage = "legend", threshold = 150, title = "Cyber Legend" }, -- ~40+ actions (rare achievement)
+	},
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO/VILLAIN PATH STAGE THRESHOLDS - STAGE-BASED SYSTEM
+	-- User spec: "Discovery should mean different things per stage"
+	-- 
+	-- PROGRESS RANGES (what they mean):
+	-- 0-10:   Something's wrong (Stage 1 - Awakening)
+	-- 10-30:  I have powers (Stage 2 - Confirmed)
+	-- 30-60:  I'm learning control (Stage 3 - Training)
+	-- 60-100: I'm dangerous/known (Stage 4 - Exposure)
+	-- 100+:   Living Legend (Stage 5 - Legendary)
+	-- 
+	-- Title changes based on hero_path vs villain_path flags
+	-- ════════════════════════════════════════════════════════════════════════════════════════════════
+	superhero = {
+		{ stage = "dormant", threshold = 0, title = "Normal Human" },
+		{ stage = "awakening", threshold = 5, title = "Something Strange" }, -- Stage 1
+		{ stage = "confirmed", threshold = 10, title = "Powered" }, -- Stage 2
+		{ stage = "training", threshold = 30, title = "Learning Control" }, -- Stage 3
+		{ stage = "exposure", threshold = 60, title = "Publicly Known" }, -- Stage 4
+		{ stage = "legendary", threshold = 100, title = "Living Legend" }, -- Stage 5
 	},
 }
 
@@ -15103,7 +15436,8 @@ function LifeBackend:tickCareer(state)
 						education = { "education_school", "education_university" },
 						science = { "science" },
 						-- CRITICAL FIX: Added sports_nba, sports_nfl, sports_mlb for NBA/NFL/MLB auto-promotion!
-						sports = { "sports_player", "sports_coach", "sports_nba", "sports_nfl", "sports_mlb" },
+						-- CRITICAL FIX #SPORTS-PROGRESSION-21: Added sports_athlete track for Amateur Athlete progression!
+						sports = { "sports_player", "sports_coach", "sports_nba", "sports_nfl", "sports_mlb", "sports_athlete" },
 						military = { "military_enlisted", "military_officer" },
 						esports = { "esports" },
 						racing = { "racing" },
@@ -18832,6 +19166,37 @@ function LifeBackend:handleAgeUp(player)
 	state.Flags.just_hired = nil    -- Allow new hire events again
 	state.Flags.worked_hard_this_year = nil  -- CRITICAL FIX #931: Reset work hard flag for new year
 	state.Flags.noticed_by_boss = nil        -- Reset boss notice flag
+	
+	-- CRITICAL FIX #EDUCATION-STATE-1: Clear stale education flags based on age!
+	-- Bug: in_high_school persisted forever if graduation event didn't fire
+	if state.Age and state.Age >= 19 then
+		-- After age 19, definitely not in high school anymore (graduated or dropped out)
+		if state.Flags.in_high_school then
+			state.Flags.in_high_school = nil
+			print("[LifeBackend] 🎓 Cleared stale in_high_school flag at age", state.Age)
+		end
+	end
+	if state.Age and state.Age >= 26 then
+		-- After age 26, most people are done with college (unless grad school, but that's tracked differently)
+		if state.Flags.in_college and not state.Flags.in_grad_school and not state.Flags.in_law_school and not state.Flags.in_med_school then
+			state.Flags.in_college = nil
+			state.Flags.college_student = nil
+			state.Flags.enrolled_college = nil
+			print("[LifeBackend] 🎓 Cleared stale college flags at age", state.Age)
+		end
+	end
+	
+	-- CRITICAL FIX #QUIT-SPORTS-EXPIRE: Let kids try sports again after a few years!
+	-- Bug: quit_sports at age 8 blocked ALL sports events forever
+	-- Now: quit_sports expires when entering high school (new stage, new opportunities)
+	if state.Age and state.Age == 14 then
+		if state.Flags.quit_sports and not state.Flags.hates_sports then
+			-- Give them another chance in high school (unless they HATE sports)
+			state.Flags.quit_sports = nil
+			state.Flags.former_quitter = true -- Track that they quit before
+			print("[LifeBackend] 🏃 Cleared quit_sports at high school age - giving second chance!")
+		end
+	end
 
 	-- AAA FIX: Clear feed message tracking for new year (prevents duplicate prevention from persisting)
 	state._feedMessages = nil
@@ -22261,6 +22626,256 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	if activity.setFlags then
 		for flagName, flagValue in pairs(activity.setFlags) do
 			state.Flags[flagName] = flagValue
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPORTS-PROGRESSION-2: Dynamic sports tryout flag handler!
+	-- User feedback: Players confused about NBA/NFL - tryouts need to set proper flags!
+	-- Based on player age, set varsity/JV/school team flags appropriately
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if activity.dynamicFlagsHandler then
+		local handler = activity.dynamicFlagsHandler
+		local playerAge = state.Age or 0
+		
+		if handler == "basketball_tryout" then
+			print("[LifeBackend] 🏀 BASKETBALL TRYOUT: Age", playerAge)
+			state.Flags.athletic_kid = true
+			state.Flags.sporty_kid = true
+			state.Flags.athletic_background = true
+			
+			-- CRITICAL FIX #SPORTS-48: Check college FIRST before high school!
+			-- If player is in college (17-24) AND has college flags, do college logic
+			local isInCollege = state.Flags.in_college or state.Flags.college_student or state.Flags.enrolled_college or state.Flags.college_athlete
+			
+			if playerAge >= 17 and playerAge <= 24 and isInCollege then
+				-- College age AND in college - chance for college team!
+				local roll = RANDOM:NextInteger(1, 100)
+				local bonus = 0
+				if state.Flags.varsity_basketball then bonus = bonus + 35 end
+				if state.Flags.basketball_talent then bonus = bonus + 25 end
+				if state.Flags.aau_player then bonus = bonus + 20 end
+				if state.Flags.amateur_status then bonus = bonus + 15 end
+				
+				if roll + bonus >= 55 then
+					state.Flags.college_basketball = true
+					state.Flags.college_athlete = true
+					state.Flags.scholarship_athlete = true
+					state.Flags.college_sports = true
+					self:logYearEvent(state, "achievement", "🏀 Made the COLLEGE BASKETBALL team! NBA scouts will be watching!", "🏀")
+					print("[LifeBackend] 🏀 MADE COLLEGE BASKETBALL!")
+				else
+					state.Flags.college_intramural = true
+					self:logYearEvent(state, "sports", "🏀 Didn't make the college team, but you're playing intramural!", "🏀")
+				end
+			elseif playerAge >= 14 and playerAge <= 18 then
+				-- High school - chance for varsity!
+				local roll = RANDOM:NextInteger(1, 100)
+				local bonus = 0
+				if state.Flags.basketball_talent then bonus = bonus + 30 end
+				if state.Flags.natural_athlete then bonus = bonus + 20 end
+				if state.Flags.aau_player then bonus = bonus + 25 end
+				if state.Flags.school_basketball then bonus = bonus + 15 end
+				if state.Flags.amateur_status then bonus = bonus + 15 end
+				
+				if roll + bonus >= 50 then
+					state.Flags.varsity_basketball = true
+					state.Flags.varsity_athlete = true
+					self:logYearEvent(state, "achievement", "🏀 Made the VARSITY basketball team! College scouts will be watching!", "🏀")
+					print("[LifeBackend] 🏀 MADE VARSITY BASKETBALL!")
+				else
+					state.Flags.jv_basketball = true
+					state.Flags.school_basketball = true
+					self:logYearEvent(state, "sports", "🏀 Made the JV basketball team! Keep working hard!", "🏀")
+					print("[LifeBackend] 🏀 Made JV basketball")
+				end
+			elseif playerAge >= 19 and playerAge <= 24 then
+				-- Not in college but college age - try semi-pro/amateur leagues
+				state.Flags.amateur_basketball = true
+				state.Flags.plays_basketball = true
+				self:logYearEvent(state, "sports", "🏀 Playing in amateur basketball leagues! Consider joining a team!", "🏀")
+			else
+				-- Younger age - youth basketball
+				state.Flags.youth_sports = true
+				state.Flags.youth_basketball = true
+				self:logYearEvent(state, "sports", "🏀 Joined a youth basketball team! You're learning the game!", "🏀")
+			end
+			
+		elseif handler == "football_tryout" then
+			print("[LifeBackend] 🏈 FOOTBALL TRYOUT: Age", playerAge)
+			state.Flags.athletic_kid = true
+			state.Flags.sporty_kid = true
+			state.Flags.athletic_background = true
+			
+			-- CRITICAL FIX #SPORTS-49: Check college FIRST before high school!
+			local isInCollege = state.Flags.in_college or state.Flags.college_student or state.Flags.enrolled_college or state.Flags.college_athlete
+			
+			if playerAge >= 17 and playerAge <= 24 and isInCollege then
+				-- College age AND in college - chance for college team!
+				local roll = RANDOM:NextInteger(1, 100)
+				local bonus = 0
+				if state.Flags.varsity_football then bonus = bonus + 35 end
+				if state.Flags.football_talent then bonus = bonus + 25 end
+				if state.Flags.football_star then bonus = bonus + 20 end
+				if state.Flags.amateur_status then bonus = bonus + 15 end
+				
+				if roll + bonus >= 55 then
+					state.Flags.college_football = true
+					state.Flags.college_athlete = true
+					state.Flags.scholarship_athlete = true
+					state.Flags.college_sports = true
+					self:logYearEvent(state, "achievement", "🏈 Made the COLLEGE FOOTBALL team! NFL scouts will be watching!", "🏈")
+					print("[LifeBackend] 🏈 MADE COLLEGE FOOTBALL!")
+				else
+					state.Flags.college_intramural = true
+					self:logYearEvent(state, "sports", "🏈 Didn't make the college team, but you're playing intramural!", "🏈")
+				end
+			elseif playerAge >= 14 and playerAge <= 18 then
+				-- High school - chance for varsity!
+				local roll = RANDOM:NextInteger(1, 100)
+				local bonus = 0
+				if state.Flags.football_talent then bonus = bonus + 30 end
+				if state.Flags.natural_athlete then bonus = bonus + 20 end
+				if state.Flags.football_star then bonus = bonus + 25 end
+				if state.Flags.school_football then bonus = bonus + 15 end
+				if state.Flags.amateur_status then bonus = bonus + 15 end
+				
+				if roll + bonus >= 50 then
+					state.Flags.varsity_football = true
+					state.Flags.varsity_athlete = true
+					self:logYearEvent(state, "achievement", "🏈 Made the VARSITY football team! Friday night lights await!", "🏈")
+					print("[LifeBackend] 🏈 MADE VARSITY FOOTBALL!")
+				else
+					state.Flags.jv_football = true
+					state.Flags.school_football = true
+					self:logYearEvent(state, "sports", "🏈 Made the JV football team! Keep grinding!", "🏈")
+					print("[LifeBackend] 🏈 Made JV football")
+				end
+			elseif playerAge >= 19 and playerAge <= 24 then
+				-- Not in college but college age - try semi-pro/amateur leagues
+				state.Flags.amateur_football = true
+				state.Flags.plays_football = true
+				self:logYearEvent(state, "sports", "🏈 Playing in amateur football leagues! Consider joining a team!", "🏈")
+			else
+				-- Younger age - youth football
+				state.Flags.youth_sports = true
+				state.Flags.youth_football = true
+				self:logYearEvent(state, "sports", "🏈 Joined a youth football team! Learning the plays!", "🏈")
+			end
+			
+		elseif handler == "soccer_tryout" then
+			print("[LifeBackend] ⚽ SOCCER TRYOUT: Age", playerAge)
+			state.Flags.athletic_kid = true
+			state.Flags.sporty_kid = true
+			state.Flags.athletic_background = true
+			
+			-- CRITICAL FIX #SPORTS-50: Check college FIRST before high school!
+			local isInCollege = state.Flags.in_college or state.Flags.college_student or state.Flags.enrolled_college or state.Flags.college_athlete
+			
+			if playerAge >= 17 and playerAge <= 24 and isInCollege then
+				-- College age AND in college - chance for college team!
+				local roll = RANDOM:NextInteger(1, 100)
+				local bonus = 0
+				if state.Flags.varsity_soccer then bonus = bonus + 35 end
+				if state.Flags.soccer_talent then bonus = bonus + 25 end
+				if state.Flags.amateur_status then bonus = bonus + 15 end
+				
+				if roll + bonus >= 55 then
+					state.Flags.college_soccer = true
+					state.Flags.college_athlete = true
+					state.Flags.scholarship_athlete = true
+					state.Flags.college_sports = true
+					self:logYearEvent(state, "achievement", "⚽ Made the COLLEGE soccer team!", "⚽")
+					print("[LifeBackend] ⚽ MADE COLLEGE SOCCER!")
+				else
+					state.Flags.college_intramural = true
+					self:logYearEvent(state, "sports", "⚽ Playing intramural soccer!", "⚽")
+				end
+			elseif playerAge >= 14 and playerAge <= 18 then
+				local roll = RANDOM:NextInteger(1, 100)
+				local bonus = 0
+				if state.Flags.soccer_talent then bonus = bonus + 30 end
+				if state.Flags.natural_athlete then bonus = bonus + 20 end
+				if state.Flags.amateur_status then bonus = bonus + 15 end
+				
+				if roll + bonus >= 50 then
+					state.Flags.varsity_soccer = true
+					state.Flags.varsity_athlete = true
+					self:logYearEvent(state, "achievement", "⚽ Made the VARSITY soccer team!", "⚽")
+					print("[LifeBackend] ⚽ MADE VARSITY SOCCER!")
+				else
+					state.Flags.jv_soccer = true
+					state.Flags.school_soccer = true
+					self:logYearEvent(state, "sports", "⚽ Made the JV soccer team!", "⚽")
+				end
+			elseif playerAge >= 19 and playerAge <= 24 then
+				-- Not in college but college age - amateur leagues
+				state.Flags.amateur_soccer = true
+				state.Flags.plays_soccer = true
+				self:logYearEvent(state, "sports", "⚽ Playing in amateur soccer leagues!", "⚽")
+			else
+				state.Flags.youth_sports = true
+				state.Flags.youth_soccer = true
+				self:logYearEvent(state, "sports", "⚽ Joined a youth soccer team!", "⚽")
+			end
+			
+		elseif handler == "baseball_tryout" then
+			print("[LifeBackend] ⚾ BASEBALL TRYOUT: Age", playerAge)
+			state.Flags.athletic_kid = true
+			state.Flags.sporty_kid = true
+			state.Flags.athletic_background = true
+			
+			-- CRITICAL FIX #SPORTS-51: Check college FIRST before high school!
+			local isInCollege = state.Flags.in_college or state.Flags.college_student or state.Flags.enrolled_college or state.Flags.college_athlete
+			
+			if playerAge >= 17 and playerAge <= 24 and isInCollege then
+				-- College age AND in college - chance for college team!
+				local roll = RANDOM:NextInteger(1, 100)
+				local bonus = 0
+				if state.Flags.varsity_baseball then bonus = bonus + 35 end
+				if state.Flags.baseball_talent then bonus = bonus + 25 end
+				if state.Flags.travel_baseball then bonus = bonus + 20 end
+				if state.Flags.amateur_status then bonus = bonus + 15 end
+				
+				if roll + bonus >= 55 then
+					state.Flags.college_baseball = true
+					state.Flags.college_athlete = true
+					state.Flags.scholarship_athlete = true
+					state.Flags.college_sports = true
+					self:logYearEvent(state, "achievement", "⚾ Made the COLLEGE baseball team! MLB scouts watching!", "⚾")
+					print("[LifeBackend] ⚾ MADE COLLEGE BASEBALL!")
+				else
+					state.Flags.college_intramural = true
+					self:logYearEvent(state, "sports", "⚾ Playing intramural baseball!", "⚾")
+				end
+			elseif playerAge >= 14 and playerAge <= 18 then
+				local roll = RANDOM:NextInteger(1, 100)
+				local bonus = 0
+				if state.Flags.baseball_talent then bonus = bonus + 30 end
+				if state.Flags.natural_athlete then bonus = bonus + 20 end
+				if state.Flags.travel_baseball then bonus = bonus + 15 end
+				if state.Flags.amateur_status then bonus = bonus + 15 end
+				
+				if roll + bonus >= 50 then
+					state.Flags.varsity_baseball = true
+					state.Flags.varsity_athlete = true
+					self:logYearEvent(state, "achievement", "⚾ Made the VARSITY baseball team!", "⚾")
+					print("[LifeBackend] ⚾ MADE VARSITY BASEBALL!")
+				else
+					state.Flags.jv_baseball = true
+					state.Flags.school_baseball = true
+					self:logYearEvent(state, "sports", "⚾ Made the JV baseball team!", "⚾")
+				end
+			elseif playerAge >= 19 and playerAge <= 24 then
+				-- Not in college but college age - amateur leagues
+				state.Flags.amateur_baseball = true
+				state.Flags.plays_baseball = true
+				self:logYearEvent(state, "sports", "⚾ Playing in amateur baseball leagues!", "⚾")
+			else
+				state.Flags.youth_sports = true
+				state.Flags.youth_baseball = true
+				self:logYearEvent(state, "sports", "⚾ Joined a youth baseball team!", "⚾")
+			end
 		end
 	end
 
@@ -26357,7 +26972,8 @@ function LifeBackend:handlePromotion(player)
 		education = { "education_school", "education_university" },
 		science = { "science" },
 		-- CRITICAL FIX: Added sports_nba, sports_nfl, sports_mlb for NBA/NFL/MLB auto-promotion!
-		sports = { "sports_player", "sports_coach", "sports_nba", "sports_nfl", "sports_mlb" },
+		-- CRITICAL FIX #SPORTS-33: Added sports_athlete for Amateur Athlete progression!
+		sports = { "sports_player", "sports_coach", "sports_nba", "sports_nfl", "sports_mlb", "sports_athlete" },
 		military = { "military_enlisted", "military_officer" },
 		esports = { "esports" },
 		racing = { "racing" },
@@ -30664,6 +31280,9 @@ function LifeBackend:verifyPathUnlockedJob(state, jobId, pathId)
 	elseif pathId == "hacker" then
 		-- Hacker path progress
 		progress = flags.hacker_progress or 0
+	elseif pathId == "superhero" then
+		-- Superhero path progress
+		progress = flags.superhero_progress or 0
 	end
 	
 	-- Determine current stage
@@ -31071,6 +31690,7 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.hacker_discovered = true
 		state.Flags.tech_interest = true
 		state.Flags.coder = true
+		state.Flags.tech_savvy = true
 		state.Flags.hacker_path_started = true
 		state.Flags.primary_wish_type = "hacker"
 		-- Initialize progress tracking
@@ -31081,6 +31701,81 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.white_hat_actions = 0
 		state.Flags.black_hat_actions = 0
 		state.Flags.curious_reached = true -- Stage flag for event triggers
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Auto-assign script_kiddie job if player is 14+
+		-- User feedback: "script_kiddie job is a thing, why need allowUnemployed?"
+		-- This ensures hacker career events fire without needing special handling
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local playerAge = state.Age or 0
+		if playerAge >= 14 then
+			local jobData = JobCatalog["script_kiddie"]
+			if jobData then
+				state.CurrentJob = {
+					id = "script_kiddie",
+					name = jobData.name or "Script Kiddie",
+					company = jobData.company or "The Internet",
+					salary = jobData.salary or 1500,
+					emoji = jobData.emoji or "👶💻",
+					startAge = playerAge,
+					category = "hacker",
+					performance = 70,
+					yearsEmployed = 0,
+					pathUnlocked = true,
+				}
+				state.Flags.employed = true
+				state.Flags.has_job = true
+				state.Flags.script_kiddie = true
+				state.Flags.tech_experience = true
+				state.Flags.hacker_interest = true
+				print("[LifeBackend] 💻 HACKER PATH: Auto-assigned script_kiddie job for age", playerAge)
+			end
+		end
+	elseif pathId == "superhero" then
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- SUPERHERO PATH INITIALIZATION - STAGE-BASED SYSTEM
+		-- User spec: "Stage 0 (Dormant) = Normal Human, NOTHING superhero-related"
+		-- 
+		-- When player starts from StoryPathsScreen, they're PURSUING powers, not awakened!
+		-- This enables discovery events to fire, but nothing else yet.
+		-- Awakening happens via first discovery event (power_awakening, etc.)
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		
+		-- Clear conflicting hacker path flags
+		state.Flags.hacker_discovered = nil
+		state.Flags.hacker_path_started = nil
+		state.Flags.hacker_interest = nil
+		state.Flags.hacker_progress = nil
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- STAGE 0 (DORMANT): Player is pursuing/interested but NOT awakened
+		-- - superhero_path_started = true (enables discovery events)
+		-- - superhero_awakened = false (NO other superhero events)
+		-- - superhero_confirmed = false (NO powers tab, NO training)
+		-- - superhero_power_type = nil (NO power selected yet)
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		state.Flags.superhero_path_started = true
+		state.Flags.pursuing_powers = true
+		state.Flags.primary_wish_type = "superhero"
+		
+		-- CRITICAL: Player starts at Stage 0 (Dormant) - NOT awakened!
+		state.Flags.superhero_stage = 0
+		state.Flags.superhero_current_stage = "dormant"
+		state.Flags.superhero_progress = 0
+		
+		-- These flags are EXPLICITLY FALSE - will be set by events
+		state.Flags.superhero_awakened = false
+		state.Flags.superhero_confirmed = false
+		state.Flags.superhero_power_type = nil
+		state.Flags.has_powers = false
+		
+		-- Alignment tracking - starts neutral
+		state.Flags.hero_actions = 0
+		state.Flags.villain_actions = 0
+		state.Flags.hero_alignment = 0
+		state.Flags.villain_alignment = 0
+		
+		print("[LifeBackend] 🦸 SUPERHERO PATH: Player pursuing powers (Stage 0 Dormant). Awaiting awakening event.")
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -31120,7 +31815,19 @@ function LifeBackend:startStoryPath(player, pathId)
 		table.insert(effects, "Coding practice available")
 		table.insert(effects, "CTF competitions unlocked")
 		table.insert(effects, "Choose: White Hat (ethical) or Black Hat (criminal)")
-		feedDetails = " You've discovered your hacking talents! Your choices will determine your path."
+		-- Show job assignment if player is 14+
+		if (state.Age or 0) >= 14 then
+			table.insert(effects, "💻 Script Kiddie job assigned!")
+			feedDetails = " You've discovered your hacking talents and started as a Script Kiddie! Your choices will determine your path."
+		else
+			feedDetails = " You've discovered your hacking talents! Start working as a Script Kiddie when you turn 14."
+		end
+	elseif pathId == "superhero" then
+		table.insert(effects, "🔮 You're now pursuing hidden powers")
+		table.insert(effects, "⚡ Watch for awakening events as you age")
+		table.insert(effects, "💪 Powers tab unlocks after your abilities manifest")
+		table.insert(effects, "🎭 Your choices will determine Hero or Villain path")
+		feedDetails = " You're searching for something more... Keep living your life, and be ready when strange things start happening!"
 	end
 	
 	local feed = string.format("🌟 You began the %s path!%s", tostring(path.name or "new"), feedDetails)
@@ -31263,6 +31970,29 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			state.ActivePath = "hacker"
 			-- Set discovery flag if not already set
 			state.Flags.hacker_discovered = true
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO PATH: Allow powered individuals to access their path
+	-- CRITICAL FIX: Activities in Powers tab were failing because path wasn't recognized
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if pathId == "superhero" and not isOnPath then
+		local flags = state.Flags or {}
+		local isActuallySuperhero = flags.has_powers or flags.power_discovered or
+			flags.hero_path or flags.villain_path or flags.antihero_path or
+			flags.superhero_path_started or flags.strength_power or flags.speed_power or
+			flags.telepathy_power or flags.flight_power or flags.invisibility_power or
+			flags.elemental_power or flags.healing_power or flags.tech_power or
+			(state.CurrentJob and state.CurrentJob.category == "superhero") or
+			(state.CurrentJob and (state.CurrentJob.id or ""):lower():find("hero")) or
+			(state.CurrentJob and (state.CurrentJob.id or ""):lower():find("villain"))
+		if isActuallySuperhero then
+			isOnPath = true
+			state.Paths.active = "superhero"
+			state.ActivePath = "superhero"
+			-- Set discovery flags if not already set
+			state.Flags.superhero_path_started = true
 		end
 	end
 	
@@ -31516,6 +32246,82 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			end
 		end
 
+		-- ════════════════════════════════════════════════════════════════════════════════
+		-- SUPERHERO PATH: STAGE-BASED VALIDATION AND PROGRESS
+		-- User spec: "Powers tab actions NOT progressing because superhero_progress is defined
+		-- but NOT HANDLED in performPathAction" - NOW FIXED with proper stage checks!
+		-- 
+		-- CRITICAL GATES:
+		-- 1. Must be Stage 2+ (confirmed) to use Powers tab at all
+		-- 2. Must have power type selected
+		-- 3. Progress increments based on stage-appropriate discovery ranges
+		-- ════════════════════════════════════════════════════════════════════════════════
+		if action.superhero_progress then
+			-- ════════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX #SUPERHERO-VALIDATE-1: Require proper stage for actions
+			-- ════════════════════════════════════════════════════════════════════════════════
+			local superheroStage = state.Flags.superhero_stage or 0
+			local isConfirmed = state.Flags.superhero_confirmed == true
+			local hasPowerType = state.Flags.superhero_power_type ~= nil
+			local hasAwakened = state.Flags.superhero_awakened == true
+			
+			-- HARD GATE: Must be confirmed (Stage 2+) to use Powers tab actions
+			if not isConfirmed then
+				failed = true
+				failReason = "🦸 Your powers haven't manifested yet. Keep an eye out for strange occurrences..."
+				print("[LifeBackend] 🚫 SUPERHERO ACTION BLOCKED - Not confirmed (Stage < 2)")
+			elseif not hasPowerType then
+				failed = true
+				failReason = "🦸 You need to understand your power first. What ability do you have?"
+				print("[LifeBackend] 🚫 SUPERHERO ACTION BLOCKED - No power type selected")
+			else
+				-- VALID: Player is confirmed with power type - allow action
+				progressGained = action.superhero_progress
+				currentProgress = (state.Flags.superhero_progress or 0) + progressGained
+				
+				-- Clamp progress based on stage to enforce proper progression
+				-- Stage 2: 10-30, Stage 3: 30-60, Stage 4: 60-100, Stage 5: 100-150
+				local maxProgress = 150
+				if superheroStage <= 2 then
+					maxProgress = 30
+				elseif superheroStage == 3 then
+					maxProgress = 60
+				elseif superheroStage == 4 then
+					maxProgress = 100
+				end
+				currentProgress = math.min(currentProgress, maxProgress)
+				
+				-- Update progress
+				state.Flags[progressKey] = currentProgress
+				state.Flags.superhero_progress = currentProgress
+				
+				-- Track hero vs villain choices for branching
+				if action.setFlags then
+					if action.setFlags.hero_path then
+						state.Flags.hero_actions = (state.Flags.hero_actions or 0) + 1
+						state.Flags.hero_alignment = (state.Flags.hero_alignment or 0) + 10
+					end
+					if action.setFlags.villain_path then
+						state.Flags.villain_actions = (state.Flags.villain_actions or 0) + 1
+						state.Flags.villain_alignment = (state.Flags.villain_alignment or 0) + 10
+					end
+				end
+				
+				-- Update hero/villain path flags based on alignment
+				local heroAlign = state.Flags.hero_alignment or 0
+				local villainAlign = state.Flags.villain_alignment or 0
+				if heroAlign >= 30 then
+					state.Flags.hero_path = true
+					state.Flags.villain_path = nil
+				elseif villainAlign >= 30 then
+					state.Flags.villain_path = true
+					state.Flags.hero_path = nil
+				end
+				
+				print("[LifeBackend] 🦸 SUPERHERO ACTION SUCCESS - Progress:", currentProgress, "Stage:", superheroStage)
+			end
+		end
+
 		-- Set any flags from the action
 		if action.setFlags then
 			for flagName, flagValue in pairs(action.setFlags) do
@@ -31752,6 +32558,170 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 					elseif stageInfo.stage == "young_royal" then
 						state.Flags.young_royal = true
 					end
+				elseif pathId == "hacker" then
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					-- CRITICAL FIX #HACKER-STAGES: Grant flags needed for hacker job progression!
+					-- User feedback: "hacker stuff wasn't working correctly"
+					-- Without these flags, hacker jobs can't be unlocked via path progression
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					if stageInfo.stage == "legend" then
+						state.Flags.cyber_legend = true
+						state.Flags.elite_hacker_rep = true
+						state.Flags.cyber_crime_history = true
+						state.Flags.hacker_legendary = true
+						-- Grant all flags for either path
+						if state.Flags.white_hat then
+							state.Flags.ciso = true
+							state.Flags.c_level_security = true
+							state.Flags.security_expert = true
+						else
+							state.Flags.cyber_overlord = true
+							state.Flags.cybercrime_legend = true
+							state.Flags.most_wanted = true
+						end
+					elseif stageInfo.stage == "elite" then
+						state.Flags.elite_hacker = true
+						state.Flags.elite_hacker_rep = true
+						state.Flags.hacker_experience = true
+						-- Grant flags based on alignment
+						if state.Flags.white_hat then
+							state.Flags.security_consultant = true
+							state.Flags.security_expert = true
+						else
+							state.Flags.cyber_crime_boss = true
+							state.Flags.cybercriminal = true
+						end
+					elseif stageInfo.stage == "specialist" then
+						state.Flags.hacker_specialist = true
+						state.Flags.hacker_experience = true
+						state.Flags.coder = true
+						-- Grant flags based on alignment
+						if state.Flags.white_hat then
+							state.Flags.pen_tester = true
+							state.Flags.ethical_hacker = true
+							state.Flags.security_experience = true
+							state.Flags.cybersecurity = true
+							state.Flags.senior_security = true -- CRITICAL: Required for some white hat events!
+						else
+							state.Flags.black_hat = true
+							state.Flags.cybercriminal = true
+							state.Flags.criminal = true
+							-- bank_hacker is earned through events, not stage advancement
+						end
+					elseif stageInfo.stage == "hacker" then
+						state.Flags.real_hacker = true
+						state.Flags.hacker_experience = true
+						state.Flags.hacker_interest = true
+						state.Flags.tech_experience = true
+						state.Flags.script_kiddie = true -- CRITICAL: Required for pen_tester and black_hat_hacker jobs!
+						state.Flags.coder = true
+					elseif stageInfo.stage == "script_kiddie" then
+						state.Flags.script_kiddie = true
+						state.Flags.coder = true
+						state.Flags.tech_experience = true
+						state.Flags.hacker_interest = true -- CRITICAL: Required for freelance_hacker job!
+						state.Flags.freelance_hacker = true -- CRITICAL: Required for some career events!
+					elseif stageInfo.stage == "curious" then
+						state.Flags.hacker_discovered = true
+						state.Flags.tech_interest = true
+						state.Flags.computer_interest = true
+						state.Flags.coder = true -- CRITICAL: Required for script_kiddie job!
+						state.Flags.tech_savvy = true -- CRITICAL: Required for script_kiddie job!
+					end
+				elseif pathId == "superhero" then
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					-- SUPERHERO/VILLAIN PATH STAGE ADVANCEMENT - STAGE-BASED SYSTEM
+					-- User spec: "Stage-based Superhero progression (the correct mental model)"
+					-- 
+					-- STAGES:
+					-- Stage 0 (dormant): Normal human, pursuing powers
+					-- Stage 1 (awakening): Something strange happened (progress ~5)
+					-- Stage 2 (confirmed): Powers confirmed, type selected (progress ~10)
+					-- Stage 3 (training): Learning control (progress ~30)
+					-- Stage 4 (exposure): Publicly known (progress ~60)
+					-- Stage 5 (legendary): Living legend (progress ~100)
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					local isHero = state.Flags.hero_path == true
+					local isVillain = state.Flags.villain_path == true
+					
+					if stageInfo.stage == "legendary" then
+						-- Stage 5: Living Legend
+						state.Flags.superhero_stage = 5
+						state.Flags.legendary_power = true
+						state.Flags.power_level = 100
+						state.Flags.power_control = 100
+						state.Flags.legendary_reached = true
+						if isHero then
+							state.Flags.legendary_hero = true
+							state.Flags.world_protector = true
+							state.Flags.superhero_icon = true
+						elseif isVillain then
+							state.Flags.legendary_villain = true
+							state.Flags.world_threat = true
+							state.Flags.supervillain_overlord = true
+						end
+						state.Fame = math.max(state.Fame or 0, 80)
+						print("[LifeBackend] 🌟 SUPERHERO STAGE 5 (LEGENDARY) reached!")
+					elseif stageInfo.stage == "exposure" then
+						-- Stage 4: Publicly Known - Fan encounters, media unlocked
+						state.Flags.superhero_stage = 4
+						state.Flags.public_exposure = true
+						state.Flags.power_level = 80
+						state.Flags.power_control = 70
+						state.Flags.exposure_reached = true
+						if isHero then
+							state.Flags.city_protector = true
+							state.Flags.public_hero = true
+							state.Flags.known_hero = true
+						elseif isVillain then
+							state.Flags.feared_villain = true
+							state.Flags.public_villain = true
+							state.Flags.known_villain = true
+						end
+						state.Fame = math.max(state.Fame or 0, 50)
+						print("[LifeBackend] 📣 SUPERHERO STAGE 4 (EXPOSURE) reached - public events unlocked!")
+					elseif stageInfo.stage == "training" then
+						-- Stage 3: Learning Control - Full powers tab unlocked
+						state.Flags.superhero_stage = 3
+						state.Flags.training_power = true
+						state.Flags.power_level = 60
+						state.Flags.power_control = 50
+						state.Flags.training_reached = true
+						state.Flags.power_training = true
+						if isHero then
+							state.Flags.local_hero = true
+							state.Flags.active_hero = true
+						elseif isVillain then
+							state.Flags.local_threat = true
+							state.Flags.active_villain = true
+						end
+						state.Fame = math.max(state.Fame or 0, 20)
+						print("[LifeBackend] 💪 SUPERHERO STAGE 3 (TRAINING) reached!")
+					elseif stageInfo.stage == "confirmed" then
+						-- Stage 2: Powers Confirmed - Powers tab available
+						state.Flags.superhero_stage = 2
+						state.Flags.superhero_confirmed = true
+						state.Flags.has_powers = true
+						state.Flags.power_level = 40
+						state.Flags.power_control = 30
+						state.Flags.confirmed_reached = true
+						print("[LifeBackend] ✅ SUPERHERO STAGE 2 (CONFIRMED) reached - Powers tab unlocked!")
+					elseif stageInfo.stage == "awakening" then
+						-- Stage 1: Something Strange - First incident
+						state.Flags.superhero_stage = 1
+						state.Flags.superhero_awakened = true
+						state.Flags.power_level = 20
+						state.Flags.power_control = 10
+						state.Flags.awakening_reached = true
+						print("[LifeBackend] ⚡ SUPERHERO STAGE 1 (AWAKENING) reached!")
+					elseif stageInfo.stage == "dormant" then
+						-- Stage 0: Normal Human - Pursuing powers
+						state.Flags.superhero_stage = 0
+						state.Flags.superhero_path_started = true
+						state.Flags.dormant_reached = true
+						-- CRITICAL: DO NOT set has_powers here!
+						print("[LifeBackend] 🔮 SUPERHERO STAGE 0 (DORMANT) - pursuing powers")
+					end
 				end
 
 				-- ════════════════════════════════════════════════════════════════════════════════
@@ -31760,6 +32730,51 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 				-- When player advances to new stage, automatically assign the corresponding job
 				-- ════════════════════════════════════════════════════════════════════════════════
 				local stageJobId = PathStageJobMap[pathId .. "." .. stageInfo.stage]
+				
+				-- ════════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX #HACKER-BRANCHING: Hacker path uses different jobs based on choice!
+				-- User feedback: "your choices decide if youra good hacker or bad"
+				-- White hat = pen_tester, security_consultant, ciso
+				-- Black hat = black_hat_hacker, elite_hacker, cyber_crime_boss, cyber_overlord
+				-- ════════════════════════════════════════════════════════════════════════════════
+				if pathId == "hacker" then
+					local isWhiteHat = state.Flags.white_hat == true
+					local isBlackHat = state.Flags.black_hat == true
+					local hackerStage = stageInfo.stage
+					
+					print("[LifeBackend] 💻 HACKER JOB SELECTION: stage=", hackerStage, "white_hat=", isWhiteHat, "black_hat=", isBlackHat)
+					
+					-- Map stages to jobs based on chosen alignment
+					if isWhiteHat then
+						-- White Hat career track
+						if hackerStage == "curious" or hackerStage == "script_kiddie" then
+							stageJobId = "freelance_hacker" -- Entry level shared
+						elseif hackerStage == "hacker" then
+							stageJobId = "pen_tester" -- White hat tier 1
+						elseif hackerStage == "specialist" then
+							stageJobId = "security_consultant" -- White hat tier 2
+						elseif hackerStage == "elite" or hackerStage == "legend" then
+							stageJobId = "ciso" -- White hat top tier
+						end
+						print("[LifeBackend] 🤍 WHITE HAT job selected:", stageJobId)
+					elseif isBlackHat then
+						-- Black Hat career track (uses default map)
+						-- Leave stageJobId as-is (from PathStageJobMap)
+						print("[LifeBackend] 🖤 BLACK HAT job selected:", stageJobId)
+					else
+						-- Neutral - haven't made a choice yet, use entry level jobs
+						if hackerStage == "curious" then
+							stageJobId = "script_kiddie"
+						elseif hackerStage == "script_kiddie" then
+							stageJobId = "freelance_hacker"
+						else
+							-- Force the choice event to trigger by not auto-assigning
+							print("[LifeBackend] ⚖️ HACKER NEUTRAL: no job auto-assigned, waiting for path choice")
+							stageJobId = nil
+						end
+					end
+				end
+				
 				if stageJobId then
 					local jobData = JobCatalog[stageJobId]
 					if jobData then
@@ -31899,7 +32914,37 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		["royal_born.working_royal"] = "Working Royal (title)",
 		["royal_born.heir_apparent"] = "Heir Apparent (title)",
 		["royal_born.monarch"] = "Monarch (title)",
+		-- Hacker path - CRITICAL FIX: Shows branching job names!
+		["hacker.curious"] = "Script Kiddie",
+		["hacker.script_kiddie"] = "Freelance Hacker",
+		-- hacker.hacker is WHITE/BLACK HAT dependent - determined at runtime
+		-- hacker.specialist is WHITE/BLACK HAT dependent - determined at runtime
+		-- hacker.elite is WHITE/BLACK HAT dependent - determined at runtime
+		-- hacker.legend is WHITE/BLACK HAT dependent - determined at runtime
 	}
+	
+	-- CRITICAL FIX #HACKER-UI: Dynamic job name based on alignment for hacker path
+	if pathId == "hacker" then
+		local isWhiteHat = state.Flags.white_hat == true
+		local isBlackHat = state.Flags.black_hat == true
+		if isWhiteHat then
+			stageJobMap["hacker.hacker"] = "Penetration Tester"
+			stageJobMap["hacker.specialist"] = "Security Consultant"
+			stageJobMap["hacker.elite"] = "Chief Information Security Officer"
+			stageJobMap["hacker.legend"] = "Cybersecurity Legend"
+		elseif isBlackHat then
+			stageJobMap["hacker.hacker"] = "Black Hat Hacker"
+			stageJobMap["hacker.specialist"] = "Elite Hacker"
+			stageJobMap["hacker.elite"] = "Cyber Crime Boss"
+			stageJobMap["hacker.legend"] = "Cyber Overlord"
+		else
+			-- Neutral - show generic titles until choice is made
+			stageJobMap["hacker.hacker"] = "Hacker (choose your path!)"
+			stageJobMap["hacker.specialist"] = "Specialist (make a choice!)"
+			stageJobMap["hacker.elite"] = "Elite (path pending)"
+			stageJobMap["hacker.legend"] = "Legend (path pending)"
+		end
+	end
 	
 	if promoted then
 		local newStage = state.Flags[pathId .. "_current_stage"]

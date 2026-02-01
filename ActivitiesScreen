@@ -298,6 +298,12 @@ local Education = {
 	{ id = "study_hard", name = "Study Hard", emoji = "📖", effect = "+6 Smarts -1 Happiness", minAge = 5, maxAge = 22, cost = 0, hasMinigame = true, minigameType = "mash" },
 	{ id = "join_club", name = "Join a Club", emoji = "🎭", effect = "+3 Happiness +2 Smarts", minAge = 10, maxAge = 22, cost = 0 },
 	{ id = "sports_tryout", name = "Sports Tryout", emoji = "⚽", effect = "+4 Health +2 Happiness", minAge = 10, maxAge = 22, cost = 0, hasMinigame = true, minigameType = "mash" },
+	-- CRITICAL FIX #SPORTS-PROGRESSION-1: Sport-specific tryouts that SET proper flags for NBA/NFL pipeline!
+	-- These are the CRITICAL activities players need to use to progress toward professional sports careers!
+	{ id = "basketball_tryout", name = "🏀 Basketball Tryout", emoji = "🏀", effect = "Try out for basketball team!", minAge = 10, maxAge = 22, cost = 0, hasMinigame = true, minigameType = "mash" },
+	{ id = "football_tryout", name = "🏈 Football Tryout", emoji = "🏈", effect = "Try out for football team!", minAge = 10, maxAge = 22, cost = 0, hasMinigame = true, minigameType = "mash" },
+	{ id = "soccer_tryout", name = "⚽ Soccer Tryout", emoji = "⚽", effect = "Try out for soccer team!", minAge = 10, maxAge = 22, cost = 0, hasMinigame = true, minigameType = "mash" },
+	{ id = "baseball_tryout", name = "⚾ Baseball Tryout", emoji = "⚾", effect = "Try out for baseball team!", minAge = 10, maxAge = 22, cost = 0, hasMinigame = true, minigameType = "mash" },
 	{ id = "school_play", name = "Join School Play", emoji = "🎭", effect = "+4 Happiness +2 Looks", minAge = 8, maxAge = 18, cost = 0 },
 	{ id = "ask_teacher_help", name = "Ask Teacher for Help", emoji = "👩‍🏫", effect = "+5 Smarts", minAge = 5, maxAge = 22, cost = 0 },
 	{ id = "library_time", name = "Library Time", emoji = "📚", effect = "+4 Smarts +1 Happiness", minAge = 5, maxAge = 22, cost = 0 },
@@ -1367,6 +1373,11 @@ function ActivitiesScreen:rebuildTabs()
 		-- GOD MODE: Show ALL premium tabs the player has access to!
 		-- This is the main feature of God Mode - be royalty AND mafia AND celebrity!
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Check if player is on hacker path (FREE path, not premium!)
+		local isOnHackerPath = flags.hacker_path_started or flags.hacker_discovered or 
+			flags.black_hat or flags.white_hat or 
+			(primaryWish == "hacker")
+		
 		if hasGodMode then
 			-- God Mode: Add ALL tabs for paths the player is actively part of
 			if isRoyal then
@@ -1379,6 +1390,10 @@ function ActivitiesScreen:rebuildTabs()
 			end
 			if hasFameCareer then
 				table.insert(tabs, { id = "fame", text = "⭐ Fame", color = Color3.fromRGB(255, 215, 0) })
+			end
+			-- CRITICAL FIX: Add hacker tab for God Mode users on hacker path
+			if isOnHackerPath then
+				table.insert(tabs, { id = "hacker", text = "💻 Hacker", color = Color3.fromRGB(16, 185, 129) })
 			end
 		else
 			-- Normal players: STRICT MUTEX - only ONE premium tab
@@ -1421,12 +1436,44 @@ function ActivitiesScreen:rebuildTabs()
 		end
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Hacker path is FREE (not premium) - add tab for all players!
+		-- Hacker tab shows when player has started the hacker story path
+		-- This is SEPARATE from premium exclusion logic above
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if isOnHackerPath then
+			table.insert(tabs, { id = "hacker", text = "💻 Hacker", color = Color3.fromRGB(16, 185, 129) })
+		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- SUPERHERO PATH - STAGE-BASED TAB VISIBILITY
+		-- User spec: "Powers tab should NOT show until Stage 2 (confirmed) AND power selected"
+		-- 
+		-- REQUIREMENTS:
+		-- 1. superhero_confirmed = true (Stage 2+)
+		-- 2. superhero_power_type is set (player chose their power)
+		-- 
+		-- This prevents showing the tab when:
+		-- - Player just started pursuing (Stage 0)
+		-- - Player had awakening but not confirmed (Stage 1)
+		-- - Player is confirmed but hasn't selected power type
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local flags = self.playerState.Flags or {}
+		local isSuperheroConfirmed = flags.superhero_confirmed == true
+		local hasPowerType = flags.superhero_power_type ~= nil
+		local canShowPowersTab = isSuperheroConfirmed and hasPowerType
+		
+		if canShowPowersTab then
+			table.insert(tabs, { id = "superhero", text = "🦸 Powers", color = Color3.fromRGB(138, 43, 226) })
+		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Story path activities are now INTEGRATED into existing tabs!
 		-- Political -> Crime tab (political activities section)
 		-- Criminal -> Crime tab (criminal activities section)  
 		-- Celebrity -> Fame tab (celebrity activities section)
 		-- Mafia -> Mafia tab (mafia activities section)
 		-- Royal -> Royal tab (royal activities section)
+		-- Hacker -> Hacker tab (hacker activities section) - NEW!
 		-- NO SEPARATE STORYPATH TAB - prevents duplicate tabs!
 		-- ═══════════════════════════════════════════════════════════════════════════════
 	end
@@ -1676,6 +1723,35 @@ local StoryPathData = {
 			{ id = "system_lockdown", name = "System Lockdown", emoji = "🔒", desc = "Lock systems for payment", effect = "+Money", risk = 70, stat = "hacker_progress", isBlackHat = true },
 		}
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO/VILLAIN PATH - Hidden Power
+	-- Discover powers and choose Hero or Villain!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	superhero = {
+		id = "superhero",
+		name = "Hidden Power",
+		shortName = "Powers",
+		emoji = "🦸",
+		color = Color3.fromRGB(138, 43, 226), -- Purple
+		colorPale = Color3.fromRGB(233, 213, 255),
+		colorDark = Color3.fromRGB(88, 28, 135),
+		activities = {
+			-- NEUTRAL/TRAINING ACTIONS - Available to all powered individuals
+			{ id = "train_power", name = "Train Powers", emoji = "💪", desc = "Practice using your abilities", effect = "+Power", stat = "superhero_progress" },
+			{ id = "meditate", name = "Meditate", emoji = "🧘", desc = "Focus on control and mastery", effect = "+Control", stat = "superhero_progress" },
+			{ id = "study_others", name = "Research Powers", emoji = "📚", desc = "Learn about others with powers", effect = "+Knowledge", stat = "superhero_progress" },
+			-- HERO ACTIONS
+			{ id = "patrol", name = "Patrol City", emoji = "🦸", desc = "Protect the streets from crime", effect = "+Fame +Heroism", stat = "superhero_progress", isHero = true },
+			{ id = "rescue", name = "Rescue Mission", emoji = "🔥", desc = "Save people in danger", effect = "+Fame +Heroism", risk = 25, stat = "superhero_progress", isHero = true },
+			{ id = "community", name = "Help Community", emoji = "🏘️", desc = "Use powers to help neighbors", effect = "+Love +Fame", stat = "superhero_progress", isHero = true },
+			{ id = "team_up", name = "Team Up", emoji = "🤝", desc = "Join forces with other heroes", effect = "+Allies", stat = "superhero_progress", isHero = true },
+			-- VILLAIN ACTIONS
+			{ id = "intimidate", name = "Intimidate", emoji = "😈", desc = "Use powers to frighten for profit", effect = "+Money +Fear", risk = 20, stat = "superhero_progress", isVillain = true },
+			{ id = "heist", name = "Super Heist", emoji = "💰", desc = "Use powers for the ultimate robbery", effect = "+Big Money", risk = 40, stat = "superhero_progress", isVillain = true },
+			{ id = "build_network", name = "Build Empire", emoji = "🕸️", desc = "Create a criminal network", effect = "+Power", risk = 30, stat = "superhero_progress", isVillain = true },
+			{ id = "terrorize", name = "Terrorize", emoji = "😨", desc = "Make the world fear you", effect = "+Fear", risk = 50, stat = "superhero_progress", isVillain = true },
+		}
+	},
 }
 
 function ActivitiesScreen:getActiveStoryPath()
@@ -1698,11 +1774,27 @@ function ActivitiesScreen:getActiveStoryPath()
 		return "royal"
 	end
 	
+	-- CRITICAL FIX: Also detect royal path from dating_royalty or royal_favor flags
+	-- BUG: Players on the royal path who haven't achieved is_royalty yet were losing their activities
+	-- When doing story path activities, the tab refreshed but getActiveStoryPath returned nil
+	-- because the player hasn't BECOME royalty yet - they're working towards it!
+	if flags.dating_royalty or flags.royal_romance or (flags.royal_favor and flags.royal_favor > 0) then
+		return "royal"
+	end
+	
 	-- CRITICAL FIX: Detect hacker path from flags
 	if flags.hacker_path_started or flags.hacker_discovered then
 		if flags.black_hat or flags.white_hat or flags.hacker_progress then
 			return "hacker"
 		end
+	end
+	
+	-- CRITICAL FIX: Detect superhero path from flags
+	if flags.superhero_path_started or flags.has_powers then
+		return "superhero"
+	end
+	if flags.hero_path or flags.villain_path then
+		return "superhero"
 	end
 	
 	-- Also detect from current job
@@ -1711,6 +1803,9 @@ function ActivitiesScreen:getActiveStoryPath()
 		local jobId = (state.CurrentJob.id or ""):lower()
 		if jobCat == "hacker" or jobId:find("hacker") or jobId:find("cyber") then
 			return "hacker"
+		end
+		if jobCat == "superhero" or jobId:find("hero") or jobId:find("villain") or jobId:find("vigilante") then
+			return "superhero"
 		end
 	end
 	
@@ -1741,6 +1836,9 @@ function ActivitiesScreen:getStoryPathProgress(pathId)
 	elseif pathId == "hacker" then
 		-- CRITICAL FIX: Hacker path progress
 		return flags.hacker_progress or 0
+	elseif pathId == "superhero" then
+		-- CRITICAL FIX: Superhero path progress
+		return flags.superhero_progress or 0
 	end
 	
 	return flags[pathId .. "_progress"] or 0
@@ -1781,6 +1879,14 @@ function ActivitiesScreen:switchTab(tabId)
 	elseif tabId == "dating_royal" then self:populateDatingRoyal()
 	elseif tabId == "fame" then self:populateFame()
 	elseif tabId == "mafia" then self:populateMafia()
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Hacker path tab - FREE path for all players!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	elseif tabId == "hacker" then self:populateHacker()
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO PATH tab - FREE path for all powered players!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	elseif tabId == "superhero" then self:populateSuperhero()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Story Path tab handler
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -1992,6 +2098,66 @@ function ActivitiesScreen:populateEducation()
 		loanHint.Text = "⬇️ Scroll down for payment options (pay when you have money!)"
 		loanHint.ZIndex = 84
 		loanHint.Parent = loanSection
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPORTS-PROGRESSION-15: SPORTS CAREER TIP FOR ATHLETIC PLAYERS!
+	-- User feedback: "joining NBA/NFL is confusing" - make sports path CLEAR!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local age = self:getAge()
+	local hasAthleticInterest = flags.plays_basketball or flags.plays_football or 
+								flags.plays_soccer or flags.plays_baseball or
+								flags.likes_sports or flags.athletic_kid or flags.sporty_kid
+	
+	if hasAthleticInterest and age >= 10 and age <= 22 then
+		local sportsTip = Instance.new("Frame")
+		sportsTip.Name = "SportsTipSection"
+		sportsTip.Size = UDim2.new(1, 0, 0, 70)
+		sportsTip.BackgroundColor3 = Color3.fromRGB(220, 252, 231) -- Green pale
+		sportsTip.LayoutOrder = 2
+		sportsTip.ZIndex = 83
+		sportsTip.Parent = section
+		UI.corner(sportsTip, 12)
+		UI.stroke(sportsTip, 2, 0.7, Color3.fromRGB(34, 197, 94)) -- Green
+		UI.pad(sportsTip, 12, 12, 12, 12)
+		
+		local sportsTipTitle = Instance.new("TextLabel")
+		sportsTipTitle.Size = UDim2.new(1, 0, 0, 22)
+		sportsTipTitle.BackgroundTransparency = 1
+		sportsTipTitle.Font = F.Bold
+		sportsTipTitle.TextSize = 15
+		sportsTipTitle.TextColor3 = Color3.fromRGB(22, 163, 74) -- Green dark
+		sportsTipTitle.TextXAlignment = Enum.TextXAlignment.Left
+		sportsTipTitle.Text = "🏆 SPORTS CAREER PATH"
+		sportsTipTitle.ZIndex = 84
+		sportsTipTitle.Parent = sportsTip
+		
+		-- CRITICAL FIX #SPORTS-61: Updated tip to mention BOTH paths!
+		local tipText = "Youth → Varsity → College → Pro! OR join 'Amateur Athlete' job at age 14!"
+		if flags.plays_basketball then
+			tipText = "🏀 Basketball Tryout → Varsity → College → NBA! OR 'Amateur Athlete' job → College Athlete → Pro!"
+		elseif flags.plays_football then
+			tipText = "🏈 Football Tryout → Varsity → College → NFL! OR 'Amateur Athlete' job → College Athlete → Pro!"
+		elseif flags.plays_soccer then
+			tipText = "⚽ Soccer Tryout → Varsity → College → Pro! OR 'Amateur Athlete' job → College Athlete → Pro!"
+		elseif flags.plays_baseball then
+			tipText = "⚾ Baseball Tryout → Varsity → College → MLB! OR 'Amateur Athlete' job → College Athlete → Pro!"
+		elseif flags.amateur_status then
+			tipText = "🏆 You're an Amateur Athlete! Keep aging to get college recruiting events!"
+		end
+		
+		local sportsTipText = Instance.new("TextLabel")
+		sportsTipText.Size = UDim2.new(1, 0, 0, 36)
+		sportsTipText.Position = UDim2.new(0, 0, 0, 22)
+		sportsTipText.BackgroundTransparency = 1
+		sportsTipText.Font = F.Medium
+		sportsTipText.TextSize = 13
+		sportsTipText.TextColor3 = Color3.fromRGB(22, 101, 52) -- Green darker
+		sportsTipText.TextWrapped = true
+		sportsTipText.TextXAlignment = Enum.TextXAlignment.Left
+		sportsTipText.Text = tipText
+		sportsTipText.ZIndex = 84
+		sportsTipText.Parent = sportsTip
 	end
 
 	local layoutOrder = 3
@@ -7522,9 +7688,273 @@ function ActivitiesScreen:populateMafia()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Hacker Path Tab - FREE for all players!
+-- Shows white hat vs black hat activities
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ActivitiesScreen:populateHacker()
+	self:updateInfoBar()
+	
+	local flags = self.playerState and self.playerState.Flags or {}
+	local hackerProgress = flags.hacker_progress or 0
+	local whiteHatActions = flags.white_hat_actions or 0
+	local blackHatActions = flags.black_hat_actions or 0
+	local isWhiteHat = flags.white_hat
+	local isBlackHat = flags.black_hat
+	
+	-- Determine alignment
+	local alignmentText = "Neutral"
+	local alignmentEmoji = "⚖️"
+	if isWhiteHat and not isBlackHat then
+		alignmentText = "White Hat (Ethical)"
+		alignmentEmoji = "🤍"
+	elseif isBlackHat and not isWhiteHat then
+		alignmentText = "Black Hat (Criminal)"
+		alignmentEmoji = "🖤"
+	elseif isWhiteHat and isBlackHat then
+		if whiteHatActions > blackHatActions then
+			alignmentText = "Mostly White Hat"
+			alignmentEmoji = "🤍"
+		elseif blackHatActions > whiteHatActions then
+			alignmentText = "Mostly Black Hat"
+			alignmentEmoji = "🖤"
+		else
+			alignmentText = "Grey Hat"
+			alignmentEmoji = "🩶"
+		end
+	end
+	
+	-- Hacker status header
+	local headerCard = Instance.new("Frame")
+	headerCard.Size = UDim2.new(1, 0, 0, 100)
+	headerCard.BackgroundColor3 = Color3.fromRGB(16, 185, 129) -- Teal/Emerald
+	headerCard.LayoutOrder = 0
+	headerCard.ZIndex = 82
+	headerCard.Parent = self.contentScroll
+	UI.corner(headerCard, 18)
+	
+	local iconFrame = Instance.new("Frame")
+	iconFrame.Size = UDim2.new(0, 55, 0, 55)
+	iconFrame.Position = UDim2.new(0, 16, 0.5, -27.5)
+	iconFrame.BackgroundColor3 = Color3.fromRGB(4, 120, 87)
+	iconFrame.ZIndex = 83
+	iconFrame.Parent = headerCard
+	UI.corner(iconFrame, 12)
+	
+	local headerIcon = Instance.new("TextLabel")
+	headerIcon.Size = UDim2.fromScale(1, 1)
+	headerIcon.BackgroundTransparency = 1
+	headerIcon.Font = F.Body or Enum.Font.Gotham
+	headerIcon.TextSize = 32
+	headerIcon.Text = "💻"
+	headerIcon.ZIndex = 84
+	headerIcon.Parent = iconFrame
+	
+	local headerText = Instance.new("TextLabel")
+	headerText.Size = UDim2.new(1, -85, 0, 26)
+	headerText.Position = UDim2.new(0, 80, 0, 14)
+	headerText.BackgroundTransparency = 1
+	headerText.Font = F.Title or Enum.Font.GothamBold
+	headerText.TextSize = 18
+	headerText.TextColor3 = C.White
+	headerText.TextXAlignment = Enum.TextXAlignment.Left
+	headerText.Text = alignmentEmoji .. " Hacker - " .. alignmentText
+	headerText.ZIndex = 83
+	headerText.Parent = headerCard
+	
+	local statsBadge = Instance.new("Frame")
+	statsBadge.Size = UDim2.new(0, 240, 0, 26)
+	statsBadge.Position = UDim2.new(0, 80, 0, 42)
+	statsBadge.BackgroundColor3 = Color3.fromRGB(4, 120, 87)
+	statsBadge.ZIndex = 83
+	statsBadge.Parent = headerCard
+	UI.pill(statsBadge)
+	
+	local statsText = Instance.new("TextLabel")
+	statsText.Size = UDim2.fromScale(1, 1)
+	statsText.BackgroundTransparency = 1
+	statsText.Font = F.Medium or Enum.Font.GothamMedium
+	statsText.TextSize = 12
+	statsText.TextColor3 = C.White
+	statsText.Text = "📊 Progress: " .. hackerProgress .. " | 🤍 " .. whiteHatActions .. " | 🖤 " .. blackHatActions
+	statsText.ZIndex = 84
+	statsText.Parent = statsBadge
+	
+	-- Info about branching
+	local branchingBadge = Instance.new("Frame")
+	branchingBadge.Size = UDim2.new(0, 220, 0, 22)
+	branchingBadge.Position = UDim2.new(0, 80, 0, 72)
+	branchingBadge.BackgroundColor3 = Color3.fromRGB(209, 250, 229)
+	branchingBadge.ZIndex = 83
+	branchingBadge.Parent = headerCard
+	UI.pill(branchingBadge)
+	
+	local branchingText = Instance.new("TextLabel")
+	branchingText.Size = UDim2.fromScale(1, 1)
+	branchingText.BackgroundTransparency = 1
+	branchingText.Font = F.Medium or Enum.Font.GothamMedium
+	branchingText.TextSize = 10
+	branchingText.TextColor3 = Color3.fromRGB(4, 120, 87)
+	branchingText.Text = "⚖️ Your choices determine your path!"
+	branchingText.ZIndex = 84
+	branchingText.Parent = branchingBadge
+	
+	-- Hacker activities section
+	-- Add the path activities for hacker
+	self:createPathActivitiesSection("hacker", 1)
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- SUPERHERO PATH TAB - Hidden Power
+-- Discover powers and choose Hero or Villain!
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ActivitiesScreen:populateSuperhero()
+	self:updateInfoBar()
+	
+	local flags = self.playerState and self.playerState.Flags or {}
+	local superheroProgress = flags.superhero_progress or 0
+	local heroAlignment = flags.hero_alignment or 0
+	local villainAlignment = flags.villain_alignment or 0
+	local isHero = flags.hero_path
+	local isVillain = flags.villain_path
+	local powerType = nil
+	
+	-- Detect power type
+	if flags.strength_power then powerType = "💪 Strength"
+	elseif flags.speed_power then powerType = "⚡ Speed"
+	elseif flags.telepathy_power then powerType = "🧠 Telepathy"
+	elseif flags.flight_power then powerType = "🦅 Flight"
+	elseif flags.invisibility_power then powerType = "👻 Invisibility"
+	elseif flags.elemental_power then powerType = "🔥 Elemental"
+	elseif flags.healing_power then powerType = "💚 Healing"
+	elseif flags.tech_power then powerType = "🤖 Tech"
+	else powerType = "✨ Unknown"
+	end
+	
+	-- Determine alignment
+	local alignmentText = "Neutral"
+	local alignmentEmoji = "⚖️"
+	if isHero and not isVillain then
+		alignmentText = "Hero"
+		alignmentEmoji = "🦸"
+	elseif isVillain and not isHero then
+		alignmentText = "Villain"
+		alignmentEmoji = "😈"
+	elseif isHero and isVillain then
+		if heroAlignment > villainAlignment then
+			alignmentText = "Mostly Heroic"
+			alignmentEmoji = "🦸"
+		elseif villainAlignment > heroAlignment then
+			alignmentText = "Mostly Villainous"
+			alignmentEmoji = "😈"
+		else
+			alignmentText = "Antihero"
+			alignmentEmoji = "⚔️"
+		end
+	end
+	
+	-- Superhero status header
+	local headerCard = Instance.new("Frame")
+	headerCard.Size = UDim2.new(1, 0, 0, 110)
+	headerCard.BackgroundColor3 = Color3.fromRGB(138, 43, 226) -- Purple
+	headerCard.LayoutOrder = 0
+	headerCard.ZIndex = 82
+	headerCard.Parent = self.contentScroll
+	UI.corner(headerCard, 18)
+	
+	local iconFrame = Instance.new("Frame")
+	iconFrame.Size = UDim2.new(0, 55, 0, 55)
+	iconFrame.Position = UDim2.new(0, 16, 0.5, -27.5)
+	iconFrame.BackgroundColor3 = Color3.fromRGB(88, 28, 135)
+	iconFrame.ZIndex = 83
+	iconFrame.Parent = headerCard
+	UI.corner(iconFrame, 12)
+	
+	local headerIcon = Instance.new("TextLabel")
+	headerIcon.Size = UDim2.fromScale(1, 1)
+	headerIcon.BackgroundTransparency = 1
+	headerIcon.Font = F.Body or Enum.Font.Gotham
+	headerIcon.TextSize = 32
+	headerIcon.Text = alignmentEmoji
+	headerIcon.ZIndex = 84
+	headerIcon.Parent = iconFrame
+	
+	local headerText = Instance.new("TextLabel")
+	headerText.Size = UDim2.new(1, -85, 0, 26)
+	headerText.Position = UDim2.new(0, 80, 0, 10)
+	headerText.BackgroundTransparency = 1
+	headerText.Font = F.Title or Enum.Font.GothamBold
+	headerText.TextSize = 18
+	headerText.TextColor3 = C.White
+	headerText.TextXAlignment = Enum.TextXAlignment.Left
+	headerText.Text = alignmentEmoji .. " " .. alignmentText
+	headerText.ZIndex = 83
+	headerText.Parent = headerCard
+	
+	-- Power type badge
+	local powerBadge = Instance.new("Frame")
+	powerBadge.Size = UDim2.new(0, 150, 0, 24)
+	powerBadge.Position = UDim2.new(0, 80, 0, 38)
+	powerBadge.BackgroundColor3 = Color3.fromRGB(88, 28, 135)
+	powerBadge.ZIndex = 83
+	powerBadge.Parent = headerCard
+	UI.pill(powerBadge)
+	
+	local powerText = Instance.new("TextLabel")
+	powerText.Size = UDim2.fromScale(1, 1)
+	powerText.BackgroundTransparency = 1
+	powerText.Font = F.Medium or Enum.Font.GothamMedium
+	powerText.TextSize = 12
+	powerText.TextColor3 = C.White
+	powerText.Text = "Power: " .. powerType
+	powerText.ZIndex = 84
+	powerText.Parent = powerBadge
+	
+	-- Stats badge
+	local statsBadge = Instance.new("Frame")
+	statsBadge.Size = UDim2.new(0, 200, 0, 24)
+	statsBadge.Position = UDim2.new(0, 80, 0, 66)
+	statsBadge.BackgroundColor3 = Color3.fromRGB(88, 28, 135)
+	statsBadge.ZIndex = 83
+	statsBadge.Parent = headerCard
+	UI.pill(statsBadge)
+	
+	local statsText = Instance.new("TextLabel")
+	statsText.Size = UDim2.fromScale(1, 1)
+	statsText.BackgroundTransparency = 1
+	statsText.Font = F.Medium or Enum.Font.GothamMedium
+	statsText.TextSize = 12
+	statsText.TextColor3 = C.White
+	statsText.Text = "🦸 " .. heroAlignment .. " | 😈 " .. villainAlignment .. " | 📊 " .. superheroProgress
+	statsText.ZIndex = 84
+	statsText.Parent = statsBadge
+	
+	-- Branching info
+	local branchingBadge = Instance.new("Frame")
+	branchingBadge.Size = UDim2.new(0, 260, 0, 22)
+	branchingBadge.Position = UDim2.new(0, 80, 0, 94)
+	branchingBadge.BackgroundColor3 = Color3.fromRGB(233, 213, 255)
+	branchingBadge.ZIndex = 83
+	branchingBadge.Parent = headerCard
+	UI.pill(branchingBadge)
+	
+	local branchingText = Instance.new("TextLabel")
+	branchingText.Size = UDim2.fromScale(1, 1)
+	branchingText.BackgroundTransparency = 1
+	branchingText.Font = F.Medium or Enum.Font.GothamMedium
+	branchingText.TextSize = 10
+	branchingText.TextColor3 = Color3.fromRGB(88, 28, 135)
+	branchingText.Text = "⚖️ Your choices define your path: Hero or Villain!"
+	branchingText.ZIndex = 84
+	branchingText.Parent = branchingBadge
+	
+	-- Superhero activities section
+	self:createPathActivitiesSection("superhero", 1)
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX: Path Activities Section for existing tabs
 -- Adds story path progress and activities as a section within existing tabs
--- (Crime, Fame, Mafia, Royal) instead of a separate duplicate tab
+-- (Crime, Fame, Mafia, Royal, Hacker, Superhero) instead of a separate duplicate tab
 -- ═══════════════════════════════════════════════════════════════════════════════
 function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 	local pathInfo = self:getStoryPathInfo(pathId)
@@ -7548,6 +7978,10 @@ function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 		-- CRITICAL FIX #KID-FRIENDLY-ROYAL-11: Kid-friendly stage names
 		royal = { {0, "Newcomer"}, {15, "Palace Friend"}, {35, "Royal Helper"}, {60, "Royal Spouse"}, {100, "Queen/King's Partner"} },
 		royal_born = { {0, "Young Prince/Princess"}, {15, "Growing Royal"}, {35, "Working Royal"}, {60, "Next to Rule"}, {100, "King/Queen"} },
+		-- CRITICAL FIX: Add hacker thresholds (synced with LifeBackend StoryPathStageThresholds)
+		hacker = { {0, "Curious Kid"}, {15, "Script Kiddie"}, {35, "Hacker"}, {60, "Specialist"}, {100, "Elite Hacker"}, {150, "Cyber Legend"} },
+		-- SUPERHERO PATH thresholds (synced with LifeBackend StoryPathStageThresholds)
+		superhero = { {0, "Normal Life"}, {15, "Strange Awakening"}, {35, "Fledgling Power"}, {60, "Rising Force"}, {100, "Known Power"}, {150, "Living Legend"} },
 	}
 	
 	local thresholds = pathThresholds[pathId] or {}
@@ -7768,6 +8202,8 @@ function ActivitiesScreen:populateStoryPath()
 		-- CRITICAL FIX #KID-FRIENDLY-ROYAL-12: Kid-friendly stage names
 		royal = { {0, "Newcomer"}, {15, "Palace Friend"}, {35, "Royal Helper"}, {60, "Royal Spouse"}, {100, "Queen/King's Partner"} },
 		royal_born = { {0, "Young Prince/Princess"}, {15, "Growing Royal"}, {35, "Working Royal"}, {60, "Next to Rule"}, {100, "King/Queen"} },
+		-- CRITICAL FIX: Add hacker thresholds (synced with LifeBackend StoryPathStageThresholds)
+		hacker = { {0, "Curious Kid"}, {15, "Script Kiddie"}, {35, "Hacker"}, {60, "Specialist"}, {100, "Elite Hacker"}, {150, "Cyber Legend"} },
 	}
 	
 	local thresholds = pathThresholds[activePath] or {}
@@ -7961,9 +8397,10 @@ end
 
 function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, pathInfo)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Check if player meets requirements for this activity
-	-- User bug: "coronation shows but says I don't meet requirements - why can I click it?"
-	-- Now shows locked state for activities with unmet requiresFlags
+	-- CRITICAL FIX #HIDE-UNAVAILABLE: Hide activities player can't do instead of showing locked
+	-- User complaint: "it shows stuff im not able to do yet - JUST HIDE IT THEN"
+	-- Previously: Showed locked activities at bottom with "requirements not met" 
+	-- Now: Completely hides activities that require flags player doesn't have
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isLocked = false
 	-- CRITICAL FIX: Apply gender-aware title conversion to locked messages
@@ -7983,6 +8420,14 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: COMPLETELY HIDE locked activities instead of showing them grayed out
+	-- User doesn't want to see "you don't meet requirements" - just hide it!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if isLocked then
+		return -- Don't create the card at all
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Check cooldown status for this activity
 	-- User feedback: "I can spam the storypath activity options and get unlimited points"
 	-- Show visual indicator if activity is on cooldown this year
@@ -7997,13 +8442,27 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	local localCooldown = self._pathActionCooldowns[cooldownKey]
 	
 	-- Determine max uses per year based on activity type
+	-- CRITICAL FIX: Must match LifeBackend StoryPathActions maxUsesPerYear values!
+	-- BUG: Royal actions (charm, etiquette, intrigue) were missing - server limits to 1/year but UI thought 2/year
+	-- This caused actions to "disappear" when server rejected after 1 use but UI still showed them
 	local highImpactActions = {
+		-- Celebrity actions
 		tv_interview = 1, ad = 1, tv_ad = 1, press_conference = 1,
 		viral_video = 1, record_deal = 1, movie_role = 1, brand_deal = 1,
+		interview = 1, book_deal = 1,
+		-- Crime actions
 		heist = 1, big_score = 1, territory_war = 1, assassination = 1,
-		coronation_prep = 1, state_dinner = 1, royal_wedding = 1, interview = 1,
-		book_deal = 1, hit = 1, war = 1, turf_war = 1, decree = 1, heir = 1,
-		public_appearance = 2, campaign = 2, rally = 2, fundraiser = 2,
+		hit = 1, war = 1, turf_war = 1,
+		-- Royal (married-in) actions - synced with LifeBackend
+		charm = 1, etiquette = 1, intrigue = 1,
+		coronation_prep = 1, state_dinner = 1, royal_wedding = 1, decree = 1, heir = 1,
+		royal_charity = 1, charity_visit = 1,
+		-- Royal born actions
+		royal_duty = 2, charity = 1, diplomacy = 1, succession = 1,
+		-- Political actions
+		campaign = 2, rally = 2, fundraiser = 2, debate = 1, town_hall = 2,
+		-- public_appearance = 2 in LifeBackend (used by multiple paths)
+		public_appearance = 2,
 	}
 	local maxUsesPerYear = highImpactActions[activity.id] or 2
 	
@@ -8051,6 +8510,14 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	iconLabel.Parent = iconFrame
 	
 	-- Activity name
+	-- CRITICAL FIX: Add visual indicator for white hat vs black hat actions
+	local activityPrefix = ""
+	if activity.isWhiteHat then
+		activityPrefix = "🤍 "
+	elseif activity.isBlackHat then
+		activityPrefix = "🖤 "
+	end
+	
 	local nameLabel = Instance.new("TextLabel")
 	nameLabel.Size = UDim2.new(0.55, 0, 0, 22)
 	nameLabel.Position = UDim2.new(0, 72, 0, 12)
@@ -8059,7 +8526,7 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	nameLabel.TextSize = 15
 	nameLabel.TextColor3 = C.Gray800
 	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
-	nameLabel.Text = activity.name
+	nameLabel.Text = activityPrefix .. activity.name
 	nameLabel.ZIndex = 84
 	nameLabel.Parent = card
 	
@@ -8364,6 +8831,8 @@ function ActivitiesScreen:simulateStoryPathActivity(activity, pathInfo)
 				-- CRITICAL FIX: royal and royal_born were {0, 25, 50, 80, 120} but should be {0, 15, 35, 60, 100}
 				royal = { 0, 15, 35, 60, 100 },
 				royal_born = { 0, 15, 35, 60, 100 },
+				-- CRITICAL FIX: Hacker thresholds were missing! (synced with LifeBackend)
+				hacker = { 0, 15, 35, 60, 100, 150 },
 			}
 			local stageNames = {
 				political = { "Local Office", "Mayor", "Governor", "Senator", "President" },
@@ -8373,6 +8842,8 @@ function ActivitiesScreen:simulateStoryPathActivity(activity, pathInfo)
 				-- CRITICAL FIX #KID-FRIENDLY-ROYAL-13: Kid-friendly stage names
 				royal = { "Newcomer", "Palace Friend", "Royal Helper", "Royal Spouse", "Queen/King's Partner" },
 				royal_born = { "Young Prince/Princess", "Growing Royal", "Working Royal", "Next to Rule", "King/Queen" },
+				-- CRITICAL FIX: Add hacker thresholds
+				hacker = { "Curious Kid", "Script Kiddie", "Hacker", "Specialist", "Elite Hacker", "Cyber Legend" },
 			}
 			
 			local pathThresholds = thresholds[pathInfo.id]

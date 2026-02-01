@@ -6193,6 +6193,20 @@ showEvent = function(payload)
 						pendingMinigameChoiceIndex = nil
 					end, choiceMinigameOptions)
 				else
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					-- DEBUG LOGGING: Print choice details to help debug hacker path progression
+					-- User request: "re enable printing to like what choices I made for life events"
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					print("═══════════════════════════════════════════════════════════════════════════")
+					print("[LifeClient] ✅ CHOICE SUBMITTED:")
+					print("  📌 Event ID:", EventUI.currentEventId or "nil")
+					print("  🔘 Choice Index:", choiceIndex)
+					print("  📝 Choice Text:", choice.text or "nil")
+					if choice.setFlags then
+						print("  🏷️ Sets Flags:", tostring(choice.setFlags))
+					end
+					print("═══════════════════════════════════════════════════════════════════════════")
+					
 					SubmitChoice:FireServer(EventUI.currentEventId, choiceIndex)
 					hideEvent()
 				end
@@ -9242,6 +9256,25 @@ PresentEvent.OnClientEvent:Connect(function(eventData, ageFeedText)
 		warn("[LifeClient] ❌ PresentEvent received with nil eventData!")
 		return
 	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DEBUG LOGGING: Print event details to help debug hacker path progression
+	-- User request: "re enable printing to like what choices I made for life events"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	print("═══════════════════════════════════════════════════════════════════════════")
+	print("[LifeClient] 🎯 EVENT RECEIVED:")
+	print("  📌 ID:", eventData.id or "nil")
+	print("  📝 Title:", eventData.title or "nil")
+	print("  📂 Category:", eventData.category or "nil")
+	print("  🎭 Emoji:", eventData.emoji or "nil")
+	print("  📖 Text:", (eventData.text and tostring(eventData.text):sub(1, 80) .. "...") or "nil")
+	if eventData.choices then
+		print("  🔘 Choices (" .. #eventData.choices .. "):")
+		for i, c in ipairs(eventData.choices) do
+			print("    [" .. i .. "] " .. (c.text or "no text"))
+		end
+	end
+	print("═══════════════════════════════════════════════════════════════════════════")
 
 	hideTutorial()
 	if ageFeedText then

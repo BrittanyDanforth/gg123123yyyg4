@@ -60,6 +60,8 @@ local function hasBasketballBackground(state)
 end
 
 -- CRITICAL FIX #NBA-2: Check if player has STRONG basketball background (for draft)
+-- CRITICAL FIX #SPORTS-PROGRESSION-5: Made more accessible based on user feedback!
+-- User said "Joining NBA is confusing" - we need to count more achievements!
 local function hasStrongBasketballBackground(state)
 	if not state or not state.Flags then return false end
 	local f = state.Flags
@@ -76,7 +78,27 @@ local function hasStrongBasketballBackground(state)
 	if f.national_champion_college then achievements = achievements + 1 end
 	if f.aau_player then achievements = achievements + 1 end
 	if f.scholarship_likely then achievements = achievements + 1 end
-	return achievements >= 2 -- Need at least 2 achievements
+	-- CRITICAL FIX: Count more flags that indicate basketball skill!
+	if f.natural_athlete then achievements = achievements + 1 end
+	if f.athletic_talent then achievements = achievements + 1 end
+	if f.sporty_kid then achievements = achievements + 1 end
+	if f.athletic_kid then achievements = achievements + 1 end
+	if f.on_sports_team then achievements = achievements + 1 end
+	if f.school_basketball then achievements = achievements + 1 end
+	if f.jv_basketball then achievements = achievements + 1 end
+	if f.basketball_player then achievements = achievements + 1 end
+	if f.college_athlete then achievements = achievements + 1 end
+	if f.scholarship_athlete then achievements = achievements + 1 end
+	-- CRITICAL FIX #SPORTS-41: Count Amateur Athlete path flags!
+	if f.amateur_status then achievements = achievements + 1 end
+	if f.nba_dream then achievements = achievements + 1 end
+	if f.pro_potential then achievements = achievements + 1 end
+	if f.draft_eligible then achievements = achievements + 1 end
+	if f.passionate_athlete then achievements = achievements + 1 end
+	if f.college_sports then achievements = achievements + 1 end
+	
+	print("[NBACareerEvents] 🏀 hasStrongBasketballBackground: achievements =", achievements)
+	return achievements >= 2 -- Need at least 2 achievements (now easier to get!)
 end
 
 local function isActiveNBAPlayer(state)
@@ -639,18 +661,44 @@ NBACareerEvents.events = {
 			if not state.Flags then return false end
 			if state.Flags.nba_declared or state.Flags.nba_player then return false end
 			
-			-- CRITICAL FIX #NBA-6: Much stricter requirements!
-			-- Must have FULL basketball pipeline: played basketball -> varsity/AAU -> college
-			local hasPlayedBasketball = state.Flags.plays_basketball
-			local hasCompetitive = state.Flags.varsity_basketball or state.Flags.varsity_athlete or state.Flags.aau_player
-			local hasCollegeBasketball = state.Flags.college_basketball
+			-- CRITICAL FIX #SPORTS-PROGRESSION-6: More accessible path to NBA!
+			-- User feedback: "Joining NBA is confusing" - need clearer requirements
+			-- Path 1: Traditional - college basketball (most common)
+			-- Path 2: High school phenom - varsity + elite talent (rare but possible)
+			-- Path 3: G-League/International - alternative paths
+			-- Path 4: Amateur Athlete path - through job progression!
+			local hasPlayedBasketball = state.Flags.plays_basketball or state.Flags.basketball_player or state.Flags.nba_dream
+			local hasCollegeBasketball = state.Flags.college_basketball or state.Flags.college_athlete or state.Flags.college_sports
+			local hasVarsityBasketball = state.Flags.varsity_basketball or state.Flags.varsity_athlete
+			local isEliteProspect = state.Flags.basketball_prodigy or 
+									(state.Flags.basketball_talent and state.Flags.natural_athlete) or
+									state.Flags.nba_prospect or state.Flags.pro_potential
 			
-			-- Must have the full pipeline
-			if not hasPlayedBasketball or not hasCollegeBasketball then return false end
+			-- Path 1: College basketball (standard path)
+			local hasCollegePath = hasPlayedBasketball and hasCollegeBasketball
+			
+			-- Path 2: High school phenom (straight to draft - very rare)
+			local hasProdigyPath = hasPlayedBasketball and hasVarsityBasketball and isEliteProspect
+			
+			-- Path 3: G-League or international experience
+			local hasAlternativePath = state.Flags.gleague_player or state.Flags.international_basketball
+			
+			-- Path 4: CRITICAL FIX #SPORTS-38: Amateur Athlete job path!
+			local hasAmateurPath = state.Flags.amateur_status and hasPlayedBasketball and 
+								   (state.Flags.pro_potential or state.Flags.draft_eligible or state.Flags.nba_draft_eligible)
+			
+			if not (hasCollegePath or hasProdigyPath or hasAlternativePath or hasAmateurPath) then 
+				print("[NBACareerEvents] ❌ NBA Draft ineligible - no valid path. College:", hasCollegePath, "Prodigy:", hasProdigyPath, "Alt:", hasAlternativePath, "Amateur:", hasAmateurPath)
+				return false 
+			end
 			
 			-- CRITICAL: Must have MULTIPLE standout achievements (at least 2)
-			if not hasStrongBasketballBackground(state) then return false end
+			if not hasStrongBasketballBackground(state) then 
+				print("[NBACareerEvents] ❌ NBA Draft ineligible - not enough achievements")
+				return false 
+			end
 			
+			print("[NBACareerEvents] ✅ NBA Draft ELIGIBLE! Path - College:", hasCollegePath, "Prodigy:", hasProdigyPath, "Alt:", hasAlternativePath, "Amateur:", hasAmateurPath)
 			return true
 		end,
 		blockedByFlags = { 

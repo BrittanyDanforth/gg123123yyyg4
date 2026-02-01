@@ -122,7 +122,7 @@ local StageCategories = {
 	-- BUG: "says youve been selected for basketball hall of fame! but im not a basketball player!!"
 	-- These career categories are now DYNAMICALLY INJECTED only for players who actually have those careers
 	-- See lines ~3145-3188 for dynamic injection based on player flags
-	child       = { "childhood", "milestones", "random", "career_racing", "royalty", "family", "health", "pets", "hobbies", "social", "seasonal", "early_life", "special_moments", "dream", "wish", "assets", "school", "conflict", "academics" },
+	child       = { "childhood", "milestones", "random", "career_racing", "royalty", "family", "health", "pets", "hobbies", "social", "seasonal", "early_life", "special_moments", "dream", "wish", "assets", "school", "conflict", "academics", "superhero_discovery" },
 	-- CRITICAL FIX #510: Added career_music for rapper/content creator events!
 	-- Also added career_entertainment for general entertainment careers
 	-- CRITICAL FIX #631: Added career_creative for teen content creators!
@@ -138,21 +138,21 @@ local StageCategories = {
 	-- CRITICAL FIX #MISSING-CAREERS-1: Added ALL missing career categories that have events but weren't triggering!
 	-- career_law (lawyers, judges), career_government (police, firefighters, FBI, politicians), career_coach, career_retail, career_rapper
 	-- Also generic career event categories: workplace, growth, risk, success, travel, decision, entrepreneurship, challenge, change, networking, money, random, opportunity, entry
-	teen        = { "teen", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "career_racing", "career_hacker", "career_service", "career_street", "career", "career_music", "career_creative", "career_entertainment", "career_influencer", "career_streaming", "career_gaming", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "royalty", "celebrity", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "dream", "vehicle", "property", "assets", "school", "conflict", "academics", "double_life" },
+	teen        = { "teen", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "career_racing", "career_hacker", "career_service", "career_street", "career", "career_music", "career_creative", "career_entertainment", "career_influencer", "career_streaming", "career_gaming", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "royalty", "celebrity", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "dream", "vehicle", "property", "assets", "school", "conflict", "academics", "double_life", "superhero_discovery", "superhero_training", "superhero_alignment", "superhero_mission", "superhero_identity" },
 	-- CRITICAL FIX #CAREER-CAT-3: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- CRITICAL FIX #MISSING-CAREERS-2: Added career_law, career_government, career_coach, career_retail, career_rapper + generic career categories
-	young_adult = { "adult", "teen", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
+	young_adult = { "adult", "teen", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "superhero_discovery", "superhero_training", "superhero_alignment", "superhero_mission", "superhero_identity", "superhero_faction" },
 	-- CRITICAL FIX #CAREER-CAT-4: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- CRITICAL FIX #MISSING-CAREERS-3: Added career_law, career_government, career_coach, career_retail, career_rapper + generic career categories
-	adult       = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
+	adult       = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "superhero_training", "superhero_mission", "superhero_identity", "superhero_faction", "superhero_nemesis", "superhero_crisis" },
 	-- CRITICAL FIX #CAREER-CAT-5: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- CRITICAL FIX #MISSING-CAREERS-4: Added career_law, career_government, career_coach, career_retail, career_rapper, career_service, career_street + generic career categories
-	middle_age  = { "adult", "senior", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_police", "career_service", "career_street", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
+	middle_age  = { "adult", "senior", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_police", "career_service", "career_street", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "superhero_mission", "superhero_identity", "superhero_faction", "superhero_nemesis", "superhero_crisis" },
 	-- CRITICAL FIX #CAREER-CAT-6: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- NOTE: NBA/NFL Hall of Fame and Jersey Retirement events are ONLY for retired NBA/NFL players!
 	-- The dynamic injection at lines ~3145-3188 adds career_nba/career_nfl based on player flags
 	-- CRITICAL FIX #MISSING-CAREERS-5: Added career_law, career_government for senior judges, retired police/firefighters, politicians + generic career categories
-	senior      = { "adult", "senior", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime_path", "homeless", "career_racing", "career", "career_music", "career_entertainment", "career_acting", "career_sports", "career_education", "career_science", "career_law", "career_government", "career_coach", "career_medical", "career_finance", "career_office", "career_tech", "career_creative", "career_retail", "career_rapper", "career_workplace", "career_growth", "career_success", "career_decision", "career_opportunity", "assets", "royalty", "celebrity", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
+	senior      = { "adult", "senior", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime_path", "homeless", "career_racing", "career", "career_music", "career_entertainment", "career_acting", "career_sports", "career_education", "career_science", "career_law", "career_government", "career_coach", "career_medical", "career_finance", "career_office", "career_tech", "career_creative", "career_retail", "career_rapper", "career_workplace", "career_growth", "career_success", "career_decision", "career_opportunity", "assets", "royalty", "celebrity", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "superhero_mission", "superhero_crisis" },
 }
 
 function LifeEvents.getLifeStage(age)
@@ -474,6 +474,13 @@ function LifeEvents.init()
 		{ name = "RoyaltyEvents",   category = "royalty" },           -- Royalty gamepass events
 		{ name = "CelebrityEvents", category = "celebrity" },         -- Celebrity/Fame gamepass events  
 		{ name = "MafiaEvents",     category = "mafia" },             -- Mafia gamepass events
+		
+		-- ══════════════════════════════════════════════════════════════════════════════
+		-- SUPERHERO/VILLAIN PATH - Hidden Power story path
+		-- FREE base path with PREMIUM expansion for deeper content
+		-- Discovery (ages 8-16) -> Training -> Hero/Villain choice -> Missions -> Legend
+		-- ══════════════════════════════════════════════════════════════════════════════
+		{ name = "SuperheroEvents", category = "superhero_discovery" }, -- Power discovery and hero/villain events
 		
 		-- ══════════════════════════════════════════════════════════════════════════════
 		-- PREMIUM INTEGRATED EVENTS - Events with optional gamepass choices
@@ -994,6 +1001,109 @@ local function canEventTrigger(event, state)
 		-- Must have SOME indication of fame pursuit
 		if not isPursuingFame and not hasFameCareer and not hasFameState then
 			return false -- Not pursuing fame at all
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SUPERHERO-GATE-2: STAGE-BASED SUPERHERO EVENT BLOCKING
+	-- User specification: "Normal humans should get NOTHING superhero-related"
+	-- 
+	-- STAGE-BASED SYSTEM:
+	-- Stage 0 (Dormant): NOT awakened - NO superhero events AT ALL
+	-- Stage 1 (Awakening): ONLY discovery events allowed
+	-- Stage 2 (Confirmed): Powers confirmed, training events allowed
+	-- Stage 3 (Training): Full powers tab available
+	-- Stage 4 (Exposure): Fan encounters, media, public events allowed
+	-- 
+	-- FLAGS:
+	-- superhero_awakened = first incident happened (Stage 1+)
+	-- superhero_confirmed = player KNOWS they have powers (Stage 2+)
+	-- superhero_power_type = power selected (required for Stage 3+)
+	-- superhero_stage = numeric stage (0-5)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local eventCategory = (event.category and type(event.category) == "string") and event.category:lower() or ""
+	local isSuperheroEvent = eventCategory:find("superhero") ~= nil
+	
+	if isSuperheroEvent then
+		local superheroStage = flags.superhero_stage or 0
+		local isAwakened = flags.superhero_awakened == true
+		local isConfirmed = flags.superhero_confirmed == true
+		local hasPowerType = flags.superhero_power_type ~= nil
+		local hasExposure = superheroStage >= 4 or flags.public_hero or flags.public_villain
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- STAGE 0 (DORMANT): Block ALL superhero events - player is normal human
+		-- EXCEPTION: Discovery events can fire if player started pursuing from StoryPathsScreen
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if not isAwakened then
+			local isPursuingPowers = flags.superhero_path_started or flags.pursuing_powers or
+				(state.Paths and state.Paths.active == "superhero")
+			
+			-- Only allow discovery events if actively pursuing
+			if eventCategory == "superhero_discovery" and isPursuingPowers then
+				-- Allow discovery event to potentially trigger awakening
+				-- print("[LifeEvents] 🦸 Allowing discovery event for pursuing player:", event.id)
+			else
+				-- Block ALL other superhero events for dormant/normal players
+				-- print("[LifeEvents] 🚫 BLOCKED superhero event - player not awakened:", event.id)
+				return false
+			end
+		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- STAGE 1 (AWAKENING): Only discovery/awakening events allowed
+		-- Player had first incident but hasn't confirmed powers yet
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if isAwakened and not isConfirmed then
+			local allowedStage1Categories = {
+				["superhero_discovery"] = true,
+				["superhero_awakening"] = true,
+			}
+			if not allowedStage1Categories[eventCategory] then
+				-- print("[LifeEvents] 🚫 BLOCKED - Stage 1 only allows discovery:", event.id, eventCategory)
+				return false
+			end
+		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- STAGE 2+ (CONFIRMED): Require power type selection
+		-- If confirmed but no power selected, block training/mission events
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if isConfirmed and not hasPowerType then
+			-- Only allow the power selection event until they pick a power
+			if event.id ~= "power_type_selection" and event.id ~= "choose_power_type" then
+				local allowedPrePowerCategories = {
+					["superhero_discovery"] = true,
+					["superhero_alignment"] = true,
+				}
+				if not allowedPrePowerCategories[eventCategory] then
+					-- print("[LifeEvents] 🚫 BLOCKED - Awaiting power selection:", event.id)
+					return false
+				end
+			end
+		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- STAGE 4+ (EXPOSURE): Required for fan encounters, media, public events
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local publicCategories = {
+			["superhero_public"] = true,
+			["superhero_media"] = true,
+			["superhero_fame"] = true,
+		}
+		local publicEventIds = {
+			["superhero_fan_encounter"] = true,
+			["fan_encounter_minor"] = true,
+			["fan_encounter_major"] = true,
+			["media_interview"] = true,
+			["public_controversy"] = true,
+			["superhero_media_attention"] = true,
+		}
+		if publicCategories[eventCategory] or publicEventIds[event.id] then
+			if not hasExposure then
+				-- print("[LifeEvents] 🚫 BLOCKED - Stage 4+ required for public events:", event.id)
+				return false
+			end
 		end
 	end
 	
@@ -1588,11 +1698,13 @@ local function canEventTrigger(event, state)
 			career_law = 3,       -- At least 3 years between law events
 			career_education = 3, -- At least 3 years between education events
 			career_racing = 3,    -- At least 3 years between racing events
-			career_hacker = 4,    -- At least 4 years between hacker events (was 3)
+			career_hacker = 2,    -- CRITICAL FIX: Reduced from 4 to 2 - hacker events weren't firing often enough
 			career_gaming = 3,    -- At least 3 years between gaming/esports events (was 2)
 			career_acting = 3,    -- At least 3 years between acting events (was 2)
 			career_music = 3,     -- At least 3 years between music events (was 2)
-			career_sports = 3,    -- At least 3 years between sports events (was 2)
+			career_sports = 2,    -- CRITICAL FIX #SPORTS-55: Reduced from 3 to 2 for Amateur Athlete path!
+			career_nba = 2,       -- CRITICAL FIX #SPORTS-56: NBA events every 2 years for progression
+			career_nfl = 2,       -- CRITICAL FIX #SPORTS-57: NFL events every 2 years for progression
 			career_influencer = 3, -- At least 3 years between influencer events (was 2)
 			career_streaming = 3,  -- At least 3 years between streaming events (was 2)
 			-- Life category cooldowns - CRITICAL FIX #920-930: Increased to reduce spam
@@ -1858,6 +1970,8 @@ local function canEventTrigger(event, state)
 		or eventTitle:find("performance review") or eventTitle:find("manager")
 	
 	-- Automatically require job for career events
+	-- NOTE: Discovery/learning events use allowUnemployed = true to bypass this
+	-- Career advancement events require a job (as they should)
 	if isCareerEvent and not event.allowUnemployed then
 		if not state.CurrentJob then
 			return false -- Career events require a job
@@ -3169,12 +3283,16 @@ function LifeEvents.buildYearQueue(state, options)
 	-- CRITICAL FIX #HACKER-1: ADD HACKER CAREER CATEGORY INJECTION!
 	-- BUG: HackerEvents not triggering for players with tech interest from early life!
 	-- FIX: Check for tech flags from EarlyLifeEvents and inject career_hacker category
+	-- CRITICAL FIX #HACKER-2: Also check hacker_path_started flag from StoryPathsScreen!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isHackerFlags = state.Flags and (
 		state.Flags.hacker_discovered or state.Flags.hacker_interest or state.Flags.hacker_knowledge or
 		state.Flags.tech_savvy or state.Flags.coder or state.Flags.coding_prodigy or
 		state.Flags.script_kiddie or state.Flags.black_hat or state.Flags.white_hat or
-		state.Flags.computer_interest or state.Flags.early_coder or state.Flags.programming_knowledge
+		state.Flags.computer_interest or state.Flags.early_coder or state.Flags.programming_knowledge or
+		state.Flags.hacker_path_started or  -- CRITICAL: Added for StoryPathsScreen started players
+		state.Flags.hacker_progress or       -- CRITICAL: If they have any progress
+		(state.Flags.primary_wish_type == "hacker")  -- CRITICAL: If they chose hacker as wish
 	)
 	local hasHackerJob = state.CurrentJob and (
 		(state.CurrentJob.id or ""):lower():find("hacker") or
@@ -3191,6 +3309,11 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 		if not hasHackerCat then
 			table.insert(categories, "career_hacker")
+			-- DEBUG: Log when hacker category is injected
+			print("[LifeEvents] 💻 HACKER category injected! Flags:", 
+				"hacker_discovered=", state.Flags.hacker_discovered,
+				"hacker_path_started=", state.Flags.hacker_path_started,
+				"primary_wish=", state.Flags.primary_wish_type)
 		end
 	end
 	
@@ -3227,9 +3350,12 @@ function LifeEvents.buildYearQueue(state, options)
 	-- BUG: AthleteCareerEvents had issues because career_sports category wasn't always injected!
 	-- FIX: Check for sports job or athlete flags and inject career_sports category
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPORTS-52: Include Amateur Athlete flags!
 	local isAthleteFlags = state.Flags and (
 		state.Flags.signed_athlete or state.Flags.pro_athlete or state.Flags.champion_athlete or
-		state.Flags.hall_of_famer or state.Flags.endorsed_athlete or state.Flags.franchise_player
+		state.Flags.hall_of_famer or state.Flags.endorsed_athlete or state.Flags.franchise_player or
+		state.Flags.amateur_status or state.Flags.college_athlete or state.Flags.college_sports or
+		state.Flags.varsity_athlete or state.Flags.pro_potential or state.Flags.draft_eligible
 	)
 	local hasAthleteJob = state.CurrentJob and (
 		(state.CurrentJob.id or ""):lower():find("athlete") or
@@ -3261,13 +3387,17 @@ function LifeEvents.buildYearQueue(state, options)
 	-- plays_basketball alone is NOT enough - that's just childhood interest
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local hatesSportsNBA = state.Flags and (state.Flags.hates_sports or state.Flags.prefers_non_sports)
+	-- CRITICAL FIX #SPORTS-53: Include Amateur Athlete basketball choice flags!
 	local isNBAEligible = not hatesSportsNBA and state.Flags and (
 		-- Must have SERIOUS basketball background, not just childhood play
 		state.Flags.nba_player or state.Flags.nba_declared or state.Flags.nba_drafted or
 		state.Flags.college_basketball or state.Flags.varsity_basketball or
 		state.Flags.basketball_prodigy or state.Flags.aau_player or
-		state.Flags.march_madness_star or state.Flags.college_poy
-		-- NOTE: plays_basketball alone is NOT enough for NBA career events!
+		state.Flags.march_madness_star or state.Flags.college_poy or
+		-- CRITICAL: Amateur Athlete basketball path!
+		(state.Flags.nba_dream and state.Flags.amateur_status) or
+		(state.Flags.plays_basketball and state.Flags.pro_potential) or
+		(state.Flags.plays_basketball and state.Flags.college_athlete)
 	)
 	local hasNBAJob = state.CurrentJob and (
 		(state.CurrentJob.id or ""):lower():find("nba") or
@@ -3292,13 +3422,17 @@ function LifeEvents.buildYearQueue(state, options)
 	-- plays_football alone is NOT enough - that's just childhood interest
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local hatesSportsNFL = state.Flags and (state.Flags.hates_sports or state.Flags.prefers_non_sports)
+	-- CRITICAL FIX #SPORTS-54: Include Amateur Athlete football choice flags!
 	local isNFLEligible = not hatesSportsNFL and state.Flags and (
 		-- Must have SERIOUS football background, not just childhood play
 		state.Flags.nfl_player or state.Flags.nfl_declared or state.Flags.nfl_drafted or
 		state.Flags.college_football or state.Flags.varsity_football or
 		state.Flags.football_star or state.Flags.heisman_winner or
-		state.Flags.bowl_game_mvp or state.Flags.camp_standout
-		-- NOTE: plays_football alone is NOT enough for NFL career events!
+		state.Flags.bowl_game_mvp or state.Flags.camp_standout or
+		-- CRITICAL: Amateur Athlete football path!
+		(state.Flags.nfl_dream and state.Flags.amateur_status) or
+		(state.Flags.plays_football and state.Flags.pro_potential) or
+		(state.Flags.plays_football and state.Flags.college_athlete)
 	)
 	local hasNFLJob = state.CurrentJob and (
 		(state.CurrentJob.id or ""):lower():find("nfl") or
@@ -4175,11 +4309,19 @@ function LifeEvents.buildYearQueue(state, options)
 	elseif isDevelopmentAge and hasAthleticInterest and not hatesSports then
 		-- DEVELOPMENT PHASE: Only for kids who have shown athletic interest!
 		shouldTryYouthAthletics = true
-		youthAthleticsChance = 0.45 -- 45% chance for athletic kids
+		youthAthleticsChance = 0.50 -- 50% chance for athletic kids (increased from 45%)
 		
 		-- Even higher for very athletic kids
 		if flags.natural_athlete or flags.athletic_talent or flags.on_sports_team then
-			youthAthleticsChance = 0.60 -- 60% for talented/team players
+			youthAthleticsChance = 0.65 -- 65% for talented/team players (increased from 60%)
+		end
+		
+		-- CRITICAL FIX #SPORTS-PROGRESSION-4: VARSITY AGE gets highest priority!
+		-- User feedback: "Joining NBA/NFL is confusing" - need more varsity events!
+		local isVarsityAge = age >= 14 and age <= 18
+		if isVarsityAge and (flags.plays_basketball or flags.plays_football or flags.plays_baseball or flags.plays_soccer) then
+			youthAthleticsChance = 0.70 -- 70% for sports players at varsity age!
+			print("[LifeEvents] 🏆 VARSITY AGE athlete detected at age", age, "- boosting youth athletics to 70%!")
 		end
 	end
 	
@@ -4226,7 +4368,15 @@ function LifeEvents.buildYearQueue(state, options)
 			local chosenEvent = eligibleYouthEvents[RANDOM_LOCAL:NextInteger(1, #eligibleYouthEvents)]
 			table.insert(selectedEvents, chosenEvent)
 			recordEventShown(state, chosenEvent)
+			print("[LifeEvents] 🏆 YOUTH ATHLETICS EVENT SELECTED:", chosenEvent.id, "at age", age)
 			return selectedEvents -- Youth athletics takes priority for athletic kids!
+		else
+			print("[LifeEvents] ⚠️ No eligible youth athletics events found at age", age)
+		end
+	else
+		-- Debug logging for when youth athletics is skipped
+		if isYouthAthleticsAge and hasAthleticInterest and not hatesSports then
+			print("[LifeEvents] 🎲 Youth athletics check failed random roll at age", age, "- chance was", youthAthleticsChance)
 		end
 	end
 	
@@ -4466,7 +4616,8 @@ function LifeEvents.buildYearQueue(state, options)
 	-- CRITICAL FIX #COLLEGE-SPORTS-1: College athletes get college sports events!
 	-- BUG: Walk-on players and scholarship athletes weren't getting follow-up events
 	-- After making the team, players need conference tournaments, March Madness, etc.
-	-- 45% chance for college athletes to get college_sports events
+	-- CRITICAL FIX #SPORTS-PROGRESSION-3: Also check for VARSITY athletes entering college age!
+	-- User feedback: "Joining NBA/NFL is confusing" - varsity athletes need scholarship offers!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isCollegeAthlete = flags.college_athlete == true or 
 							 flags.college_basketball == true or 
@@ -4476,8 +4627,31 @@ function LifeEvents.buildYearQueue(state, options)
 							 flags.walkon_player == true
 	local isCollegeAge = age >= 18 and age <= 24
 	
-	-- 45% chance to get college sports event when you're a college athlete
-	if isCollegeAthlete and isCollegeAge and RANDOM_LOCAL:NextNumber() < 0.45 then
+	-- CRITICAL FIX: Varsity athletes entering college should get scholarship events!
+	local isVarsityAthlete = flags.varsity_basketball == true or 
+							 flags.varsity_football == true or 
+							 flags.varsity_baseball == true or
+							 flags.varsity_athlete == true
+	local isScholarshipAge = age >= 17 and age <= 19 -- Key age for scholarship offers!
+	
+	-- Varsity athletes get 60% chance for college sports events at scholarship age!
+	local shouldCheckCollegeSports = false
+	local collegeSportsChance = 0.45
+	
+	if isVarsityAthlete and isScholarshipAge then
+		shouldCheckCollegeSports = true
+		collegeSportsChance = 0.60 -- 60% for varsity athletes at scholarship age!
+		print("[LifeEvents] 🏆 VARSITY ATHLETE detected at scholarship age", age, "- boosting college sports chance to 60%!")
+	elseif isCollegeAthlete and isCollegeAge then
+		shouldCheckCollegeSports = true
+		collegeSportsChance = 0.50 -- 50% for active college athletes
+	elseif isCollegeAge and (flags.plays_basketball or flags.plays_football or flags.plays_baseball) then
+		-- Even non-varsity athletes who played sports in high school get a chance at walk-ons!
+		shouldCheckCollegeSports = true
+		collegeSportsChance = 0.25 -- 25% for former high school players
+	end
+	
+	if shouldCheckCollegeSports and RANDOM_LOCAL:NextNumber() < collegeSportsChance then
 		local collegeSportsEvents = EventsByCategory["college_sports"] or {}
 		local eligibleCollegeEvents = {}
 		
@@ -4702,6 +4876,178 @@ function LifeEvents.buildYearQueue(state, options)
 			table.insert(selectedEvents, chosenEvent)
 			recordEventShown(state, chosenEvent)
 			return selectedEvents
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SUPERHERO-PRIORITY-2: STAGE-BASED SUPERHERO EVENT SELECTION!
+	-- User spec: "Stage-based Superhero progression (the correct mental model)"
+	-- 
+	-- STAGE-BASED CATEGORY SELECTION:
+	-- Stage 0 (Dormant): Only discovery events (if pursuing)
+	-- Stage 1 (Awakening): Discovery + awakening events
+	-- Stage 2 (Confirmed): + alignment, identity events
+	-- Stage 3 (Training): + training, mission events
+	-- Stage 4 (Exposure): + public, media, fan events
+	-- Stage 5 (Legendary): All events
+	-- 
+	-- Priority chances by stage:
+	-- Stage 0: 70% (need to trigger awakening!)
+	-- Stage 1-2: 60%
+	-- Stage 3+: 50%
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isPursuingSuperhero = flags.superhero_path_started or flags.pursuing_powers or
+		(flags.primary_wish_type == "superhero")
+	local superheroStage = flags.superhero_stage or 0
+	local isAwakened = flags.superhero_awakened == true
+	local isConfirmed = flags.superhero_confirmed == true
+	local hasSuperheroJob = state.CurrentJob and (
+		(state.CurrentJob.category or ""):lower() == "superhero" or
+		(state.CurrentJob.id or ""):lower():find("hero") or
+		(state.CurrentJob.id or ""):lower():find("vigilante") or
+		(state.CurrentJob.id or ""):lower():find("villain")
+	)
+	
+	-- Determine priority chance based on stage
+	local priorityChance = 0
+	if isPursuingSuperhero and not isAwakened then
+		priorityChance = 0.70 -- Stage 0: HIGH priority to trigger awakening
+	elseif isAwakened and superheroStage <= 2 then
+		priorityChance = 0.60 -- Stage 1-2: Need progression events
+	elseif isConfirmed or hasSuperheroJob then
+		priorityChance = 0.50 -- Stage 3+: Regular priority
+	end
+	
+	if priorityChance > 0 and RANDOM_LOCAL:NextNumber() < priorityChance then
+		-- Select categories based on stage
+		local allowedCategories = {}
+		
+		if not isAwakened then
+			-- Stage 0: ONLY discovery events to trigger awakening
+			allowedCategories = { "superhero_discovery" }
+		elseif not isConfirmed then
+			-- Stage 1: Discovery + awakening
+			allowedCategories = { "superhero_discovery", "superhero_awakening" }
+		elseif superheroStage <= 2 then
+			-- Stage 2: + alignment, identity, training (CRITICAL FIX: Include training so players can learn control!)
+			allowedCategories = { "superhero_discovery", "superhero_alignment", "superhero_identity", "superhero_training" }
+		elseif superheroStage == 3 then
+			-- Stage 3: + training, mission
+			allowedCategories = { "superhero_training", "superhero_mission", "superhero_alignment", "superhero_identity" }
+		else
+			-- Stage 4+: All categories
+			allowedCategories = {
+				"superhero_discovery", "superhero_training", "superhero_mission",
+				"superhero_alignment", "superhero_identity", "superhero_faction",
+				"superhero_nemesis", "superhero_crisis"
+			}
+		end
+		
+		local allSuperheroEvents = {}
+		for _, catName in ipairs(allowedCategories) do
+			local catEvents = EventsByCategory[catName] or {}
+			for _, event in ipairs(catEvents) do
+				table.insert(allSuperheroEvents, event)
+			end
+		end
+		
+		local eligibleSuperheroEvents = {}
+		
+		-- DEBUG: Log what's happening
+		print("[LifeEvents] 🦸 SUPERHERO PRIORITY CHECK: stage=", superheroStage, "awakened=", isAwakened, "confirmed=", isConfirmed, "eventCount=", #allSuperheroEvents)
+		
+		for _, event in ipairs(allSuperheroEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleSuperheroEvents, event)
+				end
+			end
+		end
+		
+		print("[LifeEvents] 🦸 SUPERHERO ELIGIBLE EVENTS:", #eligibleSuperheroEvents)
+		
+		if #eligibleSuperheroEvents > 0 then
+			local chosenEvent = eligibleSuperheroEvents[RANDOM_LOCAL:NextInteger(1, #eligibleSuperheroEvents)]
+			print("[LifeEvents] 🦸 SUPERHERO EVENT SELECTED:", chosenEvent.id, chosenEvent.title, "stage=", superheroStage)
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Superhero event takes priority!
+		else
+			print("[LifeEvents] 🦸 NO ELIGIBLE SUPERHERO EVENTS - stage=", superheroStage, 
+			"categories=", table.concat(allowedCategories, ","), 
+			"has_powers=", flags.has_powers, 
+			"superhero_confirmed=", flags.superhero_confirmed,
+			"power_type=", flags.superhero_power_type,
+			"telepathy_power=", flags.telepathy_power,
+			"eventPoolSize=", #allSuperheroEvents)
+		-- CRITICAL DEBUG: List first 3 events and why they failed
+		for i = 1, math.min(3, #allSuperheroEvents) do
+			local ev = allSuperheroEvents[i]
+			local canTrigger = canEventTrigger(ev, state)
+			local reqFlags = ev.requiresFlags or {}
+			local reqFlagsStr = ""
+			for k, v in pairs(reqFlags) do
+				reqFlagsStr = reqFlagsStr .. k .. "=" .. tostring(v) .. " "
+			end
+			print("[LifeEvents]   DEBUG EVENT", i, ":", ev.id, "canTrigger=", canTrigger, "requiresFlags={", reqFlagsStr, "}")
+		end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #HACKER-PRIORITY: HACKER PATH PRIORITY EVENT SELECTION!
+	-- User complaint: "hacker stuff wasn't working, aged to 40 with no events"
+	-- BUG: Hacker path had NO priority event selection like mafia/celebrity/military
+	-- Players who started hacker path via StoryPathsScreen got NO hacker events!
+	-- FIX: 50% chance for hacker path players to get career_hacker event each year
+	-- CRITICAL FIX #PATH-CONFLICT-2: Exclude players on superhero path!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isOnHackerPath = (flags.hacker_discovered or flags.hacker_path_started or 
+		flags.black_hat or flags.white_hat or 
+		flags.hacker_progress or (flags.primary_wish_type == "hacker"))
+		and not isOnSuperheroPath -- CRITICAL: Exclude superhero players!
+	local hasHackerJob = state.CurrentJob and (
+		(state.CurrentJob.category or ""):lower() == "hacker" or
+		(state.CurrentJob.id or ""):lower():find("hacker") or
+		(state.CurrentJob.id or ""):lower():find("cyber")
+	)
+	
+	-- 50% chance for hacker path players to get career_hacker event (higher than other careers!)
+	if (isOnHackerPath or hasHackerJob) and RANDOM_LOCAL:NextNumber() < 0.50 then
+		local hackerEvents = EventsByCategory["career_hacker"] or {}
+		local eligibleHackerEvents = {}
+		
+		-- DEBUG: Log what's happening
+		print("[LifeEvents] 💻 HACKER PRIORITY CHECK: isOnHackerPath=", isOnHackerPath, "hasHackerJob=", hasHackerJob, "eventCount=", #hackerEvents)
+		
+		for _, event in ipairs(hackerEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleHackerEvents, event)
+				end
+			end
+		end
+		
+		print("[LifeEvents] 💻 HACKER ELIGIBLE EVENTS:", #eligibleHackerEvents)
+		
+		if #eligibleHackerEvents > 0 then
+			local chosenEvent = eligibleHackerEvents[RANDOM_LOCAL:NextInteger(1, #eligibleHackerEvents)]
+			print("[LifeEvents] 💻 HACKER EVENT SELECTED:", chosenEvent.id, chosenEvent.title)
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Hacker event takes priority!
+		else
+			print("[LifeEvents] 💻 NO ELIGIBLE HACKER EVENTS - checking why:")
+			-- Debug: Show why events might not be eligible
+			for _, event in ipairs(hackerEvents) do
+				local canTrigger = canEventTrigger(event, state)
+				local occurCount = (history.occurrences[event.id] or 0)
+				if not canTrigger or (occurCount > 0 and event.oneTime) then
+					print("[LifeEvents]   ❌", event.id, "canTrigger=", canTrigger, "occurCount=", occurCount, "oneTime=", event.oneTime)
+				end
+			end
 		end
 	end
 
@@ -7176,6 +7522,21 @@ LifeEvents.WeightModifiers = {
 		mafia = 1.5,  -- Good for mob members
 		royalty = 1.5,  -- Good for royals
 		celebrity = 1.5,  -- Good for famous
+		career_hacker = 2.0,  -- CRITICAL FIX: Hacker career events should have good weight like other careers!
+		-- CRITICAL FIX #SPORTS-62: Added sports career category weights!
+		career_sports = 2.0,  -- Good weight for athletes
+		career_nba = 2.5,     -- High weight for NBA players
+		career_nfl = 2.5,     -- High weight for NFL players
+		youth_athletics = 2.0, -- Good weight for young athletes
+		-- SUPERHERO/VILLAIN PATH - Hidden Power category weights
+		superhero_discovery = 2.0,  -- Power discovery events
+		superhero_training = 1.8,   -- Training events
+		superhero_alignment = 2.5,  -- Choice events (hero/villain) - high priority
+		superhero_mission = 2.0,    -- Mission events
+		superhero_identity = 1.5,   -- Identity management
+		superhero_faction = 1.5,    -- Team/organization events
+		superhero_nemesis = 2.0,    -- Enemy events
+		superhero_crisis = 2.5,     -- World-level events - high priority
 	},
 	
 	-- Boost events based on player flags
@@ -7187,6 +7548,30 @@ LifeEvents.WeightModifiers = {
 		famous = { "celebrity" },
 		in_mob = { "mafia", "crime" },
 		is_royalty = { "royalty" },
+		-- CRITICAL FIX: Add hacker flag boosts for career_hacker events
+		hacker_discovered = { "career_hacker" },
+		hacker_path_started = { "career_hacker" },
+		black_hat = { "career_hacker", "crime" },
+		white_hat = { "career_hacker" },
+		-- SUPERHERO/VILLAIN PATH flag boosts
+		has_powers = { "superhero_training", "superhero_alignment", "superhero_mission", "superhero_identity" },
+		power_discovered = { "superhero_training", "superhero_alignment" },
+		hero_path = { "superhero_mission", "superhero_faction", "superhero_nemesis", "superhero_crisis" },
+		villain_path = { "superhero_mission", "superhero_faction", "superhero_nemesis", "superhero_crisis", "crime" },
+		superhero_path_started = { "superhero_training", "superhero_alignment", "superhero_mission" },
+		coder = { "career_hacker", "career_tech" },
+		tech_savvy = { "career_hacker", "career_tech" },
+		-- CRITICAL FIX #SPORTS-63: Add sports flag boosts!
+		amateur_status = { "career_sports", "youth_athletics" },
+		college_athlete = { "career_sports", "career_nba", "career_nfl" },
+		plays_basketball = { "career_nba", "youth_athletics", "career_sports" },
+		plays_football = { "career_nfl", "youth_athletics", "career_sports" },
+		varsity_athlete = { "career_sports", "youth_athletics" },
+		nba_dream = { "career_nba", "career_sports" },
+		nfl_dream = { "career_nfl", "career_sports" },
+		nba_player = { "career_nba" },
+		nfl_player = { "career_nfl" },
+		pro_potential = { "career_sports", "career_nba", "career_nfl" },
 	},
 }
 
