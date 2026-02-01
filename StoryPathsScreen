@@ -793,6 +793,17 @@ local StageThresholds = {
 		{ stage = "elite", threshold = 100, title = "Elite Hacker" },
 		{ stage = "legend", threshold = 150, title = "Cyber Legend" },
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO PATH thresholds - Must match LifeBackend StoryPathStageThresholds!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	superhero = {
+		{ stage = "dormant", threshold = 0, title = "Normal Life" },
+		{ stage = "awakening", threshold = 15, title = "Strange Awakening" },
+		{ stage = "fledgling", threshold = 35, title = "Fledgling Power" },
+		{ stage = "rising", threshold = 60, title = "Rising Force" },
+		{ stage = "powerful", threshold = 100, title = "Known Power" },
+		{ stage = "legendary", threshold = 150, title = "Living Legend" },
+	},
 }
 
 function StoryPathsScreen:getPathProgress(pathId)
@@ -823,6 +834,10 @@ function StoryPathsScreen:getPathProgress(pathId)
 		-- CRITICAL FIX: Hacker path progress was missing - caused MAX RANK bug!
 		-- hacker_progress is the SINGLE SOURCE OF TRUTH (set by StoryPathActions in LifeBackend)
 		return flags.hacker_progress or 0
+	elseif pathId == "superhero" then
+		-- CRITICAL FIX: Superhero path progress
+		-- superhero_progress is set by StoryPathActions and events
+		return flags.superhero_progress or 0
 	end
 	
 	-- Default fallback to flags-based progress

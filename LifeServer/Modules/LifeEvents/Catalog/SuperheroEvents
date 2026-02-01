@@ -116,6 +116,7 @@ local function getAlignment(state)
 end
 
 -- Modify alignment (positive = more heroic, negative = more villainous)
+-- CRITICAL FIX: Also increments superhero_progress to track path advancement
 local function modifyAlignment(state, amount)
 	state.Flags = state.Flags or {}
 	if amount > 0 then
@@ -123,6 +124,11 @@ local function modifyAlignment(state, amount)
 	else
 		state.Flags.villain_alignment = (state.Flags.villain_alignment or 0) + math.abs(amount)
 	end
+	
+	-- CRITICAL FIX: Increment superhero_progress whenever alignment changes
+	-- This ensures progression tracking works for all events that affect alignment
+	local progressGain = math.ceil(math.abs(amount) / 5) -- Convert alignment change to progress
+	state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + progressGain
 	
 	-- Update path flags based on alignment
 	local alignment = getAlignment(state)
@@ -210,6 +216,7 @@ SuperheroEvents.DiscoveryEvents = {
 					state.Flags = state.Flags or {}
 					state.Flags.power_level = 1
 					state.Flags.power_control = 10 -- Low control initially
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 10 -- CRITICAL: Increment progression!
 					state:AddFeed("✨ Something has AWAKENED inside you. You have SUPER STRENGTH!")
 				end,
 			},
@@ -227,6 +234,7 @@ SuperheroEvents.DiscoveryEvents = {
 					state.Flags = state.Flags or {}
 					state.Flags.power_level = 1
 					state.Flags.power_control = 10
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 10
 					state:AddFeed("✨ Something has AWAKENED inside you. You have SUPER SPEED!")
 				end,
 			},
@@ -244,6 +252,7 @@ SuperheroEvents.DiscoveryEvents = {
 					state.Flags = state.Flags or {}
 					state.Flags.power_level = 1
 					state.Flags.power_control = 5 -- Telepathy is harder to control
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 10
 					state:AddFeed("✨ Something has AWAKENED inside you. You can READ MINDS!")
 				end,
 			},
@@ -261,6 +270,7 @@ SuperheroEvents.DiscoveryEvents = {
 					state.Flags = state.Flags or {}
 					state.Flags.power_level = 1
 					state.Flags.power_control = 15 -- Flight is intuitive
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 10
 					state:AddFeed("✨ Something has AWAKENED inside you. You can FLY!")
 				end,
 			},
@@ -309,6 +319,7 @@ SuperheroEvents.DiscoveryEvents = {
 					state.Flags.power_level = 1
 					state.Flags.power_control = 10
 					state.Flags.power_denial = nil -- Clear denial flag
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 10
 				end,
 			},
 			{
@@ -321,6 +332,7 @@ SuperheroEvents.DiscoveryEvents = {
 					state.Flags.power_level = 1
 					state.Flags.power_control = 10
 					state.Flags.power_denial = nil
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 10
 				end,
 			},
 			{
@@ -333,6 +345,7 @@ SuperheroEvents.DiscoveryEvents = {
 					state.Flags.power_level = 1
 					state.Flags.power_control = 15
 					state.Flags.power_denial = nil
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 10
 				end,
 			},
 			{
@@ -345,6 +358,7 @@ SuperheroEvents.DiscoveryEvents = {
 					state.Flags.power_level = 1
 					state.Flags.power_control = 5 -- Elements are dangerous
 					state.Flags.power_denial = nil
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 10
 				end,
 			},
 		},
@@ -392,6 +406,7 @@ SuperheroEvents.DiscoveryEvents = {
 					state.Flags = state.Flags or {}
 					state.Flags.power_level = 2 -- Tech starts slightly higher
 					state.Flags.power_control = 50 -- Good control since it's technology
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 15 -- Tech discovery gives extra progress
 				end,
 			},
 			{
@@ -403,6 +418,7 @@ SuperheroEvents.DiscoveryEvents = {
 					state.Flags = state.Flags or {}
 					state.Flags.power_level = 2
 					state.Flags.power_control = 60
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 15
 				end,
 			},
 			{
@@ -446,6 +462,7 @@ SuperheroEvents.DiscoveryEvents = {
 					state.Flags = state.Flags or {}
 					state.Flags.power_level = 1
 					state.Flags.power_control = 20 -- Healing is instinctive
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 10
 					-- Healing powers start slightly heroic
 					modifyAlignment(state, 10)
 				end,

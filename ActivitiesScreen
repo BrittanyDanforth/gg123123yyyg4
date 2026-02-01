@@ -1819,6 +1819,9 @@ function ActivitiesScreen:getStoryPathProgress(pathId)
 	elseif pathId == "hacker" then
 		-- CRITICAL FIX: Hacker path progress
 		return flags.hacker_progress or 0
+	elseif pathId == "superhero" then
+		-- CRITICAL FIX: Superhero path progress
+		return flags.superhero_progress or 0
 	end
 	
 	return flags[pathId .. "_progress"] or 0
