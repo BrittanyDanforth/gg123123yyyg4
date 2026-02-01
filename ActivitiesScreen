@@ -1774,6 +1774,14 @@ function ActivitiesScreen:getActiveStoryPath()
 		return "royal"
 	end
 	
+	-- CRITICAL FIX: Also detect royal path from dating_royalty or royal_favor flags
+	-- BUG: Players on the royal path who haven't achieved is_royalty yet were losing their activities
+	-- When doing story path activities, the tab refreshed but getActiveStoryPath returned nil
+	-- because the player hasn't BECOME royalty yet - they're working towards it!
+	if flags.dating_royalty or flags.royal_romance or (flags.royal_favor and flags.royal_favor > 0) then
+		return "royal"
+	end
+	
 	-- CRITICAL FIX: Detect hacker path from flags
 	if flags.hacker_path_started or flags.hacker_discovered then
 		if flags.black_hat or flags.white_hat or flags.hacker_progress then
@@ -8434,13 +8442,26 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	local localCooldown = self._pathActionCooldowns[cooldownKey]
 	
 	-- Determine max uses per year based on activity type
+	-- CRITICAL FIX: Must match LifeBackend StoryPathActions maxUsesPerYear values!
+	-- BUG: Royal actions (charm, etiquette, intrigue) were missing - server limits to 1/year but UI thought 2/year
+	-- This caused actions to "disappear" when server rejected after 1 use but UI still showed them
 	local highImpactActions = {
+		-- Celebrity actions
 		tv_interview = 1, ad = 1, tv_ad = 1, press_conference = 1,
 		viral_video = 1, record_deal = 1, movie_role = 1, brand_deal = 1,
+		interview = 1, book_deal = 1,
+		-- Crime actions
 		heist = 1, big_score = 1, territory_war = 1, assassination = 1,
-		coronation_prep = 1, state_dinner = 1, royal_wedding = 1, interview = 1,
-		book_deal = 1, hit = 1, war = 1, turf_war = 1, decree = 1, heir = 1,
+		hit = 1, war = 1, turf_war = 1,
+		-- Royal actions - CRITICAL FIX: All royal actions are 1/year in LifeBackend!
+		charm = 1, etiquette = 1, intrigue = 1,
+		coronation_prep = 1, state_dinner = 1, royal_wedding = 1, decree = 1, heir = 1,
+		public_appearance = 1, royal_charity = 1, charity_visit = 1,
+		-- Royal born actions
+		royal_duty = 1, charity = 1, diplomacy = 1, succession = 1,
+		-- Political actions (some allow 2/year)
 		public_appearance = 2, campaign = 2, rally = 2, fundraiser = 2,
+		debate = 1, town_hall = 2,
 	}
 	local maxUsesPerYear = highImpactActions[activity.id] or 2
 	

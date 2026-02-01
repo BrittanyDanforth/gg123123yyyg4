@@ -415,53 +415,50 @@ SuperheroEvents.DiscoveryEvents = {
 			{
 				text = "💪 I have incredible strength!",
 				effects = { Happiness = 15 },
-				setFlags = { has_powers = true, strength_power = true, power_discovered = true, superhero_path_started = true },
+				setFlags = { power_discovered = true, superhero_path_started = true },
 				feedText = "💪 You finally accept it - you have SUPER STRENGTH!",
 				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					state.Flags.power_level = 1
-					state.Flags.power_control = 10
+					-- CRITICAL FIX: Must call confirmPowerType to set superhero_power_type, superhero_confirmed, etc.!
+					confirmPowerType(state, "strength")
 					state.Flags.power_denial = nil -- Clear denial flag
-					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 10
+					state:AddFeed("✨ Your SUPER STRENGTH is now fully confirmed! Check your Powers tab!")
 				end,
 			},
 			{
 				text = "⚡ I can move at super speed!",
 				effects = { Happiness = 15 },
-				setFlags = { has_powers = true, speed_power = true, power_discovered = true, superhero_path_started = true },
+				setFlags = { power_discovered = true, superhero_path_started = true },
 				feedText = "⚡ You finally accept it - you have SUPER SPEED!",
 				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					state.Flags.power_level = 1
-					state.Flags.power_control = 10
+					-- CRITICAL FIX: Must call confirmPowerType!
+					confirmPowerType(state, "speed")
 					state.Flags.power_denial = nil
-					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 10
+					state:AddFeed("✨ Your SUPER SPEED is now fully confirmed! Check your Powers tab!")
 				end,
 			},
 			{
 				text = "👻 I can become invisible!",
 				effects = { Happiness = 15 },
-				setFlags = { has_powers = true, invisibility_power = true, power_discovered = true, superhero_path_started = true },
+				setFlags = { power_discovered = true, superhero_path_started = true },
 				feedText = "👻 You finally accept it - you can turn INVISIBLE!",
 				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					state.Flags.power_level = 1
-					state.Flags.power_control = 15
+					-- CRITICAL FIX: Must call confirmPowerType!
+					confirmPowerType(state, "invisibility")
 					state.Flags.power_denial = nil
-					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 10
+					state:AddFeed("✨ Your INVISIBILITY is now fully confirmed! Check your Powers tab!")
 				end,
 			},
 			{
 				text = "🔥 I can control fire/ice/lightning!",
 				effects = { Happiness = 15 },
-				setFlags = { has_powers = true, elemental_power = true, power_discovered = true, superhero_path_started = true },
+				setFlags = { power_discovered = true, superhero_path_started = true },
 				feedText = "🔥 You finally accept it - you control the ELEMENTS!",
 				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					state.Flags.power_level = 1
-					state.Flags.power_control = 5 -- Elements are dangerous
+					-- CRITICAL FIX: Must call confirmPowerType!
+					confirmPowerType(state, "elemental")
+					state.Flags.power_control = 5 -- Elements are dangerous - override default
 					state.Flags.power_denial = nil
-					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 10
+					state:AddFeed("✨ Your ELEMENTAL CONTROL is now fully confirmed! Check your Powers tab!")
 				end,
 			},
 		},
@@ -515,25 +512,29 @@ SuperheroEvents.DiscoveryEvents = {
 			{
 				text = "🦾 A powered exosuit that enhances my abilities!",
 				effects = { Happiness = 20, Smarts = 5 },
-				setFlags = { has_powers = true, tech_power = true, power_discovered = true, superhero_path_started = true, exosuit_creator = true },
+				setFlags = { power_discovered = true, superhero_path_started = true, exosuit_creator = true },
 				feedText = "🤖 You've built your own superhero suit! TECH GENIUS!",
 				onResolve = function(state)
-					state.Flags = state.Flags or {}
+					-- CRITICAL FIX: Must call confirmPowerType to properly set up superhero progression!
+					triggerAwakening(state)
+					confirmPowerType(state, "tech")
 					state.Flags.power_level = 2 -- Tech starts slightly higher
 					state.Flags.power_control = 50 -- Good control since it's technology
-					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 15 -- Tech discovery gives extra progress
+					state:AddFeed("✨ Your TECH GENIUS abilities are confirmed! Check your Powers tab!")
 				end,
 			},
 			{
 				text = "🤖 An AI companion that can help me fight crime!",
 				effects = { Happiness = 15, Smarts = 10 },
-				setFlags = { has_powers = true, tech_power = true, power_discovered = true, superhero_path_started = true, has_ai_companion = true },
+				setFlags = { power_discovered = true, superhero_path_started = true, has_ai_companion = true },
 				feedText = "🤖 You've created an AI sidekick! TECH GENIUS!",
 				onResolve = function(state)
-					state.Flags = state.Flags or {}
+					-- CRITICAL FIX: Must call confirmPowerType to properly set up superhero progression!
+					triggerAwakening(state)
+					confirmPowerType(state, "tech")
 					state.Flags.power_level = 2
 					state.Flags.power_control = 60
-					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 15
+					state:AddFeed("✨ Your TECH GENIUS abilities are confirmed! Check your Powers tab!")
 				end,
 			},
 			{
@@ -592,15 +593,16 @@ SuperheroEvents.DiscoveryEvents = {
 			{
 				text = "💚 A warm energy flowing from my hands!",
 				effects = { Happiness = 20, Health = 10 },
-				setFlags = { has_powers = true, healing_power = true, power_discovered = true, superhero_path_started = true, healer = true },
+				setFlags = { power_discovered = true, superhero_path_started = true, healer = true },
 				feedText = "💚 You have the power to HEAL! A rare and precious gift!",
 				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					state.Flags.power_level = 1
-					state.Flags.power_control = 20 -- Healing is instinctive
-					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 10
+					-- CRITICAL FIX: Must call confirmPowerType to properly set up superhero progression!
+					triggerAwakening(state)
+					confirmPowerType(state, "healing")
+					state.Flags.power_control = 20 -- Healing is instinctive - override default
 					-- Healing powers start slightly heroic
 					modifyAlignment(state, 10)
+					state:AddFeed("✨ Your HEALING power is confirmed! A rare and precious gift! Check your Powers tab!")
 				end,
 			},
 			{
@@ -608,6 +610,10 @@ SuperheroEvents.DiscoveryEvents = {
 				effects = { Happiness = -10 },
 				setFlags = { healing_power_fear = true },
 				feedText = "The power terrifies you. But it won't go away...",
+				onResolve = function(state)
+					-- Even if scared, the awakening happened
+					triggerAwakening(state)
+				end,
 			},
 		},
 	},
