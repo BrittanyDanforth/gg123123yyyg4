@@ -1005,45 +1005,105 @@ local function canEventTrigger(event, state)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #SUPERHERO-GATE-1: CENTRALIZED SUPERHERO EVENT BLOCKING
-	-- Superhero events should ONLY fire for players who have:
-	-- 1. Explicitly started the superhero path from StoryPathsScreen, OR
-	-- 2. Already have powers (has_powers flag), OR
-	-- 3. Are on the hero/villain path (hero_path/villain_path flags)
-	-- This prevents normal humans from getting random power awakening events!
-	-- User complaint: "normal humans shouldn't have superhero events"
+	-- CRITICAL FIX #SUPERHERO-GATE-2: STAGE-BASED SUPERHERO EVENT BLOCKING
+	-- User specification: "Normal humans should get NOTHING superhero-related"
+	-- 
+	-- STAGE-BASED SYSTEM:
+	-- Stage 0 (Dormant): NOT awakened - NO superhero events AT ALL
+	-- Stage 1 (Awakening): ONLY discovery events allowed
+	-- Stage 2 (Confirmed): Powers confirmed, training events allowed
+	-- Stage 3 (Training): Full powers tab available
+	-- Stage 4 (Exposure): Fan encounters, media, public events allowed
+	-- 
+	-- FLAGS:
+	-- superhero_awakened = first incident happened (Stage 1+)
+	-- superhero_confirmed = player KNOWS they have powers (Stage 2+)
+	-- superhero_power_type = power selected (required for Stage 3+)
+	-- superhero_stage = numeric stage (0-5)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local eventCategory = (event.category and type(event.category) == "string") and event.category:lower() or ""
 	local isSuperheroEvent = eventCategory:find("superhero") ~= nil
 	
 	if isSuperheroEvent then
-		-- Check if player has legitimately started the superhero path
-		local hasStartedSuperheroPath = flags.superhero_path_started or flags.pursuing_powers or
-			flags.power_interest or flags.superhero_aspirant or
-			(state.Paths and state.Paths.active == "superhero")
+		local superheroStage = flags.superhero_stage or 0
+		local isAwakened = flags.superhero_awakened == true
+		local isConfirmed = flags.superhero_confirmed == true
+		local hasPowerType = flags.superhero_power_type ~= nil
+		local hasExposure = superheroStage >= 4 or flags.public_hero or flags.public_villain
 		
-		-- Check if player already has powers (from previous discovery)
-		local alreadyHasPowers = flags.has_powers or flags.power_discovered or
-			flags.strength_power or flags.speed_power or flags.telepathy_power or
-			flags.flight_power or flags.invisibility_power or flags.elemental_power or
-			flags.healing_power or flags.tech_power
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- STAGE 0 (DORMANT): Block ALL superhero events - player is normal human
+		-- EXCEPTION: Discovery events can fire if player started pursuing from StoryPathsScreen
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if not isAwakened then
+			local isPursuingPowers = flags.superhero_path_started or flags.pursuing_powers or
+				(state.Paths and state.Paths.active == "superhero")
+			
+			-- Only allow discovery events if actively pursuing
+			if eventCategory == "superhero_discovery" and isPursuingPowers then
+				-- Allow discovery event to potentially trigger awakening
+				-- print("[LifeEvents] 🦸 Allowing discovery event for pursuing player:", event.id)
+			else
+				-- Block ALL other superhero events for dormant/normal players
+				-- print("[LifeEvents] 🚫 BLOCKED superhero event - player not awakened:", event.id)
+				return false
+			end
+		end
 		
-		-- Check if player is on hero/villain path
-		local isOnHeroVillainPath = flags.hero_path or flags.villain_path or flags.antihero_path
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- STAGE 1 (AWAKENING): Only discovery/awakening events allowed
+		-- Player had first incident but hasn't confirmed powers yet
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if isAwakened and not isConfirmed then
+			local allowedStage1Categories = {
+				["superhero_discovery"] = true,
+				["superhero_awakening"] = true,
+			}
+			if not allowedStage1Categories[eventCategory] then
+				-- print("[LifeEvents] 🚫 BLOCKED - Stage 1 only allows discovery:", event.id, eventCategory)
+				return false
+			end
+		end
 		
-		-- Check if player has a superhero job
-		local hasSuperheroJob = state.CurrentJob and (
-			(state.CurrentJob.category or ""):lower() == "superhero" or
-			(state.CurrentJob.id or ""):lower():find("hero") or
-			(state.CurrentJob.id or ""):lower():find("villain")
-		)
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- STAGE 2+ (CONFIRMED): Require power type selection
+		-- If confirmed but no power selected, block training/mission events
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if isConfirmed and not hasPowerType then
+			-- Only allow the power selection event until they pick a power
+			if event.id ~= "power_type_selection" and event.id ~= "choose_power_type" then
+				local allowedPrePowerCategories = {
+					["superhero_discovery"] = true,
+					["superhero_alignment"] = true,
+				}
+				if not allowedPrePowerCategories[eventCategory] then
+					-- print("[LifeEvents] 🚫 BLOCKED - Awaiting power selection:", event.id)
+					return false
+				end
+			end
+		end
 		
-		-- CRITICAL: Block ALL superhero events unless player meets criteria
-		if not hasStartedSuperheroPath and not alreadyHasPowers and 
-		   not isOnHeroVillainPath and not hasSuperheroJob then
-			-- DEBUG: Log blocked superhero event for verification
-			-- print("[LifeEvents] 🚫 BLOCKED superhero event for normal human:", event.id)
-			return false -- Normal humans don't get superhero events!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- STAGE 4+ (EXPOSURE): Required for fan encounters, media, public events
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local publicCategories = {
+			["superhero_public"] = true,
+			["superhero_media"] = true,
+			["superhero_fame"] = true,
+		}
+		local publicEventIds = {
+			["superhero_fan_encounter"] = true,
+			["fan_encounter_minor"] = true,
+			["fan_encounter_major"] = true,
+			["media_interview"] = true,
+			["public_controversy"] = true,
+			["superhero_media_attention"] = true,
+		}
+		if publicCategories[eventCategory] or publicEventIds[event.id] then
+			if not hasExposure then
+				-- print("[LifeEvents] 🚫 BLOCKED - Stage 4+ required for public events:", event.id)
+				return false
+			end
 		end
 	end
 	
@@ -4820,19 +4880,27 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #SUPERHERO-PRIORITY: SUPERHERO PATH PRIORITY EVENT SELECTION!
-	-- User complaint: "barely anything pops up superhero wise, I have to use Activities"
-	-- BUG: Superhero path had NO priority event selection like mafia/celebrity/hacker
-	-- Players who started superhero path via StoryPathsScreen got almost NO superhero events!
-	-- FIX: 60% chance for superhero path players to get superhero event each year
-	-- NOTE: This runs BEFORE hacker priority - superhero takes precedence!
+	-- CRITICAL FIX #SUPERHERO-PRIORITY-2: STAGE-BASED SUPERHERO EVENT SELECTION!
+	-- User spec: "Stage-based Superhero progression (the correct mental model)"
+	-- 
+	-- STAGE-BASED CATEGORY SELECTION:
+	-- Stage 0 (Dormant): Only discovery events (if pursuing)
+	-- Stage 1 (Awakening): Discovery + awakening events
+	-- Stage 2 (Confirmed): + alignment, identity events
+	-- Stage 3 (Training): + training, mission events
+	-- Stage 4 (Exposure): + public, media, fan events
+	-- Stage 5 (Legendary): All events
+	-- 
+	-- Priority chances by stage:
+	-- Stage 0: 70% (need to trigger awakening!)
+	-- Stage 1-2: 60%
+	-- Stage 3+: 50%
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local isOnSuperheroPath = flags.superhero_path_started or flags.pursuing_powers or
-		flags.has_powers or flags.hero_path or flags.villain_path or
-		flags.superhero_progress or (flags.primary_wish_type == "superhero") or
-		flags.strength_power or flags.speed_power or flags.telepathy_power or
-		flags.flight_power or flags.invisibility_power or flags.elemental_power or
-		flags.healing_power or flags.tech_power
+	local isPursuingSuperhero = flags.superhero_path_started or flags.pursuing_powers or
+		(flags.primary_wish_type == "superhero")
+	local superheroStage = flags.superhero_stage or 0
+	local isAwakened = flags.superhero_awakened == true
+	local isConfirmed = flags.superhero_confirmed == true
 	local hasSuperheroJob = state.CurrentJob and (
 		(state.CurrentJob.category or ""):lower() == "superhero" or
 		(state.CurrentJob.id or ""):lower():find("hero") or
@@ -4840,16 +4908,43 @@ function LifeEvents.buildYearQueue(state, options)
 		(state.CurrentJob.id or ""):lower():find("villain")
 	)
 	
-	-- 60% chance for superhero path players to get superhero event (higher than other paths!)
-	if (isOnSuperheroPath or hasSuperheroJob) and RANDOM_LOCAL:NextNumber() < 0.60 then
-		-- Collect ALL superhero event categories
-		local superheroCategories = {
-			"superhero_discovery", "superhero_training", "superhero_mission",
-			"superhero_alignment", "superhero_identity", "superhero_faction",
-			"superhero_nemesis", "superhero_crisis"
-		}
+	-- Determine priority chance based on stage
+	local priorityChance = 0
+	if isPursuingSuperhero and not isAwakened then
+		priorityChance = 0.70 -- Stage 0: HIGH priority to trigger awakening
+	elseif isAwakened and superheroStage <= 2 then
+		priorityChance = 0.60 -- Stage 1-2: Need progression events
+	elseif isConfirmed or hasSuperheroJob then
+		priorityChance = 0.50 -- Stage 3+: Regular priority
+	end
+	
+	if priorityChance > 0 and RANDOM_LOCAL:NextNumber() < priorityChance then
+		-- Select categories based on stage
+		local allowedCategories = {}
+		
+		if not isAwakened then
+			-- Stage 0: ONLY discovery events to trigger awakening
+			allowedCategories = { "superhero_discovery" }
+		elseif not isConfirmed then
+			-- Stage 1: Discovery + awakening
+			allowedCategories = { "superhero_discovery", "superhero_awakening" }
+		elseif superheroStage <= 2 then
+			-- Stage 2: + alignment, identity
+			allowedCategories = { "superhero_discovery", "superhero_alignment", "superhero_identity" }
+		elseif superheroStage == 3 then
+			-- Stage 3: + training, mission
+			allowedCategories = { "superhero_training", "superhero_mission", "superhero_alignment", "superhero_identity" }
+		else
+			-- Stage 4+: All categories
+			allowedCategories = {
+				"superhero_discovery", "superhero_training", "superhero_mission",
+				"superhero_alignment", "superhero_identity", "superhero_faction",
+				"superhero_nemesis", "superhero_crisis"
+			}
+		end
+		
 		local allSuperheroEvents = {}
-		for _, catName in ipairs(superheroCategories) do
+		for _, catName in ipairs(allowedCategories) do
 			local catEvents = EventsByCategory[catName] or {}
 			for _, event in ipairs(catEvents) do
 				table.insert(allSuperheroEvents, event)
@@ -4859,7 +4954,7 @@ function LifeEvents.buildYearQueue(state, options)
 		local eligibleSuperheroEvents = {}
 		
 		-- DEBUG: Log what's happening
-		print("[LifeEvents] 🦸 SUPERHERO PRIORITY CHECK: isOnPath=", isOnSuperheroPath, "hasJob=", hasSuperheroJob, "eventCount=", #allSuperheroEvents)
+		print("[LifeEvents] 🦸 SUPERHERO PRIORITY CHECK: stage=", superheroStage, "awakened=", isAwakened, "confirmed=", isConfirmed, "eventCount=", #allSuperheroEvents)
 		
 		for _, event in ipairs(allSuperheroEvents) do
 			if canEventTrigger(event, state) then
@@ -4874,23 +4969,12 @@ function LifeEvents.buildYearQueue(state, options)
 		
 		if #eligibleSuperheroEvents > 0 then
 			local chosenEvent = eligibleSuperheroEvents[RANDOM_LOCAL:NextInteger(1, #eligibleSuperheroEvents)]
-			print("[LifeEvents] 🦸 SUPERHERO EVENT SELECTED:", chosenEvent.id, chosenEvent.title)
+			print("[LifeEvents] 🦸 SUPERHERO EVENT SELECTED:", chosenEvent.id, chosenEvent.title, "stage=", superheroStage)
 			table.insert(selectedEvents, chosenEvent)
 			recordEventShown(state, chosenEvent)
 			return selectedEvents -- Superhero event takes priority!
 		else
-			print("[LifeEvents] 🦸 NO ELIGIBLE SUPERHERO EVENTS - checking eligibility for first 10:")
-			-- Debug: Show why events might not be eligible
-			local debugCount = 0
-			for _, event in ipairs(allSuperheroEvents) do
-				if debugCount >= 10 then break end
-				local canTrigger = canEventTrigger(event, state)
-				local occurCount = (history.occurrences[event.id] or 0)
-				if not canTrigger or (occurCount > 0 and event.oneTime) then
-					print("[LifeEvents]   ❌", event.id, "canTrigger=", canTrigger, "occurCount=", occurCount, "oneTime=", event.oneTime)
-					debugCount = debugCount + 1
-				end
-			end
+			print("[LifeEvents] 🦸 NO ELIGIBLE SUPERHERO EVENTS - stage=", superheroStage, "categories=", table.concat(allowedCategories, ","))
 		end
 	end
 	

@@ -1445,15 +1445,24 @@ function ActivitiesScreen:rebuildTabs()
 		end
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- SUPERHERO PATH - FREE! Tab shows when player has discovered powers
+		-- SUPERHERO PATH - STAGE-BASED TAB VISIBILITY
+		-- User spec: "Powers tab should NOT show until Stage 2 (confirmed) AND power selected"
+		-- 
+		-- REQUIREMENTS:
+		-- 1. superhero_confirmed = true (Stage 2+)
+		-- 2. superhero_power_type is set (player chose their power)
+		-- 
+		-- This prevents showing the tab when:
+		-- - Player just started pursuing (Stage 0)
+		-- - Player had awakening but not confirmed (Stage 1)
+		-- - Player is confirmed but hasn't selected power type
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		local isOnSuperheroPath = self.playerState.Flags and (
-			self.playerState.Flags.has_powers or 
-			self.playerState.Flags.superhero_path_started or
-			self.playerState.Flags.hero_path or
-			self.playerState.Flags.villain_path
-		)
-		if isOnSuperheroPath then
+		local flags = self.playerState.Flags or {}
+		local isSuperheroConfirmed = flags.superhero_confirmed == true
+		local hasPowerType = flags.superhero_power_type ~= nil
+		local canShowPowersTab = isSuperheroConfirmed and hasPowerType
+		
+		if canShowPowersTab then
 			table.insert(tabs, { id = "superhero", text = "🦸 Powers", color = Color3.fromRGB(138, 43, 226) })
 		end
 		

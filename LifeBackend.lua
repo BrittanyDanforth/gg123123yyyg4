@@ -11410,17 +11410,24 @@ local StoryPathActions = {
 		},
 	},
 	-- ════════════════════════════════════════════════════════════════════════════════════════════════
-	-- SUPERHERO/VILLAIN PATH ACTIONS
-	-- User request: "Hidden Power" - actions to train powers and build reputation
-	-- Split into neutral (training), hero (protect), and villain (exploit) actions
+	-- SUPERHERO/VILLAIN PATH ACTIONS - STAGE-BASED SYSTEM
+	-- User spec: "Powers tab actions NOT progressing" and "No powers tab actions should work until power is set"
+	-- 
+	-- ALL actions now require:
+	-- 1. superhero_confirmed = true (Stage 2+)
+	-- 2. superhero_power_type is set (player chose their power)
+	-- 
+	-- These requirements are ENFORCED in performPathAction, not just here
 	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	superhero = {
-		-- NEUTRAL ACTIONS - Available to all powered individuals
+		-- NEUTRAL ACTIONS - Available to all confirmed powered individuals
+		-- CRITICAL FIX: Require superhero_confirmed and superhero_power_type
 		train_power = {
 			stats = { Health = 3, Happiness = 5 },
 			superhero_progress = 3,
 			successText = "💪 You trained your powers in secret. Getting stronger!",
 			setFlags = { power_training = true },
+			requiresFlags = { superhero_confirmed = true }, -- Server validates power_type
 			maxUsesPerYear = 2,
 		},
 		meditate = {
@@ -11428,6 +11435,7 @@ local StoryPathActions = {
 			superhero_progress = 2,
 			successText = "🧘 Meditation improved your control. Your powers feel more stable.",
 			setFlags = { power_control_training = true },
+			requiresFlags = { superhero_confirmed = true },
 			maxUsesPerYear = 2,
 		},
 		study_others = {
@@ -11435,16 +11443,18 @@ local StoryPathActions = {
 			superhero_progress = 2,
 			successText = "📚 You researched others with powers. Knowledge is power.",
 			setFlags = { researched_powers = true },
+			requiresFlags = { superhero_confirmed = true },
 			maxUsesPerYear = 1,
 		},
 		
 		-- HERO ACTIONS - Sets hero_path flag, builds positive reputation
+		-- Require Stage 2+ (confirmed) with power type selected
 		patrol = {
 			stats = { Health = -3, Happiness = 8 },
 			superhero_progress = 4,
 			successText = "🦸 Night patrol complete! You stopped 3 muggings and a car theft.",
 			setFlags = { hero_path = true, active_hero = true, crime_fighter = true },
-			requiresFlags = { has_powers = true },
+			requiresFlags = { superhero_confirmed = true, has_powers = true },
 			maxUsesPerYear = 3,
 		},
 		rescue = {
@@ -11455,7 +11465,7 @@ local StoryPathActions = {
 			successText = "🔥 You saved people from a burning building! The news is calling you a hero!",
 			failText = "🔥 You tried to help but got injured in the process. Still heroic though.",
 			setFlags = { hero_path = true, rescue_hero = true, life_saver = true },
-			requiresFlags = { has_powers = true },
+			requiresFlags = { superhero_confirmed = true, has_powers = true },
 			maxUsesPerYear = 2,
 		},
 		community = {
@@ -11465,7 +11475,7 @@ local StoryPathActions = {
 			fame = 2,
 			successText = "🏘️ You helped rebuild a community center using your powers. People love you!",
 			setFlags = { hero_path = true, community_hero = true, beloved = true },
-			requiresFlags = { has_powers = true },
+			requiresFlags = { superhero_confirmed = true, has_powers = true },
 			maxUsesPerYear = 2,
 		},
 		team_up = {
@@ -11473,7 +11483,7 @@ local StoryPathActions = {
 			superhero_progress = 5,
 			successText = "🤝 You teamed up with another hero! Together you're unstoppable!",
 			setFlags = { hero_path = true, team_player = true, has_allies = true },
-			requiresFlags = { has_powers = true, hero_path = true },
+			requiresFlags = { superhero_confirmed = true, has_powers = true, hero_path = true },
 			maxUsesPerYear = 1,
 		},
 		
@@ -11486,7 +11496,7 @@ local StoryPathActions = {
 			successText = "😈 You used your powers to intimidate a business owner. They paid up.",
 			failText = "😈 They called the cops. You had to disappear fast.",
 			setFlags = { villain_path = true, extortionist = true, feared = true },
-			requiresFlags = { has_powers = true },
+			requiresFlags = { superhero_confirmed = true, has_powers = true },
 			maxUsesPerYear = 3,
 		},
 		heist = {
@@ -11497,7 +11507,7 @@ local StoryPathActions = {
 			successText = "💰 Your powers made this heist child's play! Security couldn't touch you!",
 			failText = "💰 The job went wrong. Authorities are hunting you now.",
 			setFlags = { villain_path = true, super_thief = true, wanted = true },
-			requiresFlags = { has_powers = true },
+			requiresFlags = { superhero_confirmed = true, has_powers = true },
 			onFail = { jailRisk = 25, jailYears = { 2, 8 } },
 			maxUsesPerYear = 2,
 		},
@@ -11507,7 +11517,7 @@ local StoryPathActions = {
 			superhero_progress = 5,
 			successText = "🕸️ You're building a network of criminals who fear and respect you.",
 			setFlags = { villain_path = true, crime_lord = true, has_underlings = true },
-			requiresFlags = { has_powers = true, villain_path = true },
+			requiresFlags = { superhero_confirmed = true, has_powers = true, villain_path = true },
 			maxUsesPerYear = 1,
 		},
 		terrorize = {
@@ -11518,7 +11528,7 @@ local StoryPathActions = {
 			successText = "😨 The city FEARS you now. Your power is undeniable.",
 			failText = "😨 Heroes fought back. You barely escaped.",
 			setFlags = { villain_path = true, public_menace = true, wanted = true, feared_villain = true },
-			requiresFlags = { has_powers = true, villain_path = true },
+			requiresFlags = { superhero_confirmed = true, has_powers = true, villain_path = true },
 			onFail = { jailRisk = 40, jailYears = { 5, 15 } },
 			maxUsesPerYear = 1,
 		},
@@ -11594,17 +11604,25 @@ local StoryPathStageThresholds = {
 		{ stage = "legend", threshold = 150, title = "Cyber Legend" }, -- ~40+ actions (rare achievement)
 	},
 	-- ════════════════════════════════════════════════════════════════════════════════════════════════
-	-- SUPERHERO/VILLAIN PATH STAGE THRESHOLDS
-	-- Progression from dormant powers to legendary status
+	-- SUPERHERO/VILLAIN PATH STAGE THRESHOLDS - STAGE-BASED SYSTEM
+	-- User spec: "Discovery should mean different things per stage"
+	-- 
+	-- PROGRESS RANGES (what they mean):
+	-- 0-10:   Something's wrong (Stage 1 - Awakening)
+	-- 10-30:  I have powers (Stage 2 - Confirmed)
+	-- 30-60:  I'm learning control (Stage 3 - Training)
+	-- 60-100: I'm dangerous/known (Stage 4 - Exposure)
+	-- 100+:   Living Legend (Stage 5 - Legendary)
+	-- 
 	-- Title changes based on hero_path vs villain_path flags
 	-- ════════════════════════════════════════════════════════════════════════════════════════════════
 	superhero = {
-		{ stage = "dormant", threshold = 0, title = "Normal Life" },
-		{ stage = "awakening", threshold = 15, title = "Strange Awakening" }, -- ~3+ events
-		{ stage = "fledgling", threshold = 35, title = "Fledgling Power" }, -- ~8+ events
-		{ stage = "rising", threshold = 60, title = "Rising Force" }, -- ~15+ events
-		{ stage = "powerful", threshold = 100, title = "Known Power" }, -- ~25+ events
-		{ stage = "legendary", threshold = 150, title = "Living Legend" }, -- ~40+ events
+		{ stage = "dormant", threshold = 0, title = "Normal Human" },
+		{ stage = "awakening", threshold = 5, title = "Something Strange" }, -- Stage 1
+		{ stage = "confirmed", threshold = 10, title = "Powered" }, -- Stage 2
+		{ stage = "training", threshold = 30, title = "Learning Control" }, -- Stage 3
+		{ stage = "exposure", threshold = 60, title = "Publicly Known" }, -- Stage 4
+		{ stage = "legendary", threshold = 100, title = "Living Legend" }, -- Stage 5
 	},
 }
 
@@ -31715,42 +31733,49 @@ function LifeBackend:startStoryPath(player, pathId)
 		end
 	elseif pathId == "superhero" then
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- SUPERHERO/VILLAIN PATH INITIALIZATION
-		-- CRITICAL FIX: When player starts superhero path from StoryPathsScreen,
-		-- set the proper flags so power discovery events will fire!
+		-- SUPERHERO PATH INITIALIZATION - STAGE-BASED SYSTEM
+		-- User spec: "Stage 0 (Dormant) = Normal Human, NOTHING superhero-related"
+		-- 
+		-- When player starts from StoryPathsScreen, they're PURSUING powers, not awakened!
+		-- This enables discovery events to fire, but nothing else yet.
+		-- Awakening happens via first discovery event (power_awakening, etc.)
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX #PATH-CONFLICT-1: Clear conflicting hacker path flags!
-		-- Bug: Player chose coding/games as passion, got hacker_discovered, then started superhero.
-		-- The event engine was detecting them as on BOTH paths because hacker detection checks:
-		-- hacker_discovered, hacker_path_started, black_hat, white_hat, coder, tech_savvy, etc.
-		-- We clear the PATH-SPECIFIC flags (not skill flags like coder which are legitimate skills)
-		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- Clear conflicting hacker path flags
 		state.Flags.hacker_discovered = nil
 		state.Flags.hacker_path_started = nil
-		state.Flags.hacker_interest = nil -- Path interest, not skill
-		state.Flags.hacker_progress = nil -- Clear hacker progress
-		-- Note: We DON'T clear coder/tech_savvy as those are skills, not path commitment
-		-- Note: We DON'T clear black_hat/white_hat as player may have earned those legitimately
+		state.Flags.hacker_interest = nil
+		state.Flags.hacker_progress = nil
 		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- STAGE 0 (DORMANT): Player is pursuing/interested but NOT awakened
+		-- - superhero_path_started = true (enables discovery events)
+		-- - superhero_awakened = false (NO other superhero events)
+		-- - superhero_confirmed = false (NO powers tab, NO training)
+		-- - superhero_power_type = nil (NO power selected yet)
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		state.Flags.superhero_path_started = true
 		state.Flags.pursuing_powers = true
-		state.Flags.power_interest = true
-		state.Flags.superhero_aspirant = true
 		state.Flags.primary_wish_type = "superhero"
-		-- Initialize progress tracking
-		state.Flags.superhero_progress = 0 -- Start at 0, discovery events add progress
-		state.Flags.superhero_stage = 1
+		
+		-- CRITICAL: Player starts at Stage 0 (Dormant) - NOT awakened!
+		state.Flags.superhero_stage = 0
 		state.Flags.superhero_current_stage = "dormant"
-		-- Track hero vs villain choices - player starts neutral
+		state.Flags.superhero_progress = 0
+		
+		-- These flags are EXPLICITLY FALSE - will be set by events
+		state.Flags.superhero_awakened = false
+		state.Flags.superhero_confirmed = false
+		state.Flags.superhero_power_type = nil
+		state.Flags.has_powers = false
+		
+		-- Alignment tracking - starts neutral
 		state.Flags.hero_actions = 0
 		state.Flags.villain_actions = 0
 		state.Flags.hero_alignment = 0
 		state.Flags.villain_alignment = 0
-		state.Flags.dormant_reached = true -- Stage flag for event triggers
 		
-		print("[LifeBackend] 🦸 SUPERHERO PATH: Player started pursuing powers! Cleared conflicting hacker path flags.")
+		print("[LifeBackend] 🦸 SUPERHERO PATH: Player pursuing powers (Stage 0 Dormant). Awaiting awakening event.")
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -31798,11 +31823,11 @@ function LifeBackend:startStoryPath(player, pathId)
 			feedDetails = " You've discovered your hacking talents! Start working as a Script Kiddie when you turn 14."
 		end
 	elseif pathId == "superhero" then
-		table.insert(effects, "✨ Power discovery events unlocked!")
-		table.insert(effects, "🦸 Hero activities available when powers manifest")
-		table.insert(effects, "😈 Villain activities available when powers manifest")
+		table.insert(effects, "🔮 You're now pursuing hidden powers")
+		table.insert(effects, "⚡ Watch for awakening events as you age")
+		table.insert(effects, "💪 Powers tab unlocks after your abilities manifest")
 		table.insert(effects, "🎭 Your choices will determine Hero or Villain path")
-		feedDetails = " Strange things may start happening... Keep an eye out for signs of power awakening!"
+		feedDetails = " You're searching for something more... Keep living your life, and be ready when strange things start happening!"
 	end
 	
 	local feed = string.format("🌟 You began the %s path!%s", tostring(path.name or "new"), feedDetails)
@@ -32222,37 +32247,79 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		end
 
 		-- ════════════════════════════════════════════════════════════════════════════════
-		-- SUPERHERO PATH: Increase superhero progress
-		-- CRITICAL FIX: Activities in Powers tab weren't incrementing progress!
+		-- SUPERHERO PATH: STAGE-BASED VALIDATION AND PROGRESS
+		-- User spec: "Powers tab actions NOT progressing because superhero_progress is defined
+		-- but NOT HANDLED in performPathAction" - NOW FIXED with proper stage checks!
+		-- 
+		-- CRITICAL GATES:
+		-- 1. Must be Stage 2+ (confirmed) to use Powers tab at all
+		-- 2. Must have power type selected
+		-- 3. Progress increments based on stage-appropriate discovery ranges
 		-- ════════════════════════════════════════════════════════════════════════════════
 		if action.superhero_progress then
-			progressGained = action.superhero_progress
-			currentProgress = currentProgress + progressGained
+			-- ════════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX #SUPERHERO-VALIDATE-1: Require proper stage for actions
+			-- ════════════════════════════════════════════════════════════════════════════════
+			local superheroStage = state.Flags.superhero_stage or 0
+			local isConfirmed = state.Flags.superhero_confirmed == true
+			local hasPowerType = state.Flags.superhero_power_type ~= nil
+			local hasAwakened = state.Flags.superhero_awakened == true
 			
-			-- Update the main progress key
-			state.Flags[progressKey] = currentProgress
-			
-			-- superhero_progress is the SINGLE SOURCE OF TRUTH for superhero progression
-			state.Flags.superhero_progress = currentProgress
-			
-			-- Track hero vs villain choices for branching
-			-- This determines the player's moral "alignment"
-			if action.setFlags then
-				if action.setFlags.hero_path then
-					state.Flags.hero_actions = (state.Flags.hero_actions or 0) + 1
-					-- Update alignment towards hero
-					state.Flags.hero_alignment = (state.Flags.hero_alignment or 0) + 10
+			-- HARD GATE: Must be confirmed (Stage 2+) to use Powers tab actions
+			if not isConfirmed then
+				failed = true
+				failReason = "🦸 Your powers haven't manifested yet. Keep an eye out for strange occurrences..."
+				print("[LifeBackend] 🚫 SUPERHERO ACTION BLOCKED - Not confirmed (Stage < 2)")
+			elseif not hasPowerType then
+				failed = true
+				failReason = "🦸 You need to understand your power first. What ability do you have?"
+				print("[LifeBackend] 🚫 SUPERHERO ACTION BLOCKED - No power type selected")
+			else
+				-- VALID: Player is confirmed with power type - allow action
+				progressGained = action.superhero_progress
+				currentProgress = (state.Flags.superhero_progress or 0) + progressGained
+				
+				-- Clamp progress based on stage to enforce proper progression
+				-- Stage 2: 10-30, Stage 3: 30-60, Stage 4: 60-100, Stage 5: 100-150
+				local maxProgress = 150
+				if superheroStage <= 2 then
+					maxProgress = 30
+				elseif superheroStage == 3 then
+					maxProgress = 60
+				elseif superheroStage == 4 then
+					maxProgress = 100
 				end
-				if action.setFlags.villain_path then
-					state.Flags.villain_actions = (state.Flags.villain_actions or 0) + 1
-					-- Update alignment towards villain
-					state.Flags.villain_alignment = (state.Flags.villain_alignment or 0) + 10
+				currentProgress = math.min(currentProgress, maxProgress)
+				
+				-- Update progress
+				state.Flags[progressKey] = currentProgress
+				state.Flags.superhero_progress = currentProgress
+				
+				-- Track hero vs villain choices for branching
+				if action.setFlags then
+					if action.setFlags.hero_path then
+						state.Flags.hero_actions = (state.Flags.hero_actions or 0) + 1
+						state.Flags.hero_alignment = (state.Flags.hero_alignment or 0) + 10
+					end
+					if action.setFlags.villain_path then
+						state.Flags.villain_actions = (state.Flags.villain_actions or 0) + 1
+						state.Flags.villain_alignment = (state.Flags.villain_alignment or 0) + 10
+					end
 				end
+				
+				-- Update hero/villain path flags based on alignment
+				local heroAlign = state.Flags.hero_alignment or 0
+				local villainAlign = state.Flags.villain_alignment or 0
+				if heroAlign >= 30 then
+					state.Flags.hero_path = true
+					state.Flags.villain_path = nil
+				elseif villainAlign >= 30 then
+					state.Flags.villain_path = true
+					state.Flags.hero_path = nil
+				end
+				
+				print("[LifeBackend] 🦸 SUPERHERO ACTION SUCCESS - Progress:", currentProgress, "Stage:", superheroStage)
 			end
-			
-			-- Ensure has_powers is set (they can't do superhero activities without powers)
-			state.Flags.has_powers = true
-			state.Flags.superhero_path_started = true
 		end
 
 		-- Set any flags from the action
@@ -32563,15 +32630,26 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 					end
 				elseif pathId == "superhero" then
 					-- ═══════════════════════════════════════════════════════════════════════════════
-					-- SUPERHERO/VILLAIN PATH STAGE ADVANCEMENT
-					-- CRITICAL FIX: Grant flags needed for superhero job progression!
+					-- SUPERHERO/VILLAIN PATH STAGE ADVANCEMENT - STAGE-BASED SYSTEM
+					-- User spec: "Stage-based Superhero progression (the correct mental model)"
+					-- 
+					-- STAGES:
+					-- Stage 0 (dormant): Normal human, pursuing powers
+					-- Stage 1 (awakening): Something strange happened (progress ~5)
+					-- Stage 2 (confirmed): Powers confirmed, type selected (progress ~10)
+					-- Stage 3 (training): Learning control (progress ~30)
+					-- Stage 4 (exposure): Publicly known (progress ~60)
+					-- Stage 5 (legendary): Living legend (progress ~100)
 					-- ═══════════════════════════════════════════════════════════════════════════════
 					local isHero = state.Flags.hero_path == true
 					local isVillain = state.Flags.villain_path == true
 					
 					if stageInfo.stage == "legendary" then
+						-- Stage 5: Living Legend
+						state.Flags.superhero_stage = 5
 						state.Flags.legendary_power = true
 						state.Flags.power_level = 100
+						state.Flags.power_control = 100
 						state.Flags.legendary_reached = true
 						if isHero then
 							state.Flags.legendary_hero = true
@@ -32583,24 +32661,33 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 							state.Flags.supervillain_overlord = true
 						end
 						state.Fame = math.max(state.Fame or 0, 80)
-					elseif stageInfo.stage == "powerful" then
-						state.Flags.powerful_being = true
+						print("[LifeBackend] 🌟 SUPERHERO STAGE 5 (LEGENDARY) reached!")
+					elseif stageInfo.stage == "exposure" then
+						-- Stage 4: Publicly Known - Fan encounters, media unlocked
+						state.Flags.superhero_stage = 4
+						state.Flags.public_exposure = true
 						state.Flags.power_level = 80
-						state.Flags.powerful_reached = true
+						state.Flags.power_control = 70
+						state.Flags.exposure_reached = true
 						if isHero then
 							state.Flags.city_protector = true
-							state.Flags.known_hero = true
 							state.Flags.public_hero = true
+							state.Flags.known_hero = true
 						elseif isVillain then
 							state.Flags.feared_villain = true
+							state.Flags.public_villain = true
 							state.Flags.known_villain = true
-							state.Flags.crime_lord = true
 						end
 						state.Fame = math.max(state.Fame or 0, 50)
-					elseif stageInfo.stage == "rising" then
-						state.Flags.rising_power = true
+						print("[LifeBackend] 📣 SUPERHERO STAGE 4 (EXPOSURE) reached - public events unlocked!")
+					elseif stageInfo.stage == "training" then
+						-- Stage 3: Learning Control - Full powers tab unlocked
+						state.Flags.superhero_stage = 3
+						state.Flags.training_power = true
 						state.Flags.power_level = 60
-						state.Flags.rising_reached = true
+						state.Flags.power_control = 50
+						state.Flags.training_reached = true
+						state.Flags.power_training = true
 						if isHero then
 							state.Flags.local_hero = true
 							state.Flags.active_hero = true
@@ -32609,22 +32696,31 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 							state.Flags.active_villain = true
 						end
 						state.Fame = math.max(state.Fame or 0, 20)
-					elseif stageInfo.stage == "fledgling" then
-						state.Flags.fledgling_power = true
+						print("[LifeBackend] 💪 SUPERHERO STAGE 3 (TRAINING) reached!")
+					elseif stageInfo.stage == "confirmed" then
+						-- Stage 2: Powers Confirmed - Powers tab available
+						state.Flags.superhero_stage = 2
+						state.Flags.superhero_confirmed = true
+						state.Flags.has_powers = true
 						state.Flags.power_level = 40
 						state.Flags.power_control = 30
-						state.Flags.fledgling_reached = true
-						state.Flags.power_training = true
+						state.Flags.confirmed_reached = true
+						print("[LifeBackend] ✅ SUPERHERO STAGE 2 (CONFIRMED) reached - Powers tab unlocked!")
 					elseif stageInfo.stage == "awakening" then
-						state.Flags.power_awakened = true
+						-- Stage 1: Something Strange - First incident
+						state.Flags.superhero_stage = 1
+						state.Flags.superhero_awakened = true
 						state.Flags.power_level = 20
 						state.Flags.power_control = 10
 						state.Flags.awakening_reached = true
+						print("[LifeBackend] ⚡ SUPERHERO STAGE 1 (AWAKENING) reached!")
 					elseif stageInfo.stage == "dormant" then
-						state.Flags.has_powers = true
-						state.Flags.power_discovered = true
+						-- Stage 0: Normal Human - Pursuing powers
+						state.Flags.superhero_stage = 0
 						state.Flags.superhero_path_started = true
 						state.Flags.dormant_reached = true
+						-- CRITICAL: DO NOT set has_powers here!
+						print("[LifeBackend] 🔮 SUPERHERO STAGE 0 (DORMANT) - pursuing powers")
 					end
 				end
 
