@@ -4929,8 +4929,8 @@ function LifeEvents.buildYearQueue(state, options)
 			-- Stage 1: Discovery + awakening
 			allowedCategories = { "superhero_discovery", "superhero_awakening" }
 		elseif superheroStage <= 2 then
-			-- Stage 2: + alignment, identity
-			allowedCategories = { "superhero_discovery", "superhero_alignment", "superhero_identity" }
+			-- Stage 2: + alignment, identity, training (CRITICAL FIX: Include training so players can learn control!)
+			allowedCategories = { "superhero_discovery", "superhero_alignment", "superhero_identity", "superhero_training" }
 		elseif superheroStage == 3 then
 			-- Stage 3: + training, mission
 			allowedCategories = { "superhero_training", "superhero_mission", "superhero_alignment", "superhero_identity" }
@@ -4974,7 +4974,24 @@ function LifeEvents.buildYearQueue(state, options)
 			recordEventShown(state, chosenEvent)
 			return selectedEvents -- Superhero event takes priority!
 		else
-			print("[LifeEvents] 🦸 NO ELIGIBLE SUPERHERO EVENTS - stage=", superheroStage, "categories=", table.concat(allowedCategories, ","))
+			print("[LifeEvents] 🦸 NO ELIGIBLE SUPERHERO EVENTS - stage=", superheroStage, 
+			"categories=", table.concat(allowedCategories, ","), 
+			"has_powers=", flags.has_powers, 
+			"superhero_confirmed=", flags.superhero_confirmed,
+			"power_type=", flags.superhero_power_type,
+			"telepathy_power=", flags.telepathy_power,
+			"eventPoolSize=", #allSuperheroEvents)
+		-- CRITICAL DEBUG: List first 3 events and why they failed
+		for i = 1, math.min(3, #allSuperheroEvents) do
+			local ev = allSuperheroEvents[i]
+			local canTrigger = canEventTrigger(ev, state)
+			local reqFlags = ev.requiresFlags or {}
+			local reqFlagsStr = ""
+			for k, v in pairs(reqFlags) do
+				reqFlagsStr = reqFlagsStr .. k .. "=" .. tostring(v) .. " "
+			end
+			print("[LifeEvents]   DEBUG EVENT", i, ":", ev.id, "canTrigger=", canTrigger, "requiresFlags={", reqFlagsStr, "}")
+		end
 		end
 	end
 	

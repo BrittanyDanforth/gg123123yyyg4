@@ -476,11 +476,11 @@ local Paths = {
 		-- STAGES: Progress from dormant to legendary
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		stages = {
-			{ id = "dormant", name = "Normal Life", emoji = "👤", description = "Living a normal life... for now" },
-			{ id = "awakening", name = "Strange Awakening", emoji = "✨", description = "Something strange is happening to you" },
-			{ id = "fledgling", name = "Fledgling Power", emoji = "⚡", description = "Learning to control your abilities" },
-			{ id = "rising", name = "Rising Force", emoji = "🌟", description = "Making a name for yourself" },
-			{ id = "powerful", name = "Known Power", emoji = "💫", description = "A force to be reckoned with" },
+			{ id = "dormant", name = "Normal Human", emoji = "👤", description = "Living a normal life... for now" },
+			{ id = "awakening", name = "Something Strange", emoji = "✨", description = "You sense something changing inside you" },
+			{ id = "confirmed", name = "Powered", emoji = "⚡", description = "You have powers! Learning what you can do" },
+			{ id = "training", name = "Learning Control", emoji = "🎯", description = "Mastering your abilities in secret" },
+			{ id = "exposure", name = "Publicly Known", emoji = "🌟", description = "The world knows about you now" },
 			{ id = "legendary", name = "Living Legend", emoji = "👑", description = "Your legend echoes through history" },
 		},
 		-- ═══════════════════════════════════════════════════════════════════════════════
@@ -794,15 +794,16 @@ local StageThresholds = {
 		{ stage = "legend", threshold = 150, title = "Cyber Legend" },
 	},
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- SUPERHERO PATH thresholds - Must match LifeBackend StoryPathStageThresholds!
+	-- SUPERHERO PATH thresholds - CRITICAL FIX: Must match LifeBackend StoryPathStageThresholds!
+	-- FIXED: Was mismatched causing "Unknown" power display
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	superhero = {
-		{ stage = "dormant", threshold = 0, title = "Normal Life" },
-		{ stage = "awakening", threshold = 15, title = "Strange Awakening" },
-		{ stage = "fledgling", threshold = 35, title = "Fledgling Power" },
-		{ stage = "rising", threshold = 60, title = "Rising Force" },
-		{ stage = "powerful", threshold = 100, title = "Known Power" },
-		{ stage = "legendary", threshold = 150, title = "Living Legend" },
+		{ stage = "dormant", threshold = 0, title = "Normal Human" },
+		{ stage = "awakening", threshold = 5, title = "Something Strange" }, -- Stage 1
+		{ stage = "confirmed", threshold = 10, title = "Powered" }, -- Stage 2
+		{ stage = "training", threshold = 30, title = "Learning Control" }, -- Stage 3
+		{ stage = "exposure", threshold = 60, title = "Publicly Known" }, -- Stage 4
+		{ stage = "legendary", threshold = 100, title = "Living Legend" }, -- Stage 5
 	},
 }
 
@@ -1338,10 +1339,89 @@ function StoryPathsScreen:createActivePathView(path)
 	elseif path.id == "hacker" then
 		-- CRITICAL FIX: Add hacker-specific tip with branching info
 		tipText = "⚖️ Your choices matter! 🤍 White Hat = Ethical | 🖤 Black Hat = Criminal"
+	elseif path.id == "superhero" then
+		-- CRITICAL FIX: Add superhero-specific tip with power type info
+		local flags = self.playerState.Flags or {}
+		local powerType = flags.superhero_power_type
+		local powerEmoji = {
+			strength = "💪", speed = "⚡", telepathy = "🧠", flight = "🦅",
+			invisibility = "👻", elemental = "🔥", healing = "💚", tech = "🤖"
+		}
+		local powerName = {
+			strength = "Super Strength", speed = "Super Speed", telepathy = "Telepathy", flight = "Flight",
+			invisibility = "Invisibility", elemental = "Elemental", healing = "Healing", tech = "Tech Genius"
+		}
+		if powerType and powerName[powerType] then
+			tipText = (powerEmoji[powerType] or "⚡") .. " Power: " .. powerName[powerType] .. " | Go to Activities > Powers!"
+		elseif flags.superhero_awakened then
+			tipText = "✨ Something is awakening... Keep living your life!"
+		else
+			tipText = "🔮 Waiting for your powers to manifest..."
+		end
 	end
 	tipLabel.Text = tipText
 	tipLabel.ZIndex = 83
 	tipLabel.Parent = headerCard
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: SUPERHERO PATH - Show power type prominently!
+	-- User complaint: "power saying UNKNOWN in storypathscreen"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if path.id == "superhero" then
+		local flags = self.playerState.Flags or {}
+		local powerType = flags.superhero_power_type
+		local heroAlignment = flags.hero_alignment or 0
+		local villainAlignment = flags.villain_alignment or 0
+		
+		if powerType or flags.superhero_confirmed then
+			local powerEmoji = {
+				strength = "💪", speed = "⚡", telepathy = "🧠", flight = "🦅",
+				invisibility = "👻", elemental = "🔥", healing = "💚", tech = "🤖"
+			}
+			local powerName = {
+				strength = "Super Strength", speed = "Super Speed", telepathy = "Telepathy", flight = "Flight",
+				invisibility = "Invisibility", elemental = "Elemental Control", healing = "Healing", tech = "Tech Genius"
+			}
+			
+			local powerLabel = Instance.new("TextLabel")
+			powerLabel.Size = UDim2.new(0.5, 0, 0, 22)
+			powerLabel.Position = UDim2.new(0.55, 0, 0, 56)
+			powerLabel.BackgroundTransparency = 1
+			powerLabel.Font = F.Bold
+			powerLabel.TextSize = 14
+			powerLabel.TextColor3 = Color3.fromRGB(255, 215, 0) -- Gold color
+			powerLabel.TextXAlignment = Enum.TextXAlignment.Right
+			local emoji = powerEmoji[powerType] or "✨"
+			local name = powerName[powerType] or "Unknown"
+			powerLabel.Text = emoji .. " " .. name
+			powerLabel.ZIndex = 85
+			powerLabel.Parent = headerCard
+			
+			-- Show alignment if player has made choices
+			if heroAlignment > 5 or villainAlignment > 5 then
+				local alignLabel = Instance.new("TextLabel")
+				alignLabel.Size = UDim2.new(0.5, 0, 0, 16)
+				alignLabel.Position = UDim2.new(0.55, 0, 0, 78)
+				alignLabel.BackgroundTransparency = 1
+				alignLabel.Font = F.Medium
+				alignLabel.TextSize = 12
+				alignLabel.TextXAlignment = Enum.TextXAlignment.Right
+				alignLabel.ZIndex = 85
+				alignLabel.Parent = headerCard
+				
+				if heroAlignment > villainAlignment then
+					alignLabel.TextColor3 = Color3.fromRGB(100, 200, 255) -- Hero blue
+					alignLabel.Text = "🦸 Hero Path +" .. math.floor(heroAlignment - villainAlignment)
+				elseif villainAlignment > heroAlignment then
+					alignLabel.TextColor3 = Color3.fromRGB(255, 100, 100) -- Villain red
+					alignLabel.Text = "😈 Villain Path +" .. math.floor(villainAlignment - heroAlignment)
+				else
+					alignLabel.TextColor3 = Color3.fromRGB(180, 180, 180) -- Neutral
+					alignLabel.Text = "⚖️ Neutral"
+				end
+			end
+		end
+	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Add "Leave Path" button so player can abandon their current path
