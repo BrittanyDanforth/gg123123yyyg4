@@ -1005,6 +1005,49 @@ local function canEventTrigger(event, state)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SUPERHERO-GATE-1: CENTRALIZED SUPERHERO EVENT BLOCKING
+	-- Superhero events should ONLY fire for players who have:
+	-- 1. Explicitly started the superhero path from StoryPathsScreen, OR
+	-- 2. Already have powers (has_powers flag), OR
+	-- 3. Are on the hero/villain path (hero_path/villain_path flags)
+	-- This prevents normal humans from getting random power awakening events!
+	-- User complaint: "normal humans shouldn't have superhero events"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local eventCategory = (event.category and type(event.category) == "string") and event.category:lower() or ""
+	local isSuperheroEvent = eventCategory:find("superhero") ~= nil
+	
+	if isSuperheroEvent then
+		-- Check if player has legitimately started the superhero path
+		local hasStartedSuperheroPath = flags.superhero_path_started or flags.pursuing_powers or
+			flags.power_interest or flags.superhero_aspirant or
+			(state.Paths and state.Paths.active == "superhero")
+		
+		-- Check if player already has powers (from previous discovery)
+		local alreadyHasPowers = flags.has_powers or flags.power_discovered or
+			flags.strength_power or flags.speed_power or flags.telepathy_power or
+			flags.flight_power or flags.invisibility_power or flags.elemental_power or
+			flags.healing_power or flags.tech_power
+		
+		-- Check if player is on hero/villain path
+		local isOnHeroVillainPath = flags.hero_path or flags.villain_path or flags.antihero_path
+		
+		-- Check if player has a superhero job
+		local hasSuperheroJob = state.CurrentJob and (
+			(state.CurrentJob.category or ""):lower() == "superhero" or
+			(state.CurrentJob.id or ""):lower():find("hero") or
+			(state.CurrentJob.id or ""):lower():find("villain")
+		)
+		
+		-- CRITICAL: Block ALL superhero events unless player meets criteria
+		if not hasStartedSuperheroPath and not alreadyHasPowers and 
+		   not isOnHeroVillainPath and not hasSuperheroJob then
+			-- DEBUG: Log blocked superhero event for verification
+			-- print("[LifeEvents] 🚫 BLOCKED superhero event for normal human:", event.id)
+			return false -- Normal humans don't get superhero events!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #646-650: ROYAL LIFESTYLE BLOCKING
 	-- Royals have completely different experiences than commoners!
 	-- User complaint: "IM ROYALTY BUT GETTING NORMAL ELEMENTARY SCHOOL AND LIFE ASSESSMENT EVENTS"
