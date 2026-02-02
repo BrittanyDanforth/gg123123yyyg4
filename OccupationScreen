@@ -6797,6 +6797,25 @@ function OccupationScreen:populateJobs()
 					showJob = false
 				end
 
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX: HIDE jobs player is too OLD for!
+				-- User complaint: "at age 70 I can apply for NBA jobs"
+				-- Sports careers have maxAge limits that MUST be enforced!
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				local jobMaxAge = job.maxAge
+				if showJob and jobMaxAge and age > jobMaxAge then
+					showJob = false
+				end
+
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX: HIDE jobs if player is RETIRED!
+				-- Retired players can't apply for new jobs - they're on pension!
+				-- Exception: Part-time/consulting jobs could be added later
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				if showJob and isRetired then
+					showJob = false
+				end
+
 				-- HIDE jobs requiring education player doesn't have
 				if showJob and job.requirement then
 					local reqRank = EducationRanks[job.requirement] or 0
