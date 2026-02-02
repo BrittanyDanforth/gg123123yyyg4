@@ -30785,6 +30785,9 @@ function LifeBackend:verifyPathUnlockedJob(state, jobId, pathId)
 	elseif pathId == "royal" or pathId == "royal_born" then
 		-- CRITICAL FIX #32: Add royal path progress checking
 		progress = flags.royal_favor or flags.royal_progress or 0
+	elseif pathId == "superhero" then
+		-- CRITICAL FIX: Add superhero path progress checking
+		progress = flags.power_progress or flags.superhero_progress or 0
 	end
 	
 	-- Determine current stage
