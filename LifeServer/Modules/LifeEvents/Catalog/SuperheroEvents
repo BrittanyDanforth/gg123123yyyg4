@@ -297,6 +297,8 @@ local function confirmPowerType(state, powerType)
 	-- Set confirmation flags
 	state.Flags.superhero_confirmed = true
 	state.Flags.superhero_power_type = powerType
+	-- CRITICAL FIX: Also set power_type for ActivitiesScreen compatibility!
+	state.Flags.power_type = powerType
 	state.Flags.has_powers = true
 	state.Flags.superhero_stage = 2
 	state.Flags.superhero_current_stage = "confirmed"
@@ -317,39 +319,82 @@ local function confirmPowerType(state, powerType)
 		state.Flags[powerFlag] = true
 	end
 
-	-- Progress to confirmation range (10-30)
-	state.Flags.superhero_progress = math.max(state.Flags.superhero_progress or 0, 10)
+	-- CRITICAL FIX: Set initial power_progress so StoryPathsScreen shows progress
+	-- StoryPathsScreen uses power_progress for stage thresholds:
+	-- awakening: 0, training: 15, rising: 35, renowned: 60, legendary: 100
+	state.Flags.superhero_progress = math.max(state.Flags.superhero_progress or 0, 5)
+	state.Flags.power_progress = math.max(state.Flags.power_progress or 0, 5)
 	state.Flags.power_level = 1
 	state.Flags.power_control = 10
 
-	print("[SuperheroEvents] ✅ POWER CONFIRMED - Type:", powerType, "Stage:", 2)
+	print("[SuperheroEvents] ✅ POWER CONFIRMED - Type:", powerType, "Stage:", 2, "Progress:", state.Flags.power_progress)
 end
 
 -- Called when player reaches training stage (Stage 2 -> 3)
+-- CRITICAL FIX: Also set power_progress to 15 (training threshold in StoryPathsScreen)
 local function advanceToTraining(state)
 	state.Flags = state.Flags or {}
 	if (state.Flags.superhero_stage or 0) < 3 then
 		state.Flags.superhero_stage = 3
 		state.Flags.superhero_current_stage = "training"
-		print("[SuperheroEvents] 💪 TRAINING STAGE - Player is now Stage 3")
+		-- CRITICAL FIX: Ensure progress reaches training threshold (15)
+		state.Flags.power_progress = math.max(state.Flags.power_progress or 0, 15)
+		state.Flags.superhero_progress = math.max(state.Flags.superhero_progress or 0, 15)
+		print("[SuperheroEvents] 💪 TRAINING STAGE - Player is now Stage 3, Progress:", state.Flags.power_progress)
 	end
 end
 
 -- Called when player becomes known publicly (Stage 3 -> 4)
+-- CRITICAL FIX: Also set power_progress to 35 (rising threshold in StoryPathsScreen)
 local function advanceToExposure(state)
 	state.Flags = state.Flags or {}
 	if (state.Flags.superhero_stage or 0) < 4 then
 		state.Flags.superhero_stage = 4
 		state.Flags.superhero_current_stage = "exposure"
+		-- CRITICAL FIX: Ensure progress reaches rising threshold (35)
+		state.Flags.power_progress = math.max(state.Flags.power_progress or 0, 35)
+		state.Flags.superhero_progress = math.max(state.Flags.superhero_progress or 0, 35)
 		-- Now allow fan encounters, media, etc.
-		print("[SuperheroEvents] 🌟 EXPOSURE STAGE - Player is now publicly known (Stage 4)")
+		print("[SuperheroEvents] 🌟 EXPOSURE STAGE - Player is now publicly known (Stage 4), Progress:", state.Flags.power_progress)
 	end
 end
 
--- Check if player is at required stage
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Stage checking should use power_progress thresholds to match StoryPathsScreen!
+-- StoryPathsScreen StageThresholds:
+--   awakening: 0, training: 15, rising: 35, renowned: 60, legendary: 100
+-- We map these to stage numbers for backwards compatibility:
+--   Stage 2 = Confirmed (progress 5-14) 
+--   Stage 3 = Training (progress 15-34)
+--   Stage 4 = Rising/Exposure (progress 35-59)
+--   Stage 5 = Renowned/Legendary (progress 60+)
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+-- Check if player is at required stage (uses power_progress for compatibility)
 local function requiresStage(state, minStage)
 	local currentStage = state.Flags and state.Flags.superhero_stage or 0
-	return currentStage >= minStage
+	local progress = state.Flags and state.Flags.power_progress or 0
+	
+	-- Also check progress thresholds as fallback
+	local progressBasedStage = 0
+	if progress >= 100 then progressBasedStage = 5
+	elseif progress >= 60 then progressBasedStage = 5
+	elseif progress >= 35 then progressBasedStage = 4
+	elseif progress >= 15 then progressBasedStage = 3
+	elseif progress >= 5 then progressBasedStage = 2
+	elseif progress > 0 then progressBasedStage = 1
+	end
+	
+	-- Use the higher of the two values
+	local effectiveStage = math.max(currentStage, progressBasedStage)
+	return effectiveStage >= minStage
+end
+
+-- Check if player has enough progress for public events (35+ = rising stage)
+local function requiresPublicStage(state)
+	local progress = state.Flags and state.Flags.power_progress or 0
+	local stage = state.Flags and state.Flags.superhero_stage or 0
+	return progress >= 35 or stage >= 4
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -1454,12 +1499,15 @@ SuperheroEvents.TrainingEvents = {
 					state.Flags = state.Flags or {}
 					state.Flags.power_level = (state.Flags.power_level or 1) + 1
 					state.Flags.training_intense = true
+					-- CRITICAL FIX: Give power_progress for StoryPathsScreen advancement!
+					state.Flags.power_progress = (state.Flags.power_progress or 0) + 3
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 3
 					-- 20% chance of accident
 					if RANDOM:NextInteger(1, 100) <= 20 then
 						state:ModifyStat("Health", -10)
-						state:AddFeed("⚠️ You pushed too hard and got hurt!")
+						state:AddFeed("⚠️ You pushed too hard and got hurt! (+3 Progress)")
 					else
-						state:AddFeed("💪 Your power level increased!")
+						state:AddFeed("💪 Your power level increased! (+3 Progress)")
 					end
 				end,
 			},
@@ -1470,16 +1518,23 @@ SuperheroEvents.TrainingEvents = {
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 10)
-					state:AddFeed("🎯 Your control over your powers improved!")
+					-- CRITICAL FIX: Give power_progress for StoryPathsScreen advancement!
+					state.Flags.power_progress = (state.Flags.power_progress or 0) + 2
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 2
+					state:AddFeed("🎯 Your control over your powers improved! (+2 Progress)")
 				end,
 			},
 			{
 				text = "📚 Study others with powers (research)",
-				effects = { Smarts = 10 },
+				effects = { Smarts = 5 },
 				setFlags = { studied_powers = true },
 				feedText = "You learned about others like you...",
 				onResolve = function(state)
 					state.Flags.power_knowledge = (state.Flags.power_knowledge or 0) + 1
+					-- CRITICAL FIX: Give power_progress for StoryPathsScreen advancement!
+					state.Flags.power_progress = (state.Flags.power_progress or 0) + 2
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 2
+					state:AddFeed("📖 You learned valuable information about powers! (+2 Progress)")
 				end,
 			},
 		},
@@ -3610,10 +3665,10 @@ SuperheroEvents.MoreHeroEvents = {
 		minAge = 22,
 		cooldown = 4,
 		requiresFlags = { has_powers = true, hero_path = true },
-		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
 		eligibility = function(state)
-			local stage = state.Flags and state.Flags.superhero_stage or 0
-			return stage >= 4
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
 		end,
 
 		choices = {
@@ -4396,10 +4451,10 @@ local AdditionalHeroEvents = {
 		minAge = 18,
 		cooldown = 2,
 		requiresFlags = { has_powers = true, hero_path = true },
-		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
 		eligibility = function(state)
-			local stage = state.Flags and state.Flags.superhero_stage or 0
-			return stage >= 4
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
 		end,
 
 		-- CRITICAL FIX #POWER-AWARE-3: Power-specific hostage rescue tactics!
@@ -4469,10 +4524,10 @@ local AdditionalHeroEvents = {
 		minAge = 18,
 		cooldown = 3,
 		requiresFlags = { has_powers = true },
-		-- CRITICAL FIX: Require Stage 4 (Exposure) - no public hero events during training!
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
 		eligibility = function(state)
-			local stage = state.Flags and state.Flags.superhero_stage or 0
-			return stage >= 4 -- Must be publicly known to respond to disasters
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold - must be publicly known
 		end,
 
 		-- CRITICAL FIX #POWER-AWARE-4: Power-specific disaster response!
@@ -4710,10 +4765,10 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 16,
 		cooldown = 3,
 		requiresFlags = { speed_power = true },
-		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
 		eligibility = function(state)
-			local stage = state.Flags and state.Flags.superhero_stage or 0
-			return stage >= 4
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
 		end,
 
 		choices = {
@@ -4757,10 +4812,10 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 16,
 		cooldown = 3,
 		requiresFlags = { telepathy_power = true },
-		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
 		eligibility = function(state)
-			local stage = state.Flags and state.Flags.superhero_stage or 0
-			return stage >= 4
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
 		end,
 
 		choices = {
@@ -4810,10 +4865,10 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 4,
 		requiresFlags = { flight_power = true },
-		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
 		eligibility = function(state)
-			local stage = state.Flags and state.Flags.superhero_stage or 0
-			return stage >= 4
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
 		end,
 
 		choices = {
@@ -4855,10 +4910,10 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 3,
 		requiresFlags = { invisibility_power = true },
-		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
 		eligibility = function(state)
-			local stage = state.Flags and state.Flags.superhero_stage or 0
-			return stage >= 4
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
 		end,
 
 		choices = {
@@ -4907,10 +4962,10 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 16,
 		cooldown = 3,
 		requiresFlags = { healing_power = true },
-		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
 		eligibility = function(state)
-			local stage = state.Flags and state.Flags.superhero_stage or 0
-			return stage >= 4
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
 		end,
 
 		choices = {
@@ -5015,10 +5070,10 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 20,
 		cooldown = 4,
 		requiresFlags = { invisibility_power = true, hero_path = true },
-		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
 		eligibility = function(state)
-			local stage = state.Flags and state.Flags.superhero_stage or 0
-			return stage >= 4
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
 		end,
 
 		choices = {
@@ -5063,10 +5118,10 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 3,
 		requiresFlags = { invisibility_power = true },
-		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
 		eligibility = function(state)
-			local stage = state.Flags and state.Flags.superhero_stage or 0
-			return stage >= 4
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
 		end,
 
 		choices = {
@@ -5114,10 +5169,10 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 4,
 		requiresFlags = { flight_power = true },
-		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
 		eligibility = function(state)
-			local stage = state.Flags and state.Flags.superhero_stage or 0
-			return stage >= 4
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
 		end,
 
 		choices = {
@@ -5166,10 +5221,10 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 3,
 		requiresFlags = { flight_power = true, hero_path = true },
-		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
 		eligibility = function(state)
-			local stage = state.Flags and state.Flags.superhero_stage or 0
-			return stage >= 4
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
 		end,
 
 		choices = {
@@ -5208,10 +5263,10 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 3,
 		requiresFlags = { telepathy_power = true },
-		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
 		eligibility = function(state)
-			local stage = state.Flags and state.Flags.superhero_stage or 0
-			return stage >= 4
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
 		end,
 
 		choices = {
@@ -5260,10 +5315,10 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 4,
 		requiresFlags = { healing_power = true },
-		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
 		eligibility = function(state)
-			local stage = state.Flags and state.Flags.superhero_stage or 0
-			return stage >= 4
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
 		end,
 
 		choices = {
@@ -5313,10 +5368,10 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 4,
 		requiresFlags = { elemental_power = true },
-		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
 		eligibility = function(state)
-			local stage = state.Flags and state.Flags.superhero_stage or 0
-			return stage >= 4
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
 		end,
 
 		choices = {

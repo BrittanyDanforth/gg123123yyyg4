@@ -7575,15 +7575,22 @@ function ActivitiesScreen:populatePowers()
 	end
 	
 	-- Power name based on type
+	-- CRITICAL FIX: Match power types from SuperheroEvents!
+	-- SuperheroEvents uses: strength, speed, telepathy, flight, invisibility, elemental, healing, tech
 	local powerNames = {
-		strength = "⚡ Super Strength",
+		strength = "💪 Super Strength",
+		speed = "⚡ Super Speed",
+		telepathy = "🧠 Telepathy",
+		flight = "🦅 Flight",
+		invisibility = "👻 Invisibility",
+		elemental = "🔥 Elemental Control",
+		healing = "💚 Healing Powers",
+		tech = "🤖 Tech Genius",
+		-- Legacy power type names (backwards compatibility)
 		fire = "🔥 Pyrokinesis",
 		mental = "🧠 Telepathy",
-		speed = "💨 Super Speed",
-		flight = "✈️ Flight",
 		vision = "👁️ X-Ray Vision",
 		defense = "🛡️ Invulnerability",
-		tech = "🦾 Tech Powers",
 		unknown = "⚡ Unknown Power",
 	}
 	local powerName = powerNames[powerType] or powerNames.unknown
