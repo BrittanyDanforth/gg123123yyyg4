@@ -509,6 +509,13 @@ function LifeEvents.init()
 		-- ══════════════════════════════════════════════════════════════════════════════
 		{ name = "DoubleLivesEvents", category = "career" },          -- 18 double life/secret identity events (spy, informant, vigilante, fixer, whistleblower missions)
 		{ name = "CareerExpansionEvents", category = "career" },      -- 23 career expansion events (MBA, CEO, setbacks, comebacks, pivots)
+		
+		-- ══════════════════════════════════════════════════════════════════════════════
+		-- 🦸 SUPERHERO/POWERS SYSTEM - Complete superpowers expansion!
+		-- Discovery → Training → Hero/Villain Path → Nemesis → Crisis
+		-- Powers: Strength, Speed, Fire, Telepathy, Flight, Tech-based
+		-- ══════════════════════════════════════════════════════════════════════════════
+		{ name = "SuperheroEvents", category = "superhero" },         -- 20+ superhero/powers events with progression
 	}
 	
 	local totalEvents = 0

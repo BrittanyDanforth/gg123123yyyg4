@@ -9277,6 +9277,135 @@ local ActivityCatalog = {
 		requiresAge = 5,
 		usesInsurance = true,
 	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: SUPERHERO/POWERS ACTIVITIES
+	-- Powers tab shows at ANY age if player has powers (user bug fix)
+	-- "powers menu isn't showing up until 18 EVEN IF I GET MY POWERS BEFORE 18"
+	-- ═══════════════════════════════════════════════════════════════════════════
+	train_powers = {
+		stats = { Happiness = 5 },
+		feed = "trained your superpowers!",
+		cost = 0,
+		requiresFlag = "has_powers",
+		powersEffect = { power_level = 1 },
+	},
+	meditation = {
+		stats = { Happiness = 5, Health = 2 },
+		feed = "meditated to control your powers!",
+		cost = 0,
+		requiresFlag = "has_powers",
+		powersEffect = { power_control = 1 },
+	},
+	study_powers = {
+		stats = { Smarts = 10, Happiness = 2 },
+		feed = "studied your powers scientifically!",
+		cost = 0,
+		requiresAge = 8,
+		requiresFlag = "has_powers",
+		setFlags = { power_knowledge = true },
+	},
+	-- Hero activities
+	patrol_city = {
+		stats = { Happiness = 10, Health = -2 },
+		feed = "patrolled the city looking for crime!",
+		cost = 0,
+		requiresAge = 12,
+		requiresFlag = "hero_alignment",
+		powersEffect = { fame = 5 },
+		fameEffect = { fame = 5 },
+	},
+	rescue_mission = {
+		stats = { Happiness = 15, Health = -5 },
+		feed = "saved someone in danger!",
+		cost = 0,
+		requiresAge = 14,
+		requiresFlag = "hero_alignment",
+		powersEffect = { fame = 8, alignment = 5 },
+		fameEffect = { fame = 8 },
+	},
+	fight_crime = {
+		stats = { Happiness = 10, Health = -10 },
+		feed = "fought criminals using your powers!",
+		cost = 0,
+		requiresAge = 16,
+		requiresFlag = "hero_alignment",
+		risk = 20,
+		powersEffect = { fame = 10, alignment = 3 },
+		fameEffect = { fame = 10 },
+	},
+	public_appearance = {
+		stats = { Happiness = 8 },
+		feed = "made a public appearance as a hero!",
+		cost = 0,
+		requiresAge = 16,
+		requiresFlag = "hero_alignment",
+		powersEffect = { fame = 15 },
+		fameEffect = { fame = 20, followers = 1000 },
+	},
+	mentor_sidekick = {
+		stats = { Happiness = 12, Smarts = 3 },
+		feed = "mentored a young hero!",
+		cost = 0,
+		requiresAge = 20,
+		requiresFlag = "hero_alignment",
+		setFlags = { has_sidekick = true, team_leader = true },
+	},
+	-- Villain activities
+	plan_scheme = {
+		stats = { Smarts = 8, Happiness = 5 },
+		feed = "planned an evil scheme!",
+		cost = 0,
+		requiresAge = 12,
+		requiresFlag = "villain_alignment",
+		powersEffect = { alignment = -5 },
+	},
+	rob_bank = {
+		stats = { Happiness = 15, Health = -5 },
+		feed = "robbed a bank with your powers!",
+		cost = 0,
+		requiresAge = 16,
+		requiresFlag = "villain_alignment",
+		risk = 50,
+		powersEffect = { fame = 10, alignment = -10, money = { 50000, 500000 } },
+		setFlags = { bank_robber = true, wanted = true },
+	},
+	intimidate_city = {
+		stats = { Happiness = 8 },
+		feed = "intimidated the city with your powers!",
+		cost = 0,
+		requiresAge = 16,
+		requiresFlag = "villain_alignment",
+		risk = 30,
+		powersEffect = { fame = 8, alignment = -8 },
+		setFlags = { feared = true },
+	},
+	recruit_minions = {
+		stats = { Happiness = 10 },
+		feed = "recruited minions to serve you!",
+		cost = 10000,
+		requiresAge = 18,
+		requiresFlag = "villain_alignment",
+		powersEffect = { alignment = -5 },
+		setFlags = { has_minions = true },
+	},
+	build_lair = {
+		stats = { Happiness = 15, Smarts = 5 },
+		feed = "built a secret lair!",
+		cost = 100000,
+		requiresAge = 20,
+		requiresFlag = "villain_alignment",
+		setFlags = { has_lair = true },
+	},
+	-- Neutral powers activities
+	secret_identity = {
+		stats = { Smarts = 3 },
+		feed = "maintained your secret identity!",
+		cost = 0,
+		requiresAge = 12,
+		requiresFlag = "has_powers",
+		powersEffect = { safety = 5 },
+	},
 }
 
 local CrimeCatalog = {
@@ -22204,6 +22333,71 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			state.Fame = math.max(0, (state.Fame or 0) - RANDOM:NextInteger(2, 8))
 			state.FameState.fame = state.Fame
 			appendFeed(state, "😬 Your stunt backfired! Got some bad press...")
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Handle SUPERHERO/POWERS activities
+	-- User bug: "powers menu isn't showing up until 18 EVEN IF I GET MY POWERS BEFORE 18"
+	-- This handler processes power-related activities at ANY age
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if activity.powersEffect then
+		state.Flags = state.Flags or {}
+		local powEff = activity.powersEffect
+
+		-- Increase power level
+		if powEff.power_level then
+			local currentLevel = state.Flags.power_level or 1
+			state.Flags.power_level = math.min(10, currentLevel + powEff.power_level) -- Max level 10
+			if state.Flags.power_level >= 10 then
+				state.Flags.power_level_max = true
+				appendFeed(state, "⚡ You've reached MAXIMUM POWER!")
+			end
+		end
+
+		-- Increase power control
+		if powEff.power_control then
+			local currentControl = state.Flags.power_control or 0
+			state.Flags.power_control = math.min(10, currentControl + powEff.power_control)
+		end
+
+		-- Add fame from heroic/villainous acts
+		if powEff.fame then
+			state.Fame = (state.Fame or 0) + powEff.fame
+			state.Fame = math.clamp(state.Fame, 0, 100)
+			-- Also update FameState if it exists
+			if state.FameState then
+				state.FameState.fame = state.Fame
+			end
+		end
+
+		-- Modify alignment (positive = more heroic, negative = more villainous)
+		if powEff.alignment then
+			local currentAlignment = state.Flags.moral_alignment or 50
+			state.Flags.moral_alignment = math.clamp(currentAlignment + powEff.alignment, 0, 100)
+			
+			-- Update hero/villain status based on alignment
+			if state.Flags.moral_alignment >= 70 then
+				state.Flags.hero_alignment = true
+				state.Flags.villain_alignment = nil
+			elseif state.Flags.moral_alignment <= 30 then
+				state.Flags.villain_alignment = true
+				state.Flags.hero_alignment = nil
+			end
+		end
+
+		-- Money from villainous acts (robbery, etc.)
+		if powEff.money then
+			-- powersEffect.money is a {min, max} table
+			local moneyEarned = RANDOM:NextInteger(powEff.money[1] or 0, powEff.money[2] or 1000)
+			self:addMoney(state, moneyEarned)
+			resultMessage = resultMessage .. " Gained $" .. moneyEarned .. "."
+		end
+
+		-- Safety from maintaining secret identity
+		if powEff.safety then
+			-- Reduce chance of identity being discovered
+			state.Flags.identity_safety = (state.Flags.identity_safety or 0) + powEff.safety
 		end
 	end
 
