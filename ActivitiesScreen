@@ -817,6 +817,9 @@ function ActivitiesScreen:updateState(newState)
 			log("  isNewLife:", isNewLife, "isContinuedAsChild:", isContinuedAsChild, "isTimeMachineToBaby:", isTimeMachineToBaby)
 			-- Reset to default tab for new life
 			self.currentTab = "mindbody"
+			-- CRITICAL FIX #SCREEN-COOLDOWN-1: Clear path action cooldowns on life reset!
+			-- Without this, old life's activity cooldowns persist into new life
+			self._pathActionCooldowns = {}
 			if self.isVisible then
 				self:rebuildTabs()
 				self:updateInfoBar()
@@ -1286,12 +1289,23 @@ function ActivitiesScreen:rebuildTabs()
 	local age = self:getAge()
 	local tabs
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Check for superpowers FIRST - powers tab shows at ANY age!
+	-- User bug: "powers menu isn't showing up until 18 EVEN IF I GET MY POWERS BEFORE 18"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local flags = self.playerState and self.playerState.Flags or {}
+	local hasPowers = flags.has_powers == true
+	
 	if inJail then
 		-- PRISON MODE: ONLY Prison tab - hide other tabs since they're all locked anyway
 		-- User complaint: "SENSE IM IN PRISON JUST HAVE THE PRISON TAB ONLY AND HIDE EXERCISE TAB"
 		tabs = {
 			{ id = "prison", text = "⛓️ Prison", color = C.Gray700 },
 		}
+		-- CRITICAL FIX: Even in prison, show powers tab if player has powers!
+		if hasPowers then
+			table.insert(tabs, { id = "powers", text = "⚡ Powers", color = Color3.fromRGB(138, 43, 226) })
+		end
 		self.currentTab = "prison"
 	elseif age < 5 then
 		-- BABY/TODDLER MODE (0-4): Only fun activities and mischief
@@ -1299,8 +1313,12 @@ function ActivitiesScreen:rebuildTabs()
 			{ id = "fun", text = "🎈 Play", color = C.Purple },
 			{ id = "mischief", text = "😈 Mischief", color = C.Red },
 		}
+		-- CRITICAL FIX: Show powers tab at ANY age if player has powers!
+		if hasPowers then
+			table.insert(tabs, { id = "powers", text = "⚡ Powers", color = Color3.fromRGB(138, 43, 226) })
+		end
 		-- Default to fun for babies
-		if self.currentTab ~= "fun" and self.currentTab ~= "mischief" then
+		if self.currentTab ~= "fun" and self.currentTab ~= "mischief" and self.currentTab ~= "powers" then
 			self.currentTab = "fun"
 		end
 	elseif age < 13 then
@@ -1310,6 +1328,10 @@ function ActivitiesScreen:rebuildTabs()
 			{ id = "social", text = "👥 Social", color = C.Pink },
 			{ id = "mischief", text = "😈 Trouble", color = C.Red },
 		}
+		-- CRITICAL FIX: Show powers tab at ANY age if player has powers!
+		if hasPowers then
+			table.insert(tabs, { id = "powers", text = "⚡ Powers", color = Color3.fromRGB(138, 43, 226) })
+		end
 		-- Switch to appropriate tab
 		if self.currentTab == "mindbody" or self.currentTab == "crime" then
 			self.currentTab = "fun"
@@ -1322,6 +1344,10 @@ function ActivitiesScreen:rebuildTabs()
 			{ id = "social", text = "👥 Social", color = C.Pink },
 			{ id = "mischief", text = "😈 Trouble", color = C.Red },
 		}
+		-- CRITICAL FIX: Show powers tab at ANY age if player has powers!
+		if hasPowers then
+			table.insert(tabs, { id = "powers", text = "⚡ Powers", color = Color3.fromRGB(138, 43, 226) })
+		end
 		if self.currentTab == "crime" then
 			self.currentTab = "mischief"
 		end
@@ -1334,6 +1360,11 @@ function ActivitiesScreen:rebuildTabs()
 			{ id = "crime", text = "Crime", color = C.Red },
 		}
 		
+		-- CRITICAL FIX: Show powers tab for adults too if player has powers!
+		if hasPowers then
+			table.insert(tabs, { id = "powers", text = "⚡ Powers", color = Color3.fromRGB(138, 43, 226) })
+		end
+		
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #88/#89: PREMIUM ACTIVITY TABS
 		-- Add special tabs for premium gamepass features
@@ -1342,7 +1373,7 @@ function ActivitiesScreen:rebuildTabs()
 		-- Normal players: ONLY ONE premium tab can show (mutual exclusion)
 		-- God Mode players: Can have Royal + Mafia + Fame all at once!
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		local flags = self.playerState and self.playerState.Flags or {}
+		-- NOTE: flags already defined above for hasPowers check
 		local royalState = self.playerState and self.playerState.RoyalState
 		local fameState = self.playerState and self.playerState.FameState
 		local mobState = self.playerState and self.playerState.MobState
@@ -1646,6 +1677,37 @@ local StoryPathData = {
 				requiresFlags = { heir_apparent_reached = true }, lockedText = "🔒 Reach 'Next to Rule' stage" },
 		}
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO/HIDDEN POWERS PATH
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	superhero = {
+		id = "superhero",
+		name = "Hidden Powers",
+		shortName = "Powers",
+		emoji = "⚡",
+		color = Color3.fromRGB(138, 43, 226), -- Purple/violet
+		colorPale = Color3.fromRGB(233, 213, 255),
+		colorDark = Color3.fromRGB(88, 28, 135),
+		activities = {
+			{ id = "train_powers", name = "Train Powers", emoji = "🎯", desc = "Push your abilities to new limits", effect = "+Power Level", stat = "power_progress" },
+			{ id = "meditation", name = "Power Meditation", emoji = "🧘", desc = "Focus and control your powers", effect = "+Control +Happiness", stat = "power_progress" },
+			-- CRITICAL FIX: Use hero_path/villain_path (set by SuperheroEvents) instead of hero_alignment/villain_alignment (which are NUMBERs)
+			{ id = "patrol_city", name = "Patrol City", emoji = "🦸", desc = "Protect the innocent", effect = "+Fame (Hero)", stat = "power_progress",
+				requiresFlags = { hero_path = true }, lockedText = "🔒 Choose the Hero path first" },
+			{ id = "rescue_mission", name = "Rescue Mission", emoji = "🚨", desc = "Save lives in danger", effect = "+Fame +Progress", stat = "power_progress",
+				requiresFlags = { hero_path = true }, lockedText = "🔒 Choose the Hero path first" },
+			{ id = "fight_villain", name = "Fight Villain", emoji = "⚔️", desc = "Battle evil!", effect = "+Fame +Progress", risk = 40, stat = "power_progress",
+				requiresFlags = { hero_path = true }, lockedText = "🔒 Choose the Hero path first" },
+			{ id = "plan_scheme", name = "Plan Scheme", emoji = "😈", desc = "Plot your evil plans", effect = "+Smarts -Alignment", stat = "power_progress",
+				requiresFlags = { villain_path = true }, lockedText = "🔒 Choose the Villain path first" },
+			{ id = "rob_bank", name = "Rob Bank", emoji = "🏦", desc = "Use your powers for profit", effect = "+$50K-200K", risk = 50, stat = "power_progress",
+				requiresFlags = { villain_path = true }, lockedText = "🔒 Choose the Villain path first" },
+			{ id = "intimidate_city", name = "Intimidate City", emoji = "💀", desc = "Make them fear you", effect = "+Fear +Fame", risk = 25, stat = "power_progress",
+				requiresFlags = { villain_path = true }, lockedText = "🔒 Choose the Villain path first" },
+			{ id = "secret_identity", name = "Maintain Secret Identity", emoji = "🎭", desc = "Keep your identity hidden", effect = "+Safety", stat = "power_progress" },
+			{ id = "public_appearance", name = "Public Appearance", emoji = "📸", desc = "Show yourself to the public", effect = "+Fame", stat = "power_progress" },
+		}
+	},
 }
 
 function ActivitiesScreen:getActiveStoryPath()
@@ -1666,6 +1728,11 @@ function ActivitiesScreen:getActiveStoryPath()
 	elseif flags.is_royalty or flags.married_to_royalty or flags.royal_by_marriage then
 		-- Married into royalty (not born royal)
 		return "royal"
+	end
+	
+	-- CRITICAL FIX: Detect superhero path from has_powers flag
+	if flags.has_powers or flags.pursuing_powers then
+		return "superhero"
 	end
 	
 	return nil
@@ -1692,6 +1759,8 @@ function ActivitiesScreen:getStoryPathProgress(pathId)
 		return flags.political_influence or flags.political_progress or 0
 	elseif pathId == "royal" or pathId == "royal_born" then
 		return flags.royal_favor or flags.royal_progress or 0
+	elseif pathId == "superhero" then
+		return flags.power_progress or flags.superhero_progress or 0
 	end
 	
 	return flags[pathId .. "_progress"] or 0
@@ -1732,6 +1801,11 @@ function ActivitiesScreen:switchTab(tabId)
 	elseif tabId == "dating_royal" then self:populateDatingRoyal()
 	elseif tabId == "fame" then self:populateFame()
 	elseif tabId == "mafia" then self:populateMafia()
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Powers tab for superhero system!
+	-- Shows at ANY age if player has powers (user bug fix)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	elseif tabId == "powers" then self:populatePowers()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Story Path tab handler
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -7473,6 +7547,213 @@ function ActivitiesScreen:populateMafia()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Powers tab for superhero system!
+-- Shows at ANY age if player has powers (user bug fix)
+-- "powers menu isn't showing up until 18 EVEN IF I GET MY POWERS BEFORE 18"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ActivitiesScreen:populatePowers()
+	self:updateInfoBar()
+	
+	local flags = self.playerState and self.playerState.Flags or {}
+	local powerType = flags.power_type or "unknown"
+	local powerLevel = flags.power_level or 1
+	local alignment = flags.moral_alignment or 50
+	-- CRITICAL FIX: hero_alignment/villain_alignment are NUMBERs tracking total actions
+	-- Use hero_path/villain_path (booleans set by SuperheroEvents modifyAlignment)
+	local isHero = flags.hero_path or flags.is_hero
+	local isVillain = flags.villain_path or flags.is_villain
+	
+	-- Determine alignment text
+	local alignmentText = "Neutral"
+	local alignmentColor = Color3.fromRGB(100, 100, 100)
+	if isHero then
+		alignmentText = "Hero"
+		alignmentColor = Color3.fromRGB(50, 150, 255)
+	elseif isVillain then
+		alignmentText = "Villain"
+		alignmentColor = Color3.fromRGB(180, 50, 50)
+	end
+	
+	-- Power name based on type
+	local powerNames = {
+		strength = "⚡ Super Strength",
+		fire = "🔥 Pyrokinesis",
+		mental = "🧠 Telepathy",
+		speed = "💨 Super Speed",
+		flight = "✈️ Flight",
+		vision = "👁️ X-Ray Vision",
+		defense = "🛡️ Invulnerability",
+		tech = "🦾 Tech Powers",
+		unknown = "⚡ Unknown Power",
+	}
+	local powerName = powerNames[powerType] or powerNames.unknown
+	
+	-- Powers status header
+	local headerCard = Instance.new("Frame")
+	headerCard.Size = UDim2.new(1, 0, 0, 100)
+	headerCard.BackgroundColor3 = Color3.fromRGB(138, 43, 226) -- Purple for powers
+	headerCard.LayoutOrder = 0
+	headerCard.ZIndex = 82
+	headerCard.Parent = self.contentScroll
+	UI.corner(headerCard, 18)
+	
+	local iconFrame = Instance.new("Frame")
+	iconFrame.Size = UDim2.new(0, 55, 0, 55)
+	iconFrame.Position = UDim2.new(0, 16, 0.5, -27.5)
+	iconFrame.BackgroundColor3 = Color3.fromRGB(170, 80, 255)
+	iconFrame.ZIndex = 83
+	iconFrame.Parent = headerCard
+	UI.corner(iconFrame, 12)
+	
+	local headerIcon = Instance.new("TextLabel")
+	headerIcon.Size = UDim2.fromScale(1, 1)
+	headerIcon.BackgroundTransparency = 1
+	headerIcon.Font = F.Body or Enum.Font.Gotham
+	headerIcon.TextSize = 32
+	headerIcon.Text = isHero and "🦸" or (isVillain and "😈" or "⚡")
+	headerIcon.ZIndex = 84
+	headerIcon.Parent = iconFrame
+	
+	local headerText = Instance.new("TextLabel")
+	headerText.Size = UDim2.new(1, -85, 0, 26)
+	headerText.Position = UDim2.new(0, 80, 0, 14)
+	headerText.BackgroundTransparency = 1
+	headerText.Font = F.Title or Enum.Font.GothamBold
+	headerText.TextSize = 18
+	headerText.TextColor3 = C.White
+	headerText.TextXAlignment = Enum.TextXAlignment.Left
+	headerText.Text = powerName
+	headerText.ZIndex = 83
+	headerText.Parent = headerCard
+	
+	local statsBadge = Instance.new("Frame")
+	statsBadge.Size = UDim2.new(0, 220, 0, 26)
+	statsBadge.Position = UDim2.new(0, 80, 0, 42)
+	statsBadge.BackgroundColor3 = alignmentColor
+	statsBadge.ZIndex = 83
+	statsBadge.Parent = headerCard
+	UI.pill(statsBadge)
+	
+	local statsText = Instance.new("TextLabel")
+	statsText.Size = UDim2.fromScale(1, 1)
+	statsText.BackgroundTransparency = 1
+	statsText.Font = F.Medium or Enum.Font.GothamMedium
+	statsText.TextSize = 12
+	statsText.TextColor3 = C.White
+	statsText.Text = alignmentText .. " | Power Lvl: " .. powerLevel .. " | Alignment: " .. alignment
+	statsText.ZIndex = 84
+	statsText.Parent = statsBadge
+	
+	-- Powers activities
+	local PowerActivities = {
+		{ id = "train_powers", name = "Train Powers", emoji = "🎯", effect = "+Power Level", cost = 0, minAge = 0 },
+		{ id = "meditation", name = "Power Meditation", emoji = "🧘", effect = "+Control +5 Happiness", cost = 0, minAge = 0 },
+		{ id = "study_powers", name = "Study Your Powers", emoji = "🔬", effect = "+10 Smarts", cost = 0, minAge = 8 },
+	}
+	
+	-- Hero activities
+	if isHero then
+		table.insert(PowerActivities, { id = "patrol_city", name = "Patrol the City", emoji = "🦸", effect = "+10 Happiness +Fame", cost = 0, minAge = 12 })
+		table.insert(PowerActivities, { id = "rescue_mission", name = "Rescue Mission", emoji = "🚒", effect = "+15 Happiness +Fame", cost = 0, minAge = 14 })
+		table.insert(PowerActivities, { id = "fight_crime", name = "Fight Crime", emoji = "👊", effect = "+Fame +Alignment", cost = 0, risk = 20, minAge = 16 })
+		table.insert(PowerActivities, { id = "public_appearance", name = "Public Appearance", emoji = "🎤", effect = "+20 Fame +Happiness", cost = 0, minAge = 16 })
+		table.insert(PowerActivities, { id = "mentor_sidekick", name = "Mentor a Sidekick", emoji = "🦸‍♂️", effect = "+Team +Happiness", cost = 0, minAge = 20 })
+	end
+	
+	-- Villain activities
+	if isVillain then
+		table.insert(PowerActivities, { id = "plan_scheme", name = "Plan Scheme", emoji = "😈", effect = "+Smarts -Alignment", cost = 0, minAge = 12 })
+		table.insert(PowerActivities, { id = "rob_bank", name = "Rob a Bank", emoji = "🏦", effect = "+$50K-500K", cost = 0, risk = 50, minAge = 16 })
+		table.insert(PowerActivities, { id = "intimidate_city", name = "Intimidate the City", emoji = "💀", effect = "+Fear +Fame", cost = 0, risk = 30, minAge = 16 })
+		table.insert(PowerActivities, { id = "recruit_minions", name = "Recruit Minions", emoji = "👥", effect = "+Power -Alignment", cost = 10000, minAge = 18 })
+		table.insert(PowerActivities, { id = "build_lair", name = "Build a Lair", emoji = "🏰", effect = "+Power +Safety", cost = 100000, minAge = 20 })
+	end
+	
+	-- Neutral activities (always available)
+	table.insert(PowerActivities, { id = "secret_identity", name = "Maintain Secret Identity", emoji = "🎭", effect = "+Safety", cost = 0, minAge = 12 })
+	
+	-- Create section
+	local section = Instance.new("Frame")
+	section.Name = "PowersSection"
+	section.Size = UDim2.new(1, 0, 0, 0)
+	section.AutomaticSize = Enum.AutomaticSize.Y
+	section.BackgroundColor3 = C.White
+	section.LayoutOrder = 1
+	section.ZIndex = 82
+	section.Parent = self.contentScroll
+	UI.corner(section, 18)
+	UI.stroke(section, 1, 0.88, C.Gray200)
+	UI.pad(section, 14, 14, 14, 16)
+	
+	local sectionLayout = Instance.new("UIListLayout")
+	sectionLayout.Padding = UDim.new(0, 10)
+	sectionLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	sectionLayout.Parent = section
+	
+	local age = self:getAge()
+	for i, activity in ipairs(PowerActivities) do
+		if age >= (activity.minAge or 0) then
+			self:createActivityCard(section, activity, i, Color3.fromRGB(138, 43, 226), Color3.fromRGB(230, 210, 255))
+		end
+	end
+	
+	-- Info card about choosing alignment
+	if not isHero and not isVillain then
+		local alignInfoCard = Instance.new("Frame")
+		alignInfoCard.Name = "AlignInfoCard"
+		alignInfoCard.Size = UDim2.new(1, 0, 0, 70)
+		alignInfoCard.BackgroundColor3 = Color3.fromRGB(80, 60, 100)
+		alignInfoCard.LayoutOrder = 999
+		alignInfoCard.ZIndex = 82
+		alignInfoCard.Parent = self.contentScroll
+		UI.corner(alignInfoCard, 14)
+		
+		local alignIcon = Instance.new("TextLabel")
+		alignIcon.Size = UDim2.new(0, 40, 0, 40)
+		alignIcon.Position = UDim2.new(0, 12, 0.5, -20)
+		alignIcon.BackgroundTransparency = 1
+		alignIcon.Font = F.Body or Enum.Font.Gotham
+		alignIcon.TextSize = 28
+		alignIcon.Text = "⚖️"
+		alignIcon.ZIndex = 83
+		alignIcon.Parent = alignInfoCard
+		
+		local alignTitle = Instance.new("TextLabel")
+		alignTitle.Size = UDim2.new(1, -70, 0, 22)
+		alignTitle.Position = UDim2.new(0, 60, 0, 10)
+		alignTitle.BackgroundTransparency = 1
+		alignTitle.Font = F.Title or Enum.Font.GothamBold
+		alignTitle.TextSize = 14
+		alignTitle.TextColor3 = Color3.fromRGB(200, 200, 220)
+		alignTitle.TextXAlignment = Enum.TextXAlignment.Left
+		alignTitle.Text = "💡 Choose Your Path!"
+		alignTitle.ZIndex = 83
+		alignTitle.Parent = alignInfoCard
+		
+		local alignDesc = Instance.new("TextLabel")
+		alignDesc.Size = UDim2.new(1, -70, 0, 30)
+		alignDesc.Position = UDim2.new(0, 60, 0, 32)
+		alignDesc.BackgroundTransparency = 1
+		alignDesc.Font = F.Body or Enum.Font.Gotham
+		alignDesc.TextSize = 11
+		alignDesc.TextColor3 = Color3.fromRGB(160, 160, 180)
+		alignDesc.TextXAlignment = Enum.TextXAlignment.Left
+		alignDesc.TextWrapped = true
+		alignDesc.Text = "An event will appear soon to choose between Hero and Villain! Your choice unlocks unique activities."
+		alignDesc.ZIndex = 83
+		alignDesc.Parent = alignInfoCard
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════
+	-- STORY PATH ACTIVITIES: Add Superhero path activities if active
+	-- ═══════════════════════════════════════════════════════════════════════════
+	local activePath = self:getActiveStoryPath()
+	if activePath == "superhero" then
+		self:createPathActivitiesSection("superhero", 10)
+	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX: Path Activities Section for existing tabs
 -- Adds story path progress and activities as a section within existing tabs
 -- (Crime, Fame, Mafia, Royal) instead of a separate duplicate tab
@@ -7499,6 +7780,8 @@ function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 		-- CRITICAL FIX #KID-FRIENDLY-ROYAL-11: Kid-friendly stage names
 		royal = { {0, "Newcomer"}, {15, "Palace Friend"}, {35, "Royal Helper"}, {60, "Royal Spouse"}, {100, "Queen/King's Partner"} },
 		royal_born = { {0, "Young Prince/Princess"}, {15, "Growing Royal"}, {35, "Working Royal"}, {60, "Next to Rule"}, {100, "King/Queen"} },
+		-- SUPERHERO/HIDDEN POWERS PATH THRESHOLDS
+		superhero = { {0, "Awakening"}, {15, "In Training"}, {35, "Rising Power"}, {60, "Renowned"}, {100, "Legendary"} },
 	}
 	
 	local thresholds = pathThresholds[pathId] or {}

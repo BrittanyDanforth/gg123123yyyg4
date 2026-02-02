@@ -484,6 +484,8 @@ EarlyLifeEvents.events = {
 		cooldown = 2, -- CRITICAL FIX: Increased from 1 to prevent spam
 		category = "childhood", -- CRITICAL FIX: Proper category
 		tags = { "teeth", "childhood", "milestone" },
+		-- CRITICAL FIX #DUPE-TOOTH-2: Set lost_first_tooth flag to prevent duplicate "First Lost Tooth" event
+		setFlags = { lost_first_tooth = true },
 		
 		choices = {
 			{
@@ -697,7 +699,9 @@ EarlyLifeEvents.events = {
 		baseChance = 0.5, -- CRITICAL FIX: Reduced from 0.7
 		cooldown = 5, -- CRITICAL FIX: Increased
 		maxOccurrences = 3, -- Can have a few sleepovers
-		blockedByFlags = { in_prison = true, dropped_out = true },
+		-- CRITICAL FIX: Block if already had first sleepover to prevent duplicate "first sleepover" events
+		-- BUG: sleepover_first, childhood_sleepover, and early_sleepover could all trigger as "first"
+		blockedByFlags = { in_prison = true, dropped_out = true, loves_sleepovers = true, gets_homesick = true, close_friendships = true, sleepover_homesick = true, good_sleepover = true },
 		
 		choices = {
 			{
@@ -1923,10 +1927,17 @@ EarlyLifeEvents.events = {
 		blockedByFlags = { had_growth_spurt = true, growth_spurt_complete = true },
 		cooldown = 99,
 		maxOccurrences = 1,
-		-- CRITICAL FIX: Add eligibility to make it even more selective
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Removed math.random() from eligibility!
+		-- Random in eligibility is dangerous because eligibility can be called multiple times
+		-- per selection cycle. The baseChance = 0.25 already handles probability.
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		eligibility = function(state)
-			-- Only trigger if random check passes (adds more variety)
-			return math.random() < 0.5
+			-- Just check if player hasn't had this yet (redundant with blockedByFlags but safe)
+			if state.Flags and state.Flags.had_growth_spurt then
+				return false
+			end
+			return true -- Let baseChance handle the probability
 		end,
 		
 		choices = {
@@ -4082,6 +4093,9 @@ EarlyLifeEvents.events = {
 		baseChance = 0.5,
 		cooldown = 3,
 		oneTime = true,
+		-- CRITICAL FIX: Block if already has allowance to prevent duplicate events
+		-- BUG: childhood_allowance, child_allowance, and first_pocket_money could all trigger
+		blockedByFlags = { gets_allowance = true, saver = true, childhood_saver = true, first_income = true, pocket_money = true },
 		
 		choices = {
 			{
@@ -4091,9 +4105,11 @@ EarlyLifeEvents.events = {
 				onResolve = function(state)
 					local roll = math.random(1, 100)
 					state.Money = (state.Money or 0) + 20
+					state.Flags = state.Flags or {}
+					-- CRITICAL FIX: Set gets_allowance to block other first allowance events
+					state.Flags.gets_allowance = true
 					if roll <= 60 then
 						state:ModifyStat("Smarts", 3)
-						state.Flags = state.Flags or {}
 						state.Flags.saver = true
 						state:AddFeed("💰 Smart kid! Saving for something big!")
 					else
@@ -4107,6 +4123,9 @@ EarlyLifeEvents.events = {
 				effects = {},
 				feedText = "You rush to the store...",
 				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					-- CRITICAL FIX: Set gets_allowance to block other first allowance events
+					state.Flags.gets_allowance = true
 					local roll = math.random(1, 100)
 					if roll <= 70 then
 						state:ModifyStat("Happiness", 6)

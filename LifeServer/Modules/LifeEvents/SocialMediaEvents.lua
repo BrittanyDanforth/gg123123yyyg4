@@ -36,14 +36,18 @@ SocialMediaEvents.events = {
 		-- AAA FIX: Can't post to social media from prison!
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		
-		-- CRITICAL FIX: Require player to have posted before (content_creator flag)
+		-- CRITICAL FIX #VIRAL-PROGRESSION-1: Require player to have ACTUALLY POSTED before!
+		-- BUG: pursuing_fame alone was allowing viral events to fire immediately
+		-- FIX: Must have first_video_posted, content_creator (set after posting), or social_media_active
 		eligibility = function(state)
 			local flags = state.Flags or {}
-			-- Player should have some form of social media presence
-			local hasPresence = flags.content_creator or flags.streamer or flags.influencer 
-				or flags.pursuing_fame or flags.youtube_channel or flags.social_media_active
-			if not hasPresence then
-				return false, "Need active social media presence"
+			-- Player MUST have actually posted content, not just be pursuing fame
+			local hasActuallyPosted = flags.first_video_posted or flags.first_track_recorded
+				or flags.youtube_channel or flags.social_media_active
+			local hasActiveCareer = flags.content_creator or flags.streamer or flags.influencer
+			-- pursuing_fame alone is NOT enough - you need to have posted something
+			if not hasActuallyPosted and not hasActiveCareer then
+				return false, "Need to have posted content first"
 			end
 			return true
 		end,

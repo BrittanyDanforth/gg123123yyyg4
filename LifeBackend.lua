@@ -258,6 +258,19 @@ local function serializeState(state)
 					lastContact = rel.lastContact,
 					createdAt = rel.createdAt,
 					metAt = rel.metAt,
+					-- CRITICAL FIX #SERIALIZE-MARRIAGE: Include marriage tracking!
+					-- Without this, marriedAt would be lost on rejoin
+					marriedAt = rel.marriedAt,
+					-- Include other spouse-related fields that might exist
+					widowed = rel.widowed,
+					divorced = rel.divorced,
+					-- CRITICAL FIX #SERIALIZE-EXTRA: Include additional relationship tracking!
+					yearsKnown = rel.yearsKnown,  -- How long we've known this person
+					wealth = rel.wealth,  -- Wealth for inheritance calculations
+					wasPlayer = rel.wasPlayer,  -- If this was a player's previous character
+					formerlyParentChild = rel.formerlyParentChild,  -- Sibling from Continue as Child
+					inherited = rel.inherited,  -- If inherited through Continue as Child
+					orphaned = rel.orphaned,  -- If child is orphaned
 				}
 			end
 		end
@@ -4233,9 +4246,25 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		state._feedQueue = nil
 		state._feedSeen = nil
 		state._purchaseTimes = nil
+		state._purchaseCelebrations = nil
+		state._pendingBabyGender = nil
+		state._majorActionPending = nil
+		state._lastIntegrityCheck = nil
+		state._feedMessages = nil
+		state._awaitingDecisionTimestamp = nil
+		state._lastPrisonEventAge = nil
 		state.Assets = { Properties = {}, Vehicles = {}, Items = {}, Crypto = {}, Investments = {}, Businesses = {} }
 		state.FinancialState = { yearsBroke = 0, consecutiveYearsBroke = 0 }
 		state.HousingState = { status = "with_parents", type = "family_home", rent = 0 }
+		
+		-- CRITICAL FIX #PRODUCT-POPUPS: Clear queued popups and pending events!
+		state.QueuedRelationshipPopups = nil
+		state.PendingEvent = nil
+		state.awaitingDecision = false
+		state.Feed = {}
+		state.YearLog = {}
+		state.PendingFeed = nil
+		state.StoryPathProgress = nil
 		
 		-- Clear flags but keep gamepasses
 		local keepFlags = { 
@@ -5695,11 +5724,15 @@ end
 
 local function pruneRelationshipsForAge(state, targetAge)
 	if not state or not state.Relationships then
+		print("[TimeMachine-Prune] No state or relationships to prune")
 		return
 	end
 
+	print(string.format("[TimeMachine-Prune] ═══ PRUNING RELATIONSHIPS FOR AGE %d ═══", targetAge))
+	
 	local toRemove = {}
 	local shouldClearPartner = false
+	local childrenRemoved = 0
 
 	for relId, rel in pairs(state.Relationships) do
 		if type(rel) == "table" then
@@ -5720,8 +5753,13 @@ local function pruneRelationshipsForAge(state, targetAge)
 			-- Can't have children before you're old enough to have them
 			if isChildRelationship and targetAge < 18 then
 				table.insert(toRemove, relId)
+				childrenRemoved = childrenRemoved + 1
+				print(string.format("[TimeMachine-Prune] 🗑️ Removing child: %s (id=%s, age=%s)", 
+					rel.name or "Unknown", relId, tostring(rel.age)))
 			elseif targetAge < 13 and romanticRel then
 				table.insert(toRemove, relId)
+				print(string.format("[TimeMachine-Prune] 🗑️ Removing romantic: %s (id=%s)", 
+					rel.name or "Unknown", relId))
 				-- AAA FIX: Nil safety check
 				local partner = state.Relationships.partner
 				if partner and type(partner) == "table" and partner.id == rel.id then
@@ -5729,6 +5767,8 @@ local function pruneRelationshipsForAge(state, targetAge)
 				end
 			elseif targetAge < 10 and not familyRel then
 				table.insert(toRemove, relId)
+				print(string.format("[TimeMachine-Prune] 🗑️ Removing non-family: %s (id=%s)", 
+					rel.name or "Unknown", relId))
 			end
 		end
 	end
@@ -5757,12 +5797,26 @@ local function pruneRelationshipsForAge(state, targetAge)
 		state.Flags.widowed = nil
 		state.Flags.divorced = nil
 		state.Flags.engaged = nil
+		
+		-- CRITICAL FIX #TIME-MACHINE-6: Clear ALL child-related flags!
+		-- User bug: "When i used time travel back to baby i still have my kid"
+		-- The children were being removed but the FLAGS were persisting!
+		state.Flags.has_child = nil
+		state.Flags.has_children = nil
+		state.Flags.parent = nil
+		state.Flags.has_kid = nil
+		state.Flags.has_kids = nil
+		print("[TimeMachine-Prune] 🚫 Cleared child-related flags: has_child, has_children, parent, has_kid, has_kids")
 	end
 	
 	-- CRITICAL FIX #TIME-MACHINE-4: Clear ChildCount when children are removed
 	if targetAge < 18 then
 		state.ChildCount = 0
+		print("[TimeMachine-Prune] 🚫 Reset ChildCount to 0")
 	end
+	
+	print(string.format("[TimeMachine-Prune] ═══ PRUNING COMPLETE: Removed %d children, %d total relationships ═══", 
+		childrenRemoved, #toRemove))
 end
 
 local function resetMobStateForAge(state, targetAge)
@@ -9223,6 +9277,137 @@ local ActivityCatalog = {
 		requiresAge = 5,
 		usesInsurance = true,
 	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: SUPERHERO/POWERS ACTIVITIES
+	-- Powers tab shows at ANY age if player has powers (user bug fix)
+	-- "powers menu isn't showing up until 18 EVEN IF I GET MY POWERS BEFORE 18"
+	-- ═══════════════════════════════════════════════════════════════════════════
+	train_powers = {
+		stats = { Happiness = 5 },
+		feed = "trained your superpowers!",
+		cost = 0,
+		requiresFlag = "has_powers",
+		powersEffect = { power_level = 1 },
+	},
+	meditation = {
+		stats = { Happiness = 5, Health = 2 },
+		feed = "meditated to control your powers!",
+		cost = 0,
+		requiresFlag = "has_powers",
+		powersEffect = { power_control = 1 },
+	},
+	study_powers = {
+		stats = { Smarts = 10, Happiness = 2 },
+		feed = "studied your powers scientifically!",
+		cost = 0,
+		requiresAge = 8,
+		requiresFlag = "has_powers",
+		setFlags = { power_knowledge = true },
+	},
+	-- Hero activities
+	-- CRITICAL FIX: Use hero_path/villain_path (set by SuperheroEvents modifyAlignment)
+	-- instead of hero_alignment/villain_alignment (which are NUMBERs, not booleans)
+	patrol_city = {
+		stats = { Happiness = 10, Health = -2 },
+		feed = "patrolled the city looking for crime!",
+		cost = 0,
+		requiresAge = 12,
+		requiresFlag = "hero_path",
+		powersEffect = { fame = 5 },
+		fameEffect = { fame = 5 },
+	},
+	rescue_mission = {
+		stats = { Happiness = 15, Health = -5 },
+		feed = "saved someone in danger!",
+		cost = 0,
+		requiresAge = 14,
+		requiresFlag = "hero_path",
+		powersEffect = { fame = 8, alignment = 5 },
+		fameEffect = { fame = 8 },
+	},
+	fight_crime = {
+		stats = { Happiness = 10, Health = -10 },
+		feed = "fought criminals using your powers!",
+		cost = 0,
+		requiresAge = 16,
+		requiresFlag = "hero_path",
+		risk = 20,
+		powersEffect = { fame = 10, alignment = 3 },
+		fameEffect = { fame = 10 },
+	},
+	public_appearance = {
+		stats = { Happiness = 8 },
+		feed = "made a public appearance as a hero!",
+		cost = 0,
+		requiresAge = 16,
+		requiresFlag = "hero_path",
+		powersEffect = { fame = 15 },
+		fameEffect = { fame = 20, followers = 1000 },
+	},
+	mentor_sidekick = {
+		stats = { Happiness = 12, Smarts = 3 },
+		feed = "mentored a young hero!",
+		cost = 0,
+		requiresAge = 20,
+		requiresFlag = "hero_path",
+		setFlags = { has_sidekick = true, team_leader = true },
+	},
+	-- Villain activities
+	plan_scheme = {
+		stats = { Smarts = 8, Happiness = 5 },
+		feed = "planned an evil scheme!",
+		cost = 0,
+		requiresAge = 12,
+		requiresFlag = "villain_path",
+		powersEffect = { alignment = -5 },
+	},
+	rob_bank = {
+		stats = { Happiness = 15, Health = -5 },
+		feed = "robbed a bank with your powers!",
+		cost = 0,
+		requiresAge = 16,
+		requiresFlag = "villain_path",
+		risk = 50,
+		powersEffect = { fame = 10, alignment = -10, money = { 50000, 500000 } },
+		setFlags = { bank_robber = true, wanted = true },
+	},
+	intimidate_city = {
+		stats = { Happiness = 8 },
+		feed = "intimidated the city with your powers!",
+		cost = 0,
+		requiresAge = 16,
+		requiresFlag = "villain_path",
+		risk = 30,
+		powersEffect = { fame = 8, alignment = -8 },
+		setFlags = { feared = true },
+	},
+	recruit_minions = {
+		stats = { Happiness = 10 },
+		feed = "recruited minions to serve you!",
+		cost = 10000,
+		requiresAge = 18,
+		requiresFlag = "villain_path",
+		powersEffect = { alignment = -5 },
+		setFlags = { has_minions = true },
+	},
+	build_lair = {
+		stats = { Happiness = 15, Smarts = 5 },
+		feed = "built a secret lair!",
+		cost = 100000,
+		requiresAge = 20,
+		requiresFlag = "villain_path",
+		setFlags = { has_lair = true },
+	},
+	-- Neutral powers activities
+	secret_identity = {
+		stats = { Smarts = 3 },
+		feed = "maintained your secret identity!",
+		cost = 0,
+		requiresAge = 12,
+		requiresFlag = "has_powers",
+		powersEffect = { safety = 5 },
+	},
 }
 
 local CrimeCatalog = {
@@ -10651,6 +10836,45 @@ local StoryPaths = {
 		gamepassKey = "ROYALTY",
 		stages = { "heir", "young_royal", "working_royal", "heir_apparent", "monarch" },
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO/HIDDEN POWERS PATH
+	-- Discover superpowers and become a hero or villain!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	superhero = {
+		id = "superhero",
+		name = "Hidden Powers",
+		description = "Discover your superpowers and choose your destiny - hero or villain!",
+		color = Color3.fromRGB(138, 43, 226), -- Purple/violet
+		minAge = 8, -- Can discover powers as a child
+		requirements = {}, -- No requirements - powers are discovered
+		stages = { "awakening", "training", "rising", "renowned", "legendary" },
+	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DOUBLE LIVES/SECRET IDENTITY PATH
+	-- Lead a double life with secret missions and hidden identities!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	double_lives = {
+		id = "double_lives",
+		name = "Double Lives",
+		description = "Lead a secret double life - spy, informant, vigilante, or fixer!",
+		color = Color3.fromRGB(75, 85, 99), -- Dark gray
+		minAge = 24, -- Adults only for secret identity paths
+		requirements = { smarts = 50 }, -- Need some intelligence for secret work
+		stages = { "recruited", "operative", "professional", "elite", "master" },
+	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HACKER PATH (now can be started from StoryPathsScreen)
+	-- For players who want to pursue hacking career from the start
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	hacker = {
+		id = "hacker",
+		name = "Hacker",
+		description = "Master the digital realm - white hat or black hat, the choice is yours!",
+		color = Color3.fromRGB(16, 185, 129), -- Green/teal
+		minAge = 14, -- Can start discovering hacking as a teen
+		requirements = { smarts = 60 }, -- Need smarts for hacking
+		stages = { "script_kiddie", "hacker", "elite_hacker", "cyber_boss" },
+	},
 }
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
@@ -11026,6 +11250,105 @@ local StoryPathActions = {
 			maxUsesPerYear = 1,
 		},
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO/HIDDEN POWERS PATH ACTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	superhero = {
+		train_powers = {
+			stats = { Happiness = 5 },
+			power_progress = 3,
+			successText = "You pushed your powers to new limits! You feel stronger.",
+			setFlags = { power_trained = true },
+			maxUsesPerYear = 3,
+		},
+		meditation = {
+			stats = { Happiness = 8, Smarts = 2 },
+			power_progress = 2,
+			successText = "Deep meditation helped you control your powers better.",
+			setFlags = { power_controlled = true },
+			maxUsesPerYear = 3,
+		},
+		patrol_city = {
+			stats = { Happiness = 5, Health = -3 },
+			power_progress = 4,
+			fame = 3,
+			risk = 20,
+			successText = "You stopped a crime in progress! The city is grateful.",
+			failText = "The patrol was uneventful, but you're always vigilant.",
+			setFlags = { hero_patrol = true, protector = true },
+			-- CRITICAL FIX: Use hero_path (set by SuperheroEvents) instead of hero_alignment (which is a NUMBER)
+			requiresFlags = { hero_path = true },
+			maxUsesPerYear = 2,
+		},
+		rescue_mission = {
+			stats = { Happiness = 10, Health = -5 },
+			power_progress = 5,
+			fame = 5,
+			risk = 30,
+			successText = "You saved lives today! The news is calling you a hero!",
+			failText = "The rescue was difficult, but you did your best.",
+			setFlags = { lifesaver = true },
+			requiresFlags = { hero_path = true },
+			maxUsesPerYear = 1,
+		},
+		fight_villain = {
+			stats = { Happiness = 8, Health = -10 },
+			power_progress = 6,
+			fame = 8,
+			risk = 40,
+			successText = "You defeated a dangerous villain! The city celebrates!",
+			failText = "The villain escaped, but you'll get them next time.",
+			setFlags = { villain_fighter = true },
+			requiresFlags = { hero_path = true },
+			maxUsesPerYear = 1,
+		},
+		plan_scheme = {
+			stats = { Smarts = 5, Happiness = 3 },
+			power_progress = 3,
+			successText = "Your scheme is coming together perfectly...",
+			setFlags = { schemer = true },
+			-- CRITICAL FIX: Use villain_path (set by SuperheroEvents) instead of villain_alignment (which is a NUMBER)
+			requiresFlags = { villain_path = true },
+			maxUsesPerYear = 2,
+		},
+		rob_bank = {
+			stats = { Happiness = 5 },
+			power_progress = 5,
+			reward = { 50000, 200000 },
+			risk = 50,
+			successText = "The heist was a success! You're richer and more feared.",
+			failText = "The security was tighter than expected. Close call!",
+			setFlags = { bank_robber = true },
+			requiresFlags = { villain_path = true },
+			maxUsesPerYear = 1,
+		},
+		intimidate_city = {
+			stats = { Happiness = 8 },
+			power_progress = 4,
+			fame = 5,
+			risk = 25,
+			successText = "The city trembles at your name! Fear is power.",
+			failText = "Some heroes tried to stop you. They'll regret that.",
+			setFlags = { feared = true },
+			requiresFlags = { villain_path = true },
+			maxUsesPerYear = 2,
+		},
+		secret_identity = {
+			stats = { Happiness = 3, Smarts = 2 },
+			power_progress = 2,
+			successText = "Your secret identity remains safe. No one suspects a thing.",
+			setFlags = { identity_secure = true },
+			maxUsesPerYear = 2,
+		},
+		public_appearance = {
+			stats = { Happiness = 5 },
+			power_progress = 3,
+			fame = 4,
+			successText = "The crowds cheered! Your public image is growing.",
+			setFlags = { public_figure = true },
+			maxUsesPerYear = 2,
+		},
+	},
 }
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
@@ -11082,6 +11405,35 @@ local StoryPathStageThresholds = {
 		{ stage = "working_royal", threshold = 35, title = "Working Royal" }, -- ~10+ years
 		{ stage = "heir_apparent", threshold = 60, title = "Next to Rule" }, -- ~18+ years
 		{ stage = "monarch", threshold = 100, title = "King/Queen" }, -- ~30+ years (realistic!)
+	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO/HIDDEN POWERS PATH THRESHOLDS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	superhero = {
+		{ stage = "awakening", threshold = 0, title = "Awakening" },
+		{ stage = "training", threshold = 15, title = "In Training" },
+		{ stage = "rising", threshold = 35, title = "Rising Power" },
+		{ stage = "renowned", threshold = 60, title = "Renowned" },
+		{ stage = "legendary", threshold = 100, title = "Legendary" },
+	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DOUBLE LIVES/SECRET IDENTITY PATH THRESHOLDS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	double_lives = {
+		{ stage = "recruited", threshold = 0, title = "Recruited" },
+		{ stage = "operative", threshold = 20, title = "Operative" },
+		{ stage = "professional", threshold = 50, title = "Professional" },
+		{ stage = "elite", threshold = 80, title = "Elite Agent" },
+		{ stage = "master", threshold = 120, title = "Master Spy" },
+	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HACKER PATH THRESHOLDS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	hacker = {
+		{ stage = "script_kiddie", threshold = 0, title = "Script Kiddie" },
+		{ stage = "hacker", threshold = 25, title = "Hacker" },
+		{ stage = "elite_hacker", threshold = 60, title = "Elite Hacker" },
+		{ stage = "cyber_boss", threshold = 100, title = "Cyber Boss" },
 	},
 }
 
@@ -12449,9 +12801,23 @@ function LifeBackend:setupRemotes()
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		local continueAsKidData = nil
 		local canContinueAsKid = false
+		local eligibleChild = nil
+		
+		-- CRITICAL FIX #GIVEUP-DEBUG-1: Log relationship count for debugging
+		local relationshipCount = 0
+		if state.Relationships then
+			for _ in pairs(state.Relationships) do
+				relationshipCount = relationshipCount + 1
+			end
+		end
+		print(string.format("[GiveUp-ContinueAsKid] ═══ GIVE UP CHILD DETECTION ═══"))
+		print(string.format("[GiveUp-ContinueAsKid] Player: %s, Age: %d", state.Name or "Unknown", state.Age or 0))
+		print(string.format("[GiveUp-ContinueAsKid] Total relationships: %d", relationshipCount))
+		print(string.format("[GiveUp-ContinueAsKid] ChildCount field: %s", tostring(state.ChildCount)))
+		print(string.format("[GiveUp-ContinueAsKid] already_continued_as_kid flag: %s", tostring(state.Flags and state.Flags.already_continued_as_kid)))
 		
 		-- Check if player has any living adult children (18+)
-		if state.Relationships and not state.Flags.already_continued_as_kid then
+		if state.Relationships and not (state.Flags and state.Flags.already_continued_as_kid) then
 			for relId, rel in pairs(state.Relationships) do
 				if type(rel) == "table" then
 					local role = (rel.role or ""):lower()
@@ -12465,16 +12831,26 @@ function LifeBackend:setupRemotes()
 						rel.type == "child" or rel.Type == "Child"
 					
 					local isAlive = rel.alive ~= false and not rel.deceased and not rel.dead
-					local isAdult = (rel.age or 0) >= 18 or rel.isAdult
+					local childAge = rel.age or 0
+					local isAdult = childAge >= 18 or rel.isAdult
+					
+					-- CRITICAL FIX #GIVEUP-DEBUG-2: Log all relationships for debugging
+					print(string.format(
+						"[GiveUp-ContinueAsKid] Rel: %s | role='%s' | type='%s' | isChild=%s | age=%d | alive=%s | isAdult=%s | detected=%s",
+						tostring(relId), tostring(rel.role), tostring(rel.type or rel.Type),
+						tostring(rel.isChild), childAge, tostring(isAlive), tostring(rel.isAdult),
+						isChild and "YES" or "NO"
+					))
 					
 					if isChild and isAlive and isAdult then
-						local eligibleChild = {
+						eligibleChild = {
 							id = relId,
 							name = rel.name or rel.Name or "Your Child",
-							age = rel.age or 18,
+							age = childAge,
 							gender = rel.gender or (role:find("son") and "male" or "female"),
 							relationship = rel.relationship or 50,
 						}
+						print(string.format("[GiveUp-ContinueAsKid] ✅ ELIGIBLE CHILD: %s (age %d)", eligibleChild.name, eligibleChild.age))
 						
 						-- Calculate inheritance
 						local inheritance = math.floor((state.Money or 0) * 0.7)
@@ -12488,10 +12864,26 @@ function LifeBackend:setupRemotes()
 						}
 						canContinueAsKid = true
 						break
+					elseif isChild then
+						-- Child detected but not eligible - log why
+						local reason = ""
+						if not isAlive then reason = reason .. "deceased," end
+						if not isAdult then reason = reason .. "too young (age " .. childAge .. ")," end
+						print(string.format("[GiveUp-ContinueAsKid] ❌ INELIGIBLE CHILD: %s - Reason: %s", rel.name or relId, reason))
 					end
 				end
 			end
+		else
+			if not state.Relationships then
+				print("[GiveUp-ContinueAsKid] ❌ No Relationships table exists!")
+			end
+			if state.Flags and state.Flags.already_continued_as_kid then
+				print("[GiveUp-ContinueAsKid] ❌ already_continued_as_kid flag is true - cannot continue again")
+			end
 		end
+		
+		print(string.format("[GiveUp-ContinueAsKid] ═══ RESULT: canContinueAsKid=%s, eligibleChild=%s ═══", 
+			tostring(canContinueAsKid), eligibleChild and eligibleChild.name or "nil"))
 		
 		-- Push the death state to client with death info AND continue as kid data
 		-- The client checks for Health <= 0 to show death screen
@@ -13562,6 +13954,15 @@ function LifeBackend:onPlayerAdded(player)
 				state._purchaseTimes = nil
 				state._purchaseCelebrations = nil
 				state._pendingBabyGender = nil
+				
+				-- CRITICAL FIX #NEW-LIFE-POPUPS: Clear queued popups and pending events!
+				-- Without this, old life's popups and events would show for new life
+				state.QueuedRelationshipPopups = nil
+				state.PendingEvent = nil
+				state.awaitingDecision = false
+				state.Feed = {}
+				state.YearLog = {}
+				state.PendingFeed = nil
 
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				-- CRITICAL FIX: Set flag to prevent restoring old relationships!
@@ -13608,6 +14009,12 @@ function LifeBackend:onPlayerAdded(player)
 			end
 			if savedData.FameState then
 				state.FameState = savedData.FameState
+			end
+			-- CRITICAL FIX #RESTORE-GODMODE: GodModeState was serialized but NOT restored!
+			-- This caused God Mode settings to reset on rejoin
+			if savedData.GodModeState then
+				state.GodModeState = savedData.GodModeState
+				print("[LifeBackend] 🔧 Restored GodModeState - Enabled:", tostring(savedData.GodModeState.enabled))
 			end
 		end
 
@@ -14693,6 +15100,47 @@ function LifeBackend:tickCareer(state)
 	-- Try to get job from catalog, but fallback to CurrentJob data if not found
 	-- This handles jobs created by events that aren't in the main JobCatalog
 	local catalogJob = JobCatalog[state.CurrentJob.id or state.CurrentJob]
+
+	-- CRITICAL FIX #AGE-MAX-FORCED-RETIRE: Force retirement when player exceeds job maxAge!
+	-- User bug: "WHEN IM 60-70 YEARS OLD... I APPLY TO NBA AND IT LETS ME" and staying employed
+	-- Sports careers like NBA (maxAge=38) should force retirement when the player ages out
+	if catalogJob and catalogJob.maxAge and (state.Age or 0) > catalogJob.maxAge then
+		warn(string.format("[CareerTick] FORCED RETIREMENT: %s is too old (%d) for %s (maxAge=%d)", 
+			state.Name or "Player", state.Age or 0, catalogJob.name or state.CurrentJob.id, catalogJob.maxAge))
+		
+		-- Set appropriate retirement flags based on job type
+		state.Flags = state.Flags or {}
+		if catalogJob.category == "sports" then
+			state.Flags.retired_athlete = true
+			-- Set specific sport retirement flags
+			local jobId = (state.CurrentJob.id or ""):lower()
+			if jobId:find("nba") then
+				state.Flags.nba_retired = true
+			elseif jobId:find("nfl") then
+				state.Flags.nfl_retired = true
+			elseif jobId:find("mlb") then
+				state.Flags.mlb_retired = true
+			end
+			-- Calculate pension (roughly 50% of last salary)
+			local pension = math.floor((catalogJob.salary or state.CurrentJob.salary or 50000) * 0.5)
+			state.Flags.pension_amount = pension
+		end
+		state.Flags.retired = true
+		state.Flags.forced_retirement = true
+		state.Flags.retired_at_age = state.Age
+		
+		-- Add to feed
+		local oldJobName = catalogJob.name or state.CurrentJob.name or "your job"
+		table.insert(state.Feed or {}, {
+			emoji = "🎭",
+			text = string.format("You were forced to retire from %s due to age limits. You've had a good run!", oldJobName),
+		})
+		
+		-- Clear job
+		state.CurrentJob = nil
+		state.CareerInfo = {}
+		return
+	end
 
 	-- For semi-retired, only tick at half rate (less aggressive career progression)
 	if state.Flags and state.Flags.semi_retired then
@@ -16882,7 +17330,10 @@ function LifeBackend:ageRelationships(state)
 				-- Update child role based on age
 				if rel.age >= 18 then
 					rel.role = rel.gender == "male" and "Adult Son" or "Adult Daughter"
-					rel.isChild = nil
+					-- CRITICAL FIX #CONTINUE-19: Keep isChild=true for adult children!
+					-- Previously this was set to nil, which broke child detection for Continue as Kid
+					-- The isAdult flag indicates they're 18+, but isChild indicates they're YOUR child
+					rel.isChild = true  -- Keep this! They're still your child even as adults
 					rel.isAdult = true
 					-- CRITICAL FIX #CONTINUE-18: Set flags for easy lookup
 					rel.type = "child" -- Keep type for identification
@@ -19814,6 +20265,12 @@ function LifeBackend:resetLife(player)
 	newState.YearLog = {}
 	newState.PendingFeed = nil
 	newState.lastFeed = nil
+	newState.Feed = {}
+	-- CRITICAL FIX #RESET-POPUPS: Clear queued popups and pending events!
+	-- Without this, old life's relationship popups could show for new baby
+	newState.QueuedRelationshipPopups = nil
+	newState.PendingEvent = nil
+	newState.awaitingDecision = false
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #16: Reset assets (new life starts with nothing)
@@ -20795,12 +21252,25 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 		local eligibleChild = nil
 		local allEligibleChildren = {} -- CRITICAL FIX: Track ALL eligible children
 
+		-- CRITICAL FIX #CONTINUE-DEBUG-1: Log relationship count for debugging
+		local relationshipCount = 0
+		if state.Relationships then
+			for _ in pairs(state.Relationships) do
+				relationshipCount = relationshipCount + 1
+			end
+		end
+		print(string.format("[ContinueAsKid] ═══ DEATH CHILD DETECTION ═══"))
+		print(string.format("[ContinueAsKid] Player: %s, Age: %d", state.Name or "Unknown", state.Age or 0))
+		print(string.format("[ContinueAsKid] Total relationships: %d", relationshipCount))
+		print(string.format("[ContinueAsKid] ChildCount field: %s", tostring(state.ChildCount)))
+		print(string.format("[ContinueAsKid] already_continued_as_kid flag: %s", tostring(state.Flags and state.Flags.already_continued_as_kid)))
+
 		-- Check if player has any living adult children (18+)
 		-- CRITICAL FIX #CONTINUE-1: The child detection was completely broken!
 		-- Children have role="Son"/"Daughter"/"Adult Son"/"Adult Daughter", NOT "Child"!
 		-- Children have relId like "child_1", "child_2", etc.
 		-- Children may have isChild=true (when young) or isAdult=true (when 18+)
-		if state.Relationships and not state.Flags.already_continued_as_kid then
+		if state.Relationships and not (state.Flags and state.Flags.already_continued_as_kid) then
 			for relId, rel in pairs(state.Relationships) do
 				if type(rel) == "table" then
 					-- CRITICAL FIX #CONTINUE-2: Comprehensive child detection
@@ -20810,15 +21280,18 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 					local relIdLower = (relId or ""):lower()
 					
 					local isChild = false
+					local detectedBy = ""
 					
 					-- Method 1: Check role contains "son" or "daughter" (handles "Son", "Adult Son", etc.)
 					if roleLower:find("son") or roleLower:find("daughter") then
 						isChild = true
+						detectedBy = detectedBy .. "role,"
 					end
 					
 					-- Method 2: Check relId starts with "child_" (the actual ID format used)
 					if relIdLower:find("^child_") then
 						isChild = true
+						detectedBy = detectedBy .. "relId,"
 					end
 					
 					-- Method 3: Check isChild flag
@@ -20827,11 +21300,13 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 					-- Only use isChild flag which is specifically set on child relationships
 					if rel.isChild then
 						isChild = true
+						detectedBy = detectedBy .. "isChild,"
 					end
 					
 					-- Method 4: Check type field (sometimes set)
 					if rel.type == "child" or rel.Type == "Child" then
 						isChild = true
+						detectedBy = detectedBy .. "type,"
 					end
 					
 					-- CRITICAL FIX #CONTINUE-3: Proper alive check
@@ -20841,14 +21316,13 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 					local childAge = rel.age or 0
 					local isAdult = childAge >= 18 or rel.isAdult == true
 					
-					-- CRITICAL FIX #CONTINUE-5: Debug logging for troubleshooting
-					if isChild then
-						debugPrint(string.format(
-							"[ContinueAsKid] Found child: %s (id=%s, age=%d, alive=%s, adult=%s, role=%s)",
-							tostring(rel.name), tostring(relId), childAge, 
-							tostring(isAlive), tostring(isAdult), tostring(role)
-						))
-					end
+					-- CRITICAL FIX #CONTINUE-DEBUG-2: ALWAYS log for debugging, not just detected children
+					print(string.format(
+						"[ContinueAsKid] Rel: %s | role='%s' | type='%s' | isChild=%s | age=%d | alive=%s | isAdult=%s | detected=%s",
+						tostring(relId), tostring(role), tostring(rel.type or rel.Type),
+						tostring(rel.isChild), childAge, tostring(isAlive), tostring(rel.isAdult),
+						isChild and ("YES by " .. detectedBy) or "NO"
+					))
 
 					if isChild and isAlive and isAdult then
 						local childData = {
@@ -20860,14 +21334,28 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 							role = role,
 						}
 						table.insert(allEligibleChildren, childData)
+						print(string.format("[ContinueAsKid] ✅ ELIGIBLE CHILD: %s (age %d)", childData.name, childData.age))
 						
 						-- Take the oldest eligible child (most likely to be independent)
 						if not eligibleChild or childAge > eligibleChild.age then
 							eligibleChild = childData
 							canContinueAsKid = true
 						end
+					elseif isChild then
+						-- Child detected but not eligible - log why
+						local reason = ""
+						if not isAlive then reason = reason .. "deceased," end
+						if not isAdult then reason = reason .. "too young (age " .. childAge .. ")," end
+						print(string.format("[ContinueAsKid] ❌ INELIGIBLE CHILD: %s - Reason: %s", rel.name or relId, reason))
 					end
 				end
+			end
+		else
+			if not state.Relationships then
+				print("[ContinueAsKid] ❌ No Relationships table exists!")
+			end
+			if state.Flags and state.Flags.already_continued_as_kid then
+				print("[ContinueAsKid] ❌ already_continued_as_kid flag is true - cannot continue again")
 			end
 		end
 		
@@ -22014,6 +22502,71 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			state.Fame = math.max(0, (state.Fame or 0) - RANDOM:NextInteger(2, 8))
 			state.FameState.fame = state.Fame
 			appendFeed(state, "😬 Your stunt backfired! Got some bad press...")
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Handle SUPERHERO/POWERS activities
+	-- User bug: "powers menu isn't showing up until 18 EVEN IF I GET MY POWERS BEFORE 18"
+	-- This handler processes power-related activities at ANY age
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if activity.powersEffect then
+		state.Flags = state.Flags or {}
+		local powEff = activity.powersEffect
+
+		-- Increase power level
+		if powEff.power_level then
+			local currentLevel = state.Flags.power_level or 1
+			state.Flags.power_level = math.min(10, currentLevel + powEff.power_level) -- Max level 10
+			if state.Flags.power_level >= 10 then
+				state.Flags.power_level_max = true
+				appendFeed(state, "⚡ You've reached MAXIMUM POWER!")
+			end
+		end
+
+		-- Increase power control
+		if powEff.power_control then
+			local currentControl = state.Flags.power_control or 0
+			state.Flags.power_control = math.min(10, currentControl + powEff.power_control)
+		end
+
+		-- Add fame from heroic/villainous acts
+		if powEff.fame then
+			state.Fame = (state.Fame or 0) + powEff.fame
+			state.Fame = math.clamp(state.Fame, 0, 100)
+			-- Also update FameState if it exists
+			if state.FameState then
+				state.FameState.fame = state.Fame
+			end
+		end
+
+		-- Modify alignment (positive = more heroic, negative = more villainous)
+		if powEff.alignment then
+			local currentAlignment = state.Flags.moral_alignment or 50
+			state.Flags.moral_alignment = math.clamp(currentAlignment + powEff.alignment, 0, 100)
+			
+			-- Update hero/villain status based on alignment
+			if state.Flags.moral_alignment >= 70 then
+				state.Flags.hero_alignment = true
+				state.Flags.villain_alignment = nil
+			elseif state.Flags.moral_alignment <= 30 then
+				state.Flags.villain_alignment = true
+				state.Flags.hero_alignment = nil
+			end
+		end
+
+		-- Money from villainous acts (robbery, etc.)
+		if powEff.money then
+			-- powersEffect.money is a {min, max} table
+			local moneyEarned = RANDOM:NextInteger(powEff.money[1] or 0, powEff.money[2] or 1000)
+			self:addMoney(state, moneyEarned)
+			resultMessage = resultMessage .. " Gained $" .. moneyEarned .. "."
+		end
+
+		-- Safety from maintaining secret identity
+		if powEff.safety then
+			-- Reduce chance of identity being discovered
+			state.Flags.identity_safety = (state.Flags.identity_safety or 0) + powEff.safety
 		end
 	end
 
@@ -23770,11 +24323,28 @@ function LifeBackend:getJobEligibility(player)
 			tooYoung = false,
 		}
 
-		-- Check age requirement
+		-- Check age requirement (minimum)
 		if (state.Age or 0) < (job.minAge or 0) then
 			info.eligible = false
 			info.tooYoung = true
 			table.insert(info.reasons, string.format("Must be %d+ years old", job.minAge))
+		end
+
+		-- CRITICAL FIX #AGE-MAX-1: Check max age requirement!
+		-- User bug: "WHEN IM 60-70 YEARS OLD... I GO TO OCCUPATIONSCREEN AND JOBS TAB AND APPLY TO NBA AND IT LETS ME"
+		-- Jobs like NBA have maxAge = 38, but this was NEVER enforced!
+		if job.maxAge and (state.Age or 0) > job.maxAge then
+			info.eligible = false
+			info.tooOld = true
+			table.insert(info.reasons, string.format("Maximum age is %d (you're %d)", job.maxAge, state.Age or 0))
+		end
+
+		-- CRITICAL FIX #RETIRED-1: Retired players can't apply for new jobs!
+		-- User bug: "EVEN AFTER THE YOUR RETIRED POPUP I GO TO OCCUPATIONSCREEN AND JOBS TAB AND APPLY TO NBA"
+		if state.Flags and state.Flags.retired then
+			info.eligible = false
+			info.retired = true
+			table.insert(info.reasons, "You're retired - can't apply for new jobs")
 		end
 
 		-- Check education requirement
@@ -24192,8 +24762,21 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		return { success = false, message = "You can't apply while incarcerated." }
 	end
 
+	-- CRITICAL FIX #RETIRED-2: Block retired players from applying for jobs!
+	-- User bug: "WHEN IM 60-70 YEARS OLD EVEN AFTER THE YOUR RETIRED POPUP I GO TO OCCUPATIONSCREEN AND APPLY TO NBA AND IT LETS ME"
+	if state.Flags and state.Flags.retired then
+		return { success = false, message = "You're retired! Enjoy your golden years instead of job hunting." }
+	end
+
 	if (state.Age or 0) < job.minAge then
 		return { success = false, message = string.format("You must be at least %d years old to apply.", job.minAge) }
+	end
+
+	-- CRITICAL FIX #AGE-MAX-2: Enforce max age limits for jobs!
+	-- User bug: "I'm 60-70 years old and can apply to NBA"
+	-- Sports jobs have maxAge limits (e.g., NBA maxAge = 38) that were never enforced!
+	if job.maxAge and (state.Age or 0) > job.maxAge then
+		return { success = false, message = string.format("You're too old for this position. Maximum age is %d.", job.maxAge) }
 	end
 
 	if not self:meetsEducationRequirement(state, job.requirement) then
@@ -28035,6 +28618,16 @@ local InteractionEffects = {
 			message = function(state, relationship)
 				state.Flags = state.Flags or {}
 
+				-- CRITICAL FIX #AGE-BABY-1: Add max age limit for having children!
+				-- User bug: "at 60-70 years old... HAVE A KID EVEN THO IM SO OLD?? BRUH"
+				-- Biologically unrealistic to have children at 55+
+				local playerAge = state.Age or 25
+				if playerAge >= 55 then
+					return "👴 You're too old to have children. Biology has its limits!"
+				elseif playerAge >= 50 then
+					return "⚠️ At " .. playerAge .. ", having a child naturally is nearly impossible. Consider adoption instead!"
+				end
+
 				-- Must be in a committed relationship
 				if not (state.Flags.has_partner or state.Flags.married or state.Flags.engaged) then
 					return "💭 You're not in a relationship. Find a partner first!"
@@ -29816,6 +30409,40 @@ function LifeBackend:handleInteraction(player, payload)
 		end
 	end
 
+	-- CRITICAL FIX #AGE-INTERACTION-SERVER: Validate age on server side!
+	-- Client validates age but exploiters could bypass it - server must also check
+	-- User bug: Clients could call interactions at inappropriate ages
+	local playerAge = state.Age or 0
+	
+	-- Check minimum age for action (varies by action type)
+	-- Define minimum ages for sensitive actions on server side
+	local serverMinAges = {
+		propose = 18,
+		get_married = 18,
+		try_baby = 18,
+		eliminate = 18,
+		date = 16,
+		kiss = 16,
+		flirt = 16,
+		breakup = 16,
+		fight = 10,
+		party = 14,
+	}
+	
+	local serverMaxAges = {
+		try_baby = 55, -- Biological limit for having children
+	}
+	
+	local requiredMinAge = serverMinAges[actionId] or 0
+	if playerAge < requiredMinAge then
+		return { success = false, message = string.format("You must be at least %d years old.", requiredMinAge) }
+	end
+	
+	local maxAge = serverMaxAges[actionId]
+	if maxAge and playerAge > maxAge then
+		return { success = false, message = string.format("You're too old for this (max age: %d).", maxAge) }
+	end
+
 	-- Single-only actions (meet_someone etc.)
 	-- CRITICAL FIX: Check BOTH partner AND spouse (partner becomes spouse after marriage!)
 	-- Also check relationship flags for complete detection
@@ -30207,6 +30834,9 @@ function LifeBackend:verifyPathUnlockedJob(state, jobId, pathId)
 	elseif pathId == "royal" or pathId == "royal_born" then
 		-- CRITICAL FIX #32: Add royal path progress checking
 		progress = flags.royal_favor or flags.royal_progress or 0
+	elseif pathId == "superhero" then
+		-- CRITICAL FIX: Add superhero path progress checking
+		progress = flags.power_progress or flags.superhero_progress or 0
 	end
 	
 	-- Determine current stage
@@ -30304,12 +30934,19 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.interested_in_fame = true
 		-- CRITICAL FIX: Set flags needed for Fame tab to appear in ActivitiesScreen!
 		state.Flags.fame_career = true
-		state.Flags.content_creator = true
+		-- CRITICAL FIX #PROGRESSION-7: Do NOT set content_creator flag!
+		-- BUG: content_creator flag allowed viral events to fire immediately
+		-- The content_creator flag should ONLY be set after first video is posted
+		-- state.Flags.content_creator = true  -- REMOVED! Allows viral events
+		state.Flags.aspiring_content_creator = true -- Intent flag - doesn't trigger viral events
 		state.Flags.primary_wish_type = "celebrity"
-		-- CRITICAL FIX #57: Set first_video_posted so content creator events can trigger
-		-- Without this, isContentCreator() returns false and events don't fire
-		state.Flags.first_video_posted = true
-		state.Flags.social_media_presence = true
+		-- CRITICAL FIX #VIRAL-BUG-1: Do NOT set first_video_posted when starting path!
+		-- User bug: "i started the fame and fortune path and immediately a lifeevent says your video went viral!"
+		-- These flags should only be set AFTER player actually posts their first video via activity/event!
+		-- state.Flags.first_video_posted = true  -- REMOVED! Must be earned
+		-- state.Flags.social_media_presence = true  -- REMOVED! Must be earned
+		state.Flags.wants_to_create_content = true -- This indicates intent, not action
+		state.Flags.ready_to_start_creating = true -- This allows "first video" events to trigger
 		-- Initialize progress tracking for celebrity path
 		state.Flags.celebrity_progress = 0
 		state.Flags.celebrity_stage = 1
@@ -30318,18 +30955,21 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.aspiring_star = true
 		state.Flags.entertainment_ambition = true
 		state.Flags.aspiring_reached = true -- Stage flag for event triggers
-		-- Initialize FameState if not exists
+		-- Initialize FameState if not exists - but with 0 videos!
 		state.FameState = state.FameState or {
 			fame = 0,
 			careerPath = "aspiring",
-			socialFollowers = 1000, -- Start with some followers!
+			socialFollowers = 100, -- Start with minimal followers (friends/family)
 			contentPlatforms = { "YouTube", "TikTok" },
-			totalVideos = 1, -- CRITICAL FIX #57: Set initial video count
+			totalVideos = 0, -- CRITICAL FIX #VIRAL-BUG-2: Start with 0 videos!
 		}
 		state.FameState.pursuing = true
 		state.FameState.careerPath = state.FameState.careerPath or "aspiring"
-		state.FameState.totalVideos = state.FameState.totalVideos or 1 -- Ensure video count exists
-		state.Fame = math.max(state.Fame or 0, 5) -- Give starting fame
+		-- CRITICAL FIX: Don't override totalVideos if it already exists (from actual content creation)
+		if not state.FameState.totalVideos or state.FameState.totalVideos < 0 then
+			state.FameState.totalVideos = 0
+		end
+		state.Fame = math.max(state.Fame or 0, 1) -- Small starting fame (just from starting)
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Assign Content Creator job when starting Fame path!
@@ -30596,6 +31236,71 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.commoner_reached = true -- Stage flag for event triggers
 		-- CRITICAL: Do NOT set is_royalty = true here!
 		-- Player must marry into royalty or be born royal to become royalty
+	elseif pathId == "superhero" then
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- SUPERHERO/HIDDEN POWERS path initialization
+		-- CRITICAL: Flags must match what SuperheroEvents.eligibility checks for!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		print("[LifeBackend] ⚡ SUPERHERO PATH STARTED!")
+		-- Primary flags checked by SuperheroEvents eligibility functions
+		state.Flags.pursuing_powers = true
+		state.Flags.superhero_aspirant = true -- SuperheroEvents checks this!
+		state.Flags.power_interest = true -- SuperheroEvents checks this!
+		state.Flags.superhero_path_started = true -- SuperheroEvents checks this!
+		-- Additional tracking flags
+		state.Flags.power_aspirant = true
+		state.Flags.interested_in_powers = true
+		state.Flags.primary_wish_type = "superhero"
+		-- Initialize progress tracking for superhero path
+		state.Flags.power_progress = 0
+		state.Flags.superhero_progress = 0
+		state.Flags.superhero_stage = 0 -- Start at Stage 0 (Dormant) - power discovery advances to Stage 1
+		state.Flags.superhero_current_stage = "dormant"
+		-- Set flag to trigger power discovery events
+		state.Flags.awaiting_powers = true
+		state.Flags.power_eligible = true
+		print("[LifeBackend] ⚡ Flags set: pursuing_powers, superhero_aspirant, power_interest, superhero_path_started, awaiting_powers")
+	elseif pathId == "double_lives" then
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- DOUBLE LIVES/SECRET IDENTITY path initialization
+		-- Enables secret identity discovery events and spy/informant progression
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		print("[LifeBackend] 🕵️ DOUBLE LIVES PATH STARTED!")
+		-- Primary flags for double lives events
+		state.Flags.pursuing_secret_life = true
+		state.Flags.double_lives_aspirant = true
+		state.Flags.interested_in_secret_work = true
+		state.Flags.double_lives_path_started = true
+		state.Flags.primary_wish_type = "double_lives"
+		-- Initialize progress tracking
+		state.Flags.double_lives_progress = 0
+		state.Flags.double_lives_stage = 1
+		state.Flags.double_lives_current_stage = "recruited"
+		-- Make recruitment events more likely to trigger
+		state.Flags.open_to_recruitment = true
+		state.Flags.recruited_reached = true
+		print("[LifeBackend] 🕵️ Flags set: pursuing_secret_life, double_lives_aspirant, interested_in_secret_work, double_lives_path_started")
+	elseif pathId == "hacker" then
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- HACKER path initialization
+		-- Enables hacker discovery events and black hat/white hat progression
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		print("[LifeBackend] 💻 HACKER PATH STARTED!")
+		-- Primary flags for hacker events (matches HackerEvents eligibility)
+		state.Flags.hacker_interest = true
+		state.Flags.hacker_discovered = true
+		state.Flags.tech_interest = true
+		state.Flags.hacker_aspirant = true
+		state.Flags.hacker_path_started = true
+		state.Flags.primary_wish_type = "hacker"
+		-- Initialize progress tracking
+		state.Flags.hacker_progress = 0
+		state.Flags.hacker_stage = 1
+		state.Flags.hacker_current_stage = "script_kiddie"
+		-- Set script kiddie flag to unlock first hack events
+		state.Flags.script_kiddie = true
+		state.Flags.script_kiddie_reached = true
+		print("[LifeBackend] 💻 Flags set: hacker_interest, hacker_discovered, tech_interest, hacker_aspirant, hacker_path_started, script_kiddie")
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -30630,6 +31335,21 @@ function LifeBackend:startStoryPath(player, pathId)
 		table.insert(effects, "Royal romance events unlocked")
 		table.insert(effects, "Etiquette training available")
 		feedDetails = " You've caught the eye of royalty!"
+	elseif pathId == "superhero" then
+		table.insert(effects, "Power discovery events unlocked")
+		table.insert(effects, "Powers training available")
+		table.insert(effects, "Hero or Villain path awaits")
+		feedDetails = " Something is awakening inside you..."
+	elseif pathId == "double_lives" then
+		table.insert(effects, "Secret identity opportunities unlocked")
+		table.insert(effects, "Spy/Informant recruitment events")
+		table.insert(effects, "Mission-based gameplay available")
+		feedDetails = " Your double life begins in the shadows..."
+	elseif pathId == "hacker" then
+		table.insert(effects, "Hacking skills discovered")
+		table.insert(effects, "White Hat or Black Hat path awaits")
+		table.insert(effects, "Cybercrime or Security career")
+		feedDetails = " The digital world is your playground!"
 	end
 	
 	local feed = string.format("🌟 You began the %s path!%s", tostring(path.name or "new"), feedDetails)
@@ -30751,6 +31471,19 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			isOnPath = true
 			state.Paths.active = "political"
 			state.ActivePath = "political"
+		end
+	end
+	
+	-- Special handling for superhero path - players with powers can access
+	if pathId == "superhero" and not isOnPath then
+		local flags = state.Flags or {}
+		local isActuallySuperpowered = flags.has_powers or flags.pursuing_powers or 
+			flags.superhero_path_started or flags.power_discovered or
+			flags.superhero_aspirant or flags.superhero_awakened
+		if isActuallySuperpowered then
+			isOnPath = true
+			state.Paths.active = "superhero"
+			state.ActivePath = "superhero"
 		end
 	end
 	
@@ -30976,6 +31709,23 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			-- Also update RoyalState.favor for consistency
 			state.RoyalState = state.RoyalState or {}
 			state.RoyalState.favor = currentProgress
+		end
+
+		-- Superhero path: Increase power progress
+		if action.power_progress then
+			progressGained = action.power_progress
+			currentProgress = currentProgress + progressGained
+			
+			-- Update the main progress key
+			state.Flags[progressKey] = currentProgress
+			
+			-- power_progress is the SINGLE SOURCE OF TRUTH for superhero progression
+			state.Flags.power_progress = currentProgress
+			state.Flags.superhero_progress = currentProgress
+			
+			-- Update power level based on progress
+			local powerLevel = math.floor(currentProgress / 10) + 1
+			state.Flags.power_level = math.min(10, powerLevel)
 		end
 
 		-- Set any flags from the action
@@ -31213,6 +31963,61 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.public_duties = true
 					elseif stageInfo.stage == "young_royal" then
 						state.Flags.young_royal = true
+					end
+				elseif pathId == "superhero" then
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					-- SUPERHERO/HIDDEN POWERS path stage advancement flags
+					-- CRITICAL FIX #STAGE-REWARDS: Add real rewards for stage advancement!
+					-- User feedback: progression should feel rewarding with Fame, Money, unlocks
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					if stageInfo.stage == "legendary" then
+						state.Flags.legendary_power = true
+						state.Flags.power_mastered = true
+						state.Flags.world_renowned = true
+						state.Flags.power_level = 10
+						-- LEGENDARY REWARDS: World-famous, massive fame, huge money from sponsors
+						state.Fame = 100
+						state.Money = (state.Money or 0) + 5000000 -- Merchandising deals
+						state.Flags.superhero_legend = true
+						state.Flags.unlocks_legendary_events = true
+						state:AddFeed("🌟 You're a LEGENDARY hero! The world knows your name!")
+					elseif stageInfo.stage == "renowned" then
+						state.Flags.renowned_power = true
+						state.Flags.power_famous = true
+						state.Flags.power_level = math.max(state.Flags.power_level or 1, 7)
+						-- RENOWNED REWARDS: National fame, sponsorships
+						state.Fame = math.max(state.Fame or 0, 75)
+						state.Money = (state.Money or 0) + 500000 -- Sponsorship money
+						state.Flags.hero_endorsements = true
+						state.Flags.media_darling = true
+						state:AddFeed("⭐ You're RENOWNED! Sponsors are lining up!")
+					elseif stageInfo.stage == "rising" then
+						state.Flags.rising_power = true
+						state.Flags.power_recognized = true
+						state.Flags.power_level = math.max(state.Flags.power_level or 1, 5)
+						-- RISING REWARDS: Local fame, some recognition money
+						state.Fame = math.max(state.Fame or 0, 40)
+						state.Money = (state.Money or 0) + 50000 -- City rewards
+						state.Flags.local_hero = true
+						state.Flags.public_recognition = true
+						state:AddFeed("📈 You're a rising power! The city celebrates you!")
+					elseif stageInfo.stage == "training" then
+						state.Flags.power_trained = true
+						state.Flags.power_controlled = true
+						state.Flags.power_level = math.max(state.Flags.power_level or 1, 3)
+						-- TRAINING REWARDS: Controlled power unlocks more abilities
+						state.Fame = math.max(state.Fame or 0, 15)
+						state.Flags.power_control = true
+						state.Flags.can_use_powers_publicly = true
+						state:AddFeed("🎯 Your powers are under control! Time to use them!")
+					elseif stageInfo.stage == "awakening" then
+						state.Flags.powers_awakened = true
+						state.Flags.power_level = math.max(state.Flags.power_level or 1, 1)
+						-- AWAKENING REWARDS: The journey begins
+						state.Flags.power_discovered = true
+						state.Flags.has_powers = true -- Critical flag for eligibility
+						state.Flags.awakening_reached = true
+						state:AddFeed("✨ Your powers have AWAKENED! The world will never be the same!")
 					end
 				end
 
@@ -32443,6 +33248,15 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 		state.FormerFriends = {}
 		state.DeceasedPartners = {}
 		state.InteractionCooldowns = {}  -- CRITICAL FIX: Clear interaction cooldowns on time machine
+		
+		-- CRITICAL FIX #TIME-MACHINE-POPUPS: Clear queued popups and pending events!
+		-- Without this, old life's relationship popups and pending events would show for baby
+		state.QueuedRelationshipPopups = nil
+		state.PendingEvent = nil
+		state.awaitingDecision = false
+		state.Feed = {}  -- Clear feed for fresh start
+		state.YearLog = {}
+		state.PendingFeed = nil
 		
 		-- Clear all internal underscore fields
 		state._lastDecayPopupAge = nil

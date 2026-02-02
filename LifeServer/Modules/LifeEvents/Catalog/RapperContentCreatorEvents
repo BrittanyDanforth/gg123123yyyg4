@@ -1436,10 +1436,12 @@ RapperContentCreatorEvents.events = {
 		baseChance = 1.0,  -- CRITICAL FIX #621: GUARANTEED trigger
 		cooldown = 0,  -- CRITICAL FIX #622: No cooldown for foundation event
 		oneTime = true,
-		priority = "high",  -- CRITICAL FIX #623: High priority
+		priority = "critical",  -- CRITICAL FIX #VIRAL-BUG-3: CRITICAL priority to guarantee this fires FIRST!
 		isMilestone = true,  -- CRITICAL FIX #624: Treat as milestone
 		category = "career_creative",
 		-- CRITICAL FIX #625: Better eligibility check for content creators
+		-- CRITICAL FIX #VIRAL-BUG-4: Also include wants_to_create_content/ready_to_start_creating flags
+		-- CRITICAL FIX #PROGRESSION-9: Include aspiring_content_creator (set by Fame path)
 		eligibility = function(state)
 			-- Check job first
 			if state.CurrentJob then
@@ -1452,21 +1454,26 @@ RapperContentCreatorEvents.events = {
 					return true
 				end
 			end
-			-- Check flags
+			-- Check flags - including new "ready to start" flags from Fame path start
 			local flags = state.Flags or {}
 			if flags.pursuing_streaming or flags.pursuing_influencer or flags.pursuing_content 
-			   or flags.content_creator or flags.streamer or flags.youtuber then
+			   or flags.content_creator or flags.streamer or flags.youtuber
+			   or flags.wants_to_create_content or flags.ready_to_start_creating
+			   or flags.pursuing_fame or flags.celebrity_aspirant
+			   or flags.aspiring_content_creator then
 				return true
 			end
 			return false
 		end,
-		blockedByFlags = { first_video_posted = true },
+		blockedByFlags = { first_video_posted = true, first_video_uploaded = true },
 		
 		choices = {
 			{
 				text = "Gaming content - Let's Plays",
 				effects = { Happiness = 10 },
-				setFlags = { first_video_posted = true, gaming_creator = true },
+				-- CRITICAL FIX #PROGRESSION-10: Set content_creator flag NOW (after first video)
+				-- This allows viral events to trigger AFTER player actually creates content
+				setFlags = { first_video_posted = true, gaming_creator = true, content_creator = true },
 				feedText = "📹 First video posted! Gaming content. 47 views. Everyone starts somewhere!",
 				onResolve = function(state)
 					state.FameState = state.FameState or {}
@@ -1483,7 +1490,8 @@ RapperContentCreatorEvents.events = {
 			{
 				text = "Vlogs - Daily life content",
 				effects = { Happiness = 10 },
-				setFlags = { first_video_posted = true, vlog_creator = true },
+				-- CRITICAL FIX #PROGRESSION-10: Set content_creator flag NOW
+				setFlags = { first_video_posted = true, vlog_creator = true, content_creator = true },
 				feedText = "📹 First vlog posted! Showing your life. Authentic! 32 views. The journey begins!",
 				onResolve = function(state)
 					state.FameState = state.FameState or {}
@@ -1500,7 +1508,8 @@ RapperContentCreatorEvents.events = {
 			{
 				text = "Educational/Tutorial content",
 				effects = { Happiness = 10, Smarts = 3 },
-				setFlags = { first_video_posted = true, educational_creator = true },
+				-- CRITICAL FIX #PROGRESSION-10: Set content_creator flag NOW
+				setFlags = { first_video_posted = true, educational_creator = true, content_creator = true },
 				feedText = "📹 First tutorial posted! Teaching what you know. 89 views! Helpful content finds an audience!",
 				onResolve = function(state)
 					state.FameState = state.FameState or {}
@@ -1517,7 +1526,8 @@ RapperContentCreatorEvents.events = {
 			{
 				text = "Comedy/Entertainment skits",
 				effects = { Happiness = 12 },
-				setFlags = { first_video_posted = true, comedy_creator = true },
+				-- CRITICAL FIX #PROGRESSION-10: Set content_creator flag NOW
+				setFlags = { first_video_posted = true, comedy_creator = true, content_creator = true },
 				feedText = "📹 First skit posted! Making people laugh. 156 views! Comedy travels!",
 				onResolve = function(state)
 					state.FameState = state.FameState or {}

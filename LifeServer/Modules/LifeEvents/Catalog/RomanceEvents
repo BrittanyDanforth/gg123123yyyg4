@@ -214,7 +214,8 @@ local events = {
 		minAge = 16,
 		maxAge = 18,
 		oneTime = true,
-		blockedByFlags = { in_prison = true },
+		-- CRITICAL FIX #DUPE-PROM-2: Block if already experienced another prom event!
+		blockedByFlags = { in_prison = true, went_to_prom = true, prom_date = true, prom_attended = true, skipped_prom = true },
 		choices = {
 			{
 				index = 1,

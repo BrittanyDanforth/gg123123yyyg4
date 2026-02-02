@@ -6797,6 +6797,25 @@ function OccupationScreen:populateJobs()
 					showJob = false
 				end
 
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX: HIDE jobs player is too OLD for!
+				-- User complaint: "at age 70 I can apply for NBA jobs"
+				-- Sports careers have maxAge limits that MUST be enforced!
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				local jobMaxAge = job.maxAge
+				if showJob and jobMaxAge and age > jobMaxAge then
+					showJob = false
+				end
+
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX: HIDE jobs if player is RETIRED!
+				-- Retired players can't apply for new jobs - they're on pension!
+				-- Exception: Part-time/consulting jobs could be added later
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				if showJob and isRetired then
+					showJob = false
+				end
+
 				-- HIDE jobs requiring education player doesn't have
 				if showJob and job.requirement then
 					local reqRank = EducationRanks[job.requirement] or 0
@@ -9162,6 +9181,13 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	local meetsEdu = true
 	local eduNeeded = nil
 	local inJail = self:isInJail()
+	local isRetired = self:isRetired()
+
+	-- CRITICAL FIX #AGE-MAX-CLIENT-1: Check max age requirement!
+	-- User bug: "WHEN IM 60-70 YEARS OLD... I GO TO OCCUPATIONSCREEN AND APPLY TO NBA"
+	-- Sports jobs have maxAge limits that must be enforced on client too!
+	local maxAge = job.maxAge
+	local tooOld = maxAge and age > maxAge
 
 	-- Check education requirement (FIXED to match actual Education IDs)
 	if job.requirement then
@@ -9186,9 +9212,11 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 		experienceNeeded = experienceNeeded or job.requiresExp
 	end
 
-	-- Can't apply if in jail OR missing experience requirements
-	local canApply = meetsAge and meetsEdu and meetsExperience and not inJail
-	local isLockedByExperience = not meetsExperience and meetsAge and meetsEdu and not inJail
+	-- CRITICAL FIX #RETIRED-CLIENT-1: Retired players can't apply for new jobs!
+	-- CRITICAL FIX #AGE-MAX-CLIENT-2: Players over maxAge can't apply for certain jobs (e.g., NBA)
+	-- Can't apply if in jail OR missing experience requirements OR retired OR too old
+	local canApply = meetsAge and meetsEdu and meetsExperience and not inJail and not isRetired and not tooOld
+	local isLockedByExperience = not meetsExperience and meetsAge and meetsEdu and not inJail and not isRetired and not tooOld
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL REVAMP: Premium Card with Shell Structure (like LifeClient popup)
@@ -9397,8 +9425,13 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	salaryLabel.Parent = salaryBadge
 
 	-- Requirements - CRITICAL FIX #350: Show experience requirements prominently
+	-- CRITICAL FIX #AGE-MAX-CLIENT-3: Show "Too Old" and "Retired" status
 	local reqText = ""
-	if not meetsAge then
+	if isRetired then
+		reqText = "🛋️ You're retired"
+	elseif tooOld then
+		reqText = "⏰ Max age " .. maxAge .. " (you're " .. age .. ")"
+	elseif not meetsAge then
 		reqText = "Age " .. minAge .. "+"
 	elseif not meetsEdu then
 		reqText = "Need " .. eduNeeded
@@ -9525,12 +9558,19 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	applyBtn.TextSize = IS_TINY_PHONE and 10 or (IS_SMALL_PHONE and 11 or 15)
 	applyBtn.TextColor3 = canApply and C.White or C.Gray500
 	-- Button text based on why they can't apply
+	-- CRITICAL FIX #AGE-MAX-CLIENT-4: Show "Retired" and "Too Old" button text
 	local btnText = "Apply"
 	local btnEmoji = "→"
 	if not canApply then
 		if inJail then
 			btnText = "Jailed"
 			btnEmoji = "⛓️"
+		elseif isRetired then
+			btnText = "Retired"
+			btnEmoji = "🛋️"
+		elseif tooOld then
+			btnText = "Too Old"
+			btnEmoji = "👴"
 		elseif not meetsAge then
 			btnText = "Age " .. minAge
 			btnEmoji = "🔒"
