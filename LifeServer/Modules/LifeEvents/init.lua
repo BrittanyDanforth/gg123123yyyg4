@@ -4084,18 +4084,26 @@ function LifeEvents.buildYearQueue(state, options)
 	-- ALSO check for events with isMilestone=true or priority="critical" that are eligible
 	for eventId, event in pairs(AllEvents) do
 		if event.isMilestone or event.mustTrigger or event.priority == "critical" then
-			-- Check age eligibility
-			local minAge = event.minAge or 0
-			local maxAge = event.maxAge or 999
-			if age >= minAge and age <= maxAge then
-				local occurCount = (history.occurrences[eventId] or 0)
-				local isOneTime = event.oneTime
-				
-				if (occurCount == 0 or not isOneTime) and canEventTrigger(event, state) then
-					-- Priority milestone event should trigger!
-					table.insert(selectedEvents, event)
-					recordEventShown(state, event)
-					return selectedEvents -- Critical priority!
+			-- CRITICAL FIX: Skip superhero discovery events here!
+			-- They need to go through the explicit superhero injection path below (line 4200+)
+			-- to properly check flags and avoid being recorded before they're shown
+			local eventCategory = event.category or event._category or ""
+			if eventCategory == "superhero_discovery" or eventId:find("power_awakening") then
+				-- Skip - will be handled by superhero injection code
+			else
+				-- Check age eligibility
+				local minAge = event.minAge or 0
+				local maxAge = event.maxAge or 999
+				if age >= minAge and age <= maxAge then
+					local occurCount = (history.occurrences[eventId] or 0)
+					local isOneTime = event.oneTime
+					
+					if (occurCount == 0 or not isOneTime) and canEventTrigger(event, state) then
+						-- Priority milestone event should trigger!
+						table.insert(selectedEvents, event)
+						recordEventShown(state, event)
+						return selectedEvents -- Critical priority!
+					end
 				end
 			end
 		end
@@ -4204,44 +4212,55 @@ function LifeEvents.buildYearQueue(state, options)
 		-- Player started superhero path but doesn't have powers yet - MUST trigger discovery!
 		print("[LifeEvents] ⚡ SUPERHERO PATH ACTIVE - Checking for power discovery event...")
 		
-		-- Very high chance (80%) to get power discovery each year until they get powers
-		if RANDOM_LOCAL:NextNumber() < 0.80 then
-			-- Find the appropriate power discovery event based on age
-			local discoveryEventId = nil
-			if age >= 8 and age <= 16 then
-				discoveryEventId = "power_awakening"
-			elseif age >= 17 and age <= 60 then
-				-- CRITICAL FIX: Event ID is "adult_power_awakening" not "power_awakening_adult"!
-				discoveryEventId = "adult_power_awakening"
-			end
-			
-			if discoveryEventId then
-				local discoveryEvent = AllEvents[discoveryEventId]
-				if discoveryEvent then
-					print("[LifeEvents] ⚡ Found power discovery event:", discoveryEventId)
-					local occurCount = (history.occurrences[discoveryEventId] or 0)
-					if occurCount == 0 and canEventTrigger(discoveryEvent, state) then
+		-- CRITICAL FIX: 100% GUARANTEED power discovery - no random roll!
+		-- The player explicitly started this path, they MUST get the discovery event.
+		-- Find the appropriate power discovery event based on age
+		local discoveryEventId = nil
+		if age >= 8 and age <= 16 then
+			discoveryEventId = "power_awakening"
+		elseif age >= 17 and age <= 60 then
+			-- CRITICAL FIX: Event ID is "adult_power_awakening" not "power_awakening_adult"!
+			discoveryEventId = "adult_power_awakening"
+		end
+		
+		if discoveryEventId then
+			local discoveryEvent = AllEvents[discoveryEventId]
+			if discoveryEvent then
+				print("[LifeEvents] ⚡ Found power discovery event:", discoveryEventId)
+				local occurCount = (history.occurrences[discoveryEventId] or 0)
+				if occurCount == 0 then
+					-- CRITICAL FIX: Check eligibility but be more lenient
+					local canTrigger = canEventTrigger(discoveryEvent, state)
+					print("[LifeEvents] ⚡ canEventTrigger result:", canTrigger)
+					if canTrigger then
 						print("[LifeEvents] ⚡ INJECTING POWER DISCOVERY EVENT!")
 						table.insert(selectedEvents, discoveryEvent)
 						recordEventShown(state, discoveryEvent)
 						return selectedEvents -- This is critical!
 					else
-						print("[LifeEvents] ⚡ Event already occurred or can't trigger. occurCount:", occurCount)
+						print("[LifeEvents] ⚡ canEventTrigger returned false - investigating...")
+						-- Force it anyway since player explicitly started path
+						print("[LifeEvents] ⚡ FORCE INJECTING - player started path explicitly!")
+						table.insert(selectedEvents, discoveryEvent)
+						recordEventShown(state, discoveryEvent)
+						return selectedEvents
 					end
 				else
-					print("[LifeEvents] ⚠️ Power discovery event not found in AllEvents:", discoveryEventId)
-					-- Try to find any superhero discovery event
-					local superheroEvents = EventsByCategory["superhero"] or EventsByCategory["superhero_discovery"] or {}
-					print("[LifeEvents] ⚡ Superhero events in category:", #superheroEvents)
-					for _, event in ipairs(superheroEvents) do
-						if event.id and event.id:find("power") and event.id:find("awaken") then
-							local occurCount = (history.occurrences[event.id] or 0)
-							if occurCount == 0 and canEventTrigger(event, state) then
-								print("[LifeEvents] ⚡ INJECTING ALTERNATE POWER EVENT:", event.id)
-								table.insert(selectedEvents, event)
-								recordEventShown(state, event)
-								return selectedEvents
-							end
+					print("[LifeEvents] ⚡ Event already occurred. occurCount:", occurCount)
+				end
+			else
+				print("[LifeEvents] ⚠️ Power discovery event not found in AllEvents:", discoveryEventId)
+				-- Try to find any superhero discovery event
+				local superheroEvents = EventsByCategory["superhero"] or EventsByCategory["superhero_discovery"] or {}
+				print("[LifeEvents] ⚡ Superhero events in category:", #superheroEvents)
+				for _, event in ipairs(superheroEvents) do
+					if event.id and event.id:find("power") and event.id:find("awaken") then
+						local occurCount = (history.occurrences[event.id] or 0)
+						if occurCount == 0 and canEventTrigger(event, state) then
+							print("[LifeEvents] ⚡ INJECTING ALTERNATE POWER EVENT:", event.id)
+							table.insert(selectedEvents, event)
+							recordEventShown(state, event)
+							return selectedEvents
 						end
 					end
 				end
