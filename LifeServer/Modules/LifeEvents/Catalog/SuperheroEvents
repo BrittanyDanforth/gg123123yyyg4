@@ -117,6 +117,8 @@ end
 
 -- Modify alignment (positive = more heroic, negative = more villainous)
 -- CRITICAL FIX: Also increments superhero_progress to track path advancement
+-- CRITICAL FIX #2: Sets BOTH hero_path/villain_path AND hero_alignment/villain_alignment
+-- LifeBackend activities use hero_alignment/villain_alignment in requiresFlags!
 local function modifyAlignment(state, amount)
 	state.Flags = state.Flags or {}
 	if amount > 0 then
@@ -129,19 +131,29 @@ local function modifyAlignment(state, amount)
 	-- This ensures progression tracking works for all events that affect alignment
 	local progressGain = math.ceil(math.abs(amount) / 5) -- Convert alignment change to progress
 	state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + progressGain
+	state.Flags.power_progress = (state.Flags.power_progress or 0) + progressGain -- Also update power_progress
 
 	-- Update path flags based on alignment
 	local alignment = getAlignment(state)
 	if alignment >= 30 then
+		-- CRITICAL FIX: Set BOTH sets of flags for compatibility!
+		-- Events use hero_path, Activities use hero_alignment (as boolean)
 		state.Flags.hero_path = true
+		state.Flags.is_hero = true -- Additional compatibility flag
 		state.Flags.villain_path = nil
+		state.Flags.is_villain = nil
 		state.Flags.antihero_path = nil
 	elseif alignment <= -30 then
 		state.Flags.villain_path = true
+		state.Flags.is_villain = true -- Additional compatibility flag
 		state.Flags.hero_path = nil
+		state.Flags.is_hero = nil
 		state.Flags.antihero_path = nil
 	else
 		state.Flags.antihero_path = true
+		-- Neutral alignment - clear exclusive flags
+		state.Flags.is_hero = nil
+		state.Flags.is_villain = nil
 	end
 end
 

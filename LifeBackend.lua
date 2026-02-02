@@ -9306,12 +9306,14 @@ local ActivityCatalog = {
 		setFlags = { power_knowledge = true },
 	},
 	-- Hero activities
+	-- CRITICAL FIX: Use hero_path/villain_path (set by SuperheroEvents modifyAlignment)
+	-- instead of hero_alignment/villain_alignment (which are NUMBERs, not booleans)
 	patrol_city = {
 		stats = { Happiness = 10, Health = -2 },
 		feed = "patrolled the city looking for crime!",
 		cost = 0,
 		requiresAge = 12,
-		requiresFlag = "hero_alignment",
+		requiresFlag = "hero_path",
 		powersEffect = { fame = 5 },
 		fameEffect = { fame = 5 },
 	},
@@ -9320,7 +9322,7 @@ local ActivityCatalog = {
 		feed = "saved someone in danger!",
 		cost = 0,
 		requiresAge = 14,
-		requiresFlag = "hero_alignment",
+		requiresFlag = "hero_path",
 		powersEffect = { fame = 8, alignment = 5 },
 		fameEffect = { fame = 8 },
 	},
@@ -9329,7 +9331,7 @@ local ActivityCatalog = {
 		feed = "fought criminals using your powers!",
 		cost = 0,
 		requiresAge = 16,
-		requiresFlag = "hero_alignment",
+		requiresFlag = "hero_path",
 		risk = 20,
 		powersEffect = { fame = 10, alignment = 3 },
 		fameEffect = { fame = 10 },
@@ -9339,7 +9341,7 @@ local ActivityCatalog = {
 		feed = "made a public appearance as a hero!",
 		cost = 0,
 		requiresAge = 16,
-		requiresFlag = "hero_alignment",
+		requiresFlag = "hero_path",
 		powersEffect = { fame = 15 },
 		fameEffect = { fame = 20, followers = 1000 },
 	},
@@ -9348,7 +9350,7 @@ local ActivityCatalog = {
 		feed = "mentored a young hero!",
 		cost = 0,
 		requiresAge = 20,
-		requiresFlag = "hero_alignment",
+		requiresFlag = "hero_path",
 		setFlags = { has_sidekick = true, team_leader = true },
 	},
 	-- Villain activities
@@ -9357,7 +9359,7 @@ local ActivityCatalog = {
 		feed = "planned an evil scheme!",
 		cost = 0,
 		requiresAge = 12,
-		requiresFlag = "villain_alignment",
+		requiresFlag = "villain_path",
 		powersEffect = { alignment = -5 },
 	},
 	rob_bank = {
@@ -9365,7 +9367,7 @@ local ActivityCatalog = {
 		feed = "robbed a bank with your powers!",
 		cost = 0,
 		requiresAge = 16,
-		requiresFlag = "villain_alignment",
+		requiresFlag = "villain_path",
 		risk = 50,
 		powersEffect = { fame = 10, alignment = -10, money = { 50000, 500000 } },
 		setFlags = { bank_robber = true, wanted = true },
@@ -9375,7 +9377,7 @@ local ActivityCatalog = {
 		feed = "intimidated the city with your powers!",
 		cost = 0,
 		requiresAge = 16,
-		requiresFlag = "villain_alignment",
+		requiresFlag = "villain_path",
 		risk = 30,
 		powersEffect = { fame = 8, alignment = -8 },
 		setFlags = { feared = true },
@@ -9385,7 +9387,7 @@ local ActivityCatalog = {
 		feed = "recruited minions to serve you!",
 		cost = 10000,
 		requiresAge = 18,
-		requiresFlag = "villain_alignment",
+		requiresFlag = "villain_path",
 		powersEffect = { alignment = -5 },
 		setFlags = { has_minions = true },
 	},
@@ -9394,7 +9396,7 @@ local ActivityCatalog = {
 		feed = "built a secret lair!",
 		cost = 100000,
 		requiresAge = 20,
-		requiresFlag = "villain_alignment",
+		requiresFlag = "villain_path",
 		setFlags = { has_lair = true },
 	},
 	-- Neutral powers activities
@@ -11248,7 +11250,8 @@ local StoryPathActions = {
 			successText = "You stopped a crime in progress! The city is grateful.",
 			failText = "The patrol was uneventful, but you're always vigilant.",
 			setFlags = { hero_patrol = true, protector = true },
-			requiresFlags = { hero_alignment = true },
+			-- CRITICAL FIX: Use hero_path (set by SuperheroEvents) instead of hero_alignment (which is a NUMBER)
+			requiresFlags = { hero_path = true },
 			maxUsesPerYear = 2,
 		},
 		rescue_mission = {
@@ -11259,7 +11262,7 @@ local StoryPathActions = {
 			successText = "You saved lives today! The news is calling you a hero!",
 			failText = "The rescue was difficult, but you did your best.",
 			setFlags = { lifesaver = true },
-			requiresFlags = { hero_alignment = true },
+			requiresFlags = { hero_path = true },
 			maxUsesPerYear = 1,
 		},
 		fight_villain = {
@@ -11270,7 +11273,7 @@ local StoryPathActions = {
 			successText = "You defeated a dangerous villain! The city celebrates!",
 			failText = "The villain escaped, but you'll get them next time.",
 			setFlags = { villain_fighter = true },
-			requiresFlags = { hero_alignment = true },
+			requiresFlags = { hero_path = true },
 			maxUsesPerYear = 1,
 		},
 		plan_scheme = {
@@ -11278,7 +11281,8 @@ local StoryPathActions = {
 			power_progress = 3,
 			successText = "Your scheme is coming together perfectly...",
 			setFlags = { schemer = true },
-			requiresFlags = { villain_alignment = true },
+			-- CRITICAL FIX: Use villain_path (set by SuperheroEvents) instead of villain_alignment (which is a NUMBER)
+			requiresFlags = { villain_path = true },
 			maxUsesPerYear = 2,
 		},
 		rob_bank = {
@@ -11289,7 +11293,7 @@ local StoryPathActions = {
 			successText = "The heist was a success! You're richer and more feared.",
 			failText = "The security was tighter than expected. Close call!",
 			setFlags = { bank_robber = true },
-			requiresFlags = { villain_alignment = true },
+			requiresFlags = { villain_path = true },
 			maxUsesPerYear = 1,
 		},
 		intimidate_city = {
@@ -11300,7 +11304,7 @@ local StoryPathActions = {
 			successText = "The city trembles at your name! Fear is power.",
 			failText = "Some heroes tried to stop you. They'll regret that.",
 			setFlags = { feared = true },
-			requiresFlags = { villain_alignment = true },
+			requiresFlags = { villain_path = true },
 			maxUsesPerYear = 2,
 		},
 		secret_identity = {
@@ -31369,6 +31373,19 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			isOnPath = true
 			state.Paths.active = "political"
 			state.ActivePath = "political"
+		end
+	end
+	
+	-- Special handling for superhero path - players with powers can access
+	if pathId == "superhero" and not isOnPath then
+		local flags = state.Flags or {}
+		local isActuallySuperpowered = flags.has_powers or flags.pursuing_powers or 
+			flags.superhero_path_started or flags.power_discovered or
+			flags.superhero_aspirant or flags.superhero_awakened
+		if isActuallySuperpowered then
+			isOnPath = true
+			state.Paths.active = "superhero"
+			state.ActivePath = "superhero"
 		end
 	end
 	

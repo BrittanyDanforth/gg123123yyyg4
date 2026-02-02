@@ -1691,18 +1691,19 @@ local StoryPathData = {
 		activities = {
 			{ id = "train_powers", name = "Train Powers", emoji = "🎯", desc = "Push your abilities to new limits", effect = "+Power Level", stat = "power_progress" },
 			{ id = "meditation", name = "Power Meditation", emoji = "🧘", desc = "Focus and control your powers", effect = "+Control +Happiness", stat = "power_progress" },
+			-- CRITICAL FIX: Use hero_path/villain_path (set by SuperheroEvents) instead of hero_alignment/villain_alignment (which are NUMBERs)
 			{ id = "patrol_city", name = "Patrol City", emoji = "🦸", desc = "Protect the innocent", effect = "+Fame (Hero)", stat = "power_progress",
-				requiresFlags = { hero_alignment = true }, lockedText = "🔒 Choose the Hero path first" },
+				requiresFlags = { hero_path = true }, lockedText = "🔒 Choose the Hero path first" },
 			{ id = "rescue_mission", name = "Rescue Mission", emoji = "🚨", desc = "Save lives in danger", effect = "+Fame +Progress", stat = "power_progress",
-				requiresFlags = { hero_alignment = true }, lockedText = "🔒 Choose the Hero path first" },
+				requiresFlags = { hero_path = true }, lockedText = "🔒 Choose the Hero path first" },
 			{ id = "fight_villain", name = "Fight Villain", emoji = "⚔️", desc = "Battle evil!", effect = "+Fame +Progress", risk = 40, stat = "power_progress",
-				requiresFlags = { hero_alignment = true }, lockedText = "🔒 Choose the Hero path first" },
+				requiresFlags = { hero_path = true }, lockedText = "🔒 Choose the Hero path first" },
 			{ id = "plan_scheme", name = "Plan Scheme", emoji = "😈", desc = "Plot your evil plans", effect = "+Smarts -Alignment", stat = "power_progress",
-				requiresFlags = { villain_alignment = true }, lockedText = "🔒 Choose the Villain path first" },
+				requiresFlags = { villain_path = true }, lockedText = "🔒 Choose the Villain path first" },
 			{ id = "rob_bank", name = "Rob Bank", emoji = "🏦", desc = "Use your powers for profit", effect = "+$50K-200K", risk = 50, stat = "power_progress",
-				requiresFlags = { villain_alignment = true }, lockedText = "🔒 Choose the Villain path first" },
+				requiresFlags = { villain_path = true }, lockedText = "🔒 Choose the Villain path first" },
 			{ id = "intimidate_city", name = "Intimidate City", emoji = "💀", desc = "Make them fear you", effect = "+Fear +Fame", risk = 25, stat = "power_progress",
-				requiresFlags = { villain_alignment = true }, lockedText = "🔒 Choose the Villain path first" },
+				requiresFlags = { villain_path = true }, lockedText = "🔒 Choose the Villain path first" },
 			{ id = "secret_identity", name = "Maintain Secret Identity", emoji = "🎭", desc = "Keep your identity hidden", effect = "+Safety", stat = "power_progress" },
 			{ id = "public_appearance", name = "Public Appearance", emoji = "📸", desc = "Show yourself to the public", effect = "+Fame", stat = "power_progress" },
 		}
@@ -7557,8 +7558,10 @@ function ActivitiesScreen:populatePowers()
 	local powerType = flags.power_type or "unknown"
 	local powerLevel = flags.power_level or 1
 	local alignment = flags.moral_alignment or 50
-	local isHero = flags.hero_alignment or flags.is_hero
-	local isVillain = flags.villain_alignment or flags.is_villain
+	-- CRITICAL FIX: hero_alignment/villain_alignment are NUMBERs tracking total actions
+	-- Use hero_path/villain_path (booleans set by SuperheroEvents modifyAlignment)
+	local isHero = flags.hero_path or flags.is_hero
+	local isVillain = flags.villain_path or flags.is_villain
 	
 	-- Determine alignment text
 	local alignmentText = "Neutral"
