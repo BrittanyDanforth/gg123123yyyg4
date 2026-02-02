@@ -268,6 +268,9 @@ Childhood.events = {
 		question = "What do you two do together?",
 		minAge = 5, maxAge = 8,
 		oneTime = true,
+		-- CRITICAL FIX: Block if already has best friend to prevent duplicate events
+		-- BUG: first_best_friend and milestone_first_best_friend could both trigger
+		blockedByFlags = { has_best_friend = true, social_butterfly = true, neighborhood_kid = true, gamer_kid = true },
 
 		-- META
 		stage = STAGE,
@@ -1402,6 +1405,9 @@ Childhood.events = {
 		question = "How does it go?",
 		minAge = 6, maxAge = 10,
 		oneTime = true,
+		-- CRITICAL FIX: Block if already had sleepover to prevent duplicate events
+		-- BUG: sleepover_first, childhood_sleepover, and early_sleepover could all trigger
+		blockedByFlags = { had_sleepover = true, loves_sleepovers = true, gets_homesick = true, close_friendships = true, sleepover_done = true },
 
 		stage = STAGE,
 		ageBand = "childhood",
@@ -4464,6 +4470,9 @@ Childhood.events = {
 		cooldown = 4,
 		category = "childhood",
 		tags = { "childhood", "social", "sleepover" },
+		-- CRITICAL FIX: Block if already had sleepover to prevent duplicate events
+		-- BUG: sleepover_first, childhood_sleepover, and early_sleepover could all trigger
+		blockedByFlags = { had_sleepover = true, loves_sleepovers = true, gets_homesick = true, close_friendships = true, sleepover_homesick = true, good_sleepover = true },
 		
 		choices = {
 			{

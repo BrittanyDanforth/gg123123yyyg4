@@ -2007,6 +2007,9 @@ Milestones.events = {
 		oneTime = true,
 		priority = "high",
 		isMilestone = true,
+		-- CRITICAL FIX: Block if already has best friend to prevent duplicate events
+		-- BUG: first_best_friend and milestone_first_best_friend could both trigger
+		blockedByFlags = { has_best_friend = true, creative_play = true, builder = true, sporty = true, curious = true },
 
 		stage = "childhood",
 		ageBand = "early_childhood",

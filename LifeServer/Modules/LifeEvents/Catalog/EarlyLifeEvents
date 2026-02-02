@@ -699,7 +699,9 @@ EarlyLifeEvents.events = {
 		baseChance = 0.5, -- CRITICAL FIX: Reduced from 0.7
 		cooldown = 5, -- CRITICAL FIX: Increased
 		maxOccurrences = 3, -- Can have a few sleepovers
-		blockedByFlags = { in_prison = true, dropped_out = true },
+		-- CRITICAL FIX: Block if already had first sleepover to prevent duplicate "first sleepover" events
+		-- BUG: sleepover_first, childhood_sleepover, and early_sleepover could all trigger as "first"
+		blockedByFlags = { in_prison = true, dropped_out = true, loves_sleepovers = true, gets_homesick = true, close_friendships = true, sleepover_homesick = true, good_sleepover = true },
 		
 		choices = {
 			{
