@@ -4268,6 +4268,39 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ALIGNMENT-INJECTION: Force alignment event IMMEDIATELY after awakening
+	-- User reported: "powers_confirmed_what_now showed up at age 24 - way too late!"
+	-- This ensures the player chooses hero/villain path BEFORE any mission events fire
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if flags.has_powers and flags.superhero_confirmed and not flags.powers_path_chosen then
+		print("[LifeEvents] ⚡ ALIGNMENT EVENT NEEDED - Player has powers but hasn't chosen path!")
+		local alignmentEvent = AllEvents["powers_confirmed_what_now"]
+		if alignmentEvent then
+			local occurCount = (history.occurrences["powers_confirmed_what_now"] or 0)
+			if occurCount == 0 then
+				local canTrigger = canEventTrigger(alignmentEvent, state)
+				print("[LifeEvents] ⚡ Alignment event canTrigger:", canTrigger)
+				if canTrigger then
+					print("[LifeEvents] ⚡ INJECTING ALIGNMENT EVENT - powers_confirmed_what_now")
+					table.insert(selectedEvents, alignmentEvent)
+					recordEventShown(state, alignmentEvent)
+					return selectedEvents -- MUST return immediately to ensure this fires first
+				else
+					-- Force inject anyway - player NEEDS to choose their path
+					print("[LifeEvents] ⚡ FORCE INJECTING ALIGNMENT EVENT (canTrigger was false)")
+					table.insert(selectedEvents, alignmentEvent)
+					recordEventShown(state, alignmentEvent)
+					return selectedEvents
+				end
+			else
+				print("[LifeEvents] ⚡ Alignment event already occurred. occurCount:", occurCount)
+			end
+		else
+			print("[LifeEvents] ⚠️ powers_confirmed_what_now event not found in AllEvents!")
+		end
+	end
+	
 	-- SUPERHERO HAS POWERS: 40% chance to get a superhero event each year
 	-- CRITICAL FIX #PATH-INJECT-1: Don't early return for regular superhero events!
 	-- Early returns were causing yearly variety to drop. Only milestone/critical events should return early.
@@ -4275,7 +4308,8 @@ function LifeEvents.buildYearQueue(state, options)
 	if flags.has_powers then
 		local superheroEvents = EventsByCategory["superhero"] or {}
 		-- Also check superhero-related categories
-		local additionalCategories = { "superhero_discovery", "superhero_alignment", "superhero_identity", "superhero_mission", "superhero_nemesis", "superhero_crisis" }
+		-- CRITICAL FIX: Added superhero_training so training events fire at stages 2-3!
+		local additionalCategories = { "superhero_discovery", "superhero_alignment", "superhero_identity", "superhero_mission", "superhero_nemesis", "superhero_crisis", "superhero_training" }
 		for _, catName in ipairs(additionalCategories) do
 			local catEvents = EventsByCategory[catName] or {}
 			for _, evt in ipairs(catEvents) do

@@ -537,7 +537,7 @@ SuperheroEvents.DiscoveryEvents = {
 					-- CRITICAL FIX: Must call confirmPowerType to set superhero_power_type, superhero_confirmed, etc.!
 					confirmPowerType(state, "strength")
 					state.Flags.power_denial = nil -- Clear denial flag
-					state:AddFeed("✨ Your SUPER STRENGTH is now fully confirmed! Check your Powers tab!")
+					state:AddFeed("✨ Your SUPER STRENGTH is now fully confirmed! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -549,7 +549,7 @@ SuperheroEvents.DiscoveryEvents = {
 					-- CRITICAL FIX: Must call confirmPowerType!
 					confirmPowerType(state, "speed")
 					state.Flags.power_denial = nil
-					state:AddFeed("✨ Your SUPER SPEED is now fully confirmed! Check your Powers tab!")
+					state:AddFeed("✨ Your SUPER SPEED is now fully confirmed! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -561,7 +561,7 @@ SuperheroEvents.DiscoveryEvents = {
 					-- CRITICAL FIX: Must call confirmPowerType!
 					confirmPowerType(state, "invisibility")
 					state.Flags.power_denial = nil
-					state:AddFeed("✨ Your INVISIBILITY is now fully confirmed! Check your Powers tab!")
+					state:AddFeed("✨ Your INVISIBILITY is now fully confirmed! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -574,7 +574,7 @@ SuperheroEvents.DiscoveryEvents = {
 					confirmPowerType(state, "elemental")
 					state.Flags.power_control = 5 -- Elements are dangerous - override default
 					state.Flags.power_denial = nil
-					state:AddFeed("✨ Your ELEMENTAL CONTROL is now fully confirmed! Check your Powers tab!")
+					state:AddFeed("✨ Your ELEMENTAL CONTROL is now fully confirmed! Check your Powers tab inside Actions!")
 				end,
 			},
 		},
@@ -641,7 +641,7 @@ SuperheroEvents.DiscoveryEvents = {
 					confirmPowerType(state, "tech")
 					state.Flags.power_level = 2 -- Tech starts slightly higher
 					state.Flags.power_control = 50 -- Good control since it's technology
-					state:AddFeed("✨ Your TECH GENIUS abilities are confirmed! Check your Powers tab!")
+					state:AddFeed("✨ Your TECH GENIUS abilities are confirmed! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -655,7 +655,7 @@ SuperheroEvents.DiscoveryEvents = {
 					confirmPowerType(state, "tech")
 					state.Flags.power_level = 2
 					state.Flags.power_control = 60
-					state:AddFeed("✨ Your TECH GENIUS abilities are confirmed! Check your Powers tab!")
+					state:AddFeed("✨ Your TECH GENIUS abilities are confirmed! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -728,7 +728,7 @@ SuperheroEvents.DiscoveryEvents = {
 					state.Flags.power_control = 20 -- Healing is instinctive - override default
 					-- Healing powers start slightly heroic
 					modifyAlignment(state, 10)
-					state:AddFeed("✨ Your HEALING power is confirmed! A rare and precious gift! Check your Powers tab!")
+					state:AddFeed("✨ Your HEALING power is confirmed! A rare and precious gift! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -811,7 +811,7 @@ SuperheroEvents.DiscoveryEvents = {
 					triggerAwakening(state)
 					confirmPowerType(state, "strength")
 					state.Flags.power_control = 15 -- Adults have slightly more control
-					state:AddFeed("✨ Something has AWAKENED inside you. You have SUPER STRENGTH! Check your Powers tab!")
+					state:AddFeed("✨ Something has AWAKENED inside you. You have SUPER STRENGTH! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -823,7 +823,7 @@ SuperheroEvents.DiscoveryEvents = {
 					triggerAwakening(state)
 					confirmPowerType(state, "speed")
 					state.Flags.power_control = 15
-					state:AddFeed("✨ Something has AWAKENED inside you. You have SUPER SPEED! Check your Powers tab!")
+					state:AddFeed("✨ Something has AWAKENED inside you. You have SUPER SPEED! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -835,7 +835,7 @@ SuperheroEvents.DiscoveryEvents = {
 					triggerAwakening(state)
 					confirmPowerType(state, "telepathy")
 					state.Flags.power_control = 10
-					state:AddFeed("✨ Something has AWAKENED inside you. You can READ MINDS! Check your Powers tab!")
+					state:AddFeed("✨ Something has AWAKENED inside you. You can READ MINDS! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -847,7 +847,7 @@ SuperheroEvents.DiscoveryEvents = {
 					triggerAwakening(state)
 					confirmPowerType(state, "flight")
 					state.Flags.power_control = 20
-					state:AddFeed("✨ Something has AWAKENED inside you. You can FLY! Check your Powers tab!")
+					state:AddFeed("✨ Something has AWAKENED inside you. You can FLY! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -859,7 +859,7 @@ SuperheroEvents.DiscoveryEvents = {
 					triggerAwakening(state)
 					confirmPowerType(state, "invisibility")
 					state.Flags.power_control = 15
-					state:AddFeed("✨ Something has AWAKENED inside you. You can turn INVISIBLE! Check your Powers tab!")
+					state:AddFeed("✨ Something has AWAKENED inside you. You can turn INVISIBLE! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -871,7 +871,7 @@ SuperheroEvents.DiscoveryEvents = {
 					triggerAwakening(state)
 					confirmPowerType(state, "elemental")
 					state.Flags.power_control = 10 -- Elemental is harder to control
-					state:AddFeed("✨ Something has AWAKENED inside you. You can control FIRE! Check your Powers tab!")
+					state:AddFeed("✨ Something has AWAKENED inside you. You can control FIRE! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -930,7 +930,9 @@ SuperheroEvents.AlignmentEvents = {
 				onResolve = function(state)
 					modifyAlignment(state, 20)
 					state.Flags.has_powers = true -- Ensure flag is set
-					state:AddFeed("🦸 Your heroic journey begins! Watch for opportunities to help!")
+					-- CRITICAL FIX: Advance to Training stage so training events can fire!
+					advanceToTraining(state)
+					state:AddFeed("🦸 Your heroic journey begins! Time to train and develop your powers!")
 				end,
 			},
 			{
@@ -941,7 +943,9 @@ SuperheroEvents.AlignmentEvents = {
 				onResolve = function(state)
 					modifyAlignment(state, -20)
 					state.Flags.has_powers = true -- Ensure flag is set
-					state:AddFeed("😈 Your villainous journey begins! The world will learn your name!")
+					-- CRITICAL FIX: Advance to Training stage so training events can fire!
+					advanceToTraining(state)
+					state:AddFeed("😈 Your villainous journey begins! Time to master your powers!")
 				end,
 			},
 			{
@@ -951,7 +955,9 @@ SuperheroEvents.AlignmentEvents = {
 				feedText = "🎭 You choose to benefit yourself - discreetly.",
 				onResolve = function(state)
 					state.Flags.has_powers = true -- Ensure flag is set
-					state:AddFeed("🎭 You're neither hero nor villain - just looking out for yourself.")
+					-- CRITICAL FIX: Advance to Training stage so training events can fire!
+					advanceToTraining(state)
+					state:AddFeed("🎭 You'll train in secret. No one needs to know.")
 				end,
 			},
 			{
@@ -961,7 +967,9 @@ SuperheroEvents.AlignmentEvents = {
 				feedText = "🤷 You're still figuring things out...",
 				onResolve = function(state)
 					state.Flags.has_powers = true -- Ensure flag is set
-					state:AddFeed("🤷 It's okay to be undecided. Your choices will define your path.")
+					-- CRITICAL FIX: Advance to Training stage so training events can fire!
+					advanceToTraining(state)
+					state:AddFeed("🤷 You're still undecided, but training will help you figure it out.")
 				end,
 			},
 		},
@@ -3602,6 +3610,11 @@ SuperheroEvents.MoreHeroEvents = {
 		minAge = 22,
 		cooldown = 4,
 		requiresFlags = { has_powers = true, hero_path = true },
+		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			return stage >= 4
+		end,
 
 		choices = {
 			{
@@ -4383,6 +4396,11 @@ local AdditionalHeroEvents = {
 		minAge = 18,
 		cooldown = 2,
 		requiresFlags = { has_powers = true, hero_path = true },
+		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			return stage >= 4
+		end,
 
 		-- CRITICAL FIX #POWER-AWARE-3: Power-specific hostage rescue tactics!
 		choices = function(state)
@@ -4451,6 +4469,11 @@ local AdditionalHeroEvents = {
 		minAge = 18,
 		cooldown = 3,
 		requiresFlags = { has_powers = true },
+		-- CRITICAL FIX: Require Stage 4 (Exposure) - no public hero events during training!
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			return stage >= 4 -- Must be publicly known to respond to disasters
+		end,
 
 		-- CRITICAL FIX #POWER-AWARE-4: Power-specific disaster response!
 		choices = function(state)
@@ -4644,6 +4667,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 16,
 		cooldown = 3,
 		requiresFlags = { strength_power = true },
+		-- CRITICAL FIX: Require Stage 4 (Exposure) - this is a PUBLIC hero event
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			return stage >= 4
+		end,
 
 		choices = {
 			{
@@ -4682,6 +4710,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 16,
 		cooldown = 3,
 		requiresFlags = { speed_power = true },
+		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			return stage >= 4
+		end,
 
 		choices = {
 			{
@@ -4724,6 +4757,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 16,
 		cooldown = 3,
 		requiresFlags = { telepathy_power = true },
+		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			return stage >= 4
+		end,
 
 		choices = {
 			{
@@ -4772,6 +4810,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 4,
 		requiresFlags = { flight_power = true },
+		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			return stage >= 4
+		end,
 
 		choices = {
 			{
@@ -4812,6 +4855,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 3,
 		requiresFlags = { invisibility_power = true },
+		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			return stage >= 4
+		end,
 
 		choices = {
 			{
@@ -4859,6 +4907,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 16,
 		cooldown = 3,
 		requiresFlags = { healing_power = true },
+		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			return stage >= 4
+		end,
 
 		choices = {
 			{
@@ -4962,6 +5015,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 20,
 		cooldown = 4,
 		requiresFlags = { invisibility_power = true, hero_path = true },
+		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			return stage >= 4
+		end,
 
 		choices = {
 			{
@@ -5005,6 +5063,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 3,
 		requiresFlags = { invisibility_power = true },
+		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			return stage >= 4
+		end,
 
 		choices = {
 			{
@@ -5051,6 +5114,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 4,
 		requiresFlags = { flight_power = true },
+		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			return stage >= 4
+		end,
 
 		choices = {
 			{
@@ -5098,6 +5166,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 3,
 		requiresFlags = { flight_power = true, hero_path = true },
+		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			return stage >= 4
+		end,
 
 		choices = {
 			{
@@ -5135,6 +5208,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 3,
 		requiresFlags = { telepathy_power = true },
+		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			return stage >= 4
+		end,
 
 		choices = {
 			{
@@ -5182,6 +5260,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 4,
 		requiresFlags = { healing_power = true },
+		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			return stage >= 4
+		end,
 
 		choices = {
 			{
@@ -5230,6 +5313,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 4,
 		requiresFlags = { elemental_power = true },
+		-- CRITICAL FIX: Require Stage 4 (Exposure) - PUBLIC hero event
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			return stage >= 4
+		end,
 
 		choices = {
 			{
