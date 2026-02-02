@@ -31196,6 +31196,7 @@ function LifeBackend:startStoryPath(player, pathId)
 		-- SUPERHERO/HIDDEN POWERS path initialization
 		-- CRITICAL: Flags must match what SuperheroEvents.eligibility checks for!
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		print("[LifeBackend] ⚡ SUPERHERO PATH STARTED!")
 		-- Primary flags checked by SuperheroEvents eligibility functions
 		state.Flags.pursuing_powers = true
 		state.Flags.superhero_aspirant = true -- SuperheroEvents checks this!
@@ -31213,6 +31214,7 @@ function LifeBackend:startStoryPath(player, pathId)
 		-- Set flag to trigger power discovery events
 		state.Flags.awaiting_powers = true
 		state.Flags.power_eligible = true
+		print("[LifeBackend] ⚡ Flags set: pursuing_powers, superhero_aspirant, power_interest, superhero_path_started, awaiting_powers")
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════

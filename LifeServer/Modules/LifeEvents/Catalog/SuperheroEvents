@@ -4402,6 +4402,24 @@ SuperheroEvents.PublicPerceptionEvents = {
 
 SuperheroEvents.events = {}
 
+-- DEBUG: Log event counts for each category
+print("[SuperheroEvents] Compiling events...")
+print("[SuperheroEvents] DiscoveryEvents:", #(SuperheroEvents.DiscoveryEvents or {}))
+print("[SuperheroEvents] AlignmentEvents:", #(SuperheroEvents.AlignmentEvents or {}))
+print("[SuperheroEvents] TrainingEvents:", #(SuperheroEvents.TrainingEvents or {}))
+print("[SuperheroEvents] PowerDailyEvents:", #(SuperheroEvents.PowerDailyEvents or {}))
+print("[SuperheroEvents] HeroEvents:", #(SuperheroEvents.HeroEvents or {}))
+print("[SuperheroEvents] VillainEvents:", #(SuperheroEvents.VillainEvents or {}))
+print("[SuperheroEvents] AuthorityEvents:", #(SuperheroEvents.AuthorityEvents or {}))
+print("[SuperheroEvents] NemesisEvents:", #(SuperheroEvents.NemesisEvents or {}))
+print("[SuperheroEvents] CrisisEvents:", #(SuperheroEvents.CrisisEvents or {}))
+print("[SuperheroEvents] IdentityEvents:", #(SuperheroEvents.IdentityEvents or {}))
+print("[SuperheroEvents] MoreHeroEvents:", #(SuperheroEvents.MoreHeroEvents or {}))
+print("[SuperheroEvents] MoreVillainEvents:", #(SuperheroEvents.MoreVillainEvents or {}))
+print("[SuperheroEvents] PowerSpecificEvents:", #(SuperheroEvents.PowerSpecificEvents or {}))
+print("[SuperheroEvents] TeamEvents:", #(SuperheroEvents.TeamEvents or {}))
+print("[SuperheroEvents] PublicPerceptionEvents:", #(SuperheroEvents.PublicPerceptionEvents or {}))
+
 -- Add all discovery events
 for _, event in ipairs(SuperheroEvents.DiscoveryEvents) do
 	table.insert(SuperheroEvents.events, event)
