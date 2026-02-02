@@ -31967,27 +31967,57 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 				elseif pathId == "superhero" then
 					-- ═══════════════════════════════════════════════════════════════════════════════
 					-- SUPERHERO/HIDDEN POWERS path stage advancement flags
+					-- CRITICAL FIX #STAGE-REWARDS: Add real rewards for stage advancement!
+					-- User feedback: progression should feel rewarding with Fame, Money, unlocks
 					-- ═══════════════════════════════════════════════════════════════════════════════
 					if stageInfo.stage == "legendary" then
 						state.Flags.legendary_power = true
 						state.Flags.power_mastered = true
 						state.Flags.world_renowned = true
 						state.Flags.power_level = 10
+						-- LEGENDARY REWARDS: World-famous, massive fame, huge money from sponsors
+						state.Fame = 100
+						state.Money = (state.Money or 0) + 5000000 -- Merchandising deals
+						state.Flags.superhero_legend = true
+						state.Flags.unlocks_legendary_events = true
+						state:AddFeed("🌟 You're a LEGENDARY hero! The world knows your name!")
 					elseif stageInfo.stage == "renowned" then
 						state.Flags.renowned_power = true
 						state.Flags.power_famous = true
 						state.Flags.power_level = math.max(state.Flags.power_level or 1, 7)
+						-- RENOWNED REWARDS: National fame, sponsorships
+						state.Fame = math.max(state.Fame or 0, 75)
+						state.Money = (state.Money or 0) + 500000 -- Sponsorship money
+						state.Flags.hero_endorsements = true
+						state.Flags.media_darling = true
+						state:AddFeed("⭐ You're RENOWNED! Sponsors are lining up!")
 					elseif stageInfo.stage == "rising" then
 						state.Flags.rising_power = true
 						state.Flags.power_recognized = true
 						state.Flags.power_level = math.max(state.Flags.power_level or 1, 5)
+						-- RISING REWARDS: Local fame, some recognition money
+						state.Fame = math.max(state.Fame or 0, 40)
+						state.Money = (state.Money or 0) + 50000 -- City rewards
+						state.Flags.local_hero = true
+						state.Flags.public_recognition = true
+						state:AddFeed("📈 You're a rising power! The city celebrates you!")
 					elseif stageInfo.stage == "training" then
 						state.Flags.power_trained = true
 						state.Flags.power_controlled = true
 						state.Flags.power_level = math.max(state.Flags.power_level or 1, 3)
+						-- TRAINING REWARDS: Controlled power unlocks more abilities
+						state.Fame = math.max(state.Fame or 0, 15)
+						state.Flags.power_control = true
+						state.Flags.can_use_powers_publicly = true
+						state:AddFeed("🎯 Your powers are under control! Time to use them!")
 					elseif stageInfo.stage == "awakening" then
 						state.Flags.powers_awakened = true
 						state.Flags.power_level = math.max(state.Flags.power_level or 1, 1)
+						-- AWAKENING REWARDS: The journey begins
+						state.Flags.power_discovered = true
+						state.Flags.has_powers = true -- Critical flag for eligibility
+						state.Flags.awakening_reached = true
+						state:AddFeed("✨ Your powers have AWAKENED! The world will never be the same!")
 					end
 				end
 

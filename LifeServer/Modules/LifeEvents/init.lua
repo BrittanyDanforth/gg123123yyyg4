@@ -4249,10 +4249,13 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- SUPERHERO HAS POWERS: 40% chance to get a superhero event each year
+	-- CRITICAL FIX #PATH-INJECT-1: Don't early return for regular superhero events!
+	-- Early returns were causing yearly variety to drop. Only milestone/critical events should return early.
+	local superheroEventInjected = false
 	if flags.has_powers then
 		local superheroEvents = EventsByCategory["superhero"] or {}
 		-- Also check superhero-related categories
-		local additionalCategories = { "superhero_discovery", "superhero_alignment", "superhero_identity", "superhero_mission", "superhero_nemesis" }
+		local additionalCategories = { "superhero_discovery", "superhero_alignment", "superhero_identity", "superhero_mission", "superhero_nemesis", "superhero_crisis" }
 		for _, catName in ipairs(additionalCategories) do
 			local catEvents = EventsByCategory[catName] or {}
 			for _, evt in ipairs(catEvents) do
@@ -4275,7 +4278,13 @@ function LifeEvents.buildYearQueue(state, options)
 				local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
 				table.insert(selectedEvents, chosenEvent)
 				recordEventShown(state, chosenEvent)
-				return selectedEvents
+				superheroEventInjected = true
+				-- CRITICAL FIX: Only return early for milestone events (crisis, nemesis, world-level)
+				-- Regular superhero events should continue to allow other life events
+				if chosenEvent.isMilestone or chosenEvent.priority == "critical" then
+					return selectedEvents
+				end
+				-- Otherwise, continue to select additional events for variety!
 			end
 		end
 	end
@@ -4284,6 +4293,7 @@ function LifeEvents.buildYearQueue(state, options)
 	-- CRITICAL FIX #CRIMINAL-PATH: CRIMINAL/CRIME EMPIRE PATH EVENT INJECTION
 	-- Same pattern as superhero - path starters need guaranteed discovery events!
 	-- Without this, crime events were being drowned out by regular life events.
+	-- CRITICAL FIX #PATH-INJECT-2: Don't early return for regular crime events!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local hasCriminalWish = flags.pursuing_crime or flags.criminal_aspirant or 
 		flags.interested_in_crime or flags.crime_path_active or flags.street_hustler
@@ -4315,7 +4325,11 @@ function LifeEvents.buildYearQueue(state, options)
 				print("[LifeEvents] 🔫 INJECTING CRIME PATH EVENT:", chosenEvent.id)
 				table.insert(selectedEvents, chosenEvent)
 				recordEventShown(state, chosenEvent)
-				return selectedEvents
+				-- Only return early for milestone/critical events
+				if chosenEvent.isMilestone or chosenEvent.priority == "critical" then
+					return selectedEvents
+				end
+				-- Continue to allow other life events for variety
 			end
 		end
 	end
@@ -4324,6 +4338,7 @@ function LifeEvents.buildYearQueue(state, options)
 	-- CRITICAL FIX #HACKER-PATH: HACKER PATH EVENT INJECTION
 	-- Hacker discovery events were getting drowned out by regular events.
 	-- Players who discover hacking talent need to get hacker progression events!
+	-- CRITICAL FIX #PATH-INJECT-3: Don't early return for regular hacker events!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local hasHackerInterest = flags.hacker_discovered or flags.hacker_interest or 
 		flags.tech_interest or flags.coder or flags.script_kiddie
@@ -4350,7 +4365,11 @@ function LifeEvents.buildYearQueue(state, options)
 				print("[LifeEvents] 💻 INJECTING HACKER PATH EVENT:", chosenEvent.id)
 				table.insert(selectedEvents, chosenEvent)
 				recordEventShown(state, chosenEvent)
-				return selectedEvents
+				-- Only return early for milestone/critical events
+				if chosenEvent.isMilestone or chosenEvent.priority == "critical" then
+					return selectedEvents
+				end
+				-- Continue to allow other life events for variety
 			end
 		end
 	end
@@ -4359,6 +4378,7 @@ function LifeEvents.buildYearQueue(state, options)
 	-- CRITICAL FIX #RACING-PATH: RACING PATH EVENT INJECTION
 	-- Racing career events were getting drowned out by regular events.
 	-- Players who are in racing need to get racing progression events!
+	-- CRITICAL FIX #PATH-INJECT-4: Don't early return for regular racing events!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local hasRacingCareer = state.CurrentJob and 
 		((state.CurrentJob.category or ""):lower() == "racing" or 
@@ -4385,7 +4405,11 @@ function LifeEvents.buildYearQueue(state, options)
 				print("[LifeEvents] 🏎️ INJECTING RACING PATH EVENT:", chosenEvent.id)
 				table.insert(selectedEvents, chosenEvent)
 				recordEventShown(state, chosenEvent)
-				return selectedEvents
+				-- Only return early for milestone/critical events
+				if chosenEvent.isMilestone or chosenEvent.priority == "critical" then
+					return selectedEvents
+				end
+				-- Continue to allow other life events for variety
 			end
 		end
 	end
@@ -4393,6 +4417,7 @@ function LifeEvents.buildYearQueue(state, options)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #DOUBLE-LIVES-PATH: DOUBLE LIVES/SECRET IDENTITY EVENT INJECTION
 	-- Players with secret identities need to get double lives events!
+	-- CRITICAL FIX #PATH-INJECT-5: Don't early return for regular double lives events!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local hasSecretIdentity = flags.has_secret_identity or flags.corporate_spy or 
 		flags.underground_informant or flags.vigilante or flags.fixer or 
@@ -4429,7 +4454,11 @@ function LifeEvents.buildYearQueue(state, options)
 				print("[LifeEvents] 🕵️ INJECTING DOUBLE LIVES EVENT:", chosenEvent.id)
 				table.insert(selectedEvents, chosenEvent)
 				recordEventShown(state, chosenEvent)
-				return selectedEvents
+				-- Only return early for milestone/critical events
+				if chosenEvent.isMilestone or chosenEvent.priority == "critical" then
+					return selectedEvents
+				end
+				-- Continue to allow other life events for variety
 			end
 		end
 	end
