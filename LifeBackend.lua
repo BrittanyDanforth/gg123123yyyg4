@@ -31187,17 +31187,22 @@ function LifeBackend:startStoryPath(player, pathId)
 	elseif pathId == "superhero" then
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- SUPERHERO/HIDDEN POWERS path initialization
+		-- CRITICAL: Flags must match what SuperheroEvents.eligibility checks for!
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- Primary flags checked by SuperheroEvents eligibility functions
 		state.Flags.pursuing_powers = true
+		state.Flags.superhero_aspirant = true -- SuperheroEvents checks this!
+		state.Flags.power_interest = true -- SuperheroEvents checks this!
+		state.Flags.superhero_path_started = true -- SuperheroEvents checks this!
+		-- Additional tracking flags
 		state.Flags.power_aspirant = true
 		state.Flags.interested_in_powers = true
 		state.Flags.primary_wish_type = "superhero"
 		-- Initialize progress tracking for superhero path
 		state.Flags.power_progress = 0
 		state.Flags.superhero_progress = 0
-		state.Flags.superhero_stage = 1
-		state.Flags.superhero_current_stage = "awakening"
-		state.Flags.awakening_reached = true
+		state.Flags.superhero_stage = 0 -- Start at Stage 0 (Dormant) - power discovery advances to Stage 1
+		state.Flags.superhero_current_stage = "dormant"
 		-- Set flag to trigger power discovery events
 		state.Flags.awaiting_powers = true
 		state.Flags.power_eligible = true
