@@ -2044,6 +2044,9 @@ Milestones.events = {
 		oneTime = true,
 		priority = "high",
 		isMilestone = true,
+		-- CRITICAL FIX: Block if already has allowance to prevent duplicate events
+		-- BUG: childhood_allowance, child_allowance, and first_pocket_money could all trigger
+		blockedByFlags = { gets_allowance = true, saver = true, childhood_saver = true, first_income = true, pocket_money = true },
 
 		stage = "childhood",
 		ageBand = "early_childhood",
@@ -2055,19 +2058,20 @@ Milestones.events = {
 			{ 
 				text = "SAVE IT ALL! 🏦", 
 				effects = { Happiness = 5, Smarts = 3, Money = 50 }, 
-				setFlags = { saver = true, financially_smart = true }, 
+				-- CRITICAL FIX: Set gets_allowance to block other first allowance events
+				setFlags = { saver = true, financially_smart = true, gets_allowance = true }, 
 				feedText = "You're starting a savings habit early!" 
 			},
 			{ 
 				text = "Spend it on candy! 🍬", 
 				effects = { Happiness = 12 }, 
-				setFlags = { spender = true }, 
+				setFlags = { spender = true, gets_allowance = true }, 
 				feedText = "So much candy! Your teeth might regret this!" 
 			},
 			{ 
 				text = "Buy a toy I've been wanting! 🎮 ($20)", 
 				effects = { Happiness = 10, Money = -20 }, 
-				setFlags = { goal_saver = true }, 
+				setFlags = { goal_saver = true, gets_allowance = true }, 
 				feedText = "You saved up and bought something special!",
 				eligibility = function(state) return (state.Money or 0) >= 20, "💸 Need $20 for the toy" end,
 			},
