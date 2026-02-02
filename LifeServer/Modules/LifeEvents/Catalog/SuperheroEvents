@@ -82,14 +82,26 @@ SuperheroEvents.DiscoveryEvents = {
 		text = "After a strange accident, you feel... different. Stronger. Changed.",
 		question = "What power do you discover you have?",
 		category = "superhero_discovery",
-		weight = 10,
-		baseChance = 0.08, -- CRITICAL: Very rare to prevent spam
+		weight = 50,
+		baseChance = 0.08, -- Low base chance for random players
 		minAge = 8, maxAge = 25,
 		cooldown = 99, -- Only once per life
 		oneTime = true,
 		isMilestone = true,
 		priority = "critical", -- MUST show popup
 		blockedByFlags = { has_powers = true, declined_powers = true },
+		-- CRITICAL: Players on superhero path get GUARANTEED trigger!
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			-- Already has powers or declined - skip
+			if flags.has_powers or flags.declined_powers then return false end
+			-- On superhero path - ALWAYS eligible (high priority)
+			if flags.awaiting_powers or flags.pursuing_powers then
+				return true, 0.95 -- 95% chance if on path
+			end
+			-- Random chance for others
+			return true
+		end,
 		
 		choices = {
 			{
@@ -101,6 +113,13 @@ SuperheroEvents.DiscoveryEvents = {
 					state.Flags = state.Flags or {} -- CRITICAL: Nil safety
 					state.Flags.power_level = 1
 					state.Flags.moral_alignment = 50
+					state.Flags.awaiting_powers = nil -- Powers received!
+					-- Initialize superhero path progress
+					state.Flags.power_progress = 5
+					state.Flags.superhero_progress = 5
+					state.Flags.superhero_stage = 1
+					state.Flags.superhero_current_stage = "awakening"
+					state.Flags.powers_awakened = true
 					state:AddFeed("💪 You lifted a car! YOU HAVE POWERS!")
 				end,
 			},
@@ -113,6 +132,13 @@ SuperheroEvents.DiscoveryEvents = {
 					state.Flags = state.Flags or {} -- CRITICAL: Nil safety
 					state.Flags.power_level = 1
 					state.Flags.moral_alignment = 50
+					state.Flags.awaiting_powers = nil -- Powers received!
+					-- Initialize superhero path progress
+					state.Flags.power_progress = 5
+					state.Flags.superhero_progress = 5
+					state.Flags.superhero_stage = 1
+					state.Flags.superhero_current_stage = "awakening"
+					state.Flags.powers_awakened = true
 					state:AddFeed("🔥 Flames dance at your command!")
 				end,
 			},
@@ -125,6 +151,13 @@ SuperheroEvents.DiscoveryEvents = {
 					state.Flags = state.Flags or {} -- CRITICAL: Nil safety
 					state.Flags.power_level = 1
 					state.Flags.moral_alignment = 50
+					state.Flags.awaiting_powers = nil -- Powers received!
+					-- Initialize superhero path progress
+					state.Flags.power_progress = 5
+					state.Flags.superhero_progress = 5
+					state.Flags.superhero_stage = 1
+					state.Flags.superhero_current_stage = "awakening"
+					state.Flags.powers_awakened = true
 					state:AddFeed("🧠 You can hear people's thoughts!")
 				end,
 			},
@@ -137,6 +170,13 @@ SuperheroEvents.DiscoveryEvents = {
 					state.Flags = state.Flags or {} -- CRITICAL: Nil safety
 					state.Flags.power_level = 1
 					state.Flags.moral_alignment = 50
+					state.Flags.awaiting_powers = nil -- Powers received!
+					-- Initialize superhero path progress
+					state.Flags.power_progress = 5
+					state.Flags.superhero_progress = 5
+					state.Flags.superhero_stage = 1
+					state.Flags.superhero_current_stage = "awakening"
+					state.Flags.powers_awakened = true
 					state:AddFeed("💨 You can run faster than cars!")
 				end,
 			},
@@ -147,6 +187,7 @@ SuperheroEvents.DiscoveryEvents = {
 				feedText = "You rejected the strange feeling. It faded away.",
 				onResolve = function(state)
 					state.Flags = state.Flags or {} -- CRITICAL: Nil safety
+					state.Flags.awaiting_powers = nil -- No longer awaiting
 					state:AddFeed("You chose to remain normal. The power faded.")
 				end,
 			},
@@ -165,7 +206,7 @@ SuperheroEvents.DiscoveryEvents = {
 		text = "Your parent revealed a family secret: you come from a line of powered individuals!",
 		question = "What power runs in your bloodline?",
 		category = "superhero_discovery",
-		weight = 8,
+		weight = 45,
 		baseChance = 0.06,
 		minAge = 12, maxAge = 20,
 		cooldown = 99,
@@ -173,6 +214,15 @@ SuperheroEvents.DiscoveryEvents = {
 		isMilestone = true,
 		priority = "critical",
 		blockedByFlags = { has_powers = true, declined_powers = true },
+		-- CRITICAL: Players on superhero path get GUARANTEED trigger!
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			if flags.has_powers or flags.declined_powers then return false end
+			if flags.awaiting_powers or flags.pursuing_powers then
+				return true, 0.90 -- 90% chance if on path
+			end
+			return true
+		end,
 		
 		choices = {
 			{
@@ -235,7 +285,7 @@ SuperheroEvents.DiscoveryEvents = {
 		text = "You built something incredible in your garage. It grants you superhuman abilities!",
 		question = "What did you create?",
 		category = "superhero_discovery",
-		weight = 8,
+		weight = 40,
 		baseChance = 0.05,
 		minAge = 16, maxAge = 35,
 		cooldown = 99,
@@ -243,7 +293,20 @@ SuperheroEvents.DiscoveryEvents = {
 		isMilestone = true,
 		priority = "critical",
 		blockedByFlags = { has_powers = true, declined_powers = true },
-		requiresFlags = { tech_savvy = true },
+		-- CRITICAL: Players on superhero path OR tech savvy get this
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			if flags.has_powers or flags.declined_powers then return false end
+			-- Tech path requirement OR superhero path
+			if flags.awaiting_powers or flags.pursuing_powers then
+				return true, 0.85 -- 85% chance if on path (tech powers)
+			end
+			-- Non-path players need tech_savvy
+			if flags.tech_savvy then
+				return true
+			end
+			return false
+		end,
 		
 		choices = {
 			{

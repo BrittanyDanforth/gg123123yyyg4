@@ -10834,6 +10834,19 @@ local StoryPaths = {
 		gamepassKey = "ROYALTY",
 		stages = { "heir", "young_royal", "working_royal", "heir_apparent", "monarch" },
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO/HIDDEN POWERS PATH
+	-- Discover superpowers and become a hero or villain!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	superhero = {
+		id = "superhero",
+		name = "Hidden Powers",
+		description = "Discover your superpowers and choose your destiny - hero or villain!",
+		color = Color3.fromRGB(138, 43, 226), -- Purple/violet
+		minAge = 8, -- Can discover powers as a child
+		requirements = {}, -- No requirements - powers are discovered
+		stages = { "awakening", "training", "rising", "renowned", "legendary" },
+	},
 }
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
@@ -11209,6 +11222,103 @@ local StoryPathActions = {
 			maxUsesPerYear = 1,
 		},
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO/HIDDEN POWERS PATH ACTIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	superhero = {
+		train_powers = {
+			stats = { Happiness = 5 },
+			power_progress = 3,
+			successText = "You pushed your powers to new limits! You feel stronger.",
+			setFlags = { power_trained = true },
+			maxUsesPerYear = 3,
+		},
+		meditation = {
+			stats = { Happiness = 8, Smarts = 2 },
+			power_progress = 2,
+			successText = "Deep meditation helped you control your powers better.",
+			setFlags = { power_controlled = true },
+			maxUsesPerYear = 3,
+		},
+		patrol_city = {
+			stats = { Happiness = 5, Health = -3 },
+			power_progress = 4,
+			fame = 3,
+			risk = 20,
+			successText = "You stopped a crime in progress! The city is grateful.",
+			failText = "The patrol was uneventful, but you're always vigilant.",
+			setFlags = { hero_patrol = true, protector = true },
+			requiresFlags = { hero_alignment = true },
+			maxUsesPerYear = 2,
+		},
+		rescue_mission = {
+			stats = { Happiness = 10, Health = -5 },
+			power_progress = 5,
+			fame = 5,
+			risk = 30,
+			successText = "You saved lives today! The news is calling you a hero!",
+			failText = "The rescue was difficult, but you did your best.",
+			setFlags = { lifesaver = true },
+			requiresFlags = { hero_alignment = true },
+			maxUsesPerYear = 1,
+		},
+		fight_villain = {
+			stats = { Happiness = 8, Health = -10 },
+			power_progress = 6,
+			fame = 8,
+			risk = 40,
+			successText = "You defeated a dangerous villain! The city celebrates!",
+			failText = "The villain escaped, but you'll get them next time.",
+			setFlags = { villain_fighter = true },
+			requiresFlags = { hero_alignment = true },
+			maxUsesPerYear = 1,
+		},
+		plan_scheme = {
+			stats = { Smarts = 5, Happiness = 3 },
+			power_progress = 3,
+			successText = "Your scheme is coming together perfectly...",
+			setFlags = { schemer = true },
+			requiresFlags = { villain_alignment = true },
+			maxUsesPerYear = 2,
+		},
+		rob_bank = {
+			stats = { Happiness = 5 },
+			power_progress = 5,
+			reward = { 50000, 200000 },
+			risk = 50,
+			successText = "The heist was a success! You're richer and more feared.",
+			failText = "The security was tighter than expected. Close call!",
+			setFlags = { bank_robber = true },
+			requiresFlags = { villain_alignment = true },
+			maxUsesPerYear = 1,
+		},
+		intimidate_city = {
+			stats = { Happiness = 8 },
+			power_progress = 4,
+			fame = 5,
+			risk = 25,
+			successText = "The city trembles at your name! Fear is power.",
+			failText = "Some heroes tried to stop you. They'll regret that.",
+			setFlags = { feared = true },
+			requiresFlags = { villain_alignment = true },
+			maxUsesPerYear = 2,
+		},
+		secret_identity = {
+			stats = { Happiness = 3, Smarts = 2 },
+			power_progress = 2,
+			successText = "Your secret identity remains safe. No one suspects a thing.",
+			setFlags = { identity_secure = true },
+			maxUsesPerYear = 2,
+		},
+		public_appearance = {
+			stats = { Happiness = 5 },
+			power_progress = 3,
+			fame = 4,
+			successText = "The crowds cheered! Your public image is growing.",
+			setFlags = { public_figure = true },
+			maxUsesPerYear = 2,
+		},
+	},
 }
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
@@ -11265,6 +11375,16 @@ local StoryPathStageThresholds = {
 		{ stage = "working_royal", threshold = 35, title = "Working Royal" }, -- ~10+ years
 		{ stage = "heir_apparent", threshold = 60, title = "Next to Rule" }, -- ~18+ years
 		{ stage = "monarch", threshold = 100, title = "King/Queen" }, -- ~30+ years (realistic!)
+	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO/HIDDEN POWERS PATH THRESHOLDS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	superhero = {
+		{ stage = "awakening", threshold = 0, title = "Awakening" },
+		{ stage = "training", threshold = 15, title = "In Training" },
+		{ stage = "rising", threshold = 35, title = "Rising Power" },
+		{ stage = "renowned", threshold = 60, title = "Renowned" },
+		{ stage = "legendary", threshold = 100, title = "Legendary" },
 	},
 }
 
@@ -31064,6 +31184,23 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.commoner_reached = true -- Stage flag for event triggers
 		-- CRITICAL: Do NOT set is_royalty = true here!
 		-- Player must marry into royalty or be born royal to become royalty
+	elseif pathId == "superhero" then
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- SUPERHERO/HIDDEN POWERS path initialization
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		state.Flags.pursuing_powers = true
+		state.Flags.power_aspirant = true
+		state.Flags.interested_in_powers = true
+		state.Flags.primary_wish_type = "superhero"
+		-- Initialize progress tracking for superhero path
+		state.Flags.power_progress = 0
+		state.Flags.superhero_progress = 0
+		state.Flags.superhero_stage = 1
+		state.Flags.superhero_current_stage = "awakening"
+		state.Flags.awakening_reached = true
+		-- Set flag to trigger power discovery events
+		state.Flags.awaiting_powers = true
+		state.Flags.power_eligible = true
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -31098,6 +31235,11 @@ function LifeBackend:startStoryPath(player, pathId)
 		table.insert(effects, "Royal romance events unlocked")
 		table.insert(effects, "Etiquette training available")
 		feedDetails = " You've caught the eye of royalty!"
+	elseif pathId == "superhero" then
+		table.insert(effects, "Power discovery events unlocked")
+		table.insert(effects, "Powers training available")
+		table.insert(effects, "Hero or Villain path awaits")
+		feedDetails = " Something is awakening inside you..."
 	end
 	
 	local feed = string.format("🌟 You began the %s path!%s", tostring(path.name or "new"), feedDetails)
@@ -31446,6 +31588,23 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			state.RoyalState.favor = currentProgress
 		end
 
+		-- Superhero path: Increase power progress
+		if action.power_progress then
+			progressGained = action.power_progress
+			currentProgress = currentProgress + progressGained
+			
+			-- Update the main progress key
+			state.Flags[progressKey] = currentProgress
+			
+			-- power_progress is the SINGLE SOURCE OF TRUTH for superhero progression
+			state.Flags.power_progress = currentProgress
+			state.Flags.superhero_progress = currentProgress
+			
+			-- Update power level based on progress
+			local powerLevel = math.floor(currentProgress / 10) + 1
+			state.Flags.power_level = math.min(10, powerLevel)
+		end
+
 		-- Set any flags from the action
 		if action.setFlags then
 			for flagName, flagValue in pairs(action.setFlags) do
@@ -31681,6 +31840,31 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.public_duties = true
 					elseif stageInfo.stage == "young_royal" then
 						state.Flags.young_royal = true
+					end
+				elseif pathId == "superhero" then
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					-- SUPERHERO/HIDDEN POWERS path stage advancement flags
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					if stageInfo.stage == "legendary" then
+						state.Flags.legendary_power = true
+						state.Flags.power_mastered = true
+						state.Flags.world_renowned = true
+						state.Flags.power_level = 10
+					elseif stageInfo.stage == "renowned" then
+						state.Flags.renowned_power = true
+						state.Flags.power_famous = true
+						state.Flags.power_level = math.max(state.Flags.power_level or 1, 7)
+					elseif stageInfo.stage == "rising" then
+						state.Flags.rising_power = true
+						state.Flags.power_recognized = true
+						state.Flags.power_level = math.max(state.Flags.power_level or 1, 5)
+					elseif stageInfo.stage == "training" then
+						state.Flags.power_trained = true
+						state.Flags.power_controlled = true
+						state.Flags.power_level = math.max(state.Flags.power_level or 1, 3)
+					elseif stageInfo.stage == "awakening" then
+						state.Flags.powers_awakened = true
+						state.Flags.power_level = math.max(state.Flags.power_level or 1, 1)
 					end
 				end
 
