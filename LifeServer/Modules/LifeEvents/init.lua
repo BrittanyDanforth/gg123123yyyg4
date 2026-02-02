@@ -253,6 +253,82 @@ local function findModule(moduleName)
 	return nil
 end
 
+-- ════════════════════════════════════════════════════════════════════════════════════
+-- EVENT VALIDATOR/SANITIZER SYSTEM
+-- CRITICAL FIX #EVENT-VALIDATOR: Enforce prevention rules for ALL events
+-- NOTE: Must be defined BEFORE loadEventModule which calls it
+-- ════════════════════════════════════════════════════════════════════════════════════
+
+-- Track events missing prevention rules for debug output
+local eventsWithMissingPrevention = {}
+
+local function validateAndSanitizeEvent(event, sourceName)
+	if not event or not event.id then return end
+	
+	local eventId = event.id
+	local hasCooldown = event.cooldown and event.cooldown > 0
+	local hasOneTime = event.oneTime == true
+	local hasMaxOccurrences = event.maxOccurrences and event.maxOccurrences > 0
+	local hasBlockedByFlags = event.blockedByFlags and next(event.blockedByFlags)
+	
+	-- Check if event has ANY prevention mechanism
+	local hasPrevention = hasCooldown or hasOneTime or hasMaxOccurrences or hasBlockedByFlags
+	
+	if not hasPrevention then
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- Apply category-based default prevention rules
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local category = event.category or event._category or "general"
+		
+		-- Milestone and awakening events should be oneTime
+		if event.isMilestone or event.priority == "critical" or eventId:find("discovery") 
+			or eventId:find("awakening") or eventId:find("first_") or eventId:find("turning_") then
+			event.oneTime = true
+			-- Note: Not warning since we're auto-fixing
+		-- Common filler events get default cooldown
+		elseif category == "random" or category == "adult" or category == "social_media" then
+			event.cooldown = event.cooldown or 3 -- Default 3-year cooldown
+			event.maxOccurrences = event.maxOccurrences or 8 -- Max 8 times per life
+		-- Career events get moderate protection
+		elseif category:find("career") then
+			event.cooldown = event.cooldown or 2 -- 2-year cooldown
+			event.maxOccurrences = event.maxOccurrences or 10
+		-- Chain events (those requiring specific flags) need careful handling
+		elseif event.requiresFlags and next(event.requiresFlags) then
+			-- Chain events usually need cooldown to prevent spam
+			event.cooldown = event.cooldown or 2
+		else
+			-- Generic fallback: apply minimal prevention
+			event.cooldown = event.cooldown or 2
+		end
+		
+		-- Track for debug output
+		table.insert(eventsWithMissingPrevention, {
+			id = eventId,
+			source = sourceName,
+			category = category,
+			applied = event.oneTime and "oneTime" or "cooldown=" .. tostring(event.cooldown)
+		})
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- Additional validation: Ensure chain events have proper flags
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if event.requiresFlags and not hasBlockedByFlags then
+		-- Chain events should usually have blockedByFlags to prevent loops
+		-- Log warning for manual review
+		if eventId:find("_stage") or eventId:find("_level") or eventId:find("_progression") then
+			-- These are likely progression events that need blockedByFlags
+			-- Don't auto-fix but track for review
+		end
+	end
+end
+
+-- Get events with missing prevention (for debug output)
+local function getEventsWithMissingPrevention()
+	return eventsWithMissingPrevention
+end
+
 local function loadEventModule(moduleName, categoryName)
 	local moduleInstance = findModule(moduleName)
 	if not moduleInstance then
@@ -575,81 +651,6 @@ function LifeEvents.init()
 	print(string.format("[LifeEvents] 🎮 Initialized: %d events across %d categories", totalEvents, loadedCategories))
 	
 	return totalEvents
-end
-
--- ════════════════════════════════════════════════════════════════════════════════════
--- EVENT VALIDATOR/SANITIZER SYSTEM
--- CRITICAL FIX #EVENT-VALIDATOR: Enforce prevention rules for ALL events
--- ════════════════════════════════════════════════════════════════════════════════════
-
--- Track events missing prevention rules for debug output
-local eventsWithMissingPrevention = {}
-
-local function validateAndSanitizeEvent(event, sourceName)
-	if not event or not event.id then return end
-	
-	local eventId = event.id
-	local hasCooldown = event.cooldown and event.cooldown > 0
-	local hasOneTime = event.oneTime == true
-	local hasMaxOccurrences = event.maxOccurrences and event.maxOccurrences > 0
-	local hasBlockedByFlags = event.blockedByFlags and next(event.blockedByFlags)
-	
-	-- Check if event has ANY prevention mechanism
-	local hasPrevention = hasCooldown or hasOneTime or hasMaxOccurrences or hasBlockedByFlags
-	
-	if not hasPrevention then
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- Apply category-based default prevention rules
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		local category = event.category or event._category or "general"
-		
-		-- Milestone and awakening events should be oneTime
-		if event.isMilestone or event.priority == "critical" or eventId:find("discovery") 
-			or eventId:find("awakening") or eventId:find("first_") or eventId:find("turning_") then
-			event.oneTime = true
-			-- Note: Not warning since we're auto-fixing
-		-- Common filler events get default cooldown
-		elseif category == "random" or category == "adult" or category == "social_media" then
-			event.cooldown = event.cooldown or 3 -- Default 3-year cooldown
-			event.maxOccurrences = event.maxOccurrences or 8 -- Max 8 times per life
-		-- Career events get moderate protection
-		elseif category:find("career") then
-			event.cooldown = event.cooldown or 2 -- 2-year cooldown
-			event.maxOccurrences = event.maxOccurrences or 10
-		-- Chain events (those requiring specific flags) need careful handling
-		elseif event.requiresFlags and next(event.requiresFlags) then
-			-- Chain events usually need cooldown to prevent spam
-			event.cooldown = event.cooldown or 2
-		else
-			-- Generic fallback: apply minimal prevention
-			event.cooldown = event.cooldown or 2
-		end
-		
-		-- Track for debug output
-		table.insert(eventsWithMissingPrevention, {
-			id = eventId,
-			source = sourceName,
-			category = category,
-			applied = event.oneTime and "oneTime" or "cooldown=" .. tostring(event.cooldown)
-		})
-	end
-	
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- Additional validation: Ensure chain events have proper flags
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	if event.requiresFlags and not hasBlockedByFlags then
-		-- Chain events should usually have blockedByFlags to prevent loops
-		-- Log warning for manual review
-		if eventId:find("_stage") or eventId:find("_level") or eventId:find("_progression") then
-			-- These are likely progression events that need blockedByFlags
-			-- Don't auto-fix but track for review
-		end
-	end
-end
-
--- Get events with missing prevention (for debug output)
-local function getEventsWithMissingPrevention()
-	return eventsWithMissingPrevention
 end
 
 -- ════════════════════════════════════════════════════════════════════════════════════
