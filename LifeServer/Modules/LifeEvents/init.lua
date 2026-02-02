@@ -3955,6 +3955,94 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SUPERHERO-PATH: SUPERHERO PATH EVENT INJECTION
+	-- If player started the superhero path from StoryPathsScreen, GUARANTEE power discovery!
+	-- Without this, superhero events were being drowned out by other events!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasSuperheroWish = flags.pursuing_powers or flags.superhero_aspirant or 
+		flags.power_interest or flags.superhero_path_started or flags.awaiting_powers
+	
+	if hasSuperheroWish and not flags.has_powers then
+		-- Player started superhero path but doesn't have powers yet - MUST trigger discovery!
+		print("[LifeEvents] ⚡ SUPERHERO PATH ACTIVE - Checking for power discovery event...")
+		
+		-- Very high chance (80%) to get power discovery each year until they get powers
+		if RANDOM_LOCAL:NextNumber() < 0.80 then
+			-- Find the appropriate power discovery event based on age
+			local discoveryEventId = nil
+			if age >= 8 and age <= 16 then
+				discoveryEventId = "power_awakening"
+			elseif age >= 17 and age <= 60 then
+				discoveryEventId = "power_awakening_adult"
+			end
+			
+			if discoveryEventId then
+				local discoveryEvent = AllEvents[discoveryEventId]
+				if discoveryEvent then
+					print("[LifeEvents] ⚡ Found power discovery event:", discoveryEventId)
+					local occurCount = (history.occurrences[discoveryEventId] or 0)
+					if occurCount == 0 and canEventTrigger(discoveryEvent, state) then
+						print("[LifeEvents] ⚡ INJECTING POWER DISCOVERY EVENT!")
+						table.insert(selectedEvents, discoveryEvent)
+						recordEventShown(state, discoveryEvent)
+						return selectedEvents -- This is critical!
+					else
+						print("[LifeEvents] ⚡ Event already occurred or can't trigger. occurCount:", occurCount)
+					end
+				else
+					print("[LifeEvents] ⚠️ Power discovery event not found in AllEvents:", discoveryEventId)
+					-- Try to find any superhero discovery event
+					local superheroEvents = EventsByCategory["superhero"] or EventsByCategory["superhero_discovery"] or {}
+					print("[LifeEvents] ⚡ Superhero events in category:", #superheroEvents)
+					for _, event in ipairs(superheroEvents) do
+						if event.id and event.id:find("power") and event.id:find("awaken") then
+							local occurCount = (history.occurrences[event.id] or 0)
+							if occurCount == 0 and canEventTrigger(event, state) then
+								print("[LifeEvents] ⚡ INJECTING ALTERNATE POWER EVENT:", event.id)
+								table.insert(selectedEvents, event)
+								recordEventShown(state, event)
+								return selectedEvents
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	
+	-- SUPERHERO HAS POWERS: 40% chance to get a superhero event each year
+	if flags.has_powers then
+		local superheroEvents = EventsByCategory["superhero"] or {}
+		-- Also check superhero-related categories
+		local additionalCategories = { "superhero_discovery", "superhero_alignment", "superhero_identity", "superhero_mission", "superhero_nemesis" }
+		for _, catName in ipairs(additionalCategories) do
+			local catEvents = EventsByCategory[catName] or {}
+			for _, evt in ipairs(catEvents) do
+				table.insert(superheroEvents, evt)
+			end
+		end
+		
+		if #superheroEvents > 0 and RANDOM_LOCAL:NextNumber() < 0.40 then
+			local eligibleEvents = {}
+			for _, event in ipairs(superheroEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleEvents, event)
+					end
+				end
+			end
+			
+			if #eligibleEvents > 0 then
+				local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+				table.insert(selectedEvents, chosenEvent)
+				recordEventShown(state, chosenEvent)
+				return selectedEvents
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #105/#116: GUARANTEED PREMIUM EVENT CHECK
 	-- For royal/mafia/celebrity players, ensure they get premium events frequently
 	-- This runs a 40% chance to force a premium event for engaged premium players
