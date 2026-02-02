@@ -98,6 +98,7 @@ SuperheroEvents.DiscoveryEvents = {
 				setFlags = { has_powers = true, super_strength = true, power_type = "strength" },
 				feedText = "⚡ You discovered you have SUPER STRENGTH!",
 				onResolve = function(state)
+					state.Flags = state.Flags or {} -- CRITICAL: Nil safety
 					state.Flags.power_level = 1
 					state.Flags.moral_alignment = 50
 					state:AddFeed("💪 You lifted a car! YOU HAVE POWERS!")
@@ -109,6 +110,7 @@ SuperheroEvents.DiscoveryEvents = {
 				setFlags = { has_powers = true, fire_power = true, power_type = "fire" },
 				feedText = "🔥 You discovered you can control FIRE!",
 				onResolve = function(state)
+					state.Flags = state.Flags or {} -- CRITICAL: Nil safety
 					state.Flags.power_level = 1
 					state.Flags.moral_alignment = 50
 					state:AddFeed("🔥 Flames dance at your command!")
@@ -120,6 +122,7 @@ SuperheroEvents.DiscoveryEvents = {
 				setFlags = { has_powers = true, telepathy_power = true, power_type = "mental" },
 				feedText = "🧠 You discovered you have TELEPATHY!",
 				onResolve = function(state)
+					state.Flags = state.Flags or {} -- CRITICAL: Nil safety
 					state.Flags.power_level = 1
 					state.Flags.moral_alignment = 50
 					state:AddFeed("🧠 You can hear people's thoughts!")
@@ -131,6 +134,7 @@ SuperheroEvents.DiscoveryEvents = {
 				setFlags = { has_powers = true, super_speed = true, power_type = "speed" },
 				feedText = "💨 You discovered you have SUPER SPEED!",
 				onResolve = function(state)
+					state.Flags = state.Flags or {} -- CRITICAL: Nil safety
 					state.Flags.power_level = 1
 					state.Flags.moral_alignment = 50
 					state:AddFeed("💨 You can run faster than cars!")
@@ -142,6 +146,7 @@ SuperheroEvents.DiscoveryEvents = {
 				setFlags = { declined_powers = true },
 				feedText = "You rejected the strange feeling. It faded away.",
 				onResolve = function(state)
+					state.Flags = state.Flags or {} -- CRITICAL: Nil safety
 					state:AddFeed("You chose to remain normal. The power faded.")
 				end,
 			},
@@ -176,6 +181,7 @@ SuperheroEvents.DiscoveryEvents = {
 				setFlags = { has_powers = true, flight_power = true, power_type = "flight" },
 				feedText = "✈️ You can FLY! It's in your blood!",
 				onResolve = function(state)
+					state.Flags = state.Flags or {} -- CRITICAL: Nil safety
 					state.Flags.power_level = 1
 					state.Flags.moral_alignment = 50
 					state.Flags.has_powered_family = true
@@ -188,6 +194,7 @@ SuperheroEvents.DiscoveryEvents = {
 				setFlags = { has_powers = true, xray_vision = true, power_type = "vision" },
 				feedText = "👁️ You can see through walls!",
 				onResolve = function(state)
+					state.Flags = state.Flags or {} -- CRITICAL: Nil safety
 					state.Flags.power_level = 1
 					state.Flags.moral_alignment = 50
 					state.Flags.has_powered_family = true
@@ -200,6 +207,7 @@ SuperheroEvents.DiscoveryEvents = {
 				setFlags = { has_powers = true, invulnerability = true, power_type = "defense" },
 				feedText = "🛡️ You're INVULNERABLE!",
 				onResolve = function(state)
+					state.Flags = state.Flags or {} -- CRITICAL: Nil safety
 					state.Flags.power_level = 1
 					state.Flags.moral_alignment = 50
 					state.Flags.has_powered_family = true
@@ -244,6 +252,7 @@ SuperheroEvents.DiscoveryEvents = {
 				setFlags = { has_powers = true, power_armor = true, power_type = "tech", tech_based_powers = true },
 				feedText = "🦾 Your power armor is COMPLETE!",
 				onResolve = function(state)
+					state.Flags = state.Flags or {} -- CRITICAL: Nil safety
 					state.Flags.power_level = 1
 					state.Flags.moral_alignment = 50
 					state:AddFeed("🦾 You suit up. You're unstoppable now.")
@@ -255,6 +264,7 @@ SuperheroEvents.DiscoveryEvents = {
 				setFlags = { has_powers = true, energy_gauntlets = true, power_type = "tech", tech_based_powers = true },
 				feedText = "⚡ Energy crackles from your gauntlets!",
 				onResolve = function(state)
+					state.Flags = state.Flags or {} -- CRITICAL: Nil safety
 					state.Flags.power_level = 1
 					state.Flags.moral_alignment = 50
 					state:AddFeed("⚡ You can blast through walls!")
@@ -266,6 +276,7 @@ SuperheroEvents.DiscoveryEvents = {
 				setFlags = { has_powers = true, grapple_system = true, power_type = "tech", tech_based_powers = true },
 				feedText = "🕸️ You swing through the city like a spider!",
 				onResolve = function(state)
+					state.Flags = state.Flags or {} -- CRITICAL: Nil safety
 					state.Flags.power_level = 1
 					state.Flags.moral_alignment = 50
 					state:AddFeed("🕸️ The city is your playground!")
@@ -315,6 +326,7 @@ SuperheroEvents.AlignmentEvents = {
 				setFlags = { chose_alignment = true, hero_alignment = true, is_hero = true },
 				feedText = "🦸 You chose the path of a HERO!",
 				onResolve = function(state)
+					state.Flags = state.Flags or {} -- CRITICAL: Nil safety
 					state.Flags.moral_alignment = 75
 					state.Flags.secret_identity = true
 					state:AddFeed("🦸 You will protect the innocent!")
@@ -326,6 +338,7 @@ SuperheroEvents.AlignmentEvents = {
 				setFlags = { chose_alignment = true, villain_alignment = true, is_villain = true },
 				feedText = "😈 You chose the path of a VILLAIN!",
 				onResolve = function(state)
+					state.Flags = state.Flags or {} -- CRITICAL: Nil safety
 					state.Flags.moral_alignment = 25
 					state.Flags.secret_identity = true
 					state:AddFeed("😈 The world will learn to fear you!")
@@ -337,6 +350,7 @@ SuperheroEvents.AlignmentEvents = {
 				setFlags = { chose_alignment = true, neutral_alignment = true },
 				feedText = "⚖️ You'll walk a neutral path.",
 				onResolve = function(state)
+					state.Flags = state.Flags or {} -- CRITICAL: Nil safety
 					state.Flags.moral_alignment = 50
 					state.Flags.secret_identity = true
 					state:AddFeed("⚖️ Neither hero nor villain - just powerful.")
