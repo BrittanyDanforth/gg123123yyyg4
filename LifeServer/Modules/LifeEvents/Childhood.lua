@@ -1133,6 +1133,10 @@ Childhood.events = {
 		minAge = 6, maxAge = 12,
 		baseChance = 0.6,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		-- CRITICAL FIX: Block if already on a sports team to prevent duplicate tryout events
+		-- BUG: Multiple sports tryout events (childhood_sports_choice, childhood_sports_tryout, child_sports_tryout)
+		-- could all trigger, making player try out for sports multiple times in childhood
+		blockedByFlags = { on_sports_team = true, plays_soccer = true, plays_basketball = true, plays_baseball = true, plays_football = true, made_sports_team = true, declined_sports = true },
 
 		stage = STAGE,
 		ageBand = "late_childhood",
@@ -1247,6 +1251,10 @@ Childhood.events = {
 		minAge = 5, maxAge = 10,
 		oneTime = true,
 		baseChance = 0.35,
+		-- CRITICAL FIX: Block if already had music lessons (prevents duplicate events)
+		-- BUG: Multiple music lesson events existed (piano_lessons, childhood_music_lessons, child_music_lesson)
+		-- They could all trigger for the same child since they didn't share blocking flags
+		blockedByFlags = { started_music_lessons = true, plays_piano = true, plays_guitar = true, plays_violin = true, plays_drums = true, declined_music_lessons = true },
 
 		stage = STAGE,
 		ageBand = "childhood",
@@ -1255,11 +1263,12 @@ Childhood.events = {
 		careerTags = { "creative", "entertainment" },
 
 		choices = {
-			{ text = "Piano", effects = { Smarts = 5, Happiness = 3 }, setFlags = { plays_piano = true, musical = true }, hintCareer = "creative", feedText = "You're learning the piano! Classical training begins." },
-			{ text = "Guitar", effects = { Smarts = 3, Happiness = 5, Looks = 2 }, setFlags = { plays_guitar = true, musical = true }, hintCareer = "entertainment", feedText = "You picked up the guitar! Very cool." },
-			{ text = "Violin", effects = { Smarts = 6, Happiness = 2 }, setFlags = { plays_violin = true, musical = true }, hintCareer = "creative", feedText = "The violin is challenging but you're determined!" },
-			{ text = "Drums", effects = { Happiness = 6, Health = 2 }, setFlags = { plays_drums = true, musical = true }, hintCareer = "entertainment", feedText = "You're the drummer! Your parents might regret this..." },
-			{ text = "I don't want lessons", effects = { Happiness = 2 }, feedText = "You'd rather spend time doing other things." },
+			-- CRITICAL FIX: Set started_music_lessons on all choices to block other music lesson events
+			{ text = "Piano", effects = { Smarts = 5, Happiness = 3 }, setFlags = { plays_piano = true, musical = true, started_music_lessons = true, instrument_player = true }, hintCareer = "creative", feedText = "You're learning the piano! Classical training begins." },
+			{ text = "Guitar", effects = { Smarts = 3, Happiness = 5, Looks = 2 }, setFlags = { plays_guitar = true, musical = true, started_music_lessons = true, instrument_player = true }, hintCareer = "entertainment", feedText = "You picked up the guitar! Very cool." },
+			{ text = "Violin", effects = { Smarts = 6, Happiness = 2 }, setFlags = { plays_violin = true, musical = true, started_music_lessons = true, instrument_player = true }, hintCareer = "creative", feedText = "The violin is challenging but you're determined!" },
+			{ text = "Drums", effects = { Happiness = 6, Health = 2 }, setFlags = { plays_drums = true, musical = true, started_music_lessons = true, instrument_player = true }, hintCareer = "entertainment", feedText = "You're the drummer! Your parents might regret this..." },
+			{ text = "I don't want lessons", effects = { Happiness = 2 }, setFlags = { declined_music_lessons = true }, feedText = "You'd rather spend time doing other things." },
 		},
 	},
 	{
@@ -4063,7 +4072,9 @@ Childhood.events = {
 		category = "childhood",
 		tags = { "childhood", "music", "hobbies" },
 		careerTags = { "entertainment", "music" },
-		blockedByFlags = { started_music_lessons = true },
+		-- CRITICAL FIX: Block on ALL music-related flags to prevent duplicates
+		-- BUG: Multiple music lesson events could trigger for same child
+		blockedByFlags = { started_music_lessons = true, plays_piano = true, plays_guitar = true, plays_violin = true, plays_drums = true, declined_music_lessons = true, musical = true },
 		
 		choices = {
 			{
@@ -4403,6 +4414,8 @@ Childhood.events = {
 		category = "childhood",
 		tags = { "childhood", "sports", "competition" },
 		careerTags = { "sports", "career_nba", "career_nfl" },
+		-- CRITICAL FIX: Block if already on a sports team to prevent duplicate tryout events
+		blockedByFlags = { on_sports_team = true, plays_soccer = true, plays_basketball = true, plays_baseball = true, plays_football = true, made_sports_team = true, declined_sports = true, athletic_kid = true },
 		
 		choices = {
 			{

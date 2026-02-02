@@ -417,6 +417,9 @@ ProgressiveLifeEvents.events = {
 		cooldown = 4,
 		category = "childhood",
 		tags = { "sports", "activities", "social" },
+		-- CRITICAL FIX: Block if already on a sports team to prevent duplicate tryout events
+		-- BUG: Multiple sports tryout events could all trigger for the same child
+		blockedByFlags = { on_sports_team = true, plays_soccer = true, plays_basketball = true, plays_baseball = true, plays_football = true, made_sports_team = true, declined_sports = true, athletic_kid = true, swimmer = true },
 		choices = {
 			{
 				text = "Try out for soccer",
@@ -480,28 +483,34 @@ ProgressiveLifeEvents.events = {
 		oneTime = true,
 		category = "childhood",
 		tags = { "music", "activities", "skills" },
+		-- CRITICAL FIX: Block if already had music lessons (prevents duplicate events)
+		-- BUG: Multiple music lesson events (piano_lessons, childhood_music_lessons, child_music_lesson)
+		-- could all trigger for the same child since they didn't share blocking flags
+		blockedByFlags = { started_music_lessons = true, plays_piano = true, plays_guitar = true, plays_violin = true, plays_drums = true, declined_music_lessons = true },
 		choices = {
 			{
 				text = "Learn piano",
 				effects = { Smarts = 3, Happiness = 2 },
-				setFlags = { plays_piano = true, musical = true },
+				-- CRITICAL FIX: Set started_music_lessons to block other music lesson events
+				setFlags = { plays_piano = true, musical = true, started_music_lessons = true, instrument_player = true },
 				feedText = "Tickling the ivories! You're learning piano.",
 			},
 			{
 				text = "Learn guitar",
 				effects = { Happiness = 4, Looks = 2 },
-				setFlags = { plays_guitar = true, musical = true },
+				setFlags = { plays_guitar = true, musical = true, started_music_lessons = true, instrument_player = true },
 				feedText = "Rock star in training! You're learning guitar.",
 			},
 			{
 				text = "Learn drums",
 				effects = { Happiness = 5, Health = 2 },
-				setFlags = { plays_drums = true, musical = true },
+				setFlags = { plays_drums = true, musical = true, started_music_lessons = true, instrument_player = true },
 				feedText = "Bang bang! Your neighbors probably hate you now.",
 			},
 			{
 				text = "Music isn't my thing",
 				effects = { Happiness = 1 },
+				setFlags = { declined_music_lessons = true },
 				feedText = "You'd rather spend time on other activities.",
 			},
 		},
