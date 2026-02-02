@@ -2136,7 +2136,8 @@ SuperheroEvents.TrainingEvents = {
 		weight = 15,
 		baseChance = 0.40,
 		minAge = 14,
-		cooldown = 4,
+		oneTime = true, -- CRITICAL FIX: This is a pivotal moment - only happens once!
+		blockedByFlags = { mental_struggle_resolved = true }, -- Additional protection
 		requiresFlags = { has_powers = true },
 
 		choices = {
@@ -2147,6 +2148,7 @@ SuperheroEvents.TrainingEvents = {
 				onResolve = function(state)
 					modifyAlignment(state, 15)
 					state.Flags.accepted_responsibility = true
+					state.Flags.mental_struggle_resolved = true -- Prevent repeat
 					state:AddFeed("💪 You feel purpose. Your powers exist to help people!")
 				end,
 			},
@@ -2157,6 +2159,7 @@ SuperheroEvents.TrainingEvents = {
 				onResolve = function(state)
 					modifyAlignment(state, -20)
 					state.Flags.selfish_view = true
+					state.Flags.mental_struggle_resolved = true -- Prevent repeat
 					state:AddFeed("😏 Why play by their rules? You're above that now.")
 				end,
 			},
@@ -2166,6 +2169,7 @@ SuperheroEvents.TrainingEvents = {
 				feedText = "The weight feels unbearable sometimes.",
 				onResolve = function(state)
 					state.Flags.reluctant_powered = true
+					state.Flags.mental_struggle_resolved = true -- Prevent repeat
 					state:AddFeed("😔 Having powers doesn't make life easier. Sometimes the opposite.")
 				end,
 			},
@@ -2175,6 +2179,7 @@ SuperheroEvents.TrainingEvents = {
 				feedText = "You maintain perspective.",
 				onResolve = function(state)
 					state.Flags.balanced_view = true
+					state.Flags.mental_struggle_resolved = true -- Prevent repeat
 					state:AddFeed("☯️ Powers are part of you, but not ALL of you.")
 				end,
 			},
@@ -3399,9 +3404,13 @@ SuperheroEvents.CrisisEvents = {
 		eligibility = function(state)
 			-- CRITICAL: Only for established heroes/villains who are PUBLICLY KNOWN (Stage 4+)
 			-- Stage 4 = Exposure/Public stage where major events should happen
+			-- CRITICAL FIX: Also check power_progress >= 35 to match StoryPathsScreen thresholds!
+			-- User reported: "city_under_attack fired while still in training"
 			local stage = state.Flags and state.Flags.superhero_stage or 0
+			local progress = state.Flags and state.Flags.power_progress or 0
 			local hasPath = state.Flags and (state.Flags.hero_path or state.Flags.villain_path)
-			return hasPath and stage >= 4
+			-- Must have chosen a path AND be publicly known (stage 4+ OR progress >= 35)
+			return hasPath and (stage >= 4 or progress >= 35)
 		end,
 		
 		-- CRITICAL FIX #POWER-AWARE-2: Dynamic power-specific choices!

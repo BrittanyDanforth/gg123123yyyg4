@@ -9283,130 +9283,151 @@ local ActivityCatalog = {
 	-- Powers tab shows at ANY age if player has powers (user bug fix)
 	-- "powers menu isn't showing up until 18 EVEN IF I GET MY POWERS BEFORE 18"
 	-- ═══════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Added cooldownYears and power_progress to prevent spam and enable progression!
+	-- User reported: "I CAN SPAM ALL THE BUTTONS ACTIVITY BUTTONS AND STUFF IN POWERS TAB"
 	train_powers = {
 		stats = { Happiness = 5 },
-		feed = "trained your superpowers!",
+		feed = "trained your superpowers! (+3 power progress)",
 		cost = 0,
 		requiresFlag = "has_powers",
-		powersEffect = { power_level = 1 },
+		cooldownYears = 1, -- Can only train once per year
+		powersEffect = { power_level = 1, power_progress = 3 }, -- CRITICAL: Also gives progress for StoryPathsScreen!
 	},
 	meditation = {
 		stats = { Happiness = 5, Health = 2 },
-		feed = "meditated to control your powers!",
+		feed = "meditated to control your powers! (+2 power progress)",
 		cost = 0,
 		requiresFlag = "has_powers",
-		powersEffect = { power_control = 1 },
+		cooldownYears = 1, -- Can only meditate once per year
+		powersEffect = { power_control = 2, power_progress = 2 }, -- CRITICAL: Also gives progress!
 	},
 	study_powers = {
-		stats = { Smarts = 10, Happiness = 2 },
-		feed = "studied your powers scientifically!",
+		stats = { Happiness = 5 }, -- Removed Smarts bonus - user said "should give progress not smarts"
+		feed = "studied your powers scientifically! (+2 power progress)",
 		cost = 0,
 		requiresAge = 8,
 		requiresFlag = "has_powers",
+		cooldownYears = 1, -- Can only study once per year
 		setFlags = { power_knowledge = true },
+		powersEffect = { power_progress = 2 }, -- CRITICAL: Gives progress instead of smarts!
 	},
 	-- Hero activities
 	-- CRITICAL FIX: Use hero_path/villain_path (set by SuperheroEvents modifyAlignment)
 	-- instead of hero_alignment/villain_alignment (which are NUMBERs, not booleans)
+	-- CRITICAL FIX: Added cooldowns to ALL activities to prevent spam
 	patrol_city = {
 		stats = { Happiness = 10, Health = -2 },
-		feed = "patrolled the city looking for crime!",
+		feed = "patrolled the city looking for crime! (+2 progress)",
 		cost = 0,
 		requiresAge = 12,
 		requiresFlag = "hero_path",
-		powersEffect = { fame = 5 },
+		cooldownYears = 1,
+		powersEffect = { fame = 5, power_progress = 2 },
 		fameEffect = { fame = 5 },
 	},
 	rescue_mission = {
 		stats = { Happiness = 15, Health = -5 },
-		feed = "saved someone in danger!",
+		feed = "saved someone in danger! (+3 progress)",
 		cost = 0,
 		requiresAge = 14,
 		requiresFlag = "hero_path",
-		powersEffect = { fame = 8, alignment = 5 },
+		cooldownYears = 1,
+		powersEffect = { fame = 8, alignment = 5, power_progress = 3 },
 		fameEffect = { fame = 8 },
 	},
 	fight_crime = {
 		stats = { Happiness = 10, Health = -10 },
-		feed = "fought criminals using your powers!",
+		feed = "fought criminals using your powers! (+4 progress)",
 		cost = 0,
 		requiresAge = 16,
 		requiresFlag = "hero_path",
+		cooldownYears = 1,
 		risk = 20,
-		powersEffect = { fame = 10, alignment = 3 },
+		powersEffect = { fame = 10, alignment = 3, power_progress = 4 },
 		fameEffect = { fame = 10 },
 	},
 	public_appearance = {
 		stats = { Happiness = 8 },
-		feed = "made a public appearance as a hero!",
+		feed = "made a public appearance as a hero! (+5 progress)",
 		cost = 0,
 		requiresAge = 16,
 		requiresFlag = "hero_path",
-		powersEffect = { fame = 15 },
+		cooldownYears = 1,
+		powersEffect = { fame = 15, power_progress = 5 },
 		fameEffect = { fame = 20, followers = 1000 },
 	},
 	mentor_sidekick = {
 		stats = { Happiness = 12, Smarts = 3 },
-		feed = "mentored a young hero!",
+		feed = "mentored a young hero! (+3 progress)",
 		cost = 0,
 		requiresAge = 20,
 		requiresFlag = "hero_path",
+		cooldownYears = 2, -- Longer cooldown for mentor - can't mentor too often
 		setFlags = { has_sidekick = true, team_leader = true },
+		powersEffect = { power_progress = 3 },
 	},
 	-- Villain activities
 	plan_scheme = {
 		stats = { Smarts = 8, Happiness = 5 },
-		feed = "planned an evil scheme!",
+		feed = "planned an evil scheme! (+2 progress)",
 		cost = 0,
 		requiresAge = 12,
 		requiresFlag = "villain_path",
-		powersEffect = { alignment = -5 },
+		cooldownYears = 1,
+		powersEffect = { alignment = -5, power_progress = 2 },
 	},
 	rob_bank = {
 		stats = { Happiness = 15, Health = -5 },
-		feed = "robbed a bank with your powers!",
+		feed = "robbed a bank with your powers! (+4 progress)",
 		cost = 0,
 		requiresAge = 16,
 		requiresFlag = "villain_path",
+		cooldownYears = 1,
 		risk = 50,
-		powersEffect = { fame = 10, alignment = -10, money = { 50000, 500000 } },
+		powersEffect = { fame = 10, alignment = -10, money = { 50000, 500000 }, power_progress = 4 },
 		setFlags = { bank_robber = true, wanted = true },
 	},
 	intimidate_city = {
 		stats = { Happiness = 8 },
-		feed = "intimidated the city with your powers!",
+		feed = "intimidated the city with your powers! (+3 progress)",
 		cost = 0,
 		requiresAge = 16,
+		cooldownYears = 1,
 		requiresFlag = "villain_path",
 		risk = 30,
-		powersEffect = { fame = 8, alignment = -8 },
+		powersEffect = { fame = 8, alignment = -8, power_progress = 3 },
 		setFlags = { feared = true },
 	},
 	recruit_minions = {
 		stats = { Happiness = 10 },
-		feed = "recruited minions to serve you!",
+		feed = "recruited minions to serve you! (+2 progress)",
 		cost = 10000,
 		requiresAge = 18,
 		requiresFlag = "villain_path",
-		powersEffect = { alignment = -5 },
+		cooldownYears = 2, -- Can recruit more minions every 2 years
+		blockedByFlag = "has_minions", -- Can only recruit once initially, then this blocks
+		powersEffect = { alignment = -5, power_progress = 2 },
 		setFlags = { has_minions = true },
 	},
 	build_lair = {
 		stats = { Happiness = 15, Smarts = 5 },
-		feed = "built a secret lair!",
+		feed = "built a secret lair! (+5 progress)",
 		cost = 100000,
 		requiresAge = 20,
 		requiresFlag = "villain_path",
+		blockedByFlag = "has_lair", -- Can only build one lair
+		powersEffect = { power_progress = 5 },
 		setFlags = { has_lair = true },
 	},
 	-- Neutral powers activities
 	secret_identity = {
 		stats = { Smarts = 3 },
-		feed = "maintained your secret identity!",
+		feed = "maintained your secret identity! (+1 progress)",
 		cost = 0,
 		requiresAge = 12,
 		requiresFlag = "has_powers",
-		powersEffect = { safety = 5 },
+		cooldownYears = 1,
+		powersEffect = { safety = 5, power_progress = 1 },
 	},
 }
 
@@ -22567,6 +22588,41 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		if powEff.safety then
 			-- Reduce chance of identity being discovered
 			state.Flags.identity_safety = (state.Flags.identity_safety or 0) + powEff.safety
+		end
+		
+		-- CRITICAL FIX: Handle power_progress for StoryPathsScreen progression!
+		-- User reported: "train powers doesn't give any power lvl" and "should give progress"
+		-- power_progress is used by StoryPathsScreen to track superhero path progression
+		if powEff.power_progress then
+			local currentProgress = state.Flags.power_progress or 0
+			local newProgress = currentProgress + powEff.power_progress
+			state.Flags.power_progress = math.min(100, newProgress) -- Cap at 100
+			state.Flags.superhero_progress = state.Flags.power_progress -- Keep in sync
+			
+			-- Update stage based on progress thresholds (match StoryPathsScreen)
+			-- awakening: 0, training: 15, rising: 35, renowned: 60, legendary: 100
+			local currentStage = state.Flags.superhero_stage or 0
+			if newProgress >= 100 and currentStage < 5 then
+				state.Flags.superhero_stage = 5
+				state.Flags.superhero_current_stage = "legendary"
+				appendFeed(state, "🌟 You've become a LEGENDARY " .. (state.Flags.hero_path and "hero" or "villain") .. "!")
+			elseif newProgress >= 60 and currentStage < 4 then
+				state.Flags.superhero_stage = 4
+				state.Flags.superhero_current_stage = "renowned"
+				appendFeed(state, "⭐ Your reputation is growing! You're becoming RENOWNED!")
+			elseif newProgress >= 35 and currentStage < 4 then
+				-- Rising stage - publicly known
+				if currentStage < 4 then
+					state.Flags.superhero_stage = 4
+					state.Flags.superhero_current_stage = "exposure"
+					appendFeed(state, "📰 The world knows about your powers now! You're publicly known!")
+				end
+			elseif newProgress >= 15 and currentStage < 3 then
+				state.Flags.superhero_stage = 3
+				state.Flags.superhero_current_stage = "training"
+			end
+			
+			print("[LifeBackend] ⚡ Power progress updated: " .. currentProgress .. " -> " .. newProgress .. " (Stage: " .. (state.Flags.superhero_stage or 0) .. ")")
 		end
 	end
 
