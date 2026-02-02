@@ -6294,21 +6294,19 @@ local hasShownPopup = false
 local BITLIFE_GREEN = Color3.fromRGB(76, 217, 100)
 
 -- Current version/update info
-local CURRENT_VERSION = "2.0.0"
+local CURRENT_VERSION = "2.1.0"
 local UPDATES_TEXT = [[
-🔥 UPDATE 2.0: DOUBLE LIVES & MISSIONS 🔥
+⚡ UPDATE 2.1: SUPERHERO PATH IMPROVED ⚡
 
-🕵️ SECRET IDENTITIES - Discover hidden paths!
-💼 BIGGER CAREERS - MBA, CEO, setbacks, comebacks!
-🎯 MISSIONS - Exclusive events for your secret role!
-⚡ YOUR CHOICES MATTER MORE - Paths unlock based on decisions!
-💰 Career shapes your money, status, and opportunities!
-🎭 Rare events most players won't see - explore everything!
+🦸 Hidden Powers path works smoothly now!
+👻 Go invisible and infiltrate secret bases!
+💪 Train your powers to level up properly!
+🎯 Events chain correctly based on your stage!
+😈 Choose hero OR villain and stay on that path!
+🌟 Public events only trigger when you're ready!
 
-━━━━━━━━━━━━━━━━━━━━━━
-📣 22K+ WANTED THIS UPDATE!
 Thank you for all the feedback! 💜
-━━━━━━━━━━━━━━━━━━━━━━
+More updates coming soon!
 ]]
 
 local WELCOME_TEXT = [[
