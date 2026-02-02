@@ -3633,10 +3633,11 @@ SuperheroEvents.MoreHeroEvents = {
 		minAge = 18,
 		cooldown = 2,
 		requiresFlags = { has_powers = true, hero_path = true },
-		-- CRITICAL FIX: Only trigger when player is PUBLICLY KNOWN (Stage 4+)
+		-- CRITICAL FIX: Only trigger when player is PUBLICLY KNOWN (Stage 4+ OR progress >= 35)
 		eligibility = function(state)
 			local stage = state.Flags and state.Flags.superhero_stage or 0
-			return stage >= 4 -- Requires Exposure/Public stage
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return stage >= 4 or progress >= 35 -- Requires public exposure
 		end,
 
 		choices = {
@@ -4175,6 +4176,13 @@ local MoreCrisisEvents = {
 		minAge = 22,
 		cooldown = 5,
 		requiresFlags = { has_powers = true },
+		
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage) - this is a PUBLIC event!
+		eligibility = function(state)
+			local progress = state.Flags and state.Flags.power_progress or 0
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			return progress >= 35 or stage >= 4 -- Must be publicly known
+		end,
 
 		-- CRITICAL FIX #POWER-AWARE-5: Power-specific city crisis response!
 		choices = function(state)
@@ -4731,10 +4739,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 16,
 		cooldown = 3,
 		requiresFlags = { strength_power = true },
-		-- CRITICAL FIX: Require Stage 4 (Exposure) - this is a PUBLIC hero event
+		-- CRITICAL FIX: Require Stage 4 (Exposure) OR progress >= 35 - this is a PUBLIC hero event
 		eligibility = function(state)
 			local stage = state.Flags and state.Flags.superhero_stage or 0
-			return stage >= 4
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return stage >= 4 or progress >= 35 -- Requires public exposure
 		end,
 
 		choices = {
@@ -5437,10 +5446,11 @@ SuperheroEvents.TeamEvents = {
 		oneTime = true,
 		requiresFlags = { has_powers = true, hero_path = true },
 		blockedByFlags = { in_hero_team = true, lone_wolf = true },
-		-- CRITICAL FIX: Team invitations only come when you're publicly known (Stage 4+)
+		-- CRITICAL FIX: Team invitations only come when you're publicly known (Stage 4+ OR progress >= 35)
 		eligibility = function(state)
 			local stage = state.Flags and state.Flags.superhero_stage or 0
-			return stage >= 4 -- Requires public exposure
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return stage >= 4 or progress >= 35 -- Requires public exposure
 		end,
 
 		choices = {
