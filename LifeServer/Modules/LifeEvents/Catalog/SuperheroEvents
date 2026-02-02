@@ -995,7 +995,7 @@ SuperheroEvents.AlignmentEvents = {
 	-- IDENTITY CLOSE CALL - Someone almost discovers your secret!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
-		id = "identity_close_call",
+		id = "identity_close_call_early", -- RENAMED: Original ID in IdentityEvents, this is in AlignmentEvents
 		title = "😰 They Almost Saw!",
 		emoji = "😰",
 		textVariants = {
@@ -3102,13 +3102,13 @@ SuperheroEvents.IdentityEvents = {
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- NEMESIS EVENTS (Ages 20+)
--- Events where players gain arch-enemies
+-- MORE NEMESIS EVENTS (Ages 20+)
+-- CRITICAL FIX: APPEND to existing NemesisEvents, don't overwrite!
 -- ═══════════════════════════════════════════════════════════════════════════════
 
-SuperheroEvents.NemesisEvents = {
+local MoreNemesisEvents = {
 	{
-		id = "nemesis_appears",
+		id = "nemesis_appears_2", -- RENAMED: Was duplicate of earlier nemesis_emerges concept
 		title = "⚔️ A New Enemy Emerges!",
 		emoji = "⚔️",
 		textVariants = {
@@ -3241,14 +3241,19 @@ SuperheroEvents.NemesisEvents = {
 	},
 }
 
+-- CRITICAL FIX: Append MoreNemesisEvents to existing NemesisEvents
+for _, event in ipairs(MoreNemesisEvents) do
+	table.insert(SuperheroEvents.NemesisEvents, event)
+end
+
 -- ═══════════════════════════════════════════════════════════════════════════════
--- CRISIS EVENTS (Ages 25+)
--- World-level threats and major events
+-- MORE CRISIS EVENTS (Ages 25+)
+-- CRITICAL FIX: APPEND to existing CrisisEvents, don't overwrite!
 -- ═══════════════════════════════════════════════════════════════════════════════
 
-SuperheroEvents.CrisisEvents = {
+local MoreCrisisEvents = {
 	{
-		id = "city_crisis",
+		id = "city_crisis_2", -- RENAMED: Different from earlier city_under_attack
 		title = "🌆 City Under Attack!",
 		emoji = "🌆",
 		textVariants = {
@@ -3370,14 +3375,19 @@ SuperheroEvents.CrisisEvents = {
 	},
 }
 
+-- CRITICAL FIX: Append MoreCrisisEvents to existing CrisisEvents
+for _, event in ipairs(MoreCrisisEvents) do
+	table.insert(SuperheroEvents.CrisisEvents, event)
+end
+
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- MORE IDENTITY EVENTS
--- Managing your secret identity
+-- CRITICAL FIX: APPEND to existing IdentityEvents, don't overwrite!
 -- ═══════════════════════════════════════════════════════════════════════════════
 
-SuperheroEvents.IdentityEvents = {
+local MoreIdentityEvents = {
 	{
-		id = "identity_close_call",
+		id = "identity_close_call_2", -- RENAMED: Was duplicate ID
 		title = "😰 Almost Exposed!",
 		emoji = "😰",
 		textVariants = {
@@ -3499,13 +3509,19 @@ SuperheroEvents.IdentityEvents = {
 	},
 }
 
+-- CRITICAL FIX: Append MoreIdentityEvents to existing IdentityEvents
+for _, event in ipairs(MoreIdentityEvents) do
+	table.insert(SuperheroEvents.IdentityEvents, event)
+end
+
 -- ═══════════════════════════════════════════════════════════════════════════════
--- MORE HERO MISSIONS
+-- ADDITIONAL HERO MISSIONS
+-- CRITICAL FIX: APPEND to existing MoreHeroEvents, don't overwrite!
 -- ═══════════════════════════════════════════════════════════════════════════════
 
-SuperheroEvents.MoreHeroEvents = {
+local AdditionalHeroEvents = {
 	{
-		id = "hero_hostage_situation",
+		id = "hero_hostage_situation_2", -- RENAMED: Was duplicate concept
 		title = "🏦 Hostage Crisis!",
 		emoji = "🏦",
 		text = "Armed criminals have taken hostages at a bank. The police are helpless.",
@@ -3618,13 +3634,19 @@ SuperheroEvents.MoreHeroEvents = {
 	},
 }
 
+-- CRITICAL FIX: Append AdditionalHeroEvents to existing MoreHeroEvents
+for _, event in ipairs(AdditionalHeroEvents) do
+	table.insert(SuperheroEvents.MoreHeroEvents, event)
+end
+
 -- ═══════════════════════════════════════════════════════════════════════════════
--- MORE VILLAIN ACTIVITIES
+-- ADDITIONAL VILLAIN ACTIVITIES
+-- CRITICAL FIX: APPEND to existing MoreVillainEvents, don't overwrite!
 -- ═══════════════════════════════════════════════════════════════════════════════
 
-SuperheroEvents.MoreVillainEvents = {
+local AdditionalVillainEvents = {
 	{
-		id = "villain_recruitment",
+		id = "villain_recruitment_2", -- RENAMED: Was duplicate concept
 		title = "😈 Building Your Empire",
 		emoji = "😈",
 		text = "You're approached by others who want to join your cause. Powered and non-powered alike.",
@@ -3670,7 +3692,7 @@ SuperheroEvents.MoreVillainEvents = {
 	},
 
 	{
-		id = "villain_hero_confrontation",
+		id = "villain_hero_confrontation_2", -- RENAMED: Was duplicate ID
 		title = "🦸 A Hero Challenges You!",
 		emoji = "🦸",
 		text = "A hero has been hunting you. They've finally tracked you down.",
@@ -3729,6 +3751,11 @@ SuperheroEvents.MoreVillainEvents = {
 		},
 	},
 }
+
+-- CRITICAL FIX: Append AdditionalVillainEvents to existing MoreVillainEvents
+for _, event in ipairs(AdditionalVillainEvents) do
+	table.insert(SuperheroEvents.MoreVillainEvents, event)
+end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- POWER-SPECIFIC EVENTS
