@@ -979,7 +979,9 @@ Childhood.events = {
 		baseChance = 0.45, -- CRITICAL FIX: Reduced from 0.6
 		cooldown = 5,
 		maxOccurrences = 2, -- CRITICAL FIX: Can only do talent show twice per childhood
-		blockedByFlags = { in_prison = true, dropped_out = true },
+		-- CRITICAL FIX: Block if already performed to reduce spam
+		-- BUG: talent_show and childhood_talent_show could both trigger multiple times
+		blockedByFlags = { in_prison = true, dropped_out = true, performed_in_talent_show = true, stage_performer = true },
 
 		stage = STAGE,
 		ageBand = "childhood",
@@ -3892,8 +3894,12 @@ Childhood.events = {
 		minAge = 6, maxAge = 12,
 		baseChance = 0.4,
 		cooldown = 5,
+		oneTime = true,
 		category = "childhood",
 		tags = { "childhood", "talent", "performance" },
+		-- CRITICAL FIX: Block if already performed to reduce talent show spam
+		-- BUG: talent_show and childhood_talent_show could both trigger multiple times
+		blockedByFlags = { performed_in_talent_show = true, stage_performer = true },
 		
 		choices = {
 			{
