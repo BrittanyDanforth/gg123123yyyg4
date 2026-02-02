@@ -32,6 +32,41 @@ local EventsByCategory = {}
 local LoadedModules = {}
 
 -- ════════════════════════════════════════════════════════════════════════════════════
+-- DEBUG SYSTEM - Toggle for detailed event selection logging
+-- Set DEBUG_EVENTS = true to see why events were rejected during selection
+-- ════════════════════════════════════════════════════════════════════════════════════
+
+local DEBUG_EVENTS = false -- Set to true to enable detailed event logging
+
+-- Debug log function (only prints if DEBUG_EVENTS is enabled)
+local function debugLog(...)
+	if DEBUG_EVENTS then
+		print("[LifeEvents DEBUG]", ...)
+	end
+end
+
+-- Track rejection reasons for debugging
+local rejectionReasons = {}
+
+local function trackRejection(eventId, reason)
+	if DEBUG_EVENTS then
+		rejectionReasons[eventId] = rejectionReasons[eventId] or {}
+		table.insert(rejectionReasons[eventId], reason)
+		debugLog("REJECTED:", eventId, "-", reason)
+	end
+end
+
+-- Get rejection reasons for an event (for debugging)
+local function getRejectionReasons(eventId)
+	return rejectionReasons[eventId]
+end
+
+-- Clear rejection tracking (call at start of selection)
+local function clearRejectionTracking()
+	rejectionReasons = {}
+end
+
+-- ════════════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #DYNAMIC-1: Safe Dynamic Field Access Helpers
 -- Many event fields (title, text, category, choices) can be FUNCTIONS that return
 -- dynamic content based on state. These helpers safely resolve them.
@@ -300,6 +335,13 @@ local function loadEventModule(moduleName, categoryName)
 			
 			event._category = eventCategory
 			event._source = moduleName
+			
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX #EVENT-VALIDATOR-1: Apply default prevention rules for events
+			-- missing protection against repetition. This prevents "samey" gameplay.
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			validateAndSanitizeEvent(event, moduleName)
+			
 			AllEvents[event.id] = event
 			table.insert(EventsByCategory[eventCategory], event)
 			count += 1
@@ -536,8 +578,134 @@ function LifeEvents.init()
 end
 
 -- ════════════════════════════════════════════════════════════════════════════════════
+-- EVENT VALIDATOR/SANITIZER SYSTEM
+-- CRITICAL FIX #EVENT-VALIDATOR: Enforce prevention rules for ALL events
+-- ════════════════════════════════════════════════════════════════════════════════════
+
+-- Track events missing prevention rules for debug output
+local eventsWithMissingPrevention = {}
+
+local function validateAndSanitizeEvent(event, sourceName)
+	if not event or not event.id then return end
+	
+	local eventId = event.id
+	local hasCooldown = event.cooldown and event.cooldown > 0
+	local hasOneTime = event.oneTime == true
+	local hasMaxOccurrences = event.maxOccurrences and event.maxOccurrences > 0
+	local hasBlockedByFlags = event.blockedByFlags and next(event.blockedByFlags)
+	
+	-- Check if event has ANY prevention mechanism
+	local hasPrevention = hasCooldown or hasOneTime or hasMaxOccurrences or hasBlockedByFlags
+	
+	if not hasPrevention then
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- Apply category-based default prevention rules
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local category = event.category or event._category or "general"
+		
+		-- Milestone and awakening events should be oneTime
+		if event.isMilestone or event.priority == "critical" or eventId:find("discovery") 
+			or eventId:find("awakening") or eventId:find("first_") or eventId:find("turning_") then
+			event.oneTime = true
+			-- Note: Not warning since we're auto-fixing
+		-- Common filler events get default cooldown
+		elseif category == "random" or category == "adult" or category == "social_media" then
+			event.cooldown = event.cooldown or 3 -- Default 3-year cooldown
+			event.maxOccurrences = event.maxOccurrences or 8 -- Max 8 times per life
+		-- Career events get moderate protection
+		elseif category:find("career") then
+			event.cooldown = event.cooldown or 2 -- 2-year cooldown
+			event.maxOccurrences = event.maxOccurrences or 10
+		-- Chain events (those requiring specific flags) need careful handling
+		elseif event.requiresFlags and next(event.requiresFlags) then
+			-- Chain events usually need cooldown to prevent spam
+			event.cooldown = event.cooldown or 2
+		else
+			-- Generic fallback: apply minimal prevention
+			event.cooldown = event.cooldown or 2
+		end
+		
+		-- Track for debug output
+		table.insert(eventsWithMissingPrevention, {
+			id = eventId,
+			source = sourceName,
+			category = category,
+			applied = event.oneTime and "oneTime" or "cooldown=" .. tostring(event.cooldown)
+		})
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- Additional validation: Ensure chain events have proper flags
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if event.requiresFlags and not hasBlockedByFlags then
+		-- Chain events should usually have blockedByFlags to prevent loops
+		-- Log warning for manual review
+		if eventId:find("_stage") or eventId:find("_level") or eventId:find("_progression") then
+			-- These are likely progression events that need blockedByFlags
+			-- Don't auto-fix but track for review
+		end
+	end
+end
+
+-- Get events with missing prevention (for debug output)
+local function getEventsWithMissingPrevention()
+	return eventsWithMissingPrevention
+end
+
+-- ════════════════════════════════════════════════════════════════════════════════════
 -- EVENT HISTORY SYSTEM
 -- ════════════════════════════════════════════════════════════════════════════════════
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #ANTI-REPEAT-2: Derive event signature from category/id/tags
+-- Used for signature-based anti-repeat logic to prevent thematic repetition
+-- NOTE: Defined early so recordEventShown can use it
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function deriveEventSignature(event)
+	if not event then return "general.general" end
+	if event.signature then return event.signature end
+	
+	local eventId = event.id or ""
+	local category = event._category or event.category or "general"
+	
+	-- Extract topic from event ID (first meaningful word)
+	local topic = ""
+	
+	-- Common patterns to extract topic
+	if eventId:find("sports") or eventId:find("athletic") or eventId:find("basketball") or eventId:find("football") then
+		topic = "sports"
+	elseif eventId:find("bike") or eventId:find("bicycle") then
+		topic = "bike"
+	elseif eventId:find("read") or eventId:find("book") then
+		topic = "reading"
+	elseif eventId:find("school") or eventId:find("class") or eventId:find("teacher") then
+		topic = "school"
+	elseif eventId:find("friend") or eventId:find("social") or eventId:find("party") then
+		topic = "social"
+	elseif eventId:find("drive") or eventId:find("car") or eventId:find("license") then
+		topic = "driving"
+	elseif eventId:find("job") or eventId:find("career") or eventId:find("work") then
+		topic = "career"
+	elseif eventId:find("date") or eventId:find("romance") or eventId:find("love") then
+		topic = "romance"
+	elseif eventId:find("health") or eventId:find("sick") or eventId:find("doctor") then
+		topic = "health"
+	elseif eventId:find("power") or eventId:find("superhero") or eventId:find("hero") or eventId:find("villain") then
+		topic = "superhero"
+	elseif eventId:find("crime") or eventId:find("prison") or eventId:find("jail") then
+		topic = "crime"
+	elseif eventId:find("family") or eventId:find("parent") or eventId:find("sibling") then
+		topic = "family"
+	elseif eventId:find("money") or eventId:find("financial") or eventId:find("debt") then
+		topic = "finance"
+	elseif eventId:find("viral") or eventId:find("fame") or eventId:find("celebrity") then
+		topic = "fame"
+	else
+		topic = "general"
+	end
+	
+	return category .. "." .. topic
+end
 
 local function getEventHistory(state)
 	-- BULLETPROOF: Handle nil state
@@ -619,6 +787,17 @@ local function recordEventShown(state, event)
 		while #history.recentEvents > 10 do
 			table.remove(history.recentEvents, 1)
 		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ANTI-REPEAT-3: Track recent signatures for anti-repeat logic
+	-- This enables signature-based penalties to reduce thematic repetition
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	history.recentSignatures = history.recentSignatures or {}
+	local eventSignature = event.signature or deriveEventSignature(event)
+	table.insert(history.recentSignatures, eventSignature)
+	while #history.recentSignatures > 15 do
+		table.remove(history.recentSignatures, 1)
 	end
 	
 	-- CRITICAL: Track category-based cooldowns to prevent spamming
@@ -1366,6 +1545,35 @@ local function canEventTrigger(event, state)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #PASSION-SPORTS-3: Block sports chain events for non-athletic players
+	-- If player chose coding/science/gaming passion, they shouldn't get sports events
+	-- User complaint: "I chose coding but keep getting sports tryout events"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local eventId = event.id or ""
+	local eventCategory = event._category or event.category or ""
+	local isSportsEvent = eventCategory == "youth_athletics" or eventCategory == "sports"
+		or eventCategory == "college_sports" or eventCategory == "athlete"
+		or eventId:find("sports") or eventId:find("athletic") or eventId:find("tryout")
+		or eventId:find("varsity") or eventId:find("basketball") or eventId:find("football")
+		or eventId:find("soccer") or eventId:find("baseball") or eventId:find("nba")
+		or eventId:find("nfl") or eventId:find("mlb")
+	
+	if isSportsEvent then
+		-- Check if player has explicitly opted out of sports or chose non-athletic passion
+		local hasNonAthleticPassion = flags.passionate_coder or flags.passionate_scientist
+			or flags.non_athletic_passion or flags.prefers_indoor_activities
+		local hasOptedOutSports = flags.hates_sports or flags.sports_avoidance
+			or flags.declined_sports or flags.prefers_non_sports
+		local hasAthleticInterest = flags.likes_sports or flags.athletic_talent
+			or flags.passionate_athlete or flags.sports_interest or flags.athletic_kid
+		
+		-- Block sports events if player has non-athletic passion and never showed sports interest
+		if (hasNonAthleticPassion or hasOptedOutSports) and not hasAthleticInterest then
+			return false -- Player chose non-athletic path, block sports chain events
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #USER-XXL: Check minStage/maxStage for career-specific events
 	-- Events like "XXL Freshman" have minStage = 3, meaning you need to be at career
 	-- stage 3 (hot rapper level) before this event can trigger. Without this check,
@@ -1507,6 +1715,7 @@ local function canEventTrigger(event, state)
 	
 	-- One-time event already completed
 	if event.oneTime and history.completed[event.id] then
+		trackRejection(event.id, "oneTime already completed")
 		return false
 	end
 	
@@ -1540,6 +1749,7 @@ local function canEventTrigger(event, state)
 	
 	local lastAge = history.lastOccurrence[event.id]
 	if lastAge and (age - lastAge) < cooldown then
+		trackRejection(event.id, "cooldown not met (last=" .. lastAge .. ", current=" .. age .. ", cooldown=" .. cooldown .. ")")
 		return false
 	end
 	
@@ -1547,6 +1757,7 @@ local function canEventTrigger(event, state)
 	local occurCount = history.occurrences[event.id] or 0
 	local maxAllowed = event.maxOccurrences or 15
 	if occurCount >= maxAllowed then
+		trackRejection(event.id, "maxOccurrences reached (" .. occurCount .. "/" .. maxAllowed .. ")")
 		return false
 	end
 	
@@ -2926,6 +3137,32 @@ local function calculateEventWeight(event, state)
 			weight = weight * 0.3
 			break
 		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ANTI-REPEAT-1: SIGNATURE-BASED ANTI-REPEAT PENALTIES
+	-- Events with similar "signatures" (topic/theme) get penalized to prevent repetition
+	-- Example: development.reading, development.bike should not repeat frequently
+	-- This provides more granular variety control than just category
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local eventSignature = event.signature or deriveEventSignature(event)
+	local recentSignatures = history.recentSignatures or {}
+	
+	-- Check how many times this signature appeared in recent history (last 15 events)
+	local signatureCount = 0
+	for _, sig in ipairs(recentSignatures) do
+		if sig == eventSignature then
+			signatureCount = signatureCount + 1
+		end
+	end
+	
+	-- Apply penalty based on signature frequency
+	if signatureCount >= 3 then
+		weight = weight * 0.2 -- Heavy penalty - this theme appeared 3+ times recently
+	elseif signatureCount >= 2 then
+		weight = weight * 0.5 -- Moderate penalty
+	elseif signatureCount >= 1 then
+		weight = weight * 0.8 -- Light penalty
 	end
 	
 	-- REDUCE: Time since last occurrence

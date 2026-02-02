@@ -107,6 +107,101 @@ local function getPowerEmoji(powerType)
 	return emojis[powerType] or "✨"
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #POWER-AWARE-1: POWER-SPECIFIC CONTEXT MAPPING
+-- Used by crisis events, missions, and training to display appropriate text
+-- for the player's chosen power. Prevents invisibility heroes getting speed text!
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+local PowerContext = {
+	-- Power-specific action verbs for crisis situations
+	actionVerbs = {
+		strength = { "smash through", "lift", "punch", "hold up", "tear down", "grip", "crush" },
+		speed = { "dash", "blitz", "sprint", "outrun", "intercept", "evacuate quickly" },
+		telepathy = { "read minds", "predict", "scan thoughts", "sense intentions", "locate mentally" },
+		flight = { "soar above", "swoop down", "fly to", "airlift", "survey from above" },
+		invisibility = { "slip past", "vanish", "sneak through", "bypass unseen", "disappear", "sabotage silently" },
+		elemental = { "blast with fire", "freeze", "shock", "unleash", "control the elements" },
+		healing = { "heal", "restore", "mend", "save", "cure", "revive" },
+		tech = { "hack", "deploy gadgets", "activate suit", "analyze", "override systems" },
+	},
+	
+	-- How the hero approaches a crisis (for choice text)
+	heroApproach = {
+		strength = "use your incredible strength",
+		speed = "move faster than anyone can see",
+		telepathy = "read minds and predict their moves",
+		flight = "attack from above",
+		invisibility = "sneak in completely undetected",
+		elemental = "unleash your elemental powers",
+		healing = "protect and heal the victims",
+		tech = "deploy your advanced technology",
+	},
+	
+	-- Specific tactics for different situations
+	saveCivilians = {
+		strength = "💪 Lift debris and shield civilians with your body!",
+		speed = "⚡ Evacuate everyone at super speed!",
+		telepathy = "🧠 Mentally guide civilians to safety!",
+		flight = "🦅 Airlift civilians to safe zones!",
+		invisibility = "👻 Sneak civilians out without being detected!",
+		elemental = "🔥 Create barriers to protect civilians!",
+		healing = "💚 Heal the injured as you guide them out!",
+		tech = "🤖 Deploy drones to escort civilians to safety!",
+	},
+	
+	stopThreat = {
+		strength = "💪 Charge in and overpower the threat!",
+		speed = "⚡ Blitz the enemy before they can react!",
+		telepathy = "🧠 Confuse and disable their minds!",
+		flight = "🦅 Dive bomb from above!",
+		invisibility = "👻 Approach unseen and strike from the shadows!",
+		elemental = "🔥 Unleash devastating elemental attacks!",
+		healing = "💚 Drain their energy while healing yourself!",
+		tech = "🤖 Override their weapons and turn tech against them!",
+	},
+	
+	outsmart = {
+		strength = "💪 Set a trap and crush them when they fall for it",
+		speed = "⚡ Lure them into a chase they can't win",
+		telepathy = "🧠 Read their plan and counter every move",
+		flight = "🦅 Use aerial reconnaissance to find their weakness",
+		invisibility = "👻 Gather intel invisibly and strike at the perfect moment",
+		elemental = "🔥 Control the battlefield with your elements",
+		healing = "💚 Outlast them - you can't be worn down",
+		tech = "🤖 Hack their systems and turn their tech against them",
+	},
+	
+	-- Result text for successful power use
+	successText = {
+		strength = "Your incredible strength saved the day!",
+		speed = "Your super speed was unstoppable!",
+		telepathy = "Your mental powers outwitted everyone!",
+		flight = "Your aerial advantage was decisive!",
+		invisibility = "They never saw you coming!",
+		elemental = "Your elemental fury was unstoppable!",
+		healing = "Your healing powers saved countless lives!",
+		tech = "Your technology was superior!",
+	},
+}
+
+-- Get power-appropriate action text
+local function getPowerAction(state, actionType)
+	local powerType = getPowerType(state) or "strength"
+	local actions = PowerContext[actionType]
+	if actions and actions[powerType] then
+		return actions[powerType]
+	end
+	return actions and actions.strength or "use your powers"
+end
+
+-- Get random action verb for power
+local function getRandomPowerVerb(state)
+	local powerType = getPowerType(state) or "strength"
+	local verbs = PowerContext.actionVerbs[powerType] or PowerContext.actionVerbs.strength
+	return verbs[RANDOM:NextInteger(1, #verbs)]
+end
+
 -- Get alignment score (positive = hero, negative = villain)
 local function getAlignment(state)
 	if not state.Flags then return 0 end
@@ -2599,43 +2694,55 @@ SuperheroEvents.CrisisEvents = {
 			-- Only for established heroes/villains
 			return state.Flags and (state.Flags.hero_path or state.Flags.villain_path)
 		end,
-
-		choices = {
-			{
-				text = "🦸 SAVE EVERYONE! Give it EVERYTHING you have!",
-				effects = { Health = -30, Happiness = 25 },
-				setFlags = { major_crisis_faced = true, city_savior = true },
-				feedText = "🦸 YOU SAVED THE CITY! You're a LEGEND!",
-				onResolve = function(state)
-					state.Fame = (state.Fame or 0) + 50
-					modifyAlignment(state, 50)
-					state.Flags.living_legend = true
-					state:AddFeed("🌟 The city erects a statue in your honor! You're a LIVING LEGEND!")
-				end,
-			},
-			{
-				text = "😈 Use the chaos to your advantage",
-				effects = { Happiness = 10 },
-				setFlags = { major_crisis_faced = true, exploited_crisis = true },
-				feedText = "😈 While everyone was distracted, you took what you wanted.",
-				onResolve = function(state)
-					modifyAlignment(state, -40)
-					state.Money = (state.Money or 0) + RANDOM:NextInteger(500000, 2000000)
-					state.Flags.opportunist = true
-					state:AddFeed("💰 Massive profit. But the city burned...")
-				end,
-			},
-			{
-				text = "🤔 Evacuate as many as possible, then flee",
-				effects = { Health = -10 },
-				setFlags = { major_crisis_faced = true, saved_some = true },
-				feedText = "You saved who you could, then retreated.",
-				onResolve = function(state)
-					modifyAlignment(state, 15)
-					state:AddFeed("🏃 You saved hundreds. But the city fell...")
-				end,
-			},
-		},
+		
+		-- CRITICAL FIX #POWER-AWARE-2: Dynamic power-specific choices!
+		-- Each power type gets a tailored approach to the crisis
+		choices = function(state)
+			local powerType = getPowerType(state) or "strength"
+			local powerEmoji = getPowerEmoji(powerType)
+			local saveTactic = PowerContext.saveCivilians[powerType] or PowerContext.saveCivilians.strength
+			local stopTactic = PowerContext.stopThreat[powerType] or PowerContext.stopThreat.strength
+			local successMsg = PowerContext.successText[powerType] or "Your powers saved the day!"
+			
+			return {
+				{
+					text = saveTactic,
+					effects = { Health = -30, Happiness = 25 },
+					setFlags = { major_crisis_faced = true, city_savior = true },
+					feedText = powerEmoji .. " YOU SAVED THE CITY! You're a LEGEND!",
+					onResolve = function(s)
+						s.Fame = (s.Fame or 0) + 50
+						modifyAlignment(s, 50)
+						s.Flags.living_legend = true
+						s:AddFeed("🌟 " .. successMsg .. " The city erects a statue in your honor!")
+					end,
+				},
+				{
+					text = stopTactic,
+					effects = { Health = -20, Happiness = 20 },
+					setFlags = { major_crisis_faced = true, threat_neutralized = true },
+					feedText = powerEmoji .. " You stopped the threat directly!",
+					onResolve = function(s)
+						s.Fame = (s.Fame or 0) + 40
+						modifyAlignment(s, 40)
+						s.Flags.hero_reputation = true
+						s:AddFeed("💥 " .. successMsg .. " The threat is neutralized!")
+					end,
+				},
+				{
+					text = "😈 Use the chaos to your advantage",
+					effects = { Happiness = 10 },
+					setFlags = { major_crisis_faced = true, exploited_crisis = true },
+					feedText = "😈 While everyone was distracted, you took what you wanted.",
+					onResolve = function(s)
+						modifyAlignment(s, -40)
+						s.Money = (s.Money or 0) + RANDOM:NextInteger(500000, 2000000)
+						s.Flags.opportunist = true
+						s:AddFeed("💰 Massive profit. But the city burned...")
+					end,
+				},
+			}
+		end,
 	},
 
 	{
@@ -3558,50 +3665,59 @@ local AdditionalHeroEvents = {
 		cooldown = 2,
 		requiresFlags = { has_powers = true, hero_path = true },
 
-		choices = {
-			{
-				text = "⚡ Go in fast! Save them before anyone gets hurt!",
-				effects = { Health = -10, Happiness = 20 },
-				feedText = "⚡ Lightning rescue!",
-				onResolve = function(state)
-					local roll = RANDOM:NextInteger(1, 100)
-					if roll <= 70 then
-						modifyAlignment(state, 25)
-						state.Fame = (state.Fame or 0) + 10
-						state:AddFeed("🦸 All hostages saved! Zero casualties!")
-					else
-						modifyAlignment(state, 10)
-						state:AddFeed("😔 Most hostages saved, but one was hurt in the crossfire.")
-						state.Flags.hero_guilt = true
-					end
-				end,
-			},
-			{
-				text = "🎯 Take out the criminals one by one from the shadows",
-				effects = { Smarts = 5, Happiness = 15 },
-				feedText = "🎯 Tactical takedown!",
-				onResolve = function(state)
-					modifyAlignment(state, 20)
-					state.Fame = (state.Fame or 0) + 5
-					state:AddFeed("🦸 Clean operation! All criminals neutralized!")
-				end,
-			},
-			{
-				text = "📢 Negotiate - try to resolve this without violence",
-				effects = { Smarts = 10 },
-				feedText = "📢 You tried talking first...",
-				onResolve = function(state)
-					local roll = RANDOM:NextInteger(1, 100)
-					if roll <= 40 then
-						modifyAlignment(state, 30)
-						state:AddFeed("🤝 Incredible! You talked them down! No violence needed!")
-						state.Flags.peaceful_hero = true
-					else
-						state:AddFeed("💬 They're not listening. You'll have to act.")
-					end
-				end,
-			},
-		},
+		-- CRITICAL FIX #POWER-AWARE-3: Power-specific hostage rescue tactics!
+		choices = function(state)
+			local powerType = getPowerType(state) or "strength"
+			local powerEmoji = getPowerEmoji(powerType)
+			local stopTactic = PowerContext.stopThreat[powerType] or PowerContext.stopThreat.strength
+			local outsmartTactic = PowerContext.outsmart[powerType] or PowerContext.outsmart.strength
+			local successMsg = PowerContext.successText[powerType] or "Your powers saved the day!"
+			
+			return {
+				{
+					text = stopTactic,
+					effects = { Health = -10, Happiness = 20 },
+					feedText = powerEmoji .. " Direct action rescue!",
+					onResolve = function(s)
+						local roll = RANDOM:NextInteger(1, 100)
+						if roll <= 70 then
+							modifyAlignment(s, 25)
+							s.Fame = (s.Fame or 0) + 10
+							s:AddFeed("🦸 " .. successMsg .. " All hostages saved! Zero casualties!")
+						else
+							modifyAlignment(s, 10)
+							s:AddFeed("😔 Most hostages saved, but one was hurt in the crossfire.")
+							s.Flags.hero_guilt = true
+						end
+					end,
+				},
+				{
+					text = outsmartTactic,
+					effects = { Smarts = 5, Happiness = 15 },
+					feedText = "🎯 Tactical approach!",
+					onResolve = function(s)
+						modifyAlignment(s, 20)
+						s.Fame = (s.Fame or 0) + 5
+						s:AddFeed("🦸 Clean operation! All criminals neutralized!")
+					end,
+				},
+				{
+					text = "📢 Negotiate - try to resolve this without violence",
+					effects = { Smarts = 10 },
+					feedText = "📢 You tried talking first...",
+					onResolve = function(s)
+						local roll = RANDOM:NextInteger(1, 100)
+						if roll <= 40 then
+							modifyAlignment(s, 30)
+							s:AddFeed("🤝 Incredible! You talked them down! No violence needed!")
+							s.Flags.peaceful_hero = true
+						else
+							s:AddFeed("💬 They're not listening. You'll have to act.")
+						end
+					end,
+				},
+			}
+		end,
 	},
 
 	{
@@ -3617,45 +3733,53 @@ local AdditionalHeroEvents = {
 		cooldown = 3,
 		requiresFlags = { has_powers = true },
 
-		choices = {
-			{
-				text = "🏃 Rescue survivors from collapsed buildings!",
-				effects = { Health = -15, Happiness = 25 },
-				feedText = "🏃 Search and rescue mission!",
-				onResolve = function(state)
-					modifyAlignment(state, 35)
-					state.Fame = (state.Fame or 0) + 15
-					local saved = RANDOM:NextInteger(20, 100)
-					state:AddFeed("🦸 You saved " .. saved .. " people from the rubble!")
-				end,
-			},
-			{
-				text = "🚒 Help emergency services coordinate",
-				effects = { Smarts = 10, Happiness = 15 },
-				feedText = "🚒 Force multiplier!",
-				onResolve = function(state)
-					modifyAlignment(state, 25)
-					state.Fame = (state.Fame or 0) + 10
-					state:AddFeed("🤝 Your powers helped rescue teams save hundreds more!")
-				end,
-			},
-			{
-				text = "🌊 Stop the disaster itself (if possible)",
-				effects = { Health = -20, Happiness = 30 },
-				feedText = "🌊 Fighting nature itself!",
-				onResolve = function(state)
-					if state.Flags.elemental_power or state.Flags.strength_power then
-						modifyAlignment(state, 50)
-						state.Fame = (state.Fame or 0) + 25
-						state:AddFeed("🌟 INCREDIBLE! You actually stopped the disaster!")
-					else
-						state:AddFeed("💪 You tried your best, but this was beyond your powers.")
-						modifyAlignment(state, 20)
-						state:ModifyStat("Health", -10)
-					end
-				end,
-			},
-		},
+		-- CRITICAL FIX #POWER-AWARE-4: Power-specific disaster response!
+		choices = function(state)
+			local powerType = getPowerType(state) or "strength"
+			local powerEmoji = getPowerEmoji(powerType)
+			local saveTactic = PowerContext.saveCivilians[powerType] or PowerContext.saveCivilians.strength
+			local successMsg = PowerContext.successText[powerType] or "Your powers saved lives!"
+			
+			return {
+				{
+					text = saveTactic,
+					effects = { Health = -15, Happiness = 25 },
+					feedText = powerEmoji .. " Search and rescue mission!",
+					onResolve = function(s)
+						modifyAlignment(s, 35)
+						s.Fame = (s.Fame or 0) + 15
+						local saved = RANDOM:NextInteger(20, 100)
+						s:AddFeed("🦸 " .. successMsg .. " You saved " .. saved .. " people!")
+					end,
+				},
+				{
+					text = "🚒 Help emergency services coordinate",
+					effects = { Smarts = 10, Happiness = 15 },
+					feedText = "🚒 Force multiplier!",
+					onResolve = function(s)
+						modifyAlignment(s, 25)
+						s.Fame = (s.Fame or 0) + 10
+						s:AddFeed("🤝 Your powers helped rescue teams save hundreds more!")
+					end,
+				},
+				{
+					text = "🌊 Stop the disaster itself (if possible)",
+					effects = { Health = -20, Happiness = 30 },
+					feedText = "🌊 Fighting nature itself!",
+					onResolve = function(s)
+						if s.Flags.elemental_power or s.Flags.strength_power or s.Flags.tech_power then
+							modifyAlignment(s, 50)
+							s.Fame = (s.Fame or 0) + 25
+							s:AddFeed("🌟 INCREDIBLE! You actually stopped the disaster!")
+						else
+							s:AddFeed("💪 You tried your best, but this was beyond your powers.")
+							modifyAlignment(s, 20)
+							s:ModifyStat("Health", -10)
+						end
+					end,
+				},
+			}
+		end,
 	},
 }
 

@@ -574,21 +574,25 @@ Childhood.events = {
 				hintCareer = "sports", 
 				feedText = "⭐ YES! Sports is YOUR thing! You feel alive on the field!",
 			},
-			{ 
-				text = "💻 I love coding and computers!", 
-				effects = { Smarts = 12, Happiness = 6 }, 
-				setFlags = { 
-					passionate_coder = true,
-					discovered_passion = true,
-					tech_talent = true,
-					coding_interest = true,
-					likes_tech = true,
-					problem_solver = true,
-					future_developer = true,
-				}, 
-				hintCareer = "tech", 
-				feedText = "⭐ CODING is your jam! You speak computer! Future tech genius!",
-			},
+		{ 
+			text = "💻 I love coding and computers!", 
+			effects = { Smarts = 12, Happiness = 6 }, 
+			setFlags = { 
+				passionate_coder = true,
+				discovered_passion = true,
+				tech_talent = true,
+				coding_interest = true,
+				likes_tech = true,
+				problem_solver = true,
+				future_developer = true,
+				-- CRITICAL FIX #PASSION-SPORTS-1: Coding passion reduces sports event probability
+				-- Player explicitly chose tech over sports - sports events should be rare
+				prefers_indoor_activities = true,
+				non_athletic_passion = true,
+			}, 
+			hintCareer = "tech", 
+			feedText = "⭐ CODING is your jam! You speak computer! Future tech genius!",
+		},
 			{ 
 				text = "🔬 I love science experiments!", 
 				effects = { Smarts = 12, Happiness = 5 }, 

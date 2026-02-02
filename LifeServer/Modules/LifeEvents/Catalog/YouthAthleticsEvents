@@ -33,12 +33,21 @@ local function formatMoney(amount)
 end
 
 -- Check if player has already chosen incompatible paths
+-- CRITICAL FIX #PASSION-SPORTS-2: Coding passion now properly blocks sports events!
 local function hasIncompatiblePath(state)
 	if not state or not state.Flags then return false end
 	local f = state.Flags
 	-- Block if explicitly chose non-sports paths
 	if f.hates_sports then return true end
+	if f.sports_avoidance then return true end
 	if f.prefers_studying and not f.likes_sports then return true end
+	-- CRITICAL FIX: If player chose coding/science/gaming passion, greatly reduce sports
+	if f.passionate_coder and not f.likes_sports then return true end
+	if f.passionate_scientist and not f.likes_sports then return true end
+	if f.non_athletic_passion and not f.likes_sports then return true end
+	if f.prefers_indoor_activities and not f.likes_sports then return true end
+	if f.declined_sports then return true end
+	if f.prefers_non_sports then return true end
 	return false
 end
 
