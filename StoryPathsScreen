@@ -435,11 +435,68 @@ local Paths = {
 			{ id = "public_appearance", name = "Public Appearance", emoji = "📸", effect = "+Fame" },
 		}
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DOUBLE LIVES/SECRET IDENTITY PATH
+	-- Lead a secret double life as spy, informant, vigilante, or fixer!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	double_lives = {
+		id = "double_lives",
+		name = "Double Lives",
+		emoji = "🕵️",
+		description = "Lead a secret double life - spy, informant, vigilante, or fixer!",
+		color = Color3.fromRGB(75, 85, 99), -- Dark gray
+		colorPale = Color3.fromRGB(209, 213, 219),
+		colorDark = Color3.fromRGB(45, 55, 72),
+		minAge = 24, -- Adults only for secret identity work
+		requirements = { smarts = 50 },
+		stages = {
+			{ id = "recruited", name = "Recruited", emoji = "📞", description = "Someone approached you with an offer" },
+			{ id = "operative", name = "Operative", emoji = "🕵️", description = "Running basic operations" },
+			{ id = "professional", name = "Professional", emoji = "🎯", description = "Trusted with important missions" },
+			{ id = "elite", name = "Elite Agent", emoji = "⭐", description = "Top-tier operative" },
+			{ id = "master", name = "Master Spy", emoji = "🏆", description = "Legend in the shadows" },
+		},
+		actions = {
+			{ id = "mission", name = "Run a Mission", emoji = "🎯", effect = "+Progress +Money", risk = 30 },
+			{ id = "gather_intel", name = "Gather Intelligence", emoji = "🔍", effect = "+Intel" },
+			{ id = "meet_handler", name = "Meet Handler", emoji = "🤝", effect = "+Guidance" },
+			{ id = "cover_story", name = "Maintain Cover", emoji = "🎭", effect = "+Safety" },
+			{ id = "expose_target", name = "Expose Target", emoji = "📸", effect = "+Progress", risk = 50 },
+		}
+	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HACKER PATH
+	-- Master the digital realm - white hat or black hat!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	hacker = {
+		id = "hacker",
+		name = "Hacker",
+		emoji = "💻",
+		description = "Master the digital realm - white hat security or black hat criminal!",
+		color = Color3.fromRGB(16, 185, 129), -- Green/teal
+		colorPale = Color3.fromRGB(209, 250, 229),
+		colorDark = Color3.fromRGB(6, 95, 70),
+		minAge = 14, -- Can start discovering hacking as a teen
+		requirements = { smarts = 60 },
+		stages = {
+			{ id = "script_kiddie", name = "Script Kiddie", emoji = "👶", description = "Just learning the basics" },
+			{ id = "hacker", name = "Hacker", emoji = "💻", description = "Real skills developing" },
+			{ id = "elite_hacker", name = "Elite Hacker", emoji = "👤", description = "Feared in the underground" },
+			{ id = "cyber_boss", name = "Cyber Boss", emoji = "👑", description = "Running the operation" },
+		},
+		actions = {
+			{ id = "practice_hacking", name = "Practice Hacking", emoji = "💻", effect = "+Skills" },
+			{ id = "bug_bounty", name = "Bug Bounty Hunt", emoji = "🏆", effect = "+Money +Rep (White Hat)" },
+			{ id = "pen_test", name = "Penetration Test", emoji = "🔓", effect = "+Money (White Hat)" },
+			{ id = "dark_web_job", name = "Dark Web Job", emoji = "🕳️", effect = "+Money (Black Hat)", risk = 40 },
+			{ id = "crypto_heist", name = "Crypto Heist", emoji = "₿", effect = "+Big Money (Black Hat)", risk = 60 },
+		}
+	},
 }
 
 -- CRITICAL FIX #3: Stable path order to prevent UI "jumping" when refreshing
 -- pairs() order is not stable in Lua, so use this fixed list instead
-local PATH_ORDER = { "political", "criminal", "mafia", "celebrity", "royal", "royal_born", "superhero" }
+local PATH_ORDER = { "political", "criminal", "mafia", "celebrity", "royal", "royal_born", "superhero", "double_lives", "hacker" }
 
 function StoryPathsScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc, playerState)
 	log("=== CREATING StoryPathsScreen ===")
@@ -716,6 +773,25 @@ local StageThresholds = {
 		{ stage = "renowned", threshold = 60, title = "Renowned" },
 		{ stage = "legendary", threshold = 100, title = "Legendary" },
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DOUBLE LIVES/SECRET IDENTITY PATH THRESHOLDS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	double_lives = {
+		{ stage = "recruited", threshold = 0, title = "Recruited" },
+		{ stage = "operative", threshold = 20, title = "Operative" },
+		{ stage = "professional", threshold = 50, title = "Professional" },
+		{ stage = "elite", threshold = 80, title = "Elite Agent" },
+		{ stage = "master", threshold = 120, title = "Master Spy" },
+	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HACKER PATH THRESHOLDS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	hacker = {
+		{ stage = "script_kiddie", threshold = 0, title = "Script Kiddie" },
+		{ stage = "hacker", threshold = 25, title = "Hacker" },
+		{ stage = "elite_hacker", threshold = 60, title = "Elite Hacker" },
+		{ stage = "cyber_boss", threshold = 100, title = "Cyber Boss" },
+	},
 }
 
 function StoryPathsScreen:getPathProgress(pathId)
@@ -745,6 +821,12 @@ function StoryPathsScreen:getPathProgress(pathId)
 	elseif pathId == "superhero" then
 		-- Superhero: Use power_progress flag
 		return flags.power_progress or flags.superhero_progress or 0
+	elseif pathId == "double_lives" then
+		-- Double Lives: Use mission_xp or double_lives_progress
+		return flags.mission_xp or flags.double_lives_progress or 0
+	elseif pathId == "hacker" then
+		-- Hacker: Use hacker_progress flag
+		return flags.hacker_progress or 0
 	end
 
 	-- Default fallback to flags-based progress

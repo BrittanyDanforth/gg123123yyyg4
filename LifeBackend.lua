@@ -11416,6 +11416,25 @@ local StoryPathStageThresholds = {
 		{ stage = "renowned", threshold = 60, title = "Renowned" },
 		{ stage = "legendary", threshold = 100, title = "Legendary" },
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DOUBLE LIVES/SECRET IDENTITY PATH THRESHOLDS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	double_lives = {
+		{ stage = "recruited", threshold = 0, title = "Recruited" },
+		{ stage = "operative", threshold = 20, title = "Operative" },
+		{ stage = "professional", threshold = 50, title = "Professional" },
+		{ stage = "elite", threshold = 80, title = "Elite Agent" },
+		{ stage = "master", threshold = 120, title = "Master Spy" },
+	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HACKER PATH THRESHOLDS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	hacker = {
+		{ stage = "script_kiddie", threshold = 0, title = "Script Kiddie" },
+		{ stage = "hacker", threshold = 25, title = "Hacker" },
+		{ stage = "elite_hacker", threshold = 60, title = "Elite Hacker" },
+		{ stage = "cyber_boss", threshold = 100, title = "Cyber Boss" },
+	},
 }
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
