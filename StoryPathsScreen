@@ -3042,6 +3042,7 @@ function StoryPathsScreen:startPath(pathId)
 	log("=== STARTING STORY PATH ===")
 	log("Path ID:", pathId)
 	log("Player Age:", self:getAge(), "Money:", self:getMoney())
+	print("[StoryPathsScreen] ⚡ Attempting to start path:", pathId) -- DEBUG
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Check gamepass requirements BEFORE calling server
