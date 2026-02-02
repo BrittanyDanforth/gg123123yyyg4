@@ -1927,10 +1927,17 @@ EarlyLifeEvents.events = {
 		blockedByFlags = { had_growth_spurt = true, growth_spurt_complete = true },
 		cooldown = 99,
 		maxOccurrences = 1,
-		-- CRITICAL FIX: Add eligibility to make it even more selective
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Removed math.random() from eligibility!
+		-- Random in eligibility is dangerous because eligibility can be called multiple times
+		-- per selection cycle. The baseChance = 0.25 already handles probability.
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		eligibility = function(state)
-			-- Only trigger if random check passes (adds more variety)
-			return math.random() < 0.5
+			-- Just check if player hasn't had this yet (redundant with blockedByFlags but safe)
+			if state.Flags and state.Flags.had_growth_spurt then
+				return false
+			end
+			return true -- Let baseChance handle the probability
 		end,
 		
 		choices = {

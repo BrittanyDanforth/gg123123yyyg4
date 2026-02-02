@@ -613,21 +613,23 @@ local events = {
 		requiresFlags = { pro_racer = true },
 		cooldown = 8, -- CRITICAL FIX: Much longer cooldown - serious crashes are rare
 		maxOccurrences = 3, -- CRITICAL FIX: Can only happen a few times per career
-		-- CRITICAL FIX: Smart racers rarely have fatal crash risks
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Removed math.random() from eligibility!
+		-- Random in eligibility is dangerous because eligibility can be called multiple times
+		-- per selection cycle. Use blockedByFlags and baseChance instead.
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		eligibility = function(state)
 			local flags = state.Flags or {}
-			-- Smart racers avoid this almost entirely
+			-- Smart racers are blocked entirely - they're too careful
 			if flags.smart_racer then
-				if math.random() > 0.20 then
-					return false, "Smart racer - too careful for high-speed disasters"
-				end
+				return false, "Smart racer - too careful for high-speed disasters"
 			end
-			-- Aggressive racers are more likely
+			-- Aggressive racers are always eligible (baseChance will handle probability)
 			if flags.aggressive_racer then
-				return true -- Always eligible if aggressive
+				return true
 			end
-			-- Normal racers have 50% chance
-			return math.random() > 0.50
+			-- Normal racers are eligible - baseChance handles probability
+			return true
 		end,
 		choices = {
 			{

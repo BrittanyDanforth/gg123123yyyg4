@@ -3973,7 +3973,8 @@ function LifeEvents.buildYearQueue(state, options)
 			if age >= 8 and age <= 16 then
 				discoveryEventId = "power_awakening"
 			elseif age >= 17 and age <= 60 then
-				discoveryEventId = "power_awakening_adult"
+				-- CRITICAL FIX: Event ID is "adult_power_awakening" not "power_awakening_adult"!
+				discoveryEventId = "adult_power_awakening"
 			end
 			
 			if discoveryEventId then
@@ -4035,6 +4036,160 @@ function LifeEvents.buildYearQueue(state, options)
 			
 			if #eligibleEvents > 0 then
 				local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+				table.insert(selectedEvents, chosenEvent)
+				recordEventShown(state, chosenEvent)
+				return selectedEvents
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CRIMINAL-PATH: CRIMINAL/CRIME EMPIRE PATH EVENT INJECTION
+	-- Same pattern as superhero - path starters need guaranteed discovery events!
+	-- Without this, crime events were being drowned out by regular life events.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasCriminalWish = flags.pursuing_crime or flags.criminal_aspirant or 
+		flags.interested_in_crime or flags.crime_path_active or flags.street_hustler
+	
+	if hasCriminalWish and age >= 16 and RANDOM_LOCAL:NextNumber() < 0.50 then
+		-- Find crime empire events
+		local crimeCategories = { "crime", "crime_empire", "career_crime", "criminal" }
+		local crimeEvents = {}
+		for _, catName in ipairs(crimeCategories) do
+			local catEvents = EventsByCategory[catName] or {}
+			for _, evt in ipairs(catEvents) do
+				table.insert(crimeEvents, evt)
+			end
+		end
+		
+		if #crimeEvents > 0 then
+			local eligibleEvents = {}
+			for _, event in ipairs(crimeEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleEvents, event)
+					end
+				end
+			end
+			
+			if #eligibleEvents > 0 then
+				local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+				print("[LifeEvents] 🔫 INJECTING CRIME PATH EVENT:", chosenEvent.id)
+				table.insert(selectedEvents, chosenEvent)
+				recordEventShown(state, chosenEvent)
+				return selectedEvents
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #HACKER-PATH: HACKER PATH EVENT INJECTION
+	-- Hacker discovery events were getting drowned out by regular events.
+	-- Players who discover hacking talent need to get hacker progression events!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasHackerInterest = flags.hacker_discovered or flags.hacker_interest or 
+		flags.tech_interest or flags.coder or flags.script_kiddie
+	local hasHackerJob = state.CurrentJob and 
+		((state.CurrentJob.category or ""):lower() == "hacker" or 
+		 (state.CurrentJob.id or ""):lower():find("hacker"))
+	
+	if (hasHackerInterest or hasHackerJob) and age >= 14 and RANDOM_LOCAL:NextNumber() < 0.45 then
+		local hackerEvents = EventsByCategory["career_hacker"] or {}
+		
+		if #hackerEvents > 0 then
+			local eligibleEvents = {}
+			for _, event in ipairs(hackerEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleEvents, event)
+					end
+				end
+			end
+			
+			if #eligibleEvents > 0 then
+				local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+				print("[LifeEvents] 💻 INJECTING HACKER PATH EVENT:", chosenEvent.id)
+				table.insert(selectedEvents, chosenEvent)
+				recordEventShown(state, chosenEvent)
+				return selectedEvents
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #RACING-PATH: RACING PATH EVENT INJECTION
+	-- Racing career events were getting drowned out by regular events.
+	-- Players who are in racing need to get racing progression events!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasRacingCareer = state.CurrentJob and 
+		((state.CurrentJob.category or ""):lower() == "racing" or 
+		 (state.CurrentJob.id or ""):lower():find("racer") or
+		 (state.CurrentJob.id or ""):lower():find("driver"))
+	local racingFlags = flags.is_racer or flags.racing_career or flags.pro_racer
+	
+	if (hasRacingCareer or racingFlags) and RANDOM_LOCAL:NextNumber() < 0.50 then
+		local racingEvents = EventsByCategory["career_racing"] or EventsByCategory["racing"] or {}
+		
+		if #racingEvents > 0 then
+			local eligibleEvents = {}
+			for _, event in ipairs(racingEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleEvents, event)
+					end
+				end
+			end
+			
+			if #eligibleEvents > 0 then
+				local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+				print("[LifeEvents] 🏎️ INJECTING RACING PATH EVENT:", chosenEvent.id)
+				table.insert(selectedEvents, chosenEvent)
+				recordEventShown(state, chosenEvent)
+				return selectedEvents
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #DOUBLE-LIVES-PATH: DOUBLE LIVES/SECRET IDENTITY EVENT INJECTION
+	-- Players with secret identities need to get double lives events!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasSecretIdentity = flags.has_secret_identity or flags.corporate_spy or 
+		flags.underground_informant or flags.vigilante or flags.fixer or 
+		flags.whistleblower or flags.double_agent
+	
+	if hasSecretIdentity and RANDOM_LOCAL:NextNumber() < 0.45 then
+		local doubleLifeEvents = EventsByCategory["double_life"] or EventsByCategory["secret_identity"] or {}
+		-- Also check career category for double life events
+		local careerDoubleLife = EventsByCategory["career"] or {}
+		for _, evt in ipairs(careerDoubleLife) do
+			if evt.tags and type(evt.tags) == "table" then
+				for _, tag in ipairs(evt.tags) do
+					if tag == "double_life" or tag == "secret" then
+						table.insert(doubleLifeEvents, evt)
+						break
+					end
+				end
+			end
+		end
+		
+		if #doubleLifeEvents > 0 then
+			local eligibleEvents = {}
+			for _, event in ipairs(doubleLifeEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleEvents, event)
+					end
+				end
+			end
+			
+			if #eligibleEvents > 0 then
+				local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+				print("[LifeEvents] 🕵️ INJECTING DOUBLE LIVES EVENT:", chosenEvent.id)
 				table.insert(selectedEvents, chosenEvent)
 				recordEventShown(state, chosenEvent)
 				return selectedEvents

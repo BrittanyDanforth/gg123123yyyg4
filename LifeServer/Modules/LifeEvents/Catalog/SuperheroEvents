@@ -308,16 +308,25 @@ SuperheroEvents.DiscoveryEvents = {
 				return true
 			end
 
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Removed math.random() from eligibility!
+			-- Random in eligibility is dangerous because eligibility can be called multiple times
+			-- per selection cycle, causing inconsistent behavior. Use baseChance instead.
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			
 			-- RARE spontaneous awakening for players with special circumstances
 			-- Near-death experience or traumatic event can trigger powers
+			-- (Now controlled by baseChance, not inline random)
 			if flags.near_death_experience or flags.survived_accident or 
 				flags.traumatic_event or flags.special_birth then
-				return math.random() < 0.25 -- 25% chance if had special circumstance
+				return true, "special_circumstance" -- Let baseChance handle probability
 			end
 
-			-- VERY rare spontaneous awakening (2% chance) for curious/brave kids
-			if flags.curious_mind or flags.brave or flags.imaginative then
-				return math.random() < 0.02 -- 2% chance
+			-- VERY rare spontaneous awakening for curious/brave kids
+			-- (Requires additional flag check to keep it rare without inline random)
+			if (flags.curious_mind or flags.brave or flags.imaginative) and 
+				flags.power_curiosity_hint then
+				return true, "curious_child" -- Only if they've shown interest
 			end
 
 			-- Normal people don't randomly get superpowers
@@ -510,10 +519,15 @@ SuperheroEvents.DiscoveryEvents = {
 				return true
 			end
 
-			-- Tech geniuses have a chance at tech-based powers
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Removed math.random() from eligibility!
+			-- Random in eligibility is dangerous - use baseChance instead
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			
+			-- Tech geniuses are eligible (probability handled by baseChance)
 			if flags.tech_talent or flags.passionate_coder or flags.coding_prodigy or
 				flags.tech_savvy or flags.hacker_discovered then
-				return math.random() < 0.15 -- 15% chance for tech geniuses
+				return true, "tech_genius" -- Let baseChance handle probability
 			end
 
 			-- Normal people don't randomly become tech superheroes
@@ -591,13 +605,18 @@ SuperheroEvents.DiscoveryEvents = {
 				return true
 			end
 
-			-- Compassionate healers have a chance
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Removed math.random() from eligibility!
+			-- Random in eligibility is dangerous - use baseChance instead
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			
+			-- Compassionate healers are eligible (probability handled by baseChance)
 			if flags.compassionate or flags.healer_spirit or flags.kind_hearted or
 				flags.volunteers or flags.helps_others then
-				return math.random() < 0.10 -- 10% chance for compassionate people
+				return true, "compassionate_healer" -- Let baseChance handle probability
 			end
 
-			-- Very rare for others
+			-- Normal people don't randomly get healing powers
 			return false
 		end,
 
@@ -673,9 +692,15 @@ SuperheroEvents.DiscoveryEvents = {
 				return true
 			end
 
-			-- Very rare spontaneous awakening for adults (5% chance)
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Removed math.random() from eligibility!
+			-- Random in eligibility is dangerous - use baseChance instead
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			
+			-- Rare spontaneous awakening for adults with special circumstances
+			-- (Probability now controlled by baseChance, not inline random)
 			if flags.near_death_experience or flags.survived_accident then
-				return math.random() < 0.10
+				return true, "near_death_adult" -- Let baseChance handle probability
 			end
 
 			return false

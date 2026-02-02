@@ -10849,6 +10849,32 @@ local StoryPaths = {
 		requirements = {}, -- No requirements - powers are discovered
 		stages = { "awakening", "training", "rising", "renowned", "legendary" },
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DOUBLE LIVES/SECRET IDENTITY PATH
+	-- Lead a double life with secret missions and hidden identities!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	double_lives = {
+		id = "double_lives",
+		name = "Double Lives",
+		description = "Lead a secret double life - spy, informant, vigilante, or fixer!",
+		color = Color3.fromRGB(75, 85, 99), -- Dark gray
+		minAge = 24, -- Adults only for secret identity paths
+		requirements = { smarts = 50 }, -- Need some intelligence for secret work
+		stages = { "recruited", "operative", "professional", "elite", "master" },
+	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HACKER PATH (now can be started from StoryPathsScreen)
+	-- For players who want to pursue hacking career from the start
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	hacker = {
+		id = "hacker",
+		name = "Hacker",
+		description = "Master the digital realm - white hat or black hat, the choice is yours!",
+		color = Color3.fromRGB(16, 185, 129), -- Green/teal
+		minAge = 14, -- Can start discovering hacking as a teen
+		requirements = { smarts = 60 }, -- Need smarts for hacking
+		stages = { "script_kiddie", "hacker", "elite_hacker", "cyber_boss" },
+	},
 }
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
@@ -31215,6 +31241,47 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.awaiting_powers = true
 		state.Flags.power_eligible = true
 		print("[LifeBackend] ⚡ Flags set: pursuing_powers, superhero_aspirant, power_interest, superhero_path_started, awaiting_powers")
+	elseif pathId == "double_lives" then
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- DOUBLE LIVES/SECRET IDENTITY path initialization
+		-- Enables secret identity discovery events and spy/informant progression
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		print("[LifeBackend] 🕵️ DOUBLE LIVES PATH STARTED!")
+		-- Primary flags for double lives events
+		state.Flags.pursuing_secret_life = true
+		state.Flags.double_lives_aspirant = true
+		state.Flags.interested_in_secret_work = true
+		state.Flags.double_lives_path_started = true
+		state.Flags.primary_wish_type = "double_lives"
+		-- Initialize progress tracking
+		state.Flags.double_lives_progress = 0
+		state.Flags.double_lives_stage = 1
+		state.Flags.double_lives_current_stage = "recruited"
+		-- Make recruitment events more likely to trigger
+		state.Flags.open_to_recruitment = true
+		state.Flags.recruited_reached = true
+		print("[LifeBackend] 🕵️ Flags set: pursuing_secret_life, double_lives_aspirant, interested_in_secret_work, double_lives_path_started")
+	elseif pathId == "hacker" then
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- HACKER path initialization
+		-- Enables hacker discovery events and black hat/white hat progression
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		print("[LifeBackend] 💻 HACKER PATH STARTED!")
+		-- Primary flags for hacker events (matches HackerEvents eligibility)
+		state.Flags.hacker_interest = true
+		state.Flags.hacker_discovered = true
+		state.Flags.tech_interest = true
+		state.Flags.hacker_aspirant = true
+		state.Flags.hacker_path_started = true
+		state.Flags.primary_wish_type = "hacker"
+		-- Initialize progress tracking
+		state.Flags.hacker_progress = 0
+		state.Flags.hacker_stage = 1
+		state.Flags.hacker_current_stage = "script_kiddie"
+		-- Set script kiddie flag to unlock first hack events
+		state.Flags.script_kiddie = true
+		state.Flags.script_kiddie_reached = true
+		print("[LifeBackend] 💻 Flags set: hacker_interest, hacker_discovered, tech_interest, hacker_aspirant, hacker_path_started, script_kiddie")
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -31254,6 +31321,16 @@ function LifeBackend:startStoryPath(player, pathId)
 		table.insert(effects, "Powers training available")
 		table.insert(effects, "Hero or Villain path awaits")
 		feedDetails = " Something is awakening inside you..."
+	elseif pathId == "double_lives" then
+		table.insert(effects, "Secret identity opportunities unlocked")
+		table.insert(effects, "Spy/Informant recruitment events")
+		table.insert(effects, "Mission-based gameplay available")
+		feedDetails = " Your double life begins in the shadows..."
+	elseif pathId == "hacker" then
+		table.insert(effects, "Hacking skills discovered")
+		table.insert(effects, "White Hat or Black Hat path awaits")
+		table.insert(effects, "Cybercrime or Security career")
+		feedDetails = " The digital world is your playground!"
 	end
 	
 	local feed = string.format("🌟 You began the %s path!%s", tostring(path.name or "new"), feedDetails)
