@@ -412,7 +412,10 @@ Childhood.events = {
 			{
 				text = "I don't want to learn",
 				effects = { Happiness = -3 },
-				setFlags = { bike_phobia = true },
+				-- CRITICAL FIX #DUPE-BIKE-7: MUST set bike_rider = true to prevent duplicate events!
+				-- User bug: "at age 7 i got a bike life event and age 8 i got a learning to ride a bike"
+				-- The event was shown, so we need to prevent the CoreMilestones version from showing too
+				setFlags = { bike_phobia = true, bike_rider = true },
 				feedText = "Bikes aren't for everyone... yet.",
 			},
 		},
