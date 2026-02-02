@@ -383,27 +383,33 @@ ProgressiveLifeEvents.events = {
 		oneTime = true,
 		category = "childhood",
 		tags = { "social", "crush", "emotions" },
+		-- CRITICAL FIX: Block on ALL first crush flags to prevent duplicate events
+		-- BUG: first_crush, childhood_first_crush, and child_first_crush could all trigger
+		blockedByFlags = { had_first_crush = true, first_crush_happened = true, experienced_crush = true, romantic_soul = true, shy_around_crushes = true, awkward_flirter = true },
 		choices = {
 			{
 				text = "Become too shy to talk to them",
 				effects = { Happiness = 2 },
-				setFlags = { shy_around_crushes = true },
+				-- CRITICAL FIX: Set had_first_crush to block other first crush events
+				setFlags = { shy_around_crushes = true, had_first_crush = true, experienced_crush = true },
 				feedText = "You turned bright red whenever they looked at you.",
 			},
 			{
 				text = "Pull their hair/tease them",
 				effects = { Happiness = 2 },
-				setFlags = { awkward_flirter = true },
+				setFlags = { awkward_flirter = true, had_first_crush = true, experienced_crush = true },
 				feedText = "Classic kid move. They didn't get it.",
 			},
 			{
 				text = "Try to impress them",
 				effects = { Happiness = 3 },
+				setFlags = { had_first_crush = true, experienced_crush = true },
 				feedText = "You showed off your best skills!",
 			},
 			{
 				text = "Ew, cooties!",
 				effects = { Happiness = 3 },
+				setFlags = { had_first_crush = true }, -- Still marks it as done
 				feedText = "Crushes? No thank you! You've got better things to do.",
 			},
 		},

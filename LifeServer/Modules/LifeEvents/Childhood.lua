@@ -804,7 +804,8 @@ Childhood.events = {
 		baseChance = 0.35, -- CRITICAL FIX: Reduced from 0.7 to prevent spam
 		cooldown = 5, -- CRITICAL FIX: Added cooldown
 		-- CRITICAL FIX: Block if already experienced first crush
-		blockedByFlags = { had_first_crush = true, in_prison = true, dropped_out = true },
+		-- BUG: first_crush, childhood_first_crush, and child_first_crush used different flags
+		blockedByFlags = { had_first_crush = true, first_crush_happened = true, experienced_crush = true, romantic_soul = true, in_prison = true, dropped_out = true },
 
 		-- META
 		stage = STAGE,
@@ -3844,7 +3845,9 @@ Childhood.events = {
 		oneTime = true,
 		category = "childhood",
 		tags = { "childhood", "crush", "social" },
-		blockedByFlags = { first_crush_happened = true },
+		-- CRITICAL FIX: Block on ALL first crush flags to prevent duplicate events
+		-- BUG: first_crush, childhood_first_crush, and child_first_crush used different flags
+		blockedByFlags = { first_crush_happened = true, had_first_crush = true, experienced_crush = true, romantic_soul = true },
 		
 		choices = {
 			{
