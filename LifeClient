@@ -6529,11 +6529,25 @@ do
 	local function upd(day, can, inG)
 		for i = 1, 7 do
 			local x, g = DR.boxes[i], DR.gBoxes[i]
-			if i < day then x.f.BackgroundColor3, x.c.Visible, g.f.BackgroundColor3, g.c.Visible = Color3.fromRGB(200,230,200), true, Color3.fromRGB(200,220,245), true
+			if i < day then 
+				-- Past days = claimed (green + checkmark)
+				x.f.BackgroundColor3, x.c.Visible = Color3.fromRGB(200,230,200), true
+				g.f.BackgroundColor3, g.c.Visible = Color3.fromRGB(200,220,245), true
 			elseif i == day then 
-				x.f.BackgroundColor3, x.c.Visible = can and Color3.fromRGB(255,215,0) or Color3.fromRGB(200,230,200), not can
-				g.f.BackgroundColor3, g.c.Visible = can and (inG and Color3.fromRGB(100,180,255) or Color3.fromRGB(180,180,180)) or Color3.fromRGB(200,220,245), not can
-			else x.f.BackgroundColor3, x.c.Visible, g.f.BackgroundColor3, g.c.Visible = Color3.fromRGB(240,240,240), false, inG and Color3.fromRGB(235,242,255) or Color3.fromRGB(220,220,220), false end
+				-- Current day = gold if can claim, gray if already claimed
+				if can then
+					x.f.BackgroundColor3, x.c.Visible = Color3.fromRGB(255,215,0), false -- Gold, no check
+					g.f.BackgroundColor3, g.c.Visible = inG and Color3.fromRGB(100,180,255) or Color3.fromRGB(180,180,180), false
+				else
+					-- Already claimed today - show as claimed
+					x.f.BackgroundColor3, x.c.Visible = Color3.fromRGB(200,230,200), true
+					g.f.BackgroundColor3, g.c.Visible = Color3.fromRGB(200,220,245), true
+				end
+			else 
+				-- Future days = gray, no checkmark
+				x.f.BackgroundColor3, x.c.Visible = Color3.fromRGB(240,240,240), false
+				g.f.BackgroundColor3, g.c.Visible = inG and Color3.fromRGB(235,242,255) or Color3.fromRGB(220,220,220), false
+			end
 		end
 		DR.gLabel.TextColor3 = inG and Color3.fromRGB(34,197,94) or Color3.fromRGB(150,150,150)
 		DR.gLabel.Text = inG and "⭐ GROUP BONUS (ACTIVE!):" or "⭐ GROUP BONUS (join group!):"
@@ -6558,11 +6572,12 @@ do
 		if not rem then return end
 		local ok, r = pcall(function() return rem:InvokeServer() end)
 		if ok and r and r.success then
+			-- Show just the total - no breakdown (totalCash already includes bonus)
 			local txt = r.rewardDay == 3 and "🏠 Got House!" or r.rewardDay == 5 and "⏪ Got Rewind!" or r.rewardDay == 7 and "🚀 Become an Astronaut!" or "💵 +$"..r.totalCash
-			if r.bonusCash and r.bonusCash > 0 then txt = txt .. " (+$"..r.bonusCash..")" end
 			DR.btn.Text, DR.btn.BackgroundColor3 = txt, Color3.fromRGB(150,150,150)
 			DR.streak.Text = "🔥 Streak: " .. r.newStreak .. " days"
-			upd(r.rewardDay + 1, false, r.isInGroup)
+			-- Update visual: current day (just claimed) shows as claimed, next day is gray
+			upd(r.rewardDay, false, r.isInGroup)
 			if r.unlockedAchievement then task.delay(1.5, function() DR.title.Text, DR.btn.Text = "🏆 ACHIEVEMENT!", "Dedicated Player!" end) end
 		end
 	end)
