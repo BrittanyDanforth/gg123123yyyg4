@@ -6443,43 +6443,61 @@ do
 	DR.card.Size, DR.card.AutomaticSize = UDim2.new(0.94,0,0,0), Enum.AutomaticSize.Y
 	DR.card.AnchorPoint, DR.card.Position = Vector2.new(0.5,0.5), UDim2.fromScale(0.5,0.5)
 	DR.card.BackgroundColor3, DR.card.ZIndex, DR.card.Parent = Color3.new(1,1,1), 211, DR.overlay
-	corner(DR.card, 10)
+	corner(DR.card, 12)
+	
+	-- Prevent giant wide card on PC monitors
+	local sc = Instance.new("UISizeConstraint", DR.card)
+	sc.MinSize, sc.MaxSize = Vector2.new(320, 0), Vector2.new(420, 10000)
 	
 	-- Scale for animation
 	DR.scale = Instance.new("UIScale", DR.card)
 	DR.scale.Scale = 0.8
 	
 	Instance.new("UIPadding", DR.card).PaddingTop = UDim.new(0,8)
-	DR.card.UIPadding.PaddingBottom, DR.card.UIPadding.PaddingLeft, DR.card.UIPadding.PaddingRight = UDim.new(0,8), UDim.new(0,6), UDim.new(0,6)
+	DR.card.UIPadding.PaddingBottom, DR.card.UIPadding.PaddingLeft, DR.card.UIPadding.PaddingRight = UDim.new(0,12), UDim.new(0,12), UDim.new(0,12)
 	Instance.new("UIListLayout", DR.card).HorizontalAlignment = Enum.HorizontalAlignment.Center
-	DR.card.UIListLayout.Padding, DR.card.UIListLayout.SortOrder = UDim.new(0,4), Enum.SortOrder.LayoutOrder
+	DR.card.UIListLayout.Padding, DR.card.UIListLayout.SortOrder = UDim.new(0,6), Enum.SortOrder.LayoutOrder
 	
-	DR.title = Instance.new("TextLabel", DR.card)
-	DR.title.Size, DR.title.BackgroundTransparency = UDim2.new(1,0,0,20), 1
-	DR.title.Font, DR.title.TextSize, DR.title.TextColor3 = Enum.Font.GothamBold, 16, Color3.fromRGB(255,165,0)
-	DR.title.Text, DR.title.ZIndex, DR.title.LayoutOrder = "🎁 Daily Rewards!", 212, 1
+	-- Header frame (so X button doesn't get laid out by UIListLayout)
+	DR.header = Instance.new("Frame", DR.card)
+	DR.header.Size, DR.header.BackgroundTransparency = UDim2.new(1,0,0,28), 1
+	DR.header.ZIndex, DR.header.LayoutOrder = 212, 1
+	
+	DR.title = Instance.new("TextLabel", DR.header)
+	DR.title.Size, DR.title.Position = UDim2.new(1,-32,1,0), UDim2.new(0,0,0,0)
+	DR.title.BackgroundTransparency = 1
+	DR.title.Font, DR.title.TextSize, DR.title.TextColor3 = Enum.Font.GothamBold, 18, Color3.fromRGB(255,165,0)
+	DR.title.TextXAlignment = Enum.TextXAlignment.Center
+	DR.title.Text, DR.title.ZIndex = "🎁 Daily Rewards!", 212
+	
+	-- Close button in header (won't be affected by card's UIListLayout)
+	DR.close = Instance.new("TextButton", DR.header)
+	DR.close.Size, DR.close.Position = UDim2.fromOffset(26,26), UDim2.new(1,-26,0,1)
+	DR.close.BackgroundColor3, DR.close.Font, DR.close.TextSize = Color3.fromRGB(220,220,220), Enum.Font.GothamBold, 14
+	DR.close.TextColor3, DR.close.Text, DR.close.ZIndex = Color3.fromRGB(80,80,80), "X", 214
+	corner(DR.close, 13)
 	
 	DR.streak = Instance.new("TextLabel", DR.card)
-	DR.streak.Size, DR.streak.BackgroundTransparency = UDim2.new(1,0,0,12), 1
-	DR.streak.Font, DR.streak.TextSize, DR.streak.TextColor3 = Enum.Font.Gotham, 10, Color3.fromRGB(100,100,100)
+	DR.streak.Size, DR.streak.BackgroundTransparency = UDim2.new(1,0,0,14), 1
+	DR.streak.Font, DR.streak.TextSize, DR.streak.TextColor3 = Enum.Font.Gotham, 11, Color3.fromRGB(100,100,100)
 	DR.streak.Text, DR.streak.ZIndex, DR.streak.LayoutOrder = "🔥 Streak: 0 days", 212, 2
 	
 	-- Timer label (shows when daily reset happens)
 	DR.timer = Instance.new("TextLabel", DR.card)
-	DR.timer.Size, DR.timer.BackgroundTransparency = UDim2.new(1,0,0,14), 1
-	DR.timer.Font, DR.timer.TextSize, DR.timer.TextColor3 = Enum.Font.GothamBold, 10, Color3.fromRGB(59,130,246)
+	DR.timer.Size, DR.timer.BackgroundTransparency = UDim2.new(1,0,0,16), 1
+	DR.timer.Font, DR.timer.TextSize, DR.timer.TextColor3 = Enum.Font.GothamBold, 11, Color3.fromRGB(59,130,246)
 	DR.timer.Text, DR.timer.ZIndex, DR.timer.LayoutOrder, DR.timer.Visible = "", 212, 3, false
 	
 	-- Row 1 label
 	local rl = Instance.new("TextLabel", DR.card)
-	rl.Size, rl.BackgroundTransparency = UDim2.new(1,0,0,11), 1
-	rl.Font, rl.TextSize, rl.TextColor3, rl.TextXAlignment = Enum.Font.GothamBold, 8, Color3.fromRGB(80,80,80), Enum.TextXAlignment.Left
+	rl.Size, rl.BackgroundTransparency = UDim2.new(1,0,0,14), 1
+	rl.Font, rl.TextSize, rl.TextColor3, rl.TextXAlignment = Enum.Font.GothamBold, 10, Color3.fromRGB(80,80,80), Enum.TextXAlignment.Left
 	rl.Text, rl.ZIndex, rl.LayoutOrder = "📅 DAILY:", 212, 4
 	
-	-- Helper to make one day box (BIGGER SIZE for better visibility)
+	-- Helper to make one day box
 	local function mkBox(parent, i, rw, isG)
 		local b = Instance.new("Frame", parent)
-		b.Size, b.BackgroundColor3, b.ZIndex = UDim2.new(0,46,0,58), Color3.fromRGB(240,240,240), 213
+		b.Size, b.BackgroundColor3, b.ZIndex = UDim2.fromOffset(46, 58), Color3.fromRGB(240,240,240), 213
 		corner(b, 6)
 		local l = Instance.new("TextLabel", b)
 		l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,12), UDim2.new(0,0,0,2), 1
@@ -6489,7 +6507,7 @@ do
 		l.Font, l.TextSize, l.Text, l.ZIndex = Enum.Font.Gotham, 14, rw.e, 214
 		l = Instance.new("TextLabel", b)
 		l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,12), UDim2.new(0,0,0,32), 1
-		l.Font, l.TextSize, l.TextColor3, l.Text, l.ZIndex = Enum.Font.GothamBold, 7, isG and Color3.fromRGB(59,130,246) or Color3.fromRGB(34,197,94), rw.t, 214
+		l.Font, l.TextSize, l.TextColor3, l.Text, l.ZIndex = Enum.Font.GothamBold, 8, isG and Color3.fromRGB(59,130,246) or Color3.fromRGB(34,197,94), rw.t, 214
 		if i == 7 then
 			l = Instance.new("TextLabel", b)
 			l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,10), UDim2.new(0,0,0,44), 1
@@ -6502,41 +6520,54 @@ do
 		return { f = b, c = c }
 	end
 	
-	-- Row 1: Regular rewards (BIGGER row height)
+	-- Row 1: Regular rewards
 	DR.days = Instance.new("Frame", DR.card)
 	DR.days.Size, DR.days.BackgroundTransparency = UDim2.new(1,0,0,60), 1
 	DR.days.ZIndex, DR.days.LayoutOrder = 212, 5
 	Instance.new("UIListLayout", DR.days).FillDirection = Enum.FillDirection.Horizontal
-	DR.days.UIListLayout.HorizontalAlignment, DR.days.UIListLayout.Padding = Enum.HorizontalAlignment.Center, UDim.new(0,3)
+	DR.days.UIListLayout.HorizontalAlignment, DR.days.UIListLayout.Padding = Enum.HorizontalAlignment.Center, UDim.new(0,4)
 	for i = 1, 7 do DR.boxes[i] = mkBox(DR.days, i, REW[i], false) end
 	
 	-- Row 2 label
 	DR.gLabel = Instance.new("TextLabel", DR.card)
-	DR.gLabel.Size, DR.gLabel.BackgroundTransparency = UDim2.new(1,0,0,12), 1
-	DR.gLabel.Font, DR.gLabel.TextSize, DR.gLabel.TextXAlignment = Enum.Font.GothamBold, 9, Enum.TextXAlignment.Left
+	DR.gLabel.Size, DR.gLabel.BackgroundTransparency = UDim2.new(1,0,0,14), 1
+	DR.gLabel.Font, DR.gLabel.TextSize, DR.gLabel.TextXAlignment = Enum.Font.GothamBold, 10, Enum.TextXAlignment.Left
 	DR.gLabel.TextColor3, DR.gLabel.Text = Color3.fromRGB(59,130,246), "⭐ GROUP BONUS:"
 	DR.gLabel.ZIndex, DR.gLabel.LayoutOrder = 212, 6
 	
-	-- Row 2: Group bonus rewards (BIGGER row height)
+	-- Row 2: Group bonus rewards
 	DR.gDays = Instance.new("Frame", DR.card)
 	DR.gDays.Size, DR.gDays.BackgroundTransparency = UDim2.new(1,0,0,60), 1
 	DR.gDays.ZIndex, DR.gDays.LayoutOrder = 212, 7
 	Instance.new("UIListLayout", DR.gDays).FillDirection = Enum.FillDirection.Horizontal
-	DR.gDays.UIListLayout.HorizontalAlignment, DR.gDays.UIListLayout.Padding = Enum.HorizontalAlignment.Center, UDim.new(0,3)
+	DR.gDays.UIListLayout.HorizontalAlignment, DR.gDays.UIListLayout.Padding = Enum.HorizontalAlignment.Center, UDim.new(0,4)
 	for i = 1, 7 do DR.gBoxes[i] = mkBox(DR.gDays, i, GREW[i], true) end
 	
-	DR.btn = Instance.new("TextButton", DR.card)
-	DR.btn.Size, DR.btn.BackgroundColor3 = UDim2.new(1,0,0,32), BITLIFE_GREEN
-	DR.btn.Font, DR.btn.TextSize, DR.btn.TextColor3 = Enum.Font.GothamBold, 12, Color3.new(1,1,1)
-	DR.btn.Text, DR.btn.ZIndex, DR.btn.LayoutOrder = "🎁 Claim!", 213, 8
-	corner(DR.btn, 6)
+	-- Auto-resize day boxes to fill the row nicely
+	local function fitRow(rowFrame, boxList, padding, minW, maxW)
+		padding, minW, maxW = padding or 4, minW or 46, maxW or 52
+		local ll = rowFrame:FindFirstChildOfClass("UIListLayout")
+		if ll then ll.HorizontalAlignment, ll.Padding = Enum.HorizontalAlignment.Center, UDim.new(0, padding) end
+		local function resize()
+			local w = rowFrame.AbsoluteSize.X
+			if w <= 0 then return end
+			local cellW = math.floor((w - (padding * 6)) / 7)
+			cellW = math.clamp(cellW, minW, maxW)
+			for i = 1, 7 do
+				if boxList[i] and boxList[i].f then boxList[i].f.Size = UDim2.fromOffset(cellW, 58) end
+			end
+		end
+		rowFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+		task.defer(resize)
+	end
+	fitRow(DR.days, DR.boxes, 4, 46, 52)
+	fitRow(DR.gDays, DR.gBoxes, 4, 46, 52)
 	
-	-- Close button (X instead of emoji to avoid broken display)
-	DR.close = Instance.new("TextButton", DR.card)
-	DR.close.Size, DR.close.Position, DR.close.AnchorPoint = UDim2.new(0,24,0,24), UDim2.new(1,-4,0,4), Vector2.new(1,0)
-	DR.close.BackgroundColor3, DR.close.Font, DR.close.TextSize = Color3.fromRGB(220,220,220), Enum.Font.GothamBold, 14
-	DR.close.TextColor3, DR.close.Text, DR.close.ZIndex = Color3.fromRGB(80,80,80), "X", 214
-	corner(DR.close, 12)
+	DR.btn = Instance.new("TextButton", DR.card)
+	DR.btn.Size, DR.btn.BackgroundColor3 = UDim2.new(1,0,0,36), BITLIFE_GREEN
+	DR.btn.Font, DR.btn.TextSize, DR.btn.TextColor3 = Enum.Font.GothamBold, 14, Color3.new(1,1,1)
+	DR.btn.Text, DR.btn.ZIndex, DR.btn.LayoutOrder = "🎁 Claim!", 213, 8
+	corner(DR.btn, 8)
 	
 	-- Animation helper using TweenService
 	local function animShow()
