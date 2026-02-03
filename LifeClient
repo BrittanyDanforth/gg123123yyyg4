@@ -6430,9 +6430,9 @@ end
 do
 	local DR = { boxes = {}, gBoxes = {}, shown = false, closing = false, timerConn = nil, autoCloseThread = nil }
 	-- Regular rewards row (with emojis!)
-	local REW = {{e="💵",t="$500"},{e="💰",t="$1K"},{e="🏠",t="House"},{e="💎",t="$3.5K"},{e="⏪",t="Rewind"},{e="💵",t="$7.5K"},{e="🚀",t="Astro!"}}
+	local REW = {{e="💵",t="$500"},{e="💰",t="$1K"},{e="🏠",t="House"},{e="💎",t="$3.5K"},{e="⏪",t="Rewind"},{e="💵",t="$7.5K"},{e="🚀",t="Astronaut!"}}
 	-- Group bonus row (better rewards)
-	local GREW = {{e="💵",t="$750"},{e="💰",t="$1.5K"},{e="🏠",t="House+"},{e="💎",t="$5K"},{e="⏪",t="2x Rew"},{e="💵",t="$11K"},{e="🚀",t="Astro!"}}
+	local GREW = {{e="💵",t="$750"},{e="💰",t="$1.5K"},{e="🏠",t="House+"},{e="💎",t="$5K"},{e="⏪",t="2x Rew"},{e="💵",t="$11K"},{e="🚀",t="Astronaut!"}}
 	
 	DR.overlay = Instance.new("Frame")
 	DR.overlay.Name, DR.overlay.Size = "DailyRewards", UDim2.fromScale(1,1)
@@ -6476,53 +6476,53 @@ do
 	rl.Font, rl.TextSize, rl.TextColor3, rl.TextXAlignment = Enum.Font.GothamBold, 8, Color3.fromRGB(80,80,80), Enum.TextXAlignment.Left
 	rl.Text, rl.ZIndex, rl.LayoutOrder = "📅 DAILY:", 212, 4
 	
-	-- Helper to make one day box
+	-- Helper to make one day box (BIGGER SIZE for better visibility)
 	local function mkBox(parent, i, rw, isG)
 		local b = Instance.new("Frame", parent)
-		b.Size, b.BackgroundColor3, b.ZIndex = UDim2.new(0,34,0,44), Color3.fromRGB(240,240,240), 213
-		corner(b, 4)
+		b.Size, b.BackgroundColor3, b.ZIndex = UDim2.new(0,46,0,58), Color3.fromRGB(240,240,240), 213
+		corner(b, 6)
 		local l = Instance.new("TextLabel", b)
-		l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,9), UDim2.new(0,0,0,1), 1
-		l.Font, l.TextSize, l.TextColor3, l.Text, l.ZIndex = Enum.Font.GothamBold, 7, Color3.fromRGB(100,100,100), "Day "..i, 214
+		l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,12), UDim2.new(0,0,0,2), 1
+		l.Font, l.TextSize, l.TextColor3, l.Text, l.ZIndex = Enum.Font.GothamBold, 9, Color3.fromRGB(100,100,100), "Day "..i, 214
 		l = Instance.new("TextLabel", b)
-		l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,14), UDim2.new(0,0,0,10), 1
-		l.Font, l.TextSize, l.Text, l.ZIndex = Enum.Font.Gotham, 11, rw.e, 214
+		l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,18), UDim2.new(0,0,0,14), 1
+		l.Font, l.TextSize, l.Text, l.ZIndex = Enum.Font.Gotham, 14, rw.e, 214
 		l = Instance.new("TextLabel", b)
-		l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,9), UDim2.new(0,0,0,24), 1
-		l.Font, l.TextSize, l.TextColor3, l.Text, l.ZIndex = Enum.Font.GothamBold, 6, isG and Color3.fromRGB(59,130,246) or Color3.fromRGB(34,197,94), rw.t, 214
+		l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,12), UDim2.new(0,0,0,32), 1
+		l.Font, l.TextSize, l.TextColor3, l.Text, l.ZIndex = Enum.Font.GothamBold, 7, isG and Color3.fromRGB(59,130,246) or Color3.fromRGB(34,197,94), rw.t, 214
 		if i == 7 then
 			l = Instance.new("TextLabel", b)
-			l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,8), UDim2.new(0,0,0,34), 1
-			l.Font, l.TextSize, l.TextColor3, l.Text, l.ZIndex = Enum.Font.GothamBold, 6, Color3.fromRGB(255,165,0), "+🏆", 214
+			l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,10), UDim2.new(0,0,0,44), 1
+			l.Font, l.TextSize, l.TextColor3, l.Text, l.ZIndex = Enum.Font.GothamBold, 7, Color3.fromRGB(255,165,0), "+🏆", 214
 		end
 		local c = Instance.new("TextLabel", b)
 		c.Name, c.Size, c.BackgroundColor3, c.BackgroundTransparency = "Check", UDim2.fromScale(1,1), Color3.fromRGB(34,197,94), 0.3
-		c.Font, c.TextSize, c.TextColor3, c.Text, c.ZIndex, c.Visible = Enum.Font.GothamBold, 14, Color3.new(1,1,1), "✓", 215, false
-		corner(c, 4)
+		c.Font, c.TextSize, c.TextColor3, c.Text, c.ZIndex, c.Visible = Enum.Font.GothamBold, 18, Color3.new(1,1,1), "✓", 215, false
+		corner(c, 6)
 		return { f = b, c = c }
 	end
 	
-	-- Row 1: Regular rewards
+	-- Row 1: Regular rewards (BIGGER row height)
 	DR.days = Instance.new("Frame", DR.card)
-	DR.days.Size, DR.days.BackgroundTransparency = UDim2.new(1,0,0,46), 1
+	DR.days.Size, DR.days.BackgroundTransparency = UDim2.new(1,0,0,60), 1
 	DR.days.ZIndex, DR.days.LayoutOrder = 212, 5
 	Instance.new("UIListLayout", DR.days).FillDirection = Enum.FillDirection.Horizontal
-	DR.days.UIListLayout.HorizontalAlignment, DR.days.UIListLayout.Padding = Enum.HorizontalAlignment.Center, UDim.new(0,2)
+	DR.days.UIListLayout.HorizontalAlignment, DR.days.UIListLayout.Padding = Enum.HorizontalAlignment.Center, UDim.new(0,3)
 	for i = 1, 7 do DR.boxes[i] = mkBox(DR.days, i, REW[i], false) end
 	
 	-- Row 2 label
 	DR.gLabel = Instance.new("TextLabel", DR.card)
-	DR.gLabel.Size, DR.gLabel.BackgroundTransparency = UDim2.new(1,0,0,11), 1
-	DR.gLabel.Font, DR.gLabel.TextSize, DR.gLabel.TextXAlignment = Enum.Font.GothamBold, 8, Enum.TextXAlignment.Left
+	DR.gLabel.Size, DR.gLabel.BackgroundTransparency = UDim2.new(1,0,0,12), 1
+	DR.gLabel.Font, DR.gLabel.TextSize, DR.gLabel.TextXAlignment = Enum.Font.GothamBold, 9, Enum.TextXAlignment.Left
 	DR.gLabel.TextColor3, DR.gLabel.Text = Color3.fromRGB(59,130,246), "⭐ GROUP BONUS:"
 	DR.gLabel.ZIndex, DR.gLabel.LayoutOrder = 212, 6
 	
-	-- Row 2: Group bonus rewards
+	-- Row 2: Group bonus rewards (BIGGER row height)
 	DR.gDays = Instance.new("Frame", DR.card)
-	DR.gDays.Size, DR.gDays.BackgroundTransparency = UDim2.new(1,0,0,46), 1
+	DR.gDays.Size, DR.gDays.BackgroundTransparency = UDim2.new(1,0,0,60), 1
 	DR.gDays.ZIndex, DR.gDays.LayoutOrder = 212, 7
 	Instance.new("UIListLayout", DR.gDays).FillDirection = Enum.FillDirection.Horizontal
-	DR.gDays.UIListLayout.HorizontalAlignment, DR.gDays.UIListLayout.Padding = Enum.HorizontalAlignment.Center, UDim.new(0,2)
+	DR.gDays.UIListLayout.HorizontalAlignment, DR.gDays.UIListLayout.Padding = Enum.HorizontalAlignment.Center, UDim.new(0,3)
 	for i = 1, 7 do DR.gBoxes[i] = mkBox(DR.gDays, i, GREW[i], true) end
 	
 	DR.btn = Instance.new("TextButton", DR.card)
