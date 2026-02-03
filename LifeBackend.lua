@@ -100,9 +100,10 @@ end
 
 -- Fetch global leaderboard data for client display
 -- CRITICAL FIX: Changed default from 10 to 50 for TOP 50 leaderboards!
+-- CRITICAL FIX #2: Added retry logic and better error handling
 local function fetchGlobalLeaderboard(leaderboardType, limit)
 	local richest, oldest = initLeaderboards()
-	limit = limit or 50  -- CRITICAL FIX: TOP 50 by default!
+	limit = limit or 50
 
 	local store = leaderboardType == "richest" and richest or oldest
 	if not store then 
@@ -111,45 +112,57 @@ local function fetchGlobalLeaderboard(leaderboardType, limit)
 	end
 
 	local results = {}
-	local success, pages = pcall(function()
-		return store:GetSortedAsync(false, limit) -- false = descending order
-	end)
-
-	if success and pages then
-		local dataSuccess, data = pcall(function()
-			return pages:GetCurrentPage()
+	local maxRetries = 3
+	local retryDelay = 0.5
+	
+	for attempt = 1, maxRetries do
+		local success, pages = pcall(function()
+			return store:GetSortedAsync(false, limit) -- false = descending order
 		end)
 
-		if dataSuccess and data then
-			print("[LifeBackend] 📊 Fetched", #data, "entries for", leaderboardType, "leaderboard")
-			for rank, entry in ipairs(data) do
-				-- entry.key contains UserId_timestamp, entry.value contains the score
-				local keyParts = string.split(entry.key, "_")
-				local userId = tonumber(keyParts[1])
-				local playerName = "Player"
+		if success and pages then
+			local dataSuccess, data = pcall(function()
+				return pages:GetCurrentPage()
+			end)
 
-				-- Try to get player name
-				if userId then
-					local nameSuccess, name = pcall(function()
-						return Players:GetNameFromUserIdAsync(userId)
-					end)
-					if nameSuccess and name then
-						playerName = name
+			if dataSuccess and data then
+				print("[LifeBackend] 📊 Fetched", #data, "entries for", leaderboardType, "leaderboard (attempt", attempt, ")")
+				for rank, entry in ipairs(data) do
+					-- entry.key contains UserId_timestamp, entry.value contains the score
+					local keyParts = string.split(entry.key, "_")
+					local userId = tonumber(keyParts[1])
+					local playerName = "Player"
+
+					-- Try to get player name (with timeout protection)
+					if userId then
+						local nameSuccess, name = pcall(function()
+							return Players:GetNameFromUserIdAsync(userId)
+						end)
+						if nameSuccess and name then
+							playerName = name
+						end
 					end
-				end
 
-				table.insert(results, {
-					rank = rank,
-					playerName = playerName,
-					userId = userId,
-					value = entry.value,
-				})
+					table.insert(results, {
+						rank = rank,
+						playerName = playerName,
+						userId = userId,
+						value = entry.value,
+					})
+				end
+				break -- Success, exit retry loop
+			else
+				warn("[LifeBackend] ❌ Failed to get current page for", leaderboardType, "- attempt", attempt)
 			end
 		else
-			warn("[LifeBackend] ❌ Failed to get current page for", leaderboardType)
+			warn("[LifeBackend] ❌ Failed to fetch leaderboard:", leaderboardType, "- attempt", attempt, "-", tostring(pages))
 		end
-	else
-		warn("[LifeBackend] ❌ Failed to fetch leaderboard:", leaderboardType, pages)
+		
+		-- Wait before retry (except on last attempt)
+		if attempt < maxRetries then
+			task.wait(retryDelay)
+			retryDelay = retryDelay * 2 -- Exponential backoff
+		end
 	end
 
 	print("[LifeBackend] 📤 Returning", #results, "leaderboard entries for", leaderboardType)

@@ -262,7 +262,9 @@ function ProgressScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc, 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	self._leaderboardDebounce = 0 -- Timestamp of last fetch
 	self._leaderboardFetching = false -- Flag to prevent concurrent fetches
-	self._debounceDelay = 1.5 -- Minimum seconds between fetches
+	self._debounceDelay = 0.5 -- Reduced to 0.5s for faster refreshes
+	self._leaderboardCache = nil -- Cache data to show while fetching
+	self._lastFetchTime = 0 -- Track when we last successfully fetched
 	self:createUI()
 	return self
 end
@@ -745,22 +747,47 @@ function ProgressScreen:buildLeaderboardsTab()
 	container.ZIndex = 81
 	container.Parent = self.contentContainer
 
+	-- Header with title and refresh button
+	local header = Instance.new("Frame")
+	header.Size = UDim2.new(1, 0, 0, 40)
+	header.Position = UDim2.new(0, 0, 0, 4)
+	header.BackgroundTransparency = 1
+	header.ZIndex = 82
+	header.Parent = container
+
 	-- Title
 	local title = Instance.new("TextLabel")
-	title.Size = UDim2.new(1, 0, 0, 36)
-	title.Position = UDim2.new(0, 0, 0, 6)
+	title.Size = UDim2.new(1, -50, 0, 36)
+	title.Position = UDim2.new(0, 0, 0, 0)
 	title.BackgroundTransparency = 1
 	title.Font = F.Bold
 	title.TextSize = 18
 	title.TextColor3 = C.Gray800
-	title.Text = "🏆 Leaderboards"
+	title.Text = "🏆 Global Leaderboards"
 	title.ZIndex = 82
-	title.Parent = container
+	title.Parent = header
+	
+	-- Refresh button
+	self._refreshBtn = Instance.new("TextButton")
+	self._refreshBtn.Size = UDim2.new(0, 36, 0, 36)
+	self._refreshBtn.Position = UDim2.new(1, -40, 0, 0)
+	self._refreshBtn.BackgroundColor3 = C.Green
+	self._refreshBtn.Font = F.Bold
+	self._refreshBtn.TextSize = 18
+	self._refreshBtn.TextColor3 = C.White
+	self._refreshBtn.Text = "🔄"
+	self._refreshBtn.ZIndex = 83
+	self._refreshBtn.Parent = header
+	UI.corner(self._refreshBtn, 18)
+	
+	self._refreshBtn.MouseButton1Click:Connect(function()
+		self:refreshLeaderboards(true) -- Force refresh
+	end)
 
 	-- Two column holder
 	local columns = Instance.new("Frame")
-	columns.Size = UDim2.new(1, -20, 1, -50)
-	columns.Position = UDim2.new(0, 10, 0, 48)
+	columns.Size = UDim2.new(1, -20, 1, -54)
+	columns.Position = UDim2.new(0, 10, 0, 50)
 	columns.BackgroundTransparency = 1
 	columns.ZIndex = 82
 	columns.Parent = container
@@ -1225,32 +1252,28 @@ function ProgressScreen:refreshPastLives()
 	self.pastLivesScroll.CanvasSize = UDim2.new(0, 0, 0, math.max(100, numRows * rowHeight + 20))
 end
 
-function ProgressScreen:refreshLeaderboards()
+function ProgressScreen:refreshLeaderboards(forceRefresh)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- GLOBAL LEADERBOARD FIX: Fetch GLOBAL leaderboard data from server!
-	-- User complaint: "leaderboard... ITS FOR EVERYBODY WHO PLAYS GAME ETC BRUH 
-	-- THE RICHEST SOME1 GOT BRUH?? AND OLDEST"
-	-- This now shows ALL players' records, not just local past lives!
+	-- CRITICAL FIX: Added forceRefresh parameter to bypass debounce when needed
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #LEADERBOARD-DEBOUNCE: Prevent rapid-fire leaderboard requests!
-	-- User complaint: "WHEN I SPAM SWITCH TABS IT ATTEMPTS LOAD LIKE 5 OF THEM"
-	-- Only allow one fetch every 1.5 seconds, ignore duplicate requests
-	-- ═══════════════════════════════════════════════════════════════════════════════
 	local now = tick()
-	if self._leaderboardFetching then
-		-- Already fetching, ignore this request
+	
+	-- If already fetching, only skip if not forcing
+	if self._leaderboardFetching and not forceRefresh then
 		return
 	end
-	if now - (self._leaderboardDebounce or 0) < (self._debounceDelay or 1.5) then
-		-- Too soon since last fetch, ignore this request
+	
+	-- Debounce check (skip if forcing refresh)
+	if not forceRefresh and now - (self._leaderboardDebounce or 0) < (self._debounceDelay or 0.5) then
 		return
 	end
+	
 	self._leaderboardDebounce = now
 	self._leaderboardFetching = true
 	
-	-- Clear both columns (destroy ALL children except UIListLayout)
+	-- Clear both columns
 	for _, scroll in ipairs({ self.richestScroll, self.oldestScroll }) do
 		for _, c in ipairs(scroll:GetChildren()) do
 			if c:IsA("Frame") or c:IsA("TextLabel") then 
@@ -1276,38 +1299,50 @@ function ProgressScreen:refreshLeaderboards()
 	createLoadingMessage(self.richestScroll)
 	createLoadingMessage(self.oldestScroll)
 	
+	-- Update refresh button if exists
+	if self._refreshBtn then
+		self._refreshBtn.Text = "⏳"
+	end
+	
 	-- Get the remote function
 	local remotesFolder = ReplicatedStorage:FindFirstChild("LifeRemotes")
 	local getLeaderboard = remotesFolder and remotesFolder:FindFirstChild("GetGlobalLeaderboard")
 	
 	if not getLeaderboard then
-		-- Fallback to local data if remote not available
 		warn("[ProgressScreen] GetGlobalLeaderboard remote not found, using local data")
-		self._leaderboardFetching = false -- Reset flag
+		self._leaderboardFetching = false
+		if self._refreshBtn then self._refreshBtn.Text = "🔄" end
 		self:refreshLeaderboardsLocal()
 		return
 	end
 	
-	-- Fetch both leaderboards asynchronously
-	-- CRITICAL FIX: Track completion of both fetches before resetting debounce flag
+	-- Track completion and ensure flag is always reset
 	local fetchesComplete = 0
 	local totalFetches = 2
 	
 	local function onFetchComplete()
 		fetchesComplete = fetchesComplete + 1
 		if fetchesComplete >= totalFetches then
-			-- Both fetches complete, reset the fetching flag
 			self._leaderboardFetching = false
+			self._lastFetchTime = tick()
+			if self._refreshBtn then self._refreshBtn.Text = "🔄" end
 		end
 	end
 	
+	-- Safety timeout: Reset flag after 10 seconds no matter what
+	task.delay(10, function()
+		if self._leaderboardFetching then
+			warn("[ProgressScreen] Leaderboard fetch timeout - resetting flag")
+			self._leaderboardFetching = false
+			if self._refreshBtn then self._refreshBtn.Text = "🔄" end
+		end
+	end)
+	
 	task.spawn(function()
-		-- Fetch richest leaderboard (TOP 50!)
 		local richestSuccess, richestData = pcall(function()
-			return getLeaderboard:InvokeServer("richest", 50)  -- CRITICAL FIX: Request TOP 50
+			return getLeaderboard:InvokeServer("richest", 50)
 		end)
 		
-		-- Clear loading message
 		local richestLoading = self.richestScroll:FindFirstChild("LoadingMessage")
 		if richestLoading then richestLoading:Destroy() end
 		
@@ -1333,21 +1368,19 @@ function ProgressScreen:refreshLeaderboards()
 			msg.TextSize = 11
 			msg.TextColor3 = C.Gray400
 			msg.TextWrapped = true
-			msg.Text = "🌱 No records yet!\nBe the first to make history!"
+			msg.Text = richestSuccess and "🌱 No records yet!\nBe the first!" or "❌ Failed to load"
 			msg.ZIndex = 86
 			msg.Parent = self.richestScroll
 		end
 		
-		onFetchComplete() -- Mark this fetch as complete
+		onFetchComplete()
 	end)
 	
 	task.spawn(function()
-		-- Fetch oldest leaderboard (TOP 50!)
 		local oldestSuccess, oldestData = pcall(function()
-			return getLeaderboard:InvokeServer("oldest", 50)  -- CRITICAL FIX: Request TOP 50
+			return getLeaderboard:InvokeServer("oldest", 50)
 		end)
 		
-		-- Clear loading message
 		local oldestLoading = self.oldestScroll:FindFirstChild("LoadingMessage")
 		if oldestLoading then oldestLoading:Destroy() end
 		
@@ -1373,12 +1406,12 @@ function ProgressScreen:refreshLeaderboards()
 			msg.TextSize = 11
 			msg.TextColor3 = C.Gray400
 			msg.TextWrapped = true
-			msg.Text = "🌱 No records yet!\nBe the first to make history!"
+			msg.Text = oldestSuccess and "🌱 No records yet!\nBe the first!" or "❌ Failed to load"
 			msg.ZIndex = 86
 			msg.Parent = self.oldestScroll
 		end
 		
-		onFetchComplete() -- Mark this fetch as complete
+		onFetchComplete()
 	end)
 end
 
