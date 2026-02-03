@@ -13042,10 +13042,9 @@ function LifeBackend:setupRemotes()
 	local GROUP_BONUS_MULTIPLIER = 0.5 -- 50% extra cash for group members
 	local GROUP_BONUS_DAY7_EXTRA = 10000 -- Extra $10,000 on day 7 for group members
 	
-	-- Helper: Get current day (resets at midnight UTC)
-	local function getCurrentDay()
-		return math.floor(os.time() / 86400) -- Days since epoch
-	end
+	-- Constants for daily rewards timing
+	local DAILY_COOLDOWN = 86400 -- 24 hours in seconds
+	local STREAK_RESET_TIME = 172800 -- 48 hours - if they wait longer than this, streak resets
 	
 	-- Get daily rewards status for a player
 	self.remotes.GetDailyRewards.OnServerInvoke = function(player)
@@ -13056,30 +13055,42 @@ function LifeBackend:setupRemotes()
 		
 		-- Initialize daily rewards data if not exists
 		state.DailyRewards = state.DailyRewards or {
-			lastClaimDay = 0,
+			lastClaimTimestamp = 0,
 			loginStreak = 0,
 			totalDaysClaimed = 0,
 			day7PathUnlocked = false,
 			achievements = {},
 		}
 		
-		local currentDay = getCurrentDay()
-		local lastClaimDay = state.DailyRewards.lastClaimDay or 0
-		local daysSinceLastClaim = currentDay - lastClaimDay
+		-- Migration: convert old lastClaimDay to lastClaimTimestamp
+		if state.DailyRewards.lastClaimDay and state.DailyRewards.lastClaimDay > 0 and (not state.DailyRewards.lastClaimTimestamp or state.DailyRewards.lastClaimTimestamp == 0) then
+			-- Convert day number to approximate timestamp (midnight of that day)
+			state.DailyRewards.lastClaimTimestamp = state.DailyRewards.lastClaimDay * 86400
+		end
+		
+		local now = os.time()
+		local lastClaimTimestamp = state.DailyRewards.lastClaimTimestamp or 0
+		local secondsSinceLastClaim = now - lastClaimTimestamp
 		
 		-- Calculate current streak
 		local currentStreak = state.DailyRewards.loginStreak or 0
 		
-		-- Check if streak should be reset (missed more than 1 day)
-		if daysSinceLastClaim > 1 then
-			currentStreak = 0 -- Reset streak if they missed a day
+		-- Check if streak should be reset (waited more than 48 hours)
+		if secondsSinceLastClaim > STREAK_RESET_TIME then
+			currentStreak = 0 -- Reset streak if they missed too long
 		end
 		
 		-- Calculate what day reward they're on (1-7)
 		local rewardDay = (currentStreak % 7) + 1
 		
-		-- Check if already claimed today
-		local canClaim = daysSinceLastClaim >= 1
+		-- Check if 24 hours have passed since last claim
+		local canClaim = secondsSinceLastClaim >= DAILY_COOLDOWN
+		
+		-- Calculate seconds until they can claim again
+		local secondsUntilClaim = 0
+		if not canClaim then
+			secondsUntilClaim = DAILY_COOLDOWN - secondsSinceLastClaim
+		end
 		
 		-- Check if player is in group (for bonus display)
 		local isInGroup = false
@@ -13092,6 +13103,7 @@ function LifeBackend:setupRemotes()
 			currentStreak = currentStreak,
 			rewardDay = rewardDay,
 			canClaim = canClaim,
+			secondsUntilClaim = secondsUntilClaim,
 			isInGroup = isInGroup,
 			rewards = DAILY_REWARDS,
 			groupBonusMultiplier = GROUP_BONUS_MULTIPLIER,
@@ -13111,27 +13123,35 @@ function LifeBackend:setupRemotes()
 		
 		-- Initialize daily rewards data if not exists
 		state.DailyRewards = state.DailyRewards or {
-			lastClaimDay = 0,
+			lastClaimTimestamp = 0,
 			loginStreak = 0,
 			totalDaysClaimed = 0,
 			day7PathUnlocked = false,
 			achievements = {},
 		}
 		
-		local currentDay = getCurrentDay()
-		local lastClaimDay = state.DailyRewards.lastClaimDay or 0
-		local daysSinceLastClaim = currentDay - lastClaimDay
+		-- Migration: convert old lastClaimDay to lastClaimTimestamp
+		if state.DailyRewards.lastClaimDay and state.DailyRewards.lastClaimDay > 0 and (not state.DailyRewards.lastClaimTimestamp or state.DailyRewards.lastClaimTimestamp == 0) then
+			state.DailyRewards.lastClaimTimestamp = state.DailyRewards.lastClaimDay * 86400
+		end
 		
-		-- Check if already claimed today
-		if daysSinceLastClaim < 1 then
-			return { success = false, message = "Already claimed today! Come back tomorrow!" }
+		local now = os.time()
+		local lastClaimTimestamp = state.DailyRewards.lastClaimTimestamp or 0
+		local secondsSinceLastClaim = now - lastClaimTimestamp
+		
+		-- Check if 24 hours have passed
+		if secondsSinceLastClaim < DAILY_COOLDOWN then
+			local remaining = DAILY_COOLDOWN - secondsSinceLastClaim
+			local hrs = math.floor(remaining / 3600)
+			local mins = math.floor((remaining % 3600) / 60)
+			return { success = false, message = string.format("Come back in %d hours %d minutes!", hrs, mins) }
 		end
 		
 		-- Calculate current streak
 		local currentStreak = state.DailyRewards.loginStreak or 0
 		
-		-- Check if streak should be reset (missed more than 1 day)
-		if daysSinceLastClaim > 1 then
+		-- Check if streak should be reset (waited more than 48 hours)
+		if secondsSinceLastClaim > STREAK_RESET_TIME then
 			currentStreak = 0 -- Reset streak
 		end
 		
@@ -13168,8 +13188,8 @@ function LifeBackend:setupRemotes()
 		-- Give the cash reward
 		state.Money = (state.Money or 0) + totalCash
 		
-		-- Update daily rewards tracking
-		state.DailyRewards.lastClaimDay = currentDay
+		-- Update daily rewards tracking with TIMESTAMP (not day number)
+		state.DailyRewards.lastClaimTimestamp = now
 		state.DailyRewards.loginStreak = currentStreak
 		state.DailyRewards.totalDaysClaimed = (state.DailyRewards.totalDaysClaimed or 0) + 1
 		

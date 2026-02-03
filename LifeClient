@@ -6566,16 +6566,23 @@ do
 		if DR.timerConn then DR.timerConn:Disconnect() DR.timerConn = nil end
 	end
 	
-	-- Timer update function (resets at midnight UTC)
+	-- Timer: tracks seconds remaining until next claim (24 hour cooldown)
+	DR.secsLeft = 0
+	DR.lastTimerUpdate = 0
+	
 	local function updateTimer()
 		local now = os.time()
-		local currentDay = math.floor(now / 86400)
-		local nextDayStart = (currentDay + 1) * 86400
-		local secsLeft = nextDayStart - now
-		local hrs = math.floor(secsLeft / 3600)
-		local mins = math.floor((secsLeft % 3600) / 60)
-		local secs = secsLeft % 60
-		DR.timer.Text = string.format("⏰ Resets in: %02d:%02d:%02d", hrs, mins, secs)
+		-- Decrease secsLeft based on real time passed
+		if DR.lastTimerUpdate > 0 then
+			local elapsed = now - DR.lastTimerUpdate
+			DR.secsLeft = math.max(0, DR.secsLeft - elapsed)
+		end
+		DR.lastTimerUpdate = now
+		
+		local hrs = math.floor(DR.secsLeft / 3600)
+		local mins = math.floor((DR.secsLeft % 3600) / 60)
+		local secs = math.floor(DR.secsLeft % 60)
+		DR.timer.Text = string.format("⏰ Next claim: %02d:%02d:%02d", hrs, mins, secs)
 	end
 	
 	local function upd(day, can, inG)
@@ -6620,10 +6627,13 @@ do
 			DR.timer.Visible = false
 			if DR.timerConn then DR.timerConn:Disconnect() DR.timerConn = nil end
 		else 
-			DR.btn.Text, DR.btn.BackgroundColor3 = "✓ Come back tomorrow!", Color3.fromRGB(150,150,150)
-			-- Show and start timer
+			DR.btn.Text, DR.btn.BackgroundColor3 = "✓ Come back later!", Color3.fromRGB(150,150,150)
+			-- Show and start timer using server's secondsUntilClaim
+			DR.secsLeft = d.secondsUntilClaim or 86400
+			DR.lastTimerUpdate = os.time()
 			DR.timer.Visible = true
 			updateTimer()
+			if DR.timerConn then DR.timerConn:Disconnect() end
 			DR.timerConn = game:GetService("RunService").Heartbeat:Connect(function()
 				updateTimer()
 			end)
@@ -6642,7 +6652,9 @@ do
 			DR.streak.Text = "🔥 Streak: " .. r.newStreak .. " days"
 			-- Update visual: current day (just claimed) shows as claimed, next day is gray
 			upd(r.rewardDay, false, r.isInGroup)
-			-- Show timer for next claim
+			-- Show timer for next claim (24 hours from now)
+			DR.secsLeft = 86400 -- 24 hours
+			DR.lastTimerUpdate = os.time()
 			DR.timer.Visible = true
 			updateTimer()
 			if DR.timerConn then DR.timerConn:Disconnect() end
