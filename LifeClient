@@ -6428,11 +6428,11 @@ end
 -- With smooth animations, timer, and auto-close after claiming
 -- ════════════════════════════════════════════════════════════════════════════════
 do
-	local DR = { boxes = {}, gBoxes = {}, shown = false, closing = false, timerConn = nil }
-	-- Regular rewards row
-	local REW = {{e="$",t="$500"},{e="$$",t="$1K"},{e="H",t="House"},{e="$$$",t="$3.5K"},{e="R",t="Rewind"},{e="$$$$",t="$7.5K"},{e="*",t="Astro!"}}
+	local DR = { boxes = {}, gBoxes = {}, shown = false, closing = false, timerConn = nil, autoCloseThread = nil }
+	-- Regular rewards row (with emojis!)
+	local REW = {{e="💵",t="$500"},{e="💰",t="$1K"},{e="🏠",t="House"},{e="💎",t="$3.5K"},{e="⏪",t="Rewind"},{e="💵",t="$7.5K"},{e="🚀",t="Astro!"}}
 	-- Group bonus row (better rewards)
-	local GREW = {{e="$",t="$750"},{e="$$",t="$1.5K"},{e="H+",t="House+"},{e="$$$",t="$5K"},{e="2R",t="2x Rew"},{e="$$$$",t="$11K"},{e="*",t="Astro!"}}
+	local GREW = {{e="💵",t="$750"},{e="💰",t="$1.5K"},{e="🏠",t="House+"},{e="💎",t="$5K"},{e="⏪",t="2x Rew"},{e="💵",t="$11K"},{e="🚀",t="Astro!"}}
 	
 	DR.overlay = Instance.new("Frame")
 	DR.overlay.Name, DR.overlay.Size = "DailyRewards", UDim2.fromScale(1,1)
@@ -6457,14 +6457,14 @@ do
 	DR.title = Instance.new("TextLabel", DR.card)
 	DR.title.Size, DR.title.BackgroundTransparency = UDim2.new(1,0,0,20), 1
 	DR.title.Font, DR.title.TextSize, DR.title.TextColor3 = Enum.Font.GothamBold, 16, Color3.fromRGB(255,165,0)
-	DR.title.Text, DR.title.ZIndex, DR.title.LayoutOrder = "Daily Rewards", 212, 1
+	DR.title.Text, DR.title.ZIndex, DR.title.LayoutOrder = "🎁 Daily Rewards!", 212, 1
 	
 	DR.streak = Instance.new("TextLabel", DR.card)
 	DR.streak.Size, DR.streak.BackgroundTransparency = UDim2.new(1,0,0,12), 1
 	DR.streak.Font, DR.streak.TextSize, DR.streak.TextColor3 = Enum.Font.Gotham, 10, Color3.fromRGB(100,100,100)
-	DR.streak.Text, DR.streak.ZIndex, DR.streak.LayoutOrder = "Streak: 0 days", 212, 2
+	DR.streak.Text, DR.streak.ZIndex, DR.streak.LayoutOrder = "🔥 Streak: 0 days", 212, 2
 	
-	-- Timer label (shows when next claim available)
+	-- Timer label (shows when daily reset happens)
 	DR.timer = Instance.new("TextLabel", DR.card)
 	DR.timer.Size, DR.timer.BackgroundTransparency = UDim2.new(1,0,0,14), 1
 	DR.timer.Font, DR.timer.TextSize, DR.timer.TextColor3 = Enum.Font.GothamBold, 10, Color3.fromRGB(59,130,246)
@@ -6474,7 +6474,7 @@ do
 	local rl = Instance.new("TextLabel", DR.card)
 	rl.Size, rl.BackgroundTransparency = UDim2.new(1,0,0,11), 1
 	rl.Font, rl.TextSize, rl.TextColor3, rl.TextXAlignment = Enum.Font.GothamBold, 8, Color3.fromRGB(80,80,80), Enum.TextXAlignment.Left
-	rl.Text, rl.ZIndex, rl.LayoutOrder = "DAILY:", 212, 4
+	rl.Text, rl.ZIndex, rl.LayoutOrder = "📅 DAILY:", 212, 4
 	
 	-- Helper to make one day box
 	local function mkBox(parent, i, rw, isG)
@@ -6486,19 +6486,18 @@ do
 		l.Font, l.TextSize, l.TextColor3, l.Text, l.ZIndex = Enum.Font.GothamBold, 7, Color3.fromRGB(100,100,100), "Day "..i, 214
 		l = Instance.new("TextLabel", b)
 		l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,14), UDim2.new(0,0,0,10), 1
-		l.Font, l.TextSize, l.Text, l.ZIndex = Enum.Font.GothamBold, 10, rw.e, 214
-		l.TextColor3 = isG and Color3.fromRGB(59,130,246) or Color3.fromRGB(34,197,94)
+		l.Font, l.TextSize, l.Text, l.ZIndex = Enum.Font.Gotham, 11, rw.e, 214
 		l = Instance.new("TextLabel", b)
 		l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,9), UDim2.new(0,0,0,24), 1
 		l.Font, l.TextSize, l.TextColor3, l.Text, l.ZIndex = Enum.Font.GothamBold, 6, isG and Color3.fromRGB(59,130,246) or Color3.fromRGB(34,197,94), rw.t, 214
 		if i == 7 then
 			l = Instance.new("TextLabel", b)
 			l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,8), UDim2.new(0,0,0,34), 1
-			l.Font, l.TextSize, l.TextColor3, l.Text, l.ZIndex = Enum.Font.GothamBold, 6, Color3.fromRGB(255,165,0), "+Trophy", 214
+			l.Font, l.TextSize, l.TextColor3, l.Text, l.ZIndex = Enum.Font.GothamBold, 6, Color3.fromRGB(255,165,0), "+🏆", 214
 		end
 		local c = Instance.new("TextLabel", b)
 		c.Name, c.Size, c.BackgroundColor3, c.BackgroundTransparency = "Check", UDim2.fromScale(1,1), Color3.fromRGB(34,197,94), 0.3
-		c.Font, c.TextSize, c.TextColor3, c.Text, c.ZIndex, c.Visible = Enum.Font.GothamBold, 14, Color3.new(1,1,1), "OK", 215, false
+		c.Font, c.TextSize, c.TextColor3, c.Text, c.ZIndex, c.Visible = Enum.Font.GothamBold, 14, Color3.new(1,1,1), "✓", 215, false
 		corner(c, 4)
 		return { f = b, c = c }
 	end
@@ -6515,7 +6514,7 @@ do
 	DR.gLabel = Instance.new("TextLabel", DR.card)
 	DR.gLabel.Size, DR.gLabel.BackgroundTransparency = UDim2.new(1,0,0,11), 1
 	DR.gLabel.Font, DR.gLabel.TextSize, DR.gLabel.TextXAlignment = Enum.Font.GothamBold, 8, Enum.TextXAlignment.Left
-	DR.gLabel.TextColor3, DR.gLabel.Text = Color3.fromRGB(59,130,246), "GROUP BONUS:"
+	DR.gLabel.TextColor3, DR.gLabel.Text = Color3.fromRGB(59,130,246), "⭐ GROUP BONUS:"
 	DR.gLabel.ZIndex, DR.gLabel.LayoutOrder = 212, 6
 	
 	-- Row 2: Group bonus rewards
@@ -6529,12 +6528,13 @@ do
 	DR.btn = Instance.new("TextButton", DR.card)
 	DR.btn.Size, DR.btn.BackgroundColor3 = UDim2.new(1,0,0,32), BITLIFE_GREEN
 	DR.btn.Font, DR.btn.TextSize, DR.btn.TextColor3 = Enum.Font.GothamBold, 12, Color3.new(1,1,1)
-	DR.btn.Text, DR.btn.ZIndex, DR.btn.LayoutOrder = "Claim!", 213, 8
+	DR.btn.Text, DR.btn.ZIndex, DR.btn.LayoutOrder = "🎁 Claim!", 213, 8
 	corner(DR.btn, 6)
 	
+	-- Close button (X instead of emoji to avoid broken display)
 	DR.close = Instance.new("TextButton", DR.card)
 	DR.close.Size, DR.close.Position, DR.close.AnchorPoint = UDim2.new(0,24,0,24), UDim2.new(1,-4,0,4), Vector2.new(1,0)
-	DR.close.BackgroundColor3, DR.close.Font, DR.close.TextSize = Color3.fromRGB(220,220,220), Enum.Font.GothamBold, 12
+	DR.close.BackgroundColor3, DR.close.Font, DR.close.TextSize = Color3.fromRGB(220,220,220), Enum.Font.GothamBold, 14
 	DR.close.TextColor3, DR.close.Text, DR.close.ZIndex = Color3.fromRGB(80,80,80), "X", 214
 	corner(DR.close, 12)
 	
@@ -6548,9 +6548,11 @@ do
 		TweenService:Create(DR.scale, ti, {Scale = 1}):Play()
 	end
 	
-	local function animHide(cb)
+	local function animHide()
 		if DR.closing then return end
 		DR.closing = true
+		-- Cancel auto-close if running
+		if DR.autoCloseThread then task.cancel(DR.autoCloseThread) DR.autoCloseThread = nil end
 		local ti = TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 		TweenService:Create(DR.overlay, TweenInfo.new(0.2), {BackgroundTransparency = 1}):Play()
 		local tw = TweenService:Create(DR.scale, ti, {Scale = 0.8})
@@ -6558,14 +6560,13 @@ do
 			DR.overlay.Visible = false
 			DR.closing = false
 			DR.shown = true
-			if cb then cb() end
 		end)
 		tw:Play()
 		-- Stop timer if running
 		if DR.timerConn then DR.timerConn:Disconnect() DR.timerConn = nil end
 	end
 	
-	-- Timer update function
+	-- Timer update function (resets at midnight UTC)
 	local function updateTimer()
 		local now = os.time()
 		local currentDay = math.floor(now / 86400)
@@ -6574,7 +6575,7 @@ do
 		local hrs = math.floor(secsLeft / 3600)
 		local mins = math.floor((secsLeft % 3600) / 60)
 		local secs = secsLeft % 60
-		DR.timer.Text = string.format("Next reward in: %02d:%02d:%02d", hrs, mins, secs)
+		DR.timer.Text = string.format("⏰ Resets in: %02d:%02d:%02d", hrs, mins, secs)
 	end
 	
 	local function upd(day, can, inG)
@@ -6601,7 +6602,7 @@ do
 			end
 		end
 		DR.gLabel.TextColor3 = inG and Color3.fromRGB(34,197,94) or Color3.fromRGB(150,150,150)
-		DR.gLabel.Text = inG and "GROUP BONUS (ACTIVE!):" or "GROUP BONUS (join group!):"
+		DR.gLabel.Text = inG and "⭐ GROUP BONUS (ACTIVE!):" or "⭐ GROUP BONUS (join group!):"
 	end
 	
 	-- Show function - called after gender pick
@@ -6611,15 +6612,15 @@ do
 		if not rem then return end
 		local ok, d = pcall(function() return rem:InvokeServer() end)
 		if not ok or not d or not d.success then return end
-		DR.title.Text = "Daily Rewards"
-		DR.streak.Text = "Streak: " .. (d.currentStreak or 0) .. " days"
+		DR.title.Text = "🎁 Daily Rewards!"
+		DR.streak.Text = "🔥 Streak: " .. (d.currentStreak or 0) .. " days"
 		upd(d.rewardDay or 1, d.canClaim, d.isInGroup)
 		if d.canClaim then 
-			DR.btn.Text, DR.btn.BackgroundColor3 = "Claim Day "..(d.rewardDay or 1).."!", BITLIFE_GREEN
+			DR.btn.Text, DR.btn.BackgroundColor3 = "🎁 Claim Day "..(d.rewardDay or 1).."!", BITLIFE_GREEN
 			DR.timer.Visible = false
 			if DR.timerConn then DR.timerConn:Disconnect() DR.timerConn = nil end
 		else 
-			DR.btn.Text, DR.btn.BackgroundColor3 = "Come back tomorrow!", Color3.fromRGB(150,150,150)
+			DR.btn.Text, DR.btn.BackgroundColor3 = "✓ Come back tomorrow!", Color3.fromRGB(150,150,150)
 			-- Show and start timer
 			DR.timer.Visible = true
 			updateTimer()
@@ -6636,25 +6637,27 @@ do
 		local ok, r = pcall(function() return rem:InvokeServer() end)
 		if ok and r and r.success then
 			-- Show just the total - no breakdown (totalCash already includes bonus)
-			local txt = r.rewardDay == 3 and "Got House!" or r.rewardDay == 5 and "Got Rewind!" or r.rewardDay == 7 and "Become an Astronaut!" or "+$"..r.totalCash
+			local txt = r.rewardDay == 3 and "🏠 Got House!" or r.rewardDay == 5 and "⏪ Got Rewind!" or r.rewardDay == 7 and "🚀 Become an Astronaut!" or "💵 +"..r.totalCash
 			DR.btn.Text, DR.btn.BackgroundColor3 = txt, Color3.fromRGB(150,150,150)
-			DR.streak.Text = "Streak: " .. r.newStreak .. " days"
+			DR.streak.Text = "🔥 Streak: " .. r.newStreak .. " days"
 			-- Update visual: current day (just claimed) shows as claimed, next day is gray
 			upd(r.rewardDay, false, r.isInGroup)
 			-- Show timer for next claim
 			DR.timer.Visible = true
 			updateTimer()
+			if DR.timerConn then DR.timerConn:Disconnect() end
 			DR.timerConn = game:GetService("RunService").Heartbeat:Connect(function()
 				updateTimer()
 			end)
 			if r.unlockedAchievement then 
 				task.delay(1.5, function() 
-					DR.title.Text = "ACHIEVEMENT!"
+					DR.title.Text = "🏆 ACHIEVEMENT!"
 					DR.btn.Text = "Dedicated Player!" 
 				end) 
 			end
 			-- Auto-close after 5 seconds with animation
-			task.delay(5, function()
+			DR.autoCloseThread = task.delay(5, function()
+				DR.autoCloseThread = nil
 				if DR.overlay.Visible and not DR.closing then
 					animHide()
 				end
