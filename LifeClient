@@ -6430,9 +6430,9 @@ end
 do
 	local DR = { boxes = {}, gBoxes = {}, shown = false, closing = false, timerConn = nil, autoCloseThread = nil }
 	-- Regular rewards row (with emojis!) - keep text SHORT to fit in small boxes
-	local REW = {{e="💵",t="$500"},{e="💰",t="$1K"},{e="🏠",t="House"},{e="💎",t="$3.5K"},{e="⏪",t="Rewind"},{e="💵",t="$7.5K"},{e="🚀",t="Astronaut!"}}
+	local REW = {{e="💵",t="$500"},{e="💰",t="$1K"},{e="🏠",t="Dream Condo"},{e="💎",t="$3.5K"},{e="⏪",t="Rewind"},{e="💵",t="$7.5K"},{e="🚀",t="Astronaut!"}}
 	-- Group bonus row (better rewards)
-	local GREW = {{e="💵",t="$750"},{e="💰",t="$1.5K"},{e="🏠",t="House+"},{e="💎",t="$5K"},{e="⏪",t="2x Rewind"},{e="💵",t="$11K"},{e="🚀",t="Astronaut!"}}
+	local GREW = {{e="💵",t="$750"},{e="💰",t="$1.5K"},{e="🏠",t="Mega Mansion"},{e="💎",t="$5K"},{e="⏪",t="2x Rewind"},{e="💵",t="$11K"},{e="🚀",t="Astronaut!"}}
 	
 	DR.overlay = Instance.new("Frame")
 	DR.overlay.Name, DR.overlay.Size = "DailyRewards", UDim2.fromScale(1,1)
@@ -6677,8 +6677,17 @@ do
 		if not rem then return end
 		local ok, r = pcall(function() return rem:InvokeServer() end)
 		if ok and r and r.success then
-			-- Show just the total - no breakdown (totalCash already includes bonus)
-			local txt = r.rewardDay == 3 and "🏠 Got House!" or r.rewardDay == 5 and "⏪ Got Rewind!" or r.rewardDay == 7 and "🚀 Become an Astronaut!" or "💵 +"..r.totalCash
+			-- Show reward message - group members get fancier rewards on Day 3
+			local txt
+			if r.rewardDay == 3 then
+				txt = r.isInGroup and "🏠 Mega Mansion Unlocked!" or "🏠 Dream Condo Unlocked!"
+			elseif r.rewardDay == 5 then
+				txt = r.isInGroup and "⏪ 2x Rewind Unlocked!" or "⏪ Rewind Unlocked!"
+			elseif r.rewardDay == 7 then
+				txt = "🚀 Become an Astronaut!"
+			else
+				txt = "💵 +$"..r.totalCash
+			end
 			DR.btn.Text, DR.btn.BackgroundColor3 = txt, Color3.fromRGB(150,150,150)
 			DR.streak.Text = "🔥 Streak: " .. r.newStreak .. " days"
 			-- Update visual: current day (just claimed) shows as claimed, next day is gray
