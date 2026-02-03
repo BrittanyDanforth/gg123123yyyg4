@@ -13029,13 +13029,13 @@ function LifeBackend:setupRemotes()
 	
 	-- Daily rewards configuration
 	local DAILY_REWARDS = {
-		[1] = { cash = 500, description = "Day 1: Welcome bonus!" },
-		[2] = { cash = 1000, description = "Day 2: Keep it up!" },
-		[3] = { cash = 2000, description = "Day 3: You're on a roll!" },
-		[4] = { cash = 3500, description = "Day 4: Halfway there!" },
-		[5] = { cash = 5000, description = "Day 5: Almost there!" },
-		[6] = { cash = 7500, description = "Day 6: One more day!" },
-		[7] = { cash = 25000, description = "Day 7: JACKPOT!", achievement = "dedicated_player" },
+		[1] = { cash = 500 },
+		[2] = { cash = 1000 },
+		[3] = { cash = 2000, special = "house" }, -- TODO: Give starter house
+		[4] = { cash = 3500 },
+		[5] = { cash = 5000, special = "rewind" }, -- TODO: Free rewind after death
+		[6] = { cash = 7500 },
+		[7] = { cash = 25000, special = "astronaut", achievement = "dedicated_player" }, -- TODO: Astronaut path
 	}
 	
 	-- Group member bonus multiplier (extra cash on top of daily reward)
