@@ -98,74 +98,96 @@ local function updateGlobalLeaderboards(player, lifeName, age, netWorth)
 	end
 end
 
--- Fetch global leaderboard data for client display
--- CRITICAL FIX: Changed default from 10 to 50 for TOP 50 leaderboards!
--- CRITICAL FIX #2: Added retry logic and better error handling
-local function fetchGlobalLeaderboard(leaderboardType, limit)
-	local richest, oldest = initLeaderboards()
-	limit = limit or 50
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- LEADERBOARD CACHING: Prevent DataStore spam by caching results
+-- Cache lasts 30 seconds to reduce API calls significantly
+-- ═══════════════════════════════════════════════════════════════════════════════
+local leaderboardCache = {
+	richest = { data = {}, timestamp = 0 },
+	oldest = { data = {}, timestamp = 0 },
+}
+local LEADERBOARD_CACHE_DURATION = 30 -- Cache for 30 seconds
+local lastLeaderboardFetch = 0
+local LEADERBOARD_FETCH_COOLDOWN = 5 -- Minimum 5 seconds between ANY fetch
 
+-- Fetch global leaderboard data for client display (with caching)
+local function fetchGlobalLeaderboard(leaderboardType, limit)
+	limit = limit or 50
+	local now = os.time()
+	
+	-- Check cache first
+	local cache = leaderboardCache[leaderboardType]
+	if cache and (now - cache.timestamp) < LEADERBOARD_CACHE_DURATION and #cache.data > 0 then
+		-- Return cached data
+		return cache.data
+	end
+	
+	-- Global cooldown to prevent spam
+	if (now - lastLeaderboardFetch) < LEADERBOARD_FETCH_COOLDOWN then
+		-- Too soon, return cached data (even if stale) or empty
+		if cache and #cache.data > 0 then
+			return cache.data
+		end
+		return {}
+	end
+	lastLeaderboardFetch = now
+	
+	local richest, oldest = initLeaderboards()
 	local store = leaderboardType == "richest" and richest or oldest
 	if not store then 
 		warn("[LifeBackend] ❌ Leaderboard store not found for type:", leaderboardType)
-		return {} 
+		return cache and cache.data or {}
 	end
 
 	local results = {}
-	local maxRetries = 3
-	local retryDelay = 0.5
 	
-	for attempt = 1, maxRetries do
-		local success, pages = pcall(function()
-			return store:GetSortedAsync(false, limit) -- false = descending order
+	-- Single attempt with no retries (to prevent spam)
+	local success, pages = pcall(function()
+		return store:GetSortedAsync(false, limit)
+	end)
+
+	if success and pages then
+		local dataSuccess, data = pcall(function()
+			return pages:GetCurrentPage()
 		end)
 
-		if success and pages then
-			local dataSuccess, data = pcall(function()
-				return pages:GetCurrentPage()
-			end)
+		if dataSuccess and data then
+			print("[LifeBackend] 📊 Fetched", #data, "entries for", leaderboardType, "leaderboard")
+			for rank, entry in ipairs(data) do
+				local keyParts = string.split(entry.key, "_")
+				local userId = tonumber(keyParts[1])
+				local playerName = "Player"
 
-			if dataSuccess and data then
-				print("[LifeBackend] 📊 Fetched", #data, "entries for", leaderboardType, "leaderboard (attempt", attempt, ")")
-				for rank, entry in ipairs(data) do
-					-- entry.key contains UserId_timestamp, entry.value contains the score
-					local keyParts = string.split(entry.key, "_")
-					local userId = tonumber(keyParts[1])
-					local playerName = "Player"
-
-					-- Try to get player name (with timeout protection)
-					if userId then
-						local nameSuccess, name = pcall(function()
-							return Players:GetNameFromUserIdAsync(userId)
-						end)
-						if nameSuccess and name then
-							playerName = name
-						end
+				if userId then
+					local nameSuccess, name = pcall(function()
+						return Players:GetNameFromUserIdAsync(userId)
+					end)
+					if nameSuccess and name then
+						playerName = name
 					end
-
-					table.insert(results, {
-						rank = rank,
-						playerName = playerName,
-						userId = userId,
-						value = entry.value,
-					})
 				end
-				break -- Success, exit retry loop
-			else
-				warn("[LifeBackend] ❌ Failed to get current page for", leaderboardType, "- attempt", attempt)
+
+				table.insert(results, {
+					rank = rank,
+					playerName = playerName,
+					userId = userId,
+					value = entry.value,
+				})
 			end
-		else
-			warn("[LifeBackend] ❌ Failed to fetch leaderboard:", leaderboardType, "- attempt", attempt, "-", tostring(pages))
+			
+			-- Update cache on success
+			leaderboardCache[leaderboardType] = {
+				data = results,
+				timestamp = now,
+			}
 		end
-		
-		-- Wait before retry (except on last attempt)
-		if attempt < maxRetries then
-			task.wait(retryDelay)
-			retryDelay = retryDelay * 2 -- Exponential backoff
+	else
+		-- On failure, return cached data if available
+		if cache and #cache.data > 0 then
+			return cache.data
 		end
 	end
 
-	print("[LifeBackend] 📤 Returning", #results, "leaderboard entries for", leaderboardType)
 	return results
 end
 

@@ -258,11 +258,13 @@ function ProgressScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc, 
 	self.isDarkMode = false -- Dark mode state for theme persistence
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #LEADERBOARD-DEBOUNCE: Add debounce for leaderboard fetching
-	-- User complaint: "WHEN I SPAM SWITCH TABS IT ATTEMPTS LOAD LIKE 5 OF THEM"
+	-- Increased delays to prevent DataStore spam and queue filling
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	self._leaderboardDebounce = 0 -- Timestamp of last fetch
 	self._leaderboardFetching = false -- Flag to prevent concurrent fetches
-	self._debounceDelay = 0.5 -- Reduced to 0.5s for faster refreshes
+	self._debounceDelay = 5 -- 5 seconds between auto-refreshes (tab switches)
+	self._forceRefreshDelay = 10 -- 10 seconds between manual refreshes (button)
+	self._lastForceRefresh = 0 -- Track manual refresh button clicks
 	self._leaderboardCache = nil -- Cache data to show while fetching
 	self._lastFetchTime = 0 -- Track when we last successfully fetched
 	self:createUI()
@@ -1255,20 +1257,28 @@ end
 function ProgressScreen:refreshLeaderboards(forceRefresh)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- GLOBAL LEADERBOARD FIX: Fetch GLOBAL leaderboard data from server!
-	-- CRITICAL FIX: Strict debounce - NEVER allow concurrent fetches
+	-- CRITICAL FIX: Strict debounce to prevent DataStore spam
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	
 	local now = tick()
 	
-	-- STRICT CHECK: If already fetching, ALWAYS skip (even with forceRefresh)
-	-- This prevents duplicate UI elements from spam clicking
+	-- STRICT CHECK: If already fetching, ALWAYS skip
 	if self._leaderboardFetching then
 		return
 	end
 	
-	-- Debounce check (only applies if not forcing)
-	if not forceRefresh and now - (self._leaderboardDebounce or 0) < (self._debounceDelay or 0.5) then
-		return
+	-- Force refresh has its own longer cooldown (10 seconds)
+	if forceRefresh then
+		if now - (self._lastForceRefresh or 0) < (self._forceRefreshDelay or 10) then
+			-- Show message that refresh is on cooldown
+			return
+		end
+		self._lastForceRefresh = now
+	else
+		-- Normal debounce check (5 seconds for tab switches)
+		if now - (self._leaderboardDebounce or 0) < (self._debounceDelay or 5) then
+			return
+		end
 	end
 	
 	-- Generate a unique fetch ID to track this specific fetch
