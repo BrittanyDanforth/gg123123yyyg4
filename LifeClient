@@ -6424,300 +6424,224 @@ local function showWelcomeScreen(isFirstTime)
 end
 
 -- ════════════════════════════════════════════════════════════════════════════════
--- DAILY REWARDS UI - Boost retention by giving players reasons to come back!
--- Shows 7-day reward calendar with group bonus row
--- Day 7: Special path unlock + achievement
+-- DAILY REWARDS UI - Boost retention! Day 7 retention was only 0.8%!
+-- Shows 7-day calendar with group bonus row. Day 7: Achievement unlock!
+-- CRITICAL: Uses table storage to avoid "Out of local registers" error
 -- ════════════════════════════════════════════════════════════════════════════════
-local DailyRewardsUI = {}
-local hasShownDailyRewards = false
+local DailyRewardsUI = { dayBoxes = {}, shown = false }
 
--- Create overlay
-DailyRewardsUI.overlay = Instance.new("Frame")
-DailyRewardsUI.overlay.Name = "DailyRewardsOverlay"
-DailyRewardsUI.overlay.Size = UDim2.fromScale(1, 1)
-DailyRewardsUI.overlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-DailyRewardsUI.overlay.BackgroundTransparency = 0.5
-DailyRewardsUI.overlay.Visible = false
-DailyRewardsUI.overlay.ZIndex = 210
-DailyRewardsUI.overlay.Parent = screenGui
-
--- Main card
-DailyRewardsUI.card = Instance.new("Frame")
-DailyRewardsUI.card.Name = "DailyRewardsCard"
-DailyRewardsUI.card.Size = UDim2.new(0.92, 0, 0, 0)
-DailyRewardsUI.card.AutomaticSize = Enum.AutomaticSize.Y
-DailyRewardsUI.card.AnchorPoint = Vector2.new(0.5, 0.5)
-DailyRewardsUI.card.Position = UDim2.fromScale(0.5, 0.5)
-DailyRewardsUI.card.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-DailyRewardsUI.card.ZIndex = 211
-DailyRewardsUI.card.Parent = DailyRewardsUI.overlay
-corner(DailyRewardsUI.card, 12)
-
--- Card padding
-local drPadding = Instance.new("UIPadding")
-drPadding.PaddingTop = UDim.new(0, 16)
-drPadding.PaddingBottom = UDim.new(0, 16)
-drPadding.PaddingLeft = UDim.new(0, 12)
-drPadding.PaddingRight = UDim.new(0, 12)
-drPadding.Parent = DailyRewardsUI.card
-
--- Card layout
-local drLayout = Instance.new("UIListLayout")
-drLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-drLayout.Padding = UDim.new(0, 8)
-drLayout.SortOrder = Enum.SortOrder.LayoutOrder
-drLayout.Parent = DailyRewardsUI.card
-
--- Title
-DailyRewardsUI.title = Instance.new("TextLabel")
-DailyRewardsUI.title.Name = "Title"
-DailyRewardsUI.title.Size = UDim2.new(1, 0, 0, 26)
-DailyRewardsUI.title.BackgroundTransparency = 1
-DailyRewardsUI.title.Font = Enum.Font.GothamBold
-DailyRewardsUI.title.TextSize = 18
-DailyRewardsUI.title.TextColor3 = Color3.fromRGB(255, 165, 0) -- Orange
-DailyRewardsUI.title.Text = "🎁 Daily Rewards!"
-DailyRewardsUI.title.ZIndex = 212
-DailyRewardsUI.title.LayoutOrder = 1
-DailyRewardsUI.title.Parent = DailyRewardsUI.card
-
--- Streak display
-DailyRewardsUI.streakLabel = Instance.new("TextLabel")
-DailyRewardsUI.streakLabel.Name = "StreakLabel"
-DailyRewardsUI.streakLabel.Size = UDim2.new(1, 0, 0, 18)
-DailyRewardsUI.streakLabel.BackgroundTransparency = 1
-DailyRewardsUI.streakLabel.Font = Enum.Font.Gotham
-DailyRewardsUI.streakLabel.TextSize = 13
-DailyRewardsUI.streakLabel.TextColor3 = Color3.fromRGB(100, 100, 100)
-DailyRewardsUI.streakLabel.Text = "🔥 Login Streak: 0 days"
-DailyRewardsUI.streakLabel.ZIndex = 212
-DailyRewardsUI.streakLabel.LayoutOrder = 2
-DailyRewardsUI.streakLabel.Parent = DailyRewardsUI.card
-
--- Days container (horizontal row of 7 days)
-DailyRewardsUI.daysContainer = Instance.new("Frame")
-DailyRewardsUI.daysContainer.Name = "DaysContainer"
-DailyRewardsUI.daysContainer.Size = UDim2.new(1, 0, 0, 70)
-DailyRewardsUI.daysContainer.BackgroundTransparency = 1
-DailyRewardsUI.daysContainer.ZIndex = 212
-DailyRewardsUI.daysContainer.LayoutOrder = 3
-DailyRewardsUI.daysContainer.Parent = DailyRewardsUI.card
-
-local daysLayout = Instance.new("UIListLayout")
-daysLayout.FillDirection = Enum.FillDirection.Horizontal
-daysLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-daysLayout.Padding = UDim.new(0, 4)
-daysLayout.Parent = DailyRewardsUI.daysContainer
-
--- Create day boxes
-DailyRewardsUI.dayBoxes = {}
-local dayEmojis = {"💵", "💰", "💎", "🌟", "✨", "🔥", "👑"}
-local dayCash = {500, 1000, 2000, 3500, 5000, 7500, 25000} -- Day 7 is JACKPOT!
-
-for i = 1, 7 do
-	local dayBox = Instance.new("Frame")
-	dayBox.Name = "Day" .. i
-	dayBox.Size = UDim2.new(0, 38, 0, 65)
-	dayBox.BackgroundColor3 = Color3.fromRGB(240, 240, 240)
-	dayBox.ZIndex = 213
-	dayBox.Parent = DailyRewardsUI.daysContainer
-	corner(dayBox, 6)
+-- Helper to create day box (reduces locals by using table storage)
+local function createDayBox(parent, dayNum, emoji, cash)
+	local box = Instance.new("Frame")
+	box.Name = "Day" .. dayNum
+	box.Size = UDim2.new(0, 38, 0, 65)
+	box.BackgroundColor3 = Color3.fromRGB(240, 240, 240)
+	box.ZIndex = 213
+	box.Parent = parent
+	corner(box, 6)
 	
-	local dayLabel = Instance.new("TextLabel")
-	dayLabel.Name = "DayLabel"
-	dayLabel.Size = UDim2.new(1, 0, 0, 14)
-	dayLabel.Position = UDim2.new(0, 0, 0, 2)
-	dayLabel.BackgroundTransparency = 1
-	dayLabel.Font = Enum.Font.GothamBold
-	dayLabel.TextSize = 10
-	dayLabel.TextColor3 = Color3.fromRGB(80, 80, 80)
-	dayLabel.Text = "Day " .. i
-	dayLabel.ZIndex = 214
-	dayLabel.Parent = dayBox
+	-- Day label
+	local lbl = Instance.new("TextLabel")
+	lbl.Size, lbl.Position = UDim2.new(1, 0, 0, 14), UDim2.new(0, 0, 0, 2)
+	lbl.BackgroundTransparency, lbl.Font, lbl.TextSize = 1, Enum.Font.GothamBold, 10
+	lbl.TextColor3, lbl.Text, lbl.ZIndex = Color3.fromRGB(80, 80, 80), "Day " .. dayNum, 214
+	lbl.Parent = box
 	
-	local emojiLabel = Instance.new("TextLabel")
-	emojiLabel.Name = "Emoji"
-	emojiLabel.Size = UDim2.new(1, 0, 0, 22)
-	emojiLabel.Position = UDim2.new(0, 0, 0, 16)
-	emojiLabel.BackgroundTransparency = 1
-	emojiLabel.Font = Enum.Font.Gotham
-	emojiLabel.TextSize = 18
-	emojiLabel.Text = dayEmojis[i]
-	emojiLabel.ZIndex = 214
-	emojiLabel.Parent = dayBox
+	-- Emoji
+	lbl = Instance.new("TextLabel")
+	lbl.Size, lbl.Position = UDim2.new(1, 0, 0, 22), UDim2.new(0, 0, 0, 16)
+	lbl.BackgroundTransparency, lbl.Font, lbl.TextSize = 1, Enum.Font.Gotham, 18
+	lbl.Text, lbl.ZIndex = emoji, 214
+	lbl.Parent = box
 	
-	local cashLabel = Instance.new("TextLabel")
-	cashLabel.Name = "Cash"
-	cashLabel.Size = UDim2.new(1, 0, 0, 14)
-	cashLabel.Position = UDim2.new(0, 0, 0, 38)
-	cashLabel.BackgroundTransparency = 1
-	cashLabel.Font = Enum.Font.Gotham
-	cashLabel.TextSize = 9
-	cashLabel.TextColor3 = Color3.fromRGB(34, 197, 94)
-	-- Format large numbers nicely (25000 -> 25K)
-	local cashDisplay = dayCash[i] >= 1000 and ("$" .. math.floor(dayCash[i]/1000) .. "K") or ("$" .. dayCash[i])
-	cashLabel.Text = cashDisplay
-	cashLabel.ZIndex = 214
-	cashLabel.Parent = dayBox
+	-- Cash
+	lbl = Instance.new("TextLabel")
+	lbl.Size, lbl.Position = UDim2.new(1, 0, 0, 14), UDim2.new(0, 0, 0, 38)
+	lbl.BackgroundTransparency, lbl.Font, lbl.TextSize = 1, Enum.Font.Gotham, 9
+	lbl.TextColor3 = Color3.fromRGB(34, 197, 94)
+	lbl.Text = cash >= 1000 and ("$" .. math.floor(cash/1000) .. "K") or ("$" .. cash)
+	lbl.ZIndex = 214
+	lbl.Parent = box
 	
-	-- Special Day 7 marker
-	if i == 7 then
-		local specialLabel = Instance.new("TextLabel")
-		specialLabel.Name = "Special"
-		specialLabel.Size = UDim2.new(1, 0, 0, 10)
-		specialLabel.Position = UDim2.new(0, 0, 0, 52)
-		specialLabel.BackgroundTransparency = 1
-		specialLabel.Font = Enum.Font.GothamBold
-		specialLabel.TextSize = 7
-		specialLabel.TextColor3 = Color3.fromRGB(255, 165, 0)
-		specialLabel.Text = "+🏆"
-		specialLabel.ZIndex = 214
-		specialLabel.Parent = dayBox
+	-- Day 7 special marker
+	if dayNum == 7 then
+		lbl = Instance.new("TextLabel")
+		lbl.Size, lbl.Position = UDim2.new(1, 0, 0, 10), UDim2.new(0, 0, 0, 52)
+		lbl.BackgroundTransparency, lbl.Font, lbl.TextSize = 1, Enum.Font.GothamBold, 7
+		lbl.TextColor3, lbl.Text, lbl.ZIndex = Color3.fromRGB(255, 165, 0), "+🏆", 214
+		lbl.Parent = box
 	end
 	
-	-- Checkmark overlay (for claimed days)
-	local checkmark = Instance.new("TextLabel")
-	checkmark.Name = "Checkmark"
-	checkmark.Size = UDim2.fromScale(1, 1)
-	checkmark.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
-	checkmark.BackgroundTransparency = 0.3
-	checkmark.Font = Enum.Font.GothamBold
-	checkmark.TextSize = 24
-	checkmark.TextColor3 = Color3.fromRGB(255, 255, 255)
-	checkmark.Text = "✓"
-	checkmark.ZIndex = 215
-	checkmark.Visible = false
-	checkmark.Parent = dayBox
-	corner(checkmark, 6)
+	-- Checkmark overlay
+	local check = Instance.new("TextLabel")
+	check.Name, check.Size = "Checkmark", UDim2.fromScale(1, 1)
+	check.BackgroundColor3, check.BackgroundTransparency = Color3.fromRGB(34, 197, 94), 0.3
+	check.Font, check.TextSize = Enum.Font.GothamBold, 24
+	check.TextColor3, check.Text = Color3.fromRGB(255, 255, 255), "✓"
+	check.ZIndex, check.Visible = 215, false
+	check.Parent = box
+	corner(check, 6)
 	
-	DailyRewardsUI.dayBoxes[i] = {
-		frame = dayBox,
-		checkmark = checkmark,
-	}
+	return { frame = box, checkmark = check }
 end
 
--- Group bonus section
-DailyRewardsUI.groupBonusSection = Instance.new("Frame")
-DailyRewardsUI.groupBonusSection.Name = "GroupBonusSection"
-DailyRewardsUI.groupBonusSection.Size = UDim2.new(1, 0, 0, 36)
-DailyRewardsUI.groupBonusSection.BackgroundColor3 = Color3.fromRGB(59, 130, 246) -- Blue
-DailyRewardsUI.groupBonusSection.ZIndex = 212
-DailyRewardsUI.groupBonusSection.LayoutOrder = 4
-DailyRewardsUI.groupBonusSection.Parent = DailyRewardsUI.card
-corner(DailyRewardsUI.groupBonusSection, 8)
+-- Build UI structure
+do
+	DailyRewardsUI.overlay = Instance.new("Frame")
+	DailyRewardsUI.overlay.Name = "DailyRewardsOverlay"
+	DailyRewardsUI.overlay.Size = UDim2.fromScale(1, 1)
+	DailyRewardsUI.overlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	DailyRewardsUI.overlay.BackgroundTransparency = 0.5
+	DailyRewardsUI.overlay.Visible = false
+	DailyRewardsUI.overlay.ZIndex = 210
+	DailyRewardsUI.overlay.Parent = screenGui
+	
+	DailyRewardsUI.card = Instance.new("Frame")
+	DailyRewardsUI.card.Name = "DailyRewardsCard"
+	DailyRewardsUI.card.Size = UDim2.new(0.92, 0, 0, 0)
+	DailyRewardsUI.card.AutomaticSize = Enum.AutomaticSize.Y
+	DailyRewardsUI.card.AnchorPoint = Vector2.new(0.5, 0.5)
+	DailyRewardsUI.card.Position = UDim2.fromScale(0.5, 0.5)
+	DailyRewardsUI.card.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	DailyRewardsUI.card.ZIndex = 211
+	DailyRewardsUI.card.Parent = DailyRewardsUI.overlay
+	corner(DailyRewardsUI.card, 12)
+	
+	-- Padding & Layout (no locals needed)
+	Instance.new("UIPadding", DailyRewardsUI.card).PaddingTop = UDim.new(0, 16)
+	DailyRewardsUI.card.UIPadding.PaddingBottom = UDim.new(0, 16)
+	DailyRewardsUI.card.UIPadding.PaddingLeft = UDim.new(0, 12)
+	DailyRewardsUI.card.UIPadding.PaddingRight = UDim.new(0, 12)
+	
+	Instance.new("UIListLayout", DailyRewardsUI.card).HorizontalAlignment = Enum.HorizontalAlignment.Center
+	DailyRewardsUI.card.UIListLayout.Padding = UDim.new(0, 8)
+	DailyRewardsUI.card.UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	
+	-- Title
+	DailyRewardsUI.title = Instance.new("TextLabel")
+	DailyRewardsUI.title.Name, DailyRewardsUI.title.Size = "Title", UDim2.new(1, 0, 0, 26)
+	DailyRewardsUI.title.BackgroundTransparency = 1
+	DailyRewardsUI.title.Font, DailyRewardsUI.title.TextSize = Enum.Font.GothamBold, 18
+	DailyRewardsUI.title.TextColor3 = Color3.fromRGB(255, 165, 0)
+	DailyRewardsUI.title.Text = "🎁 Daily Rewards!"
+	DailyRewardsUI.title.ZIndex, DailyRewardsUI.title.LayoutOrder = 212, 1
+	DailyRewardsUI.title.Parent = DailyRewardsUI.card
+	
+	-- Streak
+	DailyRewardsUI.streakLabel = Instance.new("TextLabel")
+	DailyRewardsUI.streakLabel.Size = UDim2.new(1, 0, 0, 18)
+	DailyRewardsUI.streakLabel.BackgroundTransparency = 1
+	DailyRewardsUI.streakLabel.Font, DailyRewardsUI.streakLabel.TextSize = Enum.Font.Gotham, 13
+	DailyRewardsUI.streakLabel.TextColor3 = Color3.fromRGB(100, 100, 100)
+	DailyRewardsUI.streakLabel.Text = "🔥 Login Streak: 0 days"
+	DailyRewardsUI.streakLabel.ZIndex, DailyRewardsUI.streakLabel.LayoutOrder = 212, 2
+	DailyRewardsUI.streakLabel.Parent = DailyRewardsUI.card
+	
+	-- Days container
+	DailyRewardsUI.daysContainer = Instance.new("Frame")
+	DailyRewardsUI.daysContainer.Name, DailyRewardsUI.daysContainer.Size = "DaysContainer", UDim2.new(1, 0, 0, 70)
+	DailyRewardsUI.daysContainer.BackgroundTransparency = 1
+	DailyRewardsUI.daysContainer.ZIndex, DailyRewardsUI.daysContainer.LayoutOrder = 212, 3
+	DailyRewardsUI.daysContainer.Parent = DailyRewardsUI.card
+	
+	Instance.new("UIListLayout", DailyRewardsUI.daysContainer).FillDirection = Enum.FillDirection.Horizontal
+	DailyRewardsUI.daysContainer.UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	DailyRewardsUI.daysContainer.UIListLayout.Padding = UDim.new(0, 4)
+	
+	-- Create 7 day boxes
+	DailyRewardsUI.dayBoxes[1] = createDayBox(DailyRewardsUI.daysContainer, 1, "💵", 500)
+	DailyRewardsUI.dayBoxes[2] = createDayBox(DailyRewardsUI.daysContainer, 2, "💰", 1000)
+	DailyRewardsUI.dayBoxes[3] = createDayBox(DailyRewardsUI.daysContainer, 3, "💎", 2000)
+	DailyRewardsUI.dayBoxes[4] = createDayBox(DailyRewardsUI.daysContainer, 4, "🌟", 3500)
+	DailyRewardsUI.dayBoxes[5] = createDayBox(DailyRewardsUI.daysContainer, 5, "✨", 5000)
+	DailyRewardsUI.dayBoxes[6] = createDayBox(DailyRewardsUI.daysContainer, 6, "🔥", 7500)
+	DailyRewardsUI.dayBoxes[7] = createDayBox(DailyRewardsUI.daysContainer, 7, "👑", 25000)
+	
+	-- Group bonus section
+	DailyRewardsUI.groupSection = Instance.new("Frame")
+	DailyRewardsUI.groupSection.Size = UDim2.new(1, 0, 0, 36)
+	DailyRewardsUI.groupSection.BackgroundColor3 = Color3.fromRGB(59, 130, 246)
+	DailyRewardsUI.groupSection.ZIndex, DailyRewardsUI.groupSection.LayoutOrder = 212, 4
+	DailyRewardsUI.groupSection.Parent = DailyRewardsUI.card
+	corner(DailyRewardsUI.groupSection, 8)
+	
+	Instance.new("UIPadding", DailyRewardsUI.groupSection).PaddingLeft = UDim.new(0, 8)
+	DailyRewardsUI.groupSection.UIPadding.PaddingRight = UDim.new(0, 8)
+	
+	DailyRewardsUI.groupText = Instance.new("TextLabel")
+	DailyRewardsUI.groupText.Size = UDim2.fromScale(1, 1)
+	DailyRewardsUI.groupText.BackgroundTransparency = 1
+	DailyRewardsUI.groupText.Font, DailyRewardsUI.groupText.TextSize = Enum.Font.GothamBold, 12
+	DailyRewardsUI.groupText.TextColor3 = Color3.fromRGB(255, 255, 255)
+	DailyRewardsUI.groupText.Text = "⭐ GROUP MEMBERS: +50% bonus cash daily!"
+	DailyRewardsUI.groupText.ZIndex = 213
+	DailyRewardsUI.groupText.Parent = DailyRewardsUI.groupSection
+	
+	-- Claim button
+	DailyRewardsUI.claimBtn = Instance.new("TextButton")
+	DailyRewardsUI.claimBtn.Size = UDim2.new(1, 0, 0, 44)
+	DailyRewardsUI.claimBtn.BackgroundColor3 = BITLIFE_GREEN
+	DailyRewardsUI.claimBtn.Font, DailyRewardsUI.claimBtn.TextSize = Enum.Font.GothamBold, 16
+	DailyRewardsUI.claimBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	DailyRewardsUI.claimBtn.Text = "🎁 Claim Today's Reward!"
+	DailyRewardsUI.claimBtn.ZIndex, DailyRewardsUI.claimBtn.LayoutOrder = 213, 5
+	DailyRewardsUI.claimBtn.Parent = DailyRewardsUI.card
+	corner(DailyRewardsUI.claimBtn, 8)
+	
+	-- Close button
+	DailyRewardsUI.closeBtn = Instance.new("TextButton")
+	DailyRewardsUI.closeBtn.Size = UDim2.new(0, 28, 0, 28)
+	DailyRewardsUI.closeBtn.Position = UDim2.new(1, -8, 0, 8)
+	DailyRewardsUI.closeBtn.AnchorPoint = Vector2.new(1, 0)
+	DailyRewardsUI.closeBtn.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
+	DailyRewardsUI.closeBtn.Font, DailyRewardsUI.closeBtn.TextSize = Enum.Font.GothamBold, 14
+	DailyRewardsUI.closeBtn.TextColor3 = Color3.fromRGB(80, 80, 80)
+	DailyRewardsUI.closeBtn.Text = "✕"
+	DailyRewardsUI.closeBtn.ZIndex = 214
+	DailyRewardsUI.closeBtn.Parent = DailyRewardsUI.card
+	corner(DailyRewardsUI.closeBtn, 14)
+end
 
-local groupBonusPadding = Instance.new("UIPadding")
-groupBonusPadding.PaddingLeft = UDim.new(0, 8)
-groupBonusPadding.PaddingRight = UDim.new(0, 8)
-groupBonusPadding.Parent = DailyRewardsUI.groupBonusSection
-
-DailyRewardsUI.groupBonusText = Instance.new("TextLabel")
-DailyRewardsUI.groupBonusText.Name = "GroupBonusText"
-DailyRewardsUI.groupBonusText.Size = UDim2.fromScale(1, 1)
-DailyRewardsUI.groupBonusText.BackgroundTransparency = 1
-DailyRewardsUI.groupBonusText.Font = Enum.Font.GothamBold
-DailyRewardsUI.groupBonusText.TextSize = 12
-DailyRewardsUI.groupBonusText.TextColor3 = Color3.fromRGB(255, 255, 255)
-DailyRewardsUI.groupBonusText.Text = "⭐ GROUP MEMBERS: +50% bonus cash daily!"
-DailyRewardsUI.groupBonusText.ZIndex = 213
-DailyRewardsUI.groupBonusText.Parent = DailyRewardsUI.groupBonusSection
-
--- Claim button
-DailyRewardsUI.claimBtn = Instance.new("TextButton")
-DailyRewardsUI.claimBtn.Name = "ClaimBtn"
-DailyRewardsUI.claimBtn.Size = UDim2.new(1, 0, 0, 44)
-DailyRewardsUI.claimBtn.BackgroundColor3 = BITLIFE_GREEN
-DailyRewardsUI.claimBtn.Font = Enum.Font.GothamBold
-DailyRewardsUI.claimBtn.TextSize = 16
-DailyRewardsUI.claimBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-DailyRewardsUI.claimBtn.Text = "🎁 Claim Today's Reward!"
-DailyRewardsUI.claimBtn.ZIndex = 213
-DailyRewardsUI.claimBtn.LayoutOrder = 5
-DailyRewardsUI.claimBtn.Parent = DailyRewardsUI.card
-corner(DailyRewardsUI.claimBtn, 8)
-
--- Close button (smaller, in corner)
-DailyRewardsUI.closeBtn = Instance.new("TextButton")
-DailyRewardsUI.closeBtn.Name = "CloseBtn"
-DailyRewardsUI.closeBtn.Size = UDim2.new(0, 28, 0, 28)
-DailyRewardsUI.closeBtn.Position = UDim2.new(1, -8, 0, 8)
-DailyRewardsUI.closeBtn.AnchorPoint = Vector2.new(1, 0)
-DailyRewardsUI.closeBtn.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
-DailyRewardsUI.closeBtn.Font = Enum.Font.GothamBold
-DailyRewardsUI.closeBtn.TextSize = 14
-DailyRewardsUI.closeBtn.TextColor3 = Color3.fromRGB(80, 80, 80)
-DailyRewardsUI.closeBtn.Text = "✕"
-DailyRewardsUI.closeBtn.ZIndex = 214
-DailyRewardsUI.closeBtn.Parent = DailyRewardsUI.card
-corner(DailyRewardsUI.closeBtn, 14)
-
--- Function to update day boxes visual state
-local function updateDayBoxes(currentDay, canClaim)
+-- Update day boxes visual state
+DailyRewardsUI.updateBoxes = function(currentDay, canClaim)
 	for i = 1, 7 do
 		local box = DailyRewardsUI.dayBoxes[i]
 		if i < currentDay then
-			-- Already claimed
 			box.frame.BackgroundColor3 = Color3.fromRGB(200, 230, 200)
 			box.checkmark.Visible = true
 		elseif i == currentDay then
-			-- Today's reward
-			if canClaim then
-				box.frame.BackgroundColor3 = Color3.fromRGB(255, 215, 0) -- Gold highlight
-			else
-				box.frame.BackgroundColor3 = Color3.fromRGB(200, 230, 200)
-				box.checkmark.Visible = true
-			end
+			box.frame.BackgroundColor3 = canClaim and Color3.fromRGB(255, 215, 0) or Color3.fromRGB(200, 230, 200)
+			box.checkmark.Visible = not canClaim
 		else
-			-- Future days
 			box.frame.BackgroundColor3 = Color3.fromRGB(240, 240, 240)
 			box.checkmark.Visible = false
 		end
 	end
 end
 
--- Function to show daily rewards
-local function showDailyRewards()
-	if hasShownDailyRewards then return end
+-- Show daily rewards popup
+DailyRewardsUI.show = function()
+	if DailyRewardsUI.shown then return end
+	local remote = remotesFolder and remotesFolder:FindFirstChild("GetDailyRewards")
+	if not remote then return end
 	
-	-- Get daily rewards data from server
-	local GetDailyRewards = remotesFolder and remotesFolder:FindFirstChild("GetDailyRewards")
-	if not GetDailyRewards then
-		warn("[LifeClient] GetDailyRewards remote not found")
-		return
-	end
+	local ok, data = pcall(function() return remote:InvokeServer() end)
+	if not ok or not data or not data.success then return end
 	
-	local success, data = pcall(function()
-		return GetDailyRewards:InvokeServer()
-	end)
+	DailyRewardsUI.streakLabel.Text = "🔥 Login Streak: " .. (data.currentStreak or 0) .. " days"
 	
-	if not success or not data or not data.success then
-		warn("[LifeClient] Failed to get daily rewards:", data)
-		return
-	end
-	
-	-- Update UI with current state
-	local streak = data.currentStreak or 0
-	local rewardDay = data.rewardDay or 1
-	local canClaim = data.canClaim
-	local isInGroup = data.isInGroup
-	
-	DailyRewardsUI.streakLabel.Text = "🔥 Login Streak: " .. streak .. " day" .. (streak ~= 1 and "s" or "")
-	
-	-- Update group bonus section
-	if isInGroup then
-		DailyRewardsUI.groupBonusText.Text = "⭐ GROUP BONUS ACTIVE: +50% cash today!"
-		DailyRewardsUI.groupBonusSection.BackgroundColor3 = Color3.fromRGB(34, 197, 94) -- Green
+	if data.isInGroup then
+		DailyRewardsUI.groupText.Text = "⭐ GROUP BONUS ACTIVE: +50% cash today!"
+		DailyRewardsUI.groupSection.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
 	else
-		DailyRewardsUI.groupBonusText.Text = "⭐ Join our group for +50% bonus cash!"
-		DailyRewardsUI.groupBonusSection.BackgroundColor3 = Color3.fromRGB(59, 130, 246) -- Blue
+		DailyRewardsUI.groupText.Text = "⭐ Join our group for +50% bonus cash!"
+		DailyRewardsUI.groupSection.BackgroundColor3 = Color3.fromRGB(59, 130, 246)
 	end
 	
-	-- Update day boxes
-	updateDayBoxes(rewardDay, canClaim)
+	DailyRewardsUI.updateBoxes(data.rewardDay or 1, data.canClaim)
 	
-	-- Update claim button
-	if canClaim then
-		DailyRewardsUI.claimBtn.Text = "🎁 Claim Day " .. rewardDay .. " Reward!"
+	if data.canClaim then
+		DailyRewardsUI.claimBtn.Text = "🎁 Claim Day " .. (data.rewardDay or 1) .. " Reward!"
 		DailyRewardsUI.claimBtn.BackgroundColor3 = BITLIFE_GREEN
 	else
 		DailyRewardsUI.claimBtn.Text = "✓ Already Claimed! Come Back Tomorrow!"
@@ -6727,80 +6651,54 @@ local function showDailyRewards()
 	DailyRewardsUI.overlay.Visible = true
 end
 
--- Claim button handler
+-- Claim handler
 DailyRewardsUI.claimBtn.MouseButton1Click:Connect(function()
-	local ClaimDailyReward = remotesFolder and remotesFolder:FindFirstChild("ClaimDailyReward")
-	if not ClaimDailyReward then return end
+	local remote = remotesFolder and remotesFolder:FindFirstChild("ClaimDailyReward")
+	if not remote then return end
 	
-	local success, result = pcall(function()
-		return ClaimDailyReward:InvokeServer()
-	end)
-	
-	if success and result and result.success then
-		-- Show reward feedback
-		local rewardText = "🎁 +" .. "$" .. tostring(result.totalCash)
-		if result.bonusCash > 0 then
-			rewardText = rewardText .. " (includes $" .. result.bonusCash .. " group bonus!)"
-		end
-		
-		-- Update button to show claimed
-		DailyRewardsUI.claimBtn.Text = rewardText
+	local ok, result = pcall(function() return remote:InvokeServer() end)
+	if ok and result and result.success then
+		DailyRewardsUI.claimBtn.Text = "🎁 +$" .. result.totalCash .. (result.bonusCash > 0 and " (+$" .. result.bonusCash .. " group bonus!)" or "")
 		DailyRewardsUI.claimBtn.BackgroundColor3 = Color3.fromRGB(150, 150, 150)
-		
-		-- Update streak
 		DailyRewardsUI.streakLabel.Text = "🔥 Login Streak: " .. result.newStreak .. " days"
+		DailyRewardsUI.updateBoxes(result.rewardDay + 1, false)
 		
-		-- Update day boxes
-		updateDayBoxes(result.rewardDay + 1, false)
-		
-		-- Show achievement unlock if Day 7
 		if result.unlockedAchievement then
 			task.delay(1, function()
 				DailyRewardsUI.title.Text = "🏆 ACHIEVEMENT UNLOCKED!"
 				DailyRewardsUI.claimBtn.Text = "Dedicated Player! 7 Days Straight!"
 			end)
 		end
-		
-		print("[LifeClient] 🎁 Daily reward claimed! Day:", result.rewardDay, "Cash:", result.totalCash)
 	else
-		DailyRewardsUI.claimBtn.Text = result and result.message or "Error claiming reward"
+		DailyRewardsUI.claimBtn.Text = result and result.message or "Error"
 	end
 end)
 
--- Close button handler
+-- Close handlers
 DailyRewardsUI.closeBtn.MouseButton1Click:Connect(function()
-	hasShownDailyRewards = true
+	DailyRewardsUI.shown = true
 	DailyRewardsUI.overlay.Visible = false
 end)
 
--- Also close when clicking overlay background
 DailyRewardsUI.overlay.InputBegan:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		-- Check if click was on overlay (not card)
-		local mousePos = input.Position
-		local cardPos = DailyRewardsUI.card.AbsolutePosition
-		local cardSize = DailyRewardsUI.card.AbsoluteSize
-		
-		if mousePos.X < cardPos.X or mousePos.X > cardPos.X + cardSize.X or
-		   mousePos.Y < cardPos.Y or mousePos.Y > cardPos.Y + cardSize.Y then
-			hasShownDailyRewards = true
+		local pos, cPos, cSize = input.Position, DailyRewardsUI.card.AbsolutePosition, DailyRewardsUI.card.AbsoluteSize
+		if pos.X < cPos.X or pos.X > cPos.X + cSize.X or pos.Y < cPos.Y or pos.Y > cPos.Y + cSize.Y then
+			DailyRewardsUI.shown = true
 			DailyRewardsUI.overlay.Visible = false
 		end
 	end
 end)
 
--- Show daily rewards after a short delay when player joins
+-- Auto-show on join
 task.spawn(function()
-	task.wait(2) -- Wait for game to load
-	-- Wait for remotes to be available
-	local attempts = 0
-	while not (remotesFolder and remotesFolder:FindFirstChild("GetDailyRewards")) and attempts < 10 do
+	task.wait(3)
+	for _ = 1, 10 do
+		if remotesFolder and remotesFolder:FindFirstChild("GetDailyRewards") then
+			DailyRewardsUI.show()
+			break
+		end
 		task.wait(0.5)
-		attempts = attempts + 1
-	end
-	if remotesFolder and remotesFolder:FindFirstChild("GetDailyRewards") then
-		task.wait(1) -- Extra delay so welcome screen can show first
-		showDailyRewards()
 	end
 end)
 
