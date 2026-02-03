@@ -13190,7 +13190,7 @@ function LifeBackend:setupRemotes()
 		end
 		
 		-- Sync state to client
-		self:syncState(player)
+		self:pushState(player)
 		
 		print("[LifeBackend] 🎁 Daily reward claimed! Player:", player.Name, "Day:", rewardDay, "Cash:", totalCash, "Streak:", currentStreak)
 		

@@ -6424,14 +6424,14 @@ local function showWelcomeScreen(isFirstTime)
 end
 
 -- ════════════════════════════════════════════════════════════════════════════════
--- DAILY REWARDS UI - Wrapped in do block to scope locals and avoid register limit
+-- DAILY REWARDS UI - Shows AFTER gender pick, has TWO rows (regular + group bonus)
 -- ════════════════════════════════════════════════════════════════════════════════
 do
-	local DR = { boxes = {}, shown = false }
-	local REWARDS = {
-		{e="💵",t="$500"},{e="💰",t="$1K"},{e="🏠",t="House!"},
-		{e="💎",t="$3.5K"},{e="⏪",t="Rewind"},{e="💵",t="$7.5K"},{e="🚀",t="Astro!"}
-	}
+	local DR = { boxes = {}, gBoxes = {}, shown = false }
+	-- Regular rewards row
+	local REW = {{e="💵",t="$500"},{e="💰",t="$1K"},{e="🏠",t="House"},{e="💎",t="$3.5K"},{e="⏪",t="Rewind"},{e="💵",t="$7.5K"},{e="🚀",t="Astronaut"}}
+	-- Group bonus row (better rewards)
+	local GREW = {{e="💵",t="$750"},{e="💰",t="$1.5K"},{e="🏠",t="House+"},{e="💎",t="$5K"},{e="⏪",t="2x Rewind"},{e="💵",t="$11K"},{e="🚀",t="Astronaut"}}
 	
 	DR.overlay = Instance.new("Frame")
 	DR.overlay.Name, DR.overlay.Size = "DailyRewards", UDim2.fromScale(1,1)
@@ -6439,98 +6439,117 @@ do
 	DR.overlay.Visible, DR.overlay.ZIndex, DR.overlay.Parent = false, 210, screenGui
 	
 	DR.card = Instance.new("Frame")
-	DR.card.Size, DR.card.AutomaticSize = UDim2.new(0.9,0,0,0), Enum.AutomaticSize.Y
+	DR.card.Size, DR.card.AutomaticSize = UDim2.new(0.94,0,0,0), Enum.AutomaticSize.Y
 	DR.card.AnchorPoint, DR.card.Position = Vector2.new(0.5,0.5), UDim2.fromScale(0.5,0.5)
 	DR.card.BackgroundColor3, DR.card.ZIndex, DR.card.Parent = Color3.new(1,1,1), 211, DR.overlay
-	corner(DR.card, 12)
+	corner(DR.card, 10)
 	
-	Instance.new("UIPadding", DR.card).PaddingTop = UDim.new(0,12)
-	DR.card.UIPadding.PaddingBottom, DR.card.UIPadding.PaddingLeft, DR.card.UIPadding.PaddingRight = UDim.new(0,12), UDim.new(0,10), UDim.new(0,10)
+	Instance.new("UIPadding", DR.card).PaddingTop = UDim.new(0,8)
+	DR.card.UIPadding.PaddingBottom, DR.card.UIPadding.PaddingLeft, DR.card.UIPadding.PaddingRight = UDim.new(0,8), UDim.new(0,6), UDim.new(0,6)
 	Instance.new("UIListLayout", DR.card).HorizontalAlignment = Enum.HorizontalAlignment.Center
-	DR.card.UIListLayout.Padding, DR.card.UIListLayout.SortOrder = UDim.new(0,6), Enum.SortOrder.LayoutOrder
+	DR.card.UIListLayout.Padding, DR.card.UIListLayout.SortOrder = UDim.new(0,4), Enum.SortOrder.LayoutOrder
 	
 	DR.title = Instance.new("TextLabel", DR.card)
-	DR.title.Size, DR.title.BackgroundTransparency = UDim2.new(1,0,0,22), 1
-	DR.title.Font, DR.title.TextSize, DR.title.TextColor3 = Enum.Font.GothamBold, 16, Color3.fromRGB(255,165,0)
+	DR.title.Size, DR.title.BackgroundTransparency = UDim2.new(1,0,0,18), 1
+	DR.title.Font, DR.title.TextSize, DR.title.TextColor3 = Enum.Font.GothamBold, 14, Color3.fromRGB(255,165,0)
 	DR.title.Text, DR.title.ZIndex, DR.title.LayoutOrder = "🎁 Daily Rewards!", 212, 1
 	
 	DR.streak = Instance.new("TextLabel", DR.card)
-	DR.streak.Size, DR.streak.BackgroundTransparency = UDim2.new(1,0,0,14), 1
-	DR.streak.Font, DR.streak.TextSize, DR.streak.TextColor3 = Enum.Font.Gotham, 11, Color3.fromRGB(100,100,100)
-	DR.streak.Text, DR.streak.ZIndex, DR.streak.LayoutOrder = "🔥 Streak: 0", 212, 2
+	DR.streak.Size, DR.streak.BackgroundTransparency = UDim2.new(1,0,0,12), 1
+	DR.streak.Font, DR.streak.TextSize, DR.streak.TextColor3 = Enum.Font.Gotham, 10, Color3.fromRGB(100,100,100)
+	DR.streak.Text, DR.streak.ZIndex, DR.streak.LayoutOrder = "🔥 Streak: 0 days", 212, 2
 	
-	DR.days = Instance.new("Frame", DR.card)
-	DR.days.Size, DR.days.BackgroundTransparency = UDim2.new(1,0,0,58), 1
-	DR.days.ZIndex, DR.days.LayoutOrder = 212, 3
-	Instance.new("UIListLayout", DR.days).FillDirection = Enum.FillDirection.Horizontal
-	DR.days.UIListLayout.HorizontalAlignment, DR.days.UIListLayout.Padding = Enum.HorizontalAlignment.Center, UDim.new(0,3)
+	-- Row 1 label
+	local rl = Instance.new("TextLabel", DR.card)
+	rl.Size, rl.BackgroundTransparency = UDim2.new(1,0,0,11), 1
+	rl.Font, rl.TextSize, rl.TextColor3, rl.TextXAlignment = Enum.Font.GothamBold, 8, Color3.fromRGB(80,80,80), Enum.TextXAlignment.Left
+	rl.Text, rl.ZIndex, rl.LayoutOrder = "📅 DAILY:", 212, 3
 	
-	for i = 1, 7 do
-		local r, b = REWARDS[i], Instance.new("Frame", DR.days)
-		b.Name, b.Size, b.BackgroundColor3, b.ZIndex = "D"..i, UDim2.new(0,36,0,55), Color3.fromRGB(240,240,240), 213
-		corner(b, 5)
+	-- Helper to make one day box
+	local function mkBox(parent, i, rw, isG)
+		local b = Instance.new("Frame", parent)
+		b.Size, b.BackgroundColor3, b.ZIndex = UDim2.new(0,34,0,44), Color3.fromRGB(240,240,240), 213
+		corner(b, 4)
 		local l = Instance.new("TextLabel", b)
-		l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,11), UDim2.new(0,0,0,1), 1
-		l.Font, l.TextSize, l.TextColor3, l.Text, l.ZIndex = Enum.Font.GothamBold, 8, Color3.fromRGB(100,100,100), "Day "..i, 214
+		l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,9), UDim2.new(0,0,0,1), 1
+		l.Font, l.TextSize, l.TextColor3, l.Text, l.ZIndex = Enum.Font.GothamBold, 7, Color3.fromRGB(100,100,100), "Day "..i, 214
 		l = Instance.new("TextLabel", b)
-		l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,18), UDim2.new(0,0,0,12), 1
-		l.Font, l.TextSize, l.Text, l.ZIndex = Enum.Font.Gotham, 14, r.e, 214
+		l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,14), UDim2.new(0,0,0,10), 1
+		l.Font, l.TextSize, l.Text, l.ZIndex = Enum.Font.Gotham, 11, rw.e, 214
 		l = Instance.new("TextLabel", b)
-		l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,11), UDim2.new(0,0,0,30), 1
-		l.Font, l.TextSize, l.TextColor3, l.Text, l.ZIndex = Enum.Font.GothamBold, 8, Color3.fromRGB(34,197,94), r.t, 214
+		l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,9), UDim2.new(0,0,0,24), 1
+		l.Font, l.TextSize, l.TextColor3, l.Text, l.ZIndex = Enum.Font.GothamBold, 6, isG and Color3.fromRGB(59,130,246) or Color3.fromRGB(34,197,94), rw.t, 214
 		if i == 7 then
 			l = Instance.new("TextLabel", b)
-			l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,10), UDim2.new(0,0,0,42), 1
-			l.Font, l.TextSize, l.TextColor3, l.Text, l.ZIndex = Enum.Font.GothamBold, 7, Color3.fromRGB(255,165,0), "+🏆", 214
+			l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,8), UDim2.new(0,0,0,34), 1
+			l.Font, l.TextSize, l.TextColor3, l.Text, l.ZIndex = Enum.Font.GothamBold, 6, Color3.fromRGB(255,165,0), "+🏆", 214
 		end
 		local c = Instance.new("TextLabel", b)
 		c.Name, c.Size, c.BackgroundColor3, c.BackgroundTransparency = "Check", UDim2.fromScale(1,1), Color3.fromRGB(34,197,94), 0.3
-		c.Font, c.TextSize, c.TextColor3, c.Text, c.ZIndex, c.Visible = Enum.Font.GothamBold, 18, Color3.new(1,1,1), "✓", 215, false
-		corner(c, 5)
-		DR.boxes[i] = { f = b, c = c }
+		c.Font, c.TextSize, c.TextColor3, c.Text, c.ZIndex, c.Visible = Enum.Font.GothamBold, 14, Color3.new(1,1,1), "✓", 215, false
+		corner(c, 4)
+		return { f = b, c = c }
 	end
 	
-	DR.group = Instance.new("Frame", DR.card)
-	DR.group.Size, DR.group.BackgroundColor3, DR.group.ZIndex, DR.group.LayoutOrder = UDim2.new(1,0,0,28), Color3.fromRGB(59,130,246), 212, 4
-	corner(DR.group, 6)
-	DR.groupTxt = Instance.new("TextLabel", DR.group)
-	DR.groupTxt.Size, DR.groupTxt.BackgroundTransparency = UDim2.fromScale(1,1), 1
-	DR.groupTxt.Font, DR.groupTxt.TextSize, DR.groupTxt.TextColor3 = Enum.Font.GothamBold, 10, Color3.new(1,1,1)
-	DR.groupTxt.Text, DR.groupTxt.ZIndex = "⭐ GROUP: +50% bonus!", 213
+	-- Row 1: Regular rewards
+	DR.days = Instance.new("Frame", DR.card)
+	DR.days.Size, DR.days.BackgroundTransparency = UDim2.new(1,0,0,46), 1
+	DR.days.ZIndex, DR.days.LayoutOrder = 212, 4
+	Instance.new("UIListLayout", DR.days).FillDirection = Enum.FillDirection.Horizontal
+	DR.days.UIListLayout.HorizontalAlignment, DR.days.UIListLayout.Padding = Enum.HorizontalAlignment.Center, UDim.new(0,2)
+	for i = 1, 7 do DR.boxes[i] = mkBox(DR.days, i, REW[i], false) end
+	
+	-- Row 2 label
+	DR.gLabel = Instance.new("TextLabel", DR.card)
+	DR.gLabel.Size, DR.gLabel.BackgroundTransparency = UDim2.new(1,0,0,11), 1
+	DR.gLabel.Font, DR.gLabel.TextSize, DR.gLabel.TextXAlignment = Enum.Font.GothamBold, 8, Enum.TextXAlignment.Left
+	DR.gLabel.TextColor3, DR.gLabel.Text = Color3.fromRGB(59,130,246), "⭐ GROUP BONUS:"
+	DR.gLabel.ZIndex, DR.gLabel.LayoutOrder = 212, 5
+	
+	-- Row 2: Group bonus rewards
+	DR.gDays = Instance.new("Frame", DR.card)
+	DR.gDays.Size, DR.gDays.BackgroundTransparency = UDim2.new(1,0,0,46), 1
+	DR.gDays.ZIndex, DR.gDays.LayoutOrder = 212, 6
+	Instance.new("UIListLayout", DR.gDays).FillDirection = Enum.FillDirection.Horizontal
+	DR.gDays.UIListLayout.HorizontalAlignment, DR.gDays.UIListLayout.Padding = Enum.HorizontalAlignment.Center, UDim.new(0,2)
+	for i = 1, 7 do DR.gBoxes[i] = mkBox(DR.gDays, i, GREW[i], true) end
 	
 	DR.btn = Instance.new("TextButton", DR.card)
-	DR.btn.Size, DR.btn.BackgroundColor3 = UDim2.new(1,0,0,36), BITLIFE_GREEN
-	DR.btn.Font, DR.btn.TextSize, DR.btn.TextColor3 = Enum.Font.GothamBold, 14, Color3.new(1,1,1)
-	DR.btn.Text, DR.btn.ZIndex, DR.btn.LayoutOrder = "🎁 Claim!", 213, 5
+	DR.btn.Size, DR.btn.BackgroundColor3 = UDim2.new(1,0,0,32), BITLIFE_GREEN
+	DR.btn.Font, DR.btn.TextSize, DR.btn.TextColor3 = Enum.Font.GothamBold, 12, Color3.new(1,1,1)
+	DR.btn.Text, DR.btn.ZIndex, DR.btn.LayoutOrder = "🎁 Claim!", 213, 7
 	corner(DR.btn, 6)
 	
 	DR.close = Instance.new("TextButton", DR.card)
-	DR.close.Size, DR.close.Position, DR.close.AnchorPoint = UDim2.new(0,24,0,24), UDim2.new(1,-4,0,4), Vector2.new(1,0)
-	DR.close.BackgroundColor3, DR.close.Font, DR.close.TextSize = Color3.fromRGB(200,200,200), Enum.Font.GothamBold, 11
+	DR.close.Size, DR.close.Position, DR.close.AnchorPoint = UDim2.new(0,20,0,20), UDim2.new(1,-2,0,2), Vector2.new(1,0)
+	DR.close.BackgroundColor3, DR.close.Font, DR.close.TextSize = Color3.fromRGB(200,200,200), Enum.Font.GothamBold, 10
 	DR.close.TextColor3, DR.close.Text, DR.close.ZIndex = Color3.fromRGB(80,80,80), "✕", 214
-	corner(DR.close, 12)
+	corner(DR.close, 10)
 	
-	local function upd(day, can)
+	local function upd(day, can, inG)
 		for i = 1, 7 do
-			local x = DR.boxes[i]
-			if i < day then x.f.BackgroundColor3, x.c.Visible = Color3.fromRGB(200,230,200), true
-			elseif i == day then x.f.BackgroundColor3, x.c.Visible = can and Color3.fromRGB(255,215,0) or Color3.fromRGB(200,230,200), not can
-			else x.f.BackgroundColor3, x.c.Visible = Color3.fromRGB(240,240,240), false end
+			local x, g = DR.boxes[i], DR.gBoxes[i]
+			if i < day then x.f.BackgroundColor3, x.c.Visible, g.f.BackgroundColor3, g.c.Visible = Color3.fromRGB(200,230,200), true, Color3.fromRGB(200,220,245), true
+			elseif i == day then 
+				x.f.BackgroundColor3, x.c.Visible = can and Color3.fromRGB(255,215,0) or Color3.fromRGB(200,230,200), not can
+				g.f.BackgroundColor3, g.c.Visible = can and (inG and Color3.fromRGB(100,180,255) or Color3.fromRGB(180,180,180)) or Color3.fromRGB(200,220,245), not can
+			else x.f.BackgroundColor3, x.c.Visible, g.f.BackgroundColor3, g.c.Visible = Color3.fromRGB(240,240,240), false, inG and Color3.fromRGB(235,242,255) or Color3.fromRGB(220,220,220), false end
 		end
+		DR.gLabel.TextColor3 = inG and Color3.fromRGB(34,197,94) or Color3.fromRGB(150,150,150)
+		DR.gLabel.Text = inG and "⭐ GROUP BONUS (ACTIVE!):" or "⭐ GROUP BONUS (join group!):"
 	end
 	
+	-- Show function - called after gender pick
 	local function show()
 		if DR.shown then return end
 		local rem = remotesFolder and remotesFolder:FindFirstChild("GetDailyRewards")
 		if not rem then return end
 		local ok, d = pcall(function() return rem:InvokeServer() end)
 		if not ok or not d or not d.success then return end
-		DR.streak.Text = "🔥 Streak: " .. (d.currentStreak or 0)
-		if d.isInGroup then DR.groupTxt.Text, DR.group.BackgroundColor3 = "⭐ GROUP BONUS ACTIVE!", Color3.fromRGB(34,197,94)
-		else DR.groupTxt.Text, DR.group.BackgroundColor3 = "⭐ Join group +50%!", Color3.fromRGB(59,130,246) end
-		upd(d.rewardDay or 1, d.canClaim)
+		DR.streak.Text = "🔥 Streak: " .. (d.currentStreak or 0) .. " days"
+		upd(d.rewardDay or 1, d.canClaim, d.isInGroup)
 		if d.canClaim then DR.btn.Text, DR.btn.BackgroundColor3 = "🎁 Claim Day "..(d.rewardDay or 1).."!", BITLIFE_GREEN
-		else DR.btn.Text, DR.btn.BackgroundColor3 = "✓ Tomorrow!", Color3.fromRGB(150,150,150) end
+		else DR.btn.Text, DR.btn.BackgroundColor3 = "✓ Come back tomorrow!", Color3.fromRGB(150,150,150) end
 		DR.overlay.Visible = true
 	end
 	
@@ -6539,10 +6558,11 @@ do
 		if not rem then return end
 		local ok, r = pcall(function() return rem:InvokeServer() end)
 		if ok and r and r.success then
-			local txt = r.rewardDay == 3 and "🏠 House!" or r.rewardDay == 5 and "⏪ Rewind!" or r.rewardDay == 7 and "🚀 Astronaut!" or "💵 +$"..r.totalCash
+			local txt = r.rewardDay == 3 and "🏠 Got House!" or r.rewardDay == 5 and "⏪ Got Rewind!" or r.rewardDay == 7 and "🚀 Become an Astronaut!" or "💵 +$"..r.totalCash
+			if r.bonusCash and r.bonusCash > 0 then txt = txt .. " (+$"..r.bonusCash..")" end
 			DR.btn.Text, DR.btn.BackgroundColor3 = txt, Color3.fromRGB(150,150,150)
-			DR.streak.Text = "🔥 Streak: " .. r.newStreak
-			upd(r.rewardDay + 1, false)
+			DR.streak.Text = "🔥 Streak: " .. r.newStreak .. " days"
+			upd(r.rewardDay + 1, false, r.isInGroup)
 			if r.unlockedAchievement then task.delay(1.5, function() DR.title.Text, DR.btn.Text = "🏆 ACHIEVEMENT!", "Dedicated Player!" end) end
 		end
 	end)
@@ -6555,10 +6575,8 @@ do
 		end
 	end)
 	
-	task.spawn(function()
-		task.wait(3)
-		for _ = 1, 10 do if remotesFolder and remotesFolder:FindFirstChild("GetDailyRewards") then show() break end task.wait(0.5) end
-	end)
+	-- Expose show function globally so it can be called after gender pick
+	_G.showDailyRewards = show
 end
 
 local IntroUI = {}
@@ -7604,6 +7622,13 @@ for i = 1, 3 do
 
 		introComplete = true
 		hideIntro()
+
+		-- Show daily rewards popup AFTER gender/name selection
+		task.delay(0.5, function()
+			if _G.showDailyRewards then
+				_G.showDailyRewards()
+			end
+		end)
 
 		-- Update avatar immediately (defer to ensure function exists)
 		task.defer(function()
