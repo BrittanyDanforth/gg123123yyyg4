@@ -421,6 +421,14 @@ local function serializeState(state)
 	if state.InteractionCooldowns then
 		serialized.InteractionCooldowns = state.InteractionCooldowns
 	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DAILY REWARDS: Save login streak and daily rewards progress!
+	-- CRITICAL for retention - day 7 retention was only 0.8%!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.DailyRewards then
+		serialized.DailyRewards = state.DailyRewards
+	end
 
 	-- Timestamp for debugging
 	serialized._savedAt = os.time()
@@ -534,6 +542,12 @@ local AWARD_DEFINITIONS = {
 	{ id = "prison_survivor", check = function(state) return state and state.Flags and state.Flags.did_prison_time end },
 	{ id = "escaped_justice", check = function(state) return state and state.Flags and state.Flags.got_away_with_murder end },
 	{ id = "crime_empire", check = function(state) return state and state.Flags and state.Flags.crime_boss end },
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DAILY REWARDS ACHIEVEMENT: Dedicated Player
+	-- Unlocked by logging in 7 days in a row!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{ id = "dedicated_player", check = function(state) return state and state.Flags and state.Flags.dedicated_player end },
 }
 
 -- Function to check and unlock awards for a player
@@ -12605,6 +12619,13 @@ function LifeBackend:setupRemotes()
 	self.remotes.NameBaby = self:createRemote("NameBaby", "RemoteFunction")
 	self.remotes.RequestBabyNaming = self:createRemote("RequestBabyNaming", "RemoteEvent") -- Server -> Client
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DAILY REWARDS SYSTEM: Boost day 7 retention from 0.8% to hopefully 5%+!
+	-- Shows daily login rewards with group bonus and Day 7 special path unlock
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	self.remotes.GetDailyRewards = self:createRemote("GetDailyRewards", "RemoteFunction")
+	self.remotes.ClaimDailyReward = self:createRemote("ClaimDailyReward", "RemoteFunction")
+
 	-- Event connections
 	self.remotes.RequestAgeUp.OnServerEvent:Connect(function(player)
 		self:handleAgeUp(player)
@@ -12999,6 +13020,191 @@ function LifeBackend:setupRemotes()
 		local safeLimit = math.clamp(limit or 50, 1, 100)
 		local results = fetchGlobalLeaderboard(leaderboardType, safeLimit)
 		return results
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DAILY REWARDS SYSTEM: Boost retention by giving players reasons to come back!
+	-- Day 7 retention is 0.8% - this system aims to improve that significantly!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Daily rewards configuration
+	local DAILY_REWARDS = {
+		[1] = { cash = 500, description = "Day 1: Welcome bonus!" },
+		[2] = { cash = 1000, description = "Day 2: Keep it up!" },
+		[3] = { cash = 2000, description = "Day 3: You're on a roll!" },
+		[4] = { cash = 3500, description = "Day 4: Halfway there!" },
+		[5] = { cash = 5000, description = "Day 5: Almost there!" },
+		[6] = { cash = 7500, description = "Day 6: One more day!" },
+		[7] = { cash = 25000, description = "Day 7: JACKPOT!", achievement = "dedicated_player" },
+	}
+	
+	-- Group member bonus multiplier (extra cash on top of daily reward)
+	local GROUP_BONUS_MULTIPLIER = 0.5 -- 50% extra cash for group members
+	local GROUP_BONUS_DAY7_EXTRA = 10000 -- Extra $10,000 on day 7 for group members
+	
+	-- Helper: Get current day (resets at midnight UTC)
+	local function getCurrentDay()
+		return math.floor(os.time() / 86400) -- Days since epoch
+	end
+	
+	-- Get daily rewards status for a player
+	self.remotes.GetDailyRewards.OnServerInvoke = function(player)
+		local state = self:getState(player)
+		if not state then
+			return { success = false, message = "Life data missing." }
+		end
+		
+		-- Initialize daily rewards data if not exists
+		state.DailyRewards = state.DailyRewards or {
+			lastClaimDay = 0,
+			loginStreak = 0,
+			totalDaysClaimed = 0,
+			day7PathUnlocked = false,
+			achievements = {},
+		}
+		
+		local currentDay = getCurrentDay()
+		local lastClaimDay = state.DailyRewards.lastClaimDay or 0
+		local daysSinceLastClaim = currentDay - lastClaimDay
+		
+		-- Calculate current streak
+		local currentStreak = state.DailyRewards.loginStreak or 0
+		
+		-- Check if streak should be reset (missed more than 1 day)
+		if daysSinceLastClaim > 1 then
+			currentStreak = 0 -- Reset streak if they missed a day
+		end
+		
+		-- Calculate what day reward they're on (1-7)
+		local rewardDay = (currentStreak % 7) + 1
+		
+		-- Check if already claimed today
+		local canClaim = daysSinceLastClaim >= 1
+		
+		-- Check if player is in group (for bonus display)
+		local isInGroup = false
+		pcall(function()
+			isInGroup = player:IsInGroup(706017476)
+		end)
+		
+		return {
+			success = true,
+			currentStreak = currentStreak,
+			rewardDay = rewardDay,
+			canClaim = canClaim,
+			isInGroup = isInGroup,
+			rewards = DAILY_REWARDS,
+			groupBonusMultiplier = GROUP_BONUS_MULTIPLIER,
+			groupBonusDay7Extra = GROUP_BONUS_DAY7_EXTRA,
+			totalDaysClaimed = state.DailyRewards.totalDaysClaimed or 0,
+			day7PathUnlocked = state.DailyRewards.day7PathUnlocked or false,
+			achievements = state.DailyRewards.achievements or {},
+		}
+	end
+	
+	-- Claim daily reward
+	self.remotes.ClaimDailyReward.OnServerInvoke = function(player)
+		local state = self:getState(player)
+		if not state then
+			return { success = false, message = "Life data missing." }
+		end
+		
+		-- Initialize daily rewards data if not exists
+		state.DailyRewards = state.DailyRewards or {
+			lastClaimDay = 0,
+			loginStreak = 0,
+			totalDaysClaimed = 0,
+			day7PathUnlocked = false,
+			achievements = {},
+		}
+		
+		local currentDay = getCurrentDay()
+		local lastClaimDay = state.DailyRewards.lastClaimDay or 0
+		local daysSinceLastClaim = currentDay - lastClaimDay
+		
+		-- Check if already claimed today
+		if daysSinceLastClaim < 1 then
+			return { success = false, message = "Already claimed today! Come back tomorrow!" }
+		end
+		
+		-- Calculate current streak
+		local currentStreak = state.DailyRewards.loginStreak or 0
+		
+		-- Check if streak should be reset (missed more than 1 day)
+		if daysSinceLastClaim > 1 then
+			currentStreak = 0 -- Reset streak
+		end
+		
+		-- Increment streak
+		currentStreak = currentStreak + 1
+		
+		-- Calculate what day reward they get (1-7, cycles)
+		local rewardDay = ((currentStreak - 1) % 7) + 1
+		local reward = DAILY_REWARDS[rewardDay]
+		
+		if not reward then
+			return { success = false, message = "Invalid reward day!" }
+		end
+		
+		-- Calculate total cash reward
+		local baseCash = reward.cash
+		local bonusCash = 0
+		local isInGroup = false
+		
+		-- Check group membership for bonus
+		pcall(function()
+			isInGroup = player:IsInGroup(706017476)
+		end)
+		
+		if isInGroup then
+			bonusCash = math.floor(baseCash * GROUP_BONUS_MULTIPLIER)
+			if rewardDay == 7 then
+				bonusCash = bonusCash + GROUP_BONUS_DAY7_EXTRA
+			end
+		end
+		
+		local totalCash = baseCash + bonusCash
+		
+		-- Give the cash reward
+		state.Money = (state.Money or 0) + totalCash
+		
+		-- Update daily rewards tracking
+		state.DailyRewards.lastClaimDay = currentDay
+		state.DailyRewards.loginStreak = currentStreak
+		state.DailyRewards.totalDaysClaimed = (state.DailyRewards.totalDaysClaimed or 0) + 1
+		
+		-- Special Day 7 rewards - Achievement unlock!
+		local unlockedAchievement = nil
+		
+		if rewardDay == 7 then
+			-- Give Dedicated Player achievement
+			state.DailyRewards.achievements = state.DailyRewards.achievements or {}
+			if not state.DailyRewards.achievements["dedicated_player"] then
+				state.DailyRewards.achievements["dedicated_player"] = true
+				state.Flags = state.Flags or {}
+				state.Flags.dedicated_player = true
+				unlockedAchievement = "dedicated_player"
+			end
+			-- Mark that they've completed a full week
+			state.DailyRewards.completedWeeks = (state.DailyRewards.completedWeeks or 0) + 1
+		end
+		
+		-- Sync state to client
+		self:syncState(player)
+		
+		print("[LifeBackend] 🎁 Daily reward claimed! Player:", player.Name, "Day:", rewardDay, "Cash:", totalCash, "Streak:", currentStreak)
+		
+		return {
+			success = true,
+			rewardDay = rewardDay,
+			baseCash = baseCash,
+			bonusCash = bonusCash,
+			totalCash = totalCash,
+			newStreak = currentStreak,
+			isInGroup = isInGroup,
+			unlockedAchievement = unlockedAchievement,
+			description = reward.description,
+		}
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════

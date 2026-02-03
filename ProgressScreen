@@ -239,6 +239,8 @@ local AWARDS = {
 	{ id = "nba_mvp", icon = "🏀⭐", name = "NBA MVP", desc = "Win NBA MVP Award", check = function(state) return state and state.Flags and state.Flags.nba_mvp end },
 	{ id = "nfl_mvp", icon = "🏈⭐", name = "NFL MVP", desc = "Win NFL MVP Award", check = function(state) return state and state.Flags and state.Flags.nfl_mvp end },
 	{ id = "heisman", icon = "🏆", name = "Heisman Winner", desc = "Win the Heisman Trophy", check = function(state) return state and state.Flags and state.Flags.heisman_winner end },
+	-- Daily Rewards achievement
+	{ id = "dedicated_player", icon = "🔥", name = "Dedicated Player", desc = "Login 7 days in a row!", check = function(state) return state and state.Flags and state.Flags.dedicated_player end },
 }
 
 print("[ProgressScreen] About to define .new function")
