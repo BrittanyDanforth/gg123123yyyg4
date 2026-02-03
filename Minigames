@@ -2903,9 +2903,7 @@ end
 
 function Minigames:endMash(success)
 	self.activeGame = nil
-	self.mashOverlay.Visible = false
-	self.mashTimer.TextColor3 = C.Amber
-
+	
 	disconnect(self._mashConnection)
 	self._mashConnection = nil
 
@@ -2915,10 +2913,56 @@ function Minigames:endMash(success)
 		self._mashTimerThread = nil
 	end
 
-	if self.callback then
-		self.callback(success, { taps = self.mashTaps, target = self.mashTarget })
-		self.callback = nil
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Show result screen BEFORE calling callback!
+	-- User bug: "clicked put on a show and result card didn't popup after minigame"
+	-- The mash minigame was calling callback immediately without showing any result
+	-- Now we show VICTORY/FAILED result for 1.5 seconds before completing
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Update UI to show result
+	self.mashButton.Visible = false
+	self.mashTimer.Text = success and "VICTORY!" or "FAILED!"
+	self.mashTimer.TextColor3 = success and C.Green or C.Red
+	self.mashTimer.TextSize = 36
+	self.mashTitle.Text = success and "🎉 GREAT JOB!" or "😓 TOO SLOW!"
+	self.mashInstructions.Text = success 
+		and string.format("You got %d taps!", self.mashTaps)
+		or string.format("You got %d/%d taps", self.mashTaps, self.mashTarget)
+	self.mashCount.Text = ""
+	
+	-- Fill the progress bar based on result
+	if success then
+		tween(self.mashProgressFill, TweenInfo.new(0.3), {
+			Size = UDim2.new(1, 0, 1, 0),
+			BackgroundColor3 = C.Green,
+		})
+	else
+		tween(self.mashProgressFill, TweenInfo.new(0.3), {
+			BackgroundColor3 = C.Red,
+		})
 	end
+	
+	-- Store callback and result for delayed execution
+	local storedCallback = self.callback
+	local resultData = { taps = self.mashTaps, target = self.mashTarget }
+	self.callback = nil
+	
+	-- Wait 1.5 seconds to show the result, then complete
+	task.delay(1.5, function()
+		-- Hide the overlay
+		self.mashOverlay.Visible = false
+		
+		-- Reset UI for next game
+		self.mashTimer.TextColor3 = C.Amber
+		self.mashTimer.TextSize = 32
+		self.mashButton.Visible = true
+		
+		-- Call the callback
+		if storedCallback then
+			storedCallback(success, resultData)
+		end
+	end)
 end
 
 ----------------------------------------------------------------
