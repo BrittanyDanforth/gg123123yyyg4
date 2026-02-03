@@ -28940,9 +28940,9 @@ local InteractionEffects = {
 				-- Biologically unrealistic to have children at 55+
 				local playerAge = state.Age or 25
 				if playerAge >= 55 then
-					return "👴 You're too old to have children. Biology has its limits!"
+					return "👴 You're too old to have children naturally. Biology has its limits!"
 				elseif playerAge >= 50 then
-					return "⚠️ At " .. playerAge .. ", having a child naturally is nearly impossible. Consider adoption instead!"
+					return "⚠️ At " .. playerAge .. ", having a child naturally is extremely unlikely. Time has passed..."
 				end
 
 				-- Must be in a committed relationship
