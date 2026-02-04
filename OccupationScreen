@@ -5974,12 +5974,10 @@ function OccupationScreen:getNextPathUnlock()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- CRITICAL PERFORMANCE FIX: Jobs pagination to prevent lag
--- User review: "The jobs tab massively lags my device when all jobs are unlocked"
--- Solution: Only render JOBS_PER_PAGE jobs initially, add "Load More" button
+-- SHOW ALL JOBS - No pagination (user requested removal of Load More button)
 -- ═══════════════════════════════════════════════════════════════════════════════
-local JOBS_PER_PAGE = 15 -- Initial jobs to show (reduced from showing ALL 100+)
-local JOBS_LOAD_MORE = 10 -- How many to add when clicking "Load More"
+local JOBS_PER_PAGE = 999 -- Show ALL jobs at once (no Load More needed)
+local JOBS_LOAD_MORE = 999 -- Not used anymore
 
 function OccupationScreen:populateJobs()
 	-- CRITICAL FIX: Check if we're still on jobs tab to prevent glitches
