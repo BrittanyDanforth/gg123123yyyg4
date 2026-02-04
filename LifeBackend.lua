@@ -20642,6 +20642,27 @@ function LifeBackend:resetLife(player)
 	newState.Flags.completed_medical_school = nil
 	newState.Flags.in_university = nil
 	newState.Flags.community_college = nil
+	
+	-- Additional education flags that need clearing
+	newState.Flags.in_trade_school = nil
+	newState.Flags.learning_trade = nil
+	newState.Flags.pursuing_trade = nil
+	newState.Flags.in_bootcamp = nil
+	newState.Flags.bootcamp_enrolled = nil
+	newState.Flags.bootcamp_graduate = nil
+	newState.Flags.in_med_school = nil
+	newState.Flags.community_college_student = nil
+	newState.Flags.university_student = nil
+	newState.Flags.trade_school_student = nil
+	newState.Flags.bootcamp_student = nil
+	newState.Flags.graduate_student = nil
+	newState.Flags.masters_program = nil
+	newState.Flags.mba_student = nil
+	newState.Flags.law_student = nil
+	newState.Flags.legal_education = nil
+	newState.Flags.trade_certified = nil
+	newState.Flags.trade_school_graduate = nil
+	newState.Flags.returning_student = nil
 
 	-- CRITICAL BUG FIX #6: Clear education suspension flags on new life!
 	-- Without this, education_suspended_by_jail persists into a fresh baby life
