@@ -9162,11 +9162,12 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 			selectedGender = state.Gender -- Use the child's gender
 		elseif isTimeMachineToBaby then
 			-- CRITICAL FIX #TIME-MACHINE-CLIENT-2: Reset UI for Time Machine to baby
-			-- User bug: "When i used time travel back to baby i still have my kid"
-			-- Time Machine to baby = same person but reset life, show intro to choose gender
-			print("[LifeClient] ⏰ Resetting UI for Time Machine to baby...")
-			introComplete = false  -- Show intro - they need to choose gender again
-			selectedGender = nil
+			-- User bug: "WHEN I CLICK GO BACK TO BABY IT BRINGS ME BACK TO THE SELECT GENDER ETC"
+			-- Time Machine to baby = SAME PERSON, just restarting as baby with SAME identity!
+			-- Should NOT show intro/gender selection - preserve Name/Gender from server!
+			print("[LifeClient] ⏰ Resetting UI for Time Machine to baby - KEEPING IDENTITY...")
+			introComplete = true  -- SKIP intro - they keep their name/gender!
+			selectedGender = state.Gender -- Keep their gender from server state
 		else
 			-- Regular new life - show intro
 			introComplete = false
@@ -9211,15 +9212,17 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 		-- Bug: Name/Gender were nil for continued life, causing screens to show blank data
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		currentState = {
-			-- CRITICAL FIX: Use server's Name/Gender for Continue as Child, nil for new life
-			Name = isContinuedAsChild and state.Name or nil,
+			-- CRITICAL FIX: Use server's Name/Gender for Continue as Child OR Time Machine to Baby!
+			-- Bug: "WHEN I CLICK GO BACK TO BABY IT BRINGS ME BACK TO THE SELECT GENDER"
+			-- Time Machine to Baby should preserve identity (same person, just restarted)
+			Name = (isContinuedAsChild or isTimeMachineToBaby) and state.Name or nil,
 			Age = state.Age or 0,
 			Money = state.Money or 0,
 			Happiness = state.Happiness or 50,
 			Health = state.Health or 100,
 			Smarts = state.Smarts or 50,
 			Looks = state.Looks or 50,
-			Gender = isContinuedAsChild and state.Gender or nil,
+			Gender = (isContinuedAsChild or isTimeMachineToBaby) and state.Gender or nil,
 			-- CRITICAL: Include Assets and other fields from server state
 			Assets = state.Assets or { Properties = {}, Vehicles = {}, Items = {} },
 			Relationships = state.Relationships or {},
@@ -9370,6 +9373,62 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 			-- Add a feed entry about the inheritance
 			if lastFeedText and lastFeedText ~= "" then
 				-- The inheritance message was already set
+				task.defer(function()
+					if addFeedEntry then
+						addFeedEntry(lastFeedText)
+					end
+				end)
+			end
+			
+			-- Force update from state to refresh all UI
+			task.defer(function()
+				if updateFromState then
+					updateFromState()
+				end
+			end)
+		elseif isTimeMachineToBaby then
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Time Machine to Baby - Skip intro, keep identity!
+			-- Bug: "WHEN I CLICK GO BACK TO BABY IT BRINGS ME BACK TO THE SELECT GENDER"
+			-- Time Machine to Baby = same person just rewound, NOT a new character!
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			print("[LifeClient] ⏰ Skipping intro for Time Machine to baby - keeping identity:", state.Name)
+			introComplete = true
+			
+			-- Update header with the SAME person's info (now as baby)
+			if state.Name and state.Name ~= "" then
+				nameLabel.Text = state.Name
+			end
+			ageYearLabel.Text = string.format("Age %d • %d", state.Age or 0, getCurrentYear(state.Age))
+			moneyLabel.Text = formatMoney(state.Money or 0)
+			avatarEmoji.Text = "👶" -- Baby emoji since they're age 0
+			
+			-- Update all screen instances with the reset state
+			print("[LifeClient] 🔄 Updating all screen instances for Time Machine baby...")
+			if ScreenInstances.occupation and ScreenInstances.occupation.updateState then
+				ScreenInstances.occupation:updateState(currentState)
+			end
+			if ScreenInstances.assets and ScreenInstances.assets.updateState then
+				ScreenInstances.assets:updateState(currentState)
+			end
+			if ScreenInstances.relationships and ScreenInstances.relationships.updateState then
+				ScreenInstances.relationships:updateState(currentState)
+			end
+			if ScreenInstances.activities and ScreenInstances.activities.updateState then
+				ScreenInstances.activities:updateState(currentState)
+			end
+			if ScreenInstances.mafia and ScreenInstances.mafia.updateState then
+				ScreenInstances.mafia:updateState(currentState)
+			end
+			if ScreenInstances.storypaths and ScreenInstances.storypaths.updateState then
+				ScreenInstances.storypaths:updateState(currentState)
+			end
+			if ScreenInstances.progress and ScreenInstances.progress.updateState then
+				ScreenInstances.progress:updateState(currentState)
+			end
+			
+			-- Add a feed entry about the time travel
+			if lastFeedText and lastFeedText ~= "" then
 				task.defer(function()
 					if addFeedEntry then
 						addFeedEntry(lastFeedText)

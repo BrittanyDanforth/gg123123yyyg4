@@ -4427,6 +4427,22 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		state.Skills = {}
 		state.PetData = {}
 		state.Hobbies = {}
+		
+		-- CRITICAL FIX: Reset EducationData properly for baby!
+		-- Bug: "it still thinks im in law school at 14" - education state not clearing
+		state.EducationData = {
+			Status = "none",
+			Level = nil,
+			Progress = 0,
+			Duration = nil,
+			Institution = nil,
+			GPA = nil,
+			Debt = 0,
+			CreditsEarned = 0,
+			CreditsRequired = 0,
+			Year = 0,
+			TotalYears = 0,
+		}
 		state.PathActionCooldowns = {}
 		state.Milestones = {}
 		state.EventHistory = { occurrences = {}, lastOccurrence = {}, completed = {} }
@@ -20608,6 +20624,24 @@ function LifeBackend:resetLife(player)
 	newState.Flags.graduated_high_school = nil
 	newState.Flags.has_degree = nil
 	newState.Flags.has_student_loans = nil
+	
+	-- CRITICAL BUG FIX: Clear professional school flags on new life!
+	-- Bug report: "I tried to restart my life but it lagged and it still thinks im in law school at 14"
+	-- These flags were NOT being cleared, causing professional school state to persist!
+	newState.Flags.in_law_school = nil
+	newState.Flags.in_business_school = nil
+	newState.Flags.in_medical_school = nil
+	newState.Flags.law_degree = nil
+	newState.Flags.mba_degree = nil
+	newState.Flags.medical_degree = nil
+	newState.Flags.is_lawyer = nil
+	newState.Flags.has_mba = nil
+	newState.Flags.is_doctor = nil
+	newState.Flags.completed_law_school = nil
+	newState.Flags.completed_business_school = nil
+	newState.Flags.completed_medical_school = nil
+	newState.Flags.in_university = nil
+	newState.Flags.community_college = nil
 
 	-- CRITICAL BUG FIX #6: Clear education suspension flags on new life!
 	-- Without this, education_suspended_by_jail persists into a fresh baby life
@@ -33750,15 +33784,25 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 		state.CareerInfo.totalYearsWorked = 0
 		state.InJail = false
 		state.JailYearsLeft = 0
-		-- Reset education data
-		if state.EducationData then
-			state.EducationData = {
-				Status = "enrolled",
-				Level = "elementary",
-				Progress = 0,
-				Duration = 5,
-			}
-		end
+		
+		-- CRITICAL FIX: Reset education data unconditionally for baby reset!
+		-- Bug: "it still thinks im in law school at 14" - education state was persisting
+		-- Baby starts with NO education, not enrolled in anything!
+		state.EducationData = {
+			Status = "none",
+			Level = nil,
+			Progress = 0,
+			Duration = nil,
+			Institution = nil,
+			GPA = nil,
+			Debt = 0,
+			CreditsEarned = 0,
+			CreditsRequired = 0,
+			Year = 0,
+			TotalYears = 0,
+		}
+		state.DegreesEarned = {}
+		
 		-- CRITICAL FIX #112: Full MobState reset with nil safety
 		if state.MobState then
 			state.MobState.inMob = false
