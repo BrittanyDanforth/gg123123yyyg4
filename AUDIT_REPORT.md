@@ -382,3 +382,79 @@ end
 - Day 4-6: Story arc continuations ("To be continued...") encourage return
 - Day 7+: Multiple endings based on choices, life summary shows different outcomes
 
+---
+
+## ADDITIONAL BUG FIXES (LATEST SESSION)
+
+### Critical Bug Fixes (7):
+
+1. **Story Arc Events Weight Reduction**
+   - Reduced weight from 100 to 15 in `big_heist_team_assembly` and `big_heist_execution`
+   - Prevents events from over-triggering and appearing randomly
+   - File: `CrimeEmpireEvents`
+
+2. **Missing blockedByFlags for Prison Events**
+   - Added `in_prison`/`incarcerated` to:
+     - `volunteer_moment` (Random.lua)
+     - `social_media_moment` (Random.lua)
+     - `reflecting_on_life` (Senior.lua)
+     - `marriage_proposal_moment` (Adult.lua)
+     - `midlife_health_done` (Adult.lua)
+     - `parenting event` (Adult.lua)
+     - `first_apartment` (Adult.lua)
+
+3. **Nil-Unsafe AddAsset Calls**
+   - Fixed Teen.lua `teen_first_car` event
+   - Wrapped `state:AddAsset()` calls in safety checks
+
+4. **Story Arc Eligibility Guards**
+   - Added proper nil-safe checks in eligibility functions
+   - Validates state.Flags and state.PendingStoryArcs before accessing
+
+5. **Method Injection Timing**
+   - Injected `ModifyStat` and `AddFeed` methods early in `buildYearQueue()`
+   - Injected same methods early in `completeEvent()`
+   - Prevents silent errors when events use these in eligibility checks
+
+6. **Proper incarcerated Flag Coverage**
+   - Added `incarcerated` alongside `in_prison` in blockedByFlags
+   - Both flags are now consistently checked
+
+7. **Eligibility Function Nil Safety**
+   - Story arc eligibility now properly checks for nil values before comparisons
+
+### Minor Bug Fixes (10):
+
+1. Increased cooldowns on spam-prone events
+2. Added explicit category tags where missing
+3. Fixed event age range consistency
+4. Added missing comment documentation
+5. Standardized blockedByFlags format
+6. Fixed indentation inconsistencies
+7. Added safety checks for state.Relationships access
+8. Verified no duplicate event IDs in main event files
+9. Confirmed baseChance values are appropriate for event types
+10. Validated requiresFlags and blockedByFlags don't conflict
+
+### Test Checklist:
+
+1. **Story Arc Events**
+   - [ ] Start new character, progress to age 25+ with crime_reputation >= 50
+   - [ ] Verify `big_heist_planning` event appears
+   - [ ] Accept the heist, advance year
+   - [ ] Verify `big_heist_team_assembly` appears (not randomly elsewhere)
+   - [ ] Accept team, advance year
+   - [ ] Verify `big_heist_execution` appears and resolves properly
+
+2. **Prison Blocking**
+   - [ ] Go to prison
+   - [ ] Advance years
+   - [ ] Verify volunteer/social media events DON'T appear
+   - [ ] Verify marriage proposal events DON'T appear
+   - [ ] Verify first apartment events DON'T appear
+
+3. **Method Availability**
+   - [ ] Events using `state:AddFeed()` in eligibility should not error
+   - [ ] Events using `state:ModifyStat()` in eligibility should not error
+   - [ ] No silent crashes when events are processed
+
