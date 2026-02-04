@@ -1089,6 +1089,319 @@ VehicleEvents.events = {
             },
         },
     },
+    
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    -- CRITICAL FIX: More car-specific events to make purchases meaningful
+    -- User complaint: "bought a ferrari and no car stuff popped up"
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    {
+        id = "vehicle_mechanic_find",
+        title = "Finding a Good Mechanic",
+        emoji = "🔧",
+        text = function(state)
+            local vehicle, tier = getPlayerVehicle(state)
+            local vehicleName = vehicle and vehicle.name or "your car"
+            if tier == "exotic" or tier == "luxury" then
+                return string.format("Your %s needs a specialized mechanic. Not everyone can work on supercars.", vehicleName)
+            else
+                return string.format("Your %s needs some work. Time to find a trustworthy mechanic.", vehicleName)
+            end
+        end,
+        question = "How do you find a mechanic?",
+        minAge = 18, maxAge = 70,
+        baseChance = 0.25,
+        cooldown = 8,
+        stage = STAGE,
+        category = "vehicle",
+        tags = { "car", "mechanic", "maintenance" },
+        blockedByFlags = { in_prison = true },
+        eligibility = function(state)
+            local canTrigger, reason = masterVehicleEligibility(state)
+            if not canTrigger then return false, reason end
+            return true
+        end,
+        
+        choices = {
+            {
+                text = "Go to the dealership (expensive but reliable)",
+                effects = {},
+                feedText = "Going to the official dealer...",
+                onResolve = function(state)
+                    local vehicle, tier = getPlayerVehicle(state)
+                    local cost
+                    if tier == "exotic" then
+                        cost = math.random(2000, 6000)
+                    elseif tier == "luxury" then
+                        cost = math.random(1000, 3000)
+                    else
+                        cost = math.random(400, 1200)
+                    end
+                    state.Money = math.max(0, (state.Money or 0) - cost)
+                    state:ModifyStat("Happiness", 5)
+                    state.Flags = state.Flags or {}
+                    state.Flags.dealer_serviced = true
+                    state:AddFeed(string.format("🔧 Dealership service: $%d. Pricey but peace of mind!", cost))
+                end,
+            },
+            {
+                text = "Find an independent shop",
+                effects = {},
+                feedText = "Looking for a local shop...",
+                onResolve = function(state)
+                    local roll = math.random()
+                    if roll < 0.7 then
+                        local cost = math.random(200, 600)
+                        state.Money = math.max(0, (state.Money or 0) - cost)
+                        state:ModifyStat("Happiness", 8)
+                        state.Flags = state.Flags or {}
+                        state.Flags.has_mechanic = true
+                        state:AddFeed(string.format("🔧 Found a great local shop! Only $%d! Saved a fortune!", cost))
+                    else
+                        local cost = math.random(300, 800)
+                        state.Money = math.max(0, (state.Money or 0) - cost)
+                        state:ModifyStat("Happiness", -5)
+                        state:AddFeed(string.format("🔧 Shop seemed sketchy. $%d and not sure they did it right...", cost))
+                    end
+                end,
+            },
+            {
+                text = "Ask friends for recommendations",
+                effects = { Happiness = 5 },
+                feedText = "A friend recommended their guy!",
+                onResolve = function(state)
+                    local cost = math.random(250, 500)
+                    state.Money = math.max(0, (state.Money or 0) - cost)
+                    state.Flags = state.Flags or {}
+                    state.Flags.has_mechanic = true
+                    state:AddFeed(string.format("🔧 Friend's mechanic was great! $%d and good work!", cost))
+                end,
+            },
+        },
+    },
+    
+    {
+        id = "vehicle_parking_lot_encounter",
+        title = "Parking Lot Moment",
+        emoji = "🅿️",
+        text = function(state)
+            local vehicle, tier = getPlayerVehicle(state)
+            local vehicleName = vehicle and vehicle.name or "your car"
+            if tier == "exotic" or tier == "luxury" then
+                return string.format("As you're walking to your %s, you notice people gathered around admiring it.", vehicleName)
+            else
+                return string.format("Someone left a note on your %s in the parking lot.", vehicleName)
+            end
+        end,
+        question = "What happens?",
+        minAge = 18, maxAge = 70,
+        baseChance = 0.20,
+        cooldown = 6,
+        stage = STAGE,
+        category = "vehicle",
+        tags = { "car", "social", "parking" },
+        blockedByFlags = { in_prison = true },
+        eligibility = function(state)
+            local canTrigger, reason = masterVehicleEligibility(state)
+            if not canTrigger then return false, reason end
+            return true
+        end,
+        
+        choices = {
+            {
+                text = "It's compliments and questions!",
+                effects = { Happiness = 10 },
+                feedText = "People are genuinely impressed with your car!",
+                onResolve = function(state)
+                    local vehicle, tier = getPlayerVehicle(state)
+                    if tier == "exotic" or tier == "luxury" then
+                        state.Fame = math.min(100, (state.Fame or 0) + 2)
+                        state:AddFeed("🚗 You spent 10 minutes answering questions about your car!")
+                    else
+                        state:AddFeed("🚗 Someone left a nice note saying they love your car!")
+                    end
+                end,
+            },
+            {
+                text = "Someone dinged your door!",
+                effects = { Happiness = -10 },
+                feedText = "There's a new dent...",
+                onResolve = function(state)
+                    local vehicle, tier = getPlayerVehicle(state)
+                    local cost
+                    if tier == "exotic" then
+                        cost = math.random(1000, 3000)
+                    elseif tier == "luxury" then
+                        cost = math.random(500, 1500)
+                    else
+                        cost = math.random(200, 500)
+                    end
+                    state.Money = math.max(0, (state.Money or 0) - cost)
+                    state:AddFeed(string.format("😤 Door ding! Paintless dent repair: $%d. No note left!", cost))
+                end,
+            },
+            {
+                text = "A kid asks for a photo",
+                effects = { Happiness = 12, Karma = 5 },
+                feedText = "You made a car enthusiast's day!",
+                onResolve = function(state)
+                    state:AddFeed("📸 Let them take a photo. Their excitement was priceless!")
+                end,
+            },
+        },
+    },
+    
+    {
+        id = "vehicle_gas_station",
+        title = "At the Gas Station",
+        emoji = "⛽",
+        text = function(state)
+            local vehicle, tier = getPlayerVehicle(state)
+            local vehicleName = vehicle and vehicle.name or "your car"
+            if tier == "exotic" then
+                return string.format("Filling up your %s at the gas station. Premium fuel only, of course.", vehicleName)
+            else
+                return string.format("Stopping to fill up your %s.", vehicleName)
+            end
+        end,
+        question = "Something happens while you're pumping gas.",
+        minAge = 18, maxAge = 75,
+        baseChance = 0.15,
+        cooldown = 6,
+        stage = STAGE,
+        category = "vehicle",
+        tags = { "car", "gas", "daily" },
+        blockedByFlags = { in_prison = true },
+        eligibility = function(state)
+            local canTrigger, reason = masterVehicleEligibility(state)
+            if not canTrigger then return false, reason end
+            return (state.Money or 0) >= 50
+        end,
+        
+        choices = {
+            {
+                text = "Someone asks about your car",
+                effects = { Happiness = 8 },
+                feedText = "A car conversation starts...",
+                onResolve = function(state)
+                    local vehicle, tier = getPlayerVehicle(state)
+                    if tier == "exotic" or tier == "luxury" then
+                        state:AddFeed("⛽ They couldn't believe the price tag! You had a fun chat.")
+                    else
+                        state:AddFeed("⛽ Turns out they have the same car! You swapped tips.")
+                    end
+                end,
+            },
+            {
+                text = "A rough-looking person approaches",
+                effects = { Happiness = -5 },
+                feedText = "Someone walks up to you...",
+                onResolve = function(state)
+                    local roll = math.random()
+                    if roll < 0.6 then
+                        state:AddFeed("⛽ They just wanted directions. Whew!")
+                    elseif roll < 0.9 then
+                        state.Money = math.max(0, (state.Money or 0) - 5)
+                        state:AddFeed("⛽ Asked for $5. You gave it to them to avoid trouble.")
+                    else
+                        state:ModifyStat("Happiness", -10)
+                        state:AddFeed("⛽ Uncomfortable encounter. They were aggressive but left.")
+                    end
+                end,
+            },
+            {
+                text = "Pay at the pump and leave quickly",
+                effects = { Happiness = 2 },
+                feedText = "⛽ In and out. No complications. Just the way you like it.",
+                onResolve = function(state)
+                    local vehicle, tier = getPlayerVehicle(state)
+                    local cost
+                    if tier == "exotic" then
+                        cost = math.random(80, 150)
+                    elseif tier == "luxury" then
+                        cost = math.random(60, 100)
+                    else
+                        cost = math.random(30, 60)
+                    end
+                    state.Money = math.max(0, (state.Money or 0) - cost)
+                end,
+            },
+        },
+    },
+    
+    {
+        id = "vehicle_car_meet",
+        title = "Car Meet Invitation",
+        emoji = "🚗",
+        text = function(state)
+            local vehicle, tier = getPlayerVehicle(state)
+            local vehicleName = vehicle and vehicle.name or "your car"
+            if tier == "exotic" or tier == "luxury" then
+                return string.format("Someone saw your %s and invited you to an exclusive car meet this weekend!", vehicleName)
+            else
+                return string.format("There's a local car meet happening! You could bring your %s.", vehicleName)
+            end
+        end,
+        question = "Do you want to attend?",
+        minAge = 18, maxAge = 60,
+        baseChance = 0.25,
+        cooldown = 8,
+        stage = STAGE,
+        category = "vehicle",
+        tags = { "car", "social", "meet" },
+        blockedByFlags = { in_prison = true },
+        eligibility = function(state)
+            local canTrigger, reason = masterVehicleEligibility(state)
+            if not canTrigger then return false, reason end
+            return true
+        end,
+        
+        choices = {
+            {
+                text = "Show up and show off!",
+                effects = { Happiness = 15 },
+                feedText = "Rolling up to the meet...",
+                onResolve = function(state)
+                    local vehicle, tier = getPlayerVehicle(state)
+                    state.Flags = state.Flags or {}
+                    state.Flags.car_enthusiast = true
+                    
+                    if tier == "exotic" then
+                        state.Fame = math.min(100, (state.Fame or 0) + 5)
+                        state.Flags.car_community = true
+                        state:AddFeed("🚗 Your supercar was the star of the show! Made tons of car friends!")
+                    elseif tier == "luxury" then
+                        state.Fame = math.min(100, (state.Fame or 0) + 2)
+                        state:AddFeed("🚗 Great reception! Your car fit right in with the luxury crowd!")
+                    else
+                        if math.random() < 0.5 then
+                            state:ModifyStat("Happiness", 10)
+                            state:AddFeed("🚗 Met awesome people! Doesn't matter what you drive - passion counts!")
+                        else
+                            state:ModifyStat("Happiness", -5)
+                            state:AddFeed("🚗 Some snobs looked down on your car. Whatever. It's YOUR car!")
+                        end
+                    end
+                end,
+            },
+            {
+                text = "Nah, not really my scene",
+                effects = { Happiness = 2 },
+                feedText = "You passed on the meet. There will be others.",
+            },
+            {
+                text = "Go just to spectate",
+                effects = { Happiness = 8 },
+                feedText = "You just walked around looking at cool cars!",
+                onResolve = function(state)
+                    state:AddFeed("🚗 Saw some incredible cars! Got some dream car ideas!")
+                    if math.random() < 0.3 then
+                        state.Flags = state.Flags or {}
+                        state.Flags.wants_car_upgrade = true
+                    end
+                end,
+            },
+        },
+    },
 }
 
 return VehicleEvents
