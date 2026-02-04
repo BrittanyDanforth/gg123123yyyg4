@@ -5973,6 +5973,14 @@ function OccupationScreen:getNextPathUnlock()
 	return nil
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL PERFORMANCE FIX: Jobs pagination to prevent lag
+-- User review: "The jobs tab massively lags my device when all jobs are unlocked"
+-- Solution: Only render JOBS_PER_PAGE jobs initially, add "Load More" button
+-- ═══════════════════════════════════════════════════════════════════════════════
+local JOBS_PER_PAGE = 15 -- Initial jobs to show (reduced from showing ALL 100+)
+local JOBS_LOAD_MORE = 10 -- How many to add when clicking "Load More"
+
 function OccupationScreen:populateJobs()
 	-- CRITICAL FIX: Check if we're still on jobs tab to prevent glitches
 	-- when rapidly switching tabs
@@ -5992,6 +6000,11 @@ function OccupationScreen:populateJobs()
 	for _, child in ipairs(self.contentScroll:GetChildren()) do
 		if child:IsA("Frame") then child:Destroy() end
 	end
+	
+	-- Reset pagination state for fresh render
+	self._jobsDisplayed = 0
+	self._allFilteredJobs = nil
+	self._loadMoreButton = nil
 
 	local age = self:getAge()
 	local currentJob = self:getCurrentJob()
@@ -6934,28 +6947,56 @@ function OccupationScreen:populateJobs()
 		order = 100
 	end
 
-	-- Add sorted jobs (after path-unlocked jobs)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL PERFORMANCE FIX: Paginated job rendering
+	-- User review: "The jobs tab massively lags my device when all jobs are unlocked"
+	-- Solution: Combine sorted + locked jobs, render in batches
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Combine all jobs into one list for pagination
+	local allJobs = {}
 	for _, job in ipairs(sortedJobs) do
-		self:createJobCard(section, job, order, age, eduLevel)
-		order = order + 1
-		jobsShown = jobsShown + 1
+		job._isLocked = false
+		table.insert(allJobs, job)
 	end
-
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #MOBILE-12: Show LOCKED jobs with purchase prompt (like Mafia)
-	-- These appear AFTER available jobs with a 🔒 indicator and purchase button
-	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Add locked jobs at the end (with marker)
 	if #lockedJobs > 0 then
-		-- Sort locked jobs by salary too (lowest to highest)
 		table.sort(lockedJobs, function(a, b)
 			return (a.salary or 0) < (b.salary or 0)
 		end)
-
 		for _, job in ipairs(lockedJobs) do
-			self:createLockedJobCard(section, job, order, job._lockReason)
-			order = order + 1
-			jobsShown = jobsShown + 1
+			job._isLocked = true
+			table.insert(allJobs, job)
 		end
+	end
+	
+	-- Store for "Load More" functionality
+	self._allFilteredJobs = allJobs
+	self._jobsDisplayed = 0
+	self._currentJobOrder = order
+	self._jobSection = section
+	self._jobAge = age
+	self._jobEduLevel = eduLevel
+	
+	-- Initial batch render (only first JOBS_PER_PAGE jobs)
+	local initialBatch = math.min(JOBS_PER_PAGE, #allJobs)
+	for i = 1, initialBatch do
+		local job = allJobs[i]
+		if job._isLocked then
+			self:createLockedJobCard(section, job, order, job._lockReason)
+		else
+			self:createJobCard(section, job, order, age, eduLevel)
+		end
+		order = order + 1
+		jobsShown = jobsShown + 1
+		self._jobsDisplayed = i
+	end
+	self._currentJobOrder = order
+	
+	-- Add "Load More" button if there are more jobs to show
+	if #allJobs > JOBS_PER_PAGE then
+		self:createLoadMoreButton(section, order)
 	end
 
 	-- CRITICAL FIX: Premium empty state card
@@ -6973,6 +7014,108 @@ function OccupationScreen:populateJobs()
 				end
 			end
 		})
+	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL PERFORMANCE FIX: Load More button for job pagination
+-- Renders additional jobs when clicked without freezing the device
+-- ═══════════════════════════════════════════════════════════════════════════════
+function OccupationScreen:createLoadMoreButton(parent, order)
+	-- Remove existing load more button if any
+	if self._loadMoreButton then
+		self._loadMoreButton:Destroy()
+		self._loadMoreButton = nil
+	end
+	
+	local remaining = #self._allFilteredJobs - self._jobsDisplayed
+	if remaining <= 0 then return end
+	
+	local loadMoreContainer = Instance.new("Frame")
+	loadMoreContainer.Name = "LoadMoreContainer"
+	loadMoreContainer.Size = UDim2.new(1, 0, 0, 60)
+	loadMoreContainer.BackgroundTransparency = 1
+	loadMoreContainer.LayoutOrder = order + 1000 -- Always at bottom
+	loadMoreContainer.ZIndex = 82
+	loadMoreContainer.Parent = parent
+	
+	local loadMoreBtn = Instance.new("TextButton")
+	loadMoreBtn.Name = "LoadMoreBtn"
+	loadMoreBtn.Size = UDim2.new(0.8, 0, 0, 44)
+	loadMoreBtn.AnchorPoint = Vector2.new(0.5, 0.5)
+	loadMoreBtn.Position = UDim2.new(0.5, 0, 0.5, 0)
+	loadMoreBtn.BackgroundColor3 = C.Blue
+	loadMoreBtn.Font = F.Button or Enum.Font.GothamBold
+	loadMoreBtn.TextSize = 14
+	loadMoreBtn.TextColor3 = C.White
+	loadMoreBtn.Text = string.format("📋 Load More Jobs (%d remaining)", remaining)
+	loadMoreBtn.AutoButtonColor = false
+	loadMoreBtn.ZIndex = 83
+	loadMoreBtn.Parent = loadMoreContainer
+	UI.corner(loadMoreBtn, 10)
+	
+	-- Hover effect
+	loadMoreBtn.MouseEnter:Connect(function()
+		UI.tween(loadMoreBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.BluePale or C.Blue:Lerp(C.White, 0.2) })
+	end)
+	loadMoreBtn.MouseLeave:Connect(function()
+		UI.tween(loadMoreBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.Blue })
+	end)
+	
+	-- Click handler - load more jobs
+	loadMoreBtn.MouseButton1Click:Connect(function()
+		self:loadMoreJobs()
+	end)
+	
+	self._loadMoreButton = loadMoreContainer
+end
+
+function OccupationScreen:loadMoreJobs()
+	if not self._allFilteredJobs or not self._jobSection then return end
+	
+	local startIdx = self._jobsDisplayed + 1
+	local endIdx = math.min(startIdx + JOBS_LOAD_MORE - 1, #self._allFilteredJobs)
+	
+	if startIdx > #self._allFilteredJobs then return end
+	
+	local order = self._currentJobOrder
+	
+	-- Render next batch of jobs (spread over frames to prevent lag)
+	for i = startIdx, endIdx do
+		local job = self._allFilteredJobs[i]
+		if job then
+			if job._isLocked then
+				self:createLockedJobCard(self._jobSection, job, order, job._lockReason)
+			else
+				self:createJobCard(self._jobSection, job, order, self._jobAge, self._jobEduLevel)
+			end
+			order = order + 1
+			self._jobsDisplayed = i
+		end
+		-- Yield every 5 jobs to prevent frame drops
+		if (i - startIdx + 1) % 5 == 0 then
+			task.wait()
+		end
+	end
+	
+	self._currentJobOrder = order
+	
+	-- Update or remove Load More button
+	local remaining = #self._allFilteredJobs - self._jobsDisplayed
+	if remaining > 0 then
+		-- Update button text
+		if self._loadMoreButton then
+			local btn = self._loadMoreButton:FindFirstChild("LoadMoreBtn")
+			if btn then
+				btn.Text = string.format("📋 Load More Jobs (%d remaining)", remaining)
+			end
+		end
+	else
+		-- All jobs loaded - remove button
+		if self._loadMoreButton then
+			self._loadMoreButton:Destroy()
+			self._loadMoreButton = nil
+		end
 	end
 end
 

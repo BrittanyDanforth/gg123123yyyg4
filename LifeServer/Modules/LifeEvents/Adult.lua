@@ -208,27 +208,53 @@ Adult.events = {
 				-- CRITICAL FIX: Can't stay with parents if they're dead!
 				-- User complaint: "IT SAYS LIVING WITH PARENTS BUT MY PARENTS ARE DEAD"
 				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX #PARENT-CHECK-1: Fixed false positive "parents passed away" bug!
+				-- User review: "the option to get your parents to help with rent is locked 
+				-- because it says 'parents have passed away' even though both of your parents 
+				-- are still alive"
+				-- The bug was: if Relationships existed but didn't find parents with exact
+				-- role match, it would say "parents passed away" even if they're alive.
+				-- FIX: Only block if there's EXPLICIT evidence of both parents being dead.
+				-- ═══════════════════════════════════════════════════════════════════════════════
 				eligibility = function(state)
 					local flags = state.Flags or {}
-					-- Check if both parents are dead
+					
+					-- Check if BOTH parents are dead via flags (most reliable)
 					if flags.orphan or flags.lost_both_parents then
 						return false, "Your parents have passed away"
 					end
-					-- Check Relationships for living parents
+					
+					-- Check if BOTH mother AND father are individually marked deceased
+					if flags.mother_deceased and flags.father_deceased then
+						return false, "Your parents have passed away"
+					end
+					
+					-- Check Relationships - but ONLY if explicit death markers are found
 					if state.Relationships then
-						local hasLivingParent = false
-						for id, rel in pairs(state.Relationships) do
-							if rel and (rel.role == "Mother" or rel.role == "Father" or rel.type == "parent") then
-								if rel.alive ~= false and rel.deceased ~= true then
-									hasLivingParent = true
-									break
-								end
-							end
+						-- Look for parents using direct keys (how they're actually stored)
+						local mother = state.Relationships.mother or state.Relationships["mother"]
+						local father = state.Relationships.father or state.Relationships["father"]
+						
+						-- Check if mother is explicitly dead
+						local motherDead = false
+						if mother and type(mother) == "table" then
+							motherDead = (mother.alive == false) or (mother.deceased == true)
 						end
-						if not hasLivingParent then
+						
+						-- Check if father is explicitly dead
+						local fatherDead = false
+						if father and type(father) == "table" then
+							fatherDead = (father.alive == false) or (father.deceased == true)
+						end
+						
+						-- Only block if BOTH parents are confirmed dead
+						if motherDead and fatherDead then
 							return false, "Your parents have passed away"
 						end
 					end
+					
+					-- DEFAULT: Allow staying with parents (assume at least one is alive)
+					-- This fixes the bug where players with living parents were blocked
 					return true
 				end,
 				onResolve = function(state)
