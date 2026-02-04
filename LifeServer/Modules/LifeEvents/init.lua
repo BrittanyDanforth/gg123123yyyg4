@@ -8504,6 +8504,131 @@ function LifeEvents.getPendingCliffhangers(state)
 end
 
 -- ════════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #END-LIFE-2: COMPREHENSIVE LIFE SUMMARY GENERATOR
+-- Generates a rich, personalized summary of the player's entire life journey
+-- Used for death screen / end-of-life recap to make endings feel rewarding
+-- ════════════════════════════════════════════════════════════════════════════════════
+
+function LifeEvents.generateLifeSummary(state)
+	if not state then return { title = "Life Summary", sections = {} } end
+	
+	local flags = state.Flags or {}
+	local age = state.Age or 0
+	local money = state.Money or 0
+	local fame = state.Fame or 0
+	local stats = state.Stats or {}
+	
+	local summary = {
+		title = "",
+		subtitle = "",
+		sections = {},
+		highlights = {},
+		stats = {},
+	}
+	
+	-- Determine life title based on achievements
+	if age >= 100 then
+		summary.title = "A Legendary Century"
+		summary.subtitle = string.format("Lived to the incredible age of %d", age)
+	elseif flags.mob_boss then
+		summary.title = "The Godfather's Legacy"
+		summary.subtitle = "Rose to become a mob boss"
+	elseif flags.is_royalty then
+		summary.title = "A Royal Life"
+		summary.subtitle = "Born into or married into royalty"
+	elseif fame >= 90 then
+		summary.title = "A Legend is Gone"
+		summary.subtitle = "World-famous icon"
+	elseif fame >= 70 then
+		summary.title = "Star Power"
+		summary.subtitle = "Achieved lasting fame"
+	elseif money >= 10000000 then
+		summary.title = "Billionaire's Legacy"
+		summary.subtitle = string.format("Amassed $%s", tostring(money))
+	elseif money >= 1000000 then
+		summary.title = "Millionaire's Journey"
+		summary.subtitle = string.format("Net worth: $%s", tostring(money))
+	elseif flags.legendary_heist then
+		summary.title = "Master of the Heist"
+		summary.subtitle = "Pulled off a legendary score"
+	elseif flags.grandparent then
+		summary.title = "Family Legacy"
+		summary.subtitle = "Left behind a loving family"
+	elseif flags.crime_boss or flags.kingpin then
+		summary.title = "Criminal Empire"
+		summary.subtitle = "Built an underground empire"
+	elseif flags.philanthropist then
+		summary.title = "A Generous Soul"
+		summary.subtitle = "Known for giving back"
+	else
+		summary.title = "A Life Lived"
+		summary.subtitle = string.format("Lived to age %d", age)
+	end
+	
+	-- Career Section
+	local careerSection = { title = "💼 Career", items = {} }
+	if state.CareerInfo and state.CareerInfo.lastJob then
+		local job = state.CareerInfo.lastJob
+		table.insert(careerSection.items, string.format("Final Position: %s", job.name or "Unknown"))
+		if state.CareerInfo.totalYearsWorked then
+			table.insert(careerSection.items, string.format("Years Worked: %d", state.CareerInfo.totalYearsWorked))
+		end
+	end
+	if flags.retired then
+		table.insert(careerSection.items, "Retired successfully")
+	end
+	if #careerSection.items > 0 then
+		table.insert(summary.sections, careerSection)
+	end
+	
+	-- Family Section
+	local familySection = { title = "👨‍👩‍👧‍👦 Family", items = {} }
+	if flags.married or flags.has_spouse then
+		table.insert(familySection.items, "Found lasting love")
+	end
+	if flags.parent or flags.has_children then
+		table.insert(familySection.items, "Raised children")
+	end
+	if flags.grandparent then
+		table.insert(familySection.items, "Became a grandparent")
+	end
+	if #familySection.items > 0 then
+		table.insert(summary.sections, familySection)
+	end
+	
+	-- Achievements Section
+	local achieveSection = { title = "🏆 Achievements", items = {} }
+	if flags.lifetime_achievement then table.insert(achieveSection.items, "Won Lifetime Achievement Award") end
+	if flags.legendary_heist then table.insert(achieveSection.items, "Pulled off a legendary heist") end
+	if flags.mob_boss then table.insert(achieveSection.items, "Became mob boss") end
+	if flags.centenarian then table.insert(achieveSection.items, "Lived to 100!") end
+	if flags.is_royalty then table.insert(achieveSection.items, "Royalty") end
+	if fame >= 90 then table.insert(achieveSection.items, "World-famous") end
+	if flags.supercar_owner or flags.ferrari_owner then table.insert(achieveSection.items, "Owned supercars") end
+	if flags.mansion_owner then table.insert(achieveSection.items, "Owned a mansion") end
+	if #achieveSection.items > 0 then
+		table.insert(summary.sections, achieveSection)
+	end
+	
+	-- Notable Highlights
+	if age >= 90 then table.insert(summary.highlights, string.format("🎂 Reached %d years old!", age)) end
+	if money >= 1000000 then table.insert(summary.highlights, "💰 Became a millionaire!") end
+	if fame >= 70 then table.insert(summary.highlights, "⭐ Achieved fame!") end
+	if flags.legendary_heist then table.insert(summary.highlights, "🎭 Legendary heist completed!") end
+	
+	-- Final Stats
+	summary.stats = {
+		{ label = "Age at Death", value = tostring(age) },
+		{ label = "Net Worth", value = string.format("$%d", money) },
+		{ label = "Fame Level", value = string.format("%d%%", fame) },
+		{ label = "Health", value = string.format("%d%%", stats.Health or 0) },
+		{ label = "Happiness", value = string.format("%d%%", stats.Happiness or 0) },
+	}
+	
+	return summary
+end
+
+-- ════════════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #RETENTION-2: DAILY LOGIN STREAK TRACKING
 -- Track consecutive daily logins for retention rewards
 -- ════════════════════════════════════════════════════════════════════════════════════
