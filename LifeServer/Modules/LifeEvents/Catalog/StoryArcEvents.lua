@@ -21,101 +21,134 @@
 
 local RANDOM = Random.new()
 
--- Helper to determine opportunity type based on player stats
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Use ACTUAL flags from the game, not made-up ones!
+-- These flags are set by activities in LifeBackend (music_lessons, join_school_sports, etc.)
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+-- Helper to determine opportunity type based on player's ACTUAL flags and stats
 local function getOpportunityType(state)
 	local stats = state.Stats or {}
+	local flags = state.Flags or {}
+	
+	-- PRIORITY 1: Check for actual activity flags that show clear interest
+	-- Music: musician, plays_instrument, music_lessons, musical, in_a_band
+	if flags.musician or flags.plays_instrument or flags.music_lessons or flags.musical or flags.in_a_band or flags.plays_guitar or flags.plays_piano or flags.plays_drums then
+		return "music"
+	end
+	
+	-- Tech: coder, computer_skills, tech_experience, coding_bootcamp
+	if flags.coder or flags.computer_skills or flags.tech_experience or flags.coding_bootcamp or flags.tech_savvy then
+		return "tech"
+	end
+	
+	-- Athletics: athlete, on_sports_team, varsity_athlete, sports_camp, school_sports
+	if flags.athlete or flags.on_sports_team or flags.varsity_athlete or flags.school_sports or flags.sporty_kid or flags.athletic_talent or flags.plays_basketball or flags.plays_soccer then
+		return "athletic"
+	end
+	
+	-- Creative: artistic, creative, art_experience
+	if flags.artistic or flags.creative or flags.art_experience or flags.artistic_talent then
+		return "creative"
+	end
+	
+	-- PRIORITY 2: Fall back to highest stat
 	local smarts = stats.Smarts or 50
 	local looks = stats.Looks or 50
 	local health = stats.Health or 50
-	local happiness = stats.Happiness or 50
 	
-	-- Determine strongest attribute
-	local highest = smarts
-	local opportunityType = "academic"
-	
-	if looks > highest then
-		highest = looks
-		opportunityType = "entertainment"
-	end
-	if health > highest then
-		highest = health
-		opportunityType = "athletic"
+	-- Check which stat is dominant
+	if health >= 70 and health > smarts and health > looks then
+		return "athletic"
+	elseif looks >= 70 and looks > smarts then
+		return "entertainment"
+	elseif smarts >= 70 then
+		return "academic"
 	end
 	
-	-- Check for flags that might indicate interests
-	local flags = state.Flags or {}
-	if flags.music_interest or flags.played_instrument then
-		opportunityType = "music"
-	elseif flags.sports_interest or flags.athletic or flags.joined_sports then
-		opportunityType = "athletic"
-	elseif flags.art_interest or flags.creative then
-		opportunityType = "creative"
-	elseif flags.tech_interest or flags.coding_interest then
-		opportunityType = "tech"
-	elseif flags.business_minded or flags.entrepreneur_interest then
-		opportunityType = "business"
-	end
-	
-	return opportunityType
+	-- PRIORITY 3: Random fallback for variety
+	local options = { "academic", "athletic", "entertainment", "general" }
+	return options[RANDOM:NextInteger(1, #options)]
 end
 
--- Opportunity type definitions for personalization
+-- Opportunity type definitions - using ACTUAL career flags from LifeBackend!
 local OPPORTUNITY_TYPES = {
 	academic = {
 		emoji = "📚",
 		mentor = "A prestigious university professor",
 		opportunity = "an exclusive scholarship program",
 		challenge = "a competitive academic project",
-		successReward = { Smarts = 15, flagsToSet = { "academic_achiever", "scholarship_recipient", "college_ready" } },
-		careerBoost = { "teacher", "professor", "scientist", "researcher", "doctor" },
+		-- CRITICAL: Use flags that actually unlock careers in LifeBackend!
+		successReward = { 
+			Smarts = 10, 
+			flagsToSet = { "academic_achiever", "scholarship_recipient", "honors_student", "college_ready" } 
+		},
 	},
 	athletic = {
 		emoji = "🏆",
 		mentor = "A former professional athlete and coach",
 		opportunity = "a spot on an elite training program",
 		challenge = "a regional championship tryout",
-		successReward = { Health = 15, flagsToSet = { "athletic_achiever", "sports_scholarship", "athletic_potential" } },
-		careerBoost = { "athlete", "coach", "trainer", "sports_commentator" },
+		-- CRITICAL: Use flags that help with sports careers!
+		successReward = { 
+			Health = 10, 
+			flagsToSet = { "athletic_achiever", "athletic_talent", "varsity_athlete", "sports_scholarship", "camp_athlete" } 
+		},
 	},
 	entertainment = {
 		emoji = "🌟",
 		mentor = "A talent agent from a major agency",
 		opportunity = "representation and training",
 		challenge = "an audition for a big production",
-		successReward = { Looks = 10, Fame = 5, flagsToSet = { "entertainment_potential", "has_agent", "showbiz_connections" } },
-		careerBoost = { "actor", "model", "influencer", "celebrity" },
+		successReward = { 
+			Looks = 5, 
+			Fame = 5, 
+			flagsToSet = { "entertainment_potential", "has_agent", "natural_performer", "audition_experience" } 
+		},
 	},
 	music = {
 		emoji = "🎵",
 		mentor = "A Grammy-winning music producer",
 		opportunity = "studio time and mentorship",
 		challenge = "recording a demo and performing live",
-		successReward = { Fame = 5, flagsToSet = { "music_talent", "has_demo", "music_connections" } },
-		careerBoost = { "musician", "singer", "rapper", "producer", "dj" },
+		-- CRITICAL: Use flags that help with music careers!
+		successReward = { 
+			Fame = 3, 
+			flagsToSet = { "music_talent", "musician", "musical_talent", "venue_experience", "has_demo" } 
+		},
 	},
 	creative = {
 		emoji = "🎨",
 		mentor = "A renowned artist and gallery owner",
-		opportunity = "an apprenticeship and gallery showing",
-		challenge = "creating a portfolio for exhibition",
-		successReward = { Smarts = 5, flagsToSet = { "creative_achiever", "portfolio_ready", "art_connections" } },
-		careerBoost = { "artist", "designer", "photographer", "writer" },
+		opportunity = "an apprenticeship and portfolio building",
+		challenge = "creating work for exhibition",
+		-- CRITICAL: Use flags that help with creative careers!
+		successReward = { 
+			Smarts = 5, 
+			flagsToSet = { "creative_achiever", "artistic", "creative", "art_experience", "portfolio_ready" } 
+		},
 	},
 	tech = {
 		emoji = "💻",
 		mentor = "A successful tech startup founder",
 		opportunity = "an internship and coding bootcamp",
-		challenge = "building an app prototype",
-		successReward = { Smarts = 10, flagsToSet = { "tech_talent", "coding_skills", "startup_connections" } },
-		careerBoost = { "programmer", "software_engineer", "tech_ceo", "hacker" },
+		challenge = "building a working app prototype",
+		-- CRITICAL: Use flags that actually unlock tech careers!
+		successReward = { 
+			Smarts = 8, 
+			flagsToSet = { "tech_talent", "coder", "computer_skills", "coding_bootcamp", "tech_savvy" } 
+		},
 	},
-	business = {
-		emoji = "💼",
-		mentor = "A self-made millionaire entrepreneur",
-		opportunity = "a business mentorship program",
-		challenge = "pitching a business plan",
-		successReward = { Smarts = 5, Money = 10000, flagsToSet = { "business_minded", "entrepreneur_potential", "investor_connections" } },
-		careerBoost = { "business_owner", "ceo", "investor", "real_estate" },
+	general = {
+		emoji = "⭐",
+		mentor = "A successful local business owner",
+		opportunity = "a mentorship and internship program",
+		challenge = "a major responsibility test",
+		successReward = { 
+			Smarts = 5, 
+			Happiness = 5,
+			flagsToSet = { "early_achiever", "has_mentor", "work_experience" } 
+		},
 	},
 }
 
@@ -311,9 +344,12 @@ They're offering you one final shot at %s.
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.gave_up_challenge = true
+					state.Flags.life_opportunity_completed = true -- Mark as done even if quit
 					
-					-- Clear the arc - they quit
-					state.PendingStoryArcs["life_opportunity"] = nil
+					-- CRITICAL: Safely clear the arc - they quit
+					if state.PendingStoryArcs then
+						state.PendingStoryArcs["life_opportunity"] = nil
+					end
 					
 					if state.AddFeed then
 						state:AddFeed("😰 You couldn't face it. Your mentor was disappointed. The door closed.")
@@ -423,29 +459,16 @@ They take a deep breath. "And now, I need to tell you the results..."]], opp.emo
 						state.Flags.early_achiever = true
 						state.Flags[oppType .. "_path_started"] = true
 						
+						-- CRITICAL: Set all the career-enabling flags from successReward
 						for _, flagName in ipairs(reward.flagsToSet or {}) do
 							state.Flags[flagName] = true
 						end
 						
-						-- Career boost flags
-						for _, career in ipairs(opp.careerBoost or {}) do
-							state.Flags["career_boost_" .. career] = true
-						end
-						
 						if state.AddFeed then
-							state:AddFeed(string.format([[%s 🎊 YOU DID IT!!!
-
-Your mentor is BEAMING. "I knew you had it in you!"
-
-REWARDS:
-💰 $%d bonus!
-📈 Major stat boosts!
-🚀 New career opportunities unlocked!
-
-This is just the BEGINNING of your %s journey!]], opp.emoji, bonusMoney, oppType:upper()))
+							state:AddFeed(string.format("%s 🎊 YOU DID IT! Your mentor is BEAMING! $%d bonus + stat boosts! Your %s journey begins!", opp.emoji, bonusMoney, oppType:upper()))
 						end
 					else
-						-- FAILURE - but still learned something
+						-- FAILURE - but still learned something valuable
 						state.Flags.opportunity_failed = true
 						state.Flags.learned_from_failure = true
 						state.Flags.resilient = true
@@ -456,19 +479,14 @@ This is just the BEGINNING of your %s journey!]], opp.emoji, bonusMoney, oppType
 						end
 						
 						if state.AddFeed then
-							state:AddFeed(string.format([[%s 😔 You didn't make it...
-
-Your mentor looks at you with understanding. "Not everyone succeeds the first time. But I saw something in you."
-
-"This isn't the end. It's a lesson. Use it."
-
-You gained RESILIENCE and WISDOM from this experience.
-Some doors closed, but you're stronger now.]], opp.emoji))
+							state:AddFeed(string.format("%s 😔 You didn't make it... But your mentor said 'This isn't the end. Use this lesson.' You gained resilience.", opp.emoji))
 						end
 					end
 					
-					-- Clear arc
-					state.PendingStoryArcs["life_opportunity"] = nil
+					-- CRITICAL: Safely clear arc
+					if state.PendingStoryArcs then
+						state.PendingStoryArcs["life_opportunity"] = nil
+					end
 					state.Flags.life_opportunity_completed = true
 				end,
 			},
