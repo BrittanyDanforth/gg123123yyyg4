@@ -23,6 +23,213 @@ local RANDOM = Random.new()
 
 local StoryArcEvents = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- STORY ARC 0: QUICK START - LIFE CHANGING OPPORTUNITY (Teen → Young Adult)
+	-- This arc triggers early to hook players immediately!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	{
+		id = "life_opportunity_start",
+		emoji = "⭐",
+		title = "An Unexpected Opportunity",
+		text = function(state)
+			local opportunities = {
+				"A local business owner notices your potential and offers you a chance to learn a trade.",
+				"A talent scout spots you and says you have 'something special'.",
+				"A teacher pulls you aside with an exciting opportunity.",
+				"An older mentor sees something in you and offers guidance.",
+			}
+			return opportunities[RANDOM:NextInteger(1, #opportunities)] .. " 'This could change your life,' they say. 'But it'll take dedication. Are you ready?'"
+		end,
+		question = "What do you do?",
+		category = "milestone",
+		weight = 25, -- HIGH weight to trigger early
+		minAge = 16, maxAge = 22, -- Teen to young adult
+		baseChance = 0.65,
+		oneTime = true,
+		storyArcId = "life_opportunity",
+		storyArcStep = 1,
+		storyArcTotal = 3,
+		blockedByFlags = { 
+			in_prison = true, 
+			life_opportunity_started = true,
+		},
+		
+		choices = {
+			{
+				text = "⭐ Go all in - this is my chance!",
+				effects = { Happiness = 15 },
+				setFlags = { 
+					life_opportunity_started = true,
+					opportunity_committed = true,
+				},
+				feedText = "You committed fully. This journey begins...",
+				onResolve = function(state)
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs["life_opportunity"] = {
+						eventId = "life_opportunity_challenge",
+						targetAge = (state.Age or 0) + 1,
+					}
+					if state.AddFeed then
+						state:AddFeed("⭐ Your opportunity journey begins! Check back next year...")
+					end
+				end,
+			},
+			{
+				text = "🤔 Maybe - let me think about it",
+				effects = { Happiness = 5 },
+				setFlags = { life_opportunity_started = true },
+				feedText = "You're considering it...",
+				onResolve = function(state)
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs["life_opportunity"] = {
+						eventId = "life_opportunity_challenge",
+						targetAge = (state.Age or 0) + 1,
+					}
+				end,
+			},
+			{
+				text = "❌ Not interested",
+				effects = { Happiness = -5 },
+				feedText = "You passed on the opportunity...",
+			},
+		},
+	},
+	
+	{
+		id = "life_opportunity_challenge",
+		emoji = "💪",
+		title = "The Challenge",
+		text = function(state)
+			local committed = state.Flags and state.Flags.opportunity_committed
+			if committed then
+				return "It's been a year of hard work. You've learned so much, but now comes the real test. Your mentor presents you with a major challenge that will prove you're ready."
+			else
+				return "A year has passed since that opportunity. They reached out again - 'Last chance. Are you ready to prove yourself?'"
+			end
+		end,
+		question = "The challenge awaits...",
+		category = "milestone",
+		weight = 15,
+		minAge = 17, maxAge = 23,
+		baseChance = 0.9,
+		oneTime = true,
+		storyArcId = "life_opportunity",
+		storyArcStep = 2,
+		storyArcTotal = 3,
+		blockedByFlags = { in_prison = true },
+		requiresFlags = { life_opportunity_started = true },
+		eligibility = function(state)
+			if not state.PendingStoryArcs then return false end
+			if not state.PendingStoryArcs["life_opportunity"] then return false end
+			return state.PendingStoryArcs["life_opportunity"].eventId == "life_opportunity_challenge"
+		end,
+		
+		choices = {
+			{
+				text = "💪 Face the challenge head-on!",
+				effects = { Health = 5 },
+				setFlags = { faced_challenge = true },
+				feedText = "Giving it everything...",
+				onResolve = function(state)
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs["life_opportunity"] = {
+						eventId = "life_opportunity_result",
+						targetAge = (state.Age or 0) + 1,
+					}
+				end,
+			},
+			{
+				text = "🎭 Try a clever approach",
+				effects = { Smarts = 3 },
+				setFlags = { clever_approach = true },
+				feedText = "Working smart, not hard...",
+				onResolve = function(state)
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs["life_opportunity"] = {
+						eventId = "life_opportunity_result",
+						targetAge = (state.Age or 0) + 1,
+					}
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "life_opportunity_result",
+		emoji = "🎊",
+		title = "The Results",
+		text = function(state)
+			local committed = state.Flags and state.Flags.opportunity_committed
+			local faced = state.Flags and state.Flags.faced_challenge
+			if committed and faced then
+				return "Two years of dedication. Today is the day you find out if it all paid off. Your mentor calls you in with a serious expression..."
+			else
+				return "The results are in. Your mentor has something to tell you..."
+			end
+		end,
+		question = "What did they say?",
+		category = "milestone",
+		weight = 15,
+		minAge = 18, maxAge = 24,
+		baseChance = 0.95,
+		oneTime = true,
+		storyArcId = "life_opportunity",
+		storyArcStep = 3,
+		storyArcTotal = 3,
+		blockedByFlags = { in_prison = true },
+		requiresFlags = { life_opportunity_started = true },
+		eligibility = function(state)
+			if not state.PendingStoryArcs then return false end
+			if not state.PendingStoryArcs["life_opportunity"] then return false end
+			return state.PendingStoryArcs["life_opportunity"].eventId == "life_opportunity_result"
+		end,
+		
+		choices = {
+			{
+				text = "😰 Hear the results...",
+				effects = {},
+				feedText = "The moment of truth...",
+				onResolve = function(state)
+					local flags = state.Flags or {}
+					local roll = RANDOM:NextNumber()
+					local successChance = 0.5
+					
+					-- Bonus for commitment
+					if flags.opportunity_committed then successChance = successChance + 0.2 end
+					if flags.faced_challenge then successChance = successChance + 0.15 end
+					if flags.clever_approach then successChance = successChance + 0.1 end
+					
+					if roll < successChance then
+						-- SUCCESS!
+						local bonusMoney = RANDOM:NextInteger(5000, 15000)
+						state.Money = (state.Money or 0) + bonusMoney
+						if state.ModifyStat then 
+							state:ModifyStat("Happiness", 25)
+							state:ModifyStat("Smarts", 5)
+						end
+						state.Flags = state.Flags or {}
+						state.Flags.opportunity_success = true
+						state.Flags.early_achiever = true
+						if state.AddFeed then
+							state:AddFeed(string.format("🎊 SUCCESS! Your hard work paid off! $%d bonus and new opportunities await!", bonusMoney))
+						end
+					else
+						if state.ModifyStat then state:ModifyStat("Happiness", -10) end
+						if state.AddFeed then
+							state:AddFeed("😔 It didn't work out this time. But you learned valuable lessons.")
+						end
+						state.Flags = state.Flags or {}
+						state.Flags.learned_from_failure = true
+					end
+					
+					-- Clear arc
+					state.PendingStoryArcs["life_opportunity"] = nil
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- STORY ARC 1: PROMOTION JOURNEY (Young Adult → Adult)
 	-- Starts when player has been at job 3+ years
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -31,7 +238,10 @@ local StoryArcEvents = {
 		id = "promotion_journey_start",
 		emoji = "📈",
 		title = "Career Crossroads",
-		text = "Your boss pulls you aside after a meeting. 'You've been here 3 years now. I want to talk about your future.' They mention a senior position opening up, but there's competition...",
+		text = function(state)
+			local years = state.CareerInfo and state.CareerInfo.yearsAtJob or 2
+			return string.format("Your boss pulls you aside after a meeting. 'You've been here %d years now. I want to talk about your future.' They mention a senior position opening up, but there's competition...", years)
+		end,
 		question = "How do you respond?",
 		category = "career",
 		weight = 18,
@@ -46,10 +256,13 @@ local StoryArcEvents = {
 			promotion_journey_started = true,
 			retired = true,
 		},
+		-- CRITICAL FIX: Check CareerInfo.yearsAtJob, not Flags.years_at_current_job!
+		-- Bug: The old check looked at a flag that was never set
 		eligibility = function(state)
 			if not state.CurrentJob then return false, "Need a job" end
-			local yearsAtJob = state.Flags and state.Flags.years_at_current_job or 0
-			return yearsAtJob >= 3, "Need 3+ years at current job"
+			-- FIXED: Use actual job tenure from CareerInfo
+			local yearsAtJob = state.CareerInfo and state.CareerInfo.yearsAtJob or 0
+			return yearsAtJob >= 2, "Need 2+ years at current job" -- REDUCED from 3 to 2
 		end,
 		
 		choices = {

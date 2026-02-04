@@ -124,6 +124,163 @@ local events = {
 	-- ╚════════════════════════════════════════════════════════════════════════════╝
 	
 	-- ══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: PATH STARTER EVENT
+	-- This event fires IMMEDIATELY when player chooses Double Lives path
+	-- Gives them a fast introduction to the double life gameplay
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "double_life_path_recruitment",
+		emoji = "🕵️",
+		title = "A Mysterious Contact",
+		text = function(state)
+			local jobContext = ""
+			if state.CurrentJob then
+				jobContext = "Your job gives you access to interesting circles. "
+			end
+			return string.format([[%sYou've been noticed.
+
+A message arrives through an encrypted channel. No sender name.
+
+"We've been watching you. You have potential. Discretion. Curiosity. The kind of person who could lead TWO lives."
+
+"There are opportunities for people like you. Money. Excitement. Secrets. All you have to do is choose which path interests you most."
+
+THREE PATHS ARE OFFERED:
+• 🕵️ INTELLIGENCE - Corporate espionage, information gathering
+• 🔍 INVESTIGATION - Working with authorities, solving crimes
+• 🦇 VIGILANTE - Taking justice into your own hands
+
+"Reply with your choice. This offer won't last forever."]], jobContext)
+		end,
+		category = "career",
+		tags = { "double_life", "discovery", "path_start", "recruitment" },
+		weight = 100, -- CRITICAL: VERY HIGH weight for path players
+		minAge = 18, maxAge = 55,
+		baseChance = 0.95, -- CRITICAL: Near-guaranteed for path players
+		cooldown = 999,
+		oneTime = true,
+		-- CRITICAL: This event ONLY fires for players who chose the Double Lives path!
+		eligibility = function(state)
+			-- Must have started the Double Lives path
+			if not state.Flags then return false end
+			if not state.Flags.double_lives_path_started then return false end
+			-- Can't already have a secret identity
+			if hasSecretIdentity(state) then return false end
+			-- Can't be royalty or super famous
+			if isOnBlockingPremiumPath(state) then return false end
+			return true
+		end,
+		blockedByFlags = { in_prison = true, has_secret_identity = true, is_royalty = true, royal_birth = true },
+		
+		choices = {
+			{
+				text = "🕵️ INTELLIGENCE - Become a corporate spy",
+				effects = { Happiness = 10 },
+				feedText = "Choosing the spy path...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.corporate_spy = true
+					state.Flags.has_secret_identity = true
+					state.Flags.secret_life_started = state.Age
+					state.Flags.double_life_discovered = true
+					state.Flags.intel_operative = true
+					
+					local payment = RANDOM:NextInteger(15000, 35000)
+					state.Money = (state.Money or 0) + payment
+					
+					if state.AddFeed then
+						state:AddFeed(string.format("🕵️ You are now a CORPORATE SPY! $%d signing bonus. Your secret missions begin!", payment))
+					end
+					if state.ModifyStat then
+						state:ModifyStat("Smarts", 5)
+					end
+				end,
+			},
+			{
+				text = "🔍 INVESTIGATION - Work with authorities",
+				effects = { Happiness = 8 },
+				feedText = "Choosing the informant path...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.underground_informant = true
+					state.Flags.has_secret_identity = true
+					state.Flags.fbi_informant = true
+					state.Flags.secret_life_started = state.Age
+					state.Flags.double_life_discovered = true
+					
+					local payment = RANDOM:NextInteger(10000, 20000)
+					state.Money = (state.Money or 0) + payment
+					
+					if state.AddFeed then
+						state:AddFeed(string.format("🔍 You are now an INFORMANT! $%d retainer. Your secret work begins!", payment))
+					end
+					if state.ModifyStat then
+						state:ModifyStat("Smarts", 3)
+						state:ModifyStat("Happiness", 5)
+					end
+				end,
+			},
+			{
+				text = "🦇 VIGILANTE - Take justice into your own hands",
+				effects = { Health = 10 },
+				feedText = "Choosing the vigilante path...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.vigilante = true
+					state.Flags.has_secret_identity = true
+					state.Flags.secret_life_started = state.Age
+					state.Flags.double_life_discovered = true
+					state.Flags.night_active = true
+					
+					if state.ModifyStat then
+						state:ModifyStat("Health", 10)
+						state:ModifyStat("Smarts", 3)
+					end
+					
+					if state.AddFeed then
+						state:AddFeed("🦇 You are now a VIGILANTE! Training begins. The streets will know justice!")
+					end
+				end,
+			},
+			{
+				text = "🔧 FIXER - Solve problems for the elite",
+				effects = { Happiness = 8 },
+				feedText = "Choosing the fixer path...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.fixer = true
+					state.Flags.has_secret_identity = true
+					state.Flags.secret_life_started = state.Age
+					state.Flags.double_life_discovered = true
+					state.Flags.connected_to_elite = true
+					
+					local payment = RANDOM:NextInteger(20000, 40000)
+					state.Money = (state.Money or 0) + payment
+					
+					if state.AddFeed then
+						state:AddFeed(string.format("🔧 You are now a FIXER! $%d advance. Problems need solving!", payment))
+					end
+					if state.ModifyStat then
+						state:ModifyStat("Smarts", 5)
+					end
+				end,
+			},
+			{
+				text = "❌ Ignore the message - too risky",
+				effects = { Happiness = -5 },
+				feedText = "Deleting the message...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.rejected_double_life = true
+					if state.AddFeed then
+						state:AddFeed("❌ You deleted the message. But you wonder... what could have been?")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- ══════════════════════════════════════════════════════════════════════════════
 	-- CORPORATE SPY DISCOVERY
 	-- ══════════════════════════════════════════════════════════════════════════════
 	{

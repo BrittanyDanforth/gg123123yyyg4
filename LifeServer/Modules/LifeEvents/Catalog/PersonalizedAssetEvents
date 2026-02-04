@@ -75,6 +75,55 @@ local function getVehicleTier(value)
 	else return "economy" end
 end
 
+-- CRITICAL FIX: Check for actual mansion ownership (not just flags!)
+-- Bug: Events were firing for players who didn't own mansions because only flags were checked
+local function ownsActualMansion(state)
+	-- Must have Properties in Assets
+	if not state.Assets or not state.Assets.Properties or #state.Assets.Properties == 0 then
+		return false
+	end
+	-- Check if any property is a mansion (value >= 500k or id/name contains mansion)
+	for _, prop in ipairs(state.Assets.Properties) do
+		local propId = (prop.id or ""):lower()
+		local propName = (prop.name or ""):lower()
+		local propValue = prop.value or prop.price or 0
+		if propId:find("mansion") or propName:find("mansion") or propValue >= 500000 then
+			return true
+		end
+	end
+	return false
+end
+
+-- CRITICAL FIX: Check for actual penthouse ownership
+local function ownsActualPenthouse(state)
+	if not state.Assets or not state.Assets.Properties or #state.Assets.Properties == 0 then
+		return false
+	end
+	for _, prop in ipairs(state.Assets.Properties) do
+		local propId = (prop.id or ""):lower()
+		local propName = (prop.name or ""):lower()
+		if propId:find("penthouse") or propName:find("penthouse") then
+			return true
+		end
+	end
+	return false
+end
+
+-- CRITICAL FIX: Check for actual beach house ownership
+local function ownsActualBeachHouse(state)
+	if not state.Assets or not state.Assets.Properties or #state.Assets.Properties == 0 then
+		return false
+	end
+	for _, prop in ipairs(state.Assets.Properties) do
+		local propId = (prop.id or ""):lower()
+		local propName = (prop.name or ""):lower()
+		if propId:find("beach") or propName:find("beach") then
+			return true
+		end
+	end
+	return false
+end
+
 local PersonalizedAssetEvents = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- FERRARI OWNER EVENTS
@@ -485,9 +534,9 @@ local PersonalizedAssetEvents = {
 		ageBand = "adult",
 		tags = { "mansion", "loneliness", "emotional" },
 		blockedByFlags = { in_prison = true },
-		requiresFlags = { mansion_owner = true },
+		-- CRITICAL FIX: Must actually own a mansion, not just have a flag
 		eligibility = function(state)
-			if not hasVehicleFlag(state, "mansion_owner") then return false end
+			if not ownsActualMansion(state) then return false, "Need to own a mansion" end
 			-- More likely if single
 			local hasPartner = state.Flags and (state.Flags.married or state.Flags.has_partner or state.Flags.dating)
 			return not hasPartner or RANDOM:NextNumber() < 0.4
@@ -541,9 +590,9 @@ local PersonalizedAssetEvents = {
 		ageBand = "adult",
 		tags = { "mansion", "staff", "drama" },
 		blockedByFlags = { in_prison = true },
-		requiresFlags = { mansion_owner = true },
+		-- CRITICAL FIX: Must actually own a mansion with staff
 		eligibility = function(state)
-			return hasVehicleFlag(state, "mansion_owner") or hasVehicleFlag(state, "has_staff")
+			return ownsActualMansion(state), "Need to own a mansion"
 		end,
 		
 		choices = {
@@ -585,12 +634,9 @@ local PersonalizedAssetEvents = {
 		ageBand = "adult",
 		tags = { "mansion", "charity", "fame" },
 		blockedByFlags = { in_prison = true },
-		requiresFlags = { mansion_owner = true },
+		-- CRITICAL FIX: Must actually own a mansion
 		eligibility = function(state)
-			return hasVehicleFlag(state, "mansion_owner") or 
-				   (state.Assets and state.Assets.Properties and 
-				    state.Assets.Properties[1] and 
-				    (state.Assets.Properties[1].value or 0) >= 1000000)
+			return ownsActualMansion(state), "Need to own a mansion"
 		end,
 		
 		choices = {
@@ -639,10 +685,9 @@ local PersonalizedAssetEvents = {
 		ageBand = "adult",
 		tags = { "penthouse", "luxury", "moment" },
 		blockedByFlags = { in_prison = true },
+		-- CRITICAL FIX: Must actually own a penthouse
 		eligibility = function(state)
-			if state.Flags and state.Flags.penthouse_owner then return true end
-			local _, _, id = getPropertyInfo(state)
-			return id and id:find("penthouse")
+			return ownsActualPenthouse(state), "Need to own a penthouse"
 		end,
 		
 		choices = {
@@ -688,10 +733,9 @@ local PersonalizedAssetEvents = {
 		ageBand = "adult",
 		tags = { "penthouse", "celebrity", "neighbor" },
 		blockedByFlags = { in_prison = true },
+		-- CRITICAL FIX: Must actually own a penthouse
 		eligibility = function(state)
-			if state.Flags and state.Flags.penthouse_owner then return true end
-			local _, _, id = getPropertyInfo(state)
-			return id and id:find("penthouse")
+			return ownsActualPenthouse(state), "Need to own a penthouse"
 		end,
 		
 		choices = {
@@ -799,9 +843,9 @@ local PersonalizedAssetEvents = {
 		ageBand = "adult",
 		tags = { "beach_house", "relaxation", "ocean" },
 		blockedByFlags = { in_prison = true },
+		-- CRITICAL FIX: Must actually own a beach house
 		eligibility = function(state)
-			local _, _, id = getPropertyInfo(state)
-			return id and id:find("beach")
+			return ownsActualBeachHouse(state), "Need to own a beach house"
 		end,
 		
 		choices = {
@@ -1101,7 +1145,7 @@ local PersonalizedAssetEvents = {
 		id = "mansion_maintenance_bill",
 		emoji = "💸",
 		title = "Mansion Maintenance",
-		text = "The quarterly maintenance bill just arrived.",
+		text = "The quarterly maintenance bill just arrived for your mansion.",
 		question = "How do you handle it?",
 		category = "assets",
 		weight = 6,
@@ -1112,8 +1156,23 @@ local PersonalizedAssetEvents = {
 		ageBand = "adult",
 		tags = { "mansion", "maintenance", "money" },
 		blockedByFlags = { in_prison = true },
+		-- CRITICAL FIX: Must actually check for mansion ownership in Assets.Properties!
+		-- Bug: Event was firing for players who didn't own a mansion because it only checked flags
 		eligibility = function(state)
-			return hasVehicleFlag(state, "mansion_owner") or hasVehicleFlag(state, "luxury_homeowner")
+			-- First check if player has Properties in Assets
+			if not state.Assets or not state.Assets.Properties or #state.Assets.Properties == 0 then
+				return false, "Need to own a property"
+			end
+			-- Check if any property is a mansion (value >= 500k or id contains mansion)
+			for _, prop in ipairs(state.Assets.Properties) do
+				local propId = (prop.id or ""):lower()
+				local propName = (prop.name or ""):lower()
+				local propValue = prop.value or prop.price or 0
+				if propId:find("mansion") or propName:find("mansion") or propValue >= 500000 then
+					return true
+				end
+			end
+			return false, "Need to own a mansion"
 		end,
 		
 		choices = {

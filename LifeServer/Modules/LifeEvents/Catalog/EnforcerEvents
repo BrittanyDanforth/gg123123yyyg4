@@ -46,15 +46,16 @@ local function isEnforcer(state)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- CRITICAL FIX: Strict mafia membership check
+-- CRITICAL FIX: Strict mafia/enforcer eligibility check
 -- User complaint: "COLLECTION JOB and ENFORCER_BODY_DISPOSAL popping up when not in mafia!"
--- The old check was too loose - now requires EXPLICIT mafia membership flags
+-- BUT ALSO: User complaint "Enforcer job doesn't work correctly"
+-- SOLUTION: Require EITHER mafia membership OR actual Enforcer job
 -- ═══════════════════════════════════════════════════════════════════════════════
 local function isMafiaAssociate(state)
 	-- CRITICAL FIX #RVS-ENFORCER-2: Check premium path blocking first
 	if isBlockedByPremiumPath(state) then return false end
 	
-	-- MUST have explicit mafia flags - no loose checking
+	-- MUST have explicit flags - no loose checking
 	if not state.Flags then return false end
 	
 	-- Check explicit mafia membership flags
@@ -70,7 +71,20 @@ local function isMafiaAssociate(state)
 	
 	if hasMafiaFlag then return true end
 	
-	-- Also allow if explicitly has enforcer job AND mafia gamepass
+	-- CRITICAL FIX: Also allow if player has Enforcer job or enforcer-related flags
+	-- This fixes "Enforcer job doesn't work correctly" bug
+	local hasEnforcerStatus = state.Flags.enforcer == true
+		or state.Flags.enforcer_reputation == true
+		or state.Flags.criminal_career == true
+		or state.Flags.is_criminal == true
+		or state.Flags.criminal_path == true
+	
+	-- If has enforcer status AND is actually working as enforcer, allow events
+	if hasEnforcerStatus and isEnforcer(state) then
+		return true
+	end
+	
+	-- Also allow if explicitly has mafia gamepass and is enforcer
 	if state.Flags.mafia_gamepass and isEnforcer(state) then
 		return true
 	end
