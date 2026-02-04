@@ -673,7 +673,8 @@ Adult.events = {
 			end
 			return true
 		end,
-		blockedByFlags = { midlife_health_done = true },
+		-- CRITICAL FIX: Can't get routine checkup while in prison!
+		blockedByFlags = { midlife_health_done = true, in_prison = true, incarcerated = true },
 		
 		-- Dynamic text based on actual health
 		getDynamicText = function(state)
@@ -2023,7 +2024,8 @@ Adult.events = {
 		oneTime = true,
 		-- CRITICAL FIX: Require ANY child-related flag
 		requiresFlags = { has_child = true },
-		blockedByFlags = { no_children = true, childfree = true },
+		-- CRITICAL FIX: Can't raise children while in prison!
+		blockedByFlags = { no_children = true, childfree = true, in_prison = true, incarcerated = true },
 		
 		-- CRITICAL FIX: Add eligibility function to double-check
 		eligibility = function(state)
@@ -3589,7 +3591,8 @@ Adult.events = {
 		baseChance = 0.35,
 		oneTime = true,
 		maxOccurrences = 1,
-		blockedByFlags = { married = true, engaged = true },
+		-- CRITICAL FIX: Can't propose while in prison!
+		blockedByFlags = { married = true, engaged = true, in_prison = true, incarcerated = true },
 		-- CRITICAL FIX: Changed from in_relationship to has_partner (most dating events set has_partner not in_relationship)
 		requiresFlags = { has_partner = true },
 		choices = {
@@ -4258,7 +4261,8 @@ Adult.events = {
 		oneTime = true,
 		category = "adult",
 		tags = { "adult", "milestone", "home" },
-		blockedByFlags = { first_apartment = true },
+		-- CRITICAL FIX: Can't get first apartment while in prison!
+		blockedByFlags = { first_apartment = true, in_prison = true, incarcerated = true },
 		
 		choices = {
 			{
