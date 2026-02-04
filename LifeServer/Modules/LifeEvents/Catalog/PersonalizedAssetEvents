@@ -1349,7 +1349,8 @@ local PersonalizedAssetEvents = {
 	-- For players who drive reliable, practical vehicles
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
-		id = "reliable_car_milestone",
+		-- CRITICAL FIX: Changed ID from "reliable_car_milestone" to avoid duplicate!
+		id = "reliable_car_milestone_150k",
 		emoji = "🚗",
 		title = "150,000 Miles!",
 		text = function(state)
