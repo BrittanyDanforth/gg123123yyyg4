@@ -21,10 +21,108 @@
 
 local RANDOM = Random.new()
 
+-- Helper to determine opportunity type based on player stats
+local function getOpportunityType(state)
+	local stats = state.Stats or {}
+	local smarts = stats.Smarts or 50
+	local looks = stats.Looks or 50
+	local health = stats.Health or 50
+	local happiness = stats.Happiness or 50
+	
+	-- Determine strongest attribute
+	local highest = smarts
+	local opportunityType = "academic"
+	
+	if looks > highest then
+		highest = looks
+		opportunityType = "entertainment"
+	end
+	if health > highest then
+		highest = health
+		opportunityType = "athletic"
+	end
+	
+	-- Check for flags that might indicate interests
+	local flags = state.Flags or {}
+	if flags.music_interest or flags.played_instrument then
+		opportunityType = "music"
+	elseif flags.sports_interest or flags.athletic or flags.joined_sports then
+		opportunityType = "athletic"
+	elseif flags.art_interest or flags.creative then
+		opportunityType = "creative"
+	elseif flags.tech_interest or flags.coding_interest then
+		opportunityType = "tech"
+	elseif flags.business_minded or flags.entrepreneur_interest then
+		opportunityType = "business"
+	end
+	
+	return opportunityType
+end
+
+-- Opportunity type definitions for personalization
+local OPPORTUNITY_TYPES = {
+	academic = {
+		emoji = "📚",
+		mentor = "A prestigious university professor",
+		opportunity = "an exclusive scholarship program",
+		challenge = "a competitive academic project",
+		successReward = { Smarts = 15, flagsToSet = { "academic_achiever", "scholarship_recipient", "college_ready" } },
+		careerBoost = { "teacher", "professor", "scientist", "researcher", "doctor" },
+	},
+	athletic = {
+		emoji = "🏆",
+		mentor = "A former professional athlete and coach",
+		opportunity = "a spot on an elite training program",
+		challenge = "a regional championship tryout",
+		successReward = { Health = 15, flagsToSet = { "athletic_achiever", "sports_scholarship", "athletic_potential" } },
+		careerBoost = { "athlete", "coach", "trainer", "sports_commentator" },
+	},
+	entertainment = {
+		emoji = "🌟",
+		mentor = "A talent agent from a major agency",
+		opportunity = "representation and training",
+		challenge = "an audition for a big production",
+		successReward = { Looks = 10, Fame = 5, flagsToSet = { "entertainment_potential", "has_agent", "showbiz_connections" } },
+		careerBoost = { "actor", "model", "influencer", "celebrity" },
+	},
+	music = {
+		emoji = "🎵",
+		mentor = "A Grammy-winning music producer",
+		opportunity = "studio time and mentorship",
+		challenge = "recording a demo and performing live",
+		successReward = { Fame = 5, flagsToSet = { "music_talent", "has_demo", "music_connections" } },
+		careerBoost = { "musician", "singer", "rapper", "producer", "dj" },
+	},
+	creative = {
+		emoji = "🎨",
+		mentor = "A renowned artist and gallery owner",
+		opportunity = "an apprenticeship and gallery showing",
+		challenge = "creating a portfolio for exhibition",
+		successReward = { Smarts = 5, flagsToSet = { "creative_achiever", "portfolio_ready", "art_connections" } },
+		careerBoost = { "artist", "designer", "photographer", "writer" },
+	},
+	tech = {
+		emoji = "💻",
+		mentor = "A successful tech startup founder",
+		opportunity = "an internship and coding bootcamp",
+		challenge = "building an app prototype",
+		successReward = { Smarts = 10, flagsToSet = { "tech_talent", "coding_skills", "startup_connections" } },
+		careerBoost = { "programmer", "software_engineer", "tech_ceo", "hacker" },
+	},
+	business = {
+		emoji = "💼",
+		mentor = "A self-made millionaire entrepreneur",
+		opportunity = "a business mentorship program",
+		challenge = "pitching a business plan",
+		successReward = { Smarts = 5, Money = 10000, flagsToSet = { "business_minded", "entrepreneur_potential", "investor_connections" } },
+		careerBoost = { "business_owner", "ceo", "investor", "real_estate" },
+	},
+}
+
 local StoryArcEvents = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- STORY ARC 0: QUICK START - LIFE CHANGING OPPORTUNITY (Teen → Young Adult)
-	-- This arc triggers early to hook players immediately!
+	-- PERSONALIZED based on player's stats and interests!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	
 	{
@@ -32,15 +130,20 @@ local StoryArcEvents = {
 		emoji = "⭐",
 		title = "An Unexpected Opportunity",
 		text = function(state)
-			local opportunities = {
-				"A local business owner notices your potential and offers you a chance to learn a trade.",
-				"A talent scout spots you and says you have 'something special'.",
-				"A teacher pulls you aside with an exciting opportunity.",
-				"An older mentor sees something in you and offers guidance.",
-			}
-			return opportunities[RANDOM:NextInteger(1, #opportunities)] .. " 'This could change your life,' they say. 'But it'll take dedication. Are you ready?'"
+			local oppType = getOpportunityType(state)
+			local opp = OPPORTUNITY_TYPES[oppType] or OPPORTUNITY_TYPES.academic
+			
+			return string.format([[%s %s notices your potential!
+
+"%s has been watching you. They see something special - the same spark they had at your age."
+
+They're offering you %s. This could change EVERYTHING.
+
+'This won't be easy,' they warn. 'But if you commit, doors will open that you never imagined.'
+
+This is YOUR moment. What do you do?]], opp.emoji, opp.mentor, opp.mentor, opp.opportunity)
 		end,
-		question = "What do you do?",
+		question = "This could change your life...",
 		category = "milestone",
 		weight = 25, -- HIGH weight to trigger early
 		minAge = 16, maxAge = 22, -- Teen to young adult
@@ -56,41 +159,60 @@ local StoryArcEvents = {
 		
 		choices = {
 			{
-				text = "⭐ Go all in - this is my chance!",
+				text = "⭐ YES! I'll give it EVERYTHING!",
 				effects = { Happiness = 15 },
-				setFlags = { 
-					life_opportunity_started = true,
-					opportunity_committed = true,
-				},
-				feedText = "You committed fully. This journey begins...",
+				feedText = "You committed fully. The journey begins...",
 				onResolve = function(state)
+					local oppType = getOpportunityType(state)
+					state.Flags = state.Flags or {}
+					state.Flags.life_opportunity_started = true
+					state.Flags.opportunity_committed = true
+					state.Flags.opportunity_type = oppType
+					
 					state.PendingStoryArcs = state.PendingStoryArcs or {}
 					state.PendingStoryArcs["life_opportunity"] = {
 						eventId = "life_opportunity_challenge",
 						targetAge = (state.Age or 0) + 1,
 					}
+					
+					local opp = OPPORTUNITY_TYPES[oppType] or OPPORTUNITY_TYPES.academic
 					if state.AddFeed then
-						state:AddFeed("⭐ Your opportunity journey begins! Check back next year...")
+						state:AddFeed(string.format("%s Your %s journey begins! Training starts NOW!", opp.emoji, oppType:upper()))
 					end
 				end,
 			},
 			{
-				text = "🤔 Maybe - let me think about it",
-				effects = { Happiness = 5 },
-				setFlags = { life_opportunity_started = true },
-				feedText = "You're considering it...",
+				text = "🤔 I'm interested... let me try it",
+				effects = { Happiness = 8 },
+				feedText = "You're giving it a shot...",
 				onResolve = function(state)
+					local oppType = getOpportunityType(state)
+					state.Flags = state.Flags or {}
+					state.Flags.life_opportunity_started = true
+					state.Flags.opportunity_hesitant = true
+					state.Flags.opportunity_type = oppType
+					
 					state.PendingStoryArcs = state.PendingStoryArcs or {}
 					state.PendingStoryArcs["life_opportunity"] = {
 						eventId = "life_opportunity_challenge",
 						targetAge = (state.Age or 0) + 1,
 					}
+					
+					if state.AddFeed then
+						state:AddFeed("🤔 You're testing the waters. Let's see where this goes...")
+					end
 				end,
 			},
 			{
-				text = "❌ Not interested",
+				text = "❌ Not for me - I have other plans",
 				effects = { Happiness = -5 },
+				setFlags = { rejected_opportunity = true },
 				feedText = "You passed on the opportunity...",
+				onResolve = function(state)
+					if state.AddFeed then
+						state:AddFeed("❌ You walked away. Some opportunities only come once...")
+					end
+				end,
 			},
 		},
 	},
@@ -98,16 +220,33 @@ local StoryArcEvents = {
 	{
 		id = "life_opportunity_challenge",
 		emoji = "💪",
-		title = "The Challenge",
+		title = "The Big Challenge",
 		text = function(state)
+			local oppType = state.Flags and state.Flags.opportunity_type or "academic"
+			local opp = OPPORTUNITY_TYPES[oppType] or OPPORTUNITY_TYPES.academic
 			local committed = state.Flags and state.Flags.opportunity_committed
+			
 			if committed then
-				return "It's been a year of hard work. You've learned so much, but now comes the real test. Your mentor presents you with a major challenge that will prove you're ready."
+				return string.format([[%s A year of intense training has led to this moment.
+
+Your mentor looks at you seriously. "You've grown so much. But now comes the REAL test."
+
+%s
+
+"This is where we find out if you have what it takes. Everything you've learned - it all comes down to this."
+
+Your heart is pounding. This is IT.]], opp.emoji, opp.challenge:gsub("^%l", string.upper))
 			else
-				return "A year has passed since that opportunity. They reached out again - 'Last chance. Are you ready to prove yourself?'"
+				return string.format([[%s It's been a year since you started, but you haven't fully committed.
+
+Your mentor sighs. "I see potential in you, but you're holding back. This is your LAST CHANCE."
+
+They're offering you one final shot at %s.
+
+"Prove to me - and yourself - that you want this. Or walk away forever."]], opp.emoji, opp.challenge)
 			end
 		end,
-		question = "The challenge awaits...",
+		question = "The moment of truth approaches...",
 		category = "milestone",
 		weight = 15,
 		minAge = 17, maxAge = 23,
@@ -126,29 +265,59 @@ local StoryArcEvents = {
 		
 		choices = {
 			{
-				text = "💪 Face the challenge head-on!",
+				text = "💪 BRING IT ON! I'm ready!",
 				effects = { Health = 5 },
-				setFlags = { faced_challenge = true },
-				feedText = "Giving it everything...",
+				feedText = "Facing the challenge head-on...",
 				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.faced_challenge = true
+					state.Flags.challenge_approach = "direct"
+					
 					state.PendingStoryArcs = state.PendingStoryArcs or {}
 					state.PendingStoryArcs["life_opportunity"] = {
 						eventId = "life_opportunity_result",
 						targetAge = (state.Age or 0) + 1,
 					}
+					
+					if state.AddFeed then
+						state:AddFeed("💪 You're going ALL IN! No holding back!")
+					end
 				end,
 			},
 			{
-				text = "🎭 Try a clever approach",
-				effects = { Smarts = 3 },
-				setFlags = { clever_approach = true },
-				feedText = "Working smart, not hard...",
+				text = "🧠 Work smarter, not harder",
+				effects = { Smarts = 5 },
+				feedText = "Taking the clever approach...",
 				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.faced_challenge = true
+					state.Flags.challenge_approach = "clever"
+					
 					state.PendingStoryArcs = state.PendingStoryArcs or {}
 					state.PendingStoryArcs["life_opportunity"] = {
 						eventId = "life_opportunity_result",
 						targetAge = (state.Age or 0) + 1,
 					}
+					
+					if state.AddFeed then
+						state:AddFeed("🧠 Strategy and preparation. Outsmart the challenge!")
+					end
+				end,
+			},
+			{
+				text = "😰 I don't think I can do this...",
+				effects = { Happiness = -10 },
+				feedText = "Backing out...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.gave_up_challenge = true
+					
+					-- Clear the arc - they quit
+					state.PendingStoryArcs["life_opportunity"] = nil
+					
+					if state.AddFeed then
+						state:AddFeed("😰 You couldn't face it. Your mentor was disappointed. The door closed.")
+					end
 				end,
 			},
 		},
@@ -157,15 +326,26 @@ local StoryArcEvents = {
 	{
 		id = "life_opportunity_result",
 		emoji = "🎊",
-		title = "The Results",
+		title = "The Results Are In",
 		text = function(state)
+			local oppType = state.Flags and state.Flags.opportunity_type or "academic"
+			local opp = OPPORTUNITY_TYPES[oppType] or OPPORTUNITY_TYPES.academic
 			local committed = state.Flags and state.Flags.opportunity_committed
-			local faced = state.Flags and state.Flags.faced_challenge
-			if committed and faced then
-				return "Two years of dedication. Today is the day you find out if it all paid off. Your mentor calls you in with a serious expression..."
-			else
-				return "The results are in. Your mentor has something to tell you..."
-			end
+			local approach = state.Flags and state.Flags.challenge_approach or "direct"
+			
+			local introText = committed and "Two years of dedication." or "Despite your hesitation, you pushed through."
+			
+			return string.format([[%s %s
+
+Your mentor calls you in. Their expression is unreadable.
+
+"I've watched you grow through this journey. The %s... it wasn't just about winning."
+
+They pause dramatically.
+
+"It was about discovering who you REALLY are."
+
+They take a deep breath. "And now, I need to tell you the results..."]], opp.emoji, introText, opp.challenge)
 		end,
 		question = "What did they say?",
 		category = "milestone",
@@ -186,44 +366,110 @@ local StoryArcEvents = {
 		
 		choices = {
 			{
-				text = "😰 Hear the results...",
+				text = "😰 Tell me... did I make it?",
 				effects = {},
 				feedText = "The moment of truth...",
 				onResolve = function(state)
 					local flags = state.Flags or {}
-					local roll = RANDOM:NextNumber()
-					local successChance = 0.5
+					local oppType = flags.opportunity_type or "academic"
+					local opp = OPPORTUNITY_TYPES[oppType] or OPPORTUNITY_TYPES.academic
 					
-					-- Bonus for commitment
-					if flags.opportunity_committed then successChance = successChance + 0.2 end
+					-- Calculate success chance based on choices
+					local successChance = 0.45 -- Base
+					if flags.opportunity_committed then successChance = successChance + 0.25 end
 					if flags.faced_challenge then successChance = successChance + 0.15 end
-					if flags.clever_approach then successChance = successChance + 0.1 end
+					if flags.challenge_approach == "direct" then successChance = successChance + 0.05 end
+					if flags.challenge_approach == "clever" then successChance = successChance + 0.10 end
+					if flags.opportunity_hesitant then successChance = successChance - 0.10 end
+					
+					-- Stats bonus
+					local stats = state.Stats or {}
+					local relevantStat = 50
+					if oppType == "academic" or oppType == "tech" or oppType == "business" then
+						relevantStat = stats.Smarts or 50
+					elseif oppType == "athletic" then
+						relevantStat = stats.Health or 50
+					elseif oppType == "entertainment" or oppType == "creative" then
+						relevantStat = stats.Looks or 50
+					end
+					successChance = successChance + (relevantStat - 50) / 200 -- Small stat bonus
+					
+					local roll = RANDOM:NextNumber()
+					
+					state.Flags = state.Flags or {}
 					
 					if roll < successChance then
 						-- SUCCESS!
-						local bonusMoney = RANDOM:NextInteger(5000, 15000)
+						local bonusMoney = RANDOM:NextInteger(8000, 25000)
 						state.Money = (state.Money or 0) + bonusMoney
-						if state.ModifyStat then 
-							state:ModifyStat("Happiness", 25)
-							state:ModifyStat("Smarts", 5)
+						
+						-- Apply type-specific rewards
+						local reward = opp.successReward
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", 30)
+							if reward.Smarts then state:ModifyStat("Smarts", reward.Smarts) end
+							if reward.Health then state:ModifyStat("Health", reward.Health) end
+							if reward.Looks then state:ModifyStat("Looks", reward.Looks) end
 						end
-						state.Flags = state.Flags or {}
+						if reward.Fame then
+							state.Fame = math.min(100, (state.Fame or 0) + reward.Fame)
+						end
+						if reward.Money then
+							state.Money = (state.Money or 0) + reward.Money
+						end
+						
+						-- Set achievement flags
 						state.Flags.opportunity_success = true
 						state.Flags.early_achiever = true
+						state.Flags[oppType .. "_path_started"] = true
+						
+						for _, flagName in ipairs(reward.flagsToSet or {}) do
+							state.Flags[flagName] = true
+						end
+						
+						-- Career boost flags
+						for _, career in ipairs(opp.careerBoost or {}) do
+							state.Flags["career_boost_" .. career] = true
+						end
+						
 						if state.AddFeed then
-							state:AddFeed(string.format("🎊 SUCCESS! Your hard work paid off! $%d bonus and new opportunities await!", bonusMoney))
+							state:AddFeed(string.format([[%s 🎊 YOU DID IT!!!
+
+Your mentor is BEAMING. "I knew you had it in you!"
+
+REWARDS:
+💰 $%d bonus!
+📈 Major stat boosts!
+🚀 New career opportunities unlocked!
+
+This is just the BEGINNING of your %s journey!]], opp.emoji, bonusMoney, oppType:upper()))
 						end
 					else
-						if state.ModifyStat then state:ModifyStat("Happiness", -10) end
-						if state.AddFeed then
-							state:AddFeed("😔 It didn't work out this time. But you learned valuable lessons.")
-						end
-						state.Flags = state.Flags or {}
+						-- FAILURE - but still learned something
+						state.Flags.opportunity_failed = true
 						state.Flags.learned_from_failure = true
+						state.Flags.resilient = true
+						
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", -15)
+							state:ModifyStat("Smarts", 3) -- Learning from failure
+						end
+						
+						if state.AddFeed then
+							state:AddFeed(string.format([[%s 😔 You didn't make it...
+
+Your mentor looks at you with understanding. "Not everyone succeeds the first time. But I saw something in you."
+
+"This isn't the end. It's a lesson. Use it."
+
+You gained RESILIENCE and WISDOM from this experience.
+Some doors closed, but you're stronger now.]], opp.emoji))
+						end
 					end
 					
 					-- Clear arc
 					state.PendingStoryArcs["life_opportunity"] = nil
+					state.Flags.life_opportunity_completed = true
 				end,
 			},
 		},

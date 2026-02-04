@@ -672,6 +672,42 @@ local AWARD_DEFINITIONS = {
 	-- Unlocked by logging in 7 days in a row!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "dedicated_player", check = function(state) return state and state.Flags and state.Flags.dedicated_player end },
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- STORY ARC ACHIEVEMENTS
+	-- Unlocked by completing multi-step story arcs!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Early Life Opportunity Arc
+	{ id = "early_achiever", check = function(state) return state and state.Flags and state.Flags.early_achiever end },
+	{ id = "opportunity_success", check = function(state) return state and state.Flags and state.Flags.opportunity_success end },
+	{ id = "learned_resilience", check = function(state) return state and state.Flags and state.Flags.learned_from_failure end },
+	{ id = "academic_achiever", check = function(state) return state and state.Flags and state.Flags.academic_achiever end },
+	{ id = "athletic_achiever", check = function(state) return state and state.Flags and state.Flags.athletic_achiever end },
+	{ id = "entertainment_potential", check = function(state) return state and state.Flags and state.Flags.entertainment_potential end },
+	{ id = "music_talent", check = function(state) return state and state.Flags and state.Flags.music_talent end },
+	{ id = "tech_talent", check = function(state) return state and state.Flags and state.Flags.tech_talent end },
+	{ id = "business_minded", check = function(state) return state and state.Flags and state.Flags.business_minded end },
+	{ id = "creative_achiever", check = function(state) return state and state.Flags and state.Flags.creative_achiever end },
+	
+	-- Career Story Arc
+	{ id = "got_promotion", check = function(state) return state and state.Flags and state.Flags.got_promotion end },
+	{ id = "career_climber", check = function(state) return state and state.Flags and state.Flags.career_advancement end },
+	
+	-- Love Story Arc
+	{ id = "love_story_complete", check = function(state) return state and state.Flags and state.Flags.love_story_completed end },
+	{ id = "wedding_bells", check = function(state) return state and state.Flags and state.Flags.wedding_completed end },
+	{ id = "runaway_bride", check = function(state) return state and state.Flags and state.Flags.runaway_wedding end },
+	
+	-- Investment Story Arc
+	{ id = "smart_investor", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.investment_started and not state.Flags.investment_lost
+	end },
+	
+	-- Health Story Arc
+	{ id = "health_victory", check = function(state) return state and state.Flags and state.Flags.health_victory end },
+	{ id = "overcame_illness", check = function(state) return state and state.Flags and state.Flags.health_journey_started and state.Flags.health_improving end },
 }
 
 -- Function to check and unlock awards for a player
