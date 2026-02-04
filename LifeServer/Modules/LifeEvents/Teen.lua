@@ -2011,19 +2011,22 @@ Teen.events = {
 				eligibility = function(state) return (state.Money or 0) >= 1500, "💸 Need $1,500 for a car" end,
 				feedText = "🚗 You bought your first car for $1,500! Freedom!",
 				onResolve = function(state)
-					state:AddAsset("Vehicles", {
-						id = "beater_car_" .. tostring(os.time()),
-						type = "sedan",
-						name = "Beater Car",
-						emoji = "🚗",
-						price = 1500,
-						value = 1200,
-						condition = 50,
-						happiness = 3,
-						maintenance = 400,
-						acquiredAge = state.Age,
-						description = "Your first car! It runs... mostly.",
-					})
+					-- CRITICAL FIX: Nil-safe AddAsset call
+					if state.AddAsset then
+						state:AddAsset("Vehicles", {
+							id = "beater_car_" .. tostring(os.time()),
+							type = "sedan",
+							name = "Beater Car",
+							emoji = "🚗",
+							price = 1500,
+							value = 1200,
+							condition = 50,
+							happiness = 3,
+							maintenance = 400,
+							acquiredAge = state.Age,
+							description = "Your first car! It runs... mostly.",
+						})
+					end
 				end,
 			},
 			{
@@ -2033,19 +2036,22 @@ Teen.events = {
 				eligibility = function(state) return (state.Money or 0) >= 3000, "💸 Need $3,000 for reliable car" end,
 				feedText = "🚗 You bought a reliable car for $3,000! Smart choice.",
 				onResolve = function(state)
-					state:AddAsset("Vehicles", {
-						id = "reliable_car_" .. tostring(os.time()),
-						type = "sedan",
-						name = "Reliable Car",
-						emoji = "🚗",
-						price = 3000,
-						value = 2800,
-						condition = 80,
-						happiness = 4,
-						maintenance = 250,
-						acquiredAge = state.Age,
-						description = "Not flashy, but it works!",
-					})
+					-- CRITICAL FIX: Nil-safe AddAsset call
+					if state.AddAsset then
+						state:AddAsset("Vehicles", {
+							id = "reliable_car_" .. tostring(os.time()),
+							type = "sedan",
+							name = "Reliable Car",
+							emoji = "🚗",
+							price = 3000,
+							value = 2800,
+							condition = 80,
+							happiness = 4,
+							maintenance = 250,
+							acquiredAge = state.Age,
+							description = "Not flashy, but it works!",
+						})
+					end
 				end,
 			},
 			{ text = "Keep saving for something better", effects = { Happiness = -2, Money = 200 }, feedText = "Patience. You want something nice." },

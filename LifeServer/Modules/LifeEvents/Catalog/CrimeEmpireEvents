@@ -1333,19 +1333,27 @@ local events = {
 		text = "It's been a year of planning. Now it's time to assemble the crew: the driver, the hacker, the muscle, and the inside man. Each brings unique skills... and risks.",
 		question = "How do you build the team?",
 		category = "crime_path",
-		weight = 100, -- High weight to guarantee triggering when scheduled
+		weight = 15, -- CRITICAL FIX: Reduced from 100 to prevent over-triggering
 		minAge = 26,
 		maxAge = 51,
 		oneTime = true,
 		storyArcId = "big_heist",
 		storyArcStep = 2,
 		storyArcTotal = 3,
-		blockedByFlags = { in_prison = true },
+		blockedByFlags = { in_prison = true, incarcerated = true }, -- CRITICAL FIX: Added incarcerated
 		requiresFlags = { big_heist_started = true, heist_planning = true },
+		-- CRITICAL FIX: Proper nil-safe eligibility check
 		eligibility = function(state)
+			-- Must have started the heist
+			if not state or not state.Flags then return false end
+			if not state.Flags.big_heist_started then return false end
+			if not state.Flags.heist_planning then return false end
 			-- Only trigger if this is the scheduled followup
 			if state.PendingStoryArcs and state.PendingStoryArcs.big_heist then
-				return (state.Age or 0) >= (state.PendingStoryArcs.big_heist.targetAge or 0)
+				local targetAge = state.PendingStoryArcs.big_heist.targetAge
+				if targetAge and (state.Age or 0) >= targetAge then
+					return true
+				end
 			end
 			return false
 		end,
@@ -1412,18 +1420,27 @@ local events = {
 		text = "Two years of planning. Tonight, the crew hits the casino vault. Everything you've worked for comes down to the next few hours.",
 		question = "Execute the heist!",
 		category = "crime_path",
-		weight = 100, -- High weight to guarantee triggering
+		weight = 15, -- CRITICAL FIX: Reduced from 100 to prevent over-triggering
 		minAge = 27,
 		maxAge = 52,
 		oneTime = true,
 		storyArcId = "big_heist",
 		storyArcStep = 3,
 		storyArcTotal = 3,
-		blockedByFlags = { in_prison = true },
+		blockedByFlags = { in_prison = true, incarcerated = true }, -- CRITICAL FIX: Added incarcerated
 		requiresFlags = { big_heist_started = true, heist_team_assembled = true },
+		-- CRITICAL FIX: Proper nil-safe eligibility check
 		eligibility = function(state)
+			-- Must have assembled the team
+			if not state or not state.Flags then return false end
+			if not state.Flags.big_heist_started then return false end
+			if not state.Flags.heist_team_assembled then return false end
+			-- Only trigger if this is the scheduled followup
 			if state.PendingStoryArcs and state.PendingStoryArcs.big_heist then
-				return (state.Age or 0) >= (state.PendingStoryArcs.big_heist.targetAge or 0)
+				local targetAge = state.PendingStoryArcs.big_heist.targetAge
+				if targetAge and (state.Age or 0) >= targetAge then
+					return true
+				end
 			end
 			return false
 		end,

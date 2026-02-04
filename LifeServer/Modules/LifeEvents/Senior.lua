@@ -1894,6 +1894,8 @@ Senior.events = {
         end,
         minAge = 70, maxAge = 100,
         oneTime = true,
+        -- CRITICAL FIX: Can't reflect on life while in prison!
+        blockedByFlags = { in_prison = true, incarcerated = true },
         
         stage = STAGE,
         ageBand = "senior",

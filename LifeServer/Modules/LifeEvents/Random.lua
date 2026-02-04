@@ -735,6 +735,8 @@ Random.events = {
 		minAge = 13, maxAge = 60,
 		baseChance = 0.4,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		-- CRITICAL FIX: Can't post on social media from prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #604: Viral events REQUIRE player to have actually posted content!
@@ -802,6 +804,8 @@ Random.events = {
 		minAge = 12, maxAge = 90,
 		baseChance = 0.4,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		-- CRITICAL FIX: Can't volunteer while in prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 		choices = {
 			{ text = "Incredibly rewarding", effects = { Happiness = 10 }, setFlags = { volunteer = true, community_minded = true }, feedText = "Helping others filled your heart." },
 			{ text = "Eye-opening experience", effects = { Happiness = 5, Smarts = 3 }, setFlags = { volunteer = true }, feedText = "You gained perspective." },
