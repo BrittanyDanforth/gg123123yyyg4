@@ -1264,19 +1264,21 @@ function ProgressScreen:refreshLeaderboards(forceRefresh)
 	
 	-- STRICT CHECK: If already fetching, ALWAYS skip
 	if self._leaderboardFetching then
+		print("[ProgressScreen] Already fetching, skipping")
 		return
 	end
 	
 	-- Force refresh has its own longer cooldown (10 seconds)
 	if forceRefresh then
 		if now - (self._lastForceRefresh or 0) < (self._forceRefreshDelay or 10) then
-			-- Show message that refresh is on cooldown
+			print("[ProgressScreen] Force refresh cooldown active")
 			return
 		end
 		self._lastForceRefresh = now
 	else
 		-- Normal debounce check (5 seconds for tab switches)
 		if now - (self._leaderboardDebounce or 0) < (self._debounceDelay or 5) then
+			print("[ProgressScreen] Debounce active, skipping fetch")
 			return
 		end
 	end
@@ -1292,30 +1294,28 @@ function ProgressScreen:refreshLeaderboards(forceRefresh)
 		self._refreshBtn.Text = "⏳"
 	end
 	
-	-- Clear both columns ONCE at the start
-	for _, scroll in ipairs({ self.richestScroll, self.oldestScroll }) do
+	-- Helper to clear scroll and add loading message
+	local function prepareScroll(scroll)
 		for _, c in ipairs(scroll:GetChildren()) do
 			if c:IsA("Frame") or c:IsA("TextLabel") then 
 				c:Destroy() 
 			end
 		end
+		local loading = Instance.new("TextLabel")
+		loading.Name = "LoadingMessage"
+		loading.Size = UDim2.new(1, -10, 0, 60)
+		loading.BackgroundTransparency = 1
+		loading.Font = F.Medium
+		loading.TextSize = 11
+		loading.TextColor3 = C.Gray400
+		loading.TextWrapped = true
+		loading.Text = "⏳ Loading..."
+		loading.ZIndex = 86
+		loading.Parent = scroll
 	end
 	
-	-- Show loading message
-	local loadingRichest = Instance.new("TextLabel")
-	loadingRichest.Name = "LoadingMessage"
-	loadingRichest.Size = UDim2.new(1, -10, 0, 60)
-	loadingRichest.BackgroundTransparency = 1
-	loadingRichest.Font = F.Medium
-	loadingRichest.TextSize = 11
-	loadingRichest.TextColor3 = C.Gray400
-	loadingRichest.TextWrapped = true
-	loadingRichest.Text = "⏳ Loading..."
-	loadingRichest.ZIndex = 86
-	loadingRichest.Parent = self.richestScroll
-	
-	local loadingOldest = loadingRichest:Clone()
-	loadingOldest.Parent = self.oldestScroll
+	prepareScroll(self.richestScroll)
+	prepareScroll(self.oldestScroll)
 	
 	-- Get the remote function
 	local remotesFolder = ReplicatedStorage:FindFirstChild("LifeRemotes")
@@ -1350,103 +1350,89 @@ function ProgressScreen:refreshLeaderboards(forceRefresh)
 		end
 	end)
 	
+	-- Helper to populate a scroll with leaderboard data
+	local function populateScroll(scroll, data, success, valueType)
+		-- Remove loading message first
+		local loading = scroll:FindFirstChild("LoadingMessage")
+		if loading then loading:Destroy() end
+		
+		-- Clear any existing content (safety check)
+		for _, c in ipairs(scroll:GetChildren()) do
+			if c:IsA("Frame") or c:IsA("TextLabel") then 
+				c:Destroy() 
+			end
+		end
+		
+		if success and data and #data > 0 then
+			local currentPlayer = Players.LocalPlayer
+			for _, entry in ipairs(data) do
+				local isCurrentPlayer = entry.userId == currentPlayer.UserId
+				local leaderboardEntry = self:createLeaderboardEntry(
+					entry.rank, 
+					entry.playerName, 
+					entry.value, 
+					valueType, 
+					isCurrentPlayer
+				)
+				leaderboardEntry.Parent = scroll
+			end
+			scroll.CanvasSize = UDim2.new(0, 0, 0, math.max(50, #data * 52))
+		else
+			-- Only show ONE message
+			local msg = Instance.new("TextLabel")
+			msg.Name = "NoResults"
+			msg.Size = UDim2.new(1, -10, 0, 60)
+			msg.BackgroundTransparency = 1
+			msg.Font = F.Medium
+			msg.TextSize = 11
+			msg.TextColor3 = C.Gray400
+			msg.TextWrapped = true
+			msg.Text = success and "🌱 No records yet!\nBe the first!" or "❌ Failed to load"
+			msg.ZIndex = 86
+			msg.Parent = scroll
+			scroll.CanvasSize = UDim2.new(0, 0, 0, 60)
+		end
+	end
+	
 	-- Fetch richest
 	task.spawn(function()
 		-- Check if this fetch is still valid
-		if self._currentFetchId ~= fetchId then return end
+		if self._currentFetchId ~= fetchId then 
+			onFetchComplete()
+			return 
+		end
 		
 		local success, data = pcall(function()
 			return getLeaderboard:InvokeServer("richest", 50)
 		end)
 		
 		-- Check again after async call
-		if self._currentFetchId ~= fetchId then return end
-		
-		-- Remove loading message
-		local loading = self.richestScroll:FindFirstChild("LoadingMessage")
-		if loading then loading:Destroy() end
-		
-		-- Only add content if scroll is empty (prevents duplicates)
-		local hasContent = false
-		for _, c in ipairs(self.richestScroll:GetChildren()) do
-			if c:IsA("Frame") or (c:IsA("TextLabel") and c.Name ~= "LoadingMessage") then
-				hasContent = true
-				break
-			end
+		if self._currentFetchId ~= fetchId then 
+			onFetchComplete()
+			return 
 		end
 		
-		if not hasContent then
-			if success and data and #data > 0 then
-				local currentPlayer = Players.LocalPlayer
-				for _, entry in ipairs(data) do
-					local isCurrentPlayer = entry.userId == currentPlayer.UserId
-					local leaderboardEntry = self:createLeaderboardEntry(entry.rank, entry.playerName, entry.value, "money", isCurrentPlayer)
-					leaderboardEntry.Parent = self.richestScroll
-				end
-				self.richestScroll.CanvasSize = UDim2.new(0, 0, 0, math.max(50, #data * 52))
-			else
-				local msg = Instance.new("TextLabel")
-				msg.Name = "NoResults"
-				msg.Size = UDim2.new(1, -10, 0, 60)
-				msg.BackgroundTransparency = 1
-				msg.Font = F.Medium
-				msg.TextSize = 11
-				msg.TextColor3 = C.Gray400
-				msg.TextWrapped = true
-				msg.Text = success and "🌱 No records yet!\nBe the first!" or "❌ Failed to load"
-				msg.ZIndex = 86
-				msg.Parent = self.richestScroll
-			end
-		end
-		
+		populateScroll(self.richestScroll, data, success, "money")
 		onFetchComplete()
 	end)
 	
 	-- Fetch oldest
 	task.spawn(function()
-		if self._currentFetchId ~= fetchId then return end
+		if self._currentFetchId ~= fetchId then 
+			onFetchComplete()
+			return 
+		end
 		
 		local success, data = pcall(function()
 			return getLeaderboard:InvokeServer("oldest", 50)
 		end)
 		
-		if self._currentFetchId ~= fetchId then return end
-		
-		local loading = self.oldestScroll:FindFirstChild("LoadingMessage")
-		if loading then loading:Destroy() end
-		
-		local hasContent = false
-		for _, c in ipairs(self.oldestScroll:GetChildren()) do
-			if c:IsA("Frame") or (c:IsA("TextLabel") and c.Name ~= "LoadingMessage") then
-				hasContent = true
-				break
-			end
+		if self._currentFetchId ~= fetchId then 
+			onFetchComplete()
+			return 
 		end
 		
-		if not hasContent then
-			if success and data and #data > 0 then
-				local currentPlayer = Players.LocalPlayer
-				for _, entry in ipairs(data) do
-					local isCurrentPlayer = entry.userId == currentPlayer.UserId
-					local leaderboardEntry = self:createLeaderboardEntry(entry.rank, entry.playerName, entry.value, "age", isCurrentPlayer)
-					leaderboardEntry.Parent = self.oldestScroll
-				end
-				self.oldestScroll.CanvasSize = UDim2.new(0, 0, 0, math.max(50, #data * 52))
-			else
-				local msg = Instance.new("TextLabel")
-				msg.Name = "NoResults"
-				msg.Size = UDim2.new(1, -10, 0, 60)
-				msg.BackgroundTransparency = 1
-				msg.Font = F.Medium
-				msg.TextSize = 11
-				msg.TextColor3 = C.Gray400
-				msg.TextWrapped = true
-				msg.Text = success and "🌱 No records yet!\nBe the first!" or "❌ Failed to load"
-				msg.ZIndex = 86
-				msg.Parent = self.oldestScroll
-			end
-		end
-		
+		populateScroll(self.oldestScroll, data, success, "age")
 		onFetchComplete()
 	end)
 end

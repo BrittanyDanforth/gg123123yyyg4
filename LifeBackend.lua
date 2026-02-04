@@ -55,6 +55,45 @@ local function initLeaderboards()
 	return richestLeaderboard, oldestLeaderboard
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- PLAYER NAME CACHE: Avoid repeated GetNameFromUserIdAsync calls
+-- Names are cached permanently for the server session
+-- MUST BE DEFINED BEFORE updateGlobalLeaderboards which uses it!
+-- ═══════════════════════════════════════════════════════════════════════════════
+local playerNameCache = {}
+
+-- Get player name with caching
+local function getCachedPlayerName(userId)
+	if not userId then return "Unknown" end
+	
+	-- Check cache first
+	if playerNameCache[userId] then
+		return playerNameCache[userId]
+	end
+	
+	-- Check if player is currently online (fastest lookup)
+	local player = Players:GetPlayerByUserId(userId)
+	if player then
+		playerNameCache[userId] = player.Name
+		return player.Name
+	end
+	
+	-- Try GetNameFromUserIdAsync with pcall
+	local success, name = pcall(function()
+		return Players:GetNameFromUserIdAsync(userId)
+	end)
+	
+	if success and name and name ~= "" then
+		playerNameCache[userId] = name
+		return name
+	end
+	
+	-- Fallback: Use a display name based on userId
+	local fallbackName = "Player_" .. tostring(userId):sub(-4)
+	playerNameCache[userId] = fallbackName
+	return fallbackName
+end
+
 -- Update global leaderboard when a player's life ends
 local function updateGlobalLeaderboards(player, lifeName, age, netWorth)
 	local richest, oldest = initLeaderboards()
@@ -66,6 +105,12 @@ local function updateGlobalLeaderboards(player, lifeName, age, netWorth)
 	-- Create unique key: UserId_timestamp to allow multiple entries per player
 	local timestamp = os.time()
 	local entryKey = tostring(player.UserId) .. "_" .. tostring(timestamp)
+	
+	-- CRITICAL: Cache player name NOW while they're online
+	-- This ensures future leaderboard fetches can display their name
+	if player and player.UserId and player.Name then
+		playerNameCache[player.UserId] = player.Name
+	end
 
 	print("[LifeBackend] 📊 Updating leaderboards for", player.Name, "- Age:", age, "Money:", netWorth)
 
@@ -100,13 +145,13 @@ end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- LEADERBOARD CACHING: Prevent DataStore spam by caching results
--- Cache lasts 30 seconds to reduce API calls significantly
+-- Cache lasts 60 seconds to reduce API calls significantly
 -- ═══════════════════════════════════════════════════════════════════════════════
 local leaderboardCache = {
 	richest = { data = {}, timestamp = 0 },
 	oldest = { data = {}, timestamp = 0 },
 }
-local LEADERBOARD_CACHE_DURATION = 30 -- Cache for 30 seconds
+local LEADERBOARD_CACHE_DURATION = 60 -- Cache for 60 seconds (increased from 30)
 local lastLeaderboardFetch = 0
 local LEADERBOARD_FETCH_COOLDOWN = 5 -- Minimum 5 seconds between ANY fetch
 
@@ -115,10 +160,10 @@ local function fetchGlobalLeaderboard(leaderboardType, limit)
 	limit = limit or 50
 	local now = os.time()
 	
-	-- Check cache first
+	-- Check cache first - return IMMEDIATELY if we have recent data
 	local cache = leaderboardCache[leaderboardType]
 	if cache and (now - cache.timestamp) < LEADERBOARD_CACHE_DURATION and #cache.data > 0 then
-		-- Return cached data
+		print("[LifeBackend] 📊 Returning cached", leaderboardType, "leaderboard (" .. #cache.data .. " entries)")
 		return cache.data
 	end
 	
@@ -126,6 +171,7 @@ local function fetchGlobalLeaderboard(leaderboardType, limit)
 	if (now - lastLeaderboardFetch) < LEADERBOARD_FETCH_COOLDOWN then
 		-- Too soon, return cached data (even if stale) or empty
 		if cache and #cache.data > 0 then
+			print("[LifeBackend] ⏳ Cooldown active, returning stale cache for", leaderboardType)
 			return cache.data
 		end
 		return {}
@@ -152,20 +198,13 @@ local function fetchGlobalLeaderboard(leaderboardType, limit)
 		end)
 
 		if dataSuccess and data then
-			print("[LifeBackend] 📊 Fetched", #data, "entries for", leaderboardType, "leaderboard")
+			print("[LifeBackend] 📊 Fetched", #data, "entries for", leaderboardType, "leaderboard from DataStore")
 			for rank, entry in ipairs(data) do
 				local keyParts = string.split(entry.key, "_")
 				local userId = tonumber(keyParts[1])
-				local playerName = "Player"
-
-				if userId then
-					local nameSuccess, name = pcall(function()
-						return Players:GetNameFromUserIdAsync(userId)
-					end)
-					if nameSuccess and name then
-						playerName = name
-					end
-				end
+				
+				-- Use cached name lookup (fast, won't spam API)
+				local playerName = getCachedPlayerName(userId)
 
 				table.insert(results, {
 					rank = rank,
@@ -183,6 +222,7 @@ local function fetchGlobalLeaderboard(leaderboardType, limit)
 		end
 	else
 		-- On failure, return cached data if available
+		warn("[LifeBackend] ⚠️ Failed to fetch", leaderboardType, "leaderboard, returning cache")
 		if cache and #cache.data > 0 then
 			return cache.data
 		end
@@ -14074,6 +14114,12 @@ end
 -- ============================================================================
 
 function LifeBackend:onPlayerAdded(player)
+	-- CRITICAL: Cache player name for leaderboards
+	-- This ensures their name is available when fetching leaderboard data
+	if player and player.UserId and player.Name then
+		playerNameCache[player.UserId] = player.Name
+	end
+	
 	-- CRITICAL FIX #10: Initialize gamepass ownership FIRST before creating state
 	-- This ensures ownership is properly cached before any gamepass checks happen
 	if GamepassSystem and GamepassSystem.initializePlayerOwnership then
