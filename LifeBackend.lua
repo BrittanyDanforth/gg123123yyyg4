@@ -487,6 +487,19 @@ local function serializeState(state)
 	if state.Paths then
 		serialized.Paths = state.Paths
 	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Save PendingStoryArcs to persist multi-step story arc progress!
+	-- Without this, players lose their story arc progress on rejoin!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.PendingStoryArcs then
+		serialized.PendingStoryArcs = state.PendingStoryArcs
+	end
+	
+	-- CRITICAL FIX: Save OpportunityType for life_opportunity story arc
+	if state.OpportunityType then
+		serialized.OpportunityType = state.OpportunityType
+	end
 	if state.ActivePath then
 		serialized.ActivePath = state.ActivePath
 	end
@@ -14525,6 +14538,18 @@ function LifeBackend:onPlayerAdded(player)
 		end
 		if savedData.StoryPathProgress then
 			state.StoryPathProgress = savedData.StoryPathProgress
+		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Restore PendingStoryArcs for multi-step story arc persistence!
+		-- Without this, players lose progress in story arcs like "life_opportunity"!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if savedData.PendingStoryArcs then
+			state.PendingStoryArcs = savedData.PendingStoryArcs
+			print("[LifeBackend] 📖 Restored PendingStoryArcs -", #(savedData.PendingStoryArcs or {}), "active arcs")
+		end
+		if savedData.OpportunityType then
+			state.OpportunityType = savedData.OpportunityType
 		end
 		
 		-- Restore ChildCount

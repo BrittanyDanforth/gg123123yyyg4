@@ -200,18 +200,23 @@ This is YOUR moment. What do you do?]], opp.emoji, opp.mentor, opp.mentor, opp.o
 					state.Flags = state.Flags or {}
 					state.Flags.life_opportunity_started = true
 					state.Flags.opportunity_committed = true
-					state.Flags.opportunity_type = oppType
+					-- CRITICAL FIX: Store opportunity type separately (not as flag boolean)
+					state.OpportunityType = oppType
+					-- Also set type-specific flag for easier checking
+					state.Flags["opp_type_" .. oppType] = true
 					
 					state.PendingStoryArcs = state.PendingStoryArcs or {}
 					state.PendingStoryArcs["life_opportunity"] = {
 						eventId = "life_opportunity_challenge",
 						targetAge = (state.Age or 0) + 1,
+						opportunityType = oppType, -- Store here too for safety
 					}
 					
-					local opp = OPPORTUNITY_TYPES[oppType] or OPPORTUNITY_TYPES.academic
+					local opp = OPPORTUNITY_TYPES[oppType] or OPPORTUNITY_TYPES.general
 					if state.AddFeed then
-						state:AddFeed(string.format("%s Your %s journey begins! Training starts NOW!", opp.emoji, oppType:upper()))
+						state:AddFeed(string.format("%s Your %s journey begins!", opp.emoji, oppType:upper()))
 					end
+					print("[StoryArc] 📖 life_opportunity started | Type:", oppType, "| Committed: YES")
 				end,
 			},
 			{
@@ -223,17 +228,21 @@ This is YOUR moment. What do you do?]], opp.emoji, opp.mentor, opp.mentor, opp.o
 					state.Flags = state.Flags or {}
 					state.Flags.life_opportunity_started = true
 					state.Flags.opportunity_hesitant = true
-					state.Flags.opportunity_type = oppType
+					-- CRITICAL FIX: Store opportunity type separately (not as flag boolean)
+					state.OpportunityType = oppType
+					state.Flags["opp_type_" .. oppType] = true
 					
 					state.PendingStoryArcs = state.PendingStoryArcs or {}
 					state.PendingStoryArcs["life_opportunity"] = {
 						eventId = "life_opportunity_challenge",
 						targetAge = (state.Age or 0) + 1,
+						opportunityType = oppType,
 					}
 					
 					if state.AddFeed then
-						state:AddFeed("🤔 You're testing the waters. Let's see where this goes...")
+						state:AddFeed("🤔 Testing the waters. Let's see where this goes...")
 					end
+					print("[StoryArc] 📖 life_opportunity started | Type:", oppType, "| Committed: NO (hesitant)")
 				end,
 			},
 			{
@@ -255,8 +264,20 @@ This is YOUR moment. What do you do?]], opp.emoji, opp.mentor, opp.mentor, opp.o
 		emoji = "💪",
 		title = "The Big Challenge",
 		text = function(state)
-			local oppType = state.Flags and state.Flags.opportunity_type or "academic"
-			local opp = OPPORTUNITY_TYPES[oppType] or OPPORTUNITY_TYPES.academic
+			-- CRITICAL FIX: Read from state.OpportunityType OR check type flags
+			local oppType = state.OpportunityType
+			if not oppType then
+				-- Fallback: check which opp_type flag is set
+				local flags = state.Flags or {}
+				for _, t in ipairs({"academic", "athletic", "entertainment", "music", "creative", "tech", "general"}) do
+					if flags["opp_type_" .. t] then
+						oppType = t
+						break
+					end
+				end
+			end
+			oppType = oppType or "general"
+			local opp = OPPORTUNITY_TYPES[oppType] or OPPORTUNITY_TYPES.general
 			local committed = state.Flags and state.Flags.opportunity_committed
 			
 			if committed then
@@ -304,7 +325,7 @@ They're offering you one final shot at %s.
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.faced_challenge = true
-					state.Flags.challenge_approach = "direct"
+					state.Flags.challenge_direct = true -- CRITICAL FIX: Use boolean flag, not string
 					
 					state.PendingStoryArcs = state.PendingStoryArcs or {}
 					state.PendingStoryArcs["life_opportunity"] = {
@@ -313,8 +334,9 @@ They're offering you one final shot at %s.
 					}
 					
 					if state.AddFeed then
-						state:AddFeed("💪 You're going ALL IN! No holding back!")
+						state:AddFeed("💪 Going ALL IN! No holding back!")
 					end
+					print("[StoryArc] 📖 life_opportunity CHALLENGE | Approach: DIRECT")
 				end,
 			},
 			{
@@ -324,7 +346,7 @@ They're offering you one final shot at %s.
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.faced_challenge = true
-					state.Flags.challenge_approach = "clever"
+					state.Flags.challenge_clever = true -- CRITICAL FIX: Use boolean flag, not string
 					
 					state.PendingStoryArcs = state.PendingStoryArcs or {}
 					state.PendingStoryArcs["life_opportunity"] = {
@@ -333,8 +355,9 @@ They're offering you one final shot at %s.
 					}
 					
 					if state.AddFeed then
-						state:AddFeed("🧠 Strategy and preparation. Outsmart the challenge!")
+						state:AddFeed("🧠 Strategy and preparation. Outsmating the challenge!")
 					end
+					print("[StoryArc] 📖 life_opportunity CHALLENGE | Approach: CLEVER")
 				end,
 			},
 			{
@@ -364,10 +387,20 @@ They're offering you one final shot at %s.
 		emoji = "🎊",
 		title = "The Results Are In",
 		text = function(state)
-			local oppType = state.Flags and state.Flags.opportunity_type or "academic"
-			local opp = OPPORTUNITY_TYPES[oppType] or OPPORTUNITY_TYPES.academic
+			-- CRITICAL FIX: Read from state.OpportunityType OR check type flags
+			local oppType = state.OpportunityType
+			if not oppType then
+				local flags = state.Flags or {}
+				for _, t in ipairs({"academic", "athletic", "entertainment", "music", "creative", "tech", "general"}) do
+					if flags["opp_type_" .. t] then
+						oppType = t
+						break
+					end
+				end
+			end
+			oppType = oppType or "general"
+			local opp = OPPORTUNITY_TYPES[oppType] or OPPORTUNITY_TYPES.general
 			local committed = state.Flags and state.Flags.opportunity_committed
-			local approach = state.Flags and state.Flags.challenge_approach or "direct"
 			
 			local introText = committed and "Two years of dedication." or "Despite your hesitation, you pushed through."
 			
@@ -407,28 +440,45 @@ They take a deep breath. "And now, I need to tell you the results..."]], opp.emo
 				feedText = "The moment of truth...",
 				onResolve = function(state)
 					local flags = state.Flags or {}
-					local oppType = flags.opportunity_type or "academic"
-					local opp = OPPORTUNITY_TYPES[oppType] or OPPORTUNITY_TYPES.academic
 					
-					-- Calculate success chance based on choices
+					-- CRITICAL FIX: Get opportunity type from state.OpportunityType or type flags
+					local oppType = state.OpportunityType
+					if not oppType then
+						for _, t in ipairs({"academic", "athletic", "entertainment", "music", "creative", "tech", "general"}) do
+							if flags["opp_type_" .. t] then
+								oppType = t
+								break
+							end
+						end
+					end
+					oppType = oppType or "general"
+					local opp = OPPORTUNITY_TYPES[oppType] or OPPORTUNITY_TYPES.general
+					
+					print("[StoryArc] 📖 life_opportunity RESULT | Type:", oppType)
+					
+					-- Calculate success chance based on choices (using boolean flags only)
 					local successChance = 0.45 -- Base
 					if flags.opportunity_committed then successChance = successChance + 0.25 end
 					if flags.faced_challenge then successChance = successChance + 0.15 end
-					if flags.challenge_approach == "direct" then successChance = successChance + 0.05 end
-					if flags.challenge_approach == "clever" then successChance = successChance + 0.10 end
+					if flags.challenge_direct then successChance = successChance + 0.05 end
+					if flags.challenge_clever then successChance = successChance + 0.10 end
 					if flags.opportunity_hesitant then successChance = successChance - 0.10 end
 					
 					-- Stats bonus
 					local stats = state.Stats or {}
 					local relevantStat = 50
-					if oppType == "academic" or oppType == "tech" or oppType == "business" then
+					if oppType == "academic" or oppType == "tech" then
 						relevantStat = stats.Smarts or 50
 					elseif oppType == "athletic" then
 						relevantStat = stats.Health or 50
 					elseif oppType == "entertainment" or oppType == "creative" then
 						relevantStat = stats.Looks or 50
+					elseif oppType == "music" then
+						relevantStat = math.max(stats.Smarts or 50, stats.Happiness or 50)
 					end
 					successChance = successChance + (relevantStat - 50) / 200 -- Small stat bonus
+					
+					print("[StoryArc] 📖 Success chance:", successChance, "| Committed:", flags.opportunity_committed, "| Faced:", flags.faced_challenge)
 					
 					local roll = RANDOM:NextNumber()
 					
@@ -441,16 +491,16 @@ They take a deep breath. "And now, I need to tell you the results..."]], opp.emo
 						
 						-- Apply type-specific rewards
 						local reward = opp.successReward
-						if state.ModifyStat then
+						if reward and state.ModifyStat then
 							state:ModifyStat("Happiness", 30)
 							if reward.Smarts then state:ModifyStat("Smarts", reward.Smarts) end
 							if reward.Health then state:ModifyStat("Health", reward.Health) end
 							if reward.Looks then state:ModifyStat("Looks", reward.Looks) end
 						end
-						if reward.Fame then
+						if reward and reward.Fame then
 							state.Fame = math.min(100, (state.Fame or 0) + reward.Fame)
 						end
-						if reward.Money then
+						if reward and reward.Money then
 							state.Money = (state.Money or 0) + reward.Money
 						end
 						
@@ -460,12 +510,18 @@ They take a deep breath. "And now, I need to tell you the results..."]], opp.emo
 						state.Flags[oppType .. "_path_started"] = true
 						
 						-- CRITICAL: Set all the career-enabling flags from successReward
-						for _, flagName in ipairs(reward.flagsToSet or {}) do
-							state.Flags[flagName] = true
+						local flagsSet = {}
+						if reward and reward.flagsToSet then
+							for _, flagName in ipairs(reward.flagsToSet) do
+								state.Flags[flagName] = true
+								table.insert(flagsSet, flagName)
+							end
 						end
 						
+						print("[StoryArc] ✅ SUCCESS! Type:", oppType, "| Money:", bonusMoney, "| Flags:", table.concat(flagsSet, ", "))
+						
 						if state.AddFeed then
-							state:AddFeed(string.format("%s 🎊 YOU DID IT! Your mentor is BEAMING! $%d bonus + stat boosts! Your %s journey begins!", opp.emoji, bonusMoney, oppType:upper()))
+							state:AddFeed(string.format("%s 🎊 YOU DID IT! $%d bonus! Your %s journey begins!", opp.emoji, bonusMoney, oppType:upper()))
 						end
 					else
 						-- FAILURE - but still learned something valuable
@@ -478,8 +534,10 @@ They take a deep breath. "And now, I need to tell you the results..."]], opp.emo
 							state:ModifyStat("Smarts", 3) -- Learning from failure
 						end
 						
+						print("[StoryArc] ❌ FAILED but gained resilience | Type:", oppType)
+						
 						if state.AddFeed then
-							state:AddFeed(string.format("%s 😔 You didn't make it... But your mentor said 'This isn't the end. Use this lesson.' You gained resilience.", opp.emoji))
+							state:AddFeed(string.format("%s 😔 You didn't make it... But you gained resilience and wisdom.", opp.emoji))
 						end
 					end
 					
