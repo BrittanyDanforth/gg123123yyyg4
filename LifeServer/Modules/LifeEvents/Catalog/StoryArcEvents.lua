@@ -782,8 +782,10 @@ They take a deep breath. "And now, I need to tell you the results..."]], opp.emo
 						end
 					end
 					
-					-- Clear arc data
-					state.PendingStoryArcs["promotion_journey"] = nil
+					-- Clear arc data (safely)
+					if state.PendingStoryArcs then
+						state.PendingStoryArcs["promotion_journey"] = nil
+					end
 					state.Flags.pending_promotion_journey = nil
 				end,
 			},
@@ -918,7 +920,9 @@ They take a deep breath. "And now, I need to tell you the results..."]], opp.emo
 				clearFlags = { love_story_started = true, love_interest_met = true },
 				feedText = "You ended things. It wasn't meant to be.",
 				onResolve = function(state)
-					state.PendingStoryArcs["love_story"] = nil
+					if state.PendingStoryArcs then
+						state.PendingStoryArcs["love_story"] = nil
+					end
 				end,
 			},
 		},
@@ -979,7 +983,9 @@ They take a deep breath. "And now, I need to tell you the results..."]], opp.emo
 				onResolve = function(state)
 					if RANDOM:NextNumber() < 0.3 then
 						-- They break up with you
-						state.PendingStoryArcs["love_story"] = nil
+						if state.PendingStoryArcs then
+							state.PendingStoryArcs["love_story"] = nil
+						end
 						state.Flags.love_story_started = nil
 						if state.AddFeed then
 							state:AddFeed("💔 They sensed your hesitation. The relationship ended...")
@@ -1028,8 +1034,10 @@ They take a deep breath. "And now, I need to tell you the results..."]], opp.emo
 					return (state.Money or 0) >= 5000, "💸 Need $5,000 for wedding" 
 				end,
 				onResolve = function(state)
-					-- Clear arc
-					state.PendingStoryArcs["love_story"] = nil
+					-- Clear arc (safely)
+					if state.PendingStoryArcs then
+						state.PendingStoryArcs["love_story"] = nil
+					end
 					state.Flags = state.Flags or {}
 					state.Flags.love_story_completed = true
 					if state.AddFeed then
@@ -1043,7 +1051,9 @@ They take a deep breath. "And now, I need to tell you the results..."]], opp.emo
 				clearFlags = { engaged = true, love_story_started = true },
 				feedText = "You left them at the altar...",
 				onResolve = function(state)
-					state.PendingStoryArcs["love_story"] = nil
+					if state.PendingStoryArcs then
+						state.PendingStoryArcs["love_story"] = nil
+					end
 					state.Flags.runaway_wedding = true
 					if state.AddFeed then
 						state:AddFeed("💔 You ran away from your own wedding. What have you done?")
@@ -1193,8 +1203,10 @@ They take a deep breath. "And now, I need to tell you the results..."]], opp.emo
 						end
 					end
 					
-					-- Clear arc
-					state.PendingStoryArcs["investment_opportunity"] = nil
+					-- Clear arc (safely)
+					if state.PendingStoryArcs then
+						state.PendingStoryArcs["investment_opportunity"] = nil
+					end
 					state.Flags.investment_started = nil
 					state.Flags.investment_amount = nil
 				end,
@@ -1394,8 +1406,10 @@ They take a deep breath. "And now, I need to tell you the results..."]], opp.emo
 						end
 					end
 					
-					-- Clear arc
-					state.PendingStoryArcs["health_journey"] = nil
+					-- Clear arc (safely)
+					if state.PendingStoryArcs then
+						state.PendingStoryArcs["health_journey"] = nil
+					end
 					state.Flags.health_journey_started = nil
 					state.Flags.health_committed = nil
 					state.Flags.health_improving = nil
