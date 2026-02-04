@@ -2812,7 +2812,8 @@ PremiumIntegratedEvents.events = {
 		oneTime = true,
 		maxOccurrences = 1,
 		stage = "random",
-		category = "crime",
+		-- CRITICAL FIX: Use category "mafia" for mafia-specific events!
+		category = "mafia",
 		priority = "high",
 		tags = { "mafia", "recruitment", "wish_fulfillment", "power" },
 		isMafiaOnly = true, -- CRITICAL: Use init.lua's strict filtering
@@ -2951,9 +2952,11 @@ PremiumIntegratedEvents.events = {
 		oneTime = true,
 		maxOccurrences = 1,
 		stage = "random",
-		category = "crime",
+		-- CRITICAL FIX: Use category "mafia" for mafia-specific events!
+		category = "mafia",
 		priority = "high",
 		tags = { "mafia", "promotion", "crime" },
+		isMafiaOnly = true, -- CRITICAL: Require mafia gamepass
 
 		requiresFlags = { in_mob = true },
 		requiresGamepass = "MAFIA",

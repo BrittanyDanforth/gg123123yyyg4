@@ -15627,10 +15627,12 @@ function LifeBackend:tickCareer(state)
 						-- CRITICAL FIX: entry_food stays in entry category, service_food for service category
 						entry = { "entry", "entry_service", "entry_food", "office" },
 						service = { "entry_service", "service_food" },
-						office = { "office" },
+						office = { "office", "hr" },
 						tech = { "tech_dev", "tech_web", "tech_mobile", "tech_data", "tech_security", "tech_devops" },
 						medical = { "medical_nursing", "medical_doctor", "medical_emt", "medical_therapy", "medical_pharmacy", "medical_dental", "medical_veterinary", "medical_psych" },
-						legal = { "legal", "legal_gov" },
+						-- CRITICAL FIX: Added law category mapping!
+						law = { "legal", "legal_gov" },
+						legal = { "legal", "legal_gov" }, -- Alias for law
 						finance = { "finance_banking", "finance_invest" },
 						creative = { "creative_design", "creative_media", "creative_marketing", "creative_acting", "creative_music" },
 						government = { "gov_police", "gov_fire", "gov_politics", "gov_federal" },
@@ -15642,7 +15644,11 @@ function LifeBackend:tickCareer(state)
 						esports = { "esports" },
 						racing = { "racing" },
 						hacker = { "hacker_whitehat", "hacker_blackhat" },
-						criminal = { "criminal_street", "criminal_crew" },
+						-- CRITICAL FIX: Added criminal AND mafia tracks - they are DIFFERENT paths!
+						-- criminal = generic crime empire (FREE path)
+						-- mafia = organized crime family (PREMIUM gamepass)
+						criminal = { "criminal_street", "criminal_crew", "mafia_family" },
+						-- CRITICAL FIX: Added trades track mappings
 						trades = { "trades_electric", "trades_plumb", "trades_construct" },
 						entertainment = { "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
 					}

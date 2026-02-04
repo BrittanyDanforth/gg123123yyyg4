@@ -1036,7 +1036,8 @@ local events = {
 		emoji = "💰",
 		title = "Family Business: Protection",
 		text = "Your capo has given you a list of businesses that need to pay their weekly 'insurance'. Time to make the rounds.",
-		category = "crime",
+		-- CRITICAL FIX: Use category "mafia" for mafia-specific events!
+		category = "mafia",
 		weight = 8,
 		minAge = 18,
 		maxAge = 65,
@@ -1112,7 +1113,8 @@ local events = {
 		emoji = "🎯",
 		title = "Family Business: The Contract",
 		text = "Your boss has a problem that needs to disappear. Permanently. This is a test of your loyalty.",
-		category = "crime",
+		-- CRITICAL FIX: Use category "mafia" for mafia-specific events!
+		category = "mafia",
 		weight = 4,
 		minAge = 21,
 		maxAge = 60,
@@ -1209,7 +1211,8 @@ local events = {
 		emoji = "🏦",
 		title = "Family Business: Big Score",
 		text = "The family is planning a major heist. You've been asked to participate. This could make your career in the organization.",
-		category = "crime",
+		-- CRITICAL FIX: Use category "mafia" for mafia-specific events!
+		category = "mafia",
 		weight = 3,
 		minAge = 21,
 		maxAge = 55,
@@ -1316,7 +1319,8 @@ local events = {
 		emoji = "👁️",
 		title = "Family Business: Loose Ends",
 		text = "There's a witness who saw something they shouldn't have. The family needs this handled before they testify.",
-		category = "crime",
+		-- CRITICAL FIX: Use category "mafia" for mafia-specific events!
+		category = "mafia",
 		weight = 3,
 		minAge = 21,
 		maxAge = 60,
