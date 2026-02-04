@@ -150,9 +150,166 @@ end
 -- ════════════════════════════════════════════════════════════════════════════
 -- CRIME EMPIRE PATH STAGES
 -- hustler -> operator -> lieutenant -> underboss -> boss
+-- NOTE: Crime Empire is DIFFERENT from Mafia!
+-- - Crime Empire = FREE path for anyone, street-level independent crime
+-- - Mafia = PREMIUM gamepass, organized Italian crime family
 -- ════════════════════════════════════════════════════════════════════════════
 
 local events = {
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: CRIME EMPIRE APPROACH EVENT (for non-gamepass users!)
+	-- This is the FREE alternative to mafia - no gamepass required!
+	-- Triggers randomly for players interested in crime but without mafia gamepass
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "crime_empire_approach",
+		emoji = "💰",
+		title = "Street Opportunity",
+		text = "A local hustler you've seen around the neighborhood approaches you. 'Yo, I've seen you around. You look like someone who wants to make real money. I know how to get started on the streets. Interested?'",
+		question = "Do you want to learn the ways of the street?",
+		category = "crime_path",
+		weight = 15,
+		minAge = 16,
+		maxAge = 35,
+		cooldown = 0,
+		oneTime = true,
+		maxOccurrences = 1,
+		-- NOTE: Does NOT require mafia gamepass - this is the FREE crime path!
+		blockedByFlags = { 
+			in_prison = true, 
+			crime_path_active = true, 
+			first_hustle_done = true, 
+			in_mob = true,
+			is_royalty = true,
+			fame_career = true,
+		},
+		textVariants = {
+			"A local hustler you've seen around the neighborhood approaches you. 'Yo, I've seen you around. You look like someone who wants to make real money. I know how to get started on the streets. Interested?'",
+			"Someone at a party pulls you aside. 'You seem cool. I've got a side hustle that pays way better than any normal job. Wanna hear about it?'",
+			"An old classmate you haven't seen in years tracks you down. 'Look at you, all grown up. Still struggling for money? I can change that. Come work with me.'",
+			"A sketchy guy at the corner store slips you a note. 'If you want to make real money, meet me behind the building in 10 minutes.'",
+		},
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			-- Don't show if player has mafia gamepass (they get mafia_approach instead)
+			if flags.mafia_gamepass then
+				return false, "Has mafia gamepass - use mafia_approach instead"
+			end
+			-- Don't show if already on crime path or in mob
+			if flags.crime_path_active or flags.first_hustle_done then
+				return false, "Already on crime path"
+			end
+			if flags.in_mob then
+				return false, "Already in mafia"
+			end
+			-- Don't show for premium path players
+			if flags.is_royalty or flags.fame_career then
+				return false, "On premium path"
+			end
+			return true
+		end,
+		choices = {
+			{
+				text = "💰 Yeah, show me the money",
+				effects = { Happiness = 5 },
+				feedText = "You've decided to learn the ways of the street...",
+				setFlags = { crime_path_active = true, interested_in_crime = true, street_hustler = true },
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.crime_path_active = true
+					state.Flags.crime_reputation = 5
+					state.Flags.street_hustler = true
+					state.Flags.criminal = true
+					local payout = RANDOM:NextInteger(100, 300)
+					state.Money = (state.Money or 0) + payout
+					if state.AddFeed then
+						state:AddFeed(string.format("💰 Your new friend showed you some tricks. Made $%d on your first night.", payout))
+					end
+				end,
+			},
+			{
+				text = "🤔 What's the catch?",
+				effects = { Smarts = 3 },
+				setFlags = { considering_crime = true },
+				feedText = "'No catch,' he says. 'Just don't get caught. Think about it.'",
+			},
+			{
+				text = "❌ Nah, I'm good. I don't want trouble.",
+				effects = { Happiness = 5 },
+				setFlags = { rejected_crime = true, law_abiding = true },
+				feedText = "You walked away. Some opportunities aren't worth the risk.",
+			},
+			{
+				text = "🚔 I should report this to the cops...",
+				effects = { Happiness = 3 },
+				setFlags = { good_citizen = true, police_informant = true },
+				feedText = "You called in an anonymous tip. Good citizen points earned.",
+			},
+		},
+	},
+
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- Follow-up for players who were "considering" crime
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "crime_empire_followup",
+		emoji = "💵",
+		title = "Second Chance",
+		text = "That hustler you met before found you again. 'So? You ready to make some real money or what? This is your last chance.'",
+		question = "Are you ready to start your criminal career?",
+		category = "crime_path",
+		weight = 12,
+		minAge = 16,
+		maxAge = 40,
+		cooldown = 0,
+		oneTime = true,
+		maxOccurrences = 1,
+		requiresFlags = { considering_crime = true },
+		blockedByFlags = { 
+			in_prison = true, 
+			crime_path_active = true, 
+			first_hustle_done = true, 
+			rejected_crime = true,
+		},
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			if not flags.considering_crime then return false, "Wasn't considering" end
+			if flags.crime_path_active then return false, "Already on crime path" end
+			return true
+		end,
+		choices = {
+			{
+				text = "💰 I'm in. Let's do this.",
+				effects = { Happiness = 5 },
+				feedText = "You've committed to the street life...",
+				setFlags = { crime_path_active = true, street_hustler = true },
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.crime_path_active = true
+					state.Flags.crime_reputation = 8
+					state.Flags.street_hustler = true
+					state.Flags.criminal = true
+					state.Flags.considering_crime = nil -- Clear consideration
+					local payout = RANDOM:NextInteger(200, 500)
+					state.Money = (state.Money or 0) + payout
+					if state.AddFeed then
+						state:AddFeed(string.format("💰 Your careful consideration paid off. Made $%d on your first real job.", payout))
+					end
+				end,
+			},
+			{
+				text = "❌ Actually, I changed my mind.",
+				effects = { Happiness = 5 },
+				setFlags = { rejected_crime = true, law_abiding = true },
+				feedText = "You decided the straight life is better. He shrugs and walks away.",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.considering_crime = nil
+				end,
+			},
+		},
+	},
+
 	-- ══════════════════════════════════════════════════════════════════════════════
 	-- STAGE 1: STREET HUSTLER - Starting Out
 	-- ══════════════════════════════════════════════════════════════════════════════
@@ -912,12 +1069,199 @@ local events = {
 					state:AddFeed("🏭 Opened a laundromat. Now you can clean your money.")
 				end,
 			},
+		{
+			text = "🛑 Stay focused on current operations",
+			effects = { Happiness = 5 },
+			feedText = "Don't overextend.",
+			onResolve = function(state)
+				state:AddFeed("🛑 Staying lean and mean.")
+			end,
+		},
+	},
+},
+
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- ADDITIONAL CRIME EMPIRE EVENTS - More variety for the free crime path
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "crime_close_call",
+		emoji = "🚨",
+		title = "Close Call",
+		text = "The cops almost caught you! A patrol car was right there when you were making a deal. Your heart is still pounding.",
+		question = "That was too close. What do you do?",
+		category = "crime_path",
+		weight = 10,
+		minAge = 16,
+		maxAge = 60,
+		cooldown = 3,
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state) return isActiveCriminal(state) end,
+		choices = {
 			{
-				text = "🛑 Stay focused on current operations",
-				effects = { Happiness = 5 },
-				feedText = "Don't overextend.",
+				text = "🏃 Lay low for a while",
+				effects = { Happiness = -5 },
+				feedText = "You decided to cool it for a bit.",
 				onResolve = function(state)
-					state:AddFeed("🛑 Staying lean and mean.")
+					state.Flags = state.Flags or {}
+					state.Flags.laying_low = true
+					state:AddFeed("🏃 Taking some time off. Better safe than sorry.")
+				end,
+			},
+			{
+				text = "🤷 Whatever, back to business",
+				effects = { Happiness = 3 },
+				feedText = "You've got bills to pay.",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.15 then
+						state.InJail = true
+						state.JailYearsLeft = RANDOM:NextInteger(1, 3)
+						state.Flags.in_prison = true
+						state.Flags.incarcerated = true
+						state.Flags.criminal_record = true
+						state.CurrentJob = nil
+						state:AddFeed("🚔 That was dumb. Caught the very next day!")
+					else
+						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 5
+						local payout = RANDOM:NextInteger(200, 800)
+						state.Money = (state.Money or 0) + payout
+						state:AddFeed(string.format("🤷 Risk pays off. Made $%d.", payout))
+					end
+				end,
+			},
+			{
+				text = "🧠 Find a safer approach",
+				effects = { Smarts = 5 },
+				feedText = "Work smarter, not harder.",
+				setFlags = { smart_criminal = true },
+				onResolve = function(state)
+					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 3
+					state:AddFeed("🧠 New methods, same hustle. Smarter now.")
+				end,
+			},
+		},
+	},
+
+	{
+		id = "crime_opportunity_knocks",
+		emoji = "🚪",
+		title = "Opportunity Knocks",
+		text = "A friend tips you off about an easy score. Someone left their expensive car unlocked with the keys in it.",
+		question = "Easy money, but is it worth the risk?",
+		category = "crime_path",
+		weight = 10,
+		minAge = 16,
+		maxAge = 50,
+		cooldown = 4,
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state) return isActiveCriminal(state) end,
+		choices = {
+			{
+				text = "🚗 Take the car",
+				effects = {},
+				feedText = "Easy money if you can sell it...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.25 then
+						state:ModifyStat("Happiness", -20)
+						state.InJail = true
+						state.JailYearsLeft = RANDOM:NextInteger(2, 5)
+						state.Flags.in_prison = true
+						state.Flags.incarcerated = true
+						state.Flags.criminal_record = true
+						state.CurrentJob = nil
+						state:AddFeed("🚔 It was a setup! Grand theft auto. Busted.")
+					else
+						local payout = RANDOM:NextInteger(5000, 15000)
+						state.Money = (state.Money or 0) + payout
+						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 15
+						state:ModifyStat("Happiness", 15)
+						state:AddFeed(string.format("🚗 Sold to a chop shop for $%d!", payout))
+					end
+				end,
+			},
+			{
+				text = "🔍 Stake it out first",
+				effects = { Smarts = 3 },
+				feedText = "Patient approach.",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.5 then
+						state:AddFeed("🔍 Good call - noticed a cop watching nearby. Walked away.")
+					else
+						local payout = RANDOM:NextInteger(8000, 20000)
+						state.Money = (state.Money or 0) + payout
+						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 18
+						state:AddFeed(string.format("🔍 All clear. Clean getaway. Made $%d.", payout))
+					end
+				end,
+			},
+			{
+				text = "❌ Too risky - pass",
+				effects = { Happiness = 3 },
+				feedText = "Better opportunities will come.",
+				onResolve = function(state)
+					state:AddFeed("❌ Trusted your gut. Probably for the best.")
+				end,
+			},
+		},
+	},
+
+	{
+		id = "crime_reputation_spread",
+		emoji = "🌟",
+		title = "Word is Spreading",
+		text = "Your reputation on the streets is growing. People are starting to recognize you as someone who gets things done.",
+		question = "How do you use this newfound respect?",
+		category = "crime_path",
+		weight = 8,
+		minAge = 18,
+		maxAge = 50,
+		cooldown = 5,
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state) 
+			return isActiveCriminal(state) and (state.Flags.crime_reputation or 0) >= 25
+		end,
+		choices = {
+			{
+				text = "💪 Expand operations",
+				effects = { Happiness = 10 },
+				feedText = "Time to think bigger.",
+				onResolve = function(state)
+					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 20
+					local payout = RANDOM:NextInteger(3000, 10000)
+					state.Money = (state.Money or 0) + payout
+					state:AddFeed(string.format("💪 Expanded your reach. Monthly take increased by $%d!", payout))
+				end,
+			},
+			{
+				text = "🤝 Make new connections",
+				effects = { Smarts = 5 },
+				setFlags = { crime_connections = true },
+				feedText = "Network is everything.",
+				onResolve = function(state)
+					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 15
+					state:AddFeed("🤝 Made valuable contacts in the underground.")
+				end,
+			},
+			{
+				text = "🛡️ Invest in protection",
+				effects = {},
+				feedText = "With fame comes danger.",
+				eligibility = function(state) return (state.Money or 0) >= 5000 end,
+				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 5000)
+					state.Flags.has_protection = true
+					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 10
+					state:AddFeed("🛡️ Paid $5,000 for muscle. Now you have protection.")
+				end,
+			},
+			{
+				text = "🤫 Stay humble, stay hidden",
+				effects = { Happiness = 5 },
+				feedText = "Low profile is survival.",
+				onResolve = function(state)
+					state:AddFeed("🤫 Keeping a low profile. Smart move.")
 				end,
 			},
 		},

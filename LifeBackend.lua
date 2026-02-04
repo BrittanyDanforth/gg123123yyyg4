@@ -7831,7 +7831,11 @@ local CareerTracks = {
 	entry = { "entry_career", "office_assistant", "administrative_assistant", "office_manager", "project_manager" },
 	-- CRITICAL FIX: Fixed job IDs to match actual JobCatalog entries
 	entry_service = { "retail", "cashier", "shift_supervisor", "store_manager", "district_manager" },
-	entry_food = { "fastfood", "waiter", "shift_lead", "restaurant_manager" },
+	-- CRITICAL FIX: Split entry_food into separate tracks to avoid category mismatch!
+	-- fastfood stays in entry category, progresses to entry-level management
+	entry_food = { "fastfood", "shift_supervisor", "store_manager" },
+	-- New track for service industry (waiter path) - service category only
+	service_food = { "waiter", "shift_lead", "restaurant_manager" },
 
 	-- Office/Business path
 	office = { "receptionist", "office_assistant", "data_entry", "administrative_assistant", "office_manager", "project_manager", "operations_director", "coo", "ceo" },
@@ -15620,8 +15624,9 @@ function LifeBackend:tickCareer(state)
 					-- but different sub-tracks)
 					-- ═══════════════════════════════════════════════════════════════════════════════
 					local categoryToAllowedTracks = {
+						-- CRITICAL FIX: entry_food stays in entry category, service_food for service category
 						entry = { "entry", "entry_service", "entry_food", "office" },
-						service = { "entry_service", "entry_food" },
+						service = { "entry_service", "service_food" },
 						office = { "office" },
 						tech = { "tech_dev", "tech_web", "tech_mobile", "tech_data", "tech_security", "tech_devops" },
 						medical = { "medical_nursing", "medical_doctor", "medical_emt", "medical_therapy", "medical_pharmacy", "medical_dental", "medical_veterinary", "medical_psych" },
