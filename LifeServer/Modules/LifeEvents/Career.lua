@@ -1009,6 +1009,8 @@ Career.events = {
 		baseChance = 0.45,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
+		-- CRITICAL FIX: Don't show for crime/special paths - makes no sense!
+		blockedByFlags = { criminal_path = true, in_mob = true, mafia_path = true, street_hustler = true },
 		-- CRITICAL FIX: Random job offer legitimacy - can't choose if it's a scam
 		choices = {
 			{
@@ -3489,7 +3491,9 @@ Career.events = {
 		baseChance = 0.4,
 		cooldown = 4,
 		requiresJob = true,
-		blockedByFlags = { in_prison = true },
+		-- CRITICAL FIX: Don't show dream job for crime/special paths - makes no sense!
+		-- User complaint: "I AM DOING CRIME EMPIRE PATH THATS SO LIKE UNRELATED"
+		blockedByFlags = { in_prison = true, criminal_path = true, in_mob = true, mafia_path = true, street_hustler = true },
 		stage = STAGE,
 		category = "career_opportunity",
 		tags = { "dream_job", "relocation", "opportunity", "career" },

@@ -24957,9 +24957,10 @@ function LifeBackend:getJobEligibility(player)
 					esports_champion = "Esports championship title",
 					world_champion_gamer = "World championship title",
 					gaming_celebrity = "Gaming celebrity status",
-					-- CRITICAL FIX #22: Criminal career flags
-					petty_criminal = "Petty crime background (shoplifting, vandalism)",
-					street_smart = "Street smarts (know the criminal underworld)",
+				-- CRITICAL FIX #22: Criminal career flags
+				-- CRITICAL FIX #CLEAR-TEXT: Made messages clearer for players!
+				petty_criminal = "Do crime activities (steal, vandalize)",
+				street_smart = "Do crime/mischief activities to unlock",
 					vandal = "Vandalism/graffiti experience",
 					shoplifter = "Shoplifting experience",
 					delinquent = "Juvenile delinquent background",
@@ -25418,9 +25419,10 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 				licensed_doctor = "medical doctor license (complete residency)",
 				attending_physician = "attending physician experience (practice as doctor first)",
 				doctor_training = "medical doctor training (complete medical school)",
-				-- CRITICAL FIX #22: Criminal career experience messages
-				petty_criminal = "petty crime background (commit minor crimes like shoplifting, vandalism)",
-				street_smart = "street smarts (learn the criminal underworld through experience)",
+			-- CRITICAL FIX #22: Criminal career experience messages
+			-- CRITICAL FIX #CLEAR-TEXT: Made messages clearer for players!
+			petty_criminal = "Do crime activities in the Mischief/Crime tab",
+			street_smart = "Do crime/mischief activities (fight, steal, vandalize)",
 				vandal = "vandalism experience (engage in property destruction)",
 				shoplifter = "shoplifting experience (steal from stores)",
 				delinquent = "delinquent background (get in trouble as a youth)",
