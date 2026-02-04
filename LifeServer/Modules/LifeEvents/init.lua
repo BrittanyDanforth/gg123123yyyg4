@@ -3256,6 +3256,31 @@ function LifeEvents.buildYearQueue(state, options)
 		return {}
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #METHODS-EARLY-2: Inject helper methods for eligibility checks
+	-- Some events use state:ModifyStat() or state:AddFeed() in eligibility functions
+	-- Inject these early to prevent silent errors during event selection
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if not state.ModifyStat then
+		state.ModifyStat = function(self, statName, delta)
+			self.Stats = self.Stats or {}
+			if self.Stats[statName] == nil then
+				local defaults = { Happiness = 50, Health = 50, Smarts = 50, Looks = 50 }
+				self.Stats[statName] = defaults[statName] or 50
+			end
+			self.Stats[statName] = math.max(0, math.min(100, (self.Stats[statName] or 50) + delta))
+			return self
+		end
+	end
+	if not state.AddFeed then
+		state.AddFeed = function(self, text)
+			if text and text ~= "" then
+				self.PendingFeed = text
+			end
+			return self
+		end
+	end
+	
 	local age = state.Age or 0
 	local stage = LifeEvents.getLifeStage(age)
 	local selectedEvents = {}
@@ -6764,6 +6789,31 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 	if not state then
 		warn("[EventEngine] Invalid state - nil")
 		return nil
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #METHODS-EARLY: Inject helper methods EARLY in event resolution
+	-- This ensures ModifyStat and AddFeed are available throughout the entire process
+	-- Prevents silent errors when events call these methods in eligibility checks, etc.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if not state.ModifyStat then
+		state.ModifyStat = function(self, statName, delta)
+			self.Stats = self.Stats or {}
+			if self.Stats[statName] == nil then
+				local defaults = { Happiness = 50, Health = 50, Smarts = 50, Looks = 50 }
+				self.Stats[statName] = defaults[statName] or 50
+			end
+			self.Stats[statName] = math.max(0, math.min(100, (self.Stats[statName] or 50) + delta))
+			return self
+		end
+	end
+	if not state.AddFeed then
+		state.AddFeed = function(self, text)
+			if text and text ~= "" then
+				self.PendingFeed = text
+			end
+			return self
+		end
 	end
 	
 	-- CRITICAL FIX #DYNAMIC-4: Resolve dynamic choices (choices can be a function!)
