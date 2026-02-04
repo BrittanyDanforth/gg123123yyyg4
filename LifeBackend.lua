@@ -27786,6 +27786,9 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 		state.Flags.has_vehicle = true
 		state.Flags.has_car = true
 		state.Flags.car_owner = true
+		-- CRITICAL FIX #ASSET-GUARANTEE-2: Track purchase age for event injection boost!
+		-- This ensures asset events fire within 1-3 years of purchase
+		state.Flags.last_vehicle_purchase_age = state.Age or 0
 		if asset.tier == "supercar" or asset.tier == "ultra" or asset.tier == "billionaire" then
 			state.Flags.luxury_car_owner = true
 		end
@@ -27809,6 +27812,8 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 	elseif assetType == "Properties" then
 		state.Flags.has_property = true
 		state.Flags.homeowner = true
+		-- CRITICAL FIX #ASSET-GUARANTEE-3: Track purchase age for event injection boost!
+		state.Flags.last_property_purchase_age = state.Age or 0
 		if asset.tier == "luxury" or asset.tier == "elite" or asset.tier == "ultra" or asset.tier == "billionaire" then
 			state.Flags.luxury_homeowner = true
 		end
