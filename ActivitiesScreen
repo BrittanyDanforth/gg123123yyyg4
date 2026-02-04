@@ -9597,8 +9597,11 @@ function ActivitiesScreen:showActivityEventCard(activityId, success, serverMessa
 		eventText = eventText .. "\n\n" .. serverMessage
 	end
 	
-	-- Add effect info if available (but not for combat activities where effect is unknown)
-	if item and item.effect and item.effect ~= "??" then
+	-- CRITICAL FIX #SURGERY-EFFECT: Don't show effect text when activity fails!
+	-- User bug: "ON THE SURGERY IT SAYS COMPLICATIONS -20 HEALTH -15 HAPPINESS AND THEN +40 HEALTH (35% RISK) UNDER IT"
+	-- Only show effect info if activity succeeded AND it's not a failure template
+	local isFailureResult = not success or (template and template.isFailure)
+	if item and item.effect and item.effect ~= "??" and not isFailureResult then
 		eventText = eventText .. "\n\n📊 " .. item.effect
 	end
 	
@@ -9807,13 +9810,16 @@ function ActivitiesScreen:showActivityResult(success, message, item, emoji, wasC
 		end
 	-- Second priority: Check if the item has effect text we can display
 	-- CRITICAL FIX: Only show effect text if it doesn't contain ranges like "$50K-500K"
+	-- CRITICAL FIX #SURGERY-EFFECT-2: Don't show effect for risky activities (hasRisk)
 	elseif item and item.effect and isActualSuccess then
 		local effectText = item.effect
 		-- Don't show effects that have ranges (indicated by "-" in dollar amounts)
 		-- or are just descriptions of what MIGHT happen
+		-- ALSO don't show for hasRisk activities - their effect is conditional!
 		local hasRange = effectText:match("%$%d+[KkMm]?%s*%-%s*%$?%d+") or effectText:match("%$%d+[KkMm]?%s*%-%s*%d+")
-		if not hasRange and not item.risk then
-			-- Only show for non-crime activities without reward ranges
+		local isRiskyActivity = item.risk or item.hasRisk
+		if not hasRange and not isRiskyActivity then
+			-- Only show for non-crime/non-risky activities without reward ranges
 			statChangesText = "\n\n📊 " .. effectText
 		end
 	end
