@@ -1908,27 +1908,37 @@ Adult.events = {
 		oneTime = true,
 		blockedByFlags = { in_prison = true, incarcerated = true },
 
-		choices = {
-			{ 
-				text = "Buy a sports car ($10,000)", 
-				effects = { Money = -10000, Happiness = 8 },
-				setFlags = { midlife_crisis = true, has_car = true }, 
-				eligibility = function(state) return (state.Money or 0) >= 10000, "💸 Need $10,000 for sports car" end,
-				feedText = "🏎️ Bought a sports car! Feeling alive!",
-				onResolve = function(state)
-					if state.AddAsset then
-						state:AddAsset("Vehicles", {
-							id = "midlife_car_" .. tostring(state.Age or 0),
-							name = "Midlife Crisis Sports Car",
-							emoji = "🏎️",
-							price = 45000,
-							value = 40000,
-							condition = 95,
-							isEventAcquired = true,
-						})
-					end
-				end 
-			},
+	choices = {
+		{ 
+			text = "Buy a sports car ($10,000)", 
+			effects = { Money = -10000, Happiness = 8 },
+			setFlags = { midlife_crisis = true, has_car = true }, 
+			-- CRITICAL FIX: Check for both money AND driver's license!
+			eligibility = function(state) 
+				local hasLicense = state.Flags and (state.Flags.has_license or state.Flags.drivers_license or state.Flags.driver_license or state.Flags.has_drivers_license)
+				if not hasLicense then
+					return false, "🚗 Need a driver's license first! Go to Activities to get one."
+				end
+				if (state.Money or 0) < 10000 then
+					return false, "💸 Need $10,000 for sports car"
+				end
+				return true
+			end,
+			feedText = "🏎️ Bought a sports car! Feeling alive!",
+			onResolve = function(state)
+				if state.AddAsset then
+					state:AddAsset("Vehicles", {
+						id = "midlife_car_" .. tostring(state.Age or 0),
+						name = "Midlife Crisis Sports Car",
+						emoji = "🏎️",
+						price = 45000,
+						value = 40000,
+						condition = 95,
+						isEventAcquired = true,
+					})
+				end
+			end 
+		},
 			{ 
 				text = "Treat yourself to something nice ($3,000)", 
 				effects = { Money = -3000, Happiness = 5 },

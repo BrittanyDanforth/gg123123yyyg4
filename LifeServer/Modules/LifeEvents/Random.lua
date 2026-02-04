@@ -339,48 +339,68 @@ Random.events = {
 					end
 				end,
 			},
-			{
-				text = "Buy a new car ($5,000)",
-				effects = { Money = -5000, Happiness = 5 },
-				eligibility = function(state) return (state.Money or 0) >= 5000, "💸 Need $5,000 for new car" end,
-				feedText = "🚗 Bought a new car for $5000! Fresh start!",
-				onResolve = function(state)
-					local vehicles = state.Assets and state.Assets.Vehicles
-					if vehicles and #vehicles > 0 then table.remove(vehicles, 1) end
-					if state.AddAsset then
-						state:AddAsset("Vehicles", {
-							id = "replacement_car_" .. tostring(state.Age or 0),
-							name = "New Reliable Car",
-							emoji = "🚗",
-							price = 5000,
-							value = 4500,
-							condition = 85,
-							isEventAcquired = true,
-						})
-					end
-				end,
-			},
-			{
-				text = "Buy a used car ($2,000)",
-				effects = { Money = -2000, Happiness = 2 },
-				eligibility = function(state) return (state.Money or 0) >= 2000, "💸 Need $2,000 for used car" end,
-				feedText = "🚗 Got a $2000 used car. Better than nothing!",
-				onResolve = function(state)
-					local vehicles = state.Assets and state.Assets.Vehicles
-					if vehicles and #vehicles > 0 then table.remove(vehicles, 1) end
-					if state.AddAsset then
-						state:AddAsset("Vehicles", {
-							id = "used_car_" .. tostring(state.Age or 0),
-							name = "Used Car",
-							emoji = "🚗",
-							price = 2000,
-							value = 1500,
-							condition = 60,
-							isEventAcquired = true,
-						})
-					end
-				end,
-			},
+		{
+			text = "Buy a new car ($5,000)",
+			effects = { Money = -5000, Happiness = 5 },
+			-- CRITICAL FIX: Require driver's license to buy replacement car
+			eligibility = function(state) 
+				local hasLicense = state.Flags and (state.Flags.has_license or state.Flags.drivers_license or state.Flags.driver_license or state.Flags.has_drivers_license)
+				if not hasLicense then
+					return false, "🚗 Need a driver's license first! Go to Activities."
+				end
+				if (state.Money or 0) < 5000 then
+					return false, "💸 Need $5,000 for new car"
+				end
+				return true
+			end,
+			feedText = "🚗 Bought a new car for $5000! Fresh start!",
+			onResolve = function(state)
+				local vehicles = state.Assets and state.Assets.Vehicles
+				if vehicles and #vehicles > 0 then table.remove(vehicles, 1) end
+				if state.AddAsset then
+					state:AddAsset("Vehicles", {
+						id = "replacement_car_" .. tostring(state.Age or 0),
+						name = "New Reliable Car",
+						emoji = "🚗",
+						price = 5000,
+						value = 4500,
+						condition = 85,
+						isEventAcquired = true,
+					})
+				end
+			end,
+		},
+		{
+			text = "Buy a used car ($2,000)",
+			effects = { Money = -2000, Happiness = 2 },
+			-- CRITICAL FIX: Require driver's license to buy replacement car
+			eligibility = function(state) 
+				local hasLicense = state.Flags and (state.Flags.has_license or state.Flags.drivers_license or state.Flags.driver_license or state.Flags.has_drivers_license)
+				if not hasLicense then
+					return false, "🚗 Need a driver's license first! Go to Activities."
+				end
+				if (state.Money or 0) < 2000 then
+					return false, "💸 Need $2,000 for used car"
+				end
+				return true
+			end,
+			feedText = "🚗 Got a $2000 used car. Better than nothing!",
+			onResolve = function(state)
+				local vehicles = state.Assets and state.Assets.Vehicles
+				if vehicles and #vehicles > 0 then table.remove(vehicles, 1) end
+				if state.AddAsset then
+					state:AddAsset("Vehicles", {
+						id = "used_car_" .. tostring(state.Age or 0),
+						name = "Used Car",
+						emoji = "🚗",
+						price = 2000,
+						value = 1500,
+						condition = 60,
+						isEventAcquired = true,
+					})
+				end
+			end,
+		},
 			{
 				text = "Go without a car",
 				effects = { Happiness = -8 },

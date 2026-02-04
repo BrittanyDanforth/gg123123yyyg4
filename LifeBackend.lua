@@ -27596,10 +27596,10 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 
 		-- Vehicle-specific: require driver's license
 		-- CRITICAL FIX: Check ALL possible license flag names for consistency
-		local hasLicense = state.Flags and (state.Flags.has_license or state.Flags.drivers_license or state.Flags.driver_license)
+		local hasLicense = state.Flags and (state.Flags.has_license or state.Flags.drivers_license or state.Flags.driver_license or state.Flags.has_drivers_license)
 		if not hasLicense then
 			debugPrint("  FAILED: No driver's license")
-			return { success = false, message = "You need a driver's license first!" }
+			return { success = false, message = "🚗 You need a driver's license to buy a vehicle! Go to Activities to get one." }
 		end
 	elseif assetType == "Items" then
 		minAge = asset.minAge or 14 -- Shop items can be bought younger
