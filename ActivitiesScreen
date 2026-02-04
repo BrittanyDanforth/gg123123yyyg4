@@ -4359,8 +4359,35 @@ function ActivitiesScreen:createActivityCard(parent, item, order, accentColor, p
 	effectLabel.ZIndex = 86
 	effectLabel.Parent = effectBadge
 
-	-- Minigame badge (more visible) - CRITICAL UI FIX: Responsive sizing
-	if item.hasMinigame then
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #LOCK-TEXT-1: Show lock reason INSTEAD of minigame badge when locked!
+	-- User bug: "IT DOSENT EVEN SAY I NEED TO GO TO COLLEGE"
+	-- When locked, replace minigame badge with the lock reason text
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isLockedDueToFlag = not meetsFlag and item.requiresFlag
+	
+	if isLockedDueToFlag and item.lockedText then
+		-- Show locked reason text instead of minigame badge
+		local lockBadge = Instance.new("Frame")
+		lockBadge.Size = UDim2.new(0, IS_TINY_PHONE and 180 or 220, 0, IS_TINY_PHONE and 20 or 24)
+		lockBadge.Position = UDim2.new(0, IS_TINY_PHONE and 70 or 84, 0, IS_TINY_PHONE and 52 or 62)
+		lockBadge.BackgroundColor3 = C.RedPale or Color3.fromRGB(254, 226, 226)
+		lockBadge.ZIndex = 85
+		lockBadge.Parent = card
+		UI.pill(lockBadge)
+		
+		local lockLabel = Instance.new("TextLabel")
+		lockLabel.Size = UDim2.fromScale(1, 1)
+		lockLabel.BackgroundTransparency = 1
+		lockLabel.Font = F.Medium
+		lockLabel.TextSize = IS_TINY_PHONE and 10 or (IS_SMALL_PHONE and 11 or 12)
+		lockLabel.TextColor3 = C.Red or Color3.fromRGB(220, 38, 38)
+		lockLabel.TextTruncate = Enum.TextTruncate.AtEnd
+		lockLabel.Text = item.lockedText
+		lockLabel.ZIndex = 86
+		lockLabel.Parent = lockBadge
+	elseif item.hasMinigame then
+		-- Minigame badge (more visible) - CRITICAL UI FIX: Responsive sizing
 		local miniBadge = Instance.new("Frame")
 		miniBadge.Size = UDim2.new(0, IS_TINY_PHONE and 65 or 75, 0, IS_TINY_PHONE and 18 or 20)
 		miniBadge.Position = UDim2.new(0, IS_TINY_PHONE and 70 or 84, 0, IS_TINY_PHONE and 52 or 64)
@@ -4497,30 +4524,26 @@ function ActivitiesScreen:createActivityCard(parent, item, order, accentColor, p
 			end)
 		end)
 	else
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #312: More helpful error messages for locked activities
-		local btnText = "🔒 "
+		-- CRITICAL FIX #LOCK-TEXT-2: Button text should be SHORT - details are in the lock badge!
+		-- User bug: "$35000 text is completely out of the grey lock button"
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local btnText = "🔒"
 		if age < (item.minAge or 0) then
-			btnText = btnText .. "Age " .. (item.minAge or 0)
+			btnText = "🔒 Age " .. (item.minAge or 0)
 		elseif money < cost then
-			btnText = "💵 Need $" .. cost
+			-- CRITICAL FIX: Format cost nicely - use K for thousands
+			if cost >= 1000 then
+				btnText = "💵 $" .. math.floor(cost / 1000) .. "K"
+			else
+				btnText = "💵 $" .. cost
+			end
 		elseif self:isInJail() then
 			btnText = "⛓️ Jailed"
 		elseif not meetsFlag then
-			-- CRITICAL FIX #312: Show specific requirement for locked activities
-			if item.requiresFlag == "in_mob" then
-				btnText = "🔫 Join Mafia"
-			elseif item.requiresFlag == "is_royalty" or item.requiresFlag == "royal_birth" then
-				btnText = "👑 Royalty Only"
-			elseif item.requiresFlag == "is_monarch" then
-				-- CRITICAL FIX #KID-FRIENDLY-ROYAL-9: Kid-friendly text
-				-- CRITICAL FIX: Apply gender-aware title
-				local monarchTitle = self:getGender() == "Female" and "Queen" or "King"
-				btnText = "👑 " .. monarchTitle .. " Only"
-			elseif item.requiresFlag == "has_job" or item.requiresFlag == "employed" then
-				btnText = "💼 Need Job"
-			else
-				btnText = "🔒 Locked"
-			end
+			-- CRITICAL FIX #LOCK-TEXT-3: Just show "🔒 Locked" - the lock badge shows WHY
+			btnText = "🔒 Locked"
 		elseif not meetsMaxAge then
 			btnText = "🔒 Too Old"
 		else
