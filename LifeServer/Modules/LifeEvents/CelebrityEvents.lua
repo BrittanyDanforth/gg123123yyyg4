@@ -2451,11 +2451,45 @@ CelebrityEvents.GeneralFameEvents = {
 	},
 	
 	-- LIFETIME ACHIEVEMENT
+	-- CRITICAL FIX: Dynamic text based on actual career path!
+	-- User complaint: "lifetime achievement says youre being honored with a lifetime achievement award a career milestone! BRO WHAT??? THATS SO LIKE NOT SPECIFIC"
 	{
 		id = "lifetime_achievement_award",
-		title = "🏆 Lifetime Achievement",
+		title = function(state)
+			local flags = state.Flags or {}
+			if flags.rapper or flags.hip_hop_experience then return "🏆 Hip-Hop Legend Award"
+			elseif flags.actor or flags.acting_experience then return "🏆 Lifetime Achievement in Film"
+			elseif flags.musician or flags.music_industry then return "🏆 Music Legend Award"
+			elseif flags.singer or flags.vocal_talent then return "🏆 Lifetime Achievement in Music"
+			elseif flags.athlete or flags.sports_career then return "🏆 Sports Hall of Fame"
+			elseif flags.streamer or flags.content_creator then return "🏆 Digital Pioneer Award"
+			elseif flags.influencer then return "🏆 Social Media Icon Award"
+			else return "🏆 Lifetime Achievement Award" end
+		end,
 		emoji = "🏆",
-		text = "You're being honored with a Lifetime Achievement Award. A career milestone!",
+		text = function(state)
+			local flags = state.Flags or {}
+			local job = state.CurrentJob or state.CareerInfo and state.CareerInfo.lastJob
+			local jobName = job and job.name or "your career"
+			
+			if flags.rapper or flags.hip_hop_experience then
+				return "The industry is honoring you with the Hip-Hop Lifetime Achievement Award! From your first mixtape to now, you've shaped the culture. Artists you've never met cite you as an inspiration."
+			elseif flags.actor or flags.acting_experience then
+				return "The Academy is presenting you with a Lifetime Achievement Award for your contributions to film! From your breakout role to your iconic performances, you've defined an era of cinema."
+			elseif flags.musician or flags.music_industry then
+				return "You're being inducted into the Music Hall of Fame! Your songs have been the soundtrack to millions of lives. Tonight, the world celebrates YOUR music."
+			elseif flags.singer or flags.vocal_talent then
+				return "The Recording Academy is presenting you with a Lifetime Achievement Grammy! Your voice has touched hearts across generations."
+			elseif flags.athlete or flags.sports_career then
+				return "You're being inducted into the Sports Hall of Fame! Your athletic achievements have inspired countless young athletes. Your jersey will hang forever."
+			elseif flags.streamer or flags.content_creator then
+				return "You're receiving the Digital Pioneer Award! From your first stream to building an empire, you've changed how the world consumes entertainment."
+			elseif flags.influencer then
+				return "You're receiving the Social Media Icon Award! You turned followers into a movement. Brands, trends, and culture - you shaped it all."
+			else
+				return string.format("After decades in %s, you're being honored with a Lifetime Achievement Award! Your contributions have shaped the industry and inspired the next generation.", jobName)
+			end
+		end,
 		minFame = 80,
 		oneTime = true,
 		maxOccurrences = 1,
@@ -2465,21 +2499,28 @@ CelebrityEvents.GeneralFameEvents = {
 				effects = { Happiness = 30 },
 				fameEffect = 15,
 				setFlags = { lifetime_achievement = true },
-				feed = "There wasn't a dry eye in the house.",
+				feed = function(state)
+					local flags = state.Flags or {}
+					if flags.rapper then return "🎤 'Started from the bottom...' The crowd goes WILD!"
+					elseif flags.actor then return "🎬 Standing ovation. Hollywood royalty. LEGEND status."
+					elseif flags.musician then return "🎵 The orchestra plays your greatest hit. There wasn't a dry eye."
+					elseif flags.athlete then return "🏆 Former teammates and rivals alike applaud. You made history."
+					else return "There wasn't a dry eye in the house." end
+				end,
 			},
 			{
 				text = "Use the platform for a cause",
 				effects = { Happiness = 25, Smarts = 5 },
 				fameEffect = 20,
 				setFlags = { lifetime_achievement = true, activist_celebrity = true },
-				feed = "You used your moment to spotlight an issue.",
+				feed = "You used your moment to spotlight an issue. The speech went viral.",
 			},
 			{
 				text = "Decline - you're not done yet",
 				effects = { Happiness = 10 },
 				fameEffect = 10,
 				setFlags = { still_going = true },
-				feed = "You're not ready to be a legend yet. Respect.",
+				feed = "You're not ready to be a legend yet. The grind continues. Respect.",
 			},
 		},
 	},
