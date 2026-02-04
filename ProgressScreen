@@ -447,7 +447,8 @@ function ProgressScreen:buildAwardsTab()
 	container.BackgroundTransparency = 1
 	container.ScrollBarThickness = 6
 	container.ScrollBarImageColor3 = C.Gray300
-	container.CanvasSize = UDim2.new(0, 0, 0, #AWARDS * 75 + 30)
+	-- CRITICAL FIX #AWARDS-4: Updated canvas size for taller award cards (75 -> 85)
+	container.CanvasSize = UDim2.new(0, 0, 0, #AWARDS * 85 + 30)
 	container.Visible = true
 	container.ZIndex = 81
 	container.Parent = self.contentContainer
@@ -469,7 +470,8 @@ function ProgressScreen:buildAwardsTab()
 	for i, award in ipairs(AWARDS) do
 		local card = Instance.new("Frame")
 		card.Name = "Award_" .. award.id
-		card.Size = UDim2.new(1, -10, 0, 65)
+		-- CRITICAL FIX #AWARDS-1: Taller cards to show unlock time!
+		card.Size = UDim2.new(1, -10, 0, 75)
 		card.BackgroundColor3 = C.White
 		card.LayoutOrder = i
 		card.ZIndex = 82
@@ -496,7 +498,7 @@ function ProgressScreen:buildAwardsTab()
 		
 		local name = Instance.new("TextLabel")
 		name.Size = UDim2.new(1, -75, 0, 22)
-		name.Position = UDim2.new(0, 62, 0, 12)
+		name.Position = UDim2.new(0, 62, 0, 8)
 		name.BackgroundTransparency = 1
 		name.Font = F.Bold
 		name.TextSize = 14
@@ -508,7 +510,7 @@ function ProgressScreen:buildAwardsTab()
 		
 		local desc = Instance.new("TextLabel")
 		desc.Size = UDim2.new(1, -75, 0, 20)
-		desc.Position = UDim2.new(0, 62, 0, 34)
+		desc.Position = UDim2.new(0, 62, 0, 28)
 		desc.BackgroundTransparency = 1
 		desc.Font = F.Body
 		desc.TextSize = 11
@@ -518,11 +520,28 @@ function ProgressScreen:buildAwardsTab()
 		desc.ZIndex = 83
 		desc.Parent = card
 		
+		-- CRITICAL FIX #AWARDS-2: Show when award was unlocked!
+		-- User request: "awards say when it was unlocked like unlocked 2 days ago"
+		local unlockedTimeLabel = Instance.new("TextLabel")
+		unlockedTimeLabel.Name = "UnlockedTime"
+		unlockedTimeLabel.Size = UDim2.new(1, -75, 0, 16)
+		unlockedTimeLabel.Position = UDim2.new(0, 62, 0, 50)
+		unlockedTimeLabel.BackgroundTransparency = 1
+		unlockedTimeLabel.Font = F.Medium
+		unlockedTimeLabel.TextSize = 10
+		unlockedTimeLabel.TextColor3 = C.Green
+		unlockedTimeLabel.TextXAlignment = Enum.TextXAlignment.Left
+		unlockedTimeLabel.Text = ""
+		unlockedTimeLabel.Visible = false
+		unlockedTimeLabel.ZIndex = 83
+		unlockedTimeLabel.Parent = card
+		
 		self.awardItems[award.id] = { 
 			card = card, 
 			iconCircle = iconCircle,
 			icon = icon, 
 			name = name,
+			unlockedTime = unlockedTimeLabel,
 			award = award 
 		}
 	end
@@ -1222,6 +1241,49 @@ function ProgressScreen:refreshAwards()
 		itemData.iconCircle.BackgroundColor3 = unlocked and C.Amber or C.Gray100
 		itemData.icon.Text = unlocked and itemData.award.icon or "🔒"
 		itemData.name.TextColor3 = unlocked and C.AmberDark or C.Gray500
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #AWARDS-3: Show unlock time for unlocked awards!
+		-- User request: "awards say when it was unlocked like unlocked 2 days ago"
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if itemData.unlockedTime then
+			if unlocked and unlockedAwards[id] then
+				-- Awards are saved with: { unlockedAt = os.time(), unlockedAge = X, lifeName = "..." }
+				local awardData = unlockedAwards[id]
+				local unlockTimestamp = type(awardData) == "table" and awardData.unlockedAt or nil
+				local unlockTimeText = ""
+				
+				if unlockTimestamp and type(unlockTimestamp) == "number" then
+					-- Calculate time difference
+					local now = os.time()
+					local diff = now - unlockTimestamp
+					
+					if diff < 60 then
+						unlockTimeText = "✅ Unlocked just now"
+					elseif diff < 3600 then
+						local mins = math.floor(diff / 60)
+						unlockTimeText = string.format("✅ Unlocked %d min%s ago", mins, mins == 1 and "" or "s")
+					elseif diff < 86400 then
+						local hours = math.floor(diff / 3600)
+						unlockTimeText = string.format("✅ Unlocked %d hour%s ago", hours, hours == 1 and "" or "s")
+					else
+						local days = math.floor(diff / 86400)
+						unlockTimeText = string.format("✅ Unlocked %d day%s ago", days, days == 1 and "" or "s")
+					end
+				else
+					unlockTimeText = "✅ Unlocked"
+				end
+				
+				itemData.unlockedTime.Text = unlockTimeText
+				itemData.unlockedTime.Visible = true
+			elseif unlocked and unlockedCurrentLife then
+				-- Just unlocked this life
+				itemData.unlockedTime.Text = "✅ Just unlocked this life!"
+				itemData.unlockedTime.Visible = true
+			else
+				itemData.unlockedTime.Visible = false
+			end
+		end
 	end
 end
 
