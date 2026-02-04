@@ -20868,7 +20868,7 @@ function LifeBackend:resetLife(player)
 	-- so UnlockedAwards and PastLives were lost on rejoin!
 	-- SOLUTION: Save the new state immediately instead of clearing
 	-- ════════════════════════════════════════════════════════════════════════════════
-	self:saveData(player)
+	self:savePlayerData(player)
 	print("[LifeBackend] 🏆 New life saved with preserved awards:", preservedUnlockedAwards and "YES" or "NO")
 
 	debugPrint("Life reset complete for", player.Name, "- all state cleared")

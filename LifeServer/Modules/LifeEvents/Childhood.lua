@@ -3034,6 +3034,32 @@ Childhood.events = {
 		category = "family",
 		tags = { "grandparents", "family", "memories" },
 		
+		-- CRITICAL FIX: Only show if at least one grandparent is alive!
+		eligibility = function(state)
+			local relationships = state.Relationships or {}
+			local hasLivingGrandparent = false
+			
+			for relId, rel in pairs(relationships) do
+				if type(rel) == "table" then
+					local role = (rel.role or ""):lower()
+					local idLower = (relId or ""):lower()
+					-- Check if this is a grandparent relationship
+					if role:find("grand") or idLower:find("grand") then
+						if rel.alive ~= false then
+							hasLivingGrandparent = true
+							break
+						end
+					end
+				end
+			end
+			
+			if not hasLivingGrandparent then
+				return false, "No living grandparents"
+			end
+			
+			return true
+		end,
+		
 		choices = {
 			{ text = "Listen to their stories", effects = { Happiness = 5, Smarts = 3 }, setFlags = { loves_grandparents = true }, feedText = "Their stories from the old days are fascinating!" },
 			{ text = "Bake cookies together", effects = { Happiness = 7 }, feedText = "Nothing beats grandma's cookies. You're learning the secret recipe!" },

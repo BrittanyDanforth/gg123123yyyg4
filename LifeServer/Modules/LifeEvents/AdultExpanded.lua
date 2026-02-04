@@ -1766,6 +1766,28 @@ AdultExpanded.events = {
 		category = "family",
 		tags = { "parents", "aging", "family" },
 		
+		-- CRITICAL FIX: Only show this event if at least one parent is still alive!
+		eligibility = function(state)
+			local relationships = state.Relationships or {}
+			local hasLivingParent = false
+			
+			-- Check if mother is alive
+			if relationships.mother and relationships.mother.alive ~= false then
+				hasLivingParent = true
+			end
+			
+			-- Check if father is alive
+			if relationships.father and relationships.father.alive ~= false then
+				hasLivingParent = true
+			end
+			
+			if not hasLivingParent then
+				return false, "Both parents have passed away"
+			end
+			
+			return true
+		end,
+		
 		choices = {
 			{ 
 				text = "Taking on caregiver role ($200)", 

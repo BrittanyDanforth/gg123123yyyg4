@@ -817,6 +817,26 @@ RelationshipsExpanded.events = {
 		category = "family",
 		tags = { "parents", "approval", "struggle" },
 		
+		-- CRITICAL FIX: Only show if at least one parent is alive!
+		eligibility = function(state)
+			local relationships = state.Relationships or {}
+			local hasLivingParent = false
+			
+			if relationships.mother and relationships.mother.alive ~= false then
+				hasLivingParent = true
+			end
+			
+			if relationships.father and relationships.father.alive ~= false then
+				hasLivingParent = true
+			end
+			
+			if not hasLivingParent then
+				return false, "Both parents have passed away"
+			end
+			
+			return true
+		end,
+		
 		choices = {
 			{ text = "Live your life regardless", effects = { Happiness = 4, Smarts = 2 }, setFlags = { independent_of_parents = true }, feedText = "👨‍👩‍👧 You don't need their approval to be valid." },
 			{ text = "Keep trying to please them", effects = { Happiness = -4 }, setFlags = { seeking_approval = true }, feedText = "👨‍👩‍👧 Never good enough. Always trying." },
