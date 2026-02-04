@@ -4204,12 +4204,79 @@ local function getNextPromotion(jobId)
 end
 
 -- Debug logging
-local DEBUG = false
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- EXTENSIVE DEBUG MODE - Enable for debugging job/promotion/flag issues
+-- Set to true to see detailed logs
+-- ═══════════════════════════════════════════════════════════════════════════════
+local DEBUG = true  -- ENABLED FOR DEBUGGING!
 local function log(...)
 	if DEBUG then print("[OccupationScreen]", ...) end
 end
 local function logWarn(...)
 	warn("[OccupationScreen]", ...)
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL DEBUG: Extensive job/flag logging
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function logJobDebug(action, jobId, jobData, playerState, extraInfo)
+	print("╔═══════════════════════════════════════════════════════════════════════════════╗")
+	print("║ [JOB DEBUG] 💼", action)
+	print("╠═══════════════════════════════════════════════════════════════════════════════╣")
+	print("║ Job ID:", jobId or "nil")
+	if jobData then
+		print("║ Job Name:", jobData.name or "?", "| Category:", jobData.category or "?")
+		print("║ Salary: $"..tostring(jobData.salary or 0), "| Difficulty:", jobData.difficulty or "?")
+		print("║ Min Age:", jobData.minAge or "none", "| Max Age:", jobData.maxAge or "none")
+		print("║ Requirement:", jobData.requirement or "none")
+		if jobData.requiresFlags then
+			print("║ Required Flags:", table.concat(jobData.requiresFlags, ", "))
+		end
+		if jobData.requiresExp then
+			print("║ Requires Exp:", jobData.requiresExp)
+		end
+	end
+	if playerState then
+		print("╠═══════════════════════════════════════════════════════════════════════════════╣")
+		print("║ Player Age:", playerState.Age or "?", "| Money: $"..tostring(playerState.Money or 0))
+		local currentJob = playerState.CurrentJob
+		if currentJob and currentJob.name then
+			print("║ Current Job:", currentJob.name, "| Salary: $"..tostring(currentJob.salary or 0))
+		else
+			print("║ Current Job: Unemployed")
+		end
+		if playerState.CareerInfo then
+			print("║ YearsAtJob:", playerState.CareerInfo.yearsAtJob or 0, "| Performance:", playerState.CareerInfo.performance or "?")
+		end
+		-- Check important career flags
+		if playerState.Flags then
+			local careerFlags = {}
+			local flagsToCheck = {
+				"employed", "has_job", "first_job", "got_promotion",
+				"coder", "computer_skills", "tech_experience", "coding_bootcamp",
+				"musician", "plays_instrument", "music_lessons", "in_a_band",
+				"athlete", "varsity_athlete", "on_sports_team", "school_sports",
+				"artistic", "creative", "art_experience",
+				"criminal", "street_hustler", "petty_criminal", "street_smart",
+				"work_experience", "customer_service", "food_service_experience",
+				"office_experience", "supervisor_experience", "leadership_basics"
+			}
+			for _, flag in ipairs(flagsToCheck) do
+				if playerState.Flags[flag] then
+					table.insert(careerFlags, flag)
+				end
+			end
+			if #careerFlags > 0 then
+				print("║ 🚩 Career Flags:", table.concat(careerFlags, ", "))
+			else
+				print("║ 🚩 Career Flags: (none of tracked flags)")
+			end
+		end
+	end
+	if extraInfo then
+		print("║ Extra:", extraInfo)
+	end
+	print("╚═══════════════════════════════════════════════════════════════════════════════╝")
 end
 
 -- CRITICAL FIX: Action print helper for tracking button clicks
@@ -8871,6 +8938,15 @@ end
 
 function OccupationScreen:finalizeJobApplication(jobId, interviewScore)
 	log("Finalizing job application for: " .. tostring(jobId) .. " with score: " .. interviewScore)
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- EXTENSIVE DEBUG: Log job application details
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local jobData = nil
+	for _, j in ipairs(self.Jobs or {}) do
+		if j.id == jobId then jobData = j break end
+	end
+	logJobDebug("APPLYING FOR JOB (after interview)", jobId, jobData, self.playerState, "Interview Score: "..tostring(interviewScore))
 
 	-- Show loading state
 	self:addFeed("📝 Processing your job application...")
@@ -8884,9 +8960,11 @@ function OccupationScreen:finalizeJobApplication(jobId, interviewScore)
 
 	-- Call server to actually apply for the job
 	-- CRITICAL FIX: Was "Remotes.ApplyForJob" but there's no Remotes table - just use ApplyForJob directly!
+	print("[JOB DEBUG] 📤 Sending ApplyForJob to server... JobID:", jobId, "Score:", interviewScore)
 	local success, result = pcall(function()
 		return ApplyForJob:InvokeServer(jobId, interviewScore)
 	end)
+	print("[JOB DEBUG] 📥 Server response received. Success:", success, "Result:", result and "table" or "nil")
 
 	if success then
 		if result and result.success then
@@ -11393,6 +11471,15 @@ end
 function OccupationScreen:directApplyForJob(jobId)
 	log("=== DIRECT JOB APPLICATION (NO INTERVIEW) ===")
 	log("Job ID:", jobId)
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- EXTENSIVE DEBUG: Log direct job application details
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local jobData = nil
+	for _, j in ipairs(self.Jobs or {}) do
+		if j.id == jobId then jobData = j break end
+	end
+	logJobDebug("DIRECT JOB APPLICATION (no interview)", jobId, jobData, self.playerState, "Special job path")
 
 	if not ApplyForJob then
 		logWarn("ApplyForJob remote not available!")
@@ -11401,10 +11488,12 @@ function OccupationScreen:directApplyForJob(jobId)
 	end
 
 	log("Invoking server ApplyForJob...")
+	print("[JOB DEBUG] 📤 Sending DIRECT ApplyForJob to server... JobID:", jobId)
 	-- CRITICAL FIX: Add pcall protection for server calls
 	local success, result = pcall(function()
 		return ApplyForJob:InvokeServer(jobId)
 	end)
+	print("[JOB DEBUG] 📥 Server response received. Success:", success, "Result:", result and "table" or "nil")
 	if not success then
 		logWarn("ApplyForJob call failed:", result)
 		self:showResult(false, "Server error. Please try again.", "X")

@@ -6115,11 +6115,45 @@ showEvent = function(payload)
 				if not EventUI.currentEventId then return end
 				
 				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- EXTENSIVE DEBUG: Log choice selection for debugging flag/progression issues
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				print("═══════════════════════════════════════════════════════════════")
+				print("[CHOICE DEBUG] 🎯 CHOICE SELECTED!")
+				print("[CHOICE DEBUG] Event ID:", EventUI.currentEventId)
+				print("[CHOICE DEBUG] Choice Index:", choiceIndex)
+				print("[CHOICE DEBUG] Choice Text:", choice.text or "N/A")
+				print("[CHOICE DEBUG] Has Effects:", choice.effects and "YES" or "NO")
+				if choice.effects then
+					for stat, val in pairs(choice.effects) do
+						print("[CHOICE DEBUG]   Effect:", stat, "=", val)
+					end
+				end
+				print("[CHOICE DEBUG] Has SetFlags:", choice.setFlags and "YES" or "NO")
+				if choice.setFlags then
+					for flag, val in pairs(choice.setFlags) do
+						print("[CHOICE DEBUG]   SetFlag:", flag, "=", tostring(val))
+					end
+				end
+				print("[CHOICE DEBUG] Has ClearFlags:", choice.clearFlags and "YES" or "NO")
+				if choice.clearFlags then
+					for flag, val in pairs(choice.clearFlags) do
+						print("[CHOICE DEBUG]   ClearFlag:", flag, "=", tostring(val))
+					end
+				end
+				print("[CHOICE DEBUG] Has Minigame:", minigameType and "YES ("..tostring(minigameType)..")" or "NO")
+				print("[CHOICE DEBUG] FeedText:", choice.feedText or "N/A")
+				print("[CHOICE DEBUG] Is Activity Event:", payload.isActivityEvent and "YES" or "NO")
+				print("[CHOICE DEBUG] Is Mafia Operation:", payload.isMafiaOperation and "YES" or "NO")
+				print("[CHOICE DEBUG] Requires Gamepass:", choice.requiresGamepass or "NONE")
+				print("═══════════════════════════════════════════════════════════════")
+				
+				-- ═══════════════════════════════════════════════════════════════════════════════
 				-- CRITICAL FIX: Block clicking UNAVAILABLE choices (from retry after can't afford)
 				-- These choices are grayed out and player should pick a different one
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				if isUnavailable then
 					-- Show feedback that this choice isn't available
+					print("[CHOICE DEBUG] ❌ BLOCKED - Choice is UNAVAILABLE")
 					flashScreen(Color3.fromRGB(255, 100, 100), 0.5, 0.2)
 					-- Don't process - they need to pick a different choice
 					return
@@ -6132,6 +6166,7 @@ showEvent = function(payload)
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				if cannotAfford then
 					-- Show feedback that player can't afford this
+					print("[CHOICE DEBUG] ❌ BLOCKED - Cannot afford this choice")
 					flashScreen(Color3.fromRGB(255, 180, 100), 0.5, 0.2)  -- Orange flash
 					-- Don't process - they need to pick an affordable choice
 					return
@@ -6139,6 +6174,7 @@ showEvent = function(payload)
 				
 				if isUnavailable then
 					-- Show feedback that player can't use this option
+					print("[CHOICE DEBUG] ❌ BLOCKED - Choice is unavailable (non-money reason)")
 					flashScreen(Color3.fromRGB(200, 150, 100), 0.5, 0.2)  -- Brown flash for unavailable
 					-- Don't process - they need to pick an available choice
 					return
@@ -6200,6 +6236,7 @@ showEvent = function(payload)
 				if minigameType and minigamesInstance then
 					pendingMinigameEventId     = EventUI.currentEventId
 					pendingMinigameChoiceIndex = choiceIndex
+					print("[CHOICE DEBUG] 🎮 Starting minigame:", minigameType, "| Context:", minigameContext)
 					hideEvent()
 
 					-- CRITICAL FIX #CONTEXT-3: Pass minigame options for proper question bank!
@@ -6208,6 +6245,8 @@ showEvent = function(payload)
 						title = minigameTitle,
 					}
 					minigamesInstance:play(minigameType, function(won, data)
+						print("[CHOICE DEBUG] 🎮 Minigame complete! Won:", won)
+						print("[CHOICE DEBUG] 📤 Sending choice to server: Event=", pendingMinigameEventId, "Choice=", pendingMinigameChoiceIndex)
 						SubmitChoice:FireServer(pendingMinigameEventId, pendingMinigameChoiceIndex)
 						if MinigameResult then
 							MinigameResult:FireServer(won, data)
@@ -6216,6 +6255,7 @@ showEvent = function(payload)
 						pendingMinigameChoiceIndex = nil
 					end, choiceMinigameOptions)
 				else
+					print("[CHOICE DEBUG] 📤 Sending choice to server: Event=", EventUI.currentEventId, "Choice=", choiceIndex)
 					SubmitChoice:FireServer(EventUI.currentEventId, choiceIndex)
 					hideEvent()
 				end
@@ -8947,6 +8987,70 @@ local firstSync = true
 
 SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	if not state then return end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- EXTENSIVE DEBUG: Log state sync for debugging flags/progression/promotion issues
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	print("╔═══════════════════════════════════════════════════════════════════════════════╗")
+	print("║ [STATE SYNC DEBUG] 📥 STATE UPDATE RECEIVED FROM SERVER")
+	print("╠═══════════════════════════════════════════════════════════════════════════════╣")
+	print("║ Age:", state.Age, "| Name:", state.Name or "N/A", "| Money: $"..tostring(state.Money or 0))
+	if state.Stats then
+		print("║ Stats: Health="..tostring(state.Stats.Health or "?")..", Happy="..tostring(state.Stats.Happiness or "?")..", Smarts="..tostring(state.Stats.Smarts or "?")..", Looks="..tostring(state.Stats.Looks or "?"))
+	end
+	if state.CurrentJob then
+		print("║ Job:", state.CurrentJob.name or "Unemployed", "| Salary: $"..tostring(state.CurrentJob.salary or 0))
+	else
+		print("║ Job: Unemployed")
+	end
+	if state.CareerInfo then
+		print("║ CareerInfo: YearsAtJob="..tostring(state.CareerInfo.yearsAtJob or 0)..", Performance="..tostring(state.CareerInfo.performance or "?"))
+	end
+	print("║ Feed Text:", lastFeedText or "none")
+	
+	-- DEBUG: Log important flags
+	if state.Flags then
+		local importantFlags = {}
+		local flagsToCheck = {
+			"employed", "has_job", "first_job", "got_promotion", "criminal", "in_prison",
+			"musician", "coder", "athlete", "artistic", "varsity_athlete", "in_a_band",
+			"life_opportunity_started", "opportunity_committed", "opportunity_success",
+			"early_achiever", "academic_achiever", "athletic_achiever", "tech_talent", "music_talent",
+			"promotion_journey_started", "love_story_started", "continued_as_child",
+			"opp_type_academic", "opp_type_athletic", "opp_type_music", "opp_type_tech", "opp_type_creative", "opp_type_entertainment",
+			"challenge_direct", "challenge_clever", "faced_challenge", "learned_from_failure", "resilient"
+		}
+		for _, flag in ipairs(flagsToCheck) do
+			if state.Flags[flag] then
+				table.insert(importantFlags, flag)
+			end
+		end
+		if #importantFlags > 0 then
+			print("║ 🚩 ACTIVE FLAGS:", table.concat(importantFlags, ", "))
+		else
+			print("║ 🚩 ACTIVE FLAGS: (none of the tracked flags)")
+		end
+	else
+		print("║ 🚩 FLAGS: nil")
+	end
+	
+	-- DEBUG: Log PendingStoryArcs if any
+	if state.PendingStoryArcs then
+		print("║ 📖 PENDING STORY ARCS:")
+		for arcId, arcData in pairs(state.PendingStoryArcs) do
+			print("║   -", arcId, "-> Event:", arcData.eventId or "?", "| TargetAge:", arcData.targetAge or "?")
+		end
+	end
+	
+	-- DEBUG: Log result data if present
+	if resultData then
+		print("║ 📊 RESULT DATA RECEIVED:")
+		if resultData.showPopup then print("║   showPopup:", resultData.showPopup) end
+		if resultData.title then print("║   title:", resultData.title) end
+		if resultData.wasSuccess ~= nil then print("║   wasSuccess:", resultData.wasSuccess) end
+		if resultData.fatal then print("║   FATAL (death):", resultData.fatal) end
+	end
+	print("╚═══════════════════════════════════════════════════════════════════════════════╝")
 
 	-- Only log significant state changes, not every sync (reduces spam)
 	local ageChanged = currentState and currentState.Age ~= state.Age
