@@ -26957,9 +26957,12 @@ function LifeBackend:handlePromotion(player)
 	local currentCategory = (state.CurrentJob.category and state.CurrentJob.category:lower()) or "entry"
 
 	-- Map categories to allowed career tracks
+	-- CRITICAL FIX #TRACK-1: service category should use service_food, NOT entry_food!
+	-- entry_food stays in entry category (fastfood → shift_supervisor → store_manager)
+	-- service_food is for service category (waiter → shift_lead → restaurant_manager)
 	local categoryToTracks = {
 		entry = { "entry", "entry_service", "entry_food", "office" },
-		service = { "entry_service", "entry_food" },
+		service = { "entry_service", "service_food" },
 		office = { "office" },
 		tech = { "tech_dev", "tech_web", "tech_mobile", "tech_data", "tech_security", "tech_devops" },
 		-- CRITICAL FIX: Updated to use new separate medical tracks - NO more dentist-to-vet promotions!

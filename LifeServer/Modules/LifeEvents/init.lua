@@ -74,6 +74,7 @@ end
 
 -- Safely get a string field that might be a function
 -- Returns: string (resolved value or empty string on failure)
+-- CRITICAL FIX #SILENT-1: Now logs pcall errors instead of silently returning ""
 local function safeGetString(value, state)
 	if type(value) == "string" then
 		return value
@@ -81,6 +82,9 @@ local function safeGetString(value, state)
 		local success, result = pcall(value, state)
 		if success and type(result) == "string" then
 			return result
+		elseif not success then
+			-- CRITICAL FIX: Log the error instead of silently failing!
+			warn("[LifeEvents] safeGetString pcall error:", tostring(result))
 		end
 	end
 	return ""
@@ -88,6 +92,7 @@ end
 
 -- Safely get a table field that might be a function (for choices, tags, etc.)
 -- Returns: table (resolved value or empty table on failure)
+-- CRITICAL FIX #SILENT-2: Now logs pcall errors instead of silently returning {}
 local function safeGetTable(value, state)
 	if type(value) == "table" then
 		return value
@@ -95,6 +100,9 @@ local function safeGetTable(value, state)
 		local success, result = pcall(value, state)
 		if success and type(result) == "table" then
 			return result
+		elseif not success then
+			-- CRITICAL FIX: Log the error instead of silently failing!
+			warn("[LifeEvents] safeGetTable pcall error:", tostring(result))
 		end
 	end
 	return {}
@@ -898,6 +906,30 @@ local function canEventTrigger(event, state)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if state.IsDead or flags.dead or (state.Stats and state.Stats.Health and state.Stats.Health <= 0) then
 		return false -- Dead players can't have events
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #STORY-ARC-2: Story arc followup events (step 2+) should ONLY trigger
+	-- when they're scheduled in PendingStoryArcs! This prevents random popups.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if event.storyArcId and event.storyArcStep and event.storyArcStep > 1 then
+		-- This is a followup event in a story arc - check if it's actually scheduled
+		if not state.PendingStoryArcs or not state.PendingStoryArcs[event.storyArcId] then
+			-- Not scheduled - block this event from random selection
+			return false
+		end
+		-- Check if the scheduled event matches this event
+		local arcData = state.PendingStoryArcs[event.storyArcId]
+		if arcData.eventId ~= event.id then
+			-- Different event scheduled for this arc - block
+			return false
+		end
+		-- Check if targetAge has been reached
+		local age = state.Age or 0
+		if arcData.targetAge and age < arcData.targetAge then
+			-- Not time yet - block
+			return false
+		end
 	end
 	
 	-- ═════════════════════════════════════════════════════════════════════════════════════
@@ -2509,6 +2541,10 @@ local function canEventTrigger(event, state)
 			if result == false then
 				return false -- Custom condition check failed
 			end
+		else
+			-- CRITICAL FIX #SILENT-3: Log customCheck errors AND block the event!
+			warn("[LifeEvents] cond.customCheck pcall error for event '" .. tostring(event.id) .. "':", tostring(result), "- BLOCKING event")
+			return false -- Block event if customCheck errors
 		end
 	end
 	
@@ -2519,6 +2555,10 @@ local function canEventTrigger(event, state)
 			if result == false then
 				return false -- Custom condition check failed
 			end
+		else
+			-- CRITICAL FIX #SILENT-4: Log event.customCheck errors AND block the event!
+			warn("[LifeEvents] event.customCheck pcall error for event '" .. tostring(event.id) .. "':", tostring(result), "- BLOCKING event")
+			return false -- Block event if customCheck errors
 		end
 	end
 	
@@ -3278,6 +3318,25 @@ function LifeEvents.buildYearQueue(state, options)
 				self.PendingFeed = text
 			end
 			return self
+		end
+	end
+	-- CRITICAL FIX #METHODS-EARLY-3: Also inject AddAsset for events that grant assets!
+	-- User bug: Some events use state:AddAsset() but it wasn't available
+	if not state.AddAsset then
+		state.AddAsset = function(self, assetType, assetData)
+			self.Assets = self.Assets or {}
+			self.Assets[assetType] = self.Assets[assetType] or {}
+			table.insert(self.Assets[assetType], assetData)
+			return self
+		end
+	end
+	-- CRITICAL FIX #METHODS-EARLY-4: Inject GetFlag helper for consistent flag checking
+	if not state.GetFlag then
+		state.GetFlag = function(self, flagName)
+			if self.Flags and self.Flags[flagName] then
+				return self.Flags[flagName]
+			end
+			return nil
 		end
 	end
 	
@@ -4300,6 +4359,44 @@ function LifeEvents.buildYearQueue(state, options)
 						recordEventShown(state, event)
 						return selectedEvents -- Critical priority!
 					end
+				end
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #STORY-ARC-1: STORY ARC FOLLOWUP EVENT INJECTION!
+	-- BUG: Story arc events (like big_heist_team_assembly) were sometimes triggering
+	-- randomly through normal selection, OR not triggering at all when scheduled!
+	-- FIX: Check PendingStoryArcs and inject scheduled events as HIGH PRIORITY!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.PendingStoryArcs then
+		for arcId, arcData in pairs(state.PendingStoryArcs) do
+			-- Check if this arc's targetAge has been reached
+			if arcData.targetAge and age >= arcData.targetAge and arcData.eventId then
+				local followupEvent = AllEvents[arcData.eventId]
+				if followupEvent then
+					local occurCount = (history.occurrences[arcData.eventId] or 0)
+					-- Only inject if not already shown and passes canEventTrigger
+					if occurCount == 0 and canEventTrigger(followupEvent, state) then
+						print("[LifeEvents] 📖 INJECTING STORY ARC FOLLOWUP:", arcData.eventId, "| Arc:", arcId, "| Age:", age)
+						table.insert(selectedEvents, followupEvent)
+						recordEventShown(state, followupEvent)
+						return selectedEvents -- Story arc followups take HIGH priority!
+					elseif occurCount > 0 then
+						-- Event already shown, clear the pending arc
+						print("[LifeEvents] 📖 Story arc event already shown, clearing:", arcData.eventId)
+						state.PendingStoryArcs[arcId] = nil
+						if state.Flags then
+							state.Flags["pending_" .. arcId] = nil
+						end
+					else
+						print("[LifeEvents] 📖 Story arc event failed canEventTrigger:", arcData.eventId)
+					end
+				else
+					-- Event doesn't exist, clear the arc
+					warn("[LifeEvents] 📖 Story arc event not found:", arcData.eventId, "- clearing arc")
+					state.PendingStoryArcs[arcId] = nil
 				end
 			end
 		end
@@ -6148,6 +6245,36 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #DEBUG-1: Comprehensive event selection logging
+	-- Helps debug "random popup" issues by showing exactly why events were selected
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if #selectedEvents > 0 then
+		for i, evt in ipairs(selectedEvents) do
+			local eventId = evt.id or "unknown"
+			local eventCat = evt.category or "none"
+			local eventWeight = evt.weight or 0
+			local eventArc = evt.storyArcId or "none"
+			local eventStep = evt.storyArcStep or 0
+			
+			print(string.format("[LifeEvents] 🎯 EVENT SELECTED #%d: '%s' | Category: %s | Weight: %d | Age: %d | StoryArc: %s (step %d)",
+				i, eventId, eventCat, eventWeight, state.Age or 0, eventArc, eventStep))
+			
+			-- Log key eligibility factors
+			if evt.requiresFlags then
+				local reqFlags = {}
+				for k, v in pairs(evt.requiresFlags) do
+					table.insert(reqFlags, k .. "=" .. tostring(v))
+				end
+				if #reqFlags > 0 then
+					print(string.format("[LifeEvents] 📋 Required flags: %s", table.concat(reqFlags, ", ")))
+				end
+			end
+		end
+	else
+		print(string.format("[LifeEvents] ⚪ No events selected for age %d (stage: %s)", state.Age or 0, stage.id or "unknown"))
+	end
+	
 	return selectedEvents
 end
 
@@ -6813,6 +6940,24 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 				self.PendingFeed = text
 			end
 			return self
+		end
+	end
+	-- CRITICAL FIX #METHODS-EARLY-3b: Also inject AddAsset in completeEvent!
+	if not state.AddAsset then
+		state.AddAsset = function(self, assetType, assetData)
+			self.Assets = self.Assets or {}
+			self.Assets[assetType] = self.Assets[assetType] or {}
+			table.insert(self.Assets[assetType], assetData)
+			return self
+		end
+	end
+	-- CRITICAL FIX #METHODS-EARLY-4b: Inject GetFlag helper
+	if not state.GetFlag then
+		state.GetFlag = function(self, flagName)
+			if self.Flags and self.Flags[flagName] then
+				return self.Flags[flagName]
+			end
+			return nil
 		end
 	end
 	
