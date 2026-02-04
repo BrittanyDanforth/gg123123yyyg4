@@ -5974,10 +5974,11 @@ function OccupationScreen:getNextPathUnlock()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- SHOW ALL JOBS - No pagination (user requested removal of Load More button)
+-- SMOOTH JOB RENDERING - Show all jobs without lag (no Load More button)
+-- Renders jobs in small batches with micro-delays to prevent UI freezing
 -- ═══════════════════════════════════════════════════════════════════════════════
-local JOBS_PER_PAGE = 999 -- Show ALL jobs at once (no Load More needed)
-local JOBS_LOAD_MORE = 999 -- Not used anymore
+local JOBS_BATCH_SIZE = 8 -- Render this many jobs per frame
+local JOBS_BATCH_DELAY = 0.03 -- Small delay between batches (30ms) for smooth rendering
 
 function OccupationScreen:populateJobs()
 	-- CRITICAL FIX: Check if we're still on jobs tab to prevent glitches
@@ -6969,7 +6970,10 @@ function OccupationScreen:populateJobs()
 		end
 	end
 	
-	-- Store for "Load More" functionality
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SMOOTH BATCHED RENDERING - Show all jobs without lag or Load More button
+	-- Renders jobs in small batches with micro-delays to keep UI responsive
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	self._allFilteredJobs = allJobs
 	self._jobsDisplayed = 0
 	self._currentJobOrder = order
@@ -6977,25 +6981,47 @@ function OccupationScreen:populateJobs()
 	self._jobAge = age
 	self._jobEduLevel = eduLevel
 	
-	-- Initial batch render (only first JOBS_PER_PAGE jobs)
-	local initialBatch = math.min(JOBS_PER_PAGE, #allJobs)
-	for i = 1, initialBatch do
-		local job = allJobs[i]
-		if job._isLocked then
-			self:createLockedJobCard(section, job, order, job._lockReason)
-		else
-			self:createJobCard(section, job, order, age, eduLevel)
-		end
-		order = order + 1
-		jobsShown = jobsShown + 1
-		self._jobsDisplayed = i
+	-- Cancel any previous rendering task
+	if self._jobRenderTask then
+		task.cancel(self._jobRenderTask)
+		self._jobRenderTask = nil
 	end
-	self._currentJobOrder = order
 	
-	-- Add "Load More" button if there are more jobs to show
-	if #allJobs > JOBS_PER_PAGE then
-		self:createLoadMoreButton(section, order)
-	end
+	-- Render ALL jobs in smooth batches (no Load More button!)
+	local totalJobs = #allJobs
+	local currentIndex = 1
+	
+	self._jobRenderTask = task.spawn(function()
+		while currentIndex <= totalJobs do
+			-- Check if we're still on jobs tab (user might have switched)
+			if self.currentTab ~= "jobs" then
+				break
+			end
+			
+			-- Render a batch of jobs
+			local batchEnd = math.min(currentIndex + JOBS_BATCH_SIZE - 1, totalJobs)
+			for i = currentIndex, batchEnd do
+				local job = allJobs[i]
+				if job._isLocked then
+					self:createLockedJobCard(section, job, order, job._lockReason)
+				else
+					self:createJobCard(section, job, order, age, eduLevel)
+				end
+				order = order + 1
+				jobsShown = jobsShown + 1
+				self._jobsDisplayed = i
+			end
+			self._currentJobOrder = order
+			
+			currentIndex = batchEnd + 1
+			
+			-- Small delay between batches to prevent lag
+			if currentIndex <= totalJobs then
+				task.wait(JOBS_BATCH_DELAY)
+			end
+		end
+		self._jobRenderTask = nil
+	end)
 
 	-- CRITICAL FIX: Premium empty state card
 	if jobsShown == 0 then
