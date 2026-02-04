@@ -4470,7 +4470,8 @@ function LifeEvents.buildYearQueue(state, options)
 	
 	if hasCriminalWish and age >= 16 and RANDOM_LOCAL:NextNumber() < 0.50 then
 		-- Find crime empire events
-		local crimeCategories = { "crime", "crime_empire", "career_crime", "criminal" }
+		-- CRITICAL FIX: Added "crime_path" to the categories - that's where CrimeEmpireEvents are registered!
+		local crimeCategories = { "crime", "crime_path", "crime_empire", "career_crime", "criminal" }
 		local crimeEvents = {}
 		for _, catName in ipairs(crimeCategories) do
 			local catEvents = EventsByCategory[catName] or {}
