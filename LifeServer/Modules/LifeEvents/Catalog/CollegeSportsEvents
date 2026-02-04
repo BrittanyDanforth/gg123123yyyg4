@@ -1284,6 +1284,9 @@ CollegeSportsEvents.events = {
 		minAge = 20, maxAge = 24,
 		baseChance = 0.60,
 		oneTime = true,
+		-- CRITICAL FIX: requiresFlags is checked BEFORE eligibility function runs
+		-- This prevents the event from even being considered for non-football players
+		requiresFlags = { nfl_declared = true },
 		-- CRITICAL FIX #SPORTS-SPAM-4: Much stricter eligibility!
 		-- BUG: Non-athletes were getting this event because category was injected too broadly
 		-- Now requires: nfl_declared AND (college_football OR plays_football with varsity experience)
@@ -1349,6 +1352,8 @@ CollegeSportsEvents.events = {
 		minAge = 19, maxAge = 23,
 		baseChance = 0.60,
 		oneTime = true,
+		-- CRITICAL FIX: requiresFlags is checked BEFORE eligibility function runs
+		requiresFlags = { nba_declared = true },
 		-- CRITICAL FIX #SPORTS-SPAM-6: Much stricter eligibility!
 		-- BUG: Non-basketball players were getting this event
 		-- Now requires: nba_declared AND actual basketball background

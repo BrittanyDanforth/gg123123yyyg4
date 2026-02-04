@@ -980,13 +980,9 @@ local function updateViewport(source)
 	Device.ViewportSize = newViewport
 	updateDeviceFlags() -- Use the centralized function
 	
-	-- If significant change, log and notify callbacks
+	-- If significant change, notify callbacks (removed spam logging)
 	if sizeChanged then
-		print(string.format("[LifeClient] 📐 Viewport changed (%s): %dx%d → %dx%d", 
-			source or "unknown",
-			math.floor(lastViewportSize.X), math.floor(lastViewportSize.Y),
-			math.floor(newViewport.X), math.floor(newViewport.Y)))
-		
+		-- Removed spam logging - was printing on every pixel change during resize
 		lastViewportSize = newViewport
 		for _, callback in ipairs(viewportChangeCallbacks) do
 			pcall(callback, newViewport)
@@ -1020,14 +1016,12 @@ task.delay(1.5, function()
 		for _, callback in ipairs(viewportChangeCallbacks) do
 			pcall(callback, Device.ViewportSize)
 		end
-		print("[LifeClient] ✅ Early navbar stabilization check complete")
+		-- Removed spam print: "Early navbar stabilization check complete"
 	end
 end)
 task.delay(3.0, function()
 	-- Final check - if viewport changed significantly, force UI refresh
-	if updateViewport("delayed_check_3000ms") then
-		print("[LifeClient] ⚠️ Late viewport change detected - UI may need refresh")
-	end
+	updateViewport("delayed_check_3000ms")
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #NAV-INIT: Force navbar update after initial stabilization
@@ -1035,11 +1029,10 @@ task.delay(3.0, function()
 	-- FIX: Trigger viewport callbacks to apply correct sizing based on current viewport
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if navBar and ageBtnContainer then
-		print("[LifeClient] 📐 Final navbar stabilization check...")
 		for _, callback in ipairs(viewportChangeCallbacks) do
 			pcall(callback, Device.ViewportSize)
 		end
-		print("[LifeClient] ✅ Final navbar stabilization complete")
+		-- Removed spam prints for navbar stabilization
 	end
 end)
 
@@ -1059,7 +1052,7 @@ table.insert(viewportChangeCallbacks, function(newViewport)
 	-- Only matters for PC where users can resize windows
 	if Device.IS_MOBILE then return end
 	
-	print("[LifeClient] 📐 PC viewport resize detected, updating UI components...")
+	-- Removed spam print: "[LifeClient] 📐 PC viewport resize detected"
 	
 	-- Update Device flags with new viewport
 	Device.ViewportSize = newViewport
@@ -3672,8 +3665,7 @@ end)() -- End Age Button/Tutorial IIFE
 -- ═══════════════════════════════════════════════════════════════════════════════
 table.insert(viewportChangeCallbacks, function(newViewport)
 	-- REMOVED: if Device.IS_MOBILE then return end -- This blocked resize fix on some setups
-	
-	print("[LifeClient] 📐 Updating navbar for viewport:", math.floor(newViewport.X), "x", math.floor(newViewport.Y))
+	-- Removed spam print: "Updating navbar for viewport"
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Compute isTiny/isSmall from CURRENT viewport, not Device flags!
@@ -3802,7 +3794,7 @@ table.insert(viewportChangeCallbacks, function(newViewport)
 		feedContainer.Position = UDim2.new(0, newPadSize / 2, 0, newFeedTop)
 	end
 	
-	print("[LifeClient] ✅ Navbar updated: height=", newNavBarHeight, "ageBtn=", newAgeBtnSize, "statsRow/feedContainer repositioned")
+	-- Removed spam print: "Navbar updated: height= ageBtn= statsRow/feedContainer repositioned"
 end)
 
 ----------------------------------------------------------------
