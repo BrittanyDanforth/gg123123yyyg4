@@ -3771,7 +3771,38 @@ table.insert(viewportChangeCallbacks, function(newViewport)
 		end
 	end
 	
-	print("[LifeClient] ✅ Navbar updated: height=", newNavBarHeight, "ageBtn=", newAgeBtnSize)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Update StatsRow position on viewport change!
+	-- User bug: "FeedContainer and StatsRow end up overlapping the bottom navigation"
+	-- This was because statsRow position was calculated once at startup, not updated
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if statsRow then
+		-- Recalculate statsRow position to match navbar/age button
+		local newStatsRowHeight = isTinyNow and 42 or (isSmallNow and 50 or 58)
+		local ageBtnTopFromBottom = (newNavBarHeight / 2) + newAgeBtnOffset + (newAgeBtnSize / 2)
+		local statsGapFromAgeBtn = isTinyNow and 4 or 6
+		local newStatsRowBottom = ageBtnTopFromBottom + statsGapFromAgeBtn
+		
+		statsRow.Size = UDim2.new(1, -12, 0, newStatsRowHeight)
+		statsRow.Position = UDim2.new(0.5, 0, 1, -newStatsRowBottom)
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Update FeedContainer size on viewport change!
+	-- The feedBottomOffset was calculated once at startup, causing overlap when
+	-- viewport changed or loaded at different size than expected
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if feedContainer then
+		-- Recalculate feed bottom offset to account for new nav height
+		local newFeedBottomOffset = newNavBarHeight + (isTinyNow and 140 or localPx(200))
+		local newFeedTop = HeaderUI.topOffset + HeaderUI.height + (isTinyNow and 4 or localPx(8))
+		local newPadSize = isTinyNow and 6 or localPx(12)
+		
+		feedContainer.Size = UDim2.new(1, -newPadSize, 1, -newFeedTop - newFeedBottomOffset)
+		feedContainer.Position = UDim2.new(0, newPadSize / 2, 0, newFeedTop)
+	end
+	
+	print("[LifeClient] ✅ Navbar updated: height=", newNavBarHeight, "ageBtn=", newAgeBtnSize, "statsRow/feedContainer repositioned")
 end)
 
 ----------------------------------------------------------------
