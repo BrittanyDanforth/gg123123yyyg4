@@ -532,6 +532,14 @@ function LifeEvents.init()
 		{ name = "VehicleEvents",  category = "vehicle" },            -- 15+ car-based events
 		
 		-- ══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Personalized Asset Events - Make assets MEANINGFUL!
+		-- User complaint: "bought a ferrari and no car stuff popped up"
+		-- Ferrari-specific, Lambo-specific, mansion loneliness, penthouse views
+		-- Events that make purchases actually matter in gameplay!
+		-- ══════════════════════════════════════════════════════════════════════════════
+		{ name = "PersonalizedAssetEvents", category = "assets" },    -- 20+ personalized events
+		
+		-- ══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #933: Property Events - Home-based interactions!
 		-- Break-ins, renovations, parties, neighbors, maintenance
 		-- Events depend on property tier for outcomes
@@ -3834,12 +3842,18 @@ function LifeEvents.buildYearQueue(state, options)
 	-- CRITICAL FIX: Add asset events if player owns any assets
 	if state.Assets then
 		local hasAssets = false
+		local hasVehicles = false
+		local hasProperties = false
+		
 		for assetType, assetList in pairs(state.Assets) do
 			if type(assetList) == "table" and #assetList > 0 then
 				hasAssets = true
-				break
+				if assetType == "Vehicles" then hasVehicles = true end
+				if assetType == "Properties" then hasProperties = true end
 			end
 		end
+		
+		-- Add "assets" category for all asset owners
 		if hasAssets then
 			local hasAssetCat = false
 			for _, cat in ipairs(categories) do
@@ -3847,6 +3861,108 @@ function LifeEvents.buildYearQueue(state, options)
 			end
 			if not hasAssetCat then
 				table.insert(categories, "assets")
+			end
+		end
+		
+		-- CRITICAL FIX: Add "vehicle" category for vehicle owners
+		-- User complaint: "bought a ferrari and no car stuff popped up"
+		if hasVehicles then
+			local hasVehicleCat = false
+			for _, cat in ipairs(categories) do
+				if cat == "vehicle" then hasVehicleCat = true break end
+			end
+			if not hasVehicleCat then
+				table.insert(categories, "vehicle")
+			end
+			
+			-- CRITICAL: Set vehicle owner flags based on what they own
+			-- This ensures personalized events can trigger for specific cars
+			state.Flags = state.Flags or {}
+			state.Flags.has_car = true
+			state.Flags.has_vehicle = true
+			
+			for _, vehicle in ipairs(state.Assets.Vehicles) do
+				local id = (vehicle.id or ""):lower()
+				local name = (vehicle.name or ""):lower()
+				local value = vehicle.value or vehicle.price or 0
+				
+				-- Set specific owner flags for personalized events
+				if id:find("ferrari") or name:find("ferrari") then
+					state.Flags.ferrari_owner = true
+					state.Flags.supercar_owner = true
+				elseif id:find("lambo") or name:find("lambo") or name:find("lamborghini") then
+					state.Flags.lambo_owner = true
+					state.Flags.supercar_owner = true
+				elseif id:find("porsche") or name:find("porsche") then
+					state.Flags.porsche_owner = true
+					state.Flags.luxury_car = true
+				elseif id:find("bugatti") or name:find("bugatti") then
+					state.Flags.bugatti_owner = true
+					state.Flags.supercar_owner = true
+				elseif id:find("mclaren") or name:find("mclaren") then
+					state.Flags.mclaren_owner = true
+					state.Flags.supercar_owner = true
+				elseif id:find("bentley") or name:find("bentley") then
+					state.Flags.bentley_owner = true
+					state.Flags.luxury_car = true
+				elseif id:find("rolls") or name:find("rolls") or name:find("royce") then
+					state.Flags.rolls_royce_owner = true
+					state.Flags.luxury_car = true
+				end
+				
+				-- Set tier-based flags
+				if value >= 250000 then
+					state.Flags.supercar_owner = true
+				elseif value >= 100000 then
+					state.Flags.luxury_car = true
+				end
+			end
+		end
+		
+		-- CRITICAL FIX: Add "property" category for property owners
+		if hasProperties then
+			local hasPropertyCat = false
+			for _, cat in ipairs(categories) do
+				if cat == "property" then hasPropertyCat = true break end
+			end
+			if not hasPropertyCat then
+				table.insert(categories, "property")
+			end
+			
+			-- CRITICAL: Set property owner flags based on what they own
+			state.Flags = state.Flags or {}
+			
+			for _, prop in ipairs(state.Assets.Properties) do
+				local id = (prop.id or ""):lower()
+				local name = (prop.name or ""):lower()
+				local value = prop.value or prop.price or 0
+				
+				-- Set specific owner flags for personalized property events
+				if id:find("mansion") or name:find("mansion") then
+					state.Flags.mansion_owner = true
+					state.Flags.luxury_homeowner = true
+				elseif id:find("penthouse") or name:find("penthouse") then
+					state.Flags.penthouse_owner = true
+					state.Flags.luxury_homeowner = true
+				elseif id:find("beach") or name:find("beach") then
+					state.Flags.beach_house_owner = true
+				elseif id:find("estate") or name:find("estate") then
+					state.Flags.estate_owner = true
+					state.Flags.luxury_homeowner = true
+				elseif id:find("villa") or name:find("villa") then
+					state.Flags.villa_owner = true
+					state.Flags.luxury_homeowner = true
+				elseif id:find("cabin") or name:find("cabin") then
+					state.Flags.cabin_owner = true
+				end
+				
+				-- Set value-based flags
+				if value >= 2000000 then
+					state.Flags.mega_property_owner = true
+					state.Flags.luxury_homeowner = true
+				elseif value >= 800000 then
+					state.Flags.luxury_homeowner = true
+				end
 			end
 		end
 	end
