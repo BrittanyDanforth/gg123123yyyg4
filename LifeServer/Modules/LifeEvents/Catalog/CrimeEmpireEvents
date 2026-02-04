@@ -1266,6 +1266,205 @@ local events = {
 			},
 		},
 	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #RETENTION-ARCS: MULTI-YEAR STORY ARCS
+	-- These events demonstrate the new story arc system for Day 1-7 retention
+	-- Events chain together over multiple years, creating "to be continued" moments
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	{
+		-- THE BIG HEIST - A 3-part story arc spanning 3 years
+		id = "big_heist_planning",
+		emoji = "🗺️",
+		title = "The Big Score",
+		text = "You've been approached by a legendary thief who's planning the heist of a lifetime - a major casino vault. But this job takes a full year to plan.",
+		question = "Are you in?",
+		category = "crime_path",
+		weight = 5,
+		minAge = 25,
+		maxAge = 50,
+		cooldown = 999, -- One time per life
+		oneTime = true,
+		-- Story arc metadata
+		storyArcId = "big_heist",
+		storyArcStep = 1,
+		storyArcTotal = 3,
+		blockedByFlags = { in_prison = true, big_heist_started = true },
+		eligibility = function(state) 
+			return isActiveCriminal(state) and (state.Flags.crime_reputation or 0) >= 50
+		end,
+		choices = {
+			{
+				text = "🎯 I'm in - let's plan this",
+				effects = { Happiness = 15 },
+				setFlags = { big_heist_started = true, heist_planning = true },
+				feedText = "The planning begins...",
+				onResolve = function(state)
+					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 10
+					-- Schedule the next part of the heist for next year
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs.big_heist = {
+						eventId = "big_heist_team_assembly",
+						targetAge = (state.Age or 25) + 1,
+						cliffhangerMessage = "🗺️ The casino heist is being planned... Team assembly next year.",
+					}
+					state.Flags.has_pending_story = true
+					state.Flags.pending_big_heist = true
+					state:AddFeed("🗺️ You're planning the heist of a lifetime. The team assembles next year... TO BE CONTINUED")
+				end,
+			},
+			{
+				text = "❌ Too risky for me",
+				effects = { Happiness = 5 },
+				feedText = "Some opportunities are too dangerous.",
+				onResolve = function(state)
+					state:AddFeed("❌ You passed on the casino job. Probably smart.")
+				end,
+			},
+		},
+	},
+	
+	{
+		-- THE BIG HEIST - Part 2: Team Assembly
+		id = "big_heist_team_assembly",
+		emoji = "👥",
+		title = "The Crew Assembles",
+		text = "It's been a year of planning. Now it's time to assemble the crew: the driver, the hacker, the muscle, and the inside man. Each brings unique skills... and risks.",
+		question = "How do you build the team?",
+		category = "crime_path",
+		weight = 100, -- High weight to guarantee triggering when scheduled
+		minAge = 26,
+		maxAge = 51,
+		oneTime = true,
+		storyArcId = "big_heist",
+		storyArcStep = 2,
+		storyArcTotal = 3,
+		blockedByFlags = { in_prison = true },
+		requiresFlags = { big_heist_started = true, heist_planning = true },
+		eligibility = function(state)
+			-- Only trigger if this is the scheduled followup
+			if state.PendingStoryArcs and state.PendingStoryArcs.big_heist then
+				return (state.Age or 0) >= (state.PendingStoryArcs.big_heist.targetAge or 0)
+			end
+			return false
+		end,
+		choices = {
+			{
+				text = "👥 Recruit the best - spare no expense",
+				effects = { Money = -25000, Happiness = 10 },
+				setFlags = { heist_team_premium = true },
+				eligibility = function(state) return (state.Money or 0) >= 25000, "💸 Need $25,000 for the best crew" end,
+				feedText = "Assembling an elite team...",
+				onResolve = function(state)
+					-- Schedule the final heist
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs.big_heist = {
+						eventId = "big_heist_execution",
+						targetAge = (state.Age or 26) + 1,
+						cliffhangerMessage = "👥 The elite crew is ready. The heist goes down NEXT YEAR...",
+					}
+					state.Flags.heist_team_assembled = true
+					state:AddFeed("👥 The elite crew is assembled. One more year of prep. The heist goes down NEXT YEAR... TO BE CONTINUED")
+				end,
+			},
+			{
+				text = "🤑 Go cheap - more profit for me",
+				effects = { Money = -5000, Happiness = 5 },
+				setFlags = { heist_team_cheap = true },
+				eligibility = function(state) return (state.Money or 0) >= 5000, "💸 Need $5,000 minimum" end,
+				feedText = "Cutting corners on the crew...",
+				onResolve = function(state)
+					-- Schedule the final heist
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs.big_heist = {
+						eventId = "big_heist_execution",
+						targetAge = (state.Age or 26) + 1,
+						cliffhangerMessage = "🤑 Budget crew assembled. Hope they don't screw up. Heist NEXT YEAR...",
+					}
+					state.Flags.heist_team_assembled = true
+					state:AddFeed("🤑 Budget crew assembled. They seem... adequate. Heist is NEXT YEAR... TO BE CONTINUED")
+				end,
+			},
+			{
+				text = "🚫 I'm getting cold feet - abort",
+				effects = { Happiness = -10 },
+				feedText = "The pressure was too much.",
+				onResolve = function(state)
+					-- Clear the story arc
+					state.Flags.big_heist_started = nil
+					state.Flags.heist_planning = nil
+					if state.PendingStoryArcs then
+						state.PendingStoryArcs.big_heist = nil
+					end
+					state.Flags.pending_big_heist = nil
+					state:AddFeed("🚫 You backed out. The mastermind is furious but respects your choice.")
+				end,
+			},
+		},
+	},
+	
+	{
+		-- THE BIG HEIST - Part 3: The Execution
+		id = "big_heist_execution",
+		emoji = "💰",
+		title = "THE HEIST IS ON",
+		text = "Two years of planning. Tonight, the crew hits the casino vault. Everything you've worked for comes down to the next few hours.",
+		question = "Execute the heist!",
+		category = "crime_path",
+		weight = 100, -- High weight to guarantee triggering
+		minAge = 27,
+		maxAge = 52,
+		oneTime = true,
+		storyArcId = "big_heist",
+		storyArcStep = 3,
+		storyArcTotal = 3,
+		blockedByFlags = { in_prison = true },
+		requiresFlags = { big_heist_started = true, heist_team_assembled = true },
+		eligibility = function(state)
+			if state.PendingStoryArcs and state.PendingStoryArcs.big_heist then
+				return (state.Age or 0) >= (state.PendingStoryArcs.big_heist.targetAge or 0)
+			end
+			return false
+		end,
+		choices = {
+			{
+				text = "💰 Execute the plan perfectly",
+				effects = { Happiness = 25 },
+				feedText = "Showtime...",
+				onResolve = function(state)
+					local premiumTeam = state.Flags.heist_team_premium
+					local baseChance = premiumTeam and 0.75 or 0.40
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					local successChance = baseChance + (smarts / 300)
+					
+					if RANDOM:NextNumber() < successChance then
+						-- SUCCESS!
+						local payout = premiumTeam and RANDOM:NextInteger(500000, 2000000) or RANDOM:NextInteger(100000, 500000)
+						state.Money = (state.Money or 0) + payout
+						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 75
+						state.Flags.legendary_heist = true
+						state.Flags.big_heist_success = true
+						state:AddFeed(string.format("💰💰💰 THE HEIST WAS A SUCCESS! You walked away with $%s! LEGENDARY!", string.format("%d", payout)))
+					else
+						-- CAUGHT!
+						state.Flags.big_heist_failed = true
+						state.Flags.criminal_record = true
+						state:AddFeed("🚨 The heist went wrong. Alarms triggered. You barely escaped, empty-handed and burned.")
+					end
+					
+					-- Clear the story arc regardless of outcome
+					if state.PendingStoryArcs then
+						state.PendingStoryArcs.big_heist = nil
+					end
+					state.Flags.big_heist_started = nil
+					state.Flags.heist_planning = nil
+					state.Flags.heist_team_assembled = nil
+					state.Flags.pending_big_heist = nil
+				end,
+			},
+		},
+	},
 }
 
 return events

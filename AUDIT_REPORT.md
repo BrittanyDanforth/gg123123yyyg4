@@ -252,11 +252,14 @@ end
 2. Get driver's license via Teen.lua event
 3. Go to AssetsScreen, try to buy a car
 4. Expected: Should succeed with any license flag variant
+5. Verify in Console: `state.Flags.has_license` OR `state.Flags.drivers_license` is true
 
 ### Test 2: Asset Events Trigger
 1. Buy a Ferrari from AssetsScreen
-2. Age forward 5 years
-3. Expected: At least 2-3 Ferrari-specific events should fire
+2. Check Console: `state.Flags.ferrari_owner` should be true
+3. Age forward 5 years
+4. Expected: At least 2-3 Ferrari-specific events should fire
+5. Look for Console log: `[LifeEvents] 🏎️ INJECTING SUPERCAR ASSET EVENT:`
 
 ### Test 3: Crime vs Mafia Separation
 1. Start Criminal path WITHOUT mafia gamepass
@@ -264,28 +267,70 @@ end
 3. Expected: NO mafia-specific events should fire
 4. Grant mafia gamepass, start Mafia path
 5. Expected: Mafia events now available
+6. Verify: `conditions.requiresFlags.mafia_gamepass` blocks non-gamepass users
 
 ### Test 4: Story Path Progress
 1. Start Criminal path
 2. Do crime activities to gain reputation
 3. Check StoryPathsScreen progress bar
 4. Expected: Progress bar should increase
+5. Verify: `state.Flags.crime_reputation` AND `state.Flags.criminal_progress` both increase
 
 ### Test 5: Premium Differentiation
 1. Without gamepasses, verify:
-   - Crime Empire events work
-   - Mafia events blocked
-   - Royalty events blocked
+   - Crime Empire events work (category = "crime_path")
+   - Mafia events blocked (category = "mafia", requires mafia_gamepass)
+   - Royalty events blocked (category = "royalty", requires is_royalty)
    - Celebrity events blocked (except underground rapper)
+
+### Test 6: Story Arc / Cliffhanger System (NEW!)
+1. Start Criminal path, get reputation to 50+
+2. Wait for "The Big Score" event (big_heist_planning)
+3. Choose "I'm in - let's plan this"
+4. Verify: `state.PendingStoryArcs.big_heist` exists
+5. Age forward 1 year
+6. Expected: "The Crew Assembles" event triggers automatically
+7. Age forward another year
+8. Expected: "THE HEIST IS ON" event triggers
+9. Verify: After completion, `state.PendingStoryArcs.big_heist` is nil
+
+### Test 7: Login Streak Tracking (NEW!)
+1. Call `LifeEvents.updateLoginStreak(state)` on each login
+2. Login 3 consecutive days
+3. Verify: `state.Flags.login_streak_3` is true
+4. Login 7 consecutive days
+5. Verify: `state.Flags.login_streak_7` is true
+6. Miss a day, login again
+7. Verify: `state.RetentionData.loginStreak` is reset to 1
+
+---
+
+## IMPLEMENTATION STATUS (UPDATED)
+
+### COMPLETED:
+1. ✅ **HIGH**: Verified mafia events in CrimeEvents have proper gamepass checks
+2. ✅ **HIGH**: Increased asset event baseChance (0.70 for Ferrari, 0.55 for mansion)
+3. ✅ **HIGH**: Increased asset injection chances (80% supercar, 65% luxury, 45% any vehicle)
+4. ✅ **MEDIUM**: Added centralized `hasDriversLicense()` helper
+5. ✅ **MEDIUM**: Added progress sync helpers (`syncCrimeProgress`, `syncMafiaProgress`, `syncRoyalProgress`)
+6. ✅ **MEDIUM**: Implemented Story Arc / Cliffhanger system
+7. ✅ **MEDIUM**: Added example 3-part heist story arc ("The Big Score")
+8. ✅ **LOW**: Added login streak tracking for retention
+
+### REMAINING / FUTURE WORK:
+1. Apply `hasDriversLicense()` helper to ALL event files (currently defined, not widely used)
+2. Apply progress sync helpers to ALL career events (currently defined, not widely used)
+3. Add more multi-year story arcs for different paths (Royalty, Celebrity, etc.)
+4. Add UI components to display pending cliffhangers
 
 ---
 
 ## PRIORITY ORDER
 
-1. **HIGH**: Fix mafia events in CrimeEvents (premium leak)
-2. **HIGH**: Increase asset event baseChance
-3. **MEDIUM**: Centralize license check helper
-4. **MEDIUM**: Add progress synchronization
-5. **LOW**: Implement cliffhanger system
-6. **LOW**: Add story arc system
+1. **HIGH**: ✅ Fix mafia events in CrimeEvents (premium leak) - VERIFIED
+2. **HIGH**: ✅ Increase asset event baseChance - DONE
+3. **MEDIUM**: ✅ Centralize license check helper - DONE
+4. **MEDIUM**: ✅ Add progress synchronization - DONE
+5. **MEDIUM**: ✅ Implement cliffhanger system - DONE
+6. **LOW**: ✅ Add story arc system - DONE with example
 
