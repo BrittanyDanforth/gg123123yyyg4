@@ -287,41 +287,78 @@ MafiaEvents.LifeEvents = {
 			requiresFlags = { mafia_gamepass = true },
 			blockedFlags = { in_mob = true, approached_by_mob = true, rejected_mob = true, mob_enemy = true },
 		},
-		choices = {
-			{
-				text = "Accept the offer immediately",
-				effects = { Happiness = 10 },
-				mafiaEffect = { joinFamily = true, respect = 5 },
-				setFlags = { eager_recruit = true, approached_by_mob = true, accepted_mob_offer = true },
-				feedVariants = {
-					"You've made a life-changing decision...",
-					"The man smiles. 'Welcome to the family.'",
-					"There's no turning back now.",
-					"Your old life ends here. A new one begins.",
-				},
-				feed = "You've made a life-changing decision...",
+	choices = {
+		{
+			text = "Accept the offer immediately",
+			effects = { Happiness = 10 },
+			mafiaEffect = { joinFamily = true, respect = 5 },
+			setFlags = { eager_recruit = true, approached_by_mob = true, accepted_mob_offer = true },
+			feedVariants = {
+				"You've made a life-changing decision...",
+				"The man smiles. 'Welcome to the family.'",
+				"There's no turning back now.",
+				"Your old life ends here. A new one begins.",
 			},
-			{
-				text = "Ask for more information",
-				effects = { Smarts = 3 },
-				mafiaEffect = { consideration = true },
-				setFlags = { cautious_recruit = true, approached_by_mob = true, considering_mob = true },
-				feed = "He smiles. 'Smart. I like that. We'll be in touch.'",
-			},
-			{
-				text = "Politely decline",
-				effects = { Happiness = 5 },
-				setFlags = { rejected_mob = true, approached_by_mob = true },
-				feed = "He nods. 'The offer won't come again.'",
-			},
-			{
-				text = "Report it to the police",
-				effects = { Happiness = -10 },
-				setFlags = { mob_enemy = true, police_informant = true, approached_by_mob = true },
-				feed = "You've made dangerous enemies...",
-			},
+			feed = "You've made a life-changing decision...",
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Explicit onResolve to GUARANTEE flags are set correctly!
+			-- User complaint: "cousin introduces you to business doesnt correctly set flags"
+			-- mafiaEffect should handle this, but adding explicit backup to be 100% sure
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			onResolve = function(state)
+				-- CRITICAL: Force-set mafia membership flags
+				state.Flags = state.Flags or {}
+				state.Flags.in_mob = true
+				state.Flags.mafia_member = true
+				state.Flags.mafia_path_active = true
+				state.Flags.primary_wish_type = "mafia"
+				
+				-- Initialize MobState if mafiaEffect didn't
+				state.MobState = state.MobState or {}
+				if not state.MobState.inMob then
+					state.MobState.inMob = true
+					state.MobState.yearsInMob = 0
+					state.MobState.rankLevel = 1
+					state.MobState.rankIndex = 1
+					state.MobState.rankName = "Associate"
+					state.MobState.rankEmoji = "🔰"
+					state.MobState.respect = 5
+					state.MobState.heat = 0
+					state.MobState.loyalty = 60
+					state.MobState.familyId = "italian"
+					state.MobState.familyName = "La Cosa Nostra"
+					state.MobState.familyEmoji = "🇮🇹"
+				end
+				
+				-- Add welcome bonus
+				state.Money = (state.Money or 0) + 10000
+				
+				if state.AddFeed then
+					state:AddFeed("🔫 Welcome to the family! You received $10,000 as a 'gift'. Your new life begins...")
+				end
+			end,
+		},
+		{
+			text = "Ask for more information",
+			effects = { Smarts = 3 },
+			mafiaEffect = { consideration = true },
+			setFlags = { cautious_recruit = true, approached_by_mob = true, considering_mob = true },
+			feed = "He smiles. 'Smart. I like that. We'll be in touch.'",
+		},
+		{
+			text = "Politely decline",
+			effects = { Happiness = 5 },
+			setFlags = { rejected_mob = true, approached_by_mob = true, refused_mob = true },
+			feed = "He nods. 'The offer won't come again.'",
+		},
+		{
+			text = "Report it to the police",
+			effects = { Happiness = -10 },
+			setFlags = { mob_enemy = true, police_informant = true, approached_by_mob = true },
+			feed = "You've made dangerous enemies...",
 		},
 	},
+},
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- SHADY OPPORTUNITY EVENT - For NON-gamepass owners!
@@ -408,6 +445,102 @@ MafiaEvents.LifeEvents = {
 			},
 		},
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Follow-up event for players who "considered" joining the mob
+	-- User complaint: "mafia approach popup saying your cousin introduces you to some 
+	-- buisness blablabla but it dosent correctly set flags"
+	-- This event fires for players who asked for more info but haven't joined yet
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mafia_followup",
+		title = "🔫 The Follow-Up",
+		emoji = "🔫",
+		textVariants = {
+			"Remember that offer? The man in the nice suit is back. 'Time's up,' he says. 'In or out. This is your last chance.'",
+			"A week has passed. Your phone rings - it's that number from the card. 'You've had time to think. What's your answer?'",
+			"Your cousin tracks you down again. 'The family liked you. They want an answer. This opportunity won't come around again.'",
+			"A black car pulls up beside you. The window rolls down. 'Boss wants to know - are you ready to commit?'",
+		},
+		text = "Remember that offer? The man in the nice suit is back. 'Time's up,' he says. 'In or out. This is your last chance.'",
+		question = "The family wants your final answer. What do you say?",
+		minAge = 18,
+		maxAge = 55,
+		isMafiaOnly = true,
+		oneTime = true,
+		maxOccurrences = 1,
+		cooldown = 20,
+		conditions = { 
+			requiresFlags = { considering_mob = true, mafia_gamepass = true },
+			blockedFlags = { in_mob = true, rejected_mob = true, mob_enemy = true, refused_mob = true },
+		},
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			-- Must have considered joining but not yet joined
+			if not flags.considering_mob then return false, "Didn't consider joining" end
+			if flags.in_mob then return false, "Already in mob" end
+			if flags.rejected_mob or flags.refused_mob then return false, "Already rejected mob" end
+			return true
+		end,
+		choices = {
+			{
+				text = "I'm in. Let's do this.",
+				effects = { Happiness = 15 },
+				mafiaEffect = { joinFamily = true, respect = 8 },
+				setFlags = { eager_recruit = true, accepted_mob_offer = true },
+				feed = "Welcome to the family. There's no going back now.",
+				onResolve = function(state)
+					-- CRITICAL: Force-set mafia membership flags
+					state.Flags = state.Flags or {}
+					state.Flags.in_mob = true
+					state.Flags.mafia_member = true
+					state.Flags.mafia_path_active = true
+					state.Flags.primary_wish_type = "mafia"
+					state.Flags.considering_mob = nil -- Clear the consideration flag
+					
+					-- Initialize MobState
+					state.MobState = state.MobState or {}
+					if not state.MobState.inMob then
+						state.MobState.inMob = true
+						state.MobState.yearsInMob = 0
+						state.MobState.rankLevel = 1
+						state.MobState.rankIndex = 1
+						state.MobState.rankName = "Associate"
+						state.MobState.rankEmoji = "🔰"
+						state.MobState.respect = 8
+						state.MobState.heat = 0
+						state.MobState.loyalty = 70 -- Higher loyalty for thoughtful recruit
+						state.MobState.familyId = "italian"
+						state.MobState.familyName = "La Cosa Nostra"
+						state.MobState.familyEmoji = "🇮🇹"
+					end
+					
+					-- Welcome bonus
+					state.Money = (state.Money or 0) + 15000
+					
+					if state.AddFeed then
+						state:AddFeed("🔫 Welcome to the family! You received $15,000. Your careful consideration earned you extra respect.")
+					end
+				end,
+			},
+			{
+				text = "I need more time...",
+				effects = { Happiness = -5 },
+				setFlags = { stalling_mob = true },
+				feed = "He sighs. 'Don't wait too long. Opportunities like this don't last forever.'",
+			},
+			{
+				text = "I've decided against it.",
+				effects = { Happiness = 5 },
+				setFlags = { rejected_mob = true, refused_mob = true },
+				feed = "He nods coldly. 'Then we have nothing more to discuss. Forget you ever met us.'",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.considering_mob = nil -- Clear the consideration flag
+				end,
+			},
+		},
+	},
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #189: Fixed initiation task spam
 	-- Added oneTime and proper blocking flags

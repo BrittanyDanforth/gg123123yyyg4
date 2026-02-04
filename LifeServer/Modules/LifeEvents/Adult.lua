@@ -208,27 +208,53 @@ Adult.events = {
 				-- CRITICAL FIX: Can't stay with parents if they're dead!
 				-- User complaint: "IT SAYS LIVING WITH PARENTS BUT MY PARENTS ARE DEAD"
 				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX #PARENT-CHECK-1: Fixed false positive "parents passed away" bug!
+				-- User review: "the option to get your parents to help with rent is locked 
+				-- because it says 'parents have passed away' even though both of your parents 
+				-- are still alive"
+				-- The bug was: if Relationships existed but didn't find parents with exact
+				-- role match, it would say "parents passed away" even if they're alive.
+				-- FIX: Only block if there's EXPLICIT evidence of both parents being dead.
+				-- ═══════════════════════════════════════════════════════════════════════════════
 				eligibility = function(state)
 					local flags = state.Flags or {}
-					-- Check if both parents are dead
+					
+					-- Check if BOTH parents are dead via flags (most reliable)
 					if flags.orphan or flags.lost_both_parents then
 						return false, "Your parents have passed away"
 					end
-					-- Check Relationships for living parents
+					
+					-- Check if BOTH mother AND father are individually marked deceased
+					if flags.mother_deceased and flags.father_deceased then
+						return false, "Your parents have passed away"
+					end
+					
+					-- Check Relationships - but ONLY if explicit death markers are found
 					if state.Relationships then
-						local hasLivingParent = false
-						for id, rel in pairs(state.Relationships) do
-							if rel and (rel.role == "Mother" or rel.role == "Father" or rel.type == "parent") then
-								if rel.alive ~= false and rel.deceased ~= true then
-									hasLivingParent = true
-									break
-								end
-							end
+						-- Look for parents using direct keys (how they're actually stored)
+						local mother = state.Relationships.mother or state.Relationships["mother"]
+						local father = state.Relationships.father or state.Relationships["father"]
+						
+						-- Check if mother is explicitly dead
+						local motherDead = false
+						if mother and type(mother) == "table" then
+							motherDead = (mother.alive == false) or (mother.deceased == true)
 						end
-						if not hasLivingParent then
+						
+						-- Check if father is explicitly dead
+						local fatherDead = false
+						if father and type(father) == "table" then
+							fatherDead = (father.alive == false) or (father.deceased == true)
+						end
+						
+						-- Only block if BOTH parents are confirmed dead
+						if motherDead and fatherDead then
 							return false, "Your parents have passed away"
 						end
 					end
+					
+					-- DEFAULT: Allow staying with parents (assume at least one is alive)
+					-- This fixes the bug where players with living parents were blocked
 					return true
 				end,
 				onResolve = function(state)
@@ -647,7 +673,8 @@ Adult.events = {
 			end
 			return true
 		end,
-		blockedByFlags = { midlife_health_done = true },
+		-- CRITICAL FIX: Can't get routine checkup while in prison!
+		blockedByFlags = { midlife_health_done = true, in_prison = true, incarcerated = true },
 		
 		-- Dynamic text based on actual health
 		getDynamicText = function(state)
@@ -1882,27 +1909,37 @@ Adult.events = {
 		oneTime = true,
 		blockedByFlags = { in_prison = true, incarcerated = true },
 
-		choices = {
-			{ 
-				text = "Buy a sports car ($10,000)", 
-				effects = { Money = -10000, Happiness = 8 },
-				setFlags = { midlife_crisis = true, has_car = true }, 
-				eligibility = function(state) return (state.Money or 0) >= 10000, "💸 Need $10,000 for sports car" end,
-				feedText = "🏎️ Bought a sports car! Feeling alive!",
-				onResolve = function(state)
-					if state.AddAsset then
-						state:AddAsset("Vehicles", {
-							id = "midlife_car_" .. tostring(state.Age or 0),
-							name = "Midlife Crisis Sports Car",
-							emoji = "🏎️",
-							price = 45000,
-							value = 40000,
-							condition = 95,
-							isEventAcquired = true,
-						})
-					end
-				end 
-			},
+	choices = {
+		{ 
+			text = "Buy a sports car ($10,000)", 
+			effects = { Money = -10000, Happiness = 8 },
+			setFlags = { midlife_crisis = true, has_car = true }, 
+			-- CRITICAL FIX: Check for both money AND driver's license!
+			eligibility = function(state) 
+				local hasLicense = state.Flags and (state.Flags.has_license or state.Flags.drivers_license or state.Flags.driver_license or state.Flags.has_drivers_license)
+				if not hasLicense then
+					return false, "🚗 Need a driver's license first! Go to Activities to get one."
+				end
+				if (state.Money or 0) < 10000 then
+					return false, "💸 Need $10,000 for sports car"
+				end
+				return true
+			end,
+			feedText = "🏎️ Bought a sports car! Feeling alive!",
+			onResolve = function(state)
+				if state.AddAsset then
+					state:AddAsset("Vehicles", {
+						id = "midlife_car_" .. tostring(state.Age or 0),
+						name = "Midlife Crisis Sports Car",
+						emoji = "🏎️",
+						price = 45000,
+						value = 40000,
+						condition = 95,
+						isEventAcquired = true,
+					})
+				end
+			end 
+		},
 			{ 
 				text = "Treat yourself to something nice ($3,000)", 
 				effects = { Money = -3000, Happiness = 5 },
@@ -1987,7 +2024,8 @@ Adult.events = {
 		oneTime = true,
 		-- CRITICAL FIX: Require ANY child-related flag
 		requiresFlags = { has_child = true },
-		blockedByFlags = { no_children = true, childfree = true },
+		-- CRITICAL FIX: Can't raise children while in prison!
+		blockedByFlags = { no_children = true, childfree = true, in_prison = true, incarcerated = true },
 		
 		-- CRITICAL FIX: Add eligibility function to double-check
 		eligibility = function(state)
@@ -3553,7 +3591,8 @@ Adult.events = {
 		baseChance = 0.35,
 		oneTime = true,
 		maxOccurrences = 1,
-		blockedByFlags = { married = true, engaged = true },
+		-- CRITICAL FIX: Can't propose while in prison!
+		blockedByFlags = { married = true, engaged = true, in_prison = true, incarcerated = true },
 		-- CRITICAL FIX: Changed from in_relationship to has_partner (most dating events set has_partner not in_relationship)
 		requiresFlags = { has_partner = true },
 		choices = {
@@ -4222,7 +4261,8 @@ Adult.events = {
 		oneTime = true,
 		category = "adult",
 		tags = { "adult", "milestone", "home" },
-		blockedByFlags = { first_apartment = true },
+		-- CRITICAL FIX: Can't get first apartment while in prison!
+		blockedByFlags = { first_apartment = true, in_prison = true, incarcerated = true },
 		
 		choices = {
 			{

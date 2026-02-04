@@ -55,7 +55,47 @@ local function initLeaderboards()
 	return richestLeaderboard, oldestLeaderboard
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- PLAYER NAME CACHE: Avoid repeated GetNameFromUserIdAsync calls
+-- Names are cached permanently for the server session
+-- MUST BE DEFINED BEFORE updateGlobalLeaderboards which uses it!
+-- ═══════════════════════════════════════════════════════════════════════════════
+local playerNameCache = {}
+
+-- Get player name with caching
+local function getCachedPlayerName(userId)
+	if not userId then return "Unknown" end
+	
+	-- Check cache first
+	if playerNameCache[userId] then
+		return playerNameCache[userId]
+	end
+	
+	-- Check if player is currently online (fastest lookup)
+	local player = Players:GetPlayerByUserId(userId)
+	if player then
+		playerNameCache[userId] = player.Name
+		return player.Name
+	end
+	
+	-- Try GetNameFromUserIdAsync with pcall
+	local success, name = pcall(function()
+		return Players:GetNameFromUserIdAsync(userId)
+	end)
+	
+	if success and name and name ~= "" then
+		playerNameCache[userId] = name
+		return name
+	end
+	
+	-- Fallback: Use a display name based on userId
+	local fallbackName = "Player_" .. tostring(userId):sub(-4)
+	playerNameCache[userId] = fallbackName
+	return fallbackName
+end
+
 -- Update global leaderboard when a player's life ends
+-- This is the ONLY place leaderboard writes happen (centralized, on death only)
 local function updateGlobalLeaderboards(player, lifeName, age, netWorth)
 	local richest, oldest = initLeaderboards()
 	if not richest or not oldest then 
@@ -66,8 +106,17 @@ local function updateGlobalLeaderboards(player, lifeName, age, netWorth)
 	-- Create unique key: UserId_timestamp to allow multiple entries per player
 	local timestamp = os.time()
 	local entryKey = tostring(player.UserId) .. "_" .. tostring(timestamp)
+	
+	-- CRITICAL: Cache player name NOW while they're online
+	-- This ensures future leaderboard fetches can display their name
+	if player and player.UserId and player.Name then
+		playerNameCache[player.UserId] = player.Name
+	end
 
 	print("[LifeBackend] 📊 Updating leaderboards for", player.Name, "- Age:", age, "Money:", netWorth)
+	
+	local wroteRichest = false
+	local wroteOldest = false
 
 	-- Update richest leaderboard (lowered threshold to $100 so more people appear)
 	if netWorth >= 100 then
@@ -76,6 +125,7 @@ local function updateGlobalLeaderboards(player, lifeName, age, netWorth)
 		end)
 		if success1 then
 			print("[LifeBackend] ✅ Updated richest leaderboard:", player.Name, "$" .. netWorth)
+			wroteRichest = true
 		else
 			warn("[LifeBackend] ❌ Failed to update richest leaderboard:", err1)
 		end
@@ -90,29 +140,92 @@ local function updateGlobalLeaderboards(player, lifeName, age, netWorth)
 		end)
 		if success2 then
 			print("[LifeBackend] ✅ Updated oldest leaderboard:", player.Name, "age", age)
+			wroteOldest = true
 		else
 			warn("[LifeBackend] ❌ Failed to update oldest leaderboard:", err2)
 		end
 	else
 		print("[LifeBackend] ⏭️ Skipped oldest (age < 5):", age)
 	end
+	
+	-- CRITICAL: Invalidate cache after successful writes so next fetch gets fresh data
+	if wroteRichest then
+		invalidateLeaderboardCache("richest")
+	end
+	if wroteOldest then
+		invalidateLeaderboardCache("oldest")
+	end
 end
 
--- Fetch global leaderboard data for client display
--- CRITICAL FIX: Changed default from 10 to 50 for TOP 50 leaderboards!
-local function fetchGlobalLeaderboard(leaderboardType, limit)
-	local richest, oldest = initLeaderboards()
-	limit = limit or 50  -- CRITICAL FIX: TOP 50 by default!
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- LEADERBOARD CACHING: Prevent DataStore spam by caching results
+-- Cache lasts 60 seconds BUT invalidates immediately when new data is written
+-- ═══════════════════════════════════════════════════════════════════════════════
+local leaderboardCache = {
+	richest = { data = {}, timestamp = 0, dirty = false },
+	oldest = { data = {}, timestamp = 0, dirty = false },
+}
+local LEADERBOARD_CACHE_DURATION = 60 -- Cache for 60 seconds
+local lastLeaderboardFetch = 0
+local LEADERBOARD_FETCH_COOLDOWN = 5 -- Minimum 5 seconds between ANY fetch
 
+-- Invalidate cache when new data is written (called after successful SetAsync)
+local function invalidateLeaderboardCache(leaderboardType)
+	if leaderboardType == "richest" or leaderboardType == "both" then
+		leaderboardCache.richest.dirty = true
+		leaderboardCache.richest.timestamp = 0 -- Force refresh on next fetch
+		print("[LifeBackend] 🔄 Invalidated richest leaderboard cache")
+	end
+	if leaderboardType == "oldest" or leaderboardType == "both" then
+		leaderboardCache.oldest.dirty = true
+		leaderboardCache.oldest.timestamp = 0 -- Force refresh on next fetch
+		print("[LifeBackend] 🔄 Invalidated oldest leaderboard cache")
+	end
+end
+
+-- Fetch global leaderboard data for client display (with caching)
+local function fetchGlobalLeaderboard(leaderboardType, limit)
+	limit = limit or 50
+	local now = os.time()
+	
+	-- Get cache reference
+	local cache = leaderboardCache[leaderboardType]
+	
+	-- Check if cache is valid: NOT dirty, NOT expired, and HAS data
+	local cacheValid = cache 
+		and not cache.dirty 
+		and (now - cache.timestamp) < LEADERBOARD_CACHE_DURATION 
+		and #cache.data > 0
+	
+	if cacheValid then
+		print("[LifeBackend] 📊 Returning cached", leaderboardType, "leaderboard (" .. #cache.data .. " entries)")
+		return cache.data
+	end
+	
+	-- Cache is invalid (dirty, expired, or empty) - need to fetch
+	-- But respect global cooldown to prevent spam
+	if (now - lastLeaderboardFetch) < LEADERBOARD_FETCH_COOLDOWN then
+		-- Too soon to fetch again, return stale cache if available
+		if cache and #cache.data > 0 then
+			print("[LifeBackend] ⏳ Cooldown active, returning stale cache for", leaderboardType)
+			return cache.data
+		end
+		return {}
+	end
+	lastLeaderboardFetch = now
+	
+	local richest, oldest = initLeaderboards()
 	local store = leaderboardType == "richest" and richest or oldest
 	if not store then 
 		warn("[LifeBackend] ❌ Leaderboard store not found for type:", leaderboardType)
-		return {} 
+		return cache and cache.data or {}
 	end
 
 	local results = {}
+	
+	-- Single attempt with no retries (to prevent spam)
 	local success, pages = pcall(function()
-		return store:GetSortedAsync(false, limit) -- false = descending order
+		return store:GetSortedAsync(false, limit)
 	end)
 
 	if success and pages then
@@ -120,23 +233,15 @@ local function fetchGlobalLeaderboard(leaderboardType, limit)
 			return pages:GetCurrentPage()
 		end)
 
-		if dataSuccess and data then
-			print("[LifeBackend] 📊 Fetched", #data, "entries for", leaderboardType, "leaderboard")
+		if dataSuccess and data and #data > 0 then
+			-- SUCCESS with actual data - update cache
+			print("[LifeBackend] 📊 Fetched", #data, "entries for", leaderboardType, "leaderboard from DataStore")
 			for rank, entry in ipairs(data) do
-				-- entry.key contains UserId_timestamp, entry.value contains the score
 				local keyParts = string.split(entry.key, "_")
 				local userId = tonumber(keyParts[1])
-				local playerName = "Player"
-
-				-- Try to get player name
-				if userId then
-					local nameSuccess, name = pcall(function()
-						return Players:GetNameFromUserIdAsync(userId)
-					end)
-					if nameSuccess and name then
-						playerName = name
-					end
-				end
+				
+				-- Use cached name lookup (fast, won't spam API)
+				local playerName = getCachedPlayerName(userId)
 
 				table.insert(results, {
 					rank = rank,
@@ -145,14 +250,33 @@ local function fetchGlobalLeaderboard(leaderboardType, limit)
 					value = entry.value,
 				})
 			end
+			
+			-- ONLY cache successful fetches with actual data
+			-- Clear dirty flag since we just fetched fresh data
+			leaderboardCache[leaderboardType] = {
+				data = results,
+				timestamp = now,
+				dirty = false,
+			}
+		elseif dataSuccess and data and #data == 0 then
+			-- Success but empty - leaderboard has no entries yet
+			-- DON'T cache empty results, return empty but keep old cache for fallback
+			print("[LifeBackend] 📊", leaderboardType, "leaderboard is empty (no entries yet)")
+			return {}
 		else
-			warn("[LifeBackend] ❌ Failed to get current page for", leaderboardType)
+			-- Failed to get page data
+			warn("[LifeBackend] ⚠️ Failed to get page data for", leaderboardType)
 		end
 	else
-		warn("[LifeBackend] ❌ Failed to fetch leaderboard:", leaderboardType, pages)
+		-- GetSortedAsync failed - DON'T cache the failure
+		warn("[LifeBackend] ⚠️ Failed to fetch", leaderboardType, "leaderboard:", pages or "unknown error")
+		-- Return stale cache if available, don't cache the failure
+		if cache and #cache.data > 0 then
+			print("[LifeBackend] 📊 Returning stale cache after fetch failure")
+			return cache.data
+		end
 	end
 
-	print("[LifeBackend] 📤 Returning", #results, "leaderboard entries for", leaderboardType)
 	return results
 end
 
@@ -421,6 +545,14 @@ local function serializeState(state)
 	if state.InteractionCooldowns then
 		serialized.InteractionCooldowns = state.InteractionCooldowns
 	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DAILY REWARDS: Save login streak and daily rewards progress!
+	-- CRITICAL for retention - day 7 retention was only 0.8%!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.DailyRewards then
+		serialized.DailyRewards = state.DailyRewards
+	end
 
 	-- Timestamp for debugging
 	serialized._savedAt = os.time()
@@ -534,6 +666,12 @@ local AWARD_DEFINITIONS = {
 	{ id = "prison_survivor", check = function(state) return state and state.Flags and state.Flags.did_prison_time end },
 	{ id = "escaped_justice", check = function(state) return state and state.Flags and state.Flags.got_away_with_murder end },
 	{ id = "crime_empire", check = function(state) return state and state.Flags and state.Flags.crime_boss end },
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DAILY REWARDS ACHIEVEMENT: Dedicated Player
+	-- Unlocked by logging in 7 days in a row!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{ id = "dedicated_player", check = function(state) return state and state.Flags and state.Flags.dedicated_player end },
 }
 
 -- Function to check and unlock awards for a player
@@ -7693,7 +7831,11 @@ local CareerTracks = {
 	entry = { "entry_career", "office_assistant", "administrative_assistant", "office_manager", "project_manager" },
 	-- CRITICAL FIX: Fixed job IDs to match actual JobCatalog entries
 	entry_service = { "retail", "cashier", "shift_supervisor", "store_manager", "district_manager" },
-	entry_food = { "fastfood", "waiter", "shift_lead", "restaurant_manager" },
+	-- CRITICAL FIX: Split entry_food into separate tracks to avoid category mismatch!
+	-- fastfood stays in entry category, progresses to entry-level management
+	entry_food = { "fastfood", "shift_supervisor", "store_manager" },
+	-- New track for service industry (waiter path) - service category only
+	service_food = { "waiter", "shift_lead", "restaurant_manager" },
 
 	-- Office/Business path
 	office = { "receptionist", "office_assistant", "data_entry", "administrative_assistant", "office_manager", "project_manager", "operations_director", "coo", "ceo" },
@@ -9283,130 +9425,151 @@ local ActivityCatalog = {
 	-- Powers tab shows at ANY age if player has powers (user bug fix)
 	-- "powers menu isn't showing up until 18 EVEN IF I GET MY POWERS BEFORE 18"
 	-- ═══════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Added cooldownYears and power_progress to prevent spam and enable progression!
+	-- User reported: "I CAN SPAM ALL THE BUTTONS ACTIVITY BUTTONS AND STUFF IN POWERS TAB"
 	train_powers = {
 		stats = { Happiness = 5 },
-		feed = "trained your superpowers!",
+		feed = "trained your superpowers! (+3 power progress)",
 		cost = 0,
 		requiresFlag = "has_powers",
-		powersEffect = { power_level = 1 },
+		cooldownYears = 1, -- Can only train once per year
+		powersEffect = { power_level = 1, power_progress = 3 }, -- CRITICAL: Also gives progress for StoryPathsScreen!
 	},
 	meditation = {
 		stats = { Happiness = 5, Health = 2 },
-		feed = "meditated to control your powers!",
+		feed = "meditated to control your powers! (+2 power progress)",
 		cost = 0,
 		requiresFlag = "has_powers",
-		powersEffect = { power_control = 1 },
+		cooldownYears = 1, -- Can only meditate once per year
+		powersEffect = { power_control = 2, power_progress = 2 }, -- CRITICAL: Also gives progress!
 	},
 	study_powers = {
-		stats = { Smarts = 10, Happiness = 2 },
-		feed = "studied your powers scientifically!",
+		stats = { Happiness = 5 }, -- Removed Smarts bonus - user said "should give progress not smarts"
+		feed = "studied your powers scientifically! (+2 power progress)",
 		cost = 0,
 		requiresAge = 8,
 		requiresFlag = "has_powers",
+		cooldownYears = 1, -- Can only study once per year
 		setFlags = { power_knowledge = true },
+		powersEffect = { power_progress = 2 }, -- CRITICAL: Gives progress instead of smarts!
 	},
 	-- Hero activities
 	-- CRITICAL FIX: Use hero_path/villain_path (set by SuperheroEvents modifyAlignment)
 	-- instead of hero_alignment/villain_alignment (which are NUMBERs, not booleans)
+	-- CRITICAL FIX: Added cooldowns to ALL activities to prevent spam
 	patrol_city = {
 		stats = { Happiness = 10, Health = -2 },
-		feed = "patrolled the city looking for crime!",
+		feed = "patrolled the city looking for crime! (+2 progress)",
 		cost = 0,
 		requiresAge = 12,
 		requiresFlag = "hero_path",
-		powersEffect = { fame = 5 },
+		cooldownYears = 1,
+		powersEffect = { fame = 5, power_progress = 2 },
 		fameEffect = { fame = 5 },
 	},
 	rescue_mission = {
 		stats = { Happiness = 15, Health = -5 },
-		feed = "saved someone in danger!",
+		feed = "saved someone in danger! (+3 progress)",
 		cost = 0,
 		requiresAge = 14,
 		requiresFlag = "hero_path",
-		powersEffect = { fame = 8, alignment = 5 },
+		cooldownYears = 1,
+		powersEffect = { fame = 8, alignment = 5, power_progress = 3 },
 		fameEffect = { fame = 8 },
 	},
 	fight_crime = {
 		stats = { Happiness = 10, Health = -10 },
-		feed = "fought criminals using your powers!",
+		feed = "fought criminals using your powers! (+4 progress)",
 		cost = 0,
 		requiresAge = 16,
 		requiresFlag = "hero_path",
+		cooldownYears = 1,
 		risk = 20,
-		powersEffect = { fame = 10, alignment = 3 },
+		powersEffect = { fame = 10, alignment = 3, power_progress = 4 },
 		fameEffect = { fame = 10 },
 	},
 	public_appearance = {
 		stats = { Happiness = 8 },
-		feed = "made a public appearance as a hero!",
+		feed = "made a public appearance as a hero! (+5 progress)",
 		cost = 0,
 		requiresAge = 16,
 		requiresFlag = "hero_path",
-		powersEffect = { fame = 15 },
+		cooldownYears = 1,
+		powersEffect = { fame = 15, power_progress = 5 },
 		fameEffect = { fame = 20, followers = 1000 },
 	},
 	mentor_sidekick = {
 		stats = { Happiness = 12, Smarts = 3 },
-		feed = "mentored a young hero!",
+		feed = "mentored a young hero! (+3 progress)",
 		cost = 0,
 		requiresAge = 20,
 		requiresFlag = "hero_path",
+		cooldownYears = 2, -- Longer cooldown for mentor - can't mentor too often
 		setFlags = { has_sidekick = true, team_leader = true },
+		powersEffect = { power_progress = 3 },
 	},
 	-- Villain activities
 	plan_scheme = {
 		stats = { Smarts = 8, Happiness = 5 },
-		feed = "planned an evil scheme!",
+		feed = "planned an evil scheme! (+2 progress)",
 		cost = 0,
 		requiresAge = 12,
 		requiresFlag = "villain_path",
-		powersEffect = { alignment = -5 },
+		cooldownYears = 1,
+		powersEffect = { alignment = -5, power_progress = 2 },
 	},
 	rob_bank = {
 		stats = { Happiness = 15, Health = -5 },
-		feed = "robbed a bank with your powers!",
+		feed = "robbed a bank with your powers! (+4 progress)",
 		cost = 0,
 		requiresAge = 16,
 		requiresFlag = "villain_path",
+		cooldownYears = 1,
 		risk = 50,
-		powersEffect = { fame = 10, alignment = -10, money = { 50000, 500000 } },
+		powersEffect = { fame = 10, alignment = -10, money = { 50000, 500000 }, power_progress = 4 },
 		setFlags = { bank_robber = true, wanted = true },
 	},
 	intimidate_city = {
 		stats = { Happiness = 8 },
-		feed = "intimidated the city with your powers!",
+		feed = "intimidated the city with your powers! (+3 progress)",
 		cost = 0,
 		requiresAge = 16,
+		cooldownYears = 1,
 		requiresFlag = "villain_path",
 		risk = 30,
-		powersEffect = { fame = 8, alignment = -8 },
+		powersEffect = { fame = 8, alignment = -8, power_progress = 3 },
 		setFlags = { feared = true },
 	},
 	recruit_minions = {
 		stats = { Happiness = 10 },
-		feed = "recruited minions to serve you!",
+		feed = "recruited minions to serve you! (+2 progress)",
 		cost = 10000,
 		requiresAge = 18,
 		requiresFlag = "villain_path",
-		powersEffect = { alignment = -5 },
+		cooldownYears = 2, -- Can recruit more minions every 2 years
+		blockedByFlag = "has_minions", -- Can only recruit once initially, then this blocks
+		powersEffect = { alignment = -5, power_progress = 2 },
 		setFlags = { has_minions = true },
 	},
 	build_lair = {
 		stats = { Happiness = 15, Smarts = 5 },
-		feed = "built a secret lair!",
+		feed = "built a secret lair! (+5 progress)",
 		cost = 100000,
 		requiresAge = 20,
 		requiresFlag = "villain_path",
+		blockedByFlag = "has_lair", -- Can only build one lair
+		powersEffect = { power_progress = 5 },
 		setFlags = { has_lair = true },
 	},
 	-- Neutral powers activities
 	secret_identity = {
 		stats = { Smarts = 3 },
-		feed = "maintained your secret identity!",
+		feed = "maintained your secret identity! (+1 progress)",
 		cost = 0,
 		requiresAge = 12,
 		requiresFlag = "has_powers",
-		powersEffect = { safety = 5 },
+		cooldownYears = 1,
+		powersEffect = { safety = 5, power_progress = 1 },
 	},
 }
 
@@ -12584,6 +12747,13 @@ function LifeBackend:setupRemotes()
 	self.remotes.NameBaby = self:createRemote("NameBaby", "RemoteFunction")
 	self.remotes.RequestBabyNaming = self:createRemote("RequestBabyNaming", "RemoteEvent") -- Server -> Client
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DAILY REWARDS SYSTEM: Boost day 7 retention from 0.8% to hopefully 5%+!
+	-- Shows daily login rewards with group bonus and Day 7 special path unlock
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	self.remotes.GetDailyRewards = self:createRemote("GetDailyRewards", "RemoteFunction")
+	self.remotes.ClaimDailyReward = self:createRemote("ClaimDailyReward", "RemoteFunction")
+
 	-- Event connections
 	self.remotes.RequestAgeUp.OnServerEvent:Connect(function(player)
 		self:handleAgeUp(player)
@@ -12970,14 +13140,227 @@ function LifeBackend:setupRemotes()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- GLOBAL LEADERBOARD HANDLER: Fetch global leaderboard data for client
 	-- User complaint: "leaderboard... ITS FOR EVERYBODY WHO PLAYS GAME"
+	-- Supports force refresh to bypass cache when user clicks refresh button
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	self.remotes.GetGlobalLeaderboard.OnServerInvoke = function(player, leaderboardType, limit)
+	self.remotes.GetGlobalLeaderboard.OnServerInvoke = function(player, leaderboardType, limit, forceRefresh)
 		-- leaderboardType is "richest" or "oldest"
 		-- CRITICAL FIX: Accept limit parameter from client for TOP 50 leaderboards!
 		-- Clamp limit to prevent abuse (1-100 entries max)
 		local safeLimit = math.clamp(limit or 50, 1, 100)
+		
+		-- If force refresh requested, invalidate cache first
+		if forceRefresh then
+			print("[LifeBackend] 🔄 Force refresh requested by", player.Name, "for", leaderboardType)
+			invalidateLeaderboardCache(leaderboardType)
+		end
+		
 		local results = fetchGlobalLeaderboard(leaderboardType, safeLimit)
 		return results
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DAILY REWARDS SYSTEM: Boost retention by giving players reasons to come back!
+	-- Day 7 retention is 0.8% - this system aims to improve that significantly!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Daily rewards configuration
+	local DAILY_REWARDS = {
+		[1] = { cash = 500 },
+		[2] = { cash = 1000 },
+		[3] = { cash = 2000, special = "house" }, -- TODO: Give starter house
+		[4] = { cash = 3500 },
+		[5] = { cash = 5000, special = "rewind" }, -- TODO: Free rewind after death
+		[6] = { cash = 7500 },
+		[7] = { cash = 25000, special = "astronaut", achievement = "dedicated_player" }, -- TODO: Astronaut path
+	}
+	
+	-- Group member bonus multiplier (extra cash on top of daily reward)
+	local GROUP_BONUS_MULTIPLIER = 0.5 -- 50% extra cash for group members
+	local GROUP_BONUS_DAY7_EXTRA = 10000 -- Extra $10,000 on day 7 for group members
+	
+	-- Constants for daily rewards timing
+	local DAILY_COOLDOWN = 86400 -- 24 hours in seconds
+	local STREAK_RESET_TIME = 172800 -- 48 hours - if they wait longer than this, streak resets
+	
+	-- Get daily rewards status for a player
+	self.remotes.GetDailyRewards.OnServerInvoke = function(player)
+		local state = self:getState(player)
+		if not state then
+			return { success = false, message = "Life data missing." }
+		end
+		
+		-- Initialize daily rewards data if not exists
+		state.DailyRewards = state.DailyRewards or {
+			lastClaimTimestamp = 0,
+			loginStreak = 0,
+			totalDaysClaimed = 0,
+			day7PathUnlocked = false,
+			achievements = {},
+		}
+		
+		-- Migration: convert old lastClaimDay to lastClaimTimestamp
+		if state.DailyRewards.lastClaimDay and state.DailyRewards.lastClaimDay > 0 and (not state.DailyRewards.lastClaimTimestamp or state.DailyRewards.lastClaimTimestamp == 0) then
+			-- Convert day number to approximate timestamp (midnight of that day)
+			state.DailyRewards.lastClaimTimestamp = state.DailyRewards.lastClaimDay * 86400
+		end
+		
+		local now = os.time()
+		local lastClaimTimestamp = state.DailyRewards.lastClaimTimestamp or 0
+		local secondsSinceLastClaim = now - lastClaimTimestamp
+		
+		-- Calculate current streak
+		local currentStreak = state.DailyRewards.loginStreak or 0
+		
+		-- Check if streak should be reset (waited more than 48 hours)
+		if secondsSinceLastClaim > STREAK_RESET_TIME then
+			currentStreak = 0 -- Reset streak if they missed too long
+		end
+		
+		-- Calculate what day reward they're on (1-7)
+		local rewardDay = (currentStreak % 7) + 1
+		
+		-- Check if 24 hours have passed since last claim
+		local canClaim = secondsSinceLastClaim >= DAILY_COOLDOWN
+		
+		-- Calculate seconds until they can claim again
+		local secondsUntilClaim = 0
+		if not canClaim then
+			secondsUntilClaim = DAILY_COOLDOWN - secondsSinceLastClaim
+		end
+		
+		-- Check if player is in group (for bonus display)
+		local isInGroup = false
+		pcall(function()
+			isInGroup = player:IsInGroup(706017476)
+		end)
+		
+		return {
+			success = true,
+			currentStreak = currentStreak,
+			rewardDay = rewardDay,
+			canClaim = canClaim,
+			secondsUntilClaim = secondsUntilClaim,
+			isInGroup = isInGroup,
+			rewards = DAILY_REWARDS,
+			groupBonusMultiplier = GROUP_BONUS_MULTIPLIER,
+			groupBonusDay7Extra = GROUP_BONUS_DAY7_EXTRA,
+			totalDaysClaimed = state.DailyRewards.totalDaysClaimed or 0,
+			day7PathUnlocked = state.DailyRewards.day7PathUnlocked or false,
+			achievements = state.DailyRewards.achievements or {},
+		}
+	end
+	
+	-- Claim daily reward
+	self.remotes.ClaimDailyReward.OnServerInvoke = function(player)
+		local state = self:getState(player)
+		if not state then
+			return { success = false, message = "Life data missing." }
+		end
+		
+		-- Initialize daily rewards data if not exists
+		state.DailyRewards = state.DailyRewards or {
+			lastClaimTimestamp = 0,
+			loginStreak = 0,
+			totalDaysClaimed = 0,
+			day7PathUnlocked = false,
+			achievements = {},
+		}
+		
+		-- Migration: convert old lastClaimDay to lastClaimTimestamp
+		if state.DailyRewards.lastClaimDay and state.DailyRewards.lastClaimDay > 0 and (not state.DailyRewards.lastClaimTimestamp or state.DailyRewards.lastClaimTimestamp == 0) then
+			state.DailyRewards.lastClaimTimestamp = state.DailyRewards.lastClaimDay * 86400
+		end
+		
+		local now = os.time()
+		local lastClaimTimestamp = state.DailyRewards.lastClaimTimestamp or 0
+		local secondsSinceLastClaim = now - lastClaimTimestamp
+		
+		-- Check if 24 hours have passed
+		if secondsSinceLastClaim < DAILY_COOLDOWN then
+			local remaining = DAILY_COOLDOWN - secondsSinceLastClaim
+			local hrs = math.floor(remaining / 3600)
+			local mins = math.floor((remaining % 3600) / 60)
+			return { success = false, message = string.format("Come back in %d hours %d minutes!", hrs, mins) }
+		end
+		
+		-- Calculate current streak
+		local currentStreak = state.DailyRewards.loginStreak or 0
+		
+		-- Check if streak should be reset (waited more than 48 hours)
+		if secondsSinceLastClaim > STREAK_RESET_TIME then
+			currentStreak = 0 -- Reset streak
+		end
+		
+		-- Increment streak
+		currentStreak = currentStreak + 1
+		
+		-- Calculate what day reward they get (1-7, cycles)
+		local rewardDay = ((currentStreak - 1) % 7) + 1
+		local reward = DAILY_REWARDS[rewardDay]
+		
+		if not reward then
+			return { success = false, message = "Invalid reward day!" }
+		end
+		
+		-- Calculate total cash reward
+		local baseCash = reward.cash
+		local bonusCash = 0
+		local isInGroup = false
+		
+		-- Check group membership for bonus
+		pcall(function()
+			isInGroup = player:IsInGroup(706017476)
+		end)
+		
+		if isInGroup then
+			bonusCash = math.floor(baseCash * GROUP_BONUS_MULTIPLIER)
+			if rewardDay == 7 then
+				bonusCash = bonusCash + GROUP_BONUS_DAY7_EXTRA
+			end
+		end
+		
+		local totalCash = baseCash + bonusCash
+		
+		-- Give the cash reward
+		state.Money = (state.Money or 0) + totalCash
+		
+		-- Update daily rewards tracking with TIMESTAMP (not day number)
+		state.DailyRewards.lastClaimTimestamp = now
+		state.DailyRewards.loginStreak = currentStreak
+		state.DailyRewards.totalDaysClaimed = (state.DailyRewards.totalDaysClaimed or 0) + 1
+		
+		-- Special Day 7 rewards - Achievement unlock!
+		local unlockedAchievement = nil
+		
+		if rewardDay == 7 then
+			-- Give Dedicated Player achievement
+			state.DailyRewards.achievements = state.DailyRewards.achievements or {}
+			if not state.DailyRewards.achievements["dedicated_player"] then
+				state.DailyRewards.achievements["dedicated_player"] = true
+				state.Flags = state.Flags or {}
+				state.Flags.dedicated_player = true
+				unlockedAchievement = "dedicated_player"
+			end
+			-- Mark that they've completed a full week
+			state.DailyRewards.completedWeeks = (state.DailyRewards.completedWeeks or 0) + 1
+		end
+		
+		-- Sync state to client
+		self:pushState(player)
+		
+		print("[LifeBackend] 🎁 Daily reward claimed! Player:", player.Name, "Day:", rewardDay, "Cash:", totalCash, "Streak:", currentStreak)
+		
+		return {
+			success = true,
+			rewardDay = rewardDay,
+			baseCash = baseCash,
+			bonusCash = bonusCash,
+			totalCash = totalCash,
+			newStreak = currentStreak,
+			isInGroup = isInGroup,
+			unlockedAchievement = unlockedAchievement,
+			description = reward.description,
+		}
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -13792,6 +14175,12 @@ end
 -- ============================================================================
 
 function LifeBackend:onPlayerAdded(player)
+	-- CRITICAL: Cache player name for leaderboards
+	-- This ensures their name is available when fetching leaderboard data
+	if player and player.UserId and player.Name then
+		playerNameCache[player.UserId] = player.Name
+	end
+	
 	-- CRITICAL FIX #10: Initialize gamepass ownership FIRST before creating state
 	-- This ensures ownership is properly cached before any gamepass checks happen
 	if GamepassSystem and GamepassSystem.initializePlayerOwnership then
@@ -15235,12 +15624,15 @@ function LifeBackend:tickCareer(state)
 					-- but different sub-tracks)
 					-- ═══════════════════════════════════════════════════════════════════════════════
 					local categoryToAllowedTracks = {
+						-- CRITICAL FIX: entry_food stays in entry category, service_food for service category
 						entry = { "entry", "entry_service", "entry_food", "office" },
-						service = { "entry_service", "entry_food" },
-						office = { "office" },
+						service = { "entry_service", "service_food" },
+						office = { "office", "hr" },
 						tech = { "tech_dev", "tech_web", "tech_mobile", "tech_data", "tech_security", "tech_devops" },
 						medical = { "medical_nursing", "medical_doctor", "medical_emt", "medical_therapy", "medical_pharmacy", "medical_dental", "medical_veterinary", "medical_psych" },
-						legal = { "legal", "legal_gov" },
+						-- CRITICAL FIX: Added law category mapping!
+						law = { "legal", "legal_gov" },
+						legal = { "legal", "legal_gov" }, -- Alias for law
 						finance = { "finance_banking", "finance_invest" },
 						creative = { "creative_design", "creative_media", "creative_marketing", "creative_acting", "creative_music" },
 						government = { "gov_police", "gov_fire", "gov_politics", "gov_federal" },
@@ -15252,7 +15644,11 @@ function LifeBackend:tickCareer(state)
 						esports = { "esports" },
 						racing = { "racing" },
 						hacker = { "hacker_whitehat", "hacker_blackhat" },
-						criminal = { "criminal_street", "criminal_crew" },
+						-- CRITICAL FIX: Added criminal AND mafia tracks - they are DIFFERENT paths!
+						-- criminal = generic crime empire (FREE path)
+						-- mafia = organized crime family (PREMIUM gamepass)
+						criminal = { "criminal_street", "criminal_crew", "mafia_family" },
+						-- CRITICAL FIX: Added trades track mappings
 						trades = { "trades_electric", "trades_plumb", "trades_construct" },
 						entertainment = { "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
 					}
@@ -22568,6 +22964,41 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			-- Reduce chance of identity being discovered
 			state.Flags.identity_safety = (state.Flags.identity_safety or 0) + powEff.safety
 		end
+		
+		-- CRITICAL FIX: Handle power_progress for StoryPathsScreen progression!
+		-- User reported: "train powers doesn't give any power lvl" and "should give progress"
+		-- power_progress is used by StoryPathsScreen to track superhero path progression
+		if powEff.power_progress then
+			local currentProgress = state.Flags.power_progress or 0
+			local newProgress = currentProgress + powEff.power_progress
+			state.Flags.power_progress = math.min(100, newProgress) -- Cap at 100
+			state.Flags.superhero_progress = state.Flags.power_progress -- Keep in sync
+			
+			-- Update stage based on progress thresholds (match StoryPathsScreen)
+			-- awakening: 0, training: 15, rising: 35, renowned: 60, legendary: 100
+			local currentStage = state.Flags.superhero_stage or 0
+			if newProgress >= 100 and currentStage < 5 then
+				state.Flags.superhero_stage = 5
+				state.Flags.superhero_current_stage = "legendary"
+				appendFeed(state, "🌟 You've become a LEGENDARY " .. (state.Flags.hero_path and "hero" or "villain") .. "!")
+			elseif newProgress >= 60 and currentStage < 4 then
+				state.Flags.superhero_stage = 4
+				state.Flags.superhero_current_stage = "renowned"
+				appendFeed(state, "⭐ Your reputation is growing! You're becoming RENOWNED!")
+			elseif newProgress >= 35 and currentStage < 4 then
+				-- Rising stage - publicly known
+				if currentStage < 4 then
+					state.Flags.superhero_stage = 4
+					state.Flags.superhero_current_stage = "exposure"
+					appendFeed(state, "📰 The world knows about your powers now! You're publicly known!")
+				end
+			elseif newProgress >= 15 and currentStage < 3 then
+				state.Flags.superhero_stage = 3
+				state.Flags.superhero_current_stage = "training"
+			end
+			
+			print("[LifeBackend] ⚡ Power progress updated: " .. currentProgress .. " -> " .. newProgress .. " (Stage: " .. (state.Flags.superhero_stage or 0) .. ")")
+		end
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -27165,10 +27596,10 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 
 		-- Vehicle-specific: require driver's license
 		-- CRITICAL FIX: Check ALL possible license flag names for consistency
-		local hasLicense = state.Flags and (state.Flags.has_license or state.Flags.drivers_license or state.Flags.driver_license)
+		local hasLicense = state.Flags and (state.Flags.has_license or state.Flags.drivers_license or state.Flags.driver_license or state.Flags.has_drivers_license)
 		if not hasLicense then
 			debugPrint("  FAILED: No driver's license")
-			return { success = false, message = "You need a driver's license first!" }
+			return { success = false, message = "🚗 You need a driver's license to buy a vehicle! Go to Activities to get one." }
 		end
 	elseif assetType == "Items" then
 		minAge = asset.minAge or 14 -- Shop items can be bought younger
@@ -28623,9 +29054,9 @@ local InteractionEffects = {
 				-- Biologically unrealistic to have children at 55+
 				local playerAge = state.Age or 25
 				if playerAge >= 55 then
-					return "👴 You're too old to have children. Biology has its limits!"
+					return "👴 You're too old to have children naturally. Biology has its limits!"
 				elseif playerAge >= 50 then
-					return "⚠️ At " .. playerAge .. ", having a child naturally is nearly impossible. Consider adoption instead!"
+					return "⚠️ At " .. playerAge .. ", having a child naturally is extremely unlikely. Time has passed..."
 				end
 
 				-- Must be in a committed relationship

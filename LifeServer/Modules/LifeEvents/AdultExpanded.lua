@@ -2137,16 +2137,21 @@ AdultExpanded.events = {
 		tags = { "car", "finance", "vehicle", "loan" },
 		blockedByFlags = { in_prison = true },
 		
-		eligibility = function(state)
-			-- Must have some income for financing
-			return state.CurrentJob or (state.Money or 0) >= 3000
-		end,
-		
-		choices = {
-			{
-				text = "Buy used car outright ($8,000)",
-				effects = { Money = -8000, Happiness = 8 },
-				eligibility = function(state) return (state.Money or 0) >= 8000, "💸 Need $8,000 to buy outright" end,
+	eligibility = function(state)
+		-- CRITICAL FIX: Must have driver's license to buy a car!
+		local hasLicense = state.Flags and (state.Flags.has_license or state.Flags.drivers_license or state.Flags.driver_license or state.Flags.has_drivers_license)
+		if not hasLicense then
+			return false, "🚗 Need a driver's license first! Go to Activities to get one."
+		end
+		-- Must have some income for financing
+		return state.CurrentJob or (state.Money or 0) >= 3000
+	end,
+	
+	choices = {
+		{
+			text = "Buy used car outright ($8,000)",
+			effects = { Money = -8000, Happiness = 8 },
+			eligibility = function(state) return (state.Money or 0) >= 8000, "💸 Need $8,000 to buy outright" end,
 				feedText = "🚗 Paid cash for a reliable used car! No monthly payments!",
 				onResolve = function(state)
 					if state.AddAsset then

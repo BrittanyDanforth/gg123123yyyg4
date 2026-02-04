@@ -1801,13 +1801,101 @@ Senior.events = {
     },
     
     {
+        -- ═══════════════════════════════════════════════════════════════════════════════
+        -- CRITICAL FIX #END-LIFE-1: PERSONALIZED LIFE REFLECTION
+        -- User complaint: "end-life stuff is generic and boring"
+        -- This event now dynamically generates text based on ACTUAL player achievements!
+        -- ═══════════════════════════════════════════════════════════════════════════════
         id = "reflecting_on_life",
-        title = "Life in Retrospect",
+        title = function(state)
+            local flags = state.Flags or {}
+            local age = state.Age or 70
+            
+            if flags.legendary_heist then return "🪞 Looking Back: A Life of Adventure"
+            elseif flags.mob_boss then return "🪞 Looking Back: A Life in the Shadows"
+            elseif flags.is_royalty or flags.royal_birth then return "🪞 Looking Back: A Royal Life"
+            elseif flags.is_famous or (state.Fame or 0) > 70 then return "🪞 Looking Back: A Life in the Spotlight"
+            elseif flags.centenarian then return "🪞 A Century of Memories"
+            elseif age >= 90 then return "🪞 Looking Back: 90+ Years of Life"
+            else return "🪞 Life in Retrospect" end
+        end,
         emoji = "🪞",
-        text = "You find yourself reflecting on your entire life journey.",
-        question = "Overall, how do you feel about your life?",
+        -- CRITICAL: Dynamic text based on actual life achievements!
+        text = function(state)
+            local flags = state.Flags or {}
+            local age = state.Age or 70
+            local money = state.Money or 0
+            local fame = state.Fame or 0
+            
+            -- Build personalized reflection based on actual life
+            local achievements = {}
+            local careerText = ""
+            
+            -- Career reflection
+            if state.CareerInfo and state.CareerInfo.lastJob then
+                local job = state.CareerInfo.lastJob
+                local jobName = job.name or "your profession"
+                careerText = string.format("You spent years as a %s. ", jobName)
+            elseif flags.retired then
+                careerText = "Your working years are long behind you. "
+            end
+            
+            -- Major life achievements
+            if flags.legendary_heist then table.insert(achievements, "pulled off a legendary heist") end
+            if flags.mob_boss then table.insert(achievements, "rose to mob boss") end
+            if flags.is_royalty then table.insert(achievements, "lived as royalty") end
+            if fame > 80 then table.insert(achievements, "achieved incredible fame") end
+            if money > 1000000 then table.insert(achievements, "amassed a fortune") end
+            if flags.grandparent then table.insert(achievements, "watched grandchildren grow") end
+            if flags.married or flags.has_spouse then table.insert(achievements, "found lasting love") end
+            if flags.homeowner or flags.mansion_owner then table.insert(achievements, "owned a home") end
+            if flags.ferrari_owner or flags.supercar_owner then table.insert(achievements, "drove amazing cars") end
+            if flags.lifetime_achievement then table.insert(achievements, "won a lifetime achievement award") end
+            if flags.philanthropist then table.insert(achievements, "gave back to others") end
+            if flags.centenarian then table.insert(achievements, "lived a CENTURY") end
+            
+            local achievementText = ""
+            if #achievements > 0 then
+                local first = table.remove(achievements, 1)
+                achievementText = "You " .. first
+                if #achievements > 0 then
+                    for i, a in ipairs(achievements) do
+                        if i == #achievements then
+                            achievementText = achievementText .. ", and " .. a
+                        else
+                            achievementText = achievementText .. ", " .. a
+                        end
+                    end
+                end
+                achievementText = achievementText .. ". "
+            end
+            
+            -- Combine into final text
+            local baseText = careerText .. achievementText
+            if baseText == "" then
+                baseText = string.format("At %d years old, you find yourself reflecting on everything. ", age)
+            else
+                baseText = string.format("At %d years old, you reflect on everything. ", age) .. baseText
+            end
+            
+            return baseText .. "Looking back, how do you feel about your journey?"
+        end,
+        question = function(state)
+            local flags = state.Flags or {}
+            if flags.centenarian then
+                return "100 years of memories... what stands out most?"
+            elseif (state.Fame or 0) > 70 then
+                return "From obscurity to fame... was it worth it?"
+            elseif flags.mob_boss or flags.crime_boss then
+                return "The empire you built... any regrets?"
+            else
+                return "Overall, how do you feel about your life?"
+            end
+        end,
         minAge = 70, maxAge = 100,
         oneTime = true,
+        -- CRITICAL FIX: Can't reflect on life while in prison!
+        blockedByFlags = { in_prison = true, incarcerated = true },
         
         stage = STAGE,
         ageBand = "senior",
@@ -1819,31 +1907,59 @@ Senior.events = {
                 text = "Lived a full life with no regrets", 
                 effects = { Happiness = 15 }, 
                 setFlags = { life_fulfilled = true, no_regrets = true }, 
-                feedText = "You did it all. Loved, lost, and lived fully." 
+                -- CRITICAL: Dynamic feed based on actual achievements
+                feed = function(state)
+                    local flags = state.Flags or {}
+                    if flags.legendary_heist then return "From that heist to now... no regrets. What a ride!"
+                    elseif flags.mob_boss then return "The family, the power... you'd do it all again."
+                    elseif flags.is_royalty then return "A life of privilege and duty. Perfectly lived."
+                    elseif (state.Fame or 0) > 70 then return "The fame, the fans... you wouldn't change a thing."
+                    else return "You did it all. Loved, lost, and lived fully." end
+                end,
             },
             { 
                 text = "Proud of family and relationships", 
                 effects = { Happiness = 12 }, 
                 setFlags = { life_fulfilled = true, relationship_focused = true }, 
-                feedText = "The people you loved were the real treasure." 
+                feed = function(state)
+                    local flags = state.Flags or {}
+                    if flags.grandparent then return "Those grandchildren... they're your real legacy."
+                    elseif flags.married then return "Finding your soulmate... that was everything."
+                    else return "The people you loved were the real treasure." end
+                end,
             },
             { 
                 text = "Regret some choices", 
                 effects = { Happiness = -5, Smarts = 3 }, 
                 setFlags = { has_regrets = true }, 
-                feedText = "Some roads not taken haunt you still..." 
+                feed = function(state)
+                    local flags = state.Flags or {}
+                    if flags.mob_boss or flags.crime_boss then return "The violence... some faces still haunt you."
+                    elseif flags.has_prison_record then return "That time in prison changed everything..."
+                    else return "Some roads not taken haunt you still..." end
+                end,
             },
             { 
                 text = "Just grateful to still be here", 
                 effects = { Happiness = 10 }, 
                 setFlags = { grateful_for_life = true }, 
-                feedText = "Every day above ground is a good day." 
+                feed = function(state)
+                    local age = state.Age or 70
+                    if age >= 90 then return string.format("%d years! Every day is a gift now.", age)
+                    else return "Every day above ground is a good day." end
+                end,
             },
             { 
                 text = "Wish I had done more", 
                 effects = { Happiness = -8 }, 
                 setFlags = { has_regrets = true, unfulfilled = true }, 
-                feedText = "So many dreams left unrealized..." 
+                feed = function(state)
+                    local flags = state.Flags or {}
+                    local money = state.Money or 0
+                    if money > 500000 then return "All this money... but what did it buy?"
+                    elseif not flags.married and not flags.has_spouse then return "Never found that special someone..."
+                    else return "So many dreams left unrealized..." end
+                end,
             },
         },
     },

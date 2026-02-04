@@ -2151,6 +2151,23 @@ Career.events = {
 	requiresJob = true,
 	requiresJobCategory = "government",
 	blockedByFlags = { in_prison = true },
+	-- CRITICAL FIX: This event is for federal/political workers, NOT firefighters!
+	-- User bug: "I'm a firefighter and it says witness something wrong about agency"
+	-- Firefighters don't have "agencies doing questionable things" - they just fight fires
+	eligibility = function(state)
+		if not state.CurrentJob then return false end
+		local jobId = (state.CurrentJob.id or ""):lower()
+		-- Exclude firefighters and fire captains - this event doesn't make sense for them
+		if jobId:find("firefighter") or jobId:find("fire_captain") or jobId:find("fire_chief") then
+			return false
+		end
+		-- Also exclude police (they have their own corruption events)
+		if jobId:find("police") or jobId:find("detective") or jobId:find("cop") then
+			return false
+		end
+		-- This event is for: politicians, federal workers (FBI, CIA, diplomats), postal, DMV, etc.
+		return true
+	end,
 
 	-- META
 	stage = STAGE,

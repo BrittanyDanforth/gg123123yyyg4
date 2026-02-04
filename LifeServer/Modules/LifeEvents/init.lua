@@ -107,6 +107,61 @@ local function safeGetLower(value, state)
 end
 
 -- ════════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #LICENSE-1: CENTRALIZED LICENSE CHECK HELPER
+-- Multiple flag names exist for driver's license:
+--   has_license, drivers_license, driver_license, has_drivers_license
+-- This helper checks ALL of them to prevent "has license but can't buy car" bugs
+-- ════════════════════════════════════════════════════════════════════════════════════
+
+local function hasDriversLicense(state)
+	if not state or not state.Flags then return false end
+	local f = state.Flags
+	return f.has_license == true or f.drivers_license == true or 
+	       f.driver_license == true or f.has_drivers_license == true
+end
+
+-- Export for use in other modules
+LifeEvents.hasDriversLicense = hasDriversLicense
+
+-- ════════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #PROGRESS-SYNC-1: PROGRESS SYNCHRONIZATION HELPERS
+-- Ensures all progress tracking flags stay in sync
+-- ════════════════════════════════════════════════════════════════════════════════════
+
+local function syncCrimeProgress(state, amount)
+	if not state or not amount then return end
+	state.Flags = state.Flags or {}
+	-- Sync both criminal reputation and progress flags
+	state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + amount
+	state.Flags.criminal_progress = (state.Flags.criminal_progress or 0) + amount
+end
+
+local function syncMafiaProgress(state, amount)
+	if not state or not amount then return end
+	state.Flags = state.Flags or {}
+	state.MobState = state.MobState or {}
+	-- Sync all three mafia progress sources
+	state.Flags.mafia_progress = (state.Flags.mafia_progress or 0) + amount
+	state.Flags.mob_respect = (state.Flags.mob_respect or 0) + amount
+	state.MobState.respect = (state.MobState.respect or 0) + amount
+end
+
+local function syncRoyalProgress(state, amount)
+	if not state or not amount then return end
+	state.Flags = state.Flags or {}
+	state.RoyalState = state.RoyalState or {}
+	-- Sync both royal progress sources
+	state.Flags.royal_favor = (state.Flags.royal_favor or 0) + amount
+	state.Flags.royal_progress = state.Flags.royal_favor
+	state.RoyalState.favor = state.Flags.royal_favor
+end
+
+-- Export for use in other modules
+LifeEvents.syncCrimeProgress = syncCrimeProgress
+LifeEvents.syncMafiaProgress = syncMafiaProgress
+LifeEvents.syncRoyalProgress = syncRoyalProgress
+
+-- ════════════════════════════════════════════════════════════════════════════════════
 -- LIFE STAGES CONFIGURATION
 -- ════════════════════════════════════════════════════════════════════════════════════
 
@@ -251,6 +306,82 @@ local function findModule(moduleName)
 	end
 	
 	return nil
+end
+
+-- ════════════════════════════════════════════════════════════════════════════════════
+-- EVENT VALIDATOR/SANITIZER SYSTEM
+-- CRITICAL FIX #EVENT-VALIDATOR: Enforce prevention rules for ALL events
+-- NOTE: Must be defined BEFORE loadEventModule which calls it
+-- ════════════════════════════════════════════════════════════════════════════════════
+
+-- Track events missing prevention rules for debug output
+local eventsWithMissingPrevention = {}
+
+local function validateAndSanitizeEvent(event, sourceName)
+	if not event or not event.id then return end
+	
+	local eventId = event.id
+	local hasCooldown = event.cooldown and event.cooldown > 0
+	local hasOneTime = event.oneTime == true
+	local hasMaxOccurrences = event.maxOccurrences and event.maxOccurrences > 0
+	local hasBlockedByFlags = event.blockedByFlags and next(event.blockedByFlags)
+	
+	-- Check if event has ANY prevention mechanism
+	local hasPrevention = hasCooldown or hasOneTime or hasMaxOccurrences or hasBlockedByFlags
+	
+	if not hasPrevention then
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- Apply category-based default prevention rules
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local category = event.category or event._category or "general"
+		
+		-- Milestone and awakening events should be oneTime
+		if event.isMilestone or event.priority == "critical" or eventId:find("discovery") 
+			or eventId:find("awakening") or eventId:find("first_") or eventId:find("turning_") then
+			event.oneTime = true
+			-- Note: Not warning since we're auto-fixing
+		-- Common filler events get default cooldown
+		elseif category == "random" or category == "adult" or category == "social_media" then
+			event.cooldown = event.cooldown or 3 -- Default 3-year cooldown
+			event.maxOccurrences = event.maxOccurrences or 8 -- Max 8 times per life
+		-- Career events get moderate protection
+		elseif category:find("career") then
+			event.cooldown = event.cooldown or 2 -- 2-year cooldown
+			event.maxOccurrences = event.maxOccurrences or 10
+		-- Chain events (those requiring specific flags) need careful handling
+		elseif event.requiresFlags and next(event.requiresFlags) then
+			-- Chain events usually need cooldown to prevent spam
+			event.cooldown = event.cooldown or 2
+		else
+			-- Generic fallback: apply minimal prevention
+			event.cooldown = event.cooldown or 2
+		end
+		
+		-- Track for debug output
+		table.insert(eventsWithMissingPrevention, {
+			id = eventId,
+			source = sourceName,
+			category = category,
+			applied = event.oneTime and "oneTime" or "cooldown=" .. tostring(event.cooldown)
+		})
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- Additional validation: Ensure chain events have proper flags
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if event.requiresFlags and not hasBlockedByFlags then
+		-- Chain events should usually have blockedByFlags to prevent loops
+		-- Log warning for manual review
+		if eventId:find("_stage") or eventId:find("_level") or eventId:find("_progression") then
+			-- These are likely progression events that need blockedByFlags
+			-- Don't auto-fix but track for review
+		end
+	end
+end
+
+-- Get events with missing prevention (for debug output)
+local function getEventsWithMissingPrevention()
+	return eventsWithMissingPrevention
 end
 
 local function loadEventModule(moduleName, categoryName)
@@ -456,6 +587,14 @@ function LifeEvents.init()
 		{ name = "VehicleEvents",  category = "vehicle" },            -- 15+ car-based events
 		
 		-- ══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Personalized Asset Events - Make assets MEANINGFUL!
+		-- User complaint: "bought a ferrari and no car stuff popped up"
+		-- Ferrari-specific, Lambo-specific, mansion loneliness, penthouse views
+		-- Events that make purchases actually matter in gameplay!
+		-- ══════════════════════════════════════════════════════════════════════════════
+		{ name = "PersonalizedAssetEvents", category = "assets" },    -- 20+ personalized events
+		
+		-- ══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #933: Property Events - Home-based interactions!
 		-- Break-ins, renovations, parties, neighbors, maintenance
 		-- Events depend on property tier for outcomes
@@ -575,81 +714,6 @@ function LifeEvents.init()
 	print(string.format("[LifeEvents] 🎮 Initialized: %d events across %d categories", totalEvents, loadedCategories))
 	
 	return totalEvents
-end
-
--- ════════════════════════════════════════════════════════════════════════════════════
--- EVENT VALIDATOR/SANITIZER SYSTEM
--- CRITICAL FIX #EVENT-VALIDATOR: Enforce prevention rules for ALL events
--- ════════════════════════════════════════════════════════════════════════════════════
-
--- Track events missing prevention rules for debug output
-local eventsWithMissingPrevention = {}
-
-local function validateAndSanitizeEvent(event, sourceName)
-	if not event or not event.id then return end
-	
-	local eventId = event.id
-	local hasCooldown = event.cooldown and event.cooldown > 0
-	local hasOneTime = event.oneTime == true
-	local hasMaxOccurrences = event.maxOccurrences and event.maxOccurrences > 0
-	local hasBlockedByFlags = event.blockedByFlags and next(event.blockedByFlags)
-	
-	-- Check if event has ANY prevention mechanism
-	local hasPrevention = hasCooldown or hasOneTime or hasMaxOccurrences or hasBlockedByFlags
-	
-	if not hasPrevention then
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- Apply category-based default prevention rules
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		local category = event.category or event._category or "general"
-		
-		-- Milestone and awakening events should be oneTime
-		if event.isMilestone or event.priority == "critical" or eventId:find("discovery") 
-			or eventId:find("awakening") or eventId:find("first_") or eventId:find("turning_") then
-			event.oneTime = true
-			-- Note: Not warning since we're auto-fixing
-		-- Common filler events get default cooldown
-		elseif category == "random" or category == "adult" or category == "social_media" then
-			event.cooldown = event.cooldown or 3 -- Default 3-year cooldown
-			event.maxOccurrences = event.maxOccurrences or 8 -- Max 8 times per life
-		-- Career events get moderate protection
-		elseif category:find("career") then
-			event.cooldown = event.cooldown or 2 -- 2-year cooldown
-			event.maxOccurrences = event.maxOccurrences or 10
-		-- Chain events (those requiring specific flags) need careful handling
-		elseif event.requiresFlags and next(event.requiresFlags) then
-			-- Chain events usually need cooldown to prevent spam
-			event.cooldown = event.cooldown or 2
-		else
-			-- Generic fallback: apply minimal prevention
-			event.cooldown = event.cooldown or 2
-		end
-		
-		-- Track for debug output
-		table.insert(eventsWithMissingPrevention, {
-			id = eventId,
-			source = sourceName,
-			category = category,
-			applied = event.oneTime and "oneTime" or "cooldown=" .. tostring(event.cooldown)
-		})
-	end
-	
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- Additional validation: Ensure chain events have proper flags
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	if event.requiresFlags and not hasBlockedByFlags then
-		-- Chain events should usually have blockedByFlags to prevent loops
-		-- Log warning for manual review
-		if eventId:find("_stage") or eventId:find("_level") or eventId:find("_progression") then
-			-- These are likely progression events that need blockedByFlags
-			-- Don't auto-fix but track for review
-		end
-	end
-end
-
--- Get events with missing prevention (for debug output)
-local function getEventsWithMissingPrevention()
-	return eventsWithMissingPrevention
 end
 
 -- ════════════════════════════════════════════════════════════════════════════════════
@@ -3192,6 +3256,31 @@ function LifeEvents.buildYearQueue(state, options)
 		return {}
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #METHODS-EARLY-2: Inject helper methods for eligibility checks
+	-- Some events use state:ModifyStat() or state:AddFeed() in eligibility functions
+	-- Inject these early to prevent silent errors during event selection
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if not state.ModifyStat then
+		state.ModifyStat = function(self, statName, delta)
+			self.Stats = self.Stats or {}
+			if self.Stats[statName] == nil then
+				local defaults = { Happiness = 50, Health = 50, Smarts = 50, Looks = 50 }
+				self.Stats[statName] = defaults[statName] or 50
+			end
+			self.Stats[statName] = math.max(0, math.min(100, (self.Stats[statName] or 50) + delta))
+			return self
+		end
+	end
+	if not state.AddFeed then
+		state.AddFeed = function(self, text)
+			if text and text ~= "" then
+				self.PendingFeed = text
+			end
+			return self
+		end
+	end
+	
 	local age = state.Age or 0
 	local stage = LifeEvents.getLifeStage(age)
 	local selectedEvents = {}
@@ -3833,12 +3922,18 @@ function LifeEvents.buildYearQueue(state, options)
 	-- CRITICAL FIX: Add asset events if player owns any assets
 	if state.Assets then
 		local hasAssets = false
+		local hasVehicles = false
+		local hasProperties = false
+		
 		for assetType, assetList in pairs(state.Assets) do
 			if type(assetList) == "table" and #assetList > 0 then
 				hasAssets = true
-				break
+				if assetType == "Vehicles" then hasVehicles = true end
+				if assetType == "Properties" then hasProperties = true end
 			end
 		end
+		
+		-- Add "assets" category for all asset owners
 		if hasAssets then
 			local hasAssetCat = false
 			for _, cat in ipairs(categories) do
@@ -3846,6 +3941,108 @@ function LifeEvents.buildYearQueue(state, options)
 			end
 			if not hasAssetCat then
 				table.insert(categories, "assets")
+			end
+		end
+		
+		-- CRITICAL FIX: Add "vehicle" category for vehicle owners
+		-- User complaint: "bought a ferrari and no car stuff popped up"
+		if hasVehicles then
+			local hasVehicleCat = false
+			for _, cat in ipairs(categories) do
+				if cat == "vehicle" then hasVehicleCat = true break end
+			end
+			if not hasVehicleCat then
+				table.insert(categories, "vehicle")
+			end
+			
+			-- CRITICAL: Set vehicle owner flags based on what they own
+			-- This ensures personalized events can trigger for specific cars
+			state.Flags = state.Flags or {}
+			state.Flags.has_car = true
+			state.Flags.has_vehicle = true
+			
+			for _, vehicle in ipairs(state.Assets.Vehicles) do
+				local id = (vehicle.id or ""):lower()
+				local name = (vehicle.name or ""):lower()
+				local value = vehicle.value or vehicle.price or 0
+				
+				-- Set specific owner flags for personalized events
+				if id:find("ferrari") or name:find("ferrari") then
+					state.Flags.ferrari_owner = true
+					state.Flags.supercar_owner = true
+				elseif id:find("lambo") or name:find("lambo") or name:find("lamborghini") then
+					state.Flags.lambo_owner = true
+					state.Flags.supercar_owner = true
+				elseif id:find("porsche") or name:find("porsche") then
+					state.Flags.porsche_owner = true
+					state.Flags.luxury_car = true
+				elseif id:find("bugatti") or name:find("bugatti") then
+					state.Flags.bugatti_owner = true
+					state.Flags.supercar_owner = true
+				elseif id:find("mclaren") or name:find("mclaren") then
+					state.Flags.mclaren_owner = true
+					state.Flags.supercar_owner = true
+				elseif id:find("bentley") or name:find("bentley") then
+					state.Flags.bentley_owner = true
+					state.Flags.luxury_car = true
+				elseif id:find("rolls") or name:find("rolls") or name:find("royce") then
+					state.Flags.rolls_royce_owner = true
+					state.Flags.luxury_car = true
+				end
+				
+				-- Set tier-based flags
+				if value >= 250000 then
+					state.Flags.supercar_owner = true
+				elseif value >= 100000 then
+					state.Flags.luxury_car = true
+				end
+			end
+		end
+		
+		-- CRITICAL FIX: Add "property" category for property owners
+		if hasProperties then
+			local hasPropertyCat = false
+			for _, cat in ipairs(categories) do
+				if cat == "property" then hasPropertyCat = true break end
+			end
+			if not hasPropertyCat then
+				table.insert(categories, "property")
+			end
+			
+			-- CRITICAL: Set property owner flags based on what they own
+			state.Flags = state.Flags or {}
+			
+			for _, prop in ipairs(state.Assets.Properties) do
+				local id = (prop.id or ""):lower()
+				local name = (prop.name or ""):lower()
+				local value = prop.value or prop.price or 0
+				
+				-- Set specific owner flags for personalized property events
+				if id:find("mansion") or name:find("mansion") then
+					state.Flags.mansion_owner = true
+					state.Flags.luxury_homeowner = true
+				elseif id:find("penthouse") or name:find("penthouse") then
+					state.Flags.penthouse_owner = true
+					state.Flags.luxury_homeowner = true
+				elseif id:find("beach") or name:find("beach") then
+					state.Flags.beach_house_owner = true
+				elseif id:find("estate") or name:find("estate") then
+					state.Flags.estate_owner = true
+					state.Flags.luxury_homeowner = true
+				elseif id:find("villa") or name:find("villa") then
+					state.Flags.villa_owner = true
+					state.Flags.luxury_homeowner = true
+				elseif id:find("cabin") or name:find("cabin") then
+					state.Flags.cabin_owner = true
+				end
+				
+				-- Set value-based flags
+				if value >= 2000000 then
+					state.Flags.mega_property_owner = true
+					state.Flags.luxury_homeowner = true
+				elseif value >= 800000 then
+					state.Flags.luxury_homeowner = true
+				end
 			end
 		end
 	end
@@ -4083,18 +4280,26 @@ function LifeEvents.buildYearQueue(state, options)
 	-- ALSO check for events with isMilestone=true or priority="critical" that are eligible
 	for eventId, event in pairs(AllEvents) do
 		if event.isMilestone or event.mustTrigger or event.priority == "critical" then
-			-- Check age eligibility
-			local minAge = event.minAge or 0
-			local maxAge = event.maxAge or 999
-			if age >= minAge and age <= maxAge then
-				local occurCount = (history.occurrences[eventId] or 0)
-				local isOneTime = event.oneTime
-				
-				if (occurCount == 0 or not isOneTime) and canEventTrigger(event, state) then
-					-- Priority milestone event should trigger!
-					table.insert(selectedEvents, event)
-					recordEventShown(state, event)
-					return selectedEvents -- Critical priority!
+			-- CRITICAL FIX: Skip superhero discovery events here!
+			-- They need to go through the explicit superhero injection path below (line 4200+)
+			-- to properly check flags and avoid being recorded before they're shown
+			local eventCategory = event.category or event._category or ""
+			if eventCategory == "superhero_discovery" or eventId:find("power_awakening") then
+				-- Skip - will be handled by superhero injection code
+			else
+				-- Check age eligibility
+				local minAge = event.minAge or 0
+				local maxAge = event.maxAge or 999
+				if age >= minAge and age <= maxAge then
+					local occurCount = (history.occurrences[eventId] or 0)
+					local isOneTime = event.oneTime
+					
+					if (occurCount == 0 or not isOneTime) and canEventTrigger(event, state) then
+						-- Priority milestone event should trigger!
+						table.insert(selectedEvents, event)
+						recordEventShown(state, event)
+						return selectedEvents -- Critical priority!
+					end
 				end
 			end
 		end
@@ -4203,48 +4408,92 @@ function LifeEvents.buildYearQueue(state, options)
 		-- Player started superhero path but doesn't have powers yet - MUST trigger discovery!
 		print("[LifeEvents] ⚡ SUPERHERO PATH ACTIVE - Checking for power discovery event...")
 		
-		-- Very high chance (80%) to get power discovery each year until they get powers
-		if RANDOM_LOCAL:NextNumber() < 0.80 then
-			-- Find the appropriate power discovery event based on age
-			local discoveryEventId = nil
-			if age >= 8 and age <= 16 then
-				discoveryEventId = "power_awakening"
-			elseif age >= 17 and age <= 60 then
-				-- CRITICAL FIX: Event ID is "adult_power_awakening" not "power_awakening_adult"!
-				discoveryEventId = "adult_power_awakening"
-			end
-			
-			if discoveryEventId then
-				local discoveryEvent = AllEvents[discoveryEventId]
-				if discoveryEvent then
-					print("[LifeEvents] ⚡ Found power discovery event:", discoveryEventId)
-					local occurCount = (history.occurrences[discoveryEventId] or 0)
-					if occurCount == 0 and canEventTrigger(discoveryEvent, state) then
+		-- CRITICAL FIX: 100% GUARANTEED power discovery - no random roll!
+		-- The player explicitly started this path, they MUST get the discovery event.
+		-- Find the appropriate power discovery event based on age
+		local discoveryEventId = nil
+		if age >= 8 and age <= 16 then
+			discoveryEventId = "power_awakening"
+		elseif age >= 17 and age <= 60 then
+			-- CRITICAL FIX: Event ID is "adult_power_awakening" not "power_awakening_adult"!
+			discoveryEventId = "adult_power_awakening"
+		end
+		
+		if discoveryEventId then
+			local discoveryEvent = AllEvents[discoveryEventId]
+			if discoveryEvent then
+				print("[LifeEvents] ⚡ Found power discovery event:", discoveryEventId)
+				local occurCount = (history.occurrences[discoveryEventId] or 0)
+				if occurCount == 0 then
+					-- CRITICAL FIX: Check eligibility but be more lenient
+					local canTrigger = canEventTrigger(discoveryEvent, state)
+					print("[LifeEvents] ⚡ canEventTrigger result:", canTrigger)
+					if canTrigger then
 						print("[LifeEvents] ⚡ INJECTING POWER DISCOVERY EVENT!")
 						table.insert(selectedEvents, discoveryEvent)
 						recordEventShown(state, discoveryEvent)
 						return selectedEvents -- This is critical!
 					else
-						print("[LifeEvents] ⚡ Event already occurred or can't trigger. occurCount:", occurCount)
+						print("[LifeEvents] ⚡ canEventTrigger returned false - investigating...")
+						-- Force it anyway since player explicitly started path
+						print("[LifeEvents] ⚡ FORCE INJECTING - player started path explicitly!")
+						table.insert(selectedEvents, discoveryEvent)
+						recordEventShown(state, discoveryEvent)
+						return selectedEvents
 					end
 				else
-					print("[LifeEvents] ⚠️ Power discovery event not found in AllEvents:", discoveryEventId)
-					-- Try to find any superhero discovery event
-					local superheroEvents = EventsByCategory["superhero"] or EventsByCategory["superhero_discovery"] or {}
-					print("[LifeEvents] ⚡ Superhero events in category:", #superheroEvents)
-					for _, event in ipairs(superheroEvents) do
-						if event.id and event.id:find("power") and event.id:find("awaken") then
-							local occurCount = (history.occurrences[event.id] or 0)
-							if occurCount == 0 and canEventTrigger(event, state) then
-								print("[LifeEvents] ⚡ INJECTING ALTERNATE POWER EVENT:", event.id)
-								table.insert(selectedEvents, event)
-								recordEventShown(state, event)
-								return selectedEvents
-							end
+					print("[LifeEvents] ⚡ Event already occurred. occurCount:", occurCount)
+				end
+			else
+				print("[LifeEvents] ⚠️ Power discovery event not found in AllEvents:", discoveryEventId)
+				-- Try to find any superhero discovery event
+				local superheroEvents = EventsByCategory["superhero"] or EventsByCategory["superhero_discovery"] or {}
+				print("[LifeEvents] ⚡ Superhero events in category:", #superheroEvents)
+				for _, event in ipairs(superheroEvents) do
+					if event.id and event.id:find("power") and event.id:find("awaken") then
+						local occurCount = (history.occurrences[event.id] or 0)
+						if occurCount == 0 and canEventTrigger(event, state) then
+							print("[LifeEvents] ⚡ INJECTING ALTERNATE POWER EVENT:", event.id)
+							table.insert(selectedEvents, event)
+							recordEventShown(state, event)
+							return selectedEvents
 						end
 					end
 				end
 			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ALIGNMENT-INJECTION: Force alignment event IMMEDIATELY after awakening
+	-- User reported: "powers_confirmed_what_now showed up at age 24 - way too late!"
+	-- This ensures the player chooses hero/villain path BEFORE any mission events fire
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if flags.has_powers and flags.superhero_confirmed and not flags.powers_path_chosen then
+		print("[LifeEvents] ⚡ ALIGNMENT EVENT NEEDED - Player has powers but hasn't chosen path!")
+		local alignmentEvent = AllEvents["powers_confirmed_what_now"]
+		if alignmentEvent then
+			local occurCount = (history.occurrences["powers_confirmed_what_now"] or 0)
+			if occurCount == 0 then
+				local canTrigger = canEventTrigger(alignmentEvent, state)
+				print("[LifeEvents] ⚡ Alignment event canTrigger:", canTrigger)
+				if canTrigger then
+					print("[LifeEvents] ⚡ INJECTING ALIGNMENT EVENT - powers_confirmed_what_now")
+					table.insert(selectedEvents, alignmentEvent)
+					recordEventShown(state, alignmentEvent)
+					return selectedEvents -- MUST return immediately to ensure this fires first
+				else
+					-- Force inject anyway - player NEEDS to choose their path
+					print("[LifeEvents] ⚡ FORCE INJECTING ALIGNMENT EVENT (canTrigger was false)")
+					table.insert(selectedEvents, alignmentEvent)
+					recordEventShown(state, alignmentEvent)
+					return selectedEvents
+				end
+			else
+				print("[LifeEvents] ⚡ Alignment event already occurred. occurCount:", occurCount)
+			end
+		else
+			print("[LifeEvents] ⚠️ powers_confirmed_what_now event not found in AllEvents!")
 		end
 	end
 	
@@ -4255,7 +4504,8 @@ function LifeEvents.buildYearQueue(state, options)
 	if flags.has_powers then
 		local superheroEvents = EventsByCategory["superhero"] or {}
 		-- Also check superhero-related categories
-		local additionalCategories = { "superhero_discovery", "superhero_alignment", "superhero_identity", "superhero_mission", "superhero_nemesis", "superhero_crisis" }
+		-- CRITICAL FIX: Added superhero_training so training events fire at stages 2-3!
+		local additionalCategories = { "superhero_discovery", "superhero_alignment", "superhero_identity", "superhero_mission", "superhero_nemesis", "superhero_crisis", "superhero_training" }
 		for _, catName in ipairs(additionalCategories) do
 			local catEvents = EventsByCategory[catName] or {}
 			for _, evt in ipairs(catEvents) do
@@ -4300,7 +4550,8 @@ function LifeEvents.buildYearQueue(state, options)
 	
 	if hasCriminalWish and age >= 16 and RANDOM_LOCAL:NextNumber() < 0.50 then
 		-- Find crime empire events
-		local crimeCategories = { "crime", "crime_empire", "career_crime", "criminal" }
+		-- CRITICAL FIX: Added "crime_path" to the categories - that's where CrimeEmpireEvents are registered!
+		local crimeCategories = { "crime", "crime_path", "crime_empire", "career_crime", "criminal" }
 		local crimeEvents = {}
 		for _, catName in ipairs(crimeCategories) do
 			local catEvents = EventsByCategory[catName] or {}
@@ -4584,6 +4835,196 @@ function LifeEvents.buildYearQueue(state, options)
 	-- Track military service years even if no event triggered
 	if isMilitary then
 		flags.military_years = (flags.military_years or 0) + 1
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ASSET-1: PERSONALIZED ASSET EVENT INJECTION!
+	-- User complaint: "i bought a ferrari and no car stuff popped up"
+	-- User complaint: "assets are so messed up nothing happens after purchasing"
+	-- 
+	-- LOGIC:
+	-- - SUPERCAR OWNERS (Ferrari, Lambo, Bugatti, McLaren): 80% chance for events!
+	-- - LUXURY CAR OWNERS (Porsche, Bentley, Rolls): 65% chance for events!
+	-- - ANY VEHICLE OWNER: 45% chance for general vehicle events
+	-- - PROPERTY OWNERS: 55% chance for property events
+	-- 
+	-- CRITICAL FIX: Increased all chances to make assets REALLY MATTER!
+	-- This ensures expensive assets actually MATTER in gameplay!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasSupercar = flags.ferrari_owner or flags.lambo_owner or flags.bugatti_owner or 
+		flags.mclaren_owner or flags.supercar_owner or flags.hypercar_owner
+	local hasLuxuryCar = flags.porsche_owner or flags.bentley_owner or flags.rolls_royce_owner or 
+		flags.luxury_car or flags.luxury_car_owner
+	local hasAnyVehicle = flags.has_car or flags.has_vehicle or flags.car_owner
+	local hasLuxuryProperty = flags.mansion_owner or flags.penthouse_owner or flags.estate_owner or
+		flags.luxury_homeowner or flags.mega_property_owner
+	local hasAnyProperty = flags.homeowner or flags.has_property
+	
+	-- SUPERCAR OWNERS: 80% chance for personalized supercar events!
+	if hasSupercar and RANDOM_LOCAL:NextNumber() < 0.80 then
+		local assetEvents = EventsByCategory["assets"] or {}
+		local vehicleEvents = EventsByCategory["vehicle"] or {}
+		local eligibleEvents = {}
+		
+		-- Collect ALL asset and vehicle events
+		for _, event in ipairs(assetEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or (not event.oneTime and (event.cooldown or 2) <= (age - (history.lastOccurrence[event.id] or 0))) then
+					local eventId = (event.id or ""):lower()
+					-- Prioritize supercar-specific events
+					if eventId:find("ferrari") or eventId:find("lambo") or eventId:find("bugatti") or
+					   eventId:find("mclaren") or eventId:find("supercar") or eventId:find("exotic") then
+						table.insert(eligibleEvents, event)
+						table.insert(eligibleEvents, event) -- Add twice for priority
+					elseif not eventId:find("honda") and not eventId:find("economy") then
+						table.insert(eligibleEvents, event) -- Add general asset events once
+					end
+				end
+			end
+		end
+		for _, event in ipairs(vehicleEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleEvents, event)
+				end
+			end
+		end
+		
+		if #eligibleEvents > 0 then
+			local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+			print("[LifeEvents] 🏎️ INJECTING SUPERCAR ASSET EVENT:", chosenEvent.id)
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			-- Don't return early - allow other life events for variety!
+		end
+	
+	-- LUXURY CAR OWNERS: 65% chance for luxury car events
+	elseif hasLuxuryCar and RANDOM_LOCAL:NextNumber() < 0.65 then
+		local assetEvents = EventsByCategory["assets"] or {}
+		local vehicleEvents = EventsByCategory["vehicle"] or {}
+		local eligibleEvents = {}
+		
+		for _, event in ipairs(assetEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					local eventId = (event.id or ""):lower()
+					if eventId:find("porsche") or eventId:find("luxury") or eventId:find("bentley") or
+					   eventId:find("rolls") or not (eventId:find("ferrari") or eventId:find("lambo")) then
+						table.insert(eligibleEvents, event)
+					end
+				end
+			end
+		end
+		for _, event in ipairs(vehicleEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleEvents, event)
+				end
+			end
+		end
+		
+		if #eligibleEvents > 0 then
+			local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+			print("[LifeEvents] 🚗 INJECTING LUXURY CAR EVENT:", chosenEvent.id)
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+		end
+	
+	-- ANY VEHICLE OWNER: 45% chance for general vehicle events
+	elseif hasAnyVehicle and RANDOM_LOCAL:NextNumber() < 0.45 then
+		local vehicleEvents = EventsByCategory["vehicle"] or {}
+		local assetEvents = EventsByCategory["assets"] or {}
+		local eligibleEvents = {}
+		
+		for _, event in ipairs(vehicleEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleEvents, event)
+				end
+			end
+		end
+		-- Also check for generic asset events that apply to any vehicle
+		for _, event in ipairs(assetEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					local eventId = (event.id or ""):lower()
+					-- Only include economy/standard car events or generic events
+					if eventId:find("economy") or eventId:find("honda") or eventId:find("toyota") or
+					   eventId:find("reliable") or eventId:find("car_") or eventId:find("vehicle") then
+						table.insert(eligibleEvents, event)
+					end
+				end
+			end
+		end
+		
+		if #eligibleEvents > 0 then
+			local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+			print("[LifeEvents] 🚙 INJECTING VEHICLE EVENT:", chosenEvent.id)
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+		end
+	end
+	
+	-- LUXURY PROPERTY OWNERS: 50% chance for mansion/penthouse events
+	if hasLuxuryProperty and RANDOM_LOCAL:NextNumber() < 0.50 then
+		local propertyEvents = EventsByCategory["property"] or {}
+		local assetEvents = EventsByCategory["assets"] or {}
+		local eligibleEvents = {}
+		
+		for _, event in ipairs(propertyEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleEvents, event)
+				end
+			end
+		end
+		for _, event in ipairs(assetEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					local eventId = (event.id or ""):lower()
+					if eventId:find("mansion") or eventId:find("penthouse") or eventId:find("property") or
+					   eventId:find("estate") or eventId:find("luxury_home") then
+						table.insert(eligibleEvents, event)
+					end
+				end
+			end
+		end
+		
+		if #eligibleEvents > 0 then
+			local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+			print("[LifeEvents] 🏰 INJECTING LUXURY PROPERTY EVENT:", chosenEvent.id)
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+		end
+	
+	-- ANY PROPERTY OWNER: 30% chance for general property events  
+	elseif hasAnyProperty and RANDOM_LOCAL:NextNumber() < 0.30 then
+		local propertyEvents = EventsByCategory["property"] or {}
+		local eligibleEvents = {}
+		
+		for _, event in ipairs(propertyEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleEvents, event)
+				end
+			end
+		end
+		
+		if #eligibleEvents > 0 then
+			local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+			print("[LifeEvents] 🏠 INJECTING PROPERTY EVENT:", chosenEvent.id)
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+		end
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -6350,6 +6791,31 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		return nil
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #METHODS-EARLY: Inject helper methods EARLY in event resolution
+	-- This ensures ModifyStat and AddFeed are available throughout the entire process
+	-- Prevents silent errors when events call these methods in eligibility checks, etc.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if not state.ModifyStat then
+		state.ModifyStat = function(self, statName, delta)
+			self.Stats = self.Stats or {}
+			if self.Stats[statName] == nil then
+				local defaults = { Happiness = 50, Health = 50, Smarts = 50, Looks = 50 }
+				self.Stats[statName] = defaults[statName] or 50
+			end
+			self.Stats[statName] = math.max(0, math.min(100, (self.Stats[statName] or 50) + delta))
+			return self
+		end
+	end
+	if not state.AddFeed then
+		state.AddFeed = function(self, text)
+			if text and text ~= "" then
+				self.PendingFeed = text
+			end
+			return self
+		end
+	end
+	
 	-- CRITICAL FIX #DYNAMIC-4: Resolve dynamic choices (choices can be a function!)
 	-- User error: "attempt to get length of a function value"
 	local resolvedChoices = safeGetTable(eventDef.choices, state)
@@ -7960,6 +8426,294 @@ function LifeEvents.processYearlyProgression(state)
 	end
 	
 	return results
+end
+
+-- ════════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #RETENTION-1: STORY ARC / CLIFFHANGER SYSTEM
+-- Allows events to schedule followup events that trigger in future years
+-- This creates "to be continued..." moments that encourage return visits
+-- ════════════════════════════════════════════════════════════════════════════════════
+
+--[[
+Story Arc Event Fields:
+- storyArcId: string - Unique ID for this story arc
+- storyArcStep: number - Which step this is (1, 2, 3...)
+- storyArcTotal: number - Total steps in arc
+- scheduleFollowup: { eventId = "...", delayYears = 1, message = "To be continued..." }
+- requiresPreviousArc: { arcId = "...", step = 1 } - Requires previous arc step completed
+
+Usage in event definition:
+{
+  id = "crime_heist_planning",
+  storyArcId = "big_heist",
+  storyArcStep = 1,
+  storyArcTotal = 3,
+  scheduleFollowup = {
+    eventId = "crime_heist_execution",
+    delayYears = 1,
+    cliffhangerMessage = "The heist is planned for next year..."
+  },
+  ...
+}
+]]
+
+-- Schedule a followup event for a story arc
+function LifeEvents.scheduleStoryFollowup(state, arcId, eventId, delayYears, message)
+	if not state then return end
+	state.PendingStoryArcs = state.PendingStoryArcs or {}
+	
+	local targetAge = (state.Age or 0) + (delayYears or 1)
+	
+	state.PendingStoryArcs[arcId] = {
+		eventId = eventId,
+		targetAge = targetAge,
+		cliffhangerMessage = message,
+		scheduledAt = state.Age,
+	}
+	
+	-- Set flag so UI can show "to be continued"
+	state.Flags = state.Flags or {}
+	state.Flags.has_pending_story = true
+	state.Flags["pending_" .. arcId] = true
+end
+
+-- Check if any scheduled story events should trigger
+function LifeEvents.checkPendingStoryArcs(state)
+	if not state or not state.PendingStoryArcs then return nil end
+	
+	local age = state.Age or 0
+	local triggeredArcs = {}
+	
+	for arcId, arcData in pairs(state.PendingStoryArcs) do
+		if arcData.targetAge and age >= arcData.targetAge then
+			table.insert(triggeredArcs, {
+				arcId = arcId,
+				eventId = arcData.eventId,
+				cliffhangerMessage = arcData.cliffhangerMessage,
+			})
+		end
+	end
+	
+	return #triggeredArcs > 0 and triggeredArcs or nil
+end
+
+-- Clear a story arc after it's completed
+function LifeEvents.completeStoryArc(state, arcId)
+	if not state then return end
+	
+	-- Record completion
+	state.CompletedStoryArcs = state.CompletedStoryArcs or {}
+	state.CompletedStoryArcs[arcId] = {
+		completedAt = state.Age,
+		completedYear = os.date("%Y"),
+	}
+	
+	-- Clear pending
+	if state.PendingStoryArcs then
+		state.PendingStoryArcs[arcId] = nil
+	end
+	
+	-- Clear flags
+	if state.Flags then
+		state.Flags["pending_" .. arcId] = nil
+		-- Only clear has_pending_story if no other arcs pending
+		local hasPending = false
+		if state.PendingStoryArcs then
+			for _ in pairs(state.PendingStoryArcs) do
+				hasPending = true
+				break
+			end
+		end
+		if not hasPending then
+			state.Flags.has_pending_story = nil
+		end
+	end
+end
+
+-- Get cliffhanger messages for UI display
+function LifeEvents.getPendingCliffhangers(state)
+	if not state or not state.PendingStoryArcs then return {} end
+	
+	local cliffhangers = {}
+	local age = state.Age or 0
+	
+	for arcId, arcData in pairs(state.PendingStoryArcs) do
+		if arcData.cliffhangerMessage and arcData.targetAge then
+			local yearsUntil = arcData.targetAge - age
+			if yearsUntil > 0 then
+				table.insert(cliffhangers, {
+					arcId = arcId,
+					message = arcData.cliffhangerMessage,
+					yearsUntil = yearsUntil,
+				})
+			end
+		end
+	end
+	
+	return cliffhangers
+end
+
+-- ════════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #END-LIFE-2: COMPREHENSIVE LIFE SUMMARY GENERATOR
+-- Generates a rich, personalized summary of the player's entire life journey
+-- Used for death screen / end-of-life recap to make endings feel rewarding
+-- ════════════════════════════════════════════════════════════════════════════════════
+
+function LifeEvents.generateLifeSummary(state)
+	if not state then return { title = "Life Summary", sections = {} } end
+	
+	local flags = state.Flags or {}
+	local age = state.Age or 0
+	local money = state.Money or 0
+	local fame = state.Fame or 0
+	local stats = state.Stats or {}
+	
+	local summary = {
+		title = "",
+		subtitle = "",
+		sections = {},
+		highlights = {},
+		stats = {},
+	}
+	
+	-- Determine life title based on achievements
+	if age >= 100 then
+		summary.title = "A Legendary Century"
+		summary.subtitle = string.format("Lived to the incredible age of %d", age)
+	elseif flags.mob_boss then
+		summary.title = "The Godfather's Legacy"
+		summary.subtitle = "Rose to become a mob boss"
+	elseif flags.is_royalty then
+		summary.title = "A Royal Life"
+		summary.subtitle = "Born into or married into royalty"
+	elseif fame >= 90 then
+		summary.title = "A Legend is Gone"
+		summary.subtitle = "World-famous icon"
+	elseif fame >= 70 then
+		summary.title = "Star Power"
+		summary.subtitle = "Achieved lasting fame"
+	elseif money >= 10000000 then
+		summary.title = "Billionaire's Legacy"
+		summary.subtitle = string.format("Amassed $%s", tostring(money))
+	elseif money >= 1000000 then
+		summary.title = "Millionaire's Journey"
+		summary.subtitle = string.format("Net worth: $%s", tostring(money))
+	elseif flags.legendary_heist then
+		summary.title = "Master of the Heist"
+		summary.subtitle = "Pulled off a legendary score"
+	elseif flags.grandparent then
+		summary.title = "Family Legacy"
+		summary.subtitle = "Left behind a loving family"
+	elseif flags.crime_boss or flags.kingpin then
+		summary.title = "Criminal Empire"
+		summary.subtitle = "Built an underground empire"
+	elseif flags.philanthropist then
+		summary.title = "A Generous Soul"
+		summary.subtitle = "Known for giving back"
+	else
+		summary.title = "A Life Lived"
+		summary.subtitle = string.format("Lived to age %d", age)
+	end
+	
+	-- Career Section
+	local careerSection = { title = "💼 Career", items = {} }
+	if state.CareerInfo and state.CareerInfo.lastJob then
+		local job = state.CareerInfo.lastJob
+		table.insert(careerSection.items, string.format("Final Position: %s", job.name or "Unknown"))
+		if state.CareerInfo.totalYearsWorked then
+			table.insert(careerSection.items, string.format("Years Worked: %d", state.CareerInfo.totalYearsWorked))
+		end
+	end
+	if flags.retired then
+		table.insert(careerSection.items, "Retired successfully")
+	end
+	if #careerSection.items > 0 then
+		table.insert(summary.sections, careerSection)
+	end
+	
+	-- Family Section
+	local familySection = { title = "👨‍👩‍👧‍👦 Family", items = {} }
+	if flags.married or flags.has_spouse then
+		table.insert(familySection.items, "Found lasting love")
+	end
+	if flags.parent or flags.has_children then
+		table.insert(familySection.items, "Raised children")
+	end
+	if flags.grandparent then
+		table.insert(familySection.items, "Became a grandparent")
+	end
+	if #familySection.items > 0 then
+		table.insert(summary.sections, familySection)
+	end
+	
+	-- Achievements Section
+	local achieveSection = { title = "🏆 Achievements", items = {} }
+	if flags.lifetime_achievement then table.insert(achieveSection.items, "Won Lifetime Achievement Award") end
+	if flags.legendary_heist then table.insert(achieveSection.items, "Pulled off a legendary heist") end
+	if flags.mob_boss then table.insert(achieveSection.items, "Became mob boss") end
+	if flags.centenarian then table.insert(achieveSection.items, "Lived to 100!") end
+	if flags.is_royalty then table.insert(achieveSection.items, "Royalty") end
+	if fame >= 90 then table.insert(achieveSection.items, "World-famous") end
+	if flags.supercar_owner or flags.ferrari_owner then table.insert(achieveSection.items, "Owned supercars") end
+	if flags.mansion_owner then table.insert(achieveSection.items, "Owned a mansion") end
+	if #achieveSection.items > 0 then
+		table.insert(summary.sections, achieveSection)
+	end
+	
+	-- Notable Highlights
+	if age >= 90 then table.insert(summary.highlights, string.format("🎂 Reached %d years old!", age)) end
+	if money >= 1000000 then table.insert(summary.highlights, "💰 Became a millionaire!") end
+	if fame >= 70 then table.insert(summary.highlights, "⭐ Achieved fame!") end
+	if flags.legendary_heist then table.insert(summary.highlights, "🎭 Legendary heist completed!") end
+	
+	-- Final Stats
+	summary.stats = {
+		{ label = "Age at Death", value = tostring(age) },
+		{ label = "Net Worth", value = string.format("$%d", money) },
+		{ label = "Fame Level", value = string.format("%d%%", fame) },
+		{ label = "Health", value = string.format("%d%%", stats.Health or 0) },
+		{ label = "Happiness", value = string.format("%d%%", stats.Happiness or 0) },
+	}
+	
+	return summary
+end
+
+-- ════════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #RETENTION-2: DAILY LOGIN STREAK TRACKING
+-- Track consecutive daily logins for retention rewards
+-- ════════════════════════════════════════════════════════════════════════════════════
+
+function LifeEvents.updateLoginStreak(state)
+	if not state then return 0 end
+	
+	state.RetentionData = state.RetentionData or {}
+	local now = os.time()
+	local lastLogin = state.RetentionData.lastLoginTime or 0
+	local daysSinceLastLogin = math.floor((now - lastLogin) / 86400)
+	
+	if daysSinceLastLogin == 0 then
+		-- Same day, no update
+		return state.RetentionData.loginStreak or 1
+	elseif daysSinceLastLogin == 1 then
+		-- Consecutive day! Increase streak
+		state.RetentionData.loginStreak = (state.RetentionData.loginStreak or 0) + 1
+	else
+		-- Streak broken
+		state.RetentionData.loginStreak = 1
+	end
+	
+	state.RetentionData.lastLoginTime = now
+	state.RetentionData.totalLogins = (state.RetentionData.totalLogins or 0) + 1
+	
+	-- Set milestone flags
+	local streak = state.RetentionData.loginStreak
+	state.Flags = state.Flags or {}
+	if streak >= 3 then state.Flags.login_streak_3 = true end
+	if streak >= 7 then state.Flags.login_streak_7 = true end
+	if streak >= 14 then state.Flags.login_streak_14 = true end
+	if streak >= 30 then state.Flags.login_streak_30 = true end
+	
+	return streak
 end
 
 -- ════════════════════════════════════════════════════════════════════════════════════

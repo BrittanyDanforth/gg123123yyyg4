@@ -648,6 +648,8 @@ CollegeSportsEvents.events = {
 		minAge = 18, maxAge = 23,
 		baseChance = 0.55,
 		cooldown = 2,
+		-- CRITICAL FIX: Require college_football flag to prevent showing to non-athletes
+		requiresFlags = { college_football = true },
 		eligibility = isCollegeFootball,
 		blockedByFlags = { in_prison = true },
 		
@@ -710,6 +712,10 @@ CollegeSportsEvents.events = {
 		minAge = 18, maxAge = 23,
 		baseChance = 0.50,
 		cooldown = 2,
+		-- CRITICAL FIX: Double-check with requiresFlags AND eligibility function
+		-- User bug: "bowl game performance popped up and im not even a sports player"
+		-- Both checks must pass - requiresFlags is checked first, then eligibility function
+		requiresFlags = { college_football = true },
 		eligibility = isCollegeFootball,
 		blockedByFlags = { in_prison = true },
 		
@@ -774,6 +780,8 @@ CollegeSportsEvents.events = {
 		minAge = 18, maxAge = 23,
 		baseChance = 0.35,
 		cooldown = 2,
+		-- CRITICAL FIX: Require college_football flag
+		requiresFlags = { college_football = true },
 		eligibility = function(state)
 			if not isCollegeFootball(state) then return false end
 			return state.Flags and (state.Flags.college_tier == "elite" or state.Flags.star_college_player)
@@ -831,6 +839,8 @@ CollegeSportsEvents.events = {
 		minAge = 19, maxAge = 23,
 		baseChance = 0.20,
 		oneTime = true,
+		-- CRITICAL FIX: Require college_football flag
+		requiresFlags = { college_football = true },
 		eligibility = function(state)
 			if not isCollegeFootball(state) then return false end
 			return state.Flags and (state.Flags.star_college_player or state.Flags.bowl_game_mvp or 
@@ -1139,6 +1149,8 @@ CollegeSportsEvents.events = {
 		minAge = 20, maxAge = 24,
 		baseChance = 0.50,
 		oneTime = true,
+		-- CRITICAL FIX: Require college_football flag
+		requiresFlags = { college_football = true },
 		eligibility = function(state)
 			if not isCollegeFootball(state) then return false end
 			if state.Flags and state.Flags.nfl_declared then return false end
@@ -1272,6 +1284,9 @@ CollegeSportsEvents.events = {
 		minAge = 20, maxAge = 24,
 		baseChance = 0.60,
 		oneTime = true,
+		-- CRITICAL FIX: requiresFlags is checked BEFORE eligibility function runs
+		-- This prevents the event from even being considered for non-football players
+		requiresFlags = { nfl_declared = true },
 		-- CRITICAL FIX #SPORTS-SPAM-4: Much stricter eligibility!
 		-- BUG: Non-athletes were getting this event because category was injected too broadly
 		-- Now requires: nfl_declared AND (college_football OR plays_football with varsity experience)
@@ -1337,6 +1352,8 @@ CollegeSportsEvents.events = {
 		minAge = 19, maxAge = 23,
 		baseChance = 0.60,
 		oneTime = true,
+		-- CRITICAL FIX: requiresFlags is checked BEFORE eligibility function runs
+		requiresFlags = { nba_declared = true },
 		-- CRITICAL FIX #SPORTS-SPAM-6: Much stricter eligibility!
 		-- BUG: Non-basketball players were getting this event
 		-- Now requires: nba_declared AND actual basketball background

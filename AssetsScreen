@@ -1466,15 +1466,26 @@ function AssetsScreen:populateProperty()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #DUPLICATE-1: Prevent living situation duplication
 	-- User complaint: "Living situation duplicated sometimes"
+	-- User complaint: "bought a mansion but see mansion AND 'my home' both for 6m"
 	-- The Living Situation card already shows rental/housing status
 	-- Only add actual OWNED properties to the My Properties section - not rentals!
 	-- Rentals are NOT manageable properties (can't sell them) so they shouldn't be listed
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local alreadyHasResidence = false
 	for _, prop in ipairs(ownedProperties) do
-		if prop.id and (prop.id:find("apartment") or prop.id:find("house") or prop.id:find("home") or prop.id:find("residence")) then
-			alreadyHasResidence = true
-			break
+		if prop.id then
+			local propId = prop.id:lower()
+			-- Check for ALL property types that count as a residence
+			-- CRITICAL FIX: Added mansion, penthouse, condo, beach_house, studio, etc.
+			-- This prevents creating a duplicate "My Home" entry when you own a luxury property
+			if propId:find("apartment") or propId:find("house") or propId:find("home") or 
+			   propId:find("residence") or propId:find("mansion") or propId:find("penthouse") or
+			   propId:find("condo") or propId:find("beach") or propId:find("studio") or
+			   propId:find("loft") or propId:find("villa") or propId:find("estate") or
+			   propId:find("palace") or propId:find("cabin") or propId:find("cottage") then
+				alreadyHasResidence = true
+				break
+			end
 		end
 	end
 	

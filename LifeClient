@@ -980,13 +980,9 @@ local function updateViewport(source)
 	Device.ViewportSize = newViewport
 	updateDeviceFlags() -- Use the centralized function
 	
-	-- If significant change, log and notify callbacks
+	-- If significant change, notify callbacks (removed spam logging)
 	if sizeChanged then
-		print(string.format("[LifeClient] 📐 Viewport changed (%s): %dx%d → %dx%d", 
-			source or "unknown",
-			math.floor(lastViewportSize.X), math.floor(lastViewportSize.Y),
-			math.floor(newViewport.X), math.floor(newViewport.Y)))
-		
+		-- Removed spam logging - was printing on every pixel change during resize
 		lastViewportSize = newViewport
 		for _, callback in ipairs(viewportChangeCallbacks) do
 			pcall(callback, newViewport)
@@ -1020,14 +1016,12 @@ task.delay(1.5, function()
 		for _, callback in ipairs(viewportChangeCallbacks) do
 			pcall(callback, Device.ViewportSize)
 		end
-		print("[LifeClient] ✅ Early navbar stabilization check complete")
+		-- Removed spam print: "Early navbar stabilization check complete"
 	end
 end)
 task.delay(3.0, function()
 	-- Final check - if viewport changed significantly, force UI refresh
-	if updateViewport("delayed_check_3000ms") then
-		print("[LifeClient] ⚠️ Late viewport change detected - UI may need refresh")
-	end
+	updateViewport("delayed_check_3000ms")
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #NAV-INIT: Force navbar update after initial stabilization
@@ -1035,11 +1029,10 @@ task.delay(3.0, function()
 	-- FIX: Trigger viewport callbacks to apply correct sizing based on current viewport
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if navBar and ageBtnContainer then
-		print("[LifeClient] 📐 Final navbar stabilization check...")
 		for _, callback in ipairs(viewportChangeCallbacks) do
 			pcall(callback, Device.ViewportSize)
 		end
-		print("[LifeClient] ✅ Final navbar stabilization complete")
+		-- Removed spam prints for navbar stabilization
 	end
 end)
 
@@ -1059,7 +1052,7 @@ table.insert(viewportChangeCallbacks, function(newViewport)
 	-- Only matters for PC where users can resize windows
 	if Device.IS_MOBILE then return end
 	
-	print("[LifeClient] 📐 PC viewport resize detected, updating UI components...")
+	-- Removed spam print: "[LifeClient] 📐 PC viewport resize detected"
 	
 	-- Update Device flags with new viewport
 	Device.ViewportSize = newViewport
@@ -3672,8 +3665,7 @@ end)() -- End Age Button/Tutorial IIFE
 -- ═══════════════════════════════════════════════════════════════════════════════
 table.insert(viewportChangeCallbacks, function(newViewport)
 	-- REMOVED: if Device.IS_MOBILE then return end -- This blocked resize fix on some setups
-	
-	print("[LifeClient] 📐 Updating navbar for viewport:", math.floor(newViewport.X), "x", math.floor(newViewport.Y))
+	-- Removed spam print: "Updating navbar for viewport"
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Compute isTiny/isSmall from CURRENT viewport, not Device flags!
@@ -3771,7 +3763,38 @@ table.insert(viewportChangeCallbacks, function(newViewport)
 		end
 	end
 	
-	print("[LifeClient] ✅ Navbar updated: height=", newNavBarHeight, "ageBtn=", newAgeBtnSize)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Update StatsRow position on viewport change!
+	-- User bug: "FeedContainer and StatsRow end up overlapping the bottom navigation"
+	-- This was because statsRow position was calculated once at startup, not updated
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if statsRow then
+		-- Recalculate statsRow position to match navbar/age button
+		local newStatsRowHeight = isTinyNow and 42 or (isSmallNow and 50 or 58)
+		local ageBtnTopFromBottom = (newNavBarHeight / 2) + newAgeBtnOffset + (newAgeBtnSize / 2)
+		local statsGapFromAgeBtn = isTinyNow and 4 or 6
+		local newStatsRowBottom = ageBtnTopFromBottom + statsGapFromAgeBtn
+		
+		statsRow.Size = UDim2.new(1, -12, 0, newStatsRowHeight)
+		statsRow.Position = UDim2.new(0.5, 0, 1, -newStatsRowBottom)
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Update FeedContainer size on viewport change!
+	-- The feedBottomOffset was calculated once at startup, causing overlap when
+	-- viewport changed or loaded at different size than expected
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if feedContainer then
+		-- Recalculate feed bottom offset to account for new nav height
+		local newFeedBottomOffset = newNavBarHeight + (isTinyNow and 140 or localPx(200))
+		local newFeedTop = HeaderUI.topOffset + HeaderUI.height + (isTinyNow and 4 or localPx(8))
+		local newPadSize = isTinyNow and 6 or localPx(12)
+		
+		feedContainer.Size = UDim2.new(1, -newPadSize, 1, -newFeedTop - newFeedBottomOffset)
+		feedContainer.Position = UDim2.new(0, newPadSize / 2, 0, newFeedTop)
+	end
+	
+	-- Removed spam print: "Navbar updated: height= ageBtn= statsRow/feedContainer repositioned"
 end)
 
 ----------------------------------------------------------------
@@ -6294,21 +6317,19 @@ local hasShownPopup = false
 local BITLIFE_GREEN = Color3.fromRGB(76, 217, 100)
 
 -- Current version/update info
-local CURRENT_VERSION = "2.0.0"
+local CURRENT_VERSION = "2.1.0"
 local UPDATES_TEXT = [[
-🔥 UPDATE 2.0: DOUBLE LIVES & MISSIONS 🔥
+⚡ UPDATE 2.1: SUPERHERO PATH IMPROVED ⚡
 
-🕵️ SECRET IDENTITIES - Discover hidden paths!
-💼 BIGGER CAREERS - MBA, CEO, setbacks, comebacks!
-🎯 MISSIONS - Exclusive events for your secret role!
-⚡ YOUR CHOICES MATTER MORE - Paths unlock based on decisions!
-💰 Career shapes your money, status, and opportunities!
-🎭 Rare events most players won't see - explore everything!
+🦸 Hidden Powers path works smoothly now!
+👻 Go invisible and infiltrate secret bases!
+💪 Train your powers to level up properly!
+🎯 Events chain correctly based on your stage!
+😈 Choose hero OR villain and stay on that path!
+🌟 Public events only trigger when you're ready!
 
-━━━━━━━━━━━━━━━━━━━━━━
-📣 22K+ WANTED THIS UPDATE!
 Thank you for all the feedback! 💜
-━━━━━━━━━━━━━━━━━━━━━━
+More updates coming soon!
 ]]
 
 local WELCOME_TEXT = [[
@@ -6423,6 +6444,312 @@ local function showWelcomeScreen(isFirstTime)
 	end
 
 	WelcomeUI.overlay.Visible = true
+end
+
+-- ════════════════════════════════════════════════════════════════════════════════
+-- DAILY REWARDS UI - Shows AFTER gender pick, has TWO rows (regular + group bonus)
+-- With smooth animations, timer, and auto-close after claiming
+-- ════════════════════════════════════════════════════════════════════════════════
+do
+	local DR = { boxes = {}, gBoxes = {}, shown = false, closing = false, timerConn = nil, autoCloseThread = nil }
+	-- Regular rewards row (with emojis!) - keep text SHORT to fit in small boxes
+	local REW = {{e="💵",t="$500"},{e="💰",t="$1K"},{e="🏠",t="Dream Condo"},{e="💎",t="$3.5K"},{e="⏪",t="Rewind"},{e="💵",t="$7.5K"},{e="🚀",t="Astronaut!"}}
+	-- Group bonus row (better rewards)
+	local GREW = {{e="💵",t="$750"},{e="💰",t="$1.5K"},{e="🏠",t="Mega Mansion"},{e="💎",t="$5K"},{e="⏪",t="2x Rewind"},{e="💵",t="$11K"},{e="🚀",t="Astronaut!"}}
+	
+	DR.overlay = Instance.new("Frame")
+	DR.overlay.Name, DR.overlay.Size = "DailyRewards", UDim2.fromScale(1,1)
+	DR.overlay.BackgroundColor3, DR.overlay.BackgroundTransparency = Color3.new(0,0,0), 1
+	DR.overlay.Visible, DR.overlay.ZIndex, DR.overlay.Parent = false, 210, screenGui
+	
+	DR.card = Instance.new("Frame")
+	DR.card.Size, DR.card.AutomaticSize = UDim2.new(0.94,0,0,0), Enum.AutomaticSize.Y
+	DR.card.AnchorPoint, DR.card.Position = Vector2.new(0.5,0.5), UDim2.fromScale(0.5,0.5)
+	DR.card.BackgroundColor3, DR.card.ZIndex, DR.card.Parent = Color3.new(1,1,1), 211, DR.overlay
+	corner(DR.card, 12)
+	
+	-- Prevent giant wide card on PC monitors
+	local sc = Instance.new("UISizeConstraint", DR.card)
+	sc.MinSize, sc.MaxSize = Vector2.new(320, 0), Vector2.new(420, 10000)
+	
+	-- Scale for animation
+	DR.scale = Instance.new("UIScale", DR.card)
+	DR.scale.Scale = 0.8
+	
+	Instance.new("UIPadding", DR.card).PaddingTop = UDim.new(0,8)
+	DR.card.UIPadding.PaddingBottom, DR.card.UIPadding.PaddingLeft, DR.card.UIPadding.PaddingRight = UDim.new(0,12), UDim.new(0,12), UDim.new(0,12)
+	Instance.new("UIListLayout", DR.card).HorizontalAlignment = Enum.HorizontalAlignment.Center
+	DR.card.UIListLayout.Padding, DR.card.UIListLayout.SortOrder = UDim.new(0,6), Enum.SortOrder.LayoutOrder
+	
+	-- Header frame (so X button doesn't get laid out by UIListLayout)
+	DR.header = Instance.new("Frame", DR.card)
+	DR.header.Size, DR.header.BackgroundTransparency = UDim2.new(1,0,0,28), 1
+	DR.header.ZIndex, DR.header.LayoutOrder = 212, 1
+	
+	DR.title = Instance.new("TextLabel", DR.header)
+	DR.title.Size, DR.title.Position = UDim2.new(1,-32,1,0), UDim2.new(0,0,0,0)
+	DR.title.BackgroundTransparency = 1
+	DR.title.Font, DR.title.TextSize, DR.title.TextColor3 = Enum.Font.GothamBold, 18, Color3.fromRGB(255,165,0)
+	DR.title.TextXAlignment = Enum.TextXAlignment.Center
+	DR.title.Text, DR.title.ZIndex = "🎁 Daily Rewards!", 212
+	
+	-- Close button in header (won't be affected by card's UIListLayout)
+	DR.close = Instance.new("TextButton", DR.header)
+	DR.close.Size, DR.close.Position = UDim2.fromOffset(26,26), UDim2.new(1,-26,0,1)
+	DR.close.BackgroundColor3, DR.close.Font, DR.close.TextSize = Color3.fromRGB(220,220,220), Enum.Font.GothamBold, 14
+	DR.close.TextColor3, DR.close.Text, DR.close.ZIndex = Color3.fromRGB(80,80,80), "X", 214
+	corner(DR.close, 13)
+	
+	DR.streak = Instance.new("TextLabel", DR.card)
+	DR.streak.Size, DR.streak.BackgroundTransparency = UDim2.new(1,0,0,14), 1
+	DR.streak.Font, DR.streak.TextSize, DR.streak.TextColor3 = Enum.Font.Gotham, 11, Color3.fromRGB(100,100,100)
+	DR.streak.Text, DR.streak.ZIndex, DR.streak.LayoutOrder = "🔥 Streak: 0 days", 212, 2
+	
+	-- Timer label (shows when daily reset happens)
+	DR.timer = Instance.new("TextLabel", DR.card)
+	DR.timer.Size, DR.timer.BackgroundTransparency = UDim2.new(1,0,0,16), 1
+	DR.timer.Font, DR.timer.TextSize, DR.timer.TextColor3 = Enum.Font.GothamBold, 11, Color3.fromRGB(59,130,246)
+	DR.timer.Text, DR.timer.ZIndex, DR.timer.LayoutOrder, DR.timer.Visible = "", 212, 3, false
+	
+	-- Row 1 label
+	local rl = Instance.new("TextLabel", DR.card)
+	rl.Size, rl.BackgroundTransparency = UDim2.new(1,0,0,14), 1
+	rl.Font, rl.TextSize, rl.TextColor3, rl.TextXAlignment = Enum.Font.GothamBold, 10, Color3.fromRGB(80,80,80), Enum.TextXAlignment.Left
+	rl.Text, rl.ZIndex, rl.LayoutOrder = "📅 DAILY:", 212, 4
+	
+	-- Helper to make one day box
+	local function mkBox(parent, i, rw, isG)
+		local b = Instance.new("Frame", parent)
+		b.Size, b.BackgroundColor3, b.ZIndex = UDim2.fromOffset(46, 58), Color3.fromRGB(240,240,240), 213
+		corner(b, 6)
+		local l = Instance.new("TextLabel", b)
+		l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,12), UDim2.new(0,0,0,2), 1
+		l.Font, l.TextSize, l.TextColor3, l.Text, l.ZIndex = Enum.Font.GothamBold, 9, Color3.fromRGB(100,100,100), "Day "..i, 214
+		l = Instance.new("TextLabel", b)
+		l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,18), UDim2.new(0,0,0,14), 1
+		l.Font, l.TextSize, l.Text, l.ZIndex = Enum.Font.Gotham, 14, rw.e, 214
+		l = Instance.new("TextLabel", b)
+		l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,12), UDim2.new(0,0,0,32), 1
+		l.Font, l.TextSize, l.TextColor3, l.Text, l.ZIndex = Enum.Font.GothamBold, 8, isG and Color3.fromRGB(59,130,246) or Color3.fromRGB(34,197,94), rw.t, 214
+		if i == 7 then
+			l = Instance.new("TextLabel", b)
+			l.Size, l.Position, l.BackgroundTransparency = UDim2.new(1,0,0,10), UDim2.new(0,0,0,44), 1
+			l.Font, l.TextSize, l.TextColor3, l.Text, l.ZIndex = Enum.Font.GothamBold, 7, Color3.fromRGB(255,165,0), "+🏆", 214
+		end
+		local c = Instance.new("TextLabel", b)
+		c.Name, c.Size, c.BackgroundColor3, c.BackgroundTransparency = "Check", UDim2.fromScale(1,1), Color3.fromRGB(34,197,94), 0.3
+		c.Font, c.TextSize, c.TextColor3, c.Text, c.ZIndex, c.Visible = Enum.Font.GothamBold, 18, Color3.new(1,1,1), "✓", 215, false
+		corner(c, 6)
+		return { f = b, c = c }
+	end
+	
+	-- Row 1: Regular rewards
+	DR.days = Instance.new("Frame", DR.card)
+	DR.days.Size, DR.days.BackgroundTransparency = UDim2.new(1,0,0,60), 1
+	DR.days.ZIndex, DR.days.LayoutOrder = 212, 5
+	Instance.new("UIListLayout", DR.days).FillDirection = Enum.FillDirection.Horizontal
+	DR.days.UIListLayout.HorizontalAlignment, DR.days.UIListLayout.Padding = Enum.HorizontalAlignment.Center, UDim.new(0,4)
+	for i = 1, 7 do DR.boxes[i] = mkBox(DR.days, i, REW[i], false) end
+	
+	-- Row 2 label
+	DR.gLabel = Instance.new("TextLabel", DR.card)
+	DR.gLabel.Size, DR.gLabel.BackgroundTransparency = UDim2.new(1,0,0,14), 1
+	DR.gLabel.Font, DR.gLabel.TextSize, DR.gLabel.TextXAlignment = Enum.Font.GothamBold, 10, Enum.TextXAlignment.Left
+	DR.gLabel.TextColor3, DR.gLabel.Text = Color3.fromRGB(59,130,246), "⭐ GROUP BONUS:"
+	DR.gLabel.ZIndex, DR.gLabel.LayoutOrder = 212, 6
+	
+	-- Row 2: Group bonus rewards
+	DR.gDays = Instance.new("Frame", DR.card)
+	DR.gDays.Size, DR.gDays.BackgroundTransparency = UDim2.new(1,0,0,60), 1
+	DR.gDays.ZIndex, DR.gDays.LayoutOrder = 212, 7
+	Instance.new("UIListLayout", DR.gDays).FillDirection = Enum.FillDirection.Horizontal
+	DR.gDays.UIListLayout.HorizontalAlignment, DR.gDays.UIListLayout.Padding = Enum.HorizontalAlignment.Center, UDim.new(0,4)
+	for i = 1, 7 do DR.gBoxes[i] = mkBox(DR.gDays, i, GREW[i], true) end
+	
+	-- Auto-resize day boxes to fill the row nicely
+	local function fitRow(rowFrame, boxList, padding, minW, maxW)
+		padding, minW, maxW = padding or 4, minW or 46, maxW or 52
+		local ll = rowFrame:FindFirstChildOfClass("UIListLayout")
+		if ll then ll.HorizontalAlignment, ll.Padding = Enum.HorizontalAlignment.Center, UDim.new(0, padding) end
+		local function resize()
+			local w = rowFrame.AbsoluteSize.X
+			if w <= 0 then return end
+			local cellW = math.floor((w - (padding * 6)) / 7)
+			cellW = math.clamp(cellW, minW, maxW)
+			for i = 1, 7 do
+				if boxList[i] and boxList[i].f then boxList[i].f.Size = UDim2.fromOffset(cellW, 58) end
+			end
+		end
+		rowFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+		task.defer(resize)
+	end
+	fitRow(DR.days, DR.boxes, 4, 46, 52)
+	fitRow(DR.gDays, DR.gBoxes, 4, 46, 52)
+	
+	DR.btn = Instance.new("TextButton", DR.card)
+	DR.btn.Size, DR.btn.BackgroundColor3 = UDim2.new(1,0,0,36), BITLIFE_GREEN
+	DR.btn.Font, DR.btn.TextSize, DR.btn.TextColor3 = Enum.Font.GothamBold, 14, Color3.new(1,1,1)
+	DR.btn.Text, DR.btn.ZIndex, DR.btn.LayoutOrder = "🎁 Claim!", 213, 8
+	corner(DR.btn, 8)
+	
+	-- Animation helper using TweenService
+	local function animShow()
+		DR.overlay.BackgroundTransparency = 1
+		DR.scale.Scale = 0.8
+		DR.overlay.Visible = true
+		local ti = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		TweenService:Create(DR.overlay, TweenInfo.new(0.2), {BackgroundTransparency = 0.5}):Play()
+		TweenService:Create(DR.scale, ti, {Scale = 1}):Play()
+	end
+	
+	local function animHide()
+		if DR.closing then return end
+		DR.closing = true
+		-- Cancel auto-close if running
+		if DR.autoCloseThread then task.cancel(DR.autoCloseThread) DR.autoCloseThread = nil end
+		local ti = TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		TweenService:Create(DR.overlay, TweenInfo.new(0.2), {BackgroundTransparency = 1}):Play()
+		local tw = TweenService:Create(DR.scale, ti, {Scale = 0.8})
+		tw.Completed:Connect(function()
+			DR.overlay.Visible = false
+			DR.closing = false
+			DR.shown = true
+		end)
+		tw:Play()
+		-- Stop timer if running
+		if DR.timerConn then DR.timerConn:Disconnect() DR.timerConn = nil end
+	end
+	
+	-- Timer: tracks seconds remaining until next claim (24 hour cooldown)
+	DR.secsLeft = 0
+	DR.lastTimerUpdate = 0
+	
+	local function updateTimer()
+		local now = os.time()
+		-- Decrease secsLeft based on real time passed
+		if DR.lastTimerUpdate > 0 then
+			local elapsed = now - DR.lastTimerUpdate
+			DR.secsLeft = math.max(0, DR.secsLeft - elapsed)
+		end
+		DR.lastTimerUpdate = now
+		
+		local hrs = math.floor(DR.secsLeft / 3600)
+		local mins = math.floor((DR.secsLeft % 3600) / 60)
+		local secs = math.floor(DR.secsLeft % 60)
+		DR.timer.Text = string.format("⏰ Next claim: %02d:%02d:%02d", hrs, mins, secs)
+	end
+	
+	local function upd(day, can, inG)
+		for i = 1, 7 do
+			local x, g = DR.boxes[i], DR.gBoxes[i]
+			if i < day then 
+				-- Past days = claimed (green + checkmark)
+				x.f.BackgroundColor3, x.c.Visible = Color3.fromRGB(200,230,200), true
+				g.f.BackgroundColor3, g.c.Visible = Color3.fromRGB(200,220,245), true
+			elseif i == day then 
+				-- Current day = gold if can claim, gray if already claimed
+				if can then
+					x.f.BackgroundColor3, x.c.Visible = Color3.fromRGB(255,215,0), false -- Gold, no check
+					g.f.BackgroundColor3, g.c.Visible = inG and Color3.fromRGB(100,180,255) or Color3.fromRGB(180,180,180), false
+				else
+					-- Already claimed today - show as claimed
+					x.f.BackgroundColor3, x.c.Visible = Color3.fromRGB(200,230,200), true
+					g.f.BackgroundColor3, g.c.Visible = Color3.fromRGB(200,220,245), true
+				end
+			else 
+				-- Future days = gray, no checkmark
+				x.f.BackgroundColor3, x.c.Visible = Color3.fromRGB(240,240,240), false
+				g.f.BackgroundColor3, g.c.Visible = inG and Color3.fromRGB(235,242,255) or Color3.fromRGB(220,220,220), false
+			end
+		end
+		DR.gLabel.TextColor3 = inG and Color3.fromRGB(34,197,94) or Color3.fromRGB(150,150,150)
+		DR.gLabel.Text = inG and "⭐ GROUP BONUS (ACTIVE!):" or "⭐ GROUP BONUS (join group!):"
+	end
+	
+	-- Show function - called after gender pick
+	local function show()
+		if DR.shown then return end
+		local rem = remotesFolder and remotesFolder:FindFirstChild("GetDailyRewards")
+		if not rem then return end
+		local ok, d = pcall(function() return rem:InvokeServer() end)
+		if not ok or not d or not d.success then return end
+		DR.title.Text = "🎁 Daily Rewards!"
+		DR.streak.Text = "🔥 Streak: " .. (d.currentStreak or 0) .. " days"
+		upd(d.rewardDay or 1, d.canClaim, d.isInGroup)
+		if d.canClaim then 
+			DR.btn.Text, DR.btn.BackgroundColor3 = "🎁 Claim Day "..(d.rewardDay or 1).."!", BITLIFE_GREEN
+			DR.timer.Visible = false
+			if DR.timerConn then DR.timerConn:Disconnect() DR.timerConn = nil end
+		else 
+			DR.btn.Text, DR.btn.BackgroundColor3 = "✓ Come back later!", Color3.fromRGB(150,150,150)
+			-- Show and start timer using server's secondsUntilClaim
+			DR.secsLeft = d.secondsUntilClaim or 86400
+			DR.lastTimerUpdate = os.time()
+			DR.timer.Visible = true
+			updateTimer()
+			if DR.timerConn then DR.timerConn:Disconnect() end
+			DR.timerConn = game:GetService("RunService").Heartbeat:Connect(function()
+				updateTimer()
+			end)
+		end
+		animShow()
+	end
+	
+	DR.btn.MouseButton1Click:Connect(function()
+		local rem = remotesFolder and remotesFolder:FindFirstChild("ClaimDailyReward")
+		if not rem then return end
+		local ok, r = pcall(function() return rem:InvokeServer() end)
+		if ok and r and r.success then
+			-- Show reward message - group members get fancier rewards on Day 3
+			local txt
+			if r.rewardDay == 3 then
+				txt = r.isInGroup and "🏠 Mega Mansion Unlocked!" or "🏠 Dream Condo Unlocked!"
+			elseif r.rewardDay == 5 then
+				txt = r.isInGroup and "⏪ 2x Rewind Unlocked!" or "⏪ Rewind Unlocked!"
+			elseif r.rewardDay == 7 then
+				txt = "🚀 Become an Astronaut!"
+			else
+				txt = "💵 +$"..r.totalCash
+			end
+			DR.btn.Text, DR.btn.BackgroundColor3 = txt, Color3.fromRGB(150,150,150)
+			DR.streak.Text = "🔥 Streak: " .. r.newStreak .. " days"
+			-- Update visual: current day (just claimed) shows as claimed, next day is gray
+			upd(r.rewardDay, false, r.isInGroup)
+			-- Show timer for next claim (24 hours from now)
+			DR.secsLeft = 86400 -- 24 hours
+			DR.lastTimerUpdate = os.time()
+			DR.timer.Visible = true
+			updateTimer()
+			if DR.timerConn then DR.timerConn:Disconnect() end
+			DR.timerConn = game:GetService("RunService").Heartbeat:Connect(function()
+				updateTimer()
+			end)
+			if r.unlockedAchievement then 
+				task.delay(1.5, function() 
+					DR.title.Text = "🏆 ACHIEVEMENT!"
+					DR.btn.Text = "Dedicated Player!" 
+				end) 
+			end
+			-- Auto-close after 5 seconds with animation
+			DR.autoCloseThread = task.delay(5, function()
+				DR.autoCloseThread = nil
+				if DR.overlay.Visible and not DR.closing then
+					animHide()
+				end
+			end)
+		end
+	end)
+	
+	DR.close.MouseButton1Click:Connect(function() animHide() end)
+	DR.overlay.InputBegan:Connect(function(inp)
+		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+			local p, cp, cs = inp.Position, DR.card.AbsolutePosition, DR.card.AbsoluteSize
+			if p.X < cp.X or p.X > cp.X + cs.X or p.Y < cp.Y or p.Y > cp.Y + cs.Y then animHide() end
+		end
+	end)
+	
+	-- Expose show function globally so it can be called after gender pick
+	_G.showDailyRewards = show
 end
 
 local IntroUI = {}
@@ -7468,6 +7795,13 @@ for i = 1, 3 do
 
 		introComplete = true
 		hideIntro()
+
+		-- Show daily rewards popup AFTER gender/name selection
+		task.delay(0.5, function()
+			if _G.showDailyRewards then
+				_G.showDailyRewards()
+			end
+		end)
 
 		-- Update avatar immediately (defer to ensure function exists)
 		task.defer(function()

@@ -731,6 +731,313 @@ PropertyEvents.events = {
             },
         },
     },
+    
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    -- CRITICAL FIX: More property-specific events to make ownership meaningful
+    -- User complaint: "assets are so messed up nothing happens after purchasing"
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    {
+        id = "property_mortgage_milestone",
+        title = "Mortgage Update",
+        emoji = "🏠",
+        text = "You've been paying your mortgage diligently. A milestone approaches!",
+        question = "What milestone did you reach?",
+        minAge = 25, maxAge = 75,
+        baseChance = 0.25,
+        cooldown = 10,
+        stage = STAGE,
+        category = "property",
+        tags = { "mortgage", "milestone", "financial" },
+        blockedByFlags = { in_prison = true, incarcerated = true, homeless = true, dead = true },
+        eligibility = function(state)
+            local canTrigger, reason = masterPropertyEligibility(state)
+            if not canTrigger then return false, reason end
+            if not ownsProperty(state) then return false, "Must own property" end
+            return true
+        end,
+        
+        choices = {
+            {
+                text = "Halfway done with the mortgage!",
+                effects = { Happiness = 15 },
+                feedText = "🏠 50% paid off! Light at the end of the tunnel!",
+            },
+            {
+                text = "Just 5 years left!",
+                effects = { Happiness = 20 },
+                feedText = "🏠 Almost free! Just a few more years of payments!",
+            },
+            {
+                text = "MORTGAGE PAID OFF!",
+                effects = { Happiness = 30 },
+                setFlags = { mortgage_free = true },
+                feedText = "🏠 NO MORE MORTGAGE! You own your home FREE AND CLEAR!",
+                onResolve = function(state)
+                    state.Flags = state.Flags or {}
+                    state.Flags.mortgage_debt = nil
+                    state.Flags.mortgage_payment = nil
+                    state:AddFeed("🎉 The feeling of owning your home outright is INCREDIBLE!")
+                end,
+            },
+        },
+    },
+    
+    {
+        id = "property_package_theft",
+        title = "Package Stolen!",
+        emoji = "📦",
+        text = "You were expecting a delivery, but when you got home... the package was gone! Porch pirates struck!",
+        question = "How do you handle this?",
+        minAge = 18, maxAge = 80,
+        baseChance = 0.20,
+        cooldown = 8,
+        stage = STAGE,
+        category = "property",
+        tags = { "theft", "package", "security" },
+        blockedByFlags = { in_prison = true, incarcerated = true, homeless = true, dead = true },
+        eligibility = function(state)
+            local canTrigger, reason = masterPropertyEligibility(state)
+            if not canTrigger then return false, reason end
+            return true
+        end,
+        
+        choices = {
+            {
+                text = "File a claim with the shipper",
+                effects = { Happiness = -5 },
+                feedText = "📦 Filed a claim. Hopefully they'll refund or reship.",
+                onResolve = function(state)
+                    if math.random() < 0.7 then
+                        state:ModifyStat("Happiness", 8)
+                        state:AddFeed("📦 Claim approved! Replacement on the way!")
+                    else
+                        state:ModifyStat("Happiness", -5)
+                        state:AddFeed("📦 Claim denied. That's $50 gone. Ugh.")
+                        state.Money = math.max(0, (state.Money or 0) - 50)
+                    end
+                end,
+            },
+            {
+                text = "Install a doorbell camera ($150)",
+                effects = { Money = -150, Happiness = 5 },
+                eligibility = function(state) return (state.Money or 0) >= 150, "💸 Need $150" end,
+                setFlags = { has_security_camera = true },
+                feedText = "📦 Never again! Got a camera. Will catch them next time!",
+            },
+            {
+                text = "Get a PO Box ($100/year)",
+                effects = { Money = -100, Happiness = 3 },
+                eligibility = function(state) return (state.Money or 0) >= 100, "💸 Need $100" end,
+                setFlags = { has_po_box = true },
+                feedText = "📦 All packages go to the PO Box now. Problem solved!",
+            },
+            {
+                text = "Check neighbor's security footage",
+                effects = { Happiness = 3 },
+                feedText = "📦 Neighbor had footage! Gave it to police. Maybe they'll catch them.",
+            },
+        },
+    },
+    
+    {
+        id = "property_home_appreciation",
+        title = "Great News About Your Home!",
+        emoji = "📈",
+        text = function(state)
+            local tier, name = getPropertyTier(state)
+            return string.format("A real estate agent called - your %s has appreciated significantly!", name or "home")
+        end,
+        question = "Your property is worth more than you paid!",
+        minAge = 25, maxAge = 80,
+        baseChance = 0.15,
+        cooldown = 12,
+        stage = STAGE,
+        category = "property",
+        tags = { "real_estate", "investment", "appreciation" },
+        blockedByFlags = { in_prison = true, incarcerated = true, homeless = true, dead = true },
+        eligibility = function(state)
+            local canTrigger, reason = masterPropertyEligibility(state)
+            if not canTrigger then return false, reason end
+            if not ownsProperty(state) then return false, "Must own property" end
+            return true
+        end,
+        
+        choices = {
+            {
+                text = "Great news! I'm staying put",
+                effects = { Happiness = 15 },
+                feedText = "📈 Your home is a great investment! Feeling good about life!",
+                onResolve = function(state)
+                    if state.Assets and state.Assets.Properties and state.Assets.Properties[1] then
+                        local appreciation = 1 + math.random(10, 25) / 100
+                        state.Assets.Properties[1].value = math.floor((state.Assets.Properties[1].value or 100000) * appreciation)
+                    end
+                end,
+            },
+            {
+                text = "Maybe it's time to sell and upgrade",
+                effects = { Happiness = 8 },
+                setFlags = { considering_property_upgrade = true },
+                feedText = "📈 With this equity, you could afford something even better...",
+            },
+            {
+                text = "List it on the market!",
+                effects = { Happiness = 5 },
+                setFlags = { property_listed = true },
+                feedText = "📈 Time to cash in on that appreciation! House is listed!",
+            },
+        },
+    },
+    
+    {
+        id = "property_friendly_neighbor",
+        title = "Friendly Neighbor",
+        emoji = "👋",
+        text = "Your neighbor stopped by with some homemade cookies! They seem really nice.",
+        question = "How do you respond?",
+        minAge = 18, maxAge = 90,
+        baseChance = 0.30,
+        cooldown = 6,
+        stage = STAGE,
+        category = "property",
+        tags = { "neighbor", "social", "community" },
+        blockedByFlags = { in_prison = true, incarcerated = true, homeless = true, dead = true },
+        eligibility = function(state)
+            local canTrigger, reason = masterPropertyEligibility(state)
+            if not canTrigger then return false, reason end
+            return true
+        end,
+        
+        choices = {
+            {
+                text = "Invite them in for coffee",
+                effects = { Happiness = 12 },
+                setFlags = { good_neighbor_relationship = true },
+                feedText = "👋 You had a lovely chat! New friend in the neighborhood!",
+                onResolve = function(state)
+                    if math.random() < 0.4 then
+                        state.Flags = state.Flags or {}
+                        state.Flags.has_helpful_neighbor = true
+                        state:AddFeed("👋 They offered to watch your place when you travel! What great neighbors!")
+                    end
+                end,
+            },
+            {
+                text = "Accept the cookies and chat briefly",
+                effects = { Happiness = 8 },
+                feedText = "👋 Friendly exchange! Nice to know good people live nearby.",
+            },
+            {
+                text = "Accept politely but keep it short",
+                effects = { Happiness = 3 },
+                feedText = "👋 You're not really looking for friends. But the cookies were good.",
+            },
+        },
+    },
+    
+    {
+        id = "property_HOA_issue",
+        title = "HOA Notice",
+        emoji = "📋",
+        text = "You got a notice from the HOA. Apparently you're in violation of some obscure rule.",
+        question = "What's the issue?",
+        minAge = 25, maxAge = 80,
+        baseChance = 0.20,
+        cooldown = 8,
+        stage = STAGE,
+        category = "property",
+        tags = { "HOA", "rules", "home" },
+        blockedByFlags = { in_prison = true, incarcerated = true, homeless = true, dead = true },
+        eligibility = function(state)
+            local canTrigger, reason = masterPropertyEligibility(state)
+            if not canTrigger then return false, reason end
+            if not ownsProperty(state) then return false, "Must own property" end
+            return true
+        end,
+        
+        choices = {
+            {
+                text = "Your grass is 0.5 inches too tall ($50 fine)",
+                effects = { Money = -50, Happiness = -8 },
+                feedText = "📋 Seriously?! Half an inch?! This HOA is ridiculous!",
+            },
+            {
+                text = "Wrong color trash bins ($100 fine)",
+                effects = { Money = -100, Happiness = -10 },
+                feedText = "📋 They have approved trash bin COLORS?! What is this place?!",
+            },
+            {
+                text = "Holiday decorations up too long",
+                effects = { Happiness = -5 },
+                feedText = "📋 Okay, maybe Christmas decorations in March was pushing it...",
+            },
+            {
+                text = "Fight the fine at the next meeting",
+                effects = { Happiness = 5 },
+                feedText = "📋 You're attending the next HOA meeting to dispute this nonsense!",
+                onResolve = function(state)
+                    if math.random() < 0.4 then
+                        state:ModifyStat("Happiness", 10)
+                        state:AddFeed("📋 You won! Fine overturned! HOA meeting victory!")
+                    else
+                        state:ModifyStat("Happiness", -5)
+                        state.Money = math.max(0, (state.Money or 0) - 75)
+                        state:AddFeed("📋 Lost the fight. $75 fine stands. HOA is the worst.")
+                    end
+                end,
+            },
+        },
+    },
+    
+    {
+        id = "property_power_outage",
+        title = "Power Outage!",
+        emoji = "⚡",
+        text = "The power went out! It's been hours and no sign of it coming back.",
+        question = "How do you handle the blackout?",
+        minAge = 18, maxAge = 90,
+        baseChance = 0.15,
+        cooldown = 10,
+        stage = STAGE,
+        category = "property",
+        tags = { "power", "emergency", "home" },
+        blockedByFlags = { in_prison = true, incarcerated = true, homeless = true, dead = true },
+        eligibility = function(state)
+            local canTrigger, reason = masterPropertyEligibility(state)
+            if not canTrigger then return false, reason end
+            return true
+        end,
+        
+        choices = {
+            {
+                text = "Light candles and wait it out",
+                effects = { Happiness = 3 },
+                feedText = "⚡ Romantic candlelit evening! Made the best of it.",
+                onResolve = function(state)
+                    if math.random() < 0.5 then
+                        local spoilage = math.random(50, 150)
+                        state.Money = math.max(0, (state.Money or 0) - spoilage)
+                        state:AddFeed(string.format("⚡ Power came back but food spoiled. Lost $%d in groceries.", spoilage))
+                    else
+                        state:AddFeed("⚡ Power came back after a few hours. No major losses!")
+                    end
+                end,
+            },
+            {
+                text = "Go to a hotel for the night ($100)",
+                effects = { Money = -100, Happiness = 5 },
+                eligibility = function(state) return (state.Money or 0) >= 100, "💸 Need $100" end,
+                feedText = "⚡ Mini staycation! Hotel has power, AC, and room service!",
+            },
+            {
+                text = "Consider getting a generator ($800)",
+                effects = { Money = -800, Happiness = 8 },
+                eligibility = function(state) return (state.Money or 0) >= 800, "💸 Need $800" end,
+                setFlags = { has_generator = true },
+                feedText = "⚡ Bought a generator. Never being powerless again!",
+            },
+        },
+    },
 }
 
 return PropertyEvents

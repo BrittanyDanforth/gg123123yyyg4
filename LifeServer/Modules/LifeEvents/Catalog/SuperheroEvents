@@ -297,6 +297,8 @@ local function confirmPowerType(state, powerType)
 	-- Set confirmation flags
 	state.Flags.superhero_confirmed = true
 	state.Flags.superhero_power_type = powerType
+	-- CRITICAL FIX: Also set power_type for ActivitiesScreen compatibility!
+	state.Flags.power_type = powerType
 	state.Flags.has_powers = true
 	state.Flags.superhero_stage = 2
 	state.Flags.superhero_current_stage = "confirmed"
@@ -317,39 +319,82 @@ local function confirmPowerType(state, powerType)
 		state.Flags[powerFlag] = true
 	end
 
-	-- Progress to confirmation range (10-30)
-	state.Flags.superhero_progress = math.max(state.Flags.superhero_progress or 0, 10)
+	-- CRITICAL FIX: Set initial power_progress so StoryPathsScreen shows progress
+	-- StoryPathsScreen uses power_progress for stage thresholds:
+	-- awakening: 0, training: 15, rising: 35, renowned: 60, legendary: 100
+	state.Flags.superhero_progress = math.max(state.Flags.superhero_progress or 0, 5)
+	state.Flags.power_progress = math.max(state.Flags.power_progress or 0, 5)
 	state.Flags.power_level = 1
 	state.Flags.power_control = 10
 
-	print("[SuperheroEvents] ✅ POWER CONFIRMED - Type:", powerType, "Stage:", 2)
+	print("[SuperheroEvents] ✅ POWER CONFIRMED - Type:", powerType, "Stage:", 2, "Progress:", state.Flags.power_progress)
 end
 
 -- Called when player reaches training stage (Stage 2 -> 3)
+-- CRITICAL FIX: Also set power_progress to 15 (training threshold in StoryPathsScreen)
 local function advanceToTraining(state)
 	state.Flags = state.Flags or {}
 	if (state.Flags.superhero_stage or 0) < 3 then
 		state.Flags.superhero_stage = 3
 		state.Flags.superhero_current_stage = "training"
-		print("[SuperheroEvents] 💪 TRAINING STAGE - Player is now Stage 3")
+		-- CRITICAL FIX: Ensure progress reaches training threshold (15)
+		state.Flags.power_progress = math.max(state.Flags.power_progress or 0, 15)
+		state.Flags.superhero_progress = math.max(state.Flags.superhero_progress or 0, 15)
+		print("[SuperheroEvents] 💪 TRAINING STAGE - Player is now Stage 3, Progress:", state.Flags.power_progress)
 	end
 end
 
 -- Called when player becomes known publicly (Stage 3 -> 4)
+-- CRITICAL FIX: Also set power_progress to 35 (rising threshold in StoryPathsScreen)
 local function advanceToExposure(state)
 	state.Flags = state.Flags or {}
 	if (state.Flags.superhero_stage or 0) < 4 then
 		state.Flags.superhero_stage = 4
 		state.Flags.superhero_current_stage = "exposure"
+		-- CRITICAL FIX: Ensure progress reaches rising threshold (35)
+		state.Flags.power_progress = math.max(state.Flags.power_progress or 0, 35)
+		state.Flags.superhero_progress = math.max(state.Flags.superhero_progress or 0, 35)
 		-- Now allow fan encounters, media, etc.
-		print("[SuperheroEvents] 🌟 EXPOSURE STAGE - Player is now publicly known (Stage 4)")
+		print("[SuperheroEvents] 🌟 EXPOSURE STAGE - Player is now publicly known (Stage 4), Progress:", state.Flags.power_progress)
 	end
 end
 
--- Check if player is at required stage
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Stage checking should use power_progress thresholds to match StoryPathsScreen!
+-- StoryPathsScreen StageThresholds:
+--   awakening: 0, training: 15, rising: 35, renowned: 60, legendary: 100
+-- We map these to stage numbers for backwards compatibility:
+--   Stage 2 = Confirmed (progress 5-14) 
+--   Stage 3 = Training (progress 15-34)
+--   Stage 4 = Rising/Exposure (progress 35-59)
+--   Stage 5 = Renowned/Legendary (progress 60+)
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+-- Check if player is at required stage (uses power_progress for compatibility)
 local function requiresStage(state, minStage)
 	local currentStage = state.Flags and state.Flags.superhero_stage or 0
-	return currentStage >= minStage
+	local progress = state.Flags and state.Flags.power_progress or 0
+	
+	-- Also check progress thresholds as fallback
+	local progressBasedStage = 0
+	if progress >= 100 then progressBasedStage = 5
+	elseif progress >= 60 then progressBasedStage = 5
+	elseif progress >= 35 then progressBasedStage = 4
+	elseif progress >= 15 then progressBasedStage = 3
+	elseif progress >= 5 then progressBasedStage = 2
+	elseif progress > 0 then progressBasedStage = 1
+	end
+	
+	-- Use the higher of the two values
+	local effectiveStage = math.max(currentStage, progressBasedStage)
+	return effectiveStage >= minStage
+end
+
+-- Check if player has enough progress for public events (35+ = rising stage)
+local function requiresPublicStage(state)
+	local progress = state.Flags and state.Flags.power_progress or 0
+	local stage = state.Flags and state.Flags.superhero_stage or 0
+	return progress >= 35 or stage >= 4
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -537,7 +582,7 @@ SuperheroEvents.DiscoveryEvents = {
 					-- CRITICAL FIX: Must call confirmPowerType to set superhero_power_type, superhero_confirmed, etc.!
 					confirmPowerType(state, "strength")
 					state.Flags.power_denial = nil -- Clear denial flag
-					state:AddFeed("✨ Your SUPER STRENGTH is now fully confirmed! Check your Powers tab!")
+					state:AddFeed("✨ Your SUPER STRENGTH is now fully confirmed! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -549,7 +594,7 @@ SuperheroEvents.DiscoveryEvents = {
 					-- CRITICAL FIX: Must call confirmPowerType!
 					confirmPowerType(state, "speed")
 					state.Flags.power_denial = nil
-					state:AddFeed("✨ Your SUPER SPEED is now fully confirmed! Check your Powers tab!")
+					state:AddFeed("✨ Your SUPER SPEED is now fully confirmed! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -561,7 +606,7 @@ SuperheroEvents.DiscoveryEvents = {
 					-- CRITICAL FIX: Must call confirmPowerType!
 					confirmPowerType(state, "invisibility")
 					state.Flags.power_denial = nil
-					state:AddFeed("✨ Your INVISIBILITY is now fully confirmed! Check your Powers tab!")
+					state:AddFeed("✨ Your INVISIBILITY is now fully confirmed! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -574,7 +619,7 @@ SuperheroEvents.DiscoveryEvents = {
 					confirmPowerType(state, "elemental")
 					state.Flags.power_control = 5 -- Elements are dangerous - override default
 					state.Flags.power_denial = nil
-					state:AddFeed("✨ Your ELEMENTAL CONTROL is now fully confirmed! Check your Powers tab!")
+					state:AddFeed("✨ Your ELEMENTAL CONTROL is now fully confirmed! Check your Powers tab inside Actions!")
 				end,
 			},
 		},
@@ -641,7 +686,7 @@ SuperheroEvents.DiscoveryEvents = {
 					confirmPowerType(state, "tech")
 					state.Flags.power_level = 2 -- Tech starts slightly higher
 					state.Flags.power_control = 50 -- Good control since it's technology
-					state:AddFeed("✨ Your TECH GENIUS abilities are confirmed! Check your Powers tab!")
+					state:AddFeed("✨ Your TECH GENIUS abilities are confirmed! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -655,7 +700,7 @@ SuperheroEvents.DiscoveryEvents = {
 					confirmPowerType(state, "tech")
 					state.Flags.power_level = 2
 					state.Flags.power_control = 60
-					state:AddFeed("✨ Your TECH GENIUS abilities are confirmed! Check your Powers tab!")
+					state:AddFeed("✨ Your TECH GENIUS abilities are confirmed! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -728,7 +773,7 @@ SuperheroEvents.DiscoveryEvents = {
 					state.Flags.power_control = 20 -- Healing is instinctive - override default
 					-- Healing powers start slightly heroic
 					modifyAlignment(state, 10)
-					state:AddFeed("✨ Your HEALING power is confirmed! A rare and precious gift! Check your Powers tab!")
+					state:AddFeed("✨ Your HEALING power is confirmed! A rare and precious gift! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -811,7 +856,7 @@ SuperheroEvents.DiscoveryEvents = {
 					triggerAwakening(state)
 					confirmPowerType(state, "strength")
 					state.Flags.power_control = 15 -- Adults have slightly more control
-					state:AddFeed("✨ Something has AWAKENED inside you. You have SUPER STRENGTH! Check your Powers tab!")
+					state:AddFeed("✨ Something has AWAKENED inside you. You have SUPER STRENGTH! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -823,7 +868,7 @@ SuperheroEvents.DiscoveryEvents = {
 					triggerAwakening(state)
 					confirmPowerType(state, "speed")
 					state.Flags.power_control = 15
-					state:AddFeed("✨ Something has AWAKENED inside you. You have SUPER SPEED! Check your Powers tab!")
+					state:AddFeed("✨ Something has AWAKENED inside you. You have SUPER SPEED! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -835,7 +880,7 @@ SuperheroEvents.DiscoveryEvents = {
 					triggerAwakening(state)
 					confirmPowerType(state, "telepathy")
 					state.Flags.power_control = 10
-					state:AddFeed("✨ Something has AWAKENED inside you. You can READ MINDS! Check your Powers tab!")
+					state:AddFeed("✨ Something has AWAKENED inside you. You can READ MINDS! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -847,7 +892,7 @@ SuperheroEvents.DiscoveryEvents = {
 					triggerAwakening(state)
 					confirmPowerType(state, "flight")
 					state.Flags.power_control = 20
-					state:AddFeed("✨ Something has AWAKENED inside you. You can FLY! Check your Powers tab!")
+					state:AddFeed("✨ Something has AWAKENED inside you. You can FLY! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -859,7 +904,7 @@ SuperheroEvents.DiscoveryEvents = {
 					triggerAwakening(state)
 					confirmPowerType(state, "invisibility")
 					state.Flags.power_control = 15
-					state:AddFeed("✨ Something has AWAKENED inside you. You can turn INVISIBLE! Check your Powers tab!")
+					state:AddFeed("✨ Something has AWAKENED inside you. You can turn INVISIBLE! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -871,7 +916,7 @@ SuperheroEvents.DiscoveryEvents = {
 					triggerAwakening(state)
 					confirmPowerType(state, "elemental")
 					state.Flags.power_control = 10 -- Elemental is harder to control
-					state:AddFeed("✨ Something has AWAKENED inside you. You can control FIRE! Check your Powers tab!")
+					state:AddFeed("✨ Something has AWAKENED inside you. You can control FIRE! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -930,7 +975,9 @@ SuperheroEvents.AlignmentEvents = {
 				onResolve = function(state)
 					modifyAlignment(state, 20)
 					state.Flags.has_powers = true -- Ensure flag is set
-					state:AddFeed("🦸 Your heroic journey begins! Watch for opportunities to help!")
+					-- CRITICAL FIX: Advance to Training stage so training events can fire!
+					advanceToTraining(state)
+					state:AddFeed("🦸 Your heroic journey begins! Time to train and develop your powers!")
 				end,
 			},
 			{
@@ -941,7 +988,9 @@ SuperheroEvents.AlignmentEvents = {
 				onResolve = function(state)
 					modifyAlignment(state, -20)
 					state.Flags.has_powers = true -- Ensure flag is set
-					state:AddFeed("😈 Your villainous journey begins! The world will learn your name!")
+					-- CRITICAL FIX: Advance to Training stage so training events can fire!
+					advanceToTraining(state)
+					state:AddFeed("😈 Your villainous journey begins! Time to master your powers!")
 				end,
 			},
 			{
@@ -951,7 +1000,9 @@ SuperheroEvents.AlignmentEvents = {
 				feedText = "🎭 You choose to benefit yourself - discreetly.",
 				onResolve = function(state)
 					state.Flags.has_powers = true -- Ensure flag is set
-					state:AddFeed("🎭 You're neither hero nor villain - just looking out for yourself.")
+					-- CRITICAL FIX: Advance to Training stage so training events can fire!
+					advanceToTraining(state)
+					state:AddFeed("🎭 You'll train in secret. No one needs to know.")
 				end,
 			},
 			{
@@ -961,7 +1012,9 @@ SuperheroEvents.AlignmentEvents = {
 				feedText = "🤷 You're still figuring things out...",
 				onResolve = function(state)
 					state.Flags.has_powers = true -- Ensure flag is set
-					state:AddFeed("🤷 It's okay to be undecided. Your choices will define your path.")
+					-- CRITICAL FIX: Advance to Training stage so training events can fire!
+					advanceToTraining(state)
+					state:AddFeed("🤷 You're still undecided, but training will help you figure it out.")
 				end,
 			},
 		},
@@ -1446,12 +1499,15 @@ SuperheroEvents.TrainingEvents = {
 					state.Flags = state.Flags or {}
 					state.Flags.power_level = (state.Flags.power_level or 1) + 1
 					state.Flags.training_intense = true
+					-- CRITICAL FIX: Give power_progress for StoryPathsScreen advancement!
+					state.Flags.power_progress = (state.Flags.power_progress or 0) + 3
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 3
 					-- 20% chance of accident
 					if RANDOM:NextInteger(1, 100) <= 20 then
 						state:ModifyStat("Health", -10)
-						state:AddFeed("⚠️ You pushed too hard and got hurt!")
+						state:AddFeed("⚠️ You pushed too hard and got hurt! (+3 Progress)")
 					else
-						state:AddFeed("💪 Your power level increased!")
+						state:AddFeed("💪 Your power level increased! (+3 Progress)")
 					end
 				end,
 			},
@@ -1462,16 +1518,23 @@ SuperheroEvents.TrainingEvents = {
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 10)
-					state:AddFeed("🎯 Your control over your powers improved!")
+					-- CRITICAL FIX: Give power_progress for StoryPathsScreen advancement!
+					state.Flags.power_progress = (state.Flags.power_progress or 0) + 2
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 2
+					state:AddFeed("🎯 Your control over your powers improved! (+2 Progress)")
 				end,
 			},
 			{
 				text = "📚 Study others with powers (research)",
-				effects = { Smarts = 10 },
+				effects = { Smarts = 5 },
 				setFlags = { studied_powers = true },
 				feedText = "You learned about others like you...",
 				onResolve = function(state)
 					state.Flags.power_knowledge = (state.Flags.power_knowledge or 0) + 1
+					-- CRITICAL FIX: Give power_progress for StoryPathsScreen advancement!
+					state.Flags.power_progress = (state.Flags.power_progress or 0) + 2
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 2
+					state:AddFeed("📖 You learned valuable information about powers! (+2 Progress)")
 				end,
 			},
 		},
@@ -1540,6 +1603,649 @@ SuperheroEvents.TrainingEvents = {
 				onResolve = function(state)
 					modifyAlignment(state, 5) -- Slightly heroic (protecting others)
 					state:AddFeed("🏃 You protected people by removing yourself!")
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ADDITIONAL TRAINING EVENTS (Stage 2-3 focused)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	{
+		id = "training_mentor_discovery",
+		title = "🧙 A Mysterious Stranger",
+		emoji = "🧙",
+		text = function(state)
+			local power = getPowerType(state)
+			local powerText = {
+				strength = "Someone who can lift cars with one hand",
+				speed = "Someone who moves faster than your eyes can track",
+				telepathy = "Someone who finished your sentence before you thought it",
+				flight = "Someone who descended from the sky",
+				invisibility = "Someone who appeared from thin air",
+				elemental = "Someone surrounded by a faint aura of energy",
+				healing = "Someone with an impossibly healthy glow",
+				tech = "Someone with advanced tech you've never seen",
+			}
+			return (powerText[power] or "Someone with powers") .. " approaches you. They say: 'I've been watching you. You have potential, but you're wasting it.'"
+		end,
+		question = "They offer to train you. What do you do?",
+		category = "superhero_training",
+		weight = 25,
+		baseChance = 0.40,
+		minAge = 14,
+		oneTime = true,
+		requiresFlags = { has_powers = true },
+		blockedByFlags = { has_mentor = true, rejected_mentor = true },
+
+		choices = {
+			{
+				text = "🙏 Accept their training offer!",
+				effects = { Smarts = 15, Happiness = 15 },
+				setFlags = { has_mentor = true, mentor_training = true },
+				feedText = "🧙 You've gained a mentor who understands your powers!",
+				onResolve = function(state)
+					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 20)
+					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 10
+					state:AddFeed("🎓 Your new mentor begins teaching you secrets about your powers!")
+					-- Chance to advance to Training stage
+					if (state.Flags.superhero_stage or 0) < 3 then
+						advanceToTraining(state)
+					end
+				end,
+			},
+			{
+				text = "🤨 I don't need help. I'll figure it out alone.",
+				effects = { Happiness = 5 },
+				setFlags = { rejected_mentor = true, self_taught = true },
+				feedText = "You turned down the mysterious stranger.",
+				onResolve = function(state)
+					state:AddFeed("🚶 They shrug and disappear. 'Suit yourself. Don't say I didn't offer.'")
+				end,
+			},
+			{
+				text = "😰 This is too scary. Run!",
+				effects = { Happiness = -10 },
+				feedText = "You panicked and fled!",
+				onResolve = function(state)
+					state:AddFeed("🏃 You ran. They didn't follow. Maybe you'll meet them again...")
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "training_first_save",
+		title = "🚨 Someone Needs Help!",
+		emoji = "🚨",
+		text = function(state)
+			local power = getPowerType(state)
+			local situations = {
+				strength = "A car accident! Someone's trapped under the vehicle!",
+				speed = "A child just ran into traffic! You have a split second to act!",
+				telepathy = "You sense someone nearby in extreme distress - they're about to make a terrible decision!",
+				flight = "Someone fell from a building! They're plummeting toward the ground!",
+				invisibility = "A mugging in progress! The victim can't see you, but you see everything!",
+				elemental = "A fire is spreading toward trapped people! Your powers could stop it!",
+				healing = "A severely injured person - paramedics are 10 minutes away but they don't have 10 minutes!",
+				tech = "A malfunctioning machine is about to explode! Only you can hack it in time!",
+			}
+			return (situations[power] or "An emergency situation!") .. " This is your chance to actually USE your powers!"
+		end,
+		question = "Will you reveal yourself to save them?",
+		category = "superhero_training",
+		weight = 30,
+		baseChance = 0.50,
+		minAge = 12,
+		oneTime = true,
+		requiresFlags = { has_powers = true },
+		blockedByFlags = { first_public_save = true, first_save_refused = true },
+
+		choices = function(state)
+			local power = getPowerType(state) or "strength"
+			local powerEmoji = getPowerEmoji(power)
+			local actions = {
+				strength = "💪 Lift the car and free them!",
+				speed = "⚡ Move faster than anyone can see!",
+				telepathy = "🧠 Reach into their mind and calm them!",
+				flight = "🦅 Dive down and catch them mid-air!",
+				invisibility = "👻 Take down the mugger from the shadows!",
+				elemental = "🔥 Unleash your power to stop the flames!",
+				healing = "💚 Heal them with your gift!",
+				tech = "🤖 Hack the system and shut it down!",
+			}
+			return {
+				{
+					text = actions[power] or "Use your powers to help!",
+					effects = { Happiness = 20 },
+					setFlags = { first_public_save = true, used_powers_to_help = true },
+					feedText = powerEmoji .. " YOU SAVED THEM!",
+					onResolve = function(s)
+						local control = s.Flags.power_control or 10
+						local roll = RANDOM:NextInteger(1, 100)
+						if roll <= 50 + control/2 then
+							-- SUCCESS!
+							modifyAlignment(s, 20)
+							s.Flags.power_control = math.min(100, control + 10)
+							s.Flags.superhero_progress = (s.Flags.superhero_progress or 0) + 15
+							s:AddFeed("✨ You saved a life! Your heart is racing. This is what you're meant to do!")
+							-- 50% chance someone SAW you
+							if RANDOM:NextInteger(1, 100) <= 50 then
+								s.Flags.witnessed_save = true
+								s:AddFeed("👀 Someone saw you! They're staring in disbelief...")
+							end
+						else
+							-- PARTIAL - you helped but struggled
+							modifyAlignment(s, 10)
+							s.Flags.power_control = math.min(100, control + 5)
+							s:ModifyStat("Health", -10)
+							s:AddFeed("😅 You saved them, but just barely. Your powers are still unpredictable.")
+						end
+					end,
+				},
+				{
+					text = "📞 Call 911 and stay hidden",
+					effects = { Happiness = -5 },
+					setFlags = { first_save_refused = true },
+					feedText = "You called for help instead of acting.",
+					onResolve = function(s)
+						s:AddFeed("📞 Emergency services arrived. They'll be okay. But you could have acted faster...")
+						s.Flags.guilt_from_inaction = true
+					end,
+				},
+				{
+					text = "😨 I'm not ready... just watch",
+					effects = { Happiness = -15, Health = 0 },
+					setFlags = { first_save_refused = true, watched_someone_hurt = true },
+					feedText = "😨 You froze. You couldn't act.",
+					onResolve = function(s)
+						local roll = RANDOM:NextInteger(1, 100)
+						if roll <= 30 then
+							s:AddFeed("💔 They didn't make it. You could have saved them. This will haunt you.")
+							s.Flags.failed_to_save = true
+							s:ModifyStat("Happiness", -20)
+						else
+							s:AddFeed("😰 Someone else helped. But you'll always wonder if you could have done more.")
+						end
+					end,
+				},
+			}
+		end,
+	},
+	
+	{
+		id = "training_power_upgrade",
+		title = "⬆️ Power Evolution!",
+		emoji = "⬆️",
+		text = function(state)
+			local power = getPowerType(state)
+			local upgrades = {
+				strength = "While training, you lifted something heavier than ever before. Your strength is GROWING.",
+				speed = "Time seemed to slow down. You moved so fast everything was frozen. You're getting FASTER.",
+				telepathy = "You heard thoughts from blocks away. Your range is EXPANDING.",
+				flight = "You flew higher than you've ever dared. The clouds were within reach. You're getting STRONGER.",
+				invisibility = "You made an OBJECT invisible along with yourself. Your power is EVOLVING.",
+				elemental = "Your flames burned hotter, your ice froze faster. Your control is INTENSIFYING.",
+				healing = "You healed a deep wound in seconds. Your power is getting MORE POTENT.",
+				tech = "You interfaced with a system using only your MIND. You're becoming something more.",
+			}
+			return upgrades[power] or "Your powers are evolving! You can feel yourself getting stronger!"
+		end,
+		question = "Your power is changing. How do you approach this growth?",
+		category = "superhero_training",
+		weight = 20,
+		baseChance = 0.35,
+		minAge = 14,
+		cooldown = 4,
+		requiresFlags = { has_powers = true },
+		-- Only fires when you've been training
+		eligibility = function(state)
+			return (state.Flags.power_control or 0) >= 30
+		end,
+
+		choices = {
+			{
+				text = "💪 Push even harder! See how strong I can get!",
+				effects = { Health = -10, Happiness = 10 },
+				feedText = "You pushed your limits!",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					state.Flags.power_level = (state.Flags.power_level or 1) + 1
+					if roll <= 30 then
+						state:ModifyStat("Health", -15)
+						state:AddFeed("🔥 BREAKTHROUGH! Your power surged... but it hurt. A lot.")
+						state.Flags.power_level = (state.Flags.power_level or 1) + 1
+					else
+						state:AddFeed("⬆️ Your power grows steadily stronger!")
+					end
+				end,
+			},
+			{
+				text = "🧘 Focus on mastering what I have first",
+				effects = { Smarts = 15, Happiness = 5 },
+				feedText = "You focused on control over raw power.",
+				onResolve = function(state)
+					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 15)
+					state:AddFeed("🎯 Your control becomes more precise than ever!")
+					-- Chance to advance stage
+					if state.Flags.power_control >= 50 and (state.Flags.superhero_stage or 0) < 3 then
+						advanceToTraining(state)
+						state:AddFeed("🌟 You've mastered the basics. Time for real challenges.")
+					end
+				end,
+			},
+			{
+				text = "😱 This is scary. Try to suppress it.",
+				effects = { Happiness = -10 },
+				feedText = "You tried to hold back your growing power.",
+				onResolve = function(state)
+					state:AddFeed("😰 You're fighting your own evolution. This might backfire later.")
+					state.Flags.suppressed_power = true
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "training_secret_practice",
+		title = "🌙 Midnight Practice",
+		emoji = "🌙",
+		text = function(state)
+			local power = getPowerType(state)
+			local practices = {
+				strength = "You sneak out to an abandoned lot at night. Time to see just how much you can lift when no one's watching.",
+				speed = "The city is quiet at 3 AM. The streets are empty. Perfect for testing your true speed.",
+				telepathy = "Late night in a sleeping neighborhood. Can you control whose thoughts you hear?",
+				flight = "Clear night sky, no witnesses. How high can you actually go?",
+				invisibility = "You practice staying invisible longer. How long before you flicker back?",
+				elemental = "An abandoned building. The perfect place to unleash without burning anything important.",
+				healing = "You've been deliberately getting small cuts. How fast can you heal now?",
+				tech = "You've been building something in secret. Time to test it.",
+			}
+			return practices[power] or "You've been practicing your powers in secret."
+		end,
+		question = "How does your secret training session go?",
+		category = "superhero_training",
+		weight = 25,
+		baseChance = 0.55,
+		minAge = 12,
+		cooldown = 2,
+		requiresFlags = { has_powers = true },
+
+		choices = function(state)
+			local power = getPowerType(state) or "strength"
+			return {
+				{
+					text = "🔥 Go ALL out! Maximum power!",
+					effects = { Happiness = 10, Health = -5 },
+					feedText = "You pushed to your absolute limit!",
+					onResolve = function(s)
+						local roll = RANDOM:NextInteger(1, 100)
+						if roll <= 20 then
+							-- Accident!
+							s:ModifyStat("Health", -15)
+							s.Flags.training_accident = true
+							s:AddFeed("💥 You went too hard and hurt yourself! But you learned something.")
+							s.Flags.power_control = math.min(100, (s.Flags.power_control or 10) + 5)
+						elseif roll <= 50 then
+							-- Good progress
+							s.Flags.power_level = (s.Flags.power_level or 1) + 1
+							s:AddFeed("⬆️ MAJOR breakthrough! Your power increased significantly!")
+						else
+							-- Normal progress
+							s.Flags.power_control = math.min(100, (s.Flags.power_control or 10) + 8)
+							s:AddFeed("💪 Good training session. You're getting better.")
+						end
+					end,
+				},
+				{
+					text = "🎯 Focus on precision and control",
+					effects = { Smarts = 10, Happiness = 5 },
+					feedText = "You worked on fine-tuning your abilities.",
+					onResolve = function(s)
+						s.Flags.power_control = math.min(100, (s.Flags.power_control or 10) + 12)
+						s.Flags.superhero_progress = (s.Flags.superhero_progress or 0) + 5
+						s:AddFeed("🎯 Your control is noticeably better. Powers feel more natural now.")
+					end,
+				},
+				{
+					text = "📓 Document everything - study your powers",
+					effects = { Smarts = 15 },
+					setFlags = { documented_powers = true },
+					feedText = "You're keeping detailed notes on your abilities.",
+					onResolve = function(s)
+						s.Flags.power_knowledge = (s.Flags.power_knowledge or 0) + 1
+						s:AddFeed("📊 You're understanding your powers on a deeper level.")
+					end,
+				},
+			}
+		end,
+	},
+	
+	{
+		id = "training_power_reveal_friend",
+		title = "🤝 A Friend Discovers Your Secret",
+		emoji = "🤝",
+		text = "Your best friend walked in at the WORST possible moment. They SAW you using your powers. Their jaw is on the floor.",
+		question = "They know. What do you do?",
+		category = "superhero_training",
+		weight = 20,
+		baseChance = 0.30,
+		minAge = 12,
+		oneTime = true,
+		requiresFlags = { has_powers = true },
+		blockedByFlags = { friend_knows_secret = true, no_friends = true },
+
+		choices = {
+			{
+				text = "🤫 Trust them - ask them to keep it secret",
+				effects = { Happiness = 15 },
+				setFlags = { friend_knows_secret = true, trusted_friend = true },
+				feedText = "They promised to keep your secret!",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 80 then
+						state:AddFeed("💪 You have an ally now! They want to HELP you become a hero!")
+						state.Flags.secret_ally = true
+					else
+						state:AddFeed("😰 They promised, but they look really nervous about this...")
+						state.Flags.nervous_secret_keeper = true
+					end
+				end,
+			},
+			{
+				text = "😤 Deny everything - 'You didn't see anything!'",
+				effects = { Happiness = -5 },
+				feedText = "You tried to gaslight them.",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 40 then
+						state:AddFeed("🤷 They looked confused but dropped it. Crisis averted... maybe.")
+					else
+						state:AddFeed("😠 'Don't lie to me! I KNOW what I saw!' They're suspicious now.")
+						state.Flags.friend_suspicious = true
+					end
+				end,
+			},
+			{
+				text = "😈 Threaten them to keep quiet",
+				effects = { Happiness = 5 },
+				feedText = "You showed them a hint of your power...",
+				onResolve = function(state)
+					modifyAlignment(state, -20)
+					state:AddFeed("😨 They're terrified of you now. They won't tell anyone... but they're afraid of YOU.")
+					state.Flags.friend_feared = true
+					state.Flags.friend_knows_secret = true
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "training_stage_advancement",
+		title = "🌟 Ready for More",
+		emoji = "🌟",
+		text = function(state)
+			local control = state.Flags and state.Flags.power_control or 10
+			local power = getPowerType(state)
+			if control >= 50 then
+				return "You can FEEL it. Your powers are no longer wild and unpredictable. You've trained hard, and it shows. You're ready for something bigger."
+			else
+				return "You've been practicing, but your powers still feel... unstable. Maybe you need more training before taking on real challenges."
+			end
+		end,
+		question = "Are you ready to stop hiding and make a real difference?",
+		category = "superhero_training",
+		weight = 25,
+		baseChance = 0.50,
+		minAge = 16,
+		oneTime = true,
+		requiresFlags = { has_powers = true, first_alignment_choice = true },
+		blockedByFlags = { public_hero = true, public_villain = true },
+		-- Only fires in Stage 2-3
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			return stage >= 2 and stage < 4
+		end,
+
+		choices = {
+			{
+				text = "🦸 YES! Time to become a PUBLIC hero!",
+				effects = { Happiness = 20 },
+				setFlags = { public_hero = true, seeking_exposure = true },
+				feedText = "🦸 You're ready to stop hiding in the shadows!",
+				onResolve = function(state)
+					local control = state.Flags.power_control or 10
+					if control >= 50 then
+						advanceToExposure(state)
+						state.Fame = (state.Fame or 0) + 20
+						state:AddFeed("🌟 The world will know your name! You begin operating openly as a HERO!")
+					else
+						state:AddFeed("😬 You're eager, but maybe not quite ready. You'll learn by doing!")
+						state.Flags.premature_exposure = true
+					end
+				end,
+			},
+			{
+				text = "😈 Time to take what I WANT! Public villain!",
+				effects = { Happiness = 15 },
+				setFlags = { public_villain = true, seeking_exposure = true },
+				feedText = "😈 The world will learn to FEAR your name!",
+				onResolve = function(state)
+					modifyAlignment(state, -30)
+					advanceToExposure(state)
+					state.Fame = (state.Fame or 0) + 15
+					state.Flags.wanted = true
+					state:AddFeed("😈 You're done hiding. Let them try to stop you!")
+				end,
+			},
+			{
+				text = "👤 Stay in the shadows - not ready yet",
+				effects = { Smarts = 10 },
+				feedText = "You chose to continue training in secret.",
+				onResolve = function(state)
+					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 10)
+					state:AddFeed("🌙 Smart choice. More training will make you unstoppable.")
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "training_power_backfire",
+		title = "⚠️ Power Malfunction!",
+		emoji = "⚠️",
+		text = function(state)
+			local power = getPowerType(state)
+			local malfunctions = {
+				strength = "You grabbed a door handle and RIPPED IT clean off! In public!",
+				speed = "You moved too fast and ran into a wall! The impact left a you-shaped dent!",
+				telepathy = "You ACCIDENTALLY broadcast your thoughts to everyone nearby! They all heard!",
+				flight = "You SNEEZED and shot 20 feet into the air in front of people!",
+				invisibility = "You went invisible in the middle of a conversation! People are freaking out!",
+				elemental = "Your emotions flared and so did your powers! Something caught fire/froze!",
+				healing = "You healed a papercut INSTANTLY and someone definitely noticed!",
+				tech = "All the electronics around you just went haywire! People are staring!",
+			}
+			return malfunctions[power] or "Your powers activated unexpectedly in public!"
+		end,
+		question = "People saw something strange. What do you do?",
+		category = "superhero_training",
+		weight = 20,
+		baseChance = 0.35,
+		minAge = 10,
+		cooldown = 3,
+		requiresFlags = { has_powers = true },
+		-- More likely with low control
+		eligibility = function(state)
+			local control = state.Flags and state.Flags.power_control or 10
+			return control < 60
+		end,
+
+		choices = {
+			{
+				text = "🎭 'Must be defective! Weird, right?' (Play it off)",
+				effects = { Smarts = 5 },
+				feedText = "You tried to act natural...",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					local control = state.Flags.power_control or 10
+					if roll <= 50 + control/2 then
+						state:AddFeed("😅 Phew! People bought it. That was close!")
+					else
+						state:AddFeed("🤔 Some people are giving you weird looks. You might be on their radar now.")
+						state.Flags.suspicious_incidents = (state.Flags.suspicious_incidents or 0) + 1
+					end
+				end,
+			},
+			{
+				text = "🏃 RUN! Just get out of there!",
+				effects = { Happiness = -10 },
+				feedText = "You fled the scene!",
+				onResolve = function(state)
+					state:AddFeed("🏃 You ran. But running looks SUPER suspicious...")
+					state.Flags.suspicious_incidents = (state.Flags.suspicious_incidents or 0) + 1
+				end,
+			},
+			{
+				text = "😎 'Yeah, I'm special. Deal with it.' (Own it!)",
+				effects = { Happiness = 10 },
+				setFlags = { early_exposure = true },
+				feedText = "You revealed yourself!",
+				onResolve = function(state)
+					state.Flags.witnessed_powers = true
+					state:AddFeed("😮 People are SHOCKED! Your secret is out to whoever was watching!")
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 30 then
+						state:AddFeed("📱 Someone recorded it... this might go viral.")
+						state.Flags.powers_on_video = true
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "training_mental_struggle",
+		title = "🧠 The Weight of Power",
+		emoji = "🧠",
+		text = "Having powers isn't as simple as you thought. The responsibility, the secrets, the fear of hurting someone... it's a lot to carry alone.",
+		question = "How do you cope with this burden?",
+		category = "superhero_training",
+		weight = 15,
+		baseChance = 0.40,
+		minAge = 14,
+		oneTime = true, -- CRITICAL FIX: This is a pivotal moment - only happens once!
+		blockedByFlags = { mental_struggle_resolved = true }, -- Additional protection
+		requiresFlags = { has_powers = true },
+
+		choices = {
+			{
+				text = "🦸 These powers are a GIFT! I'll use them for good!",
+				effects = { Happiness = 15, Health = 5 },
+				feedText = "You embraced your destiny!",
+				onResolve = function(state)
+					modifyAlignment(state, 15)
+					state.Flags.accepted_responsibility = true
+					state.Flags.mental_struggle_resolved = true -- Prevent repeat
+					state:AddFeed("💪 You feel purpose. Your powers exist to help people!")
+				end,
+			},
+			{
+				text = "😈 Powers are POWER. Why shouldn't I benefit?",
+				effects = { Happiness = 10 },
+				feedText = "You decided to look out for number one.",
+				onResolve = function(state)
+					modifyAlignment(state, -20)
+					state.Flags.selfish_view = true
+					state.Flags.mental_struggle_resolved = true -- Prevent repeat
+					state:AddFeed("😏 Why play by their rules? You're above that now.")
+				end,
+			},
+			{
+				text = "😢 I never asked for this...",
+				effects = { Happiness = -15 },
+				feedText = "The weight feels unbearable sometimes.",
+				onResolve = function(state)
+					state.Flags.reluctant_powered = true
+					state.Flags.mental_struggle_resolved = true -- Prevent repeat
+					state:AddFeed("😔 Having powers doesn't make life easier. Sometimes the opposite.")
+				end,
+			},
+			{
+				text = "🧘 Stay balanced - powers don't define me",
+				effects = { Smarts = 10, Happiness = 5 },
+				feedText = "You maintain perspective.",
+				onResolve = function(state)
+					state.Flags.balanced_view = true
+					state.Flags.mental_struggle_resolved = true -- Prevent repeat
+					state:AddFeed("☯️ Powers are part of you, but not ALL of you.")
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "training_government_notice",
+		title = "🏛️ They Know About You",
+		emoji = "🏛️",
+		text = function(state)
+			local incidents = state.Flags and state.Flags.suspicious_incidents or 0
+			if incidents > 2 or state.Flags.powers_on_video then
+				return "A government agent approaches you. They KNOW about your powers. They have photos, reports, possibly video."
+			else
+				return "A mysterious person in a suit asks you strange questions about 'unusual abilities.' They might suspect something."
+			end
+		end,
+		question = "How do you handle this?",
+		category = "superhero_training",
+		weight = 15,
+		baseChance = 0.25,
+		minAge = 16,
+		oneTime = true,
+		requiresFlags = { has_powers = true },
+		blockedByFlags = { government_registered = true, government_enemy = true },
+		-- More likely if you've been careless
+		eligibility = function(state)
+			local incidents = state.Flags and state.Flags.suspicious_incidents or 0
+			return incidents >= 2 or state.Flags.powers_on_video or state.Flags.witnessed_powers
+		end,
+
+		choices = {
+			{
+				text = "🤝 Cooperate - maybe they can help",
+				effects = { Smarts = 10 },
+				setFlags = { government_registered = true, government_ally = true },
+				feedText = "You agreed to work with them.",
+				onResolve = function(state)
+					state:AddFeed("🏛️ You're now registered. They promise resources and protection in exchange for cooperation.")
+					state.Flags.official_status = true
+				end,
+			},
+			{
+				text = "🎭 Deny everything. 'Powers? You're crazy.'",
+				effects = { Happiness = -5 },
+				feedText = "You played dumb.",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 40 then
+						state:AddFeed("😤 They don't believe you, but can't prove anything. Yet.")
+						state.Flags.government_watching = true
+					else
+						state:AddFeed("🤷 They seemed unconvinced but dropped it. You're on their list though.")
+					end
+				end,
+			},
+			{
+				text = "😤 'Leave me alone or find out WHY you should!'",
+				effects = { Happiness = 10 },
+				setFlags = { government_enemy = true },
+				feedText = "You made your position VERY clear.",
+				onResolve = function(state)
+					modifyAlignment(state, -10)
+					state:AddFeed("😈 They backed off... for now. But you've made powerful enemies.")
+					state.Flags.wanted_by_government = true
 				end,
 			},
 		},
@@ -2551,6 +3257,11 @@ SuperheroEvents.NemesisEvents = {
 		oneTime = true,
 		requiresFlags = { has_powers = true, first_alignment_choice = true },
 		blockedByFlags = { has_nemesis = true },
+		-- CRITICAL FIX: Nemesis only appears after you're established (Stage 3+)
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			return stage >= 3 -- Training stage or above
+		end,
 
 		choices = {
 			{
@@ -2691,12 +3402,20 @@ SuperheroEvents.CrisisEvents = {
 		blockedByFlags = { major_crisis_faced = true },
 
 		eligibility = function(state)
-			-- Only for established heroes/villains
-			return state.Flags and (state.Flags.hero_path or state.Flags.villain_path)
+			-- CRITICAL: Only for established heroes/villains who are PUBLICLY KNOWN (Stage 4+)
+			-- Stage 4 = Exposure/Public stage where major events should happen
+			-- CRITICAL FIX: Also check power_progress >= 35 to match StoryPathsScreen thresholds!
+			-- User reported: "city_under_attack fired while still in training"
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			local progress = state.Flags and state.Flags.power_progress or 0
+			local hasPath = state.Flags and (state.Flags.hero_path or state.Flags.villain_path)
+			-- Must have chosen a path AND be publicly known (stage 4+ OR progress >= 35)
+			return hasPath and (stage >= 4 or progress >= 35)
 		end,
 		
 		-- CRITICAL FIX #POWER-AWARE-2: Dynamic power-specific choices!
 		-- Each power type gets a tailored approach to the crisis
+		-- CRITICAL FIX: Added FAILURE STATES - you don't always win!
 		choices = function(state)
 			local powerType = getPowerType(state) or "strength"
 			local powerEmoji = getPowerEmoji(powerType)
@@ -2704,29 +3423,74 @@ SuperheroEvents.CrisisEvents = {
 			local stopTactic = PowerContext.stopThreat[powerType] or PowerContext.stopThreat.strength
 			local successMsg = PowerContext.successText[powerType] or "Your powers saved the day!"
 			
+			-- Calculate success chance based on power control and stage
+			local control = state.Flags and state.Flags.power_control or 10
+			local stage = state.Flags and state.Flags.superhero_stage or 2
+			local baseSuccessChance = 40 + (control / 2) + (stage * 5) -- 40-100% based on progress
+			
 			return {
 				{
 					text = saveTactic,
-					effects = { Health = -30, Happiness = 25 },
-					setFlags = { major_crisis_faced = true, city_savior = true },
-					feedText = powerEmoji .. " YOU SAVED THE CITY! You're a LEGEND!",
+					effects = { Health = -30, Happiness = 0 }, -- Happiness depends on outcome
+					setFlags = { major_crisis_faced = true },
+					feedText = powerEmoji .. " You charged in to save civilians!",
 					onResolve = function(s)
-						s.Fame = (s.Fame or 0) + 50
-						modifyAlignment(s, 50)
-						s.Flags.living_legend = true
-						s:AddFeed("🌟 " .. successMsg .. " The city erects a statue in your honor!")
+						local roll = RANDOM:NextInteger(1, 100)
+						if roll <= baseSuccessChance then
+							-- SUCCESS!
+							s.Fame = (s.Fame or 0) + 50
+							modifyAlignment(s, 50)
+							s.Flags.city_savior = true
+							s.Flags.living_legend = true
+							s:ModifyStat("Happiness", 30)
+							s:AddFeed("🌟 " .. successMsg .. " The city erects a statue in your honor!")
+						elseif roll <= baseSuccessChance + 25 then
+							-- PARTIAL SUCCESS - saved some but not all
+							s.Fame = (s.Fame or 0) + 20
+							modifyAlignment(s, 25)
+							s:ModifyStat("Happiness", 5)
+							s.Flags.tried_but_failed = true
+							s:AddFeed("😢 You saved many... but not everyone. The guilt weighs on you.")
+						else
+							-- FAILURE - overwhelmed
+							s.Fame = (s.Fame or 0) - 10
+							modifyAlignment(s, 10) -- Tried to help at least
+							s:ModifyStat("Health", -20)
+							s:ModifyStat("Happiness", -20)
+							s.Flags.major_failure = true
+							s:AddFeed("💔 You were overwhelmed. People died despite your efforts. You need more training.")
+						end
 					end,
 				},
 				{
 					text = stopTactic,
-					effects = { Health = -20, Happiness = 20 },
-					setFlags = { major_crisis_faced = true, threat_neutralized = true },
-					feedText = powerEmoji .. " You stopped the threat directly!",
+					effects = { Health = -20, Happiness = 0 },
+					setFlags = { major_crisis_faced = true },
+					feedText = powerEmoji .. " You went directly for the threat!",
 					onResolve = function(s)
-						s.Fame = (s.Fame or 0) + 40
-						modifyAlignment(s, 40)
-						s.Flags.hero_reputation = true
-						s:AddFeed("💥 " .. successMsg .. " The threat is neutralized!")
+						local roll = RANDOM:NextInteger(1, 100)
+						if roll <= baseSuccessChance then
+							-- SUCCESS!
+							s.Fame = (s.Fame or 0) + 40
+							modifyAlignment(s, 40)
+							s.Flags.threat_neutralized = true
+							s.Flags.hero_reputation = true
+							s:ModifyStat("Happiness", 25)
+							s:AddFeed("💥 " .. successMsg .. " The threat is neutralized!")
+						elseif roll <= baseSuccessChance + 20 then
+							-- DRAW - you stopped them but took heavy damage
+							s.Fame = (s.Fame or 0) + 15
+							modifyAlignment(s, 20)
+							s:ModifyStat("Health", -25)
+							s:ModifyStat("Happiness", 5)
+							s:AddFeed("⚔️ You stopped the threat, but just barely. You're badly injured.")
+						else
+							-- FAILURE - defeated
+							s:ModifyStat("Health", -40)
+							s:ModifyStat("Happiness", -25)
+							s.Flags.defeated_in_battle = true
+							s:AddFeed("😰 They were too strong. You retreated, defeated. The city is damaged.")
+						end
 					end,
 				},
 				{
@@ -2869,6 +3633,12 @@ SuperheroEvents.MoreHeroEvents = {
 		minAge = 18,
 		cooldown = 2,
 		requiresFlags = { has_powers = true, hero_path = true },
+		-- CRITICAL FIX: Only trigger when player is PUBLICLY KNOWN (Stage 4+ OR progress >= 35)
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return stage >= 4 or progress >= 35 -- Requires public exposure
+		end,
 
 		choices = {
 			{
@@ -2905,6 +3675,11 @@ SuperheroEvents.MoreHeroEvents = {
 		minAge = 22,
 		cooldown = 4,
 		requiresFlags = { has_powers = true, hero_path = true },
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
+		eligibility = function(state)
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
+		end,
 
 		choices = {
 			{
@@ -3401,6 +4176,13 @@ local MoreCrisisEvents = {
 		minAge = 22,
 		cooldown = 5,
 		requiresFlags = { has_powers = true },
+		
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage) - this is a PUBLIC event!
+		eligibility = function(state)
+			local progress = state.Flags and state.Flags.power_progress or 0
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			return progress >= 35 or stage >= 4 -- Must be publicly known
+		end,
 
 		-- CRITICAL FIX #POWER-AWARE-5: Power-specific city crisis response!
 		choices = function(state)
@@ -3464,6 +4246,12 @@ local MoreCrisisEvents = {
 		isMilestone = true,
 		requiresFlags = { has_powers = true },
 		blockedByFlags = { world_saved = true, world_conquered = true },
+		-- CRITICAL FIX: World-level threats only for LEGENDARY heroes (Stage 5+)
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			local hasPath = state.Flags and (state.Flags.hero_path or state.Flags.villain_path)
+			return hasPath and stage >= 5 -- Legendary stage only
+		end,
 
 		-- CRITICAL FIX #POWER-AWARE-6: Power-specific world threat response!
 		choices = function(state)
@@ -3680,6 +4468,11 @@ local AdditionalHeroEvents = {
 		minAge = 18,
 		cooldown = 2,
 		requiresFlags = { has_powers = true, hero_path = true },
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
+		eligibility = function(state)
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
+		end,
 
 		-- CRITICAL FIX #POWER-AWARE-3: Power-specific hostage rescue tactics!
 		choices = function(state)
@@ -3748,6 +4541,11 @@ local AdditionalHeroEvents = {
 		minAge = 18,
 		cooldown = 3,
 		requiresFlags = { has_powers = true },
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
+		eligibility = function(state)
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold - must be publicly known
+		end,
 
 		-- CRITICAL FIX #POWER-AWARE-4: Power-specific disaster response!
 		choices = function(state)
@@ -3941,6 +4739,12 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 16,
 		cooldown = 3,
 		requiresFlags = { strength_power = true },
+		-- CRITICAL FIX: Require Stage 4 (Exposure) OR progress >= 35 - this is a PUBLIC hero event
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return stage >= 4 or progress >= 35 -- Requires public exposure
+		end,
 
 		choices = {
 			{
@@ -3979,6 +4783,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 16,
 		cooldown = 3,
 		requiresFlags = { speed_power = true },
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
+		eligibility = function(state)
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
+		end,
 
 		choices = {
 			{
@@ -4021,6 +4830,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 16,
 		cooldown = 3,
 		requiresFlags = { telepathy_power = true },
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
+		eligibility = function(state)
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
+		end,
 
 		choices = {
 			{
@@ -4069,6 +4883,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 4,
 		requiresFlags = { flight_power = true },
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
+		eligibility = function(state)
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
+		end,
 
 		choices = {
 			{
@@ -4109,6 +4928,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 3,
 		requiresFlags = { invisibility_power = true },
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
+		eligibility = function(state)
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
+		end,
 
 		choices = {
 			{
@@ -4156,6 +4980,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 16,
 		cooldown = 3,
 		requiresFlags = { healing_power = true },
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
+		eligibility = function(state)
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
+		end,
 
 		choices = {
 			{
@@ -4259,6 +5088,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 20,
 		cooldown = 4,
 		requiresFlags = { invisibility_power = true, hero_path = true },
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
+		eligibility = function(state)
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
+		end,
 
 		choices = {
 			{
@@ -4302,6 +5136,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 3,
 		requiresFlags = { invisibility_power = true },
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
+		eligibility = function(state)
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
+		end,
 
 		choices = {
 			{
@@ -4348,6 +5187,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 4,
 		requiresFlags = { flight_power = true },
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
+		eligibility = function(state)
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
+		end,
 
 		choices = {
 			{
@@ -4395,6 +5239,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 3,
 		requiresFlags = { flight_power = true, hero_path = true },
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
+		eligibility = function(state)
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
+		end,
 
 		choices = {
 			{
@@ -4432,6 +5281,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 3,
 		requiresFlags = { telepathy_power = true },
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
+		eligibility = function(state)
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
+		end,
 
 		choices = {
 			{
@@ -4479,6 +5333,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 4,
 		requiresFlags = { healing_power = true },
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
+		eligibility = function(state)
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
+		end,
 
 		choices = {
 			{
@@ -4527,6 +5386,11 @@ SuperheroEvents.PowerSpecificEvents = {
 		minAge = 18,
 		cooldown = 4,
 		requiresFlags = { elemental_power = true },
+		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
+		eligibility = function(state)
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return progress >= 35 -- Rising stage threshold
+		end,
 
 		choices = {
 			{
@@ -4582,6 +5446,12 @@ SuperheroEvents.TeamEvents = {
 		oneTime = true,
 		requiresFlags = { has_powers = true, hero_path = true },
 		blockedByFlags = { in_hero_team = true, lone_wolf = true },
+		-- CRITICAL FIX: Team invitations only come when you're publicly known (Stage 4+ OR progress >= 35)
+		eligibility = function(state)
+			local stage = state.Flags and state.Flags.superhero_stage or 0
+			local progress = state.Flags and state.Flags.power_progress or 0
+			return stage >= 4 or progress >= 35 -- Requires public exposure
+		end,
 
 		choices = {
 			{

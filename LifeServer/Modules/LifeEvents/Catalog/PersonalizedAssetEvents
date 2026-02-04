@@ -1,0 +1,1686 @@
+--[[
+	PersonalizedAssetEvents.lua
+	
+	CRITICAL FIX: Events personalized to specific assets!
+	User complaint: "i bought a ferrari and no car stuff popped up"
+	User complaint: "assets are so messed up nothing happens after purchasing"
+	
+	Features:
+	- Ferrari-specific events (attention, racing invites, service costs)
+	- Lambo-specific events (showoff moments, celebrity encounters)
+	- Honda/economy car events (reliability, modest lifestyle)
+	- Mansion events (loneliness, parties, staff issues)
+	- Penthouse events (views, elevator drama, neighbor celebrities)
+	- Events that actually make assets MEANINGFUL
+]]
+
+local RANDOM = Random.new()
+local STAGE = "adult"
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- HELPER FUNCTIONS
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+-- Get player's vehicle info
+local function getVehicleInfo(state)
+	if not state.Assets or not state.Assets.Vehicles then return nil, nil, nil end
+	local vehicles = state.Assets.Vehicles
+	if #vehicles == 0 then return nil, nil, nil end
+	
+	local best = vehicles[1]
+	for _, v in ipairs(vehicles) do
+		if (v.value or v.price or 0) > (best.value or best.price or 0) then
+			best = v
+		end
+	end
+	
+	local value = best.value or best.price or 0
+	local name = best.name or best.id or "car"
+	local id = (best.id or ""):lower()
+	
+	return best, name, id
+end
+
+-- Get property info
+local function getPropertyInfo(state)
+	if not state.Assets or not state.Assets.Properties then return nil, nil, nil end
+	local props = state.Assets.Properties
+	if #props == 0 then return nil, nil, nil end
+	
+	local best = props[1]
+	for _, p in ipairs(props) do
+		if (p.value or p.price or 0) > (best.value or best.price or 0) then
+			best = p
+		end
+	end
+	
+	local value = best.value or best.price or 0
+	local name = best.name or best.id or "home"
+	local id = (best.id or ""):lower()
+	
+	return best, name, id
+end
+
+-- Check for specific vehicle flags
+local function hasVehicleFlag(state, flagName)
+	return state.Flags and state.Flags[flagName]
+end
+
+-- Check vehicle tier
+local function getVehicleTier(value)
+	if value >= 250000 then return "exotic"
+	elseif value >= 100000 then return "luxury"
+	elseif value >= 40000 then return "sport"
+	elseif value >= 15000 then return "standard"
+	else return "economy" end
+end
+
+local PersonalizedAssetEvents = {
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- FERRARI OWNER EVENTS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "ferrari_attention",
+		emoji = "🐎",
+		title = "Ferrari Attention",
+		text = function(state)
+			local _, name = getVehicleInfo(state)
+			return string.format("Everywhere you go in your %s, people stop and stare. Someone is taking a photo right now!", name or "Ferrari")
+		end,
+		question = "How do you handle the attention?",
+		category = "assets",
+		weight = 15, -- CRITICAL FIX: Increased from 8 for better selection priority
+		minAge = 21, maxAge = 70,
+		baseChance = 0.70, -- CRITICAL FIX: Increased from 0.45 for reliable triggering
+		cooldown = 3, -- CRITICAL FIX: Reduced from 4 so events happen more often
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "ferrari", "supercar", "attention", "fame" },
+		blockedByFlags = { in_prison = true },
+		-- CRITICAL: Only for Ferrari owners
+		requiresFlags = { ferrari_owner = true },
+		eligibility = function(state)
+			return hasVehicleFlag(state, "ferrari_owner"), "Need to own a Ferrari"
+		end,
+		
+		choices = {
+			{
+				text = "😎 Wave and pose for photos",
+				effects = { Happiness = 12, Looks = 2 },
+				setFlags = { loves_attention = true },
+				feedText = "You posed next to your Ferrari! Everyone loved it!",
+				onResolve = function(state)
+					state.Fame = math.min(100, (state.Fame or 0) + 3)
+					state:AddFeed("🐎 Your Ferrari is making you famous around town!")
+				end,
+			},
+			{
+				text = "🚗 Rev the engine and drive off dramatically",
+				effects = { Happiness = 15 },
+				feedText = "VROOOOM! The crowd gasped as you roared away!",
+				onResolve = function(state)
+					if RANDOM:NextNumber() < 0.15 then
+						local ticket = RANDOM:NextInteger(200, 500)
+						state.Money = math.max(0, (state.Money or 0) - ticket)
+						state:AddFeed(string.format("🚨 Showing off got you a $%d ticket!", ticket))
+					end
+				end,
+			},
+			{
+				text = "😒 Ignore them - this happens every day",
+				effects = { Happiness = 3 },
+				feedText = "Another day, another crowd. Ferrari life.",
+			},
+			{
+				text = "👋 Let a kid sit in it for a photo",
+				effects = { Happiness = 15, Karma = 10 },
+				setFlags = { generous_car_owner = true },
+				feedText = "You made a kid's YEAR! Their face was priceless!",
+			},
+		},
+	},
+	
+	{
+		id = "ferrari_service_bill",
+		emoji = "🔧",
+		title = "Ferrari Service Time",
+		text = "Your Ferrari needs its scheduled service. The dealer called - they only use genuine Ferrari parts.",
+		question = "The service will be expensive. How do you proceed?",
+		category = "assets",
+		weight = 12, -- CRITICAL FIX: Increased from 7
+		minAge = 21, maxAge = 80,
+		baseChance = 0.60, -- CRITICAL FIX: Increased from 0.40
+		cooldown = 5, -- CRITICAL FIX: Reduced from 6
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "ferrari", "maintenance", "money" },
+		blockedByFlags = { in_prison = true },
+		requiresFlags = { ferrari_owner = true },
+		eligibility = function(state)
+			return hasVehicleFlag(state, "ferrari_owner") and (state.Money or 0) >= 2000
+		end,
+		
+		choices = {
+			{
+				text = "💰 Full service at Ferrari dealer ($8,000)",
+				effects = { Money = -8000, Happiness = 8 },
+				eligibility = function(state) return (state.Money or 0) >= 8000, "💸 Need $8,000" end,
+				feedText = "Your Ferrari is purring like new! Worth every penny.",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.well_maintained_ferrari = true
+				end,
+			},
+			{
+				text = "🔧 Basic service only ($3,500)",
+				effects = { Money = -3500, Happiness = 3 },
+				eligibility = function(state) return (state.Money or 0) >= 3500, "💸 Need $3,500" end,
+				feedText = "Basic service done. Should be fine... probably.",
+			},
+			{
+				text = "⏰ Postpone - I'll deal with it later",
+				effects = { Happiness = -5 },
+				feedText = "You ignored the service... hope nothing breaks!",
+				onResolve = function(state)
+					if RANDOM:NextNumber() < 0.25 then
+						local repair = RANDOM:NextInteger(5000, 15000)
+						state.Money = math.max(0, (state.Money or 0) - repair)
+						state:ModifyStat("Happiness", -15)
+						state:AddFeed(string.format("🔧 ENGINE TROUBLE! Emergency repairs cost $%d!", repair))
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "ferrari_track_day",
+		emoji = "🏁",
+		title = "Ferrari Track Day Invitation",
+		text = "Ferrari is hosting an exclusive track day event for owners. Professional drivers will coach you on your driving!",
+		question = "Do you want to push your Ferrari to its limits?",
+		category = "assets",
+		weight = 6,
+		minAge = 21, maxAge = 60,
+		baseChance = 0.50, -- CRITICAL FIX: Increased from 0.25 for reliable triggering
+		cooldown = 6, -- CRITICAL FIX: Reduced from 8
+		oneTime = false,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "ferrari", "racing", "exclusive" },
+		blockedByFlags = { in_prison = true },
+		requiresFlags = { ferrari_owner = true },
+		eligibility = function(state)
+			return hasVehicleFlag(state, "ferrari_owner") and (state.Money or 0) >= 2500
+		end,
+		
+		choices = {
+			{
+				text = "🏎️ YES! Sign me up! ($2,500)",
+				effects = { Money = -2500, Happiness = 25, Health = 3 },
+				eligibility = function(state) return (state.Money or 0) >= 2500, "💸 Need $2,500" end,
+				setFlags = { ferrari_track_experience = true },
+				feedText = "INCREDIBLE! You learned to push your Ferrari to 180mph!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.skilled_driver = true
+					state.Fame = math.min(100, (state.Fame or 0) + 2)
+					if RANDOM:NextNumber() < 0.3 then
+						state.Flags.race_talent = true
+						state:AddFeed("🏁 The instructors were impressed! You have natural racing talent!")
+					end
+				end,
+			},
+			{
+				text = "👀 Just watch - don't want to risk my car",
+				effects = { Happiness = 8 },
+				feedText = "You watched other owners push their limits. Maybe next time.",
+			},
+			{
+				text = "❌ Not interested in track driving",
+				effects = { Happiness = 2 },
+				feedText = "Track days aren't for everyone. Your Ferrari is happy on the streets.",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- LAMBORGHINI OWNER EVENTS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "lambo_celebrity_encounter",
+		emoji = "🦁",
+		title = "Celebrity Encounter",
+		text = function(state)
+			local _, name = getVehicleInfo(state)
+			local celebs = {"a famous rapper", "a movie star", "a pro athlete", "a famous YouTuber", "a billionaire"}
+			return string.format("While driving your %s, you pull up next to %s who's also in a Lambo!", name or "Lamborghini", celebs[RANDOM:NextInteger(1, #celebs)])
+		end,
+		question = "They're looking over at you. What do you do?",
+		category = "assets",
+		weight = 7,
+		minAge = 21, maxAge = 60,
+		baseChance = 0.30,
+		cooldown = 6,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "lambo", "celebrity", "social" },
+		blockedByFlags = { in_prison = true },
+		requiresFlags = { lambo_owner = true },
+		eligibility = function(state)
+			return hasVehicleFlag(state, "lambo_owner")
+		end,
+		
+		choices = {
+			{
+				text = "🏎️ Rev engine and challenge them to race",
+				effects = { Happiness = 15 },
+				feedText = "You revved your engine at a celebrity!",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.3 then
+						state:ModifyStat("Happiness", 20)
+						state.Fame = math.min(100, (state.Fame or 0) + 8)
+						state.Flags = state.Flags or {}
+						state.Flags.celebrity_friend = true
+						state:AddFeed("🏆 You WON! They were impressed and exchanged numbers!")
+					elseif roll < 0.6 then
+						state:ModifyStat("Happiness", 10)
+						state.Fame = math.min(100, (state.Fame or 0) + 3)
+						state:AddFeed("🏎️ Close race! They gave you a thumbs up!")
+					else
+						local ticket = RANDOM:NextInteger(500, 1500)
+						state.Money = math.max(0, (state.Money or 0) - ticket)
+						state:AddFeed(string.format("🚨 Both got pulled over! $%d ticket each!", ticket))
+					end
+				end,
+			},
+			{
+				text = "👋 Give them a wave and a nod",
+				effects = { Happiness = 10 },
+				feedText = "They nodded back. Lambo owners club.",
+				onResolve = function(state)
+					state.Fame = math.min(100, (state.Fame or 0) + 2)
+				end,
+			},
+			{
+				text = "📸 Subtly take a photo",
+				effects = { Happiness = 8 },
+				feedText = "Got the shot! Great social media content!",
+			},
+			{
+				text = "😎 Act like you don't notice",
+				effects = { Happiness = 5 },
+				feedText = "You're too cool to fanboy. Respect.",
+			},
+		},
+	},
+	
+	{
+		id = "lambo_valet_moment",
+		emoji = "🦁",
+		title = "Valet Moment",
+		text = "You arrive at a fancy restaurant and hand your Lamborghini keys to the valet. His eyes go WIDE.",
+		question = "The valet is starstruck. How do you tip?",
+		category = "assets",
+		weight = 6,
+		minAge = 21, maxAge = 70,
+		baseChance = 0.35,
+		cooldown = 5,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "lambo", "lifestyle", "money" },
+		blockedByFlags = { in_prison = true },
+		requiresFlags = { lambo_owner = true },
+		eligibility = function(state)
+			return hasVehicleFlag(state, "lambo_owner")
+		end,
+		
+		choices = {
+			{
+				text = "💯 $100 tip - make his night",
+				effects = { Money = -100, Happiness = 12, Karma = 8 },
+				feedText = "His jaw dropped! 'Thank you so much!' Best valet ever!",
+			},
+			{
+				text = "💵 Standard $20 tip",
+				effects = { Money = -20, Happiness = 5 },
+				feedText = "A fair tip. He was still excited to drive your Lambo.",
+			},
+			{
+				text = "🚫 No tip - the job is the tip",
+				effects = { Happiness = 2, Karma = -5 },
+				feedText = "He looked disappointed. Maybe reconsider next time.",
+			},
+			{
+				text = "🔑 Let him rev it once before parking",
+				effects = { Happiness = 15, Karma = 10 },
+				feedText = "You made his YEAR! He was SO HAPPY! He'll protect that car with his life!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.generous_car_owner = true
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ECONOMY/HONDA CAR EVENTS (Realistic, humble)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "reliable_car_milestone",
+		emoji = "🚗",
+		title = "Reliable Ride",
+		text = function(state)
+			local _, name = getVehicleInfo(state)
+			return string.format("Your %s just hit 100,000 miles and it's still running strong! What a trooper!", name or "car")
+		end,
+		question = "How do you feel about your reliable ride?",
+		category = "assets",
+		weight = 7,
+		minAge = 20, maxAge = 70,
+		baseChance = 0.30,
+		cooldown = 8,
+		oneTime = true,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "car", "economy", "reliable" },
+		blockedByFlags = { in_prison = true, supercar_owner = true },
+		eligibility = function(state)
+			if not state.Assets or not state.Assets.Vehicles then return false end
+			if #state.Assets.Vehicles == 0 then return false end
+			-- Only for economy/standard cars
+			local _, _, id = getVehicleInfo(state)
+			if not id then return false end
+			if id:find("ferrari") or id:find("lambo") or id:find("porsche") or id:find("bugatti") then
+				return false
+			end
+			local best = state.Assets.Vehicles[1]
+			return (best.value or best.price or 0) < 80000
+		end,
+		
+		choices = {
+			{
+				text = "😊 Grateful - it's been a great car!",
+				effects = { Happiness = 10 },
+				feedText = "You pat the dashboard. Good car. GREAT car.",
+			},
+			{
+				text = "🔧 Time for a major service to keep it going",
+				effects = { Money = -1500, Happiness = 5 },
+				eligibility = function(state) return (state.Money or 0) >= 1500, "💸 Need $1,500" end,
+				feedText = "Full service done. Another 100,000 miles to go!",
+			},
+			{
+				text = "💭 Start thinking about upgrading",
+				effects = { Happiness = 3 },
+				setFlags = { wants_car_upgrade = true },
+				feedText = "Maybe it's time for something nicer... but this one still works!",
+			},
+		},
+	},
+	
+	{
+		id = "car_compliment_humble",
+		emoji = "🚗",
+		title = "Nice Ride!",
+		text = function(state)
+			local _, name = getVehicleInfo(state)
+			return string.format("A stranger compliments your %s: 'Nice ride! Those are super reliable!'", name or "car")
+		end,
+		question = "How do you respond?",
+		category = "assets",
+		weight = 6,
+		minAge = 18, maxAge = 60,
+		baseChance = 0.25,
+		cooldown = 6,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "car", "social", "compliment" },
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			if not state.Assets or not state.Assets.Vehicles then return false end
+			if #state.Assets.Vehicles == 0 then return false end
+			local best = state.Assets.Vehicles[1]
+			local value = best.value or best.price or 0
+			-- Only for regular cars (not supercars)
+			return value >= 10000 and value < 150000
+		end,
+		
+		choices = {
+			{
+				text = "😊 'Thanks! Gets me where I need to go!'",
+				effects = { Happiness = 8 },
+				feedText = "A friendly exchange. Simple pleasures.",
+			},
+			{
+				text = "📈 'Saving up for something better!'",
+				effects = { Happiness = 5 },
+				setFlags = { ambitious_car_dreamer = true },
+				feedText = "Goals are good. Keep grinding!",
+			},
+			{
+				text = "❤️ 'Thanks! I love this car!'",
+				effects = { Happiness = 10 },
+				feedText = "Contentment is underrated. You appreciate what you have.",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MANSION OWNER EVENTS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mansion_empty_feeling",
+		emoji = "🏰",
+		title = "Echoes in the Halls",
+		text = "Your mansion is beautiful, but tonight it feels... empty. 15 rooms and you're sitting alone in one of them.",
+		question = "The silence is deafening. What do you do?",
+		category = "assets",
+		weight = 12, -- CRITICAL FIX: Increased from 7
+		minAge = 30, maxAge = 80,
+		baseChance = 0.55, -- CRITICAL FIX: Increased from 0.30
+		cooldown = 6, -- CRITICAL FIX: Reduced from 8
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "mansion", "loneliness", "emotional" },
+		blockedByFlags = { in_prison = true },
+		requiresFlags = { mansion_owner = true },
+		eligibility = function(state)
+			if not hasVehicleFlag(state, "mansion_owner") then return false end
+			-- More likely if single
+			local hasPartner = state.Flags and (state.Flags.married or state.Flags.has_partner or state.Flags.dating)
+			return not hasPartner or RANDOM:NextNumber() < 0.4
+		end,
+		
+		choices = {
+			{
+				text = "📞 Call some friends over",
+				effects = { Happiness = 12 },
+				feedText = "Friends came over. The house feels alive again!",
+			},
+			{
+				text = "🎉 Throw an impromptu party",
+				effects = { Money = -5000, Happiness = 20 },
+				eligibility = function(state) return (state.Money or 0) >= 5000, "💸 Need $5,000 for party" end,
+				setFlags = { mansion_party_host = true },
+				feedText = "The mansion was PACKED! This is what it's for!",
+			},
+			{
+				text = "🐕 Maybe I should get a pet",
+				effects = { Happiness = 8 },
+				setFlags = { considering_pet = true },
+				feedText = "A furry friend would fill this space with love...",
+			},
+			{
+				text = "💭 Reflect on how far you've come",
+				effects = { Happiness = 5, Smarts = 3 },
+				feedText = "Empty or not, you EARNED this mansion. Be proud.",
+			},
+			{
+				text = "🏃 Sell it - too much space",
+				effects = { Happiness = -5 },
+				setFlags = { wants_downsize = true },
+				feedText = "Maybe a smaller place would feel more like home...",
+			},
+		},
+	},
+	
+	{
+		id = "mansion_staff_drama",
+		emoji = "🏰",
+		title = "Staff Situation",
+		text = "Your mansion's housekeeper comes to you with gossip: apparently two of your staff members are dating!",
+		question = "How do you handle workplace romance on your property?",
+		category = "assets",
+		weight = 5,
+		minAge = 25, maxAge = 75,
+		baseChance = 0.25,
+		cooldown = 10,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "mansion", "staff", "drama" },
+		blockedByFlags = { in_prison = true },
+		requiresFlags = { mansion_owner = true },
+		eligibility = function(state)
+			return hasVehicleFlag(state, "mansion_owner") or hasVehicleFlag(state, "has_staff")
+		end,
+		
+		choices = {
+			{
+				text = "❤️ 'Good for them! Love is love!'",
+				effects = { Happiness = 8, Karma = 5 },
+				setFlags = { supportive_employer = true },
+				feedText = "Your staff loves working for you. Morale is HIGH!",
+			},
+			{
+				text = "🚫 'No dating coworkers - one must go'",
+				effects = { Happiness = -3, Karma = -5 },
+				feedText = "Harsh but professional. One of them resigned.",
+				onResolve = function(state)
+					state.Money = (state.Money or 0) - RANDOM:NextInteger(5000, 15000)
+					state:AddFeed("Had to hire and train a replacement. Expensive.")
+				end,
+			},
+			{
+				text = "🤷 'Not my business - just do your jobs'",
+				effects = { Happiness = 3 },
+				feedText = "You stayed out of it. Professional boundaries.",
+			},
+		},
+	},
+	
+	{
+		id = "mansion_party_request",
+		emoji = "🎉",
+		title = "Party Request",
+		text = "A charity organization asks if they can host their annual gala at your mansion. It would be great publicity!",
+		question = "Do you open your home for the event?",
+		category = "assets",
+		weight = 6,
+		minAge = 25, maxAge = 70,
+		baseChance = 0.20,
+		cooldown = 12,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "mansion", "charity", "fame" },
+		blockedByFlags = { in_prison = true },
+		requiresFlags = { mansion_owner = true },
+		eligibility = function(state)
+			return hasVehicleFlag(state, "mansion_owner") or 
+				   (state.Assets and state.Assets.Properties and 
+				    state.Assets.Properties[1] and 
+				    (state.Assets.Properties[1].value or 0) >= 1000000)
+		end,
+		
+		choices = {
+			{
+				text = "✨ Yes! For charity!",
+				effects = { Happiness = 15, Karma = 20 },
+				setFlags = { charity_host = true, philanthropist = true },
+				feedText = "The gala was AMAZING! You met so many influential people!",
+				onResolve = function(state)
+					state.Fame = math.min(100, (state.Fame or 0) + 10)
+					if RANDOM:NextNumber() < 0.4 then
+						state.Flags = state.Flags or {}
+						state.Flags.high_society = true
+						state:AddFeed("🌟 You're now part of the high society social scene!")
+					end
+				end,
+			},
+			{
+				text = "💰 Only if they pay a rental fee ($50,000)",
+				effects = { Money = 50000, Happiness = 8 },
+				feedText = "Business is business. They paid and the event went well.",
+			},
+			{
+				text = "❌ No - my home is private",
+				effects = { Happiness = 5 },
+				feedText = "Your privacy is priceless. They found another venue.",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- PENTHOUSE OWNER EVENTS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "penthouse_view_moment",
+		emoji = "🌆",
+		title = "City Lights",
+		text = "You're standing at your penthouse window at night. The entire city is spread out below you, twinkling like stars.",
+		question = "What do you do with this perfect moment?",
+		category = "assets",
+		weight = 7,
+		minAge = 21, maxAge = 80,
+		baseChance = 0.35,
+		cooldown = 6,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "penthouse", "luxury", "moment" },
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			if state.Flags and state.Flags.penthouse_owner then return true end
+			local _, _, id = getPropertyInfo(state)
+			return id and id:find("penthouse")
+		end,
+		
+		choices = {
+			{
+				text = "📸 Take a photo and post it",
+				effects = { Happiness = 10 },
+				feedText = "The post went VIRAL! Everyone is jealous!",
+				onResolve = function(state)
+					state.Fame = math.min(100, (state.Fame or 0) + 3)
+				end,
+			},
+			{
+				text = "🍷 Pour a drink and just appreciate it",
+				effects = { Happiness = 15, Health = -1 },
+				feedText = "Pure peace. You made it. This is YOUR view.",
+			},
+			{
+				text = "📞 Call someone special to share it with",
+				effects = { Happiness = 12 },
+				feedText = "They came over. Shared the moment. Perfect.",
+			},
+			{
+				text = "💭 Reflect on the journey to get here",
+				effects = { Happiness = 8, Smarts = 3 },
+				feedText = "All the hard work... all the sacrifices... worth it.",
+			},
+		},
+	},
+	
+	{
+		id = "penthouse_celebrity_neighbor",
+		emoji = "🌟",
+		title = "Famous Neighbor",
+		text = "You discover that a famous celebrity just moved into the penthouse next door! The elevator is going to be interesting...",
+		question = "How do you feel about your new neighbor?",
+		category = "assets",
+		weight = 5,
+		minAge = 21, maxAge = 70,
+		baseChance = 0.15,
+		cooldown = 15,
+		oneTime = true,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "penthouse", "celebrity", "neighbor" },
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			if state.Flags and state.Flags.penthouse_owner then return true end
+			local _, _, id = getPropertyInfo(state)
+			return id and id:find("penthouse")
+		end,
+		
+		choices = {
+			{
+				text = "👋 Introduce yourself like a normal person",
+				effects = { Happiness = 10 },
+				feedText = "They were actually really nice! Normal conversation!",
+				onResolve = function(state)
+					if RANDOM:NextNumber() < 0.4 then
+						state.Flags = state.Flags or {}
+						state.Flags.celebrity_friend = true
+						state.Fame = math.min(100, (state.Fame or 0) + 5)
+						state:AddFeed("🌟 You actually became friends! You hang out sometimes!")
+					end
+				end,
+			},
+			{
+				text = "📸 Try to get a selfie ASAP",
+				effects = { Happiness = 8 },
+				feedText = "Got the photo! Your followers are losing their minds!",
+				onResolve = function(state)
+					state.Fame = math.min(100, (state.Fame or 0) + 2)
+					if RANDOM:NextNumber() < 0.3 then
+						state:AddFeed("😬 They seemed annoyed... maybe not the best first impression.")
+					end
+				end,
+			},
+			{
+				text = "😎 Act cool - celebrities are just people",
+				effects = { Happiness = 5 },
+				feedText = "You gave them space. They appreciated it.",
+				setFlags = { respects_privacy = true },
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- PORSCHE OWNER EVENTS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "porsche_club_invite",
+		emoji = "🏎️",
+		title = "Porsche Club Invitation",
+		text = "The local Porsche Club has noticed your car and invited you to join their exclusive group!",
+		question = "Do you want to be part of the Porsche community?",
+		category = "assets",
+		weight = 6,
+		minAge = 25, maxAge = 70,
+		baseChance = 0.25,
+		cooldown = 10,
+		oneTime = true,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "porsche", "club", "social" },
+		blockedByFlags = { in_prison = true },
+		requiresFlags = { porsche_owner = true },
+		eligibility = function(state)
+			return hasVehicleFlag(state, "porsche_owner")
+		end,
+		
+		choices = {
+			{
+				text = "✅ Join! ($500/year membership)",
+				effects = { Money = -500, Happiness = 12 },
+				eligibility = function(state) return (state.Money or 0) >= 500, "💸 Need $500" end,
+				setFlags = { porsche_club_member = true },
+				feedText = "Welcome to the club! You met amazing car enthusiasts!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.car_community = true
+					if RANDOM:NextNumber() < 0.3 then
+						state.Flags.made_new_friends = true
+						state:AddFeed("🤝 You made some great new friends at the club!")
+					end
+				end,
+			},
+			{
+				text = "🚗 Attend one event first to check it out",
+				effects = { Happiness = 8 },
+				feedText = "The event was fun! Maybe you'll join next time.",
+			},
+			{
+				text = "❌ Not a joiner - I drive solo",
+				effects = { Happiness = 3 },
+				feedText = "Lone wolf driver. Nothing wrong with that.",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- BEACH HOUSE EVENTS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "beach_house_sunrise",
+		emoji = "🏖️",
+		title = "Beach House Morning",
+		text = "You wake up in your beach house to the sound of waves. The sunrise over the ocean is spectacular.",
+		question = "How do you start your morning?",
+		category = "assets",
+		weight = 7,
+		minAge = 21, maxAge = 90,
+		baseChance = 0.40,
+		cooldown = 5,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "beach_house", "relaxation", "ocean" },
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			local _, _, id = getPropertyInfo(state)
+			return id and id:find("beach")
+		end,
+		
+		choices = {
+			{
+				text = "☕ Coffee on the balcony watching the waves",
+				effects = { Happiness = 15, Health = 5 },
+				feedText = "Pure peace. Best morning ever.",
+			},
+			{
+				text = "🏃 Morning jog on the beach",
+				effects = { Happiness = 10, Health = 10 },
+				feedText = "Sand between your toes, salt air in your lungs. Perfect!",
+			},
+			{
+				text = "🏄 Grab the surfboard!",
+				effects = { Happiness = 12, Health = 8 },
+				setFlags = { surfer = true },
+				feedText = "You caught some great waves! What a life!",
+			},
+			{
+				text = "😴 Sleep in - the beach isn't going anywhere",
+				effects = { Happiness = 8, Health = 5 },
+				feedText = "Rest is important. The beach will wait.",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- GENERAL CAR OWNERSHIP EVENTS (for any car)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "first_road_trip",
+		emoji = "🚗",
+		title = "Road Trip Time!",
+		text = function(state)
+			local _, name = getVehicleInfo(state)
+			return string.format("Perfect weather, open roads, and your %s ready to go. Time for a road trip!", name or "car")
+		end,
+		question = "Where do you go?",
+		category = "assets",
+		weight = 8,
+		minAge = 18, maxAge = 70,
+		baseChance = 0.30,
+		cooldown = 6,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "car", "travel", "adventure" },
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			if not state.Assets or not state.Assets.Vehicles then return false end
+			return #state.Assets.Vehicles > 0 and (state.Money or 0) >= 200
+		end,
+		
+		choices = {
+			{
+				text = "🏔️ Mountains - scenic drive ($300)",
+				effects = { Money = -300, Happiness = 18, Health = 5 },
+				eligibility = function(state) return (state.Money or 0) >= 300, "💸 Need $300" end,
+				setFlags = { road_tripper = true },
+				feedText = "Amazing views! Your car handled the mountain roads perfectly!",
+			},
+			{
+				text = "🏖️ Beach trip ($250)",
+				effects = { Money = -250, Happiness = 15, Health = 5 },
+				eligibility = function(state) return (state.Money or 0) >= 250, "💸 Need $250" end,
+				feedText = "Sun, sand, and freedom. Perfect road trip!",
+			},
+			{
+				text = "🎰 Vegas! ($500)",
+				effects = { Money = -500, Happiness = 20 },
+				eligibility = function(state) return (state.Money or 0) >= 500, "💸 Need $500" end,
+				feedText = "What happens in Vegas... you had a BLAST!",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.2 then
+						local win = RANDOM:NextInteger(500, 2000)
+						state.Money = (state.Money or 0) + win
+						state:AddFeed(string.format("🎰 You won $%d gambling!", win))
+					elseif roll < 0.5 then
+						local loss = RANDOM:NextInteger(100, 500)
+						state.Money = math.max(0, (state.Money or 0) - loss)
+						state:AddFeed(string.format("🎰 Lost $%d at the tables. Worth the fun!", loss))
+					end
+				end,
+			},
+			{
+				text = "🚗 Nowhere specific - just drive",
+				effects = { Happiness = 12, Health = 3 },
+				feedText = "Sometimes the best trips have no destination.",
+			},
+		},
+	},
+	
+	{
+		id = "car_wash_moment",
+		emoji = "🚿",
+		title = "Car Wash Day",
+		text = function(state)
+			local _, name = getVehicleInfo(state)
+			return string.format("Your %s is looking dirty. Time for a wash!", name or "car")
+		end,
+		question = "How do you clean your ride?",
+		category = "assets",
+		weight = 5,
+		minAge = 16, maxAge = 80,
+		baseChance = 0.25,
+		cooldown = 8,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "car", "maintenance", "lifestyle" },
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			if not state.Assets or not state.Assets.Vehicles then return false end
+			return #state.Assets.Vehicles > 0
+		end,
+		
+		choices = {
+			{
+				text = "💎 Full detail service ($150)",
+				effects = { Money = -150, Happiness = 10 },
+				eligibility = function(state) return (state.Money or 0) >= 150, "💸 Need $150" end,
+				feedText = "Looks brand new! Worth every penny!",
+			},
+			{
+				text = "🚿 Basic car wash ($15)",
+				effects = { Money = -15, Happiness = 5 },
+				eligibility = function(state) return (state.Money or 0) >= 15, "💸 Need $15" end,
+				feedText = "Quick and clean. Good enough!",
+			},
+			{
+				text = "🧽 Wash it yourself (free)",
+				effects = { Happiness = 8, Health = 2 },
+				feedText = "Some quality time with your car. Nice and relaxing!",
+			},
+			{
+				text = "😬 Leave it dirty - adds character",
+				effects = { Happiness = 2 },
+				feedText = "Dirty car, don't care. It still drives the same!",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ECONOMY CAR EVENTS (Honda, Toyota, etc.)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "economy_car_breakdown",
+		emoji = "🔧",
+		title = "Car Trouble",
+		text = function(state)
+			local _, name = getVehicleInfo(state)
+			return string.format("Your %s is making a weird noise. It might need repairs.", name or "car")
+		end,
+		question = "What do you do about it?",
+		category = "assets",
+		weight = 6,
+		minAge = 18, maxAge = 70,
+		baseChance = 0.35,
+		cooldown = 6,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "car", "economy", "repair", "maintenance" },
+		blockedByFlags = { in_prison = true, supercar_owner = true },
+		eligibility = function(state)
+			if not state.Assets or not state.Assets.Vehicles then return false end
+			if #state.Assets.Vehicles == 0 then return false end
+			local best = state.Assets.Vehicles[1]
+			return (best.value or best.price or 0) < 60000
+		end,
+		
+		choices = {
+			{
+				text = "🔧 Take it to the mechanic ($300-800)",
+				effects = {},
+				eligibility = function(state) return (state.Money or 0) >= 300, "💸 Need $300" end,
+				feedText = "Getting it checked out...",
+				onResolve = function(state)
+					local cost = RANDOM:NextInteger(300, 800)
+					cost = math.min(cost, state.Money or 0)
+					state.Money = (state.Money or 0) - cost
+					state:ModifyStat("Happiness", 8)
+					state:AddFeed(string.format("🔧 Fixed! Cost $%d. Car running smooth!", cost))
+				end,
+			},
+			{
+				text = "🛠️ Try to fix it yourself",
+				effects = {},
+				feedText = "Rolling up your sleeves...",
+				onResolve = function(state)
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					if RANDOM:NextNumber() < (smarts / 150) then
+						state:ModifyStat("Happiness", 12)
+						state:AddFeed("🛠️ You fixed it yourself!")
+					else
+						local damage = RANDOM:NextInteger(200, 600)
+						state.Money = math.max(0, (state.Money or 0) - damage)
+						state:AddFeed(string.format("🛠️ Made it worse! Cost $%d total.", damage))
+					end
+				end,
+			},
+			{
+				text = "🚗 Ignore it and keep driving",
+				effects = { Happiness = -3 },
+				feedText = "Probably fine...",
+			},
+		},
+	},
+	
+	{
+		id = "supercar_theft_attempt",
+		emoji = "🚨",
+		title = "Theft Attempt!",
+		text = function(state)
+			local _, name = getVehicleInfo(state)
+			return string.format("Someone tried to break into your %s! The alarm went off!", name or "supercar")
+		end,
+		question = "What happened?",
+		category = "assets",
+		weight = 5,
+		minAge = 21, maxAge = 80,
+		baseChance = 0.20,
+		cooldown = 8,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "supercar", "theft", "crime" },
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			return state.Flags and (state.Flags.supercar_owner or state.Flags.ferrari_owner or state.Flags.lambo_owner)
+		end,
+		
+		choices = {
+			{
+				text = "🚨 They were scared off by the alarm!",
+				effects = { Happiness = -5 },
+				feedText = "The thief ran. That was close!",
+			},
+			{
+				text = "🛡️ GPS tracking helped catch them!",
+				effects = { Happiness = 5 },
+				feedText = "Police caught the thief!",
+			},
+		},
+	},
+	
+	{
+		id = "first_home_housewarming",
+		emoji = "🏠",
+		title = "Housewarming Party!",
+		text = "You just moved in! Friends are asking about a housewarming party.",
+		question = "Do you celebrate?",
+		category = "assets",
+		weight = 8,
+		minAge = 20, maxAge = 45,
+		baseChance = 0.70,
+		cooldown = 999,
+		oneTime = true,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "home", "party", "milestone" },
+		blockedByFlags = { in_prison = true, had_housewarming = true },
+		eligibility = function(state)
+			if not state.Assets or not state.Assets.Properties then return false end
+			return #state.Assets.Properties > 0 and not (state.Flags and state.Flags.had_housewarming)
+		end,
+		
+		choices = {
+			{
+				text = "🎉 Throw a big party! ($500-2000)",
+				effects = {},
+				eligibility = function(state) return (state.Money or 0) >= 500, "💸 Need $500" end,
+				feedText = "Party time!",
+				onResolve = function(state)
+					local cost = RANDOM:NextInteger(500, 2000)
+					state.Money = (state.Money or 0) - cost
+					state:ModifyStat("Happiness", 20)
+					state.Flags = state.Flags or {}
+					state.Flags.had_housewarming = true
+					state:AddFeed(string.format("🎉 Amazing party! $%d well spent!", cost))
+				end,
+			},
+			{
+				text = "🍕 Small gathering with close friends",
+				effects = { Money = -100, Happiness = 12 },
+				setFlags = { had_housewarming = true },
+				feedText = "Just close friends. Perfect.",
+			},
+			{
+				text = "😌 Enjoy the peace alone",
+				effects = { Happiness = 8 },
+				setFlags = { had_housewarming = true },
+				feedText = "Quiet first night in YOUR home.",
+			},
+		},
+	},
+	
+	{
+		id = "mansion_maintenance_bill",
+		emoji = "💸",
+		title = "Mansion Maintenance",
+		text = "The quarterly maintenance bill just arrived.",
+		question = "How do you handle it?",
+		category = "assets",
+		weight = 6,
+		minAge = 25, maxAge = 80,
+		baseChance = 0.40,
+		cooldown = 4,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "mansion", "maintenance", "money" },
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			return hasVehicleFlag(state, "mansion_owner") or hasVehicleFlag(state, "luxury_homeowner")
+		end,
+		
+		choices = {
+			{
+				text = "💰 Pay the full bill ($5,000-15,000)",
+				effects = {},
+				eligibility = function(state) return (state.Money or 0) >= 5000, "💸 Need $5,000" end,
+				feedText = "Paying for quality...",
+				onResolve = function(state)
+					local cost = RANDOM:NextInteger(5000, 15000)
+					state.Money = (state.Money or 0) - cost
+					state:AddFeed(string.format("💸 Mansion maintenance: $%d done!", cost))
+				end,
+			},
+			{
+				text = "⏰ Defer the maintenance",
+				effects = { Happiness = -5 },
+				feedText = "Put it off... risky.",
+			},
+		},
+	},
+	
+	{
+		id = "car_insurance_renewal",
+		emoji = "📋",
+		title = "Insurance Renewal",
+		text = function(state)
+			local _, name = getVehicleInfo(state)
+			return string.format("Your %s insurance is up for renewal.", name or "car")
+		end,
+		question = "How do you handle it?",
+		category = "assets",
+		weight = 5,
+		minAge = 18, maxAge = 80,
+		baseChance = 0.30,
+		cooldown = 999, -- CRITICAL FIX: Only trigger ONCE per life to avoid annoyance
+		oneTime = true, -- One time only - user requested this not be annoying
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "car", "insurance", "money" },
+		blockedByFlags = { in_prison = true, had_insurance_event = true },
+		eligibility = function(state)
+			-- Only trigger once per life
+			if state.Flags and state.Flags.had_insurance_event then return false end
+			return state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0
+		end,
+		
+		choices = {
+			{
+				text = "💰 Pay for full coverage",
+				effects = {},
+				feedText = "Full coverage...",
+				onResolve = function(state)
+					local vehicle = state.Assets.Vehicles[1]
+					local value = vehicle.value or vehicle.price or 20000
+					local cost = value >= 100000 and RANDOM:NextInteger(4000, 12000) or RANDOM:NextInteger(800, 2500)
+					state.Money = math.max(0, (state.Money or 0) - cost)
+					state.Flags = state.Flags or {}
+					state.Flags.has_car_insurance = true
+					state:AddFeed(string.format("📋 Insurance: $%d/year. Protected!", cost))
+				end,
+			},
+			{
+				text = "💵 Just liability (minimum)",
+				effects = {},
+				feedText = "Minimum coverage...",
+				onResolve = function(state)
+					local cost = RANDOM:NextInteger(300, 800)
+					state.Money = math.max(0, (state.Money or 0) - cost)
+					state:AddFeed(string.format("📋 Liability only: $%d/year.", cost))
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "property_value_increase",
+		emoji = "📈",
+		title = "Property Value Rising!",
+		text = function(state)
+			local _, name = getPropertyInfo(state)
+			return string.format("Your %s has increased in value!", name or "property")
+		end,
+		question = "What do you do?",
+		category = "assets",
+		weight = 6,
+		minAge = 25, maxAge = 80,
+		baseChance = 0.25,
+		cooldown = 8,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "property", "investment", "money" },
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			return state.Assets and state.Assets.Properties and #state.Assets.Properties > 0
+		end,
+		
+		choices = {
+			{
+				text = "😊 Great! Keep holding onto it",
+				effects = { Happiness = 10 },
+				feedText = "Smart investment!",
+				onResolve = function(state)
+					if state.Assets.Properties[1] then
+						local increase = 1 + (RANDOM:NextNumber() * 0.15)
+						state.Assets.Properties[1].value = math.floor((state.Assets.Properties[1].value or 100000) * increase)
+					end
+				end,
+			},
+			{
+				text = "💰 Consider selling",
+				effects = { Happiness = 5 },
+				setFlags = { considering_selling_property = true },
+				feedText = "Market is hot...",
+			},
+		},
+	},
+	
+	{
+		id = "homeowner_unexpected_repair",
+		emoji = "🏠",
+		title = "Unexpected Home Repair",
+		text = function(state)
+			local issues = {"Water heater died!", "Roof is leaking!", "AC stopped working!", "Plumbing leak!"}
+			return issues[RANDOM:NextInteger(1, #issues)]
+		end,
+		question = "What do you do?",
+		category = "assets",
+		weight = 6,
+		minAge = 22, maxAge = 75,
+		baseChance = 0.30,
+		cooldown = 5,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "home", "repair", "money" },
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			return state.Assets and state.Assets.Properties and #state.Assets.Properties > 0
+		end,
+		
+		choices = {
+			{
+				text = "🔧 Call a professional ($500-2500)",
+				effects = {},
+				eligibility = function(state) return (state.Money or 0) >= 500, "💸 Need $500" end,
+				feedText = "Calling experts...",
+				onResolve = function(state)
+					local cost = RANDOM:NextInteger(500, 2500)
+					state.Money = (state.Money or 0) - cost
+					state:AddFeed(string.format("🔧 Fixed for $%d!", cost))
+				end,
+			},
+			{
+				text = "🛠️ Try to fix it yourself",
+				effects = {},
+				feedText = "DIY time...",
+				onResolve = function(state)
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					if RANDOM:NextNumber() < (smarts / 150) then
+						state:ModifyStat("Happiness", 10)
+						state:AddFeed("🛠️ You fixed it! Saved money!")
+					else
+						local cost = RANDOM:NextInteger(1000, 3000)
+						state.Money = math.max(0, (state.Money or 0) - cost)
+						state:AddFeed(string.format("🛠️ Made it worse. Total: $%d", cost))
+					end
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HONDA/TOYOTA/RELIABLE CAR EVENTS
+	-- For players who drive reliable, practical vehicles
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "reliable_car_milestone",
+		emoji = "🚗",
+		title = "150,000 Miles!",
+		text = function(state)
+			local _, name = getVehicleInfo(state)
+			return string.format("Your %s just hit 150,000 miles and it's still running strong! 'They really DO last forever!'", name or "Honda")
+		end,
+		question = "How do you feel about this milestone?",
+		category = "assets",
+		weight = 7,
+		minAge = 25, maxAge = 70,
+		baseChance = 0.35,
+		cooldown = 6,
+		oneTime = true,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "honda", "toyota", "reliable", "milestone" },
+		blockedByFlags = { in_prison = true, supercar_owner = true },
+		eligibility = function(state)
+			if not state.Assets or not state.Assets.Vehicles then return false end
+			if #state.Assets.Vehicles == 0 then return false end
+			local best = state.Assets.Vehicles[1]
+			local id = (best.id or ""):lower()
+			local name = (best.name or ""):lower()
+			-- Only for reliable brands or economy cars
+			return id:find("honda") or id:find("toyota") or id:find("civic") or 
+				   id:find("camry") or id:find("accord") or id:find("corolla") or
+				   name:find("honda") or name:find("toyota") or
+				   (best.value or best.price or 0) < 40000
+		end,
+		
+		choices = {
+			{
+				text = "🎉 Celebrate with a photo of the odometer!",
+				effects = { Happiness = 12 },
+				feedText = "Posted to social media! 'Built to last!' Comments are flowing in.",
+			},
+			{
+				text = "🔧 Get a full maintenance check",
+				effects = { Money = -500, Happiness = 8 },
+				eligibility = function(state) return (state.Money or 0) >= 500, "💸 Need $500" end,
+				feedText = "Mechanic says it'll easily do another 150,000! Worth it!",
+			},
+			{
+				text = "💭 Start thinking about upgrading",
+				effects = { Happiness = 5 },
+				setFlags = { wants_car_upgrade = true },
+				feedText = "Maybe it's time for something newer... but this one still works!",
+			},
+			{
+				text = "😤 'I TOLD everyone this car was reliable!'",
+				effects = { Happiness = 15 },
+				feedText = "Vindication! Everyone who doubted your car choice was WRONG!",
+			},
+		},
+	},
+	
+	{
+		id = "economy_car_pride",
+		emoji = "🚙",
+		title = "Smart Car Choice",
+		text = function(state)
+			local _, name = getVehicleInfo(state)
+			return string.format("You're pumping gas and realize you've spent almost NOTHING on maintenance for your %s all year. Meanwhile the guy next to you with a BMW is complaining about a $3,000 repair bill.", name or "car")
+		end,
+		question = "How do you feel?",
+		category = "assets",
+		weight = 6,
+		minAge = 21, maxAge = 55,
+		baseChance = 0.30,
+		cooldown = 7,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "economy", "practical", "money" },
+		blockedByFlags = { in_prison = true, supercar_owner = true, luxury_car_owner = true },
+		eligibility = function(state)
+			if not state.Assets or not state.Assets.Vehicles then return false end
+			if #state.Assets.Vehicles == 0 then return false end
+			local best = state.Assets.Vehicles[1]
+			return (best.value or best.price or 0) < 50000
+		end,
+		
+		choices = {
+			{
+				text = "😊 Feeling smart about my choice!",
+				effects = { Happiness = 12, Smarts = 2 },
+				feedText = "Financial wisdom > flashy cars. Your bank account thanks you.",
+			},
+			{
+				text = "😅 Still kinda wish I had a nice car though...",
+				effects = { Happiness = 5 },
+				setFlags = { car_envy = true },
+				feedText = "Practical doesn't always feel exciting...",
+			},
+			{
+				text = "💰 Put the savings into investments",
+				effects = { Happiness = 8, Money = 200 },
+				feedText = "Smart thinking! Every dollar saved is a dollar that can grow.",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- GENERIC SUPERCAR EVENTS (work for ANY supercar)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "supercar_gas_station",
+		emoji = "⛽",
+		title = "Supercar at the Gas Station",
+		text = function(state)
+			local _, name = getVehicleInfo(state)
+			return string.format("You pull into a gas station in your %s. EVERYONE is staring. A kid is taking videos. Someone asked if they could sit in it.", name or "supercar")
+		end,
+		question = "It's like being a celebrity. How do you handle it?",
+		category = "assets",
+		weight = 8,
+		minAge = 21, maxAge = 70,
+		baseChance = 0.40,
+		cooldown = 4,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "supercar", "attention", "social" },
+		blockedByFlags = { in_prison = true },
+		requiresFlags = { supercar_owner = true },
+		eligibility = function(state)
+			return state.Flags and state.Flags.supercar_owner
+		end,
+		
+		choices = {
+			{
+				text = "👋 Be friendly - let the kid take photos",
+				effects = { Happiness = 15, Karma = 5 },
+				feedText = "You made that kid's WEEK! Their face was priceless!",
+			},
+			{
+				text = "🎥 Start a quick Q&A about the car",
+				effects = { Happiness = 12 },
+				setFlags = { supercar_enthusiast = true },
+				feedText = "You love talking about your car. The crowd was totally into it!",
+				onResolve = function(state)
+					state.Fame = math.min(100, (state.Fame or 0) + 2)
+				end,
+			},
+			{
+				text = "😎 Rev it loud and drive off dramatically",
+				effects = { Happiness = 18 },
+				feedText = "VROOOOM! The crowd went WILD as you roared away!",
+				onResolve = function(state)
+					if RANDOM:NextNumber() < 0.15 then
+						local ticket = RANDOM:NextInteger(200, 600)
+						state.Money = math.max(0, (state.Money or 0) - ticket)
+						state:AddFeed(string.format("🚨 A cop saw that! $%d ticket!", ticket))
+					end
+				end,
+			},
+			{
+				text = "😒 Just want to fill up in peace",
+				effects = { Happiness = 3 },
+				feedText = "You put on sunglasses and ignored everyone. Supercar problems.",
+			},
+		},
+	},
+	
+	{
+		id = "supercar_insurance_renewal",
+		emoji = "📋",
+		title = "Supercar Insurance Time",
+		text = function(state)
+			local best = state.Assets and state.Assets.Vehicles and state.Assets.Vehicles[1]
+			local value = best and (best.value or best.price or 0) or 200000
+			local insuranceCost = math.floor(value * 0.05) -- 5% of car value
+			return string.format("Time to renew your supercar insurance. The quote: $%s per year. Your heart stops for a second.", string.format("%d", insuranceCost))
+		end,
+		question = "Supercar ownership costs add up fast!",
+		category = "assets",
+		weight = 7,
+		minAge = 21, maxAge = 80,
+		baseChance = 0.35,
+		cooldown = 12, -- Once per year
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "supercar", "insurance", "money", "expense" },
+		blockedByFlags = { in_prison = true },
+		requiresFlags = { supercar_owner = true },
+		eligibility = function(state)
+			return state.Flags and state.Flags.supercar_owner and (state.Money or 0) >= 5000
+		end,
+		
+		choices = {
+			{
+				text = "💰 Pay the full premium",
+				effects = {},
+				feedText = "Insurance renewed...",
+				onResolve = function(state)
+					local best = state.Assets and state.Assets.Vehicles and state.Assets.Vehicles[1]
+					local value = best and (best.value or best.price or 0) or 200000
+					local cost = math.floor(value * 0.05)
+					state.Money = math.max(0, (state.Money or 0) - cost)
+					state.Flags = state.Flags or {}
+					state.Flags.supercar_insured = true
+					state:AddFeed(string.format("📋 Supercar insurance: $%d. Ouch. But protected!", cost))
+				end,
+			},
+			{
+				text = "🔍 Shop around for better rates",
+				effects = {},
+				feedText = "Spending hours on the phone...",
+				onResolve = function(state)
+					local best = state.Assets and state.Assets.Vehicles and state.Assets.Vehicles[1]
+					local value = best and (best.value or best.price or 0) or 200000
+					local baseCost = math.floor(value * 0.05)
+					local discount = RANDOM:NextInteger(10, 25) / 100
+					local cost = math.floor(baseCost * (1 - discount))
+					state.Money = math.max(0, (state.Money or 0) - cost)
+					state:AddFeed(string.format("📋 Found a better deal! Saved %d%%! $%d total.", math.floor(discount * 100), cost))
+				end,
+			},
+			{
+				text = "😬 Minimum coverage only",
+				effects = { Happiness = -5 },
+				feedText = "Risky move...",
+				onResolve = function(state)
+					local best = state.Assets and state.Assets.Vehicles and state.Assets.Vehicles[1]
+					local value = best and (best.value or best.price or 0) or 200000
+					local cost = math.floor(value * 0.02)
+					state.Money = math.max(0, (state.Money or 0) - cost)
+					state.Flags = state.Flags or {}
+					state.Flags.underinsured_supercar = true
+					state:AddFeed(string.format("📋 Minimum coverage: $%d. Hope nothing happens...", cost))
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "supercar_dream_fulfilled",
+		emoji = "⭐",
+		title = "Dream Car Moment",
+		text = function(state)
+			local _, name = getVehicleInfo(state)
+			return string.format("You're driving your %s on a perfect day. Perfect weather. Perfect road. Perfect moment. You can't believe this is YOUR life now.", name or "supercar")
+		end,
+		question = "A moment of pure joy.",
+		category = "assets",
+		weight = 8,
+		minAge = 21, maxAge = 70,
+		baseChance = 0.30,
+		cooldown = 8,
+		oneTime = true,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "supercar", "happiness", "milestone" },
+		blockedByFlags = { in_prison = true },
+		requiresFlags = { supercar_owner = true },
+		eligibility = function(state)
+			return state.Flags and state.Flags.supercar_owner
+		end,
+		
+		choices = {
+			{
+				text = "🥲 Get emotional - childhood dream fulfilled",
+				effects = { Happiness = 25 },
+				setFlags = { dream_car_moment = true },
+				feedText = "Tears of joy. Kid-you would be SO proud!",
+			},
+			{
+				text = "📞 Call someone who believed in you",
+				effects = { Happiness = 20 },
+				feedText = "They were so happy for you. Some people always believed.",
+			},
+			{
+				text = "📸 Pull over and take it all in",
+				effects = { Happiness = 18, Health = 3 },
+				feedText = "You sat on the hood just appreciating the moment. Gratitude.",
+			},
+			{
+				text = "🏎️ Floor it and enjoy the speed!",
+				effects = { Happiness = 22 },
+				feedText = "VROOOOOOM! THIS is what it's all about!",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- BMW/MERCEDES/AUDI LUXURY CAR EVENTS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "luxury_sedan_valet",
+		emoji = "🅿️",
+		title = "Valet Parking",
+		text = function(state)
+			local _, name = getVehicleInfo(state)
+			return string.format("You hand your %s keys to the valet at a nice restaurant. They nod approvingly - 'Nice car, sir/ma'am.'", name or "luxury car")
+		end,
+		question = "The valet experience with a nice car.",
+		category = "assets",
+		weight = 6,
+		minAge = 25, maxAge = 70,
+		baseChance = 0.30,
+		cooldown = 6,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "luxury", "bmw", "mercedes", "audi", "social" },
+		blockedByFlags = { in_prison = true },
+		requiresFlags = { luxury_car = true },
+		eligibility = function(state)
+			return state.Flags and (state.Flags.luxury_car or state.Flags.luxury_car_owner)
+		end,
+		
+		choices = {
+			{
+				text = "💵 Tip well and smile",
+				effects = { Money = -20, Happiness = 8, Karma = 2 },
+				feedText = "Class move. The valet will take GOOD care of your car.",
+			},
+			{
+				text = "😬 'Please be careful with it!'",
+				effects = { Happiness = 3 },
+				feedText = "They promised. You still watched them park it.",
+			},
+			{
+				text = "🅿️ Actually, I'll self-park",
+				effects = { Happiness = 5 },
+				feedText = "Trust issues. Understandable with a nice car.",
+			},
+		},
+	},
+	
+	{
+		id = "car_wash_dilemma",
+		emoji = "🚿",
+		title = "Car Wash Day",
+		text = function(state)
+			local _, name = getVehicleInfo(state)
+			local value = 0
+			if state.Assets and state.Assets.Vehicles and state.Assets.Vehicles[1] then
+				value = state.Assets.Vehicles[1].value or state.Assets.Vehicles[1].price or 0
+			end
+			if value >= 100000 then
+				return string.format("Your %s needs a wash. Do you trust the automatic car wash, or go for hand wash?", name or "car")
+			else
+				return string.format("Your %s is filthy! Time for a wash.", name or "car")
+			end
+		end,
+		question = "Time to clean your ride!",
+		category = "assets",
+		weight = 5,
+		minAge = 18, maxAge = 70,
+		baseChance = 0.35,
+		cooldown = 5,
+		stage = STAGE,
+		ageBand = "adult",
+		tags = { "car", "maintenance", "lifestyle" },
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			return state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0
+		end,
+		
+		choices = {
+			{
+				text = "💎 Full detail service ($80-200)",
+				effects = {},
+				feedText = "Premium treatment...",
+				onResolve = function(state)
+					local best = state.Assets and state.Assets.Vehicles and state.Assets.Vehicles[1]
+					local value = best and (best.value or best.price or 0) or 20000
+					local cost = value >= 100000 and RANDOM:NextInteger(150, 200) or RANDOM:NextInteger(80, 120)
+					state.Money = math.max(0, (state.Money or 0) - cost)
+					state:ModifyStat("Happiness", 10)
+					state:AddFeed(string.format("✨ Like a brand new car! $%d well spent!", cost))
+				end,
+				eligibility = function(state) return (state.Money or 0) >= 80, "💸 Need $80" end,
+			},
+			{
+				text = "🚿 Quick automatic wash ($15)",
+				effects = { Money = -15, Happiness = 5 },
+				feedText = "Quick and clean!",
+				eligibility = function(state) return (state.Money or 0) >= 15, "💸 Need $15" end,
+			},
+			{
+				text = "🧽 Wash it myself",
+				effects = { Happiness = 6, Health = 2 },
+				feedText = "Good workout! And it's free!",
+			},
+			{
+				text = "🤷 It'll rain eventually",
+				effects = { Happiness = -2 },
+				feedText = "Lazy but... fair enough.",
+			},
+		},
+	},
+}
+
+return PersonalizedAssetEvents

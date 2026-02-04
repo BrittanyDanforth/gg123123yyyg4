@@ -150,9 +150,166 @@ end
 -- ════════════════════════════════════════════════════════════════════════════
 -- CRIME EMPIRE PATH STAGES
 -- hustler -> operator -> lieutenant -> underboss -> boss
+-- NOTE: Crime Empire is DIFFERENT from Mafia!
+-- - Crime Empire = FREE path for anyone, street-level independent crime
+-- - Mafia = PREMIUM gamepass, organized Italian crime family
 -- ════════════════════════════════════════════════════════════════════════════
 
 local events = {
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: CRIME EMPIRE APPROACH EVENT (for non-gamepass users!)
+	-- This is the FREE alternative to mafia - no gamepass required!
+	-- Triggers randomly for players interested in crime but without mafia gamepass
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "crime_empire_approach",
+		emoji = "💰",
+		title = "Street Opportunity",
+		text = "A local hustler you've seen around the neighborhood approaches you. 'Yo, I've seen you around. You look like someone who wants to make real money. I know how to get started on the streets. Interested?'",
+		question = "Do you want to learn the ways of the street?",
+		category = "crime_path",
+		weight = 15,
+		minAge = 16,
+		maxAge = 35,
+		cooldown = 0,
+		oneTime = true,
+		maxOccurrences = 1,
+		-- NOTE: Does NOT require mafia gamepass - this is the FREE crime path!
+		blockedByFlags = { 
+			in_prison = true, 
+			crime_path_active = true, 
+			first_hustle_done = true, 
+			in_mob = true,
+			is_royalty = true,
+			fame_career = true,
+		},
+		textVariants = {
+			"A local hustler you've seen around the neighborhood approaches you. 'Yo, I've seen you around. You look like someone who wants to make real money. I know how to get started on the streets. Interested?'",
+			"Someone at a party pulls you aside. 'You seem cool. I've got a side hustle that pays way better than any normal job. Wanna hear about it?'",
+			"An old classmate you haven't seen in years tracks you down. 'Look at you, all grown up. Still struggling for money? I can change that. Come work with me.'",
+			"A sketchy guy at the corner store slips you a note. 'If you want to make real money, meet me behind the building in 10 minutes.'",
+		},
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			-- Don't show if player has mafia gamepass (they get mafia_approach instead)
+			if flags.mafia_gamepass then
+				return false, "Has mafia gamepass - use mafia_approach instead"
+			end
+			-- Don't show if already on crime path or in mob
+			if flags.crime_path_active or flags.first_hustle_done then
+				return false, "Already on crime path"
+			end
+			if flags.in_mob then
+				return false, "Already in mafia"
+			end
+			-- Don't show for premium path players
+			if flags.is_royalty or flags.fame_career then
+				return false, "On premium path"
+			end
+			return true
+		end,
+		choices = {
+			{
+				text = "💰 Yeah, show me the money",
+				effects = { Happiness = 5 },
+				feedText = "You've decided to learn the ways of the street...",
+				setFlags = { crime_path_active = true, interested_in_crime = true, street_hustler = true },
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.crime_path_active = true
+					state.Flags.crime_reputation = 5
+					state.Flags.street_hustler = true
+					state.Flags.criminal = true
+					local payout = RANDOM:NextInteger(100, 300)
+					state.Money = (state.Money or 0) + payout
+					if state.AddFeed then
+						state:AddFeed(string.format("💰 Your new friend showed you some tricks. Made $%d on your first night.", payout))
+					end
+				end,
+			},
+			{
+				text = "🤔 What's the catch?",
+				effects = { Smarts = 3 },
+				setFlags = { considering_crime = true },
+				feedText = "'No catch,' he says. 'Just don't get caught. Think about it.'",
+			},
+			{
+				text = "❌ Nah, I'm good. I don't want trouble.",
+				effects = { Happiness = 5 },
+				setFlags = { rejected_crime = true, law_abiding = true },
+				feedText = "You walked away. Some opportunities aren't worth the risk.",
+			},
+			{
+				text = "🚔 I should report this to the cops...",
+				effects = { Happiness = 3 },
+				setFlags = { good_citizen = true, police_informant = true },
+				feedText = "You called in an anonymous tip. Good citizen points earned.",
+			},
+		},
+	},
+
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- Follow-up for players who were "considering" crime
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "crime_empire_followup",
+		emoji = "💵",
+		title = "Second Chance",
+		text = "That hustler you met before found you again. 'So? You ready to make some real money or what? This is your last chance.'",
+		question = "Are you ready to start your criminal career?",
+		category = "crime_path",
+		weight = 12,
+		minAge = 16,
+		maxAge = 40,
+		cooldown = 0,
+		oneTime = true,
+		maxOccurrences = 1,
+		requiresFlags = { considering_crime = true },
+		blockedByFlags = { 
+			in_prison = true, 
+			crime_path_active = true, 
+			first_hustle_done = true, 
+			rejected_crime = true,
+		},
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			if not flags.considering_crime then return false, "Wasn't considering" end
+			if flags.crime_path_active then return false, "Already on crime path" end
+			return true
+		end,
+		choices = {
+			{
+				text = "💰 I'm in. Let's do this.",
+				effects = { Happiness = 5 },
+				feedText = "You've committed to the street life...",
+				setFlags = { crime_path_active = true, street_hustler = true },
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.crime_path_active = true
+					state.Flags.crime_reputation = 8
+					state.Flags.street_hustler = true
+					state.Flags.criminal = true
+					state.Flags.considering_crime = nil -- Clear consideration
+					local payout = RANDOM:NextInteger(200, 500)
+					state.Money = (state.Money or 0) + payout
+					if state.AddFeed then
+						state:AddFeed(string.format("💰 Your careful consideration paid off. Made $%d on your first real job.", payout))
+					end
+				end,
+			},
+			{
+				text = "❌ Actually, I changed my mind.",
+				effects = { Happiness = 5 },
+				setFlags = { rejected_crime = true, law_abiding = true },
+				feedText = "You decided the straight life is better. He shrugs and walks away.",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.considering_crime = nil
+				end,
+			},
+		},
+	},
+
 	-- ══════════════════════════════════════════════════════════════════════════════
 	-- STAGE 1: STREET HUSTLER - Starting Out
 	-- ══════════════════════════════════════════════════════════════════════════════
@@ -912,12 +1069,415 @@ local events = {
 					state:AddFeed("🏭 Opened a laundromat. Now you can clean your money.")
 				end,
 			},
+		{
+			text = "🛑 Stay focused on current operations",
+			effects = { Happiness = 5 },
+			feedText = "Don't overextend.",
+			onResolve = function(state)
+				state:AddFeed("🛑 Staying lean and mean.")
+			end,
+		},
+	},
+},
+
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- ADDITIONAL CRIME EMPIRE EVENTS - More variety for the free crime path
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "crime_close_call",
+		emoji = "🚨",
+		title = "Close Call",
+		text = "The cops almost caught you! A patrol car was right there when you were making a deal. Your heart is still pounding.",
+		question = "That was too close. What do you do?",
+		category = "crime_path",
+		weight = 10,
+		minAge = 16,
+		maxAge = 60,
+		cooldown = 3,
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state) return isActiveCriminal(state) end,
+		choices = {
 			{
-				text = "🛑 Stay focused on current operations",
-				effects = { Happiness = 5 },
-				feedText = "Don't overextend.",
+				text = "🏃 Lay low for a while",
+				effects = { Happiness = -5 },
+				feedText = "You decided to cool it for a bit.",
 				onResolve = function(state)
-					state:AddFeed("🛑 Staying lean and mean.")
+					state.Flags = state.Flags or {}
+					state.Flags.laying_low = true
+					state:AddFeed("🏃 Taking some time off. Better safe than sorry.")
+				end,
+			},
+			{
+				text = "🤷 Whatever, back to business",
+				effects = { Happiness = 3 },
+				feedText = "You've got bills to pay.",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.15 then
+						state.InJail = true
+						state.JailYearsLeft = RANDOM:NextInteger(1, 3)
+						state.Flags.in_prison = true
+						state.Flags.incarcerated = true
+						state.Flags.criminal_record = true
+						state.CurrentJob = nil
+						state:AddFeed("🚔 That was dumb. Caught the very next day!")
+					else
+						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 5
+						local payout = RANDOM:NextInteger(200, 800)
+						state.Money = (state.Money or 0) + payout
+						state:AddFeed(string.format("🤷 Risk pays off. Made $%d.", payout))
+					end
+				end,
+			},
+			{
+				text = "🧠 Find a safer approach",
+				effects = { Smarts = 5 },
+				feedText = "Work smarter, not harder.",
+				setFlags = { smart_criminal = true },
+				onResolve = function(state)
+					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 3
+					state:AddFeed("🧠 New methods, same hustle. Smarter now.")
+				end,
+			},
+		},
+	},
+
+	{
+		id = "crime_opportunity_knocks",
+		emoji = "🚪",
+		title = "Opportunity Knocks",
+		text = "A friend tips you off about an easy score. Someone left their expensive car unlocked with the keys in it.",
+		question = "Easy money, but is it worth the risk?",
+		category = "crime_path",
+		weight = 10,
+		minAge = 16,
+		maxAge = 50,
+		cooldown = 4,
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state) return isActiveCriminal(state) end,
+		choices = {
+			{
+				text = "🚗 Take the car",
+				effects = {},
+				feedText = "Easy money if you can sell it...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.25 then
+						state:ModifyStat("Happiness", -20)
+						state.InJail = true
+						state.JailYearsLeft = RANDOM:NextInteger(2, 5)
+						state.Flags.in_prison = true
+						state.Flags.incarcerated = true
+						state.Flags.criminal_record = true
+						state.CurrentJob = nil
+						state:AddFeed("🚔 It was a setup! Grand theft auto. Busted.")
+					else
+						local payout = RANDOM:NextInteger(5000, 15000)
+						state.Money = (state.Money or 0) + payout
+						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 15
+						state:ModifyStat("Happiness", 15)
+						state:AddFeed(string.format("🚗 Sold to a chop shop for $%d!", payout))
+					end
+				end,
+			},
+			{
+				text = "🔍 Stake it out first",
+				effects = { Smarts = 3 },
+				feedText = "Patient approach.",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.5 then
+						state:AddFeed("🔍 Good call - noticed a cop watching nearby. Walked away.")
+					else
+						local payout = RANDOM:NextInteger(8000, 20000)
+						state.Money = (state.Money or 0) + payout
+						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 18
+						state:AddFeed(string.format("🔍 All clear. Clean getaway. Made $%d.", payout))
+					end
+				end,
+			},
+			{
+				text = "❌ Too risky - pass",
+				effects = { Happiness = 3 },
+				feedText = "Better opportunities will come.",
+				onResolve = function(state)
+					state:AddFeed("❌ Trusted your gut. Probably for the best.")
+				end,
+			},
+		},
+	},
+
+	{
+		id = "crime_reputation_spread",
+		emoji = "🌟",
+		title = "Word is Spreading",
+		text = "Your reputation on the streets is growing. People are starting to recognize you as someone who gets things done.",
+		question = "How do you use this newfound respect?",
+		category = "crime_path",
+		weight = 8,
+		minAge = 18,
+		maxAge = 50,
+		cooldown = 5,
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state) 
+			return isActiveCriminal(state) and (state.Flags.crime_reputation or 0) >= 25
+		end,
+		choices = {
+			{
+				text = "💪 Expand operations",
+				effects = { Happiness = 10 },
+				feedText = "Time to think bigger.",
+				onResolve = function(state)
+					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 20
+					local payout = RANDOM:NextInteger(3000, 10000)
+					state.Money = (state.Money or 0) + payout
+					state:AddFeed(string.format("💪 Expanded your reach. Monthly take increased by $%d!", payout))
+				end,
+			},
+			{
+				text = "🤝 Make new connections",
+				effects = { Smarts = 5 },
+				setFlags = { crime_connections = true },
+				feedText = "Network is everything.",
+				onResolve = function(state)
+					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 15
+					state:AddFeed("🤝 Made valuable contacts in the underground.")
+				end,
+			},
+			{
+				text = "🛡️ Invest in protection",
+				effects = {},
+				feedText = "With fame comes danger.",
+				eligibility = function(state) return (state.Money or 0) >= 5000 end,
+				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 5000)
+					state.Flags.has_protection = true
+					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 10
+					state:AddFeed("🛡️ Paid $5,000 for muscle. Now you have protection.")
+				end,
+			},
+			{
+				text = "🤫 Stay humble, stay hidden",
+				effects = { Happiness = 5 },
+				feedText = "Low profile is survival.",
+				onResolve = function(state)
+					state:AddFeed("🤫 Keeping a low profile. Smart move.")
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #RETENTION-ARCS: MULTI-YEAR STORY ARCS
+	-- These events demonstrate the new story arc system for Day 1-7 retention
+	-- Events chain together over multiple years, creating "to be continued" moments
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	{
+		-- THE BIG HEIST - A 3-part story arc spanning 3 years
+		id = "big_heist_planning",
+		emoji = "🗺️",
+		title = "The Big Score",
+		text = "You've been approached by a legendary thief who's planning the heist of a lifetime - a major casino vault. But this job takes a full year to plan.",
+		question = "Are you in?",
+		category = "crime_path",
+		weight = 5,
+		minAge = 25,
+		maxAge = 50,
+		cooldown = 999, -- One time per life
+		oneTime = true,
+		-- Story arc metadata
+		storyArcId = "big_heist",
+		storyArcStep = 1,
+		storyArcTotal = 3,
+		blockedByFlags = { in_prison = true, big_heist_started = true },
+		eligibility = function(state) 
+			return isActiveCriminal(state) and (state.Flags.crime_reputation or 0) >= 50
+		end,
+		choices = {
+			{
+				text = "🎯 I'm in - let's plan this",
+				effects = { Happiness = 15 },
+				setFlags = { big_heist_started = true, heist_planning = true },
+				feedText = "The planning begins...",
+				onResolve = function(state)
+					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 10
+					-- Schedule the next part of the heist for next year
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs.big_heist = {
+						eventId = "big_heist_team_assembly",
+						targetAge = (state.Age or 25) + 1,
+						cliffhangerMessage = "🗺️ The casino heist is being planned... Team assembly next year.",
+					}
+					state.Flags.has_pending_story = true
+					state.Flags.pending_big_heist = true
+					state:AddFeed("🗺️ You're planning the heist of a lifetime. The team assembles next year... TO BE CONTINUED")
+				end,
+			},
+			{
+				text = "❌ Too risky for me",
+				effects = { Happiness = 5 },
+				feedText = "Some opportunities are too dangerous.",
+				onResolve = function(state)
+					state:AddFeed("❌ You passed on the casino job. Probably smart.")
+				end,
+			},
+		},
+	},
+	
+	{
+		-- THE BIG HEIST - Part 2: Team Assembly
+		id = "big_heist_team_assembly",
+		emoji = "👥",
+		title = "The Crew Assembles",
+		text = "It's been a year of planning. Now it's time to assemble the crew: the driver, the hacker, the muscle, and the inside man. Each brings unique skills... and risks.",
+		question = "How do you build the team?",
+		category = "crime_path",
+		weight = 15, -- CRITICAL FIX: Reduced from 100 to prevent over-triggering
+		minAge = 26,
+		maxAge = 51,
+		oneTime = true,
+		storyArcId = "big_heist",
+		storyArcStep = 2,
+		storyArcTotal = 3,
+		blockedByFlags = { in_prison = true, incarcerated = true }, -- CRITICAL FIX: Added incarcerated
+		requiresFlags = { big_heist_started = true, heist_planning = true },
+		-- CRITICAL FIX: Proper nil-safe eligibility check
+		eligibility = function(state)
+			-- Must have started the heist
+			if not state or not state.Flags then return false end
+			if not state.Flags.big_heist_started then return false end
+			if not state.Flags.heist_planning then return false end
+			-- Only trigger if this is the scheduled followup
+			if state.PendingStoryArcs and state.PendingStoryArcs.big_heist then
+				local targetAge = state.PendingStoryArcs.big_heist.targetAge
+				if targetAge and (state.Age or 0) >= targetAge then
+					return true
+				end
+			end
+			return false
+		end,
+		choices = {
+			{
+				text = "👥 Recruit the best - spare no expense",
+				effects = { Money = -25000, Happiness = 10 },
+				setFlags = { heist_team_premium = true },
+				eligibility = function(state) return (state.Money or 0) >= 25000, "💸 Need $25,000 for the best crew" end,
+				feedText = "Assembling an elite team...",
+				onResolve = function(state)
+					-- Schedule the final heist
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs.big_heist = {
+						eventId = "big_heist_execution",
+						targetAge = (state.Age or 26) + 1,
+						cliffhangerMessage = "👥 The elite crew is ready. The heist goes down NEXT YEAR...",
+					}
+					state.Flags.heist_team_assembled = true
+					state:AddFeed("👥 The elite crew is assembled. One more year of prep. The heist goes down NEXT YEAR... TO BE CONTINUED")
+				end,
+			},
+			{
+				text = "🤑 Go cheap - more profit for me",
+				effects = { Money = -5000, Happiness = 5 },
+				setFlags = { heist_team_cheap = true },
+				eligibility = function(state) return (state.Money or 0) >= 5000, "💸 Need $5,000 minimum" end,
+				feedText = "Cutting corners on the crew...",
+				onResolve = function(state)
+					-- Schedule the final heist
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs.big_heist = {
+						eventId = "big_heist_execution",
+						targetAge = (state.Age or 26) + 1,
+						cliffhangerMessage = "🤑 Budget crew assembled. Hope they don't screw up. Heist NEXT YEAR...",
+					}
+					state.Flags.heist_team_assembled = true
+					state:AddFeed("🤑 Budget crew assembled. They seem... adequate. Heist is NEXT YEAR... TO BE CONTINUED")
+				end,
+			},
+			{
+				text = "🚫 I'm getting cold feet - abort",
+				effects = { Happiness = -10 },
+				feedText = "The pressure was too much.",
+				onResolve = function(state)
+					-- Clear the story arc
+					state.Flags.big_heist_started = nil
+					state.Flags.heist_planning = nil
+					if state.PendingStoryArcs then
+						state.PendingStoryArcs.big_heist = nil
+					end
+					state.Flags.pending_big_heist = nil
+					state:AddFeed("🚫 You backed out. The mastermind is furious but respects your choice.")
+				end,
+			},
+		},
+	},
+	
+	{
+		-- THE BIG HEIST - Part 3: The Execution
+		id = "big_heist_execution",
+		emoji = "💰",
+		title = "THE HEIST IS ON",
+		text = "Two years of planning. Tonight, the crew hits the casino vault. Everything you've worked for comes down to the next few hours.",
+		question = "Execute the heist!",
+		category = "crime_path",
+		weight = 15, -- CRITICAL FIX: Reduced from 100 to prevent over-triggering
+		minAge = 27,
+		maxAge = 52,
+		oneTime = true,
+		storyArcId = "big_heist",
+		storyArcStep = 3,
+		storyArcTotal = 3,
+		blockedByFlags = { in_prison = true, incarcerated = true }, -- CRITICAL FIX: Added incarcerated
+		requiresFlags = { big_heist_started = true, heist_team_assembled = true },
+		-- CRITICAL FIX: Proper nil-safe eligibility check
+		eligibility = function(state)
+			-- Must have assembled the team
+			if not state or not state.Flags then return false end
+			if not state.Flags.big_heist_started then return false end
+			if not state.Flags.heist_team_assembled then return false end
+			-- Only trigger if this is the scheduled followup
+			if state.PendingStoryArcs and state.PendingStoryArcs.big_heist then
+				local targetAge = state.PendingStoryArcs.big_heist.targetAge
+				if targetAge and (state.Age or 0) >= targetAge then
+					return true
+				end
+			end
+			return false
+		end,
+		choices = {
+			{
+				text = "💰 Execute the plan perfectly",
+				effects = { Happiness = 25 },
+				feedText = "Showtime...",
+				onResolve = function(state)
+					local premiumTeam = state.Flags.heist_team_premium
+					local baseChance = premiumTeam and 0.75 or 0.40
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					local successChance = baseChance + (smarts / 300)
+					
+					if RANDOM:NextNumber() < successChance then
+						-- SUCCESS!
+						local payout = premiumTeam and RANDOM:NextInteger(500000, 2000000) or RANDOM:NextInteger(100000, 500000)
+						state.Money = (state.Money or 0) + payout
+						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 75
+						state.Flags.legendary_heist = true
+						state.Flags.big_heist_success = true
+						state:AddFeed(string.format("💰💰💰 THE HEIST WAS A SUCCESS! You walked away with $%s! LEGENDARY!", string.format("%d", payout)))
+					else
+						-- CAUGHT!
+						state.Flags.big_heist_failed = true
+						state.Flags.criminal_record = true
+						state:AddFeed("🚨 The heist went wrong. Alarms triggered. You barely escaped, empty-handed and burned.")
+					end
+					
+					-- Clear the story arc regardless of outcome
+					if state.PendingStoryArcs then
+						state.PendingStoryArcs.big_heist = nil
+					end
+					state.Flags.big_heist_started = nil
+					state.Flags.heist_planning = nil
+					state.Flags.heist_team_assembled = nil
+					state.Flags.pending_big_heist = nil
 				end,
 			},
 		},

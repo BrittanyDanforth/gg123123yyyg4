@@ -1694,29 +1694,43 @@ JobSpecificEvents.events = {
 	},
 	{
 		id = "government_bureaucracy",
-		title = "Bureaucratic Nightmare",
+		title = "Paperwork Overload",
 		emoji = "📄",
-		text = "The bureaucracy is frustrating beyond belief.",
-		question = "How do you navigate the red tape?",
+		text = "You're drowning in paperwork! Forms, approvals, signatures... everything takes forever to process at your job.",
+		question = "How do you handle all the paperwork?",
 		minAge = 22, maxAge = 65,
-		baseChance = 0.4,
-		cooldown = 3,
+		baseChance = 0.35, -- Reduced from 0.4
+		cooldown = 5, -- Increased from 3 to reduce spam
 		requiresJob = true,
 		-- CRITICAL FIX #PRISON-JS35: Cannot navigate bureaucracy while in prison!
 		blockedByFlags = { in_prison = true, incarcerated = true },
+		-- CRITICAL FIX: This is for desk/admin jobs, NOT firefighters!
+		-- User bug: "I'm a firefighter and it keeps showing bureaucratic nightmare"
 		eligibility = function(state)
-			return isInJobCategory(state, {"government", "military"})
+			-- Must be in government/military category
+			if not isInJobCategory(state, {"government", "military"}) then return false end
+			-- Exclude firefighters and first responders - they don't do paperwork all day!
+			if not state.CurrentJob then return false end
+			local jobId = (state.CurrentJob.id or ""):lower()
+			if jobId:find("firefighter") or jobId:find("fire_captain") or jobId:find("fire_chief") then
+				return false
+			end
+			if jobId:find("paramedic") or jobId:find("emt") then
+				return false
+			end
+			-- This event is for: politicians, postal workers, DMV, social workers, desk jobs
+			return true
 		end,
 		stage = STAGE,
 		ageBand = "working_age",
 		category = "career_government",
-		tags = { "bureaucracy", "paperwork", "government" },
+		tags = { "paperwork", "government" },
 		
 		choices = {
-			{ text = "Learn to work the system", effects = { Smarts = 4, Happiness = 2 }, setFlags = { system_savvy = true }, feedText = "Found the shortcuts. Who to email. How to expedite." },
-			{ text = "Get endlessly frustrated", effects = { Happiness = -5 }, feedText = "Form 27B-Stroke-6 denied because of Form 27A. WHAT." },
-			{ text = "Accept it as part of the job", effects = { Happiness = 1, Smarts = 1 }, feedText = "This is government work. It is what it is." },
-			{ text = "Advocate for better processes", effects = { Smarts = 2, Happiness = -2 }, setFlags = { reform_advocate = true }, feedText = "Trying to change things. Brick wall usually wins." },
+			{ text = "Learn the shortcuts", effects = { Smarts = 4, Happiness = 2 }, setFlags = { system_savvy = true }, feedText = "Found the right people to talk to. Things move faster now!" },
+			{ text = "Get frustrated", effects = { Happiness = -5 }, feedText = "Why does everything need 5 different forms?!" },
+			{ text = "Accept it as part of the job", effects = { Happiness = 1, Smarts = 1 }, feedText = "It is what it is. Government work requires patience." },
+			{ text = "Suggest better processes", effects = { Smarts = 2, Happiness = -2 }, setFlags = { reform_advocate = true }, feedText = "Your suggestions were... filed away somewhere." },
 		},
 	},
 	{
