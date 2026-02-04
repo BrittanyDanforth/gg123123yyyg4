@@ -20796,10 +20796,13 @@ function LifeBackend:resetLife(player)
 	self.playerStates[player] = newState
 
 	-- ════════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL: Clear saved data when starting a NEW life
-	-- This prevents the old life from being restored on rejoin
+	-- CRITICAL FIX #AWARDS-SAVE: Save the new state WITH preserved awards!
+	-- BUG: clearSaveData was wiping the datastore BEFORE saving the new state,
+	-- so UnlockedAwards and PastLives were lost on rejoin!
+	-- SOLUTION: Save the new state immediately instead of clearing
 	-- ════════════════════════════════════════════════════════════════════════════════
-	self:clearSaveData(player)
+	self:saveData(player)
+	print("[LifeBackend] 🏆 New life saved with preserved awards:", preservedUnlockedAwards and "YES" or "NO")
 
 	debugPrint("Life reset complete for", player.Name, "- all state cleared")
 	self:pushState(player, "A new life begins...")

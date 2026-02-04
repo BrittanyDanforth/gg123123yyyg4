@@ -1277,8 +1277,8 @@ function ProgressScreen:refreshAwards()
 				itemData.unlockedTime.Text = unlockTimeText
 				itemData.unlockedTime.Visible = true
 			elseif unlocked and unlockedCurrentLife then
-				-- Just unlocked this life
-				itemData.unlockedTime.Text = "✅ Just unlocked this life!"
+				-- Award condition met but no persistent timestamp yet - show "Unlocked today"
+				itemData.unlockedTime.Text = "✅ Unlocked today"
 				itemData.unlockedTime.Visible = true
 			else
 				itemData.unlockedTime.Visible = false
