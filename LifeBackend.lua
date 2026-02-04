@@ -9390,12 +9390,19 @@ local ActivityCatalog = {
 		requiresAge = 3,
 		usesInsurance = true,
 	},
+	-- CRITICAL FIX #SURGERY-3: Surgery now has risk and yearly cooldown!
+	-- User bug: "I CAN SPAM SURGERY AND IT GIVES +40 HEALTH?!??!! THATS WAY TO MUCH"
 	get_surgery = {
 		stats = { Health = 40, Happiness = -10 },
 		feed = "underwent surgery and are recovering!",
 		cost = 20000, -- Very expensive without insurance
 		requiresAge = 0,
 		usesInsurance = true,
+		hasRisk = true, -- 35% chance of complications
+		riskPercent = 35,
+		riskStats = { Health = -20, Happiness = -15 }, -- Stats if surgery goes wrong
+		riskFeed = "had surgery complications! Something went wrong...",
+		cooldownYears = 1, -- Can only do once per year - prevents spam!
 	},
 	buy_health_insurance = {
 		stats = { Happiness = 2 },
@@ -22751,6 +22758,31 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		state.Flags = state.Flags or {}
 		state.Flags.visited_doctor = true
 		state.Flags.last_doctor_visit_age = state.Age or 0
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SURGERY-4: Handle activities with risk (like surgery)!
+	-- User bug: "I CAN SPAM SURGERY AND IT GIVES +40 HEALTH?!??!! THATS WAY TO MUCH"
+	-- Surgery now has 35% chance of complications!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local surgeryFailed = false
+	if activity.hasRisk and activity.riskPercent then
+		local riskRoll = RANDOM:NextInteger(1, 100)
+		if riskRoll <= activity.riskPercent then
+			-- Surgery/activity went wrong!
+			surgeryFailed = true
+			-- Use risk stats instead of normal stats
+			local riskDeltas = shallowCopy(activity.riskStats or { Health = -20, Happiness = -15 })
+			self:applyStatChanges(state, riskDeltas)
+			local riskFeed = activity.riskFeed or "had complications!"
+			self:pushState(player, string.format("😰 You %s", riskFeed))
+			return { 
+				success = true, 
+				message = string.format("😰 You %s", riskFeed),
+				failed = true,
+				wasRisk = true,
+			}
+		end
 	end
 
 	local deltas = shallowCopy(activity.stats or {})

@@ -270,7 +270,9 @@ local MindBody = {
 	{ id = "therapist", name = "Therapist", emoji = "🧠", effect = "Talk about your feelings", minAge = 10, cost = 200, isMedical = true },
 	{ id = "doctor_visit", name = "Full Checkup", emoji = "🏥", effect = "Complete health screening", minAge = 0, cost = 500, isMedical = true },
 	{ id = "hospital_treatment", name = "Hospital Treatment", emoji = "🏨", effect = "Treat health issues", minAge = 0, cost = 5000, isMedical = true },
-	{ id = "get_surgery", name = "Surgery", emoji = "🔪", effect = "Major medical procedure", minAge = 0, cost = 20000, isMedical = true },
+	-- CRITICAL FIX #SURGERY-1: Surgery now has risk and yearly cooldown!
+	-- User bug: "I CAN SPAM SURGERY AND IT GIVES +40 HEALTH?!??!! THATS WAY TO MUCH"
+	{ id = "get_surgery", name = "Surgery", emoji = "🔪", effect = "+40 Health (35% risk!)", minAge = 0, cost = 20000, isMedical = true, hasRisk = true, riskPercent = 35, yearCooldown = true },
 	{ id = "chiropractor", name = "Chiropractor", emoji = "🦴", effect = "Spinal adjustment", minAge = 16, cost = 100, isMedical = true },
 	{ id = "diet", name = "Go on a Diet", emoji = "🥗", effect = "+5 Health +3 Looks", minAge = 14, cost = 0 },
 	{ id = "swimming", name = "Go Swimming", emoji = "🏊", effect = "+7 Health +4 Happiness", minAge = 6, cost = 0 },
@@ -308,16 +310,18 @@ local Education = {
 	{ id = "return_high_school", name = "Return to High School", emoji = "🏫", effect = "+5 Smarts +3 Happiness", minAge = 14, cost = 0, requiresFlag = "dropped_out_high_school", blockedByFlags = { "has_diploma", "has_ged", "has_ged_or_diploma" }, maxAge = 21 },
 	-- HIGHER EDUCATION
 	-- CRITICAL FIX #BUG-8: Block re-enrollment in college if already have a degree
-	{ id = "community_college", name = "Community College", emoji = "🎓", effect = "+8 Smarts +5 Happiness", minAge = 18, cost = 2000, requiresFlag = "has_ged_or_diploma", blockedByFlags = { "has_degree", "has_associates" }, hasMinigame = true, minigameType = "debate" },
+	-- CRITICAL FIX #UI-2: Added lockedText to show WHY schools are locked!
+	{ id = "community_college", name = "Community College", emoji = "🎓", effect = "+8 Smarts +5 Happiness", minAge = 18, cost = 2000, requiresFlag = "has_ged_or_diploma", blockedByFlags = { "has_degree", "has_associates" }, hasMinigame = true, minigameType = "debate", lockedText = "🔒 Need diploma or GED first" },
 	-- CRITICAL FIX #BUG-9: Block re-enrollment in university if already have degree
-	{ id = "university", name = "Apply to University", emoji = "🏛️", effect = "+10 Smarts +6 Happiness", minAge = 18, cost = 5000, requiresFlag = "has_ged_or_diploma", blockedByFlags = { "has_degree", "has_bachelors" }, hasMinigame = true, minigameType = "debate" },
+	{ id = "university", name = "Apply to University", emoji = "🏛️", effect = "+10 Smarts +6 Happiness", minAge = 18, cost = 5000, requiresFlag = "has_ged_or_diploma", blockedByFlags = { "has_degree", "has_bachelors" }, hasMinigame = true, minigameType = "debate", lockedText = "🔒 Need diploma or GED first" },
 	-- Trade school and coding bootcamp - NO diploma required (alternative paths!)
 	{ id = "trade_school", name = "Trade School", emoji = "🔧", effect = "+6 Smarts +5 Happiness", minAge = 18, cost = 3000, hasMinigame = true, minigameType = "mash" },
 	{ id = "coding_bootcamp", name = "Coding Bootcamp", emoji = "💻", effect = "+12 Smarts +4 Happiness", minAge = 18, cost = 8000, hasMinigame = true, minigameType = "hacking" },
 	-- CRITICAL FIX #BUG-5: Professional schools should be blocked if already completed
-	{ id = "medical_school", name = "Medical School", emoji = "🏥", effect = "+15 Smarts +3 Happiness", minAge = 22, cost = 50000, requiresFlag = "has_degree", blockedByFlags = { "medical_degree", "doctor" }, hasMinigame = true, minigameType = "debate" },
-	{ id = "law_school", name = "Law School", emoji = "⚖️", effect = "+14 Smarts +2 Happiness", minAge = 22, cost = 40000, requiresFlag = "has_degree", blockedByFlags = { "law_degree", "lawyer", "attorney" }, hasMinigame = true, minigameType = "debate" },
-	{ id = "business_school", name = "Business School", emoji = "💼", effect = "+12 Smarts +4 Happiness", minAge = 22, cost = 35000, requiresFlag = "has_degree", blockedByFlags = { "mba", "business_degree" }, hasMinigame = true, minigameType = "debate" },
+	-- CRITICAL FIX #UI-1: Added lockedText to show WHY schools are locked!
+	{ id = "medical_school", name = "Medical School", emoji = "🏥", effect = "+15 Smarts +3 Happiness", minAge = 22, cost = 50000, requiresFlag = "has_degree", blockedByFlags = { "medical_degree", "doctor" }, hasMinigame = true, minigameType = "debate", lockedText = "🔒 Complete a 4-year degree first" },
+	{ id = "law_school", name = "Law School", emoji = "⚖️", effect = "+14 Smarts +2 Happiness", minAge = 22, cost = 40000, requiresFlag = "has_degree", blockedByFlags = { "law_degree", "lawyer", "attorney" }, hasMinigame = true, minigameType = "debate", lockedText = "🔒 Complete a 4-year degree first" },
+	{ id = "business_school", name = "Business School", emoji = "💼", effect = "+12 Smarts +4 Happiness", minAge = 22, cost = 35000, requiresFlag = "has_degree", blockedByFlags = { "mba", "business_degree" }, hasMinigame = true, minigameType = "debate", lockedText = "🔒 Complete a 4-year degree first" },
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: STUDENT LOAN PAYMENT OPTIONS
 	-- User request: "I still don't know how to pay my student debt"
@@ -365,8 +369,8 @@ local Social = {
 	{ id = "karaoke", name = "Karaoke Night", emoji = "🎤", effect = "+6 Happiness +1 Looks", minAge = 10, cost = 20, hasMinigame = true, minigameType = "mash" },
 	-- CRITICAL FIX #BUG-12: Combat activities need proper effects shown and blocking when injured
 	{ id = "pick_fight", name = "Pick a Fight", emoji = "👊", effect = "-Health (risky!)", minAge = 14, cost = 0, isCombat = true, hasMinigame = true, minigameType = "combat", blockedByFlags = { "injured", "hospitalized", "recovering" } },
-	-- CRITICAL FIX #BUG-13: Club fight blocked when injured or banned from club
-	{ id = "club_fight", name = "Club Fight", emoji = "🎉", effect = "-Health (risky!)", minAge = 21, cost = 0, isCombat = true, hasMinigame = true, minigameType = "combat", blockedByFlags = { "injured", "hospitalized", "banned_from_clubs" } },
+	-- CRITICAL FIX #DUPLICATE-1: Removed club_fight - was duplicate of pick_fight
+	-- User feedback: "club fight, pick a fight inside of social tab are legit the same thing"
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -8961,9 +8965,12 @@ local ActivityEventTemplates = {
 		},
 	},
 	get_surgery = {
+		-- CRITICAL FIX #SURGERY-2: Surgery now has success/failure outcomes!
+		-- Success outcome (65% chance)
 		{
-			title = "🔪 Surgery Complete",
+			title = "🔪 Surgery Successful!",
 			emoji = "🔪",
+			isSuccess = true,
 			texts = {
 				"The surgery was a success!",
 				"You wake up from anesthesia feeling groggy but alive.",
@@ -8971,6 +8978,20 @@ local ActivityEventTemplates = {
 			},
 			choices = {
 				{ text = "😌 What a relief!", feed = "Full recovery expected! +40 Health" },
+			},
+		},
+		-- Failure outcome (35% chance)
+		{
+			title = "😰 Surgery Gone Wrong!",
+			emoji = "😰",
+			isFailure = true,
+			texts = {
+				"Something went wrong during the surgery...",
+				"The doctors look concerned when you wake up.",
+				"There were complications during the procedure.",
+			},
+			choices = {
+				{ text = "😱 Oh no! What happened?!", feed = "Complications! -20 Health -15 Happiness" },
 			},
 		},
 	},
