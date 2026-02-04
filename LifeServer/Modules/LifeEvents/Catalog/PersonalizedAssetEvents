@@ -89,10 +89,10 @@ local PersonalizedAssetEvents = {
 		end,
 		question = "How do you handle the attention?",
 		category = "assets",
-		weight = 8,
+		weight = 15, -- CRITICAL FIX: Increased from 8 for better selection priority
 		minAge = 21, maxAge = 70,
-		baseChance = 0.45,
-		cooldown = 4,
+		baseChance = 0.70, -- CRITICAL FIX: Increased from 0.45 for reliable triggering
+		cooldown = 3, -- CRITICAL FIX: Reduced from 4 so events happen more often
 		stage = STAGE,
 		ageBand = "adult",
 		tags = { "ferrari", "supercar", "attention", "fame" },
@@ -147,10 +147,10 @@ local PersonalizedAssetEvents = {
 		text = "Your Ferrari needs its scheduled service. The dealer called - they only use genuine Ferrari parts.",
 		question = "The service will be expensive. How do you proceed?",
 		category = "assets",
-		weight = 7,
+		weight = 12, -- CRITICAL FIX: Increased from 7
 		minAge = 21, maxAge = 80,
-		baseChance = 0.40,
-		cooldown = 6,
+		baseChance = 0.60, -- CRITICAL FIX: Increased from 0.40
+		cooldown = 5, -- CRITICAL FIX: Reduced from 6
 		stage = STAGE,
 		ageBand = "adult",
 		tags = { "ferrari", "maintenance", "money" },
@@ -202,8 +202,8 @@ local PersonalizedAssetEvents = {
 		category = "assets",
 		weight = 6,
 		minAge = 21, maxAge = 60,
-		baseChance = 0.25,
-		cooldown = 8,
+		baseChance = 0.50, -- CRITICAL FIX: Increased from 0.25 for reliable triggering
+		cooldown = 6, -- CRITICAL FIX: Reduced from 8
 		oneTime = false,
 		stage = STAGE,
 		ageBand = "adult",
@@ -477,10 +477,10 @@ local PersonalizedAssetEvents = {
 		text = "Your mansion is beautiful, but tonight it feels... empty. 15 rooms and you're sitting alone in one of them.",
 		question = "The silence is deafening. What do you do?",
 		category = "assets",
-		weight = 7,
+		weight = 12, -- CRITICAL FIX: Increased from 7
 		minAge = 30, maxAge = 80,
-		baseChance = 0.30,
-		cooldown = 8,
+		baseChance = 0.55, -- CRITICAL FIX: Increased from 0.30
+		cooldown = 6, -- CRITICAL FIX: Reduced from 8
 		stage = STAGE,
 		ageBand = "adult",
 		tags = { "mansion", "loneliness", "emotional" },

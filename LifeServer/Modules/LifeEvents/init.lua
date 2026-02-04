@@ -107,6 +107,61 @@ local function safeGetLower(value, state)
 end
 
 -- ════════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #LICENSE-1: CENTRALIZED LICENSE CHECK HELPER
+-- Multiple flag names exist for driver's license:
+--   has_license, drivers_license, driver_license, has_drivers_license
+-- This helper checks ALL of them to prevent "has license but can't buy car" bugs
+-- ════════════════════════════════════════════════════════════════════════════════════
+
+local function hasDriversLicense(state)
+	if not state or not state.Flags then return false end
+	local f = state.Flags
+	return f.has_license == true or f.drivers_license == true or 
+	       f.driver_license == true or f.has_drivers_license == true
+end
+
+-- Export for use in other modules
+LifeEvents.hasDriversLicense = hasDriversLicense
+
+-- ════════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #PROGRESS-SYNC-1: PROGRESS SYNCHRONIZATION HELPERS
+-- Ensures all progress tracking flags stay in sync
+-- ════════════════════════════════════════════════════════════════════════════════════
+
+local function syncCrimeProgress(state, amount)
+	if not state or not amount then return end
+	state.Flags = state.Flags or {}
+	-- Sync both criminal reputation and progress flags
+	state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + amount
+	state.Flags.criminal_progress = (state.Flags.criminal_progress or 0) + amount
+end
+
+local function syncMafiaProgress(state, amount)
+	if not state or not amount then return end
+	state.Flags = state.Flags or {}
+	state.MobState = state.MobState or {}
+	-- Sync all three mafia progress sources
+	state.Flags.mafia_progress = (state.Flags.mafia_progress or 0) + amount
+	state.Flags.mob_respect = (state.Flags.mob_respect or 0) + amount
+	state.MobState.respect = (state.MobState.respect or 0) + amount
+end
+
+local function syncRoyalProgress(state, amount)
+	if not state or not amount then return end
+	state.Flags = state.Flags or {}
+	state.RoyalState = state.RoyalState or {}
+	-- Sync both royal progress sources
+	state.Flags.royal_favor = (state.Flags.royal_favor or 0) + amount
+	state.Flags.royal_progress = state.Flags.royal_favor
+	state.RoyalState.favor = state.Flags.royal_favor
+end
+
+-- Export for use in other modules
+LifeEvents.syncCrimeProgress = syncCrimeProgress
+LifeEvents.syncMafiaProgress = syncMafiaProgress
+LifeEvents.syncRoyalProgress = syncRoyalProgress
+
+-- ════════════════════════════════════════════════════════════════════════════════════
 -- LIFE STAGES CONFIGURATION
 -- ════════════════════════════════════════════════════════════════════════════════════
 
@@ -4763,11 +4818,12 @@ function LifeEvents.buildYearQueue(state, options)
 	-- User complaint: "assets are so messed up nothing happens after purchasing"
 	-- 
 	-- LOGIC:
-	-- - SUPERCAR OWNERS (Ferrari, Lambo, Bugatti, McLaren): 65% chance for events!
-	-- - LUXURY CAR OWNERS (Porsche, Bentley, Rolls): 50% chance for events!
-	-- - ANY VEHICLE OWNER: 35% chance for general vehicle events
-	-- - PROPERTY OWNERS: 40% chance for property events
+	-- - SUPERCAR OWNERS (Ferrari, Lambo, Bugatti, McLaren): 80% chance for events!
+	-- - LUXURY CAR OWNERS (Porsche, Bentley, Rolls): 65% chance for events!
+	-- - ANY VEHICLE OWNER: 45% chance for general vehicle events
+	-- - PROPERTY OWNERS: 55% chance for property events
 	-- 
+	-- CRITICAL FIX: Increased all chances to make assets REALLY MATTER!
 	-- This ensures expensive assets actually MATTER in gameplay!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local hasSupercar = flags.ferrari_owner or flags.lambo_owner or flags.bugatti_owner or 
@@ -4779,8 +4835,8 @@ function LifeEvents.buildYearQueue(state, options)
 		flags.luxury_homeowner or flags.mega_property_owner
 	local hasAnyProperty = flags.homeowner or flags.has_property
 	
-	-- SUPERCAR OWNERS: 65% chance for personalized supercar events!
-	if hasSupercar and RANDOM_LOCAL:NextNumber() < 0.65 then
+	-- SUPERCAR OWNERS: 80% chance for personalized supercar events!
+	if hasSupercar and RANDOM_LOCAL:NextNumber() < 0.80 then
 		local assetEvents = EventsByCategory["assets"] or {}
 		local vehicleEvents = EventsByCategory["vehicle"] or {}
 		local eligibleEvents = {}
@@ -4819,8 +4875,8 @@ function LifeEvents.buildYearQueue(state, options)
 			-- Don't return early - allow other life events for variety!
 		end
 	
-	-- LUXURY CAR OWNERS: 50% chance for luxury car events
-	elseif hasLuxuryCar and RANDOM_LOCAL:NextNumber() < 0.50 then
+	-- LUXURY CAR OWNERS: 65% chance for luxury car events
+	elseif hasLuxuryCar and RANDOM_LOCAL:NextNumber() < 0.65 then
 		local assetEvents = EventsByCategory["assets"] or {}
 		local vehicleEvents = EventsByCategory["vehicle"] or {}
 		local eligibleEvents = {}
@@ -4853,8 +4909,8 @@ function LifeEvents.buildYearQueue(state, options)
 			recordEventShown(state, chosenEvent)
 		end
 	
-	-- ANY VEHICLE OWNER: 35% chance for general vehicle events
-	elseif hasAnyVehicle and RANDOM_LOCAL:NextNumber() < 0.35 then
+	-- ANY VEHICLE OWNER: 45% chance for general vehicle events
+	elseif hasAnyVehicle and RANDOM_LOCAL:NextNumber() < 0.45 then
 		local vehicleEvents = EventsByCategory["vehicle"] or {}
 		local assetEvents = EventsByCategory["assets"] or {}
 		local eligibleEvents = {}
@@ -8320,6 +8376,169 @@ function LifeEvents.processYearlyProgression(state)
 	end
 	
 	return results
+end
+
+-- ════════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #RETENTION-1: STORY ARC / CLIFFHANGER SYSTEM
+-- Allows events to schedule followup events that trigger in future years
+-- This creates "to be continued..." moments that encourage return visits
+-- ════════════════════════════════════════════════════════════════════════════════════
+
+--[[
+Story Arc Event Fields:
+- storyArcId: string - Unique ID for this story arc
+- storyArcStep: number - Which step this is (1, 2, 3...)
+- storyArcTotal: number - Total steps in arc
+- scheduleFollowup: { eventId = "...", delayYears = 1, message = "To be continued..." }
+- requiresPreviousArc: { arcId = "...", step = 1 } - Requires previous arc step completed
+
+Usage in event definition:
+{
+  id = "crime_heist_planning",
+  storyArcId = "big_heist",
+  storyArcStep = 1,
+  storyArcTotal = 3,
+  scheduleFollowup = {
+    eventId = "crime_heist_execution",
+    delayYears = 1,
+    cliffhangerMessage = "The heist is planned for next year..."
+  },
+  ...
+}
+]]
+
+-- Schedule a followup event for a story arc
+function LifeEvents.scheduleStoryFollowup(state, arcId, eventId, delayYears, message)
+	if not state then return end
+	state.PendingStoryArcs = state.PendingStoryArcs or {}
+	
+	local targetAge = (state.Age or 0) + (delayYears or 1)
+	
+	state.PendingStoryArcs[arcId] = {
+		eventId = eventId,
+		targetAge = targetAge,
+		cliffhangerMessage = message,
+		scheduledAt = state.Age,
+	}
+	
+	-- Set flag so UI can show "to be continued"
+	state.Flags = state.Flags or {}
+	state.Flags.has_pending_story = true
+	state.Flags["pending_" .. arcId] = true
+end
+
+-- Check if any scheduled story events should trigger
+function LifeEvents.checkPendingStoryArcs(state)
+	if not state or not state.PendingStoryArcs then return nil end
+	
+	local age = state.Age or 0
+	local triggeredArcs = {}
+	
+	for arcId, arcData in pairs(state.PendingStoryArcs) do
+		if arcData.targetAge and age >= arcData.targetAge then
+			table.insert(triggeredArcs, {
+				arcId = arcId,
+				eventId = arcData.eventId,
+				cliffhangerMessage = arcData.cliffhangerMessage,
+			})
+		end
+	end
+	
+	return #triggeredArcs > 0 and triggeredArcs or nil
+end
+
+-- Clear a story arc after it's completed
+function LifeEvents.completeStoryArc(state, arcId)
+	if not state then return end
+	
+	-- Record completion
+	state.CompletedStoryArcs = state.CompletedStoryArcs or {}
+	state.CompletedStoryArcs[arcId] = {
+		completedAt = state.Age,
+		completedYear = os.date("%Y"),
+	}
+	
+	-- Clear pending
+	if state.PendingStoryArcs then
+		state.PendingStoryArcs[arcId] = nil
+	end
+	
+	-- Clear flags
+	if state.Flags then
+		state.Flags["pending_" .. arcId] = nil
+		-- Only clear has_pending_story if no other arcs pending
+		local hasPending = false
+		if state.PendingStoryArcs then
+			for _ in pairs(state.PendingStoryArcs) do
+				hasPending = true
+				break
+			end
+		end
+		if not hasPending then
+			state.Flags.has_pending_story = nil
+		end
+	end
+end
+
+-- Get cliffhanger messages for UI display
+function LifeEvents.getPendingCliffhangers(state)
+	if not state or not state.PendingStoryArcs then return {} end
+	
+	local cliffhangers = {}
+	local age = state.Age or 0
+	
+	for arcId, arcData in pairs(state.PendingStoryArcs) do
+		if arcData.cliffhangerMessage and arcData.targetAge then
+			local yearsUntil = arcData.targetAge - age
+			if yearsUntil > 0 then
+				table.insert(cliffhangers, {
+					arcId = arcId,
+					message = arcData.cliffhangerMessage,
+					yearsUntil = yearsUntil,
+				})
+			end
+		end
+	end
+	
+	return cliffhangers
+end
+
+-- ════════════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #RETENTION-2: DAILY LOGIN STREAK TRACKING
+-- Track consecutive daily logins for retention rewards
+-- ════════════════════════════════════════════════════════════════════════════════════
+
+function LifeEvents.updateLoginStreak(state)
+	if not state then return 0 end
+	
+	state.RetentionData = state.RetentionData or {}
+	local now = os.time()
+	local lastLogin = state.RetentionData.lastLoginTime or 0
+	local daysSinceLastLogin = math.floor((now - lastLogin) / 86400)
+	
+	if daysSinceLastLogin == 0 then
+		-- Same day, no update
+		return state.RetentionData.loginStreak or 1
+	elseif daysSinceLastLogin == 1 then
+		-- Consecutive day! Increase streak
+		state.RetentionData.loginStreak = (state.RetentionData.loginStreak or 0) + 1
+	else
+		-- Streak broken
+		state.RetentionData.loginStreak = 1
+	end
+	
+	state.RetentionData.lastLoginTime = now
+	state.RetentionData.totalLogins = (state.RetentionData.totalLogins or 0) + 1
+	
+	-- Set milestone flags
+	local streak = state.RetentionData.loginStreak
+	state.Flags = state.Flags or {}
+	if streak >= 3 then state.Flags.login_streak_3 = true end
+	if streak >= 7 then state.Flags.login_streak_7 = true end
+	if streak >= 14 then state.Flags.login_streak_14 = true end
+	if streak >= 30 then state.Flags.login_streak_30 = true end
+	
+	return streak
 end
 
 -- ════════════════════════════════════════════════════════════════════════════════════
