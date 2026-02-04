@@ -1394,6 +1394,9 @@ function ProgressScreen:refreshLeaderboards(forceRefresh)
 		end
 	end
 	
+	-- Store forceRefresh for use in spawn functions
+	local isForceRefresh = forceRefresh or false
+	
 	-- Fetch richest
 	task.spawn(function()
 		-- Check if this fetch is still valid
@@ -1403,7 +1406,8 @@ function ProgressScreen:refreshLeaderboards(forceRefresh)
 		end
 		
 		local success, data = pcall(function()
-			return getLeaderboard:InvokeServer("richest", 50)
+			-- Pass forceRefresh to server so it can invalidate its cache
+			return getLeaderboard:InvokeServer("richest", 50, isForceRefresh)
 		end)
 		
 		-- Check again after async call
@@ -1424,7 +1428,8 @@ function ProgressScreen:refreshLeaderboards(forceRefresh)
 		end
 		
 		local success, data = pcall(function()
-			return getLeaderboard:InvokeServer("oldest", 50)
+			-- Pass forceRefresh to server so it can invalidate its cache
+			return getLeaderboard:InvokeServer("oldest", 50, isForceRefresh)
 		end)
 		
 		if self._currentFetchId ~= fetchId then 

@@ -95,6 +95,7 @@ local function getCachedPlayerName(userId)
 end
 
 -- Update global leaderboard when a player's life ends
+-- This is the ONLY place leaderboard writes happen (centralized, on death only)
 local function updateGlobalLeaderboards(player, lifeName, age, netWorth)
 	local richest, oldest = initLeaderboards()
 	if not richest or not oldest then 
@@ -113,6 +114,9 @@ local function updateGlobalLeaderboards(player, lifeName, age, netWorth)
 	end
 
 	print("[LifeBackend] 📊 Updating leaderboards for", player.Name, "- Age:", age, "Money:", netWorth)
+	
+	local wroteRichest = false
+	local wroteOldest = false
 
 	-- Update richest leaderboard (lowered threshold to $100 so more people appear)
 	if netWorth >= 100 then
@@ -121,6 +125,7 @@ local function updateGlobalLeaderboards(player, lifeName, age, netWorth)
 		end)
 		if success1 then
 			print("[LifeBackend] ✅ Updated richest leaderboard:", player.Name, "$" .. netWorth)
+			wroteRichest = true
 		else
 			warn("[LifeBackend] ❌ Failed to update richest leaderboard:", err1)
 		end
@@ -135,41 +140,72 @@ local function updateGlobalLeaderboards(player, lifeName, age, netWorth)
 		end)
 		if success2 then
 			print("[LifeBackend] ✅ Updated oldest leaderboard:", player.Name, "age", age)
+			wroteOldest = true
 		else
 			warn("[LifeBackend] ❌ Failed to update oldest leaderboard:", err2)
 		end
 	else
 		print("[LifeBackend] ⏭️ Skipped oldest (age < 5):", age)
 	end
+	
+	-- CRITICAL: Invalidate cache after successful writes so next fetch gets fresh data
+	if wroteRichest then
+		invalidateLeaderboardCache("richest")
+	end
+	if wroteOldest then
+		invalidateLeaderboardCache("oldest")
+	end
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- LEADERBOARD CACHING: Prevent DataStore spam by caching results
--- Cache lasts 60 seconds to reduce API calls significantly
+-- Cache lasts 60 seconds BUT invalidates immediately when new data is written
 -- ═══════════════════════════════════════════════════════════════════════════════
 local leaderboardCache = {
-	richest = { data = {}, timestamp = 0 },
-	oldest = { data = {}, timestamp = 0 },
+	richest = { data = {}, timestamp = 0, dirty = false },
+	oldest = { data = {}, timestamp = 0, dirty = false },
 }
-local LEADERBOARD_CACHE_DURATION = 60 -- Cache for 60 seconds (increased from 30)
+local LEADERBOARD_CACHE_DURATION = 60 -- Cache for 60 seconds
 local lastLeaderboardFetch = 0
 local LEADERBOARD_FETCH_COOLDOWN = 5 -- Minimum 5 seconds between ANY fetch
+
+-- Invalidate cache when new data is written (called after successful SetAsync)
+local function invalidateLeaderboardCache(leaderboardType)
+	if leaderboardType == "richest" or leaderboardType == "both" then
+		leaderboardCache.richest.dirty = true
+		leaderboardCache.richest.timestamp = 0 -- Force refresh on next fetch
+		print("[LifeBackend] 🔄 Invalidated richest leaderboard cache")
+	end
+	if leaderboardType == "oldest" or leaderboardType == "both" then
+		leaderboardCache.oldest.dirty = true
+		leaderboardCache.oldest.timestamp = 0 -- Force refresh on next fetch
+		print("[LifeBackend] 🔄 Invalidated oldest leaderboard cache")
+	end
+end
 
 -- Fetch global leaderboard data for client display (with caching)
 local function fetchGlobalLeaderboard(leaderboardType, limit)
 	limit = limit or 50
 	local now = os.time()
 	
-	-- Check cache first - return IMMEDIATELY if we have recent data
+	-- Get cache reference
 	local cache = leaderboardCache[leaderboardType]
-	if cache and (now - cache.timestamp) < LEADERBOARD_CACHE_DURATION and #cache.data > 0 then
+	
+	-- Check if cache is valid: NOT dirty, NOT expired, and HAS data
+	local cacheValid = cache 
+		and not cache.dirty 
+		and (now - cache.timestamp) < LEADERBOARD_CACHE_DURATION 
+		and #cache.data > 0
+	
+	if cacheValid then
 		print("[LifeBackend] 📊 Returning cached", leaderboardType, "leaderboard (" .. #cache.data .. " entries)")
 		return cache.data
 	end
 	
-	-- Global cooldown to prevent spam
+	-- Cache is invalid (dirty, expired, or empty) - need to fetch
+	-- But respect global cooldown to prevent spam
 	if (now - lastLeaderboardFetch) < LEADERBOARD_FETCH_COOLDOWN then
-		-- Too soon, return cached data (even if stale) or empty
+		-- Too soon to fetch again, return stale cache if available
 		if cache and #cache.data > 0 then
 			print("[LifeBackend] ⏳ Cooldown active, returning stale cache for", leaderboardType)
 			return cache.data
@@ -197,7 +233,8 @@ local function fetchGlobalLeaderboard(leaderboardType, limit)
 			return pages:GetCurrentPage()
 		end)
 
-		if dataSuccess and data then
+		if dataSuccess and data and #data > 0 then
+			-- SUCCESS with actual data - update cache
 			print("[LifeBackend] 📊 Fetched", #data, "entries for", leaderboardType, "leaderboard from DataStore")
 			for rank, entry in ipairs(data) do
 				local keyParts = string.split(entry.key, "_")
@@ -214,16 +251,28 @@ local function fetchGlobalLeaderboard(leaderboardType, limit)
 				})
 			end
 			
-			-- Update cache on success
+			-- ONLY cache successful fetches with actual data
+			-- Clear dirty flag since we just fetched fresh data
 			leaderboardCache[leaderboardType] = {
 				data = results,
 				timestamp = now,
+				dirty = false,
 			}
+		elseif dataSuccess and data and #data == 0 then
+			-- Success but empty - leaderboard has no entries yet
+			-- DON'T cache empty results, return empty but keep old cache for fallback
+			print("[LifeBackend] 📊", leaderboardType, "leaderboard is empty (no entries yet)")
+			return {}
+		else
+			-- Failed to get page data
+			warn("[LifeBackend] ⚠️ Failed to get page data for", leaderboardType)
 		end
 	else
-		-- On failure, return cached data if available
-		warn("[LifeBackend] ⚠️ Failed to fetch", leaderboardType, "leaderboard, returning cache")
+		-- GetSortedAsync failed - DON'T cache the failure
+		warn("[LifeBackend] ⚠️ Failed to fetch", leaderboardType, "leaderboard:", pages or "unknown error")
+		-- Return stale cache if available, don't cache the failure
 		if cache and #cache.data > 0 then
+			print("[LifeBackend] 📊 Returning stale cache after fetch failure")
 			return cache.data
 		end
 	end
@@ -13087,12 +13136,20 @@ function LifeBackend:setupRemotes()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- GLOBAL LEADERBOARD HANDLER: Fetch global leaderboard data for client
 	-- User complaint: "leaderboard... ITS FOR EVERYBODY WHO PLAYS GAME"
+	-- Supports force refresh to bypass cache when user clicks refresh button
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	self.remotes.GetGlobalLeaderboard.OnServerInvoke = function(player, leaderboardType, limit)
+	self.remotes.GetGlobalLeaderboard.OnServerInvoke = function(player, leaderboardType, limit, forceRefresh)
 		-- leaderboardType is "richest" or "oldest"
 		-- CRITICAL FIX: Accept limit parameter from client for TOP 50 leaderboards!
 		-- Clamp limit to prevent abuse (1-100 entries max)
 		local safeLimit = math.clamp(limit or 50, 1, 100)
+		
+		-- If force refresh requested, invalidate cache first
+		if forceRefresh then
+			print("[LifeBackend] 🔄 Force refresh requested by", player.Name, "for", leaderboardType)
+			invalidateLeaderboardCache(leaderboardType)
+		end
+		
 		local results = fetchGlobalLeaderboard(leaderboardType, safeLimit)
 		return results
 	end
