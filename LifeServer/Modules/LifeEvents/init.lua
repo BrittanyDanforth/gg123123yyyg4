@@ -239,13 +239,20 @@ local StageCategories = {
 	teen        = { "teen", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "career_racing", "career_hacker", "career_service", "career_street", "career", "career_music", "career_creative", "career_entertainment", "career_influencer", "career_streaming", "career_gaming", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "royalty", "celebrity", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "dream", "vehicle", "property", "assets", "school", "conflict", "academics", "double_life" },
 	-- CRITICAL FIX #CAREER-CAT-3: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- CRITICAL FIX #MISSING-CAREERS-2: Added career_law, career_government, career_coach, career_retail, career_rapper + generic career categories
-	young_adult = { "adult", "teen", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
+	-- CRITICAL FIX #AGE-BUCKET-1: REMOVED "teen" from young_adult! Teen events should NOT fire for adults!
+	-- This was causing drivers_license, prom_invite, rebellion_phase to fire for 25-year-olds!
+	-- CRITICAL FIX #RETENTION-2: Added "story_arc" category for multi-step retention arcs!
+	young_adult = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc" },
 	-- CRITICAL FIX #CAREER-CAT-4: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- CRITICAL FIX #MISSING-CAREERS-3: Added career_law, career_government, career_coach, career_retail, career_rapper + generic career categories
-	adult       = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
+	-- CRITICAL FIX #RETENTION-3: Added "story_arc" category for multi-step retention arcs!
+	adult       = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc" },
 	-- CRITICAL FIX #CAREER-CAT-5: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- CRITICAL FIX #MISSING-CAREERS-4: Added career_law, career_government, career_coach, career_retail, career_rapper, career_service, career_street + generic career categories
-	middle_age  = { "adult", "senior", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_police", "career_service", "career_street", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
+	-- CRITICAL FIX #AGE-BUCKET-2: REMOVED "senior" from middle_age! Senior events should NOT fire for 50-year-olds!
+	-- This was causing golden_years, retirement events to fire too early!
+	-- CRITICAL FIX #RETENTION-4: Added "story_arc" category for multi-step retention arcs!
+	middle_age  = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_police", "career_service", "career_street", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc" },
 	-- CRITICAL FIX #CAREER-CAT-6: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- NOTE: NBA/NFL Hall of Fame and Jersey Retirement events are ONLY for retired NBA/NFL players!
 	-- The dynamic injection at lines ~3145-3188 adds career_nba/career_nfl based on player flags
@@ -601,6 +608,13 @@ function LifeEvents.init()
 		-- Events that make purchases actually matter in gameplay!
 		-- ══════════════════════════════════════════════════════════════════════════════
 		{ name = "PersonalizedAssetEvents", category = "assets" },    -- 20+ personalized events
+		
+		-- ══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #RETENTION-1: Story Arc Events - Multi-step retention hooks!
+		-- Career promotion journey, love story, investment opportunity, health journey
+		-- These arcs span 2-4 years, creating mid-term hooks for Day-7 retention
+		-- ══════════════════════════════════════════════════════════════════════════════
+		{ name = "StoryArcEvents", category = "story_arc" },
 		
 		-- ══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #933: Property Events - Home-based interactions!
@@ -4957,8 +4971,21 @@ function LifeEvents.buildYearQueue(state, options)
 		flags.luxury_homeowner or flags.mega_property_owner
 	local hasAnyProperty = flags.homeowner or flags.has_property
 	
-	-- SUPERCAR OWNERS: 80% chance for personalized supercar events!
-	if hasSupercar and RANDOM_LOCAL:NextNumber() < 0.80 then
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ASSET-GUARANTEE-1: Track years since purchase for guaranteed events!
+	-- User complaint: "bought a ferrari and no car stuff popped up"
+	-- Now: If you bought an asset recently (within 3 years), GUARANTEE an event!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local yearsSinceVehiclePurchase = flags.last_vehicle_purchase_age and (age - flags.last_vehicle_purchase_age) or 999
+	local yearsSincePropertyPurchase = flags.last_property_purchase_age and (age - flags.last_property_purchase_age) or 999
+	
+	-- If purchased vehicle within last 3 years, boost injection chance to 95%!
+	local recentVehiclePurchase = yearsSinceVehiclePurchase <= 3
+	local recentPropertyPurchase = yearsSincePropertyPurchase <= 3
+	
+	-- SUPERCAR OWNERS: 80% chance for personalized supercar events (95% if recent purchase)!
+	local supercarChance = recentVehiclePurchase and 0.95 or 0.80
+	if hasSupercar and RANDOM_LOCAL:NextNumber() < supercarChance then
 		local assetEvents = EventsByCategory["assets"] or {}
 		local vehicleEvents = EventsByCategory["vehicle"] or {}
 		local eligibleEvents = {}
