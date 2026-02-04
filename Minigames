@@ -4409,31 +4409,42 @@ function Minigames:createCombatGame()
 	self.combatPrompt.Parent = self.combatCard
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: BIGGER BUTTONS that fill the combat area properly
+	-- CRITICAL FIX: RESPONSIVE BUTTONS that fill the combat area properly
 	-- User feedback: "THE FIGHTING MINIGAME SCREEN BUTTONS ARE REALLY SMALL FOR ME 
-	-- NOT FILLING THE THINGY AT BOTTOM"
-	-- Solution: Use larger buttons (48px height), bigger text (14px), fill the space
+	-- NOT FILLING THE THINGY AT BOTTOM" and "TINY BUTTONS ETC WHEN ON BIG SCREEN"
+	-- Solution: Use RELATIVE positioning/sizing that fills remaining space on ANY screen
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	
-	-- Calculate available space - card is 90% of screen, buttons should fill bottom
-	local COMBAT_BTN_HEIGHT = px(48)  -- BIGGER buttons for mobile
-	local COMBAT_BTN_TEXT = textSize(14)  -- BIGGER text for readability
+	-- CRITICAL FIX: Use percentage-based positioning instead of fixed pixels
+	-- TOP_Y_SCALE = where bottom section begins (% from top of card)
+	-- BOTTOM_PAD_SCALE = padding from bottom (% of card)
+	local TOP_Y_SCALE = 0.38  -- 38% from top (right under the prompt area)
+	local BOTTOM_PAD_SCALE = 0.02  -- 2% padding from bottom
+	
+	-- Calculate button sizing to fill available space nicely
+	-- Buttons should be at least 40px but scale with screen size
+	local COMBAT_BTN_TEXT = textSize(14)  -- Readable text
 	local COMBAT_BTN_SPACING = px(6)  -- Good spacing between buttons
 	
-	-- Location buttons container (phase 1) - fills remaining card space
+	-- Location buttons container (phase 1) - FILLS REMAINING CARD SPACE
 	self.combatLocationFrame = Instance.new("Frame")
-	self.combatLocationFrame.Size = UDim2.new(0.95, 0, 0, px(320))  -- TALLER frame
+	-- Position at 38% from top, fill to near bottom
 	self.combatLocationFrame.AnchorPoint = Vector2.new(0.5, 0)
-	self.combatLocationFrame.Position = UDim2.new(0.5, 0, 0, px(265))
+	self.combatLocationFrame.Position = UDim2.new(0.5, 0, TOP_Y_SCALE, 0)
+	-- Size: 95% width, fill remaining height minus bottom padding
+	self.combatLocationFrame.Size = UDim2.new(0.95, 0, 1 - TOP_Y_SCALE - BOTTOM_PAD_SCALE, 0)
 	self.combatLocationFrame.BackgroundTransparency = 1
 	self.combatLocationFrame.ZIndex = 202
 	self.combatLocationFrame.Parent = self.combatCard
 
-	-- 3-column grid with BIGGER buttons
+	-- 3-column grid - buttons auto-size to fill available space
 	local locGrid = Instance.new("UIGridLayout")
-	locGrid.CellSize = UDim2.new(0.32, 0, 0, COMBAT_BTN_HEIGHT)  -- BIGGER buttons
-	locGrid.CellPadding = UDim2.new(0.01, 0, 0, COMBAT_BTN_SPACING)
+	-- CRITICAL: Use scale-based cell size that fills the container properly
+	-- 3 columns = ~32% width each, height fills evenly with 4 rows
+	locGrid.CellSize = UDim2.new(0.32, 0, 0.22, 0)  -- ~22% height each = 4 rows fit nicely
+	locGrid.CellPadding = UDim2.new(0.01, 0, 0.02, 0)  -- Percentage-based padding
 	locGrid.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	locGrid.SortOrder = Enum.SortOrder.LayoutOrder
 	locGrid.Parent = self.combatLocationFrame
 
 	self.combatLocationBtns = {}
@@ -4441,14 +4452,21 @@ function Minigames:createCombatGame()
 		local btn = Instance.new("TextButton")
 		btn.BackgroundColor3 = C.Blue
 		btn.Font = F.Button
-		btn.TextSize = COMBAT_BTN_TEXT  -- BIGGER text
+		btn.TextSize = COMBAT_BTN_TEXT
 		btn.TextColor3 = C.White
-		-- CRITICAL FIX: Nil guards to prevent concatenation errors
+		btn.TextScaled = true  -- CRITICAL: Scale text to fit button on any screen
 		btn.Text = (loc.emoji or "⚔️") .. " " .. (loc.name or "Target")
 		btn.AutoButtonColor = false
 		btn.ZIndex = 203
+		btn.LayoutOrder = i
 		btn.Parent = self.combatLocationFrame
 		corner(btn, px(8))
+		
+		-- Add text size constraint so it doesn't get too big
+		local tsc = Instance.new("UITextSizeConstraint")
+		tsc.MaxTextSize = 18
+		tsc.MinTextSize = 10
+		tsc.Parent = btn
 
 		self.combatLocationBtns[i] = { btn = btn, data = loc }
 	end
@@ -4457,42 +4475,56 @@ function Minigames:createCombatGame()
 	local defendBtn = Instance.new("TextButton")
 	defendBtn.BackgroundColor3 = C.Purple
 	defendBtn.Font = F.Button
-	defendBtn.TextSize = COMBAT_BTN_TEXT  -- BIGGER text
+	defendBtn.TextSize = COMBAT_BTN_TEXT
+	defendBtn.TextScaled = true
 	defendBtn.TextColor3 = C.White
 	defendBtn.Text = "🛡️ Block"
 	defendBtn.AutoButtonColor = false
 	defendBtn.ZIndex = 203
+	defendBtn.LayoutOrder = 100
 	defendBtn.Parent = self.combatLocationFrame
 	corner(defendBtn, px(8))
+	local tsc1 = Instance.new("UITextSizeConstraint")
+	tsc1.MaxTextSize = 18
+	tsc1.MinTextSize = 10
+	tsc1.Parent = defendBtn
 	self.combatDefendBtn = defendBtn
 
 	local runBtn = Instance.new("TextButton")
 	runBtn.BackgroundColor3 = C.Gray600
 	runBtn.Font = F.Button
-	runBtn.TextSize = COMBAT_BTN_TEXT  -- BIGGER text
+	runBtn.TextSize = COMBAT_BTN_TEXT
+	runBtn.TextScaled = true
 	runBtn.TextColor3 = C.White
 	runBtn.Text = "🏃 Run Away"
 	runBtn.AutoButtonColor = false
 	runBtn.ZIndex = 203
+	runBtn.LayoutOrder = 101
 	runBtn.Parent = self.combatLocationFrame
 	corner(runBtn, px(8))
+	local tsc2 = Instance.new("UITextSizeConstraint")
+	tsc2.MaxTextSize = 18
+	tsc2.MinTextSize = 10
+	tsc2.Parent = runBtn
 	self.combatRunBtn = runBtn
 
-	-- Attack type buttons container (phase 2) - same sizing
+	-- Attack type buttons container (phase 2) - SAME RESPONSIVE SIZING
 	self.combatAttackFrame = Instance.new("Frame")
-	self.combatAttackFrame.Size = UDim2.new(0.95, 0, 0, px(320))  -- TALLER frame
 	self.combatAttackFrame.AnchorPoint = Vector2.new(0.5, 0)
-	self.combatAttackFrame.Position = UDim2.new(0.5, 0, 0, px(265))
+	self.combatAttackFrame.Position = UDim2.new(0.5, 0, TOP_Y_SCALE, 0)
+	self.combatAttackFrame.Size = UDim2.new(0.95, 0, 1 - TOP_Y_SCALE - BOTTOM_PAD_SCALE, 0)
 	self.combatAttackFrame.BackgroundTransparency = 1
 	self.combatAttackFrame.Visible = false
 	self.combatAttackFrame.ZIndex = 202
 	self.combatAttackFrame.Parent = self.combatCard
 
-	-- 3-column grid for attack types with BIGGER buttons
+	-- 3-column grid for attack types - fills available space
 	local atkGrid = Instance.new("UIGridLayout")
-	atkGrid.CellSize = UDim2.new(0.32, 0, 0, COMBAT_BTN_HEIGHT)  -- BIGGER buttons
-	atkGrid.CellPadding = UDim2.new(0.01, 0, 0, COMBAT_BTN_SPACING)
+	-- 5 rows of attacks (13 attacks + empty cells = fills nicely)
+	atkGrid.CellSize = UDim2.new(0.32, 0, 0.18, 0)  -- ~18% height = 5 rows fit
+	atkGrid.CellPadding = UDim2.new(0.01, 0, 0.02, 0)  -- Percentage-based padding
 	atkGrid.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	atkGrid.SortOrder = Enum.SortOrder.LayoutOrder
 	atkGrid.Parent = self.combatAttackFrame
 
 	self.combatAttackBtns = {}
@@ -4500,27 +4532,34 @@ function Minigames:createCombatGame()
 		local btn = Instance.new("TextButton")
 		btn.BackgroundColor3 = C.Red
 		btn.Font = F.Button
-		btn.TextSize = COMBAT_BTN_TEXT  -- BIGGER text
+		btn.TextSize = COMBAT_BTN_TEXT
+		btn.TextScaled = true  -- CRITICAL: Scale text to fit
 		btn.TextColor3 = C.White
-		-- CRITICAL FIX: Nil guards to prevent concatenation errors
 		btn.Text = (atk.emoji or "👊") .. " " .. (atk.name or "Attack")
 		btn.AutoButtonColor = false
 		btn.ZIndex = 203
+		btn.LayoutOrder = i
 		btn.Parent = self.combatAttackFrame
 		corner(btn, px(8))
+		
+		-- Add text size constraint
+		local tsc = Instance.new("UITextSizeConstraint")
+		tsc.MaxTextSize = 18
+		tsc.MinTextSize = 10
+		tsc.Parent = btn
 
 		self.combatAttackBtns[i] = { btn = btn, data = atk }
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Result panel - MOBILE RESPONSIVE with percentage-based sizing
+	-- CRITICAL FIX: Result panel - FILLS REMAINING SPACE like location/attack frames
 	-- Shows round-by-round combat results
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	self.combatResultFrame = Instance.new("Frame")
-	-- Use percentage height and position relative to card
-	self.combatResultFrame.Size = UDim2.new(0.95, 0, 0.45, 0)  -- 45% of card height
-	self.combatResultFrame.AnchorPoint = Vector2.new(0.5, 1)
-	self.combatResultFrame.Position = UDim2.new(0.5, 0, 1, -px(10))  -- Anchored to bottom
+	-- Use same positioning as location/attack frames - fills remaining space
+	self.combatResultFrame.AnchorPoint = Vector2.new(0.5, 0)
+	self.combatResultFrame.Position = UDim2.new(0.5, 0, TOP_Y_SCALE, 0)
+	self.combatResultFrame.Size = UDim2.new(0.95, 0, 1 - TOP_Y_SCALE - BOTTOM_PAD_SCALE, 0)
 	self.combatResultFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
 	self.combatResultFrame.Visible = false
 	self.combatResultFrame.ZIndex = 202
@@ -4530,7 +4569,8 @@ function Minigames:createCombatGame()
 
 	-- Scrollable text area for round results
 	local resultScroll = Instance.new("ScrollingFrame")
-	resultScroll.Size = UDim2.new(1, 0, 1, -(isTinyPhone() and 50 or px(60)))
+	-- CRITICAL FIX: Use percentage-based sizing for responsive layout
+	resultScroll.Size = UDim2.new(1, 0, 0.82, 0)  -- 82% of parent, leaves room for button
 	resultScroll.Position = UDim2.new(0, 0, 0, 0)
 	resultScroll.BackgroundTransparency = 1
 	resultScroll.BorderSizePixel = 0

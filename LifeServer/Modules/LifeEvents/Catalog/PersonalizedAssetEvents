@@ -1149,12 +1149,15 @@ local PersonalizedAssetEvents = {
 		weight = 5,
 		minAge = 18, maxAge = 80,
 		baseChance = 0.30,
-		cooldown = 6,
+		cooldown = 999, -- CRITICAL FIX: Only trigger ONCE per life to avoid annoyance
+		oneTime = true, -- One time only - user requested this not be annoying
 		stage = STAGE,
 		ageBand = "adult",
 		tags = { "car", "insurance", "money" },
-		blockedByFlags = { in_prison = true },
+		blockedByFlags = { in_prison = true, had_insurance_event = true },
 		eligibility = function(state)
+			-- Only trigger once per life
+			if state.Flags and state.Flags.had_insurance_event then return false end
 			return state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0
 		end,
 		
