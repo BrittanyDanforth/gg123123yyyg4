@@ -727,6 +727,54 @@ local AWARD_DEFINITIONS = {
 	
 	-- Story arc completion tracking
 	{ id = "story_arc_completed", check = function(state) return state and state.Flags and state.Flags.life_opportunity_completed end },
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #18: Family/Life achievements for older players!
+	-- BUG: No achievements for grandparents, long marriages, or retirement milestones
+	-- These are important for Day 7 retention - players who live long lives should get rewarded!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Family achievements
+	{ id = "grandparent", check = function(state) return state and state.Flags and state.Flags.grandparent end },
+	{ id = "great_grandparent", check = function(state) return state and state.Flags and state.Flags.great_grandparent end },
+	{ id = "big_family", check = function(state) 
+		if not state or not state.Relationships then return false end
+		local childCount = 0
+		for _, rel in pairs(state.Relationships) do
+			if type(rel) == "table" and (rel.role == "Son" or rel.role == "Daughter") then
+				childCount = childCount + 1
+			end
+		end
+		return childCount >= 5
+	end },
+	{ id = "empty_nest", check = function(state) 
+		return state and state.Flags and state.Flags.parent and state.Flags.empty_nest
+	end },
+	
+	-- Marriage achievements  
+	{ id = "silver_anniversary", check = function(state)
+		if not state or not state.Flags then return false end
+		local marriedAge = state.Flags.married_at_age
+		if not marriedAge then return false end
+		return state.Flags.married and (state.Age or 0) >= marriedAge + 25
+	end },
+	{ id = "golden_anniversary", check = function(state)
+		if not state or not state.Flags then return false end
+		local marriedAge = state.Flags.married_at_age
+		if not marriedAge then return false end
+		return state.Flags.married and (state.Age or 0) >= marriedAge + 50
+	end },
+	
+	-- Retirement achievements
+	{ id = "happy_retirement", check = function(state) return state and state.Flags and (state.Flags.retired or state.Flags.happily_retired) end },
+	{ id = "pension_collector", check = function(state) return state and state.Flags and state.Flags.pension_amount and state.Flags.pension_amount > 50000 end },
+	
+	-- Age achievements
+	{ id = "octogenarian", check = function(state) return state and (state.Age or 0) >= 80 end },
+	{ id = "nonagenarian", check = function(state) return state and (state.Age or 0) >= 90 end },
+	
+	-- Homeowner achievement
+	{ id = "homeowner", check = function(state) return state and state.Flags and (state.Flags.homeowner or state.Flags.owns_home or state.Flags.house_owner) end },
 }
 
 -- Function to check and unlock awards for a player
