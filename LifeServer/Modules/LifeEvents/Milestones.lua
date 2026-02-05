@@ -106,26 +106,36 @@ Milestones.events = {
 	-- ══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "turning_18",
-		title = "Official Adulthood",
+		title = "You're 18! 🎉",
 		emoji = "🎂",
-		-- CRITICAL FIX #FUN-5: Added text variations for the big 18!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #TEXT-SIMPLE-1: Simplified text - removed confusing language!
+		-- BUG: "selective service registration reminders is so boring and confusing"
+		-- FIX: Made all text variations fun, relatable, and easy to understand!
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		textVariants = {
-			"You're 18! LEGALLY AN ADULT! You can vote! Sign contracts! Get tattoos without permission! The world is your oyster... and also your responsibility now. No pressure!",
-			"HAPPY 18TH BIRTHDAY! Your parents look at you with a mix of pride and terror. 'You're an adult now,' Mom says, tearing up. Dad hands you some official-looking papers. Taxes are coming. Adulthood is real.",
-			"You blow out 18 candles and suddenly everything feels different. You can buy lottery tickets! Open a bank account! Move out! The possibilities are endless. The responsibilities are also endless. Hmm.",
-			"18 YEARS OLD! You wake up expecting to feel different. You don't. But legally? EVERYTHING has changed. You're responsible for yourself now. The training wheels are officially off.",
-			"The big 1-8! Your friends throw you a party with a cake that says 'Congrats, you survived childhood!' Dark humor aside, you actually made it. Now what?",
-			"You're finally 18! Your inbox is already flooding with selective service registration reminders, voter registration forms, and credit card offers. This is what adulthood looks like, apparently.",
-			"EIGHTEEN! Your little sibling asks if you feel any different. You say no. But secretly? You're terrified and excited in equal measure. This is it. The rest of your life starts now.",
-			"Happy 18th! Your grandparents gave you a card with cash and a note: 'Welcome to paying bills!' Thanks, Grandma. Really feeling the love and the existential dread.",
+			"You're 18! FINALLY AN ADULT! You can do so many things now - vote, sign contracts, get your own place! The world is yours!",
+			"HAPPY 18TH BIRTHDAY! 🎉 Your parents look at you with pride. 'You're grown up now!' Mom says, tearing up. This is YOUR time!",
+			"You blow out 18 candles and suddenly everything feels different. You can do adult stuff now! The possibilities are ENDLESS!",
+			"18 YEARS OLD! You wake up expecting to feel different. You don't... but legally? EVERYTHING has changed. You're an adult now!",
+			"The big 1-8! Your friends throw you an epic party. 'You survived being a kid!' someone shouts. Now the REAL adventure begins!",
+			"You're finally 18! Time to figure out what you want to do with your life. College? Work? Travel? The choice is YOURS!",
+			"EIGHTEEN! Your little sibling asks if you feel any different. You shrug. But inside? You're excited and nervous. This is it!",
+			"Happy 18th! Your grandma gave you cash and said 'Buy something nice!' You're thinking... maybe save it? Or maybe not. You're an adult now!",
+			"18! 🎂 Everyone keeps saying 'You're an adult now!' like it's supposed to mean something. But honestly? You're still just YOU. And that's okay!",
+			"OFFICIALLY 18! You can vote, drive alone at night, and make your OWN decisions. No more asking for permission! Well... mostly.",
+			"You're 18! Your parents made you a cake that says 'ADULT'. You have no idea what you're doing but you're excited to find out!",
+			"The magic number! 18! You don't feel any different, but everyone treats you like you should have your life figured out. LOL. No pressure!",
 		},
-		text = "You're 18! Legally an adult now.",
+		text = "You're 18! You're officially an adult now!",
 		questionVariants = {
-			"How do you feel about adulthood?",
+			"How do you feel about being 18?",
 			"What's your first move as an adult?",
 			"Ready for this new chapter?",
+			"How are you celebrating?",
+			"What's next for you?",
 		},
-		question = "How do you feel about adulthood?",
+		question = "How do you feel about being 18?",
 		minAge = 18, maxAge = 18,
 		oneTime = true,
 		priority = "high",

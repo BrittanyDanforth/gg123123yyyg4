@@ -536,13 +536,35 @@ Childhood.events = {
 		title = "Finding Your Passion",
 		emoji = "⭐",
 		text = "Something really captured your interest and imagination! This could shape your future!",
-		-- CRITICAL FIX: Added text variations for more personalized experience!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #TEXT-VARIETY-1: Massively expanded text variations!
+		-- BUG: "finding your passion doesn't have any variety on the text"
+		-- FIX: Added 15+ unique text variations for more engaging experience!
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		textVariants = {
-			"You stayed up way too late doing something you love. This might be your thing!",
-			"Your teacher noticed you're really good at something. They think you have talent!",
+			"You stayed up way too late doing something you love. Your parents had to drag you to bed!",
+			"Your teacher noticed you're really good at something. 'You have a gift!' they said.",
 			"You can't stop thinking about this one thing. It makes you SO happy!",
-			"Everyone notices how focused you get when doing this. It's like magic!",
+			"Everyone notices how focused you get when doing this. It's like you're in another world!",
 			"You found something that makes time fly by. Hours feel like minutes!",
+			"At recess, while other kids were playing, you were thinking about THIS.",
+			"You asked for birthday presents related to just ONE thing. You're obsessed!",
+			"Your mom caught you practicing this at 3 AM. 'Go to sleep!' But you couldn't stop.",
+			"Every drawing you make, every story you tell - it all comes back to this!",
+			"You watched a YouTube video about it and suddenly 4 hours passed. WHOOPS.",
+			"When adults ask what you want to be, you ALWAYS say the same thing now.",
+			"You dream about this. Like, actual dreams while sleeping!",
+			"Your friends are starting to call you 'the kid who loves [THING]'. And you LIKE it.",
+			"Something just clicked in your brain. THIS is what you want to do forever!",
+			"You feel different when you do this. More... alive. More YOU.",
+		},
+		-- CRITICAL FIX #TEXT-VARIETY-2: Added question variations too!
+		questionVariants = {
+			"What's got you so excited?",
+			"What's your new obsession?",
+			"What can't you stop thinking about?",
+			"What makes your heart race?",
+			"What's YOUR thing?",
 		},
 		question = "What got you excited?",
 		minAge = 6, maxAge = 12,
