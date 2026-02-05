@@ -1650,7 +1650,8 @@ LifeExperiences.events = {
 		emoji = "🎓",
 		text = "All those years of hard work in school? They're paying dividends!",
 		question = "What opportunity arose?",
-		minAge = 22, maxAge = 45,
+		-- MINOR FIX #6: Extended maxAge from 45 to 60 - education pays off at any age!
+		minAge = 22, maxAge = 60,
 		baseChance = 0.35,
 		cooldown = 10,
 		oneTime = true,
@@ -1781,7 +1782,8 @@ LifeExperiences.events = {
 	emoji = "👑",
 	text = "Remember being the popular kid in school? Someone from back then reached out!",
 	question = "What do they want?",
-	minAge = 25, maxAge = 50,
+	-- MINOR FIX #7: Extended maxAge from 50 to 70 - old friends reconnect at reunions!
+	minAge = 25, maxAge = 70,
 	baseChance = 0.3,
 	cooldown = 15,
 	oneTime = true,
@@ -1868,7 +1870,8 @@ LifeExperiences.events = {
 	emoji = "😈",
 	text = "Your troublemaking childhood has caught up with you...",
 	question = "What happened?",
-	minAge = 20, maxAge = 45,
+	-- MINOR FIX #8: Extended maxAge from 45 to 55 - past catches up at any age!
+	minAge = 20, maxAge = 55,
 	baseChance = 0.35,
 	cooldown = 10,
 	oneTime = true,
@@ -2064,7 +2067,8 @@ LifeExperiences.events = {
 	emoji = "🦋",
 	text = "You were always the quiet one... but that's changing.",
 	question = "What's happening?",
-	minAge = 16, maxAge = 40,
+	-- MINOR FIX #10: Extended maxAge from 40 to 55 - introverts can bloom at any age!
+	minAge = 16, maxAge = 55,
 	baseChance = 0.3,
 	cooldown = 10,
 	oneTime = true,
@@ -2100,7 +2104,8 @@ LifeExperiences.events = {
 	emoji = "🏃",
 	text = "Your athletic childhood has shaped who you are today!",
 	question = "How has it impacted you?",
-	minAge = 20, maxAge = 50,
+	-- MINOR FIX #9: Extended maxAge from 50 to 65 - athletic history impacts older adults too!
+	minAge = 20, maxAge = 65,
 	baseChance = 0.35,
 	cooldown = 12,
 	oneTime = true,
