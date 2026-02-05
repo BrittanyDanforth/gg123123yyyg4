@@ -1617,17 +1617,102 @@ Milestones.events = {
 		id = "retirement_day",
 		title = "Retirement Day",
 		emoji = "🎉",
-		textVariants = {
-			"Today is your last day of work. You're retiring!",
-			"The alarm clock rings for the last time. After decades of work, you're DONE.",
-			"You clear out your desk. Coworkers gather for cake. It's really happening - retirement!",
-			"The retirement party is in full swing. Everyone's sharing memories. You can't believe it's over.",
-			"Your boss hands you a gold watch. 'Thank you for your years of service.' Retirement begins NOW.",
-			"You walked in this morning as an employee. You'll walk out as a RETIREE. Freedom awaits!",
-			"They threw you a surprise retirement party. There are tears, laughs, and a big cake. The end of an era.",
-			"Your inbox is empty. Your calendar is clear. For the first time in decades, you have NOTHING scheduled.",
-		},
-		text = "Today is your last day of work. You're retiring!",
+		-- CRITICAL FIX #RETENTION-12: Job-specific retirement text!
+		-- BUG: "Im a firefighter so have it be having correct variations for correct jobs"
+		-- FIX: Dynamic text based on job category
+		text = function(state)
+			local jobName = state.CurrentJob and state.CurrentJob.name or "your job"
+			local jobCategory = state.CurrentJob and state.CurrentJob.category or ""
+			local jobId = state.CurrentJob and state.CurrentJob.id or ""
+			
+			-- First responder jobs (firefighter, EMT, paramedic, police)
+			if jobCategory == "first_responder" or jobId:find("firefighter") or jobId:find("fire_") or 
+			   jobId:find("emt") or jobId:find("paramedic") or jobId:find("police") or jobId:find("officer") then
+				local texts = {
+					"Your last shift at the station. After decades of saving lives, you're hanging up your gear for good.",
+					"The crew throws you a retirement party at the station. Tears, hugs, and stories of calls you'll never forget.",
+					"You polish your badge one last time. " .. jobName .. " - it wasn't just a job, it was a calling.",
+					"The bell rings for your final walkout. Your brothers and sisters line up to salute you. What a career.",
+					"Your locker is cleared out. Pictures of the crew, medals of valor, a lifetime of service. Time to rest.",
+				}
+				return texts[math.random(1, #texts)]
+			-- Medical jobs (doctor, nurse, surgeon)
+			elseif jobCategory == "medical" or jobId:find("doctor") or jobId:find("nurse") or 
+			       jobId:find("surgeon") or jobId:find("physician") then
+				local texts = {
+					"Your last rounds at the hospital. After healing thousands, it's time to heal yourself.",
+					"The staff throws you a surprise party in the break room. So many patients' lives you've touched.",
+					"You remove your scrubs for the last time. " .. jobName .. " was your life's work.",
+					"Former patients send cards and flowers. The impact you've made will outlive your career.",
+					"You walk out of the hospital one final time. Decades of saving lives - what a legacy.",
+				}
+				return texts[math.random(1, #texts)]
+			-- Military jobs
+			elseif jobCategory == "military" or state.Flags and (state.Flags.is_military or state.Flags.military_service) then
+				local texts = {
+					"Your final salute. After years of service to your country, you're hanging up the uniform.",
+					"The retirement ceremony is formal but emotional. Medals pinned, honors given, service complete.",
+					"You fold your uniform for the last time. Military life shaped who you are.",
+					"Fellow soldiers line up for a final tribute. 'Thank you for your service' takes on new meaning.",
+					"The flag is presented. Your military career ends with honor and pride.",
+				}
+				return texts[math.random(1, #texts)]
+			-- Teaching/Education jobs
+			elseif jobCategory == "education" or jobId:find("teacher") or jobId:find("professor") or jobId:find("principal") then
+				local texts = {
+					"Your last class. After educating generations, it's time to close the gradebook.",
+					"Students past and present gather for your retirement party. You've shaped so many lives.",
+					"You pack up your classroom decorations. " .. jobName .. " gave you purpose for decades.",
+					"Former students share how you changed their lives. The best teachers never truly retire.",
+					"The final bell rings. Your teaching career ends, but your impact lives on.",
+				}
+				return texts[math.random(1, #texts)]
+			-- Tech jobs
+			elseif jobCategory == "tech" or jobId:find("developer") or jobId:find("engineer") or jobId:find("programmer") then
+				local texts = {
+					"Your last commit pushed. After years of coding, it's time to log off for good.",
+					"The team throws a retirement party. So many projects shipped, so many bugs fixed.",
+					"You clean out your desk - multiple monitors, keyboards, a career in tech. What a ride.",
+					"Former colleagues share memes and inside jokes. Tech changed so much during your career.",
+					"You turn off your workstation one final time. Time to enjoy life outside the terminal.",
+				}
+				return texts[math.random(1, #texts)]
+			-- Creative jobs (actor, musician, writer)
+			elseif jobCategory == "creative" or jobCategory == "entertainment" or jobId:find("actor") or jobId:find("musician") then
+				local texts = {
+					"Your final performance. After years in the spotlight, it's time to take a bow.",
+					"Industry friends gather for your retirement celebration. What a career in entertainment!",
+					"You look back at the awards, the reviews, the memories. What a creative journey.",
+					"Fans send heartfelt messages thanking you for your work. Your art touched millions.",
+					"The curtain falls on your career. But legends never truly retire.",
+				}
+				return texts[math.random(1, #texts)]
+			-- Construction/Trades jobs
+			elseif jobCategory == "trades" or jobId:find("construction") or jobId:find("electrician") or 
+			       jobId:find("plumber") or jobId:find("mechanic") then
+				local texts = {
+					"Your last day on the job site. After years of building, it's time to rest those hands.",
+					"The crew throws you a retirement party. You've built things that will outlast you.",
+					"You put away your tools for the last time. " .. jobName .. " was honest, hard work.",
+					"Fellow tradesmen shake your hand. Years of skill and craftsmanship - a career well done.",
+					"You drive past buildings you helped create. Your work is everywhere. Time to enjoy it.",
+				}
+				return texts[math.random(1, #texts)]
+			-- Default office/generic jobs
+			else
+				local texts = {
+					"Today is your last day of work. You're retiring!",
+					"The alarm clock rings for the last time. After decades of work, you're DONE.",
+					"Your coworkers gather for cake and speeches. It's really happening - retirement!",
+					"The retirement party is in full swing. Everyone's sharing memories. You can't believe it's over.",
+					"You're handed a gold watch. 'Thank you for your years of service.' Retirement begins NOW.",
+					"You walked in this morning as an employee. You'll walk out as a RETIREE. Freedom awaits!",
+					"They threw you a surprise retirement party. Tears, laughs, and cake. The end of an era.",
+					"Your inbox is empty. Your calendar is clear. For the first time in decades, you have NOTHING scheduled.",
+				}
+				return texts[math.random(1, #texts)]
+			end
+		end,
 		questionVariants = {
 			"How do you feel?",
 			"What's going through your mind?",
