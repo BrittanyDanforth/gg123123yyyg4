@@ -22260,11 +22260,30 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		-- This ensures custom logic (like freeing from prison) actually runs
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		if eventDef.onComplete and type(eventDef.onComplete) == "function" then
+			print("[FLAG DEBUG] 🎓 Running eventDef.onComplete for event:", eventDef.id)
+			local flagsBefore = {}
+			for k, v in pairs(state.Flags or {}) do flagsBefore[k] = v end
+			
 			local success, err = pcall(function()
 				eventDef.onComplete(state, choice, eventDef, {})
 			end)
 			if not success then
 				warn("[LifeBackend] onComplete handler error:", err)
+			else
+				-- Log flags that changed from onComplete
+				print("[FLAG DEBUG] 🎓 onComplete finished. Checking for flag changes...")
+				for k, v in pairs(state.Flags or {}) do
+					if not flagsBefore[k] then
+						print("[FLAG DEBUG]   ✅ NEW FLAG (onComplete):", k, "=", tostring(v))
+					elseif flagsBefore[k] ~= v then
+						print("[FLAG DEBUG]   🔄 CHANGED (onComplete):", k, "=", tostring(v))
+					end
+				end
+			end
+		else
+			-- CRITICAL BUG FIX #1: Log when onComplete is missing (helps debug graduation issues)
+			if eventDef.id and eventDef.id:find("graduation") then
+				warn("[LifeBackend] ⚠️ GRADUATION EVENT has no onComplete handler! eventDef.id:", eventDef.id)
 			end
 		end
 
@@ -24805,6 +24824,41 @@ function LifeBackend:handlePrisonAction(player, actionId)
 			state.MobState = state.MobState or {}
 			state.MobState.inMob = true
 			state.MobState.heat = math.min(100, (state.MobState.heat or 0) + 20)
+		end
+
+		-- ═══════════════════════════════════════════════════════════════════════════
+		-- CRITICAL BUG FIX #2: Restore education state after prison escape!
+		-- User bug: "education shows Level: none but Progress: 50%"
+		-- Prison escape was NOT restoring suspended education like normal release does
+		-- ═══════════════════════════════════════════════════════════════════════════
+		if state.EducationData and state.EducationData.StatusBeforeJail == "enrolled" then
+			local schoolName = state.EducationData.InstitutionBeforeJail or state.EducationData.Institution or "school"
+			local progress = state.EducationData.ProgressBeforeJail or state.EducationData.Progress or 0
+			print(string.format("[PRISON_ESCAPE] 📚 Restoring education - School: %s, Progress: %d%%", schoolName, progress))
+			
+			-- Auto-restore education for escaped prisoners (they didn't get to choose)
+			state.EducationData.Status = "enrolled"
+			state.EducationData.StatusBeforeJail = nil
+			state.EducationData.ProgressBeforeJail = nil
+			state.EducationData.LevelBeforeJail = nil
+			state.EducationData.InstitutionBeforeJail = nil
+			state.EducationData.DegreeBeforeJail = nil
+			
+			-- Clear education suspension flags
+			state.Flags.education_suspended_by_jail = nil
+			state.Flags.had_education_before_jail = nil
+			
+			-- Restore active enrollment flags based on education level
+			local eduLevel = state.EducationData.Level
+			if eduLevel == "bachelor" or eduLevel == "college" then
+				state.Flags.in_college = true
+				state.Flags.college_student = true
+			elseif eduLevel == "trade" then
+				state.Flags.in_trade_school = true
+				state.Flags.trade_school_student = true
+			elseif eduLevel == "graduate" or eduLevel == "masters" then
+				state.Flags.in_graduate_school = true
+			end
 		end
 
 		-- Player won the minigame - they escape successfully!
@@ -27419,6 +27473,49 @@ function LifeBackend:getEducationInfo(player)
 	end
 	local edu = state.EducationData or { Status = "none" }
 	state.Stats = state.Stats or {}
+	local flags = state.Flags or {}
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL BUG FIX #3: Derive education level from multiple sources!
+	-- User bug: "education shows Level: none but Progress: 50%"
+	-- Problem: state.Education was nil but EducationData.Level had "trade"
+	-- Solution: Use education flags and EducationData as fallbacks for level
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local educationLevel = state.Education
+	
+	-- FALLBACK 1: Use EducationData.Level if state.Education is nil/none
+	if (not educationLevel or educationLevel == "none" or educationLevel == "") and edu.Level then
+		educationLevel = edu.Level
+		-- Also fix state.Education for consistency
+		state.Education = educationLevel
+		print("[EDU_FIX] 🔧 Fixed state.Education from EducationData.Level:", educationLevel)
+	end
+	
+	-- FALLBACK 2: Derive from education flags if still missing
+	if not educationLevel or educationLevel == "none" or educationLevel == "" then
+		if flags.graduated_high_school or flags.high_school_graduate or flags.has_diploma then
+			educationLevel = "high_school"
+			state.Education = "high_school"
+			print("[EDU_FIX] 🔧 Fixed state.Education from graduation flags: high_school")
+		elseif flags.in_high_school then
+			educationLevel = "in_high_school"
+		end
+	end
+	
+	-- FALLBACK 3: If enrolled in something, derive level from enrollment
+	if edu.Status == "enrolled" or edu.Status == "suspended" then
+		if flags.in_college or flags.college_student then
+			if not educationLevel or educationLevel == "none" then
+				educationLevel = "high_school"  -- Must have graduated HS to be in college
+				state.Education = "high_school"
+			end
+		elseif flags.in_trade_school or flags.trade_school_student then
+			if not educationLevel or educationLevel == "none" then
+				educationLevel = "high_school"  -- Must have graduated HS for trade school
+				state.Education = "high_school"
+			end
+		end
+	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: GPA should be FROZEN after graduation!
@@ -27443,9 +27540,9 @@ function LifeBackend:getEducationInfo(player)
 
 	return {
 		success = true,
-		level = state.Education,
+		level = educationLevel,
 		-- CRITICAL FIX: Add human-readable education level display
-		levelDisplay = formatEducation(state.Education),
+		levelDisplay = formatEducation(educationLevel),
 		institution = edu.Institution or "Local School",
 		gpa = rawGPA,
 		progress = edu.Progress or 0,
