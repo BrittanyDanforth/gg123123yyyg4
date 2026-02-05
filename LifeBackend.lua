@@ -8102,10 +8102,40 @@ end
 local ActivityCatalog = {
 	read = { stats = { Smarts = 5, Happiness = 2 }, feed = "read a novel", cost = 0 },
 	study = { stats = { Smarts = 6 }, feed = "studied hard", cost = 0 },
-	meditate = { stats = { Happiness = 5, Health = 2 }, feed = "meditated", cost = 0 },
-	gym = { stats = { Health = 8, Looks = 3 }, feed = "hit the gym", cost = 0, unlockFlag = "gym_rat" },
-	run = { stats = { Health = 7, Happiness = 3 }, feed = "went on a run", cost = 0 },
-	yoga = { stats = { Health = 6, Happiness = 4 }, feed = "did yoga", cost = 0 },
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPAM-1: Added per-year limits to stat-boosting activities!
+	-- BUG: "I can spam go to the gym and meditate and get max health"
+	-- FIX: Now gym/meditate/yoga/run have maxPerYear limits with diminishing returns
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	meditate = { 
+		stats = { Happiness = 5, Health = 2 }, 
+		feed = "meditated", 
+		cost = 0,
+		maxPerYear = 3, -- Can only meditate 3 times per year for full effect
+		diminishingReturns = true, -- Stats reduce with each use
+	},
+	gym = { 
+		stats = { Health = 8, Looks = 3 }, 
+		feed = "hit the gym", 
+		cost = 0, 
+		unlockFlag = "gym_rat",
+		maxPerYear = 4, -- Can go to gym 4 times per year for full effect
+		diminishingReturns = true, -- Stats reduce with each use
+	},
+	run = { 
+		stats = { Health = 7, Happiness = 3 }, 
+		feed = "went on a run", 
+		cost = 0,
+		maxPerYear = 4, -- Can run 4 times per year for full effect
+		diminishingReturns = true,
+	},
+	yoga = { 
+		stats = { Health = 6, Happiness = 4 }, 
+		feed = "did yoga", 
+		cost = 0,
+		maxPerYear = 3, -- Can do yoga 3 times per year for full effect
+		diminishingReturns = true,
+	},
 	spa = { stats = { Happiness = 8, Looks = 4, Health = 2 }, feed = "enjoyed a spa day", cost = 200 },
 	salon = { stats = { Looks = 5, Happiness = 3 }, feed = "visited the salon", cost = 80 },
 
@@ -22649,10 +22679,17 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	-- CRITICAL FIX #5: GENERAL ACTIVITY LIMITS PER YEAR
 	-- Prevents grinding same activities repeatedly (except some basics like gym, reading)
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPAM-2: Removed gym/meditate from unlimited activities!
+	-- BUG: "I can spam go to the gym and meditate and get max health"
+	-- FIX: Stat-boosting activities now have per-year limits with diminishing returns
+	-- Only truly passive/educational activities should be unlimited
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	local UNLIMITED_ACTIVITIES = {
-		-- Basic activities that can be done often (no per-year limit)
-		gym = true, meditate = true, read = true, sleep = true, tv = true, 
-		walk = true, jog = true, study = true, library = true, nap_time = true,
+		-- Basic passive activities that can be done often (no per-year limit)
+		-- NOTE: gym, meditate, run, yoga REMOVED - they now have maxPerYear limits
+		read = true, sleep = true, tv = true, 
+		walk = true, study = true, library = true, nap_time = true,
 		play_outside = true, play_toys = true, play_blocks = true, playground = true,
 		coloring = true, play_dolls = true, bubbles = true, watch_cartoons = true,
 		-- CRITICAL FIX: Add missing baby/toddler activities that should be unlimited
@@ -22662,9 +22699,60 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		high_school = true, college = true, graduate_school = true, medical_school = true,
 		law_school = true, business_school = true, get_ged = true,
 	}
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPAM-3: Activities with per-year limits and diminishing returns
+	-- These can be done multiple times but give less benefit each time
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local LIMITED_STAT_ACTIVITIES = {
+		gym = { maxPerYear = 4, diminishRate = 0.5 }, -- 100%, 50%, 25%, 12.5% effectiveness
+		meditate = { maxPerYear = 3, diminishRate = 0.5 },
+		run = { maxPerYear = 4, diminishRate = 0.5 },
+		yoga = { maxPerYear = 3, diminishRate = 0.5 },
+		jog = { maxPerYear = 4, diminishRate = 0.5 },
+		swimming = { maxPerYear = 3, diminishRate = 0.5 },
+		cycling = { maxPerYear = 3, diminishRate = 0.5 },
+		martial_arts = { maxPerYear = 3, diminishRate = 0.5 },
+	}
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPAM-4: Check per-year limits for stat-boosting activities!
+	-- BUG: "I can spam go to the gym and meditate and get max health"
+	-- FIX: These activities have strict per-year limits with diminishing returns
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local limitedActivityInfo = LIMITED_STAT_ACTIVITIES[activityId]
+	local diminishingMultiplier = 1.0 -- Will be reduced based on usage
+	
+	if limitedActivityInfo then
+		local activityCount = playerLimits.activityCountsThisYear[activityId] or 0
+		local maxPerYear = limitedActivityInfo.maxPerYear or 4
+		
+		-- Calculate diminishing returns multiplier
+		-- Each use reduces effectiveness: 1st=100%, 2nd=50%, 3rd=25%, etc.
+		local diminishRate = limitedActivityInfo.diminishRate or 0.5
+		diminishingMultiplier = math.pow(diminishRate, activityCount)
+		
+		-- Hard cap: after max uses, activity is blocked for the year
+		if activityCount >= maxPerYear then
+			return { 
+				success = false, 
+				message = string.format("You've %s enough this year! Your body needs rest. Age up to continue.", 
+					activityId == "gym" and "worked out" or 
+					activityId == "meditate" and "meditated" or
+					activityId == "run" and "run" or
+					activityId == "yoga" and "done yoga" or
+					"done this")
+			}
+		end
+		
+		-- Warning at diminished effectiveness
+		if diminishingMultiplier < 0.3 then
+			-- Still allow but with minimal effect
+		end
+	end
+	
 	local MAX_SAME_ACTIVITY_PER_YEAR = 3
-	if not UNLIMITED_ACTIVITIES[activityId] and not isMischiefActivity then
+	if not UNLIMITED_ACTIVITIES[activityId] and not isMischiefActivity and not limitedActivityInfo then
 		local activityCount = playerLimits.activityCountsThisYear[activityId] or 0
 		if activityCount >= MAX_SAME_ACTIVITY_PER_YEAR then
 			return { 
@@ -23007,6 +23095,25 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			deltas[stat] = delta + math.ceil(delta * 0.5)
 		end
 	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPAM-5: Apply diminishing returns for stat-boosting activities!
+	-- BUG: "I can spam go to the gym and meditate and get max health"
+	-- FIX: Each use of gym/meditate/run/yoga gives less stats (50% less each time)
+	-- 1st use: 100%, 2nd use: 50%, 3rd use: 25%, 4th use: 12.5%
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if diminishingMultiplier and diminishingMultiplier < 1.0 then
+		for stat, delta in pairs(deltas) do
+			-- Apply diminishing returns - minimum of 1 stat point per action
+			local reducedDelta = math.ceil(delta * diminishingMultiplier)
+			if reducedDelta == 0 and delta > 0 then
+				reducedDelta = 1 -- At least give 1 point
+			elseif reducedDelta == 0 and delta < 0 then
+				reducedDelta = -1 -- At least lose 1 point if negative
+			end
+			deltas[stat] = reducedDelta
+		end
+	end
 
 	self:applyStatChanges(state, deltas)
 
@@ -23074,6 +23181,20 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			end
 		else
 			resultMessage = string.format("You %s.", activity.feed or "enjoyed the day")
+			
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX #SPAM-6: Add diminishing returns message to inform player!
+			-- BUG: "I can spam go to the gym and meditate and get max health"
+			-- FIX: Now shows reduced effectiveness when spamming activities
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			if diminishingMultiplier and diminishingMultiplier < 1.0 then
+				local effectPercent = math.floor(diminishingMultiplier * 100)
+				if effectPercent <= 25 then
+					resultMessage = resultMessage .. " (Very tired - minimal benefit)"
+				elseif effectPercent <= 50 then
+					resultMessage = resultMessage .. " (Tired - reduced benefit)"
+				end
+			end
 		end
 	end
 
