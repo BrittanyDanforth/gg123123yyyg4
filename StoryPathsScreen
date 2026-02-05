@@ -480,7 +480,9 @@ local Paths = {
 		colorPale = Color3.fromRGB(209, 250, 229),
 		colorDark = Color3.fromRGB(6, 95, 70),
 		minAge = 14, -- Can start discovering hacking as a teen
-		requirements = { smarts = 60 },
+		-- CRITICAL FIX #RETENTION-7: Lowered smarts requirement from 60 to 45!
+		-- BUG: 60 smarts was too high for many players, blocking access to hacker path
+		requirements = { smarts = 45 },
 		stages = {
 			{ id = "script_kiddie", name = "Script Kiddie", emoji = "👶", description = "Just learning the basics" },
 			{ id = "hacker", name = "Hacker", emoji = "💻", description = "Real skills developing" },
