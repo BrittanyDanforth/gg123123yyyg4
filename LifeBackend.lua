@@ -94,6 +94,35 @@ local function getCachedPlayerName(userId)
 	return fallbackName
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- LEADERBOARD CACHING: Prevent DataStore spam by caching results
+-- Cache lasts 60 seconds BUT invalidates immediately when new data is written
+-- CRITICAL FIX #19: MOVED BEFORE updateGlobalLeaderboards to fix forward reference error!
+-- BUG: "I JUST TRIED TO GIVE UP ON LIFE AND IT ERRORED" - invalidateLeaderboardCache was called
+-- before it was defined, causing a nil function call error that broke the game!
+-- ═══════════════════════════════════════════════════════════════════════════════
+local leaderboardCache = {
+	richest = { data = {}, timestamp = 0, dirty = false },
+	oldest = { data = {}, timestamp = 0, dirty = false },
+}
+local LEADERBOARD_CACHE_DURATION = 60 -- Cache for 60 seconds
+local lastLeaderboardFetch = 0
+local LEADERBOARD_FETCH_COOLDOWN = 5 -- Minimum 5 seconds between ANY fetch
+
+-- Invalidate cache when new data is written (called after successful SetAsync)
+local function invalidateLeaderboardCache(leaderboardType)
+	if leaderboardType == "richest" or leaderboardType == "both" then
+		leaderboardCache.richest.dirty = true
+		leaderboardCache.richest.timestamp = 0 -- Force refresh on next fetch
+		print("[LifeBackend] 🔄 Invalidated richest leaderboard cache")
+	end
+	if leaderboardType == "oldest" or leaderboardType == "both" then
+		leaderboardCache.oldest.dirty = true
+		leaderboardCache.oldest.timestamp = 0 -- Force refresh on next fetch
+		print("[LifeBackend] 🔄 Invalidated oldest leaderboard cache")
+	end
+end
+
 -- Update global leaderboard when a player's life ends
 -- This is the ONLY place leaderboard writes happen (centralized, on death only)
 local function updateGlobalLeaderboards(player, lifeName, age, netWorth)
@@ -157,33 +186,8 @@ local function updateGlobalLeaderboards(player, lifeName, age, netWorth)
 	end
 end
 
--- ═══════════════════════════════════════════════════════════════════════════════
--- LEADERBOARD CACHING: Prevent DataStore spam by caching results
--- Cache lasts 60 seconds BUT invalidates immediately when new data is written
--- ═══════════════════════════════════════════════════════════════════════════════
-local leaderboardCache = {
-	richest = { data = {}, timestamp = 0, dirty = false },
-	oldest = { data = {}, timestamp = 0, dirty = false },
-}
-local LEADERBOARD_CACHE_DURATION = 60 -- Cache for 60 seconds
-local lastLeaderboardFetch = 0
-local LEADERBOARD_FETCH_COOLDOWN = 5 -- Minimum 5 seconds between ANY fetch
-
--- Invalidate cache when new data is written (called after successful SetAsync)
-local function invalidateLeaderboardCache(leaderboardType)
-	if leaderboardType == "richest" or leaderboardType == "both" then
-		leaderboardCache.richest.dirty = true
-		leaderboardCache.richest.timestamp = 0 -- Force refresh on next fetch
-		print("[LifeBackend] 🔄 Invalidated richest leaderboard cache")
-	end
-	if leaderboardType == "oldest" or leaderboardType == "both" then
-		leaderboardCache.oldest.dirty = true
-		leaderboardCache.oldest.timestamp = 0 -- Force refresh on next fetch
-		print("[LifeBackend] 🔄 Invalidated oldest leaderboard cache")
-	end
-end
-
 -- Fetch global leaderboard data for client display (with caching)
+-- NOTE: leaderboardCache and invalidateLeaderboardCache are defined ABOVE updateGlobalLeaderboards
 local function fetchGlobalLeaderboard(leaderboardType, limit)
 	limit = limit or 50
 	local now = os.time()
