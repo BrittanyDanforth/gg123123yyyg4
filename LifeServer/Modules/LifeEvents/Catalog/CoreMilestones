@@ -455,7 +455,10 @@ local events = {
 				index = 1,
 				text = universityText,
 				effects = { Happiness = 7, Smarts = 5 },
-				setFlags = { plans_for_college = true, higher_education_path = true, in_college = true },
+				-- CRITICAL BUG FIX #4: Include graduation flags in EVERY choice (backup for onComplete)
+				-- User bug: "education shows Level: none" - graduation flags weren't being set
+				setFlags = { plans_for_college = true, higher_education_path = true, in_college = true, 
+					graduated_high_school = true, high_school_graduate = true, has_diploma = true, has_ged_or_diploma = true },
 				feedText = "Enrolled in college!",
 				onResolve = function(state)
 					local money = state.Money or 0
@@ -508,7 +511,12 @@ local events = {
 					state.Flags.college_student = true
 					state.Flags.enrolled_college = true
 					state.Flags.college_bound = true
-					state.Education = state.Education or "high_school"
+					-- CRITICAL BUG FIX #5: ALWAYS set state.Education (not using 'or' which can fail)
+					state.Education = "high_school"
+					-- Also ensure graduation flags are set (backup)
+					state.Flags.graduated_high_school = true
+					state.Flags.high_school_graduate = true
+					state.Flags.has_diploma = true
 
 					state.PendingFeed = string.format("🎓 You're going to %s! New chapter begins!", collegeName)
 				end,
@@ -517,7 +525,9 @@ local events = {
 				index = 2,
 				text = tradeText,
 				effects = { Happiness = 6, Smarts = 4 },
-				setFlags = { trade_school = true, practical_path = true, in_trade_school = true },
+				-- CRITICAL BUG FIX #4: Include graduation flags in EVERY choice (backup for onComplete)
+				setFlags = { trade_school = true, practical_path = true, in_trade_school = true,
+					graduated_high_school = true, high_school_graduate = true, has_diploma = true, has_ged_or_diploma = true },
 				feedText = "Enrolled in trade school!",
 				onResolve = function(state)
 					local money = state.Money or 0
@@ -564,14 +574,21 @@ local events = {
 					state.Flags.trade_school_student = true
 					state.Flags.in_trade_school = true
 					state.Flags.trade_school_bound = true
-					state.Education = state.Education or "high_school"
+					-- CRITICAL BUG FIX #5: ALWAYS set state.Education (not using 'or' which can fail)
+					state.Education = "high_school"
+					-- Also ensure graduation flags are set (backup)
+					state.Flags.graduated_high_school = true
+					state.Flags.high_school_graduate = true
+					state.Flags.has_diploma = true
 				end,
 			},
 			{
 				index = 3,
 				text = "💼 Get a job - start earning immediately (no debt!)",
 				effects = { Happiness = 5 },
-				setFlags = { working_class = true, hustler = true },
+				-- CRITICAL BUG FIX #4: Include graduation flags in EVERY choice (backup for onComplete)
+				setFlags = { working_class = true, hustler = true,
+					graduated_high_school = true, high_school_graduate = true, has_diploma = true, has_ged_or_diploma = true },
 				feedText = "Time to start your career...",
 				onResolve = function(state)
 					local entryJobs = {
@@ -604,6 +621,12 @@ local events = {
 					-- Give first paycheck bonus
 					state.Money = (state.Money or 0) + 2000
 					
+					-- CRITICAL BUG FIX #5: ALWAYS set state.Education on graduation choices
+					state.Education = "high_school"
+					state.Flags.graduated_high_school = true
+					state.Flags.high_school_graduate = true
+					state.Flags.has_diploma = true
+					
 					if state.AddFeed then
 						state:AddFeed(string.format("🎉 You got hired as a %s at %s! Making $%d/year. No debt! Saving money!", job.name, job.company, job.salary))
 					end
@@ -613,7 +636,9 @@ local events = {
 				index = 4,
 				text = "🚗 Gap year road trip ($1,000)",
 				effects = { Happiness = 10, Health = 4, Money = -1000 },
-				setFlags = { gap_year = true, free_spirit = true, wanderlust = true },
+				-- CRITICAL BUG FIX #4: Include graduation flags in EVERY choice (backup for onComplete)
+				setFlags = { gap_year = true, free_spirit = true, wanderlust = true,
+					graduated_high_school = true, high_school_graduate = true, has_diploma = true, has_ged_or_diploma = true },
 				eligibility = function(state) return (state.Money or 0) >= 1000, "💸 Need $1,000 for travel" end,
 				feedText = "🎓 Road trip adventure! Finding yourself before adulthood!",
 			},
@@ -621,7 +646,9 @@ local events = {
 				index = 5,
 				text = "🌍 Volunteer gap year (FREE - room & board included!)",
 				effects = { Happiness = 8, Health = 3, Smarts = 2 },
-				setFlags = { gap_year = true, volunteer_gap_year = true },
+				-- CRITICAL BUG FIX #4: Include graduation flags in EVERY choice (backup for onComplete)
+				setFlags = { gap_year = true, volunteer_gap_year = true,
+					graduated_high_school = true, high_school_graduate = true, has_diploma = true, has_ged_or_diploma = true },
 				feedText = "🎓 Volunteer gap year! Free room and board while helping others!",
 			},
 		}

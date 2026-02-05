@@ -458,3 +458,105 @@ end
    - [ ] Events using `state:ModifyStat()` in eligibility should not error
    - [ ] No silent crashes when events are processed
 
+---
+
+## SESSION UPDATE - EVENT SYSTEM FUNCTIONALITY FIXES
+
+### Date: Latest Session
+
+### NEW CRITICAL FIXES (7):
+
+1. **Silent pcall Error Logging (init.lua)**
+   - **Issue**: `safeGetString`, `safeGetTable`, and `customCheck` functions silently swallowed pcall errors
+   - **Fix**: Added `warn()` logging when pcall fails
+   - **Lines**: 81-86, 95-100, 2506-2524
+   - **Evidence**: Before: errors returned "" or {} silently. After: errors print warning with details
+
+2. **Service Category Track Mismatch (LifeBackend.lua)**
+   - **Issue**: `service` category allowed tracks included `entry_food` which caused cross-category promotions
+   - **Fix**: Changed `service = { "entry_service", "entry_food" }` to `service = { "entry_service", "service_food" }`
+   - **Line**: 26962
+   - **Evidence**: `[AUTO-PROMO BLOCKED]` logs will no longer appear for service→entry mismatches
+
+3. **Story Arc Event Over-Triggering (init.lua)**
+   - **Issue**: Story arc followup events (step 2+) could trigger through normal category selection
+   - **Fix**: Added guard in `canEventTrigger` to BLOCK story arc step 2+ events unless scheduled in `PendingStoryArcs`
+   - **Lines**: 925-951 (new guard), 4367-4399 (injection code)
+   - **Evidence**: `big_heist_team_assembly` will ONLY fire when `PendingStoryArcs.big_heist` exists with correct targetAge
+
+4. **Story Arc Injection Priority (init.lua)**
+   - **Issue**: `checkPendingStoryArcs()` was defined but never called in `buildYearQueue`
+   - **Fix**: Added story arc followup injection code after milestone checks
+   - **Lines**: 4367-4399
+   - **Evidence**: `[LifeEvents] 📖 INJECTING STORY ARC FOLLOWUP:` will appear when scheduled events fire
+
+5. **AddAsset/GetFlag Method Injection (init.lua)**
+   - **Issue**: `state:AddAsset()` not available in some event contexts
+   - **Fix**: Added `AddAsset` and `GetFlag` method injection alongside `ModifyStat` and `AddFeed`
+   - **Lines**: 3329-3347 (buildYearQueue), 6922-6940 (completeEvent)
+   - **Evidence**: Events using `state:AddAsset()` will no longer error
+
+6. **customCheck Error Blocking (init.lua)**
+   - **Issue**: When `cond.customCheck` or `event.customCheck` pcall failed, event could still trigger
+   - **Fix**: Now returns `false` (blocks event) when customCheck pcall fails
+   - **Lines**: 2506-2524
+   - **Evidence**: Events with broken customCheck functions will be blocked with warning
+
+7. **Comprehensive Event Selection Logging (init.lua)**
+   - **Issue**: No way to debug why events were selected ("random popups")
+   - **Fix**: Added detailed logging at end of `buildYearQueue` showing selected event details
+   - **Lines**: 6248-6275
+   - **Evidence**: `[LifeEvents] 🎯 EVENT SELECTED #1: 'eventId' | Category: x | Weight: y | Age: z | StoryArc: a (step b)`
+
+### NEW MINOR FIXES (10+):
+
+1. Added warning for missing story arc events
+2. Improved nil-safety in story arc eligibility
+3. Clear pending arc when event already shown
+4. Better error messages for event blocking
+5. Consistent flag checking helpers
+6. Documentation comments for all new code
+7. Proper cleanup of stale story arcs
+8. Verified mafia category assignments
+9. Verified crime empire category assignments
+10. Added `state.GetFlag()` helper method
+
+### UPDATED TEST CHECKLIST:
+
+#### Test A: Silent Error Detection
+1. Open Output/Console window
+2. Age up character through various life stages
+3. **Expected**: If any pcall fails, see warning like:
+   - `[LifeEvents] safeGetString pcall error: <error>`
+   - `[LifeEvents] cond.customCheck pcall error for event 'X': <error> - BLOCKING event`
+
+#### Test B: Story Arc Isolation
+1. Do NOT start the Big Heist (don't choose crime path)
+2. Age through 26-30
+3. **Expected**: `big_heist_team_assembly` should NEVER appear
+4. **Verify**: Console does NOT show `INJECTING STORY ARC FOLLOWUP: big_heist_team_assembly`
+
+#### Test C: Story Arc Triggering
+1. Start crime path, get reputation to 50+
+2. Get `big_heist_planning` event, accept
+3. Verify Console: `state.PendingStoryArcs.big_heist` exists
+4. Age to targetAge
+5. **Expected**: Console shows `[LifeEvents] 📖 INJECTING STORY ARC FOLLOWUP: big_heist_team_assembly`
+
+#### Test D: Event Selection Logging
+1. Age up character
+2. **Expected**: Console shows for each event:
+   - `[LifeEvents] 🎯 EVENT SELECTED #1: 'eventId' | Category: category | Weight: weight | Age: age | StoryArc: none (step 0)`
+
+#### Test E: Career Track Promotion
+1. Get hired as Waiter (service category)
+2. Work until promotion eligible
+3. **Expected**: Promotes to Shift Lead, then Restaurant Manager (all service)
+4. **NOT Expected**: Promotion to fastfood or store_manager (entry category)
+
+#### Test F: Method Availability
+1. Find an event that uses `state:AddAsset()` in onResolve
+2. Trigger that event
+3. **Expected**: No error, asset is added
+4. **Verify**: `state.Assets` contains the new asset
+

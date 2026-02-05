@@ -487,6 +487,19 @@ local function serializeState(state)
 	if state.Paths then
 		serialized.Paths = state.Paths
 	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Save PendingStoryArcs to persist multi-step story arc progress!
+	-- Without this, players lose their story arc progress on rejoin!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.PendingStoryArcs then
+		serialized.PendingStoryArcs = state.PendingStoryArcs
+	end
+	
+	-- CRITICAL FIX: Save OpportunityType for life_opportunity story arc
+	if state.OpportunityType then
+		serialized.OpportunityType = state.OpportunityType
+	end
 	if state.ActivePath then
 		serialized.ActivePath = state.ActivePath
 	end
@@ -672,6 +685,48 @@ local AWARD_DEFINITIONS = {
 	-- Unlocked by logging in 7 days in a row!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "dedicated_player", check = function(state) return state and state.Flags and state.Flags.dedicated_player end },
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- STORY ARC ACHIEVEMENTS
+	-- Unlocked by completing multi-step story arcs!
+	-- CRITICAL FIX: Check for ACTUAL flags set by StoryArcEvents.lua
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Early Life Opportunity Arc (life_opportunity story arc)
+	{ id = "early_achiever", check = function(state) return state and state.Flags and state.Flags.early_achiever end },
+	{ id = "opportunity_success", check = function(state) return state and state.Flags and state.Flags.opportunity_success end },
+	{ id = "learned_resilience", check = function(state) return state and state.Flags and state.Flags.learned_from_failure end },
+	{ id = "resilient", check = function(state) return state and state.Flags and state.Flags.resilient end },
+	
+	-- Type-specific achievements from life_opportunity story arc
+	{ id = "academic_achiever", check = function(state) return state and state.Flags and state.Flags.academic_achiever end },
+	{ id = "athletic_achiever", check = function(state) return state and state.Flags and state.Flags.athletic_achiever end },
+	{ id = "entertainment_potential", check = function(state) return state and state.Flags and state.Flags.entertainment_potential end },
+	{ id = "music_talent", check = function(state) return state and state.Flags and state.Flags.music_talent end },
+	{ id = "tech_talent", check = function(state) return state and state.Flags and state.Flags.tech_talent end },
+	{ id = "creative_achiever", check = function(state) return state and state.Flags and state.Flags.creative_achiever end },
+	
+	-- Career Story Arc (promotion_journey)
+	{ id = "got_promotion", check = function(state) return state and state.Flags and state.Flags.got_promotion end },
+	{ id = "career_climber", check = function(state) return state and state.Flags and state.Flags.career_advancement end },
+	
+	-- Love Story Arc (love_story)
+	{ id = "love_story_complete", check = function(state) return state and state.Flags and state.Flags.love_story_completed end },
+	{ id = "wedding_bells", check = function(state) return state and state.Flags and state.Flags.wedding_completed end },
+	{ id = "runaway_bride", check = function(state) return state and state.Flags and state.Flags.runaway_wedding end },
+	
+	-- Investment Story Arc (investment_opportunity)
+	{ id = "smart_investor", check = function(state) 
+		if not state or not state.Flags then return false end
+		return state.Flags.investment_started and not state.Flags.investment_lost
+	end },
+	
+	-- Health Story Arc (health_journey)
+	{ id = "health_victory", check = function(state) return state and state.Flags and state.Flags.health_victory end },
+	{ id = "overcame_illness", check = function(state) return state and state.Flags and state.Flags.health_journey_started and state.Flags.health_improving end },
+	
+	-- Story arc completion tracking
+	{ id = "story_arc_completed", check = function(state) return state and state.Flags and state.Flags.life_opportunity_completed end },
 }
 
 -- Function to check and unlock awards for a player
@@ -4372,6 +4427,22 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		state.Skills = {}
 		state.PetData = {}
 		state.Hobbies = {}
+		
+		-- CRITICAL FIX: Reset EducationData properly for baby!
+		-- Bug: "it still thinks im in law school at 14" - education state not clearing
+		state.EducationData = {
+			Status = "none",
+			Level = nil,
+			Progress = 0,
+			Duration = nil,
+			Institution = nil,
+			GPA = nil,
+			Debt = 0,
+			CreditsEarned = 0,
+			CreditsRequired = 0,
+			Year = 0,
+			TotalYears = 0,
+		}
 		state.PathActionCooldowns = {}
 		state.Milestones = {}
 		state.EventHistory = { occurrences = {}, lastOccurrence = {}, completed = {} }
@@ -9390,12 +9461,19 @@ local ActivityCatalog = {
 		requiresAge = 3,
 		usesInsurance = true,
 	},
+	-- CRITICAL FIX #SURGERY-3: Surgery now has risk and yearly cooldown!
+	-- User bug: "I CAN SPAM SURGERY AND IT GIVES +40 HEALTH?!??!! THATS WAY TO MUCH"
 	get_surgery = {
 		stats = { Health = 40, Happiness = -10 },
 		feed = "underwent surgery and are recovering!",
 		cost = 20000, -- Very expensive without insurance
 		requiresAge = 0,
 		usesInsurance = true,
+		hasRisk = true, -- 35% chance of complications
+		riskPercent = 35,
+		riskStats = { Health = -20, Happiness = -15 }, -- Stats if surgery goes wrong
+		riskFeed = "had surgery complications! Something went wrong...",
+		cooldownYears = 1, -- Can only do once per year - prevents spam!
 	},
 	buy_health_insurance = {
 		stats = { Happiness = 2 },
@@ -14476,6 +14554,18 @@ function LifeBackend:onPlayerAdded(player)
 		end
 		if savedData.StoryPathProgress then
 			state.StoryPathProgress = savedData.StoryPathProgress
+		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Restore PendingStoryArcs for multi-step story arc persistence!
+		-- Without this, players lose progress in story arcs like "life_opportunity"!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if savedData.PendingStoryArcs then
+			state.PendingStoryArcs = savedData.PendingStoryArcs
+			print("[LifeBackend] 📖 Restored PendingStoryArcs -", #(savedData.PendingStoryArcs or {}), "active arcs")
+		end
+		if savedData.OpportunityType then
+			state.OpportunityType = savedData.OpportunityType
 		end
 		
 		-- Restore ChildCount
@@ -20534,6 +20624,45 @@ function LifeBackend:resetLife(player)
 	newState.Flags.graduated_high_school = nil
 	newState.Flags.has_degree = nil
 	newState.Flags.has_student_loans = nil
+	
+	-- CRITICAL BUG FIX: Clear professional school flags on new life!
+	-- Bug report: "I tried to restart my life but it lagged and it still thinks im in law school at 14"
+	-- These flags were NOT being cleared, causing professional school state to persist!
+	newState.Flags.in_law_school = nil
+	newState.Flags.in_business_school = nil
+	newState.Flags.in_medical_school = nil
+	newState.Flags.law_degree = nil
+	newState.Flags.mba_degree = nil
+	newState.Flags.medical_degree = nil
+	newState.Flags.is_lawyer = nil
+	newState.Flags.has_mba = nil
+	newState.Flags.is_doctor = nil
+	newState.Flags.completed_law_school = nil
+	newState.Flags.completed_business_school = nil
+	newState.Flags.completed_medical_school = nil
+	newState.Flags.in_university = nil
+	newState.Flags.community_college = nil
+	
+	-- Additional education flags that need clearing
+	newState.Flags.in_trade_school = nil
+	newState.Flags.learning_trade = nil
+	newState.Flags.pursuing_trade = nil
+	newState.Flags.in_bootcamp = nil
+	newState.Flags.bootcamp_enrolled = nil
+	newState.Flags.bootcamp_graduate = nil
+	newState.Flags.in_med_school = nil
+	newState.Flags.community_college_student = nil
+	newState.Flags.university_student = nil
+	newState.Flags.trade_school_student = nil
+	newState.Flags.bootcamp_student = nil
+	newState.Flags.graduate_student = nil
+	newState.Flags.masters_program = nil
+	newState.Flags.mba_student = nil
+	newState.Flags.law_student = nil
+	newState.Flags.legal_education = nil
+	newState.Flags.trade_certified = nil
+	newState.Flags.trade_school_graduate = nil
+	newState.Flags.returning_student = nil
 
 	-- CRITICAL BUG FIX #6: Clear education suspension flags on new life!
 	-- Without this, education_suspended_by_jail persists into a fresh baby life
@@ -20789,10 +20918,13 @@ function LifeBackend:resetLife(player)
 	self.playerStates[player] = newState
 
 	-- ════════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL: Clear saved data when starting a NEW life
-	-- This prevents the old life from being restored on rejoin
+	-- CRITICAL FIX #AWARDS-SAVE: Save the new state WITH preserved awards!
+	-- BUG: clearSaveData was wiping the datastore BEFORE saving the new state,
+	-- so UnlockedAwards and PastLives were lost on rejoin!
+	-- SOLUTION: Save the new state immediately instead of clearing
 	-- ════════════════════════════════════════════════════════════════════════════════
-	self:clearSaveData(player)
+	self:savePlayerData(player)
+	print("[LifeBackend] 🏆 New life saved with preserved awards:", preservedUnlockedAwards and "YES" or "NO")
 
 	debugPrint("Life reset complete for", player.Name, "- all state cleared")
 	self:pushState(player, "A new life begins...")
@@ -21906,6 +22038,38 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 	end
 
 	debugPrint(string.format("Resolving event %s for %s with choice #%d", eventId or "unknown", player.Name, choiceIndex))
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- EXTENSIVE DEBUG: Log choice resolution details
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	print("╔═══════════════════════════════════════════════════════════════════════════════╗")
+	print("║ [CHOICE RESOLUTION DEBUG] 📥 PROCESSING CHOICE ON SERVER")
+	print("╠═══════════════════════════════════════════════════════════════════════════════╣")
+	print("║ Player:", player.Name, "| Event:", eventId or "?")
+	print("║ Choice Index:", choiceIndex, "| Choice Text:", choice.text or "?")
+	print("║ Event Title:", eventDef.title or "?", "| Event ID:", eventDef.id or "?")
+	if choice.effects then
+		print("║ Choice Effects:")
+		for k, v in pairs(choice.effects) do
+			print("║   ", k, "=", v)
+		end
+	end
+	if choice.setFlags then
+		print("║ SetFlags:")
+		for k, v in pairs(choice.setFlags) do
+			print("║   ", k, "=", tostring(v))
+		end
+	end
+	if choice.clearFlags then
+		print("║ ClearFlags:")
+		for k, _ in pairs(choice.clearFlags) do
+			print("║   ", k)
+		end
+	end
+	if choice.onResolve then
+		print("║ Has onResolve handler: YES")
+	end
+	print("╚═══════════════════════════════════════════════════════════════════════════════╝")
 
 	local state = self:getState(player)
 	if not state then
@@ -22075,15 +22239,19 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 
 		-- Apply setFlags
 		if choice.setFlags then
+			print("[FLAG DEBUG] 🚩 Setting flags from choice:")
 			for flagName, flagValue in pairs(choice.setFlags) do
 				state.Flags[flagName] = flagValue
+				print("[FLAG DEBUG]   ✅ SET:", flagName, "=", tostring(flagValue))
 			end
 		end
 
 		-- Apply clearFlags (remove flags)
 		if choice.clearFlags then
+			print("[FLAG DEBUG] 🚩 Clearing flags from choice:")
 			for flagName, _ in pairs(choice.clearFlags) do
 				state.Flags[flagName] = nil
+				print("[FLAG DEBUG]   ❌ CLEARED:", flagName)
 			end
 		end
 
@@ -22092,21 +22260,59 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		-- This ensures custom logic (like freeing from prison) actually runs
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		if eventDef.onComplete and type(eventDef.onComplete) == "function" then
+			print("[FLAG DEBUG] 🎓 Running eventDef.onComplete for event:", eventDef.id)
+			local flagsBefore = {}
+			for k, v in pairs(state.Flags or {}) do flagsBefore[k] = v end
+			
 			local success, err = pcall(function()
 				eventDef.onComplete(state, choice, eventDef, {})
 			end)
 			if not success then
 				warn("[LifeBackend] onComplete handler error:", err)
+			else
+				-- Log flags that changed from onComplete
+				print("[FLAG DEBUG] 🎓 onComplete finished. Checking for flag changes...")
+				for k, v in pairs(state.Flags or {}) do
+					if not flagsBefore[k] then
+						print("[FLAG DEBUG]   ✅ NEW FLAG (onComplete):", k, "=", tostring(v))
+					elseif flagsBefore[k] ~= v then
+						print("[FLAG DEBUG]   🔄 CHANGED (onComplete):", k, "=", tostring(v))
+					end
+				end
+			end
+		else
+			-- CRITICAL BUG FIX #1: Log when onComplete is missing (helps debug graduation issues)
+			if eventDef.id and eventDef.id:find("graduation") then
+				warn("[LifeBackend] ⚠️ GRADUATION EVENT has no onComplete handler! eventDef.id:", eventDef.id)
 			end
 		end
 
 		-- Also support choice-level onResolve in else branch
 		if choice.onResolve and type(choice.onResolve) == "function" then
+			print("[FLAG DEBUG] 🔧 Running choice.onResolve handler...")
+			local flagsBefore = {}
+			for k, v in pairs(state.Flags or {}) do flagsBefore[k] = v end
+			
 			local success, err = pcall(function()
 				choice.onResolve(state, choice, eventDef, {})
 			end)
 			if not success then
 				warn("[LifeBackend] choice.onResolve handler error:", err)
+			else
+				-- Log flags that changed
+				print("[FLAG DEBUG] 🔧 onResolve complete. Checking for flag changes...")
+				for k, v in pairs(state.Flags or {}) do
+					if not flagsBefore[k] then
+						print("[FLAG DEBUG]   ✅ NEW FLAG:", k, "=", tostring(v))
+					elseif flagsBefore[k] ~= v then
+						print("[FLAG DEBUG]   🔄 CHANGED:", k, "=", tostring(v), "(was", tostring(flagsBefore[k])..")")
+					end
+				end
+				for k, v in pairs(flagsBefore) do
+					if not state.Flags[k] then
+						print("[FLAG DEBUG]   ❌ REMOVED:", k)
+					end
+				end
 			end
 		end
 	end
@@ -22751,6 +22957,31 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		state.Flags = state.Flags or {}
 		state.Flags.visited_doctor = true
 		state.Flags.last_doctor_visit_age = state.Age or 0
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SURGERY-4: Handle activities with risk (like surgery)!
+	-- User bug: "I CAN SPAM SURGERY AND IT GIVES +40 HEALTH?!??!! THATS WAY TO MUCH"
+	-- Surgery now has 35% chance of complications!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local surgeryFailed = false
+	if activity.hasRisk and activity.riskPercent then
+		local riskRoll = RANDOM:NextInteger(1, 100)
+		if riskRoll <= activity.riskPercent then
+			-- Surgery/activity went wrong!
+			surgeryFailed = true
+			-- Use risk stats instead of normal stats
+			local riskDeltas = shallowCopy(activity.riskStats or { Health = -20, Happiness = -15 })
+			self:applyStatChanges(state, riskDeltas)
+			local riskFeed = activity.riskFeed or "had complications!"
+			self:pushState(player, string.format("😰 You %s", riskFeed))
+			return { 
+				success = true, 
+				message = string.format("😰 You %s", riskFeed),
+				failed = true,
+				wasRisk = true,
+			}
+		end
 	end
 
 	local deltas = shallowCopy(activity.stats or {})
@@ -24595,6 +24826,41 @@ function LifeBackend:handlePrisonAction(player, actionId)
 			state.MobState.heat = math.min(100, (state.MobState.heat or 0) + 20)
 		end
 
+		-- ═══════════════════════════════════════════════════════════════════════════
+		-- CRITICAL BUG FIX #2: Restore education state after prison escape!
+		-- User bug: "education shows Level: none but Progress: 50%"
+		-- Prison escape was NOT restoring suspended education like normal release does
+		-- ═══════════════════════════════════════════════════════════════════════════
+		if state.EducationData and state.EducationData.StatusBeforeJail == "enrolled" then
+			local schoolName = state.EducationData.InstitutionBeforeJail or state.EducationData.Institution or "school"
+			local progress = state.EducationData.ProgressBeforeJail or state.EducationData.Progress or 0
+			print(string.format("[PRISON_ESCAPE] 📚 Restoring education - School: %s, Progress: %d%%", schoolName, progress))
+			
+			-- Auto-restore education for escaped prisoners (they didn't get to choose)
+			state.EducationData.Status = "enrolled"
+			state.EducationData.StatusBeforeJail = nil
+			state.EducationData.ProgressBeforeJail = nil
+			state.EducationData.LevelBeforeJail = nil
+			state.EducationData.InstitutionBeforeJail = nil
+			state.EducationData.DegreeBeforeJail = nil
+			
+			-- Clear education suspension flags
+			state.Flags.education_suspended_by_jail = nil
+			state.Flags.had_education_before_jail = nil
+			
+			-- Restore active enrollment flags based on education level
+			local eduLevel = state.EducationData.Level
+			if eduLevel == "bachelor" or eduLevel == "college" then
+				state.Flags.in_college = true
+				state.Flags.college_student = true
+			elseif eduLevel == "trade" then
+				state.Flags.in_trade_school = true
+				state.Flags.trade_school_student = true
+			elseif eduLevel == "graduate" or eduLevel == "masters" then
+				state.Flags.in_graduate_school = true
+			end
+		end
+
 		-- Player won the minigame - they escape successfully!
 		local eventDef = {
 			id = "prison_escape_success",
@@ -24922,9 +25188,10 @@ function LifeBackend:getJobEligibility(player)
 					esports_champion = "Esports championship title",
 					world_champion_gamer = "World championship title",
 					gaming_celebrity = "Gaming celebrity status",
-					-- CRITICAL FIX #22: Criminal career flags
-					petty_criminal = "Petty crime background (shoplifting, vandalism)",
-					street_smart = "Street smarts (know the criminal underworld)",
+				-- CRITICAL FIX #22: Criminal career flags
+				-- CRITICAL FIX #CLEAR-TEXT: Made messages clearer for players!
+				petty_criminal = "Do crime activities (steal, vandalize)",
+				street_smart = "Do crime/mischief activities to unlock",
 					vandal = "Vandalism/graffiti experience",
 					shoplifter = "Shoplifting experience",
 					delinquent = "Juvenile delinquent background",
@@ -25383,9 +25650,10 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 				licensed_doctor = "medical doctor license (complete residency)",
 				attending_physician = "attending physician experience (practice as doctor first)",
 				doctor_training = "medical doctor training (complete medical school)",
-				-- CRITICAL FIX #22: Criminal career experience messages
-				petty_criminal = "petty crime background (commit minor crimes like shoplifting, vandalism)",
-				street_smart = "street smarts (learn the criminal underworld through experience)",
+			-- CRITICAL FIX #22: Criminal career experience messages
+			-- CRITICAL FIX #CLEAR-TEXT: Made messages clearer for players!
+			petty_criminal = "Do crime activities in the Mischief/Crime tab",
+			street_smart = "Do crime/mischief activities (fight, steal, vandalize)",
 				vandal = "vandalism experience (engage in property destruction)",
 				shoplifter = "shoplifting experience (steal from stores)",
 				delinquent = "delinquent background (get in trouble as a youth)",
@@ -26957,9 +27225,12 @@ function LifeBackend:handlePromotion(player)
 	local currentCategory = (state.CurrentJob.category and state.CurrentJob.category:lower()) or "entry"
 
 	-- Map categories to allowed career tracks
+	-- CRITICAL FIX #TRACK-1: service category should use service_food, NOT entry_food!
+	-- entry_food stays in entry category (fastfood → shift_supervisor → store_manager)
+	-- service_food is for service category (waiter → shift_lead → restaurant_manager)
 	local categoryToTracks = {
 		entry = { "entry", "entry_service", "entry_food", "office" },
-		service = { "entry_service", "entry_food" },
+		service = { "entry_service", "service_food" },
 		office = { "office" },
 		tech = { "tech_dev", "tech_web", "tech_mobile", "tech_data", "tech_security", "tech_devops" },
 		-- CRITICAL FIX: Updated to use new separate medical tracks - NO more dentist-to-vet promotions!
@@ -27202,6 +27473,49 @@ function LifeBackend:getEducationInfo(player)
 	end
 	local edu = state.EducationData or { Status = "none" }
 	state.Stats = state.Stats or {}
+	local flags = state.Flags or {}
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL BUG FIX #3: Derive education level from multiple sources!
+	-- User bug: "education shows Level: none but Progress: 50%"
+	-- Problem: state.Education was nil but EducationData.Level had "trade"
+	-- Solution: Use education flags and EducationData as fallbacks for level
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local educationLevel = state.Education
+	
+	-- FALLBACK 1: Use EducationData.Level if state.Education is nil/none
+	if (not educationLevel or educationLevel == "none" or educationLevel == "") and edu.Level then
+		educationLevel = edu.Level
+		-- Also fix state.Education for consistency
+		state.Education = educationLevel
+		print("[EDU_FIX] 🔧 Fixed state.Education from EducationData.Level:", educationLevel)
+	end
+	
+	-- FALLBACK 2: Derive from education flags if still missing
+	if not educationLevel or educationLevel == "none" or educationLevel == "" then
+		if flags.graduated_high_school or flags.high_school_graduate or flags.has_diploma then
+			educationLevel = "high_school"
+			state.Education = "high_school"
+			print("[EDU_FIX] 🔧 Fixed state.Education from graduation flags: high_school")
+		elseif flags.in_high_school then
+			educationLevel = "in_high_school"
+		end
+	end
+	
+	-- FALLBACK 3: If enrolled in something, derive level from enrollment
+	if edu.Status == "enrolled" or edu.Status == "suspended" then
+		if flags.in_college or flags.college_student then
+			if not educationLevel or educationLevel == "none" then
+				educationLevel = "high_school"  -- Must have graduated HS to be in college
+				state.Education = "high_school"
+			end
+		elseif flags.in_trade_school or flags.trade_school_student then
+			if not educationLevel or educationLevel == "none" then
+				educationLevel = "high_school"  -- Must have graduated HS for trade school
+				state.Education = "high_school"
+			end
+		end
+	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: GPA should be FROZEN after graduation!
@@ -27226,9 +27540,9 @@ function LifeBackend:getEducationInfo(player)
 
 	return {
 		success = true,
-		level = state.Education,
+		level = educationLevel,
 		-- CRITICAL FIX: Add human-readable education level display
-		levelDisplay = formatEducation(state.Education),
+		levelDisplay = formatEducation(educationLevel),
 		institution = edu.Institution or "Local School",
 		gpa = rawGPA,
 		progress = edu.Progress or 0,
@@ -27783,6 +28097,9 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 		state.Flags.has_vehicle = true
 		state.Flags.has_car = true
 		state.Flags.car_owner = true
+		-- CRITICAL FIX #ASSET-GUARANTEE-2: Track purchase age for event injection boost!
+		-- This ensures asset events fire within 1-3 years of purchase
+		state.Flags.last_vehicle_purchase_age = state.Age or 0
 		if asset.tier == "supercar" or asset.tier == "ultra" or asset.tier == "billionaire" then
 			state.Flags.luxury_car_owner = true
 		end
@@ -27806,6 +28123,8 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 	elseif assetType == "Properties" then
 		state.Flags.has_property = true
 		state.Flags.homeowner = true
+		-- CRITICAL FIX #ASSET-GUARANTEE-3: Track purchase age for event injection boost!
+		state.Flags.last_property_purchase_age = state.Age or 0
 		if asset.tier == "luxury" or asset.tier == "elite" or asset.tier == "ultra" or asset.tier == "billionaire" then
 			state.Flags.luxury_homeowner = true
 		end
@@ -33583,15 +33902,25 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 		state.CareerInfo.totalYearsWorked = 0
 		state.InJail = false
 		state.JailYearsLeft = 0
-		-- Reset education data
-		if state.EducationData then
-			state.EducationData = {
-				Status = "enrolled",
-				Level = "elementary",
-				Progress = 0,
-				Duration = 5,
-			}
-		end
+		
+		-- CRITICAL FIX: Reset education data unconditionally for baby reset!
+		-- Bug: "it still thinks im in law school at 14" - education state was persisting
+		-- Baby starts with NO education, not enrolled in anything!
+		state.EducationData = {
+			Status = "none",
+			Level = nil,
+			Progress = 0,
+			Duration = nil,
+			Institution = nil,
+			GPA = nil,
+			Debt = 0,
+			CreditsEarned = 0,
+			CreditsRequired = 0,
+			Year = 0,
+			TotalYears = 0,
+		}
+		state.DegreesEarned = {}
+		
 		-- CRITICAL FIX #112: Full MobState reset with nil safety
 		if state.MobState then
 			state.MobState.inMob = false

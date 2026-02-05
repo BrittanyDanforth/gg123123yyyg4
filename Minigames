@@ -2833,9 +2833,20 @@ function Minigames:startMash(callback, options)
 	self.mashTarget = options.target or 20
 	self.mashProgress = 0
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #MASH-RESET-1: Reset ALL UI elements at the START of each game!
+	-- User bug: "in the mash minigame it says you clicked 20 times congrats but it 
+	-- stays there for the next mash minigame it doesn't go back to normal nicely"
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	self.mashProgressFill.Size = UDim2.new(0, 0, 1, 0)
+	self.mashProgressFill.BackgroundColor3 = C.Green -- Reset color from red/green result
 	self.mashTimer.Text = string.format("%.1fs", self.mashTimeLeft)
+	self.mashTimer.TextColor3 = C.Amber -- Reset from red/green result
+	self.mashTimer.TextSize = 32 -- Reset from enlarged result text
 	self.mashCount.Text = "Taps: 0 / " .. self.mashTarget
+	self.mashTitle.Text = "👆 TAP FAST!" -- Reset from "GREAT JOB!" / "TOO SLOW!"
+	self.mashInstructions.Text = "Tap the button as fast as you can!" -- Reset from result text
+	self.mashButton.Visible = true -- Reset from hidden during result display
 
 	disconnect(self._mashConnection)
 	self._mashConnection = self.mashButton.MouseButton1Click:Connect(function()

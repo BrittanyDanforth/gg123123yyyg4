@@ -74,6 +74,7 @@ end
 
 -- Safely get a string field that might be a function
 -- Returns: string (resolved value or empty string on failure)
+-- CRITICAL FIX #SILENT-1: Now logs pcall errors instead of silently returning ""
 local function safeGetString(value, state)
 	if type(value) == "string" then
 		return value
@@ -81,6 +82,9 @@ local function safeGetString(value, state)
 		local success, result = pcall(value, state)
 		if success and type(result) == "string" then
 			return result
+		elseif not success then
+			-- CRITICAL FIX: Log the error instead of silently failing!
+			warn("[LifeEvents] safeGetString pcall error:", tostring(result))
 		end
 	end
 	return ""
@@ -88,6 +92,7 @@ end
 
 -- Safely get a table field that might be a function (for choices, tags, etc.)
 -- Returns: table (resolved value or empty table on failure)
+-- CRITICAL FIX #SILENT-2: Now logs pcall errors instead of silently returning {}
 local function safeGetTable(value, state)
 	if type(value) == "table" then
 		return value
@@ -95,6 +100,9 @@ local function safeGetTable(value, state)
 		local success, result = pcall(value, state)
 		if success and type(result) == "table" then
 			return result
+		elseif not success then
+			-- CRITICAL FIX: Log the error instead of silently failing!
+			warn("[LifeEvents] safeGetTable pcall error:", tostring(result))
 		end
 	end
 	return {}
@@ -231,13 +239,20 @@ local StageCategories = {
 	teen        = { "teen", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "career_racing", "career_hacker", "career_service", "career_street", "career", "career_music", "career_creative", "career_entertainment", "career_influencer", "career_streaming", "career_gaming", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "royalty", "celebrity", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "dream", "vehicle", "property", "assets", "school", "conflict", "academics", "double_life" },
 	-- CRITICAL FIX #CAREER-CAT-3: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- CRITICAL FIX #MISSING-CAREERS-2: Added career_law, career_government, career_coach, career_retail, career_rapper + generic career categories
-	young_adult = { "adult", "teen", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
+	-- CRITICAL FIX #AGE-BUCKET-1: REMOVED "teen" from young_adult! Teen events should NOT fire for adults!
+	-- This was causing drivers_license, prom_invite, rebellion_phase to fire for 25-year-olds!
+	-- CRITICAL FIX #RETENTION-2: Added "story_arc" category for multi-step retention arcs!
+	young_adult = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc" },
 	-- CRITICAL FIX #CAREER-CAT-4: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- CRITICAL FIX #MISSING-CAREERS-3: Added career_law, career_government, career_coach, career_retail, career_rapper + generic career categories
-	adult       = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
+	-- CRITICAL FIX #RETENTION-3: Added "story_arc" category for multi-step retention arcs!
+	adult       = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc" },
 	-- CRITICAL FIX #CAREER-CAT-5: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- CRITICAL FIX #MISSING-CAREERS-4: Added career_law, career_government, career_coach, career_retail, career_rapper, career_service, career_street + generic career categories
-	middle_age  = { "adult", "senior", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_police", "career_service", "career_street", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
+	-- CRITICAL FIX #AGE-BUCKET-2: REMOVED "senior" from middle_age! Senior events should NOT fire for 50-year-olds!
+	-- This was causing golden_years, retirement events to fire too early!
+	-- CRITICAL FIX #RETENTION-4: Added "story_arc" category for multi-step retention arcs!
+	middle_age  = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_police", "career_service", "career_street", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc" },
 	-- CRITICAL FIX #CAREER-CAT-6: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- NOTE: NBA/NFL Hall of Fame and Jersey Retirement events are ONLY for retired NBA/NFL players!
 	-- The dynamic injection at lines ~3145-3188 adds career_nba/career_nfl based on player flags
@@ -595,6 +610,13 @@ function LifeEvents.init()
 		{ name = "PersonalizedAssetEvents", category = "assets" },    -- 20+ personalized events
 		
 		-- ══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #RETENTION-1: Story Arc Events - Multi-step retention hooks!
+		-- Career promotion journey, love story, investment opportunity, health journey
+		-- These arcs span 2-4 years, creating mid-term hooks for Day-7 retention
+		-- ══════════════════════════════════════════════════════════════════════════════
+		{ name = "StoryArcEvents", category = "story_arc" },
+		
+		-- ══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #933: Property Events - Home-based interactions!
 		-- Break-ins, renovations, parties, neighbors, maintenance
 		-- Events depend on property tier for outcomes
@@ -898,6 +920,30 @@ local function canEventTrigger(event, state)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if state.IsDead or flags.dead or (state.Stats and state.Stats.Health and state.Stats.Health <= 0) then
 		return false -- Dead players can't have events
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #STORY-ARC-2: Story arc followup events (step 2+) should ONLY trigger
+	-- when they're scheduled in PendingStoryArcs! This prevents random popups.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if event.storyArcId and event.storyArcStep and event.storyArcStep > 1 then
+		-- This is a followup event in a story arc - check if it's actually scheduled
+		if not state.PendingStoryArcs or not state.PendingStoryArcs[event.storyArcId] then
+			-- Not scheduled - block this event from random selection
+			return false
+		end
+		-- Check if the scheduled event matches this event
+		local arcData = state.PendingStoryArcs[event.storyArcId]
+		if arcData.eventId ~= event.id then
+			-- Different event scheduled for this arc - block
+			return false
+		end
+		-- Check if targetAge has been reached
+		local age = state.Age or 0
+		if arcData.targetAge and age < arcData.targetAge then
+			-- Not time yet - block
+			return false
+		end
 	end
 	
 	-- ═════════════════════════════════════════════════════════════════════════════════════
@@ -2509,6 +2555,10 @@ local function canEventTrigger(event, state)
 			if result == false then
 				return false -- Custom condition check failed
 			end
+		else
+			-- CRITICAL FIX #SILENT-3: Log customCheck errors AND block the event!
+			warn("[LifeEvents] cond.customCheck pcall error for event '" .. tostring(event.id) .. "':", tostring(result), "- BLOCKING event")
+			return false -- Block event if customCheck errors
 		end
 	end
 	
@@ -2519,6 +2569,10 @@ local function canEventTrigger(event, state)
 			if result == false then
 				return false -- Custom condition check failed
 			end
+		else
+			-- CRITICAL FIX #SILENT-4: Log event.customCheck errors AND block the event!
+			warn("[LifeEvents] event.customCheck pcall error for event '" .. tostring(event.id) .. "':", tostring(result), "- BLOCKING event")
+			return false -- Block event if customCheck errors
 		end
 	end
 	
@@ -3278,6 +3332,25 @@ function LifeEvents.buildYearQueue(state, options)
 				self.PendingFeed = text
 			end
 			return self
+		end
+	end
+	-- CRITICAL FIX #METHODS-EARLY-3: Also inject AddAsset for events that grant assets!
+	-- User bug: Some events use state:AddAsset() but it wasn't available
+	if not state.AddAsset then
+		state.AddAsset = function(self, assetType, assetData)
+			self.Assets = self.Assets or {}
+			self.Assets[assetType] = self.Assets[assetType] or {}
+			table.insert(self.Assets[assetType], assetData)
+			return self
+		end
+	end
+	-- CRITICAL FIX #METHODS-EARLY-4: Inject GetFlag helper for consistent flag checking
+	if not state.GetFlag then
+		state.GetFlag = function(self, flagName)
+			if self.Flags and self.Flags[flagName] then
+				return self.Flags[flagName]
+			end
+			return nil
 		end
 	end
 	
@@ -4306,6 +4379,44 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #STORY-ARC-1: STORY ARC FOLLOWUP EVENT INJECTION!
+	-- BUG: Story arc events (like big_heist_team_assembly) were sometimes triggering
+	-- randomly through normal selection, OR not triggering at all when scheduled!
+	-- FIX: Check PendingStoryArcs and inject scheduled events as HIGH PRIORITY!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.PendingStoryArcs then
+		for arcId, arcData in pairs(state.PendingStoryArcs) do
+			-- Check if this arc's targetAge has been reached
+			if arcData.targetAge and age >= arcData.targetAge and arcData.eventId then
+				local followupEvent = AllEvents[arcData.eventId]
+				if followupEvent then
+					local occurCount = (history.occurrences[arcData.eventId] or 0)
+					-- Only inject if not already shown and passes canEventTrigger
+					if occurCount == 0 and canEventTrigger(followupEvent, state) then
+						print("[LifeEvents] 📖 INJECTING STORY ARC FOLLOWUP:", arcData.eventId, "| Arc:", arcId, "| Age:", age)
+						table.insert(selectedEvents, followupEvent)
+						recordEventShown(state, followupEvent)
+						return selectedEvents -- Story arc followups take HIGH priority!
+					elseif occurCount > 0 then
+						-- Event already shown, clear the pending arc
+						print("[LifeEvents] 📖 Story arc event already shown, clearing:", arcData.eventId)
+						state.PendingStoryArcs[arcId] = nil
+						if state.Flags then
+							state.Flags["pending_" .. arcId] = nil
+						end
+					else
+						print("[LifeEvents] 📖 Story arc event failed canEventTrigger:", arcData.eventId)
+					end
+				else
+					-- Event doesn't exist, clear the arc
+					warn("[LifeEvents] 📖 Story arc event not found:", arcData.eventId, "- clearing arc")
+					state.PendingStoryArcs[arcId] = nil
+				end
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #WISH-1: CHILDHOOD WISH FOLLOW-UP EVENT INJECTION
 	-- If player made a childhood wish (palace_wish, power_wish, fame_wish, etc.)
 	-- we need to inject the wish follow-up events into the pool with HIGH priority!
@@ -4860,8 +4971,21 @@ function LifeEvents.buildYearQueue(state, options)
 		flags.luxury_homeowner or flags.mega_property_owner
 	local hasAnyProperty = flags.homeowner or flags.has_property
 	
-	-- SUPERCAR OWNERS: 80% chance for personalized supercar events!
-	if hasSupercar and RANDOM_LOCAL:NextNumber() < 0.80 then
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #ASSET-GUARANTEE-1: Track years since purchase for guaranteed events!
+	-- User complaint: "bought a ferrari and no car stuff popped up"
+	-- Now: If you bought an asset recently (within 3 years), GUARANTEE an event!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local yearsSinceVehiclePurchase = flags.last_vehicle_purchase_age and (age - flags.last_vehicle_purchase_age) or 999
+	local yearsSincePropertyPurchase = flags.last_property_purchase_age and (age - flags.last_property_purchase_age) or 999
+	
+	-- If purchased vehicle within last 3 years, boost injection chance to 95%!
+	local recentVehiclePurchase = yearsSinceVehiclePurchase <= 3
+	local recentPropertyPurchase = yearsSincePropertyPurchase <= 3
+	
+	-- SUPERCAR OWNERS: 80% chance for personalized supercar events (95% if recent purchase)!
+	local supercarChance = recentVehiclePurchase and 0.95 or 0.80
+	if hasSupercar and RANDOM_LOCAL:NextNumber() < supercarChance then
 		local assetEvents = EventsByCategory["assets"] or {}
 		local vehicleEvents = EventsByCategory["vehicle"] or {}
 		local eligibleEvents = {}
@@ -6148,6 +6272,36 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #DEBUG-1: Comprehensive event selection logging
+	-- Helps debug "random popup" issues by showing exactly why events were selected
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if #selectedEvents > 0 then
+		for i, evt in ipairs(selectedEvents) do
+			local eventId = evt.id or "unknown"
+			local eventCat = evt.category or "none"
+			local eventWeight = evt.weight or 0
+			local eventArc = evt.storyArcId or "none"
+			local eventStep = evt.storyArcStep or 0
+			
+			print(string.format("[LifeEvents] 🎯 EVENT SELECTED #%d: '%s' | Category: %s | Weight: %d | Age: %d | StoryArc: %s (step %d)",
+				i, eventId, eventCat, eventWeight, state.Age or 0, eventArc, eventStep))
+			
+			-- Log key eligibility factors
+			if evt.requiresFlags then
+				local reqFlags = {}
+				for k, v in pairs(evt.requiresFlags) do
+					table.insert(reqFlags, k .. "=" .. tostring(v))
+				end
+				if #reqFlags > 0 then
+					print(string.format("[LifeEvents] 📋 Required flags: %s", table.concat(reqFlags, ", ")))
+				end
+			end
+		end
+	else
+		print(string.format("[LifeEvents] ⚪ No events selected for age %d (stage: %s)", state.Age or 0, stage.id or "unknown"))
+	end
+	
 	return selectedEvents
 end
 
@@ -6813,6 +6967,24 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 				self.PendingFeed = text
 			end
 			return self
+		end
+	end
+	-- CRITICAL FIX #METHODS-EARLY-3b: Also inject AddAsset in completeEvent!
+	if not state.AddAsset then
+		state.AddAsset = function(self, assetType, assetData)
+			self.Assets = self.Assets or {}
+			self.Assets[assetType] = self.Assets[assetType] or {}
+			table.insert(self.Assets[assetType], assetData)
+			return self
+		end
+	end
+	-- CRITICAL FIX #METHODS-EARLY-4b: Inject GetFlag helper
+	if not state.GetFlag then
+		state.GetFlag = function(self, flagName)
+			if self.Flags and self.Flags[flagName] then
+				return self.Flags[flagName]
+			end
+			return nil
 		end
 	end
 	
