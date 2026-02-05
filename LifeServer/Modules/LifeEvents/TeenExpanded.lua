@@ -1263,6 +1263,12 @@ TeenExpanded.events = {
 		ageBand = "teen",
 		category = "sports",
 		tags = { "sports", "team", "competition" },
+		-- FUNCTIONALITY FIX #2: Block if already on team or chose non-sports passion!
+		blockedByFlags = {
+			on_sports_team = true, varsity_athlete = true, school_sports = true,
+			passionate_coder = true, passionate_scientist = true, passionate_gamer = true,
+			non_athletic_passion = true, prefers_indoor_activities = true,
+		},
 		
 		-- CRITICAL: Random tryout outcome based on Health
 		choices = {

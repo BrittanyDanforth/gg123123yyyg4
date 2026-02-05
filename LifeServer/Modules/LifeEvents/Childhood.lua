@@ -571,7 +571,12 @@ Childhood.events = {
 		oneTime = true,
 		isMilestone = true,
 		-- CRITICAL FIX #ROYAL-BLOCK-6: Royals have their own passion discovery event!
-		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true },
+		-- FUNCTIONALITY FIX #1: Block if already discovered passion/talent via another event!
+		-- BUG: discovered_passion, child_talent_discovered, talent_discovered could ALL trigger
+		blockedByFlags = { 
+			is_royalty = true, born_royal = true, royal_birth = true,
+			discovered_passion = true, talent_discovered = true, has_talent = true,
+		},
 
 		-- META
 		stage = STAGE,

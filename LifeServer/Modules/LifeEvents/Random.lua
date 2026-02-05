@@ -2575,6 +2575,13 @@ Random.events = {
 		baseChance = 0.35,
 		cooldown = 6,
 		oneTime = true, -- Each person only discovers hidden talent once
+		-- FUNCTIONALITY FIX #1: Block if already discovered passion/talent via another event!
+		-- BUG: discovered_passion, child_talent_discovered, talent_discovered could ALL trigger
+		blockedByFlags = { 
+			discovered_passion = true, has_talent = true,
+			passionate_coder = true, passionate_athlete = true, passionate_performer = true,
+			passionate_scientist = true, passionate_gamer = true,
+		},
 		
 		-- CRITICAL: onInit picks the talent FIRST and shows it in the text!
 		onInit = function(event, state)

@@ -1504,6 +1504,11 @@ ChildhoodExpanded.events = {
 		question = "Do you want to explore this talent?",
 		minAge = 5, maxAge = 11,
 		oneTime = true,
+		-- FUNCTIONALITY FIX #1: Block if already discovered passion/talent via another event!
+		-- BUG: discovered_passion, child_talent_discovered, talent_discovered could ALL trigger
+		blockedByFlags = { 
+			discovered_passion = true, talent_discovered = true, has_talent = true,
+		},
 		stage = STAGE,
 		ageBand = "childhood",
 		category = "discovery",
