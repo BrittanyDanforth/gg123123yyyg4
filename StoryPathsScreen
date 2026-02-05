@@ -337,7 +337,10 @@ local Paths = {
 		colorPale = C.PurplePale,
 		colorDark = C.PurpleDark,
 		minAge = 18,
-		requirements = { looks = 80, happiness = 60 },
+		-- CRITICAL FIX #RETENTION-1: Lowered looks requirement from 80 to 50!
+		-- BUG: 80 looks is nearly impossible without tons of luck/plastic surgery
+		-- This was blocking Day 7 retention - players couldn't access the royal path!
+		requirements = { looks = 50, happiness = 50 },
 		-- CRITICAL FIX #4: Premium path requires gamepass
 		isPremium = true,
 		gamepassKey = "ROYALTY",
