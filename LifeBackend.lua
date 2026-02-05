@@ -12956,45 +12956,75 @@ function LifeBackend:setupRemotes()
 	self.remotes.GetDailyRewards = self:createRemote("GetDailyRewards", "RemoteFunction")
 	self.remotes.ClaimDailyReward = self:createRemote("ClaimDailyReward", "RemoteFunction")
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #37: All event connections now wrapped with pcall for crash protection!
+	-- BUG: Unprotected handlers can crash the server if an error occurs
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
 	-- Event connections
 	self.remotes.RequestAgeUp.OnServerEvent:Connect(function(player)
-		self:handleAgeUp(player)
+		local success, err = pcall(function()
+			self:handleAgeUp(player)
+		end)
+		if not success then
+			warn("[LifeBackend] RequestAgeUp error for", player and player.Name or "Unknown", ":", err)
+		end
 	end)
 
 	-- CRITICAL FIX: Now accepts country parameter for country selection feature
 	self.remotes.SetLifeInfo.OnServerEvent:Connect(function(player, name, gender, country)
-		self:setLifeInfo(player, name, gender, country)
+		local success, err = pcall(function()
+			self:setLifeInfo(player, name, gender, country)
+		end)
+		if not success then
+			warn("[LifeBackend] SetLifeInfo error for", player and player.Name or "Unknown", ":", err)
+		end
 	end)
 
 	-- ENGAGEMENT BONUS: Set flag when player joins group or likes game
 	-- Grants +25% income bonus on all salary payments
 	self.remotes.SetEngagementBonus.OnServerEvent:Connect(function(player, bonusType)
-		local state = self:getState(player)
-		if state then
-			state.Flags = state.Flags or {}
-			if bonusType == "group" then
-				state.Flags.joined_group = true
-				state.Flags.engagement_bonus = true
-				print("[LifeBackend] ⭐ Player", player.Name, "joined group - +25% income bonus activated!")
-			elseif bonusType == "like" then
-				state.Flags.liked_game = true
-				state.Flags.engagement_bonus = true
-				print("[LifeBackend] ⭐ Player", player.Name, "liked game - +25% income bonus activated!")
-			elseif bonusType == "both" then
-				state.Flags.joined_group = true
-				state.Flags.liked_game = true
-				state.Flags.engagement_bonus = true
-				print("[LifeBackend] ⭐ Player", player.Name, "engaged (group+like) - +25% income bonus activated!")
+		local success, err = pcall(function()
+			local state = self:getState(player)
+			if state then
+				state.Flags = state.Flags or {}
+				if bonusType == "group" then
+					state.Flags.joined_group = true
+					state.Flags.engagement_bonus = true
+					print("[LifeBackend] ⭐ Player", player.Name, "joined group - +25% income bonus activated!")
+				elseif bonusType == "like" then
+					state.Flags.liked_game = true
+					state.Flags.engagement_bonus = true
+					print("[LifeBackend] ⭐ Player", player.Name, "liked game - +25% income bonus activated!")
+				elseif bonusType == "both" then
+					state.Flags.joined_group = true
+					state.Flags.liked_game = true
+					state.Flags.engagement_bonus = true
+					print("[LifeBackend] ⭐ Player", player.Name, "engaged (group+like) - +25% income bonus activated!")
+				end
 			end
+		end)
+		if not success then
+			warn("[LifeBackend] SetEngagementBonus error for", player and player.Name or "Unknown", ":", err)
 		end
 	end)
 
 	self.remotes.SubmitChoice.OnServerEvent:Connect(function(player, eventId, choiceIndex)
-		self:resolvePendingEvent(player, eventId, choiceIndex)
+		local success, err = pcall(function()
+			self:resolvePendingEvent(player, eventId, choiceIndex)
+		end)
+		if not success then
+			warn("[LifeBackend] SubmitChoice error for", player and player.Name or "Unknown", ":", err)
+		end
 	end)
 
 	self.remotes.MinigameResult.OnServerEvent:Connect(function(player, won, payload)
-		self:handleMinigameResult(player, won, payload)
+		local success, err = pcall(function()
+			self:handleMinigameResult(player, won, payload)
+		end)
+		if not success then
+			warn("[LifeBackend] MinigameResult error for", player and player.Name or "Unknown", ":", err)
+		end
 	end)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -13110,12 +13140,20 @@ function LifeBackend:setupRemotes()
 		return self:performPathAction(player, pathId, actionId)
 	end)
 
+	-- CRITICAL FIX #38: Wrap ResetLife with pcall for crash protection
 	self.remotes.ResetLife.OnServerEvent:Connect(function(player)
-		self:resetLife(player)
+		local success, err = pcall(function()
+			self:resetLife(player)
+		end)
+		if not success then
+			warn("[LifeBackend] ResetLife error for", player and player.Name or "Unknown", ":", err)
+		end
 	end)
 
 	-- CRITICAL FEATURE: GiveUp handler - Player surrenders current life
+	-- CRITICAL FIX #39: Wrap GiveUp with pcall for crash protection (was causing the intermittent errors!)
 	self.remotes.GiveUp.OnServerEvent:Connect(function(player)
+		local success, err = pcall(function()
 		print("[LifeBackend] ========== GIVE UP RECEIVED ==========")
 		print("[LifeBackend] GiveUp from player:", player.Name)
 
@@ -13273,6 +13311,10 @@ function LifeBackend:setupRemotes()
 		})
 
 		print("[LifeBackend] ========== GIVE UP COMPLETE ==========")
+		end)  -- End of pcall function
+		if not success then
+			warn("[LifeBackend] GiveUp error for", player and player.Name or "Unknown", ":", err)
+		end
 	end)
 
 	-- PREMIUM FEATURES: Organized Crime handlers
@@ -13296,15 +13338,27 @@ function LifeBackend:setupRemotes()
 	-- CRITICAL FIX #508: Pass forceBypassCooldown = true for ALL user-initiated prompts!
 	-- When a player clicks a gamepass button, they ALWAYS want to buy - never block them!
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #40: Wrap PromptGamepass with pcall for crash protection
 	self.remotes.PromptGamepass.OnServerEvent:Connect(function(player, gamepassKey, forceBypassCooldown)
-		-- CRITICAL: Default to true for user-initiated prompts!
-		local bypass = (forceBypassCooldown ~= false) -- true unless explicitly false
-		self:promptGamepassPurchase(player, gamepassKey, bypass)
+		local success, err = pcall(function()
+			-- CRITICAL: Default to true for user-initiated prompts!
+			local bypass = (forceBypassCooldown ~= false) -- true unless explicitly false
+			self:promptGamepassPurchase(player, gamepassKey, bypass)
+		end)
+		if not success then
+			warn("[LifeBackend] PromptGamepass error for", player and player.Name or "Unknown", ":", err)
+		end
 	end)
 
 	-- CRITICAL FIX #358: Developer Product purchase handler
+	-- CRITICAL FIX #41: Wrap PromptProduct with pcall for crash protection
 	self.remotes.PromptProduct.OnServerEvent:Connect(function(player, productKey)
-		self:promptProductPurchase(player, productKey)
+		local success, err = pcall(function()
+			self:promptProductPurchase(player, productKey)
+		end)
+		if not success then
+			warn("[LifeBackend] PromptProduct error for", player and player.Name or "Unknown", ":", err)
+		end
 	end)
 
 	self.remotes.UseTimeMachine.OnServerInvoke = function(player, yearsBack)
