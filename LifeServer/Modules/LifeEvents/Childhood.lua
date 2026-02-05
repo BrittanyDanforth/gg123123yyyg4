@@ -664,6 +664,12 @@ Childhood.events = {
 					natural_performer = true,
 					likes_music = true,
 					likes_performing = true,
+					-- CRITICAL FIX #CHAIN-28: Added music career chain flags!
+					-- Enables proper chain: music passion → music events → music career
+					pursuing_music = true,
+					music_passion = true,
+					content_creator_talent = true, -- Can become music content creator
+					influencer_interest = true,
 				}, 
 				hintCareer = "entertainment", 
 				feedText = "⭐ Music moves your SOUL! The stage is calling your name!",

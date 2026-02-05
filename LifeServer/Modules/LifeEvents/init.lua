@@ -3826,11 +3826,15 @@ function LifeEvents.buildYearQueue(state, options)
 	-- BUG: "Hidden talent clicked I love creating content and nothing happens chain event wise"
 	-- FIX: Inject career_creative category for content creator passion
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CHAIN-27: Added future_streamer and passionate_gamer for gaming→streaming chain!
+	-- BUG: Gaming passion set future_streamer but it wasn't checked here
 	local hasCreatorPassion = state.Flags and (
 		state.Flags.content_creator_talent or state.Flags.loves_creating_content or
 		state.Flags.performer_talent or state.Flags.natural_performer or
 		state.Flags.passionate_performer or state.Flags.influencer_interest or
-		state.Flags.streamer_interest or state.Flags.youtuber_interest
+		state.Flags.streamer_interest or state.Flags.youtuber_interest or
+		state.Flags.future_streamer or state.Flags.passionate_gamer or
+		state.Flags.content_creator or state.Flags.streamer
 	)
 	local isCreatorPassionAge = age >= 10 and age <= 25
 	
@@ -3841,6 +3845,38 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 		if not hasCreativeCat then
 			table.insert(categories, "career_creative")
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CHAIN-29: MUSIC CAREER CATEGORY INJECTION FOR MUSIC-PASSIONATE KIDS!
+	-- BUG: Music passion set flags but didn't inject career_music category
+	-- FIX: Inject career_music category for music-passionate players
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasMusicPassion = state.Flags and (
+		state.Flags.passionate_performer or state.Flags.musical_talent or
+		state.Flags.pursuing_music or state.Flags.music_passion or
+		state.Flags.passionate_musician or state.Flags.instrument_player or
+		state.Flags.plays_piano or state.Flags.plays_guitar or state.Flags.plays_drums or
+		state.Flags.started_music_lessons or state.Flags.in_a_band or state.Flags.band_kid
+	)
+	local isMusicPassionAge = age >= 10 and age <= 35
+	
+	if hasMusicPassion and isMusicPassionAge then
+		local hasMusicCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "career_music" then hasMusicCat = true break end
+		end
+		if not hasMusicCat then
+			table.insert(categories, "career_music")
+		end
+		-- Also add entertainment for variety
+		local hasEntCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "career_entertainment" then hasEntCat = true break end
+		end
+		if not hasEntCat then
+			table.insert(categories, "career_entertainment")
 		end
 	end
 	
@@ -5575,6 +5611,56 @@ function LifeEvents.buildYearQueue(state, options)
 			table.insert(selectedEvents, chosenEvent)
 			recordEventShown(state, chosenEvent)
 			return selectedEvents -- Creator passion chain events!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CHAIN-30: MUSIC PASSION CHAIN EVENTS!
+	-- BUG: Music passion doesn't chain properly to music career events
+	-- FIX: 40% chance for music-passionate kids to get music chain events!
+	-- Creates chain: music passion → teen_music_performance → local_musician → etc.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isMusicChainAge = age >= 10 and age <= 25
+	local hasMusicPassionForChain = flags.passionate_performer or flags.musical_talent or
+		flags.pursuing_music or flags.music_passion or flags.passionate_musician or
+		flags.instrument_player or flags.plays_piano or flags.plays_guitar or flags.plays_drums or
+		flags.started_music_lessons or flags.in_a_band or flags.band_kid
+	
+	if isMusicChainAge and hasMusicPassionForChain and RANDOM_LOCAL:NextNumber() < 0.40 then
+		local musicEvents = EventsByCategory["career_music"] or {}
+		local hobbyEvents = EventsByCategory["hobbies"] or {}
+		local eligibleMusicEvents = {}
+		
+		-- Collect music career events
+		for _, event in ipairs(musicEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleMusicEvents, event)
+				end
+			end
+		end
+		
+		-- Also check hobbies for music-related events like teen_music_performance
+		for _, event in ipairs(hobbyEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					local eventId = (event.id or ""):lower()
+					if eventId:find("music") or eventId:find("band") or eventId:find("instrument") or
+					   eventId:find("perform") or eventId:find("concert") or eventId:find("gig") then
+						table.insert(eligibleMusicEvents, event)
+					end
+				end
+			end
+		end
+		
+		if #eligibleMusicEvents > 0 then
+			local chosenEvent = eligibleMusicEvents[RANDOM_LOCAL:NextInteger(1, #eligibleMusicEvents)]
+			print("[LifeEvents] 🎵 INJECTING MUSIC CHAIN EVENT:", chosenEvent.id)
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Music passion chain events!
 		end
 	end
 	
