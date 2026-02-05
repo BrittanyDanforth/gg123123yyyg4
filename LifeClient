@@ -1052,7 +1052,13 @@ table.insert(viewportChangeCallbacks, function(newViewport)
 	-- Only matters for PC where users can resize windows
 	if Device.IS_MOBILE then return end
 	
-	-- Removed spam print: "[LifeClient] 📐 PC viewport resize detected"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #42: PC Viewport Resize - Buttons stay small after resize
+	-- BUG: "when the screen goes small... buttons etc goes smaller nicely but doesn't 
+	--       go back to the normal size"
+	-- ROOT CAUSE: UI elements were destroyed on resize but not rebuilt with new sizes
+	-- FIX: Actually rebuild the UI immediately with correct sizes for new viewport
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	
 	-- Update Device flags with new viewport
 	Device.ViewportSize = newViewport
@@ -1060,8 +1066,12 @@ table.insert(viewportChangeCallbacks, function(newViewport)
 	
 	-- CRITICAL: Rebuild ResultUI if it exists (fixes Continue button not resizing)
 	if ResultUI and ResultUI.overlay then
-		-- Store visibility state
+		-- Store visibility state AND current content before destroying
 		local wasVisible = ResultUI.overlay.Visible
+		local savedEmoji = ResultUI.emoji and ResultUI.emoji.Text or "✨"
+		local savedTitle = ResultUI.title and ResultUI.title.Text or "Result"
+		local savedBody = ResultUI.body and ResultUI.body.Text or ""
+		local savedShellColor = ResultUI.shell and ResultUI.shell.BackgroundColor3 or Color3.fromRGB(52, 199, 89)
 		
 		-- Destroy and rebuild ResultUI components
 		if ResultUI.overlay then
@@ -1079,9 +1089,19 @@ table.insert(viewportChangeCallbacks, function(newViewport)
 		ResultUI.statsPreview = nil
 		ResultUI.okButton = nil
 		
-		-- If it was visible, recreate it (will be shown again by next showResultPopup call)
-		-- Don't auto-show - let the game flow handle it
-		print("[LifeClient] ✅ ResultUI rebuilt for new viewport size")
+		-- CRITICAL FIX: If it was visible, IMMEDIATELY rebuild and show with new sizes!
+		if wasVisible then
+			createResultPopup()
+			-- Restore content
+			if ResultUI.emoji then ResultUI.emoji.Text = savedEmoji end
+			if ResultUI.title then ResultUI.title.Text = savedTitle end
+			if ResultUI.body then ResultUI.body.Text = savedBody end
+			if ResultUI.shell then ResultUI.shell.BackgroundColor3 = savedShellColor end
+			ResultUI.overlay.Visible = true
+			print("[LifeClient] ✅ ResultUI rebuilt for new viewport size (restored visible)")
+		else
+			print("[LifeClient] ✅ ResultUI cleared for new viewport size (was hidden)")
+		end
 	end
 	
 	-- CRITICAL: Rebuild EventUI if it exists (fixes event card sizing)
@@ -1105,7 +1125,10 @@ table.insert(viewportChangeCallbacks, function(newViewport)
 		EventUI.choiceContainer = nil
 		EventUI.activeChoiceButtons = {}
 		
-		print("[LifeClient] ✅ EventUI rebuilt for new viewport size")
+		-- Note: EventUI is more complex (has choices, minigames), so we clear it
+		-- and let the game flow re-present the event if needed
+		-- The next event presentation will use correct sizes
+		print("[LifeClient] ✅ EventUI cleared for new viewport size")
 	end
 end)
 
@@ -10013,6 +10036,21 @@ ScreenInstances.occupation   = safeNew(OccupationScreen,    "OccupationScreen", 
 ScreenInstances.assets       = safeNew(AssetsScreen,        "AssetsScreen",        screenGui, blurOverlay, showBlur, hideBlur, currentState)
 ScreenInstances.storypaths   = safeNew(StoryPathsScreen,    "StoryPathsScreen",    screenGui, currentState)
 ScreenInstances.progress     = safeNew(ProgressScreen,      "ProgressScreen",      screenGui, blurOverlay, showBlur, hideBlur, currentState)
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #43: Notify screen modules when viewport changes
+-- BUG: "buttons etc goes smaller nicely but doesn't go back to the normal size"
+-- FIX: Screen modules that have onViewportChange method will be notified
+-- They can then mark themselves for rebuild on next show()
+-- ═══════════════════════════════════════════════════════════════════════════════
+table.insert(viewportChangeCallbacks, function(newViewport)
+	-- Notify OccupationScreen if it has the handler
+	if ScreenInstances.occupation and ScreenInstances.occupation.onViewportChange then
+		pcall(function() ScreenInstances.occupation:onViewportChange() end)
+	end
+	-- Future: Add more screens here as they implement onViewportChange
+	-- if ScreenInstances.assets and ScreenInstances.assets.onViewportChange then ...
+end)
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX: All screen callbacks consolidated into table to reduce local register usage

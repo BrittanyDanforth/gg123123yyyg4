@@ -148,6 +148,14 @@ local function viewport()
 	return Camera.ViewportSize
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #43: Track viewport for resize detection
+-- BUG: "buttons etc goes smaller nicely but doesn't go back to the normal size"
+-- Stores the scale at creation time to detect significant viewport changes
+-- ═══════════════════════════════════════════════════════════════════════════════
+local creationScale = nil
+local needsRebuild = false
+
 -- CRITICAL UI FIX: More aggressive scaling for small phones
 local function getScale()
 	local vs = viewport()
@@ -158,6 +166,14 @@ local function getScale()
 	if minDim < 500 then return 0.85 end
 	if minDim < 768 then return 0.95 end
 	return 1.0
+end
+
+-- Track when scale changes significantly to trigger rebuild
+local function checkScaleChanged()
+	if creationScale == nil then return false end
+	local currentScale = getScale()
+	local diff = math.abs(currentScale - creationScale)
+	return diff > 0.1  -- 10% scale change triggers rebuild
 end
 
 local function px(baseValue) return math.floor(baseValue * getScale()) end
@@ -5320,6 +5336,12 @@ function OccupationScreen:getEducationGrades()
 end
 
 function OccupationScreen:createUI()
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #43: Store creation scale for viewport change detection
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	creationScale = getScale()
+	needsRebuild = false
+	
 	-- Main overlay
 	self.overlay = Instance.new("Frame")
 	self.overlay.Name = "OccupationOverlay"
@@ -12724,9 +12746,36 @@ function OccupationScreen:showResult(success, message, emoji)
 	end
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #43: Viewport change handler for PC window resize
+-- Called by LifeClient when viewport changes significantly
+-- ═══════════════════════════════════════════════════════════════════════════════
+function OccupationScreen:onViewportChange()
+	if checkScaleChanged() then
+		log("[OccupationScreen] 📐 Viewport scale changed significantly - marking for rebuild")
+		needsRebuild = true
+	end
+end
+
 function OccupationScreen:show()
 	log("=== SHOWING OccupationScreen ===")
 	log("Current state - Age:", self:getAge(), "Money:", self:getMoney(), "Job:", self:getCurrentJob() or "None")
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #43: Check if viewport scale changed - rebuild UI if needed
+	-- BUG: "buttons etc goes smaller nicely but doesn't go back to the normal size"
+	-- FIX: Rebuild UI on show() if scale changed significantly since creation
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if needsRebuild or checkScaleChanged() then
+		log("[OccupationScreen] 📐 Rebuilding UI for new viewport size")
+		-- Destroy old UI
+		if self.overlay then
+			self.overlay:Destroy()
+		end
+		-- Recreate with new sizes
+		self:createUI()
+		needsRebuild = false
+	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #3: COMPREHENSIVE cache clearing when screen opens
