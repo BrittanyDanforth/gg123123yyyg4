@@ -1262,6 +1262,12 @@ function Minigames:startDebate(callback, options)
 		-- KARAOKE / SINGING (common Activities context)
 		karaoke = "general", singing = "general", song = "general",
 		karaoke_battle = "general", sing_off = "general",
+		-- MINOR FIX #3: Add explicit "general" mapping to prevent warning spam (67 errors)
+		-- When context is explicitly "general", don't warn about it being unknown
+		general = "general",
+		-- Additional common contexts that might be passed
+		default = "general", misc = "general", other = "general", unknown = "general",
+		random = "general", casual = "general", basic = "general",
 	}
 
 	-- Get the right question pool for this context
@@ -4474,9 +4480,11 @@ function Minigames:createCombatGame()
 		corner(btn, px(8))
 		
 		-- Add text size constraint so it doesn't get too big
+		-- MINOR FIX #1: Lowered MinTextSize from 10 to 6 to prevent "MaxFontSize < MinFontSize" errors (224 occurrences)
+		-- When TextScaled=true and container is small, the text tries to scale below MinTextSize causing errors
 		local tsc = Instance.new("UITextSizeConstraint")
 		tsc.MaxTextSize = 18
-		tsc.MinTextSize = 10
+		tsc.MinTextSize = 6
 		tsc.Parent = btn
 
 		self.combatLocationBtns[i] = { btn = btn, data = loc }
@@ -4495,9 +4503,10 @@ function Minigames:createCombatGame()
 	defendBtn.LayoutOrder = 100
 	defendBtn.Parent = self.combatLocationFrame
 	corner(defendBtn, px(8))
+	-- MINOR FIX #1: Lowered MinTextSize from 10 to 6 to prevent scaling errors
 	local tsc1 = Instance.new("UITextSizeConstraint")
 	tsc1.MaxTextSize = 18
-	tsc1.MinTextSize = 10
+	tsc1.MinTextSize = 6
 	tsc1.Parent = defendBtn
 	self.combatDefendBtn = defendBtn
 
@@ -4513,9 +4522,10 @@ function Minigames:createCombatGame()
 	runBtn.LayoutOrder = 101
 	runBtn.Parent = self.combatLocationFrame
 	corner(runBtn, px(8))
+	-- MINOR FIX #1: Lowered MinTextSize from 10 to 6 to prevent scaling errors
 	local tsc2 = Instance.new("UITextSizeConstraint")
 	tsc2.MaxTextSize = 18
-	tsc2.MinTextSize = 10
+	tsc2.MinTextSize = 6
 	tsc2.Parent = runBtn
 	self.combatRunBtn = runBtn
 
@@ -4554,9 +4564,10 @@ function Minigames:createCombatGame()
 		corner(btn, px(8))
 		
 		-- Add text size constraint
+		-- MINOR FIX #1: Lowered MinTextSize from 10 to 6 to prevent scaling errors
 		local tsc = Instance.new("UITextSizeConstraint")
 		tsc.MaxTextSize = 18
-		tsc.MinTextSize = 10
+		tsc.MinTextSize = 6
 		tsc.Parent = btn
 
 		self.combatAttackBtns[i] = { btn = btn, data = atk }

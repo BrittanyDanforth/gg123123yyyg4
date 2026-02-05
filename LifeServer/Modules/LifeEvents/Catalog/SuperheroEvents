@@ -59,6 +59,18 @@ local function hasPowers(state)
 	return state.Flags and state.Flags.has_powers == true
 end
 
+-- CRITICAL FIX #45: Safe getter for power_control that handles corrupted boolean values!
+-- LifeBackend had a bug at line 33036 that set power_control = true instead of a number.
+-- This caused "attempt to perform arithmetic (add) on boolean and number" errors (line 2721, etc.)
+-- This function ensures we always get a numeric value.
+local function getPowerControl(state, default)
+	default = default or 10
+	if not state or not state.Flags then return default end
+	local val = state.Flags.power_control
+	if type(val) ~= "number" then return default end
+	return val
+end
+
 -- Check if player is on hero path
 local function isHeroPath(state)
 	if not state.Flags then return false end
@@ -203,10 +215,15 @@ local function getRandomPowerVerb(state)
 end
 
 -- Get alignment score (positive = hero, negative = villain)
+-- CRITICAL FIX #45: Added type safety! LifeBackend was setting hero_alignment to boolean 'true'
+-- instead of a number, causing "attempt to perform arithmetic (sub) on number and boolean" errors!
 local function getAlignment(state)
 	if not state.Flags then return 0 end
-	local heroAlign = state.Flags.hero_alignment or 0
-	local villainAlign = state.Flags.villain_alignment or 0
+	local heroAlign = state.Flags.hero_alignment
+	local villainAlign = state.Flags.villain_alignment
+	-- Type safety: convert booleans to numbers (corrupted data from LifeBackend bug)
+	if type(heroAlign) ~= "number" then heroAlign = 0 end
+	if type(villainAlign) ~= "number" then villainAlign = 0 end
 	return heroAlign - villainAlign
 end
 
@@ -214,12 +231,20 @@ end
 -- CRITICAL FIX: Also increments superhero_progress to track path advancement
 -- CRITICAL FIX #2: Sets BOTH hero_path/villain_path AND hero_alignment/villain_alignment
 -- LifeBackend activities use hero_alignment/villain_alignment in requiresFlags!
+-- CRITICAL FIX #45: Added type safety! LifeBackend was setting hero_alignment to boolean 'true'
+-- instead of a number, causing "attempt to perform arithmetic (add) on boolean and number" errors!
 local function modifyAlignment(state, amount)
 	state.Flags = state.Flags or {}
+	-- Type safety: ensure alignment values are numbers, not corrupted booleans
+	local currentHero = state.Flags.hero_alignment
+	local currentVillain = state.Flags.villain_alignment
+	if type(currentHero) ~= "number" then currentHero = 0 end
+	if type(currentVillain) ~= "number" then currentVillain = 0 end
+	
 	if amount > 0 then
-		state.Flags.hero_alignment = (state.Flags.hero_alignment or 0) + amount
+		state.Flags.hero_alignment = currentHero + amount
 	else
-		state.Flags.villain_alignment = (state.Flags.villain_alignment or 0) + math.abs(amount)
+		state.Flags.villain_alignment = currentVillain + math.abs(amount)
 	end
 
 	-- CRITICAL FIX: Increment superhero_progress whenever alignment changes
@@ -1117,7 +1142,7 @@ SuperheroEvents.AlignmentEvents = {
 				setFlags = { has_mentor = true, mentor_good = true },
 				feedText = "🧙 You found a mentor! They will teach you control!",
 				onResolve = function(state)
-					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 20)
+					state.Flags.power_control = math.min(100, getPowerControl(state) + 20)
 					state.Flags.mentor_training = true
 					state:AddFeed("🧙 Your mentor begins teaching you to master your powers!")
 					-- Advance towards training stage
@@ -1134,7 +1159,7 @@ SuperheroEvents.AlignmentEvents = {
 						state.Flags.has_mentor = true
 						state.Flags.mentor_tested = true
 						state:AddFeed("🧙 They passed your test! You have a mentor now!")
-						state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 15)
+						state.Flags.power_control = math.min(100, getPowerControl(state) + 15)
 					else
 						state:AddFeed("😈 They had ulterior motives! You were right to be suspicious!")
 						state.Flags.suspicious_approach = true
@@ -1288,11 +1313,11 @@ SuperheroEvents.AlignmentEvents = {
 				feedText = "🧘 You guided the energy with precision!",
 				onResolve = function(state)
 					state.Flags.power_level = (state.Flags.power_level or 1) + 1
-					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 15)
+					state.Flags.power_control = math.min(100, getPowerControl(state) + 15)
 					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 8
 					state:AddFeed("🎯 Your power AND control both improved!")
 					-- Check for training stage advancement
-					if (state.Flags.power_control or 0) >= 40 and (state.Flags.superhero_stage or 0) < 3 then
+					if getPowerControl(state, 0) >= 40 and (state.Flags.superhero_stage or 0) < 3 then
 						advanceToTraining(state)
 					end
 				end,
@@ -1517,7 +1542,7 @@ SuperheroEvents.TrainingEvents = {
 				feedText = "Slow and steady. Your control improves.",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
-					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 10)
+					state.Flags.power_control = math.min(100, getPowerControl(state) + 10)
 					-- CRITICAL FIX: Give power_progress for StoryPathsScreen advancement!
 					state.Flags.power_progress = (state.Flags.power_progress or 0) + 2
 					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 2
@@ -1558,8 +1583,11 @@ SuperheroEvents.TrainingEvents = {
 		cooldown = 3,
 		requiresFlags = { has_powers = true },
 		-- More likely with low control
+		-- CRITICAL FIX #44: Added type safety! power_control was sometimes set to boolean 'true'
+		-- instead of a number, causing "attempt to compare boolean < number" errors (1.6K occurrences!)
 		eligibility = function(state)
-			local control = state.Flags and state.Flags.power_control or 10
+			local control = state.Flags and state.Flags.power_control
+			if type(control) ~= "number" then control = 10 end -- Default to 10 if nil or boolean
 			return control < 50 -- Only fires if control is low
 		end,
 
@@ -1586,7 +1614,7 @@ SuperheroEvents.TrainingEvents = {
 				feedText = "You struggle to contain it...",
 				onResolve = function(state)
 					local roll = RANDOM:NextInteger(1, 100)
-					local control = state.Flags.power_control or 10
+					local control = getPowerControl(state)
 					if roll <= control then
 						state:AddFeed("✅ You regained control! That was close!")
 						state.Flags.power_control = math.min(100, control + 5)
@@ -1646,7 +1674,7 @@ SuperheroEvents.TrainingEvents = {
 				setFlags = { has_mentor = true, mentor_training = true },
 				feedText = "🧙 You've gained a mentor who understands your powers!",
 				onResolve = function(state)
-					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 20)
+					state.Flags.power_control = math.min(100, getPowerControl(state) + 20)
 					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 10
 					state:AddFeed("🎓 Your new mentor begins teaching you secrets about your powers!")
 					-- Chance to advance to Training stage
@@ -1722,7 +1750,7 @@ SuperheroEvents.TrainingEvents = {
 					setFlags = { first_public_save = true, used_powers_to_help = true },
 					feedText = powerEmoji .. " YOU SAVED THEM!",
 					onResolve = function(s)
-						local control = s.Flags.power_control or 10
+						local control = getPowerControl(s)
 						local roll = RANDOM:NextInteger(1, 100)
 						if roll <= 50 + control/2 then
 							-- SUCCESS!
@@ -1800,8 +1828,12 @@ SuperheroEvents.TrainingEvents = {
 		cooldown = 4,
 		requiresFlags = { has_powers = true },
 		-- Only fires when you've been training
+		-- CRITICAL FIX #44: Added type safety! power_control was sometimes set to boolean 'true'
+		-- instead of a number, causing "attempt to compare number <= boolean" errors (1.6K occurrences!)
 		eligibility = function(state)
-			return (state.Flags.power_control or 0) >= 30
+			local control = state.Flags and state.Flags.power_control
+			if type(control) ~= "number" then control = 0 end -- Default to 0 if nil or boolean
+			return control >= 30
 		end,
 
 		choices = {
@@ -1826,7 +1858,7 @@ SuperheroEvents.TrainingEvents = {
 				effects = { Smarts = 15, Happiness = 5 },
 				feedText = "You focused on control over raw power.",
 				onResolve = function(state)
-					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 15)
+					state.Flags.power_control = math.min(100, getPowerControl(state) + 15)
 					state:AddFeed("🎯 Your control becomes more precise than ever!")
 					-- Chance to advance stage
 					if state.Flags.power_control >= 50 and (state.Flags.superhero_stage or 0) < 3 then
@@ -1887,14 +1919,14 @@ SuperheroEvents.TrainingEvents = {
 							s:ModifyStat("Health", -15)
 							s.Flags.training_accident = true
 							s:AddFeed("💥 You went too hard and hurt yourself! But you learned something.")
-							s.Flags.power_control = math.min(100, (s.Flags.power_control or 10) + 5)
+							s.Flags.power_control = math.min(100, getPowerControl(s) + 5)
 						elseif roll <= 50 then
 							-- Good progress
 							s.Flags.power_level = (s.Flags.power_level or 1) + 1
 							s:AddFeed("⬆️ MAJOR breakthrough! Your power increased significantly!")
 						else
 							-- Normal progress
-							s.Flags.power_control = math.min(100, (s.Flags.power_control or 10) + 8)
+							s.Flags.power_control = math.min(100, getPowerControl(s) + 8)
 							s:AddFeed("💪 Good training session. You're getting better.")
 						end
 					end,
@@ -1904,7 +1936,7 @@ SuperheroEvents.TrainingEvents = {
 					effects = { Smarts = 10, Happiness = 5 },
 					feedText = "You worked on fine-tuning your abilities.",
 					onResolve = function(s)
-						s.Flags.power_control = math.min(100, (s.Flags.power_control or 10) + 12)
+						s.Flags.power_control = math.min(100, getPowerControl(s) + 12)
 						s.Flags.superhero_progress = (s.Flags.superhero_progress or 0) + 5
 						s:AddFeed("🎯 Your control is noticeably better. Powers feel more natural now.")
 					end,
@@ -1987,7 +2019,7 @@ SuperheroEvents.TrainingEvents = {
 		title = "🌟 Ready for More",
 		emoji = "🌟",
 		text = function(state)
-			local control = state.Flags and state.Flags.power_control or 10
+			local control = getPowerControl(state)
 			local power = getPowerType(state)
 			if control >= 50 then
 				return "You can FEEL it. Your powers are no longer wild and unpredictable. You've trained hard, and it shows. You're ready for something bigger."
@@ -2016,7 +2048,7 @@ SuperheroEvents.TrainingEvents = {
 				setFlags = { public_hero = true, seeking_exposure = true },
 				feedText = "🦸 You're ready to stop hiding in the shadows!",
 				onResolve = function(state)
-					local control = state.Flags.power_control or 10
+					local control = getPowerControl(state)
 					if control >= 50 then
 						advanceToExposure(state)
 						state.Fame = (state.Fame or 0) + 20
@@ -2045,7 +2077,7 @@ SuperheroEvents.TrainingEvents = {
 				effects = { Smarts = 10 },
 				feedText = "You chose to continue training in secret.",
 				onResolve = function(state)
-					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 10)
+					state.Flags.power_control = math.min(100, getPowerControl(state) + 10)
 					state:AddFeed("🌙 Smart choice. More training will make you unstoppable.")
 				end,
 			},
@@ -2078,8 +2110,11 @@ SuperheroEvents.TrainingEvents = {
 		cooldown = 3,
 		requiresFlags = { has_powers = true },
 		-- More likely with low control
+		-- CRITICAL FIX #44: Added type safety! power_control was sometimes set to boolean 'true'
+		-- instead of a number, causing "attempt to compare boolean < number" errors (1.6K occurrences!)
 		eligibility = function(state)
-			local control = state.Flags and state.Flags.power_control or 10
+			local control = state.Flags and state.Flags.power_control
+			if type(control) ~= "number" then control = 10 end -- Default to 10 if nil or boolean
 			return control < 60
 		end,
 
@@ -2090,7 +2125,7 @@ SuperheroEvents.TrainingEvents = {
 				feedText = "You tried to act natural...",
 				onResolve = function(state)
 					local roll = RANDOM:NextInteger(1, 100)
-					local control = state.Flags.power_control or 10
+					local control = getPowerControl(state)
 					if roll <= 50 + control/2 then
 						state:AddFeed("😅 Phew! People bought it. That was close!")
 					else
@@ -2301,7 +2336,7 @@ SuperheroEvents.PowerDailyEvents = {
 				onResolve = function(state)
 					modifyAlignment(state, 15) -- Helpful = heroic
 					state:AddFeed("💝 You used your gift to help someone in need!")
-					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 5)
+					state.Flags.power_control = math.min(100, getPowerControl(state) + 5)
 				end,
 			},
 			{
@@ -2309,7 +2344,7 @@ SuperheroEvents.PowerDailyEvents = {
 				effects = { Smarts = 10 },
 				feedText = "You focused hard to stop hearing their thoughts.",
 				onResolve = function(state)
-					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 10)
+					state.Flags.power_control = math.min(100, getPowerControl(state) + 10)
 					state:AddFeed("🧠 Your mental shields are getting stronger!")
 				end,
 			},
@@ -2343,7 +2378,7 @@ SuperheroEvents.PowerDailyEvents = {
 				effects = { Health = -5, Happiness = -10 },
 				feedText = "You fled to silence your gift.",
 				onResolve = function(state)
-					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 5)
+					state.Flags.power_control = math.min(100, getPowerControl(state) + 5)
 					state:AddFeed("🧠 You learned: avoid crowds until you're ready!")
 				end,
 			},
@@ -2352,7 +2387,7 @@ SuperheroEvents.PowerDailyEvents = {
 				effects = { Smarts = 15, Happiness = 5 },
 				feedText = "You pushed through the chaos and found calm.",
 				onResolve = function(state)
-					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 15)
+					state.Flags.power_control = math.min(100, getPowerControl(state) + 15)
 					state.Flags.mental_shields = true
 					state:AddFeed("🛡️ You developed MENTAL SHIELDS! Crowds are easier now!")
 				end,
@@ -2458,7 +2493,7 @@ SuperheroEvents.PowerDailyEvents = {
 				effects = { Happiness = 5 },
 				feedText = "Water exploded everywhere, but no harm done.",
 				onResolve = function(state)
-					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 3)
+					state.Flags.power_control = math.min(100, getPowerControl(state) + 3)
 					state:AddFeed("💪 Close call, but you're learning!")
 				end,
 			},
@@ -2539,7 +2574,7 @@ SuperheroEvents.PowerDailyEvents = {
 				effects = { Happiness = 15, Smarts = 5 },
 				feedText = "You witnessed the beauty of a frozen moment.",
 				onResolve = function(state)
-					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 5)
+					state.Flags.power_control = math.min(100, getPowerControl(state) + 5)
 					state:AddFeed("⚡ Your perception of time is incredible!")
 				end,
 			},
@@ -2567,7 +2602,7 @@ SuperheroEvents.PowerDailyEvents = {
 				effects = { Health = 5, Happiness = 10 },
 				feedText = "You trained during the slow-mo moment!",
 				onResolve = function(state)
-					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 10)
+					state.Flags.power_control = math.min(100, getPowerControl(state) + 10)
 					state.Flags.power_level = (state.Flags.power_level or 1) + 1
 					state:AddFeed("⚡ Your speed is increasing!")
 				end,
@@ -2611,7 +2646,7 @@ SuperheroEvents.PowerDailyEvents = {
 				effects = { Happiness = 10 },
 				feedText = "You won, but it looked natural!",
 				onResolve = function(state)
-					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 8)
+					state.Flags.power_control = math.min(100, getPowerControl(state) + 8)
 					state:AddFeed("⚡ Perfect! You controlled your speed perfectly!")
 				end,
 			},
@@ -2649,7 +2684,7 @@ SuperheroEvents.PowerDailyEvents = {
 				effects = { Smarts = 10, Happiness = 10 },
 				feedText = "You controlled your descent perfectly!",
 				onResolve = function(state)
-					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 15)
+					state.Flags.power_control = math.min(100, getPowerControl(state) + 15)
 					state:AddFeed("🦅 You're learning to control your flight!")
 				end,
 			},
@@ -2698,7 +2733,7 @@ SuperheroEvents.PowerDailyEvents = {
 						state:AddFeed("👻 You eventually turned visible - in a very awkward spot!")
 					else
 						state:AddFeed("👻 Calming down brought you back!")
-						state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 5)
+						state.Flags.power_control = math.min(100, getPowerControl(state) + 5)
 					end
 				end,
 			},
@@ -2717,7 +2752,7 @@ SuperheroEvents.PowerDailyEvents = {
 				effects = { Smarts = 15, Happiness = 5 },
 				feedText = "You found your center and turned visible!",
 				onResolve = function(state)
-					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 15)
+					state.Flags.power_control = math.min(100, getPowerControl(state) + 15)
 					state:AddFeed("👻 You now understand how to turn invisible on command!")
 				end,
 			},
@@ -2774,7 +2809,7 @@ SuperheroEvents.PowerDailyEvents = {
 				effects = { Happiness = 5 },
 				feedText = "Just a few static shocks... intense ones.",
 				onResolve = function(state)
-					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 5)
+					state.Flags.power_control = math.min(100, getPowerControl(state) + 5)
 					state:AddFeed("⚡ Close call, but you're learning control!")
 				end,
 			},
@@ -2783,7 +2818,7 @@ SuperheroEvents.PowerDailyEvents = {
 				effects = { Smarts = 10, Happiness = 10 },
 				feedText = "Your willpower overcame your emotions!",
 				onResolve = function(state)
-					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 15)
+					state.Flags.power_control = math.min(100, getPowerControl(state) + 15)
 					state:AddFeed("🔥 Emotions and powers are linked! Control both!")
 				end,
 			},
@@ -2868,7 +2903,7 @@ SuperheroEvents.PowerDailyEvents = {
 				onResolve = function(state)
 					modifyAlignment(state, 15)
 					state:AddFeed("💚 Smart! You helped without revealing yourself!")
-					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 10)
+					state.Flags.power_control = math.min(100, getPowerControl(state) + 10)
 				end,
 			},
 			{
@@ -2905,7 +2940,7 @@ SuperheroEvents.PowerDailyEvents = {
 				effects = { Smarts = 15, Happiness = 10 },
 				feedText = "You made it run better than ever!",
 				onResolve = function(state)
-					state.Flags.power_control = math.min(100, (state.Flags.power_control or 10) + 10)
+					state.Flags.power_control = math.min(100, getPowerControl(state) + 10)
 					state:AddFeed("🤖 Your technopathy is incredibly useful!")
 				end,
 			},
@@ -3424,7 +3459,7 @@ SuperheroEvents.CrisisEvents = {
 			local successMsg = PowerContext.successText[powerType] or "Your powers saved the day!"
 			
 			-- Calculate success chance based on power control and stage
-			local control = state.Flags and state.Flags.power_control or 10
+			local control = getPowerControl(state)
 			local stage = state.Flags and state.Flags.superhero_stage or 2
 			local baseSuccessChance = 40 + (control / 2) + (stage * 5) -- 40-100% based on progress
 			

@@ -15943,11 +15943,17 @@ function LifeBackend:tickCareer(state)
 											-- ═══════════════════════════════════════════════════════════════════════
 											-- SAFETY CHECK: Ensure next job category matches or is compatible
 											-- This prevents bugs where wrong-category promotions could occur
+											-- MINOR FIX #2: Added hacker → tech compatibility for white hat career path
+											-- "Freelance Hacker" (hacker) can progress to "Penetration Tester" (tech)
+											-- This is a legitimate career progression from black hat to white hat security
 											-- ═══════════════════════════════════════════════════════════════════════
 											local nextCategory = (nextJob.category or ""):lower()
 											local categoryMatches = (nextCategory == currentCategory) 
 												or (currentCategory == "entry" and nextCategory == "office")
 												or (currentCategory == "office" and nextCategory == "entry")
+												-- MINOR FIX #2: Hacker career progression compatibility
+												-- Allow hacker → tech for white hat path (freelance_hacker → pen_tester)
+												or (currentCategory == "hacker" and nextCategory == "tech" and (trackName == "hacker_whitehat" or trackName == "hacker"))
 											
 											if not categoryMatches then
 												warn(string.format("[AUTO-PROMO BLOCKED] Category mismatch! Current: %s (%s) → Next: %s (%s) | Track: %s",
@@ -23418,8 +23424,10 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		local powEff = activity.powersEffect
 
 		-- Increase power level
+		-- CRITICAL FIX #48: Added type safety for power_level (could be corrupted to boolean)
 		if powEff.power_level then
-			local currentLevel = state.Flags.power_level or 1
+			local currentLevel = state.Flags.power_level
+			if type(currentLevel) ~= "number" then currentLevel = 1 end
 			state.Flags.power_level = math.min(10, currentLevel + powEff.power_level) -- Max level 10
 			if state.Flags.power_level >= 10 then
 				state.Flags.power_level_max = true
@@ -23428,9 +23436,14 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		end
 
 		-- Increase power control
+		-- CRITICAL FIX #44: power_control uses 0-100 scale (matching SuperheroEvents), not 0-10!
+		-- Also added type safety: if power_control was corrupted to boolean, reset to 0
 		if powEff.power_control then
-			local currentControl = state.Flags.power_control or 0
-			state.Flags.power_control = math.min(10, currentControl + powEff.power_control)
+			local currentControl = state.Flags.power_control
+			if type(currentControl) ~= "number" then
+				currentControl = 0 -- Reset corrupted boolean values
+			end
+			state.Flags.power_control = math.min(100, currentControl + powEff.power_control)
 		end
 
 		-- Add fame from heroic/villainous acts
@@ -23444,17 +23457,25 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		end
 
 		-- Modify alignment (positive = more heroic, negative = more villainous)
+		-- CRITICAL FIX #48: Added type safety for moral_alignment (could be corrupted to boolean)
 		if powEff.alignment then
-			local currentAlignment = state.Flags.moral_alignment or 50
+			local currentAlignment = state.Flags.moral_alignment
+			if type(currentAlignment) ~= "number" then currentAlignment = 50 end
 			state.Flags.moral_alignment = math.clamp(currentAlignment + powEff.alignment, 0, 100)
 			
-			-- Update hero/villain status based on alignment
+			-- CRITICAL FIX #45: hero_alignment/villain_alignment are NUMERIC values in SuperheroEvents!
+			-- Setting them to boolean 'true' caused "attempt to perform arithmetic (add) on boolean" errors!
+			-- Use hero_path/villain_path for boolean flags, keep alignment as numbers
 			if state.Flags.moral_alignment >= 70 then
-				state.Flags.hero_alignment = true
-				state.Flags.villain_alignment = nil
+				state.Flags.hero_path = true
+				state.Flags.is_hero = true
+				state.Flags.villain_path = nil
+				state.Flags.is_villain = nil
 			elseif state.Flags.moral_alignment <= 30 then
-				state.Flags.villain_alignment = true
-				state.Flags.hero_alignment = nil
+				state.Flags.villain_path = true
+				state.Flags.is_villain = true
+				state.Flags.hero_path = nil
+				state.Flags.is_hero = nil
 			end
 		end
 
@@ -23467,23 +23488,29 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		end
 
 		-- Safety from maintaining secret identity
+		-- CRITICAL FIX #48: Added type safety for identity_safety (could be corrupted to boolean)
 		if powEff.safety then
 			-- Reduce chance of identity being discovered
-			state.Flags.identity_safety = (state.Flags.identity_safety or 0) + powEff.safety
+			local currentSafety = state.Flags.identity_safety
+			if type(currentSafety) ~= "number" then currentSafety = 0 end
+			state.Flags.identity_safety = currentSafety + powEff.safety
 		end
 		
 		-- CRITICAL FIX: Handle power_progress for StoryPathsScreen progression!
 		-- User reported: "train powers doesn't give any power lvl" and "should give progress"
 		-- power_progress is used by StoryPathsScreen to track superhero path progression
+		-- CRITICAL FIX #48: Added type safety for power_progress and superhero_stage
 		if powEff.power_progress then
-			local currentProgress = state.Flags.power_progress or 0
+			local currentProgress = state.Flags.power_progress
+			if type(currentProgress) ~= "number" then currentProgress = 0 end
 			local newProgress = currentProgress + powEff.power_progress
 			state.Flags.power_progress = math.min(100, newProgress) -- Cap at 100
 			state.Flags.superhero_progress = state.Flags.power_progress -- Keep in sync
 			
 			-- Update stage based on progress thresholds (match StoryPathsScreen)
 			-- awakening: 0, training: 15, rising: 35, renowned: 60, legendary: 100
-			local currentStage = state.Flags.superhero_stage or 0
+			local currentStage = state.Flags.superhero_stage
+			if type(currentStage) ~= "number" then currentStage = 0 end
 			if newProgress >= 100 and currentStage < 5 then
 				state.Flags.superhero_stage = 5
 				state.Flags.superhero_current_stage = "legendary"
@@ -33033,7 +33060,9 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.power_level = math.max(state.Flags.power_level or 1, 3)
 						-- TRAINING REWARDS: Controlled power unlocks more abilities
 						state.Fame = math.max(state.Fame or 0, 15)
-						state.Flags.power_control = true
+						-- CRITICAL FIX #44: power_control is a NUMERIC value (0-100), not a boolean!
+						-- Setting it to true caused "attempt to compare boolean < number" errors (1.6K occurrences!)
+						state.Flags.power_control = 100 -- Full control at training stage
 						state.Flags.can_use_powers_publicly = true
 						state:AddFeed("🎯 Your powers are under control! Time to use them!")
 					elseif stageInfo.stage == "awakening" then
