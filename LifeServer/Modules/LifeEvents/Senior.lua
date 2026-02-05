@@ -64,11 +64,12 @@ Senior.events = {
                 setFlags = { retired = true, retirement_happy = true },
                 feedText = "Freedom! No more alarm clocks!",
                 onResolve = function(state)
+                    -- CRITICAL FIX #32: Move nil check outside conditional for safety!
+                    state.Flags = state.Flags or {}
                     -- Calculate pension based on final salary
                     local pension = 0
                     if state.CurrentJob and state.CurrentJob.salary then
                         pension = math.floor(state.CurrentJob.salary * 0.45)
-                        state.Flags = state.Flags or {}
                         state.Flags.pension_amount = pension
                     end
                     -- Store job info for legacy
@@ -91,10 +92,11 @@ Senior.events = {
                 setFlags = { retired = true, misses_work = true },
                 feedText = "Mixed feelings about leaving...",
                 onResolve = function(state)
+                    -- CRITICAL FIX #33: Move nil check outside conditional for safety!
+                    state.Flags = state.Flags or {}
                     local pension = 0
                     if state.CurrentJob and state.CurrentJob.salary then
                         pension = math.floor(state.CurrentJob.salary * 0.45)
-                        state.Flags = state.Flags or {}
                         state.Flags.pension_amount = pension
                     end
                     state.CareerInfo = state.CareerInfo or {}
@@ -114,10 +116,11 @@ Senior.events = {
                 setFlags = { retired = true, retirement_anxiety = true },
                 feedText = "What will you do with all this free time?",
                 onResolve = function(state)
+                    -- CRITICAL FIX #34: Move nil check outside conditional for safety!
+                    state.Flags = state.Flags or {}
                     local pension = 0
                     if state.CurrentJob and state.CurrentJob.salary then
                         pension = math.floor(state.CurrentJob.salary * 0.40)
-                        state.Flags = state.Flags or {}
                         state.Flags.pension_amount = pension
                     end
                     state.CareerInfo = state.CareerInfo or {}

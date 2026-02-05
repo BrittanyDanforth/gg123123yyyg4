@@ -918,6 +918,7 @@ LifeExperiences.events = {
 					feedText = "Face to face with someone who knows your darkest secret...",
 					onResolve = function(state)
 						local roll = math.random()
+						state.Flags = state.Flags or {} -- CRITICAL FIX #25: Nil safety for Flags
 						if roll < 0.3 then
 							state:ModifyStat("Happiness", -15)
 							state:AddFeed("👮 They're going to the police. Your secret may finally come out...")
@@ -934,49 +935,51 @@ LifeExperiences.events = {
 					end,
 				})
 			elseif flags.robbed_bank or flags.bank_robber or flags.burglar then
-				table.insert(choices, {
-					text = "👤 It's someone from a place you robbed",
-					effects = {},
-					feedText = "Face to face with the past...",
-					onResolve = function(state)
-						local roll = math.random()
-						if roll < 0.4 then
-							state:ModifyStat("Happiness", -10)
-							state:ModifyStat("Health", -5)
-							state:AddFeed("👮 They attacked you! The confrontation was ugly.")
-						elseif roll < 0.7 then
-							state:ModifyStat("Happiness", -8)
-							state:AddFeed("👮 They called the cops. Old robbery case reopened.")
-							state.Money = math.max(0, (state.Money or 0) - math.random(2000, 8000))
-							state.Flags.being_investigated = true
-						else
-							state:ModifyStat("Happiness", 3)
-							state:AddFeed("👮 Years have passed. They've moved on. Lucky.")
-						end
-					end,
-				})
+			table.insert(choices, {
+				text = "👤 It's someone from a place you robbed",
+				effects = {},
+				feedText = "Face to face with the past...",
+				onResolve = function(state)
+					local roll = math.random()
+					state.Flags = state.Flags or {} -- CRITICAL FIX #26: Nil safety for Flags
+					if roll < 0.4 then
+						state:ModifyStat("Happiness", -10)
+						state:ModifyStat("Health", -5)
+						state:AddFeed("👮 They attacked you! The confrontation was ugly.")
+					elseif roll < 0.7 then
+						state:ModifyStat("Happiness", -8)
+						state:AddFeed("👮 They called the cops. Old robbery case reopened.")
+						state.Money = math.max(0, (state.Money or 0) - math.random(2000, 8000))
+						state.Flags.being_investigated = true
+					else
+						state:ModifyStat("Happiness", 3)
+						state:AddFeed("👮 Years have passed. They've moved on. Lucky.")
+					end
+				end,
+			})
 			else
-				table.insert(choices, {
-					text = "👤 It's someone affected by your crimes",
-					effects = {},
-					feedText = "Face to face with the past...",
-					onResolve = function(state)
-						local roll = math.random()
-						if roll < 0.3 then
-							state:ModifyStat("Happiness", -10)
-							state:ModifyStat("Health", -5)
-							state:AddFeed("👮 They attacked you! The confrontation was ugly.")
-						elseif roll < 0.6 then
-							state:ModifyStat("Happiness", -8)
-							state:AddFeed("👮 They called the cops. Old charges reopened.")
-							state.Money = math.max(0, (state.Money or 0) - math.random(2000, 5000))
-						else
-							state:ModifyStat("Happiness", 5)
-							state:AddFeed("👮 They've forgiven you. A weight lifted from your conscience.")
-							state.Flags.redeemed = true
-						end
-					end,
-				})
+			table.insert(choices, {
+				text = "👤 It's someone affected by your crimes",
+				effects = {},
+				feedText = "Face to face with the past...",
+				onResolve = function(state)
+					local roll = math.random()
+					state.Flags = state.Flags or {} -- CRITICAL FIX #27: Nil safety for Flags
+					if roll < 0.3 then
+						state:ModifyStat("Happiness", -10)
+						state:ModifyStat("Health", -5)
+						state:AddFeed("👮 They attacked you! The confrontation was ugly.")
+					elseif roll < 0.6 then
+						state:ModifyStat("Happiness", -8)
+						state:AddFeed("👮 They called the cops. Old charges reopened.")
+						state.Money = math.max(0, (state.Money or 0) - math.random(2000, 5000))
+					else
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("👮 They've forgiven you. A weight lifted from your conscience.")
+						state.Flags.redeemed = true
+					end
+				end,
+			})
 			end
 			
 			-- Always available option
@@ -995,6 +998,7 @@ LifeExperiences.events = {
 					feedText = "Old prison connection...",
 					onResolve = function(state)
 						local roll = math.random()
+						state.Flags = state.Flags or {} -- CRITICAL FIX #28: Nil safety for Flags
 						if roll < 0.4 then
 							state:AddFeed("👮 They want to do 'one more job.' Danger ahead.")
 							state.Flags.recruited_for_crime = true
@@ -1015,6 +1019,7 @@ LifeExperiences.events = {
 					feedText = "Old partner in crime...",
 					onResolve = function(state)
 						local roll = math.random()
+						state.Flags = state.Flags or {} -- CRITICAL FIX #29: Nil safety for Flags
 						if roll < 0.4 then
 							state:AddFeed("👮 They want to do 'one more job.' Danger ahead.")
 							state.Flags.recruited_for_crime = true
@@ -1067,6 +1072,7 @@ LifeExperiences.events = {
 				eligibility = function(state) return (state.Money or 0) >= 2000, "💸 Need $2,000 for papers" end,
 				onResolve = function(state)
 					local roll = math.random()
+					state.Flags = state.Flags or {} -- CRITICAL FIX #30: Nil safety for Flags
 					if roll < 0.6 then
 						state:ModifyStat("Happiness", 8)
 						state.Flags.new_identity = true
@@ -1085,6 +1091,7 @@ LifeExperiences.events = {
 				effects = { Happiness = -5 },
 				feedText = "🏃 The running is over. You're going back to face the music.",
 				onResolve = function(state)
+					state.Flags = state.Flags or {} -- CRITICAL FIX #31: Nil safety for Flags
 					state.Flags.escaped_prison = nil
 					state.Flags.in_prison = true
 					state.JailYearsLeft = (state.JailYearsLeft or 0) + 2

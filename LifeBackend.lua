@@ -126,6 +126,13 @@ end
 -- Update global leaderboard when a player's life ends
 -- This is the ONLY place leaderboard writes happen (centralized, on death only)
 local function updateGlobalLeaderboards(player, lifeName, age, netWorth)
+	-- CRITICAL FIX #20: Nil safety check for player parameter!
+	-- BUG: If player is nil, accessing player.UserId would error and break the game
+	if not player or not player.UserId then
+		warn("[LifeBackend] ❌ Cannot update leaderboards - player is nil or has no UserId!")
+		return
+	end
+	
 	local richest, oldest = initLeaderboards()
 	if not richest or not oldest then 
 		warn("[LifeBackend] ❌ Leaderboard stores not initialized!")
@@ -815,6 +822,12 @@ end
 
 -- Save player data to DataStore
 function LifeBackend:savePlayerData(player)
+	-- CRITICAL FIX #21: Nil safety check for player parameter!
+	if not player then
+		warn("[LifeBackend] Cannot save - player is nil!")
+		return false
+	end
+	
 	local store = initDataStore()
 	if not store then
 		warn("[LifeBackend] Cannot save - DataStore not available")
@@ -823,7 +836,7 @@ function LifeBackend:savePlayerData(player)
 
 	local state = self.playerStates[player]
 	if not state then
-		warn("[LifeBackend] Cannot save - no state for player:", player.Name)
+		warn("[LifeBackend] Cannot save - no state for player:", player.Name or "Unknown")
 		return false
 	end
 
@@ -912,6 +925,12 @@ end
 
 -- Load player data from DataStore
 function LifeBackend:loadPlayerData(player)
+	-- CRITICAL FIX #22: Nil safety check for player parameter!
+	if not player or not player.UserId then
+		warn("[LifeBackend] Cannot load - player is nil or has no UserId!")
+		return nil
+	end
+	
 	local store = initDataStore()
 	if not store then
 		print("[LifeBackend] DataStore not available - starting fresh")
@@ -953,6 +972,12 @@ end
 -- Clear saved data (called when player starts a NEW life/rebirth)
 -- This ensures they don't reload their old life when rejoining
 function LifeBackend:clearSaveData(player)
+	-- CRITICAL FIX #23: Nil safety check for player parameter!
+	if not player or not player.UserId then
+		warn("[LifeBackend] Cannot clear save - player is nil or has no UserId!")
+		return false
+	end
+	
 	local store = initDataStore()
 	if not store then
 		warn("[LifeBackend] Cannot clear save - DataStore not available")
@@ -12978,11 +13003,16 @@ function LifeBackend:setupRemotes()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local function safeHandler(handler)
 		return function(player, ...)
+			-- CRITICAL FIX #24: Nil safety check in safeHandler!
+			if not player then
+				warn("[LifeBackend] Remote handler error - player is nil!")
+				return { success = false, message = "An error occurred. Please try again." }
+			end
 			local success, result = pcall(handler, self, player, ...)
 			if success then
 				return result
 			else
-				warn("[LifeBackend] Remote handler error for", player.Name, ":", result)
+				warn("[LifeBackend] Remote handler error for", player.Name or "Unknown", ":", result)
 				return { success = false, message = "An error occurred. Please try again." }
 			end
 		end
