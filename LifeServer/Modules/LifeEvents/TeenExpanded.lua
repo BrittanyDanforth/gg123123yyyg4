@@ -1735,25 +1735,29 @@ TeenExpanded.events = {
 			{
 				text = "🎮 A simple game",
 				effects = { Smarts = 8, Happiness = 10 },
-				setFlags = { made_first_game = true, game_developer = true },
+				-- MINOR FIX #1: Added coder, developer_experience, computer_skills to enable tech career chain
+				setFlags = { made_first_game = true, game_developer = true, coder = true, developer_experience = true, computer_skills = true },
 				feedText = "💻 You made a GAME! Friends are playing it! This is incredible!",
 			},
 			{
 				text = "📱 A useful app",
 				effects = { Smarts = 10, Happiness = 8, Money = 100 },
-				setFlags = { made_first_app = true, app_developer = true },
+				-- MINOR FIX #1: Added coder, developer_experience, computer_skills to enable tech career chain
+				setFlags = { made_first_app = true, app_developer = true, coder = true, developer_experience = true, computer_skills = true },
 				feedText = "💻 Your app works! People are downloading it! You're a real dev!",
 			},
 			{
 				text = "🌐 A cool website",
 				effects = { Smarts = 7, Happiness = 6 },
-				setFlags = { made_first_website = true, web_developer = true },
+				-- MINOR FIX #1: Added coder, developer_experience, computer_skills to enable tech career chain
+				setFlags = { made_first_website = true, web_developer = true, coder = true, developer_experience = true, computer_skills = true },
 				feedText = "💻 Your website is LIVE! You built this from scratch!",
 			},
 			{
 				text = "🤖 A Discord bot",
 				effects = { Smarts = 6, Happiness = 8 },
-				setFlags = { made_first_bot = true, bot_developer = true },
+				-- MINOR FIX #1: Added coder, developer_experience, computer_skills to enable tech career chain
+				setFlags = { made_first_bot = true, bot_developer = true, coder = true, developer_experience = true, computer_skills = true },
 				feedText = "💻 Your bot is running on servers! People love it!",
 			},
 		},
@@ -1792,9 +1796,14 @@ TeenExpanded.events = {
 						state:ModifyStat("Happiness", 20)
 						state.Flags.tournament_winner = true
 						state.Flags.esports_potential = true
+						-- MINOR FIX #3: Added streaming/content creator chain flags
+						state.Flags.competitive_gamer = true
+						state.Flags.streamer_potential = true
+						state.Flags.content_creator_talent = true
 						state:AddFeed("🎮🏆 TOURNAMENT CHAMPION! You WON! Prize money AND fame!")
 					else
 						state:ModifyStat("Happiness", 5)
+						state.Flags.competitive_gamer = true
 						state:AddFeed("🎮 Didn't win but gained experience. Next time!")
 					end
 				end,
@@ -1839,10 +1848,17 @@ TeenExpanded.events = {
 						state:ModifyStat("Looks", 3)
 						state.Flags.stage_performer = true
 						state.Flags.crowd_pleaser = true
+						-- MINOR FIX #2: Added music career chain flags for better progression
+						state.Flags.venue_experience = true
+						state.Flags.local_musician = true
+						state.Flags.performer = true
 						state:AddFeed("🎵🌟 AMAZING! The crowd went WILD! You were BORN for this!")
 					elseif roll < 0.85 then
 						state:ModifyStat("Happiness", 10)
 						state.Flags.stage_performer = true
+						-- MINOR FIX #2: Added music career chain flags
+						state.Flags.venue_experience = true
+						state.Flags.performer = true
 						state:AddFeed("🎵 Good performance! Some mistakes but the crowd loved it!")
 					else
 						state:ModifyStat("Happiness", -5)
