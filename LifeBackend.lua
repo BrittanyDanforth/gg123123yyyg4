@@ -2748,11 +2748,20 @@ function LifeBackend:enforceOneOccupation(state)
 	if state.CurrentJob then
 		local age = state.Age or 0
 
-		-- Can't have a job if too young
-		if age < 14 then
+		-- ═══════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #YOUTH-JOB-1: Changed age < 14 to age < 10!
+		-- BUG: "I'm age 11 and applied to background extra but still shows unemployed"
+		-- CAUSE: This code was clearing jobs for anyone under 14, but JobCatalog has:
+		--   - background_actor (minAge = 10)
+		--   - street_performer (minAge = 10)
+		--   - go_kart_racer (minAge = 12)
+		--   - Various other youth jobs starting at age 10-12
+		-- FIX: Only clear jobs for truly impossible ages (under 10)
+		-- ═══════════════════════════════════════════════════════════════════════
+		if age < 10 then
 			-- Only log once per session to reduce spam
 			if not flags._child_job_cleared then
-				print("[RVS] Child with job - clearing (will only log once)")
+				print("[RVS] Child under 10 with job - clearing (will only log once)")
 				flags._child_job_cleared = true
 			end
 			state.CurrentJob = nil
@@ -7545,9 +7554,17 @@ local JobCatalogList = {
 	-- MUSIC CAREER PATH - REQUIRES CELEBRITY GAMEPASS
 	-- Entry-level (street performer, local artist) is FREE but signed/pro requires gamepass
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #STREET-PERFORMER-1: Enhanced flags for music career progression!
+	-- BUG: "Street performer doesn't work" - job wasn't granting proper career flags
+	-- FIX: Added musician, music_experience, pursuing_music flags so:
+	--   1. Career events trigger properly (career_music category checks these flags)
+	--   2. Player shows as employed in music industry
+	--   3. Progression to local_artist works smoothly
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "street_performer", name = "Street Performer", company = "Self-Employed", emoji = "🎸", salary = 275, minAge = 10, requirement = nil, category = "entertainment",
-		difficulty = 1, grantsFlags = { "performer", "busker" }, isFameCareer = true,
-		description = "Playing for tips on the street" },
+		difficulty = 1, grantsFlags = { "performer", "busker", "musician", "music_experience", "pursuing_music", "street_musician", "plays_for_tips" }, isFameCareer = true,
+		description = "Playing for tips on the street - entry into music career!" },
 	{ id = "local_artist", name = "Local Artist", company = "Local Venues", emoji = "🎤", salary = 3000, minAge = 14, requirement = nil, category = "entertainment",
 		difficulty = 3, 
 		-- DEEP FIX: Removed likes_music (never granted), added more valid flags

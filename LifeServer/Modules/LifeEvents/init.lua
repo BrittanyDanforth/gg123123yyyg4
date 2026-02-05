@@ -5307,12 +5307,21 @@ function LifeEvents.buildYearQueue(state, options)
 	-- CRITICAL FIX #EARLY-1: EARLY LIFE EVENTS FOR AGES 0-12!
 	-- User complaint: "age 5-18 is basically always the same, no variety"
 	-- BUG: EarlyLifeEvents (113 events!) existed but weren't getting priority selection
-	-- FIX: Add 50% chance for ages 0-12 to get childhood/early_life events FIRST!
-	-- This ensures babies, toddlers, and children get varied and interesting events!
+	-- FIX: Add chance for ages 0-12 to get childhood/early_life events FIRST!
+	-- CRITICAL FIX #VARIETY-7: Reduced from 50% to 35% and added category rotation!
+	-- This prevents early_life from dominating and allows other events through!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isEarlyLifeAge = age >= 0 and age <= 12
 	
-	if isEarlyLifeAge and RANDOM_LOCAL:NextNumber() < 0.50 then
+	-- VARIETY: Alternate between early_life priority and letting other events through
+	-- This creates different event sequences across playthroughs
+	local earlyLifeChance = 0.35 -- Reduced from 0.50 for more variety
+	-- Add age-based variation: younger kids get more childhood events, older get more variety
+	if age >= 8 and age <= 12 then
+		earlyLifeChance = 0.25 -- Even lower for older kids to get school/social events
+	end
+	
+	if isEarlyLifeAge and RANDOM_LOCAL:NextNumber() < earlyLifeChance then
 		-- Try early_life category first, then childhood
 		local earlyEvents = EventsByCategory["early_life"] or {}
 		local childhoodEvents = EventsByCategory["childhood"] or {}
@@ -5347,14 +5356,76 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SCHOOL-VARIETY-1: SCHOOL EVENTS FOR AGES 5-18!
+	-- BUG: "age 5-18 is basically always the same, no classmate hits you or cheating"
+	-- FIX: Add 30% chance for school-age players to get school/academics events!
+	-- This ensures school drama, bullying, cheating, friendship events happen!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isSchoolAge = age >= 5 and age <= 18
+	
+	if isSchoolAge and RANDOM_LOCAL:NextNumber() < 0.30 then
+		local schoolEvents = EventsByCategory["school"] or {}
+		local academicsEvents = EventsByCategory["academics"] or {}
+		local conflictEvents = EventsByCategory["conflict"] or {}
+		local eligibleSchoolEvents = {}
+		
+		-- Collect school events
+		for _, event in ipairs(schoolEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleSchoolEvents, event)
+				end
+			end
+		end
+		
+		-- Also include academics events
+		for _, event in ipairs(academicsEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleSchoolEvents, event)
+				end
+			end
+		end
+		
+		-- Include conflict events for drama (bullying, fighting, etc.)
+		for _, event in ipairs(conflictEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleSchoolEvents, event)
+				end
+			end
+		end
+		
+		if #eligibleSchoolEvents > 0 then
+			local chosenEvent = eligibleSchoolEvents[RANDOM_LOCAL:NextInteger(1, #eligibleSchoolEvents)]
+			print("[LifeEvents] 🏫 INJECTING SCHOOL/ACADEMICS EVENT:", chosenEvent.id)
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- School events add variety for students!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #TEEN-1: TEEN EVENTS FOR AGES 13-17!
 	-- BUG: Teen events (137+) existed but weren't getting priority selection
-	-- FIX: Add 45% chance for ages 13-17 to get teen-specific events FIRST!
-	-- This ensures teenagers get school drama, relationships, identity events!
+	-- FIX: Add chance for ages 13-17 to get teen-specific events FIRST!
+	-- CRITICAL FIX #VARIETY-8: Reduced from 45% to 35% and added event rotation!
+	-- This allows more event types (career, relationship, hobby) to come through!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isTeenAge = age >= 13 and age <= 17
 	
-	if isTeenAge and RANDOM_LOCAL:NextNumber() < 0.45 then
+	-- VARIETY: Lower chance to allow career/social/hobby events through
+	local teenChance = 0.35 -- Reduced from 0.45 for more variety
+	-- Add a "force variety" check: if we've had too many teen events recently, skip
+	local recentTeenEvents = history.categoryCount and history.categoryCount["teen"] or 0
+	if recentTeenEvents > 3 then
+		teenChance = 0.20 -- Lower chance if we've had many teen events
+	end
+	
+	if isTeenAge and RANDOM_LOCAL:NextNumber() < teenChance then
 		local teenEvents = EventsByCategory["teen"] or {}
 		local schoolEvents = EventsByCategory["school"] or {}
 		local eligibleTeenEvents = {}
@@ -5384,6 +5455,87 @@ function LifeEvents.buildYearQueue(state, options)
 			table.insert(selectedEvents, chosenEvent)
 			recordEventShown(state, chosenEvent)
 			return selectedEvents -- Teen events take priority for teenagers!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #TEEN-JOB-1: TEEN JOB EVENTS FOR YOUNG WORKERS!
+	-- BUG: Teens with jobs (background_actor, street_performer, etc.) weren't getting
+	-- age-appropriate job events! They only got generic career events.
+	-- FIX: Add 40% chance for teen workers to get entertainment/music career events!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isTeenWorker = isTeenAge and state.CurrentJob and (state.Age or 0) >= 10
+	
+	if isTeenWorker and RANDOM_LOCAL:NextNumber() < 0.40 then
+		local jobCategory = (state.CurrentJob.category or ""):lower()
+		local jobId = (state.CurrentJob.id or ""):lower()
+		local eligibleJobEvents = {}
+		
+		-- Check what type of teen job they have
+		if jobId:find("background") or jobId:find("actor") or jobId:find("extra") then
+			-- Acting career - get acting events
+			local actingEvents = EventsByCategory["career_acting"] or {}
+			local entertainmentEvents = EventsByCategory["career_entertainment"] or {}
+			
+			for _, event in ipairs(actingEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleJobEvents, event)
+					end
+				end
+			end
+			for _, event in ipairs(entertainmentEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleJobEvents, event)
+					end
+				end
+			end
+			
+		elseif jobId:find("street_performer") or jobId:find("musician") or jobId:find("performer") then
+			-- Music career - get music events
+			local musicEvents = EventsByCategory["career_music"] or {}
+			local entertainmentEvents = EventsByCategory["career_entertainment"] or {}
+			
+			for _, event in ipairs(musicEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleJobEvents, event)
+					end
+				end
+			end
+			for _, event in ipairs(entertainmentEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleJobEvents, event)
+					end
+				end
+			end
+			
+		elseif jobId:find("go_kart") or jobId:find("racer") then
+			-- Racing career - get racing events
+			local racingEvents = EventsByCategory["career_racing"] or {}
+			
+			for _, event in ipairs(racingEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleJobEvents, event)
+					end
+				end
+			end
+		end
+		
+		if #eligibleJobEvents > 0 then
+			local chosenEvent = eligibleJobEvents[RANDOM_LOCAL:NextInteger(1, #eligibleJobEvents)]
+			print("[LifeEvents] 🎬 INJECTING TEEN JOB EVENT:", chosenEvent.id, "for job:", state.CurrentJob.id)
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Teen job events help career progression!
 		end
 	end
 	
@@ -6180,7 +6332,24 @@ function LifeEvents.buildYearQueue(state, options)
 	local candidateEvents = {}
 	local priorityEvents = {}
 	
-	for _, categoryName in ipairs(categories) do
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #VARIETY-6: SHUFFLE CATEGORIES FOR EVENT DIVERSITY!
+	-- BUG: "Every life feels the same" - Categories were always checked in same order,
+	-- meaning early categories (childhood, random) dominated event selection.
+	-- FIX: Shuffle the categories list so different types of events get priority
+	-- in different playthroughs. This creates massive variety between lives!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local shuffledCategories = {}
+	for _, cat in ipairs(categories) do
+		table.insert(shuffledCategories, cat)
+	end
+	-- Fisher-Yates shuffle for true randomization
+	for i = #shuffledCategories, 2, -1 do
+		local j = RANDOM:NextInteger(1, i)
+		shuffledCategories[i], shuffledCategories[j] = shuffledCategories[j], shuffledCategories[i]
+	end
+	
+	for _, categoryName in ipairs(shuffledCategories) do
 		local categoryEvents = EventsByCategory[categoryName] or {}
 		for _, event in ipairs(categoryEvents) do
 			if canEventTrigger(event, state) then
