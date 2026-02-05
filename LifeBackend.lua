@@ -9969,18 +9969,37 @@ local CrimeCatalog = {
 }
 
 local PrisonActions = {
-	prison_escape = { description = "Attempt a daring escape", successStat = "Freedom" },
+	-- CRITICAL FIX: Prison escape now has cooldown to prevent spam-until-success exploit!
+	-- User exploit: "Prison escape has no meaningful penalty - can be spammed until success"
+	prison_escape = { 
+		description = "Attempt a daring escape", 
+		successStat = "Freedom",
+		cooldown = 1, -- Can only attempt once per year
+		cooldownFlag = "last_prison_escape_age",
+	},
 	-- CRITICAL FIX: Added prison_escape_failed handler (called by ActivitiesScreen minigame failure)
+	-- CRITICAL FIX: Increased penalty for failed escape - makes it meaningful risk!
 	prison_escape_failed = { 
-		stats = { Health = -5, Happiness = -10 }, 
+		stats = { Health = -10, Happiness = -15 }, -- Increased from -5/-10
 		feed = "got caught trying to escape", 
-		jailIncrease = 2, -- Add 2 years to sentence for failed escape attempt
+		jailIncrease = 3, -- Increased from 2 to 3 years for failed escape attempt
+		cooldown = 1, -- Also sets cooldown so can't immediately retry
+		cooldownFlag = "last_prison_escape_age",
 	},
 	prison_workout = { stats = { Health = 4, Looks = 1 }, feed = "worked out in the yard" },
 	prison_study = { stats = { Smarts = 4 }, feed = "studied for a GED" },
 	prison_crew = { stats = { Happiness = 2, Health = -3 }, feed = "aligned with a crew", flag = "crew_member" },
 	prison_riot = { stats = { Health = -10 }, feed = "started a riot", risk = 70 },
-	prison_snitch = { stats = { Health = -5 }, feed = "snitched on someone", risk = 50 },
+	-- CRITICAL FIX: Snitch action now REDUCES sentence on success instead of doing nothing!
+	-- User bug: "Snitching added years instead of removing" - risk failure was adding years, but success gave nothing
+	prison_snitch = { 
+		stats = { Health = -5 }, 
+		feed = "snitched on someone", 
+		risk = 50,
+		jailReduction = 0.5, -- Reduces sentence by 6 months when successful
+		cooldown = 1, -- Once per year
+		cooldownFlag = "last_snitch_age",
+	},
 	prison_appeal = { moneyCost = 5000, feed = "filed an appeal", jailReduction = 1, cooldown = 2, cooldownFlag = "last_appeal_age" }, -- CRITICAL FIX: 2 year cooldown on appeals
 	prison_goodbehavior = { 
 		jailReduction = 0.5, 
@@ -26298,12 +26317,29 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 			}
 		end
 
-		-- Other jobs have a penalty but not automatic rejection
-		criminalPenalty = 0.30 -- 30% penalty for having a record
+		-- CRITICAL FIX: Criminal jobs don't penalize criminal records - they REQUIRE them!
+		-- User bug: "Couldn't get street hustler even after escaping prison"
+		-- Being a fugitive should make criminal jobs EASIER, not harder!
+		local jobCategoryLower = job.category and job.category:lower() or ""
+		local isCriminalJob = jobCategoryLower == "criminal" or job.illegal == true or 
+			(job.id and (job.id:find("illegal") or job.id:find("hustler") or job.id:find("dealer") or 
+			job.id:find("enforcer") or job.id:find("crew") or job.id:find("crime")))
+		
+		if isCriminalJob then
+			-- Criminal jobs WANT people with criminal backgrounds!
+			criminalPenalty = 0 -- No penalty
+			-- Actually give a BONUS for having a criminal record
+			if state.Flags.fugitive or state.Flags.escaped_prisoner then
+				experienceBonus = experienceBonus + 0.25 -- Fugitives get +25% for criminal jobs!
+			end
+		else
+			-- Other jobs have a penalty but not automatic rejection
+			criminalPenalty = 0.30 -- 30% penalty for having a record
 
-		-- Fugitives face even harsher penalties
-		if state.Flags.fugitive or state.Flags.escaped_prisoner then
-			criminalPenalty = 0.50 -- 50% penalty for being a fugitive
+			-- Fugitives face even harsher penalties for legitimate jobs
+			if state.Flags.fugitive or state.Flags.escaped_prisoner then
+				criminalPenalty = 0.50 -- 50% penalty for being a fugitive
+			end
 		end
 	end
 
@@ -26463,6 +26499,9 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 	state.CareerInfo.yearsAtJob = 0
 	state.CareerInfo.raises = 0
 	state.CareerInfo.promotions = 0
+	-- CRITICAL FIX: Clear lastRaiseRequestAge so player can ask for raise at new job!
+	-- User bug: "Job state breaks after arrest - can't perform work/raise actions"
+	state.CareerInfo.lastRaiseRequestAge = nil
 
 	state.Career.track = job.category
 
@@ -26472,6 +26511,10 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 	state.Flags.has_job = true
 	state.Flags.between_jobs = nil
 	state.Flags.unemployed = nil
+	-- CRITICAL FIX: Clear worked_hard_this_year when starting a NEW job!
+	-- User bug: "Job state breaks after arrest - can't perform work/raise actions"
+	-- This could happen if the flag persisted from a previous job before jail
+	state.Flags.worked_hard_this_year = nil
 
 	-- CRITICAL FIX: Set has_teen_job for jobs obtained before age 18
 	if (state.Age or 0) < 18 then
