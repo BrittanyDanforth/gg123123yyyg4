@@ -1263,6 +1263,12 @@ TeenExpanded.events = {
 		ageBand = "teen",
 		category = "sports",
 		tags = { "sports", "team", "competition" },
+		-- FUNCTIONALITY FIX #2: Block if already on team or chose non-sports passion!
+		blockedByFlags = {
+			on_sports_team = true, varsity_athlete = true, school_sports = true,
+			passionate_coder = true, passionate_scientist = true, passionate_gamer = true,
+			non_athletic_passion = true, prefers_indoor_activities = true,
+		},
 		
 		-- CRITICAL: Random tryout outcome based on Health
 		choices = {
@@ -1727,33 +1733,38 @@ TeenExpanded.events = {
 		stage = STAGE,
 		category = "hobbies",
 		tags = { "coding", "tech", "passion" },
-		-- Only for those who discovered coding as their passion!
-		requiresFlags = { passionate_coder = true },
+		-- FUNCTIONALITY FIX #4: Accept ANY tech passion flag for more flexibility
+		-- BUG: Only required passionate_coder but there are other tech passion flags
+		requiresAnyFlags = { passionate_coder = true, tech_talent = true, coding_interest = true, coding_prodigy = true, loves_coding = true },
 		blockedByFlags = { in_prison = true },
 		
 		choices = {
 			{
 				text = "🎮 A simple game",
 				effects = { Smarts = 8, Happiness = 10 },
-				setFlags = { made_first_game = true, game_developer = true },
+				-- MINOR FIX #1: Added coder, developer_experience, computer_skills to enable tech career chain
+				setFlags = { made_first_game = true, game_developer = true, coder = true, developer_experience = true, computer_skills = true },
 				feedText = "💻 You made a GAME! Friends are playing it! This is incredible!",
 			},
 			{
 				text = "📱 A useful app",
 				effects = { Smarts = 10, Happiness = 8, Money = 100 },
-				setFlags = { made_first_app = true, app_developer = true },
+				-- MINOR FIX #1: Added coder, developer_experience, computer_skills to enable tech career chain
+				setFlags = { made_first_app = true, app_developer = true, coder = true, developer_experience = true, computer_skills = true },
 				feedText = "💻 Your app works! People are downloading it! You're a real dev!",
 			},
 			{
 				text = "🌐 A cool website",
 				effects = { Smarts = 7, Happiness = 6 },
-				setFlags = { made_first_website = true, web_developer = true },
+				-- MINOR FIX #1: Added coder, developer_experience, computer_skills to enable tech career chain
+				setFlags = { made_first_website = true, web_developer = true, coder = true, developer_experience = true, computer_skills = true },
 				feedText = "💻 Your website is LIVE! You built this from scratch!",
 			},
 			{
 				text = "🤖 A Discord bot",
 				effects = { Smarts = 6, Happiness = 8 },
-				setFlags = { made_first_bot = true, bot_developer = true },
+				-- MINOR FIX #1: Added coder, developer_experience, computer_skills to enable tech career chain
+				setFlags = { made_first_bot = true, bot_developer = true, coder = true, developer_experience = true, computer_skills = true },
 				feedText = "💻 Your bot is running on servers! People love it!",
 			},
 		},
@@ -1775,7 +1786,8 @@ TeenExpanded.events = {
 		stage = STAGE,
 		category = "hobbies",
 		tags = { "gaming", "competition", "passion" },
-		requiresFlags = { passionate_gamer = true },
+		-- FUNCTIONALITY FIX #5: Accept ANY gaming passion flag for more flexibility
+		requiresAnyFlags = { passionate_gamer = true, gaming_interest = true, gamer_kid = true, future_streamer = true, loves_games = true },
 		blockedByFlags = { in_prison = true },
 		
 		choices = {
@@ -1792,9 +1804,14 @@ TeenExpanded.events = {
 						state:ModifyStat("Happiness", 20)
 						state.Flags.tournament_winner = true
 						state.Flags.esports_potential = true
+						-- MINOR FIX #3: Added streaming/content creator chain flags
+						state.Flags.competitive_gamer = true
+						state.Flags.streamer_potential = true
+						state.Flags.content_creator_talent = true
 						state:AddFeed("🎮🏆 TOURNAMENT CHAMPION! You WON! Prize money AND fame!")
 					else
 						state:ModifyStat("Happiness", 5)
+						state.Flags.competitive_gamer = true
 						state:AddFeed("🎮 Didn't win but gained experience. Next time!")
 					end
 				end,
@@ -1823,7 +1840,9 @@ TeenExpanded.events = {
 		stage = STAGE,
 		category = "hobbies",
 		tags = { "music", "performance", "passion" },
-		requiresFlags = { passionate_performer = true },
+		-- FUNCTIONALITY FIX #3: Accept EITHER passionate_performer OR passionate_musician
+		-- BUG: MUSIC talent set passionate_musician but this required passionate_performer
+		requiresAnyFlags = { passionate_performer = true, passionate_musician = true, pursuing_music = true, musical_talent = true },
 		blockedByFlags = { in_prison = true },
 		
 		choices = {
@@ -1839,10 +1858,17 @@ TeenExpanded.events = {
 						state:ModifyStat("Looks", 3)
 						state.Flags.stage_performer = true
 						state.Flags.crowd_pleaser = true
+						-- MINOR FIX #2: Added music career chain flags for better progression
+						state.Flags.venue_experience = true
+						state.Flags.local_musician = true
+						state.Flags.performer = true
 						state:AddFeed("🎵🌟 AMAZING! The crowd went WILD! You were BORN for this!")
 					elseif roll < 0.85 then
 						state:ModifyStat("Happiness", 10)
 						state.Flags.stage_performer = true
+						-- MINOR FIX #2: Added music career chain flags
+						state.Flags.venue_experience = true
+						state.Flags.performer = true
 						state:AddFeed("🎵 Good performance! Some mistakes but the crowd loved it!")
 					else
 						state:ModifyStat("Happiness", -5)

@@ -94,9 +94,45 @@ local function getCachedPlayerName(userId)
 	return fallbackName
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- LEADERBOARD CACHING: Prevent DataStore spam by caching results
+-- Cache lasts 60 seconds BUT invalidates immediately when new data is written
+-- CRITICAL FIX #19: MOVED BEFORE updateGlobalLeaderboards to fix forward reference error!
+-- BUG: "I JUST TRIED TO GIVE UP ON LIFE AND IT ERRORED" - invalidateLeaderboardCache was called
+-- before it was defined, causing a nil function call error that broke the game!
+-- ═══════════════════════════════════════════════════════════════════════════════
+local leaderboardCache = {
+	richest = { data = {}, timestamp = 0, dirty = false },
+	oldest = { data = {}, timestamp = 0, dirty = false },
+}
+local LEADERBOARD_CACHE_DURATION = 60 -- Cache for 60 seconds
+local lastLeaderboardFetch = 0
+local LEADERBOARD_FETCH_COOLDOWN = 5 -- Minimum 5 seconds between ANY fetch
+
+-- Invalidate cache when new data is written (called after successful SetAsync)
+local function invalidateLeaderboardCache(leaderboardType)
+	if leaderboardType == "richest" or leaderboardType == "both" then
+		leaderboardCache.richest.dirty = true
+		leaderboardCache.richest.timestamp = 0 -- Force refresh on next fetch
+		print("[LifeBackend] 🔄 Invalidated richest leaderboard cache")
+	end
+	if leaderboardType == "oldest" or leaderboardType == "both" then
+		leaderboardCache.oldest.dirty = true
+		leaderboardCache.oldest.timestamp = 0 -- Force refresh on next fetch
+		print("[LifeBackend] 🔄 Invalidated oldest leaderboard cache")
+	end
+end
+
 -- Update global leaderboard when a player's life ends
 -- This is the ONLY place leaderboard writes happen (centralized, on death only)
 local function updateGlobalLeaderboards(player, lifeName, age, netWorth)
+	-- CRITICAL FIX #20: Nil safety check for player parameter!
+	-- BUG: If player is nil, accessing player.UserId would error and break the game
+	if not player or not player.UserId then
+		warn("[LifeBackend] ❌ Cannot update leaderboards - player is nil or has no UserId!")
+		return
+	end
+	
 	local richest, oldest = initLeaderboards()
 	if not richest or not oldest then 
 		warn("[LifeBackend] ❌ Leaderboard stores not initialized!")
@@ -157,33 +193,8 @@ local function updateGlobalLeaderboards(player, lifeName, age, netWorth)
 	end
 end
 
--- ═══════════════════════════════════════════════════════════════════════════════
--- LEADERBOARD CACHING: Prevent DataStore spam by caching results
--- Cache lasts 60 seconds BUT invalidates immediately when new data is written
--- ═══════════════════════════════════════════════════════════════════════════════
-local leaderboardCache = {
-	richest = { data = {}, timestamp = 0, dirty = false },
-	oldest = { data = {}, timestamp = 0, dirty = false },
-}
-local LEADERBOARD_CACHE_DURATION = 60 -- Cache for 60 seconds
-local lastLeaderboardFetch = 0
-local LEADERBOARD_FETCH_COOLDOWN = 5 -- Minimum 5 seconds between ANY fetch
-
--- Invalidate cache when new data is written (called after successful SetAsync)
-local function invalidateLeaderboardCache(leaderboardType)
-	if leaderboardType == "richest" or leaderboardType == "both" then
-		leaderboardCache.richest.dirty = true
-		leaderboardCache.richest.timestamp = 0 -- Force refresh on next fetch
-		print("[LifeBackend] 🔄 Invalidated richest leaderboard cache")
-	end
-	if leaderboardType == "oldest" or leaderboardType == "both" then
-		leaderboardCache.oldest.dirty = true
-		leaderboardCache.oldest.timestamp = 0 -- Force refresh on next fetch
-		print("[LifeBackend] 🔄 Invalidated oldest leaderboard cache")
-	end
-end
-
 -- Fetch global leaderboard data for client display (with caching)
+-- NOTE: leaderboardCache and invalidateLeaderboardCache are defined ABOVE updateGlobalLeaderboards
 local function fetchGlobalLeaderboard(leaderboardType, limit)
 	limit = limit or 50
 	local now = os.time()
@@ -727,6 +738,54 @@ local AWARD_DEFINITIONS = {
 	
 	-- Story arc completion tracking
 	{ id = "story_arc_completed", check = function(state) return state and state.Flags and state.Flags.life_opportunity_completed end },
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #18: Family/Life achievements for older players!
+	-- BUG: No achievements for grandparents, long marriages, or retirement milestones
+	-- These are important for Day 7 retention - players who live long lives should get rewarded!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Family achievements
+	{ id = "grandparent", check = function(state) return state and state.Flags and state.Flags.grandparent end },
+	{ id = "great_grandparent", check = function(state) return state and state.Flags and state.Flags.great_grandparent end },
+	{ id = "big_family", check = function(state) 
+		if not state or not state.Relationships then return false end
+		local childCount = 0
+		for _, rel in pairs(state.Relationships) do
+			if type(rel) == "table" and (rel.role == "Son" or rel.role == "Daughter") then
+				childCount = childCount + 1
+			end
+		end
+		return childCount >= 5
+	end },
+	{ id = "empty_nest", check = function(state) 
+		return state and state.Flags and state.Flags.parent and state.Flags.empty_nest
+	end },
+	
+	-- Marriage achievements  
+	{ id = "silver_anniversary", check = function(state)
+		if not state or not state.Flags then return false end
+		local marriedAge = state.Flags.married_at_age
+		if not marriedAge then return false end
+		return state.Flags.married and (state.Age or 0) >= marriedAge + 25
+	end },
+	{ id = "golden_anniversary", check = function(state)
+		if not state or not state.Flags then return false end
+		local marriedAge = state.Flags.married_at_age
+		if not marriedAge then return false end
+		return state.Flags.married and (state.Age or 0) >= marriedAge + 50
+	end },
+	
+	-- Retirement achievements
+	{ id = "happy_retirement", check = function(state) return state and state.Flags and (state.Flags.retired or state.Flags.happily_retired) end },
+	{ id = "pension_collector", check = function(state) return state and state.Flags and state.Flags.pension_amount and state.Flags.pension_amount > 50000 end },
+	
+	-- Age achievements
+	{ id = "octogenarian", check = function(state) return state and (state.Age or 0) >= 80 end },
+	{ id = "nonagenarian", check = function(state) return state and (state.Age or 0) >= 90 end },
+	
+	-- Homeowner achievement
+	{ id = "homeowner", check = function(state) return state and state.Flags and (state.Flags.homeowner or state.Flags.owns_home or state.Flags.house_owner) end },
 }
 
 -- Function to check and unlock awards for a player
@@ -763,6 +822,12 @@ end
 
 -- Save player data to DataStore
 function LifeBackend:savePlayerData(player)
+	-- CRITICAL FIX #21: Nil safety check for player parameter!
+	if not player then
+		warn("[LifeBackend] Cannot save - player is nil!")
+		return false
+	end
+	
 	local store = initDataStore()
 	if not store then
 		warn("[LifeBackend] Cannot save - DataStore not available")
@@ -771,7 +836,7 @@ function LifeBackend:savePlayerData(player)
 
 	local state = self.playerStates[player]
 	if not state then
-		warn("[LifeBackend] Cannot save - no state for player:", player.Name)
+		warn("[LifeBackend] Cannot save - no state for player:", player.Name or "Unknown")
 		return false
 	end
 
@@ -860,6 +925,12 @@ end
 
 -- Load player data from DataStore
 function LifeBackend:loadPlayerData(player)
+	-- CRITICAL FIX #22: Nil safety check for player parameter!
+	if not player or not player.UserId then
+		warn("[LifeBackend] Cannot load - player is nil or has no UserId!")
+		return nil
+	end
+	
 	local store = initDataStore()
 	if not store then
 		print("[LifeBackend] DataStore not available - starting fresh")
@@ -901,6 +972,12 @@ end
 -- Clear saved data (called when player starts a NEW life/rebirth)
 -- This ensures they don't reload their old life when rejoining
 function LifeBackend:clearSaveData(player)
+	-- CRITICAL FIX #23: Nil safety check for player parameter!
+	if not player or not player.UserId then
+		warn("[LifeBackend] Cannot clear save - player is nil or has no UserId!")
+		return false
+	end
+	
 	local store = initDataStore()
 	if not store then
 		warn("[LifeBackend] Cannot clear save - DataStore not available")
@@ -2748,11 +2825,20 @@ function LifeBackend:enforceOneOccupation(state)
 	if state.CurrentJob then
 		local age = state.Age or 0
 
-		-- Can't have a job if too young
-		if age < 14 then
+		-- ═══════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #YOUTH-JOB-1: Changed age < 14 to age < 10!
+		-- BUG: "I'm age 11 and applied to background extra but still shows unemployed"
+		-- CAUSE: This code was clearing jobs for anyone under 14, but JobCatalog has:
+		--   - background_actor (minAge = 10)
+		--   - street_performer (minAge = 10)
+		--   - go_kart_racer (minAge = 12)
+		--   - Various other youth jobs starting at age 10-12
+		-- FIX: Only clear jobs for truly impossible ages (under 10)
+		-- ═══════════════════════════════════════════════════════════════════════
+		if age < 10 then
 			-- Only log once per session to reduce spam
 			if not flags._child_job_cleared then
-				print("[RVS] Child with job - clearing (will only log once)")
+				print("[RVS] Child under 10 with job - clearing (will only log once)")
 				flags._child_job_cleared = true
 			end
 			state.CurrentJob = nil
@@ -7545,9 +7631,17 @@ local JobCatalogList = {
 	-- MUSIC CAREER PATH - REQUIRES CELEBRITY GAMEPASS
 	-- Entry-level (street performer, local artist) is FREE but signed/pro requires gamepass
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #STREET-PERFORMER-1: Enhanced flags for music career progression!
+	-- BUG: "Street performer doesn't work" - job wasn't granting proper career flags
+	-- FIX: Added musician, music_experience, pursuing_music flags so:
+	--   1. Career events trigger properly (career_music category checks these flags)
+	--   2. Player shows as employed in music industry
+	--   3. Progression to local_artist works smoothly
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "street_performer", name = "Street Performer", company = "Self-Employed", emoji = "🎸", salary = 275, minAge = 10, requirement = nil, category = "entertainment",
-		difficulty = 1, grantsFlags = { "performer", "busker" }, isFameCareer = true,
-		description = "Playing for tips on the street" },
+		difficulty = 1, grantsFlags = { "performer", "busker", "musician", "music_experience", "pursuing_music", "street_musician", "plays_for_tips" }, isFameCareer = true,
+		description = "Playing for tips on the street - entry into music career!" },
 	{ id = "local_artist", name = "Local Artist", company = "Local Venues", emoji = "🎤", salary = 3000, minAge = 14, requirement = nil, category = "entertainment",
 		difficulty = 3, 
 		-- DEEP FIX: Removed likes_music (never granted), added more valid flags
@@ -8085,10 +8179,40 @@ end
 local ActivityCatalog = {
 	read = { stats = { Smarts = 5, Happiness = 2 }, feed = "read a novel", cost = 0 },
 	study = { stats = { Smarts = 6 }, feed = "studied hard", cost = 0 },
-	meditate = { stats = { Happiness = 5, Health = 2 }, feed = "meditated", cost = 0 },
-	gym = { stats = { Health = 8, Looks = 3 }, feed = "hit the gym", cost = 0, unlockFlag = "gym_rat" },
-	run = { stats = { Health = 7, Happiness = 3 }, feed = "went on a run", cost = 0 },
-	yoga = { stats = { Health = 6, Happiness = 4 }, feed = "did yoga", cost = 0 },
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPAM-1: Added per-year limits to stat-boosting activities!
+	-- BUG: "I can spam go to the gym and meditate and get max health"
+	-- FIX: Now gym/meditate/yoga/run have maxPerYear limits with diminishing returns
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	meditate = { 
+		stats = { Happiness = 5, Health = 2 }, 
+		feed = "meditated", 
+		cost = 0,
+		maxPerYear = 3, -- Can only meditate 3 times per year for full effect
+		diminishingReturns = true, -- Stats reduce with each use
+	},
+	gym = { 
+		stats = { Health = 8, Looks = 3 }, 
+		feed = "hit the gym", 
+		cost = 0, 
+		unlockFlag = "gym_rat",
+		maxPerYear = 4, -- Can go to gym 4 times per year for full effect
+		diminishingReturns = true, -- Stats reduce with each use
+	},
+	run = { 
+		stats = { Health = 7, Happiness = 3 }, 
+		feed = "went on a run", 
+		cost = 0,
+		maxPerYear = 4, -- Can run 4 times per year for full effect
+		diminishingReturns = true,
+	},
+	yoga = { 
+		stats = { Health = 6, Happiness = 4 }, 
+		feed = "did yoga", 
+		cost = 0,
+		maxPerYear = 3, -- Can do yoga 3 times per year for full effect
+		diminishingReturns = true,
+	},
 	spa = { stats = { Happiness = 8, Looks = 4, Health = 2 }, feed = "enjoyed a spa day", cost = 200 },
 	salon = { stats = { Looks = 5, Happiness = 3 }, feed = "visited the salon", cost = 80 },
 
@@ -9845,18 +9969,37 @@ local CrimeCatalog = {
 }
 
 local PrisonActions = {
-	prison_escape = { description = "Attempt a daring escape", successStat = "Freedom" },
+	-- CRITICAL FIX: Prison escape now has cooldown to prevent spam-until-success exploit!
+	-- User exploit: "Prison escape has no meaningful penalty - can be spammed until success"
+	prison_escape = { 
+		description = "Attempt a daring escape", 
+		successStat = "Freedom",
+		cooldown = 1, -- Can only attempt once per year
+		cooldownFlag = "last_prison_escape_age",
+	},
 	-- CRITICAL FIX: Added prison_escape_failed handler (called by ActivitiesScreen minigame failure)
+	-- CRITICAL FIX: Increased penalty for failed escape - makes it meaningful risk!
 	prison_escape_failed = { 
-		stats = { Health = -5, Happiness = -10 }, 
+		stats = { Health = -10, Happiness = -15 }, -- Increased from -5/-10
 		feed = "got caught trying to escape", 
-		jailIncrease = 2, -- Add 2 years to sentence for failed escape attempt
+		jailIncrease = 3, -- Increased from 2 to 3 years for failed escape attempt
+		cooldown = 1, -- Also sets cooldown so can't immediately retry
+		cooldownFlag = "last_prison_escape_age",
 	},
 	prison_workout = { stats = { Health = 4, Looks = 1 }, feed = "worked out in the yard" },
 	prison_study = { stats = { Smarts = 4 }, feed = "studied for a GED" },
 	prison_crew = { stats = { Happiness = 2, Health = -3 }, feed = "aligned with a crew", flag = "crew_member" },
 	prison_riot = { stats = { Health = -10 }, feed = "started a riot", risk = 70 },
-	prison_snitch = { stats = { Health = -5 }, feed = "snitched on someone", risk = 50 },
+	-- CRITICAL FIX: Snitch action now REDUCES sentence on success instead of doing nothing!
+	-- User bug: "Snitching added years instead of removing" - risk failure was adding years, but success gave nothing
+	prison_snitch = { 
+		stats = { Health = -5 }, 
+		feed = "snitched on someone", 
+		risk = 50,
+		jailReduction = 0.5, -- Reduces sentence by 6 months when successful
+		cooldown = 1, -- Once per year
+		cooldownFlag = "last_snitch_age",
+	},
 	prison_appeal = { moneyCost = 5000, feed = "filed an appeal", jailReduction = 1, cooldown = 2, cooldownFlag = "last_appeal_age" }, -- CRITICAL FIX: 2 year cooldown on appeals
 	prison_goodbehavior = { 
 		jailReduction = 0.5, 
@@ -12832,45 +12975,75 @@ function LifeBackend:setupRemotes()
 	self.remotes.GetDailyRewards = self:createRemote("GetDailyRewards", "RemoteFunction")
 	self.remotes.ClaimDailyReward = self:createRemote("ClaimDailyReward", "RemoteFunction")
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #37: All event connections now wrapped with pcall for crash protection!
+	-- BUG: Unprotected handlers can crash the server if an error occurs
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
 	-- Event connections
 	self.remotes.RequestAgeUp.OnServerEvent:Connect(function(player)
-		self:handleAgeUp(player)
+		local success, err = pcall(function()
+			self:handleAgeUp(player)
+		end)
+		if not success then
+			warn("[LifeBackend] RequestAgeUp error for", player and player.Name or "Unknown", ":", err)
+		end
 	end)
 
 	-- CRITICAL FIX: Now accepts country parameter for country selection feature
 	self.remotes.SetLifeInfo.OnServerEvent:Connect(function(player, name, gender, country)
-		self:setLifeInfo(player, name, gender, country)
+		local success, err = pcall(function()
+			self:setLifeInfo(player, name, gender, country)
+		end)
+		if not success then
+			warn("[LifeBackend] SetLifeInfo error for", player and player.Name or "Unknown", ":", err)
+		end
 	end)
 
 	-- ENGAGEMENT BONUS: Set flag when player joins group or likes game
 	-- Grants +25% income bonus on all salary payments
 	self.remotes.SetEngagementBonus.OnServerEvent:Connect(function(player, bonusType)
-		local state = self:getState(player)
-		if state then
-			state.Flags = state.Flags or {}
-			if bonusType == "group" then
-				state.Flags.joined_group = true
-				state.Flags.engagement_bonus = true
-				print("[LifeBackend] ⭐ Player", player.Name, "joined group - +25% income bonus activated!")
-			elseif bonusType == "like" then
-				state.Flags.liked_game = true
-				state.Flags.engagement_bonus = true
-				print("[LifeBackend] ⭐ Player", player.Name, "liked game - +25% income bonus activated!")
-			elseif bonusType == "both" then
-				state.Flags.joined_group = true
-				state.Flags.liked_game = true
-				state.Flags.engagement_bonus = true
-				print("[LifeBackend] ⭐ Player", player.Name, "engaged (group+like) - +25% income bonus activated!")
+		local success, err = pcall(function()
+			local state = self:getState(player)
+			if state then
+				state.Flags = state.Flags or {}
+				if bonusType == "group" then
+					state.Flags.joined_group = true
+					state.Flags.engagement_bonus = true
+					print("[LifeBackend] ⭐ Player", player.Name, "joined group - +25% income bonus activated!")
+				elseif bonusType == "like" then
+					state.Flags.liked_game = true
+					state.Flags.engagement_bonus = true
+					print("[LifeBackend] ⭐ Player", player.Name, "liked game - +25% income bonus activated!")
+				elseif bonusType == "both" then
+					state.Flags.joined_group = true
+					state.Flags.liked_game = true
+					state.Flags.engagement_bonus = true
+					print("[LifeBackend] ⭐ Player", player.Name, "engaged (group+like) - +25% income bonus activated!")
+				end
 			end
+		end)
+		if not success then
+			warn("[LifeBackend] SetEngagementBonus error for", player and player.Name or "Unknown", ":", err)
 		end
 	end)
 
 	self.remotes.SubmitChoice.OnServerEvent:Connect(function(player, eventId, choiceIndex)
-		self:resolvePendingEvent(player, eventId, choiceIndex)
+		local success, err = pcall(function()
+			self:resolvePendingEvent(player, eventId, choiceIndex)
+		end)
+		if not success then
+			warn("[LifeBackend] SubmitChoice error for", player and player.Name or "Unknown", ":", err)
+		end
 	end)
 
 	self.remotes.MinigameResult.OnServerEvent:Connect(function(player, won, payload)
-		self:handleMinigameResult(player, won, payload)
+		local success, err = pcall(function()
+			self:handleMinigameResult(player, won, payload)
+		end)
+		if not success then
+			warn("[LifeBackend] MinigameResult error for", player and player.Name or "Unknown", ":", err)
+		end
 	end)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -12879,11 +13052,16 @@ function LifeBackend:setupRemotes()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local function safeHandler(handler)
 		return function(player, ...)
+			-- CRITICAL FIX #24: Nil safety check in safeHandler!
+			if not player then
+				warn("[LifeBackend] Remote handler error - player is nil!")
+				return { success = false, message = "An error occurred. Please try again." }
+			end
 			local success, result = pcall(handler, self, player, ...)
 			if success then
 				return result
 			else
-				warn("[LifeBackend] Remote handler error for", player.Name, ":", result)
+				warn("[LifeBackend] Remote handler error for", player.Name or "Unknown", ":", result)
 				return { success = false, message = "An error occurred. Please try again." }
 			end
 		end
@@ -12981,12 +13159,20 @@ function LifeBackend:setupRemotes()
 		return self:performPathAction(player, pathId, actionId)
 	end)
 
+	-- CRITICAL FIX #38: Wrap ResetLife with pcall for crash protection
 	self.remotes.ResetLife.OnServerEvent:Connect(function(player)
-		self:resetLife(player)
+		local success, err = pcall(function()
+			self:resetLife(player)
+		end)
+		if not success then
+			warn("[LifeBackend] ResetLife error for", player and player.Name or "Unknown", ":", err)
+		end
 	end)
 
 	-- CRITICAL FEATURE: GiveUp handler - Player surrenders current life
+	-- CRITICAL FIX #39: Wrap GiveUp with pcall for crash protection (was causing the intermittent errors!)
 	self.remotes.GiveUp.OnServerEvent:Connect(function(player)
+		local success, err = pcall(function()
 		print("[LifeBackend] ========== GIVE UP RECEIVED ==========")
 		print("[LifeBackend] GiveUp from player:", player.Name)
 
@@ -13144,6 +13330,10 @@ function LifeBackend:setupRemotes()
 		})
 
 		print("[LifeBackend] ========== GIVE UP COMPLETE ==========")
+		end)  -- End of pcall function
+		if not success then
+			warn("[LifeBackend] GiveUp error for", player and player.Name or "Unknown", ":", err)
+		end
 	end)
 
 	-- PREMIUM FEATURES: Organized Crime handlers
@@ -13167,15 +13357,27 @@ function LifeBackend:setupRemotes()
 	-- CRITICAL FIX #508: Pass forceBypassCooldown = true for ALL user-initiated prompts!
 	-- When a player clicks a gamepass button, they ALWAYS want to buy - never block them!
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #40: Wrap PromptGamepass with pcall for crash protection
 	self.remotes.PromptGamepass.OnServerEvent:Connect(function(player, gamepassKey, forceBypassCooldown)
-		-- CRITICAL: Default to true for user-initiated prompts!
-		local bypass = (forceBypassCooldown ~= false) -- true unless explicitly false
-		self:promptGamepassPurchase(player, gamepassKey, bypass)
+		local success, err = pcall(function()
+			-- CRITICAL: Default to true for user-initiated prompts!
+			local bypass = (forceBypassCooldown ~= false) -- true unless explicitly false
+			self:promptGamepassPurchase(player, gamepassKey, bypass)
+		end)
+		if not success then
+			warn("[LifeBackend] PromptGamepass error for", player and player.Name or "Unknown", ":", err)
+		end
 	end)
 
 	-- CRITICAL FIX #358: Developer Product purchase handler
+	-- CRITICAL FIX #41: Wrap PromptProduct with pcall for crash protection
 	self.remotes.PromptProduct.OnServerEvent:Connect(function(player, productKey)
-		self:promptProductPurchase(player, productKey)
+		local success, err = pcall(function()
+			self:promptProductPurchase(player, productKey)
+		end)
+		if not success then
+			warn("[LifeBackend] PromptProduct error for", player and player.Name or "Unknown", ":", err)
+		end
 	end)
 
 	self.remotes.UseTimeMachine.OnServerInvoke = function(player, yearsBack)
@@ -13963,6 +14165,8 @@ function LifeBackend:createInitialState(player)
 end
 
 function LifeBackend:getState(player)
+	-- CRITICAL FIX #36: Nil safety check for player parameter
+	if not player then return nil end
 	return self.playerStates[player]
 end
 
@@ -15758,11 +15962,17 @@ function LifeBackend:tickCareer(state)
 											-- ═══════════════════════════════════════════════════════════════════════
 											-- SAFETY CHECK: Ensure next job category matches or is compatible
 											-- This prevents bugs where wrong-category promotions could occur
+											-- MINOR FIX #2: Added hacker → tech compatibility for white hat career path
+											-- "Freelance Hacker" (hacker) can progress to "Penetration Tester" (tech)
+											-- This is a legitimate career progression from black hat to white hat security
 											-- ═══════════════════════════════════════════════════════════════════════
 											local nextCategory = (nextJob.category or ""):lower()
 											local categoryMatches = (nextCategory == currentCategory) 
 												or (currentCategory == "entry" and nextCategory == "office")
 												or (currentCategory == "office" and nextCategory == "entry")
+												-- MINOR FIX #2: Hacker career progression compatibility
+												-- Allow hacker → tech for white hat path (freelance_hacker → pen_tester)
+												or (currentCategory == "hacker" and nextCategory == "tech" and (trackName == "hacker_whitehat" or trackName == "hacker"))
 											
 											if not categoryMatches then
 												warn(string.format("[AUTO-PROMO BLOCKED] Category mismatch! Current: %s (%s) → Next: %s (%s) | Track: %s",
@@ -22632,10 +22842,17 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	-- CRITICAL FIX #5: GENERAL ACTIVITY LIMITS PER YEAR
 	-- Prevents grinding same activities repeatedly (except some basics like gym, reading)
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPAM-2: Removed gym/meditate from unlimited activities!
+	-- BUG: "I can spam go to the gym and meditate and get max health"
+	-- FIX: Stat-boosting activities now have per-year limits with diminishing returns
+	-- Only truly passive/educational activities should be unlimited
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	local UNLIMITED_ACTIVITIES = {
-		-- Basic activities that can be done often (no per-year limit)
-		gym = true, meditate = true, read = true, sleep = true, tv = true, 
-		walk = true, jog = true, study = true, library = true, nap_time = true,
+		-- Basic passive activities that can be done often (no per-year limit)
+		-- NOTE: gym, meditate, run, yoga REMOVED - they now have maxPerYear limits
+		read = true, sleep = true, tv = true, 
+		walk = true, study = true, library = true, nap_time = true,
 		play_outside = true, play_toys = true, play_blocks = true, playground = true,
 		coloring = true, play_dolls = true, bubbles = true, watch_cartoons = true,
 		-- CRITICAL FIX: Add missing baby/toddler activities that should be unlimited
@@ -22645,9 +22862,60 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		high_school = true, college = true, graduate_school = true, medical_school = true,
 		law_school = true, business_school = true, get_ged = true,
 	}
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPAM-3: Activities with per-year limits and diminishing returns
+	-- These can be done multiple times but give less benefit each time
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local LIMITED_STAT_ACTIVITIES = {
+		gym = { maxPerYear = 4, diminishRate = 0.5 }, -- 100%, 50%, 25%, 12.5% effectiveness
+		meditate = { maxPerYear = 3, diminishRate = 0.5 },
+		run = { maxPerYear = 4, diminishRate = 0.5 },
+		yoga = { maxPerYear = 3, diminishRate = 0.5 },
+		jog = { maxPerYear = 4, diminishRate = 0.5 },
+		swimming = { maxPerYear = 3, diminishRate = 0.5 },
+		cycling = { maxPerYear = 3, diminishRate = 0.5 },
+		martial_arts = { maxPerYear = 3, diminishRate = 0.5 },
+	}
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPAM-4: Check per-year limits for stat-boosting activities!
+	-- BUG: "I can spam go to the gym and meditate and get max health"
+	-- FIX: These activities have strict per-year limits with diminishing returns
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local limitedActivityInfo = LIMITED_STAT_ACTIVITIES[activityId]
+	local diminishingMultiplier = 1.0 -- Will be reduced based on usage
+	
+	if limitedActivityInfo then
+		local activityCount = playerLimits.activityCountsThisYear[activityId] or 0
+		local maxPerYear = limitedActivityInfo.maxPerYear or 4
+		
+		-- Calculate diminishing returns multiplier
+		-- Each use reduces effectiveness: 1st=100%, 2nd=50%, 3rd=25%, etc.
+		local diminishRate = limitedActivityInfo.diminishRate or 0.5
+		diminishingMultiplier = math.pow(diminishRate, activityCount)
+		
+		-- Hard cap: after max uses, activity is blocked for the year
+		if activityCount >= maxPerYear then
+			return { 
+				success = false, 
+				message = string.format("You've %s enough this year! Your body needs rest. Age up to continue.", 
+					activityId == "gym" and "worked out" or 
+					activityId == "meditate" and "meditated" or
+					activityId == "run" and "run" or
+					activityId == "yoga" and "done yoga" or
+					"done this")
+			}
+		end
+		
+		-- Warning at diminished effectiveness
+		if diminishingMultiplier < 0.3 then
+			-- Still allow but with minimal effect
+		end
+	end
+	
 	local MAX_SAME_ACTIVITY_PER_YEAR = 3
-	if not UNLIMITED_ACTIVITIES[activityId] and not isMischiefActivity then
+	if not UNLIMITED_ACTIVITIES[activityId] and not isMischiefActivity and not limitedActivityInfo then
 		local activityCount = playerLimits.activityCountsThisYear[activityId] or 0
 		if activityCount >= MAX_SAME_ACTIVITY_PER_YEAR then
 			return { 
@@ -22990,6 +23258,25 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			deltas[stat] = delta + math.ceil(delta * 0.5)
 		end
 	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SPAM-5: Apply diminishing returns for stat-boosting activities!
+	-- BUG: "I can spam go to the gym and meditate and get max health"
+	-- FIX: Each use of gym/meditate/run/yoga gives less stats (50% less each time)
+	-- 1st use: 100%, 2nd use: 50%, 3rd use: 25%, 4th use: 12.5%
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if diminishingMultiplier and diminishingMultiplier < 1.0 then
+		for stat, delta in pairs(deltas) do
+			-- Apply diminishing returns - minimum of 1 stat point per action
+			local reducedDelta = math.ceil(delta * diminishingMultiplier)
+			if reducedDelta == 0 and delta > 0 then
+				reducedDelta = 1 -- At least give 1 point
+			elseif reducedDelta == 0 and delta < 0 then
+				reducedDelta = -1 -- At least lose 1 point if negative
+			end
+			deltas[stat] = reducedDelta
+		end
+	end
 
 	self:applyStatChanges(state, deltas)
 
@@ -23057,6 +23344,20 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			end
 		else
 			resultMessage = string.format("You %s.", activity.feed or "enjoyed the day")
+			
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX #SPAM-6: Add diminishing returns message to inform player!
+			-- BUG: "I can spam go to the gym and meditate and get max health"
+			-- FIX: Now shows reduced effectiveness when spamming activities
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			if diminishingMultiplier and diminishingMultiplier < 1.0 then
+				local effectPercent = math.floor(diminishingMultiplier * 100)
+				if effectPercent <= 25 then
+					resultMessage = resultMessage .. " (Very tired - minimal benefit)"
+				elseif effectPercent <= 50 then
+					resultMessage = resultMessage .. " (Tired - reduced benefit)"
+				end
+			end
 		end
 	end
 
@@ -23142,8 +23443,10 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		local powEff = activity.powersEffect
 
 		-- Increase power level
+		-- CRITICAL FIX #48: Added type safety for power_level (could be corrupted to boolean)
 		if powEff.power_level then
-			local currentLevel = state.Flags.power_level or 1
+			local currentLevel = state.Flags.power_level
+			if type(currentLevel) ~= "number" then currentLevel = 1 end
 			state.Flags.power_level = math.min(10, currentLevel + powEff.power_level) -- Max level 10
 			if state.Flags.power_level >= 10 then
 				state.Flags.power_level_max = true
@@ -23152,9 +23455,14 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		end
 
 		-- Increase power control
+		-- CRITICAL FIX #44: power_control uses 0-100 scale (matching SuperheroEvents), not 0-10!
+		-- Also added type safety: if power_control was corrupted to boolean, reset to 0
 		if powEff.power_control then
-			local currentControl = state.Flags.power_control or 0
-			state.Flags.power_control = math.min(10, currentControl + powEff.power_control)
+			local currentControl = state.Flags.power_control
+			if type(currentControl) ~= "number" then
+				currentControl = 0 -- Reset corrupted boolean values
+			end
+			state.Flags.power_control = math.min(100, currentControl + powEff.power_control)
 		end
 
 		-- Add fame from heroic/villainous acts
@@ -23168,17 +23476,25 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		end
 
 		-- Modify alignment (positive = more heroic, negative = more villainous)
+		-- CRITICAL FIX #48: Added type safety for moral_alignment (could be corrupted to boolean)
 		if powEff.alignment then
-			local currentAlignment = state.Flags.moral_alignment or 50
+			local currentAlignment = state.Flags.moral_alignment
+			if type(currentAlignment) ~= "number" then currentAlignment = 50 end
 			state.Flags.moral_alignment = math.clamp(currentAlignment + powEff.alignment, 0, 100)
 			
-			-- Update hero/villain status based on alignment
+			-- CRITICAL FIX #45: hero_alignment/villain_alignment are NUMERIC values in SuperheroEvents!
+			-- Setting them to boolean 'true' caused "attempt to perform arithmetic (add) on boolean" errors!
+			-- Use hero_path/villain_path for boolean flags, keep alignment as numbers
 			if state.Flags.moral_alignment >= 70 then
-				state.Flags.hero_alignment = true
-				state.Flags.villain_alignment = nil
+				state.Flags.hero_path = true
+				state.Flags.is_hero = true
+				state.Flags.villain_path = nil
+				state.Flags.is_villain = nil
 			elseif state.Flags.moral_alignment <= 30 then
-				state.Flags.villain_alignment = true
-				state.Flags.hero_alignment = nil
+				state.Flags.villain_path = true
+				state.Flags.is_villain = true
+				state.Flags.hero_path = nil
+				state.Flags.is_hero = nil
 			end
 		end
 
@@ -23191,23 +23507,29 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		end
 
 		-- Safety from maintaining secret identity
+		-- CRITICAL FIX #48: Added type safety for identity_safety (could be corrupted to boolean)
 		if powEff.safety then
 			-- Reduce chance of identity being discovered
-			state.Flags.identity_safety = (state.Flags.identity_safety or 0) + powEff.safety
+			local currentSafety = state.Flags.identity_safety
+			if type(currentSafety) ~= "number" then currentSafety = 0 end
+			state.Flags.identity_safety = currentSafety + powEff.safety
 		end
 		
 		-- CRITICAL FIX: Handle power_progress for StoryPathsScreen progression!
 		-- User reported: "train powers doesn't give any power lvl" and "should give progress"
 		-- power_progress is used by StoryPathsScreen to track superhero path progression
+		-- CRITICAL FIX #48: Added type safety for power_progress and superhero_stage
 		if powEff.power_progress then
-			local currentProgress = state.Flags.power_progress or 0
+			local currentProgress = state.Flags.power_progress
+			if type(currentProgress) ~= "number" then currentProgress = 0 end
 			local newProgress = currentProgress + powEff.power_progress
 			state.Flags.power_progress = math.min(100, newProgress) -- Cap at 100
 			state.Flags.superhero_progress = state.Flags.power_progress -- Keep in sync
 			
 			-- Update stage based on progress thresholds (match StoryPathsScreen)
 			-- awakening: 0, training: 15, rising: 35, renowned: 60, legendary: 100
-			local currentStage = state.Flags.superhero_stage or 0
+			local currentStage = state.Flags.superhero_stage
+			if type(currentStage) ~= "number" then currentStage = 0 end
 			if newProgress >= 100 and currentStage < 5 then
 				state.Flags.superhero_stage = 5
 				state.Flags.superhero_current_stage = "legendary"
@@ -25995,12 +26317,29 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 			}
 		end
 
-		-- Other jobs have a penalty but not automatic rejection
-		criminalPenalty = 0.30 -- 30% penalty for having a record
+		-- CRITICAL FIX: Criminal jobs don't penalize criminal records - they REQUIRE them!
+		-- User bug: "Couldn't get street hustler even after escaping prison"
+		-- Being a fugitive should make criminal jobs EASIER, not harder!
+		local jobCategoryLower = job.category and job.category:lower() or ""
+		local isCriminalJob = jobCategoryLower == "criminal" or job.illegal == true or 
+			(job.id and (job.id:find("illegal") or job.id:find("hustler") or job.id:find("dealer") or 
+			job.id:find("enforcer") or job.id:find("crew") or job.id:find("crime")))
+		
+		if isCriminalJob then
+			-- Criminal jobs WANT people with criminal backgrounds!
+			criminalPenalty = 0 -- No penalty
+			-- Actually give a BONUS for having a criminal record
+			if state.Flags.fugitive or state.Flags.escaped_prisoner then
+				experienceBonus = experienceBonus + 0.25 -- Fugitives get +25% for criminal jobs!
+			end
+		else
+			-- Other jobs have a penalty but not automatic rejection
+			criminalPenalty = 0.30 -- 30% penalty for having a record
 
-		-- Fugitives face even harsher penalties
-		if state.Flags.fugitive or state.Flags.escaped_prisoner then
-			criminalPenalty = 0.50 -- 50% penalty for being a fugitive
+			-- Fugitives face even harsher penalties for legitimate jobs
+			if state.Flags.fugitive or state.Flags.escaped_prisoner then
+				criminalPenalty = 0.50 -- 50% penalty for being a fugitive
+			end
 		end
 	end
 
@@ -26160,6 +26499,9 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 	state.CareerInfo.yearsAtJob = 0
 	state.CareerInfo.raises = 0
 	state.CareerInfo.promotions = 0
+	-- CRITICAL FIX: Clear lastRaiseRequestAge so player can ask for raise at new job!
+	-- User bug: "Job state breaks after arrest - can't perform work/raise actions"
+	state.CareerInfo.lastRaiseRequestAge = nil
 
 	state.Career.track = job.category
 
@@ -26169,6 +26511,10 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 	state.Flags.has_job = true
 	state.Flags.between_jobs = nil
 	state.Flags.unemployed = nil
+	-- CRITICAL FIX: Clear worked_hard_this_year when starting a NEW job!
+	-- User bug: "Job state breaks after arrest - can't perform work/raise actions"
+	-- This could happen if the flag persisted from a previous job before jail
+	state.Flags.worked_hard_this_year = nil
 
 	-- CRITICAL FIX: Set has_teen_job for jobs obtained before age 18
 	if (state.Age or 0) < 18 then
@@ -32757,7 +33103,9 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.power_level = math.max(state.Flags.power_level or 1, 3)
 						-- TRAINING REWARDS: Controlled power unlocks more abilities
 						state.Fame = math.max(state.Fame or 0, 15)
-						state.Flags.power_control = true
+						-- CRITICAL FIX #44: power_control is a NUMERIC value (0-100), not a boolean!
+						-- Setting it to true caused "attempt to compare boolean < number" errors (1.6K occurrences!)
+						state.Flags.power_control = 100 -- Full control at training stage
 						state.Flags.can_use_powers_publicly = true
 						state:AddFeed("🎯 Your powers are under control! Time to use them!")
 					elseif stageInfo.stage == "awakening" then

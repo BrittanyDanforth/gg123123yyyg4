@@ -437,7 +437,8 @@ AdultExpanded.events = {
 		emoji = "💍",
 		text = "Your relationship is getting serious. Big conversations are happening.",
 		question = "Where is this relationship going?",
-		minAge = 22, maxAge = 45,
+		-- CRITICAL FIX #RETENTION-8: Extended maxAge from 45 to 65 - serious relationships at any age!
+		minAge = 22, maxAge = 65,
 		baseChance = 0.3,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresPartner = true,
@@ -1433,7 +1434,8 @@ AdultExpanded.events = {
 		emoji = "💒",
 		text = "Everyone's getting married! You're invited to another wedding.",
 		question = "How do you feel about wedding season?",
-		minAge = 24, maxAge = 40,
+		-- CRITICAL FIX #RETENTION-9: Extended maxAge from 40 to 55 - still get wedding invites later in life!
+		minAge = 24, maxAge = 55,
 		baseChance = 0.25, -- CRITICAL FIX: Reduced from 0.4 - user said "THE WEDDING SEASON SHOWS UP ALOT"
 		cooldown = 6, -- CRITICAL FIX: Increased from 4 to reduce spam more
 		maxOccurrences = 3, -- CRITICAL FIX: Limit total occurrences per life

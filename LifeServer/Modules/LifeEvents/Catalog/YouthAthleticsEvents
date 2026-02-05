@@ -97,7 +97,20 @@ YouthAthleticsEvents.events = {
 		minAge = 5, maxAge = 8,
 		baseChance = 0.70, -- High chance to trigger for active kids
 		oneTime = true, -- Only ask once per life
-		blockedByFlags = { sports_preference_set = true, hates_sports = true },
+		-- CRITICAL FIX #CHAIN-14: Block sports events for players with non-sports passions!
+		-- BUG: "I chose coding passion but youth soccer league always shows up"
+		blockedByFlags = { 
+			sports_preference_set = true, 
+			hates_sports = true,
+			-- Block if player already chose a non-sports passion!
+			passionate_coder = true,
+			passionate_scientist = true,
+			passionate_gamer = true,
+			non_athletic_passion = true,
+			prefers_indoor_activities = true,
+			prefers_non_sports = true,
+			declined_sports = true,
+		},
 		eligibility = function(state)
 			if not canPlaySports(state) then return false end
 			-- Higher priority if already showing activity interest
@@ -262,8 +275,9 @@ YouthAthleticsEvents.events = {
 		minAge = 4, maxAge = 6,
 		baseChance = 0.60,
 		oneTime = true,
-		-- CRITICAL FIX: Block if player chose "I don't like sports"
-		blockedByFlags = { athletic_discovered = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
+		-- CRITICAL FIX #CHAIN-15: Block if player chose non-sports passion!
+		-- BUG: "I chose coding passion but sports events keep showing up"
+		blockedByFlags = { athletic_discovered = true, hates_sports = true, prefers_non_sports = true, declined_sports = true, passionate_coder = true, passionate_scientist = true, passionate_gamer = true, non_athletic_passion = true },
 		
 		choices = {
 			{
@@ -323,7 +337,8 @@ YouthAthleticsEvents.events = {
 		baseChance = 0.55,
 		oneTime = true,
 		-- CRITICAL FIX: Block if player chose "I don't like sports"
-		blockedByFlags = { playground_champion = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
+		-- CRITICAL FIX #CHAIN-16: Block for non-sports passions
+		blockedByFlags = { playground_champion = true, hates_sports = true, prefers_non_sports = true, declined_sports = true, passionate_coder = true, passionate_scientist = true, passionate_gamer = true, non_athletic_passion = true },
 		eligibility = function(state)
 			if not canPlaySports(state) then return false end
 			return true
@@ -404,7 +419,8 @@ YouthAthleticsEvents.events = {
 		baseChance = 0.60,
 		oneTime = true,
 		-- CRITICAL FIX: Block if player chose "I don't like sports"
-		blockedByFlags = { sports_discovered = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
+		-- CRITICAL FIX #CHAIN-17: Block for non-sports passions
+		blockedByFlags = { sports_discovered = true, hates_sports = true, prefers_non_sports = true, declined_sports = true, passionate_coder = true, passionate_scientist = true, passionate_gamer = true, non_athletic_passion = true },
 		eligibility = function(state)
 			return canPlaySports(state)
 		end,
@@ -824,7 +840,8 @@ YouthAthleticsEvents.events = {
 		baseChance = 0.55,
 		oneTime = true,
 		-- CRITICAL FIX: Block if player chose "I don't like sports" (added declined_sports)
-		blockedByFlags = { sports_commitment_made = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
+		-- CRITICAL FIX #CHAIN-18: Block for non-sports passions
+		blockedByFlags = { sports_commitment_made = true, hates_sports = true, prefers_non_sports = true, declined_sports = true, passionate_coder = true, passionate_scientist = true, passionate_gamer = true, non_athletic_passion = true },
 		eligibility = function(state)
 			if not canPlaySports(state) then return false end
 			if not state.Flags then return false end
@@ -930,7 +947,8 @@ YouthAthleticsEvents.events = {
 		baseChance = 0.55,
 		oneTime = true,
 		-- CRITICAL FIX: Block if player chose "I don't like sports"
-		blockedByFlags = { school_sports = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
+		-- CRITICAL FIX #CHAIN-19: Block for non-sports passions
+		blockedByFlags = { school_sports = true, hates_sports = true, prefers_non_sports = true, declined_sports = true, passionate_coder = true, passionate_scientist = true, passionate_gamer = true, non_athletic_passion = true },
 		eligibility = function(state)
 			if not canPlaySports(state) then return false end
 			-- Higher chance if already athletic
@@ -1308,7 +1326,8 @@ YouthAthleticsEvents.events = {
 			return true
 		end,
 		-- CRITICAL FIX: Block if player chose "I don't like sports"
-		blockedByFlags = { varsity_basketball = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
+		-- CRITICAL FIX #CHAIN-20: Block for non-sports passions
+		blockedByFlags = { varsity_basketball = true, hates_sports = true, prefers_non_sports = true, declined_sports = true, passionate_coder = true, passionate_scientist = true, passionate_gamer = true, non_athletic_passion = true },
 		
 		choices = {
 			{
@@ -1372,7 +1391,8 @@ YouthAthleticsEvents.events = {
 			return true
 		end,
 		-- CRITICAL FIX: Block if player chose "I don't like sports"
-		blockedByFlags = { varsity_football = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
+		-- CRITICAL FIX #CHAIN-21: Block for non-sports passions
+		blockedByFlags = { varsity_football = true, hates_sports = true, prefers_non_sports = true, declined_sports = true, passionate_coder = true, passionate_scientist = true, passionate_gamer = true, non_athletic_passion = true },
 		
 		choices = {
 			{
@@ -1436,7 +1456,8 @@ YouthAthleticsEvents.events = {
 			return true
 		end,
 		-- CRITICAL FIX: Block if player chose "I don't like sports"
-		blockedByFlags = { varsity_baseball = true, hates_sports = true, prefers_non_sports = true, declined_sports = true },
+		-- CRITICAL FIX #CHAIN-22: Block for non-sports passions
+		blockedByFlags = { varsity_baseball = true, hates_sports = true, prefers_non_sports = true, declined_sports = true, passionate_coder = true, passionate_scientist = true, passionate_gamer = true, non_athletic_passion = true },
 		
 		choices = {
 			{

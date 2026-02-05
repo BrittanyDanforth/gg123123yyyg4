@@ -337,7 +337,10 @@ local Paths = {
 		colorPale = C.PurplePale,
 		colorDark = C.PurpleDark,
 		minAge = 18,
-		requirements = { looks = 80, happiness = 60 },
+		-- CRITICAL FIX #RETENTION-1: Lowered looks requirement from 80 to 50!
+		-- BUG: 80 looks is nearly impossible without tons of luck/plastic surgery
+		-- This was blocking Day 7 retention - players couldn't access the royal path!
+		requirements = { looks = 50, happiness = 50 },
 		-- CRITICAL FIX #4: Premium path requires gamepass
 		isPremium = true,
 		gamepassKey = "ROYALTY",
@@ -477,7 +480,9 @@ local Paths = {
 		colorPale = Color3.fromRGB(209, 250, 229),
 		colorDark = Color3.fromRGB(6, 95, 70),
 		minAge = 14, -- Can start discovering hacking as a teen
-		requirements = { smarts = 60 },
+		-- CRITICAL FIX #RETENTION-7: Lowered smarts requirement from 60 to 45!
+		-- BUG: 60 smarts was too high for many players, blocking access to hacker path
+		requirements = { smarts = 45 },
 		stages = {
 			{ id = "script_kiddie", name = "Script Kiddie", emoji = "👶", description = "Just learning the basics" },
 			{ id = "hacker", name = "Hacker", emoji = "💻", description = "Real skills developing" },

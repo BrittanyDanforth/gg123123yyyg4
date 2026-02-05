@@ -1490,54 +1490,169 @@ ChildhoodExpanded.events = {
 			},
 		},
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #TALENT-CLEAR-1: Hidden talent now SHOWS what talent was discovered!
+	-- BUG: "hidden talent discovered is so random and doesn't say what talent"
+	-- FIX: Now dynamically picks a talent and shows it in the text BEFORE choices!
+	-- Player sees "You have a talent for ART!" then decides if they want to pursue it.
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "child_talent_discovered",
-		title = "Hidden Talent",
+		title = "✨ Hidden Talent!",
 		emoji = "✨",
-		text = "You discovered something you're naturally good at!",
-		question = "What's your hidden talent?",
+		text = "Someone noticed you have a special ability!",
+		question = "Do you want to explore this talent?",
 		minAge = 5, maxAge = 11,
 		oneTime = true,
+		-- FUNCTIONALITY FIX #1: Block if already discovered passion/talent via another event!
+		-- BUG: discovered_passion, child_talent_discovered, talent_discovered could ALL trigger
+		blockedByFlags = { 
+			discovered_passion = true, talent_discovered = true, has_talent = true,
+		},
 		stage = STAGE,
 		ageBand = "childhood",
 		category = "discovery",
 		tags = { "talent", "discovery", "skills" },
 		
+		-- CRITICAL FIX: onInit picks the talent FIRST and shows it in the text!
+		onInit = function(event, state)
+			local talents = {
+				{ 
+					flag = "artistic_talent", 
+					name = "ART", 
+					emoji = "🎨",
+					text = "Your art teacher was AMAZED by your drawing! 'You have a natural talent for ART!' they said. 'You see things differently - like a real artist!'",
+					stat = "Smarts", 
+					bonus = 5,
+					-- CRITICAL FIX #CHAIN-10: Added creative career flags!
+					extraFlags = { "creative", "likes_art", "creative_talent", "passionate_artist", "art_passion" },
+				},
+				{ 
+					flag = "athletic_talent", 
+					name = "SPORTS", 
+					emoji = "⚽",
+					text = "During PE, the gym teacher pulled you aside. 'Kid, you're a natural ATHLETE! Your speed and coordination are amazing!' Could you be a future sports star?",
+					stat = "Health", 
+					bonus = 6,
+					-- CRITICAL FIX #CHAIN-11: Added proper sports career flags!
+					extraFlags = { "natural_athlete", "likes_sports", "passionate_athlete", "athletic_kid", "sporty_kid" },
+				},
+				{ 
+					flag = "academic_talent", 
+					name = "MATH & SCIENCE", 
+					emoji = "🔬",
+					text = "Your teacher was shocked! 'You solved that problem faster than anyone!' You have a natural talent for MATH and SCIENCE! Numbers just make sense to you.",
+					stat = "Smarts", 
+					bonus = 7,
+					-- CRITICAL FIX #CHAIN-12: Added science career flags!
+					extraFlags = { "math_genius", "likes_science", "passionate_scientist", "science_talent", "prefers_studying" },
+				},
+				{ 
+					flag = "performer_talent", 
+					name = "PERFORMING", 
+					emoji = "🎭",
+					text = "After the school play, everyone was talking about YOU! 'You're a natural PERFORMER!' the drama teacher said. 'You belong on stage!'",
+					stat = "Happiness", 
+					bonus = 5,
+					-- CRITICAL FIX #CHAIN-7: Added content creator flags for chain events!
+					-- BUG: "Hidden talent clicked I love creating content and nothing happens"
+					extraFlags = { "natural_performer", "likes_performing", "passionate_performer", "content_creator_talent", "loves_creating_content", "influencer_interest" },
+				},
+				{ 
+					flag = "musical_talent", 
+					name = "MUSIC", 
+					emoji = "🎵",
+					text = "The music teacher's eyes went wide! 'You have perfect pitch! A natural talent for MUSIC!' You picked up that instrument like you'd been playing for years!",
+					stat = "Happiness", 
+					bonus = 5,
+					-- CRITICAL FIX #CHAIN-8: Added music career flags!
+					-- FUNCTIONALITY FIX #3: Added passionate_performer so teen_music_performance triggers!
+					extraFlags = { "musical", "likes_music", "music_talent", "passionate_musician", "pursuing_music", "passionate_performer" },
+				},
+				{ 
+					flag = "animal_talent", 
+					name = "ANIMALS", 
+					emoji = "🐕",
+					text = "Something magical happened! A scared dog at the park came right up to you. 'You have a gift with ANIMALS!' your parents said. They just trust you!",
+					stat = "Happiness", 
+					bonus = 4,
+					extraFlags = { "animal_whisperer", "likes_animals" },
+				},
+				-- CRITICAL FIX #CHAIN-9: Added Tech/Coding talent for chain to hacker career!
+				-- BUG: "No chain events for coding" - player needs tech talent option
+				{ 
+					flag = "tech_talent", 
+					name = "TECH & CODING", 
+					emoji = "💻",
+					text = "You fixed your parent's computer without anyone showing you how! 'How did you know to do that?!' they asked. You just GET technology - it's like magic!",
+					stat = "Smarts", 
+					bonus = 6,
+					extraFlags = { "passionate_coder", "coding_interest", "future_developer", "tech_savvy", "likes_tech", "coding_prodigy" },
+				},
+			}
+			
+			-- Pick a random talent
+			local talent = talents[math.random(#talents)]
+			
+			-- Store for choices to use
+			event._talent = talent
+			event.text = talent.text
+			event.title = talent.emoji .. " Hidden Talent: " .. talent.name .. "!"
+			
+			return event
+		end,
+		
 		choices = {
 			{
-				text = "Amazing at drawing/art",
-				effects = { Happiness = 8, Smarts = 3 },
-				setFlags = { artistic_talent = true, creative = true },
-				hintCareer = "arts",
-				feedText = "✨ You can draw anything! Natural artist!",
+				text = "🌟 YES! I want to get better at this!",
+				effects = { Happiness = 10 },
+				feedText = "You're excited to develop your gift!",
+				onResolve = function(state, _, event)
+					local talent = event._talent
+					if not talent then return end
+					
+					state.Flags = state.Flags or {}
+					state.Flags[talent.flag] = true
+					state.Flags.talent_discovered = true
+					state.Flags.has_talent = true
+					
+					-- Grant extra flags
+					if talent.extraFlags then
+						for _, flag in ipairs(talent.extraFlags) do
+							state.Flags[flag] = true
+						end
+					end
+					
+					-- Apply stat bonus
+					if talent.stat and talent.bonus then
+						state:ModifyStat(talent.stat, talent.bonus)
+					end
+					
+					state:AddFeed("✨ You're going to develop your " .. talent.name .. " talent! This could be YOUR thing!")
+				end,
 			},
 			{
-				text = "Natural athlete",
-				effects = { Happiness = 8, Health = 5 },
-				setFlags = { athletic_talent = true, natural_athlete = true },
-				hintCareer = "sports",
-				feedText = "✨ Fastest, strongest, most coordinated! Sports star potential!",
+				text = "😊 Cool, but I have other interests",
+				effects = { Happiness = 4 },
+				feedText = "Nice to know, but you have other passions.",
+				onResolve = function(state, _, event)
+					local talent = event._talent
+					if talent then
+						state.Flags = state.Flags or {}
+						state.Flags[talent.flag] = true  -- Still get the flag
+						state:AddFeed("✨ You noted your " .. talent.name .. " talent. Maybe you'll explore it later!")
+					end
+				end,
 			},
 			{
-				text = "Math/Science whiz",
-				effects = { Happiness = 6, Smarts = 8 },
-				setFlags = { academic_talent = true, math_genius = true },
-				hintCareer = "stem",
-				feedText = "✨ Numbers make sense to you! Future scientist?",
-			},
-			{
-				text = "Natural performer/entertainer",
-				effects = { Happiness = 8, Looks = 2 },
-				setFlags = { performer_talent = true, natural_performer = true },
-				hintCareer = "entertainment",
-				feedText = "✨ You love being on stage! Star in the making!",
-			},
-			{
-				text = "Amazing with animals",
-				effects = { Happiness = 6, Smarts = 2 },
-				setFlags = { animal_talent = true, animal_whisperer = true },
-				hintCareer = "veterinary",
-				feedText = "✨ Animals just trust you! Dr. Dolittle vibes!",
+				text = "🤷 Meh, I don't really care",
+				effects = { Happiness = 1 },
+				feedText = "You shrugged it off.",
+				onResolve = function(state, _, event)
+					state.Flags = state.Flags or {}
+					state.Flags.ignored_talent = true
+					state:AddFeed("✨ You didn't seem interested. Maybe another time!")
+				end,
 			},
 		},
 	},

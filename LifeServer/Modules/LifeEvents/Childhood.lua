@@ -536,20 +536,47 @@ Childhood.events = {
 		title = "Finding Your Passion",
 		emoji = "⭐",
 		text = "Something really captured your interest and imagination! This could shape your future!",
-		-- CRITICAL FIX: Added text variations for more personalized experience!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #TEXT-VARIETY-1: Massively expanded text variations!
+		-- BUG: "finding your passion doesn't have any variety on the text"
+		-- FIX: Added 15+ unique text variations for more engaging experience!
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		textVariants = {
-			"You stayed up way too late doing something you love. This might be your thing!",
-			"Your teacher noticed you're really good at something. They think you have talent!",
+			"You stayed up way too late doing something you love. Your parents had to drag you to bed!",
+			"Your teacher noticed you're really good at something. 'You have a gift!' they said.",
 			"You can't stop thinking about this one thing. It makes you SO happy!",
-			"Everyone notices how focused you get when doing this. It's like magic!",
+			"Everyone notices how focused you get when doing this. It's like you're in another world!",
 			"You found something that makes time fly by. Hours feel like minutes!",
+			"At recess, while other kids were playing, you were thinking about THIS.",
+			"You asked for birthday presents related to just ONE thing. You're obsessed!",
+			"Your mom caught you practicing this at 3 AM. 'Go to sleep!' But you couldn't stop.",
+			"Every drawing you make, every story you tell - it all comes back to this!",
+			"You watched a YouTube video about it and suddenly 4 hours passed. WHOOPS.",
+			"When adults ask what you want to be, you ALWAYS say the same thing now.",
+			"You dream about this. Like, actual dreams while sleeping!",
+			"Your friends are starting to call you 'the kid who loves [THING]'. And you LIKE it.",
+			"Something just clicked in your brain. THIS is what you want to do forever!",
+			"You feel different when you do this. More... alive. More YOU.",
+		},
+		-- CRITICAL FIX #TEXT-VARIETY-2: Added question variations too!
+		questionVariants = {
+			"What's got you so excited?",
+			"What's your new obsession?",
+			"What can't you stop thinking about?",
+			"What makes your heart race?",
+			"What's YOUR thing?",
 		},
 		question = "What got you excited?",
 		minAge = 6, maxAge = 12,
 		oneTime = true,
 		isMilestone = true,
 		-- CRITICAL FIX #ROYAL-BLOCK-6: Royals have their own passion discovery event!
-		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true },
+		-- FUNCTIONALITY FIX #1: Block if already discovered passion/talent via another event!
+		-- BUG: discovered_passion, child_talent_discovered, talent_discovered could ALL trigger
+		blockedByFlags = { 
+			is_royalty = true, born_royal = true, royal_birth = true,
+			discovered_passion = true, talent_discovered = true, has_talent = true,
+		},
 
 		-- META
 		stage = STAGE,
@@ -603,6 +630,10 @@ Childhood.events = {
 					math_science_talent = true,
 					curious_mind = true,
 					likes_science = true,
+					-- CRITICAL FIX #CHAIN-26: Science passion should also block sports events!
+					prefers_indoor_activities = true,
+					non_athletic_passion = true,
+					prefers_studying = true,
 				}, 
 				hintCareer = "science", 
 				feedText = "⭐ Science is AMAZING! You want to discover how everything works!",
@@ -617,6 +648,13 @@ Childhood.events = {
 					likes_gaming = true,
 					competitive = true,
 					future_streamer = true,
+					-- CRITICAL FIX #CHAIN-25: Gaming passion should also block sports events!
+					-- BUG: Coding passion blocks sports but gaming passion didn't
+					prefers_indoor_activities = true,
+					non_athletic_passion = true,
+					-- Also add tech flags for potential game dev career chain
+					tech_savvy = true,
+					gamer_kid = true,
 				}, 
 				hintCareer = "gaming", 
 				feedText = "⭐ Gaming is your LIFE! Maybe you'll be a streamer or game dev!",
@@ -631,6 +669,12 @@ Childhood.events = {
 					natural_performer = true,
 					likes_music = true,
 					likes_performing = true,
+					-- CRITICAL FIX #CHAIN-28: Added music career chain flags!
+					-- Enables proper chain: music passion → music events → music career
+					pursuing_music = true,
+					music_passion = true,
+					content_creator_talent = true, -- Can become music content creator
+					influencer_interest = true,
 				}, 
 				hintCareer = "entertainment", 
 				feedText = "⭐ Music moves your SOUL! The stage is calling your name!",
@@ -1146,10 +1190,13 @@ Childhood.events = {
 		minAge = 6, maxAge = 12,
 		baseChance = 0.6,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
-		-- CRITICAL FIX: Block if already on a sports team to prevent duplicate tryout events
-		-- BUG: Multiple sports tryout events (childhood_sports_choice, childhood_sports_tryout, child_sports_tryout)
-		-- could all trigger, making player try out for sports multiple times in childhood
-		blockedByFlags = { on_sports_team = true, plays_soccer = true, plays_basketball = true, plays_baseball = true, plays_football = true, made_sports_team = true, declined_sports = true },
+		-- CRITICAL FIX #CHAIN-24: Block for non-sports passions!
+		-- BUG: "I chose coding passion but youth soccer/sports events still show"
+		blockedByFlags = { 
+			on_sports_team = true, plays_soccer = true, plays_basketball = true, plays_baseball = true, plays_football = true, made_sports_team = true, declined_sports = true,
+			-- Block if player chose non-sports passion
+			passionate_coder = true, passionate_scientist = true, passionate_gamer = true, non_athletic_passion = true, prefers_indoor_activities = true,
+		},
 
 		stage = STAGE,
 		ageBand = "late_childhood",
@@ -4462,8 +4509,13 @@ Childhood.events = {
 		category = "childhood",
 		tags = { "childhood", "sports", "competition" },
 		careerTags = { "sports", "career_nba", "career_nfl" },
-		-- CRITICAL FIX: Block if already on a sports team to prevent duplicate tryout events
-		blockedByFlags = { on_sports_team = true, plays_soccer = true, plays_basketball = true, plays_baseball = true, plays_football = true, made_sports_team = true, declined_sports = true, athletic_kid = true },
+		-- CRITICAL FIX #CHAIN-23: Block for non-sports passions!
+		-- BUG: "I chose coding passion but sports tryout events still show"
+		blockedByFlags = { 
+			on_sports_team = true, plays_soccer = true, plays_basketball = true, plays_baseball = true, plays_football = true, made_sports_team = true, declined_sports = true, athletic_kid = true,
+			-- Block if player chose non-sports passion
+			passionate_coder = true, passionate_scientist = true, passionate_gamer = true, non_athletic_passion = true, prefers_indoor_activities = true,
+		},
 		
 		choices = {
 			{

@@ -3727,6 +3727,9 @@ function LifeEvents.buildYearQueue(state, options)
 	-- CRITICAL FIX #SPORTS-SPAM-2: Don't inject for ALL kids - only those with interest!
 	-- BUG: Non-athletic kids were getting sports events constantly
 	-- Now: Young discovery phase (4-9) has LOW chance injection, older kids need interest
+	-- CRITICAL FIX #CHAIN-1: Added passionate_coder, passionate_gamer, passionate_scientist!
+	-- BUG: "I chose coding but youth soccer league always shows up"
+	-- FIX: Players who chose non-sports passions don't get sports events
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local age = state.Age or 0
 	local isYouthAthleticsAge = age >= 4 and age <= 18
@@ -3740,12 +3743,24 @@ function LifeEvents.buildYearQueue(state, options)
 	)
 	-- likes_sports alone is weaker - they showed interest but may not be committed
 	local hasWeakInterest = state.Flags and state.Flags.likes_sports and not hasAthleticInterest
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CHAIN-2: Check if player CHOSE a non-sports passion!
+	-- BUG: "I chose coding is my jam but still getting soccer tryout events"
+	-- Player explicitly picked coding/gaming/science over sports - BLOCK sports events!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasNonSportsPassion = state.Flags and (
+		state.Flags.passionate_coder or state.Flags.passionate_scientist or
+		state.Flags.passionate_gamer or state.Flags.passionate_performer or
+		state.Flags.non_athletic_passion or state.Flags.prefers_indoor_activities or
+		state.Flags.discovered_passion and not state.Flags.passionate_athlete
+	)
 	-- Check if player actively dislikes sports
 	local hatesSportsYouth = state.Flags and (
 		state.Flags.hates_sports or state.Flags.prefers_non_sports or 
 		state.Flags.declined_sports or state.Flags.bookworm or
 		state.Flags.prefers_studying or state.Flags.gamer_kid or
-		state.Flags.academic_focus or state.Flags.nerd_group
+		state.Flags.academic_focus or state.Flags.nerd_group or
+		hasNonSportsPassion -- CRITICAL: Non-sports passion also blocks sports!
 	)
 	
 	-- CRITICAL FIX: More selective injection
@@ -3769,6 +3784,99 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 		if not hasYouthAthCat then
 			table.insert(categories, "youth_athletics")
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CHAIN-3: YOUTH TECH/CODING CATEGORY INJECTION FOR TECH-PASSIONATE KIDS!
+	-- BUG: "I chose coding passion but no chain events happen for coding"
+	-- FIX: Inject hobbies category with priority for tech-passionate kids so they get
+	-- coding events like teen_coding_project, teen_gaming_tournament, etc.
+	-- This creates the chain: coding passion → coding events → script kiddie job → hacker
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasTechPassion = state.Flags and (
+		state.Flags.passionate_coder or state.Flags.passionate_gamer or
+		state.Flags.tech_talent or state.Flags.coding_interest or
+		state.Flags.future_developer or state.Flags.loves_coding or
+		state.Flags.passionate_scientist or state.Flags.coding_prodigy
+	)
+	local isTechPassionAge = age >= 8 and age <= 18
+	
+	if hasTechPassion and isTechPassionAge then
+		-- Add hobbies category for tech chain events (teen_coding_project, etc.)
+		local hasHobbyCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "hobbies" then hasHobbyCat = true break end
+		end
+		if not hasHobbyCat then
+			table.insert(categories, "hobbies")
+		end
+		-- Also add career_tech for early exposure
+		local hasTechCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "career_tech" then hasTechCat = true break end
+		end
+		if not hasTechCat then
+			table.insert(categories, "career_tech")
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CHAIN-4: YOUTH CREATOR CATEGORY INJECTION FOR CREATOR-PASSIONATE KIDS!
+	-- BUG: "Hidden talent clicked I love creating content and nothing happens chain event wise"
+	-- FIX: Inject career_creative category for content creator passion
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CHAIN-27: Added future_streamer and passionate_gamer for gaming→streaming chain!
+	-- BUG: Gaming passion set future_streamer but it wasn't checked here
+	local hasCreatorPassion = state.Flags and (
+		state.Flags.content_creator_talent or state.Flags.loves_creating_content or
+		state.Flags.performer_talent or state.Flags.natural_performer or
+		state.Flags.passionate_performer or state.Flags.influencer_interest or
+		state.Flags.streamer_interest or state.Flags.youtuber_interest or
+		state.Flags.future_streamer or state.Flags.passionate_gamer or
+		state.Flags.content_creator or state.Flags.streamer
+	)
+	local isCreatorPassionAge = age >= 10 and age <= 25
+	
+	if hasCreatorPassion and isCreatorPassionAge then
+		local hasCreativeCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "career_creative" then hasCreativeCat = true break end
+		end
+		if not hasCreativeCat then
+			table.insert(categories, "career_creative")
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CHAIN-29: MUSIC CAREER CATEGORY INJECTION FOR MUSIC-PASSIONATE KIDS!
+	-- BUG: Music passion set flags but didn't inject career_music category
+	-- FIX: Inject career_music category for music-passionate players
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasMusicPassion = state.Flags and (
+		state.Flags.passionate_performer or state.Flags.musical_talent or
+		state.Flags.pursuing_music or state.Flags.music_passion or
+		state.Flags.passionate_musician or state.Flags.instrument_player or
+		state.Flags.plays_piano or state.Flags.plays_guitar or state.Flags.plays_drums or
+		state.Flags.started_music_lessons or state.Flags.in_a_band or state.Flags.band_kid
+	)
+	local isMusicPassionAge = age >= 10 and age <= 35
+	
+	if hasMusicPassion and isMusicPassionAge then
+		local hasMusicCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "career_music" then hasMusicCat = true break end
+		end
+		if not hasMusicCat then
+			table.insert(categories, "career_music")
+		end
+		-- Also add entertainment for variety
+		local hasEntCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "career_entertainment" then hasEntCat = true break end
+		end
+		if not hasEntCat then
+			table.insert(categories, "career_entertainment")
 		end
 	end
 	
@@ -4949,18 +5057,20 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #ASSET-1: PERSONALIZED ASSET EVENT INJECTION!
-	-- User complaint: "i bought a ferrari and no car stuff popped up"
-	-- User complaint: "assets are so messed up nothing happens after purchasing"
+	-- CRITICAL FIX #ASSET-BALANCE-1: BALANCED ASSET EVENT INJECTION!
 	-- 
-	-- LOGIC:
-	-- - SUPERCAR OWNERS (Ferrari, Lambo, Bugatti, McLaren): 80% chance for events!
-	-- - LUXURY CAR OWNERS (Porsche, Bentley, Rolls): 65% chance for events!
-	-- - ANY VEHICLE OWNER: 45% chance for general vehicle events
-	-- - PROPERTY OWNERS: 55% chance for property events
+	-- PROBLEM: Asset events (Ferrari, property, etc.) were firing 80-95% of the time,
+	-- completely drowning out story arcs, career events, and other life events!
+	-- Players complained of boring, repetitive gameplay with only car/property events.
+	--
+	-- SOLUTION: 
+	-- 1. Dramatically reduced base rates (80% → 20%, 65% → 15%, etc.)
+	-- 2. Added cooldown: Asset events only fire every 3-5 years, not every year!
+	-- 3. Made mutually exclusive: Only ONE asset event category per year max
+	-- 4. Story arc priority: Skip asset injection if story arc is pending
+	-- 5. Recent purchase boost: Only first 1-2 years after purchase get higher rates
 	-- 
-	-- CRITICAL FIX: Increased all chances to make assets REALLY MATTER!
-	-- This ensures expensive assets actually MATTER in gameplay!
+	-- This ensures assets MATTER but don't DOMINATE the gameplay experience!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local hasSupercar = flags.ferrari_owner or flags.lambo_owner or flags.bugatti_owner or 
 		flags.mclaren_owner or flags.supercar_owner or flags.hypercar_owner
@@ -4972,184 +5082,231 @@ function LifeEvents.buildYearQueue(state, options)
 	local hasAnyProperty = flags.homeowner or flags.has_property
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #ASSET-GUARANTEE-1: Track years since purchase for guaranteed events!
-	-- User complaint: "bought a ferrari and no car stuff popped up"
-	-- Now: If you bought an asset recently (within 3 years), GUARANTEE an event!
+	-- CRITICAL FIX #ASSET-BALANCE-2: ASSET EVENT COOLDOWN SYSTEM
+	-- Track last asset event age to prevent spamming every single year!
+	-- Asset events should be OCCASIONAL highlights, not constant spam.
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	local lastAssetEventAge = flags.last_asset_event_age or 0
+	local yearsSinceAssetEvent = age - lastAssetEventAge
+	local assetEventCooldown = 3 -- Minimum years between asset events (was effectively 0!)
+	
+	-- Skip asset injection entirely if on cooldown (unless VERY recent purchase)
 	local yearsSinceVehiclePurchase = flags.last_vehicle_purchase_age and (age - flags.last_vehicle_purchase_age) or 999
 	local yearsSincePropertyPurchase = flags.last_property_purchase_age and (age - flags.last_property_purchase_age) or 999
+	local veryRecentPurchase = yearsSinceVehiclePurchase <= 1 or yearsSincePropertyPurchase <= 1
 	
-	-- If purchased vehicle within last 3 years, boost injection chance to 95%!
-	local recentVehiclePurchase = yearsSinceVehiclePurchase <= 3
-	local recentPropertyPurchase = yearsSincePropertyPurchase <= 3
-	
-	-- SUPERCAR OWNERS: 80% chance for personalized supercar events (95% if recent purchase)!
-	local supercarChance = recentVehiclePurchase and 0.95 or 0.80
-	if hasSupercar and RANDOM_LOCAL:NextNumber() < supercarChance then
-		local assetEvents = EventsByCategory["assets"] or {}
-		local vehicleEvents = EventsByCategory["vehicle"] or {}
-		local eligibleEvents = {}
-		
-		-- Collect ALL asset and vehicle events
-		for _, event in ipairs(assetEvents) do
-			if canEventTrigger(event, state) then
-				local occurCount = (history.occurrences[event.id] or 0)
-				if occurCount == 0 or (not event.oneTime and (event.cooldown or 2) <= (age - (history.lastOccurrence[event.id] or 0))) then
-					local eventId = (event.id or ""):lower()
-					-- Prioritize supercar-specific events
-					if eventId:find("ferrari") or eventId:find("lambo") or eventId:find("bugatti") or
-					   eventId:find("mclaren") or eventId:find("supercar") or eventId:find("exotic") then
-						table.insert(eligibleEvents, event)
-						table.insert(eligibleEvents, event) -- Add twice for priority
-					elseif not eventId:find("honda") and not eventId:find("economy") then
-						table.insert(eligibleEvents, event) -- Add general asset events once
-					end
-				end
+	-- CRITICAL: Check if story arc events are pending - prioritize those over asset events!
+	local hasStoryArcPending = false
+	if state.PendingStoryArcs then
+		for arcId, arcData in pairs(state.PendingStoryArcs) do
+			if arcData.targetAge and age >= arcData.targetAge then
+				hasStoryArcPending = true
+				break
 			end
-		end
-		for _, event in ipairs(vehicleEvents) do
-			if canEventTrigger(event, state) then
-				local occurCount = (history.occurrences[event.id] or 0)
-				if occurCount == 0 or not event.oneTime then
-					table.insert(eligibleEvents, event)
-				end
-			end
-		end
-		
-		if #eligibleEvents > 0 then
-			local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
-			print("[LifeEvents] 🏎️ INJECTING SUPERCAR ASSET EVENT:", chosenEvent.id)
-			table.insert(selectedEvents, chosenEvent)
-			recordEventShown(state, chosenEvent)
-			-- Don't return early - allow other life events for variety!
-		end
-	
-	-- LUXURY CAR OWNERS: 65% chance for luxury car events
-	elseif hasLuxuryCar and RANDOM_LOCAL:NextNumber() < 0.65 then
-		local assetEvents = EventsByCategory["assets"] or {}
-		local vehicleEvents = EventsByCategory["vehicle"] or {}
-		local eligibleEvents = {}
-		
-		for _, event in ipairs(assetEvents) do
-			if canEventTrigger(event, state) then
-				local occurCount = (history.occurrences[event.id] or 0)
-				if occurCount == 0 or not event.oneTime then
-					local eventId = (event.id or ""):lower()
-					if eventId:find("porsche") or eventId:find("luxury") or eventId:find("bentley") or
-					   eventId:find("rolls") or not (eventId:find("ferrari") or eventId:find("lambo")) then
-						table.insert(eligibleEvents, event)
-					end
-				end
-			end
-		end
-		for _, event in ipairs(vehicleEvents) do
-			if canEventTrigger(event, state) then
-				local occurCount = (history.occurrences[event.id] or 0)
-				if occurCount == 0 or not event.oneTime then
-					table.insert(eligibleEvents, event)
-				end
-			end
-		end
-		
-		if #eligibleEvents > 0 then
-			local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
-			print("[LifeEvents] 🚗 INJECTING LUXURY CAR EVENT:", chosenEvent.id)
-			table.insert(selectedEvents, chosenEvent)
-			recordEventShown(state, chosenEvent)
-		end
-	
-	-- ANY VEHICLE OWNER: 45% chance for general vehicle events
-	elseif hasAnyVehicle and RANDOM_LOCAL:NextNumber() < 0.45 then
-		local vehicleEvents = EventsByCategory["vehicle"] or {}
-		local assetEvents = EventsByCategory["assets"] or {}
-		local eligibleEvents = {}
-		
-		for _, event in ipairs(vehicleEvents) do
-			if canEventTrigger(event, state) then
-				local occurCount = (history.occurrences[event.id] or 0)
-				if occurCount == 0 or not event.oneTime then
-					table.insert(eligibleEvents, event)
-				end
-			end
-		end
-		-- Also check for generic asset events that apply to any vehicle
-		for _, event in ipairs(assetEvents) do
-			if canEventTrigger(event, state) then
-				local occurCount = (history.occurrences[event.id] or 0)
-				if occurCount == 0 or not event.oneTime then
-					local eventId = (event.id or ""):lower()
-					-- Only include economy/standard car events or generic events
-					if eventId:find("economy") or eventId:find("honda") or eventId:find("toyota") or
-					   eventId:find("reliable") or eventId:find("car_") or eventId:find("vehicle") then
-						table.insert(eligibleEvents, event)
-					end
-				end
-			end
-		end
-		
-		if #eligibleEvents > 0 then
-			local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
-			print("[LifeEvents] 🚙 INJECTING VEHICLE EVENT:", chosenEvent.id)
-			table.insert(selectedEvents, chosenEvent)
-			recordEventShown(state, chosenEvent)
 		end
 	end
 	
-	-- LUXURY PROPERTY OWNERS: 50% chance for mansion/penthouse events
-	if hasLuxuryProperty and RANDOM_LOCAL:NextNumber() < 0.50 then
-		local propertyEvents = EventsByCategory["property"] or {}
-		local assetEvents = EventsByCategory["assets"] or {}
-		local eligibleEvents = {}
+	-- Skip ALL asset event injection if:
+	-- 1. Story arc is pending (prioritize narrative content!)
+	-- 2. Asset event fired recently AND not a very recent purchase
+	local skipAssetInjection = hasStoryArcPending or (yearsSinceAssetEvent < assetEventCooldown and not veryRecentPurchase)
+	
+	if skipAssetInjection then
+		-- Asset events on cooldown or story arc pending - skip to allow other events
+		if hasStoryArcPending then
+			-- Debug log only for story arc priority
+			-- print("[LifeEvents] 📖 Skipping asset injection - story arc pending")
+		end
+	else
+		-- Asset injection allowed - but with MUCH lower rates and mutual exclusivity!
+		-- Only ONE asset category can inject per year (using elseif chain)
+		local assetEventInjected = false
 		
-		for _, event in ipairs(propertyEvents) do
-			if canEventTrigger(event, state) then
-				local occurCount = (history.occurrences[event.id] or 0)
-				if occurCount == 0 or not event.oneTime then
-					table.insert(eligibleEvents, event)
+		-- Recent purchase check (only first 1-2 years get any boost)
+		local recentVehiclePurchase = yearsSinceVehiclePurchase <= 2
+		local recentPropertyPurchase = yearsSincePropertyPurchase <= 2
+		
+		-- SUPERCAR OWNERS: 20% base chance (40% if purchased within 2 years)
+		-- Previously was 80-95%! Way too high, drowning out all other events
+		local supercarChance = recentVehiclePurchase and 0.40 or 0.20
+		if hasSupercar and not assetEventInjected and RANDOM_LOCAL:NextNumber() < supercarChance then
+			local assetEvents = EventsByCategory["assets"] or {}
+			local vehicleEvents = EventsByCategory["vehicle"] or {}
+			local eligibleEvents = {}
+			
+			-- Collect supercar-specific asset and vehicle events
+			for _, event in ipairs(assetEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					-- Require proper cooldown between same event
+					if occurCount == 0 or (not event.oneTime and (event.cooldown or 3) <= (age - (history.lastOccurrence[event.id] or 0))) then
+						local eventId = (event.id or ""):lower()
+						-- Prioritize supercar-specific events
+						if eventId:find("ferrari") or eventId:find("lambo") or eventId:find("bugatti") or
+						   eventId:find("mclaren") or eventId:find("supercar") or eventId:find("exotic") then
+							table.insert(eligibleEvents, event)
+						end
+					end
 				end
 			end
-		end
-		for _, event in ipairs(assetEvents) do
-			if canEventTrigger(event, state) then
-				local occurCount = (history.occurrences[event.id] or 0)
-				if occurCount == 0 or not event.oneTime then
-					local eventId = (event.id or ""):lower()
-					if eventId:find("mansion") or eventId:find("penthouse") or eventId:find("property") or
-					   eventId:find("estate") or eventId:find("luxury_home") then
+			for _, event in ipairs(vehicleEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or (not event.oneTime and (event.cooldown or 3) <= (age - (history.lastOccurrence[event.id] or 0))) then
 						table.insert(eligibleEvents, event)
 					end
 				end
 			end
-		end
+			
+			if #eligibleEvents > 0 then
+				local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+				print("[LifeEvents] 🏎️ INJECTING SUPERCAR ASSET EVENT:", chosenEvent.id)
+				table.insert(selectedEvents, chosenEvent)
+				recordEventShown(state, chosenEvent)
+				assetEventInjected = true
+				flags.last_asset_event_age = age -- Track for cooldown!
+			end
 		
-		if #eligibleEvents > 0 then
-			local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
-			print("[LifeEvents] 🏰 INJECTING LUXURY PROPERTY EVENT:", chosenEvent.id)
-			table.insert(selectedEvents, chosenEvent)
-			recordEventShown(state, chosenEvent)
-		end
-	
-	-- ANY PROPERTY OWNER: 30% chance for general property events  
-	elseif hasAnyProperty and RANDOM_LOCAL:NextNumber() < 0.30 then
-		local propertyEvents = EventsByCategory["property"] or {}
-		local eligibleEvents = {}
+		-- LUXURY CAR OWNERS: 15% base chance (30% if purchased within 2 years)
+		-- Previously was 65%! Much too high
+		elseif hasLuxuryCar and not assetEventInjected then
+			local luxuryCarChance = recentVehiclePurchase and 0.30 or 0.15
+			if RANDOM_LOCAL:NextNumber() < luxuryCarChance then
+				local assetEvents = EventsByCategory["assets"] or {}
+				local vehicleEvents = EventsByCategory["vehicle"] or {}
+				local eligibleEvents = {}
+				
+				for _, event in ipairs(assetEvents) do
+					if canEventTrigger(event, state) then
+						local occurCount = (history.occurrences[event.id] or 0)
+						if occurCount == 0 or (not event.oneTime and (event.cooldown or 3) <= (age - (history.lastOccurrence[event.id] or 0))) then
+							local eventId = (event.id or ""):lower()
+							if eventId:find("porsche") or eventId:find("luxury") or eventId:find("bentley") or
+							   eventId:find("rolls") or eventId:find("car") or eventId:find("vehicle") then
+								table.insert(eligibleEvents, event)
+							end
+						end
+					end
+				end
+				for _, event in ipairs(vehicleEvents) do
+					if canEventTrigger(event, state) then
+						local occurCount = (history.occurrences[event.id] or 0)
+						if occurCount == 0 or (not event.oneTime and (event.cooldown or 3) <= (age - (history.lastOccurrence[event.id] or 0))) then
+							table.insert(eligibleEvents, event)
+						end
+					end
+				end
+				
+				if #eligibleEvents > 0 then
+					local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+					print("[LifeEvents] 🚗 INJECTING LUXURY CAR EVENT:", chosenEvent.id)
+					table.insert(selectedEvents, chosenEvent)
+					recordEventShown(state, chosenEvent)
+					assetEventInjected = true
+					flags.last_asset_event_age = age
+				end
+			end
 		
-		for _, event in ipairs(propertyEvents) do
-			if canEventTrigger(event, state) then
-				local occurCount = (history.occurrences[event.id] or 0)
-				if occurCount == 0 or not event.oneTime then
-					table.insert(eligibleEvents, event)
+		-- ANY VEHICLE OWNER: 10% base chance (25% if purchased within 2 years)
+		-- Previously was 45%! Much too high
+		elseif hasAnyVehicle and not assetEventInjected then
+			local vehicleChance = recentVehiclePurchase and 0.25 or 0.10
+			if RANDOM_LOCAL:NextNumber() < vehicleChance then
+				local vehicleEvents = EventsByCategory["vehicle"] or {}
+				local eligibleEvents = {}
+				
+				for _, event in ipairs(vehicleEvents) do
+					if canEventTrigger(event, state) then
+						local occurCount = (history.occurrences[event.id] or 0)
+						if occurCount == 0 or (not event.oneTime and (event.cooldown or 3) <= (age - (history.lastOccurrence[event.id] or 0))) then
+							table.insert(eligibleEvents, event)
+						end
+					end
+				end
+				
+				if #eligibleEvents > 0 then
+					local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+					print("[LifeEvents] 🚙 INJECTING VEHICLE EVENT:", chosenEvent.id)
+					table.insert(selectedEvents, chosenEvent)
+					recordEventShown(state, chosenEvent)
+					assetEventInjected = true
+					flags.last_asset_event_age = age
 				end
 			end
 		end
 		
-		if #eligibleEvents > 0 then
-			local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
-			print("[LifeEvents] 🏠 INJECTING PROPERTY EVENT:", chosenEvent.id)
-			table.insert(selectedEvents, chosenEvent)
-			recordEventShown(state, chosenEvent)
+		-- PROPERTY EVENTS: Only inject if no vehicle event was injected (mutual exclusivity!)
+		-- This prevents both a car event AND property event in the same year
+		if not assetEventInjected then
+			-- LUXURY PROPERTY OWNERS: 15% base chance (30% if purchased within 2 years)
+			-- Previously was 50%! Much too high
+			if hasLuxuryProperty then
+				local luxuryPropertyChance = recentPropertyPurchase and 0.30 or 0.15
+				if RANDOM_LOCAL:NextNumber() < luxuryPropertyChance then
+					local propertyEvents = EventsByCategory["property"] or {}
+					local assetEvents = EventsByCategory["assets"] or {}
+					local eligibleEvents = {}
+					
+					for _, event in ipairs(propertyEvents) do
+						if canEventTrigger(event, state) then
+							local occurCount = (history.occurrences[event.id] or 0)
+							if occurCount == 0 or (not event.oneTime and (event.cooldown or 3) <= (age - (history.lastOccurrence[event.id] or 0))) then
+								table.insert(eligibleEvents, event)
+							end
+						end
+					end
+					for _, event in ipairs(assetEvents) do
+						if canEventTrigger(event, state) then
+							local occurCount = (history.occurrences[event.id] or 0)
+							if occurCount == 0 or (not event.oneTime and (event.cooldown or 3) <= (age - (history.lastOccurrence[event.id] or 0))) then
+								local eventId = (event.id or ""):lower()
+								if eventId:find("mansion") or eventId:find("penthouse") or eventId:find("property") or
+								   eventId:find("estate") or eventId:find("luxury_home") then
+									table.insert(eligibleEvents, event)
+								end
+							end
+						end
+					end
+					
+					if #eligibleEvents > 0 then
+						local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+						print("[LifeEvents] 🏰 INJECTING LUXURY PROPERTY EVENT:", chosenEvent.id)
+						table.insert(selectedEvents, chosenEvent)
+						recordEventShown(state, chosenEvent)
+						assetEventInjected = true
+						flags.last_asset_event_age = age
+					end
+				end
+			
+			-- ANY PROPERTY OWNER: 8% base chance (20% if purchased within 2 years)
+			-- Previously was 30%! Reduced significantly
+			elseif hasAnyProperty then
+				local propertyChance = recentPropertyPurchase and 0.20 or 0.08
+				if RANDOM_LOCAL:NextNumber() < propertyChance then
+					local propertyEvents = EventsByCategory["property"] or {}
+					local eligibleEvents = {}
+					
+					for _, event in ipairs(propertyEvents) do
+						if canEventTrigger(event, state) then
+							local occurCount = (history.occurrences[event.id] or 0)
+							if occurCount == 0 or (not event.oneTime and (event.cooldown or 3) <= (age - (history.lastOccurrence[event.id] or 0))) then
+								table.insert(eligibleEvents, event)
+							end
+						end
+					end
+					
+					if #eligibleEvents > 0 then
+						local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+						print("[LifeEvents] 🏠 INJECTING PROPERTY EVENT:", chosenEvent.id)
+						table.insert(selectedEvents, chosenEvent)
+						recordEventShown(state, chosenEvent)
+						assetEventInjected = true
+						flags.last_asset_event_age = age
+					end
+				end
+			end
 		end
-	end
+	end -- End of asset injection allowed block
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #YOUTH-1: YOUTH ATHLETICS EVENTS FOR AGES 4-18!
@@ -5258,12 +5415,21 @@ function LifeEvents.buildYearQueue(state, options)
 	-- CRITICAL FIX #EARLY-1: EARLY LIFE EVENTS FOR AGES 0-12!
 	-- User complaint: "age 5-18 is basically always the same, no variety"
 	-- BUG: EarlyLifeEvents (113 events!) existed but weren't getting priority selection
-	-- FIX: Add 50% chance for ages 0-12 to get childhood/early_life events FIRST!
-	-- This ensures babies, toddlers, and children get varied and interesting events!
+	-- FIX: Add chance for ages 0-12 to get childhood/early_life events FIRST!
+	-- CRITICAL FIX #VARIETY-7: Reduced from 50% to 35% and added category rotation!
+	-- This prevents early_life from dominating and allows other events through!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isEarlyLifeAge = age >= 0 and age <= 12
 	
-	if isEarlyLifeAge and RANDOM_LOCAL:NextNumber() < 0.50 then
+	-- VARIETY: Alternate between early_life priority and letting other events through
+	-- This creates different event sequences across playthroughs
+	local earlyLifeChance = 0.35 -- Reduced from 0.50 for more variety
+	-- Add age-based variation: younger kids get more childhood events, older get more variety
+	if age >= 8 and age <= 12 then
+		earlyLifeChance = 0.25 -- Even lower for older kids to get school/social events
+	end
+	
+	if isEarlyLifeAge and RANDOM_LOCAL:NextNumber() < earlyLifeChance then
 		-- Try early_life category first, then childhood
 		local earlyEvents = EventsByCategory["early_life"] or {}
 		local childhoodEvents = EventsByCategory["childhood"] or {}
@@ -5298,14 +5464,224 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SCHOOL-VARIETY-1: SCHOOL EVENTS FOR AGES 5-18!
+	-- BUG: "age 5-18 is basically always the same, no classmate hits you or cheating"
+	-- FIX: Add 30% chance for school-age players to get school/academics events!
+	-- This ensures school drama, bullying, cheating, friendship events happen!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isSchoolAge = age >= 5 and age <= 18
+	
+	if isSchoolAge and RANDOM_LOCAL:NextNumber() < 0.30 then
+		local schoolEvents = EventsByCategory["school"] or {}
+		local academicsEvents = EventsByCategory["academics"] or {}
+		local conflictEvents = EventsByCategory["conflict"] or {}
+		local eligibleSchoolEvents = {}
+		
+		-- Collect school events
+		for _, event in ipairs(schoolEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleSchoolEvents, event)
+				end
+			end
+		end
+		
+		-- Also include academics events
+		for _, event in ipairs(academicsEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleSchoolEvents, event)
+				end
+			end
+		end
+		
+		-- Include conflict events for drama (bullying, fighting, etc.)
+		for _, event in ipairs(conflictEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleSchoolEvents, event)
+				end
+			end
+		end
+		
+		if #eligibleSchoolEvents > 0 then
+			local chosenEvent = eligibleSchoolEvents[RANDOM_LOCAL:NextInteger(1, #eligibleSchoolEvents)]
+			print("[LifeEvents] 🏫 INJECTING SCHOOL/ACADEMICS EVENT:", chosenEvent.id)
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- School events add variety for students!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CHAIN-5: TECH/CODING CHAIN EVENTS FOR PASSIONATE CODERS!
+	-- BUG: "I chose coding passion but no chain events happen for coding into hacker"
+	-- FIX: 45% chance for tech-passionate kids to get coding chain events!
+	-- Creates chain: coding passion → teen_coding_project → script kiddie → hacker
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isTechChainAge = age >= 10 and age <= 18
+	local hasTechPassionForChain = flags.passionate_coder or flags.tech_talent or 
+		flags.coding_interest or flags.future_developer or flags.loves_coding or
+		flags.passionate_gamer or flags.gaming_interest or flags.passionate_scientist
+	
+	if isTechChainAge and hasTechPassionForChain and RANDOM_LOCAL:NextNumber() < 0.45 then
+		local hobbyEvents = EventsByCategory["hobbies"] or {}
+		local techEvents = EventsByCategory["career_tech"] or {}
+		local eligibleTechEvents = {}
+		
+		-- Collect tech-related hobby events (teen_coding_project, teen_gaming_tournament, etc.)
+		for _, event in ipairs(hobbyEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					local eventId = (event.id or ""):lower()
+					-- Prioritize coding/gaming/tech events
+					if eventId:find("coding") or eventId:find("tech") or eventId:find("game") or
+					   eventId:find("computer") or eventId:find("app") or eventId:find("hack") then
+						table.insert(eligibleTechEvents, event)
+						table.insert(eligibleTechEvents, event) -- Add twice for priority
+					elseif eventId:find("project") or eventId:find("build") then
+						table.insert(eligibleTechEvents, event)
+					end
+				end
+			end
+		end
+		
+		-- Also include career_tech events for older teens
+		if age >= 14 then
+			for _, event in ipairs(techEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleTechEvents, event)
+					end
+				end
+			end
+		end
+		
+		if #eligibleTechEvents > 0 then
+			local chosenEvent = eligibleTechEvents[RANDOM_LOCAL:NextInteger(1, #eligibleTechEvents)]
+			print("[LifeEvents] 💻 INJECTING TECH/CODING CHAIN EVENT:", chosenEvent.id)
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Tech passion chain events!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CHAIN-6: CONTENT CREATOR CHAIN EVENTS!
+	-- BUG: "Hidden talent clicked I love creating content and nothing happens"
+	-- FIX: 40% chance for creator-passionate kids to get creator chain events!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isCreatorChainAge = age >= 12 and age <= 25
+	local hasCreatorPassionForChain = flags.performer_talent or flags.natural_performer or
+		flags.passionate_performer or flags.content_creator_talent or 
+		flags.loves_creating_content or flags.influencer_interest
+	
+	if isCreatorChainAge and hasCreatorPassionForChain and RANDOM_LOCAL:NextNumber() < 0.40 then
+		local creativeEvents = EventsByCategory["career_creative"] or {}
+		local entertainmentEvents = EventsByCategory["career_entertainment"] or {}
+		local eligibleCreatorEvents = {}
+		
+		-- Collect creator/entertainment events
+		for _, event in ipairs(creativeEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleCreatorEvents, event)
+				end
+			end
+		end
+		
+		for _, event in ipairs(entertainmentEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleCreatorEvents, event)
+				end
+			end
+		end
+		
+		if #eligibleCreatorEvents > 0 then
+			local chosenEvent = eligibleCreatorEvents[RANDOM_LOCAL:NextInteger(1, #eligibleCreatorEvents)]
+			print("[LifeEvents] 📱 INJECTING CREATOR CHAIN EVENT:", chosenEvent.id)
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Creator passion chain events!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CHAIN-30: MUSIC PASSION CHAIN EVENTS!
+	-- BUG: Music passion doesn't chain properly to music career events
+	-- FIX: 40% chance for music-passionate kids to get music chain events!
+	-- Creates chain: music passion → teen_music_performance → local_musician → etc.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isMusicChainAge = age >= 10 and age <= 25
+	local hasMusicPassionForChain = flags.passionate_performer or flags.musical_talent or
+		flags.pursuing_music or flags.music_passion or flags.passionate_musician or
+		flags.instrument_player or flags.plays_piano or flags.plays_guitar or flags.plays_drums or
+		flags.started_music_lessons or flags.in_a_band or flags.band_kid
+	
+	if isMusicChainAge and hasMusicPassionForChain and RANDOM_LOCAL:NextNumber() < 0.40 then
+		local musicEvents = EventsByCategory["career_music"] or {}
+		local hobbyEvents = EventsByCategory["hobbies"] or {}
+		local eligibleMusicEvents = {}
+		
+		-- Collect music career events
+		for _, event in ipairs(musicEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleMusicEvents, event)
+				end
+			end
+		end
+		
+		-- Also check hobbies for music-related events like teen_music_performance
+		for _, event in ipairs(hobbyEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					local eventId = (event.id or ""):lower()
+					if eventId:find("music") or eventId:find("band") or eventId:find("instrument") or
+					   eventId:find("perform") or eventId:find("concert") or eventId:find("gig") then
+						table.insert(eligibleMusicEvents, event)
+					end
+				end
+			end
+		end
+		
+		if #eligibleMusicEvents > 0 then
+			local chosenEvent = eligibleMusicEvents[RANDOM_LOCAL:NextInteger(1, #eligibleMusicEvents)]
+			print("[LifeEvents] 🎵 INJECTING MUSIC CHAIN EVENT:", chosenEvent.id)
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Music passion chain events!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #TEEN-1: TEEN EVENTS FOR AGES 13-17!
 	-- BUG: Teen events (137+) existed but weren't getting priority selection
-	-- FIX: Add 45% chance for ages 13-17 to get teen-specific events FIRST!
-	-- This ensures teenagers get school drama, relationships, identity events!
+	-- FIX: Add chance for ages 13-17 to get teen-specific events FIRST!
+	-- CRITICAL FIX #VARIETY-8: Reduced from 45% to 35% and added event rotation!
+	-- This allows more event types (career, relationship, hobby) to come through!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isTeenAge = age >= 13 and age <= 17
 	
-	if isTeenAge and RANDOM_LOCAL:NextNumber() < 0.45 then
+	-- VARIETY: Lower chance to allow career/social/hobby events through
+	local teenChance = 0.35 -- Reduced from 0.45 for more variety
+	-- Add a "force variety" check: if we've had too many teen events recently, skip
+	local recentTeenEvents = history.categoryCount and history.categoryCount["teen"] or 0
+	if recentTeenEvents > 3 then
+		teenChance = 0.20 -- Lower chance if we've had many teen events
+	end
+	
+	if isTeenAge and RANDOM_LOCAL:NextNumber() < teenChance then
 		local teenEvents = EventsByCategory["teen"] or {}
 		local schoolEvents = EventsByCategory["school"] or {}
 		local eligibleTeenEvents = {}
@@ -5335,6 +5711,87 @@ function LifeEvents.buildYearQueue(state, options)
 			table.insert(selectedEvents, chosenEvent)
 			recordEventShown(state, chosenEvent)
 			return selectedEvents -- Teen events take priority for teenagers!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #TEEN-JOB-1: TEEN JOB EVENTS FOR YOUNG WORKERS!
+	-- BUG: Teens with jobs (background_actor, street_performer, etc.) weren't getting
+	-- age-appropriate job events! They only got generic career events.
+	-- FIX: Add 40% chance for teen workers to get entertainment/music career events!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isTeenWorker = isTeenAge and state.CurrentJob and (state.Age or 0) >= 10
+	
+	if isTeenWorker and RANDOM_LOCAL:NextNumber() < 0.40 then
+		local jobCategory = (state.CurrentJob.category or ""):lower()
+		local jobId = (state.CurrentJob.id or ""):lower()
+		local eligibleJobEvents = {}
+		
+		-- Check what type of teen job they have
+		if jobId:find("background") or jobId:find("actor") or jobId:find("extra") then
+			-- Acting career - get acting events
+			local actingEvents = EventsByCategory["career_acting"] or {}
+			local entertainmentEvents = EventsByCategory["career_entertainment"] or {}
+			
+			for _, event in ipairs(actingEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleJobEvents, event)
+					end
+				end
+			end
+			for _, event in ipairs(entertainmentEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleJobEvents, event)
+					end
+				end
+			end
+			
+		elseif jobId:find("street_performer") or jobId:find("musician") or jobId:find("performer") then
+			-- Music career - get music events
+			local musicEvents = EventsByCategory["career_music"] or {}
+			local entertainmentEvents = EventsByCategory["career_entertainment"] or {}
+			
+			for _, event in ipairs(musicEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleJobEvents, event)
+					end
+				end
+			end
+			for _, event in ipairs(entertainmentEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleJobEvents, event)
+					end
+				end
+			end
+			
+		elseif jobId:find("go_kart") or jobId:find("racer") then
+			-- Racing career - get racing events
+			local racingEvents = EventsByCategory["career_racing"] or {}
+			
+			for _, event in ipairs(racingEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleJobEvents, event)
+					end
+				end
+			end
+		end
+		
+		if #eligibleJobEvents > 0 then
+			local chosenEvent = eligibleJobEvents[RANDOM_LOCAL:NextInteger(1, #eligibleJobEvents)]
+			print("[LifeEvents] 🎬 INJECTING TEEN JOB EVENT:", chosenEvent.id, "for job:", state.CurrentJob.id)
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Teen job events help career progression!
 		end
 	end
 	
@@ -6131,7 +6588,24 @@ function LifeEvents.buildYearQueue(state, options)
 	local candidateEvents = {}
 	local priorityEvents = {}
 	
-	for _, categoryName in ipairs(categories) do
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #VARIETY-6: SHUFFLE CATEGORIES FOR EVENT DIVERSITY!
+	-- BUG: "Every life feels the same" - Categories were always checked in same order,
+	-- meaning early categories (childhood, random) dominated event selection.
+	-- FIX: Shuffle the categories list so different types of events get priority
+	-- in different playthroughs. This creates massive variety between lives!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local shuffledCategories = {}
+	for _, cat in ipairs(categories) do
+		table.insert(shuffledCategories, cat)
+	end
+	-- Fisher-Yates shuffle for true randomization
+	for i = #shuffledCategories, 2, -1 do
+		local j = RANDOM:NextInteger(1, i)
+		shuffledCategories[i], shuffledCategories[j] = shuffledCategories[j], shuffledCategories[i]
+	end
+	
+	for _, categoryName in ipairs(shuffledCategories) do
 		local categoryEvents = EventsByCategory[categoryName] or {}
 		for _, event in ipairs(categoryEvents) do
 			if canEventTrigger(event, state) then
@@ -6582,6 +7056,8 @@ local EventEngine = {}
 -- ═══════════════════════════════════════════════════════════════════════════════
 
 function EventEngine.ensureAssetTables(state)
+	-- CRITICAL FIX #35: Check if state exists before accessing properties
+	if not state then return end
 	state.Assets = state.Assets or {}
 	state.Assets.Properties = state.Assets.Properties or {}
 	state.Assets.Vehicles = state.Assets.Vehicles or {}

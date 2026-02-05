@@ -1215,7 +1215,8 @@ RelationshipsExpanded.events = {
 		emoji = "👑",
 		text = "Through an incredible twist of fate, you've caught the eye of a REAL prince/princess from a foreign kingdom! They seem genuinely interested in you.",
 		question = "This is like a fairy tale! What do you do?",
-		minAge = 18, maxAge = 40,
+		-- CRITICAL FIX #RETENTION-10: Extended maxAge from 40 to 55 - fairy tale romance can happen later!
+		minAge = 18, maxAge = 55,
 		baseChance = 0.008, -- Very rare! 0.8% chance
 		cooldown = 4,
 		requiresSingle = true,
@@ -1456,7 +1457,8 @@ RelationshipsExpanded.events = {
 		emoji = "🎉",
 		text = "You've been invited to an exclusive charity gala attended by celebrities and... actual royalty! A prince/princess might be there!",
 		question = "This is your chance to meet royalty!",
-		minAge = 21, maxAge = 45,
+		-- CRITICAL FIX #RETENTION-11: Extended maxAge from 45 to 60 - galas for established adults!
+		minAge = 21, maxAge = 60,
 		baseChance = 0.03, -- 3% chance per year
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresSingle = true,

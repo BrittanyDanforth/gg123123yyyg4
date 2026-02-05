@@ -1262,6 +1262,12 @@ function Minigames:startDebate(callback, options)
 		-- KARAOKE / SINGING (common Activities context)
 		karaoke = "general", singing = "general", song = "general",
 		karaoke_battle = "general", sing_off = "general",
+		-- MINOR FIX #3: Add explicit "general" mapping to prevent warning spam (67 errors)
+		-- When context is explicitly "general", don't warn about it being unknown
+		general = "general",
+		-- Additional common contexts that might be passed
+		default = "general", misc = "general", other = "general", unknown = "general",
+		random = "general", casual = "general", basic = "general",
 	}
 
 	-- Get the right question pool for this context
@@ -4474,9 +4480,11 @@ function Minigames:createCombatGame()
 		corner(btn, px(8))
 		
 		-- Add text size constraint so it doesn't get too big
+		-- MINOR FIX #1: Lowered MinTextSize from 10 to 6 to prevent "MaxFontSize < MinFontSize" errors (224 occurrences)
+		-- When TextScaled=true and container is small, the text tries to scale below MinTextSize causing errors
 		local tsc = Instance.new("UITextSizeConstraint")
 		tsc.MaxTextSize = 18
-		tsc.MinTextSize = 10
+		tsc.MinTextSize = 6
 		tsc.Parent = btn
 
 		self.combatLocationBtns[i] = { btn = btn, data = loc }
@@ -4495,9 +4503,10 @@ function Minigames:createCombatGame()
 	defendBtn.LayoutOrder = 100
 	defendBtn.Parent = self.combatLocationFrame
 	corner(defendBtn, px(8))
+	-- MINOR FIX #1: Lowered MinTextSize from 10 to 6 to prevent scaling errors
 	local tsc1 = Instance.new("UITextSizeConstraint")
 	tsc1.MaxTextSize = 18
-	tsc1.MinTextSize = 10
+	tsc1.MinTextSize = 6
 	tsc1.Parent = defendBtn
 	self.combatDefendBtn = defendBtn
 
@@ -4513,9 +4522,10 @@ function Minigames:createCombatGame()
 	runBtn.LayoutOrder = 101
 	runBtn.Parent = self.combatLocationFrame
 	corner(runBtn, px(8))
+	-- MINOR FIX #1: Lowered MinTextSize from 10 to 6 to prevent scaling errors
 	local tsc2 = Instance.new("UITextSizeConstraint")
 	tsc2.MaxTextSize = 18
-	tsc2.MinTextSize = 10
+	tsc2.MinTextSize = 6
 	tsc2.Parent = runBtn
 	self.combatRunBtn = runBtn
 
@@ -4554,9 +4564,10 @@ function Minigames:createCombatGame()
 		corner(btn, px(8))
 		
 		-- Add text size constraint
+		-- MINOR FIX #1: Lowered MinTextSize from 10 to 6 to prevent scaling errors
 		local tsc = Instance.new("UITextSizeConstraint")
 		tsc.MaxTextSize = 18
-		tsc.MinTextSize = 10
+		tsc.MinTextSize = 6
 		tsc.Parent = btn
 
 		self.combatAttackBtns[i] = { btn = btn, data = atk }
@@ -4836,51 +4847,61 @@ function Minigames:combatProcessRound()
 	
 	local narrative = ""
 	
-	-- Player attacks
-	local playerResult = self:combatCalculateAttack(attack, location, true)
-	state.stats.attacksThrown = state.stats.attacksThrown + 1
-	
-	if playerResult.hit then
-		state.stats.attacksLanded = state.stats.attacksLanded + 1
-		state.oppHealth = state.oppHealth - playerResult.damage
-		state.stats.damageDealt = state.stats.damageDealt + playerResult.damage
+	-- CRITICAL FIX: When blocking, player does NOT attack!
+	-- This fixes the exploit where blocking = deal damage + take reduced damage
+	if state.wasBlocking then
+		-- Player is blocking - no attack this round
+		narrative = "You focus on defense, bracing for the incoming attack...\n\n"
+	elseif attack then
+		-- Player attacks (normal flow)
+		local playerResult = self:combatCalculateAttack(attack, location, true)
+		state.stats.attacksThrown = state.stats.attacksThrown + 1
 		
-		-- CRITICAL FIX: Nil guards to prevent "attempt to concatenate string with nil" errors
-		local attackName = (attack and attack.name) and attack.name:lower() or "attack"
-		local locationName = (location and location.name) and location.name:lower() or "body"
-		
-		if playerResult.crit then
-			narrative = "💥 CRITICAL HIT! Your " .. attackName .. " to their " .. locationName .. " deals " .. tostring(playerResult.damage or 0) .. " damage!"
-			state.stats.criticalHits = state.stats.criticalHits + 1
+		if playerResult.hit then
+			state.stats.attacksLanded = state.stats.attacksLanded + 1
+			state.oppHealth = state.oppHealth - playerResult.damage
+			state.stats.damageDealt = state.stats.damageDealt + playerResult.damage
+			
+			-- CRITICAL FIX: Nil guards to prevent "attempt to concatenate string with nil" errors
+			local attackName = (attack and attack.name) and attack.name:lower() or "attack"
+			local locationName = (location and location.name) and location.name:lower() or "body"
+			
+			if playerResult.crit then
+				narrative = "💥 CRITICAL HIT! Your " .. attackName .. " to their " .. locationName .. " deals " .. tostring(playerResult.damage or 0) .. " damage!"
+				state.stats.criticalHits = state.stats.criticalHits + 1
+			else
+				narrative = "Your " .. attackName .. " connects with their " .. locationName .. " for " .. tostring(playerResult.damage or 0) .. " damage."
+			end
+			
+			if playerResult.dirty then
+				narrative = narrative .. " 😈 Dirty move!"
+			end
+			
+			-- Self damage
+			if playerResult.selfDamage > 0 then
+				state.playerHealth = state.playerHealth - playerResult.selfDamage
+				narrative = narrative .. " You take " .. playerResult.selfDamage .. " self-damage!"
+			end
+			
+			-- Check for knockout
+			if playerResult.ko or state.oppHealth <= 0 then
+				state.combatEnded = true
+				state.won = true
+				state.knockout = true
+				state.stats.knockouts = state.stats.knockouts + 1
+				narrative = narrative .. "\n\n🏆 KNOCKOUT! They're down and not getting up!"
+				self.combatResultText.Text = narrative
+				self:combatShowPhase("result")
+				return
+			end
 		else
-			narrative = "Your " .. attackName .. " connects with their " .. locationName .. " for " .. tostring(playerResult.damage or 0) .. " damage."
-		end
-		
-		if playerResult.dirty then
-			narrative = narrative .. " 😈 Dirty move!"
-		end
-		
-		-- Self damage
-		if playerResult.selfDamage > 0 then
-			state.playerHealth = state.playerHealth - playerResult.selfDamage
-			narrative = narrative .. " You take " .. playerResult.selfDamage .. " self-damage!"
-		end
-		
-		-- Check for knockout
-		if playerResult.ko or state.oppHealth <= 0 then
-			state.combatEnded = true
-			state.won = true
-			state.knockout = true
-			state.stats.knockouts = state.stats.knockouts + 1
-			narrative = narrative .. "\n\n🏆 KNOCKOUT! They're down and not getting up!"
-			self.combatResultText.Text = narrative
-			self:combatShowPhase("result")
-			return
+			-- CRITICAL FIX: Nil guard
+			local attackName = (attack and attack.name) and attack.name:lower() or "attack"
+			narrative = "You swing with a " .. attackName .. " but miss!"
 		end
 	else
-		-- CRITICAL FIX: Nil guard
-		local attackName = (attack and attack.name) and attack.name:lower() or "attack"
-		narrative = "You swing with a " .. attackName .. " but miss!"
+		-- No attack selected (edge case)
+		narrative = "You hesitate and don't attack!\n\n"
 	end
 	
 	narrative = narrative .. "\n\n"
@@ -4892,11 +4913,36 @@ function Minigames:combatProcessRound()
 	local oppResult = self:combatCalculateAttack(oppAttack, oppLocation, false)
 	
 	-- Apply defense if player was blocking
+	-- CRITICAL FIX: Block spam exploit - diminishing returns on consecutive blocks!
+	-- User exploit: "Spamming block is too strong and can block enemy to death"
 	if state.wasBlocking then
 		if oppResult.hit then
-			oppResult.damage = math.floor(oppResult.damage * 0.4)
+			-- Calculate block effectiveness with diminishing returns
+			local consecutiveBlocks = state.consecutiveBlocks or 1
+			local blockEffectiveness = 0.4 -- Base: reduces damage to 40%
+			
+			-- Each consecutive block is less effective (min 0.7 = 30% reduction)
+			-- 1st block: 60% reduction, 2nd: 45% reduction, 3rd: 30% reduction, 4th+: 15% reduction
+			if consecutiveBlocks == 2 then
+				blockEffectiveness = 0.55 -- 45% reduction
+			elseif consecutiveBlocks == 3 then
+				blockEffectiveness = 0.70 -- 30% reduction
+			elseif consecutiveBlocks >= 4 then
+				blockEffectiveness = 0.85 -- Only 15% reduction - practically useless
+			end
+			
+			oppResult.damage = math.floor(oppResult.damage * blockEffectiveness)
 		end
-		narrative = narrative .. "🛡️ You blocked! "
+		
+		local consecutiveBlocks = state.consecutiveBlocks or 1
+		if consecutiveBlocks >= 3 then
+			narrative = narrative .. "🛡️ You blocked, but your guard is weakening from repeated blocks! "
+		else
+			narrative = narrative .. "🛡️ You blocked! "
+		end
+	else
+		-- Reset consecutive block counter when NOT blocking
+		state.consecutiveBlocks = 0
 	end
 	
 	-- CRITICAL FIX: Nil guards for opponent attack/location names
@@ -4999,9 +5045,15 @@ end
 function Minigames:combatDefend()
 	if self._combatPhase ~= "location" then return end
 	
+	-- CRITICAL FIX: Block spam exploit - track consecutive blocks for diminishing returns
+	-- User exploit: "Spamming block is too strong and can block enemy to death"
+	self.combatState.consecutiveBlocks = (self.combatState.consecutiveBlocks or 0) + 1
+	
 	self.combatState.wasBlocking = true
-	self.combatState.selectedLocation = CombatHitLocations[5] -- body
-	self.combatState.selectedAttack = CombatAttackTypes[1] -- jab (weak)
+	self.combatState.selectedLocation = CombatHitLocations[5] -- body (for potential counterattack)
+	-- CRITICAL FIX: When blocking, you do NOT attack! Set attack to nil
+	-- Previously set to jab which meant blocking = deal damage + take reduced damage (OP)
+	self.combatState.selectedAttack = nil -- NO ATTACK when blocking!
 	
 	self.combatDefendBtn.BackgroundColor3 = C.Green
 	
