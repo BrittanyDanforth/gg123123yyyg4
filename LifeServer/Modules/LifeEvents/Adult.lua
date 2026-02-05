@@ -1151,7 +1151,8 @@ Adult.events = {
 		emoji = "📱",
 		text = "You've entered the world of dating apps.",
 		question = "How's your experience?",
-		minAge = 20, maxAge = 40,
+		-- CRITICAL FIX #RETENTION-5: Extended maxAge from 40 to 65 - dating apps are for all ages!
+		minAge = 20, maxAge = 65,
 		baseChance = 0.35,
 		cooldown = 5, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresSingle = true,
@@ -1538,7 +1539,8 @@ Adult.events = {
 		emoji = "🔀",
 		text = "You're at a crossroads in your career.",
 		question = "What path do you take?",
-		minAge = 28, maxAge = 45,
+		-- CRITICAL FIX #RETENTION-6: Extended maxAge from 45 to 60 - career changes happen at any age!
+		minAge = 28, maxAge = 60,
 		baseChance = 0.4,
 		cooldown = 5,
 		requiresJob = true, -- CRITICAL FIX: Only show for employed players!

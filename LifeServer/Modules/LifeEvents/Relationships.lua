@@ -86,7 +86,8 @@ Relationships.events = {
 			"At the gym, someone on the treadmill next to you keeps glancing your way.",
 		},
 		question = "What do you do?",
-		minAge = 18, maxAge = 50,
+		-- CRITICAL FIX #RETENTION-2: Extended maxAge from 50 to 70 - older adults can still find love!
+		minAge = 18, maxAge = 70,
 		baseChance = 0.35, -- CRITICAL FIX: Reduced from 0.4
 		cooldown = 5, -- CRITICAL FIX: Increased from 3
 		category = "relationships", -- CRITICAL FIX: Proper category
@@ -225,7 +226,8 @@ Relationships.events = {
 		emoji = "🏠",
 		text = "{{PARTNER_NAME}} suggests moving in together. It's a big step!",
 		question = "What's your decision?",
-		minAge = 20, maxAge = 50,
+		-- CRITICAL FIX #RETENTION-3: Extended maxAge from 50 to 75 - older adults can still move in together!
+		minAge = 20, maxAge = 75,
 		oneTime = true,
 		requiresPartner = true,
 		requiresFlags = { committed_relationship = true },
@@ -289,7 +291,8 @@ Relationships.events = {
 		emoji = "💍",
 		text = "You and {{PARTNER_NAME}} have been together for a while now. It feels like the right time to take the next step.",
 		question = "Are you ready to pop the question?",
-		minAge = 22, maxAge = 50,
+		-- CRITICAL FIX #RETENTION-4: Extended maxAge from 50 to 80 - never too old for love!
+		minAge = 22, maxAge = 80,
 		oneTime = true,
 		requiresPartner = true,
 	requiresFlags = { lives_with_partner = true },
