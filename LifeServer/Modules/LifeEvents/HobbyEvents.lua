@@ -274,7 +274,8 @@ HobbyEvents.events = {
 		emoji = "🎵",
 		text = "You've been hearing music that really moves you. Maybe you should try learning an instrument?",
 		question = "Do you want to pursue music as a hobby?",
-		minAge = 8, maxAge = 50,
+		-- CRITICAL FIX #17: Extended maxAge from 50 to 75 - never too old to learn music!
+		minAge = 8, maxAge = 75,
 		baseChance = 0.25,
 		cooldown = 8,
 		oneTime = true,
