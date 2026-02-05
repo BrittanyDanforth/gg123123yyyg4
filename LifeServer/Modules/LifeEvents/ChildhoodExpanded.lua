@@ -1566,7 +1566,8 @@ ChildhoodExpanded.events = {
 					stat = "Happiness", 
 					bonus = 5,
 					-- CRITICAL FIX #CHAIN-8: Added music career flags!
-					extraFlags = { "musical", "likes_music", "music_talent", "passionate_musician", "pursuing_music" },
+					-- FUNCTIONALITY FIX #3: Added passionate_performer so teen_music_performance triggers!
+					extraFlags = { "musical", "likes_music", "music_talent", "passionate_musician", "pursuing_music", "passionate_performer" },
 				},
 				{ 
 					flag = "animal_talent", 

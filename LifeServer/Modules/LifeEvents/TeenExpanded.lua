@@ -1733,8 +1733,9 @@ TeenExpanded.events = {
 		stage = STAGE,
 		category = "hobbies",
 		tags = { "coding", "tech", "passion" },
-		-- Only for those who discovered coding as their passion!
-		requiresFlags = { passionate_coder = true },
+		-- FUNCTIONALITY FIX #4: Accept ANY tech passion flag for more flexibility
+		-- BUG: Only required passionate_coder but there are other tech passion flags
+		requiresAnyFlags = { passionate_coder = true, tech_talent = true, coding_interest = true, coding_prodigy = true, loves_coding = true },
 		blockedByFlags = { in_prison = true },
 		
 		choices = {
@@ -1785,7 +1786,8 @@ TeenExpanded.events = {
 		stage = STAGE,
 		category = "hobbies",
 		tags = { "gaming", "competition", "passion" },
-		requiresFlags = { passionate_gamer = true },
+		-- FUNCTIONALITY FIX #5: Accept ANY gaming passion flag for more flexibility
+		requiresAnyFlags = { passionate_gamer = true, gaming_interest = true, gamer_kid = true, future_streamer = true, loves_games = true },
 		blockedByFlags = { in_prison = true },
 		
 		choices = {
@@ -1838,7 +1840,9 @@ TeenExpanded.events = {
 		stage = STAGE,
 		category = "hobbies",
 		tags = { "music", "performance", "passion" },
-		requiresFlags = { passionate_performer = true },
+		-- FUNCTIONALITY FIX #3: Accept EITHER passionate_performer OR passionate_musician
+		-- BUG: MUSIC talent set passionate_musician but this required passionate_performer
+		requiresAnyFlags = { passionate_performer = true, passionate_musician = true, pursuing_music = true, musical_talent = true },
 		blockedByFlags = { in_prison = true },
 		
 		choices = {
