@@ -625,6 +625,10 @@ Childhood.events = {
 					math_science_talent = true,
 					curious_mind = true,
 					likes_science = true,
+					-- CRITICAL FIX #CHAIN-26: Science passion should also block sports events!
+					prefers_indoor_activities = true,
+					non_athletic_passion = true,
+					prefers_studying = true,
 				}, 
 				hintCareer = "science", 
 				feedText = "⭐ Science is AMAZING! You want to discover how everything works!",
@@ -639,6 +643,13 @@ Childhood.events = {
 					likes_gaming = true,
 					competitive = true,
 					future_streamer = true,
+					-- CRITICAL FIX #CHAIN-25: Gaming passion should also block sports events!
+					-- BUG: Coding passion blocks sports but gaming passion didn't
+					prefers_indoor_activities = true,
+					non_athletic_passion = true,
+					-- Also add tech flags for potential game dev career chain
+					tech_savvy = true,
+					gamer_kid = true,
 				}, 
 				hintCareer = "gaming", 
 				feedText = "⭐ Gaming is your LIFE! Maybe you'll be a streamer or game dev!",
@@ -1168,10 +1179,13 @@ Childhood.events = {
 		minAge = 6, maxAge = 12,
 		baseChance = 0.6,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
-		-- CRITICAL FIX: Block if already on a sports team to prevent duplicate tryout events
-		-- BUG: Multiple sports tryout events (childhood_sports_choice, childhood_sports_tryout, child_sports_tryout)
-		-- could all trigger, making player try out for sports multiple times in childhood
-		blockedByFlags = { on_sports_team = true, plays_soccer = true, plays_basketball = true, plays_baseball = true, plays_football = true, made_sports_team = true, declined_sports = true },
+		-- CRITICAL FIX #CHAIN-24: Block for non-sports passions!
+		-- BUG: "I chose coding passion but youth soccer/sports events still show"
+		blockedByFlags = { 
+			on_sports_team = true, plays_soccer = true, plays_basketball = true, plays_baseball = true, plays_football = true, made_sports_team = true, declined_sports = true,
+			-- Block if player chose non-sports passion
+			passionate_coder = true, passionate_scientist = true, passionate_gamer = true, non_athletic_passion = true, prefers_indoor_activities = true,
+		},
 
 		stage = STAGE,
 		ageBand = "late_childhood",
@@ -4484,8 +4498,13 @@ Childhood.events = {
 		category = "childhood",
 		tags = { "childhood", "sports", "competition" },
 		careerTags = { "sports", "career_nba", "career_nfl" },
-		-- CRITICAL FIX: Block if already on a sports team to prevent duplicate tryout events
-		blockedByFlags = { on_sports_team = true, plays_soccer = true, plays_basketball = true, plays_baseball = true, plays_football = true, made_sports_team = true, declined_sports = true, athletic_kid = true },
+		-- CRITICAL FIX #CHAIN-23: Block for non-sports passions!
+		-- BUG: "I chose coding passion but sports tryout events still show"
+		blockedByFlags = { 
+			on_sports_team = true, plays_soccer = true, plays_basketball = true, plays_baseball = true, plays_football = true, made_sports_team = true, declined_sports = true, athletic_kid = true,
+			-- Block if player chose non-sports passion
+			passionate_coder = true, passionate_scientist = true, passionate_gamer = true, non_athletic_passion = true, prefers_indoor_activities = true,
+		},
 		
 		choices = {
 			{

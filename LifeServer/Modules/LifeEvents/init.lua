@@ -3727,6 +3727,9 @@ function LifeEvents.buildYearQueue(state, options)
 	-- CRITICAL FIX #SPORTS-SPAM-2: Don't inject for ALL kids - only those with interest!
 	-- BUG: Non-athletic kids were getting sports events constantly
 	-- Now: Young discovery phase (4-9) has LOW chance injection, older kids need interest
+	-- CRITICAL FIX #CHAIN-1: Added passionate_coder, passionate_gamer, passionate_scientist!
+	-- BUG: "I chose coding but youth soccer league always shows up"
+	-- FIX: Players who chose non-sports passions don't get sports events
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local age = state.Age or 0
 	local isYouthAthleticsAge = age >= 4 and age <= 18
@@ -3740,12 +3743,24 @@ function LifeEvents.buildYearQueue(state, options)
 	)
 	-- likes_sports alone is weaker - they showed interest but may not be committed
 	local hasWeakInterest = state.Flags and state.Flags.likes_sports and not hasAthleticInterest
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CHAIN-2: Check if player CHOSE a non-sports passion!
+	-- BUG: "I chose coding is my jam but still getting soccer tryout events"
+	-- Player explicitly picked coding/gaming/science over sports - BLOCK sports events!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasNonSportsPassion = state.Flags and (
+		state.Flags.passionate_coder or state.Flags.passionate_scientist or
+		state.Flags.passionate_gamer or state.Flags.passionate_performer or
+		state.Flags.non_athletic_passion or state.Flags.prefers_indoor_activities or
+		state.Flags.discovered_passion and not state.Flags.passionate_athlete
+	)
 	-- Check if player actively dislikes sports
 	local hatesSportsYouth = state.Flags and (
 		state.Flags.hates_sports or state.Flags.prefers_non_sports or 
 		state.Flags.declined_sports or state.Flags.bookworm or
 		state.Flags.prefers_studying or state.Flags.gamer_kid or
-		state.Flags.academic_focus or state.Flags.nerd_group
+		state.Flags.academic_focus or state.Flags.nerd_group or
+		hasNonSportsPassion -- CRITICAL: Non-sports passion also blocks sports!
 	)
 	
 	-- CRITICAL FIX: More selective injection
@@ -3769,6 +3784,63 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 		if not hasYouthAthCat then
 			table.insert(categories, "youth_athletics")
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CHAIN-3: YOUTH TECH/CODING CATEGORY INJECTION FOR TECH-PASSIONATE KIDS!
+	-- BUG: "I chose coding passion but no chain events happen for coding"
+	-- FIX: Inject hobbies category with priority for tech-passionate kids so they get
+	-- coding events like teen_coding_project, teen_gaming_tournament, etc.
+	-- This creates the chain: coding passion → coding events → script kiddie job → hacker
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasTechPassion = state.Flags and (
+		state.Flags.passionate_coder or state.Flags.passionate_gamer or
+		state.Flags.tech_talent or state.Flags.coding_interest or
+		state.Flags.future_developer or state.Flags.loves_coding or
+		state.Flags.passionate_scientist or state.Flags.coding_prodigy
+	)
+	local isTechPassionAge = age >= 8 and age <= 18
+	
+	if hasTechPassion and isTechPassionAge then
+		-- Add hobbies category for tech chain events (teen_coding_project, etc.)
+		local hasHobbyCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "hobbies" then hasHobbyCat = true break end
+		end
+		if not hasHobbyCat then
+			table.insert(categories, "hobbies")
+		end
+		-- Also add career_tech for early exposure
+		local hasTechCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "career_tech" then hasTechCat = true break end
+		end
+		if not hasTechCat then
+			table.insert(categories, "career_tech")
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CHAIN-4: YOUTH CREATOR CATEGORY INJECTION FOR CREATOR-PASSIONATE KIDS!
+	-- BUG: "Hidden talent clicked I love creating content and nothing happens chain event wise"
+	-- FIX: Inject career_creative category for content creator passion
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasCreatorPassion = state.Flags and (
+		state.Flags.content_creator_talent or state.Flags.loves_creating_content or
+		state.Flags.performer_talent or state.Flags.natural_performer or
+		state.Flags.passionate_performer or state.Flags.influencer_interest or
+		state.Flags.streamer_interest or state.Flags.youtuber_interest
+	)
+	local isCreatorPassionAge = age >= 10 and age <= 25
+	
+	if hasCreatorPassion and isCreatorPassionAge then
+		local hasCreativeCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "career_creative" then hasCreativeCat = true break end
+		end
+		if not hasCreativeCat then
+			table.insert(categories, "career_creative")
 		end
 	end
 	
@@ -5405,6 +5477,104 @@ function LifeEvents.buildYearQueue(state, options)
 			table.insert(selectedEvents, chosenEvent)
 			recordEventShown(state, chosenEvent)
 			return selectedEvents -- School events add variety for students!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CHAIN-5: TECH/CODING CHAIN EVENTS FOR PASSIONATE CODERS!
+	-- BUG: "I chose coding passion but no chain events happen for coding into hacker"
+	-- FIX: 45% chance for tech-passionate kids to get coding chain events!
+	-- Creates chain: coding passion → teen_coding_project → script kiddie → hacker
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isTechChainAge = age >= 10 and age <= 18
+	local hasTechPassionForChain = flags.passionate_coder or flags.tech_talent or 
+		flags.coding_interest or flags.future_developer or flags.loves_coding or
+		flags.passionate_gamer or flags.gaming_interest or flags.passionate_scientist
+	
+	if isTechChainAge and hasTechPassionForChain and RANDOM_LOCAL:NextNumber() < 0.45 then
+		local hobbyEvents = EventsByCategory["hobbies"] or {}
+		local techEvents = EventsByCategory["career_tech"] or {}
+		local eligibleTechEvents = {}
+		
+		-- Collect tech-related hobby events (teen_coding_project, teen_gaming_tournament, etc.)
+		for _, event in ipairs(hobbyEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					local eventId = (event.id or ""):lower()
+					-- Prioritize coding/gaming/tech events
+					if eventId:find("coding") or eventId:find("tech") or eventId:find("game") or
+					   eventId:find("computer") or eventId:find("app") or eventId:find("hack") then
+						table.insert(eligibleTechEvents, event)
+						table.insert(eligibleTechEvents, event) -- Add twice for priority
+					elseif eventId:find("project") or eventId:find("build") then
+						table.insert(eligibleTechEvents, event)
+					end
+				end
+			end
+		end
+		
+		-- Also include career_tech events for older teens
+		if age >= 14 then
+			for _, event in ipairs(techEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleTechEvents, event)
+					end
+				end
+			end
+		end
+		
+		if #eligibleTechEvents > 0 then
+			local chosenEvent = eligibleTechEvents[RANDOM_LOCAL:NextInteger(1, #eligibleTechEvents)]
+			print("[LifeEvents] 💻 INJECTING TECH/CODING CHAIN EVENT:", chosenEvent.id)
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Tech passion chain events!
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #CHAIN-6: CONTENT CREATOR CHAIN EVENTS!
+	-- BUG: "Hidden talent clicked I love creating content and nothing happens"
+	-- FIX: 40% chance for creator-passionate kids to get creator chain events!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isCreatorChainAge = age >= 12 and age <= 25
+	local hasCreatorPassionForChain = flags.performer_talent or flags.natural_performer or
+		flags.passionate_performer or flags.content_creator_talent or 
+		flags.loves_creating_content or flags.influencer_interest
+	
+	if isCreatorChainAge and hasCreatorPassionForChain and RANDOM_LOCAL:NextNumber() < 0.40 then
+		local creativeEvents = EventsByCategory["career_creative"] or {}
+		local entertainmentEvents = EventsByCategory["career_entertainment"] or {}
+		local eligibleCreatorEvents = {}
+		
+		-- Collect creator/entertainment events
+		for _, event in ipairs(creativeEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleCreatorEvents, event)
+				end
+			end
+		end
+		
+		for _, event in ipairs(entertainmentEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleCreatorEvents, event)
+				end
+			end
+		end
+		
+		if #eligibleCreatorEvents > 0 then
+			local chosenEvent = eligibleCreatorEvents[RANDOM_LOCAL:NextInteger(1, #eligibleCreatorEvents)]
+			print("[LifeEvents] 📱 INJECTING CREATOR CHAIN EVENT:", chosenEvent.id)
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents -- Creator passion chain events!
 		end
 	end
 	

@@ -1519,7 +1519,8 @@ ChildhoodExpanded.events = {
 					text = "Your art teacher was AMAZED by your drawing! 'You have a natural talent for ART!' they said. 'You see things differently - like a real artist!'",
 					stat = "Smarts", 
 					bonus = 5,
-					extraFlags = { "creative", "likes_art" },
+					-- CRITICAL FIX #CHAIN-10: Added creative career flags!
+					extraFlags = { "creative", "likes_art", "creative_talent", "passionate_artist", "art_passion" },
 				},
 				{ 
 					flag = "athletic_talent", 
@@ -1528,7 +1529,8 @@ ChildhoodExpanded.events = {
 					text = "During PE, the gym teacher pulled you aside. 'Kid, you're a natural ATHLETE! Your speed and coordination are amazing!' Could you be a future sports star?",
 					stat = "Health", 
 					bonus = 6,
-					extraFlags = { "natural_athlete", "likes_sports" },
+					-- CRITICAL FIX #CHAIN-11: Added proper sports career flags!
+					extraFlags = { "natural_athlete", "likes_sports", "passionate_athlete", "athletic_kid", "sporty_kid" },
 				},
 				{ 
 					flag = "academic_talent", 
@@ -1537,7 +1539,8 @@ ChildhoodExpanded.events = {
 					text = "Your teacher was shocked! 'You solved that problem faster than anyone!' You have a natural talent for MATH and SCIENCE! Numbers just make sense to you.",
 					stat = "Smarts", 
 					bonus = 7,
-					extraFlags = { "math_genius", "likes_science" },
+					-- CRITICAL FIX #CHAIN-12: Added science career flags!
+					extraFlags = { "math_genius", "likes_science", "passionate_scientist", "science_talent", "prefers_studying" },
 				},
 				{ 
 					flag = "performer_talent", 
@@ -1546,7 +1549,9 @@ ChildhoodExpanded.events = {
 					text = "After the school play, everyone was talking about YOU! 'You're a natural PERFORMER!' the drama teacher said. 'You belong on stage!'",
 					stat = "Happiness", 
 					bonus = 5,
-					extraFlags = { "natural_performer", "likes_performing" },
+					-- CRITICAL FIX #CHAIN-7: Added content creator flags for chain events!
+					-- BUG: "Hidden talent clicked I love creating content and nothing happens"
+					extraFlags = { "natural_performer", "likes_performing", "passionate_performer", "content_creator_talent", "loves_creating_content", "influencer_interest" },
 				},
 				{ 
 					flag = "musical_talent", 
@@ -1555,7 +1560,8 @@ ChildhoodExpanded.events = {
 					text = "The music teacher's eyes went wide! 'You have perfect pitch! A natural talent for MUSIC!' You picked up that instrument like you'd been playing for years!",
 					stat = "Happiness", 
 					bonus = 5,
-					extraFlags = { "musical", "likes_music" },
+					-- CRITICAL FIX #CHAIN-8: Added music career flags!
+					extraFlags = { "musical", "likes_music", "music_talent", "passionate_musician", "pursuing_music" },
 				},
 				{ 
 					flag = "animal_talent", 
@@ -1565,6 +1571,17 @@ ChildhoodExpanded.events = {
 					stat = "Happiness", 
 					bonus = 4,
 					extraFlags = { "animal_whisperer", "likes_animals" },
+				},
+				-- CRITICAL FIX #CHAIN-9: Added Tech/Coding talent for chain to hacker career!
+				-- BUG: "No chain events for coding" - player needs tech talent option
+				{ 
+					flag = "tech_talent", 
+					name = "TECH & CODING", 
+					emoji = "💻",
+					text = "You fixed your parent's computer without anyone showing you how! 'How did you know to do that?!' they asked. You just GET technology - it's like magic!",
+					stat = "Smarts", 
+					bonus = 6,
+					extraFlags = { "passionate_coder", "coding_interest", "future_developer", "tech_savvy", "likes_tech", "coding_prodigy" },
 				},
 			}
 			
