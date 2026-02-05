@@ -4949,18 +4949,20 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #ASSET-1: PERSONALIZED ASSET EVENT INJECTION!
-	-- User complaint: "i bought a ferrari and no car stuff popped up"
-	-- User complaint: "assets are so messed up nothing happens after purchasing"
+	-- CRITICAL FIX #ASSET-BALANCE-1: BALANCED ASSET EVENT INJECTION!
 	-- 
-	-- LOGIC:
-	-- - SUPERCAR OWNERS (Ferrari, Lambo, Bugatti, McLaren): 80% chance for events!
-	-- - LUXURY CAR OWNERS (Porsche, Bentley, Rolls): 65% chance for events!
-	-- - ANY VEHICLE OWNER: 45% chance for general vehicle events
-	-- - PROPERTY OWNERS: 55% chance for property events
+	-- PROBLEM: Asset events (Ferrari, property, etc.) were firing 80-95% of the time,
+	-- completely drowning out story arcs, career events, and other life events!
+	-- Players complained of boring, repetitive gameplay with only car/property events.
+	--
+	-- SOLUTION: 
+	-- 1. Dramatically reduced base rates (80% → 20%, 65% → 15%, etc.)
+	-- 2. Added cooldown: Asset events only fire every 3-5 years, not every year!
+	-- 3. Made mutually exclusive: Only ONE asset event category per year max
+	-- 4. Story arc priority: Skip asset injection if story arc is pending
+	-- 5. Recent purchase boost: Only first 1-2 years after purchase get higher rates
 	-- 
-	-- CRITICAL FIX: Increased all chances to make assets REALLY MATTER!
-	-- This ensures expensive assets actually MATTER in gameplay!
+	-- This ensures assets MATTER but don't DOMINATE the gameplay experience!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local hasSupercar = flags.ferrari_owner or flags.lambo_owner or flags.bugatti_owner or 
 		flags.mclaren_owner or flags.supercar_owner or flags.hypercar_owner
@@ -4972,184 +4974,231 @@ function LifeEvents.buildYearQueue(state, options)
 	local hasAnyProperty = flags.homeowner or flags.has_property
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #ASSET-GUARANTEE-1: Track years since purchase for guaranteed events!
-	-- User complaint: "bought a ferrari and no car stuff popped up"
-	-- Now: If you bought an asset recently (within 3 years), GUARANTEE an event!
+	-- CRITICAL FIX #ASSET-BALANCE-2: ASSET EVENT COOLDOWN SYSTEM
+	-- Track last asset event age to prevent spamming every single year!
+	-- Asset events should be OCCASIONAL highlights, not constant spam.
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	local lastAssetEventAge = flags.last_asset_event_age or 0
+	local yearsSinceAssetEvent = age - lastAssetEventAge
+	local assetEventCooldown = 3 -- Minimum years between asset events (was effectively 0!)
+	
+	-- Skip asset injection entirely if on cooldown (unless VERY recent purchase)
 	local yearsSinceVehiclePurchase = flags.last_vehicle_purchase_age and (age - flags.last_vehicle_purchase_age) or 999
 	local yearsSincePropertyPurchase = flags.last_property_purchase_age and (age - flags.last_property_purchase_age) or 999
+	local veryRecentPurchase = yearsSinceVehiclePurchase <= 1 or yearsSincePropertyPurchase <= 1
 	
-	-- If purchased vehicle within last 3 years, boost injection chance to 95%!
-	local recentVehiclePurchase = yearsSinceVehiclePurchase <= 3
-	local recentPropertyPurchase = yearsSincePropertyPurchase <= 3
-	
-	-- SUPERCAR OWNERS: 80% chance for personalized supercar events (95% if recent purchase)!
-	local supercarChance = recentVehiclePurchase and 0.95 or 0.80
-	if hasSupercar and RANDOM_LOCAL:NextNumber() < supercarChance then
-		local assetEvents = EventsByCategory["assets"] or {}
-		local vehicleEvents = EventsByCategory["vehicle"] or {}
-		local eligibleEvents = {}
-		
-		-- Collect ALL asset and vehicle events
-		for _, event in ipairs(assetEvents) do
-			if canEventTrigger(event, state) then
-				local occurCount = (history.occurrences[event.id] or 0)
-				if occurCount == 0 or (not event.oneTime and (event.cooldown or 2) <= (age - (history.lastOccurrence[event.id] or 0))) then
-					local eventId = (event.id or ""):lower()
-					-- Prioritize supercar-specific events
-					if eventId:find("ferrari") or eventId:find("lambo") or eventId:find("bugatti") or
-					   eventId:find("mclaren") or eventId:find("supercar") or eventId:find("exotic") then
-						table.insert(eligibleEvents, event)
-						table.insert(eligibleEvents, event) -- Add twice for priority
-					elseif not eventId:find("honda") and not eventId:find("economy") then
-						table.insert(eligibleEvents, event) -- Add general asset events once
-					end
-				end
+	-- CRITICAL: Check if story arc events are pending - prioritize those over asset events!
+	local hasStoryArcPending = false
+	if state.PendingStoryArcs then
+		for arcId, arcData in pairs(state.PendingStoryArcs) do
+			if arcData.targetAge and age >= arcData.targetAge then
+				hasStoryArcPending = true
+				break
 			end
-		end
-		for _, event in ipairs(vehicleEvents) do
-			if canEventTrigger(event, state) then
-				local occurCount = (history.occurrences[event.id] or 0)
-				if occurCount == 0 or not event.oneTime then
-					table.insert(eligibleEvents, event)
-				end
-			end
-		end
-		
-		if #eligibleEvents > 0 then
-			local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
-			print("[LifeEvents] 🏎️ INJECTING SUPERCAR ASSET EVENT:", chosenEvent.id)
-			table.insert(selectedEvents, chosenEvent)
-			recordEventShown(state, chosenEvent)
-			-- Don't return early - allow other life events for variety!
-		end
-	
-	-- LUXURY CAR OWNERS: 65% chance for luxury car events
-	elseif hasLuxuryCar and RANDOM_LOCAL:NextNumber() < 0.65 then
-		local assetEvents = EventsByCategory["assets"] or {}
-		local vehicleEvents = EventsByCategory["vehicle"] or {}
-		local eligibleEvents = {}
-		
-		for _, event in ipairs(assetEvents) do
-			if canEventTrigger(event, state) then
-				local occurCount = (history.occurrences[event.id] or 0)
-				if occurCount == 0 or not event.oneTime then
-					local eventId = (event.id or ""):lower()
-					if eventId:find("porsche") or eventId:find("luxury") or eventId:find("bentley") or
-					   eventId:find("rolls") or not (eventId:find("ferrari") or eventId:find("lambo")) then
-						table.insert(eligibleEvents, event)
-					end
-				end
-			end
-		end
-		for _, event in ipairs(vehicleEvents) do
-			if canEventTrigger(event, state) then
-				local occurCount = (history.occurrences[event.id] or 0)
-				if occurCount == 0 or not event.oneTime then
-					table.insert(eligibleEvents, event)
-				end
-			end
-		end
-		
-		if #eligibleEvents > 0 then
-			local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
-			print("[LifeEvents] 🚗 INJECTING LUXURY CAR EVENT:", chosenEvent.id)
-			table.insert(selectedEvents, chosenEvent)
-			recordEventShown(state, chosenEvent)
-		end
-	
-	-- ANY VEHICLE OWNER: 45% chance for general vehicle events
-	elseif hasAnyVehicle and RANDOM_LOCAL:NextNumber() < 0.45 then
-		local vehicleEvents = EventsByCategory["vehicle"] or {}
-		local assetEvents = EventsByCategory["assets"] or {}
-		local eligibleEvents = {}
-		
-		for _, event in ipairs(vehicleEvents) do
-			if canEventTrigger(event, state) then
-				local occurCount = (history.occurrences[event.id] or 0)
-				if occurCount == 0 or not event.oneTime then
-					table.insert(eligibleEvents, event)
-				end
-			end
-		end
-		-- Also check for generic asset events that apply to any vehicle
-		for _, event in ipairs(assetEvents) do
-			if canEventTrigger(event, state) then
-				local occurCount = (history.occurrences[event.id] or 0)
-				if occurCount == 0 or not event.oneTime then
-					local eventId = (event.id or ""):lower()
-					-- Only include economy/standard car events or generic events
-					if eventId:find("economy") or eventId:find("honda") or eventId:find("toyota") or
-					   eventId:find("reliable") or eventId:find("car_") or eventId:find("vehicle") then
-						table.insert(eligibleEvents, event)
-					end
-				end
-			end
-		end
-		
-		if #eligibleEvents > 0 then
-			local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
-			print("[LifeEvents] 🚙 INJECTING VEHICLE EVENT:", chosenEvent.id)
-			table.insert(selectedEvents, chosenEvent)
-			recordEventShown(state, chosenEvent)
 		end
 	end
 	
-	-- LUXURY PROPERTY OWNERS: 50% chance for mansion/penthouse events
-	if hasLuxuryProperty and RANDOM_LOCAL:NextNumber() < 0.50 then
-		local propertyEvents = EventsByCategory["property"] or {}
-		local assetEvents = EventsByCategory["assets"] or {}
-		local eligibleEvents = {}
+	-- Skip ALL asset event injection if:
+	-- 1. Story arc is pending (prioritize narrative content!)
+	-- 2. Asset event fired recently AND not a very recent purchase
+	local skipAssetInjection = hasStoryArcPending or (yearsSinceAssetEvent < assetEventCooldown and not veryRecentPurchase)
+	
+	if skipAssetInjection then
+		-- Asset events on cooldown or story arc pending - skip to allow other events
+		if hasStoryArcPending then
+			-- Debug log only for story arc priority
+			-- print("[LifeEvents] 📖 Skipping asset injection - story arc pending")
+		end
+	else
+		-- Asset injection allowed - but with MUCH lower rates and mutual exclusivity!
+		-- Only ONE asset category can inject per year (using elseif chain)
+		local assetEventInjected = false
 		
-		for _, event in ipairs(propertyEvents) do
-			if canEventTrigger(event, state) then
-				local occurCount = (history.occurrences[event.id] or 0)
-				if occurCount == 0 or not event.oneTime then
-					table.insert(eligibleEvents, event)
+		-- Recent purchase check (only first 1-2 years get any boost)
+		local recentVehiclePurchase = yearsSinceVehiclePurchase <= 2
+		local recentPropertyPurchase = yearsSincePropertyPurchase <= 2
+		
+		-- SUPERCAR OWNERS: 20% base chance (40% if purchased within 2 years)
+		-- Previously was 80-95%! Way too high, drowning out all other events
+		local supercarChance = recentVehiclePurchase and 0.40 or 0.20
+		if hasSupercar and not assetEventInjected and RANDOM_LOCAL:NextNumber() < supercarChance then
+			local assetEvents = EventsByCategory["assets"] or {}
+			local vehicleEvents = EventsByCategory["vehicle"] or {}
+			local eligibleEvents = {}
+			
+			-- Collect supercar-specific asset and vehicle events
+			for _, event in ipairs(assetEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					-- Require proper cooldown between same event
+					if occurCount == 0 or (not event.oneTime and (event.cooldown or 3) <= (age - (history.lastOccurrence[event.id] or 0))) then
+						local eventId = (event.id or ""):lower()
+						-- Prioritize supercar-specific events
+						if eventId:find("ferrari") or eventId:find("lambo") or eventId:find("bugatti") or
+						   eventId:find("mclaren") or eventId:find("supercar") or eventId:find("exotic") then
+							table.insert(eligibleEvents, event)
+						end
+					end
 				end
 			end
-		end
-		for _, event in ipairs(assetEvents) do
-			if canEventTrigger(event, state) then
-				local occurCount = (history.occurrences[event.id] or 0)
-				if occurCount == 0 or not event.oneTime then
-					local eventId = (event.id or ""):lower()
-					if eventId:find("mansion") or eventId:find("penthouse") or eventId:find("property") or
-					   eventId:find("estate") or eventId:find("luxury_home") then
+			for _, event in ipairs(vehicleEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or (not event.oneTime and (event.cooldown or 3) <= (age - (history.lastOccurrence[event.id] or 0))) then
 						table.insert(eligibleEvents, event)
 					end
 				end
 			end
-		end
+			
+			if #eligibleEvents > 0 then
+				local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+				print("[LifeEvents] 🏎️ INJECTING SUPERCAR ASSET EVENT:", chosenEvent.id)
+				table.insert(selectedEvents, chosenEvent)
+				recordEventShown(state, chosenEvent)
+				assetEventInjected = true
+				flags.last_asset_event_age = age -- Track for cooldown!
+			end
 		
-		if #eligibleEvents > 0 then
-			local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
-			print("[LifeEvents] 🏰 INJECTING LUXURY PROPERTY EVENT:", chosenEvent.id)
-			table.insert(selectedEvents, chosenEvent)
-			recordEventShown(state, chosenEvent)
-		end
-	
-	-- ANY PROPERTY OWNER: 30% chance for general property events  
-	elseif hasAnyProperty and RANDOM_LOCAL:NextNumber() < 0.30 then
-		local propertyEvents = EventsByCategory["property"] or {}
-		local eligibleEvents = {}
+		-- LUXURY CAR OWNERS: 15% base chance (30% if purchased within 2 years)
+		-- Previously was 65%! Much too high
+		elseif hasLuxuryCar and not assetEventInjected then
+			local luxuryCarChance = recentVehiclePurchase and 0.30 or 0.15
+			if RANDOM_LOCAL:NextNumber() < luxuryCarChance then
+				local assetEvents = EventsByCategory["assets"] or {}
+				local vehicleEvents = EventsByCategory["vehicle"] or {}
+				local eligibleEvents = {}
+				
+				for _, event in ipairs(assetEvents) do
+					if canEventTrigger(event, state) then
+						local occurCount = (history.occurrences[event.id] or 0)
+						if occurCount == 0 or (not event.oneTime and (event.cooldown or 3) <= (age - (history.lastOccurrence[event.id] or 0))) then
+							local eventId = (event.id or ""):lower()
+							if eventId:find("porsche") or eventId:find("luxury") or eventId:find("bentley") or
+							   eventId:find("rolls") or eventId:find("car") or eventId:find("vehicle") then
+								table.insert(eligibleEvents, event)
+							end
+						end
+					end
+				end
+				for _, event in ipairs(vehicleEvents) do
+					if canEventTrigger(event, state) then
+						local occurCount = (history.occurrences[event.id] or 0)
+						if occurCount == 0 or (not event.oneTime and (event.cooldown or 3) <= (age - (history.lastOccurrence[event.id] or 0))) then
+							table.insert(eligibleEvents, event)
+						end
+					end
+				end
+				
+				if #eligibleEvents > 0 then
+					local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+					print("[LifeEvents] 🚗 INJECTING LUXURY CAR EVENT:", chosenEvent.id)
+					table.insert(selectedEvents, chosenEvent)
+					recordEventShown(state, chosenEvent)
+					assetEventInjected = true
+					flags.last_asset_event_age = age
+				end
+			end
 		
-		for _, event in ipairs(propertyEvents) do
-			if canEventTrigger(event, state) then
-				local occurCount = (history.occurrences[event.id] or 0)
-				if occurCount == 0 or not event.oneTime then
-					table.insert(eligibleEvents, event)
+		-- ANY VEHICLE OWNER: 10% base chance (25% if purchased within 2 years)
+		-- Previously was 45%! Much too high
+		elseif hasAnyVehicle and not assetEventInjected then
+			local vehicleChance = recentVehiclePurchase and 0.25 or 0.10
+			if RANDOM_LOCAL:NextNumber() < vehicleChance then
+				local vehicleEvents = EventsByCategory["vehicle"] or {}
+				local eligibleEvents = {}
+				
+				for _, event in ipairs(vehicleEvents) do
+					if canEventTrigger(event, state) then
+						local occurCount = (history.occurrences[event.id] or 0)
+						if occurCount == 0 or (not event.oneTime and (event.cooldown or 3) <= (age - (history.lastOccurrence[event.id] or 0))) then
+							table.insert(eligibleEvents, event)
+						end
+					end
+				end
+				
+				if #eligibleEvents > 0 then
+					local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+					print("[LifeEvents] 🚙 INJECTING VEHICLE EVENT:", chosenEvent.id)
+					table.insert(selectedEvents, chosenEvent)
+					recordEventShown(state, chosenEvent)
+					assetEventInjected = true
+					flags.last_asset_event_age = age
 				end
 			end
 		end
 		
-		if #eligibleEvents > 0 then
-			local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
-			print("[LifeEvents] 🏠 INJECTING PROPERTY EVENT:", chosenEvent.id)
-			table.insert(selectedEvents, chosenEvent)
-			recordEventShown(state, chosenEvent)
+		-- PROPERTY EVENTS: Only inject if no vehicle event was injected (mutual exclusivity!)
+		-- This prevents both a car event AND property event in the same year
+		if not assetEventInjected then
+			-- LUXURY PROPERTY OWNERS: 15% base chance (30% if purchased within 2 years)
+			-- Previously was 50%! Much too high
+			if hasLuxuryProperty then
+				local luxuryPropertyChance = recentPropertyPurchase and 0.30 or 0.15
+				if RANDOM_LOCAL:NextNumber() < luxuryPropertyChance then
+					local propertyEvents = EventsByCategory["property"] or {}
+					local assetEvents = EventsByCategory["assets"] or {}
+					local eligibleEvents = {}
+					
+					for _, event in ipairs(propertyEvents) do
+						if canEventTrigger(event, state) then
+							local occurCount = (history.occurrences[event.id] or 0)
+							if occurCount == 0 or (not event.oneTime and (event.cooldown or 3) <= (age - (history.lastOccurrence[event.id] or 0))) then
+								table.insert(eligibleEvents, event)
+							end
+						end
+					end
+					for _, event in ipairs(assetEvents) do
+						if canEventTrigger(event, state) then
+							local occurCount = (history.occurrences[event.id] or 0)
+							if occurCount == 0 or (not event.oneTime and (event.cooldown or 3) <= (age - (history.lastOccurrence[event.id] or 0))) then
+								local eventId = (event.id or ""):lower()
+								if eventId:find("mansion") or eventId:find("penthouse") or eventId:find("property") or
+								   eventId:find("estate") or eventId:find("luxury_home") then
+									table.insert(eligibleEvents, event)
+								end
+							end
+						end
+					end
+					
+					if #eligibleEvents > 0 then
+						local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+						print("[LifeEvents] 🏰 INJECTING LUXURY PROPERTY EVENT:", chosenEvent.id)
+						table.insert(selectedEvents, chosenEvent)
+						recordEventShown(state, chosenEvent)
+						assetEventInjected = true
+						flags.last_asset_event_age = age
+					end
+				end
+			
+			-- ANY PROPERTY OWNER: 8% base chance (20% if purchased within 2 years)
+			-- Previously was 30%! Reduced significantly
+			elseif hasAnyProperty then
+				local propertyChance = recentPropertyPurchase and 0.20 or 0.08
+				if RANDOM_LOCAL:NextNumber() < propertyChance then
+					local propertyEvents = EventsByCategory["property"] or {}
+					local eligibleEvents = {}
+					
+					for _, event in ipairs(propertyEvents) do
+						if canEventTrigger(event, state) then
+							local occurCount = (history.occurrences[event.id] or 0)
+							if occurCount == 0 or (not event.oneTime and (event.cooldown or 3) <= (age - (history.lastOccurrence[event.id] or 0))) then
+								table.insert(eligibleEvents, event)
+							end
+						end
+					end
+					
+					if #eligibleEvents > 0 then
+						local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+						print("[LifeEvents] 🏠 INJECTING PROPERTY EVENT:", chosenEvent.id)
+						table.insert(selectedEvents, chosenEvent)
+						recordEventShown(state, chosenEvent)
+						assetEventInjected = true
+						flags.last_asset_event_age = age
+					end
+				end
+			end
 		end
-	end
+	end -- End of asset injection allowed block
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #YOUTH-1: YOUTH ATHLETICS EVENTS FOR AGES 4-18!
