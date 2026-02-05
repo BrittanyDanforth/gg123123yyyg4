@@ -1700,7 +1700,8 @@ Career.events = {
 	emoji = "💡",
 	text = "You've got an idea for a side business. It could bring in extra money, but it'll take time away from your main job and personal life.",
 	question = "Do you pursue the side hustle?",
-	minAge = 22, maxAge = 50,
+	-- CRITICAL FIX #MINOR-3: Extended maxAge from 50 to 60 - side hustles at any working age!
+	minAge = 22, maxAge = 60,
 	baseChance = 0.555,
 	cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 	requiresJob = true,
@@ -1773,7 +1774,8 @@ Career.events = {
 	emoji = "🔄",
 	text = "You've been thinking about a complete career change. Different industry, different role. A fresh start.",
 	question = "Do you take the leap?",
-	minAge = 28, maxAge = 50,
+	-- CRITICAL FIX #MINOR-1: Extended maxAge from 50 to 60 - career changes happen in 50s too!
+	minAge = 28, maxAge = 60,
 	baseChance = 0.455,
 	cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 	requiresJob = true,
@@ -2415,7 +2417,8 @@ Career.events = {
 	emoji = "💻",
 	text = "Major deadline approaching. The team is working 80-hour weeks.",
 	question = "How do you handle the crunch?",
-	minAge = 20, maxAge = 50,
+	-- CRITICAL FIX #MINOR-5: Extended maxAge from 50 to 60 - deadline crunch at any working age!
+	minAge = 20, maxAge = 60,
 	baseChance = 0.35,
 	cooldown = 4,
 	requiresJob = true,
@@ -2517,7 +2520,8 @@ Career.events = {
 	emoji = "📱",
 	text = "An app you built in your spare time is suddenly getting traction!",
 	question = "What do you do?",
-	minAge = 18, maxAge = 50,
+	-- CRITICAL FIX #MINOR-4: Extended maxAge from 50 to 60 - app success for experienced devs!
+	minAge = 18, maxAge = 60,
 	baseChance = 0.4,
 	cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 	requiresJob = true,
@@ -3487,7 +3491,8 @@ Career.events = {
 		title = "✨ Dream Job Offer",
 		emoji = "✨",
 		text = "A recruiter called with THE job offer - your dream company wants YOU. But it requires relocating.",
-		minAge = 25, maxAge = 50,
+		-- CRITICAL FIX #MINOR-2: Extended maxAge from 50 to 58 - dream jobs for experienced workers!
+		minAge = 25, maxAge = 58,
 		baseChance = 0.4,
 		cooldown = 4,
 		requiresJob = true,
