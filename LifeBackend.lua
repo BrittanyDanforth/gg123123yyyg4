@@ -14092,6 +14092,8 @@ function LifeBackend:createInitialState(player)
 end
 
 function LifeBackend:getState(player)
+	-- CRITICAL FIX #36: Nil safety check for player parameter
+	if not player then return nil end
 	return self.playerStates[player]
 end
 

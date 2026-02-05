@@ -7056,6 +7056,8 @@ local EventEngine = {}
 -- ═══════════════════════════════════════════════════════════════════════════════
 
 function EventEngine.ensureAssetTables(state)
+	-- CRITICAL FIX #35: Check if state exists before accessing properties
+	if not state then return end
 	state.Assets = state.Assets or {}
 	state.Assets.Properties = state.Assets.Properties or {}
 	state.Assets.Vehicles = state.Assets.Vehicles or {}
