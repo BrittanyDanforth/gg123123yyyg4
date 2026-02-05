@@ -442,6 +442,8 @@ Career.events = {
 		cooldown = 4,
 		requiresJob = true,
 		requiresJobCategory = "medical",
+		-- CRITICAL FIX #13: Block prison - can't have medical emergencies from prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 
 		-- META
 		stage = STAGE,
@@ -467,6 +469,8 @@ Career.events = {
 		cooldown = 4,
 		requiresJob = true,
 		requiresJobCategory = "law",
+		-- CRITICAL FIX #14: Block prison - can't work legal cases from prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 
 		-- META
 		stage = STAGE,
@@ -492,6 +496,8 @@ Career.events = {
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresJob = true,
 		requiresJobCategory = "creative",
+		-- CRITICAL FIX #15: Block prison - can't work creative jobs from prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 
 		-- META
 		stage = STAGE,
@@ -518,6 +524,8 @@ Career.events = {
 		cooldown = 4,
 		requiresJob = true,
 		requiresJobCategory = "sports",
+		-- CRITICAL FIX #16: Block prison - can't have sports injuries from prison!
+		blockedByFlags = { in_prison = true, incarcerated = true },
 
 		-- META
 		stage = STAGE,
