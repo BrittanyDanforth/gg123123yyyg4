@@ -26098,11 +26098,33 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 					message = string.format("This senior position requires ALL of: %s. You're missing some qualifications.", helpText)
 				}
 			else
-				-- OR logic: Show first requirement as example
-				helpText = experienceMessages[requiredFlagNames[1]] or "specialized experience in this field"
+				-- OR logic: Show ALL possible ways to qualify (not just the first one)
+				-- CRITICAL FIX: "specialized experience" was too vague - players had no idea what to do
+				-- BUG: "it says specialized experience but should be more clear"
+				local possiblePaths = {}
+				for _, flagName in ipairs(requiredFlagNames) do
+					local desc = experienceMessages[flagName]
+					if desc then
+						table.insert(possiblePaths, "• " .. desc)
+					else
+						-- Convert flag name to readable text
+						local readable = flagName:gsub("_", " "):gsub("^%l", string.upper)
+						table.insert(possiblePaths, "• " .. readable)
+					end
+				end
+				-- Show up to 5 paths to avoid overwhelming the player
+				local maxPaths = math.min(#possiblePaths, 5)
+				local pathsToShow = {}
+				for i = 1, maxPaths do
+					table.insert(pathsToShow, possiblePaths[i])
+				end
+				local pathsList = table.concat(pathsToShow, "\n")
+				if #possiblePaths > maxPaths then
+					pathsList = pathsList .. "\n• ...and more"
+				end
 				return { 
 					success = false, 
-					message = string.format("This job requires %s. You don't have the necessary background.", helpText)
+					message = string.format("This job requires experience. You need ANY of:\n%s\n\nTry activities, events, and other jobs to build experience!", pathsList)
 				}
 			end
 		end
@@ -31677,6 +31699,59 @@ function LifeBackend:handleInteraction(player, payload)
 	-- CRITICAL FIX: Clamp to 0-100, not -100-100. Negative relationships show as 0% in UI
 	if action.delta then
 		relationship.relationship = clamp((relationship.relationship or 50) + action.delta, 0, 100)
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Enemy escalation system!
+	-- BUG: "Kept stealing from someone; no enemy escalation besides small happiness loss"
+	-- When relationship drops to 0 from negative actions (betray, steal, fight),
+	-- the target should become an enemy with increasing hostility.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isHostileAction = actionId == "betray" or actionId == "fight" or actionId == "insult" or actionId == "steal"
+	if isHostileAction and relationship and relationship.relationship ~= nil and relationship.relationship <= 10 then
+		-- Track enemy escalation on this specific relationship
+		relationship.hostility = (relationship.hostility or 0) + 1
+		
+		if relationship.relationship <= 5 and (relationship.hostility or 0) >= 2 then
+			-- Convert to enemy if not already
+			if relationship.role ~= "Enemy" and relationship.type ~= "enemy" then
+				local personName = relationship.name or "Someone"
+				relationship.type = "enemy"
+				relationship.role = "Enemy"
+				state.Flags.has_enemies = true
+				feed = "😡 " .. personName .. " now considers you an ENEMY! They'll remember what you did."
+				-- Add to enemies tracking
+				state.Relationships.enemies = state.Relationships.enemies or {}
+				-- Don't double-add
+				local alreadyEnemy = false
+				for _, e in ipairs(state.Relationships.enemies) do
+					if type(e) == "table" and e.id == relationship.id then alreadyEnemy = true break end
+				end
+				if not alreadyEnemy then
+					table.insert(state.Relationships.enemies, relationship)
+				end
+			end
+		end
+		
+		-- Escalation consequences based on hostility level
+		if (relationship.hostility or 0) >= 3 then
+			-- They start fighting back
+			local escalationRoll = RANDOM:NextInteger(1, 100)
+			if escalationRoll <= 30 then
+				self:applyStatChanges(state, { Health = -5 })
+				feed = (feed or "") .. " 👊 They fought back and hurt you!"
+			elseif escalationRoll <= 50 then
+				self:applyStatChanges(state, { Happiness = -10 })
+				feed = (feed or "") .. " 😤 They're spreading rumors about you!"
+			end
+		end
+		if (relationship.hostility or 0) >= 5 then
+			-- Risk of them calling the cops
+			if RANDOM:NextInteger(1, 100) <= 20 then
+				state.Flags.criminal_record = true
+				feed = (feed or "") .. " 🚔 They reported you to the police!"
+			end
+		end
 	end
 
 	-- Stat changes

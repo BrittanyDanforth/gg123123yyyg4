@@ -1348,12 +1348,13 @@ local InterviewQuestions = {
 				{ text = "Shrug it off and move on", bonus = -10 },
 			},
 		},
+		-- CRITICAL FIX: Replaced alcohol/drinking question (Roblox TOS violation)
 		{
-			question = "How do you handle a customer who's had too much to drink?",
+			question = "A customer is being disruptive and bothering other guests. What do you do?",
 			options = {
-				{ text = "Stop serving them politely, offer water and food, maybe call a cab", bonus = 15, correct = true },
-				{ text = "Keep serving them - more tips", bonus = -20 },
-				{ text = "Kick them out rudely", bonus = -10 },
+				{ text = "Politely ask them to calm down, offer to help with whatever they need", bonus = 15, correct = true },
+				{ text = "Ignore them and hope they leave", bonus = -10 },
+				{ text = "Yell at them to be quiet", bonus = -15 },
 				{ text = "Get the manager to deal with it", bonus = 5 },
 			},
 		},
@@ -3504,6 +3505,86 @@ local JobSpecificQuestions = {
 				{ text = "Ignore them completely", bonus = -5 },
 				{ text = "Argue with them on stream", bonus = -15 },
 				{ text = "Let my mods handle everything", bonus = 5 },
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- PERSONAL TRAINER - Fitness and wellness focused
+	-- CRITICAL FIX: Was using generic service pool (food/restaurant questions)
+	-- BUG: "Asked a bar/serving drinks question (wrong prompt pool for that job)"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	personal_trainer = {
+		{
+			question = "A client wants to lose 30 pounds in 2 weeks. How do you respond?",
+			options = {
+				{ text = "Set realistic goals and explain healthy weight loss takes time", bonus = 15, correct = true },
+				{ text = "Promise them anything to get them to sign up", bonus = -20 },
+				{ text = "Tell them it's impossible and give up", bonus = -10 },
+				{ text = "Just put them on an extreme plan", bonus = -15 },
+			},
+		},
+		{
+			question = "Your client keeps skipping workouts. What do you do?",
+			options = {
+				{ text = "Check in, understand their barriers, and adjust the schedule", bonus = 15, correct = true },
+				{ text = "Threaten to drop them as a client", bonus = -15 },
+				{ text = "Just ignore it - it's their problem", bonus = -10 },
+				{ text = "Keep charging them anyway", bonus = -5 },
+			},
+		},
+		{
+			question = "A client says they feel dizzy during a workout. What do you do?",
+			options = {
+				{ text = "Stop immediately, have them sit down, check vitals, hydrate", bonus = 15, correct = true },
+				{ text = "Tell them to push through it", bonus = -20 },
+				{ text = "Ignore it and keep going", bonus = -15 },
+				{ text = "End the session with no follow up", bonus = -5 },
+			},
+		},
+		{
+			question = "How do you motivate a client who's not seeing results?",
+			options = {
+				{ text = "Review their nutrition, adjust their plan, celebrate small wins", bonus = 15, correct = true },
+				{ text = "Tell them to try harder", bonus = -10 },
+				{ text = "Blame them for not following the plan", bonus = -15 },
+				{ text = "Suggest they might not be cut out for fitness", bonus = -20 },
+			},
+		},
+		{
+			question = "A client asks about supplements. What do you tell them?",
+			options = {
+				{ text = "Focus on whole foods first, recommend consulting a nutritionist", bonus = 15, correct = true },
+				{ text = "Sell them expensive supplements from my brand", bonus = -15 },
+				{ text = "Tell them supplements are all scams", bonus = -5 },
+				{ text = "Recommend whatever's trending online", bonus = -10 },
+			},
+		},
+		{
+			question = "What's your approach to designing a workout plan for a new client?",
+			options = {
+				{ text = "Assess their fitness level, goals, and any injuries first", bonus = 15, correct = true },
+				{ text = "Give everyone the same generic plan", bonus = -15 },
+				{ text = "Just copy what I do for myself", bonus = -10 },
+				{ text = "Start with the hardest exercises to test them", bonus = -5 },
+			},
+		},
+		{
+			question = "How important is proper form during exercises?",
+			options = {
+				{ text = "Critical - I correct form every rep to prevent injury", bonus = 15, correct = true },
+				{ text = "Not that important if they're strong enough", bonus = -20 },
+				{ text = "Only matters for beginners", bonus = -10 },
+				{ text = "I let them figure it out themselves", bonus = -15 },
+			},
+		},
+		{
+			question = "A client wants to train through an injury. What do you say?",
+			options = {
+				{ text = "Work around the injury with modified exercises, recommend a doctor", bonus = 15, correct = true },
+				{ text = "No pain, no gain - push through it", bonus = -20 },
+				{ text = "Refuse to train them at all", bonus = -5 },
+				{ text = "Just do upper body only forever", bonus = 0 },
 			},
 		},
 	},

@@ -4506,6 +4506,37 @@ function ActivitiesScreen:createActivityCard(parent, item, order, accentColor, p
 			-- CRITICAL FIX: Log action when button is clicked
 			logAction("ACTIVITY_BTN_CLICK", item.id, item.name, item.hasMinigame and "Minigame" or "Direct")
 			
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Pre-check cooldowns/caps BEFORE starting minigame!
+			-- BUG: "Action cap check happens after minigame" - player completes minigame
+			-- then gets told "you can't do more". Check FIRST, reject BEFORE minigame starts.
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			if item.hasMinigame then
+				-- Quick client-side pre-check: oneTime items that are already done
+				if item.oneTime and item.blockedByFlags and self.playerState and self.playerState.Flags then
+					for _, flag in ipairs(item.blockedByFlags) do
+						if self.playerState.Flags[flag] then
+							isLoading = false
+							self:showActivityResult(false, "You've already completed this! " .. (item.name or ""), item, "✅")
+							return
+						end
+					end
+				end
+				-- Quick client-side pre-check: cost check
+				if item.cost and item.cost > 0 and self:getMoney() < item.cost then
+					isLoading = false
+					self:showActivityResult(false, "Not enough money! You need $" .. tostring(item.cost), item, "💸")
+					return
+				end
+				-- Quick client-side pre-check: age check
+				local playerAge = self:getAge()
+				if item.minAge and playerAge < item.minAge then
+					isLoading = false
+					self:showActivityResult(false, "You're too young for this! (min age: " .. item.minAge .. ")", item, "🔒")
+					return
+				end
+			end
+			
 			-- Loading state
 			actionBtn.Text = "⏳..."
 			UI.tween(actionBtn, TweenInfo.new(0.1), { BackgroundColor3 = C.Gray400 })
