@@ -1448,6 +1448,8 @@ local function createResultPopup()
 	ResultUI.overlay.BackgroundTransparency = 0.45
 	ResultUI.overlay.Visible = false
 	ResultUI.overlay.ZIndex = 80
+	-- CRITICAL FIX: Active = true prevents click-through to buttons behind popup
+	ResultUI.overlay.Active = true
 	ResultUI.overlay.Parent = screenGui
 
 	-- TINY PHONE FIX: More compact popup width
@@ -3841,6 +3843,8 @@ local function buildEventModal()
 	EventUI.overlay.BackgroundTransparency = 0.45
 	EventUI.overlay.Visible = false
 	EventUI.overlay.ZIndex = 60
+	-- CRITICAL FIX: Active = true prevents click-through to buttons behind event cards
+	EventUI.overlay.Active = true
 	EventUI.overlay.Parent = screenGui
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -5168,10 +5172,14 @@ showDeathOverlay = function(causeText, age, canContinueAsKid, continueAsKidData)
 	end
 	
 	-- Wealth achievements
-	if money >= 100000000 then
-		table.insert(achievements, { icon = "👑", text = "Billionaire Club - $100M+ net worth" })
+	-- CRITICAL FIX: Billionaire Club was at $100M - should be $1B ($1,000,000,000)!
+	-- User complaint: "Billionaire club requires 100m (that's not a billionaire)"
+	if money >= 1000000000 then
+		table.insert(achievements, { icon = "👑", text = "Billionaire Club - $1B+ net worth" })
+	elseif money >= 100000000 then
+		table.insert(achievements, { icon = "💎", text = "Mega Rich - $100M+ net worth" })
 	elseif money >= 10000000 then
-		table.insert(achievements, { icon = "💎", text = "Mega Millionaire - $10M+ net worth" })
+		table.insert(achievements, { icon = "💰", text = "Mega Millionaire - $10M+ net worth" })
 	elseif money >= 1000000 then
 		table.insert(achievements, { icon = "💰", text = "Millionaire - $1M+ net worth" })
 	elseif money >= 100000 then
@@ -6823,6 +6831,11 @@ IntroUI.overlay.BackgroundColor3 = C.Black
 IntroUI.overlay.BackgroundTransparency = 0.5
 IntroUI.overlay.Visible = false
 IntroUI.overlay.ZIndex = 70
+-- CRITICAL FIX: Active = true makes this Frame consume mouse/touch input,
+-- preventing click-through to buttons behind it (gender selection, name entry, etc.)
+-- BUG: "Popup click-through like in beginning when clicking male etc gender and name 
+-- u can click stuff behind it"
+IntroUI.overlay.Active = true
 IntroUI.overlay.Parent = screenGui
 
 IntroUI.content = Instance.new("Frame")

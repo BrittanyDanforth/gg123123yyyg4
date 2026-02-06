@@ -687,6 +687,9 @@ local AWARD_DEFINITIONS = {
 
 	-- Crime achievements
 	{ id = "killer", check = function(state) return state and state.Flags and (state.Flags.murderer or state.Flags.killed_someone) end },
+	-- CRITICAL FIX: Kill count tracking achievements
+	{ id = "serial_killer", check = function(state) return state and state.Flags and (state.Flags.kill_count or 0) >= 3 end },
+	{ id = "mass_murderer", check = function(state) return state and state.Flags and (state.Flags.kill_count or 0) >= 10 end },
 	{ id = "prison_survivor", check = function(state) return state and state.Flags and state.Flags.did_prison_time end },
 	{ id = "escaped_justice", check = function(state) return state and state.Flags and state.Flags.got_away_with_murder end },
 	{ id = "crime_empire", check = function(state) return state and state.Flags and state.Flags.crime_boss end },
@@ -2436,6 +2439,17 @@ function LifeBackend:clearGhostRelationships(state)
 
 	for relId, rel in pairs(state.Relationships) do
 		if type(rel) == "table" then
+			-- ═══════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Skip special array-type entries!
+			-- "enemies" is an ARRAY of enemy relationships, not a single relationship.
+			-- The validator was treating it as a relationship, failing the name/id check,
+			-- and REMOVING IT. Same for "ex_partners", "deceased_partners" etc.
+			-- BUG: "Family tab only shows my daughter and not other family members"
+			-- ═══════════════════════════════════════════════════════════
+			if relId == "enemies" or relId == "ex_partners" or relId == "deceased_partners" or relId == "FormerFriends" then
+				validRelationships[relId] = rel -- Preserve array entries as-is
+			else
+			
 			local isValid = true
 			local reason = nil
 
@@ -2449,8 +2463,10 @@ function LifeBackend:clearGhostRelationships(state)
 				fixes = fixes + 1
 			end
 
-			-- Ghost: No name or ID
-			if not rel.name and not rel.id then
+			-- Ghost: No name or ID - BUT only if it's clearly not a family member!
+			-- CRITICAL FIX: Some family members created by events might have id but no name
+			-- Check for role as well before removing
+			if not rel.name and not rel.id and not rel.role then
 				isValid = false
 				reason = "No identifier"
 			end
@@ -2533,9 +2549,13 @@ function LifeBackend:clearGhostRelationships(state)
 				end
 				fixes = fixes + 1
 			end
+			end -- Close the 'else' block for non-array entries
 		else
-			-- Invalid entry (not a table)
-			fixes = fixes + 1
+			-- Invalid entry (not a table) - could be a stale nil or string
+			-- Don't count partner/spouse nil entries as fixes (they're normal)
+			if relId ~= "partner" and relId ~= "spouse" and relId ~= "ex_partners" then
+				fixes = fixes + 1
+			end
 		end
 	end
 
@@ -6485,6 +6505,8 @@ local function buildDeathMeta(state, deathInfo)
 		wasRich = computeNetWorth(state) >= 1000000,
 		wasFamous = (state.Fame or 0) >= 50,
 		wasCriminal = flags.criminal_record or flags.criminal_path or false,
+		-- CRITICAL FIX: Kill count tracking! User request: "No kill count stat/tracking"
+		killCount = flags.kill_count or 0,
 		-- Full obituary text
 		obituary = generateObituary(state, deathInfo),
 		-- Raw flags for client
@@ -7308,9 +7330,10 @@ local JobCatalogList = {
 	{ id = "illegal_dealer_street", name = "Street Hustler", company = "The Streets", emoji = "💰", salary = 35000, minAge = 16, requirement = nil, category = "criminal", illegal = true,
 		difficulty = 3, 
 		-- DEEP FIX: Only use flags that ARE actually granted in events!
-		-- Removed: petty_criminal, vandal, shoplifter, delinquent, criminal_tendencies (none granted anywhere)
-		-- Added: rebellious, sneaks_out, camp_rebel, first_criminal_job, criminal_path, field_trip_troublemaker
-		requiresFlags = { "street_smart", "bully", "troublemaker", "rebellious", "sneaks_out", "camp_rebel", "first_criminal_job", "criminal_path", "rebellious_streak", "rebellious_teen", "rebel_group", "field_trip_troublemaker" },
+		-- CRITICAL FIX: Added criminal_record, criminal, escaped_prisoner, fugitive, ex_convict
+		-- BUG: "Couldn't get street hustler even after escaping prison" - prison escapees had none of the
+		-- old required flags! A criminal record or prison escape should qualify you for street hustling.
+		requiresFlags = { "street_smart", "bully", "troublemaker", "rebellious", "sneaks_out", "camp_rebel", "first_criminal_job", "criminal_path", "rebellious_streak", "rebellious_teen", "rebel_group", "field_trip_troublemaker", "criminal_record", "criminal", "escaped_prisoner", "fugitive", "ex_convict", "committed_crime", "criminal_background" },
 		grantsFlags = { "street_hustler", "street_dealer_experience", "criminal_path", "criminal", "street_smart" },
 		description = "ENTRY: Hustle on the streets - entry point to criminal empire!" },
 	{ id = "illegal_dealer", name = "Illegal Dealer", company = "The Organization", emoji = "💰", salary = 100000, minAge = 20, requirement = nil, category = "criminal", illegal = true,
@@ -7740,7 +7763,8 @@ local JobCatalogList = {
 		difficulty = 5, minStats = { Health = 80 }, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
 		requiresFlags = { "pro_potential", "draft_eligible", "college_sports" }, grantsFlags = { "pro_athlete", "team_player" }, isFameCareer = true,
 		description = "Playing professionally" },
-	{ id = "star_player", name = "Star Player", company = "Champion Team", emoji = "⭐", salary = 15000000, minAge = 23, requirement = nil, category = "entertainment",
+	{ id = "star_player", name = "Star Player", company = "Champion Team", emoji = "⭐", salary = 15000000, minAge = 23, requirement = nil, category = "sports",
+		-- CRITICAL FIX: Was "entertainment" which caused cross-category promotion bugs!
 		difficulty = 5, minStats = { Health = 85 }, -- CRITICAL FIX: Reduced from 8 to 5 for OR logic
 		requiresFlags = { "pro_athlete", "team_player", "pro_potential" }, grantsFlags = { "star_athlete", "mvp_candidate" }, isFameCareer = true,
 		description = "One of the best in the league" },
@@ -11733,6 +11757,69 @@ local StoryPathActions = {
 			maxUsesPerYear = 2,
 		},
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Double Lives path had NO actions at all!
+	-- BUG: "Double lives legit does absolutely nothing! I checked actions theres nothing there"
+	-- Added complete set of spy/secret identity actions for progression
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	double_lives = {
+		gather_intel = {
+			stats = { Smarts = 5, Happiness = 3 },
+			double_lives_progress = 3,
+			successText = "You gathered valuable intelligence! Your handlers are impressed.",
+			failText = "The intel was outdated. Better luck next time.",
+			setFlags = { intel_gathered = true },
+			risk = 15,
+			maxUsesPerYear = 3,
+		},
+		secret_mission = {
+			stats = { Happiness = 8, Health = -3 },
+			double_lives_progress = 5,
+			reward = { 5000, 25000 },
+			risk = 30,
+			successText = "Mission accomplished! Your reputation in the shadows grows.",
+			failText = "The mission went sideways. You barely escaped detection!",
+			setFlags = { mission_completed = true },
+			maxUsesPerYear = 2,
+		},
+		maintain_cover = {
+			stats = { Smarts = 3, Happiness = -2 },
+			double_lives_progress = 2,
+			successText = "Your cover is solid. Nobody suspects a thing.",
+			setFlags = { cover_maintained = true },
+			maxUsesPerYear = 3,
+		},
+		recruit_contact = {
+			stats = { Happiness = 5 },
+			double_lives_progress = 4,
+			risk = 20,
+			successText = "You recruited a new contact! Your network expands.",
+			failText = "They weren't interested. Or worse, they might be suspicious...",
+			setFlags = { has_contacts = true },
+			maxUsesPerYear = 1,
+		},
+		deep_cover_op = {
+			stats = { Happiness = 10, Health = -5, Smarts = 5 },
+			double_lives_progress = 8,
+			reward = { 15000, 75000 },
+			risk = 50,
+			successText = "Deep cover operation SUCCESS! This will change everything.",
+			failText = "Your cover was nearly blown! That was way too close.",
+			setFlags = { deep_cover_veteran = true },
+			requiresFlags = { mission_completed = true },
+			maxUsesPerYear = 1,
+		},
+		sell_secrets = {
+			stats = { Happiness = 5 },
+			double_lives_progress = 4,
+			reward = { 10000, 50000 },
+			risk = 40,
+			successText = "The information was worth a fortune. Dangerous, but lucrative.",
+			failText = "The buyer was a plant! You've been set up!",
+			setFlags = { sold_secrets = true },
+			maxUsesPerYear = 1,
+		},
+	},
 }
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
@@ -13991,11 +14078,14 @@ function LifeBackend:createInitialState(player)
 	end
 
 	-- Mother (always created)
+	-- CRITICAL FIX: Added category = "family" for robust categorization on client!
+	-- BUG: "Family tab only shows my daughter and not other family members"
 	local motherAge = 22 + RANDOM:NextInteger(0, 8) -- Mom is 22-30 years older
 	state.Relationships["mother"] = {
 		id = "mother",
 		name = randomName("female"),
 		type = "family",
+		category = "family", -- Explicit category for client categorizer
 		role = "Mother",
 		relationship = 75 + RANDOM:NextInteger(-10, 15),
 		age = motherAge,
@@ -14010,6 +14100,7 @@ function LifeBackend:createInitialState(player)
 		id = "father",
 		name = randomName("male"),
 		type = "family",
+		category = "family", -- Explicit category for client categorizer
 		role = "Father",
 		relationship = 70 + RANDOM:NextInteger(-10, 15),
 		age = fatherAge,
@@ -15949,127 +16040,147 @@ function LifeBackend:tickCareer(state)
 
 					local allowedTracks = categoryToAllowedTracks[currentCategory] or { "entry", "office" }
 
-					-- Try to find next job in ALLOWED career tracks ONLY
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					-- CRITICAL FIX: Prevent job flipping by finding the BEST track for the current job.
+					-- BUG: When a job appears in multiple tracks (e.g., crime_boss in criminal_street AND 
+					-- criminal_crew), the system would match whichever track came first, potentially finding
+					-- different "next" jobs on each age-up tick, causing demotion/flipping.
+					-- FIX: First, find which track the player is DEEPEST in (highest index = most progress).
+					-- Only attempt promotion from that single best track.
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					local bestTrack = nil
+					local bestTrackIndex = -1
+					local bestTrackName = nil
+					
 					for _, trackName in ipairs(allowedTracks) do
 						local trackJobs = CareerTracks[trackName]
 						if trackJobs then
 							for i, jobId in ipairs(trackJobs) do
-								if jobId == currentJobId then
-									local nextJobId = trackJobs[i + 1]
-									if nextJobId then
-										local nextJob = JobCatalog[nextJobId]
-										if nextJob then
-											-- ═══════════════════════════════════════════════════════════════════════
-											-- SAFETY CHECK: Ensure next job category matches or is compatible
-											-- This prevents bugs where wrong-category promotions could occur
-											-- MINOR FIX #2: Added hacker → tech compatibility for white hat career path
-											-- "Freelance Hacker" (hacker) can progress to "Penetration Tester" (tech)
-											-- This is a legitimate career progression from black hat to white hat security
-											-- ═══════════════════════════════════════════════════════════════════════
-											local nextCategory = (nextJob.category or ""):lower()
-											local categoryMatches = (nextCategory == currentCategory) 
-												or (currentCategory == "entry" and nextCategory == "office")
-												or (currentCategory == "office" and nextCategory == "entry")
-												-- MINOR FIX #2: Hacker career progression compatibility
-												-- Allow hacker → tech for white hat path (freelance_hacker → pen_tester)
-												or (currentCategory == "hacker" and nextCategory == "tech" and (trackName == "hacker_whitehat" or trackName == "hacker"))
-											
-											if not categoryMatches then
-												warn(string.format("[AUTO-PROMO BLOCKED] Category mismatch! Current: %s (%s) → Next: %s (%s) | Track: %s",
-													tostring(state.CurrentJob.name), currentCategory,
-													tostring(nextJob.name), nextCategory, tostring(trackName)))
-												break  -- Don't promote to a different category
-											end
-											
-											-- Grant flags from current job first (CRITICAL FIX #1: Use grantCareerFlag)
-											local currentJob = JobCatalog[currentJobId]
-											if currentJob and currentJob.grantsFlags then
-												state.Flags = state.Flags or {}
-												for _, flag in ipairs(currentJob.grantsFlags) do
-													grantCareerFlag(state, flag, "job_tick:" .. (currentJob.name or currentJobId))
-												end
-											end
-
-											-- Check requirements for next job
-											local canPromote = true
-											if nextJob.minAge and (state.Age or 0) < nextJob.minAge then
-												canPromote = false
-											end
-											-- CRITICAL FIX #2: Use hasCareerFlag for alias support in auto-promotion
-											if nextJob.requiresFlags then
-												state.Flags = state.Flags or {}
-												local hasFlag = false
-												for _, flagName in ipairs(nextJob.requiresFlags) do
-													if hasCareerFlag(state, flagName) then
-														hasFlag = true
-														break
-													end
-												end
-												if not hasFlag then
-													canPromote = false
-												end
-											end
-
-											if canPromote then
-												-- Apply the promotion!
-												local oldJobName = state.CurrentJob.name or "your old job"
-												local salaryIncrease = math.floor((nextJob.salary or state.CurrentJob.salary or 30000) * 0.15)
-
-												state.CurrentJob = {
-													id = nextJob.id,
-													name = nextJob.name,
-													company = nextJob.company or state.CurrentJob.company,
-													salary = nextJob.salary or math.floor((state.CurrentJob.salary or 30000) * 1.20),
-													category = nextJob.category or state.CurrentJob.category,
-													emoji = nextJob.emoji,
-												}
-
-												-- Reset promotion progress
-												info.promotionProgress = 0
-												info.yearsAtJob = 0
-												info.promotions = (info.promotions or 0) + 1
-
-												-- Set promotion flags
-												state.Flags = state.Flags or {}
-												state.Flags.just_promoted = true
-												state.Flags.promoted_recently = true
-
-												-- CRITICAL FIX #1 & #7: Grant flags using grantCareerFlag for proper aliases
-												if nextJob.grantsFlags then
-													print(string.format("[AUTO-PROMOTION] 🎉 Granting %d career flags for %s", #nextJob.grantsFlags, nextJob.name or nextJob.id))
-													for _, flag in ipairs(nextJob.grantsFlags) do
-														grantCareerFlag(state, flag, "auto_promotion:" .. (nextJob.name or nextJob.id))
-													end
-												end
-
-												-- Log the promotion
-												-- CRITICAL FIX: Handle nil values
-												state.YearLog = state.YearLog or {}
-												local safeOldName = tostring(oldJobName or "previous position")
-												local safeNextName = tostring(nextJob.name or "new position")
-												local safeSalary = formatMoney((state.CurrentJob and state.CurrentJob.salary) or 0)
-												
-												-- DEBUG: Log exactly which track caused the promotion
-												print(string.format("[AUTO-PROMO SUCCESS] ✅ Promoted from %s to %s | Track: %s | NextJobId: %s | Category: %s",
-													safeOldName, safeNextName, tostring(trackName), tostring(nextJobId), tostring(nextJob.category or "unknown")))
-												
-												table.insert(state.YearLog, {
-													type = "promotion",
-													emoji = "🎉",
-													text = string.format("Promoted from %s to %s! New salary: $%s", safeOldName, safeNextName, safeSalary),
-												})
-
-												promoted = true
-												break
-											end
-										end
-									end
-									break
+								if jobId == currentJobId and i > bestTrackIndex then
+									bestTrackIndex = i
+									bestTrack = trackJobs
+									bestTrackName = trackName
 								end
 							end
 						end
-						if promoted then break end
 					end
+					
+					-- Only attempt promotion from the single best-matching track
+					if bestTrack and bestTrackIndex > 0 then
+						local nextJobId = bestTrack[bestTrackIndex + 1]
+						if nextJobId then
+							local nextJob = JobCatalog[nextJobId]
+							if nextJob then
+								-- ═══════════════════════════════════════════════════════════════════════
+								-- SAFETY CHECK: Ensure next job category matches or is compatible
+								-- ═══════════════════════════════════════════════════════════════════════
+								local nextCategory = (nextJob.category or ""):lower()
+								local categoryMatches = (nextCategory == currentCategory) 
+									or (currentCategory == "entry" and nextCategory == "office")
+									or (currentCategory == "office" and nextCategory == "entry")
+									-- MINOR FIX #2: Hacker career progression compatibility
+									or (currentCategory == "hacker" and nextCategory == "tech" and (bestTrackName == "hacker_whitehat" or bestTrackName == "hacker"))
+								
+								if not categoryMatches then
+									warn(string.format("[AUTO-PROMO BLOCKED] Category mismatch! Current: %s (%s) → Next: %s (%s) | Track: %s",
+										tostring(state.CurrentJob.name), currentCategory,
+										tostring(nextJob.name), nextCategory, tostring(bestTrackName)))
+								else
+									-- Grant flags from current job first (CRITICAL FIX #1: Use grantCareerFlag)
+									local currentJobDef = JobCatalog[currentJobId]
+									if currentJobDef and currentJobDef.grantsFlags then
+										state.Flags = state.Flags or {}
+										for _, flag in ipairs(currentJobDef.grantsFlags) do
+											grantCareerFlag(state, flag, "job_tick:" .. (currentJobDef.name or currentJobId))
+										end
+									end
+
+									-- Check requirements for next job
+									local canPromote = true
+									if nextJob.minAge and (state.Age or 0) < nextJob.minAge then
+										canPromote = false
+									end
+									-- CRITICAL FIX #2: Use hasCareerFlag for alias support in auto-promotion
+									if nextJob.requiresFlags then
+										state.Flags = state.Flags or {}
+										local hasFlag = false
+										for _, flagName in ipairs(nextJob.requiresFlags) do
+											if hasCareerFlag(state, flagName) then
+												hasFlag = true
+												break
+											end
+										end
+										if not hasFlag then
+											canPromote = false
+										end
+									end
+									
+									-- ═══════════════════════════════════════════════════════════════════════
+									-- CRITICAL FIX: Prevent DEMOTION! If the next job has a LOWER salary
+									-- than the current job (by a significant amount), skip the promotion.
+									-- BUG: "Crime story path completion auto-assigned illegal dealer (15m → 100k)"
+									-- and "Got promoted but salary dropped" - this was demoting players.
+									-- ═══════════════════════════════════════════════════════════════════════
+									local currentSalary = state.CurrentJob.salary or 0
+									local nextSalary = nextJob.salary or 0
+									if nextSalary > 0 and currentSalary > 0 and nextSalary < (currentSalary * 0.5) then
+										-- Next job pays less than half of current - this is a DEMOTION, not promotion!
+										print(string.format("[AUTO-PROMO BLOCKED] Salary downgrade! Current: $%d → Next: $%d | Skipping demotion", currentSalary, nextSalary))
+										canPromote = false
+									end
+
+									if canPromote then
+										-- Apply the promotion!
+										local oldJobName = state.CurrentJob.name or "your old job"
+
+										state.CurrentJob = {
+											id = nextJob.id,
+											name = nextJob.name,
+											company = nextJob.company or state.CurrentJob.company,
+											salary = math.max(nextJob.salary or 0, currentSalary), -- CRITICAL: Never reduce salary on promotion!
+											category = nextJob.category or state.CurrentJob.category,
+											emoji = nextJob.emoji,
+										}
+
+										-- Reset promotion progress
+										info.promotionProgress = 0
+										info.yearsAtJob = 0
+										info.promotions = (info.promotions or 0) + 1
+
+										-- Set promotion flags
+										state.Flags = state.Flags or {}
+										state.Flags.just_promoted = true
+										state.Flags.promoted_recently = true
+
+										-- CRITICAL FIX #1 & #7: Grant flags using grantCareerFlag for proper aliases
+										if nextJob.grantsFlags then
+											print(string.format("[AUTO-PROMOTION] 🎉 Granting %d career flags for %s", #nextJob.grantsFlags, nextJob.name or nextJob.id))
+											for _, flag in ipairs(nextJob.grantsFlags) do
+												grantCareerFlag(state, flag, "auto_promotion:" .. (nextJob.name or nextJob.id))
+											end
+										end
+
+										-- Log the promotion
+										state.YearLog = state.YearLog or {}
+										local safeOldName = tostring(oldJobName or "previous position")
+										local safeNextName = tostring(nextJob.name or "new position")
+										local safeSalary = formatMoney((state.CurrentJob and state.CurrentJob.salary) or 0)
+										
+										print(string.format("[AUTO-PROMO SUCCESS] ✅ Promoted from %s to %s | Track: %s | NextJobId: %s | Category: %s",
+											safeOldName, safeNextName, tostring(bestTrackName), tostring(nextJobId), tostring(nextJob.category or "unknown")))
+										
+										table.insert(state.YearLog, {
+											type = "promotion",
+											emoji = "🎉",
+											text = string.format("Promoted from %s to %s! New salary: $%s", safeOldName, safeNextName, safeSalary),
+										})
+
+										promoted = true
+									end
+								end -- categoryMatches
+							end -- nextJob
+						end -- nextJobId
+					end -- bestTrack
 				end
 			end
 		end
@@ -21365,7 +21476,39 @@ function LifeBackend:handleContinueAsKid(player, childData)
 				has_car_loan = state.Flags.has_car_loan,
 			}
 		end
-		-- NOTE: Items, Crypto, Investments, Businesses do NOT inherit - start fresh
+		-- CRITICAL FIX: Inherit Investments and Businesses too!
+		-- User complaint: "Child inherits basically nothing (no progression)"
+		-- Investments and businesses represent family wealth that SHOULD pass down
+		if state.Assets.Investments and #state.Assets.Investments > 0 then
+			for _, inv in ipairs(state.Assets.Investments) do
+				table.insert(newState.Assets.Investments, {
+					id = inv.id,
+					name = inv.name,
+					emoji = inv.emoji,
+					value = math.floor((inv.value or 0) * 0.7), -- 70% after estate taxes
+					type = inv.type,
+					inherited = true,
+					inheritedFrom = parentName,
+				})
+			end
+		end
+		
+		if state.Assets.Businesses and #state.Assets.Businesses > 0 then
+			for _, biz in ipairs(state.Assets.Businesses) do
+				table.insert(newState.Assets.Businesses, {
+					id = biz.id,
+					name = biz.name,
+					emoji = biz.emoji,
+					value = math.floor((biz.value or 0) * 0.7), -- 70% after estate taxes
+					income = biz.income, -- Business keeps generating income
+					type = biz.type,
+					inherited = true,
+					inheritedFrom = parentName,
+				})
+			end
+		end
+		
+		-- NOTE: Items and Crypto do NOT inherit (personal items / volatile assets)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -24885,15 +25028,6 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		self:applyStatChanges(state, action.stats)
 	end
 
-	if action.jailReduction then
-		state.JailYearsLeft = math.max(0, (state.JailYearsLeft or 0) - action.jailReduction)
-	end
-
-	-- Track good behavior for parole eligibility
-	if action.incrementsGoodBehavior then
-		state.Flags.good_behavior_count = (state.Flags.good_behavior_count or 0) + 1
-	end
-
 	-- CRITICAL FIX: Support for jailIncrease (for failed escape attempts)
 	-- NOTE: Client handles showing the popup, so we DON'T send showPopup here
 	-- to avoid DOUBLE POPUP bug
@@ -24906,6 +25040,14 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		return { success = false, message = message }
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Risk check MUST happen BEFORE jailReduction!
+	-- BUG: Previously, jailReduction was applied unconditionally, then risk added +1 year.
+	-- For snitch (risk=50, jailReduction=0.5): on FAILURE, net effect was -0.5 + 1 = +0.5 years!
+	-- Player reports: "snitching added years instead of removing"
+	-- FIX: Check risk FIRST. If risk triggers (failure), apply ONLY the penalty, skip the reduction.
+	-- If risk doesn't trigger (success), THEN apply the jailReduction reward.
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	if action.risk and RANDOM:NextInteger(1, 100) <= action.risk then
 		local message = "Guards caught you. Your sentence increased."
 		state.JailYearsLeft = (state.JailYearsLeft or 0) + 1
@@ -24921,6 +25063,16 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		self:applyStatChanges(state, { Happiness = -5 })
 		self:pushState(player, message)
 		return { success = false, message = message }
+	end
+
+	-- Risk check passed (or no risk) - NOW apply jailReduction as SUCCESS reward
+	if action.jailReduction then
+		state.JailYearsLeft = math.max(0, (state.JailYearsLeft or 0) - action.jailReduction)
+	end
+
+	-- Track good behavior for parole eligibility
+	if action.incrementsGoodBehavior then
+		state.Flags.good_behavior_count = (state.Flags.good_behavior_count or 0) + 1
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -26067,11 +26219,33 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 					message = string.format("This senior position requires ALL of: %s. You're missing some qualifications.", helpText)
 				}
 			else
-				-- OR logic: Show first requirement as example
-				helpText = experienceMessages[requiredFlagNames[1]] or "specialized experience in this field"
+				-- OR logic: Show ALL possible ways to qualify (not just the first one)
+				-- CRITICAL FIX: "specialized experience" was too vague - players had no idea what to do
+				-- BUG: "it says specialized experience but should be more clear"
+				local possiblePaths = {}
+				for _, flagName in ipairs(requiredFlagNames) do
+					local desc = experienceMessages[flagName]
+					if desc then
+						table.insert(possiblePaths, "• " .. desc)
+					else
+						-- Convert flag name to readable text
+						local readable = flagName:gsub("_", " "):gsub("^%l", string.upper)
+						table.insert(possiblePaths, "• " .. readable)
+					end
+				end
+				-- Show up to 5 paths to avoid overwhelming the player
+				local maxPaths = math.min(#possiblePaths, 5)
+				local pathsToShow = {}
+				for i = 1, maxPaths do
+					table.insert(pathsToShow, possiblePaths[i])
+				end
+				local pathsList = table.concat(pathsToShow, "\n")
+				if #possiblePaths > maxPaths then
+					pathsList = pathsList .. "\n• ...and more"
+				end
 				return { 
 					success = false, 
-					message = string.format("This job requires %s. You don't have the necessary background.", helpText)
+					message = string.format("This job requires experience. You need ANY of:\n%s\n\nTry activities, events, and other jobs to build experience!", pathsList)
 				}
 			end
 		end
@@ -27598,102 +27772,113 @@ function LifeBackend:handlePromotion(player)
 
 	local allowedTracks = categoryToTracks[currentCategory] or { "entry", "office" }
 
-	-- Find current job's career track and next position - ONLY in allowed tracks!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Use best-track approach (same as auto-promotion) to prevent
+	-- job flipping when a job appears in multiple tracks.
+	-- BUG: "Game keeps flipping between crime boss and underboss"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local bestTrack = nil
+	local bestTrackIndex = -1
+	
 	for _, trackName in ipairs(allowedTracks) do
 		local trackJobs = CareerTracks[trackName]
 		if trackJobs then
 			for i, jobId in ipairs(trackJobs) do
-				if jobId == currentJobId then
-					-- Found current job, check if there's a next position
-					local nextJobId = trackJobs[i + 1]
-					if nextJobId then
-						local nextJob = JobCatalog[nextJobId]
-						if nextJob then
-							-- Check if player meets requirements for next job
-							local meetsReqs = true
-							local blockReason = nil
-
-							-- Check minimum age
-							if nextJob.minAge and (state.Age or 0) < nextJob.minAge then
-								meetsReqs = false
-								blockReason = string.format("You need to be at least %d years old", nextJob.minAge)
-							end
-
-							-- ═══════════════════════════════════════════════════════════════════
-							-- CRITICAL FIX #12: Check requiresFlags for promotion eligibility!
-							-- Players MUST have the required flags to be promoted.
-							-- This prevents unrealistic promotions (e.g., casual_gamer -> pro_gamer
-							-- without competitive gaming experience)
-							-- CRITICAL FIX #2: Now uses hasCareerFlag with alias support!
-							-- ═══════════════════════════════════════════════════════════════════
-							if meetsReqs and nextJob.requiresFlags then
-								local hasAnyFlag = false
-								for _, reqFlag in ipairs(nextJob.requiresFlags) do
-									if hasCareerFlag(state, reqFlag) then
-										hasAnyFlag = true
-										break
-									end
-								end
-								if not hasAnyFlag then
-									meetsReqs = false
-									blockReason = "You need more experience in your field before this promotion"
-								end
-							end
-
-							-- Check minimum stats if specified
-							if meetsReqs and nextJob.minStats then
-								state.Stats = state.Stats or {}
-								for statName, minValue in pairs(nextJob.minStats) do
-									local playerStat = state.Stats[statName] or state[statName] or 0
-									if playerStat < minValue then
-										meetsReqs = false
-										blockReason = string.format("Your %s needs to be at least %d", statName, minValue)
-										break
-									end
-								end
-							end
-
-							if meetsReqs then
-								-- PROMOTE to next job!
-								-- CRITICAL FIX #62: Preserve category if transitioning from entry to office
-								local newCategory = nextJob.category
-								if currentCategory == "entry" and newCategory == "office" then
-									-- Entry workers can transition to office
-									newCategory = "office"
-								end
-
-								state.CurrentJob = {
-									id = nextJob.id,
-									name = nextJob.name,
-									title = nextJob.name,
-									company = state.CurrentJob.company or nextJob.company, -- Keep same company
-									salary = math.floor((state.CurrentJob.salary or nextJob.salary) * 1.25), -- 25% raise on title change
-									emoji = nextJob.emoji,
-									category = newCategory,
-									hiredAt = state.Age,
-								}
-								promotedToNewTitle = true
-								newJobName = nextJob.name
-								info.yearsAtJob = 0 -- Reset years at job for new position
-								info.raises = 0 -- Reset raises for new position
-
-								-- CRITICAL FIX #1 & #7: Grant flags from the new job using grantCareerFlag
-								-- This ensures aliases are set and proper logging occurs
-								if nextJob.grantsFlags then
-									print(string.format("[PROMOTION] 🎉 Granting %d career flags for %s", #nextJob.grantsFlags, nextJob.name or nextJob.id))
-									for _, flagToGrant in ipairs(nextJob.grantsFlags) do
-										grantCareerFlag(state, flagToGrant, "promotion:" .. (nextJob.name or nextJob.id))
-									end
-								end
-							end
-						end
-					end
-					break
+				if jobId == currentJobId and i > bestTrackIndex then
+					bestTrackIndex = i
+					bestTrack = trackJobs
 				end
 			end
 		end
-		if promotedToNewTitle then break end
 	end
+	
+	if bestTrack and bestTrackIndex > 0 then
+		local nextJobId = bestTrack[bestTrackIndex + 1]
+		if nextJobId then
+			local nextJob = JobCatalog[nextJobId]
+			if nextJob then
+				-- Check if player meets requirements for next job
+				local meetsReqs = true
+				local blockReason = nil
+
+				-- Check minimum age
+				if nextJob.minAge and (state.Age or 0) < nextJob.minAge then
+					meetsReqs = false
+					blockReason = string.format("You need to be at least %d years old", nextJob.minAge)
+				end
+
+				-- CRITICAL FIX #2: Now uses hasCareerFlag with alias support!
+				if meetsReqs and nextJob.requiresFlags then
+					local hasAnyFlag = false
+					for _, reqFlag in ipairs(nextJob.requiresFlags) do
+						if hasCareerFlag(state, reqFlag) then
+							hasAnyFlag = true
+							break
+						end
+					end
+					if not hasAnyFlag then
+						meetsReqs = false
+						blockReason = "You need more experience in your field before this promotion"
+					end
+				end
+
+				-- Check minimum stats if specified
+				if meetsReqs and nextJob.minStats then
+					state.Stats = state.Stats or {}
+					for statName, minValue in pairs(nextJob.minStats) do
+						local playerStat = state.Stats[statName] or state[statName] or 0
+						if playerStat < minValue then
+							meetsReqs = false
+							blockReason = string.format("Your %s needs to be at least %d", statName, minValue)
+							break
+						end
+					end
+				end
+				
+				-- CRITICAL FIX: Prevent demotion - don't promote to lower salary job
+				local currentSalary = state.CurrentJob.salary or 0
+				local nextSalary = nextJob.salary or 0
+				if meetsReqs and nextSalary > 0 and currentSalary > 0 and nextSalary < (currentSalary * 0.5) then
+					meetsReqs = false
+					blockReason = "You're already earning more than that position pays"
+				end
+
+				if meetsReqs then
+					-- PROMOTE to next job!
+					local newCategory = nextJob.category
+					if currentCategory == "entry" and newCategory == "office" then
+						newCategory = "office"
+					end
+
+					state.CurrentJob = {
+						id = nextJob.id,
+						name = nextJob.name,
+						title = nextJob.name,
+						company = state.CurrentJob.company or nextJob.company,
+						salary = math.max(math.floor((state.CurrentJob.salary or nextJob.salary) * 1.25), nextSalary),
+						emoji = nextJob.emoji,
+						category = newCategory,
+						hiredAt = state.Age,
+					}
+					promotedToNewTitle = true
+					newJobName = nextJob.name
+					info.yearsAtJob = 0
+					info.raises = 0
+
+					-- Grant flags from the new job
+					if nextJob.grantsFlags then
+						print(string.format("[PROMOTION] 🎉 Granting %d career flags for %s", #nextJob.grantsFlags, nextJob.name or nextJob.id))
+						for _, flagToGrant in ipairs(nextJob.grantsFlags) do
+							grantCareerFlag(state, flagToGrant, "promotion:" .. (nextJob.name or nextJob.id))
+						end
+					end
+				elseif blockReason then
+					-- Can't promote but there IS a next job - tell player why
+					return { success = false, message = blockReason }
+				end
+			end -- nextJob exists
+		end -- nextJobId exists (not at end of track)
+	end -- bestTrack found
 
 	local feed
 	if promotedToNewTitle and newJobName then
@@ -29710,18 +29895,29 @@ local InteractionEffects = {
 			delta = 0, -- Delta applied based on outcome
 			isSpecial = true,
 			showResult = true,
-			cooldownYears = 1, -- Can only try once per year
+			-- CRITICAL FIX: Removed 1-year cooldown so players can try multiple times per year
+			-- User complaint: "1 kid per year, can't have kids often enough"
+			-- Instead, we track with a flag that resets each year in the age-up tick
+			cooldownYears = 0, -- No cooldown - can try multiple times per year (server still rate-limits)
 			message = function(state, relationship)
 				state.Flags = state.Flags or {}
 
-				-- CRITICAL FIX #AGE-BABY-1: Add max age limit for having children!
-				-- User bug: "at 60-70 years old... HAVE A KID EVEN THO IM SO OLD?? BRUH"
-				-- Biologically unrealistic to have children at 55+
+				-- CRITICAL FIX: Extended age limit and added rare chance for older parents
+				-- User complaint: "no kids after 50" 
+				-- Rare but possible in real life (especially with modern medicine)
 				local playerAge = state.Age or 25
-				if playerAge >= 55 then
+				if playerAge >= 60 then
 					return "👴 You're too old to have children naturally. Biology has its limits!"
+				elseif playerAge >= 55 then
+					-- Very rare but possible
+					if RANDOM:NextNumber() > 0.05 then -- 5% chance of success path
+						return "⚠️ At " .. playerAge .. ", having a child naturally is extremely unlikely. Maybe try again..."
+					end
 				elseif playerAge >= 50 then
-					return "⚠️ At " .. playerAge .. ", having a child naturally is extremely unlikely. Time has passed..."
+					-- Rare but not unheard of
+					if RANDOM:NextNumber() > 0.15 then -- 15% chance of success path
+						return "⚠️ At " .. playerAge .. ", fertility is very low. It's a long shot..."
+					end
 				end
 
 				-- Must be in a committed relationship
@@ -29764,9 +29960,17 @@ local InteractionEffects = {
 
 					if RANDOM:NextNumber() < pregnancyChance then
 						-- SUCCESS! Having a baby!
+						-- CRITICAL FIX: Twins chance! (3% base, higher for older parents)
+						-- User feedback: better pacing for having kids
+						local twinsChance = 0.03 -- 3% base
+						if playerAge >= 35 then twinsChance = 0.06 end -- Higher for older parents (real life!)
+						if playerAge >= 40 then twinsChance = 0.10 end
+						local havingTwins = RANDOM:NextNumber() < twinsChance
+						
 						state.Flags.expecting_baby = true
 						state.Flags.baby_due_age = (state.Age or 25) + 1
-						state.Flags.child_count = (state.Flags.child_count or 0) + 1
+						local babiesCount = havingTwins and 2 or 1
+						state.Flags.child_count = (state.Flags.child_count or 0) + babiesCount
 
 						-- Create the baby in relationships!
 						state.Relationships = state.Relationships or {}
@@ -29826,11 +30030,59 @@ local InteractionEffects = {
 							bornAt = state.Age or 25,
 						}
 
-						-- Happiness boost!
-						if state.ModifyStat then
-							state:ModifyStat("Happiness", 30)
+						-- If twins, create the second baby!
+						if havingTwins then
+							local twin2Gender = RANDOM:NextNumber() < 0.5 and "male" or "female"
+							local twin2Role = twin2Gender == "male" and "Son" or "Daughter"
+							local twin2NamePool = twin2Gender == "male" and boyNames or girlNames
+							local twin2Name = nil
+							
+							-- Find available name for twin 2 (different from twin 1)
+							existingChildNames[babyName:lower()] = true -- Mark twin 1's name as used
+							local twin2Available = {}
+							for _, name in ipairs(twin2NamePool) do
+								if not existingChildNames[name:lower()] then
+									table.insert(twin2Available, name)
+								end
+							end
+							twin2Name = #twin2Available > 0 and twin2Available[RANDOM:NextInteger(1, #twin2Available)] or "Baby"
+							
+							local twin2Id = "child_" .. tostring(state.Flags.child_count)
+							state.Relationships[twin2Id] = {
+								id = twin2Id,
+								name = twin2Name,
+								type = "child",
+								Type = "Child",
+								role = twin2Role,
+								isFamily = true,
+								isChild = true,
+								relationship = 100,
+								age = 0,
+								gender = twin2Gender,
+								alive = true,
+								bornAt = state.Age or 25,
+								isTwin = true,
+							}
+							-- Also mark the first twin
+							state.Relationships[babyId].isTwin = true
 						end
 
+						-- Happiness boost!
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", havingTwins and 50 or 30)
+						end
+
+						if havingTwins then
+							local twin2Name = "your twin"
+							-- Get the second twin's name from the last created child
+							for _, rel in pairs(state.Relationships) do
+								if type(rel) == "table" and rel.isTwin and rel.name ~= babyName and (rel.bornAt or 0) == (state.Age or 25) then
+									twin2Name = rel.name
+									break
+								end
+							end
+							return string.format("🎉🎉 %s said yes! And... TWINS! 👶👶 Welcome %s and %s to the family!", partnerName, babyName, twin2Name)
+						end
 						return string.format("🎉 %s said yes! And... you're having a baby! 👶 Welcome %s to the family!", partnerName, babyName)
 					else
 						-- Agreed but no pregnancy this time
@@ -31097,6 +31349,8 @@ local InteractionEffects = {
 					state.Flags.awaiting_trial = true
 					state.Flags.crime_caught = true
 					state.Flags.wanted_for_murder = true
+					-- CRITICAL FIX: Track kill count! User request: "No kill count stat/tracking"
+					state.Flags.kill_count = (state.Flags.kill_count or 0) + 1
 					state.InJail = true
 					state.JailYearsLeft = RANDOM:NextInteger(25, 99)  -- Life sentence likely
 					state.Flags.in_prison = true
@@ -31124,6 +31378,8 @@ local InteractionEffects = {
 					state.Flags = state.Flags or {}
 					state.Flags.murderer = true
 					state.Flags.has_killed = true
+					-- CRITICAL FIX: Track kill count!
+					state.Flags.kill_count = (state.Flags.kill_count or 0) + 1
 
 					-- Mark relationship as dead
 					if relationship then
@@ -31526,7 +31782,10 @@ function LifeBackend:handleInteraction(player, payload)
 	}
 	
 	local serverMaxAges = {
-		try_baby = 55, -- Biological limit for having children
+		-- CRITICAL FIX: Extended from 55 to 60 to match the try_baby handler
+		-- User complaint: "can't have kids after 50"
+		-- Rare but possible with modern medicine
+		try_baby = 60, -- Extended biological limit (rare after 50, very rare after 55)
 	}
 	
 	local requiredMinAge = serverMinAges[actionId] or 0
@@ -31537,6 +31796,21 @@ function LifeBackend:handleInteraction(player, payload)
 	local maxAge = serverMaxAges[actionId]
 	if maxAge and playerAge > maxAge then
 		return { success = false, message = string.format("You're too old for this (max age: %d).", maxAge) }
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Block proposals when already married or engaged!
+	-- BUG: Player could propose while already married because the relationship
+	-- interaction handler had NO marriage check (only the activity handler had it).
+	-- Player report: "You can propose while already married"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if actionId == "propose" then
+		if state.Flags.married then
+			return { success = false, message = "You're already married! You can't propose to someone else." }
+		end
+		if state.Flags.engaged then
+			return { success = false, message = "You're already engaged! Plan your wedding instead." }
+		end
 	end
 
 	-- Single-only actions (meet_someone etc.)
@@ -31620,6 +31894,74 @@ function LifeBackend:handleInteraction(player, payload)
 	-- CRITICAL FIX: Clamp to 0-100, not -100-100. Negative relationships show as 0% in UI
 	if action.delta then
 		relationship.relationship = clamp((relationship.relationship or 50) + action.delta, 0, 100)
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Enemy escalation system!
+	-- BUG: "I got a friend to 0% and it didn't become my enemy"
+	-- When relationship drops to 0 from ANY negative action, they should become an enemy.
+	-- Hostile actions (betray, steal, fight) accelerate the process.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isHostileAction = actionId == "betray" or actionId == "fight" or actionId == "insult" or actionId == "steal"
+	local isNegativeAction = isHostileAction or actionId == "argue" or actionId == "ignore" or actionId == "ghost" or actionId == "prank"
+	
+	-- Track hostility for hostile actions specifically
+	if isHostileAction and relationship then
+		relationship.hostility = (relationship.hostility or 0) + 1
+	end
+	
+	-- Check for enemy conversion: ANY action that brings relationship to 0 should trigger
+	if relationship and relationship.relationship ~= nil and relationship.relationship <= 5 then
+		-- Immediate enemy conversion when relationship hits 0 from ANY negative action
+		local shouldConvert = false
+		if relationship.relationship == 0 then
+			shouldConvert = true -- At 0%, they hate you no matter what
+		elseif isHostileAction and (relationship.hostility or 0) >= 2 then
+			shouldConvert = true -- Repeated hostile actions at low relationship
+		elseif isNegativeAction and relationship.relationship <= 3 then
+			shouldConvert = true -- Any negative action when nearly at 0
+		end
+		
+		if shouldConvert then
+			-- Convert to enemy if not already
+			if relationship.role ~= "Enemy" and relationship.type ~= "enemy" then
+				local personName = relationship.name or "Someone"
+				relationship.type = "enemy"
+				relationship.role = "Enemy"
+				state.Flags.has_enemies = true
+				feed = "😡 " .. personName .. " now considers you an ENEMY! They'll remember what you did."
+				-- Add to enemies tracking
+				state.Relationships.enemies = state.Relationships.enemies or {}
+				-- Don't double-add
+				local alreadyEnemy = false
+				for _, e in ipairs(state.Relationships.enemies) do
+					if type(e) == "table" and e.id == relationship.id then alreadyEnemy = true break end
+				end
+				if not alreadyEnemy then
+					table.insert(state.Relationships.enemies, relationship)
+				end
+			end
+		end
+		
+		-- Escalation consequences based on hostility level
+		if (relationship.hostility or 0) >= 3 then
+			-- They start fighting back
+			local escalationRoll = RANDOM:NextInteger(1, 100)
+			if escalationRoll <= 30 then
+				self:applyStatChanges(state, { Health = -5 })
+				feed = (feed or "") .. " 👊 They fought back and hurt you!"
+			elseif escalationRoll <= 50 then
+				self:applyStatChanges(state, { Happiness = -10 })
+				feed = (feed or "") .. " 😤 They're spreading rumors about you!"
+			end
+		end
+		if (relationship.hostility or 0) >= 5 then
+			-- Risk of them calling the cops
+			if RANDOM:NextInteger(1, 100) <= 20 then
+				state.Flags.criminal_record = true
+				feed = (feed or "") .. " 🚔 They reported you to the police!"
+			end
+		end
 	end
 
 	-- Stat changes
@@ -31933,6 +32275,9 @@ function LifeBackend:verifyPathUnlockedJob(state, jobId, pathId)
 	elseif pathId == "superhero" then
 		-- CRITICAL FIX: Add superhero path progress checking
 		progress = flags.power_progress or flags.superhero_progress or 0
+	elseif pathId == "double_lives" then
+		-- CRITICAL FIX: Add double lives path progress checking
+		progress = flags.double_lives_progress or flags.mission_xp or 0
 	end
 	
 	-- Determine current stage
@@ -32069,12 +32414,14 @@ function LifeBackend:startStoryPath(player, pathId)
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Assign Content Creator job when starting Fame path!
-		-- User feedback: "Fame path doesn't give me new content creator job"
-		-- This ensures OccupationScreen shows the job immediately after starting path
+		-- CRITICAL FIX: Only assign if player doesn't already have a BETTER job!
+		-- BUG: "Changing story path changed his job with no warning"
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		local contentCreatorJob = JobCatalog["new_influencer"]
-		if contentCreatorJob then
-			-- Assign the Content Creator job
+		local currentSalary = state.CurrentJob and state.CurrentJob.salary or 0
+		local shouldAssignCelebJob = not state.CurrentJob or currentSalary < (contentCreatorJob and contentCreatorJob.salary or 20000)
+		if contentCreatorJob and shouldAssignCelebJob then
+			-- Assign the Content Creator job (only if no better job)
 			state.CurrentJob = {
 				id = contentCreatorJob.id,
 				name = contentCreatorJob.name,
@@ -32136,9 +32483,12 @@ function LifeBackend:startStoryPath(player, pathId)
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #50: Auto-assign City Council job when starting Political path!
+		-- CRITICAL FIX: Only assign if player doesn't already have a BETTER job!
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		local cityCouncilJob = JobCatalog["city_council"]
-		if cityCouncilJob then
+		local currentSalaryPol = state.CurrentJob and state.CurrentJob.salary or 0
+		local shouldAssignPolJob = not state.CurrentJob or currentSalaryPol < (cityCouncilJob and cityCouncilJob.salary or 30000)
+		if cityCouncilJob and shouldAssignPolJob then
 			state.CurrentJob = {
 				id = cityCouncilJob.id,
 				name = cityCouncilJob.name,
@@ -32194,11 +32544,15 @@ function LifeBackend:startStoryPath(player, pathId)
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX #49: Auto-assign Street Hustler job when starting Criminal path!
-		-- Just like Celebrity path auto-assigns New Content Creator
+		-- CRITICAL FIX: Only assign if player doesn't already have a BETTER job!
+		-- BUG: "Completed crime story path → auto assigned illegal dealer job (pay dropped 15m → 100k)"
+		-- Players who already have a high-paying criminal job should NOT be downgraded.
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		local streetHustlerJob = JobCatalog["illegal_dealer_street"]
-		if streetHustlerJob then
-			-- Assign the Street Hustler job
+		local currentSalary = state.CurrentJob and state.CurrentJob.salary or 0
+		local shouldAssignJob = not state.CurrentJob or currentSalary < (streetHustlerJob and streetHustlerJob.salary or 30000)
+		if streetHustlerJob and shouldAssignJob then
+			-- Assign the Street Hustler job (only if no better job)
 			state.CurrentJob = {
 				id = streetHustlerJob.id,
 				name = streetHustlerJob.name,
@@ -32639,6 +32993,9 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		-- Royal (born) - all limited to prevent spam
 		royal_duty = 2, charity = 1, diplomacy = 1, succession = 1,
 		coronation_prep = 1,
+		-- Double Lives - all limited
+		gather_intel = 3, secret_mission = 2, maintain_cover = 3,
+		recruit_contact = 1, deep_cover_op = 1, sell_secrets = 1,
 	}
 	if highImpactActions[actionId] then
 		maxUsesPerYear = highImpactActions[actionId]
@@ -32805,6 +33162,18 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			-- Also update RoyalState.favor for consistency
 			state.RoyalState = state.RoyalState or {}
 			state.RoyalState.favor = currentProgress
+		end
+
+		-- Double Lives path: Increase mission XP / progress
+		-- CRITICAL FIX: Double Lives had no progress handler!
+		if action.double_lives_progress then
+			progressGained = action.double_lives_progress
+			currentProgress = currentProgress + progressGained
+			state.Flags[progressKey] = currentProgress
+			state.Flags.double_lives_progress = currentProgress
+			state.Flags.mission_xp = (state.Flags.mission_xp or 0) + progressGained
+			-- Track missions completed for rank progression
+			state.Flags.missions_completed = (state.Flags.missions_completed or 0) + 1
 		end
 
 		-- Superhero path: Increase power progress
@@ -33117,45 +33486,108 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.awakening_reached = true
 						state:AddFeed("✨ Your powers have AWAKENED! The world will never be the same!")
 					end
+				elseif pathId == "double_lives" then
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					-- DOUBLE LIVES path stage advancement flags
+					-- CRITICAL FIX: Double Lives had NO stage advancement rewards!
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					if stageInfo.stage == "master" then
+						state.Flags.master_operative = true
+						state.Flags.shadow_legend = true
+						state.Flags.untraceable = true
+						state.Money = (state.Money or 0) + 1000000 -- Master operatives get big paydays
+						state:AddFeed("🕵️ MASTER OPERATIVE! You're a legend in the shadows. Untouchable. Untraceable.")
+					elseif stageInfo.stage == "elite" then
+						state.Flags.elite_operative = true
+						state.Flags.deep_cover_expert = true
+						state.Money = (state.Money or 0) + 250000
+						state:AddFeed("💀 ELITE status achieved! You operate in the deepest shadows.")
+					elseif stageInfo.stage == "professional" then
+						state.Flags.professional_operative = true
+						state.Flags.reliable_agent = true
+						state.Money = (state.Money or 0) + 75000
+						state:AddFeed("🎯 You're now a PROFESSIONAL operative! Higher stakes, bigger rewards.")
+					elseif stageInfo.stage == "operative" then
+						state.Flags.active_operative = true
+						state.Money = (state.Money or 0) + 25000
+						state:AddFeed("🕵️ Promoted to OPERATIVE! You've proven your worth in the field.")
+					end
 				end
 
 				-- ════════════════════════════════════════════════════════════════════════════════
 				-- CRITICAL FIX: AUTO-ASSIGN JOB when stage advances!
 				-- User feedback: "I got promotion but it didn't automatically give it"
 				-- When player advances to new stage, automatically assign the corresponding job
+				-- CRITICAL FIX: Only assign if the stage job is BETTER than current job!
+				-- BUG: "Completed crime story path → auto assigned illegal dealer job (pay dropped 15m → 100k)"
+				-- BUG: "Took enforcer job, aged up, got set back to star player again"
+				-- The auto-assign was unconditionally overwriting the player's current job,
+				-- even if they had a higher-paying position. Now it only upgrades, never downgrades.
 				-- ════════════════════════════════════════════════════════════════════════════════
 				local stageJobId = PathStageJobMap[pathId .. "." .. stageInfo.stage]
 				if stageJobId then
 					local jobData = JobCatalog[stageJobId]
 					if jobData then
-						-- Auto-assign the job!
-						state.CurrentJob = {
-							id = stageJobId,
-							name = jobData.name,
-							company = jobData.company or "Story Path",
-							salary = jobData.salary,
-							emoji = jobData.emoji or "💼",
-							startAge = state.Age or 18,
-							category = jobData.category or "criminal",
-							performance = 70, -- Start with good performance
-							yearsEmployed = 0,
-							pathUnlocked = true, -- Flag to indicate this job was auto-assigned via path
-						}
-						state.CareerInfo = state.CareerInfo or {}
-						state.CareerInfo.currentTrack = pathId
-						state.Career = state.Career or {}
-						state.Career.track = pathId
-						-- Set employment flags
-						state.Flags.employed = true
-						state.Flags.has_job = true
-						state.Flags["job_" .. stageJobId] = true
-						-- Grant any flags from the job
-						if jobData.grantsFlags then
-							for _, flag in ipairs(jobData.grantsFlags) do
-								state.Flags[flag] = true
+						local currentJobSalary = state.CurrentJob and state.CurrentJob.salary or 0
+						local stageJobSalary = jobData.salary or 0
+						
+						-- Only auto-assign if: no current job, OR stage job pays more, OR same path category
+						local shouldAutoAssign = false
+						if not state.CurrentJob then
+							shouldAutoAssign = true -- No job at all, assign it
+						elseif stageJobSalary >= currentJobSalary then
+							shouldAutoAssign = true -- Stage job pays equal or more
+						else
+							-- Current job pays more - check if it's the same career path
+							local currentJobCategory = state.CurrentJob.category and state.CurrentJob.category:lower() or ""
+							local stageJobCategory = jobData.category and jobData.category:lower() or ""
+							if currentJobCategory == stageJobCategory and stageJobSalary >= (currentJobSalary * 0.5) then
+								-- Same category and not a massive downgrade - allow (might be a lateral path move)
+								-- But preserve the higher salary!
+								shouldAutoAssign = true
 							end
 						end
-						print("[LifeBackend] AUTO-ASSIGNED JOB on stage advance:", stageJobId, "for path:", pathId, "stage:", stageInfo.stage)
+						
+						if shouldAutoAssign then
+							-- Auto-assign the job, but PRESERVE higher salary!
+							local finalSalary = math.max(stageJobSalary, currentJobSalary)
+							state.CurrentJob = {
+								id = stageJobId,
+								name = jobData.name,
+								company = jobData.company or "Story Path",
+								salary = finalSalary,
+								emoji = jobData.emoji or "💼",
+								startAge = state.Age or 18,
+								category = jobData.category or "criminal",
+								performance = 70,
+								yearsEmployed = 0,
+								pathUnlocked = true,
+							}
+							state.CareerInfo = state.CareerInfo or {}
+							state.CareerInfo.currentTrack = pathId
+							state.Career = state.Career or {}
+							state.Career.track = pathId
+							state.Flags.employed = true
+							state.Flags.has_job = true
+							state.Flags["job_" .. stageJobId] = true
+							if jobData.grantsFlags then
+								for _, flag in ipairs(jobData.grantsFlags) do
+									state.Flags[flag] = true
+								end
+							end
+							print(string.format("[LifeBackend] AUTO-ASSIGNED JOB on stage advance: %s ($%d) for path: %s stage: %s", 
+								stageJobId, finalSalary, pathId, stageInfo.stage))
+						else
+							-- Job not assigned (player has a better job) - still grant flags!
+							print(string.format("[LifeBackend] SKIPPED job auto-assign (player has better job: $%d > $%d) for stage: %s", 
+								currentJobSalary, stageJobSalary, stageInfo.stage))
+							state.Flags["job_" .. stageJobId] = true
+							if jobData.grantsFlags then
+								for _, flag in ipairs(jobData.grantsFlags) do
+									state.Flags[flag] = true
+								end
+							end
+						end
 					end
 				end
 			end

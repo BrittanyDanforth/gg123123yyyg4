@@ -1298,7 +1298,11 @@ function ActivitiesScreen:rebuildTabs()
 	-- User bug: "powers menu isn't showing up until 18 EVEN IF I GET MY POWERS BEFORE 18"
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local flags = self.playerState and self.playerState.Flags or {}
-	local hasPowers = flags.has_powers == true
+	-- CRITICAL FIX: Show Powers tab when PURSUING powers too, not just after discovery!
+	-- BUG: "Hidden powers story path has no progress" - Powers tab was hidden until 
+	-- SuperheroEvents discovery fired. But player needs the tab to do train_powers and 
+	-- meditation actions that give power_progress for StoryPathsScreen.
+	local hasPowers = flags.has_powers == true or flags.pursuing_powers == true or flags.superhero_path_started == true
 	
 	if inJail then
 		-- PRISON MODE: ONLY Prison tab - hide other tabs since they're all locked anyway
@@ -1367,6 +1371,12 @@ function ActivitiesScreen:rebuildTabs()
 		-- CRITICAL FIX: Show powers tab for adults too if player has powers!
 		if hasPowers then
 			table.insert(tabs, { id = "powers", text = "⚡ Powers", color = Color3.fromRGB(138, 43, 226) })
+		end
+		
+		-- CRITICAL FIX: Show Double Lives tab for adults on the secret identity path!
+		-- BUG: "Double lives legit does absolutely nothing" - no tab was ever shown
+		if flags.double_lives_path_started or flags.pursuing_secret_life or flags.has_secret_identity then
+			table.insert(tabs, { id = "secrets", text = "🕵️ Secrets", color = Color3.fromRGB(75, 85, 99) })
 		end
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
@@ -1684,6 +1694,27 @@ local StoryPathData = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- SUPERHERO/HIDDEN POWERS PATH
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Double Lives path data was completely missing!
+	-- BUG: "Double lives legit does absolutely nothing" - no path data meant no activities
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	double_lives = {
+		id = "double_lives",
+		name = "Double Lives",
+		shortName = "Secrets",
+		emoji = "🕵️",
+		color = Color3.fromRGB(75, 85, 99),
+		colorDark = Color3.fromRGB(55, 65, 81),
+		activities = {
+			{ id = "gather_intel", name = "Gather Intel", emoji = "🔍", desc = "Collect information on targets", effect = "+3 Progress +5 Smarts", stat = "double_lives_progress" },
+			{ id = "secret_mission", name = "Secret Mission", emoji = "🎯", desc = "Execute a covert operation", effect = "+5 Progress +$$", risk = 30, stat = "double_lives_progress" },
+			{ id = "maintain_cover", name = "Maintain Cover", emoji = "🎭", desc = "Keep your secret identity safe", effect = "+2 Progress +3 Smarts", stat = "double_lives_progress" },
+			{ id = "recruit_contact", name = "Recruit Contact", emoji = "🤝", desc = "Expand your network of agents", effect = "+4 Progress", risk = 20, stat = "double_lives_progress" },
+			{ id = "deep_cover_op", name = "Deep Cover Operation", emoji = "💀", desc = "High-stakes covert mission", effect = "+8 Progress +$$$", risk = 50, stat = "double_lives_progress",
+				requiresFlags = { mission_completed = true }, lockedText = "🔒 Complete a regular mission first" },
+			{ id = "sell_secrets", name = "Sell Secrets", emoji = "💰", desc = "Trade information for cash", effect = "+4 Progress +$$$", risk = 40, stat = "double_lives_progress" },
+		}
+	},
 	superhero = {
 		id = "superhero",
 		name = "Hidden Powers",
@@ -1739,6 +1770,12 @@ function ActivitiesScreen:getActiveStoryPath()
 		return "superhero"
 	end
 	
+	-- CRITICAL FIX: Detect Double Lives path
+	-- BUG: "Double lives legit does absolutely nothing" - path was never detected
+	if flags.double_lives_path_started or flags.pursuing_secret_life or flags.has_secret_identity then
+		return "double_lives"
+	end
+	
 	return nil
 end
 
@@ -1765,6 +1802,8 @@ function ActivitiesScreen:getStoryPathProgress(pathId)
 		return flags.royal_favor or flags.royal_progress or 0
 	elseif pathId == "superhero" then
 		return flags.power_progress or flags.superhero_progress or 0
+	elseif pathId == "double_lives" then
+		return flags.double_lives_progress or flags.mission_xp or 0
 	end
 	
 	return flags[pathId .. "_progress"] or 0
@@ -1810,6 +1849,11 @@ function ActivitiesScreen:switchTab(tabId)
 	-- Shows at ANY age if player has powers (user bug fix)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	elseif tabId == "powers" then self:populatePowers()
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Double Lives / Secrets tab handler
+	-- BUG: "Double lives legit does absolutely nothing" - no tab or populate function
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	elseif tabId == "secrets" then self:populateSecrets()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Story Path tab handler
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -4501,6 +4545,37 @@ function ActivitiesScreen:createActivityCard(parent, item, order, accentColor, p
 			
 			-- CRITICAL FIX: Log action when button is clicked
 			logAction("ACTIVITY_BTN_CLICK", item.id, item.name, item.hasMinigame and "Minigame" or "Direct")
+			
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Pre-check cooldowns/caps BEFORE starting minigame!
+			-- BUG: "Action cap check happens after minigame" - player completes minigame
+			-- then gets told "you can't do more". Check FIRST, reject BEFORE minigame starts.
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			if item.hasMinigame then
+				-- Quick client-side pre-check: oneTime items that are already done
+				if item.oneTime and item.blockedByFlags and self.playerState and self.playerState.Flags then
+					for _, flag in ipairs(item.blockedByFlags) do
+						if self.playerState.Flags[flag] then
+							isLoading = false
+							self:showActivityResult(false, "You've already completed this! " .. (item.name or ""), item, "✅")
+							return
+						end
+					end
+				end
+				-- Quick client-side pre-check: cost check
+				if item.cost and item.cost > 0 and self:getMoney() < item.cost then
+					isLoading = false
+					self:showActivityResult(false, "Not enough money! You need $" .. tostring(item.cost), item, "💸")
+					return
+				end
+				-- Quick client-side pre-check: age check
+				local playerAge = self:getAge()
+				if item.minAge and playerAge < item.minAge then
+					isLoading = false
+					self:showActivityResult(false, "You're too young for this! (min age: " .. item.minAge .. ")", item, "🔒")
+					return
+				end
+			end
 			
 			-- Loading state
 			actionBtn.Text = "⏳..."
@@ -7788,9 +7863,34 @@ function ActivitiesScreen:populatePowers()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX: Double Lives / Secrets tab for secret identity path
+-- BUG: "Double lives legit does absolutely nothing" - completely missing populate function
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ActivitiesScreen:populateSecrets()
+	self:updateInfoBar()
+	
+	local activePath = self:getActiveStoryPath()
+	if activePath == "double_lives" then
+		self:createPathActivitiesSection("double_lives", 0)
+	else
+		-- Show message if somehow on secrets tab without double_lives path
+		local msg = Instance.new("TextLabel")
+		msg.Size = UDim2.new(1, 0, 0, 80)
+		msg.BackgroundTransparency = 1
+		msg.Font = Enum.Font.GothamMedium
+		msg.TextSize = 14
+		msg.TextColor3 = Color3.fromRGB(107, 114, 128)
+		msg.TextWrapped = true
+		msg.Text = "🕵️ Start the Double Lives story path to unlock secret identity activities!"
+		msg.ZIndex = 83
+		msg.Parent = self.contentScroll
+	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX: Path Activities Section for existing tabs
 -- Adds story path progress and activities as a section within existing tabs
--- (Crime, Fame, Mafia, Royal) instead of a separate duplicate tab
+-- (Crime, Fame, Mafia, Royal, Superhero, Double Lives) 
 -- ═══════════════════════════════════════════════════════════════════════════════
 function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 	local pathInfo = self:getStoryPathInfo(pathId)
@@ -7816,6 +7916,8 @@ function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 		royal_born = { {0, "Young Prince/Princess"}, {15, "Growing Royal"}, {35, "Working Royal"}, {60, "Next to Rule"}, {100, "King/Queen"} },
 		-- SUPERHERO/HIDDEN POWERS PATH THRESHOLDS
 		superhero = { {0, "Awakening"}, {15, "In Training"}, {35, "Rising Power"}, {60, "Renowned"}, {100, "Legendary"} },
+		-- DOUBLE LIVES/SECRET IDENTITY PATH THRESHOLDS
+		double_lives = { {0, "Recruited"}, {20, "Operative"}, {50, "Professional"}, {80, "Elite"}, {120, "Master"} },
 	}
 	
 	local thresholds = pathThresholds[pathId] or {}
