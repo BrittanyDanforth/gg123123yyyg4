@@ -1785,6 +1785,9 @@ local function showResultPopup(data, callback)
 	ResultUI.title.Text = data.title or "What Happened"
 	-- CRITICAL UI FIX: More descriptive default body text
 	local bodyText = data.body or "Something happened, but the details are unclear."
+	-- CRITICAL FIX: Collapse multiple newlines in result popups too
+	bodyText = bodyText:gsub("\n\n\n+", "\n\n")
+	bodyText = bodyText:match("^%s*(.-)%s*$") or bodyText
 	if bodyText == "" then
 		bodyText = isPositive and "Things worked out in your favor!" or "That didn't go as planned..."
 	end
@@ -5706,6 +5709,14 @@ showEvent = function(payload)
 		-- Normal cards should look the same as before!
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		local bodyText = payload.text or ""
+		
+		-- CRITICAL FIX: Collapse multiple newlines to prevent giant gaps in event cards!
+		-- BUG: Double Lives events use [[...]] multiline strings which create \n\n gaps
+		-- that push cards off screen. Collapse any 3+ newlines to just 2 (one blank line).
+		bodyText = bodyText:gsub("\n\n\n+", "\n\n") -- Collapse 3+ newlines to 2
+		-- Also trim leading/trailing whitespace
+		bodyText = bodyText:match("^%s*(.-)%s*$") or bodyText
+		
 		local textLen = #bodyText
 		local baseBodyTextSize = Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 16 or textSize(18))
 		local adjustedBodyTextSize = baseBodyTextSize

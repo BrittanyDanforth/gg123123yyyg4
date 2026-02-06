@@ -2469,7 +2469,7 @@ function LifeBackend:validateEventChains(state)
 		if not encounterOccurred and age > 35 then
 			-- LOG SPAM FIX: Only warn once per player
 			if not flags._royal_wish_expired_logged then
-				warn("[RVS] Royal wish expired: Never encountered royalty by age 35 - clearing wish")
+				print("[RVS] Royal wish expired: Never encountered royalty by age 35 - clearing wish")
 				flags._royal_wish_expired_logged = true
 			end
 			flags.palace_wish = nil
@@ -2487,7 +2487,7 @@ function LifeBackend:validateEventChains(state)
 		if not approachOccurred and age > 35 then
 			-- LOG SPAM FIX: Only warn once per player
 			if not flags._mafia_wish_expired_logged then
-				warn("[RVS] Mafia wish expired: Never approached by age 35 - clearing wish")
+				print("[RVS] Mafia wish expired: Never approached by age 35 - clearing wish")
 				flags._mafia_wish_expired_logged = true
 			end
 			flags.power_wish = nil
@@ -2505,7 +2505,7 @@ function LifeBackend:validateEventChains(state)
 		if not discoveryOccurred and age > 35 then
 			-- LOG SPAM FIX: Only warn once per player
 			if not flags._fame_wish_expired_logged then
-				warn("[RVS] Fame wish expired: Never discovered by age 35 - clearing wish")
+				print("[RVS] Fame wish expired: Never discovered by age 35 - clearing wish")
 				flags._fame_wish_expired_logged = true
 			end
 			flags.fame_wish = nil

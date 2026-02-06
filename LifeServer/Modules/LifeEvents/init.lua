@@ -4880,7 +4880,10 @@ function LifeEvents.buildYearQueue(state, options)
 		flags.corporate_spy or flags.underground_informant or flags.vigilante or
 		flags.fixer or flags.whistleblower or flags.double_agent
 	
-	if hasDoubleLives and age >= 18 and RANDOM_LOCAL:NextNumber() < 0.60 then
+	-- CRITICAL FIX: 90% chance if player hasn't gotten their secret identity yet (recruitment pending)
+	-- 60% for subsequent mission events. This ensures the recruitment popup fires ASAP.
+	local doubleLivesChance = (hasDoubleLives and not flags.has_secret_identity) and 0.90 or 0.60
+	if hasDoubleLives and age >= 18 and RANDOM_LOCAL:NextNumber() < doubleLivesChance then
 		-- Find double lives events from the career category
 		local careerEvents = EventsByCategory["career"] or {}
 		local doubleLivesEvents = {}
