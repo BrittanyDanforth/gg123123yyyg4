@@ -2439,6 +2439,17 @@ function LifeBackend:clearGhostRelationships(state)
 
 	for relId, rel in pairs(state.Relationships) do
 		if type(rel) == "table" then
+			-- ═══════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Skip special array-type entries!
+			-- "enemies" is an ARRAY of enemy relationships, not a single relationship.
+			-- The validator was treating it as a relationship, failing the name/id check,
+			-- and REMOVING IT. Same for "ex_partners", "deceased_partners" etc.
+			-- BUG: "Family tab only shows my daughter and not other family members"
+			-- ═══════════════════════════════════════════════════════════
+			if relId == "enemies" or relId == "ex_partners" or relId == "deceased_partners" or relId == "FormerFriends" then
+				validRelationships[relId] = rel -- Preserve array entries as-is
+			else
+			
 			local isValid = true
 			local reason = nil
 
@@ -2452,8 +2463,10 @@ function LifeBackend:clearGhostRelationships(state)
 				fixes = fixes + 1
 			end
 
-			-- Ghost: No name or ID
-			if not rel.name and not rel.id then
+			-- Ghost: No name or ID - BUT only if it's clearly not a family member!
+			-- CRITICAL FIX: Some family members created by events might have id but no name
+			-- Check for role as well before removing
+			if not rel.name and not rel.id and not rel.role then
 				isValid = false
 				reason = "No identifier"
 			end
@@ -2536,9 +2549,13 @@ function LifeBackend:clearGhostRelationships(state)
 				end
 				fixes = fixes + 1
 			end
+			end -- Close the 'else' block for non-array entries
 		else
-			-- Invalid entry (not a table)
-			fixes = fixes + 1
+			-- Invalid entry (not a table) - could be a stale nil or string
+			-- Don't count partner/spouse nil entries as fixes (they're normal)
+			if relId ~= "partner" and relId ~= "spouse" and relId ~= "ex_partners" then
+				fixes = fixes + 1
+			end
 		end
 	end
 
@@ -14061,11 +14078,14 @@ function LifeBackend:createInitialState(player)
 	end
 
 	-- Mother (always created)
+	-- CRITICAL FIX: Added category = "family" for robust categorization on client!
+	-- BUG: "Family tab only shows my daughter and not other family members"
 	local motherAge = 22 + RANDOM:NextInteger(0, 8) -- Mom is 22-30 years older
 	state.Relationships["mother"] = {
 		id = "mother",
 		name = randomName("female"),
 		type = "family",
+		category = "family", -- Explicit category for client categorizer
 		role = "Mother",
 		relationship = 75 + RANDOM:NextInteger(-10, 15),
 		age = motherAge,
@@ -14080,6 +14100,7 @@ function LifeBackend:createInitialState(player)
 		id = "father",
 		name = randomName("male"),
 		type = "family",
+		category = "family", -- Explicit category for client categorizer
 		role = "Father",
 		relationship = 70 + RANDOM:NextInteger(-10, 15),
 		age = fatherAge,

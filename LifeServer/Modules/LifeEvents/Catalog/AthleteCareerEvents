@@ -111,8 +111,20 @@ end
 local function isProAthlete(state)
 	if not state.CurrentJob then return false end
 	local jobId = (state.CurrentJob.id or ""):lower()
-	return jobId:find("pro") or jobId:find("professional") or 
-		   (state.Flags and state.Flags.signed_athlete)
+	local jobCat = (state.CurrentJob.category or ""):lower()
+	-- CRITICAL FIX: Must be in a SPORTS category job AND have athlete flags
+	-- BUG: "TIME TO HANG IT UP POPPED UP BUT WASNT A NFL PLAYER"
+	-- The old check matched ANY job with "pro" in the name (like "project_manager")
+	-- and also matched signed_athlete flag even if current job isn't sports
+	if jobCat ~= "sports" and jobCat ~= "entertainment" then
+		-- Not in a sports/entertainment job - check if job is specifically an athlete job
+		if not (jobId:find("athlete") or jobId:find("player") or jobId:find("nba") or jobId:find("nfl") or jobId:find("mlb")) then
+			return false
+		end
+	end
+	return jobId:find("pro") or jobId:find("professional") or jobId:find("athlete") or
+		   jobId:find("player") or jobId:find("nba") or jobId:find("nfl") or jobId:find("mlb") or
+		   (state.Flags and state.Flags.signed_athlete and jobCat == "sports")
 end
 
 -- CRITICAL FIX #18: Check for specific sport type
