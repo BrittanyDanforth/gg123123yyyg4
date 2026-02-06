@@ -5711,13 +5711,28 @@ showEvent = function(payload)
 		local adjustedBodyTextSize = baseBodyTextSize
 		local adjustedLineHeight = Device.IS_TINY_PHONE and 1.2 or (Device.IS_SMALL_PHONE and 1.25 or 1.35)
 		
-		-- Only shrink text for VERY long content (300+ characters)
-		if textLen > 400 then
-			adjustedBodyTextSize = Device.IS_TINY_PHONE and 11 or (Device.IS_SMALL_PHONE and 12 or 14)
+		-- CRITICAL FIX: Progressive text shrinking AND truncation for long content
+		-- BUG: "card was completely off screen on top and bottom" for very long event text
+		-- The card uses AutomaticSize which expands infinitely - need to cap text length
+		local maxChars = Device.IS_TINY_PHONE and 250 or (Device.IS_SMALL_PHONE and 300 or 400)
+		
+		if textLen > 500 then
+			-- VERY long text - aggressive shrink + truncate
+			adjustedBodyTextSize = Device.IS_TINY_PHONE and 10 or (Device.IS_SMALL_PHONE and 11 or 12)
+			adjustedLineHeight = 1.05
+			if textLen > maxChars then
+				bodyText = bodyText:sub(1, maxChars) .. "..."
+				textLen = #bodyText
+			end
+		elseif textLen > 400 then
+			adjustedBodyTextSize = Device.IS_TINY_PHONE and 11 or (Device.IS_SMALL_PHONE and 12 or 13)
 			adjustedLineHeight = 1.1
 		elseif textLen > 300 then
-			adjustedBodyTextSize = Device.IS_TINY_PHONE and 12 or (Device.IS_SMALL_PHONE and 14 or 16)
+			adjustedBodyTextSize = Device.IS_TINY_PHONE and 12 or (Device.IS_SMALL_PHONE and 14 or 15)
 			adjustedLineHeight = 1.15
+		elseif textLen > 200 then
+			adjustedBodyTextSize = Device.IS_TINY_PHONE and 13 or (Device.IS_SMALL_PHONE and 15 or 16)
+			adjustedLineHeight = 1.2
 		end
 		
 		-- CRITICAL FIX: Use safe text size setter to prevent UITextSizeConstraint errors
