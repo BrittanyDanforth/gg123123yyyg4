@@ -4502,16 +4502,21 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ALSO check for events with isMilestone=true or priority="critical" that are eligible
+	-- CRITICAL FIX: Collect ALL eligible milestones and randomly pick one!
+	-- BUG: "The beginning life is always the same" - Previously picked the FIRST eligible
+	-- milestone from pairs() iteration which always returned the same event at the same age.
+	-- FIX: Collect all eligible milestones, then randomly select one for variety.
+	-- mustTrigger events still get absolute priority.
+	local eligibleMilestones = {}
+	local mustTriggerEvent = nil
+	
 	for eventId, event in pairs(AllEvents) do
 		if event.isMilestone or event.mustTrigger or event.priority == "critical" then
 			-- CRITICAL FIX: Skip superhero discovery events here!
-			-- They need to go through the explicit superhero injection path below (line 4200+)
-			-- to properly check flags and avoid being recorded before they're shown
 			local eventCategory = event.category or event._category or ""
 			if eventCategory == "superhero_discovery" or eventId:find("power_awakening") then
-				-- Skip - will be handled by superhero injection code
+				-- Skip - handled by superhero injection code
 			else
-				-- Check age eligibility
 				local minAge = event.minAge or 0
 				local maxAge = event.maxAge or 999
 				if age >= minAge and age <= maxAge then
@@ -4519,15 +4524,32 @@ function LifeEvents.buildYearQueue(state, options)
 					local isOneTime = event.oneTime
 					
 					if (occurCount == 0 or not isOneTime) and canEventTrigger(event, state) then
-						-- Priority milestone event should trigger!
-						table.insert(selectedEvents, event)
-						recordEventShown(state, event)
-						return selectedEvents -- Critical priority!
+						if event.mustTrigger then
+							mustTriggerEvent = event -- Absolute priority
+							break
+						end
+						table.insert(eligibleMilestones, event)
 					end
 				end
 			end
 		end
 	end
+	
+	-- mustTrigger events get absolute priority
+	if mustTriggerEvent then
+		table.insert(selectedEvents, mustTriggerEvent)
+		recordEventShown(state, mustTriggerEvent)
+		return selectedEvents
+	end
+	
+	-- Randomly select from eligible milestones (70% chance to use milestone, 30% skip for variety)
+	if #eligibleMilestones > 0 and RANDOM_LOCAL:NextNumber() < 0.70 then
+		local chosenMilestone = eligibleMilestones[RANDOM_LOCAL:NextInteger(1, #eligibleMilestones)]
+		table.insert(selectedEvents, chosenMilestone)
+		recordEventShown(state, chosenMilestone)
+		return selectedEvents
+	end
+	-- If we skip milestones (30% chance), fall through to regular event selection for variety!
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #STORY-ARC-1: STORY ARC FOLLOWUP EVENT INJECTION!
