@@ -1704,6 +1704,7 @@ local StoryPathData = {
 		shortName = "Secrets",
 		emoji = "🕵️",
 		color = Color3.fromRGB(75, 85, 99),
+		colorPale = Color3.fromRGB(229, 231, 235),
 		colorDark = Color3.fromRGB(55, 65, 81),
 		activities = {
 			{ id = "gather_intel", name = "Gather Intel", emoji = "🔍", desc = "Collect information on targets", effect = "+3 Progress +5 Smarts", stat = "double_lives_progress" },
@@ -7895,6 +7896,10 @@ end
 function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 	local pathInfo = self:getStoryPathInfo(pathId)
 	if not pathInfo then return end
+
+	local pathColor = pathInfo.color or C.Gray700
+	local pathColorPale = pathInfo.colorPale or C.Gray100
+	local pathColorDark = pathInfo.colorDark or C.Gray800
 	
 	-- Don't show activities for paths that aren't fully implemented
 	if pathInfo.notFullyImplemented then return end
@@ -7942,12 +7947,12 @@ function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 	section.Name = "PathProgressSection"
 	section.Size = UDim2.new(1, 0, 0, 0)
 	section.AutomaticSize = Enum.AutomaticSize.Y
-	section.BackgroundColor3 = pathInfo.colorPale
+	section.BackgroundColor3 = pathColorPale
 	section.LayoutOrder = layoutOrder
 	section.ZIndex = 82
 	section.Parent = self.contentScroll
 	UI.corner(section, 18)
-	UI.stroke(section, 2, 0.6, pathInfo.color)
+	UI.stroke(section, 2, 0.6, pathColor)
 	UI.pad(section, 14, 14, 14, 16)
 	
 	local sectionLayout = Instance.new("UIListLayout")
@@ -7965,7 +7970,7 @@ function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 	
 	local badge = Instance.new("Frame")
 	badge.Size = UDim2.new(0, 160, 0, 30)
-	badge.BackgroundColor3 = pathInfo.color
+	badge.BackgroundColor3 = pathColor
 	badge.ZIndex = 84
 	badge.Parent = header
 	UI.pill(badge)
@@ -7992,7 +7997,7 @@ function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 	local progressPct = math.clamp(progress / (nextThreshold or maxProgress), 0, 1)
 	local progressFill = Instance.new("Frame")
 	progressFill.Size = UDim2.new(progressPct, 0, 1, 0)
-	progressFill.BackgroundColor3 = pathInfo.color
+	progressFill.BackgroundColor3 = pathColor
 	progressFill.ZIndex = 85
 	progressFill.Parent = progressFrame
 	UI.pill(progressFill)
@@ -8004,7 +8009,7 @@ function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 	progressText.BackgroundTransparency = 1
 	progressText.Font = F.Medium or Enum.Font.GothamMedium
 	progressText.TextSize = 12
-	progressText.TextColor3 = pathInfo.colorDark
+	progressText.TextColor3 = pathColorDark
 	progressText.TextXAlignment = Enum.TextXAlignment.Left
 	progressText.ZIndex = 84
 	if nextThreshold then
@@ -8022,7 +8027,7 @@ function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 	tipText.BackgroundTransparency = 1
 	tipText.Font = F.Body or Enum.Font.Gotham
 	tipText.TextSize = 11
-	tipText.TextColor3 = pathInfo.colorDark
+	tipText.TextColor3 = pathColorDark
 	tipText.TextTransparency = 0.3
 	tipText.TextXAlignment = Enum.TextXAlignment.Left
 	tipText.LayoutOrder = 1
@@ -8330,6 +8335,10 @@ function ActivitiesScreen:showNoActivePathMessage()
 end
 
 function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, pathInfo)
+	local pathColor = pathInfo.color or C.Gray700
+	local pathColorPale = pathInfo.colorPale or C.Gray100
+	local pathColorDark = pathInfo.colorDark or C.Gray800
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Check if player meets requirements for this activity
 	-- User bug: "coronation shows but says I don't meet requirements - why can I click it?"
@@ -8399,13 +8408,13 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	card.ZIndex = 83
 	card.Parent = parent
 	UI.corner(card, 14)
-	UI.stroke(card, 1, isDisabled and 0.7 or 0.85, isDisabled and C.Gray400 or pathInfo.color)
+	UI.stroke(card, 1, isDisabled and 0.7 or 0.85, isDisabled and C.Gray400 or pathColor)
 	
 	-- Activity icon
 	local iconFrame = Instance.new("Frame")
 	iconFrame.Size = UDim2.new(0, 50, 0, 50)
 	iconFrame.Position = UDim2.new(0, 12, 0.5, isLocked and -30 or -25)
-	iconFrame.BackgroundColor3 = isLocked and C.Gray200 or pathInfo.colorPale
+	iconFrame.BackgroundColor3 = isLocked and C.Gray200 or pathColorPale
 	iconFrame.ZIndex = 84
 	iconFrame.Parent = card
 	UI.corner(iconFrame, 12)
@@ -8451,7 +8460,7 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	local effectBadge = Instance.new("Frame")
 	effectBadge.Size = UDim2.new(0, 90, 0, 22)
 	effectBadge.Position = UDim2.new(0, 72, 0, 55)
-	effectBadge.BackgroundColor3 = pathInfo.colorPale
+	effectBadge.BackgroundColor3 = pathColorPale
 	effectBadge.ZIndex = 84
 	effectBadge.Parent = card
 	UI.pill(effectBadge)
@@ -8461,7 +8470,7 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	effectLabel.BackgroundTransparency = 1
 	effectLabel.Font = F.Medium or Enum.Font.GothamMedium
 	effectLabel.TextSize = 10
-	effectLabel.TextColor3 = pathInfo.colorDark
+	effectLabel.TextColor3 = pathColorDark
 	effectLabel.Text = activity.effect
 	effectLabel.ZIndex = 85
 	effectLabel.Parent = effectBadge
@@ -8507,7 +8516,7 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	actionBtn.Size = UDim2.new(0, 70, 0, 50)
 	actionBtn.AnchorPoint = Vector2.new(1, 0.5)
 	actionBtn.Position = UDim2.new(1, -12, 0.5, isLocked and -5 or 0)
-	actionBtn.BackgroundColor3 = isDisabled and C.Gray400 or pathInfo.color
+	actionBtn.BackgroundColor3 = isDisabled and C.Gray400 or pathColor
 	actionBtn.Font = F.Button or Enum.Font.GothamBold
 	actionBtn.TextSize = 12
 	actionBtn.TextColor3 = C.White
