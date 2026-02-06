@@ -11740,6 +11740,69 @@ local StoryPathActions = {
 			maxUsesPerYear = 2,
 		},
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Double Lives path had NO actions at all!
+	-- BUG: "Double lives legit does absolutely nothing! I checked actions theres nothing there"
+	-- Added complete set of spy/secret identity actions for progression
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	double_lives = {
+		gather_intel = {
+			stats = { Smarts = 5, Happiness = 3 },
+			double_lives_progress = 3,
+			successText = "You gathered valuable intelligence! Your handlers are impressed.",
+			failText = "The intel was outdated. Better luck next time.",
+			setFlags = { intel_gathered = true },
+			risk = 15,
+			maxUsesPerYear = 3,
+		},
+		secret_mission = {
+			stats = { Happiness = 8, Health = -3 },
+			double_lives_progress = 5,
+			reward = { 5000, 25000 },
+			risk = 30,
+			successText = "Mission accomplished! Your reputation in the shadows grows.",
+			failText = "The mission went sideways. You barely escaped detection!",
+			setFlags = { mission_completed = true },
+			maxUsesPerYear = 2,
+		},
+		maintain_cover = {
+			stats = { Smarts = 3, Happiness = -2 },
+			double_lives_progress = 2,
+			successText = "Your cover is solid. Nobody suspects a thing.",
+			setFlags = { cover_maintained = true },
+			maxUsesPerYear = 3,
+		},
+		recruit_contact = {
+			stats = { Happiness = 5 },
+			double_lives_progress = 4,
+			risk = 20,
+			successText = "You recruited a new contact! Your network expands.",
+			failText = "They weren't interested. Or worse, they might be suspicious...",
+			setFlags = { has_contacts = true },
+			maxUsesPerYear = 1,
+		},
+		deep_cover_op = {
+			stats = { Happiness = 10, Health = -5, Smarts = 5 },
+			double_lives_progress = 8,
+			reward = { 15000, 75000 },
+			risk = 50,
+			successText = "Deep cover operation SUCCESS! This will change everything.",
+			failText = "Your cover was nearly blown! That was way too close.",
+			setFlags = { deep_cover_veteran = true },
+			requiresFlags = { mission_completed = true },
+			maxUsesPerYear = 1,
+		},
+		sell_secrets = {
+			stats = { Happiness = 5 },
+			double_lives_progress = 4,
+			reward = { 10000, 50000 },
+			risk = 40,
+			successText = "The information was worth a fortune. Dangerous, but lucrative.",
+			failText = "The buyer was a plant! You've been set up!",
+			setFlags = { sold_secrets = true },
+			maxUsesPerYear = 1,
+		},
+	},
 }
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
@@ -31814,16 +31877,31 @@ function LifeBackend:handleInteraction(player, payload)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Enemy escalation system!
-	-- BUG: "Kept stealing from someone; no enemy escalation besides small happiness loss"
-	-- When relationship drops to 0 from negative actions (betray, steal, fight),
-	-- the target should become an enemy with increasing hostility.
+	-- BUG: "I got a friend to 0% and it didn't become my enemy"
+	-- When relationship drops to 0 from ANY negative action, they should become an enemy.
+	-- Hostile actions (betray, steal, fight) accelerate the process.
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isHostileAction = actionId == "betray" or actionId == "fight" or actionId == "insult" or actionId == "steal"
-	if isHostileAction and relationship and relationship.relationship ~= nil and relationship.relationship <= 10 then
-		-- Track enemy escalation on this specific relationship
+	local isNegativeAction = isHostileAction or actionId == "argue" or actionId == "ignore" or actionId == "ghost" or actionId == "prank"
+	
+	-- Track hostility for hostile actions specifically
+	if isHostileAction and relationship then
 		relationship.hostility = (relationship.hostility or 0) + 1
+	end
+	
+	-- Check for enemy conversion: ANY action that brings relationship to 0 should trigger
+	if relationship and relationship.relationship ~= nil and relationship.relationship <= 5 then
+		-- Immediate enemy conversion when relationship hits 0 from ANY negative action
+		local shouldConvert = false
+		if relationship.relationship == 0 then
+			shouldConvert = true -- At 0%, they hate you no matter what
+		elseif isHostileAction and (relationship.hostility or 0) >= 2 then
+			shouldConvert = true -- Repeated hostile actions at low relationship
+		elseif isNegativeAction and relationship.relationship <= 3 then
+			shouldConvert = true -- Any negative action when nearly at 0
+		end
 		
-		if relationship.relationship <= 5 and (relationship.hostility or 0) >= 2 then
+		if shouldConvert then
 			-- Convert to enemy if not already
 			if relationship.role ~= "Enemy" and relationship.type ~= "enemy" then
 				local personName = relationship.name or "Someone"
@@ -32176,6 +32254,9 @@ function LifeBackend:verifyPathUnlockedJob(state, jobId, pathId)
 	elseif pathId == "superhero" then
 		-- CRITICAL FIX: Add superhero path progress checking
 		progress = flags.power_progress or flags.superhero_progress or 0
+	elseif pathId == "double_lives" then
+		-- CRITICAL FIX: Add double lives path progress checking
+		progress = flags.double_lives_progress or flags.mission_xp or 0
 	end
 	
 	-- Determine current stage
@@ -32891,6 +32972,9 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		-- Royal (born) - all limited to prevent spam
 		royal_duty = 2, charity = 1, diplomacy = 1, succession = 1,
 		coronation_prep = 1,
+		-- Double Lives - all limited
+		gather_intel = 3, secret_mission = 2, maintain_cover = 3,
+		recruit_contact = 1, deep_cover_op = 1, sell_secrets = 1,
 	}
 	if highImpactActions[actionId] then
 		maxUsesPerYear = highImpactActions[actionId]
@@ -33057,6 +33141,18 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			-- Also update RoyalState.favor for consistency
 			state.RoyalState = state.RoyalState or {}
 			state.RoyalState.favor = currentProgress
+		end
+
+		-- Double Lives path: Increase mission XP / progress
+		-- CRITICAL FIX: Double Lives had no progress handler!
+		if action.double_lives_progress then
+			progressGained = action.double_lives_progress
+			currentProgress = currentProgress + progressGained
+			state.Flags[progressKey] = currentProgress
+			state.Flags.double_lives_progress = currentProgress
+			state.Flags.mission_xp = (state.Flags.mission_xp or 0) + progressGained
+			-- Track missions completed for rank progression
+			state.Flags.missions_completed = (state.Flags.missions_completed or 0) + 1
 		end
 
 		-- Superhero path: Increase power progress
@@ -33368,6 +33464,32 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.has_powers = true -- Critical flag for eligibility
 						state.Flags.awakening_reached = true
 						state:AddFeed("✨ Your powers have AWAKENED! The world will never be the same!")
+					end
+				elseif pathId == "double_lives" then
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					-- DOUBLE LIVES path stage advancement flags
+					-- CRITICAL FIX: Double Lives had NO stage advancement rewards!
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					if stageInfo.stage == "master" then
+						state.Flags.master_operative = true
+						state.Flags.shadow_legend = true
+						state.Flags.untraceable = true
+						state.Money = (state.Money or 0) + 1000000 -- Master operatives get big paydays
+						state:AddFeed("🕵️ MASTER OPERATIVE! You're a legend in the shadows. Untouchable. Untraceable.")
+					elseif stageInfo.stage == "elite" then
+						state.Flags.elite_operative = true
+						state.Flags.deep_cover_expert = true
+						state.Money = (state.Money or 0) + 250000
+						state:AddFeed("💀 ELITE status achieved! You operate in the deepest shadows.")
+					elseif stageInfo.stage == "professional" then
+						state.Flags.professional_operative = true
+						state.Flags.reliable_agent = true
+						state.Money = (state.Money or 0) + 75000
+						state:AddFeed("🎯 You're now a PROFESSIONAL operative! Higher stakes, bigger rewards.")
+					elseif stageInfo.stage == "operative" then
+						state.Flags.active_operative = true
+						state.Money = (state.Money or 0) + 25000
+						state:AddFeed("🕵️ Promoted to OPERATIVE! You've proven your worth in the field.")
 					end
 				end
 
