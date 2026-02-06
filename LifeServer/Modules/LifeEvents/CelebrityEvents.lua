@@ -2979,7 +2979,28 @@ function CelebrityEvents.initializeFameCareer(lifeState, careerPath, subType)
 	}
 	
 	lifeState.Flags = lifeState.Flags or {}
+	
+	-- ROOT CAUSE FIX: Clear conflicting premium paths when becoming a celebrity!
+	-- Without this, players end up with royalty+celebrity or mafia+celebrity = CORRUPT STATE
+	local hasGodMode = lifeState.Flags.god_mode_gamepass or lifeState.Flags.god_mode
+	if not hasGodMode then
+		-- Clear mafia state
+		lifeState.Flags.in_mob = nil
+		lifeState.Flags.mafia_member = nil
+		lifeState.Flags.mafia_path_active = nil
+		lifeState.Flags.pursuing_mafia = nil
+		if lifeState.MobState then lifeState.MobState = nil end
+		-- Clear royalty state
+		lifeState.Flags.is_royalty = nil
+		lifeState.Flags.royal_birth = nil
+		lifeState.Flags.born_royal = nil
+		lifeState.Flags.dating_royalty = nil
+		lifeState.Flags.pursuing_royalty = nil
+		if lifeState.RoyalState then lifeState.RoyalState = nil end
+	end
+	
 	lifeState.Flags.fame_career = true
+	lifeState.Flags.primary_wish_type = "celebrity"
 	lifeState.Flags["career_" .. careerPath] = true
 	lifeState.Flags.employed = true   -- CRITICAL FIX: Set employment flags!
 	lifeState.Flags.has_job = true    -- CRITICAL FIX: Set employment flags!

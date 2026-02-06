@@ -4319,26 +4319,57 @@ function LifeEvents.buildYearQueue(state, options)
 				warn("[LifeEvents] CORRUPT STATE: Multiple premium paths without God Mode! Primary wish:", tostring(primaryWish))
 				warn("[LifeEvents] isRoyalty:", isRoyalty, "isDatingRoyalty:", isDatingRoyalty, "isInMob:", isInMob, "isFamous:", isFamous)
 			end
-			-- Force the primary_wish_type to be the correct one if available
+			-- ROOT CAUSE FIX: Actually CLEAR the conflicting state flags permanently!
+			-- Previously this only set local variables which reset every buildYearQueue call,
+			-- meaning the CORRUPT STATE warning fired every single time = 45+ errors.
+			-- Now we permanently fix the state so it never conflicts again.
 			if primaryWish == "royalty" then
-				-- Clear conflicting flags locally for this event selection
+				-- Clear conflicting flags PERMANENTLY on state
+				flags.in_mob = nil
+				flags.mafia_member = nil
+				flags.mafia_path_active = nil
+				if state.MobState then state.MobState = nil end
+				flags.fame_career = nil
+				flags.is_famous = nil
 				isInMob = false
 				isFamous = false
 			elseif primaryWish == "mafia" then
+				flags.is_royalty = nil
+				flags.royal_birth = nil
+				flags.born_royal = nil
+				flags.dating_royalty = nil
+				if state.RoyalState then state.RoyalState = nil end
+				flags.fame_career = nil
+				flags.is_famous = nil
 				isRoyalty = false
 				isDatingRoyalty = false
 				isFamous = false
 			elseif primaryWish == "celebrity" then
+				flags.in_mob = nil
+				flags.mafia_member = nil
+				if state.MobState then state.MobState = nil end
+				flags.is_royalty = nil
+				flags.royal_birth = nil
+				flags.born_royal = nil
+				flags.dating_royalty = nil
+				if state.RoyalState then state.RoyalState = nil end
 				isRoyalty = false
 				isDatingRoyalty = false
 				isInMob = false
 			else
 				-- No primary wish set - use royalty as default if royal, otherwise first available
 				if isRoyalty then
+					flags.in_mob = nil
+					flags.mafia_member = nil
+					if state.MobState then state.MobState = nil end
+					flags.fame_career = nil
+					flags.is_famous = nil
 					isInMob = false
 					isFamous = false
 					flags.primary_wish_type = "royalty"
 				elseif isInMob then
+					flags.fame_career = nil
+					flags.is_famous = nil
 					isFamous = false
 					flags.primary_wish_type = "mafia"
 				elseif isFamous then

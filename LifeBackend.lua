@@ -1086,19 +1086,31 @@ function LifeBackend:clearConflictingPremiumStates(state, newPath)
 	if not state then return end
 	state.Flags = state.Flags or {}
 
+	-- CRITICAL FIX: Also clear milestones that reference the cleared path
+	-- ROOT CAUSE of "Ghost fame/mafia/royalty milestone" (145+ errors)
+	-- When we clear a premium path's flags, the milestone remains orphaned
+	state.Milestones = state.Milestones or {}
+	
 	if newPath == "royalty" then
 		-- Clear mafia state
 		state.Flags.in_mob = nil
 		state.Flags.mafia_member = nil
 		state.Flags.chose_mafia_path = nil
 		state.Flags.joined_mob = nil
+		state.Flags.mafia_path = nil
+		state.Flags.mafia_path_active = nil
+		state.Flags.pursuing_mafia = nil
+		state.Milestones["joined_mafia"] = nil -- Clear orphaned milestone
 		if state.MobState then
 			state.MobState = nil
 		end
 		-- Clear celebrity state (unless they're famous through royalty)
 		if not state.Flags.royal_fame then
 			state.Flags.fame_career = nil
+			state.Flags.is_famous = nil
 			state.Flags.chose_celebrity_path = nil
+			state.Flags.pursuing_fame = nil
+			state.Milestones["became_famous"] = nil -- Clear orphaned milestone
 		end
 		-- CRITICAL FIX: Clear old housing when becoming royalty (they move to palace!)
 		state.Flags.renting = nil
@@ -1126,34 +1138,61 @@ function LifeBackend:clearConflictingPremiumStates(state, newPath)
 		-- Clear royalty state
 		state.Flags.is_royalty = nil
 		state.Flags.royal_birth = nil
+		state.Flags.born_royal = nil
+		state.Flags.is_royal = nil
 		state.Flags.dating_royalty = nil
 		state.Flags.royal_romance = nil
 		state.Flags.chose_royalty_path = nil
 		state.Flags.royal_by_marriage = nil
+		state.Flags.pursuing_royalty = nil
+		state.Flags.royal_aspirant = nil
+		state.Milestones["became_royalty"] = nil -- Clear orphaned milestone
 		if state.RoyalState then
 			state.RoyalState = nil
 		end
 		-- Clear celebrity state
 		state.Flags.fame_career = nil
+		state.Flags.is_famous = nil
 		state.Flags.chose_celebrity_path = nil
+		state.Flags.pursuing_fame = nil
+		state.Milestones["became_famous"] = nil -- Clear orphaned milestone
+		-- Clear royal housing if set
+		if state.HousingState and state.HousingState.status == "royal_palace" then
+			state.HousingState.status = "with_parents"
+			state.HousingState.type = "family_home"
+		end
 	elseif newPath == "celebrity" then
 		-- Clear mafia state
 		state.Flags.in_mob = nil
 		state.Flags.mafia_member = nil
 		state.Flags.chose_mafia_path = nil
 		state.Flags.joined_mob = nil
+		state.Flags.mafia_path = nil
+		state.Flags.mafia_path_active = nil
+		state.Flags.pursuing_mafia = nil
+		state.Milestones["joined_mafia"] = nil -- Clear orphaned milestone
 		if state.MobState then
 			state.MobState = nil
 		end
 		-- Clear royalty state
 		state.Flags.is_royalty = nil
 		state.Flags.royal_birth = nil
+		state.Flags.born_royal = nil
+		state.Flags.is_royal = nil
 		state.Flags.dating_royalty = nil
 		state.Flags.royal_romance = nil
 		state.Flags.chose_royalty_path = nil
 		state.Flags.royal_by_marriage = nil
+		state.Flags.pursuing_royalty = nil
+		state.Flags.royal_aspirant = nil
+		state.Milestones["became_royalty"] = nil -- Clear orphaned milestone
 		if state.RoyalState then
 			state.RoyalState = nil
+		end
+		-- Clear royal housing if set
+		if state.HousingState and state.HousingState.status == "royal_palace" then
+			state.HousingState.status = "with_parents"
+			state.HousingState.type = "family_home"
 		end
 	end
 
@@ -2329,25 +2368,53 @@ function LifeBackend:validatePremiumFlags(state)
 	if primaryWish then
 		local wishMatchesState = false
 
+		-- CRITICAL FIX: Check for ACTIVE PATH pursuit, not just terminal state!
+		-- ROOT CAUSE of "Primary wish expired" (1.7K warnings): The check only looked for
+		-- terminal states (is_royalty, in_mob, is_famous) but not pursuit states.
+		-- Players who started a path and are ACTIVELY pursuing it (pursuing_royalty, pursuing_mafia, etc.)
+		-- should NOT have their wish cleared - they're still on the path!
 		if primaryWish == "royalty" then
-			wishMatchesState = flags.is_royalty or flags.dating_royalty or flags.palace_wish
+			wishMatchesState = flags.is_royalty or flags.dating_royalty or flags.palace_wish or
+				flags.pursuing_royalty or flags.royal_aspirant or flags.royal_by_marriage or
+				(state.Paths and state.Paths.active == "royal") or
+				(state.Paths and state.Paths.active == "royal_born")
 		elseif primaryWish == "mafia" then
-			wishMatchesState = flags.in_mob or flags.power_wish
+			wishMatchesState = flags.in_mob or flags.power_wish or flags.pursuing_mafia or
+				flags.mafia_aspirant or flags.mafia_path_active or
+				(state.Paths and state.Paths.active == "mafia")
 		elseif primaryWish == "celebrity" then
-			wishMatchesState = flags.is_famous or flags.fame_career or flags.fame_wish
+			wishMatchesState = flags.is_famous or flags.fame_career or flags.fame_wish or
+				flags.pursuing_fame or flags.celebrity_aspirant or
+				(state.Paths and state.Paths.active == "celebrity")
+		elseif primaryWish == "superhero" then
+			wishMatchesState = flags.has_powers or flags.pursuing_powers or
+				flags.superhero_path_started or
+				(state.Paths and state.Paths.active == "superhero")
+		elseif primaryWish == "political" then
+			wishMatchesState = flags.pursuing_politics or flags.political_aspirant or
+				flags.elected_official or
+				(state.Paths and state.Paths.active == "political")
+		elseif primaryWish == "crime" then
+			wishMatchesState = flags.criminal_path or flags.criminal_aspirant or
+				flags.crime_path_active or
+				(state.Paths and state.Paths.active == "criminal")
+		elseif primaryWish == "double_lives" then
+			wishMatchesState = flags.double_lives_path_started or
+				(state.Paths and state.Paths.active == "double_lives")
+		elseif primaryWish == "hacker" then
+			wishMatchesState = flags.hacker_path_started or
+				(state.Paths and state.Paths.active == "hacker")
 		end
 
-		-- If wish exists but no progression, check if they should still have events trigger
+		-- Only clear wish if player truly has NO connection to the path AND is old
 		if not wishMatchesState then
-			-- Keep the wish - player may still be waiting for follow-up event
-			-- But clear if they're too old for wish events
 			local age = state.Age or 0
-			if age > 40 then
-				-- CRITICAL FIX: Changed from warn() to silent clear - this is EXPECTED behavior, not an error!
-				-- Was generating 1.7K warn logs. Players aging past 40 with unfulfilled wishes is normal.
+			if age > 60 then
+				-- Player is 60+ with no path flags at all - safely clear the stale wish
 				flags.primary_wish_type = nil
 				fixes = fixes + 1
 			end
+			-- Under 60: keep the wish, player might still pursue it
 		end
 	end
 
@@ -26801,20 +26868,29 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 
 	if jobCategory == "entertainment" then
 		state.Flags.entertainment_experience = true
-		state.Flags.fame_career = true
-		-- CRITICAL FIX: Set pursuing_fame for ALL entertainment careers!
-		-- This enables fame path events to trigger for free players (influencer/streamer)
-		-- User feedback: "Story paths don't do much" - events weren't triggering
-		state.Flags.pursuing_fame = true
+		-- CRITICAL FIX: Only set fame_career if player isn't on a DIFFERENT premium path!
+		-- ROOT CAUSE of "CORRUPT STATE: Multiple premium paths" - entertainment jobs were
+		-- setting fame_career=true even for royalty/mafia players who happened to have
+		-- an entertainment job, causing them to appear as being on the celebrity path too.
+		local isOnOtherPremiumPath = (state.Flags.is_royalty or state.Flags.in_mob) and 
+			not (state.Flags.god_mode_gamepass or state.Flags.god_mode)
+		if not isOnOtherPremiumPath then
+			state.Flags.fame_career = true
+			state.Flags.pursuing_fame = true
+		end
 	end
 
-	-- CRITICAL FIX: Esports careers are also fame careers!
+	-- Esports careers are also fame careers (same premium path protection)
 	if jobCategory == "esports" then
 		state.Flags.esports_experience = true
-		state.Flags.fame_career = true
-		state.Flags.pursuing_fame = true
 		state.Flags.gamer = true
 		state.Flags.content_creator = true
+		local isOnOtherPremiumPath = (state.Flags.is_royalty or state.Flags.in_mob) and 
+			not (state.Flags.god_mode_gamepass or state.Flags.god_mode)
+		if not isOnOtherPremiumPath then
+			state.Flags.fame_career = true
+			state.Flags.pursuing_fame = true
+		end
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -32446,10 +32522,32 @@ function LifeBackend:startStoryPath(player, pathId)
 	state.ActivePath = pathId
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Set path-specific flags to trigger related events!
-	-- User feedback: "Story paths don't do much" - need flags to enable event triggers
+	-- CRITICAL FIX: CLEAR CONFLICTING PREMIUM PATHS when starting a new premium path!
+	-- ROOT CAUSE of "CORRUPT STATE: Multiple premium paths" (45+ errors)
+	-- When a player starts a new premium path, we MUST clear any old conflicting ones.
+	-- Otherwise they end up with royalty+mafia+celebrity simultaneously = broken state.
+	-- God Mode users are exempt - they can have multiple paths.
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	state.Flags = state.Flags or {}
+	local isPremiumPath = (pathId == "celebrity" or pathId == "royal" or pathId == "royal_born" or pathId == "mafia")
+	local hasGodMode = state.Flags.god_mode_gamepass or state.Flags.god_mode or
+		(state.GamepassOwnership and state.GamepassOwnership.GOD_MODE) or
+		(state.GodModeState and state.GodModeState.enabled)
+	
+	if isPremiumPath and not hasGodMode then
+		-- Map path IDs to the clearConflicting parameter names
+		local clearPathName = pathId
+		if pathId == "royal" or pathId == "royal_born" then
+			clearPathName = "royalty"
+		end
+		self:clearConflictingPremiumStates(state, clearPathName)
+		print("[StartPath] Cleared conflicting premium paths for new path:", pathId)
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- Set path-specific flags to trigger related events!
+	-- User feedback: "Story paths don't do much" - need flags to enable event triggers
+	-- ═══════════════════════════════════════════════════════════════════════════════
 
 	if pathId == "celebrity" then
 		-- Celebrity/Fame path flags - triggers fame-related events
