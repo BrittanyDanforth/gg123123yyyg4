@@ -1298,7 +1298,11 @@ function ActivitiesScreen:rebuildTabs()
 	-- User bug: "powers menu isn't showing up until 18 EVEN IF I GET MY POWERS BEFORE 18"
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local flags = self.playerState and self.playerState.Flags or {}
-	local hasPowers = flags.has_powers == true
+	-- CRITICAL FIX: Show Powers tab when PURSUING powers too, not just after discovery!
+	-- BUG: "Hidden powers story path has no progress" - Powers tab was hidden until 
+	-- SuperheroEvents discovery fired. But player needs the tab to do train_powers and 
+	-- meditation actions that give power_progress for StoryPathsScreen.
+	local hasPowers = flags.has_powers == true or flags.pursuing_powers == true or flags.superhero_path_started == true
 	
 	if inJail then
 		-- PRISON MODE: ONLY Prison tab - hide other tabs since they're all locked anyway
