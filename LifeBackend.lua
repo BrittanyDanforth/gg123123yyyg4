@@ -7741,7 +7741,8 @@ local JobCatalogList = {
 		difficulty = 5, minStats = { Health = 80 }, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
 		requiresFlags = { "pro_potential", "draft_eligible", "college_sports" }, grantsFlags = { "pro_athlete", "team_player" }, isFameCareer = true,
 		description = "Playing professionally" },
-	{ id = "star_player", name = "Star Player", company = "Champion Team", emoji = "⭐", salary = 15000000, minAge = 23, requirement = nil, category = "entertainment",
+	{ id = "star_player", name = "Star Player", company = "Champion Team", emoji = "⭐", salary = 15000000, minAge = 23, requirement = nil, category = "sports",
+		-- CRITICAL FIX: Was "entertainment" which caused cross-category promotion bugs!
 		difficulty = 5, minStats = { Health = 85 }, -- CRITICAL FIX: Reduced from 8 to 5 for OR logic
 		requiresFlags = { "pro_athlete", "team_player", "pro_potential" }, grantsFlags = { "star_athlete", "mvp_candidate" }, isFameCareer = true,
 		description = "One of the best in the league" },
@@ -33188,39 +33189,76 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 				-- CRITICAL FIX: AUTO-ASSIGN JOB when stage advances!
 				-- User feedback: "I got promotion but it didn't automatically give it"
 				-- When player advances to new stage, automatically assign the corresponding job
+				-- CRITICAL FIX: Only assign if the stage job is BETTER than current job!
+				-- BUG: "Completed crime story path → auto assigned illegal dealer job (pay dropped 15m → 100k)"
+				-- BUG: "Took enforcer job, aged up, got set back to star player again"
+				-- The auto-assign was unconditionally overwriting the player's current job,
+				-- even if they had a higher-paying position. Now it only upgrades, never downgrades.
 				-- ════════════════════════════════════════════════════════════════════════════════
 				local stageJobId = PathStageJobMap[pathId .. "." .. stageInfo.stage]
 				if stageJobId then
 					local jobData = JobCatalog[stageJobId]
 					if jobData then
-						-- Auto-assign the job!
-						state.CurrentJob = {
-							id = stageJobId,
-							name = jobData.name,
-							company = jobData.company or "Story Path",
-							salary = jobData.salary,
-							emoji = jobData.emoji or "💼",
-							startAge = state.Age or 18,
-							category = jobData.category or "criminal",
-							performance = 70, -- Start with good performance
-							yearsEmployed = 0,
-							pathUnlocked = true, -- Flag to indicate this job was auto-assigned via path
-						}
-						state.CareerInfo = state.CareerInfo or {}
-						state.CareerInfo.currentTrack = pathId
-						state.Career = state.Career or {}
-						state.Career.track = pathId
-						-- Set employment flags
-						state.Flags.employed = true
-						state.Flags.has_job = true
-						state.Flags["job_" .. stageJobId] = true
-						-- Grant any flags from the job
-						if jobData.grantsFlags then
-							for _, flag in ipairs(jobData.grantsFlags) do
-								state.Flags[flag] = true
+						local currentJobSalary = state.CurrentJob and state.CurrentJob.salary or 0
+						local stageJobSalary = jobData.salary or 0
+						
+						-- Only auto-assign if: no current job, OR stage job pays more, OR same path category
+						local shouldAutoAssign = false
+						if not state.CurrentJob then
+							shouldAutoAssign = true -- No job at all, assign it
+						elseif stageJobSalary >= currentJobSalary then
+							shouldAutoAssign = true -- Stage job pays equal or more
+						else
+							-- Current job pays more - check if it's the same career path
+							local currentJobCategory = state.CurrentJob.category and state.CurrentJob.category:lower() or ""
+							local stageJobCategory = jobData.category and jobData.category:lower() or ""
+							if currentJobCategory == stageJobCategory and stageJobSalary >= (currentJobSalary * 0.5) then
+								-- Same category and not a massive downgrade - allow (might be a lateral path move)
+								-- But preserve the higher salary!
+								shouldAutoAssign = true
 							end
 						end
-						print("[LifeBackend] AUTO-ASSIGNED JOB on stage advance:", stageJobId, "for path:", pathId, "stage:", stageInfo.stage)
+						
+						if shouldAutoAssign then
+							-- Auto-assign the job, but PRESERVE higher salary!
+							local finalSalary = math.max(stageJobSalary, currentJobSalary)
+							state.CurrentJob = {
+								id = stageJobId,
+								name = jobData.name,
+								company = jobData.company or "Story Path",
+								salary = finalSalary,
+								emoji = jobData.emoji or "💼",
+								startAge = state.Age or 18,
+								category = jobData.category or "criminal",
+								performance = 70,
+								yearsEmployed = 0,
+								pathUnlocked = true,
+							}
+							state.CareerInfo = state.CareerInfo or {}
+							state.CareerInfo.currentTrack = pathId
+							state.Career = state.Career or {}
+							state.Career.track = pathId
+							state.Flags.employed = true
+							state.Flags.has_job = true
+							state.Flags["job_" .. stageJobId] = true
+							if jobData.grantsFlags then
+								for _, flag in ipairs(jobData.grantsFlags) do
+									state.Flags[flag] = true
+								end
+							end
+							print(string.format("[LifeBackend] AUTO-ASSIGNED JOB on stage advance: %s ($%d) for path: %s stage: %s", 
+								stageJobId, finalSalary, pathId, stageInfo.stage))
+						else
+							-- Job not assigned (player has a better job) - still grant flags!
+							print(string.format("[LifeBackend] SKIPPED job auto-assign (player has better job: $%d > $%d) for stage: %s", 
+								currentJobSalary, stageJobSalary, stageInfo.stage))
+							state.Flags["job_" .. stageJobId] = true
+							if jobData.grantsFlags then
+								for _, flag in ipairs(jobData.grantsFlags) do
+									state.Flags[flag] = true
+								end
+							end
+						end
 					end
 				end
 			end
