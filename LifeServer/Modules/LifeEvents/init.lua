@@ -4313,8 +4313,12 @@ function LifeEvents.buildYearQueue(state, options)
 			end
 		else
 			-- NO God Mode: This is a CORRUPT state that should be cleaned
-			warn("[LifeEvents] CORRUPT STATE: Multiple premium paths without God Mode! Primary wish:", tostring(primaryWish))
-			warn("[LifeEvents] isRoyalty:", isRoyalty, "isDatingRoyalty:", isDatingRoyalty, "isInMob:", isInMob, "isFamous:", isFamous)
+			-- CRITICAL FIX: Rate-limit these warnings to prevent spam (was 45+ errors in logs)
+			if not flags._corrupt_state_logged then
+				flags._corrupt_state_logged = true
+				warn("[LifeEvents] CORRUPT STATE: Multiple premium paths without God Mode! Primary wish:", tostring(primaryWish))
+				warn("[LifeEvents] isRoyalty:", isRoyalty, "isDatingRoyalty:", isDatingRoyalty, "isInMob:", isInMob, "isFamous:", isFamous)
+			end
 			-- Force the primary_wish_type to be the correct one if available
 			if primaryWish == "royalty" then
 				-- Clear conflicting flags locally for this event selection

@@ -1225,16 +1225,56 @@ local function safeSetTextSize(textElement, size)
 end
 
 -- CRITICAL FIX: Safe constraint creation to prevent MaxTextSize < MinTextSize errors
+-- ERROR: "Failed to set UITextSizeConstraint's MaxFontSize as it is smaller than MinFontSize" (9.9K errors)
+-- Root cause: When setting MaxTextSize before MinTextSize, if new Max < existing Min, Roblox throws.
+-- Fix: ALWAYS set MinTextSize first (to a low value), then MaxTextSize, then MinTextSize to final value.
 local function safeTextConstraint(parent, minSize, maxSize)
 	local constraint = Instance.new("UITextSizeConstraint")
 	-- Ensure max >= min
-	local safeMin = math.max(6, minSize or 8)
+	local safeMin = math.max(4, minSize or 8)
 	local safeMax = math.max(safeMin + 1, maxSize or 20)
-	constraint.MinTextSize = safeMin
+	-- CRITICAL: Set Min to 1 first, then Max, then final Min - prevents ordering error
+	constraint.MinTextSize = 1
 	constraint.MaxTextSize = safeMax
+	constraint.MinTextSize = safeMin
 	constraint.Parent = parent
 	return constraint
 end
+
+-- CRITICAL FIX: Patch ALL existing UITextSizeConstraints on startup to prevent the 9.9K errors
+-- The error occurs when external code/UIComponents sets MaxFontSize < MinFontSize
+-- This globally fixes any constraints created by UIComponents or other modules
+task.defer(function()
+	local player = Players.LocalPlayer
+	if not player then return end
+	local playerGui = player:FindFirstChildOfClass("PlayerGui")
+	if not playerGui then return end
+	
+	-- Fix existing constraints
+	local function fixConstraint(constraint)
+		if constraint:IsA("UITextSizeConstraint") then
+			local ok, _ = pcall(function()
+				if constraint.MaxTextSize < constraint.MinTextSize then
+					constraint.MinTextSize = math.max(1, constraint.MaxTextSize - 1)
+				end
+			end)
+		end
+	end
+	
+	-- Fix all existing constraints
+	for _, desc in ipairs(playerGui:GetDescendants()) do
+		fixConstraint(desc)
+	end
+	
+	-- Fix future constraints as they're added
+	playerGui.DescendantAdded:Connect(function(desc)
+		if desc:IsA("UITextSizeConstraint") then
+			task.defer(function()
+				fixConstraint(desc)
+			end)
+		end
+	end)
+end)
 
 -- Get responsive padding - more compact on tiny phones
 local function padSize(base)

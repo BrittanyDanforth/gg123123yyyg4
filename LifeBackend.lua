@@ -1729,7 +1729,7 @@ LifeBackend.CAREER_FLAG_ALIASES = CAREER_FLAG_ALIASES
 
 -- CRITICAL FIX: Track when we last warned about conflicts to prevent log spam
 local _lastConflictWarn = {}
-local CONFLICT_WARN_COOLDOWN = 30 -- Only warn once per 30 seconds per player
+local CONFLICT_WARN_COOLDOWN = 300 -- Only warn once per 5 minutes per player (was 30s, generated 36 warns)
 
 function LifeBackend:validateStateConsistency(state)
 	if not state then return end
@@ -1915,7 +1915,11 @@ function LifeBackend:validateStateConsistency(state)
 		state.FameState = state.FameState or {}
 		if not state.FameState.careerPath and not state.FameState.currentStage then
 			-- Ghost fame flag - clear it
-			warn("[StateValidator] Ghost fame flag detected - clearing")
+			-- Rate-limited: only log once per session
+			if not flags._ghost_fame_flag_logged then
+				flags._ghost_fame_flag_logged = true
+				print("[StateValidator] Ghost fame flag detected - clearing")
+			end
 			flags.is_famous = nil
 		end
 	end
@@ -1925,9 +1929,58 @@ function LifeBackend:validateStateConsistency(state)
 	-- ═══════════════════════════════════════════════════════════════════════
 	if state.HousingState and state.HousingState.status == "royal_palace" then
 		if not isRoyalty and not flags.is_royalty then
-			warn("[StateValidator] Ghost palace status detected - resetting to with_parents")
+			-- Rate-limited: only log once per session
+			if not flags._ghost_palace_logged then
+				flags._ghost_palace_logged = true
+				print("[StateValidator] Ghost palace status detected - resetting to with_parents")
+			end
 			state.HousingState.status = "with_parents"
 			state.HousingState.type = "family_home"
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: SUPERHERO FLAG CORRUPTION REPAIR
+	-- BUG: power_control, hero_alignment, villain_alignment were set to boolean 'true'
+	-- instead of numbers, causing 48K+ "attempt to compare boolean < number" errors!
+	-- This repairs corrupted data on player load so the errors stop immediately.
+	-- ═══════════════════════════════════════════════════════════════════════
+	if flags.has_powers then
+		-- Fix power_control: must be number 0-100, NOT boolean
+		if flags.power_control ~= nil and type(flags.power_control) ~= "number" then
+			flags.power_control = 10 -- Reset corrupted boolean to safe default
+		end
+		-- Fix hero_alignment: must be number, NOT boolean
+		if flags.hero_alignment ~= nil and type(flags.hero_alignment) ~= "number" then
+			flags.hero_alignment = flags.hero_path and 50 or 0 -- Infer from hero_path boolean
+		end
+		-- Fix villain_alignment: must be number, NOT boolean
+		if flags.villain_alignment ~= nil and type(flags.villain_alignment) ~= "number" then
+			flags.villain_alignment = flags.villain_path and 50 or 0 -- Infer from villain_path boolean
+		end
+		-- Fix moral_alignment: must be number 0-100
+		if flags.moral_alignment ~= nil and type(flags.moral_alignment) ~= "number" then
+			flags.moral_alignment = 50
+		end
+		-- Fix power_level: must be number 1-10
+		if flags.power_level ~= nil and type(flags.power_level) ~= "number" then
+			flags.power_level = 1
+		end
+		-- Fix identity_safety: must be number
+		if flags.identity_safety ~= nil and type(flags.identity_safety) ~= "number" then
+			flags.identity_safety = 50
+		end
+		-- Fix power_progress: must be number
+		if flags.power_progress ~= nil and type(flags.power_progress) ~= "number" then
+			flags.power_progress = 0
+		end
+		-- Fix superhero_progress: must be number
+		if flags.superhero_progress ~= nil and type(flags.superhero_progress) ~= "number" then
+			flags.superhero_progress = 0
+		end
+		-- Fix superhero_stage: must be number
+		if flags.superhero_stage ~= nil and type(flags.superhero_stage) ~= "number" then
+			flags.superhero_stage = 1
 		end
 	end
 
@@ -2290,11 +2343,8 @@ function LifeBackend:validatePremiumFlags(state)
 			-- But clear if they're too old for wish events
 			local age = state.Age or 0
 			if age > 40 then
-				-- Only warn once per player to reduce log spam
-				if not flags._wish_expired_logged then
-					warn("[RVS] Primary wish expired: Player too old for wish events - clearing")
-					flags._wish_expired_logged = true
-				end
+				-- CRITICAL FIX: Changed from warn() to silent clear - this is EXPECTED behavior, not an error!
+				-- Was generating 1.7K warn logs. Players aging past 40 with unfulfilled wishes is normal.
 				flags.primary_wish_type = nil
 				fixes = fixes + 1
 			end
@@ -3509,7 +3559,10 @@ function LifeBackend:validateMilestones(state)
 	-- "Became Royalty" milestone requires actual royalty
 	-- ═══════════════════════════════════════════════════════════════════════
 	if milestones["became_royalty"] and not flags.is_royalty and not flags.royal_birth then
-		warn("[MilestoneValidator] Ghost royalty milestone - clearing")
+		if not flags._ghost_royalty_logged then
+			flags._ghost_royalty_logged = true
+			print("[MilestoneValidator] Ghost royalty milestone - clearing")
+		end
 		milestones["became_royalty"] = nil
 		fixes = fixes + 1
 	end
@@ -3524,7 +3577,10 @@ function LifeBackend:validateMilestones(state)
 	-- "Joined Mafia" milestone requires actual mob membership
 	-- ═══════════════════════════════════════════════════════════════════════
 	if milestones["joined_mafia"] and not flags.in_mob then
-		warn("[MilestoneValidator] Ghost mafia milestone - clearing")
+		if not flags._ghost_mafia_logged then
+			flags._ghost_mafia_logged = true
+			print("[MilestoneValidator] Ghost mafia milestone - clearing")
+		end
 		milestones["joined_mafia"] = nil
 		fixes = fixes + 1
 	end
@@ -3538,7 +3594,11 @@ function LifeBackend:validateMilestones(state)
 	-- "Became Famous" milestone requires actual fame
 	-- ═══════════════════════════════════════════════════════════════════════
 	if milestones["became_famous"] and not flags.is_famous and not flags.fame_career then
-		warn("[MilestoneValidator] Ghost fame milestone - clearing")
+		-- Rate-limit this warning (was 145+ occurrences in logs)
+		if not flags._ghost_fame_logged then
+			flags._ghost_fame_logged = true
+			print("[MilestoneValidator] Ghost fame milestone - clearing")
+		end
 		milestones["became_famous"] = nil
 		fixes = fixes + 1
 	end
@@ -13310,8 +13370,15 @@ function LifeBackend:setupRemotes()
 		-- GLOBAL LEADERBOARD UPDATE: Record this life's achievements globally!
 		-- User complaint: "leaderboard... ITS FOR EVERYBODY WHO PLAYS GAME"
 		-- CRITICAL FIX: Use actualNetWorth, not just state.Money!
+		-- CRITICAL FIX: Wrapped in pcall to prevent any leaderboard errors from crashing death flow
+		-- BUG: "LifeBackend:153: attempt to call a nil value" (39 errors) was crashing the game
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, actualNetWorth)
+		local leaderboardOk, leaderboardErr = pcall(function()
+			updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, actualNetWorth)
+		end)
+		if not leaderboardOk then
+			warn("[LifeBackend] ⚠️ Leaderboard update failed (non-fatal):", tostring(leaderboardErr))
+		end
 
 		print("[LifeBackend] Death state set (Health=0), pushing to client...")
 
@@ -16075,16 +16142,27 @@ function LifeBackend:tickCareer(state)
 								-- SAFETY CHECK: Ensure next job category matches or is compatible
 								-- ═══════════════════════════════════════════════════════════════════════
 								local nextCategory = (nextJob.category or ""):lower()
-								local categoryMatches = (nextCategory == currentCategory) 
-									or (currentCategory == "entry" and nextCategory == "office")
-									or (currentCategory == "office" and nextCategory == "entry")
-									-- MINOR FIX #2: Hacker career progression compatibility
-									or (currentCategory == "hacker" and nextCategory == "tech" and (bestTrackName == "hacker_whitehat" or bestTrackName == "hacker"))
-								
-								if not categoryMatches then
+							local categoryMatches = (nextCategory == currentCategory) 
+								or (currentCategory == "entry" and nextCategory == "office")
+								or (currentCategory == "office" and nextCategory == "entry")
+								-- Hacker→tech is ALWAYS allowed (hacker IS a tech specialization)
+								or (currentCategory == "hacker" and nextCategory == "tech")
+								-- Tech→hacker is also allowed (can specialize)
+								or (currentCategory == "tech" and nextCategory == "hacker")
+								-- Criminal→criminal is always allowed
+								or (currentCategory == "criminal" and nextCategory == "criminal")
+							
+							if not categoryMatches then
+								-- Rate-limit these warnings to reduce log spam
+								if not self._lastAutoPromoWarn then self._lastAutoPromoWarn = {} end
+								local warnKey = currentJobId .. "_" .. (nextJobId or "")
+								local lastWarn = self._lastAutoPromoWarn[warnKey] or 0
+								if os.clock() - lastWarn > 60 then -- Max once per 60s per job pair
+									self._lastAutoPromoWarn[warnKey] = os.clock()
 									warn(string.format("[AUTO-PROMO BLOCKED] Category mismatch! Current: %s (%s) → Next: %s (%s) | Track: %s",
 										tostring(state.CurrentJob.name), currentCategory,
 										tostring(nextJob.name), nextCategory, tostring(bestTrackName)))
+								end
 								else
 									-- Grant flags from current job first (CRITICAL FIX #1: Use grantCareerFlag)
 									local currentJobDef = JobCatalog[currentJobId]
@@ -18667,7 +18745,12 @@ function LifeBackend:processDeathCleanup(state, player)
 		-- CRITICAL FIX: Use actualNetWorth, not just state.Money!
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		if player then
-			updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, actualNetWorth)
+			local lbOk, lbErr = pcall(function()
+				updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, actualNetWorth)
+			end)
+			if not lbOk then
+				warn("[LifeBackend] ⚠️ Leaderboard update failed (non-fatal):", tostring(lbErr))
+			end
 		end
 	end
 

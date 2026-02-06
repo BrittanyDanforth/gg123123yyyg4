@@ -1860,8 +1860,8 @@ SuperheroEvents.TrainingEvents = {
 				onResolve = function(state)
 					state.Flags.power_control = math.min(100, getPowerControl(state) + 15)
 					state:AddFeed("🎯 Your control becomes more precise than ever!")
-					-- Chance to advance stage
-					if state.Flags.power_control >= 50 and (state.Flags.superhero_stage or 0) < 3 then
+				-- Chance to advance stage
+				if getPowerControl(state) >= 50 and (state.Flags.superhero_stage or 0) < 3 then
 						advanceToTraining(state)
 						state:AddFeed("🌟 You've mastered the basics. Time for real challenges.")
 					end

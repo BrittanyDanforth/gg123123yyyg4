@@ -1271,15 +1271,25 @@ function Minigames:startDebate(callback, options)
 	}
 
 	-- Get the right question pool for this context
-	local questionPool = contextMap[context] or "general"
+	-- CRITICAL FIX: Handle nil/empty context without spamming warnings (was 49+ errors)
+	local safeContext = context
+	if not safeContext or safeContext == "" then
+		safeContext = "general"
+	end
+	-- Also try lowercase version
+	local contextLower = type(safeContext) == "string" and safeContext:lower() or "general"
+	local questionPool = contextMap[contextLower] or contextMap[safeContext] or "general"
 	local questions = self.contextQuestions[questionPool] or self.contextQuestions.general
 
-	-- CRITICAL FIX: Warn when falling back to general so we can add missing mappings
-	if not contextMap[context] then
-		warn("[Minigames] ⚠️ Unknown debate context: '" .. tostring(context) .. "' - using general pool. Add this context to contextMap!")
+	-- Only warn for TRULY unknown contexts (not nil/empty/general), and rate-limit
+	if not contextMap[contextLower] and not contextMap[safeContext] and safeContext ~= "general" then
+		-- Rate-limit: only warn once per context per session
+		self._unknownContextsWarned = self._unknownContextsWarned or {}
+		if not self._unknownContextsWarned[safeContext] then
+			self._unknownContextsWarned[safeContext] = true
+			warn("[Minigames] ⚠️ Unknown debate context: '" .. tostring(safeContext) .. "' - using general pool. Add this context to contextMap!")
+		end
 	end
-	
-	print("[Minigames] Using question pool: " .. questionPool .. " for context: " .. tostring(context))
 
 	for _, q in ipairs(questions) do
 		table.insert(shuffled, q)
