@@ -5172,10 +5172,14 @@ showDeathOverlay = function(causeText, age, canContinueAsKid, continueAsKidData)
 	end
 	
 	-- Wealth achievements
-	if money >= 100000000 then
-		table.insert(achievements, { icon = "👑", text = "Billionaire Club - $100M+ net worth" })
+	-- CRITICAL FIX: Billionaire Club was at $100M - should be $1B ($1,000,000,000)!
+	-- User complaint: "Billionaire club requires 100m (that's not a billionaire)"
+	if money >= 1000000000 then
+		table.insert(achievements, { icon = "👑", text = "Billionaire Club - $1B+ net worth" })
+	elseif money >= 100000000 then
+		table.insert(achievements, { icon = "💎", text = "Mega Rich - $100M+ net worth" })
 	elseif money >= 10000000 then
-		table.insert(achievements, { icon = "💎", text = "Mega Millionaire - $10M+ net worth" })
+		table.insert(achievements, { icon = "💰", text = "Mega Millionaire - $10M+ net worth" })
 	elseif money >= 1000000 then
 		table.insert(achievements, { icon = "💰", text = "Millionaire - $1M+ net worth" })
 	elseif money >= 100000 then

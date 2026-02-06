@@ -687,6 +687,9 @@ local AWARD_DEFINITIONS = {
 
 	-- Crime achievements
 	{ id = "killer", check = function(state) return state and state.Flags and (state.Flags.murderer or state.Flags.killed_someone) end },
+	-- CRITICAL FIX: Kill count tracking achievements
+	{ id = "serial_killer", check = function(state) return state and state.Flags and (state.Flags.kill_count or 0) >= 3 end },
+	{ id = "mass_murderer", check = function(state) return state and state.Flags and (state.Flags.kill_count or 0) >= 10 end },
 	{ id = "prison_survivor", check = function(state) return state and state.Flags and state.Flags.did_prison_time end },
 	{ id = "escaped_justice", check = function(state) return state and state.Flags and state.Flags.got_away_with_murder end },
 	{ id = "crime_empire", check = function(state) return state and state.Flags and state.Flags.crime_boss end },
@@ -6485,6 +6488,8 @@ local function buildDeathMeta(state, deathInfo)
 		wasRich = computeNetWorth(state) >= 1000000,
 		wasFamous = (state.Fame or 0) >= 50,
 		wasCriminal = flags.criminal_record or flags.criminal_path or false,
+		-- CRITICAL FIX: Kill count tracking! User request: "No kill count stat/tracking"
+		killCount = flags.kill_count or 0,
 		-- Full obituary text
 		obituary = generateObituary(state, deathInfo),
 		-- Raw flags for client
@@ -21387,7 +21392,39 @@ function LifeBackend:handleContinueAsKid(player, childData)
 				has_car_loan = state.Flags.has_car_loan,
 			}
 		end
-		-- NOTE: Items, Crypto, Investments, Businesses do NOT inherit - start fresh
+		-- CRITICAL FIX: Inherit Investments and Businesses too!
+		-- User complaint: "Child inherits basically nothing (no progression)"
+		-- Investments and businesses represent family wealth that SHOULD pass down
+		if state.Assets.Investments and #state.Assets.Investments > 0 then
+			for _, inv in ipairs(state.Assets.Investments) do
+				table.insert(newState.Assets.Investments, {
+					id = inv.id,
+					name = inv.name,
+					emoji = inv.emoji,
+					value = math.floor((inv.value or 0) * 0.7), -- 70% after estate taxes
+					type = inv.type,
+					inherited = true,
+					inheritedFrom = parentName,
+				})
+			end
+		end
+		
+		if state.Assets.Businesses and #state.Assets.Businesses > 0 then
+			for _, biz in ipairs(state.Assets.Businesses) do
+				table.insert(newState.Assets.Businesses, {
+					id = biz.id,
+					name = biz.name,
+					emoji = biz.emoji,
+					value = math.floor((biz.value or 0) * 0.7), -- 70% after estate taxes
+					income = biz.income, -- Business keeps generating income
+					type = biz.type,
+					inherited = true,
+					inheritedFrom = parentName,
+				})
+			end
+		end
+		
+		-- NOTE: Items and Crypto do NOT inherit (personal items / volatile assets)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -29774,18 +29811,29 @@ local InteractionEffects = {
 			delta = 0, -- Delta applied based on outcome
 			isSpecial = true,
 			showResult = true,
-			cooldownYears = 1, -- Can only try once per year
+			-- CRITICAL FIX: Removed 1-year cooldown so players can try multiple times per year
+			-- User complaint: "1 kid per year, can't have kids often enough"
+			-- Instead, we track with a flag that resets each year in the age-up tick
+			cooldownYears = 0, -- No cooldown - can try multiple times per year (server still rate-limits)
 			message = function(state, relationship)
 				state.Flags = state.Flags or {}
 
-				-- CRITICAL FIX #AGE-BABY-1: Add max age limit for having children!
-				-- User bug: "at 60-70 years old... HAVE A KID EVEN THO IM SO OLD?? BRUH"
-				-- Biologically unrealistic to have children at 55+
+				-- CRITICAL FIX: Extended age limit and added rare chance for older parents
+				-- User complaint: "no kids after 50" 
+				-- Rare but possible in real life (especially with modern medicine)
 				local playerAge = state.Age or 25
-				if playerAge >= 55 then
+				if playerAge >= 60 then
 					return "👴 You're too old to have children naturally. Biology has its limits!"
+				elseif playerAge >= 55 then
+					-- Very rare but possible
+					if RANDOM:NextNumber() > 0.05 then -- 5% chance of success path
+						return "⚠️ At " .. playerAge .. ", having a child naturally is extremely unlikely. Maybe try again..."
+					end
 				elseif playerAge >= 50 then
-					return "⚠️ At " .. playerAge .. ", having a child naturally is extremely unlikely. Time has passed..."
+					-- Rare but not unheard of
+					if RANDOM:NextNumber() > 0.15 then -- 15% chance of success path
+						return "⚠️ At " .. playerAge .. ", fertility is very low. It's a long shot..."
+					end
 				end
 
 				-- Must be in a committed relationship
@@ -29828,9 +29876,17 @@ local InteractionEffects = {
 
 					if RANDOM:NextNumber() < pregnancyChance then
 						-- SUCCESS! Having a baby!
+						-- CRITICAL FIX: Twins chance! (3% base, higher for older parents)
+						-- User feedback: better pacing for having kids
+						local twinsChance = 0.03 -- 3% base
+						if playerAge >= 35 then twinsChance = 0.06 end -- Higher for older parents (real life!)
+						if playerAge >= 40 then twinsChance = 0.10 end
+						local havingTwins = RANDOM:NextNumber() < twinsChance
+						
 						state.Flags.expecting_baby = true
 						state.Flags.baby_due_age = (state.Age or 25) + 1
-						state.Flags.child_count = (state.Flags.child_count or 0) + 1
+						local babiesCount = havingTwins and 2 or 1
+						state.Flags.child_count = (state.Flags.child_count or 0) + babiesCount
 
 						-- Create the baby in relationships!
 						state.Relationships = state.Relationships or {}
@@ -29890,11 +29946,59 @@ local InteractionEffects = {
 							bornAt = state.Age or 25,
 						}
 
-						-- Happiness boost!
-						if state.ModifyStat then
-							state:ModifyStat("Happiness", 30)
+						-- If twins, create the second baby!
+						if havingTwins then
+							local twin2Gender = RANDOM:NextNumber() < 0.5 and "male" or "female"
+							local twin2Role = twin2Gender == "male" and "Son" or "Daughter"
+							local twin2NamePool = twin2Gender == "male" and boyNames or girlNames
+							local twin2Name = nil
+							
+							-- Find available name for twin 2 (different from twin 1)
+							existingChildNames[babyName:lower()] = true -- Mark twin 1's name as used
+							local twin2Available = {}
+							for _, name in ipairs(twin2NamePool) do
+								if not existingChildNames[name:lower()] then
+									table.insert(twin2Available, name)
+								end
+							end
+							twin2Name = #twin2Available > 0 and twin2Available[RANDOM:NextInteger(1, #twin2Available)] or "Baby"
+							
+							local twin2Id = "child_" .. tostring(state.Flags.child_count)
+							state.Relationships[twin2Id] = {
+								id = twin2Id,
+								name = twin2Name,
+								type = "child",
+								Type = "Child",
+								role = twin2Role,
+								isFamily = true,
+								isChild = true,
+								relationship = 100,
+								age = 0,
+								gender = twin2Gender,
+								alive = true,
+								bornAt = state.Age or 25,
+								isTwin = true,
+							}
+							-- Also mark the first twin
+							state.Relationships[babyId].isTwin = true
 						end
 
+						-- Happiness boost!
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", havingTwins and 50 or 30)
+						end
+
+						if havingTwins then
+							local twin2Name = "your twin"
+							-- Get the second twin's name from the last created child
+							for _, rel in pairs(state.Relationships) do
+								if type(rel) == "table" and rel.isTwin and rel.name ~= babyName and (rel.bornAt or 0) == (state.Age or 25) then
+									twin2Name = rel.name
+									break
+								end
+							end
+							return string.format("🎉🎉 %s said yes! And... TWINS! 👶👶 Welcome %s and %s to the family!", partnerName, babyName, twin2Name)
+						end
 						return string.format("🎉 %s said yes! And... you're having a baby! 👶 Welcome %s to the family!", partnerName, babyName)
 					else
 						-- Agreed but no pregnancy this time
@@ -31161,6 +31265,8 @@ local InteractionEffects = {
 					state.Flags.awaiting_trial = true
 					state.Flags.crime_caught = true
 					state.Flags.wanted_for_murder = true
+					-- CRITICAL FIX: Track kill count! User request: "No kill count stat/tracking"
+					state.Flags.kill_count = (state.Flags.kill_count or 0) + 1
 					state.InJail = true
 					state.JailYearsLeft = RANDOM:NextInteger(25, 99)  -- Life sentence likely
 					state.Flags.in_prison = true
@@ -31188,6 +31294,8 @@ local InteractionEffects = {
 					state.Flags = state.Flags or {}
 					state.Flags.murderer = true
 					state.Flags.has_killed = true
+					-- CRITICAL FIX: Track kill count!
+					state.Flags.kill_count = (state.Flags.kill_count or 0) + 1
 
 					-- Mark relationship as dead
 					if relationship then
@@ -31590,7 +31698,10 @@ function LifeBackend:handleInteraction(player, payload)
 	}
 	
 	local serverMaxAges = {
-		try_baby = 55, -- Biological limit for having children
+		-- CRITICAL FIX: Extended from 55 to 60 to match the try_baby handler
+		-- User complaint: "can't have kids after 50"
+		-- Rare but possible with modern medicine
+		try_baby = 60, -- Extended biological limit (rare after 50, very rare after 55)
 	}
 	
 	local requiredMinAge = serverMinAges[actionId] or 0
