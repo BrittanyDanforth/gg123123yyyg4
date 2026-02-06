@@ -1320,13 +1320,14 @@ YouthAthleticsEvents.events = {
 		oneTime = true,
 		eligibility = function(state)
 			if not canPlaySports(state) then return false end
-			if not state.Flags then return true end
-			-- Already on varsity? No need
+			if not state.Flags then return false end
 			if state.Flags.varsity_basketball then return false end
-			return true
+			-- CRITICAL FIX: Need actual basketball experience!
+			local hasBasketballInterest = state.Flags.plays_basketball or state.Flags.school_basketball or
+				state.Flags.jv_basketball or state.Flags.basketball_prodigy or state.Flags.aau_player or
+				(state.Flags.athletic_talent and state.Flags.on_sports_team)
+			return hasBasketballInterest
 		end,
-		-- CRITICAL FIX: Block if player chose "I don't like sports"
-		-- CRITICAL FIX #CHAIN-20: Block for non-sports passions
 		blockedByFlags = { varsity_basketball = true, hates_sports = true, prefers_non_sports = true, declined_sports = true, passionate_coder = true, passionate_scientist = true, passionate_gamer = true, non_athletic_passion = true },
 		
 		choices = {
@@ -1386,9 +1387,17 @@ YouthAthleticsEvents.events = {
 		oneTime = true,
 		eligibility = function(state)
 			if not canPlaySports(state) then return false end
-			if not state.Flags then return true end
+			if not state.Flags then return false end
 			if state.Flags.varsity_football then return false end
-			return true
+			-- CRITICAL FIX: Need actual football experience, not just generic sports interest!
+			-- BUG: Player said "I love sports" but never specifically played football,
+			-- yet got varsity football tryout events. Need football-specific flags.
+			local hasFootballInterest = state.Flags.plays_football or state.Flags.school_football or
+				state.Flags.jv_football or state.Flags.football_star or state.Flags.quarterback or
+				state.Flags.football_talent or
+				-- Allow if they have generic athletic talent AND are on a sports team
+				(state.Flags.athletic_talent and state.Flags.on_sports_team)
+			return hasFootballInterest
 		end,
 		-- CRITICAL FIX: Block if player chose "I don't like sports"
 		-- CRITICAL FIX #CHAIN-21: Block for non-sports passions

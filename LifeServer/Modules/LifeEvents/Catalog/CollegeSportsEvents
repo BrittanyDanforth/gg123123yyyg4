@@ -325,13 +325,14 @@ CollegeSportsEvents.events = {
 			if not state.Flags then return false end
 			-- Must be in college but NOT already on team
 			if state.Flags.college_basketball then return false end
-			-- Need some basketball background
-			local hasBasketball = state.Flags.plays_basketball or state.Flags.athletic_background or
-								  state.Flags.jv_basketball or state.Flags.school_basketball
+			-- CRITICAL FIX: Need ACTUAL basketball experience, not just generic "athletic background"!
+			-- BUG: Player who chose "I love sports" as a kid but never played basketball was getting
+			-- basketball walk-on tryout events. athletic_background alone is too broad.
+			local hasBasketball = state.Flags.plays_basketball or
+								  state.Flags.jv_basketball or state.Flags.school_basketball or
+								  state.Flags.aau_player or state.Flags.basketball_prodigy
 			return hasBasketball and not state.Flags.in_prison
 		end,
-		-- CRITICAL FIX #WALKON-1: Removed tried_walkon block! Failing shouldn't permanently block future attempts!
-		-- Players should be able to try again next year (cooldown handles this)
 		blockedByFlags = { college_basketball = true },
 		cooldown = 2, -- Can try again after 2 years instead of being permanently blocked
 		
@@ -384,8 +385,10 @@ CollegeSportsEvents.events = {
 		eligibility = function(state)
 			if not state.Flags then return false end
 			if state.Flags.college_football then return false end
-			local hasFootball = state.Flags.plays_football or state.Flags.athletic_background or
-								state.Flags.jv_football or state.Flags.school_football
+			-- CRITICAL FIX: Need ACTUAL football experience, not just generic athletic_background
+			local hasFootball = state.Flags.plays_football or
+								state.Flags.jv_football or state.Flags.school_football or
+								state.Flags.varsity_football or state.Flags.football_star
 			return hasFootball and not state.Flags.in_prison
 		end,
 		-- CRITICAL FIX #WALKON-2: Removed tried_football_walkon block! Failing shouldn't permanently block future attempts!

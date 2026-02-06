@@ -9205,9 +9205,26 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 		print("[LifeClient] ⏰ Time Machine to baby detected from feed!")
 	end
 	-- Detect significant age decrease (went back more than 10 years) with baby state
+	-- CRITICAL FIX: Do NOT trigger Time Machine detection when this is a NEW LIFE after death!
+	-- BUG: Player dies at age 26, clicks "Start New Life", age goes from 26 to 0.
+	-- Old code saw age 26→0 and thought it was a Time Machine, skipping the gender picker entirely!
+	-- The player was stuck at age 0 with no intro screen.
+	-- FIX: Only detect Time Machine if the player is NOT dead and the name is the SAME (same person).
+	-- A new life after death will have a NEW name or no name, and the dead flag will be set.
 	if currentState and state.Age == 0 and currentState.Age and currentState.Age > 10 then
-		isTimeMachineToBaby = true
-		print("[LifeClient] ⏰ Major age rewind to baby detected! Old age:", currentState.Age)
+		local isDead = currentState.Flags and (currentState.Flags.dead or currentState.Flags.is_dead)
+		local healthZero = currentState.Stats and currentState.Stats.Health and currentState.Stats.Health <= 0
+		local nameChanged = (state.Name ~= currentState.Name) or (state.Name == nil) or (state.Name == "")
+		
+		-- Only Time Machine if: NOT dead, NOT health=0, and SAME name (same person rewinding)
+		if not isDead and not healthZero and not nameChanged then
+			isTimeMachineToBaby = true
+			print("[LifeClient] ⏰ Time Machine to baby detected! Old age:", currentState.Age, "Same name:", state.Name)
+		else
+			-- This is a NEW LIFE after death, not a time machine
+			isNewLife = true
+			print("[LifeClient] 🆕 New life after death detected (age rewind from", currentState.Age, "to 0, dead=", isDead, "nameChanged=", nameChanged, ")")
+		end
 	end
 
 	-- CRITICAL OVERRIDE: If data was restored from save, this is NOT a new life!
