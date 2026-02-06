@@ -954,8 +954,16 @@ local function canEventTrigger(event, state)
 	-- ═════════════════════════════════════════════════════════════════════════════════════
 	local primaryWish = flags.primary_wish_type
 	
-	if primaryWish then
-		-- Player has already made a childhood wish - block conflicting path events
+	-- CRITICAL FIX: God Mode users bypass the premium path mutex completely!
+	-- BUG: God Mode is supposed to let you be royalty AND mafia simultaneously,
+	-- but the mutex was blocking all cross-path events even for God Mode users.
+	local hasGodMode = flags.god_mode_gamepass or flags.god_mode or flags.godmode_owner or
+		(state.GamepassOwnership and state.GamepassOwnership.GOD_MODE) or
+		(state.GamepassOwnership and state.GamepassOwnership.godMode) or
+		(state.GodModeState and state.GodModeState.enabled)
+	
+	if primaryWish and not hasGodMode then
+		-- Player has already made a childhood wish AND doesn't have God Mode - block conflicting path events
 		local eventId = event.id or ""
 		local eventCategory = event.category or ""
 		
@@ -4834,6 +4842,68 @@ function LifeEvents.buildYearQueue(state, options)
 				if chosenEvent.isMilestone or chosenEvent.priority == "critical" then
 					return selectedEvents
 				end
+				-- Continue to allow other life events for variety
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: DOUBLE LIVES PATH EVENT INJECTION
+	-- BUG: "NOTHING pops up for double lives, it does nothing, I just age up years
+	-- and nothing happens" - Double Lives events were in "career" category but never
+	-- got special injection priority like superhero/criminal/hacker paths.
+	-- FIX: 60% chance each year to get a Double Lives event if on the path.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasDoubleLives = flags.double_lives_path_started or flags.has_secret_identity or
+		flags.corporate_spy or flags.underground_informant or flags.vigilante or
+		flags.fixer or flags.whistleblower or flags.double_agent
+	
+	if hasDoubleLives and age >= 18 and RANDOM_LOCAL:NextNumber() < 0.60 then
+		-- Find double lives events from the career category
+		local careerEvents = EventsByCategory["career"] or {}
+		local doubleLivesEvents = {}
+		for _, evt in ipairs(careerEvents) do
+			local evtId = (evt.id or ""):lower()
+			-- Match double lives events by ID pattern
+			if evtId:find("double_life") or evtId:find("secret_identity") or
+			   evtId:find("spy_mission") or evtId:find("informant") or
+			   evtId:find("vigilante") or evtId:find("fixer_") or
+			   evtId:find("whistleblower") or evtId:find("undercover") or
+			   evtId:find("covert") or evtId:find("secret_mission") or
+			   (evt.tags and type(evt.tags) == "table") then
+				-- Also check tags for double_life tag
+				local isDoubleLive = evtId:find("double_life") ~= nil
+				if not isDoubleLive and evt.tags then
+					for _, tag in ipairs(evt.tags) do
+						if tag == "double_life" or tag == "secret_identity" or tag == "spy" or
+						   tag == "informant" or tag == "vigilante" or tag == "fixer" then
+							isDoubleLive = true
+							break
+						end
+					end
+				end
+				if isDoubleLive then
+					table.insert(doubleLivesEvents, evt)
+				end
+			end
+		end
+		
+		if #doubleLivesEvents > 0 then
+			local eligibleEvents = {}
+			for _, event in ipairs(doubleLivesEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleEvents, event)
+					end
+				end
+			end
+			
+			if #eligibleEvents > 0 then
+				local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+				print("[LifeEvents] 🕵️ INJECTING DOUBLE LIVES EVENT:", chosenEvent.id)
+				table.insert(selectedEvents, chosenEvent)
+				recordEventShown(state, chosenEvent)
 				-- Continue to allow other life events for variety
 			end
 		end
