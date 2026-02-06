@@ -308,6 +308,27 @@ MafiaEvents.LifeEvents = {
 			onResolve = function(state)
 				-- CRITICAL: Force-set mafia membership flags
 				state.Flags = state.Flags or {}
+				
+				-- ROOT CAUSE FIX: Clear conflicting premium paths when joining mafia!
+				-- Without this, players end up with royalty+mafia simultaneously = CORRUPT STATE
+				local hasGodMode = state.Flags.god_mode_gamepass or state.Flags.god_mode
+				if not hasGodMode then
+					-- Clear royalty
+					state.Flags.is_royalty = nil
+					state.Flags.royal_birth = nil
+					state.Flags.born_royal = nil
+					state.Flags.dating_royalty = nil
+					state.Flags.royal_romance = nil
+					state.Flags.pursuing_royalty = nil
+					if state.RoyalState then state.RoyalState = nil end
+					-- Clear celebrity (unless crime-famous)
+					if not state.Flags.mob_fame then
+						state.Flags.fame_career = nil
+						state.Flags.is_famous = nil
+						state.Flags.pursuing_fame = nil
+					end
+				end
+				
 				state.Flags.in_mob = true
 				state.Flags.mafia_member = true
 				state.Flags.mafia_path_active = true
@@ -491,6 +512,23 @@ MafiaEvents.LifeEvents = {
 				onResolve = function(state)
 					-- CRITICAL: Force-set mafia membership flags
 					state.Flags = state.Flags or {}
+					
+					-- ROOT CAUSE FIX: Clear conflicting premium paths when joining mafia!
+					local hasGodMode = state.Flags.god_mode_gamepass or state.Flags.god_mode
+					if not hasGodMode then
+						state.Flags.is_royalty = nil
+						state.Flags.royal_birth = nil
+						state.Flags.born_royal = nil
+						state.Flags.dating_royalty = nil
+						state.Flags.pursuing_royalty = nil
+						if state.RoyalState then state.RoyalState = nil end
+						if not state.Flags.mob_fame then
+							state.Flags.fame_career = nil
+							state.Flags.is_famous = nil
+							state.Flags.pursuing_fame = nil
+						end
+					end
+					
 					state.Flags.in_mob = true
 					state.Flags.mafia_member = true
 					state.Flags.mafia_path_active = true

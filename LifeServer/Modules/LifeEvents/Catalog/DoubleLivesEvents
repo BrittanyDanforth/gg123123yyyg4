@@ -132,26 +132,7 @@ local events = {
 		id = "double_life_path_recruitment",
 		emoji = "🕵️",
 		title = "A Mysterious Contact",
-		text = function(state)
-			local jobContext = ""
-			if state.CurrentJob then
-				jobContext = "Your job gives you access to interesting circles. "
-			end
-			return string.format([[%sYou've been noticed.
-
-A message arrives through an encrypted channel. No sender name.
-
-"We've been watching you. You have potential. Discretion. Curiosity. The kind of person who could lead TWO lives."
-
-"There are opportunities for people like you. Money. Excitement. Secrets. All you have to do is choose which path interests you most."
-
-THREE PATHS ARE OFFERED:
-• 🕵️ INTELLIGENCE - Corporate espionage, information gathering
-• 🔍 INVESTIGATION - Working with authorities, solving crimes
-• 🦇 VIGILANTE - Taking justice into your own hands
-
-"Reply with your choice. This offer won't last forever."]], jobContext)
-		end,
+		text = "An encrypted message arrives on your phone. No sender name.\n\n\"We've been watching you. You have skills. Discretion. We need people who can lead two lives.\"\n\nChoose your secret identity:",
 		category = "career",
 		tags = { "double_life", "discovery", "path_start", "recruitment" },
 		weight = 100, -- CRITICAL: VERY HIGH weight for path players
@@ -2020,15 +2001,7 @@ What do you do?]]
 			elseif state.Relationships and state.Relationships.spouse then
 				partnerName = state.Relationships.spouse.name or partnerName
 			end
-			return string.format([[%s has been watching you lately.
-
-"You've been coming home late a lot. You always have your phone face down. You've got new passwords I don't know."
-
-They're staring at you, waiting for an explanation.
-
-"Is there something going on? Are you... seeing someone else?"
-
-If only it were that simple. How do you handle this?]], partnerName)
+			return partnerName .. " confronts you: \"You've been coming home late. Phone always face down. New passwords. Is there someone else?\"\n\nIf only it were that simple..."
 		end,
 		category = "career",
 		tags = { "double_life", "spouse", "suspicion", "relationship" },

@@ -954,8 +954,16 @@ local function canEventTrigger(event, state)
 	-- ═════════════════════════════════════════════════════════════════════════════════════
 	local primaryWish = flags.primary_wish_type
 	
-	if primaryWish then
-		-- Player has already made a childhood wish - block conflicting path events
+	-- CRITICAL FIX: God Mode users bypass the premium path mutex completely!
+	-- BUG: God Mode is supposed to let you be royalty AND mafia simultaneously,
+	-- but the mutex was blocking all cross-path events even for God Mode users.
+	local hasGodMode = flags.god_mode_gamepass or flags.god_mode or flags.godmode_owner or
+		(state.GamepassOwnership and state.GamepassOwnership.GOD_MODE) or
+		(state.GamepassOwnership and state.GamepassOwnership.godMode) or
+		(state.GodModeState and state.GodModeState.enabled)
+	
+	if primaryWish and not hasGodMode then
+		-- Player has already made a childhood wish AND doesn't have God Mode - block conflicting path events
 		local eventId = event.id or ""
 		local eventCategory = event.category or ""
 		
@@ -4313,28 +4321,63 @@ function LifeEvents.buildYearQueue(state, options)
 			end
 		else
 			-- NO God Mode: This is a CORRUPT state that should be cleaned
-			warn("[LifeEvents] CORRUPT STATE: Multiple premium paths without God Mode! Primary wish:", tostring(primaryWish))
-			warn("[LifeEvents] isRoyalty:", isRoyalty, "isDatingRoyalty:", isDatingRoyalty, "isInMob:", isInMob, "isFamous:", isFamous)
-			-- Force the primary_wish_type to be the correct one if available
+			-- CRITICAL FIX: Rate-limit these warnings to prevent spam (was 45+ errors in logs)
+			if not flags._corrupt_state_logged then
+				flags._corrupt_state_logged = true
+				warn("[LifeEvents] CORRUPT STATE: Multiple premium paths without God Mode! Primary wish:", tostring(primaryWish))
+				warn("[LifeEvents] isRoyalty:", isRoyalty, "isDatingRoyalty:", isDatingRoyalty, "isInMob:", isInMob, "isFamous:", isFamous)
+			end
+			-- ROOT CAUSE FIX: Actually CLEAR the conflicting state flags permanently!
+			-- Previously this only set local variables which reset every buildYearQueue call,
+			-- meaning the CORRUPT STATE warning fired every single time = 45+ errors.
+			-- Now we permanently fix the state so it never conflicts again.
 			if primaryWish == "royalty" then
-				-- Clear conflicting flags locally for this event selection
+				-- Clear conflicting flags PERMANENTLY on state
+				flags.in_mob = nil
+				flags.mafia_member = nil
+				flags.mafia_path_active = nil
+				if state.MobState then state.MobState = nil end
+				flags.fame_career = nil
+				flags.is_famous = nil
 				isInMob = false
 				isFamous = false
 			elseif primaryWish == "mafia" then
+				flags.is_royalty = nil
+				flags.royal_birth = nil
+				flags.born_royal = nil
+				flags.dating_royalty = nil
+				if state.RoyalState then state.RoyalState = nil end
+				flags.fame_career = nil
+				flags.is_famous = nil
 				isRoyalty = false
 				isDatingRoyalty = false
 				isFamous = false
 			elseif primaryWish == "celebrity" then
+				flags.in_mob = nil
+				flags.mafia_member = nil
+				if state.MobState then state.MobState = nil end
+				flags.is_royalty = nil
+				flags.royal_birth = nil
+				flags.born_royal = nil
+				flags.dating_royalty = nil
+				if state.RoyalState then state.RoyalState = nil end
 				isRoyalty = false
 				isDatingRoyalty = false
 				isInMob = false
 			else
 				-- No primary wish set - use royalty as default if royal, otherwise first available
 				if isRoyalty then
+					flags.in_mob = nil
+					flags.mafia_member = nil
+					if state.MobState then state.MobState = nil end
+					flags.fame_career = nil
+					flags.is_famous = nil
 					isInMob = false
 					isFamous = false
 					flags.primary_wish_type = "royalty"
 				elseif isInMob then
+					flags.fame_career = nil
+					flags.is_famous = nil
 					isFamous = false
 					flags.primary_wish_type = "mafia"
 				elseif isFamous then
@@ -4459,16 +4502,21 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ALSO check for events with isMilestone=true or priority="critical" that are eligible
+	-- CRITICAL FIX: Collect ALL eligible milestones and randomly pick one!
+	-- BUG: "The beginning life is always the same" - Previously picked the FIRST eligible
+	-- milestone from pairs() iteration which always returned the same event at the same age.
+	-- FIX: Collect all eligible milestones, then randomly select one for variety.
+	-- mustTrigger events still get absolute priority.
+	local eligibleMilestones = {}
+	local mustTriggerEvent = nil
+	
 	for eventId, event in pairs(AllEvents) do
 		if event.isMilestone or event.mustTrigger or event.priority == "critical" then
 			-- CRITICAL FIX: Skip superhero discovery events here!
-			-- They need to go through the explicit superhero injection path below (line 4200+)
-			-- to properly check flags and avoid being recorded before they're shown
 			local eventCategory = event.category or event._category or ""
 			if eventCategory == "superhero_discovery" or eventId:find("power_awakening") then
-				-- Skip - will be handled by superhero injection code
+				-- Skip - handled by superhero injection code
 			else
-				-- Check age eligibility
 				local minAge = event.minAge or 0
 				local maxAge = event.maxAge or 999
 				if age >= minAge and age <= maxAge then
@@ -4476,15 +4524,32 @@ function LifeEvents.buildYearQueue(state, options)
 					local isOneTime = event.oneTime
 					
 					if (occurCount == 0 or not isOneTime) and canEventTrigger(event, state) then
-						-- Priority milestone event should trigger!
-						table.insert(selectedEvents, event)
-						recordEventShown(state, event)
-						return selectedEvents -- Critical priority!
+						if event.mustTrigger then
+							mustTriggerEvent = event -- Absolute priority
+							break
+						end
+						table.insert(eligibleMilestones, event)
 					end
 				end
 			end
 		end
 	end
+	
+	-- mustTrigger events get absolute priority
+	if mustTriggerEvent then
+		table.insert(selectedEvents, mustTriggerEvent)
+		recordEventShown(state, mustTriggerEvent)
+		return selectedEvents
+	end
+	
+	-- Randomly select from eligible milestones (70% chance to use milestone, 30% skip for variety)
+	if #eligibleMilestones > 0 and RANDOM_LOCAL:NextNumber() < 0.70 then
+		local chosenMilestone = eligibleMilestones[RANDOM_LOCAL:NextInteger(1, #eligibleMilestones)]
+		table.insert(selectedEvents, chosenMilestone)
+		recordEventShown(state, chosenMilestone)
+		return selectedEvents
+	end
+	-- If we skip milestones (30% chance), fall through to regular event selection for variety!
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #STORY-ARC-1: STORY ARC FOLLOWUP EVENT INJECTION!
@@ -4799,6 +4864,71 @@ function LifeEvents.buildYearQueue(state, options)
 				if chosenEvent.isMilestone or chosenEvent.priority == "critical" then
 					return selectedEvents
 				end
+				-- Continue to allow other life events for variety
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: DOUBLE LIVES PATH EVENT INJECTION
+	-- BUG: "NOTHING pops up for double lives, it does nothing, I just age up years
+	-- and nothing happens" - Double Lives events were in "career" category but never
+	-- got special injection priority like superhero/criminal/hacker paths.
+	-- FIX: 60% chance each year to get a Double Lives event if on the path.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasDoubleLives = flags.double_lives_path_started or flags.has_secret_identity or
+		flags.corporate_spy or flags.underground_informant or flags.vigilante or
+		flags.fixer or flags.whistleblower or flags.double_agent
+	
+	-- CRITICAL FIX: 90% chance if player hasn't gotten their secret identity yet (recruitment pending)
+	-- 60% for subsequent mission events. This ensures the recruitment popup fires ASAP.
+	local doubleLivesChance = (hasDoubleLives and not flags.has_secret_identity) and 0.90 or 0.60
+	if hasDoubleLives and age >= 18 and RANDOM_LOCAL:NextNumber() < doubleLivesChance then
+		-- Find double lives events from the career category
+		local careerEvents = EventsByCategory["career"] or {}
+		local doubleLivesEvents = {}
+		for _, evt in ipairs(careerEvents) do
+			local evtId = (evt.id or ""):lower()
+			-- Match double lives events by ID pattern
+			if evtId:find("double_life") or evtId:find("secret_identity") or
+			   evtId:find("spy_mission") or evtId:find("informant") or
+			   evtId:find("vigilante") or evtId:find("fixer_") or
+			   evtId:find("whistleblower") or evtId:find("undercover") or
+			   evtId:find("covert") or evtId:find("secret_mission") or
+			   (evt.tags and type(evt.tags) == "table") then
+				-- Also check tags for double_life tag
+				local isDoubleLive = evtId:find("double_life") ~= nil
+				if not isDoubleLive and evt.tags then
+					for _, tag in ipairs(evt.tags) do
+						if tag == "double_life" or tag == "secret_identity" or tag == "spy" or
+						   tag == "informant" or tag == "vigilante" or tag == "fixer" then
+							isDoubleLive = true
+							break
+						end
+					end
+				end
+				if isDoubleLive then
+					table.insert(doubleLivesEvents, evt)
+				end
+			end
+		end
+		
+		if #doubleLivesEvents > 0 then
+			local eligibleEvents = {}
+			for _, event in ipairs(doubleLivesEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleEvents, event)
+					end
+				end
+			end
+			
+			if #eligibleEvents > 0 then
+				local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+				print("[LifeEvents] 🕵️ INJECTING DOUBLE LIVES EVENT:", chosenEvent.id)
+				table.insert(selectedEvents, chosenEvent)
+				recordEventShown(state, chosenEvent)
 				-- Continue to allow other life events for variety
 			end
 		end

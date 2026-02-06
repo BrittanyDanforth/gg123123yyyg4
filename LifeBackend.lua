@@ -1086,19 +1086,31 @@ function LifeBackend:clearConflictingPremiumStates(state, newPath)
 	if not state then return end
 	state.Flags = state.Flags or {}
 
+	-- CRITICAL FIX: Also clear milestones that reference the cleared path
+	-- ROOT CAUSE of "Ghost fame/mafia/royalty milestone" (145+ errors)
+	-- When we clear a premium path's flags, the milestone remains orphaned
+	state.Milestones = state.Milestones or {}
+	
 	if newPath == "royalty" then
 		-- Clear mafia state
 		state.Flags.in_mob = nil
 		state.Flags.mafia_member = nil
 		state.Flags.chose_mafia_path = nil
 		state.Flags.joined_mob = nil
+		state.Flags.mafia_path = nil
+		state.Flags.mafia_path_active = nil
+		state.Flags.pursuing_mafia = nil
+		state.Milestones["joined_mafia"] = nil -- Clear orphaned milestone
 		if state.MobState then
 			state.MobState = nil
 		end
 		-- Clear celebrity state (unless they're famous through royalty)
 		if not state.Flags.royal_fame then
 			state.Flags.fame_career = nil
+			state.Flags.is_famous = nil
 			state.Flags.chose_celebrity_path = nil
+			state.Flags.pursuing_fame = nil
+			state.Milestones["became_famous"] = nil -- Clear orphaned milestone
 		end
 		-- CRITICAL FIX: Clear old housing when becoming royalty (they move to palace!)
 		state.Flags.renting = nil
@@ -1126,34 +1138,61 @@ function LifeBackend:clearConflictingPremiumStates(state, newPath)
 		-- Clear royalty state
 		state.Flags.is_royalty = nil
 		state.Flags.royal_birth = nil
+		state.Flags.born_royal = nil
+		state.Flags.is_royal = nil
 		state.Flags.dating_royalty = nil
 		state.Flags.royal_romance = nil
 		state.Flags.chose_royalty_path = nil
 		state.Flags.royal_by_marriage = nil
+		state.Flags.pursuing_royalty = nil
+		state.Flags.royal_aspirant = nil
+		state.Milestones["became_royalty"] = nil -- Clear orphaned milestone
 		if state.RoyalState then
 			state.RoyalState = nil
 		end
 		-- Clear celebrity state
 		state.Flags.fame_career = nil
+		state.Flags.is_famous = nil
 		state.Flags.chose_celebrity_path = nil
+		state.Flags.pursuing_fame = nil
+		state.Milestones["became_famous"] = nil -- Clear orphaned milestone
+		-- Clear royal housing if set
+		if state.HousingState and state.HousingState.status == "royal_palace" then
+			state.HousingState.status = "with_parents"
+			state.HousingState.type = "family_home"
+		end
 	elseif newPath == "celebrity" then
 		-- Clear mafia state
 		state.Flags.in_mob = nil
 		state.Flags.mafia_member = nil
 		state.Flags.chose_mafia_path = nil
 		state.Flags.joined_mob = nil
+		state.Flags.mafia_path = nil
+		state.Flags.mafia_path_active = nil
+		state.Flags.pursuing_mafia = nil
+		state.Milestones["joined_mafia"] = nil -- Clear orphaned milestone
 		if state.MobState then
 			state.MobState = nil
 		end
 		-- Clear royalty state
 		state.Flags.is_royalty = nil
 		state.Flags.royal_birth = nil
+		state.Flags.born_royal = nil
+		state.Flags.is_royal = nil
 		state.Flags.dating_royalty = nil
 		state.Flags.royal_romance = nil
 		state.Flags.chose_royalty_path = nil
 		state.Flags.royal_by_marriage = nil
+		state.Flags.pursuing_royalty = nil
+		state.Flags.royal_aspirant = nil
+		state.Milestones["became_royalty"] = nil -- Clear orphaned milestone
 		if state.RoyalState then
 			state.RoyalState = nil
+		end
+		-- Clear royal housing if set
+		if state.HousingState and state.HousingState.status == "royal_palace" then
+			state.HousingState.status = "with_parents"
+			state.HousingState.type = "family_home"
 		end
 	end
 
@@ -1729,7 +1768,7 @@ LifeBackend.CAREER_FLAG_ALIASES = CAREER_FLAG_ALIASES
 
 -- CRITICAL FIX: Track when we last warned about conflicts to prevent log spam
 local _lastConflictWarn = {}
-local CONFLICT_WARN_COOLDOWN = 30 -- Only warn once per 30 seconds per player
+local CONFLICT_WARN_COOLDOWN = 300 -- Only warn once per 5 minutes per player (was 30s, generated 36 warns)
 
 function LifeBackend:validateStateConsistency(state)
 	if not state then return end
@@ -1915,7 +1954,11 @@ function LifeBackend:validateStateConsistency(state)
 		state.FameState = state.FameState or {}
 		if not state.FameState.careerPath and not state.FameState.currentStage then
 			-- Ghost fame flag - clear it
-			warn("[StateValidator] Ghost fame flag detected - clearing")
+			-- Rate-limited: only log once per session
+			if not flags._ghost_fame_flag_logged then
+				flags._ghost_fame_flag_logged = true
+				print("[StateValidator] Ghost fame flag detected - clearing")
+			end
 			flags.is_famous = nil
 		end
 	end
@@ -1925,9 +1968,58 @@ function LifeBackend:validateStateConsistency(state)
 	-- ═══════════════════════════════════════════════════════════════════════
 	if state.HousingState and state.HousingState.status == "royal_palace" then
 		if not isRoyalty and not flags.is_royalty then
-			warn("[StateValidator] Ghost palace status detected - resetting to with_parents")
+			-- Rate-limited: only log once per session
+			if not flags._ghost_palace_logged then
+				flags._ghost_palace_logged = true
+				print("[StateValidator] Ghost palace status detected - resetting to with_parents")
+			end
 			state.HousingState.status = "with_parents"
 			state.HousingState.type = "family_home"
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: SUPERHERO FLAG CORRUPTION REPAIR
+	-- BUG: power_control, hero_alignment, villain_alignment were set to boolean 'true'
+	-- instead of numbers, causing 48K+ "attempt to compare boolean < number" errors!
+	-- This repairs corrupted data on player load so the errors stop immediately.
+	-- ═══════════════════════════════════════════════════════════════════════
+	if flags.has_powers then
+		-- Fix power_control: must be number 0-100, NOT boolean
+		if flags.power_control ~= nil and type(flags.power_control) ~= "number" then
+			flags.power_control = 10 -- Reset corrupted boolean to safe default
+		end
+		-- Fix hero_alignment: must be number, NOT boolean
+		if flags.hero_alignment ~= nil and type(flags.hero_alignment) ~= "number" then
+			flags.hero_alignment = flags.hero_path and 50 or 0 -- Infer from hero_path boolean
+		end
+		-- Fix villain_alignment: must be number, NOT boolean
+		if flags.villain_alignment ~= nil and type(flags.villain_alignment) ~= "number" then
+			flags.villain_alignment = flags.villain_path and 50 or 0 -- Infer from villain_path boolean
+		end
+		-- Fix moral_alignment: must be number 0-100
+		if flags.moral_alignment ~= nil and type(flags.moral_alignment) ~= "number" then
+			flags.moral_alignment = 50
+		end
+		-- Fix power_level: must be number 1-10
+		if flags.power_level ~= nil and type(flags.power_level) ~= "number" then
+			flags.power_level = 1
+		end
+		-- Fix identity_safety: must be number
+		if flags.identity_safety ~= nil and type(flags.identity_safety) ~= "number" then
+			flags.identity_safety = 50
+		end
+		-- Fix power_progress: must be number
+		if flags.power_progress ~= nil and type(flags.power_progress) ~= "number" then
+			flags.power_progress = 0
+		end
+		-- Fix superhero_progress: must be number
+		if flags.superhero_progress ~= nil and type(flags.superhero_progress) ~= "number" then
+			flags.superhero_progress = 0
+		end
+		-- Fix superhero_stage: must be number
+		if flags.superhero_stage ~= nil and type(flags.superhero_stage) ~= "number" then
+			flags.superhero_stage = 1
 		end
 	end
 
@@ -2276,28 +2368,53 @@ function LifeBackend:validatePremiumFlags(state)
 	if primaryWish then
 		local wishMatchesState = false
 
+		-- CRITICAL FIX: Check for ACTIVE PATH pursuit, not just terminal state!
+		-- ROOT CAUSE of "Primary wish expired" (1.7K warnings): The check only looked for
+		-- terminal states (is_royalty, in_mob, is_famous) but not pursuit states.
+		-- Players who started a path and are ACTIVELY pursuing it (pursuing_royalty, pursuing_mafia, etc.)
+		-- should NOT have their wish cleared - they're still on the path!
 		if primaryWish == "royalty" then
-			wishMatchesState = flags.is_royalty or flags.dating_royalty or flags.palace_wish
+			wishMatchesState = flags.is_royalty or flags.dating_royalty or flags.palace_wish or
+				flags.pursuing_royalty or flags.royal_aspirant or flags.royal_by_marriage or
+				(state.Paths and state.Paths.active == "royal") or
+				(state.Paths and state.Paths.active == "royal_born")
 		elseif primaryWish == "mafia" then
-			wishMatchesState = flags.in_mob or flags.power_wish
+			wishMatchesState = flags.in_mob or flags.power_wish or flags.pursuing_mafia or
+				flags.mafia_aspirant or flags.mafia_path_active or
+				(state.Paths and state.Paths.active == "mafia")
 		elseif primaryWish == "celebrity" then
-			wishMatchesState = flags.is_famous or flags.fame_career or flags.fame_wish
+			wishMatchesState = flags.is_famous or flags.fame_career or flags.fame_wish or
+				flags.pursuing_fame or flags.celebrity_aspirant or
+				(state.Paths and state.Paths.active == "celebrity")
+		elseif primaryWish == "superhero" then
+			wishMatchesState = flags.has_powers or flags.pursuing_powers or
+				flags.superhero_path_started or
+				(state.Paths and state.Paths.active == "superhero")
+		elseif primaryWish == "political" then
+			wishMatchesState = flags.pursuing_politics or flags.political_aspirant or
+				flags.elected_official or
+				(state.Paths and state.Paths.active == "political")
+		elseif primaryWish == "crime" then
+			wishMatchesState = flags.criminal_path or flags.criminal_aspirant or
+				flags.crime_path_active or
+				(state.Paths and state.Paths.active == "criminal")
+		elseif primaryWish == "double_lives" then
+			wishMatchesState = flags.double_lives_path_started or
+				(state.Paths and state.Paths.active == "double_lives")
+		elseif primaryWish == "hacker" then
+			wishMatchesState = flags.hacker_path_started or
+				(state.Paths and state.Paths.active == "hacker")
 		end
 
-		-- If wish exists but no progression, check if they should still have events trigger
+		-- Only clear wish if player truly has NO connection to the path AND is old
 		if not wishMatchesState then
-			-- Keep the wish - player may still be waiting for follow-up event
-			-- But clear if they're too old for wish events
 			local age = state.Age or 0
-			if age > 40 then
-				-- Only warn once per player to reduce log spam
-				if not flags._wish_expired_logged then
-					warn("[RVS] Primary wish expired: Player too old for wish events - clearing")
-					flags._wish_expired_logged = true
-				end
+			if age > 60 then
+				-- Player is 60+ with no path flags at all - safely clear the stale wish
 				flags.primary_wish_type = nil
 				fixes = fixes + 1
 			end
+			-- Under 60: keep the wish, player might still pursue it
 		end
 	end
 
@@ -2352,7 +2469,7 @@ function LifeBackend:validateEventChains(state)
 		if not encounterOccurred and age > 35 then
 			-- LOG SPAM FIX: Only warn once per player
 			if not flags._royal_wish_expired_logged then
-				warn("[RVS] Royal wish expired: Never encountered royalty by age 35 - clearing wish")
+				print("[RVS] Royal wish expired: Never encountered royalty by age 35 - clearing wish")
 				flags._royal_wish_expired_logged = true
 			end
 			flags.palace_wish = nil
@@ -2370,7 +2487,7 @@ function LifeBackend:validateEventChains(state)
 		if not approachOccurred and age > 35 then
 			-- LOG SPAM FIX: Only warn once per player
 			if not flags._mafia_wish_expired_logged then
-				warn("[RVS] Mafia wish expired: Never approached by age 35 - clearing wish")
+				print("[RVS] Mafia wish expired: Never approached by age 35 - clearing wish")
 				flags._mafia_wish_expired_logged = true
 			end
 			flags.power_wish = nil
@@ -2388,7 +2505,7 @@ function LifeBackend:validateEventChains(state)
 		if not discoveryOccurred and age > 35 then
 			-- LOG SPAM FIX: Only warn once per player
 			if not flags._fame_wish_expired_logged then
-				warn("[RVS] Fame wish expired: Never discovered by age 35 - clearing wish")
+				print("[RVS] Fame wish expired: Never discovered by age 35 - clearing wish")
 				flags._fame_wish_expired_logged = true
 			end
 			flags.fame_wish = nil
@@ -3509,7 +3626,10 @@ function LifeBackend:validateMilestones(state)
 	-- "Became Royalty" milestone requires actual royalty
 	-- ═══════════════════════════════════════════════════════════════════════
 	if milestones["became_royalty"] and not flags.is_royalty and not flags.royal_birth then
-		warn("[MilestoneValidator] Ghost royalty milestone - clearing")
+		if not flags._ghost_royalty_logged then
+			flags._ghost_royalty_logged = true
+			print("[MilestoneValidator] Ghost royalty milestone - clearing")
+		end
 		milestones["became_royalty"] = nil
 		fixes = fixes + 1
 	end
@@ -3524,7 +3644,10 @@ function LifeBackend:validateMilestones(state)
 	-- "Joined Mafia" milestone requires actual mob membership
 	-- ═══════════════════════════════════════════════════════════════════════
 	if milestones["joined_mafia"] and not flags.in_mob then
-		warn("[MilestoneValidator] Ghost mafia milestone - clearing")
+		if not flags._ghost_mafia_logged then
+			flags._ghost_mafia_logged = true
+			print("[MilestoneValidator] Ghost mafia milestone - clearing")
+		end
 		milestones["joined_mafia"] = nil
 		fixes = fixes + 1
 	end
@@ -3538,7 +3661,11 @@ function LifeBackend:validateMilestones(state)
 	-- "Became Famous" milestone requires actual fame
 	-- ═══════════════════════════════════════════════════════════════════════
 	if milestones["became_famous"] and not flags.is_famous and not flags.fame_career then
-		warn("[MilestoneValidator] Ghost fame milestone - clearing")
+		-- Rate-limit this warning (was 145+ occurrences in logs)
+		if not flags._ghost_fame_logged then
+			flags._ghost_fame_logged = true
+			print("[MilestoneValidator] Ghost fame milestone - clearing")
+		end
 		milestones["became_famous"] = nil
 		fixes = fixes + 1
 	end
@@ -13310,8 +13437,15 @@ function LifeBackend:setupRemotes()
 		-- GLOBAL LEADERBOARD UPDATE: Record this life's achievements globally!
 		-- User complaint: "leaderboard... ITS FOR EVERYBODY WHO PLAYS GAME"
 		-- CRITICAL FIX: Use actualNetWorth, not just state.Money!
+		-- CRITICAL FIX: Wrapped in pcall to prevent any leaderboard errors from crashing death flow
+		-- BUG: "LifeBackend:153: attempt to call a nil value" (39 errors) was crashing the game
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, actualNetWorth)
+		local leaderboardOk, leaderboardErr = pcall(function()
+			updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, actualNetWorth)
+		end)
+		if not leaderboardOk then
+			warn("[LifeBackend] ⚠️ Leaderboard update failed (non-fatal):", tostring(leaderboardErr))
+		end
 
 		print("[LifeBackend] Death state set (Health=0), pushing to client...")
 
@@ -16075,16 +16209,27 @@ function LifeBackend:tickCareer(state)
 								-- SAFETY CHECK: Ensure next job category matches or is compatible
 								-- ═══════════════════════════════════════════════════════════════════════
 								local nextCategory = (nextJob.category or ""):lower()
-								local categoryMatches = (nextCategory == currentCategory) 
-									or (currentCategory == "entry" and nextCategory == "office")
-									or (currentCategory == "office" and nextCategory == "entry")
-									-- MINOR FIX #2: Hacker career progression compatibility
-									or (currentCategory == "hacker" and nextCategory == "tech" and (bestTrackName == "hacker_whitehat" or bestTrackName == "hacker"))
-								
-								if not categoryMatches then
+							local categoryMatches = (nextCategory == currentCategory) 
+								or (currentCategory == "entry" and nextCategory == "office")
+								or (currentCategory == "office" and nextCategory == "entry")
+								-- Hacker→tech is ALWAYS allowed (hacker IS a tech specialization)
+								or (currentCategory == "hacker" and nextCategory == "tech")
+								-- Tech→hacker is also allowed (can specialize)
+								or (currentCategory == "tech" and nextCategory == "hacker")
+								-- Criminal→criminal is always allowed
+								or (currentCategory == "criminal" and nextCategory == "criminal")
+							
+							if not categoryMatches then
+								-- Rate-limit these warnings to reduce log spam
+								if not self._lastAutoPromoWarn then self._lastAutoPromoWarn = {} end
+								local warnKey = currentJobId .. "_" .. (nextJobId or "")
+								local lastWarn = self._lastAutoPromoWarn[warnKey] or 0
+								if os.clock() - lastWarn > 60 then -- Max once per 60s per job pair
+									self._lastAutoPromoWarn[warnKey] = os.clock()
 									warn(string.format("[AUTO-PROMO BLOCKED] Category mismatch! Current: %s (%s) → Next: %s (%s) | Track: %s",
 										tostring(state.CurrentJob.name), currentCategory,
 										tostring(nextJob.name), nextCategory, tostring(bestTrackName)))
+								end
 								else
 									-- Grant flags from current job first (CRITICAL FIX #1: Use grantCareerFlag)
 									local currentJobDef = JobCatalog[currentJobId]
@@ -18667,7 +18812,12 @@ function LifeBackend:processDeathCleanup(state, player)
 		-- CRITICAL FIX: Use actualNetWorth, not just state.Money!
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		if player then
-			updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, actualNetWorth)
+			local lbOk, lbErr = pcall(function()
+				updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, actualNetWorth)
+			end)
+			if not lbOk then
+				warn("[LifeBackend] ⚠️ Leaderboard update failed (non-fatal):", tostring(lbErr))
+			end
 		end
 	end
 
@@ -26718,20 +26868,29 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 
 	if jobCategory == "entertainment" then
 		state.Flags.entertainment_experience = true
-		state.Flags.fame_career = true
-		-- CRITICAL FIX: Set pursuing_fame for ALL entertainment careers!
-		-- This enables fame path events to trigger for free players (influencer/streamer)
-		-- User feedback: "Story paths don't do much" - events weren't triggering
-		state.Flags.pursuing_fame = true
+		-- CRITICAL FIX: Only set fame_career if player isn't on a DIFFERENT premium path!
+		-- ROOT CAUSE of "CORRUPT STATE: Multiple premium paths" - entertainment jobs were
+		-- setting fame_career=true even for royalty/mafia players who happened to have
+		-- an entertainment job, causing them to appear as being on the celebrity path too.
+		local isOnOtherPremiumPath = (state.Flags.is_royalty or state.Flags.in_mob) and 
+			not (state.Flags.god_mode_gamepass or state.Flags.god_mode)
+		if not isOnOtherPremiumPath then
+			state.Flags.fame_career = true
+			state.Flags.pursuing_fame = true
+		end
 	end
 
-	-- CRITICAL FIX: Esports careers are also fame careers!
+	-- Esports careers are also fame careers (same premium path protection)
 	if jobCategory == "esports" then
 		state.Flags.esports_experience = true
-		state.Flags.fame_career = true
-		state.Flags.pursuing_fame = true
 		state.Flags.gamer = true
 		state.Flags.content_creator = true
+		local isOnOtherPremiumPath = (state.Flags.is_royalty or state.Flags.in_mob) and 
+			not (state.Flags.god_mode_gamepass or state.Flags.god_mode)
+		if not isOnOtherPremiumPath then
+			state.Flags.fame_career = true
+			state.Flags.pursuing_fame = true
+		end
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -32363,10 +32522,32 @@ function LifeBackend:startStoryPath(player, pathId)
 	state.ActivePath = pathId
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Set path-specific flags to trigger related events!
-	-- User feedback: "Story paths don't do much" - need flags to enable event triggers
+	-- CRITICAL FIX: CLEAR CONFLICTING PREMIUM PATHS when starting a new premium path!
+	-- ROOT CAUSE of "CORRUPT STATE: Multiple premium paths" (45+ errors)
+	-- When a player starts a new premium path, we MUST clear any old conflicting ones.
+	-- Otherwise they end up with royalty+mafia+celebrity simultaneously = broken state.
+	-- God Mode users are exempt - they can have multiple paths.
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	state.Flags = state.Flags or {}
+	local isPremiumPath = (pathId == "celebrity" or pathId == "royal" or pathId == "royal_born" or pathId == "mafia")
+	local hasGodMode = state.Flags.god_mode_gamepass or state.Flags.god_mode or
+		(state.GamepassOwnership and state.GamepassOwnership.GOD_MODE) or
+		(state.GodModeState and state.GodModeState.enabled)
+	
+	if isPremiumPath and not hasGodMode then
+		-- Map path IDs to the clearConflicting parameter names
+		local clearPathName = pathId
+		if pathId == "royal" or pathId == "royal_born" then
+			clearPathName = "royalty"
+		end
+		self:clearConflictingPremiumStates(state, clearPathName)
+		print("[StartPath] Cleared conflicting premium paths for new path:", pathId)
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- Set path-specific flags to trigger related events!
+	-- User feedback: "Story paths don't do much" - need flags to enable event triggers
+	-- ═══════════════════════════════════════════════════════════════════════════════
 
 	if pathId == "celebrity" then
 		-- Celebrity/Fame path flags - triggers fame-related events

@@ -1225,16 +1225,56 @@ local function safeSetTextSize(textElement, size)
 end
 
 -- CRITICAL FIX: Safe constraint creation to prevent MaxTextSize < MinTextSize errors
+-- ERROR: "Failed to set UITextSizeConstraint's MaxFontSize as it is smaller than MinFontSize" (9.9K errors)
+-- Root cause: When setting MaxTextSize before MinTextSize, if new Max < existing Min, Roblox throws.
+-- Fix: ALWAYS set MinTextSize first (to a low value), then MaxTextSize, then MinTextSize to final value.
 local function safeTextConstraint(parent, minSize, maxSize)
 	local constraint = Instance.new("UITextSizeConstraint")
 	-- Ensure max >= min
-	local safeMin = math.max(6, minSize or 8)
+	local safeMin = math.max(4, minSize or 8)
 	local safeMax = math.max(safeMin + 1, maxSize or 20)
-	constraint.MinTextSize = safeMin
+	-- CRITICAL: Set Min to 1 first, then Max, then final Min - prevents ordering error
+	constraint.MinTextSize = 1
 	constraint.MaxTextSize = safeMax
+	constraint.MinTextSize = safeMin
 	constraint.Parent = parent
 	return constraint
 end
+
+-- CRITICAL FIX: Patch ALL existing UITextSizeConstraints on startup to prevent the 9.9K errors
+-- The error occurs when external code/UIComponents sets MaxFontSize < MinFontSize
+-- This globally fixes any constraints created by UIComponents or other modules
+task.defer(function()
+	local player = Players.LocalPlayer
+	if not player then return end
+	local playerGui = player:FindFirstChildOfClass("PlayerGui")
+	if not playerGui then return end
+	
+	-- Fix existing constraints
+	local function fixConstraint(constraint)
+		if constraint:IsA("UITextSizeConstraint") then
+			local ok, _ = pcall(function()
+				if constraint.MaxTextSize < constraint.MinTextSize then
+					constraint.MinTextSize = math.max(1, constraint.MaxTextSize - 1)
+				end
+			end)
+		end
+	end
+	
+	-- Fix all existing constraints
+	for _, desc in ipairs(playerGui:GetDescendants()) do
+		fixConstraint(desc)
+	end
+	
+	-- Fix future constraints as they're added
+	playerGui.DescendantAdded:Connect(function(desc)
+		if desc:IsA("UITextSizeConstraint") then
+			task.defer(function()
+				fixConstraint(desc)
+			end)
+		end
+	end)
+end)
 
 -- Get responsive padding - more compact on tiny phones
 local function padSize(base)
@@ -1745,6 +1785,9 @@ local function showResultPopup(data, callback)
 	ResultUI.title.Text = data.title or "What Happened"
 	-- CRITICAL UI FIX: More descriptive default body text
 	local bodyText = data.body or "Something happened, but the details are unclear."
+	-- CRITICAL FIX: Collapse multiple newlines in result popups too
+	bodyText = bodyText:gsub("\n\n\n+", "\n\n")
+	bodyText = bodyText:match("^%s*(.-)%s*$") or bodyText
 	if bodyText == "" then
 		bodyText = isPositive and "Things worked out in your favor!" or "That didn't go as planned..."
 	end
@@ -5666,18 +5709,41 @@ showEvent = function(payload)
 		-- Normal cards should look the same as before!
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		local bodyText = payload.text or ""
+		
+		-- CRITICAL FIX: Collapse multiple newlines to prevent giant gaps in event cards!
+		-- BUG: Double Lives events use [[...]] multiline strings which create \n\n gaps
+		-- that push cards off screen. Collapse any 3+ newlines to just 2 (one blank line).
+		bodyText = bodyText:gsub("\n\n\n+", "\n\n") -- Collapse 3+ newlines to 2
+		-- Also trim leading/trailing whitespace
+		bodyText = bodyText:match("^%s*(.-)%s*$") or bodyText
+		
 		local textLen = #bodyText
 		local baseBodyTextSize = Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 16 or textSize(18))
 		local adjustedBodyTextSize = baseBodyTextSize
 		local adjustedLineHeight = Device.IS_TINY_PHONE and 1.2 or (Device.IS_SMALL_PHONE and 1.25 or 1.35)
 		
-		-- Only shrink text for VERY long content (300+ characters)
-		if textLen > 400 then
-			adjustedBodyTextSize = Device.IS_TINY_PHONE and 11 or (Device.IS_SMALL_PHONE and 12 or 14)
+		-- CRITICAL FIX: Progressive text shrinking AND truncation for long content
+		-- BUG: "card was completely off screen on top and bottom" for very long event text
+		-- The card uses AutomaticSize which expands infinitely - need to cap text length
+		local maxChars = Device.IS_TINY_PHONE and 250 or (Device.IS_SMALL_PHONE and 300 or 400)
+		
+		if textLen > 500 then
+			-- VERY long text - aggressive shrink + truncate
+			adjustedBodyTextSize = Device.IS_TINY_PHONE and 10 or (Device.IS_SMALL_PHONE and 11 or 12)
+			adjustedLineHeight = 1.05
+			if textLen > maxChars then
+				bodyText = bodyText:sub(1, maxChars) .. "..."
+				textLen = #bodyText
+			end
+		elseif textLen > 400 then
+			adjustedBodyTextSize = Device.IS_TINY_PHONE and 11 or (Device.IS_SMALL_PHONE and 12 or 13)
 			adjustedLineHeight = 1.1
 		elseif textLen > 300 then
-			adjustedBodyTextSize = Device.IS_TINY_PHONE and 12 or (Device.IS_SMALL_PHONE and 14 or 16)
+			adjustedBodyTextSize = Device.IS_TINY_PHONE and 12 or (Device.IS_SMALL_PHONE and 14 or 15)
 			adjustedLineHeight = 1.15
+		elseif textLen > 200 then
+			adjustedBodyTextSize = Device.IS_TINY_PHONE and 13 or (Device.IS_SMALL_PHONE and 15 or 16)
+			adjustedLineHeight = 1.2
 		end
 		
 		-- CRITICAL FIX: Use safe text size setter to prevent UITextSizeConstraint errors
@@ -9165,9 +9231,26 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 		print("[LifeClient] ⏰ Time Machine to baby detected from feed!")
 	end
 	-- Detect significant age decrease (went back more than 10 years) with baby state
+	-- CRITICAL FIX: Do NOT trigger Time Machine detection when this is a NEW LIFE after death!
+	-- BUG: Player dies at age 26, clicks "Start New Life", age goes from 26 to 0.
+	-- Old code saw age 26→0 and thought it was a Time Machine, skipping the gender picker entirely!
+	-- The player was stuck at age 0 with no intro screen.
+	-- FIX: Only detect Time Machine if the player is NOT dead and the name is the SAME (same person).
+	-- A new life after death will have a NEW name or no name, and the dead flag will be set.
 	if currentState and state.Age == 0 and currentState.Age and currentState.Age > 10 then
-		isTimeMachineToBaby = true
-		print("[LifeClient] ⏰ Major age rewind to baby detected! Old age:", currentState.Age)
+		local isDead = currentState.Flags and (currentState.Flags.dead or currentState.Flags.is_dead)
+		local healthZero = currentState.Stats and currentState.Stats.Health and currentState.Stats.Health <= 0
+		local nameChanged = (state.Name ~= currentState.Name) or (state.Name == nil) or (state.Name == "")
+		
+		-- Only Time Machine if: NOT dead, NOT health=0, and SAME name (same person rewinding)
+		if not isDead and not healthZero and not nameChanged then
+			isTimeMachineToBaby = true
+			print("[LifeClient] ⏰ Time Machine to baby detected! Old age:", currentState.Age, "Same name:", state.Name)
+		else
+			-- This is a NEW LIFE after death, not a time machine
+			isNewLife = true
+			print("[LifeClient] 🆕 New life after death detected (age rewind from", currentState.Age, "to 0, dead=", isDead, "nameChanged=", nameChanged, ")")
+		end
 	end
 
 	-- CRITICAL OVERRIDE: If data was restored from save, this is NOT a new life!

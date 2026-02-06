@@ -1555,10 +1555,17 @@ SuperheroEvents.TrainingEvents = {
 				setFlags = { studied_powers = true },
 				feedText = "You learned about others like you...",
 				onResolve = function(state)
-					state.Flags.power_knowledge = (state.Flags.power_knowledge or 0) + 1
+					-- CRITICAL FIX: power_knowledge could be boolean (set by setFlags = { studied_powers = true })
+					local currentKnowledge = state.Flags.power_knowledge
+					if type(currentKnowledge) ~= "number" then currentKnowledge = 0 end
+					state.Flags.power_knowledge = currentKnowledge + 1
 					-- CRITICAL FIX: Give power_progress for StoryPathsScreen advancement!
-					state.Flags.power_progress = (state.Flags.power_progress or 0) + 2
-					state.Flags.superhero_progress = (state.Flags.superhero_progress or 0) + 2
+					local currentProgress = state.Flags.power_progress
+					if type(currentProgress) ~= "number" then currentProgress = 0 end
+					state.Flags.power_progress = currentProgress + 2
+					local currentSHProgress = state.Flags.superhero_progress
+					if type(currentSHProgress) ~= "number" then currentSHProgress = 0 end
+					state.Flags.superhero_progress = currentSHProgress + 2
 					state:AddFeed("📖 You learned valuable information about powers! (+2 Progress)")
 				end,
 			},
@@ -1860,8 +1867,8 @@ SuperheroEvents.TrainingEvents = {
 				onResolve = function(state)
 					state.Flags.power_control = math.min(100, getPowerControl(state) + 15)
 					state:AddFeed("🎯 Your control becomes more precise than ever!")
-					-- Chance to advance stage
-					if state.Flags.power_control >= 50 and (state.Flags.superhero_stage or 0) < 3 then
+				-- Chance to advance stage
+				if getPowerControl(state) >= 50 and (state.Flags.superhero_stage or 0) < 3 then
 						advanceToTraining(state)
 						state:AddFeed("🌟 You've mastered the basics. Time for real challenges.")
 					end
