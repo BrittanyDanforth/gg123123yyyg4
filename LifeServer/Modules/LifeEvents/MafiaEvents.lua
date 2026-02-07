@@ -131,9 +131,9 @@ local function grantMafiaProgress(state, amount)
 	if not hasMafiaGamepass(state) then return end
 	state.Flags = state.Flags or {}
 	-- Update mafia_progress for StoryPathsScreen (if on path)
-	state.Flags.mafia_progress = (state.Flags.mafia_progress or 0) + amount
+	state.Flags.mafia_progress = (type(state.Flags.mafia_progress) == "number" and state.Flags.mafia_progress or 0) + amount
 	-- Also update mob_respect flag (for gamepass users not on path)
-	state.Flags.mob_respect = (state.Flags.mob_respect or 0) + amount
+	state.Flags.mob_respect = (type(state.Flags.mob_respect) == "number" and state.Flags.mob_respect or 0) + amount
 	-- Also update MobState.respect (authoritative for rank - works for gamepass owners)
 	state.MobState = state.MobState or {}
 	state.MobState.respect = (state.MobState.respect or 0) + amount

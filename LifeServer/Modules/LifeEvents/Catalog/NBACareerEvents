@@ -18,6 +18,15 @@ local NBACareerEvents = {}
 
 local RANDOM = Random.new()
 
+-- Safe numeric flag getter: prevents crashes when flags are boolean instead of number
+local function safeNumFlag(state, flagName, default)
+	default = default or 0
+	if not state or not state.Flags then return default end
+	local val = state.Flags[flagName]
+	if type(val) == "number" then return val end
+	return default
+end
+
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- HELPER FUNCTIONS
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -354,7 +363,7 @@ NBACareerEvents.events = {
 					state.Flags = state.Flags or {}
 					state.Flags.declined_basketball = true
 					-- CRITICAL FIX: Track declining sports
-					state.Flags.sports_declines = (state.Flags.sports_declines or 0) + 1
+					state.Flags.sports_declines = safeNumFlag(state, "sports_declines", 0) + 1
 					if state.Flags.sports_declines >= 2 then
 						state.Flags.hates_sports = true
 					end
@@ -1148,7 +1157,7 @@ NBACareerEvents.events = {
 					
 					if roll + bonus >= 55 then
 						state.Flags.nba_allstar = true
-						state.Flags.nba_allstar_count = (state.Flags.nba_allstar_count or 0) + 1
+						state.Flags.nba_allstar_count = safeNumFlag(state, "nba_allstar_count", 0) + 1
 						state.Fame = math.min(100, (state.Fame or 0) + 20)
 						local bonusMoney = RANDOM:NextInteger(200000, 600000)
 						state.Money = (state.Money or 0) + bonusMoney
@@ -1209,7 +1218,7 @@ NBACareerEvents.events = {
 						local finalsRoll = RANDOM:NextInteger(1, 100) + bonus
 						if finalsRoll >= 60 then
 							state.Flags.nba_champion = true
-							state.Flags.nba_rings = (state.Flags.nba_rings or 0) + 1
+							state.Flags.nba_rings = safeNumFlag(state, "nba_rings", 0) + 1
 							state.Fame = 100
 							local prize = RANDOM:NextInteger(3000000, 12000000)
 							state.Money = (state.Money or 0) + prize
@@ -1282,7 +1291,7 @@ NBACareerEvents.events = {
 					
 					if roll + bonus >= 65 then
 						state.Flags.nba_mvp = true
-						state.Flags.nba_mvp_count = (state.Flags.nba_mvp_count or 0) + 1
+						state.Flags.nba_mvp_count = safeNumFlag(state, "nba_mvp_count", 0) + 1
 						state.Fame = 100
 						local mvpBonus = RANDOM:NextInteger(8000000, 20000000)
 						state.Money = (state.Money or 0) + mvpBonus
@@ -1780,7 +1789,7 @@ NBACareerEvents.events = {
 				feedText = "Complete performance!",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
-					state.Flags.triple_double_count = (state.Flags.triple_double_count or 0) + 1
+					state.Flags.triple_double_count = safeNumFlag(state, "triple_double_count", 0) + 1
 					local count = state.Flags.triple_double_count
 					state.Fame = math.min(100, (state.Fame or 0) + 5)
 					

@@ -19,6 +19,15 @@ local YouthAthleticsEvents = {}
 
 local RANDOM = Random.new()
 
+-- Safe numeric flag getter: prevents crashes when flags are boolean instead of number
+local function safeNumFlag(state, flagName, default)
+	default = default or 0
+	if not state or not state.Flags then return default end
+	local val = state.Flags[flagName]
+	if type(val) == "number" then return val end
+	return default
+end
+
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- HELPER FUNCTIONS
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -232,7 +241,7 @@ YouthAthleticsEvents.events = {
 					state.Flags.sports_preference_set = true
 					state.Flags.prefers_non_sports = true
 					state.Flags.declined_sports = true
-					state.Flags.sports_declines = (state.Flags.sports_declines or 0) + 1
+					state.Flags.sports_declines = safeNumFlag(state, "sports_declines", 0) + 1
 					
 					local roll = RANDOM:NextInteger(1, 100)
 					if roll <= 50 then
@@ -526,7 +535,7 @@ YouthAthleticsEvents.events = {
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.declined_sports = true
-					state.Flags.sports_declines = (state.Flags.sports_declines or 0) + 1
+					state.Flags.sports_declines = safeNumFlag(state, "sports_declines", 0) + 1
 					state:AddFeed("📚 You'd rather do something else. Sports don't appeal to you.")
 				end,
 			},

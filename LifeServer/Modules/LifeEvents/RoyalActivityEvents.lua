@@ -713,12 +713,12 @@ function RoyalActivityEvents.processChoice(state, choice)
 		-- CRITICAL FIX #502: Handle favor for stage progression!
 		-- Bug: Royal activities never increased royal_favor so players couldn't progress!
 		if choice.royaltyEffect.favor then
-			state.Flags.royal_favor = (state.Flags.royal_favor or 0) + choice.royaltyEffect.favor
+			state.Flags.royal_favor = (type(state.Flags.royal_favor) == "number" and state.Flags.royal_favor or 0) + choice.royaltyEffect.favor
 			state.Flags.royal_progress = state.Flags.royal_favor
 			state.RoyalState.favor = state.Flags.royal_favor
 		end
 		if choice.royaltyEffect.royal_favor then
-			state.Flags.royal_favor = (state.Flags.royal_favor or 0) + choice.royaltyEffect.royal_favor
+			state.Flags.royal_favor = (type(state.Flags.royal_favor) == "number" and state.Flags.royal_favor or 0) + choice.royaltyEffect.royal_favor
 			state.Flags.royal_progress = state.Flags.royal_favor
 			state.RoyalState.favor = state.Flags.royal_favor
 		end

@@ -711,7 +711,7 @@ Teen.events = {
 				feedText = "Organized sports aren't your thing.",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
-					state.Flags.sports_declines = (state.Flags.sports_declines or 0) + 1
+					state.Flags.sports_declines = (type(state.Flags.sports_declines) == "number" and state.Flags.sports_declines or 0) + 1
 					if state.Flags.sports_declines >= 2 then
 						state.Flags.hates_sports = true
 					end

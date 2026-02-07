@@ -15,6 +15,15 @@
 -- Using math.random() directly can cause issues on Roblox - use Random.new() instead
 local RANDOM = Random.new()
 
+-- Safe numeric flag getter: prevents crashes when flags are boolean instead of number
+local function safeNumFlag(state, flagName, default)
+	default = default or 0
+	if not state or not state.Flags then return default end
+	local val = state.Flags[flagName]
+	if type(val) == "number" then return val end
+	return default
+end
+
 local events = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- ENTRY INTO RACING
@@ -478,7 +487,7 @@ local events = {
 					if minigameResult and minigameResult.success then
 						state.Flags = state.Flags or {}
 						state.Flags.world_champion = true
-						state.Flags.championships_won = (state.Flags.championships_won or 0) + 1
+						state.Flags.championships_won = safeNumFlag(state, "championships_won", 0) + 1
 						state.Stats = state.Stats or {}
 						-- CRITICAL FIX: Use ModifyStat for proper clamping, or clamp manually
 						if state.ModifyStat then

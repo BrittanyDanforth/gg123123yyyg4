@@ -13,6 +13,15 @@
 
 local RANDOM = Random.new()
 
+-- Safe numeric flag getter: prevents crashes when flags are boolean instead of number
+local function safeNumFlag(state, flagName, default)
+	default = default or 0
+	if not state or not state.Flags then return default end
+	local val = state.Flags[flagName]
+	if type(val) == "number" then return val end
+	return default
+end
+
 -- ═════════════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #RVS-CRIME-1: Premium path blocking
 -- Crime empire events should NEVER fire for royalty or celebrity players
@@ -84,7 +93,7 @@ local function isCrimeBoss(state)
 	if not state.Flags then return false end
 	return state.Flags.crime_boss == true or state.Flags.kingpin == true
 		or state.Flags.crime_boss_status == true
-		or (state.Flags.crime_reputation or 0) >= 100
+		or safeNumFlag(state, "crime_reputation", 0) >= 100
 end
 
 -- CRITICAL FIX: Street/Mid/High level functions now work for non-path users too!
@@ -419,7 +428,7 @@ local events = {
 				onResolve = function(state, minigameWon)
 					if minigameWon then
 						state:ModifyStat("Happiness", 15)
-						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 15
+						state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 15
 						state:AddFeed("👊 You earned respect on the streets. They won't mess with you again.")
 					else
 						state:ModifyStat("Health", -20)
@@ -433,7 +442,7 @@ local events = {
 				feedText = "Negotiation is sometimes the smarter play.",
 				setFlags = { diplomatic_criminal = true },
 				onResolve = function(state)
-					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 5
+					state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 5
 					state:AddFeed("🤝 You worked out a deal. Smart move.")
 				end,
 			},
@@ -449,7 +458,7 @@ local events = {
 						state:ModifyStat("Health", -5)
 						state:AddFeed("🚔 Things got heated. Now you might have cops looking.")
 					else
-						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 25
+						state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 25
 						state:AddFeed("🔪 Message received. Your reputation just grew.")
 					end
 				end,
@@ -483,7 +492,7 @@ local events = {
 		-- CRITICAL FIX: Works for BOTH story path AND gamepass users
 		blockedByFlags = { in_prison = true, has_crew = true },
 		eligibility = function(state)
-			return isActiveCriminal(state) and (state.Flags.crime_reputation or 0) >= 20
+			return isActiveCriminal(state) and safeNumFlag(state, "crime_reputation", 0) >= 20
 		end,
 		choices = {
 			{
@@ -493,7 +502,7 @@ local events = {
 				setFlags = { has_crew = true, small_crew = true, crime_rank = "operator" },
 				onResolve = function(state)
 					state.Flags.crew_size = 4
-					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 20
+					state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 20
 					state:AddFeed("👥 You now have a crew. Operations can expand.")
 				end,
 			},
@@ -504,7 +513,7 @@ local events = {
 				setFlags = { has_crew = true, large_crew = true, crime_rank = "operator" },
 				onResolve = function(state)
 					state.Flags.crew_size = 12
-					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 30
+					state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 30
 					state.Flags.more_heat = true
 					state:AddFeed("🌐 Big crew means big operations - and more attention.")
 				end,
@@ -515,7 +524,7 @@ local events = {
 				feedText = "Lone wolf. Less risk, less reward.",
 				setFlags = { solo_operator = true, crime_rank = "operator" },
 				onResolve = function(state)
-					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 10
+					state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 10
 					state:AddFeed("🤐 Operating alone keeps things clean.")
 				end,
 			},
@@ -556,7 +565,7 @@ local events = {
 					if minigameWon then
 						local payout = RANDOM:NextInteger(50000, 200000)
 						state.Money = (state.Money or 0) + payout
-						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 50
+						state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 50
 						state.Flags.legendary_heist = true
 						state:ModifyStat("Happiness", 30)
 						state:AddFeed(string.format("🏦 THE HEIST WAS A SUCCESS! Scored $%d!", payout))
@@ -581,7 +590,7 @@ local events = {
 					if minigameWon then
 						local payout = RANDOM:NextInteger(20000, 80000)
 						state.Money = (state.Money or 0) + payout
-						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 30
+						state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 30
 						state:ModifyStat("Happiness", 20)
 						state:AddFeed(string.format("💎 Clean getaway! Scored $%d in jewels!", payout))
 					else
@@ -607,7 +616,7 @@ local events = {
 					if roll < 0.7 then
 						local payout = RANDOM:NextInteger(15000, 45000)
 						state.Money = (state.Money or 0) + payout
-						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 20
+						state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 20
 						state:ModifyStat("Happiness", 15)
 						state:AddFeed(string.format("📦 Cargo secured! Made $%d.", payout))
 					else
@@ -653,7 +662,7 @@ local events = {
 			difficulty = "hard",
 		},
 		eligibility = function(state)
-			return isActiveCriminal(state) and (state.Flags.crime_reputation or 0) >= 50
+			return isActiveCriminal(state) and safeNumFlag(state, "crime_reputation", 0) >= 50
 		end,
 		choices = {
 			{
@@ -664,13 +673,13 @@ local events = {
 				minigameRequired = true,
 				onResolve = function(state, minigameWon)
 					if minigameWon then
-						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 40
+						state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 40
 						state.Flags.crime_rank = "lieutenant"
 						state.Flags.expanded_territory = true
 						state:ModifyStat("Happiness", 20)
 						state:AddFeed("⚔️ Victory! Your territory doubled. You're a lieutenant now.")
 					else
-						state.Flags.crew_size = math.max(1, (state.Flags.crew_size or 4) - 2)
+						state.Flags.crew_size = math.max(1, safeNumFlag(state, "crew_size", 4) - 2)
 						state:ModifyStat("Health", -25)
 						state:AddFeed("⚔️ The war cost you. Lost crew members and took hits.")
 					end
@@ -683,11 +692,11 @@ local events = {
 				onResolve = function(state)
 					local roll = RANDOM:NextNumber()
 					if roll < 0.6 then
-						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 15
+						state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 15
 						state:ModifyStat("Happiness", 10)
 						state:AddFeed("🤝 Truce established. You kept your territory and made a connection.")
 					else
-						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) - 10
+						state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) - 10
 						state:AddFeed("🤝 They saw it as weakness. Lost some respect but avoided bloodshed.")
 					end
 				end,
@@ -700,7 +709,7 @@ local events = {
 				onResolve = function(state)
 					-- CRITICAL FIX: Prevent negative money (eligibility check ensures we have enough)
 					state.Money = math.max(0, (state.Money or 0) - 50000)
-					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 25
+					state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 25
 					state.Flags.businessman_criminal = true
 					state:AddFeed("💰 Paid $50,000. They're out. Business as usual.")
 				end,
@@ -730,7 +739,7 @@ local events = {
 		-- CRITICAL FIX: Works for BOTH story path AND gamepass users
 		blockedByFlags = { in_prison = true },
 		eligibility = function(state)
-			return isActiveCriminal(state) and (state.Flags.crime_reputation or 0) >= 40
+			return isActiveCriminal(state) and safeNumFlag(state, "crime_reputation", 0) >= 40
 		end,
 		choices = {
 			{
@@ -741,7 +750,7 @@ local events = {
 				onResolve = function(state)
 					local payout = RANDOM:NextInteger(25000, 75000)
 					state.Money = (state.Money or 0) + payout
-					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 20
+					state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 20
 					state:AddFeed(string.format("🕵️ First tip paid off! Made $%d from insider trading.", payout))
 				end,
 			},
@@ -791,7 +800,7 @@ local events = {
 		-- CRITICAL FIX: Works for BOTH story path AND gamepass users
 		blockedByFlags = { in_prison = true, is_underboss = true },
 		eligibility = function(state)
-			return isActiveCriminal(state) and (state.Flags.crime_reputation or 0) >= 80
+			return isActiveCriminal(state) and safeNumFlag(state, "crime_reputation", 0) >= 80
 		end,
 		choices = {
 			{
@@ -800,7 +809,7 @@ local events = {
 				feedText = "You've reached the top. Almost.",
 				setFlags = { is_underboss = true, crime_rank = "underboss", organized_crime = true },
 				onResolve = function(state)
-					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 50
+					state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 50
 					local payout = RANDOM:NextInteger(100000, 300000)
 					state.Money = (state.Money or 0) + payout
 					state:AddFeed(string.format("🎩 Welcome to the organization. Signing bonus: $%d", payout))
@@ -812,7 +821,7 @@ local events = {
 				feedText = "You answer to no one.",
 				setFlags = { independent_boss = true, crime_rank = "independent_boss" },
 				onResolve = function(state)
-					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 30
+					state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 30
 					state:AddFeed("🏆 You're building your own empire. Respect.")
 				end,
 			},
@@ -932,7 +941,7 @@ local events = {
 						state.Flags.has_job = nil
 						state:AddFeed(string.format("🚔 They got you. %d years.", state.JailYearsLeft))
 					else
-						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 10
+						state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 10
 						state:AddFeed("🏃 Stayed cool under pressure. Cops got nothing.")
 					end
 				end,
@@ -969,8 +978,8 @@ local events = {
 				minigameRequired = true,
 				onResolve = function(state, minigameWon)
 					if minigameWon then
-						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 20
-						state.Flags.crew_size = math.max(1, (state.Flags.crew_size or 4) - 1)
+						state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 20
+						state.Flags.crew_size = math.max(1, safeNumFlag(state, "crew_size", 4) - 1)
 						state:AddFeed("😤 The rat's been dealt with. Message sent.")
 					else
 						state:ModifyStat("Health", -15)
@@ -998,7 +1007,7 @@ local events = {
 				feedText = "Use them to your advantage.",
 				setFlags = { counter_intelligence = true },
 				onResolve = function(state)
-					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 15
+					state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 15
 					state:AddFeed("📦 Fed them bad intel. Cops chasing ghosts now.")
 				end,
 			},
@@ -1019,7 +1028,7 @@ local events = {
 		-- CRITICAL FIX: Works for BOTH story path AND gamepass users
 		blockedByFlags = { in_prison = true },
 		eligibility = function(state)
-			return isActiveCriminal(state) and (state.Flags.crime_reputation or 0) >= 30 and (state.Money or 0) >= 20000
+			return isActiveCriminal(state) and safeNumFlag(state, "crime_reputation", 0) >= 30 and (state.Money or 0) >= 20000
 		end,
 		choices = {
 			{
@@ -1031,7 +1040,7 @@ local events = {
 					state.Money = math.max(0, (state.Money or 0) - 20000)
 					local roll = RANDOM:NextNumber()
 					if roll < 0.6 then
-						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 25
+						state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 25
 						local monthly = RANDOM:NextInteger(5000, 15000)
 						state.Money = (state.Money or 0) + monthly * 2
 						state:AddFeed(string.format("🏙️ New city operation successful! Making $%d/month.", monthly))
@@ -1049,7 +1058,7 @@ local events = {
 				onResolve = function(state)
 					-- CRITICAL FIX: Prevent negative money
 					state.Money = math.max(0, (state.Money or 0) - 10000)
-					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 15
+					state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 15
 					local payout = RANDOM:NextInteger(15000, 50000)
 					state.Money = (state.Money or 0) + payout
 					state:AddFeed(string.format("💻 Digital operations established. First score: $%d", payout))
@@ -1065,7 +1074,7 @@ local events = {
 				onResolve = function(state)
 					-- CRITICAL FIX: Prevent negative money
 					state.Money = math.max(0, (state.Money or 0) - 50000)
-					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 10
+					state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 10
 					state:AddFeed("🏭 Opened a laundromat. Now you can clean your money.")
 				end,
 			},
@@ -1122,7 +1131,7 @@ local events = {
 						state.CurrentJob = nil
 						state:AddFeed("🚔 That was dumb. Caught the very next day!")
 					else
-						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 5
+						state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 5
 						local payout = RANDOM:NextInteger(200, 800)
 						state.Money = (state.Money or 0) + payout
 						state:AddFeed(string.format("🤷 Risk pays off. Made $%d.", payout))
@@ -1135,7 +1144,7 @@ local events = {
 				feedText = "Work smarter, not harder.",
 				setFlags = { smart_criminal = true },
 				onResolve = function(state)
-					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 3
+					state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 3
 					state:AddFeed("🧠 New methods, same hustle. Smarter now.")
 				end,
 			},
@@ -1174,7 +1183,7 @@ local events = {
 					else
 						local payout = RANDOM:NextInteger(5000, 15000)
 						state.Money = (state.Money or 0) + payout
-						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 15
+						state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 15
 						state:ModifyStat("Happiness", 15)
 						state:AddFeed(string.format("🚗 Sold to a chop shop for $%d!", payout))
 					end
@@ -1191,7 +1200,7 @@ local events = {
 					else
 						local payout = RANDOM:NextInteger(8000, 20000)
 						state.Money = (state.Money or 0) + payout
-						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 18
+						state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 18
 						state:AddFeed(string.format("🔍 All clear. Clean getaway. Made $%d.", payout))
 					end
 				end,
@@ -1220,7 +1229,7 @@ local events = {
 		cooldown = 5,
 		blockedByFlags = { in_prison = true },
 		eligibility = function(state) 
-			return isActiveCriminal(state) and (state.Flags.crime_reputation or 0) >= 25
+			return isActiveCriminal(state) and safeNumFlag(state, "crime_reputation", 0) >= 25
 		end,
 		choices = {
 			{
@@ -1228,7 +1237,7 @@ local events = {
 				effects = { Happiness = 10 },
 				feedText = "Time to think bigger.",
 				onResolve = function(state)
-					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 20
+					state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 20
 					local payout = RANDOM:NextInteger(3000, 10000)
 					state.Money = (state.Money or 0) + payout
 					state:AddFeed(string.format("💪 Expanded your reach. Monthly take increased by $%d!", payout))
@@ -1240,7 +1249,7 @@ local events = {
 				setFlags = { crime_connections = true },
 				feedText = "Network is everything.",
 				onResolve = function(state)
-					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 15
+					state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 15
 					state:AddFeed("🤝 Made valuable contacts in the underground.")
 				end,
 			},
@@ -1252,7 +1261,7 @@ local events = {
 				onResolve = function(state)
 					state.Money = math.max(0, (state.Money or 0) - 5000)
 					state.Flags.has_protection = true
-					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 10
+					state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 10
 					state:AddFeed("🛡️ Paid $5,000 for muscle. Now you have protection.")
 				end,
 			},
@@ -1292,7 +1301,7 @@ local events = {
 		storyArcTotal = 3,
 		blockedByFlags = { in_prison = true, big_heist_started = true },
 		eligibility = function(state) 
-			return isActiveCriminal(state) and (state.Flags.crime_reputation or 0) >= 50
+			return isActiveCriminal(state) and safeNumFlag(state, "crime_reputation", 0) >= 50
 		end,
 		choices = {
 			{
@@ -1301,7 +1310,7 @@ local events = {
 				setFlags = { big_heist_started = true, heist_planning = true },
 				feedText = "The planning begins...",
 				onResolve = function(state)
-					state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 10
+					state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 10
 					-- Schedule the next part of the heist for next year
 					state.PendingStoryArcs = state.PendingStoryArcs or {}
 					state.PendingStoryArcs.big_heist = {
@@ -1459,7 +1468,7 @@ local events = {
 						-- SUCCESS!
 						local payout = premiumTeam and RANDOM:NextInteger(500000, 2000000) or RANDOM:NextInteger(100000, 500000)
 						state.Money = (state.Money or 0) + payout
-						state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + 75
+						state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + 75
 						state.Flags.legendary_heist = true
 						state.Flags.big_heist_success = true
 						state:AddFeed(string.format("💰💰💰 THE HEIST WAS A SUCCESS! You walked away with $%s! LEGENDARY!", string.format("%d", payout)))

@@ -8,6 +8,15 @@
 
 local EarlyLifeEvents = {}
 
+-- Safe numeric flag getter: prevents crashes when flags are boolean instead of number
+local function safeNumFlag(state, flagName, default)
+	default = default or 0
+	if not state or not state.Flags then return default end
+	local val = state.Flags[flagName]
+	if type(val) == "number" then return val end
+	return default
+end
+
 EarlyLifeEvents.events = {
 	-- ══════════════════════════════════════════════════════════════════════════════
 	-- BABY YEARS (0-2) - Life's earliest moments
@@ -903,7 +912,7 @@ EarlyLifeEvents.events = {
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					-- CRITICAL FIX: Track declining sports to prevent future sports events
-					state.Flags.sports_declines = (state.Flags.sports_declines or 0) + 1
+					state.Flags.sports_declines = safeNumFlag(state, "sports_declines", 0) + 1
 					state.Flags.declined_sports_day = true
 					if state.Flags.sports_declines >= 2 then
 						state.Flags.hates_sports = true
@@ -977,7 +986,7 @@ EarlyLifeEvents.events = {
 				feedText = "You watch from the bench...",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
-					state.Flags.sports_declines = (state.Flags.sports_declines or 0) + 1
+					state.Flags.sports_declines = safeNumFlag(state, "sports_declines", 0) + 1
 					if state.Flags.sports_declines >= 3 then
 						state.Flags.hates_sports = true
 					end
@@ -1044,7 +1053,7 @@ EarlyLifeEvents.events = {
 				feedText = "You find something else to do...",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
-					state.Flags.sports_declines = (state.Flags.sports_declines or 0) + 1
+					state.Flags.sports_declines = safeNumFlag(state, "sports_declines", 0) + 1
 					if state.Flags.sports_declines >= 3 then
 						state.Flags.hates_sports = true
 					end
@@ -1108,7 +1117,7 @@ EarlyLifeEvents.events = {
 				feedText = "Sports aren't your thing...",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
-					state.Flags.sports_declines = (state.Flags.sports_declines or 0) + 1
+					state.Flags.sports_declines = safeNumFlag(state, "sports_declines", 0) + 1
 					if state.Flags.sports_declines >= 3 then
 						state.Flags.hates_sports = true
 					end
@@ -1171,7 +1180,7 @@ EarlyLifeEvents.events = {
 				feedText = "Not interested...",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
-					state.Flags.sports_declines = (state.Flags.sports_declines or 0) + 1
+					state.Flags.sports_declines = safeNumFlag(state, "sports_declines", 0) + 1
 					if state.Flags.sports_declines >= 3 then
 						state.Flags.hates_sports = true
 					end
