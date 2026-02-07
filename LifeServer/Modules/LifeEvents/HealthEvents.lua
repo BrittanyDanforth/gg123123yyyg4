@@ -1456,7 +1456,7 @@ HealthEvents.events = {
 				state.Flags.doctor_checkup = nil
 				state.Flags.recent_checkup = nil
 				-- Add medical debt
-				state.Flags.total_debt = (state.Flags.total_debt or 0) + 10000
+				state.Flags.total_debt = (type(state.Flags.total_debt) == "number" and state.Flags.total_debt or 0) + 10000
 				state.Flags.cancer_treatment_rounds = 1
 				local roll = math.random()
 				if roll < 0.35 then
@@ -1527,7 +1527,7 @@ HealthEvents.events = {
 				eligibility = function(state) return (state.Money or 0) >= 5000, "💸 Can't afford treatment ($5,000 needed)" end,
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
-					local rounds = (state.Flags.cancer_treatment_rounds or 1) + 1
+					local rounds = (type(state.Flags.cancer_treatment_rounds) == "number" and state.Flags.cancer_treatment_rounds or 1) + 1
 					state.Flags.cancer_treatment_rounds = rounds
 					
 					-- Each round has a chance to beat it, improved by previous rounds
@@ -1614,7 +1614,7 @@ HealthEvents.events = {
 			feedText = "🎗️ Free treatment continues at the charity ward.",
 			onResolve = function(state)
 				state.Flags = state.Flags or {}
-				local rounds = (state.Flags.cancer_treatment_rounds or 1) + 1
+				local rounds = (type(state.Flags.cancer_treatment_rounds) == "number" and state.Flags.cancer_treatment_rounds or 1) + 1
 				state.Flags.cancer_treatment_rounds = rounds
 				state.Flags.charity_care = true
 				-- Lower chance than paid treatment (20% vs 25% base)

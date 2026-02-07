@@ -19,6 +19,15 @@ local YouthAthleticsEvents = {}
 
 local RANDOM = Random.new()
 
+-- Safe numeric flag getter: prevents crashes when flags are boolean instead of number
+local function safeNumFlag(state, flagName, default)
+	default = default or 0
+	if not state or not state.Flags then return default end
+	local val = state.Flags[flagName]
+	if type(val) == "number" then return val end
+	return default
+end
+
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- HELPER FUNCTIONS
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -232,7 +241,7 @@ YouthAthleticsEvents.events = {
 					state.Flags.sports_preference_set = true
 					state.Flags.prefers_non_sports = true
 					state.Flags.declined_sports = true
-					state.Flags.sports_declines = (state.Flags.sports_declines or 0) + 1
+					state.Flags.sports_declines = safeNumFlag(state, "sports_declines", 0) + 1
 					
 					local roll = RANDOM:NextInteger(1, 100)
 					if roll <= 50 then
@@ -526,7 +535,7 @@ YouthAthleticsEvents.events = {
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.declined_sports = true
-					state.Flags.sports_declines = (state.Flags.sports_declines or 0) + 1
+					state.Flags.sports_declines = safeNumFlag(state, "sports_declines", 0) + 1
 					state:AddFeed("📚 You'd rather do something else. Sports don't appeal to you.")
 				end,
 			},
@@ -1331,10 +1340,11 @@ YouthAthleticsEvents.events = {
 			if not canPlaySports(state) then return false end
 			if not state.Flags then return false end
 			if state.Flags.varsity_basketball then return false end
-			-- CRITICAL FIX: Need actual basketball experience!
+			-- CRITICAL FIX: Need BASKETBALL-SPECIFIC experience only!
+			-- Don't allow generic athletic_talent + on_sports_team fallback
+			-- because that triggers for ANY sport (baseball player gets basketball tryouts)
 			local hasBasketballInterest = state.Flags.plays_basketball or state.Flags.school_basketball or
-				state.Flags.jv_basketball or state.Flags.basketball_prodigy or state.Flags.aau_player or
-				(state.Flags.athletic_talent and state.Flags.on_sports_team)
+				state.Flags.jv_basketball or state.Flags.basketball_prodigy or state.Flags.aau_player
 			return hasBasketballInterest
 		end,
 		blockedByFlags = { varsity_basketball = true, hates_sports = true, prefers_non_sports = true, declined_sports = true, passionate_coder = true, passionate_scientist = true, passionate_gamer = true, non_athletic_passion = true },
@@ -1398,14 +1408,12 @@ YouthAthleticsEvents.events = {
 			if not canPlaySports(state) then return false end
 			if not state.Flags then return false end
 			if state.Flags.varsity_football then return false end
-			-- CRITICAL FIX: Need actual football experience, not just generic sports interest!
-			-- BUG: Player said "I love sports" but never specifically played football,
-			-- yet got varsity football tryout events. Need football-specific flags.
+			-- CRITICAL FIX: Need FOOTBALL-SPECIFIC experience only!
+			-- Don't allow generic athletic_talent + on_sports_team fallback
+			-- because that triggers for ANY sport (baseball player gets football tryouts)
 			local hasFootballInterest = state.Flags.plays_football or state.Flags.school_football or
 				state.Flags.jv_football or state.Flags.football_star or state.Flags.quarterback or
-				state.Flags.football_talent or
-				-- Allow if they have generic athletic talent AND are on a sports team
-				(state.Flags.athletic_talent and state.Flags.on_sports_team)
+				state.Flags.football_talent
 			return hasFootballInterest
 		end,
 		-- CRITICAL FIX: Block if player chose "I don't like sports"

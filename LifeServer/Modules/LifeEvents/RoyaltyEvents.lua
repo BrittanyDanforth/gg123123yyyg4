@@ -3202,7 +3202,7 @@ RoyaltyEvents.LifeEvents = {
 			state._pendingBabyGender = nil -- Clear temp storage
 			
 			-- Increment child count
-			state.Flags.child_count = (state.Flags.child_count or 0) + 1
+			state.Flags.child_count = (type(state.Flags.child_count) == "number" and state.Flags.child_count or 0) + 1
 			local childNum = state.Flags.child_count
 			local babyId = "child_" .. tostring(childNum)
 			local babyRole = babyGender == "male" and "Son" or "Daughter"

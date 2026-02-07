@@ -33,6 +33,15 @@
 
 local MilitaryCareerEvents = {}
 
+-- Safe numeric flag getter: prevents crashes when flags are boolean instead of number
+local function safeNumFlag(state, flagName, default)
+	default = default or 0
+	if not state or not state.Flags then return default end
+	local val = state.Flags[flagName]
+	if type(val) == "number" then return val end
+	return default
+end
+
 -- ═══════════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX: REALISTIC MILITARY RANKS
 -- User request: "can you add realistic military ranks if possible?"
@@ -2232,7 +2241,7 @@ MilitaryCareerEvents.events = {
 					if roll + bonus >= 50 then
 						-- Victory!
 						state.Flags.war_hero = true
-						state.Flags.battle_victories = (state.Flags.battle_victories or 0) + 1
+						state.Flags.battle_victories = safeNumFlag(state, "battle_victories", 0) + 1
 						state.Fame = math.min(100, (state.Fame or 0) + 25)
 						state.Money = (state.Money or 0) + math.random(20000, 50000)
 						state:ModifyStat("Happiness", 30)
@@ -2881,7 +2890,7 @@ MilitaryCareerEvents.events = {
 					state.Flags = state.Flags or {}
 					state.Flags.currently_deployed = true
 					state.Flags.war_veteran = true
-					state.Flags.years_deployed = (state.Flags.years_deployed or 0) + 1
+					state.Flags.years_deployed = safeNumFlag(state, "years_deployed", 0) + 1
 					
 					local roll = math.random(1, 100)
 					if roll <= 50 then
@@ -2889,7 +2898,7 @@ MilitaryCareerEvents.events = {
 						state.Money = (state.Money or 0) + math.random(25000, 60000)
 						state:ModifyStat("Happiness", 10)
 						state.Flags.combat_veteran = true
-						state.Flags.combat_decorations = (state.Flags.combat_decorations or 0) + 1
+						state.Flags.combat_decorations = safeNumFlag(state, "combat_decorations", 0) + 1
 						state:AddFeed("🚨 12 months of intense combat operations. You came back changed, but alive. Combat pay banked. Heroes welcome home.")
 					elseif roll <= 80 then
 						-- Wounded
@@ -2963,7 +2972,7 @@ MilitaryCareerEvents.events = {
 						state.Flags = state.Flags or {}
 						state.Flags.combat_hero = true
 						state.Flags.valor_medal_eligible = true
-						state.Flags.kills = (state.Flags.kills or 0) + math.random(2, 5)
+						state.Flags.kills = safeNumFlag(state, "kills", 0) + math.random(2, 5)
 						state:AddFeed("💀 YOU SAVED YOUR SQUAD! Charged directly at enemy positions, neutralized the threat! Medal for Valor incoming!")
 					elseif roll + bonus <= 75 then
 						-- Success with casualties
@@ -3357,12 +3366,12 @@ MilitaryCareerEvents.events = {
 					if roll <= 50 then
 						state:ModifyStat("Happiness", 10)
 						state.Flags = state.Flags or {}
-						state.Flags.confirmed_kills = (state.Flags.confirmed_kills or 0) + 1
+						state.Flags.confirmed_kills = safeNumFlag(state, "confirmed_kills", 0) + 1
 						state:AddFeed("🎮 Direct hit. Target eliminated. Clean strike. Mission accomplished.")
 					elseif roll <= 80 then
 						state:ModifyStat("Happiness", -5)
 						state.Flags = state.Flags or {}
-						state.Flags.confirmed_kills = (state.Flags.confirmed_kills or 0) + 1
+						state.Flags.confirmed_kills = safeNumFlag(state, "confirmed_kills", 0) + 1
 						state:AddFeed("🎮 Target down... but collateral damage confirmed. Civilian casualties. The math of war is ugly.")
 					else
 						state:ModifyStat("Happiness", -15)
@@ -3530,7 +3539,7 @@ MilitaryCareerEvents.events = {
 					local bonus = math.random(10000, 40000)
 					state.Money = (state.Money or 0) + bonus
 					state.Flags = state.Flags or {}
-					state.Flags.years_served = (state.Flags.years_served or 4) + 4
+					state.Flags.years_served = safeNumFlag(state, "years_served", 4) + 4
 					state.Flags.career_military = true
 					state:AddFeed("📜 RE-ENLISTED! Bonus: $" .. bonus .. "! You're a lifer now. The military is your home.")
 				end,

@@ -291,6 +291,21 @@ local function fetchGlobalLeaderboard(leaderboardType, limit)
 	return results
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- SAFE NUMERIC FLAG GETTER
+-- Prevents "attempt to perform arithmetic on boolean and number" crashes
+-- Many flags get set to boolean 'true' by setFlags directives but are later
+-- used in arithmetic like (flag or 0) + N. If flag=true, (true or 0)=true,
+-- then true+1 = CRASH. This helper always returns a number.
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function safeNumFlag(state, flagName, default)
+	default = default or 0
+	if not state or not state.Flags then return default end
+	local val = state.Flags[flagName]
+	if type(val) == "number" then return val end
+	return default
+end
+
 -- Initialize DataStore (wrapped in pcall for Studio testing)
 local function initDataStore()
 	if playerDataStore then return playerDataStore end
@@ -661,7 +676,7 @@ local AWARD_DEFINITIONS = {
 	{ id = "exposed", check = function(state) return state and state.Flags and state.Flags.double_life_exposed end },
 	{ id = "master_of_secrets", check = function(state) 
 		if not state or not state.Flags then return false end
-		return state.Flags.has_secret_identity and (state.Flags.missions_completed or 0) >= 10
+		return state.Flags.has_secret_identity and safeNumFlag(state, "missions_completed", 0) >= 10
 	end },
 
 	-- Royalty-specific achievements
@@ -688,8 +703,8 @@ local AWARD_DEFINITIONS = {
 	-- Crime achievements
 	{ id = "killer", check = function(state) return state and state.Flags and (state.Flags.murderer or state.Flags.killed_someone) end },
 	-- CRITICAL FIX: Kill count tracking achievements
-	{ id = "serial_killer", check = function(state) return state and state.Flags and (state.Flags.kill_count or 0) >= 3 end },
-	{ id = "mass_murderer", check = function(state) return state and state.Flags and (state.Flags.kill_count or 0) >= 10 end },
+	{ id = "serial_killer", check = function(state) return state and state.Flags and safeNumFlag(state, "kill_count", 0) >= 3 end },
+	{ id = "mass_murderer", check = function(state) return state and state.Flags and safeNumFlag(state, "kill_count", 0) >= 10 end },
 	{ id = "prison_survivor", check = function(state) return state and state.Flags and state.Flags.did_prison_time end },
 	{ id = "escaped_justice", check = function(state) return state and state.Flags and state.Flags.got_away_with_murder end },
 	{ id = "crime_empire", check = function(state) return state and state.Flags and state.Flags.crime_boss end },
@@ -4273,7 +4288,7 @@ function LifeBackend:executeStatBoost(player)
 	-- Set flag
 	state.Flags = state.Flags or {}
 	state.Flags.stat_boosted = true
-	state.Flags.times_stat_boosted = (state.Flags.times_stat_boosted or 0) + 1
+	state.Flags.times_stat_boosted = safeNumFlag(state, "times_stat_boosted", 0) + 1
 
 	-- Create dramatic message
 	local message = string.format(
@@ -4386,7 +4401,7 @@ function LifeBackend:performExtraLifeRevival(player, state)
 	state.Flags.near_death_survivor = true
 	state.Flags.cheated_death = true
 	state.Flags.second_chance = true
-	state.Flags.times_revived = (state.Flags.times_revived or 0) + 1
+	state.Flags.times_revived = safeNumFlag(state, "times_revived", 0) + 1
 	state.Flags.last_revival_age = oldAge
 	state.Flags.years_lost_to_coma = actualYearsBack
 
@@ -7316,7 +7331,7 @@ local JobCatalogList = {
 	-- These jobs are EVENT-DRIVEN - you get them through draft events, not direct application
 	-- Player must have proper basketball background and be drafted to access these
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	{ id = "nba_g_league", name = "G-League Player", company = "NBA G-League", emoji = "🏀", salary = 45000, minAge = 19, maxAge = 28, requirement = nil, category = "sports",
+	{ id = "nba_g_league", name = "G-League Player", company = "NBA G-League", emoji = "🏀", salary = 45000, minAge = 19, maxAge = 32, requirement = nil, category = "sports",
 		minStats = { Health = 75 }, difficulty = 5, -- CRITICAL FIX: Reduced from 8 to 5 so requiresFlags uses OR logic (need ANY, not ALL)
 		-- CRITICAL FIX: Accept all basketball-related flags from NBA events AND childhood athletic flags (OR logic - any works)
 		requiresFlags = { "college_basketball", "basketball_prodigy", "march_madness_star", "nba_dream_setback", "basketball_talent", "camp_standout", "varsity_athlete", "plays_basketball", "aau_player", "passionate_athlete", "athletic_talent", "sports_interest", "athletic_kid", "sporty_kid", "on_sports_team" },
@@ -7328,7 +7343,7 @@ local JobCatalogList = {
 		requiresFlags = { "nba_drafted", "nba_g_league_player", "basketball_prodigy", "march_madness_star", "pro_basketball" },
 		grantsFlags = { "nba_active", "nba_player", "pro_basketball", "professional_athlete" },
 		description = "Must be drafted to NBA or promoted from G-League" },
-	{ id = "nba_starter", name = "NBA Starter", company = "NBA Team", emoji = "🏀", salary = 8000000, minAge = 21, maxAge = 36, requirement = nil, category = "sports",
+	{ id = "nba_starter", name = "NBA Starter", company = "NBA Team", emoji = "🏀", salary = 8000000, minAge = 21, maxAge = 38, requirement = nil, category = "sports",
 		minStats = { Health = 85 }, difficulty = 5,
 		requiresFlags = { "nba_player", "nba_active", "pro_basketball" },
 		-- CRITICAL FIX: Grant allstar_candidate so promotion chain works!
@@ -7340,7 +7355,7 @@ local JobCatalogList = {
 		requiresFlags = { "nba_allstar", "nba_starter", "nba_active", "allstar_candidate", "nba_starting_lineup" },
 		grantsFlags = { "nba_star", "basketball_elite", "nba_allstar", "all_star_player" },
 		description = "All-Star selection - through voting events OR promotion" },
-	{ id = "nba_superstar", name = "NBA Superstar", company = "Championship Contender", emoji = "🏆🏀", salary = 50000000, minAge = 24, maxAge = 36, requirement = nil, category = "sports",
+	{ id = "nba_superstar", name = "NBA Superstar", company = "Championship Contender", emoji = "🏆🏀", salary = 50000000, minAge = 24, maxAge = 40, requirement = nil, category = "sports",
 		minStats = { Health = 90 }, difficulty = 5,
 		-- CRITICAL FIX: Accept nba_star OR all_star_player from promotion chain
 		requiresFlags = { "nba_mvp", "nba_champion", "nba_star", "basketball_elite", "all_star_player" },
@@ -7352,7 +7367,7 @@ local JobCatalogList = {
 	-- These jobs are EVENT-DRIVEN - you get them through draft events, not direct application
 	-- Player must have proper football background and be drafted to access these
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	{ id = "nfl_practice_squad", name = "NFL Practice Squad", company = "NFL Team", emoji = "🏈", salary = 200000, minAge = 21, maxAge = 28, requirement = nil, category = "sports",
+	{ id = "nfl_practice_squad", name = "NFL Practice Squad", company = "NFL Team", emoji = "🏈", salary = 200000, minAge = 21, maxAge = 32, requirement = nil, category = "sports",
 		minStats = { Health = 80 }, difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 so requiresFlags uses OR logic (need ANY, not ALL)
 		-- CRITICAL FIX: Accept all football-related flags from NFL events! (OR logic - any works)
 		-- Added plays_football and varsity_athlete for better compatibility with events
@@ -7365,19 +7380,19 @@ local JobCatalogList = {
 		requiresFlags = { "nfl_drafted", "nfl_practice_squad_player", "football_star", "bowl_game_mvp", "pro_football" },
 		grantsFlags = { "nfl_active", "nfl_player", "pro_football", "professional_athlete" },
 		description = "Must be drafted to NFL or promoted from practice squad" },
-	{ id = "nfl_starter", name = "NFL Starter", company = "NFL Team", emoji = "🏈", salary = 5000000, minAge = 22, maxAge = 34, requirement = nil, category = "sports",
+	{ id = "nfl_starter", name = "NFL Starter", company = "NFL Team", emoji = "🏈", salary = 5000000, minAge = 22, maxAge = 37, requirement = nil, category = "sports",
 		minStats = { Health = 88 }, difficulty = 5,
 		requiresFlags = { "nfl_player", "nfl_active", "pro_football" },
 		-- CRITICAL FIX: Grant pro_bowl_candidate so promotion chain works!
 		grantsFlags = { "nfl_starter", "nfl_active", "pro_bowl_candidate", "nfl_starting_lineup" },
 		description = "Starting player - must already be in NFL" },
-	{ id = "nfl_pro_bowler", name = "NFL Pro Bowler", company = "NFL Team", emoji = "⭐🏈", salary = 20000000, minAge = 23, maxAge = 35, requirement = nil, category = "sports",
+	{ id = "nfl_pro_bowler", name = "NFL Pro Bowler", company = "NFL Team", emoji = "⭐🏈", salary = 20000000, minAge = 23, maxAge = 38, requirement = nil, category = "sports",
 		minStats = { Health = 90 }, difficulty = 5,
 		-- CRITICAL FIX: Accept pro_bowl_candidate from promotion OR nfl_pro_bowl from events
 		requiresFlags = { "nfl_pro_bowl", "nfl_starter", "nfl_active", "pro_bowl_candidate", "nfl_starting_lineup" },
 		grantsFlags = { "nfl_star", "football_elite", "nfl_pro_bowl", "pro_bowl_player" },
 		description = "Pro Bowl selection - through voting events OR promotion" },
-	{ id = "nfl_superstar", name = "NFL Superstar", company = "Super Bowl Contender", emoji = "🏆🏈", salary = 45000000, minAge = 24, maxAge = 34, requirement = nil, category = "sports",
+	{ id = "nfl_superstar", name = "NFL Superstar", company = "Super Bowl Contender", emoji = "🏆🏈", salary = 45000000, minAge = 24, maxAge = 38, requirement = nil, category = "sports",
 		minStats = { Health = 92 }, difficulty = 5,
 		-- CRITICAL FIX: Accept nfl_star OR pro_bowl_player from promotion chain
 		requiresFlags = { "nfl_mvp", "super_bowl_champion", "nfl_star", "football_elite", "pro_bowl_player" },
@@ -7416,7 +7431,7 @@ local JobCatalogList = {
 		requiresFlags = { "mlb_allstar", "mlb_starter", "mlb_active", "allstar_candidate", "mlb_starting_lineup" },
 		grantsFlags = { "mlb_star", "baseball_elite", "mlb_allstar", "all_star_player" },
 		description = "All-Star selection - through voting events OR promotion" },
-	{ id = "mlb_superstar", name = "MLB Superstar", company = "World Series Contender", emoji = "🏆⚾", salary = 40000000, minAge = 25, maxAge = 38, requirement = nil, category = "sports",
+	{ id = "mlb_superstar", name = "MLB Superstar", company = "World Series Contender", emoji = "🏆⚾", salary = 40000000, minAge = 25, maxAge = 42, requirement = nil, category = "sports",
 		minStats = { Health = 85 }, difficulty = 5,
 		requiresFlags = { "mlb_mvp", "world_series_champion", "mlb_star", "baseball_elite", "all_star_player" },
 		grantsFlags = { "mlb_superstar", "baseball_legend", "hall_of_fame_candidate" },
@@ -18159,7 +18174,7 @@ function LifeBackend:applyChildSupport(state)
 	state.YearLog = state.YearLog or {}
 	if canPay < currentPayment then
 		-- Couldn't afford full payment
-		state.Flags.child_support_arrears = (state.Flags.child_support_arrears or 0) + (currentPayment - canPay)
+		state.Flags.child_support_arrears = safeNumFlag(state, "child_support_arrears", 0) + (currentPayment - canPay)
 		table.insert(state.YearLog, {
 			type = "child_support_partial",
 			emoji = "⚠️",
@@ -23911,7 +23926,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			debugPrint("PAROLE VIOLATION: Player did mafia activity while on parole")
 		end
 		if state.Flags.on_bail then
-			state.Flags.bail_violations = (state.Flags.bail_violations or 0) + 1
+			state.Flags.bail_violations = safeNumFlag(state, "bail_violations", 0) + 1
 			debugPrint("BAIL VIOLATION: Player did mafia activity while out on bail")
 		end
 		state.MobState = state.MobState or {}
@@ -24509,7 +24524,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	-- If player is out on bail and commits a crime, mark for bail revocation!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if state.Flags.on_bail then
-		state.Flags.bail_violations = (state.Flags.bail_violations or 0) + 1
+		state.Flags.bail_violations = safeNumFlag(state, "bail_violations", 0) + 1
 		debugPrint("BAIL VIOLATION: Player committed crime while out on bail - " .. crimeId)
 	end
 
@@ -24577,7 +24592,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 
 			-- CRITICAL FIX: Increment prison_incidents count (not just boolean flag)
 			-- This is used by parole eligibility calculations
-			state.Flags.prison_incidents = (state.Flags.prison_incidents or 0) + 1
+			state.Flags.prison_incidents = safeNumFlag(state, "prison_incidents", 0) + 1
 			state.Flags.prison_incident = true -- Also keep boolean for event eligibility
 			state.Flags.criminal_record = true
 
@@ -24695,8 +24710,8 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		end
 		state.Flags.successful_criminal = true
 		-- CRITICAL FIX: Use separate counter flag to avoid conflict with boolean career flag
-		state.Flags.crimes_committed_count = (state.Flags.crimes_committed_count or 0) + 1
-		if (state.Flags.crimes_committed_count or 0) >= 5 then
+		state.Flags.crimes_committed_count = safeNumFlag(state, "crimes_committed_count", 0) + 1
+		if safeNumFlag(state, "crimes_committed_count", 0) >= 5 then
 			state.Flags.experienced_criminal = true
 		end
 
@@ -24932,7 +24947,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			state.Flags.parole_years_remaining = nil
 			state.Flags.parole_violated = true
 			state.Flags.committed_crime_on_parole = nil -- CLEAR this so age-up skips
-			state.Flags.parole_violation_count = (state.Flags.parole_violation_count or 0) + 1
+			state.Flags.parole_violation_count = safeNumFlag(state, "parole_violation_count", 0) + 1
 			debugPrint("PAROLE VIOLATION HANDLED: Base " .. baseSentence .. " + Parole " .. paroleViolationExtra)
 		end
 
@@ -25063,8 +25078,8 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		grantCareerFlag(state, "crime_experience", "crime_success:" .. (crime.name or crimeId))
 		grantCareerFlag(state, "criminal_background", "crime_success:" .. (crime.name or crimeId))
 		-- Track experience count for progression
-		state.Flags.criminal_experience_count = (state.Flags.criminal_experience_count or 0) + 1
-		if (state.Flags.criminal_experience_count or 0) >= 3 then
+		state.Flags.criminal_experience_count = safeNumFlag(state, "criminal_experience_count", 0) + 1
+		if safeNumFlag(state, "criminal_experience_count", 0) >= 3 then
 			grantCareerFlag(state, "experienced_criminal", "crime_experience_3+")
 		end
 
@@ -25208,7 +25223,7 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		state.Flags.good_behavior_count = 0
 
 		-- CRITICAL FIX: Increment prison incidents count for parole calculations
-		state.Flags.prison_incidents = (state.Flags.prison_incidents or 0) + 1
+		state.Flags.prison_incidents = safeNumFlag(state, "prison_incidents", 0) + 1
 		state.Flags.prison_incident = true -- Also set boolean flag
 		self:applyStatChanges(state, { Happiness = -5 })
 		self:pushState(player, message)
@@ -25222,7 +25237,7 @@ function LifeBackend:handlePrisonAction(player, actionId)
 
 	-- Track good behavior for parole eligibility
 	if action.incrementsGoodBehavior then
-		state.Flags.good_behavior_count = (state.Flags.good_behavior_count or 0) + 1
+		state.Flags.good_behavior_count = safeNumFlag(state, "good_behavior_count", 0) + 1
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -28452,7 +28467,7 @@ function LifeBackend:enrollEducation(player, programId, options)
 	-- Set student loan flag if they took a loan
 	if loanNeeded > 0 then
 		state.Flags.has_student_loans = true
-		state.Flags.student_loan_amount = (state.Flags.student_loan_amount or 0) + loanNeeded
+		state.Flags.student_loan_amount = safeNumFlag(state, "student_loan_amount", 0) + loanNeeded
 	end
 
 	-- CRITICAL FIX #1: Apply program-specific flags using grantCareerFlag
@@ -29718,7 +29733,7 @@ local InteractionEffects = {
 					state.Flags.committed_crime_on_parole = true
 				end
 				if state.Flags.on_bail then
-					state.Flags.bail_violations = (state.Flags.bail_violations or 0) + 1
+					state.Flags.bail_violations = safeNumFlag(state, "bail_violations", 0) + 1
 					state.Flags.bail_revoked = true -- Murder = automatic bail revocation
 				end
 
@@ -30129,7 +30144,7 @@ local InteractionEffects = {
 						state.Flags.expecting_baby = true
 						state.Flags.baby_due_age = (state.Age or 25) + 1
 						local babiesCount = havingTwins and 2 or 1
-						state.Flags.child_count = (state.Flags.child_count or 0) + babiesCount
+						state.Flags.child_count = safeNumFlag(state, "child_count", 0) + babiesCount
 
 						-- Create the baby in relationships!
 						state.Relationships = state.Relationships or {}
@@ -30489,7 +30504,7 @@ local InteractionEffects = {
 					state.Flags.committed_crime_on_parole = true
 				end
 				if state.Flags.on_bail then
-					state.Flags.bail_violations = (state.Flags.bail_violations or 0) + 1
+					state.Flags.bail_violations = safeNumFlag(state, "bail_violations", 0) + 1
 					state.Flags.bail_revoked = true -- Murder = automatic bail revocation
 				end
 
@@ -30967,7 +30982,7 @@ local InteractionEffects = {
 					state.Flags.committed_crime_on_parole = true
 				end
 				if state.Flags.on_bail then
-					state.Flags.bail_violations = (state.Flags.bail_violations or 0) + 1
+					state.Flags.bail_violations = safeNumFlag(state, "bail_violations", 0) + 1
 					state.Flags.bail_revoked = true -- Murder = automatic bail revocation
 				end
 
@@ -31509,7 +31524,7 @@ local InteractionEffects = {
 					state.Flags.crime_caught = true
 					state.Flags.wanted_for_murder = true
 					-- CRITICAL FIX: Track kill count! User request: "No kill count stat/tracking"
-					state.Flags.kill_count = (state.Flags.kill_count or 0) + 1
+					state.Flags.kill_count = safeNumFlag(state, "kill_count", 0) + 1
 					state.InJail = true
 					state.JailYearsLeft = RANDOM:NextInteger(25, 99)  -- Life sentence likely
 					state.Flags.in_prison = true
@@ -31538,7 +31553,7 @@ local InteractionEffects = {
 					state.Flags.murderer = true
 					state.Flags.has_killed = true
 					-- CRITICAL FIX: Track kill count!
-					state.Flags.kill_count = (state.Flags.kill_count or 0) + 1
+					state.Flags.kill_count = safeNumFlag(state, "kill_count", 0) + 1
 
 					-- Mark relationship as dead
 					if relationship then
@@ -33278,7 +33293,7 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			progressGained = action.political_influence
 			currentProgress = currentProgress + progressGained
 			state.Flags[progressKey] = currentProgress
-			state.Flags.political_influence = (state.Flags.political_influence or 0) + progressGained
+			state.Flags.political_influence = safeNumFlag(state, "political_influence", 0) + progressGained
 		end
 
 		-- Criminal path: Increase crime reputation
@@ -33286,7 +33301,7 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			progressGained = action.crime_reputation
 			currentProgress = currentProgress + progressGained
 			state.Flags[progressKey] = currentProgress
-			state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + progressGained
+			state.Flags.crime_reputation = safeNumFlag(state, "crime_reputation", 0) + progressGained
 		end
 
 		-- Mafia path: Increase mob respect using MafiaSystem for proper integration
@@ -33352,9 +33367,9 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			currentProgress = currentProgress + progressGained
 			state.Flags[progressKey] = currentProgress
 			state.Flags.double_lives_progress = currentProgress
-			state.Flags.mission_xp = (state.Flags.mission_xp or 0) + progressGained
+			state.Flags.mission_xp = safeNumFlag(state, "mission_xp", 0) + progressGained
 			-- Track missions completed for rank progression
-			state.Flags.missions_completed = (state.Flags.missions_completed or 0) + 1
+			state.Flags.missions_completed = safeNumFlag(state, "missions_completed", 0) + 1
 		end
 
 		-- Superhero path: Increase power progress

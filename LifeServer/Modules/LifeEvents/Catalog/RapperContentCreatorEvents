@@ -19,6 +19,15 @@
 
 local RapperContentCreatorEvents = {}
 
+-- Safe numeric flag getter: prevents crashes when flags are boolean instead of number
+local function safeNumFlag(state, flagName, default)
+	default = default or 0
+	if not state or not state.Flags then return default end
+	local val = state.Flags[flagName]
+	if type(val) == "number" then return val end
+	return default
+end
+
 -- ═════════════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX: Celebrity gamepass check
 -- Most celebrity content requires gamepass, except underground rapper (FREE)
@@ -131,7 +140,7 @@ local function grantCelebrityProgress(state, amount)
 	if not hasCelebrityGamepass(state) and not isUndergroundRapper(state) then return end
 	state.Flags = state.Flags or {}
 	-- Update celebrity_progress for StoryPathsScreen (if on path)
-	state.Flags.celebrity_progress = (state.Flags.celebrity_progress or 0) + amount
+	state.Flags.celebrity_progress = safeNumFlag(state, "celebrity_progress", 0) + amount
 	-- Also update Fame (authoritative - works for gamepass owners)
 	state.Fame = (state.Fame or 0) + amount
 	-- Update FameState if exists (for gamepass users)

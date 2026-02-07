@@ -16,6 +16,15 @@
 -- Black hat hacker events should NOT fire for royalty players
 -- (White hat/legit security career can still work for anyone)
 -- ═════════════════════════════════════════════════════════════════════════════════════
+-- Safe numeric flag getter: prevents crashes when flags are boolean instead of number
+local function safeNumFlag(state, flagName, default)
+	default = default or 0
+	if not state or not state.Flags then return default end
+	local val = state.Flags[flagName]
+	if type(val) == "number" then return val end
+	return default
+end
+
 local function isBlockedForBlackHat(state)
 	if not state.Flags then return false end
 	local flags = state.Flags
@@ -509,7 +518,7 @@ local events = {
 						state.Stats.Smarts = math.min(100, (state.Stats.Smarts or 50) + 3)
 						state.Stats.Happiness = math.min(100, (state.Stats.Happiness or 50) + 10)
 						state.Flags = state.Flags or {}
-						state.Flags.successful_pentests = (state.Flags.successful_pentests or 0) + 1
+						state.Flags.successful_pentests = safeNumFlag(state, "successful_pentests", 0) + 1
 						if state.AddFeed then
 							state:AddFeed("🔓 You found critical vulnerabilities! Big bonus earned!")
 						end
@@ -655,7 +664,7 @@ local events = {
 						state.Stats.Happiness = math.min(100, (state.Stats.Happiness or 50) + 15)
 						state.Flags = state.Flags or {}
 						state.Flags.bank_hacker = true
-						state.Flags.heat_level = (state.Flags.heat_level or 0) + 2
+						state.Flags.heat_level = safeNumFlag(state, "heat_level", 0) + 2
 						if state.AddFeed then
 							state:AddFeed("💰 JACKPOT! You stole $" .. payout .. " from the bank!")
 						end
@@ -663,7 +672,7 @@ local events = {
 						-- FBI noticed!
 						state.Flags = state.Flags or {}
 						state.Flags.fbi_watch = true
-						state.Flags.heat_level = (state.Flags.heat_level or 0) + 3
+						state.Flags.heat_level = safeNumFlag(state, "heat_level", 0) + 3
 						state.Stats = state.Stats or {}
 						-- CRITICAL FIX: Clamp stats to valid range (0-100)
 						state.Stats.Happiness = math.max(0, (state.Stats.Happiness or 50) - 10)
@@ -711,7 +720,7 @@ local events = {
 						state.Stats.Happiness = math.max(0, (state.Stats.Happiness or 50) - 10) -- Guilt
 						state.Flags = state.Flags or {}
 						state.Flags.cyber_criminal = true
-						state.Flags.heat_level = (state.Flags.heat_level or 0) + 5
+						state.Flags.heat_level = safeNumFlag(state, "heat_level", 0) + 5
 						state.Flags.most_wanted = true
 						if state.AddFeed then
 							state:AddFeed("💀 Data stolen. $" .. payout .. " earned selling it. You've crossed a line.")
@@ -1343,7 +1352,7 @@ local events = {
 						local payout = math.random(50000, 150000)
 						state.Money = (state.Money or 0) + payout
 						state.Flags.identity_thief = true
-						state.Flags.heat_level = (state.Flags.heat_level or 0) + 3
+						state.Flags.heat_level = safeNumFlag(state, "heat_level", 0) + 3
 						if state.AddFeed then state:AddFeed(string.format("🎭 Harvested thousands of identities. $%d cut of the profits. You feel dirty.", payout)) end
 					else
 						local jailYears = math.random(3, 8)
@@ -1411,7 +1420,7 @@ local events = {
 						state.Flags.network_attack_expert = true
 						if state.AddFeed then state:AddFeed(string.format("📡 Target DOWN! Their servers crashed for days. $%d payment received.", payout)) end
 					else
-						state.Flags.heat_level = (state.Flags.heat_level or 0) + 2
+						state.Flags.heat_level = safeNumFlag(state, "heat_level", 0) + 2
 						if state.AddFeed then state:AddFeed("📡 Attack traced back to you. Time to lay low...") end
 					end
 				end,
@@ -1457,7 +1466,7 @@ local events = {
 						state.Flags.phishing_expert = true
 						if state.AddFeed then state:AddFeed(string.format("🎣 %d people clicked! Harvested credentials worth $%d!", victims, payout)) end
 					else
-						state.Flags.heat_level = (state.Flags.heat_level or 0) + 1
+						state.Flags.heat_level = safeNumFlag(state, "heat_level", 0) + 1
 						if state.AddFeed then state:AddFeed("🎣 Campaign flagged by security companies. Need new domains.") end
 					end
 				end,
@@ -1518,7 +1527,7 @@ local events = {
 						state.Flags.most_wanted = true
 						if state.AddFeed then state:AddFeed(string.format("🔒 Code deployed! They're paying to restore system access. $%d in crypto!", payout)) end
 					else
-						state.Flags.heat_level = (state.Flags.heat_level or 0) + 3
+						state.Flags.heat_level = safeNumFlag(state, "heat_level", 0) + 3
 						if state.AddFeed then state:AddFeed("🔒 Security companies detected your code. Signature added to databases.") end
 					end
 				end,
@@ -1564,7 +1573,7 @@ local events = {
 						state.Flags.corporate_spy = true
 						if state.AddFeed then state:AddFeed(string.format("🕵️ Trade secrets acquired! Client paid $%d for the intel!", payout)) end
 					else
-						state.Flags.heat_level = (state.Flags.heat_level or 0) + 2
+						state.Flags.heat_level = safeNumFlag(state, "heat_level", 0) + 2
 						if state.AddFeed then state:AddFeed("🕵️ Their security caught you mid-hack. Time to disappear!") end
 					end
 				end,

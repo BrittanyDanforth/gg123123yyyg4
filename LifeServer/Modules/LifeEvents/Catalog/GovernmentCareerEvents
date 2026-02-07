@@ -34,6 +34,15 @@ local GovernmentCareerEvents = {}
 
 local RANDOM = Random.new()
 
+-- Safe numeric flag getter: prevents crashes when flags are boolean instead of number
+local function safeNumFlag(state, flagName, default)
+	default = default or 0
+	if not state or not state.Flags then return default end
+	local val = state.Flags[flagName]
+	if type(val) == "number" then return val end
+	return default
+end
+
 local function ensureFlags(state)
 	state.Flags = state.Flags or {}
 	return state.Flags
@@ -192,11 +201,11 @@ local function grantPoliticalProgress(state, amount)
 	if not state or not amount then return end
 	ensureFlags(state)
 	-- Update political_influence (primary tracking - works for EVERYONE)
-	state.Flags.political_influence = (state.Flags.political_influence or 0) + amount
+	state.Flags.political_influence = safeNumFlag(state, "political_influence", 0) + amount
 	-- Sync political_progress for StoryPathsScreen (if on path)
-	state.Flags.political_progress = (state.Flags.political_progress or 0) + amount
+	state.Flags.political_progress = safeNumFlag(state, "political_progress", 0) + amount
 	-- Also set the political_reputation flag (for gamepass users)
-	state.Flags.political_reputation = (state.Flags.political_reputation or 0) + math.floor(amount / 3)
+	state.Flags.political_reputation = safeNumFlag(state, "political_reputation", 0) + math.floor(amount / 3)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════

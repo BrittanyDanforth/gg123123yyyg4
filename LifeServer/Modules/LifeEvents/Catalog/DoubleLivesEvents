@@ -25,6 +25,19 @@
 local RANDOM = Random.new()
 
 -- ═══════════════════════════════════════════════════════════════════════════════════
+-- SAFE NUMERIC FLAG GETTER
+-- Prevents "attempt to perform arithmetic on boolean and number" crashes
+-- when flags are corrupted from boolean to number type mismatches
+-- ═══════════════════════════════════════════════════════════════════════════════════
+local function safeNumFlag(state, flagName, default)
+	default = default or 0
+	if not state or not state.Flags then return default end
+	local val = state.Flags[flagName]
+	if type(val) == "number" then return val end
+	return default
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════════
 -- HELPER FUNCTIONS
 -- ═══════════════════════════════════════════════════════════════════════════════════
 
@@ -91,8 +104,8 @@ end
 
 local function completeMission(state, reward, xp)
 	state.Flags = state.Flags or {}
-	state.Flags.missions_completed = (state.Flags.missions_completed or 0) + 1
-	state.Flags.mission_xp = (state.Flags.mission_xp or 0) + (xp or 10)
+	state.Flags.missions_completed = safeNumFlag(state, "missions_completed", 0) + 1
+	state.Flags.mission_xp = safeNumFlag(state, "mission_xp", 0) + (xp or 10)
 	
 	-- Check for rank up in secret life
 	local totalXP = state.Flags.mission_xp
@@ -270,15 +283,7 @@ local events = {
 		title = "A Stranger's Proposition",
 		text = function(state)
 			local company = (state.CurrentJob and state.CurrentJob.company) or "your company"
-			return string.format([[A well-dressed stranger approaches you outside %s.
-
-"I know who you are. I know what you have access to. I represent... interested parties who would pay handsomely for certain information."
-
-They slide a business card across the table. No name. Just a number.
-
-"Think about it. One phone call could change your life. Or you could pretend this conversation never happened."
-
-This is how it starts. The double life.]], company)
+			return string.format("A well-dressed stranger approaches you outside %s. They know what you have access to.\n\n\"I represent interested parties who would pay handsomely for certain information.\" They slide a business card across the table. No name. Just a number.\n\n\"One phone call could change your life.\" This is how the double life starts.", company)
 		end,
 		category = "career",
 		tags = { "double_life", "discovery", "corporate_spy", "secret" },
@@ -667,17 +672,7 @@ The Fixer. Someone who makes problems disappear for the elite.]]
 		title = "You Found Something",
 		text = function(state)
 			local company = (state.CurrentJob and state.CurrentJob.company) or "your company"
-			return string.format([[While working late, you stumbled onto something you weren't supposed to see.
-
-%s is involved in something big. Something illegal. Environmental crimes. Financial fraud. Maybe worse.
-
-You have evidence. Documents. Emails. Proof.
-
-You could go to journalists. Regulators. Make this public. But whistleblowers often suffer. Careers destroyed. Blacklisted. Some even "disappear."
-
-Or you could pretend you never saw anything. Keep your head down. Cash your paycheck.
-
-What kind of person are you?]], company)
+			return string.format("While working late, you stumbled onto something you weren't supposed to see. %s is involved in something big - environmental crimes, financial fraud, maybe worse.\n\nYou have evidence. Documents. Emails. You could go to journalists or regulators, but whistleblowers often suffer. Careers destroyed. Blacklisted.\n\nOr you could pretend you never saw anything. What kind of person are you?", company)
 		end,
 		category = "career",
 		tags = { "double_life", "discovery", "whistleblower", "secret", "justice" },
@@ -905,7 +900,7 @@ The payout is $50,000 if you succeed. But if you're caught... you're on your own
 				feedText = "Passing on this one...",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
-					state.Flags.missions_declined = (state.Flags.missions_declined or 0) + 1
+					state.Flags.missions_declined = safeNumFlag(state, "missions_declined", 0) + 1
 					if state.Flags.missions_declined >= 3 then
 						-- They cut you off
 						state.Flags.corporate_spy = nil
@@ -1150,7 +1145,7 @@ The client doesn't care about methods. Only results.]]
 					if roll + smarts/2 >= 50 then
 						completeMission(state, 0, 20) -- Already got $100K upfront
 						state.Flags = state.Flags or {}
-						state.Flags.elite_trust = (state.Flags.elite_trust or 0) + 1
+						state.Flags.elite_trust = safeNumFlag(state, "elite_trust", 0) + 1
 						if state.AddFeed then
 							state:AddFeed("🔧 Problem solved. Evidence destroyed. Client satisfied. Your reputation grows among the elite.")
 						end
@@ -1170,7 +1165,7 @@ The client doesn't care about methods. Only results.]]
 								state:AddFeed("🔧 Couldn't contain it completely. Some material leaked. Client is... disappointed.")
 							end
 							state.Flags = state.Flags or {}
-							state.Flags.elite_trust = math.max(0, (state.Flags.elite_trust or 1) - 1)
+							state.Flags.elite_trust = math.max(0, safeNumFlag(state, "elite_trust", 1) - 1)
 						end
 					end
 				end,
@@ -1333,13 +1328,7 @@ Is exposing corruption worth the cost?]]
 		title = "Someone's Watching",
 		text = function(state)
 			local identity = getSecretIdentityName(state) or "secret life"
-			return string.format([[You've noticed something off lately.
-
-A coworker keeps giving you strange looks. Your boss asked about your "after-hours activities." Someone mentioned seeing you somewhere you shouldn't have been.
-
-Your %s might be at risk.
-
-Do you have a leak? Is someone onto you?]], identity)
+			return string.format("You've noticed something off lately. A coworker keeps giving you strange looks. Your boss asked about your \"after-hours activities.\" Someone mentioned seeing you somewhere you shouldn't have been.\n\nYour %s might be at risk. Do you have a leak? Is someone onto you?", identity)
 		end,
 		category = "career",
 		tags = { "double_life", "exposure", "risk" },
@@ -1420,15 +1409,7 @@ Do you have a leak? Is someone onto you?]], identity)
 		title = "They Know",
 		text = function(state)
 			local identity = getSecretIdentityName(state) or "secret activities"
-			return string.format([[Your worst fear has come true.
-
-Someone confronts you. They know about your %s. They have proof.
-
-"I know what you've been doing. Don't deny it."
-
-This could destroy everything. Your career. Your relationships. Maybe your freedom.
-
-What do you do?]], identity)
+			return string.format("Your worst fear has come true. Someone confronts you with proof of your %s.\n\n\"I know what you've been doing. Don't deny it.\"\n\nThis could destroy everything - your career, your relationships, maybe your freedom. What do you do?", identity)
 		end,
 		category = "career",
 		tags = { "double_life", "exposure", "confrontation" },
@@ -1535,13 +1516,7 @@ What do you do?]], identity)
 		text = function(state)
 			local identity = getSecretIdentityName(state) or "operative"
 			local missions = (state.Flags and state.Flags.missions_completed) or 0
-			return string.format([[Word has spread in certain circles about your work as a %s.
-
-You've completed %d successful operations. Your reputation is growing.
-
-New opportunities are opening up. Bigger players want your skills. Higher stakes. Higher rewards.
-
-You're becoming a legend in the underground.]], identity, missions)
+			return string.format("Word has spread about your work as a %s. %d successful operations. Your reputation is growing.\n\nBigger players want your skills. Higher stakes. Higher rewards. You're becoming a legend in the underground.", identity, missions)
 		end,
 		category = "career",
 		tags = { "double_life", "advancement", "reputation" },
@@ -1583,7 +1558,7 @@ You're becoming a legend in the underground.]], identity, missions)
 					state.Flags.mentor = true
 					
 					-- Passive income from proteges
-					state.Flags.passive_mission_income = (state.Flags.passive_mission_income or 0) + 5000
+					state.Flags.passive_mission_income = safeNumFlag(state, "passive_mission_income", 0) + 5000
 					
 					if state.AddFeed then
 						state:AddFeed("🎓 You're now mentoring new operatives. Respect from the community. Passive income from their success.")
@@ -1629,13 +1604,7 @@ You're becoming a legend in the underground.]], identity, missions)
 		title = "🔎 MISSION: Competitor Intelligence",
 		text = function(state)
 			local company = (state.CurrentJob and state.CurrentJob.company) or "your company"
-			return string.format([[Your handler has a new assignment. A major competitor of %s is about to announce something big.
-
-"We need to know what it is BEFORE they announce. Quarterly earnings? New product? Acquisition?"
-
-The information could be worth millions on the stock market. But trading on it would be securities fraud.
-
-Your handler doesn't care how you get it. Just get it.]], company)
+			return string.format("Your handler has a new assignment. A major competitor of %s is about to announce something big.\n\n\"We need to know what it is BEFORE they announce.\" The info could be worth millions. But trading on it would be securities fraud.\n\nYour handler doesn't care how you get it. Just get it.", company)
 		end,
 		category = "career",
 		tags = { "double_life", "mission", "corporate_spy", "insider" },
@@ -1797,13 +1766,7 @@ Taking down a dirty cop could make you a hero. Or a target.]]
 		title = "Burning the Candle at Both Ends",
 		text = function(state)
 			local identity = getSecretIdentityName(state) or "secret role"
-			return string.format([[Your %s activities are starting to affect your day job.
-
-You've been tired. Distracted. Missed a few meetings. Your boss pulled you aside.
-
-"Is everything okay? You've seemed... off lately."
-
-You're living two lives. It's taking a toll.]], identity)
+			return string.format("Your %s activities are starting to affect your day job. You've been tired, distracted, missed a few meetings.\n\nYour boss pulled you aside: \"Is everything okay? You've seemed... off lately.\"\n\nYou're living two lives. It's taking a toll.", identity)
 		end,
 		category = "career",
 		tags = { "double_life", "consequence", "work" },
@@ -1860,7 +1823,6 @@ You're living two lives. It's taking a toll.]], identity)
 					if state.LeaveJob then
 						state:LeaveJob("quit_for_secret_life")
 					else
-						state.CurrentJob = nil
 						state.Flags = state.Flags or {}
 						state.Flags.employed = nil
 						state.Flags.has_job = nil
@@ -1869,12 +1831,31 @@ You're living two lives. It's taking a toll.]], identity)
 					state.Flags = state.Flags or {}
 					state.Flags.full_time_operative = true
 					
+					-- CRITICAL FIX: Assign a secret operative job so player doesn't show "Unemployed"!
+					-- BUG: Player quits day job for secret life, but CurrentJob=nil makes them look unemployed
+					local identityName = getSecretIdentityName(state) or "Operative"
+					local secretSalaries = { 
+						["Corporate Spy"] = 95000, ["Informant"] = 75000, ["Vigilante"] = 60000,
+						["Fixer"] = 120000, ["Whistleblower"] = 50000, ["Double Agent"] = 110000,
+						["Operative"] = 85000
+					}
+					state.CurrentJob = {
+						id = "secret_operative",
+						name = "Secret " .. identityName,
+						company = "Classified",
+						category = "intelligence",
+						salary = secretSalaries[identityName] or 85000,
+						emoji = "🕵️",
+					}
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					
 					-- Better mission income now
 					local bonus = RANDOM:NextInteger(20000, 50000)
 					state.Money = (state.Money or 0) + bonus
 					
 					if state.AddFeed then
-						state:AddFeed(string.format("🌙 Quit your day job. You're a full-time operative now. $%d sign-on bonus for going exclusive.", bonus))
+						state:AddFeed(string.format("🌙 Quit your day job. You're a full-time Secret %s now. $%d sign-on bonus.", identityName, bonus))
 					end
 				end,
 			},
@@ -2134,13 +2115,7 @@ What do you do?]]
 		title = "The Midnight Mission",
 		text = function(state)
 			local identity = getSecretIdentityName(state) or "handler"
-			return string.format([[Your %s contact just called. There's a critical mission tonight at 2 AM.
-
-The problem? You're supposed to be home. Your family will notice if you're gone.
-
-You need an alibi. Fast.
-
-How do you handle this?]], identity)
+			return string.format("Your %s contact just called. Critical mission tonight at 2 AM. Problem? You're supposed to be home. Your family will notice if you're gone.\n\nYou need an alibi. Fast. How do you handle this?", identity)
 		end,
 		category = "career",
 		tags = { "double_life", "alibi", "mission", "night" },
@@ -2231,7 +2206,7 @@ How do you handle this?]], identity)
 				setFlags = { missed_mission = true },
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
-					state.Flags.handler_disappointed = (state.Flags.handler_disappointed or 0) + 1
+					state.Flags.handler_disappointed = safeNumFlag(state, "handler_disappointed", 0) + 1
 					if state.AddFeed then
 						state:AddFeed("❌ You stayed home. Your handler isn't happy. 'Don't make a habit of this.'")
 					end
@@ -2354,15 +2329,7 @@ How do you handle this?]]
 				partnerName = state.Relationships.spouse.name or partnerName
 			end
 			local identity = getSecretIdentityName(state) or "contact"
-			return string.format([[You finished a meeting with your %s contact and got in your car.
-
-Then your phone buzzed. It's %s:
-
-"I followed you. I saw everything. The parking garage. The man in the suit. The envelope.
-
-I'm parked two rows away. We need to talk. NOW."
-
-There's no lie that covers this. What do you do?]], identity, partnerName)
+			return string.format("You finished a meeting with your %s contact and got in your car. Then your phone buzzed. It's %s:\n\n\"I followed you. I saw everything. The parking garage. The man in the suit. The envelope. I'm parked two rows away. We need to talk. NOW.\"\n\nThere's no lie that covers this. What do you do?", identity, partnerName)
 		end,
 		category = "career",
 		tags = { "double_life", "caught", "spouse", "exposure" },
@@ -2501,13 +2468,7 @@ There's no lie that covers this. What do you do?]], identity, partnerName)
 					whoWalksIn = "your parent"
 				end
 			end
-			return string.format([[You're in your home office reviewing mission files from your %s work.
-
-Suddenly, the door handle turns - %s is coming in!
-
-You have 2 seconds. The documents are on screen. The burner phone is on your desk. Evidence of everything.
-
-WHAT DO YOU DO?!]], identity, whoWalksIn)
+			return string.format("You're reviewing mission files from your %s work when the door handle turns - %s is coming in!\n\nYou have 2 seconds. Documents on screen. Burner phone on desk. Evidence of everything.\n\nWHAT DO YOU DO?!", identity, whoWalksIn)
 		end,
 		category = "career",
 		tags = { "double_life", "close_call", "suspense", "home" },
@@ -2629,15 +2590,7 @@ WHAT DO YOU DO?!]], identity, whoWalksIn)
 					whoFound = "Your parents"
 				end
 			end
-			return string.format([[%s was cleaning the house and found your secret stash.
-
-$%s in cash. A burner phone. False documents.
-
-They're standing in the living room holding it all. Waiting for you.
-
-"What. Is. This."
-
-There's no easy way out of this one.]], whoFound, tostring(secretMoney))
+			return string.format("%s was cleaning the house and found your secret stash. $%s in cash. A burner phone. False documents.\n\nThey're standing in the living room holding it all. \"What. Is. This.\"\n\nThere's no easy way out of this one.", whoFound, tostring(secretMoney))
 		end,
 		category = "career",
 		tags = { "double_life", "exposure", "money", "confrontation" },
@@ -2768,13 +2721,7 @@ There's no easy way out of this one.]], whoFound, tostring(secretMoney))
 					coverStory = "You'll tell work it's a family emergency."
 				end
 			end
-			return string.format([[Your %s handler has an urgent request.
-
-"We need you in %s. 72 hours. A high-value target is making a move."
-
-This isn't optional. They're sending a private jet. %s
-
-This is the big leagues. Are you ready?]], identity, country, coverStory)
+			return string.format("Your %s handler has an urgent request: \"We need you in %s. 72 hours. A high-value target is making a move.\"\n\nThis isn't optional. They're sending a private jet. %s\n\nThis is the big leagues. Are you ready?", identity, country, coverStory)
 		end,
 		category = "career",
 		tags = { "double_life", "mission", "international", "high_stakes" },
@@ -2882,15 +2829,7 @@ This is the big leagues. Are you ready?]], identity, country, coverStory)
 		title = "The Double Cross",
 		text = function(state)
 			local identity = getSecretIdentityName(state) or "current employers"
-			return string.format([[A rival organization has approached you.
-
-"We know you work for %s. We want you to work for US. Double your pay. Protection. A new identity if things go wrong."
-
-They're offering you a chance to play both sides. Double agent status.
-
-The money is incredible. But the risk is lethal. If either side finds out...
-
-What do you do?]], identity)
+			return string.format("A rival organization has approached you. \"We know you work for %s. We want you to work for US. Double your pay. Protection. A new identity if things go wrong.\"\n\nThey're offering double agent status. The money is incredible. But the risk is lethal. If either side finds out...\n\nWhat do you do?", identity)
 		end,
 		category = "career",
 		tags = { "double_life", "double_agent", "betrayal", "high_stakes" },
@@ -3095,13 +3034,7 @@ This could be your last mission. One way or another.]]
 		title = "Someone's Looking For You",
 		text = function(state)
 			local identity = getSecretIdentityName(state) or "operative"
-			return string.format([[A private investigator has been hired to look into you.
-
-Someone - you don't know who - is paying big money to uncover your secret life as a %s.
-
-The PI is good. They've already found your secondary bank account. They're digging deeper every day.
-
-You have a narrow window to act. How do you handle this threat?]], identity)
+			return string.format("A private investigator has been hired to look into you. Someone is paying big money to uncover your secret life as a %s.\n\nThe PI is good - they've already found your secondary bank account. They're digging deeper every day.\n\nYou have a narrow window to act. How do you handle this threat?", identity)
 		end,
 		category = "career",
 		tags = { "double_life", "exposure", "investigator", "threat" },
@@ -3216,15 +3149,7 @@ You have a narrow window to act. How do you handle this threat?]], identity)
 		title = "The Ultimate Choice",
 		text = function(state)
 			local identity = getSecretIdentityName(state) or "operative"
-			return string.format([[After years as a %s, you've reached the pinnacle.
-
-A powerful organization offers you leadership of their entire operation. You would become one of the most influential secret figures in the country.
-
-But accepting means fully committing. No more normal life. Your secret identity becomes your ONLY identity.
-
-Or you could walk away. Disappear. Start fresh somewhere else.
-
-This is the choice of a lifetime.]], identity)
+			return string.format("After years as a %s, you've reached the pinnacle. A powerful organization offers you leadership of their entire operation.\n\nAccepting means fully committing - your secret identity becomes your ONLY identity. Or you could walk away forever.\n\nThis is the choice of a lifetime.", identity)
 		end,
 		category = "career",
 		tags = { "double_life", "legendary", "ultimate" },

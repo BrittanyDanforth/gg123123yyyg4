@@ -140,8 +140,8 @@ local function syncCrimeProgress(state, amount)
 	if not state or not amount then return end
 	state.Flags = state.Flags or {}
 	-- Sync both criminal reputation and progress flags
-	state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + amount
-	state.Flags.criminal_progress = (state.Flags.criminal_progress or 0) + amount
+	state.Flags.crime_reputation = (type(state.Flags.crime_reputation) == "number" and state.Flags.crime_reputation or 0) + amount
+	state.Flags.criminal_progress = (type(state.Flags.criminal_progress) == "number" and state.Flags.criminal_progress or 0) + amount
 end
 
 local function syncMafiaProgress(state, amount)
@@ -149,8 +149,8 @@ local function syncMafiaProgress(state, amount)
 	state.Flags = state.Flags or {}
 	state.MobState = state.MobState or {}
 	-- Sync all three mafia progress sources
-	state.Flags.mafia_progress = (state.Flags.mafia_progress or 0) + amount
-	state.Flags.mob_respect = (state.Flags.mob_respect or 0) + amount
+	state.Flags.mafia_progress = (type(state.Flags.mafia_progress) == "number" and state.Flags.mafia_progress or 0) + amount
+	state.Flags.mob_respect = (type(state.Flags.mob_respect) == "number" and state.Flags.mob_respect or 0) + amount
 	state.MobState.respect = (state.MobState.respect or 0) + amount
 end
 
@@ -159,7 +159,7 @@ local function syncRoyalProgress(state, amount)
 	state.Flags = state.Flags or {}
 	state.RoyalState = state.RoyalState or {}
 	-- Sync both royal progress sources
-	state.Flags.royal_favor = (state.Flags.royal_favor or 0) + amount
+	state.Flags.royal_favor = (type(state.Flags.royal_favor) == "number" and state.Flags.royal_favor or 0) + amount
 	state.Flags.royal_progress = state.Flags.royal_favor
 	state.RoyalState.favor = state.Flags.royal_favor
 end
@@ -8069,7 +8069,7 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 			-- CRITICAL FIX: Sync mafia_progress with StoryPathsScreen!
 			-- When respect is gained from events, also update mafia_progress so stage thresholds work
 			state.Flags = state.Flags or {}
-			state.Flags.mafia_progress = (state.Flags.mafia_progress or 0) + mEffect.respect
+			state.Flags.mafia_progress = (type(state.Flags.mafia_progress) == "number" and state.Flags.mafia_progress or 0) + mEffect.respect
 		end
 		if mEffect.money then
 			-- CRITICAL FIX #531: Protect mafia money effect from going negative
@@ -8181,13 +8181,13 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		-- This is the key metric used by StoryPathsScreen to calculate progress and unlock stages.
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		if rEffect.favor then
-			state.Flags.royal_favor = (state.Flags.royal_favor or 0) + rEffect.favor
+			state.Flags.royal_favor = (type(state.Flags.royal_favor) == "number" and state.Flags.royal_favor or 0) + rEffect.favor
 			state.Flags.royal_progress = state.Flags.royal_favor -- Keep both in sync
 			state.RoyalState.favor = state.Flags.royal_favor -- Also update RoyalState
 		end
 		-- Also handle royal_favor directly (if someone uses that key instead)
 		if rEffect.royal_favor then
-			state.Flags.royal_favor = (state.Flags.royal_favor or 0) + rEffect.royal_favor
+			state.Flags.royal_favor = (type(state.Flags.royal_favor) == "number" and state.Flags.royal_favor or 0) + rEffect.royal_favor
 			state.Flags.royal_progress = state.Flags.royal_favor
 			state.RoyalState.favor = state.Flags.royal_favor
 		end

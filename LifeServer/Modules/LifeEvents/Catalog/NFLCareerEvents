@@ -18,6 +18,15 @@ local NFLCareerEvents = {}
 
 local RANDOM = Random.new()
 
+-- Safe numeric flag getter: prevents crashes when flags are boolean instead of number
+local function safeNumFlag(state, flagName, default)
+	default = default or 0
+	if not state or not state.Flags then return default end
+	local val = state.Flags[flagName]
+	if type(val) == "number" then return val end
+	return default
+end
+
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- HELPER FUNCTIONS
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -309,7 +318,7 @@ NFLCareerEvents.events = {
 					state.Flags = state.Flags or {}
 					state.Flags.declined_football = true
 					-- CRITICAL FIX: Track declining sports
-					state.Flags.sports_declines = (state.Flags.sports_declines or 0) + 1
+					state.Flags.sports_declines = safeNumFlag(state, "sports_declines", 0) + 1
 					if state.Flags.sports_declines >= 2 then
 						state.Flags.hates_sports = true
 					end
@@ -1513,7 +1522,7 @@ NFLCareerEvents.events = {
 						state.Fame = 100
 						state:ModifyStat("Happiness", 50)
 						state.Flags.super_bowl_champion = true
-						state.Flags.super_bowl_rings = (state.Flags.super_bowl_rings or 0) + 1
+						state.Flags.super_bowl_rings = safeNumFlag(state, "super_bowl_rings", 0) + 1
 						
 						local rings = state.Flags.super_bowl_rings
 						local mvpRoll = RANDOM:NextInteger(1, 100)
@@ -1541,7 +1550,7 @@ NFLCareerEvents.events = {
 						state.Money = (state.Money or 0) + prize
 						state.Fame = math.min(100, (state.Fame or 0) + 40)
 						state.Flags.super_bowl_champion = true
-						state.Flags.super_bowl_rings = (state.Flags.super_bowl_rings or 0) + 1
+						state.Flags.super_bowl_rings = safeNumFlag(state, "super_bowl_rings", 0) + 1
 						state:ModifyStat("Happiness", 40)
 						state:AddFeed(string.format("🏆 SUPER BOWL CHAMPION! %s bonus! Dreams come true!", formatMoney(prize)))
 					else
@@ -1585,7 +1594,7 @@ NFLCareerEvents.events = {
 					
 					if roll + bonus >= 50 then
 						state.Flags.nfl_pro_bowl = true
-						state.Flags.nfl_pro_bowl_count = (state.Flags.nfl_pro_bowl_count or 0) + 1
+						state.Flags.nfl_pro_bowl_count = safeNumFlag(state, "nfl_pro_bowl_count", 0) + 1
 						state.Fame = math.min(100, (state.Fame or 0) + 15)
 						local bonusMoney = RANDOM:NextInteger(80000, 200000)
 						state.Money = (state.Money or 0) + bonusMoney
@@ -1639,7 +1648,7 @@ NFLCareerEvents.events = {
 					
 					if roll + bonus >= 60 then
 						state.Flags.nfl_mvp = true
-						state.Flags.nfl_mvp_count = (state.Flags.nfl_mvp_count or 0) + 1
+						state.Flags.nfl_mvp_count = safeNumFlag(state, "nfl_mvp_count", 0) + 1
 						state.Fame = 100
 						local mvpBonus = RANDOM:NextInteger(5000000, 15000000)
 						state.Money = (state.Money or 0) + mvpBonus
