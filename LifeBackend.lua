@@ -7316,7 +7316,7 @@ local JobCatalogList = {
 	-- These jobs are EVENT-DRIVEN - you get them through draft events, not direct application
 	-- Player must have proper basketball background and be drafted to access these
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	{ id = "nba_g_league", name = "G-League Player", company = "NBA G-League", emoji = "🏀", salary = 45000, minAge = 19, maxAge = 28, requirement = nil, category = "sports",
+	{ id = "nba_g_league", name = "G-League Player", company = "NBA G-League", emoji = "🏀", salary = 45000, minAge = 19, maxAge = 32, requirement = nil, category = "sports",
 		minStats = { Health = 75 }, difficulty = 5, -- CRITICAL FIX: Reduced from 8 to 5 so requiresFlags uses OR logic (need ANY, not ALL)
 		-- CRITICAL FIX: Accept all basketball-related flags from NBA events AND childhood athletic flags (OR logic - any works)
 		requiresFlags = { "college_basketball", "basketball_prodigy", "march_madness_star", "nba_dream_setback", "basketball_talent", "camp_standout", "varsity_athlete", "plays_basketball", "aau_player", "passionate_athlete", "athletic_talent", "sports_interest", "athletic_kid", "sporty_kid", "on_sports_team" },
@@ -7328,7 +7328,7 @@ local JobCatalogList = {
 		requiresFlags = { "nba_drafted", "nba_g_league_player", "basketball_prodigy", "march_madness_star", "pro_basketball" },
 		grantsFlags = { "nba_active", "nba_player", "pro_basketball", "professional_athlete" },
 		description = "Must be drafted to NBA or promoted from G-League" },
-	{ id = "nba_starter", name = "NBA Starter", company = "NBA Team", emoji = "🏀", salary = 8000000, minAge = 21, maxAge = 36, requirement = nil, category = "sports",
+	{ id = "nba_starter", name = "NBA Starter", company = "NBA Team", emoji = "🏀", salary = 8000000, minAge = 21, maxAge = 38, requirement = nil, category = "sports",
 		minStats = { Health = 85 }, difficulty = 5,
 		requiresFlags = { "nba_player", "nba_active", "pro_basketball" },
 		-- CRITICAL FIX: Grant allstar_candidate so promotion chain works!
@@ -7340,7 +7340,7 @@ local JobCatalogList = {
 		requiresFlags = { "nba_allstar", "nba_starter", "nba_active", "allstar_candidate", "nba_starting_lineup" },
 		grantsFlags = { "nba_star", "basketball_elite", "nba_allstar", "all_star_player" },
 		description = "All-Star selection - through voting events OR promotion" },
-	{ id = "nba_superstar", name = "NBA Superstar", company = "Championship Contender", emoji = "🏆🏀", salary = 50000000, minAge = 24, maxAge = 36, requirement = nil, category = "sports",
+	{ id = "nba_superstar", name = "NBA Superstar", company = "Championship Contender", emoji = "🏆🏀", salary = 50000000, minAge = 24, maxAge = 40, requirement = nil, category = "sports",
 		minStats = { Health = 90 }, difficulty = 5,
 		-- CRITICAL FIX: Accept nba_star OR all_star_player from promotion chain
 		requiresFlags = { "nba_mvp", "nba_champion", "nba_star", "basketball_elite", "all_star_player" },
@@ -7352,7 +7352,7 @@ local JobCatalogList = {
 	-- These jobs are EVENT-DRIVEN - you get them through draft events, not direct application
 	-- Player must have proper football background and be drafted to access these
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	{ id = "nfl_practice_squad", name = "NFL Practice Squad", company = "NFL Team", emoji = "🏈", salary = 200000, minAge = 21, maxAge = 28, requirement = nil, category = "sports",
+	{ id = "nfl_practice_squad", name = "NFL Practice Squad", company = "NFL Team", emoji = "🏈", salary = 200000, minAge = 21, maxAge = 32, requirement = nil, category = "sports",
 		minStats = { Health = 80 }, difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 so requiresFlags uses OR logic (need ANY, not ALL)
 		-- CRITICAL FIX: Accept all football-related flags from NFL events! (OR logic - any works)
 		-- Added plays_football and varsity_athlete for better compatibility with events
@@ -7365,19 +7365,19 @@ local JobCatalogList = {
 		requiresFlags = { "nfl_drafted", "nfl_practice_squad_player", "football_star", "bowl_game_mvp", "pro_football" },
 		grantsFlags = { "nfl_active", "nfl_player", "pro_football", "professional_athlete" },
 		description = "Must be drafted to NFL or promoted from practice squad" },
-	{ id = "nfl_starter", name = "NFL Starter", company = "NFL Team", emoji = "🏈", salary = 5000000, minAge = 22, maxAge = 34, requirement = nil, category = "sports",
+	{ id = "nfl_starter", name = "NFL Starter", company = "NFL Team", emoji = "🏈", salary = 5000000, minAge = 22, maxAge = 37, requirement = nil, category = "sports",
 		minStats = { Health = 88 }, difficulty = 5,
 		requiresFlags = { "nfl_player", "nfl_active", "pro_football" },
 		-- CRITICAL FIX: Grant pro_bowl_candidate so promotion chain works!
 		grantsFlags = { "nfl_starter", "nfl_active", "pro_bowl_candidate", "nfl_starting_lineup" },
 		description = "Starting player - must already be in NFL" },
-	{ id = "nfl_pro_bowler", name = "NFL Pro Bowler", company = "NFL Team", emoji = "⭐🏈", salary = 20000000, minAge = 23, maxAge = 35, requirement = nil, category = "sports",
+	{ id = "nfl_pro_bowler", name = "NFL Pro Bowler", company = "NFL Team", emoji = "⭐🏈", salary = 20000000, minAge = 23, maxAge = 38, requirement = nil, category = "sports",
 		minStats = { Health = 90 }, difficulty = 5,
 		-- CRITICAL FIX: Accept pro_bowl_candidate from promotion OR nfl_pro_bowl from events
 		requiresFlags = { "nfl_pro_bowl", "nfl_starter", "nfl_active", "pro_bowl_candidate", "nfl_starting_lineup" },
 		grantsFlags = { "nfl_star", "football_elite", "nfl_pro_bowl", "pro_bowl_player" },
 		description = "Pro Bowl selection - through voting events OR promotion" },
-	{ id = "nfl_superstar", name = "NFL Superstar", company = "Super Bowl Contender", emoji = "🏆🏈", salary = 45000000, minAge = 24, maxAge = 34, requirement = nil, category = "sports",
+	{ id = "nfl_superstar", name = "NFL Superstar", company = "Super Bowl Contender", emoji = "🏆🏈", salary = 45000000, minAge = 24, maxAge = 38, requirement = nil, category = "sports",
 		minStats = { Health = 92 }, difficulty = 5,
 		-- CRITICAL FIX: Accept nfl_star OR pro_bowl_player from promotion chain
 		requiresFlags = { "nfl_mvp", "super_bowl_champion", "nfl_star", "football_elite", "pro_bowl_player" },
@@ -7416,7 +7416,7 @@ local JobCatalogList = {
 		requiresFlags = { "mlb_allstar", "mlb_starter", "mlb_active", "allstar_candidate", "mlb_starting_lineup" },
 		grantsFlags = { "mlb_star", "baseball_elite", "mlb_allstar", "all_star_player" },
 		description = "All-Star selection - through voting events OR promotion" },
-	{ id = "mlb_superstar", name = "MLB Superstar", company = "World Series Contender", emoji = "🏆⚾", salary = 40000000, minAge = 25, maxAge = 38, requirement = nil, category = "sports",
+	{ id = "mlb_superstar", name = "MLB Superstar", company = "World Series Contender", emoji = "🏆⚾", salary = 40000000, minAge = 25, maxAge = 42, requirement = nil, category = "sports",
 		minStats = { Health = 85 }, difficulty = 5,
 		requiresFlags = { "mlb_mvp", "world_series_champion", "mlb_star", "baseball_elite", "all_star_player" },
 		grantsFlags = { "mlb_superstar", "baseball_legend", "hall_of_fame_candidate" },
