@@ -1823,7 +1823,6 @@ Taking down a dirty cop could make you a hero. Or a target.]]
 					if state.LeaveJob then
 						state:LeaveJob("quit_for_secret_life")
 					else
-						state.CurrentJob = nil
 						state.Flags = state.Flags or {}
 						state.Flags.employed = nil
 						state.Flags.has_job = nil
@@ -1832,12 +1831,31 @@ Taking down a dirty cop could make you a hero. Or a target.]]
 					state.Flags = state.Flags or {}
 					state.Flags.full_time_operative = true
 					
+					-- CRITICAL FIX: Assign a secret operative job so player doesn't show "Unemployed"!
+					-- BUG: Player quits day job for secret life, but CurrentJob=nil makes them look unemployed
+					local identityName = getSecretIdentityName(state) or "Operative"
+					local secretSalaries = { 
+						["Corporate Spy"] = 95000, ["Informant"] = 75000, ["Vigilante"] = 60000,
+						["Fixer"] = 120000, ["Whistleblower"] = 50000, ["Double Agent"] = 110000,
+						["Operative"] = 85000
+					}
+					state.CurrentJob = {
+						id = "secret_operative",
+						name = "Secret " .. identityName,
+						company = "Classified",
+						category = "intelligence",
+						salary = secretSalaries[identityName] or 85000,
+						emoji = "🕵️",
+					}
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					
 					-- Better mission income now
 					local bonus = RANDOM:NextInteger(20000, 50000)
 					state.Money = (state.Money or 0) + bonus
 					
 					if state.AddFeed then
-						state:AddFeed(string.format("🌙 Quit your day job. You're a full-time operative now. $%d sign-on bonus for going exclusive.", bonus))
+						state:AddFeed(string.format("🌙 Quit your day job. You're a full-time Secret %s now. $%d sign-on bonus.", identityName, bonus))
 					end
 				end,
 			},
