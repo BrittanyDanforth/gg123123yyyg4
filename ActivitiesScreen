@@ -5230,9 +5230,14 @@ function ActivitiesScreen:createResultModal()
 	end
 
 	closeArea.MouseButton1Click:Connect(function()
+		-- CRITICAL FIX: Don't auto-close if we're in a chain popup (plea deal, etc.)
+		-- Chain popups have their own click handlers for each choice button
+		if self._inChainPopup then return end
 		self.resultModal.hide(onResultDismiss)
 	end)
 	okBtn.MouseButton1Click:Connect(function()
+		-- CRITICAL FIX: Don't auto-close if we're in a chain popup (plea deal, etc.)
+		if self._inChainPopup then return end
 		self.resultModal.hide(onResultDismiss)
 	end)
 end
@@ -6263,6 +6268,9 @@ end
 -- Works like superhero crisis event chains
 -- ═══════════════════════════════════════════════════════════════════════════════
 function ActivitiesScreen:showPleaDealChain(chain, meta, crimeItem)
+	-- CRITICAL: Reset _inChainPopup in case it was stuck from a previous failed chain
+	self._inChainPopup = false
+	
 	if not chain or #chain == 0 then
 		log("Empty plea deal chain, showing default result")
 		self:showActivityResult(false, "You were caught and arrested!", crimeItem, "🚔", true)
@@ -6311,6 +6319,9 @@ function ActivitiesScreen:showPleaDealChain(chain, meta, crimeItem)
 					})
 				end)
 				
+				-- CRITICAL: End chain mode before showing final result
+				self._inChainPopup = false
+				
 				if trialSuccess and trialResult then
 					log("Trial result:", trialResult.acquitted and "ACQUITTED" or "GUILTY")
 					local verdictEmoji = trialResult.acquitted and "🎉" or "⚖️"
@@ -6320,6 +6331,7 @@ function ActivitiesScreen:showPleaDealChain(chain, meta, crimeItem)
 					self:showActivityResult(false, "The trial concluded. You were found guilty.", eventItem, "⚖️", true)
 				end
 			else
+				self._inChainPopup = false
 				self:showActivityResult(false, "The trial concluded.", eventItem, "⚖️", true)
 			end
 			return
@@ -6360,6 +6372,8 @@ function ActivitiesScreen:showPleaDealChain(chain, meta, crimeItem)
 			-- Handle plea deal acceptance
 			if choice.acceptedPlea then
 				log("Player ACCEPTED plea deal")
+				-- CRITICAL: End chain mode before showing final result
+				self._inChainPopup = false
 				if ResolvePleaDeal then
 					local pleaSuccess, pleaResult = pcall(function()
 						return ResolvePleaDeal:InvokeServer({
@@ -6381,8 +6395,9 @@ function ActivitiesScreen:showPleaDealChain(chain, meta, crimeItem)
 			if choice.continueChain and stepIndex < #chain then
 				showChainStep(stepIndex + 1)
 			else
-				-- End of chain
+				-- End of chain - reset flag
 				log("End of plea deal chain")
+				self._inChainPopup = false
 			end
 		end)
 	end
@@ -6448,9 +6463,16 @@ function ActivitiesScreen:showChainPopup(title, emoji, text, choices, callback)
 		Gray = Color3.fromRGB(107, 114, 128),
 	}
 	
-	-- CRITICAL: Use task.defer to show on NEXT frame, preventing race with hide()
-	task.defer(function()
-		if not self.resultModal then return end
+	-- Mark chain popup active IMMEDIATELY (before any deferred work)
+	-- This prevents the permanent OK/closeArea handlers from closing us
+	self._inChainPopup = true
+	
+	-- Small delay to let hide() animation complete, then show new content
+	task.delay(0.2, function()
+		if not self.resultModal then
+			self._inChainPopup = false
+			return
+		end
 		
 		-- Update modal content
 		if self.resultModal.shell then
@@ -6473,8 +6495,7 @@ function ActivitiesScreen:showChainPopup(title, emoji, text, choices, callback)
 			self.resultModal.messageLabel.Text = text or ""
 		end
 		
-		-- Mark that we're in a chain popup (prevents other handlers from auto-closing)
-		self._inChainPopup = true
+		-- _inChainPopup already set before the delay
 		
 		-- Handle choices
 		if #choices <= 1 then
