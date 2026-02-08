@@ -22866,23 +22866,16 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Log this event to the year log for accurate year summaries
-	-- This ensures the year summary says what ACTUALLY happened, not random text
+	-- CRITICAL FIX: DO NOT log choice feedText to YearLog!
+	-- BUG: "⚡ You charged in to save civilians!" from age 31 showing in age 32's feed
+	-- ROOT CAUSE: logYearEvent adds feedText to YearLog during choice resolution.
+	-- But choice resolution happens MID-YEAR (between age ticks). The YearLog 
+	-- then gets compiled into the NEXT year's feed text, causing 1-year delay.
+	-- The feedText is already used for the popup body (line 22957), so logging it
+	-- to YearLog is redundant AND causes the delay bug.
+	-- FIX: Only log to YearLog for events that happen during age-up processing
+	-- (salary, expenses, milestones), NOT for choice resolution results.
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	if eventDef.id and eventDef.title then
-		-- CRITICAL FIX: Handle function-based text
-		local rawLogText = choice.feedText or choice.feed or choice.text or eventDef.title
-		local logText
-		if type(rawLogText) == "function" then
-			local success, result = pcall(rawLogText, state)
-			logText = (success and type(result) == "string") and result or eventDef.title
-		else
-			logText = rawLogText
-		end
-		if logText and logText ~= "" then
-			self:logYearEvent(state, eventDef.id, logText, eventDef.emoji)
-		end
-	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Detect if player was JUST incarcerated by this event
