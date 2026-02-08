@@ -9913,8 +9913,11 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	updateFromState()
 
 	-- Add feed entry
+	-- Enhanced: Pass emoji and success info for richer feed display (minigame results, etc.)
 	if lastFeedText and lastFeedText ~= "" and not (resultData and resultData.showPopup) then
-		addFeedEntry(lastFeedText)
+		local feedEmoji = resultData and resultData.emoji or nil
+		local feedSuccess = resultData and resultData.wasSuccess or nil
+		addFeedEntry(lastFeedText, feedEmoji, feedSuccess)
 	end
 
 	-- Check if intro should be shown (shouldn't normally happen here, but safety check)
