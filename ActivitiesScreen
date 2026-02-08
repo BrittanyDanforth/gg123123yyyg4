@@ -6270,9 +6270,22 @@ end
 function ActivitiesScreen:showPleaDealChain(chain, meta, crimeItem)
 	-- CRITICAL: Clean up any leftover state from previous chains
 	self._inChainPopup = false
-	if self._chainOverlay then
-		self._chainOverlay:Destroy()
-		self._chainOverlay = nil
+	if self._chainPopupConnection then
+		self._chainPopupConnection:Disconnect()
+		self._chainPopupConnection = nil
+	end
+	if self.resultModal and self.resultModal.shell then
+		local old = self.resultModal.shell:FindFirstChild("ChainChoices")
+		if not old then
+			-- Check inside Card
+			for _, child in ipairs(self.resultModal.shell:GetChildren()) do
+				if child:IsA("Frame") and child.Name == "Card" then
+					old = child:FindFirstChild("ChainChoices")
+					break
+				end
+			end
+		end
+		if old then old:Destroy() end
 	end
 	
 	if not chain or #chain == 0 then
@@ -6411,148 +6424,149 @@ function ActivitiesScreen:showPleaDealChain(chain, meta, crimeItem)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- CHAIN POPUP - Independent overlay popup (does NOT reuse resultModal!)
--- Creates its own dedicated UI elements to avoid all race conditions with
--- the resultModal's permanent click handlers and animation timings.
--- Used by plea deal chain and similar sequential event systems.
+-- CHAIN POPUP - Uses the existing resultModal UI properly
+-- Directly controls the modal's elements and visibility without calling
+-- show()/hide() which have animation race conditions. Sets content,
+-- manages choice buttons inside the card, and controls closeArea directly.
 -- ═══════════════════════════════════════════════════════════════════════════════
 function ActivitiesScreen:showChainPopup(title, emoji, text, choices, callback)
 	log("=== SHOWING CHAIN POPUP ===")
 	log("Title:", title, "Choices:", #choices)
 	
-	-- Destroy any previous chain overlay
-	if self._chainOverlay then
-		self._chainOverlay:Destroy()
-		self._chainOverlay = nil
-	end
-	
-	self._inChainPopup = true
-	
-	-- Build a completely independent overlay (NOT reusing resultModal)
-	local screenGui = self.screenGui
-	if not screenGui then
-		log("No screenGui for chain popup!")
+	local modal = self.resultModal
+	if not modal or not modal.closeArea then
+		log("No result modal for chain popup")
 		self._inChainPopup = false
 		if callback then callback(1) end
 		return
 	end
 	
-	-- Dark background overlay
-	local overlay = Instance.new("Frame")
-	overlay.Name = "ChainPopupOverlay"
-	overlay.Size = UDim2.fromScale(1, 1)
-	overlay.BackgroundColor3 = Color3.new(0, 0, 0)
-	overlay.BackgroundTransparency = 0.4
-	overlay.ZIndex = 300
-	overlay.Parent = screenGui
-	self._chainOverlay = overlay
+	self._inChainPopup = true
 	
-	-- Card container (centered)
-	local card = Instance.new("Frame")
-	card.Name = "ChainCard"
-	card.Size = UDim2.new(0.88, 0, 0, 0) -- Height auto-calculated
-	card.AnchorPoint = Vector2.new(0.5, 0.5)
-	card.Position = UDim2.fromScale(0.5, 0.5)
-	card.BackgroundColor3 = Color3.new(1, 1, 1)
-	card.ZIndex = 301
-	card.AutomaticSize = Enum.AutomaticSize.Y
-	card.Parent = overlay
+	-- Clean up previous chain choice buttons
+	if self._chainPopupConnection then
+		self._chainPopupConnection:Disconnect()
+		self._chainPopupConnection = nil
+	end
+	if modal.shell then
+		local old = modal.shell:FindFirstChild("ChainChoices")
+		if old then old:Destroy() end
+	end
 	
-	local cardCorner = Instance.new("UICorner")
-	cardCorner.CornerRadius = UDim.new(0, 16)
-	cardCorner.Parent = card
+	-- Court/legal blue theme colors
+	local accentColor = Color3.fromRGB(59, 130, 246)
+	local accentDark = Color3.fromRGB(29, 78, 216)
+	local accentPale = Color3.fromRGB(219, 234, 254)
 	
-	local cardPadding = Instance.new("UIPadding")
-	cardPadding.PaddingTop = UDim.new(0, 16)
-	cardPadding.PaddingBottom = UDim.new(0, 16)
-	cardPadding.PaddingLeft = UDim.new(0, 16)
-	cardPadding.PaddingRight = UDim.new(0, 16)
-	cardPadding.Parent = card
+	-- Set content on the existing modal elements
+	if modal.shell then modal.shell.BackgroundColor3 = accentColor end
+	if modal.shellStroke then modal.shellStroke.Color = accentDark end
+	if modal.emojiFrame then modal.emojiFrame.BackgroundColor3 = accentPale end
+	if modal.emojiLabel then modal.emojiLabel.Text = emoji or "⚖️" end
+	if modal.titleLabel then
+		modal.titleLabel.Text = title or "Court Proceedings"
+		modal.titleLabel.TextColor3 = accentDark
+	end
+	if modal.messageLabel then modal.messageLabel.Text = text or "" end
 	
-	local cardLayout = Instance.new("UIListLayout")
-	cardLayout.FillDirection = Enum.FillDirection.Vertical
-	cardLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	cardLayout.Padding = UDim.new(0, 10)
-	cardLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	cardLayout.Parent = card
+	-- Hide the default OK button - we'll use our own choice buttons
+	if modal.okButton then
+		modal.okButton.Visible = false
+	end
 	
-	-- Emoji
-	local emojiLabel = Instance.new("TextLabel")
-	emojiLabel.Size = UDim2.new(0, 50, 0, 50)
-	emojiLabel.BackgroundColor3 = Color3.fromRGB(219, 234, 254)
-	emojiLabel.Text = emoji or "⚖️"
-	emojiLabel.TextSize = 28
-	emojiLabel.Font = Enum.Font.GothamBold
-	emojiLabel.ZIndex = 302
-	emojiLabel.LayoutOrder = 1
-	emojiLabel.Parent = card
-	local emojiCorner = Instance.new("UICorner")
-	emojiCorner.CornerRadius = UDim.new(0, 25)
-	emojiCorner.Parent = emojiLabel
+	-- Create choice buttons inside the card (using proper LayoutOrder)
+	local choiceContainer = Instance.new("Frame")
+	choiceContainer.Name = "ChainChoices"
+	choiceContainer.Size = UDim2.new(1, 0, 0, 0)
+	choiceContainer.AutomaticSize = Enum.AutomaticSize.Y
+	choiceContainer.BackgroundTransparency = 1
+	choiceContainer.LayoutOrder = 5 -- After message (LayoutOrder 3) and btnContainer (4)
+	choiceContainer.ZIndex = 102
+	choiceContainer.Parent = modal.shell:FindFirstChild("Card") or modal.shell
 	
-	-- Title
-	local titleLabel = Instance.new("TextLabel")
-	titleLabel.Size = UDim2.new(1, 0, 0, 0)
-	titleLabel.AutomaticSize = Enum.AutomaticSize.Y
-	titleLabel.BackgroundTransparency = 1
-	titleLabel.Text = title or "Court Proceedings"
-	titleLabel.TextColor3 = Color3.fromRGB(29, 78, 216)
-	titleLabel.TextSize = 20
-	titleLabel.Font = Enum.Font.GothamBold
-	titleLabel.TextWrapped = true
-	titleLabel.ZIndex = 302
-	titleLabel.LayoutOrder = 2
-	titleLabel.Parent = card
+	-- Find the actual card to parent to (it's the inner white frame)
+	for _, child in ipairs(modal.shell:GetChildren()) do
+		if child:IsA("Frame") and child.Name == "Card" then
+			choiceContainer.Parent = child
+			break
+		end
+	end
 	
-	-- Body text
-	local bodyLabel = Instance.new("TextLabel")
-	bodyLabel.Size = UDim2.new(1, 0, 0, 0)
-	bodyLabel.AutomaticSize = Enum.AutomaticSize.Y
-	bodyLabel.BackgroundTransparency = 1
-	bodyLabel.Text = text or ""
-	bodyLabel.TextColor3 = Color3.fromRGB(55, 65, 81)
-	bodyLabel.TextSize = 14
-	bodyLabel.Font = Enum.Font.Gotham
-	bodyLabel.TextWrapped = true
-	bodyLabel.TextXAlignment = Enum.TextXAlignment.Left
-	bodyLabel.ZIndex = 302
-	bodyLabel.LayoutOrder = 3
-	bodyLabel.Parent = card
+	local choiceLayout = Instance.new("UIListLayout")
+	choiceLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	choiceLayout.Padding = UDim.new(0, 8)
+	choiceLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	choiceLayout.Parent = choiceContainer
 	
-	-- Choice buttons
+	local connections = {}
+	
 	for i, choiceText in ipairs(choices) do
 		local btn = Instance.new("TextButton")
-		btn.Size = UDim2.new(1, 0, 0, 42)
-		btn.BackgroundColor3 = i == 1 and Color3.fromRGB(59, 130, 246) or Color3.fromRGB(107, 114, 128)
+		btn.Size = UDim2.new(0.85, 0, 0, 44)
+		btn.BackgroundColor3 = i == 1 and accentColor or Color3.fromRGB(107, 114, 128)
 		btn.Text = choiceText
 		btn.TextColor3 = Color3.new(1, 1, 1)
 		btn.Font = Enum.Font.GothamBold
 		btn.TextSize = 14
 		btn.TextWrapped = true
-		btn.ZIndex = 303
+		btn.ZIndex = 103
 		btn.AutoButtonColor = true
-		btn.LayoutOrder = 10 + i
-		btn.Parent = card
+		btn.LayoutOrder = i
+		btn.Parent = choiceContainer
+		UI.corner(btn, 10)
 		
-		local btnCorner = Instance.new("UICorner")
-		btnCorner.CornerRadius = UDim.new(0, 8)
-		btnCorner.Parent = btn
-		
-		btn.MouseButton1Click:Connect(function()
-			-- Destroy the entire overlay
-			self._inChainPopup = false
-			if self._chainOverlay then
-				self._chainOverlay:Destroy()
-				self._chainOverlay = nil
+		local conn = btn.MouseButton1Click:Connect(function()
+			-- Disconnect all choice button handlers
+			for _, c in ipairs(connections) do
+				pcall(function() c:Disconnect() end)
 			end
+			connections = {}
+			
+			-- Remove choice buttons
+			choiceContainer:Destroy()
+			
+			-- Restore OK button
+			if modal.okButton then
+				modal.okButton.Visible = true
+			end
+			
+			-- End chain mode
+			self._inChainPopup = false
+			
+			-- Hide the modal directly (no animation call, just set invisible)
+			if modal.closeArea then
+				modal.closeArea.Visible = false
+			end
+			
 			-- Fire callback
 			if callback then
 				callback(i)
 			end
 		end)
+		table.insert(connections, conn)
 	end
 	
-	log("Chain popup created with", #choices, "choices")
+	-- Show the modal directly - set visible + position without show() animation
+	-- This avoids any race conditions with the animation system
+	if modal.closeArea then
+		modal.closeArea.Visible = true
+		modal.closeArea.BackgroundTransparency = 0.35
+	end
+	if modal.container then
+		modal.container.Position = UDim2.fromScale(0.5, 0.5)
+	end
+	if modal.shell then
+		modal.shell.BackgroundTransparency = 0
+	end
+	-- Find card and make it visible too
+	for _, child in ipairs(modal.shell:GetChildren()) do
+		if child:IsA("Frame") and child.Name == "Card" then
+			child.BackgroundTransparency = 0
+			break
+		end
+	end
+	
+	log("Chain popup displayed with", #choices, "choices")
 end
 
 function ActivitiesScreen:completeMinigame(success)
