@@ -4824,6 +4824,13 @@ pcall(function()
 	PrisonActivityEvents = require(LifeEventsFolder:WaitForChild("PrisonActivityEvents"))
 end)
 
+-- CRITICAL FIX: Plea Deal chain popup system - shows criminal charges, attorney,
+-- and plea deal offer BEFORE going to jail (like superhero crisis event chains)
+local PleaDealEvents = nil
+pcall(function()
+	PleaDealEvents = require(LifeEventsFolder:WaitForChild("PleaDealEvents"))
+end)
+
 local RANDOM = Random.new()
 local C = nil -- client palette not available on server
 
@@ -13134,6 +13141,7 @@ function LifeBackend:setupRemotes()
 	self.remotes.DoActivity = self:createRemote("DoActivity", "RemoteFunction")
 	self.remotes.CommitCrime = self:createRemote("CommitCrime", "RemoteFunction")
 	self.remotes.DoPrisonAction = self:createRemote("DoPrisonAction", "RemoteFunction")
+	self.remotes.ResolvePleaDeal = self:createRemote("ResolvePleaDeal", "RemoteFunction")
 
 	self.remotes.ApplyForJob = self:createRemote("ApplyForJob", "RemoteFunction")
 	self.remotes.QuitJob = self:createRemote("QuitJob", "RemoteFunction")
@@ -13304,6 +13312,9 @@ function LifeBackend:setupRemotes()
 	end)
 	self.remotes.DoPrisonAction.OnServerInvoke = safeHandler(function(self, player, actionId)
 		return self:handlePrisonAction(player, actionId)
+	end)
+	self.remotes.ResolvePleaDeal.OnServerInvoke = safeHandler(function(self, player, response)
+		return self:handlePleaDealResponse(player, response)
 	end)
 
 	self.remotes.ApplyForJob.OnServerInvoke = safeHandler(function(self, player, jobId, interviewScoreOrOptions)
@@ -25029,9 +25040,36 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			debugPrint("Preserved mob membership for jail duration:", player.Name)
 		end
 
+		-- ═══════════════════════════════════════════════════════════════════════
+		-- PLEA DEAL CHAIN EVENT SYSTEM
+		-- Generate chain popup data (charges, attorney, plea deal) for client
+		-- Like superhero crisis events - sequential popups before jail
+		-- ═══════════════════════════════════════════════════════════════════════
+		local pleaDealChain = nil
+		if PleaDealEvents then
+			local chainSuccess, chainResult = pcall(function()
+				return PleaDealEvents.generateChain(crimeId, state, totalYears)
+			end)
+			if chainSuccess and chainResult then
+				pleaDealChain = chainResult
+				-- Store pending plea deal data on state for later resolution
+				state.Flags._pending_plea_deal = {
+					crimeId = crimeId,
+					maxSentence = totalYears,
+					pleaSentence = chainResult.pleaDealSentence,
+					charges = chainResult.charges,
+					severity = chainResult.severity,
+				}
+				debugPrint("PLEA DEAL CHAIN: Generated for crime:", crimeId, "Max:", totalYears, "Plea:", chainResult.pleaDealSentence)
+			else
+				warn("[LifeBackend] Failed to generate plea deal chain:", tostring(chainResult))
+			end
+		end
+
 		-- CRITICAL FIX #903: Prompt GET OUT OF JAIL when arrested from crime!
 		-- Player just got caught - PERFECT time to offer instant freedom!
-		task.delay(1.5, function()
+		-- Delay slightly longer to allow plea deal chain to show first
+		task.delay(pleaDealChain and 8 or 1.5, function()
 			if player and player.Parent and self.gamepassSystem then
 				self.gamepassSystem:promptProduct(player, "GET_OUT_OF_JAIL")
 			end
@@ -25062,8 +25100,9 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 
 		self:applyStatChanges(state, { Happiness = -10, Health = -5 })
 		-- CRITICAL FIX: Build comprehensive arrest message with job AND education info
+		-- BUG FIX: Was using undefined 'years' variable - should be 'totalYears'
 		local messageParts = {}
-		table.insert(messageParts, string.format("You were caught! Sentenced to %d years.", math.ceil(years)))
+		table.insert(messageParts, string.format("You were caught! Sentenced to %d years.", math.ceil(totalYears)))
 		if state.CareerInfo and state.CareerInfo.lastJobBeforeJail then
 			table.insert(messageParts, "You lost your job.")
 		end
@@ -25084,7 +25123,29 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			playerLimits.crimesThisYear = (playerLimits.crimesThisYear or 0) + 1
 		end
 
-		return { success = false, caught = true, message = message }
+		-- ═══════════════════════════════════════════════════════════════════════════
+		-- PLEA DEAL CHAIN: Include chain popup data in response for client to render
+		-- Client will display sequential popups: charges -> attorney -> plea deal
+		-- Like superhero crisis event chain system
+		-- ═══════════════════════════════════════════════════════════════════════════
+		return { 
+			success = false, 
+			caught = true, 
+			message = message,
+			-- Plea deal chain data for client to render sequential popups
+			pleaDealChain = pleaDealChain and pleaDealChain.chain or nil,
+			pleaDealMeta = pleaDealChain and {
+				crimeId = crimeId,
+				crimeName = crime.name or crimeId,
+				charges = pleaDealChain.charges,
+				severity = pleaDealChain.severity,
+				maxSentence = pleaDealChain.maxSentence,
+				pleaDealSentence = pleaDealChain.pleaDealSentence,
+				bailAmount = pleaDealChain.bailAmount,
+				isJuvenile = pleaDealChain.isJuvenile,
+				totalYears = totalYears,
+			} or nil,
+		}
 	else
 		-- CRITICAL FIX: Guard against nil reward to prevent crash
 		local payout = 0
@@ -26064,6 +26125,171 @@ local JobRejectionMessages = {
 }
 
 -- NOTE: PromotionOnlyJobs is defined earlier (after JobCatalog) to fix scope issues
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- PLEA DEAL RESPONSE HANDLER
+-- Called by client after player completes the plea deal chain popups
+-- Adjusts the sentence based on whether they accepted plea or went to trial
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeBackend:handlePleaDealResponse(player, response)
+	local state = self:getState(player)
+	if not state then
+		return { success = false, message = "No life data loaded." }
+	end
+	
+	if not state.InJail then
+		return { success = false, message = "You're not currently facing charges." }
+	end
+	
+	response = response or {}
+	local pendingDeal = state.Flags._pending_plea_deal
+	
+	if not pendingDeal then
+		-- No pending plea deal - player might have already resolved it
+		return { success = true, message = "No pending plea deal.", alreadyResolved = true }
+	end
+	
+	local maxSentence = pendingDeal.maxSentence or (state.JailYearsLeft or 5)
+	local pleaSentence = pendingDeal.pleaSentence or math.max(1, math.floor(maxSentence * 0.65))
+	
+	-- Clear pending plea deal
+	state.Flags._pending_plea_deal = nil
+	
+	if response.acceptedPlea then
+		-- ═══════════════════════════════════════════════════════════════════
+		-- PLEA DEAL ACCEPTED - Reduce sentence to plea deal amount
+		-- ═══════════════════════════════════════════════════════════════════
+		state.JailYearsLeft = pleaSentence
+		state.Flags.original_sentence = pleaSentence
+		state.Flags.accepted_plea_deal = true
+		state.Flags.serving_sentence = true
+		state.Flags.awaiting_trial = nil
+		state.Flags.convicted_this_case = true
+		
+		local message = string.format("You accepted the plea deal. Sentenced to %d year%s in prison.", pleaSentence, pleaSentence == 1 and "" or "s")
+		self:pushState(player, message)
+		return { 
+			success = true, 
+			message = message, 
+			sentence = pleaSentence,
+			acceptedPlea = true,
+		}
+		
+	elseif response.rejectedPlea then
+		-- ═══════════════════════════════════════════════════════════════════
+		-- PLEA DEAL REJECTED - Go to trial
+		-- Resolve trial outcome based on attorney quality and randomness
+		-- ═══════════════════════════════════════════════════════════════════
+		local attorneyChoice = response.attorneyChoice or "public"
+		
+		-- Apply attorney cost if private attorney was selected
+		if attorneyChoice == "private" and response.attorneyCost then
+			local cost = response.attorneyCost
+			if (state.Money or 0) >= cost then
+				state.Money = (state.Money or 0) - cost
+			end
+		end
+		
+		local trialResult = nil
+		if PleaDealEvents then
+			local chainData = {
+				maxSentence = maxSentence,
+				pleaDealSentence = pleaSentence,
+				severity = pendingDeal.severity or "felony",
+			}
+			local trialSuccess, result = pcall(function()
+				return PleaDealEvents.resolveTrialOutcome(chainData, attorneyChoice, state)
+			end)
+			if trialSuccess and result then
+				trialResult = result
+			end
+		end
+		
+		-- Fallback trial resolution if PleaDealEvents failed
+		if not trialResult then
+			local roll = math.random()
+			if roll < 0.10 then -- 10% acquittal
+				trialResult = {
+					acquitted = true,
+					sentence = 0,
+					verdictText = "The jury found you NOT GUILTY! You are free to go!",
+					feedText = "NOT GUILTY! Acquitted of all charges.",
+				}
+			else
+				local trialSentence = math.random(pleaSentence, maxSentence)
+				trialResult = {
+					acquitted = false,
+					sentence = trialSentence,
+					verdictText = string.format("GUILTY! Sentenced to %d year%s.", trialSentence, trialSentence == 1 and "" or "s"),
+					feedText = string.format("Found GUILTY. Sentenced to %d years.", trialSentence),
+				}
+			end
+		end
+		
+		if trialResult.acquitted then
+			-- ACQUITTED! Free the player!
+			state.InJail = false
+			state.JailYearsLeft = 0
+			state.Flags.in_prison = nil
+			state.Flags.incarcerated = nil
+			state.Flags.acquitted = true
+			state.Flags.awaiting_trial = nil
+			state.Flags.serving_sentence = nil
+			-- Restore job if possible
+			if state.CareerInfo and state.CareerInfo.lastJobBeforeJail then
+				state.CurrentJob = state.CareerInfo.lastJobBeforeJail
+				state.Flags.employed = true
+				state.Flags.has_job = true
+				state.CareerInfo.lastJobBeforeJail = nil
+			end
+			-- Restore education if possible
+			if state.EducationData and state.EducationData.StatusBeforeJail then
+				state.EducationData.Status = state.EducationData.StatusBeforeJail
+				state.EducationData.StatusBeforeJail = nil
+			end
+			-- Restore mob status
+			if state.Flags.was_in_mob_before_jail then
+				state.Flags.in_mob = true
+				state.Flags.was_in_mob_before_jail = nil
+				if state.MobState then
+					state.MobState.inMob = true
+				end
+			end
+			
+			self:applyStatChanges(state, { Happiness = 30 })
+			self:pushState(player, trialResult.verdictText)
+			return {
+				success = true,
+				message = trialResult.verdictText,
+				acquitted = true,
+				sentence = 0,
+				verdictText = trialResult.verdictText,
+			}
+		else
+			-- FOUND GUILTY - Apply trial sentence
+			local trialSentence = trialResult.sentence or maxSentence
+			state.JailYearsLeft = trialSentence
+			state.Flags.original_sentence = trialSentence
+			state.Flags.serving_sentence = true
+			state.Flags.awaiting_trial = nil
+			state.Flags.convicted_this_case = true
+			state.Flags.went_to_trial = true
+			
+			self:pushState(player, trialResult.verdictText)
+			return {
+				success = true,
+				message = trialResult.verdictText,
+				acquitted = false,
+				sentence = trialSentence,
+				verdictText = trialResult.verdictText,
+				worseThanPlea = trialSentence > pleaSentence,
+			}
+		end
+	else
+		-- Default: just continue with current sentence (fallback)
+		return { success = true, message = "Proceeding with current sentence." }
+	end
+end
 
 function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, options)
 	local state = self:getState(player)
