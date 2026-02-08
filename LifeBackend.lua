@@ -22792,6 +22792,12 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			Looks = (state.Stats.Looks - preStats.Looks),
 			Money = (state.Money - preMoney),
 		}
+		-- CRITICAL FIX: Use EventEngine's resolved feedText (handles successFeed/failFeed variants)
+		-- Without this, events with success/fail chance would always show the default feedText
+		-- instead of the success or failure specific text from the event definition
+		if result and result.feedText and result.feedText ~= "" then
+			feedText = result.feedText
+		end
 	else
 		self:applyStatChanges(state, choice.deltas)
 
@@ -23089,6 +23095,22 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 	if type(resolvedTitle) == "function" then
 		local success, result = pcall(resolvedTitle, state)
 		resolvedTitle = (success and type(result) == "string") and result or "Life Event"
+	end
+
+	-- CRITICAL FIX: Also replace template variables in feedText (same as popupBody)
+	-- Ensures {{NAME}}, {{AGE}} etc. in choice feedText are resolved before sending to client
+	if type(feedText) == "string" then
+		feedText = feedText:gsub("{{AGE}}", tostring(state.Age or 0))
+		feedText = feedText:gsub("{{NAME}}", tostring(state.Name or "You"))
+		feedText = feedText:gsub("{{MONEY}}", tostring(state.Money or 0))
+		feedText = feedText:gsub("{{GENDER}}", tostring(state.Gender or "person"))
+		if state.CurrentJob then
+			feedText = feedText:gsub("{{JOB_NAME}}", tostring(state.CurrentJob.name or "your job"))
+			feedText = feedText:gsub("{{COMPANY}}", tostring(state.CurrentJob.company or "the company"))
+		else
+			feedText = feedText:gsub("{{JOB_NAME}}", "your job")
+			feedText = feedText:gsub("{{COMPANY}}", "the company")
+		end
 	end
 
 	resultData = {
