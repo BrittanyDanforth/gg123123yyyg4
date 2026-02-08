@@ -680,7 +680,7 @@ SuperheroEvents.DiscoveryEvents = {
 		weight = 15,
 		baseChance = 0.50,
 		minAge = 14,
-		maxAge = 60, -- CRITICAL FIX: Adults can be tech geniuses too
+		maxAge = 99, -- CRITICAL FIX: Adults AND seniors can be tech geniuses too
 		oneTime = true,
 		requiresStats = { Smarts = 70 },
 		blockedByFlags = { has_powers = true },
@@ -767,7 +767,7 @@ SuperheroEvents.DiscoveryEvents = {
 		weight = 10,
 		baseChance = 0.50,
 		minAge = 10,
-		maxAge = 60, -- CRITICAL FIX: Healing powers can manifest at any age
+		maxAge = 99, -- CRITICAL FIX: Healing powers can manifest at any age
 		oneTime = true,
 		blockedByFlags = { has_powers = true },
 
@@ -849,7 +849,7 @@ SuperheroEvents.DiscoveryEvents = {
 		weight = 30, -- High weight for adult discovery
 		baseChance = 0.80, -- Very high chance IF eligibility passes
 		minAge = 18,
-		maxAge = 60, -- Adults through seniors
+		maxAge = 99, -- CRITICAL FIX: Allow power discovery at ANY adult age (was 60, blocking seniors)
 		oneTime = true,
 		isMilestone = true,
 		blockedByFlags = { has_powers = true, rejected_powers = true },
@@ -996,7 +996,7 @@ SuperheroEvents.AlignmentEvents = {
 		weight = 30, -- High weight to ensure it fires
 		baseChance = 0.80,
 		minAge = 10,
-		maxAge = 70,
+		maxAge = 99,
 		oneTime = true,
 		-- CRITICAL: Only require superhero_confirmed, not has_powers
 		-- This is a fallback in case flag propagation has issues
@@ -1075,7 +1075,7 @@ SuperheroEvents.AlignmentEvents = {
 		weight = 25,
 		baseChance = 0.70,
 		minAge = 12,
-		maxAge = 60, -- CRITICAL FIX: Allow adults to make alignment choices
+		maxAge = 99, -- CRITICAL FIX: Allow adults AND seniors to make alignment choices
 		oneTime = true,
 		isMilestone = true,
 		requiresFlags = { has_powers = true },
@@ -1142,7 +1142,7 @@ SuperheroEvents.AlignmentEvents = {
 		weight = 22,
 		baseChance = 0.50,
 		minAge = 12,
-		maxAge = 60,
+		maxAge = 99,
 		oneTime = true,
 		requiresFlags = { has_powers = true },
 		blockedByFlags = { has_mentor = true },
@@ -1219,7 +1219,7 @@ SuperheroEvents.AlignmentEvents = {
 		weight = 22,
 		baseChance = 0.55,
 		minAge = 10,
-		maxAge = 60,
+		maxAge = 99,
 		cooldown = 3,
 		requiresFlags = { has_powers = true },
 
@@ -1298,7 +1298,7 @@ SuperheroEvents.AlignmentEvents = {
 		weight = 20,
 		baseChance = 0.50,
 		minAge = 12,
-		maxAge = 60,
+		maxAge = 99,
 		cooldown = 2,
 		requiresFlags = { has_powers = true },
 
@@ -1464,7 +1464,7 @@ SuperheroEvents.AlignmentEvents = {
 		weight = 20,
 		baseChance = 0.65,
 		minAge = 14,
-		maxAge = 30,
+		maxAge = 99,
 		oneTime = true,
 		requiresFlags = { has_powers = true, first_alignment_choice = true },
 		blockedByFlags = { identity_decision_made = true },

@@ -32532,6 +32532,44 @@ function LifeBackend:startStoryPath(player, pathId)
 	end
 
 	state.Paths = state.Paths or {}
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Clear old path's PURSUIT flags when switching paths!
+	-- BUG: "I left hidden powers and joined double lives but powers tab still shows"
+	-- BUG: "Secret tab shows even after I left double lives"
+	-- When switching paths, we clear the "pursuing" flags from the old path
+	-- but keep any EARNED flags (like has_powers, has_secret_identity)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local oldPathId = state.Paths.active or state.ActivePath
+	if oldPathId and oldPathId ~= pathId then
+		state.Flags = state.Flags or {}
+		-- Clear pursuit flags from old path (but NOT earned/confirmed flags)
+		if oldPathId == "superhero" then
+			state.Flags.pursuing_powers = nil
+			state.Flags.superhero_aspirant = nil
+			state.Flags.power_interest = nil
+			-- Keep: has_powers, superhero_path_started, power_discovered, hero_path, villain_path
+			-- These are EARNED and don't go away
+			if not state.Flags.has_powers then
+				-- If they never actually got powers, clear path start flag too
+				state.Flags.superhero_path_started = nil
+				state.Flags.awaiting_powers = nil
+				state.Flags.power_eligible = nil
+			end
+		elseif oldPathId == "double_lives" then
+			state.Flags.pursuing_secret_life = nil
+			state.Flags.double_lives_aspirant = nil
+			state.Flags.interested_in_secret_work = nil
+			state.Flags.open_to_recruitment = nil
+			-- Keep: has_secret_identity, corporate_spy, etc. - these are EARNED
+			if not state.Flags.has_secret_identity then
+				-- If they never actually got a secret identity, clear path start flag too
+				state.Flags.double_lives_path_started = nil
+			end
+		end
+		print("[StartPath] Cleared pursuit flags from old path:", oldPathId, "-> new path:", pathId)
+	end
+	
 	state.Paths[pathId] = 0
 	state.Paths.active = pathId
 	state.ActivePath = pathId
@@ -33130,6 +33168,19 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			isOnPath = true
 			state.Paths.active = "superhero"
 			state.ActivePath = "superhero"
+		end
+	end
+	
+	-- Special handling for double_lives path - players with secret identities can access
+	if pathId == "double_lives" and not isOnPath then
+		local flags = state.Flags or {}
+		local isActuallyDoubleLife = flags.double_lives_path_started or flags.pursuing_secret_life or
+			flags.has_secret_identity or flags.corporate_spy or flags.underground_informant or
+			flags.vigilante or flags.fixer or flags.whistleblower or flags.double_agent
+		if isActuallyDoubleLife then
+			isOnPath = true
+			state.Paths.active = "double_lives"
+			state.ActivePath = "double_lives"
 		end
 	end
 	

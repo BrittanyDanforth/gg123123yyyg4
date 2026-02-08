@@ -4698,8 +4698,9 @@ function LifeEvents.buildYearQueue(state, options)
 		local discoveryEventId = nil
 		if age >= 8 and age <= 16 then
 			discoveryEventId = "power_awakening"
-		elseif age >= 17 and age <= 60 then
-			-- CRITICAL FIX: Event ID is "adult_power_awakening" not "power_awakening_adult"!
+		elseif age >= 17 then
+			-- CRITICAL FIX: Use adult_power_awakening for ALL adults 17+
+			-- BUG: Was capped at age 60, so seniors starting the path never got discovery!
 			discoveryEventId = "adult_power_awakening"
 		end
 		
@@ -4880,10 +4881,45 @@ function LifeEvents.buildYearQueue(state, options)
 		flags.corporate_spy or flags.underground_informant or flags.vigilante or
 		flags.fixer or flags.whistleblower or flags.double_agent
 	
-	-- CRITICAL FIX: 90% chance if player hasn't gotten their secret identity yet (recruitment pending)
-	-- 60% for subsequent mission events. This ensures the recruitment popup fires ASAP.
-	local doubleLivesChance = (hasDoubleLives and not flags.has_secret_identity) and 0.90 or 0.60
-	if hasDoubleLives and age >= 18 and RANDOM_LOCAL:NextNumber() < doubleLivesChance then
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: GUARANTEED recruitment for players who started double lives path!
+	-- BUG: "I JOINED DOUBLE LIVES AND NOTHING HAPPENS" - recruitment event was random (90%)
+	-- and also had maxAge=55 blocking seniors. Now we GUARANTEE the recruitment event fires
+	-- immediately after starting the path, same pattern as superhero path discovery.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if hasDoubleLives and not flags.has_secret_identity and age >= 18 then
+		-- Player started Double Lives path but hasn't gotten their secret identity yet
+		-- MUST trigger recruitment event - NO RANDOM ROLL!
+		print("[LifeEvents] 🕵️ DOUBLE LIVES PATH ACTIVE - Forcing recruitment event...")
+		local recruitmentEvent = AllEvents["double_life_path_recruitment"]
+		if recruitmentEvent then
+			local occurCount = (history.occurrences["double_life_path_recruitment"] or 0)
+			if occurCount == 0 then
+				local canTrigger = canEventTrigger(recruitmentEvent, state)
+				print("[LifeEvents] 🕵️ Recruitment event canTrigger:", canTrigger)
+				if canTrigger then
+					print("[LifeEvents] 🕵️ INJECTING DOUBLE LIVES RECRUITMENT EVENT!")
+					table.insert(selectedEvents, recruitmentEvent)
+					recordEventShown(state, recruitmentEvent)
+					return selectedEvents -- CRITICAL: Return immediately so this fires first!
+				else
+					-- Force inject anyway - player explicitly started path
+					print("[LifeEvents] 🕵️ FORCE INJECTING RECRUITMENT (canTrigger was false)")
+					table.insert(selectedEvents, recruitmentEvent)
+					recordEventShown(state, recruitmentEvent)
+					return selectedEvents
+				end
+			else
+				print("[LifeEvents] 🕵️ Recruitment already occurred, occurCount:", occurCount)
+			end
+		else
+			print("[LifeEvents] ⚠️ double_life_path_recruitment event not found in AllEvents!")
+		end
+	end
+	
+	-- Regular Double Lives event injection (for players who already have a secret identity)
+	-- 60% chance each year to get a Double Lives mission/progression event
+	if hasDoubleLives and flags.has_secret_identity and age >= 18 and RANDOM_LOCAL:NextNumber() < 0.60 then
 		-- Find double lives events from the career category
 		local careerEvents = EventsByCategory["career"] or {}
 		local doubleLivesEvents = {}
