@@ -875,6 +875,9 @@ PrisonEvents.Job = {
 -- ═══════════════════════════════════════════════════════════════════════════════
 PrisonEvents.Appeal = {
 	-- Event 1: Filing appeal
+	-- CRITICAL FIX: Appeal choices now ACTUALLY reduce sentence via onResolve!
+	-- Bug: "legal appeal popped up but didnt go through court system"
+	-- Previously these were cosmetic-only - now they have real gameplay impact
 	{
 		id = "prison_appeal_file",
 		title = "⚖️ Legal Appeal",
@@ -886,7 +889,7 @@ PrisonEvents.Appeal = {
 		effects = { Happiness = {5, 15} },
 		choices = {
 			{
-				text = "Hire a real lawyer",
+				text = "Hire a real lawyer ($5,000)",
 				feedback = {
 					"If you have the money, a lawyer improves your chances.",
 					"Professional representation makes a difference.",
@@ -894,24 +897,96 @@ PrisonEvents.Appeal = {
 				},
 				effects = { Happiness = 10 },
 				cost = 5000,
+				-- CRITICAL FIX: Actually try to reduce sentence!
+				onResolve = function(state)
+					if not state then return end
+					-- Deduct lawyer cost
+					state.Money = math.max(0, (state.Money or 0) - 5000)
+					-- 40% chance the appeal succeeds with a lawyer
+					local roll = math.random()
+					if roll < 0.40 then
+						local reduction = math.max(1, math.floor((state.JailYearsLeft or 0) * 0.3))
+						state.JailYearsLeft = math.max(0, (state.JailYearsLeft or 0) - reduction)
+						if state.AddFeed then
+							state:AddFeed(string.format("⚖️ APPEAL GRANTED! Your lawyer got %d years off your sentence!", reduction))
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", 20)
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed("⚖️ Appeal denied. The court upheld your original sentence.")
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", -10)
+						end
+					end
+				end,
 			},
 			{
-				text = "File pro se (yourself)",
+				text = "Write your own appeal (free but risky)",
 				feedback = {
 					"You represent yourself with what you've learned.",
 					"It's a long shot, but worth trying.",
 					"The courts might listen... or might not.",
 				},
 				effects = { Happiness = 5, Smarts = 5 },
+				-- CRITICAL FIX: Actually try to reduce sentence (lower chance)
+				onResolve = function(state)
+					if not state then return end
+					local smarts = 50
+					if state.Stats and state.Stats.Smarts then
+						smarts = state.Stats.Smarts
+					elseif state.Smarts then
+						smarts = state.Smarts
+					end
+					-- 10% base + up to 15% bonus from smarts
+					local successChance = 0.10 + (smarts / 700)
+					local roll = math.random()
+					if roll < successChance then
+						local reduction = math.max(1, math.floor((state.JailYearsLeft or 0) * 0.2))
+						state.JailYearsLeft = math.max(0, (state.JailYearsLeft or 0) - reduction)
+						if state.AddFeed then
+							state:AddFeed(string.format("⚖️ Wow! Your self-written appeal worked! %d years removed!", reduction))
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", 25)
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed("⚖️ Appeal denied. Writing your own appeal was a long shot.")
+						end
+					end
+				end,
 			},
 			{
-				text = "Ask a jailhouse lawyer",
+				text = "Ask a jailhouse lawyer (fellow inmate)",
 				feedback = {
 					"A fellow inmate who knows the system helps you.",
 					"They've helped others. Maybe they can help you.",
 					"Your appeal is filed. Hope for the best.",
 				},
 				effects = { Happiness = 7 },
+				-- CRITICAL FIX: Middle ground between paid lawyer and self
+				onResolve = function(state)
+					if not state then return end
+					-- 25% chance of success
+					local roll = math.random()
+					if roll < 0.25 then
+						local reduction = math.max(1, math.floor((state.JailYearsLeft or 0) * 0.25))
+						state.JailYearsLeft = math.max(0, (state.JailYearsLeft or 0) - reduction)
+						if state.AddFeed then
+							state:AddFeed(string.format("⚖️ Your fellow inmate's help paid off! %d years reduced!", reduction))
+						end
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", 15)
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed("⚖️ Appeal denied. Better luck next time.")
+						end
+					end
+				end,
 			},
 		},
 	},

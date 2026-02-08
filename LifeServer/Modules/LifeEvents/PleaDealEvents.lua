@@ -438,9 +438,9 @@ function PleaDealEvents.generateChain(crimeId, state, actualSentenceYears)
 		})
 	end
 	
-	-- Add represent yourself option
+	-- Add represent yourself option (kid-friendly language - no legal jargon!)
 	table.insert(attorneyChoices, {
-		text = "Represent myself (Pro Se)",
+		text = "Defend myself in court (risky!)",
 		feedText = "You chose to represent yourself in court. Bold move.",
 		continueChain = true,
 		selectedAttorney = "self",

@@ -2666,11 +2666,23 @@ function LifeBackend:clearGhostRelationships(state)
 			end
 
 			-- Track living romantic partners
+			-- CRITICAL FIX: Check ALL possible ways a partner can be identified!
+			-- Events set: type="romantic", role="Boyfriend"/"Girlfriend", isPartner=true
+			-- The old check only looked for relId=="partner" or Type=="Partner" (capital T)
+			-- This caused ghost has_partner flags for valid relationships
 			if rel.alive ~= false and not rel.deceased and not rel.dead then
-				if relId == "partner" or rel.Type == "Partner" then
+				if relId == "partner" 
+					or rel.Type == "Partner" or rel.type == "partner"
+					or rel.type == "romantic" or rel.type == "fiance"
+					or rel.isPartner == true
+					or rel.role == "Boyfriend" or rel.role == "Girlfriend"
+					or rel.role == "Partner" or rel.role == "Fiance" or rel.role == "Fiancee" then
 					hasLivingPartner = true
 				end
-				if relId == "spouse" or rel.Type == "Spouse" or rel.role == "Spouse" then
+				if relId == "spouse" 
+					or rel.Type == "Spouse" or rel.type == "spouse"
+					or rel.role == "Spouse" or rel.role == "Wife" or rel.role == "Husband"
+					or rel.isMarried == true then
 					hasLivingSpouse = true
 				end
 			end
@@ -24903,12 +24915,41 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 
 			local message = string.format("😵 Embarrassing! They knocked you out cold! Lost %d health. Someone called the cops - you're sentenced to %.1f years!", healthLoss, years)
 			self:pushState(player, message)
+			
+			-- PLEA DEAL CHAIN for combat knockout arrests too
+			local pleaDealChain = nil
+			if PleaDealEvents then
+				local chainSuccess, chainResult = pcall(function()
+					return PleaDealEvents.generateChain(crimeId, state, years)
+				end)
+				if chainSuccess and chainResult then
+					pleaDealChain = chainResult
+					state.Flags._pending_plea_deal = {
+						crimeId = crimeId,
+						maxSentence = years,
+						pleaSentence = chainResult.pleaDealSentence,
+						charges = chainResult.charges,
+						severity = chainResult.severity,
+					}
+				end
+			end
+			
 			return { 
 				success = false, 
 				caught = true, 
 				knockedOut = true,
 				message = message, 
 				healthLost = healthLoss,
+				pleaDealChain = pleaDealChain and pleaDealChain.chain or nil,
+				pleaDealMeta = pleaDealChain and {
+					crimeId = crimeId,
+					crimeName = crime.name or crimeId,
+					charges = pleaDealChain.charges,
+					severity = pleaDealChain.severity,
+					maxSentence = pleaDealChain.maxSentence,
+					pleaDealSentence = pleaDealChain.pleaDealSentence,
+					totalYears = years,
+				} or nil,
 			}
 		else
 			-- Just got beat up, no cops
@@ -24976,7 +25017,45 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			local crimeName = crime.name or crimeId
 			local message = string.format("❌ %s FAILED! You botched the job and got caught! Sentenced to %d years.", crimeName, years)
 			self:pushState(player, message)
-			return { success = false, caught = true, message = message, minigameFailed = true }
+			
+			-- ═══════════════════════════════════════════════════════════════
+			-- PLEA DEAL CHAIN: Generate for minigame-fail caught path too!
+			-- Previously only the regular caught path had this.
+			-- Bug: "it just put me in jail didnt even go the court type system"
+			-- ═══════════════════════════════════════════════════════════════
+			local pleaDealChain = nil
+			if PleaDealEvents then
+				local chainSuccess, chainResult = pcall(function()
+					return PleaDealEvents.generateChain(crimeId, state, years)
+				end)
+				if chainSuccess and chainResult then
+					pleaDealChain = chainResult
+					state.Flags._pending_plea_deal = {
+						crimeId = crimeId,
+						maxSentence = years,
+						pleaSentence = chainResult.pleaDealSentence,
+						charges = chainResult.charges,
+						severity = chainResult.severity,
+					}
+				end
+			end
+			
+			return { 
+				success = false, 
+				caught = true, 
+				message = message, 
+				minigameFailed = true,
+				pleaDealChain = pleaDealChain and pleaDealChain.chain or nil,
+				pleaDealMeta = pleaDealChain and {
+					crimeId = crimeId,
+					crimeName = crimeName,
+					charges = pleaDealChain.charges,
+					severity = pleaDealChain.severity,
+					maxSentence = pleaDealChain.maxSentence,
+					pleaDealSentence = pleaDealChain.pleaDealSentence,
+					totalYears = years,
+				} or nil,
+			}
 		else
 			-- Failed minigame but escaped - no reward, no jail
 			self:applyStatChanges(state, { Happiness = -8 })
