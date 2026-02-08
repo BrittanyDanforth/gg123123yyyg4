@@ -468,8 +468,8 @@ SuperheroEvents.DiscoveryEvents = {
 		isMilestone = true,
 		blockedByFlags = { has_powers = true, rejected_powers = true },
 
-		-- CRITICAL FIX: Only fire if player explicitly started superhero path
-		-- OR has special traits that could trigger spontaneous awakening (rare)
+		-- Power discovery eligibility: StoryPath players get guaranteed trigger,
+		-- non-path players have a small random chance (the "random little chance" users love)
 		eligibility = function(state)
 			if not state or not state.Flags then return false end
 			local flags = state.Flags
@@ -486,27 +486,39 @@ SuperheroEvents.DiscoveryEvents = {
 			end
 
 			-- ═══════════════════════════════════════════════════════════════════════════════
-			-- CRITICAL FIX: Removed math.random() from eligibility!
-			-- Random in eligibility is dangerous because eligibility can be called multiple times
-			-- per selection cycle, causing inconsistent behavior. Use baseChance instead.
+			-- SPONTANEOUS AWAKENING: Players who suffered trauma or injury can discover powers
+			-- These flags are commonly set by health events, crime events, accidents, etc.
+			-- baseChance (0.70) controls the actual probability after eligibility passes
 			-- ═══════════════════════════════════════════════════════════════════════════════
-			
-			-- RARE spontaneous awakening for players with special circumstances
-			-- Near-death experience or traumatic event can trigger powers
-			-- (Now controlled by baseChance, not inline random)
 			if flags.near_death_experience or flags.survived_accident or 
-				flags.traumatic_event or flags.special_birth then
+				flags.traumatic_event or flags.special_birth or
+				-- Common injury/trauma flags that health events actually set:
+				flags.car_accident or flags.car_crash or flags.was_in_accident or
+				flags.hospitalized or flags.emergency_room or flags.serious_injury or
+				flags.mugged or flags.beaten_up or flags.attacked or flags.assault_victim or
+				flags.struck_by_lightning then
 				return true, "special_circumstance" -- Let baseChance handle probability
 			end
 
-			-- VERY rare spontaneous awakening for curious/brave kids
-			-- (Requires additional flag check to keep it rare without inline random)
-			if (flags.curious_mind or flags.brave or flags.imaginative) and 
-				flags.power_curiosity_hint then
-				return true, "curious_child" -- Only if they've shown interest
+			-- Curious/brave/imaginative kids can spontaneously awaken
+			if flags.curious_mind or flags.brave or flags.imaginative or
+				flags.bookworm or flags.creative_kid then
+				return true, "curious_child" -- Let baseChance handle probability
 			end
 
-			-- Normal people don't randomly get superpowers
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- RARE RANDOM CHANCE: Any player can randomly discover powers!
+			-- This is the "random little random chance u get powers event" that makes 
+			-- the game exciting for players who don't use StoryPathsScreen.
+			-- Eligibility returns true, but baseChance (0.70) + low weight (25) 
+			-- combined with the oneTime flag keeps this appropriately rare.
+			-- Only eligible if player is age 8-16 (childhood/teen = classic origin story age)
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			local age = state.Age or 0
+			if age >= 10 and age <= 16 then
+				return true, "random_awakening"
+			end
+
 			return false
 		end,
 
@@ -858,7 +870,7 @@ SuperheroEvents.DiscoveryEvents = {
 			if not state or not state.Flags then return false end
 			local flags = state.Flags
 
-			-- ONLY fire if player explicitly started superhero path
+			-- ALWAYS allow if player started the superhero path
 			if flags.superhero_path_started or flags.pursuing_powers or 
 				flags.power_interest or flags.superhero_aspirant then
 				return true
@@ -870,13 +882,13 @@ SuperheroEvents.DiscoveryEvents = {
 			end
 
 			-- ═══════════════════════════════════════════════════════════════════════════════
-			-- CRITICAL FIX: Removed math.random() from eligibility!
-			-- Random in eligibility is dangerous - use baseChance instead
+			-- SPONTANEOUS ADULT AWAKENING: Trauma/injury can trigger powers in adults
 			-- ═══════════════════════════════════════════════════════════════════════════════
-			
-			-- Rare spontaneous awakening for adults with special circumstances
-			-- (Probability now controlled by baseChance, not inline random)
-			if flags.near_death_experience or flags.survived_accident then
+			if flags.near_death_experience or flags.survived_accident or
+				flags.car_accident or flags.car_crash or flags.was_in_accident or
+				flags.hospitalized or flags.emergency_room or flags.serious_injury or
+				flags.mugged or flags.beaten_up or flags.attacked or
+				flags.struck_by_lightning or flags.traumatic_event then
 				return true, "near_death_adult" -- Let baseChance handle probability
 			end
 

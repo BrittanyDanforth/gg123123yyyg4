@@ -236,6 +236,7 @@ HealthEvents.events = {
 						state.Money = math.max(0, (state.Money or 0) - 500)
 						state.Flags = state.Flags or {}
 						state.Flags.serious_injury = true
+						state.Flags.survived_accident = true -- Can trigger superhero powers discovery!
 						if state.AddFeed then state:AddFeed("🩹 Serious injury. Broken bone. Surgery needed. Months of recovery.") end
 					else
 						if state.ModifyStat then
@@ -251,6 +252,9 @@ HealthEvents.events = {
 						state.Money = math.max(0, (state.Money or 0) - medCost)
 						state.Flags = state.Flags or {}
 						state.Flags.major_injury = true
+						state.Flags.survived_accident = true -- Can trigger superhero powers discovery!
+						state.Flags.near_death_experience = true -- Major trauma = near-death
+						state.Flags.hospitalized = true
 						if state.AddFeed then state:AddFeed("🩹 Major trauma. Emergency room. Long rehabilitation ahead.") end
 					end
 				end,
