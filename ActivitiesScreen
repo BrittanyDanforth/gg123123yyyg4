@@ -5230,9 +5230,14 @@ function ActivitiesScreen:createResultModal()
 	end
 
 	closeArea.MouseButton1Click:Connect(function()
+		-- CRITICAL FIX: Don't auto-close if we're in a chain popup (plea deal, etc.)
+		-- Chain popups have their own click handlers for each choice button
+		if self._inChainPopup then return end
 		self.resultModal.hide(onResultDismiss)
 	end)
 	okBtn.MouseButton1Click:Connect(function()
+		-- CRITICAL FIX: Don't auto-close if we're in a chain popup (plea deal, etc.)
+		if self._inChainPopup then return end
 		self.resultModal.hide(onResultDismiss)
 	end)
 end
@@ -6224,6 +6229,18 @@ function ActivitiesScreen:doCrimeWithBonus(item, bonus)
 			actualEarnings = result.money,
 		}
 		
+		-- ═══════════════════════════════════════════════════════════════════
+		-- PLEA DEAL CHAIN POPUP SYSTEM
+		-- When caught, show sequential popups: charges -> attorney -> plea deal
+		-- Like superhero crisis event chain system
+		-- ═══════════════════════════════════════════════════════════════════
+		if result.caught and result.pleaDealChain and #result.pleaDealChain > 0 then
+			log("=== PLEA DEAL CHAIN DETECTED ===")
+			log("Chain steps:", #result.pleaDealChain)
+			self:showPleaDealChain(result.pleaDealChain, result.pleaDealMeta, cleanItem)
+			return
+		end
+		
 		-- CRITICAL FIX: Build a clear, non-contradictory message
 		local displayMessage = result.message
 		if result.caught then
@@ -6239,6 +6256,317 @@ function ActivitiesScreen:doCrimeWithBonus(item, bonus)
 		logWarn("Server returned nil!")
 		self:showActivityResult(false, "Server error", item, "Error")
 	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- PLEA DEAL CHAIN POPUP SYSTEM
+-- Shows sequential popups when player is caught committing a crime:
+-- 1. Criminal charges filed
+-- 2. Attorney selection  
+-- 3. Plea deal offer (accept/reject)
+-- 4. Trial verdict (if rejected)
+-- Works like superhero crisis event chains
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ActivitiesScreen:showPleaDealChain(chain, meta, crimeItem)
+	-- CRITICAL: Clean up any leftover state from previous chains
+	self._inChainPopup = false
+	if self._chainPopupConnection then
+		self._chainPopupConnection:Disconnect()
+		self._chainPopupConnection = nil
+	end
+	if self.resultModal and self.resultModal.shell then
+		local old = self.resultModal.shell:FindFirstChild("ChainChoices")
+		if not old then
+			-- Check inside Card
+			for _, child in ipairs(self.resultModal.shell:GetChildren()) do
+				if child:IsA("Frame") and child.Name == "Card" then
+					old = child:FindFirstChild("ChainChoices")
+					break
+				end
+			end
+		end
+		if old then old:Destroy() end
+	end
+	
+	if not chain or #chain == 0 then
+		log("Empty plea deal chain, showing default result")
+		self:showActivityResult(false, "You were caught and arrested!", crimeItem, "🚔", true)
+		return
+	end
+	
+	local currentStep = 1
+	local selectedAttorney = "public"
+	local attorneyCost = 0
+	
+	local ResolvePleaDeal = nil
+	pcall(function()
+		local ReplicatedStorage = game:GetService("ReplicatedStorage")
+		local remotes = ReplicatedStorage:FindFirstChild("LifeRemotes")
+		if remotes then
+			ResolvePleaDeal = remotes:FindFirstChild("ResolvePleaDeal")
+		end
+	end)
+	
+	local function showChainStep(stepIndex)
+		local step = chain[stepIndex]
+		if not step then
+			log("No more chain steps at index:", stepIndex)
+			return
+		end
+		
+		log("Showing plea deal chain step:", stepIndex, "Title:", step.title)
+		
+		-- Build the event item for display
+		local eventItem = {
+			id = step.id or "plea_chain_" .. stepIndex,
+			name = step.title or "Court Proceedings",
+			emoji = step.emoji or "⚖️",
+		}
+		
+		-- For the trial verdict step, we need server resolution first
+		if step.isTrialStep then
+			-- Resolve trial on server
+			if ResolvePleaDeal then
+				log("Resolving trial on server...")
+				local trialSuccess, trialResult = pcall(function()
+					return ResolvePleaDeal:InvokeServer({
+						rejectedPlea = true,
+						attorneyChoice = selectedAttorney,
+						attorneyCost = attorneyCost,
+					})
+				end)
+				
+				-- CRITICAL: End chain mode before showing final result
+				self._inChainPopup = false
+				
+				if trialSuccess and trialResult then
+					log("Trial result:", trialResult.acquitted and "ACQUITTED" or "GUILTY")
+					local verdictEmoji = trialResult.acquitted and "🎉" or "⚖️"
+					local verdictText = trialResult.verdictText or trialResult.message or "The verdict has been reached."
+					self:showActivityResult(trialResult.acquitted or false, verdictText, eventItem, verdictEmoji, not trialResult.acquitted)
+				else
+					self:showActivityResult(false, "The trial concluded. You were found guilty.", eventItem, "⚖️", true)
+				end
+			else
+				self._inChainPopup = false
+				self:showActivityResult(false, "The trial concluded.", eventItem, "⚖️", true)
+			end
+			return
+		end
+		
+		-- Build choices for the popup
+		local choiceTexts = {}
+		for _, choice in ipairs(step.choices or {}) do
+			table.insert(choiceTexts, choice.text)
+		end
+		
+		-- If no choices, add default continue button
+		if #choiceTexts == 0 then
+			choiceTexts = { "Continue" }
+		end
+		
+		-- Show the chain step as an activity result with choices
+		-- Use a custom popup that supports multiple choices
+		local text = step.text or ""
+		
+		-- Create and show the chain popup
+		self:showChainPopup(step.title, step.emoji, text, choiceTexts, function(choiceIndex)
+			local choice = step.choices and step.choices[choiceIndex]
+			if not choice then
+				log("No choice found at index:", choiceIndex)
+				return
+			end
+			
+			-- Track attorney selection
+			if choice.selectedAttorney then
+				selectedAttorney = choice.selectedAttorney
+				if choice.attorneyCost then
+					attorneyCost = choice.attorneyCost
+				end
+				log("Attorney selected:", selectedAttorney, "Cost:", attorneyCost)
+			end
+			
+			-- Handle plea deal acceptance
+			if choice.acceptedPlea then
+				log("Player ACCEPTED plea deal")
+				-- CRITICAL: End chain mode before showing final result
+				self._inChainPopup = false
+				if ResolvePleaDeal then
+					local pleaSuccess, pleaResult = pcall(function()
+						return ResolvePleaDeal:InvokeServer({
+							acceptedPlea = true,
+						})
+					end)
+					if pleaSuccess and pleaResult then
+						self:showActivityResult(false, pleaResult.message or "Plea deal accepted.", eventItem, "⚖️", true)
+					else
+						self:showActivityResult(false, "Plea deal accepted. Proceeding to prison.", eventItem, "⚖️", true)
+					end
+				else
+					self:showActivityResult(false, "Plea deal accepted.", eventItem, "⚖️", true)
+				end
+				return
+			end
+			
+			-- Continue to next step if flagged
+			if choice.continueChain and stepIndex < #chain then
+				showChainStep(stepIndex + 1)
+			else
+				-- End of chain - reset flag
+				log("End of plea deal chain")
+				self._inChainPopup = false
+			end
+		end)
+	end
+	
+	-- Start the chain!
+	showChainStep(1)
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CHAIN POPUP - Uses the existing resultModal UI properly
+-- Directly controls the modal's elements and visibility without calling
+-- show()/hide() which have animation race conditions. Sets content,
+-- manages choice buttons inside the card, and controls closeArea directly.
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ActivitiesScreen:showChainPopup(title, emoji, text, choices, callback)
+	log("=== SHOWING CHAIN POPUP ===")
+	log("Title:", title, "Choices:", #choices)
+	
+	local modal = self.resultModal
+	if not modal or not modal.closeArea then
+		log("No result modal for chain popup")
+		self._inChainPopup = false
+		if callback then callback(1) end
+		return
+	end
+	
+	self._inChainPopup = true
+	
+	-- Clean up previous chain choice buttons
+	if self._chainPopupConnection then
+		self._chainPopupConnection:Disconnect()
+		self._chainPopupConnection = nil
+	end
+	if modal.shell then
+		local old = modal.shell:FindFirstChild("ChainChoices")
+		if old then old:Destroy() end
+	end
+	
+	-- Court/legal blue theme colors
+	local accentColor = Color3.fromRGB(59, 130, 246)
+	local accentDark = Color3.fromRGB(29, 78, 216)
+	local accentPale = Color3.fromRGB(219, 234, 254)
+	
+	-- Set content on the existing modal elements
+	if modal.shell then modal.shell.BackgroundColor3 = accentColor end
+	if modal.shellStroke then modal.shellStroke.Color = accentDark end
+	if modal.emojiFrame then modal.emojiFrame.BackgroundColor3 = accentPale end
+	if modal.emojiLabel then modal.emojiLabel.Text = emoji or "⚖️" end
+	if modal.titleLabel then
+		modal.titleLabel.Text = title or "Court Proceedings"
+		modal.titleLabel.TextColor3 = accentDark
+	end
+	if modal.messageLabel then modal.messageLabel.Text = text or "" end
+	
+	-- Hide the default OK button - we'll use our own choice buttons
+	if modal.okButton then
+		modal.okButton.Visible = false
+	end
+	
+	-- Create choice buttons inside the card (using proper LayoutOrder)
+	local choiceContainer = Instance.new("Frame")
+	choiceContainer.Name = "ChainChoices"
+	choiceContainer.Size = UDim2.new(1, 0, 0, 0)
+	choiceContainer.AutomaticSize = Enum.AutomaticSize.Y
+	choiceContainer.BackgroundTransparency = 1
+	choiceContainer.LayoutOrder = 5 -- After message (LayoutOrder 3) and btnContainer (4)
+	choiceContainer.ZIndex = 102
+	choiceContainer.Parent = modal.shell:FindFirstChild("Card") or modal.shell
+	
+	-- Find the actual card to parent to (it's the inner white frame)
+	for _, child in ipairs(modal.shell:GetChildren()) do
+		if child:IsA("Frame") and child.Name == "Card" then
+			choiceContainer.Parent = child
+			break
+		end
+	end
+	
+	local choiceLayout = Instance.new("UIListLayout")
+	choiceLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	choiceLayout.Padding = UDim.new(0, 8)
+	choiceLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	choiceLayout.Parent = choiceContainer
+	
+	local connections = {}
+	
+	for i, choiceText in ipairs(choices) do
+		local btn = Instance.new("TextButton")
+		btn.Size = UDim2.new(0.85, 0, 0, 44)
+		btn.BackgroundColor3 = i == 1 and accentColor or Color3.fromRGB(107, 114, 128)
+		btn.Text = choiceText
+		btn.TextColor3 = Color3.new(1, 1, 1)
+		btn.Font = Enum.Font.GothamBold
+		btn.TextSize = 14
+		btn.TextWrapped = true
+		btn.ZIndex = 103
+		btn.AutoButtonColor = true
+		btn.LayoutOrder = i
+		btn.Parent = choiceContainer
+		UI.corner(btn, 10)
+		
+		local conn = btn.MouseButton1Click:Connect(function()
+			-- Disconnect all choice button handlers
+			for _, c in ipairs(connections) do
+				pcall(function() c:Disconnect() end)
+			end
+			connections = {}
+			
+			-- Remove choice buttons
+			choiceContainer:Destroy()
+			
+			-- Restore OK button
+			if modal.okButton then
+				modal.okButton.Visible = true
+			end
+			
+			-- End chain mode
+			self._inChainPopup = false
+			
+			-- Hide the modal directly (no animation call, just set invisible)
+			if modal.closeArea then
+				modal.closeArea.Visible = false
+			end
+			
+			-- Fire callback
+			if callback then
+				callback(i)
+			end
+		end)
+		table.insert(connections, conn)
+	end
+	
+	-- Show the modal directly - set visible + position without show() animation
+	-- This avoids any race conditions with the animation system
+	if modal.closeArea then
+		modal.closeArea.Visible = true
+		modal.closeArea.BackgroundTransparency = 0.35
+	end
+	if modal.container then
+		modal.container.Position = UDim2.fromScale(0.5, 0.5)
+	end
+	if modal.shell then
+		modal.shell.BackgroundTransparency = 0
+	end
+	-- Find card and make it visible too
+	for _, child in ipairs(modal.shell:GetChildren()) do
+		if child:IsA("Frame") and child.Name == "Card" then
+			child.BackgroundTransparency = 0
+			break
+		end
+	end
+	
+	log("Chain popup displayed with", #choices, "choices")
 end
 
 function ActivitiesScreen:completeMinigame(success)
@@ -6873,7 +7201,14 @@ function ActivitiesScreen:doCrime(item)
 				-- If knocked out, crimeSuccess must be false even if server somehow says success
 				local actualSuccess = crimeSuccess and not (serverResult and serverResult.knockedOut)
 				self:show()
-				self:showActivityResult(actualSuccess, resultMessage, item, emoji, serverResult and serverResult.caught)
+				
+				-- PLEA DEAL CHAIN: Check if caught with plea deal chain data
+				if serverResult and serverResult.caught and serverResult.pleaDealChain and #serverResult.pleaDealChain > 0 then
+					log("=== PLEA DEAL CHAIN (COMBAT CRIME) ===")
+					self:showPleaDealChain(serverResult.pleaDealChain, serverResult.pleaDealMeta, item)
+				else
+					self:showActivityResult(actualSuccess, resultMessage, item, emoji, serverResult and serverResult.caught)
+				end
 			end, { 
 				context = combatContext,
 				difficulty = item.id == "mugging" and "weak" or "average" -- Mugging targets are usually weaker
@@ -6886,7 +7221,12 @@ function ActivitiesScreen:doCrime(item)
 			end)
 			if result then
 				self:show()
-				self:showActivityResult(result.success, result.message, item, result.caught and "🚔" or "💰", result.caught)
+				-- PLEA DEAL CHAIN: Check for chain data in fallback path too
+				if result.caught and result.pleaDealChain and #result.pleaDealChain > 0 then
+					self:showPleaDealChain(result.pleaDealChain, result.pleaDealMeta, item)
+				else
+					self:showActivityResult(result.success, result.message, item, result.caught and "🚔" or "💰", result.caught)
+				end
 			end
 		end
 		return
@@ -6927,7 +7267,14 @@ function ActivitiesScreen:doCrime(item)
 			effect = nil, -- Remove effect text like "+40 Heat"
 			actualEarnings = result.money,
 		}
-		self:showActivityResult(result.success, result.message, cleanItem, emoji, result.caught)
+		
+		-- PLEA DEAL CHAIN: Check if caught with plea deal chain data
+		if result.caught and result.pleaDealChain and #result.pleaDealChain > 0 then
+			log("=== PLEA DEAL CHAIN (REGULAR CRIME) ===")
+			self:showPleaDealChain(result.pleaDealChain, result.pleaDealMeta, cleanItem)
+		else
+			self:showActivityResult(result.success, result.message, cleanItem, emoji, result.caught)
+		end
 	else
 		logWarn("Server returned nil!")
 		self:showActivityResult(false, "Server error - no response", item, "Error")
@@ -9817,6 +10164,13 @@ end
 -- look and feel of the main life event cards for a premium experience
 -- ═══════════════════════════════════════════════════════════════════════════════
 function ActivitiesScreen:showActivityResult(success, message, item, emoji, wasCaught, serverStatChanges)
+	-- CRITICAL FIX: Don't show activity result if we're in a chain popup!
+	-- Bug: Chain popup shows, then showActivityResult immediately overwrites/closes it
+	if self._inChainPopup then
+		log("SKIPPING showActivityResult - chain popup is active")
+		return
+	end
+	
 	-- CRITICAL: Log the result for debugging
 	log("=== SHOWING ACTIVITY RESULT ===")
 	log("Success:", success, "Message:", message, "Item:", item and item.name or "nil", "Emoji:", emoji, "wasCaught:", wasCaught)
