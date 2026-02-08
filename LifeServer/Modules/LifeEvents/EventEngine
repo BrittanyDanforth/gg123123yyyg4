@@ -776,12 +776,12 @@ function EventEngine.Pipeline.createPatch(choice, isSuccess)
 	-- Use success/fail effects if applicable
 	if isSuccess == true and choice.successEffects then
 		effects = choice.successEffects
-		patch.feed = choice.successFeed or choice.feedText
+		patch.feed = choice.successFeed or choice.feedText or choice.feed
 	elseif isSuccess == false and choice.failEffects then
 		effects = choice.failEffects
-		patch.feed = choice.failFeed or choice.feedText
+		patch.feed = choice.failFeed or choice.failMessage or choice.feedText or choice.feed
 	else
-		patch.feed = choice.feedText
+		patch.feed = choice.feedText or choice.feed
 	end
 	
 	-- Extract stat changes
