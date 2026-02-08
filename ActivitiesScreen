@@ -6268,8 +6268,12 @@ end
 -- Works like superhero crisis event chains
 -- ═══════════════════════════════════════════════════════════════════════════════
 function ActivitiesScreen:showPleaDealChain(chain, meta, crimeItem)
-	-- CRITICAL: Reset _inChainPopup in case it was stuck from a previous failed chain
+	-- CRITICAL: Clean up any leftover state from previous chains
 	self._inChainPopup = false
+	if self._chainOverlay then
+		self._chainOverlay:Destroy()
+		self._chainOverlay = nil
+	end
 	
 	if not chain or #chain == 0 then
 		log("Empty plea deal chain, showing default result")
@@ -6407,213 +6411,148 @@ function ActivitiesScreen:showPleaDealChain(chain, meta, crimeItem)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- CHAIN POPUP - Shows a popup with multiple choice buttons
--- Used by plea deal chain and similar sequential event systems
+-- CHAIN POPUP - Independent overlay popup (does NOT reuse resultModal!)
+-- Creates its own dedicated UI elements to avoid all race conditions with
+-- the resultModal's permanent click handlers and animation timings.
+-- Used by plea deal chain and similar sequential event systems.
 -- ═══════════════════════════════════════════════════════════════════════════════
 function ActivitiesScreen:showChainPopup(title, emoji, text, choices, callback)
-	-- If we have a result modal, use it with custom content
-	if not self.resultModal then
-		log("No result modal available for chain popup")
+	log("=== SHOWING CHAIN POPUP ===")
+	log("Title:", title, "Choices:", #choices)
+	
+	-- Destroy any previous chain overlay
+	if self._chainOverlay then
+		self._chainOverlay:Destroy()
+		self._chainOverlay = nil
+	end
+	
+	self._inChainPopup = true
+	
+	-- Build a completely independent overlay (NOT reusing resultModal)
+	local screenGui = self.screenGui
+	if not screenGui then
+		log("No screenGui for chain popup!")
+		self._inChainPopup = false
 		if callback then callback(1) end
 		return
 	end
 	
-	-- ═══════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Hide the modal first, clear ALL existing connections,
-	-- then wait a frame before re-showing with new content.
-	-- Bug: "popups disappear instantly" - the old OK button handler from
-	-- showActivityResult was still connected and auto-closing the modal
-	-- ═══════════════════════════════════════════════════════════════════
+	-- Dark background overlay
+	local overlay = Instance.new("Frame")
+	overlay.Name = "ChainPopupOverlay"
+	overlay.Size = UDim2.fromScale(1, 1)
+	overlay.BackgroundColor3 = Color3.new(0, 0, 0)
+	overlay.BackgroundTransparency = 0.4
+	overlay.ZIndex = 300
+	overlay.Parent = screenGui
+	self._chainOverlay = overlay
 	
-	-- Hide modal first to reset state
-	if self.resultModal.hide then
-		self.resultModal.hide()
-	end
+	-- Card container (centered)
+	local card = Instance.new("Frame")
+	card.Name = "ChainCard"
+	card.Size = UDim2.new(0.88, 0, 0, 0) -- Height auto-calculated
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(0.5, 0.5)
+	card.BackgroundColor3 = Color3.new(1, 1, 1)
+	card.ZIndex = 301
+	card.AutomaticSize = Enum.AutomaticSize.Y
+	card.Parent = overlay
 	
-	-- Clear ANY old chain popup connections
-	if self._chainPopupConnection then
-		self._chainPopupConnection:Disconnect()
-		self._chainPopupConnection = nil
-	end
+	local cardCorner = Instance.new("UICorner")
+	cardCorner.CornerRadius = UDim.new(0, 16)
+	cardCorner.Parent = card
 	
-	-- Clear any old choice frames from previous chain popups
-	if self.resultModal.shell then
-		local oldChoices = self.resultModal.shell:FindFirstChild("PleaDealChoices")
-		if oldChoices then
-			oldChoices:Destroy()
-		end
-	end
+	local cardPadding = Instance.new("UIPadding")
+	cardPadding.PaddingTop = UDim.new(0, 16)
+	cardPadding.PaddingBottom = UDim.new(0, 16)
+	cardPadding.PaddingLeft = UDim.new(0, 16)
+	cardPadding.PaddingRight = UDim.new(0, 16)
+	cardPadding.Parent = card
 	
-	-- CRITICAL: Disconnect the OK button's default handler temporarily!
-	-- The resultModal has a built-in click handler that auto-hides.
-	-- We need to override it for chain popups.
-	if self.resultModal.okButton then
-		-- Store original connections to restore later
-		-- Trick: Make the button non-interactable briefly, then re-add our handler
-		self.resultModal.okButton.Visible = true
-	end
+	local cardLayout = Instance.new("UIListLayout")
+	cardLayout.FillDirection = Enum.FillDirection.Vertical
+	cardLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	cardLayout.Padding = UDim.new(0, 10)
+	cardLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	cardLayout.Parent = card
 	
-	-- Style the popup for court/legal theme
-	local C = self._colors or { 
-		White = Color3.new(1,1,1), 
-		Black = Color3.new(0,0,0),
-		Blue = Color3.fromRGB(59, 130, 246),
-		BluePale = Color3.fromRGB(219, 234, 254),
-		BlueDark = Color3.fromRGB(29, 78, 216),
-		Gray = Color3.fromRGB(107, 114, 128),
-	}
+	-- Emoji
+	local emojiLabel = Instance.new("TextLabel")
+	emojiLabel.Size = UDim2.new(0, 50, 0, 50)
+	emojiLabel.BackgroundColor3 = Color3.fromRGB(219, 234, 254)
+	emojiLabel.Text = emoji or "⚖️"
+	emojiLabel.TextSize = 28
+	emojiLabel.Font = Enum.Font.GothamBold
+	emojiLabel.ZIndex = 302
+	emojiLabel.LayoutOrder = 1
+	emojiLabel.Parent = card
+	local emojiCorner = Instance.new("UICorner")
+	emojiCorner.CornerRadius = UDim.new(0, 25)
+	emojiCorner.Parent = emojiLabel
 	
-	-- Mark chain popup active IMMEDIATELY (before any deferred work)
-	-- This prevents the permanent OK/closeArea handlers from closing us
-	self._inChainPopup = true
+	-- Title
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.Size = UDim2.new(1, 0, 0, 0)
+	titleLabel.AutomaticSize = Enum.AutomaticSize.Y
+	titleLabel.BackgroundTransparency = 1
+	titleLabel.Text = title or "Court Proceedings"
+	titleLabel.TextColor3 = Color3.fromRGB(29, 78, 216)
+	titleLabel.TextSize = 20
+	titleLabel.Font = Enum.Font.GothamBold
+	titleLabel.TextWrapped = true
+	titleLabel.ZIndex = 302
+	titleLabel.LayoutOrder = 2
+	titleLabel.Parent = card
 	
-	-- Small delay to let hide() animation complete, then show new content
-	task.delay(0.2, function()
-		if not self.resultModal then
+	-- Body text
+	local bodyLabel = Instance.new("TextLabel")
+	bodyLabel.Size = UDim2.new(1, 0, 0, 0)
+	bodyLabel.AutomaticSize = Enum.AutomaticSize.Y
+	bodyLabel.BackgroundTransparency = 1
+	bodyLabel.Text = text or ""
+	bodyLabel.TextColor3 = Color3.fromRGB(55, 65, 81)
+	bodyLabel.TextSize = 14
+	bodyLabel.Font = Enum.Font.Gotham
+	bodyLabel.TextWrapped = true
+	bodyLabel.TextXAlignment = Enum.TextXAlignment.Left
+	bodyLabel.ZIndex = 302
+	bodyLabel.LayoutOrder = 3
+	bodyLabel.Parent = card
+	
+	-- Choice buttons
+	for i, choiceText in ipairs(choices) do
+		local btn = Instance.new("TextButton")
+		btn.Size = UDim2.new(1, 0, 0, 42)
+		btn.BackgroundColor3 = i == 1 and Color3.fromRGB(59, 130, 246) or Color3.fromRGB(107, 114, 128)
+		btn.Text = choiceText
+		btn.TextColor3 = Color3.new(1, 1, 1)
+		btn.Font = Enum.Font.GothamBold
+		btn.TextSize = 14
+		btn.TextWrapped = true
+		btn.ZIndex = 303
+		btn.AutoButtonColor = true
+		btn.LayoutOrder = 10 + i
+		btn.Parent = card
+		
+		local btnCorner = Instance.new("UICorner")
+		btnCorner.CornerRadius = UDim.new(0, 8)
+		btnCorner.Parent = btn
+		
+		btn.MouseButton1Click:Connect(function()
+			-- Destroy the entire overlay
 			self._inChainPopup = false
-			return
-		end
-		
-		-- Update modal content
-		if self.resultModal.shell then
-			self.resultModal.shell.BackgroundColor3 = C.Blue or Color3.fromRGB(59, 130, 246)
-		end
-		if self.resultModal.shellStroke then
-			self.resultModal.shellStroke.Color = C.BlueDark or Color3.fromRGB(29, 78, 216)
-		end
-		if self.resultModal.emojiFrame then
-			self.resultModal.emojiFrame.BackgroundColor3 = C.BluePale or Color3.fromRGB(219, 234, 254)
-		end
-		if self.resultModal.emojiLabel then
-			self.resultModal.emojiLabel.Text = emoji or "⚖️"
-		end
-		if self.resultModal.titleLabel then
-			self.resultModal.titleLabel.Text = title or "Court Proceedings"
-			self.resultModal.titleLabel.TextColor3 = C.BlueDark or Color3.fromRGB(29, 78, 216)
-		end
-		if self.resultModal.messageLabel then
-			self.resultModal.messageLabel.Text = text or ""
-		end
-		
-		-- _inChainPopup already set before the delay
-		
-		-- Handle choices
-		if #choices <= 1 then
-			-- Single choice - use the OK button
-			if self.resultModal.okButton then
-				self.resultModal.okButton.Text = choices[1] or "Continue"
-				self.resultModal.okButton.BackgroundColor3 = C.Blue or Color3.fromRGB(59, 130, 246)
-				self.resultModal.okButton.Visible = true
+			if self._chainOverlay then
+				self._chainOverlay:Destroy()
+				self._chainOverlay = nil
 			end
-			
-			-- Show the modal
-			if self.resultModal.show then
-				self.resultModal.show()
+			-- Fire callback
+			if callback then
+				callback(i)
 			end
-			
-			-- Set up one-time click handler AFTER showing
-			task.defer(function()
-				if not self.resultModal or not self.resultModal.okButton then return end
-				
-				if self._chainPopupConnection then
-					self._chainPopupConnection:Disconnect()
-					self._chainPopupConnection = nil
-				end
-				
-				self._chainPopupConnection = self.resultModal.okButton.MouseButton1Click:Connect(function()
-					if self._chainPopupConnection then
-						self._chainPopupConnection:Disconnect()
-						self._chainPopupConnection = nil
-					end
-					self._inChainPopup = false
-					if self.resultModal.hide then
-						self.resultModal.hide()
-					end
-					if callback then
-						callback(1)
-					end
-				end)
-			end)
-			return
-		end
-		
-		-- Multiple choices: hide OK button and create choice buttons
-		if self.resultModal.okButton then
-			self.resultModal.okButton.Visible = false
-		end
-		
-		-- Create choice buttons container
-		local choiceFrame = Instance.new("Frame")
-		choiceFrame.Name = "PleaDealChoices"
-		choiceFrame.Size = UDim2.new(1, -20, 0, #choices * 50)
-		choiceFrame.Position = UDim2.new(0, 10, 1, -10 - (#choices * 50))
-		choiceFrame.BackgroundTransparency = 1
-		choiceFrame.ZIndex = 200
-		
-		local layout = Instance.new("UIListLayout")
-		layout.FillDirection = Enum.FillDirection.Vertical
-		layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-		layout.Padding = UDim.new(0, 8)
-		layout.Parent = choiceFrame
-		
-		local connections = {}
-		
-		for i, choiceText in ipairs(choices) do
-			local btn = Instance.new("TextButton")
-			btn.Size = UDim2.new(1, 0, 0, 40)
-			btn.BackgroundColor3 = i == 1 and (C.Blue or Color3.fromRGB(59, 130, 246)) or (C.Gray or Color3.fromRGB(107, 114, 128))
-			btn.Text = choiceText
-			btn.TextColor3 = C.White or Color3.new(1,1,1)
-			btn.Font = Enum.Font.GothamBold
-			btn.TextSize = 14
-			btn.TextWrapped = true
-			btn.ZIndex = 201
-			btn.AutoButtonColor = true
-			
-			local corner = Instance.new("UICorner")
-			corner.CornerRadius = UDim.new(0, 8)
-			corner.Parent = btn
-			
-			local conn = btn.MouseButton1Click:Connect(function()
-				-- Cleanup
-				for _, c in ipairs(connections) do
-					c:Disconnect()
-				end
-				connections = {}
-				choiceFrame:Destroy()
-				
-				-- Restore OK button visibility
-				if self.resultModal.okButton then
-					self.resultModal.okButton.Visible = true
-				end
-				
-				self._inChainPopup = false
-				
-				-- Hide modal
-				if self.resultModal.hide then
-					self.resultModal.hide()
-				end
-				
-				-- Call back with choice index
-				if callback then
-					callback(i)
-				end
-			end)
-			table.insert(connections, conn)
-			
-			btn.Parent = choiceFrame
-		end
-		
-		-- Parent to modal
-		if self.resultModal.shell then
-			choiceFrame.Parent = self.resultModal.shell
-		end
-		
-		-- Show the modal
-		if self.resultModal.show then
-			self.resultModal.show()
-		end
-	end)
+		end)
+	end
+	
+	log("Chain popup created with", #choices, "choices")
 end
 
 function ActivitiesScreen:completeMinigame(success)
