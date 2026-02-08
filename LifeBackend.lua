@@ -3514,18 +3514,37 @@ function LifeBackend:reconcileEventChains(state)
 
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- PREGNANCY CHAIN RECONCILIATION
-	-- Can't be pregnant in prison or if too old
+	-- Can't be pregnant in prison, if too old, or WITHOUT A PARTNER!
+	-- BUG FIX: "SAYS THeres a baby on the way and I dont even have a girlfriend"
 	-- ═══════════════════════════════════════════════════════════════════════
-	if flags.pregnant then
-		if state.InJail then
-			warn("[EventReconciler] Pregnant in prison - clearing")
-			flags.pregnant = nil
-			fixes = fixes + 1
-		end
-		if age >= 55 then
-			warn("[EventReconciler] Too old for pregnancy - clearing")
-			flags.pregnant = nil
-			fixes = fixes + 1
+	local pregnancyFlags = { "pregnant", "expecting", "expecting_baby" }
+	for _, pregFlag in ipairs(pregnancyFlags) do
+		if flags[pregFlag] then
+			if state.InJail then
+				warn("[EventReconciler] Pregnant in prison - clearing " .. pregFlag)
+				flags[pregFlag] = nil
+				fixes = fixes + 1
+			end
+			if age >= 55 then
+				warn("[EventReconciler] Too old for pregnancy - clearing " .. pregFlag)
+				flags[pregFlag] = nil
+				fixes = fixes + 1
+			end
+			-- CRITICAL FIX: Can't be pregnant without a partner!
+			local hasAnyPartner = flags.has_partner or flags.dating or flags.married or flags.engaged
+			if not hasAnyPartner then
+				-- Also check relationship objects
+				if state.Relationships then
+					if state.Relationships.partner or state.Relationships.spouse then
+						hasAnyPartner = true
+					end
+				end
+			end
+			if not hasAnyPartner then
+				warn("[EventReconciler] Pregnant without partner - clearing " .. pregFlag)
+				flags[pregFlag] = nil
+				fixes = fixes + 1
+			end
 		end
 	end
 

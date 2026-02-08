@@ -499,6 +499,58 @@ function LifeStageSystem.validateEvent(event, state)
 		return false
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Check requiresPartner flag
+	-- Events like pregnancy MUST require a partner! Without this check, players
+	-- can get "baby on the way" events even when they're single with no partner.
+	-- Bug report: "SAYS THeres a baby on the way and I dont even have a girlfriend"
+	-- Must check BOTH flags AND relationship objects (some events only set one)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if event.requiresPartner then
+		local hasPartner = false
+		-- Check flags
+		if flags.has_partner or flags.dating or flags.married or flags.engaged then
+			hasPartner = true
+		end
+		-- Check relationship objects
+		if not hasPartner and state.Relationships then
+			if state.Relationships.partner ~= nil or state.Relationships.spouse ~= nil then
+				hasPartner = true
+			end
+			-- Also check for any romantic relationship in the table
+			if not hasPartner then
+				for key, rel in pairs(state.Relationships) do
+					if type(rel) == "table" and (rel.type == "romantic" or rel.type == "partner" or rel.type == "spouse" or rel.type == "fiance") then
+						hasPartner = true
+						break
+					end
+				end
+			end
+		end
+		if not hasPartner then
+			return false
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Check requiresSingle flag
+	-- Events like dating/meetup events should only show for single players
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if event.requiresSingle then
+		local hasPartner = false
+		if flags.has_partner or flags.dating or flags.married or flags.engaged then
+			hasPartner = true
+		end
+		if not hasPartner and state.Relationships then
+			if state.Relationships.partner ~= nil or state.Relationships.spouse ~= nil then
+				hasPartner = true
+			end
+		end
+		if hasPartner then
+			return false
+		end
+	end
+	
 	return true
 end
 

@@ -101,6 +101,7 @@ FamilyEvents.events = {
 		category = "milestone",
 		tags = { "birth", "baby", "milestone" },
 		requiresFlags = { expecting = true },
+		requiresPartner = true, -- CRITICAL FIX: Must have a partner to have a baby!
 		-- CRITICAL FIX: Can't have normal hospital birth while incarcerated
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		
