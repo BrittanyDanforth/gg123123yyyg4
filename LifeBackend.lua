@@ -23096,6 +23096,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		emoji = jailPopupEmoji or eventDef.emoji,
 		title = jailPopupTitle or resolvedTitle,
 		body = popupBody,
+		feedText = feedText, -- CRITICAL FIX: Include feedText so client can add it to the text feed after popup dismiss
 		happiness = effectsSummary.Happiness,
 		health = effectsSummary.Health,
 		smarts = effectsSummary.Smarts,

@@ -2526,46 +2526,137 @@ feedLayout.Parent = feedScroll
 
 local feedEntryCount = 0
 
-local function addFeedEntry(text)
+local function addFeedEntry(text, emoji, wasSuccess)
 	if not text or text == "" then return end
 	feedEntryCount += 1
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ENHANCED FEED ENTRY: Choice outcomes get a colored accent bar + emoji indicator
+	-- Age markers stay blue, choice results get green (success) or red (failure) accents
+	-- This makes the feed much more readable and visually interesting
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isAge = text:match("years old")
+	local isChoiceOutcome = (emoji ~= nil and not isAge)
 
 	local entry = Instance.new("Frame")
 	entry.Size = UDim2.new(1, 0, 0, 0)
 	entry.AutomaticSize = Enum.AutomaticSize.Y
+	entry.ClipsDescendants = true
 	-- Use dark mode color if active
 	entry.BackgroundColor3 = isDarkMode and DarkC.CardBg or C.Gray50
 	entry.LayoutOrder = feedEntryCount
 	entry.Parent = feedScroll
 	corner(entry, 10)
-	pad(entry, 12, 12, 10, 10)
 
-	local isAge = text:match("years old")
+	-- Choice outcome entries get a colored left accent bar
+	if isChoiceOutcome then
+		local accentColor
+		if wasSuccess == false then
+			accentColor = C.Red
+		elseif wasSuccess == true then
+			accentColor = C.Green
+		else
+			accentColor = C.Blue
+		end
 
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.new(1, 0, 0, 0)
-	label.AutomaticSize = Enum.AutomaticSize.Y
-	label.BackgroundTransparency = 1
-	label.Font = isAge and F.Title or F.Body
-	label.TextSize = isAge and 14 or 13
-	-- Use dark mode text color if active
-	if isDarkMode then
-		label.TextColor3 = isAge and C.Blue or DarkC.TextFeed
+		local accentBar = Instance.new("Frame")
+		accentBar.Size = UDim2.new(0, 4, 1, 0)
+		accentBar.Position = UDim2.new(0, 0, 0, 0)
+		accentBar.BackgroundColor3 = accentColor
+		accentBar.BorderSizePixel = 0
+		accentBar.ZIndex = 2
+		accentBar.Parent = entry
+
+		-- Round only left corners of accent bar
+		local accentCorner = Instance.new("UICorner")
+		accentCorner.CornerRadius = UDim.new(0, 4)
+		accentCorner.Parent = accentBar
+
+		-- Extra left padding to account for accent bar
+		pad(entry, 14, 12, 10, 10)
 	else
-		label.TextColor3 = isAge and C.Blue or C.Gray700
+		pad(entry, 12, 12, 10, 10)
 	end
-	label.TextXAlignment = Enum.TextXAlignment.Left
-	label.TextWrapped = true
-	label.Text = text
-	label.Parent = entry
-	
-	-- Track for dark mode updates
-	table.insert(darkModeFeedEntries, { entry = entry, label = label, isAge = isAge })
 
-	entry.BackgroundTransparency = 1
-	label.TextTransparency = 1
-	tween(entry, TweenInfo.new(0.2), { BackgroundTransparency = 0 })
-	tween(label, TweenInfo.new(0.2), { TextTransparency = 0 })
+	-- For choice outcomes with emoji, show emoji + text in a horizontal layout
+	if isChoiceOutcome and emoji and emoji ~= "" then
+		local contentFrame = Instance.new("Frame")
+		contentFrame.Size = UDim2.new(1, 0, 0, 0)
+		contentFrame.AutomaticSize = Enum.AutomaticSize.Y
+		contentFrame.BackgroundTransparency = 1
+		contentFrame.Parent = entry
+
+		local contentLayout = Instance.new("UIListLayout")
+		contentLayout.FillDirection = Enum.FillDirection.Horizontal
+		contentLayout.Padding = UDim.new(0, 6)
+		contentLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+		contentLayout.Parent = contentFrame
+
+		-- Emoji indicator
+		local emojiLabel = Instance.new("TextLabel")
+		emojiLabel.Size = UDim2.new(0, 20, 0, 18)
+		emojiLabel.BackgroundTransparency = 1
+		emojiLabel.Font = F.Body
+		emojiLabel.TextSize = 14
+		emojiLabel.Text = emoji
+		emojiLabel.TextXAlignment = Enum.TextXAlignment.Center
+		emojiLabel.LayoutOrder = 1
+		emojiLabel.Parent = contentFrame
+
+		-- Text content
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.new(1, -26, 0, 0)
+		label.AutomaticSize = Enum.AutomaticSize.Y
+		label.BackgroundTransparency = 1
+		label.Font = F.Body
+		label.TextSize = 13
+		if isDarkMode then
+			label.TextColor3 = DarkC.TextFeed
+		else
+			label.TextColor3 = C.Gray700
+		end
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.TextWrapped = true
+		label.Text = text
+		label.LayoutOrder = 2
+		label.Parent = contentFrame
+
+		-- Track for dark mode updates (use isChoiceOutcome flag)
+		table.insert(darkModeFeedEntries, { entry = entry, label = label, isAge = false, isChoiceOutcome = true })
+
+		entry.BackgroundTransparency = 1
+		label.TextTransparency = 1
+		emojiLabel.TextTransparency = 1
+		tween(entry, TweenInfo.new(0.2), { BackgroundTransparency = 0 })
+		tween(label, TweenInfo.new(0.2), { TextTransparency = 0 })
+		tween(emojiLabel, TweenInfo.new(0.2), { TextTransparency = 0 })
+	else
+		-- Standard feed entry (age markers, plain text entries)
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.new(1, 0, 0, 0)
+		label.AutomaticSize = Enum.AutomaticSize.Y
+		label.BackgroundTransparency = 1
+		label.Font = isAge and F.Title or F.Body
+		label.TextSize = isAge and 14 or 13
+		-- Use dark mode text color if active
+		if isDarkMode then
+			label.TextColor3 = isAge and C.Blue or DarkC.TextFeed
+		else
+			label.TextColor3 = isAge and C.Blue or C.Gray700
+		end
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.TextWrapped = true
+		label.Text = text
+		label.Parent = entry
+		
+		-- Track for dark mode updates
+		table.insert(darkModeFeedEntries, { entry = entry, label = label, isAge = isAge })
+
+		entry.BackgroundTransparency = 1
+		label.TextTransparency = 1
+		tween(entry, TweenInfo.new(0.2), { BackgroundTransparency = 0 })
+		tween(label, TweenInfo.new(0.2), { TextTransparency = 0 })
+	end
 
 	task.defer(function()
 		feedScroll.CanvasPosition = Vector2.new(
@@ -9762,8 +9853,18 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	end
 	
 	if shouldShowPopup then
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Add feed entry AFTER popup is dismissed!
+		-- Bug: Choice outcomes never appeared in the text feed because showResultPopup
+		-- was called without a callback, and feed entry was skipped (showPopup=true).
+		-- Now we pass a callback that adds the choice result to the feed on dismiss.
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- Prefer resultData.feedText (specific choice outcome) over lastFeedText (may include age summary)
+		local popupFeedText = (resultData and resultData.feedText and resultData.feedText ~= "") and resultData.feedText or lastFeedText
+		local popupEmoji = resultData.emoji or "📋"
+		local popupWasSuccess = resultData.wasSuccess
 		showResultPopup({
-			emoji = resultData.emoji or "📋",
+			emoji = popupEmoji,
 			title = resultData.title or "Result",
 			body = resultData.body or lastFeedText or "Life continues...",
 			happiness = resultData.happiness or deltas.happiness,
@@ -9771,8 +9872,13 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 			smarts = resultData.smarts or deltas.smarts,
 			looks = resultData.looks or deltas.looks,
 			money = resultData.money or deltas.money,
-			wasSuccess = resultData.wasSuccess, -- IMPORTANT: Pass through success flag for minigames
-		})
+			wasSuccess = popupWasSuccess, -- IMPORTANT: Pass through success flag for minigames
+		}, function()
+			-- Add the choice outcome to the text feed when popup is dismissed
+			if popupFeedText and popupFeedText ~= "" then
+				addFeedEntry(popupFeedText, popupEmoji, popupWasSuccess)
+			end
+		end)
 	elseif deltas.health and deltas.health < -15 and not isDead then
 		-- Auto-shake for MAJOR negative health (15+ drop)
 		shakeScreen(10, 0.35)
@@ -9834,8 +9940,9 @@ end)
 local ShowResult = remotesFolder:FindFirstChild("ShowResult")
 if ShowResult then
 	ShowResult.OnClientEvent:Connect(function(data)
+		local resultEmoji = data.emoji or "📋"
 		showResultPopup({
-			emoji = data.emoji or "📋",
+			emoji = resultEmoji,
 			title = data.title or "Result",
 			body = data.body or "Something happened...",
 			happiness = data.happiness,
@@ -9844,9 +9951,9 @@ if ShowResult then
 			looks = data.looks,
 			money = data.money,
 		}, function()
-			-- Callback when popup closed
+			-- Callback when popup closed - add to text feed with emoji and outcome styling
 			if data.feedText then
-				addFeedEntry(data.feedText)
+				addFeedEntry(data.feedText, resultEmoji, data.wasSuccess)
 			end
 		end)
 	end)
