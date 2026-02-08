@@ -26250,6 +26250,19 @@ function LifeBackend:handlePleaDealResponse(player, response)
 		return { success = false, message = "You're not currently facing charges." }
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════
+	-- ANTI-SPAM: Rate limit plea deal responses
+	-- Prevents spamming accept/reject to exploit the system
+	-- ═══════════════════════════════════════════════════════════════════
+	local currentTime = tick()
+	self._pleaDealRateLimits = self._pleaDealRateLimits or {}
+	local playerId = player.UserId
+	local lastPleaTime = self._pleaDealRateLimits[playerId] or 0
+	if (currentTime - lastPleaTime) < 2.0 then -- 2 second cooldown
+		return { success = false, message = "Please wait before making another decision." }
+	end
+	self._pleaDealRateLimits[playerId] = currentTime
+	
 	response = response or {}
 	local pendingDeal = state.Flags._pending_plea_deal
 	
@@ -26261,7 +26274,7 @@ function LifeBackend:handlePleaDealResponse(player, response)
 	local maxSentence = pendingDeal.maxSentence or (state.JailYearsLeft or 5)
 	local pleaSentence = pendingDeal.pleaSentence or math.max(1, math.floor(maxSentence * 0.65))
 	
-	-- Clear pending plea deal
+	-- Clear pending plea deal IMMEDIATELY to prevent double-resolution
 	state.Flags._pending_plea_deal = nil
 	
 	if response.acceptedPlea then
