@@ -1928,14 +1928,18 @@ function LifeBackend:validateStateConsistency(state)
 
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- FIX #6: JAIL STATE CONSISTENCY
+	-- CRITICAL FIX: Also sync 'in_jail' flag! Many activity events check this
+	-- but it was NEVER being set by the backend - only in_prison/incarcerated were set
 	-- ═══════════════════════════════════════════════════════════════════════
 	if state.InJail then
 		flags.in_prison = true
 		flags.incarcerated = true
+		flags.in_jail = true -- CRITICAL FIX: Many events check this flag!
 	else
 		if (state.JailYearsLeft or 0) <= 0 then
 			flags.in_prison = nil
 			flags.incarcerated = nil
+			flags.in_jail = nil -- CRITICAL FIX: Also clear in_jail!
 			state.InJail = false
 			state.JailYearsLeft = 0
 		end
