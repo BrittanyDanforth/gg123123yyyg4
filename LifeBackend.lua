@@ -3632,15 +3632,22 @@ function LifeBackend:reconcileEventChains(state)
 			flags.is_alive = nil
 			fixes = fixes + 1
 		end
-		-- Dead people can't be pregnant
-		if flags.pregnant then
-			flags.pregnant = nil
-			fixes = fixes + 1
+		-- Dead people can't be pregnant (clear ALL pregnancy flags)
+		local deadPregnancyFlags = { "pregnant", "expecting", "expecting_baby" }
+		for _, pf in ipairs(deadPregnancyFlags) do
+			if flags[pf] then
+				flags[pf] = nil
+				fixes = fixes + 1
+			end
 		end
-		-- Dead people can't be dating
-		if flags.dating or flags.has_partner then
-			flags.dating = nil
-			fixes = fixes + 1
+		-- Dead people can't be dating (clear ALL relationship flags)
+		-- BUG FIX: Was only clearing 'dating' but not 'has_partner'
+		local deadRelFlags = { "dating", "has_partner", "engaged", "married" }
+		for _, rf in ipairs(deadRelFlags) do
+			if flags[rf] then
+				flags[rf] = nil
+				fixes = fixes + 1
+			end
 		end
 	end
 
