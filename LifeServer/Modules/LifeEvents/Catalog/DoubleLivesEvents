@@ -386,15 +386,10 @@ local events = {
 		title = "The FBI Needs Your Help",
 		text = function(state)
 			return [[Two people in suits knock on your door. FBI badges.
-
 "We know you're a good citizen. We also know you've seen things in your neighborhood. Things that don't add up. That new neighbor with the expensive cars. The late-night visitors."
-
 They lean in close.
-
 "We need eyes and ears. Someone on the inside. Not a spy - an informant. You'd be protected. Compensated. And you'd be serving your country."
-
 They slide a card across your kitchen table.
-
 "This is confidential. Don't tell anyone. Not even family."]]
 		end,
 		category = "career",
@@ -483,17 +478,11 @@ They slide a card across your kitchen table.
 		title = "The Night Calls",
 		text = function(state)
 			return [[You witnessed something terrible. Someone hurt. Police did nothing. Courts failed. Justice was NOT served.
-
 You couldn't sleep that night. Or the next.
-
 Then you had a thought. A dangerous thought.
-
 "What if I did something about it? Not through the system. Outside of it."
-
 You found yourself researching. Self-defense. Investigation techniques. How to stay hidden. How to... intervene.
-
 The city is full of people who got away with things. People who hurt others and walked free.
-
 Maybe it's time someone did something about it.]]
 		end,
 		category = "career",
@@ -587,17 +576,11 @@ Maybe it's time someone did something about it.]]
 		title = "A Proposition from the Elite",
 		text = function(state)
 			return [[You're at an exclusive event when a wealthy individual pulls you aside.
-
 "I've heard about you. You're... resourceful. Discreet. You solve problems."
-
 They hand you an envelope.
-
 "There's $10,000 in there. A wealthy client has a situation. Nothing illegal - exactly. But it requires someone who can... navigate gray areas. Make things happen. Keep their mouth shut."
-
 They lower their voice.
-
 "The wealthy have problems too. Problems that require finesse, not force. If you can handle this, there's much more where that came from."
-
 The Fixer. Someone who makes problems disappear for the elite.]]
 		end,
 		category = "career",
@@ -771,14 +754,11 @@ The Fixer. Someone who makes problems disappear for the elite.]]
 		title = "🕵️ MISSION: Data Heist",
 		text = function(state)
 			return [[Your handler contacts you with a new assignment.
-
 "Target: The R&D server. They're developing something big. Our clients want the files."
-
 You have three approaches:
 1. Hack in remotely (risky, but no physical presence)
 2. Social engineer an employee (slower, but safer)
 3. Physical breach after hours (fastest, but most dangerous)
-
 The payout is $50,000 if you succeed. But if you're caught... you're on your own.]]
 		end,
 		category = "career",
@@ -927,13 +907,9 @@ The payout is $50,000 if you succeed. But if you're caught... you're on your own
 		title = "🔍 MISSION: The Takedown",
 		text = function(state)
 			return [[Your FBI handler calls with an urgent request.
-
 "We've been watching a smuggling operation. We need someone on the inside to confirm the delivery schedule. You fit the profile - they'd never suspect you."
-
 This isn't just reporting what you see. This is active infiltration. Dangerous.
-
 "We'll have agents nearby. But if things go wrong... extraction takes time."
-
 Success means a major bust and significant payment. Failure means...]]
 		end,
 		category = "career",
@@ -1017,13 +993,9 @@ Success means a major bust and significant payment. Failure means...]]
 		title = "🦇 MISSION: The Stalker",
 		text = function(state)
 			return [[You've heard about a dangerous stalker terrorizing women in your neighborhood. Police have no leads. Victims are terrified.
-
 You've done your research. You know his patterns. Where he hunts. When.
-
 Tonight, you could confront him. End this.
-
 But vigilante justice is illegal. If you're caught, YOU go to prison.
-
 Do you protect the innocent... or protect yourself?]]
 		end,
 		category = "career",
@@ -1113,15 +1085,10 @@ Do you protect the innocent... or protect yourself?]]
 		title = "🔧 MISSION: The Scandal",
 		text = function(state)
 			return [[A wealthy client contacts you through encrypted channels.
-
 "My son made a... mistake. There are photos. Videos. In the wrong hands. Before they spread."
-
 They slide a briefcase across the table.
-
 "$100,000. Make this go away. I don't want to know how."
-
 This is what fixers do. Problems for the privileged. Moral gray areas.
-
 The client doesn't care about methods. Only results.]]
 		end,
 		category = "career",
@@ -1203,15 +1170,10 @@ The client doesn't care about methods. Only results.]]
 		title = "📣 MISSION: The Leak",
 		text = function(state)
 			return [[A journalist contacts you through secure channels.
-
 "We know you have evidence. We can protect you. Run the story. Make it matter."
-
 This is it. The moment of truth. Once this goes public, there's no going back.
-
 Your career could be over. You might face retaliation. Legal battles.
-
 But the truth would be out. People would know.
-
 Is exposing corruption worth the cost?]]
 		end,
 		category = "career",
@@ -1678,13 +1640,9 @@ Is exposing corruption worth the cost?]]
 		title = "🏛️ MISSION: Dirty Cop",
 		text = function(state)
 			return [[Your FBI handler contacts you with something delicate.
-
 "We have reason to believe a local police officer is on the take. Tipping off criminals. Maybe even involved in... worse."
-
 They can't investigate their own without tipping him off.
-
 "We need you to get close. Gather evidence. This has to be airtight."
-
 Taking down a dirty cop could make you a hero. Or a target.]]
 		end,
 		category = "career",
@@ -1869,13 +1827,9 @@ Taking down a dirty cop could make you a hero. Or a target.]]
 		title = "A Ghost from the Past",
 		text = function(state)
 			return [[Someone from a past mission has tracked you down.
-
 They're not happy. Something you did - or didn't do - affected their life.
-
 "I know who you really are. What you did."
-
 They could expose you. Or they want something.
-
 What do you do?]]
 		end,
 		category = "career",
@@ -2222,11 +2176,8 @@ What do you do?]]
 		title = "Your Child Knows Something",
 		text = function(state)
 			return [[Your kid was up late doing homework when you left last night.
-
 Today at breakfast, they casually mentioned: "Dad/Mom, why were you wearing all black and talking to someone in a van at 2 AM?"
-
 The whole table went silent. Your partner is staring at you.
-
 How do you handle this?]]
 		end,
 		category = "career",
@@ -2916,13 +2867,9 @@ How do you handle this?]]
 		title = "The Point of No Return",
 		text = function(state)
 			return [[Your handler's voice is different. Serious.
-
 "We've never asked you to do something like this before. This mission... there's a real chance you don't come back."
-
 The target is high-profile. The security is military-grade. The payout is life-changing.
-
 "We understand if you say no. But if you do this... you'll never have to do another mission again. Set for life."
-
 This could be your last mission. One way or another.]]
 		end,
 		category = "career",
