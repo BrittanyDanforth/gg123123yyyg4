@@ -3483,11 +3483,11 @@ SuperheroEvents.CrisisEvents = {
 			local baseSuccessChance = 40 + (control / 2) + (stage * 5) -- 40-100% based on progress
 			
 			return {
-				{
-					text = saveTactic,
-					effects = { Health = -30, Happiness = 0 }, -- Happiness depends on outcome
-					setFlags = { major_crisis_faced = true },
-					feedText = powerEmoji .. " You charged in to save civilians!",
+			{
+				text = saveTactic,
+				effects = { Health = -10, Happiness = 0 }, -- CRITICAL FIX: Reduced from -30 to -10. Was way too punishing!
+				setFlags = { major_crisis_faced = true },
+				feedText = powerEmoji .. " You charged in to save civilians!",
 					onResolve = function(s)
 						local roll = RANDOM:NextInteger(1, 100)
 						if roll <= baseSuccessChance then
@@ -3516,11 +3516,11 @@ SuperheroEvents.CrisisEvents = {
 						end
 					end,
 				},
-				{
-					text = stopTactic,
-					effects = { Health = -20, Happiness = 0 },
-					setFlags = { major_crisis_faced = true },
-					feedText = powerEmoji .. " You went directly for the threat!",
+			{
+				text = stopTactic,
+				effects = { Health = -8, Happiness = 0 }, -- CRITICAL FIX: Reduced from -20 to -8
+				setFlags = { major_crisis_faced = true },
+				feedText = powerEmoji .. " You went directly for the threat!",
 					onResolve = function(s)
 						local roll = RANDOM:NextInteger(1, 100)
 						if roll <= baseSuccessChance then
@@ -4317,7 +4317,7 @@ local MoreCrisisEvents = {
 			return {
 				{
 					text = powerEmoji .. " Lead the defense using my " .. (powerType or "powers") .. "!",
-					effects = { Health = -30, Happiness = 50 },
+					effects = { Health = -12, Happiness = 25 }, -- CRITICAL FIX: Reduced from -30 Health. Crisis shouldn't instant-kill.
 					feedText = "🌟 YOU SAVED THE WORLD!",
 					onResolve = function(s)
 						local roll = RANDOM:NextInteger(1, 100)
@@ -5062,7 +5062,7 @@ SuperheroEvents.PowerSpecificEvents = {
 			},
 			{
 				text = "🔋 Push beyond your limits - save EVERYONE",
-				effects = { Health = -30, Happiness = 25 },
+				effects = { Health = -15, Happiness = 25 }, -- CRITICAL FIX: Reduced from -30. Heroic but not suicidal.
 				feedText = "🔋 You pushed yourself to the brink!",
 				onResolve = function(state)
 					state.Flags.power_level = safeNumFlag(state, "power_level", 1) + 1
@@ -5807,6 +5807,494 @@ SuperheroEvents.PublicPerceptionEvents = {
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- MISSION CHAIN EVENTS - Multi-step story arcs for engaging superhero gameplay!
+-- Uses the PendingStoryArcs system for "to be continued" chains.
+-- Pattern: Tease → Confirm → Escalate → Twist → Payoff
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+SuperheroEvents.MissionChainEvents = {
+	-- ═══════════════════════════════════════════════════════════════════════════
+	-- CHAIN 1: "First Night Out" (3-step micro chain)
+	-- Step 1: Street crime → Step 2: Copycat appears → Step 3: Showdown
+	-- ═══════════════════════════════════════════════════════════════════════════
+	{
+		id = "hero_chain_first_night_1",
+		title = "🌙 First Night Out",
+		emoji = "🌙",
+		text = function(state)
+			local power = getPowerType(state) or "strength"
+			local scenarios = {
+				strength = "You hear screaming from a dark alley. A mugger has cornered someone. Your fists clench - you can feel the power coursing through you.",
+				speed = "A purse snatcher sprints past you. Time seems to slow down. You know you could catch them easily.",
+				telepathy = "You sense pure terror radiating from someone nearby. Their thoughts scream for help. A robbery is happening.",
+				flight = "From your rooftop perch, you spot a mugging below. You could swoop down in seconds.",
+				invisibility = "You turn a corner invisibly and witness a crime in progress. They can't see you.",
+				elemental = "A gang is threatening a store owner. The fire hydrant next to you starts trembling with your power.",
+				healing = "Someone is badly hurt after being attacked. The attacker is still there, standing over them.",
+				tech = "Your scanner picks up a distress signal. Someone's being robbed two blocks away. Your suit powers up.",
+			}
+			return scenarios[power] or scenarios.strength
+		end,
+		question = "This is it. Your first real test. What do you do?",
+		category = "superhero_mission",
+		weight = 25,
+		baseChance = 0.70,
+		minAge = 14,
+		oneTime = true,
+		isMilestone = true,
+		storyArcId = "hero_first_night",
+		storyArcStep = 1,
+		storyArcTotal = 3,
+		requiresFlags = { has_powers = true },
+		blockedByFlags = { first_night_complete = true, in_prison = true },
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			if not flags.has_powers then return false end
+			if flags.first_night_complete then return false end
+			-- Must have discovered powers (stage 2+)
+			local stage = flags.superhero_stage or 0
+			return stage >= 2
+		end,
+		choices = function(state)
+			local power = getPowerType(state) or "strength"
+			return {
+				{
+					text = "💪 Step in and stop the crime!",
+					effects = { Happiness = 10, Health = -3 },
+					setFlags = { first_patrol_aggressive = true },
+					feedText = "You stopped the crime! The victim thanked you with tears in their eyes.",
+					onResolve = function(s)
+						s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 5
+						s.Flags.hero_reputation_points = safeNumFlag(s, "hero_reputation_points", 0) + 10
+						s.Flags.first_night_complete = true
+						-- Schedule followup
+						s.PendingStoryArcs = s.PendingStoryArcs or {}
+						s.PendingStoryArcs["hero_first_night"] = {
+							eventId = "hero_chain_first_night_2",
+							targetAge = (s.Age or 0) + 1,
+							cliffhangerMessage = "🌙 Word is spreading about a new powered hero in the city...",
+							scheduledAt = s.Age,
+						}
+						s.Flags.has_pending_story = true
+						s:AddFeed("🌟 Your first night as a hero! Word will spread about what you did tonight...")
+					end,
+				},
+				{
+					text = "🧠 Be smart about it - observe first",
+					effects = { Smarts = 5, Happiness = 5 },
+					setFlags = { first_patrol_cautious = true },
+					feedText = "You watched, learned, then acted at the perfect moment.",
+					onResolve = function(s)
+						s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 4
+						s.Flags.hero_reputation_points = safeNumFlag(s, "hero_reputation_points", 0) + 8
+						s.Flags.first_night_complete = true
+						s.PendingStoryArcs = s.PendingStoryArcs or {}
+						s.PendingStoryArcs["hero_first_night"] = {
+							eventId = "hero_chain_first_night_2",
+							targetAge = (s.Age or 0) + 1,
+							cliffhangerMessage = "🌙 Someone recorded you on their phone. It's going viral...",
+							scheduledAt = s.Age,
+						}
+						s.Flags.has_pending_story = true
+						s:AddFeed("🎯 Smart approach! You handled it perfectly. Someone was recording...")
+					end,
+				},
+				{
+					text = "😰 Walk away - not ready yet",
+					effects = { Happiness = -8 },
+					setFlags = { first_patrol_coward = true },
+					feedText = "You walked away. The guilt is crushing...",
+					onResolve = function(s)
+						s.Flags.first_night_complete = true
+						s:AddFeed("😞 You couldn't do it. Not tonight. But you know you should have...")
+					end,
+				},
+			}
+		end,
+	},
+	
+	-- Step 2: Copycat/Consequences
+	{
+		id = "hero_chain_first_night_2",
+		title = "📱 Going Viral!",
+		emoji = "📱",
+		text = "Someone recorded your heroic act last year! The video has millions of views. 'REAL SUPERHERO SPOTTED!' is trending. But there's a problem - someone is now COPYING you. A wannabe 'hero' in a costume is getting themselves hurt trying to fight crime.",
+		question = "A copycat hero is putting themselves in danger. What do you do?",
+		category = "superhero_mission",
+		weight = 30,
+		baseChance = 0.90,
+		minAge = 14,
+		oneTime = true,
+		storyArcId = "hero_first_night",
+		storyArcStep = 2,
+		storyArcTotal = 3,
+		requiresFlags = { has_powers = true, first_night_complete = true },
+		choices = {
+			{
+				text = "🦸 Find the copycat and talk to them",
+				effects = { Happiness = 8, Smarts = 3 },
+				feedText = "You found the copycat and had a heart-to-heart.",
+				onResolve = function(s)
+					s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 5
+					s.Flags.public_trust = safeNumFlag(s, "public_trust", 0) + 15
+					s.Flags.copycat_ally = true
+					-- Schedule final step
+					s.PendingStoryArcs = s.PendingStoryArcs or {}
+					s.PendingStoryArcs["hero_first_night"] = {
+						eventId = "hero_chain_first_night_3",
+						targetAge = (s.Age or 0) + 1,
+						cliffhangerMessage = "🔍 Strange tech has been found at multiple crime scenes. Someone powerful is watching...",
+						scheduledAt = s.Age,
+					}
+					s:AddFeed("🤝 The copycat agreed to help in other ways. You've earned respect. But who's behind the tech at those crime scenes?")
+				end,
+			},
+			{
+				text = "📺 Go public - make a statement",
+				effects = { Happiness = 5 },
+				feedText = "You went on camera. The city knows your face now.",
+				onResolve = function(s)
+					s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 4
+					s.Flags.public_identity_known = true
+					s.Flags.public_trust = safeNumFlag(s, "public_trust", 0) + 20
+					s.PendingStoryArcs = s.PendingStoryArcs or {}
+					s.PendingStoryArcs["hero_first_night"] = {
+						eventId = "hero_chain_first_night_3",
+						targetAge = (s.Age or 0) + 1,
+						cliffhangerMessage = "⚠️ Since going public, you've received a threatening message from someone claiming to be 'The Enforcer'...",
+						scheduledAt = s.Age,
+					}
+					s:AddFeed("📺 You're a public figure now. Fame, but also... a threatening message arrives.")
+				end,
+			},
+			{
+				text = "🎭 Stay hidden - protect your identity",
+				effects = { Smarts = 5 },
+				feedText = "You stayed in the shadows. Smart move.",
+				onResolve = function(s)
+					s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 3
+					s.Flags.secret_identity_secure = true
+					s.PendingStoryArcs = s.PendingStoryArcs or {}
+					s.PendingStoryArcs["hero_first_night"] = {
+						eventId = "hero_chain_first_night_3",
+						targetAge = (s.Age or 0) + 1,
+						cliffhangerMessage = "🔍 The copycat was found badly injured. Someone is targeting people with powers...",
+						scheduledAt = s.Age,
+					}
+					s:AddFeed("🎭 Identity safe. But the copycat was found hurt. Someone is targeting powered people...")
+				end,
+			},
+		},
+	},
+	
+	-- Step 3: First Real Threat
+	{
+		id = "hero_chain_first_night_3",
+		title = "⚡ The Enforcer!",
+		emoji = "⚡",
+		text = function(state)
+			if state.Flags and state.Flags.copycat_ally then
+				return "Your copycat ally tips you off - someone called 'The Enforcer' has been hunting powered people! They've found your neighborhood. It's a showdown!"
+			elseif state.Flags and state.Flags.public_identity_known then
+				return "'The Enforcer' knows exactly who you are and where you live. They're at your doorstep. 'Powered freaks don't belong in MY city,' they snarl."
+			else
+				return "The copycat was attacked by someone called 'The Enforcer' - a powered villain who hunts other powered people. They've left a message: 'YOU'RE NEXT.'"
+			end
+		end,
+		question = "Your first real nemesis! How do you handle this?",
+		category = "superhero_mission",
+		weight = 30,
+		baseChance = 0.95,
+		minAge = 14,
+		oneTime = true,
+		isMilestone = true,
+		storyArcId = "hero_first_night",
+		storyArcStep = 3,
+		storyArcTotal = 3,
+		requiresFlags = { has_powers = true, first_night_complete = true },
+		choices = function(state)
+			local power = getPowerType(state) or "strength"
+			local approach = PowerContext.heroApproach[power] or "use your powers"
+			return {
+				{
+					text = "⚔️ Face The Enforcer head-on!",
+					effects = { Health = -8, Happiness = 15 },
+					setFlags = { defeated_enforcer = true, has_nemesis_history = true },
+					feedText = "An epic battle! The Enforcer was tough but you prevailed!",
+					onResolve = function(s)
+						s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 8
+						s.Flags.power_level = safeNumFlag(s, "power_level", 1) + 1
+						s.Flags.public_trust = safeNumFlag(s, "public_trust", 0) + 25
+						s.Fame = (s.Fame or 0) + 15
+						-- Clear the story arc
+						if s.PendingStoryArcs then s.PendingStoryArcs["hero_first_night"] = nil end
+						s:AddFeed("🏆 You defeated The Enforcer! The city celebrates. You're a REAL hero now! Power Level UP!")
+					end,
+				},
+				{
+					text = "🧠 Outsmart them - " .. (PowerContext.outsmart[power] or "find their weakness"),
+					effects = { Smarts = 8, Happiness = 12 },
+					setFlags = { outsmarted_enforcer = true, has_nemesis_history = true },
+					feedText = "Brain beats brawn! You outplayed The Enforcer!",
+					onResolve = function(s)
+						s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 10
+						s.Flags.power_control = safeNumFlag(s, "power_control", 10) + 5
+						s.Flags.public_trust = safeNumFlag(s, "public_trust", 0) + 20
+						if s.PendingStoryArcs then s.PendingStoryArcs["hero_first_night"] = nil end
+						s:AddFeed("🧠 The Enforcer never saw it coming! Your strategy was flawless. Power Control increased!")
+					end,
+				},
+				{
+					text = "🤝 Try to reason with them",
+					effects = { Happiness = 5, Smarts = 3 },
+					setFlags = { reasoned_with_enforcer = true },
+					feedText = "You tried diplomacy...",
+					onResolve = function(s)
+						local roll = RANDOM:NextInteger(1, 100)
+						if roll <= 30 then
+							s.Flags.enforcer_ally = true
+							s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 12
+							s:AddFeed("🤝 Incredible! The Enforcer was actually trying to PROTECT people. You gained an unexpected ally!")
+						else
+							s.Flags.enforcer_escaped = true
+							s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 4
+							s:AddFeed("😤 The Enforcer wasn't interested in talking. They escaped. This isn't over...")
+						end
+						if s.PendingStoryArcs then s.PendingStoryArcs["hero_first_night"] = nil end
+					end,
+				},
+			}
+		end,
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════
+	-- CHAIN 2: "Rising Threat" (3-step arc chain for mid-game)
+	-- Step 1: Strange disappearances → Step 2: Underground lab → Step 3: Boss fight
+	-- ═══════════════════════════════════════════════════════════════════════════
+	{
+		id = "hero_chain_rising_threat_1",
+		title = "🔍 Missing People",
+		emoji = "🔍",
+		text = "People have been going missing in your city. The police are stumped. But you've noticed something they haven't - all the missing people had one thing in common. They were ALL showing signs of developing powers.",
+		question = "Someone is targeting people with powers. How do you investigate?",
+		category = "superhero_mission",
+		weight = 20,
+		baseChance = 0.50,
+		minAge = 18,
+		oneTime = true,
+		storyArcId = "rising_threat",
+		storyArcStep = 1,
+		storyArcTotal = 3,
+		requiresFlags = { has_powers = true },
+		blockedByFlags = { rising_threat_complete = true, in_prison = true },
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			if not flags.has_powers then return false end
+			local stage = flags.superhero_stage or 0
+			local progress = flags.power_progress or 0
+			return stage >= 3 or progress >= 20
+		end,
+		choices = {
+			{
+				text = "🔍 Go undercover and investigate",
+				effects = { Smarts = 5, Happiness = -3 },
+				feedText = "You went undercover to find the missing people...",
+				onResolve = function(s)
+					s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 5
+					s.Flags.investigation_approach = "undercover"
+					s.PendingStoryArcs = s.PendingStoryArcs or {}
+					s.PendingStoryArcs["rising_threat"] = {
+						eventId = "hero_chain_rising_threat_2",
+						targetAge = (s.Age or 0) + 1,
+						cliffhangerMessage = "🔍 Your investigation uncovered an underground facility. What's inside?",
+						scheduledAt = s.Age,
+					}
+					s.Flags.has_pending_story = true
+					s:AddFeed("🕵️ You found traces leading to an abandoned warehouse district. Next year, you'll investigate further...")
+				end,
+			},
+			{
+				text = "📡 Use your powers to search",
+				effects = { Health = -5, Happiness = 5 },
+				feedText = "You pushed your powers to their limits searching...",
+				onResolve = function(s)
+					s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 6
+					s.Flags.investigation_approach = "powers"
+					s.PendingStoryArcs = s.PendingStoryArcs or {}
+					s.PendingStoryArcs["rising_threat"] = {
+						eventId = "hero_chain_rising_threat_2",
+						targetAge = (s.Age or 0) + 1,
+						cliffhangerMessage = "⚡ Your powers led you to a hidden lab. Something terrible is happening there...",
+						scheduledAt = s.Age,
+					}
+					s.Flags.has_pending_story = true
+					s:AddFeed("⚡ Your powers sensed something underground. A hidden facility. To be continued...")
+				end,
+			},
+			{
+				text = "🤝 Rally other powered people",
+				effects = { Happiness = 8 },
+				feedText = "You reached out to others like you...",
+				onResolve = function(s)
+					s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 4
+					s.Flags.investigation_approach = "team"
+					s.Flags.has_team = true
+					s.PendingStoryArcs = s.PendingStoryArcs or {}
+					s.PendingStoryArcs["rising_threat"] = {
+						eventId = "hero_chain_rising_threat_2",
+						targetAge = (s.Age or 0) + 1,
+						cliffhangerMessage = "🤝 Your team found the location. Time to raid it together...",
+						scheduledAt = s.Age,
+					}
+					s.Flags.has_pending_story = true
+					s:AddFeed("🤝 You assembled a team! Together you tracked the abductions to a location. Next year: the raid!")
+				end,
+			},
+		},
+	},
+	
+	-- Step 2: The Lab
+	{
+		id = "hero_chain_rising_threat_2",
+		title = "🏚️ The Hidden Lab",
+		emoji = "🏚️",
+		text = function(state)
+			if state.Flags and state.Flags.has_team then
+				return "Your team breaches the hidden facility together. Inside you find... horror. Dozens of people in tubes, being experimented on. Someone is trying to EXTRACT powers from people. A scientist in a white coat turns to face you: 'Ah, more specimens...'"
+			else
+				return "You infiltrate the hidden facility alone. Inside: rows of glass tubes with unconscious people floating in fluid. Someone is HARVESTING powers. A scientist spots you: 'Another subject walks right in. How convenient...'"
+			end
+		end,
+		question = "You've found a mad scientist experimenting on powered people! What's your move?",
+		category = "superhero_mission",
+		weight = 30,
+		baseChance = 0.95,
+		minAge = 18,
+		oneTime = true,
+		storyArcId = "rising_threat",
+		storyArcStep = 2,
+		storyArcTotal = 3,
+		requiresFlags = { has_powers = true },
+		choices = {
+			{
+				text = "⚔️ Free the prisoners and fight!",
+				effects = { Health = -8, Happiness = 10 },
+				feedText = "You freed the captives and battled the guards!",
+				onResolve = function(s)
+					s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 7
+					s.Flags.freed_captives = true
+					s.PendingStoryArcs = s.PendingStoryArcs or {}
+					s.PendingStoryArcs["rising_threat"] = {
+						eventId = "hero_chain_rising_threat_3",
+						targetAge = (s.Age or 0) + 1,
+						cliffhangerMessage = "⚠️ The scientist escaped! They vowed revenge and... they now have YOUR powers too!",
+						scheduledAt = s.Age,
+					}
+					s:AddFeed("💥 You freed everyone! But the scientist escaped with samples of your power. The final battle approaches...")
+				end,
+			},
+			{
+				text = "🧪 Destroy the lab and all the research",
+				effects = { Smarts = 5, Happiness = 5 },
+				feedText = "You destroyed everything - the research can never be used again!",
+				onResolve = function(s)
+					s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 6
+					s.Flags.destroyed_lab = true
+					s.PendingStoryArcs = s.PendingStoryArcs or {}
+					s.PendingStoryArcs["rising_threat"] = {
+						eventId = "hero_chain_rising_threat_3",
+						targetAge = (s.Age or 0) + 1,
+						cliffhangerMessage = "🔥 The lab is destroyed but the scientist survived. They want payback...",
+						scheduledAt = s.Age,
+					}
+					s:AddFeed("🔥 Lab destroyed! All data wiped. But the scientist made it out. They'll be back...")
+				end,
+			},
+		},
+	},
+	
+	-- Step 3: Final Showdown
+	{
+		id = "hero_chain_rising_threat_3",
+		title = "🦹 The Power Thief!",
+		emoji = "🦹",
+		text = function(state)
+			local power = getPowerType(state) or "strength"
+			if state.Flags and state.Flags.freed_captives then
+				return "The scientist is back - and they've injected themselves with YOUR stolen powers! They call themselves 'The Mirror' and they can use YOUR abilities against you. The rescued captives stand with you, ready to fight."
+			else
+				return "The scientist returns as 'The Mirror' - wielding stolen powers from their experiments. They challenge you publicly, broadcasting it to the entire city. 'Let's see if the original is better than the copy!'"
+			end
+		end,
+		question = "The Mirror has your powers and wants revenge! This is the final showdown!",
+		category = "superhero_mission",
+		weight = 35,
+		baseChance = 0.95,
+		minAge = 18,
+		oneTime = true,
+		isMilestone = true,
+		storyArcId = "rising_threat",
+		storyArcStep = 3,
+		storyArcTotal = 3,
+		requiresFlags = { has_powers = true },
+		choices = function(state)
+			local power = getPowerType(state) or "strength"
+			return {
+				{
+					text = "⚔️ Full power battle - prove you're the original!",
+					effects = { Health = -10, Happiness = 20 },
+					setFlags = { rising_threat_complete = true, defeated_mirror = true },
+					feedText = "An EPIC battle for the ages!",
+					onResolve = function(s)
+						s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 12
+						s.Flags.power_level = safeNumFlag(s, "power_level", 1) + 1
+						s.Fame = (s.Fame or 0) + 30
+						s.Flags.public_trust = safeNumFlag(s, "public_trust", 0) + 30
+						if s.PendingStoryArcs then s.PendingStoryArcs["rising_threat"] = nil end
+						s:AddFeed("🏆 EPIC VICTORY! The Mirror couldn't match your experience and heart! The city celebrates! Power Level UP! +30 Fame!")
+					end,
+				},
+				{
+					text = "🧠 Find their weakness - copied powers aren't perfect",
+					effects = { Smarts = 10, Happiness = 15 },
+					setFlags = { rising_threat_complete = true, outsmarted_mirror = true },
+					feedText = "You found the flaw in their stolen powers!",
+					onResolve = function(s)
+						s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 10
+						s.Flags.power_control = safeNumFlag(s, "power_control", 10) + 8
+						s.Fame = (s.Fame or 0) + 25
+						if s.PendingStoryArcs then s.PendingStoryArcs["rising_threat"] = nil end
+						s:AddFeed("🧠 Genius move! Copied powers have a 30-second cooldown. You exploited it perfectly! Power Control +8!")
+					end,
+				},
+				{
+					text = "💚 Show mercy - offer to help them",
+					effects = { Happiness = 10, Smarts = 5 },
+					setFlags = { rising_threat_complete = true, redeemed_mirror = true },
+					feedText = "You offered the scientist a second chance...",
+					onResolve = function(s)
+						local roll = RANDOM:NextInteger(1, 100)
+						s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 8
+						if roll <= 40 then
+							s.Flags.mirror_ally = true
+							s.Fame = (s.Fame or 0) + 20
+							s:AddFeed("🤝 Against all odds, the scientist accepted your help! They now use their knowledge to HELP powered people. Unexpected ally gained!")
+						else
+							s.Fame = (s.Fame or 0) + 15
+							s:AddFeed("😔 They rejected your offer and fled. But the city saw your compassion. You chose mercy over vengeance.")
+						end
+						if s.PendingStoryArcs then s.PendingStoryArcs["rising_threat"] = nil end
+					end,
+				},
+			}
+		end,
+	},
+}
+
+-- Add mission chain events to compilation
+print("[SuperheroEvents] MissionChainEvents:", #(SuperheroEvents.MissionChainEvents or {}))
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 -- COMPILE ALL EVENTS
 -- ═══════════════════════════════════════════════════════════════════════════════
 
@@ -5903,6 +6391,11 @@ end
 
 -- Add public perception events
 for _, event in ipairs(SuperheroEvents.PublicPerceptionEvents) do
+	table.insert(SuperheroEvents.events, event)
+end
+
+-- Add mission chain events (multi-step story arcs!)
+for _, event in ipairs(SuperheroEvents.MissionChainEvents) do
 	table.insert(SuperheroEvents.events, event)
 end
 

@@ -22958,6 +22958,15 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 	if popupBody == nil or popupBody == "" then
 		popupBody = "Something happened..."
 	end
+	
+	-- CRITICAL FIX: Clear PendingFeed AFTER using it for popup body!
+	-- BUG: "world saved" text showed up in the NEXT year's feed instead of in the popup
+	-- This happened because PendingFeed was never cleared after being read for the popup,
+	-- so it persisted and got compiled into the next year's feed text at age-up.
+	if state.PendingFeed and not jailPopupBody then
+		-- We used PendingFeed for the popup - clear it so it doesn't double-show
+		state.PendingFeed = nil
+	end
 
 	-- CRITICAL FIX: Replace any remaining template variables in popup body
 	-- User bug: "it says {{AGE}}! and not correctly working"
