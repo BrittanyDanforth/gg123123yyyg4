@@ -316,10 +316,15 @@ function PleaDealEvents.generateChain(crimeId, state, actualSentenceYears)
 	local maxSentence = math.max(actualSentenceYears or 1, crimeData.maxSentence or 5)
 	
 	-- Calculate plea deal offer (reduced sentence)
+	-- CRITICAL: Ensure plea sentence is always at least 1 and always < maxSentence
 	local pleaDealSentence = math.max(1, math.floor(maxSentence * (1 - crimeData.pleaDealReduction)))
-	-- Make plea deal slightly less than full but meaningful
+	-- Make plea deal always strictly less than max sentence
 	if pleaDealSentence >= maxSentence then
 		pleaDealSentence = math.max(1, maxSentence - 1)
+	end
+	-- For very short sentences (1-2 years), ensure plea is meaningfully different
+	if maxSentence <= 2 then
+		pleaDealSentence = 1
 	end
 	
 	-- Select attorney
@@ -643,8 +648,13 @@ function PleaDealEvents.resolveTrialOutcome(chainData, attorneyChoice, state)
 		
 		-- Add some randomness to the sentence (between plea deal and max)
 		local minTrialSentence = math.max(1, pleaSentence)
-		local maxTrialSentence = maxSentence
-		actualSentence = math.random(minTrialSentence, maxTrialSentence)
+		local maxTrialSentence = math.max(minTrialSentence, maxSentence)
+		-- CRITICAL FIX: Ensure min <= max for math.random (was crashing with "interval is empty")
+		if minTrialSentence >= maxTrialSentence then
+			actualSentence = maxTrialSentence
+		else
+			actualSentence = math.random(minTrialSentence, maxTrialSentence)
+		end
 		
 		-- Apply attorney reduction
 		actualSentence = math.max(1, actualSentence - reductionAmount)

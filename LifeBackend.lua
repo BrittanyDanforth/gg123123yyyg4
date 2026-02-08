@@ -26338,7 +26338,10 @@ function LifeBackend:handlePleaDealResponse(player, response)
 					feedText = "NOT GUILTY! Acquitted of all charges.",
 				}
 			else
-				local trialSentence = math.random(pleaSentence, maxSentence)
+				-- CRITICAL FIX: Ensure min <= max for math.random (crashed with "interval is empty")
+			local trialMin = math.max(1, pleaSentence)
+			local trialMax = math.max(trialMin, maxSentence)
+			local trialSentence = (trialMin >= trialMax) and trialMax or math.random(trialMin, trialMax)
 				trialResult = {
 					acquitted = false,
 					sentence = trialSentence,
