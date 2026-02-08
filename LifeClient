@@ -765,12 +765,26 @@ end
 
 local function formatMoney(n)
 	if not n then return "$0" end
-	if n >= 1000000 then
-		return string.format("$%.1fM", n/1000000)
-	elseif n >= 1000 then
-		return string.format("$%.1fK", n/1000)
+	-- CRITICAL FIX: Show billions properly! $1550.7M should be $1.6B
+	-- User complaint: "1550.7M DOSENT SAY B CORRECTLY THATS BILLION NOW"
+	if n >= 1_000_000_000 then
+		return string.format("$%.1fB", n / 1_000_000_000)
+	elseif n >= 1_000_000 then
+		return string.format("$%.1fM", n / 1_000_000)
+	elseif n >= 1_000 then
+		return string.format("$%.1fK", n / 1_000)
+	elseif n < 0 then
+		if n <= -1_000_000_000 then
+			return string.format("-$%.1fB", math.abs(n) / 1_000_000_000)
+		elseif n <= -1_000_000 then
+			return string.format("-$%.1fM", math.abs(n) / 1_000_000)
+		elseif n <= -1_000 then
+			return string.format("-$%.1fK", math.abs(n) / 1_000)
+		else
+			return string.format("-$%.0f", math.abs(n))
+		end
 	else
-		return "$"..math.floor(n)
+		return "$" .. math.floor(n)
 	end
 end
 

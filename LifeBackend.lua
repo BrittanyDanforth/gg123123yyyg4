@@ -16342,6 +16342,10 @@ function LifeBackend:tickCareer(state)
 						-- CRITICAL FIX: Added trades track mappings
 						trades = { "trades_electric", "trades_plumb", "trades_construct" },
 						entertainment = { "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
+						-- CRITICAL FIX: OccupationScreen uses "celebrity" category for influencer/streamer/rapper jobs
+						-- but server tracks are named "entertainment_*". Without this mapping, celebrity-category jobs
+						-- fall back to "entry/office" tracks causing insane cross-career promotions (content creator -> NFL!)
+						celebrity = { "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
 					}
 
 					local allowedTracks = categoryToAllowedTracks[currentCategory] or { "entry", "office" }
@@ -28452,6 +28456,14 @@ function LifeBackend:handlePromotion(player)
 		racing = { "racing" },
 		hacker = { "hacker_whitehat", "hacker_blackhat" },
 		criminal = { "criminal_street", "criminal_crew" },
+		-- CRITICAL FIX: Add entertainment AND celebrity category mappings!
+		-- OccupationScreen uses "celebrity" category for influencer/streamer/rapper jobs
+		-- Without these mappings, entertainment/celebrity careers get wrong promotions
+		entertainment = { "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
+		celebrity = { "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
+		trades = { "trades_electric", "trades_plumb", "trades_construct" },
+		-- Mafia path
+		mafia = { "mafia_family" },
 	}
 
 	local allowedTracks = categoryToTracks[currentCategory] or { "entry", "office" }
