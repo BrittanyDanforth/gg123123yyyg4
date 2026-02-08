@@ -13733,19 +13733,24 @@ function LifeBackend:setupRemotes()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	
 	-- Daily rewards configuration
+	-- CRITICAL FIX: Increased cash amounts significantly to boost day 7 retention
+	-- Day 4: Changed from diamond (💎) to cash - no gems/diamonds in this game!
+	-- Day 3: Actually gives a Starter Home asset
+	-- Day 5: Gives a free rewind (time machine use without gamepass)
+	-- Day 5 group: Gives 2x free rewinds
 	local DAILY_REWARDS = {
-		[1] = { cash = 500 },
-		[2] = { cash = 1000 },
-		[3] = { cash = 2000, special = "house" }, -- TODO: Give starter house
-		[4] = { cash = 3500 },
-		[5] = { cash = 5000, special = "rewind" }, -- TODO: Free rewind after death
-		[6] = { cash = 7500 },
-		[7] = { cash = 25000, special = "astronaut", achievement = "dedicated_player" }, -- TODO: Astronaut path
+		[1] = { cash = 2500 },
+		[2] = { cash = 5000 },
+		[3] = { cash = 7500, special = "house" },
+		[4] = { cash = 12000 },
+		[5] = { cash = 15000, special = "rewind" },
+		[6] = { cash = 25000 },
+		[7] = { cash = 75000, special = "astronaut", achievement = "dedicated_player" },
 	}
 	
 	-- Group member bonus multiplier (extra cash on top of daily reward)
 	local GROUP_BONUS_MULTIPLIER = 0.5 -- 50% extra cash for group members
-	local GROUP_BONUS_DAY7_EXTRA = 10000 -- Extra $10,000 on day 7 for group members
+	local GROUP_BONUS_DAY7_EXTRA = 25000 -- Extra $25,000 on day 7 for group members
 	
 	-- Constants for daily rewards timing
 	local DAILY_COOLDOWN = 86400 -- 24 hours in seconds
@@ -13816,6 +13821,7 @@ function LifeBackend:setupRemotes()
 			totalDaysClaimed = state.DailyRewards.totalDaysClaimed or 0,
 			day7PathUnlocked = state.DailyRewards.day7PathUnlocked or false,
 			achievements = state.DailyRewards.achievements or {},
+			freeRewinds = (state.Flags and state.Flags.free_rewinds) or 0,
 		}
 	end
 	
@@ -13898,6 +13904,102 @@ function LifeBackend:setupRemotes()
 		state.DailyRewards.loginStreak = currentStreak
 		state.DailyRewards.totalDaysClaimed = (state.DailyRewards.totalDaysClaimed or 0) + 1
 		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- SPECIAL REWARDS: Actually give the special items (house, rewind, etc.)
+		-- Previously these were TODO stubs that did nothing!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local specialRewardGiven = nil
+		local freeRewindsGiven = 0
+		
+		-- Day 3: Give a Starter Home property asset
+		if reward.special == "house" then
+			state.Assets = state.Assets or {}
+			state.Assets.Properties = state.Assets.Properties or {}
+			
+			-- Check if they already have this daily reward house
+			local alreadyHasRewardHouse = false
+			for _, prop in ipairs(state.Assets.Properties) do
+				if prop.id == "daily_reward_home" then
+					alreadyHasRewardHouse = true
+					break
+				end
+			end
+			
+			if not alreadyHasRewardHouse then
+				-- Group members get a Mega Mansion, regular players get a Dream Condo
+				local houseName, houseEmoji, houseValue, houseIncome, houseId
+				if isInGroup then
+					houseName = "Mega Mansion"
+					houseEmoji = "🏰"
+					houseValue = 2500000
+					houseIncome = 15000
+					houseId = "daily_reward_mansion"
+				else
+					houseName = "Dream Condo"
+					houseEmoji = "🏠"
+					houseValue = 450000
+					houseIncome = 3000
+					houseId = "daily_reward_home"
+				end
+				
+				table.insert(state.Assets.Properties, {
+					id = houseId,
+					name = houseName,
+					emoji = houseEmoji,
+					value = houseValue,
+					price = houseValue,
+					income = houseIncome,
+					acquiredAge = state.Age or 0,
+					acquiredYear = state.Year or 0,
+					tier = isInGroup and "luxury" or "mid",
+					happinessBonus = isInGroup and 15 or 8,
+					statusBonus = isInGroup and 10 or 3,
+					maintenanceCost = isInGroup and 25000 or 5000,
+					resaleModifier = 0.85,
+					depreciationRate = 0.0, -- Reward houses don't depreciate
+					appreciates = true,
+					appreciationRate = 0.04,
+					isDailyReward = true,
+					description = "🎁 Daily Reward - Day 3",
+				})
+				
+				-- Update housing state
+				state.Flags = state.Flags or {}
+				state.Flags.owns_property = true
+				state.Flags.homeowner = true
+				state.Flags.has_property = true
+				state.HousingState = state.HousingState or {}
+				state.HousingState.status = "owner"
+				state.HousingState.type = isInGroup and "mansion" or "condo"
+				state.HousingState.rent = 0
+				
+				specialRewardGiven = isInGroup and "mega_mansion" or "dream_condo"
+				print("[LifeBackend] 🏠 Daily reward house given:", houseName, "Value:", houseValue)
+			else
+				specialRewardGiven = "house_already_owned"
+			end
+		end
+		
+		-- Day 5: Give free rewind(s) - usable once on death without Time Machine gamepass
+		if reward.special == "rewind" then
+			state.Flags = state.Flags or {}
+			local currentFreeRewinds = state.Flags.free_rewinds or 0
+			
+			if isInGroup then
+				-- Group members get 2x free rewinds
+				state.Flags.free_rewinds = currentFreeRewinds + 2
+				freeRewindsGiven = 2
+				specialRewardGiven = "2x_free_rewind"
+				print("[LifeBackend] ⏪ 2x Free Rewinds given to group member:", player.Name)
+			else
+				-- Regular players get 1 free rewind
+				state.Flags.free_rewinds = currentFreeRewinds + 1
+				freeRewindsGiven = 1
+				specialRewardGiven = "free_rewind"
+				print("[LifeBackend] ⏪ Free Rewind given to:", player.Name)
+			end
+		end
+		
 		-- Special Day 7 rewards - Achievement unlock!
 		local unlockedAchievement = nil
 		
@@ -13917,7 +14019,7 @@ function LifeBackend:setupRemotes()
 		-- Sync state to client
 		self:pushState(player)
 		
-		print("[LifeBackend] 🎁 Daily reward claimed! Player:", player.Name, "Day:", rewardDay, "Cash:", totalCash, "Streak:", currentStreak)
+		print("[LifeBackend] 🎁 Daily reward claimed! Player:", player.Name, "Day:", rewardDay, "Cash:", totalCash, "Streak:", currentStreak, "Special:", specialRewardGiven or "none")
 		
 		return {
 			success = true,
@@ -13928,6 +14030,8 @@ function LifeBackend:setupRemotes()
 			newStreak = currentStreak,
 			isInGroup = isInGroup,
 			unlockedAchievement = unlockedAchievement,
+			specialRewardGiven = specialRewardGiven,
+			freeRewindsGiven = freeRewindsGiven,
 			description = reward.description,
 		}
 	end
@@ -35212,9 +35316,20 @@ end
 function LifeBackend:handleTimeMachine(player, yearsBack)
 	-- CRITICAL FIX #362: Check for gamepass (unlimited) OR developer product (one-time)
 	local hasGamepass = self:checkGamepassOwnership(player, "TIME_MACHINE")
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- FREE REWIND SYSTEM: Daily rewards Day 5 gives free rewinds!
+	-- Check if player has free rewinds available (from daily rewards)
+	-- Free rewinds are consumed on use - not unlimited like the gamepass
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local state = self:getState(player)
+	local hasFreeRewind = false
+	if state and state.Flags and state.Flags.free_rewinds and state.Flags.free_rewinds > 0 then
+		hasFreeRewind = true
+	end
 
-	if not hasGamepass then
-		-- User doesn't have unlimited gamepass - they need to buy a one-time product
+	if not hasGamepass and not hasFreeRewind then
+		-- User doesn't have unlimited gamepass OR free rewinds - they need to buy
 		-- Get the product key for this number of years
 		local productKey = GamepassSystem:getProductKeyForYears(yearsBack)
 		local productId = GamepassSystem:getProductIdForYears(yearsBack)
@@ -35241,9 +35356,20 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 			}
 		end
 	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CONSUME FREE REWIND: If player used a free rewind (not gamepass), decrement count
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if not hasGamepass and hasFreeRewind then
+		state.Flags.free_rewinds = state.Flags.free_rewinds - 1
+		if state.Flags.free_rewinds <= 0 then
+			state.Flags.free_rewinds = nil -- Clean up flag when all used
+		end
+		print("[LifeBackend] ⏪ Free rewind consumed! Player:", player.Name, "Remaining:", state.Flags.free_rewinds or 0)
+	end
 
-	-- User has gamepass - proceed with time travel (unlimited uses)
-	local state = self:getState(player)
+	-- User has gamepass or free rewind - proceed with time travel
+	-- state was already fetched above for free rewind check
 	if not state then
 		return { success = false, message = "State not found." }
 	end

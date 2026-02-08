@@ -4839,6 +4839,12 @@ local function buildDeathUI()
 			end
 		end
 		
+		-- Check for free rewinds from daily rewards (Day 5 reward)
+		local freeRewinds = 0
+		if currentState and currentState.Flags and currentState.Flags.free_rewinds then
+			freeRewinds = currentState.Flags.free_rewinds
+		end
+		
 		if GamepassCache.timeMachine then
 			-- User owns gamepass - show full time machine UI with UNLIMITED badge
 			tmContainer.Visible = true
@@ -4849,6 +4855,18 @@ local function buildDeathUI()
 				data.btn.BackgroundColor3 = Color3.fromRGB(80, 70, 20)
 				data.btn.TextColor3 = Color3.fromRGB(255, 215, 0)
 				data.btn.Text = "⏰ " .. data.opt[2]
+			end
+		elseif freeRewinds > 0 then
+			-- User has FREE rewinds from daily rewards - show as free!
+			tmContainer.Visible = true
+			tmPromoContainer.Visible = false
+			local rewindLabel = freeRewinds == 1 and "1 FREE REWIND" or (freeRewinds .. " FREE REWINDS")
+			tmTitle.Text = "⏪ TIME MACHINE (" .. rewindLabel .. ")"
+			tmTitle.TextColor3 = Color3.fromRGB(34, 197, 94) -- Green for free
+			for _, data in ipairs(tmButtons) do
+				data.btn.BackgroundColor3 = Color3.fromRGB(20, 70, 40)
+				data.btn.TextColor3 = Color3.fromRGB(34, 197, 94)
+				data.btn.Text = "⏪ " .. data.opt[2] .. " (FREE)"
 			end
 		else
 			-- User doesn't own gamepass - show one-time purchase options
@@ -6680,10 +6698,10 @@ end
 -- ════════════════════════════════════════════════════════════════════════════════
 do
 	local DR = { boxes = {}, gBoxes = {}, shown = false, closing = false, timerConn = nil, autoCloseThread = nil }
-	-- Regular rewards row (with emojis!) - keep text SHORT to fit in small boxes
-	local REW = {{e="💵",t="$500"},{e="💰",t="$1K"},{e="🏠",t="Dream Condo"},{e="💎",t="$3.5K"},{e="⏪",t="Rewind"},{e="💵",t="$7.5K"},{e="🚀",t="Astronaut!"}}
+	-- Regular rewards row - UPDATED: Higher cash amounts for retention, no diamond emoji (no gems in game!)
+	local REW = {{e="💵",t="$2.5K"},{e="💰",t="$5K"},{e="🏠",t="Dream Condo"},{e="💵",t="$12K"},{e="⏪",t="Rewind"},{e="💰",t="$25K"},{e="🚀",t="$75K!"}}
 	-- Group bonus row (better rewards)
-	local GREW = {{e="💵",t="$750"},{e="💰",t="$1.5K"},{e="🏠",t="Mega Mansion"},{e="💎",t="$5K"},{e="⏪",t="2x Rewind"},{e="💵",t="$11K"},{e="🚀",t="Astronaut!"}}
+	local GREW = {{e="💵",t="$3.75K"},{e="💰",t="$7.5K"},{e="🏰",t="Mega Mansion"},{e="💵",t="$18K"},{e="⏪",t="2x Rewind"},{e="💰",t="$37.5K"},{e="🚀",t="$112K!"}}
 	
 	DR.overlay = Instance.new("Frame")
 	DR.overlay.Name, DR.overlay.Size = "DailyRewards", UDim2.fromScale(1,1)
@@ -6928,16 +6946,21 @@ do
 		if not rem then return end
 		local ok, r = pcall(function() return rem:InvokeServer() end)
 		if ok and r and r.success then
-			-- Show reward message - group members get fancier rewards on Day 3
+			-- Show reward message with actual amounts
 			local txt
 			if r.rewardDay == 3 then
-				txt = r.isInGroup and "🏠 Mega Mansion Unlocked!" or "🏠 Dream Condo Unlocked!"
+				if r.specialRewardGiven == "house_already_owned" then
+					txt = "🏠 +$" .. r.totalCash .. " (already own home!)"
+				else
+					txt = r.isInGroup and "🏰 Mega Mansion + $"..r.totalCash.."!" or "🏠 Dream Condo + $"..r.totalCash.."!"
+				end
 			elseif r.rewardDay == 5 then
-				txt = r.isInGroup and "⏪ 2x Rewind Unlocked!" or "⏪ Rewind Unlocked!"
+				local rewindTxt = r.isInGroup and "⏪ 2x Free Rewinds" or "⏪ Free Rewind"
+				txt = rewindTxt .. " + $" .. r.totalCash .. "!"
 			elseif r.rewardDay == 7 then
-				txt = "🚀 Become an Astronaut!"
+				txt = "🚀 $" .. r.totalCash .. "! + 🏆 Achievement!"
 			else
-				txt = "💵 +$"..r.totalCash
+				txt = "💵 +$" .. r.totalCash
 			end
 			DR.btn.Text, DR.btn.BackgroundColor3 = txt, Color3.fromRGB(150,150,150)
 			DR.streak.Text = "🔥 Streak: " .. r.newStreak .. " days"
