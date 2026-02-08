@@ -6505,9 +6505,9 @@ local function generateObituary(state, deathInfo)
 	elseif netWorth >= 1000000 then
 		table.insert(lines, string.format("%s died a millionaire with a net worth of $%.2fM.", pronoun, netWorth / 1000000))
 	elseif netWorth >= 100000 then
-		table.insert(lines, string.format("%s left behind a net worth of $%s.", pronoun, formatMoney(netWorth)))
+		table.insert(lines, string.format("%s left behind a net worth of %s.", pronoun, formatMoney(netWorth)))
 	elseif netWorth > 0 then
-		table.insert(lines, string.format("%s had modest savings of $%s.", pronoun, formatMoney(netWorth)))
+		table.insert(lines, string.format("%s had modest savings of %s.", pronoun, formatMoney(netWorth)))
 	else
 		table.insert(lines, string.format("%s died penniless.", pronoun))
 	end
@@ -16523,7 +16523,7 @@ function LifeBackend:collectPropertyIncome(state)
 		table.insert(state.YearLog, {
 			type = "property_income",
 			emoji = "🏠",
-			text = string.format("Collected $%s in property rental income", formatMoney(totalIncome)),
+			text = string.format("Collected %s in property rental income", formatMoney(totalIncome)),
 			amount = totalIncome,
 		})
 	end
@@ -16777,16 +16777,40 @@ function LifeBackend:applyLivingExpenses(state)
 		or housingState.status == "renter"
 		or housingState.status == "owner"
 
-	-- Player lives with parents if no housing flags set
-	local livesWithParents = not hasOwnHousing 
-		or flags.living_with_parents 
-		or housingState.status == "with_parents"
+	-- CRITICAL FIX: livesWithParents logic was broken due to OR operator precedence!
+	-- BUG: "owns home but still pays rent" - flags.living_with_parents was ALWAYS true
+	-- because OR makes it: (not hasOwnHousing) OR (flags.living_with_parents) OR (status)
+	-- So if living_with_parents flag was never cleared after buying home, player was both
+	-- a homeowner AND "living with parents" simultaneously!
+	-- FIX: Only livesWithParents if they DON'T have own housing AND have parent flags
+	local livesWithParents = (not hasOwnHousing) and 
+		(flags.living_with_parents == true or housingState.status == "with_parents")
+	
+	-- CRITICAL FIX: If player owns property, they CANNOT be living with parents!
+	if hasProperty then
+		livesWithParents = false
+		-- Clear stale flags
+		if flags.living_with_parents then
+			flags.living_with_parents = nil
+		end
+	end
 
 	-- Is homeless?
 	local isHomeless = flags.homeless 
 		or flags.living_in_car 
 		or flags.couch_surfing
 		or housingState.status == "homeless"
+	
+	-- CRITICAL FIX: Homeowners CANNOT be homeless! Clear conflicting flags.
+	if isHomeless and hasProperty then
+		isHomeless = false
+		flags.homeless = nil
+		flags.living_in_car = nil
+		flags.couch_surfing = nil
+		if housingState.status == "homeless" then
+			housingState.status = "owner"
+		end
+	end
 
 	-- CRITICAL FIX #318: Young adults (18-22) living situations
 	-- If no job and young, they likely live with parents (much lower expenses)
@@ -16944,23 +16968,23 @@ function LifeBackend:applyLivingExpenses(state)
 		-- Create a clearer, more understandable message
 		local expenseText
 		if expenseDescription:find("living with family") then
-			expenseText = string.format("💵 Annual Expenses: $%s (Food, phone, etc. - Parents cover rent!)", formatMoney(totalExpenses))
+			expenseText = string.format("💵 Annual Expenses: %s (Food, phone, etc. - Parents cover rent!)", formatMoney(totalExpenses))
 		elseif expenseDescription:find("rent and living") then
 			-- Calculate approximate monthly rent for clarity
 			local monthlyRent = math.floor((totalExpenses - 5000) / 12) -- Subtract base living costs
 			if monthlyRent > 0 then
-				expenseText = string.format("🏠 Annual Costs: $%s (Rent ~$%s/month + food, bills)", formatMoney(totalExpenses), formatMoney(monthlyRent))
+				expenseText = string.format("🏠 Annual Costs: %s (Rent ~%s/month + food, bills)", formatMoney(totalExpenses), formatMoney(monthlyRent))
 			else
-				expenseText = string.format("🏠 Annual Costs: $%s (Rent + food, bills, utilities)", formatMoney(totalExpenses))
+				expenseText = string.format("🏠 Annual Costs: %s (Rent + food, bills, utilities)", formatMoney(totalExpenses))
 			end
 		elseif expenseDescription:find("college") then
-			expenseText = string.format("🎓 College Expenses: $%s (Dorm, food, books)", formatMoney(totalExpenses))
+			expenseText = string.format("🎓 College Expenses: %s (Dorm, food, books)", formatMoney(totalExpenses))
 		elseif expenseDescription:find("homeowner") then
-			expenseText = string.format("🏡 Homeowner Costs: $%s (Utilities, repairs, taxes)", formatMoney(totalExpenses))
+			expenseText = string.format("🏡 Homeowner Costs: %s (Utilities, repairs, taxes)", formatMoney(totalExpenses))
 		elseif expenseDescription:find("homeless") or expenseDescription:find("survival") then
-			expenseText = string.format("🏚️ Survival Costs: $%s (Food, staying warm)", formatMoney(totalExpenses))
+			expenseText = string.format("🏚️ Survival Costs: %s (Food, staying warm)", formatMoney(totalExpenses))
 		else
-			expenseText = string.format("💵 Living Expenses: $%s (%s)", formatMoney(totalExpenses), expenseDescription)
+			expenseText = string.format("💵 Living Expenses: %s (%s)", formatMoney(totalExpenses), expenseDescription)
 		end
 
 		table.insert(state.YearLog, {
@@ -17049,13 +17073,13 @@ function LifeBackend:applyLivingExpenses(state)
 		-- Create clearer "can't afford" message based on situation
 		local brokeText
 		if expenseDescription:find("rent and living") then
-			brokeText = string.format("💸 CAN'T PAY RENT! Owed $%s but only had $%s. Behind on bills!", formatMoney(totalExpenses), formatMoney(paidAmount))
+			brokeText = string.format("💸 CAN'T PAY RENT! Owed %s but only had %s. Behind on bills!", formatMoney(totalExpenses), formatMoney(paidAmount))
 		elseif expenseDescription:find("college") then
-			brokeText = string.format("💸 Can't afford college costs ($%s). Struggling to pay tuition!", formatMoney(totalExpenses))
+			brokeText = string.format("💸 Can't afford college costs (%s). Struggling to pay tuition!", formatMoney(totalExpenses))
 		elseif expenseDescription:find("homeowner") then
-			brokeText = string.format("💸 Can't afford homeowner costs ($%s). Bills piling up!", formatMoney(totalExpenses))
+			brokeText = string.format("💸 Can't afford homeowner costs (%s). Bills piling up!", formatMoney(totalExpenses))
 		else
-			brokeText = string.format("💸 Couldn't pay all expenses ($%s needed, only had $%s)", formatMoney(totalExpenses), formatMoney(paidAmount))
+			brokeText = string.format("💸 Couldn't pay all expenses (%s needed, only had %s)", formatMoney(totalExpenses), formatMoney(paidAmount))
 		end
 
 		table.insert(state.YearLog, {
@@ -17416,7 +17440,7 @@ function LifeBackend:applyDebtInterest(state)
 			table.insert(state.YearLog, {
 				type = "loan_interest",
 				emoji = "📈",
-				text = string.format("Student loan interest (not in repayment): $%s", formatMoney(interest)),
+				text = string.format("Student loan interest (not in repayment): %s", formatMoney(interest)),
 				amount = 0,
 			})
 		end
@@ -17478,7 +17502,7 @@ function LifeBackend:applyEducationCosts(state)
 		table.insert(state.YearLog, {
 			type = "education_cost",
 			emoji = "🎓",
-			text = string.format("Paid $%s for education expenses", formatMoney(cost)),
+			text = string.format("Paid %s for education expenses", formatMoney(cost)),
 			amount = -cost,
 		})
 	else
@@ -17493,7 +17517,7 @@ function LifeBackend:applyEducationCosts(state)
 		table.insert(state.YearLog, {
 			type = "student_loan",
 			emoji = "📚",
-			text = string.format("Took out $%s in student loans", formatMoney(shortfall)),
+			text = string.format("Took out %s in student loans", formatMoney(shortfall)),
 			amount = 0, -- Not a direct expense, just debt
 		})
 	end
@@ -18083,7 +18107,7 @@ function LifeBackend:collectBusinessIncome(state)
 		table.insert(state.YearLog, {
 			type = "business_income",
 			emoji = "💼",
-			text = string.format("Businesses generated $%s in profit", formatMoney(totalIncome)),
+			text = string.format("Businesses generated %s in profit", formatMoney(totalIncome)),
 			amount = totalIncome,
 		})
 	elseif totalIncome < 0 then
@@ -18096,7 +18120,7 @@ function LifeBackend:collectBusinessIncome(state)
 			table.insert(state.YearLog, {
 				type = "business_loss",
 				emoji = "📉",
-				text = string.format("Businesses lost $%s this year", formatMoney(loss)),
+				text = string.format("Businesses lost %s this year", formatMoney(loss)),
 				amount = -loss,
 			})
 		else
@@ -18178,14 +18202,14 @@ function LifeBackend:applyChildSupport(state)
 		table.insert(state.YearLog, {
 			type = "child_support_partial",
 			emoji = "⚠️",
-			text = string.format("Paid $%s of $%s child support. You're falling behind!", formatMoney(canPay), formatMoney(currentPayment)),
+			text = string.format("Paid %s of %s child support. You're falling behind!", formatMoney(canPay), formatMoney(currentPayment)),
 			amount = -canPay,
 		})
 	else
 		table.insert(state.YearLog, {
 			type = "child_support",
 			emoji = "👶",
-			text = string.format("Paid $%s in child support for %d child(ren)", formatMoney(canPay), minorChildCount),
+			text = string.format("Paid %s in child support for %d child(ren)", formatMoney(canPay), minorChildCount),
 			amount = -canPay,
 		})
 	end
@@ -18226,7 +18250,7 @@ function LifeBackend:applyMortgagePayments(state)
 		table.insert(state.YearLog, {
 			type = "mortgage",
 			emoji = "🏠",
-			text = string.format("Paid $%s in mortgage", formatMoney(annualPayment)),
+			text = string.format("Paid %s in mortgage", formatMoney(annualPayment)),
 			amount = -annualPayment,
 		})
 
@@ -20282,7 +20306,7 @@ function LifeBackend:handleAgeUp(player)
 					value = endorsementValue,
 				})
 			end
-			appendFeed(state, string.format("💰 You received a $%s endorsement deal!", formatMoney(endorsementValue)))
+			appendFeed(state, string.format("💰 You received a %s endorsement deal!", formatMoney(endorsementValue)))
 
 			-- MINOR FIX: Also add to YearLog for detailed income tracking
 			state.YearLog = state.YearLog or {}
@@ -20368,7 +20392,7 @@ function LifeBackend:handleAgeUp(player)
 			table.insert(state.YearLog, {
 				type = "pension",
 				emoji = "🏖️",
-				text = string.format("Received $%s pension", formatMoney(pensionAmount)),
+				text = string.format("Received %s pension", formatMoney(pensionAmount)),
 				amount = pensionAmount,
 			})
 		end
@@ -22565,7 +22589,13 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 	print("╠═══════════════════════════════════════════════════════════════════════════════╣")
 	print("║ Player:", player.Name, "| Event:", eventId or "?")
 	print("║ Choice Index:", choiceIndex, "| Choice Text:", choice.text or "?")
-	print("║ Event Title:", eventDef.title or "?", "| Event ID:", eventDef.id or "?")
+	-- CRITICAL FIX: Safely resolve title - some events use function() for dynamic titles
+	local debugTitle = eventDef.title or "?"
+	if type(debugTitle) == "function" then
+		local ok, resolved = pcall(debugTitle, state)
+		debugTitle = ok and tostring(resolved) or "(dynamic title)"
+	end
+	print("║ Event Title:", debugTitle, "| Event ID:", eventDef.id or "?")
 	if choice.effects then
 		print("║ Choice Effects:")
 		for k, v in pairs(choice.effects) do
@@ -22836,23 +22866,16 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Log this event to the year log for accurate year summaries
-	-- This ensures the year summary says what ACTUALLY happened, not random text
+	-- CRITICAL FIX: DO NOT log choice feedText to YearLog!
+	-- BUG: "⚡ You charged in to save civilians!" from age 31 showing in age 32's feed
+	-- ROOT CAUSE: logYearEvent adds feedText to YearLog during choice resolution.
+	-- But choice resolution happens MID-YEAR (between age ticks). The YearLog 
+	-- then gets compiled into the NEXT year's feed text, causing 1-year delay.
+	-- The feedText is already used for the popup body (line 22957), so logging it
+	-- to YearLog is redundant AND causes the delay bug.
+	-- FIX: Only log to YearLog for events that happen during age-up processing
+	-- (salary, expenses, milestones), NOT for choice resolution results.
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	if eventDef.id and eventDef.title then
-		-- CRITICAL FIX: Handle function-based text
-		local rawLogText = choice.feedText or choice.feed or choice.text or eventDef.title
-		local logText
-		if type(rawLogText) == "function" then
-			local success, result = pcall(rawLogText, state)
-			logText = (success and type(result) == "string") and result or eventDef.title
-		else
-			logText = rawLogText
-		end
-		if logText and logText ~= "" then
-			self:logYearEvent(state, eventDef.id, logText, eventDef.emoji)
-		end
-	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Detect if player was JUST incarcerated by this event
@@ -22927,6 +22950,15 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 	local popupBody = jailPopupBody or state.PendingFeed or feedText
 	if popupBody == nil or popupBody == "" then
 		popupBody = "Something happened..."
+	end
+	
+	-- CRITICAL FIX: Clear PendingFeed AFTER using it for popup body!
+	-- BUG: "world saved" text showed up in the NEXT year's feed instead of in the popup
+	-- This happened because PendingFeed was never cleared after being read for the popup,
+	-- so it persisted and got compiled into the next year's feed text at age-up.
+	if state.PendingFeed and not jailPopupBody then
+		-- We used PendingFeed for the popup - clear it so it doesn't double-show
+		state.PendingFeed = nil
 	end
 
 	-- CRITICAL FIX: Replace any remaining template variables in popup body
@@ -23449,7 +23481,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 
 				-- Log this milestone
 				self:logYearEvent(state, "financial", 
-					string.format("🎉 Paid off all student loans! Total paid: $%s", formatMoney(actualPayment)), "💰")
+					string.format("🎉 Paid off all student loans! Total paid: %s", formatMoney(actualPayment)), "💰")
 			else
 				resultMessage = string.format("💳 Made a $%s payment on student loans! Remaining balance: $%s", 
 					formatMoney(actualPayment), formatMoney(newDebt))
@@ -23516,7 +23548,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				table.insert(state.YearLog, {
 					type = "insurance_savings",
 					emoji = "🏥",
-					text = string.format("Insurance covered $%s of your medical costs", formatMoney(saved)),
+					text = string.format("Insurance covered %s of your medical costs", formatMoney(saved)),
 					amount = saved,
 				})
 			end
@@ -32212,7 +32244,7 @@ function LifeBackend:handleInteraction(player, payload)
 				table.insert(state.YearLog, {
 					type = "divorce_settlement",
 					emoji = "💔",
-					text = string.format("Lost $%s in divorce settlement", formatMoney(totalLoss)),
+					text = string.format("Lost %s in divorce settlement", formatMoney(totalLoss)),
 					amount = -totalLoss,
 				})
 			end
@@ -32243,7 +32275,7 @@ function LifeBackend:handleInteraction(player, payload)
 				table.insert(state.YearLog, {
 					type = "child_support",
 					emoji = "👶",
-					text = string.format("Ordered to pay $%s/year in child support for %d child(ren)", formatMoney(annualSupport), childCount),
+					text = string.format("Ordered to pay %s/year in child support for %d child(ren)", formatMoney(annualSupport), childCount),
 					amount = -annualSupport,
 				})
 			end
@@ -32532,6 +32564,44 @@ function LifeBackend:startStoryPath(player, pathId)
 	end
 
 	state.Paths = state.Paths or {}
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Clear old path's PURSUIT flags when switching paths!
+	-- BUG: "I left hidden powers and joined double lives but powers tab still shows"
+	-- BUG: "Secret tab shows even after I left double lives"
+	-- When switching paths, we clear the "pursuing" flags from the old path
+	-- but keep any EARNED flags (like has_powers, has_secret_identity)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local oldPathId = state.Paths.active or state.ActivePath
+	if oldPathId and oldPathId ~= pathId then
+		state.Flags = state.Flags or {}
+		-- Clear pursuit flags from old path (but NOT earned/confirmed flags)
+		if oldPathId == "superhero" then
+			state.Flags.pursuing_powers = nil
+			state.Flags.superhero_aspirant = nil
+			state.Flags.power_interest = nil
+			-- Keep: has_powers, superhero_path_started, power_discovered, hero_path, villain_path
+			-- These are EARNED and don't go away
+			if not state.Flags.has_powers then
+				-- If they never actually got powers, clear path start flag too
+				state.Flags.superhero_path_started = nil
+				state.Flags.awaiting_powers = nil
+				state.Flags.power_eligible = nil
+			end
+		elseif oldPathId == "double_lives" then
+			state.Flags.pursuing_secret_life = nil
+			state.Flags.double_lives_aspirant = nil
+			state.Flags.interested_in_secret_work = nil
+			state.Flags.open_to_recruitment = nil
+			-- Keep: has_secret_identity, corporate_spy, etc. - these are EARNED
+			if not state.Flags.has_secret_identity then
+				-- If they never actually got a secret identity, clear path start flag too
+				state.Flags.double_lives_path_started = nil
+			end
+		end
+		print("[StartPath] Cleared pursuit flags from old path:", oldPathId, "-> new path:", pathId)
+	end
+	
 	state.Paths[pathId] = 0
 	state.Paths.active = pathId
 	state.ActivePath = pathId
@@ -33130,6 +33200,19 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			isOnPath = true
 			state.Paths.active = "superhero"
 			state.ActivePath = "superhero"
+		end
+	end
+	
+	-- Special handling for double_lives path - players with secret identities can access
+	if pathId == "double_lives" and not isOnPath then
+		local flags = state.Flags or {}
+		local isActuallyDoubleLife = flags.double_lives_path_started or flags.pursuing_secret_life or
+			flags.has_secret_identity or flags.corporate_spy or flags.underground_informant or
+			flags.vigilante or flags.fixer or flags.whistleblower or flags.double_agent
+		if isActuallyDoubleLife then
+			isOnPath = true
+			state.Paths.active = "double_lives"
+			state.ActivePath = "double_lives"
 		end
 	end
 	

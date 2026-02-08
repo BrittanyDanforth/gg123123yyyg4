@@ -1073,7 +1073,17 @@ local PersonalizedAssetEvents = {
 		tags = { "supercar", "theft", "crime" },
 		blockedByFlags = { in_prison = true },
 		eligibility = function(state)
-			return state.Flags and (state.Flags.supercar_owner or state.Flags.ferrari_owner or state.Flags.lambo_owner)
+			-- CRITICAL FIX: Check BOTH flags AND actual vehicle ownership!
+			-- BUG: "Theft Attempt! Someone tried to break into your supercar!" when player doesn't own one
+			-- Flags can get set incorrectly; verify actual vehicle exists in Assets
+			if not state.Flags then return false end
+			local hasFlag = state.Flags.supercar_owner or state.Flags.ferrari_owner or state.Flags.lambo_owner
+			if not hasFlag then return false end
+			-- Double-check: actually owns a vehicle in Assets
+			if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
+				return true
+			end
+			return false -- Flag set but no actual vehicle - don't fire event
 		end,
 		
 		choices = {

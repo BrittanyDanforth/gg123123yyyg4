@@ -149,7 +149,7 @@ local events = {
 		category = "career",
 		tags = { "double_life", "discovery", "path_start", "recruitment" },
 		weight = 100, -- CRITICAL: VERY HIGH weight for path players
-		minAge = 18, maxAge = 55,
+		minAge = 18, maxAge = 99, -- CRITICAL FIX: Allow recruitment at ANY adult age (was 55, blocking seniors)
 		baseChance = 0.95, -- CRITICAL: Near-guaranteed for path players
 		cooldown = 999,
 		oneTime = true,
@@ -288,7 +288,7 @@ local events = {
 		category = "career",
 		tags = { "double_life", "discovery", "corporate_spy", "secret" },
 		weight = 8,
-		minAge = 24, maxAge = 50,
+		minAge = 24, maxAge = 80,
 		baseChance = 0.25,
 		cooldown = 999, -- Effectively one-time
 		oneTime = true,
@@ -400,7 +400,7 @@ They slide a card across your kitchen table.
 		category = "career",
 		tags = { "double_life", "discovery", "informant", "secret", "fbi" },
 		weight = 4, -- CRITICAL FIX: Lower weight
-		minAge = 25, maxAge = 55, -- CRITICAL FIX: Raised minAge
+		minAge = 25, maxAge = 80, -- CRITICAL FIX: Raised minAge
 		baseChance = 0.12, -- CRITICAL FIX: Lower chance - this should be RARE
 		cooldown = 999,
 		oneTime = true,
@@ -499,7 +499,7 @@ Maybe it's time someone did something about it.]]
 		category = "career",
 		tags = { "double_life", "discovery", "vigilante", "secret", "justice" },
 		weight = 3, -- CRITICAL FIX: Very low weight - vigilante path should be rare
-		minAge = 23, maxAge = 45, -- CRITICAL FIX: Raised minAge
+		minAge = 23, maxAge = 80, -- CRITICAL FIX: Raised minAge
 		baseChance = 0.10, -- CRITICAL FIX: Very low chance - this is extreme
 		cooldown = 999,
 		oneTime = true,
@@ -603,7 +603,7 @@ The Fixer. Someone who makes problems disappear for the elite.]]
 		category = "career",
 		tags = { "double_life", "discovery", "fixer", "secret", "elite" },
 		weight = 4, -- CRITICAL FIX: Lower weight
-		minAge = 30, maxAge = 55, -- CRITICAL FIX: Raised minAge - need life experience
+		minAge = 30, maxAge = 80, -- CRITICAL FIX: Raised minAge - need life experience
 		baseChance = 0.12, -- CRITICAL FIX: Lower chance
 		cooldown = 999,
 		oneTime = true,
@@ -677,7 +677,7 @@ The Fixer. Someone who makes problems disappear for the elite.]]
 		category = "career",
 		tags = { "double_life", "discovery", "whistleblower", "secret", "justice" },
 		weight = 6,
-		minAge = 25, maxAge = 55,
+		minAge = 25, maxAge = 80,
 		baseChance = 0.20,
 		cooldown = 999,
 		oneTime = true,
@@ -784,7 +784,7 @@ The payout is $50,000 if you succeed. But if you're caught... you're on your own
 		category = "career",
 		tags = { "double_life", "mission", "corporate_spy", "heist" },
 		weight = 15,
-		minAge = 24, maxAge = 60,
+		minAge = 24, maxAge = 80,
 		baseChance = 0.45,
 		cooldown = 6,
 		requiresFlags = { corporate_spy = true },
@@ -1127,7 +1127,7 @@ The client doesn't care about methods. Only results.]]
 		category = "career",
 		tags = { "double_life", "mission", "fixer", "elite" },
 		weight = 15,
-		minAge = 28, maxAge = 60,
+		minAge = 28, maxAge = 80,
 		baseChance = 0.40,
 		cooldown = 5,
 		requiresFlags = { fixer = true },
@@ -1217,7 +1217,7 @@ Is exposing corruption worth the cost?]]
 		category = "career",
 		tags = { "double_life", "mission", "whistleblower", "truth" },
 		weight = 15,
-		minAge = 25, maxAge = 60,
+		minAge = 25, maxAge = 80,
 		baseChance = 0.40,
 		cooldown = 999, -- One-time decision
 		oneTime = true,
@@ -1333,7 +1333,7 @@ Is exposing corruption worth the cost?]]
 		category = "career",
 		tags = { "double_life", "exposure", "risk" },
 		weight = 10,
-		minAge = 21, maxAge = 60,
+		minAge = 21, maxAge = 80,
 		baseChance = 0.30,
 		cooldown = 8,
 		eligibility = hasSecretIdentity,
@@ -1414,7 +1414,7 @@ Is exposing corruption worth the cost?]]
 		category = "career",
 		tags = { "double_life", "exposure", "confrontation" },
 		weight = 6,
-		minAge = 21, maxAge = 60,
+		minAge = 21, maxAge = 80,
 		baseChance = 0.20,
 		cooldown = 12,
 		eligibility = function(state)
@@ -1521,7 +1521,7 @@ Is exposing corruption worth the cost?]]
 		category = "career",
 		tags = { "double_life", "advancement", "reputation" },
 		weight = 8,
-		minAge = 25, maxAge = 60,
+		minAge = 25, maxAge = 80,
 		baseChance = 0.35,
 		cooldown = 10,
 		eligibility = function(state)
@@ -1609,7 +1609,7 @@ Is exposing corruption worth the cost?]]
 		category = "career",
 		tags = { "double_life", "mission", "corporate_spy", "insider" },
 		weight = 12,
-		minAge = 26, maxAge = 55,
+		minAge = 26, maxAge = 80,
 		baseChance = 0.35,
 		cooldown = 8,
 		requiresFlags = { corporate_spy = true },
@@ -1690,7 +1690,7 @@ Taking down a dirty cop could make you a hero. Or a target.]]
 		category = "career",
 		tags = { "double_life", "mission", "informant", "corruption" },
 		weight = 10,
-		minAge = 25, maxAge = 55,
+		minAge = 25, maxAge = 80,
 		baseChance = 0.30,
 		cooldown = 10,
 		requiresFlags = { underground_informant = true },
@@ -1771,7 +1771,7 @@ Taking down a dirty cop could make you a hero. Or a target.]]
 		category = "career",
 		tags = { "double_life", "consequence", "work" },
 		weight = 10,
-		minAge = 24, maxAge = 60,
+		minAge = 24, maxAge = 80,
 		baseChance = 0.30,
 		cooldown = 8,
 		requiresJob = true,
@@ -1881,7 +1881,7 @@ What do you do?]]
 		category = "career",
 		tags = { "double_life", "consequence", "past" },
 		weight = 8,
-		minAge = 26, maxAge = 60,
+		minAge = 26, maxAge = 80,
 		baseChance = 0.25,
 		cooldown = 12,
 		eligibility = function(state)
@@ -1987,7 +1987,7 @@ What do you do?]]
 		category = "career",
 		tags = { "double_life", "spouse", "suspicion", "relationship" },
 		weight = 10,
-		minAge = 24, maxAge = 60,
+		minAge = 24, maxAge = 80,
 		baseChance = 0.35,
 		cooldown = 6,
 		eligibility = function(state)
@@ -2232,7 +2232,7 @@ How do you handle this?]]
 		category = "career",
 		tags = { "double_life", "child", "exposure", "family" },
 		weight = 7,
-		minAge = 30, maxAge = 55,
+		minAge = 30, maxAge = 80,
 		baseChance = 0.20,
 		cooldown = 8,
 		oneTime = true,
@@ -2334,7 +2334,7 @@ How do you handle this?]]
 		category = "career",
 		tags = { "double_life", "caught", "spouse", "exposure" },
 		weight = 6,
-		minAge = 26, maxAge = 55,
+		minAge = 26, maxAge = 80,
 		baseChance = 0.20,
 		cooldown = 12,
 		eligibility = function(state)
@@ -2473,7 +2473,7 @@ How do you handle this?]]
 		category = "career",
 		tags = { "double_life", "close_call", "suspense", "home" },
 		weight = 10,
-		minAge = 24, maxAge = 60,
+		minAge = 24, maxAge = 80,
 		baseChance = 0.30,
 		cooldown = 5,
 		eligibility = function(state)
@@ -2595,7 +2595,7 @@ How do you handle this?]]
 		category = "career",
 		tags = { "double_life", "exposure", "money", "confrontation" },
 		weight = 6,
-		minAge = 26, maxAge = 55,
+		minAge = 26, maxAge = 80,
 		baseChance = 0.20,
 		cooldown = 12,
 		oneTime = true,
@@ -2726,7 +2726,7 @@ How do you handle this?]]
 		category = "career",
 		tags = { "double_life", "mission", "international", "high_stakes" },
 		weight = 6,
-		minAge = 28, maxAge = 55,
+		minAge = 28, maxAge = 80,
 		baseChance = 0.25,
 		cooldown = 8,
 		requiresFlags = { has_secret_identity = true },
@@ -2834,7 +2834,7 @@ How do you handle this?]]
 		category = "career",
 		tags = { "double_life", "double_agent", "betrayal", "high_stakes" },
 		weight = 4,
-		minAge = 30, maxAge = 55,
+		minAge = 30, maxAge = 80,
 		baseChance = 0.15,
 		cooldown = 15,
 		oneTime = true,
@@ -2928,7 +2928,7 @@ This could be your last mission. One way or another.]]
 		category = "career",
 		tags = { "double_life", "mission", "life_death", "ultimate" },
 		weight = 3,
-		minAge = 35, maxAge = 55,
+		minAge = 35, maxAge = 80,
 		baseChance = 0.12,
 		cooldown = 999,
 		oneTime = true,
@@ -3039,7 +3039,7 @@ This could be your last mission. One way or another.]]
 		category = "career",
 		tags = { "double_life", "exposure", "investigator", "threat" },
 		weight = 6,
-		minAge = 28, maxAge = 58,
+		minAge = 28, maxAge = 80,
 		baseChance = 0.22,
 		cooldown = 10,
 		requiresFlags = { has_secret_identity = true },
@@ -3154,7 +3154,7 @@ This could be your last mission. One way or another.]]
 		category = "career",
 		tags = { "double_life", "legendary", "ultimate" },
 		weight = 3,
-		minAge = 35, maxAge = 60,
+		minAge = 35, maxAge = 80,
 		baseChance = 0.15,
 		cooldown = 999,
 		oneTime = true,

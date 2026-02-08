@@ -1302,7 +1302,17 @@ function ActivitiesScreen:rebuildTabs()
 	-- BUG: "Hidden powers story path has no progress" - Powers tab was hidden until 
 	-- SuperheroEvents discovery fired. But player needs the tab to do train_powers and 
 	-- meditation actions that give power_progress for StoryPathsScreen.
-	local hasPowers = flags.has_powers == true or flags.pursuing_powers == true or flags.superhero_path_started == true
+	-- CRITICAL FIX #2: Only show if superhero is the ACTIVE path (or player has actual powers)
+	-- BUG: "Powers tab shows even after I left superhero and joined double lives"
+	local hasPowers = flags.has_powers == true -- Always show if player has actual powers
+	if not hasPowers then
+		-- Check if superhero is the active path
+		local currentActive = self.playerState and self.playerState.ActivePath or 
+			(self.playerState and self.playerState.Paths and self.playerState.Paths.active)
+		if currentActive == "superhero" then
+			hasPowers = flags.pursuing_powers == true or flags.superhero_path_started == true
+		end
+	end
 	
 	if inJail then
 		-- PRISON MODE: ONLY Prison tab - hide other tabs since they're all locked anyway
@@ -1375,7 +1385,21 @@ function ActivitiesScreen:rebuildTabs()
 		
 		-- CRITICAL FIX: Show Double Lives tab for adults on the secret identity path!
 		-- BUG: "Double lives legit does absolutely nothing" - no tab was ever shown
-		if flags.double_lives_path_started or flags.pursuing_secret_life or flags.has_secret_identity then
+		-- CRITICAL FIX #2: Only show if double_lives is the ACTIVE path!
+		-- BUG: "Secret tab shows even after I left double lives and joined another path"
+		local isDoubleLivesActive = false
+		if flags.has_secret_identity then
+			-- Always show if player has a secret identity (earned it)
+			isDoubleLivesActive = true
+		elseif flags.double_lives_path_started or flags.pursuing_secret_life then
+			-- Check if double_lives is actually the active path
+			local currentActive = self.playerState and self.playerState.ActivePath or 
+				(self.playerState and self.playerState.Paths and self.playerState.Paths.active)
+			if currentActive == "double_lives" then
+				isDoubleLivesActive = true
+			end
+		end
+		if isDoubleLivesActive then
 			table.insert(tabs, { id = "secrets", text = "🕵️ Secrets", color = Color3.fromRGB(75, 85, 99) })
 		end
 		
@@ -1767,14 +1791,36 @@ function ActivitiesScreen:getActiveStoryPath()
 	end
 	
 	-- CRITICAL FIX: Detect superhero path from has_powers flag
-	if flags.has_powers or flags.pursuing_powers then
-		return "superhero"
+	-- CRITICAL FIX #2: Only show if superhero is the ACTIVE path, not just if flags exist!
+	-- BUG: "I left hidden powers and joined double lives but powers tab still shows"
+	if flags.has_powers or flags.pursuing_powers or flags.superhero_path_started then
+		-- Check if superhero is actually the active path (or was never switched away from)
+		local state = self.playerState
+		local currentActive = state and state.ActivePath or (state and state.Paths and state.Paths.active)
+		if currentActive == "superhero" or currentActive == nil then
+			return "superhero"
+		end
+		-- If another path is active but player HAS powers, still return superhero
+		-- because powers don't go away when you switch paths
+		if flags.has_powers then
+			return "superhero"
+		end
 	end
 	
 	-- CRITICAL FIX: Detect Double Lives path
 	-- BUG: "Double lives legit does absolutely nothing" - path was never detected
+	-- CRITICAL FIX #2: Only show if double_lives is the ACTIVE path!
+	-- BUG: "I see Secrets tab even after I left double lives path"
 	if flags.double_lives_path_started or flags.pursuing_secret_life or flags.has_secret_identity then
-		return "double_lives"
+		local state = self.playerState
+		local currentActive = state and state.ActivePath or (state and state.Paths and state.Paths.active)
+		if currentActive == "double_lives" or currentActive == nil then
+			return "double_lives"
+		end
+		-- If player has a secret identity, they always have access
+		if flags.has_secret_identity then
+			return "double_lives"
+		end
 	end
 	
 	return nil
@@ -7870,8 +7916,11 @@ end
 function ActivitiesScreen:populateSecrets()
 	self:updateInfoBar()
 	
+	local flags = self.playerState and self.playerState.Flags or {}
 	local activePath = self:getActiveStoryPath()
-	if activePath == "double_lives" then
+	
+	-- Show double lives activities if player is on path OR has a secret identity
+	if activePath == "double_lives" or flags.has_secret_identity or flags.double_lives_path_started then
 		self:createPathActivitiesSection("double_lives", 0)
 	else
 		-- Show message if somehow on secrets tab without double_lives path
