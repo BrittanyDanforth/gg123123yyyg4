@@ -3231,6 +3231,21 @@ local function calculateEventWeight(event, state)
 		end
 	end
 	
+	-- CRITICAL FIX: Boost POWER-SPECIFIC superhero events over generic ones
+	-- User feedback: "speed powers are boring, only generic events fire"
+	-- Power-specific events (strength_power, speed_power, etc.) should be PREFERRED
+	-- over generic superhero events to make each power feel unique
+	if event.requiresFlags and flags.has_powers then
+		local powerTypes = { "strength_power", "speed_power", "telepathy_power", "flight_power", 
+			"invisibility_power", "elemental_power", "healing_power", "tech_power" }
+		for _, pType in ipairs(powerTypes) do
+			if event.requiresFlags[pType] and flags[pType] then
+				weight = weight * 2.5 -- 2.5x boost for events matching player's specific power type
+				break
+			end
+		end
+	end
+	
 	-- Extra boost for premium milestone events
 	if event.isMilestone then
 		if event.isRoyalOnly or event.isMafiaOnly or event.isCelebrityOnly then

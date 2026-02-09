@@ -539,7 +539,7 @@ SuperheroEvents.DiscoveryEvents = {
 				end,
 			},
 			{
-				text = "⚡ Everything around me seemed to slow down!",
+				text = "⚡ I moved SO fast everything else looked frozen!",
 				effects = { Happiness = 15, Health = 5 },
 				setFlags = { 
 					power_discovered = true,
@@ -1297,64 +1297,122 @@ SuperheroEvents.AlignmentEvents = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "power_surge_event",
-		title = "⚡ Power Surge!",
+		title = function(state)
+			local power = getPowerType(state) or "strength"
+			local titles = {
+				strength = "💪 Strength Surge!",
+				speed = "⚡ Speed Breakthrough!",
+				telepathy = "🧠 Psychic Expansion!",
+				flight = "🦅 Flight Upgrade!",
+				invisibility = "👻 Invisibility Mastery!",
+				elemental = "🔥 Elemental Evolution!",
+				healing = "💚 Healing Amplified!",
+				tech = "🤖 Tech Upgrade!",
+			}
+			return titles[power] or "⚡ Power Surge!"
+		end,
 		emoji = "⚡",
-		textVariants = {
-			"You feel your powers growing STRONGER! Something inside you is evolving!",
-			"A burst of energy flows through you! Your abilities just leveled up!",
-			"In a moment of intense focus, you unlock a new aspect of your power!",
-		},
-		text = "You feel your powers growing STRONGER! Something inside you is evolving!",
-		question = "How do you embrace this growth?",
+		text = function(state)
+			local power = getPowerType(state) or "strength"
+			local descriptions = {
+				strength = "Your muscles tense and you feel RAW POWER coursing through you! You accidentally crush the doorknob in your hand. Your strength is growing beyond anything you imagined!",
+				speed = "Your body vibrates with energy! You blink and suddenly you're across the room. Your speed just hit a new level - you're moving faster than ever before!",
+				telepathy = "A rush of mental energy floods your mind! Suddenly you can hear thoughts from BLOCKS away. Your telepathic range just expanded massively!",
+				flight = "Your body lifts off the ground without even trying! You shoot upward faster and higher than ever. The clouds are getting closer!",
+				invisibility = "Your entire body flickers and phases! For a moment you can see through your own hand. Your invisibility is becoming more powerful!",
+				elemental = "The elements RESPOND to your emotions! Fire dances at your fingertips, wind swirls around you. Your connection to the elements is deepening!",
+				healing = "A warm golden glow radiates from your hands! You feel you could heal anything. Even old scars on your body begin to fade!",
+				tech = "Your mind connects to every device in the room simultaneously! Phones, computers, traffic lights - you can control them ALL. Your technopathy is evolving!",
+			}
+			return descriptions[power] or "You feel your powers growing STRONGER! Something inside you is evolving!"
+		end,
+		question = function(state)
+			local power = getPowerType(state) or "strength"
+			local questions = {
+				strength = "Your raw strength is evolving! How do you handle this surge?",
+				speed = "You're faster than ever! What do you do with this new speed?",
+				telepathy = "Your mind is expanding! How do you handle the flood of thoughts?",
+				flight = "You can fly higher and faster! What's your next move?",
+				invisibility = "Your invisibility is more powerful! What do you do?",
+				elemental = "The elements obey you more! How do you channel this?",
+				healing = "Your healing power amplified! What do you do with it?",
+				tech = "You can interface with more tech than ever! What's your play?",
+			}
+			return questions[power] or "How do you embrace this growth?"
+		end,
 		category = "superhero_training",
-		weight = 20,
-		baseChance = 0.50,
+		weight = 15,
+		baseChance = 0.40,
 		minAge = 12,
 		maxAge = 99,
-		cooldown = 2,
+		cooldown = 5, -- CRITICAL FIX: Was 2, causing spam. Now 5 years between surges
+		maxOccurrences = 4, -- Maximum 4 per life
 		requiresFlags = { has_powers = true },
 
-		choices = {
-			{
-				text = "💪 Push it further! MAX POWER!",
-				effects = { Happiness = 15 },
-				feedText = "💪 You embraced the surge completely!",
-				onResolve = function(state)
-					state.Flags.power_level = safeNumFlag(state, "power_level", 1) + 2
-					state.Flags.superhero_progress = safeNumFlag(state, "superhero_progress", 0) + 10
-					local roll = RANDOM:NextInteger(1, 100)
-					if roll <= 25 then
-						state:AddFeed("⚠️ The power was too much! You passed out!")
-						state:ModifyStat("Health", -5)
-					else
-						state:AddFeed("⚡ Your power level increased dramatically!")
-					end
-				end,
-			},
-			{
-				text = "🧘 Channel it carefully - control is key!",
-				effects = { Smarts = 10, Happiness = 10 },
-				feedText = "🧘 You guided the energy with precision!",
-				onResolve = function(state)
-					state.Flags.power_level = safeNumFlag(state, "power_level", 1) + 1
-					state.Flags.power_control = math.min(100, getPowerControl(state) + 15)
-					state.Flags.superhero_progress = safeNumFlag(state, "superhero_progress", 0) + 8
-					state:AddFeed("🎯 Your power AND control both improved!")
-					-- Check for training stage advancement
-					if getPowerControl(state, 0) >= 40 and safeNumFlag(state, "superhero_stage", 0) < 3 then
-						advanceToTraining(state)
-					end
-				end,
-			},
-			{
-				text = "🔒 Suppress it! I'm not ready for more power!",
-				effects = { Happiness = -10, Health = -5 },
-				feedText = "You fought against your own power...",
-				onResolve = function(state)
-					state:AddFeed("😰 Suppressing your powers caused pain... but you maintained control.")
-				end,
-			},
-		},
+		choices = function(state)
+			local power = getPowerType(state) or "strength"
+			local powerEmoji = getPowerEmoji(power)
+			local pushTexts = {
+				strength = powerEmoji .. " Push it further! MAXIMUM STRENGTH!",
+				speed = powerEmoji .. " Run FASTER! Break the sound barrier!",
+				telepathy = powerEmoji .. " Open your mind WIDER! Read everyone!",
+				flight = powerEmoji .. " Fly HIGHER! Touch the stratosphere!",
+				invisibility = powerEmoji .. " Phase through EVERYTHING! Total ghost!",
+				elemental = powerEmoji .. " Unleash ALL elements at once!",
+				healing = powerEmoji .. " Try healing someone from a DISTANCE!",
+				tech = powerEmoji .. " Hack into EVERYTHING simultaneously!",
+			}
+			local controlTexts = {
+				strength = "🧘 Learn to hold back - precision over power",
+				speed = "🧘 Practice stopping on a dime - control your speed",
+				telepathy = "🧘 Build mental shields - filter the noise",
+				flight = "🧘 Practice hovering perfectly still - control is key",
+				invisibility = "🧘 Learn to stay invisible longer - focus",
+				elemental = "🧘 Separate the elements - master one at a time",
+				healing = "🧘 Focus your healing precisely - surgical control",
+				tech = "🧘 Filter the data streams - controlled access",
+			}
+			return {
+				{
+					text = pushTexts[power] or "💪 Push it further! MAX POWER!",
+					effects = { Happiness = 15 },
+					feedText = powerEmoji .. " You embraced the surge completely!",
+					onResolve = function(state)
+						state.Flags.power_level = safeNumFlag(state, "power_level", 1) + 2
+						state.Flags.superhero_progress = safeNumFlag(state, "superhero_progress", 0) + 10
+						local roll = RANDOM:NextInteger(1, 100)
+						if roll <= 25 then
+							state:AddFeed("⚠️ The power was too much! You passed out!")
+							state:ModifyStat("Health", -5)
+						else
+							state:AddFeed(powerEmoji .. " Your power level increased dramatically!")
+						end
+					end,
+				},
+				{
+					text = controlTexts[power] or "🧘 Channel it carefully - control is key!",
+					effects = { Smarts = 10, Happiness = 10 },
+					feedText = "🧘 You guided the energy with precision!",
+					onResolve = function(state)
+						state.Flags.power_level = safeNumFlag(state, "power_level", 1) + 1
+						state.Flags.power_control = math.min(100, getPowerControl(state) + 15)
+						state.Flags.superhero_progress = safeNumFlag(state, "superhero_progress", 0) + 8
+						state:AddFeed("🎯 Your power AND control both improved!")
+						if getPowerControl(state, 0) >= 40 and safeNumFlag(state, "superhero_stage", 0) < 3 then
+							advanceToTraining(state)
+						end
+					end,
+				},
+				{
+					text = "🔒 Suppress it! I'm not ready for more power!",
+					effects = { Happiness = -10, Health = -5 },
+					feedText = "You fought against your own power...",
+					onResolve = function(state)
+						state:AddFeed("😰 Suppressing your powers caused pain... but you maintained control.")
+					end,
+				},
+			}
+		end,
 	},
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -1523,20 +1581,54 @@ SuperheroEvents.AlignmentEvents = {
 SuperheroEvents.TrainingEvents = {
 	{
 		id = "power_training_basic",
-		title = "⚡ Training Your Powers",
+		title = function(state)
+			local power = getPowerType(state) or "strength"
+			local titles = {
+				strength = "💪 Strength Training",
+				speed = "⚡ Speed Training",
+				telepathy = "🧠 Mind Training",
+				flight = "🦅 Flight Practice",
+				invisibility = "👻 Stealth Training",
+				elemental = "🔥 Element Control",
+				healing = "💚 Healing Practice",
+				tech = "🤖 Tech Training",
+			}
+			return titles[power] or "⚡ Training Your Powers"
+		end,
 		emoji = "⚡",
-		textVariants = {
-			"You've been practicing in secret. Your control is getting better.",
-			"Every night after everyone sleeps, you train. It's paying off.",
-			"You found an abandoned place to practice. Your powers are growing stronger.",
-		},
-		text = "You've been practicing in secret. Your control is getting better.",
-		question = "How do you train?",
+		text = function(state)
+			local power = getPowerType(state) or "strength"
+			local descriptions = {
+				strength = "You sneak out to an abandoned junkyard to practice. Lifting heavier things each time - cars, dumpsters, concrete blocks. Your strength is growing with every session.",
+				speed = "You found an empty stretch of highway at 3 AM. Time to push your speed limits! Each night you run faster - the world blurs around you as you break your personal record.",
+				telepathy = "In a quiet room, you practice extending your mental reach. Focusing on hearing thoughts from further away, building mental walls, filtering the noise.",
+				flight = "Under cover of darkness, you soar above the clouds. Higher each night. Faster each attempt. The wind rushes past as you push your flight abilities.",
+				invisibility = "You practice turning invisible in front of a mirror. Each time you hold it longer, make it more complete. Even your SHADOW is starting to disappear.",
+				elemental = "In a secluded spot, you practice commanding the elements. Fire dances between your fingers, water obeys your will. Your control is sharpening.",
+				healing = "You practice healing on small injuries - cuts, bruises. Each time the golden glow comes faster, stronger. You're learning to direct the healing energy precisely.",
+				tech = "Surrounded by old electronics, you practice your technopathy. Rewriting code with your mind, controlling devices from across the room. Your digital reach is expanding.",
+			}
+			return descriptions[power] or "You've been practicing in secret. Your control is getting better."
+		end,
+		question = function(state)
+			local power = getPowerType(state) or "strength"
+			local questions = {
+				strength = "How do you train your super strength tonight?",
+				speed = "How do you push your speed tonight?",
+				telepathy = "How do you train your telepathy?",
+				flight = "How do you practice flying?",
+				invisibility = "How do you train your invisibility?",
+				elemental = "How do you practice your elemental control?",
+				healing = "How do you practice your healing?",
+				tech = "How do you train your technopathy?",
+			}
+			return questions[power] or "How do you train?"
+		end,
 		category = "superhero_training",
 		weight = 20,
 		baseChance = 0.50,
 		minAge = 12,
-		cooldown = 2,
+		cooldown = 3, -- CRITICAL FIX: Was 2, increased to 3 to reduce generic spam
 		requiresFlags = { has_powers = true },
 
 		choices = {
@@ -2592,15 +2684,15 @@ SuperheroEvents.PowerDailyEvents = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "speed_world_slows_down",
-		title = "⚡ Time Slowed Down!",
+		title = "⚡ Super Speed Activated!",
 		emoji = "⚡",
-		text = "In a moment of stress, everything around you moves in SLOW MOTION. You're the only one moving at normal speed!",
-		question = "What do you do with this moment?",
+		text = "In a moment of stress, you START RUNNING and everything around you becomes a blur! Cars look frozen, people are statues. You're moving so INCREDIBLY fast that the world seems to stand still!",
+		question = "You're moving at superhuman speed! What do you do?",
 		category = "superhero_training",
-		weight = 25,
-		baseChance = 0.50,
+		weight = 35, -- BOOST: Power-specific events should fire MORE than generic ones
+		baseChance = 0.60,
 		minAge = 10,
-		cooldown = 2,
+		cooldown = 3,
 		requiresFlags = { has_powers = true, speed_power = true },
 
 		choices = {
@@ -2664,8 +2756,8 @@ SuperheroEvents.PowerDailyEvents = {
 		end,
 		question = "Do you hold back?",
 		category = "superhero_training",
-		weight = 20,
-		baseChance = 0.45,
+		weight = 35, -- BOOST: Power-specific events priority over generic
+		baseChance = 0.55,
 		minAge = 12,
 		cooldown = 3,
 		requiresFlags = { has_powers = true, speed_power = true },
