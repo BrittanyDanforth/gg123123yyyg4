@@ -613,9 +613,9 @@ SuperheroEvents.DiscoveryEvents = {
 		question = "You can't deny it anymore. What is your power?",
 		category = "superhero_discovery",
 		weight = 30,
-		baseChance = 0.60, -- Higher chance second time
+		baseChance = 0.80, -- CRITICAL FIX: Higher chance - player already denied once, give them another shot
 		minAge = 10,
-		maxAge = 18,
+		maxAge = 99, -- CRITICAL FIX: Was 18 - adults who denied as kids were stuck forever
 		oneTime = true,
 		isMilestone = true,
 		requiresFlags = { power_denial = true },
