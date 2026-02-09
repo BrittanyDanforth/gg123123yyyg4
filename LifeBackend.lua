@@ -22843,6 +22843,8 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 
 	-- CRITICAL: Track jail state BEFORE event processing to detect incarceration
 	local wasInJailBefore = state.InJail or false
+	-- Track EventEngine success/fail result for accent bar coloring
+	local eventEngineWasSuccessful = nil -- nil = no successChance roll, true/false = roll result
 
 	if choice.effects or eventDef.source == "lifeevents" or eventDef.source == "stage" then
 		-- CRITICAL FIX: Ensure Stats exists before cloning to prevent nil error
@@ -22905,6 +22907,12 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		-- instead of the success or failure specific text from the event definition
 		if result and result.feedText and result.feedText ~= "" then
 			feedText = result.feedText
+		end
+		-- CRITICAL FIX: Capture EventEngine's wasSuccessful for accent bar coloring
+		-- Without this, the text feed accent bar was ALWAYS green/blue and never red
+		-- because wasSuccess only checked justGotIncarcerated (jail), ignoring successChance rolls
+		if result and result.wasSuccessful ~= nil then
+			eventEngineWasSuccessful = result.wasSuccessful
 		end
 	else
 		self:applyStatChanges(state, choice.deltas)
@@ -23221,6 +23229,45 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		end
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Compute wasSuccess properly for text feed accent bar coloring
+	-- BUG: Accent bars were NEVER red because wasSuccess only checked jail status.
+	-- Now we check: 1) EventEngine successChance roll, 2) jail, 3) negative stat heuristic
+	-- Priority: jail always = false, then EventEngine roll, then stat-based heuristic
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local computedWasSuccess
+	if justGotIncarcerated then
+		-- Jail is always a failure
+		computedWasSuccess = false
+	elseif eventEngineWasSuccessful ~= nil then
+		-- EventEngine had a successChance roll - use that result directly
+		computedWasSuccess = eventEngineWasSuccessful
+	else
+		-- No successChance roll and not jailed - infer from stat effects
+		-- If the overall effect is clearly negative, mark as failure
+		local h = effectsSummary.Happiness or 0
+		local hp = effectsSummary.Health or 0
+		local s = effectsSummary.Smarts or 0
+		local l = effectsSummary.Looks or 0
+		local m = effectsSummary.Money or 0
+		-- Weighted sum: health matters most, then happiness, then money
+		-- Money is normalized (losing $10k isn't as bad as losing 10 health)
+		local moneyImpact = 0
+		if m < -1000 then moneyImpact = -5
+		elseif m < -100 then moneyImpact = -2
+		elseif m > 1000 then moneyImpact = 3
+		end
+		local totalImpact = h + hp + s + l + moneyImpact
+		if totalImpact < -5 then
+			computedWasSuccess = false
+		elseif totalImpact > 5 then
+			computedWasSuccess = true
+		else
+			-- Neutral/minor effect - leave as nil (client shows blue accent bar)
+			computedWasSuccess = nil
+		end
+	end
+
 	resultData = {
 		showPopup = true,
 		emoji = jailPopupEmoji or eventDef.emoji,
@@ -23232,7 +23279,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		smarts = effectsSummary.Smarts,
 		looks = effectsSummary.Looks,
 		money = effectsSummary.Money,
-		wasSuccess = not justGotIncarcerated, -- Mark as failure if caught
+		wasSuccess = computedWasSuccess,
 	}
 
 	if pending.queue then

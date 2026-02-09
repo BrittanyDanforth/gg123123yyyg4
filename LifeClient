@@ -9953,7 +9953,13 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	-- Enhanced: Pass emoji and success info for richer feed display (minigame results, etc.)
 	if lastFeedText and lastFeedText ~= "" and not (resultData and resultData.showPopup) then
 		local feedEmoji = resultData and resultData.emoji or nil
-		local feedSuccess = resultData and resultData.wasSuccess or nil
+		-- CRITICAL FIX: Don't use "resultData.wasSuccess or nil" because Lua short-circuit
+		-- turns false into nil! (false or nil) == nil, so wasSuccess=false was lost.
+		-- This caused accent bars to NEVER be red for non-popup feed entries.
+		local feedSuccess = nil
+		if resultData and resultData.wasSuccess ~= nil then
+			feedSuccess = resultData.wasSuccess
+		end
 		addFeedEntry(lastFeedText, feedEmoji, feedSuccess)
 	end
 
