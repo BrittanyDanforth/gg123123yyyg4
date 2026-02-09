@@ -4728,6 +4728,37 @@ function LifeEvents.buildYearQueue(state, options)
 					end
 				else
 					print("[LifeEvents] ⚡ Event already occurred. occurCount:", occurCount)
+					-- ═══════════════════════════════════════════════════════════════════
+					-- CRITICAL FIX: Player already saw discovery event but denied powers!
+					-- Try the rediscovery event (power_undeniable) which triggers when
+					-- player has power_denial flag. Also try adult version.
+					-- BUG: "I chose nothing and then went 13+ years without getting
+					-- the power event again" - because this code never tried power_undeniable!
+					-- ═══════════════════════════════════════════════════════════════════
+					if flags.power_denial and not flags.has_powers then
+						local rediscoveryId = "power_undeniable"
+						local rediscoveryEvent = AllEvents[rediscoveryId]
+						if rediscoveryEvent then
+							local rediscoveryCount = (history.occurrences[rediscoveryId] or 0)
+							if rediscoveryCount == 0 then
+								print("[LifeEvents] ⚡ INJECTING REDISCOVERY EVENT (player denied powers)!")
+								table.insert(selectedEvents, rediscoveryEvent)
+								recordEventShown(state, rediscoveryEvent)
+								return selectedEvents
+							else
+								-- Player denied TWICE?! Force the adult awakening
+								local forceId = "adult_power_awakening"
+								local forceEvent = AllEvents[forceId]
+								local forceCount = (history.occurrences[forceId] or 0)
+								if forceEvent and forceCount == 0 then
+									print("[LifeEvents] ⚡ FORCE INJECTING ADULT AWAKENING (denied twice)!")
+									table.insert(selectedEvents, forceEvent)
+									recordEventShown(state, forceEvent)
+									return selectedEvents
+								end
+							end
+						end
+					end
 				end
 			else
 				print("[LifeEvents] ⚠️ Power discovery event not found in AllEvents:", discoveryEventId)

@@ -765,12 +765,26 @@ end
 
 local function formatMoney(n)
 	if not n then return "$0" end
-	if n >= 1000000 then
-		return string.format("$%.1fM", n/1000000)
-	elseif n >= 1000 then
-		return string.format("$%.1fK", n/1000)
+	-- CRITICAL FIX: Show billions properly! $1550.7M should be $1.6B
+	-- User complaint: "1550.7M DOSENT SAY B CORRECTLY THATS BILLION NOW"
+	if n >= 1_000_000_000 then
+		return string.format("$%.1fB", n / 1_000_000_000)
+	elseif n >= 1_000_000 then
+		return string.format("$%.1fM", n / 1_000_000)
+	elseif n >= 1_000 then
+		return string.format("$%.1fK", n / 1_000)
+	elseif n < 0 then
+		if n <= -1_000_000_000 then
+			return string.format("-$%.1fB", math.abs(n) / 1_000_000_000)
+		elseif n <= -1_000_000 then
+			return string.format("-$%.1fM", math.abs(n) / 1_000_000)
+		elseif n <= -1_000 then
+			return string.format("-$%.1fK", math.abs(n) / 1_000)
+		else
+			return string.format("-$%.0f", math.abs(n))
+		end
 	else
-		return "$"..math.floor(n)
+		return "$" .. math.floor(n)
 	end
 end
 
@@ -2526,46 +2540,137 @@ feedLayout.Parent = feedScroll
 
 local feedEntryCount = 0
 
-local function addFeedEntry(text)
+local function addFeedEntry(text, emoji, wasSuccess)
 	if not text or text == "" then return end
 	feedEntryCount += 1
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ENHANCED FEED ENTRY: Choice outcomes get a colored accent bar + emoji indicator
+	-- Age markers stay blue, choice results get green (success) or red (failure) accents
+	-- This makes the feed much more readable and visually interesting
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isAge = text:match("years old")
+	local isChoiceOutcome = (emoji ~= nil and not isAge)
 
 	local entry = Instance.new("Frame")
 	entry.Size = UDim2.new(1, 0, 0, 0)
 	entry.AutomaticSize = Enum.AutomaticSize.Y
+	entry.ClipsDescendants = true
 	-- Use dark mode color if active
 	entry.BackgroundColor3 = isDarkMode and DarkC.CardBg or C.Gray50
 	entry.LayoutOrder = feedEntryCount
 	entry.Parent = feedScroll
 	corner(entry, 10)
-	pad(entry, 12, 12, 10, 10)
 
-	local isAge = text:match("years old")
+	-- Choice outcome entries get a colored left accent bar
+	if isChoiceOutcome then
+		local accentColor
+		if wasSuccess == false then
+			accentColor = C.Red
+		elseif wasSuccess == true then
+			accentColor = C.Green
+		else
+			accentColor = C.Blue
+		end
 
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.new(1, 0, 0, 0)
-	label.AutomaticSize = Enum.AutomaticSize.Y
-	label.BackgroundTransparency = 1
-	label.Font = isAge and F.Title or F.Body
-	label.TextSize = isAge and 14 or 13
-	-- Use dark mode text color if active
-	if isDarkMode then
-		label.TextColor3 = isAge and C.Blue or DarkC.TextFeed
+		local accentBar = Instance.new("Frame")
+		accentBar.Size = UDim2.new(0, 4, 1, 0)
+		accentBar.Position = UDim2.new(0, 0, 0, 0)
+		accentBar.BackgroundColor3 = accentColor
+		accentBar.BorderSizePixel = 0
+		accentBar.ZIndex = 2
+		accentBar.Parent = entry
+
+		-- Round only left corners of accent bar
+		local accentCorner = Instance.new("UICorner")
+		accentCorner.CornerRadius = UDim.new(0, 4)
+		accentCorner.Parent = accentBar
+
+		-- Extra left padding to account for accent bar
+		pad(entry, 14, 12, 10, 10)
 	else
-		label.TextColor3 = isAge and C.Blue or C.Gray700
+		pad(entry, 12, 12, 10, 10)
 	end
-	label.TextXAlignment = Enum.TextXAlignment.Left
-	label.TextWrapped = true
-	label.Text = text
-	label.Parent = entry
-	
-	-- Track for dark mode updates
-	table.insert(darkModeFeedEntries, { entry = entry, label = label, isAge = isAge })
 
-	entry.BackgroundTransparency = 1
-	label.TextTransparency = 1
-	tween(entry, TweenInfo.new(0.2), { BackgroundTransparency = 0 })
-	tween(label, TweenInfo.new(0.2), { TextTransparency = 0 })
+	-- For choice outcomes with emoji, show emoji + text in a horizontal layout
+	if isChoiceOutcome and emoji and emoji ~= "" then
+		local contentFrame = Instance.new("Frame")
+		contentFrame.Size = UDim2.new(1, 0, 0, 0)
+		contentFrame.AutomaticSize = Enum.AutomaticSize.Y
+		contentFrame.BackgroundTransparency = 1
+		contentFrame.Parent = entry
+
+		local contentLayout = Instance.new("UIListLayout")
+		contentLayout.FillDirection = Enum.FillDirection.Horizontal
+		contentLayout.Padding = UDim.new(0, 6)
+		contentLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+		contentLayout.Parent = contentFrame
+
+		-- Emoji indicator
+		local emojiLabel = Instance.new("TextLabel")
+		emojiLabel.Size = UDim2.new(0, 20, 0, 18)
+		emojiLabel.BackgroundTransparency = 1
+		emojiLabel.Font = F.Body
+		emojiLabel.TextSize = 14
+		emojiLabel.Text = emoji
+		emojiLabel.TextXAlignment = Enum.TextXAlignment.Center
+		emojiLabel.LayoutOrder = 1
+		emojiLabel.Parent = contentFrame
+
+		-- Text content
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.new(1, -26, 0, 0)
+		label.AutomaticSize = Enum.AutomaticSize.Y
+		label.BackgroundTransparency = 1
+		label.Font = F.Body
+		label.TextSize = 13
+		if isDarkMode then
+			label.TextColor3 = DarkC.TextFeed
+		else
+			label.TextColor3 = C.Gray700
+		end
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.TextWrapped = true
+		label.Text = text
+		label.LayoutOrder = 2
+		label.Parent = contentFrame
+
+		-- Track for dark mode updates (use isChoiceOutcome flag)
+		table.insert(darkModeFeedEntries, { entry = entry, label = label, isAge = false, isChoiceOutcome = true })
+
+		entry.BackgroundTransparency = 1
+		label.TextTransparency = 1
+		emojiLabel.TextTransparency = 1
+		tween(entry, TweenInfo.new(0.2), { BackgroundTransparency = 0 })
+		tween(label, TweenInfo.new(0.2), { TextTransparency = 0 })
+		tween(emojiLabel, TweenInfo.new(0.2), { TextTransparency = 0 })
+	else
+		-- Standard feed entry (age markers, plain text entries)
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.new(1, 0, 0, 0)
+		label.AutomaticSize = Enum.AutomaticSize.Y
+		label.BackgroundTransparency = 1
+		label.Font = isAge and F.Title or F.Body
+		label.TextSize = isAge and 14 or 13
+		-- Use dark mode text color if active
+		if isDarkMode then
+			label.TextColor3 = isAge and C.Blue or DarkC.TextFeed
+		else
+			label.TextColor3 = isAge and C.Blue or C.Gray700
+		end
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.TextWrapped = true
+		label.Text = text
+		label.Parent = entry
+		
+		-- Track for dark mode updates
+		table.insert(darkModeFeedEntries, { entry = entry, label = label, isAge = isAge })
+
+		entry.BackgroundTransparency = 1
+		label.TextTransparency = 1
+		tween(entry, TweenInfo.new(0.2), { BackgroundTransparency = 0 })
+		tween(label, TweenInfo.new(0.2), { TextTransparency = 0 })
+	end
 
 	task.defer(function()
 		feedScroll.CanvasPosition = Vector2.new(
@@ -4748,6 +4853,12 @@ local function buildDeathUI()
 			end
 		end
 		
+		-- Check for free rewinds from daily rewards (Day 5 reward)
+		local freeRewinds = 0
+		if currentState and currentState.Flags and currentState.Flags.free_rewinds then
+			freeRewinds = currentState.Flags.free_rewinds
+		end
+		
 		if GamepassCache.timeMachine then
 			-- User owns gamepass - show full time machine UI with UNLIMITED badge
 			tmContainer.Visible = true
@@ -4758,6 +4869,18 @@ local function buildDeathUI()
 				data.btn.BackgroundColor3 = Color3.fromRGB(80, 70, 20)
 				data.btn.TextColor3 = Color3.fromRGB(255, 215, 0)
 				data.btn.Text = "⏰ " .. data.opt[2]
+			end
+		elseif freeRewinds > 0 then
+			-- User has FREE rewinds from daily rewards - show as free!
+			tmContainer.Visible = true
+			tmPromoContainer.Visible = false
+			local rewindLabel = freeRewinds == 1 and "1 FREE REWIND" or (freeRewinds .. " FREE REWINDS")
+			tmTitle.Text = "⏪ TIME MACHINE (" .. rewindLabel .. ")"
+			tmTitle.TextColor3 = Color3.fromRGB(34, 197, 94) -- Green for free
+			for _, data in ipairs(tmButtons) do
+				data.btn.BackgroundColor3 = Color3.fromRGB(20, 70, 40)
+				data.btn.TextColor3 = Color3.fromRGB(34, 197, 94)
+				data.btn.Text = "⏪ " .. data.opt[2] .. " (FREE)"
 			end
 		else
 			-- User doesn't own gamepass - show one-time purchase options
@@ -6589,10 +6712,10 @@ end
 -- ════════════════════════════════════════════════════════════════════════════════
 do
 	local DR = { boxes = {}, gBoxes = {}, shown = false, closing = false, timerConn = nil, autoCloseThread = nil }
-	-- Regular rewards row (with emojis!) - keep text SHORT to fit in small boxes
-	local REW = {{e="💵",t="$500"},{e="💰",t="$1K"},{e="🏠",t="Dream Condo"},{e="💎",t="$3.5K"},{e="⏪",t="Rewind"},{e="💵",t="$7.5K"},{e="🚀",t="Astronaut!"}}
+	-- Regular rewards row - UPDATED: Higher cash amounts for retention, no diamond emoji (no gems in game!)
+	local REW = {{e="💵",t="$2.5K"},{e="💰",t="$5K"},{e="🏠",t="Dream Condo"},{e="💵",t="$12K"},{e="⏪",t="Rewind"},{e="💰",t="$25K"},{e="🚀",t="$75K!"}}
 	-- Group bonus row (better rewards)
-	local GREW = {{e="💵",t="$750"},{e="💰",t="$1.5K"},{e="🏠",t="Mega Mansion"},{e="💎",t="$5K"},{e="⏪",t="2x Rewind"},{e="💵",t="$11K"},{e="🚀",t="Astronaut!"}}
+	local GREW = {{e="💵",t="$3.75K"},{e="💰",t="$7.5K"},{e="🏰",t="Mega Mansion"},{e="💵",t="$18K"},{e="⏪",t="2x Rewind"},{e="💰",t="$37.5K"},{e="🚀",t="$112K!"}}
 	
 	DR.overlay = Instance.new("Frame")
 	DR.overlay.Name, DR.overlay.Size = "DailyRewards", UDim2.fromScale(1,1)
@@ -6837,16 +6960,21 @@ do
 		if not rem then return end
 		local ok, r = pcall(function() return rem:InvokeServer() end)
 		if ok and r and r.success then
-			-- Show reward message - group members get fancier rewards on Day 3
+			-- Show reward message with actual amounts
 			local txt
 			if r.rewardDay == 3 then
-				txt = r.isInGroup and "🏠 Mega Mansion Unlocked!" or "🏠 Dream Condo Unlocked!"
+				if r.specialRewardGiven == "house_already_owned" then
+					txt = "🏠 +$" .. r.totalCash .. " (already own home!)"
+				else
+					txt = r.isInGroup and "🏰 Mega Mansion + $"..r.totalCash.."!" or "🏠 Dream Condo + $"..r.totalCash.."!"
+				end
 			elseif r.rewardDay == 5 then
-				txt = r.isInGroup and "⏪ 2x Rewind Unlocked!" or "⏪ Rewind Unlocked!"
+				local rewindTxt = r.isInGroup and "⏪ 2x Free Rewinds" or "⏪ Free Rewind"
+				txt = rewindTxt .. " + $" .. r.totalCash .. "!"
 			elseif r.rewardDay == 7 then
-				txt = "🚀 Become an Astronaut!"
+				txt = "🚀 $" .. r.totalCash .. "! + 🏆 Achievement!"
 			else
-				txt = "💵 +$"..r.totalCash
+				txt = "💵 +$" .. r.totalCash
 			end
 			DR.btn.Text, DR.btn.BackgroundColor3 = txt, Color3.fromRGB(150,150,150)
 			DR.streak.Text = "🔥 Streak: " .. r.newStreak .. " days"
@@ -9762,8 +9890,18 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	end
 	
 	if shouldShowPopup then
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Add feed entry AFTER popup is dismissed!
+		-- Bug: Choice outcomes never appeared in the text feed because showResultPopup
+		-- was called without a callback, and feed entry was skipped (showPopup=true).
+		-- Now we pass a callback that adds the choice result to the feed on dismiss.
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- Prefer resultData.feedText (specific choice outcome) over lastFeedText (may include age summary)
+		local popupFeedText = (resultData and resultData.feedText and resultData.feedText ~= "") and resultData.feedText or lastFeedText
+		local popupEmoji = resultData.emoji or "📋"
+		local popupWasSuccess = resultData.wasSuccess
 		showResultPopup({
-			emoji = resultData.emoji or "📋",
+			emoji = popupEmoji,
 			title = resultData.title or "Result",
 			body = resultData.body or lastFeedText or "Life continues...",
 			happiness = resultData.happiness or deltas.happiness,
@@ -9771,8 +9909,13 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 			smarts = resultData.smarts or deltas.smarts,
 			looks = resultData.looks or deltas.looks,
 			money = resultData.money or deltas.money,
-			wasSuccess = resultData.wasSuccess, -- IMPORTANT: Pass through success flag for minigames
-		})
+			wasSuccess = popupWasSuccess, -- IMPORTANT: Pass through success flag for minigames
+		}, function()
+			-- Add the choice outcome to the text feed when popup is dismissed
+			if popupFeedText and popupFeedText ~= "" then
+				addFeedEntry(popupFeedText, popupEmoji, popupWasSuccess)
+			end
+		end)
 	elseif deltas.health and deltas.health < -15 and not isDead then
 		-- Auto-shake for MAJOR negative health (15+ drop)
 		shakeScreen(10, 0.35)
@@ -9807,8 +9950,11 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	updateFromState()
 
 	-- Add feed entry
+	-- Enhanced: Pass emoji and success info for richer feed display (minigame results, etc.)
 	if lastFeedText and lastFeedText ~= "" and not (resultData and resultData.showPopup) then
-		addFeedEntry(lastFeedText)
+		local feedEmoji = resultData and resultData.emoji or nil
+		local feedSuccess = resultData and resultData.wasSuccess or nil
+		addFeedEntry(lastFeedText, feedEmoji, feedSuccess)
 	end
 
 	-- Check if intro should be shown (shouldn't normally happen here, but safety check)
@@ -9834,8 +9980,9 @@ end)
 local ShowResult = remotesFolder:FindFirstChild("ShowResult")
 if ShowResult then
 	ShowResult.OnClientEvent:Connect(function(data)
+		local resultEmoji = data.emoji or "📋"
 		showResultPopup({
-			emoji = data.emoji or "📋",
+			emoji = resultEmoji,
 			title = data.title or "Result",
 			body = data.body or "Something happened...",
 			happiness = data.happiness,
@@ -9844,9 +9991,9 @@ if ShowResult then
 			looks = data.looks,
 			money = data.money,
 		}, function()
-			-- Callback when popup closed
+			-- Callback when popup closed - add to text feed with emoji and outcome styling
 			if data.feedText then
-				addFeedEntry(data.feedText)
+				addFeedEntry(data.feedText, resultEmoji, data.wasSuccess)
 			end
 		end)
 	end)
