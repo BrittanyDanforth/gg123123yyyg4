@@ -8271,7 +8271,7 @@ local CareerTracks = {
 
 	-- Sports path
 	sports_player = { "minor_league", "professional_athlete", "star_athlete" },
-	sports_coach = { "gym_instructor", "sports_coach", "head_coach" },
+	sports_coach = { "gym_instructor", "personal_trainer", "sports_coach", "head_coach" },
 
 	-- CRITICAL FIX: NBA and NFL career tracks for proper promotion!
 	sports_nba = { "nba_g_league", "nba_player", "nba_starter", "nba_allstar", "nba_superstar" },
@@ -8295,7 +8295,7 @@ local CareerTracks = {
 	hacker_blackhat = { "script_kiddie", "freelance_hacker", "black_hat_hacker", "elite_hacker", "cyber_crime_boss", "ransomware_kingpin" },
 
 	-- Racing path
-	racing = { "go_kart_racer", "amateur_racer", "professional_racer", "f1_driver", "racing_legend" },
+	racing = { "go_kart_racer", "amateur_racer", "professional_racer", "f1_driver", "racing_legend", "racing_team_owner" },
 
 	-- Esports path
 	-- CRITICAL FIX: Removed casual_gamer - content_creator is now entry point
