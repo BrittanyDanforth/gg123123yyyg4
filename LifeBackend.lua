@@ -23230,40 +23230,56 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Compute wasSuccess properly for text feed accent bar coloring
-	-- BUG: Accent bars were NEVER red because wasSuccess only checked jail status.
-	-- Now we check: 1) EventEngine successChance roll, 2) jail, 3) negative stat heuristic
-	-- Priority: jail always = false, then EventEngine roll, then stat-based heuristic
+	-- Compute wasSuccess for text feed accent bar coloring:
+	--   RED   = bad things happening TO you (injury, illness, arrest, failed risk)
+	--   GREEN = genuinely good outcomes (health/happiness gain, promotions, success)
+	--   BLUE  = neutral / purchases / minor stuff
+	--
+	-- KEY RULE: Money loss alone NEVER triggers red. Buying a house, car, paying
+	-- for school etc. are intentional purchases, not bad outcomes. Only health and
+	-- happiness drops (things happening TO the player) trigger red.
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local computedWasSuccess
 	if justGotIncarcerated then
-		-- Jail is always a failure
+		-- Jail/arrest is always a bad outcome
 		computedWasSuccess = false
 	elseif eventEngineWasSuccessful ~= nil then
-		-- EventEngine had a successChance roll - use that result directly
+		-- EventEngine had a successChance roll (risky action) - use that directly
 		computedWasSuccess = eventEngineWasSuccessful
 	else
-		-- No successChance roll and not jailed - infer from stat effects
-		-- If the overall effect is clearly negative, mark as failure
-		local h = effectsSummary.Happiness or 0
+		-- Infer from stat effects - focus on health and happiness, IGNORE money
 		local hp = effectsSummary.Health or 0
+		local h = effectsSummary.Happiness or 0
 		local s = effectsSummary.Smarts or 0
 		local l = effectsSummary.Looks or 0
-		local m = effectsSummary.Money or 0
-		-- Weighted sum: health matters most, then happiness, then money
-		-- Money is normalized (losing $10k isn't as bad as losing 10 health)
-		local moneyImpact = 0
-		if m < -1000 then moneyImpact = -5
-		elseif m < -100 then moneyImpact = -2
-		elseif m > 1000 then moneyImpact = 3
-		end
-		local totalImpact = h + hp + s + l + moneyImpact
-		if totalImpact < -5 then
+
+		-- ─── RED: Bad things ─────────────────────────────────────────────────
+		-- Health loss is the strongest signal (injury, illness, attack, etc.)
+		-- Happiness loss indicates emotional harm (breakup, death in family, etc.)
+		if hp <= -5 then
+			-- Any noticeable health drop = injury/illness - red
 			computedWasSuccess = false
-		elseif totalImpact > 5 then
+		elseif h <= -8 then
+			-- Significant happiness crash = bad emotional event - red
+			computedWasSuccess = false
+		elseif (h + hp) <= -6 then
+			-- Combined health+happiness drop (e.g. -3 health, -4 happiness) - red
+			computedWasSuccess = false
+
+		-- ─── GREEN: Good things ──────────────────────────────────────────────
+		elseif hp >= 5 then
+			-- Health gain (recovery, treatment, etc.) - green
 			computedWasSuccess = true
+		elseif h >= 5 and hp >= 0 then
+			-- Happy outcome that doesn't hurt health - green
+			computedWasSuccess = true
+		elseif (h + hp + s + l) >= 8 then
+			-- Overall positive stat gains across multiple stats - green
+			computedWasSuccess = true
+
+		-- ─── BLUE: Everything else ───────────────────────────────────────────
 		else
-			-- Neutral/minor effect - leave as nil (client shows blue accent bar)
+			-- Minor changes, purchases, neutral outcomes, money-only effects
 			computedWasSuccess = nil
 		end
 	end
