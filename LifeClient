@@ -2547,10 +2547,15 @@ local function addFeedEntry(text, emoji, wasSuccess)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- ENHANCED FEED ENTRY: Choice outcomes get a colored accent bar + emoji indicator
 	-- Age markers stay blue, choice results get green (success) or red (failure) accents
-	-- This makes the feed much more readable and visually interesting
+	-- Layout: [accent bar 3px] [gap 8px] [emoji 20px] [gap 6px] [text fills rest]
+	-- The accent bar is flush to the left edge of the card, content sits to its right.
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isAge = text:match("years old")
 	local isChoiceOutcome = (emoji ~= nil and not isAge)
+
+	-- Bar dimensions for choice outcome accent bars
+	local barWidth = 3
+	local barGap = 8 -- space between bar and content
 
 	local entry = Instance.new("Frame")
 	entry.Size = UDim2.new(1, 0, 0, 0)
@@ -2562,8 +2567,9 @@ local function addFeedEntry(text, emoji, wasSuccess)
 	entry.Parent = feedScroll
 	corner(entry, 10)
 
-	-- Choice outcome entries get a colored left accent bar
-	if isChoiceOutcome then
+	-- For choice outcomes with emoji, show accent bar + emoji + text
+	if isChoiceOutcome and emoji and emoji ~= "" then
+		-- Determine accent color: green = good, red = bad, blue = neutral
 		local accentColor
 		if wasSuccess == false then
 			accentColor = C.Red
@@ -2573,28 +2579,29 @@ local function addFeedEntry(text, emoji, wasSuccess)
 			accentColor = C.Blue
 		end
 
-		local accentBar = Instance.new("Frame")
-		accentBar.Size = UDim2.new(0, 4, 1, 0)
-		accentBar.Position = UDim2.new(0, 0, 0, 0)
-		accentBar.BackgroundColor3 = accentColor
-		accentBar.BorderSizePixel = 0
-		accentBar.ZIndex = 2
-		accentBar.Parent = entry
+		-- ═══════════════════════════════════════════════════════════════════════════
+		-- Layout: accent bar flush to left card edge, content to its right.
+		--
+		--   entry (card, rounded corners, UIPadding creates left offset for bar+gap)
+		--     UIPadding (left = barWidth+barGap, right = 10, top/bottom = 8)
+		--     contentFrame (no Position, auto-sizes Y, drives entry auto-height)
+		--       UIListLayout horizontal
+		--       emojiLabel (20px)
+		--       textLabel (fills rest)
+		--     accentBar (Position offset negatively past left padding to card edge)
+		--
+		-- UIPadding reserves space on the left for the accent bar. Content fills
+		-- the remaining area naturally. The accent bar uses a negative X offset
+		-- to position itself at the true left edge of the card, past the padding.
+		-- ═══════════════════════════════════════════════════════════════════════════
+		local leftPad = barWidth + barGap
+		local topPad = 8
+		local bottomPad = 8
+		pad(entry, leftPad, 10, topPad, bottomPad)
 
-		-- Round only left corners of accent bar
-		local accentCorner = Instance.new("UICorner")
-		accentCorner.CornerRadius = UDim.new(0, 4)
-		accentCorner.Parent = accentBar
-
-		-- Extra left padding to account for accent bar
-		pad(entry, 14, 12, 10, 10)
-	else
-		pad(entry, 12, 12, 10, 10)
-	end
-
-	-- For choice outcomes with emoji, show emoji + text in a horizontal layout
-	if isChoiceOutcome and emoji and emoji ~= "" then
+		-- Content area: emoji + text laid out horizontally, drives entry auto-height
 		local contentFrame = Instance.new("Frame")
+		contentFrame.Name = "Content"
 		contentFrame.Size = UDim2.new(1, 0, 0, 0)
 		contentFrame.AutomaticSize = Enum.AutomaticSize.Y
 		contentFrame.BackgroundTransparency = 1
@@ -2608,6 +2615,7 @@ local function addFeedEntry(text, emoji, wasSuccess)
 
 		-- Emoji indicator
 		local emojiLabel = Instance.new("TextLabel")
+		emojiLabel.Name = "Emoji"
 		emojiLabel.Size = UDim2.new(0, 20, 0, 18)
 		emojiLabel.BackgroundTransparency = 1
 		emojiLabel.Font = F.Body
@@ -2619,6 +2627,7 @@ local function addFeedEntry(text, emoji, wasSuccess)
 
 		-- Text content
 		local label = Instance.new("TextLabel")
+		label.Name = "Label"
 		label.Size = UDim2.new(1, -26, 0, 0)
 		label.AutomaticSize = Enum.AutomaticSize.Y
 		label.BackgroundTransparency = 1
@@ -2635,17 +2644,34 @@ local function addFeedEntry(text, emoji, wasSuccess)
 		label.LayoutOrder = 2
 		label.Parent = contentFrame
 
-		-- Track for dark mode updates (use isChoiceOutcome flag)
+		-- Accent bar: thin colored strip at the true left edge of the card
+		-- Negative X position pulls it back past the left UIPadding to the card border.
+		-- Height uses scale 1 plus offset to cover the full card including top/bottom padding.
+		local accentBar = Instance.new("Frame")
+		accentBar.Name = "AccentBar"
+		accentBar.Size = UDim2.new(0, barWidth, 1, topPad + bottomPad)
+		accentBar.Position = UDim2.new(0, -leftPad, 0, -topPad)
+		accentBar.BackgroundColor3 = accentColor
+		accentBar.BorderSizePixel = 0
+		accentBar.ZIndex = 2
+		accentBar.Parent = entry
+
+		-- Track for dark mode updates
 		table.insert(darkModeFeedEntries, { entry = entry, label = label, isAge = false, isChoiceOutcome = true })
 
+		-- Fade-in animation
 		entry.BackgroundTransparency = 1
 		label.TextTransparency = 1
 		emojiLabel.TextTransparency = 1
+		accentBar.BackgroundTransparency = 1
 		tween(entry, TweenInfo.new(0.2), { BackgroundTransparency = 0 })
 		tween(label, TweenInfo.new(0.2), { TextTransparency = 0 })
 		tween(emojiLabel, TweenInfo.new(0.2), { TextTransparency = 0 })
+		tween(accentBar, TweenInfo.new(0.2), { BackgroundTransparency = 0 })
 	else
 		-- Standard feed entry (age markers, plain text entries)
+		pad(entry, 12, 12, 10, 10)
+
 		local label = Instance.new("TextLabel")
 		label.Size = UDim2.new(1, 0, 0, 0)
 		label.AutomaticSize = Enum.AutomaticSize.Y
@@ -2666,12 +2692,14 @@ local function addFeedEntry(text, emoji, wasSuccess)
 		-- Track for dark mode updates
 		table.insert(darkModeFeedEntries, { entry = entry, label = label, isAge = isAge })
 
+		-- Fade-in animation
 		entry.BackgroundTransparency = 1
 		label.TextTransparency = 1
 		tween(entry, TweenInfo.new(0.2), { BackgroundTransparency = 0 })
 		tween(label, TweenInfo.new(0.2), { TextTransparency = 0 })
 	end
 
+	-- Auto-scroll feed to bottom
 	task.defer(function()
 		feedScroll.CanvasPosition = Vector2.new(
 			0,
@@ -9953,7 +9981,13 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	-- Enhanced: Pass emoji and success info for richer feed display (minigame results, etc.)
 	if lastFeedText and lastFeedText ~= "" and not (resultData and resultData.showPopup) then
 		local feedEmoji = resultData and resultData.emoji or nil
-		local feedSuccess = resultData and resultData.wasSuccess or nil
+		-- CRITICAL FIX: Don't use "resultData.wasSuccess or nil" because Lua short-circuit
+		-- turns false into nil! (false or nil) == nil, so wasSuccess=false was lost.
+		-- This caused accent bars to NEVER be red for non-popup feed entries.
+		local feedSuccess = nil
+		if resultData and resultData.wasSuccess ~= nil then
+			feedSuccess = resultData.wasSuccess
+		end
 		addFeedEntry(lastFeedText, feedEmoji, feedSuccess)
 	end
 

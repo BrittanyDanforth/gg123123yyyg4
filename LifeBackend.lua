@@ -22843,6 +22843,8 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 
 	-- CRITICAL: Track jail state BEFORE event processing to detect incarceration
 	local wasInJailBefore = state.InJail or false
+	-- Track EventEngine success/fail result for accent bar coloring
+	local eventEngineWasSuccessful = nil -- nil = no successChance roll, true/false = roll result
 
 	if choice.effects or eventDef.source == "lifeevents" or eventDef.source == "stage" then
 		-- CRITICAL FIX: Ensure Stats exists before cloning to prevent nil error
@@ -22905,6 +22907,12 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		-- instead of the success or failure specific text from the event definition
 		if result and result.feedText and result.feedText ~= "" then
 			feedText = result.feedText
+		end
+		-- CRITICAL FIX: Capture EventEngine's wasSuccessful for accent bar coloring
+		-- Without this, the text feed accent bar was ALWAYS green/blue and never red
+		-- because wasSuccess only checked justGotIncarcerated (jail), ignoring successChance rolls
+		if result and result.wasSuccessful ~= nil then
+			eventEngineWasSuccessful = result.wasSuccessful
 		end
 	else
 		self:applyStatChanges(state, choice.deltas)
@@ -23221,6 +23229,61 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		end
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- Compute wasSuccess for text feed accent bar coloring:
+	--   RED   = bad things happening TO you (injury, illness, arrest, failed risk)
+	--   GREEN = genuinely good outcomes (health/happiness gain, promotions, success)
+	--   BLUE  = neutral / purchases / minor stuff
+	--
+	-- KEY RULE: Money loss alone NEVER triggers red. Buying a house, car, paying
+	-- for school etc. are intentional purchases, not bad outcomes. Only health and
+	-- happiness drops (things happening TO the player) trigger red.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local computedWasSuccess
+	if justGotIncarcerated then
+		-- Jail/arrest is always a bad outcome
+		computedWasSuccess = false
+	elseif eventEngineWasSuccessful ~= nil then
+		-- EventEngine had a successChance roll (risky action) - use that directly
+		computedWasSuccess = eventEngineWasSuccessful
+	else
+		-- Infer from stat effects - focus on health and happiness, IGNORE money
+		local hp = effectsSummary.Health or 0
+		local h = effectsSummary.Happiness or 0
+		local s = effectsSummary.Smarts or 0
+		local l = effectsSummary.Looks or 0
+
+		-- ─── RED: Bad things ─────────────────────────────────────────────────
+		-- Health loss is the strongest signal (injury, illness, attack, etc.)
+		-- Happiness loss indicates emotional harm (breakup, death in family, etc.)
+		if hp <= -5 then
+			-- Any noticeable health drop = injury/illness - red
+			computedWasSuccess = false
+		elseif h <= -8 then
+			-- Significant happiness crash = bad emotional event - red
+			computedWasSuccess = false
+		elseif (h + hp) <= -6 then
+			-- Combined health+happiness drop (e.g. -3 health, -4 happiness) - red
+			computedWasSuccess = false
+
+		-- ─── GREEN: Good things ──────────────────────────────────────────────
+		elseif hp >= 5 then
+			-- Health gain (recovery, treatment, etc.) - green
+			computedWasSuccess = true
+		elseif h >= 5 and hp >= 0 then
+			-- Happy outcome that doesn't hurt health - green
+			computedWasSuccess = true
+		elseif (h + hp + s + l) >= 8 then
+			-- Overall positive stat gains across multiple stats - green
+			computedWasSuccess = true
+
+		-- ─── BLUE: Everything else ───────────────────────────────────────────
+		else
+			-- Minor changes, purchases, neutral outcomes, money-only effects
+			computedWasSuccess = nil
+		end
+	end
+
 	resultData = {
 		showPopup = true,
 		emoji = jailPopupEmoji or eventDef.emoji,
@@ -23232,7 +23295,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		smarts = effectsSummary.Smarts,
 		looks = effectsSummary.Looks,
 		money = effectsSummary.Money,
-		wasSuccess = not justGotIncarcerated, -- Mark as failure if caught
+		wasSuccess = computedWasSuccess,
 	}
 
 	if pending.queue then
@@ -33065,31 +33128,60 @@ function LifeBackend:startStoryPath(player, pathId)
 	local oldPathId = state.Paths.active or state.ActivePath
 	if oldPathId and oldPathId ~= pathId then
 		state.Flags = state.Flags or {}
-		-- Clear pursuit flags from old path (but NOT earned/confirmed flags)
+		-- ═══════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: When switching paths, FULLY DEACTIVATE the old path.
+		-- Previous code only cleared "pursuit" flags but left ALL earned flags active,
+		-- which caused superhero events, endorsement deals, and fame to persist
+		-- even after switching to a completely different path like celebrity/royalty.
+		-- 
+		-- Now we clear EVERYTHING path-specific. The player chose to leave that life.
+		-- They can still have memories (event history) but the FLAGS and STATE that
+		-- drive event selection must be cleared.
+		-- ═══════════════════════════════════════════════════════════════════════════
 		if oldPathId == "superhero" then
-			state.Flags.pursuing_powers = nil
-			state.Flags.superhero_aspirant = nil
-			state.Flags.power_interest = nil
-			-- Keep: has_powers, superhero_path_started, power_discovered, hero_path, villain_path
-			-- These are EARNED and don't go away
-			if not state.Flags.has_powers then
-				-- If they never actually got powers, clear path start flag too
-				state.Flags.superhero_path_started = nil
-				state.Flags.awaiting_powers = nil
-				state.Flags.power_eligible = nil
+			-- Clear ALL superhero-related flags
+			local superheroFlags = {
+				"pursuing_powers", "superhero_aspirant", "power_interest", "awaiting_powers",
+				"power_eligible", "superhero_path_started", "has_powers", "power_discovered",
+				"superhero_confirmed", "hero_path", "villain_path", "hero_mindset",
+				"villain_mindset", "self_interest", "powers_path_chosen",
+				"strength_power", "speed_power", "telepathy_power", "flight_power",
+				"invisibility_power", "elemental_power", "healing_power", "tech_power",
+				"power_type", "power_level", "power_control", "power_progress",
+				"superhero_progress", "superhero_stage", "training_sessions",
+				"training_intense", "studied_powers", "power_knowledge",
+				"major_crisis_faced", "crisis_phase", "crisis_approach", "crisis_risk",
+				"world_saved", "world_conquered", "in_hero_team", "has_nemesis",
+				"government_ally", "government_registered", "friend_knows_secret",
+				"trusted_friend", "superhero_fan_met", "defeated_mirror",
+				"rising_threat_complete", "last_superhero_event_age",
+			}
+			for _, flag in ipairs(superheroFlags) do
+				state.Flags[flag] = nil
 			end
+			-- Clear superhero-related pending story arcs
+			if state.PendingStoryArcs then
+				for arcId, _ in pairs(state.PendingStoryArcs) do
+					if arcId:find("crisis") or arcId:find("hero") or arcId:find("threat") then
+						state.PendingStoryArcs[arcId] = nil
+					end
+				end
+			end
+			-- Reset Fame gained from superhero path
+			state.Fame = math.max(0, (state.Fame or 0) - 30) -- Lose some fame from leaving hero life
 		elseif oldPathId == "double_lives" then
-			state.Flags.pursuing_secret_life = nil
-			state.Flags.double_lives_aspirant = nil
-			state.Flags.interested_in_secret_work = nil
-			state.Flags.open_to_recruitment = nil
-			-- Keep: has_secret_identity, corporate_spy, etc. - these are EARNED
-			if not state.Flags.has_secret_identity then
-				-- If they never actually got a secret identity, clear path start flag too
-				state.Flags.double_lives_path_started = nil
+			local doubleLivesFlags = {
+				"pursuing_secret_life", "double_lives_aspirant", "interested_in_secret_work",
+				"open_to_recruitment", "double_lives_path_started", "has_secret_identity",
+				"corporate_spy", "secret_agent", "undercover_operative",
+			}
+			for _, flag in ipairs(doubleLivesFlags) do
+				state.Flags[flag] = nil
 			end
 		end
-		print("[StartPath] Cleared pursuit flags from old path:", oldPathId, "-> new path:", pathId)
+		-- Clear the old path from Paths table
+		state.Paths[oldPathId] = nil
+		print("[StartPath] FULLY cleared old path state:", oldPathId, "-> switching to:", pathId)
 	end
 	
 	state.Paths[pathId] = 0

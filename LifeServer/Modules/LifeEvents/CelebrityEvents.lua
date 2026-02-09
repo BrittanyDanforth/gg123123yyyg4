@@ -978,6 +978,14 @@ CelebrityEvents.GeneralFameEvents = {
 		minFame = 40,
 		cooldown = 3, -- CRITICAL FIX: Prevent spam
 		maxOccurrences = 6, -- CRITICAL FIX: Limit endorsements per life
+		isCelebrityOnly = true, -- CRITICAL FIX: Only for actual celebrities, not random famous people
+		-- CRITICAL FIX: Require an actual celebrity/fame career, not just any fame
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			-- Must have a fame-related career or be a confirmed celebrity
+			return flags.fame_career or flags.celebrity_career_chosen or flags.content_creator
+				or flags.is_famous_athlete or flags.is_musician or flags.is_actor
+		end,
 		choices = {
 			{
 				text = "Accept the deal",
@@ -2188,7 +2196,8 @@ CelebrityEvents.GeneralFameEvents = {
 		emoji = "🎬",
 		text = "It's the world premiere of your biggest movie! The red carpet stretches endlessly.",
 		minFame = 50,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		isCelebrityOnly = true, -- CRITICAL FIX: Only for actual celebrities
+		cooldown = 4,
 		maxOccurrences = 8,
 		choices = {
 			{
