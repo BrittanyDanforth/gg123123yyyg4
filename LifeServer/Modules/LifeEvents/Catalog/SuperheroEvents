@@ -1548,6 +1548,7 @@ SuperheroEvents.TrainingEvents = {
 					state.Flags = state.Flags or {}
 					state.Flags.power_level = safeNumFlag(state, "power_level", 1) + 1
 					state.Flags.training_intense = true
+					state.Flags.training_sessions = safeNumFlag(state, "training_sessions", 0) + 1
 					-- CRITICAL FIX: Give power_progress for StoryPathsScreen advancement!
 					state.Flags.power_progress = safeNumFlag(state, "power_progress", 0) + 3
 					state.Flags.superhero_progress = safeNumFlag(state, "superhero_progress", 0) + 3
@@ -1567,6 +1568,7 @@ SuperheroEvents.TrainingEvents = {
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.power_control = math.min(100, getPowerControl(state) + 10)
+					state.Flags.training_sessions = safeNumFlag(state, "training_sessions", 0) + 1
 					-- CRITICAL FIX: Give power_progress for StoryPathsScreen advancement!
 					state.Flags.power_progress = safeNumFlag(state, "power_progress", 0) + 2
 					state.Flags.superhero_progress = safeNumFlag(state, "superhero_progress", 0) + 2
@@ -1579,6 +1581,8 @@ SuperheroEvents.TrainingEvents = {
 				setFlags = { studied_powers = true },
 				feedText = "You learned about others like you...",
 				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.training_sessions = safeNumFlag(state, "training_sessions", 0) + 1
 					-- CRITICAL FIX: power_knowledge could be boolean (set by setFlags = { studied_powers = true })
 					local currentKnowledge = state.Flags.power_knowledge
 					if type(currentKnowledge) ~= "number" then currentKnowledge = 0 end
@@ -3487,7 +3491,7 @@ SuperheroEvents.CrisisEvents = {
 		category = "superhero_crisis",
 		weight = 10,
 		baseChance = 0.25,
-		minAge = 20,
+		minAge = 22,
 		oneTime = true,
 		isMilestone = true,
 		storyArcId = "city_crisis",
@@ -3496,11 +3500,17 @@ SuperheroEvents.CrisisEvents = {
 		requiresFlags = { has_powers = true },
 		blockedByFlags = { major_crisis_faced = true },
 
+		-- CRITICAL FIX: Crisis events require ACTUAL TRAINING, not just path chosen
+		-- Player must have done at least 2 training events (progress >= 20) and be stage 4+
+		-- This prevents jumping straight from "I have powers" to "CITY UNDER ATTACK"
 		eligibility = function(state)
-			local stage = state.Flags and state.Flags.superhero_stage or 0
-			local progress = state.Flags and state.Flags.power_progress or 0
-			local hasPath = state.Flags and (state.Flags.hero_path or state.Flags.villain_path)
-			return hasPath and (stage >= 3 or progress >= 15)
+			local flags = state.Flags or {}
+			local stage = flags.superhero_stage or 0
+			local progress = flags.power_progress or 0
+			local hasPath = flags.hero_path or flags.villain_path
+			local trainingSessions = flags.training_sessions or 0
+			-- Must have chosen a path AND done real training
+			return hasPath and stage >= 4 and (progress >= 25 or trainingSessions >= 2)
 		end,
 		
 		choices = function(state)
@@ -4540,11 +4550,13 @@ local MoreCrisisEvents = {
 		cooldown = 5,
 		requiresFlags = { has_powers = true },
 		
-		-- CRITICAL FIX: Require progress >= 35 (Rising stage) - this is a PUBLIC event!
+		-- CRITICAL FIX: Require solid training before city-level events
 		eligibility = function(state)
-			local progress = state.Flags and state.Flags.power_progress or 0
-			local stage = state.Flags and state.Flags.superhero_stage or 0
-			return progress >= 35 or stage >= 4 -- Must be publicly known
+			local flags = state.Flags or {}
+			local progress = flags.power_progress or 0
+			local stage = flags.superhero_stage or 0
+			local trainingSessions = flags.training_sessions or 0
+			return (progress >= 35 or stage >= 5) and trainingSessions >= 3
 		end,
 
 		-- CRITICAL FIX #POWER-AWARE-5: Power-specific city crisis response!
@@ -4609,11 +4621,14 @@ local MoreCrisisEvents = {
 		isMilestone = true,
 		requiresFlags = { has_powers = true },
 		blockedByFlags = { world_saved = true, world_conquered = true },
-		-- CRITICAL FIX: World-level threats only for LEGENDARY heroes (Stage 5+)
+		-- CRITICAL FIX: World-level threats only for EXPERIENCED heroes (Stage 6+, completed a crisis)
 		eligibility = function(state)
-			local stage = state.Flags and state.Flags.superhero_stage or 0
-			local hasPath = state.Flags and (state.Flags.hero_path or state.Flags.villain_path)
-			return hasPath and stage >= 5 -- Legendary stage only
+			local flags = state.Flags or {}
+			local stage = flags.superhero_stage or 0
+			local hasPath = flags.hero_path or flags.villain_path
+			local hasCrisisExperience = flags.major_crisis_faced or flags.crisis_complete
+			local trainingSessions = flags.training_sessions or 0
+			return hasPath and stage >= 6 and hasCrisisExperience and trainingSessions >= 4
 		end,
 
 		-- CRITICAL FIX #POWER-AWARE-6: Power-specific world threat response!
@@ -6387,21 +6402,23 @@ SuperheroEvents.MissionChainEvents = {
 		text = "People have been going missing in your city. The police are stumped. But you've noticed something they haven't - all the missing people had one thing in common. They were ALL showing signs of developing powers.",
 		question = "Someone is targeting people with powers. How do you investigate?",
 		category = "superhero_mission",
-		weight = 20,
-		baseChance = 0.50,
-		minAge = 18,
+		weight = 15,
+		baseChance = 0.40,
+		minAge = 22,
 		oneTime = true,
 		storyArcId = "rising_threat",
 		storyArcStep = 1,
 		storyArcTotal = 3,
 		requiresFlags = { has_powers = true },
 		blockedByFlags = { rising_threat_complete = true, in_prison = true },
+		-- CRITICAL FIX: Missions require actual training, not just stage
 		eligibility = function(state)
 			local flags = state.Flags or {}
 			if not flags.has_powers then return false end
 			local stage = flags.superhero_stage or 0
 			local progress = flags.power_progress or 0
-			return stage >= 3 or progress >= 20
+			local trainingSessions = flags.training_sessions or 0
+			return (stage >= 4 or progress >= 25) and trainingSessions >= 2
 		end,
 		choices = {
 			{

@@ -1931,6 +1931,13 @@ local function canEventTrigger(event, state)
 			career_sports = 3,    -- At least 3 years between sports events (was 2)
 			career_influencer = 3, -- At least 3 years between influencer events (was 2)
 			career_streaming = 3,  -- At least 3 years between streaming events (was 2)
+			-- Superhero category cooldowns - prevent superhero events from overpowering normal life
+			superhero = 2,             -- At least 2 years between generic superhero events
+			superhero_training = 2,    -- At least 2 years between training events
+			superhero_crisis = 5,      -- At least 5 years between crisis events
+			superhero_mission = 3,     -- At least 3 years between mission events
+			superhero_nemesis = 4,     -- At least 4 years between nemesis events
+			superhero_identity = 3,    -- At least 3 years between identity events
 			-- Life category cooldowns - CRITICAL FIX #920-930: Increased to reduce spam
 			family = 4,           -- CRITICAL FIX: At least 4 years between family events (was 3)
 			romance = 4,          -- CRITICAL FIX: At least 4 years between romance events (was 3)
@@ -4552,10 +4559,11 @@ function LifeEvents.buildYearQueue(state, options)
 	-- If we skip milestones (30% chance), fall through to regular event selection for variety!
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #STORY-ARC-1: STORY ARC FOLLOWUP EVENT INJECTION!
-	-- BUG: Story arc events (like big_heist_team_assembly) were sometimes triggering
-	-- randomly through normal selection, OR not triggering at all when scheduled!
-	-- FIX: Check PendingStoryArcs and inject scheduled events as HIGH PRIORITY!
+	-- STORY ARC FOLLOWUP EVENT INJECTION
+	-- Scheduled story arc events (from PendingStoryArcs) get injected with high priority.
+	-- Same-year chains (targetAge == scheduledAt, e.g. multi-phase crisis within one year)
+	-- return early since they're part of one continuous event.
+	-- Next-year followups DON'T return early, allowing normal life events alongside them.
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if state.PendingStoryArcs then
 		for arcId, arcData in pairs(state.PendingStoryArcs) do
@@ -4569,7 +4577,19 @@ function LifeEvents.buildYearQueue(state, options)
 						print("[LifeEvents] 📖 INJECTING STORY ARC FOLLOWUP:", arcData.eventId, "| Arc:", arcId, "| Age:", age)
 						table.insert(selectedEvents, followupEvent)
 						recordEventShown(state, followupEvent)
-						return selectedEvents -- Story arc followups take HIGH priority!
+						-- Only return early for SAME-YEAR chains (multi-phase events like city crisis)
+						-- Next-year followups should allow normal events alongside them
+						local isSameYearChain = arcData.scheduledAt and arcData.scheduledAt == arcData.targetAge
+						if isSameYearChain then
+							return selectedEvents -- Same-year multi-phase chain - exclusive
+						end
+						-- For next-year followups, continue selecting normal events too!
+						-- Track superhero event for cooldown
+						if followupEvent.category and tostring(followupEvent.category):find("superhero") then
+							state.Flags = state.Flags or {}
+							state.Flags.last_superhero_event_age = age
+						end
+						break -- Only inject one story arc followup per year
 					elseif occurCount > 0 then
 						-- Event already shown, clear the pending arc
 						print("[LifeEvents] 📖 Story arc event already shown, clearing:", arcData.eventId)
@@ -4813,23 +4833,69 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 	end
 	
-	-- SUPERHERO HAS POWERS: 40% chance to get a superhero event each year
-	-- CRITICAL FIX #PATH-INJECT-1: Don't early return for regular superhero events!
-	-- Early returns were causing yearly variety to drop. Only milestone/critical events should return early.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO EVENT INJECTION (if player has powers)
+	-- 
+	-- CRITICAL FIX: Reduced from 40% to 25% chance per year. Added cooldown so
+	-- superhero events can't fire every single year, allowing normal life events
+	-- (career, relationships, family, etc.) to still progress naturally.
+	--
+	-- TRAINING PRIORITY: Before the player has done enough training (training_sessions < 3),
+	-- ONLY training events are eligible. Crisis/mission/nemesis events are blocked
+	-- until the player has actually trained. This prevents "immediately got a crisis"
+	-- and ensures proper story progression: discovery → training → missions → crisis.
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	local superheroEventInjected = false
 	if flags.has_powers then
-		local superheroEvents = EventsByCategory["superhero"] or {}
-		-- Also check superhero-related categories
-		-- CRITICAL FIX: Added superhero_training so training events fire at stages 2-3!
-		local additionalCategories = { "superhero_discovery", "superhero_alignment", "superhero_identity", "superhero_mission", "superhero_nemesis", "superhero_crisis", "superhero_training" }
-		for _, catName in ipairs(additionalCategories) do
-			local catEvents = EventsByCategory[catName] or {}
-			for _, evt in ipairs(catEvents) do
-				table.insert(superheroEvents, evt)
-			end
+		-- Cooldown: Skip superhero injection if we had one recently
+		local lastSuperheroAge = flags.last_superhero_event_age or 0
+		local superheroAge = age
+		local yearsSinceLastSuperhero = superheroAge - lastSuperheroAge
+		local trainingSessions = flags.training_sessions or 0
+		
+		-- Dynamic injection rate based on training progress:
+		-- - Undertrained (< 2 sessions): 35% but ONLY training events
+		-- - Training complete (2-4 sessions): 25% for all events, 1-year cooldown
+		-- - Veteran (5+ sessions): 20% for all events, 2-year cooldown between non-training
+		local injectionChance
+		local minCooldownYears
+		if trainingSessions < 2 then
+			injectionChance = 0.35 -- Higher chance to get training started
+			minCooldownYears = 1
+		elseif trainingSessions < 5 then
+			injectionChance = 0.25
+			minCooldownYears = 1
+		else
+			injectionChance = 0.20
+			minCooldownYears = 2
 		end
 		
-		if #superheroEvents > 0 and RANDOM_LOCAL:NextNumber() < 0.40 then
+		-- Apply cooldown (skip if too soon after last superhero event)
+		local cooldownOk = yearsSinceLastSuperhero >= minCooldownYears
+		
+		if cooldownOk and RANDOM_LOCAL:NextNumber() < injectionChance then
+			-- Build list of eligible superhero events
+			local superheroEvents = {}
+			local trainingOnly = trainingSessions < 2 -- Force training-only until player has trained
+			
+			if trainingOnly then
+				-- ONLY training events until player has done real training
+				local trainingEvents = EventsByCategory["superhero_training"] or {}
+				for _, evt in ipairs(trainingEvents) do
+					table.insert(superheroEvents, evt)
+				end
+			else
+				-- All superhero categories available
+				local allCategories = { "superhero", "superhero_discovery", "superhero_alignment", "superhero_identity", "superhero_mission", "superhero_nemesis", "superhero_crisis", "superhero_training" }
+				for _, catName in ipairs(allCategories) do
+					local catEvents = EventsByCategory[catName] or {}
+					for _, evt in ipairs(catEvents) do
+						table.insert(superheroEvents, evt)
+					end
+				end
+			end
+			
+			-- Filter to eligible events
 			local eligibleEvents = {}
 			for _, event in ipairs(superheroEvents) do
 				if canEventTrigger(event, state) then
@@ -4845,12 +4911,13 @@ function LifeEvents.buildYearQueue(state, options)
 				table.insert(selectedEvents, chosenEvent)
 				recordEventShown(state, chosenEvent)
 				superheroEventInjected = true
-				-- CRITICAL FIX: Only return early for milestone events (crisis, nemesis, world-level)
-				-- Regular superhero events should continue to allow other life events
-				if chosenEvent.isMilestone or chosenEvent.priority == "critical" then
+				-- Track when last superhero event fired for cooldown
+				state.Flags.last_superhero_event_age = age
+				-- Don't return early! Let normal events also be selected for variety.
+				-- The only exception: story arc milestones that MUST be the only event
+				if chosenEvent.storyArcId and chosenEvent.isMilestone then
 					return selectedEvents
 				end
-				-- Otherwise, continue to select additional events for variety!
 			end
 		end
 	end
@@ -8921,6 +8988,19 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 	
 	-- Sort by priority (highest first)
 	table.sort(outcome.suggestedProducts, function(a, b) return a.priority > b.priority end)
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CENTRALIZED: Increment training_sessions for ANY superhero_training category event
+	-- This gates crisis/mission events behind actual training, preventing players from
+	-- jumping straight from "I have powers" to "CITY UNDER ATTACK" with no training.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local eventCategory = eventDef.category or eventDef._category or ""
+	if eventCategory == "superhero_training" then
+		state.Flags = state.Flags or {}
+		local current = state.Flags.training_sessions
+		if type(current) ~= "number" then current = 0 end
+		state.Flags.training_sessions = current + 1
+	end
 	
 	return outcome
 end
