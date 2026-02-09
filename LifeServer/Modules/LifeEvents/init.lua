@@ -4572,8 +4572,19 @@ function LifeEvents.buildYearQueue(state, options)
 				local followupEvent = AllEvents[arcData.eventId]
 				if followupEvent then
 					local occurCount = (history.occurrences[arcData.eventId] or 0)
-					-- Only inject if not already shown and passes canEventTrigger
-					if occurCount == 0 and canEventTrigger(followupEvent, state) then
+					-- Story arc followups BYPASS canEventTrigger (cooldowns, category limits, etc.)
+					-- They're already scheduled and validated - they MUST fire or the chain breaks.
+					-- Only check: not already shown + basic flag requirements
+					local flagsOk = true
+					if followupEvent.requiresFlags then
+						for flagName, flagValue in pairs(followupEvent.requiresFlags) do
+							if not state.Flags or state.Flags[flagName] ~= flagValue then
+								flagsOk = false
+								break
+							end
+						end
+					end
+					if occurCount == 0 and flagsOk then
 						print("[LifeEvents] 📖 INJECTING STORY ARC FOLLOWUP:", arcData.eventId, "| Arc:", arcId, "| Age:", age)
 						table.insert(selectedEvents, followupEvent)
 						recordEventShown(state, followupEvent)
@@ -4584,7 +4595,6 @@ function LifeEvents.buildYearQueue(state, options)
 							return selectedEvents -- Same-year multi-phase chain - exclusive
 						end
 						-- For next-year followups, continue selecting normal events too!
-						-- Track superhero event for cooldown
 						if followupEvent.category and tostring(followupEvent.category):find("superhero") then
 							state.Flags = state.Flags or {}
 							state.Flags.last_superhero_event_age = age

@@ -33128,31 +33128,60 @@ function LifeBackend:startStoryPath(player, pathId)
 	local oldPathId = state.Paths.active or state.ActivePath
 	if oldPathId and oldPathId ~= pathId then
 		state.Flags = state.Flags or {}
-		-- Clear pursuit flags from old path (but NOT earned/confirmed flags)
+		-- ═══════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: When switching paths, FULLY DEACTIVATE the old path.
+		-- Previous code only cleared "pursuit" flags but left ALL earned flags active,
+		-- which caused superhero events, endorsement deals, and fame to persist
+		-- even after switching to a completely different path like celebrity/royalty.
+		-- 
+		-- Now we clear EVERYTHING path-specific. The player chose to leave that life.
+		-- They can still have memories (event history) but the FLAGS and STATE that
+		-- drive event selection must be cleared.
+		-- ═══════════════════════════════════════════════════════════════════════════
 		if oldPathId == "superhero" then
-			state.Flags.pursuing_powers = nil
-			state.Flags.superhero_aspirant = nil
-			state.Flags.power_interest = nil
-			-- Keep: has_powers, superhero_path_started, power_discovered, hero_path, villain_path
-			-- These are EARNED and don't go away
-			if not state.Flags.has_powers then
-				-- If they never actually got powers, clear path start flag too
-				state.Flags.superhero_path_started = nil
-				state.Flags.awaiting_powers = nil
-				state.Flags.power_eligible = nil
+			-- Clear ALL superhero-related flags
+			local superheroFlags = {
+				"pursuing_powers", "superhero_aspirant", "power_interest", "awaiting_powers",
+				"power_eligible", "superhero_path_started", "has_powers", "power_discovered",
+				"superhero_confirmed", "hero_path", "villain_path", "hero_mindset",
+				"villain_mindset", "self_interest", "powers_path_chosen",
+				"strength_power", "speed_power", "telepathy_power", "flight_power",
+				"invisibility_power", "elemental_power", "healing_power", "tech_power",
+				"power_type", "power_level", "power_control", "power_progress",
+				"superhero_progress", "superhero_stage", "training_sessions",
+				"training_intense", "studied_powers", "power_knowledge",
+				"major_crisis_faced", "crisis_phase", "crisis_approach", "crisis_risk",
+				"world_saved", "world_conquered", "in_hero_team", "has_nemesis",
+				"government_ally", "government_registered", "friend_knows_secret",
+				"trusted_friend", "superhero_fan_met", "defeated_mirror",
+				"rising_threat_complete", "last_superhero_event_age",
+			}
+			for _, flag in ipairs(superheroFlags) do
+				state.Flags[flag] = nil
 			end
+			-- Clear superhero-related pending story arcs
+			if state.PendingStoryArcs then
+				for arcId, _ in pairs(state.PendingStoryArcs) do
+					if arcId:find("crisis") or arcId:find("hero") or arcId:find("threat") then
+						state.PendingStoryArcs[arcId] = nil
+					end
+				end
+			end
+			-- Reset Fame gained from superhero path
+			state.Fame = math.max(0, (state.Fame or 0) - 30) -- Lose some fame from leaving hero life
 		elseif oldPathId == "double_lives" then
-			state.Flags.pursuing_secret_life = nil
-			state.Flags.double_lives_aspirant = nil
-			state.Flags.interested_in_secret_work = nil
-			state.Flags.open_to_recruitment = nil
-			-- Keep: has_secret_identity, corporate_spy, etc. - these are EARNED
-			if not state.Flags.has_secret_identity then
-				-- If they never actually got a secret identity, clear path start flag too
-				state.Flags.double_lives_path_started = nil
+			local doubleLivesFlags = {
+				"pursuing_secret_life", "double_lives_aspirant", "interested_in_secret_work",
+				"open_to_recruitment", "double_lives_path_started", "has_secret_identity",
+				"corporate_spy", "secret_agent", "undercover_operative",
+			}
+			for _, flag in ipairs(doubleLivesFlags) do
+				state.Flags[flag] = nil
 			end
 		end
-		print("[StartPath] Cleared pursuit flags from old path:", oldPathId, "-> new path:", pathId)
+		-- Clear the old path from Paths table
+		state.Paths[oldPathId] = nil
+		print("[StartPath] FULLY cleared old path state:", oldPathId, "-> switching to:", pathId)
 	end
 	
 	state.Paths[pathId] = 0
