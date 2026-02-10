@@ -285,6 +285,18 @@ local MindBody = {
 	{ id = "sleep_better", name = "Improve Sleep Habits", emoji = "😴", effect = "+5 Health +3 Happiness", minAge = 12, cost = 0 },
 	{ id = "healthy_cooking", name = "Healthy Cooking", emoji = "🥦", effect = "+4 Health +2 Smarts", minAge = 14, cost = 30 },
 	{ id = "breathing_exercises", name = "Breathing Exercises", emoji = "🌬️", effect = "+2 Health +4 Happiness", minAge = 8, cost = 0 },
+	
+	-- ═══════════════════════════════════════════════════════════════════════════
+	-- VEHICLE & PROPERTY UPGRADES - Make assets actually meaningful!
+	-- User complaint: "bought a ferrari and no car stuff popped up"
+	-- ═══════════════════════════════════════════════════════════════════════════
+	{ id = "car_wash", name = "Wash Your Car", emoji = "🚿", effect = "+Looks for vehicle +2 Happiness", minAge = 16, cost = 25, requiresFlag = "owns_vehicle" },
+	{ id = "car_maintenance", name = "Car Maintenance", emoji = "🔧", effect = "Prevent breakdowns +2 Smarts", minAge = 16, cost = 200, requiresFlag = "owns_vehicle" },
+	{ id = "car_upgrade", name = "Upgrade Car Performance", emoji = "⚡", effect = "Boost speed +5 Happiness", minAge = 18, cost = 3000, requiresFlag = "owns_vehicle" },
+	{ id = "car_customize", name = "Customize Your Ride", emoji = "🎨", effect = "New paint/rims +8 Happiness +3 Looks", minAge = 18, cost = 1500, requiresFlag = "owns_vehicle" },
+	{ id = "home_cleaning", name = "Deep Clean Home", emoji = "🧹", effect = "+3 Health +2 Happiness", minAge = 18, cost = 0, requiresFlag = "has_own_place" },
+	{ id = "home_garden", name = "Start a Garden", emoji = "🌻", effect = "+4 Happiness +2 Health", minAge = 18, cost = 100, requiresFlag = "has_own_place" },
+	{ id = "home_decorate", name = "Redecorate", emoji = "🛋️", effect = "+6 Happiness +2 Looks", minAge = 18, cost = 500, requiresFlag = "has_own_place" },
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════

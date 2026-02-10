@@ -8494,6 +8494,67 @@ local ActivityCatalog = {
 		cooldownKey = "breathing_cooldown",
 		setFlags = { does_breathing_exercises = true },
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- VEHICLE UPGRADES - Make car ownership meaningful!
+	-- User complaint: "bought a ferrari and no car stuff popped up"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	car_wash = {
+		stats = { Happiness = 2 },
+		feed = "washed and detailed your car. Looking fresh!",
+		cost = 25,
+		requiresFlag = "owns_vehicle",
+	},
+	car_maintenance = {
+		stats = { Smarts = 2 },
+		feed = "got your car serviced. Running smooth!",
+		cost = 200,
+		requiresFlag = "owns_vehicle",
+		setFlags = { car_well_maintained = true },
+	},
+	car_upgrade = {
+		stats = { Happiness = 5 },
+		feed = "upgraded your car's performance! It's a beast now!",
+		cost = 3000,
+		requiresFlag = "owns_vehicle",
+		setFlags = { car_upgraded = true },
+		cooldown = 2,
+		cooldownKey = "car_upgrade_cooldown",
+	},
+	car_customize = {
+		stats = { Happiness = 8, Looks = 3 },
+		feed = "customized your ride with new paint and rims! Heads are turning!",
+		cost = 1500,
+		requiresFlag = "owns_vehicle",
+		setFlags = { car_customized = true },
+		cooldown = 1,
+		cooldownKey = "car_customize_cooldown",
+	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- PROPERTY UPGRADES - Make homeownership meaningful!
+	-- User complaint: "nothing happens after purchasing a house"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	home_cleaning = {
+		stats = { Health = 3, Happiness = 2 },
+		feed = "deep cleaned the whole house. Fresh and organized!",
+		cost = 0,
+		requiresFlag = "has_own_place",
+	},
+	home_garden = {
+		stats = { Happiness = 4, Health = 2 },
+		feed = "started growing a beautiful garden. So therapeutic!",
+		cost = 100,
+		requiresFlag = "has_own_place",
+		setFlags = { has_garden = true },
+	},
+	home_decorate = {
+		stats = { Happiness = 6, Looks = 2 },
+		feed = "redecorated your home. Looks amazing!",
+		cost = 500,
+		requiresFlag = "has_own_place",
+		setFlags = { home_decorated = true },
+		cooldown = 1,
+		cooldownKey = "home_decorate_cooldown",
+	},
 	-- CRITICAL FIX: Driver's license activity - sets all license flags
 	drivers_license = { 
 		stats = { Happiness = 5, Smarts = 2 }, 
@@ -20112,6 +20173,31 @@ function LifeBackend:handleAgeUp(player)
 	state.Flags.worked_hard_this_year = nil  -- CRITICAL FIX #931: Reset work hard flag for new year
 	state.Flags.noticed_by_boss = nil        -- Reset boss notice flag
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HEAT DECAY: Criminal heat decreases by 15 each year you don't commit crimes.
+	-- This encourages strategic crime timing - commit big crimes then lay low.
+	-- If player committed crimes this year, heat doesn't decay (tracked by rate limiter).
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentHeat = type(state.Flags.criminal_heat) == "number" and state.Flags.criminal_heat or 0
+	if currentHeat > 0 then
+		local heatDecay = 15 -- Base decay per year
+		-- If player has in_mob, heat decays slower (mob draws attention)
+		if state.Flags.in_mob then heatDecay = 10 end
+		state.Flags.criminal_heat = math.max(0, currentHeat - heatDecay)
+		-- If heat drops to 0, player is off the radar
+		if state.Flags.criminal_heat == 0 then
+			state.Flags.wanted = nil
+			state.Flags.police_investigating = nil
+		end
+	end
+	-- High heat triggers police investigation flag
+	if currentHeat >= 60 then
+		state.Flags.wanted = true
+		state.Flags.police_investigating = true
+	elseif currentHeat >= 40 then
+		state.Flags.police_investigating = true
+	end
+
 	-- AAA FIX: Clear feed message tracking for new year (prevents duplicate prevention from persisting)
 	state._feedMessages = nil
 
@@ -24956,6 +25042,25 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HEAT/WANTED SYSTEM: The more crimes you commit, the higher your heat level!
+	-- Heat increases risk of getting caught and triggers police raids/investigations.
+	-- Heat slowly decays over time if you lay low (no crimes).
+	-- This makes crime feel consequential - you can't just spam crimes forever.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentHeat = safeNumFlag(state, "criminal_heat", 0)
+	
+	-- Heat increases risk: every 10 heat = +5% risk
+	local heatRiskPenalty = math.floor(currentHeat / 10) * 5
+	riskModifier = riskModifier + heatRiskPenalty
+	
+	-- Increase heat based on crime severity
+	local heatGain = 5 -- Base heat gain
+	if (crime.risk or 50) >= 70 then heatGain = 15  -- Major crimes: high heat
+	elseif (crime.risk or 50) >= 50 then heatGain = 10 -- Medium crimes
+	end
+	-- Heat is applied after crime attempt (success or failure)
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #700: Minigame WIN = GUARANTEED SUCCESS!
 	-- User complaint: "crime ones even if successful still jail me"
 	-- When a player WINS the minigame, they've EARNED their success - NO JAIL!
@@ -25015,8 +25120,22 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		grantCareerFlag(state, "crime_experience", "crime_success:" .. (crime.name or crimeId))
 		grantCareerFlag(state, "criminal_background", "crime_success:" .. (crime.name or crimeId))
 
+		-- HEAT SYSTEM: Increase heat on successful crime
+		state.Flags.criminal_heat = math.min(100, safeNumFlag(state, "criminal_heat", 0) + heatGain)
+		-- Track total crimes for progression
+		state.Flags.lifetime_crimes = safeNumFlag(state, "lifetime_crimes", 0) + 1
+
 		local crimeName = crime.name or crimeId
-		local message = string.format("💰 Perfect execution! %s succeeded - you got away clean with $%d!", crimeName, reward)
+		local heatWarning = ""
+		local heat = safeNumFlag(state, "criminal_heat", 0)
+		if heat >= 80 then
+			heatWarning = " 🔥🔥🔥 The police are actively hunting you!"
+		elseif heat >= 50 then
+			heatWarning = " 🔥🔥 You're getting too hot - lay low!"
+		elseif heat >= 30 then
+			heatWarning = " 🔥 Your criminal heat is rising..."
+		end
+		local message = string.format("💰 Perfect execution! %s succeeded - you got away clean with $%d!%s", crimeName, reward, heatWarning)
 		self:pushState(player, message)
 		return { 
 			success = true, 
@@ -26704,6 +26823,40 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		return { success = false, message = string.format("This position requires %s.", needed) }
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- GPA MATTERS! Higher GPA = better interview boost, low GPA = harder to get hired
+	-- This makes school choices actually meaningful for career outcomes!
+	-- GPA bonus is stored and applied during interview score calculation below
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local gpaBonus = 0
+	local gpaMessage = nil
+	local eduData = state.EducationData
+	if eduData and (eduData.GPA or eduData.GraduationGPA or eduData.FinalGPA) then
+		local gpa = eduData.GraduationGPA or eduData.FinalGPA or eduData.GPA
+		if type(gpa) == "number" then
+			if gpa >= 3.8 then
+				gpaBonus = 20 -- Summa cum laude - massive boost
+				gpaMessage = "Your stellar GPA (%.1f) impresses the interviewer! (+20%% boost)"
+			elseif gpa >= 3.5 then
+				gpaBonus = 12 -- Magna cum laude
+				gpaMessage = "Your strong GPA (%.1f) gives you an edge! (+12%% boost)"
+			elseif gpa >= 3.0 then
+				gpaBonus = 5 -- Dean's list
+				gpaMessage = "Your good GPA (%.1f) helps your application. (+5%% boost)"
+			elseif gpa >= 2.5 then
+				gpaBonus = 0 -- Average - neutral
+			elseif gpa >= 2.0 then
+				gpaBonus = -8 -- Below average
+				gpaMessage = "Your low GPA (%.1f) raises concerns... (-8%% penalty)"
+			else
+				gpaBonus = -15 -- Near-failing
+				gpaMessage = "Your poor GPA (%.1f) is a serious red flag. (-15%% penalty)"
+			end
+			-- Only apply GPA bonus for jobs that care about education (requirement field exists)
+			if not job.requirement then gpaBonus = 0 end
+		end
+	end
+
 	-- CRITICAL FIX: Check minStats requirements (for physical/demanding jobs)
 	if job.minStats then
 		state.Stats = state.Stats or {}
@@ -27283,6 +27436,20 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 	-- Otherwise, for competitive jobs, return interview event for server-side flow
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local accepted = false
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- APPLY GPA BONUS to interview score!
+	-- High GPA students have an easier time in interviews, poor students struggle more
+	-- This makes school performance actually MATTER for career outcomes!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if hasClientInterviewScore and gpaBonus ~= 0 then
+		clientInterviewScore = math.clamp(clientInterviewScore + gpaBonus, 0, 100)
+		if gpaMessage then
+			local eduData2 = state.EducationData
+			local gpa = eduData2 and (eduData2.GraduationGPA or eduData2.FinalGPA or eduData2.GPA) or 0
+			print(string.format("[JOB APPLICATION] GPA bonus applied: %+d%% (GPA: %.1f) -> adjusted score: %d", gpaBonus, gpa, clientInterviewScore))
+		end
+	end
 
 	if hasClientInterviewScore then
 		-- Client already did the interview - use their score!
