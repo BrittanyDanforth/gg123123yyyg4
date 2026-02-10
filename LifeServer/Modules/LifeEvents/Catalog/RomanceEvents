@@ -1504,6 +1504,753 @@ local events = {
 			},
 		},
 	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DRAMA / ENEMIES SYSTEM - Multi-step relationship drama chains
+	-- Event -> Escalation -> Confrontation -> Resolution
+	-- These are DEEP events that take multiple clicks and have lasting consequences
+	-- ═══════════════════════════════════════════════════════════════════════════════
+
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- RIVALRY ARC - Phase 1: Someone becomes your enemy
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "rivalry_begins",
+		emoji = "😤",
+		title = "A New Enemy",
+		textVariants = {
+			"Someone at work/school has been talking behind your back. They've been spreading rumors and making your life miserable. People are starting to look at you differently.",
+			"You caught someone trying to sabotage you. They smiled right to your face while planning your downfall. The betrayal stings.",
+			"A former friend has turned against you. They're telling everyone your secrets and making up lies. The gloves are off.",
+			"Someone is jealous of what you have. They've been scheming, manipulating people around you, turning them against you.",
+			"You bumped into someone and they completely overreacted. Now they're obsessed with 'getting even.' This person has issues.",
+		},
+		text = "Someone has become your enemy. They're making your life miserable with rumors and sabotage.",
+		question = "How do you respond to this new rival?",
+		category = "drama",
+		weight = 6,
+		minAge = 14,
+		maxAge = 60,
+		cooldown = 8,
+		maxOccurrences = 3,
+		blockedByFlags = { in_prison = true, rivalry_active = true },
+		choices = {
+			{
+				index = 1,
+				text = "🔥 Confront them directly - this ends NOW",
+				effects = {},
+				feedText = "Squaring up...",
+				onResolve = function(state)
+					local rivalName = ({"Alex", "Jordan", "Taylor", "Morgan", "Casey", "Riley", "Quinn", "Avery", "Blake", "Drew"})[math.random(10)]
+					state.Flags = state.Flags or {}
+					state.Flags.rivalry_active = true
+					state.Flags.rival_name = rivalName
+					state.Flags.rivalry_approach = "confrontation"
+					
+					local roll = math.random(1, 100)
+					if roll <= 40 then
+						state:ModifyStat("Happiness", -5)
+						state.Flags.rivalry_escalated = true
+						state.PendingStoryArcs = state.PendingStoryArcs or {}
+						state.PendingStoryArcs["rivalry_arc"] = {
+							eventId = "rivalry_escalation",
+							targetAge = (state.Age or 20) + 1,
+							cliffhangerMessage = "😤 Your confrontation with " .. rivalName .. " made things WORSE. They're planning revenge...",
+							scheduledAt = state.Age,
+						}
+						state.Flags.has_pending_story = true
+						state:AddFeed("😤 You confronted " .. rivalName .. " but it backfired! They got in your face and swore revenge. This is FAR from over...")
+					else
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("😤 You confronted " .. rivalName .. " and they backed down... for now. They looked scared but resentful.")
+						state.PendingStoryArcs = state.PendingStoryArcs or {}
+						state.PendingStoryArcs["rivalry_arc"] = {
+							eventId = "rivalry_escalation",
+							targetAge = (state.Age or 20) + 1,
+							scheduledAt = state.Age,
+						}
+						state.Flags.has_pending_story = true
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "🧠 Play it smart - gather evidence of what they're doing",
+				effects = { Smarts = 3 },
+				feedText = "Playing the long game...",
+				onResolve = function(state)
+					local rivalName = ({"Alex", "Jordan", "Taylor", "Morgan", "Casey", "Riley", "Quinn", "Avery", "Blake", "Drew"})[math.random(10)]
+					state.Flags = state.Flags or {}
+					state.Flags.rivalry_active = true
+					state.Flags.rival_name = rivalName
+					state.Flags.rivalry_approach = "strategic"
+					state.Flags.rivalry_evidence = true
+					
+					state:ModifyStat("Happiness", -3)
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs["rivalry_arc"] = {
+						eventId = "rivalry_escalation",
+						targetAge = (state.Age or 20) + 1,
+						cliffhangerMessage = "🧠 You're building a case against " .. rivalName .. ". The evidence is stacking up...",
+						scheduledAt = state.Age,
+					}
+					state.Flags.has_pending_story = true
+					state:AddFeed("🧠 You're playing it smart against " .. rivalName .. ". Documenting everything. Screenshots saved. Witnesses noted. When you strike, you'll have everything you need.")
+				end,
+			},
+			{
+				index = 3,
+				text = "😒 Ignore them - they're not worth your energy",
+				effects = { Happiness = -2 },
+				feedText = "Rising above...",
+				onResolve = function(state)
+					local rivalName = ({"Alex", "Jordan", "Taylor", "Morgan", "Casey", "Riley", "Quinn", "Avery", "Blake", "Drew"})[math.random(10)]
+					state.Flags = state.Flags or {}
+					state.Flags.rivalry_active = true
+					state.Flags.rival_name = rivalName
+					state.Flags.rivalry_approach = "ignore"
+					
+					local roll = math.random(1, 100)
+					if roll <= 50 then
+						state:AddFeed("😒 Ignoring " .. rivalName .. " seems to be working. They're getting frustrated that you won't react.")
+					else
+						state.Flags.rivalry_escalated = true
+						state.PendingStoryArcs = state.PendingStoryArcs or {}
+						state.PendingStoryArcs["rivalry_arc"] = {
+							eventId = "rivalry_escalation",
+							targetAge = (state.Age or 20) + 1,
+							scheduledAt = state.Age,
+						}
+						state.Flags.has_pending_story = true
+						state:AddFeed("😒 Ignoring " .. rivalName .. " backfired. They took your silence as weakness and doubled down. Now it's PERSONAL.")
+					end
+				end,
+			},
+			{
+				index = 4,
+				text = "🤝 Try to make peace - kill them with kindness",
+				effects = {},
+				feedText = "Extending an olive branch...",
+				onResolve = function(state)
+					local rivalName = ({"Alex", "Jordan", "Taylor", "Morgan", "Casey", "Riley", "Quinn", "Avery", "Blake", "Drew"})[math.random(10)]
+					state.Flags = state.Flags or {}
+					
+					local roll = math.random(1, 100)
+					if roll <= 30 then
+						state:ModifyStat("Happiness", 10)
+						state:AddFeed("🤝 " .. rivalName .. " was shocked by your kindness. They actually apologized! Rivalry over before it started!")
+					else
+						state.Flags.rivalry_active = true
+						state.Flags.rival_name = rivalName
+						state.Flags.rivalry_approach = "peace_failed"
+						state:ModifyStat("Happiness", -8)
+						state.PendingStoryArcs = state.PendingStoryArcs or {}
+						state.PendingStoryArcs["rivalry_arc"] = {
+							eventId = "rivalry_escalation",
+							targetAge = (state.Age or 20) + 1,
+							scheduledAt = state.Age,
+						}
+						state.Flags.has_pending_story = true
+						state:AddFeed("🤝 " .. rivalName .. " LAUGHED at your peace offering! 'You're pathetic,' they said. Now they think you're weak. BIG mistake...")
+					end
+				end,
+			},
+		},
+	},
+
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- RIVALRY ARC - Phase 2: Escalation
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "rivalry_escalation",
+		emoji = "🔥",
+		title = "Rivalry Escalating!",
+		text = function(state)
+			local rival = (state.Flags and state.Flags.rival_name) or "your rival"
+			local approach = (state.Flags and state.Flags.rivalry_approach) or "confrontation"
+			
+			if approach == "strategic" then
+				return rival .. " found out you've been gathering evidence against them! They're FURIOUS and they're escalating. They spread an awful rumor that went viral. People are choosing sides."
+			elseif approach == "ignore" then
+				return rival .. " is fed up with being ignored. They've done something drastic - they turned YOUR FRIENDS against you. Several people stopped talking to you overnight."
+			else
+				return rival .. " hasn't backed down since your last encounter. In fact, they've gotten worse. They vandalized your stuff, they're spreading lies everywhere, and now they're trying to ruin your reputation."
+			end
+		end,
+		question = "🔥 Things are getting serious. What's your next move?",
+		category = "drama",
+		weight = 20,
+		baseChance = 0.95,
+		minAge = 14,
+		storyArcId = "rivalry_arc",
+		storyArcStep = 2,
+		storyArcTotal = 3,
+		requiresFlags = { rivalry_active = true },
+		blockedByFlags = { in_prison = true },
+		choices = function(state)
+			local rival = (state.Flags and state.Flags.rival_name) or "your rival"
+			return {
+				{
+					text = "👊 It's fight time. Settle this physically.",
+					effects = { Health = -5 },
+					feedText = "Time to throw hands...",
+					triggerMinigame = "combat",
+					minigameOptions = { context = "street", difficulty = "average" },
+					onResolve = function(s, minigameResult)
+						local won = minigameResult and minigameResult.won
+						s.Flags = s.Flags or {}
+						s.Flags.rivalry_resolution = "fight"
+						
+						if won then
+							s:ModifyStat("Happiness", 15)
+							s.Flags.rivalry_won_fight = true
+							s.PendingStoryArcs = s.PendingStoryArcs or {}
+							s.PendingStoryArcs["rivalry_arc"] = {
+								eventId = "rivalry_conclusion",
+								targetAge = s.Age or 0,
+								scheduledAt = s.Age,
+							}
+							s.Flags.has_pending_story = true
+							s:AddFeed("👊 You WON the fight against " .. rival .. "! They're on the ground, humiliated. But there could be consequences...")
+						else
+							s:ModifyStat("Happiness", -15)
+							s:ModifyStat("Health", -10)
+							s.Flags.rivalry_lost_fight = true
+							s.PendingStoryArcs = s.PendingStoryArcs or {}
+							s.PendingStoryArcs["rivalry_arc"] = {
+								eventId = "rivalry_conclusion",
+								targetAge = s.Age or 0,
+								scheduledAt = s.Age,
+							}
+							s.Flags.has_pending_story = true
+							s:AddFeed("👊 " .. rival .. " beat you badly... Humiliating. Everyone saw. Your reputation took a hit.")
+						end
+					end,
+				},
+				{
+					text = "📱 Expose them on social media with evidence",
+					effects = {},
+					feedText = "Going public...",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						local hasEvidence = s.Flags.rivalry_evidence
+						local roll = math.random(1, 100)
+						local successChance = hasEvidence and 75 or 40
+						s.Flags.rivalry_resolution = "exposure"
+						
+						if roll <= successChance then
+							s:ModifyStat("Happiness", 20)
+							s.Flags.rivalry_exposed = true
+							s:AddFeed("📱 Your post went VIRAL! Everyone saw the truth about " .. (s.Flags.rival_name or "your rival") .. ". They're canceled. Sweet justice!")
+						else
+							s:ModifyStat("Happiness", -12)
+							s.Flags.rivalry_backfired = true
+							s:AddFeed("📱 People didn't believe you! " .. (s.Flags.rival_name or "Your rival") .. " spun it around and now YOU look like the bully. Nightmare.")
+						end
+						s.PendingStoryArcs = s.PendingStoryArcs or {}
+						s.PendingStoryArcs["rivalry_arc"] = {
+							eventId = "rivalry_conclusion",
+							targetAge = s.Age or 0,
+							scheduledAt = s.Age,
+						}
+						s.Flags.has_pending_story = true
+					end,
+				},
+				{
+					text = "🧑‍⚖️ Report them to authority (school/HR/police)",
+					effects = { Smarts = 3 },
+					feedText = "Going through proper channels...",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.rivalry_resolution = "authority"
+						local roll = math.random(1, 100)
+						
+						if roll <= 55 then
+							s:ModifyStat("Happiness", 10)
+							s.Flags.rivalry_authority_helped = true
+							s:AddFeed("🧑‍⚖️ The authorities took your report seriously! " .. (s.Flags.rival_name or "Your rival") .. " is facing consequences!")
+						else
+							s:ModifyStat("Happiness", -8)
+							s:AddFeed("🧑‍⚖️ The authorities said there's 'not enough evidence.' " .. (s.Flags.rival_name or "Your rival") .. " smirked when they heard. Infuriating.")
+						end
+						s.PendingStoryArcs = s.PendingStoryArcs or {}
+						s.PendingStoryArcs["rivalry_arc"] = {
+							eventId = "rivalry_conclusion",
+							targetAge = s.Age or 0,
+							scheduledAt = s.Age,
+						}
+						s.Flags.has_pending_story = true
+					end,
+				},
+				{
+					text = "🕊️ Be the bigger person - walk away for good",
+					effects = { Happiness = -5, Smarts = 5 },
+					feedText = "Walking away...",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.rivalry_resolution = "walked_away"
+						s.PendingStoryArcs = s.PendingStoryArcs or {}
+						s.PendingStoryArcs["rivalry_arc"] = {
+							eventId = "rivalry_conclusion",
+							targetAge = s.Age or 0,
+							scheduledAt = s.Age,
+						}
+						s.Flags.has_pending_story = true
+						s:AddFeed("🕊️ You walked away from the drama. It hurts to let them 'win,' but you refuse to stoop to their level.")
+					end,
+				},
+			}
+		end,
+	},
+
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- RIVALRY ARC - Phase 3: Conclusion
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "rivalry_conclusion",
+		emoji = "🏆",
+		title = "Rivalry: The Aftermath",
+		text = function(state)
+			local rival = (state.Flags and state.Flags.rival_name) or "your rival"
+			local resolution = (state.Flags and state.Flags.rivalry_resolution) or "fight"
+			
+			if resolution == "fight" and state.Flags and state.Flags.rivalry_won_fight then
+				return "After your fight with " .. rival .. ", things have changed. Word got around about what happened. People either respect you or fear you now. " .. rival .. " has been keeping their distance."
+			elseif resolution == "fight" then
+				return rival .. " has been gloating about beating you. But something unexpected is happening - people are rallying BEHIND you. 'They fought dirty,' everyone says."
+			elseif resolution == "exposure" and state.Flags and state.Flags.rivalry_exposed then
+				return rival .. "'s reputation is in shambles after your social media takedown. They lost friends, got fired/suspended, and everyone knows who they really are."
+			elseif resolution == "authority" and state.Flags and state.Flags.rivalry_authority_helped then
+				return "The authorities punished " .. rival .. ". They got suspended/fired/warned. They're furious but powerless."
+			elseif resolution == "walked_away" then
+				return "Time has passed since you walked away from " .. rival .. ". They tried to provoke you a few more times but got bored. Other people noticed your maturity."
+			else
+				return "The situation with " .. rival .. " has reached a turning point. It's time for this to end one way or another."
+			end
+		end,
+		question = "How does this rivalry end?",
+		category = "drama",
+		weight = 25,
+		baseChance = 0.99,
+		minAge = 14,
+		isMilestone = true,
+		storyArcId = "rivalry_arc",
+		storyArcStep = 3,
+		storyArcTotal = 3,
+		requiresFlags = { rivalry_active = true },
+		blockedByFlags = { in_prison = true },
+		choices = function(state)
+			local rival = (state.Flags and state.Flags.rival_name) or "your rival"
+			return {
+				{
+					text = "🏆 Declare victory - you came out on top",
+					effects = { Happiness = 15 },
+					feedText = "You won this war!",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.rivalry_active = nil
+						s.Flags.rivalry_won = true
+						s.Flags.enemies_defeated = (s.Flags.enemies_defeated or 0) + 1
+						if s.PendingStoryArcs then s.PendingStoryArcs["rivalry_arc"] = nil end
+						s:AddFeed("🏆 RIVALRY WON! " .. rival .. " is no longer a threat. You came out stronger. Enemies defeated: " .. (s.Flags.enemies_defeated or 1))
+					end,
+				},
+				{
+					text = "🤝 Bury the hatchet - offer a truce",
+					effects = { Happiness = 8, Smarts = 3 },
+					feedText = "Peace at last...",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						local roll = math.random(1, 100)
+						if roll <= 60 then
+							s.Flags.rivalry_active = nil
+							s.Flags.former_enemy_ally = true
+							if s.PendingStoryArcs then s.PendingStoryArcs["rivalry_arc"] = nil end
+							s:AddFeed("🤝 Against all odds, you and " .. rival .. " made peace! They actually apologized. Life's too short for grudges.")
+						else
+							s.Flags.rivalry_active = nil
+							if s.PendingStoryArcs then s.PendingStoryArcs["rivalry_arc"] = nil end
+							s:AddFeed("🤝 " .. rival .. " accepted the truce grudgingly. Not friends, but no longer enemies. Tense but manageable.")
+						end
+					end,
+				},
+				{
+					text = "💀 This will NEVER be over - permanent enemies",
+					effects = { Happiness = -5 },
+					feedText = "Enemies for life...",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.rivalry_active = nil
+						s.Flags.has_nemesis = true
+						s.Flags.nemesis_name = s.Flags.rival_name
+						if s.PendingStoryArcs then s.PendingStoryArcs["rivalry_arc"] = nil end
+						s:AddFeed("💀 You and " .. rival .. " will NEVER be cool. You've sworn to be enemies forever. Every time you cross paths, the tension is unbearable.")
+					end,
+				},
+			}
+		end,
+	},
+
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- BETRAYAL ARC - Deep betrayal event chain
+	-- Partner cheating -> Discovery -> Confrontation -> Aftermath
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "partner_betrayal_discovery",
+		emoji = "💔",
+		title = "Something's Not Right...",
+		textVariants = {
+			"Your partner has been acting strange lately. Coming home late, being secretive with their phone, getting defensive when you ask questions. Something is definitely off.",
+			"A friend texted you something disturbing. They saw your partner at a restaurant with someone else. Holding hands. Laughing. Your heart sinks.",
+			"You accidentally saw a text on your partner's phone. A heart emoji to a name you don't recognize. Your blood runs cold.",
+			"Your partner 'forgot' your anniversary but seems to have plans with someone else. The lies are getting obvious.",
+		},
+		text = "Your partner has been acting suspicious. Late nights, secret phone calls, defensive behavior. Something's not right.",
+		question = "What do you do with this sinking feeling?",
+		category = "drama",
+		weight = 5,
+		minAge = 18,
+		maxAge = 70,
+		cooldown = 15,
+		maxOccurrences = 2,
+		requiresFlags = { has_partner = true },
+		blockedByFlags = { in_prison = true, betrayal_arc_active = true },
+		choices = {
+			{
+				index = 1,
+				text = "🔍 Investigate - check their phone while they sleep",
+				effects = {},
+				feedText = "Heart pounding, hands shaking...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.betrayal_arc_active = true
+					state.Flags.betrayal_approach = "snooped"
+					
+					local roll = math.random(1, 100)
+					if roll <= 70 then
+						state.Flags.found_cheating_evidence = true
+						state:ModifyStat("Happiness", -25)
+						state:AddFeed("💔 You found the texts. The photos. The lies. Your worst fears confirmed. They've been cheating. Your world is crumbling.")
+					else
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("🔍 Nothing suspicious on their phone... but you feel guilty for snooping. Are you being paranoid?")
+					end
+					
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs["betrayal_arc"] = {
+						eventId = "partner_betrayal_confrontation",
+						targetAge = state.Age or 0,
+						cliffhangerMessage = "💔 The truth about your partner is about to come out...",
+						scheduledAt = state.Age,
+					}
+					state.Flags.has_pending_story = true
+				end,
+			},
+			{
+				index = 2,
+				text = "🗣️ Confront them directly right now",
+				effects = {},
+				feedText = "Time for the truth...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.betrayal_arc_active = true
+					state.Flags.betrayal_approach = "confronted"
+					
+					local roll = math.random(1, 100)
+					if roll <= 50 then
+						state.Flags.partner_confessed = true
+						state:ModifyStat("Happiness", -20)
+						state:AddFeed("💔 They broke down and confessed. 'It didn't mean anything!' they cried. But the damage is done.")
+					else
+						state:ModifyStat("Happiness", -10)
+						state.Flags.partner_denied = true
+						state:AddFeed("😤 They denied everything! 'You're crazy!' they shouted. 'You're being paranoid!' Are they gaslighting you?")
+					end
+					
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs["betrayal_arc"] = {
+						eventId = "partner_betrayal_confrontation",
+						targetAge = state.Age or 0,
+						scheduledAt = state.Age,
+					}
+					state.Flags.has_pending_story = true
+				end,
+			},
+			{
+				index = 3,
+				text = "🤐 Say nothing and watch - gather more evidence",
+				effects = { Happiness = -8 },
+				feedText = "Playing it cool while dying inside...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.betrayal_arc_active = true
+					state.Flags.betrayal_approach = "watching"
+					state.Flags.betrayal_evidence_gathered = true
+					
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs["betrayal_arc"] = {
+						eventId = "partner_betrayal_confrontation",
+						targetAge = (state.Age or 0) + 1,
+						cliffhangerMessage = "💔 You're gathering evidence... the truth will come out eventually...",
+						scheduledAt = state.Age,
+					}
+					state.Flags.has_pending_story = true
+					state:AddFeed("🤐 You said nothing. Every day is torture pretending everything's fine while you watch for more clues.")
+				end,
+			},
+		},
+	},
+
+	-- BETRAYAL ARC Phase 2: Confrontation
+	{
+		id = "partner_betrayal_confrontation",
+		emoji = "💥",
+		title = "The Truth Comes Out",
+		text = function(state)
+			local flags = state.Flags or {}
+			local partnerName = (state.Relationships and state.Relationships.partner and state.Relationships.partner.name) or "your partner"
+			
+			if flags.found_cheating_evidence then
+				return "You have undeniable proof that " .. partnerName .. " has been cheating. Messages, photos, everything. There's no denying it anymore. You're shaking with rage and heartbreak."
+			elseif flags.partner_confessed then
+				return partnerName .. " is begging for forgiveness. 'It was a mistake! I love YOU!' they sob. Friends and family are getting involved. Everyone has an opinion."
+			elseif flags.partner_denied then
+				return "Despite " .. partnerName .. "'s denials, a mutual friend just confirmed the truth. They've been cheating. The denial was gaslighting. You were RIGHT."
+			else
+				return "After weeks of watching, the truth is clear. " .. partnerName .. " has been unfaithful. You have all the evidence you need. Time to act."
+			end
+		end,
+		question = "💥 This is the moment of truth. What do you do?",
+		category = "drama",
+		weight = 25,
+		baseChance = 0.99,
+		minAge = 18,
+		storyArcId = "betrayal_arc",
+		storyArcStep = 2,
+		storyArcTotal = 3,
+		requiresFlags = { betrayal_arc_active = true },
+		choices = function(state)
+			local partnerName = (state.Relationships and state.Relationships.partner and state.Relationships.partner.name) or "your partner"
+			return {
+				{
+					text = "🚪 Break up immediately - DONE",
+					effects = { Happiness = -15 },
+					feedText = "It's over.",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.betrayal_resolution = "breakup"
+						s.Flags.heartbroken = true
+						s.Flags.has_partner = nil
+						s.Flags.dating = nil
+						s.Flags.married = nil
+						if s.Relationships then s.Relationships.partner = nil end
+						s.PendingStoryArcs = s.PendingStoryArcs or {}
+						s.PendingStoryArcs["betrayal_arc"] = {
+							eventId = "partner_betrayal_aftermath",
+							targetAge = (s.Age or 0) + 1,
+							scheduledAt = s.Age,
+						}
+						s.Flags.has_pending_story = true
+						s:AddFeed("💔 You ended it. " .. partnerName .. " cried, begged, but you were done. The pain is immense but you kept your dignity.")
+					end,
+				},
+				{
+					text = "🔥 Revenge - make their life miserable first",
+					effects = { Happiness = -5 },
+					feedText = "Time for payback...",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.betrayal_resolution = "revenge"
+						s:ModifyStat("Happiness", 5) -- Sweet temporary revenge
+						s.PendingStoryArcs = s.PendingStoryArcs or {}
+						s.PendingStoryArcs["betrayal_arc"] = {
+							eventId = "partner_betrayal_aftermath",
+							targetAge = s.Age or 0,
+							scheduledAt = s.Age,
+						}
+						s.Flags.has_pending_story = true
+						s:AddFeed("🔥 You're getting REVENGE. Told all their friends. Posted on social media. Threw their stuff on the lawn. Savage but satisfying.")
+					end,
+				},
+				{
+					text = "😢 Try to forgive and work it out",
+					effects = {},
+					feedText = "Attempting reconciliation...",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.betrayal_resolution = "forgive"
+						local roll = math.random(1, 100)
+						if roll <= 35 then
+							s:ModifyStat("Happiness", -5)
+							s:AddFeed("😢 Trying to rebuild trust. It's incredibly hard. Some days are okay. Most aren't.")
+						else
+							s:ModifyStat("Happiness", -15)
+							s:AddFeed("😢 You tried to forgive but the trust is shattered. Every time they pick up their phone, your stomach drops.")
+						end
+						s.PendingStoryArcs = s.PendingStoryArcs or {}
+						s.PendingStoryArcs["betrayal_arc"] = {
+							eventId = "partner_betrayal_aftermath",
+							targetAge = (s.Age or 0) + 1,
+							scheduledAt = s.Age,
+						}
+						s.Flags.has_pending_story = true
+					end,
+				},
+			}
+		end,
+	},
+
+	-- BETRAYAL ARC Phase 3: Aftermath
+	{
+		id = "partner_betrayal_aftermath",
+		emoji = "🌅",
+		title = "Moving Forward",
+		text = function(state)
+			local flags = state.Flags or {}
+			local resolution = flags.betrayal_resolution or "breakup"
+			
+			if resolution == "breakup" then
+				return "Months have passed since the breakup. Some days are better than others. Your friends have been amazing. You're slowly starting to feel like yourself again."
+			elseif resolution == "revenge" then
+				return "Your revenge was spectacular but now the dust has settled. You feel empty. The anger faded and all that's left is the hurt."
+			else
+				return "You tried to make it work but the trust never fully came back. Every late text, every phone call, sends your anxiety through the roof. This isn't living."
+			end
+		end,
+		question = "🌅 How do you move forward?",
+		category = "drama",
+		weight = 25,
+		baseChance = 0.99,
+		minAge = 18,
+		isMilestone = true,
+		storyArcId = "betrayal_arc",
+		storyArcStep = 3,
+		storyArcTotal = 3,
+		requiresFlags = { betrayal_arc_active = true },
+		choices = function(state)
+			local resolution = (state.Flags and state.Flags.betrayal_resolution) or "breakup"
+			return {
+				{
+					text = "💪 Focus on yourself - gym, career, self-improvement",
+					effects = { Health = 10, Happiness = 8, Smarts = 3 },
+					feedText = "Glow-up time!",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.betrayal_arc_active = nil
+						s.Flags.post_breakup_glow = true
+						s.Flags.heartbroken = nil
+						if s.PendingStoryArcs then s.PendingStoryArcs["betrayal_arc"] = nil end
+						s:AddFeed("💪 POST-BETRAYAL GLOW UP! You channeled the pain into self-improvement. Gym gains, career focus, new confidence. You're BETTER than before!")
+					end,
+				},
+				{
+					text = "🎉 Party it out - live your best single life",
+					effects = { Happiness = 12, Health = -3 },
+					feedText = "FREEDOM!",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.betrayal_arc_active = nil
+						s.Flags.has_partner = nil
+						s.Flags.dating = nil
+						s.Flags.married = nil
+						s.Flags.party_phase = true
+						if s.Relationships then s.Relationships.partner = nil end
+						if s.PendingStoryArcs then s.PendingStoryArcs["betrayal_arc"] = nil end
+						s:AddFeed("🎉 SINGLE AND THRIVING! Went out, had fun, met new people. Best revenge is living well!")
+					end,
+				},
+				{
+					text = "😢 Take time to heal - it's okay to be sad",
+					effects = { Happiness = -3, Smarts = 5 },
+					feedText = "Healing takes time...",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.betrayal_arc_active = nil
+						s.Flags.emotionally_mature = true
+						if s.PendingStoryArcs then s.PendingStoryArcs["betrayal_arc"] = nil end
+						s:AddFeed("😢 You allowed yourself to grieve. Cried when you needed to. Talked to a therapist. Slowly, the weight is lifting. You'll be okay.")
+					end,
+				},
+			}
+		end,
+	},
+
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- TOXIC FRIENDSHIP ARC - Standalone deep event
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "toxic_friend_drama",
+		emoji = "🐍",
+		title = "Friend or Foe?",
+		textVariants = {
+			"Your 'best friend' has been making subtle digs at you. Backhanded compliments, excluding you from plans, talking about you behind your back.",
+			"You overheard your friend telling someone your deepest secret. The one you trusted them with. The betrayal hits different.",
+			"Your friend only reaches out when they need something. They never celebrate your wins but always need you for their lows. Is this even friendship?",
+			"Every time something good happens to you, your friend gets weirdly quiet or makes it about themselves. Classic jealousy.",
+		},
+		text = "A close friend has been showing their true colors. Backhanded compliments, secrets shared, manipulation.",
+		question = "Is this friendship worth saving?",
+		category = "drama",
+		weight = 5,
+		minAge = 13,
+		maxAge = 55,
+		cooldown = 10,
+		maxOccurrences = 3,
+		blockedByFlags = { in_prison = true },
+		choices = {
+			{
+				index = 1,
+				text = "🔥 Call them out publicly - enough is enough!",
+				effects = {},
+				feedText = "Going scorched earth...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 50 then
+						state:ModifyStat("Happiness", 10)
+						state:AddFeed("🔥 You called them out and EVERYONE took your side! The truth came out. They're exposed!")
+					else
+						state:ModifyStat("Happiness", -10)
+						state:AddFeed("🔥 The callout split your friend group in half. Some took their side. Lost several friends. Was it worth it?")
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "🚶 Quietly distance yourself",
+				effects = { Happiness = 2, Smarts = 3 },
+				feedText = "🚶 The slow fade. No drama, just... distance. They eventually got the message. Peaceful but a little sad.",
+			},
+			{
+				index = 3,
+				text = "🗣️ Have an honest heart-to-heart",
+				effects = {},
+				feedText = "Being real...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 40 then
+						state:ModifyStat("Happiness", 15)
+						state:AddFeed("🗣️ They actually LISTENED! Broke down crying and apologized. The friendship is stronger now. Real talk works!")
+					elseif roll <= 70 then
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("🗣️ They got defensive. 'I was just joking!' Classic deflection. But at least they know you're not blind to it.")
+					else
+						state:ModifyStat("Happiness", -12)
+						state:AddFeed("🗣️ BLOWUP! They turned it around on you, played the victim, and now YOU'RE the bad guy. Unbelievable.")
+					end
+				end,
+			},
+			{
+				index = 4,
+				text = "💀 Cut them off completely - blocked everywhere",
+				effects = { Happiness = -3 },
+				feedText = "💀 BLOCKED. On everything. Phone, social media, real life. They don't exist anymore. Painful but necessary.",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.cut_off_toxic_friend = true
+				end,
+			},
+		},
+	},
 }
 
 return events
