@@ -4820,10 +4820,8 @@ end
 	4. Seamless integration with the existing UI expectations (remote names, payload shapes).
 ]]
 
-local Players = game:GetService("Players")
+-- NOTE: Players, HttpService, MarketplaceService already defined at top of file
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local HttpService = game:GetService("HttpService")
--- MarketplaceService is defined at top of file (needed early for ProcessReceipt setup)
 
 local ModulesFolder = script:FindFirstChild("Modules") or script.Parent:FindFirstChild("Modules")
 assert(ModulesFolder, "[LifeBackend] Missing Modules folder. Expected LifeServer/Modules.")
