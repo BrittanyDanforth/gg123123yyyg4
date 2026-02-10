@@ -1686,6 +1686,631 @@ local events = {
 			},
 		},
 	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- LYING TO COPS - Multi-step police encounter chain
+	-- Encounter -> Interrogation -> Consequences
+	-- ═══════════════════════════════════════════════════════════════════════════════
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- POLICE ENCOUNTER: Phase 1 - Getting Pulled Over / Stopped
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "police_encounter_random",
+		emoji = "🚔",
+		title = "Police Stop!",
+		textVariants = {
+			"Red and blue lights in your mirror. A cop is pulling you over. Your heart races as you decide what to do.",
+			"Two officers approach you on the street. 'Can we talk to you for a minute?' One has their hand near their belt.",
+			"A police officer steps out of their car. 'License and registration.' You notice they look suspicious of you.",
+			"Checkpoint ahead. There's no turning around without looking suspicious. The cops are checking everyone.",
+			"A detective knocks on your door. 'We'd like to ask you some questions about an incident in the area.'",
+		},
+		text = "The police have stopped you. They're asking questions. Something about a recent crime in the area.",
+		question = "🚔 How do you handle this?",
+		category = "crime",
+		weight = 6,
+		minAge = 16,
+		maxAge = 70,
+		cooldown = 5,
+		maxOccurrences = 5,
+		blockedByFlags = { in_prison = true },
+		choices = {
+			{
+				index = 1,
+				text = "😇 Be honest and cooperative",
+				effects = {},
+				feedText = "Being a good citizen...",
+				onResolve = function(state)
+					local flags = state.Flags or {}
+					local hasCriminalRecord = flags.criminal_record
+					local isWanted = flags.wanted or flags.escaped_prison
+					
+					if isWanted then
+						local years = incarceratePlayer(state, 2, 8, "Apprehension")
+						if state.AddFeed then
+							state:AddFeed(string.format("🚔 They ran your name... WANTED! Arrested on the spot! %d years added.", years))
+						end
+					elseif hasCriminalRecord then
+						local roll = RANDOM:NextNumber()
+						if roll < 0.3 then
+							if state.ModifyStat then state:ModifyStat("Happiness", -5) end
+							if state.AddFeed then
+								state:AddFeed("🚔 Your criminal record came up. They detained you for hours of questioning. Humiliating but released.")
+							end
+						else
+							if state.ModifyStat then state:ModifyStat("Happiness", 3) end
+							if state.AddFeed then
+								state:AddFeed("🚔 Cooperated fully. They checked your record but let you go. Being honest paid off.")
+							end
+						end
+					else
+						if state.ModifyStat then state:ModifyStat("Happiness", 2) end
+						if state.AddFeed then
+							state:AddFeed("🚔 Quick and painless. They thanked you for your cooperation and sent you on your way.")
+						end
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "🤥 Lie to the cops - make up a story",
+				effects = {},
+				feedText = "Weaving a web of lies...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					local lieSkill = smarts / 100
+					local roll = RANDOM:NextNumber()
+					
+					if roll < (0.35 + lieSkill * 0.3) then
+						-- Got away with the lie
+						if state.ModifyStat then state:ModifyStat("Happiness", 5) end
+						state.Flags.lied_to_cops = true
+						state.Flags.successful_lies = (state.Flags.successful_lies or 0) + 1
+						if state.AddFeed then
+							state:AddFeed("🤥 Your story held up! They bought it completely. Heart pounding but you're free. For now...")
+						end
+					elseif roll < 0.7 then
+						-- They're suspicious but can't prove it
+						if state.ModifyStat then state:ModifyStat("Happiness", -5) end
+						state.Flags.lied_to_cops = true
+						state.Flags.police_suspicious = true
+						state.Flags.cop_suspicion_level = (state.Flags.cop_suspicion_level or 0) + 1
+						-- Schedule police investigation followup
+						state.PendingStoryArcs = state.PendingStoryArcs or {}
+						state.PendingStoryArcs["police_investigation"] = {
+							eventId = "police_investigation_followup",
+							targetAge = (state.Age or 0) + 1,
+							cliffhangerMessage = "🚔 The police didn't buy your story. They're looking into you...",
+							scheduledAt = state.Age,
+						}
+						state.Flags.has_pending_story = true
+						if state.AddFeed then
+							state:AddFeed("🤥 The cop narrowed their eyes. 'Something doesn't add up...' They let you go but wrote down your info. They're watching.")
+						end
+					else
+						-- Caught lying!
+						if state.ModifyStat then state:ModifyStat("Happiness", -15) end
+						state.Flags.criminal_record = true
+						state.Flags.caught_lying_to_police = true
+						local fine = RANDOM:NextInteger(200, 1000)
+						state.Money = math.max(0, (state.Money or 0) - fine)
+						if state.AddFeed then
+							state:AddFeed(string.format("🚔 BUSTED! The cop saw right through your lies! Charged with obstruction of justice. $%d fine!", fine))
+						end
+					end
+				end,
+			},
+			{
+				index = 3,
+				text = "🏃 RUN!",
+				effects = {},
+				feedText = "Making a break for it...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local health = (state.Stats and state.Stats.Health) or 50
+					local roll = RANDOM:NextNumber()
+					local escapeChance = 0.20 + (health / 200) -- 20-70% based on health
+					
+					if roll < escapeChance then
+						if state.ModifyStat then
+							state:ModifyStat("Health", -5)
+							state:ModifyStat("Happiness", 10)
+						end
+						state.Flags.evaded_police = true
+						state.Flags.wanted = true
+						state.Flags.fled_from_police = true
+						if state.AddFeed then
+							state:AddFeed("🏃 YOU GOT AWAY! Adrenaline pumping! But now you're WANTED. They got your description. Every cop in the city is looking for you.")
+						end
+						-- Schedule raid event
+						state.PendingStoryArcs = state.PendingStoryArcs or {}
+						state.PendingStoryArcs["wanted_raid"] = {
+							eventId = "police_raid_wanted",
+							targetAge = (state.Age or 0) + RANDOM:NextInteger(1, 3),
+							cliffhangerMessage = "🚔 You're WANTED. The police are searching for you...",
+							scheduledAt = state.Age,
+						}
+						state.Flags.has_pending_story = true
+					else
+						if state.ModifyStat then
+							state:ModifyStat("Health", -10)
+							state:ModifyStat("Happiness", -20)
+						end
+						local years = incarceratePlayer(state, 1, 5, "Evading police")
+						state.Flags.caught_fleeing = true
+						if state.AddFeed then
+							state:AddFeed(string.format("🏃 They caught you! Tackled to the ground! Evading arrest + resisting = %d YEARS in prison!", years))
+						end
+					end
+				end,
+			},
+			{
+				index = 4,
+				text = "🤐 Stay silent - exercise your rights",
+				effects = {},
+				feedText = "Not saying a word...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local roll = RANDOM:NextNumber()
+					
+					if roll < 0.5 then
+						if state.ModifyStat then state:ModifyStat("Happiness", -3) end
+						if state.AddFeed then
+							state:AddFeed("🤐 'Am I free to go?' They grudgingly released you after verifying your ID. Smart but tense.")
+						end
+					else
+						if state.ModifyStat then state:ModifyStat("Happiness", -8) end
+						state.Flags.police_suspicious = true
+						if state.AddFeed then
+							state:AddFeed("🤐 Your silence made them MORE suspicious. They detained you for 2 hours before releasing you. They're keeping your info on file.")
+						end
+					end
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- POLICE INVESTIGATION FOLLOWUP - They're looking into your lies
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "police_investigation_followup",
+		emoji = "🔍",
+		title = "Under Investigation",
+		text = function(state)
+			local suspicion = (state.Flags and state.Flags.cop_suspicion_level) or 1
+			if suspicion >= 3 then
+				return "A detective shows up at your door with a warrant. 'We've been watching you for a while now. Your story has more holes than Swiss cheese. Time to talk - for real this time.'"
+			else
+				return "A police officer calls you in for 'follow-up questions.' They've been checking your story and found inconsistencies. They know something is off."
+			end
+		end,
+		question = "🔍 The police are investigating you. What's your play?",
+		category = "crime",
+		weight = 20,
+		baseChance = 0.90,
+		minAge = 16,
+		storyArcId = "police_investigation",
+		storyArcStep = 2,
+		storyArcTotal = 2,
+		requiresFlags = { police_suspicious = true },
+		blockedByFlags = { in_prison = true },
+		choices = {
+			{
+				index = 1,
+				text = "🤥 Double down on the lies",
+				effects = {},
+				feedText = "In too deep to stop now...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local suspicion = state.Flags.cop_suspicion_level or 1
+					local roll = RANDOM:NextNumber()
+					-- Higher suspicion = harder to lie
+					local successChance = math.max(0.1, 0.4 - (suspicion * 0.1))
+					
+					if roll < successChance then
+						state.Flags.police_suspicious = nil
+						state.Flags.master_liar = true
+						if state.ModifyStat then state:ModifyStat("Happiness", 8) end
+						if state.PendingStoryArcs then state.PendingStoryArcs["police_investigation"] = nil end
+						if state.AddFeed then
+							state:AddFeed("🤥 Somehow you talked your way out of it AGAIN! They bought the new story. Case closed. You're a master manipulator.")
+						end
+					else
+						state.Flags.caught_lying_to_police = true
+						state.Flags.criminal_record = true
+						local years = incarceratePlayer(state, 1, 3, "Obstruction of Justice")
+						if state.PendingStoryArcs then state.PendingStoryArcs["police_investigation"] = nil end
+						if state.AddFeed then
+							state:AddFeed(string.format("🚔 Your lies collapsed! Charged with obstruction of justice and filing a false report! %d years!", years))
+						end
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "😇 Come clean about everything",
+				effects = {},
+				feedText = "The truth shall set you free... maybe",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local roll = RANDOM:NextNumber()
+					
+					if roll < 0.5 then
+						state.Flags.police_suspicious = nil
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", -5)
+							state:ModifyStat("Smarts", 3)
+						end
+						if state.PendingStoryArcs then state.PendingStoryArcs["police_investigation"] = nil end
+						if state.AddFeed then
+							state:AddFeed("😇 You came clean. They appreciated the honesty. Just a warning and community service. Lesson learned.")
+						end
+					else
+						local fine = RANDOM:NextInteger(500, 2000)
+						state.Money = math.max(0, (state.Money or 0) - fine)
+						state.Flags.police_suspicious = nil
+						state.Flags.criminal_record = true
+						if state.ModifyStat then state:ModifyStat("Happiness", -10) end
+						if state.PendingStoryArcs then state.PendingStoryArcs["police_investigation"] = nil end
+						if state.AddFeed then
+							state:AddFeed(string.format("😇 Coming clean helped but there are still consequences. $%d fine and it's on your record.", fine))
+						end
+					end
+				end,
+			},
+			{
+				index = 3,
+				text = "📞 Lawyer up - don't say ANYTHING",
+				effects = { Money = -2000 },
+				feedText = "Getting legal representation...",
+				eligibility = function(state) return (state.Money or 0) >= 2000, "💸 Need $2,000 for a lawyer" end,
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.police_suspicious = nil
+					if state.ModifyStat then state:ModifyStat("Happiness", 3) end
+					if state.PendingStoryArcs then state.PendingStoryArcs["police_investigation"] = nil end
+					if state.AddFeed then
+						state:AddFeed("📞 Your lawyer handled everything. They couldn't prove anything without your cooperation. Case dropped! $2,000 well spent.")
+					end
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- POLICE RAID - When you're wanted for escaping/running
+	-- Multi-step: Raid happens -> Hide or Fight -> Consequences
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "police_raid_wanted",
+		emoji = "🚨",
+		title = "🚨 POLICE RAID!",
+		textVariants = {
+			"BANG BANG BANG! 'POLICE! OPEN UP!' They found you! Multiple squad cars surround your location. A helicopter circles overhead. There's no pretending this isn't happening.",
+			"You hear sirens getting closer... and closer... THEY'RE HERE! Armed officers swarm the building! Someone tipped them off!",
+			"Your neighbor frantically texts: 'Cops EVERYWHERE outside your place!' You peek through the window - SWAT van, K-9 unit, the works. They're coming for YOU.",
+		},
+		text = "POLICE RAID! They found you! Multiple officers have surrounded your location. Sirens blaring, weapons drawn. This is NOT a drill!",
+		question = "🚨 THEY'RE BREAKING DOWN THE DOOR! What do you do?!",
+		category = "crime",
+		weight = 15,
+		baseChance = 0.95,
+		minAge = 16,
+		oneTime = false,
+		storyArcId = "wanted_raid",
+		storyArcStep = 1,
+		storyArcTotal = 2,
+		requiresFlags = { wanted = true },
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			return state.Flags and (state.Flags.wanted or state.Flags.escaped_prison or state.Flags.fled_from_police)
+		end,
+		choices = {
+			{
+				index = 1,
+				text = "🙌 Surrender peacefully",
+				effects = {},
+				feedText = "Hands up...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local baseYears = state.Flags.escaped_prison and RANDOM:NextInteger(3, 10) or RANDOM:NextInteger(1, 5)
+					local years = incarceratePlayer(state, baseYears, baseYears + 2, "Apprehended")
+					state.Flags.wanted = nil
+					state.Flags.fled_from_police = nil
+					if state.PendingStoryArcs then state.PendingStoryArcs["wanted_raid"] = nil end
+					if state.AddFeed then
+						state:AddFeed(string.format("🙌 You surrendered peacefully. The judge noted your cooperation. Sentenced to %d years. Could've been worse.", years))
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "🏃 Try to escape out the back!",
+				effects = { Health = -10 },
+				feedText = "Running for your life...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local health = (state.Stats and state.Stats.Health) or 50
+					local roll = RANDOM:NextNumber()
+					local escapeChance = 0.15 + (health / 300) -- Very hard to escape a raid
+					
+					if roll < escapeChance then
+						if state.ModifyStat then state:ModifyStat("Happiness", 15) end
+						state.Flags.escaped_raid = true
+						state.Flags.fugitive = true
+						-- Schedule another raid later
+						state.PendingStoryArcs = state.PendingStoryArcs or {}
+						state.PendingStoryArcs["wanted_raid"] = {
+							eventId = "police_raid_wanted",
+							targetAge = (state.Age or 0) + RANDOM:NextInteger(1, 3),
+							scheduledAt = state.Age,
+						}
+						state.Flags.has_pending_story = true
+						if state.AddFeed then
+							state:AddFeed("🏃 INCREDIBLE! You escaped through the back and vanished! But you're now a FUGITIVE. They WILL find you again...")
+						end
+					else
+						if state.ModifyStat then
+							state:ModifyStat("Health", -15)
+							state:ModifyStat("Happiness", -20)
+						end
+						local years = incarceratePlayer(state, 5, 15, "Resisting arrest during raid")
+						state.Flags.wanted = nil
+						state.Flags.fled_from_police = nil
+						if state.PendingStoryArcs then state.PendingStoryArcs["wanted_raid"] = nil end
+						if state.AddFeed then
+							state:AddFeed(string.format("🏃 Caught trying to escape! They tackled you HARD. Resisting arrest + evading = %d YEARS! Maximum sentence!", years))
+						end
+					end
+				end,
+			},
+			{
+				index = 3,
+				text = "🧠 Hide in a secret spot and wait them out",
+				effects = {},
+				feedText = "Holding your breath...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					local roll = RANDOM:NextNumber()
+					local hideChance = 0.20 + (smarts / 250)
+					
+					if roll < hideChance then
+						if state.ModifyStat then state:ModifyStat("Happiness", 10) end
+						state.Flags.escaped_raid = true
+						-- They'll be back
+						state.PendingStoryArcs = state.PendingStoryArcs or {}
+						state.PendingStoryArcs["wanted_raid"] = {
+							eventId = "police_raid_wanted",
+							targetAge = (state.Age or 0) + RANDOM:NextInteger(1, 2),
+							scheduledAt = state.Age,
+						}
+						state.Flags.has_pending_story = true
+						if state.AddFeed then
+							state:AddFeed("🧠 You hid in a crawl space for 3 hours while they searched. They left empty-handed! But they'll be BACK...")
+						end
+					else
+						local years = incarceratePlayer(state, 3, 8, "Found hiding during raid")
+						state.Flags.wanted = nil
+						state.Flags.fled_from_police = nil
+						if state.PendingStoryArcs then state.PendingStoryArcs["wanted_raid"] = nil end
+						if state.AddFeed then
+							state:AddFeed(string.format("🧠 They found you! K-9 unit sniffed you out. %d years for evading arrest!", years))
+						end
+					end
+				end,
+			},
+			{
+				index = 4,
+				text = "📞 Call a lawyer before opening the door",
+				effects = { Money = -3000 },
+				feedText = "Lawyering up under pressure...",
+				eligibility = function(state) return (state.Money or 0) >= 3000, "💸 Need $3,000 for emergency legal counsel" end,
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					-- Lawyer helps reduce sentence significantly
+					local years = incarceratePlayer(state, 1, 3, "Wanted person with legal counsel")
+					state.Flags.wanted = nil
+					state.Flags.fled_from_police = nil
+					if state.PendingStoryArcs then state.PendingStoryArcs["wanted_raid"] = nil end
+					if state.AddFeed then
+						state:AddFeed(string.format("📞 Your lawyer arrived and negotiated your surrender. Only %d years thanks to legal representation. Money well spent.", years))
+					end
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRIMINAL REPUTATION EVENTS - Consequences of a criminal lifestyle
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "criminal_reputation_growing",
+		emoji = "😈",
+		title = "Street Cred Rising",
+		textVariants = {
+			"Word on the street is you're not someone to mess with. Your criminal activities have earned you a reputation.",
+			"People move out of your way when you walk through the neighborhood. Your name carries weight now.",
+			"A local crew wants to recruit you. Your track record speaks for itself.",
+			"Even the cops know your name. You're becoming infamous in the area.",
+		},
+		text = "Your criminal reputation is growing. People know who you are and what you're about.",
+		question = "😈 How do you handle your growing reputation?",
+		category = "crime",
+		weight = 4,
+		minAge = 18,
+		maxAge = 55,
+		cooldown = 8,
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			if not state.Flags then return false end
+			-- Need at least some criminal activity
+			return state.Flags.criminal_record or state.Flags.smuggler or
+				state.Flags.successful_heists or (state.Flags.successful_lies or 0) >= 2
+		end,
+		choices = {
+			{
+				index = 1,
+				text = "😈 Lean into it - build your empire",
+				effects = {},
+				feedText = "Going deeper...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.crime_boss_aspirant = true
+					state.Flags.criminal_reputation = (state.Flags.criminal_reputation or 0) + 20
+					local income = RANDOM:NextInteger(5000, 15000)
+					state.Money = (state.Money or 0) + income
+					if state.ModifyStat then
+						state:ModifyStat("Happiness", 8)
+					end
+					if state.AddFeed then
+						state:AddFeed(string.format("😈 Embracing the criminal life! Made $%d from your 'business ventures.' People respect (and fear) you.", income))
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "🔄 Try to go straight - leave this life behind",
+				effects = {},
+				feedText = "Trying to change...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local roll = RANDOM:NextNumber()
+					if roll < 0.4 then
+						state.Flags.going_straight = true
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", 5)
+							state:ModifyStat("Smarts", 3)
+						end
+						if state.AddFeed then
+							state:AddFeed("🔄 Making a fresh start. Cut ties with the criminal world. It's hard but you're trying to be better.")
+						end
+					else
+						if state.ModifyStat then state:ModifyStat("Happiness", -8) end
+						if state.AddFeed then
+							state:AddFeed("🔄 Tried to go straight but the past keeps pulling you back. Old associates won't let you leave so easily.")
+						end
+					end
+				end,
+			},
+			{
+				index = 3,
+				text = "🤫 Stay low-key - crime but quiet about it",
+				effects = { Smarts = 3 },
+				feedText = "Moving in silence...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.low_profile_criminal = true
+					local income = RANDOM:NextInteger(2000, 8000)
+					state.Money = (state.Money or 0) + income
+					if state.AddFeed then
+						state:AddFeed(string.format("🤫 Keeping a low profile. Made $%d without attracting attention. Smart criminals don't brag.", income))
+					end
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ESCAPE FROM PRISON CONSEQUENCES - If you escaped, this happens
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "escaped_prisoner_life",
+		emoji = "🔓",
+		title = "Life on the Run",
+		textVariants = {
+			"Every police car makes your heart stop. Every knock on the door could be them. This is no way to live.",
+			"You can't use your real name, can't visit family, can't hold a normal job. Freedom has a price.",
+			"You saw your face on a wanted poster. The reward is going up. Someone is going to turn you in eventually.",
+			"Living in the shadows. Cash only. No ID. Every day is a gamble. But at least you're not behind bars.",
+		},
+		text = "You escaped prison but living as a fugitive is exhausting. Constant fear, isolation, paranoia.",
+		question = "🔓 How long can you keep this up?",
+		category = "crime",
+		weight = 8,
+		minAge = 18,
+		maxAge = 70,
+		cooldown = 3,
+		requiresFlags = { escaped_prison = true },
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			return state.Flags and (state.Flags.escaped_prison or state.Flags.fugitive)
+		end,
+		choices = {
+			{
+				index = 1,
+				text = "🌎 Flee the country entirely",
+				effects = { Money = -5000 },
+				feedText = "Starting a new life abroad...",
+				eligibility = function(state) return (state.Money or 0) >= 5000, "💸 Need $5,000 to flee the country" end,
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local roll = RANDOM:NextNumber()
+					if roll < 0.5 then
+						state.Flags.fled_country = true
+						state.Flags.wanted = nil
+						state.Flags.escaped_prison = nil
+						state.Flags.fugitive = nil
+						if state.ModifyStat then state:ModifyStat("Happiness", 10) end
+						if state.AddFeed then
+							state:AddFeed("🌎 You made it across the border! New identity, new life. You can never go back, but at least you're free.")
+						end
+					else
+						local years = incarceratePlayer(state, 5, 15, "Caught at the border")
+						state.Flags.wanted = nil
+						state.Flags.escaped_prison = nil
+						state.Flags.fugitive = nil
+						if state.AddFeed then
+							state:AddFeed(string.format("🌎 Caught at the border! Interpol flagged your passport. %d years added to your sentence!", years))
+						end
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "🙌 Turn yourself in - this is no life",
+				effects = {},
+				feedText = "Giving up the fight...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					-- Reduced sentence for turning yourself in
+					local years = incarceratePlayer(state, 1, 4, "Voluntary surrender")
+					state.Flags.wanted = nil
+					state.Flags.escaped_prison = nil
+					state.Flags.fugitive = nil
+					if state.AddFeed then
+						state:AddFeed(string.format("🙌 You turned yourself in. The judge appreciated the gesture - only %d years added. Relief, honestly.", years))
+					end
+				end,
+			},
+			{
+				index = 3,
+				text = "😈 Keep running - you'll NEVER go back",
+				effects = { Health = -5, Happiness = -5 },
+				feedText = "Living on the edge...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local roll = RANDOM:NextNumber()
+					if roll < 0.3 then
+						-- Nothing happens this year
+						if state.AddFeed then
+							state:AddFeed("😈 Another year on the run. Paranoid, exhausted, but FREE. You'll never go back to that cell.")
+						end
+					else
+						-- Close call
+						if state.ModifyStat then state:ModifyStat("Happiness", -10) end
+						state.Flags.close_calls = (state.Flags.close_calls or 0) + 1
+						if state.AddFeed then
+							state:AddFeed("😈 Close call! A cop made eye contact with you at a gas station. Your blood went cold. They moved on... this time.")
+						end
+					end
+				end,
+			},
+		},
+	},
 }
 
 return events
