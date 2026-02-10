@@ -2234,10 +2234,12 @@ local events = {
 		minAge = 18,
 		maxAge = 70,
 		cooldown = 3,
-		requiresFlags = { escaped_prison = true },
 		blockedByFlags = { in_prison = true },
 		eligibility = function(state)
-			return state.Flags and (state.Flags.escaped_prison or state.Flags.fugitive)
+			if not state.Flags then return false end
+			-- Fires for anyone who is a fugitive from ANY source
+			return state.Flags.escaped_prison or state.Flags.fugitive or
+				(state.Flags.wanted and state.Flags.escaped_raid)
 		end,
 		choices = {
 			{
@@ -2254,6 +2256,9 @@ local events = {
 						state.Flags.wanted = nil
 						state.Flags.escaped_prison = nil
 						state.Flags.fugitive = nil
+						state.Flags.escaped_raid = nil
+						state.Flags.fled_from_police = nil
+						if state.PendingStoryArcs then state.PendingStoryArcs["wanted_raid"] = nil end
 						if state.ModifyStat then state:ModifyStat("Happiness", 10) end
 						if state.AddFeed then
 							state:AddFeed("🌎 You made it across the border! New identity, new life. You can never go back, but at least you're free.")
@@ -2263,6 +2268,9 @@ local events = {
 						state.Flags.wanted = nil
 						state.Flags.escaped_prison = nil
 						state.Flags.fugitive = nil
+						state.Flags.escaped_raid = nil
+						state.Flags.fled_from_police = nil
+						if state.PendingStoryArcs then state.PendingStoryArcs["wanted_raid"] = nil end
 						if state.AddFeed then
 							state:AddFeed(string.format("🌎 Caught at the border! Interpol flagged your passport. %d years added to your sentence!", years))
 						end
@@ -2281,6 +2289,9 @@ local events = {
 					state.Flags.wanted = nil
 					state.Flags.escaped_prison = nil
 					state.Flags.fugitive = nil
+					state.Flags.escaped_raid = nil
+					state.Flags.fled_from_police = nil
+					if state.PendingStoryArcs then state.PendingStoryArcs["wanted_raid"] = nil end
 					if state.AddFeed then
 						state:AddFeed(string.format("🙌 You turned yourself in. The judge appreciated the gesture - only %d years added. Relief, honestly.", years))
 					end

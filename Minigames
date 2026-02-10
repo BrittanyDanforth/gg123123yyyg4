@@ -3169,14 +3169,16 @@ function Minigames:createHackingGame()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- ENHANCED HACKING: Multi-phase system!
+-- ENHANCED HACKING: Multi-phase system (for hacker career advanced missions)
+-- Normal hacking (from any event) = SINGLE PHASE, just match codes
+-- Advanced hacking (options.phases >= 2) = multi-phase for hacker career events
 -- Phase 1: Firewall Bypass (match codes - original mechanic)
 -- Phase 2: Data Extraction (match longer codes, faster timer)
 -- Phase 3: Cover Your Tracks (reverse codes!)
--- Each phase gets harder. More phases = better hacking outcome!
 -- ═══════════════════════════════════════════════════════════════════════════════
 
-local HackingPhases = {
+-- Master templates - NEVER mutated, copied per-session
+local HackingPhaseTemplates = {
 	{
 		name = "FIREWALL BYPASS",
 		instruction = "Match the security codes to breach the firewall!",
@@ -3210,30 +3212,55 @@ function Minigames:startHacking(callback, options)
 	self.hackOverlay.Visible = true
 	self.activeGame = "hacking"
 
-	-- ENHANCED: Multi-phase hacking support!
+	-- Determine if this is a simple single-phase hack or advanced multi-phase
+	-- NORMAL hacking (most events): uses options.codes/options.time, single phase
+	-- ADVANCED hacking (hacker career): pass options.phases = 2 or 3
+	local wantPhases = options.phases or 1
+	wantPhases = math.clamp(wantPhases, 1, #HackingPhaseTemplates)
+
+	-- Build per-session phase list (never mutate the templates!)
+	self._hackPhases = {}
+	if wantPhases == 1 then
+		-- Single-phase: respect legacy codes/time from options
+		self._hackPhases[1] = {
+			name = "SYSTEM BREACH",
+			instruction = "Match the security codes to breach the system!",
+			codeLength = 4,
+			codesRequired = options.codes or 5,
+			timeLimit = options.time or 30,
+			color = Color3.fromRGB(0, 255, 100),
+		}
+	else
+		-- Multi-phase: copy templates
+		for i = 1, wantPhases do
+			local t = HackingPhaseTemplates[i]
+			self._hackPhases[i] = {
+				name = t.name,
+				instruction = t.instruction,
+				codeLength = t.codeLength,
+				codesRequired = t.codesRequired,
+				timeLimit = t.timeLimit,
+				color = t.color,
+				reverse = t.reverse,
+			}
+		end
+	end
+
 	self.hackPhaseIndex = 1
 	self.hackPhasesCompleted = 0
-	self.hackTotalPhases = options.phases or #HackingPhases
-	self.hackTotalPhases = math.min(self.hackTotalPhases, #HackingPhases)
-	
-	-- Legacy support: if old-style options are passed, use single phase
-	if options.codes and not options.phases then
-		self.hackTotalPhases = 1
-		HackingPhases[1].codesRequired = options.codes or 5
-		HackingPhases[1].timeLimit = options.time or 30
-	end
-	
+	self.hackTotalPhases = #self._hackPhases
+
 	self:startHackPhase(1)
 end
 
 function Minigames:startHackPhase(phaseIndex)
-	local phase = HackingPhases[phaseIndex]
+	local phase = self._hackPhases and self._hackPhases[phaseIndex]
 	if not phase then
 		-- All phases complete!
 		self:endHacking(true)
 		return
 	end
-	
+
 	self.hackPhaseIndex = phaseIndex
 	self.hackCodesCompleted = 0
 	self.hackCodesRequired = phase.codesRequired
@@ -3243,27 +3270,78 @@ function Minigames:startHackPhase(phaseIndex)
 	self.hackInput = ""
 	self.hackCodeLength = phase.codeLength or 4
 	self.hackReverse = phase.reverse or false
-	
+
 	-- Update UI for this phase
-	self.hackInstructions.Text = string.format("⚡ PHASE %d/%d: %s\n%s", 
-		phaseIndex, self.hackTotalPhases, phase.name, phase.instruction)
-	
+	if self.hackTotalPhases > 1 then
+		self.hackInstructions.Text = string.format("⚡ PHASE %d/%d: %s\n%s",
+			phaseIndex, self.hackTotalPhases, phase.name, phase.instruction)
+	else
+		self.hackInstructions.Text = phase.instruction
+	end
+
 	-- Update colors for phase
 	if self.hackTimerFill then
 		self.hackTimerFill.BackgroundColor3 = phase.color
 	end
-	
+
 	self:generateHackCode()
-	self.hackProgressLabel.Text = string.format("Phase %d - Codes: 0/%d", phaseIndex, self.hackCodesRequired)
+
+	if self.hackTotalPhases > 1 then
+		self.hackProgressLabel.Text = string.format("Phase %d - Codes: 0/%d", phaseIndex, self.hackCodesRequired)
+	else
+		self.hackProgressLabel.Text = "Codes: 0/" .. self.hackCodesRequired
+	end
 
 	disconnectAll(self._hackKeyConnections)
 	self._hackKeyConnections = {}
 
+	-- On-screen keypad buttons
 	for key, btn in pairs(self.hackKeyBtns) do
 		self._hackKeyConnections[key] = btn.MouseButton1Click:Connect(function()
 			self:handleHackInput(key)
 		end)
 	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════
+	-- KEYBOARD INPUT: Let desktop players type codes with their real keyboard!
+	-- Maps number keys 0-9, Backspace, and Enter to the same logic as on-screen
+	-- ═══════════════════════════════════════════════════════════════════════════
+	if self._hackKeyboardConnection then
+		disconnect(self._hackKeyboardConnection)
+		self._hackKeyboardConnection = nil
+	end
+	self._hackKeyboardConnection = UserInputService.InputBegan:Connect(function(input, processed)
+		if processed then return end
+		if self.activeGame ~= "hacking" then return end
+
+		local keyCode = input.KeyCode
+		-- Number row: Enum.KeyCode.Zero .. Nine
+		if keyCode == Enum.KeyCode.Zero or keyCode == Enum.KeyCode.KeypadZero then
+			self:handleHackInput("0")
+		elseif keyCode == Enum.KeyCode.One or keyCode == Enum.KeyCode.KeypadOne then
+			self:handleHackInput("1")
+		elseif keyCode == Enum.KeyCode.Two or keyCode == Enum.KeyCode.KeypadTwo then
+			self:handleHackInput("2")
+		elseif keyCode == Enum.KeyCode.Three or keyCode == Enum.KeyCode.KeypadThree then
+			self:handleHackInput("3")
+		elseif keyCode == Enum.KeyCode.Four or keyCode == Enum.KeyCode.KeypadFour then
+			self:handleHackInput("4")
+		elseif keyCode == Enum.KeyCode.Five or keyCode == Enum.KeyCode.KeypadFive then
+			self:handleHackInput("5")
+		elseif keyCode == Enum.KeyCode.Six or keyCode == Enum.KeyCode.KeypadSix then
+			self:handleHackInput("6")
+		elseif keyCode == Enum.KeyCode.Seven or keyCode == Enum.KeyCode.KeypadSeven then
+			self:handleHackInput("7")
+		elseif keyCode == Enum.KeyCode.Eight or keyCode == Enum.KeyCode.KeypadEight then
+			self:handleHackInput("8")
+		elseif keyCode == Enum.KeyCode.Nine or keyCode == Enum.KeyCode.KeypadNine then
+			self:handleHackInput("9")
+		elseif keyCode == Enum.KeyCode.Backspace then
+			self:handleHackInput("⌫")
+		elseif keyCode == Enum.KeyCode.Return or keyCode == Enum.KeyCode.KeypadEnter then
+			self:handleHackInput("✓")
+		end
+	end)
 
 	self:startHackTimer()
 end
@@ -3395,10 +3473,19 @@ function Minigames:endHacking(success)
 	disconnectAll(self._hackKeyConnections)
 	self._hackKeyConnections = {}
 
+	-- Disconnect keyboard listener
+	if self._hackKeyboardConnection then
+		disconnect(self._hackKeyboardConnection)
+		self._hackKeyboardConnection = nil
+	end
+
 	if self._hackTimerConnection then
 		pcall(function() task.cancel(self._hackTimerConnection) end)
 		self._hackTimerConnection = nil
 	end
+
+	-- Clean up session phase data
+	self._hackPhases = nil
 
 	if self.callback then
 		self.callback(success, { 
@@ -4125,6 +4212,9 @@ function Minigames:play(gameType, callback, options)
 		elseif gameType == "purge" then
 			-- THE PURGE: Rare survival event minigame
 			self:startPurge(callback, options)
+		elseif gameType == "court" then
+			-- COURT TRIAL: Multi-phase jury trial minigame
+			self:startCourt(callback, options)
 		else
 			warn("[Minigames] ⚠️ Unknown minigame type:", gameType, "- auto-failing")
 			if callback then

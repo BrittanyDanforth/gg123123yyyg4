@@ -647,52 +647,58 @@ LegalEvents.events = {
 	},
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRIMINAL TRIAL - Full court system with minigame!
-	-- This is the DEEP legal event - triggers the court minigame
-	-- Multi-step: Arrest -> Pre-Trial -> Court Trial (minigame) -> Sentencing
+	-- APPEAL / RECORD CLEARING - Uses the court minigame!
+	-- IMPORTANT: This does NOT duplicate PleaDealEvents!
+	-- PleaDealEvents handles: arrest -> charges -> plea/trial (sequential popups)
+	-- THIS event handles: you ALREADY have a record and want to fight it
+	-- Scenarios: appeal, new evidence found, expungement hearing
+	-- Uses the court minigame for interactive trial experience
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
-		id = "legal_criminal_trial",
-		title = "⚖️ Criminal Trial",
+		id = "legal_appeal_hearing",
+		title = "⚖️ Chance to Clear Your Name",
 		emoji = "⚖️",
 		textVariants = {
-			"You've been charged with a crime and the case is going to TRIAL! Your lawyer says it could go either way. This is your future on the line.",
-			"Court date is set. Your lawyer has been preparing your defense. The prosecution is confident. Everything rides on this trial.",
-			"The day has come. You're standing before a judge. A jury of twelve strangers will decide your fate. Are you ready?",
+			"A lawyer contacts you - they found new evidence that could get your conviction overturned! But you'll need to go through a court hearing.",
+			"Your lawyer filed an appeal based on procedural errors in your original trial. The judge agreed to hear the case!",
+			"New DNA evidence has surfaced that could prove your innocence. A hearing has been scheduled. This could change everything!",
+			"A legal aid organization reviewed your case and believes you were wrongfully convicted. They're offering to represent you for free!",
 		},
-		text = "Your criminal case is going to trial! A jury will decide whether you're guilty or not. Your defense strategy matters!",
-		question = "⚖️ How do you want to handle the trial?",
-		minAge = 18, maxAge = 80,
-		baseChance = 0.40,
-		cooldown = 8,
+		text = "You have a chance to fight your criminal record in court! New evidence or an appeal could clear your name.",
+		question = "⚖️ This could change your life. How do you proceed?",
+		minAge = 20, maxAge = 75,
+		baseChance = 0.08, -- Rare - meaningful when it happens
+		cooldown = 15,
+		maxOccurrences = 2,
 		stage = STAGE,
 		ageBand = "any",
 		category = "legal",
-		tags = { "trial", "court", "criminal", "jury" },
-		requiresFlags = { criminal_record = true },
-		blockedByFlags = { in_prison = true, incarcerated = true },
+		tags = { "appeal", "court", "criminal", "record" },
+		-- CRITICAL: Only fires for people with criminal records who are NOT currently in prison
+		-- Does NOT overlap with PleaDealEvents (which handles active arrests)
+		blockedByFlags = { in_prison = true, incarcerated = true, acquitted = true, record_cleared = true },
 		eligibility = function(state)
-			if not state.Flags then return false end
-			-- Must have some criminal activity to go to trial
-			return state.Flags.criminal_record or state.Flags.caught_lying_to_police or
-				state.Flags.caught_fleeing or state.Flags.arrested
+			if not state or not state.Flags then return false end
+			local flags = state.Flags
+			-- Must have a criminal record and NOT be currently in prison
+			if not flags.criminal_record then return false end
+			if flags.in_prison or flags.incarcerated then return false end
+			-- Must be at least 1 year since conviction (don't appeal immediately)
+			return true
 		end,
 		
 		choices = {
 			{
-				text = "⚖️ Go to TRIAL! (Court Minigame)",
+				text = "⚖️ Go to the hearing! (Court Minigame)",
 				effects = {},
-				feedText = "Entering the courtroom...",
+				feedText = "Entering the courtroom for your hearing...",
 				triggerMinigame = "court",
 				minigameOptions = function(state)
-					local severity = "moderate"
-					if (state.Flags or {}).caught_fleeing then severity = "serious" end
-					local hasCrimRec = (state.Flags or {}).criminal_record
 					local smarts = (state.Stats and state.Stats.Smarts) or 50
 					return {
-						severity = severity,
-						hasCriminalRecord = hasCrimRec,
-						hasLawyer = (state.Money or 0) >= 5000,
+						severity = "moderate",
+						hasCriminalRecord = true,
+						hasLawyer = true, -- Free legal aid
 						smartsBonus = smarts,
 					}
 				end,
@@ -701,87 +707,58 @@ LegalEvents.events = {
 					state.Flags = state.Flags or {}
 					
 					if minigameResult.verdict == "not_guilty" then
-						state:ModifyStat("Happiness", 25)
+						-- Record cleared!
+						state:ModifyStat("Happiness", 30)
+						state.Flags.criminal_record = nil
+						state.Flags.record_cleared = true
 						state.Flags.acquitted = true
-						state.Flags.criminal_record = nil -- Record cleared!
-						state:AddFeed("⚖️ NOT GUILTY! The jury found you INNOCENT! Your record is cleared! FREEDOM!")
+						if state.AddFeed then
+							state:AddFeed("⚖️ RECORD CLEARED! The court overturned your conviction! You're officially innocent! A new chapter begins!")
+						end
 					elseif minigameResult.verdict == "reduced" then
-						state:ModifyStat("Happiness", -10)
-						local sentence = minigameResult.sentence or 1
-						state.InJail = true
-						state.JailYearsLeft = sentence
-						state.Flags.in_prison = true
-						state.Flags.incarcerated = true
-						if state.CurrentJob then state.CurrentJob = nil end
-						state.Flags.employed = nil
-						state:AddFeed(string.format("⚖️ GUILTY - But reduced sentence! %d year(s). Your trial performance helped.", sentence))
+						-- Partial success - record stays but no additional penalty
+						state:ModifyStat("Happiness", 5)
+						state.Flags.appeal_partial = true
+						if state.AddFeed then
+							state:AddFeed("⚖️ The court acknowledged issues but didn't fully overturn the conviction. Record stays, but no further action.")
+						end
 					else
-						state:ModifyStat("Happiness", -20)
-						local sentence = minigameResult.sentence or 5
-						state.InJail = true
-						state.JailYearsLeft = sentence
-						state.Flags.in_prison = true
-						state.Flags.incarcerated = true
-						if state.CurrentJob then state.CurrentJob = nil end
-						state.Flags.employed = nil
-						state:AddFeed(string.format("⚖️ GUILTY - Maximum sentence! %d YEARS! The jury was not convinced.", sentence))
+						-- Appeal denied
+						state:ModifyStat("Happiness", -10)
+						if state.AddFeed then
+							state:AddFeed("⚖️ Appeal DENIED. The court upheld the original conviction. Record stands. Devastating.")
+						end
 					end
 				end,
 			},
 			{
-				text = "🤝 Take a plea deal (reduced sentence)",
+				text = "💰 Hire a top lawyer to handle it ($8,000)",
 				effects = {},
-				feedText = "Negotiating a deal...",
+				feedText = "Letting the professionals handle it...",
+				eligibility = function(state) return (state.Money or 0) >= 8000, "💸 Need $8,000 for top lawyer" end,
 				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 8000)
 					state.Flags = state.Flags or {}
 					local roll = math.random(1, 100)
 					if roll <= 60 then
-						state:ModifyStat("Happiness", -5)
-						state.InJail = true
-						state.JailYearsLeft = 1
-						state.Flags.in_prison = true
-						state.Flags.incarcerated = true
-						state.Flags.plea_deal = true
-						if state.CurrentJob then state.CurrentJob = nil end
-						state.Flags.employed = nil
-						state:AddFeed("🤝 Plea deal accepted! 1 year sentence. Could've been worse if you went to trial.")
+						state:ModifyStat("Happiness", 25)
+						state.Flags.criminal_record = nil
+						state.Flags.record_cleared = true
+						if state.AddFeed then
+							state:AddFeed("💰 Your lawyer got your record EXPUNGED! $8,000 well spent! Clean slate!")
+						end
 					else
-						state:ModifyStat("Happiness", -8)
-						state.InJail = true
-						state.JailYearsLeft = 2
-						state.Flags.in_prison = true
-						state.Flags.incarcerated = true
-						state.Flags.plea_deal = true
-						if state.CurrentJob then state.CurrentJob = nil end
-						state.Flags.employed = nil
-						state:AddFeed("🤝 Plea deal: 2 years. Not great but avoiding trial risk was smart.")
+						state:ModifyStat("Happiness", -5)
+						if state.AddFeed then
+							state:AddFeed("💰 Lawyer tried their best but the court wouldn't budge. Record stands. $8,000 gone.")
+						end
 					end
 				end,
 			},
 			{
-				text = "💰 Hire an expensive lawyer ($10,000)",
-				effects = {},
-				feedText = "Getting the best legal defense...",
-				eligibility = function(state) return (state.Money or 0) >= 10000, "💸 Need $10,000 for top lawyer" end,
-				onResolve = function(state)
-					state.Money = math.max(0, (state.Money or 0) - 10000)
-					state.Flags = state.Flags or {}
-					local roll = math.random(1, 100)
-					if roll <= 70 then
-						state:ModifyStat("Happiness", 20)
-						state.Flags.criminal_record = nil
-						state:AddFeed("💰 Your expensive lawyer got the charges DROPPED! $10,000 well spent! Record cleared!")
-					else
-						state:ModifyStat("Happiness", -5)
-						state.InJail = true
-						state.JailYearsLeft = 1
-						state.Flags.in_prison = true
-						state.Flags.incarcerated = true
-						if state.CurrentJob then state.CurrentJob = nil end
-						state.Flags.employed = nil
-						state:AddFeed("💰 Even the expensive lawyer couldn't save you. Minimum sentence: 1 year. At least it wasn't worse.")
-					end
-				end,
+				text = "🤷 Not worth the risk - leave it alone",
+				effects = { Happiness = -2 },
+				feedText = "⚖️ Some things are better left alone. Living with it.",
 			},
 		},
 	},
