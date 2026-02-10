@@ -7940,27 +7940,29 @@ local JobCatalogList = {
 	-- This hooks players into the game - they buy God Mode/Time Machine later
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Renamed from "Amateur" to "Amateur Athlete" for clarity
-	{ id = "amateur_athlete", name = "Amateur Athlete", company = "Local Leagues", emoji = "🏃", salary = 250, minAge = 14, requirement = nil, category = "entertainment",
+	-- CRITICAL FIX: ALL athlete jobs MUST have category = "sports" so auto-promotion stays in sports tracks!
+	-- BUG: These were "entertainment" which caused the auto-promotion system to look in entertainment_*
+	-- tracks instead of sports_player track, breaking the entire athlete promotion chain.
+	{ id = "amateur_athlete", name = "Amateur Athlete", company = "Local Leagues", emoji = "🏃", salary = 250, minAge = 14, requirement = nil, category = "sports",
 		difficulty = 2, minStats = { Health = 60 }, grantsFlags = { "athlete", "amateur_status" }, isFameCareer = true,
 		description = "Entry point to sports career - competing at amateur level" },
-	{ id = "college_athlete", name = "College Athlete", company = "University", emoji = "🎓", salary = 0, minAge = 18, requirement = nil, category = "entertainment",
+	{ id = "college_athlete", name = "College Athlete", company = "University", emoji = "🎓", salary = 0, minAge = 18, requirement = nil, category = "sports",
 		difficulty = 4, minStats = { Health = 70 }, requiresFlags = { "amateur_status" }, grantsFlags = { "college_sports", "scholarship" }, isFameCareer = true,
 		description = "Playing for your college team" },
-	{ id = "pro_prospect", name = "Pro Prospect", company = "Draft Pool", emoji = "📋", salary = 50000, minAge = 20, requirement = nil, category = "entertainment",
-		difficulty = 5, minStats = { Health = 75 }, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
+	{ id = "pro_prospect", name = "Pro Prospect", company = "Draft Pool", emoji = "📋", salary = 50000, minAge = 20, requirement = nil, category = "sports",
+		difficulty = 5, minStats = { Health = 75 },
 		requiresFlags = { "college_sports", "varsity_athlete", "athletic_talent" }, grantsFlags = { "draft_eligible", "pro_potential" }, isFameCareer = true,
 		description = "Scouts are watching!" },
-	{ id = "pro_athlete_fame", name = "Professional Athlete", company = "Pro Team", emoji = "🏆", salary = 1000000, minAge = 21, requirement = nil, category = "entertainment",
-		difficulty = 5, minStats = { Health = 80 }, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
+	{ id = "pro_athlete_fame", name = "Professional Athlete", company = "Pro Team", emoji = "🏆", salary = 1000000, minAge = 21, requirement = nil, category = "sports",
+		difficulty = 5, minStats = { Health = 80 },
 		requiresFlags = { "pro_potential", "draft_eligible", "college_sports" }, grantsFlags = { "pro_athlete", "team_player" }, isFameCareer = true,
 		description = "Playing professionally" },
 	{ id = "star_player", name = "Star Player", company = "Champion Team", emoji = "⭐", salary = 15000000, minAge = 23, requirement = nil, category = "sports",
-		-- CRITICAL FIX: Was "entertainment" which caused cross-category promotion bugs!
-		difficulty = 5, minStats = { Health = 85 }, -- CRITICAL FIX: Reduced from 8 to 5 for OR logic
+		difficulty = 5, minStats = { Health = 85 },
 		requiresFlags = { "pro_athlete", "team_player", "pro_potential" }, grantsFlags = { "star_athlete", "mvp_candidate" }, isFameCareer = true,
 		description = "One of the best in the league" },
-	{ id = "sports_legend", name = "Sports Legend", company = "Hall of Fame", emoji = "👑", salary = 50000000, minAge = 28, requirement = nil, category = "entertainment",
-		difficulty = 5, minStats = { Health = 80 }, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
+	{ id = "sports_legend", name = "Sports Legend", company = "Hall of Fame", emoji = "👑", salary = 50000000, minAge = 28, requirement = nil, category = "sports",
+		difficulty = 5, minStats = { Health = 80 },
 		requiresFlags = { "star_athlete", "mvp_candidate", "pro_athlete" }, grantsFlags = { "sports_legend", "hall_of_famer" }, isFameCareer = true,
 		description = "A legend of the sport" },
 
@@ -8269,8 +8271,10 @@ local CareerTracks = {
 	-- Science path
 	science = { "lab_technician", "research_assistant", "scientist", "senior_scientist", "research_director" },
 
-	-- Sports path
-	sports_player = { "minor_league", "professional_athlete", "star_athlete" },
+	-- Sports path - CRITICAL FIX: Track must use ACTUAL job IDs from JobCatalog!
+	-- BUG: Old IDs (minor_league, professional_athlete, star_athlete) didn't match any job,
+	-- so athletes NEVER got auto-promoted through the generic sports path!
+	sports_player = { "amateur_athlete", "college_athlete", "pro_prospect", "pro_athlete_fame", "star_player", "sports_legend" },
 	sports_coach = { "gym_instructor", "personal_trainer", "sports_coach", "head_coach" },
 
 	-- CRITICAL FIX: NBA and NFL career tracks for proper promotion!
@@ -16397,8 +16401,10 @@ function LifeBackend:tickCareer(state)
 								-- Entertainment↔Celebrity are used interchangeably across server/client
 								or (currentCategory == "entertainment" and nextCategory == "celebrity")
 								or (currentCategory == "celebrity" and nextCategory == "entertainment")
-								-- Sports sub-categories are all compatible
-								or (currentCategory == "sports" and nextCategory == "sports")
+								-- Entertainment↔Sports: athlete jobs were previously in entertainment category
+								-- Saved games may still have old entertainment-category athlete jobs
+								or (currentCategory == "entertainment" and nextCategory == "sports")
+								or (currentCategory == "sports" and nextCategory == "entertainment")
 							
 							if not categoryMatches then
 								-- Category mismatch - BLOCK the promotion entirely!

@@ -3778,11 +3778,15 @@ function LifeEvents.buildYearQueue(state, options)
 	-- BUG: "I chose coding is my jam but still getting soccer tryout events"
 	-- Player explicitly picked coding/gaming/science over sports - BLOCK sports events!
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Lua precedence bug - `and` binds tighter than `or`, so the old code
+	-- evaluated as: ... or (discovered_passion and (not passionate_athlete))
+	-- which meant ANY player with discovered_passion who wasn't a passionate athlete
+	-- would be blocked from sports. Added parentheses to fix.
 	local hasNonSportsPassion = state.Flags and (
 		state.Flags.passionate_coder or state.Flags.passionate_scientist or
 		state.Flags.passionate_gamer or state.Flags.passionate_performer or
 		state.Flags.non_athletic_passion or state.Flags.prefers_indoor_activities or
-		state.Flags.discovered_passion and not state.Flags.passionate_athlete
+		(state.Flags.discovered_passion and (not state.Flags.passionate_athlete) and (not state.Flags.athlete))
 	)
 	-- Check if player actively dislikes sports
 	local hatesSportsYouth = state.Flags and (
