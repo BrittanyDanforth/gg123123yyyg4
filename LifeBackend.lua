@@ -5885,6 +5885,31 @@ function ChainStateManager.advanceStage(state, pathName)
 		stateObj.currentStage = currentStage + 1
 		stateObj.stageName = pathConfig.stages[currentStage + 1]
 		state[pathConfig.stateKey] = stateObj
+		
+		-- ═══════════════════════════════════════════════════════════════════════
+		-- FAME/CELEBRITY JOB SYNC: When fame stage advances, ensure job ID matches!
+		-- BUG: Fame stage updated display name but job.id stayed as micro_influencer
+		-- FIX: Look up the correct job ID for this path.stage and update CurrentJob.id
+		-- ═══════════════════════════════════════════════════════════════════════
+		if state.CurrentJob and (pathName == "celebrity" or pathName == "fame") then
+			local stageKey = pathName .. "." .. tostring(pathConfig.stages[currentStage + 1] or "")
+			-- PathStageJobMap maps "celebrity.rising_star" → "growing_influencer" etc.
+			if PathStageJobMap and PathStageJobMap[stageKey] then
+				local correctJobId = PathStageJobMap[stageKey]
+				if state.CurrentJob.id ~= correctJobId then
+					local oldId = state.CurrentJob.id
+					state.CurrentJob.id = correctJobId
+					-- Also update the job name from catalog if available
+					if JobCatalog and JobCatalog[correctJobId] then
+						state.CurrentJob.name = JobCatalog[correctJobId].name
+						-- Preserve salary (never reduce on stage advance)
+						state.CurrentJob.salary = math.max(state.CurrentJob.salary or 0, JobCatalog[correctJobId].salary or 0)
+					end
+					debugPrint(string.format("[FAME SYNC] Job ID synced: %s → %s (stage: %s)", tostring(oldId), correctJobId, stageKey))
+				end
+			end
+		end
+		
 		return true
 	end
 
@@ -8619,24 +8644,71 @@ local ActivityCatalog = {
 		cost = 200,
 		requiresFlag = "has_vehicle",
 		showResultPopup = true,
-		resultTitle = "🔧 Full Service Complete!",
-		resultBody = "Oil changed, tires rotated, brakes checked, fluids topped up. Running like new!",
-		-- VEHICLE STAT EFFECT: Big condition boost + reliability repair
+		resultTitle = "🔧 Service Complete!",
+		resultBody = "Your car is running better now!",
 		vehicleEffect = { condition = 15, reliability = 10 },
 		setFlags = { car_well_maintained = true },
+		choiceHandler = function(state, choiceId, RANDOM)
+			if choiceId == "oil_change" then
+				return { cost = 80, stats = { Happiness = 2 }, vehicleEffect = { condition = 5, reliability = 3 },
+					feed = "Quick oil change done! 🛢️",
+					resultTitle = "🛢️ Oil Changed!", resultBody = "Fresh oil in 15 minutes. Engine purring." }
+			elseif choiceId == "diagnostic" then
+				-- Diagnostic: finds hidden issues and prevents breakdowns next year
+				if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
+					state.Assets.Vehicles[1].diagnosedAge = state.Age or 0
+				end
+				local foundIssue = RANDOM:NextInteger(1, 100) <= 40
+				if foundIssue then
+					return { cost = 150, stats = { Smarts = 3 }, vehicleEffect = { reliability = 8 },
+						feed = "Diagnostic found a hidden issue! Fixed before it became a breakdown! 🔍",
+						resultTitle = "🔍 Issue Found + Fixed!", resultBody = "The mechanic found worn brake pads and a loose belt. Fixed both! Saved you from a future breakdown." }
+				end
+				return { cost = 150, stats = { Smarts = 2, Happiness = 2 }, vehicleEffect = { reliability = 5 },
+					feed = "Diagnostic check: everything looks good! 🔍✅",
+					resultTitle = "🔍 All Clear!", resultBody = "No hidden issues found. Your car is in good shape. Peace of mind!" }
+			end
+			-- Full service (default)
+			return { cost = 400, stats = { Smarts = 2, Happiness = 4 }, vehicleEffect = { condition = 20, reliability = 15 },
+				feed = "Full service complete! Oil, tires, brakes, fluids - everything checked! 🔧",
+				resultTitle = "🔧 Full Service Done!", resultBody = "Oil changed, tires rotated, brakes inspected, all fluids topped up. Running like brand new!" }
+		end,
 	},
 	car_upgrade = {
 		stats = { Happiness = 10 },
 		feed = "upgraded your car's performance! ⚡🏎️",
-		cost = 5000,
+		cost = 5000, -- Default cost (overridden by choice)
 		requiresFlag = "has_vehicle",
 		cooldown = 1,
 		cooldownKey = "car_upgrade_cooldown",
 		showResultPopup = true,
 		resultTitle = "⚡ Performance Tier Up!",
-		-- VEHICLE STAT EFFECT: Increases performance tier (max 5)
-		vehicleEffect = { performanceTier = 1, condition = -5 }, -- Installation slightly wears condition
+		vehicleEffect = { performanceTier = 1, condition = -5 },
 		setFlags = { car_upgraded = true, car_modded = true },
+		-- CHOICE HANDLER: Override cost/effects based on player choice
+		choiceHandler = function(state, choiceId, RANDOM)
+			if choiceId == "cheap" then
+				-- Cheap shop: $2K, 30% chance to DAMAGE condition instead of upgrading
+				local roll = RANDOM:NextInteger(1, 100)
+				if roll <= 30 then
+					return { cost = 2000, stats = { Happiness = -5 }, vehicleEffect = { condition = -15 },
+						feed = "The budget shop BOTCHED your upgrade! Condition dropped! 😡",
+						resultTitle = "💥 Upgrade Failed!", resultBody = "The cheap mechanic damaged your engine. Should've paid more..." }
+				end
+				return { cost = 2000, stats = { Happiness = 8 }, vehicleEffect = { performanceTier = 1, condition = -8 },
+					feed = "Budget upgrade done! Saved money but it's a bit rough. ⚡",
+					resultTitle = "⚡ Budget Upgrade!", resultBody = "It works... mostly. Saved $3K though!" }
+			elseif choiceId == "premium" then
+				-- Premium: $10K, guaranteed success + reliability boost
+				return { cost = 10000, stats = { Happiness = 15 }, vehicleEffect = { performanceTier = 1, reliability = 10, condition = 5 },
+					feed = "Premium upgrade! Flawless install + reliability boost! ⚡⭐",
+					resultTitle = "⭐ Premium Upgrade!", resultBody = "Top-tier parts, expert installation. Your car is a BEAST and more reliable!" }
+			end
+			-- Normal: default behavior ($5K)
+			return { cost = 5000, stats = { Happiness = 10 }, vehicleEffect = { performanceTier = 1, condition = -5 },
+				feed = "Solid performance upgrade at a fair price! ⚡",
+				resultTitle = "⚡ Performance Upgraded!", resultBody = "New parts installed. Noticeable improvement!" }
+		end,
 	},
 	car_customize = {
 		stats = { Happiness = 8, Looks = 3 },
@@ -8647,9 +8719,33 @@ local ActivityCatalog = {
 		cooldownKey = "car_customize_cooldown",
 		showResultPopup = true,
 		resultTitle = "🎨 Style Upgrade!",
-		-- VEHICLE STAT EFFECT: Increases style tier (max 5)
 		vehicleEffect = { styleTier = 1 },
 		setFlags = { car_customized = true },
+		choiceHandler = function(state, choiceId, RANDOM)
+			if choiceId == "wrap" then
+				local wraps = { "Matte Black", "Racing Red", "Carbon Fiber", "Midnight Blue", "Pearl White", "Neon Green" }
+				local wrap = wraps[RANDOM:NextInteger(1, #wraps)]
+				-- Set style tag on vehicle
+				if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
+					state.Assets.Vehicles[1].styleTag = wrap
+				end
+				return { cost = 1500, stats = { Happiness = 6, Looks = 2 }, vehicleEffect = { styleTier = 1 },
+					feed = "Custom " .. wrap .. " wrap applied! 🎨",
+					resultTitle = "🎨 " .. wrap .. " Wrap!", resultBody = "Your ride looks completely different. People are staring!" }
+			elseif choiceId == "full_kit" then
+				if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
+					state.Assets.Vehicles[1].styleTag = "Full Body Kit"
+					state.Assets.Vehicles[1].styleBadge = "🏁 Show Car"
+				end
+				return { cost = 5000, stats = { Happiness = 12, Looks = 5 }, vehicleEffect = { styleTier = 2 },
+					feed = "Full body kit installed! Spoiler, skirts, diffuser - SHOW CAR! 🔥",
+					resultTitle = "🔥 Full Body Kit!", resultBody = "Spoiler, side skirts, rear diffuser. This is a show car now!" }
+			end
+			-- Wheels + tint (default)
+			return { cost = 2500, stats = { Happiness = 8, Looks = 3 }, vehicleEffect = { styleTier = 1 },
+				feed = "New wheels and tint installed! Clean look! 🛞",
+				resultTitle = "🛞 New Wheels + Tint!", resultBody = "Custom rims, window tint. Your car looks so much better!" }
+		end,
 	},
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- PROPERTY SYSTEM v2: Interactive with progression and consequences!
@@ -8658,14 +8754,34 @@ local ActivityCatalog = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	home_cleaning = {
 		stats = { Health = 3, Happiness = 4 },
-		feed = "deep cleaned the whole house! 🧹✨",
+		feed = "cleaned the house! 🧹✨",
 		cost = 0,
 		requiresFlag = "homeowner",
 		showResultPopup = true,
-		resultTitle = "🧹 Deep Clean Complete!",
-		resultBody = "Every corner scrubbed, windows gleaming, floors spotless!",
-		-- PROPERTY STAT EFFECT: Resets cleanliness to max
-		propertyEffect = { cleanliness = 30 }, -- Adds 30 to cleanliness (capped at 100)
+		resultTitle = "🧹 Clean Complete!",
+		resultBody = "Your home feels fresh!",
+		propertyEffect = { cleanliness = 30 },
+		choiceHandler = function(state, choiceId, RANDOM)
+			if choiceId == "quick" then
+				return { cost = 0, stats = { Happiness = 2 }, propertyEffect = { cleanliness = 10 },
+					feed = "Quick tidy done! Looks decent enough. ⚡",
+					resultTitle = "⚡ Quick Tidy!", resultBody = "Dishes done, floor vacuumed. Not perfect but passable." }
+			elseif choiceId == "hire" then
+				-- Hire cleaner: expensive but removes pest risk too
+				if state.Assets and state.Assets.Properties and #state.Assets.Properties > 0 then
+					state.Assets.Properties[1].lastPestAge = state.Age or 0 -- Prevents pest event
+				end
+				state.Flags = state.Flags or {}
+				state.Flags.pest_problem = nil -- Clear pest flag
+				return { cost = 300, stats = { Happiness = 8, Health = 3 }, propertyEffect = { cleanliness = 50 },
+					feed = "Professional cleaners made your home SPOTLESS! No pests either! 🧑‍🔧✨",
+					resultTitle = "🧑‍🔧 Pro Cleaners!", resultBody = "Every surface disinfected, carpets shampooed, windows polished. Pest prevention applied too!" }
+			end
+			-- Deep clean (default)
+			return { cost = 0, stats = { Health = 4, Happiness = 5 }, propertyEffect = { cleanliness = 35 },
+				feed = "Deep cleaned everything! House is sparkling! 🧹✨",
+				resultTitle = "🧹 Deep Clean Done!", resultBody = "Every corner scrubbed, windows gleaming, floors mopped. Feels like a new home!" }
+		end,
 	},
 	home_garden = {
 		stats = { Happiness = 5, Health = 3 },
@@ -8673,11 +8789,40 @@ local ActivityCatalog = {
 		cost = 100,
 		requiresFlag = "homeowner",
 		showResultPopup = true,
-		resultTitle = "🌻 Garden Progress!",
-		resultBody = "Your garden is coming along beautifully!",
+		resultTitle = "🌻 Garden!",
+		resultBody = "Your garden is growing!",
 		setFlags = { has_garden = true },
-		-- PROPERTY STAT EFFECT: Advances garden state
 		propertyEffect = { gardenProgress = true },
+		choiceHandler = function(state, choiceId, RANDOM)
+			-- Set plant type on property so harvest rewards differ
+			if state.Assets and state.Assets.Properties and #state.Assets.Properties > 0 then
+				local prop = state.Assets.Properties[1]
+				if choiceId == "veggies" then
+					prop.gardenType = "veggies"
+				elseif choiceId == "flowers" then
+					prop.gardenType = "flowers"
+				elseif choiceId == "herbs" then
+					prop.gardenType = "herbs"
+				end
+			end
+			if choiceId == "veggies" then
+				return { cost = 120, stats = { Happiness = 4, Health = 3 }, propertyEffect = { gardenProgress = true },
+					feed = "Planted vegetables! Tomatoes, peppers, carrots growing soon! 🥕🍅",
+					resultTitle = "🥕 Veggies Planted!", resultBody = "Tomatoes, peppers, and carrots are in the ground. Harvest in 2 years for food savings + health!" }
+			elseif choiceId == "flowers" then
+				return { cost = 80, stats = { Happiness = 6, Looks = 2 }, propertyEffect = { gardenProgress = true },
+					feed = "Planted beautiful flowers! Your yard looks amazing! 🌸",
+					resultTitle = "🌸 Flowers Planted!", resultBody = "Roses, sunflowers, and tulips! Your neighbors are jealous. Property value up!" }
+			elseif choiceId == "herbs" then
+				return { cost = 60, stats = { Happiness = 3, Smarts = 3, Health = 2 }, propertyEffect = { gardenProgress = true },
+					feed = "Planted herbs! Basil, rosemary, mint growing! 🌿",
+					resultTitle = "🌿 Herb Garden!", resultBody = "Basil, rosemary, mint, and thyme. Your cooking is about to level up!" }
+			end
+			-- Default (no choice sent from old client)
+			return { cost = 100, stats = { Happiness = 5, Health = 3 }, propertyEffect = { gardenProgress = true },
+				feed = "Planted a garden! Growing beautifully! 🌱",
+				resultTitle = "🌱 Garden Planted!", resultBody = "Seeds are in the ground. Check back next year!" }
+		end,
 	},
 	home_decorate = {
 		stats = { Happiness = 8, Looks = 2 },
@@ -17003,7 +17148,53 @@ end
 -- Without this, cars never lose value and can be sold for purchase price forever
 -- CRITICAL FIX #19: Some classic/collector vehicles APPRECIATE instead!
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- ASSET VALIDATOR: Ensures all vehicle/property fields are valid numbers/tables.
+-- Call on: load, age-up, after activity. Prevents nil math crashes everywhere.
+-- Logs warnings once per life (not every call) to avoid spam.
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeBackend:validateAssets(state)
+	if not state or not state.Assets then return end
+	local age = state.Age or 0
+	
+	-- Vehicle field validation + clamping
+	if state.Assets.Vehicles then
+		for _, v in ipairs(state.Assets.Vehicles) do
+			if type(v.condition) ~= "number" then v.condition = 50 end
+			v.condition = math.max(0, math.min(100, v.condition))
+			if type(v.reliability) ~= "number" then v.reliability = 70 end
+			v.reliability = math.max(0, math.min(100, v.reliability))
+			if type(v.performanceTier) ~= "number" then v.performanceTier = 0 end
+			v.performanceTier = math.max(0, math.min(5, v.performanceTier))
+			if type(v.styleTier) ~= "number" then v.styleTier = 0 end
+			v.styleTier = math.max(0, math.min(5, v.styleTier))
+			if type(v.mileage) ~= "number" then v.mileage = 0 end
+			v.mileage = math.max(0, v.mileage)
+			if type(v.lastServiceAge) ~= "number" then v.lastServiceAge = age end
+			if type(v.lastBreakdownAge) ~= "number" then v.lastBreakdownAge = 0 end
+			if type(v.upgrades) ~= "table" then v.upgrades = {} end
+		end
+	end
+	
+	-- Property field validation + clamping
+	if state.Assets.Properties then
+		for _, p in ipairs(state.Assets.Properties) do
+			if type(p.cleanliness) ~= "number" then p.cleanliness = 70 end
+			p.cleanliness = math.max(0, math.min(100, p.cleanliness))
+			if type(p.renovationLevel) ~= "number" then p.renovationLevel = 0 end
+			p.renovationLevel = math.max(0, p.renovationLevel)
+			if type(p.gardenAge) ~= "number" then p.gardenAge = 0 end
+			if type(p.lastCleanAge) ~= "number" then p.lastCleanAge = age end
+			if type(p.lastPestAge) ~= "number" then p.lastPestAge = 0 end
+			if p.gardenState ~= nil and type(p.gardenState) ~= "string" then p.gardenState = nil end
+		end
+	end
+end
+
 function LifeBackend:tickVehicleDepreciation(state)
+	-- CRITICAL: Validate assets before processing to prevent nil math
+	self:validateAssets(state)
+	
 	state.Assets = state.Assets or {}
 	local vehicles = state.Assets.Vehicles or {}
 
@@ -24117,7 +24308,10 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	-- CRITICAL FIX #30: Health insurance reduces medical costs
 	-- Activities with usesInsurance = true get a discount if player has insurance
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local actualCost = activity.cost or 0
+	-- CRITICAL: For choice activities, defer cost to the choice handler (don't charge default)
+	local hasChoiceHandler = activity.choiceHandler ~= nil
+	local choiceIdFromBonus = type(bonus) == "table" and bonus.choiceId or nil
+	local actualCost = (hasChoiceHandler and choiceIdFromBonus) and 0 or (activity.cost or 0)
 	local playerAge = state.Age or 0
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -24201,8 +24395,69 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		end
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CHOICE HANDLER: Process interactive choices (cheap/normal/premium etc.)
+	-- If the activity has a choiceHandler and the player sent a choiceId,
+	-- the handler overrides cost, stats, vehicleEffect, propertyEffect, feed, title.
+	-- This is what makes upgrades/service/cleaning feel like REAL choices.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local choiceId = nil
+	if type(bonus) == "table" and bonus.choiceId then
+		choiceId = bonus.choiceId
+	end
+	
+	local choiceOverrides = nil
+	if activity.choiceHandler and choiceId then
+		local handlerSuccess, handlerResult = pcall(activity.choiceHandler, state, choiceId, RANDOM)
+		if handlerSuccess and type(handlerResult) == "table" then
+			choiceOverrides = handlerResult
+			-- Override the activity fields with choice-specific values
+			if handlerResult.cost then
+				-- Refund the default cost (already deducted above) and charge the choice cost
+				-- Actually, cost hasn't been deducted yet at this point - it happens later
+				-- So we just override the activity cost field
+				activity = shallowCopy(activity) -- Don't mutate the original catalog entry!
+				activity.cost = handlerResult.cost
+				actualCost = handlerResult.cost -- Override actual cost for deduction
+			end
+			if handlerResult.stats then
+				activity.stats = handlerResult.stats
+			end
+			if handlerResult.vehicleEffect then
+				activity.vehicleEffect = handlerResult.vehicleEffect
+			end
+			if handlerResult.propertyEffect then
+				activity.propertyEffect = handlerResult.propertyEffect
+			end
+			if handlerResult.feed then
+				activity.feed = handlerResult.feed
+			end
+			if handlerResult.resultTitle then
+				activity.resultTitle = handlerResult.resultTitle
+				activity.showResultPopup = true
+			end
+			if handlerResult.resultBody then
+				activity.resultBody = handlerResult.resultBody
+			end
+		else
+			if not handlerSuccess then
+				warn("[ACTIVITY] choiceHandler error for " .. activityId .. ":", tostring(handlerResult))
+			end
+		end
+	end
+
+	-- CRITICAL: If choice handler determined the cost, deduct it NOW
+	if choiceOverrides and choiceOverrides.cost and choiceOverrides.cost > 0 then
+		actualCost = choiceOverrides.cost
+		if (state.Money or 0) < actualCost then
+			return { success = false, message = string.format("You can't afford that option ($%d needed).", actualCost), showResult = true }
+		end
+		self:addMoney(state, -actualCost)
+	end
+
 	local deltas = shallowCopy(activity.stats or {})
-	if bonus then
+	-- Only apply bonus multiplier for non-choice activities (choice already has specific values)
+	if bonus and not choiceId then
 		for stat, delta in pairs(deltas) do
 			deltas[stat] = delta + math.ceil(delta * 0.5)
 		end
@@ -25049,6 +25304,9 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		playerLimits.activityCountsThisYear[activityId] = (playerLimits.activityCountsThisYear[activityId] or 0) + 1
 		playerLimits.activitiesThisYear = (playerLimits.activitiesThisYear or 0) + 1
 	end
+
+	-- CRITICAL: Validate assets before modifying them (prevents nil math on old saves)
+	self:validateAssets(state)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- VEHICLE STATS SYSTEM: Apply vehicle effects from activities!
