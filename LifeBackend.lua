@@ -8498,6 +8498,11 @@ local ActivityCatalog = {
 	-- VEHICLE UPGRADES - Make car ownership meaningful!
 	-- User complaint: "bought a ferrari and no car stuff popped up"
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- VEHICLE SYSTEM v2: Interactive with progression, choices, and consequences!
+	-- Each activity modifies vehicle stats (condition, performanceTier, styleTier, reliability)
+	-- These stats feed back into events (breakdowns, racing, compliments, police chases)
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	car_wash = {
 		stats = { Happiness = 3 },
 		feed = "washed and detailed your car. Looking fresh! 🚿✨",
@@ -8506,75 +8511,88 @@ local ActivityCatalog = {
 		showResultPopup = true,
 		resultTitle = "🚿 Car Wash",
 		resultBody = "Your ride is sparkling clean! Heads are turning.",
+		-- VEHICLE STAT EFFECT: Boosts condition slightly
+		vehicleEffect = { condition = 3, styleTier = 0 },
 	},
 	car_maintenance = {
-		stats = { Smarts = 2, Happiness = 2 },
-		feed = "got your car serviced. Running smooth like butter! 🔧",
+		stats = { Smarts = 2, Happiness = 3 },
+		feed = "got your car serviced! 🔧",
 		cost = 200,
 		requiresFlag = "has_vehicle",
-		setFlags = { car_well_maintained = true },
 		showResultPopup = true,
-		resultTitle = "🔧 Car Serviced",
-		resultBody = "Oil changed, tires rotated, brakes checked. Your car will last longer now!",
+		resultTitle = "🔧 Full Service Complete!",
+		resultBody = "Oil changed, tires rotated, brakes checked, fluids topped up. Running like new!",
+		-- VEHICLE STAT EFFECT: Big condition boost + reliability repair
+		vehicleEffect = { condition = 15, reliability = 10 },
+		setFlags = { car_well_maintained = true },
 	},
 	car_upgrade = {
-		stats = { Happiness = 8 },
-		feed = "upgraded your car's performance! It's a BEAST now! ⚡🏎️",
-		cost = 3000,
+		stats = { Happiness = 10 },
+		feed = "upgraded your car's performance! ⚡🏎️",
+		cost = 5000,
 		requiresFlag = "has_vehicle",
-		setFlags = { car_upgraded = true, car_modded = true },
-		cooldown = 2,
+		cooldown = 1,
 		cooldownKey = "car_upgrade_cooldown",
 		showResultPopup = true,
-		resultTitle = "⚡ Performance Upgrade!",
-		resultBody = "New exhaust, tuned engine, upgraded suspension. This thing FLIES now!",
+		resultTitle = "⚡ Performance Tier Up!",
+		-- VEHICLE STAT EFFECT: Increases performance tier (max 5)
+		vehicleEffect = { performanceTier = 1, condition = -5 }, -- Installation slightly wears condition
+		setFlags = { car_upgraded = true, car_modded = true },
 	},
 	car_customize = {
-		stats = { Happiness = 10, Looks = 3 },
-		feed = "customized your ride with new paint and rims! Everyone's jealous! 🎨🔥",
-		cost = 1500,
+		stats = { Happiness = 8, Looks = 3 },
+		feed = "got a style upgrade for your ride! 🎨🔥",
+		cost = 2000,
 		requiresFlag = "has_vehicle",
-		setFlags = { car_customized = true },
 		cooldown = 1,
 		cooldownKey = "car_customize_cooldown",
 		showResultPopup = true,
-		resultTitle = "🎨 Ride Customized!",
-		resultBody = "Fresh paint, new rims, tinted windows. Your car is a head-turner!",
+		resultTitle = "🎨 Style Upgrade!",
+		-- VEHICLE STAT EFFECT: Increases style tier (max 5)
+		vehicleEffect = { styleTier = 1 },
+		setFlags = { car_customized = true },
 	},
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- PROPERTY UPGRADES - Make homeownership meaningful!
-	-- User complaint: "nothing happens after purchasing a house"
+	-- PROPERTY SYSTEM v2: Interactive with progression and consequences!
+	-- Cleanliness decays over time → triggers pest/smell events if neglected
+	-- Garden is a multi-step progression: Plant → Grow → Harvest
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	home_cleaning = {
-		stats = { Health = 3, Happiness = 3 },
-		feed = "deep cleaned the whole house. Fresh, organized, and feels like a new home! 🧹✨",
+		stats = { Health = 3, Happiness = 4 },
+		feed = "deep cleaned the whole house! 🧹✨",
 		cost = 0,
 		requiresFlag = "homeowner",
 		showResultPopup = true,
 		resultTitle = "🧹 Deep Clean Complete!",
-		resultBody = "Every corner scrubbed, windows gleaming, floors spotless. Living in luxury!",
+		resultBody = "Every corner scrubbed, windows gleaming, floors spotless!",
+		-- PROPERTY STAT EFFECT: Resets cleanliness to max
+		propertyEffect = { cleanliness = 30 }, -- Adds 30 to cleanliness (capped at 100)
 	},
 	home_garden = {
 		stats = { Happiness = 5, Health = 3 },
-		feed = "planted a beautiful garden! Tomatoes, flowers, herbs... therapeutic! 🌻🌱",
+		feed = "worked on the garden! 🌻🌱",
 		cost = 100,
 		requiresFlag = "homeowner",
-		setFlags = { has_garden = true },
 		showResultPopup = true,
-		resultTitle = "🌻 Garden Started!",
-		resultBody = "You planted flowers, vegetables, and herbs. Can't wait to see them grow!",
+		resultTitle = "🌻 Garden Progress!",
+		resultBody = "Your garden is coming along beautifully!",
+		setFlags = { has_garden = true },
+		-- PROPERTY STAT EFFECT: Advances garden state
+		propertyEffect = { gardenProgress = true },
 	},
 	home_decorate = {
 		stats = { Happiness = 8, Looks = 2 },
-		feed = "redecorated your home! New furniture, fresh paint, modern vibes! 🛋️",
-		cost = 500,
+		feed = "redecorated the home! New vibes! 🛋️",
+		cost = 800,
 		requiresFlag = "homeowner",
-		setFlags = { home_decorated = true },
 		cooldown = 1,
 		cooldownKey = "home_decorate_cooldown",
 		showResultPopup = true,
 		resultTitle = "🛋️ Home Redecorated!",
-		resultBody = "New couch, fresh paint, modern art on the walls. Your home is Instagram-worthy!",
+		resultBody = "New furniture, fresh paint, modern art. Your home is next level!",
+		setFlags = { home_decorated = true },
+		-- PROPERTY STAT EFFECT: Increases renovation level
+		propertyEffect = { renovationLevel = 1, cleanliness = 10 },
 	},
 	-- CRITICAL FIX: Driver's license activity - sets all license flags
 	drivers_license = { 
@@ -16522,19 +16540,30 @@ function LifeBackend:tickCareer(state)
 										end
 									end
 									
-									-- ═══════════════════════════════════════════════════════════════════════
-									-- CRITICAL FIX: Prevent DEMOTION! If the next job has a LOWER salary
-									-- than the current job (by a significant amount), skip the promotion.
-									-- BUG: "Crime story path completion auto-assigned illegal dealer (15m → 100k)"
-									-- and "Got promoted but salary dropped" - this was demoting players.
-									-- ═══════════════════════════════════════════════════════════════════════
-									local currentSalary = state.CurrentJob.salary or 0
-									local nextSalary = nextJob.salary or 0
-									if nextSalary > 0 and currentSalary > 0 and nextSalary < (currentSalary * 0.5) then
-										-- Next job pays less than half of current - this is a DEMOTION, not promotion!
-										print(string.format("[AUTO-PROMO BLOCKED] Salary downgrade! Current: $%d → Next: $%d | Skipping demotion", currentSalary, nextSalary))
-										canPromote = false
-									end
+								-- ═══════════════════════════════════════════════════════════════════════
+								-- CRITICAL FIX: Prevent DEMOTION! If the next job has a LOWER salary
+								-- than the current job (by a significant amount), skip the promotion.
+								-- BUG: "Crime story path completion auto-assigned illegal dealer (15m → 100k)"
+								-- and "Got promoted but salary dropped" - this was demoting players.
+								-- CRITICAL FIX #2: Fame/influencer careers are EXEMPT from this check!
+								-- Fame careers have low base salaries but the player's actual salary
+								-- grows through endorsements/bonuses. The promotion should still happen
+								-- (for the title/ID update) while preserving the higher salary.
+								-- BUG: "Job ID stays micro_influencer forever" because promotions were
+								-- blocked by salary comparison even though title should advance.
+								-- ═══════════════════════════════════════════════════════════════════════
+								local currentSalary = state.CurrentJob.salary or 0
+								local nextSalary = nextJob.salary or 0
+								local isFameCareerPromo = nextJob.isFameCareer or (nextJob.category == "entertainment" and (
+									state.Flags and (state.Flags.influencer or state.Flags.fame_career or state.Flags.content_creator)
+								))
+								
+								if not isFameCareerPromo and nextSalary > 0 and currentSalary > 0 and nextSalary < (currentSalary * 0.5) then
+									-- Next job pays less than half of current - this is a DEMOTION, not promotion!
+									-- But fame careers are exempt because we preserve salary anyway
+									print(string.format("[AUTO-PROMO BLOCKED] Salary downgrade! Current: $%d → Next: $%d | Skipping demotion", currentSalary, nextSalary))
+									canPromote = false
+								end
 
 									if canPromote then
 										-- Apply the promotion!
@@ -16921,9 +16950,94 @@ function LifeBackend:tickVehicleDepreciation(state)
 				local depreciationAmount = math.floor(vehicle.value * depreciationRate)
 				vehicle.value = math.max(500, vehicle.value - depreciationAmount) -- Minimum $500 scrap value
 
-				-- Condition also degrades slightly each year (1-5%)
+				-- Condition degrades each year (1-5%)
 				if vehicle.condition then
 					vehicle.condition = math.max(0, vehicle.condition - RANDOM:NextInteger(1, 5))
+				end
+				
+				-- ═══════════════════════════════════════════════════════════════════════
+				-- VEHICLE STAT DECAY: Reliability, mileage, and maintenance consequences
+				-- This creates the service loop: neglect → low reliability → breakdown events
+				-- ═══════════════════════════════════════════════════════════════════════
+				
+				-- Add annual mileage (8,000-15,000 miles per year)
+				vehicle.mileage = (vehicle.mileage or 0) + RANDOM:NextInteger(8000, 15000)
+				
+				-- Reliability decays based on mileage and condition
+				if vehicle.reliability then
+					local reliabilityDecay = 2 -- Base decay
+					if (vehicle.condition or 50) < 30 then reliabilityDecay = reliabilityDecay + 3 end -- Poor condition = faster decay
+					if (vehicle.mileage or 0) > 100000 then reliabilityDecay = reliabilityDecay + 2 end -- High mileage = less reliable
+					if (vehicle.mileage or 0) > 200000 then reliabilityDecay = reliabilityDecay + 3 end -- Very high mileage
+					
+					-- If car was serviced this year, much less decay
+					if vehicle.lastServiceAge and vehicle.lastServiceAge == (state.Age or 0) then
+						reliabilityDecay = math.max(0, reliabilityDecay - 4) -- Service prevents most decay
+					end
+					
+					vehicle.reliability = math.max(0, vehicle.reliability - reliabilityDecay)
+				end
+				
+				-- LOW RELIABILITY CONSEQUENCES: Random breakdowns!
+				if vehicle.reliability and vehicle.reliability < 30 then
+					-- 25% chance of breakdown each year when reliability is low
+					if RANDOM:NextInteger(1, 100) <= 25 then
+						local repairCost = RANDOM:NextInteger(500, 3000)
+						state.Money = math.max(0, (state.Money or 0) - repairCost)
+						state.Flags = state.Flags or {}
+						state.Flags.car_broke_down = true
+						appendFeed(state, string.format("🚗💨 Your %s broke down! Emergency repair cost $%d. Consider regular maintenance!", vehicle.name or "car", repairCost))
+					end
+				end
+				
+				-- LOW CONDITION WARNING
+				if vehicle.condition and vehicle.condition < 20 and not state.Flags._low_condition_warned then
+					state.Flags._low_condition_warned = true
+					appendFeed(state, string.format("⚠️ Your %s is in rough shape (Condition: %d%%). Get it serviced before it breaks down!", vehicle.name or "car", vehicle.condition))
+				elseif vehicle.condition and vehicle.condition >= 40 then
+					state.Flags._low_condition_warned = nil -- Reset warning
+				end
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- PROPERTY CLEANLINESS DECAY: Houses get dirty over time!
+	-- This creates the cleaning loop: neglect → dirty → pest events → clean up
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.Assets and state.Assets.Properties then
+		for _, property in ipairs(state.Assets.Properties) do
+			-- Cleanliness decays 5-15 per year
+			if property.cleanliness then
+				local cleanDecay = RANDOM:NextInteger(5, 15)
+				-- If player has kids, house gets dirtier faster
+				if state.Flags and state.Flags.has_children then
+					cleanDecay = cleanDecay + 5
+				end
+				property.cleanliness = math.max(0, property.cleanliness - cleanDecay)
+				
+				-- LOW CLEANLINESS CONSEQUENCES
+				if property.cleanliness < 20 then
+					-- Happiness penalty for living in filth
+					self:applyStatChanges(state, { Happiness = -3 })
+					if RANDOM:NextInteger(1, 100) <= 20 then
+						appendFeed(state, "🪳 Your home is so messy, you found bugs! Time for a deep clean...")
+						state.Flags.pest_problem = true
+					end
+				end
+			end
+			
+			-- Garden aging: planted → growing → harvestable over time
+			if property.gardenState == "planted" then
+				property.gardenAge = (property.gardenAge or 0) + 1
+				if property.gardenAge >= 1 then
+					property.gardenState = "growing"
+				end
+			elseif property.gardenState == "growing" then
+				property.gardenAge = (property.gardenAge or 0) + 1
+				if property.gardenAge >= 2 then
+					property.gardenState = "harvestable"
+					appendFeed(state, "🌻 Your garden is ready to harvest! Visit the My Stuff tab!")
 				end
 			end
 		end
@@ -24818,6 +24932,96 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- VEHICLE STATS SYSTEM: Apply vehicle effects from activities!
+	-- This creates the progression loop: upgrade → better stats → better events
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local vehicleStatMsg = nil
+	if activity.vehicleEffect and state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
+		local vehicle = state.Assets.Vehicles[1] -- Primary vehicle
+		local effect = activity.vehicleEffect
+		
+		if effect.condition then
+			vehicle.condition = math.clamp((vehicle.condition or 50) + effect.condition, 0, 100)
+		end
+		if effect.reliability then
+			vehicle.reliability = math.clamp((vehicle.reliability or 50) + effect.reliability, 0, 100)
+		end
+		if effect.performanceTier then
+			local oldTier = vehicle.performanceTier or 0
+			vehicle.performanceTier = math.min(5, oldTier + effect.performanceTier)
+			if vehicle.performanceTier > oldTier then
+				local tierNames = { [1]="Street", [2]="Sport", [3]="Race", [4]="Track", [5]="MAX" }
+				vehicleStatMsg = string.format("⚡ Performance: Tier %d → Tier %d (%s)", oldTier, vehicle.performanceTier, tierNames[vehicle.performanceTier] or "???")
+			else
+				vehicleStatMsg = "⚡ Already at max performance tier!"
+			end
+		end
+		if effect.styleTier then
+			local oldStyle = vehicle.styleTier or 0
+			vehicle.styleTier = math.min(5, oldStyle + effect.styleTier)
+			if vehicle.styleTier > oldStyle then
+				local styleNames = { [1]="Clean", [2]="Custom", [3]="Show", [4]="Elite", [5]="ICONIC" }
+				vehicleStatMsg = string.format("🎨 Style: Tier %d → Tier %d (%s)", oldStyle, vehicle.styleTier, styleNames[vehicle.styleTier] or "???")
+			else
+				vehicleStatMsg = "🎨 Already at max style tier!"
+			end
+		end
+		-- Update last service age
+		if effect.condition and effect.condition > 5 then
+			vehicle.lastServiceAge = state.Age or 0
+		end
+		-- Add mileage each year (done in tickVehicleDepreciation, not here)
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- PROPERTY STATS SYSTEM: Apply property effects from activities!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local propertyStatMsg = nil
+	if activity.propertyEffect and state.Assets and state.Assets.Properties and #state.Assets.Properties > 0 then
+		local property = state.Assets.Properties[1] -- Primary property
+		local effect = activity.propertyEffect
+		
+		if effect.cleanliness then
+			property.cleanliness = math.clamp((property.cleanliness or 50) + effect.cleanliness, 0, 100)
+		end
+		if effect.renovationLevel then
+			property.renovationLevel = (property.renovationLevel or 0) + effect.renovationLevel
+			-- Renovations increase property value!
+			local valueBoost = effect.renovationLevel * 5000
+			property.value = (property.value or 100000) + valueBoost
+			propertyStatMsg = string.format("🏠 Home value increased by $%s!", tostring(valueBoost))
+		end
+		if effect.gardenProgress then
+			-- Garden progression chain: nil → "planted" → "growing" → "harvestable"
+			local currentState = property.gardenState
+			if not currentState then
+				property.gardenState = "planted"
+				property.gardenAge = 0
+				propertyStatMsg = "🌱 Seeds planted! Check back next year to water them."
+			elseif currentState == "planted" then
+				property.gardenState = "growing"
+				property.gardenAge = (property.gardenAge or 0) + 1
+				propertyStatMsg = "💧 Watered and fertilized! Your garden is growing nicely."
+			elseif currentState == "growing" then
+				property.gardenState = "harvestable"
+				propertyStatMsg = "🌻 Your garden is ready to harvest! Beautiful!"
+			elseif currentState == "harvestable" then
+				-- Harvest! Give rewards based on garden type
+				local harvestReward = RANDOM:NextInteger(200, 800)
+				self:addMoney(state, harvestReward)
+				property.gardenState = "planted" -- Reset to plant again
+				property.gardenAge = 0
+				propertyStatMsg = string.format("🧺 Harvested! Sold produce for $%d! Replanting...", harvestReward)
+				self:applyStatChanges(state, { Health = 3, Happiness = 5 })
+			end
+		end
+		-- Update last clean age
+		if effect.cleanliness and effect.cleanliness > 10 then
+			property.lastCleanAge = state.Age or 0
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Include result popup data for activities that want interactive popups!
 	-- Activities with showResultPopup=true get a proper card popup instead of just text.
 	-- This makes vehicle upgrades, home improvements, etc. feel INTERACTIVE and meaningful.
@@ -24837,7 +25041,12 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	if activity.showResultPopup then
 		result.showResultPopup = true
 		result.resultTitle = activity.resultTitle
-		result.resultBody = activity.resultBody
+		-- Build dynamic body with vehicle/property stats
+		local bodyParts = {}
+		if activity.resultBody then table.insert(bodyParts, activity.resultBody) end
+		if vehicleStatMsg then table.insert(bodyParts, vehicleStatMsg) end
+		if propertyStatMsg then table.insert(bodyParts, propertyStatMsg) end
+		result.resultBody = table.concat(bodyParts, "\n\n")
 		result.resultEmoji = activity.resultEmoji
 	end
 	
@@ -29512,6 +29721,55 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 		skillBonus = asset.skillBonus,
 		unlocksCareers = asset.unlocksCareers,
 	}
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- VEHICLE STATS SYSTEM: Initialize vehicle-specific stats for retention!
+	-- These stats create progression, consequences, and repeatable gameplay loops.
+	-- Condition degrades over time → needs service → breakdown events
+	-- Performance/Style tiers → upgradeable → affects events/racing/crime
+	-- Reliability → hidden issues → diagnostic discovery → repair chains
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if assetType == "Vehicles" then
+		-- Determine base stats from vehicle price tier
+		local price = asset.price or 0
+		local isSupercar = price >= 200000 or (asset.tier and (asset.tier == "supercar" or asset.tier == "luxury" or asset.tier == "exotic"))
+		local isLuxury = price >= 80000 or (asset.tier and asset.tier == "luxury")
+		
+		storedAsset.condition = 100 -- Brand new = perfect condition
+		storedAsset.reliability = isSupercar and 85 or (isLuxury and 90 or 95) -- Supercars need more maintenance
+		storedAsset.performanceTier = isSupercar and 3 or (isLuxury and 2 or (price >= 30000 and 1 or 0))
+		storedAsset.styleTier = isSupercar and 3 or (isLuxury and 2 or (price >= 30000 and 1 or 0))
+		storedAsset.mileage = 0
+		storedAsset.lastServiceAge = state.Age or 0
+		storedAsset.upgrades = {} -- Track installed upgrades
+		storedAsset.nickname = nil -- Player can name their car
+		storedAsset.styleTag = nil -- "Matte Black", "Neon Night", etc.
+		storedAsset.purchasePrice = asset.price or 0
+		
+		-- Set supercar flags for event system
+		if isSupercar then
+			state.Flags.supercar_owner = true
+			state.Flags.owns_fast_car = true
+		end
+		state.Flags.has_vehicle = true
+		state.Flags.has_car = true
+		state.Flags.owns_vehicle = true -- Set ALL vehicle flag variants!
+	end
+	
+	-- PROPERTY STATS: Initialize property-specific stats
+	if assetType == "Properties" then
+		storedAsset.cleanliness = 100 -- Brand new = spotless
+		storedAsset.gardenState = nil -- nil = no garden, "planted" = growing, "mature" = harvestable
+		storedAsset.gardenType = nil -- "veggies", "flowers", "herbs"
+		storedAsset.gardenAge = 0
+		storedAsset.lastCleanAge = state.Age or 0
+		storedAsset.renovationLevel = 0
+		
+		state.Flags.homeowner = true
+		state.Flags.has_property = true
+		state.Flags.has_own_place = true
+		state.Flags.owns_home = true -- Set ALL home flag variants!
+	end
 
 	table.insert(state.Assets[assetType], storedAsset)
 
