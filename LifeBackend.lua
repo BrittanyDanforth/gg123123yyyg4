@@ -34753,6 +34753,36 @@ function LifeBackend:handleJoinMob(player, familyId)
 		return { success = false, message = message or "The family rejected you." }
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Set ActivePath and mafia flags when joining mob via ActivityScreen!
+	-- BUG: Player joins mafia via ActivityScreen "Join" button but StoryPathsScreen
+	-- shows NO active path because handleJoinMob never set ActivePath/Paths.active.
+	-- The startStoryPath function sets these, but handleJoinMob bypasses it entirely.
+	-- FIX: Set the same flags that startStoryPath("mafia") sets.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	state.Paths = state.Paths or {}
+	state.Paths.active = "mafia"
+	state.ActivePath = "mafia"
+	state.Paths.mafia = state.Paths.mafia or 0
+	
+	state.Flags = state.Flags or {}
+	state.Flags.mafia_path_active = true
+	state.Flags.mafia_path = true
+	state.Flags.mafia_gamepass = true
+	state.Flags.in_mob = true
+	state.Flags.mafia_member = true
+	state.Flags.primary_wish_type = state.Flags.primary_wish_type or "mafia"
+	-- Initialize progress tracking
+	if not state.Flags.mafia_progress then
+		state.Flags.mafia_progress = 0
+	end
+	
+	-- Set milestone
+	state.Milestones = state.Milestones or {}
+	if not state.Milestones["joined_mafia"] then
+		state.Milestones["joined_mafia"] = { age = state.Age or 0, year = os.date("%Y") }
+	end
+
 	local msg = message or "You've joined the crime family."
 	self:pushState(player, msg)
 
