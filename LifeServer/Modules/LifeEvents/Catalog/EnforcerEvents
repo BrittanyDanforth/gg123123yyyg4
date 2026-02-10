@@ -39,10 +39,16 @@ local function isBlockedByPremiumPath(state)
 end
 
 -- Helper function to check if player is an enforcer
+-- CRITICAL FIX: Must explicitly return false, not nil!
+-- BUG: string.find returns nil (not false) when no match. Lua treats nil as "no opinion"
+-- in the eligibility system, which means non-enforcers get enforcer events!
 local function isEnforcer(state)
 	if not state.CurrentJob then return false end
 	local jobId = (state.CurrentJob.id or ""):lower()
-	return jobId:find("enforcer") or jobId:find("hitman") or jobId:find("muscle")
+	if jobId:find("enforcer") or jobId:find("hitman") or jobId:find("muscle") then
+		return true
+	end
+	return false
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════

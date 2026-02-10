@@ -1559,8 +1559,9 @@ RapperContentCreatorEvents.events = {
 		text = "Success on social media requires CONSISTENCY. You need to post regularly. It's exhausting but necessary.",
 		question = "How do you approach your upload schedule?",
 		minAge = 13, maxAge = 50,
-		baseChance = 0.5,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		baseChance = 0.35,
+		cooldown = 8, -- CRITICAL FIX: Increased from 4 to 8 - was firing every other year
+		maxOccurrences = 3, -- Max 3 grind events per lifetime
 		category = "career_creative",
 		-- CRITICAL FIX: Must be an actual content creator, not just have flags
 		eligibility = function(state)
@@ -2381,8 +2382,9 @@ RapperContentCreatorEvents.events = {
 		text = "You've been grinding content for months. The algorithm demands MORE. But you're exhausted. Views are down because you're running on empty.",
 		question = "How do you handle burnout?",
 		minAge = 15, maxAge = 50,
-		baseChance = 0.4,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		baseChance = 0.30,
+		cooldown = 10, -- CRITICAL FIX: Increased from 4 to 10 - was firing way too often
+		maxOccurrences = 3, -- Max 3 burnout events per lifetime
 		category = "career_creative",
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Must check for actual content creator JOB, not just flags!
