@@ -2785,9 +2785,9 @@ function LifeState:GetGPADescription()
 	local gpa = self.EducationData and self.EducationData.GPA
 	if not gpa then return "N/A" end
 	
-	if gpa >= 3.9 then return "Summa Cum Laude (4.0)"
-	elseif gpa >= 3.7 then return "Magna Cum Laude"
-	elseif gpa >= 3.5 then return "Cum Laude"
+	if gpa >= 3.9 then return "Top of Class (4.0)"
+	elseif gpa >= 3.7 then return "High Honors"
+	elseif gpa >= 3.5 then return "Honors"
 	elseif gpa >= 3.0 then return "Dean's List"
 	elseif gpa >= 2.5 then return "Good Standing"
 	elseif gpa >= 2.0 then return "Passing"

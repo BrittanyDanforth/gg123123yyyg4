@@ -8499,61 +8499,82 @@ local ActivityCatalog = {
 	-- User complaint: "bought a ferrari and no car stuff popped up"
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	car_wash = {
-		stats = { Happiness = 2 },
-		feed = "washed and detailed your car. Looking fresh!",
+		stats = { Happiness = 3 },
+		feed = "washed and detailed your car. Looking fresh! 🚿✨",
 		cost = 25,
-		requiresFlag = "owns_vehicle",
+		requiresFlag = "has_vehicle",
+		showResultPopup = true,
+		resultTitle = "🚿 Car Wash",
+		resultBody = "Your ride is sparkling clean! Heads are turning.",
 	},
 	car_maintenance = {
-		stats = { Smarts = 2 },
-		feed = "got your car serviced. Running smooth!",
+		stats = { Smarts = 2, Happiness = 2 },
+		feed = "got your car serviced. Running smooth like butter! 🔧",
 		cost = 200,
-		requiresFlag = "owns_vehicle",
+		requiresFlag = "has_vehicle",
 		setFlags = { car_well_maintained = true },
+		showResultPopup = true,
+		resultTitle = "🔧 Car Serviced",
+		resultBody = "Oil changed, tires rotated, brakes checked. Your car will last longer now!",
 	},
 	car_upgrade = {
-		stats = { Happiness = 5 },
-		feed = "upgraded your car's performance! It's a beast now!",
+		stats = { Happiness = 8 },
+		feed = "upgraded your car's performance! It's a BEAST now! ⚡🏎️",
 		cost = 3000,
-		requiresFlag = "owns_vehicle",
-		setFlags = { car_upgraded = true },
+		requiresFlag = "has_vehicle",
+		setFlags = { car_upgraded = true, car_modded = true },
 		cooldown = 2,
 		cooldownKey = "car_upgrade_cooldown",
+		showResultPopup = true,
+		resultTitle = "⚡ Performance Upgrade!",
+		resultBody = "New exhaust, tuned engine, upgraded suspension. This thing FLIES now!",
 	},
 	car_customize = {
-		stats = { Happiness = 8, Looks = 3 },
-		feed = "customized your ride with new paint and rims! Heads are turning!",
+		stats = { Happiness = 10, Looks = 3 },
+		feed = "customized your ride with new paint and rims! Everyone's jealous! 🎨🔥",
 		cost = 1500,
-		requiresFlag = "owns_vehicle",
+		requiresFlag = "has_vehicle",
 		setFlags = { car_customized = true },
 		cooldown = 1,
 		cooldownKey = "car_customize_cooldown",
+		showResultPopup = true,
+		resultTitle = "🎨 Ride Customized!",
+		resultBody = "Fresh paint, new rims, tinted windows. Your car is a head-turner!",
 	},
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- PROPERTY UPGRADES - Make homeownership meaningful!
 	-- User complaint: "nothing happens after purchasing a house"
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	home_cleaning = {
-		stats = { Health = 3, Happiness = 2 },
-		feed = "deep cleaned the whole house. Fresh and organized!",
+		stats = { Health = 3, Happiness = 3 },
+		feed = "deep cleaned the whole house. Fresh, organized, and feels like a new home! 🧹✨",
 		cost = 0,
-		requiresFlag = "has_own_place",
+		requiresFlag = "homeowner",
+		showResultPopup = true,
+		resultTitle = "🧹 Deep Clean Complete!",
+		resultBody = "Every corner scrubbed, windows gleaming, floors spotless. Living in luxury!",
 	},
 	home_garden = {
-		stats = { Happiness = 4, Health = 2 },
-		feed = "started growing a beautiful garden. So therapeutic!",
+		stats = { Happiness = 5, Health = 3 },
+		feed = "planted a beautiful garden! Tomatoes, flowers, herbs... therapeutic! 🌻🌱",
 		cost = 100,
-		requiresFlag = "has_own_place",
+		requiresFlag = "homeowner",
 		setFlags = { has_garden = true },
+		showResultPopup = true,
+		resultTitle = "🌻 Garden Started!",
+		resultBody = "You planted flowers, vegetables, and herbs. Can't wait to see them grow!",
 	},
 	home_decorate = {
-		stats = { Happiness = 6, Looks = 2 },
-		feed = "redecorated your home. Looks amazing!",
+		stats = { Happiness = 8, Looks = 2 },
+		feed = "redecorated your home! New furniture, fresh paint, modern vibes! 🛋️",
 		cost = 500,
-		requiresFlag = "has_own_place",
+		requiresFlag = "homeowner",
 		setFlags = { home_decorated = true },
 		cooldown = 1,
 		cooldownKey = "home_decorate_cooldown",
+		showResultPopup = true,
+		resultTitle = "🛋️ Home Redecorated!",
+		resultBody = "New couch, fresh paint, modern art on the walls. Your home is Instagram-worthy!",
 	},
 	-- CRITICAL FIX: Driver's license activity - sets all license flags
 	drivers_license = { 
@@ -23667,7 +23688,6 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		if not hasRequiredFlag then
 			if activity.requiresFlag == "is_royalty" then
 				-- Accept multiple ways to be royalty
-				-- CRITICAL FIX #509: Added born_royal to the check for consistency
 				hasRequiredFlag = state.Flags.royal_birth 
 					or state.Flags.is_royal
 					or state.Flags.born_royal
@@ -23685,6 +23705,21 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				-- Accept multiple ways to be dating royalty
 				hasRequiredFlag = state.Flags.royal_romance 
 					or (state.Relationships and state.Relationships.partner and state.Relationships.partner.isRoyalty)
+			-- CRITICAL FIX: Vehicle ownership flag aliases!
+			-- Backend sets has_vehicle/has_car but activities may use owns_vehicle
+			elseif activity.requiresFlag == "has_vehicle" or activity.requiresFlag == "owns_vehicle" or activity.requiresFlag == "has_car" then
+				hasRequiredFlag = state.Flags.has_vehicle
+					or state.Flags.has_car
+					or state.Flags.owns_vehicle
+					or (state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0)
+			-- CRITICAL FIX: Home ownership flag aliases!
+			-- Backend sets homeowner/has_property but activities may use has_own_place
+			elseif activity.requiresFlag == "homeowner" or activity.requiresFlag == "has_own_place" or activity.requiresFlag == "has_property" then
+				hasRequiredFlag = state.Flags.homeowner
+					or state.Flags.has_property
+					or state.Flags.has_own_place
+					or state.Flags.owns_home
+					or (state.Assets and state.Assets.Properties and #state.Assets.Properties > 0)
 			end
 		end
 
@@ -23705,6 +23740,10 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				helpfulMessage = "This activity requires you to be in the mob."
 			elseif activity.requiresFlag == "dating_royalty" then
 				helpfulMessage = "You need to be dating a royal first!"
+			elseif activity.requiresFlag == "has_vehicle" or activity.requiresFlag == "owns_vehicle" or activity.requiresFlag == "has_car" then
+				helpfulMessage = "🚗 You need to own a vehicle first! Buy one from the Assets screen."
+			elseif activity.requiresFlag == "homeowner" or activity.requiresFlag == "has_own_place" or activity.requiresFlag == "has_property" then
+				helpfulMessage = "🏠 You need to own a home first! Buy one from the Assets screen."
 			end
 			return { success = false, message = helpfulMessage }
 		end
@@ -24778,7 +24817,12 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		playerLimits.activitiesThisYear = (playerLimits.activitiesThisYear or 0) + 1
 	end
 
-	return { 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Include result popup data for activities that want interactive popups!
+	-- Activities with showResultPopup=true get a proper card popup instead of just text.
+	-- This makes vehicle upgrades, home improvements, etc. feel INTERACTIVE and meaningful.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local result = { 
 		success = true, 
 		message = resultMessage, 
 		gotCaught = gotCaught,
@@ -24788,6 +24832,16 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		activityId = activityId,
 		activityName = activity.feed or activityId,
 	}
+	
+	-- Add popup data if activity wants a rich result card
+	if activity.showResultPopup then
+		result.showResultPopup = true
+		result.resultTitle = activity.resultTitle
+		result.resultBody = activity.resultBody
+		result.resultEmoji = activity.resultEmoji
+	end
+	
+	return result
 end
 
 function LifeBackend:handleCrime(player, crimeId, minigameBonus)
@@ -26835,14 +26889,14 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		local gpa = eduData.GraduationGPA or eduData.FinalGPA or eduData.GPA
 		if type(gpa) == "number" then
 			if gpa >= 3.8 then
-				gpaBonus = 20 -- Summa cum laude - massive boost
-				gpaMessage = "Your stellar GPA (%.1f) impresses the interviewer! (+20%% boost)"
+				gpaBonus = 20 -- Top of class - massive boost
+				gpaMessage = "Your amazing GPA (%.1f) impresses the interviewer! (+20%% boost)"
 			elseif gpa >= 3.5 then
-				gpaBonus = 12 -- Magna cum laude
+				gpaBonus = 12 -- Honors student
 				gpaMessage = "Your strong GPA (%.1f) gives you an edge! (+12%% boost)"
 			elseif gpa >= 3.0 then
-				gpaBonus = 5 -- Dean's list
-				gpaMessage = "Your good GPA (%.1f) helps your application. (+5%% boost)"
+				gpaBonus = 5 -- Good student
+				gpaMessage = "Your solid GPA (%.1f) helps your application. (+5%% boost)"
 			elseif gpa >= 2.5 then
 				gpaBonus = 0 -- Average - neutral
 			elseif gpa >= 2.0 then
@@ -27251,9 +27305,9 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		local gpa = state.EducationData.GPA or 0
 		-- GPA 4.0 = +10% bonus, GPA 2.0 = -5% penalty
 		if gpa >= 3.8 then
-			gpaBonus = 0.10 -- Summa cum laude - excellent!
+			gpaBonus = 0.10 -- Top of class - excellent!
 		elseif gpa >= 3.5 then
-			gpaBonus = 0.07 -- Magna cum laude - very good
+			gpaBonus = 0.07 -- High Honors - very good
 		elseif gpa >= 3.0 then
 			gpaBonus = 0.03 -- Dean's list - above average
 		elseif gpa >= 2.5 then

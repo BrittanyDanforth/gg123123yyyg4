@@ -285,18 +285,23 @@ local MindBody = {
 	{ id = "sleep_better", name = "Improve Sleep Habits", emoji = "😴", effect = "+5 Health +3 Happiness", minAge = 12, cost = 0 },
 	{ id = "healthy_cooking", name = "Healthy Cooking", emoji = "🥦", effect = "+4 Health +2 Smarts", minAge = 14, cost = 30 },
 	{ id = "breathing_exercises", name = "Breathing Exercises", emoji = "🌬️", effect = "+2 Health +4 Happiness", minAge = 8, cost = 0 },
-	
-	-- ═══════════════════════════════════════════════════════════════════════════
-	-- VEHICLE & PROPERTY UPGRADES - Make assets actually meaningful!
-	-- User complaint: "bought a ferrari and no car stuff popped up"
-	-- ═══════════════════════════════════════════════════════════════════════════
-	{ id = "car_wash", name = "Wash Your Car", emoji = "🚿", effect = "+Looks for vehicle +2 Happiness", minAge = 16, cost = 25, requiresFlag = "owns_vehicle" },
-	{ id = "car_maintenance", name = "Car Maintenance", emoji = "🔧", effect = "Prevent breakdowns +2 Smarts", minAge = 16, cost = 200, requiresFlag = "owns_vehicle" },
-	{ id = "car_upgrade", name = "Upgrade Car Performance", emoji = "⚡", effect = "Boost speed +5 Happiness", minAge = 18, cost = 3000, requiresFlag = "owns_vehicle" },
-	{ id = "car_customize", name = "Customize Your Ride", emoji = "🎨", effect = "New paint/rims +8 Happiness +3 Looks", minAge = 18, cost = 1500, requiresFlag = "owns_vehicle" },
-	{ id = "home_cleaning", name = "Deep Clean Home", emoji = "🧹", effect = "+3 Health +2 Happiness", minAge = 18, cost = 0, requiresFlag = "has_own_place" },
-	{ id = "home_garden", name = "Start a Garden", emoji = "🌻", effect = "+4 Happiness +2 Health", minAge = 18, cost = 100, requiresFlag = "has_own_place" },
-	{ id = "home_decorate", name = "Redecorate", emoji = "🛋️", effect = "+6 Happiness +2 Looks", minAge = 18, cost = 500, requiresFlag = "has_own_place" },
+}
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- MY STUFF TAB - Vehicle & Property upgrades that actually matter!
+-- User complaint: "bought a ferrari and no car stuff popped up"
+-- These get their own dedicated tab so players can find them easily
+-- ═══════════════════════════════════════════════════════════════════════════
+local MyStuffActivities = {
+	-- VEHICLE SECTION
+	{ id = "car_wash", name = "Wash Your Car", emoji = "🚿", effect = "+3 Happiness", minAge = 16, cost = 25, requiresFlag = "has_vehicle", section = "vehicle" },
+	{ id = "car_maintenance", name = "Car Service", emoji = "🔧", effect = "+2 Smarts +2 Happy", minAge = 16, cost = 200, requiresFlag = "has_vehicle", section = "vehicle" },
+	{ id = "car_upgrade", name = "Performance Upgrade", emoji = "⚡", effect = "+8 Happiness", minAge = 18, cost = 3000, requiresFlag = "has_vehicle", section = "vehicle" },
+	{ id = "car_customize", name = "Customize Ride", emoji = "🎨", effect = "+10 Happy +3 Looks", minAge = 18, cost = 1500, requiresFlag = "has_vehicle", section = "vehicle" },
+	-- HOME SECTION
+	{ id = "home_cleaning", name = "Deep Clean", emoji = "🧹", effect = "+3 Health +3 Happy", minAge = 18, cost = 0, requiresFlag = "homeowner", section = "home" },
+	{ id = "home_garden", name = "Plant a Garden", emoji = "🌻", effect = "+5 Happy +3 Health", minAge = 18, cost = 100, requiresFlag = "homeowner", section = "home" },
+	{ id = "home_decorate", name = "Redecorate", emoji = "🛋️", effect = "+8 Happy +2 Looks", minAge = 18, cost = 500, requiresFlag = "homeowner", section = "home" },
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════
@@ -1382,10 +1387,11 @@ function ActivitiesScreen:rebuildTabs()
 			self.currentTab = "mischief"
 		end
 	else
-		-- ADULT MODE (18+): Full activities + Education (BitLife style - no separate premium tab)
+		-- ADULT MODE (18+): Full activities + Education + My Stuff (BitLife style)
 		tabs = {
 			{ id = "mindbody", text = "Mind", color = C.Cyan },
 			{ id = "education", text = "📚 Learn", color = C.Amber },
+			{ id = "mystuff", text = "🏠 Stuff", color = C.Green },
 			{ id = "social", text = "Social", color = C.Pink },
 			{ id = "crime", text = "Crime", color = C.Red },
 		}
@@ -1894,6 +1900,7 @@ function ActivitiesScreen:switchTab(tabId)
 	elseif tabId == "education" then self:populateEducation()
 	elseif tabId == "social" then self:populateSocial()
 	elseif tabId == "fun" then self:populateFun()
+	elseif tabId == "mystuff" then self:populateMyStuff()
 	elseif tabId == "crime" then self:populateCrime()
 	elseif tabId == "mischief" then self:populateMischief()
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -1989,6 +1996,184 @@ function ActivitiesScreen:populateMindBody()
 
 	for i, item in ipairs(MindBody) do
 		self:createActivityCard(section, item, i, C.Cyan, C.CyanPale)
+	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- MY STUFF TAB - Vehicle & Home upgrades in their own dedicated section!
+-- User request: "VEHICLE/HOME SHOULD HAVE ITS OWN TAB"
+-- This makes asset ownership feel meaningful and improves retention.
+-- ═══════════════════════════════════════════════════════════════════════════
+function ActivitiesScreen:populateMyStuff()
+	self:updateInfoBar()
+	
+	local flags = (self.playerState and self.playerState.Flags) or {}
+	local assets = (self.playerState and self.playerState.Assets) or {}
+	local hasVehicle = flags.has_vehicle or flags.has_car or (assets.Vehicles and #assets.Vehicles > 0)
+	local hasHome = flags.homeowner or flags.has_property or (assets.Properties and #assets.Properties > 0)
+	
+	-- Vehicle Section
+	local vehicleSection = Instance.new("Frame")
+	vehicleSection.Name = "VehicleSection"
+	vehicleSection.Size = UDim2.new(1, 0, 0, 0)
+	vehicleSection.AutomaticSize = Enum.AutomaticSize.Y
+	vehicleSection.BackgroundColor3 = C.White
+	vehicleSection.LayoutOrder = 1
+	vehicleSection.ZIndex = 82
+	vehicleSection.Parent = self.contentScroll
+	UI.corner(vehicleSection, 18)
+	UI.stroke(vehicleSection, 1, 0.88, C.Gray200)
+	UI.pad(vehicleSection, 14, 14, 14, 16)
+	
+	local vLayout = Instance.new("UIListLayout")
+	vLayout.Padding = UDim.new(0, 10)
+	vLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	vLayout.Parent = vehicleSection
+	
+	-- Vehicle header
+	local vHeader = Instance.new("Frame")
+	vHeader.Size = UDim2.new(1, 0, 0, 36)
+	vHeader.BackgroundTransparency = 1
+	vHeader.LayoutOrder = 0
+	vHeader.ZIndex = 83
+	vHeader.Parent = vehicleSection
+	
+	local vBadge = Instance.new("Frame")
+	vBadge.Size = UDim2.new(0, 130, 0, 32)
+	vBadge.BackgroundColor3 = hasVehicle and C.Blue or C.Gray400
+	vBadge.ZIndex = 84
+	vBadge.Parent = vHeader
+	UI.pill(vBadge)
+	
+	local vBadgeLabel = Instance.new("TextLabel")
+	vBadgeLabel.Size = UDim2.fromScale(1, 1)
+	vBadgeLabel.BackgroundTransparency = 1
+	vBadgeLabel.Font = F.Button
+	vBadgeLabel.TextSize = 14
+	vBadgeLabel.TextColor3 = C.White
+	vBadgeLabel.Text = "🚗 My Vehicles"
+	vBadgeLabel.ZIndex = 85
+	vBadgeLabel.Parent = vBadge
+	
+	if hasVehicle then
+		-- Show vehicle name if available
+		local vehicleName = "Your Vehicle"
+		if assets.Vehicles and #assets.Vehicles > 0 then
+			vehicleName = assets.Vehicles[1].name or assets.Vehicles[1].model or "Your Vehicle"
+		end
+		local vInfo = Instance.new("TextLabel")
+		vInfo.Size = UDim2.new(1, -140, 0, 32)
+		vInfo.Position = UDim2.new(0, 140, 0, 0)
+		vInfo.BackgroundTransparency = 1
+		vInfo.Font = F.Medium
+		vInfo.TextSize = 13
+		vInfo.TextColor3 = C.Gray500
+		vInfo.TextXAlignment = Enum.TextXAlignment.Left
+		vInfo.Text = vehicleName
+		vInfo.ZIndex = 84
+		vInfo.Parent = vHeader
+		
+		local vIdx = 0
+		for _, item in ipairs(MyStuffActivities) do
+			if item.section == "vehicle" then
+				vIdx = vIdx + 1
+				self:createActivityCard(vehicleSection, item, vIdx, C.Blue, C.BluePale or Color3.fromRGB(219, 234, 254))
+			end
+		end
+	else
+		-- No vehicle message
+		local noVehicle = Instance.new("TextLabel")
+		noVehicle.Size = UDim2.new(1, 0, 0, 60)
+		noVehicle.BackgroundTransparency = 1
+		noVehicle.Font = F.Body
+		noVehicle.TextSize = 14
+		noVehicle.TextColor3 = C.Gray400
+		noVehicle.TextWrapped = true
+		noVehicle.Text = "🚗 You don't own a vehicle yet!\nBuy one from the Assets screen to unlock car activities."
+		noVehicle.LayoutOrder = 1
+		noVehicle.ZIndex = 83
+		noVehicle.Parent = vehicleSection
+	end
+	
+	-- Home Section
+	local homeSection = Instance.new("Frame")
+	homeSection.Name = "HomeSection"
+	homeSection.Size = UDim2.new(1, 0, 0, 0)
+	homeSection.AutomaticSize = Enum.AutomaticSize.Y
+	homeSection.BackgroundColor3 = C.White
+	homeSection.LayoutOrder = 2
+	homeSection.ZIndex = 82
+	homeSection.Parent = self.contentScroll
+	UI.corner(homeSection, 18)
+	UI.stroke(homeSection, 1, 0.88, C.Gray200)
+	UI.pad(homeSection, 14, 14, 14, 16)
+	
+	local hLayout = Instance.new("UIListLayout")
+	hLayout.Padding = UDim.new(0, 10)
+	hLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	hLayout.Parent = homeSection
+	
+	-- Home header
+	local hHeader = Instance.new("Frame")
+	hHeader.Size = UDim2.new(1, 0, 0, 36)
+	hHeader.BackgroundTransparency = 1
+	hHeader.LayoutOrder = 0
+	hHeader.ZIndex = 83
+	hHeader.Parent = homeSection
+	
+	local hBadge = Instance.new("Frame")
+	hBadge.Size = UDim2.new(0, 120, 0, 32)
+	hBadge.BackgroundColor3 = hasHome and C.Green or C.Gray400
+	hBadge.ZIndex = 84
+	hBadge.Parent = hHeader
+	UI.pill(hBadge)
+	
+	local hBadgeLabel = Instance.new("TextLabel")
+	hBadgeLabel.Size = UDim2.fromScale(1, 1)
+	hBadgeLabel.BackgroundTransparency = 1
+	hBadgeLabel.Font = F.Button
+	hBadgeLabel.TextSize = 14
+	hBadgeLabel.TextColor3 = C.White
+	hBadgeLabel.Text = "🏠 My Home"
+	hBadgeLabel.ZIndex = 85
+	hBadgeLabel.Parent = hBadge
+	
+	if hasHome then
+		local propertyName = "Your Home"
+		if assets.Properties and #assets.Properties > 0 then
+			propertyName = assets.Properties[1].name or "Your Home"
+		end
+		local hInfo = Instance.new("TextLabel")
+		hInfo.Size = UDim2.new(1, -130, 0, 32)
+		hInfo.Position = UDim2.new(0, 130, 0, 0)
+		hInfo.BackgroundTransparency = 1
+		hInfo.Font = F.Medium
+		hInfo.TextSize = 13
+		hInfo.TextColor3 = C.Gray500
+		hInfo.TextXAlignment = Enum.TextXAlignment.Left
+		hInfo.Text = propertyName
+		hInfo.ZIndex = 84
+		hInfo.Parent = hHeader
+		
+		local hIdx = 0
+		for _, item in ipairs(MyStuffActivities) do
+			if item.section == "home" then
+				hIdx = hIdx + 1
+				self:createActivityCard(homeSection, item, hIdx, C.Green, C.GreenPale or Color3.fromRGB(209, 250, 229))
+			end
+		end
+	else
+		local noHome = Instance.new("TextLabel")
+		noHome.Size = UDim2.new(1, 0, 0, 60)
+		noHome.BackgroundTransparency = 1
+		noHome.Font = F.Body
+		noHome.TextSize = 14
+		noHome.TextColor3 = C.Gray400
+		noHome.TextWrapped = true
+		noHome.Text = "🏠 You don't own a home yet!\nBuy one from the Assets screen to unlock home activities."
+		noHome.LayoutOrder = 1
+		noHome.ZIndex = 83
+		noHome.Parent = homeSection
 	end
 end
 
