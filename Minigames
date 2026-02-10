@@ -3168,21 +3168,93 @@ function Minigames:createHackingGame()
 	end
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- ENHANCED HACKING: Multi-phase system!
+-- Phase 1: Firewall Bypass (match codes - original mechanic)
+-- Phase 2: Data Extraction (match longer codes, faster timer)
+-- Phase 3: Cover Your Tracks (reverse codes!)
+-- Each phase gets harder. More phases = better hacking outcome!
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+local HackingPhases = {
+	{
+		name = "FIREWALL BYPASS",
+		instruction = "Match the security codes to breach the firewall!",
+		codeLength = 4,
+		codesRequired = 3,
+		timeLimit = 20,
+		color = Color3.fromRGB(0, 255, 100), -- Green
+	},
+	{
+		name = "DATA EXTRACTION",
+		instruction = "Extract data! Match longer security keys!",
+		codeLength = 5,
+		codesRequired = 3,
+		timeLimit = 18,
+		color = Color3.fromRGB(0, 200, 255), -- Cyan
+	},
+	{
+		name = "COVER YOUR TRACKS",
+		instruction = "Type the code BACKWARDS to erase your trail!",
+		codeLength = 4,
+		codesRequired = 2,
+		timeLimit = 15,
+		reverse = true,
+		color = Color3.fromRGB(255, 100, 0), -- Orange
+	},
+}
+
 function Minigames:startHacking(callback, options)
 	options = options or {}
 	self.callback = callback
 	self.hackOverlay.Visible = true
 	self.activeGame = "hacking"
 
+	-- ENHANCED: Multi-phase hacking support!
+	self.hackPhaseIndex = 1
+	self.hackPhasesCompleted = 0
+	self.hackTotalPhases = options.phases or #HackingPhases
+	self.hackTotalPhases = math.min(self.hackTotalPhases, #HackingPhases)
+	
+	-- Legacy support: if old-style options are passed, use single phase
+	if options.codes and not options.phases then
+		self.hackTotalPhases = 1
+		HackingPhases[1].codesRequired = options.codes or 5
+		HackingPhases[1].timeLimit = options.time or 30
+	end
+	
+	self:startHackPhase(1)
+end
+
+function Minigames:startHackPhase(phaseIndex)
+	local phase = HackingPhases[phaseIndex]
+	if not phase then
+		-- All phases complete!
+		self:endHacking(true)
+		return
+	end
+	
+	self.hackPhaseIndex = phaseIndex
 	self.hackCodesCompleted = 0
-	self.hackCodesRequired = options.codes or 5
+	self.hackCodesRequired = phase.codesRequired
 	self.hackCurrentCode = ""
 	self.hackTargetCode = ""
-	self.hackTimeLimit = options.time or 30
+	self.hackTimeLimit = phase.timeLimit
 	self.hackInput = ""
-
+	self.hackCodeLength = phase.codeLength or 4
+	self.hackReverse = phase.reverse or false
+	
+	-- Update UI for this phase
+	self.hackInstructions.Text = string.format("⚡ PHASE %d/%d: %s\n%s", 
+		phaseIndex, self.hackTotalPhases, phase.name, phase.instruction)
+	
+	-- Update colors for phase
+	if self.hackTimerFill then
+		self.hackTimerFill.BackgroundColor3 = phase.color
+	end
+	
 	self:generateHackCode()
-	self.hackProgressLabel.Text = "Codes: 0/" .. self.hackCodesRequired
+	self.hackProgressLabel.Text = string.format("Phase %d - Codes: 0/%d", phaseIndex, self.hackCodesRequired)
 
 	disconnectAll(self._hackKeyConnections)
 	self._hackKeyConnections = {}
@@ -3197,36 +3269,49 @@ function Minigames:startHacking(callback, options)
 end
 
 function Minigames:generateHackCode()
+	local codeLen = self.hackCodeLength or 4
 	self.hackTargetCode = ""
-	for _ = 1, 4 do
+	for _ = 1, codeLen do
 		self.hackTargetCode ..= tostring(math.random(0, 9))
 	end
 	self.hackInput = ""
-	self.hackCodeDisplay.Text = self.hackTargetCode
-	self.hackInputDisplay.Text = "____"
+	
+	-- For reverse mode, show the code but player must type it backwards
+	if self.hackReverse then
+		self.hackCodeDisplay.Text = self.hackTargetCode .. " ⬅️"
+		-- The actual expected input is the reverse
+		self.hackExpectedInput = string.reverse(self.hackTargetCode)
+	else
+		self.hackCodeDisplay.Text = self.hackTargetCode
+		self.hackExpectedInput = self.hackTargetCode
+	end
+	
+	local underscores = string.rep("_", codeLen)
+	self.hackInputDisplay.Text = underscores
 	self.hackInputDisplay.TextColor3 = C.Amber
 end
 
 function Minigames:handleHackInput(key)
 	if self.activeGame ~= "hacking" then return end
+	local codeLen = self.hackCodeLength or 4
 
 	if key == "⌫" then
 		if #self.hackInput > 0 then
 			self.hackInput = string.sub(self.hackInput, 1, -2)
 		end
 	elseif key == "✓" then
-		if #self.hackInput == 4 then
+		if #self.hackInput == codeLen then
 			self:submitHackCode()
 		end
 	else
-		if #self.hackInput < 4 then
+		if #self.hackInput < codeLen then
 			self.hackInput ..= key
 		end
 	end
 
 	-- Update display
 	local display = ""
-	for i = 1, 4 do
+	for i = 1, codeLen do
 		local char = string.sub(self.hackInput, i, i)
 		display ..= (char ~= "" and char or "_")
 	end
@@ -3234,13 +3319,36 @@ function Minigames:handleHackInput(key)
 end
 
 function Minigames:submitHackCode()
-	if self.hackInput == self.hackTargetCode then
+	local expectedInput = self.hackExpectedInput or self.hackTargetCode
+	if self.hackInput == expectedInput then
 		self.hackCodesCompleted += 1
-		self.hackProgressLabel.Text = "Codes: " .. self.hackCodesCompleted .. "/" .. self.hackCodesRequired
+		self.hackProgressLabel.Text = string.format("Phase %d - Codes: %d/%d", 
+			self.hackPhaseIndex or 1, self.hackCodesCompleted, self.hackCodesRequired)
 		self.hackInputDisplay.TextColor3 = C.Green
 
 		if self.hackCodesCompleted >= self.hackCodesRequired then
-			self:endHacking(true)
+			-- Phase complete! Move to next phase
+			self.hackPhasesCompleted = (self.hackPhasesCompleted or 0) + 1
+			
+			if self.hackPhasesCompleted >= (self.hackTotalPhases or 1) then
+				-- ALL phases complete!
+				self:endHacking(true)
+				return
+			end
+			
+			-- Cancel current timer
+			if self._hackTimerConnection then
+				pcall(function() task.cancel(self._hackTimerConnection) end)
+				self._hackTimerConnection = nil
+			end
+			
+			-- Brief phase transition
+			self.hackInstructions.Text = "✅ PHASE " .. self.hackPhaseIndex .. " COMPLETE! Next phase loading..."
+			task.delay(1, function()
+				if self.activeGame == "hacking" then
+					self:startHackPhase(self.hackPhaseIndex + 1)
+				end
+			end)
 			return
 		end
 
@@ -3251,10 +3359,11 @@ function Minigames:submitHackCode()
 		end)
 	else
 		self.hackInputDisplay.TextColor3 = C.Red
+		local codeLen = self.hackCodeLength or 4
 		task.delay(0.3, function()
 			if self.activeGame == "hacking" then
 				self.hackInput = ""
-				self.hackInputDisplay.Text = "____"
+				self.hackInputDisplay.Text = string.rep("_", codeLen)
 				self.hackInputDisplay.TextColor3 = C.Amber
 			end
 		end)
@@ -3292,7 +3401,13 @@ function Minigames:endHacking(success)
 	end
 
 	if self.callback then
-		self.callback(success, { codesCompleted = self.hackCodesCompleted, codesRequired = self.hackCodesRequired })
+		self.callback(success, { 
+			codesCompleted = self.hackCodesCompleted, 
+			codesRequired = self.hackCodesRequired,
+			phasesCompleted = self.hackPhasesCompleted or 0,
+			totalPhases = self.hackTotalPhases or 1,
+			phaseReached = self.hackPhaseIndex or 1,
+		})
 		self.callback = nil
 	end
 end
@@ -4193,22 +4308,49 @@ local CombatHitLocations = {
 	{ id = "groin", name = "Groin", emoji = "😱", damage = {20, 45}, accuracy = 45, koChance = 10, dirty = true },
 }
 
--- Combat attack types
+-- Combat attack types - ENHANCED: Added stamina cost and combo properties!
+-- staminaCost: how much stamina each attack uses (0-30)
+-- comboGroup: attacks in the same group chain together for bonus damage
+-- comboBonus: extra damage multiplier when chaining same-group attacks
 local CombatAttackTypes = {
-	{ id = "jab", name = "Jab", emoji = "🥊", damageMod = 0.7, accMod = 1.3 },
-	{ id = "punch", name = "Punch", emoji = "👊", damageMod = 1.0, accMod = 1.0 },
-	{ id = "hook", name = "Hook", emoji = "🪝", damageMod = 1.3, accMod = 0.85 },
-	{ id = "uppercut", name = "Uppercut", emoji = "⬆️", damageMod = 1.5, accMod = 0.7, koBonus = 15 },
-	{ id = "kick", name = "Kick", emoji = "🦶", damageMod = 1.2, accMod = 0.9 },
-	{ id = "knee", name = "Knee Strike", emoji = "🦵", damageMod = 1.4, accMod = 0.75 },
-	{ id = "elbow", name = "Elbow", emoji = "💪", damageMod = 1.35, accMod = 0.8 },
-	{ id = "headbutt", name = "Headbutt", emoji = "🤕", damageMod = 1.6, accMod = 0.6, dirty = true, selfDmg = 10 },
-	{ id = "bite", name = "Bite", emoji = "🦷", damageMod = 0.8, accMod = 0.5, dirty = true },
-	{ id = "push", name = "Push", emoji = "🤲", damageMod = 0.3, accMod = 1.4 },
-	{ id = "dropkick", name = "Dropkick", emoji = "🦘", damageMod = 2.0, accMod = 0.4, selfFall = 60 },
-	{ id = "haymaker", name = "Haymaker", emoji = "💥", damageMod = 2.0, accMod = 0.5, koBonus = 25 },
-	{ id = "slap", name = "Slap", emoji = "🖐️", damageMod = 0.4, accMod = 1.5 },
+	{ id = "jab", name = "Jab", emoji = "🥊", damageMod = 0.7, accMod = 1.3, staminaCost = 5, comboGroup = "punch", comboBonus = 1.2 },
+	{ id = "punch", name = "Punch", emoji = "👊", damageMod = 1.0, accMod = 1.0, staminaCost = 10, comboGroup = "punch", comboBonus = 1.3 },
+	{ id = "hook", name = "Hook", emoji = "🪝", damageMod = 1.3, accMod = 0.85, staminaCost = 15, comboGroup = "punch", comboBonus = 1.4 },
+	{ id = "uppercut", name = "Uppercut", emoji = "⬆️", damageMod = 1.5, accMod = 0.7, koBonus = 15, staminaCost = 20, comboGroup = "punch", comboBonus = 1.5 },
+	{ id = "kick", name = "Kick", emoji = "🦶", damageMod = 1.2, accMod = 0.9, staminaCost = 12, comboGroup = "kick", comboBonus = 1.3 },
+	{ id = "knee", name = "Knee Strike", emoji = "🦵", damageMod = 1.4, accMod = 0.75, staminaCost = 15, comboGroup = "kick", comboBonus = 1.4 },
+	{ id = "elbow", name = "Elbow", emoji = "💪", damageMod = 1.35, accMod = 0.8, staminaCost = 14, comboGroup = "strike", comboBonus = 1.3 },
+	{ id = "headbutt", name = "Headbutt", emoji = "🤕", damageMod = 1.6, accMod = 0.6, dirty = true, selfDmg = 10, staminaCost = 18, comboGroup = "dirty", comboBonus = 1.2 },
+	{ id = "bite", name = "Bite", emoji = "🦷", damageMod = 0.8, accMod = 0.5, dirty = true, staminaCost = 8, comboGroup = "dirty", comboBonus = 1.1 },
+	{ id = "push", name = "Push", emoji = "🤲", damageMod = 0.3, accMod = 1.4, staminaCost = 5, comboGroup = "grapple", comboBonus = 1.0 },
+	{ id = "dropkick", name = "Dropkick", emoji = "🦘", damageMod = 2.0, accMod = 0.4, selfFall = 60, staminaCost = 25, comboGroup = "kick", comboBonus = 1.6 },
+	{ id = "haymaker", name = "Haymaker", emoji = "💥", damageMod = 2.0, accMod = 0.5, koBonus = 25, staminaCost = 28, comboGroup = "punch", comboBonus = 2.0 },
+	{ id = "slap", name = "Slap", emoji = "🖐️", damageMod = 0.4, accMod = 1.5, staminaCost = 3, comboGroup = "strike", comboBonus = 1.1 },
 }
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- COMBO SYSTEM - Chaining attacks of the same type for bonus damage!
+-- If you used a "punch" last round and use another "punch" type this round,
+-- you get a combo bonus! Combos up to 3x for massive damage!
+-- ═══════════════════════════════════════════════════════════════════════════════
+local function calculateComboMultiplier(comboCount, comboBonus)
+	if comboCount <= 0 then return 1.0 end
+	local base = comboBonus or 1.2
+	-- Diminishing returns: combo1 = base, combo2 = base*1.1, combo3+ = base*1.2
+	if comboCount == 1 then return base
+	elseif comboCount == 2 then return base * 1.1
+	else return base * 1.2 end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- STAMINA SYSTEM - Attacks cost stamina! Heavy attacks cost more!
+-- Stamina regenerates each round. Running out = exhausted = weaker attacks!
+-- Adds strategic depth: do you throw heavy haymakers or conserve with jabs?
+-- ═══════════════════════════════════════════════════════════════════════════════
+local STAMINA_MAX = 100
+local STAMINA_REGEN = 15 -- Recover 15 stamina per round
+local STAMINA_EXHAUSTED_THRESHOLD = 20 -- Below this = exhausted
+local STAMINA_EXHAUSTED_PENALTY = 0.5 -- 50% damage when exhausted
 
 -- Combat contexts - CRITICAL FIX: Added mafia-specific contexts!
 -- User complaint: "Random Attack" showing instead of actual mafia context
@@ -4807,7 +4949,7 @@ end
 function Minigames:combatCalculateAttack(attack, location, isPlayer)
 	-- CRITICAL FIX: Nil guards to prevent errors when attack/location are nil
 	if not attack or not location then
-		return { hit = false, damage = 0, crit = false, ko = false }
+		return { hit = false, damage = 0, crit = false, ko = false, staminaCost = 0, comboActive = false }
 	end
 	
 	-- Default values if damage/accuracy tables are nil
@@ -4821,19 +4963,53 @@ function Minigames:combatCalculateAttack(attack, location, isPlayer)
 		dmg = dmg * self.combatState.opponent.dmgMod
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════
+	-- STAMINA SYSTEM: Check if player is exhausted
+	-- Low stamina = accuracy and damage penalty
+	-- ═══════════════════════════════════════════════════════════════════════════
+	local staminaCost = attack.staminaCost or 10
+	local comboActive = false
+	local comboCount = 0
+	
+	if isPlayer and self.combatState then
+		local stamina = self.combatState.playerStamina or STAMINA_MAX
+		
+		-- Exhaustion penalty: less damage and accuracy when stamina is low
+		if stamina < STAMINA_EXHAUSTED_THRESHOLD then
+			dmg = dmg * STAMINA_EXHAUSTED_PENALTY
+			acc = acc * 0.8 -- Also less accurate when exhausted
+		elseif stamina < 50 then
+			dmg = dmg * 0.85 -- Slight penalty when getting tired
+		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════
+		-- COMBO SYSTEM: Check if this attack chains with the previous one
+		-- Same comboGroup = COMBO BONUS!
+		-- ═══════════════════════════════════════════════════════════════════════
+		local lastComboGroup = self.combatState.lastComboGroup
+		if lastComboGroup and attack.comboGroup and lastComboGroup == attack.comboGroup then
+			comboCount = (self.combatState.comboCount or 0) + 1
+			comboActive = true
+			local comboMult = calculateComboMultiplier(comboCount, attack.comboBonus)
+			dmg = dmg * comboMult
+		end
+	end
+
 	-- Roll for hit
 	local hit = math.random(100) <= acc
 	if not hit then
-		return { hit = false, damage = 0, crit = false, ko = false }
+		return { hit = false, damage = 0, crit = false, ko = false, staminaCost = staminaCost, comboActive = false, comboCount = 0 }
 	end
 
-	-- Critical hit
+	-- Critical hit - ENHANCED: combos increase crit chance!
 	local critChance = 15 + (attack.koBonus or 0)
+	if comboActive then critChance = critChance + (comboCount * 5) end -- +5% crit per combo
 	local crit = math.random(100) <= critChance
 	if crit then dmg = dmg * 1.5 end
 
-	-- Knockout check
+	-- Knockout check - ENHANCED: combos increase KO chance!
 	local koChance = location.koChance + (attack.koBonus or 0)
+	if comboActive and comboCount >= 2 then koChance = koChance + 10 end -- Combos of 3+ = higher KO chance
 	if crit then koChance = koChance * 1.5 end
 	local ko = math.random(100) <= koChance
 
@@ -4852,6 +5028,9 @@ function Minigames:combatCalculateAttack(attack, location, isPlayer)
 		ko = ko,
 		selfDamage = selfDmg,
 		dirty = attack.dirty or location.dirty,
+		staminaCost = staminaCost,
+		comboActive = comboActive,
+		comboCount = comboCount,
 	}
 end
 
@@ -4866,11 +5045,34 @@ function Minigames:combatProcessRound()
 	-- This fixes the exploit where blocking = deal damage + take reduced damage
 	if state.wasBlocking then
 		-- Player is blocking - no attack this round
-		narrative = "You focus on defense, bracing for the incoming attack...\n\n"
+		-- Blocking recovers extra stamina!
+		state.playerStamina = math.min(STAMINA_MAX, (state.playerStamina or STAMINA_MAX) + 10)
+		narrative = "You focus on defense, bracing for the incoming attack... ⚡ Stamina recovering!\n\n"
+		-- Reset combo on block
+		state.lastComboGroup = nil
+		state.comboCount = 0
 	elseif attack then
 		-- Player attacks (normal flow)
 		local playerResult = self:combatCalculateAttack(attack, location, true)
 		state.stats.attacksThrown = state.stats.attacksThrown + 1
+		
+		-- ═══════════════════════════════════════════════════════════════════════
+		-- STAMINA SYSTEM: Deduct stamina cost and track exhaustion
+		-- ═══════════════════════════════════════════════════════════════════════
+		local staminaCost = playerResult.staminaCost or 10
+		state.playerStamina = math.max(0, (state.playerStamina or STAMINA_MAX) - staminaCost)
+		
+		-- ═══════════════════════════════════════════════════════════════════════
+		-- COMBO SYSTEM: Track combo chain
+		-- ═══════════════════════════════════════════════════════════════════════
+		if playerResult.comboActive then
+			state.comboCount = playerResult.comboCount
+			state.stats.combos = (state.stats.combos or 0) + 1
+			state.stats.maxCombo = math.max(state.stats.maxCombo or 0, playerResult.comboCount)
+		else
+			state.comboCount = 0
+		end
+		state.lastComboGroup = attack.comboGroup
 		
 		if playerResult.hit then
 			state.stats.attacksLanded = state.stats.attacksLanded + 1
@@ -4881,15 +5083,24 @@ function Minigames:combatProcessRound()
 			local attackName = (attack and attack.name) and attack.name:lower() or "attack"
 			local locationName = (location and location.name) and location.name:lower() or "body"
 			
+			if playerResult.comboActive and playerResult.comboCount >= 2 then
+				narrative = "🔥 " .. playerResult.comboCount .. "x COMBO! "
+			end
+			
 			if playerResult.crit then
-				narrative = "💥 CRITICAL HIT! Your " .. attackName .. " to their " .. locationName .. " deals " .. tostring(playerResult.damage or 0) .. " damage!"
+				narrative = narrative .. "💥 CRITICAL HIT! Your " .. attackName .. " to their " .. locationName .. " deals " .. tostring(playerResult.damage or 0) .. " damage!"
 				state.stats.criticalHits = state.stats.criticalHits + 1
 			else
-				narrative = "Your " .. attackName .. " connects with their " .. locationName .. " for " .. tostring(playerResult.damage or 0) .. " damage."
+				narrative = narrative .. "Your " .. attackName .. " connects with their " .. locationName .. " for " .. tostring(playerResult.damage or 0) .. " damage."
 			end
 			
 			if playerResult.dirty then
 				narrative = narrative .. " 😈 Dirty move!"
+			end
+			
+			-- Exhaustion warning
+			if (state.playerStamina or STAMINA_MAX) < STAMINA_EXHAUSTED_THRESHOLD then
+				narrative = narrative .. " 😰 EXHAUSTED!"
 			end
 			
 			-- Self damage
@@ -4913,11 +5124,21 @@ function Minigames:combatProcessRound()
 			-- CRITICAL FIX: Nil guard
 			local attackName = (attack and attack.name) and attack.name:lower() or "attack"
 			narrative = "You swing with a " .. attackName .. " but miss!"
+			-- Reset combo on miss
+			state.lastComboGroup = nil
+			state.comboCount = 0
 		end
 	else
 		-- No attack selected (edge case)
 		narrative = "You hesitate and don't attack!\n\n"
+		state.lastComboGroup = nil
+		state.comboCount = 0
 	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════
+	-- STAMINA REGENERATION: Recover some stamina each round
+	-- ═══════════════════════════════════════════════════════════════════════
+	state.playerStamina = math.min(STAMINA_MAX, (state.playerStamina or STAMINA_MAX) + STAMINA_REGEN)
 	
 	narrative = narrative .. "\n\n"
 	
@@ -5159,17 +5380,19 @@ function Minigames:combatShowEnd()
 		end
 	end
 	
-	-- Stats
+	-- Stats - ENHANCED with combo and stamina info!
 	local accuracy = state.stats.attacksThrown > 0 and math.floor((state.stats.attacksLanded / state.stats.attacksThrown) * 100) or 0
+	local comboText = (state.stats.combos or 0) > 0 and string.format(" | 🔥 Combos: %d (Max: %dx)", state.stats.combos or 0, state.stats.maxCombo or 0) or ""
 	self.combatEndStats.Text = string.format(
-		"📊 FIGHT STATS\nRounds: %d | Attacks: %d/%d (%d%% acc)\nDamage Dealt: %d | Damage Taken: %d | Critical Hits: %d",
+		"📊 FIGHT STATS\nRounds: %d | Attacks: %d/%d (%d%% acc)\nDamage Dealt: %d | Damage Taken: %d | Crits: %d%s",
 		state.round,
 		state.stats.attacksLanded,
 		state.stats.attacksThrown,
 		accuracy,
 		state.stats.damageDealt,
 		state.stats.damageTaken,
-		state.stats.criticalHits
+		state.stats.criticalHits,
+		comboText
 	)
 	
 	self:combatShowPhase("end")
@@ -5237,7 +5460,7 @@ function Minigames:startCombat(callback, options)
 		end
 	end
 	
-	-- Initialize combat state
+	-- Initialize combat state - ENHANCED with stamina and combo tracking!
 	self.combatState = {
 		context = context,
 		opponent = opponent,
@@ -5252,6 +5475,11 @@ function Minigames:startCombat(callback, options)
 		won = false,
 		escaped = false,
 		knockout = false,
+		-- STAMINA SYSTEM
+		playerStamina = STAMINA_MAX,
+		-- COMBO SYSTEM
+		lastComboGroup = nil,
+		comboCount = 0,
 		stats = {
 			attacksThrown = 0,
 			attacksLanded = 0,
@@ -5259,6 +5487,8 @@ function Minigames:startCombat(callback, options)
 			damageTaken = 0,
 			criticalHits = 0,
 			knockouts = 0,
+			combos = 0,
+			maxCombo = 0,
 		}
 	}
 	
