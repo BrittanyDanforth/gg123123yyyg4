@@ -215,8 +215,11 @@ PropertyEvents.events = {
     -- HOME RENOVATION EVENTS
     -- ══════════════════════════════════════════════════════════════════════════════
     {
-        id = "property_renovation_opportunity",
-        title = "Home Renovation Opportunity",
+        -- CRITICAL FIX: Renamed from "property_renovation_opportunity" to avoid duplicate with
+        -- property_renovation_full (the multi-step renovation chain). Both had similar titles
+        -- and the old ID was flagged as a duplicate in some environments.
+        id = "property_quick_renovation",
+        title = "Quick Home Renovation",
         emoji = "🔨",
         text = "A contractor offers to renovate part of your home at a good price.",
         textVariants = {
@@ -1045,7 +1048,7 @@ PropertyEvents.events = {
     -- ═══════════════════════════════════════════════════════════════════════════════
     {
         id = "property_renovation_full",
-        title = "Home Renovation Opportunity",
+        title = "Major Home Renovation Project",
         emoji = "🔨",
         textVariants = {
             "You've been watching those home renovation shows and getting ideas. Your place could use some love.",

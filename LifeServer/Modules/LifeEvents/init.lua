@@ -462,35 +462,37 @@ local function loadEventModule(moduleName, categoryName)
 		if event.id then
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX: DUPLICATE EVENT ID DETECTION!
-			-- If two events have the same ID, the second OVERWRITES the first, causing
-			-- one event to disappear and potentially wrong events to trigger!
+			-- If two events have the same ID, SKIP the duplicate instead of overwriting!
+			-- This prevents events from disappearing when two share an ID.
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			if AllEvents[event.id] then
 				local existingSource = AllEvents[event.id]._source or "unknown"
-				warn(string.format("[LifeEvents] ⚠️ DUPLICATE EVENT ID '%s' in %s! Already exists from %s - OVERWRITING!", 
+				warn(string.format("[LifeEvents] ⚠️ DUPLICATE EVENT ID '%s' in %s! Already exists from %s - SKIPPING duplicate!", 
 					event.id, moduleName, existingSource))
 				duplicatesFound = duplicatesFound + 1
+				-- CRITICAL FIX: SKIP duplicate - keep the first-loaded version!
+				-- This prevents silent event loss from ID collisions.
+			else
+				-- CRITICAL FIX #640: Respect individual event categories!
+				-- If event has its own category, use that instead of module default
+				-- This is crucial for RapperContentCreatorEvents which has both
+				-- career_music (rapper) and career_creative (content creator) events
+				local eventCategory = event.category or defaultCategory
+				EventsByCategory[eventCategory] = EventsByCategory[eventCategory] or {}
+				
+				event._category = eventCategory
+				event._source = moduleName
+				
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX #EVENT-VALIDATOR-1: Apply default prevention rules for events
+				-- missing protection against repetition. This prevents "samey" gameplay.
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				validateAndSanitizeEvent(event, moduleName)
+				
+				AllEvents[event.id] = event
+				table.insert(EventsByCategory[eventCategory], event)
+				count += 1
 			end
-			
-			-- CRITICAL FIX #640: Respect individual event categories!
-			-- If event has its own category, use that instead of module default
-			-- This is crucial for RapperContentCreatorEvents which has both
-			-- career_music (rapper) and career_creative (content creator) events
-			local eventCategory = event.category or defaultCategory
-			EventsByCategory[eventCategory] = EventsByCategory[eventCategory] or {}
-			
-			event._category = eventCategory
-			event._source = moduleName
-			
-			-- ═══════════════════════════════════════════════════════════════════════════════
-			-- CRITICAL FIX #EVENT-VALIDATOR-1: Apply default prevention rules for events
-			-- missing protection against repetition. This prevents "samey" gameplay.
-			-- ═══════════════════════════════════════════════════════════════════════════════
-			validateAndSanitizeEvent(event, moduleName)
-			
-			AllEvents[event.id] = event
-			table.insert(EventsByCategory[eventCategory], event)
-			count += 1
 		end
 	end
 	
