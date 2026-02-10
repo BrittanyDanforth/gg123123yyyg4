@@ -4041,15 +4041,73 @@ function LifeBackend:validateAssets(state)
 				vehicle.value = 0
 			end
 
-			-- Condition should be 0-100
-			if vehicle.condition then
-				if type(vehicle.condition) ~= "number" then
-					vehicle.condition = 50
-					fixes = fixes + 1
-				else
-					vehicle.condition = math.max(0, math.min(100, vehicle.condition))
-				end
+			-- Condition should be 0-100 (default 50 for old saves)
+			if type(vehicle.condition) ~= "number" then
+				vehicle.condition = 50
+				fixes = fixes + 1
+			else
+				vehicle.condition = math.max(0, math.min(100, vehicle.condition))
 			end
+
+			-- ═══════════════════════════════════════════════════════════════════════
+			-- RVS MIGRATION: Default values for NEW vehicle stat fields
+			-- Old saves have vehicles without these fields → nil math → crashes
+			-- Every field MUST have a safe default and be clamped to valid range
+			-- ═══════════════════════════════════════════════════════════════════════
+			if type(vehicle.reliability) ~= "number" then
+				-- Default reliability based on condition (old cars in worse shape)
+				vehicle.reliability = math.max(20, math.min(100, (vehicle.condition or 50) + 10))
+				fixes = fixes + 1
+			else
+				vehicle.reliability = math.max(0, math.min(100, vehicle.reliability))
+			end
+
+			if type(vehicle.performanceTier) ~= "number" then
+				-- Guess tier from price: expensive cars start higher
+				local price = vehicle.value or vehicle.purchasePrice or 0
+				if price >= 200000 then vehicle.performanceTier = 3
+				elseif price >= 80000 then vehicle.performanceTier = 2
+				elseif price >= 30000 then vehicle.performanceTier = 1
+				else vehicle.performanceTier = 0 end
+				fixes = fixes + 1
+			else
+				vehicle.performanceTier = math.max(0, math.min(5, vehicle.performanceTier))
+			end
+
+			if type(vehicle.styleTier) ~= "number" then
+				local price = vehicle.value or vehicle.purchasePrice or 0
+				if price >= 200000 then vehicle.styleTier = 3
+				elseif price >= 80000 then vehicle.styleTier = 2
+				elseif price >= 30000 then vehicle.styleTier = 1
+				else vehicle.styleTier = 0 end
+				fixes = fixes + 1
+			else
+				vehicle.styleTier = math.max(0, math.min(5, vehicle.styleTier))
+			end
+
+			if type(vehicle.mileage) ~= "number" then
+				-- Estimate mileage from age: ~12K miles/year from purchase
+				local yearsOwned = math.max(0, (state.Age or 0) - (vehicle.acquiredAge or state.Age or 0))
+				vehicle.mileage = yearsOwned * 12000
+				fixes = fixes + 1
+			else
+				vehicle.mileage = math.max(0, vehicle.mileage)
+			end
+
+			if type(vehicle.lastServiceAge) ~= "number" then
+				vehicle.lastServiceAge = vehicle.acquiredAge or (state.Age or 0)
+			end
+
+			if type(vehicle.lastBreakdownAge) ~= "number" then
+				vehicle.lastBreakdownAge = 0
+			end
+
+			-- Ensure upgrades is always a table, never nil
+			if type(vehicle.upgrades) ~= "table" then
+				vehicle.upgrades = {}
+			end
+
+			-- nickname and styleTag can be nil (optional strings), no migration needed
 
 			-- Ensure purchasePrice exists for profit/loss calculations
 			if not vehicle.purchasePrice and vehicle.value then
@@ -4066,13 +4124,15 @@ function LifeBackend:validateAssets(state)
 
 		state.Assets.Vehicles = validVehicles
 
-		-- Sync flags
+		-- Sync flags (set ALL variants)
 		if #validVehicles > 0 then
 			flags.has_vehicle = true
 			flags.has_car = true
+			flags.owns_vehicle = true
 		else
 			flags.has_vehicle = nil
 			flags.has_car = nil
+			flags.owns_vehicle = nil
 		end
 	end
 
@@ -4116,6 +4176,41 @@ function LifeBackend:validateAssets(state)
 				end
 			end
 
+			-- ═══════════════════════════════════════════════════════════════════════
+			-- RVS MIGRATION: Default values for NEW property stat fields
+			-- Old saves have properties without these → nil math → crashes
+			-- ═══════════════════════════════════════════════════════════════════════
+			if type(property.cleanliness) ~= "number" then
+				property.cleanliness = 70 -- Existing homes aren't brand new
+				fixes = fixes + 1
+			else
+				property.cleanliness = math.max(0, math.min(100, property.cleanliness))
+			end
+
+			if type(property.renovationLevel) ~= "number" then
+				property.renovationLevel = 0
+			else
+				property.renovationLevel = math.max(0, property.renovationLevel)
+			end
+
+			if type(property.gardenAge) ~= "number" then
+				property.gardenAge = 0
+			end
+
+			if type(property.lastCleanAge) ~= "number" then
+				property.lastCleanAge = property.acquiredAge or (state.Age or 0)
+			end
+
+			if type(property.lastPestAge) ~= "number" then
+				property.lastPestAge = 0
+			end
+
+			-- gardenState can be nil (no garden) or a string - validate if present
+			if property.gardenState ~= nil and type(property.gardenState) ~= "string" then
+				property.gardenState = nil
+				fixes = fixes + 1
+			end
+
 			if isValid then
 				table.insert(validProperties, property)
 			else
@@ -4125,13 +4220,17 @@ function LifeBackend:validateAssets(state)
 
 		state.Assets.Properties = validProperties
 
-		-- Sync flags
+		-- Sync flags (set ALL variants)
 		if #validProperties > 0 then
 			flags.homeowner = true
 			flags.has_property = true
+			flags.has_own_place = true
+			flags.owns_home = true
 		else
 			flags.homeowner = nil
 			flags.has_property = nil
+			flags.has_own_place = nil
+			flags.owns_home = nil
 		end
 	end
 
@@ -16561,7 +16660,12 @@ function LifeBackend:tickCareer(state)
 								if not isFameCareerPromo and nextSalary > 0 and currentSalary > 0 and nextSalary < (currentSalary * 0.5) then
 									-- Next job pays less than half of current - this is a DEMOTION, not promotion!
 									-- But fame careers are exempt because we preserve salary anyway
-									print(string.format("[AUTO-PROMO BLOCKED] Salary downgrade! Current: $%d → Next: $%d | Skipping demotion", currentSalary, nextSalary))
+									-- SPAM FIX: Only log once per job/tier combo, not every year
+									local blockKey = "_promo_block_logged_" .. tostring(state.CurrentJob and state.CurrentJob.id or "")
+									if not state.Flags[blockKey] then
+										state.Flags[blockKey] = true
+										debugPrint(string.format("[AUTO-PROMO] Salary block: $%d → $%d (logged once)", currentSalary, nextSalary))
+									end
 									canPromote = false
 								end
 
@@ -16957,45 +17061,54 @@ function LifeBackend:tickVehicleDepreciation(state)
 				
 				-- ═══════════════════════════════════════════════════════════════════════
 				-- VEHICLE STAT DECAY: Reliability, mileage, and maintenance consequences
-				-- This creates the service loop: neglect → low reliability → breakdown events
+				-- All fields use safe defaults via (field or default) pattern
 				-- ═══════════════════════════════════════════════════════════════════════
 				
 				-- Add annual mileage (8,000-15,000 miles per year)
-				vehicle.mileage = (vehicle.mileage or 0) + RANDOM:NextInteger(8000, 15000)
+				local currentMileage = type(vehicle.mileage) == "number" and vehicle.mileage or 0
+				vehicle.mileage = currentMileage + RANDOM:NextInteger(8000, 15000)
 				
 				-- Reliability decays based on mileage and condition
-				if vehicle.reliability then
-					local reliabilityDecay = 2 -- Base decay
-					if (vehicle.condition or 50) < 30 then reliabilityDecay = reliabilityDecay + 3 end -- Poor condition = faster decay
-					if (vehicle.mileage or 0) > 100000 then reliabilityDecay = reliabilityDecay + 2 end -- High mileage = less reliable
-					if (vehicle.mileage or 0) > 200000 then reliabilityDecay = reliabilityDecay + 3 end -- Very high mileage
-					
-					-- If car was serviced this year, much less decay
-					if vehicle.lastServiceAge and vehicle.lastServiceAge == (state.Age or 0) then
-						reliabilityDecay = math.max(0, reliabilityDecay - 4) -- Service prevents most decay
-					end
-					
-					vehicle.reliability = math.max(0, vehicle.reliability - reliabilityDecay)
+				local currentReliability = type(vehicle.reliability) == "number" and vehicle.reliability or 80
+				local currentCondition = type(vehicle.condition) == "number" and vehicle.condition or 50
+				local reliabilityDecay = 2 -- Base decay
+				if currentCondition < 30 then reliabilityDecay = reliabilityDecay + 3 end
+				if vehicle.mileage > 100000 then reliabilityDecay = reliabilityDecay + 2 end
+				if vehicle.mileage > 200000 then reliabilityDecay = reliabilityDecay + 3 end
+				
+				-- If car was serviced this year, much less decay
+				local lastService = type(vehicle.lastServiceAge) == "number" and vehicle.lastServiceAge or 0
+				local currentAge = state.Age or 0
+				if lastService == currentAge then
+					reliabilityDecay = math.max(0, reliabilityDecay - 4)
 				end
 				
-				-- LOW RELIABILITY CONSEQUENCES: Random breakdowns!
-				if vehicle.reliability and vehicle.reliability < 30 then
-					-- 25% chance of breakdown each year when reliability is low
+				vehicle.reliability = math.max(0, math.min(100, currentReliability - reliabilityDecay))
+				
+				-- LOW RELIABILITY: Random breakdowns with COOLDOWN (not every year!)
+				local lastBreakdown = type(vehicle.lastBreakdownAge) == "number" and vehicle.lastBreakdownAge or 0
+				local yearsSinceBreakdown = currentAge - lastBreakdown
+				if vehicle.reliability < 30 and yearsSinceBreakdown >= 2 then
+					-- 25% chance, but only if at least 2 years since last breakdown
 					if RANDOM:NextInteger(1, 100) <= 25 then
 						local repairCost = RANDOM:NextInteger(500, 3000)
 						state.Money = math.max(0, (state.Money or 0) - repairCost)
+						vehicle.lastBreakdownAge = currentAge
+						vehicle.condition = math.max(0, currentCondition - 10) -- Breakdown damages condition
+						vehicle.reliability = math.min(100, (vehicle.reliability or 30) + 15) -- Repair fixes some reliability
 						state.Flags = state.Flags or {}
 						state.Flags.car_broke_down = true
 						appendFeed(state, string.format("🚗💨 Your %s broke down! Emergency repair cost $%d. Consider regular maintenance!", vehicle.name or "car", repairCost))
 					end
 				end
 				
-				-- LOW CONDITION WARNING
-				if vehicle.condition and vehicle.condition < 20 and not state.Flags._low_condition_warned then
+				-- LOW CONDITION WARNING (once per drop below threshold)
+				state.Flags = state.Flags or {}
+				if currentCondition < 20 and not state.Flags._low_condition_warned then
 					state.Flags._low_condition_warned = true
-					appendFeed(state, string.format("⚠️ Your %s is in rough shape (Condition: %d%%). Get it serviced before it breaks down!", vehicle.name or "car", vehicle.condition))
-				elseif vehicle.condition and vehicle.condition >= 40 then
-					state.Flags._low_condition_warned = nil -- Reset warning
+					appendFeed(state, string.format("⚠️ Your %s is in rough shape (Condition: %d%%). Get it serviced!", vehicle.name or "car", currentCondition))
+				elseif currentCondition >= 40 then
+					state.Flags._low_condition_warned = nil
 				end
 			end
 		end
@@ -17003,38 +17116,39 @@ function LifeBackend:tickVehicleDepreciation(state)
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- PROPERTY CLEANLINESS DECAY: Houses get dirty over time!
-	-- This creates the cleaning loop: neglect → dirty → pest events → clean up
+	-- All fields use safe defaults to prevent nil math on old saves
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if state.Assets and state.Assets.Properties then
 		for _, property in ipairs(state.Assets.Properties) do
-			-- Cleanliness decays 5-15 per year
-			if property.cleanliness then
-				local cleanDecay = RANDOM:NextInteger(5, 15)
-				-- If player has kids, house gets dirtier faster
-				if state.Flags and state.Flags.has_children then
-					cleanDecay = cleanDecay + 5
-				end
-				property.cleanliness = math.max(0, property.cleanliness - cleanDecay)
-				
-				-- LOW CLEANLINESS CONSEQUENCES
-				if property.cleanliness < 20 then
-					-- Happiness penalty for living in filth
-					self:applyStatChanges(state, { Happiness = -3 })
-					if RANDOM:NextInteger(1, 100) <= 20 then
-						appendFeed(state, "🪳 Your home is so messy, you found bugs! Time for a deep clean...")
-						state.Flags.pest_problem = true
-					end
+			local currentClean = type(property.cleanliness) == "number" and property.cleanliness or 70
+			local cleanDecay = RANDOM:NextInteger(5, 15)
+			if state.Flags and state.Flags.has_children then
+				cleanDecay = cleanDecay + 5
+			end
+			property.cleanliness = math.max(0, math.min(100, currentClean - cleanDecay))
+			
+			-- LOW CLEANLINESS CONSEQUENCES (with pest cooldown)
+			if property.cleanliness < 20 then
+				self:applyStatChanges(state, { Happiness = -3 })
+				local lastPest = type(property.lastPestAge) == "number" and property.lastPestAge or 0
+				local currentAge = state.Age or 0
+				if (currentAge - lastPest) >= 2 and RANDOM:NextInteger(1, 100) <= 20 then
+					property.lastPestAge = currentAge
+					appendFeed(state, "🪳 Your home is so messy, you found bugs! Time for a deep clean...")
+					state.Flags = state.Flags or {}
+					state.Flags.pest_problem = true
 				end
 			end
 			
 			-- Garden aging: planted → growing → harvestable over time
+			local gardenAge = type(property.gardenAge) == "number" and property.gardenAge or 0
 			if property.gardenState == "planted" then
-				property.gardenAge = (property.gardenAge or 0) + 1
+				property.gardenAge = gardenAge + 1
 				if property.gardenAge >= 1 then
 					property.gardenState = "growing"
 				end
 			elseif property.gardenState == "growing" then
-				property.gardenAge = (property.gardenAge or 0) + 1
+				property.gardenAge = gardenAge + 1
 				if property.gardenAge >= 2 then
 					property.gardenState = "harvestable"
 					appendFeed(state, "🌻 Your garden is ready to harvest! Visit the My Stuff tab!")
@@ -23905,12 +24019,17 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		local currentAge = state.Age or 0
 		if lastUsedAge and (currentAge - lastUsedAge) < cooldownPeriod then
 			local yearsLeft = cooldownPeriod - (currentAge - lastUsedAge)
-			-- MINOR BUG FIX #17: Proper singular/plural
 			local yearsToWait = math.ceil(yearsLeft)
 			local yearWord = yearsToWait == 1 and "year" or "years"
+			-- CRITICAL FIX: Always return visible feedback for cooldowns!
+			-- Without showResult+showPopup, client silently eats the response
 			return { 
 				success = false, 
-				message = string.format("You need to wait %d more %s before you can do this again.", yearsToWait, yearWord)
+				showResult = true,
+				showPopup = true,
+				message = string.format("⏳ On Cooldown! You can do this again in %d %s.", yearsToWait, yearWord),
+				resultTitle = "⏳ On Cooldown",
+				resultBody = string.format("You already did this recently. Try again in %d %s.", yearsToWait, yearWord),
 			}
 		end
 		-- Record this activity for cooldown tracking (will be set again after success but early record for safety)
@@ -24940,37 +25059,41 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		local vehicle = state.Assets.Vehicles[1] -- Primary vehicle
 		local effect = activity.vehicleEffect
 		
+		-- All reads use safe type checks to prevent nil math on old saves
 		if effect.condition then
-			vehicle.condition = math.clamp((vehicle.condition or 50) + effect.condition, 0, 100)
+			local cur = type(vehicle.condition) == "number" and vehicle.condition or 50
+			vehicle.condition = math.max(0, math.min(100, cur + effect.condition))
 		end
 		if effect.reliability then
-			vehicle.reliability = math.clamp((vehicle.reliability or 50) + effect.reliability, 0, 100)
+			local cur = type(vehicle.reliability) == "number" and vehicle.reliability or 50
+			vehicle.reliability = math.max(0, math.min(100, cur + effect.reliability))
 		end
 		if effect.performanceTier then
-			local oldTier = vehicle.performanceTier or 0
-			vehicle.performanceTier = math.min(5, oldTier + effect.performanceTier)
-			if vehicle.performanceTier > oldTier then
+			local oldTier = type(vehicle.performanceTier) == "number" and vehicle.performanceTier or 0
+			local newTier = math.max(0, math.min(5, oldTier + effect.performanceTier))
+			vehicle.performanceTier = newTier
+			if newTier > oldTier then
 				local tierNames = { [1]="Street", [2]="Sport", [3]="Race", [4]="Track", [5]="MAX" }
-				vehicleStatMsg = string.format("⚡ Performance: Tier %d → Tier %d (%s)", oldTier, vehicle.performanceTier, tierNames[vehicle.performanceTier] or "???")
+				vehicleStatMsg = string.format("⚡ Performance: Tier %d → Tier %d (%s)", oldTier, newTier, tierNames[newTier] or "???")
 			else
 				vehicleStatMsg = "⚡ Already at max performance tier!"
 			end
 		end
 		if effect.styleTier then
-			local oldStyle = vehicle.styleTier or 0
-			vehicle.styleTier = math.min(5, oldStyle + effect.styleTier)
-			if vehicle.styleTier > oldStyle then
+			local oldStyle = type(vehicle.styleTier) == "number" and vehicle.styleTier or 0
+			local newStyle = math.max(0, math.min(5, oldStyle + effect.styleTier))
+			vehicle.styleTier = newStyle
+			if newStyle > oldStyle then
 				local styleNames = { [1]="Clean", [2]="Custom", [3]="Show", [4]="Elite", [5]="ICONIC" }
-				vehicleStatMsg = string.format("🎨 Style: Tier %d → Tier %d (%s)", oldStyle, vehicle.styleTier, styleNames[vehicle.styleTier] or "???")
+				vehicleStatMsg = string.format("🎨 Style: Tier %d → Tier %d (%s)", oldStyle, newStyle, styleNames[newStyle] or "???")
 			else
 				vehicleStatMsg = "🎨 Already at max style tier!"
 			end
 		end
-		-- Update last service age
+		-- Update last service age for big condition boosts
 		if effect.condition and effect.condition > 5 then
 			vehicle.lastServiceAge = state.Age or 0
 		end
-		-- Add mileage each year (done in tickVehicleDepreciation, not here)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -24982,10 +25105,12 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		local effect = activity.propertyEffect
 		
 		if effect.cleanliness then
-			property.cleanliness = math.clamp((property.cleanliness or 50) + effect.cleanliness, 0, 100)
+			local cur = type(property.cleanliness) == "number" and property.cleanliness or 50
+			property.cleanliness = math.max(0, math.min(100, cur + effect.cleanliness))
 		end
 		if effect.renovationLevel then
-			property.renovationLevel = (property.renovationLevel or 0) + effect.renovationLevel
+			local cur = type(property.renovationLevel) == "number" and property.renovationLevel or 0
+			property.renovationLevel = cur + effect.renovationLevel
 			-- Renovations increase property value!
 			local valueBoost = effect.renovationLevel * 5000
 			property.value = (property.value or 100000) + valueBoost
@@ -25026,11 +25151,20 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	-- Activities with showResultPopup=true get a proper card popup instead of just text.
 	-- This makes vehicle upgrades, home improvements, etc. feel INTERACTIVE and meaningful.
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: ALWAYS include feedText + showResult so client NEVER shows "none"
+	-- Without these, the accent bar has no color and the text feed shows nothing
+	local feedTextForClient = resultMessage
+	if not feedTextForClient or feedTextForClient == "" then
+		feedTextForClient = string.format("You %s.", activity.feed or ("did " .. activityId))
+	end
+
 	local result = { 
 		success = true, 
-		message = resultMessage, 
+		message = feedTextForClient, 
+		feedText = feedTextForClient, -- Explicit feedText for client text feed
+		showResult = true, -- CRITICAL: Tell client to show the result popup/accent bar
+		wasSuccess = not gotCaught, -- For accent bar color (green vs red)
 		gotCaught = gotCaught,
-		-- CRITICAL: Send actual stat changes to client!
 		statChanges = statChanges,
 		cost = moneyCost,
 		activityId = activityId,
@@ -29741,6 +29875,7 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 		storedAsset.styleTier = isSupercar and 3 or (isLuxury and 2 or (price >= 30000 and 1 or 0))
 		storedAsset.mileage = 0
 		storedAsset.lastServiceAge = state.Age or 0
+		storedAsset.lastBreakdownAge = 0 -- Prevent immediate breakdown on new car
 		storedAsset.upgrades = {} -- Track installed upgrades
 		storedAsset.nickname = nil -- Player can name their car
 		storedAsset.styleTag = nil -- "Matte Black", "Neon Night", etc.

@@ -4915,20 +4915,23 @@ function LifeEvents.buildYearQueue(state, options)
 		local yearsSinceLastSuperhero = superheroAge - lastSuperheroAge
 		local trainingSessions = flags.training_sessions or 0
 		
-		-- Dynamic injection rate based on training progress:
-		-- - Undertrained (< 2 sessions): 35% but ONLY training events
-		-- - Training complete (2-4 sessions): 25% for all events, 1-year cooldown
-		-- - Veteran (5+ sessions): 20% for all events, 2-year cooldown between non-training
+		-- Dynamic injection rate - REDUCED to prevent overpowering normal life events!
+		-- Normal events should still appear most years even with powers.
+		-- - Undertrained (< 2 sessions): 25% but ONLY training events, 1-year cooldown
+		-- - Training complete (2-4 sessions): 18% for all events, 2-year cooldown
+		-- - Veteran (5+ sessions): 15% for all events, 2-year cooldown
+		-- CRITICAL FIX: Previous rates (35%/25%/20%) meant superhero events chained
+		-- year after year, drowning out normal life events.
 		local injectionChance
 		local minCooldownYears
 		if trainingSessions < 2 then
-			injectionChance = 0.35 -- Higher chance to get training started
+			injectionChance = 0.25 -- Reduced from 0.35
 			minCooldownYears = 1
 		elseif trainingSessions < 5 then
-			injectionChance = 0.25
-			minCooldownYears = 1
+			injectionChance = 0.18 -- Reduced from 0.25
+			minCooldownYears = 2 -- Increased from 1
 		else
-			injectionChance = 0.20
+			injectionChance = 0.15 -- Reduced from 0.20
 			minCooldownYears = 2
 		end
 		
@@ -4947,8 +4950,17 @@ function LifeEvents.buildYearQueue(state, options)
 					table.insert(superheroEvents, evt)
 				end
 			else
-				-- All superhero categories available
-				local allCategories = { "superhero", "superhero_discovery", "superhero_alignment", "superhero_identity", "superhero_mission", "superhero_nemesis", "superhero_crisis", "superhero_training" }
+				-- All superhero categories available, but GATE crisis/nemesis behind training
+				-- CRITICAL FIX: No crisis events until player has trained enough (5+ sessions)
+				-- This prevents "instant crisis" before the player feels ready
+				local allCategories = { "superhero", "superhero_discovery", "superhero_alignment", "superhero_identity", "superhero_mission", "superhero_training" }
+				-- Only unlock high-stakes categories after sufficient training
+				if trainingSessions >= 3 then
+					table.insert(allCategories, "superhero_nemesis")
+				end
+				if trainingSessions >= 5 then
+					table.insert(allCategories, "superhero_crisis")
+				end
 				for _, catName in ipairs(allCategories) do
 					local catEvents = EventsByCategory[catName] or {}
 					for _, evt in ipairs(catEvents) do
