@@ -4881,12 +4881,98 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		if state.RoyalState then state.RoyalState.isRoyal = false end
 		if state.FameState then state.FameState.isFamous = false end
 	else
-		-- Partial reset - restore some stats
+		-- CRITICAL FIX: Comprehensive partial reset (same as handleTimeMachine)
+		-- Restore Health
 		state.Stats = state.Stats or {}
-		state.Stats.Health = math.min(100, (state.Stats.Health or 50) + 30)
+		local baseHealth = 80
+		if targetAge < 30 then baseHealth = 90
+		elseif targetAge < 50 then baseHealth = 75
+		elseif targetAge < 70 then baseHealth = 60
+		else baseHealth = 45 end
+		state.Stats.Health = math.max(baseHealth, math.min(100, (state.Stats.Health or 30) + 30))
 		state.Health = state.Stats.Health
+		
+		-- CRITICAL FIX: Restore Happiness (was stuck at 0!)
+		local baseHappiness = 70
+		if targetAge < 18 then baseHappiness = 85
+		elseif targetAge < 30 then baseHappiness = 75
+		elseif targetAge < 50 then baseHappiness = 65
+		else baseHappiness = 55 end
+		state.Stats.Happiness = math.max(baseHappiness, math.min(100, (state.Stats.Happiness or 0) + 50))
+		state.Happiness = state.Stats.Happiness
+		
+		-- Clear jail/prison/crime state
 		state.InJail = false
 		state.JailYearsLeft = 0
+		state.Flags = state.Flags or {}
+		state.Flags.in_prison = nil
+		state.Flags.incarcerated = nil
+		state.Flags.in_jail = nil
+		state.Flags.fugitive = nil
+		state.Flags.on_the_run = nil
+		state.Flags.escaped_prison = nil
+		state.Flags.escaped_prisoner = nil
+		state.Flags.criminal_record = nil
+		state.Flags.awaiting_trial = nil
+		state.Flags.pending_trial = nil
+		state.Flags.on_trial = nil
+		state.Flags.dead = nil
+		state.Flags.grieving = nil
+		state.Flags.recently_bereaved = nil
+		
+		-- Restore job if applicable
+		if not state.CurrentJob and targetAge >= 18 then
+			local careerInfo = state.CareerInfo or {}
+			local restoredJob = nil
+			
+			-- Priority 1: lastJobBeforeJail
+			if careerInfo.lastJobBeforeJail and type(careerInfo.lastJobBeforeJail) == "table" then
+				restoredJob = careerInfo.lastJobBeforeJail
+				careerInfo.lastJobBeforeJail = nil
+			end
+			
+			-- Priority 2: career history
+			if not restoredJob and careerInfo.careerHistory and #careerInfo.careerHistory > 0 then
+				local lastHistory = careerInfo.careerHistory[#careerInfo.careerHistory]
+				if lastHistory and lastHistory.title and JobCatalog then
+					for id, cat in pairs(JobCatalog) do
+						if cat.name == lastHistory.title then
+							restoredJob = { id = id, name = lastHistory.title, company = lastHistory.company or "Company", salary = lastHistory.salary or 30000, category = lastHistory.category or "other" }
+							break
+						end
+					end
+				end
+			end
+			
+			if restoredJob then
+				if type(restoredJob) == "string" and JobCatalog and JobCatalog[restoredJob] then
+					local cat = JobCatalog[restoredJob]
+					restoredJob = { id = restoredJob, name = cat.name, company = cat.company or "Company", salary = cat.salary or 30000, category = cat.category or "other" }
+				elseif type(restoredJob) == "string" then
+					restoredJob = { id = restoredJob, name = restoredJob, company = "Company", salary = 30000, category = "other" }
+				end
+				state.CurrentJob = restoredJob
+				state.CareerInfo = state.CareerInfo or {}
+				state.CareerInfo.performance = 60
+				state.CareerInfo.promotionProgress = 0
+				state.CareerInfo.yearsAtJob = 0
+			end
+		end
+		
+		if state.CurrentJob and type(state.CurrentJob) == "table" then
+			state.Flags.employed = true
+			state.Flags.has_job = true
+		else
+			state.Flags.employed = nil
+			state.Flags.has_job = nil
+			state.Flags.got_promotion = nil
+		end
+		
+		-- Clear stale data
+		state.QueuedRelationshipPopups = nil
+		state.PendingEvent = nil
+		state.awaitingDecision = false
+		state._awaitingDecisionTimestamp = nil
 	end
 
 	-- Clear pending action
@@ -15091,9 +15177,39 @@ function LifeBackend:pushState(player, feedText, resultData)
 	-- This prevents the "job shows but Work says no job" bug
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	state.Flags = state.Flags or {}
-	if state.CurrentJob and state.CurrentJob.id then
+	if state.CurrentJob and type(state.CurrentJob) == "table" and state.CurrentJob.id then
 		state.Flags.employed = true
 		state.Flags.has_job = true
+		
+		-- CRITICAL FIX: Ensure job name matches job ID from catalog
+		-- Bug: After promotions + time travel, job name can get desynced from job ID
+		-- e.g., name="Micro Influencer" but id="established_influencer"
+		if JobCatalog and state.CurrentJob.id and JobCatalog[state.CurrentJob.id] then
+			local catalogEntry = JobCatalog[state.CurrentJob.id]
+			if catalogEntry.name and state.CurrentJob.name ~= catalogEntry.name then
+				state.CurrentJob.name = catalogEntry.name
+			end
+		end
+	elseif state.CurrentJob and type(state.CurrentJob) == "string" then
+		-- CRITICAL FIX: CurrentJob is a raw string ID, not a table - convert it
+		local jobId = state.CurrentJob
+		if JobCatalog and JobCatalog[jobId] then
+			local cat = JobCatalog[jobId]
+			state.CurrentJob = {
+				id = jobId,
+				name = cat.name or jobId,
+				company = cat.company or "Company",
+				salary = cat.salary or 30000,
+				category = cat.category or "other",
+			}
+			state.Flags.employed = true
+			state.Flags.has_job = true
+		else
+			-- Can't find in catalog, clear it
+			state.CurrentJob = nil
+			state.Flags.employed = nil
+			state.Flags.has_job = nil
+		end
 	else
 		state.Flags.employed = nil
 		state.Flags.has_job = nil
@@ -36774,14 +36890,171 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 		}
 		state.Flags = keepFlags
 	else
-		-- Partial reset - restore health somewhat
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: COMPREHENSIVE PARTIAL RESET 
+		-- Bugs fixed:
+		--   1) Happiness stuck at 0 after time travel (was never reset!)
+		--   2) Job lost permanently after prison+time travel (was never restored!)
+		--   3) Criminal flags persisting after time travel back
+		--   4) CareerInfo stale data persisting
+		--   5) Stats not being properly restored for the target age
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		
+		-- Restore Health with a meaningful boost based on age
 		state.Stats = state.Stats or {}
-		state.Stats.Health = math.min(100, (state.Stats.Health or 50) + 30)
+		local baseHealth = 80
+		if targetAge < 30 then baseHealth = 90
+		elseif targetAge < 50 then baseHealth = 75
+		elseif targetAge < 70 then baseHealth = 60
+		else baseHealth = 45 end
+		state.Stats.Health = math.max(baseHealth, math.min(100, (state.Stats.Health or 30) + 30))
 		state.Health = state.Stats.Health -- CRITICAL: Sync both health fields!
+		
+		-- CRITICAL FIX: RESTORE HAPPINESS! 
+		-- Bug: Player dies with 0 Happiness, time travels back, still has 0 Happiness forever
+		-- Must give player a reasonable Happiness value after time travel
+		local baseHappiness = 70
+		if targetAge < 18 then baseHappiness = 85
+		elseif targetAge < 30 then baseHappiness = 75
+		elseif targetAge < 50 then baseHappiness = 65
+		else baseHappiness = 55 end
+		state.Stats.Happiness = math.max(baseHappiness, math.min(100, (state.Stats.Happiness or 0) + 50))
+		state.Happiness = state.Stats.Happiness -- CRITICAL: Sync both happiness fields!
+		
+		-- Sync Smarts and Looks too
+		state.Smarts = state.Stats.Smarts or state.Smarts or 50
+		state.Looks = state.Stats.Looks or state.Looks or 50
+		
+		-- CRITICAL FIX: Clear jail/prison state
 		state.InJail = false
 		state.JailYearsLeft = 0
 		state.Flags.in_prison = nil
 		state.Flags.incarcerated = nil
+		state.Flags.in_jail = nil
+		
+		-- CRITICAL FIX: Clear crime/fugitive flags that prevent normal gameplay
+		-- When time traveling back, the player gets a fresh start from criminal issues
+		state.Flags.fugitive = nil
+		state.Flags.on_the_run = nil
+		state.Flags.escaped_prison = nil
+		state.Flags.escaped_prisoner = nil
+		state.Flags.criminal_record = nil -- Fresh start!
+		state.Flags.awaiting_trial = nil
+		state.Flags.pending_trial = nil
+		state.Flags.on_trial = nil
+		state.Flags.convicted_murderer = nil
+		state.Flags.attempted_murder = nil
+		
+		-- CRITICAL FIX: Clear death/grief related flags
+		state.Flags.dead = nil
+		state.Flags.grieving = nil
+		state.Flags.recently_bereaved = nil
+		
+		-- CRITICAL FIX: RESTORE JOB if player had one before!
+		-- Bug: Player had a great career as Social Media Icon, went to prison (lost job),
+		-- then time traveled back 20 years - they should still have their career!
+		-- The job was lost due to prison, not due to time travel.
+		-- Strategy: Check lastJobBeforeJail first, then careerHistory, then Career table
+		if not state.CurrentJob and targetAge >= 18 then
+			local careerInfo = state.CareerInfo or {}
+			local restoredJob = nil
+			
+			-- Priority 1: Restore from lastJobBeforeJail (saved when going to prison)
+			if careerInfo.lastJobBeforeJail and type(careerInfo.lastJobBeforeJail) == "table" then
+				restoredJob = careerInfo.lastJobBeforeJail
+				careerInfo.lastJobBeforeJail = nil -- Clear the reference
+				print("[TimeMachine] ✅ Restored job from lastJobBeforeJail:", restoredJob.name or restoredJob.id or "?")
+			end
+			
+			-- Priority 2: Restore from career history (most recent job)
+			if not restoredJob and careerInfo.careerHistory and #careerInfo.careerHistory > 0 then
+				local lastHistoryJob = careerInfo.careerHistory[#careerInfo.careerHistory]
+				if lastHistoryJob and lastHistoryJob.title then
+					-- Look up the job ID in the catalog to rebuild CurrentJob
+					local jobId = nil
+					local jobName = lastHistoryJob.title
+					local jobSalary = lastHistoryJob.salary or 30000
+					local jobCompany = lastHistoryJob.company or "Previous Employer"
+					local jobCategory = lastHistoryJob.category or "other"
+					
+					-- Try to find matching job in catalog
+					if JobCatalog then
+						for id, catalogEntry in pairs(JobCatalog) do
+							if catalogEntry.name == jobName then
+								jobId = id
+								break
+							end
+						end
+					end
+					
+					if jobId then
+						restoredJob = {
+							id = jobId,
+							name = jobName,
+							company = jobCompany,
+							salary = jobSalary,
+							category = jobCategory,
+						}
+						print("[TimeMachine] ✅ Restored job from careerHistory:", jobName, "ID:", jobId)
+					end
+				end
+			end
+			
+			-- Apply the restored job
+			if restoredJob then
+				-- Ensure it's a proper table (not a string ID)
+				if type(restoredJob) == "string" then
+					-- It's just a job ID, look up full info
+					if JobCatalog and JobCatalog[restoredJob] then
+						local cat = JobCatalog[restoredJob]
+						restoredJob = {
+							id = restoredJob,
+							name = cat.name or restoredJob,
+							company = cat.company or "Company",
+							salary = cat.salary or 30000,
+							category = cat.category or "other",
+						}
+					else
+						restoredJob = { id = restoredJob, name = restoredJob, company = "Company", salary = 30000, category = "other" }
+					end
+				end
+				state.CurrentJob = restoredJob
+				state.Flags.employed = true
+				state.Flags.has_job = true
+				-- Reset career progress for the restored job
+				state.CareerInfo = state.CareerInfo or {}
+				state.CareerInfo.performance = 60
+				state.CareerInfo.promotionProgress = 0
+				state.CareerInfo.yearsAtJob = 0
+			else
+				print("[TimeMachine] ⚠️ No job could be restored - player will need to re-apply")
+				state.CareerInfo = state.CareerInfo or {}
+				state.CareerInfo.performance = 60
+				state.CareerInfo.promotionProgress = 0
+				state.CareerInfo.yearsAtJob = 0
+			end
+		end
+		
+		-- CRITICAL FIX: If player still has a job, make sure career flags are set
+		if state.CurrentJob and type(state.CurrentJob) == "table" and state.CurrentJob.id then
+			state.Flags.employed = true
+			state.Flags.has_job = true
+		else
+			state.Flags.employed = nil
+			state.Flags.has_job = nil
+			state.Flags.got_promotion = nil
+		end
+		
+		-- Clear queued popups from old timeline
+		state.QueuedRelationshipPopups = nil
+		state.PendingEvent = nil
+		state.awaitingDecision = false
+		state._awaitingDecisionTimestamp = nil
+		
+		-- Clear stale internal tracking
+		state._lastDecayPopupAge = nil
+		state._feedQueue = nil
+		state._majorActionPending = nil
 	end
 
 	local msg = string.format("⏰ Time traveled back to age %d!", targetAge)

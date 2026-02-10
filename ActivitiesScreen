@@ -7142,67 +7142,140 @@ function ActivitiesScreen:doActivity(item, bonus)
 		-- Show choice modal - player picks, then we call doActivity again with the choice
 		log("CHOICE ACTIVITY: Showing choices for", item.id)
 		
-		-- Build a simple choice overlay
+		-- ═══════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Proper BitLife-style card popup for choice activities
+		-- Was showing a "weird black UI" - now matches the normal event card style
+		-- with proper colors, borders, emoji header, and styled choice buttons
+		-- ═══════════════════════════════════════════════════════════════════════════
+		
+		-- Semi-transparent overlay backdrop
 		local overlay = Instance.new("Frame")
 		overlay.Size = UDim2.fromScale(1, 1)
 		overlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-		overlay.BackgroundTransparency = 0.4
+		overlay.BackgroundTransparency = 0.35
 		overlay.ZIndex = 300
 		overlay.Parent = self.screenGui
 		
+		-- Main card - proper themed background, not dark black
+		local isDark = self.isDarkMode
+		local cardBgColor = isDark and Color3.fromRGB(30, 41, 59) or Color3.fromRGB(255, 255, 255)
+		local cardBorderColor = isDark and Color3.fromRGB(71, 85, 105) or Color3.fromRGB(209, 213, 219)
+		local textPrimary = isDark and Color3.fromRGB(243, 244, 246) or Color3.fromRGB(17, 24, 39)
+		local textSecondary = isDark and Color3.fromRGB(156, 163, 175) or Color3.fromRGB(107, 114, 128)
+		
 		local card = Instance.new("Frame")
-		card.Size = UDim2.new(0.9, 0, 0, 0)
+		card.Size = UDim2.new(0.88, 0, 0, 0)
 		card.AutomaticSize = Enum.AutomaticSize.Y
 		card.AnchorPoint = Vector2.new(0.5, 0.5)
 		card.Position = UDim2.fromScale(0.5, 0.5)
-		card.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+		card.BackgroundColor3 = cardBgColor
 		card.ZIndex = 301
 		card.Parent = overlay
 		UI.corner(card, 20)
-		UI.pad(card, 20, 20, 16, 16)
+		UI.pad(card, 20, 20, 20, 20)
+		
+		-- Card border stroke
+		local cardStroke = Instance.new("UIStroke")
+		cardStroke.Color = cardBorderColor
+		cardStroke.Thickness = 1.5
+		cardStroke.Parent = card
+		
+		-- Drop shadow effect
+		local shadow = Instance.new("ImageLabel")
+		shadow.Size = UDim2.new(1, 20, 1, 20)
+		shadow.Position = UDim2.new(0, -10, 0, -5)
+		shadow.BackgroundTransparency = 1
+		shadow.ImageTransparency = 0.7
+		shadow.Image = "rbxassetid://6015897843"
+		shadow.ScaleType = Enum.ScaleType.Slice
+		shadow.SliceCenter = Rect.new(49, 49, 450, 450)
+		shadow.ZIndex = 300
+		shadow.Parent = card
 		
 		local layout = Instance.new("UIListLayout")
-		layout.Padding = UDim.new(0, 10)
+		layout.Padding = UDim.new(0, 12)
 		layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		layout.SortOrder = Enum.SortOrder.LayoutOrder
 		layout.Parent = card
+		
+		-- Emoji icon in a colored circle (like event cards)
+		local emojiRing = Instance.new("Frame")
+		emojiRing.Size = UDim2.new(0, 56, 0, 56)
+		emojiRing.BackgroundColor3 = (choiceConfig.choices[1] and choiceConfig.choices[1].color) or Color3.fromRGB(59, 130, 246)
+		emojiRing.BackgroundTransparency = 0.15
+		emojiRing.ZIndex = 302
+		emojiRing.LayoutOrder = 1
+		emojiRing.Parent = card
+		UI.corner(emojiRing, 28)
+		
+		local emojiLabel = Instance.new("TextLabel")
+		emojiLabel.Size = UDim2.fromScale(1, 1)
+		emojiLabel.BackgroundTransparency = 1
+		emojiLabel.Font = Enum.Font.GothamBold
+		emojiLabel.TextSize = 28
+		emojiLabel.Text = item.emoji or "⚡"
+		emojiLabel.ZIndex = 303
+		emojiLabel.Parent = emojiRing
 		
 		-- Title
 		local title = Instance.new("TextLabel")
-		title.Size = UDim2.new(1, 0, 0, 32)
+		title.Size = UDim2.new(1, 0, 0, 28)
 		title.BackgroundTransparency = 1
 		title.Font = Enum.Font.GothamBold
 		title.TextSize = 20
-		title.TextColor3 = Color3.fromRGB(255, 255, 255)
+		title.TextColor3 = textPrimary
 		title.Text = choiceConfig.title
 		title.ZIndex = 302
+		title.LayoutOrder = 2
 		title.Parent = card
 		
 		-- Subtitle
 		local sub = Instance.new("TextLabel")
-		sub.Size = UDim2.new(1, 0, 0, 20)
+		sub.Size = UDim2.new(1, 0, 0, 18)
 		sub.BackgroundTransparency = 1
 		sub.Font = Enum.Font.GothamMedium
 		sub.TextSize = 14
-		sub.TextColor3 = Color3.fromRGB(156, 163, 175)
+		sub.TextColor3 = textSecondary
 		sub.Text = choiceConfig.subtitle
 		sub.ZIndex = 302
+		sub.LayoutOrder = 3
 		sub.Parent = card
 		
-		-- Choice buttons
-		for _, choice in ipairs(choiceConfig.choices) do
+		-- Separator line
+		local sep = Instance.new("Frame")
+		sep.Size = UDim2.new(0.9, 0, 0, 1)
+		sep.BackgroundColor3 = cardBorderColor
+		sep.BackgroundTransparency = 0.5
+		sep.BorderSizePixel = 0
+		sep.ZIndex = 302
+		sep.LayoutOrder = 4
+		sep.Parent = card
+		
+		-- Choice buttons with proper styling
+		for choiceIdx, choice in ipairs(choiceConfig.choices) do
 			local btn = Instance.new("TextButton")
-			btn.Size = UDim2.new(1, 0, 0, 60)
+			btn.Size = UDim2.new(1, 0, 0, 64)
 			btn.BackgroundColor3 = choice.color or Color3.fromRGB(59, 130, 246)
 			btn.AutoButtonColor = false
+			btn.Text = ""
 			btn.ZIndex = 302
+			btn.LayoutOrder = 4 + choiceIdx
 			btn.Parent = card
-			UI.corner(btn, 12)
+			UI.corner(btn, 14)
+			
+			-- Button stroke for depth
+			local btnStroke = Instance.new("UIStroke")
+			btnStroke.Color = Color3.fromRGB(255, 255, 255)
+			btnStroke.Transparency = 0.85
+			btnStroke.Thickness = 1
+			btnStroke.Parent = btn
 			
 			local btnLayout = Instance.new("UIListLayout")
 			btnLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-			btnLayout.Padding = UDim.new(0, 2)
+			btnLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+			btnLayout.Padding = UDim.new(0, 3)
 			btnLayout.Parent = btn
-			UI.pad(btn, 8, 8, 8, 8)
+			UI.pad(btn, 10, 10, 12, 12)
 			
 			local btnText = Instance.new("TextLabel")
 			btnText.Size = UDim2.new(1, 0, 0, 22)
@@ -7219,33 +7292,57 @@ function ActivitiesScreen:doActivity(item, bonus)
 			btnDesc.BackgroundTransparency = 1
 			btnDesc.Font = Enum.Font.Gotham
 			btnDesc.TextSize = 12
-			btnDesc.TextColor3 = Color3.fromRGB(220, 220, 230)
+			btnDesc.TextColor3 = Color3.fromRGB(230, 230, 240)
+			btnDesc.TextTransparency = 0.15
 			btnDesc.Text = choice.desc
 			btnDesc.ZIndex = 303
 			btnDesc.Parent = btn
 			
+			-- Hover/press feedback
+			btn.MouseEnter:Connect(function()
+				UI.tween(btn, TweenInfo.new(0.1), { BackgroundTransparency = 0.1 })
+			end)
+			btn.MouseLeave:Connect(function()
+				UI.tween(btn, TweenInfo.new(0.1), { BackgroundTransparency = 0 })
+			end)
+			
 			btn.MouseButton1Click:Connect(function()
-				overlay:Destroy()
-				-- Call doActivity again with the choice as the bonus parameter
-				self:doActivity(item, { choiceId = choice.id })
+				-- Quick press feedback
+				UI.tween(btn, TweenInfo.new(0.08), { Size = UDim2.new(0.97, 0, 0, 60) })
+				task.delay(0.1, function()
+					if overlay and overlay.Parent then
+						overlay:Destroy()
+					end
+					-- Call doActivity again with the choice as the bonus parameter
+					self:doActivity(item, { choiceId = choice.id })
+				end)
 			end)
 		end
 		
-		-- Cancel button
+		-- Cancel button - subtle style
 		local cancelBtn = Instance.new("TextButton")
-		cancelBtn.Size = UDim2.new(1, 0, 0, 36)
-		cancelBtn.BackgroundColor3 = Color3.fromRGB(75, 85, 99)
+		cancelBtn.Size = UDim2.new(1, 0, 0, 40)
+		cancelBtn.BackgroundColor3 = isDark and Color3.fromRGB(51, 65, 85) or Color3.fromRGB(229, 231, 235)
 		cancelBtn.Font = Enum.Font.GothamMedium
 		cancelBtn.TextSize = 14
-		cancelBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+		cancelBtn.TextColor3 = textSecondary
 		cancelBtn.Text = "Cancel"
 		cancelBtn.ZIndex = 302
+		cancelBtn.LayoutOrder = 100
 		cancelBtn.Parent = card
 		UI.corner(cancelBtn, 10)
 		
 		cancelBtn.MouseButton1Click:Connect(function()
 			overlay:Destroy()
 		end)
+		
+		-- Animate card in (scale up from small)
+		card.Size = UDim2.new(0.1, 0, 0, 0)
+		card.BackgroundTransparency = 1
+		UI.tween(card, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Size = UDim2.new(0.88, 0, 0, 0),
+			BackgroundTransparency = 0,
+		})
 		
 		return -- Wait for player choice
 	end
