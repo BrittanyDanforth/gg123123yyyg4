@@ -675,25 +675,31 @@ local RomanceActions = {
 }
 
 local FriendActions = {
-	{ id = "hangout", name = "Hang Out",       emoji = "Party", effect = "+Relationship", minAge = 0 },
-	{ id = "gift",    name = "Give Gift",      emoji = "Gift",  effect = "+Relationship", cost = 50, minAge = 5 },
-	{ id = "support", name = "Support",        emoji = "Help",  effect = "+Relationship", minAge = 8 },
-	{ id = "party",   name = "Party Together", emoji = "Dance", effect = "+Relationship", minAge = 14 }, -- CRITICAL FIX: Added minAge - 8 year olds shouldn't party!
-	{ id = "betray",  name = "Betray",         emoji = "Bad",   effect = "-Relationship", minAge = 10 },
-	{ id = "ghost",   name = "Ghost",          emoji = "Ghost", effect = "End Friendship", minAge = 12 },
-	-- BITLIFE FEATURE: Eliminate option for friends
-	{ id = "eliminate", name = "Eliminate...", emoji = "💀",    effect = "VERY RISKY!", minAge = 0, playerMinAge = 18, isDangerous = true },
-	-- Targetless friend action exists as "Meet" card: make_friend
+	{ id = "hangout",    name = "Hang Out",       emoji = "Party", effect = "+Relationship", minAge = 0 },
+	{ id = "gift",       name = "Give Gift",      emoji = "Gift",  effect = "+Relationship", cost = 50, minAge = 5 },
+	{ id = "support",    name = "Support",        emoji = "Help",  effect = "+Relationship", minAge = 8 },
+	{ id = "party",      name = "Party Together", emoji = "Dance", effect = "+Relationship", minAge = 14 },
+	{ id = "road_trip",  name = "Road Trip",      emoji = "🚗",    effect = "+Relationship +Happiness", cost = 200, minAge = 18 },
+	{ id = "game_night", name = "Game Night",     emoji = "🎲",    effect = "+Relationship +Happiness", minAge = 10 },
+	{ id = "gossip",     name = "Gossip",         emoji = "🗣️",    effect = "+/-Relationship", minAge = 12 },
+	{ id = "lend_money", name = "Lend Money",     emoji = "💸",    effect = "+Relationship", cost = 500, minAge = 18 },
+	{ id = "betray",     name = "Betray",         emoji = "Bad",   effect = "-Relationship", minAge = 10 },
+	{ id = "ghost",      name = "Ghost",          emoji = "Ghost", effect = "End Friendship", minAge = 12 },
+	{ id = "eliminate",  name = "Eliminate...",    emoji = "💀",    effect = "VERY RISKY!", minAge = 0, playerMinAge = 18, isDangerous = true },
 }
 
 local EnemyActions = {
-	{ id = "insult",    name = "Insult",    emoji = "Angry",   effect = "-Relationship", minAge = 6 },
-	{ id = "argue",     name = "Argue",     emoji = "Debate",  effect = "-Relationship", minAge = 8 },
-	{ id = "fight",     name = "Fight",     emoji = "Fight",   effect = "Physical!", minAge = 10 },
-	{ id = "prank",     name = "Prank",     emoji = "Prank",   effect = "-Relationship", minAge = 7 },
-	{ id = "forgive",   name = "Forgive",   emoji = "Peace",   effect = "Make Peace", minAge = 5 },
-	{ id = "ignore",    name = "Ignore",    emoji = "Ignore",  effect = "Nothing", minAge = 5 },
-	{ id = "eliminate", name = "Eliminate", emoji = "Danger",  effect = "⚠️ DANGER!", minAge = 18, isDangerous = true },
+	{ id = "insult",       name = "Insult",         emoji = "Angry",   effect = "-Relationship", minAge = 6 },
+	{ id = "argue",        name = "Argue",          emoji = "Debate",  effect = "-Relationship", minAge = 8 },
+	{ id = "fight",        name = "Fight",          emoji = "Fight",   effect = "Physical!", minAge = 10 },
+	{ id = "prank",        name = "Prank",          emoji = "Prank",   effect = "-Relationship", minAge = 7 },
+	{ id = "spread_rumor", name = "Spread Rumors",  emoji = "🗣️",     effect = "Damage reputation", minAge = 12 },
+	{ id = "confront",     name = "Confront",       emoji = "😤",      effect = "Clear the air", minAge = 14 },
+	{ id = "sabotage",     name = "Sabotage",       emoji = "💣",      effect = "Destroy something", minAge = 16 },
+	{ id = "stalk",        name = "Stalk Online",   emoji = "👁️",     effect = "Know their moves", minAge = 13 },
+	{ id = "forgive",      name = "Forgive",        emoji = "Peace",   effect = "Make Peace", minAge = 5 },
+	{ id = "ignore",       name = "Ignore",         emoji = "Ignore",  effect = "Nothing", minAge = 5 },
+	{ id = "eliminate",    name = "Eliminate",       emoji = "Danger",  effect = "⚠️ DANGER!", minAge = 18, isDangerous = true },
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════

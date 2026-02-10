@@ -31923,6 +31923,67 @@ local InteractionEffects = {
 				return outcome.text
 			end,
 		},
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- NEW FRIEND ACTIONS: More variety and drama!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		road_trip = {
+			delta = 10,
+			showResult = true,
+			cost = 200,
+			message = function(state, relationship, payload)
+				local friendName = (relationship and relationship.name) or "your friend"
+				local outcomes = {
+					{ text = "🚗 Epic road trip with " .. friendName .. "! Made incredible memories!", delta = 12, happiness = 10 },
+					{ text = "🗺️ Got lost with " .. friendName .. " on the road trip but that made it even more fun!", delta = 10, happiness = 8 },
+					{ text = "🚗 " .. friendName .. " was a terrible navigator but you had a blast anyway!", delta = 8, happiness = 7 },
+					{ text = "⛽ The car broke down during the road trip with " .. friendName .. ". You bonded over the disaster.", delta = 6, happiness = 3 },
+				}
+				return outcomes[RANDOM:NextInteger(1, #outcomes)]
+			end,
+		},
+		game_night = {
+			delta = 6,
+			showResult = true,
+			message = function(state, relationship, payload)
+				local friendName = (relationship and relationship.name) or "your friend"
+				local outcomes = {
+					{ text = "🎲 Game night with " .. friendName .. " was a blast! You totally won!", delta = 8, happiness = 8 },
+					{ text = "🎮 You and " .. friendName .. " played games all night. Lost track of time!", delta = 7, happiness = 7 },
+					{ text = "🎲 " .. friendName .. " is a SORE LOSER! Game night got a bit tense...", delta = 2, happiness = 3 },
+					{ text = "🏆 " .. friendName .. " destroyed you in every game but you had fun!", delta = 5, happiness = 5 },
+				}
+				return outcomes[RANDOM:NextInteger(1, #outcomes)]
+			end,
+		},
+		gossip = {
+			delta = -2,
+			showResult = true,
+			message = function(state, relationship, payload)
+				local friendName = (relationship and relationship.name) or "your friend"
+				local outcomes = {
+					{ text = "🗣️ You and " .. friendName .. " gossiped about everyone. Bonding over drama!", delta = 5, happiness = 5 },
+					{ text = "🗣️ " .. friendName .. " told you a HUGE secret! This is juicy...", delta = 4, happiness = 3 },
+					{ text = "😬 " .. friendName .. " found out you gossiped about them! They're upset.", delta = -10, happiness = -5 },
+					{ text = "🤫 The gossip session got intense. You know too much now.", delta = 3, happiness = 2 },
+				}
+				return outcomes[RANDOM:NextInteger(1, #outcomes)]
+			end,
+		},
+		lend_money = {
+			delta = 8,
+			showResult = true,
+			cost = 500,
+			message = function(state, relationship, payload)
+				local friendName = (relationship and relationship.name) or "your friend"
+				local outcomes = {
+					{ text = "💸 You lent $500 to " .. friendName .. ". They promised to pay it back. (They won't)", delta = 10, happiness = 3 },
+					{ text = "💸 " .. friendName .. " was SO grateful for the loan. True friend!", delta = 12, happiness = 5 },
+					{ text = "💸 You lent " .. friendName .. " money. They immediately bought something stupid with it.", delta = 4, happiness = -3 },
+					{ text = "💸 " .. friendName .. " actually paid you back the next month! Rare.", delta = 15, happiness = 8 },
+				}
+				return outcomes[RANDOM:NextInteger(1, #outcomes)]
+			end,
+		},
 		make_friend = {
 			forceNewRelationship = true,
 			delta = 12,
@@ -32132,7 +32193,81 @@ local InteractionEffects = {
 		ignore = { delta = 0, message = "You ignored them." },
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Add "argue" enemy action (user request)
+		-- NEW ENEMY ACTIONS: More drama and variety!
+		-- User request: "more relationship stuff (better drama/enemies)"
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		spread_rumor = {
+			delta = -10,
+			showResult = true,
+			message = function(state, relationship, payload)
+				local enemyName = (relationship and relationship.name) or "your enemy"
+				local outcomes = {
+					{ text = "🗣️ You spread a nasty rumor about " .. enemyName .. ". It's making the rounds...", delta = -12, happiness = 3 },
+					{ text = "📱 You posted about " .. enemyName .. " online. It went viral! Their reputation is tanking.", delta = -15, happiness = 5 },
+					{ text = "💬 The rumor backfired! " .. enemyName .. " found out you started it. They're furious AND people think you're petty.", delta = -8, happiness = -5 },
+					{ text = "🤫 You whispered to mutual friends about " .. enemyName .. ". Some believed you, some didn't.", delta = -10, happiness = 2 },
+				}
+				return outcomes[RANDOM:NextInteger(1, #outcomes)]
+			end,
+		},
+		confront = {
+			delta = -5,
+			showResult = true,
+			message = function(state, relationship, payload)
+				local enemyName = (relationship and relationship.name) or "your enemy"
+				local outcomes = {
+					{ text = "😤 You confronted " .. enemyName .. " about everything. They actually apologized! Maybe there's hope.", delta = 15, happiness = 8 },
+					{ text = "🗯️ The confrontation with " .. enemyName .. " turned into a screaming match. Made things worse.", delta = -15, happiness = -5 },
+					{ text = "🤝 You both aired your grievances. Agreed to stay out of each other's way.", delta = 5, happiness = 3 },
+					{ text = "😤 " .. enemyName .. " laughed in your face when you tried to talk it out. Infuriating!", delta = -10, happiness = -8 },
+				}
+				return outcomes[RANDOM:NextInteger(1, #outcomes)]
+			end,
+		},
+		sabotage = {
+			delta = -15,
+			showResult = true,
+			message = function(state, relationship, payload)
+				local enemyName = (relationship and relationship.name) or "your enemy"
+				local outcomes = {
+					{ text = "💣 You sabotaged " .. enemyName .. "'s project at work/school. They got in big trouble!", delta = -20, happiness = 8 },
+					{ text = "🔧 You messed with " .. enemyName .. "'s car. They had to walk everywhere for a week!", delta = -18, happiness = 5 },
+					{ text = "🚨 Your sabotage plan backfired! " .. enemyName .. " has evidence and you're in deep trouble!", delta = -10, happiness = -15, health = -3 },
+					{ text = "💥 You caused " .. enemyName .. " major problems. They suspect it was you but can't prove it.", delta = -16, happiness = 6 },
+				}
+				return outcomes[RANDOM:NextInteger(1, #outcomes)]
+			end,
+		},
+		stalk = {
+			delta = -3,
+			showResult = true,
+			message = function(state, relationship, payload)
+				local enemyName = (relationship and relationship.name) or "your enemy"
+				local outcomes = {
+					{ text = "👁️ You've been watching " .. enemyName .. "'s social media obsessively. You know their schedule now.", delta = -2, happiness = -2, setFlags = { stalker_tendency = true } },
+					{ text = "📱 You checked " .. enemyName .. "'s posts. They seem to be doing really well. It made you angry.", delta = -5, happiness = -5 },
+					{ text = "🕵️ You followed " .. enemyName .. " discreetly. They went to a restaurant with YOUR ex-friend. RAGE.", delta = -8, happiness = -10 },
+					{ text = "⚠️ " .. enemyName .. " noticed you watching them! They called you a creep in front of everyone!", delta = -10, happiness = -8 },
+				}
+				return outcomes[RANDOM:NextInteger(1, #outcomes)]
+			end,
+		},
+
+		-- Friend actions that can also apply to enemies in some contexts
+		road_trip = nil, -- Not applicable to enemies
+		game_night = nil,
+		gossip = {
+			delta = -5,
+			showResult = true,
+			message = function(state, relationship, payload)
+				local enemyName = (relationship and relationship.name) or "your enemy"
+				return { text = "🗣️ You gossiped about " .. enemyName .. " to mutual friends. The drama spreads!", delta = -8, happiness = 2 }
+			end,
+		},
+		lend_money = nil, -- Not lending money to enemies!
+
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- ORIGINAL: "argue" enemy action
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		argue = {
 			delta = -8,
