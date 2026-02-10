@@ -1281,6 +1281,23 @@ NFLCareerEvents.events = {
 				feedText = "Earning my spot!",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
+					
+					-- CRITICAL FIX: Verify player is ACTUALLY in an NFL job before overwriting CurrentJob!
+					-- BUG: This event was overwriting content creator jobs with NFL Starter because
+					-- the eligibility check passed due to stale flags from childhood sports activities.
+					-- SAFETY CHECK: Current job MUST be NFL-related to proceed with job change.
+					local currentJobId = state.CurrentJob and (state.CurrentJob.id or ""):lower() or ""
+					local isActuallyNFL = currentJobId:find("nfl") or currentJobId:find("football") or
+						currentJobId:find("pro_prospect") or currentJobId:find("amateur_athlete")
+					
+					if not isActuallyNFL then
+						-- Player is NOT in an NFL job - this event fired erroneously
+						-- Just give a small stat bonus and don't overwrite their real job
+						state:ModifyStat("Happiness", 3)
+						state:AddFeed("🏈 You thought about a career in football, but your current path is different.")
+						return
+					end
+					
 					local roll = RANDOM:NextInteger(1, 100)
 					local bonus = 0
 					if state.Flags.nfl_first_round then bonus = 30 end

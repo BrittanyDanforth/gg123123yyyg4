@@ -1496,7 +1496,7 @@ VehicleEvents.events = {
     -- VEHICLE BREAKDOWN / REPAIR EVENTS
     -- ═══════════════════════════════════════════════════════════════════════════════
     {
-        id = "vehicle_breakdown",
+        id = "vehicle_breakdown_major",
         title = "Car Trouble!",
         emoji = "🚗💨",
         textVariants = {
@@ -1610,7 +1610,7 @@ VehicleEvents.events = {
     -- ROAD TRIP EVENT - Deep multi-choice adventure
     -- ═══════════════════════════════════════════════════════════════════════════════
     {
-        id = "vehicle_road_trip",
+        id = "vehicle_road_trip_adventure",
         title = "Road Trip!",
         emoji = "🛣️",
         textVariants = {

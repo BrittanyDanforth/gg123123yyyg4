@@ -1044,7 +1044,7 @@ PropertyEvents.events = {
     -- Multi-step: Plan -> Execute -> Complete
     -- ═══════════════════════════════════════════════════════════════════════════════
     {
-        id = "property_renovation_opportunity",
+        id = "property_renovation_full",
         title = "Home Renovation Opportunity",
         emoji = "🔨",
         textVariants = {
