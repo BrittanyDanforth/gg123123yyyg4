@@ -645,6 +645,251 @@ LegalEvents.events = {
 			{ text = "Traffic school ($75)", effects = { Money = -75, Smarts = 2, Happiness = -1 }, feedText = "🚦 Boring class but keeps points off license.", eligibility = function(state) return (state.Money or 0) >= 75, "💸 Need $75 for traffic school" end },
 		},
 	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRIMINAL TRIAL - Full court system with minigame!
+	-- This is the DEEP legal event - triggers the court minigame
+	-- Multi-step: Arrest -> Pre-Trial -> Court Trial (minigame) -> Sentencing
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "legal_criminal_trial",
+		title = "⚖️ Criminal Trial",
+		emoji = "⚖️",
+		textVariants = {
+			"You've been charged with a crime and the case is going to TRIAL! Your lawyer says it could go either way. This is your future on the line.",
+			"Court date is set. Your lawyer has been preparing your defense. The prosecution is confident. Everything rides on this trial.",
+			"The day has come. You're standing before a judge. A jury of twelve strangers will decide your fate. Are you ready?",
+		},
+		text = "Your criminal case is going to trial! A jury will decide whether you're guilty or not. Your defense strategy matters!",
+		question = "⚖️ How do you want to handle the trial?",
+		minAge = 18, maxAge = 80,
+		baseChance = 0.40,
+		cooldown = 8,
+		stage = STAGE,
+		ageBand = "any",
+		category = "legal",
+		tags = { "trial", "court", "criminal", "jury" },
+		requiresFlags = { criminal_record = true },
+		blockedByFlags = { in_prison = true, incarcerated = true },
+		eligibility = function(state)
+			if not state.Flags then return false end
+			-- Must have some criminal activity to go to trial
+			return state.Flags.criminal_record or state.Flags.caught_lying_to_police or
+				state.Flags.caught_fleeing or state.Flags.arrested
+		end,
+		
+		choices = {
+			{
+				text = "⚖️ Go to TRIAL! (Court Minigame)",
+				effects = {},
+				feedText = "Entering the courtroom...",
+				triggerMinigame = "court",
+				minigameOptions = function(state)
+					local severity = "moderate"
+					if (state.Flags or {}).caught_fleeing then severity = "serious" end
+					local hasCrimRec = (state.Flags or {}).criminal_record
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					return {
+						severity = severity,
+						hasCriminalRecord = hasCrimRec,
+						hasLawyer = (state.Money or 0) >= 5000,
+						smartsBonus = smarts,
+					}
+				end,
+				onResolve = function(state, minigameResult)
+					if not minigameResult then return end
+					state.Flags = state.Flags or {}
+					
+					if minigameResult.verdict == "not_guilty" then
+						state:ModifyStat("Happiness", 25)
+						state.Flags.acquitted = true
+						state.Flags.criminal_record = nil -- Record cleared!
+						state:AddFeed("⚖️ NOT GUILTY! The jury found you INNOCENT! Your record is cleared! FREEDOM!")
+					elseif minigameResult.verdict == "reduced" then
+						state:ModifyStat("Happiness", -10)
+						local sentence = minigameResult.sentence or 1
+						state.InJail = true
+						state.JailYearsLeft = sentence
+						state.Flags.in_prison = true
+						state.Flags.incarcerated = true
+						if state.CurrentJob then state.CurrentJob = nil end
+						state.Flags.employed = nil
+						state:AddFeed(string.format("⚖️ GUILTY - But reduced sentence! %d year(s). Your trial performance helped.", sentence))
+					else
+						state:ModifyStat("Happiness", -20)
+						local sentence = minigameResult.sentence or 5
+						state.InJail = true
+						state.JailYearsLeft = sentence
+						state.Flags.in_prison = true
+						state.Flags.incarcerated = true
+						if state.CurrentJob then state.CurrentJob = nil end
+						state.Flags.employed = nil
+						state:AddFeed(string.format("⚖️ GUILTY - Maximum sentence! %d YEARS! The jury was not convinced.", sentence))
+					end
+				end,
+			},
+			{
+				text = "🤝 Take a plea deal (reduced sentence)",
+				effects = {},
+				feedText = "Negotiating a deal...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local roll = math.random(1, 100)
+					if roll <= 60 then
+						state:ModifyStat("Happiness", -5)
+						state.InJail = true
+						state.JailYearsLeft = 1
+						state.Flags.in_prison = true
+						state.Flags.incarcerated = true
+						state.Flags.plea_deal = true
+						if state.CurrentJob then state.CurrentJob = nil end
+						state.Flags.employed = nil
+						state:AddFeed("🤝 Plea deal accepted! 1 year sentence. Could've been worse if you went to trial.")
+					else
+						state:ModifyStat("Happiness", -8)
+						state.InJail = true
+						state.JailYearsLeft = 2
+						state.Flags.in_prison = true
+						state.Flags.incarcerated = true
+						state.Flags.plea_deal = true
+						if state.CurrentJob then state.CurrentJob = nil end
+						state.Flags.employed = nil
+						state:AddFeed("🤝 Plea deal: 2 years. Not great but avoiding trial risk was smart.")
+					end
+				end,
+			},
+			{
+				text = "💰 Hire an expensive lawyer ($10,000)",
+				effects = {},
+				feedText = "Getting the best legal defense...",
+				eligibility = function(state) return (state.Money or 0) >= 10000, "💸 Need $10,000 for top lawyer" end,
+				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 10000)
+					state.Flags = state.Flags or {}
+					local roll = math.random(1, 100)
+					if roll <= 70 then
+						state:ModifyStat("Happiness", 20)
+						state.Flags.criminal_record = nil
+						state:AddFeed("💰 Your expensive lawyer got the charges DROPPED! $10,000 well spent! Record cleared!")
+					else
+						state:ModifyStat("Happiness", -5)
+						state.InJail = true
+						state.JailYearsLeft = 1
+						state.Flags.in_prison = true
+						state.Flags.incarcerated = true
+						if state.CurrentJob then state.CurrentJob = nil end
+						state.Flags.employed = nil
+						state:AddFeed("💰 Even the expensive lawyer couldn't save you. Minimum sentence: 1 year. At least it wasn't worse.")
+					end
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- LAWSUIT CHAIN - Multi-step civil lawsuit
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "legal_being_sued",
+		title = "You're Being Sued!",
+		emoji = "📨",
+		textVariants = {
+			"You just got served! Someone is suing you! The papers look official and scary.",
+			"A process server showed up at your door. You're being sued for damages!",
+			"Your mailbox has a certified letter. It's a lawsuit. Someone is taking you to court.",
+			"A lawyer called demanding a settlement. If you don't pay, they're taking you to court!",
+		},
+		text = "Someone has filed a lawsuit against you! They're seeking damages. This could cost you serious money.",
+		question = "📨 How do you respond to the lawsuit?",
+		minAge = 20, maxAge = 75,
+		baseChance = 0.08,
+		cooldown = 10,
+		stage = STAGE,
+		ageBand = "any",
+		category = "legal",
+		tags = { "lawsuit", "civil", "court", "legal" },
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			return (state.Money or 0) >= 1000 or (state.Assets and state.Assets.Properties and #state.Assets.Properties > 0)
+		end,
+		choices = {
+			{
+				text = "📞 Hire a defense lawyer ($3,000)",
+				effects = {},
+				feedText = "Getting legal representation...",
+				eligibility = function(state) return (state.Money or 0) >= 3000, "💸 Need $3,000 for lawyer" end,
+				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 3000)
+					local roll = math.random(1, 100)
+					if roll <= 55 then
+						state:ModifyStat("Happiness", 10)
+						state:AddFeed("📨 Your lawyer won the case! Lawsuit dismissed! $3,000 was worth it!")
+					elseif roll <= 85 then
+						local settlement = math.random(2000, 5000)
+						state.Money = math.max(0, (state.Money or 0) - settlement)
+						state:ModifyStat("Happiness", -3)
+						state:AddFeed(string.format("📨 Settled for $%d. Not ideal but better than losing in court.", settlement))
+					else
+						local damages = math.random(8000, 20000)
+						state.Money = math.max(0, (state.Money or 0) - damages)
+						state:ModifyStat("Happiness", -15)
+						state:AddFeed(string.format("📨 Lost the case! Ordered to pay $%d in damages! Devastating!", damages))
+					end
+				end,
+			},
+			{
+				text = "💰 Settle out of court ($5,000)",
+				effects = {},
+				feedText = "Paying to make it go away...",
+				eligibility = function(state) return (state.Money or 0) >= 5000, "💸 Need $5,000 for settlement" end,
+				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 5000)
+					state:ModifyStat("Happiness", -3)
+					state:AddFeed("💰 Settled for $5,000. Quick and painless. No court, no drama.")
+				end,
+			},
+			{
+				text = "😤 Represent yourself (risky!)",
+				effects = {},
+				feedText = "Going it alone...",
+				onResolve = function(state)
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					local roll = math.random(1, 100)
+					local winChance = 15 + (smarts / 4)
+					
+					if roll <= winChance then
+						state:ModifyStat("Happiness", 20)
+						state:ModifyStat("Smarts", 5)
+						state:AddFeed("😤 You represented yourself and WON! The judge was impressed! Take THAT, expensive lawyers!")
+					else
+						local damages = math.random(10000, 30000)
+						state.Money = math.max(0, (state.Money or 0) - damages)
+						state:ModifyStat("Happiness", -20)
+						state:AddFeed(string.format("😤 Representing yourself was a TERRIBLE idea. Lost badly. $%d in damages. Should've hired a lawyer.", damages))
+					end
+				end,
+			},
+			{
+				text = "🙈 Ignore it (VERY risky!)",
+				effects = {},
+				feedText = "Pretending it doesn't exist...",
+				onResolve = function(state)
+					-- Default judgment against you - almost always bad
+					local roll = math.random(1, 100)
+					if roll <= 10 then
+						state:AddFeed("🙈 They dropped the suit! Turns out they had no case. Lucky!")
+					else
+						local damages = math.random(15000, 40000)
+						state.Money = math.max(0, (state.Money or 0) - damages)
+						state:ModifyStat("Happiness", -25)
+						state.Flags = state.Flags or {}
+						state.Flags.defaulted_lawsuit = true
+						state:AddFeed(string.format("🙈 DEFAULT JUDGMENT! Because you didn't respond, you automatically LOST! $%d! NEVER ignore a lawsuit!", damages))
+					end
+				end,
+			},
+		},
+	},
 }
 
 return LegalEvents
