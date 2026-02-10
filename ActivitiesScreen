@@ -7143,205 +7143,200 @@ function ActivitiesScreen:doActivity(item, bonus)
 		log("CHOICE ACTIVITY: Showing choices for", item.id)
 		
 		-- ═══════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Proper BitLife-style card popup for choice activities
-		-- Was showing a "weird black UI" - now matches the normal event card style
-		-- with proper colors, borders, emoji header, and styled choice buttons
+		-- CRITICAL FIX: Match the existing resultModal pattern used throughout the app
+		-- Uses same ZIndex range (98-103), same structure, same styling approach
+		-- Matches ActivitiesScreen:createResultModal() and LifeClient ResultUI
 		-- ═══════════════════════════════════════════════════════════════════════════
 		
-		-- Semi-transparent overlay backdrop
-		local overlay = Instance.new("Frame")
+		-- Close/dim overlay (same pattern as resultModal)
+		local overlay = Instance.new("TextButton")
+		overlay.Name = "ChoiceModalOverlay"
 		overlay.Size = UDim2.fromScale(1, 1)
-		overlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-		overlay.BackgroundTransparency = 0.35
-		overlay.ZIndex = 300
+		overlay.BackgroundColor3 = C.Black
+		overlay.BackgroundTransparency = 0.45
+		overlay.Text = ""
+		overlay.AutoButtonColor = false
+		overlay.ZIndex = 98
+		overlay.Active = true  -- Block clicks through to underlying UI
 		overlay.Parent = self.screenGui
 		
-		-- Main card - proper themed background, not dark black
-		local isDark = self.isDarkMode
-		local cardBgColor = isDark and Color3.fromRGB(30, 41, 59) or Color3.fromRGB(255, 255, 255)
-		local cardBorderColor = isDark and Color3.fromRGB(71, 85, 105) or Color3.fromRGB(209, 213, 219)
-		local textPrimary = isDark and Color3.fromRGB(243, 244, 246) or Color3.fromRGB(17, 24, 39)
-		local textSecondary = isDark and Color3.fromRGB(156, 163, 175) or Color3.fromRGB(107, 114, 128)
+		-- Container for centering
+		local modalWidth = IS_TINY_PHONE and 280 or (IS_SMALL_PHONE and 300 or 340)
+		local container = Instance.new("Frame")
+		container.Name = "ChoiceModalContainer"
+		container.Size = UDim2.new(0, modalWidth, 0, 0)
+		container.AutomaticSize = Enum.AutomaticSize.Y
+		container.AnchorPoint = Vector2.new(0.5, 0.5)
+		container.Position = UDim2.fromScale(0.5, 0.5)
+		container.BackgroundTransparency = 1
+		container.ZIndex = 99
+		container.Parent = overlay
 		
+		-- Colored shell border (matches resultModal pattern - accent color around card)
+		local accentColor = (choiceConfig.choices[1] and choiceConfig.choices[1].color) or C.Blue
+		local shell = Instance.new("Frame")
+		shell.Name = "Shell"
+		shell.Size = UDim2.new(1, 0, 0, 0)
+		shell.AutomaticSize = Enum.AutomaticSize.Y
+		shell.BackgroundColor3 = accentColor
+		shell.ZIndex = 100
+		shell.Parent = container
+		UI.corner(shell, IS_TINY_PHONE and 16 or 22)
+		
+		local shellStroke = Instance.new("UIStroke")
+		shellStroke.Color = accentColor
+		shellStroke.Thickness = IS_TINY_PHONE and 1 or 2
+		shellStroke.Transparency = 0.4
+		shellStroke.Parent = shell
+		
+		-- Inner white card (matches resultModal)
+		local cardMargin = IS_TINY_PHONE and 4 or 6
 		local card = Instance.new("Frame")
-		card.Size = UDim2.new(0.88, 0, 0, 0)
+		card.Name = "Card"
+		card.Size = UDim2.new(1, -cardMargin * 2, 0, 0)
 		card.AutomaticSize = Enum.AutomaticSize.Y
-		card.AnchorPoint = Vector2.new(0.5, 0.5)
-		card.Position = UDim2.fromScale(0.5, 0.5)
-		card.BackgroundColor3 = cardBgColor
-		card.ZIndex = 301
-		card.Parent = overlay
-		UI.corner(card, 20)
-		UI.pad(card, 20, 20, 20, 20)
+		card.Position = UDim2.new(0, cardMargin, 0, cardMargin)
+		card.BackgroundColor3 = C.White
+		card.ZIndex = 101
+		card.Parent = shell
+		UI.corner(card, IS_TINY_PHONE and 13 or 18)
 		
-		-- Card border stroke
-		local cardStroke = Instance.new("UIStroke")
-		cardStroke.Color = cardBorderColor
-		cardStroke.Thickness = 1.5
-		cardStroke.Parent = card
-		
-		-- Drop shadow effect
-		local shadow = Instance.new("ImageLabel")
-		shadow.Size = UDim2.new(1, 20, 1, 20)
-		shadow.Position = UDim2.new(0, -10, 0, -5)
-		shadow.BackgroundTransparency = 1
-		shadow.ImageTransparency = 0.7
-		shadow.Image = "rbxassetid://6015897843"
-		shadow.ScaleType = Enum.ScaleType.Slice
-		shadow.SliceCenter = Rect.new(49, 49, 450, 450)
-		shadow.ZIndex = 300
-		shadow.Parent = card
+		-- Card padding & layout
+		local padH = IS_TINY_PHONE and 12 or 16
+		local padV = IS_TINY_PHONE and 14 or 18
+		UI.pad(card, padV, padV, padH, padH)
 		
 		local layout = Instance.new("UIListLayout")
-		layout.Padding = UDim.new(0, 12)
+		layout.Padding = UDim.new(0, IS_TINY_PHONE and 8 or 10)
 		layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		layout.SortOrder = Enum.SortOrder.LayoutOrder
 		layout.Parent = card
 		
-		-- Emoji icon in a colored circle (like event cards)
-		local emojiRing = Instance.new("Frame")
-		emojiRing.Size = UDim2.new(0, 56, 0, 56)
-		emojiRing.BackgroundColor3 = (choiceConfig.choices[1] and choiceConfig.choices[1].color) or Color3.fromRGB(59, 130, 246)
-		emojiRing.BackgroundTransparency = 0.15
-		emojiRing.ZIndex = 302
-		emojiRing.LayoutOrder = 1
-		emojiRing.Parent = card
-		UI.corner(emojiRing, 28)
+		-- Emoji circle (matches resultModal emojiFrame)
+		local emojiSize = IS_TINY_PHONE and 48 or (IS_SMALL_PHONE and 54 or 64)
+		local emojiFrame = Instance.new("Frame")
+		emojiFrame.Size = UDim2.new(0, emojiSize, 0, emojiSize)
+		emojiFrame.BackgroundColor3 = accentColor
+		emojiFrame.BackgroundTransparency = 0.85
+		emojiFrame.LayoutOrder = 1
+		emojiFrame.ZIndex = 102
+		emojiFrame.Parent = card
+		UI.corner(emojiFrame, emojiSize / 2)
 		
 		local emojiLabel = Instance.new("TextLabel")
 		emojiLabel.Size = UDim2.fromScale(1, 1)
 		emojiLabel.BackgroundTransparency = 1
 		emojiLabel.Font = Enum.Font.GothamBold
-		emojiLabel.TextSize = 28
+		emojiLabel.TextSize = IS_TINY_PHONE and 24 or 30
 		emojiLabel.Text = item.emoji or "⚡"
-		emojiLabel.ZIndex = 303
-		emojiLabel.Parent = emojiRing
+		emojiLabel.ZIndex = 103
+		emojiLabel.Parent = emojiFrame
 		
 		-- Title
 		local title = Instance.new("TextLabel")
-		title.Size = UDim2.new(1, 0, 0, 28)
+		title.Size = UDim2.new(1, 0, 0, 0)
+		title.AutomaticSize = Enum.AutomaticSize.Y
 		title.BackgroundTransparency = 1
 		title.Font = Enum.Font.GothamBold
-		title.TextSize = 20
-		title.TextColor3 = textPrimary
+		title.TextSize = IS_TINY_PHONE and 16 or 18
+		title.TextColor3 = C.Gray900 or Color3.fromRGB(17, 24, 39)
 		title.Text = choiceConfig.title
-		title.ZIndex = 302
+		title.TextWrapped = true
+		title.ZIndex = 102
 		title.LayoutOrder = 2
 		title.Parent = card
 		
 		-- Subtitle
 		local sub = Instance.new("TextLabel")
-		sub.Size = UDim2.new(1, 0, 0, 18)
+		sub.Size = UDim2.new(1, 0, 0, 0)
+		sub.AutomaticSize = Enum.AutomaticSize.Y
 		sub.BackgroundTransparency = 1
 		sub.Font = Enum.Font.GothamMedium
-		sub.TextSize = 14
-		sub.TextColor3 = textSecondary
+		sub.TextSize = IS_TINY_PHONE and 12 or 13
+		sub.TextColor3 = C.Gray500 or Color3.fromRGB(107, 114, 128)
 		sub.Text = choiceConfig.subtitle
-		sub.ZIndex = 302
+		sub.TextWrapped = true
+		sub.ZIndex = 102
 		sub.LayoutOrder = 3
 		sub.Parent = card
 		
-		-- Separator line
-		local sep = Instance.new("Frame")
-		sep.Size = UDim2.new(0.9, 0, 0, 1)
-		sep.BackgroundColor3 = cardBorderColor
-		sep.BackgroundTransparency = 0.5
-		sep.BorderSizePixel = 0
-		sep.ZIndex = 302
-		sep.LayoutOrder = 4
-		sep.Parent = card
-		
-		-- Choice buttons with proper styling
+		-- Choice buttons
 		for choiceIdx, choice in ipairs(choiceConfig.choices) do
 			local btn = Instance.new("TextButton")
-			btn.Size = UDim2.new(1, 0, 0, 64)
-			btn.BackgroundColor3 = choice.color or Color3.fromRGB(59, 130, 246)
+			btn.Size = UDim2.new(1, 0, 0, IS_TINY_PHONE and 52 or 60)
+			btn.BackgroundColor3 = choice.color or C.Blue
 			btn.AutoButtonColor = false
 			btn.Text = ""
-			btn.ZIndex = 302
-			btn.LayoutOrder = 4 + choiceIdx
+			btn.ZIndex = 102
+			btn.LayoutOrder = 3 + choiceIdx
 			btn.Parent = card
-			UI.corner(btn, 14)
+			UI.corner(btn, IS_TINY_PHONE and 10 or 12)
 			
-			-- Button stroke for depth
-			local btnStroke = Instance.new("UIStroke")
-			btnStroke.Color = Color3.fromRGB(255, 255, 255)
-			btnStroke.Transparency = 0.85
-			btnStroke.Thickness = 1
-			btnStroke.Parent = btn
-			
-			local btnLayout = Instance.new("UIListLayout")
-			btnLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-			btnLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-			btnLayout.Padding = UDim.new(0, 3)
-			btnLayout.Parent = btn
-			UI.pad(btn, 10, 10, 12, 12)
+			-- Button inner layout for text + desc stacked
+			local btnInnerLayout = Instance.new("UIListLayout")
+			btnInnerLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			btnInnerLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+			btnInnerLayout.Padding = UDim.new(0, 2)
+			btnInnerLayout.Parent = btn
+			UI.pad(btn, 6, 6, 10, 10)
 			
 			local btnText = Instance.new("TextLabel")
-			btnText.Size = UDim2.new(1, 0, 0, 22)
+			btnText.Size = UDim2.new(1, 0, 0, 20)
 			btnText.BackgroundTransparency = 1
 			btnText.Font = Enum.Font.GothamBold
-			btnText.TextSize = 15
-			btnText.TextColor3 = Color3.fromRGB(255, 255, 255)
+			btnText.TextSize = IS_TINY_PHONE and 13 or 14
+			btnText.TextColor3 = C.White
 			btnText.Text = choice.text
-			btnText.ZIndex = 303
+			btnText.TextWrapped = true
+			btnText.ZIndex = 103
 			btnText.Parent = btn
 			
 			local btnDesc = Instance.new("TextLabel")
-			btnDesc.Size = UDim2.new(1, 0, 0, 16)
+			btnDesc.Size = UDim2.new(1, 0, 0, 14)
 			btnDesc.BackgroundTransparency = 1
 			btnDesc.Font = Enum.Font.Gotham
-			btnDesc.TextSize = 12
-			btnDesc.TextColor3 = Color3.fromRGB(230, 230, 240)
-			btnDesc.TextTransparency = 0.15
+			btnDesc.TextSize = IS_TINY_PHONE and 10 or 11
+			btnDesc.TextColor3 = C.White
+			btnDesc.TextTransparency = 0.25
 			btnDesc.Text = choice.desc
-			btnDesc.ZIndex = 303
+			btnDesc.TextWrapped = true
+			btnDesc.ZIndex = 103
 			btnDesc.Parent = btn
 			
-			-- Hover/press feedback
-			btn.MouseEnter:Connect(function()
-				UI.tween(btn, TweenInfo.new(0.1), { BackgroundTransparency = 0.1 })
-			end)
-			btn.MouseLeave:Connect(function()
-				UI.tween(btn, TweenInfo.new(0.1), { BackgroundTransparency = 0 })
-			end)
-			
 			btn.MouseButton1Click:Connect(function()
-				-- Quick press feedback
-				UI.tween(btn, TweenInfo.new(0.08), { Size = UDim2.new(0.97, 0, 0, 60) })
-				task.delay(0.1, function()
-					if overlay and overlay.Parent then
-						overlay:Destroy()
-					end
-					-- Call doActivity again with the choice as the bonus parameter
-					self:doActivity(item, { choiceId = choice.id })
-				end)
+				overlay:Destroy()
+				self:doActivity(item, { choiceId = choice.id })
 			end)
 		end
 		
-		-- Cancel button - subtle style
+		-- Cancel button
 		local cancelBtn = Instance.new("TextButton")
-		cancelBtn.Size = UDim2.new(1, 0, 0, 40)
-		cancelBtn.BackgroundColor3 = isDark and Color3.fromRGB(51, 65, 85) or Color3.fromRGB(229, 231, 235)
+		cancelBtn.Size = UDim2.new(1, 0, 0, IS_TINY_PHONE and 34 or 40)
+		cancelBtn.BackgroundColor3 = C.Gray200 or Color3.fromRGB(229, 231, 235)
 		cancelBtn.Font = Enum.Font.GothamMedium
-		cancelBtn.TextSize = 14
-		cancelBtn.TextColor3 = textSecondary
+		cancelBtn.TextSize = IS_TINY_PHONE and 12 or 13
+		cancelBtn.TextColor3 = C.Gray600 or Color3.fromRGB(75, 85, 99)
 		cancelBtn.Text = "Cancel"
-		cancelBtn.ZIndex = 302
+		cancelBtn.ZIndex = 102
 		cancelBtn.LayoutOrder = 100
 		cancelBtn.Parent = card
-		UI.corner(cancelBtn, 10)
+		UI.corner(cancelBtn, IS_TINY_PHONE and 8 or 10)
 		
 		cancelBtn.MouseButton1Click:Connect(function()
 			overlay:Destroy()
 		end)
 		
-		-- Animate card in (scale up from small)
-		card.Size = UDim2.new(0.1, 0, 0, 0)
-		card.BackgroundTransparency = 1
-		UI.tween(card, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-			Size = UDim2.new(0.88, 0, 0, 0),
-			BackgroundTransparency = 0,
+		-- Also close on backdrop click
+		overlay.MouseButton1Click:Connect(function()
+			overlay:Destroy()
+		end)
+		
+		-- Entrance animation (same as resultModal.show pattern)
+		overlay.BackgroundTransparency = 1
+		container.Position = UDim2.new(0.5, 0, 0.5, 30)
+		UI.tween(overlay, TweenInfo.new(0.2), { BackgroundTransparency = 0.45 })
+		UI.tween(container, TweenInfo.new(0.25, Enum.EasingStyle.Back), {
+			Position = UDim2.fromScale(0.5, 0.5)
 		})
 		
 		return -- Wait for player choice
