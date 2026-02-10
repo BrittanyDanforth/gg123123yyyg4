@@ -218,6 +218,10 @@ function Minigames.new(screenGui)
 	self._combatConnections = {}
 	self._combatPhase = nil
 
+	-- COURT minigame connections
+	self._courtConnections = {}
+	self._courtPhase = nil
+
 	-- Build UI once
 	self:createDebateGame()
 	self:createHeistGame()
@@ -228,6 +232,7 @@ function Minigames.new(screenGui)
 	self:createHackingGame()
 	self:createPurgeGame()
 	self:createCombatGame()
+	self:createCourtGame()
 
 	return self
 end
@@ -5317,6 +5322,819 @@ function Minigames:startCombat(callback, options)
 	table.insert(self._combatConnections, self.combatEndBtn.MouseButton1Click:Connect(function()
 		self:combatEnd()
 	end))
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- COURT SYSTEM MINIGAME
+-- Multi-phase trial: Jury Selection -> Opening Statements -> Evidence Phase ->
+-- Cross-Examination -> Closing Arguments -> Verdict
+-- Like the superhero crisis chain: Event -> Progress -> Conclusion
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+-- Court case data tables
+local CourtCharges = {
+	petty = {
+		{ crime = "Shoplifting", severity = 1, maxSentence = 1, emoji = "🛒" },
+		{ crime = "Petty Theft", severity = 1, maxSentence = 1, emoji = "💰" },
+		{ crime = "Vandalism", severity = 1, maxSentence = 0.5, emoji = "🎨" },
+		{ crime = "Trespassing", severity = 1, maxSentence = 0.5, emoji = "🚧" },
+		{ crime = "Disorderly Conduct", severity = 1, maxSentence = 0.25, emoji = "📢" },
+	},
+	moderate = {
+		{ crime = "Assault", severity = 2, maxSentence = 5, emoji = "👊" },
+		{ crime = "Grand Theft Auto", severity = 2, maxSentence = 7, emoji = "🚗" },
+		{ crime = "Burglary", severity = 2, maxSentence = 5, emoji = "🏠" },
+		{ crime = "Fraud", severity = 2, maxSentence = 4, emoji = "💳" },
+		{ crime = "Robbery", severity = 2, maxSentence = 6, emoji = "🔫" },
+	},
+	serious = {
+		{ crime = "Armed Robbery", severity = 3, maxSentence = 15, emoji = "🔫" },
+		{ crime = "Aggravated Assault", severity = 3, maxSentence = 10, emoji = "🩸" },
+		{ crime = "Kidnapping", severity = 3, maxSentence = 20, emoji = "🔗" },
+		{ crime = "Major Fraud", severity = 3, maxSentence = 15, emoji = "💎" },
+		{ crime = "Escape from Prison", severity = 3, maxSentence = 10, emoji = "🏃" },
+	},
+}
+
+local CourtJurors = {
+	sympathetic = {
+		{ name = "Kind elderly woman", bias = 15, emoji = "👵" },
+		{ name = "Young parent", bias = 10, emoji = "👨‍👧" },
+		{ name = "Social worker", bias = 20, emoji = "🤝" },
+		{ name = "Teacher", bias = 12, emoji = "👩‍🏫" },
+		{ name = "Pastor", bias = 18, emoji = "⛪" },
+	},
+	neutral = {
+		{ name = "Accountant", bias = 0, emoji = "📊" },
+		{ name = "Engineer", bias = 0, emoji = "⚙️" },
+		{ name = "Small business owner", bias = -5, emoji = "🏪" },
+		{ name = "Retiree", bias = 5, emoji = "🧓" },
+		{ name = "College student", bias = 3, emoji = "🎓" },
+	},
+	hostile = {
+		{ name = "Retired police officer", bias = -20, emoji = "👮" },
+		{ name = "Crime victim advocate", bias = -15, emoji = "⚖️" },
+		{ name = "Strict conservative", bias = -12, emoji = "🧑‍💼" },
+		{ name = "Former judge", bias = -18, emoji = "🔨" },
+		{ name = "Neighborhood watch leader", bias = -10, emoji = "👁️" },
+	},
+}
+
+local CourtEvidence = {
+	defense = {
+		{ name = "Alibi witness", impact = 15, emoji = "🗣️", desc = "A friend confirms you were elsewhere" },
+		{ name = "Security footage gap", impact = 12, emoji = "📹", desc = "Camera was offline during the incident" },
+		{ name = "Character witnesses", impact = 10, emoji = "👥", desc = "People testify you're a good person" },
+		{ name = "Expert testimony", impact = 18, emoji = "🔬", desc = "A forensic expert questions the evidence" },
+		{ name = "Procedural errors", impact = 20, emoji = "📋", desc = "Police made mistakes during arrest" },
+		{ name = "Contradicting testimony", impact = 14, emoji = "🤔", desc = "Prosecution's witness changes their story" },
+	},
+	prosecution = {
+		{ name = "Eyewitness ID", impact = -15, emoji = "👁️", desc = "Someone says they saw you do it" },
+		{ name = "Fingerprints at scene", impact = -18, emoji = "🔍", desc = "Your prints were found at the scene" },
+		{ name = "Security camera footage", impact = -20, emoji = "📸", desc = "You're caught on camera" },
+		{ name = "Phone records", impact = -12, emoji = "📱", desc = "Your phone was near the crime scene" },
+		{ name = "Prior criminal history", impact = -16, emoji = "📁", desc = "Your past record is brought up" },
+		{ name = "Confession recording", impact = -25, emoji = "🎤", desc = "They have you on tape admitting it" },
+	},
+}
+
+local CourtCrossExamQuestions = {
+	{
+		q = "The prosecutor asks: 'Where were you on the night in question?'",
+		answers = {
+			{ text = "Give a clear, consistent alibi", correct = true, impact = 8 },
+			{ text = "Refuse to answer", correct = false, impact = -10 },
+			{ text = "Get nervous and contradict yourself", correct = false, impact = -15 },
+			{ text = "Claim you don't remember", correct = false, impact = -5 },
+		},
+	},
+	{
+		q = "The prosecutor presents evidence: 'How do you explain this?'",
+		answers = {
+			{ text = "Calmly provide a logical explanation", correct = true, impact = 10 },
+			{ text = "Get angry and deny everything", correct = false, impact = -12 },
+			{ text = "Say 'I want my lawyer'", correct = false, impact = -3 },
+			{ text = "Break down and cry", correct = false, impact = -8 },
+		},
+	},
+	{
+		q = "A witness says they saw you near the scene. Your response?",
+		answers = {
+			{ text = "Point out inconsistencies in their story", correct = true, impact = 12 },
+			{ text = "Call the witness a liar", correct = false, impact = -15 },
+			{ text = "Sit silently and let your lawyer handle it", correct = false, impact = 2 },
+			{ text = "Admit you were nearby but didn't do it", correct = false, impact = -5 },
+		},
+	},
+	{
+		q = "The judge asks if you have anything to say for yourself.",
+		answers = {
+			{ text = "Give a sincere, remorseful statement", correct = true, impact = 10 },
+			{ text = "Declare your innocence passionately", correct = false, impact = 3 },
+			{ text = "Stay silent", correct = false, impact = -5 },
+			{ text = "Blame everyone else", correct = false, impact = -12 },
+		},
+	},
+	{
+		q = "Your character is questioned. 'Have you ever been in trouble before?'",
+		answers = {
+			{ text = "Honestly address it and show growth", correct = true, impact = 8 },
+			{ text = "Lie and say never", correct = false, impact = -15 },
+			{ text = "Deflect and change the subject", correct = false, impact = -8 },
+			{ text = "Get defensive", correct = false, impact = -10 },
+		},
+	},
+	{
+		q = "The prosecutor challenges your motive: 'You needed the money, didn't you?'",
+		answers = {
+			{ text = "Explain your financial situation honestly", correct = true, impact = 6 },
+			{ text = "Deny any financial problems", correct = false, impact = -8 },
+			{ text = "Say it's none of their business", correct = false, impact = -12 },
+			{ text = "Break down emotionally", correct = false, impact = -5 },
+		},
+	},
+}
+
+function Minigames:createCourtGame()
+	-- Connection tracking
+	self._courtConnections = {}
+	self._courtPhase = nil -- "jury", "opening", "evidence", "cross", "closing", "verdict"
+
+	-- Main overlay
+	self.courtOverlay = Instance.new("Frame")
+	self.courtOverlay.Size = UDim2.fromScale(1, 1)
+	self.courtOverlay.BackgroundColor3 = C.Black
+	self.courtOverlay.BackgroundTransparency = 0.2
+	self.courtOverlay.Visible = false
+	self.courtOverlay.ZIndex = 200
+	self.courtOverlay.Parent = self.screenGui
+
+	-- Main card
+	self.courtCard = Instance.new("Frame")
+	self.courtCard.Size = UDim2.new(0.95, 0, 0.90, 0)
+	self.courtCard.AnchorPoint = Vector2.new(0.5, 0.5)
+	self.courtCard.Position = UDim2.fromScale(0.5, 0.5)
+	self.courtCard.BackgroundColor3 = Color3.fromRGB(35, 30, 50)
+	self.courtCard.ClipsDescendants = true
+	self.courtCard.ZIndex = 201
+	self.courtCard.Parent = self.courtOverlay
+	corner(self.courtCard, px(16))
+
+	-- Header
+	local courtHeader = Instance.new("Frame")
+	courtHeader.Size = UDim2.new(1, 0, 0, px(55))
+	courtHeader.BackgroundColor3 = Color3.fromRGB(100, 50, 20)
+	courtHeader.ZIndex = 202
+	courtHeader.Parent = self.courtCard
+	corner(courtHeader, px(16))
+
+	local headerFix = Instance.new("Frame")
+	headerFix.Size = UDim2.new(1, 0, 0, px(25))
+	headerFix.Position = UDim2.new(0, 0, 1, -px(25))
+	headerFix.BackgroundColor3 = Color3.fromRGB(100, 50, 20)
+	headerFix.ZIndex = 202
+	headerFix.BorderSizePixel = 0
+	headerFix.Parent = courtHeader
+
+	self.courtTitle = Instance.new("TextLabel")
+	self.courtTitle.Size = UDim2.new(1, 0, 1, 0)
+	self.courtTitle.BackgroundTransparency = 1
+	self.courtTitle.Font = F.Title
+	self.courtTitle.TextSize = textSize(20)
+	self.courtTitle.TextColor3 = C.White
+	self.courtTitle.Text = "⚖️ COURT TRIAL"
+	self.courtTitle.ZIndex = 203
+	self.courtTitle.Parent = courtHeader
+
+	-- Phase indicator
+	self.courtPhaseLabel = Instance.new("TextLabel")
+	self.courtPhaseLabel.Size = UDim2.new(0.95, 0, 0, px(22))
+	self.courtPhaseLabel.AnchorPoint = Vector2.new(0.5, 0)
+	self.courtPhaseLabel.Position = UDim2.new(0.5, 0, 0, px(60))
+	self.courtPhaseLabel.BackgroundColor3 = Color3.fromRGB(60, 40, 80)
+	self.courtPhaseLabel.Font = F.Medium
+	self.courtPhaseLabel.TextSize = textSize(12)
+	self.courtPhaseLabel.TextColor3 = C.Amber
+	self.courtPhaseLabel.Text = "📋 Phase 1: Jury Selection"
+	self.courtPhaseLabel.ZIndex = 202
+	self.courtPhaseLabel.Parent = self.courtCard
+	corner(self.courtPhaseLabel, px(6))
+
+	-- Score / Favorability bar
+	local scoreBg = Instance.new("Frame")
+	scoreBg.Size = UDim2.new(0.9, 0, 0, px(16))
+	scoreBg.AnchorPoint = Vector2.new(0.5, 0)
+	scoreBg.Position = UDim2.new(0.5, 0, 0, px(86))
+	scoreBg.BackgroundColor3 = C.Gray700
+	scoreBg.ZIndex = 202
+	scoreBg.Parent = self.courtCard
+	pill(scoreBg)
+
+	self.courtFavorBar = Instance.new("Frame")
+	self.courtFavorBar.Size = UDim2.new(0.5, 0, 1, 0)
+	self.courtFavorBar.BackgroundColor3 = C.Amber
+	self.courtFavorBar.ZIndex = 203
+	self.courtFavorBar.Parent = scoreBg
+	pill(self.courtFavorBar)
+
+	self.courtFavorLabel = Instance.new("TextLabel")
+	self.courtFavorLabel.Size = UDim2.new(1, 0, 0, px(14))
+	self.courtFavorLabel.AnchorPoint = Vector2.new(0.5, 0)
+	self.courtFavorLabel.Position = UDim2.new(0.5, 0, 0, px(104))
+	self.courtFavorLabel.BackgroundTransparency = 1
+	self.courtFavorLabel.Font = F.Medium
+	self.courtFavorLabel.TextSize = textSize(11)
+	self.courtFavorLabel.TextColor3 = C.White
+	self.courtFavorLabel.Text = "Jury Favorability: 50%"
+	self.courtFavorLabel.ZIndex = 202
+	self.courtFavorLabel.Parent = self.courtCard
+
+	-- Narrative text area
+	self.courtNarrative = Instance.new("TextLabel")
+	self.courtNarrative.Size = UDim2.new(0.92, 0, 0, px(70))
+	self.courtNarrative.AnchorPoint = Vector2.new(0.5, 0)
+	self.courtNarrative.Position = UDim2.new(0.5, 0, 0, px(122))
+	self.courtNarrative.BackgroundColor3 = Color3.fromRGB(25, 20, 35)
+	self.courtNarrative.Font = F.Body
+	self.courtNarrative.TextSize = textSize(13)
+	self.courtNarrative.TextColor3 = C.White
+	self.courtNarrative.TextWrapped = true
+	self.courtNarrative.Text = "The court is now in session..."
+	self.courtNarrative.ZIndex = 202
+	self.courtNarrative.Parent = self.courtCard
+	corner(self.courtNarrative, px(8))
+	pad(self.courtNarrative, px(10), px(10), px(6), px(6))
+
+	-- Prompt
+	self.courtPrompt = Instance.new("TextLabel")
+	self.courtPrompt.Size = UDim2.new(0.92, 0, 0, px(22))
+	self.courtPrompt.AnchorPoint = Vector2.new(0.5, 0)
+	self.courtPrompt.Position = UDim2.new(0.5, 0, 0, px(198))
+	self.courtPrompt.BackgroundTransparency = 1
+	self.courtPrompt.Font = F.Title
+	self.courtPrompt.TextSize = textSize(14)
+	self.courtPrompt.TextColor3 = C.Amber
+	self.courtPrompt.Text = "⚖️ Choose wisely..."
+	self.courtPrompt.ZIndex = 202
+	self.courtPrompt.Parent = self.courtCard
+
+	-- Button container - fills lower portion of card
+	local COURT_TOP = 0.32
+	local COURT_BOTTOM_PAD = 0.02
+	local courtBtnTextSize = textSize(12)
+
+	self.courtButtonFrame = Instance.new("Frame")
+	self.courtButtonFrame.AnchorPoint = Vector2.new(0.5, 0)
+	self.courtButtonFrame.Position = UDim2.new(0.5, 0, COURT_TOP, 0)
+	self.courtButtonFrame.Size = UDim2.new(0.95, 0, 1 - COURT_TOP - COURT_BOTTOM_PAD, 0)
+	self.courtButtonFrame.BackgroundTransparency = 1
+	self.courtButtonFrame.ZIndex = 202
+	self.courtButtonFrame.Parent = self.courtCard
+
+	local courtBtnLayout = Instance.new("UIListLayout")
+	courtBtnLayout.Padding = UDim.new(0, px(5))
+	courtBtnLayout.FillDirection = Enum.FillDirection.Vertical
+	courtBtnLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	courtBtnLayout.Parent = self.courtButtonFrame
+
+	self.courtBtns = {}
+	for i = 1, 4 do
+		local btn = Instance.new("TextButton")
+		btn.Size = UDim2.new(1, 0, 0.22, -px(5))
+		btn.BackgroundColor3 = C.Blue
+		btn.Font = F.Button
+		btn.TextSize = courtBtnTextSize
+		btn.TextColor3 = C.White
+		btn.Text = "Option " .. i
+		btn.TextWrapped = true
+		btn.TextScaled = isTinyPhone()
+		btn.AutoButtonColor = false
+		btn.LayoutOrder = i
+		btn.ZIndex = 203
+		btn.Parent = self.courtButtonFrame
+		corner(btn, px(8))
+
+		local tsc = Instance.new("UITextSizeConstraint")
+		tsc.MaxTextSize = 16
+		tsc.MinTextSize = 6
+		tsc.Parent = btn
+
+		self.courtBtns[i] = btn
+	end
+
+	-- Verdict frame (shown at end)
+	self.courtVerdictFrame = Instance.new("Frame")
+	self.courtVerdictFrame.AnchorPoint = Vector2.new(0.5, 0)
+	self.courtVerdictFrame.Position = UDim2.new(0.5, 0, COURT_TOP, 0)
+	self.courtVerdictFrame.Size = UDim2.new(0.95, 0, 1 - COURT_TOP - COURT_BOTTOM_PAD, 0)
+	self.courtVerdictFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+	self.courtVerdictFrame.Visible = false
+	self.courtVerdictFrame.ZIndex = 202
+	self.courtVerdictFrame.Parent = self.courtCard
+	corner(self.courtVerdictFrame, px(12))
+
+	self.courtVerdictEmoji = Instance.new("TextLabel")
+	self.courtVerdictEmoji.Size = UDim2.new(1, 0, 0.25, 0)
+	self.courtVerdictEmoji.BackgroundTransparency = 1
+	self.courtVerdictEmoji.Font = F.Title
+	self.courtVerdictEmoji.TextSize = textSize(50)
+	self.courtVerdictEmoji.Text = "⚖️"
+	self.courtVerdictEmoji.ZIndex = 203
+	self.courtVerdictEmoji.Parent = self.courtVerdictFrame
+
+	self.courtVerdictTitle = Instance.new("TextLabel")
+	self.courtVerdictTitle.Size = UDim2.new(1, 0, 0.15, 0)
+	self.courtVerdictTitle.Position = UDim2.new(0, 0, 0.25, 0)
+	self.courtVerdictTitle.BackgroundTransparency = 1
+	self.courtVerdictTitle.Font = F.Title
+	self.courtVerdictTitle.TextSize = textSize(22)
+	self.courtVerdictTitle.TextColor3 = C.White
+	self.courtVerdictTitle.Text = "THE VERDICT"
+	self.courtVerdictTitle.ZIndex = 203
+	self.courtVerdictTitle.Parent = self.courtVerdictFrame
+
+	self.courtVerdictText = Instance.new("TextLabel")
+	self.courtVerdictText.Size = UDim2.new(0.9, 0, 0.30, 0)
+	self.courtVerdictText.AnchorPoint = Vector2.new(0.5, 0)
+	self.courtVerdictText.Position = UDim2.new(0.5, 0, 0.42, 0)
+	self.courtVerdictText.BackgroundTransparency = 1
+	self.courtVerdictText.Font = F.Body
+	self.courtVerdictText.TextSize = textSize(14)
+	self.courtVerdictText.TextColor3 = C.Gray300
+	self.courtVerdictText.TextWrapped = true
+	self.courtVerdictText.Text = ""
+	self.courtVerdictText.ZIndex = 203
+	self.courtVerdictText.Parent = self.courtVerdictFrame
+
+	self.courtVerdictStats = Instance.new("TextLabel")
+	self.courtVerdictStats.Size = UDim2.new(0.9, 0, 0.12, 0)
+	self.courtVerdictStats.AnchorPoint = Vector2.new(0.5, 0)
+	self.courtVerdictStats.Position = UDim2.new(0.5, 0, 0.73, 0)
+	self.courtVerdictStats.BackgroundTransparency = 1
+	self.courtVerdictStats.Font = F.Medium
+	self.courtVerdictStats.TextSize = textSize(11)
+	self.courtVerdictStats.TextColor3 = C.Gray400
+	self.courtVerdictStats.TextWrapped = true
+	self.courtVerdictStats.Text = ""
+	self.courtVerdictStats.ZIndex = 203
+	self.courtVerdictStats.Parent = self.courtVerdictFrame
+
+	self.courtEndBtn = Instance.new("TextButton")
+	self.courtEndBtn.Size = UDim2.new(0.8, 0, 0.12, 0)
+	self.courtEndBtn.AnchorPoint = Vector2.new(0.5, 0)
+	self.courtEndBtn.Position = UDim2.new(0.5, 0, 0.86, 0)
+	self.courtEndBtn.BackgroundColor3 = C.Blue
+	self.courtEndBtn.Font = F.Button
+	self.courtEndBtn.TextSize = textSize(16)
+	self.courtEndBtn.TextColor3 = C.White
+	self.courtEndBtn.Text = "Continue"
+	self.courtEndBtn.AutoButtonColor = false
+	self.courtEndBtn.ZIndex = 203
+	self.courtEndBtn.Parent = self.courtVerdictFrame
+	corner(self.courtEndBtn, px(10))
+end
+
+function Minigames:courtShowPhase(phase)
+	self._courtPhase = phase
+	self.courtButtonFrame.Visible = (phase ~= "verdict")
+	self.courtVerdictFrame.Visible = (phase == "verdict")
+end
+
+function Minigames:courtUpdateFavor()
+	local state = self.courtState
+	local pct = math.clamp(state.favor / 100, 0, 1)
+	tween(self.courtFavorBar, TweenInfo.new(0.4), { Size = UDim2.new(pct, 0, 1, 0) })
+
+	local color = C.Red
+	if state.favor >= 65 then color = C.Green
+	elseif state.favor >= 45 then color = C.Amber end
+	self.courtFavorBar.BackgroundColor3 = color
+	self.courtFavorLabel.Text = string.format("Jury Favorability: %d%%", math.floor(state.favor))
+end
+
+function Minigames:courtRunJurySelection()
+	local state = self.courtState
+	state.phase = "jury"
+	self.courtPhaseLabel.Text = "📋 Phase 1 of 5: Jury Selection"
+	self.courtTitle.Text = "⚖️ JURY SELECTION"
+
+	-- Pick 3 random juror candidates
+	local pools = { "sympathetic", "neutral", "hostile" }
+	local candidates = {}
+	for _, pool in ipairs(pools) do
+		local jurors = CourtJurors[pool]
+		local pick = jurors[math.random(#jurors)]
+		table.insert(candidates, { juror = pick, pool = pool })
+	end
+	-- Shuffle
+	for i = #candidates, 2, -1 do
+		local j = math.random(i)
+		candidates[i], candidates[j] = candidates[j], candidates[i]
+	end
+
+	self.courtNarrative.Text = "The jury pool has been assembled. You and your lawyer can challenge or accept jurors. Each juror will affect how the trial goes. Choose wisely - the jury decides your fate!"
+	self.courtPrompt.Text = "🧑‍⚖️ Select a juror to ACCEPT (others are dismissed):"
+
+	-- Show buttons for juror selection
+	for i = 1, 4 do
+		if i <= 3 then
+			local c = candidates[i]
+			self.courtBtns[i].Text = c.juror.emoji .. " " .. c.juror.name
+			self.courtBtns[i].Visible = true
+			self.courtBtns[i].BackgroundColor3 = C.Blue
+		else
+			self.courtBtns[i].Text = "🎲 Accept random juror"
+			self.courtBtns[i].Visible = true
+			self.courtBtns[i].BackgroundColor3 = C.Purple
+		end
+	end
+
+	self:courtShowPhase("jury")
+
+	-- Wire buttons
+	for idx, conn in pairs(self._courtConnections) do
+		if typeof(conn) == "RBXScriptConnection" then conn:Disconnect() end
+	end
+	self._courtConnections = {}
+
+	for i = 1, 4 do
+		local c = (i <= 3) and candidates[i] or candidates[math.random(#candidates)]
+		self._courtConnections[i] = self.courtBtns[i].MouseButton1Click:Connect(function()
+			-- Accept this juror
+			state.selectedJuror = c
+			state.favor = state.favor + c.juror.bias
+			state.favor = math.clamp(state.favor, 5, 95)
+			self:courtUpdateFavor()
+
+			local biasText = ""
+			if c.juror.bias > 10 then biasText = " They seem sympathetic to your case!"
+			elseif c.juror.bias < -10 then biasText = " They seem skeptical of your innocence."
+			else biasText = " They appear impartial." end
+
+			self.courtNarrative.Text = "You selected " .. c.juror.emoji .. " " .. c.juror.name .. " for the jury." .. biasText
+			task.wait(1.5)
+			self:courtRunOpening()
+		end)
+	end
+end
+
+function Minigames:courtRunOpening()
+	local state = self.courtState
+	state.phase = "opening"
+	self.courtPhaseLabel.Text = "🎤 Phase 2 of 5: Opening Statements"
+	self.courtTitle.Text = "⚖️ OPENING STATEMENTS"
+
+	local chargeEmoji = state.charge.emoji or "⚖️"
+	self.courtNarrative.Text = "The prosecutor stands: 'Ladies and gentlemen, the defendant is charged with " .. state.charge.crime .. ". The evidence will show their guilt beyond reasonable doubt.' Now it's your lawyer's turn. How should they approach?"
+	self.courtPrompt.Text = chargeEmoji .. " Choose your defense strategy:"
+
+	local strategies = {
+		{ text = "😇 'My client is completely innocent!'", impact = { good = 12, bad = -8 }, risk = 0.4 },
+		{ text = "🤔 'The evidence doesn't support these charges'", impact = { good = 8, bad = -3 }, risk = 0.25 },
+		{ text = "😢 'My client made a mistake and is remorseful'", impact = { good = 10, bad = -2 }, risk = 0.15 },
+		{ text = "🔥 'The police violated my client's rights!'", impact = { good = 15, bad = -12 }, risk = 0.5 },
+	}
+
+	for i = 1, 4 do
+		self.courtBtns[i].Text = strategies[i].text
+		self.courtBtns[i].Visible = true
+		self.courtBtns[i].BackgroundColor3 = C.Blue
+	end
+
+	self:courtShowPhase("opening")
+
+	for idx, conn in pairs(self._courtConnections) do
+		if typeof(conn) == "RBXScriptConnection" then conn:Disconnect() end
+	end
+	self._courtConnections = {}
+
+	for i = 1, 4 do
+		local strat = strategies[i]
+		self._courtConnections[i] = self.courtBtns[i].MouseButton1Click:Connect(function()
+			state.strategy = strat
+			local roll = math.random()
+			if roll > strat.risk then
+				state.favor = math.clamp(state.favor + strat.impact.good, 5, 95)
+				self.courtNarrative.Text = "Your lawyer's opening statement lands well! The jury seems engaged. Several jurors nod along."
+			else
+				state.favor = math.clamp(state.favor + strat.impact.bad, 5, 95)
+				self.courtNarrative.Text = "The opening statement doesn't go as planned. Some jurors look unconvinced. The prosecutor smirks."
+			end
+			self:courtUpdateFavor()
+			task.wait(1.5)
+			self:courtRunEvidence()
+		end)
+	end
+end
+
+function Minigames:courtRunEvidence()
+	local state = self.courtState
+	state.phase = "evidence"
+	self.courtPhaseLabel.Text = "🔍 Phase 3 of 5: Evidence Presentation"
+	self.courtTitle.Text = "⚖️ EVIDENCE PHASE"
+
+	-- Get random evidence pieces
+	local defenseEvidence = CourtEvidence.defense[math.random(#CourtEvidence.defense)]
+	local prosEvidence = CourtEvidence.prosecution[math.random(#CourtEvidence.prosecution)]
+
+	self.courtNarrative.Text = "The prosecution presents: " .. prosEvidence.emoji .. " " .. prosEvidence.desc .. "\n\nYour defense has: " .. defenseEvidence.emoji .. " " .. defenseEvidence.desc
+	self.courtPrompt.Text = "📂 How do you handle the evidence phase?"
+
+	-- Auto-apply prosecution evidence
+	state.favor = math.clamp(state.favor + (prosEvidence.impact * 0.5), 5, 95)
+
+	local choices = {
+		{ text = defenseEvidence.emoji .. " Present your evidence strongly", impact = defenseEvidence.impact, risk = 0.2 },
+		{ text = "🔬 Challenge prosecution's evidence validity", impact = 10, risk = 0.35 },
+		{ text = "📋 Request evidence be thrown out (procedural)", impact = 15, risk = 0.55 },
+		{ text = "🤷 Accept the evidence and move on", impact = -5, risk = 0 },
+	}
+
+	for i = 1, 4 do
+		self.courtBtns[i].Text = choices[i].text
+		self.courtBtns[i].Visible = true
+		self.courtBtns[i].BackgroundColor3 = C.Blue
+	end
+
+	self:courtShowPhase("evidence")
+	self:courtUpdateFavor()
+
+	for idx, conn in pairs(self._courtConnections) do
+		if typeof(conn) == "RBXScriptConnection" then conn:Disconnect() end
+	end
+	self._courtConnections = {}
+
+	for i = 1, 4 do
+		local ch = choices[i]
+		self._courtConnections[i] = self.courtBtns[i].MouseButton1Click:Connect(function()
+			local roll = math.random()
+			if roll > ch.risk then
+				state.favor = math.clamp(state.favor + math.abs(ch.impact), 5, 95)
+				self.courtNarrative.Text = "Excellent move! The evidence phase went well for the defense. The jury seems to have some doubts about the prosecution's case."
+			else
+				state.favor = math.clamp(state.favor - math.abs(ch.impact * 0.5), 5, 95)
+				self.courtNarrative.Text = "The judge overruled your objection. The prosecution's evidence stands. This doesn't look great..."
+			end
+			self:courtUpdateFavor()
+			task.wait(1.5)
+			self:courtRunCrossExam()
+		end)
+	end
+end
+
+function Minigames:courtRunCrossExam()
+	local state = self.courtState
+	state.phase = "cross"
+	state.crossRound = (state.crossRound or 0) + 1
+	local totalRounds = state.charge.severity >= 3 and 3 or 2
+
+	self.courtPhaseLabel.Text = string.format("🗣️ Phase 4 of 5: Cross-Examination (%d/%d)", state.crossRound, totalRounds)
+	self.courtTitle.Text = "⚖️ CROSS-EXAMINATION"
+
+	-- Pick a random question
+	local q = CourtCrossExamQuestions[math.random(#CourtCrossExamQuestions)]
+
+	self.courtNarrative.Text = q.q
+	self.courtPrompt.Text = "🗣️ How do you respond?"
+
+	-- Shuffle answers
+	local shuffled = {}
+	for _, a in ipairs(q.answers) do table.insert(shuffled, a) end
+	for i = #shuffled, 2, -1 do
+		local j = math.random(i)
+		shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
+	end
+
+	for i = 1, 4 do
+		if i <= #shuffled then
+			self.courtBtns[i].Text = shuffled[i].text
+			self.courtBtns[i].Visible = true
+			if shuffled[i].correct then
+				self.courtBtns[i].BackgroundColor3 = C.Blue
+			else
+				self.courtBtns[i].BackgroundColor3 = C.Blue
+			end
+		else
+			self.courtBtns[i].Visible = false
+		end
+	end
+
+	self:courtShowPhase("cross")
+
+	for idx, conn in pairs(self._courtConnections) do
+		if typeof(conn) == "RBXScriptConnection" then conn:Disconnect() end
+	end
+	self._courtConnections = {}
+
+	for i = 1, math.min(4, #shuffled) do
+		local ans = shuffled[i]
+		self._courtConnections[i] = self.courtBtns[i].MouseButton1Click:Connect(function()
+			state.favor = math.clamp(state.favor + ans.impact, 5, 95)
+			self:courtUpdateFavor()
+
+			if ans.correct then
+				self.courtBtns[i].BackgroundColor3 = C.Green
+				self.courtNarrative.Text = "Strong answer! The jury nods approvingly. Even the prosecutor looks uncomfortable."
+				state.goodAnswers = (state.goodAnswers or 0) + 1
+			else
+				self.courtBtns[i].BackgroundColor3 = C.Red
+				self.courtNarrative.Text = "That didn't go well. The prosecutor pounces on your response. Some jurors shake their heads."
+				state.badAnswers = (state.badAnswers or 0) + 1
+			end
+
+			task.wait(1.5)
+			if state.crossRound < totalRounds then
+				self:courtRunCrossExam()
+			else
+				self:courtRunClosing()
+			end
+		end)
+	end
+end
+
+function Minigames:courtRunClosing()
+	local state = self.courtState
+	state.phase = "closing"
+	self.courtPhaseLabel.Text = "🏛️ Phase 5 of 5: Closing Arguments"
+	self.courtTitle.Text = "⚖️ CLOSING ARGUMENTS"
+
+	local favorText = ""
+	if state.favor >= 65 then
+		favorText = "Your lawyer looks confident. The trial has gone well so far."
+	elseif state.favor >= 45 then
+		favorText = "It could go either way. The jury seems undecided."
+	else
+		favorText = "Things look tough. Your lawyer is nervous but making a final push."
+	end
+
+	self.courtNarrative.Text = favorText .. " This is your last chance to influence the jury before they deliberate."
+	self.courtPrompt.Text = "🎤 Choose your closing argument:"
+
+	local closings = {
+		{ text = "😢 Emotional appeal - talk about your family", impact = 12, risk = 0.3 },
+		{ text = "🧠 Logical breakdown of why evidence is weak", impact = 10, risk = 0.2 },
+		{ text = "🔥 Passionate declaration of innocence", impact = 15, risk = 0.45 },
+		{ text = "🙏 Throw yourself on the mercy of the court", impact = 8, risk = 0.1 },
+	}
+
+	for i = 1, 4 do
+		self.courtBtns[i].Text = closings[i].text
+		self.courtBtns[i].Visible = true
+		self.courtBtns[i].BackgroundColor3 = C.Blue
+	end
+
+	self:courtShowPhase("closing")
+
+	for idx, conn in pairs(self._courtConnections) do
+		if typeof(conn) == "RBXScriptConnection" then conn:Disconnect() end
+	end
+	self._courtConnections = {}
+
+	for i = 1, 4 do
+		local cl = closings[i]
+		self._courtConnections[i] = self.courtBtns[i].MouseButton1Click:Connect(function()
+			local roll = math.random()
+			if roll > cl.risk then
+				state.favor = math.clamp(state.favor + cl.impact, 5, 95)
+				self.courtNarrative.Text = "Powerful closing! Several jurors are visibly moved. Your lawyer did an amazing job."
+			else
+				state.favor = math.clamp(state.favor - cl.impact * 0.4, 5, 95)
+				self.courtNarrative.Text = "The closing falls flat. The prosecutor's rebuttal was more convincing."
+			end
+			self:courtUpdateFavor()
+			task.wait(2)
+			self:courtShowVerdict()
+		end)
+	end
+end
+
+function Minigames:courtShowVerdict()
+	local state = self.courtState
+
+	self.courtPhaseLabel.Text = "🔨 VERDICT"
+	self.courtTitle.Text = "⚖️ THE VERDICT"
+	self:courtShowPhase("verdict")
+
+	-- Determine verdict based on favor + randomness
+	local verdictRoll = math.random(1, 100)
+	local acquitChance = state.favor + math.random(-10, 10)
+
+	local verdict, sentence
+	if acquitChance >= 60 then
+		-- NOT GUILTY
+		verdict = "not_guilty"
+		sentence = 0
+		self.courtVerdictEmoji.Text = "🎉"
+		self.courtVerdictTitle.Text = "NOT GUILTY!"
+		self.courtVerdictTitle.TextColor3 = C.Green
+		self.courtVerdictText.Text = "The jury foreman stands: 'We the jury find the defendant... NOT GUILTY.'\n\nThe courtroom erupts! You're FREE! Your lawyer hugs you. Justice prevailed!"
+	elseif acquitChance >= 40 then
+		-- REDUCED SENTENCE
+		verdict = "reduced"
+		sentence = math.max(0.25, math.floor(state.charge.maxSentence * 0.3))
+		self.courtVerdictEmoji.Text = "⚖️"
+		self.courtVerdictTitle.Text = "GUILTY - Reduced Sentence"
+		self.courtVerdictTitle.TextColor3 = C.Amber
+		self.courtVerdictText.Text = string.format("'We the jury find the defendant GUILTY.'\n\nHowever, the judge notes mitigating circumstances and sentences you to %d year(s). Less than the maximum, but still devastating.", sentence)
+	else
+		-- FULL SENTENCE
+		verdict = "guilty"
+		sentence = state.charge.maxSentence
+		self.courtVerdictEmoji.Text = "🔨"
+		self.courtVerdictTitle.Text = "GUILTY - Maximum Sentence"
+		self.courtVerdictTitle.TextColor3 = C.Red
+		self.courtVerdictText.Text = string.format("'We the jury find the defendant GUILTY on all charges.'\n\nThe judge slams the gavel: '%d YEARS!' The courtroom gasps. Guards approach to take you away.", sentence)
+	end
+
+	state.verdict = verdict
+	state.sentence = sentence
+
+	self.courtVerdictStats.Text = string.format(
+		"📊 TRIAL STATS | Final Favor: %d%% | Good Answers: %d | Bad Answers: %d | Strategy: %s",
+		math.floor(state.favor),
+		state.goodAnswers or 0,
+		state.badAnswers or 0,
+		state.strategy and "Chosen" or "Default"
+	)
+
+	-- Wire end button
+	for idx, conn in pairs(self._courtConnections) do
+		if typeof(conn) == "RBXScriptConnection" then conn:Disconnect() end
+	end
+	self._courtConnections = {}
+
+	self._courtConnections[1] = self.courtEndBtn.MouseButton1Click:Connect(function()
+		self:courtEnd()
+	end)
+end
+
+function Minigames:courtEnd()
+	local state = self.courtState
+	self.activeGame = nil
+	self.courtOverlay.Visible = false
+
+	for _, conn in pairs(self._courtConnections) do
+		if typeof(conn) == "RBXScriptConnection" then conn:Disconnect() end
+	end
+	self._courtConnections = {}
+
+	if self.callback then
+		self.callback(state.verdict == "not_guilty", {
+			verdict = state.verdict,
+			sentence = state.sentence,
+			favor = state.favor,
+			goodAnswers = state.goodAnswers or 0,
+			badAnswers = state.badAnswers or 0,
+			charge = state.charge,
+		})
+		self.callback = nil
+	end
+end
+
+function Minigames:startCourt(callback, options)
+	options = options or {}
+	print("[Minigames] ⚖️ Starting COURT TRIAL minigame!")
+
+	self.callback = callback
+	self.courtOverlay.Visible = true
+	self.activeGame = "court"
+
+	-- Pick charge based on severity
+	local severity = options.severity or "moderate"
+	local charges = CourtCharges[severity] or CourtCharges.moderate
+	local charge = options.charge or charges[math.random(#charges)]
+
+	-- Initialize court state
+	self.courtState = {
+		charge = charge,
+		favor = 50, -- Start neutral
+		phase = "jury",
+		crossRound = 0,
+		goodAnswers = 0,
+		badAnswers = 0,
+		selectedJuror = nil,
+		strategy = nil,
+		verdict = nil,
+		sentence = 0,
+	}
+
+	-- Apply difficulty modifiers
+	if options.hasCriminalRecord then
+		self.courtState.favor = self.courtState.favor - 15
+	end
+	if options.hasLawyer then
+		self.courtState.favor = self.courtState.favor + 10
+	end
+	if options.smartsBonus then
+		self.courtState.favor = self.courtState.favor + math.floor(options.smartsBonus / 10)
+	end
+
+	self.courtState.favor = math.clamp(self.courtState.favor, 10, 90)
+	self:courtUpdateFavor()
+
+	-- Start with jury selection
+	self:courtRunJurySelection()
 end
 
 return Minigames
