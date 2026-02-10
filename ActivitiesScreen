@@ -288,6 +288,23 @@ local MindBody = {
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════
+-- MY STUFF TAB - Vehicle & Property upgrades that actually matter!
+-- User complaint: "bought a ferrari and no car stuff popped up"
+-- These get their own dedicated tab so players can find them easily
+-- ═══════════════════════════════════════════════════════════════════════════
+local MyStuffActivities = {
+	-- VEHICLE SECTION
+	{ id = "car_wash", name = "Wash Your Car", emoji = "🚿", effect = "+3 Happiness", minAge = 16, cost = 25, requiresFlag = "has_vehicle", section = "vehicle" },
+	{ id = "car_maintenance", name = "Car Service", emoji = "🔧", effect = "+2 Smarts +2 Happy", minAge = 16, cost = 200, requiresFlag = "has_vehicle", section = "vehicle" },
+	{ id = "car_upgrade", name = "Performance Upgrade", emoji = "⚡", effect = "+8 Happiness", minAge = 18, cost = 3000, requiresFlag = "has_vehicle", section = "vehicle" },
+	{ id = "car_customize", name = "Customize Ride", emoji = "🎨", effect = "+10 Happy +3 Looks", minAge = 18, cost = 1500, requiresFlag = "has_vehicle", section = "vehicle" },
+	-- HOME SECTION
+	{ id = "home_cleaning", name = "Deep Clean", emoji = "🧹", effect = "+3 Health +3 Happy", minAge = 18, cost = 0, requiresFlag = "homeowner", section = "home" },
+	{ id = "home_garden", name = "Plant a Garden", emoji = "🌻", effect = "+5 Happy +3 Health", minAge = 18, cost = 100, requiresFlag = "homeowner", section = "home" },
+	{ id = "home_decorate", name = "Redecorate", emoji = "🛋️", effect = "+8 Happy +2 Looks", minAge = 18, cost = 500, requiresFlag = "homeowner", section = "home" },
+}
+
+-- ═══════════════════════════════════════════════════════════════════════════
 -- EDUCATION (Like BitLife!) - Go back to school, get GED, etc.
 -- CRITICAL FIX: Added minigames to education for exam-style gameplay!
 -- ═══════════════════════════════════════════════════════════════════════════
@@ -1370,10 +1387,11 @@ function ActivitiesScreen:rebuildTabs()
 			self.currentTab = "mischief"
 		end
 	else
-		-- ADULT MODE (18+): Full activities + Education (BitLife style - no separate premium tab)
+		-- ADULT MODE (18+): Full activities + Education + My Stuff (BitLife style)
 		tabs = {
 			{ id = "mindbody", text = "Mind", color = C.Cyan },
 			{ id = "education", text = "📚 Learn", color = C.Amber },
+			{ id = "mystuff", text = "🏠 Stuff", color = C.Green },
 			{ id = "social", text = "Social", color = C.Pink },
 			{ id = "crime", text = "Crime", color = C.Red },
 		}
@@ -1882,6 +1900,7 @@ function ActivitiesScreen:switchTab(tabId)
 	elseif tabId == "education" then self:populateEducation()
 	elseif tabId == "social" then self:populateSocial()
 	elseif tabId == "fun" then self:populateFun()
+	elseif tabId == "mystuff" then self:populateMyStuff()
 	elseif tabId == "crime" then self:populateCrime()
 	elseif tabId == "mischief" then self:populateMischief()
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -1977,6 +1996,184 @@ function ActivitiesScreen:populateMindBody()
 
 	for i, item in ipairs(MindBody) do
 		self:createActivityCard(section, item, i, C.Cyan, C.CyanPale)
+	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- MY STUFF TAB - Vehicle & Home upgrades in their own dedicated section!
+-- User request: "VEHICLE/HOME SHOULD HAVE ITS OWN TAB"
+-- This makes asset ownership feel meaningful and improves retention.
+-- ═══════════════════════════════════════════════════════════════════════════
+function ActivitiesScreen:populateMyStuff()
+	self:updateInfoBar()
+	
+	local flags = (self.playerState and self.playerState.Flags) or {}
+	local assets = (self.playerState and self.playerState.Assets) or {}
+	local hasVehicle = flags.has_vehicle or flags.has_car or (assets.Vehicles and #assets.Vehicles > 0)
+	local hasHome = flags.homeowner or flags.has_property or (assets.Properties and #assets.Properties > 0)
+	
+	-- Vehicle Section
+	local vehicleSection = Instance.new("Frame")
+	vehicleSection.Name = "VehicleSection"
+	vehicleSection.Size = UDim2.new(1, 0, 0, 0)
+	vehicleSection.AutomaticSize = Enum.AutomaticSize.Y
+	vehicleSection.BackgroundColor3 = C.White
+	vehicleSection.LayoutOrder = 1
+	vehicleSection.ZIndex = 82
+	vehicleSection.Parent = self.contentScroll
+	UI.corner(vehicleSection, 18)
+	UI.stroke(vehicleSection, 1, 0.88, C.Gray200)
+	UI.pad(vehicleSection, 14, 14, 14, 16)
+	
+	local vLayout = Instance.new("UIListLayout")
+	vLayout.Padding = UDim.new(0, 10)
+	vLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	vLayout.Parent = vehicleSection
+	
+	-- Vehicle header
+	local vHeader = Instance.new("Frame")
+	vHeader.Size = UDim2.new(1, 0, 0, 36)
+	vHeader.BackgroundTransparency = 1
+	vHeader.LayoutOrder = 0
+	vHeader.ZIndex = 83
+	vHeader.Parent = vehicleSection
+	
+	local vBadge = Instance.new("Frame")
+	vBadge.Size = UDim2.new(0, 130, 0, 32)
+	vBadge.BackgroundColor3 = hasVehicle and C.Blue or C.Gray400
+	vBadge.ZIndex = 84
+	vBadge.Parent = vHeader
+	UI.pill(vBadge)
+	
+	local vBadgeLabel = Instance.new("TextLabel")
+	vBadgeLabel.Size = UDim2.fromScale(1, 1)
+	vBadgeLabel.BackgroundTransparency = 1
+	vBadgeLabel.Font = F.Button
+	vBadgeLabel.TextSize = 14
+	vBadgeLabel.TextColor3 = C.White
+	vBadgeLabel.Text = "🚗 My Vehicles"
+	vBadgeLabel.ZIndex = 85
+	vBadgeLabel.Parent = vBadge
+	
+	if hasVehicle then
+		-- Show vehicle name if available
+		local vehicleName = "Your Vehicle"
+		if assets.Vehicles and #assets.Vehicles > 0 then
+			vehicleName = assets.Vehicles[1].name or assets.Vehicles[1].model or "Your Vehicle"
+		end
+		local vInfo = Instance.new("TextLabel")
+		vInfo.Size = UDim2.new(1, -140, 0, 32)
+		vInfo.Position = UDim2.new(0, 140, 0, 0)
+		vInfo.BackgroundTransparency = 1
+		vInfo.Font = F.Medium
+		vInfo.TextSize = 13
+		vInfo.TextColor3 = C.Gray500
+		vInfo.TextXAlignment = Enum.TextXAlignment.Left
+		vInfo.Text = vehicleName
+		vInfo.ZIndex = 84
+		vInfo.Parent = vHeader
+		
+		local vIdx = 0
+		for _, item in ipairs(MyStuffActivities) do
+			if item.section == "vehicle" then
+				vIdx = vIdx + 1
+				self:createActivityCard(vehicleSection, item, vIdx, C.Blue, C.BluePale or Color3.fromRGB(219, 234, 254))
+			end
+		end
+	else
+		-- No vehicle message
+		local noVehicle = Instance.new("TextLabel")
+		noVehicle.Size = UDim2.new(1, 0, 0, 60)
+		noVehicle.BackgroundTransparency = 1
+		noVehicle.Font = F.Body
+		noVehicle.TextSize = 14
+		noVehicle.TextColor3 = C.Gray400
+		noVehicle.TextWrapped = true
+		noVehicle.Text = "🚗 You don't own a vehicle yet!\nBuy one from the Assets screen to unlock car activities."
+		noVehicle.LayoutOrder = 1
+		noVehicle.ZIndex = 83
+		noVehicle.Parent = vehicleSection
+	end
+	
+	-- Home Section
+	local homeSection = Instance.new("Frame")
+	homeSection.Name = "HomeSection"
+	homeSection.Size = UDim2.new(1, 0, 0, 0)
+	homeSection.AutomaticSize = Enum.AutomaticSize.Y
+	homeSection.BackgroundColor3 = C.White
+	homeSection.LayoutOrder = 2
+	homeSection.ZIndex = 82
+	homeSection.Parent = self.contentScroll
+	UI.corner(homeSection, 18)
+	UI.stroke(homeSection, 1, 0.88, C.Gray200)
+	UI.pad(homeSection, 14, 14, 14, 16)
+	
+	local hLayout = Instance.new("UIListLayout")
+	hLayout.Padding = UDim.new(0, 10)
+	hLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	hLayout.Parent = homeSection
+	
+	-- Home header
+	local hHeader = Instance.new("Frame")
+	hHeader.Size = UDim2.new(1, 0, 0, 36)
+	hHeader.BackgroundTransparency = 1
+	hHeader.LayoutOrder = 0
+	hHeader.ZIndex = 83
+	hHeader.Parent = homeSection
+	
+	local hBadge = Instance.new("Frame")
+	hBadge.Size = UDim2.new(0, 120, 0, 32)
+	hBadge.BackgroundColor3 = hasHome and C.Green or C.Gray400
+	hBadge.ZIndex = 84
+	hBadge.Parent = hHeader
+	UI.pill(hBadge)
+	
+	local hBadgeLabel = Instance.new("TextLabel")
+	hBadgeLabel.Size = UDim2.fromScale(1, 1)
+	hBadgeLabel.BackgroundTransparency = 1
+	hBadgeLabel.Font = F.Button
+	hBadgeLabel.TextSize = 14
+	hBadgeLabel.TextColor3 = C.White
+	hBadgeLabel.Text = "🏠 My Home"
+	hBadgeLabel.ZIndex = 85
+	hBadgeLabel.Parent = hBadge
+	
+	if hasHome then
+		local propertyName = "Your Home"
+		if assets.Properties and #assets.Properties > 0 then
+			propertyName = assets.Properties[1].name or "Your Home"
+		end
+		local hInfo = Instance.new("TextLabel")
+		hInfo.Size = UDim2.new(1, -130, 0, 32)
+		hInfo.Position = UDim2.new(0, 130, 0, 0)
+		hInfo.BackgroundTransparency = 1
+		hInfo.Font = F.Medium
+		hInfo.TextSize = 13
+		hInfo.TextColor3 = C.Gray500
+		hInfo.TextXAlignment = Enum.TextXAlignment.Left
+		hInfo.Text = propertyName
+		hInfo.ZIndex = 84
+		hInfo.Parent = hHeader
+		
+		local hIdx = 0
+		for _, item in ipairs(MyStuffActivities) do
+			if item.section == "home" then
+				hIdx = hIdx + 1
+				self:createActivityCard(homeSection, item, hIdx, C.Green, C.GreenPale or Color3.fromRGB(209, 250, 229))
+			end
+		end
+	else
+		local noHome = Instance.new("TextLabel")
+		noHome.Size = UDim2.new(1, 0, 0, 60)
+		noHome.BackgroundTransparency = 1
+		noHome.Font = F.Body
+		noHome.TextSize = 14
+		noHome.TextColor3 = C.Gray400
+		noHome.TextWrapped = true
+		noHome.Text = "🏠 You don't own a home yet!\nBuy one from the Assets screen to unlock home activities."
+		noHome.LayoutOrder = 1
+		noHome.ZIndex = 83
+		noHome.Parent = homeSection
 	end
 end
 
@@ -6887,6 +7084,172 @@ function ActivitiesScreen:doActivity(item, bonus)
 	log("Activity ID:", item.id, "Name:", item.name, "Bonus:", bonus or false)
 	log("Player Age:", self:getAge(), "Money:", self:getMoney())
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- INTERACTIVE CHOICE ACTIVITIES: Show choice popup before sending to server!
+	-- This makes upgrades/service/cleaning feel like REAL choices, not just stat bumps.
+	-- The client shows a modal, player picks an option, then we send the choice to server.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local CHOICE_ACTIVITIES = {
+		car_upgrade = {
+			title = "⚡ Performance Upgrade",
+			subtitle = "Choose your shop:",
+			choices = {
+				{ id = "cheap", text = "🔧 Budget Shop ($2,000)", desc = "Cheaper but 30% risk of problems", color = Color3.fromRGB(234, 179, 8) },
+				{ id = "normal", text = "🏪 Regular Shop ($5,000)", desc = "Balanced quality and price", color = Color3.fromRGB(59, 130, 246) },
+				{ id = "premium", text = "⭐ Premium Shop ($10,000)", desc = "Guaranteed quality + reliability boost", color = Color3.fromRGB(168, 85, 247) },
+			},
+		},
+		car_maintenance = {
+			title = "🔧 Car Service",
+			subtitle = "What service do you need?",
+			choices = {
+				{ id = "oil_change", text = "🛢️ Oil Change ($80)", desc = "Quick service, small condition boost", color = Color3.fromRGB(234, 179, 8) },
+				{ id = "full_service", text = "🔧 Full Service ($400)", desc = "Complete checkup + big condition/reliability boost", color = Color3.fromRGB(59, 130, 246) },
+				{ id = "diagnostic", text = "🔍 Diagnostic Check ($150)", desc = "Find hidden issues before they break", color = Color3.fromRGB(168, 85, 247) },
+			},
+		},
+		car_customize = {
+			title = "🎨 Style Your Ride",
+			subtitle = "Pick a style upgrade:",
+			choices = {
+				{ id = "wrap", text = "🎨 Custom Wrap ($1,500)", desc = "Matte Black, Carbon, Racing Stripes", color = Color3.fromRGB(234, 179, 8) },
+				{ id = "wheels", text = "🛞 New Wheels + Tint ($2,500)", desc = "Custom rims, window tint, badges", color = Color3.fromRGB(59, 130, 246) },
+				{ id = "full_kit", text = "🔥 Full Body Kit ($5,000)", desc = "Spoiler, skirts, diffuser - show car look", color = Color3.fromRGB(168, 85, 247) },
+			},
+		},
+		home_cleaning = {
+			title = "🧹 Clean Your Home",
+			subtitle = "How thorough?",
+			choices = {
+				{ id = "quick", text = "⚡ Quick Tidy (Free)", desc = "Dishes, vacuum, 15 min", color = Color3.fromRGB(234, 179, 8) },
+				{ id = "deep", text = "🧹 Deep Clean (Free)", desc = "Everything scrubbed, takes all day", color = Color3.fromRGB(59, 130, 246) },
+				{ id = "hire", text = "🧑‍🔧 Hire Cleaner ($300)", desc = "Professional deep clean + pest prevention", color = Color3.fromRGB(168, 85, 247) },
+			},
+		},
+		home_garden = {
+			title = "🌱 Garden Time!",
+			subtitle = "What do you want to plant?",
+			choices = {
+				{ id = "veggies", text = "🥕 Vegetables", desc = "Harvest for food ($) + health boost", color = Color3.fromRGB(34, 197, 94) },
+				{ id = "flowers", text = "🌸 Flowers", desc = "Beautiful garden + happiness + looks", color = Color3.fromRGB(236, 72, 153) },
+				{ id = "herbs", text = "🌿 Herbs", desc = "Cooking herbs + smarts + health", color = Color3.fromRGB(168, 85, 247) },
+			},
+		},
+	}
+	
+	local choiceConfig = CHOICE_ACTIVITIES[item.id]
+	if choiceConfig and bonus == nil then
+		-- Show choice modal - player picks, then we call doActivity again with the choice
+		log("CHOICE ACTIVITY: Showing choices for", item.id)
+		
+		-- Build a simple choice overlay
+		local overlay = Instance.new("Frame")
+		overlay.Size = UDim2.fromScale(1, 1)
+		overlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+		overlay.BackgroundTransparency = 0.4
+		overlay.ZIndex = 300
+		overlay.Parent = self.screenGui
+		
+		local card = Instance.new("Frame")
+		card.Size = UDim2.new(0.9, 0, 0, 0)
+		card.AutomaticSize = Enum.AutomaticSize.Y
+		card.AnchorPoint = Vector2.new(0.5, 0.5)
+		card.Position = UDim2.fromScale(0.5, 0.5)
+		card.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+		card.ZIndex = 301
+		card.Parent = overlay
+		UI.corner(card, 20)
+		UI.pad(card, 20, 20, 16, 16)
+		
+		local layout = Instance.new("UIListLayout")
+		layout.Padding = UDim.new(0, 10)
+		layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		layout.Parent = card
+		
+		-- Title
+		local title = Instance.new("TextLabel")
+		title.Size = UDim2.new(1, 0, 0, 32)
+		title.BackgroundTransparency = 1
+		title.Font = Enum.Font.GothamBold
+		title.TextSize = 20
+		title.TextColor3 = Color3.fromRGB(255, 255, 255)
+		title.Text = choiceConfig.title
+		title.ZIndex = 302
+		title.Parent = card
+		
+		-- Subtitle
+		local sub = Instance.new("TextLabel")
+		sub.Size = UDim2.new(1, 0, 0, 20)
+		sub.BackgroundTransparency = 1
+		sub.Font = Enum.Font.GothamMedium
+		sub.TextSize = 14
+		sub.TextColor3 = Color3.fromRGB(156, 163, 175)
+		sub.Text = choiceConfig.subtitle
+		sub.ZIndex = 302
+		sub.Parent = card
+		
+		-- Choice buttons
+		for _, choice in ipairs(choiceConfig.choices) do
+			local btn = Instance.new("TextButton")
+			btn.Size = UDim2.new(1, 0, 0, 60)
+			btn.BackgroundColor3 = choice.color or Color3.fromRGB(59, 130, 246)
+			btn.AutoButtonColor = false
+			btn.ZIndex = 302
+			btn.Parent = card
+			UI.corner(btn, 12)
+			
+			local btnLayout = Instance.new("UIListLayout")
+			btnLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			btnLayout.Padding = UDim.new(0, 2)
+			btnLayout.Parent = btn
+			UI.pad(btn, 8, 8, 8, 8)
+			
+			local btnText = Instance.new("TextLabel")
+			btnText.Size = UDim2.new(1, 0, 0, 22)
+			btnText.BackgroundTransparency = 1
+			btnText.Font = Enum.Font.GothamBold
+			btnText.TextSize = 15
+			btnText.TextColor3 = Color3.fromRGB(255, 255, 255)
+			btnText.Text = choice.text
+			btnText.ZIndex = 303
+			btnText.Parent = btn
+			
+			local btnDesc = Instance.new("TextLabel")
+			btnDesc.Size = UDim2.new(1, 0, 0, 16)
+			btnDesc.BackgroundTransparency = 1
+			btnDesc.Font = Enum.Font.Gotham
+			btnDesc.TextSize = 12
+			btnDesc.TextColor3 = Color3.fromRGB(220, 220, 230)
+			btnDesc.Text = choice.desc
+			btnDesc.ZIndex = 303
+			btnDesc.Parent = btn
+			
+			btn.MouseButton1Click:Connect(function()
+				overlay:Destroy()
+				-- Call doActivity again with the choice as the bonus parameter
+				self:doActivity(item, { choiceId = choice.id })
+			end)
+		end
+		
+		-- Cancel button
+		local cancelBtn = Instance.new("TextButton")
+		cancelBtn.Size = UDim2.new(1, 0, 0, 36)
+		cancelBtn.BackgroundColor3 = Color3.fromRGB(75, 85, 99)
+		cancelBtn.Font = Enum.Font.GothamMedium
+		cancelBtn.TextSize = 14
+		cancelBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+		cancelBtn.Text = "Cancel"
+		cancelBtn.ZIndex = 302
+		cancelBtn.Parent = card
+		UI.corner(cancelBtn, 10)
+		
+		cancelBtn.MouseButton1Click:Connect(function()
+			overlay:Destroy()
+		end)
+		
+		return -- Wait for player choice
+	end
+	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- COMBAT ACTIVITIES: Trigger the full combat minigame!
 	-- Activities like "Pick a Fight" and "Club Fight" use the interactive combat system

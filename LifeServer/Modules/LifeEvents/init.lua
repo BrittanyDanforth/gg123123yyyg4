@@ -462,35 +462,37 @@ local function loadEventModule(moduleName, categoryName)
 		if event.id then
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX: DUPLICATE EVENT ID DETECTION!
-			-- If two events have the same ID, the second OVERWRITES the first, causing
-			-- one event to disappear and potentially wrong events to trigger!
+			-- If two events have the same ID, SKIP the duplicate instead of overwriting!
+			-- This prevents events from disappearing when two share an ID.
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			if AllEvents[event.id] then
 				local existingSource = AllEvents[event.id]._source or "unknown"
-				warn(string.format("[LifeEvents] ⚠️ DUPLICATE EVENT ID '%s' in %s! Already exists from %s - OVERWRITING!", 
+				warn(string.format("[LifeEvents] ⚠️ DUPLICATE EVENT ID '%s' in %s! Already exists from %s - SKIPPING duplicate!", 
 					event.id, moduleName, existingSource))
 				duplicatesFound = duplicatesFound + 1
+				-- CRITICAL FIX: SKIP duplicate - keep the first-loaded version!
+				-- This prevents silent event loss from ID collisions.
+			else
+				-- CRITICAL FIX #640: Respect individual event categories!
+				-- If event has its own category, use that instead of module default
+				-- This is crucial for RapperContentCreatorEvents which has both
+				-- career_music (rapper) and career_creative (content creator) events
+				local eventCategory = event.category or defaultCategory
+				EventsByCategory[eventCategory] = EventsByCategory[eventCategory] or {}
+				
+				event._category = eventCategory
+				event._source = moduleName
+				
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX #EVENT-VALIDATOR-1: Apply default prevention rules for events
+				-- missing protection against repetition. This prevents "samey" gameplay.
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				validateAndSanitizeEvent(event, moduleName)
+				
+				AllEvents[event.id] = event
+				table.insert(EventsByCategory[eventCategory], event)
+				count += 1
 			end
-			
-			-- CRITICAL FIX #640: Respect individual event categories!
-			-- If event has its own category, use that instead of module default
-			-- This is crucial for RapperContentCreatorEvents which has both
-			-- career_music (rapper) and career_creative (content creator) events
-			local eventCategory = event.category or defaultCategory
-			EventsByCategory[eventCategory] = EventsByCategory[eventCategory] or {}
-			
-			event._category = eventCategory
-			event._source = moduleName
-			
-			-- ═══════════════════════════════════════════════════════════════════════════════
-			-- CRITICAL FIX #EVENT-VALIDATOR-1: Apply default prevention rules for events
-			-- missing protection against repetition. This prevents "samey" gameplay.
-			-- ═══════════════════════════════════════════════════════════════════════════════
-			validateAndSanitizeEvent(event, moduleName)
-			
-			AllEvents[event.id] = event
-			table.insert(EventsByCategory[eventCategory], event)
-			count += 1
 		end
 	end
 	
@@ -4070,6 +4072,22 @@ function LifeEvents.buildYearQueue(state, options)
 		if not hasMafiaCat then
 			table.insert(categories, "mafia")
 		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: DYNAMICALLY INJECT career_mafia FOR ENFORCER EVENTS!
+		-- career_mafia was removed from static StageCategories to prevent enforcer events
+		-- from firing for non-mafia players. But mafia members/enforcers NEED these events!
+		-- Similar to how career_nba/career_nfl are dynamically injected for actual players.
+		-- EnforcerEvents use category "career_mafia" and have their own eligibility checks
+		-- (isMafiaAssociate, isEnforcer) so they'll only fire for actual mafia members.
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local hasCareerMafiaCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "career_mafia" then hasCareerMafiaCat = true break end
+		end
+		if not hasCareerMafiaCat then
+			table.insert(categories, "career_mafia")
+		end
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -4436,6 +4454,16 @@ function LifeEvents.buildYearQueue(state, options)
 			end
 			if not hasMafiaCat then
 				table.insert(categories, "mafia")
+			end
+			-- CRITICAL FIX: Also inject career_mafia for EnforcerEvents!
+			-- EnforcerEvents use category "career_mafia" which was removed from static
+			-- StageCategories. Must dynamically inject for actual mafia members.
+			local hasCareerMafiaCat = false
+			for _, cat in ipairs(categories) do
+				if cat == "career_mafia" then hasCareerMafiaCat = true break end
+			end
+			if not hasCareerMafiaCat then
+				table.insert(categories, "career_mafia")
 			end
 		else
 			-- Player NOT in mob yet - only add recruitment events category
@@ -4887,20 +4915,23 @@ function LifeEvents.buildYearQueue(state, options)
 		local yearsSinceLastSuperhero = superheroAge - lastSuperheroAge
 		local trainingSessions = flags.training_sessions or 0
 		
-		-- Dynamic injection rate based on training progress:
-		-- - Undertrained (< 2 sessions): 35% but ONLY training events
-		-- - Training complete (2-4 sessions): 25% for all events, 1-year cooldown
-		-- - Veteran (5+ sessions): 20% for all events, 2-year cooldown between non-training
+		-- Dynamic injection rate - REDUCED to prevent overpowering normal life events!
+		-- Normal events should still appear most years even with powers.
+		-- - Undertrained (< 2 sessions): 25% but ONLY training events, 1-year cooldown
+		-- - Training complete (2-4 sessions): 18% for all events, 2-year cooldown
+		-- - Veteran (5+ sessions): 15% for all events, 2-year cooldown
+		-- CRITICAL FIX: Previous rates (35%/25%/20%) meant superhero events chained
+		-- year after year, drowning out normal life events.
 		local injectionChance
 		local minCooldownYears
 		if trainingSessions < 2 then
-			injectionChance = 0.35 -- Higher chance to get training started
+			injectionChance = 0.25 -- Reduced from 0.35
 			minCooldownYears = 1
 		elseif trainingSessions < 5 then
-			injectionChance = 0.25
-			minCooldownYears = 1
+			injectionChance = 0.18 -- Reduced from 0.25
+			minCooldownYears = 2 -- Increased from 1
 		else
-			injectionChance = 0.20
+			injectionChance = 0.15 -- Reduced from 0.20
 			minCooldownYears = 2
 		end
 		
@@ -4919,8 +4950,17 @@ function LifeEvents.buildYearQueue(state, options)
 					table.insert(superheroEvents, evt)
 				end
 			else
-				-- All superhero categories available
-				local allCategories = { "superhero", "superhero_discovery", "superhero_alignment", "superhero_identity", "superhero_mission", "superhero_nemesis", "superhero_crisis", "superhero_training" }
+				-- All superhero categories available, but GATE crisis/nemesis behind training
+				-- CRITICAL FIX: No crisis events until player has trained enough (5+ sessions)
+				-- This prevents "instant crisis" before the player feels ready
+				local allCategories = { "superhero", "superhero_discovery", "superhero_alignment", "superhero_identity", "superhero_mission", "superhero_training" }
+				-- Only unlock high-stakes categories after sufficient training
+				if trainingSessions >= 3 then
+					table.insert(allCategories, "superhero_nemesis")
+				end
+				if trainingSessions >= 5 then
+					table.insert(allCategories, "superhero_crisis")
+				end
 				for _, catName in ipairs(allCategories) do
 					local catEvents = EventsByCategory[catName] or {}
 					for _, evt in ipairs(catEvents) do
@@ -6360,6 +6400,9 @@ function LifeEvents.buildYearQueue(state, options)
 			sports = "career_sports",
 			racing = "career_racing",
 			hacker = "career_hacker",
+			-- CRITICAL FIX: Map criminal category to career_mafia for EnforcerEvents!
+			-- Mafia jobs use category "criminal" but enforcer events use "career_mafia"
+			criminal = "career_mafia",
 		}
 		
 		local eventCategory = careerCategoryMap[jobCategory]
@@ -6386,6 +6429,9 @@ function LifeEvents.buildYearQueue(state, options)
 				eventCategory = "career_acting"
 			elseif jobId:find("racer") or jobId:find("driver") then
 				eventCategory = "career_racing"
+			-- CRITICAL FIX: Match enforcer/mafia job IDs to career_mafia events!
+			elseif jobId:find("enforcer") or jobId:find("hitman") or jobId:find("muscle") or jobId:find("mafia") or jobId:find("mob") then
+				eventCategory = "career_mafia"
 			end
 		end
 		
@@ -6427,9 +6473,22 @@ function LifeEvents.buildYearQueue(state, options)
 	-- 35% chance to get a mafia event each year IF player is actually in mafia
 	if isActuallyInMafia and hasMafiaGamepass and RANDOM_LOCAL:NextNumber() < 0.35 then
 		local mafiaEvents = EventsByCategory["mafia"] or {}
+		-- CRITICAL FIX: Also include career_mafia (EnforcerEvents) in the mafia event pool!
+		-- EnforcerEvents use category "career_mafia" which was removed from static StageCategories.
+		-- They must be included here so mafia members can get enforcer events alongside story events.
+		local enforcerEvents = EventsByCategory["career_mafia"] or {}
 		local eligibleMafiaEvents = {}
 		
+		-- Collect from both mafia and career_mafia pools
+		local allMafiaEvents = {}
 		for _, event in ipairs(mafiaEvents) do
+			table.insert(allMafiaEvents, event)
+		end
+		for _, event in ipairs(enforcerEvents) do
+			table.insert(allMafiaEvents, event)
+		end
+		
+		for _, event in ipairs(allMafiaEvents) do
 			-- CRITICAL: Skip events that explicitly require in_mob if player doesn't have it
 			local eventRequiresInMob = event.requiresFlags and event.requiresFlags.in_mob
 			local condRequiresInMob = event.conditions and event.conditions.requiresFlags and event.conditions.requiresFlags.in_mob

@@ -4041,15 +4041,73 @@ function LifeBackend:validateAssets(state)
 				vehicle.value = 0
 			end
 
-			-- Condition should be 0-100
-			if vehicle.condition then
-				if type(vehicle.condition) ~= "number" then
-					vehicle.condition = 50
-					fixes = fixes + 1
-				else
-					vehicle.condition = math.max(0, math.min(100, vehicle.condition))
-				end
+			-- Condition should be 0-100 (default 50 for old saves)
+			if type(vehicle.condition) ~= "number" then
+				vehicle.condition = 50
+				fixes = fixes + 1
+			else
+				vehicle.condition = math.max(0, math.min(100, vehicle.condition))
 			end
+
+			-- ═══════════════════════════════════════════════════════════════════════
+			-- RVS MIGRATION: Default values for NEW vehicle stat fields
+			-- Old saves have vehicles without these fields → nil math → crashes
+			-- Every field MUST have a safe default and be clamped to valid range
+			-- ═══════════════════════════════════════════════════════════════════════
+			if type(vehicle.reliability) ~= "number" then
+				-- Default reliability based on condition (old cars in worse shape)
+				vehicle.reliability = math.max(20, math.min(100, (vehicle.condition or 50) + 10))
+				fixes = fixes + 1
+			else
+				vehicle.reliability = math.max(0, math.min(100, vehicle.reliability))
+			end
+
+			if type(vehicle.performanceTier) ~= "number" then
+				-- Guess tier from price: expensive cars start higher
+				local price = vehicle.value or vehicle.purchasePrice or 0
+				if price >= 200000 then vehicle.performanceTier = 3
+				elseif price >= 80000 then vehicle.performanceTier = 2
+				elseif price >= 30000 then vehicle.performanceTier = 1
+				else vehicle.performanceTier = 0 end
+				fixes = fixes + 1
+			else
+				vehicle.performanceTier = math.max(0, math.min(5, vehicle.performanceTier))
+			end
+
+			if type(vehicle.styleTier) ~= "number" then
+				local price = vehicle.value or vehicle.purchasePrice or 0
+				if price >= 200000 then vehicle.styleTier = 3
+				elseif price >= 80000 then vehicle.styleTier = 2
+				elseif price >= 30000 then vehicle.styleTier = 1
+				else vehicle.styleTier = 0 end
+				fixes = fixes + 1
+			else
+				vehicle.styleTier = math.max(0, math.min(5, vehicle.styleTier))
+			end
+
+			if type(vehicle.mileage) ~= "number" then
+				-- Estimate mileage from age: ~12K miles/year from purchase
+				local yearsOwned = math.max(0, (state.Age or 0) - (vehicle.acquiredAge or state.Age or 0))
+				vehicle.mileage = yearsOwned * 12000
+				fixes = fixes + 1
+			else
+				vehicle.mileage = math.max(0, vehicle.mileage)
+			end
+
+			if type(vehicle.lastServiceAge) ~= "number" then
+				vehicle.lastServiceAge = vehicle.acquiredAge or (state.Age or 0)
+			end
+
+			if type(vehicle.lastBreakdownAge) ~= "number" then
+				vehicle.lastBreakdownAge = 0
+			end
+
+			-- Ensure upgrades is always a table, never nil
+			if type(vehicle.upgrades) ~= "table" then
+				vehicle.upgrades = {}
+			end
+
+			-- nickname and styleTag can be nil (optional strings), no migration needed
 
 			-- Ensure purchasePrice exists for profit/loss calculations
 			if not vehicle.purchasePrice and vehicle.value then
@@ -4066,13 +4124,15 @@ function LifeBackend:validateAssets(state)
 
 		state.Assets.Vehicles = validVehicles
 
-		-- Sync flags
+		-- Sync flags (set ALL variants)
 		if #validVehicles > 0 then
 			flags.has_vehicle = true
 			flags.has_car = true
+			flags.owns_vehicle = true
 		else
 			flags.has_vehicle = nil
 			flags.has_car = nil
+			flags.owns_vehicle = nil
 		end
 	end
 
@@ -4116,6 +4176,41 @@ function LifeBackend:validateAssets(state)
 				end
 			end
 
+			-- ═══════════════════════════════════════════════════════════════════════
+			-- RVS MIGRATION: Default values for NEW property stat fields
+			-- Old saves have properties without these → nil math → crashes
+			-- ═══════════════════════════════════════════════════════════════════════
+			if type(property.cleanliness) ~= "number" then
+				property.cleanliness = 70 -- Existing homes aren't brand new
+				fixes = fixes + 1
+			else
+				property.cleanliness = math.max(0, math.min(100, property.cleanliness))
+			end
+
+			if type(property.renovationLevel) ~= "number" then
+				property.renovationLevel = 0
+			else
+				property.renovationLevel = math.max(0, property.renovationLevel)
+			end
+
+			if type(property.gardenAge) ~= "number" then
+				property.gardenAge = 0
+			end
+
+			if type(property.lastCleanAge) ~= "number" then
+				property.lastCleanAge = property.acquiredAge or (state.Age or 0)
+			end
+
+			if type(property.lastPestAge) ~= "number" then
+				property.lastPestAge = 0
+			end
+
+			-- gardenState can be nil (no garden) or a string - validate if present
+			if property.gardenState ~= nil and type(property.gardenState) ~= "string" then
+				property.gardenState = nil
+				fixes = fixes + 1
+			end
+
 			if isValid then
 				table.insert(validProperties, property)
 			else
@@ -4125,13 +4220,17 @@ function LifeBackend:validateAssets(state)
 
 		state.Assets.Properties = validProperties
 
-		-- Sync flags
+		-- Sync flags (set ALL variants)
 		if #validProperties > 0 then
 			flags.homeowner = true
 			flags.has_property = true
+			flags.has_own_place = true
+			flags.owns_home = true
 		else
 			flags.homeowner = nil
 			flags.has_property = nil
+			flags.has_own_place = nil
+			flags.owns_home = nil
 		end
 	end
 
@@ -4820,10 +4919,8 @@ end
 	4. Seamless integration with the existing UI expectations (remote names, payload shapes).
 ]]
 
-local Players = game:GetService("Players")
+-- NOTE: Players, HttpService, MarketplaceService already defined at top of file
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local HttpService = game:GetService("HttpService")
--- MarketplaceService is defined at top of file (needed early for ProcessReceipt setup)
 
 local ModulesFolder = script:FindFirstChild("Modules") or script.Parent:FindFirstChild("Modules")
 assert(ModulesFolder, "[LifeBackend] Missing Modules folder. Expected LifeServer/Modules.")
@@ -5788,6 +5885,31 @@ function ChainStateManager.advanceStage(state, pathName)
 		stateObj.currentStage = currentStage + 1
 		stateObj.stageName = pathConfig.stages[currentStage + 1]
 		state[pathConfig.stateKey] = stateObj
+		
+		-- ═══════════════════════════════════════════════════════════════════════
+		-- FAME/CELEBRITY JOB SYNC: When fame stage advances, ensure job ID matches!
+		-- BUG: Fame stage updated display name but job.id stayed as micro_influencer
+		-- FIX: Look up the correct job ID for this path.stage and update CurrentJob.id
+		-- ═══════════════════════════════════════════════════════════════════════
+		if state.CurrentJob and (pathName == "celebrity" or pathName == "fame") then
+			local stageKey = pathName .. "." .. tostring(pathConfig.stages[currentStage + 1] or "")
+			-- PathStageJobMap maps "celebrity.rising_star" → "growing_influencer" etc.
+			if PathStageJobMap and PathStageJobMap[stageKey] then
+				local correctJobId = PathStageJobMap[stageKey]
+				if state.CurrentJob.id ~= correctJobId then
+					local oldId = state.CurrentJob.id
+					state.CurrentJob.id = correctJobId
+					-- Also update the job name from catalog if available
+					if JobCatalog and JobCatalog[correctJobId] then
+						state.CurrentJob.name = JobCatalog[correctJobId].name
+						-- Preserve salary (never reduce on stage advance)
+						state.CurrentJob.salary = math.max(state.CurrentJob.salary or 0, JobCatalog[correctJobId].salary or 0)
+					end
+					debugPrint(string.format("[FAME SYNC] Job ID synced: %s → %s (stage: %s)", tostring(oldId), correctJobId, stageKey))
+				end
+			end
+		end
+		
 		return true
 	end
 
@@ -8495,6 +8617,226 @@ local ActivityCatalog = {
 		cooldown = 1, -- Once per year
 		cooldownKey = "breathing_cooldown",
 		setFlags = { does_breathing_exercises = true },
+	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- VEHICLE UPGRADES - Make car ownership meaningful!
+	-- User complaint: "bought a ferrari and no car stuff popped up"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- VEHICLE SYSTEM v2: Interactive with progression, choices, and consequences!
+	-- Each activity modifies vehicle stats (condition, performanceTier, styleTier, reliability)
+	-- These stats feed back into events (breakdowns, racing, compliments, police chases)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	car_wash = {
+		stats = { Happiness = 3 },
+		feed = "washed and detailed your car. Looking fresh! 🚿✨",
+		cost = 25,
+		requiresFlag = "has_vehicle",
+		showResultPopup = true,
+		resultTitle = "🚿 Car Wash",
+		resultBody = "Your ride is sparkling clean! Heads are turning.",
+		-- VEHICLE STAT EFFECT: Boosts condition slightly
+		vehicleEffect = { condition = 3, styleTier = 0 },
+	},
+	car_maintenance = {
+		stats = { Smarts = 2, Happiness = 3 },
+		feed = "got your car serviced! 🔧",
+		cost = 200,
+		requiresFlag = "has_vehicle",
+		showResultPopup = true,
+		resultTitle = "🔧 Service Complete!",
+		resultBody = "Your car is running better now!",
+		vehicleEffect = { condition = 15, reliability = 10 },
+		setFlags = { car_well_maintained = true },
+		choiceHandler = function(state, choiceId, RANDOM)
+			if choiceId == "oil_change" then
+				return { cost = 80, stats = { Happiness = 2 }, vehicleEffect = { condition = 5, reliability = 3 },
+					feed = "Quick oil change done! 🛢️",
+					resultTitle = "🛢️ Oil Changed!", resultBody = "Fresh oil in 15 minutes. Engine purring." }
+			elseif choiceId == "diagnostic" then
+				-- Diagnostic: finds hidden issues and prevents breakdowns next year
+				if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
+					state.Assets.Vehicles[1].diagnosedAge = state.Age or 0
+				end
+				local foundIssue = RANDOM:NextInteger(1, 100) <= 40
+				if foundIssue then
+					return { cost = 150, stats = { Smarts = 3 }, vehicleEffect = { reliability = 8 },
+						feed = "Diagnostic found a hidden issue! Fixed before it became a breakdown! 🔍",
+						resultTitle = "🔍 Issue Found + Fixed!", resultBody = "The mechanic found worn brake pads and a loose belt. Fixed both! Saved you from a future breakdown." }
+				end
+				return { cost = 150, stats = { Smarts = 2, Happiness = 2 }, vehicleEffect = { reliability = 5 },
+					feed = "Diagnostic check: everything looks good! 🔍✅",
+					resultTitle = "🔍 All Clear!", resultBody = "No hidden issues found. Your car is in good shape. Peace of mind!" }
+			end
+			-- Full service (default)
+			return { cost = 400, stats = { Smarts = 2, Happiness = 4 }, vehicleEffect = { condition = 20, reliability = 15 },
+				feed = "Full service complete! Oil, tires, brakes, fluids - everything checked! 🔧",
+				resultTitle = "🔧 Full Service Done!", resultBody = "Oil changed, tires rotated, brakes inspected, all fluids topped up. Running like brand new!" }
+		end,
+	},
+	car_upgrade = {
+		stats = { Happiness = 10 },
+		feed = "upgraded your car's performance! ⚡🏎️",
+		cost = 5000, -- Default cost (overridden by choice)
+		requiresFlag = "has_vehicle",
+		cooldown = 1,
+		cooldownKey = "car_upgrade_cooldown",
+		showResultPopup = true,
+		resultTitle = "⚡ Performance Tier Up!",
+		vehicleEffect = { performanceTier = 1, condition = -5 },
+		setFlags = { car_upgraded = true, car_modded = true },
+		-- CHOICE HANDLER: Override cost/effects based on player choice
+		choiceHandler = function(state, choiceId, RANDOM)
+			if choiceId == "cheap" then
+				-- Cheap shop: $2K, 30% chance to DAMAGE condition instead of upgrading
+				local roll = RANDOM:NextInteger(1, 100)
+				if roll <= 30 then
+					return { cost = 2000, stats = { Happiness = -5 }, vehicleEffect = { condition = -15 },
+						feed = "The budget shop BOTCHED your upgrade! Condition dropped! 😡",
+						resultTitle = "💥 Upgrade Failed!", resultBody = "The cheap mechanic damaged your engine. Should've paid more..." }
+				end
+				return { cost = 2000, stats = { Happiness = 8 }, vehicleEffect = { performanceTier = 1, condition = -8 },
+					feed = "Budget upgrade done! Saved money but it's a bit rough. ⚡",
+					resultTitle = "⚡ Budget Upgrade!", resultBody = "It works... mostly. Saved $3K though!" }
+			elseif choiceId == "premium" then
+				-- Premium: $10K, guaranteed success + reliability boost
+				return { cost = 10000, stats = { Happiness = 15 }, vehicleEffect = { performanceTier = 1, reliability = 10, condition = 5 },
+					feed = "Premium upgrade! Flawless install + reliability boost! ⚡⭐",
+					resultTitle = "⭐ Premium Upgrade!", resultBody = "Top-tier parts, expert installation. Your car is a BEAST and more reliable!" }
+			end
+			-- Normal: default behavior ($5K)
+			return { cost = 5000, stats = { Happiness = 10 }, vehicleEffect = { performanceTier = 1, condition = -5 },
+				feed = "Solid performance upgrade at a fair price! ⚡",
+				resultTitle = "⚡ Performance Upgraded!", resultBody = "New parts installed. Noticeable improvement!" }
+		end,
+	},
+	car_customize = {
+		stats = { Happiness = 8, Looks = 3 },
+		feed = "got a style upgrade for your ride! 🎨🔥",
+		cost = 2000,
+		requiresFlag = "has_vehicle",
+		cooldown = 1,
+		cooldownKey = "car_customize_cooldown",
+		showResultPopup = true,
+		resultTitle = "🎨 Style Upgrade!",
+		vehicleEffect = { styleTier = 1 },
+		setFlags = { car_customized = true },
+		choiceHandler = function(state, choiceId, RANDOM)
+			if choiceId == "wrap" then
+				local wraps = { "Matte Black", "Racing Red", "Carbon Fiber", "Midnight Blue", "Pearl White", "Neon Green" }
+				local wrap = wraps[RANDOM:NextInteger(1, #wraps)]
+				-- Set style tag on vehicle
+				if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
+					state.Assets.Vehicles[1].styleTag = wrap
+				end
+				return { cost = 1500, stats = { Happiness = 6, Looks = 2 }, vehicleEffect = { styleTier = 1 },
+					feed = "Custom " .. wrap .. " wrap applied! 🎨",
+					resultTitle = "🎨 " .. wrap .. " Wrap!", resultBody = "Your ride looks completely different. People are staring!" }
+			elseif choiceId == "full_kit" then
+				if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
+					state.Assets.Vehicles[1].styleTag = "Full Body Kit"
+					state.Assets.Vehicles[1].styleBadge = "🏁 Show Car"
+				end
+				return { cost = 5000, stats = { Happiness = 12, Looks = 5 }, vehicleEffect = { styleTier = 2 },
+					feed = "Full body kit installed! Spoiler, skirts, diffuser - SHOW CAR! 🔥",
+					resultTitle = "🔥 Full Body Kit!", resultBody = "Spoiler, side skirts, rear diffuser. This is a show car now!" }
+			end
+			-- Wheels + tint (default)
+			return { cost = 2500, stats = { Happiness = 8, Looks = 3 }, vehicleEffect = { styleTier = 1 },
+				feed = "New wheels and tint installed! Clean look! 🛞",
+				resultTitle = "🛞 New Wheels + Tint!", resultBody = "Custom rims, window tint. Your car looks so much better!" }
+		end,
+	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- PROPERTY SYSTEM v2: Interactive with progression and consequences!
+	-- Cleanliness decays over time → triggers pest/smell events if neglected
+	-- Garden is a multi-step progression: Plant → Grow → Harvest
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	home_cleaning = {
+		stats = { Health = 3, Happiness = 4 },
+		feed = "cleaned the house! 🧹✨",
+		cost = 0,
+		requiresFlag = "homeowner",
+		showResultPopup = true,
+		resultTitle = "🧹 Clean Complete!",
+		resultBody = "Your home feels fresh!",
+		propertyEffect = { cleanliness = 30 },
+		choiceHandler = function(state, choiceId, RANDOM)
+			if choiceId == "quick" then
+				return { cost = 0, stats = { Happiness = 2 }, propertyEffect = { cleanliness = 10 },
+					feed = "Quick tidy done! Looks decent enough. ⚡",
+					resultTitle = "⚡ Quick Tidy!", resultBody = "Dishes done, floor vacuumed. Not perfect but passable." }
+			elseif choiceId == "hire" then
+				-- Hire cleaner: expensive but removes pest risk too
+				if state.Assets and state.Assets.Properties and #state.Assets.Properties > 0 then
+					state.Assets.Properties[1].lastPestAge = state.Age or 0 -- Prevents pest event
+				end
+				state.Flags = state.Flags or {}
+				state.Flags.pest_problem = nil -- Clear pest flag
+				return { cost = 300, stats = { Happiness = 8, Health = 3 }, propertyEffect = { cleanliness = 50 },
+					feed = "Professional cleaners made your home SPOTLESS! No pests either! 🧑‍🔧✨",
+					resultTitle = "🧑‍🔧 Pro Cleaners!", resultBody = "Every surface disinfected, carpets shampooed, windows polished. Pest prevention applied too!" }
+			end
+			-- Deep clean (default)
+			return { cost = 0, stats = { Health = 4, Happiness = 5 }, propertyEffect = { cleanliness = 35 },
+				feed = "Deep cleaned everything! House is sparkling! 🧹✨",
+				resultTitle = "🧹 Deep Clean Done!", resultBody = "Every corner scrubbed, windows gleaming, floors mopped. Feels like a new home!" }
+		end,
+	},
+	home_garden = {
+		stats = { Happiness = 5, Health = 3 },
+		feed = "worked on the garden! 🌻🌱",
+		cost = 100,
+		requiresFlag = "homeowner",
+		showResultPopup = true,
+		resultTitle = "🌻 Garden!",
+		resultBody = "Your garden is growing!",
+		setFlags = { has_garden = true },
+		propertyEffect = { gardenProgress = true },
+		choiceHandler = function(state, choiceId, RANDOM)
+			-- Set plant type on property so harvest rewards differ
+			if state.Assets and state.Assets.Properties and #state.Assets.Properties > 0 then
+				local prop = state.Assets.Properties[1]
+				if choiceId == "veggies" then
+					prop.gardenType = "veggies"
+				elseif choiceId == "flowers" then
+					prop.gardenType = "flowers"
+				elseif choiceId == "herbs" then
+					prop.gardenType = "herbs"
+				end
+			end
+			if choiceId == "veggies" then
+				return { cost = 120, stats = { Happiness = 4, Health = 3 }, propertyEffect = { gardenProgress = true },
+					feed = "Planted vegetables! Tomatoes, peppers, carrots growing soon! 🥕🍅",
+					resultTitle = "🥕 Veggies Planted!", resultBody = "Tomatoes, peppers, and carrots are in the ground. Harvest in 2 years for food savings + health!" }
+			elseif choiceId == "flowers" then
+				return { cost = 80, stats = { Happiness = 6, Looks = 2 }, propertyEffect = { gardenProgress = true },
+					feed = "Planted beautiful flowers! Your yard looks amazing! 🌸",
+					resultTitle = "🌸 Flowers Planted!", resultBody = "Roses, sunflowers, and tulips! Your neighbors are jealous. Property value up!" }
+			elseif choiceId == "herbs" then
+				return { cost = 60, stats = { Happiness = 3, Smarts = 3, Health = 2 }, propertyEffect = { gardenProgress = true },
+					feed = "Planted herbs! Basil, rosemary, mint growing! 🌿",
+					resultTitle = "🌿 Herb Garden!", resultBody = "Basil, rosemary, mint, and thyme. Your cooking is about to level up!" }
+			end
+			-- Default (no choice sent from old client)
+			return { cost = 100, stats = { Happiness = 5, Health = 3 }, propertyEffect = { gardenProgress = true },
+				feed = "Planted a garden! Growing beautifully! 🌱",
+				resultTitle = "🌱 Garden Planted!", resultBody = "Seeds are in the ground. Check back next year!" }
+		end,
+	},
+	home_decorate = {
+		stats = { Happiness = 8, Looks = 2 },
+		feed = "redecorated the home! New vibes! 🛋️",
+		cost = 800,
+		requiresFlag = "homeowner",
+		cooldown = 1,
+		cooldownKey = "home_decorate_cooldown",
+		showResultPopup = true,
+		resultTitle = "🛋️ Home Redecorated!",
+		resultBody = "New furniture, fresh paint, modern art. Your home is next level!",
+		setFlags = { home_decorated = true },
+		-- PROPERTY STAT EFFECT: Increases renovation level
+		propertyEffect = { renovationLevel = 1, cleanliness = 10 },
 	},
 	-- CRITICAL FIX: Driver's license activity - sets all license flags
 	drivers_license = { 
@@ -12307,6 +12649,8 @@ local TradesCareerEvents = {
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #MEGA-7: FINANCE CAREER EVENTS  
 -- Banking, accounting, investment specific events
+-- CRITICAL FIX: Merged duplicate FinanceCareerEvents tables into one!
+-- The second table was overwriting this one, losing 3 events entirely.
 -- ═══════════════════════════════════════════════════════════════════════════════
 local FinanceCareerEvents = {
 	{
@@ -12358,6 +12702,31 @@ local FinanceCareerEvents = {
 			{ text = "Stay calm, reassure clients", deltas = { Happiness = -2, Smarts = 3 }, setFlags = { finance_steady = true }, feedText = "You kept your cool when others lost theirs. Clients trust you more." },
 			{ text = "Panic with everyone else", deltas = { Happiness = -5, Smarts = -2 }, feedText = "You made some bad calls in the chaos. Costly mistakes." },
 			{ text = "Spot opportunities", deltas = { Money = 5000, Smarts = 5 }, setFlags = { finance_opportunist = true }, feedText = "While others panicked, you found undervalued stocks. Smart money." },
+		},
+	},
+	-- CRITICAL FIX: Events below were from a duplicate FinanceCareerEvents table that was overwriting this one
+	{
+		id = "finance_insider",
+		title = "Insider Trading Tip",
+		emoji = "💹",
+		text = "A client accidentally shares material non-public information about an upcoming merger.",
+		question = "What do you do?",
+		choices = {
+			{ text = "Report to compliance", deltas = { Happiness = 3 }, setFlags = { finance_ethical = true }, feedText = "You reported the potential violation." },
+			{ text = "Trade on the info", deltas = { Money = 50000, Happiness = -2 }, setFlags = { finance_insider_trader = true }, feedText = "You made an illegal trade." },
+			{ text = "Pretend you didn't hear", deltas = { Happiness = -1 }, feedText = "You ignored the information." },
+		},
+	},
+	{
+		id = "finance_bonus",
+		title = "Bonus Season",
+		emoji = "💰",
+		text = "Bonuses are announced. Yours is lower than expected, while a less qualified colleague got more.",
+		question = "What do you do?",
+		choices = {
+			{ text = "Negotiate with your boss", deltas = { Money = 5000, Happiness = 2 }, feedText = "You negotiated a bonus adjustment." },
+			{ text = "Accept it quietly", deltas = { Happiness = -2 }, feedText = "You accepted the lower bonus." },
+			{ text = "Start job hunting", deltas = { Happiness = 1 }, setFlags = { finance_looking = true }, feedText = "You started looking for new opportunities." },
 		},
 	},
 }
@@ -12654,44 +13023,8 @@ local OfficeCareerEvents = {
 	},
 }
 
-local FinanceCareerEvents = {
-	{
-		id = "finance_insider",
-		title = "Insider Trading Tip",
-		emoji = "💹",
-		text = "A client accidentally shares material non-public information about an upcoming merger.",
-		question = "What do you do?",
-		choices = {
-			{ text = "Report to compliance", deltas = { Happiness = 3 }, setFlags = { finance_ethical = true }, feedText = "You reported the potential violation." },
-			{ text = "Trade on the info", deltas = { Money = 50000, Happiness = -2 }, setFlags = { finance_insider_trader = true }, feedText = "You made an illegal trade." },
-			{ text = "Pretend you didn't hear", deltas = { Happiness = -1 }, feedText = "You ignored the information." },
-		},
-	},
-	{
-		id = "finance_market_crash",
-		title = "Market Chaos",
-		emoji = "📉",
-		text = "The market is crashing. Your clients are panicking and calling non-stop.",
-		question = "How do you handle it?",
-		choices = {
-			{ text = "Calm them down, advise holding", deltas = { Happiness = 2, Smarts = 2 }, setFlags = { finance_steady = true }, feedText = "You kept clients calm during the chaos." },
-			{ text = "Sell everything", deltas = { Happiness = -3 }, setFlags = { finance_panic = true }, feedText = "You panic-sold at the bottom." },
-			{ text = "Go dark and hide", deltas = { Happiness = -5 }, setFlags = { finance_coward = true }, feedText = "You avoided all calls and lost clients." },
-		},
-	},
-	{
-		id = "finance_bonus",
-		title = "Bonus Season",
-		emoji = "💰",
-		text = "Bonuses are announced. Yours is lower than expected, while a less qualified colleague got more.",
-		question = "What do you do?",
-		choices = {
-			{ text = "Negotiate with your boss", deltas = { Money = 5000, Happiness = 2 }, feedText = "You negotiated a bonus adjustment." },
-			{ text = "Accept it quietly", deltas = { Happiness = -2 }, feedText = "You accepted the lower bonus." },
-			{ text = "Start job hunting", deltas = { Happiness = 1 }, setFlags = { finance_looking = true }, feedText = "You started looking for new opportunities." },
-		},
-	},
-}
+-- NOTE: Duplicate FinanceCareerEvents table was removed from here.
+-- All finance events are now in the single FinanceCareerEvents table above (line ~12311).
 
 function LifeBackend:buildCareerEvent(state)
 	local job = state and state.CurrentJob
@@ -16451,19 +16784,35 @@ function LifeBackend:tickCareer(state)
 										end
 									end
 									
-									-- ═══════════════════════════════════════════════════════════════════════
-									-- CRITICAL FIX: Prevent DEMOTION! If the next job has a LOWER salary
-									-- than the current job (by a significant amount), skip the promotion.
-									-- BUG: "Crime story path completion auto-assigned illegal dealer (15m → 100k)"
-									-- and "Got promoted but salary dropped" - this was demoting players.
-									-- ═══════════════════════════════════════════════════════════════════════
-									local currentSalary = state.CurrentJob.salary or 0
-									local nextSalary = nextJob.salary or 0
-									if nextSalary > 0 and currentSalary > 0 and nextSalary < (currentSalary * 0.5) then
-										-- Next job pays less than half of current - this is a DEMOTION, not promotion!
-										print(string.format("[AUTO-PROMO BLOCKED] Salary downgrade! Current: $%d → Next: $%d | Skipping demotion", currentSalary, nextSalary))
-										canPromote = false
+								-- ═══════════════════════════════════════════════════════════════════════
+								-- CRITICAL FIX: Prevent DEMOTION! If the next job has a LOWER salary
+								-- than the current job (by a significant amount), skip the promotion.
+								-- BUG: "Crime story path completion auto-assigned illegal dealer (15m → 100k)"
+								-- and "Got promoted but salary dropped" - this was demoting players.
+								-- CRITICAL FIX #2: Fame/influencer careers are EXEMPT from this check!
+								-- Fame careers have low base salaries but the player's actual salary
+								-- grows through endorsements/bonuses. The promotion should still happen
+								-- (for the title/ID update) while preserving the higher salary.
+								-- BUG: "Job ID stays micro_influencer forever" because promotions were
+								-- blocked by salary comparison even though title should advance.
+								-- ═══════════════════════════════════════════════════════════════════════
+								local currentSalary = state.CurrentJob.salary or 0
+								local nextSalary = nextJob.salary or 0
+								local isFameCareerPromo = nextJob.isFameCareer or (nextJob.category == "entertainment" and (
+									state.Flags and (state.Flags.influencer or state.Flags.fame_career or state.Flags.content_creator)
+								))
+								
+								if not isFameCareerPromo and nextSalary > 0 and currentSalary > 0 and nextSalary < (currentSalary * 0.5) then
+									-- Next job pays less than half of current - this is a DEMOTION, not promotion!
+									-- But fame careers are exempt because we preserve salary anyway
+									-- SPAM FIX: Only log once per job/tier combo, not every year
+									local blockKey = "_promo_block_logged_" .. tostring(state.CurrentJob and state.CurrentJob.id or "")
+									if not state.Flags[blockKey] then
+										state.Flags[blockKey] = true
+										debugPrint(string.format("[AUTO-PROMO] Salary block: $%d → $%d (logged once)", currentSalary, nextSalary))
 									end
+									canPromote = false
+								end
 
 									if canPromote then
 										-- Apply the promotion!
@@ -16799,7 +17148,53 @@ end
 -- Without this, cars never lose value and can be sold for purchase price forever
 -- CRITICAL FIX #19: Some classic/collector vehicles APPRECIATE instead!
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- ASSET VALIDATOR: Ensures all vehicle/property fields are valid numbers/tables.
+-- Call on: load, age-up, after activity. Prevents nil math crashes everywhere.
+-- Logs warnings once per life (not every call) to avoid spam.
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeBackend:validateAssets(state)
+	if not state or not state.Assets then return end
+	local age = state.Age or 0
+	
+	-- Vehicle field validation + clamping
+	if state.Assets.Vehicles then
+		for _, v in ipairs(state.Assets.Vehicles) do
+			if type(v.condition) ~= "number" then v.condition = 50 end
+			v.condition = math.max(0, math.min(100, v.condition))
+			if type(v.reliability) ~= "number" then v.reliability = 70 end
+			v.reliability = math.max(0, math.min(100, v.reliability))
+			if type(v.performanceTier) ~= "number" then v.performanceTier = 0 end
+			v.performanceTier = math.max(0, math.min(5, v.performanceTier))
+			if type(v.styleTier) ~= "number" then v.styleTier = 0 end
+			v.styleTier = math.max(0, math.min(5, v.styleTier))
+			if type(v.mileage) ~= "number" then v.mileage = 0 end
+			v.mileage = math.max(0, v.mileage)
+			if type(v.lastServiceAge) ~= "number" then v.lastServiceAge = age end
+			if type(v.lastBreakdownAge) ~= "number" then v.lastBreakdownAge = 0 end
+			if type(v.upgrades) ~= "table" then v.upgrades = {} end
+		end
+	end
+	
+	-- Property field validation + clamping
+	if state.Assets.Properties then
+		for _, p in ipairs(state.Assets.Properties) do
+			if type(p.cleanliness) ~= "number" then p.cleanliness = 70 end
+			p.cleanliness = math.max(0, math.min(100, p.cleanliness))
+			if type(p.renovationLevel) ~= "number" then p.renovationLevel = 0 end
+			p.renovationLevel = math.max(0, p.renovationLevel)
+			if type(p.gardenAge) ~= "number" then p.gardenAge = 0 end
+			if type(p.lastCleanAge) ~= "number" then p.lastCleanAge = age end
+			if type(p.lastPestAge) ~= "number" then p.lastPestAge = 0 end
+			if p.gardenState ~= nil and type(p.gardenState) ~= "string" then p.gardenState = nil end
+		end
+	end
+end
+
 function LifeBackend:tickVehicleDepreciation(state)
+	-- CRITICAL: Validate assets before processing to prevent nil math
+	self:validateAssets(state)
+	
 	state.Assets = state.Assets or {}
 	local vehicles = state.Assets.Vehicles or {}
 
@@ -16850,9 +17245,104 @@ function LifeBackend:tickVehicleDepreciation(state)
 				local depreciationAmount = math.floor(vehicle.value * depreciationRate)
 				vehicle.value = math.max(500, vehicle.value - depreciationAmount) -- Minimum $500 scrap value
 
-				-- Condition also degrades slightly each year (1-5%)
+				-- Condition degrades each year (1-5%)
 				if vehicle.condition then
 					vehicle.condition = math.max(0, vehicle.condition - RANDOM:NextInteger(1, 5))
+				end
+				
+				-- ═══════════════════════════════════════════════════════════════════════
+				-- VEHICLE STAT DECAY: Reliability, mileage, and maintenance consequences
+				-- All fields use safe defaults via (field or default) pattern
+				-- ═══════════════════════════════════════════════════════════════════════
+				
+				-- Add annual mileage (8,000-15,000 miles per year)
+				local currentMileage = type(vehicle.mileage) == "number" and vehicle.mileage or 0
+				vehicle.mileage = currentMileage + RANDOM:NextInteger(8000, 15000)
+				
+				-- Reliability decays based on mileage and condition
+				local currentReliability = type(vehicle.reliability) == "number" and vehicle.reliability or 80
+				local currentCondition = type(vehicle.condition) == "number" and vehicle.condition or 50
+				local reliabilityDecay = 2 -- Base decay
+				if currentCondition < 30 then reliabilityDecay = reliabilityDecay + 3 end
+				if vehicle.mileage > 100000 then reliabilityDecay = reliabilityDecay + 2 end
+				if vehicle.mileage > 200000 then reliabilityDecay = reliabilityDecay + 3 end
+				
+				-- If car was serviced this year, much less decay
+				local lastService = type(vehicle.lastServiceAge) == "number" and vehicle.lastServiceAge or 0
+				local currentAge = state.Age or 0
+				if lastService == currentAge then
+					reliabilityDecay = math.max(0, reliabilityDecay - 4)
+				end
+				
+				vehicle.reliability = math.max(0, math.min(100, currentReliability - reliabilityDecay))
+				
+				-- LOW RELIABILITY: Random breakdowns with COOLDOWN (not every year!)
+				local lastBreakdown = type(vehicle.lastBreakdownAge) == "number" and vehicle.lastBreakdownAge or 0
+				local yearsSinceBreakdown = currentAge - lastBreakdown
+				if vehicle.reliability < 30 and yearsSinceBreakdown >= 2 then
+					-- 25% chance, but only if at least 2 years since last breakdown
+					if RANDOM:NextInteger(1, 100) <= 25 then
+						local repairCost = RANDOM:NextInteger(500, 3000)
+						state.Money = math.max(0, (state.Money or 0) - repairCost)
+						vehicle.lastBreakdownAge = currentAge
+						vehicle.condition = math.max(0, currentCondition - 10) -- Breakdown damages condition
+						vehicle.reliability = math.min(100, (vehicle.reliability or 30) + 15) -- Repair fixes some reliability
+						state.Flags = state.Flags or {}
+						state.Flags.car_broke_down = true
+						appendFeed(state, string.format("🚗💨 Your %s broke down! Emergency repair cost $%d. Consider regular maintenance!", vehicle.name or "car", repairCost))
+					end
+				end
+				
+				-- LOW CONDITION WARNING (once per drop below threshold)
+				state.Flags = state.Flags or {}
+				if currentCondition < 20 and not state.Flags._low_condition_warned then
+					state.Flags._low_condition_warned = true
+					appendFeed(state, string.format("⚠️ Your %s is in rough shape (Condition: %d%%). Get it serviced!", vehicle.name or "car", currentCondition))
+				elseif currentCondition >= 40 then
+					state.Flags._low_condition_warned = nil
+				end
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- PROPERTY CLEANLINESS DECAY: Houses get dirty over time!
+	-- All fields use safe defaults to prevent nil math on old saves
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.Assets and state.Assets.Properties then
+		for _, property in ipairs(state.Assets.Properties) do
+			local currentClean = type(property.cleanliness) == "number" and property.cleanliness or 70
+			local cleanDecay = RANDOM:NextInteger(5, 15)
+			if state.Flags and state.Flags.has_children then
+				cleanDecay = cleanDecay + 5
+			end
+			property.cleanliness = math.max(0, math.min(100, currentClean - cleanDecay))
+			
+			-- LOW CLEANLINESS CONSEQUENCES (with pest cooldown)
+			if property.cleanliness < 20 then
+				self:applyStatChanges(state, { Happiness = -3 })
+				local lastPest = type(property.lastPestAge) == "number" and property.lastPestAge or 0
+				local currentAge = state.Age or 0
+				if (currentAge - lastPest) >= 2 and RANDOM:NextInteger(1, 100) <= 20 then
+					property.lastPestAge = currentAge
+					appendFeed(state, "🪳 Your home is so messy, you found bugs! Time for a deep clean...")
+					state.Flags = state.Flags or {}
+					state.Flags.pest_problem = true
+				end
+			end
+			
+			-- Garden aging: planted → growing → harvestable over time
+			local gardenAge = type(property.gardenAge) == "number" and property.gardenAge or 0
+			if property.gardenState == "planted" then
+				property.gardenAge = gardenAge + 1
+				if property.gardenAge >= 1 then
+					property.gardenState = "growing"
+				end
+			elseif property.gardenState == "growing" then
+				property.gardenAge = gardenAge + 1
+				if property.gardenAge >= 2 then
+					property.gardenState = "harvestable"
+					appendFeed(state, "🌻 Your garden is ready to harvest! Visit the My Stuff tab!")
 				end
 			end
 		end
@@ -20122,6 +20612,31 @@ function LifeBackend:handleAgeUp(player)
 	state.Flags.just_hired = nil    -- Allow new hire events again
 	state.Flags.worked_hard_this_year = nil  -- CRITICAL FIX #931: Reset work hard flag for new year
 	state.Flags.noticed_by_boss = nil        -- Reset boss notice flag
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HEAT DECAY: Criminal heat decreases by 15 each year you don't commit crimes.
+	-- This encourages strategic crime timing - commit big crimes then lay low.
+	-- If player committed crimes this year, heat doesn't decay (tracked by rate limiter).
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentHeat = type(state.Flags.criminal_heat) == "number" and state.Flags.criminal_heat or 0
+	if currentHeat > 0 then
+		local heatDecay = 15 -- Base decay per year
+		-- If player has in_mob, heat decays slower (mob draws attention)
+		if state.Flags.in_mob then heatDecay = 10 end
+		state.Flags.criminal_heat = math.max(0, currentHeat - heatDecay)
+		-- If heat drops to 0, player is off the radar
+		if state.Flags.criminal_heat == 0 then
+			state.Flags.wanted = nil
+			state.Flags.police_investigating = nil
+		end
+	end
+	-- High heat triggers police investigation flag
+	if currentHeat >= 60 then
+		state.Flags.wanted = true
+		state.Flags.police_investigating = true
+	elseif currentHeat >= 40 then
+		state.Flags.police_investigating = true
+	end
 
 	-- AAA FIX: Clear feed message tracking for new year (prevents duplicate prevention from persisting)
 	state._feedMessages = nil
@@ -23592,7 +24107,6 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		if not hasRequiredFlag then
 			if activity.requiresFlag == "is_royalty" then
 				-- Accept multiple ways to be royalty
-				-- CRITICAL FIX #509: Added born_royal to the check for consistency
 				hasRequiredFlag = state.Flags.royal_birth 
 					or state.Flags.is_royal
 					or state.Flags.born_royal
@@ -23610,6 +24124,21 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				-- Accept multiple ways to be dating royalty
 				hasRequiredFlag = state.Flags.royal_romance 
 					or (state.Relationships and state.Relationships.partner and state.Relationships.partner.isRoyalty)
+			-- CRITICAL FIX: Vehicle ownership flag aliases!
+			-- Backend sets has_vehicle/has_car but activities may use owns_vehicle
+			elseif activity.requiresFlag == "has_vehicle" or activity.requiresFlag == "owns_vehicle" or activity.requiresFlag == "has_car" then
+				hasRequiredFlag = state.Flags.has_vehicle
+					or state.Flags.has_car
+					or state.Flags.owns_vehicle
+					or (state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0)
+			-- CRITICAL FIX: Home ownership flag aliases!
+			-- Backend sets homeowner/has_property but activities may use has_own_place
+			elseif activity.requiresFlag == "homeowner" or activity.requiresFlag == "has_own_place" or activity.requiresFlag == "has_property" then
+				hasRequiredFlag = state.Flags.homeowner
+					or state.Flags.has_property
+					or state.Flags.has_own_place
+					or state.Flags.owns_home
+					or (state.Assets and state.Assets.Properties and #state.Assets.Properties > 0)
 			end
 		end
 
@@ -23630,6 +24159,10 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				helpfulMessage = "This activity requires you to be in the mob."
 			elseif activity.requiresFlag == "dating_royalty" then
 				helpfulMessage = "You need to be dating a royal first!"
+			elseif activity.requiresFlag == "has_vehicle" or activity.requiresFlag == "owns_vehicle" or activity.requiresFlag == "has_car" then
+				helpfulMessage = "🚗 You need to own a vehicle first! Buy one from the Assets screen."
+			elseif activity.requiresFlag == "homeowner" or activity.requiresFlag == "has_own_place" or activity.requiresFlag == "has_property" then
+				helpfulMessage = "🏠 You need to own a home first! Buy one from the Assets screen."
 			end
 			return { success = false, message = helpfulMessage }
 		end
@@ -23677,12 +24210,17 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		local currentAge = state.Age or 0
 		if lastUsedAge and (currentAge - lastUsedAge) < cooldownPeriod then
 			local yearsLeft = cooldownPeriod - (currentAge - lastUsedAge)
-			-- MINOR BUG FIX #17: Proper singular/plural
 			local yearsToWait = math.ceil(yearsLeft)
 			local yearWord = yearsToWait == 1 and "year" or "years"
+			-- CRITICAL FIX: Always return visible feedback for cooldowns!
+			-- Without showResult+showPopup, client silently eats the response
 			return { 
 				success = false, 
-				message = string.format("You need to wait %d more %s before you can do this again.", yearsToWait, yearWord)
+				showResult = true,
+				showPopup = true,
+				message = string.format("⏳ On Cooldown! You can do this again in %d %s.", yearsToWait, yearWord),
+				resultTitle = "⏳ On Cooldown",
+				resultBody = string.format("You already did this recently. Try again in %d %s.", yearsToWait, yearWord),
 			}
 		end
 		-- Record this activity for cooldown tracking (will be set again after success but early record for safety)
@@ -23770,7 +24308,10 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	-- CRITICAL FIX #30: Health insurance reduces medical costs
 	-- Activities with usesInsurance = true get a discount if player has insurance
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local actualCost = activity.cost or 0
+	-- CRITICAL: For choice activities, defer cost to the choice handler (don't charge default)
+	local hasChoiceHandler = activity.choiceHandler ~= nil
+	local choiceIdFromBonus = type(bonus) == "table" and bonus.choiceId or nil
+	local actualCost = (hasChoiceHandler and choiceIdFromBonus) and 0 or (activity.cost or 0)
 	local playerAge = state.Age or 0
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -23854,8 +24395,69 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		end
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CHOICE HANDLER: Process interactive choices (cheap/normal/premium etc.)
+	-- If the activity has a choiceHandler and the player sent a choiceId,
+	-- the handler overrides cost, stats, vehicleEffect, propertyEffect, feed, title.
+	-- This is what makes upgrades/service/cleaning feel like REAL choices.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local choiceId = nil
+	if type(bonus) == "table" and bonus.choiceId then
+		choiceId = bonus.choiceId
+	end
+	
+	local choiceOverrides = nil
+	if activity.choiceHandler and choiceId then
+		local handlerSuccess, handlerResult = pcall(activity.choiceHandler, state, choiceId, RANDOM)
+		if handlerSuccess and type(handlerResult) == "table" then
+			choiceOverrides = handlerResult
+			-- Override the activity fields with choice-specific values
+			if handlerResult.cost then
+				-- Refund the default cost (already deducted above) and charge the choice cost
+				-- Actually, cost hasn't been deducted yet at this point - it happens later
+				-- So we just override the activity cost field
+				activity = shallowCopy(activity) -- Don't mutate the original catalog entry!
+				activity.cost = handlerResult.cost
+				actualCost = handlerResult.cost -- Override actual cost for deduction
+			end
+			if handlerResult.stats then
+				activity.stats = handlerResult.stats
+			end
+			if handlerResult.vehicleEffect then
+				activity.vehicleEffect = handlerResult.vehicleEffect
+			end
+			if handlerResult.propertyEffect then
+				activity.propertyEffect = handlerResult.propertyEffect
+			end
+			if handlerResult.feed then
+				activity.feed = handlerResult.feed
+			end
+			if handlerResult.resultTitle then
+				activity.resultTitle = handlerResult.resultTitle
+				activity.showResultPopup = true
+			end
+			if handlerResult.resultBody then
+				activity.resultBody = handlerResult.resultBody
+			end
+		else
+			if not handlerSuccess then
+				warn("[ACTIVITY] choiceHandler error for " .. activityId .. ":", tostring(handlerResult))
+			end
+		end
+	end
+
+	-- CRITICAL: If choice handler determined the cost, deduct it NOW
+	if choiceOverrides and choiceOverrides.cost and choiceOverrides.cost > 0 then
+		actualCost = choiceOverrides.cost
+		if (state.Money or 0) < actualCost then
+			return { success = false, message = string.format("You can't afford that option ($%d needed).", actualCost), showResult = true }
+		end
+		self:addMoney(state, -actualCost)
+	end
+
 	local deltas = shallowCopy(activity.stats or {})
-	if bonus then
+	-- Only apply bonus multiplier for non-choice activities (choice already has specific values)
+	if bonus and not choiceId then
 		for stat, delta in pairs(deltas) do
 			deltas[stat] = delta + math.ceil(delta * 0.5)
 		end
@@ -24703,16 +25305,144 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		playerLimits.activitiesThisYear = (playerLimits.activitiesThisYear or 0) + 1
 	end
 
-	return { 
+	-- CRITICAL: Validate assets before modifying them (prevents nil math on old saves)
+	self:validateAssets(state)
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- VEHICLE STATS SYSTEM: Apply vehicle effects from activities!
+	-- This creates the progression loop: upgrade → better stats → better events
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local vehicleStatMsg = nil
+	if activity.vehicleEffect and state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
+		local vehicle = state.Assets.Vehicles[1] -- Primary vehicle
+		local effect = activity.vehicleEffect
+		
+		-- All reads use safe type checks to prevent nil math on old saves
+		if effect.condition then
+			local cur = type(vehicle.condition) == "number" and vehicle.condition or 50
+			vehicle.condition = math.max(0, math.min(100, cur + effect.condition))
+		end
+		if effect.reliability then
+			local cur = type(vehicle.reliability) == "number" and vehicle.reliability or 50
+			vehicle.reliability = math.max(0, math.min(100, cur + effect.reliability))
+		end
+		if effect.performanceTier then
+			local oldTier = type(vehicle.performanceTier) == "number" and vehicle.performanceTier or 0
+			local newTier = math.max(0, math.min(5, oldTier + effect.performanceTier))
+			vehicle.performanceTier = newTier
+			if newTier > oldTier then
+				local tierNames = { [1]="Street", [2]="Sport", [3]="Race", [4]="Track", [5]="MAX" }
+				vehicleStatMsg = string.format("⚡ Performance: Tier %d → Tier %d (%s)", oldTier, newTier, tierNames[newTier] or "???")
+			else
+				vehicleStatMsg = "⚡ Already at max performance tier!"
+			end
+		end
+		if effect.styleTier then
+			local oldStyle = type(vehicle.styleTier) == "number" and vehicle.styleTier or 0
+			local newStyle = math.max(0, math.min(5, oldStyle + effect.styleTier))
+			vehicle.styleTier = newStyle
+			if newStyle > oldStyle then
+				local styleNames = { [1]="Clean", [2]="Custom", [3]="Show", [4]="Elite", [5]="ICONIC" }
+				vehicleStatMsg = string.format("🎨 Style: Tier %d → Tier %d (%s)", oldStyle, newStyle, styleNames[newStyle] or "???")
+			else
+				vehicleStatMsg = "🎨 Already at max style tier!"
+			end
+		end
+		-- Update last service age for big condition boosts
+		if effect.condition and effect.condition > 5 then
+			vehicle.lastServiceAge = state.Age or 0
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- PROPERTY STATS SYSTEM: Apply property effects from activities!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local propertyStatMsg = nil
+	if activity.propertyEffect and state.Assets and state.Assets.Properties and #state.Assets.Properties > 0 then
+		local property = state.Assets.Properties[1] -- Primary property
+		local effect = activity.propertyEffect
+		
+		if effect.cleanliness then
+			local cur = type(property.cleanliness) == "number" and property.cleanliness or 50
+			property.cleanliness = math.max(0, math.min(100, cur + effect.cleanliness))
+		end
+		if effect.renovationLevel then
+			local cur = type(property.renovationLevel) == "number" and property.renovationLevel or 0
+			property.renovationLevel = cur + effect.renovationLevel
+			-- Renovations increase property value!
+			local valueBoost = effect.renovationLevel * 5000
+			property.value = (property.value or 100000) + valueBoost
+			propertyStatMsg = string.format("🏠 Home value increased by $%s!", tostring(valueBoost))
+		end
+		if effect.gardenProgress then
+			-- Garden progression chain: nil → "planted" → "growing" → "harvestable"
+			local currentState = property.gardenState
+			if not currentState then
+				property.gardenState = "planted"
+				property.gardenAge = 0
+				propertyStatMsg = "🌱 Seeds planted! Check back next year to water them."
+			elseif currentState == "planted" then
+				property.gardenState = "growing"
+				property.gardenAge = (property.gardenAge or 0) + 1
+				propertyStatMsg = "💧 Watered and fertilized! Your garden is growing nicely."
+			elseif currentState == "growing" then
+				property.gardenState = "harvestable"
+				propertyStatMsg = "🌻 Your garden is ready to harvest! Beautiful!"
+			elseif currentState == "harvestable" then
+				-- Harvest! Give rewards based on garden type
+				local harvestReward = RANDOM:NextInteger(200, 800)
+				self:addMoney(state, harvestReward)
+				property.gardenState = "planted" -- Reset to plant again
+				property.gardenAge = 0
+				propertyStatMsg = string.format("🧺 Harvested! Sold produce for $%d! Replanting...", harvestReward)
+				self:applyStatChanges(state, { Health = 3, Happiness = 5 })
+			end
+		end
+		-- Update last clean age
+		if effect.cleanliness and effect.cleanliness > 10 then
+			property.lastCleanAge = state.Age or 0
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Include result popup data for activities that want interactive popups!
+	-- Activities with showResultPopup=true get a proper card popup instead of just text.
+	-- This makes vehicle upgrades, home improvements, etc. feel INTERACTIVE and meaningful.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: ALWAYS include feedText + showResult so client NEVER shows "none"
+	-- Without these, the accent bar has no color and the text feed shows nothing
+	local feedTextForClient = resultMessage
+	if not feedTextForClient or feedTextForClient == "" then
+		feedTextForClient = string.format("You %s.", activity.feed or ("did " .. activityId))
+	end
+
+	local result = { 
 		success = true, 
-		message = resultMessage, 
+		message = feedTextForClient, 
+		feedText = feedTextForClient, -- Explicit feedText for client text feed
+		showResult = true, -- CRITICAL: Tell client to show the result popup/accent bar
+		wasSuccess = not gotCaught, -- For accent bar color (green vs red)
 		gotCaught = gotCaught,
-		-- CRITICAL: Send actual stat changes to client!
 		statChanges = statChanges,
 		cost = moneyCost,
 		activityId = activityId,
 		activityName = activity.feed or activityId,
 	}
+	
+	-- Add popup data if activity wants a rich result card
+	if activity.showResultPopup then
+		result.showResultPopup = true
+		result.resultTitle = activity.resultTitle
+		-- Build dynamic body with vehicle/property stats
+		local bodyParts = {}
+		if activity.resultBody then table.insert(bodyParts, activity.resultBody) end
+		if vehicleStatMsg then table.insert(bodyParts, vehicleStatMsg) end
+		if propertyStatMsg then table.insert(bodyParts, propertyStatMsg) end
+		result.resultBody = table.concat(bodyParts, "\n\n")
+		result.resultEmoji = activity.resultEmoji
+	end
+	
+	return result
 end
 
 function LifeBackend:handleCrime(player, crimeId, minigameBonus)
@@ -24967,6 +25697,25 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HEAT/WANTED SYSTEM: The more crimes you commit, the higher your heat level!
+	-- Heat increases risk of getting caught and triggers police raids/investigations.
+	-- Heat slowly decays over time if you lay low (no crimes).
+	-- This makes crime feel consequential - you can't just spam crimes forever.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local currentHeat = safeNumFlag(state, "criminal_heat", 0)
+	
+	-- Heat increases risk: every 10 heat = +5% risk
+	local heatRiskPenalty = math.floor(currentHeat / 10) * 5
+	riskModifier = riskModifier + heatRiskPenalty
+	
+	-- Increase heat based on crime severity
+	local heatGain = 5 -- Base heat gain
+	if (crime.risk or 50) >= 70 then heatGain = 15  -- Major crimes: high heat
+	elseif (crime.risk or 50) >= 50 then heatGain = 10 -- Medium crimes
+	end
+	-- Heat is applied after crime attempt (success or failure)
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #700: Minigame WIN = GUARANTEED SUCCESS!
 	-- User complaint: "crime ones even if successful still jail me"
 	-- When a player WINS the minigame, they've EARNED their success - NO JAIL!
@@ -25026,8 +25775,22 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		grantCareerFlag(state, "crime_experience", "crime_success:" .. (crime.name or crimeId))
 		grantCareerFlag(state, "criminal_background", "crime_success:" .. (crime.name or crimeId))
 
+		-- HEAT SYSTEM: Increase heat on successful crime
+		state.Flags.criminal_heat = math.min(100, safeNumFlag(state, "criminal_heat", 0) + heatGain)
+		-- Track total crimes for progression
+		state.Flags.lifetime_crimes = safeNumFlag(state, "lifetime_crimes", 0) + 1
+
 		local crimeName = crime.name or crimeId
-		local message = string.format("💰 Perfect execution! %s succeeded - you got away clean with $%d!", crimeName, reward)
+		local heatWarning = ""
+		local heat = safeNumFlag(state, "criminal_heat", 0)
+		if heat >= 80 then
+			heatWarning = " 🔥🔥🔥 The police are actively hunting you!"
+		elseif heat >= 50 then
+			heatWarning = " 🔥🔥 You're getting too hot - lay low!"
+		elseif heat >= 30 then
+			heatWarning = " 🔥 Your criminal heat is rising..."
+		end
+		local message = string.format("💰 Perfect execution! %s succeeded - you got away clean with $%d!%s", crimeName, reward, heatWarning)
 		self:pushState(player, message)
 		return { 
 			success = true, 
@@ -26715,6 +27478,40 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		return { success = false, message = string.format("This position requires %s.", needed) }
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- GPA MATTERS! Higher GPA = better interview boost, low GPA = harder to get hired
+	-- This makes school choices actually meaningful for career outcomes!
+	-- GPA bonus is stored and applied during interview score calculation below
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local gpaBonus = 0
+	local gpaMessage = nil
+	local eduData = state.EducationData
+	if eduData and (eduData.GPA or eduData.GraduationGPA or eduData.FinalGPA) then
+		local gpa = eduData.GraduationGPA or eduData.FinalGPA or eduData.GPA
+		if type(gpa) == "number" then
+			if gpa >= 3.8 then
+				gpaBonus = 20 -- Top of class - massive boost
+				gpaMessage = "Your amazing GPA (%.1f) impresses the interviewer! (+20%% boost)"
+			elseif gpa >= 3.5 then
+				gpaBonus = 12 -- Honors student
+				gpaMessage = "Your strong GPA (%.1f) gives you an edge! (+12%% boost)"
+			elseif gpa >= 3.0 then
+				gpaBonus = 5 -- Good student
+				gpaMessage = "Your solid GPA (%.1f) helps your application. (+5%% boost)"
+			elseif gpa >= 2.5 then
+				gpaBonus = 0 -- Average - neutral
+			elseif gpa >= 2.0 then
+				gpaBonus = -8 -- Below average
+				gpaMessage = "Your low GPA (%.1f) raises concerns... (-8%% penalty)"
+			else
+				gpaBonus = -15 -- Near-failing
+				gpaMessage = "Your poor GPA (%.1f) is a serious red flag. (-15%% penalty)"
+			end
+			-- Only apply GPA bonus for jobs that care about education (requirement field exists)
+			if not job.requirement then gpaBonus = 0 end
+		end
+	end
+
 	-- CRITICAL FIX: Check minStats requirements (for physical/demanding jobs)
 	if job.minStats then
 		state.Stats = state.Stats or {}
@@ -27109,9 +27906,9 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		local gpa = state.EducationData.GPA or 0
 		-- GPA 4.0 = +10% bonus, GPA 2.0 = -5% penalty
 		if gpa >= 3.8 then
-			gpaBonus = 0.10 -- Summa cum laude - excellent!
+			gpaBonus = 0.10 -- Top of class - excellent!
 		elseif gpa >= 3.5 then
-			gpaBonus = 0.07 -- Magna cum laude - very good
+			gpaBonus = 0.07 -- High Honors - very good
 		elseif gpa >= 3.0 then
 			gpaBonus = 0.03 -- Dean's list - above average
 		elseif gpa >= 2.5 then
@@ -27294,6 +28091,20 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 	-- Otherwise, for competitive jobs, return interview event for server-side flow
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local accepted = false
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- APPLY GPA BONUS to interview score!
+	-- High GPA students have an easier time in interviews, poor students struggle more
+	-- This makes school performance actually MATTER for career outcomes!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if hasClientInterviewScore and gpaBonus ~= 0 then
+		clientInterviewScore = math.clamp(clientInterviewScore + gpaBonus, 0, 100)
+		if gpaMessage then
+			local eduData2 = state.EducationData
+			local gpa = eduData2 and (eduData2.GraduationGPA or eduData2.FinalGPA or eduData2.GPA) or 0
+			print(string.format("[JOB APPLICATION] GPA bonus applied: %+d%% (GPA: %.1f) -> adjusted score: %d", gpaBonus, gpa, clientInterviewScore))
+		end
+	end
 
 	if hasClientInterviewScore then
 		-- Client already did the interview - use their score!
@@ -29302,6 +30113,56 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 		skillBonus = asset.skillBonus,
 		unlocksCareers = asset.unlocksCareers,
 	}
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- VEHICLE STATS SYSTEM: Initialize vehicle-specific stats for retention!
+	-- These stats create progression, consequences, and repeatable gameplay loops.
+	-- Condition degrades over time → needs service → breakdown events
+	-- Performance/Style tiers → upgradeable → affects events/racing/crime
+	-- Reliability → hidden issues → diagnostic discovery → repair chains
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if assetType == "Vehicles" then
+		-- Determine base stats from vehicle price tier
+		local price = asset.price or 0
+		local isSupercar = price >= 200000 or (asset.tier and (asset.tier == "supercar" or asset.tier == "luxury" or asset.tier == "exotic"))
+		local isLuxury = price >= 80000 or (asset.tier and asset.tier == "luxury")
+		
+		storedAsset.condition = 100 -- Brand new = perfect condition
+		storedAsset.reliability = isSupercar and 85 or (isLuxury and 90 or 95) -- Supercars need more maintenance
+		storedAsset.performanceTier = isSupercar and 3 or (isLuxury and 2 or (price >= 30000 and 1 or 0))
+		storedAsset.styleTier = isSupercar and 3 or (isLuxury and 2 or (price >= 30000 and 1 or 0))
+		storedAsset.mileage = 0
+		storedAsset.lastServiceAge = state.Age or 0
+		storedAsset.lastBreakdownAge = 0 -- Prevent immediate breakdown on new car
+		storedAsset.upgrades = {} -- Track installed upgrades
+		storedAsset.nickname = nil -- Player can name their car
+		storedAsset.styleTag = nil -- "Matte Black", "Neon Night", etc.
+		storedAsset.purchasePrice = asset.price or 0
+		
+		-- Set supercar flags for event system
+		if isSupercar then
+			state.Flags.supercar_owner = true
+			state.Flags.owns_fast_car = true
+		end
+		state.Flags.has_vehicle = true
+		state.Flags.has_car = true
+		state.Flags.owns_vehicle = true -- Set ALL vehicle flag variants!
+	end
+	
+	-- PROPERTY STATS: Initialize property-specific stats
+	if assetType == "Properties" then
+		storedAsset.cleanliness = 100 -- Brand new = spotless
+		storedAsset.gardenState = nil -- nil = no garden, "planted" = growing, "mature" = harvestable
+		storedAsset.gardenType = nil -- "veggies", "flowers", "herbs"
+		storedAsset.gardenAge = 0
+		storedAsset.lastCleanAge = state.Age or 0
+		storedAsset.renovationLevel = 0
+		
+		state.Flags.homeowner = true
+		state.Flags.has_property = true
+		state.Flags.has_own_place = true
+		state.Flags.owns_home = true -- Set ALL home flag variants!
+	end
 
 	table.insert(state.Assets[assetType], storedAsset)
 
@@ -31767,6 +32628,67 @@ local InteractionEffects = {
 				return outcome.text
 			end,
 		},
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- NEW FRIEND ACTIONS: More variety and drama!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		road_trip = {
+			delta = 10,
+			showResult = true,
+			cost = 200,
+			message = function(state, relationship, payload)
+				local friendName = (relationship and relationship.name) or "your friend"
+				local outcomes = {
+					{ text = "🚗 Epic road trip with " .. friendName .. "! Made incredible memories!", delta = 12, happiness = 10 },
+					{ text = "🗺️ Got lost with " .. friendName .. " on the road trip but that made it even more fun!", delta = 10, happiness = 8 },
+					{ text = "🚗 " .. friendName .. " was a terrible navigator but you had a blast anyway!", delta = 8, happiness = 7 },
+					{ text = "⛽ The car broke down during the road trip with " .. friendName .. ". You bonded over the disaster.", delta = 6, happiness = 3 },
+				}
+				return outcomes[RANDOM:NextInteger(1, #outcomes)]
+			end,
+		},
+		game_night = {
+			delta = 6,
+			showResult = true,
+			message = function(state, relationship, payload)
+				local friendName = (relationship and relationship.name) or "your friend"
+				local outcomes = {
+					{ text = "🎲 Game night with " .. friendName .. " was a blast! You totally won!", delta = 8, happiness = 8 },
+					{ text = "🎮 You and " .. friendName .. " played games all night. Lost track of time!", delta = 7, happiness = 7 },
+					{ text = "🎲 " .. friendName .. " is a SORE LOSER! Game night got a bit tense...", delta = 2, happiness = 3 },
+					{ text = "🏆 " .. friendName .. " destroyed you in every game but you had fun!", delta = 5, happiness = 5 },
+				}
+				return outcomes[RANDOM:NextInteger(1, #outcomes)]
+			end,
+		},
+		gossip = {
+			delta = -2,
+			showResult = true,
+			message = function(state, relationship, payload)
+				local friendName = (relationship and relationship.name) or "your friend"
+				local outcomes = {
+					{ text = "🗣️ You and " .. friendName .. " gossiped about everyone. Bonding over drama!", delta = 5, happiness = 5 },
+					{ text = "🗣️ " .. friendName .. " told you a HUGE secret! This is juicy...", delta = 4, happiness = 3 },
+					{ text = "😬 " .. friendName .. " found out you gossiped about them! They're upset.", delta = -10, happiness = -5 },
+					{ text = "🤫 The gossip session got intense. You know too much now.", delta = 3, happiness = 2 },
+				}
+				return outcomes[RANDOM:NextInteger(1, #outcomes)]
+			end,
+		},
+		lend_money = {
+			delta = 8,
+			showResult = true,
+			cost = 500,
+			message = function(state, relationship, payload)
+				local friendName = (relationship and relationship.name) or "your friend"
+				local outcomes = {
+					{ text = "💸 You lent $500 to " .. friendName .. ". They promised to pay it back. (They won't)", delta = 10, happiness = 3 },
+					{ text = "💸 " .. friendName .. " was SO grateful for the loan. True friend!", delta = 12, happiness = 5 },
+					{ text = "💸 You lent " .. friendName .. " money. They immediately bought something stupid with it.", delta = 4, happiness = -3 },
+					{ text = "💸 " .. friendName .. " actually paid you back the next month! Rare.", delta = 15, happiness = 8 },
+				}
+				return outcomes[RANDOM:NextInteger(1, #outcomes)]
+			end,
+		},
 		make_friend = {
 			forceNewRelationship = true,
 			delta = 12,
@@ -31976,7 +32898,81 @@ local InteractionEffects = {
 		ignore = { delta = 0, message = "You ignored them." },
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Add "argue" enemy action (user request)
+		-- NEW ENEMY ACTIONS: More drama and variety!
+		-- User request: "more relationship stuff (better drama/enemies)"
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		spread_rumor = {
+			delta = -10,
+			showResult = true,
+			message = function(state, relationship, payload)
+				local enemyName = (relationship and relationship.name) or "your enemy"
+				local outcomes = {
+					{ text = "🗣️ You spread a nasty rumor about " .. enemyName .. ". It's making the rounds...", delta = -12, happiness = 3 },
+					{ text = "📱 You posted about " .. enemyName .. " online. It went viral! Their reputation is tanking.", delta = -15, happiness = 5 },
+					{ text = "💬 The rumor backfired! " .. enemyName .. " found out you started it. They're furious AND people think you're petty.", delta = -8, happiness = -5 },
+					{ text = "🤫 You whispered to mutual friends about " .. enemyName .. ". Some believed you, some didn't.", delta = -10, happiness = 2 },
+				}
+				return outcomes[RANDOM:NextInteger(1, #outcomes)]
+			end,
+		},
+		confront = {
+			delta = -5,
+			showResult = true,
+			message = function(state, relationship, payload)
+				local enemyName = (relationship and relationship.name) or "your enemy"
+				local outcomes = {
+					{ text = "😤 You confronted " .. enemyName .. " about everything. They actually apologized! Maybe there's hope.", delta = 15, happiness = 8 },
+					{ text = "🗯️ The confrontation with " .. enemyName .. " turned into a screaming match. Made things worse.", delta = -15, happiness = -5 },
+					{ text = "🤝 You both aired your grievances. Agreed to stay out of each other's way.", delta = 5, happiness = 3 },
+					{ text = "😤 " .. enemyName .. " laughed in your face when you tried to talk it out. Infuriating!", delta = -10, happiness = -8 },
+				}
+				return outcomes[RANDOM:NextInteger(1, #outcomes)]
+			end,
+		},
+		sabotage = {
+			delta = -15,
+			showResult = true,
+			message = function(state, relationship, payload)
+				local enemyName = (relationship and relationship.name) or "your enemy"
+				local outcomes = {
+					{ text = "💣 You sabotaged " .. enemyName .. "'s project at work/school. They got in big trouble!", delta = -20, happiness = 8 },
+					{ text = "🔧 You messed with " .. enemyName .. "'s car. They had to walk everywhere for a week!", delta = -18, happiness = 5 },
+					{ text = "🚨 Your sabotage plan backfired! " .. enemyName .. " has evidence and you're in deep trouble!", delta = -10, happiness = -15, health = -3 },
+					{ text = "💥 You caused " .. enemyName .. " major problems. They suspect it was you but can't prove it.", delta = -16, happiness = 6 },
+				}
+				return outcomes[RANDOM:NextInteger(1, #outcomes)]
+			end,
+		},
+		stalk = {
+			delta = -3,
+			showResult = true,
+			message = function(state, relationship, payload)
+				local enemyName = (relationship and relationship.name) or "your enemy"
+				local outcomes = {
+					{ text = "👁️ You've been watching " .. enemyName .. "'s social media obsessively. You know their schedule now.", delta = -2, happiness = -2, setFlags = { stalker_tendency = true } },
+					{ text = "📱 You checked " .. enemyName .. "'s posts. They seem to be doing really well. It made you angry.", delta = -5, happiness = -5 },
+					{ text = "🕵️ You followed " .. enemyName .. " discreetly. They went to a restaurant with YOUR ex-friend. RAGE.", delta = -8, happiness = -10 },
+					{ text = "⚠️ " .. enemyName .. " noticed you watching them! They called you a creep in front of everyone!", delta = -10, happiness = -8 },
+				}
+				return outcomes[RANDOM:NextInteger(1, #outcomes)]
+			end,
+		},
+
+		-- Friend actions that can also apply to enemies in some contexts
+		road_trip = nil, -- Not applicable to enemies
+		game_night = nil,
+		gossip = {
+			delta = -5,
+			showResult = true,
+			message = function(state, relationship, payload)
+				local enemyName = (relationship and relationship.name) or "your enemy"
+				return { text = "🗣️ You gossiped about " .. enemyName .. " to mutual friends. The drama spreads!", delta = -8, happiness = 2 }
+			end,
+		},
+		lend_money = nil, -- Not lending money to enemies!
+
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- ORIGINAL: "argue" enemy action
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		argue = {
 			delta = -8,
@@ -34762,6 +35758,36 @@ function LifeBackend:handleJoinMob(player, familyId)
 	local success, message = MafiaSystem:joinFamily(state, familyId)
 	if not success then
 		return { success = false, message = message or "The family rejected you." }
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Set ActivePath and mafia flags when joining mob via ActivityScreen!
+	-- BUG: Player joins mafia via ActivityScreen "Join" button but StoryPathsScreen
+	-- shows NO active path because handleJoinMob never set ActivePath/Paths.active.
+	-- The startStoryPath function sets these, but handleJoinMob bypasses it entirely.
+	-- FIX: Set the same flags that startStoryPath("mafia") sets.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	state.Paths = state.Paths or {}
+	state.Paths.active = "mafia"
+	state.ActivePath = "mafia"
+	state.Paths.mafia = state.Paths.mafia or 0
+	
+	state.Flags = state.Flags or {}
+	state.Flags.mafia_path_active = true
+	state.Flags.mafia_path = true
+	state.Flags.mafia_gamepass = true
+	state.Flags.in_mob = true
+	state.Flags.mafia_member = true
+	state.Flags.primary_wish_type = state.Flags.primary_wish_type or "mafia"
+	-- Initialize progress tracking
+	if not state.Flags.mafia_progress then
+		state.Flags.mafia_progress = 0
+	end
+	
+	-- Set milestone
+	state.Milestones = state.Milestones or {}
+	if not state.Milestones["joined_mafia"] then
+		state.Milestones["joined_mafia"] = { age = state.Age or 0, year = os.date("%Y") }
 	end
 
 	local msg = message or "You've joined the crime family."

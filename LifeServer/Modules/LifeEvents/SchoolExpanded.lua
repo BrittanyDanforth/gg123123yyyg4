@@ -941,7 +941,7 @@ SchoolExpanded.events = {
 						state:ModifyStat("Smarts", 5)
 						state.Flags = state.Flags or {}
 						state.Flags.honors_graduate = true
-						state:AddFeed("🎓 Graduated with honors! Summa Cum Laude!")
+						state:AddFeed("🎓 Graduated top of your class! Highest Honors!")
 					elseif roll < 0.80 then
 						state:ModifyStat("Happiness", 12)
 						state:ModifyStat("Smarts", 3)

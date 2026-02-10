@@ -4526,16 +4526,18 @@ function Minigames:createCombatGame()
 	self.combatTitle.ZIndex = 203
 	self.combatTitle.Parent = header
 
-	-- Health bars container
+	-- Health bars container - CRITICAL FIX: Use scale positioning to prevent overlap on small viewports
+	-- BUG: Fixed px() positions caused health bars, narrative, prompt, and buttons to overlap
+	-- on viewports like 1028x457 where the card is only ~402px tall
 	local healthContainer = Instance.new("Frame")
-	healthContainer.Size = UDim2.new(0.95, 0, 0, px(70))
+	healthContainer.Size = UDim2.new(0.95, 0, 0.1, 0)
 	healthContainer.AnchorPoint = Vector2.new(0.5, 0)
-	healthContainer.Position = UDim2.new(0.5, 0, 0, px(70))
+	healthContainer.Position = UDim2.new(0.5, 0, 0.1, 0)
 	healthContainer.BackgroundTransparency = 1
 	healthContainer.ZIndex = 202
 	healthContainer.Parent = self.combatCard
 
-	-- Player health
+	-- Player health - CRITICAL FIX: Use scale-based child sizing to prevent overlap
 	local playerHealthFrame = Instance.new("Frame")
 	playerHealthFrame.Size = UDim2.new(0.48, 0, 1, 0)
 	playerHealthFrame.BackgroundColor3 = Color3.fromRGB(30, 40, 50)
@@ -4544,20 +4546,24 @@ function Minigames:createCombatGame()
 	corner(playerHealthFrame, px(8))
 
 	local playerHealthLabel = Instance.new("TextLabel")
-	playerHealthLabel.Size = UDim2.new(1, 0, 0, px(20))
+	playerHealthLabel.Size = UDim2.new(1, 0, 0.3, 0)
 	playerHealthLabel.BackgroundTransparency = 1
 	playerHealthLabel.Font = F.Medium
 	playerHealthLabel.TextSize = textSize(12)
+	playerHealthLabel.TextScaled = true
 	playerHealthLabel.TextColor3 = C.White
 	playerHealthLabel.Text = "👤 YOU"
 	playerHealthLabel.ZIndex = 204
 	playerHealthLabel.Parent = playerHealthFrame
-	pad(playerHealthLabel, px(8), 0, px(4), 0)
+	local phTsc = Instance.new("UITextSizeConstraint")
+	phTsc.MaxTextSize = 14
+	phTsc.MinTextSize = 6
+	phTsc.Parent = playerHealthLabel
 
 	local playerBarBg = Instance.new("Frame")
-	playerBarBg.Size = UDim2.new(0.9, 0, 0, px(20))
+	playerBarBg.Size = UDim2.new(0.9, 0, 0.3, 0)
 	playerBarBg.AnchorPoint = Vector2.new(0.5, 0)
-	playerBarBg.Position = UDim2.new(0.5, 0, 0, px(24))
+	playerBarBg.Position = UDim2.new(0.5, 0, 0.3, 0)
 	playerBarBg.BackgroundColor3 = C.Gray700
 	playerBarBg.ZIndex = 204
 	playerBarBg.Parent = playerHealthFrame
@@ -4571,18 +4577,23 @@ function Minigames:createCombatGame()
 	pill(self.playerHealthBar)
 
 	self.playerHealthText = Instance.new("TextLabel")
-	self.playerHealthText.Size = UDim2.new(1, 0, 0, px(16))
+	self.playerHealthText.Size = UDim2.new(1, 0, 0.3, 0)
 	self.playerHealthText.AnchorPoint = Vector2.new(0.5, 0)
-	self.playerHealthText.Position = UDim2.new(0.5, 0, 0, px(48))
+	self.playerHealthText.Position = UDim2.new(0.5, 0, 0.65, 0)
 	self.playerHealthText.BackgroundTransparency = 1
 	self.playerHealthText.Font = F.Title
 	self.playerHealthText.TextSize = textSize(14)
+	self.playerHealthText.TextScaled = true
 	self.playerHealthText.TextColor3 = C.Green
 	self.playerHealthText.Text = "100 HP"
 	self.playerHealthText.ZIndex = 204
 	self.playerHealthText.Parent = playerHealthFrame
+	local phpTsc = Instance.new("UITextSizeConstraint")
+	phpTsc.MaxTextSize = 16
+	phpTsc.MinTextSize = 6
+	phpTsc.Parent = self.playerHealthText
 
-	-- Opponent health
+	-- Opponent health - CRITICAL FIX: Scale-based child sizing
 	local oppHealthFrame = Instance.new("Frame")
 	oppHealthFrame.Size = UDim2.new(0.48, 0, 1, 0)
 	oppHealthFrame.Position = UDim2.new(0.52, 0, 0, 0)
@@ -4592,20 +4603,24 @@ function Minigames:createCombatGame()
 	corner(oppHealthFrame, px(8))
 
 	self.oppNameLabel = Instance.new("TextLabel")
-	self.oppNameLabel.Size = UDim2.new(1, 0, 0, px(20))
+	self.oppNameLabel.Size = UDim2.new(1, 0, 0.3, 0)
 	self.oppNameLabel.BackgroundTransparency = 1
 	self.oppNameLabel.Font = F.Medium
 	self.oppNameLabel.TextSize = textSize(12)
+	self.oppNameLabel.TextScaled = true
 	self.oppNameLabel.TextColor3 = C.White
 	self.oppNameLabel.Text = "😤 OPPONENT"
 	self.oppNameLabel.ZIndex = 204
 	self.oppNameLabel.Parent = oppHealthFrame
-	pad(self.oppNameLabel, px(8), 0, px(4), 0)
+	local onTsc = Instance.new("UITextSizeConstraint")
+	onTsc.MaxTextSize = 14
+	onTsc.MinTextSize = 6
+	onTsc.Parent = self.oppNameLabel
 
 	local oppBarBg = Instance.new("Frame")
-	oppBarBg.Size = UDim2.new(0.9, 0, 0, px(20))
+	oppBarBg.Size = UDim2.new(0.9, 0, 0.3, 0)
 	oppBarBg.AnchorPoint = Vector2.new(0.5, 0)
-	oppBarBg.Position = UDim2.new(0.5, 0, 0, px(24))
+	oppBarBg.Position = UDim2.new(0.5, 0, 0.3, 0)
 	oppBarBg.BackgroundColor3 = C.Gray700
 	oppBarBg.ZIndex = 204
 	oppBarBg.Parent = oppHealthFrame
@@ -4619,58 +4634,78 @@ function Minigames:createCombatGame()
 	pill(self.oppHealthBar)
 
 	self.oppHealthText = Instance.new("TextLabel")
-	self.oppHealthText.Size = UDim2.new(1, 0, 0, px(16))
+	self.oppHealthText.Size = UDim2.new(1, 0, 0.3, 0)
 	self.oppHealthText.AnchorPoint = Vector2.new(0.5, 0)
-	self.oppHealthText.Position = UDim2.new(0.5, 0, 0, px(48))
+	self.oppHealthText.Position = UDim2.new(0.5, 0, 0.65, 0)
 	self.oppHealthText.BackgroundTransparency = 1
 	self.oppHealthText.Font = F.Title
 	self.oppHealthText.TextSize = textSize(14)
+	self.oppHealthText.TextScaled = true
 	self.oppHealthText.TextColor3 = C.Red
 	self.oppHealthText.Text = "100 HP"
 	self.oppHealthText.ZIndex = 204
 	self.oppHealthText.Parent = oppHealthFrame
+	local ohpTsc = Instance.new("UITextSizeConstraint")
+	ohpTsc.MaxTextSize = 16
+	ohpTsc.MinTextSize = 6
+	ohpTsc.Parent = self.oppHealthText
 
-	-- Round indicator
+	-- Round indicator - CRITICAL FIX: Scale-based Y position to prevent overlap
 	self.combatRound = Instance.new("TextLabel")
-	self.combatRound.Size = UDim2.new(0.9, 0, 0, px(24))
+	self.combatRound.Size = UDim2.new(0.9, 0, 0.04, 0)
 	self.combatRound.AnchorPoint = Vector2.new(0.5, 0)
-	self.combatRound.Position = UDim2.new(0.5, 0, 0, px(145))
+	self.combatRound.Position = UDim2.new(0.5, 0, 0.21, 0)
 	self.combatRound.BackgroundTransparency = 1
 	self.combatRound.Font = F.Medium
 	self.combatRound.TextSize = textSize(14)
+	self.combatRound.TextScaled = true
 	self.combatRound.TextColor3 = C.Amber
 	self.combatRound.Text = "⚔️ ROUND 1"
 	self.combatRound.ZIndex = 202
 	self.combatRound.Parent = self.combatCard
+	local crTsc = Instance.new("UITextSizeConstraint")
+	crTsc.MaxTextSize = 16
+	crTsc.MinTextSize = 8
+	crTsc.Parent = self.combatRound
 
-	-- Narrative text area
+	-- Narrative text area - CRITICAL FIX: Scale-based positioning
 	self.combatNarrative = Instance.new("TextLabel")
-	self.combatNarrative.Size = UDim2.new(0.9, 0, 0, px(60))
+	self.combatNarrative.Size = UDim2.new(0.9, 0, 0.1, 0)
 	self.combatNarrative.AnchorPoint = Vector2.new(0.5, 0)
-	self.combatNarrative.Position = UDim2.new(0.5, 0, 0, px(170))
+	self.combatNarrative.Position = UDim2.new(0.5, 0, 0.26, 0)
 	self.combatNarrative.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
 	self.combatNarrative.Font = F.Body
-	self.combatNarrative.TextSize = textSize(14)
+	self.combatNarrative.TextSize = textSize(13)
+	self.combatNarrative.TextScaled = true
 	self.combatNarrative.TextColor3 = C.White
 	self.combatNarrative.TextWrapped = true
 	self.combatNarrative.Text = "The fight is about to begin..."
 	self.combatNarrative.ZIndex = 202
 	self.combatNarrative.Parent = self.combatCard
 	corner(self.combatNarrative, px(8))
-	pad(self.combatNarrative, px(12), px(12), px(8), px(8))
+	pad(self.combatNarrative, px(8), px(8), px(6), px(6))
+	local cnTsc = Instance.new("UITextSizeConstraint")
+	cnTsc.MaxTextSize = 16
+	cnTsc.MinTextSize = 8
+	cnTsc.Parent = self.combatNarrative
 
-	-- Phase prompt
+	-- Phase prompt - CRITICAL FIX: Scale-based positioning, right above buttons
 	self.combatPrompt = Instance.new("TextLabel")
-	self.combatPrompt.Size = UDim2.new(0.9, 0, 0, px(28))
+	self.combatPrompt.Size = UDim2.new(0.9, 0, 0.04, 0)
 	self.combatPrompt.AnchorPoint = Vector2.new(0.5, 0)
-	self.combatPrompt.Position = UDim2.new(0.5, 0, 0, px(235))
+	self.combatPrompt.Position = UDim2.new(0.5, 0, 0.37, 0)
 	self.combatPrompt.BackgroundTransparency = 1
 	self.combatPrompt.Font = F.Title
-	self.combatPrompt.TextSize = textSize(16)
+	self.combatPrompt.TextSize = textSize(15)
+	self.combatPrompt.TextScaled = true
 	self.combatPrompt.TextColor3 = C.Amber
 	self.combatPrompt.Text = "🎯 WHERE DO YOU ATTACK?"
 	self.combatPrompt.ZIndex = 202
 	self.combatPrompt.Parent = self.combatCard
+	local cpTsc = Instance.new("UITextSizeConstraint")
+	cpTsc.MaxTextSize = 18
+	cpTsc.MinTextSize = 8
+	cpTsc.Parent = self.combatPrompt
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: RESPONSIVE BUTTONS that fill the combat area properly
@@ -4682,7 +4717,8 @@ function Minigames:createCombatGame()
 	-- CRITICAL FIX: Use percentage-based positioning instead of fixed pixels
 	-- TOP_Y_SCALE = where bottom section begins (% from top of card)
 	-- BOTTOM_PAD_SCALE = padding from bottom (% of card)
-	local TOP_Y_SCALE = 0.38  -- 38% from top (right under the prompt area)
+	-- Layout: header(0-10%) -> health(10-21%) -> round(21-26%) -> narrative(26-37%) -> prompt(37-42%) -> buttons(42-98%)
+	local TOP_Y_SCALE = 0.42  -- 42% from top (right under the prompt area)
 	local BOTTOM_PAD_SCALE = 0.02  -- 2% padding from bottom
 	
 	-- Calculate button sizing to fill available space nicely

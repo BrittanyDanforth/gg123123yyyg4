@@ -663,6 +663,42 @@ function StoryPathsScreen:getActivePath()
 	if self:isBornRoyal() then
 		return "royal_born"
 	end
+	
+	-- CRITICAL FIX: Mafia membership fallback!
+	-- BUG: Player joins mafia via ActivityScreen JoinMob button but StoryPathsScreen
+	-- shows no active path. This fallback detects mafia membership from flags/MobState
+	-- even if ActivePath wasn't properly set (e.g., existing saves before the fix).
+	local flags = state.Flags or {}
+	if flags.in_mob or flags.mafia_member or flags.mafia_path_active or 
+	   (state.MobState and state.MobState.inMob) then
+		-- Also fix the state so future calls don't need fallback
+		if state.Paths then
+			state.Paths.active = "mafia"
+		end
+		state.ActivePath = "mafia"
+		return "mafia"
+	end
+	
+	-- CRITICAL FIX: Celebrity/fame fallback
+	-- Same issue - player can get fame career via events without ActivePath being set
+	if flags.fame_career or flags.is_famous or (state.FameState and state.FameState.careerPath) then
+		if flags.celebrity_gamepass then
+			if state.Paths then
+				state.Paths.active = "celebrity"
+			end
+			state.ActivePath = "celebrity"
+			return "celebrity"
+		end
+	end
+	
+	-- CRITICAL FIX: Married-into-royalty fallback
+	if self:isMarriedRoyalty() then
+		if state.Paths then
+			state.Paths.active = "royal"
+		end
+		state.ActivePath = "royal"
+		return "royal"
+	end
 
 	return nil
 end
