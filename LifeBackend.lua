@@ -12307,6 +12307,8 @@ local TradesCareerEvents = {
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #MEGA-7: FINANCE CAREER EVENTS  
 -- Banking, accounting, investment specific events
+-- CRITICAL FIX: Merged duplicate FinanceCareerEvents tables into one!
+-- The second table was overwriting this one, losing 3 events entirely.
 -- ═══════════════════════════════════════════════════════════════════════════════
 local FinanceCareerEvents = {
 	{
@@ -12358,6 +12360,31 @@ local FinanceCareerEvents = {
 			{ text = "Stay calm, reassure clients", deltas = { Happiness = -2, Smarts = 3 }, setFlags = { finance_steady = true }, feedText = "You kept your cool when others lost theirs. Clients trust you more." },
 			{ text = "Panic with everyone else", deltas = { Happiness = -5, Smarts = -2 }, feedText = "You made some bad calls in the chaos. Costly mistakes." },
 			{ text = "Spot opportunities", deltas = { Money = 5000, Smarts = 5 }, setFlags = { finance_opportunist = true }, feedText = "While others panicked, you found undervalued stocks. Smart money." },
+		},
+	},
+	-- CRITICAL FIX: Events below were from a duplicate FinanceCareerEvents table that was overwriting this one
+	{
+		id = "finance_insider",
+		title = "Insider Trading Tip",
+		emoji = "💹",
+		text = "A client accidentally shares material non-public information about an upcoming merger.",
+		question = "What do you do?",
+		choices = {
+			{ text = "Report to compliance", deltas = { Happiness = 3 }, setFlags = { finance_ethical = true }, feedText = "You reported the potential violation." },
+			{ text = "Trade on the info", deltas = { Money = 50000, Happiness = -2 }, setFlags = { finance_insider_trader = true }, feedText = "You made an illegal trade." },
+			{ text = "Pretend you didn't hear", deltas = { Happiness = -1 }, feedText = "You ignored the information." },
+		},
+	},
+	{
+		id = "finance_bonus",
+		title = "Bonus Season",
+		emoji = "💰",
+		text = "Bonuses are announced. Yours is lower than expected, while a less qualified colleague got more.",
+		question = "What do you do?",
+		choices = {
+			{ text = "Negotiate with your boss", deltas = { Money = 5000, Happiness = 2 }, feedText = "You negotiated a bonus adjustment." },
+			{ text = "Accept it quietly", deltas = { Happiness = -2 }, feedText = "You accepted the lower bonus." },
+			{ text = "Start job hunting", deltas = { Happiness = 1 }, setFlags = { finance_looking = true }, feedText = "You started looking for new opportunities." },
 		},
 	},
 }
@@ -12654,44 +12681,8 @@ local OfficeCareerEvents = {
 	},
 }
 
-local FinanceCareerEvents = {
-	{
-		id = "finance_insider",
-		title = "Insider Trading Tip",
-		emoji = "💹",
-		text = "A client accidentally shares material non-public information about an upcoming merger.",
-		question = "What do you do?",
-		choices = {
-			{ text = "Report to compliance", deltas = { Happiness = 3 }, setFlags = { finance_ethical = true }, feedText = "You reported the potential violation." },
-			{ text = "Trade on the info", deltas = { Money = 50000, Happiness = -2 }, setFlags = { finance_insider_trader = true }, feedText = "You made an illegal trade." },
-			{ text = "Pretend you didn't hear", deltas = { Happiness = -1 }, feedText = "You ignored the information." },
-		},
-	},
-	{
-		id = "finance_market_crash",
-		title = "Market Chaos",
-		emoji = "📉",
-		text = "The market is crashing. Your clients are panicking and calling non-stop.",
-		question = "How do you handle it?",
-		choices = {
-			{ text = "Calm them down, advise holding", deltas = { Happiness = 2, Smarts = 2 }, setFlags = { finance_steady = true }, feedText = "You kept clients calm during the chaos." },
-			{ text = "Sell everything", deltas = { Happiness = -3 }, setFlags = { finance_panic = true }, feedText = "You panic-sold at the bottom." },
-			{ text = "Go dark and hide", deltas = { Happiness = -5 }, setFlags = { finance_coward = true }, feedText = "You avoided all calls and lost clients." },
-		},
-	},
-	{
-		id = "finance_bonus",
-		title = "Bonus Season",
-		emoji = "💰",
-		text = "Bonuses are announced. Yours is lower than expected, while a less qualified colleague got more.",
-		question = "What do you do?",
-		choices = {
-			{ text = "Negotiate with your boss", deltas = { Money = 5000, Happiness = 2 }, feedText = "You negotiated a bonus adjustment." },
-			{ text = "Accept it quietly", deltas = { Happiness = -2 }, feedText = "You accepted the lower bonus." },
-			{ text = "Start job hunting", deltas = { Happiness = 1 }, setFlags = { finance_looking = true }, feedText = "You started looking for new opportunities." },
-		},
-	},
-}
+-- NOTE: Duplicate FinanceCareerEvents table was removed from here.
+-- All finance events are now in the single FinanceCareerEvents table above (line ~12311).
 
 function LifeBackend:buildCareerEvent(state)
 	local job = state and state.CurrentJob

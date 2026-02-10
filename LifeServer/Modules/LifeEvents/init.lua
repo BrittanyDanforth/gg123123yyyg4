@@ -4070,6 +4070,22 @@ function LifeEvents.buildYearQueue(state, options)
 		if not hasMafiaCat then
 			table.insert(categories, "mafia")
 		end
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: DYNAMICALLY INJECT career_mafia FOR ENFORCER EVENTS!
+		-- career_mafia was removed from static StageCategories to prevent enforcer events
+		-- from firing for non-mafia players. But mafia members/enforcers NEED these events!
+		-- Similar to how career_nba/career_nfl are dynamically injected for actual players.
+		-- EnforcerEvents use category "career_mafia" and have their own eligibility checks
+		-- (isMafiaAssociate, isEnforcer) so they'll only fire for actual mafia members.
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local hasCareerMafiaCat = false
+		for _, cat in ipairs(categories) do
+			if cat == "career_mafia" then hasCareerMafiaCat = true break end
+		end
+		if not hasCareerMafiaCat then
+			table.insert(categories, "career_mafia")
+		end
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -4436,6 +4452,16 @@ function LifeEvents.buildYearQueue(state, options)
 			end
 			if not hasMafiaCat then
 				table.insert(categories, "mafia")
+			end
+			-- CRITICAL FIX: Also inject career_mafia for EnforcerEvents!
+			-- EnforcerEvents use category "career_mafia" which was removed from static
+			-- StageCategories. Must dynamically inject for actual mafia members.
+			local hasCareerMafiaCat = false
+			for _, cat in ipairs(categories) do
+				if cat == "career_mafia" then hasCareerMafiaCat = true break end
+			end
+			if not hasCareerMafiaCat then
+				table.insert(categories, "career_mafia")
 			end
 		else
 			-- Player NOT in mob yet - only add recruitment events category
@@ -6360,6 +6386,9 @@ function LifeEvents.buildYearQueue(state, options)
 			sports = "career_sports",
 			racing = "career_racing",
 			hacker = "career_hacker",
+			-- CRITICAL FIX: Map criminal category to career_mafia for EnforcerEvents!
+			-- Mafia jobs use category "criminal" but enforcer events use "career_mafia"
+			criminal = "career_mafia",
 		}
 		
 		local eventCategory = careerCategoryMap[jobCategory]
@@ -6386,6 +6415,9 @@ function LifeEvents.buildYearQueue(state, options)
 				eventCategory = "career_acting"
 			elseif jobId:find("racer") or jobId:find("driver") then
 				eventCategory = "career_racing"
+			-- CRITICAL FIX: Match enforcer/mafia job IDs to career_mafia events!
+			elseif jobId:find("enforcer") or jobId:find("hitman") or jobId:find("muscle") or jobId:find("mafia") or jobId:find("mob") then
+				eventCategory = "career_mafia"
 			end
 		end
 		
@@ -6427,9 +6459,22 @@ function LifeEvents.buildYearQueue(state, options)
 	-- 35% chance to get a mafia event each year IF player is actually in mafia
 	if isActuallyInMafia and hasMafiaGamepass and RANDOM_LOCAL:NextNumber() < 0.35 then
 		local mafiaEvents = EventsByCategory["mafia"] or {}
+		-- CRITICAL FIX: Also include career_mafia (EnforcerEvents) in the mafia event pool!
+		-- EnforcerEvents use category "career_mafia" which was removed from static StageCategories.
+		-- They must be included here so mafia members can get enforcer events alongside story events.
+		local enforcerEvents = EventsByCategory["career_mafia"] or {}
 		local eligibleMafiaEvents = {}
 		
+		-- Collect from both mafia and career_mafia pools
+		local allMafiaEvents = {}
 		for _, event in ipairs(mafiaEvents) do
+			table.insert(allMafiaEvents, event)
+		end
+		for _, event in ipairs(enforcerEvents) do
+			table.insert(allMafiaEvents, event)
+		end
+		
+		for _, event in ipairs(allMafiaEvents) do
 			-- CRITICAL: Skip events that explicitly require in_mob if player doesn't have it
 			local eventRequiresInMob = event.requiresFlags and event.requiresFlags.in_mob
 			local condRequiresInMob = event.conditions and event.conditions.requiresFlags and event.conditions.requiresFlags.in_mob
