@@ -88,14 +88,19 @@ local function hasStrongBasketballBackground(state)
 	return achievements >= 2 -- Need at least 2 achievements
 end
 
+-- CRITICAL FIX: isActiveNBAPlayer MUST require an actual NBA job in CurrentJob!
+-- BUG: Using OR with nba_player flag caused non-NBA players to get NBA events 
+-- that overwrite their real job. Same bug as NFL career hijacking.
+-- FIX: ALWAYS require the current job to be NBA-related. Flag alone is NOT enough.
 local function isActiveNBAPlayer(state)
 	if not state then return false end
 	if state.Flags and state.Flags.nba_retired then return false end
 	if not state.CurrentJob then return false end
 	local jobId = (state.CurrentJob.id or ""):lower()
-	local hasNBAJob = jobId:find("nba") or jobId:find("basketball")
-	local hasFlag = state.Flags and state.Flags.nba_player
-	return hasNBAJob or hasFlag
+	-- MUST have an actual NBA/basketball job - flag alone is NOT sufficient!
+	local hasNBAJob = jobId:find("nba") or jobId:find("basketball") or
+		jobId:find("g_league") or jobId:find("college_athlete")
+	return hasNBAJob == true -- Explicit boolean
 end
 
 local function isNBAStar(state)

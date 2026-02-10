@@ -16394,19 +16394,28 @@ function LifeBackend:tickCareer(state)
 								or (currentCategory == "tech" and nextCategory == "hacker")
 								-- Criminal→criminal is always allowed
 								or (currentCategory == "criminal" and nextCategory == "criminal")
+								-- Entertainment↔Celebrity are used interchangeably across server/client
+								or (currentCategory == "entertainment" and nextCategory == "celebrity")
+								or (currentCategory == "celebrity" and nextCategory == "entertainment")
+								-- Sports sub-categories are all compatible
+								or (currentCategory == "sports" and nextCategory == "sports")
 							
 							if not categoryMatches then
-								-- Rate-limit these warnings to reduce log spam
+								-- Category mismatch - BLOCK the promotion entirely!
 								if not self._lastAutoPromoWarn then self._lastAutoPromoWarn = {} end
 								local warnKey = currentJobId .. "_" .. (nextJobId or "")
 								local lastWarn = self._lastAutoPromoWarn[warnKey] or 0
-								if os.clock() - lastWarn > 60 then -- Max once per 60s per job pair
+								if os.clock() - lastWarn > 60 then -- Rate-limit warnings
 									self._lastAutoPromoWarn[warnKey] = os.clock()
 									warn(string.format("[AUTO-PROMO BLOCKED] Category mismatch! Current: %s (%s) → Next: %s (%s) | Track: %s",
 										tostring(state.CurrentJob.name), currentCategory,
 										tostring(nextJob.name), nextCategory, tostring(bestTrackName)))
 								end
-								else
+								-- CRITICAL FIX: This else MUST pair with "if not categoryMatches"!
+								-- BUG: The old code had this else paired with the rate-limit timer check,
+								-- which meant promotions would go through when the timer hadn't expired.
+								-- This caused cross-career promotions (content creator → NFL, etc.)
+							else
 									-- Grant flags from current job first (CRITICAL FIX #1: Use grantCareerFlag)
 									local currentJobDef = JobCatalog[currentJobId]
 									if currentJobDef and currentJobDef.grantsFlags then
