@@ -645,6 +645,228 @@ LegalEvents.events = {
 			{ text = "Traffic school ($75)", effects = { Money = -75, Smarts = 2, Happiness = -1 }, feedText = "🚦 Boring class but keeps points off license.", eligibility = function(state) return (state.Money or 0) >= 75, "💸 Need $75 for traffic school" end },
 		},
 	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- APPEAL / RECORD CLEARING - Uses the court minigame!
+	-- IMPORTANT: This does NOT duplicate PleaDealEvents!
+	-- PleaDealEvents handles: arrest -> charges -> plea/trial (sequential popups)
+	-- THIS event handles: you ALREADY have a record and want to fight it
+	-- Scenarios: appeal, new evidence found, expungement hearing
+	-- Uses the court minigame for interactive trial experience
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "legal_appeal_hearing",
+		title = "⚖️ Chance to Clear Your Name",
+		emoji = "⚖️",
+		textVariants = {
+			"A lawyer contacts you - they found new evidence that could get your conviction overturned! But you'll need to go through a court hearing.",
+			"Your lawyer filed an appeal based on procedural errors in your original trial. The judge agreed to hear the case!",
+			"New DNA evidence has surfaced that could prove your innocence. A hearing has been scheduled. This could change everything!",
+			"A legal aid organization reviewed your case and believes you were wrongfully convicted. They're offering to represent you for free!",
+		},
+		text = "You have a chance to fight your criminal record in court! New evidence or an appeal could clear your name.",
+		question = "⚖️ This could change your life. How do you proceed?",
+		minAge = 20, maxAge = 75,
+		baseChance = 0.08, -- Rare - meaningful when it happens
+		cooldown = 15,
+		maxOccurrences = 2,
+		stage = STAGE,
+		ageBand = "any",
+		category = "legal",
+		tags = { "appeal", "court", "criminal", "record" },
+		-- CRITICAL: Only fires for people with criminal records who are NOT currently in prison
+		-- Does NOT overlap with PleaDealEvents (which handles active arrests)
+		blockedByFlags = { in_prison = true, incarcerated = true, acquitted = true, record_cleared = true },
+		eligibility = function(state)
+			if not state or not state.Flags then return false end
+			local flags = state.Flags
+			-- Must have a criminal record and NOT be currently in prison
+			if not flags.criminal_record then return false end
+			if flags.in_prison or flags.incarcerated then return false end
+			-- Must be at least 1 year since conviction (don't appeal immediately)
+			return true
+		end,
+		
+		choices = {
+			{
+				text = "⚖️ Go to the hearing! (Court Minigame)",
+				effects = {},
+				feedText = "Entering the courtroom for your hearing...",
+				triggerMinigame = "court",
+				minigameOptions = function(state)
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					return {
+						severity = "moderate",
+						hasCriminalRecord = true,
+						hasLawyer = true, -- Free legal aid
+						smartsBonus = smarts,
+					}
+				end,
+				onResolve = function(state, minigameResult)
+					if not minigameResult then return end
+					state.Flags = state.Flags or {}
+					
+					if minigameResult.verdict == "not_guilty" then
+						-- Record cleared!
+						state:ModifyStat("Happiness", 30)
+						state.Flags.criminal_record = nil
+						state.Flags.record_cleared = true
+						state.Flags.acquitted = true
+						if state.AddFeed then
+							state:AddFeed("⚖️ RECORD CLEARED! The court overturned your conviction! You're officially innocent! A new chapter begins!")
+						end
+					elseif minigameResult.verdict == "reduced" then
+						-- Partial success - record stays but no additional penalty
+						state:ModifyStat("Happiness", 5)
+						state.Flags.appeal_partial = true
+						if state.AddFeed then
+							state:AddFeed("⚖️ The court acknowledged issues but didn't fully overturn the conviction. Record stays, but no further action.")
+						end
+					else
+						-- Appeal denied
+						state:ModifyStat("Happiness", -10)
+						if state.AddFeed then
+							state:AddFeed("⚖️ Appeal DENIED. The court upheld the original conviction. Record stands. Devastating.")
+						end
+					end
+				end,
+			},
+			{
+				text = "💰 Hire a top lawyer to handle it ($8,000)",
+				effects = {},
+				feedText = "Letting the professionals handle it...",
+				eligibility = function(state) return (state.Money or 0) >= 8000, "💸 Need $8,000 for top lawyer" end,
+				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 8000)
+					state.Flags = state.Flags or {}
+					local roll = math.random(1, 100)
+					if roll <= 60 then
+						state:ModifyStat("Happiness", 25)
+						state.Flags.criminal_record = nil
+						state.Flags.record_cleared = true
+						if state.AddFeed then
+							state:AddFeed("💰 Your lawyer got your record EXPUNGED! $8,000 well spent! Clean slate!")
+						end
+					else
+						state:ModifyStat("Happiness", -5)
+						if state.AddFeed then
+							state:AddFeed("💰 Lawyer tried their best but the court wouldn't budge. Record stands. $8,000 gone.")
+						end
+					end
+				end,
+			},
+			{
+				text = "🤷 Not worth the risk - leave it alone",
+				effects = { Happiness = -2 },
+				feedText = "⚖️ Some things are better left alone. Living with it.",
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- LAWSUIT CHAIN - Multi-step civil lawsuit
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "legal_being_sued",
+		title = "You're Being Sued!",
+		emoji = "📨",
+		textVariants = {
+			"You just got served! Someone is suing you! The papers look official and scary.",
+			"A process server showed up at your door. You're being sued for damages!",
+			"Your mailbox has a certified letter. It's a lawsuit. Someone is taking you to court.",
+			"A lawyer called demanding a settlement. If you don't pay, they're taking you to court!",
+		},
+		text = "Someone has filed a lawsuit against you! They're seeking damages. This could cost you serious money.",
+		question = "📨 How do you respond to the lawsuit?",
+		minAge = 20, maxAge = 75,
+		baseChance = 0.08,
+		cooldown = 10,
+		stage = STAGE,
+		ageBand = "any",
+		category = "legal",
+		tags = { "lawsuit", "civil", "court", "legal" },
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			return (state.Money or 0) >= 1000 or (state.Assets and state.Assets.Properties and #state.Assets.Properties > 0)
+		end,
+		choices = {
+			{
+				text = "📞 Hire a defense lawyer ($3,000)",
+				effects = {},
+				feedText = "Getting legal representation...",
+				eligibility = function(state) return (state.Money or 0) >= 3000, "💸 Need $3,000 for lawyer" end,
+				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 3000)
+					local roll = math.random(1, 100)
+					if roll <= 55 then
+						state:ModifyStat("Happiness", 10)
+						state:AddFeed("📨 Your lawyer won the case! Lawsuit dismissed! $3,000 was worth it!")
+					elseif roll <= 85 then
+						local settlement = math.random(2000, 5000)
+						state.Money = math.max(0, (state.Money or 0) - settlement)
+						state:ModifyStat("Happiness", -3)
+						state:AddFeed(string.format("📨 Settled for $%d. Not ideal but better than losing in court.", settlement))
+					else
+						local damages = math.random(8000, 20000)
+						state.Money = math.max(0, (state.Money or 0) - damages)
+						state:ModifyStat("Happiness", -15)
+						state:AddFeed(string.format("📨 Lost the case! Ordered to pay $%d in damages! Devastating!", damages))
+					end
+				end,
+			},
+			{
+				text = "💰 Settle out of court ($5,000)",
+				effects = {},
+				feedText = "Paying to make it go away...",
+				eligibility = function(state) return (state.Money or 0) >= 5000, "💸 Need $5,000 for settlement" end,
+				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 5000)
+					state:ModifyStat("Happiness", -3)
+					state:AddFeed("💰 Settled for $5,000. Quick and painless. No court, no drama.")
+				end,
+			},
+			{
+				text = "😤 Represent yourself (risky!)",
+				effects = {},
+				feedText = "Going it alone...",
+				onResolve = function(state)
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					local roll = math.random(1, 100)
+					local winChance = 15 + (smarts / 4)
+					
+					if roll <= winChance then
+						state:ModifyStat("Happiness", 20)
+						state:ModifyStat("Smarts", 5)
+						state:AddFeed("😤 You represented yourself and WON! The judge was impressed! Take THAT, expensive lawyers!")
+					else
+						local damages = math.random(10000, 30000)
+						state.Money = math.max(0, (state.Money or 0) - damages)
+						state:ModifyStat("Happiness", -20)
+						state:AddFeed(string.format("😤 Representing yourself was a TERRIBLE idea. Lost badly. $%d in damages. Should've hired a lawyer.", damages))
+					end
+				end,
+			},
+			{
+				text = "🙈 Ignore it (VERY risky!)",
+				effects = {},
+				feedText = "Pretending it doesn't exist...",
+				onResolve = function(state)
+					-- Default judgment against you - almost always bad
+					local roll = math.random(1, 100)
+					if roll <= 10 then
+						state:AddFeed("🙈 They dropped the suit! Turns out they had no case. Lucky!")
+					else
+						local damages = math.random(15000, 40000)
+						state.Money = math.max(0, (state.Money or 0) - damages)
+						state:ModifyStat("Happiness", -25)
+						state.Flags = state.Flags or {}
+						state.Flags.defaulted_lawsuit = true
+						state:AddFeed(string.format("🙈 DEFAULT JUDGMENT! Because you didn't respond, you automatically LOST! $%d! NEVER ignore a lawsuit!", damages))
+					end
+				end,
+			},
+		},
+	},
 }
 
 return LegalEvents

@@ -890,7 +890,8 @@ CelebrityEvents.GeneralFameEvents = {
 		emoji = "😍",
 		text = "A fan recognizes you and wants a photo and autograph!",
 		minFame = 20,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam -- CRITICAL FIX: 2 year cooldown
+		cooldown = 8, -- CRITICAL FIX: Increased from 4 to 8 - was repeating every few years
+		maxOccurrences = 4, -- Don't spam fan encounters forever
 		choices = {
 			{
 				text = "Happily oblige",

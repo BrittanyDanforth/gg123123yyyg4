@@ -1038,6 +1038,479 @@ PropertyEvents.events = {
             },
         },
     },
+
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    -- HOME UPGRADES & RENOVATION CHAIN
+    -- Multi-step: Plan -> Execute -> Complete
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    {
+        id = "property_renovation_full",
+        title = "Home Renovation Opportunity",
+        emoji = "🔨",
+        textVariants = {
+            "You've been watching those home renovation shows and getting ideas. Your place could use some love.",
+            "A contractor friend offered you a discount on renovations. This could seriously boost your property value!",
+            "The kitchen is outdated, the bathroom needs work, and the paint is peeling. Time for some upgrades?",
+            "Your neighbor just renovated and their home value jumped 30%! Maybe it's time for you too?",
+        },
+        text = "Your home could use some upgrades. Renovations could increase your property value and quality of life.",
+        question = "🔨 What renovation do you want to do?",
+        minAge = 22, maxAge = 80,
+        baseChance = 0.20,
+        cooldown = 5,
+        stage = STAGE,
+        category = "property",
+        tags = { "renovation", "upgrade", "home", "improvement" },
+        blockedByFlags = { in_prison = true, incarcerated = true, homeless = true, renovation_in_progress = true },
+        eligibility = function(state)
+            local canTrigger, reason = masterPropertyEligibility(state)
+            if not canTrigger then return false, reason end
+            return ownsProperty(state) -- Must OWN, not rent
+        end,
+
+        choices = {
+            {
+                text = "🍳 Kitchen Remodel ($15,000)",
+                effects = {},
+                feedText = "Starting the kitchen renovation...",
+                eligibility = function(state) return (state.Money or 0) >= 15000, "💸 Need $15,000 for kitchen remodel" end,
+                onResolve = function(state)
+                    state.Money = math.max(0, (state.Money or 0) - 15000)
+                    state.Flags = state.Flags or {}
+                    state.Flags.renovation_in_progress = true
+                    state.Flags.renovation_type = "kitchen"
+                    state.Flags.renovation_cost = 15000
+                    
+                    -- Schedule completion
+                    state.PendingStoryArcs = state.PendingStoryArcs or {}
+                    state.PendingStoryArcs["renovation"] = {
+                        eventId = "property_renovation_progress",
+                        targetAge = (state.Age or 0) + 1,
+                        cliffhangerMessage = "🔨 Kitchen renovation in progress! Dust everywhere, eating takeout...",
+                        scheduledAt = state.Age,
+                    }
+                    state.Flags.has_pending_story = true
+                    state:ModifyStat("Happiness", -3)
+                    state:AddFeed("🍳 Kitchen renovation started! Living with a microwave and paper plates for now. The dust is EVERYWHERE.")
+                end,
+            },
+            {
+                text = "🛁 Bathroom Upgrade ($8,000)",
+                effects = {},
+                feedText = "Upgrading the bathroom...",
+                eligibility = function(state) return (state.Money or 0) >= 8000, "💸 Need $8,000 for bathroom upgrade" end,
+                onResolve = function(state)
+                    state.Money = math.max(0, (state.Money or 0) - 8000)
+                    state.Flags = state.Flags or {}
+                    state.Flags.renovation_in_progress = true
+                    state.Flags.renovation_type = "bathroom"
+                    state.Flags.renovation_cost = 8000
+                    
+                    state.PendingStoryArcs = state.PendingStoryArcs or {}
+                    state.PendingStoryArcs["renovation"] = {
+                        eventId = "property_renovation_progress",
+                        targetAge = (state.Age or 0) + 1,
+                        scheduledAt = state.Age,
+                    }
+                    state.Flags.has_pending_story = true
+                    state:AddFeed("🛁 Bathroom renovation underway! Using the gym shower for the next few weeks. Glamorous.")
+                end,
+            },
+            {
+                text = "🏡 Full Home Makeover ($40,000)",
+                effects = {},
+                feedText = "Going all in...",
+                eligibility = function(state) return (state.Money or 0) >= 40000, "💸 Need $40,000 for full renovation" end,
+                onResolve = function(state)
+                    state.Money = math.max(0, (state.Money or 0) - 40000)
+                    state.Flags = state.Flags or {}
+                    state.Flags.renovation_in_progress = true
+                    state.Flags.renovation_type = "full"
+                    state.Flags.renovation_cost = 40000
+                    
+                    state.PendingStoryArcs = state.PendingStoryArcs or {}
+                    state.PendingStoryArcs["renovation"] = {
+                        eventId = "property_renovation_progress",
+                        targetAge = (state.Age or 0) + 1,
+                        scheduledAt = state.Age,
+                    }
+                    state.Flags.has_pending_story = true
+                    state:AddFeed("🏡 FULL HOME MAKEOVER! Living in a hotel while they gut the place. This better be worth it!")
+                end,
+            },
+            {
+                text = "🚫 Not now - too expensive",
+                effects = { Happiness = -2 },
+                feedText = "Maybe next year...",
+            },
+        },
+    },
+
+    -- Renovation Progress Event
+    {
+        id = "property_renovation_progress",
+        title = "🔨 Renovation Update!",
+        emoji = "🔨",
+        text = function(state)
+            local renoType = (state.Flags and state.Flags.renovation_type) or "home"
+            local scenarios = {
+                kitchen = "The kitchen renovation is underway! The contractor found some issues behind the walls. Plumbing needs extra work. They need to know how you want to proceed.",
+                bathroom = "Bathroom renovation hit a snag! They found water damage behind the tiles. It needs to be addressed before they can continue.",
+                full = "The full home renovation is a MASSIVE project! Workers everywhere, decisions to make every day. The contractor needs you to make some choices about materials.",
+            }
+            return scenarios[renoType] or "Your renovation is in progress! The contractor needs your input."
+        end,
+        question = "🔨 How do you handle the renovation challenges?",
+        category = "property",
+        weight = 25,
+        baseChance = 0.99,
+        minAge = 22,
+        storyArcId = "renovation",
+        storyArcStep = 2,
+        storyArcTotal = 3,
+        requiresFlags = { renovation_in_progress = true },
+        blockedByFlags = { in_prison = true },
+        choices = function(state)
+            local renoType = (state.Flags and state.Flags.renovation_type) or "kitchen"
+            local baseCost = (state.Flags and state.Flags.renovation_cost) or 10000
+            local extraCost = math.floor(baseCost * 0.3)
+            
+            return {
+                {
+                    text = "💰 Fix it right - spend the extra ($" .. extraCost .. ")",
+                    effects = {},
+                    feedText = "Doing it properly...",
+                    eligibility = function(s) return (s.Money or 0) >= extraCost, "💸 Need $" .. extraCost end,
+                    onResolve = function(s)
+                        s.Money = math.max(0, (s.Money or 0) - extraCost)
+                        s.Flags = s.Flags or {}
+                        s.Flags.renovation_quality = "premium"
+                        s.PendingStoryArcs = s.PendingStoryArcs or {}
+                        s.PendingStoryArcs["renovation"] = {
+                            eventId = "property_renovation_complete",
+                            targetAge = s.Age or 0,
+                            scheduledAt = s.Age,
+                        }
+                        s.Flags.has_pending_story = true
+                        s:AddFeed("💰 Spent the extra money to do it right! Premium materials, expert work. This is going to look AMAZING.")
+                    end,
+                },
+                {
+                    text = "🤷 Just patch it up and move on",
+                    effects = {},
+                    feedText = "Keeping costs down...",
+                    onResolve = function(s)
+                        s.Flags = s.Flags or {}
+                        s.Flags.renovation_quality = "basic"
+                        s.PendingStoryArcs = s.PendingStoryArcs or {}
+                        s.PendingStoryArcs["renovation"] = {
+                            eventId = "property_renovation_complete",
+                            targetAge = s.Age or 0,
+                            scheduledAt = s.Age,
+                        }
+                        s.Flags.has_pending_story = true
+                        s:AddFeed("🤷 Going with the cheaper fix. It'll work for now. Hopefully no problems later...")
+                    end,
+                },
+                {
+                    text = "😡 Fire the contractor and DIY it",
+                    effects = { Health = -5 },
+                    feedText = "Doing it yourself...",
+                    onResolve = function(s)
+                        s.Flags = s.Flags or {}
+                        s.Flags.renovation_quality = "diy"
+                        s.PendingStoryArcs = s.PendingStoryArcs or {}
+                        s.PendingStoryArcs["renovation"] = {
+                            eventId = "property_renovation_complete",
+                            targetAge = s.Age or 0,
+                            scheduledAt = s.Age,
+                        }
+                        s.Flags.has_pending_story = true
+                        s:AddFeed("😡 Fired the contractor! YouTube tutorials are your guide now. How hard can it be?")
+                    end,
+                },
+            }
+        end,
+    },
+
+    -- Renovation Complete
+    {
+        id = "property_renovation_complete",
+        title = "🎉 Renovation Complete!",
+        emoji = "🎉",
+        text = function(state)
+            local quality = (state.Flags and state.Flags.renovation_quality) or "basic"
+            local renoType = (state.Flags and state.Flags.renovation_type) or "kitchen"
+            
+            if quality == "premium" then
+                return "THE RENOVATION IS DONE! And it looks INCREDIBLE! Premium materials, expert craftsmanship. Your home has been transformed. Property value just skyrocketed!"
+            elseif quality == "diy" then
+                return "Your DIY renovation is... done? Some things look great. Some things look... creative. The cabinet door falls off when you open it. But hey, you BUILT that! With your own hands!"
+            else
+                return "The renovation is finished! It looks good - not magazine-worthy, but a solid improvement. Functional and clean."
+            end
+        end,
+        question = "🎉 How's the finished product?",
+        category = "property",
+        weight = 25,
+        baseChance = 0.99,
+        minAge = 22,
+        isMilestone = true,
+        storyArcId = "renovation",
+        storyArcStep = 3,
+        storyArcTotal = 3,
+        requiresFlags = { renovation_in_progress = true },
+        choices = function(state)
+            local quality = (state.Flags and state.Flags.renovation_quality) or "basic"
+            local renoType = (state.Flags and state.Flags.renovation_type) or "kitchen"
+            
+            local valueIncrease = 0
+            local happinessGain = 0
+            if quality == "premium" then
+                valueIncrease = renoType == "full" and 80000 or (renoType == "kitchen" and 25000 or 15000)
+                happinessGain = 20
+            elseif quality == "basic" then
+                valueIncrease = renoType == "full" and 30000 or (renoType == "kitchen" and 10000 or 5000)
+                happinessGain = 10
+            else -- DIY
+                valueIncrease = renoType == "full" and 15000 or (renoType == "kitchen" and 5000 or 2000)
+                happinessGain = 8
+            end
+            
+            return {
+                {
+                    text = "😍 Love it! Best investment ever!",
+                    effects = { Happiness = happinessGain },
+                    feedText = "🎉 Home renovation complete!",
+                    onResolve = function(s)
+                        s.Flags = s.Flags or {}
+                        s.Flags.renovation_in_progress = nil
+                        s.Flags.renovation_type = nil
+                        s.Flags.renovation_cost = nil
+                        s.Flags.renovation_quality = nil
+                        s.Flags.home_upgraded = true
+                        s.Flags.renovations_done = (s.Flags.renovations_done or 0) + 1
+                        
+                        -- Increase property value
+                        if s.Assets and s.Assets.Properties and #s.Assets.Properties > 0 then
+                            s.Assets.Properties[1].value = (s.Assets.Properties[1].value or 0) + valueIncrease
+                        end
+                        
+                        if s.PendingStoryArcs then s.PendingStoryArcs["renovation"] = nil end
+                        s:AddFeed(string.format("🎉 RENOVATION COMPLETE! Property value increased by $%d! Home is beautiful!", valueIncrease))
+                    end,
+                },
+                {
+                    text = "🤔 It's okay... could be better",
+                    effects = { Happiness = math.floor(happinessGain * 0.5) },
+                    feedText = "It's an improvement at least.",
+                    onResolve = function(s)
+                        s.Flags = s.Flags or {}
+                        s.Flags.renovation_in_progress = nil
+                        s.Flags.renovation_type = nil
+                        s.Flags.renovation_cost = nil
+                        s.Flags.renovation_quality = nil
+                        
+                        if s.Assets and s.Assets.Properties and #s.Assets.Properties > 0 then
+                            s.Assets.Properties[1].value = (s.Assets.Properties[1].value or 0) + math.floor(valueIncrease * 0.7)
+                        end
+                        
+                        if s.PendingStoryArcs then s.PendingStoryArcs["renovation"] = nil end
+                        s:AddFeed("🤔 Renovation done. Not perfect but an improvement. Living with it.")
+                    end,
+                },
+            }
+        end,
+    },
+
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    -- HOME MAINTENANCE / REPAIR EVENTS
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    {
+        id = "property_major_repair",
+        title = "Major Home Repair Needed!",
+        emoji = "🔧",
+        textVariants = {
+            "The roof is leaking badly! Water damage is spreading and it needs immediate attention.",
+            "The furnace died in the middle of winter! You need heat ASAP.",
+            "A pipe burst in the basement! Water everywhere. Emergency plumber needed!",
+            "The foundation has cracks! A structural engineer says it needs immediate repair.",
+            "Termites! The pest inspector found extensive damage. Treatment and repair needed urgently.",
+            "The electrical panel is sparking. Fire hazard! An electrician needs to fix this NOW.",
+        },
+        text = "Your home needs a major repair! This can't wait - it's urgent and expensive.",
+        question = "🔧 This needs to be fixed. How do you approach it?",
+        minAge = 22, maxAge = 90,
+        baseChance = 0.15,
+        cooldown = 6,
+        stage = STAGE,
+        category = "property",
+        tags = { "repair", "maintenance", "emergency", "home" },
+        blockedByFlags = { in_prison = true, homeless = true },
+        eligibility = function(state)
+            local canTrigger, reason = masterPropertyEligibility(state)
+            if not canTrigger then return false, reason end
+            return ownsProperty(state)
+        end,
+        choices = {
+            {
+                text = "💰 Hire a professional ($3,000-$8,000)",
+                effects = {},
+                feedText = "Calling in the pros...",
+                eligibility = function(state) return (state.Money or 0) >= 3000, "💸 Need at least $3,000" end,
+                onResolve = function(state)
+                    local cost = math.random(3000, 8000)
+                    state.Money = math.max(0, (state.Money or 0) - cost)
+                    state:ModifyStat("Happiness", 5)
+                    state:AddFeed(string.format("🔧 Professional repair done! Cost $%d but the job is done right. Peace of mind!", cost))
+                    state.Flags = state.Flags or {}
+                    state.Flags.home_well_maintained = true
+                end,
+            },
+            {
+                text = "🔧 Try to DIY it (risky!)",
+                effects = { Health = -3 },
+                feedText = "Breaking out the tool box...",
+                onResolve = function(state)
+                    local smarts = (state.Stats and state.Stats.Smarts) or 50
+                    local roll = math.random(1, 100)
+                    local successChance = 25 + (smarts / 3)
+                    
+                    if roll <= successChance then
+                        state:ModifyStat("Happiness", 10)
+                        state:ModifyStat("Smarts", 3)
+                        state:AddFeed("🔧 You fixed it yourself! Saved thousands! YouTube university for the win!")
+                        state.Flags = state.Flags or {}
+                        state.Flags.handy_homeowner = true
+                    else
+                        local extraCost = math.random(2000, 6000)
+                        state.Money = math.max(0, (state.Money or 0) - extraCost)
+                        state:ModifyStat("Happiness", -10)
+                        state:AddFeed(string.format("🔧 DIY DISASTER! Made it worse! Had to call a pro anyway. Cost $%d PLUS parts. Should've called them first.", extraCost))
+                    end
+                end,
+            },
+            {
+                text = "😬 Ignore it and hope for the best",
+                effects = { Happiness = -5 },
+                feedText = "Living with it...",
+                onResolve = function(state)
+                    local roll = math.random(1, 100)
+                    if roll <= 40 then
+                        state:AddFeed("😬 It's getting worse. You can't ignore this much longer.")
+                        state.Flags = state.Flags or {}
+                        state.Flags.deferred_maintenance = true
+                    else
+                        local damage = math.random(5000, 15000)
+                        state.Money = math.max(0, (state.Money or 0) - damage)
+                        state:ModifyStat("Happiness", -15)
+                        state:AddFeed(string.format("😬 Ignoring it was a TERRIBLE idea! The problem got 10x worse. Emergency repair cost $%d! Never ignore home issues!", damage))
+                    end
+                end,
+            },
+        },
+    },
+
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    -- HOME SECURITY UPGRADE
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    {
+        id = "property_security_upgrade",
+        title = "Home Security Options",
+        emoji = "🔐",
+        text = "You've been thinking about upgrading your home security. There have been some break-ins in the neighborhood lately.",
+        question = "🔐 How much security do you want?",
+        minAge = 22, maxAge = 80,
+        baseChance = 0.12,
+        cooldown = 12,
+        stage = STAGE,
+        category = "property",
+        tags = { "security", "upgrade", "safety" },
+        blockedByFlags = { in_prison = true, homeless = true, home_security_max = true },
+        eligibility = function(state)
+            local canTrigger, reason = masterPropertyEligibility(state)
+            if not canTrigger then return false, reason end
+            return ownsProperty(state)
+        end,
+        choices = {
+            {
+                text = "🔒 Basic alarm system ($500)",
+                effects = { Money = -500, Happiness = 5 },
+                eligibility = function(state) return (state.Money or 0) >= 500, "💸 Need $500" end,
+                setFlags = { alarm_system = true, home_security = true },
+                feedText = "🔐 Basic alarm installed! Beep boop, you're protected!",
+            },
+            {
+                text = "📷 Full camera system ($2,000)",
+                effects = { Money = -2000, Happiness = 8 },
+                eligibility = function(state) return (state.Money or 0) >= 2000, "💸 Need $2,000" end,
+                setFlags = { alarm_system = true, home_security = true, security_cameras = true },
+                feedText = "🔐 Full security camera system installed! You can check feeds from your phone!",
+            },
+            {
+                text = "🏰 Maximum security ($10,000)",
+                effects = { Money = -10000, Happiness = 15 },
+                eligibility = function(state) return (state.Money or 0) >= 10000, "💸 Need $10,000" end,
+                setFlags = { alarm_system = true, home_security = true, security_cameras = true, home_security_max = true, reinforced_doors = true },
+                feedText = "🔐 FORTRESS! Motion sensors, cameras, reinforced doors, smart locks, panic room. NOBODY is getting in!",
+            },
+            {
+                text = "🤷 Nah, I'll risk it",
+                effects = {},
+                feedText = "Living dangerously...",
+            },
+        },
+    },
+
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    -- SMART HOME UPGRADE
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    {
+        id = "property_smart_home",
+        title = "Smart Home Technology",
+        emoji = "🤖",
+        text = "Smart home technology is getting really affordable. Voice-controlled lights, automated thermostats, smart locks...",
+        question = "🤖 Upgrade to a smart home?",
+        minAge = 22, maxAge = 70,
+        baseChance = 0.12,
+        cooldown = 15,
+        stage = STAGE,
+        category = "property",
+        tags = { "smart_home", "technology", "upgrade" },
+        blockedByFlags = { in_prison = true, homeless = true, smart_home_installed = true },
+        eligibility = function(state)
+            local canTrigger, reason = masterPropertyEligibility(state)
+            if not canTrigger then return false, reason end
+            return ownsProperty(state)
+        end,
+        choices = {
+            {
+                text = "🤖 Full smart home package ($5,000)",
+                effects = { Money = -5000, Happiness = 15 },
+                eligibility = function(state) return (state.Money or 0) >= 5000, "💸 Need $5,000" end,
+                setFlags = { smart_home_installed = true, home_automated = true },
+                feedText = "🤖 'Alexa, I'm home!' Lights come on, music plays, thermostat adjusts. Living in the FUTURE!",
+                onResolve = function(state)
+                    if state.Assets and state.Assets.Properties and #state.Assets.Properties > 0 then
+                        state.Assets.Properties[1].value = (state.Assets.Properties[1].value or 0) + 8000
+                    end
+                    state:AddFeed("🤖 Smart home installed! Property value increased by $8,000! Everything is automated!")
+                end,
+            },
+            {
+                text = "💡 Just smart lights and thermostat ($500)",
+                effects = { Money = -500, Happiness = 5 },
+                eligibility = function(state) return (state.Money or 0) >= 500, "💸 Need $500" end,
+                setFlags = { smart_lights = true },
+                feedText = "🤖 Smart lights and thermostat! Voice-controlled ambiance!",
+            },
+            {
+                text = "🚫 Too techy for me",
+                effects = {},
+                feedText = "Keeping it old school.",
+            },
+        },
+    },
 }
 
 return PropertyEvents

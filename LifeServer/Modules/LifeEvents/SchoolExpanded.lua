@@ -959,6 +959,803 @@ SchoolExpanded.events = {
 			{ text = "Skip ceremony", effects = { Happiness = 5, Smarts = 3 }, setFlags = { college_graduate = true }, feedText = "🎓 Got degree in mail. Ceremonies are performative." },
 		},
 	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SCHOOL MATTERS: Deep school events that AFFECT YOUR FUTURE
+	-- GPA tracking, college applications, academic probation, honor roll
+	-- These events take time and have lasting consequences
+	-- ═══════════════════════════════════════════════════════════════════════════════
+
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- ACADEMIC PERFORMANCE CHAIN: Study habits -> Exam -> Report Card -> Consequences
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "school_semester_study",
+		title = "📚 Semester Grind",
+		emoji = "📚",
+		textVariants = {
+			"Midterms are coming up! You've got a choice - study hard or wing it. Your grades this semester will affect everything.",
+			"The semester is heating up. Assignments piling up, tests on the horizon. How much effort are you putting in?",
+			"Your parents are asking about your grades. Teachers are watching. This semester MATTERS for your future.",
+			"Finals are approaching! The whole semester comes down to the next few weeks. What kind of student are you?",
+		},
+		text = "The semester is in full swing. Your study habits now will determine your grades, and your grades determine your FUTURE.",
+		question = "📚 How are you approaching this semester?",
+		minAge = 14, maxAge = 22,
+		baseChance = 0.45,
+		cooldown = 2,
+		stage = "childhood",
+		ageBand = "any",
+		category = "academics",
+		tags = { "school", "grades", "studying", "future" },
+		blockedByFlags = { in_prison = true, dropped_out = true },
+		eligibility = function(state)
+			local age = state.Age or 0
+			return age >= 14 and age <= 22 and not (state.Flags or {}).dropped_out
+		end,
+		choices = {
+			{
+				text = "📖 Study hard every day - this matters!",
+				effects = {},
+				feedText = "Grinding through textbooks...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.study_effort = "high"
+					state.Flags.study_streak = (state.Flags.study_streak or 0) + 1
+					
+					-- Schedule exam event
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs["semester"] = {
+						eventId = "school_exam_results",
+						targetAge = state.Age or 0,
+						cliffhangerMessage = "📚 Studying hard! Exams coming up...",
+						scheduledAt = state.Age,
+					}
+					state.Flags.has_pending_story = true
+					
+					state:ModifyStat("Smarts", 8)
+					state:ModifyStat("Happiness", -3) -- Studying isn't always fun
+					state:AddFeed("📖 Late nights, flash cards, study groups. No social life but you're LEARNING. This will pay off!")
+				end,
+			},
+			{
+				text = "🤷 Do the bare minimum",
+				effects = {},
+				feedText = "Coasting through...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.study_effort = "low"
+					state.Flags.study_streak = 0
+					
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs["semester"] = {
+						eventId = "school_exam_results",
+						targetAge = state.Age or 0,
+						scheduledAt = state.Age,
+					}
+					state.Flags.has_pending_story = true
+					
+					state:ModifyStat("Smarts", 2)
+					state:ModifyStat("Happiness", 5) -- More free time
+					state:AddFeed("🤷 Doing the minimum. Netflix, hanging out, maybe glancing at notes the night before. YOLO.")
+				end,
+			},
+			{
+				text = "🎉 Skip classes and party!",
+				effects = {},
+				feedText = "Living your best life... or worst?",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.study_effort = "none"
+					state.Flags.study_streak = 0
+					state.Flags.skipping_classes = true
+					
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs["semester"] = {
+						eventId = "school_exam_results",
+						targetAge = state.Age or 0,
+						scheduledAt = state.Age,
+					}
+					state.Flags.has_pending_story = true
+					
+					state:ModifyStat("Happiness", 10)
+					state:ModifyStat("Smarts", -3)
+					state:AddFeed("🎉 School? What school? Been partying, socializing, living it up! Grades? We'll worry about those later...")
+				end,
+			},
+			{
+				text = "🤝 Get a tutor to help ($200)",
+				effects = {},
+				feedText = "Getting extra help...",
+				eligibility = function(state)
+					local age = state.Age or 0
+					if age < 18 then return true end -- Parents pay for minors
+					return (state.Money or 0) >= 200, "💸 Need $200 for tutoring"
+				end,
+				onResolve = function(state)
+					if (state.Age or 0) >= 18 then
+						state.Money = math.max(0, (state.Money or 0) - 200)
+					end
+					state.Flags = state.Flags or {}
+					state.Flags.study_effort = "tutored"
+					state.Flags.has_tutor = true
+					
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs["semester"] = {
+						eventId = "school_exam_results",
+						targetAge = state.Age or 0,
+						scheduledAt = state.Age,
+					}
+					state.Flags.has_pending_story = true
+					
+					state:ModifyStat("Smarts", 10)
+					state:AddFeed("🤝 Got a tutor! They're really good at explaining things. Feeling much more confident about exams!")
+				end,
+			},
+		},
+	},
+
+	-- EXAM RESULTS - Based on study effort
+	{
+		id = "school_exam_results",
+		title = "📝 Exam Results Are In!",
+		emoji = "📝",
+		text = function(state)
+			local effort = (state.Flags and state.Flags.study_effort) or "low"
+			if effort == "high" or effort == "tutored" then
+				return "Your teacher hands back the exams. Your hands are shaking as you flip the paper over..."
+			elseif effort == "none" then
+				return "Exam results are posted. You almost don't want to look. You already know this isn't going to be pretty..."
+			else
+				return "Exam results are back. Time to face the music. How bad (or good) can it be?"
+			end
+		end,
+		question = "📝 How did you do?",
+		category = "academics",
+		weight = 25,
+		baseChance = 0.99,
+		minAge = 14,
+		storyArcId = "semester",
+		storyArcStep = 2,
+		storyArcTotal = 3,
+		blockedByFlags = { in_prison = true, dropped_out = true },
+		choices = function(state)
+			local effort = (state.Flags and state.Flags.study_effort) or "low"
+			local smarts = (state.Stats and state.Stats.Smarts) or 50
+			local streak = (state.Flags and state.Flags.study_streak) or 0
+			
+			-- Calculate grade based on effort + smarts
+			local gradeRoll = math.random(1, 100)
+			local baseChance = 0
+			if effort == "high" then baseChance = 70
+			elseif effort == "tutored" then baseChance = 75
+			elseif effort == "low" then baseChance = 35
+			else baseChance = 10 end -- none
+			
+			baseChance = baseChance + (smarts / 5) + (streak * 5)
+			
+			local grade, gpa
+			if gradeRoll <= baseChance * 0.3 then
+				grade = "A+"
+				gpa = 4.0
+			elseif gradeRoll <= baseChance * 0.6 then
+				grade = "A"
+				gpa = 3.8
+			elseif gradeRoll <= baseChance * 0.8 then
+				grade = "B"
+				gpa = 3.0
+			elseif gradeRoll <= baseChance then
+				grade = "C"
+				gpa = 2.0
+			elseif gradeRoll <= baseChance + 15 then
+				grade = "D"
+				gpa = 1.0
+			else
+				grade = "F"
+				gpa = 0.0
+			end
+			
+			return {
+				{
+					text = "📊 See the full report card",
+					effects = {},
+					feedText = "Opening the envelope...",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.last_grade = grade
+						s.Flags.current_gpa = gpa
+						s.Flags.study_effort = nil
+						
+						-- Track cumulative GPA
+						local totalGPA = s.Flags.cumulative_gpa or 2.5
+						s.Flags.cumulative_gpa = (totalGPA + gpa) / 2
+						
+						if gpa >= 3.5 then
+							s:ModifyStat("Happiness", 15)
+							s:ModifyStat("Smarts", 5)
+							s.Flags.honor_roll = true
+							s.Flags.academic_probation = nil
+							s:AddFeed("📝 GRADE: " .. grade .. "! GPA: " .. string.format("%.1f", gpa) .. "! HONOR ROLL! Your hard work paid off BIG TIME!")
+						elseif gpa >= 2.5 then
+							s:ModifyStat("Happiness", 5)
+							s:ModifyStat("Smarts", 2)
+							s:AddFeed("📝 GRADE: " .. grade .. ". GPA: " .. string.format("%.1f", gpa) .. ". Solid performance! Room for improvement but not bad!")
+						elseif gpa >= 1.0 then
+							s:ModifyStat("Happiness", -8)
+							s.Flags.academic_warning = true
+							s:AddFeed("📝 GRADE: " .. grade .. "... GPA: " .. string.format("%.1f", gpa) .. ". Not great. Parents are disappointed. Teacher wants to 'talk.'")
+						else
+							s:ModifyStat("Happiness", -15)
+							s.Flags.academic_probation = true
+							s.Flags.honor_roll = nil
+							s:AddFeed("📝 GRADE: F. GPA: 0.0. FAILING! Academic probation! Parents are FURIOUS. This affects your entire future!")
+						end
+						
+						-- Schedule consequences
+						s.PendingStoryArcs = s.PendingStoryArcs or {}
+						s.PendingStoryArcs["semester"] = {
+							eventId = "school_grade_consequences",
+							targetAge = s.Age or 0,
+							scheduledAt = s.Age,
+						}
+						s.Flags.has_pending_story = true
+					end,
+				},
+			}
+		end,
+	},
+
+	-- GRADE CONSEQUENCES - What happens because of your grades
+	{
+		id = "school_grade_consequences",
+		title = "📊 Grade Consequences",
+		emoji = "📊",
+		text = function(state)
+			local gpa = (state.Flags and state.Flags.current_gpa) or 2.0
+			local grade = (state.Flags and state.Flags.last_grade) or "C"
+			
+			if gpa >= 3.5 then
+				return "Your excellent grades have opened doors! Scholarship offers, special programs, and your parents couldn't be prouder. Colleges are going to LOVE your transcript!"
+			elseif gpa >= 2.5 then
+				return "Your grades are decent. Not scholarship material but you're passing comfortably. Keep it up and you'll get into a good college."
+			elseif gpa >= 1.0 then
+				return "Your grades are concerning. The school counselor wants to meet. Your parents got a call. There might be consequences if this doesn't improve."
+			else
+				return "EMERGENCY MEETING. The principal, your parents, and a counselor are all in the room. Your grades are so bad that there are serious consequences on the table."
+			end
+		end,
+		question = "📊 What happens now?",
+		category = "academics",
+		weight = 25,
+		baseChance = 0.99,
+		minAge = 14,
+		isMilestone = true,
+		storyArcId = "semester",
+		storyArcStep = 3,
+		storyArcTotal = 3,
+		blockedByFlags = { in_prison = true },
+		choices = function(state)
+			local gpa = (state.Flags and state.Flags.current_gpa) or 2.0
+			
+			if gpa >= 3.5 then
+				return {
+					{
+						text = "🏆 Accept the scholarship offer!",
+						effects = { Happiness = 20, Smarts = 5 },
+						feedText = "Full ride!",
+						onResolve = function(s)
+							s.Flags = s.Flags or {}
+							s.Flags.scholarship = true
+							s.Flags.academic_star = true
+							s.Flags.college_fund = (s.Flags.college_fund or 0) + 20000
+							if s.PendingStoryArcs then s.PendingStoryArcs["semester"] = nil end
+							s:AddFeed("🏆 SCHOLARSHIP WON! Your grades earned you $20,000 for college! Hard work PAYS OFF! Your future is BRIGHT!")
+						end,
+					},
+					{
+						text = "📚 Join the honors program",
+						effects = { Happiness = 10, Smarts = 8 },
+						feedText = "Leveling up academically!",
+						onResolve = function(s)
+							s.Flags = s.Flags or {}
+							s.Flags.honors_program = true
+							s.Flags.advanced_student = true
+							if s.PendingStoryArcs then s.PendingStoryArcs["semester"] = nil end
+							s:AddFeed("📚 Accepted into the HONORS PROGRAM! Harder classes but better college prospects! This MATTERS for your career!")
+						end,
+					},
+				}
+			elseif gpa >= 2.5 then
+				return {
+					{
+						text = "💪 Commit to doing even better next time",
+						effects = { Smarts = 3, Happiness = 3 },
+						feedText = "Motivated to improve!",
+						onResolve = function(s)
+							s.Flags = s.Flags or {}
+							s.Flags.motivated_student = true
+							if s.PendingStoryArcs then s.PendingStoryArcs["semester"] = nil end
+							s:AddFeed("💪 Setting higher goals for next semester! You can do better and you KNOW it!")
+						end,
+					},
+					{
+						text = "🤷 Good enough - focus on other things",
+						effects = { Happiness = 5 },
+						feedText = "Balanced approach to life.",
+						onResolve = function(s)
+							if s.PendingStoryArcs then s.PendingStoryArcs["semester"] = nil end
+							s:AddFeed("🤷 Grades are fine. Life is about more than school. Balance is key!")
+						end,
+					},
+				}
+			elseif gpa >= 1.0 then
+				return {
+					{
+						text = "😰 Promise to study harder - mean it this time!",
+						effects = { Happiness = -5, Smarts = 2 },
+						feedText = "Making promises...",
+						onResolve = function(s)
+							s.Flags = s.Flags or {}
+							s.Flags.on_academic_warning = true
+							if s.PendingStoryArcs then s.PendingStoryArcs["semester"] = nil end
+							s:AddFeed("😰 Promised everyone you'll do better. The pressure is ON. One more bad semester and there are real consequences.")
+						end,
+					},
+					{
+						text = "😤 Blame the teacher - it's not my fault!",
+						effects = { Happiness = -3 },
+						feedText = "Deflecting responsibility...",
+						onResolve = function(s)
+							s.Flags = s.Flags or {}
+							s.Flags.blames_others = true
+							if s.PendingStoryArcs then s.PendingStoryArcs["semester"] = nil end
+							s:AddFeed("😤 'The teacher hates me!' Nobody's buying it. Blaming others won't fix your grades.")
+						end,
+					},
+				}
+			else
+				return {
+					{
+						text = "😭 Beg for another chance - you'll change!",
+						effects = { Happiness = -10 },
+						feedText = "Begging...",
+						onResolve = function(s)
+							s.Flags = s.Flags or {}
+							local roll = math.random(1, 100)
+							if roll <= 60 then
+								s.Flags.academic_probation = true
+								s.Flags.last_chance = true
+								s:AddFeed("😭 They're giving you ONE MORE CHANCE. Academic probation. If grades don't improve, you're out.")
+							else
+								s.Flags.expelled = true
+								s.Flags.dropped_out = true
+								s:AddFeed("😭 Too late. You've been EXPELLED. No more school. Your future career options just got significantly limited.")
+							end
+							if s.PendingStoryArcs then s.PendingStoryArcs["semester"] = nil end
+						end,
+					},
+					{
+						text = "💀 Drop out - school isn't for everyone",
+						effects = { Happiness = 5 },
+						feedText = "Making a big decision...",
+						onResolve = function(s)
+							s.Flags = s.Flags or {}
+							s.Flags.dropped_out = true
+							s.Flags.no_diploma = true
+							if s.PendingStoryArcs then s.PendingStoryArcs["semester"] = nil end
+							s:AddFeed("💀 Dropped out of school. Some of the most successful people didn't finish school... but most DID. Career options are limited now.")
+						end,
+					},
+				}
+			end
+		end,
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- JOB PERFORMANCE CHAIN: Work -> Review -> Promotion/Firing
+	-- Multi-step career events that MATTER for progression
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "job_performance_period",
+		title = "💼 Work Performance Review Coming",
+		emoji = "💼",
+		textVariants = {
+			"Your annual performance review is coming up. Your boss has been watching you closely.",
+			"Review season! How you've been performing will determine your raise, promotion, or... termination.",
+			"Your manager scheduled your performance review. The way they said it made you nervous.",
+			"Co-workers are buzzing about performance reviews. Some are confident. Some are terrified.",
+		},
+		text = "Performance review season is approaching. Your work habits and attitude will be evaluated. This determines raises, promotions, and whether you keep your job.",
+		question = "💼 How have you been performing at work?",
+		minAge = 18, maxAge = 65,
+		baseChance = 0.35,
+		cooldown = 3,
+		stage = "adult",
+		ageBand = "any",
+		category = "career",
+		tags = { "job", "performance", "career", "review" },
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			return state.CurrentJob ~= nil or (state.Flags and state.Flags.employed)
+		end,
+		choices = {
+			{
+				text = "⭐ I've been going above and beyond!",
+				effects = {},
+				feedText = "Working hard...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.work_effort = "exceptional"
+					state.Flags.overtime_worked = true
+					state:ModifyStat("Health", -3) -- Overwork
+					state:ModifyStat("Smarts", 3)
+					
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs["performance"] = {
+						eventId = "job_performance_review",
+						targetAge = state.Age or 0,
+						cliffhangerMessage = "💼 Your hard work is about to be evaluated...",
+						scheduledAt = state.Age,
+					}
+					state.Flags.has_pending_story = true
+					state:AddFeed("⭐ First in, last out. Taking on extra projects. Volunteering for everything. Your boss has noticed!")
+				end,
+			},
+			{
+				text = "👍 Solid work - meeting expectations",
+				effects = {},
+				feedText = "Steady performance...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.work_effort = "good"
+					
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs["performance"] = {
+						eventId = "job_performance_review",
+						targetAge = state.Age or 0,
+						scheduledAt = state.Age,
+					}
+					state.Flags.has_pending_story = true
+					state:AddFeed("👍 Doing your job well. No complaints. No fireworks either. Steady and reliable.")
+				end,
+			},
+			{
+				text = "😴 Been slacking honestly...",
+				effects = {},
+				feedText = "Half-assing it...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.work_effort = "poor"
+					state.Flags.slacking_at_work = true
+					state:ModifyStat("Happiness", 3)
+					
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs["performance"] = {
+						eventId = "job_performance_review",
+						targetAge = state.Age or 0,
+						scheduledAt = state.Age,
+					}
+					state.Flags.has_pending_story = true
+					state:AddFeed("😴 Late starts, long lunches, browsing your phone. Work isn't exactly your priority right now.")
+				end,
+			},
+			{
+				text = "🏥 Been dealing with personal issues",
+				effects = { Happiness = -5 },
+				feedText = "Struggling...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.work_effort = "struggling"
+					
+					state.PendingStoryArcs = state.PendingStoryArcs or {}
+					state.PendingStoryArcs["performance"] = {
+						eventId = "job_performance_review",
+						targetAge = state.Age or 0,
+						scheduledAt = state.Age,
+					}
+					state.Flags.has_pending_story = true
+					state:AddFeed("🏥 Life has been rough and it's affecting your work. Trying to hold it together.")
+				end,
+			},
+		},
+	},
+
+	-- JOB PERFORMANCE REVIEW - Consequences based on effort
+	{
+		id = "job_performance_review",
+		title = "💼 Performance Review!",
+		emoji = "💼",
+		text = function(state)
+			local effort = (state.Flags and state.Flags.work_effort) or "good"
+			if effort == "exceptional" then
+				return "Your boss calls you into the office with a BIG smile. 'Have a seat. I've been reviewing your performance and I have to say... I'm VERY impressed.'"
+			elseif effort == "good" then
+				return "Your boss calls you in for the review. They look through their notes. 'Overall, solid performance this year. Let's talk about your future here.'"
+			elseif effort == "poor" then
+				return "Your boss doesn't look happy. 'Close the door. We need to talk about your performance. I've been getting complaints.'"
+			else
+				return "Your boss is understanding but professional. 'I know you've had a tough year. Let's talk about where things stand and what we can do going forward.'"
+			end
+		end,
+		question = "💼 What's the verdict on your performance?",
+		category = "career",
+		weight = 25,
+		baseChance = 0.99,
+		minAge = 18,
+		isMilestone = true,
+		storyArcId = "performance",
+		storyArcStep = 2,
+		storyArcTotal = 2,
+		eligibility = function(state)
+			return state.CurrentJob ~= nil or (state.Flags and state.Flags.employed)
+		end,
+		choices = function(state)
+			local effort = (state.Flags and state.Flags.work_effort) or "good"
+			local smarts = (state.Stats and state.Stats.Smarts) or 50
+			
+			if effort == "exceptional" then
+				local raise = math.random(5, 15) -- 5-15% raise
+				local currentSalary = (state.CurrentJob and state.CurrentJob.salary) or 30000
+				local raiseAmount = math.floor(currentSalary * raise / 100)
+				
+				return {
+					{
+						text = "🎉 Accept the PROMOTION!",
+						effects = { Happiness = 25 },
+						feedText = "PROMOTED!",
+						onResolve = function(s)
+							s.Flags = s.Flags or {}
+							s.Flags.work_effort = nil
+							s.Flags.promoted = true
+							s.Flags.promotions = (s.Flags.promotions or 0) + 1
+							if s.CurrentJob then
+								s.CurrentJob.salary = (s.CurrentJob.salary or 30000) + raiseAmount
+								s.CurrentJob.level = (s.CurrentJob.level or 1) + 1
+							end
+							if s.PendingStoryArcs then s.PendingStoryArcs["performance"] = nil end
+							s:AddFeed(string.format("🎉 PROMOTED! %d%% raise! Salary increased by $%d! Your hard work paid off BIG TIME!", raise, raiseAmount))
+						end,
+					},
+					{
+						text = "💰 Negotiate for an even bigger raise",
+						effects = {},
+						feedText = "Pushing for more...",
+						onResolve = function(s)
+							s.Flags = s.Flags or {}
+							s.Flags.work_effort = nil
+							local roll = math.random(1, 100)
+							if roll <= 50 then
+								local bigRaise = raiseAmount * 1.5
+								if s.CurrentJob then
+									s.CurrentJob.salary = (s.CurrentJob.salary or 30000) + math.floor(bigRaise)
+								end
+								s:ModifyStat("Happiness", 20)
+								s:AddFeed(string.format("💰 You negotiated a BIGGER raise! $%d increase! Knowing your worth pays off!", math.floor(bigRaise)))
+							else
+								if s.CurrentJob then
+									s.CurrentJob.salary = (s.CurrentJob.salary or 30000) + raiseAmount
+								end
+								s:ModifyStat("Happiness", 10)
+								s:AddFeed("💰 They stuck with the original offer. Still a good raise though!")
+							end
+							if s.PendingStoryArcs then s.PendingStoryArcs["performance"] = nil end
+						end,
+					},
+				}
+			elseif effort == "good" then
+				return {
+					{
+						text = "👍 Accept the small raise",
+						effects = { Happiness = 8 },
+						feedText = "Steady progress!",
+						onResolve = function(s)
+							s.Flags = s.Flags or {}
+							s.Flags.work_effort = nil
+							local raise = math.random(2, 5)
+							local currentSalary = (s.CurrentJob and s.CurrentJob.salary) or 30000
+							local raiseAmount = math.floor(currentSalary * raise / 100)
+							if s.CurrentJob then
+								s.CurrentJob.salary = (s.CurrentJob.salary or 30000) + raiseAmount
+							end
+							if s.PendingStoryArcs then s.PendingStoryArcs["performance"] = nil end
+							s:AddFeed(string.format("👍 Meets expectations! %d%% raise ($%d). Not a promotion but solid. Keep improving!", raise, raiseAmount))
+						end,
+					},
+					{
+						text = "📈 Ask what you need to do for a promotion",
+						effects = { Smarts = 3 },
+						feedText = "Career planning!",
+						onResolve = function(s)
+							s.Flags = s.Flags or {}
+							s.Flags.work_effort = nil
+							s.Flags.promotion_path_known = true
+							s:ModifyStat("Happiness", 5)
+							if s.PendingStoryArcs then s.PendingStoryArcs["performance"] = nil end
+							s:AddFeed("📈 Your boss laid out a clear path to promotion. Now you know exactly what to do. Motivation level: HIGH!")
+						end,
+					},
+				}
+			elseif effort == "poor" then
+				return {
+					{
+						text = "😰 Promise to improve",
+						effects = { Happiness = -10 },
+						feedText = "On thin ice...",
+						onResolve = function(s)
+							s.Flags = s.Flags or {}
+							s.Flags.work_effort = nil
+							s.Flags.performance_warning = true
+							s.Flags.on_thin_ice = true
+							if s.PendingStoryArcs then s.PendingStoryArcs["performance"] = nil end
+							s:AddFeed("😰 Written warning! You're on a Performance Improvement Plan. One more bad review and you're FIRED. Wake up call!")
+						end,
+					},
+					{
+						text = "😤 'This job sucks anyway!' - Quit!",
+						effects = { Happiness = 5 },
+						feedText = "Walking out!",
+						onResolve = function(s)
+							s.Flags = s.Flags or {}
+							s.Flags.work_effort = nil
+							s.CurrentJob = nil
+							s.Flags.employed = nil
+							s.Flags.has_job = nil
+							s.Flags.quit_job = true
+							if s.PendingStoryArcs then s.PendingStoryArcs["performance"] = nil end
+							s:AddFeed("😤 You QUIT! Dramatically! Felt good for about 5 minutes. Now you need a new job. Rent is due soon...")
+						end,
+					},
+				}
+			else -- struggling
+				return {
+					{
+						text = "🙏 Explain the situation - ask for understanding",
+						effects = {},
+						feedText = "Being honest...",
+						onResolve = function(s)
+							s.Flags = s.Flags or {}
+							s.Flags.work_effort = nil
+							local roll = math.random(1, 100)
+							if roll <= 65 then
+								s:ModifyStat("Happiness", 5)
+								s:AddFeed("🙏 Your boss was understanding! They're giving you some flexibility while you sort things out. Good company.")
+							else
+								s:ModifyStat("Happiness", -5)
+								s.Flags.performance_warning = true
+								s:AddFeed("🙏 Your boss was sympathetic but still gave you a warning. 'We all have problems but the work still needs to get done.'")
+							end
+							if s.PendingStoryArcs then s.PendingStoryArcs["performance"] = nil end
+						end,
+					},
+					{
+						text = "💪 Commit to turning it around",
+						effects = { Happiness = -3, Smarts = 3 },
+						feedText = "Getting back on track!",
+						onResolve = function(s)
+							s.Flags = s.Flags or {}
+							s.Flags.work_effort = nil
+							s.Flags.comeback_worker = true
+							if s.PendingStoryArcs then s.PendingStoryArcs["performance"] = nil end
+							s:AddFeed("💪 You committed to doing better. Your boss respects the determination. Time to prove yourself!")
+						end,
+					},
+				}
+			end
+		end,
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- COLLEGE APPLICATION - Grades affect which colleges accept you
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "college_application_season",
+		title = "🎓 College Application Season!",
+		emoji = "🎓",
+		textVariants = {
+			"College application season is here! Your grades, extracurriculars, and essays will determine where you get in.",
+			"Time to apply to colleges! Where you go affects your ENTIRE career trajectory.",
+			"Everyone's stressing about college apps. Your GPA, test scores, and activities matter NOW more than ever.",
+		},
+		text = "College application season! Your academic record determines which schools will accept you. Where you go shapes your career!",
+		question = "🎓 Where are you applying?",
+		minAge = 17, maxAge = 19,
+		baseChance = 0.65,
+		cooldown = 3,
+		oneTime = true,
+		stage = "teen",
+		ageBand = "teen",
+		category = "milestone",
+		tags = { "college", "application", "future", "education" },
+		blockedByFlags = { in_prison = true, dropped_out = true, expelled = true },
+		eligibility = function(state)
+			return not (state.Flags or {}).dropped_out and not (state.Flags or {}).expelled
+		end,
+		choices = function(state)
+			local gpa = (state.Flags and state.Flags.cumulative_gpa) or 2.5
+			local smarts = (state.Stats and state.Stats.Smarts) or 50
+			local hasScholarship = (state.Flags or {}).scholarship
+			local hasHonors = (state.Flags or {}).honor_roll or (state.Flags or {}).honors_program
+			
+			local choices = {}
+			
+			-- Elite university (requires high GPA)
+			if gpa >= 3.5 or hasHonors then
+				table.insert(choices, {
+					text = "🏛️ Apply to elite university (needs 3.5+ GPA)",
+					effects = {},
+					feedText = "Shooting for the stars!",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						local acceptChance = 30 + (gpa * 10) + (smarts / 5) + (hasScholarship and 15 or 0)
+						local roll = math.random(1, 100)
+						if roll <= acceptChance then
+							s.Flags.college_bound = true
+							s.Flags.elite_university = true
+							s.Flags.college_tier = "elite"
+							s:ModifyStat("Happiness", 25)
+							s:AddFeed("🏛️ ACCEPTED to an ELITE university! Your hard work in school PAID OFF! Career prospects are AMAZING!")
+						else
+							s:ModifyStat("Happiness", -10)
+							s.Flags.college_rejection = true
+							s:AddFeed("🏛️ Rejected from the elite school... Devastating. But there are other options!")
+						end
+					end,
+				})
+			end
+			
+			-- Good university (moderate GPA)
+			table.insert(choices, {
+				text = "🎓 Apply to a good state university",
+				effects = {},
+				feedText = "Solid choice!",
+				onResolve = function(s)
+					s.Flags = s.Flags or {}
+					local acceptChance = 50 + (gpa * 8) + (smarts / 8)
+					local roll = math.random(1, 100)
+					if roll <= acceptChance then
+						s.Flags.college_bound = true
+						s.Flags.state_university = true
+						s.Flags.college_tier = "good"
+						s:ModifyStat("Happiness", 15)
+						s:AddFeed("🎓 ACCEPTED to state university! Good school, good future! Grades mattered!")
+					else
+						s:ModifyStat("Happiness", -8)
+						s:AddFeed("🎓 Didn't get in... Your grades weren't strong enough. Maybe community college?")
+					end
+				end,
+			})
+			
+			-- Community college (anyone)
+			table.insert(choices, {
+				text = "📚 Community college - affordable and practical",
+				effects = {},
+				feedText = "Smart financial choice!",
+				onResolve = function(s)
+					s.Flags = s.Flags or {}
+					s.Flags.college_bound = true
+					s.Flags.community_college = true
+					s.Flags.college_tier = "community"
+					s:ModifyStat("Happiness", 8)
+					s:AddFeed("📚 Enrolled in community college! Save money, get an education. Can transfer to a 4-year school later!")
+				end,
+			})
+			
+			-- Skip college
+			table.insert(choices, {
+				text = "🔨 Skip college - enter the workforce",
+				effects = { Happiness = 3 },
+				feedText = "Different path!",
+				onResolve = function(s)
+					s.Flags = s.Flags or {}
+					s.Flags.no_college = true
+					s.Flags.early_career = true
+					s:AddFeed("🔨 Skipping college! Many successful people didn't go. But your career options are more limited without a degree.")
+				end,
+			})
+			
+			return choices
+		end,
+	},
 }
 
 return SchoolExpanded

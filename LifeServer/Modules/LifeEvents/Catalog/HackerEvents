@@ -654,7 +654,7 @@ local events = {
 				effects = { Happiness = 5 },
 				feedText = "Millions on the line!",
 				triggerMinigame = "hacking",
-				minigameOptions = { codes = 6, time = 30 },
+				minigameOptions = { codes = 6, time = 30, phases = 2 },
 				onResolve = function(state, minigameResult)
 					if minigameResult and minigameResult.success then
 						local payout = math.random(100000, 500000)
@@ -948,7 +948,7 @@ local events = {
 				effects = { Smarts = 3 },
 				feedText = "Best defense is a good offense!",
 				triggerMinigame = "hacking",
-				minigameOptions = { codes = 6, time = 25 },
+				minigameOptions = { codes = 6, time = 25, phases = 2 },
 				onResolve = function(state, minigameResult)
 					if minigameResult and minigameResult.success then
 						state.Money = (state.Money or 0) + 100000
@@ -1072,7 +1072,7 @@ local events = {
 				effects = {},
 				feedText = "Executing the heist...",
 				triggerMinigame = "hacking",
-				minigameOptions = { codes = 5, time = 30 },
+				minigameOptions = { codes = 5, time = 30, phases = 3 },
 				onResolve = function(state, minigameResult)
 					if minigameResult and minigameResult.success then
 						local score = math.random(500000, 2000000)

@@ -1543,8 +1543,14 @@ YouthAthleticsEvents.events = {
 		cooldown = 2,
 		eligibility = function(state)
 			if not state.Flags then return false end
-			return state.Flags.varsity_athlete or state.Flags.varsity_basketball or 
-				   state.Flags.varsity_football or state.Flags.varsity_baseball
+			-- CRITICAL FIX: Require ACTUAL team membership, not just casual sport interest
+			-- Must have varsity status AND be on a school sports team
+			local isVarsity = state.Flags.varsity_athlete or state.Flags.varsity_basketball or 
+				state.Flags.varsity_football or state.Flags.varsity_baseball
+			local isOnTeam = state.Flags.school_sports or state.Flags.sports_team or
+				state.Flags.on_team or state.Flags.team_captain
+			-- Must be on a team AND have varsity status (not just casual athlete flag)
+			return isVarsity and isOnTeam
 		end,
 		blockedByFlags = { in_prison = true },
 		

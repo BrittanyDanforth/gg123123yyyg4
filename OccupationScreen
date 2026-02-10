@@ -671,8 +671,15 @@ local Jobs = {
 	{ id = "gym_instructor", name = "Gym Instructor", company = "Fitness Center", emoji = "🏋️", salary = 35000, minAge = 18, requirement = nil, category = "sports", difficulty = 2, minStats = { Health = 60 } },
 	{ id = "minor_league", name = "Minor League Player", company = "Farm Team", emoji = "⚾", salary = 45000, minAge = 18, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 70 }, requiresExp = "Athletic experience required" },
 	-- CRITICAL FIX: Synced salary and difficulty with LifeBackend.lua!
-	{ id = "professional_athlete", name = "Professional Athlete", company = "Sports Team", emoji = "🏆", salary = 450000, minAge = 21, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 80 }, requiresExp = "Minor league experience required" },
-	{ id = "star_athlete", name = "Star Athlete", company = "Champion Team", emoji = "⭐", salary = 8000000, minAge = 24, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 85 }, requiresExp = "Professional athlete career required" },
+	-- CRITICAL FIX: Athlete job IDs MUST match LifeBackend.lua JobCatalog!
+	-- BUG: Client had "professional_athlete"/"star_athlete" but server uses different IDs,
+	-- causing display name desync after server promotions.
+	{ id = "amateur_athlete", name = "Amateur Athlete", company = "Local Leagues", emoji = "🏃", salary = 250, minAge = 14, requirement = nil, category = "sports", difficulty = 2, minStats = { Health = 60 }, requiresExp = "Entry point to sports" },
+	{ id = "college_athlete", name = "College Athlete", company = "University", emoji = "🎓", salary = 0, minAge = 18, requirement = nil, category = "sports", difficulty = 4, minStats = { Health = 70 }, requiresExp = "Amateur athletic background required" },
+	{ id = "pro_prospect", name = "Pro Prospect", company = "Draft Pool", emoji = "📋", salary = 50000, minAge = 20, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 75 }, requiresExp = "College sports required" },
+	{ id = "pro_athlete_fame", name = "Professional Athlete", company = "Pro Team", emoji = "🏆", salary = 1000000, minAge = 21, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 80 }, requiresExp = "Draft eligible required" },
+	{ id = "star_player", name = "Star Player", company = "Champion Team", emoji = "⭐", salary = 15000000, minAge = 23, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 85 }, requiresExp = "Professional athlete required" },
+	{ id = "sports_legend", name = "Sports Legend", company = "Hall of Fame", emoji = "👑", salary = 50000000, minAge = 28, requirement = nil, category = "sports", difficulty = 5, minStats = { Health = 80 }, requiresExp = "Star player required" },
 	{ id = "sports_coach", name = "Sports Coach", company = "High School", emoji = "📋", salary = 55000, minAge = 25, requirement = "bachelor", category = "sports", difficulty = 4, requiresExp = "Athletic background required" },
 	-- CRITICAL FIX: Synced head_coach with LifeBackend.lua - added minStats
 	{ id = "head_coach", name = "Head Coach", company = "Pro Team", emoji = "📋", salary = 1500000, minAge = 40, requirement = "bachelor", category = "sports", difficulty = 5, minStats = { Smarts = 65 }, requiresExp = "Senior coaching experience required" },
@@ -3907,8 +3914,11 @@ local PromotionOnlyJobs = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- SPORTS / ATHLETICS PROMOTIONS
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	"professional_athlete",  -- Promoted from minor_league
-	"star_athlete",          -- Promoted from professional_athlete - THE TOP
+	"college_athlete",       -- Promoted from amateur_athlete
+	"pro_prospect",          -- Promoted from college_athlete
+	"pro_athlete_fame",      -- Promoted from pro_prospect
+	"star_player",           -- Promoted from pro_athlete_fame
+	"sports_legend",         -- Promoted from star_player - THE TOP
 	"senior_coach",          -- CRITICAL FIX: Promoted from sports_coach
 	"head_coach",            -- Promoted from senior_coach - THE TOP for coaches
 	-- NBA promotions
@@ -4218,8 +4228,12 @@ local CareerPaths = {
 	personal_trainer = "sports_coach",    -- Personal trainer -> Coach
 	sports_coach = "senior_coach",
 	senior_coach = "head_coach",          -- THE TOP for coaching
-	minor_league = "professional_athlete",
-	professional_athlete = "star_athlete", -- THE TOP for athletes
+	-- CRITICAL FIX: Athlete promotion chain must match server LifeBackend IDs!
+	amateur_athlete = "college_athlete",
+	college_athlete = "pro_prospect",
+	pro_prospect = "pro_athlete_fame",
+	pro_athlete_fame = "star_player",
+	star_player = "sports_legend", -- THE TOP for generic athletes
 	
 	-- NBA Path
 	nba_g_league = "nba_player",

@@ -1402,6 +1402,286 @@ VehicleEvents.events = {
             },
         },
     },
+
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    -- VEHICLE UPGRADE & CUSTOMIZATION EVENTS
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    {
+        id = "vehicle_upgrade_opportunity",
+        title = "Pimp Your Ride!",
+        emoji = "🔧",
+        textVariants = {
+            "You're at the auto shop and they're running a deal on performance upgrades! Your car could be SO much better.",
+            "Your mechanic friend says they can hook you up with some upgrades at a discount price. Tempting!",
+            "You saw a car just like yours but CUSTOMIZED. Tinted windows, new wheels, performance exhaust. That could be YOUR car!",
+            "A custom car shop opened in your area. They're doing free consultations on modifications and upgrades.",
+        },
+        text = "Your car could use some upgrades! Performance mods, cosmetic customization, or comfort upgrades are available.",
+        question = "🔧 What do you want to upgrade?",
+        minAge = 18, maxAge = 60,
+        baseChance = 0.15,
+        cooldown = 5,
+        stage = STAGE,
+        category = "vehicle",
+        tags = { "upgrade", "customization", "performance", "car" },
+        blockedByFlags = { in_prison = true, dead = true },
+        eligibility = function(state)
+            local canTrigger, reason = masterVehicleEligibility(state)
+            if not canTrigger then return false, reason end
+            return true
+        end,
+        choices = {
+            {
+                text = "⚡ Performance upgrades ($3,000) - faster, better handling",
+                effects = {},
+                feedText = "Time for more power!",
+                eligibility = function(state) return (state.Money or 0) >= 3000, "💸 Need $3,000 for performance mods" end,
+                onResolve = function(state)
+                    state.Money = math.max(0, (state.Money or 0) - 3000)
+                    state.Flags = state.Flags or {}
+                    state.Flags.car_performance_upgraded = true
+                    state.Flags.car_upgrades = (state.Flags.car_upgrades or 0) + 1
+                    state:ModifyStat("Happiness", 12)
+                    
+                    -- Increase car value
+                    if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
+                        state.Assets.Vehicles[1].value = (state.Assets.Vehicles[1].value or 0) + 4000
+                        state.Assets.Vehicles[1].performance = "upgraded"
+                    end
+                    state:AddFeed("⚡ PERFORMANCE UPGRADED! New exhaust, tuned engine, better brakes. This thing FLIES now! Car value increased!")
+                end,
+            },
+            {
+                text = "🎨 Cosmetic customization ($2,000) - look amazing",
+                effects = {},
+                feedText = "Making it look fresh!",
+                eligibility = function(state) return (state.Money or 0) >= 2000, "💸 Need $2,000 for cosmetic mods" end,
+                onResolve = function(state)
+                    state.Money = math.max(0, (state.Money or 0) - 2000)
+                    state.Flags = state.Flags or {}
+                    state.Flags.car_customized = true
+                    state.Flags.car_upgrades = (state.Flags.car_upgrades or 0) + 1
+                    state:ModifyStat("Happiness", 10)
+                    state:ModifyStat("Looks", 2)
+                    
+                    if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
+                        state.Assets.Vehicles[1].value = (state.Assets.Vehicles[1].value or 0) + 2500
+                        state.Assets.Vehicles[1].appearance = "custom"
+                    end
+                    state:AddFeed("🎨 CUSTOM PAINT JOB! New rims, tinted windows, custom wrap. Everyone stares when you drive by!")
+                end,
+            },
+            {
+                text = "🔊 Sound system ($1,500) - premium audio",
+                effects = {},
+                feedText = "Time for some bass!",
+                eligibility = function(state) return (state.Money or 0) >= 1500, "💸 Need $1,500 for sound system" end,
+                onResolve = function(state)
+                    state.Money = math.max(0, (state.Money or 0) - 1500)
+                    state.Flags = state.Flags or {}
+                    state.Flags.car_sound_system = true
+                    state:ModifyStat("Happiness", 8)
+                    state:AddFeed("🔊 BOOM! Premium sound system installed! The bass shakes the windows. Every drive is a concert now!")
+                end,
+            },
+            {
+                text = "🚫 My car is fine as is",
+                effects = {},
+                feedText = "Keeping it stock.",
+            },
+        },
+    },
+
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    -- VEHICLE BREAKDOWN / REPAIR EVENTS
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    {
+        id = "vehicle_breakdown_major",
+        title = "Car Trouble!",
+        emoji = "🚗💨",
+        textVariants = {
+            "Your car made a TERRIBLE noise and now won't start. Something is seriously wrong.",
+            "Check engine light came on AND the car started smoking. Not good. Not good at all.",
+            "Your car died in the middle of traffic! Horns honking, people angry, and you're stuck.",
+            "The mechanic called with bad news: 'Your transmission is shot. This is gonna be expensive.'",
+            "Your tire blew out on the highway! You barely made it to the shoulder safely.",
+            "The AC died in the middle of summer. Every drive is a sauna. Time to fix it or suffer.",
+        },
+        text = "Your car has broken down! Something major needs fixing and it's going to cost you.",
+        question = "🚗 How do you handle the repair?",
+        minAge = 16, maxAge = 80,
+        baseChance = 0.15,
+        cooldown = 4,
+        stage = STAGE,
+        category = "vehicle",
+        tags = { "breakdown", "repair", "emergency", "car" },
+        blockedByFlags = { in_prison = true, dead = true },
+        eligibility = function(state)
+            local canTrigger, reason = masterVehicleEligibility(state)
+            if not canTrigger then return false, reason end
+            return true
+        end,
+        -- CRITICAL: Older/cheaper cars break down more
+        getWeight = function(state)
+            local vehicle, tier = getPlayerVehicle(state)
+            if tier == "economy" then return 180 -- Very common
+            elseif tier == "standard" then return 120
+            elseif tier == "sport" then return 80
+            elseif tier == "luxury" then return 50
+            else return 30 end -- Exotic cars are well-maintained
+        end,
+        choices = {
+            {
+                text = "🔧 Take it to the mechanic",
+                effects = {},
+                feedText = "Getting it checked out...",
+                onResolve = function(state)
+                    local vehicle, tier = getPlayerVehicle(state)
+                    local baseCost = tier == "economy" and math.random(300, 800)
+                        or tier == "standard" and math.random(500, 1500)
+                        or tier == "sport" and math.random(1000, 3000)
+                        or tier == "luxury" and math.random(2000, 6000)
+                        or math.random(3000, 10000)
+                    
+                    if (state.Money or 0) >= baseCost then
+                        state.Money = math.max(0, (state.Money or 0) - baseCost)
+                        state:ModifyStat("Happiness", 3)
+                        state:AddFeed(string.format("🔧 Mechanic fixed it! Cost $%d. Car is running smooth again.", baseCost))
+                    else
+                        state:ModifyStat("Happiness", -10)
+                        state:AddFeed(string.format("🔧 Mechanic says it'll cost $%d but you can't afford it! Driving a broken car for now...", baseCost))
+                        state.Flags = state.Flags or {}
+                        state.Flags.car_needs_repair = true
+                    end
+                end,
+            },
+            {
+                text = "🔧 Try to fix it yourself",
+                effects = { Health = -2 },
+                feedText = "Getting under the hood...",
+                onResolve = function(state)
+                    local smarts = (state.Stats and state.Stats.Smarts) or 50
+                    local handy = (state.Flags or {}).handy_homeowner
+                    local roll = math.random(1, 100)
+                    local successChance = 20 + (smarts / 3) + (handy and 15 or 0)
+                    
+                    if roll <= successChance then
+                        state:ModifyStat("Happiness", 12)
+                        state:ModifyStat("Smarts", 3)
+                        state:AddFeed("🔧 You FIXED IT! Saved hundreds in mechanic fees! YouTube University ROCKS!")
+                        state.Flags = state.Flags or {}
+                        state.Flags.car_mechanic_skills = true
+                    else
+                        local extraCost = math.random(500, 2000)
+                        state.Money = math.max(0, (state.Money or 0) - extraCost)
+                        state:ModifyStat("Happiness", -8)
+                        state:AddFeed(string.format("🔧 Made it WORSE! Had to tow it to the mechanic. Cost $%d total. Stick to what you know.", extraCost))
+                    end
+                end,
+            },
+            {
+                text = "🗑️ Scrap it and buy a new car",
+                effects = {},
+                feedText = "Time for an upgrade anyway!",
+                onResolve = function(state)
+                    local vehicle, tier = getPlayerVehicle(state)
+                    local scrapValue = tier == "economy" and math.random(200, 500)
+                        or tier == "standard" and math.random(1000, 3000)
+                        or math.random(2000, 5000)
+                    
+                    state.Money = (state.Money or 0) + scrapValue
+                    -- Remove vehicle
+                    if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
+                        table.remove(state.Assets.Vehicles, 1)
+                    end
+                    state.Flags = state.Flags or {}
+                    if #(state.Assets and state.Assets.Vehicles or {}) == 0 then
+                        state.Flags.has_car = nil
+                        state.Flags.owns_car = nil
+                        state.Flags.has_vehicle = nil
+                    end
+                    state:AddFeed(string.format("🗑️ Scrapped the old car for $%d. Time to shop for something better!", scrapValue))
+                end,
+            },
+        },
+    },
+
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    -- ROAD TRIP EVENT - Deep multi-choice adventure
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    {
+        id = "vehicle_road_trip_adventure",
+        title = "Road Trip!",
+        emoji = "🛣️",
+        textVariants = {
+            "Long weekend coming up! Perfect weather for a road trip! Where do you go?",
+            "You and your friends are planning a road trip! Windows down, music up, open road ahead!",
+            "You need to get away from it all. Your car. The open road. Freedom.",
+            "Spontaneous road trip! GPS set to 'wherever.' Gas tank full. Let's GO!",
+        },
+        text = "The perfect opportunity for a road trip! Load up the car, pick a playlist, and hit the road!",
+        question = "🛣️ Where are you heading?",
+        minAge = 18, maxAge = 65,
+        baseChance = 0.12,
+        cooldown = 6,
+        stage = STAGE,
+        category = "vehicle",
+        tags = { "road_trip", "adventure", "travel" },
+        blockedByFlags = { in_prison = true, dead = true, car_needs_repair = true },
+        eligibility = function(state)
+            local canTrigger, reason = masterVehicleEligibility(state)
+            if not canTrigger then return false, reason end
+            return (state.Money or 0) >= 200
+        end,
+        choices = {
+            {
+                text = "🏖️ Beach trip! ($200)",
+                effects = { Money = -200 },
+                feedText = "Heading to the coast!",
+                onResolve = function(state)
+                    state:ModifyStat("Happiness", 15)
+                    state:ModifyStat("Health", 3)
+                    local roll = math.random(1, 100)
+                    if roll <= 30 then
+                        state:AddFeed("🏖️ PERFECT road trip! Sun, sand, surf. Made memories that'll last forever. Feeling so refreshed!")
+                    elseif roll <= 70 then
+                        state:AddFeed("🏖️ Great beach trip! Got a tan, ate amazing seafood, watched the sunset. Needed this!")
+                    else
+                        state:ModifyStat("Health", -5)
+                        state:AddFeed("🏖️ Got a terrible sunburn but still had fun! The drive back was painful though.")
+                    end
+                end,
+            },
+            {
+                text = "🏔️ Mountain adventure! ($300)",
+                effects = { Money = -300 },
+                feedText = "Into the mountains!",
+                onResolve = function(state)
+                    state:ModifyStat("Happiness", 12)
+                    state:ModifyStat("Health", 5)
+                    state:AddFeed("🏔️ Mountain road trip was INCREDIBLE! Scenic views, fresh air, feeling at peace with the world!")
+                    state.Flags = state.Flags or {}
+                    state.Flags.adventurous = true
+                end,
+            },
+            {
+                text = "🏙️ Big city exploration! ($500)",
+                effects = { Money = -500 },
+                feedText = "City bound!",
+                eligibility = function(state) return (state.Money or 0) >= 500, "💸 Need $500" end,
+                onResolve = function(state)
+                    state:ModifyStat("Happiness", 18)
+                    state:ModifyStat("Smarts", 3)
+                    state:AddFeed("🏙️ City road trip was AMAZING! Museums, restaurants, nightlife, culture! Best trip ever!")
+                end,
+            },
+            {
+                text = "🤷 Stay home - gas is expensive",
+                effects = { Happiness = -3 },
+                feedText = "Maybe next time...",
+            },
+        },
+    },
 }
 
 return VehicleEvents

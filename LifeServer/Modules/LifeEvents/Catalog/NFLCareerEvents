@@ -88,14 +88,20 @@ local function hasStrongFootballBackground(state)
 	return achievements >= 2 -- Need at least 2 achievements
 end
 
+-- CRITICAL FIX: isActiveNFLPlayer MUST require an actual NFL job in CurrentJob!
+-- BUG: Using OR with nfl_player flag caused non-NFL players (content creators, etc.)
+-- to get NFL events that overwrite their job. The flag alone is NOT sufficient because
+-- stale flags from childhood sports activities or other events can persist.
+-- FIX: ALWAYS require the current job to be NFL-related. Flag alone is NOT enough.
 local function isActiveNFLPlayer(state)
 	if not state then return false end
 	if state.Flags and state.Flags.nfl_retired then return false end
 	if not state.CurrentJob then return false end
 	local jobId = (state.CurrentJob.id or ""):lower()
-	local hasNFLJob = jobId:find("nfl") or jobId:find("football")
-	local hasFlag = state.Flags and state.Flags.nfl_player
-	return hasNFLJob or hasFlag
+	-- MUST have an actual NFL/football job - flag alone is NOT sufficient!
+	local hasNFLJob = jobId:find("nfl") or jobId:find("football") or
+		jobId:find("pro_prospect") or jobId:find("college_athlete")
+	return hasNFLJob == true -- Explicit boolean, not truthy string index
 end
 
 local function isNFLStar(state)

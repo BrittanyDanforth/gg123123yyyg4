@@ -242,17 +242,17 @@ local StageCategories = {
 	-- CRITICAL FIX #AGE-BUCKET-1: REMOVED "teen" from young_adult! Teen events should NOT fire for adults!
 	-- This was causing drivers_license, prom_invite, rebellion_phase to fire for 25-year-olds!
 	-- CRITICAL FIX #RETENTION-2: Added "story_arc" category for multi-step retention arcs!
-	young_adult = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc" },
+	young_adult = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc" },
 	-- CRITICAL FIX #CAREER-CAT-4: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- CRITICAL FIX #MISSING-CAREERS-3: Added career_law, career_government, career_coach, career_retail, career_rapper + generic career categories
 	-- CRITICAL FIX #RETENTION-3: Added "story_arc" category for multi-step retention arcs!
-	adult       = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc" },
+	adult       = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc" },
 	-- CRITICAL FIX #CAREER-CAT-5: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- CRITICAL FIX #MISSING-CAREERS-4: Added career_law, career_government, career_coach, career_retail, career_rapper, career_service, career_street + generic career categories
 	-- CRITICAL FIX #AGE-BUCKET-2: REMOVED "senior" from middle_age! Senior events should NOT fire for 50-year-olds!
 	-- This was causing golden_years, retirement events to fire too early!
 	-- CRITICAL FIX #RETENTION-4: Added "story_arc" category for multi-step retention arcs!
-	middle_age  = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_police", "career_service", "career_street", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_mafia", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc" },
+	middle_age  = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_police", "career_service", "career_street", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc" },
 	-- CRITICAL FIX #CAREER-CAT-6: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- NOTE: NBA/NFL Hall of Fame and Jersey Retirement events are ONLY for retired NBA/NFL players!
 	-- The dynamic injection at lines ~3145-3188 adds career_nba/career_nfl based on player flags
@@ -2599,10 +2599,15 @@ local function canEventTrigger(event, state)
 	if event.eligibility and type(event.eligibility) == "function" then
 		local success, result = pcall(event.eligibility, state)
 		if success then
-			if result == false then
-				return false -- Custom eligibility check failed
+			-- CRITICAL FIX: Treat ANY falsy return (nil, false) as BLOCK!
+			-- OLD BUG: Only checked for explicit `false`, but many eligibility functions
+			-- return nil (e.g., string.find returns nil on no match, which is NOT false).
+			-- This caused enforcer events firing for influencers, military events for
+			-- civilians, etc. - any eligibility function returning nil would pass through!
+			-- NOW: Only explicit `true` allows the event through. Nil = blocked.
+			if not result then
+				return false -- Custom eligibility check failed (nil OR false)
 			end
-			-- CRITICAL FIX #548: If eligibility returns nil or true, allow the event
 		else
 			-- ═══════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX #AAA-MEGA-5: If eligibility function ERRORS, BLOCK the event!
@@ -3778,11 +3783,15 @@ function LifeEvents.buildYearQueue(state, options)
 	-- BUG: "I chose coding is my jam but still getting soccer tryout events"
 	-- Player explicitly picked coding/gaming/science over sports - BLOCK sports events!
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Lua precedence bug - `and` binds tighter than `or`, so the old code
+	-- evaluated as: ... or (discovered_passion and (not passionate_athlete))
+	-- which meant ANY player with discovered_passion who wasn't a passionate athlete
+	-- would be blocked from sports. Added parentheses to fix.
 	local hasNonSportsPassion = state.Flags and (
 		state.Flags.passionate_coder or state.Flags.passionate_scientist or
 		state.Flags.passionate_gamer or state.Flags.passionate_performer or
 		state.Flags.non_athletic_passion or state.Flags.prefers_indoor_activities or
-		state.Flags.discovered_passion and not state.Flags.passionate_athlete
+		(state.Flags.discovered_passion and (not state.Flags.passionate_athlete) and (not state.Flags.athlete))
 	)
 	-- Check if player actively dislikes sports
 	local hatesSportsYouth = state.Flags and (

@@ -315,8 +315,8 @@ local Education = {
 	-- CRITICAL FIX #BUG-9: Block re-enrollment in university if already have degree
 	{ id = "university", name = "Apply to University", emoji = "🏛️", effect = "+10 Smarts +6 Happiness", minAge = 18, cost = 5000, requiresFlag = "has_ged_or_diploma", blockedByFlags = { "has_degree", "has_bachelors" }, hasMinigame = true, minigameType = "debate", lockedText = "🔒 Need diploma or GED first" },
 	-- Trade school and coding bootcamp - NO diploma required (alternative paths!)
-	{ id = "trade_school", name = "Trade School", emoji = "🔧", effect = "+6 Smarts +5 Happiness", minAge = 18, cost = 3000, hasMinigame = true, minigameType = "mash" },
-	{ id = "coding_bootcamp", name = "Coding Bootcamp", emoji = "💻", effect = "+12 Smarts +4 Happiness", minAge = 18, cost = 8000, hasMinigame = true, minigameType = "hacking" },
+	{ id = "trade_school", name = "Trade School", emoji = "🔧", effect = "+6 Smarts +5 Happiness", minAge = 18, cost = 3000, hasMinigame = true, minigameType = "mash", oneTime = true, blockedByFlags = { "in_trade_school", "trade_certified", "trade_school_graduate" } },
+	{ id = "coding_bootcamp", name = "Coding Bootcamp", emoji = "💻", effect = "+12 Smarts +4 Happiness", minAge = 18, cost = 8000, hasMinigame = true, minigameType = "hacking", oneTime = true, blockedByFlags = { "in_bootcamp", "bootcamp_graduate", "bootcamp_enrolled" } },
 	-- CRITICAL FIX #BUG-5: Professional schools should be blocked if already completed
 	-- CRITICAL FIX #UI-1: Added lockedText to show WHY schools are locked!
 	{ id = "medical_school", name = "Medical School", emoji = "🏥", effect = "+15 Smarts +3 Happiness", minAge = 22, cost = 50000, requiresFlag = "has_degree", blockedByFlags = { "medical_degree", "doctor" }, hasMinigame = true, minigameType = "debate", lockedText = "🔒 Complete a 4-year degree first" },
@@ -6890,8 +6890,11 @@ function ActivitiesScreen:doActivity(item, bonus)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- COMBAT ACTIVITIES: Trigger the full combat minigame!
 	-- Activities like "Pick a Fight" and "Club Fight" use the interactive combat system
+	-- CRITICAL FIX: If bonus is already set (from hasMinigame callback), the minigame
+	-- already ran - DON'T launch another combat! Just let it fall through to server call.
+	-- BUG: pick_fight has BOTH isCombat=true AND hasMinigame=true, causing double popup.
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	if item.isCombat then
+	if item.isCombat and bonus == nil then
 		log("COMBAT ACTIVITY DETECTED! Launching combat minigame for:", item.id)
 		logAction("COMBAT_START", item.id, item.name, "Launching interactive combat minigame")
 		
