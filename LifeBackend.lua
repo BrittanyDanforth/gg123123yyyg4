@@ -4901,7 +4901,11 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		state.Stats.Happiness = math.max(baseHappiness, math.min(100, (state.Stats.Happiness or 0) + 50))
 		state.Happiness = state.Stats.Happiness
 		
-		-- Clear jail/prison/crime state
+		-- CRITICAL FIX: Sync Smarts and Looks (was missing from executeTimeMachineAction!)
+		state.Smarts = state.Stats.Smarts or state.Smarts or 50
+		state.Looks = state.Stats.Looks or state.Looks or 50
+		
+		-- Clear jail/prison/crime state (must match handleTimeMachine!)
 		state.InJail = false
 		state.JailYearsLeft = 0
 		state.Flags = state.Flags or {}
@@ -4916,6 +4920,8 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		state.Flags.awaiting_trial = nil
 		state.Flags.pending_trial = nil
 		state.Flags.on_trial = nil
+		state.Flags.convicted_murderer = nil  -- CRITICAL FIX: Was missing from executeTimeMachineAction
+		state.Flags.attempted_murder = nil    -- CRITICAL FIX: Was missing from executeTimeMachineAction
 		state.Flags.dead = nil
 		state.Flags.grieving = nil
 		state.Flags.recently_bereaved = nil
@@ -8523,6 +8529,10 @@ local CareerTracks = {
 	-- These were completely missing, causing celebrity careers to never auto-promote!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 
+	-- Model career path
+	-- CRITICAL FIX: Aspiring Model had NO promotion track, so it never promoted!
+	entertainment_model = { "amateur_model", "catalog_model", "fashion_model", "top_model", "supermodel" },
+	
 	-- Rapper career path
 	entertainment_rapper = { "underground_rapper", "local_rapper", "buzzing_rapper", "signed_rapper", "hot_rapper", "mainstream_rapper", "superstar_rapper", "legend_rapper" },
 
@@ -15380,6 +15390,12 @@ function LifeBackend:onPlayerAdded(player)
 	if GamepassSystem and GamepassSystem.initializePlayerOwnership then
 		GamepassSystem:initializePlayerOwnership(player)
 	end
+	
+	-- Load personalized shop recommendations (non-blocking, runs in background)
+	-- Uses Roblox RankProductsAsync + RecommendTopProductsAsync for better conversion
+	if GamepassSystem and GamepassSystem.loadPersonalizedShop then
+		GamepassSystem:loadPersonalizedShop(player)
+	end
 
 	-- ════════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL: TRY TO LOAD SAVED DATA FIRST
@@ -15810,6 +15826,10 @@ function LifeBackend:onPlayerRemoving(player)
 	-- CRITICAL FIX: Also clear pending minigame events to prevent memory leak
 	if self.pendingMinigameEvents then
 		self.pendingMinigameEvents[player.UserId] = nil
+	end
+	-- Clean up personalized shop data
+	if GamepassSystem and GamepassSystem.cleanupPlayer then
+		GamepassSystem:cleanupPlayer(player)
 	end
 end
 
@@ -16856,11 +16876,11 @@ function LifeBackend:tickCareer(state)
 						criminal = { "criminal_street", "criminal_crew", "mafia_family" },
 						-- CRITICAL FIX: Added trades track mappings
 						trades = { "trades_electric", "trades_plumb", "trades_construct" },
-						entertainment = { "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
+						entertainment = { "entertainment_model", "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
 						-- CRITICAL FIX: OccupationScreen uses "celebrity" category for influencer/streamer/rapper jobs
 						-- but server tracks are named "entertainment_*". Without this mapping, celebrity-category jobs
 						-- fall back to "entry/office" tracks causing insane cross-career promotions (content creator -> NFL!)
-						celebrity = { "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
+						celebrity = { "entertainment_model", "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
 					}
 
 					local allowedTracks = categoryToAllowedTracks[currentCategory] or { "entry", "office" }
@@ -24401,8 +24421,14 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				resultBody = string.format("You already did this recently. Try again in %d %s.", yearsToWait, yearWord),
 			}
 		end
-		-- Record this activity for cooldown tracking (will be set again after success but early record for safety)
-		state.ActivityCooldowns[cooldownKey] = currentAge
+		-- CRITICAL FIX: Only record cooldown NOW for simple activities (no choice handler)
+		-- For activities with choiceHandler (car_upgrade, car_customize), the user hasn't
+		-- picked yet - they just opened the choice modal. Recording cooldown here causes
+		-- "please wait" on the FIRST attempt because the modal counts as the activity.
+		-- Activities with choices record cooldown after the choice is actually made.
+		if not activity.choiceHandler then
+			state.ActivityCooldowns[cooldownKey] = currentAge
+		end
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -24751,10 +24777,15 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Record activity cooldown time to prevent spam
+	-- Handles both cooldownYears and cooldown/cooldownKey fields
+	-- For choice-based activities (choiceHandler), this is the ONLY place cooldown is recorded
+	-- (the early recording was removed for choice activities to fix "please wait" on first use)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	if activity.cooldownYears and activity.cooldownYears > 0 then
+	local cooldownToRecord = activity.cooldownYears or activity.cooldown
+	if cooldownToRecord and cooldownToRecord > 0 then
 		state.ActivityCooldowns = state.ActivityCooldowns or {}
-		state.ActivityCooldowns[activityId] = state.Age or 0
+		local recordKey = activity.cooldownKey or activityId
+		state.ActivityCooldowns[recordKey] = state.Age or 0
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -29526,8 +29557,8 @@ function LifeBackend:handlePromotion(player)
 		-- CRITICAL FIX: Add entertainment AND celebrity category mappings!
 		-- OccupationScreen uses "celebrity" category for influencer/streamer/rapper jobs
 		-- Without these mappings, entertainment/celebrity careers get wrong promotions
-		entertainment = { "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
-		celebrity = { "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
+		entertainment = { "entertainment_model", "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
+		celebrity = { "entertainment_model", "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
 		trades = { "trades_electric", "trades_plumb", "trades_construct" },
 		-- Mafia path
 		mafia = { "mafia_family" },
@@ -30772,8 +30803,43 @@ function LifeBackend:handleAssetSale(player, assetId, assetType)
 		return { success = false, message = "You don't own anything like that." }
 	end
 
+	-- CRITICAL FIX: Find asset by ID, or fallback to name match, or first item
+	-- Bug: Client creates placeholder entries (id="current_home") that don't match server IDs
+	-- Also handles event-acquired properties with generated IDs
+	local foundIndex = nil
+	local foundAsset = nil
+	
+	-- First try: exact ID match
 	for index, asset in ipairs(bucket) do
 		if asset.id == assetId then
+			foundIndex = index
+			foundAsset = asset
+			break
+		end
+	end
+	
+	-- Second try: match by name (for placeholder entries like "current_home" -> "Mansion")
+	if not foundAsset then
+		for index, asset in ipairs(bucket) do
+			if asset.name and assetId and (asset.name:lower():find(assetId:lower()) or assetId:lower():find((asset.name or ""):lower())) then
+				foundIndex = index
+				foundAsset = asset
+				break
+			end
+		end
+	end
+	
+	-- Third try: if selling a property and only one exists, just sell it
+	if not foundAsset and normalizedType == "Properties" and #bucket == 1 then
+		foundIndex = 1
+		foundAsset = bucket[1]
+		debugPrint("[SellAsset] Fallback: selling only property in bucket:", foundAsset.name or foundAsset.id)
+	end
+	
+	if foundAsset then
+		local asset = foundAsset
+		local index = foundIndex
+		do
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX #MEGA-4: Use proper resale modifier and handle appreciation
 			-- ═══════════════════════════════════════════════════════════════════════════════
@@ -30882,7 +30948,7 @@ function LifeBackend:handleAssetSale(player, assetId, assetType)
 		end
 	end
 
-	return { success = false, message = "Asset not found." }
+	return { success = false, message = "Asset not found. Try refreshing your assets." }
 end
 
 -- REMOVED: handleGamble function (gambling is against Roblox Terms of Service)

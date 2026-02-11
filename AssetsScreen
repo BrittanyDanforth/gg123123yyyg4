@@ -329,6 +329,34 @@ end
 local AssetsScreen = {}
 AssetsScreen.__index = AssetsScreen
 
+-- CRITICAL FIX: Ensure UI.formatMoney handles billions ($1.3B not $1260.8M)
+-- The shared UIComponents might not have billion support, so override it here
+if UI then
+	local _origFormatMoney = UI.formatMoney
+	UI.formatMoney = function(amount)
+		if not amount then return "$0" end
+		if amount >= 1000000000 then
+			return string.format("$%.1fB", amount / 1000000000)
+		elseif amount >= 1000000 then
+			return string.format("$%.1fM", amount / 1000000)
+		elseif amount >= 1000 then
+			return string.format("$%.1fK", amount / 1000)
+		elseif amount < 0 then
+			if amount <= -1000000000 then
+				return string.format("-$%.1fB", math.abs(amount) / 1000000000)
+			elseif amount <= -1000000 then
+				return string.format("-$%.1fM", math.abs(amount) / 1000000)
+			elseif amount <= -1000 then
+				return string.format("-$%.1fK", math.abs(amount) / 1000)
+			else
+				return "-$" .. tostring(math.abs(math.floor(amount)))
+			end
+		else
+			return "$" .. tostring(math.floor(amount))
+		end
+	end
+end
+
 -- CRITICAL DEBUG: Track module initialization
 print("[AssetsScreen] ✓ Module table created")
 
@@ -626,21 +654,32 @@ function AssetsScreen:isInJail()
 	return flags.in_prison == true or flags.incarcerated == true
 end
 
--- CRITICAL FIX: Added formatMoney method for displaying money values
+-- CRITICAL FIX: formatMoney method that properly handles billions
+-- Bug: "$1260.8M" was showing instead of "$1.3B" because billion threshold wasn't handled
 function AssetsScreen:formatMoney(amount)
-	if not amount or amount == 0 then return "0" end
+	if not amount or amount == 0 then return "$0" end
 	local negative = amount < 0
 	amount = math.abs(amount)
 	
-	-- Format with commas
-	local formatted = tostring(math.floor(amount))
-	local k
-	while true do
-		formatted, k = string.gsub(formatted, "^(-?%d+)(%d%d%d)", "%1,%2")
-		if k == 0 then break end
+	local result
+	if amount >= 1000000000 then
+		result = string.format("$%.1fB", amount / 1000000000)
+	elseif amount >= 1000000 then
+		result = string.format("$%.1fM", amount / 1000000)
+	elseif amount >= 1000 then
+		-- Format with commas for thousands
+		local formatted = tostring(math.floor(amount))
+		local k
+		while true do
+			formatted, k = string.gsub(formatted, "^(-?%d+)(%d%d%d)", "%1,%2")
+			if k == 0 then break end
+		end
+		result = "$" .. formatted
+	else
+		result = "$" .. tostring(math.floor(amount))
 	end
 	
-	return negative and "-" .. formatted or formatted
+	return negative and "-" .. result or result
 end
 
 function AssetsScreen:getAssets()
@@ -1228,7 +1267,7 @@ function AssetsScreen:populateProperty()
 			livingStatus = "Inherited Property"
 			local propValue = housingState.value or 0
 			if propValue > 0 then
-				livingDetail = "Inherited home! Value: $" .. self:formatMoney(propValue)
+				livingDetail = "Inherited home! Value: " .. self:formatMoney(propValue)
 			else
 				livingDetail = "Inherited from family (mortgage-free!)"
 			end
@@ -1237,7 +1276,7 @@ function AssetsScreen:populateProperty()
 			livingStatus = "Homeowner"
 			local propValue = housingState.value or 0
 			if propValue > 0 then
-				livingDetail = "Property value: $" .. self:formatMoney(propValue)
+				livingDetail = "Property value: " .. self:formatMoney(propValue)
 			else
 				livingDetail = "You own your home!"
 			end
@@ -1255,7 +1294,7 @@ function AssetsScreen:populateProperty()
 			livingStatus = "Renting Apartment"
 		end
 		local rent = housingState.rent or 900 -- Default $900 if not set
-		livingDetail = "Monthly rent: $" .. self:formatMoney(rent)
+		livingDetail = "Monthly rent: " .. self:formatMoney(rent)
 		statusColor = C.Blue
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- PRIORITY 4: With Spouse - Check BEFORE homeless states!
@@ -1271,7 +1310,7 @@ function AssetsScreen:populateProperty()
 			livingDetail = "Living together in your own home"
 		elseif flags.renting or flags.has_apartment then
 			local rent = housingState.rent or 0
-			livingDetail = rent > 0 and ("Renting together - $" .. self:formatMoney(rent) .. "/mo") or "Renting together"
+			livingDetail = rent > 0 and ("Renting together - " .. self:formatMoney(rent) .. "/mo") or "Renting together"
 		else
 			livingDetail = "Living together"
 		end
@@ -1338,7 +1377,7 @@ function AssetsScreen:populateProperty()
 		livingStatus = "Independent"
 		local rent = housingState.rent or 0
 		if rent > 0 then
-			livingDetail = "Your own place - $" .. self:formatMoney(rent) .. "/mo rent"
+			livingDetail = "Your own place - " .. self:formatMoney(rent) .. "/mo rent"
 		else
 			livingDetail = "Living on your own"
 		end
@@ -1531,7 +1570,7 @@ function AssetsScreen:populateProperty()
 				price = propValue,
 				minAge = 0,
 				isEventAcquired = true,
-				description = string.format("Property value: $%s", self:formatMoney(propValue))
+				description = string.format("Property value: %s", self:formatMoney(propValue))
 			}
 			table.insert(ownedProperties, 1, residenceEntry)
 			log("  Added current owned home to property list")
@@ -2186,6 +2225,9 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 		valueLabel.Text = "👑 Priceless"
 	elseif sellPrice <= 0 then
 		valueLabel.Text = "🏠 No Resale"
+	elseif itemType == "property" then
+		-- For properties: show market value (negotiation determines actual sell price)
+		valueLabel.Text = "📊 Value: " .. UI.formatMoney(currentValue)
 	else
 		valueLabel.Text = "💰 Sell: " .. UI.formatMoney(sellPrice)
 	end
@@ -2281,22 +2323,32 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 		isLoading = true
 		log("Sell clicked for:", item.id, "type:", itemType)
 		
-		-- Loading state
-		sellBtn.Text = "⏳..."
-		UI.tween(sellBtn, TweenInfo.new(0.1), { BackgroundColor3 = C.Gray400 })
-		
-		task.spawn(function()
-			task.wait(0.1)
-			self:sellAsset(item, itemType)
+		-- For properties, show negotiation flow; for others, instant sell
+		if itemType == "property" then
+			self:showSellNegotiation(item, itemType, function()
+				-- Reset button after negotiation closes
+				if sellBtn and sellBtn.Parent then
+					isLoading = false
+					sellBtn.Text = "💰 Sell"
+					sellBtn.BackgroundColor3 = C.Amber
+				end
+			end)
+		else
+			-- Instant sell for vehicles/items (with confirmation)
+			sellBtn.Text = "⏳..."
+			UI.tween(sellBtn, TweenInfo.new(0.1), { BackgroundColor3 = C.Gray400 })
 			
-			-- Reset after completion
-			task.wait(0.5)
-			if sellBtn and sellBtn.Parent then
-				isLoading = false
-				sellBtn.Text = "💰 Sell"
-				sellBtn.BackgroundColor3 = C.Amber
-			end
-		end)
+			task.spawn(function()
+				task.wait(0.1)
+				self:sellAsset(item, itemType)
+				task.wait(0.5)
+				if sellBtn and sellBtn.Parent then
+					isLoading = false
+					sellBtn.Text = "💰 Sell"
+					sellBtn.BackgroundColor3 = C.Amber
+				end
+			end)
+		end
 	end)
 end
 
@@ -2321,9 +2373,248 @@ function AssetsScreen:sellAsset(item, itemType)
 	if result then
 		log("Sell result:", result.success, result.message)
 		self:showResult(result.success, result.message, result.success and "💰" or "😔")
+		
+		-- CRITICAL FIX: Force refresh the current tab after selling to remove the sold item
+		-- Bug: "I still see the asset after selling it"
+		-- The server pushState will also trigger updateState, but we refresh immediately too
+		if result.success then
+			task.delay(0.3, function()
+				if self.isVisible then
+					self:updateBalanceBar()
+					if self.currentTab == "property" then
+						self:populateProperty()
+					elseif self.currentTab == "vehicles" then
+						self:populateVehicles()
+					else
+						self:populateShop()
+					end
+				end
+			end)
+		end
 	else
 		self:showResult(false, "Server error", "❌")
 	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- PROPERTY SELL NEGOTIATION SYSTEM
+-- Interactive card UI where player can negotiate the sale price with a buyer
+-- Options: Quick Sell (instant, lower price), Negotiate (back-and-forth for better price), or Cancel
+-- ═══════════════════════════════════════════════════════════════════════════════
+function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
+	local currentValue = item.value or item.price or 0
+	local baseOffer = math.floor(currentValue * 0.65) -- Buyer starts at 65% of value
+	local fairPrice = math.floor(currentValue * 0.70) -- Quick sell price (70%)
+	local bestPrice = math.floor(currentValue * 0.85) -- Best possible negotiated price (85%)
+	local propName = item.name or "your property"
+	
+	-- Overlay
+	local overlay = Instance.new("TextButton")
+	overlay.Name = "NegotiationOverlay"
+	overlay.Size = UDim2.fromScale(1, 1)
+	overlay.BackgroundColor3 = C.Black
+	overlay.BackgroundTransparency = 0.45
+	overlay.Text = ""
+	overlay.AutoButtonColor = false
+	overlay.ZIndex = 98
+	overlay.Active = true
+	overlay.Parent = self.screenGui
+	
+	-- Card container
+	local cardW = IS_TINY_PHONE and 290 or (IS_SMALL_PHONE and 310 or 350)
+	local container = Instance.new("Frame")
+	container.Name = "NegotiationCard"
+	container.Size = UDim2.new(0, cardW, 0, 0)
+	container.AutomaticSize = Enum.AutomaticSize.Y
+	container.AnchorPoint = Vector2.new(0.5, 0.5)
+	container.Position = UDim2.fromScale(0.5, 0.5)
+	container.BackgroundColor3 = C.White
+	container.ZIndex = 100
+	container.Parent = overlay
+	UI.corner(container, 18)
+	UI.stroke(container, 2, 0.3, C.Amber)
+	
+	-- Card padding + layout
+	local padH = IS_TINY_PHONE and 14 or 18
+	local padV = IS_TINY_PHONE and 16 or 20
+	UI.pad(container, padV, padV, padH, padH)
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, IS_TINY_PHONE and 10 or 12)
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = container
+	
+	-- Title with emoji
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.Size = UDim2.new(1, 0, 0, 0)
+	titleLabel.AutomaticSize = Enum.AutomaticSize.Y
+	titleLabel.BackgroundTransparency = 1
+	titleLabel.Font = Enum.Font.GothamBold
+	titleLabel.TextSize = IS_TINY_PHONE and 17 or 20
+	titleLabel.TextColor3 = C.Gray900
+	titleLabel.Text = "🏠 Sell " .. propName
+	titleLabel.TextWrapped = true
+	titleLabel.ZIndex = 101
+	titleLabel.LayoutOrder = 1
+	titleLabel.Parent = container
+	
+	-- Market value display
+	local valueLabel = Instance.new("TextLabel")
+	valueLabel.Size = UDim2.new(1, 0, 0, 0)
+	valueLabel.AutomaticSize = Enum.AutomaticSize.Y
+	valueLabel.BackgroundTransparency = 1
+	valueLabel.Font = Enum.Font.GothamMedium
+	valueLabel.TextSize = IS_TINY_PHONE and 12 or 14
+	valueLabel.TextColor3 = C.Gray500
+	valueLabel.Text = "Market Value: " .. self:formatMoney(currentValue)
+	valueLabel.TextWrapped = true
+	valueLabel.ZIndex = 101
+	valueLabel.LayoutOrder = 2
+	valueLabel.Parent = container
+	
+	-- Current offer text (updated during negotiation)
+	local offerLabel = Instance.new("TextLabel")
+	offerLabel.Name = "OfferLabel"
+	offerLabel.Size = UDim2.new(1, 0, 0, 0)
+	offerLabel.AutomaticSize = Enum.AutomaticSize.Y
+	offerLabel.BackgroundTransparency = 1
+	offerLabel.Font = Enum.Font.GothamBold
+	offerLabel.TextSize = IS_TINY_PHONE and 14 or 16
+	offerLabel.TextColor3 = C.Amber
+	offerLabel.Text = "A buyer is interested!"
+	offerLabel.TextWrapped = true
+	offerLabel.ZIndex = 101
+	offerLabel.LayoutOrder = 3
+	offerLabel.Parent = container
+	
+	-- Button helper
+	local function makeBtn(text, color, order)
+		local btn = Instance.new("TextButton")
+		btn.Size = UDim2.new(1, 0, 0, IS_TINY_PHONE and 40 or 44)
+		btn.BackgroundColor3 = color
+		btn.Font = Enum.Font.GothamBold
+		btn.TextSize = IS_TINY_PHONE and 13 or 14
+		btn.TextColor3 = C.White
+		btn.Text = text
+		btn.AutoButtonColor = true
+		btn.ZIndex = 102
+		btn.LayoutOrder = order
+		btn.Parent = container
+		UI.corner(btn, 10)
+		return btn
+	end
+	
+	local function closeModal()
+		if overlay and overlay.Parent then
+			overlay:Destroy()
+		end
+		if onComplete then onComplete() end
+	end
+	
+	-- Quick Sell button
+	local quickSellBtn = makeBtn("⚡ Quick Sell: " .. self:formatMoney(fairPrice), C.Green, 10)
+	
+	-- Negotiate button  
+	local negotiateBtn = makeBtn("🤝 Negotiate for More", C.Blue, 11)
+	
+	-- Cancel button
+	local cancelBtn = makeBtn("❌ Keep Property", C.Gray400, 12)
+	
+	-- Track state for button handlers
+	local negotiationStep = 0
+	local currentOffer = baseOffer
+	local isClosed = false
+	
+	local function doSell()
+		if isClosed then return end
+		isClosed = true
+		closeModal()
+		self:sellAsset(item, itemType)
+	end
+	
+	-- Cancel
+	cancelBtn.MouseButton1Click:Connect(function()
+		if isClosed then return end
+		isClosed = true
+		closeModal()
+	end)
+	overlay.MouseButton1Click:Connect(function()
+		if isClosed then return end
+		isClosed = true
+		closeModal()
+	end)
+	
+	-- Quick Sell: uses single handler that checks current state
+	quickSellBtn.MouseButton1Click:Connect(function()
+		if isClosed then return end
+		doSell()
+	end)
+	
+	-- Negotiate: multi-step negotiation (single connection, uses step counter)
+	negotiateBtn.MouseButton1Click:Connect(function()
+		if isClosed then return end
+		negotiationStep = negotiationStep + 1
+		
+		if negotiationStep == 1 then
+			-- Round 1: Buyer makes initial offer (65%)
+			currentOffer = baseOffer
+			offerLabel.Text = "Buyer offers: " .. self:formatMoney(currentOffer)
+			offerLabel.TextColor3 = C.Red
+			negotiateBtn.Text = "🤝 Counter-offer (ask for more)"
+			quickSellBtn.Text = "✅ Accept " .. self:formatMoney(currentOffer)
+			quickSellBtn.BackgroundColor3 = C.Amber
+			
+		elseif negotiationStep == 2 then
+			-- Round 2: Counter-offer pushes price up 
+			local roll = math.random()
+			if roll < 0.55 then
+				currentOffer = math.floor(currentValue * 0.75)
+				offerLabel.Text = "Buyer: " .. self:formatMoney(currentOffer) .. "\n\"Okay, I can go a bit higher.\""
+				offerLabel.TextColor3 = C.Amber
+			elseif roll < 0.85 then
+				currentOffer = math.floor(currentValue * 0.80)
+				offerLabel.Text = "Buyer: " .. self:formatMoney(currentOffer) .. "\n\"This is my best offer.\""
+				offerLabel.TextColor3 = C.Green
+			else
+				currentOffer = math.floor(currentValue * 0.70)
+				offerLabel.Text = "Buyer walked! New: " .. self:formatMoney(currentOffer) .. "\n\"Take it or leave it.\""
+				offerLabel.TextColor3 = C.Red
+			end
+			negotiateBtn.Text = "🤝 Push for even more"
+			quickSellBtn.Text = "✅ Accept " .. self:formatMoney(currentOffer)
+			
+		elseif negotiationStep == 3 then
+			-- Round 3: Final push - risky!
+			local roll = math.random()
+			if roll < 0.35 then
+				currentOffer = bestPrice
+				offerLabel.Text = "DEAL! " .. self:formatMoney(currentOffer) .. "\n\"Fine! You win!\""
+				offerLabel.TextColor3 = C.Green
+			elseif roll < 0.65 then
+				currentOffer = math.floor(currentValue * 0.78)
+				offerLabel.Text = "Final: " .. self:formatMoney(currentOffer) .. "\n\"My absolute last offer.\""
+				offerLabel.TextColor3 = C.Amber
+			else
+				currentOffer = math.floor(currentValue * 0.60)
+				offerLabel.Text = "Pushed too hard! " .. self:formatMoney(currentOffer) .. "\n\"Lucky anyone's still interested.\""
+				offerLabel.TextColor3 = C.Red
+			end
+			-- Final step - both buttons accept
+			negotiateBtn.Text = "✅ Accept " .. self:formatMoney(currentOffer)
+			negotiateBtn.BackgroundColor3 = C.Green
+			quickSellBtn.Visible = false
+			
+		else
+			-- Step 4+: Just sell at current offer
+			doSell()
+		end
+	end)
+	
+	-- Entrance animation
+	container.Position = UDim2.new(0.5, 0, 1.5, 0)
+	overlay.BackgroundTransparency = 1
+	UI.tween(overlay, TweenInfo.new(0.2), { BackgroundTransparency = 0.45 })
+	UI.tween(container, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Position = UDim2.fromScale(0.5, 0.5) })
 end
 
 function AssetsScreen:createAssetCard(parent, item, order, itemType, accentColor, paleColor)

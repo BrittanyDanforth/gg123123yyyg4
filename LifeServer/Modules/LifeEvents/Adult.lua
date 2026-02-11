@@ -2319,17 +2319,25 @@ Adult.events = {
 		id = "serious_illness",
 		title = "Serious Illness",
 		emoji = "🏥",
-		text = "You've been diagnosed with a serious illness.",
-		question = "How do you handle it?",
+		textVariants = {
+			"After months of unexplained symptoms, the oncologist delivered devastating news: you have Non-Hodgkin's Lymphoma. Treatment options exist but it's going to be a long road.",
+			"The cardiologist found severe coronary artery disease. Multiple blockages detected. You need surgery and lifelong medication.",
+			"A persistent cough led to a terrifying diagnosis: Stage 2 Lung Cancer. Early enough to fight, but the battle starts now.",
+			"Your doctor confirmed Congestive Heart Failure. Your heart isn't pumping efficiently. Life is about to change dramatically.",
+			"After a biopsy, the results came back: Colon Cancer. Caught before it spread, but immediate treatment is critical.",
+			"The neurologist delivered the news: you have Parkinson's Disease. The tremors you noticed are just the beginning.",
+		},
+		text = "After extensive testing, you've been diagnosed with a serious illness that will require aggressive treatment.",
+		question = "This is a life-changing diagnosis. How do you handle it?",
 		minAge = 40, maxAge = 80,
 		baseChance = 0.25, -- CRITICAL FIX #708: Increased from 0.1 for more realism
 		cooldown = 6, -- CRITICAL FIX #709: Reduced from 10
 
 		choices = {
-			{ text = "Fight with everything you have ($10K)", effects = { Health = -10, Happiness = -10, Money = -10000 }, setFlags = { battling_illness = true, fighter = true }, feedText = "You're in the fight of your life.", eligibility = function(state) return (state.Money or 0) >= 10000, "💸 Need $10K for treatment" end },
-			{ text = "Accept it and make peace", effects = { Health = -5, Happiness = -5 }, setFlags = { at_peace = true }, feedText = "You've found acceptance." },
-			{ text = "Seek alternative treatments ($5K)", effects = { Health = -8, Happiness = -5, Money = -5000 }, setFlags = { alternative_medicine = true }, feedText = "You're trying every option.", eligibility = function(state) return (state.Money or 0) >= 5000, "💸 Need $5K for alternative treatments" end },
-			{ text = "It's treatable - caught it early ($3K)", effects = { Health = -5, Money = -3000, Happiness = 5 }, setFlags = { health_recovered = true }, feedText = "Caught early! Treatment is working.", eligibility = function(state) return (state.Money or 0) >= 3000, "💸 Need $3K for treatment" end },
+			{ text = "Fight with everything you have ($10K)", effects = { Health = -10, Happiness = -10, Money = -10000 }, setFlags = { battling_illness = true, fighter = true }, feedText = "You're in the fight of your life. Chemotherapy, specialists, second opinions - you're not giving up.", eligibility = function(state) return (state.Money or 0) >= 10000, "💸 Need $10K for treatment" end },
+			{ text = "Accept it and make peace", effects = { Health = -5, Happiness = -5 }, setFlags = { at_peace = true }, feedText = "You've found acceptance. Making the most of the time you have." },
+			{ text = "Seek alternative treatments ($5K)", effects = { Health = -8, Happiness = -5, Money = -5000 }, setFlags = { alternative_medicine = true }, feedText = "Holistic medicine, special diets, experimental therapies - you're trying everything.", eligibility = function(state) return (state.Money or 0) >= 5000, "💸 Need $5K for alternative treatments" end },
+			{ text = "It's treatable - caught it early ($3K)", effects = { Health = -5, Money = -3000, Happiness = 5 }, setFlags = { health_recovered = true }, feedText = "Thank God for early detection. Treatment is aggressive but the prognosis is hopeful.", eligibility = function(state) return (state.Money or 0) >= 3000, "💸 Need $3K for treatment" end },
 		},
 	},
 	{
@@ -2698,15 +2706,51 @@ Adult.events = {
 		id = "car_breakdown",
 		title = "Car Troubles",
 		emoji = "🚗",
-		text = "Your car broke down unexpectedly!",
+		text = function(state)
+			local vName = "Your car"
+			local condition = 50
+			if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
+				local v = state.Assets.Vehicles[1]
+				vName = v.name or "Your car"
+				condition = v.condition or 50
+			end
+			if condition < 30 then
+				local msgs = {
+					vName .. " finally gave out. The engine is making a horrible knocking sound - years of neglect caught up.",
+					"You turned the key and " .. vName .. " just clicked. Dead battery, corroded terminals, and probably worse underneath.",
+					vName .. "'s transmission started slipping badly. Gears grinding, burning smell. This is serious.",
+				}
+				return msgs[math.random(1, #msgs)]
+			else
+				local msgs = {
+					vName .. " suddenly stalled at a traffic light and won't restart. Check engine light is flashing.",
+					"Steam is pouring from under " .. vName .. "'s hood. Coolant leak or worse.",
+					vName .. " started making a terrible grinding noise from the front wheels. Had to pull over.",
+					"The electrical system in " .. vName .. " went haywire. Dashboard lit up like a Christmas tree.",
+				}
+				return msgs[math.random(1, #msgs)]
+			end
+		end,
 		question = "How do you handle this?",
 		minAge = 18, maxAge = 65,
 		baseChance = 0.18,  -- CRITICAL FIX: Reduced from 0.4 to prevent spam (VehicleEvents has similar)
 		cooldown = 6,  -- CRITICAL FIX: Increased from 3 to space out car trouble events
 		requiresFlags = { has_car = true },
 		blockedByFlags = { in_prison = true },
+		-- CRITICAL: Low condition cars break down more often
+		getWeight = function(state)
+			if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
+				local cond = state.Assets.Vehicles[1].condition or 50
+				if cond < 25 then return 200  -- Very likely
+				elseif cond < 50 then return 150
+				elseif cond > 80 then return 50  -- Well-maintained cars rarely break
+				end
+			end
+			return 100
+		end,
 		
 		-- CRITICAL FIX: Random repair cost - player doesn't choose how serious the breakdown is
+		-- Now references actual vehicle name and modifies condition stat
 		choices = {
 			{
 				text = "Take it to a mechanic",
@@ -2715,31 +2759,54 @@ Adult.events = {
 				onResolve = function(state)
 					local money = state.Money or 0
 					local roll = math.random()
+					local vName = "your car"
+					local vehicle = nil
+					if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
+						vehicle = state.Assets.Vehicles[1]
+						vName = vehicle.name or "your car"
+					end
+					
 					if roll < 0.30 then
 						-- Minor fix
-						local cost = math.min(200, money * 0.3)
+						local cost = math.min(200, math.max(50, money * 0.3))
 						state.Money = math.max(0, money - cost)
 						state:ModifyStat("Happiness", -2)
-						state:AddFeed(string.format("🔧 Minor issue. $%d repair.", math.floor(cost)))
+						if vehicle then vehicle.condition = math.min(100, (vehicle.condition or 50) + 10) end
+						state:AddFeed(string.format("🔧 Loose serpentine belt on %s. $%d repair. Quick fix!", vName, math.floor(cost)))
 					elseif roll < 0.65 then
 						-- Moderate repair
-						local cost = math.min(800, money * 0.4)
+						local cost = math.min(800, math.max(200, money * 0.4))
 						state.Money = math.max(0, money - cost)
 						state:ModifyStat("Happiness", -4)
-						state:AddFeed(string.format("🔧 Significant repair needed. $%d.", math.floor(cost)))
+						if vehicle then vehicle.condition = math.min(100, (vehicle.condition or 50) + 15) end
+						local msgs = {
+							string.format("🔧 Water pump failure on %s. $%d for parts and labor.", vName, math.floor(cost)),
+							string.format("🔧 Alternator died on %s. $%d to replace. At least it's running again.", vName, math.floor(cost)),
+							string.format("🔧 Brake caliper seized on %s. $%d repair. Safety first!", vName, math.floor(cost)),
+						}
+						state:AddFeed(msgs[math.random(1, #msgs)])
 					elseif roll < 0.90 then
 						-- Major repair
-						local cost = math.min(2000, money * 0.5)
+						local cost = math.min(2000, math.max(500, money * 0.5))
 						state.Money = math.max(0, money - cost)
 						state:ModifyStat("Happiness", -6)
-						state:AddFeed(string.format("🔧 Major repair! $%d. Ouch.", math.floor(cost)))
+						if vehicle then vehicle.condition = math.min(100, (vehicle.condition or 50) + 20) end
+						local msgs = {
+							string.format("🔧 Head gasket blown on %s! $%d. Major surgery for the engine.", vName, math.floor(cost)),
+							string.format("🔧 Transmission rebuild needed on %s. $%d and a week without a car.", vName, math.floor(cost)),
+						}
+						state:AddFeed(msgs[math.random(1, #msgs)])
 					else
 						-- Totaled
 						state:ModifyStat("Happiness", -10)
 						state.Flags = state.Flags or {}
 						state.Flags.has_car = nil
 						state.Flags.owns_car = nil
-						state:AddFeed("🚗 The car is totaled. Beyond repair. You need a new one.")
+						-- Remove the vehicle from assets
+						if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
+							table.remove(state.Assets.Vehicles, 1)
+						end
+						state:AddFeed("🚗 " .. vName .. " is totaled. Engine block cracked. Beyond repair. You need a new car.")
 					end
 				end,
 			},
@@ -2752,20 +2819,32 @@ Adult.events = {
 					local roll = math.random()
 					local fixChance = 0.30 + (smarts / 200)
 					if state.Flags and state.Flags.mechanic then fixChance = fixChance + 0.30 end
+					if state.Flags and state.Flags.car_mechanic_skills then fixChance = fixChance + 0.15 end
+					
+					local vName = "your car"
+					local vehicle = nil
+					if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
+						vehicle = state.Assets.Vehicles[1]
+						vName = vehicle.name or "your car"
+					end
 					
 					if roll < fixChance then
 						state:ModifyStat("Happiness", 5)
 						state:ModifyStat("Smarts", 2)
-						state:AddFeed("🔧 You fixed it yourself! Saved a lot of money!")
+						if vehicle then vehicle.condition = math.min(100, (vehicle.condition or 50) + 10) end
+						state.Flags = state.Flags or {}
+						state.Flags.car_mechanic_skills = true
+						state:AddFeed("🔧 You fixed " .. vName .. " yourself! YouTube University pays off! Saved hundreds!")
 					elseif roll < fixChance + 0.30 then
 						local cost = 100
 						state.Money = math.max(0, (state.Money or 0) - cost)
-						state:AddFeed("🔧 Partial fix. Still needed some parts.")
+						state:AddFeed("🔧 Partial fix on " .. vName .. ". Needed $100 in parts from the auto store.")
 					else
 						local cost = 500
 						state.Money = math.max(0, (state.Money or 0) - cost)
 						state:ModifyStat("Happiness", -5)
-						state:AddFeed("🔧 Made it worse. Had to pay a mechanic to fix your fix.")
+						if vehicle then vehicle.condition = math.max(0, (vehicle.condition or 50) - 5) end
+						state:AddFeed("🔧 Made " .. vName .. " WORSE. Had to tow it to a mechanic. $500 to fix your fix.")
 					end
 				end,
 			},

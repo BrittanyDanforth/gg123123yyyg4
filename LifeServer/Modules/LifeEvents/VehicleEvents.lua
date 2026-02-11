@@ -182,6 +182,8 @@ VehicleEvents.events = {
                     -- Racing wears on the car
                     if vehicle then vehicle.condition = math.max(0, (vehicle.condition or 50) - 5) end
                     
+                    -- CRITICAL FIX: Use independent rolls for placement to avoid
+                    -- broken probability scaling (winChance*2 could exceed 1.0)
                     if roll < winChance then
                         -- First place!
                         state.Money = (state.Money or 0) + prizePool
@@ -190,24 +192,24 @@ VehicleEvents.events = {
                         state.Flags.street_racer = true
                         state.Flags.race_champion = true
                         state:AddFeed(string.format("🏁 FIRST PLACE! %s DOMINATED! Won $%d! You're the champion!", vehicleName, prizePool))
-                    elseif roll < winChance * 2 then
-                        -- Second place
+                    elseif roll < winChance + 0.15 then
+                        -- Second place (always 15% band above win chance)
                         local secondPrize = math.floor(prizePool * 0.4)
                         state.Money = (state.Money or 0) + secondPrize
                         state:ModifyStat("Happiness", 12)
                         state:AddFeed(string.format("🏁 Second place! %s almost won! Took home $%d. Next time!", vehicleName, secondPrize))
-                    elseif roll < winChance * 3 then
-                        -- Third place
+                    elseif roll < winChance + 0.25 then
+                        -- Third place (10% band)
                         local thirdPrize = math.floor(prizePool * 0.2)
                         state.Money = (state.Money or 0) + thirdPrize
                         state:ModifyStat("Happiness", 5)
                         state:AddFeed(string.format("🏁 Third place. %s did okay. Won $%d. Need upgrades!", vehicleName, thirdPrize))
-                    elseif roll < 0.90 then
+                    elseif roll < 0.92 then
                         -- Didn't place
                         state:ModifyStat("Happiness", -8)
                         state:AddFeed(string.format("🏁 Didn't place. %s couldn't keep up. Lost the entry fee!", vehicleName))
                     else
-                        -- Police raid!
+                        -- Police raid! (always 8% chance regardless of skill)
                         state:ModifyStat("Happiness", -15)
                         state.Money = math.max(0, (state.Money or 0) - 1000)
                         state.Flags = state.Flags or {}
@@ -405,6 +407,7 @@ VehicleEvents.events = {
                 feedText = "Waiting for the tow truck...",
                 onResolve = function(state)
                     local vehicle, tier = getPlayerVehicle(state)
+                    local vehicleName = vehicle and vehicle.name or "your car"
                     local roll = math.random()
                     
                     -- Repair costs vary by vehicle tier (expensive cars = expensive repairs)
@@ -416,23 +419,26 @@ VehicleEvents.events = {
                     end
                     
                     if roll < 0.40 then
-                        -- Minor fix
+                        -- Minor fix - restores some condition
                         local cost = math.floor(baseCost * 0.5)
                         state.Money = math.max(0, (state.Money or 0) - cost)
                         state:ModifyStat("Happiness", -3)
-                        state:AddFeed(string.format("🔧 Just a minor issue. $%d to fix. Back on the road!", cost))
+                        if vehicle then vehicle.condition = math.min(100, (vehicle.condition or 50) + 10) end
+                        state:AddFeed(string.format("🔧 Just a loose hose on %s. $%d to fix. Back on the road!", vehicleName, cost))
                     elseif roll < 0.75 then
-                        -- Moderate repair
+                        -- Moderate repair - restores condition
                         local cost = baseCost
                         state.Money = math.max(0, (state.Money or 0) - cost)
                         state:ModifyStat("Happiness", -8)
-                        state:AddFeed(string.format("🔧 Needed significant repair. $%d bill. Ouch!", cost))
+                        if vehicle then vehicle.condition = math.min(100, (vehicle.condition or 50) + 15) end
+                        state:AddFeed(string.format("🔧 Starter motor failure on %s. $%d for replacement. Running again!", vehicleName, cost))
                     else
-                        -- Major repair
+                        -- Major repair - restores condition but expensive
                         local cost = math.floor(baseCost * 2)
                         state.Money = math.max(0, (state.Money or 0) - cost)
                         state:ModifyStat("Happiness", -15)
-                        state:AddFeed(string.format("🔧 Major engine work needed! $%d! Consider a new car...", cost))
+                        if vehicle then vehicle.condition = math.min(100, (vehicle.condition or 50) + 20) end
+                        state:AddFeed(string.format("🔧 Timing chain failure on %s! $%d for full rebuild! Consider maintenance...", vehicleName, cost))
                     end
                 end,
             },
@@ -441,6 +447,8 @@ VehicleEvents.events = {
                 effects = {},
                 feedText = "Looking under the hood...",
                 onResolve = function(state)
+                    local vehicle = getPlayerVehicle(state)
+                    local vehicleName = vehicle and vehicle.name or "your car"
                     local smarts = (state.Stats and state.Stats.Smarts) or 50
                     local roll = math.random()
                     local canFix = roll < (smarts / 150) -- Smarter = better chance
@@ -450,12 +458,15 @@ VehicleEvents.events = {
                         state:ModifyStat("Smarts", 2)
                         state.Flags = state.Flags or {}
                         state.Flags.car_mechanic = true
-                        state:AddFeed("🔧 You figured it out! Fixed it yourself! Saved money and learned something!")
+                        state.Flags.car_mechanic_skills = true
+                        if vehicle then vehicle.condition = math.min(100, (vehicle.condition or 50) + 8) end
+                        state:AddFeed(string.format("🔧 Fixed %s yourself! Loose battery terminal. Saved money and learned something!", vehicleName))
                     else
                         state:ModifyStat("Happiness", -10)
                         state:ModifyStat("Health", -2)
                         state.Money = math.max(0, (state.Money or 0) - 400)
-                        state:AddFeed("🔧 Made it worse... Had to call a mechanic anyway. $400 and your pride.")
+                        if vehicle then vehicle.condition = math.max(0, (vehicle.condition or 50) - 5) end
+                        state:AddFeed(string.format("🔧 Made %s worse... Had to call a mechanic anyway. $400 and your pride.", vehicleName))
                     end
                 end,
             },
@@ -587,8 +598,8 @@ VehicleEvents.events = {
                         state.Flags = state.Flags or {}
                         state.Flags.car_show_winner = true
                         state:AddFeed(string.format("🚗 %s WON BEST IN CLASS! $%d prize! Trophy on the mantle!", vehicleName, prize))
-                    elseif roll < winChance * 2 then
-                        -- Runner up
+                    elseif roll < winChance + 0.20 then
+                        -- Runner up (fixed 20% band above win chance)
                         state.Money = (state.Money or 0) + 200
                         state:ModifyStat("Happiness", 10)
                         state:AddFeed(string.format("🚗 %s placed! Won $200. Great showing!", vehicleName))
@@ -616,8 +627,12 @@ VehicleEvents.events = {
         id = "vehicle_upgrade_offer",
         title = "Car Upgrade Opportunity",
         emoji = "🔧",
-        text = "A mechanic friend offers to upgrade your car's performance for a good price.",
-        question = "Upgrade costs $800. Could improve your car's value and speed.",
+        text = function(state)
+            local vehicle, tier = getPlayerVehicle(state)
+            local vName = vehicle and vehicle.name or "your car"
+            return string.format("A mechanic buddy says he can tune up your %s for a good price. Cold air intake, ECU remap, and a few bolt-ons.", vName)
+        end,
+        question = "Upgrade costs $800. Could improve your car's performance.",
         minAge = 18, maxAge = 60,
         baseChance = 0.15,  -- REDUCED
         cooldown = 8,       -- INCREASED
@@ -637,31 +652,44 @@ VehicleEvents.events = {
                 text = "Do the upgrade! ($800)",
                 effects = { Money = -800 },
                 feedText = "Upgrading your ride...",
+                eligibility = function(state) return (state.Money or 0) >= 800, "💸 Need $800 for the upgrade" end,
                 onResolve = function(state)
+                    local vehicle, tier = getPlayerVehicle(state)
+                    local vName = vehicle and vehicle.name or "your car"
                     local roll = math.random()
                     
                     if roll < 0.70 then
-                        -- Success!
+                        -- Success! Increase performanceTier and value
                         state:ModifyStat("Happiness", 12)
                         state.Flags = state.Flags or {}
                         state.Flags.car_upgraded = true
                         state.Flags.performance_car = true
                         
-                        -- Increase vehicle value
-                        if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
-                            state.Assets.Vehicles[1].value = (state.Assets.Vehicles[1].value or 10000) + 2000
+                        if vehicle then
+                            vehicle.value = (vehicle.value or 10000) + 2000
+                            vehicle.performanceTier = math.min(5, (vehicle.performanceTier or 0) + 1)
+                            vehicle.condition = math.max(0, (vehicle.condition or 50) - 3) -- Mods stress the car slightly
+                            local newTier = vehicle.performanceTier
+                            state:AddFeed(string.format("🔧 %s UPGRADED to Stage %d! Noticeably faster! Worth more too!", vName, newTier))
+                        else
+                            state:AddFeed("🔧 UPGRADED! Your car is faster and worth more! Those mods are SICK!")
                         end
-                        
-                        state:AddFeed("🔧 UPGRADED! Your car is faster and worth more! Those mods are SICK!")
                     elseif roll < 0.90 then
-                        -- Partial success
+                        -- Partial success - slight improvement
                         state:ModifyStat("Happiness", 5)
-                        state:AddFeed("🔧 Upgrade done but not as good as expected. Still an improvement though.")
+                        if vehicle then
+                            vehicle.value = (vehicle.value or 10000) + 500
+                        end
+                        state:AddFeed(string.format("🔧 Tune on %s done but gains were modest. Maybe 10-15 extra horsepower. Still an improvement.", vName))
                     else
-                        -- Something went wrong
+                        -- Something went wrong - damages condition
                         state:ModifyStat("Happiness", -10)
                         state.Money = math.max(0, (state.Money or 0) - 300)
-                        state:AddFeed("🔧 Something went wrong! Had to pay extra $300 to fix the damage!")
+                        if vehicle then
+                            vehicle.condition = math.max(0, (vehicle.condition or 50) - 10)
+                            vehicle.reliability = math.max(0, (vehicle.reliability or 50) - 5)
+                        end
+                        state:AddFeed(string.format("🔧 Mechanic cracked the intake manifold on %s! Had to pay $300 extra to fix his mistake!", vName))
                     end
                 end,
             },
@@ -1453,12 +1481,18 @@ VehicleEvents.events = {
                     state.Flags.car_upgrades = (state.Flags.car_upgrades or 0) + 1
                     state:ModifyStat("Happiness", 12)
                     
-                    -- Increase car value
-                    if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
-                        state.Assets.Vehicles[1].value = (state.Assets.Vehicles[1].value or 0) + 4000
-                        state.Assets.Vehicles[1].performance = "upgraded"
+                    -- Increase car value AND performanceTier
+                    local vehicle = state.Assets and state.Assets.Vehicles and state.Assets.Vehicles[1]
+                    if vehicle then
+                        vehicle.value = (vehicle.value or 0) + 4000
+                        vehicle.performanceTier = math.min(5, (vehicle.performanceTier or 0) + 1)
+                        vehicle.condition = math.max(0, (vehicle.condition or 50) - 5) -- Mods stress engine
+                        local vName = vehicle.name or "your car"
+                        local tier = vehicle.performanceTier
+                        state:AddFeed(string.format("⚡ %s upgraded to Stage %d! New exhaust, tuned engine, better brakes. This thing FLIES!", vName, tier))
+                    else
+                        state:AddFeed("⚡ PERFORMANCE UPGRADED! New exhaust, tuned engine, better brakes. This thing FLIES now!")
                     end
-                    state:AddFeed("⚡ PERFORMANCE UPGRADED! New exhaust, tuned engine, better brakes. This thing FLIES now! Car value increased!")
                 end,
             },
             {
@@ -1474,11 +1508,18 @@ VehicleEvents.events = {
                     state:ModifyStat("Happiness", 10)
                     state:ModifyStat("Looks", 2)
                     
-                    if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
-                        state.Assets.Vehicles[1].value = (state.Assets.Vehicles[1].value or 0) + 2500
-                        state.Assets.Vehicles[1].appearance = "custom"
+                    local vehicle = state.Assets and state.Assets.Vehicles and state.Assets.Vehicles[1]
+                    if vehicle then
+                        vehicle.value = (vehicle.value or 0) + 2500
+                        vehicle.styleTier = math.min(5, (vehicle.styleTier or 0) + 1)
+                        local wraps = {"Matte Black", "Satin White", "Racing Stripes", "Carbon Fiber Accents", "Chrome Delete", "Deep Blue Pearl"}
+                        local wrap = wraps[math.random(1, #wraps)]
+                        vehicle.styleTag = wrap
+                        local vName = vehicle.name or "your car"
+                        state:AddFeed(string.format("🎨 %s wrap: %s! New rims, tinted windows. Everyone stares when you drive by!", vName, wrap))
+                    else
+                        state:AddFeed("🎨 CUSTOM PAINT JOB! New rims, tinted windows, custom wrap. Everyone stares when you drive by!")
                     end
-                    state:AddFeed("🎨 CUSTOM PAINT JOB! New rims, tinted windows, custom wrap. Everyone stares when you drive by!")
                 end,
             },
             {
@@ -1553,14 +1594,23 @@ VehicleEvents.events = {
             if not canTrigger then return false, reason end
             return true
         end,
-        -- CRITICAL: Older/cheaper cars break down more
+        -- CRITICAL: Cheap cars AND low-condition cars break down more
         getWeight = function(state)
             local vehicle, tier = getPlayerVehicle(state)
-            if tier == "economy" then return 180 -- Very common
-            elseif tier == "standard" then return 120
-            elseif tier == "sport" then return 80
-            elseif tier == "luxury" then return 50
-            else return 30 end -- Exotic cars are well-maintained
+            local baseWeight = 100
+            -- Tier-based weight
+            if tier == "economy" then baseWeight = 160
+            elseif tier == "standard" then baseWeight = 120
+            elseif tier == "sport" then baseWeight = 80
+            elseif tier == "luxury" then baseWeight = 50
+            else baseWeight = 30 end
+            -- Condition modifier: Low condition = much more likely to break down
+            local condition = vehicle and vehicle.condition or 50
+            if condition < 20 then baseWeight = baseWeight + 100 -- Critical condition!
+            elseif condition < 40 then baseWeight = baseWeight + 50
+            elseif condition > 80 then baseWeight = math.max(20, baseWeight - 40) -- Well-maintained
+            end
+            return baseWeight
         end,
         choices = {
             {
@@ -1683,6 +1733,7 @@ VehicleEvents.events = {
                 text = "🏖️ Beach trip! ($200)",
                 effects = { Money = -200 },
                 feedText = "Heading to the coast!",
+                eligibility = function(state) return (state.Money or 0) >= 200, "💸 Need $200 for beach trip" end,
                 onResolve = function(state)
                     state:ModifyStat("Happiness", 15)
                     state:ModifyStat("Health", 3)
@@ -1701,6 +1752,7 @@ VehicleEvents.events = {
                 text = "🏔️ Mountain adventure! ($300)",
                 effects = { Money = -300 },
                 feedText = "Into the mountains!",
+                eligibility = function(state) return (state.Money or 0) >= 300, "💸 Need $300 for mountain trip" end,
                 onResolve = function(state)
                     state:ModifyStat("Happiness", 12)
                     state:ModifyStat("Health", 5)
@@ -1727,7 +1779,6 @@ VehicleEvents.events = {
             },
         },
     },
-}
 
     -- ═══════════════════════════════════════════════════════════════════════════════
     -- BEATER CAR WITH ENGINE UPGRADES: Fun events when a cheap car has good perf

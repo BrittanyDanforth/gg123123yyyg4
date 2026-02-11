@@ -556,10 +556,11 @@ YouthAthleticsEvents.events = {
 		weight = 20,
 		minAge = 7, maxAge = 12,
 		baseChance = 0.50,
-		cooldown = 2,
-		-- CRITICAL FIX: Block if player chose "I don't like sports" OR committed to another sport
+		cooldown = 4,  -- CRITICAL FIX: Increased from 2 to prevent spam
+		-- CRITICAL FIX: Block if player declined basketball OR committed to another sport
 		blockedByFlags = { 
 			hates_sports = true, prefers_non_sports = true, declined_sports = true,
+			declined_basketball = true,  -- CRITICAL FIX: Don't ask again after declining!
 			-- Block basketball if player already committed to a different sport
 			plays_soccer = true, soccer_talent = true, loves_soccer = true, chose_soccer = true,
 			plays_football = true, football_talent = true, loves_football = true, chose_football = true,
@@ -615,7 +616,8 @@ YouthAthleticsEvents.events = {
 			{
 				text = "Maybe next year",
 				effects = {},
-				feedText = "Not ready yet.",
+				setFlags = { declined_basketball = true },
+				feedText = "Basketball isn't for you right now.",
 			},
 		},
 	},
@@ -629,10 +631,11 @@ YouthAthleticsEvents.events = {
 		weight = 20,
 		minAge = 7, maxAge = 13,
 		baseChance = 0.50,
-		cooldown = 2,
-		-- CRITICAL FIX: Block if player chose "I don't like sports" OR committed to another sport
+		cooldown = 4,  -- CRITICAL FIX: Increased from 2 to prevent spam
+		-- CRITICAL FIX: Block if player declined football OR committed to another sport
 		blockedByFlags = { 
 			hates_sports = true, prefers_non_sports = true, declined_sports = true,
+			declined_football = true,  -- CRITICAL FIX: Don't ask again after declining!
 			-- Block football if player already committed to a different sport
 			plays_soccer = true, soccer_talent = true, loves_soccer = true, chose_soccer = true,
 			plays_basketball = true, basketball_talent = true, loves_basketball = true, chose_basketball = true,
@@ -683,7 +686,8 @@ YouthAthleticsEvents.events = {
 			{
 				text = "Too rough for me",
 				effects = { Happiness = 2 },
-				feedText = "Football seems dangerous.",
+				setFlags = { declined_football = true },
+				feedText = "Football seems dangerous. Not your thing.",
 			},
 		},
 	},
@@ -697,10 +701,11 @@ YouthAthleticsEvents.events = {
 		weight = 20,
 		minAge = 7, maxAge = 12,
 		baseChance = 0.50,
-		cooldown = 2,
-		-- CRITICAL FIX: Block if player chose "I don't like sports" OR committed to another sport
+		cooldown = 4,  -- CRITICAL FIX: Increased from 2 to prevent spam
+		-- CRITICAL FIX: Block if player declined baseball OR committed to another sport
 		blockedByFlags = { 
 			hates_sports = true, prefers_non_sports = true, declined_sports = true,
+			declined_baseball = true,  -- CRITICAL FIX: Don't ask again after declining!
 			-- Block baseball if player already committed to a different sport
 			plays_soccer = true, soccer_talent = true, loves_soccer = true, chose_soccer = true,
 			plays_basketball = true, basketball_talent = true, loves_basketball = true, chose_basketball = true,
@@ -751,7 +756,8 @@ YouthAthleticsEvents.events = {
 			{
 				text = "Not interested",
 				effects = {},
-				feedText = "Baseball isn't for me.",
+				setFlags = { declined_baseball = true },
+				feedText = "Baseball isn't for you.",
 			},
 		},
 	},
@@ -765,11 +771,11 @@ YouthAthleticsEvents.events = {
 		weight = 20,
 		minAge = 6, maxAge = 13,
 		baseChance = 0.50,
-		cooldown = 2,
-		-- CRITICAL FIX: Block if player chose "I don't like sports" OR already committed to another sport!
-		-- User bug: "youth soccer league showed instead of basketball stuff even tho i choosed i like basketball"
+		cooldown = 4,  -- CRITICAL FIX: Increased from 2 to prevent spam
+		-- CRITICAL FIX: Block if player declined soccer OR already committed to another sport!
 		blockedByFlags = { 
 			hates_sports = true, prefers_non_sports = true, declined_sports = true,
+			declined_soccer = true,  -- CRITICAL FIX: Don't ask again after declining!
 			-- CRITICAL FIX: Block soccer if player already chose a different sport!
 			plays_basketball = true, basketball_talent = true, loves_basketball = true, chose_basketball = true,
 			plays_football = true, football_talent = true, loves_football = true, chose_football = true,
@@ -820,7 +826,8 @@ YouthAthleticsEvents.events = {
 			{
 				text = "Not my thing",
 				effects = {},
-				feedText = "Soccer doesn't appeal.",
+				setFlags = { declined_soccer = true },
+				feedText = "Soccer isn't your thing.",
 			},
 		},
 	},

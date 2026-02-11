@@ -2132,9 +2132,14 @@ function MafiaSystem:doOperationWithForcedResult(lifeState, operationId, forcedS
 	end
 	
 	local family = self.Families[mobState.familyId]
+	-- CRITICAL FIX: Check family exists before accessing operations
+	-- Error: "attempt to index nil with 'operations'" when family ID is invalid
+	if not family then
+		return false, "Your crime family could not be found. Try rejoining.", nil
+	end
 	local operation = nil
 	
-	for _, op in ipairs(family.operations) do
+	for _, op in ipairs(family.operations or {}) do
 		if op.id == operationId then
 			operation = op
 			break

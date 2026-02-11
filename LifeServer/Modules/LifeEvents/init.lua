@@ -3278,18 +3278,19 @@ local function calculateEventWeight(event, state)
 		end
 	end
 	
-	-- REDUCE: Recently seen categories (variety)
+	-- REDUCE: Recently seen categories (variety) - CRITICAL FIX: More aggressive reduction
+	-- Bug: "every life feels the same" - same categories kept showing up
 	for _, recentCat in ipairs(history.recentCategories or {}) do
 		if recentCat == event._category then
-			weight = weight * 0.6
+			weight = weight * 0.35 -- Was 0.6, now 0.35 for much more variety
 			break
 		end
 	end
 	
-	-- REDUCE: Recently seen events
+	-- REDUCE: Recently seen events - CRITICAL FIX: Much stronger reduction
 	for _, recentId in ipairs(history.recentEvents or {}) do
 		if recentId == event.id then
-			weight = weight * 0.3
+			weight = weight * 0.1 -- Was 0.3, now 0.1 - almost never repeat recently seen events
 			break
 		end
 	end
@@ -4541,9 +4542,19 @@ function LifeEvents.buildYearQueue(state, options)
 	}
 	
 	-- Check for age-specific milestones FIRST
+	-- CRITICAL FIX: Shuffle milestone candidates so each life gets different ones!
+	-- Bug: "every life feels the same" because milestones were always checked in order
 	local agesMilestones = milestonePriority[age]
 	if agesMilestones then
-		for _, milestoneId in ipairs(agesMilestones) do
+		-- Shuffle the milestone IDs for variety
+		local shuffled = {}
+		for _, id in ipairs(agesMilestones) do table.insert(shuffled, id) end
+		for i = #shuffled, 2, -1 do
+			local j = RANDOM_LOCAL:NextInteger(1, i)
+			shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
+		end
+		
+		for _, milestoneId in ipairs(shuffled) do
 			local milestoneEvent = AllEvents[milestoneId]
 			if milestoneEvent then
 				-- Check if this milestone hasn't already triggered
@@ -8166,6 +8177,12 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 			local min = change.min or change[1] or 0
 			local max = change.max or change[2] or 0
 			delta = RANDOM:NextInteger(math.min(min, max), math.max(min, max))
+		end
+		
+		-- CRITICAL FIX: Safety check - delta MUST be a number to prevent "add on number and table" error
+		if type(delta) ~= "number" then
+			warn("[EventEngine] Non-numeric delta for stat", stat, ":", type(delta), "- skipping")
+			delta = 0
 		end
 		
 		outcome.statChanges[stat] = delta

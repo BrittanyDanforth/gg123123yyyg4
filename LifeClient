@@ -3559,10 +3559,12 @@ local function createNavButton(info, parent, order)
 		-- CRITICAL FIX: Screen navigation with retry mechanism
 		-- If screen is nil, try to lazy-initialize it before showing error
 		-- This prevents permanent "screen not available" errors from startup failures
+		-- CRITICAL FIX: Guard tryRetryScreen since it's defined later in file
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		local _retry = (type(tryRetryScreen) == "function") and tryRetryScreen or function() end
 		if info.screen == "occupation" then
 			if not ScreenInstances.occupation then
-				tryRetryScreen("occupation")
+				_retry("occupation")
 			end
 			if ScreenInstances.occupation then
 				-- CRITICAL FIX: Extra safety check for show method
@@ -3576,7 +3578,7 @@ local function createNavButton(info, parent, order)
 			end
 		elseif info.screen == "assets" then
 			if not ScreenInstances.assets then
-				tryRetryScreen("assets")
+				_retry("assets")
 			end
 			if ScreenInstances.assets then
 				-- CRITICAL FIX: Extra safety check for show method
@@ -3590,7 +3592,7 @@ local function createNavButton(info, parent, order)
 			end
 		elseif info.screen == "relationships" then
 			if not ScreenInstances.relationships then
-				tryRetryScreen("relationships")
+				_retry("relationships")
 			end
 			if ScreenInstances.relationships then
 				-- CRITICAL FIX: Extra safety check for show method
@@ -3611,7 +3613,7 @@ local function createNavButton(info, parent, order)
 			end
 		elseif info.screen == "activities" then
 			if not ScreenInstances.activities then
-				tryRetryScreen("activities")
+				_retry("activities")
 			end
 			if ScreenInstances.activities then
 				-- CRITICAL FIX: Extra safety check for show method
@@ -3625,7 +3627,7 @@ local function createNavButton(info, parent, order)
 			end
 		elseif info.screen == "storypaths" then
 			if not ScreenInstances.storypaths then
-				tryRetryScreen("storypaths")
+				_retry("storypaths")
 			end
 			if ScreenInstances.storypaths then
 				-- CRITICAL FIX: Extra safety check for show method
@@ -3639,7 +3641,7 @@ local function createNavButton(info, parent, order)
 			end
 		elseif info.screen == "progress" then
 			if not ScreenInstances.progress then
-				tryRetryScreen("progress")
+				_retry("progress")
 			end
 			if ScreenInstances.progress then
 				-- CRITICAL FIX: Extra safety check for show method
