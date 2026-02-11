@@ -2141,44 +2141,16 @@ function GamepassSystem:getAllProductIdentifiers()
 	return identifiers
 end
 
--- Load personalized product rankings for a player (call once at join)
+-- NOTE: RankProductsAsync and RecommendTopProductsAsync are CLIENT-ONLY APIs
+-- They cannot be called from the server. Product personalization must be 
+-- implemented on the client side (LocalScript) using these APIs.
+-- The server provides the product catalog; the client ranks them for display.
 function GamepassSystem:loadPersonalizedShop(player)
-	if not player then return end
-	local playerId = player.UserId
-	
-	-- Load ranked products (personalized order of our products)
-	task.spawn(function()
-		local productIds = self:getAllProductIdentifiers()
-		if #productIds == 0 then return end
-		
-		local success, rankedProducts = pcall(function()
-			return MarketplaceService:RankProductsAsync(productIds)
-		end)
-		
-		if success and rankedProducts then
-			self.playerRankedProducts[playerId] = rankedProducts
-			print(string.format("[GamepassSystem] Loaded %d ranked products for %s", #rankedProducts, player.Name))
-		else
-			warn("[GamepassSystem] Failed to rank products for", player.Name, ":", tostring(rankedProducts))
-		end
-	end)
-	
-	-- Load top recommended products
-	task.spawn(function()
-		local productTypes = {Enum.InfoType.GamePass, Enum.InfoType.Product}
-		
-		local success, topItems = pcall(function()
-			return MarketplaceService:RecommendTopProductsAsync(productTypes)
-		end)
-		
-		if success and topItems then
-			self.playerTopPicks[playerId] = topItems
-			print(string.format("[GamepassSystem] Loaded %d top picks for %s", #topItems, player.Name))
-		else
-			-- This is expected to fail if no sales in 28 days
-			print("[GamepassSystem] No top picks available for", player.Name, "(need sales in last 28 days)")
-		end
-	end)
+	-- These APIs are client-only - server just logs that personalization 
+	-- should be handled client-side
+	if player then
+		print("[GamepassSystem] Product personalization available for", player.Name, "(client-side APIs)")
+	end
 end
 
 -- Get personalized product order for a player's shop UI

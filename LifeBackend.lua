@@ -8529,6 +8529,10 @@ local CareerTracks = {
 	-- These were completely missing, causing celebrity careers to never auto-promote!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 
+	-- Model career path
+	-- CRITICAL FIX: Aspiring Model had NO promotion track, so it never promoted!
+	entertainment_model = { "amateur_model", "catalog_model", "fashion_model", "top_model", "supermodel" },
+	
 	-- Rapper career path
 	entertainment_rapper = { "underground_rapper", "local_rapper", "buzzing_rapper", "signed_rapper", "hot_rapper", "mainstream_rapper", "superstar_rapper", "legend_rapper" },
 
@@ -16872,11 +16876,11 @@ function LifeBackend:tickCareer(state)
 						criminal = { "criminal_street", "criminal_crew", "mafia_family" },
 						-- CRITICAL FIX: Added trades track mappings
 						trades = { "trades_electric", "trades_plumb", "trades_construct" },
-						entertainment = { "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
+						entertainment = { "entertainment_model", "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
 						-- CRITICAL FIX: OccupationScreen uses "celebrity" category for influencer/streamer/rapper jobs
 						-- but server tracks are named "entertainment_*". Without this mapping, celebrity-category jobs
 						-- fall back to "entry/office" tracks causing insane cross-career promotions (content creator -> NFL!)
-						celebrity = { "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
+						celebrity = { "entertainment_model", "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
 					}
 
 					local allowedTracks = categoryToAllowedTracks[currentCategory] or { "entry", "office" }
@@ -24417,8 +24421,14 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				resultBody = string.format("You already did this recently. Try again in %d %s.", yearsToWait, yearWord),
 			}
 		end
-		-- Record this activity for cooldown tracking (will be set again after success but early record for safety)
-		state.ActivityCooldowns[cooldownKey] = currentAge
+		-- CRITICAL FIX: Only record cooldown NOW for simple activities (no choice handler)
+		-- For activities with choiceHandler (car_upgrade, car_customize), the user hasn't
+		-- picked yet - they just opened the choice modal. Recording cooldown here causes
+		-- "please wait" on the FIRST attempt because the modal counts as the activity.
+		-- Activities with choices record cooldown after the choice is actually made.
+		if not activity.choiceHandler then
+			state.ActivityCooldowns[cooldownKey] = currentAge
+		end
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -24767,10 +24777,15 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Record activity cooldown time to prevent spam
+	-- Handles both cooldownYears and cooldown/cooldownKey fields
+	-- For choice-based activities (choiceHandler), this is the ONLY place cooldown is recorded
+	-- (the early recording was removed for choice activities to fix "please wait" on first use)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	if activity.cooldownYears and activity.cooldownYears > 0 then
+	local cooldownToRecord = activity.cooldownYears or activity.cooldown
+	if cooldownToRecord and cooldownToRecord > 0 then
 		state.ActivityCooldowns = state.ActivityCooldowns or {}
-		state.ActivityCooldowns[activityId] = state.Age or 0
+		local recordKey = activity.cooldownKey or activityId
+		state.ActivityCooldowns[recordKey] = state.Age or 0
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -29542,8 +29557,8 @@ function LifeBackend:handlePromotion(player)
 		-- CRITICAL FIX: Add entertainment AND celebrity category mappings!
 		-- OccupationScreen uses "celebrity" category for influencer/streamer/rapper jobs
 		-- Without these mappings, entertainment/celebrity careers get wrong promotions
-		entertainment = { "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
-		celebrity = { "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
+		entertainment = { "entertainment_model", "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
+		celebrity = { "entertainment_model", "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
 		trades = { "trades_electric", "trades_plumb", "trades_construct" },
 		-- Mafia path
 		mafia = { "mafia_family" },

@@ -8179,6 +8179,12 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 			delta = RANDOM:NextInteger(math.min(min, max), math.max(min, max))
 		end
 		
+		-- CRITICAL FIX: Safety check - delta MUST be a number to prevent "add on number and table" error
+		if type(delta) ~= "number" then
+			warn("[EventEngine] Non-numeric delta for stat", stat, ":", type(delta), "- skipping")
+			delta = 0
+		end
+		
 		outcome.statChanges[stat] = delta
 		
 		-- Apply to state
