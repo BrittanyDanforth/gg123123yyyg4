@@ -2206,16 +2206,35 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 		addStatBadge(statsRow, "🛡️", "Rel", math.floor(reliability) .. "%", relColor)
 	end
 	
+	-- CRITICAL FIX: For vehicles, position value badge AFTER the owned badge but BEFORE stats row
+	-- Previously the value badge overlapped the vehicle stats (condition %, perf, etc.)
+	-- For vehicles: place it right after the owned badge on the same row (to the right of it)
+	-- For non-vehicles: keep original position below the owned badge
+	local valueBadgeY = IS_TINY_PHONE and 54 or 64
+	if itemType == "vehicle" then
+		-- For vehicles: place value badge to the RIGHT of owned badge (same row)
+		-- This prevents it from overlapping the stats row at the bottom
+		valueBadgeY = IS_TINY_PHONE and 30 or 36
+	end
+	
 	local valueBadge = Instance.new("Frame")
-	valueBadge.Size = UDim2.new(0, IS_TINY_PHONE and 88 or 100, 0, IS_TINY_PHONE and 20 or 22)
-	valueBadge.Position = UDim2.new(0, IS_TINY_PHONE and 68 or 80, 0, IS_TINY_PHONE and 54 or 64)
+	valueBadge.Size = UDim2.new(0, 0, 0, IS_TINY_PHONE and 20 or 22)
+	valueBadge.AutomaticSize = Enum.AutomaticSize.X
+	if itemType == "vehicle" then
+		-- Position to the right of the owned badge
+		valueBadge.Position = UDim2.new(0, IS_TINY_PHONE and 145 or 170, 0, valueBadgeY)
+	else
+		valueBadge.Position = UDim2.new(0, IS_TINY_PHONE and 68 or 80, 0, valueBadgeY)
+	end
 	valueBadge.BackgroundColor3 = isRoyalProperty and Color3.fromRGB(218, 165, 32) or C.Gray100 -- Gold for royal properties
 	valueBadge.ZIndex = 85
 	valueBadge.Parent = card
 	UI.pill(valueBadge)
+	UI.pad(valueBadge, 0, 0, 6, 6)
 	
 	local valueLabel = Instance.new("TextLabel")
-	valueLabel.Size = UDim2.fromScale(1, 1)
+	valueLabel.Size = UDim2.new(0, 0, 1, 0)
+	valueLabel.AutomaticSize = Enum.AutomaticSize.X
 	valueLabel.BackgroundTransparency = 1
 	valueLabel.Font = F.Medium
 	valueLabel.TextSize = IS_TINY_PHONE and 10 or (IS_SMALL_PHONE and 11 or 12)
@@ -2225,11 +2244,9 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 		valueLabel.Text = "👑 Priceless"
 	elseif sellPrice <= 0 then
 		valueLabel.Text = "🏠 No Resale"
-	elseif itemType == "property" then
-		-- For properties: show market value (negotiation determines actual sell price)
-		valueLabel.Text = "📊 Value: " .. UI.formatMoney(currentValue)
 	else
-		valueLabel.Text = "💰 Sell: " .. UI.formatMoney(sellPrice)
+		-- Show market value for all types (negotiation determines actual sell price)
+		valueLabel.Text = "📊 Value: " .. UI.formatMoney(currentValue)
 	end
 	valueLabel.ZIndex = 86
 	valueLabel.Parent = valueBadge
@@ -2323,32 +2340,15 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 		isLoading = true
 		log("Sell clicked for:", item.id, "type:", itemType)
 		
-		-- For properties, show negotiation flow; for others, instant sell
-		if itemType == "property" then
-			self:showSellNegotiation(item, itemType, function()
-				-- Reset button after negotiation closes
-				if sellBtn and sellBtn.Parent then
-					isLoading = false
-					sellBtn.Text = "💰 Sell"
-					sellBtn.BackgroundColor3 = C.Amber
-				end
-			end)
-		else
-			-- Instant sell for vehicles/items (with confirmation)
-			sellBtn.Text = "⏳..."
-			UI.tween(sellBtn, TweenInfo.new(0.1), { BackgroundColor3 = C.Gray400 })
-			
-			task.spawn(function()
-				task.wait(0.1)
-				self:sellAsset(item, itemType)
-				task.wait(0.5)
-				if sellBtn and sellBtn.Parent then
-					isLoading = false
-					sellBtn.Text = "💰 Sell"
-					sellBtn.BackgroundColor3 = C.Amber
-				end
-			end)
-		end
+		-- Show negotiation flow for ALL asset types (properties, vehicles, items)
+		self:showSellNegotiation(item, itemType, function()
+			-- Reset button after negotiation closes
+			if sellBtn and sellBtn.Parent then
+				isLoading = false
+				sellBtn.Text = "💰 Sell"
+				sellBtn.BackgroundColor3 = C.Amber
+			end
+		end)
 	end)
 end
 
@@ -2397,16 +2397,19 @@ function AssetsScreen:sellAsset(item, itemType)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- PROPERTY SELL NEGOTIATION SYSTEM
+-- ASSET SELL NEGOTIATION SYSTEM
 -- Interactive card UI where player can negotiate the sale price with a buyer
+-- Works for ALL asset types: properties, vehicles, and items
 -- Options: Quick Sell (instant, lower price), Negotiate (back-and-forth for better price), or Cancel
 -- ═══════════════════════════════════════════════════════════════════════════════
 function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 	local currentValue = item.value or item.price or 0
-	local baseOffer = math.floor(currentValue * 0.65) -- Buyer starts at 65% of value
-	local fairPrice = math.floor(currentValue * 0.70) -- Quick sell price (70%)
-	local bestPrice = math.floor(currentValue * 0.85) -- Best possible negotiated price (85%)
-	local propName = item.name or "your property"
+	local resaleModifier = item.resaleModifier or 0.70
+	local adjustedValue = math.floor(currentValue * resaleModifier) -- Actual resale base value
+	local baseOffer = math.floor(adjustedValue * 0.65) -- Buyer starts at 65% of adjusted value
+	local fairPrice = math.floor(adjustedValue * 0.70) -- Quick sell price (70%)
+	local bestPrice = math.floor(adjustedValue * 0.85) -- Best possible negotiated price (85%)
+	local propName = item.name or "this asset"
 	
 	-- Overlay
 	local overlay = Instance.new("TextButton")
@@ -2452,7 +2455,9 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 	titleLabel.Font = Enum.Font.GothamBold
 	titleLabel.TextSize = IS_TINY_PHONE and 17 or 20
 	titleLabel.TextColor3 = C.Gray900
-	titleLabel.Text = "🏠 Sell " .. propName
+	-- Dynamic emoji based on asset type
+	local sellEmoji = itemType == "property" and "🏠" or (itemType == "vehicle" and "🚗" or "📦")
+	titleLabel.Text = sellEmoji .. " Sell " .. propName
 	titleLabel.TextWrapped = true
 	titleLabel.ZIndex = 101
 	titleLabel.LayoutOrder = 1
@@ -2466,7 +2471,7 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 	valueLabel.Font = Enum.Font.GothamMedium
 	valueLabel.TextSize = IS_TINY_PHONE and 12 or 14
 	valueLabel.TextColor3 = C.Gray500
-	valueLabel.Text = "Market Value: " .. self:formatMoney(currentValue)
+	valueLabel.Text = "Market Value: " .. self:formatMoney(adjustedValue)
 	valueLabel.TextWrapped = true
 	valueLabel.ZIndex = 101
 	valueLabel.LayoutOrder = 2
@@ -2517,8 +2522,9 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 	-- Negotiate button  
 	local negotiateBtn = makeBtn("🤝 Negotiate for More", C.Blue, 11)
 	
-	-- Cancel button
-	local cancelBtn = makeBtn("❌ Keep Property", C.Gray400, 12)
+	-- Cancel button (generic text for all asset types)
+	local keepText = itemType == "property" and "❌ Keep Property" or (itemType == "vehicle" and "❌ Keep Vehicle" or "❌ Keep Item")
+	local cancelBtn = makeBtn(keepText, C.Gray400, 12)
 	
 	-- Track state for button handlers
 	local negotiationStep = 0
@@ -2568,15 +2574,15 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 			-- Round 2: Counter-offer pushes price up 
 			local roll = math.random()
 			if roll < 0.55 then
-				currentOffer = math.floor(currentValue * 0.75)
+				currentOffer = math.floor(adjustedValue * 0.75)
 				offerLabel.Text = "Buyer: " .. self:formatMoney(currentOffer) .. "\n\"Okay, I can go a bit higher.\""
 				offerLabel.TextColor3 = C.Amber
 			elseif roll < 0.85 then
-				currentOffer = math.floor(currentValue * 0.80)
+				currentOffer = math.floor(adjustedValue * 0.80)
 				offerLabel.Text = "Buyer: " .. self:formatMoney(currentOffer) .. "\n\"This is my best offer.\""
 				offerLabel.TextColor3 = C.Green
 			else
-				currentOffer = math.floor(currentValue * 0.70)
+				currentOffer = math.floor(adjustedValue * 0.70)
 				offerLabel.Text = "Buyer walked! New: " .. self:formatMoney(currentOffer) .. "\n\"Take it or leave it.\""
 				offerLabel.TextColor3 = C.Red
 			end
@@ -2591,11 +2597,11 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 				offerLabel.Text = "DEAL! " .. self:formatMoney(currentOffer) .. "\n\"Fine! You win!\""
 				offerLabel.TextColor3 = C.Green
 			elseif roll < 0.65 then
-				currentOffer = math.floor(currentValue * 0.78)
+				currentOffer = math.floor(adjustedValue * 0.78)
 				offerLabel.Text = "Final: " .. self:formatMoney(currentOffer) .. "\n\"My absolute last offer.\""
 				offerLabel.TextColor3 = C.Amber
 			else
-				currentOffer = math.floor(currentValue * 0.60)
+				currentOffer = math.floor(adjustedValue * 0.60)
 				offerLabel.Text = "Pushed too hard! " .. self:formatMoney(currentOffer) .. "\n\"Lucky anyone's still interested.\""
 				offerLabel.TextColor3 = C.Red
 			end

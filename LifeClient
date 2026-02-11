@@ -5136,9 +5136,48 @@ showDeathOverlay = function(causeText, age, canContinueAsKid, continueAsKidData)
 	DeathUI.title.Text = name
 	DeathUI.lifespan.Text = string.format("%d - %d (%d years)", birthYear, deathYear, finalAge)
 	DeathUI.cause.Text = causeText or "Natural causes"
-	DeathUI.overlay.Visible = true
 	DeathUI.restart.Text = "🔄 Start New Life"
 	DeathUI.scroll.CanvasPosition = Vector2.new(0, 0)
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SMOOTH DEATH TRANSITION (BitLife-style)
+	-- Instead of instantly showing the death screen, fade through red flash then
+	-- fade into the death memorial screen for a dramatic, polished feel.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	-- Step 1: Flash screen red briefly (death impact)
+	flashOverlay.BackgroundColor3 = Color3.fromRGB(139, 0, 0) -- Dark red
+	flashOverlay.BackgroundTransparency = 0.2
+	flashOverlay.ZIndex = 119 -- Just below death overlay
+	
+	-- Step 2: Start death overlay transparent and fade it in
+	DeathUI.overlay.BackgroundTransparency = 1
+	DeathUI.overlay.Visible = true
+	-- Hide scroll content initially by positioning off-screen, then slide in
+	DeathUI.scroll.CanvasPosition = Vector2.new(0, 0)
+	DeathUI.scroll.ScrollingEnabled = false -- Prevent scrolling during animation
+	
+	-- Step 3: Animate - red flash fades while death overlay fades in
+	task.spawn(function()
+		-- Brief pause to let the red flash register
+		task.wait(0.3)
+		
+		-- Fade death overlay from transparent to opaque over 0.8s
+		tween(DeathUI.overlay, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			BackgroundTransparency = 0
+		})
+		
+		-- Fade out the red flash
+		tween(flashOverlay, TweenInfo.new(0.6, Enum.EasingStyle.Quad), {
+			BackgroundTransparency = 1
+		})
+		
+		-- Wait for background to be fully visible
+		task.wait(0.8)
+		
+		-- Step 4: Re-enable scrolling now that overlay is shown
+		DeathUI.scroll.ScrollingEnabled = true
+	end)
 	
 	-- CRITICAL FIX: Update Time Machine UI based on gamepass ownership
 	if DeathUI.updateTimeMachineUI then
@@ -5597,6 +5636,8 @@ end
 
 hideDeathOverlay = function()
 	DeathUI.overlay.Visible = false
+	DeathUI.overlay.BackgroundTransparency = 0 -- Reset for next time
+	DeathUI.scroll.ScrollingEnabled = true -- Reset for next time
 	DeathUI.restart.Text = "Start New Life"
 end
 

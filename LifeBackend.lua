@@ -8728,6 +8728,7 @@ local ActivityCatalog = {
 		feed = "washed and detailed your car. Looking fresh! 🚿✨",
 		cost = 25,
 		requiresFlag = "has_vehicle",
+		requiresLandVehicle = true, -- CRITICAL FIX: Private Jets/Yachts can't get car washes!
 		showResultPopup = true,
 		resultTitle = "🚿 Car Wash",
 		resultBody = "Your ride is sparkling clean! Heads are turning.",
@@ -8739,6 +8740,7 @@ local ActivityCatalog = {
 		feed = "got your car serviced! 🔧",
 		cost = 200,
 		requiresFlag = "has_vehicle",
+		requiresLandVehicle = true, -- CRITICAL FIX: Only for actual cars
 		showResultPopup = true,
 		resultTitle = "🔧 Service Complete!",
 		resultBody = "Your car is running better now!",
@@ -8775,6 +8777,7 @@ local ActivityCatalog = {
 		feed = "upgraded your car's performance! ⚡🏎️",
 		cost = 5000, -- Default cost (overridden by choice)
 		requiresFlag = "has_vehicle",
+		requiresLandVehicle = true, -- CRITICAL FIX: Only for actual cars, not jets/yachts
 		cooldown = 1,
 		cooldownKey = "car_upgrade_cooldown",
 		showResultPopup = true,
@@ -8848,6 +8851,7 @@ local ActivityCatalog = {
 		feed = "got a style upgrade for your ride! 🎨🔥",
 		cost = 2000,
 		requiresFlag = "has_vehicle",
+		requiresLandVehicle = true, -- CRITICAL FIX: Only for actual cars, not jets/yachts
 		cooldown = 1,
 		cooldownKey = "car_customize_cooldown",
 		showResultPopup = true,
@@ -24363,6 +24367,25 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				helpfulMessage = "🏠 You need to own a home first! Buy one from the Assets screen."
 			end
 			return { success = false, message = helpfulMessage }
+		end
+	end
+
+	-- CRITICAL FIX: Car-specific activities require a LAND vehicle (not jet/yacht)
+	-- User complaint: "PRIVATE JET CAN GET CAR UPGRADES??"
+	if activity.requiresLandVehicle then
+		local hasLandVehicle = false
+		local NON_CAR_IDS = { jet = true, yacht = true, boat = true, helicopter = true }
+		if state.Assets and state.Assets.Vehicles then
+			for _, v in ipairs(state.Assets.Vehicles) do
+				local vid = type(v) == "table" and v.id or v
+				if not NON_CAR_IDS[vid] then
+					hasLandVehicle = true
+					break
+				end
+			end
+		end
+		if not hasLandVehicle then
+			return { success = false, message = "🚗 You need an actual car for this! Jets and yachts don't count for car activities." }
 		end
 	end
 
