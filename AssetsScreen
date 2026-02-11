@@ -2502,25 +2502,39 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 	-- Cancel button
 	local cancelBtn = makeBtn("❌ Keep Property", C.Gray400, 12)
 	
-	-- Quick Sell: instant sell at 70% of value
-	quickSellBtn.MouseButton1Click:Connect(function()
+	-- Track state for button handlers
+	local negotiationStep = 0
+	local currentOffer = baseOffer
+	local isClosed = false
+	
+	local function doSell()
+		if isClosed then return end
+		isClosed = true
 		closeModal()
 		self:sellAsset(item, itemType)
-	end)
+	end
 	
 	-- Cancel
 	cancelBtn.MouseButton1Click:Connect(function()
+		if isClosed then return end
+		isClosed = true
 		closeModal()
 	end)
 	overlay.MouseButton1Click:Connect(function()
+		if isClosed then return end
+		isClosed = true
 		closeModal()
 	end)
 	
-	-- Negotiate: multi-step negotiation
-	local negotiationStep = 0
-	local currentOffer = baseOffer
+	-- Quick Sell: uses single handler that checks current state
+	quickSellBtn.MouseButton1Click:Connect(function()
+		if isClosed then return end
+		doSell()
+	end)
 	
+	-- Negotiate: multi-step negotiation (single connection, uses step counter)
 	negotiateBtn.MouseButton1Click:Connect(function()
+		if isClosed then return end
 		negotiationStep = negotiationStep + 1
 		
 		if negotiationStep == 1 then
@@ -2532,35 +2546,20 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 			quickSellBtn.Text = "✅ Accept " .. self:formatMoney(currentOffer)
 			quickSellBtn.BackgroundColor3 = C.Amber
 			
-			-- Quick sell now accepts current offer
-			quickSellBtn.MouseButton1Click:Connect(function()
-				closeModal()
-				-- Sell at current offer price
-				local success, result = pcall(function()
-					return SellAsset:InvokeServer(item.id, itemType)
-				end)
-				if success and result and result.success then
-					self:showResult(true, string.format("Sold %s for %s! 🎉", propName, self:formatMoney(currentOffer)), "💰")
-				end
-			end)
-			
 		elseif negotiationStep == 2 then
 			-- Round 2: Counter-offer pushes price up 
 			local roll = math.random()
 			if roll < 0.55 then
-				-- Buyer agrees to more (75%)
 				currentOffer = math.floor(currentValue * 0.75)
-				offerLabel.Text = "Buyer counter: " .. self:formatMoney(currentOffer) .. "\n\"Okay, I can go a bit higher.\""
+				offerLabel.Text = "Buyer: " .. self:formatMoney(currentOffer) .. "\n\"Okay, I can go a bit higher.\""
 				offerLabel.TextColor3 = C.Amber
 			elseif roll < 0.85 then
-				-- Buyer goes higher (80%)
 				currentOffer = math.floor(currentValue * 0.80)
-				offerLabel.Text = "Buyer counter: " .. self:formatMoney(currentOffer) .. "\n\"This is my best offer.\""
+				offerLabel.Text = "Buyer: " .. self:formatMoney(currentOffer) .. "\n\"This is my best offer.\""
 				offerLabel.TextColor3 = C.Green
 			else
-				-- Buyer walks away, new buyer comes (70%)
 				currentOffer = math.floor(currentValue * 0.70)
-				offerLabel.Text = "Buyer walked! New buyer: " .. self:formatMoney(currentOffer) .. "\n\"Take it or leave it.\""
+				offerLabel.Text = "Buyer walked! New: " .. self:formatMoney(currentOffer) .. "\n\"Take it or leave it.\""
 				offerLabel.TextColor3 = C.Red
 			end
 			negotiateBtn.Text = "🤝 Push for even more"
@@ -2570,35 +2569,26 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 			-- Round 3: Final push - risky!
 			local roll = math.random()
 			if roll < 0.35 then
-				-- Great deal! (85%)
 				currentOffer = bestPrice
-				offerLabel.Text = "DEAL! " .. self:formatMoney(currentOffer) .. "\n\"Fine! You drive a hard bargain!\""
+				offerLabel.Text = "DEAL! " .. self:formatMoney(currentOffer) .. "\n\"Fine! You win!\""
 				offerLabel.TextColor3 = C.Green
 			elseif roll < 0.65 then
-				-- Modest increase
 				currentOffer = math.floor(currentValue * 0.78)
-				offerLabel.Text = "Final offer: " .. self:formatMoney(currentOffer) .. "\n\"This is absolutely my last offer.\""
+				offerLabel.Text = "Final: " .. self:formatMoney(currentOffer) .. "\n\"My absolute last offer.\""
 				offerLabel.TextColor3 = C.Amber
 			else
-				-- Buyer walks! Price drops
 				currentOffer = math.floor(currentValue * 0.60)
-				offerLabel.Text = "😬 Pushed too hard! New offer: " .. self:formatMoney(currentOffer) .. "\n\"You're lucky anyone's still interested.\""
+				offerLabel.Text = "Pushed too hard! " .. self:formatMoney(currentOffer) .. "\n\"Lucky anyone's still interested.\""
 				offerLabel.TextColor3 = C.Red
 			end
-			negotiateBtn.Text = "🤝 Accept " .. self:formatMoney(currentOffer)
+			-- Final step - both buttons accept
+			negotiateBtn.Text = "✅ Accept " .. self:formatMoney(currentOffer)
 			negotiateBtn.BackgroundColor3 = C.Green
 			quickSellBtn.Visible = false
 			
-			-- Final accept
-			negotiateBtn.MouseButton1Click:Connect(function()
-				closeModal()
-				local success, result = pcall(function()
-					return SellAsset:InvokeServer(item.id, itemType)
-				end)
-				if success and result and result.success then
-					self:showResult(true, string.format("Sold %s for %s after negotiation! 🤝", propName, self:formatMoney(currentOffer)), "💰")
-				end
-			end)
+		else
+			-- Step 4+: Just sell at current offer
+			doSell()
 		end
 	end)
 	

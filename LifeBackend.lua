@@ -15386,6 +15386,12 @@ function LifeBackend:onPlayerAdded(player)
 	if GamepassSystem and GamepassSystem.initializePlayerOwnership then
 		GamepassSystem:initializePlayerOwnership(player)
 	end
+	
+	-- Load personalized shop recommendations (non-blocking, runs in background)
+	-- Uses Roblox RankProductsAsync + RecommendTopProductsAsync for better conversion
+	if GamepassSystem and GamepassSystem.loadPersonalizedShop then
+		GamepassSystem:loadPersonalizedShop(player)
+	end
 
 	-- ════════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL: TRY TO LOAD SAVED DATA FIRST
@@ -15816,6 +15822,10 @@ function LifeBackend:onPlayerRemoving(player)
 	-- CRITICAL FIX: Also clear pending minigame events to prevent memory leak
 	if self.pendingMinigameEvents then
 		self.pendingMinigameEvents[player.UserId] = nil
+	end
+	-- Clean up personalized shop data
+	if GamepassSystem and GamepassSystem.cleanupPlayer then
+		GamepassSystem:cleanupPlayer(player)
 	end
 end
 

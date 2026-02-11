@@ -408,6 +408,14 @@ local events = {
 			end
 			return "You're sitting in an auditorium wearing a cap and gown. Finally: your name is called! You walk across the stage. Your family is cheering. You grab your diploma. High school is OVER. What now?"
 		end,
+		questionVariants = {
+			"What's your next chapter?",
+			"So... what now? The whole world is ahead of you.",
+			"Diploma in hand. What are you going to do with your life?",
+			"The tassel has been turned. What comes next?",
+			"You did it! But the big question remains: what's the plan?",
+			"High school is done. Time to decide your future.",
+		},
 		question = "What's your next chapter?",
 		category = "milestone",
 		weight = 100,  -- CRITICAL FIX: Maximum weight to ensure priority
