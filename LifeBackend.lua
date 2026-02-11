@@ -30788,8 +30788,43 @@ function LifeBackend:handleAssetSale(player, assetId, assetType)
 		return { success = false, message = "You don't own anything like that." }
 	end
 
+	-- CRITICAL FIX: Find asset by ID, or fallback to name match, or first item
+	-- Bug: Client creates placeholder entries (id="current_home") that don't match server IDs
+	-- Also handles event-acquired properties with generated IDs
+	local foundIndex = nil
+	local foundAsset = nil
+	
+	-- First try: exact ID match
 	for index, asset in ipairs(bucket) do
 		if asset.id == assetId then
+			foundIndex = index
+			foundAsset = asset
+			break
+		end
+	end
+	
+	-- Second try: match by name (for placeholder entries like "current_home" -> "Mansion")
+	if not foundAsset then
+		for index, asset in ipairs(bucket) do
+			if asset.name and assetId and (asset.name:lower():find(assetId:lower()) or assetId:lower():find((asset.name or ""):lower())) then
+				foundIndex = index
+				foundAsset = asset
+				break
+			end
+		end
+	end
+	
+	-- Third try: if selling a property and only one exists, just sell it
+	if not foundAsset and normalizedType == "Properties" and #bucket == 1 then
+		foundIndex = 1
+		foundAsset = bucket[1]
+		debugPrint("[SellAsset] Fallback: selling only property in bucket:", foundAsset.name or foundAsset.id)
+	end
+	
+	if foundAsset then
+		local asset = foundAsset
+		local index = foundIndex
+		do
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX #MEGA-4: Use proper resale modifier and handle appreciation
 			-- ═══════════════════════════════════════════════════════════════════════════════
@@ -30898,7 +30933,7 @@ function LifeBackend:handleAssetSale(player, assetId, assetType)
 		end
 	end
 
-	return { success = false, message = "Asset not found." }
+	return { success = false, message = "Asset not found. Try refreshing your assets." }
 end
 
 -- REMOVED: handleGamble function (gambling is against Roblox Terms of Service)

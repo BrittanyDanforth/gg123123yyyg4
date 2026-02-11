@@ -2373,6 +2373,24 @@ function AssetsScreen:sellAsset(item, itemType)
 	if result then
 		log("Sell result:", result.success, result.message)
 		self:showResult(result.success, result.message, result.success and "💰" or "😔")
+		
+		-- CRITICAL FIX: Force refresh the current tab after selling to remove the sold item
+		-- Bug: "I still see the asset after selling it"
+		-- The server pushState will also trigger updateState, but we refresh immediately too
+		if result.success then
+			task.delay(0.3, function()
+				if self.isVisible then
+					self:updateBalanceBar()
+					if self.currentTab == "property" then
+						self:populateProperty()
+					elseif self.currentTab == "vehicles" then
+						self:populateVehicles()
+					else
+						self:populateShop()
+					end
+				end
+			end)
+		end
 	else
 		self:showResult(false, "Server error", "❌")
 	end
