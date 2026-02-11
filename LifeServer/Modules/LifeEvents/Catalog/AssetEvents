@@ -2307,7 +2307,16 @@ local events = {
 		id = "property_value_tank",
 		emoji = "📉",
 		title = "Property Value Crash!",
-		text = "Bad news! The area around your property has deteriorated. Crime is up, businesses are closing, and property values are TANKING.",
+		text = function(state)
+			local prop = state.Assets and state.Assets.Properties and state.Assets.Properties[1]
+			local propName = prop and prop.name or "your property"
+			local propValue = prop and (prop.value or prop.price or 0) or 0
+			if propValue >= 1000000 then
+				return string.format("Bad news! The market around your %s has crashed hard. Property values in your area dropped 25-40%%. Your %s was worth $%s - now it's worth significantly less.", propName, propName, tostring(math.floor(propValue/1000)) .. "K")
+			else
+				return string.format("Bad news! The neighborhood around your %s has deteriorated. Crime is up, businesses are closing, and property values are TANKING.", propName)
+			end
+		end,
 		question = "What do you do?",
 		category = "assets",
 		weight = 4,
@@ -2327,13 +2336,37 @@ local events = {
 				effects = { Happiness = -15 },
 				feedText = "You sold at a loss...",
 				onResolve = function(state)
-					local loss = RANDOM:NextInteger(20000, 100000)
-					state.Money = (state.Money or 0) + RANDOM:NextInteger(50000, 150000)
+					-- CRITICAL FIX: Use ACTUAL property value instead of random $50K-$150K!
+					-- Bug: Player had $8.5M mansion and sold for $80K because it used random values
+					local prop = state.Assets and state.Assets.Properties and state.Assets.Properties[1]
+					local propValue = prop and (prop.value or prop.price or 0) or 100000
+					local propName = prop and prop.name or "your property"
+					
+					-- Crash reduces value by 25-40%, then sell at 70% of crashed value
+					local crashPercent = RANDOM:NextInteger(25, 40) / 100
+					local crashedValue = math.floor(propValue * (1 - crashPercent))
+					local sellPrice = math.floor(crashedValue * 0.70) -- Quick sale discount
+					local loss = propValue - sellPrice
+					
+					state.Money = (state.Money or 0) + sellPrice
 					if state.Assets and state.Assets.Properties and #state.Assets.Properties > 0 then
 						table.remove(state.Assets.Properties, 1)
 					end
+					
+					-- Clear property flags if no more properties
+					if not state.Assets.Properties or #state.Assets.Properties == 0 then
+						state.Flags = state.Flags or {}
+						state.Flags.homeowner = nil
+						state.Flags.has_property = nil
+						state.Flags.has_house = nil
+					end
+					
 					if state.AddFeed then
-						state:AddFeed(string.format("📉 Sold the property at a $%d loss. Better than losing more.", loss))
+						if sellPrice >= 1000000 then
+							state:AddFeed(string.format("📉 Panic sold %s for $%.1fM (lost $%.1fM from the crash). Better than losing more.", propName, sellPrice/1000000, loss/1000000))
+						else
+							state:AddFeed(string.format("📉 Panic sold %s for $%d (lost $%d from the crash). Better than losing more.", propName, sellPrice, loss))
+						end
 					end
 				end,
 			},
@@ -2343,14 +2376,25 @@ local events = {
 				effects = { Happiness = -8 },
 				feedText = "You're riding out the downturn...",
 				onResolve = function(state)
+					local prop = state.Assets and state.Assets.Properties and state.Assets.Properties[1]
 					local roll = RANDOM:NextNumber()
 					if roll < 0.4 then
+						-- Market recovers! Property value only drops 5-10%
+						if prop then
+							local smallLoss = math.floor((prop.value or prop.price or 0) * RANDOM:NextNumber() * 0.05 + 0.05)
+							prop.value = math.max(50000, (prop.value or prop.price or 0) - smallLoss)
+						end
 						if state.AddFeed then
-							state:AddFeed("📉 Smart call! The neighborhood eventually recovered. Patience paid off!")
+							state:AddFeed("📉 Smart call! The neighborhood eventually recovered. Property only lost a little value. Patience paid off!")
 						end
 					else
+						-- Market continues declining - property drops 15-25%
+						if prop then
+							local bigLoss = math.floor((prop.value or prop.price or 0) * (RANDOM:NextNumber() * 0.10 + 0.15))
+							prop.value = math.max(50000, (prop.value or prop.price or 0) - bigLoss)
+						end
 						if state.AddFeed then
-							state:AddFeed("📉 Still waiting for the turnaround. Hope it comes soon...")
+							state:AddFeed("📉 The market kept falling. Your property lost more value. Still holding...")
 						end
 					end
 				end,

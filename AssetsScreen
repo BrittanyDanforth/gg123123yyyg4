@@ -329,6 +329,34 @@ end
 local AssetsScreen = {}
 AssetsScreen.__index = AssetsScreen
 
+-- CRITICAL FIX: Ensure UI.formatMoney handles billions ($1.3B not $1260.8M)
+-- The shared UIComponents might not have billion support, so override it here
+if UI then
+	local _origFormatMoney = UI.formatMoney
+	UI.formatMoney = function(amount)
+		if not amount then return "$0" end
+		if amount >= 1000000000 then
+			return string.format("$%.1fB", amount / 1000000000)
+		elseif amount >= 1000000 then
+			return string.format("$%.1fM", amount / 1000000)
+		elseif amount >= 1000 then
+			return string.format("$%.1fK", amount / 1000)
+		elseif amount < 0 then
+			if amount <= -1000000000 then
+				return string.format("-$%.1fB", math.abs(amount) / 1000000000)
+			elseif amount <= -1000000 then
+				return string.format("-$%.1fM", math.abs(amount) / 1000000)
+			elseif amount <= -1000 then
+				return string.format("-$%.1fK", math.abs(amount) / 1000)
+			else
+				return "-$" .. tostring(math.abs(math.floor(amount)))
+			end
+		else
+			return "$" .. tostring(math.floor(amount))
+		end
+	end
+end
+
 -- CRITICAL DEBUG: Track module initialization
 print("[AssetsScreen] ✓ Module table created")
 
@@ -626,21 +654,32 @@ function AssetsScreen:isInJail()
 	return flags.in_prison == true or flags.incarcerated == true
 end
 
--- CRITICAL FIX: Added formatMoney method for displaying money values
+-- CRITICAL FIX: formatMoney method that properly handles billions
+-- Bug: "$1260.8M" was showing instead of "$1.3B" because billion threshold wasn't handled
 function AssetsScreen:formatMoney(amount)
-	if not amount or amount == 0 then return "0" end
+	if not amount or amount == 0 then return "$0" end
 	local negative = amount < 0
 	amount = math.abs(amount)
 	
-	-- Format with commas
-	local formatted = tostring(math.floor(amount))
-	local k
-	while true do
-		formatted, k = string.gsub(formatted, "^(-?%d+)(%d%d%d)", "%1,%2")
-		if k == 0 then break end
+	local result
+	if amount >= 1000000000 then
+		result = string.format("$%.1fB", amount / 1000000000)
+	elseif amount >= 1000000 then
+		result = string.format("$%.1fM", amount / 1000000)
+	elseif amount >= 1000 then
+		-- Format with commas for thousands
+		local formatted = tostring(math.floor(amount))
+		local k
+		while true do
+			formatted, k = string.gsub(formatted, "^(-?%d+)(%d%d%d)", "%1,%2")
+			if k == 0 then break end
+		end
+		result = "$" .. formatted
+	else
+		result = "$" .. tostring(math.floor(amount))
 	end
 	
-	return negative and "-" .. formatted or formatted
+	return negative and "-" .. result or result
 end
 
 function AssetsScreen:getAssets()
