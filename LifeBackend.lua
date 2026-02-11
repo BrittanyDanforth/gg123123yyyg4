@@ -4881,12 +4881,98 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		if state.RoyalState then state.RoyalState.isRoyal = false end
 		if state.FameState then state.FameState.isFamous = false end
 	else
-		-- Partial reset - restore some stats
+		-- CRITICAL FIX: Comprehensive partial reset (same as handleTimeMachine)
+		-- Restore Health
 		state.Stats = state.Stats or {}
-		state.Stats.Health = math.min(100, (state.Stats.Health or 50) + 30)
+		local baseHealth = 80
+		if targetAge < 30 then baseHealth = 90
+		elseif targetAge < 50 then baseHealth = 75
+		elseif targetAge < 70 then baseHealth = 60
+		else baseHealth = 45 end
+		state.Stats.Health = math.max(baseHealth, math.min(100, (state.Stats.Health or 30) + 30))
 		state.Health = state.Stats.Health
+		
+		-- CRITICAL FIX: Restore Happiness (was stuck at 0!)
+		local baseHappiness = 70
+		if targetAge < 18 then baseHappiness = 85
+		elseif targetAge < 30 then baseHappiness = 75
+		elseif targetAge < 50 then baseHappiness = 65
+		else baseHappiness = 55 end
+		state.Stats.Happiness = math.max(baseHappiness, math.min(100, (state.Stats.Happiness or 0) + 50))
+		state.Happiness = state.Stats.Happiness
+		
+		-- Clear jail/prison/crime state
 		state.InJail = false
 		state.JailYearsLeft = 0
+		state.Flags = state.Flags or {}
+		state.Flags.in_prison = nil
+		state.Flags.incarcerated = nil
+		state.Flags.in_jail = nil
+		state.Flags.fugitive = nil
+		state.Flags.on_the_run = nil
+		state.Flags.escaped_prison = nil
+		state.Flags.escaped_prisoner = nil
+		state.Flags.criminal_record = nil
+		state.Flags.awaiting_trial = nil
+		state.Flags.pending_trial = nil
+		state.Flags.on_trial = nil
+		state.Flags.dead = nil
+		state.Flags.grieving = nil
+		state.Flags.recently_bereaved = nil
+		
+		-- Restore job if applicable
+		if not state.CurrentJob and targetAge >= 18 then
+			local careerInfo = state.CareerInfo or {}
+			local restoredJob = nil
+			
+			-- Priority 1: lastJobBeforeJail
+			if careerInfo.lastJobBeforeJail and type(careerInfo.lastJobBeforeJail) == "table" then
+				restoredJob = careerInfo.lastJobBeforeJail
+				careerInfo.lastJobBeforeJail = nil
+			end
+			
+			-- Priority 2: career history
+			if not restoredJob and careerInfo.careerHistory and #careerInfo.careerHistory > 0 then
+				local lastHistory = careerInfo.careerHistory[#careerInfo.careerHistory]
+				if lastHistory and lastHistory.title and JobCatalog then
+					for id, cat in pairs(JobCatalog) do
+						if cat.name == lastHistory.title then
+							restoredJob = { id = id, name = lastHistory.title, company = lastHistory.company or "Company", salary = lastHistory.salary or 30000, category = lastHistory.category or "other" }
+							break
+						end
+					end
+				end
+			end
+			
+			if restoredJob then
+				if type(restoredJob) == "string" and JobCatalog and JobCatalog[restoredJob] then
+					local cat = JobCatalog[restoredJob]
+					restoredJob = { id = restoredJob, name = cat.name, company = cat.company or "Company", salary = cat.salary or 30000, category = cat.category or "other" }
+				elseif type(restoredJob) == "string" then
+					restoredJob = { id = restoredJob, name = restoredJob, company = "Company", salary = 30000, category = "other" }
+				end
+				state.CurrentJob = restoredJob
+				state.CareerInfo = state.CareerInfo or {}
+				state.CareerInfo.performance = 60
+				state.CareerInfo.promotionProgress = 0
+				state.CareerInfo.yearsAtJob = 0
+			end
+		end
+		
+		if state.CurrentJob and type(state.CurrentJob) == "table" then
+			state.Flags.employed = true
+			state.Flags.has_job = true
+		else
+			state.Flags.employed = nil
+			state.Flags.has_job = nil
+			state.Flags.got_promotion = nil
+		end
+		
+		-- Clear stale data
+		state.QueuedRelationshipPopups = nil
+		state.PendingEvent = nil
+		state.awaitingDecision = false
+		state._awaitingDecisionTimestamp = nil
 	end
 
 	-- Clear pending action
@@ -8685,29 +8771,66 @@ local ActivityCatalog = {
 		resultTitle = "⚡ Performance Tier Up!",
 		vehicleEffect = { performanceTier = 1, condition = -5 },
 		setFlags = { car_upgraded = true, car_modded = true },
-		-- CHOICE HANDLER: Override cost/effects based on player choice
+		-- CHOICE HANDLER: Vehicle-aware upgrade system with engine detail
 		choiceHandler = function(state, choiceId, RANDOM)
+			-- Get vehicle info for personalized messages
+			local vehicleName = "your car"
+			local isSupercar = false
+			local currentPerfTier = 0
+			if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
+				local v = state.Assets.Vehicles[1]
+				vehicleName = v.name or v.model or "your ride"
+				isSupercar = v.isSupercar or v.tier == "supercar" or v.tier == "luxury" or (v.name and (v.name:find("Ferrari") or v.name:find("Lambo") or v.name:find("McLaren") or v.name:find("Porsche") or v.name:find("Bugatti")))
+				currentPerfTier = v.performanceTier or 0
+			end
+			
+			local tierName = currentPerfTier <= 1 and "Stock" or (currentPerfTier <= 3 and "Stage " .. currentPerfTier or "Stage " .. currentPerfTier .. " (Maxed!)")
+			
 			if choiceId == "cheap" then
-				-- Cheap shop: $2K, 30% chance to DAMAGE condition instead of upgrading
+				-- Backyard mechanic: $2K, 30% chance to DAMAGE
 				local roll = RANDOM:NextInteger(1, 100)
 				if roll <= 30 then
-					return { cost = 2000, stats = { Happiness = -5 }, vehicleEffect = { condition = -15 },
-						feed = "The budget shop BOTCHED your upgrade! Condition dropped! 😡",
-						resultTitle = "💥 Upgrade Failed!", resultBody = "The cheap mechanic damaged your engine. Should've paid more..." }
+					local failMsgs = {
+						"The ECU tune bricked your engine computer! Check engine light is on!",
+						"The air filter install knocked a hose loose. Your " .. vehicleName .. " is running rough!",
+						"Cheap parts failed under pressure. Engine is knocking badly!",
+					}
+					return { cost = 2000, stats = { Happiness = -8 }, vehicleEffect = { condition = -20, reliability = -10 },
+						feed = "Backyard mechanic BOTCHED the tune! " .. vehicleName .. " is worse now! 😡",
+						resultTitle = "💥 Botched Job!", resultBody = failMsgs[RANDOM:NextInteger(1, #failMsgs)] }
 				end
+				local successMsgs = {
+					"ECU tune flashed. " .. vehicleName .. " pulls noticeably harder now!",
+					"Cold air intake + tune done. Throttle response is way snappier!",
+					"Basic bolt-ons installed. Not perfect, but you feel the difference on the road.",
+				}
 				return { cost = 2000, stats = { Happiness = 8 }, vehicleEffect = { performanceTier = 1, condition = -8 },
-					feed = "Budget upgrade done! Saved money but it's a bit rough. ⚡",
-					resultTitle = "⚡ Budget Upgrade!", resultBody = "It works... mostly. Saved $3K though!" }
+					feed = "Budget tune on " .. vehicleName .. "! Noticeable power gain for $2K ⚡",
+					resultTitle = "⚡ Budget Tune Done!", resultBody = successMsgs[RANDOM:NextInteger(1, #successMsgs)] .. "\n\n🏎️ Performance: " .. tierName .. " → Stage " .. (currentPerfTier + 1) }
 			elseif choiceId == "premium" then
-				-- Premium: $10K, guaranteed success + reliability boost
-				return { cost = 10000, stats = { Happiness = 15 }, vehicleEffect = { performanceTier = 1, reliability = 10, condition = 5 },
-					feed = "Premium upgrade! Flawless install + reliability boost! ⚡⭐",
-					resultTitle = "⭐ Premium Upgrade!", resultBody = "Top-tier parts, expert installation. Your car is a BEAST and more reliable!" }
+				-- Full engine build: $10K, guaranteed + reliability
+				local premiumMsgs = isSupercar and {
+					"Forged pistons, titanium rods, ported heads. Your " .. vehicleName .. " is an absolute MONSTER now!",
+					"Full engine build with race-spec internals. The " .. vehicleName .. " sounds like a fighter jet!",
+					"Stage " .. (currentPerfTier + 1) .. " supercharger kit installed. 0-60 is terrifyingly fast!",
+				} or {
+					"Big turbo kit, intercooler, upgraded injectors, full tune. Your " .. vehicleName .. " is a BEAST!",
+					"Forged internals + turbo upgrade. Massive power increase. This thing MOVES!",
+					"Complete engine overhaul with performance parts. " .. vehicleName .. " feels like a race car!",
+				}
+				return { cost = 10000, stats = { Happiness = 18 }, vehicleEffect = { performanceTier = 1, reliability = 10, condition = 5 },
+					feed = "Full engine build on " .. vehicleName .. "! Maximum power! ⚡⭐",
+					resultTitle = "⭐ Engine Built!", resultBody = premiumMsgs[RANDOM:NextInteger(1, #premiumMsgs)] .. "\n\n🏎️ Performance: " .. tierName .. " → Stage " .. (currentPerfTier + 1) }
 			end
-			-- Normal: default behavior ($5K)
-			return { cost = 5000, stats = { Happiness = 10 }, vehicleEffect = { performanceTier = 1, condition = -5 },
-				feed = "Solid performance upgrade at a fair price! ⚡",
-				resultTitle = "⚡ Performance Upgraded!", resultBody = "New parts installed. Noticeable improvement!" }
+			-- Normal turbo kit: $5K
+			local normalMsgs = {
+				"Turbo kit + sport exhaust installed. " .. vehicleName .. " growls on startup now!",
+				"Cold air intake, cat-back exhaust, and ECU tune. Pulls way harder!",
+				"Sport suspension + exhaust + tune package. " .. vehicleName .. " handles AND sounds amazing!",
+			}
+			return { cost = 5000, stats = { Happiness = 12 }, vehicleEffect = { performanceTier = 1, condition = -5 },
+				feed = "Turbo kit + exhaust on " .. vehicleName .. "! ⚡",
+				resultTitle = "⚡ Turbo Kit Installed!", resultBody = normalMsgs[RANDOM:NextInteger(1, #normalMsgs)] .. "\n\n🏎️ Performance: " .. tierName .. " → Stage " .. (currentPerfTier + 1) }
 		end,
 	},
 	car_customize = {
@@ -8722,29 +8845,54 @@ local ActivityCatalog = {
 		vehicleEffect = { styleTier = 1 },
 		setFlags = { car_customized = true },
 		choiceHandler = function(state, choiceId, RANDOM)
+			-- Get vehicle info for personalized messages
+			local vehicleName = "your car"
+			local isSupercar = false
+			if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
+				local v = state.Assets.Vehicles[1]
+				vehicleName = v.name or v.model or "your ride"
+				isSupercar = v.isSupercar or v.tier == "supercar" or v.tier == "luxury" or (v.name and (v.name:find("Ferrari") or v.name:find("Lambo") or v.name:find("McLaren") or v.name:find("Porsche")))
+			end
+			
 			if choiceId == "wrap" then
-				local wraps = { "Matte Black", "Racing Red", "Carbon Fiber", "Midnight Blue", "Pearl White", "Neon Green" }
+				local wraps = { "Matte Black", "Satin Grey", "Racing Red", "Carbon Fiber", "Midnight Blue", "Pearl White", "Neon Green", "Chrome Delete", "Camo" }
 				local wrap = wraps[RANDOM:NextInteger(1, #wraps)]
-				-- Set style tag on vehicle
 				if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
 					state.Assets.Vehicles[1].styleTag = wrap
 				end
-				return { cost = 1500, stats = { Happiness = 6, Looks = 2 }, vehicleEffect = { styleTier = 1 },
-					feed = "Custom " .. wrap .. " wrap applied! 🎨",
-					resultTitle = "🎨 " .. wrap .. " Wrap!", resultBody = "Your ride looks completely different. People are staring!" }
+				local wrapMsgs = {
+					"The " .. wrap .. " wrap on your " .. vehicleName .. " turned heads IMMEDIATELY at the gas station!",
+					"Your " .. vehicleName .. " in " .. wrap .. " looks like it rolled off a magazine cover!",
+					"Three people took photos of your " .. wrap .. " " .. vehicleName .. " in the parking lot!",
+				}
+				return { cost = 1500, stats = { Happiness = 8, Looks = 2 }, vehicleEffect = { styleTier = 1 },
+					feed = wrap .. " wrap on " .. vehicleName .. "! 🎨",
+					resultTitle = "🎨 " .. wrap .. "!", resultBody = wrapMsgs[RANDOM:NextInteger(1, #wrapMsgs)] }
 			elseif choiceId == "full_kit" then
 				if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
-					state.Assets.Vehicles[1].styleTag = "Full Body Kit"
+					state.Assets.Vehicles[1].styleTag = "Widebody"
 					state.Assets.Vehicles[1].styleBadge = "🏁 Show Car"
 				end
-				return { cost = 5000, stats = { Happiness = 12, Looks = 5 }, vehicleEffect = { styleTier = 2 },
-					feed = "Full body kit installed! Spoiler, skirts, diffuser - SHOW CAR! 🔥",
-					resultTitle = "🔥 Full Body Kit!", resultBody = "Spoiler, side skirts, rear diffuser. This is a show car now!" }
+				local kitMsgs = isSupercar and {
+					"Widebody fenders, carbon wing, titanium diffuser. Your " .. vehicleName .. " looks like a race car!",
+					"The widebody kit makes your " .. vehicleName .. " look absolutely INSANE. Track-ready aesthetics!",
+				} or {
+					"Widebody fenders, big wing, splitter, diffuser. Your " .. vehicleName .. " went from daily to SHOW CAR!",
+					"People can't believe it's the same car. The " .. vehicleName .. " widebody kit is a total transformation!",
+				}
+				return { cost = 5000, stats = { Happiness = 15, Looks = 5 }, vehicleEffect = { styleTier = 2 },
+					feed = "Widebody kit on " .. vehicleName .. "! SHOW CAR! 🔥",
+					resultTitle = "🔥 Widebody " .. vehicleName .. "!", resultBody = kitMsgs[RANDOM:NextInteger(1, #kitMsgs)] }
 			end
-			-- Wheels + tint (default)
-			return { cost = 2500, stats = { Happiness = 8, Looks = 3 }, vehicleEffect = { styleTier = 1 },
-				feed = "New wheels and tint installed! Clean look! 🛞",
-				resultTitle = "🛞 New Wheels + Tint!", resultBody = "Custom rims, window tint. Your car looks so much better!" }
+			-- Wheels + tint + LEDs
+			local wheelMsgs = {
+				"Forged wheels, ceramic tint, and underglow LEDs on your " .. vehicleName .. ". Clean!",
+				"New 20\" rims, limo tint, and LED strip kit. Your " .. vehicleName .. " looks premium!",
+				"Custom wheels and dark tint on " .. vehicleName .. ". Nobody can see in but everyone's looking!",
+			}
+			return { cost = 2500, stats = { Happiness = 10, Looks = 3 }, vehicleEffect = { styleTier = 1 },
+				feed = "Wheels + tint + LEDs on " .. vehicleName .. "! 🛞",
+				resultTitle = "🛞 New Look!", resultBody = wheelMsgs[RANDOM:NextInteger(1, #wheelMsgs)] }
 		end,
 	},
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -15091,9 +15239,39 @@ function LifeBackend:pushState(player, feedText, resultData)
 	-- This prevents the "job shows but Work says no job" bug
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	state.Flags = state.Flags or {}
-	if state.CurrentJob and state.CurrentJob.id then
+	if state.CurrentJob and type(state.CurrentJob) == "table" and state.CurrentJob.id then
 		state.Flags.employed = true
 		state.Flags.has_job = true
+		
+		-- CRITICAL FIX: Ensure job name matches job ID from catalog
+		-- Bug: After promotions + time travel, job name can get desynced from job ID
+		-- e.g., name="Micro Influencer" but id="established_influencer"
+		if JobCatalog and state.CurrentJob.id and JobCatalog[state.CurrentJob.id] then
+			local catalogEntry = JobCatalog[state.CurrentJob.id]
+			if catalogEntry.name and state.CurrentJob.name ~= catalogEntry.name then
+				state.CurrentJob.name = catalogEntry.name
+			end
+		end
+	elseif state.CurrentJob and type(state.CurrentJob) == "string" then
+		-- CRITICAL FIX: CurrentJob is a raw string ID, not a table - convert it
+		local jobId = state.CurrentJob
+		if JobCatalog and JobCatalog[jobId] then
+			local cat = JobCatalog[jobId]
+			state.CurrentJob = {
+				id = jobId,
+				name = cat.name or jobId,
+				company = cat.company or "Company",
+				salary = cat.salary or 30000,
+				category = cat.category or "other",
+			}
+			state.Flags.employed = true
+			state.Flags.has_job = true
+		else
+			-- Can't find in catalog, clear it
+			state.CurrentJob = nil
+			state.Flags.employed = nil
+			state.Flags.has_job = nil
+		end
 	else
 		state.Flags.employed = nil
 		state.Flags.has_job = nil
@@ -36774,14 +36952,171 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 		}
 		state.Flags = keepFlags
 	else
-		-- Partial reset - restore health somewhat
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: COMPREHENSIVE PARTIAL RESET 
+		-- Bugs fixed:
+		--   1) Happiness stuck at 0 after time travel (was never reset!)
+		--   2) Job lost permanently after prison+time travel (was never restored!)
+		--   3) Criminal flags persisting after time travel back
+		--   4) CareerInfo stale data persisting
+		--   5) Stats not being properly restored for the target age
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		
+		-- Restore Health with a meaningful boost based on age
 		state.Stats = state.Stats or {}
-		state.Stats.Health = math.min(100, (state.Stats.Health or 50) + 30)
+		local baseHealth = 80
+		if targetAge < 30 then baseHealth = 90
+		elseif targetAge < 50 then baseHealth = 75
+		elseif targetAge < 70 then baseHealth = 60
+		else baseHealth = 45 end
+		state.Stats.Health = math.max(baseHealth, math.min(100, (state.Stats.Health or 30) + 30))
 		state.Health = state.Stats.Health -- CRITICAL: Sync both health fields!
+		
+		-- CRITICAL FIX: RESTORE HAPPINESS! 
+		-- Bug: Player dies with 0 Happiness, time travels back, still has 0 Happiness forever
+		-- Must give player a reasonable Happiness value after time travel
+		local baseHappiness = 70
+		if targetAge < 18 then baseHappiness = 85
+		elseif targetAge < 30 then baseHappiness = 75
+		elseif targetAge < 50 then baseHappiness = 65
+		else baseHappiness = 55 end
+		state.Stats.Happiness = math.max(baseHappiness, math.min(100, (state.Stats.Happiness or 0) + 50))
+		state.Happiness = state.Stats.Happiness -- CRITICAL: Sync both happiness fields!
+		
+		-- Sync Smarts and Looks too
+		state.Smarts = state.Stats.Smarts or state.Smarts or 50
+		state.Looks = state.Stats.Looks or state.Looks or 50
+		
+		-- CRITICAL FIX: Clear jail/prison state
 		state.InJail = false
 		state.JailYearsLeft = 0
 		state.Flags.in_prison = nil
 		state.Flags.incarcerated = nil
+		state.Flags.in_jail = nil
+		
+		-- CRITICAL FIX: Clear crime/fugitive flags that prevent normal gameplay
+		-- When time traveling back, the player gets a fresh start from criminal issues
+		state.Flags.fugitive = nil
+		state.Flags.on_the_run = nil
+		state.Flags.escaped_prison = nil
+		state.Flags.escaped_prisoner = nil
+		state.Flags.criminal_record = nil -- Fresh start!
+		state.Flags.awaiting_trial = nil
+		state.Flags.pending_trial = nil
+		state.Flags.on_trial = nil
+		state.Flags.convicted_murderer = nil
+		state.Flags.attempted_murder = nil
+		
+		-- CRITICAL FIX: Clear death/grief related flags
+		state.Flags.dead = nil
+		state.Flags.grieving = nil
+		state.Flags.recently_bereaved = nil
+		
+		-- CRITICAL FIX: RESTORE JOB if player had one before!
+		-- Bug: Player had a great career as Social Media Icon, went to prison (lost job),
+		-- then time traveled back 20 years - they should still have their career!
+		-- The job was lost due to prison, not due to time travel.
+		-- Strategy: Check lastJobBeforeJail first, then careerHistory, then Career table
+		if not state.CurrentJob and targetAge >= 18 then
+			local careerInfo = state.CareerInfo or {}
+			local restoredJob = nil
+			
+			-- Priority 1: Restore from lastJobBeforeJail (saved when going to prison)
+			if careerInfo.lastJobBeforeJail and type(careerInfo.lastJobBeforeJail) == "table" then
+				restoredJob = careerInfo.lastJobBeforeJail
+				careerInfo.lastJobBeforeJail = nil -- Clear the reference
+				print("[TimeMachine] ✅ Restored job from lastJobBeforeJail:", restoredJob.name or restoredJob.id or "?")
+			end
+			
+			-- Priority 2: Restore from career history (most recent job)
+			if not restoredJob and careerInfo.careerHistory and #careerInfo.careerHistory > 0 then
+				local lastHistoryJob = careerInfo.careerHistory[#careerInfo.careerHistory]
+				if lastHistoryJob and lastHistoryJob.title then
+					-- Look up the job ID in the catalog to rebuild CurrentJob
+					local jobId = nil
+					local jobName = lastHistoryJob.title
+					local jobSalary = lastHistoryJob.salary or 30000
+					local jobCompany = lastHistoryJob.company or "Previous Employer"
+					local jobCategory = lastHistoryJob.category or "other"
+					
+					-- Try to find matching job in catalog
+					if JobCatalog then
+						for id, catalogEntry in pairs(JobCatalog) do
+							if catalogEntry.name == jobName then
+								jobId = id
+								break
+							end
+						end
+					end
+					
+					if jobId then
+						restoredJob = {
+							id = jobId,
+							name = jobName,
+							company = jobCompany,
+							salary = jobSalary,
+							category = jobCategory,
+						}
+						print("[TimeMachine] ✅ Restored job from careerHistory:", jobName, "ID:", jobId)
+					end
+				end
+			end
+			
+			-- Apply the restored job
+			if restoredJob then
+				-- Ensure it's a proper table (not a string ID)
+				if type(restoredJob) == "string" then
+					-- It's just a job ID, look up full info
+					if JobCatalog and JobCatalog[restoredJob] then
+						local cat = JobCatalog[restoredJob]
+						restoredJob = {
+							id = restoredJob,
+							name = cat.name or restoredJob,
+							company = cat.company or "Company",
+							salary = cat.salary or 30000,
+							category = cat.category or "other",
+						}
+					else
+						restoredJob = { id = restoredJob, name = restoredJob, company = "Company", salary = 30000, category = "other" }
+					end
+				end
+				state.CurrentJob = restoredJob
+				state.Flags.employed = true
+				state.Flags.has_job = true
+				-- Reset career progress for the restored job
+				state.CareerInfo = state.CareerInfo or {}
+				state.CareerInfo.performance = 60
+				state.CareerInfo.promotionProgress = 0
+				state.CareerInfo.yearsAtJob = 0
+			else
+				print("[TimeMachine] ⚠️ No job could be restored - player will need to re-apply")
+				state.CareerInfo = state.CareerInfo or {}
+				state.CareerInfo.performance = 60
+				state.CareerInfo.promotionProgress = 0
+				state.CareerInfo.yearsAtJob = 0
+			end
+		end
+		
+		-- CRITICAL FIX: If player still has a job, make sure career flags are set
+		if state.CurrentJob and type(state.CurrentJob) == "table" and state.CurrentJob.id then
+			state.Flags.employed = true
+			state.Flags.has_job = true
+		else
+			state.Flags.employed = nil
+			state.Flags.has_job = nil
+			state.Flags.got_promotion = nil
+		end
+		
+		-- Clear queued popups from old timeline
+		state.QueuedRelationshipPopups = nil
+		state.PendingEvent = nil
+		state.awaitingDecision = false
+		state._awaitingDecisionTimestamp = nil
+		
+		-- Clear stale internal tracking
+		state._lastDecayPopupAge = nil
+		state._feedQueue = nil
+		state._majorActionPending = nil
 	end
 
 	local msg = string.format("⏰ Time traveled back to age %d!", targetAge)

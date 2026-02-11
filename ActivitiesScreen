@@ -7092,29 +7092,29 @@ function ActivitiesScreen:doActivity(item, bonus)
 	local CHOICE_ACTIVITIES = {
 		car_upgrade = {
 			title = "⚡ Performance Upgrade",
-			subtitle = "Choose your shop:",
+			subtitle = "What do you want to upgrade?",
 			choices = {
-				{ id = "cheap", text = "🔧 Budget Shop ($2,000)", desc = "Cheaper but 30% risk of problems", color = Color3.fromRGB(234, 179, 8) },
-				{ id = "normal", text = "🏪 Regular Shop ($5,000)", desc = "Balanced quality and price", color = Color3.fromRGB(59, 130, 246) },
-				{ id = "premium", text = "⭐ Premium Shop ($10,000)", desc = "Guaranteed quality + reliability boost", color = Color3.fromRGB(168, 85, 247) },
+				{ id = "cheap", text = "🔧 Backyard Mechanic ($2,000)", desc = "Cheap ECU tune + air filter. 30% risk of damage!", color = Color3.fromRGB(234, 179, 8) },
+				{ id = "normal", text = "🏪 Turbo Kit + Exhaust ($5,000)", desc = "Cold air intake, sport exhaust. Reliable power boost", color = Color3.fromRGB(59, 130, 246) },
+				{ id = "premium", text = "⭐ Full Engine Build ($10,000)", desc = "Forged internals, big turbo. Maximum performance!", color = Color3.fromRGB(168, 85, 247) },
 			},
 		},
 		car_maintenance = {
 			title = "🔧 Car Service",
 			subtitle = "What service do you need?",
 			choices = {
-				{ id = "oil_change", text = "🛢️ Oil Change ($80)", desc = "Quick service, small condition boost", color = Color3.fromRGB(234, 179, 8) },
-				{ id = "full_service", text = "🔧 Full Service ($400)", desc = "Complete checkup + big condition/reliability boost", color = Color3.fromRGB(59, 130, 246) },
-				{ id = "diagnostic", text = "🔍 Diagnostic Check ($150)", desc = "Find hidden issues before they break", color = Color3.fromRGB(168, 85, 247) },
+				{ id = "oil_change", text = "🛢️ Oil Change ($80)", desc = "Synthetic oil + filter. Keeps engine healthy", color = Color3.fromRGB(234, 179, 8) },
+				{ id = "full_service", text = "🔧 Full Service ($400)", desc = "Brakes, tires, fluids, belts - complete overhaul", color = Color3.fromRGB(59, 130, 246) },
+				{ id = "diagnostic", text = "🔍 Engine Diagnostic ($150)", desc = "OBD2 scan to find hidden issues before they break", color = Color3.fromRGB(168, 85, 247) },
 			},
 		},
 		car_customize = {
 			title = "🎨 Style Your Ride",
-			subtitle = "Pick a style upgrade:",
+			subtitle = "How do you want to stand out?",
 			choices = {
-				{ id = "wrap", text = "🎨 Custom Wrap ($1,500)", desc = "Matte Black, Carbon, Racing Stripes", color = Color3.fromRGB(234, 179, 8) },
-				{ id = "wheels", text = "🛞 New Wheels + Tint ($2,500)", desc = "Custom rims, window tint, badges", color = Color3.fromRGB(59, 130, 246) },
-				{ id = "full_kit", text = "🔥 Full Body Kit ($5,000)", desc = "Spoiler, skirts, diffuser - show car look", color = Color3.fromRGB(168, 85, 247) },
+				{ id = "wrap", text = "🎨 Custom Wrap ($1,500)", desc = "Matte Black, Carbon, Chrome Delete, Racing Stripes", color = Color3.fromRGB(234, 179, 8) },
+				{ id = "wheels", text = "🛞 Wheels + Tint + LEDs ($2,500)", desc = "Forged rims, ceramic tint, underglow LEDs", color = Color3.fromRGB(59, 130, 246) },
+				{ id = "full_kit", text = "🔥 Widebody Kit ($5,000)", desc = "Widebody fenders, big wing, diffuser - SHOW CAR", color = Color3.fromRGB(168, 85, 247) },
 			},
 		},
 		home_cleaning = {
@@ -7142,110 +7142,202 @@ function ActivitiesScreen:doActivity(item, bonus)
 		-- Show choice modal - player picks, then we call doActivity again with the choice
 		log("CHOICE ACTIVITY: Showing choices for", item.id)
 		
-		-- Build a simple choice overlay
-		local overlay = Instance.new("Frame")
+		-- ═══════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Match the existing resultModal pattern used throughout the app
+		-- Uses same ZIndex range (98-103), same structure, same styling approach
+		-- Matches ActivitiesScreen:createResultModal() and LifeClient ResultUI
+		-- ═══════════════════════════════════════════════════════════════════════════
+		
+		-- Close/dim overlay (same pattern as resultModal)
+		local overlay = Instance.new("TextButton")
+		overlay.Name = "ChoiceModalOverlay"
 		overlay.Size = UDim2.fromScale(1, 1)
-		overlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-		overlay.BackgroundTransparency = 0.4
-		overlay.ZIndex = 300
+		overlay.BackgroundColor3 = C.Black
+		overlay.BackgroundTransparency = 0.45
+		overlay.Text = ""
+		overlay.AutoButtonColor = false
+		overlay.ZIndex = 98
+		overlay.Active = true  -- Block clicks through to underlying UI
 		overlay.Parent = self.screenGui
 		
+		-- Container for centering
+		local modalWidth = IS_TINY_PHONE and 280 or (IS_SMALL_PHONE and 300 or 340)
+		local container = Instance.new("Frame")
+		container.Name = "ChoiceModalContainer"
+		container.Size = UDim2.new(0, modalWidth, 0, 0)
+		container.AutomaticSize = Enum.AutomaticSize.Y
+		container.AnchorPoint = Vector2.new(0.5, 0.5)
+		container.Position = UDim2.fromScale(0.5, 0.5)
+		container.BackgroundTransparency = 1
+		container.ZIndex = 99
+		container.Parent = overlay
+		
+		-- Colored shell border (matches resultModal pattern - accent color around card)
+		local accentColor = (choiceConfig.choices[1] and choiceConfig.choices[1].color) or C.Blue
+		local shell = Instance.new("Frame")
+		shell.Name = "Shell"
+		shell.Size = UDim2.new(1, 0, 0, 0)
+		shell.AutomaticSize = Enum.AutomaticSize.Y
+		shell.BackgroundColor3 = accentColor
+		shell.ZIndex = 100
+		shell.Parent = container
+		UI.corner(shell, IS_TINY_PHONE and 16 or 22)
+		
+		local shellStroke = Instance.new("UIStroke")
+		shellStroke.Color = accentColor
+		shellStroke.Thickness = IS_TINY_PHONE and 1 or 2
+		shellStroke.Transparency = 0.4
+		shellStroke.Parent = shell
+		
+		-- Inner white card (matches resultModal)
+		local cardMargin = IS_TINY_PHONE and 4 or 6
 		local card = Instance.new("Frame")
-		card.Size = UDim2.new(0.9, 0, 0, 0)
+		card.Name = "Card"
+		card.Size = UDim2.new(1, -cardMargin * 2, 0, 0)
 		card.AutomaticSize = Enum.AutomaticSize.Y
-		card.AnchorPoint = Vector2.new(0.5, 0.5)
-		card.Position = UDim2.fromScale(0.5, 0.5)
-		card.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
-		card.ZIndex = 301
-		card.Parent = overlay
-		UI.corner(card, 20)
-		UI.pad(card, 20, 20, 16, 16)
+		card.Position = UDim2.new(0, cardMargin, 0, cardMargin)
+		card.BackgroundColor3 = C.White
+		card.ZIndex = 101
+		card.Parent = shell
+		UI.corner(card, IS_TINY_PHONE and 13 or 18)
+		
+		-- Card padding & layout
+		local padH = IS_TINY_PHONE and 12 or 16
+		local padV = IS_TINY_PHONE and 14 or 18
+		UI.pad(card, padV, padV, padH, padH)
 		
 		local layout = Instance.new("UIListLayout")
-		layout.Padding = UDim.new(0, 10)
+		layout.Padding = UDim.new(0, IS_TINY_PHONE and 8 or 10)
 		layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		layout.SortOrder = Enum.SortOrder.LayoutOrder
 		layout.Parent = card
+		
+		-- Emoji circle (matches resultModal emojiFrame)
+		local emojiSize = IS_TINY_PHONE and 48 or (IS_SMALL_PHONE and 54 or 64)
+		local emojiFrame = Instance.new("Frame")
+		emojiFrame.Size = UDim2.new(0, emojiSize, 0, emojiSize)
+		emojiFrame.BackgroundColor3 = accentColor
+		emojiFrame.BackgroundTransparency = 0.85
+		emojiFrame.LayoutOrder = 1
+		emojiFrame.ZIndex = 102
+		emojiFrame.Parent = card
+		UI.corner(emojiFrame, emojiSize / 2)
+		
+		local emojiLabel = Instance.new("TextLabel")
+		emojiLabel.Size = UDim2.fromScale(1, 1)
+		emojiLabel.BackgroundTransparency = 1
+		emojiLabel.Font = Enum.Font.GothamBold
+		emojiLabel.TextSize = IS_TINY_PHONE and 24 or 30
+		emojiLabel.Text = item.emoji or "⚡"
+		emojiLabel.ZIndex = 103
+		emojiLabel.Parent = emojiFrame
 		
 		-- Title
 		local title = Instance.new("TextLabel")
-		title.Size = UDim2.new(1, 0, 0, 32)
+		title.Size = UDim2.new(1, 0, 0, 0)
+		title.AutomaticSize = Enum.AutomaticSize.Y
 		title.BackgroundTransparency = 1
 		title.Font = Enum.Font.GothamBold
-		title.TextSize = 20
-		title.TextColor3 = Color3.fromRGB(255, 255, 255)
+		title.TextSize = IS_TINY_PHONE and 16 or 18
+		title.TextColor3 = C.Gray900 or Color3.fromRGB(17, 24, 39)
 		title.Text = choiceConfig.title
-		title.ZIndex = 302
+		title.TextWrapped = true
+		title.ZIndex = 102
+		title.LayoutOrder = 2
 		title.Parent = card
 		
 		-- Subtitle
 		local sub = Instance.new("TextLabel")
-		sub.Size = UDim2.new(1, 0, 0, 20)
+		sub.Size = UDim2.new(1, 0, 0, 0)
+		sub.AutomaticSize = Enum.AutomaticSize.Y
 		sub.BackgroundTransparency = 1
 		sub.Font = Enum.Font.GothamMedium
-		sub.TextSize = 14
-		sub.TextColor3 = Color3.fromRGB(156, 163, 175)
+		sub.TextSize = IS_TINY_PHONE and 12 or 13
+		sub.TextColor3 = C.Gray500 or Color3.fromRGB(107, 114, 128)
 		sub.Text = choiceConfig.subtitle
-		sub.ZIndex = 302
+		sub.TextWrapped = true
+		sub.ZIndex = 102
+		sub.LayoutOrder = 3
 		sub.Parent = card
 		
 		-- Choice buttons
-		for _, choice in ipairs(choiceConfig.choices) do
+		for choiceIdx, choice in ipairs(choiceConfig.choices) do
 			local btn = Instance.new("TextButton")
-			btn.Size = UDim2.new(1, 0, 0, 60)
-			btn.BackgroundColor3 = choice.color or Color3.fromRGB(59, 130, 246)
+			btn.Size = UDim2.new(1, 0, 0, IS_TINY_PHONE and 52 or 60)
+			btn.BackgroundColor3 = choice.color or C.Blue
 			btn.AutoButtonColor = false
-			btn.ZIndex = 302
+			btn.Text = ""
+			btn.ZIndex = 102
+			btn.LayoutOrder = 3 + choiceIdx
 			btn.Parent = card
-			UI.corner(btn, 12)
+			UI.corner(btn, IS_TINY_PHONE and 10 or 12)
 			
-			local btnLayout = Instance.new("UIListLayout")
-			btnLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-			btnLayout.Padding = UDim.new(0, 2)
-			btnLayout.Parent = btn
-			UI.pad(btn, 8, 8, 8, 8)
+			-- Button inner layout for text + desc stacked
+			local btnInnerLayout = Instance.new("UIListLayout")
+			btnInnerLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			btnInnerLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+			btnInnerLayout.Padding = UDim.new(0, 2)
+			btnInnerLayout.Parent = btn
+			UI.pad(btn, 6, 6, 10, 10)
 			
 			local btnText = Instance.new("TextLabel")
-			btnText.Size = UDim2.new(1, 0, 0, 22)
+			btnText.Size = UDim2.new(1, 0, 0, 20)
 			btnText.BackgroundTransparency = 1
 			btnText.Font = Enum.Font.GothamBold
-			btnText.TextSize = 15
-			btnText.TextColor3 = Color3.fromRGB(255, 255, 255)
+			btnText.TextSize = IS_TINY_PHONE and 13 or 14
+			btnText.TextColor3 = C.White
 			btnText.Text = choice.text
-			btnText.ZIndex = 303
+			btnText.TextWrapped = true
+			btnText.ZIndex = 103
 			btnText.Parent = btn
 			
 			local btnDesc = Instance.new("TextLabel")
-			btnDesc.Size = UDim2.new(1, 0, 0, 16)
+			btnDesc.Size = UDim2.new(1, 0, 0, 14)
 			btnDesc.BackgroundTransparency = 1
 			btnDesc.Font = Enum.Font.Gotham
-			btnDesc.TextSize = 12
-			btnDesc.TextColor3 = Color3.fromRGB(220, 220, 230)
+			btnDesc.TextSize = IS_TINY_PHONE and 10 or 11
+			btnDesc.TextColor3 = C.White
+			btnDesc.TextTransparency = 0.25
 			btnDesc.Text = choice.desc
-			btnDesc.ZIndex = 303
+			btnDesc.TextWrapped = true
+			btnDesc.ZIndex = 103
 			btnDesc.Parent = btn
 			
 			btn.MouseButton1Click:Connect(function()
 				overlay:Destroy()
-				-- Call doActivity again with the choice as the bonus parameter
 				self:doActivity(item, { choiceId = choice.id })
 			end)
 		end
 		
 		-- Cancel button
 		local cancelBtn = Instance.new("TextButton")
-		cancelBtn.Size = UDim2.new(1, 0, 0, 36)
-		cancelBtn.BackgroundColor3 = Color3.fromRGB(75, 85, 99)
+		cancelBtn.Size = UDim2.new(1, 0, 0, IS_TINY_PHONE and 34 or 40)
+		cancelBtn.BackgroundColor3 = C.Gray200 or Color3.fromRGB(229, 231, 235)
 		cancelBtn.Font = Enum.Font.GothamMedium
-		cancelBtn.TextSize = 14
-		cancelBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+		cancelBtn.TextSize = IS_TINY_PHONE and 12 or 13
+		cancelBtn.TextColor3 = C.Gray600 or Color3.fromRGB(75, 85, 99)
 		cancelBtn.Text = "Cancel"
-		cancelBtn.ZIndex = 302
+		cancelBtn.ZIndex = 102
+		cancelBtn.LayoutOrder = 100
 		cancelBtn.Parent = card
-		UI.corner(cancelBtn, 10)
+		UI.corner(cancelBtn, IS_TINY_PHONE and 8 or 10)
 		
 		cancelBtn.MouseButton1Click:Connect(function()
 			overlay:Destroy()
 		end)
+		
+		-- Also close on backdrop click
+		overlay.MouseButton1Click:Connect(function()
+			overlay:Destroy()
+		end)
+		
+		-- Entrance animation (same as resultModal.show pattern)
+		overlay.BackgroundTransparency = 1
+		container.Position = UDim2.new(0.5, 0, 0.5, 30)
+		UI.tween(overlay, TweenInfo.new(0.2), { BackgroundTransparency = 0.45 })
+		UI.tween(container, TweenInfo.new(0.25, Enum.EasingStyle.Back), {
+			Position = UDim2.fromScale(0.5, 0.5)
+		})
 		
 		return -- Wait for player choice
 	end
