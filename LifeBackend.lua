@@ -8800,23 +8800,23 @@ local ActivityCatalog = {
 						resultTitle = "💥 Botched Job!", resultBody = failMsgs[RANDOM:NextInteger(1, #failMsgs)] }
 				end
 				local successMsgs = {
-					"ECU tune added +15HP. " .. vehicleName .. " pulls a bit harder now!",
-					"Cold air intake + tune done. Throttle response is snappier!",
-					"Basic bolt-ons installed. Not perfect, but you feel the difference.",
+					"ECU tune flashed. " .. vehicleName .. " pulls noticeably harder now!",
+					"Cold air intake + tune done. Throttle response is way snappier!",
+					"Basic bolt-ons installed. Not perfect, but you feel the difference on the road.",
 				}
 				return { cost = 2000, stats = { Happiness = 8 }, vehicleEffect = { performanceTier = 1, condition = -8 },
-					feed = "Budget tune on " .. vehicleName .. "! +15HP for $2K ⚡",
+					feed = "Budget tune on " .. vehicleName .. "! Noticeable power gain for $2K ⚡",
 					resultTitle = "⚡ Budget Tune Done!", resultBody = successMsgs[RANDOM:NextInteger(1, #successMsgs)] .. "\n\n🏎️ Performance: " .. tierName .. " → Stage " .. (currentPerfTier + 1) }
 			elseif choiceId == "premium" then
 				-- Full engine build: $10K, guaranteed + reliability
 				local premiumMsgs = isSupercar and {
-					"Forged pistons, titanium connecting rods, ported heads. Your " .. vehicleName .. " makes " .. (300 + currentPerfTier * 50) .. "HP+ now!",
+					"Forged pistons, titanium rods, ported heads. Your " .. vehicleName .. " is an absolute MONSTER now!",
 					"Full engine build with race-spec internals. The " .. vehicleName .. " sounds like a fighter jet!",
-					"Stage " .. (currentPerfTier + 1) .. " supercharger kit installed. 0-60 just got scary fast!",
+					"Stage " .. (currentPerfTier + 1) .. " supercharger kit installed. 0-60 is terrifyingly fast!",
 				} or {
-					"Big turbo kit, intercooler, injectors, full tune. Your " .. vehicleName .. " is a BEAST now!",
-					"Forged internals + turbo upgrade. +100HP to the wheels. This thing MOVES!",
-					"Complete engine overhaul with performance parts. " .. vehicleName .. " feels like a new car!",
+					"Big turbo kit, intercooler, upgraded injectors, full tune. Your " .. vehicleName .. " is a BEAST!",
+					"Forged internals + turbo upgrade. Massive power increase. This thing MOVES!",
+					"Complete engine overhaul with performance parts. " .. vehicleName .. " feels like a race car!",
 				}
 				return { cost = 10000, stats = { Happiness = 18 }, vehicleEffect = { performanceTier = 1, reliability = 10, condition = 5 },
 					feed = "Full engine build on " .. vehicleName .. "! Maximum power! ⚡⭐",
@@ -8825,7 +8825,7 @@ local ActivityCatalog = {
 			-- Normal turbo kit: $5K
 			local normalMsgs = {
 				"Turbo kit + sport exhaust installed. " .. vehicleName .. " growls on startup now!",
-				"Cold air intake, cat-back exhaust, and ECU tune. +50HP to the wheels!",
+				"Cold air intake, cat-back exhaust, and ECU tune. Pulls way harder!",
 				"Sport suspension + exhaust + tune package. " .. vehicleName .. " handles AND sounds amazing!",
 			}
 			return { cost = 5000, stats = { Happiness = 12 }, vehicleEffect = { performanceTier = 1, condition = -5 },

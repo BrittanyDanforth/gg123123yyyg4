@@ -7095,8 +7095,8 @@ function ActivitiesScreen:doActivity(item, bonus)
 			subtitle = "What do you want to upgrade?",
 			choices = {
 				{ id = "cheap", text = "🔧 Backyard Mechanic ($2,000)", desc = "Cheap ECU tune + air filter. 30% risk of damage!", color = Color3.fromRGB(234, 179, 8) },
-				{ id = "normal", text = "🏪 Turbo Kit + Exhaust ($5,000)", desc = "Cold air intake, sport exhaust, +30HP reliable", color = Color3.fromRGB(59, 130, 246) },
-				{ id = "premium", text = "⭐ Full Engine Build ($10,000)", desc = "Forged internals, big turbo, +100HP guaranteed!", color = Color3.fromRGB(168, 85, 247) },
+				{ id = "normal", text = "🏪 Turbo Kit + Exhaust ($5,000)", desc = "Cold air intake, sport exhaust. Reliable power boost", color = Color3.fromRGB(59, 130, 246) },
+				{ id = "premium", text = "⭐ Full Engine Build ($10,000)", desc = "Forged internals, big turbo. Maximum performance!", color = Color3.fromRGB(168, 85, 247) },
 			},
 		},
 		car_maintenance = {

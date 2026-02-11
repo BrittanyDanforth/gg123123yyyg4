@@ -149,28 +149,38 @@ VehicleEvents.events = {
                 onResolve = function(state)
                     local vehicle, tier = getPlayerVehicle(state)
                     local vehicleName = vehicle and vehicle.name or "your car"
+                    local perfTier = vehicle and vehicle.performanceTier or 0
+                    local condition = vehicle and vehicle.condition or 50
                     local roll = math.random()
                     
-                    -- Prize pool varies by tier class
+                    -- Prize pool varies by car value tier
                     local prizePool = 2000
-                    local winChance = 0.25 -- Base chance
+                    local winChance = 0.15 -- Base chance
                     
-                    if tier == "exotic" then 
-                        prizePool = 15000
-                        winChance = 0.50 -- Exotic cars dominate their class
-                    elseif tier == "luxury" then 
-                        prizePool = 8000
-                        winChance = 0.40
-                    elseif tier == "sport" then 
-                        prizePool = 5000
-                        winChance = 0.35
-                    elseif tier == "standard" then 
-                        prizePool = 3000
-                        winChance = 0.30
-                    else 
-                        prizePool = 1500
-                        winChance = 0.20
+                    if tier == "exotic" then prizePool = 15000
+                    elseif tier == "luxury" then prizePool = 8000
+                    elseif tier == "sport" then prizePool = 5000
+                    elseif tier == "standard" then prizePool = 3000
+                    else prizePool = 1500 end
+                    
+                    -- CRITICAL: Performance upgrades ACTUALLY matter for racing!
+                    -- Each performance tier adds 8% win chance
+                    winChance = winChance + (perfTier * 0.08)
+                    -- Car value tier also helps
+                    if tier == "exotic" then winChance = winChance + 0.20
+                    elseif tier == "luxury" then winChance = winChance + 0.12
+                    elseif tier == "sport" then winChance = winChance + 0.08
+                    elseif tier == "standard" then winChance = winChance + 0.04
                     end
+                    -- Low condition cars perform worse
+                    if condition < 30 then winChance = winChance - 0.15
+                    elseif condition < 50 then winChance = winChance - 0.05
+                    end
+                    -- Cap win chance
+                    winChance = math.min(0.65, math.max(0.05, winChance))
+                    
+                    -- Racing wears on the car
+                    if vehicle then vehicle.condition = math.max(0, (vehicle.condition or 50) - 5) end
                     
                     if roll < winChance then
                         -- First place!
@@ -1714,6 +1724,156 @@ VehicleEvents.events = {
                 text = "🤷 Stay home - gas is expensive",
                 effects = { Happiness = -3 },
                 feedText = "Maybe next time...",
+            },
+        },
+    },
+}
+
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    -- BEATER CAR WITH ENGINE UPGRADES: Fun events when a cheap car has good perf
+    -- Creates funny/satisfying moments when your janky car surprises everyone
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    {
+        id = "vehicle_sleeper_car_moment",
+        title = "🏁 Sleeper Car Moment!",
+        emoji = "😎",
+        text = function(state)
+            local vehicle, tier = getPlayerVehicle(state)
+            local vName = vehicle and vehicle.name or "your car"
+            local perfTier = vehicle and vehicle.performanceTier or 0
+            return string.format("Someone in a fancy sports car pulls up next to your %s at a red light and revs their engine. They're LAUGHING at your car. Little do they know you've got a Stage %d engine under that hood...", vName, perfTier)
+        end,
+        question = "The light turns green. What do you do?",
+        minAge = 18, maxAge = 50,
+        baseChance = 0.25,
+        cooldown = 8,
+        stage = STAGE,
+        category = "vehicle",
+        tags = { "sleeper", "racing", "funny", "car" },
+        blockedByFlags = { in_prison = true },
+        -- Only triggers for cheap cars with performance upgrades (the sleeper combo!)
+        eligibility = function(state)
+            local canTrigger, reason = masterVehicleEligibility(state)
+            if not canTrigger then return false, reason end
+            local vehicle, tier = getPlayerVehicle(state)
+            if not vehicle then return false end
+            local perfTier = vehicle.performanceTier or 0
+            -- Must be a non-exotic car with at least Stage 2 upgrades
+            return (tier == "economy" or tier == "standard") and perfTier >= 2
+        end,
+        
+        choices = {
+            {
+                text = "Floor it and show them what's under the hood! 🏁",
+                effects = {},
+                feedText = "LAUNCHING...",
+                onResolve = function(state)
+                    local vehicle, tier = getPlayerVehicle(state)
+                    local vName = vehicle and vehicle.name or "your car"
+                    local perfTier = vehicle and vehicle.performanceTier or 0
+                    
+                    state:ModifyStat("Happiness", 25)
+                    state.Flags = state.Flags or {}
+                    state.Flags.sleeper_car_legend = true
+                    
+                    local msgs = {
+                        string.format("😎 Their JAW DROPPED! Your %s LAUNCHED past their sports car! The look on their face was PRICELESS! Stage %d sleeper for the WIN!", vName, perfTier),
+                        string.format("😎 You left them in the DUST! Your humble %s with that Stage %d engine absolutely DESTROYED their ego! They couldn't believe it!", vName, perfTier),
+                        string.format("😎 SMOKED THEM! Your %s might look basic but that Stage %d engine told a different story! They pulled over in shock!", vName, perfTier),
+                    }
+                    state:AddFeed(msgs[math.random(1, #msgs)])
+                end,
+            },
+            {
+                text = "Just smile and drive normally 😏",
+                effects = { Happiness = 8 },
+                feedText = "😏 You know what your car can do. Don't need to prove anything. That quiet confidence hits different.",
+            },
+        },
+    },
+
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    -- SPEED-RELATED EVENTS: Events that reference your car's actual performance tier
+    -- ═══════════════════════════════════════════════════════════════════════════════
+    {
+        id = "vehicle_highway_speed_run",
+        title = "🏎️ Open Road",
+        emoji = "🛣️",
+        text = function(state)
+            local vehicle, tier = getPlayerVehicle(state)
+            local vName = vehicle and vehicle.name or "your car"
+            local perfTier = vehicle and vehicle.performanceTier or 0
+            if perfTier >= 3 then
+                return string.format("Empty highway stretch. Your Stage %d %s is BEGGING to be unleashed. The speedometer has numbers you've never tested...", perfTier, vName)
+            elseif perfTier >= 1 then
+                return string.format("Empty highway ahead. Your modified %s has more power than stock. Time to see what those upgrades actually did?", vName)
+            else
+                return string.format("Beautiful empty highway stretches ahead. Your %s is cruising comfortably.", vName)
+            end
+        end,
+        question = "No traffic, no cops in sight. What do you do?",
+        minAge = 18, maxAge = 60,
+        baseChance = 0.20,
+        cooldown = 6,
+        stage = STAGE,
+        category = "vehicle",
+        tags = { "speed", "highway", "thrill" },
+        blockedByFlags = { in_prison = true },
+        eligibility = function(state)
+            local canTrigger, reason = masterVehicleEligibility(state)
+            if not canTrigger then return false, reason end
+            return true
+        end,
+        
+        choices = {
+            {
+                text = "🏎️ Open it up! Let's see what she can do!",
+                effects = {},
+                feedText = "Pedal to the metal...",
+                onResolve = function(state)
+                    local vehicle, tier = getPlayerVehicle(state)
+                    local vName = vehicle and vehicle.name or "your car"
+                    local perfTier = vehicle and vehicle.performanceTier or 0
+                    local condition = vehicle and vehicle.condition or 50
+                    local roll = math.random(1, 100)
+                    
+                    -- Better upgrades = more thrilling + safer at speed
+                    if condition < 30 and roll <= 30 then
+                        -- Poor condition car at high speed = risk!
+                        state:ModifyStat("Happiness", -10)
+                        state:ModifyStat("Health", -5)
+                        if vehicle then vehicle.condition = math.max(0, (vehicle.condition or 50) - 15) end
+                        state:AddFeed(string.format("🏎️ BAD IDEA! %s started shaking violently at speed! Pulled over with a blown tire. Condition is critical!", vName))
+                    elseif roll <= 15 then
+                        -- Got caught!
+                        local fine = 300 + (perfTier * 100)
+                        state.Money = math.max(0, (state.Money or 0) - fine)
+                        state:ModifyStat("Happiness", -5)
+                        state.Flags = state.Flags or {}
+                        state.Flags.speeding_ticket = true
+                        state:AddFeed(string.format("🚨 COP! Got pulled over doing way too much in the %s. $%d ticket!", vName, fine))
+                    else
+                        -- Pure adrenaline!
+                        local happyBonus = 10 + (perfTier * 3)
+                        state:ModifyStat("Happiness", happyBonus)
+                        if perfTier >= 3 then
+                            state:AddFeed(string.format("🏎️ INCREDIBLE! Your Stage %d %s hit speeds you didn't think were possible! Pure adrenaline! The upgrades are WORTH IT!", perfTier, vName))
+                        elseif perfTier >= 1 then
+                            state:AddFeed(string.format("🏎️ Those mods make a REAL difference! Your %s pulls way harder than stock! Wind in your hair, smile on your face!", vName))
+                        else
+                            state:AddFeed(string.format("🏎️ Fun cruise in the %s! Not the fastest car on the road but freedom is freedom!", vName))
+                        end
+                    end
+                end,
+            },
+            {
+                text = "🛣️ Cruise at the speed limit",
+                effects = { Happiness = 5 },
+                feedText = function(state)
+                    local vehicle = getPlayerVehicle(state)
+                    local vName = vehicle and vehicle.name or "your car"
+                    return "🛣️ Enjoyable cruise in " .. vName .. ". Sometimes the journey matters more than the speed."
+                end,
             },
         },
     },
