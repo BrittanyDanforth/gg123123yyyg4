@@ -3404,6 +3404,71 @@ function LifeEvents.buildYearQueue(state, options)
 			return nil
 		end
 	end
+	-- CRITICAL FIX #METHODS-EARLY-5: Inject SetCareer for event career changes!
+	-- BUG: Racing wins, hacker promotions, and career expansion events all call
+	-- state:SetCareer() to change the player's job. But SetCareer wasn't injected
+	-- into state during event selection, so ALL career changes from events were
+	-- SILENTLY SKIPPED! Players would win a race but never become a racer!
+	if not state.SetCareer then
+		state.SetCareer = function(self, jobData)
+			if not jobData then return end
+			self.CurrentJob = {
+				id = jobData.id or "unknown",
+				name = jobData.name or "Unknown Job",
+				company = jobData.company or "",
+				salary = jobData.salary or 0,
+				category = jobData.category or "general",
+				isFameCareer = jobData.isFameCareer,
+			}
+			-- Set employment flags
+			self.Flags = self.Flags or {}
+			self.Flags.employed = true
+			self.Flags.has_job = true
+		end
+	end
+	-- CRITICAL FIX #METHODS-EARLY-6: Inject ClearCareer for events that fire/resign jobs!
+	if not state.ClearCareer then
+		state.ClearCareer = function(self)
+			self.CurrentJob = nil
+			self.Flags = self.Flags or {}
+			self.Flags.employed = nil
+			self.Flags.has_job = nil
+		end
+	end
+	-- CRITICAL FIX #METHODS-EARLY-7: Inject AddMoney for crime/career events!
+	-- BUG: CrimeEvents, CareerEvents, DoubleLivesEvents call state:AddMoney()
+	-- but it wasn't injected, causing silent failures on money rewards!
+	if not state.AddMoney then
+		state.AddMoney = function(self, amount)
+			self.Money = math.max(0, (self.Money or 0) + (amount or 0))
+		end
+	end
+	-- CRITICAL FIX #METHODS-EARLY-8: Inject LeaveJob for career/double lives events!
+	if not state.LeaveJob then
+		state.LeaveJob = function(self)
+			self.CurrentJob = nil
+			self.Flags = self.Flags or {}
+			self.Flags.employed = nil
+			self.Flags.has_job = nil
+			self.Flags.just_quit = true
+		end
+	end
+	-- CRITICAL FIX #METHODS-EARLY-9: Inject ApplyRaise for career expansion events!
+	if not state.ApplyRaise then
+		state.ApplyRaise = function(self, raisePercent)
+			if self.CurrentJob and self.CurrentJob.salary then
+				local raise = math.floor(self.CurrentJob.salary * (raisePercent or 0.10))
+				self.CurrentJob.salary = self.CurrentJob.salary + raise
+			end
+		end
+	end
+	-- CRITICAL FIX #METHODS-EARLY-10: Inject IsEnrolledInEducation for college sports events!
+	if not state.IsEnrolledInEducation then
+		state.IsEnrolledInEducation = function(self)
+			local f = self.Flags or {}
+			return f.in_college or f.college_student or f.in_university or f.enrolled_in_school
+		end
+	end
 	
 	local age = state.Age or 0
 	local stage = LifeEvents.getLifeStage(age)
