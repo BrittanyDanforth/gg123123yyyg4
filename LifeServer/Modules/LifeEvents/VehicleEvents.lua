@@ -1499,15 +1499,37 @@ VehicleEvents.events = {
         id = "vehicle_breakdown_major",
         title = "Car Trouble!",
         emoji = "🚗💨",
-        textVariants = {
-            "Your car made a TERRIBLE noise and now won't start. Something is seriously wrong.",
-            "Check engine light came on AND the car started smoking. Not good. Not good at all.",
-            "Your car died in the middle of traffic! Horns honking, people angry, and you're stuck.",
-            "The mechanic called with bad news: 'Your transmission is shot. This is gonna be expensive.'",
-            "Your tire blew out on the highway! You barely made it to the shoulder safely.",
-            "The AC died in the middle of summer. Every drive is a sauna. Time to fix it or suffer.",
-        },
-        text = "Your car has broken down! Something major needs fixing and it's going to cost you.",
+        text = function(state)
+            local vehicle, tier = getPlayerVehicle(state)
+            local vName = vehicle and vehicle.name or "Your car"
+            local condition = vehicle and vehicle.condition or 50
+            local perfTier = vehicle and vehicle.performanceTier or 0
+            
+            -- Different breakdowns based on car condition and mods
+            local breakdowns = {}
+            if condition < 30 then
+                breakdowns = {
+                    vName .. "'s engine seized up completely! Years of neglect caught up - metal grinding on metal. This is BAD.",
+                    "The transmission on your " .. vName .. " finally gave out. It's been slipping for weeks and now it's dead.",
+                    vName .. " won't start at all. Starter motor, alternator, or worse - the ECU is fried. Tow truck time.",
+                }
+            elseif perfTier >= 2 then
+                breakdowns = {
+                    "The aftermarket turbo on your " .. vName .. " blew a seal! Boost leak everywhere. Those mods aren't cheap to fix.",
+                    vName .. "'s modified exhaust cracked at the headers. Custom parts + labor = $$$ at the shop.",
+                    "The ECU tune on your " .. vName .. " caused a misfire. Check engine light is flashing. Need a retune ASAP.",
+                }
+            else
+                breakdowns = {
+                    vName .. " made a TERRIBLE grinding noise from the front left. Sounds like a wheel bearing failure.",
+                    "Check engine light on your " .. vName .. " came on AND it started overheating. Possible head gasket issue.",
+                    vName .. "'s battery died and the alternator isn't charging. Stranded in a parking lot.",
+                    "The brakes on " .. vName .. " are metal-on-metal. Scary grinding sound every time you stop.",
+                    vName .. "'s AC compressor seized. It's the middle of summer and every drive is a sauna.",
+                }
+            end
+            return breakdowns[math.random(1, #breakdowns)]
+        end,
         question = "🚗 How do you handle the repair?",
         minAge = 16, maxAge = 80,
         baseChance = 0.15,
@@ -1537,19 +1559,32 @@ VehicleEvents.events = {
                 feedText = "Getting it checked out...",
                 onResolve = function(state)
                     local vehicle, tier = getPlayerVehicle(state)
+                    local vName = vehicle and vehicle.name or "your car"
                     local baseCost = tier == "economy" and math.random(300, 800)
                         or tier == "standard" and math.random(500, 1500)
                         or tier == "sport" and math.random(1000, 3000)
                         or tier == "luxury" and math.random(2000, 6000)
                         or math.random(3000, 10000)
                     
+                    -- Specific repair descriptions
+                    local repairs = {
+                        string.format("🔧 Mechanic replaced the faulty part on %s. Cost $%d. Running smooth again!", vName, baseCost),
+                        string.format("🔧 %s needed new brake pads + rotors and a fluid flush. $%d total. Stops like new!", vName, baseCost),
+                        string.format("🔧 Alternator and serpentine belt replaced on %s. $%d. No more warning lights!", vName, baseCost),
+                        string.format("🔧 %s got a new water pump and thermostat. $%d. No more overheating!", vName, baseCost),
+                    }
+                    
                     if (state.Money or 0) >= baseCost then
                         state.Money = math.max(0, (state.Money or 0) - baseCost)
                         state:ModifyStat("Happiness", 3)
-                        state:AddFeed(string.format("🔧 Mechanic fixed it! Cost $%d. Car is running smooth again.", baseCost))
+                        -- Restore some condition
+                        if vehicle then vehicle.condition = math.min(100, (vehicle.condition or 50) + 20) end
+                        state:AddFeed(repairs[math.random(1, #repairs)])
                     else
                         state:ModifyStat("Happiness", -10)
-                        state:AddFeed(string.format("🔧 Mechanic says it'll cost $%d but you can't afford it! Driving a broken car for now...", baseCost))
+                        -- Lower condition further
+                        if vehicle then vehicle.condition = math.max(0, (vehicle.condition or 50) - 10) end
+                        state:AddFeed(string.format("🔧 Mechanic says %s needs $%d in repairs but you can't afford it! Condition dropping...", vName, baseCost))
                         state.Flags = state.Flags or {}
                         state.Flags.car_needs_repair = true
                     end

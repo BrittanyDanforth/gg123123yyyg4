@@ -2076,6 +2076,97 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 	log("  - sellPrice:", sellPrice)
 	log("  - isRoyalProperty:", isRoyalProperty, "isUnsellable:", isUnsellable)
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- VEHICLE STATS DISPLAY: Show condition, performance, style for owned vehicles
+	-- Makes car ownership feel meaningful with visible progression
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if itemType == "vehicle" then
+		-- Make vehicle cards taller to fit stats
+		container.Size = UDim2.new(1, 0, 0, 130)
+		shadow.Size = UDim2.new(1, 4, 1, 4)
+		
+		-- Get vehicle stats from the actual asset data
+		local ownedList = self:getOwnedList("vehicle")
+		local vehicleData = nil
+		for _, v in ipairs(ownedList) do
+			if v.id == item.id then vehicleData = v break end
+		end
+		
+		local condition = vehicleData and vehicleData.condition or 80
+		local perfTier = vehicleData and vehicleData.performanceTier or 0
+		local styleTier = vehicleData and vehicleData.styleTier or 0
+		local reliability = vehicleData and vehicleData.reliability or 70
+		local styleTag = vehicleData and vehicleData.styleTag or nil
+		
+		-- Performance tier label (Stock, Stage 1, Stage 2, etc.)
+		local perfText = perfTier <= 0 and "Stock" or ("Stage " .. perfTier)
+		local perfColor = perfTier <= 0 and C.Gray400 or (perfTier <= 2 and C.Blue or C.Purple)
+		
+		-- Stats row background
+		local statsRow = Instance.new("Frame")
+		statsRow.Name = "VehicleStats"
+		statsRow.Size = UDim2.new(1, -16, 0, 28)
+		statsRow.Position = UDim2.new(0, 8, 1, -34)
+		statsRow.BackgroundColor3 = self.isDarkMode and Color3.fromRGB(30, 41, 59) or Color3.fromRGB(243, 244, 246)
+		statsRow.ZIndex = 85
+		statsRow.Parent = card
+		UI.corner(statsRow, 6)
+		
+		local statsLayout = Instance.new("UIListLayout")
+		statsLayout.FillDirection = Enum.FillDirection.Horizontal
+		statsLayout.Padding = UDim.new(0, 6)
+		statsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+		statsLayout.Parent = statsRow
+		UI.pad(statsRow, 0, 0, 6, 6)
+		
+		-- Helper: create a mini stat badge
+		local function addStatBadge(parent, emoji, label, value, color)
+			local badge = Instance.new("Frame")
+			badge.Size = UDim2.new(0, 0, 0, 20)
+			badge.AutomaticSize = Enum.AutomaticSize.X
+			badge.BackgroundColor3 = color or C.Gray200
+			badge.BackgroundTransparency = 0.4
+			badge.ZIndex = 86
+			badge.Parent = parent
+			UI.corner(badge, 4)
+			UI.pad(badge, 0, 0, 4, 4)
+			
+			local badgeLayout = Instance.new("UIListLayout")
+			badgeLayout.FillDirection = Enum.FillDirection.Horizontal
+			badgeLayout.Padding = UDim.new(0, 2)
+			badgeLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+			badgeLayout.Parent = badge
+			
+			local badgeText = Instance.new("TextLabel")
+			badgeText.Size = UDim2.new(0, 0, 0, 16)
+			badgeText.AutomaticSize = Enum.AutomaticSize.X
+			badgeText.BackgroundTransparency = 1
+			badgeText.Font = Enum.Font.GothamBold
+			badgeText.TextSize = IS_TINY_PHONE and 9 or 10
+			badgeText.TextColor3 = self.isDarkMode and C.White or C.Gray800
+			badgeText.Text = emoji .. " " .. value
+			badgeText.ZIndex = 87
+			badgeText.Parent = badge
+		end
+		
+		-- Condition bar (color-coded)
+		local condColor = condition >= 70 and C.Green or (condition >= 40 and C.Amber or C.Red)
+		addStatBadge(statsRow, "🔧", "Cond", math.floor(condition) .. "%", condColor)
+		
+		-- Performance tier
+		addStatBadge(statsRow, "⚡", "Perf", perfText, perfColor)
+		
+		-- Style
+		if styleTier > 0 or styleTag then
+			local styleText = styleTag or ("Lvl " .. styleTier)
+			addStatBadge(statsRow, "🎨", "Style", styleText, C.Purple)
+		end
+		
+		-- Reliability  
+		local relColor = reliability >= 70 and C.Green or (reliability >= 40 and C.Amber or C.Red)
+		addStatBadge(statsRow, "🛡️", "Rel", math.floor(reliability) .. "%", relColor)
+	end
+	
 	local valueBadge = Instance.new("Frame")
 	valueBadge.Size = UDim2.new(0, IS_TINY_PHONE and 88 or 100, 0, IS_TINY_PHONE and 20 or 22)
 	valueBadge.Position = UDim2.new(0, IS_TINY_PHONE and 68 or 80, 0, IS_TINY_PHONE and 54 or 64)

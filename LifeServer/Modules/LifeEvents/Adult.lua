@@ -4353,16 +4353,17 @@ Adult.events = {
 
 	{
 		id = "adult_health_checkup_result",
-		title = "Health Scare!",
+		title = "Health Checkup Results",
 		emoji = "🏥",
 		textVariants = {
-			"Something felt wrong... doctor time!",
-			"A symptom has you worried...",
-			"Health scare - time to get checked!",
-			"Your body is telling you something...",
+			"You noticed persistent headaches and went to get checked out. The doctor ran some tests...",
+			"After feeling unusually tired for weeks, you scheduled a checkup. Results are in...",
+			"A routine blood test flagged something unusual. The doctor wants to discuss the results.",
+			"You've been having chest tightness during exercise. The doctor ran a full workup.",
+			"Unexplained weight changes prompted a visit to the doctor. They found something.",
 		},
-		text = "Something felt wrong... doctor time!",
-		question = "What does the doctor say?",
+		text = "You went to the doctor after noticing something off. The results are in.",
+		question = "The doctor is ready to discuss your results. What's the verdict?",
 		minAge = 25, maxAge = 70,
 		baseChance = 0.35,
 		cooldown = 5,
@@ -4371,22 +4372,58 @@ Adult.events = {
 		
 		choices = {
 			{
-				text = "😰 Could be serious - more tests",
-				effects = { Happiness = -5, Health = -5, Money = -500 },
-				setFlags = { health_scare = true, being_monitored = true },
-				feedText = "🏥 Waiting for results is the WORST. Fingers crossed.",
-			},
-			{
-				text = "😅 False alarm! All clear!",
-				effects = { Happiness = 8, Health = 5 },
-				setFlags = { health_scare_clear = true },
-				feedText = "🏥 What a relief! Taking better care of yourself now!",
-			},
-			{
-				text = "⚠️ Minor issue - lifestyle changes needed",
-				effects = { Happiness = 2, Health = -10 },
-				setFlags = { health_warning = true, needs_lifestyle_change = true },
-				feedText = "🏥 Not terrible but a wake-up call. Time for changes!",
+				text = "📋 Hear the results...",
+				effects = {},
+				feedText = "Listening to the doctor...",
+				setFlags = { went_to_doctor = true, recent_checkup = true },
+				onResolve = function(state)
+					local health = (state.Stats and state.Stats.Health) or 50
+					local age = state.Age or 30
+					local roll = math.random(1, 100)
+					-- Healthier people and younger people get better results
+					local goodChance = 40 + math.floor(health / 3) - math.floor(age / 5)
+					
+					state.Flags = state.Flags or {}
+					if roll <= goodChance then
+						-- All clear!
+						state:ModifyStat("Happiness", 10)
+						state:ModifyStat("Health", 3)
+						state.Flags.health_scare_clear = true
+						local clearMsgs = {
+							"🏥 Great news! Everything looks normal. Blood pressure, cholesterol, blood sugar - all good!",
+							"🏥 False alarm! The tests came back clear. Doctor says you're in good shape for your age!",
+							"🏥 All clear! The headaches were just stress-related. Take it easy and stay hydrated.",
+						}
+						state:AddFeed(clearMsgs[math.random(1, #clearMsgs)])
+					elseif roll <= goodChance + 30 then
+						-- Minor issue found
+						state:ModifyStat("Happiness", -3)
+						state:ModifyStat("Health", -5)
+						state.Flags.health_warning = true
+						state.Flags.needs_lifestyle_change = true
+						local minorMsgs = {
+							"🏥 Doctor found slightly elevated blood pressure (135/88). Need to cut back on sodium and stress.",
+							"🏥 Vitamin D deficiency and borderline cholesterol. Doctor prescribed supplements and dietary changes.",
+							"🏥 Mild anemia detected. Need to eat more iron-rich foods and get a follow-up in 3 months.",
+							"🏥 Blood sugar is prediabetic range (5.9 A1C). Serious lifestyle changes needed to avoid diabetes.",
+						}
+						state:AddFeed(minorMsgs[math.random(1, #minorMsgs)])
+					else
+						-- Something concerning
+						state:ModifyStat("Happiness", -8)
+						state:ModifyStat("Health", -10)
+						state.Money = math.max(0, (state.Money or 0) - 500)
+						state.Flags.health_scare = true
+						state.Flags.being_monitored = true
+						local seriousMsgs = {
+							"🏥 Doctor found an irregular heartbeat (arrhythmia). Prescribed beta blockers and ordered more tests. $500 in medical bills.",
+							"🏥 Abnormal cells found in bloodwork. Doctor wants a biopsy to rule out anything serious. $500 for additional testing.",
+							"🏥 Kidney function is declining. Doctor is concerned about early-stage kidney disease. Starting medication. $500 treatment cost.",
+							"🏥 Thyroid nodule discovered during examination. Need an ultrasound and possible biopsy. $500 in specialist fees.",
+						}
+						state:AddFeed(seriousMsgs[math.random(1, #seriousMsgs)])
+					end
+				end,
 			},
 		},
 	},
