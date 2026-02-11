@@ -220,10 +220,10 @@ local StageCategories = {
 	-- BUG: "says youve been selected for basketball hall of fame! but im not a basketball player!!"
 	-- These career categories are now DYNAMICALLY INJECTED only for players who actually have those careers
 	-- See lines ~3145-3188 for dynamic injection based on player flags
-	-- CRITICAL FIX #MISSING-CAT-1: Added "creativity", "social_media" categories!
+	-- CRITICAL FIX #MISSING-CAT-1: Added "creativity", "social_media", "experience", "athletics", "leadership" categories!
 	-- BUG: Events using category "creativity" (art_class, music_class, etc.) NEVER triggered
-	-- because "creativity" wasn't in any StageCategories list!
-	child       = { "childhood", "milestones", "random", "career_racing", "royalty", "family", "health", "pets", "hobbies", "social", "seasonal", "early_life", "special_moments", "dream", "wish", "assets", "school", "conflict", "academics", "creativity", "social_media" },
+	-- BUG: SchoolExpanded events with "experience", "athletics", "leadership" categories NEVER triggered!
+	child       = { "childhood", "milestones", "random", "career_racing", "royalty", "family", "health", "pets", "hobbies", "social", "seasonal", "early_life", "special_moments", "dream", "wish", "assets", "school", "conflict", "academics", "creativity", "social_media", "experience", "athletics", "leadership" },
 	-- CRITICAL FIX #510: Added career_music for rapper/content creator events!
 	-- Also added career_entertainment for general entertainment careers
 	-- CRITICAL FIX #631: Added career_creative for teen content creators!
@@ -239,9 +239,9 @@ local StageCategories = {
 	-- CRITICAL FIX #MISSING-CAREERS-1: Added ALL missing career categories that have events but weren't triggering!
 	-- career_law (lawyers, judges), career_government (police, firefighters, FBI, politicians), career_coach, career_retail, career_rapper
 	-- Also generic career event categories: workplace, growth, risk, success, travel, decision, entrepreneurship, challenge, change, networking, money, random, opportunity, entry
-	-- CRITICAL FIX #MISSING-CAT-2: Added "creativity", "social_media", "inheritance" categories!
-	-- BUG: Teen creativity events, social media events, and inheritance events NEVER triggered!
-	teen        = { "teen", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "career_racing", "career_hacker", "career_service", "career_street", "career", "career_music", "career_creative", "career_entertainment", "career_influencer", "career_streaming", "career_gaming", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "royalty", "celebrity", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "dream", "vehicle", "property", "assets", "school", "conflict", "academics", "double_life", "creativity", "social_media" },
+	-- CRITICAL FIX #MISSING-CAT-2: Added "creativity", "social_media", "experience", "athletics", "leadership" categories!
+	-- BUG: Teen school events (science fair, student council, sports) NEVER triggered!
+	teen        = { "teen", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "career_racing", "career_hacker", "career_service", "career_street", "career", "career_music", "career_creative", "career_entertainment", "career_influencer", "career_streaming", "career_gaming", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "royalty", "celebrity", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "dream", "vehicle", "property", "assets", "school", "conflict", "academics", "double_life", "creativity", "social_media", "experience", "athletics", "leadership" },
 	-- CRITICAL FIX #CAREER-CAT-3: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- CRITICAL FIX #MISSING-CAREERS-2: Added career_law, career_government, career_coach, career_retail, career_rapper + generic career categories
 	-- CRITICAL FIX #AGE-BUCKET-1: REMOVED "teen" from young_adult! Teen events should NOT fire for adults!
@@ -5418,6 +5418,59 @@ function LifeEvents.buildYearQueue(state, options)
 	-- Track military service years even if no event triggered
 	if isMilitary then
 		flags.military_years = (flags.military_years or 0) + 1
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SCHOOL-INTERACTIVE-1: SCHOOL EVENT INJECTION FOR STUDENTS!
+	-- BUG: "SCHOOL ISNT THAT INTERACTIVE" - School events were almost never firing!
+	-- School-age players (5-18) should get school-related events frequently.
+	-- 45% chance per year for students to get a school event (test, bully, project, etc.)
+	-- This makes school years much more engaging with actual school interactions!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isSchoolAge = age >= 5 and age <= 18
+	local isInSchool = isSchoolAge and not flags.dropped_out and not flags.expelled
+	local isInCollege = flags.in_college or flags.college_student or flags.in_university
+	
+	if (isInSchool or isInCollege) and not flags.in_prison and RANDOM_LOCAL:NextNumber() < 0.45 then
+		-- Collect school events from multiple categories
+		local schoolCategories = { "school", "academics", "creativity", "athletics", "leadership", "experience" }
+		local schoolEvents = {}
+		for _, catName in ipairs(schoolCategories) do
+			local catEvents = EventsByCategory[catName] or {}
+			for _, evt in ipairs(catEvents) do
+				table.insert(schoolEvents, evt)
+			end
+		end
+		
+		-- Also include social events that are school-themed (by ID pattern)
+		local socialEvents = EventsByCategory["social"] or {}
+		for _, evt in ipairs(socialEvents) do
+			local evtId = (evt.id or ""):lower()
+			if evtId:find("school") or evtId:find("class") or evtId:find("teacher") 
+				or evtId:find("elem_") or evtId:find("middle_") or evtId:find("high_")
+				or evtId:find("peer_") or evtId:find("study") or evtId:find("exam") then
+				table.insert(schoolEvents, evt)
+			end
+		end
+		
+		if #schoolEvents > 0 then
+			local eligibleEvents = {}
+			for _, event in ipairs(schoolEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleEvents, event)
+					end
+				end
+			end
+			
+			if #eligibleEvents > 0 then
+				local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+				table.insert(selectedEvents, chosenEvent)
+				recordEventShown(state, chosenEvent)
+				-- Don't return early - allow other life events alongside school events
+			end
+		end
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
