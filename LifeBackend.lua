@@ -6540,25 +6540,100 @@ local function pruneRelationshipsForAge(state, targetAge)
 end
 
 local function resetMobStateForAge(state, targetAge)
-	if not state or targetAge >= 18 then
+	if not state then
 		return
 	end
 
 	local mobState = MafiaSystem and MafiaSystem:getMobState(state) or (state.MobState or {})
-	mobState.inMob = false
-	mobState.familyId = nil
-	mobState.familyName = nil
-	mobState.familyEmoji = nil
-	mobState.rankIndex = 1
-	mobState.rankLevel = 1
-	mobState.rankName = nil
-	mobState.rankEmoji = nil
-	mobState.respect = 0
-	mobState.heat = 0
-	mobState.loyalty = 100
-	mobState.operationsCompleted = 0
-	mobState.operationsFailed = 0
-	mobState.earnings = 0
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Handle ALL target ages, not just < 18!
+	-- BUG: Old code returned immediately for targetAge >= 18, meaning time traveling
+	-- back to ANY adult age left yearsInMob/earnings completely untouched.
+	-- This caused "126 years in the mafia" after multiple time machine uses because
+	-- yearsInMob kept accumulating across lifetimes without ever being adjusted.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	if targetAge < 18 then
+		-- Going back to childhood: full mob state reset (can't be in mob as a kid)
+		mobState.inMob = false
+		mobState.familyId = nil
+		mobState.familyName = nil
+		mobState.familyEmoji = nil
+		mobState.rankIndex = 1
+		mobState.rankLevel = 1
+		mobState.rankName = nil
+		mobState.rankEmoji = nil
+		mobState.respect = 0
+		mobState.heat = 0
+		mobState.loyalty = 100
+		mobState.kills = 0
+		mobState.operationsCompleted = 0
+		mobState.operationsFailed = 0
+		mobState.earnings = 0
+		mobState.yearsInMob = 0
+		mobState.joinedAt = nil
+	elseif mobState.inMob then
+		-- Going back to adult age while in mob: recalculate years properly
+		local joinedAt = mobState.joinedAt or 18
+		
+		if targetAge < joinedAt then
+			-- Target age is BEFORE they joined the mob: full reset
+			mobState.inMob = false
+			mobState.familyId = nil
+			mobState.familyName = nil
+			mobState.familyEmoji = nil
+			mobState.rankIndex = 1
+			mobState.rankLevel = 1
+			mobState.rankName = nil
+			mobState.rankEmoji = nil
+			mobState.respect = 0
+			mobState.heat = 0
+			mobState.loyalty = 100
+			mobState.kills = 0
+			mobState.operationsCompleted = 0
+			mobState.operationsFailed = 0
+			mobState.earnings = 0
+			mobState.yearsInMob = 0
+			mobState.joinedAt = nil
+			-- Also clear mob-related flags
+			if state.Flags then
+				state.Flags.in_mob = nil
+				state.Flags.mafia_member = nil
+				state.Flags.made_man = nil
+				state.Flags.mob_associate = nil
+				state.Flags.crime_boss = nil
+			end
+		else
+			-- Target age is AFTER they joined: recalculate years based on joinedAt
+			local correctYears = targetAge - joinedAt
+			-- IMPORTANT: Save old years BEFORE overwriting, for proportional scaling
+			local oldYears = mobState.yearsInMob or 1
+			mobState.yearsInMob = math.max(0, correctYears)
+			-- Scale earnings/stats proportionally to years (prevent absurd accumulated totals)
+			if oldYears > 0 and correctYears < oldYears then
+				local ratio = math.max(0, correctYears / oldYears)
+				mobState.earnings = math.floor((mobState.earnings or 0) * ratio)
+				mobState.operationsCompleted = math.floor((mobState.operationsCompleted or 0) * ratio)
+				mobState.operationsFailed = math.floor((mobState.operationsFailed or 0) * ratio)
+				mobState.kills = math.floor((mobState.kills or 0) * ratio)
+				-- Scale respect down proportionally
+				mobState.respect = math.floor((mobState.respect or 0) * ratio)
+			end
+			-- Reset heat (fresh start on that front)
+			mobState.heat = 0
+			-- Demote rank if they haven't been in long enough
+			if correctYears < 5 then
+				mobState.rankIndex = 1
+				mobState.rankLevel = 1
+				mobState.rankName = "Associate"
+				mobState.rankEmoji = "👤"
+			elseif correctYears < 10 then
+				mobState.rankIndex = math.min(mobState.rankIndex or 1, 2)
+				mobState.rankLevel = math.min(mobState.rankLevel or 1, 2)
+			end
+		end
+	end
 
 	state.MobState = mobState
 end
@@ -22128,6 +22203,7 @@ function LifeBackend:resetLife(player)
 		kills = 0,
 		earnings = 0,
 		yearsInMob = 0,
+		joinedAt = nil,  -- CRITICAL FIX: Track when player joins mob (set on join, used by time machine)
 		operationsCompleted = 0,
 		operationsFailed = 0,
 		operations = {},
@@ -36949,6 +37025,7 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 			state.MobState.kills = 0
 			state.MobState.earnings = 0
 			state.MobState.yearsInMob = 0
+			state.MobState.joinedAt = nil  -- CRITICAL FIX: Clear join age on baby reset
 			state.MobState.operationsCompleted = 0
 			state.MobState.operationsFailed = 0
 		end

@@ -440,19 +440,45 @@ function TimeMachine.buildPartialResetState(currentState, targetAge)
 	
 	-- Handle premium features
 	
-	-- Mob state - clear if going back before age 18
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Properly recalculate mob years using joinedAt, not subtraction!
+	-- BUG: Old code subtracted yearsBack from yearsInMob, but after multiple time machine
+	-- uses yearsInMob accumulated across lifetimes (showing "126 years in the mafia").
+	-- FIX: Use joinedAt to calculate correct yearsInMob for the target age.
+	-- Also include ALL MobState fields (old code was missing earnings, kills, loyalty, etc.)
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	if targetAge < 18 then
 		newState.MobState = nil
 	elseif currentState.MobState then
-		-- Scale back mob progress proportionally
-		newState.MobState = {
-			inMob = currentState.MobState.inMob,
-			familyId = currentState.MobState.familyId,
-			rank = "associate", -- Reset to lowest rank
-			respect = math.floor((currentState.MobState.respect or 0) * 0.5),
-			heat = 0,
-			yearsInMob = math.max(0, (currentState.MobState.yearsInMob or 0) - yearsBack),
-		}
+		local joinedAt = currentState.MobState.joinedAt or 18
+		if targetAge < joinedAt then
+			-- Going back to before joining the mob: clear entirely
+			newState.MobState = nil
+		else
+			-- Recalculate years based on joinedAt (correct, not accumulated)
+			local correctYears = math.max(0, targetAge - joinedAt)
+			local oldYears = math.max(1, currentState.MobState.yearsInMob or 1)
+			local ratio = (oldYears > 0 and correctYears < oldYears) and (correctYears / oldYears) or 1
+			newState.MobState = {
+				inMob = currentState.MobState.inMob,
+				familyId = currentState.MobState.familyId,
+				familyName = currentState.MobState.familyName,
+				familyEmoji = currentState.MobState.familyEmoji,
+				rankIndex = correctYears < 5 and 1 or math.min(currentState.MobState.rankIndex or 1, 2),
+				rankLevel = correctYears < 5 and 1 or math.min(currentState.MobState.rankLevel or 1, 2),
+				rankName = correctYears < 5 and "Associate" or (currentState.MobState.rankName or "Associate"),
+				rankEmoji = correctYears < 5 and "👤" or (currentState.MobState.rankEmoji or "👤"),
+				respect = math.floor((currentState.MobState.respect or 0) * ratio),
+				loyalty = currentState.MobState.loyalty or 100,
+				heat = 0,
+				kills = math.floor((currentState.MobState.kills or 0) * ratio),
+				earnings = math.floor((currentState.MobState.earnings or 0) * ratio),
+				yearsInMob = correctYears,
+				joinedAt = joinedAt,
+				operationsCompleted = math.floor((currentState.MobState.operationsCompleted or 0) * ratio),
+				operationsFailed = math.floor((currentState.MobState.operationsFailed or 0) * ratio),
+			}
+		end
 	end
 	
 	-- Royal state - keep if born royal, but reset some progress

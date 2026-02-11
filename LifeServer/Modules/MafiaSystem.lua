@@ -797,6 +797,7 @@ function MafiaSystem:joinFamily(lifeState, familyId)
 	mobState.loyalty = 100
 	mobState.heat = 0
 	mobState.yearsInMob = 0
+	mobState.joinedAt = lifeState.Age or 18  -- CRITICAL FIX: Track when player joined for time machine reset
 	mobState.operationsCompleted = 0
 	mobState.operationsFailed = 0
 	mobState.earnings = 0

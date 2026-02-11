@@ -339,6 +339,7 @@ MafiaEvents.LifeEvents = {
 				if not state.MobState.inMob then
 					state.MobState.inMob = true
 					state.MobState.yearsInMob = 0
+					state.MobState.joinedAt = state.Age or 18  -- CRITICAL FIX: Track join age for time machine
 					state.MobState.rankLevel = 1
 					state.MobState.rankIndex = 1
 					state.MobState.rankName = "Associate"
@@ -540,6 +541,7 @@ MafiaEvents.LifeEvents = {
 					if not state.MobState.inMob then
 						state.MobState.inMob = true
 						state.MobState.yearsInMob = 0
+						state.MobState.joinedAt = state.Age or 18  -- CRITICAL FIX: Track join age for time machine
 						state.MobState.rankLevel = 1
 						state.MobState.rankIndex = 1
 						state.MobState.rankName = "Associate"
@@ -3848,6 +3850,7 @@ function MafiaEvents.initializeMobMember(lifeState, familyData)
 	lifeState.MobState.loyalty = 100
 	lifeState.MobState.heat = 0
 	lifeState.MobState.yearsInMob = 0
+	lifeState.MobState.joinedAt = lifeState.Age or 18  -- CRITICAL FIX: Track join age for time machine
 	lifeState.MobState.operationsCompleted = 0
 	lifeState.MobState.operationsFailed = 0
 	lifeState.MobState.earnings = 0
