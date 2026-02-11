@@ -294,10 +294,12 @@ local MindBody = {
 -- ═══════════════════════════════════════════════════════════════════════════
 local MyStuffActivities = {
 	-- VEHICLE SECTION
-	{ id = "car_wash", name = "Wash Your Car", emoji = "🚿", effect = "+3 Happiness", minAge = 16, cost = 25, requiresFlag = "has_vehicle", section = "vehicle" },
-	{ id = "car_maintenance", name = "Car Service", emoji = "🔧", effect = "+2 Smarts +2 Happy", minAge = 16, cost = 200, requiresFlag = "has_vehicle", section = "vehicle" },
-	{ id = "car_upgrade", name = "Performance Upgrade", emoji = "⚡", effect = "+8 Happiness", minAge = 18, cost = 3000, requiresFlag = "has_vehicle", section = "vehicle" },
-	{ id = "car_customize", name = "Customize Ride", emoji = "🎨", effect = "+10 Happy +3 Looks", minAge = 18, cost = 1500, requiresFlag = "has_vehicle", section = "vehicle" },
+	-- CRITICAL FIX: Use "has_land_vehicle" instead of "has_vehicle" so Private Jets/Yachts
+	-- don't show car-specific activities (car wash, performance upgrade, customize ride, etc.)
+	{ id = "car_wash", name = "Wash Your Car", emoji = "🚿", effect = "+3 Happiness", minAge = 16, cost = 25, requiresFlag = "has_land_vehicle", section = "vehicle" },
+	{ id = "car_maintenance", name = "Car Service", emoji = "🔧", effect = "+2 Smarts +2 Happy", minAge = 16, cost = 200, requiresFlag = "has_land_vehicle", section = "vehicle" },
+	{ id = "car_upgrade", name = "Performance Upgrade", emoji = "⚡", effect = "+8 Happiness", minAge = 18, cost = 3000, requiresFlag = "has_land_vehicle", section = "vehicle" },
+	{ id = "car_customize", name = "Customize Ride", emoji = "🎨", effect = "+10 Happy +3 Looks", minAge = 18, cost = 1500, requiresFlag = "has_land_vehicle", section = "vehicle" },
 	-- HOME SECTION
 	{ id = "home_cleaning", name = "Deep Clean", emoji = "🧹", effect = "+3 Health +3 Happy", minAge = 18, cost = 0, requiresFlag = "homeowner", section = "home" },
 	{ id = "home_garden", name = "Plant a Garden", emoji = "🌻", effect = "+5 Happy +3 Health", minAge = 18, cost = 100, requiresFlag = "homeowner", section = "home" },
@@ -4435,7 +4437,25 @@ function ActivitiesScreen:createActivityCard(parent, item, order, accentColor, p
 	-- CRITICAL FIX: Check for activity-specific flags like requiresFlag and maxAge
 	local meetsFlag = true
 	if item.requiresFlag then
-		meetsFlag = flags[item.requiresFlag] == true
+		if item.requiresFlag == "has_land_vehicle" then
+			-- CRITICAL FIX: "has_land_vehicle" means the player must own an actual car/motorcycle,
+			-- NOT a yacht or private jet. This prevents car upgrades/wash/customize showing for jets.
+			local assets = (self.playerState and self.playerState.Assets) or {}
+			local hasLandVehicle = false
+			local NON_CAR_IDS = { jet = true, yacht = true, boat = true, helicopter = true }
+			if assets.Vehicles then
+				for _, v in ipairs(assets.Vehicles) do
+					local vid = type(v) == "table" and v.id or v
+					if not NON_CAR_IDS[vid] then
+						hasLandVehicle = true
+						break
+					end
+				end
+			end
+			meetsFlag = hasLandVehicle
+		else
+			meetsFlag = flags[item.requiresFlag] == true
+		end
 	end
 	local meetsMaxAge = true
 	if item.maxAge then
