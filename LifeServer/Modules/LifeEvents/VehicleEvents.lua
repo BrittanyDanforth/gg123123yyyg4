@@ -182,6 +182,8 @@ VehicleEvents.events = {
                     -- Racing wears on the car
                     if vehicle then vehicle.condition = math.max(0, (vehicle.condition or 50) - 5) end
                     
+                    -- CRITICAL FIX: Use independent rolls for placement to avoid
+                    -- broken probability scaling (winChance*2 could exceed 1.0)
                     if roll < winChance then
                         -- First place!
                         state.Money = (state.Money or 0) + prizePool
@@ -190,24 +192,24 @@ VehicleEvents.events = {
                         state.Flags.street_racer = true
                         state.Flags.race_champion = true
                         state:AddFeed(string.format("🏁 FIRST PLACE! %s DOMINATED! Won $%d! You're the champion!", vehicleName, prizePool))
-                    elseif roll < winChance * 2 then
-                        -- Second place
+                    elseif roll < winChance + 0.15 then
+                        -- Second place (always 15% band above win chance)
                         local secondPrize = math.floor(prizePool * 0.4)
                         state.Money = (state.Money or 0) + secondPrize
                         state:ModifyStat("Happiness", 12)
                         state:AddFeed(string.format("🏁 Second place! %s almost won! Took home $%d. Next time!", vehicleName, secondPrize))
-                    elseif roll < winChance * 3 then
-                        -- Third place
+                    elseif roll < winChance + 0.25 then
+                        -- Third place (10% band)
                         local thirdPrize = math.floor(prizePool * 0.2)
                         state.Money = (state.Money or 0) + thirdPrize
                         state:ModifyStat("Happiness", 5)
                         state:AddFeed(string.format("🏁 Third place. %s did okay. Won $%d. Need upgrades!", vehicleName, thirdPrize))
-                    elseif roll < 0.90 then
+                    elseif roll < 0.92 then
                         -- Didn't place
                         state:ModifyStat("Happiness", -8)
                         state:AddFeed(string.format("🏁 Didn't place. %s couldn't keep up. Lost the entry fee!", vehicleName))
                     else
-                        -- Police raid!
+                        -- Police raid! (always 8% chance regardless of skill)
                         state:ModifyStat("Happiness", -15)
                         state.Money = math.max(0, (state.Money or 0) - 1000)
                         state.Flags = state.Flags or {}
@@ -650,6 +652,7 @@ VehicleEvents.events = {
                 text = "Do the upgrade! ($800)",
                 effects = { Money = -800 },
                 feedText = "Upgrading your ride...",
+                eligibility = function(state) return (state.Money or 0) >= 800, "💸 Need $800 for the upgrade" end,
                 onResolve = function(state)
                     local vehicle, tier = getPlayerVehicle(state)
                     local vName = vehicle and vehicle.name or "your car"
@@ -1591,14 +1594,23 @@ VehicleEvents.events = {
             if not canTrigger then return false, reason end
             return true
         end,
-        -- CRITICAL: Older/cheaper cars break down more
+        -- CRITICAL: Cheap cars AND low-condition cars break down more
         getWeight = function(state)
             local vehicle, tier = getPlayerVehicle(state)
-            if tier == "economy" then return 180 -- Very common
-            elseif tier == "standard" then return 120
-            elseif tier == "sport" then return 80
-            elseif tier == "luxury" then return 50
-            else return 30 end -- Exotic cars are well-maintained
+            local baseWeight = 100
+            -- Tier-based weight
+            if tier == "economy" then baseWeight = 160
+            elseif tier == "standard" then baseWeight = 120
+            elseif tier == "sport" then baseWeight = 80
+            elseif tier == "luxury" then baseWeight = 50
+            else baseWeight = 30 end
+            -- Condition modifier: Low condition = much more likely to break down
+            local condition = vehicle and vehicle.condition or 50
+            if condition < 20 then baseWeight = baseWeight + 100 -- Critical condition!
+            elseif condition < 40 then baseWeight = baseWeight + 50
+            elseif condition > 80 then baseWeight = math.max(20, baseWeight - 40) -- Well-maintained
+            end
+            return baseWeight
         end,
         choices = {
             {
@@ -1721,6 +1733,7 @@ VehicleEvents.events = {
                 text = "🏖️ Beach trip! ($200)",
                 effects = { Money = -200 },
                 feedText = "Heading to the coast!",
+                eligibility = function(state) return (state.Money or 0) >= 200, "💸 Need $200 for beach trip" end,
                 onResolve = function(state)
                     state:ModifyStat("Happiness", 15)
                     state:ModifyStat("Health", 3)
@@ -1739,6 +1752,7 @@ VehicleEvents.events = {
                 text = "🏔️ Mountain adventure! ($300)",
                 effects = { Money = -300 },
                 feedText = "Into the mountains!",
+                eligibility = function(state) return (state.Money or 0) >= 300, "💸 Need $300 for mountain trip" end,
                 onResolve = function(state)
                     state:ModifyStat("Happiness", 12)
                     state:ModifyStat("Health", 5)
