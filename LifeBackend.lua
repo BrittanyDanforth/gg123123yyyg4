@@ -4901,7 +4901,11 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		state.Stats.Happiness = math.max(baseHappiness, math.min(100, (state.Stats.Happiness or 0) + 50))
 		state.Happiness = state.Stats.Happiness
 		
-		-- Clear jail/prison/crime state
+		-- CRITICAL FIX: Sync Smarts and Looks (was missing from executeTimeMachineAction!)
+		state.Smarts = state.Stats.Smarts or state.Smarts or 50
+		state.Looks = state.Stats.Looks or state.Looks or 50
+		
+		-- Clear jail/prison/crime state (must match handleTimeMachine!)
 		state.InJail = false
 		state.JailYearsLeft = 0
 		state.Flags = state.Flags or {}
@@ -4916,6 +4920,8 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		state.Flags.awaiting_trial = nil
 		state.Flags.pending_trial = nil
 		state.Flags.on_trial = nil
+		state.Flags.convicted_murderer = nil  -- CRITICAL FIX: Was missing from executeTimeMachineAction
+		state.Flags.attempted_murder = nil    -- CRITICAL FIX: Was missing from executeTimeMachineAction
 		state.Flags.dead = nil
 		state.Flags.grieving = nil
 		state.Flags.recently_bereaved = nil
