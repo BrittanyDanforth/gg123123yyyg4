@@ -211,8 +211,11 @@ local StageCategories = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #WISH-2: Added "dream" and "wish" categories for childhood wish fulfillment events!
 	-- premium_career_day_dream (ages 5-7) and premium_magic_wish (ages 6-10) use these categories
-	baby        = { "childhood", "milestones", "royalty", "family", "health", "pets", "random", "early_life", "special_moments", "dream", "wish" },
-	toddler     = { "childhood", "milestones", "royalty", "family", "health", "pets", "random", "early_life", "special_moments", "social", "dream", "wish" },
+	-- CRITICAL FIX #MEGA-CAT-1: Added commonly used categories that events use!
+	-- Many events in Childhood.lua, ToddlerPreschoolEvents, etc. use categories like
+	-- "play", "development", "discovery", "safety" that weren't in StageCategories!
+	baby        = { "childhood", "milestones", "royalty", "family", "health", "pets", "random", "early_life", "special_moments", "dream", "wish", "play", "development", "safety", "emotions" },
+	toddler     = { "childhood", "milestones", "royalty", "family", "health", "pets", "random", "early_life", "special_moments", "social", "dream", "wish", "play", "development", "safety", "emotions", "discovery", "school" },
 	-- CRITICAL FIX #984: Added "assets" to child so gaming PCs, phones, etc. trigger events!
 	-- CRITICAL FIX: Added "school", "conflict", "academics" categories so school events trigger!
 	-- User complaint: "age 5-18 is basically always the same, no classmate hits you or cheating"
@@ -220,7 +223,13 @@ local StageCategories = {
 	-- BUG: "says youve been selected for basketball hall of fame! but im not a basketball player!!"
 	-- These career categories are now DYNAMICALLY INJECTED only for players who actually have those careers
 	-- See lines ~3145-3188 for dynamic injection based on player flags
-	child       = { "childhood", "milestones", "random", "career_racing", "royalty", "family", "health", "pets", "hobbies", "social", "seasonal", "early_life", "special_moments", "dream", "wish", "assets", "school", "conflict", "academics" },
+	-- CRITICAL FIX #MISSING-CAT-1: Added "creativity", "social_media", "experience", "athletics", "leadership" categories!
+	-- BUG: Events using category "creativity" (art_class, music_class, etc.) NEVER triggered
+	-- BUG: SchoolExpanded events with "experience", "athletics", "leadership" categories NEVER triggered!
+	-- CRITICAL FIX #MEGA-CAT-2: Added ALL commonly used categories from Childhood*.lua, EarlyLifeEvents, etc!
+	-- BUG: Dozens of childhood events use "play", "discovery", "adventure", "behavior", "money", "music",
+	-- "performance", "weather", "skills", "interests", "responsibility", "routine" etc. - ALL were NEVER triggering!
+	child       = { "childhood", "milestones", "random", "career_racing", "royalty", "family", "health", "pets", "hobbies", "social", "seasonal", "early_life", "special_moments", "dream", "wish", "assets", "school", "conflict", "academics", "creativity", "social_media", "experience", "athletics", "leadership", "education", "drama", "sports", "play", "development", "discovery", "adventure", "behavior", "celebration", "creative", "emotions", "identity", "money", "music", "performance", "weather", "skills", "interests", "responsibility", "routine", "safety", "literacy", "loss", "psychology", "achievement", "empathy", "moral_development", "morality", "friendship" },
 	-- CRITICAL FIX #510: Added career_music for rapper/content creator events!
 	-- Also added career_entertainment for general entertainment careers
 	-- CRITICAL FIX #631: Added career_creative for teen content creators!
@@ -236,28 +245,42 @@ local StageCategories = {
 	-- CRITICAL FIX #MISSING-CAREERS-1: Added ALL missing career categories that have events but weren't triggering!
 	-- career_law (lawyers, judges), career_government (police, firefighters, FBI, politicians), career_coach, career_retail, career_rapper
 	-- Also generic career event categories: workplace, growth, risk, success, travel, decision, entrepreneurship, challenge, change, networking, money, random, opportunity, entry
-	teen        = { "teen", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "career_racing", "career_hacker", "career_service", "career_street", "career", "career_music", "career_creative", "career_entertainment", "career_influencer", "career_streaming", "career_gaming", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "royalty", "celebrity", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "dream", "vehicle", "property", "assets", "school", "conflict", "academics", "double_life" },
+	-- CRITICAL FIX #MISSING-CAT-2: Added ALL missing event categories found in catalog files!
+	-- BUG: Teen school events (science fair, student council, sports) NEVER triggered!
+	-- BUG: "education", "drama", "sports", "entry" categories used by events but missing from teen!
+	-- CRITICAL FIX #MEGA-CAT-3: Added ALL commonly used categories from Teen*.lua, TeenExpanded, etc!
+	-- BUG: Teen events use "discovery", "work", "technology", "risky", "growth", "activities", 
+	-- "mental_health", "philosophy", "hobby", "entertainment" etc. - ALL were NEVER triggering!
+	teen        = { "teen", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "career_racing", "career_hacker", "career_service", "career_street", "career", "career_music", "career_creative", "career_entertainment", "career_influencer", "career_streaming", "career_gaming", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "royalty", "celebrity", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "dream", "vehicle", "property", "assets", "school", "conflict", "academics", "double_life", "creativity", "social_media", "experience", "athletics", "leadership", "education", "drama", "sports", "entry", "discovery", "work", "technology", "risky", "growth", "activities", "mental_health", "philosophy", "hobby", "entertainment", "personal", "lifestyle", "money", "psychology", "adventure", "business", "skills", "friendship" },
 	-- CRITICAL FIX #CAREER-CAT-3: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- CRITICAL FIX #MISSING-CAREERS-2: Added career_law, career_government, career_coach, career_retail, career_rapper + generic career categories
 	-- CRITICAL FIX #AGE-BUCKET-1: REMOVED "teen" from young_adult! Teen events should NOT fire for adults!
 	-- This was causing drivers_license, prom_invite, rebellion_phase to fire for 25-year-olds!
 	-- CRITICAL FIX #RETENTION-2: Added "story_arc" category for multi-step retention arcs!
-	young_adult = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc" },
+	-- CRITICAL FIX #MEGA-CAT-4: Added ALL commonly used categories from Adult*.lua, Career.lua, etc!
+	-- BUG: Adult events use "housing", "daily", "adventure", "business", "lifestyle", "mental_health",
+	-- "opportunity", "psychology", "transportation", "gambling", "investment", "scam", "luck" etc.
+	young_adult = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc", "creativity", "social_media", "inheritance", "entry", "freelance", "executive", "management", "drama", "sports", "education", "intelligence", "general", "housing", "daily", "adventure", "business", "lifestyle", "mental_health", "opportunity", "psychology", "transportation", "gambling", "investment", "scam", "luck", "confrontation", "disaster", "encounter", "hardship", "kindness", "misfortune", "surprise", "hobby", "entertainment", "personal", "money", "identity", "life", "life_transition", "work", "technology", "wedding", "fitness", "wellness", "community", "volunteer", "charity", "civic", "spiritual", "reputation", "achievement", "growth", "experience", "friendship", "planning", "challenge" },
 	-- CRITICAL FIX #CAREER-CAT-4: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- CRITICAL FIX #MISSING-CAREERS-3: Added career_law, career_government, career_coach, career_retail, career_rapper + generic career categories
 	-- CRITICAL FIX #RETENTION-3: Added "story_arc" category for multi-step retention arcs!
-	adult       = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc" },
+	-- CRITICAL FIX #MEGA-CAT-5: Added ALL commonly used categories (same as young_adult)
+	adult       = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc", "creativity", "social_media", "inheritance", "entry", "freelance", "executive", "management", "drama", "sports", "education", "intelligence", "general", "housing", "daily", "adventure", "business", "lifestyle", "mental_health", "opportunity", "psychology", "transportation", "gambling", "investment", "scam", "luck", "confrontation", "disaster", "encounter", "hardship", "kindness", "misfortune", "surprise", "hobby", "entertainment", "personal", "money", "identity", "life", "life_transition", "work", "technology", "wedding", "fitness", "wellness", "community", "volunteer", "charity", "civic", "spiritual", "reputation", "achievement", "growth", "experience", "friendship", "planning", "challenge" },
 	-- CRITICAL FIX #CAREER-CAT-5: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- CRITICAL FIX #MISSING-CAREERS-4: Added career_law, career_government, career_coach, career_retail, career_rapper, career_service, career_street + generic career categories
 	-- CRITICAL FIX #AGE-BUCKET-2: REMOVED "senior" from middle_age! Senior events should NOT fire for 50-year-olds!
 	-- This was causing golden_years, retirement events to fire too early!
 	-- CRITICAL FIX #RETENTION-4: Added "story_arc" category for multi-step retention arcs!
-	middle_age  = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_police", "career_service", "career_street", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc" },
+	-- CRITICAL FIX #MEGA-CAT-6: Added ALL commonly used categories (same as adult)
+	middle_age  = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_police", "career_service", "career_street", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc", "creativity", "social_media", "inheritance", "entry", "freelance", "executive", "management", "drama", "sports", "education", "intelligence", "general", "housing", "daily", "adventure", "business", "lifestyle", "mental_health", "opportunity", "psychology", "transportation", "gambling", "investment", "scam", "luck", "confrontation", "disaster", "encounter", "hardship", "kindness", "misfortune", "surprise", "hobby", "entertainment", "personal", "money", "identity", "life", "life_transition", "work", "technology", "wedding", "fitness", "wellness", "community", "volunteer", "charity", "civic", "spiritual", "reputation", "achievement", "growth", "experience", "friendship", "planning", "challenge" },
 	-- CRITICAL FIX #CAREER-CAT-6: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- NOTE: NBA/NFL Hall of Fame and Jersey Retirement events are ONLY for retired NBA/NFL players!
 	-- The dynamic injection at lines ~3145-3188 adds career_nba/career_nfl based on player flags
 	-- CRITICAL FIX #MISSING-CAREERS-5: Added career_law, career_government for senior judges, retired police/firefighters, politicians + generic career categories
-	senior      = { "adult", "senior", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime_path", "homeless", "career_racing", "career", "career_music", "career_entertainment", "career_acting", "career_sports", "career_education", "career_science", "career_law", "career_government", "career_coach", "career_medical", "career_finance", "career_office", "career_tech", "career_creative", "career_retail", "career_rapper", "career_workplace", "career_growth", "career_success", "career_decision", "career_opportunity", "assets", "royalty", "celebrity", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life" },
+	-- CRITICAL FIX #MEGA-CAT-7: Added ALL commonly used categories for seniors!
+	-- Senior.lua uses: "adventure", "end_of_life", "housing", "independence", "lifestyle", "loss",
+	-- "reflection", "scam", "technology", "travel", "volunteering", "career_memory" etc.
+	senior      = { "adult", "senior", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime_path", "homeless", "career_racing", "career", "career_music", "career_entertainment", "career_acting", "career_sports", "career_education", "career_science", "career_law", "career_government", "career_coach", "career_medical", "career_finance", "career_office", "career_tech", "career_creative", "career_retail", "career_rapper", "career_workplace", "career_growth", "career_success", "career_decision", "career_opportunity", "assets", "royalty", "celebrity", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "creativity", "social_media", "inheritance", "entry", "freelance", "executive", "management", "drama", "sports", "education", "intelligence", "general", "housing", "daily", "adventure", "lifestyle", "mental_health", "psychology", "luck", "disaster", "hobby", "entertainment", "personal", "money", "identity", "life", "technology", "wedding", "fitness", "wellness", "community", "volunteer", "charity", "civic", "spiritual", "reputation", "achievement", "growth", "experience", "friendship", "end_of_life", "reflection", "loss", "legacy", "independence", "scam", "travel", "volunteering", "career_memory", "celebration", "challenges", "leisure", "planning", "purpose" },
 }
 
 function LifeEvents.getLifeStage(age)
@@ -3391,6 +3414,129 @@ function LifeEvents.buildYearQueue(state, options)
 			return nil
 		end
 	end
+	-- CRITICAL FIX #METHODS-EARLY-5: Inject SetCareer for event career changes!
+	-- BUG: Racing wins, hacker promotions, and career expansion events all call
+	-- state:SetCareer() to change the player's job. But SetCareer wasn't injected
+	-- into state during event selection, so ALL career changes from events were
+	-- SILENTLY SKIPPED! Players would win a race but never become a racer!
+	if not state.SetCareer then
+		state.SetCareer = function(self, jobData)
+			if not jobData then return end
+			self.CurrentJob = {
+				id = jobData.id or "unknown",
+				name = jobData.name or "Unknown Job",
+				company = jobData.company or "",
+				salary = jobData.salary or 0,
+				category = jobData.category or "general",
+				isFameCareer = jobData.isFameCareer,
+			}
+			-- Set employment flags
+			self.Flags = self.Flags or {}
+			self.Flags.employed = true
+			self.Flags.has_job = true
+		end
+	end
+	-- CRITICAL FIX #METHODS-EARLY-6: Inject ClearCareer for events that fire/resign jobs!
+	if not state.ClearCareer then
+		state.ClearCareer = function(self)
+			self.CurrentJob = nil
+			self.Flags = self.Flags or {}
+			self.Flags.employed = nil
+			self.Flags.has_job = nil
+		end
+	end
+	-- CRITICAL FIX #METHODS-EARLY-7: Inject AddMoney for crime/career events!
+	-- BUG: CrimeEvents, CareerEvents, DoubleLivesEvents call state:AddMoney()
+	-- but it wasn't injected, causing silent failures on money rewards!
+	if not state.AddMoney then
+		state.AddMoney = function(self, amount)
+			self.Money = math.max(0, (self.Money or 0) + (amount or 0))
+		end
+	end
+	-- CRITICAL FIX #METHODS-EARLY-8: Inject LeaveJob for career/double lives events!
+	if not state.LeaveJob then
+		state.LeaveJob = function(self)
+			self.CurrentJob = nil
+			self.Flags = self.Flags or {}
+			self.Flags.employed = nil
+			self.Flags.has_job = nil
+			self.Flags.just_quit = true
+		end
+	end
+	-- CRITICAL FIX #METHODS-EARLY-9: Inject ApplyRaise for career expansion events!
+	if not state.ApplyRaise then
+		state.ApplyRaise = function(self, raisePercent)
+			if self.CurrentJob and self.CurrentJob.salary then
+				local raise = math.floor(self.CurrentJob.salary * (raisePercent or 0.10))
+				self.CurrentJob.salary = self.CurrentJob.salary + raise
+			end
+		end
+	end
+	-- CRITICAL FIX #METHODS-EARLY-10: Inject IsEnrolledInEducation for college sports events!
+	if not state.IsEnrolledInEducation then
+		state.IsEnrolledInEducation = function(self)
+			local f = self.Flags or {}
+			return f.in_college or f.college_student or f.in_university or f.enrolled_in_school
+		end
+	end
+	-- CRITICAL FIX #METHODS-EARLY-11: Inject AddRelationship for romance/family events!
+	-- BUG: 7+ events call state:AddRelationship() to create partners, siblings, grandchildren
+	-- but the method was NEVER injected! All relationship creation from events was SILENTLY
+	-- SKIPPED - players would get "You found love!" but no actual partner relationship!
+	if not state.AddRelationship then
+		state.AddRelationship = function(self, name, relTypeOrData, affinity)
+			self.Relationships = self.Relationships or {}
+			local relData = {}
+			if type(relTypeOrData) == "table" then
+				-- Full relationship data passed
+				relData = relTypeOrData
+				relData.name = relData.name or name
+			else
+				-- Simple params: name, type, affinity
+				relData = {
+					name = name,
+					type = relTypeOrData or "friend",
+					affinity = affinity or 0.5,
+					age = 0,
+				}
+			end
+			-- Generate unique ID
+			relData.id = relData.id or (name:lower():gsub(" ", "_") .. "_" .. tostring(os.time()))
+			relData.createdAt = self.Age or 0
+			
+			-- Store by type for easy lookup
+			local relType = relData.type or "friend"
+			if relType == "romantic" or relType == "partner" then
+				self.Relationships.partner = relData
+				self.Flags = self.Flags or {}
+				self.Flags.has_partner = true
+				self.Flags.in_relationship = true
+			elseif relType == "sibling" or name:find("sibling") then
+				self.Relationships.siblings = self.Relationships.siblings or {}
+				table.insert(self.Relationships.siblings, relData)
+			elseif relType == "child" or relType == "grandchild" then
+				self.Relationships.children = self.Relationships.children or {}
+				table.insert(self.Relationships.children, relData)
+			else
+				self.Relationships.friends = self.Relationships.friends or {}
+				table.insert(self.Relationships.friends, relData)
+			end
+			return relData
+		end
+	end
+	-- CRITICAL FIX #METHODS-EARLY-12: Inject EnrollEducation for MBA/degree events!
+	if not state.EnrollEducation then
+		state.EnrollEducation = function(self, educationData)
+			self.Education = self.Education or {}
+			self.Education.current = educationData
+			self.Flags = self.Flags or {}
+			self.Flags.in_school = true
+			if educationData and educationData.type == "college" then
+				self.Flags.in_college = true
+				self.Flags.college_student = true
+			end
+		end
+	end
 	
 	local age = state.Age or 0
 	local stage = LifeEvents.getLifeStage(age)
@@ -5204,8 +5350,14 @@ function LifeEvents.buildYearQueue(state, options)
 		 (state.CurrentJob.id or ""):lower():find("racer") or
 		 (state.CurrentJob.id or ""):lower():find("driver"))
 	local racingFlags = flags.is_racer or flags.racing_career or flags.pro_racer
+		or flags.on_racing_path or flags.racing_aspirant or flags.discovered_racing
+	-- CRITICAL FIX #RACING-CAR-1: Supercar/luxury car owners should get racing events too!
+	-- BUG: "I NEVER GET A RACING EVENT LIKE FOR WHEN I HAVE NICE CARS"
+	-- Players who own Ferraris, Lambos, etc. should get street race/car meet/track day events!
+	local hasSupercar = flags.supercar_owner or flags.ferrari_owner or flags.lambo_owner 
+		or flags.bugatti_owner or flags.mclaren_owner or flags.porsche_owner
 	
-	if (hasRacingCareer or racingFlags) and RANDOM_LOCAL:NextNumber() < 0.50 then
+	if (hasRacingCareer or racingFlags or hasSupercar) and RANDOM_LOCAL:NextNumber() < 0.50 then
 		local racingEvents = EventsByCategory["career_racing"] or EventsByCategory["racing"] or {}
 		
 		if #racingEvents > 0 then
@@ -5403,6 +5555,59 @@ function LifeEvents.buildYearQueue(state, options)
 	-- Track military service years even if no event triggered
 	if isMilitary then
 		flags.military_years = (flags.military_years or 0) + 1
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #SCHOOL-INTERACTIVE-1: SCHOOL EVENT INJECTION FOR STUDENTS!
+	-- BUG: "SCHOOL ISNT THAT INTERACTIVE" - School events were almost never firing!
+	-- School-age players (5-18) should get school-related events frequently.
+	-- 45% chance per year for students to get a school event (test, bully, project, etc.)
+	-- This makes school years much more engaging with actual school interactions!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isSchoolAge = age >= 5 and age <= 18
+	local isInSchool = isSchoolAge and not flags.dropped_out and not flags.expelled
+	local isInCollege = flags.in_college or flags.college_student or flags.in_university
+	
+	if (isInSchool or isInCollege) and not flags.in_prison and RANDOM_LOCAL:NextNumber() < 0.45 then
+		-- Collect school events from multiple categories
+		local schoolCategories = { "school", "academics", "creativity", "athletics", "leadership", "experience" }
+		local schoolEvents = {}
+		for _, catName in ipairs(schoolCategories) do
+			local catEvents = EventsByCategory[catName] or {}
+			for _, evt in ipairs(catEvents) do
+				table.insert(schoolEvents, evt)
+			end
+		end
+		
+		-- Also include social events that are school-themed (by ID pattern)
+		local socialEvents = EventsByCategory["social"] or {}
+		for _, evt in ipairs(socialEvents) do
+			local evtId = (evt.id or ""):lower()
+			if evtId:find("school") or evtId:find("class") or evtId:find("teacher") 
+				or evtId:find("elem_") or evtId:find("middle_") or evtId:find("high_")
+				or evtId:find("peer_") or evtId:find("study") or evtId:find("exam") then
+				table.insert(schoolEvents, evt)
+			end
+		end
+		
+		if #schoolEvents > 0 then
+			local eligibleEvents = {}
+			for _, event in ipairs(schoolEvents) do
+				if canEventTrigger(event, state) then
+					local occurCount = (history.occurrences[event.id] or 0)
+					if occurCount == 0 or not event.oneTime then
+						table.insert(eligibleEvents, event)
+					end
+				end
+			end
+			
+			if #eligibleEvents > 0 then
+				local chosenEvent = eligibleEvents[RANDOM_LOCAL:NextInteger(1, #eligibleEvents)]
+				table.insert(selectedEvents, chosenEvent)
+				recordEventShown(state, chosenEvent)
+				-- Don't return early - allow other life events alongside school events
+			end
+		end
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════

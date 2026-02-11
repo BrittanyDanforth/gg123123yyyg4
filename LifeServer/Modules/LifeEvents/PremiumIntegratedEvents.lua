@@ -3278,6 +3278,1072 @@ PremiumIntegratedEvents.events = {
 			},
 		},
 	},
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- PREMIUM EXPANSION BATCH 2 - 30+ NEW EVENTS for better monetization
+	-- All events work for free players with premium options as bonuses
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ══════════════════════════════════════════════════════════════════════════════
+	
+	-- SCHOOL EVENTS WITH PREMIUM OPTIONS
+	{
+		id = "premium_school_talent_show",
+		title = "School Talent Show!",
+		emoji = "🎤",
+		text = "The school talent show is next week! Everyone will be watching. This is your moment to shine... or embarrass yourself in front of the whole school!",
+		question = "Do you perform?",
+		minAge = 8, maxAge = 17,
+		baseChance = 0.5,
+		cooldown = 3,
+		oneTime = false,
+		maxOccurrences = 3,
+		stage = STAGE,
+		category = "school",
+		tags = { "school", "talent", "performance" },
+		choices = {
+			{
+				text = "Sing your heart out",
+				effects = {},
+				feedText = "Taking the stage...",
+				onResolve = function(state)
+					local roll = math.random()
+					if roll < 0.35 then
+						state:ModifyStat("Happiness", 20)
+						state:AddFeed("🎤 STANDING OVATION! You brought the house DOWN! Everyone's talking about it!")
+						state.Flags = state.Flags or {}
+						state.Flags.school_star = true
+					elseif roll < 0.70 then
+						state:ModifyStat("Happiness", 8)
+						state:AddFeed("🎤 Solid performance! People clapped genuinely!")
+					else
+						state:ModifyStat("Happiness", -10)
+						state:AddFeed("🎤 Voice crack in front of everyone. Mortifying. Someone recorded it...")
+					end
+				end,
+			},
+			{
+				text = "Do a comedy routine",
+				effects = {},
+				feedText = "Comedy time...",
+				onResolve = function(state)
+					local roll = math.random()
+					if roll < 0.40 then
+						state:ModifyStat("Happiness", 18)
+						state:AddFeed("😂 KILLED IT! Everyone was crying laughing! You're the school comedian!")
+						state.Flags = state.Flags or {}
+						state.Flags.class_clown = true
+					else
+						state:ModifyStat("Happiness", -8)
+						state:AddFeed("😬 Crickets. Nobody laughed. Painful silence.")
+					end
+				end,
+			},
+			{
+				text = "Watch from the audience",
+				effects = { Happiness = 3 },
+				feedText = "Played it safe. Enjoyed watching others perform.",
+			},
+			{
+				text = "⭐ [Celebrity] Blow everyone away!",
+				effects = { Happiness = 30, Fame = 10 },
+				requiresGamepass = "CELEBRITY",
+				gamepassEmoji = "⭐",
+				feedText = "⭐ Your performance was LEGENDARY! Video went viral locally! Future star!",
+				setFlags = { school_superstar = true, talent_discovered = true },
+			},
+		},
+	},
+	{
+		id = "premium_school_bully_showdown",
+		title = "Bully Confrontation!",
+		emoji = "😤",
+		text = "The school bully has been targeting you for weeks. Today they pushed you in front of everyone. The whole cafeteria is watching. What do you do?",
+		question = "How do you respond?",
+		minAge = 8, maxAge = 17,
+		baseChance = 0.45,
+		cooldown = 3,
+		stage = STAGE,
+		category = "conflict",
+		tags = { "school", "bully", "conflict" },
+		choices = {
+			{
+				text = "Stand up to them verbally",
+				effects = {},
+				feedText = "Standing your ground...",
+				onResolve = function(state)
+					local roll = math.random()
+					if roll < 0.50 then
+						state:ModifyStat("Happiness", 12)
+						state:AddFeed("😤 You stood up to them and they backed down! Respect earned!")
+						state.Flags = state.Flags or {}
+						state.Flags.stood_up_to_bully = true
+					else
+						state:ModifyStat("Happiness", -8)
+						state:AddFeed("😤 They didn't back down. Tension escalated. Teacher intervened.")
+					end
+				end,
+			},
+			{
+				text = "Report to a teacher",
+				effects = { Happiness = 2 },
+				feedText = "The adult way to handle it. Teacher took action.",
+			},
+			{
+				text = "Fight back!",
+				effects = {},
+				feedText = "Fists flying...",
+				triggersCombat = true,
+				onResolve = function(state)
+					local roll = math.random()
+					if roll < 0.40 then
+						state:ModifyStat("Happiness", 10)
+						state:ModifyStat("Health", -5)
+						state:AddFeed("👊 You won the fight! Bully won't mess with you again! But detention...")
+					else
+						state:ModifyStat("Happiness", -15)
+						state:ModifyStat("Health", -15)
+						state:AddFeed("👊 You lost the fight AND got suspended. Bad day.")
+					end
+				end,
+			},
+			{
+				text = "⚡ [God Mode] Make them regret everything",
+				effects = { Happiness = 25 },
+				requiresGamepass = "GOD_MODE",
+				gamepassEmoji = "⚡",
+				feedText = "⚡ God Mode! The bully suddenly tripped and fell in front of everyone. Karma!",
+			},
+		},
+	},
+	{
+		id = "premium_surprise_party",
+		title = "Surprise Birthday Party!",
+		emoji = "🎂",
+		text = "Your friends threw you a surprise birthday party! Everyone you know is here!",
+		question = "How do you react?",
+		minAge = 10, maxAge = 70,
+		baseChance = 0.3,
+		cooldown = 5,
+		oneTime = false,
+		maxOccurrences = 3,
+		stage = STAGE,
+		category = "social",
+		tags = { "birthday", "friends", "celebration" },
+		choices = {
+			{
+				text = "Party all night! 🎉",
+				effects = { Happiness = 20, Health = -3 },
+				feedText = "🎂 Best birthday EVER! Dancing, cake, and amazing memories!",
+			},
+			{
+				text = "Give a heartfelt speech",
+				effects = { Happiness = 15 },
+				feedText = "🎂 You thanked everyone. Some people teared up. Beautiful moment.",
+			},
+			{
+				text = "👑 [Royalty] Throw a royal-scale celebration!",
+				effects = { Happiness = 30, Fame = 5 },
+				requiresGamepass = "ROYALTY",
+				gamepassEmoji = "👑",
+				feedText = "👑 A birthday fit for royalty! Catered, entertainment, fireworks!",
+			},
+			{
+				text = "⭐ [Celebrity] Live-stream the party!",
+				effects = { Happiness = 20, Fame = 15, Money = 2000 },
+				requiresGamepass = "CELEBRITY",
+				gamepassEmoji = "⭐",
+				feedText = "⭐ 100K people watched your birthday party live! Brand deals incoming!",
+			},
+		},
+	},
+	{
+		id = "premium_neighborhood_dispute",
+		title = "Neighbor Dispute!",
+		emoji = "🏠",
+		text = "Your neighbor is doing renovations at 6 AM on a Saturday. The noise is unbearable! They refuse to stop.",
+		question = "How do you handle this?",
+		minAge = 20, maxAge = 70,
+		baseChance = 0.4,
+		cooldown = 4,
+		stage = STAGE,
+		category = "social",
+		tags = { "neighbors", "conflict", "home" },
+		choices = {
+			{
+				text = "Talk to them calmly",
+				effects = {},
+				feedText = "Approaching diplomatically...",
+				onResolve = function(state)
+					local roll = math.random()
+					if roll < 0.50 then
+						state:ModifyStat("Happiness", 8)
+						state:AddFeed("🏠 They apologized and agreed to start later! Good neighbors!")
+					else
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("🏠 They said 'deal with it.' No progress.")
+					end
+				end,
+			},
+			{
+				text = "Call noise complaint",
+				effects = { Happiness = 3 },
+				feedText = "🏠 Filed a complaint. They got a warning. Passive-aggressive tension now.",
+			},
+			{
+				text = "🔫 [Mafia] Have the family 'persuade' them",
+				effects = { Happiness = 15 },
+				requiresGamepass = "MAFIA",
+				requiresFlags = { in_mob = true },
+				gamepassEmoji = "🔫",
+				feedText = "🔫 Two guys in suits had a chat with your neighbor. Renovations now happen at reasonable hours.",
+				onResolve = function(state)
+					ensureMobState(state)
+					state.MobState.heat = (state.MobState.heat or 0) + 5
+				end,
+			},
+			{
+				text = "⚡ [God Mode] Soundproof your house instantly",
+				effects = { Happiness = 20, Money = -500 },
+				requiresGamepass = "GOD_MODE",
+				gamepassEmoji = "⚡",
+				feedText = "⚡ Your house is now perfectly soundproofed! Peace and quiet!",
+			},
+		},
+	},
+	{
+		id = "premium_lottery_near_miss",
+		title = "ALMOST Won the Lottery!",
+		emoji = "🎰",
+		text = "You bought a lottery ticket and... ONE NUMBER OFF from the jackpot! $50 million was RIGHT THERE!",
+		question = "How do you cope?",
+		minAge = 18, maxAge = 80,
+		baseChance = 0.2,
+		cooldown = 5,
+		oneTime = true,
+		stage = STAGE,
+		category = "finance",
+		tags = { "money", "lottery", "luck" },
+		choices = {
+			{
+				text = "Scream into a pillow",
+				effects = { Happiness = -10 },
+				feedText = "🎰 SO CLOSE! The pain of what could have been...",
+			},
+			{
+				text = "Buy another ticket",
+				effects = { Money = -20, Happiness = 3 },
+				feedText = "🎰 Lightning doesn't strike twice... right? Right?!",
+			},
+			{
+				text = "⚡ [God Mode] Redo the numbers",
+				effects = { Happiness = 30, Money = 500000 },
+				requiresGamepass = "GOD_MODE",
+				gamepassEmoji = "⚡",
+				feedText = "⚡ God Mode! You 'adjusted' the numbers. $500,000 WINNER!",
+			},
+			{
+				text = "👑 [Royalty] Laugh it off - you're already rich",
+				effects = { Happiness = 10 },
+				requiresGamepass = "ROYALTY",
+				requiresFlags = { is_royalty = true },
+				gamepassEmoji = "👑",
+				feedText = "👑 As royalty, $50 million is pocket change. But still... so close!",
+			},
+		},
+	},
+	{
+		id = "premium_job_interview_disaster",
+		title = "Interview Gone Wrong!",
+		emoji = "💼",
+		text = "You're in a job interview and accidentally called the interviewer by the WRONG NAME. Now you're sweating bullets.",
+		question = "How do you recover?",
+		minAge = 18, maxAge = 55,
+		baseChance = 0.4,
+		cooldown = 4,
+		stage = STAGE,
+		category = "career",
+		tags = { "job", "interview", "awkward" },
+		eligibility = function(state)
+			return not state.CurrentJob or (state.Flags and state.Flags.looking_for_work)
+		end,
+		choices = {
+			{
+				text = "Apologize and power through",
+				effects = {},
+				feedText = "Trying to recover...",
+				onResolve = function(state)
+					local roll = math.random()
+					if roll < 0.40 then
+						state:ModifyStat("Happiness", 10)
+						state:AddFeed("💼 They laughed it off! You got the job!")
+					else
+						state:ModifyStat("Happiness", -8)
+						state:AddFeed("💼 The awkwardness never recovered. 'We'll call you.' They won't.")
+					end
+				end,
+			},
+			{
+				text = "Make a joke about it",
+				effects = {},
+				feedText = "Using humor...",
+				onResolve = function(state)
+					local roll = math.random()
+					if roll < 0.55 then
+						state:ModifyStat("Happiness", 12)
+						state:AddFeed("💼 They cracked up! 'We need someone with humor!' Hired!")
+					else
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("💼 Joke didn't land. Interview over early.")
+					end
+				end,
+			},
+			{
+				text = "⚡ [God Mode] Rewind time and nail it",
+				effects = { Happiness = 20 },
+				requiresGamepass = "GOD_MODE",
+				gamepassEmoji = "⚡",
+				feedText = "⚡ God Mode! Perfect interview! They offered you MORE than advertised!",
+			},
+			{
+				text = "⭐ [Celebrity] They recognize you instead!",
+				effects = { Happiness = 15 },
+				requiresGamepass = "CELEBRITY",
+				gamepassEmoji = "⭐",
+				feedText = "⭐ 'Wait, aren't you famous?!' Interview became a fan moment!",
+			},
+		},
+	},
+	{
+		id = "premium_pet_emergency",
+		title = "Pet Emergency!",
+		emoji = "🐕",
+		text = "Your pet is acting strange and lethargic. The vet says emergency surgery is needed - $3,000!",
+		question = "What do you do?",
+		minAge = 10, maxAge = 80,
+		baseChance = 0.35,
+		cooldown = 5,
+		stage = STAGE,
+		category = "pets",
+		tags = { "pet", "emergency", "medical" },
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			return flags.has_pet or flags.dog_owner or flags.cat_owner or flags.pet_owner
+		end,
+		choices = {
+			{
+				text = "Pay for the surgery ($3,000)",
+				effects = {},
+				feedText = "Paying for surgery...",
+				onResolve = function(state)
+					if (state.Money or 0) < 3000 then
+						state:ModifyStat("Happiness", -15)
+						state:AddFeed("🐕 Can't afford the surgery... this is heartbreaking.")
+						return
+					end
+					state.Money = math.max(0, (state.Money or 0) - 3000)
+					local roll = math.random()
+					if roll < 0.80 then
+						state:ModifyStat("Happiness", 15)
+						state:AddFeed("🐕 Surgery was successful! Your pet is recovering!")
+					else
+						state:ModifyStat("Happiness", -20)
+						state:AddFeed("🐕 The surgery had complications... your pet didn't make it.")
+						state.Flags = state.Flags or {}
+						state.Flags.lost_pet = true
+					end
+				end,
+			},
+			{
+				text = "Start a GoFundMe",
+				effects = {},
+				feedText = "Asking for help...",
+				onResolve = function(state)
+					local roll = math.random()
+					if roll < 0.35 then
+						state:ModifyStat("Happiness", 12)
+						state:AddFeed("🐕 People donated enough! Surgery covered! Faith in humanity!")
+					else
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("🐕 Only raised $400. Not enough. Searching for other options...")
+					end
+				end,
+			},
+			{
+				text = "⚡ [God Mode] Heal your pet instantly",
+				effects = { Happiness = 25 },
+				requiresGamepass = "GOD_MODE",
+				gamepassEmoji = "⚡",
+				feedText = "⚡ God Mode! Your pet made a miraculous recovery! Good as new!",
+			},
+			{
+				text = "👑 [Royalty] Summon the royal veterinarian",
+				effects = { Happiness = 20 },
+				requiresGamepass = "ROYALTY",
+				requiresFlags = { is_royalty = true },
+				gamepassEmoji = "👑",
+				feedText = "👑 The royal vet performed surgery in your palace. Best care money can buy!",
+			},
+		},
+	},
+	{
+		id = "premium_caught_in_rain",
+		title = "Caught in a Storm!",
+		emoji = "🌧️",
+		text = "You're caught outside in a massive thunderstorm! Lightning, flooding, the works!",
+		question = "What's your move?",
+		minAge = 8, maxAge = 80,
+		baseChance = 0.35,
+		cooldown = 4,
+		stage = STAGE,
+		category = "random",
+		tags = { "weather", "adventure", "random" },
+		choices = {
+			{
+				text = "Run for shelter!",
+				effects = { Health = -3, Happiness = -2 },
+				feedText = "🌧️ Soaked but safe! Your phone survived... barely.",
+			},
+			{
+				text = "Dance in the rain!",
+				effects = { Happiness = 10, Health = -5 },
+				feedText = "🌧️ Who cares about getting wet?! Life is beautiful!",
+				setFlags = { free_spirit = true },
+			},
+			{
+				text = "⚡ [God Mode] Stop the rain",
+				effects = { Happiness = 15 },
+				requiresGamepass = "GOD_MODE",
+				gamepassEmoji = "⚡",
+				feedText = "⚡ You looked up and the clouds parted. Sun appeared. People stared in awe.",
+			},
+		},
+	},
+	{
+		id = "premium_random_act_of_kindness",
+		title = "Witnessing Kindness",
+		emoji = "💝",
+		text = "You see someone struggling to carry heavy bags. They look exhausted and about to give up.",
+		question = "Do you help?",
+		minAge = 8, maxAge = 80,
+		baseChance = 0.4,
+		cooldown = 3,
+		stage = STAGE,
+		category = "social",
+		tags = { "kindness", "community", "social" },
+		choices = {
+			{
+				text = "Help them carry bags",
+				effects = { Happiness = 10, Health = -2 },
+				feedText = "💝 They were so grateful! Turns out they were moving in next door. New friend!",
+				setFlags = { kind_person = true },
+			},
+			{
+				text = "Buy them an Uber/taxi",
+				effects = { Happiness = 8, Money = -20 },
+				feedText = "💝 'God bless you!' they said. $20 well spent.",
+			},
+			{
+				text = "Keep walking",
+				effects = { Happiness = -3 },
+				feedText = "💝 You feel guilty for not helping...",
+			},
+			{
+				text = "👑 [Royalty] Have your staff help them",
+				effects = { Happiness = 15, Fame = 3 },
+				requiresGamepass = "ROYALTY",
+				requiresFlags = { is_royalty = true },
+				gamepassEmoji = "👑",
+				feedText = "👑 Your royal staff carried everything AND gave them a gift basket!",
+			},
+		},
+	},
+	{
+		id = "premium_cooking_disaster",
+		title = "Kitchen Catastrophe!",
+		emoji = "🔥",
+		text = "You tried cooking a fancy dinner and... the kitchen is now on fire. Smoke alarms screaming!",
+		question = "WHAT DO YOU DO?!",
+		minAge = 16, maxAge = 70,
+		baseChance = 0.35,
+		cooldown = 5,
+		stage = STAGE,
+		category = "random",
+		tags = { "cooking", "disaster", "home" },
+		choices = {
+			{
+				text = "Grab the fire extinguisher!",
+				effects = {},
+				feedText = "Fighting the fire...",
+				onResolve = function(state)
+					local roll = math.random()
+					if roll < 0.70 then
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("🔥 Fire's out! Kitchen is a mess but no real damage!")
+					else
+						state.Money = math.max(0, (state.Money or 0) - math.random(500, 2000))
+						state:ModifyStat("Happiness", -10)
+						state:AddFeed("🔥 Kitchen damage. Repair costs incoming...")
+					end
+				end,
+			},
+			{
+				text = "Order pizza instead",
+				effects = { Happiness = 5, Money = -30 },
+				feedText = "🍕 You know what? Pizza was the right call all along.",
+			},
+			{
+				text = "⚡ [God Mode] Reverse time and order takeout",
+				effects = { Happiness = 15 },
+				requiresGamepass = "GOD_MODE",
+				gamepassEmoji = "⚡",
+				feedText = "⚡ What kitchen fire? You've been eating takeout the whole time!",
+			},
+		},
+	},
+	{
+		id = "premium_social_media_drama",
+		title = "Social Media Blow-up!",
+		emoji = "📱",
+		text = "Someone screenshot your old embarrassing post from years ago and it's going VIRAL for all the wrong reasons! People are quote-tweeting and roasting you!",
+		question = "How do you handle cancel culture?",
+		minAge = 14, maxAge = 45,
+		baseChance = 0.3,
+		cooldown = 5,
+		stage = STAGE,
+		category = "social_media",
+		tags = { "social_media", "drama", "cancel" },
+		choices = {
+			{
+				text = "Apologize sincerely",
+				effects = {},
+				feedText = "Posting an apology...",
+				onResolve = function(state)
+					local roll = math.random()
+					if roll < 0.50 then
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("📱 People accepted your apology. 'Growth is beautiful' trending.")
+					else
+						state:ModifyStat("Happiness", -8)
+						state:AddFeed("📱 Apology made it worse. 'Clout chasing!' 'Not genuine!' Ouch.")
+					end
+				end,
+			},
+			{
+				text = "Go private and wait it out",
+				effects = { Happiness = -5 },
+				feedText = "📱 Went dark. In a week, everyone forgot about it. Internet memory is short.",
+			},
+			{
+				text = "Double down with humor",
+				effects = {},
+				feedText = "Responding with jokes...",
+				onResolve = function(state)
+					local roll = math.random()
+					if roll < 0.45 then
+						state:ModifyStat("Happiness", 15)
+						state:AddFeed("📱 Your response was HILARIOUS! People are now fans! Turned haters into supporters!")
+					else
+						state:ModifyStat("Happiness", -12)
+						state:AddFeed("📱 Humor didn't help. Trending for all the wrong reasons.")
+					end
+				end,
+			},
+			{
+				text = "⭐ [Celebrity] PR team handles it perfectly",
+				effects = { Happiness = 20, Fame = 5 },
+				requiresGamepass = "CELEBRITY",
+				gamepassEmoji = "⭐",
+				feedText = "⭐ Your PR team turned it into a redemption story! More followers than before!",
+			},
+		},
+	},
+	{
+		id = "premium_road_trip_adventure",
+		title = "Spontaneous Road Trip!",
+		emoji = "🚗",
+		text = "Your best friend calls at midnight: 'Pack a bag, we're driving to the coast!' An impromptu road trip adventure!",
+		question = "Do you go?",
+		minAge = 16, maxAge = 50,
+		baseChance = 0.35,
+		cooldown = 4,
+		stage = STAGE,
+		category = "random",
+		tags = { "adventure", "friends", "travel" },
+		choices = {
+			{
+				text = "ABSOLUTELY! Let's GO!",
+				effects = {},
+				feedText = "Road trip time!",
+				onResolve = function(state)
+					local roll = math.random()
+					if roll < 0.60 then
+						state:ModifyStat("Happiness", 25)
+						state:AddFeed("🚗 BEST ROAD TRIP EVER! Sunrise on the beach, gas station snacks, singing in the car! Core memory!")
+					elseif roll < 0.85 then
+						state:ModifyStat("Happiness", 10)
+						state.Money = math.max(0, (state.Money or 0) - math.random(100, 300))
+						state:AddFeed("🚗 Fun trip but car broke down halfway. Had to get towed. Still a good story!")
+					else
+						state:ModifyStat("Happiness", -5)
+						state:ModifyStat("Health", -5)
+						state:AddFeed("🚗 Terrible weather. Got sick. Car got a flat. Never again.")
+					end
+				end,
+			},
+			{
+				text = "Can't - have responsibilities",
+				effects = { Happiness = -5 },
+				feedText = "🚗 You watched their Instagram stories from bed. FOMO is painful.",
+			},
+			{
+				text = "⚡ [God Mode] Teleport there instantly!",
+				effects = { Happiness = 30 },
+				requiresGamepass = "GOD_MODE",
+				gamepassEmoji = "⚡",
+				feedText = "⚡ Skipped the boring drive! Already on the beach! Perfect vacation!",
+			},
+		},
+	},
+	{
+		id = "premium_startup_idea",
+		title = "Million Dollar Idea!",
+		emoji = "💡",
+		text = "You just had an INCREDIBLE business idea in the shower! It could genuinely change everything... or fail spectacularly.",
+		question = "What do you do with this idea?",
+		minAge = 18, maxAge = 55,
+		baseChance = 0.3,
+		cooldown = 5,
+		oneTime = false,
+		maxOccurrences = 2,
+		stage = STAGE,
+		category = "career",
+		tags = { "business", "entrepreneurship", "startup" },
+		choices = {
+			{
+				text = "Quit your job and go ALL IN",
+				effects = {},
+				feedText = "Taking the leap...",
+				onResolve = function(state)
+					local roll = math.random()
+					if roll < 0.20 then
+						local profit = math.random(100000, 500000)
+						state.Money = (state.Money or 0) + profit
+						state:ModifyStat("Happiness", 30)
+						state:AddFeed(string.format("💡 YOUR STARTUP BLEW UP! Made $%d in the first year! You're an entrepreneur!", profit))
+						state.Flags = state.Flags or {}
+						state.Flags.entrepreneur = true
+						state.Flags.startup_success = true
+					elseif roll < 0.50 then
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("💡 Breaking even. Not a failure but not a success... yet. Keep grinding!")
+					else
+						state.Money = math.max(0, (state.Money or 0) - math.random(5000, 20000))
+						state:ModifyStat("Happiness", -15)
+						state:AddFeed("💡 Startup failed. Lost money. Back to job searching. Expensive lesson.")
+					end
+				end,
+			},
+			{
+				text = "Build it as a side project",
+				effects = { Happiness = 5, Smarts = 3 },
+				feedText = "💡 Working on it nights and weekends. Slow but safe approach!",
+				setFlags = { side_project = true },
+			},
+			{
+				text = "🔫 [Mafia] Get 'investors' from the family",
+				effects = { Money = 50000, Happiness = 10 },
+				requiresGamepass = "MAFIA",
+				requiresFlags = { in_mob = true },
+				gamepassEmoji = "🔫",
+				feedText = "🔫 The family invested $50K. No questions asked. But they expect returns...",
+				setFlags = { mob_funded_business = true },
+				onResolve = function(state)
+					ensureMobState(state)
+					state.MobState.heat = (state.MobState.heat or 0) + 15
+				end,
+			},
+			{
+				text = "⭐ [Celebrity] Use your fame to promote it!",
+				effects = { Happiness = 20, Money = 100000 },
+				requiresGamepass = "CELEBRITY",
+				gamepassEmoji = "⭐",
+				feedText = "⭐ Posted about it to your followers and SOLD OUT in 24 hours! $100K revenue!",
+			},
+		},
+	},
+	{
+		id = "premium_dream_vacation",
+		title = "Dream Vacation Opportunity!",
+		emoji = "✈️",
+		text = "You found an incredible deal on your dream vacation! But it's leaving tomorrow and costs $5,000.",
+		question = "Do you go?",
+		minAge = 18, maxAge = 70,
+		baseChance = 0.3,
+		cooldown = 5,
+		stage = STAGE,
+		category = "random",
+		tags = { "travel", "vacation", "adventure" },
+		choices = {
+			{
+				text = "Book it! YOLO! ($5,000)",
+				effects = {},
+				feedText = "Packing bags...",
+				eligibility = function(state) return (state.Money or 0) >= 5000, "Need $5,000" end,
+				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 5000)
+					state:ModifyStat("Happiness", 25)
+					state:ModifyStat("Health", 10)
+					state:AddFeed("✈️ BEST VACATION EVER! Crystal blue water, incredible food, life-changing experience!")
+					state.Flags = state.Flags or {}
+					state.Flags.world_traveler = true
+				end,
+			},
+			{
+				text = "Can't afford it right now",
+				effects = { Happiness = -8 },
+				feedText = "✈️ Watched travel vlogs from your couch instead. Someday...",
+			},
+			{
+				text = "👑 [Royalty] Fly first class on a private jet!",
+				effects = { Happiness = 30, Fame = 5 },
+				requiresGamepass = "ROYALTY",
+				requiresFlags = { is_royalty = true },
+				gamepassEmoji = "👑",
+				feedText = "👑 Private royal jet to a private island! The commoners can dream!",
+			},
+			{
+				text = "⚡ [God Mode] Teleport there for free!",
+				effects = { Happiness = 30, Health = 15 },
+				requiresGamepass = "GOD_MODE",
+				gamepassEmoji = "⚡",
+				feedText = "⚡ Blinked and you were there! No flight, no cost, pure paradise!",
+			},
+		},
+	},
+	{
+		id = "premium_identity_crisis",
+		title = "Identity Stolen!",
+		emoji = "🔒",
+		text = "Someone has stolen your identity! Credit cards opened in your name, bank accounts drained, your credit score is tanking!",
+		question = "How do you fight back?",
+		minAge = 18, maxAge = 70,
+		baseChance = 0.25,
+		cooldown = 8,
+		oneTime = true,
+		stage = STAGE,
+		category = "crime",
+		tags = { "identity_theft", "crime", "money" },
+		blockedByFlags = { in_prison = true },
+		choices = {
+			{
+				text = "File police report and freeze credit",
+				effects = {},
+				feedText = "Taking official action...",
+				onResolve = function(state)
+					local roll = math.random()
+					local loss = math.random(2000, 10000)
+					state.Money = math.max(0, (state.Money or 0) - loss)
+					if roll < 0.40 then
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed(string.format("🔒 Police caught the thief! But you still lost $%d in the process.", loss))
+					else
+						state:ModifyStat("Happiness", -10)
+						state:AddFeed(string.format("🔒 Case open but no leads. Lost $%d. Long road to recovery.", loss))
+					end
+				end,
+			},
+			{
+				text = "Hire a cybersecurity expert ($1,000)",
+				effects = { Money = -1000, Smarts = 3 },
+				eligibility = function(state) return (state.Money or 0) >= 1000 end,
+				feedText = "🔒 Expert tracked down the breach and locked everything down!",
+			},
+			{
+				text = "🔫 [Mafia] Have the family find them",
+				effects = { Happiness = 15 },
+				requiresGamepass = "MAFIA",
+				requiresFlags = { in_mob = true },
+				gamepassEmoji = "🔫",
+				feedText = "🔫 The family found the thief. They'll never steal again. Your money was returned... plus interest.",
+				onResolve = function(state)
+					state.Money = (state.Money or 0) + math.random(5000, 20000)
+					ensureMobState(state)
+					state.MobState.heat = (state.MobState.heat or 0) + 10
+				end,
+			},
+			{
+				text = "⚡ [God Mode] Reverse all damage instantly",
+				effects = { Happiness = 20, Money = 5000 },
+				requiresGamepass = "GOD_MODE",
+				gamepassEmoji = "⚡",
+				feedText = "⚡ God Mode! Identity restored, credit fixed, and extra $5K as compensation!",
+			},
+		},
+	},
+	{
+		id = "premium_gym_transformation",
+		title = "Fitness Transformation Challenge!",
+		emoji = "💪",
+		text = "A friend challenged you to a 90-day fitness transformation. Social media accountability and everything!",
+		question = "Do you accept the challenge?",
+		minAge = 16, maxAge = 60,
+		baseChance = 0.35,
+		cooldown = 5,
+		stage = STAGE,
+		category = "health",
+		tags = { "fitness", "health", "challenge" },
+		choices = {
+			{
+				text = "Accept and go HARD!",
+				effects = {},
+				feedText = "Day 1 of 90...",
+				onResolve = function(state)
+					local roll = math.random()
+					if roll < 0.45 then
+						state:ModifyStat("Health", 20)
+						state:ModifyStat("Looks", 10)
+						state:ModifyStat("Happiness", 15)
+						state:AddFeed("💪 TRANSFORMATION COMPLETE! You look and feel AMAZING! Before/after is insane!")
+						state.Flags = state.Flags or {}
+						state.Flags.fitness_transformation = true
+					elseif roll < 0.75 then
+						state:ModifyStat("Health", 10)
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("💪 Didn't finish all 90 days but still improved! Progress is progress!")
+					else
+						state:ModifyStat("Health", 3)
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("💪 Quit after 2 weeks. The couch was calling...")
+					end
+				end,
+			},
+			{
+				text = "Decline - not ready yet",
+				effects = { Happiness = -3 },
+				feedText = "💪 Maybe someday. Today is not that day.",
+			},
+			{
+				text = "⚡ [God Mode] Get fit instantly!",
+				effects = { Health = 30, Looks = 20, Happiness = 20 },
+				requiresGamepass = "GOD_MODE",
+				gamepassEmoji = "⚡",
+				feedText = "⚡ God Mode! Skipped the pain, got the gains! Perfect physique!",
+			},
+			{
+				text = "⭐ [Celebrity] Get a personal trainer + document it",
+				effects = { Health = 25, Looks = 15, Happiness = 15, Fame = 10 },
+				requiresGamepass = "CELEBRITY",
+				gamepassEmoji = "⭐",
+				feedText = "⭐ Celebrity trainer got you shredded! The transformation video got 10M views!",
+			},
+		},
+	},
+	{
+		id = "premium_haunted_house",
+		title = "Haunted House Visit!",
+		emoji = "👻",
+		text = "Your friends dared you to spend a night in the town's 'haunted' mansion. Strange noises, cold spots, and flickering lights...",
+		question = "How do you handle the scare?",
+		minAge = 13, maxAge = 45,
+		baseChance = 0.3,
+		cooldown = 5,
+		oneTime = true,
+		stage = STAGE,
+		category = "random",
+		tags = { "horror", "adventure", "dare" },
+		choices = {
+			{
+				text = "Stay the whole night!",
+				effects = {},
+				feedText = "Settling in for a long night...",
+				onResolve = function(state)
+					local roll = math.random()
+					if roll < 0.50 then
+						state:ModifyStat("Happiness", 15)
+						state:AddFeed("👻 You survived! Nothing actually happened. Bragging rights EARNED!")
+						state.Flags = state.Flags or {}
+						state.Flags.brave = true
+					else
+						state:ModifyStat("Happiness", -10)
+						state:AddFeed("👻 A door SLAMMED on its own at 3 AM! You RAN! Still shaking!")
+					end
+				end,
+			},
+			{
+				text = "Leave after an hour",
+				effects = { Happiness = -3 },
+				feedText = "👻 'I have work tomorrow' is a valid excuse. Right? RIGHT?!",
+			},
+			{
+				text = "⚡ [God Mode] Talk to the ghosts",
+				effects = { Happiness = 25 },
+				requiresGamepass = "GOD_MODE",
+				gamepassEmoji = "⚡",
+				feedText = "⚡ God Mode! You communicated with the spirits! They're actually pretty chill!",
+				setFlags = { ghost_whisperer = true },
+			},
+		},
+	},
+	{
+		id = "premium_secret_admirer",
+		title = "Secret Admirer!",
+		emoji = "💌",
+		text = "You found a mysterious love letter in your locker/mailbox! Someone has a HUGE crush on you but won't reveal themselves!",
+		question = "What do you do?",
+		minAge = 13, maxAge = 50,
+		baseChance = 0.3,
+		cooldown = 5,
+		stage = STAGE,
+		category = "romance",
+		tags = { "romance", "mystery", "crush" },
+		choices = {
+			{
+				text = "Try to figure out who it is!",
+				effects = {},
+				feedText = "Playing detective...",
+				onResolve = function(state)
+					local roll = math.random()
+					if roll < 0.40 then
+						state:ModifyStat("Happiness", 20)
+						state:AddFeed("💌 Found them! It's someone really attractive! You went on a date!")
+					elseif roll < 0.70 then
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("💌 Never figured it out. The mystery remains... kind of romantic actually.")
+					else
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("💌 Turns out it was a prank from your friends. Hilarious. Not.")
+					end
+				end,
+			},
+			{
+				text = "Write a letter back",
+				effects = { Happiness = 8 },
+				feedText = "💌 Left a response. Now you wait... this is exciting!",
+			},
+			{
+				text = "⭐ [Celebrity] Post about it - make it content!",
+				effects = { Happiness = 10, Fame = 5 },
+				requiresGamepass = "CELEBRITY",
+				gamepassEmoji = "⭐",
+				feedText = "⭐ Fans went CRAZY trying to figure out who it was! 'Secret Admirer' is trending!",
+			},
+			{
+				text = "👑 [Royalty] Have your guards investigate",
+				effects = { Happiness = 12 },
+				requiresGamepass = "ROYALTY",
+				requiresFlags = { is_royalty = true },
+				gamepassEmoji = "👑",
+				feedText = "👑 Royal intelligence traced it to a member of a noble family! A proper courtship begins!",
+			},
+		},
+	},
+	{
+		id = "premium_technology_disaster",
+		title = "Phone Destroyed!",
+		emoji = "📱",
+		text = "Your phone just fell into water/concrete/the toilet! The screen is cracked and it won't turn on. Your ENTIRE LIFE was on that phone!",
+		question = "What now?",
+		minAge = 13, maxAge = 60,
+		baseChance = 0.35,
+		cooldown = 4,
+		stage = STAGE,
+		category = "random",
+		tags = { "technology", "disaster", "phone" },
+		choices = {
+			{
+				text = "Try rice trick + repair shop ($200)",
+				effects = {},
+				feedText = "Attempting rescue...",
+				onResolve = function(state)
+					local roll = math.random()
+					if roll < 0.40 then
+						state.Money = math.max(0, (state.Money or 0) - 200)
+						state:ModifyStat("Happiness", 10)
+						state:AddFeed("📱 IT LIVES! Repair shop saved it! $200 well spent!")
+					else
+						state.Money = math.max(0, (state.Money or 0) - 800)
+						state:ModifyStat("Happiness", -10)
+						state:AddFeed("📱 Dead. Had to buy a new phone. $800 gone. Photos are lost forever.")
+					end
+				end,
+			},
+			{
+				text = "Enjoy being phone-free",
+				effects = { Happiness = 5, Health = 3 },
+				feedText = "📱 A week without your phone. Turns out the world is... beautiful?!",
+				setFlags = { digital_detox = true },
+			},
+			{
+				text = "⚡ [God Mode] Unbreak it",
+				effects = { Happiness = 15 },
+				requiresGamepass = "GOD_MODE",
+				gamepassEmoji = "⚡",
+				feedText = "⚡ Phone reassembled itself perfectly! Even the scratches are gone!",
+			},
+		},
+	},
+	{
+		id = "premium_investment_opportunity",
+		title = "Hot Investment Tip!",
+		emoji = "📈",
+		text = "A friend swears they have insider info on the next big stock/crypto. 'Trust me, it's going to the MOON!' they say.",
+		question = "Do you invest?",
+		minAge = 18, maxAge = 70,
+		baseChance = 0.35,
+		cooldown = 4,
+		stage = STAGE,
+		category = "finance",
+		tags = { "investment", "money", "risk" },
+		choices = {
+			{
+				text = "Invest $1,000",
+				effects = {},
+				feedText = "Putting money in...",
+				eligibility = function(state) return (state.Money or 0) >= 1000, "Need $1,000" end,
+				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 1000)
+					local roll = math.random()
+					if roll < 0.25 then
+						local profit = math.random(5000, 20000)
+						state.Money = (state.Money or 0) + profit
+						state:ModifyStat("Happiness", 25)
+						state:AddFeed(string.format("📈 TO THE MOON! Your $1K turned into $%d! Your friend was RIGHT!", profit))
+					elseif roll < 0.50 then
+						state.Money = (state.Money or 0) + 2500
+						state:ModifyStat("Happiness", 10)
+						state:AddFeed("📈 Nice! Made $1,500 profit! Not bad!")
+					else
+						state:ModifyStat("Happiness", -15)
+						state:AddFeed("📈 Aaand it crashed to zero. Your friend is no longer your friend.")
+					end
+				end,
+			},
+			{
+				text = "Hard pass - sounds like a scam",
+				effects = { Happiness = 2, Smarts = 3 },
+				feedText = "📈 Wise choice. Most 'hot tips' are garbage.",
+			},
+			{
+				text = "🔫 [Mafia] Insider trade with family connections",
+				effects = { Money = 25000, Happiness = 15 },
+				requiresGamepass = "MAFIA",
+				requiresFlags = { in_mob = true },
+				gamepassEmoji = "🔫",
+				feedText = "🔫 The family has REAL insider info. Made $25K. Don't tell the SEC.",
+				onResolve = function(state)
+					ensureMobState(state)
+					state.MobState.heat = (state.MobState.heat or 0) + 20
+				end,
+			},
+			{
+				text = "⚡ [God Mode] See the future first",
+				effects = { Money = 50000, Happiness = 25 },
+				requiresGamepass = "GOD_MODE",
+				gamepassEmoji = "⚡",
+				feedText = "⚡ God Mode! Saw exactly which stocks would moon! Made $50K!",
+			},
+		},
+	},
 }
 
 return PremiumIntegratedEvents

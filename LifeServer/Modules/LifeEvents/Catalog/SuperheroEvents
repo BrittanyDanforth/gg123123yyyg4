@@ -4454,7 +4454,7 @@ SuperheroEvents.IdentityEvents = {
 				setFlags = { family_protected_event = true, family_hidden = true },
 				feedText = "🏠 You relocated your family to safety.",
 				onResolve = function(state)
-					state.Money = (state.Money or 0) - 50000
+					state.Money = math.max(0, (state.Money or 0) - 50000)
 					state:AddFeed("🔒 They're safe now, but you can't see them as often...")
 				end,
 			},

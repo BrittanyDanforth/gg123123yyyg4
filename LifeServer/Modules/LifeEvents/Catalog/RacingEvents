@@ -1022,6 +1022,286 @@ local events = {
 			},
 		},
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUPERCAR OWNER EVENTS - For players who own nice cars but aren't racers
+	-- CRITICAL FIX: "I NEVER GET A RACING EVENT WHEN I HAVE NICE CARS"
+	-- These events trigger for supercar/luxury car owners regardless of career
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "supercar_street_race_challenge",
+		emoji = "🏎️",
+		title = "Street Race Challenge!",
+		text = "At a red light, someone pulls up in a modified sports car and revs their engine. They're clearly challenging you to race!",
+		category = "career_racing",
+		weight = 15,
+		minAge = 18,
+		maxAge = 55,
+		cooldown = 3,
+		maxOccurrences = 5,
+		requiresFlags = { supercar_owner = true },
+		blockedByFlags = { in_prison = true, incarcerated = true },
+		choices = {
+			{
+				index = 1,
+				text = "Accept the challenge! 🔥",
+				effects = { Happiness = 10 },
+				feedText = "Engines roar, tires screech...",
+				onResolve = function(state, minigameResult)
+					local roll = RANDOM:NextInteger(1, 100)
+					state.Flags = state.Flags or {}
+					if roll <= 55 then
+						state.Flags.street_racer = true
+						state.Flags.racing_experience = true
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", 20)
+						end
+						if state.AddFeed then
+							state:AddFeed("🏎️ YOU WON! Left them in the dust! Your car is a BEAST!")
+						end
+					elseif roll <= 85 then
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", -5)
+						end
+						if state.AddFeed then
+							state:AddFeed("🏎️ They had nitrous! You lost but it was close. Exhilarating!")
+						end
+					else
+						-- Got caught!
+						state.Money = math.max(0, (state.Money or 0) - 2500)
+						state.Flags.criminal_record = true
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", -15)
+						end
+						if state.AddFeed then
+							state:AddFeed("🚔 BUSTED! Police caught you street racing! $2,500 fine and a night in jail!")
+						end
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Ignore them - not worth the risk",
+				effects = { Happiness = 2, Smarts = 3 },
+				feedText = "You drove away calmly. Your car doesn't need to prove anything.",
+			},
+		},
+	},
+	{
+		id = "supercar_car_meet",
+		emoji = "🚗",
+		title = "Exclusive Car Meet Invitation",
+		text = "You've been invited to an exclusive supercar meet! Ferraris, Lamborghinis, McLarens... the parking lot looks like a showroom!",
+		category = "career_racing",
+		weight = 12,
+		minAge = 18,
+		maxAge = 70,
+		cooldown = 3,
+		maxOccurrences = 4,
+		requiresFlags = { has_vehicle = true },
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			return flags.supercar_owner or flags.luxury_car or flags.ferrari_owner 
+				or flags.lambo_owner or flags.porsche_owner or flags.bugatti_owner
+		end,
+		choices = {
+			{
+				index = 1,
+				text = "Show off your ride!",
+				effects = { Happiness = 15 },
+				setFlags = { car_enthusiast = true, car_community = true },
+				feedText = "🚗 Everyone gathered around YOUR car! Made connections with other enthusiasts! What a night!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.racing_interest = true
+					if state.AddFeed then
+						state:AddFeed("🚗 Someone mentioned a track day event next month. You're tempted...")
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Network with wealthy collectors",
+				effects = { Happiness = 10, Smarts = 3 },
+				setFlags = { car_collector_network = true },
+				feedText = "🚗 Met some serious car collectors! One mentioned a rare car for sale. Connections made!",
+				onResolve = function(state)
+					state.Money = (state.Money or 0) + RANDOM:NextInteger(1000, 5000) -- Tips on investments
+				end,
+			},
+			{
+				index = 3,
+				text = "Enter the impromptu drag race",
+				effects = { Happiness = 12 },
+				feedText = "🏁 Drag racing in the parking lot...",
+				triggerMinigame = "qte",
+				minigameOptions = { difficulty = "medium" },
+				onResolve = function(state, minigameResult)
+					if minigameResult and minigameResult.success then
+						state.Flags = state.Flags or {}
+						state.Flags.street_racer = true
+						state.Flags.discovered_racing = true
+						state.Flags.racing_experience = true
+						state.Money = (state.Money or 0) + RANDOM:NextInteger(2000, 10000)
+						if state.AddFeed then
+							state:AddFeed("🏆 YOU WON THE DRAG RACE! People are saying you've got natural talent!")
+						end
+					else
+						if state.AddFeed then
+							state:AddFeed("🏎️ Lost the race but what a rush! Maybe you should look into track days...")
+						end
+					end
+				end,
+			},
+		},
+	},
+	{
+		id = "supercar_track_day",
+		emoji = "🏁",
+		title = "Track Day Experience!",
+		text = "A local racing circuit is hosting a 'Supercar Track Day' where owners can push their cars to the limit on a real track!",
+		category = "career_racing",
+		weight = 10,
+		minAge = 18,
+		maxAge = 65,
+		cooldown = 3,
+		maxOccurrences = 3,
+		requiresFlags = { has_vehicle = true },
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			return flags.supercar_owner or flags.luxury_car or flags.car_enthusiast
+		end,
+		choices = {
+			{
+				index = 1,
+				text = "Pay for the track day ($500)",
+				effects = { Happiness = 20, Health = 5, Money = -500 },
+				setFlags = { track_day_experience = true, racing_interest = true },
+				feedText = "🏁 INCREDIBLE! You hit 180mph on the straight! The adrenaline is UNREAL!",
+				onResolve = function(state)
+					if (state.Money or 0) < 500 then
+						if state.AddFeed then
+							state:AddFeed("💸 Can't afford the track day fee!")
+						end
+						return
+					end
+					state.Flags = state.Flags or {}
+					state.Flags.racing_experience = true
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 30 then
+						state.Flags.discovered_racing = true
+						state.Flags.on_racing_path = true
+						if state.AddFeed then
+							state:AddFeed("🏁 A racing instructor said you have SERIOUS talent! Offered you lessons!")
+						end
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "VIP package with pro instruction ($2,000)",
+				effects = { Happiness = 25, Health = 5, Smarts = 5, Money = -2000 },
+				setFlags = { track_day_experience = true, pro_instruction = true, racing_interest = true },
+				feedText = "🏁 One-on-one with a former F1 driver! They taught you racing lines, braking points, everything!",
+				onResolve = function(state)
+					if (state.Money or 0) < 2000 then
+						if state.AddFeed then
+							state:AddFeed("💸 Can't afford the VIP package!")
+						end
+						return
+					end
+					state.Flags = state.Flags or {}
+					state.Flags.racing_experience = true
+					state.Flags.discovered_racing = true
+					state.Flags.racing_aspirant = true
+					state.Flags.on_racing_path = true
+					if state.AddFeed then
+						state:AddFeed("🏆 The instructor said you're a natural! This could be a new career!")
+					end
+				end,
+			},
+			{
+				index = 3,
+				text = "Just watch - too scared to drive fast",
+				effects = { Happiness = 5 },
+				feedText = "Watched from the sidelines. Those cars are FAST. Maybe next time.",
+			},
+		},
+	},
+	{
+		id = "supercar_cruise_invite",
+		emoji = "🌅",
+		title = "Supercar Cruise Night",
+		text = "An exclusive group of exotic car owners is doing a canyon cruise this weekend. Winding mountain roads, beautiful views, and incredible machines!",
+		category = "career_racing",
+		weight = 10,
+		minAge = 21,
+		maxAge = 65,
+		cooldown = 4,
+		maxOccurrences = 3,
+		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			local flags = state.Flags or {}
+			return flags.supercar_owner or flags.ferrari_owner or flags.lambo_owner 
+				or flags.bugatti_owner or flags.mclaren_owner
+		end,
+		choices = {
+			{
+				index = 1,
+				text = "Join the cruise!",
+				effects = { Happiness = 20 },
+				setFlags = { car_enthusiast = true },
+				feedText = "🌅 What an experience! 20 supercars in formation through mountain roads. Unforgettable!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.car_community = true
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 20 then
+						if state.AddFeed then
+							state:AddFeed("🌅 A tech billionaire in the group offered you a business opportunity!")
+						end
+						state.Money = (state.Money or 0) + RANDOM:NextInteger(5000, 25000)
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Lead the pack - push the pace!",
+				effects = { Happiness = 15, Health = -5 },
+				feedText = "🏎️ Leading the convoy at speed...",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 60 then
+						state.Flags = state.Flags or {}
+						state.Flags.street_racer = true
+						if state.ModifyStat then
+							state:ModifyStat("Happiness", 25)
+						end
+						if state.AddFeed then
+							state:AddFeed("🏎️ You led the pack like a PRO! Everyone was impressed by your driving!")
+						end
+					elseif roll <= 90 then
+						if state.AddFeed then
+							state:AddFeed("🏎️ Fun cruise but one close call in a tight corner. Heart-pumping!")
+						end
+					else
+						-- Minor incident
+						state.Money = math.max(0, (state.Money or 0) - RANDOM:NextInteger(5000, 15000))
+						if state.AddFeed then
+							state:AddFeed("💥 Scraped a guardrail! Your beautiful car has damage. Expensive repair...")
+						end
+					end
+				end,
+			},
+			{
+				index = 3,
+				text = "Can't make it this time",
+				effects = { Happiness = -3 },
+				feedText = "Missed out. They posted amazing videos. FOMO is real.",
+			},
+		},
+	},
 }
 
 return events
