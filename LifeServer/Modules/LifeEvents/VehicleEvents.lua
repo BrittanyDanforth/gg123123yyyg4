@@ -1727,7 +1727,6 @@ VehicleEvents.events = {
             },
         },
     },
-}
 
     -- ═══════════════════════════════════════════════════════════════════════════════
     -- BEATER CAR WITH ENGINE UPGRADES: Fun events when a cheap car has good perf
