@@ -16810,28 +16810,31 @@ function LifeBackend:tickCareer(state)
 		jobId:find("creator") or jobId:find("gamer") or jobId:find("racer") or
 		jobId:find("athlete") or jobId:find("musician") or jobId:find("actor")
 
-	-- CRITICAL FIX: Lower threshold for talent careers (60% vs 80% for regular jobs)
-	-- Talent careers: 60% progress, 50% performance needed
-	-- Regular jobs: 80% progress, 70% performance needed
-	local progressThreshold = isTalentCareer and 60 or 80
-	local performanceThreshold = isTalentCareer and 50 or 70
+	-- CRITICAL FIX: Promotion thresholds - talent careers need less progress but STILL need time
+	-- Talent careers: 65% progress, 55% performance, minimum 2 years at job
+	-- Regular jobs: 80% progress, 70% performance, minimum 3 years at job
+	-- Previous bug: talent careers promoted every 1 year with 3x chance = unrealistically fast
+	local progressThreshold = isTalentCareer and 65 or 80
+	local performanceThreshold = isTalentCareer and 55 or 70
+	local minYearsAtJob = isTalentCareer and 2 or 3  -- CRITICAL: Minimum years before promotion!
 
-	if info.promotionProgress >= progressThreshold and info.performance >= performanceThreshold and (info.yearsAtJob or 0) >= 1 then
+	if info.promotionProgress >= progressThreshold and info.performance >= performanceThreshold and (info.yearsAtJob or 0) >= minYearsAtJob then
 		-- Check if we already tried this year
 		local lastAutoPromoAge = info.lastAutoPromoAttemptAge or 0
 		if (state.Age or 0) > lastAutoPromoAge then
 			info.lastAutoPromoAttemptAge = state.Age
 
-			-- CRITICAL FIX: Higher auto-promotion chance, ESPECIALLY for talent-based careers
-			-- Ensure promotionProgress is a valid number
+			-- CRITICAL FIX: Balanced auto-promotion chances
+			-- Previous bug: talent careers had 3x multiplier = promoted almost every year
+			-- Now: talent careers get 1.5x (meaningful but not guaranteed)
 			local safeProgress = tonumber(info.promotionProgress) or 0
 			local baseChance = math.max(0, (safeProgress - 50) / 100)  -- 10% at 60%, 50% at 100%
 
 			if isTalentCareer then
-				baseChance = baseChance * 3.0  -- 30% at 60%, 150% (capped to 95%) at 100% for talent careers
+				baseChance = baseChance * 1.5  -- 15% at 60%, 75% at 100% for talent careers (was 3x!)
 			end
 
-			local autoPromoChance = math.min(0.95, math.max(0, baseChance))  -- Cap at 95%, floor at 0%
+			local autoPromoChance = math.min(0.85, math.max(0, baseChance))  -- Cap at 85% (was 95%), floor at 0%
 
 			if RANDOM:NextNumber() < autoPromoChance then
 				-- Find next job in career track
@@ -17491,7 +17494,22 @@ function LifeBackend:tickVehicleDepreciation(state)
 						vehicle.reliability = math.min(100, (vehicle.reliability or 30) + 15) -- Repair fixes some reliability
 						state.Flags = state.Flags or {}
 						state.Flags.car_broke_down = true
-						appendFeed(state, string.format("🚗💨 Your %s broke down! Emergency repair cost $%d. Consider regular maintenance!", vehicle.name or "car", repairCost))
+						-- CRITICAL FIX: Use appropriate language for non-car vehicles
+						local vName = vehicle.name or "vehicle"
+						local vNameLower = vName:lower()
+						local breakdownEmoji = "🚗💨"
+						local breakdownMsg = "broke down"
+						if vNameLower:find("jet") then
+							breakdownEmoji = "✈️⚠️"
+							breakdownMsg = "had a mechanical issue"
+						elseif vNameLower:find("yacht") or vNameLower:find("boat") then
+							breakdownEmoji = "🛥️⚠️"
+							breakdownMsg = "had engine trouble"
+						elseif vNameLower:find("helicopter") then
+							breakdownEmoji = "🚁⚠️"
+							breakdownMsg = "needed emergency repairs"
+						end
+						appendFeed(state, string.format("%s Your %s %s! Repair cost $%d. Consider regular maintenance!", breakdownEmoji, vName, breakdownMsg, repairCost))
 					end
 				end
 				
@@ -30670,7 +30688,28 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 		end
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- FIRST CAR CELEBRATION
+		-- LUXURY NON-CAR VEHICLE CELEBRATION (Jet, Yacht, Helicopter)
+		-- CRITICAL FIX: These should NOT show "FIRST CAR!" - they're not cars!
+		-- ═══════════════════════════════════════════════════════════════════════════════
+	elseif assetType == "Vehicles" and (assetLower:find("jet") or assetLower:find("yacht") or assetLower:find("helicopter") or assetLower:find("boat")) then
+		local luxuryEmoji = assetLower:find("jet") and "✈️" or (assetLower:find("yacht") and "🛥️" or "🚁")
+		local luxuryTitle = assetLower:find("jet") and "PRIVATE JET! ✈️" or (assetLower:find("yacht") and "YACHT LIFE! 🛥️" or "NEW VEHICLE! 🎉")
+		local luxuryMessages = {
+			luxuryEmoji .. " You just bought a %s! The ultimate luxury! You've truly MADE IT!",
+			luxuryEmoji .. " A %s is now YOURS! This is how the elite travel!",
+			luxuryEmoji .. " %s acquired! Your lifestyle just went to a whole new level!",
+		}
+		feed = string.format(luxuryMessages[RANDOM:NextInteger(1, #luxuryMessages)], asset.name)
+		showPopup = true
+		popupData = {
+			emoji = luxuryEmoji,
+			title = luxuryTitle,
+			body = string.format("You now own a %s! This is billionaire-level living!", asset.name),
+			wasSuccess = true,
+		}
+
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- FIRST CAR CELEBRATION (actual cars only, NOT jets/yachts)
 		-- ═══════════════════════════════════════════════════════════════════════════════
 	elseif assetType == "Vehicles" and not state.Flags.first_car_celebrated then
 		local firstCarMessages = {

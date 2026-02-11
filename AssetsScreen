@@ -2402,14 +2402,43 @@ end
 -- Works for ALL asset types: properties, vehicles, and items
 -- Options: Quick Sell (instant, lower price), Negotiate (back-and-forth for better price), or Cancel
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- Track negotiate attempts per asset per year to prevent spam
+-- Key: assetId, Value: { age = lastAttemptAge, attempts = totalAttempts }
+AssetsScreen._negotiateHistory = AssetsScreen._negotiateHistory or {}
+
 function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 	local currentValue = item.value or item.price or 0
 	local resaleModifier = item.resaleModifier or 0.70
 	local adjustedValue = math.floor(currentValue * resaleModifier) -- Actual resale base value
-	local baseOffer = math.floor(adjustedValue * 0.65) -- Buyer starts at 65% of adjusted value
-	local fairPrice = math.floor(adjustedValue * 0.70) -- Quick sell price (70%)
-	local bestPrice = math.floor(adjustedValue * 0.85) -- Best possible negotiated price (85%)
 	local propName = item.name or "this asset"
+	local currentAge = self:getAge() or 0
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- NEGOTIATE COOLDOWN: Only 1 negotiate per asset per year
+	-- Repeated attempts on the same asset decrease value over time
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local assetKey = item.id or item.name or "unknown"
+	local history = self._negotiateHistory[assetKey]
+	local totalPriorAttempts = 0
+	
+	if history then
+		if history.age == currentAge then
+			-- Already tried to negotiate THIS asset THIS year - block it
+			if onComplete then onComplete() end
+			self:showResult(false, "You already tried selling " .. propName .. " this year. Wait until next year!", "⏳")
+			return
+		end
+		totalPriorAttempts = history.attempts or 0
+	end
+	
+	-- Diminishing returns: each prior year's attempt drops value by 5% (up to 25% total penalty)
+	local diminishPenalty = math.min(0.25, totalPriorAttempts * 0.05)
+	local effectiveValue = math.floor(adjustedValue * (1 - diminishPenalty))
+	
+	-- Better base payouts (was 65%/70%/85%, now 75%/80%/95%)
+	local baseOffer = math.floor(effectiveValue * 0.75) -- Buyer starts at 75%
+	local fairPrice = math.floor(effectiveValue * 0.80) -- Quick sell price (80%)
+	local bestPrice = math.floor(effectiveValue * 0.95) -- Best possible negotiated price (95%)
 	
 	-- Overlay
 	local overlay = Instance.new("TextButton")
@@ -2526,6 +2555,18 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 	local keepText = itemType == "property" and "❌ Keep Property" or (itemType == "vehicle" and "❌ Keep Vehicle" or "❌ Keep Item")
 	local cancelBtn = makeBtn(keepText, C.Gray400, 12)
 	
+	-- Record this negotiate attempt (counts even if cancelled - prevents spam)
+	self._negotiateHistory[assetKey] = {
+		age = currentAge,
+		attempts = totalPriorAttempts + 1,
+	}
+	
+	-- Show diminishing returns warning if applicable
+	if totalPriorAttempts > 0 and diminishPenalty > 0 then
+		offerLabel.Text = string.format("⚠️ Buyers are offering less (-%.0f%% from prior attempts)", diminishPenalty * 100)
+		offerLabel.TextColor3 = C.Amber
+	end
+	
 	-- Track state for button handlers
 	local negotiationStep = 0
 	local currentOffer = baseOffer
@@ -2573,16 +2614,16 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 		elseif negotiationStep == 2 then
 			-- Round 2: Counter-offer pushes price up 
 			local roll = math.random()
-			if roll < 0.55 then
-				currentOffer = math.floor(adjustedValue * 0.75)
+			if roll < 0.50 then
+				currentOffer = math.floor(effectiveValue * 0.85)
 				offerLabel.Text = "Buyer: " .. self:formatMoney(currentOffer) .. "\n\"Okay, I can go a bit higher.\""
 				offerLabel.TextColor3 = C.Amber
-			elseif roll < 0.85 then
-				currentOffer = math.floor(adjustedValue * 0.80)
+			elseif roll < 0.80 then
+				currentOffer = math.floor(effectiveValue * 0.90)
 				offerLabel.Text = "Buyer: " .. self:formatMoney(currentOffer) .. "\n\"This is my best offer.\""
 				offerLabel.TextColor3 = C.Green
 			else
-				currentOffer = math.floor(adjustedValue * 0.70)
+				currentOffer = math.floor(effectiveValue * 0.78)
 				offerLabel.Text = "Buyer walked! New: " .. self:formatMoney(currentOffer) .. "\n\"Take it or leave it.\""
 				offerLabel.TextColor3 = C.Red
 			end
@@ -2592,16 +2633,16 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 		elseif negotiationStep == 3 then
 			-- Round 3: Final push - risky!
 			local roll = math.random()
-			if roll < 0.35 then
+			if roll < 0.40 then
 				currentOffer = bestPrice
 				offerLabel.Text = "DEAL! " .. self:formatMoney(currentOffer) .. "\n\"Fine! You win!\""
 				offerLabel.TextColor3 = C.Green
-			elseif roll < 0.65 then
-				currentOffer = math.floor(adjustedValue * 0.78)
+			elseif roll < 0.70 then
+				currentOffer = math.floor(effectiveValue * 0.88)
 				offerLabel.Text = "Final: " .. self:formatMoney(currentOffer) .. "\n\"My absolute last offer.\""
 				offerLabel.TextColor3 = C.Amber
 			else
-				currentOffer = math.floor(adjustedValue * 0.60)
+				currentOffer = math.floor(effectiveValue * 0.72)
 				offerLabel.Text = "Pushed too hard! " .. self:formatMoney(currentOffer) .. "\n\"Lucky anyone's still interested.\""
 				offerLabel.TextColor3 = C.Red
 			end
