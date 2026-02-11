@@ -1118,14 +1118,34 @@ local events = {
 		id = "property_appreciation",
 		emoji = "📈",
 		title = "Property Value Increase!",
-		text = "Great news! The area around your property has developed significantly. New restaurants, shops, better schools. Your property value has INCREASED!",
-		question = "What's your reaction?",
+		-- CRITICAL FIX: Dynamic text showing actual property name and appreciation!
+		-- BUG: Old text was generic and the only choice "Consider selling" didn't actually sell
+		-- and showed a random $15K-$50K value that had nothing to do with the actual property price
+		text = function(state)
+			local prop = state.Assets and state.Assets.Properties and state.Assets.Properties[1]
+			local propName = prop and prop.name or "your property"
+			local propValue = prop and (prop.value or prop.price or 0) or 100000
+			-- Appreciation: 8-20% of current value
+			local appreciationPercent = (RANDOM:NextInteger(8, 20)) / 100
+			local appreciationAmount = math.floor(propValue * appreciationPercent)
+			local newValue = propValue + appreciationAmount
+			-- Store for use in choices
+			state._tempAppreciationPercent = appreciationPercent
+			state._tempAppreciationAmount = appreciationAmount
+			state._tempNewPropertyValue = newValue
+			if newValue >= 1000000 then
+				return string.format("Great news! The area around your %s has developed significantly. New restaurants, shops, better schools. Your property value increased by %d%% — it's now worth $%.1fM!", propName, math.floor(appreciationPercent * 100), newValue / 1000000)
+			else
+				return string.format("Great news! The area around your %s has developed significantly. New restaurants, shops, better schools. Your property value increased by %d%% — it's now worth $%dK!", propName, math.floor(appreciationPercent * 100), math.floor(newValue / 1000))
+			end
+		end,
+		question = "What do you want to do?",
 		category = "assets",
 		weight = 4,
 		minAge = 25,
 		maxAge = 90,
 		baseChance = 0.45,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		cooldown = 4,
 		blockedByFlags = { in_prison = true },
 		eligibility = function(state)
 			return hasAssetType(state, "Properties")
@@ -1134,15 +1154,148 @@ local events = {
 		choices = {
 			{
 				index = 1,
-				text = "Consider selling for profit",
-				effects = { Happiness = 8, Smarts = 2 },
-				feedText = "Your real estate investment paid off!",
+				-- CRITICAL FIX: "Sell" choice now ACTUALLY sells the property!
+				-- Uses actual property value with appreciation, not random fake numbers
+				text = "💰 Sell it for profit!",
+				effects = { Happiness = 10, Smarts = 3 },
+				feedText = "You decided to sell your property!",
 				onResolve = function(state)
-					-- Just a happy event - not forcing a sale
-					if state.AddFeed then
-						local appreciation = RANDOM:NextInteger(15000, 50000)
-						state:AddFeed(string.format("🏠 Property appreciated $%d! Smart investment!", appreciation))
+					local prop = state.Assets and state.Assets.Properties and state.Assets.Properties[1]
+					if not prop then
+						if state.AddFeed then
+							state:AddFeed("❌ Something went wrong - no property found to sell.")
+						end
+						return
 					end
+					
+					local propName = prop.name or "your property"
+					local propValue = prop.value or prop.price or 100000
+					-- Use the pre-calculated appreciated value, or recalculate
+					local newValue = state._tempNewPropertyValue or math.floor(propValue * (1 + (RANDOM:NextInteger(8, 20) / 100)))
+					-- Sell at 90% of appreciated value (good market = better resale)
+					local resaleModifier = 0.90
+					local sellPrice = math.floor(newValue * resaleModifier)
+					
+					-- Actually add the money
+					state.Money = (state.Money or 0) + sellPrice
+					
+					-- Remove the property from inventory
+					if state.Assets and state.Assets.Properties then
+						table.remove(state.Assets.Properties, 1)
+					end
+					
+					-- Clear property flags if no more properties
+					if not state.Assets.Properties or #state.Assets.Properties == 0 then
+						state.Flags = state.Flags or {}
+						state.Flags.homeowner = nil
+						state.Flags.has_property = nil
+						state.Flags.has_house = nil
+						state.Flags.luxury_homeowner = nil
+						
+						-- Clear mortgage if applicable
+						if state.Flags.mortgage_debt then
+							local mortgageOwed = state.Flags.mortgage_debt or 0
+							if sellPrice > mortgageOwed then
+								state.Money = (state.Money or 0) - mortgageOwed
+							end
+							state.Flags.mortgage_debt = nil
+							state.Flags.mortgage_trouble = nil
+						end
+						
+						-- Update HousingState - player no longer owns property
+						state.HousingState = state.HousingState or {}
+						local age = state.Age or 18
+						if age < 18 then
+							state.HousingState.status = "with_parents"
+							state.HousingState.type = "family_home"
+							state.HousingState.rent = 0
+						elseif state.Money and state.Money >= 1000 then
+							state.HousingState.status = "renter"
+							state.HousingState.type = "apartment"
+							state.HousingState.rent = math.max(500, math.min(2000, math.floor(state.Money / 20)))
+							state.HousingState.moveInYear = state.Year or 2025
+							state.HousingState.yearsWithoutPayingRent = 0
+							state.Flags.renter = true
+						else
+							state.HousingState.status = "homeless"
+							state.HousingState.type = "street"
+							state.HousingState.rent = 0
+							state.Flags.homeless = true
+							state.Flags.renter = nil
+						end
+						state.HousingState.value = nil
+					end
+					
+					-- Feed message with actual sell price
+					if state.AddFeed then
+						if sellPrice >= 1000000 then
+							state:AddFeed(string.format("🏠💰 SOLD %s for $%.1fM! Your real estate investment paid off BIG!", propName, sellPrice / 1000000))
+						else
+							state:AddFeed(string.format("🏠💰 SOLD %s for $%dK! Smart timing on that sale!", propName, math.floor(sellPrice / 1000)))
+						end
+					end
+					
+					-- Clean up temp values
+					state._tempAppreciationPercent = nil
+					state._tempAppreciationAmount = nil
+					state._tempNewPropertyValue = nil
+				end,
+			},
+			{
+				index = 2,
+				-- CRITICAL FIX: Player can choose to KEEP the property!
+				-- BUG: Old event had NO option to keep - forced "consider selling" only
+				text = "🏠 Keep it! The value might go up even more",
+				effects = { Happiness = 8, Smarts = 2 },
+				feedText = "Smart move holding onto your property!",
+				onResolve = function(state)
+					local prop = state.Assets and state.Assets.Properties and state.Assets.Properties[1]
+					if prop then
+						-- Actually UPDATE the property value to the new appreciated value
+						local newValue = state._tempNewPropertyValue
+						if not newValue then
+							-- Recalculate if temp value is missing
+							local currentVal = prop.value or prop.price or 100000
+							newValue = math.floor(currentVal * (1 + (RANDOM:NextInteger(8, 20) / 100)))
+						end
+						prop.value = newValue
+						
+						if state.AddFeed then
+							if newValue >= 1000000 then
+								state:AddFeed(string.format("🏠📈 Holding onto your property! It's now worth $%.1fM. Great investment!", newValue / 1000000))
+							else
+								state:AddFeed(string.format("🏠📈 Holding onto your property! It's now worth $%dK. Great investment!", math.floor(newValue / 1000)))
+							end
+						end
+					end
+					
+					-- Clean up temp values
+					state._tempAppreciationPercent = nil
+					state._tempAppreciationAmount = nil
+					state._tempNewPropertyValue = nil
+				end,
+			},
+			{
+				index = 3,
+				text = "😊 Nice! Good to know",
+				effects = { Happiness = 5 },
+				feedText = "Property values are looking good in your area!",
+				onResolve = function(state)
+					-- Still update the property value even if player just acknowledges
+					local prop = state.Assets and state.Assets.Properties and state.Assets.Properties[1]
+					if prop then
+						local newValue = state._tempNewPropertyValue
+						if not newValue then
+							local currentVal = prop.value or prop.price or 100000
+							newValue = math.floor(currentVal * (1 + (RANDOM:NextInteger(8, 20) / 100)))
+						end
+						prop.value = newValue
+					end
+					
+					-- Clean up temp values
+					state._tempAppreciationPercent = nil
+					state._tempAppreciationAmount = nil
+					state._tempNewPropertyValue = nil
 				end,
 			},
 		},
