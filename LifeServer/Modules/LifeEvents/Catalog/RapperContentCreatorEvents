@@ -347,86 +347,92 @@ RapperContentCreatorEvents.events = {
 					state.FameState = state.FameState or {}
 					-- CRITICAL FIX: Ensure careerPath is set so FameState gets serialized!
 					state.FameState.careerPath = state.FameState.careerPath or "rapper"
-					state.FameState.isFamous = true
+					-- CRITICAL FIX #CHAIN-FAME-1: Do NOT set isFamous=true for first track!
+					-- BUG: Setting isFamous=true immediately caused Grammy/award events to fire
+					-- for underground rappers who just recorded their first track in a basement!
+					-- isFamous should only be true when player has ACTUAL significant fame.
+					state.FameState.isFamous = false
+					state.FameState.pursuing = true -- They're pursuing fame, not famous yet!
 					state.FameState.monthlyListeners = math.random(10, 100)
 					state.FameState.totalStreams = math.random(50, 500)
 					state.FameState.totalTracks = 1
-				state.FameState.style = "trap"
-				state.Fame = math.min(100, (state.Fame or 0) + 1) -- CRITICAL FIX: Cap fame at 100
-			end,
-		},
-		{
-			text = "📚 Lyrical conscious rap - real bars, real message ($50)",
-				effects = { Happiness = 12, Smarts = 5, Health = -2, Money = -50 },  -- ENHANCED: Lyrical = smarts boost
+					state.FameState.style = "trap"
+					state.Fame = math.min(100, (state.Fame or 0) + 1)
+				end,
+			},
+			{
+				text = "📚 Lyrical conscious rap - real bars, real message ($50)",
+				effects = { Happiness = 12, Smarts = 5, Health = -2, Money = -50 },
 				setFlags = { first_track_recorded = true, lyrical_rapper = true },
 				feedText = "🎤 YOU POURED YOUR SOUL INTO THOSE BARS. 3 verses, no hook, just pure lyrics about life, struggle, and dreams. Marcus said 'yo, you actually have something to say.' The underground will respect this. It's not for everyone, but the ones who get it will REALLY get it. Posted on SoundCloud - 47 plays in the first week. Small start, big potential.",
 				eligibility = function(state) return (state.Money or 0) >= 50, "💸 Need $50 for studio time" end,
 				onResolve = function(state)
 					state.FameState = state.FameState or {}
-					-- CRITICAL FIX: Ensure careerPath is set so FameState gets serialized!
 					state.FameState.careerPath = state.FameState.careerPath or "rapper"
-					state.FameState.isFamous = true
+					state.FameState.isFamous = false
+					state.FameState.pursuing = true
 					state.FameState.monthlyListeners = math.random(10, 100)
 					state.FameState.totalStreams = math.random(50, 500)
 					state.FameState.totalTracks = 1
-				state.FameState.style = "lyrical"
-				state.Fame = math.min(100, (state.Fame or 0) + 1) -- CRITICAL FIX: Cap fame at 100
-			end,
-		},
-		{
-			text = "🎵 Melodic auto-tune vibes - modern sound ($50)",
-				effects = { Happiness = 15, Looks = 2, Health = -2, Money = -50 },  -- ENHANCED: Melodic = image boost
+					state.FameState.style = "lyrical"
+					state.Fame = math.min(100, (state.Fame or 0) + 1)
+				end,
+			},
+			{
+				text = "🎵 Melodic auto-tune vibes - modern sound ($50)",
+				effects = { Happiness = 15, Looks = 2, Health = -2, Money = -50 },
 				setFlags = { first_track_recorded = true, melodic_rapper = true },
 				feedText = "🎤 THE AUTO-TUNE MADE YOUR VOICE SOUND CRAZY. That melodic flow, the emotional delivery... Marcus had to double-check you hadn't done this before. You layered harmonies, ad-libs, everything. It sounds like something that could be on the radio. TikTok could blow this up. You're already thinking about the music video...",
 				eligibility = function(state) return (state.Money or 0) >= 50, "💸 Need $50 for studio time" end,
 				onResolve = function(state)
 					state.FameState = state.FameState or {}
-					-- CRITICAL FIX: Ensure careerPath is set so FameState gets serialized!
 					state.FameState.careerPath = state.FameState.careerPath or "rapper"
-					state.FameState.isFamous = true
+					state.FameState.isFamous = false
+					state.FameState.pursuing = true
 					state.FameState.monthlyListeners = math.random(10, 100)
 					state.FameState.totalStreams = math.random(50, 500)
 					state.FameState.totalTracks = 1
-				state.FameState.style = "melodic"
-				state.Fame = math.min(100, (state.Fame or 0) + 1) -- CRITICAL FIX: Cap fame at 100
-			end,
-		},
-		{
-			text = "🔫 Drill/Street rap - raw and real ($50)",
-				effects = { Happiness = 12, Health = -4, Money = -50 },  -- ENHANCED: Drill is risky
+					state.FameState.style = "melodic"
+					state.Fame = math.min(100, (state.Fame or 0) + 1)
+				end,
+			},
+			{
+				text = "🔫 Drill/Street rap - raw and real ($50)",
+				effects = { Happiness = 12, Health = -4, Money = -50 },
 				setFlags = { first_track_recorded = true, drill_rapper = true },
 				feedText = "🎤 You recorded your first track! Hard drill beat. Streets will feel this!",
 				eligibility = function(state) return (state.Money or 0) >= 50, "💸 Need $50 for studio time" end,
 				onResolve = function(state)
 					state.FameState = state.FameState or {}
-					-- CRITICAL FIX: Ensure careerPath is set so FameState gets serialized!
 					state.FameState.careerPath = state.FameState.careerPath or "rapper"
-					state.FameState.isFamous = true
+					state.FameState.isFamous = false
+					state.FameState.pursuing = true
 					state.FameState.monthlyListeners = math.random(10, 100)
 					state.FameState.totalStreams = math.random(50, 500)
 					state.FameState.totalTracks = 1
-				state.FameState.style = "drill"
-				state.Fame = math.min(100, (state.Fame or 0) + 1) -- CRITICAL FIX: Cap fame at 100
-			end,
-		},
-		{
-			text = "📱 Record on phone/free software - DIY style",
+					state.FameState.style = "drill"
+					state.Fame = math.min(100, (state.Fame or 0) + 1)
+				end,
+			},
+			{
+				text = "📱 Record on phone/free software - DIY style",
 				effects = { Happiness = 8, Smarts = 3 },
 				setFlags = { first_track_recorded = true, bedroom_producer = true },
 				feedText = "🎤 You recorded on your phone with free beats from YouTube! Quality isn't studio-level but you're in the game now! Started from the bottom!",
 				onResolve = function(state)
 					state.FameState = state.FameState or {}
 					state.FameState.careerPath = state.FameState.careerPath or "rapper"
-					state.FameState.isFamous = true
+					state.FameState.isFamous = false
+					state.FameState.pursuing = true
 					state.FameState.monthlyListeners = math.random(5, 30)
-				state.FameState.totalStreams = math.random(20, 100)
-				state.FameState.totalTracks = 1
-				state.FameState.style = "underground"
-				state.Fame = math.min(100, (state.Fame or 0) + 1) -- CRITICAL FIX: Cap fame at 100
-			end,
+					state.FameState.totalStreams = math.random(20, 100)
+					state.FameState.totalTracks = 1
+					state.FameState.style = "underground"
+					state.Fame = math.min(100, (state.Fame or 0) + 1)
+				end,
+			},
 		},
 	},
-},
 	{
 		id = "rapper_soundcloud_grind",
 		title = "🎧 SoundCloud Grind",
@@ -1486,15 +1492,17 @@ RapperContentCreatorEvents.events = {
 				feedText = "📹 First video posted! Gaming content. 47 views. Everyone starts somewhere!",
 				onResolve = function(state)
 					state.FameState = state.FameState or {}
-					-- CRITICAL FIX: Set careerPath so FameState gets serialized!
 					state.FameState.careerPath = state.FameState.careerPath or "streamer"
-					state.FameState.isFamous = true
+					-- CRITICAL FIX #CHAIN-FAME-2: Do NOT set isFamous=true for first video!
+					-- Having 47 views does NOT make you famous!
+					state.FameState.isFamous = false
+					state.FameState.pursuing = true
 					state.FameState.subscribers = math.random(5, 50)
 					state.FameState.totalViews = math.random(30, 200)
 					state.FameState.totalVideos = 1
-				state.FameState.contentType = "gaming"
-				state.Fame = math.min(100, (state.Fame or 0) + 1) -- CRITICAL FIX: Cap fame at 100
-			end,
+					state.FameState.contentType = "gaming"
+					state.Fame = math.min(100, (state.Fame or 0) + 1)
+				end,
 			},
 			{
 				text = "Vlogs - Daily life content",
@@ -1504,15 +1512,15 @@ RapperContentCreatorEvents.events = {
 				feedText = "📹 First vlog posted! Showing your life. Authentic! 32 views. The journey begins!",
 				onResolve = function(state)
 					state.FameState = state.FameState or {}
-					-- CRITICAL FIX: Set careerPath so FameState gets serialized!
 					state.FameState.careerPath = state.FameState.careerPath or "youtuber"
-					state.FameState.isFamous = true
+					state.FameState.isFamous = false
+					state.FameState.pursuing = true
 					state.FameState.subscribers = math.random(5, 50)
 					state.FameState.totalViews = math.random(30, 200)
 					state.FameState.totalVideos = 1
-				state.FameState.contentType = "vlogs"
-				state.Fame = math.min(100, (state.Fame or 0) + 1) -- CRITICAL FIX: Cap fame at 100
-			end,
+					state.FameState.contentType = "vlogs"
+					state.Fame = math.min(100, (state.Fame or 0) + 1)
+				end,
 			},
 			{
 				text = "Educational/Tutorial content",
@@ -1522,15 +1530,15 @@ RapperContentCreatorEvents.events = {
 				feedText = "📹 First tutorial posted! Teaching what you know. 89 views! Helpful content finds an audience!",
 				onResolve = function(state)
 					state.FameState = state.FameState or {}
-					-- CRITICAL FIX: Set careerPath so FameState gets serialized!
 					state.FameState.careerPath = state.FameState.careerPath or "youtuber"
-					state.FameState.isFamous = true
+					state.FameState.isFamous = false
+					state.FameState.pursuing = true
 					state.FameState.subscribers = math.random(10, 100)
 					state.FameState.totalViews = math.random(50, 300)
 					state.FameState.totalVideos = 1
-				state.FameState.contentType = "educational"
-				state.Fame = math.min(100, (state.Fame or 0) + 1) -- CRITICAL FIX: Cap fame at 100
-			end,
+					state.FameState.contentType = "educational"
+					state.Fame = math.min(100, (state.Fame or 0) + 1)
+				end,
 			},
 			{
 				text = "Comedy/Entertainment skits",
@@ -1540,15 +1548,15 @@ RapperContentCreatorEvents.events = {
 				feedText = "📹 First skit posted! Making people laugh. 156 views! Comedy travels!",
 				onResolve = function(state)
 					state.FameState = state.FameState or {}
-					-- CRITICAL FIX: Set careerPath so FameState gets serialized!
 					state.FameState.careerPath = state.FameState.careerPath or "youtuber"
-					state.FameState.isFamous = true
+					state.FameState.isFamous = false
+					state.FameState.pursuing = true
 					state.FameState.subscribers = math.random(15, 150)
 					state.FameState.totalViews = math.random(100, 500)
 					state.FameState.totalVideos = 1
-				state.FameState.contentType = "comedy"
-				state.Fame = math.min(100, (state.Fame or 0) + 1) -- CRITICAL FIX: Cap fame at 100
-			end,
+					state.FameState.contentType = "comedy"
+					state.Fame = math.min(100, (state.Fame or 0) + 1)
+				end,
 			},
 		},
 	},
