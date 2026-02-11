@@ -5583,12 +5583,12 @@ Adult.events = {
 		tags = { "social", "events", "choices" },
 		
 		choices = {
-			{
-				text = "🎉 Absolutely! Let's socialize!",
-				effects = { Happiness = 7, Money = -50 },
-				setFlags = { social_person = true },
-				feedText = "🎉 Great time! New connections made! Worth it!",
-			},
+		{
+			text = "🎉 Absolutely! Let's socialize!",
+			effects = { Happiness = 7 },
+			setFlags = { social_person = true },
+			feedText = "🎉 Great time! New connections made! Worth it!",
+		},
 			{
 				text = "😬 Go but leave early",
 				effects = { Happiness = 3 },

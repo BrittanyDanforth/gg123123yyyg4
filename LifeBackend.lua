@@ -8771,29 +8771,66 @@ local ActivityCatalog = {
 		resultTitle = "⚡ Performance Tier Up!",
 		vehicleEffect = { performanceTier = 1, condition = -5 },
 		setFlags = { car_upgraded = true, car_modded = true },
-		-- CHOICE HANDLER: Override cost/effects based on player choice
+		-- CHOICE HANDLER: Vehicle-aware upgrade system with engine detail
 		choiceHandler = function(state, choiceId, RANDOM)
+			-- Get vehicle info for personalized messages
+			local vehicleName = "your car"
+			local isSupercar = false
+			local currentPerfTier = 0
+			if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
+				local v = state.Assets.Vehicles[1]
+				vehicleName = v.name or v.model or "your ride"
+				isSupercar = v.isSupercar or v.tier == "supercar" or v.tier == "luxury" or (v.name and (v.name:find("Ferrari") or v.name:find("Lambo") or v.name:find("McLaren") or v.name:find("Porsche") or v.name:find("Bugatti")))
+				currentPerfTier = v.performanceTier or 0
+			end
+			
+			local tierName = currentPerfTier <= 1 and "Stock" or (currentPerfTier <= 3 and "Stage " .. currentPerfTier or "Stage " .. currentPerfTier .. " (Maxed!)")
+			
 			if choiceId == "cheap" then
-				-- Cheap shop: $2K, 30% chance to DAMAGE condition instead of upgrading
+				-- Backyard mechanic: $2K, 30% chance to DAMAGE
 				local roll = RANDOM:NextInteger(1, 100)
 				if roll <= 30 then
-					return { cost = 2000, stats = { Happiness = -5 }, vehicleEffect = { condition = -15 },
-						feed = "The budget shop BOTCHED your upgrade! Condition dropped! 😡",
-						resultTitle = "💥 Upgrade Failed!", resultBody = "The cheap mechanic damaged your engine. Should've paid more..." }
+					local failMsgs = {
+						"The ECU tune bricked your engine computer! Check engine light is on!",
+						"The air filter install knocked a hose loose. Your " .. vehicleName .. " is running rough!",
+						"Cheap parts failed under pressure. Engine is knocking badly!",
+					}
+					return { cost = 2000, stats = { Happiness = -8 }, vehicleEffect = { condition = -20, reliability = -10 },
+						feed = "Backyard mechanic BOTCHED the tune! " .. vehicleName .. " is worse now! 😡",
+						resultTitle = "💥 Botched Job!", resultBody = failMsgs[RANDOM:NextInteger(1, #failMsgs)] }
 				end
+				local successMsgs = {
+					"ECU tune added +15HP. " .. vehicleName .. " pulls a bit harder now!",
+					"Cold air intake + tune done. Throttle response is snappier!",
+					"Basic bolt-ons installed. Not perfect, but you feel the difference.",
+				}
 				return { cost = 2000, stats = { Happiness = 8 }, vehicleEffect = { performanceTier = 1, condition = -8 },
-					feed = "Budget upgrade done! Saved money but it's a bit rough. ⚡",
-					resultTitle = "⚡ Budget Upgrade!", resultBody = "It works... mostly. Saved $3K though!" }
+					feed = "Budget tune on " .. vehicleName .. "! +15HP for $2K ⚡",
+					resultTitle = "⚡ Budget Tune Done!", resultBody = successMsgs[RANDOM:NextInteger(1, #successMsgs)] .. "\n\n🏎️ Performance: " .. tierName .. " → Stage " .. (currentPerfTier + 1) }
 			elseif choiceId == "premium" then
-				-- Premium: $10K, guaranteed success + reliability boost
-				return { cost = 10000, stats = { Happiness = 15 }, vehicleEffect = { performanceTier = 1, reliability = 10, condition = 5 },
-					feed = "Premium upgrade! Flawless install + reliability boost! ⚡⭐",
-					resultTitle = "⭐ Premium Upgrade!", resultBody = "Top-tier parts, expert installation. Your car is a BEAST and more reliable!" }
+				-- Full engine build: $10K, guaranteed + reliability
+				local premiumMsgs = isSupercar and {
+					"Forged pistons, titanium connecting rods, ported heads. Your " .. vehicleName .. " makes " .. (300 + currentPerfTier * 50) .. "HP+ now!",
+					"Full engine build with race-spec internals. The " .. vehicleName .. " sounds like a fighter jet!",
+					"Stage " .. (currentPerfTier + 1) .. " supercharger kit installed. 0-60 just got scary fast!",
+				} or {
+					"Big turbo kit, intercooler, injectors, full tune. Your " .. vehicleName .. " is a BEAST now!",
+					"Forged internals + turbo upgrade. +100HP to the wheels. This thing MOVES!",
+					"Complete engine overhaul with performance parts. " .. vehicleName .. " feels like a new car!",
+				}
+				return { cost = 10000, stats = { Happiness = 18 }, vehicleEffect = { performanceTier = 1, reliability = 10, condition = 5 },
+					feed = "Full engine build on " .. vehicleName .. "! Maximum power! ⚡⭐",
+					resultTitle = "⭐ Engine Built!", resultBody = premiumMsgs[RANDOM:NextInteger(1, #premiumMsgs)] .. "\n\n🏎️ Performance: " .. tierName .. " → Stage " .. (currentPerfTier + 1) }
 			end
-			-- Normal: default behavior ($5K)
-			return { cost = 5000, stats = { Happiness = 10 }, vehicleEffect = { performanceTier = 1, condition = -5 },
-				feed = "Solid performance upgrade at a fair price! ⚡",
-				resultTitle = "⚡ Performance Upgraded!", resultBody = "New parts installed. Noticeable improvement!" }
+			-- Normal turbo kit: $5K
+			local normalMsgs = {
+				"Turbo kit + sport exhaust installed. " .. vehicleName .. " growls on startup now!",
+				"Cold air intake, cat-back exhaust, and ECU tune. +50HP to the wheels!",
+				"Sport suspension + exhaust + tune package. " .. vehicleName .. " handles AND sounds amazing!",
+			}
+			return { cost = 5000, stats = { Happiness = 12 }, vehicleEffect = { performanceTier = 1, condition = -5 },
+				feed = "Turbo kit + exhaust on " .. vehicleName .. "! ⚡",
+				resultTitle = "⚡ Turbo Kit Installed!", resultBody = normalMsgs[RANDOM:NextInteger(1, #normalMsgs)] .. "\n\n🏎️ Performance: " .. tierName .. " → Stage " .. (currentPerfTier + 1) }
 		end,
 	},
 	car_customize = {
@@ -8808,29 +8845,54 @@ local ActivityCatalog = {
 		vehicleEffect = { styleTier = 1 },
 		setFlags = { car_customized = true },
 		choiceHandler = function(state, choiceId, RANDOM)
+			-- Get vehicle info for personalized messages
+			local vehicleName = "your car"
+			local isSupercar = false
+			if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
+				local v = state.Assets.Vehicles[1]
+				vehicleName = v.name or v.model or "your ride"
+				isSupercar = v.isSupercar or v.tier == "supercar" or v.tier == "luxury" or (v.name and (v.name:find("Ferrari") or v.name:find("Lambo") or v.name:find("McLaren") or v.name:find("Porsche")))
+			end
+			
 			if choiceId == "wrap" then
-				local wraps = { "Matte Black", "Racing Red", "Carbon Fiber", "Midnight Blue", "Pearl White", "Neon Green" }
+				local wraps = { "Matte Black", "Satin Grey", "Racing Red", "Carbon Fiber", "Midnight Blue", "Pearl White", "Neon Green", "Chrome Delete", "Camo" }
 				local wrap = wraps[RANDOM:NextInteger(1, #wraps)]
-				-- Set style tag on vehicle
 				if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
 					state.Assets.Vehicles[1].styleTag = wrap
 				end
-				return { cost = 1500, stats = { Happiness = 6, Looks = 2 }, vehicleEffect = { styleTier = 1 },
-					feed = "Custom " .. wrap .. " wrap applied! 🎨",
-					resultTitle = "🎨 " .. wrap .. " Wrap!", resultBody = "Your ride looks completely different. People are staring!" }
+				local wrapMsgs = {
+					"The " .. wrap .. " wrap on your " .. vehicleName .. " turned heads IMMEDIATELY at the gas station!",
+					"Your " .. vehicleName .. " in " .. wrap .. " looks like it rolled off a magazine cover!",
+					"Three people took photos of your " .. wrap .. " " .. vehicleName .. " in the parking lot!",
+				}
+				return { cost = 1500, stats = { Happiness = 8, Looks = 2 }, vehicleEffect = { styleTier = 1 },
+					feed = wrap .. " wrap on " .. vehicleName .. "! 🎨",
+					resultTitle = "🎨 " .. wrap .. "!", resultBody = wrapMsgs[RANDOM:NextInteger(1, #wrapMsgs)] }
 			elseif choiceId == "full_kit" then
 				if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
-					state.Assets.Vehicles[1].styleTag = "Full Body Kit"
+					state.Assets.Vehicles[1].styleTag = "Widebody"
 					state.Assets.Vehicles[1].styleBadge = "🏁 Show Car"
 				end
-				return { cost = 5000, stats = { Happiness = 12, Looks = 5 }, vehicleEffect = { styleTier = 2 },
-					feed = "Full body kit installed! Spoiler, skirts, diffuser - SHOW CAR! 🔥",
-					resultTitle = "🔥 Full Body Kit!", resultBody = "Spoiler, side skirts, rear diffuser. This is a show car now!" }
+				local kitMsgs = isSupercar and {
+					"Widebody fenders, carbon wing, titanium diffuser. Your " .. vehicleName .. " looks like a race car!",
+					"The widebody kit makes your " .. vehicleName .. " look absolutely INSANE. Track-ready aesthetics!",
+				} or {
+					"Widebody fenders, big wing, splitter, diffuser. Your " .. vehicleName .. " went from daily to SHOW CAR!",
+					"People can't believe it's the same car. The " .. vehicleName .. " widebody kit is a total transformation!",
+				}
+				return { cost = 5000, stats = { Happiness = 15, Looks = 5 }, vehicleEffect = { styleTier = 2 },
+					feed = "Widebody kit on " .. vehicleName .. "! SHOW CAR! 🔥",
+					resultTitle = "🔥 Widebody " .. vehicleName .. "!", resultBody = kitMsgs[RANDOM:NextInteger(1, #kitMsgs)] }
 			end
-			-- Wheels + tint (default)
-			return { cost = 2500, stats = { Happiness = 8, Looks = 3 }, vehicleEffect = { styleTier = 1 },
-				feed = "New wheels and tint installed! Clean look! 🛞",
-				resultTitle = "🛞 New Wheels + Tint!", resultBody = "Custom rims, window tint. Your car looks so much better!" }
+			-- Wheels + tint + LEDs
+			local wheelMsgs = {
+				"Forged wheels, ceramic tint, and underglow LEDs on your " .. vehicleName .. ". Clean!",
+				"New 20\" rims, limo tint, and LED strip kit. Your " .. vehicleName .. " looks premium!",
+				"Custom wheels and dark tint on " .. vehicleName .. ". Nobody can see in but everyone's looking!",
+			}
+			return { cost = 2500, stats = { Happiness = 10, Looks = 3 }, vehicleEffect = { styleTier = 1 },
+				feed = "Wheels + tint + LEDs on " .. vehicleName .. "! 🛞",
+				resultTitle = "🛞 New Look!", resultBody = wheelMsgs[RANDOM:NextInteger(1, #wheelMsgs)] }
 		end,
 	},
 	-- ═══════════════════════════════════════════════════════════════════════════════
