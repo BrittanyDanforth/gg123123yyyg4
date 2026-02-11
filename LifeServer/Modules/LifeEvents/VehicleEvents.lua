@@ -598,8 +598,8 @@ VehicleEvents.events = {
                         state.Flags = state.Flags or {}
                         state.Flags.car_show_winner = true
                         state:AddFeed(string.format("🚗 %s WON BEST IN CLASS! $%d prize! Trophy on the mantle!", vehicleName, prize))
-                    elseif roll < winChance * 2 then
-                        -- Runner up
+                    elseif roll < winChance + 0.20 then
+                        -- Runner up (fixed 20% band above win chance)
                         state.Money = (state.Money or 0) + 200
                         state:ModifyStat("Happiness", 10)
                         state:AddFeed(string.format("🚗 %s placed! Won $200. Great showing!", vehicleName))
