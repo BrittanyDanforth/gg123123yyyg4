@@ -3640,7 +3640,7 @@ PremiumIntegratedEvents.events = {
 						state:AddFeed("🐕 Can't afford the surgery... this is heartbreaking.")
 						return
 					end
-					state.Money = (state.Money or 0) - 3000
+					state.Money = math.max(0, (state.Money or 0) - 3000)
 					local roll = math.random()
 					if roll < 0.80 then
 						state:ModifyStat("Happiness", 15)
@@ -3990,7 +3990,7 @@ PremiumIntegratedEvents.events = {
 				feedText = "Packing bags...",
 				eligibility = function(state) return (state.Money or 0) >= 5000, "Need $5,000" end,
 				onResolve = function(state)
-					state.Money = (state.Money or 0) - 5000
+					state.Money = math.max(0, (state.Money or 0) - 5000)
 					state:ModifyStat("Happiness", 25)
 					state:ModifyStat("Health", 10)
 					state:AddFeed("✈️ BEST VACATION EVER! Crystal blue water, incredible food, life-changing experience!")
@@ -4301,7 +4301,7 @@ PremiumIntegratedEvents.events = {
 				feedText = "Putting money in...",
 				eligibility = function(state) return (state.Money or 0) >= 1000, "Need $1,000" end,
 				onResolve = function(state)
-					state.Money = (state.Money or 0) - 1000
+					state.Money = math.max(0, (state.Money or 0) - 1000)
 					local roll = math.random()
 					if roll < 0.25 then
 						local profit = math.random(5000, 20000)

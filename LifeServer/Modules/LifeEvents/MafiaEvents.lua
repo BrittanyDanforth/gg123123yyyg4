@@ -432,7 +432,7 @@ MafiaEvents.LifeEvents = {
 						state.Flags = state.Flags or {}
 						state.Flags.minor_criminal_record = true
 						state:AddFeed("💰 Got caught! Had to pay a $200 fine and now have a record.")
-						state.Money = (state.Money or 0) - 200
+						state.Money = math.max(0, (state.Money or 0) - 200)
 					end
 				end,
 			},

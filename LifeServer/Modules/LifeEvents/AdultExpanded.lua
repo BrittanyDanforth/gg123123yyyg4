@@ -2913,7 +2913,7 @@ AdultExpanded.events = {
 				feedText = "New city, who dis...",
 				eligibility = function(state) return (state.Money or 0) >= 2000, "💸 Need $2000 for moving costs" end,
 				onResolve = function(state)
-					state.Money = (state.Money or 0) - 2000
+					state.Money = math.max(0, (state.Money or 0) - 2000)
 					state.Flags = state.Flags or {}
 					state.Flags.city_mover = true
 					state.Flags.adventurous = true
@@ -2943,7 +2943,7 @@ AdultExpanded.events = {
 				feedText = "🚐 You bought a van and hit the road! #VanLife",
 				eligibility = function(state) return (state.Money or 0) >= 5000, "💸 Need $5000 for a van" end,
 				onResolve = function(state)
-					state.Money = (state.Money or 0) - 5000
+					state.Money = math.max(0, (state.Money or 0) - 5000)
 					state.Flags = state.Flags or {}
 					state.Flags.van_life = true
 					state.Flags.nomad = true

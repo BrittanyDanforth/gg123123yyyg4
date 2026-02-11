@@ -607,7 +607,7 @@ local PersonalizedAssetEvents = {
 				effects = { Happiness = -3, Karma = -5 },
 				feedText = "Harsh but professional. One of them resigned.",
 				onResolve = function(state)
-					state.Money = (state.Money or 0) - RANDOM:NextInteger(5000, 15000)
+					state.Money = math.max(0, (state.Money or 0) - RANDOM:NextInteger(5000, 15000))
 					state:AddFeed("Had to hire and train a replacement. Expensive.")
 				end,
 			},
@@ -1129,7 +1129,7 @@ local PersonalizedAssetEvents = {
 				feedText = "Party time!",
 				onResolve = function(state)
 					local cost = RANDOM:NextInteger(500, 2000)
-					state.Money = (state.Money or 0) - cost
+					state.Money = math.max(0, (state.Money or 0) - cost)
 					state:ModifyStat("Happiness", 20)
 					state.Flags = state.Flags or {}
 					state.Flags.had_housewarming = true
@@ -1193,7 +1193,7 @@ local PersonalizedAssetEvents = {
 				feedText = "Paying for quality...",
 				onResolve = function(state)
 					local cost = RANDOM:NextInteger(5000, 15000)
-					state.Money = (state.Money or 0) - cost
+					state.Money = math.max(0, (state.Money or 0) - cost)
 					state:AddFeed(string.format("💸 Mansion maintenance: $%d done!", cost))
 				end,
 			},
@@ -1331,7 +1331,7 @@ local PersonalizedAssetEvents = {
 				feedText = "Calling experts...",
 				onResolve = function(state)
 					local cost = RANDOM:NextInteger(500, 2500)
-					state.Money = (state.Money or 0) - cost
+					state.Money = math.max(0, (state.Money or 0) - cost)
 					state:AddFeed(string.format("🔧 Fixed for $%d!", cost))
 				end,
 			},

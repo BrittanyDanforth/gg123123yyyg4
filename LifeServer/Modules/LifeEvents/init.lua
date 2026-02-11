@@ -3469,6 +3469,64 @@ function LifeEvents.buildYearQueue(state, options)
 			return f.in_college or f.college_student or f.in_university or f.enrolled_in_school
 		end
 	end
+	-- CRITICAL FIX #METHODS-EARLY-11: Inject AddRelationship for romance/family events!
+	-- BUG: 7+ events call state:AddRelationship() to create partners, siblings, grandchildren
+	-- but the method was NEVER injected! All relationship creation from events was SILENTLY
+	-- SKIPPED - players would get "You found love!" but no actual partner relationship!
+	if not state.AddRelationship then
+		state.AddRelationship = function(self, name, relTypeOrData, affinity)
+			self.Relationships = self.Relationships or {}
+			local relData = {}
+			if type(relTypeOrData) == "table" then
+				-- Full relationship data passed
+				relData = relTypeOrData
+				relData.name = relData.name or name
+			else
+				-- Simple params: name, type, affinity
+				relData = {
+					name = name,
+					type = relTypeOrData or "friend",
+					affinity = affinity or 0.5,
+					age = 0,
+				}
+			end
+			-- Generate unique ID
+			relData.id = relData.id or (name:lower():gsub(" ", "_") .. "_" .. tostring(os.time()))
+			relData.createdAt = self.Age or 0
+			
+			-- Store by type for easy lookup
+			local relType = relData.type or "friend"
+			if relType == "romantic" or relType == "partner" then
+				self.Relationships.partner = relData
+				self.Flags = self.Flags or {}
+				self.Flags.has_partner = true
+				self.Flags.in_relationship = true
+			elseif relType == "sibling" or name:find("sibling") then
+				self.Relationships.siblings = self.Relationships.siblings or {}
+				table.insert(self.Relationships.siblings, relData)
+			elseif relType == "child" or relType == "grandchild" then
+				self.Relationships.children = self.Relationships.children or {}
+				table.insert(self.Relationships.children, relData)
+			else
+				self.Relationships.friends = self.Relationships.friends or {}
+				table.insert(self.Relationships.friends, relData)
+			end
+			return relData
+		end
+	end
+	-- CRITICAL FIX #METHODS-EARLY-12: Inject EnrollEducation for MBA/degree events!
+	if not state.EnrollEducation then
+		state.EnrollEducation = function(self, educationData)
+			self.Education = self.Education or {}
+			self.Education.current = educationData
+			self.Flags = self.Flags or {}
+			self.Flags.in_school = true
+			if educationData and educationData.type == "college" then
+				self.Flags.in_college = true
+				self.Flags.college_student = true
+			end
+		end
+	end
 	
 	local age = state.Age or 0
 	local stage = LifeEvents.getLifeStage(age)
