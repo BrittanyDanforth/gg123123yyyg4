@@ -1804,9 +1804,21 @@ Milestones.events = {
 		id = "turning_30",
 		title = "The Big 3-0",
 		emoji = "3️⃣0️⃣",
-		-- CRITICAL FIX #807: Dynamic text based on actual life status!
-		-- User complaint: "It doesn't check if I'm famous"
+		-- CRITICAL FIX: Added textVariants so this milestone feels different each life
+		textVariants = {
+			"You're turning 30! Where did the time go? It feels like yesterday you were stressing about high school.",
+			"The big 3-0. You're not a kid anymore. You look in the mirror and... yeah, you're an adult now. For real.",
+			"30 years on this planet. Some friends are married with kids, others are still figuring it out. Where do you fall?",
+			"Happy 30th! Your 20s were a rollercoaster. Your 30s? Time to level up. Or have an existential crisis. Maybe both.",
+			"Three decades alive! Your back hurts a little more, hangovers last two days now, but you're wiser. Probably.",
+			"Turning 30 hits different. You've got experience, a few scars, and hopefully some savings. New decade, new you?",
+		},
 		text = "You're turning 30! Welcome to a new decade.",
+		questionVariants = {
+			"How do you approach your 30s?",
+			"What's the vibe for this new decade?",
+			"Thirty looks good on you. What's the plan?",
+		},
 		question = "How do you approach your 30s?",
 		minAge = 30, maxAge = 30,
 		oneTime = true,
@@ -1883,6 +1895,14 @@ Milestones.events = {
 		id = "turning_40",
 		title = "The Big 4-0",
 		emoji = "4️⃣0️⃣",
+		textVariants = {
+			"40. FORTY. You're officially in midlife territory. The good news? You actually know who you are now.",
+			"The big 4-0. Your metabolism has definitely slowed down but your wisdom has definitely gone up.",
+			"You're 40! Kids call you 'sir/ma'am' now. Pop culture references from your youth get blank stares.",
+			"Turning 40 and honestly? You feel more confident than ever. Less drama, more focus.",
+			"Half your life (probably) is behind you. But the second half is where the real moves happen.",
+			"40 years old. Your knees crack when you stand up and you make sounds getting off the couch. But life? Life is good.",
+		},
 		text = "You're 40! Midlife is here.",
 		question = "How do you feel about turning 40?",
 		minAge = 40, maxAge = 40,
@@ -1981,6 +2001,14 @@ Milestones.events = {
 		id = "turning_50",
 		title = "Half Century",
 		emoji = "5️⃣0️⃣",
+		textVariants = {
+			"50 years on this earth. Half a century of memories, mistakes, and milestones. Not bad.",
+			"You're 50! The AARP letters have started arriving. But honestly? You've never felt more like yourself.",
+			"The big 5-0. You've outlived some of your heroes. You've seen trends come and go twice. You're still here.",
+			"Fifty years of life experience. You could write a book. Maybe you should.",
+			"Half a century! Some days you feel 25, other days you feel 75. Today you just feel grateful.",
+			"You made it to 50! Your body is sending increasingly strongly-worded memos, but your spirit is unbreakable.",
+		},
 		text = "50 years! Half a century of experiences.",
 		question = "What's your outlook?",
 		minAge = 50, maxAge = 50,
