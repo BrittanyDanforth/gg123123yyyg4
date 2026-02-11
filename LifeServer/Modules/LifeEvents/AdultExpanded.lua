@@ -1190,19 +1190,38 @@ AdultExpanded.events = {
 						state:AddFeed("🏥 Clean bill of health! Everything looks good!")
 					elseif roll < healthyChance + 0.25 then
 						state:ModifyStat("Happiness", 1)
-						state:AddFeed("🏥 Minor concerns. Watch your diet and exercise more.")
+						local minorMsgs = {
+							"🏥 Vitamin D levels are low. Prescribed supplements and more outdoor time.",
+							"🏥 Slightly elevated triglycerides. Doctor says cut back on sugar and processed foods.",
+							"🏥 Mild iron deficiency. Eat more leafy greens and red meat. Follow-up in 6 months.",
+						}
+						state:AddFeed(minorMsgs[math.random(1, #minorMsgs)])
 					elseif roll < healthyChance + 0.38 then
 						state:ModifyStat("Happiness", -4)
 						state:ModifyStat("Health", -3)
 						state.Flags = state.Flags or {}
 						state.Flags.health_warning = true
-						state:AddFeed("🏥 Warning signs. Lifestyle changes needed. Serious.")
+						local warningMsgs = {
+							"🏥 Blood pressure is 145/95 - Stage 1 Hypertension. Need medication and serious dietary changes.",
+							"🏥 A1C at 6.1% - you're prediabetic. Without changes, Type 2 Diabetes is almost certain.",
+							"🏥 Liver enzymes are elevated. Fatty liver disease developing. Cut alcohol and lose weight ASAP.",
+							"🏥 Cholesterol LDL at 190. Doctor wants you on statins immediately. Heart attack risk is real.",
+						}
+						state:AddFeed(warningMsgs[math.random(1, #warningMsgs)])
 					else
 						state:ModifyStat("Happiness", -8)
 						state:ModifyStat("Health", -8)
 						state.Flags = state.Flags or {}
 						state.Flags.health_condition = true
-						state:AddFeed("🏥 Diagnosed with a condition. Treatment starting.")
+						local conditions = {
+							"🏥 Diagnosed with Type 2 Diabetes. Blood sugar is dangerously high. Medication and diet changes starting immediately.",
+							"🏥 Diagnosed with Hypertension Stage 2. Blood pressure at 160/100. Starting on ACE inhibitors.",
+							"🏥 Diagnosed with Hypothyroidism. Thyroid is underactive. Starting levothyroxine daily.",
+							"🏥 Diagnosed with Chronic Kidney Disease (Stage 2). Need to monitor kidney function closely.",
+							"🏥 Diagnosed with Atrial Fibrillation. Irregular heartbeat detected. Blood thinners prescribed.",
+							"🏥 Diagnosed with Sleep Apnea. Oxygen levels dropping at night. CPAP machine ordered.",
+						}
+						state:AddFeed(conditions[math.random(1, #conditions)])
 					end
 				end,
 			},

@@ -2319,17 +2319,25 @@ Adult.events = {
 		id = "serious_illness",
 		title = "Serious Illness",
 		emoji = "🏥",
-		text = "You've been diagnosed with a serious illness.",
-		question = "How do you handle it?",
+		textVariants = {
+			"After months of unexplained symptoms, the oncologist delivered devastating news: you have Non-Hodgkin's Lymphoma. Treatment options exist but it's going to be a long road.",
+			"The cardiologist found severe coronary artery disease. Multiple blockages detected. You need surgery and lifelong medication.",
+			"A persistent cough led to a terrifying diagnosis: Stage 2 Lung Cancer. Early enough to fight, but the battle starts now.",
+			"Your doctor confirmed Congestive Heart Failure. Your heart isn't pumping efficiently. Life is about to change dramatically.",
+			"After a biopsy, the results came back: Colon Cancer. Caught before it spread, but immediate treatment is critical.",
+			"The neurologist delivered the news: you have Parkinson's Disease. The tremors you noticed are just the beginning.",
+		},
+		text = "After extensive testing, you've been diagnosed with a serious illness that will require aggressive treatment.",
+		question = "This is a life-changing diagnosis. How do you handle it?",
 		minAge = 40, maxAge = 80,
 		baseChance = 0.25, -- CRITICAL FIX #708: Increased from 0.1 for more realism
 		cooldown = 6, -- CRITICAL FIX #709: Reduced from 10
 
 		choices = {
-			{ text = "Fight with everything you have ($10K)", effects = { Health = -10, Happiness = -10, Money = -10000 }, setFlags = { battling_illness = true, fighter = true }, feedText = "You're in the fight of your life.", eligibility = function(state) return (state.Money or 0) >= 10000, "💸 Need $10K for treatment" end },
-			{ text = "Accept it and make peace", effects = { Health = -5, Happiness = -5 }, setFlags = { at_peace = true }, feedText = "You've found acceptance." },
-			{ text = "Seek alternative treatments ($5K)", effects = { Health = -8, Happiness = -5, Money = -5000 }, setFlags = { alternative_medicine = true }, feedText = "You're trying every option.", eligibility = function(state) return (state.Money or 0) >= 5000, "💸 Need $5K for alternative treatments" end },
-			{ text = "It's treatable - caught it early ($3K)", effects = { Health = -5, Money = -3000, Happiness = 5 }, setFlags = { health_recovered = true }, feedText = "Caught early! Treatment is working.", eligibility = function(state) return (state.Money or 0) >= 3000, "💸 Need $3K for treatment" end },
+			{ text = "Fight with everything you have ($10K)", effects = { Health = -10, Happiness = -10, Money = -10000 }, setFlags = { battling_illness = true, fighter = true }, feedText = "You're in the fight of your life. Chemotherapy, specialists, second opinions - you're not giving up.", eligibility = function(state) return (state.Money or 0) >= 10000, "💸 Need $10K for treatment" end },
+			{ text = "Accept it and make peace", effects = { Health = -5, Happiness = -5 }, setFlags = { at_peace = true }, feedText = "You've found acceptance. Making the most of the time you have." },
+			{ text = "Seek alternative treatments ($5K)", effects = { Health = -8, Happiness = -5, Money = -5000 }, setFlags = { alternative_medicine = true }, feedText = "Holistic medicine, special diets, experimental therapies - you're trying everything.", eligibility = function(state) return (state.Money or 0) >= 5000, "💸 Need $5K for alternative treatments" end },
+			{ text = "It's treatable - caught it early ($3K)", effects = { Health = -5, Money = -3000, Happiness = 5 }, setFlags = { health_recovered = true }, feedText = "Thank God for early detection. Treatment is aggressive but the prognosis is hopeful.", eligibility = function(state) return (state.Money or 0) >= 3000, "💸 Need $3K for treatment" end },
 		},
 	},
 	{

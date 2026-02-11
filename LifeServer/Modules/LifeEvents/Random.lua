@@ -1979,7 +1979,14 @@ Random.events = {
 						state:ModifyStat("Happiness", -20)
 						state.Money = math.max(0, (state.Money or 0) - 20000)
 						state.Flags.battling_cancer = true
-						state:AddFeed("🎗️ Serious diagnosis. The fight of your life begins.")
+						local cancerTypes = {
+							"🎗️ Stage 3 Lymphoma confirmed. Starting aggressive chemotherapy immediately. The fight of your life begins.",
+							"🎗️ Diagnosed with Stage 2 Breast Cancer. Mastectomy and radiation recommended. Treatment starts next week.",
+							"🎗️ Melanoma has spread to lymph nodes. Immunotherapy and surgery needed. Preparing for a long battle.",
+							"🎗️ Pancreatic cancer detected. One of the toughest diagnoses. But you're tougher. Treatment begins now.",
+							"🎗️ Stage 3 Colon Cancer confirmed. Surgery followed by 6 months of chemo. Every day is a fight.",
+						}
+						state:AddFeed(cancerTypes[math.random(1, #cancerTypes)])
 					else -- Need more tests
 						state:ModifyStat("Happiness", -5)
 						state.Flags.health_scare = true
