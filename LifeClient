@@ -547,25 +547,33 @@ if GamepassPurchased then
 				IntroUI.updateRoyaltyGenderBtn()
 			end
 			
-			-- CRITICAL FIX #418: Update God Mode wealth buttons if royalty purchased
-			if IntroUI and IntroUI.updateWealthButtons then
-				IntroUI.updateWealthButtons()
-			end
-			
-			-- Update Time Machine
-			if DeathUI and DeathUI.updateTimeMachineUI then
-				DeathUI.updateTimeMachineUI()
-			end
-			
-			-- CRITICAL FIX #410: Update God Mode button appearance
-			if updateGodModeButtonAppearance then
-				pcall(updateGodModeButtonAppearance)
-			end
-			
-			-- Force refresh the main UI
-			if updateFromState then
-				updateFromState()
-			end
+		-- CRITICAL FIX #418: Update God Mode wealth buttons if royalty purchased
+		if IntroUI and IntroUI.updateWealthButtons then
+			IntroUI.updateWealthButtons()
+		end
+		
+		-- Update Time Machine
+		if DeathUI and DeathUI.updateTimeMachineUI then
+			DeathUI.updateTimeMachineUI()
+		end
+		
+		-- CRITICAL FIX #410: Update God Mode button appearance
+		if updateGodModeButtonAppearance then
+			pcall(updateGodModeButtonAppearance)
+		end
+		
+		-- CRITICAL FIX: Refresh OccupationScreen after gamepass purchase!
+		-- BUG: "I purchased the Celebrity gamepass and still says I'm unemployed"
+		-- The locked job cards need to disappear and new jobs need to appear.
+		-- updateState re-runs the job list population with the new gamepass ownership.
+		if ScreenInstances.occupation and ScreenInstances.occupation.updateState then
+			ScreenInstances.occupation:updateState(currentState)
+		end
+		
+		-- Force refresh the main UI
+		if updateFromState then
+			updateFromState()
+		end
 		end)
 	end)
 end
