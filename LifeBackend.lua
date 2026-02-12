@@ -23896,13 +23896,42 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			eventEngineWasSuccessful = result.wasSuccessful
 		end
 
-		-- NOTE: result.suggestedProducts contains contextual purchase suggestions
-		-- from the event system (e.g., jail release, stat boost, God Mode on fail).
-		-- These are available for future client-side soft UI prompts but are NOT
-		-- used for server-side purchase dialogs - that would be too aggressive and
-		-- would spam players with purchase popups on every event resolution.
-		-- The existing auto-prompt system (health checks, age milestones, event
-		-- flags like prompt_mafia_purchase) already handles strategic prompting.
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #660: Send top suggestedProduct to client for SOFT UI display
+		-- Instead of firing Roblox purchase prompts (too aggressive/spammy), we send
+		-- the suggestion to the client which renders a tasteful banner inside the
+		-- result card. The player must TAP the banner to trigger the actual purchase.
+		-- Server-side cooldown prevents showing the same suggestion too often.
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if result and result.suggestedProducts and #result.suggestedProducts > 0 and player then
+			local topSuggestion = result.suggestedProducts[1]
+			if topSuggestion and topSuggestion.key then
+				-- Check cooldown: don't show same suggestion more than once per 5 minutes
+				self._suggestedProductCooldowns = self._suggestedProductCooldowns or {}
+				local cdKey = player.UserId .. "_" .. topSuggestion.key
+				local lastShown = self._suggestedProductCooldowns[cdKey]
+				local now = os.clock()
+				if not lastShown or (now - lastShown) > 300 then -- 5 minute cooldown
+					-- Skip if player already owns this gamepass
+					local shouldShow = true
+					if topSuggestion.isGamepass then
+						if self:checkGamepassOwnership(player, topSuggestion.key) then
+							shouldShow = false
+						end
+					end
+					if shouldShow then
+						self._suggestedProductCooldowns[cdKey] = now
+						-- Store the suggestion - it will be attached to resultData below
+						state._pendingSuggestedProduct = {
+							key = topSuggestion.key,
+							message = topSuggestion.message,
+							isGamepass = topSuggestion.isGamepass,
+							emoji = topSuggestion.isGamepass and "🔓" or "💎",
+						}
+					end
+				end
+			end
+		end
 	else
 		self:applyStatChanges(state, choice.deltas)
 
@@ -24464,6 +24493,12 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		money = effectsSummary.Money,
 		wasSuccess = computedWasSuccess,
 	}
+
+	-- Attach suggested product to the result popup (if any)
+	if state._pendingSuggestedProduct then
+		resultData.suggestedProduct = state._pendingSuggestedProduct
+		state._pendingSuggestedProduct = nil
+	end
 
 	if pending.queue then
 		pending.cursor = pending.cursor + 1
