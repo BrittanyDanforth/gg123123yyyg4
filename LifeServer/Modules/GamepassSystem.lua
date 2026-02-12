@@ -1053,15 +1053,15 @@ end
 -- the Roblox purchase dialog, they couldn't try again for 5 MINUTES.
 -- These are user-initiated clicks on the death screen - let them retry quickly!
 GamepassSystem.productCooldowns = {
-	GET_OUT_OF_JAIL = 10,    -- 10 seconds (user-initiated from jail)
-	EXTRA_LIFE = 10,         -- 10 seconds (user-initiated on death)
-	STAT_BOOST = 30,         -- 30 seconds (suggested product)
-	GO_BACK = 10,            -- 10 seconds (user-initiated from event result)
-	TIME_5_YEARS = 10,       -- 10 seconds (user-initiated from death screen)
-	TIME_10_YEARS = 10,
-	TIME_20_YEARS = 10,
-	TIME_30_YEARS = 10,
-	TIME_BABY = 10,          -- 10 seconds (user-initiated from death screen)
+	GET_OUT_OF_JAIL = 3,     -- 3 seconds (user-initiated from jail)
+	EXTRA_LIFE = 3,          -- 3 seconds (user-initiated on death)
+	STAT_BOOST = 15,         -- 15 seconds (suggested product, slightly longer)
+	GO_BACK = 3,             -- 3 seconds (user-initiated from event result)
+	TIME_5_YEARS = 3,        -- 3 seconds (user wants to retry quickly if dialog closed!)
+	TIME_10_YEARS = 3,
+	TIME_20_YEARS = 3,
+	TIME_30_YEARS = 3,
+	TIME_BABY = 3,           -- 3 seconds (user-initiated from death screen)
 }
 
 -- Track when products were last prompted

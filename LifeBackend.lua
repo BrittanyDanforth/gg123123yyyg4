@@ -4850,7 +4850,7 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 	end
 
 	-- Execute the time travel (same logic as handleTimeMachine but without gamepass check)
-	local currentAge = state.Age
+	local currentAge = state.Age or 0
 	local targetAge = yearsBack == -1 and 0 or (currentAge - yearsBack)
 
 	if targetAge < 0 then
@@ -4858,10 +4858,13 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 	end
 
 	local yearsRewound = currentAge - targetAge
+	
+	print("[LifeBackend] executeTimeMachineAction: player=", player.Name, "currentAge=", currentAge, "targetAge=", targetAge, "yearsRewound=", yearsRewound)
 
 	-- Reset death state
 	state.Flags = state.Flags or {}
 	state.Flags.dead = nil
+	state.Flags.is_dead = nil
 	state.DeathReason = nil
 	state.DeathAge = nil
 	state.DeathYear = nil
@@ -4869,7 +4872,7 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 
 	-- Reset to target age
 	state.Age = targetAge
-	state.Year = state.Year - yearsRewound
+	state.Year = (state.Year or 2025) - yearsRewound
 
 	-- Rewind family members' ages
 	if state.Relationships then
@@ -37702,7 +37705,7 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 			self._lastTimeMachineProductPrompt = self._lastTimeMachineProductPrompt or {}
 			local now = os.clock()
 			local lastPrompt = self._lastTimeMachineProductPrompt[player.UserId]
-			if lastPrompt and (now - lastPrompt) < 5 then
+			if lastPrompt and (now - lastPrompt) < 3 then
 				return { 
 					success = false, 
 					message = "⏰ A purchase dialog is already showing!", 

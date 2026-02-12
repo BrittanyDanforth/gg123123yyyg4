@@ -587,9 +587,24 @@ MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, produc
 	}
 	
 	if TIME_PRODUCTS[productId] then
-		print("[LifeClient] Time Machine product purchased, waiting for server to process...")
-		-- Server's ProcessReceipt will handle the time travel and send SyncState
-		-- The SyncState handler will update the UI and hide death overlay
+		print("[LifeClient] Time Machine product purchased! Hiding death overlay immediately...")
+		-- CRITICAL FIX: Hide the death overlay RIGHT NOW instead of waiting for SyncState.
+		-- BUG: "I bought the Time Machine for 10 years back, it didn't work"
+		-- The product purchase goes through ProcessReceipt on the server, which calls
+		-- executeTimeMachineAction, which calls pushState. But there's a delay before
+		-- the SyncState reaches the client. During that delay, the player sees nothing
+		-- happening and thinks it didn't work. Hide the overlay immediately.
+		if hideDeathOverlay then
+			hideDeathOverlay()
+		end
+		-- Also clear death flags on client so the SyncState handler doesn't re-show death
+		if currentState and currentState.Flags then
+			currentState.Flags.dead = nil
+			currentState.Flags.is_dead = nil
+		end
+		if currentState then
+			currentState.Health = 80 -- Temporary until server sends real value
+		end
 	end
 end)
 
