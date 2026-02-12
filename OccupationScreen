@@ -9431,8 +9431,9 @@ function OccupationScreen:createLockedJobCard(parent, job, order, lockReason)
 			end
 		end)
 		
-		-- Safety: disconnect listener after 60 seconds if no response
-		task.delay(60, function()
+		-- Safety: disconnect listener after 30 seconds if no response
+		-- CRITICAL FIX: Reduced from 60s to 30s to match other safety timeouts
+		task.delay(30, function()
 			if conn then conn:Disconnect() conn = nil end
 		end)
 	end)
