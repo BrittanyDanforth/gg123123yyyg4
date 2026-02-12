@@ -4533,31 +4533,25 @@ function LifeBackend:performExtraLifeRevival(player, state)
 		return { success = false, message = "No extra lives remaining!" }
 	end
 
-	-- Calculate how much to roll back age (5-10 years recovery time)
+	-- CRITICAL REDESIGN: Extra Life = continue EXACTLY where you died!
+	-- NOT a mini Time Machine that rolls back years. That's confusing and "useless".
+	-- The player should resume at the SAME age with restored health.
+	-- Think of it as a defibrillator - you flatline, they bring you back, you continue.
 	local currentAge = state.Age or 25
-	local yearsInRecovery = RANDOM:NextInteger(5, 10)
-	local newAge = math.max(18, currentAge - yearsInRecovery) -- Can't go below 18
-	local actualYearsBack = currentAge - newAge
+	local deathCause = state.DeathReason or state.CauseOfDeath or "unknown causes"
 
-	-- Save old values for narrative
-	local oldAge = currentAge
-	local oldHealth = (state.Stats and state.Stats.Health) or 50
-	local deathCause = state.DeathReason or state.CauseOfDeath or "the accident"
+	-- DON'T change age or year - continue exactly where you were!
+	-- state.Age stays the same
+	-- state.Year stays the same
 
-	-- REVIVE THE CHARACTER!
-	state.Age = newAge
-	state.Year = (state.Year or 2024) - actualYearsBack
-
-	-- Full health restoration
+	-- Restore health to a good level (not 100% - you just survived death!)
 	state.Stats = state.Stats or {}
-	state.Stats.Health = 100
-	state.Health = 100
+	state.Stats.Health = 75
+	state.Health = 75
 
-	-- Boost happiness (glad to be alive!)
-	state.Stats.Happiness = math.min(100, (state.Stats.Happiness or 50) + 20)
-
-	-- Wisdom from near-death experience (+10 Smarts)
-	state.Stats.Smarts = math.min(100, (state.Stats.Smarts or 50) + 10)
+	-- Happiness boost (glad to be alive!)
+	state.Stats.Happiness = math.min(100, (state.Stats.Happiness or 50) + 15)
+	state.Happiness = state.Stats.Happiness
 
 	-- Clear death flags
 	state.Flags = state.Flags or {}
@@ -4569,25 +4563,21 @@ function LifeBackend:performExtraLifeRevival(player, state)
 	state.DeathYear = nil
 	state.CauseOfDeath = nil
 
-	-- Grant survivor flags for unique events!
+	-- Grant survivor flags
 	state.Flags.survivor = true
-	state.Flags.near_death_survivor = true
 	state.Flags.cheated_death = true
 	state.Flags.second_chance = true
 	state.Flags.times_revived = safeNumFlag(state, "times_revived", 0) + 1
-	state.Flags.last_revival_age = oldAge
-	state.Flags.years_lost_to_coma = actualYearsBack
 
-	-- Keep ALL money and assets (they're yours!)
-	-- Keep ALL relationships (they waited for you!)
+	-- Keep EVERYTHING - money, assets, relationships, job, all of it
+	-- You literally just continue your life
 
-	-- Generate dramatic revival narrative
+	-- Generate revival narrative
 	local survivalStories = {
-		string.format("💖 MIRACLE! After %d years in a coma, you woke up! The doctors called it a medical miracle.", actualYearsBack),
-		string.format("💖 SECOND CHANCE! You flatlined but were revived. After %d years of recovery, you're back stronger than ever!", actualYearsBack),
-		string.format("💖 SURVIVOR! Against all odds, you survived %s. %d years of rehabilitation later, you've made a full recovery!", deathCause, actualYearsBack),
-		string.format("💖 BACK FROM THE BRINK! You spent %d years fighting for your life. Now you're ready to live it to the fullest!", actualYearsBack),
-		string.format("💖 REBORN! What should have killed you only made you stronger. After %d years, you emerged with a new perspective on life.", actualYearsBack),
+		string.format("💖 MIRACLE! The doctors managed to revive you from %s. You're alive!", deathCause),
+		string.format("💖 SECOND CHANCE! You flatlined from %s but were brought back. Life goes on!", deathCause),
+		string.format("💖 SURVIVOR! Against all odds, you pulled through. Everything is exactly as you left it."),
+		string.format("💖 NOT TODAY! Death came knocking but you didn't answer. You continue your life at age %d.", currentAge),
 	}
 	local survivalMessage = survivalStories[RANDOM:NextInteger(1, #survivalStories)]
 
@@ -4600,22 +4590,10 @@ function LifeBackend:performExtraLifeRevival(player, state)
 		isSpecial = true,
 	})
 
-	-- Full message for CardPopup
-	local fullMessage = string.format(
-		"%s\n\n" ..
-			"📊 Your Second Chance:\n" ..
-			"• Age: %d → %d (-%d years in recovery)\n" ..
-			"• Health: %d%% → 100%%\n" ..
-			"• Wisdom: +10 🧠 (Near-death insight)\n" ..
-			"• All your money, assets & relationships preserved!\n\n" ..
-			"🌟 You've unlocked special 'Survivor' life events!",
-		survivalMessage, oldAge, newAge, actualYearsBack, oldHealth
-	)
-
-	-- Push state update
+	-- Push state update - player continues right where they were
 	self:pushState(player, survivalMessage)
 
-	print("[LifeBackend] EXTRA_LIFE REVIVAL executed for:", player.Name, "Age rolled back from", oldAge, "to", newAge)
+	print("[LifeBackend] EXTRA_LIFE REVIVAL: Player", player.Name, "continues at age", currentAge, "with 75% health")
 
 	return {
 		success = true,
@@ -4850,7 +4828,7 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 	end
 
 	-- Execute the time travel (same logic as handleTimeMachine but without gamepass check)
-	local currentAge = state.Age
+	local currentAge = state.Age or 0
 	local targetAge = yearsBack == -1 and 0 or (currentAge - yearsBack)
 
 	if targetAge < 0 then
@@ -4858,10 +4836,13 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 	end
 
 	local yearsRewound = currentAge - targetAge
+	
+	print("[LifeBackend] executeTimeMachineAction: player=", player.Name, "currentAge=", currentAge, "targetAge=", targetAge, "yearsRewound=", yearsRewound)
 
 	-- Reset death state
 	state.Flags = state.Flags or {}
 	state.Flags.dead = nil
+	state.Flags.is_dead = nil
 	state.DeathReason = nil
 	state.DeathAge = nil
 	state.DeathYear = nil
@@ -4869,7 +4850,7 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 
 	-- Reset to target age
 	state.Age = targetAge
-	state.Year = state.Year - yearsRewound
+	state.Year = (state.Year or 2025) - yearsRewound
 
 	-- Rewind family members' ages
 	if state.Relationships then
@@ -13989,6 +13970,7 @@ function LifeBackend:setupRemotes()
 	self.remotes.PromptProduct = self:createRemote("PromptProduct", "RemoteEvent")  -- CRITICAL FIX #358: Developer product purchases
 	self.remotes.GamepassPurchased = self:createRemote("GamepassPurchased", "RemoteEvent")  -- CRITICAL FIX #359: Notify client of purchase
 	self.remotes.UseTimeMachine = self:createRemote("UseTimeMachine", "RemoteFunction")
+	self.remotes.UseExtraLife = self:createRemote("UseExtraLife", "RemoteFunction")
 	self.remotes.GodModeEdit = self:createRemote("GodModeEdit", "RemoteFunction")
 	-- CRITICAL FIX #60: Add remote to get God Mode configuration (presets, editable stats)
 	self.remotes.GetGodModeInfo = self:createRemote("GetGodModeInfo", "RemoteFunction")
@@ -14481,6 +14463,23 @@ function LifeBackend:setupRemotes()
 
 	self.remotes.UseTimeMachine.OnServerInvoke = function(player, yearsBack)
 		return self:handleTimeMachine(player, yearsBack)
+	end
+
+	-- CRITICAL FEATURE: Extra Life - revive from death screen!
+	-- Called after player purchases EXTRA_LIFE product from death screen
+	self.remotes.UseExtraLife.OnServerInvoke = function(player)
+		local state = self:getState(player)
+		if not state then
+			return { success = false, message = "State not found." }
+		end
+		-- Check if player has an extra life available
+		if GamepassSystem:hasExtraLife(player) then
+			state.DeathReason = state.DeathReason or "Unknown causes"
+			local result = self:performExtraLifeRevival(player, state)
+			return result
+		else
+			return { success = false, message = "No extra lives available." }
+		end
 	end
 
 	-- CRITICAL FEATURE: Continue as Your Kid handler
@@ -21121,7 +21120,7 @@ function LifeBackend:handleAgeUp(player)
 		local pendingTimestamp = pending and pending.timestamp or state._awaitingDecisionTimestamp
 		local currentTime = os.clock()
 
-		if pendingTimestamp and (currentTime - pendingTimestamp) > 60 then
+		if pendingTimestamp and (currentTime - pendingTimestamp) > 30 then
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX: Better event info extraction for softlock debugging!
 			-- User bug: "SOFTLOCK DETECTED shows 'unknown' for event"
@@ -21153,7 +21152,7 @@ function LifeBackend:handleAgeUp(player)
 				end
 			end
 
-			warn("[LifeBackend] ⚠️ SOFTLOCK DETECTED! Clearing awaitingDecision after 60s timeout for", player.Name, "- Stuck on event:", stuckEventId, "(", stuckEventTitle, ")")
+			warn("[LifeBackend] ⚠️ SOFTLOCK DETECTED! Clearing awaitingDecision after 30s timeout for", player.Name, "- Stuck on event:", stuckEventId, "(", stuckEventTitle, ")")
 			state.awaitingDecision = false
 			self.pendingEvents[player.UserId] = nil
 			-- Continue with age up instead of returning
@@ -37702,7 +37701,7 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 			self._lastTimeMachineProductPrompt = self._lastTimeMachineProductPrompt or {}
 			local now = os.clock()
 			local lastPrompt = self._lastTimeMachineProductPrompt[player.UserId]
-			if lastPrompt and (now - lastPrompt) < 5 then
+			if lastPrompt and (now - lastPrompt) < 0.5 then
 				return { 
 					success = false, 
 					message = "⏰ A purchase dialog is already showing!", 

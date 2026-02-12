@@ -1052,16 +1052,20 @@ end
 -- AND IT WOULDNT RE OPEN" - 300 second cooldowns meant once the player dismissed
 -- the Roblox purchase dialog, they couldn't try again for 5 MINUTES.
 -- These are user-initiated clicks on the death screen - let them retry quickly!
+-- Product cooldowns: How long before the Roblox purchase popup can re-appear
+-- These are for USER-INITIATED clicks (player tapping a buy button), so they should
+-- be very short - just enough to prevent accidental double-tap, NOT to limit purchases.
+-- The separate PROMPT_COOLDOWN (60s) handles auto-prompt spam prevention.
 GamepassSystem.productCooldowns = {
-	GET_OUT_OF_JAIL = 10,    -- 10 seconds (user-initiated from jail)
-	EXTRA_LIFE = 10,         -- 10 seconds (user-initiated on death)
-	STAT_BOOST = 30,         -- 30 seconds (suggested product)
-	GO_BACK = 10,            -- 10 seconds (user-initiated from event result)
-	TIME_5_YEARS = 10,       -- 10 seconds (user-initiated from death screen)
-	TIME_10_YEARS = 10,
-	TIME_20_YEARS = 10,
-	TIME_30_YEARS = 10,
-	TIME_BABY = 10,          -- 10 seconds (user-initiated from death screen)
+	GET_OUT_OF_JAIL = 0.5,   -- Instant re-prompt (just prevents double-tap)
+	EXTRA_LIFE = 0.5,        -- Instant re-prompt
+	STAT_BOOST = 0.5,        -- Instant re-prompt
+	GO_BACK = 0.5,           -- Instant re-prompt
+	TIME_5_YEARS = 0.5,      -- Instant re-prompt (player closed dialog, wants to retry)
+	TIME_10_YEARS = 0.5,
+	TIME_20_YEARS = 0.5,
+	TIME_30_YEARS = 0.5,
+	TIME_BABY = 0.5,         -- Instant re-prompt
 }
 
 -- Track when products were last prompted

@@ -214,6 +214,26 @@ local minigamesInstance, pendingMinigameEventId, pendingMinigameChoiceIndex
 -- CRITICAL FIX #421: Cache ALL gamepass statuses to prevent reset on purchase
 -- CRITICAL FIX: Consolidated into table to reduce local register usage
 local GamepassCache = { godMode = false, royalty = false, mafia = false, celebrity = false, timeMachine = false }
+
+-- CRITICAL: safeStr stored on GamepassCache to avoid Lua 200-local-variable limit!
+-- The file is already at the limit. Using 'local function safeStr' would push it over,
+-- causing the ENTIRE script to fail silently (no UI loads at all).
+-- Access via short alias 'GamepassCache._s' at call sites, or define local aliases
+-- inside inner functions (which have their own separate 200-local limit).
+GamepassCache._s = function(val, fallback)
+	if val == nil then return fallback or "" end
+	if type(val) == "string" then return val end
+	if type(val) == "number" or type(val) == "boolean" then return tostring(val) end
+	if type(val) == "table" then
+		local candidate = val[1] or val.text or val.message or val.Text or val.value or val.name
+		if candidate ~= nil and type(candidate) ~= "table" then
+			return tostring(candidate)
+		end
+		return fallback or ""
+	end
+	return tostring(val)
+end
+
 local GodModeUI = {} -- overlay, button, modal stored here
 local destroyGodModeModal, showGodModeModal, updateGodModeButtonAppearance
 
@@ -527,25 +547,33 @@ if GamepassPurchased then
 				IntroUI.updateRoyaltyGenderBtn()
 			end
 			
-			-- CRITICAL FIX #418: Update God Mode wealth buttons if royalty purchased
-			if IntroUI and IntroUI.updateWealthButtons then
-				IntroUI.updateWealthButtons()
-			end
-			
-			-- Update Time Machine
-			if DeathUI and DeathUI.updateTimeMachineUI then
-				DeathUI.updateTimeMachineUI()
-			end
-			
-			-- CRITICAL FIX #410: Update God Mode button appearance
-			if updateGodModeButtonAppearance then
-				pcall(updateGodModeButtonAppearance)
-			end
-			
-			-- Force refresh the main UI
-			if updateFromState then
-				updateFromState()
-			end
+		-- CRITICAL FIX #418: Update God Mode wealth buttons if royalty purchased
+		if IntroUI and IntroUI.updateWealthButtons then
+			IntroUI.updateWealthButtons()
+		end
+		
+		-- Update Time Machine
+		if DeathUI and DeathUI.updateTimeMachineUI then
+			DeathUI.updateTimeMachineUI()
+		end
+		
+		-- CRITICAL FIX #410: Update God Mode button appearance
+		if updateGodModeButtonAppearance then
+			pcall(updateGodModeButtonAppearance)
+		end
+		
+		-- CRITICAL FIX: Refresh OccupationScreen after gamepass purchase!
+		-- BUG: "I purchased the Celebrity gamepass and still says I'm unemployed"
+		-- The locked job cards need to disappear and new jobs need to appear.
+		-- updateState re-runs the job list population with the new gamepass ownership.
+		if ScreenInstances.occupation and ScreenInstances.occupation.updateState then
+			ScreenInstances.occupation:updateState(currentState)
+		end
+		
+		-- Force refresh the main UI
+		if updateFromState then
+			updateFromState()
+		end
 		end)
 	end)
 end
@@ -567,9 +595,24 @@ MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, produc
 	}
 	
 	if TIME_PRODUCTS[productId] then
-		print("[LifeClient] Time Machine product purchased, waiting for server to process...")
-		-- Server's ProcessReceipt will handle the time travel and send SyncState
-		-- The SyncState handler will update the UI and hide death overlay
+		print("[LifeClient] Time Machine product purchased! Hiding death overlay immediately...")
+		-- CRITICAL FIX: Hide the death overlay RIGHT NOW instead of waiting for SyncState.
+		-- BUG: "I bought the Time Machine for 10 years back, it didn't work"
+		-- The product purchase goes through ProcessReceipt on the server, which calls
+		-- executeTimeMachineAction, which calls pushState. But there's a delay before
+		-- the SyncState reaches the client. During that delay, the player sees nothing
+		-- happening and thinks it didn't work. Hide the overlay immediately.
+		if hideDeathOverlay then
+			hideDeathOverlay()
+		end
+		-- Also clear death flags on client so the SyncState handler doesn't re-show death
+		if currentState and currentState.Flags then
+			currentState.Flags.dead = nil
+			currentState.Flags.is_dead = nil
+		end
+		if currentState then
+			currentState.Health = 80 -- Temporary until server sends real value
+		end
 	end
 end)
 
@@ -1896,8 +1939,8 @@ local function showResultPopup(data, callback)
 		else
 			-- No significant changes either way - neutral (default to positive-ish)
 			-- But check title/emoji for hints
-			local title = data.title or ""
-			local body = data.body or ""
+			local title = GamepassCache._s(data.title)
+			local body = GamepassCache._s(data.body)
 			local titleLower = string.lower(title)
 			local bodyLower = string.lower(body)
 			
@@ -1923,10 +1966,10 @@ local function showResultPopup(data, callback)
 	if shellStroke then shellStroke.Color = shellStrokeColor end
 	ResultUI.okButton.BackgroundColor3 = shellColor
 
-	ResultUI.emoji.Text = data.emoji or (isPositive and "✨" or "😢")
-	ResultUI.title.Text = data.title or "What Happened"
+	ResultUI.emoji.Text = GamepassCache._s(data.emoji, isPositive and "✨" or "😢")
+	ResultUI.title.Text = GamepassCache._s(data.title, "What Happened")
 	-- CRITICAL UI FIX: More descriptive default body text
-	local bodyText = data.body or "Something happened, but the details are unclear."
+	local bodyText = GamepassCache._s(data.body, "Something happened, but the details are unclear.")
 	-- CRITICAL FIX: Collapse multiple newlines in result popups too
 	bodyText = bodyText:gsub("\n\n\n+", "\n\n")
 	bodyText = bodyText:match("^%s*(.-)%s*$") or bodyText
@@ -2706,7 +2749,8 @@ feedLayout.Parent = feedScroll
 local feedEntryCount = 0
 
 local function addFeedEntry(text, emoji, wasSuccess)
-	if not text or text == "" then return end
+	text = GamepassCache._s(text)
+	if text == "" then return end
 	feedEntryCount += 1
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -3726,7 +3770,14 @@ local function createNavButton(info, parent, order)
 		-- This prevents permanent "screen not available" errors from startup failures
 		-- CRITICAL FIX: Guard tryRetryScreen since it's defined later in file
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		local _retry = (type(tryRetryScreen) == "function") and tryRetryScreen or function() end
+		-- CRITICAL FIX: Use late-binding! tryRetryScreen is defined later in the file,
+		-- so at parse time it's nil. But by the time this callback fires (user clicks a tab),
+		-- tryRetryScreen will be defined. Use a wrapper function for late-binding.
+		local function _retry(screenKey)
+			if type(tryRetryScreen) == "function" then
+				return tryRetryScreen(screenKey)
+			end
+		end
 		if info.screen == "occupation" then
 			if not ScreenInstances.occupation then
 				_retry("occupation")
@@ -4845,7 +4896,7 @@ local function buildDeathUI()
 	-- Restart button section (EXPANDED: Time Machine + Continue as Kid + New Life + Promo)
 	DeathUI.buttonSection = Instance.new("Frame")
 	DeathUI.buttonSection.Name = "ButtonSection"
-	-- CRITICAL FIX: Increased height to fit Continue as Kid button
+	-- Height for Time Machine + Continue as Kid + New Life buttons
 	DeathUI.buttonSection.Size = UDim2.new(1, 0, 0, 380)
 	DeathUI.buttonSection.BackgroundColor3 = Color3.fromRGB(15, 20, 25)
 	DeathUI.buttonSection.ZIndex = 121
@@ -5189,9 +5240,15 @@ local function buildDeathUI()
 		end
 	end)
 
+	-- EXTRA LIFE: No death screen button needed!
+	-- Extra Life works AUTOMATICALLY - if you have one when you die, it triggers
+	-- instantly and you continue at the exact same age. The server checks for
+	-- extra lives in checkNaturalDeath and event death handlers BEFORE the death
+	-- screen ever shows. If the player has an extra life, they never see this screen.
+	-- Extra Lives are bought as "insurance" during gameplay via the suggestion banner.
+
 	DeathUI.restart = Instance.new("TextButton")
 	DeathUI.restart.Size = UDim2.new(0.85, 0, 0, 56)
-	-- CRITICAL FIX: Moved down to accommodate Continue as Kid button
 	DeathUI.restart.Position = UDim2.new(0.075, 0, 0, 260)
 	DeathUI.restart.BackgroundColor3 = C.Green
 	DeathUI.restart.Font = F.Button
@@ -5909,10 +5966,10 @@ local CategoryColors = {
 -- NOTE: This should be VERY conservative - only actual life-threatening emergencies
 -- Regular events (motorsport, career, social) should NOT trigger shake on appearance
 local function isDisasterEvent(payload)
-	local id = payload.id or ""
-	local emoji = payload.emoji or ""
-	local category = payload.category or ""
-	local title = payload.title or ""
+	local id = GamepassCache._s(payload.id)
+	local emoji = GamepassCache._s(payload.emoji)
+	local category = GamepassCache._s(payload.category)
+	local title = GamepassCache._s(payload.title)
 
 	-- Check ID prefix for explicit disaster events
 	if id:match("^d_") or id:match("^disaster_") or id:match("^emergency_") then return true end
@@ -5941,7 +5998,7 @@ end
 
 -- Get the appropriate color scheme for an event
 local function getEventColors(payload)
-	local category = payload.category or "default"
+	local category = GamepassCache._s(payload.category, "default")
 
 	-- Override for disaster events
 	if isDisasterEvent(payload) then
@@ -6056,18 +6113,18 @@ showEvent = function(payload)
 		-- header
 		EventUI.header.Visible = payload.showRelationship or false
 		if payload.showRelationship and payload.relationName then
-			EventUI.nameLbl.Text = payload.relationName
-			EventUI.relationLbl.Text  = payload.relationship or "Friend"
+		EventUI.nameLbl.Text = GamepassCache._s(payload.relationName, "")
+		EventUI.relationLbl.Text  = GamepassCache._s(payload.relationship, "Friend")
 		end
 
-		EventUI.emoji.Text     = payload.emoji or "🙂"
-		EventUI.title.Text     = payload.title or "Life Event"
+		EventUI.emoji.Text     = GamepassCache._s(payload.emoji, "🙂")
+		EventUI.title.Text     = GamepassCache._s(payload.title, "Life Event")
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Dynamic text sizing - only shrink for VERY long text
 		-- Normal cards should look the same as before!
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		local bodyText = payload.text or ""
+		local bodyText = GamepassCache._s(payload.text)
 		
 		-- CRITICAL FIX: Collapse multiple newlines to prevent giant gaps in event cards!
 		-- BUG: Double Lives events use [[...]] multiline strings which create \n\n gaps
@@ -6658,13 +6715,20 @@ showEvent = function(payload)
 						ownsPass = GamepassCache.timeMachine
 					end
 					
-					if not ownsPass then
-						-- ═══════════════════════════════════════════════════════════════════════════════
-						-- CRITICAL FIX #524: Use direct client-side prompt for premium choices!
-						-- ═══════════════════════════════════════════════════════════════════════════════
-						print("[LifeClient] Premium choice requires gamepass:", gamepassKey)
-						promptGamepassDirect(gamepassKey)
-						-- Don't process the choice - they need to buy the gamepass first
+				if not ownsPass then
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					-- CRITICAL FIX: Force-show gamepass purchase for premium choices!
+					-- BUG: "Mafia purchase didn't popup for 20 seconds" - because an auto-prompted
+					-- dialog (GOD_MODE/CELEBRITY) was already queued, blocking this user click.
+					-- When the player CLICKS a premium choice, force-clear any active prompt lock
+					-- and show the requested gamepass immediately. User intent > auto-prompts.
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					print("[LifeClient] Premium choice requires gamepass:", gamepassKey, "- FORCE prompting!")
+					-- Force-clear the active prompt lock so this shows immediately
+					GamepassCache._promptState.active = false
+					GamepassCache._promptState.pending = nil
+					promptGamepassDirect(gamepassKey)
+					-- Don't process the choice - they need to buy the gamepass first
 						return
 					end
 				end
@@ -9362,13 +9426,13 @@ function updateFromState()
 	-- CRITICAL FIX: Gender AND Ethnicity-aware avatar emoji selection
 	-- Uses skin tone modifiers based on player's ethnicity from God Mode
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local gender = currentState.Gender or selectedGender or "Male"
+	local gender = GamepassCache._s(currentState.Gender or selectedGender, "Male")
 	local isFemale = (gender:lower() == "female")
 	
 	-- Get ethnicity from player flags for skin-tone modifiers
 	local ethnicity = ""
 	if currentState.Flags and currentState.Flags.ethnicity then
-		ethnicity = currentState.Flags.ethnicity
+		ethnicity = GamepassCache._s(currentState.Flags.ethnicity)
 	end
 	
 	-- Skin tone modifiers based on ethnicity
@@ -9459,13 +9523,9 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	-- This caused 1,600+ "attempt to call missing method 'find' of table" errors.
 	-- Safely coerce to string or nil.
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	if lastFeedText and type(lastFeedText) ~= "string" then
-		if type(lastFeedText) == "table" then
-			lastFeedText = lastFeedText[1] or lastFeedText.text or lastFeedText.message or tostring(lastFeedText)
-		else
-			lastFeedText = tostring(lastFeedText)
-		end
-	end
+	-- Use safeStr to handle tables/numbers/etc
+	lastFeedText = GamepassCache._s(lastFeedText, nil)
+	if lastFeedText == "" then lastFeedText = nil end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- EXTENSIVE DEBUG: Log state sync for debugging flags/progression/promotion issues

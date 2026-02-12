@@ -26,6 +26,21 @@ local function safeFont(fontEnum)
 	return DEFAULT_FONT
 end
 
+-- UTILITY: Safe string conversion (prevents "attempt to call method of table" errors)
+local function safeStr(val, fallback)
+	if val == nil then return fallback or "" end
+	if type(val) == "string" then return val end
+	if type(val) == "number" or type(val) == "boolean" then return tostring(val) end
+	if type(val) == "table" then
+		local candidate = val[1] or val.text or val.message or val.Text or val.value or val.name
+		if candidate ~= nil and type(candidate) ~= "table" then
+			return tostring(candidate)
+		end
+		return fallback or ""
+	end
+	return tostring(val)
+end
+
 -- CRITICAL FIX: Force-initialize F table - completely rebuild it
 F = {}
 
@@ -1619,11 +1634,11 @@ end
 -- User bug: "OTHER FAMILY SAYS JUST FAMILY FAMILY FAMILY"
 -- ═══════════════════════════════════════════════════════════════════════════════
 function RelationshipsScreen:determineFamilyRole(rel, playerAge)
-	local role = rel.role or ""
-	local type_ = rel.type or ""
-	local id = safeLower(rel.id or "")
-	local name = safeLower(rel.name or "")
-	local gender = safeLower(rel.gender or rel.Gender or "")
+	local role = safeStr(rel.role)
+	local type_ = safeStr(rel.type)
+	local id = safeLower(safeStr(rel.id))
+	local name = safeLower(safeStr(rel.name))
+	local gender = safeLower(safeStr(rel.gender or rel.Gender))
 	local relAge = rel.age or 25
 	
 	-- If role is already set and meaningful, use it
@@ -1633,12 +1648,13 @@ function RelationshipsScreen:determineFamilyRole(rel, playerAge)
 	
 	-- Try to determine from type
 	if type_ ~= "" and type_ ~= "family" then
-		if type_:lower():find("mother") then return "Mother" end
-		if type_:lower():find("father") then return "Father" end
-		if type_:lower():find("son") then return "Son" end
-		if type_:lower():find("daughter") then return "Daughter" end
-		if type_:lower():find("brother") then return "Brother" end
-		if type_:lower():find("sister") then return "Sister" end
+		local typeLower = safeLower(type_)
+		if typeLower:find("mother") then return "Mother" end
+		if typeLower:find("father") then return "Father" end
+		if typeLower:find("son") then return "Son" end
+		if typeLower:find("daughter") then return "Daughter" end
+		if typeLower:find("brother") then return "Brother" end
+		if typeLower:find("sister") then return "Sister" end
 	end
 	
 	-- Try to determine from id
@@ -3933,6 +3949,10 @@ function RelationshipsScreen:createResultModal()
 end
 
 function RelationshipsScreen:showResultModal(title, message, accentColor)
+	-- CRITICAL FIX: Ensure title and message are strings
+	title = safeStr(title, "Result")
+	message = safeStr(message, nil)
+	
 	if not self.resultModal then
 		self:createResultModal()
 	end
@@ -3940,7 +3960,7 @@ function RelationshipsScreen:showResultModal(title, message, accentColor)
 	local isPositive = true
 	local isCrime = false  -- CRITICAL FIX: Track crime/caught scenarios for special handling
 	
-	if message then
+	if message and message ~= "" then
 		local lowerMsg = message:lower()
 		-- Standard negative keywords
 		if lowerMsg:find("fail") or lowerMsg:find("reject") or lowerMsg:find("refused")
@@ -4027,9 +4047,10 @@ function RelationshipsScreen:showResultModal(title, message, accentColor)
 	
 	-- CRITICAL FIX: Special emoji for crime/eliminate scenarios
 	if isCrime then
-		if message and message:lower():find("caught") then
+		local lm = message and message:lower() or ""
+		if lm:find("caught") then
 			emoji = "🚔"
-		elseif message and (message:lower():find("got away") or message:lower():find("success")) then
+		elseif lm:find("got away") or lm:find("success") then
 			emoji = "💀"
 		else
 			emoji = "⚠️"
@@ -4340,6 +4361,11 @@ end
 -- User feedback: "use same resultCard as LifeClient when picking a choice"
 -- ═══════════════════════════════════════════════════════════════════════════════
 function RelationshipsScreen:showRelationshipResultCard(actionId, title, message, success, relType, person)
+	-- CRITICAL FIX: Ensure title and message are strings (server can send tables)
+	title = safeStr(title, "Result")
+	message = safeStr(message, nil)
+	actionId = safeStr(actionId, "unknown")
+	
 	-- Check if we have the LifeClient event card callback
 	if not self.onShowEventCard then
 		-- Fallback to old modal if no callback
@@ -4375,15 +4401,9 @@ function RelationshipsScreen:showRelationshipResultCard(actionId, title, message
 	local happinessDelta = 0
 	
 	-- Check message for crime/caught indicators
-	-- CRITICAL FIX: message can be a TABLE from server, not a string! 1.6K errors from this!
-	if message and type(message) ~= "string" then
-		if type(message) == "table" then
-			message = message[1] or message.text or message.message or tostring(message)
-		else
-			message = tostring(message)
-		end
-	end
-	if message then
+	-- CRITICAL FIX: message can be a TABLE from server, not a string!
+	message = safeStr(message, nil)
+	if message and message ~= "" then
 		local lowerMsg = message:lower()
 		
 		-- Detect caught/arrested scenarios

@@ -382,6 +382,8 @@ local GetJobEligibility = getRemote("GetJobEligibility") -- CRITICAL FIX #345: C
 local JobCategories = {
 	{ id = "all", name = "All Jobs", emoji = "📋" },
 	{ id = "entry", name = "Entry Level", emoji = "🎒" },
+	{ id = "celebrity", name = "Celebrity", emoji = "⭐" },  -- CRITICAL FIX: Was missing! Rapper/Streamer/Influencer jobs invisible
+	{ id = "entertainment", name = "Entertainment", emoji = "🎭" },  -- CRITICAL FIX: Was missing! Actor jobs invisible
 	{ id = "service", name = "Service", emoji = "🍽️" },
 	{ id = "trades", name = "Trades", emoji = "🔧" },
 	{ id = "office", name = "Office", emoji = "🏢" },
@@ -396,7 +398,7 @@ local JobCategories = {
 	{ id = "sports", name = "Sports", emoji = "🏆" },
 	{ id = "military", name = "Military", emoji = "🎖️" },
 	{ id = "criminal", name = "Criminal", emoji = "💰" },
-	-- NEW CAREER PATHS (v2.0)
+	-- Career expansion paths
 	{ id = "racing", name = "Racing", emoji = "🏎️" },
 	{ id = "hacker", name = "Hacker/Cyber", emoji = "💻🔓" },
 	{ id = "esports", name = "Esports/Gaming", emoji = "🎮" },
@@ -5914,7 +5916,7 @@ local StoryPathJobCategories = {
 	political = { "government", "law", "office", "education" },
 	criminal = { "criminal" },
 	mafia = { "criminal" },
-	celebrity = { "creative", "sports", "entertainment" },
+	celebrity = { "celebrity", "creative", "sports", "entertainment" },  -- CRITICAL FIX: "celebrity" category was missing!
 	royal = {}, -- Royals don't need regular jobs
 	royal_born = {}, -- Born royals don't need regular jobs
 }
@@ -6960,8 +6962,12 @@ function OccupationScreen:populateJobs()
 					job._isEntryJob = not isPromotionOnly -- Mark entry jobs for different styling
 					table.insert(pathUnlockedJobs, job)
 				end
-			elseif not isPromotionOnly then
+			elseif not isPromotionOnly or (isPromotionOnly and job.requiresGamepass) then
 				-- Normal job filtering
+				-- CRITICAL FIX: Promotion-only jobs that require a gamepass the player doesn't own
+				-- must STILL show as locked purchase cards! Previously ALL promotion-only jobs were
+				-- skipped, so celebrity/mafia career purchase cards never appeared in the job list.
+				-- BUG: "I don't see the purchasable/unlockable jobs like celebrity etc"
 				local showJob = (selectedCategory == "all") or (job.category == selectedCategory)
 				local isLocked = false
 				local lockReason = nil
@@ -6969,21 +6975,29 @@ function OccupationScreen:populateJobs()
 				-- CHECK gamepass requirements - mark as LOCKED instead of hiding
 				if showJob and job.requiresGamepass then
 					local gamepassReq = job.requiresGamepass:lower()
-					if gamepassReq == "celebrity" and not hasCelebrity then
-						isLocked = true
-						lockReason = "celebrity"
+					if gamepassReq == "celebrity" then
+						if not hasCelebrity then
+							isLocked = true
+							lockReason = "celebrity"
+						elseif isPromotionOnly then
+							-- Player OWNS celebrity gamepass but this is a promotion-only job
+							-- Don't show in normal list - it'll appear via path progression
+							showJob = false
+						end
 					elseif gamepassReq == "mafia" then
 						if not hasMafia then
 							isLocked = true
 							lockReason = "mafia"
+						elseif isPromotionOnly then
+							-- Player OWNS mafia gamepass but this is a promotion-only job
+							showJob = false
 						else
 							-- CRITICAL FIX: Even with gamepass, mafia jobs require BEING IN THE MOB!
-							-- Player must be in_mob flag or have MobState to see mafia career options
 							local flags = self.playerState and self.playerState.Flags or {}
 							local mobState = self.playerState and self.playerState.MobState
 							local isInMob = flags.in_mob or (mobState and mobState.inMob)
 							if not isInMob then
-								showJob = false -- Hide mafia jobs entirely if not in mob
+								showJob = false
 							end
 						end
 					end
@@ -7025,6 +7039,23 @@ function OccupationScreen:populateJobs()
 				-- HIDE jobs requiring stats player doesn't have
 				if showJob and not meetsStatReqs(job) then
 					showJob = false
+				end
+
+				-- CRITICAL FIX: HIDE jobs requiring progression flags player doesn't have!
+				-- BUG: NBA/NFL jobs showed for ALL players even without any sports background
+				-- Jobs with requiresFlags need the player to have AT LEAST ONE of those flags
+				if showJob and job.requiresFlags and type(job.requiresFlags) == "table" then
+					local hasAnyFlag = false
+					local playerFlags = state and state.Flags or {}
+					for _, flagName in ipairs(job.requiresFlags) do
+						if playerFlags[flagName] then
+							hasAnyFlag = true
+							break
+						end
+					end
+					if not hasAnyFlag then
+						showJob = false
+					end
 				end
 
 				-- HIDE jobs if player is in jail
@@ -7139,11 +7170,11 @@ function OccupationScreen:populateJobs()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Mix locked gamepass jobs INTO the sorted list by salary!
-	-- BUG: Locked jobs were appended at the BOTTOM of the list, causing all
-	-- celebrity/mafia gamepass jobs to appear together at the end. Now they're
-	-- interleaved with normal jobs by salary so they feel natural and visible.
-	-- Also: Only show ONE locked card per gamepass (not every promotion rank!)
+	-- CRITICAL FIX: GUARANTEED promotional cards for EACH unpurchased gamepass!
+	-- Previous system only showed locked cards found in the job catalog, meaning:
+	--   - Mafia had NO locked cards (mafia jobs didn't have requiresGamepass)
+	--   - Celebrity only showed 1 card (dedup picked a random rapper rank)
+	-- Now we create DEDICATED promotional cards for each gamepass, always shown.
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local allJobs = {}
 	for _, job in ipairs(sortedJobs) do
@@ -7151,26 +7182,50 @@ function OccupationScreen:populateJobs()
 		table.insert(allJobs, job)
 	end
 	
-	-- Add locked jobs mixed in by salary (not at the end!)
+	-- Create guaranteed promotional cards for unpurchased gamepasses
+	-- These are NOT derived from the job catalog - they're dedicated promo cards
+	if not hasCelebrity then
+		table.insert(allJobs, {
+			id = "_promo_celebrity",
+			name = "⭐ Celebrity Careers",
+			emoji = "🌟",
+			salary = 75000,  -- Positioned among mid-range jobs
+			company = "Fame & Fortune",
+			_isLocked = true,
+			_lockReason = "celebrity",
+			description = "Rapper, Streamer, Actor paths & exclusive fame events!",
+		})
+	end
+	if not hasMafia then
+		table.insert(allJobs, {
+			id = "_promo_mafia",
+			name = "🔫 Mafia Career Path",
+			emoji = "🔫",
+			salary = 100000,  -- Positioned among mid-range jobs
+			company = "The Family",
+			_isLocked = true,
+			_lockReason = "mafia",
+			description = "Join a crime family, run operations, rise to Don!",
+		})
+	end
+	
+	-- Also add any catalog-locked jobs (but dedup to max 1 extra per gamepass)
 	if #lockedJobs > 0 then
-		-- CRITICAL FIX: Only show ONE representative locked card per gamepass type
-		-- Don't show Guest Star AND Signed Artist AND Touring Artist etc. - just ONE card
-		local seenGamepassLocks = {}
+		local seenGamepassLocks = { celebrity = not hasCelebrity, mafia = not hasMafia }  -- Already added promos
 		for _, job in ipairs(lockedJobs) do
 			local lockKey = job._lockReason or "unknown"
 			if not seenGamepassLocks[lockKey] then
-				-- Pick the most appealing entry-level representative for this gamepass
 				seenGamepassLocks[lockKey] = true
 				job._isLocked = true
 				table.insert(allJobs, job)
 			end
 		end
-		
-		-- Re-sort the entire list by salary so locked cards appear naturally
-		table.sort(allJobs, function(a, b)
-			return (a.salary or 0) < (b.salary or 0)
-		end)
 	end
+	
+	-- Sort entire list by salary so promo cards appear naturally among jobs
+	table.sort(allJobs, function(a, b)
+		return (a.salary or 0) < (b.salary or 0)
+	end)
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- SMOOTH BATCHED RENDERING - Show all jobs without lag or Load More button
@@ -9315,16 +9370,69 @@ function OccupationScreen:createLockedJobCard(parent, job, order, lockReason)
 		local player = Players.LocalPlayer
 
 		-- Use appropriate gamepass ID based on lockReason
-		-- CRITICAL FIX: Use correct gamepass IDs from LifeBackend
 		local gamepassId
 		if lockReason == "celebrity" then
-			gamepassId = 1626461980  -- CORRECT Celebrity gamepass ID
-		else
-			gamepassId = 1626238769  -- CORRECT Mafia gamepass ID
+			gamepassId = 1626461980  -- Celebrity gamepass ID
+		elseif lockReason == "mafia" then
+			gamepassId = 1626238769  -- Mafia gamepass ID
+		elseif lockReason == "royalty" then
+			gamepassId = 1626378001  -- Royalty gamepass ID
 		end
+
+		if not gamepassId or gamepassId == 0 then return end
 
 		pcall(function()
 			MarketplaceService:PromptGamePassPurchase(player, gamepassId)
+		end)
+		
+		-- CRITICAL FIX: Listen for purchase completion to refresh the job list!
+		-- BUG: "I purchased the Celebrity gamepass and still says unemployed"
+		-- After buying, the locked card should disappear and new jobs should appear.
+		local conn
+		conn = MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(plr, gpId, wasPurchased)
+			if conn then conn:Disconnect() conn = nil end
+			if plr == player and gpId == gamepassId and wasPurchased then
+				-- Purchase succeeded! Show success message and refresh
+				local gpName = lockReason == "celebrity" and "Celebrity" or (lockReason == "mafia" and "Mafia" or "Royalty")
+				log("Gamepass purchased from locked card:", gpName)
+				
+				-- Brief delay to let server process the purchase
+				task.delay(0.5, function()
+					-- Show guidance message
+					if self.showResult then
+						local entryJobHint = ""
+						if lockReason == "celebrity" then
+							entryJobHint = "Start as an Underground Rapper, Hobbyist Streamer, or Content Creator - then get promoted up! Or go to Story Paths to start the Celebrity path."
+						elseif lockReason == "mafia" then
+							entryJobHint = "Go to Story Paths and start the Mafia path to join a crime family!"
+						end
+						self:showResult(true, gpName .. " unlocked! " .. entryJobHint, "🎉 " .. gpName .. " Purchased!")
+					end
+					
+					-- Refresh the job list to show newly available jobs
+					if self.playerState then
+						self.playerState.GamepassOwnership = self.playerState.GamepassOwnership or {}
+						if lockReason == "celebrity" then
+							self.playerState.GamepassOwnership.celebrity = true
+							self.playerState.Flags = self.playerState.Flags or {}
+							self.playerState.Flags.celebrity_gamepass = true
+						elseif lockReason == "mafia" then
+							self.playerState.GamepassOwnership.mafia = true
+							self.playerState.Flags = self.playerState.Flags or {}
+							self.playerState.Flags.mafia_gamepass = true
+						end
+					end
+					-- Re-populate jobs to remove locked card and show available ones
+					if self.populateJobs then
+						self:populateJobs()
+					end
+				end)
+			end
+		end)
+		
+		-- Safety: disconnect listener after 60 seconds if no response
+		task.delay(60, function()
+			if conn then conn:Disconnect() conn = nil end
 		end)
 	end)
 
