@@ -4809,10 +4809,46 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		end
 	end
 	
-	-- CRITICAL FIX #TIME-MACHINE-PRODUCT: Call the same prune/reset functions as handleTimeMachine!
-	-- This function was missing these calls, causing data to persist incorrectly
-	pruneRelationshipsForAge(state, targetAge)
-	resetMobStateForAge(state, targetAge)
+	-- CRITICAL FIX #680: Inline relationship pruning and mob reset!
+	-- The local functions pruneRelationshipsForAge/resetMobStateForAge are defined
+	-- later in the file (line ~6471/6568) but this function is at line ~4756.
+	-- In Lua, locals must be defined BEFORE use. These were nil, crashing every
+	-- Time Machine purchase with "attempt to call a nil value".
+	-- FIX: Inline the essential logic directly here.
+	
+	-- Prune relationships: remove those who shouldn't exist at target age
+	if state.Relationships then
+		for relId, rel in pairs(state.Relationships) do
+			if type(rel) == "table" then
+				-- Remove children born after target age
+				if rel.role and (rel.role == "Son" or rel.role == "Daughter" or rel.role == "Child") then
+					local childBirthAge = (rel.birthYear and state.Year) and (state.Year - rel.birthYear) or nil
+					if childBirthAge and childBirthAge > targetAge then
+						state.Relationships[relId] = nil
+					end
+				end
+				-- Remove partners met after target age
+				if rel.metAtAge and rel.metAtAge > targetAge then
+					state.Relationships[relId] = nil
+				end
+			end
+		end
+	end
+	
+	-- Reset mob state if rewinding to before joining
+	if state.MobState and state.MobState.inMob then
+		local joinedAge = state.MobState.joinedAtAge or 0
+		if targetAge < joinedAge then
+			state.MobState.inMob = false
+			state.MobState.familyId = nil
+			state.MobState.rankIndex = 1
+			state.MobState.respect = 0
+			state.MobState.heat = 0
+			state.Flags = state.Flags or {}
+			state.Flags.in_mob = nil
+			state.Flags.mafia_member = nil
+		end
+	end
 
 	-- Reset stats based on age
 	if targetAge == 0 then
@@ -14283,7 +14319,24 @@ function LifeBackend:setupRemotes()
 	-- When a player clicks a gamepass button, they ALWAYS want to buy - never block them!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #40: Wrap PromptGamepass with pcall for crash protection
+	-- CRITICAL FIX #610: Server-side debounce to prevent spam-click flood!
+	-- Problem: Spam-clicking fires 30+ remote events per second to the server.
+	-- Even though GamepassSystem now has active prompt tracking, we should also
+	-- debounce at the remote handler level to reduce unnecessary server work.
+	-- This uses a per-player table to track the last time each player fired this remote.
+	local promptGamepassLastFire = {} -- playerId -> os.clock()
+	local PROMPT_REMOTE_DEBOUNCE = 0.5 -- 500ms between remote fires per player
+
 	self.remotes.PromptGamepass.OnServerEvent:Connect(function(player, gamepassKey, forceBypassCooldown)
+		local playerId = player.UserId
+		local now = os.clock()
+
+		-- Server-side debounce: ignore rapid-fire remote events from the same player
+		if promptGamepassLastFire[playerId] and (now - promptGamepassLastFire[playerId]) < PROMPT_REMOTE_DEBOUNCE then
+			return -- Silently drop the duplicate request
+		end
+		promptGamepassLastFire[playerId] = now
+
 		local success, err = pcall(function()
 			-- CRITICAL: Default to true for user-initiated prompts!
 			local bypass = (forceBypassCooldown ~= false) -- true unless explicitly false
@@ -14294,15 +14347,37 @@ function LifeBackend:setupRemotes()
 		end
 	end)
 
+	-- Clean up debounce tracking when player leaves
+	Players.PlayerRemoving:Connect(function(player)
+		promptGamepassLastFire[player.UserId] = nil
+	end)
+
 	-- CRITICAL FIX #358: Developer Product purchase handler
 	-- CRITICAL FIX #41: Wrap PromptProduct with pcall for crash protection
+	-- CRITICAL FIX #611: Server-side debounce for product prompts too
+	local promptProductLastFire = {} -- playerId -> os.clock()
+
 	self.remotes.PromptProduct.OnServerEvent:Connect(function(player, productKey)
+		local playerId = player.UserId
+		local now = os.clock()
+
+		-- Server-side debounce
+		if promptProductLastFire[playerId] and (now - promptProductLastFire[playerId]) < PROMPT_REMOTE_DEBOUNCE then
+			return
+		end
+		promptProductLastFire[playerId] = now
+
 		local success, err = pcall(function()
 			self:promptProductPurchase(player, productKey)
 		end)
 		if not success then
 			warn("[LifeBackend] PromptProduct error for", player and player.Name or "Unknown", ":", err)
 		end
+	end)
+
+	-- Clean up product debounce tracking when player leaves
+	Players.PlayerRemoving:Connect(function(player)
+		promptProductLastFire[player.UserId] = nil
 	end)
 
 	self.remotes.UseTimeMachine.OnServerInvoke = function(player, yearsBack)
@@ -14770,7 +14845,7 @@ end
 
 function LifeBackend:handleRoyalDuty(player, dutyId)
 	if not self:checkGamepassOwnership(player, "ROYALTY") then
-		self:promptGamepassPurchase(player, "ROYALTY")
+		self:promptGamepassPurchase(player, "ROYALTY", true)
 		return { success = false, message = "👑 Royal duties require the Royalty gamepass.", needsGamepass = true }
 	end
 
@@ -23856,6 +23931,43 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		if result and result.wasSuccessful ~= nil then
 			eventEngineWasSuccessful = result.wasSuccessful
 		end
+
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #660: Send top suggestedProduct to client for SOFT UI display
+		-- Instead of firing Roblox purchase prompts (too aggressive/spammy), we send
+		-- the suggestion to the client which renders a tasteful banner inside the
+		-- result card. The player must TAP the banner to trigger the actual purchase.
+		-- Server-side cooldown prevents showing the same suggestion too often.
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if result and result.suggestedProducts and #result.suggestedProducts > 0 and player then
+			local topSuggestion = result.suggestedProducts[1]
+			if topSuggestion and topSuggestion.key then
+				-- Check cooldown: don't show same suggestion more than once per 5 minutes
+				self._suggestedProductCooldowns = self._suggestedProductCooldowns or {}
+				local cdKey = player.UserId .. "_" .. topSuggestion.key
+				local lastShown = self._suggestedProductCooldowns[cdKey]
+				local now = os.clock()
+				if not lastShown or (now - lastShown) > 300 then -- 5 minute cooldown
+					-- Skip if player already owns this gamepass
+					local shouldShow = true
+					if topSuggestion.isGamepass then
+						if self:checkGamepassOwnership(player, topSuggestion.key) then
+							shouldShow = false
+						end
+					end
+					if shouldShow then
+						self._suggestedProductCooldowns[cdKey] = now
+						-- Store the suggestion - it will be attached to resultData below
+						state._pendingSuggestedProduct = {
+							key = topSuggestion.key,
+							message = topSuggestion.message,
+							isGamepass = topSuggestion.isGamepass,
+							emoji = topSuggestion.isGamepass and "🔓" or "💎",
+						}
+					end
+				end
+			end
+		end
 	else
 		self:applyStatChanges(state, choice.deltas)
 
@@ -24417,6 +24529,12 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		money = effectsSummary.Money,
 		wasSuccess = computedWasSuccess,
 	}
+
+	-- Attach suggested product to the result popup (if any)
+	if state._pendingSuggestedProduct then
+		resultData.suggestedProduct = state._pendingSuggestedProduct
+		state._pendingSuggestedProduct = nil
+	end
 
 	if pending.queue then
 		pending.cursor = pending.cursor + 1
@@ -34914,7 +35032,7 @@ function LifeBackend:startStoryPath(player, pathId)
 	local premiumInfo = premiumPaths[pathId]
 	if premiumInfo then
 		if not self:checkGamepassOwnership(player, premiumInfo.key) then
-			self:promptGamepassPurchase(player, premiumInfo.key)
+			self:promptGamepassPurchase(player, premiumInfo.key, true)
 			return { 
 				success = false, 
 				-- MINOR FIX #3: Cleaner gamepass name in error message
@@ -36634,7 +36752,7 @@ function LifeBackend:handleJoinMob(player, familyId)
 	end
 
 	if not self:checkGamepassOwnership(player, "MAFIA") then
-		self:promptGamepassPurchase(player, "MAFIA")
+		self:promptGamepassPurchase(player, "MAFIA", true)
 		return {
 			success = false,
 			message = "Organized crime requires the Mafia gamepass.",
@@ -36738,7 +36856,7 @@ function LifeBackend:handleMobOperation(player, operationId, modifiers)
 
 	-- CRITICAL FIX #12: Check MAFIA gamepass before operations
 	if not self:checkGamepassOwnership(player, "MAFIA") then
-		self:promptGamepassPurchase(player, "MAFIA")
+		self:promptGamepassPurchase(player, "MAFIA", true)
 		return {
 			success = false,
 			message = "🔫 Organized Crime operations require the Mafia gamepass.",
@@ -36809,7 +36927,7 @@ end
 function LifeBackend:handleGodModeEdit(player, payload)
 	payload = payload or {}
 	if not self:checkGamepassOwnership(player, "GOD_MODE") then
-		self:promptGamepassPurchase(player, "GOD_MODE")
+		self:promptGamepassPurchase(player, "GOD_MODE", true)
 		return {
 			success = false,
 			message = "⚡ God Mode requires the God Mode gamepass.",
@@ -37079,8 +37197,8 @@ function LifeBackend:handleGodModeEdit(player, payload)
 			local safeWealth = formatMoney(royalWealth or 0)
 			table.insert(summaries, string.format("👑 Born as %s of %s %s with %s inheritance!", safeTitle, safeEmoji, safeCountryName, safeWealth))
 		else
-			-- No gamepass, prompt purchase
-			self:promptGamepassPurchase(player, "ROYALTY")
+			-- No gamepass, prompt purchase (user-initiated from character creation)
+			self:promptGamepassPurchase(player, "ROYALTY", true)
 			table.insert(summaries, "👑 Royal birth requires the Royalty gamepass!")
 		end
 	end
@@ -37136,7 +37254,7 @@ function LifeBackend:handleGodModeEdit(player, payload)
 				table.insert(summaries, string.format("%s Started %s career as %s!", tostring(path.emoji or "⭐"), tostring(path.name or "new"), tostring(path.firstStage or "beginner")))
 			end
 		else
-			self:promptGamepassPurchase(player, "CELEBRITY")
+			self:promptGamepassPurchase(player, "CELEBRITY", true)
 			table.insert(summaries, "⭐ Fame careers require the Celebrity gamepass!")
 		end
 	end
@@ -37378,8 +37496,8 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 				yearsBack = yearsBack
 			}
 		else
-			-- Fallback to gamepass prompt if no product available
-			self:promptGamepassPurchase(player, "TIME_MACHINE")
+			-- Fallback to gamepass prompt if no product available (user-initiated)
+			self:promptGamepassPurchase(player, "TIME_MACHINE", true)
 			return { 
 				success = false, 
 				message = "👑 Get the Time Machine pass for unlimited rewinds!", 

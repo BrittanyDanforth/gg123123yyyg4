@@ -536,6 +536,19 @@ GamepassSystem.Products = {
 		-- 6. +10 Smarts (near-death wisdom)
 		-- 7. Special narrative message about survival
 	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- GO BACK Developer Product - Undo the last bad choice!
+	-- When player makes a bad decision, they can buy this to rewind
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	GO_BACK = {
+		id = 3535294376,  -- REAL PRODUCT ID from user
+		name = "Go Back & Change That!",
+		emoji = "⏪",
+		description = "Undo your last choice and try again!",
+		price = 25,
+		type = "consumable",
+	},
 }
 
 -- ════════════════════════════════════════════════════════════════════════════
@@ -759,6 +772,48 @@ GamepassSystem.PROMPT_COOLDOWN = 3 -- 3 seconds (was 1800 = 30 minutes!)
 -- CRITICAL FIX #501: Track if prompt was triggered by direct user click (bypasses cooldown)
 GamepassSystem.COOLDOWN_BYPASS_FLAG = "_user_click"
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #600: ACTIVE PROMPT TRACKING
+-- Problem: Spam-clicking a gamepass button fires 30+ PromptGamePassPurchase calls
+-- to Roblox MarketplaceService simultaneously. This overwhelms the Roblox prompt
+-- system, causing:
+--   1. The purchase dialog to never appear
+--   2. The dialog to appear very late
+--   3. The dialog to glitch/flicker
+-- Solution: Track per-player whether a prompt dialog is currently open (active).
+-- Block ALL new prompt calls while one is active. Clear the lock when
+-- PromptGamePassPurchaseFinished fires (dialog closed by user).
+-- Also enforce a minimum debounce of 1 second on actual API calls to prevent
+-- race conditions between click events arriving at the server.
+-- ═══════════════════════════════════════════════════════════════════════════════
+GamepassSystem.activePrompts = {} -- playerId -> true when a Roblox prompt dialog is open
+GamepassSystem.lastPromptApiCall = {} -- playerId -> os.clock() of last MarketplaceService call
+GamepassSystem.PROMPT_API_DEBOUNCE = 1 -- Minimum seconds between actual API prompt calls per player
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #620: PROMPT QUEUE SYSTEM
+-- Problem: Roblox only allows ONE purchase prompt dialog at a time per player.
+-- If PromptGamePassPurchase is called while another dialog is open, it is
+-- SILENTLY IGNORED - no error, no dialog. The server logs "success" but
+-- the player never sees anything.
+--
+-- Example from logs:
+--   22:14:41 - CELEBRITY auto-prompt opens dialog
+--   22:16:16 - GOD_MODE prompt fires - SILENTLY IGNORED (CELEBRITY still open)
+--   22:17:11 - User spam-clicks GOD_MODE 35x - ALL SILENTLY IGNORED
+--
+-- Solution: When a prompt is blocked because another dialog is active,
+-- QUEUE it. When PromptGamePassPurchaseFinished fires (dialog closes),
+-- process the queued prompt automatically.
+--
+-- Rules:
+-- 1. Only ONE queued prompt per player (latest wins)
+-- 2. User-initiated prompts (isUserClick=true) ALWAYS replace queued auto-prompts
+-- 3. Auto-prompts do NOT replace queued user-initiated prompts
+-- 4. Queue is cleared when prompt is shown or player leaves
+-- ═══════════════════════════════════════════════════════════════════════════════
+GamepassSystem.pendingPromptQueue = {} -- playerId -> { gamepassKey, isUserClick, player, type ("gamepass"|"product") }
+
 function GamepassSystem:canShowPrompt(player, gamepassKey, requiresFatalCondition, playerState, forceBypassCooldown)
 	local playerId = player.UserId
 	local cacheKey = playerId .. "_prompt_" .. gamepassKey
@@ -823,6 +878,48 @@ end
 -- When true, bypasses the cooldown check for direct user clicks
 -- This ensures users can ALWAYS attempt to buy when they click a button
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #621: Process queued prompt after current dialog closes
+-- Called from PromptGamePassPurchaseFinished and PromptProductPurchaseFinished
+--
+-- CRITICAL FIX #650: Only auto-fire USER-INITIATED queued prompts!
+-- Auto-prompted items (isUserClick=false) are discarded on cancellation to
+-- avoid annoying "prompt after prompt" behavior. The auto-prompt system will
+-- naturally re-trigger on the next age-up or health check anyway.
+-- User clicks ALWAYS get processed because the user explicitly wants to buy.
+-- ═══════════════════════════════════════════════════════════════════════════════
+function GamepassSystem:processQueuedPrompt(playerId)
+	local queued = self.pendingPromptQueue[playerId]
+	if not queued then return end
+
+	-- Clear the queue entry BEFORE processing (prevent re-entry)
+	self.pendingPromptQueue[playerId] = nil
+
+	-- CRITICAL FIX #650: Only process user-initiated queued prompts automatically!
+	-- Auto-prompts are discarded - they'll naturally re-trigger later.
+	-- This prevents annoying behavior: dismiss CELEBRITY, immediately get GOD_MODE.
+	if not queued.isUserClick then
+		return
+	end
+
+	local player = queued.player
+	-- Safety: verify player is still in game
+	if not player or not player.Parent then return end
+
+	-- Small delay to let Roblox fully close the previous dialog
+	task.delay(0.3, function()
+		if not player or not player.Parent then return end
+
+		if queued.promptType == "product" then
+			-- Re-prompt the product
+			self:promptProduct(player, queued.key, true)
+		else
+			-- Re-prompt the gamepass
+			self:promptGamepass(player, queued.key, queued.isUserClick)
+		end
+	end)
+end
+
 function GamepassSystem:promptGamepass(player, gamepassKey, forceBypassCooldown)
 	local gamepass = self.Gamepasses[gamepassKey]
 	if not gamepass or gamepass.id == 0 then
@@ -830,15 +927,73 @@ function GamepassSystem:promptGamepass(player, gamepassKey, forceBypassCooldown)
 		-- CRITICAL FIX #505: Return detailed error info so client can show feedback
 		return false, "invalid_gamepass", gamepassKey
 	end
-	
+
+	local playerId = player.UserId
+	local isUserClick = (forceBypassCooldown == true)
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #601: Block prompt if a Roblox purchase dialog is already open!
+	-- Roblox only allows ONE prompt at a time. If called while another is open,
+	-- the call is SILENTLY IGNORED - no error, no dialog. This was the root cause
+	-- of "clicked God Mode once, nothing happened."
+	--
+	-- Instead of silently failing, we now QUEUE the prompt so it fires automatically
+	-- when the current dialog closes (PromptGamePassPurchaseFinished).
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if self.activePrompts[playerId] then
+		-- A prompt dialog is already showing - QUEUE this one instead of dropping it
+		local existingQueued = self.pendingPromptQueue[playerId]
+
+		-- CRITICAL FIX #622: Queue priority rules:
+		-- 1. User clicks ALWAYS replace queued auto-prompts (user intent > auto)
+		-- 2. Auto-prompts do NOT replace queued user clicks (don't override user intent)
+		-- 3. If same priority, latest wins (user's most recent click is what they want)
+		if isUserClick then
+			-- User click: ALWAYS queue (replace any existing)
+			self.pendingPromptQueue[playerId] = {
+				key = gamepassKey,
+				isUserClick = true,
+				player = player,
+				promptType = "gamepass",
+			}
+		elseif not existingQueued or not existingQueued.isUserClick then
+			-- Auto-prompt: only queue if no user-click is already queued
+			self.pendingPromptQueue[playerId] = {
+				key = gamepassKey,
+				isUserClick = false,
+				player = player,
+				promptType = "gamepass",
+			}
+		end
+		-- else: auto-prompt dropped because a user-click is already queued
+
+		return false, "queued_for_later", gamepassKey
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #602: Debounce the actual MarketplaceService API call!
+	-- Even if the Roblox dialog isn't tracked as "active" yet (race condition between
+	-- click events arriving), enforce a minimum 1-second gap between API calls.
+	-- This prevents 35 calls firing in the same frame from spam-clicking.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local now = os.clock()
+	local lastCall = self.lastPromptApiCall[playerId]
+	if lastCall and (now - lastCall) < self.PROMPT_API_DEBOUNCE then
+		return false, "api_debounce", gamepassKey
+	end
+
+	-- Check if player already owns this gamepass
+	if self:checkOwnership(player, gamepassKey) then
+		print("[GamepassSystem] Player already owns", gamepassKey, "- not showing prompt")
+		return false, "already_owns", gamepassKey
+	end
+
 	-- CRITICAL FIX #506: Pass forceBypassCooldown to canShowPrompt
 	local canShow, reason, timeRemaining = self:canShowPrompt(player, gamepassKey, false, nil, forceBypassCooldown)
 	if not canShow then
 		if reason == "already_owns" then
-			print("[GamepassSystem] Player already owns", gamepassKey, "- not showing prompt")
 			return false, "already_owns", gamepassKey
 		elseif reason == "cooldown" then
-			print("[GamepassSystem] Prompt cooldown active for", gamepassKey, "- wait", timeRemaining, "seconds")
 			return false, "cooldown", timeRemaining
 		end
 		return false, reason, gamepassKey
@@ -846,16 +1001,37 @@ function GamepassSystem:promptGamepass(player, gamepassKey, forceBypassCooldown)
 	
 	-- Record that we showed this prompt
 	self:recordPromptShown(player, gamepassKey)
+
+	-- CRITICAL FIX #603: Mark prompt as active BEFORE the API call
+	-- This ensures any subsequent rapid-fire calls are blocked immediately
+	self.activePrompts[playerId] = true
+	self.lastPromptApiCall[playerId] = now
 	
 	local success, err = pcall(function()
 		MarketplaceService:PromptGamePassPurchase(player, gamepass.id)
 	end)
 	
 	if not success then
+		-- API call failed - clear the active prompt lock so player can retry
+		self.activePrompts[playerId] = nil
 		warn("[GamepassSystem] Failed to prompt purchase:", err)
 		return false, "roblox_error", tostring(err)
 	end
-	
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #612: Safety timeout to auto-clear the active prompt lock!
+	-- If PromptGamePassPurchaseFinished somehow never fires (edge case: player
+	-- disconnects while dialog is open, Roblox bug, etc.), the lock would be
+	-- permanently stuck and the player could never see a prompt again.
+	-- Auto-clear after 60 seconds as a safety net. Also process any queued prompt.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	task.delay(60, function()
+		if self.activePrompts[playerId] then
+			self.activePrompts[playerId] = nil
+			self:processQueuedPrompt(playerId)
+		end
+	end)
+
 	print("[GamepassSystem] ✅ Successfully prompted", gamepassKey, "purchase for", player.Name)
 	return true, nil, nil
 end
@@ -905,7 +1081,32 @@ function GamepassSystem:promptProduct(player, productKey, forceBypassCooldown)
 		warn("[GamepassSystem] Cannot prompt purchase - invalid ID for:", productKey)
 		return false, "invalid_product"
 	end
-	
+
+	local playerId = player.UserId
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #606: Same active-prompt protection + queue for products!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if self.activePrompts[playerId] then
+		-- Queue the product prompt (products are lower priority than user gamepass clicks)
+		local existingQueued = self.pendingPromptQueue[playerId]
+		if not existingQueued or not existingQueued.isUserClick then
+			self.pendingPromptQueue[playerId] = {
+				key = productKey,
+				isUserClick = false,
+				player = player,
+				promptType = "product",
+			}
+		end
+		return false, "queued_for_later"
+	end
+
+	local now = os.clock()
+	local lastCall = self.lastPromptApiCall[playerId]
+	if lastCall and (now - lastCall) < self.PROMPT_API_DEBOUNCE then
+		return false, "api_debounce"
+	end
+
 	-- Check cooldown unless bypassing
 	if not forceBypassCooldown then
 		local canPrompt, reason, remaining = self:canPromptProduct(player, productKey)
@@ -917,16 +1118,29 @@ function GamepassSystem:promptProduct(player, productKey, forceBypassCooldown)
 	
 	-- Record that we prompted this product
 	self:recordProductPrompt(player, productKey)
-	
+
+	-- Mark prompt as active
+	self.activePrompts[playerId] = true
+	self.lastPromptApiCall[playerId] = now
+
 	local success, err = pcall(function()
 		MarketplaceService:PromptProductPurchase(player, product.id)
 	end)
 	
 	if not success then
+		self.activePrompts[playerId] = nil
 		warn("[GamepassSystem] Failed to prompt purchase:", err)
 		return false, "roblox_error"
 	end
-	
+
+	-- Safety timeout to auto-clear prompt lock + process queue
+	task.delay(60, function()
+		if self.activePrompts[playerId] then
+			self.activePrompts[playerId] = nil
+			self:processQueuedPrompt(playerId)
+		end
+	end)
+
 	print("[GamepassSystem] ✅ Successfully prompted product", productKey, "for", player.Name)
 	return true, nil
 end
@@ -1008,6 +1222,32 @@ function GamepassSystem:promptGodModeOnDeath(player, playerState)
 		return false
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #605: If a prompt dialog is already open, QUEUE this one!
+	-- GOD_MODE death prompt is important - queue it so it shows when dialog closes
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local playerId = player.UserId
+	if self.activePrompts[playerId] then
+		-- Queue the God Mode death prompt (don't silently drop it!)
+		local existingQueued = self.pendingPromptQueue[playerId]
+		if not existingQueued or not existingQueued.isUserClick then
+			self.pendingPromptQueue[playerId] = {
+				key = "GOD_MODE",
+				isUserClick = false,
+				player = player,
+				promptType = "gamepass",
+			}
+		end
+		return false
+	end
+
+	-- Debounce API calls
+	local now = os.clock()
+	local lastCall = self.lastPromptApiCall[playerId]
+	if lastCall and (now - lastCall) < self.PROMPT_API_DEBOUNCE then
+		return false
+	end
+
 	-- Record the prompt
 	self:recordPromptShown(player, "GOD_MODE")
 	
@@ -1016,13 +1256,27 @@ function GamepassSystem:promptGodModeOnDeath(player, playerState)
 	flags.last_god_mode_offer_age = playerState.Age
 	
 	print("[GamepassSystem] Showing God Mode prompt due to fatal condition (Health:", health, ")")
-	
+
+	-- Mark prompt as active and record API call time
+	self.activePrompts[playerId] = true
+	self.lastPromptApiCall[playerId] = now
+
 	local success, err = pcall(function()
 		MarketplaceService:PromptGamePassPurchase(player, self.Gamepasses.GOD_MODE.id)
 	end)
 	
 	if not success then
+		-- Clear the lock on failure so player can retry
+		self.activePrompts[playerId] = nil
 		warn("[GamepassSystem] Failed to prompt God Mode purchase:", err)
+	else
+		-- Safety timeout + process queue
+		task.delay(60, function()
+			if self.activePrompts[playerId] then
+				self.activePrompts[playerId] = nil
+				self:processQueuedPrompt(playerId)
+			end
+		end)
 	end
 	
 	return success
@@ -1316,12 +1570,17 @@ function GamepassSystem:refreshPlayerCache(player)
 end
 
 -- CRITICAL FIX #9: Clear cache when player leaves
+-- CRITICAL FIX #608: Also clear prompt tracking state on leave
 function GamepassSystem:onPlayerRemoving(player)
 	local playerId = player.UserId
 	for key, _ in pairs(self.Gamepasses) do
 		local cacheKey = playerId .. "_" .. key
 		self.playerOwnership[cacheKey] = nil
 	end
+	-- Clear prompt tracking state
+	self.activePrompts[playerId] = nil
+	self.lastPromptApiCall[playerId] = nil
+	self.pendingPromptQueue[playerId] = nil
 end
 
 -- CRITICAL FIX #10: Get gamepass ID by key
@@ -1507,6 +1766,7 @@ GamepassSystem.specialProductIds = {
 	[3489751054] = "GET_OUT_OF_JAIL",  -- Instant jail release
 	[3489759791] = "EXTRA_LIFE",       -- Miraculous survival on death
 	[3489760202] = "STAT_BOOST",       -- Boost all stats +25
+	[3535294376] = "GO_BACK",          -- Undo last choice and retry
 }
 
 -- Pending actions (player -> true)
@@ -1623,6 +1883,17 @@ function GamepassSystem:processProductReceipt(receiptInfo, getPlayerState, execu
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- GO_BACK - Undo last choice and get a new event!
+	-- Sets a pending flag that the server checks before the next event
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if specialProduct == "GO_BACK" then
+		print("[GamepassSystem] Processing GO_BACK product for:", player.Name)
+		self.pendingGoBack = self.pendingGoBack or {}
+		self.pendingGoBack[player.UserId] = true
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+
 	if years then
 		-- This is a time machine product
 		print("[GamepassSystem] Processing Time Machine product:", productId, "years:", years)
@@ -1632,11 +1903,25 @@ function GamepassSystem:processProductReceipt(receiptInfo, getPlayerState, execu
 				return executeTimeMachine(player, years)
 			end)
 			
-			if success and result and result.success then
+			if success and result and type(result) == "table" and result.success then
 				print("[GamepassSystem] Time Machine purchase successful for player:", player.Name)
 				return Enum.ProductPurchaseDecision.PurchaseGranted
 			else
-				warn("[GamepassSystem] Time Machine failed:", result and result.message or "Unknown error")
+				-- CRITICAL FIX #670: Better error logging for Time Machine failures!
+				-- If pcall failed, result is the error string. If pcall succeeded but
+				-- function returned failure, result is the return table.
+				local errorMsg = "Unknown error"
+				if not success then
+					-- pcall caught a Lua error - result IS the error string
+					errorMsg = "Lua error: " .. tostring(result)
+				elseif result and type(result) == "table" and result.message then
+					errorMsg = result.message
+				elseif result then
+					errorMsg = tostring(result)
+				end
+				warn("[GamepassSystem] Time Machine failed:", errorMsg)
+				-- Still grant the purchase so player doesn't lose money
+				-- The time machine action will be retried via pending system
 				return Enum.ProductPurchaseDecision.PurchaseGranted
 			end
 		end
@@ -1813,16 +2098,54 @@ function GamepassSystem:checkAllOwnership(player)
 end
 
 -- CRITICAL FIX #387: Immediate callback after gamepass purchase
+-- CRITICAL FIX #604: Also clears active prompt lock when dialog closes!
+-- PromptGamePassPurchaseFinished fires whenever the Roblox purchase dialog closes,
+-- whether the player bought it, cancelled, or it errored. We MUST clear the lock
+-- in ALL cases so the player can open a new prompt.
 function GamepassSystem:setupPurchaseFinishedListener()
+	-- Listen for GAMEPASS prompt dialog close
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, gamepassId, wasPurchased)
-		if wasPurchased then
-			-- Find which gamepass was purchased
-			for key, data in pairs(self.Gamepasses) do
-				if data.id == gamepassId then
-					print("[GamepassSystem] Player", player.Name, "purchased", key)
-					self:notifyGamepassPurchased(player, key)
-					break
+		-- CRITICAL FIX #604: ALWAYS clear the active prompt lock when dialog closes
+		-- This fires for both purchases AND cancellations
+		if player then
+			local playerId = player.UserId
+			self.activePrompts[playerId] = nil
+
+			if wasPurchased then
+				-- Find which gamepass was purchased
+				for key, data in pairs(self.Gamepasses) do
+					if data.id == gamepassId then
+						print("[GamepassSystem] Player", player.Name, "purchased", key)
+						self:notifyGamepassPurchased(player, key)
+						break
+					end
 				end
+				-- Player just bought something - clear the queue (they got what they needed)
+				self.pendingPromptQueue[playerId] = nil
+			else
+				-- Player CANCELLED/CLOSED the dialog without purchasing
+				-- CRITICAL FIX #623: Process any queued prompt!
+				-- Example: CELEBRITY auto-prompt was showing, user closed it,
+				-- now we auto-show their queued GOD_MODE prompt.
+				self:processQueuedPrompt(playerId)
+			end
+		end
+	end)
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #607: Listen for PRODUCT prompt dialog close too!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, productId, isPurchased)
+		-- PromptProductPurchaseFinished passes userId (number), not player object
+		if userId then
+			self.activePrompts[userId] = nil
+
+			if isPurchased then
+				-- Purchased - clear queue
+				self.pendingPromptQueue[userId] = nil
+			else
+				-- Cancelled - process queued prompt
+				self:processQueuedPrompt(userId)
 			end
 		end
 	end)
@@ -2176,11 +2499,16 @@ function GamepassSystem:getTopPicks(player)
 end
 
 -- Clean up when player leaves
+-- CRITICAL FIX #609: Also clean up prompt tracking state
 function GamepassSystem:cleanupPlayer(player)
 	if not player then return end
 	local playerId = player.UserId
 	self.playerRankedProducts[playerId] = nil
 	self.playerTopPicks[playerId] = nil
+	-- Clean up prompt tracking
+	self.activePrompts[playerId] = nil
+	self.lastPromptApiCall[playerId] = nil
+	self.pendingPromptQueue[playerId] = nil
 end
 
 -- ════════════════════════════════════════════════════════════════════════════

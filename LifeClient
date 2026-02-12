@@ -274,10 +274,25 @@ local GAMEPASS_IDS = {
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #509: DIRECT CLIENT-SIDE GAMEPASS PROMPT FUNCTION!
--- This bypasses the server's cooldown system entirely for user-initiated clicks!
 -- User complaint: "clicking gamepass button doesn't popup again after first try"
--- Solution: Call MarketplaceService directly from client - no server cooldown!
+-- Solution: Call MarketplaceService directly from client for immediate response.
+--
+-- CRITICAL FIX #640: Added active prompt tracking + debounce!
+-- Problem: This function had ZERO protection against:
+--   1. Calling PromptGamePassPurchase while another dialog is already open
+--      (Roblox silently ignores the call - dialog never appears)
+--   2. Spam-clicking firing dozens of API calls simultaneously
+--   3. Conflicting with server-side auto-prompts (e.g., CELEBRITY auto-prompt
+--      blocking user's GOD_MODE click because Roblox only allows 1 dialog)
+-- This was a MAJOR cause of sales drops - every silently ignored prompt = lost sale.
+--
+-- Solution: Track whether a prompt dialog is currently open. Queue the user's
+-- intent and show it when the current dialog closes.
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL: Use table instead of separate locals to avoid Lua 200-local limit!
+-- LifeClient already has 230+ top-level locals; adding more would crash the script.
+GamepassCache._promptState = { active = false, pending = nil, lastTime = 0, debounce = 0.5 }
+
 local function promptGamepassDirect(gamepassKey)
 	local gamepassId = GAMEPASS_IDS[gamepassKey]
 	if not gamepassId then
@@ -287,24 +302,41 @@ local function promptGamepassDirect(gamepassKey)
 	
 	-- Check if already owned (from cache)
 	if gamepassKey == "GOD_MODE" and GamepassCache.godMode then
-		print("[LifeClient] Already owns GOD_MODE")
 		return false
 	elseif gamepassKey == "ROYALTY" and GamepassCache.royalty then
-		print("[LifeClient] Already owns ROYALTY")
 		return false
 	elseif gamepassKey == "MAFIA" and GamepassCache.mafia then
-		print("[LifeClient] Already owns MAFIA")
 		return false
 	elseif gamepassKey == "CELEBRITY" and GamepassCache.celebrity then
-		print("[LifeClient] Already owns CELEBRITY")
 		return false
 	elseif gamepassKey == "TIME_MACHINE" and GamepassCache.timeMachine then
-		print("[LifeClient] Already owns TIME_MACHINE")
 		return false
 	end
 	
+	-- CRITICAL FIX #641: If a prompt dialog is already open, QUEUE this one!
+	-- Roblox only allows 1 prompt at a time. Calling PromptGamePassPurchase while
+	-- another dialog is showing will be SILENTLY IGNORED (no error, no dialog).
+	-- Instead, save the user's intent and show it when the current dialog closes.
+	local ps = GamepassCache._promptState
+	if ps.active then
+		ps.pending = gamepassKey
+		return false
+	end
+	
+	-- CRITICAL FIX #642: Debounce to prevent spam-click flooding
+	local now = os.clock()
+	if (now - ps.lastTime) < ps.debounce then
+		-- Too fast - queue it for later instead of dropping it
+		ps.pending = gamepassKey
+		return false
+	end
+	
+	-- Mark prompt as active and record time
+	ps.active = true
+	ps.lastTime = now
+	ps.pending = nil -- Clear any queued prompt since we're showing this one
+	
 	-- CRITICAL: Call MarketplaceService DIRECTLY from client!
-	-- This bypasses the server's cooldown system entirely!
 	local success, err = pcall(function()
 		MarketplaceService:PromptGamePassPurchase(player, gamepassId)
 	end)
@@ -312,10 +344,24 @@ local function promptGamepassDirect(gamepassKey)
 	if success then
 		print("[LifeClient] ✅ Prompted", gamepassKey, "purchase (ID:", gamepassId, ")")
 	else
+		-- API call failed - clear the lock so user can retry
+		ps.active = false
 		warn("[LifeClient] Failed to prompt", gamepassKey, "purchase:", err)
 	end
 	
-	-- Also notify server (for tracking purposes, but don't wait for response)
+	-- Safety timeout: auto-clear lock after 60 seconds
+	task.delay(60, function()
+		if GamepassCache._promptState.active then
+			GamepassCache._promptState.active = false
+		end
+	end)
+	
+	-- Notify server that a prompt dialog is now open.
+	-- This is important so the server's active prompt tracking knows a dialog is showing.
+	-- Without this, server auto-prompts during year processing would fire into the void
+	-- (silently ignored by Roblox) instead of being properly queued.
+	-- The server's PromptGamePassPurchase call will be harmlessly ignored by Roblox
+	-- (dialog already showing from client), but it correctly sets activePrompts[playerId].
 	task.spawn(function()
 		if PromptGamepass then
 			pcall(function() PromptGamepass:FireServer(gamepassKey, true) end)
@@ -326,7 +372,32 @@ local function promptGamepassDirect(gamepassKey)
 end
 
 local function onGamepassPurchaseFinished(plr, gamePassId, wasPurchased)
-	if plr ~= player or not wasPurchased then return end
+	if plr ~= player then return end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #643: ALWAYS clear active prompt lock when dialog closes!
+	-- This fires for both purchases AND cancellations. Without this, after
+	-- dismissing an auto-prompted CELEBRITY dialog, the user could never open
+	-- a GOD_MODE prompt because the active flag was permanently stuck true.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	GamepassCache._promptState.active = false
+	
+	-- CRITICAL FIX #644: Process any queued prompt after dialog closes!
+	-- Example: Server auto-prompted CELEBRITY, user clicked GOD_MODE while it
+	-- was showing, GOD_MODE was queued. Now CELEBRITY closes -> show GOD_MODE.
+	if not wasPurchased and GamepassCache._promptState.pending then
+		local pendingKey = GamepassCache._promptState.pending
+		GamepassCache._promptState.pending = nil
+		-- Small delay to let Roblox fully close the previous dialog
+		task.delay(0.3, function()
+			promptGamepassDirect(pendingKey)
+		end)
+	elseif wasPurchased then
+		-- Player bought something - clear the queue
+		GamepassCache._promptState.pending = nil
+	end
+	
+	if not wasPurchased then return end
 	
 	print("[LifeClient] Gamepass purchase finished:", gamePassId, wasPurchased)
 	
@@ -1645,6 +1716,63 @@ local function createResultPopup()
 	statsLayout.Padding = UDim.new(0, Device.IS_TINY_PHONE and 2 or padSize(4))
 	statsLayout.Parent = ResultUI.statsPreview
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUGGESTED PRODUCT BANNER - Gold/amber banner shown inside result card
+	-- Non-intrusive: just a small banner with a "Get It!" button
+	-- Only shows when server sends a contextual suggestion (jail, low stats, etc.)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	ResultUI.suggestBanner = Instance.new("Frame")
+	ResultUI.suggestBanner.Name = "SuggestBanner"
+	ResultUI.suggestBanner.Size = UDim2.new(1, 0, 0, 0)
+	ResultUI.suggestBanner.AutomaticSize = Enum.AutomaticSize.Y
+	ResultUI.suggestBanner.BackgroundColor3 = Color3.fromRGB(255, 251, 235) -- warm cream
+	ResultUI.suggestBanner.LayoutOrder = 50
+	ResultUI.suggestBanner.ZIndex = 84
+	ResultUI.suggestBanner.Visible = false
+	ResultUI.suggestBanner.Parent = ResultUI.card
+	corner(ResultUI.suggestBanner, Device.IS_TINY_PHONE and 6 or 8)
+	stroke(ResultUI.suggestBanner, 1, 0.7, C.Amber)
+
+	local suggestLayout = Instance.new("UIListLayout")
+	suggestLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	suggestLayout.Padding = UDim.new(0, Device.IS_TINY_PHONE and 3 or 5)
+	suggestLayout.Parent = ResultUI.suggestBanner
+	local sugPad = Device.IS_TINY_PHONE and 6 or 8
+	pad(ResultUI.suggestBanner, sugPad, sugPad, sugPad, sugPad)
+
+	ResultUI.suggestText = Instance.new("TextLabel")
+	ResultUI.suggestText.Size = UDim2.new(1, 0, 0, 0)
+	ResultUI.suggestText.AutomaticSize = Enum.AutomaticSize.Y
+	ResultUI.suggestText.BackgroundTransparency = 1
+	ResultUI.suggestText.Font = F.Body
+	ResultUI.suggestText.TextSize = Device.IS_TINY_PHONE and 11 or textSize(12)
+	ResultUI.suggestText.TextColor3 = Color3.fromRGB(146, 64, 14) -- amber-800
+	ResultUI.suggestText.TextWrapped = true
+	ResultUI.suggestText.Text = ""
+	ResultUI.suggestText.LayoutOrder = 1
+	ResultUI.suggestText.ZIndex = 85
+	ResultUI.suggestText.Parent = ResultUI.suggestBanner
+
+	ResultUI.suggestBtn = Instance.new("TextButton")
+	ResultUI.suggestBtn.Size = UDim2.new(1, 0, 0, Device.IS_TINY_PHONE and 26 or 32)
+	ResultUI.suggestBtn.BackgroundColor3 = C.Amber
+	ResultUI.suggestBtn.Font = F.Button
+	ResultUI.suggestBtn.TextSize = Device.IS_TINY_PHONE and 11 or textSize(13)
+	ResultUI.suggestBtn.TextColor3 = C.White
+	ResultUI.suggestBtn.Text = "Get It!"
+	ResultUI.suggestBtn.AutoButtonColor = false
+	ResultUI.suggestBtn.LayoutOrder = 2
+	ResultUI.suggestBtn.ZIndex = 85
+	ResultUI.suggestBtn.Parent = ResultUI.suggestBanner
+	corner(ResultUI.suggestBtn, Device.IS_TINY_PHONE and 6 or 8)
+
+	ResultUI.suggestBtn.MouseEnter:Connect(function()
+		tween(ResultUI.suggestBtn, TweenInfo.new(0.1), { BackgroundColor3 = Color3.fromRGB(217, 119, 6) })
+	end)
+	ResultUI.suggestBtn.MouseLeave:Connect(function()
+		tween(ResultUI.suggestBtn, TweenInfo.new(0.1), { BackgroundColor3 = C.Amber })
+	end)
+
 	-- OK Button - CRITICAL UI FIX: Smaller button on tiny phones
 	local okBtnHeight = Device.IS_TINY_PHONE and 32 or btnHeight(40)
 	ResultUI.okButton = Instance.new("TextButton")
@@ -1976,6 +2104,43 @@ local function showResultPopup(data, callback)
 		val.Text = (data.money > 0 and "+" or "") .. formatMoney(data.money)
 		val.ZIndex = 86
 		val.Parent = row
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUGGESTED PRODUCT BANNER - Contextual purchase suggestion inside result card
+	-- Shows a tasteful amber banner when the server sends a relevant suggestion
+	-- (e.g., "Get out of jail!" when jailed, "God Mode!" when failing events)
+	-- Player must tap the button to trigger the actual Roblox purchase prompt.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if ResultUI.suggestBanner then
+		-- Disconnect previous button handler if any
+		if ResultUI._suggestConn then
+			ResultUI._suggestConn:Disconnect()
+			ResultUI._suggestConn = nil
+		end
+
+		if data.suggestedProduct and data.suggestedProduct.key and data.suggestedProduct.message then
+			local sp = data.suggestedProduct
+			ResultUI.suggestText.Text = (sp.emoji or "💎") .. " " .. sp.message
+			ResultUI.suggestBtn.Text = sp.isGamepass and "Unlock Now!" or "Get It!"
+			ResultUI.suggestBanner.Visible = true
+
+			ResultUI._suggestConn = ResultUI.suggestBtn.MouseButton1Click:Connect(function()
+				if sp.isGamepass then
+					promptGamepassDirect(sp.key)
+				else
+					-- Product purchase: fire server to prompt
+					local promptProductRemote = remotesFolder and remotesFolder:FindFirstChild("PromptProduct")
+					if promptProductRemote then
+						pcall(function() promptProductRemote:FireServer(sp.key) end)
+					end
+				end
+				-- Hide the banner after click (don't spam)
+				ResultUI.suggestBanner.Visible = false
+			end)
+		else
+			ResultUI.suggestBanner.Visible = false
+		end
 	end
 
 	-- Show with animation
@@ -9995,6 +10160,7 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 			looks = resultData.looks or deltas.looks,
 			money = resultData.money or deltas.money,
 			wasSuccess = popupWasSuccess, -- IMPORTANT: Pass through success flag for minigames
+			suggestedProduct = resultData.suggestedProduct, -- Contextual purchase suggestion
 		}, function()
 			-- Add the choice outcome to the text feed when popup is dismissed
 			if popupFeedText and popupFeedText ~= "" then
