@@ -289,10 +289,9 @@ local GAMEPASS_IDS = {
 -- Solution: Track whether a prompt dialog is currently open. Queue the user's
 -- intent and show it when the current dialog closes.
 -- ═══════════════════════════════════════════════════════════════════════════════
-local clientActivePrompt = false -- true when a Roblox purchase dialog is open
-local clientPendingPrompt = nil -- gamepassKey queued for when current dialog closes
-local clientLastPromptTime = 0 -- os.clock() of last PromptGamePassPurchase call
-local CLIENT_PROMPT_DEBOUNCE = 0.5 -- Minimum seconds between API calls
+-- CRITICAL: Use table instead of separate locals to avoid Lua 200-local limit!
+-- LifeClient already has 230+ top-level locals; adding more would crash the script.
+GamepassCache._promptState = { active = false, pending = nil, lastTime = 0, debounce = 0.5 }
 
 local function promptGamepassDirect(gamepassKey)
 	local gamepassId = GAMEPASS_IDS[gamepassKey]
@@ -318,23 +317,24 @@ local function promptGamepassDirect(gamepassKey)
 	-- Roblox only allows 1 prompt at a time. Calling PromptGamePassPurchase while
 	-- another dialog is showing will be SILENTLY IGNORED (no error, no dialog).
 	-- Instead, save the user's intent and show it when the current dialog closes.
-	if clientActivePrompt then
-		clientPendingPrompt = gamepassKey
+	local ps = GamepassCache._promptState
+	if ps.active then
+		ps.pending = gamepassKey
 		return false
 	end
 	
 	-- CRITICAL FIX #642: Debounce to prevent spam-click flooding
 	local now = os.clock()
-	if (now - clientLastPromptTime) < CLIENT_PROMPT_DEBOUNCE then
+	if (now - ps.lastTime) < ps.debounce then
 		-- Too fast - queue it for later instead of dropping it
-		clientPendingPrompt = gamepassKey
+		ps.pending = gamepassKey
 		return false
 	end
 	
 	-- Mark prompt as active and record time
-	clientActivePrompt = true
-	clientLastPromptTime = now
-	clientPendingPrompt = nil -- Clear any queued prompt since we're showing this one
+	ps.active = true
+	ps.lastTime = now
+	ps.pending = nil -- Clear any queued prompt since we're showing this one
 	
 	-- CRITICAL: Call MarketplaceService DIRECTLY from client!
 	local success, err = pcall(function()
@@ -345,14 +345,14 @@ local function promptGamepassDirect(gamepassKey)
 		print("[LifeClient] ✅ Prompted", gamepassKey, "purchase (ID:", gamepassId, ")")
 	else
 		-- API call failed - clear the lock so user can retry
-		clientActivePrompt = false
+		ps.active = false
 		warn("[LifeClient] Failed to prompt", gamepassKey, "purchase:", err)
 	end
 	
 	-- Safety timeout: auto-clear lock after 60 seconds
 	task.delay(60, function()
-		if clientActivePrompt then
-			clientActivePrompt = false
+		if GamepassCache._promptState.active then
+			GamepassCache._promptState.active = false
 		end
 	end)
 	
@@ -378,23 +378,23 @@ local function onGamepassPurchaseFinished(plr, gamePassId, wasPurchased)
 	-- CRITICAL FIX #643: ALWAYS clear active prompt lock when dialog closes!
 	-- This fires for both purchases AND cancellations. Without this, after
 	-- dismissing an auto-prompted CELEBRITY dialog, the user could never open
-	-- a GOD_MODE prompt because clientActivePrompt was permanently stuck true.
+	-- a GOD_MODE prompt because the active flag was permanently stuck true.
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	clientActivePrompt = false
+	GamepassCache._promptState.active = false
 	
 	-- CRITICAL FIX #644: Process any queued prompt after dialog closes!
 	-- Example: Server auto-prompted CELEBRITY, user clicked GOD_MODE while it
 	-- was showing, GOD_MODE was queued. Now CELEBRITY closes -> show GOD_MODE.
-	if not wasPurchased and clientPendingPrompt then
-		local pendingKey = clientPendingPrompt
-		clientPendingPrompt = nil
+	if not wasPurchased and GamepassCache._promptState.pending then
+		local pendingKey = GamepassCache._promptState.pending
+		GamepassCache._promptState.pending = nil
 		-- Small delay to let Roblox fully close the previous dialog
 		task.delay(0.3, function()
 			promptGamepassDirect(pendingKey)
 		end)
 	elseif wasPurchased then
 		-- Player bought something - clear the queue
-		clientPendingPrompt = nil
+		GamepassCache._promptState.pending = nil
 	end
 	
 	if not wasPurchased then return end
