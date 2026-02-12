@@ -1047,13 +1047,21 @@ end
 -- ═══════════════════════════════════════════════════════════════════════════════
 
 -- Cooldowns for products (in seconds)
+-- CRITICAL FIX #709: Reduced Time Machine product cooldowns from 300s to 10s!
+-- BUG: "I CLICKED 5 YEAR FOR LIKE REWIND WHEN I DIED AND IT OPENED I CLOSED IT
+-- AND IT WOULDNT RE OPEN" - 300 second cooldowns meant once the player dismissed
+-- the Roblox purchase dialog, they couldn't try again for 5 MINUTES.
+-- These are user-initiated clicks on the death screen - let them retry quickly!
 GamepassSystem.productCooldowns = {
-	GET_OUT_OF_JAIL = 120,   -- 2 minutes (they're in jail, they'll see it)
-	EXTRA_LIFE = 300,        -- 5 minutes (only prompt on death-adjacent events)
-	STAT_BOOST = 180,        -- 3 minutes (prompt when stats are low)
-	TIME_5_YEARS = 300,      -- 5 minutes
-	TIME_10_YEARS = 300,
-	TIME_20_YEARS = 300,
+	GET_OUT_OF_JAIL = 10,    -- 10 seconds (user-initiated from jail)
+	EXTRA_LIFE = 10,         -- 10 seconds (user-initiated on death)
+	STAT_BOOST = 30,         -- 30 seconds (suggested product)
+	GO_BACK = 10,            -- 10 seconds (user-initiated from event result)
+	TIME_5_YEARS = 10,       -- 10 seconds (user-initiated from death screen)
+	TIME_10_YEARS = 10,
+	TIME_20_YEARS = 10,
+	TIME_30_YEARS = 10,
+	TIME_BABY = 10,          -- 10 seconds (user-initiated from death screen)
 }
 
 -- Track when products were last prompted

@@ -9292,31 +9292,57 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		})
 	end
 	
-	-- 7. MAFIA: Player is in financial trouble and not in mob
-	if (state.Money or 0) < 500 and not flags.in_mob and not (state.GamepassOwnership or {}).mafia then
-		-- Only suggest if player is adult
+	-- 7. MAFIA: Only suggest when contextually relevant (crime events, got arrested, etc.)
+	-- CRITICAL FIX #708: Was triggering on ANY event when Money < 500
+	-- BUG: "MAFIA KEEPS SPAM POPPING UP RANDOMLY" - too loose criteria
+	-- Now only suggests during crime-related events or very low money after negative outcome
+	if not flags.in_mob and not (state.GamepassOwnership or {}).mafia then
 		if (state.Age or 0) >= 18 then
-			table.insert(outcome.suggestedProducts, {
-				key = "MAFIA",
-				reason = "financial_trouble",
-				message = "🔫 Join the Mafia for quick cash!",
-				priority = 3,
-				isGamepass = true,
-			})
+			local isCrimeEvent = eventDef and eventDef.id and (
+				tostring(eventDef.id):find("crime") or 
+				tostring(eventDef.id):find("shady") or
+				tostring(eventDef.id):find("gang") or
+				tostring(eventDef.id):find("steal") or
+				tostring(eventDef.id):find("arrest") or
+				tostring(eventDef.id):find("prison") or
+				tostring(eventDef.id):find("jail")
+			)
+			local isDesperatelyBroke = (state.Money or 0) < 0 and outcome.moneyChange < -500
+			if isCrimeEvent or isDesperatelyBroke then
+				table.insert(outcome.suggestedProducts, {
+					key = "MAFIA",
+					reason = "crime_context",
+					message = "🔫 Join the Mafia and take control!",
+					priority = 3,
+					isGamepass = true,
+				})
+			end
 		end
 	end
 	
-	-- 8. CELEBRITY: Player has high looks but no fame career
+	-- 8. CELEBRITY: Only suggest when relevant (high-looks events, talent shows, etc.)
+	-- CRITICAL FIX #708: Was triggering on ANY event when Looks >= 70
 	local looks = (state.Stats and state.Stats.Looks) or 50
-	if looks >= 70 and not flags.fame_career and not (state.GamepassOwnership or {}).celebrity then
+	if looks >= 80 and not flags.fame_career and not (state.GamepassOwnership or {}).celebrity then
 		if (state.Age or 0) >= 16 and (state.Age or 0) <= 40 then
-			table.insert(outcome.suggestedProducts, {
-				key = "CELEBRITY",
-				reason = "high_looks",
-				message = "⭐ Become famous with your looks!",
-				priority = 2,
-				isGamepass = true,
-			})
+			local isFameEvent = eventDef and eventDef.id and (
+				tostring(eventDef.id):find("talent") or
+				tostring(eventDef.id):find("fame") or
+				tostring(eventDef.id):find("social_media") or
+				tostring(eventDef.id):find("celebrity") or
+				tostring(eventDef.id):find("viral") or
+				tostring(eventDef.id):find("audition") or
+				tostring(eventDef.id):find("spotlight")
+			)
+			if isFameEvent then
+				table.insert(outcome.suggestedProducts, {
+					key = "CELEBRITY",
+					reason = "fame_context",
+					message = "⭐ Become famous with your looks!",
+					priority = 2,
+					isGamepass = true,
+				})
+			end
 		end
 	end
 	
