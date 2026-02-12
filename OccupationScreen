@@ -6960,8 +6960,12 @@ function OccupationScreen:populateJobs()
 					job._isEntryJob = not isPromotionOnly -- Mark entry jobs for different styling
 					table.insert(pathUnlockedJobs, job)
 				end
-			elseif not isPromotionOnly then
+			elseif not isPromotionOnly or (isPromotionOnly and job.requiresGamepass) then
 				-- Normal job filtering
+				-- CRITICAL FIX: Promotion-only jobs that require a gamepass the player doesn't own
+				-- must STILL show as locked purchase cards! Previously ALL promotion-only jobs were
+				-- skipped, so celebrity/mafia career purchase cards never appeared in the job list.
+				-- BUG: "I don't see the purchasable/unlockable jobs like celebrity etc"
 				local showJob = (selectedCategory == "all") or (job.category == selectedCategory)
 				local isLocked = false
 				local lockReason = nil
@@ -6969,21 +6973,29 @@ function OccupationScreen:populateJobs()
 				-- CHECK gamepass requirements - mark as LOCKED instead of hiding
 				if showJob and job.requiresGamepass then
 					local gamepassReq = job.requiresGamepass:lower()
-					if gamepassReq == "celebrity" and not hasCelebrity then
-						isLocked = true
-						lockReason = "celebrity"
+					if gamepassReq == "celebrity" then
+						if not hasCelebrity then
+							isLocked = true
+							lockReason = "celebrity"
+						elseif isPromotionOnly then
+							-- Player OWNS celebrity gamepass but this is a promotion-only job
+							-- Don't show in normal list - it'll appear via path progression
+							showJob = false
+						end
 					elseif gamepassReq == "mafia" then
 						if not hasMafia then
 							isLocked = true
 							lockReason = "mafia"
+						elseif isPromotionOnly then
+							-- Player OWNS mafia gamepass but this is a promotion-only job
+							showJob = false
 						else
 							-- CRITICAL FIX: Even with gamepass, mafia jobs require BEING IN THE MOB!
-							-- Player must be in_mob flag or have MobState to see mafia career options
 							local flags = self.playerState and self.playerState.Flags or {}
 							local mobState = self.playerState and self.playerState.MobState
 							local isInMob = flags.in_mob or (mobState and mobState.inMob)
 							if not isInMob then
-								showJob = false -- Hide mafia jobs entirely if not in mob
+								showJob = false
 							end
 						end
 					end
