@@ -23895,6 +23895,35 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		if result and result.wasSuccessful ~= nil then
 			eventEngineWasSuccessful = result.wasSuccessful
 		end
+
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX #630: Process suggestedProducts from EventEngine!
+		-- The event resolution system generates contextual purchase suggestions
+		-- (e.g., "Get out of jail!" when jailed, "Stat boost!" when stats low)
+		-- but these were NEVER processed - they were thrown away!
+		-- Now we pick the highest-priority suggestion and prompt it after a delay.
+		-- This is a major monetization fix - these are the BEST conversion moments.
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if result and result.suggestedProducts and #result.suggestedProducts > 0 and player then
+			local topSuggestion = result.suggestedProducts[1] -- Already sorted by priority
+			if topSuggestion and topSuggestion.key then
+				task.delay(3, function()
+					if not player or not player.Parent then return end
+					if topSuggestion.isGamepass then
+						-- It's a gamepass suggestion (e.g., GOD_MODE, MAFIA)
+						if not self:checkGamepassOwnership(player, topSuggestion.key) then
+							self:promptGamepassPurchase(player, topSuggestion.key)
+						end
+					else
+						-- It's a developer product suggestion (e.g., GET_OUT_OF_JAIL, STAT_BOOST)
+						local product = GamepassSystem.Products[topSuggestion.key]
+						if product and product.id and product.id > 0 then
+							self:promptProductPurchase(player, topSuggestion.key)
+						end
+					end
+				end)
+			end
+		end
 	else
 		self:applyStatChanges(state, choice.deltas)
 
