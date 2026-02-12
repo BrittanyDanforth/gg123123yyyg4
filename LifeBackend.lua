@@ -8897,6 +8897,14 @@ local ActivityCatalog = {
 				currentPerfTier = v.performanceTier or 0
 			end
 			
+			-- CRITICAL FIX: Block upgrade if already at max performance tier!
+			-- BUG: Player could buy the same upgrade repeatedly, paying money for nothing
+			if currentPerfTier >= 5 then
+				return { cost = 0, stats = { }, vehicleEffect = { },
+					feed = vehicleName .. " is already at MAX performance! No upgrade needed.",
+					resultTitle = "⚡ Already Maxed!", resultBody = "Your " .. vehicleName .. " is already at Tier 5 (MAX) performance! Save your money!" }
+			end
+			
 			local tierName = currentPerfTier <= 1 and "Stock" or (currentPerfTier <= 3 and "Stage " .. currentPerfTier or "Stage " .. currentPerfTier .. " (Maxed!)")
 			
 			if choiceId == "cheap" then

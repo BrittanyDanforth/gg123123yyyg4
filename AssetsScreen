@@ -2245,8 +2245,10 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 	elseif sellPrice <= 0 then
 		valueLabel.Text = "🏠 No Resale"
 	else
-		-- Show market value for all types (negotiation determines actual sell price)
-		valueLabel.Text = "📊 Value: " .. UI.formatMoney(currentValue)
+		-- CRITICAL FIX: Show resale/market value that MATCHES the negotiation modal!
+		-- BUG: Card showed raw value ($350K) but negotiation showed resale value ($245K)
+		-- Both should show the same resale-adjusted value so player isn't confused
+		valueLabel.Text = "📊 Value: " .. UI.formatMoney(sellPrice)
 	end
 	valueLabel.ZIndex = 86
 	valueLabel.Parent = valueBadge
