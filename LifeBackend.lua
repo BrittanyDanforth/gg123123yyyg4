@@ -23551,6 +23551,21 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 	end
 
 	if deathInfo and deathInfo.died then
+		-- CRITICAL FIX #710: Check for EXTRA_LIFE before event-based death!
+		-- BUG: Player bought extra life then died in prison fight - extra life wasn't used
+		-- The extra life check only ran for health/age deaths, not event deaths (combat, etc.)
+		if player and GamepassSystem and GamepassSystem:hasExtraLife(player) then
+			state.DeathReason = deathInfo.cause or "Unknown causes"
+			local saved, result = self:checkExtraLifeSave(player, state)
+			if saved then
+				print("[LifeBackend] Player saved from EVENT DEATH by EXTRA_LIFE!")
+				-- Don't set dead flag - player survived!
+				deathInfo = nil -- Clear deathInfo so death processing doesn't happen
+			end
+		end
+	end
+	
+	if deathInfo and deathInfo.died then
 		state.Flags = state.Flags or {}
 		if state.SetFlag then
 			state:SetFlag("dead", true)
