@@ -19860,8 +19860,10 @@ function LifeBackend:checkNaturalDeath(state)
 
 		-- CRITICAL FIX #925: Prompt EXTRA_LIFE purchase for next time!
 		-- They just died - they might want one for their next character
+		-- CRITICAL FIX: Reduced from 2s to 1s - death screen appears fast,
+		-- player is emotionally engaged, don't make them wait!
 		if player and self.gamepassSystem then
-			task.delay(2, function()
+			task.delay(1, function()
 				if player and player.Parent then
 					self.gamepassSystem:promptProduct(player, "EXTRA_LIFE")
 				end
@@ -23597,13 +23599,16 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 		-- CRITICAL FIX: Show helpful popup FIRST explaining what Time Machine does!
 		if not hasTimeMachineGamepass and self.gamepassSystem then
 			-- Show helpful popup explaining Time Machine FIRST
-			task.delay(1, function()
+			task.delay(0.5, function()
 				if player and player.Parent then
 					self:showTimeMachineOffer(player, "death")
 				end
 			end)
-			-- Then prompt purchase after player sees the explanation
-			task.delay(4, function()
+			-- CRITICAL FIX: Reduced from 4s to 2s - kids are FAST!
+			-- 4 seconds felt like an eternity after dying. By then they've
+			-- already clicked "Start New Life" and missed the Time Machine offer.
+			-- 2 seconds gives enough time to read the explanation popup.
+			task.delay(2, function()
 				if player and player.Parent then
 					self.gamepassSystem:promptGamepass(player, "TIME_MACHINE")
 				end
@@ -24474,8 +24479,9 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 					self:showTimeMachineOffer(player, "jail")
 				end
 			end)
-			-- Then prompt purchase after player sees the explanation
-			task.delay(3, function()
+			-- CRITICAL FIX: Reduced from 3s to 1.5s - show purchase prompt faster
+			-- Kids in jail are frustrated and want to get out NOW
+			task.delay(1.5, function()
 				if player and player.Parent then
 					self:promptGamepassPurchase(player, "TIME_MACHINE")
 				end

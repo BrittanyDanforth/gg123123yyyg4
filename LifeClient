@@ -369,8 +369,10 @@ local function promptGamepassDirect(gamepassKey)
 		warn("[LifeClient] Failed to prompt", gamepassKey, "purchase:", err)
 	end
 	
-	-- Safety timeout: auto-clear lock after 60 seconds
-	task.delay(60, function()
+	-- Safety timeout: auto-clear lock after 30 seconds (was 60s - too long!)
+	-- CRITICAL FIX: Kids mash buttons - if dialog somehow doesn't close,
+	-- they need to be able to retry within 30s, not wait a full minute.
+	task.delay(30, function()
 		if GamepassCache._promptState.active then
 			GamepassCache._promptState.active = false
 		end

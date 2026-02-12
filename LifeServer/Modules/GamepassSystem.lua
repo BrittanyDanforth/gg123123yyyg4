@@ -1028,9 +1028,11 @@ function GamepassSystem:promptGamepass(player, gamepassKey, forceBypassCooldown)
 	-- If PromptGamePassPurchaseFinished somehow never fires (edge case: player
 	-- disconnects while dialog is open, Roblox bug, etc.), the lock would be
 	-- permanently stuck and the player could never see a prompt again.
-	-- Auto-clear after 60 seconds as a safety net. Also process any queued prompt.
+	-- Auto-clear after 30 seconds as a safety net. Also process any queued prompt.
+	-- CRITICAL FIX: Reduced from 60s to 30s - players were stuck for a full minute
+	-- if the dialog event somehow didn't fire. 30s is still safe for slow purchases.
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	task.delay(60, function()
+	task.delay(30, function()
 		if self.activePrompts[playerId] then
 			self.activePrompts[playerId] = nil
 			self:processQueuedPrompt(playerId)
@@ -1076,7 +1078,10 @@ function GamepassSystem:canPromptProduct(player, productKey)
 	local cacheKey = playerId .. "_product_" .. productKey
 	
 	local lastPrompt = self.lastProductPrompt[cacheKey]
-	local cooldown = self.productCooldowns[productKey] or 180 -- Default 3 minute cooldown
+	-- CRITICAL FIX: Default was 180 seconds (3 MINUTES!) - way too long!
+	-- Kids close the dialog and want to retry immediately.
+	-- 3 seconds prevents accidental double-tap while feeling instant.
+	local cooldown = self.productCooldowns[productKey] or 3 -- Default 3 second cooldown
 	
 	if lastPrompt and (os.time() - lastPrompt) < cooldown then
 		local remaining = cooldown - (os.time() - lastPrompt)
@@ -1151,7 +1156,8 @@ function GamepassSystem:promptProduct(player, productKey, forceBypassCooldown)
 	end
 
 	-- Safety timeout to auto-clear prompt lock + process queue
-	task.delay(60, function()
+	-- CRITICAL FIX: Reduced from 60s to 30s to match gamepass timeout
+	task.delay(30, function()
 		if self.activePrompts[playerId] then
 			self.activePrompts[playerId] = nil
 			self:processQueuedPrompt(playerId)
@@ -1288,7 +1294,8 @@ function GamepassSystem:promptGodModeOnDeath(player, playerState)
 		warn("[GamepassSystem] Failed to prompt God Mode purchase:", err)
 	else
 		-- Safety timeout + process queue
-		task.delay(60, function()
+		-- CRITICAL FIX: Reduced from 60s to 30s
+		task.delay(30, function()
 			if self.activePrompts[playerId] then
 				self.activePrompts[playerId] = nil
 				self:processQueuedPrompt(playerId)
