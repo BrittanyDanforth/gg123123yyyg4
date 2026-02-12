@@ -536,6 +536,19 @@ GamepassSystem.Products = {
 		-- 6. +10 Smarts (near-death wisdom)
 		-- 7. Special narrative message about survival
 	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- GO BACK Developer Product - Undo the last bad choice!
+	-- When player makes a bad decision, they can buy this to rewind
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	GO_BACK = {
+		id = 3535294376,  -- REAL PRODUCT ID from user
+		name = "Go Back & Change That!",
+		emoji = "⏪",
+		description = "Undo your last choice and try again!",
+		price = 25,
+		type = "consumable",
+	},
 }
 
 -- ════════════════════════════════════════════════════════════════════════════
@@ -1753,6 +1766,7 @@ GamepassSystem.specialProductIds = {
 	[3489751054] = "GET_OUT_OF_JAIL",  -- Instant jail release
 	[3489759791] = "EXTRA_LIFE",       -- Miraculous survival on death
 	[3489760202] = "STAT_BOOST",       -- Boost all stats +25
+	[3535294376] = "GO_BACK",          -- Undo last choice and retry
 }
 
 -- Pending actions (player -> true)
@@ -1869,6 +1883,17 @@ function GamepassSystem:processProductReceipt(receiptInfo, getPlayerState, execu
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- GO_BACK - Undo last choice and get a new event!
+	-- Sets a pending flag that the server checks before the next event
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if specialProduct == "GO_BACK" then
+		print("[GamepassSystem] Processing GO_BACK product for:", player.Name)
+		self.pendingGoBack = self.pendingGoBack or {}
+		self.pendingGoBack[player.UserId] = true
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+
 	if years then
 		-- This is a time machine product
 		print("[GamepassSystem] Processing Time Machine product:", productId, "years:", years)
@@ -1878,11 +1903,25 @@ function GamepassSystem:processProductReceipt(receiptInfo, getPlayerState, execu
 				return executeTimeMachine(player, years)
 			end)
 			
-			if success and result and result.success then
+			if success and result and type(result) == "table" and result.success then
 				print("[GamepassSystem] Time Machine purchase successful for player:", player.Name)
 				return Enum.ProductPurchaseDecision.PurchaseGranted
 			else
-				warn("[GamepassSystem] Time Machine failed:", result and result.message or "Unknown error")
+				-- CRITICAL FIX #670: Better error logging for Time Machine failures!
+				-- If pcall failed, result is the error string. If pcall succeeded but
+				-- function returned failure, result is the return table.
+				local errorMsg = "Unknown error"
+				if not success then
+					-- pcall caught a Lua error - result IS the error string
+					errorMsg = "Lua error: " .. tostring(result)
+				elseif result and type(result) == "table" and result.message then
+					errorMsg = result.message
+				elseif result then
+					errorMsg = tostring(result)
+				end
+				warn("[GamepassSystem] Time Machine failed:", errorMsg)
+				-- Still grant the purchase so player doesn't lose money
+				-- The time machine action will be retried via pending system
 				return Enum.ProductPurchaseDecision.PurchaseGranted
 			end
 		end

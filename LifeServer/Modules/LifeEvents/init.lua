@@ -9215,39 +9215,44 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		end
 	end
 	
-	-- 2. STAT BOOST: Player has critically low stats
+	-- 2. STAT BOOST: Player has critically low stats (only when MULTIPLE stats are bad)
 	local health = (state.Stats and state.Stats.Health) or 50
 	local happiness = (state.Stats and state.Stats.Happiness) or 50
-	local lowestStat = math.min(health, happiness)
-	if lowestStat < 25 then
+	local smarts = (state.Stats and state.Stats.Smarts) or 50
+	local lowCount = 0
+	if health < 25 then lowCount = lowCount + 1 end
+	if happiness < 25 then lowCount = lowCount + 1 end
+	if smarts < 25 then lowCount = lowCount + 1 end
+	if lowCount >= 2 then
 		table.insert(outcome.suggestedProducts, {
 			key = "STAT_BOOST",
 			reason = "low_stats",
-			message = "📈 Boost your stats now!",
+			message = "📈 Struggling? Boost ALL stats by +25!",
 			priority = 7,
 		})
 	end
 	
-	-- 3. EXTRA LIFE: Player is near death (very low health)
-	if health < 15 then
+	-- 3. EXTRA LIFE: Only when player is actually dying (health <= 5, not just low)
+	-- CRITICAL FIX: Was showing on food poisoning at health < 15 which felt wrong
+	if health <= 5 then
 		table.insert(outcome.suggestedProducts, {
 			key = "EXTRA_LIFE",
 			reason = "near_death",
-			message = "💖 Second chance at life!",
+			message = "💖 You're dying! Get a second chance at life!",
 			priority = 9,
 		})
 	end
 	
-	-- 4. TIME MACHINE: Player made a bad choice with major negative effects
+	-- 4. GO BACK: Player made a bad choice with major negative effects
 	local totalNegative = 0
 	for stat, change in pairs(outcome.statChanges or {}) do
 		if change < 0 then totalNegative = totalNegative + math.abs(change) end
 	end
 	if totalNegative >= 20 then
 		table.insert(outcome.suggestedProducts, {
-			key = "TIME_5_YEARS",
+			key = "GO_BACK",
 			reason = "bad_outcome",
-			message = "⏰ Go back and change this!",
+			message = "⏪ Undo this and try a different choice!",
 			priority = 5,
 		})
 	end
