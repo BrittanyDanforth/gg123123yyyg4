@@ -2526,8 +2526,11 @@ PremiumIntegratedEvents.events = {
 			star_dreamer = true,        -- CRITICAL: Block if chose celebrity path
 			fame_destiny = true,        -- CRITICAL: Block if chose fame path
 		},
-		-- CRITICAL FIX: Must have ROYALTY wish flags
-		requiresFlags = { palace_wish = true },
+		-- CRITICAL FIX: Must have ROYALTY wish flags - need ANY of these (not ALL)
+		-- BUG FIX: Had both requiresFlags={palace_wish=true} AND requiresAnyFlags
+		-- requiresFlags forces palace_wish to be REQUIRED, making requiresAnyFlags
+		-- redundant. Player with ONLY royal_fantasies (no palace_wish) would be blocked.
+		-- FIX: Only use requiresAnyFlags so EITHER flag works.
 		requiresAnyFlags = { palace_wish = true, royal_fantasies = true },
 		requiresGamepass = "ROYALTY",
 
