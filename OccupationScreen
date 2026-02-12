@@ -402,8 +402,9 @@ local JobCategories = {
 	{ id = "racing", name = "Racing", emoji = "🏎️" },
 	{ id = "hacker", name = "Hacker/Cyber", emoji = "💻🔓" },
 	{ id = "esports", name = "Esports/Gaming", emoji = "🎮" },
-	-- CRITICAL FIX #651-652: CELEBRITY CAREERS (Celebrity Gamepass)
-	{ id = "celebrity", name = "Celebrity/Fame", emoji = "⭐" },
+	-- CRITICAL FIX: Removed duplicate "celebrity" entry that was added at line 385.
+	-- Having two { id = "celebrity" } entries caused the category chip to appear TWICE
+	-- in the filter bar, confusing players.
 }
 
 -- Job Data - Must match server's JobListings IDs exactly!
