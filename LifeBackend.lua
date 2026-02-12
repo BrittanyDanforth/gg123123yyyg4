@@ -23921,6 +23921,103 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		end
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: When player selects a PREMIUM GAMEPASS choice, auto-activate 
+		-- the corresponding story path! This is CRITICAL for conversion.
+		-- 
+		-- Problem: Player buys Celebrity gamepass, selects "⭐ [Celebrity] Post about it"
+		-- on a premium event, gets the stat bonuses, but StoryPathsScreen still shows 
+		-- no active path. The premium choice should ACTIVATE the path automatically.
+		-- Same for Mafia and Royalty choices.
+		--
+		-- This makes gamepass purchases feel immediately impactful and drives engagement.
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if choice.requiresGamepass then
+			state.Paths = state.Paths or {}
+			local gamepassType = choice.requiresGamepass
+			
+			-- CELEBRITY: Auto-activate celebrity path on first celebrity premium choice
+			if (gamepassType == "CELEBRITY" or gamepassType == "celebrity") then
+				if not state.Paths.active or state.Paths.active == "" then
+					state.Paths.active = "celebrity"
+					state.Paths.celebrity = state.Paths.celebrity or 0
+					state.ActivePath = "celebrity"
+					state.Flags.pursuing_fame = true
+					state.Flags.celebrity_aspirant = true
+					state.Flags.fame_career = true
+					state.Flags.celebrity_gamepass = true
+					state.Flags.primary_wish_type = state.Flags.primary_wish_type or "celebrity"
+					state.Flags.celebrity_progress = state.Flags.celebrity_progress or 0
+					state.Flags.celebrity_stage = state.Flags.celebrity_stage or 1
+					state.Flags.celebrity_current_stage = state.Flags.celebrity_current_stage or "aspiring"
+					-- Initialize FameState
+					state.FameState = state.FameState or { fame = 0, careerPath = "aspiring", socialFollowers = 100 }
+					state.Fame = math.max(state.Fame or 0, 1)
+					print("[PREMIUM->PATH] ⭐ Auto-activated Celebrity path from premium choice!")
+				end
+				-- Always boost fame when using celebrity choices
+				state.Fame = math.min(100, (state.Fame or 0) + 3)
+				state.Flags.celebrity_progress = math.min(100, (state.Flags.celebrity_progress or 0) + 5)
+			end
+			
+			-- MAFIA: Auto-activate mafia path AND join the mob
+			if (gamepassType == "MAFIA" or gamepassType == "mafia") then
+				if not state.Flags.in_mob then
+					-- Auto-join the mafia since player has gamepass and is choosing mafia options
+					state.Flags.in_mob = true
+					state.Flags.mafia_member = true
+					state.Flags.mafia_gamepass = true
+					state.Flags.primary_wish_type = state.Flags.primary_wish_type or "mafia"
+					-- Initialize MobState
+					state.MobState = state.MobState or {}
+					if not state.MobState.inMob then
+						state.MobState.inMob = true
+						state.MobState.yearsInMob = 0
+						state.MobState.joinedAt = state.Age or 18
+						state.MobState.rankLevel = 1
+						state.MobState.rankIndex = 1
+						state.MobState.rankName = "Associate"
+						state.MobState.rankEmoji = "👤"
+						state.MobState.respect = 10
+						state.MobState.loyalty = 80
+						state.MobState.heat = 0
+						state.MobState.earnings = 0
+						state.MobState.kills = 0
+						state.MobState.operationsCompleted = 0
+						state.MobState.operationsFailed = 0
+						state.MobState.familyId = "italian"
+						state.MobState.familyName = "Italian Mafia"
+						state.MobState.familyEmoji = "🇮🇹"
+					end
+					-- Set path
+					if not state.Paths.active or state.Paths.active == "" then
+						state.Paths.active = "mafia"
+						state.Paths.mafia = 0
+						state.ActivePath = "mafia"
+					end
+					print("[PREMIUM->PATH] 🔫 Auto-activated Mafia path + joined mob from premium choice!")
+				end
+				-- Boost mob respect when using mafia choices
+				if state.MobState then
+					state.MobState.respect = (state.MobState.respect or 0) + 5
+				end
+			end
+			
+			-- ROYALTY: Auto-activate royal path
+			if (gamepassType == "ROYALTY" or gamepassType == "royalty") then
+				if not state.Paths.active or state.Paths.active == "" then
+					state.Paths.active = "royal"
+					state.Paths.royal = state.Paths.royal or 0
+					state.ActivePath = "royal"
+					state.Flags.pursuing_royalty = true
+					state.Flags.royal_aspirant = true
+					state.Flags.royalty_gamepass = true
+					state.Flags.primary_wish_type = state.Flags.primary_wish_type or "royalty"
+					print("[PREMIUM->PATH] 👑 Auto-activated Royal path from premium choice!")
+				end
+			end
+		end
+
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Call eventDef.onComplete for dynamically created events
 		-- This ensures custom logic (like freeing from prison) actually runs
 		-- ═══════════════════════════════════════════════════════════════════════════════
@@ -23979,6 +24076,87 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 					end
 				end
 			end
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Auto-activate story paths when premium choices are selected!
+	-- This runs AFTER BOTH the EventEngine branch AND the else branch, ensuring
+	-- it works for ALL premium choices regardless of how they're processed.
+	-- BUG: Celebrity choices through EventEngine (the main path) never activated
+	-- the celebrity story path because the activation code was only in the else branch.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if choice and choice.requiresGamepass then
+		state.Paths = state.Paths or {}
+		state.Flags = state.Flags or {}
+		local gp = choice.requiresGamepass
+		
+		-- CELEBRITY path activation
+		if (gp == "CELEBRITY" or gp == "celebrity") and (not state.Paths.active or state.Paths.active == "") then
+			state.Paths.active = "celebrity"
+			state.Paths.celebrity = state.Paths.celebrity or 0
+			state.ActivePath = "celebrity"
+			state.Flags.pursuing_fame = true
+			state.Flags.celebrity_aspirant = true
+			state.Flags.fame_career = true
+			state.Flags.celebrity_gamepass = true
+			state.Flags.primary_wish_type = state.Flags.primary_wish_type or "celebrity"
+			state.Flags.celebrity_progress = state.Flags.celebrity_progress or 0
+			state.Flags.celebrity_stage = state.Flags.celebrity_stage or 1
+			state.Flags.celebrity_current_stage = state.Flags.celebrity_current_stage or "aspiring"
+			state.FameState = state.FameState or { fame = 0, careerPath = "aspiring", socialFollowers = 100, totalVideos = 0 }
+			state.Fame = math.max(state.Fame or 0, 1)
+			print("[PREMIUM->PATH] ⭐ Celebrity path auto-activated from EventEngine premium choice!")
+		end
+		-- Always boost fame/progress on celebrity choices
+		if (gp == "CELEBRITY" or gp == "celebrity") then
+			state.Fame = math.min(100, (state.Fame or 0) + 3)
+			state.Flags.celebrity_progress = math.min(100, (state.Flags.celebrity_progress or 0) + 5)
+		end
+		
+		-- MAFIA path + auto-join mob
+		if (gp == "MAFIA" or gp == "mafia") and not state.Flags.in_mob then
+			state.Flags.in_mob = true
+			state.Flags.mafia_member = true
+			state.Flags.mafia_gamepass = true
+			state.MobState = state.MobState or {}
+			if not state.MobState.inMob then
+				state.MobState.inMob = true
+				state.MobState.yearsInMob = 0
+				state.MobState.joinedAt = state.Age or 18
+				state.MobState.rankLevel = 1
+				state.MobState.rankIndex = 1
+				state.MobState.rankName = "Associate"
+				state.MobState.rankEmoji = "👤"
+				state.MobState.respect = 10
+				state.MobState.loyalty = 80
+				state.MobState.heat = 0
+				state.MobState.earnings = 0
+				state.MobState.familyId = "italian"
+				state.MobState.familyName = "Italian Mafia"
+				state.MobState.familyEmoji = "🇮🇹"
+			end
+			if not state.Paths.active or state.Paths.active == "" then
+				state.Paths.active = "mafia"
+				state.Paths.mafia = 0
+				state.ActivePath = "mafia"
+			end
+			print("[PREMIUM->PATH] 🔫 Mafia auto-joined + path activated from EventEngine premium choice!")
+		end
+		-- Boost mob respect on mafia choices
+		if (gp == "MAFIA" or gp == "mafia") and state.MobState then
+			state.MobState.respect = (state.MobState.respect or 0) + 5
+		end
+		
+		-- ROYALTY path activation
+		if (gp == "ROYALTY" or gp == "royalty") and (not state.Paths.active or state.Paths.active == "") then
+			state.Paths.active = "royal"
+			state.Paths.royal = state.Paths.royal or 0
+			state.ActivePath = "royal"
+			state.Flags.pursuing_royalty = true
+			state.Flags.royal_aspirant = true
+			state.Flags.royalty_gamepass = true
+			print("[PREMIUM->PATH] 👑 Royal path auto-activated from EventEngine premium choice!")
 		end
 	end
 
