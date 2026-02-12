@@ -3534,61 +3534,60 @@ function LifeBackend:reconcileEventChains(state)
 	-- BUG FIX: "SAYS THeres a baby on the way and I dont even have a girlfriend"
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- ═══════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Pregnancy cleanup was using warn() which generated 2,000+
-	-- warnings PER SESSION drowning real errors. Changed to silent cleanup.
-	-- Only log ONCE per player (not every tick) using a tracking flag.
+	-- ROOT CAUSE FIX: Pregnancy flags should auto-expire and be validated.
+	-- The REAL bugs are:
+	-- 1. expecting_baby flag persists for years because baby_born event 
+	--    might not fire (cooldown, event not selected, etc.)
+	-- 2. try_baby activity doesn't check prison status
+	-- 3. Stale partner flags (has_partner set but relationship gone)
+	-- FIX: Auto-expire expecting flags after due age, validate partner exists
 	-- ═══════════════════════════════════════════════════════════════════════
 	local pregnancyFlags = { "pregnant", "expecting", "expecting_baby" }
 	for _, pregFlag in ipairs(pregnancyFlags) do
 		if flags[pregFlag] then
-			local shouldClear = false
-			local clearReason = nil
-			
-			if state.InJail then
-				shouldClear = true
-				clearReason = "in_prison"
+			-- Check 1: Auto-expire pregnancy if baby was due 2+ years ago
+			-- ROOT CAUSE: baby_born event has cooldown and might not fire, 
+			-- leaving expecting flag set for years
+			local babyDueAge = flags.baby_due_age
+			if babyDueAge and type(babyDueAge) == "number" and age > babyDueAge + 1 then
+				-- Baby was due 2+ years ago - either born or miscarriage
+				flags[pregFlag] = nil
+				flags.baby_due_age = nil
+				fixes = fixes + 1
+			elseif state.InJail then
+				-- Can't be pregnant in prison
+				flags[pregFlag] = nil
+				fixes = fixes + 1
 			elseif age >= 55 then
-				shouldClear = true
-				clearReason = "too_old"
+				-- Too old for pregnancy
+				flags[pregFlag] = nil
+				fixes = fixes + 1
 			else
-				-- CRITICAL FIX: Can't be pregnant without a partner!
-				local hasAnyPartner = flags.has_partner or flags.dating or flags.married or flags.engaged
-				if not hasAnyPartner then
-					-- Also check relationship objects
-					if state.Relationships then
-						if state.Relationships.partner or state.Relationships.spouse then
-							hasAnyPartner = true
+				-- Validate partner actually exists (not just stale flag)
+				local hasRealPartner = false
+				if state.Relationships then
+					for relId, rel in pairs(state.Relationships) do
+						if type(rel) == "table" then
+							local role = (rel.role or ""):lower()
+							if role == "partner" or role == "spouse" or role == "husband" 
+								or role == "wife" or role == "boyfriend" or role == "girlfriend"
+								or relId == "partner" or relId == "spouse" then
+								if rel.alive ~= false and not rel.deceased then
+									hasRealPartner = true
+									break
+								end
+							end
 						end
 					end
 				end
-				if not hasAnyPartner then
-					shouldClear = true
-					clearReason = "no_partner"
-				end
-			end
-			
-			if shouldClear then
-				flags[pregFlag] = nil
-				fixes = fixes + 1
-				-- Only log once per player per reason (prevent 2K+ spam warnings)
-				local logKey = "_pregnancy_cleared_" .. clearReason
-				if not flags[logKey] then
-					flags[logKey] = true
-					-- Use print instead of warn - these are expected cleanup, not errors
-					print("[EventReconciler] Cleared pregnancy flag (" .. clearReason .. ")")
+				if not hasRealPartner then
+					flags[pregFlag] = nil
+					-- Also clear stale partner flags
+					flags.has_partner = nil
+					fixes = fixes + 1
 				end
 			end
 		end
-	end
-	-- Clear the one-time log flags on new age so they can log again if issue recurs
-	if flags._pregnancy_cleared_in_prison and not state.InJail then
-		flags._pregnancy_cleared_in_prison = nil
-	end
-	if flags._pregnancy_cleared_too_old and age < 55 then
-		flags._pregnancy_cleared_too_old = nil
-	end
-	if flags._pregnancy_cleared_no_partner and (flags.has_partner or flags.dating or flags.married) then
-		flags._pregnancy_cleared_no_partner = nil
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -15367,6 +15366,20 @@ function LifeBackend:pushState(player, feedText, resultData)
 	local state = self.playerStates[player]
 	if not state then
 		return
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Ensure feedText is ALWAYS a string before sending to client!
+	-- ROOT CAUSE of 1,600+ "attempt to call missing method 'find' of table" errors.
+	-- Some code paths pass tables, nil, or numbers - client expects only string or nil.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if feedText ~= nil and type(feedText) ~= "string" then
+		if type(feedText) == "table" then
+			-- Tables: extract first string element or concatenate
+			feedText = feedText[1] or feedText.text or feedText.message or table.concat(feedText, " ")
+		else
+			feedText = tostring(feedText)
+		end
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -32039,6 +32052,12 @@ local InteractionEffects = {
 			message = function(state, relationship)
 				state.Flags = state.Flags or {}
 
+				-- CRITICAL FIX: Can't try for a baby while in prison!
+				-- ROOT CAUSE of "Pregnant in prison" reconciler errors (403 occurrences)
+				if state.InJail then
+					return "⛓️ You can't try for a baby while incarcerated."
+				end
+
 				-- CRITICAL FIX: Extended age limit and added rare chance for older parents
 				-- User complaint: "no kids after 50" 
 				-- Rare but possible in real life (especially with modern medicine)
@@ -34449,7 +34468,17 @@ function LifeBackend:handleInteraction(player, payload)
 		end
 	end
 
-	feed = feed or grantMessage or action.message or "You interacted."
+	feed = feed or grantMessage or (type(action.message) == "string" and action.message) or "You interacted."
+	-- CRITICAL FIX: Ensure feed is always a string before passing to pushState
+	-- ROOT CAUSE: Some action.message functions return tables instead of strings,
+	-- which got sent to client causing "attempt to call missing method 'lower' of table"
+	if type(feed) ~= "string" then
+		if type(feed) == "table" then
+			feed = feed[1] or feed.text or feed.message or "You interacted."
+		else
+			feed = tostring(feed)
+		end
+	end
 	self:pushState(player, feed)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
