@@ -2043,7 +2043,9 @@ local events = {
 	-- Player owns exotic supercars - track days, attention, repairs
 	-- ══════════════════════════════════════════════════════════════════════════════
 	{
-		id = "supercar_track_day",
+		-- CRITICAL FIX: Renamed from supercar_track_day to supercar_exclusive_track_day
+		-- to avoid DUPLICATE EVENT ID conflict with RacingEvents! (67 warnings per server start)
+		id = "supercar_exclusive_track_day",
 		emoji = "🏎️",
 		title = "Track Day Invitation",
 		textVariants = {

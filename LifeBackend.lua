@@ -3533,35 +3533,62 @@ function LifeBackend:reconcileEventChains(state)
 	-- Can't be pregnant in prison, if too old, or WITHOUT A PARTNER!
 	-- BUG FIX: "SAYS THeres a baby on the way and I dont even have a girlfriend"
 	-- ═══════════════════════════════════════════════════════════════════════
+	-- ═══════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Pregnancy cleanup was using warn() which generated 2,000+
+	-- warnings PER SESSION drowning real errors. Changed to silent cleanup.
+	-- Only log ONCE per player (not every tick) using a tracking flag.
+	-- ═══════════════════════════════════════════════════════════════════════
 	local pregnancyFlags = { "pregnant", "expecting", "expecting_baby" }
 	for _, pregFlag in ipairs(pregnancyFlags) do
 		if flags[pregFlag] then
+			local shouldClear = false
+			local clearReason = nil
+			
 			if state.InJail then
-				warn("[EventReconciler] Pregnant in prison - clearing " .. pregFlag)
-				flags[pregFlag] = nil
-				fixes = fixes + 1
-			end
-			if age >= 55 then
-				warn("[EventReconciler] Too old for pregnancy - clearing " .. pregFlag)
-				flags[pregFlag] = nil
-				fixes = fixes + 1
-			end
-			-- CRITICAL FIX: Can't be pregnant without a partner!
-			local hasAnyPartner = flags.has_partner or flags.dating or flags.married or flags.engaged
-			if not hasAnyPartner then
-				-- Also check relationship objects
-				if state.Relationships then
-					if state.Relationships.partner or state.Relationships.spouse then
-						hasAnyPartner = true
+				shouldClear = true
+				clearReason = "in_prison"
+			elseif age >= 55 then
+				shouldClear = true
+				clearReason = "too_old"
+			else
+				-- CRITICAL FIX: Can't be pregnant without a partner!
+				local hasAnyPartner = flags.has_partner or flags.dating or flags.married or flags.engaged
+				if not hasAnyPartner then
+					-- Also check relationship objects
+					if state.Relationships then
+						if state.Relationships.partner or state.Relationships.spouse then
+							hasAnyPartner = true
+						end
 					end
 				end
+				if not hasAnyPartner then
+					shouldClear = true
+					clearReason = "no_partner"
+				end
 			end
-			if not hasAnyPartner then
-				warn("[EventReconciler] Pregnant without partner - clearing " .. pregFlag)
+			
+			if shouldClear then
 				flags[pregFlag] = nil
 				fixes = fixes + 1
+				-- Only log once per player per reason (prevent 2K+ spam warnings)
+				local logKey = "_pregnancy_cleared_" .. clearReason
+				if not flags[logKey] then
+					flags[logKey] = true
+					-- Use print instead of warn - these are expected cleanup, not errors
+					print("[EventReconciler] Cleared pregnancy flag (" .. clearReason .. ")")
+				end
 			end
 		end
+	end
+	-- Clear the one-time log flags on new age so they can log again if issue recurs
+	if flags._pregnancy_cleared_in_prison and not state.InJail then
+		flags._pregnancy_cleared_in_prison = nil
+	end
+	if flags._pregnancy_cleared_too_old and age < 55 then
+		flags._pregnancy_cleared_too_old = nil
+	end
+	if flags._pregnancy_cleared_no_partner and (flags.has_partner or flags.dating or flags.married) then
+		flags._pregnancy_cleared_no_partner = nil
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -7081,7 +7108,10 @@ local JobCatalogList = {
 	{ id = "cruise_staff", name = "Cruise Ship Staff", company = "Ocean Voyages", emoji = "🚢", salary = 42000, minAge = 18, requirement = "high_school", category = "service",
 		grantsFlags = { "cruise_experience", "hospitality_experience", "travel_experience", "customer_service" },
 		description = "Work on cruise ships" },
-	{ id = "personal_trainer", name = "Personal Trainer", company = "FitLife Gym", emoji = "💪", salary = 48000, minAge = 18, requirement = "high_school", category = "service",
+	-- CRITICAL FIX: Changed category from "service" to "sports" to match gym_instructor!
+	-- BUG: Auto-promotion from Gym Instructor (sports) to Personal Trainer (service) was
+	-- BLOCKED because the system prevents cross-category promotions. 63 errors per session.
+	{ id = "personal_trainer", name = "Personal Trainer", company = "FitLife Gym", emoji = "💪", salary = 48000, minAge = 18, requirement = "high_school", category = "sports",
 		minStats = { Health = 60 }, grantsFlags = { "fitness_trainer", "coaching_experience", "customer_service", "health_industry" },
 		description = "Help clients achieve fitness goals" },
 
