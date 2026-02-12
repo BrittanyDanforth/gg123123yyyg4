@@ -27440,8 +27440,65 @@ function LifeBackend:getJobEligibility(player)
 					state_politics = "State politics experience",
 				}
 
-				local expText = expMessages[job.requiresFlags[1]] or "Specialized experience"
-				table.insert(info.reasons, string.format("Requires %s", expText))
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX: Add missing experience descriptions for hacker, sports, etc.
+				-- BUG: "requires specialized experience" is too vague and confusing
+				-- Also add better fallback that converts flag name to readable text
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- Hacker/Tech career flags
+				expMessages.coder = "Coding experience (try coding activities!)"
+				expMessages.tech_experience = "Tech industry experience"
+				expMessages.script_kiddie = "Basic hacking skills (start Hacker path!)"
+				expMessages.hacker_interest = "Interest in hacking (start Hacker path!)"
+				expMessages.hacker_experience = "Hacking experience"
+				expMessages.security_experience = "Cybersecurity experience"
+				expMessages.security_expert = "Security expert status"
+				expMessages.security_consultant = "Security consultant experience"
+				expMessages.pen_tester = "Penetration testing experience"
+				expMessages.black_hat = "Black hat hacker experience"
+				expMessages.cybersecurity = "Cybersecurity background"
+				expMessages.tech_savvy = "Tech skills (try tech activities!)"
+				expMessages.coding_prodigy = "Coding talent"
+				expMessages.passionate_coder = "Passion for coding"
+				expMessages.coding_interest = "Interest in coding"
+				expMessages.tech_talent = "Tech talent"
+				expMessages.computer_skills = "Computer skills (try computer club!)"
+				expMessages.hacker_discovered = "Discovered hacking (start Hacker path!)"
+				-- Sports/Minor League career flags
+				expMessages.pro_athlete = "Professional athlete status"
+				expMessages.signed_athlete = "Signed athlete contract"
+				expMessages.star_athlete = "Star athlete status"
+				expMessages.varsity_athlete = "Varsity athlete experience"
+				expMessages.plays_basketball = "Basketball experience"
+				expMessages.plays_football = "Football experience"
+				expMessages.college_basketball = "College basketball career"
+				expMessages.college_football = "College football career"
+				expMessages.nba_drafted = "NBA draft pick"
+				expMessages.nfl_drafted = "NFL draft pick"
+				expMessages.minor_league = "Minor league experience"
+				expMessages.g_league = "G-League experience"
+				expMessages.practice_squad = "Practice squad experience"
+				expMessages.racing_experience = "Racing experience"
+				expMessages.pro_racer = "Professional racing experience"
+				expMessages.f1_experience = "Formula 1 experience"
+				-- Creative/Entertainment flags
+				expMessages.content_creator = "Content creator experience"
+				expMessages.social_media_presence = "Social media presence"
+				expMessages.famous = "Fame status (Celebrity Gamepass!)"
+				expMessages.is_famous = "Celebrity status"
+				expMessages.musical_talent = "Musical talent"
+				expMessages.natural_performer = "Natural performance ability"
+				
+				local flagToLookup = job.requiresFlags[1]
+				local expText = expMessages[flagToLookup]
+				if not expText then
+					-- CRITICAL FIX: Convert flag name to readable text instead of "Specialized experience"
+					-- e.g., "minor_league_experience" → "Minor league experience"
+					expText = flagToLookup:gsub("_", " ")
+					expText = expText:sub(1, 1):upper() .. expText:sub(2)
+					expText = expText .. " (build through activities & events!)"
+				end
+				table.insert(info.reasons, string.format("Requires: %s", expText))
 			end
 		end
 
