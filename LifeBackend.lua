@@ -17216,6 +17216,45 @@ function LifeBackend:tickCareer(state)
 											text = string.format("Promoted from %s to %s! New salary: $%s", safeOldName, safeNextName, safeSalary),
 										})
 
+										-- ═══════════════════════════════════════════════════════════════════════════════
+										-- CRITICAL FIX: Update story path progress on career promotion!
+										-- BUG: Hacker/Celebrity/Criminal promotions didn't advance story path stage
+										-- Player got promoted but StoryPathsScreen still showed old stage
+										-- ═══════════════════════════════════════════════════════════════════════════════
+										local nextCategory = (nextJob.category or ""):lower()
+										local nextId = (nextJobId or ""):lower()
+										
+										-- Hacker path progression
+										if (nextCategory == "hacker" or nextCategory == "tech") and state.Paths and state.Paths.active == "hacker" then
+											local hackerStages = {
+												script_kiddie = { progress = 0, stage = 1, name = "script_kiddie" },
+												freelance_hacker = { progress = 25, stage = 2, name = "hacker" },
+												pen_tester = { progress = 40, stage = 2, name = "hacker" },
+												security_consultant = { progress = 60, stage = 3, name = "elite_hacker" },
+												ciso = { progress = 100, stage = 3, name = "elite_hacker" },
+												black_hat_hacker = { progress = 40, stage = 2, name = "hacker" },
+												elite_hacker = { progress = 70, stage = 3, name = "elite_hacker" },
+												cyber_crime_boss = { progress = 90, stage = 3, name = "elite_hacker" },
+												ransomware_kingpin = { progress = 100, stage = 3, name = "elite_hacker" },
+											}
+											local stageInfo = hackerStages[nextId]
+											if stageInfo then
+												state.Flags.hacker_progress = math.max(state.Flags.hacker_progress or 0, stageInfo.progress)
+												state.Flags.hacker_stage = math.max(state.Flags.hacker_stage or 1, stageInfo.stage)
+												state.Flags.hacker_current_stage = stageInfo.name
+												state.Flags[stageInfo.name .. "_reached"] = true
+												print("[AUTO-PROMO->PATH] Hacker path progressed to:", stageInfo.name, "Progress:", stageInfo.progress)
+											end
+										end
+										
+										-- Celebrity path progression from entertainment promotions
+										if nextCategory == "entertainment" and state.Paths and state.Paths.active == "celebrity" then
+											local fameGain = math.min(15, math.floor((nextJob.salary or 0) / 200000))
+											state.Flags.celebrity_progress = math.min(100, (state.Flags.celebrity_progress or 0) + math.max(5, fameGain))
+											state.Fame = math.min(100, (state.Fame or 0) + math.max(2, fameGain))
+											print("[AUTO-PROMO->PATH] Celebrity path progress +", fameGain)
+										end
+
 										promoted = true
 									end
 								end -- categoryMatches
@@ -29487,6 +29526,7 @@ function LifeBackend:applyJobOffer(state, job, player)
 
 	-- Category-specific flags
 	local jobCategory = (job.category or ""):lower()
+	local jobId = (job.id or ""):lower()
 	if jobCategory == "medical" then
 		state.Flags.medical_experience = true
 		state.Flags.healthcare_worker = true
@@ -29498,6 +29538,73 @@ function LifeBackend:applyJobOffer(state, job, player)
 		state.Flags.entertainment_experience = true
 		state.Flags.fame_career = true
 		state.Flags.pursuing_fame = true
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: AUTO-ACTIVATE STORY PATH when getting a job in that path!
+	-- BUG: Getting Script Kiddie job from OccupationScreen didn't activate Hacker path
+	-- in StoryPathsScreen. Player had the job but StoryPaths showed no active path.
+	-- Same issue for celebrity entertainment jobs, criminal jobs, etc.
+	-- FIX: When accepting a job that belongs to a story path, auto-activate that path.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	state.Paths = state.Paths or {}
+	
+	-- HACKER PATH: Script Kiddie or any hacker category job activates hacker path
+	if jobCategory == "hacker" or jobId == "script_kiddie" or jobId == "freelance_hacker" 
+		or jobId == "pen_tester" or jobId == "black_hat_hacker" then
+		if not state.Paths.active or state.Paths.active == "" then
+			state.Paths.active = "hacker"
+			state.Paths.hacker = state.Paths.hacker or 0
+			state.ActivePath = "hacker"
+			state.Flags.hacker_path_started = true
+			state.Flags.hacker_interest = true
+			state.Flags.hacker_discovered = true
+			state.Flags.hacker_aspirant = true
+			state.Flags.tech_interest = true
+			state.Flags.primary_wish_type = state.Flags.primary_wish_type or "hacker"
+			-- Initialize progress if not exists
+			if not state.Flags.hacker_progress then
+				state.Flags.hacker_progress = 0
+				state.Flags.hacker_stage = 1
+				state.Flags.hacker_current_stage = "script_kiddie"
+			end
+			print("[JOB->PATH] Auto-activated Hacker path from job:", job.name or jobId)
+		end
+	end
+	
+	-- CELEBRITY PATH: Entertainment jobs that require celebrity gamepass
+	if job.requiresCelebrityGamepass or (jobCategory == "entertainment" and (
+		jobId == "signed_artist" or jobId == "guest_star" or jobId == "bit_part_actor"
+		or jobId == "local_rapper" or jobId == "new_influencer" or jobId == "hobbyist_streamer"
+	)) then
+		if not state.Paths.active or state.Paths.active == "" then
+			state.Paths.active = "celebrity"
+			state.Paths.celebrity = state.Paths.celebrity or 0
+			state.ActivePath = "celebrity"
+			state.Flags.pursuing_fame = true
+			state.Flags.celebrity_aspirant = true
+			state.Flags.fame_career = true
+			state.Flags.primary_wish_type = state.Flags.primary_wish_type or "celebrity"
+			if not state.Flags.celebrity_progress then
+				state.Flags.celebrity_progress = 0
+				state.Flags.celebrity_stage = 1
+				state.Flags.celebrity_current_stage = "aspiring"
+			end
+			print("[JOB->PATH] Auto-activated Celebrity path from job:", job.name or jobId)
+		end
+	end
+	
+	-- CRIMINAL PATH: Criminal category jobs
+	if jobCategory == "criminal" or jobId == "illegal_dealer_street" then
+		if not state.Paths.active or state.Paths.active == "" then
+			state.Paths.active = "criminal"
+			state.Paths.criminal = state.Paths.criminal or 0
+			state.ActivePath = "criminal"
+			state.Flags.criminal_path = true
+			state.Flags.criminal_aspirant = true
+			state.Flags.primary_wish_type = state.Flags.primary_wish_type or "crime"
+			print("[JOB->PATH] Auto-activated Criminal path from job:", job.name or jobId)
+		end
 	end
 
 	-- Happiness boost from getting hired
@@ -34579,6 +34686,9 @@ function LifeBackend:verifyPathUnlockedJob(state, jobId, pathId)
 	elseif pathId == "double_lives" then
 		-- CRITICAL FIX: Add double lives path progress checking
 		progress = flags.double_lives_progress or flags.mission_xp or 0
+	elseif pathId == "hacker" then
+		-- CRITICAL FIX: Add hacker path progress checking (was completely missing!)
+		progress = flags.hacker_progress or 0
 	end
 	
 	-- Determine current stage
