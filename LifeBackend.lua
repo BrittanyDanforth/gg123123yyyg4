@@ -14809,7 +14809,7 @@ end
 
 function LifeBackend:handleRoyalDuty(player, dutyId)
 	if not self:checkGamepassOwnership(player, "ROYALTY") then
-		self:promptGamepassPurchase(player, "ROYALTY")
+		self:promptGamepassPurchase(player, "ROYALTY", true)
 		return { success = false, message = "👑 Royal duties require the Royalty gamepass.", needsGamepass = true }
 	end
 
@@ -34982,7 +34982,7 @@ function LifeBackend:startStoryPath(player, pathId)
 	local premiumInfo = premiumPaths[pathId]
 	if premiumInfo then
 		if not self:checkGamepassOwnership(player, premiumInfo.key) then
-			self:promptGamepassPurchase(player, premiumInfo.key)
+			self:promptGamepassPurchase(player, premiumInfo.key, true)
 			return { 
 				success = false, 
 				-- MINOR FIX #3: Cleaner gamepass name in error message
@@ -36702,7 +36702,7 @@ function LifeBackend:handleJoinMob(player, familyId)
 	end
 
 	if not self:checkGamepassOwnership(player, "MAFIA") then
-		self:promptGamepassPurchase(player, "MAFIA")
+		self:promptGamepassPurchase(player, "MAFIA", true)
 		return {
 			success = false,
 			message = "Organized crime requires the Mafia gamepass.",
@@ -36806,7 +36806,7 @@ function LifeBackend:handleMobOperation(player, operationId, modifiers)
 
 	-- CRITICAL FIX #12: Check MAFIA gamepass before operations
 	if not self:checkGamepassOwnership(player, "MAFIA") then
-		self:promptGamepassPurchase(player, "MAFIA")
+		self:promptGamepassPurchase(player, "MAFIA", true)
 		return {
 			success = false,
 			message = "🔫 Organized Crime operations require the Mafia gamepass.",
@@ -36877,7 +36877,7 @@ end
 function LifeBackend:handleGodModeEdit(player, payload)
 	payload = payload or {}
 	if not self:checkGamepassOwnership(player, "GOD_MODE") then
-		self:promptGamepassPurchase(player, "GOD_MODE")
+		self:promptGamepassPurchase(player, "GOD_MODE", true)
 		return {
 			success = false,
 			message = "⚡ God Mode requires the God Mode gamepass.",
@@ -37147,8 +37147,8 @@ function LifeBackend:handleGodModeEdit(player, payload)
 			local safeWealth = formatMoney(royalWealth or 0)
 			table.insert(summaries, string.format("👑 Born as %s of %s %s with %s inheritance!", safeTitle, safeEmoji, safeCountryName, safeWealth))
 		else
-			-- No gamepass, prompt purchase
-			self:promptGamepassPurchase(player, "ROYALTY")
+			-- No gamepass, prompt purchase (user-initiated from character creation)
+			self:promptGamepassPurchase(player, "ROYALTY", true)
 			table.insert(summaries, "👑 Royal birth requires the Royalty gamepass!")
 		end
 	end
@@ -37204,7 +37204,7 @@ function LifeBackend:handleGodModeEdit(player, payload)
 				table.insert(summaries, string.format("%s Started %s career as %s!", tostring(path.emoji or "⭐"), tostring(path.name or "new"), tostring(path.firstStage or "beginner")))
 			end
 		else
-			self:promptGamepassPurchase(player, "CELEBRITY")
+			self:promptGamepassPurchase(player, "CELEBRITY", true)
 			table.insert(summaries, "⭐ Fame careers require the Celebrity gamepass!")
 		end
 	end
@@ -37446,8 +37446,8 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 				yearsBack = yearsBack
 			}
 		else
-			-- Fallback to gamepass prompt if no product available
-			self:promptGamepassPurchase(player, "TIME_MACHINE")
+			-- Fallback to gamepass prompt if no product available (user-initiated)
+			self:promptGamepassPurchase(player, "TIME_MACHINE", true)
 			return { 
 				success = false, 
 				message = "👑 Get the Time Machine pass for unlimited rewinds!", 
