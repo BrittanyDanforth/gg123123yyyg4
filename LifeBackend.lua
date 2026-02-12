@@ -4533,31 +4533,25 @@ function LifeBackend:performExtraLifeRevival(player, state)
 		return { success = false, message = "No extra lives remaining!" }
 	end
 
-	-- Calculate how much to roll back age (5-10 years recovery time)
+	-- CRITICAL REDESIGN: Extra Life = continue EXACTLY where you died!
+	-- NOT a mini Time Machine that rolls back years. That's confusing and "useless".
+	-- The player should resume at the SAME age with restored health.
+	-- Think of it as a defibrillator - you flatline, they bring you back, you continue.
 	local currentAge = state.Age or 25
-	local yearsInRecovery = RANDOM:NextInteger(5, 10)
-	local newAge = math.max(18, currentAge - yearsInRecovery) -- Can't go below 18
-	local actualYearsBack = currentAge - newAge
+	local deathCause = state.DeathReason or state.CauseOfDeath or "unknown causes"
 
-	-- Save old values for narrative
-	local oldAge = currentAge
-	local oldHealth = (state.Stats and state.Stats.Health) or 50
-	local deathCause = state.DeathReason or state.CauseOfDeath or "the accident"
+	-- DON'T change age or year - continue exactly where you were!
+	-- state.Age stays the same
+	-- state.Year stays the same
 
-	-- REVIVE THE CHARACTER!
-	state.Age = newAge
-	state.Year = (state.Year or 2024) - actualYearsBack
-
-	-- Full health restoration
+	-- Restore health to a good level (not 100% - you just survived death!)
 	state.Stats = state.Stats or {}
-	state.Stats.Health = 100
-	state.Health = 100
+	state.Stats.Health = 75
+	state.Health = 75
 
-	-- Boost happiness (glad to be alive!)
-	state.Stats.Happiness = math.min(100, (state.Stats.Happiness or 50) + 20)
-
-	-- Wisdom from near-death experience (+10 Smarts)
-	state.Stats.Smarts = math.min(100, (state.Stats.Smarts or 50) + 10)
+	-- Happiness boost (glad to be alive!)
+	state.Stats.Happiness = math.min(100, (state.Stats.Happiness or 50) + 15)
+	state.Happiness = state.Stats.Happiness
 
 	-- Clear death flags
 	state.Flags = state.Flags or {}
@@ -4569,25 +4563,21 @@ function LifeBackend:performExtraLifeRevival(player, state)
 	state.DeathYear = nil
 	state.CauseOfDeath = nil
 
-	-- Grant survivor flags for unique events!
+	-- Grant survivor flags
 	state.Flags.survivor = true
-	state.Flags.near_death_survivor = true
 	state.Flags.cheated_death = true
 	state.Flags.second_chance = true
 	state.Flags.times_revived = safeNumFlag(state, "times_revived", 0) + 1
-	state.Flags.last_revival_age = oldAge
-	state.Flags.years_lost_to_coma = actualYearsBack
 
-	-- Keep ALL money and assets (they're yours!)
-	-- Keep ALL relationships (they waited for you!)
+	-- Keep EVERYTHING - money, assets, relationships, job, all of it
+	-- You literally just continue your life
 
-	-- Generate dramatic revival narrative
+	-- Generate revival narrative
 	local survivalStories = {
-		string.format("💖 MIRACLE! After %d years in a coma, you woke up! The doctors called it a medical miracle.", actualYearsBack),
-		string.format("💖 SECOND CHANCE! You flatlined but were revived. After %d years of recovery, you're back stronger than ever!", actualYearsBack),
-		string.format("💖 SURVIVOR! Against all odds, you survived %s. %d years of rehabilitation later, you've made a full recovery!", deathCause, actualYearsBack),
-		string.format("💖 BACK FROM THE BRINK! You spent %d years fighting for your life. Now you're ready to live it to the fullest!", actualYearsBack),
-		string.format("💖 REBORN! What should have killed you only made you stronger. After %d years, you emerged with a new perspective on life.", actualYearsBack),
+		string.format("💖 MIRACLE! The doctors managed to revive you from %s. You're alive!", deathCause),
+		string.format("💖 SECOND CHANCE! You flatlined from %s but were brought back. Life goes on!", deathCause),
+		string.format("💖 SURVIVOR! Against all odds, you pulled through. Everything is exactly as you left it."),
+		string.format("💖 NOT TODAY! Death came knocking but you didn't answer. You continue your life at age %d.", currentAge),
 	}
 	local survivalMessage = survivalStories[RANDOM:NextInteger(1, #survivalStories)]
 
@@ -4600,22 +4590,10 @@ function LifeBackend:performExtraLifeRevival(player, state)
 		isSpecial = true,
 	})
 
-	-- Full message for CardPopup
-	local fullMessage = string.format(
-		"%s\n\n" ..
-			"📊 Your Second Chance:\n" ..
-			"• Age: %d → %d (-%d years in recovery)\n" ..
-			"• Health: %d%% → 100%%\n" ..
-			"• Wisdom: +10 🧠 (Near-death insight)\n" ..
-			"• All your money, assets & relationships preserved!\n\n" ..
-			"🌟 You've unlocked special 'Survivor' life events!",
-		survivalMessage, oldAge, newAge, actualYearsBack, oldHealth
-	)
-
-	-- Push state update
+	-- Push state update - player continues right where they were
 	self:pushState(player, survivalMessage)
 
-	print("[LifeBackend] EXTRA_LIFE REVIVAL executed for:", player.Name, "Age rolled back from", oldAge, "to", newAge)
+	print("[LifeBackend] EXTRA_LIFE REVIVAL: Player", player.Name, "continues at age", currentAge, "with 75% health")
 
 	return {
 		success = true,

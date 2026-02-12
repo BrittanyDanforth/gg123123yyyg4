@@ -4896,8 +4896,8 @@ local function buildDeathUI()
 	-- Restart button section (EXPANDED: Time Machine + Continue as Kid + New Life + Promo)
 	DeathUI.buttonSection = Instance.new("Frame")
 	DeathUI.buttonSection.Name = "ButtonSection"
-	-- CRITICAL FIX: Increased height to fit Extra Life + Continue as Kid + New Life buttons
-	DeathUI.buttonSection.Size = UDim2.new(1, 0, 0, 450)
+	-- Height for Time Machine + Continue as Kid + New Life buttons
+	DeathUI.buttonSection.Size = UDim2.new(1, 0, 0, 380)
 	DeathUI.buttonSection.BackgroundColor3 = Color3.fromRGB(15, 20, 25)
 	DeathUI.buttonSection.ZIndex = 121
 	DeathUI.buttonSection.LayoutOrder = 5
@@ -5240,71 +5240,16 @@ local function buildDeathUI()
 		end
 	end)
 
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- EXTRA LIFE BUTTON - "Come back from the dead!" purchasable revival
-	-- This is the #1 monetization moment - player just died, wants to come back
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	DeathUI.extraLifeBtn = Instance.new("TextButton")
-	DeathUI.extraLifeBtn.Size = UDim2.new(0.85, 0, 0, 56)
-	DeathUI.extraLifeBtn.Position = UDim2.new(0.075, 0, 0, 260)
-	DeathUI.extraLifeBtn.BackgroundColor3 = Color3.fromRGB(236, 72, 153) -- Pink/magenta
-	DeathUI.extraLifeBtn.Font = F.Button
-	DeathUI.extraLifeBtn.TextSize = 18
-	DeathUI.extraLifeBtn.TextColor3 = C.White
-	DeathUI.extraLifeBtn.Text = "💖 Extra Life - Come Back!"
-	DeathUI.extraLifeBtn.AutoButtonColor = false
-	DeathUI.extraLifeBtn.ZIndex = 122
-	DeathUI.extraLifeBtn.Parent = DeathUI.buttonSection
-	corner(DeathUI.extraLifeBtn, 16)
-	
-	DeathUI.extraLifeBtn.MouseEnter:Connect(function()
-		tween(DeathUI.extraLifeBtn, TweenInfo.new(0.12), { BackgroundColor3 = Color3.fromRGB(219, 39, 119) })
-	end)
-	DeathUI.extraLifeBtn.MouseLeave:Connect(function()
-		tween(DeathUI.extraLifeBtn, TweenInfo.new(0.12), { BackgroundColor3 = Color3.fromRGB(236, 72, 153) })
-	end)
-	
-	DeathUI.extraLifeBtn.MouseButton1Click:Connect(function()
-		-- Prompt the EXTRA_LIFE product purchase
-		local promptProductRemote = remotesFolder and remotesFolder:FindFirstChild("PromptProduct")
-		if promptProductRemote then
-			DeathUI.extraLifeBtn.Text = "💖 Purchasing..."
-			pcall(function() promptProductRemote:FireServer("EXTRA_LIFE") end)
-			
-			-- Listen for purchase completion
-			local conn
-			conn = MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, productId, wasPurchased)
-				if conn then conn:Disconnect() conn = nil end
-				if userId == player.UserId and wasPurchased then
-					-- Purchased! The server will process via ProcessReceipt and revive
-					DeathUI.extraLifeBtn.Text = "💖 Reviving..."
-					-- Server's ProcessReceipt grants the extra life,
-					-- then checkExtraLifeSave runs on next death check.
-					-- But we need to trigger the revival NOW since player is already dead.
-					-- Fire UseTimeMachine with special code to trigger extra life usage
-					local UseExtraLifeRemote = remotesFolder and remotesFolder:FindFirstChild("UseExtraLife")
-					if UseExtraLifeRemote then
-						pcall(function() UseExtraLifeRemote:InvokeServer() end)
-					end
-					-- Also hide death overlay (server will push state)
-					task.delay(1, function()
-						if hideDeathOverlay then hideDeathOverlay() end
-						if currentState and currentState.Flags then
-							currentState.Flags.dead = nil
-						end
-						if currentState then currentState.Health = 80 end
-					end)
-				else
-					DeathUI.extraLifeBtn.Text = "💖 Extra Life - Come Back!"
-				end
-			end)
-			task.delay(60, function() if conn then conn:Disconnect() conn = nil end end)
-		end
-	end)
+	-- EXTRA LIFE: No death screen button needed!
+	-- Extra Life works AUTOMATICALLY - if you have one when you die, it triggers
+	-- instantly and you continue at the exact same age. The server checks for
+	-- extra lives in checkNaturalDeath and event death handlers BEFORE the death
+	-- screen ever shows. If the player has an extra life, they never see this screen.
+	-- Extra Lives are bought as "insurance" during gameplay via the suggestion banner.
 
 	DeathUI.restart = Instance.new("TextButton")
 	DeathUI.restart.Size = UDim2.new(0.85, 0, 0, 56)
-	DeathUI.restart.Position = UDim2.new(0.075, 0, 0, 325)
+	DeathUI.restart.Position = UDim2.new(0.075, 0, 0, 260)
 	DeathUI.restart.BackgroundColor3 = C.Green
 	DeathUI.restart.Font = F.Button
 	DeathUI.restart.TextSize = 20
@@ -6770,13 +6715,20 @@ showEvent = function(payload)
 						ownsPass = GamepassCache.timeMachine
 					end
 					
-					if not ownsPass then
-						-- ═══════════════════════════════════════════════════════════════════════════════
-						-- CRITICAL FIX #524: Use direct client-side prompt for premium choices!
-						-- ═══════════════════════════════════════════════════════════════════════════════
-						print("[LifeClient] Premium choice requires gamepass:", gamepassKey)
-						promptGamepassDirect(gamepassKey)
-						-- Don't process the choice - they need to buy the gamepass first
+				if not ownsPass then
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					-- CRITICAL FIX: Force-show gamepass purchase for premium choices!
+					-- BUG: "Mafia purchase didn't popup for 20 seconds" - because an auto-prompted
+					-- dialog (GOD_MODE/CELEBRITY) was already queued, blocking this user click.
+					-- When the player CLICKS a premium choice, force-clear any active prompt lock
+					-- and show the requested gamepass immediately. User intent > auto-prompts.
+					-- ═══════════════════════════════════════════════════════════════════════════════
+					print("[LifeClient] Premium choice requires gamepass:", gamepassKey, "- FORCE prompting!")
+					-- Force-clear the active prompt lock so this shows immediately
+					GamepassCache._promptState.active = false
+					GamepassCache._promptState.pending = nil
+					promptGamepassDirect(gamepassKey)
+					-- Don't process the choice - they need to buy the gamepass first
 						return
 					end
 				end
