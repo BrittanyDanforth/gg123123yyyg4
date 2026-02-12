@@ -34974,7 +34974,9 @@ function LifeBackend:startStoryPath(player, pathId)
 	elseif pathId == "hacker" then
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- HACKER path initialization
-		-- Enables hacker discovery events and black hat/white hat progression
+		-- CRITICAL FIX: Previously ONLY set flags but NEVER assigned a job!
+		-- Player would start hacker path and stay "Unemployed" forever with no progression.
+		-- Now assigns the Script Kiddie entry-level job (like celebrity assigns Content Creator).
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		print("[LifeBackend] 💻 HACKER PATH STARTED!")
 		-- Primary flags for hacker events (matches HackerEvents eligibility)
@@ -34991,7 +34993,72 @@ function LifeBackend:startStoryPath(player, pathId)
 		-- Set script kiddie flag to unlock first hack events
 		state.Flags.script_kiddie = true
 		state.Flags.script_kiddie_reached = true
-		print("[LifeBackend] 💻 Flags set: hacker_interest, hacker_discovered, tech_interest, hacker_aspirant, hacker_path_started, script_kiddie")
+		-- Additional tech flags to help unlock hacker job chain
+		state.Flags.coder = true
+		state.Flags.tech_experience = true
+		state.Flags.computer_skills = true
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Actually assign the Script Kiddie job!
+		-- Without this, starting the hacker path left the player permanently unemployed.
+		-- Match the pattern used by celebrity path (assigns Content Creator job).
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local hackerEntryJob = JobCatalog and JobCatalog["script_kiddie"]
+		local currentSalary = state.CurrentJob and state.CurrentJob.salary or 0
+		local shouldAssignHackerJob = not state.CurrentJob or currentSalary < (hackerEntryJob and hackerEntryJob.salary or 1500)
+		if hackerEntryJob and shouldAssignHackerJob then
+			state.CurrentJob = {
+				id = hackerEntryJob.id,
+				name = hackerEntryJob.name,
+				company = hackerEntryJob.company or "The Internet",
+				salary = hackerEntryJob.salary or 1500,
+				category = hackerEntryJob.category or "hacker",
+				difficulty = hackerEntryJob.difficulty or 1,
+				minStats = hackerEntryJob.minStats,
+			}
+			-- Initialize career info
+			state.CareerInfo = state.CareerInfo or {}
+			state.CareerInfo.performance = 60
+			state.CareerInfo.promotionProgress = 0
+			state.CareerInfo.yearsAtJob = 0
+			state.CareerInfo.raises = 0
+			state.CareerInfo.promotions = 0
+			-- Set career track
+			state.Career = state.Career or {}
+			state.Career.track = "hacker"
+			-- Set employment flags
+			state.Flags.employed = true
+			state.Flags.has_job = true
+			state.Flags.between_jobs = nil
+			state.Flags.unemployed = nil
+			-- Grant job flags
+			if hackerEntryJob.grantsFlags then
+				for _, flagName in ipairs(hackerEntryJob.grantsFlags) do
+					grantCareerFlag(state, flagName, "hacker_path:script_kiddie")
+				end
+			end
+			print("[LifeBackend] 💻 Assigned Script Kiddie job! Salary:", hackerEntryJob.salary)
+		elseif not hackerEntryJob then
+			-- Fallback if job catalog entry not found - create minimal job
+			state.CurrentJob = {
+				id = "script_kiddie",
+				name = "Script Kiddie",
+				company = "The Internet",
+				salary = 1500,
+				category = "hacker",
+			}
+			state.CareerInfo = state.CareerInfo or {}
+			state.CareerInfo.performance = 60
+			state.CareerInfo.promotionProgress = 0
+			state.CareerInfo.yearsAtJob = 0
+			state.Flags.employed = true
+			state.Flags.has_job = true
+			print("[LifeBackend] 💻 Assigned Script Kiddie job (fallback)!")
+		else
+			print("[LifeBackend] 💻 Player already has a better job, keeping it")
+		end
+		
+		print("[LifeBackend] 💻 Flags set: hacker_interest, hacker_discovered, tech_interest, hacker_aspirant, hacker_path_started, script_kiddie, employed")
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -35037,10 +35104,10 @@ function LifeBackend:startStoryPath(player, pathId)
 		table.insert(effects, "Mission-based gameplay available")
 		feedDetails = " Your double life begins in the shadows..."
 	elseif pathId == "hacker" then
-		table.insert(effects, "Hacking skills discovered")
+		table.insert(effects, "Script Kiddie job assigned")
 		table.insert(effects, "White Hat or Black Hat path awaits")
-		table.insert(effects, "Cybercrime or Security career")
-		feedDetails = " The digital world is your playground!"
+		table.insert(effects, "Cybercrime or Security career progression")
+		feedDetails = " You're now a Script Kiddie! The digital world is your playground!"
 	end
 	
 	local feed = string.format("🌟 You began the %s path!%s", tostring(path.name or "new"), feedDetails)
