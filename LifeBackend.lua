@@ -4809,10 +4809,46 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		end
 	end
 	
-	-- CRITICAL FIX #TIME-MACHINE-PRODUCT: Call the same prune/reset functions as handleTimeMachine!
-	-- This function was missing these calls, causing data to persist incorrectly
-	pruneRelationshipsForAge(state, targetAge)
-	resetMobStateForAge(state, targetAge)
+	-- CRITICAL FIX #680: Inline relationship pruning and mob reset!
+	-- The local functions pruneRelationshipsForAge/resetMobStateForAge are defined
+	-- later in the file (line ~6471/6568) but this function is at line ~4756.
+	-- In Lua, locals must be defined BEFORE use. These were nil, crashing every
+	-- Time Machine purchase with "attempt to call a nil value".
+	-- FIX: Inline the essential logic directly here.
+	
+	-- Prune relationships: remove those who shouldn't exist at target age
+	if state.Relationships then
+		for relId, rel in pairs(state.Relationships) do
+			if type(rel) == "table" then
+				-- Remove children born after target age
+				if rel.role and (rel.role == "Son" or rel.role == "Daughter" or rel.role == "Child") then
+					local childBirthAge = (rel.birthYear and state.Year) and (state.Year - rel.birthYear) or nil
+					if childBirthAge and childBirthAge > targetAge then
+						state.Relationships[relId] = nil
+					end
+				end
+				-- Remove partners met after target age
+				if rel.metAtAge and rel.metAtAge > targetAge then
+					state.Relationships[relId] = nil
+				end
+			end
+		end
+	end
+	
+	-- Reset mob state if rewinding to before joining
+	if state.MobState and state.MobState.inMob then
+		local joinedAge = state.MobState.joinedAtAge or 0
+		if targetAge < joinedAge then
+			state.MobState.inMob = false
+			state.MobState.familyId = nil
+			state.MobState.rankIndex = 1
+			state.MobState.respect = 0
+			state.MobState.heat = 0
+			state.Flags = state.Flags or {}
+			state.Flags.in_mob = nil
+			state.Flags.mafia_member = nil
+		end
+	end
 
 	-- Reset stats based on age
 	if targetAge == 0 then
