@@ -14283,7 +14283,24 @@ function LifeBackend:setupRemotes()
 	-- When a player clicks a gamepass button, they ALWAYS want to buy - never block them!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #40: Wrap PromptGamepass with pcall for crash protection
+	-- CRITICAL FIX #610: Server-side debounce to prevent spam-click flood!
+	-- Problem: Spam-clicking fires 30+ remote events per second to the server.
+	-- Even though GamepassSystem now has active prompt tracking, we should also
+	-- debounce at the remote handler level to reduce unnecessary server work.
+	-- This uses a per-player table to track the last time each player fired this remote.
+	local promptGamepassLastFire = {} -- playerId -> os.clock()
+	local PROMPT_REMOTE_DEBOUNCE = 0.5 -- 500ms between remote fires per player
+
 	self.remotes.PromptGamepass.OnServerEvent:Connect(function(player, gamepassKey, forceBypassCooldown)
+		local playerId = player.UserId
+		local now = os.clock()
+
+		-- Server-side debounce: ignore rapid-fire remote events from the same player
+		if promptGamepassLastFire[playerId] and (now - promptGamepassLastFire[playerId]) < PROMPT_REMOTE_DEBOUNCE then
+			return -- Silently drop the duplicate request
+		end
+		promptGamepassLastFire[playerId] = now
+
 		local success, err = pcall(function()
 			-- CRITICAL: Default to true for user-initiated prompts!
 			local bypass = (forceBypassCooldown ~= false) -- true unless explicitly false
@@ -14294,15 +14311,37 @@ function LifeBackend:setupRemotes()
 		end
 	end)
 
+	-- Clean up debounce tracking when player leaves
+	Players.PlayerRemoving:Connect(function(player)
+		promptGamepassLastFire[player.UserId] = nil
+	end)
+
 	-- CRITICAL FIX #358: Developer Product purchase handler
 	-- CRITICAL FIX #41: Wrap PromptProduct with pcall for crash protection
+	-- CRITICAL FIX #611: Server-side debounce for product prompts too
+	local promptProductLastFire = {} -- playerId -> os.clock()
+
 	self.remotes.PromptProduct.OnServerEvent:Connect(function(player, productKey)
+		local playerId = player.UserId
+		local now = os.clock()
+
+		-- Server-side debounce
+		if promptProductLastFire[playerId] and (now - promptProductLastFire[playerId]) < PROMPT_REMOTE_DEBOUNCE then
+			return
+		end
+		promptProductLastFire[playerId] = now
+
 		local success, err = pcall(function()
 			self:promptProductPurchase(player, productKey)
 		end)
 		if not success then
 			warn("[LifeBackend] PromptProduct error for", player and player.Name or "Unknown", ":", err)
 		end
+	end)
+
+	-- Clean up product debounce tracking when player leaves
+	Players.PlayerRemoving:Connect(function(player)
+		promptProductLastFire[player.UserId] = nil
 	end)
 
 	self.remotes.UseTimeMachine.OnServerInvoke = function(player, yearsBack)

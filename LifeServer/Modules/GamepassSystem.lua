@@ -759,6 +759,24 @@ GamepassSystem.PROMPT_COOLDOWN = 3 -- 3 seconds (was 1800 = 30 minutes!)
 -- CRITICAL FIX #501: Track if prompt was triggered by direct user click (bypasses cooldown)
 GamepassSystem.COOLDOWN_BYPASS_FLAG = "_user_click"
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #600: ACTIVE PROMPT TRACKING
+-- Problem: Spam-clicking a gamepass button fires 30+ PromptGamePassPurchase calls
+-- to Roblox MarketplaceService simultaneously. This overwhelms the Roblox prompt
+-- system, causing:
+--   1. The purchase dialog to never appear
+--   2. The dialog to appear very late
+--   3. The dialog to glitch/flicker
+-- Solution: Track per-player whether a prompt dialog is currently open (active).
+-- Block ALL new prompt calls while one is active. Clear the lock when
+-- PromptGamePassPurchaseFinished fires (dialog closed by user).
+-- Also enforce a minimum debounce of 1 second on actual API calls to prevent
+-- race conditions between click events arriving at the server.
+-- ═══════════════════════════════════════════════════════════════════════════════
+GamepassSystem.activePrompts = {} -- playerId -> true when a Roblox prompt dialog is open
+GamepassSystem.lastPromptApiCall = {} -- playerId -> os.clock() of last MarketplaceService call
+GamepassSystem.PROMPT_API_DEBOUNCE = 1 -- Minimum seconds between actual API prompt calls per player
+
 function GamepassSystem:canShowPrompt(player, gamepassKey, requiresFatalCondition, playerState, forceBypassCooldown)
 	local playerId = player.UserId
 	local cacheKey = playerId .. "_prompt_" .. gamepassKey
@@ -830,7 +848,34 @@ function GamepassSystem:promptGamepass(player, gamepassKey, forceBypassCooldown)
 		-- CRITICAL FIX #505: Return detailed error info so client can show feedback
 		return false, "invalid_gamepass", gamepassKey
 	end
-	
+
+	local playerId = player.UserId
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #601: Block prompt if a Roblox purchase dialog is already open!
+	-- Calling PromptGamePassPurchase while a dialog is already showing will either:
+	-- - Be silently ignored by Roblox (wasting the call)
+	-- - Cause the dialog to glitch/not appear at all
+	-- - Create a race condition where multiple prompts fight for display
+	-- We MUST wait until the current dialog closes (PromptGamePassPurchaseFinished).
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if self.activePrompts[playerId] then
+		-- A prompt dialog is already showing for this player - do NOT fire another one
+		return false, "prompt_already_active", gamepassKey
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #602: Debounce the actual MarketplaceService API call!
+	-- Even if the Roblox dialog isn't tracked as "active" yet (race condition between
+	-- click events arriving), enforce a minimum 1-second gap between API calls.
+	-- This prevents 35 calls firing in the same frame from spam-clicking.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local now = os.clock()
+	local lastCall = self.lastPromptApiCall[playerId]
+	if lastCall and (now - lastCall) < self.PROMPT_API_DEBOUNCE then
+		return false, "api_debounce", gamepassKey
+	end
+
 	-- CRITICAL FIX #506: Pass forceBypassCooldown to canShowPrompt
 	local canShow, reason, timeRemaining = self:canShowPrompt(player, gamepassKey, false, nil, forceBypassCooldown)
 	if not canShow then
@@ -846,16 +891,36 @@ function GamepassSystem:promptGamepass(player, gamepassKey, forceBypassCooldown)
 	
 	-- Record that we showed this prompt
 	self:recordPromptShown(player, gamepassKey)
+
+	-- CRITICAL FIX #603: Mark prompt as active BEFORE the API call
+	-- This ensures any subsequent rapid-fire calls are blocked immediately
+	self.activePrompts[playerId] = true
+	self.lastPromptApiCall[playerId] = now
 	
 	local success, err = pcall(function()
 		MarketplaceService:PromptGamePassPurchase(player, gamepass.id)
 	end)
 	
 	if not success then
+		-- API call failed - clear the active prompt lock so player can retry
+		self.activePrompts[playerId] = nil
 		warn("[GamepassSystem] Failed to prompt purchase:", err)
 		return false, "roblox_error", tostring(err)
 	end
-	
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #612: Safety timeout to auto-clear the active prompt lock!
+	-- If PromptGamePassPurchaseFinished somehow never fires (edge case: player
+	-- disconnects while dialog is open, Roblox bug, etc.), the lock would be
+	-- permanently stuck and the player could never see a prompt again.
+	-- Auto-clear after 60 seconds as a safety net.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	task.delay(60, function()
+		if self.activePrompts[playerId] then
+			self.activePrompts[playerId] = nil
+		end
+	end)
+
 	print("[GamepassSystem] ✅ Successfully prompted", gamepassKey, "purchase for", player.Name)
 	return true, nil, nil
 end
@@ -905,7 +970,23 @@ function GamepassSystem:promptProduct(player, productKey, forceBypassCooldown)
 		warn("[GamepassSystem] Cannot prompt purchase - invalid ID for:", productKey)
 		return false, "invalid_product"
 	end
-	
+
+	local playerId = player.UserId
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #606: Same active-prompt protection for developer products!
+	-- Prevent spam-clicking from overwhelming MarketplaceService.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if self.activePrompts[playerId] then
+		return false, "prompt_already_active"
+	end
+
+	local now = os.clock()
+	local lastCall = self.lastPromptApiCall[playerId]
+	if lastCall and (now - lastCall) < self.PROMPT_API_DEBOUNCE then
+		return false, "api_debounce"
+	end
+
 	-- Check cooldown unless bypassing
 	if not forceBypassCooldown then
 		local canPrompt, reason, remaining = self:canPromptProduct(player, productKey)
@@ -917,16 +998,28 @@ function GamepassSystem:promptProduct(player, productKey, forceBypassCooldown)
 	
 	-- Record that we prompted this product
 	self:recordProductPrompt(player, productKey)
-	
+
+	-- Mark prompt as active
+	self.activePrompts[playerId] = true
+	self.lastPromptApiCall[playerId] = now
+
 	local success, err = pcall(function()
 		MarketplaceService:PromptProductPurchase(player, product.id)
 	end)
 	
 	if not success then
+		self.activePrompts[playerId] = nil
 		warn("[GamepassSystem] Failed to prompt purchase:", err)
 		return false, "roblox_error"
 	end
-	
+
+	-- Safety timeout to auto-clear prompt lock
+	task.delay(60, function()
+		if self.activePrompts[playerId] then
+			self.activePrompts[playerId] = nil
+		end
+	end)
+
 	print("[GamepassSystem] ✅ Successfully prompted product", productKey, "for", player.Name)
 	return true, nil
 end
@@ -1008,6 +1101,22 @@ function GamepassSystem:promptGodModeOnDeath(player, playerState)
 		return false
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #605: Block if a prompt dialog is already open for this player
+	-- Same protection as promptGamepass() - prevent overlapping Roblox dialogs
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local playerId = player.UserId
+	if self.activePrompts[playerId] then
+		return false
+	end
+
+	-- Debounce API calls
+	local now = os.clock()
+	local lastCall = self.lastPromptApiCall[playerId]
+	if lastCall and (now - lastCall) < self.PROMPT_API_DEBOUNCE then
+		return false
+	end
+
 	-- Record the prompt
 	self:recordPromptShown(player, "GOD_MODE")
 	
@@ -1016,13 +1125,26 @@ function GamepassSystem:promptGodModeOnDeath(player, playerState)
 	flags.last_god_mode_offer_age = playerState.Age
 	
 	print("[GamepassSystem] Showing God Mode prompt due to fatal condition (Health:", health, ")")
-	
+
+	-- Mark prompt as active and record API call time
+	self.activePrompts[playerId] = true
+	self.lastPromptApiCall[playerId] = now
+
 	local success, err = pcall(function()
 		MarketplaceService:PromptGamePassPurchase(player, self.Gamepasses.GOD_MODE.id)
 	end)
 	
 	if not success then
+		-- Clear the lock on failure so player can retry
+		self.activePrompts[playerId] = nil
 		warn("[GamepassSystem] Failed to prompt God Mode purchase:", err)
+	else
+		-- Safety timeout (same as promptGamepass)
+		task.delay(60, function()
+			if self.activePrompts[playerId] then
+				self.activePrompts[playerId] = nil
+			end
+		end)
 	end
 	
 	return success
@@ -1316,12 +1438,16 @@ function GamepassSystem:refreshPlayerCache(player)
 end
 
 -- CRITICAL FIX #9: Clear cache when player leaves
+-- CRITICAL FIX #608: Also clear prompt tracking state on leave
 function GamepassSystem:onPlayerRemoving(player)
 	local playerId = player.UserId
 	for key, _ in pairs(self.Gamepasses) do
 		local cacheKey = playerId .. "_" .. key
 		self.playerOwnership[cacheKey] = nil
 	end
+	-- Clear prompt tracking state
+	self.activePrompts[playerId] = nil
+	self.lastPromptApiCall[playerId] = nil
 end
 
 -- CRITICAL FIX #10: Get gamepass ID by key
@@ -1813,8 +1939,19 @@ function GamepassSystem:checkAllOwnership(player)
 end
 
 -- CRITICAL FIX #387: Immediate callback after gamepass purchase
+-- CRITICAL FIX #604: Also clears active prompt lock when dialog closes!
+-- PromptGamePassPurchaseFinished fires whenever the Roblox purchase dialog closes,
+-- whether the player bought it, cancelled, or it errored. We MUST clear the lock
+-- in ALL cases so the player can open a new prompt.
 function GamepassSystem:setupPurchaseFinishedListener()
+	-- Listen for GAMEPASS prompt dialog close
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, gamepassId, wasPurchased)
+		-- CRITICAL FIX #604: ALWAYS clear the active prompt lock when dialog closes
+		-- This fires for both purchases AND cancellations
+		if player then
+			self.activePrompts[player.UserId] = nil
+		end
+
 		if wasPurchased then
 			-- Find which gamepass was purchased
 			for key, data in pairs(self.Gamepasses) do
@@ -1824,6 +1961,19 @@ function GamepassSystem:setupPurchaseFinishedListener()
 					break
 				end
 			end
+		end
+	end)
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #607: Listen for PRODUCT prompt dialog close too!
+	-- PromptProductPurchaseFinished fires when a developer product purchase dialog
+	-- is closed (bought or cancelled). We must clear the active prompt lock here
+	-- as well, otherwise product prompts would permanently lock out gamepass prompts.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, productId, isPurchased)
+		-- PromptProductPurchaseFinished passes userId (number), not player object
+		if userId then
+			self.activePrompts[userId] = nil
 		end
 	end)
 end
@@ -2176,11 +2326,15 @@ function GamepassSystem:getTopPicks(player)
 end
 
 -- Clean up when player leaves
+-- CRITICAL FIX #609: Also clean up prompt tracking state
 function GamepassSystem:cleanupPlayer(player)
 	if not player then return end
 	local playerId = player.UserId
 	self.playerRankedProducts[playerId] = nil
 	self.playerTopPicks[playerId] = nil
+	-- Clean up prompt tracking
+	self.activePrompts[playerId] = nil
+	self.lastPromptApiCall[playerId] = nil
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
