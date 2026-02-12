@@ -9271,15 +9271,14 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		})
 	end
 	
-	-- 5. MONEY BOOST: Player is broke and missed opportunity
-	if (state.Money or 0) < 100 and outcome.moneyChange < 0 then
-		table.insert(outcome.suggestedProducts, {
-			key = "MONEY_SMALL",
-			reason = "broke",
-			message = "💵 Get $10,000 inheritance!",
-			priority = 6,
-		})
-	end
+	-- 5. MONEY BOOST: Disabled - MONEY_SMALL product has no Roblox product ID (id=0)
+	-- When a real product ID is created, re-enable this:
+	-- if (state.Money or 0) < 100 and outcome.moneyChange < 0 then
+	-- 	table.insert(outcome.suggestedProducts, {
+	-- 		key = "MONEY_SMALL", reason = "broke",
+	-- 		message = "💵 Get $10,000 inheritance!", priority = 6,
+	-- 	})
+	-- end
 	
 	-- 6. GOD MODE: Player failed a success chance event
 	if outcome.wasSuccessful == false and not (state.GamepassOwnership or {}).godMode then
