@@ -356,11 +356,17 @@ local function promptGamepassDirect(gamepassKey)
 		end
 	end)
 	
-	-- DO NOT also fire PromptGamepass:FireServer!
-	-- The server has its OWN auto-prompt system that already calls PromptGamePassPurchase.
-	-- Firing both client AND server creates a DOUBLE PROMPT race condition where
-	-- both fight to show the dialog, causing one to be silently ignored.
-	-- The server's PromptGamePassPurchaseFinished listener handles purchase state updates.
+	-- Notify server that a prompt dialog is now open.
+	-- This is important so the server's active prompt tracking knows a dialog is showing.
+	-- Without this, server auto-prompts during year processing would fire into the void
+	-- (silently ignored by Roblox) instead of being properly queued.
+	-- The server's PromptGamePassPurchase call will be harmlessly ignored by Roblox
+	-- (dialog already showing from client), but it correctly sets activePrompts[playerId].
+	task.spawn(function()
+		if PromptGamepass then
+			pcall(function() PromptGamepass:FireServer(gamepassKey, true) end)
+		end
+	end)
 	
 	return success
 end

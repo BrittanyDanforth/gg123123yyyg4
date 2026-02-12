@@ -868,6 +868,12 @@ end
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #621: Process queued prompt after current dialog closes
 -- Called from PromptGamePassPurchaseFinished and PromptProductPurchaseFinished
+--
+-- CRITICAL FIX #650: Only auto-fire USER-INITIATED queued prompts!
+-- Auto-prompted items (isUserClick=false) are discarded on cancellation to
+-- avoid annoying "prompt after prompt" behavior. The auto-prompt system will
+-- naturally re-trigger on the next age-up or health check anyway.
+-- User clicks ALWAYS get processed because the user explicitly wants to buy.
 -- ═══════════════════════════════════════════════════════════════════════════════
 function GamepassSystem:processQueuedPrompt(playerId)
 	local queued = self.pendingPromptQueue[playerId]
@@ -875,6 +881,13 @@ function GamepassSystem:processQueuedPrompt(playerId)
 
 	-- Clear the queue entry BEFORE processing (prevent re-entry)
 	self.pendingPromptQueue[playerId] = nil
+
+	-- CRITICAL FIX #650: Only process user-initiated queued prompts automatically!
+	-- Auto-prompts are discarded - they'll naturally re-trigger later.
+	-- This prevents annoying behavior: dismiss CELEBRITY, immediately get GOD_MODE.
+	if not queued.isUserClick then
+		return
+	end
 
 	local player = queued.player
 	-- Safety: verify player is still in game
