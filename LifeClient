@@ -167,26 +167,6 @@ local RequestAgeUp, PresentEvent, SubmitChoice, SyncState, SetLifeInfo, Minigame
 	Remotes.RequestAgeUp, Remotes.PresentEvent, Remotes.SubmitChoice, Remotes.SyncState, Remotes.SetLifeInfo, Remotes.MinigameResult, Remotes.MinigameStart, Remotes.CheckGamepass, Remotes.PromptGamepass, Remotes.GodModeEdit
 
 ----------------------------------------------------------------
--- UTILITY: Safe string conversion (prevents "attempt to call method of table" errors)
--- Server sometimes sends tables where strings are expected. This safely converts any
--- value to a string, handling nested tables, numbers, booleans, and nil.
-----------------------------------------------------------------
-local function safeStr(val, fallback)
-	if val == nil then return fallback or "" end
-	if type(val) == "string" then return val end
-	if type(val) == "number" or type(val) == "boolean" then return tostring(val) end
-	if type(val) == "table" then
-		-- Try common table-as-string patterns from server
-		local candidate = val[1] or val.text or val.message or val.Text or val.value or val.name
-		if candidate ~= nil and type(candidate) ~= "table" then
-			return tostring(candidate)
-		end
-		return fallback or ""
-	end
-	return tostring(val)
-end
-
-----------------------------------------------------------------
 -- STATE
 ----------------------------------------------------------------
 
@@ -234,6 +214,26 @@ local minigamesInstance, pendingMinigameEventId, pendingMinigameChoiceIndex
 -- CRITICAL FIX #421: Cache ALL gamepass statuses to prevent reset on purchase
 -- CRITICAL FIX: Consolidated into table to reduce local register usage
 local GamepassCache = { godMode = false, royalty = false, mafia = false, celebrity = false, timeMachine = false }
+
+-- CRITICAL: safeStr stored on GamepassCache to avoid Lua 200-local-variable limit!
+-- The file is already at the limit. Using 'local function safeStr' would push it over,
+-- causing the ENTIRE script to fail silently (no UI loads at all).
+-- Access via short alias 'GamepassCache._s' at call sites, or define local aliases
+-- inside inner functions (which have their own separate 200-local limit).
+GamepassCache._s = function(val, fallback)
+	if val == nil then return fallback or "" end
+	if type(val) == "string" then return val end
+	if type(val) == "number" or type(val) == "boolean" then return tostring(val) end
+	if type(val) == "table" then
+		local candidate = val[1] or val.text or val.message or val.Text or val.value or val.name
+		if candidate ~= nil and type(candidate) ~= "table" then
+			return tostring(candidate)
+		end
+		return fallback or ""
+	end
+	return tostring(val)
+end
+
 local GodModeUI = {} -- overlay, button, modal stored here
 local destroyGodModeModal, showGodModeModal, updateGodModeButtonAppearance
 
@@ -1916,8 +1916,8 @@ local function showResultPopup(data, callback)
 		else
 			-- No significant changes either way - neutral (default to positive-ish)
 			-- But check title/emoji for hints
-			local title = safeStr(data.title)
-			local body = safeStr(data.body)
+			local title = GamepassCache._s(data.title)
+			local body = GamepassCache._s(data.body)
 			local titleLower = string.lower(title)
 			local bodyLower = string.lower(body)
 			
@@ -1943,10 +1943,10 @@ local function showResultPopup(data, callback)
 	if shellStroke then shellStroke.Color = shellStrokeColor end
 	ResultUI.okButton.BackgroundColor3 = shellColor
 
-	ResultUI.emoji.Text = safeStr(data.emoji, isPositive and "✨" or "😢")
-	ResultUI.title.Text = safeStr(data.title, "What Happened")
+	ResultUI.emoji.Text = GamepassCache._s(data.emoji, isPositive and "✨" or "😢")
+	ResultUI.title.Text = GamepassCache._s(data.title, "What Happened")
 	-- CRITICAL UI FIX: More descriptive default body text
-	local bodyText = safeStr(data.body, "Something happened, but the details are unclear.")
+	local bodyText = GamepassCache._s(data.body, "Something happened, but the details are unclear.")
 	-- CRITICAL FIX: Collapse multiple newlines in result popups too
 	bodyText = bodyText:gsub("\n\n\n+", "\n\n")
 	bodyText = bodyText:match("^%s*(.-)%s*$") or bodyText
@@ -2726,7 +2726,7 @@ feedLayout.Parent = feedScroll
 local feedEntryCount = 0
 
 local function addFeedEntry(text, emoji, wasSuccess)
-	text = safeStr(text)
+	text = GamepassCache._s(text)
 	if text == "" then return end
 	feedEntryCount += 1
 
@@ -5937,10 +5937,10 @@ local CategoryColors = {
 -- NOTE: This should be VERY conservative - only actual life-threatening emergencies
 -- Regular events (motorsport, career, social) should NOT trigger shake on appearance
 local function isDisasterEvent(payload)
-	local id = safeStr(payload.id)
-	local emoji = safeStr(payload.emoji)
-	local category = safeStr(payload.category)
-	local title = safeStr(payload.title)
+	local id = GamepassCache._s(payload.id)
+	local emoji = GamepassCache._s(payload.emoji)
+	local category = GamepassCache._s(payload.category)
+	local title = GamepassCache._s(payload.title)
 
 	-- Check ID prefix for explicit disaster events
 	if id:match("^d_") or id:match("^disaster_") or id:match("^emergency_") then return true end
@@ -5969,7 +5969,7 @@ end
 
 -- Get the appropriate color scheme for an event
 local function getEventColors(payload)
-	local category = safeStr(payload.category, "default")
+	local category = GamepassCache._s(payload.category, "default")
 
 	-- Override for disaster events
 	if isDisasterEvent(payload) then
@@ -6084,18 +6084,18 @@ showEvent = function(payload)
 		-- header
 		EventUI.header.Visible = payload.showRelationship or false
 		if payload.showRelationship and payload.relationName then
-		EventUI.nameLbl.Text = safeStr(payload.relationName, "")
-		EventUI.relationLbl.Text  = safeStr(payload.relationship, "Friend")
+		EventUI.nameLbl.Text = GamepassCache._s(payload.relationName, "")
+		EventUI.relationLbl.Text  = GamepassCache._s(payload.relationship, "Friend")
 		end
 
-		EventUI.emoji.Text     = safeStr(payload.emoji, "🙂")
-		EventUI.title.Text     = safeStr(payload.title, "Life Event")
+		EventUI.emoji.Text     = GamepassCache._s(payload.emoji, "🙂")
+		EventUI.title.Text     = GamepassCache._s(payload.title, "Life Event")
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Dynamic text sizing - only shrink for VERY long text
 		-- Normal cards should look the same as before!
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		local bodyText = safeStr(payload.text)
+		local bodyText = GamepassCache._s(payload.text)
 		
 		-- CRITICAL FIX: Collapse multiple newlines to prevent giant gaps in event cards!
 		-- BUG: Double Lives events use [[...]] multiline strings which create \n\n gaps
@@ -9390,13 +9390,13 @@ function updateFromState()
 	-- CRITICAL FIX: Gender AND Ethnicity-aware avatar emoji selection
 	-- Uses skin tone modifiers based on player's ethnicity from God Mode
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local gender = safeStr(currentState.Gender or selectedGender, "Male")
+	local gender = GamepassCache._s(currentState.Gender or selectedGender, "Male")
 	local isFemale = (gender:lower() == "female")
 	
 	-- Get ethnicity from player flags for skin-tone modifiers
 	local ethnicity = ""
 	if currentState.Flags and currentState.Flags.ethnicity then
-		ethnicity = safeStr(currentState.Flags.ethnicity)
+		ethnicity = GamepassCache._s(currentState.Flags.ethnicity)
 	end
 	
 	-- Skin tone modifiers based on ethnicity
@@ -9488,7 +9488,7 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	-- Safely coerce to string or nil.
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- Use safeStr to handle tables/numbers/etc
-	lastFeedText = safeStr(lastFeedText, nil)
+	lastFeedText = GamepassCache._s(lastFeedText, nil)
 	if lastFeedText == "" then lastFeedText = nil end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
