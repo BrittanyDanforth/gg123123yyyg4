@@ -13992,6 +13992,7 @@ function LifeBackend:setupRemotes()
 	self.remotes.PromptProduct = self:createRemote("PromptProduct", "RemoteEvent")  -- CRITICAL FIX #358: Developer product purchases
 	self.remotes.GamepassPurchased = self:createRemote("GamepassPurchased", "RemoteEvent")  -- CRITICAL FIX #359: Notify client of purchase
 	self.remotes.UseTimeMachine = self:createRemote("UseTimeMachine", "RemoteFunction")
+	self.remotes.UseExtraLife = self:createRemote("UseExtraLife", "RemoteFunction")
 	self.remotes.GodModeEdit = self:createRemote("GodModeEdit", "RemoteFunction")
 	-- CRITICAL FIX #60: Add remote to get God Mode configuration (presets, editable stats)
 	self.remotes.GetGodModeInfo = self:createRemote("GetGodModeInfo", "RemoteFunction")
@@ -14484,6 +14485,23 @@ function LifeBackend:setupRemotes()
 
 	self.remotes.UseTimeMachine.OnServerInvoke = function(player, yearsBack)
 		return self:handleTimeMachine(player, yearsBack)
+	end
+
+	-- CRITICAL FEATURE: Extra Life - revive from death screen!
+	-- Called after player purchases EXTRA_LIFE product from death screen
+	self.remotes.UseExtraLife.OnServerInvoke = function(player)
+		local state = self:getState(player)
+		if not state then
+			return { success = false, message = "State not found." }
+		end
+		-- Check if player has an extra life available
+		if GamepassSystem:hasExtraLife(player) then
+			state.DeathReason = state.DeathReason or "Unknown causes"
+			local result = self:performExtraLifeRevival(player, state)
+			return result
+		else
+			return { success = false, message = "No extra lives available." }
+		end
 	end
 
 	-- CRITICAL FEATURE: Continue as Your Kid handler

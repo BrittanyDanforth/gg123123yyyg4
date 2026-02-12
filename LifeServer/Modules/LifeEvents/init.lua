@@ -9246,23 +9246,40 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		})
 	end
 	
-	-- 3. EXTRA LIFE: Only when player is actually dying (health <= 5, not just low)
-	-- CRITICAL FIX: Was showing on food poisoning at health < 15 which felt wrong
-	if health <= 5 then
+	-- 3. EXTRA LIFE: Show when health is dangerously low (under 15)
+	-- CRITICAL FIX: Was health <= 5 which was almost NEVER seen (player dies before reaching it).
+	-- This made EXTRA_LIFE "useless" because the suggestion never appeared.
+	-- Now shows at health <= 15 which gives the player a realistic chance to see and buy it.
+	-- The death screen also has a dedicated "Extra Life - Come Back!" button for post-death purchase.
+	if health <= 15 then
 		table.insert(outcome.suggestedProducts, {
 			key = "EXTRA_LIFE",
 			reason = "near_death",
-			message = "💖 You're dying! Get a second chance at life!",
+			message = "💖 Your health is critical! Get a safety net!",
 			priority = 9,
 		})
 	end
 	
-	-- 4. GO BACK: Player made a bad choice with major negative effects
-	local totalNegative = 0
+	-- 4. GO BACK: Player made a bad choice with major STAT losses (NOT money!)
+	-- CRITICAL FIX: Money was included in totalNegative calculation which meant
+	-- ANY event that cost money (buying a camera for $300, going on vacation, etc.)
+	-- would trigger "Undo this!" - a $300 purchase counted as 300 negative points!
+	-- BUG: "Capturing Moments (buy camera $300) shows 'Undo this and try different choice!'"
+	-- Money is an intentional cost, not a bad outcome. Only count Health/Happiness/Smarts/Looks.
+	local totalNegativeStats = 0
+	local negativeStatCount = 0
 	for stat, change in pairs(outcome.statChanges or {}) do
-		if change < 0 then totalNegative = totalNegative + math.abs(change) end
+		-- Only count actual STATS, not Money
+		local isStat = (stat == "Health" or stat == "Happiness" or stat == "Smarts" or stat == "Looks"
+			or stat == "health" or stat == "happiness" or stat == "smarts" or stat == "looks")
+		if isStat and change < 0 then
+			totalNegativeStats = totalNegativeStats + math.abs(change)
+			negativeStatCount = negativeStatCount + 1
+		end
 	end
-	if totalNegative >= 20 then
+	-- Only suggest GO_BACK for truly BAD outcomes: 20+ total stat loss across multiple stats
+	-- Single stat drops (like -5 Happiness from a boring event) should NOT trigger this
+	if totalNegativeStats >= 20 and negativeStatCount >= 2 then
 		table.insert(outcome.suggestedProducts, {
 			key = "GO_BACK",
 			reason = "bad_outcome",
@@ -9280,15 +9297,21 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 	-- 	})
 	-- end
 	
-	-- 6. GOD MODE: Player failed a success chance event
+	-- 6. GOD MODE: Player failed a success chance event WITH meaningful consequences
+	-- Only suggest when the failure actually cost them something (not trivial fails)
 	if outcome.wasSuccessful == false and not (state.GamepassOwnership or {}).godMode then
-		table.insert(outcome.suggestedProducts, {
-			key = "GOD_MODE",
-			reason = "failed_event",
-			message = "⚡ Never fail again with God Mode!",
-			priority = 4,
-			isGamepass = true,
-		})
+		-- Check if the failure had real negative impact
+		local failHadImpact = totalNegativeStats >= 10 or (outcome.moneyChange and outcome.moneyChange < -1000)
+			or state.InJail or flags.in_prison
+		if failHadImpact then
+			table.insert(outcome.suggestedProducts, {
+				key = "GOD_MODE",
+				reason = "failed_event",
+				message = "⚡ Never fail again with God Mode!",
+				priority = 4,
+				isGamepass = true,
+			})
+		end
 	end
 	
 	-- 7. MAFIA: Only suggest when contextually relevant (crime events, got arrested, etc.)
