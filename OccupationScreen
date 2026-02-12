@@ -7041,6 +7041,23 @@ function OccupationScreen:populateJobs()
 					showJob = false
 				end
 
+				-- CRITICAL FIX: HIDE jobs requiring progression flags player doesn't have!
+				-- BUG: NBA/NFL jobs showed for ALL players even without any sports background
+				-- Jobs with requiresFlags need the player to have AT LEAST ONE of those flags
+				if showJob and job.requiresFlags and type(job.requiresFlags) == "table" then
+					local hasAnyFlag = false
+					local playerFlags = state and state.Flags or {}
+					for _, flagName in ipairs(job.requiresFlags) do
+						if playerFlags[flagName] then
+							hasAnyFlag = true
+							break
+						end
+					end
+					if not hasAnyFlag then
+						showJob = false
+					end
+				end
+
 				-- HIDE jobs if player is in jail
 				if showJob and inJail then
 					showJob = false
@@ -7153,11 +7170,11 @@ function OccupationScreen:populateJobs()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Mix locked gamepass jobs INTO the sorted list by salary!
-	-- BUG: Locked jobs were appended at the BOTTOM of the list, causing all
-	-- celebrity/mafia gamepass jobs to appear together at the end. Now they're
-	-- interleaved with normal jobs by salary so they feel natural and visible.
-	-- Also: Only show ONE locked card per gamepass (not every promotion rank!)
+	-- CRITICAL FIX: GUARANTEED promotional cards for EACH unpurchased gamepass!
+	-- Previous system only showed locked cards found in the job catalog, meaning:
+	--   - Mafia had NO locked cards (mafia jobs didn't have requiresGamepass)
+	--   - Celebrity only showed 1 card (dedup picked a random rapper rank)
+	-- Now we create DEDICATED promotional cards for each gamepass, always shown.
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local allJobs = {}
 	for _, job in ipairs(sortedJobs) do
@@ -7165,26 +7182,50 @@ function OccupationScreen:populateJobs()
 		table.insert(allJobs, job)
 	end
 	
-	-- Add locked jobs mixed in by salary (not at the end!)
+	-- Create guaranteed promotional cards for unpurchased gamepasses
+	-- These are NOT derived from the job catalog - they're dedicated promo cards
+	if not hasCelebrity then
+		table.insert(allJobs, {
+			id = "_promo_celebrity",
+			name = "⭐ Celebrity Careers",
+			emoji = "🌟",
+			salary = 75000,  -- Positioned among mid-range jobs
+			company = "Fame & Fortune",
+			_isLocked = true,
+			_lockReason = "celebrity",
+			description = "Rapper, Streamer, Actor paths & exclusive fame events!",
+		})
+	end
+	if not hasMafia then
+		table.insert(allJobs, {
+			id = "_promo_mafia",
+			name = "🔫 Mafia Career Path",
+			emoji = "🔫",
+			salary = 100000,  -- Positioned among mid-range jobs
+			company = "The Family",
+			_isLocked = true,
+			_lockReason = "mafia",
+			description = "Join a crime family, run operations, rise to Don!",
+		})
+	end
+	
+	-- Also add any catalog-locked jobs (but dedup to max 1 extra per gamepass)
 	if #lockedJobs > 0 then
-		-- CRITICAL FIX: Only show ONE representative locked card per gamepass type
-		-- Don't show Guest Star AND Signed Artist AND Touring Artist etc. - just ONE card
-		local seenGamepassLocks = {}
+		local seenGamepassLocks = { celebrity = not hasCelebrity, mafia = not hasMafia }  -- Already added promos
 		for _, job in ipairs(lockedJobs) do
 			local lockKey = job._lockReason or "unknown"
 			if not seenGamepassLocks[lockKey] then
-				-- Pick the most appealing entry-level representative for this gamepass
 				seenGamepassLocks[lockKey] = true
 				job._isLocked = true
 				table.insert(allJobs, job)
 			end
 		end
-		
-		-- Re-sort the entire list by salary so locked cards appear naturally
-		table.sort(allJobs, function(a, b)
-			return (a.salary or 0) < (b.salary or 0)
-		end)
 	end
+	
+	-- Sort entire list by salary so promo cards appear naturally among jobs
+	table.sort(allJobs, function(a, b)
+		return (a.salary or 0) < (b.salary or 0)
+	end)
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- SMOOTH BATCHED RENDERING - Show all jobs without lag or Load More button
