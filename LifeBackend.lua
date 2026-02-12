@@ -37705,7 +37705,7 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 			self._lastTimeMachineProductPrompt = self._lastTimeMachineProductPrompt or {}
 			local now = os.clock()
 			local lastPrompt = self._lastTimeMachineProductPrompt[player.UserId]
-			if lastPrompt and (now - lastPrompt) < 3 then
+			if lastPrompt and (now - lastPrompt) < 0.5 then
 				return { 
 					success = false, 
 					message = "⏰ A purchase dialog is already showing!", 
