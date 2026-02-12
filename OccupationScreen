@@ -9259,7 +9259,14 @@ function OccupationScreen:createLockedJobCard(parent, job, order, lockReason)
 	descLabel.Size = UDim2.new(0.5, -JOB_ICON_SIZE - px(20), 0, px(16))
 	descLabel.Position = UDim2.new(0, JOB_ICON_SIZE + px(20), 0, px(58))
 	descLabel.BackgroundTransparency = 1
-	descLabel.Text = "💎 Unlock exclusive career path & events!"
+	-- CRITICAL FIX: Make description enticing and specific per gamepass
+	if lockReason == "celebrity" then
+		descLabel.Text = "💎 Get fame, followers, viral moments & exclusive events!"
+	elseif lockReason == "mafia" then
+		descLabel.Text = "💎 Join a crime family, run operations & rise to Don!"
+	else
+		descLabel.Text = "💎 Unlock exclusive career path, events & more!"
+	end
 	descLabel.TextColor3 = C.Gray400
 	descLabel.TextSize = textSize(10)
 	descLabel.Font = Enum.Font.Gotham
@@ -9275,7 +9282,7 @@ function OccupationScreen:createLockedJobCard(parent, job, order, lockReason)
 	button.Size = UDim2.new(0, BUTTON_WIDTH, 0, BUTTON_HEIGHT)
 	button.Position = UDim2.new(1, -BUTTON_WIDTH - px(10), 0.5, -BUTTON_HEIGHT/2)
 	button.BackgroundColor3 = C.Purple
-	button.Text = IS_TINY_PHONE and "🔓" or "🔓 UNLOCK"  -- Shorter text on tiny phones
+	button.Text = IS_TINY_PHONE and "👑" or "👑 PURCHASE"  -- CRITICAL FIX: Say "Purchase" not "Unlock" - drives sales!
 	button.TextColor3 = C.White
 	button.TextSize = textSize(IS_TINY_PHONE and 16 or 12)
 	button.Font = Enum.Font.GothamBold
@@ -9798,12 +9805,13 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	elseif not meetsEdu then
 		reqText = "Need " .. eduNeeded
 	elseif not meetsExperience and experienceNeeded then
-		-- Show experience requirement (truncated for display)
+		-- CRITICAL FIX: Show experience requirement with helpful icon instead of lock
+		-- "🔒 Specialized experience" was confusing - now shows what's actually needed
 		local shortExp = experienceNeeded
-		if #shortExp > 35 then
-			shortExp = shortExp:sub(1, 32) .. "..."
+		if #shortExp > 40 then
+			shortExp = shortExp:sub(1, 37) .. "..."
 		end
-		reqText = "🔒 " .. shortExp
+		reqText = "📋 " .. shortExp
 	else
 		reqText = "Age " .. minAge .. "+"
 	end
@@ -9936,6 +9944,11 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 		elseif not meetsAge then
 			btnText = "Age " .. minAge
 			btnEmoji = "🔒"
+		elseif not meetsExperience then
+			-- CRITICAL FIX: Say "Need Exp" instead of generic "Locked" 
+			-- "Locked" gave no info about what was needed
+			btnText = "Need Exp"
+			btnEmoji = "📋"
 		else
 			btnText = "Locked"
 			btnEmoji = "🔒"
@@ -10810,9 +10823,10 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 		elseif not meetsAge then
 			enrollBtn.Text = "Age " .. edu.minAge
 		elseif not meetsReq then
-			enrollBtn.Text = "Locked"
+			-- CRITICAL FIX: Say what's needed instead of generic "Locked"
+			enrollBtn.Text = "Need Prereq"
 		else
-			enrollBtn.Text = "Locked"
+			enrollBtn.Text = "Not Available"
 		end
 	end
 end
