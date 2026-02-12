@@ -4008,6 +4008,11 @@ Random.events = {
 				effects = { Happiness = -3 },
 				feedText = "You handle it by the book...",
 				onResolve = function(state)
+					-- CRITICAL FIX: Actually damage vehicle condition on fender benders!
+					local vehicle = state.Assets and state.Assets.Vehicles and state.Assets.Vehicles[1]
+					if vehicle and type(vehicle.condition) == "number" then
+						vehicle.condition = math.max(0, vehicle.condition - math.random(5, 15))
+					end
 					if math.random() < 0.7 then
 						-- Insurance covers it
 						if state.AddFeed then
@@ -4033,6 +4038,11 @@ Random.events = {
 				effects = { Happiness = -5 },
 				feedText = "You're pretty upset about this...",
 				onResolve = function(state)
+					-- CRITICAL FIX: Also damage vehicle condition on this choice
+					local vehicle = state.Assets and state.Assets.Vehicles and state.Assets.Vehicles[1]
+					if vehicle and type(vehicle.condition) == "number" then
+						vehicle.condition = math.max(0, vehicle.condition - math.random(5, 15))
+					end
 					if math.random() < 0.4 then
 						local payout = math.random(200, 500)
 						state.Money = (state.Money or 0) + payout

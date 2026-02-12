@@ -441,7 +441,9 @@ local Jobs = {
 	-- REMOVED: tour_guide (boring job nobody wants)
 	-- REMOVED: Casino Dealer job (gambling against Roblox TOS)
 	{ id = "cruise_staff", name = "Cruise Ship Staff", company = "Ocean Voyages", emoji = "🚢", salary = 42000, minAge = 18, requirement = "high_school", category = "service", difficulty = 3 },
-	{ id = "personal_trainer", name = "Personal Trainer", company = "FitLife Gym", emoji = "💪", salary = 48000, minAge = 18, requirement = "high_school", category = "service", difficulty = 3, minStats = { Health = 55 } },
+	-- CRITICAL FIX: Changed category from "service" to "sports" to match server!
+	-- BUG: Server had "sports" but client had "service" - caused category mismatch on display
+	{ id = "personal_trainer", name = "Personal Trainer", company = "FitLife Gym", emoji = "💪", salary = 48000, minAge = 18, requirement = "high_school", category = "sports", difficulty = 3, minStats = { Health = 55 } },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- TRADES & SKILLED LABOR - Added difficulty & minStats

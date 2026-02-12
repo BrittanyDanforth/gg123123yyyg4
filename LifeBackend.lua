@@ -16531,8 +16531,9 @@ function LifeBackend:advanceRelationships(state)
 	if #familyDeaths > 0 then
 		local death = familyDeaths[1] -- Process one death at a time
 		local roleName = death.role or "family member"
-		local isCloseFamily = (death.id == "mother" or death.id == "father" or 
-			death.id:find("brother") or death.id:find("sister"))
+		local deathId = death.id or ""
+		local isCloseFamily = (deathId == "mother" or deathId == "father" or 
+			deathId:find("brother") or deathId:find("sister"))
 
 		-- Happiness impact based on closeness
 		if state.ModifyStat then

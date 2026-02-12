@@ -787,6 +787,11 @@ local events = {
 					if severity < 0.4 then
 						-- Minor accident - just shaken up
 						state.Money = math.max(0, (state.Money or 0) - RANDOM:NextInteger(500, 2000))
+						-- CRITICAL FIX: Actually damage vehicle condition on accidents!
+						-- BUG: Accidents didn't reduce car condition at all
+						if vehicle and type(vehicle.condition) == "number" then
+							vehicle.condition = math.max(0, vehicle.condition - RANDOM:NextInteger(5, 15))
+						end
 						if state.AddFeed then
 							state:AddFeed("🚗 Minor fender bender! " .. vehicleName .. " has some scratches. You're okay though.")
 						end
@@ -796,6 +801,10 @@ local events = {
 							state:ModifyStat("Health", RANDOM:NextInteger(-20, -8))
 						end
 						state.Money = math.max(0, (state.Money or 0) - RANDOM:NextInteger(2000, 8000))
+						-- CRITICAL FIX: Moderate accidents should significantly damage vehicle condition
+						if vehicle and type(vehicle.condition) == "number" then
+							vehicle.condition = math.max(0, vehicle.condition - RANDOM:NextInteger(15, 35))
+						end
 						state.Flags = state.Flags or {}
 						state.Flags.recovering_from_accident = true
 						if state.AddFeed then
