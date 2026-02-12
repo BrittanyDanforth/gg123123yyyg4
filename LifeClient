@@ -167,6 +167,26 @@ local RequestAgeUp, PresentEvent, SubmitChoice, SyncState, SetLifeInfo, Minigame
 	Remotes.RequestAgeUp, Remotes.PresentEvent, Remotes.SubmitChoice, Remotes.SyncState, Remotes.SetLifeInfo, Remotes.MinigameResult, Remotes.MinigameStart, Remotes.CheckGamepass, Remotes.PromptGamepass, Remotes.GodModeEdit
 
 ----------------------------------------------------------------
+-- UTILITY: Safe string conversion (prevents "attempt to call method of table" errors)
+-- Server sometimes sends tables where strings are expected. This safely converts any
+-- value to a string, handling nested tables, numbers, booleans, and nil.
+----------------------------------------------------------------
+local function safeStr(val, fallback)
+	if val == nil then return fallback or "" end
+	if type(val) == "string" then return val end
+	if type(val) == "number" or type(val) == "boolean" then return tostring(val) end
+	if type(val) == "table" then
+		-- Try common table-as-string patterns from server
+		local candidate = val[1] or val.text or val.message or val.Text or val.value or val.name
+		if candidate ~= nil and type(candidate) ~= "table" then
+			return tostring(candidate)
+		end
+		return fallback or ""
+	end
+	return tostring(val)
+end
+
+----------------------------------------------------------------
 -- STATE
 ----------------------------------------------------------------
 
@@ -1896,8 +1916,8 @@ local function showResultPopup(data, callback)
 		else
 			-- No significant changes either way - neutral (default to positive-ish)
 			-- But check title/emoji for hints
-			local title = data.title or ""
-			local body = data.body or ""
+			local title = safeStr(data.title)
+			local body = safeStr(data.body)
 			local titleLower = string.lower(title)
 			local bodyLower = string.lower(body)
 			
@@ -1923,10 +1943,10 @@ local function showResultPopup(data, callback)
 	if shellStroke then shellStroke.Color = shellStrokeColor end
 	ResultUI.okButton.BackgroundColor3 = shellColor
 
-	ResultUI.emoji.Text = data.emoji or (isPositive and "✨" or "😢")
-	ResultUI.title.Text = data.title or "What Happened"
+	ResultUI.emoji.Text = safeStr(data.emoji, isPositive and "✨" or "😢")
+	ResultUI.title.Text = safeStr(data.title, "What Happened")
 	-- CRITICAL UI FIX: More descriptive default body text
-	local bodyText = data.body or "Something happened, but the details are unclear."
+	local bodyText = safeStr(data.body, "Something happened, but the details are unclear.")
 	-- CRITICAL FIX: Collapse multiple newlines in result popups too
 	bodyText = bodyText:gsub("\n\n\n+", "\n\n")
 	bodyText = bodyText:match("^%s*(.-)%s*$") or bodyText
@@ -2706,7 +2726,8 @@ feedLayout.Parent = feedScroll
 local feedEntryCount = 0
 
 local function addFeedEntry(text, emoji, wasSuccess)
-	if not text or text == "" then return end
+	text = safeStr(text)
+	if text == "" then return end
 	feedEntryCount += 1
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -5909,10 +5930,10 @@ local CategoryColors = {
 -- NOTE: This should be VERY conservative - only actual life-threatening emergencies
 -- Regular events (motorsport, career, social) should NOT trigger shake on appearance
 local function isDisasterEvent(payload)
-	local id = payload.id or ""
-	local emoji = payload.emoji or ""
-	local category = payload.category or ""
-	local title = payload.title or ""
+	local id = safeStr(payload.id)
+	local emoji = safeStr(payload.emoji)
+	local category = safeStr(payload.category)
+	local title = safeStr(payload.title)
 
 	-- Check ID prefix for explicit disaster events
 	if id:match("^d_") or id:match("^disaster_") or id:match("^emergency_") then return true end
@@ -5941,7 +5962,7 @@ end
 
 -- Get the appropriate color scheme for an event
 local function getEventColors(payload)
-	local category = payload.category or "default"
+	local category = safeStr(payload.category, "default")
 
 	-- Override for disaster events
 	if isDisasterEvent(payload) then
@@ -6056,18 +6077,18 @@ showEvent = function(payload)
 		-- header
 		EventUI.header.Visible = payload.showRelationship or false
 		if payload.showRelationship and payload.relationName then
-			EventUI.nameLbl.Text = payload.relationName
-			EventUI.relationLbl.Text  = payload.relationship or "Friend"
+		EventUI.nameLbl.Text = safeStr(payload.relationName, "")
+		EventUI.relationLbl.Text  = safeStr(payload.relationship, "Friend")
 		end
 
-		EventUI.emoji.Text     = payload.emoji or "🙂"
-		EventUI.title.Text     = payload.title or "Life Event"
+		EventUI.emoji.Text     = safeStr(payload.emoji, "🙂")
+		EventUI.title.Text     = safeStr(payload.title, "Life Event")
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Dynamic text sizing - only shrink for VERY long text
 		-- Normal cards should look the same as before!
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		local bodyText = payload.text or ""
+		local bodyText = safeStr(payload.text)
 		
 		-- CRITICAL FIX: Collapse multiple newlines to prevent giant gaps in event cards!
 		-- BUG: Double Lives events use [[...]] multiline strings which create \n\n gaps
@@ -9362,13 +9383,13 @@ function updateFromState()
 	-- CRITICAL FIX: Gender AND Ethnicity-aware avatar emoji selection
 	-- Uses skin tone modifiers based on player's ethnicity from God Mode
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local gender = currentState.Gender or selectedGender or "Male"
+	local gender = safeStr(currentState.Gender or selectedGender, "Male")
 	local isFemale = (gender:lower() == "female")
 	
 	-- Get ethnicity from player flags for skin-tone modifiers
 	local ethnicity = ""
 	if currentState.Flags and currentState.Flags.ethnicity then
-		ethnicity = currentState.Flags.ethnicity
+		ethnicity = safeStr(currentState.Flags.ethnicity)
 	end
 	
 	-- Skin tone modifiers based on ethnicity
@@ -9459,13 +9480,9 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	-- This caused 1,600+ "attempt to call missing method 'find' of table" errors.
 	-- Safely coerce to string or nil.
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	if lastFeedText and type(lastFeedText) ~= "string" then
-		if type(lastFeedText) == "table" then
-			lastFeedText = lastFeedText[1] or lastFeedText.text or lastFeedText.message or tostring(lastFeedText)
-		else
-			lastFeedText = tostring(lastFeedText)
-		end
-	end
+	-- Use safeStr to handle tables/numbers/etc
+	lastFeedText = safeStr(lastFeedText, nil)
+	if lastFeedText == "" then lastFeedText = nil end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- EXTENSIVE DEBUG: Log state sync for debugging flags/progression/promotion issues
