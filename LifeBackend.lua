@@ -21121,7 +21121,7 @@ function LifeBackend:handleAgeUp(player)
 		local pendingTimestamp = pending and pending.timestamp or state._awaitingDecisionTimestamp
 		local currentTime = os.clock()
 
-		if pendingTimestamp and (currentTime - pendingTimestamp) > 60 then
+		if pendingTimestamp and (currentTime - pendingTimestamp) > 30 then
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX: Better event info extraction for softlock debugging!
 			-- User bug: "SOFTLOCK DETECTED shows 'unknown' for event"
@@ -21153,7 +21153,7 @@ function LifeBackend:handleAgeUp(player)
 				end
 			end
 
-			warn("[LifeBackend] ⚠️ SOFTLOCK DETECTED! Clearing awaitingDecision after 60s timeout for", player.Name, "- Stuck on event:", stuckEventId, "(", stuckEventTitle, ")")
+			warn("[LifeBackend] ⚠️ SOFTLOCK DETECTED! Clearing awaitingDecision after 30s timeout for", player.Name, "- Stuck on event:", stuckEventId, "(", stuckEventTitle, ")")
 			state.awaitingDecision = false
 			self.pendingEvents[player.UserId] = nil
 			-- Continue with age up instead of returning

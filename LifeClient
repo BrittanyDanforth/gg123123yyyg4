@@ -3747,7 +3747,14 @@ local function createNavButton(info, parent, order)
 		-- This prevents permanent "screen not available" errors from startup failures
 		-- CRITICAL FIX: Guard tryRetryScreen since it's defined later in file
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		local _retry = (type(tryRetryScreen) == "function") and tryRetryScreen or function() end
+		-- CRITICAL FIX: Use late-binding! tryRetryScreen is defined later in the file,
+		-- so at parse time it's nil. But by the time this callback fires (user clicks a tab),
+		-- tryRetryScreen will be defined. Use a wrapper function for late-binding.
+		local function _retry(screenKey)
+			if type(tryRetryScreen) == "function" then
+				return tryRetryScreen(screenKey)
+			end
+		end
 		if info.screen == "occupation" then
 			if not ScreenInstances.occupation then
 				_retry("occupation")
