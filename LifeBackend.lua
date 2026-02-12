@@ -24070,12 +24070,15 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		if result and result.suggestedProducts and #result.suggestedProducts > 0 and player then
 			local topSuggestion = result.suggestedProducts[1]
 			if topSuggestion and topSuggestion.key then
-				-- Check cooldown: don't show same suggestion more than once per 5 minutes
+				-- Check cooldown: don't show same suggestion too often
+				-- CRITICAL FIX: Reduced from 300s (5 min) to 60s (1 min)
+				-- 5 minutes was too long - players forget about suggestions
+				-- 60s prevents spam while keeping suggestions visible and relevant
 				self._suggestedProductCooldowns = self._suggestedProductCooldowns or {}
 				local cdKey = player.UserId .. "_" .. topSuggestion.key
 				local lastShown = self._suggestedProductCooldowns[cdKey]
 				local now = os.clock()
-				if not lastShown or (now - lastShown) > 300 then -- 5 minute cooldown
+				if not lastShown or (now - lastShown) > 60 then -- 60 second cooldown
 					-- Skip if player already owns this gamepass
 					local shouldShow = true
 					if topSuggestion.isGamepass then

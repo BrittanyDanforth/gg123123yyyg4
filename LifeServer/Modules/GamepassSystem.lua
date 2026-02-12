@@ -1311,13 +1311,19 @@ function GamepassSystem:canUseTimeMachine(player, yearsBack)
 end
 
 function GamepassSystem:getTimeMachineOptions()
-	return {
+	-- CRITICAL FIX: Only return options that have valid product IDs (id > 0)
+	-- TIME_30_YEARS has id=0 (no Roblox product created yet) so clicking it does nothing
+	-- This was causing "clicked 30 years back, nothing happened" reports
+	local options = {
 		{ years = 5, label = "5 Years", emoji = "⏰", productKey = "TIME_5_YEARS" },
 		{ years = 10, label = "10 Years", emoji = "⏰", productKey = "TIME_10_YEARS" },
 		{ years = 20, label = "20 Years", emoji = "⏰", productKey = "TIME_20_YEARS" },
-		{ years = 30, label = "30 Years", emoji = "⏰", productKey = "TIME_30_YEARS" },
+		-- TIME_30_YEARS DISABLED: Product ID = 0, cannot be purchased!
+		-- Uncomment when a real Roblox product ID is assigned:
+		-- { years = 30, label = "30 Years", emoji = "⏰", productKey = "TIME_30_YEARS" },
 		{ years = -1, label = "Baby", emoji = "👶", productKey = "TIME_BABY" },
 	}
+	return options
 end
 
 -- ════════════════════════════════════════════════════════════════════════════

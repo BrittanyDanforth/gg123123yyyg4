@@ -617,6 +617,29 @@ function EventEngine.isChoiceEligible(choice, state)
 		end
 	end
 	
+	-- CRITICAL FIX: Server-side gamepass ownership verification for premium choices!
+	-- Without this, a manipulated client could select premium choices without owning the gamepass.
+	-- The server must verify ownership before applying premium choice effects.
+	-- We check via state.GamepassOwnership and state.Flags (set during player init)
+	if choice.requiresGamepass then
+		local gpKey = choice.requiresGamepass
+		local gamepassOwnership = state.GamepassOwnership or {}
+		local gpToOwnership = {
+			GOD_MODE = "godMode", MAFIA = "mafia", CELEBRITY = "celebrity",
+			ROYALTY = "royalty", TIME_MACHINE = "timeMachine",
+		}
+		local gpToFlag = {
+			GOD_MODE = "god_mode_gamepass", MAFIA = "mafia_gamepass",
+			CELEBRITY = "celebrity_gamepass", ROYALTY = "royalty_gamepass",
+			TIME_MACHINE = "time_machine_gamepass",
+		}
+		local ownsViaOwnership = gamepassOwnership[gpToOwnership[gpKey] or ""]
+		local ownsViaFlag = flags[gpToFlag[gpKey] or ""]
+		if not ownsViaOwnership and not ownsViaFlag then
+			return false, string.format("Requires %s gamepass", gpKey)
+		end
+	end
+
 	-- Check required flags
 	-- CRITICAL FIX: requiresFlags can be either:
 	-- 1. Array format: { "flag1", "flag2" } - use ipairs
