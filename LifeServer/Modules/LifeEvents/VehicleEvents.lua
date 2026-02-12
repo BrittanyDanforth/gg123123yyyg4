@@ -338,6 +338,12 @@ VehicleEvents.events = {
                 feedText = "Exchanging information...",
                 onResolve = function(state)
                     local roll = math.random()
+                    -- CRITICAL FIX: Actually damage vehicle condition on fender benders!
+                    -- BUG: Accidents only cost money but never reduced car condition stat
+                    local vehicle = state.Assets and state.Assets.Vehicles and state.Assets.Vehicles[1]
+                    if vehicle and type(vehicle.condition) == "number" then
+                        vehicle.condition = math.max(0, vehicle.condition - math.random(5, 15))
+                    end
                     if roll < 0.60 then
                         -- Insurance covers it
                         state:ModifyStat("Happiness", -3)

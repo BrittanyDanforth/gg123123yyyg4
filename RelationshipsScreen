@@ -4375,6 +4375,14 @@ function RelationshipsScreen:showRelationshipResultCard(actionId, title, message
 	local happinessDelta = 0
 	
 	-- Check message for crime/caught indicators
+	-- CRITICAL FIX: message can be a TABLE from server, not a string! 1.6K errors from this!
+	if message and type(message) ~= "string" then
+		if type(message) == "table" then
+			message = message[1] or message.text or message.message or tostring(message)
+		else
+			message = tostring(message)
+		end
+	end
 	if message then
 		local lowerMsg = message:lower()
 		

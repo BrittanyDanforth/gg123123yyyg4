@@ -554,7 +554,7 @@ Childhood.events = {
 			"You watched a YouTube video about it and suddenly 4 hours passed. WHOOPS.",
 			"When adults ask what you want to be, you ALWAYS say the same thing now.",
 			"You dream about this. Like, actual dreams while sleeping!",
-			"Your friends are starting to call you 'the kid who loves [THING]'. And you LIKE it.",
+			"Your friends are starting to notice your new obsession. And you LIKE being known for it!",
 			"Something just clicked in your brain. THIS is what you want to do forever!",
 			"You feel different when you do this. More... alive. More YOU.",
 		},

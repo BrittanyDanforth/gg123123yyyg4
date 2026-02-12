@@ -9290,6 +9290,19 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	if not state then return end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Server sometimes sends lastFeedText as a table instead of string!
+	-- This caused 1,600+ "attempt to call missing method 'find' of table" errors.
+	-- Safely coerce to string or nil.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if lastFeedText and type(lastFeedText) ~= "string" then
+		if type(lastFeedText) == "table" then
+			lastFeedText = lastFeedText[1] or lastFeedText.text or lastFeedText.message or tostring(lastFeedText)
+		else
+			lastFeedText = tostring(lastFeedText)
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- EXTENSIVE DEBUG: Log state sync for debugging flags/progression/promotion issues
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	print("╔═══════════════════════════════════════════════════════════════════════════════╗")
@@ -9408,7 +9421,8 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 		end
 	end
 	-- Also check for the inheritance message pattern (this is always a one-time event)
-	if lastFeedText and lastFeedText:find("You are now") and lastFeedText:find("inherited") then
+	-- CRITICAL FIX: lastFeedText can be a TABLE (from server) not a string! 1.6K errors from this!
+	if lastFeedText and type(lastFeedText) == "string" and lastFeedText:find("You are now") and lastFeedText:find("inherited") then
 		isContinuedAsChild = true
 		print("[LifeClient] 🧒 Continue as Child detected from feed text!")
 	end
@@ -9420,12 +9434,12 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	-- the feed and reset UI state like a new life
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isTimeMachineToBaby = false
-	if lastFeedText and lastFeedText:find("Time traveled back to age 0") then
+	if lastFeedText and type(lastFeedText) == "string" and lastFeedText:find("Time traveled back to age 0") then
 		isTimeMachineToBaby = true
 		print("[LifeClient] ⏰ TIME MACHINE TO BABY detected! Resetting UI state...")
 	end
 	-- Also detect by checking age went to 0 with time machine message
-	if lastFeedText and lastFeedText:find("⏰") and lastFeedText:find("age 0") then
+	if lastFeedText and type(lastFeedText) == "string" and lastFeedText:find("⏰") and lastFeedText:find("age 0") then
 		isTimeMachineToBaby = true
 		print("[LifeClient] ⏰ Time Machine to baby detected from feed!")
 	end

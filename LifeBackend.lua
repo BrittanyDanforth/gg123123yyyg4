@@ -3533,33 +3533,59 @@ function LifeBackend:reconcileEventChains(state)
 	-- Can't be pregnant in prison, if too old, or WITHOUT A PARTNER!
 	-- BUG FIX: "SAYS THeres a baby on the way and I dont even have a girlfriend"
 	-- ═══════════════════════════════════════════════════════════════════════
+	-- ═══════════════════════════════════════════════════════════════════════
+	-- ROOT CAUSE FIX: Pregnancy flags should auto-expire and be validated.
+	-- The REAL bugs are:
+	-- 1. expecting_baby flag persists for years because baby_born event 
+	--    might not fire (cooldown, event not selected, etc.)
+	-- 2. try_baby activity doesn't check prison status
+	-- 3. Stale partner flags (has_partner set but relationship gone)
+	-- FIX: Auto-expire expecting flags after due age, validate partner exists
+	-- ═══════════════════════════════════════════════════════════════════════
 	local pregnancyFlags = { "pregnant", "expecting", "expecting_baby" }
 	for _, pregFlag in ipairs(pregnancyFlags) do
 		if flags[pregFlag] then
-			if state.InJail then
-				warn("[EventReconciler] Pregnant in prison - clearing " .. pregFlag)
+			-- Check 1: Auto-expire pregnancy if baby was due 2+ years ago
+			-- ROOT CAUSE: baby_born event has cooldown and might not fire, 
+			-- leaving expecting flag set for years
+			local babyDueAge = flags.baby_due_age
+			if babyDueAge and type(babyDueAge) == "number" and age > babyDueAge + 1 then
+				-- Baby was due 2+ years ago - either born or miscarriage
+				flags[pregFlag] = nil
+				flags.baby_due_age = nil
+				fixes = fixes + 1
+			elseif state.InJail then
+				-- Can't be pregnant in prison
 				flags[pregFlag] = nil
 				fixes = fixes + 1
-			end
-			if age >= 55 then
-				warn("[EventReconciler] Too old for pregnancy - clearing " .. pregFlag)
+			elseif age >= 55 then
+				-- Too old for pregnancy
 				flags[pregFlag] = nil
 				fixes = fixes + 1
-			end
-			-- CRITICAL FIX: Can't be pregnant without a partner!
-			local hasAnyPartner = flags.has_partner or flags.dating or flags.married or flags.engaged
-			if not hasAnyPartner then
-				-- Also check relationship objects
+			else
+				-- Validate partner actually exists (not just stale flag)
+				local hasRealPartner = false
 				if state.Relationships then
-					if state.Relationships.partner or state.Relationships.spouse then
-						hasAnyPartner = true
+					for relId, rel in pairs(state.Relationships) do
+						if type(rel) == "table" then
+							local role = (rel.role or ""):lower()
+							if role == "partner" or role == "spouse" or role == "husband" 
+								or role == "wife" or role == "boyfriend" or role == "girlfriend"
+								or relId == "partner" or relId == "spouse" then
+								if rel.alive ~= false and not rel.deceased then
+									hasRealPartner = true
+									break
+								end
+							end
+						end
 					end
 				end
-			end
-			if not hasAnyPartner then
-				warn("[EventReconciler] Pregnant without partner - clearing " .. pregFlag)
-				flags[pregFlag] = nil
-				fixes = fixes + 1
+				if not hasRealPartner then
+					flags[pregFlag] = nil
+					-- Also clear stale partner flags
+					flags.has_partner = nil
+					fixes = fixes + 1
+				end
 			end
 		end
 	end
@@ -6540,25 +6566,100 @@ local function pruneRelationshipsForAge(state, targetAge)
 end
 
 local function resetMobStateForAge(state, targetAge)
-	if not state or targetAge >= 18 then
+	if not state then
 		return
 	end
 
 	local mobState = MafiaSystem and MafiaSystem:getMobState(state) or (state.MobState or {})
-	mobState.inMob = false
-	mobState.familyId = nil
-	mobState.familyName = nil
-	mobState.familyEmoji = nil
-	mobState.rankIndex = 1
-	mobState.rankLevel = 1
-	mobState.rankName = nil
-	mobState.rankEmoji = nil
-	mobState.respect = 0
-	mobState.heat = 0
-	mobState.loyalty = 100
-	mobState.operationsCompleted = 0
-	mobState.operationsFailed = 0
-	mobState.earnings = 0
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Handle ALL target ages, not just < 18!
+	-- BUG: Old code returned immediately for targetAge >= 18, meaning time traveling
+	-- back to ANY adult age left yearsInMob/earnings completely untouched.
+	-- This caused "126 years in the mafia" after multiple time machine uses because
+	-- yearsInMob kept accumulating across lifetimes without ever being adjusted.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	
+	if targetAge < 18 then
+		-- Going back to childhood: full mob state reset (can't be in mob as a kid)
+		mobState.inMob = false
+		mobState.familyId = nil
+		mobState.familyName = nil
+		mobState.familyEmoji = nil
+		mobState.rankIndex = 1
+		mobState.rankLevel = 1
+		mobState.rankName = nil
+		mobState.rankEmoji = nil
+		mobState.respect = 0
+		mobState.heat = 0
+		mobState.loyalty = 100
+		mobState.kills = 0
+		mobState.operationsCompleted = 0
+		mobState.operationsFailed = 0
+		mobState.earnings = 0
+		mobState.yearsInMob = 0
+		mobState.joinedAt = nil
+	elseif mobState.inMob then
+		-- Going back to adult age while in mob: recalculate years properly
+		local joinedAt = mobState.joinedAt or 18
+		
+		if targetAge < joinedAt then
+			-- Target age is BEFORE they joined the mob: full reset
+			mobState.inMob = false
+			mobState.familyId = nil
+			mobState.familyName = nil
+			mobState.familyEmoji = nil
+			mobState.rankIndex = 1
+			mobState.rankLevel = 1
+			mobState.rankName = nil
+			mobState.rankEmoji = nil
+			mobState.respect = 0
+			mobState.heat = 0
+			mobState.loyalty = 100
+			mobState.kills = 0
+			mobState.operationsCompleted = 0
+			mobState.operationsFailed = 0
+			mobState.earnings = 0
+			mobState.yearsInMob = 0
+			mobState.joinedAt = nil
+			-- Also clear mob-related flags
+			if state.Flags then
+				state.Flags.in_mob = nil
+				state.Flags.mafia_member = nil
+				state.Flags.made_man = nil
+				state.Flags.mob_associate = nil
+				state.Flags.crime_boss = nil
+			end
+		else
+			-- Target age is AFTER they joined: recalculate years based on joinedAt
+			local correctYears = targetAge - joinedAt
+			-- IMPORTANT: Save old years BEFORE overwriting, for proportional scaling
+			local oldYears = mobState.yearsInMob or 1
+			mobState.yearsInMob = math.max(0, correctYears)
+			-- Scale earnings/stats proportionally to years (prevent absurd accumulated totals)
+			if oldYears > 0 and correctYears < oldYears then
+				local ratio = math.max(0, correctYears / oldYears)
+				mobState.earnings = math.floor((mobState.earnings or 0) * ratio)
+				mobState.operationsCompleted = math.floor((mobState.operationsCompleted or 0) * ratio)
+				mobState.operationsFailed = math.floor((mobState.operationsFailed or 0) * ratio)
+				mobState.kills = math.floor((mobState.kills or 0) * ratio)
+				-- Scale respect down proportionally
+				mobState.respect = math.floor((mobState.respect or 0) * ratio)
+			end
+			-- Reset heat (fresh start on that front)
+			mobState.heat = 0
+			-- Demote rank if they haven't been in long enough
+			if correctYears < 5 then
+				mobState.rankIndex = 1
+				mobState.rankLevel = 1
+				mobState.rankName = "Associate"
+				mobState.rankEmoji = "👤"
+			elseif correctYears < 10 then
+				mobState.rankIndex = math.min(mobState.rankIndex or 1, 2)
+				mobState.rankLevel = math.min(mobState.rankLevel or 1, 2)
+			end
+		end
+	end
 
 	state.MobState = mobState
 end
@@ -7006,7 +7107,10 @@ local JobCatalogList = {
 	{ id = "cruise_staff", name = "Cruise Ship Staff", company = "Ocean Voyages", emoji = "🚢", salary = 42000, minAge = 18, requirement = "high_school", category = "service",
 		grantsFlags = { "cruise_experience", "hospitality_experience", "travel_experience", "customer_service" },
 		description = "Work on cruise ships" },
-	{ id = "personal_trainer", name = "Personal Trainer", company = "FitLife Gym", emoji = "💪", salary = 48000, minAge = 18, requirement = "high_school", category = "service",
+	-- CRITICAL FIX: Changed category from "service" to "sports" to match gym_instructor!
+	-- BUG: Auto-promotion from Gym Instructor (sports) to Personal Trainer (service) was
+	-- BLOCKED because the system prevents cross-category promotions. 63 errors per session.
+	{ id = "personal_trainer", name = "Personal Trainer", company = "FitLife Gym", emoji = "💪", salary = 48000, minAge = 18, requirement = "high_school", category = "sports",
 		minStats = { Health = 60 }, grantsFlags = { "fitness_trainer", "coaching_experience", "customer_service", "health_industry" },
 		description = "Help clients achieve fitness goals" },
 
@@ -8233,6 +8337,31 @@ local PromotionOnlyJobs = {
 	["illegal_dealer"] = true, ["enforcer"] = true, ["crew_member"] = true, ["crew_leader"] = true, ["underboss"] = true, ["crime_boss"] = true,
 	-- CRITICAL FIX: Mafia-specific jobs (via Mafia story path only)
 	["mafia_soldier"] = true, ["mafia_capo"] = true, ["mafia_underboss"] = true, ["mafia_don"] = true,
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Entertainment/celebrity career promotion-only jobs!
+	-- BUG: These were missing from PromotionOnlyJobs, causing them to appear as
+	-- separate purchaseable cards at the bottom of OccupationScreen. Player saw
+	-- Guest Star, Signed Artist, Touring Artist, Platinum Artist, Superstar all
+	-- as individual purchase cards - they're PROMOTION RANKS not direct-apply jobs!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- Music career chain (promotion from street_performer -> local_artist -> ... -> music_icon)
+	["local_artist"] = true, ["indie_artist"] = true, ["signed_artist"] = true,
+	["touring_artist"] = true, ["platinum_artist"] = true, ["music_superstar"] = true,
+	-- Acting career chain (promotion from background_actor -> ... -> hollywood_legend)
+	["bit_part_actor"] = true, ["guest_star"] = true, ["supporting_actor"] = true,
+	["tv_lead"] = true, ["movie_star_fame"] = true, ["a_list_celebrity"] = true, ["hollywood_legend"] = true,
+	-- Rapper career chain (promotion from underground_rapper -> ... -> legend_rapper)
+	["local_rapper"] = true, ["buzzing_rapper"] = true, ["signed_rapper"] = true,
+	["hot_rapper"] = true, ["mainstream_rapper"] = true, ["superstar_rapper"] = true, ["legend_rapper"] = true,
+	-- Streamer career chain
+	["affiliate_streamer"] = true, ["partner_streamer"] = true, ["popular_streamer"] = true,
+	["famous_streamer"] = true, ["streaming_legend"] = true,
+	-- Influencer career chain
+	["micro_influencer"] = true, ["growing_influencer"] = true, ["established_influencer"] = true,
+	["major_influencer"] = true, ["mega_influencer"] = true, ["influencer_icon"] = true,
+	-- Hacker career chain (promotion from script_kiddie -> ... -> ciso/ransomware_kingpin)
+	["freelance_hacker"] = true, ["pen_tester"] = true, ["security_consultant"] = true, ["ciso"] = true,
+	["black_hat_hacker"] = true, ["elite_hacker"] = true, ["cyber_crime_boss"] = true, ["ransomware_kingpin"] = true,
 }
 
 function LifeBackend:findJobByInput(query)
@@ -8795,6 +8924,14 @@ local ActivityCatalog = {
 				vehicleName = v.name or v.model or "your ride"
 				isSupercar = v.isSupercar or v.tier == "supercar" or v.tier == "luxury" or (v.name and (v.name:find("Ferrari") or v.name:find("Lambo") or v.name:find("McLaren") or v.name:find("Porsche") or v.name:find("Bugatti")))
 				currentPerfTier = v.performanceTier or 0
+			end
+			
+			-- CRITICAL FIX: Block upgrade if already at max performance tier!
+			-- BUG: Player could buy the same upgrade repeatedly, paying money for nothing
+			if currentPerfTier >= 5 then
+				return { cost = 0, stats = { }, vehicleEffect = { },
+					feed = vehicleName .. " is already at MAX performance! No upgrade needed.",
+					resultTitle = "⚡ Already Maxed!", resultBody = "Your " .. vehicleName .. " is already at Tier 5 (MAX) performance! Save your money!" }
 			end
 			
 			local tierName = currentPerfTier <= 1 and "Stock" or (currentPerfTier <= 3 and "Stage " .. currentPerfTier or "Stage " .. currentPerfTier .. " (Maxed!)")
@@ -15232,6 +15369,20 @@ function LifeBackend:pushState(player, feedText, resultData)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Ensure feedText is ALWAYS a string before sending to client!
+	-- ROOT CAUSE of 1,600+ "attempt to call missing method 'find' of table" errors.
+	-- Some code paths pass tables, nil, or numbers - client expects only string or nil.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if feedText ~= nil and type(feedText) ~= "string" then
+		if type(feedText) == "table" then
+			-- Tables: extract first string element or concatenate
+			feedText = feedText[1] or feedText.text or feedText.message or table.concat(feedText, " ")
+		else
+			feedText = tostring(feedText)
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #21: Always sync stats before pushing to client
 	-- This ensures state.Health == state.Stats.Health, etc.
 	-- Without this, client can show different values than server intended
@@ -16380,8 +16531,9 @@ function LifeBackend:advanceRelationships(state)
 	if #familyDeaths > 0 then
 		local death = familyDeaths[1] -- Process one death at a time
 		local roleName = death.role or "family member"
-		local isCloseFamily = (death.id == "mother" or death.id == "father" or 
-			death.id:find("brother") or death.id:find("sister"))
+		local deathId = death.id or ""
+		local isCloseFamily = (deathId == "mother" or deathId == "father" or 
+			deathId:find("brother") or deathId:find("sister"))
 
 		-- Happiness impact based on closeness
 		if state.ModifyStat then
@@ -17064,6 +17216,45 @@ function LifeBackend:tickCareer(state)
 											emoji = "🎉",
 											text = string.format("Promoted from %s to %s! New salary: $%s", safeOldName, safeNextName, safeSalary),
 										})
+
+										-- ═══════════════════════════════════════════════════════════════════════════════
+										-- CRITICAL FIX: Update story path progress on career promotion!
+										-- BUG: Hacker/Celebrity/Criminal promotions didn't advance story path stage
+										-- Player got promoted but StoryPathsScreen still showed old stage
+										-- ═══════════════════════════════════════════════════════════════════════════════
+										local nextCategory = (nextJob.category or ""):lower()
+										local nextId = (nextJobId or ""):lower()
+										
+										-- Hacker path progression
+										if (nextCategory == "hacker" or nextCategory == "tech") and state.Paths and state.Paths.active == "hacker" then
+											local hackerStages = {
+												script_kiddie = { progress = 0, stage = 1, name = "script_kiddie" },
+												freelance_hacker = { progress = 25, stage = 2, name = "hacker" },
+												pen_tester = { progress = 40, stage = 2, name = "hacker" },
+												security_consultant = { progress = 60, stage = 3, name = "elite_hacker" },
+												ciso = { progress = 100, stage = 3, name = "elite_hacker" },
+												black_hat_hacker = { progress = 40, stage = 2, name = "hacker" },
+												elite_hacker = { progress = 70, stage = 3, name = "elite_hacker" },
+												cyber_crime_boss = { progress = 90, stage = 3, name = "elite_hacker" },
+												ransomware_kingpin = { progress = 100, stage = 3, name = "elite_hacker" },
+											}
+											local stageInfo = hackerStages[nextId]
+											if stageInfo then
+												state.Flags.hacker_progress = math.max(state.Flags.hacker_progress or 0, stageInfo.progress)
+												state.Flags.hacker_stage = math.max(state.Flags.hacker_stage or 1, stageInfo.stage)
+												state.Flags.hacker_current_stage = stageInfo.name
+												state.Flags[stageInfo.name .. "_reached"] = true
+												print("[AUTO-PROMO->PATH] Hacker path progressed to:", stageInfo.name, "Progress:", stageInfo.progress)
+											end
+										end
+										
+										-- Celebrity path progression from entertainment promotions
+										if nextCategory == "entertainment" and state.Paths and state.Paths.active == "celebrity" then
+											local fameGain = math.min(15, math.floor((nextJob.salary or 0) / 200000))
+											state.Flags.celebrity_progress = math.min(100, (state.Flags.celebrity_progress or 0) + math.max(5, fameGain))
+											state.Fame = math.min(100, (state.Fame or 0) + math.max(2, fameGain))
+											print("[AUTO-PROMO->PATH] Celebrity path progress +", fameGain)
+										end
 
 										promoted = true
 									end
@@ -22128,6 +22319,7 @@ function LifeBackend:resetLife(player)
 		kills = 0,
 		earnings = 0,
 		yearsInMob = 0,
+		joinedAt = nil,  -- CRITICAL FIX: Track when player joins mob (set on join, used by time machine)
 		operationsCompleted = 0,
 		operationsFailed = 0,
 		operations = {},
@@ -23729,6 +23921,103 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		end
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: When player selects a PREMIUM GAMEPASS choice, auto-activate 
+		-- the corresponding story path! This is CRITICAL for conversion.
+		-- 
+		-- Problem: Player buys Celebrity gamepass, selects "⭐ [Celebrity] Post about it"
+		-- on a premium event, gets the stat bonuses, but StoryPathsScreen still shows 
+		-- no active path. The premium choice should ACTIVATE the path automatically.
+		-- Same for Mafia and Royalty choices.
+		--
+		-- This makes gamepass purchases feel immediately impactful and drives engagement.
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if choice.requiresGamepass then
+			state.Paths = state.Paths or {}
+			local gamepassType = choice.requiresGamepass
+			
+			-- CELEBRITY: Auto-activate celebrity path on first celebrity premium choice
+			if (gamepassType == "CELEBRITY" or gamepassType == "celebrity") then
+				if not state.Paths.active or state.Paths.active == "" then
+					state.Paths.active = "celebrity"
+					state.Paths.celebrity = state.Paths.celebrity or 0
+					state.ActivePath = "celebrity"
+					state.Flags.pursuing_fame = true
+					state.Flags.celebrity_aspirant = true
+					state.Flags.fame_career = true
+					state.Flags.celebrity_gamepass = true
+					state.Flags.primary_wish_type = state.Flags.primary_wish_type or "celebrity"
+					state.Flags.celebrity_progress = state.Flags.celebrity_progress or 0
+					state.Flags.celebrity_stage = state.Flags.celebrity_stage or 1
+					state.Flags.celebrity_current_stage = state.Flags.celebrity_current_stage or "aspiring"
+					-- Initialize FameState
+					state.FameState = state.FameState or { fame = 0, careerPath = "aspiring", socialFollowers = 100 }
+					state.Fame = math.max(state.Fame or 0, 1)
+					print("[PREMIUM->PATH] ⭐ Auto-activated Celebrity path from premium choice!")
+				end
+				-- Always boost fame when using celebrity choices
+				state.Fame = math.min(100, (state.Fame or 0) + 3)
+				state.Flags.celebrity_progress = math.min(100, (state.Flags.celebrity_progress or 0) + 5)
+			end
+			
+			-- MAFIA: Auto-activate mafia path AND join the mob
+			if (gamepassType == "MAFIA" or gamepassType == "mafia") then
+				if not state.Flags.in_mob then
+					-- Auto-join the mafia since player has gamepass and is choosing mafia options
+					state.Flags.in_mob = true
+					state.Flags.mafia_member = true
+					state.Flags.mafia_gamepass = true
+					state.Flags.primary_wish_type = state.Flags.primary_wish_type or "mafia"
+					-- Initialize MobState
+					state.MobState = state.MobState or {}
+					if not state.MobState.inMob then
+						state.MobState.inMob = true
+						state.MobState.yearsInMob = 0
+						state.MobState.joinedAt = state.Age or 18
+						state.MobState.rankLevel = 1
+						state.MobState.rankIndex = 1
+						state.MobState.rankName = "Associate"
+						state.MobState.rankEmoji = "👤"
+						state.MobState.respect = 10
+						state.MobState.loyalty = 80
+						state.MobState.heat = 0
+						state.MobState.earnings = 0
+						state.MobState.kills = 0
+						state.MobState.operationsCompleted = 0
+						state.MobState.operationsFailed = 0
+						state.MobState.familyId = "italian"
+						state.MobState.familyName = "Italian Mafia"
+						state.MobState.familyEmoji = "🇮🇹"
+					end
+					-- Set path
+					if not state.Paths.active or state.Paths.active == "" then
+						state.Paths.active = "mafia"
+						state.Paths.mafia = 0
+						state.ActivePath = "mafia"
+					end
+					print("[PREMIUM->PATH] 🔫 Auto-activated Mafia path + joined mob from premium choice!")
+				end
+				-- Boost mob respect when using mafia choices
+				if state.MobState then
+					state.MobState.respect = (state.MobState.respect or 0) + 5
+				end
+			end
+			
+			-- ROYALTY: Auto-activate royal path
+			if (gamepassType == "ROYALTY" or gamepassType == "royalty") then
+				if not state.Paths.active or state.Paths.active == "" then
+					state.Paths.active = "royal"
+					state.Paths.royal = state.Paths.royal or 0
+					state.ActivePath = "royal"
+					state.Flags.pursuing_royalty = true
+					state.Flags.royal_aspirant = true
+					state.Flags.royalty_gamepass = true
+					state.Flags.primary_wish_type = state.Flags.primary_wish_type or "royalty"
+					print("[PREMIUM->PATH] 👑 Auto-activated Royal path from premium choice!")
+				end
+			end
+		end
+
+		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Call eventDef.onComplete for dynamically created events
 		-- This ensures custom logic (like freeing from prison) actually runs
 		-- ═══════════════════════════════════════════════════════════════════════════════
@@ -23787,6 +24076,87 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 					end
 				end
 			end
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Auto-activate story paths when premium choices are selected!
+	-- This runs AFTER BOTH the EventEngine branch AND the else branch, ensuring
+	-- it works for ALL premium choices regardless of how they're processed.
+	-- BUG: Celebrity choices through EventEngine (the main path) never activated
+	-- the celebrity story path because the activation code was only in the else branch.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if choice and choice.requiresGamepass then
+		state.Paths = state.Paths or {}
+		state.Flags = state.Flags or {}
+		local gp = choice.requiresGamepass
+		
+		-- CELEBRITY path activation
+		if (gp == "CELEBRITY" or gp == "celebrity") and (not state.Paths.active or state.Paths.active == "") then
+			state.Paths.active = "celebrity"
+			state.Paths.celebrity = state.Paths.celebrity or 0
+			state.ActivePath = "celebrity"
+			state.Flags.pursuing_fame = true
+			state.Flags.celebrity_aspirant = true
+			state.Flags.fame_career = true
+			state.Flags.celebrity_gamepass = true
+			state.Flags.primary_wish_type = state.Flags.primary_wish_type or "celebrity"
+			state.Flags.celebrity_progress = state.Flags.celebrity_progress or 0
+			state.Flags.celebrity_stage = state.Flags.celebrity_stage or 1
+			state.Flags.celebrity_current_stage = state.Flags.celebrity_current_stage or "aspiring"
+			state.FameState = state.FameState or { fame = 0, careerPath = "aspiring", socialFollowers = 100, totalVideos = 0 }
+			state.Fame = math.max(state.Fame or 0, 1)
+			print("[PREMIUM->PATH] ⭐ Celebrity path auto-activated from EventEngine premium choice!")
+		end
+		-- Always boost fame/progress on celebrity choices
+		if (gp == "CELEBRITY" or gp == "celebrity") then
+			state.Fame = math.min(100, (state.Fame or 0) + 3)
+			state.Flags.celebrity_progress = math.min(100, (state.Flags.celebrity_progress or 0) + 5)
+		end
+		
+		-- MAFIA path + auto-join mob
+		if (gp == "MAFIA" or gp == "mafia") and not state.Flags.in_mob then
+			state.Flags.in_mob = true
+			state.Flags.mafia_member = true
+			state.Flags.mafia_gamepass = true
+			state.MobState = state.MobState or {}
+			if not state.MobState.inMob then
+				state.MobState.inMob = true
+				state.MobState.yearsInMob = 0
+				state.MobState.joinedAt = state.Age or 18
+				state.MobState.rankLevel = 1
+				state.MobState.rankIndex = 1
+				state.MobState.rankName = "Associate"
+				state.MobState.rankEmoji = "👤"
+				state.MobState.respect = 10
+				state.MobState.loyalty = 80
+				state.MobState.heat = 0
+				state.MobState.earnings = 0
+				state.MobState.familyId = "italian"
+				state.MobState.familyName = "Italian Mafia"
+				state.MobState.familyEmoji = "🇮🇹"
+			end
+			if not state.Paths.active or state.Paths.active == "" then
+				state.Paths.active = "mafia"
+				state.Paths.mafia = 0
+				state.ActivePath = "mafia"
+			end
+			print("[PREMIUM->PATH] 🔫 Mafia auto-joined + path activated from EventEngine premium choice!")
+		end
+		-- Boost mob respect on mafia choices
+		if (gp == "MAFIA" or gp == "mafia") and state.MobState then
+			state.MobState.respect = (state.MobState.respect or 0) + 5
+		end
+		
+		-- ROYALTY path activation
+		if (gp == "ROYALTY" or gp == "royalty") and (not state.Paths.active or state.Paths.active == "") then
+			state.Paths.active = "royal"
+			state.Paths.royal = state.Paths.royal or 0
+			state.ActivePath = "royal"
+			state.Flags.pursuing_royalty = true
+			state.Flags.royal_aspirant = true
+			state.Flags.royalty_gamepass = true
+			print("[PREMIUM->PATH] 👑 Royal path auto-activated from EventEngine premium choice!")
 		end
 	end
 
@@ -27364,8 +27734,65 @@ function LifeBackend:getJobEligibility(player)
 					state_politics = "State politics experience",
 				}
 
-				local expText = expMessages[job.requiresFlags[1]] or "Specialized experience"
-				table.insert(info.reasons, string.format("Requires %s", expText))
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- CRITICAL FIX: Add missing experience descriptions for hacker, sports, etc.
+				-- BUG: "requires specialized experience" is too vague and confusing
+				-- Also add better fallback that converts flag name to readable text
+				-- ═══════════════════════════════════════════════════════════════════════════════
+				-- Hacker/Tech career flags
+				expMessages.coder = "Coding experience (try coding activities!)"
+				expMessages.tech_experience = "Tech industry experience"
+				expMessages.script_kiddie = "Basic hacking skills (start Hacker path!)"
+				expMessages.hacker_interest = "Interest in hacking (start Hacker path!)"
+				expMessages.hacker_experience = "Hacking experience"
+				expMessages.security_experience = "Cybersecurity experience"
+				expMessages.security_expert = "Security expert status"
+				expMessages.security_consultant = "Security consultant experience"
+				expMessages.pen_tester = "Penetration testing experience"
+				expMessages.black_hat = "Black hat hacker experience"
+				expMessages.cybersecurity = "Cybersecurity background"
+				expMessages.tech_savvy = "Tech skills (try tech activities!)"
+				expMessages.coding_prodigy = "Coding talent"
+				expMessages.passionate_coder = "Passion for coding"
+				expMessages.coding_interest = "Interest in coding"
+				expMessages.tech_talent = "Tech talent"
+				expMessages.computer_skills = "Computer skills (try computer club!)"
+				expMessages.hacker_discovered = "Discovered hacking (start Hacker path!)"
+				-- Sports/Minor League career flags
+				expMessages.pro_athlete = "Professional athlete status"
+				expMessages.signed_athlete = "Signed athlete contract"
+				expMessages.star_athlete = "Star athlete status"
+				expMessages.varsity_athlete = "Varsity athlete experience"
+				expMessages.plays_basketball = "Basketball experience"
+				expMessages.plays_football = "Football experience"
+				expMessages.college_basketball = "College basketball career"
+				expMessages.college_football = "College football career"
+				expMessages.nba_drafted = "NBA draft pick"
+				expMessages.nfl_drafted = "NFL draft pick"
+				expMessages.minor_league = "Minor league experience"
+				expMessages.g_league = "G-League experience"
+				expMessages.practice_squad = "Practice squad experience"
+				expMessages.racing_experience = "Racing experience"
+				expMessages.pro_racer = "Professional racing experience"
+				expMessages.f1_experience = "Formula 1 experience"
+				-- Creative/Entertainment flags
+				expMessages.content_creator = "Content creator experience"
+				expMessages.social_media_presence = "Social media presence"
+				expMessages.famous = "Fame status (Celebrity Gamepass!)"
+				expMessages.is_famous = "Celebrity status"
+				expMessages.musical_talent = "Musical talent"
+				expMessages.natural_performer = "Natural performance ability"
+				
+				local flagToLookup = job.requiresFlags[1]
+				local expText = expMessages[flagToLookup]
+				if not expText then
+					-- CRITICAL FIX: Convert flag name to readable text instead of "Specialized experience"
+					-- e.g., "minor_league_experience" → "Minor league experience"
+					expText = flagToLookup:gsub("_", " ")
+					expText = expText:sub(1, 1):upper() .. expText:sub(2)
+					expText = expText .. " (build through activities & events!)"
+				end
+				table.insert(info.reasons, string.format("Requires: %s", expText))
 			end
 		end
 
@@ -29278,6 +29705,7 @@ function LifeBackend:applyJobOffer(state, job, player)
 
 	-- Category-specific flags
 	local jobCategory = (job.category or ""):lower()
+	local jobId = (job.id or ""):lower()
 	if jobCategory == "medical" then
 		state.Flags.medical_experience = true
 		state.Flags.healthcare_worker = true
@@ -29289,6 +29717,73 @@ function LifeBackend:applyJobOffer(state, job, player)
 		state.Flags.entertainment_experience = true
 		state.Flags.fame_career = true
 		state.Flags.pursuing_fame = true
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: AUTO-ACTIVATE STORY PATH when getting a job in that path!
+	-- BUG: Getting Script Kiddie job from OccupationScreen didn't activate Hacker path
+	-- in StoryPathsScreen. Player had the job but StoryPaths showed no active path.
+	-- Same issue for celebrity entertainment jobs, criminal jobs, etc.
+	-- FIX: When accepting a job that belongs to a story path, auto-activate that path.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	state.Paths = state.Paths or {}
+	
+	-- HACKER PATH: Script Kiddie or any hacker category job activates hacker path
+	if jobCategory == "hacker" or jobId == "script_kiddie" or jobId == "freelance_hacker" 
+		or jobId == "pen_tester" or jobId == "black_hat_hacker" then
+		if not state.Paths.active or state.Paths.active == "" then
+			state.Paths.active = "hacker"
+			state.Paths.hacker = state.Paths.hacker or 0
+			state.ActivePath = "hacker"
+			state.Flags.hacker_path_started = true
+			state.Flags.hacker_interest = true
+			state.Flags.hacker_discovered = true
+			state.Flags.hacker_aspirant = true
+			state.Flags.tech_interest = true
+			state.Flags.primary_wish_type = state.Flags.primary_wish_type or "hacker"
+			-- Initialize progress if not exists
+			if not state.Flags.hacker_progress then
+				state.Flags.hacker_progress = 0
+				state.Flags.hacker_stage = 1
+				state.Flags.hacker_current_stage = "script_kiddie"
+			end
+			print("[JOB->PATH] Auto-activated Hacker path from job:", job.name or jobId)
+		end
+	end
+	
+	-- CELEBRITY PATH: Entertainment jobs that require celebrity gamepass
+	if job.requiresCelebrityGamepass or (jobCategory == "entertainment" and (
+		jobId == "signed_artist" or jobId == "guest_star" or jobId == "bit_part_actor"
+		or jobId == "local_rapper" or jobId == "new_influencer" or jobId == "hobbyist_streamer"
+	)) then
+		if not state.Paths.active or state.Paths.active == "" then
+			state.Paths.active = "celebrity"
+			state.Paths.celebrity = state.Paths.celebrity or 0
+			state.ActivePath = "celebrity"
+			state.Flags.pursuing_fame = true
+			state.Flags.celebrity_aspirant = true
+			state.Flags.fame_career = true
+			state.Flags.primary_wish_type = state.Flags.primary_wish_type or "celebrity"
+			if not state.Flags.celebrity_progress then
+				state.Flags.celebrity_progress = 0
+				state.Flags.celebrity_stage = 1
+				state.Flags.celebrity_current_stage = "aspiring"
+			end
+			print("[JOB->PATH] Auto-activated Celebrity path from job:", job.name or jobId)
+		end
+	end
+	
+	-- CRIMINAL PATH: Criminal category jobs
+	if jobCategory == "criminal" or jobId == "illegal_dealer_street" then
+		if not state.Paths.active or state.Paths.active == "" then
+			state.Paths.active = "criminal"
+			state.Paths.criminal = state.Paths.criminal or 0
+			state.ActivePath = "criminal"
+			state.Flags.criminal_path = true
+			state.Flags.criminal_aspirant = true
+			state.Flags.primary_wish_type = state.Flags.primary_wish_type or "crime"
+			print("[JOB->PATH] Auto-activated Criminal path from job:", job.name or jobId)
+		end
 	end
 
 	-- Happiness boost from getting hired
@@ -31843,6 +32338,12 @@ local InteractionEffects = {
 			message = function(state, relationship)
 				state.Flags = state.Flags or {}
 
+				-- CRITICAL FIX: Can't try for a baby while in prison!
+				-- ROOT CAUSE of "Pregnant in prison" reconciler errors (403 occurrences)
+				if state.InJail then
+					return "⛓️ You can't try for a baby while incarcerated."
+				end
+
 				-- CRITICAL FIX: Extended age limit and added rare chance for older parents
 				-- User complaint: "no kids after 50" 
 				-- Rare but possible in real life (especially with modern medicine)
@@ -34253,7 +34754,17 @@ function LifeBackend:handleInteraction(player, payload)
 		end
 	end
 
-	feed = feed or grantMessage or action.message or "You interacted."
+	feed = feed or grantMessage or (type(action.message) == "string" and action.message) or "You interacted."
+	-- CRITICAL FIX: Ensure feed is always a string before passing to pushState
+	-- ROOT CAUSE: Some action.message functions return tables instead of strings,
+	-- which got sent to client causing "attempt to call missing method 'lower' of table"
+	if type(feed) ~= "string" then
+		if type(feed) == "table" then
+			feed = feed[1] or feed.text or feed.message or "You interacted."
+		else
+			feed = tostring(feed)
+		end
+	end
 	self:pushState(player, feed)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -34354,6 +34865,9 @@ function LifeBackend:verifyPathUnlockedJob(state, jobId, pathId)
 	elseif pathId == "double_lives" then
 		-- CRITICAL FIX: Add double lives path progress checking
 		progress = flags.double_lives_progress or flags.mission_xp or 0
+	elseif pathId == "hacker" then
+		-- CRITICAL FIX: Add hacker path progress checking (was completely missing!)
+		progress = flags.hacker_progress or 0
 	end
 	
 	-- Determine current stage
@@ -34898,7 +35412,9 @@ function LifeBackend:startStoryPath(player, pathId)
 	elseif pathId == "hacker" then
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- HACKER path initialization
-		-- Enables hacker discovery events and black hat/white hat progression
+		-- CRITICAL FIX: Previously ONLY set flags but NEVER assigned a job!
+		-- Player would start hacker path and stay "Unemployed" forever with no progression.
+		-- Now assigns the Script Kiddie entry-level job (like celebrity assigns Content Creator).
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		print("[LifeBackend] 💻 HACKER PATH STARTED!")
 		-- Primary flags for hacker events (matches HackerEvents eligibility)
@@ -34915,7 +35431,72 @@ function LifeBackend:startStoryPath(player, pathId)
 		-- Set script kiddie flag to unlock first hack events
 		state.Flags.script_kiddie = true
 		state.Flags.script_kiddie_reached = true
-		print("[LifeBackend] 💻 Flags set: hacker_interest, hacker_discovered, tech_interest, hacker_aspirant, hacker_path_started, script_kiddie")
+		-- Additional tech flags to help unlock hacker job chain
+		state.Flags.coder = true
+		state.Flags.tech_experience = true
+		state.Flags.computer_skills = true
+		
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Actually assign the Script Kiddie job!
+		-- Without this, starting the hacker path left the player permanently unemployed.
+		-- Match the pattern used by celebrity path (assigns Content Creator job).
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local hackerEntryJob = JobCatalog and JobCatalog["script_kiddie"]
+		local currentSalary = state.CurrentJob and state.CurrentJob.salary or 0
+		local shouldAssignHackerJob = not state.CurrentJob or currentSalary < (hackerEntryJob and hackerEntryJob.salary or 1500)
+		if hackerEntryJob and shouldAssignHackerJob then
+			state.CurrentJob = {
+				id = hackerEntryJob.id,
+				name = hackerEntryJob.name,
+				company = hackerEntryJob.company or "The Internet",
+				salary = hackerEntryJob.salary or 1500,
+				category = hackerEntryJob.category or "hacker",
+				difficulty = hackerEntryJob.difficulty or 1,
+				minStats = hackerEntryJob.minStats,
+			}
+			-- Initialize career info
+			state.CareerInfo = state.CareerInfo or {}
+			state.CareerInfo.performance = 60
+			state.CareerInfo.promotionProgress = 0
+			state.CareerInfo.yearsAtJob = 0
+			state.CareerInfo.raises = 0
+			state.CareerInfo.promotions = 0
+			-- Set career track
+			state.Career = state.Career or {}
+			state.Career.track = "hacker"
+			-- Set employment flags
+			state.Flags.employed = true
+			state.Flags.has_job = true
+			state.Flags.between_jobs = nil
+			state.Flags.unemployed = nil
+			-- Grant job flags
+			if hackerEntryJob.grantsFlags then
+				for _, flagName in ipairs(hackerEntryJob.grantsFlags) do
+					grantCareerFlag(state, flagName, "hacker_path:script_kiddie")
+				end
+			end
+			print("[LifeBackend] 💻 Assigned Script Kiddie job! Salary:", hackerEntryJob.salary)
+		elseif not hackerEntryJob then
+			-- Fallback if job catalog entry not found - create minimal job
+			state.CurrentJob = {
+				id = "script_kiddie",
+				name = "Script Kiddie",
+				company = "The Internet",
+				salary = 1500,
+				category = "hacker",
+			}
+			state.CareerInfo = state.CareerInfo or {}
+			state.CareerInfo.performance = 60
+			state.CareerInfo.promotionProgress = 0
+			state.CareerInfo.yearsAtJob = 0
+			state.Flags.employed = true
+			state.Flags.has_job = true
+			print("[LifeBackend] 💻 Assigned Script Kiddie job (fallback)!")
+		else
+			print("[LifeBackend] 💻 Player already has a better job, keeping it")
+		end
+		
+		print("[LifeBackend] 💻 Flags set: hacker_interest, hacker_discovered, tech_interest, hacker_aspirant, hacker_path_started, script_kiddie, employed")
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -34961,10 +35542,10 @@ function LifeBackend:startStoryPath(player, pathId)
 		table.insert(effects, "Mission-based gameplay available")
 		feedDetails = " Your double life begins in the shadows..."
 	elseif pathId == "hacker" then
-		table.insert(effects, "Hacking skills discovered")
+		table.insert(effects, "Script Kiddie job assigned")
 		table.insert(effects, "White Hat or Black Hat path awaits")
-		table.insert(effects, "Cybercrime or Security career")
-		feedDetails = " The digital world is your playground!"
+		table.insert(effects, "Cybercrime or Security career progression")
+		feedDetails = " You're now a Script Kiddie! The digital world is your playground!"
 	end
 	
 	local feed = string.format("🌟 You began the %s path!%s", tostring(path.name or "new"), feedDetails)
@@ -36949,6 +37530,7 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 			state.MobState.kills = 0
 			state.MobState.earnings = 0
 			state.MobState.yearsInMob = 0
+			state.MobState.joinedAt = nil  -- CRITICAL FIX: Clear join age on baby reset
 			state.MobState.operationsCompleted = 0
 			state.MobState.operationsFailed = 0
 		end
