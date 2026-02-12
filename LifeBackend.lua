@@ -8308,6 +8308,31 @@ local PromotionOnlyJobs = {
 	["illegal_dealer"] = true, ["enforcer"] = true, ["crew_member"] = true, ["crew_leader"] = true, ["underboss"] = true, ["crime_boss"] = true,
 	-- CRITICAL FIX: Mafia-specific jobs (via Mafia story path only)
 	["mafia_soldier"] = true, ["mafia_capo"] = true, ["mafia_underboss"] = true, ["mafia_don"] = true,
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Entertainment/celebrity career promotion-only jobs!
+	-- BUG: These were missing from PromotionOnlyJobs, causing them to appear as
+	-- separate purchaseable cards at the bottom of OccupationScreen. Player saw
+	-- Guest Star, Signed Artist, Touring Artist, Platinum Artist, Superstar all
+	-- as individual purchase cards - they're PROMOTION RANKS not direct-apply jobs!
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- Music career chain (promotion from street_performer -> local_artist -> ... -> music_icon)
+	["local_artist"] = true, ["indie_artist"] = true, ["signed_artist"] = true,
+	["touring_artist"] = true, ["platinum_artist"] = true, ["music_superstar"] = true,
+	-- Acting career chain (promotion from background_actor -> ... -> hollywood_legend)
+	["bit_part_actor"] = true, ["guest_star"] = true, ["supporting_actor"] = true,
+	["tv_lead"] = true, ["movie_star_fame"] = true, ["a_list_celebrity"] = true, ["hollywood_legend"] = true,
+	-- Rapper career chain (promotion from underground_rapper -> ... -> legend_rapper)
+	["local_rapper"] = true, ["buzzing_rapper"] = true, ["signed_rapper"] = true,
+	["hot_rapper"] = true, ["mainstream_rapper"] = true, ["superstar_rapper"] = true, ["legend_rapper"] = true,
+	-- Streamer career chain
+	["affiliate_streamer"] = true, ["partner_streamer"] = true, ["popular_streamer"] = true,
+	["famous_streamer"] = true, ["streaming_legend"] = true,
+	-- Influencer career chain
+	["micro_influencer"] = true, ["growing_influencer"] = true, ["established_influencer"] = true,
+	["major_influencer"] = true, ["mega_influencer"] = true, ["influencer_icon"] = true,
+	-- Hacker career chain (promotion from script_kiddie -> ... -> ciso/ransomware_kingpin)
+	["freelance_hacker"] = true, ["pen_tester"] = true, ["security_consultant"] = true, ["ciso"] = true,
+	["black_hat_hacker"] = true, ["elite_hacker"] = true, ["cyber_crime_boss"] = true, ["ransomware_kingpin"] = true,
 }
 
 function LifeBackend:findJobByInput(query)

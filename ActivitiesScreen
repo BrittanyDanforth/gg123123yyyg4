@@ -7159,6 +7159,12 @@ function ActivitiesScreen:doActivity(item, bonus)
 	
 	local choiceConfig = CHOICE_ACTIVITIES[item.id]
 	if choiceConfig and bonus == nil then
+		-- CRITICAL FIX: Reset rate limit when opening a choice modal!
+		-- BUG: Clicking "Go" set the rate limit, then picking an option within 1.5s
+		-- triggered "Please wait a moment" because it counted as clicking the same activity.
+		-- Opening the choice menu is NOT doing the activity - only the final choice is.
+		self._activityRateLimits.lastActivityTime = 0
+		self._activityRateLimits.lastActivityId = nil
 		-- Show choice modal - player picks, then we call doActivity again with the choice
 		log("CHOICE ACTIVITY: Showing choices for", item.id)
 		
