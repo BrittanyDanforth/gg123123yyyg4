@@ -4419,6 +4419,12 @@ function LifeBackend:setupProcessReceipt()
 		return result
 	end
 	print("[LifeBackend] ProcessReceipt handler set up for Developer Products")
+	
+	-- CRITICAL FIX #705: Register GO_BACK handler in GamepassSystem
+	-- When player buys GO_BACK product, this undoes the last event choice and gives a new event
+	GamepassSystem._executeGoBack = function(player)
+		return self:executeGoBack(player)
+	end
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -4744,8 +4750,16 @@ function LifeBackend:setupGamepassPurchaseListener()
 				self.remotes.GamepassPurchased:FireClient(player, purchasedKey)
 			end
 
-			-- Also push state to refresh UI
-			self:pushState(player, "🎉 " .. purchasedKey .. " unlocked!")
+			-- CRITICAL FIX #700: Do NOT push state for TIME_MACHINE purchase!
+			-- BUG: "When I bought time machine gamepass it completely just restarted and
+			-- put me back to the starting menu for male female etc"
+			-- pushState sends the full state to the client, which the client interprets
+			-- as a full life refresh - resetting to the intro/gender selection screen.
+			-- TIME_MACHINE is purchased on the death screen and should just unlock future use.
+			-- The GamepassPurchased event above is sufficient for the client to update its cache.
+			if purchasedKey ~= "TIME_MACHINE" then
+				self:pushState(player, "🎉 " .. purchasedKey .. " unlocked!")
+			end
 		end
 	end)
 
@@ -4753,6 +4767,80 @@ function LifeBackend:setupGamepassPurchaseListener()
 end
 
 -- CRITICAL FIX #360: Execute time machine action (called from ProcessReceipt)
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #705: GO_BACK product execution
+-- Undoes the effects of the last event choice and presents a new event
+-- User request: "I made a go back dev product the id is 3535294376 and ensure it works"
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeBackend:executeGoBack(player)
+	local state = self:getState(player)
+	if not state then
+		return { success = false, message = "State not found." }
+	end
+	
+	print("[LifeBackend] GO_BACK executed for:", player.Name)
+	
+	-- Restore the previous stat snapshot if we saved one
+	-- The last event's effects are tracked in state._lastEventEffects
+	if state._lastEventEffects then
+		local effects = state._lastEventEffects
+		state.Stats = state.Stats or {}
+		
+		-- Reverse the stat changes
+		if effects.Health then
+			state.Stats.Health = math.max(0, math.min(100, (state.Stats.Health or 50) - effects.Health))
+			state.Health = state.Stats.Health
+		end
+		if effects.Happiness then
+			state.Stats.Happiness = math.max(0, math.min(100, (state.Stats.Happiness or 50) - effects.Happiness))
+			state.Happiness = state.Stats.Happiness
+		end
+		if effects.Smarts then
+			state.Stats.Smarts = math.max(0, math.min(100, (state.Stats.Smarts or 50) - effects.Smarts))
+			state.Smarts = state.Stats.Smarts
+		end
+		if effects.Looks then
+			state.Stats.Looks = math.max(0, math.min(100, (state.Stats.Looks or 50) - effects.Looks))
+			state.Looks = state.Stats.Looks
+		end
+		if effects.Money then
+			state.Money = (state.Money or 0) - effects.Money
+		end
+		
+		-- Clear the last event flags that were set
+		if state._lastEventSetFlags then
+			for flagName, _ in pairs(state._lastEventSetFlags) do
+				if state.Flags then
+					state.Flags[flagName] = nil
+				end
+			end
+			state._lastEventSetFlags = nil
+		end
+		
+		state._lastEventEffects = nil
+		print("[LifeBackend] GO_BACK: Reversed last event effects for", player.Name)
+	end
+	
+	-- Clear any pending events and await state so a fresh event can fire
+	self.pendingEvents = self.pendingEvents or {}
+	self.pendingEvents[player.UserId] = nil
+	state.awaitingDecision = false
+	state.PendingEvent = nil
+	
+	-- Remove the last feed entry (the undone event)
+	if state.Feed and #state.Feed > 0 then
+		table.remove(state.Feed, #state.Feed)
+	end
+	if state.YearLog and #state.YearLog > 0 then
+		table.remove(state.YearLog, #state.YearLog)
+	end
+	
+	-- Push updated state with message
+	self:pushState(player, "⏪ Went back and changed that!")
+	
+	return { success = true, message = "Successfully went back!" }
+end
+
 function LifeBackend:executeTimeMachineAction(player, yearsBack)
 	-- This is called from ProcessReceipt after a developer product is purchased
 	-- It bypasses the gamepass check since the player paid for this specific use
@@ -13882,6 +13970,10 @@ function LifeBackend:setupRemotes()
 
 	self.remotes.StartPath = self:createRemote("StartPath", "RemoteFunction")
 	self.remotes.DoPathAction = self:createRemote("DoPathAction", "RemoteFunction")
+	-- CRITICAL FIX #701: Create LeavePath remote so Leave button works in StoryPathsScreen!
+	-- BUG: "THE LEAVE BUTTON FOR MAFIA STOPPED WORKING IN ONE OF MY LIVES"
+	-- The remote was never created, so leavePath() on client fell through to local-only fallback
+	self.remotes.LeavePath = self:createRemote("LeavePath", "RemoteFunction")
 	self.remotes.ResetLife = self:createRemote("ResetLife", "RemoteEvent")
 	-- CRITICAL FEATURE: Give Up on current life (surrender)
 	self.remotes.GiveUp = self:createRemote("GiveUp", "RemoteEvent")
@@ -14111,6 +14203,13 @@ function LifeBackend:setupRemotes()
 	end)
 	self.remotes.DoPathAction.OnServerInvoke = safeHandler(function(self, player, pathId, actionId)
 		return self:performPathAction(player, pathId, actionId)
+	end)
+	
+	-- CRITICAL FIX #701: LeavePath handler - Leave button in StoryPathsScreen
+	-- BUG: "THE LEAVE BUTTON FOR MAFIA STOPPED WORKING"
+	-- Root cause: LeavePath remote was never created or handled on server
+	self.remotes.LeavePath.OnServerInvoke = safeHandler(function(self, player, pathId)
+		return self:leaveStoryPath(player, pathId)
 	end)
 
 	-- CRITICAL FIX #38: Wrap ResetLife with pcall for crash protection
@@ -21923,16 +22022,24 @@ function LifeBackend:handleAgeUp(player)
 		end
 
 		-- Age 30: "The Big 3-0" - players often want to boost their character
+		-- CRITICAL FIX #703: Only prompt CELEBRITY ONCE per session, not every life!
+		-- BUG: "CELEBRITY KEEPS SPAM POPPING UP RANDOMLY"
+		-- Was firing at age 30 in every single life, plus via flags
 		if state.Age == 30 then
-			-- If player isn't wealthy or famous yet, offer Celebrity gamepass
-			local money = state.Money or 0
-			local isFamous = state.Flags and (state.Flags.is_famous or state.Flags.celebrity)
-			if money < 100000 and not isFamous and not self:checkGamepassOwnership(player, "CELEBRITY") then
-				task.delay(2, function()
-					if player and player.Parent then
-						self:promptGamepassPurchase(player, "CELEBRITY")
-					end
-				end)
+			-- Use session-level tracking to prevent spam across multiple lives
+			self._sessionCelebrityPrompted = self._sessionCelebrityPrompted or {}
+			local playerId = player.UserId
+			if not self._sessionCelebrityPrompted[playerId] then
+				local money = state.Money or 0
+				local isFamous = state.Flags and (state.Flags.is_famous or state.Flags.celebrity)
+				if money < 100000 and not isFamous and not self:checkGamepassOwnership(player, "CELEBRITY") then
+					self._sessionCelebrityPrompted[playerId] = true
+					task.delay(2, function()
+						if player and player.Parent then
+							self:promptGamepassPurchase(player, "CELEBRITY")
+						end
+					end)
+				end
 			end
 		end
 
@@ -23919,6 +24026,13 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			Looks = (state.Stats.Looks - preStats.Looks),
 			Money = (state.Money - preMoney),
 		}
+		
+		-- CRITICAL FIX #705: Track last event effects for GO_BACK product
+		state._lastEventEffects = effectsSummary
+		if choice.setFlags then
+			state._lastEventSetFlags = choice.setFlags
+		end
+		
 		-- CRITICAL FIX: Use EventEngine's resolved feedText (handles successFeed/failFeed variants)
 		-- Without this, events with success/fail chance would always show the default feedText
 		-- instead of the success or failure specific text from the event definition
@@ -35008,6 +35122,87 @@ function LifeBackend:verifyPathUnlockedJob(state, jobId, pathId)
 	return false
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CRITICAL FIX #701: Leave/Abandon a story path (server handler)
+-- BUG: "THE LEAVE BUTTON FOR MAFIA STOPPED WORKING" 
+-- Root cause: This handler never existed! The client's LeavePath remote had nothing to call.
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeBackend:leaveStoryPath(player, pathId)
+	local state = self:getState(player)
+	if not state then
+		return { success = false, message = "Life data missing." }
+	end
+	
+	if not pathId then
+		return { success = false, message = "No path specified." }
+	end
+	
+	-- Check if this path is actually active
+	local activePath = state.ActivePath or (state.Paths and state.Paths.active)
+	if activePath ~= pathId then
+		return { success = false, message = "You're not on this path." }
+	end
+	
+	print("[LeavePath] Player", player.Name, "leaving path:", pathId)
+	
+	-- Clear the active path
+	state.ActivePath = nil
+	if state.Paths then
+		state.Paths.active = nil
+		-- Clear progress for this path
+		if state.Paths[pathId] then
+			state.Paths[pathId] = nil
+		end
+	end
+	
+	-- Clear path-specific flags
+	state.Flags = state.Flags or {}
+	local pathFlagPrefixes = {
+		mafia = {"mafia_path", "in_mob", "mafia_member", "mob_rank", "mob_respect", "mob_heat",
+			"accepted_mob_offer", "approached_by_mob", "eager_recruit", "initiated", 
+			"initiation_completed", "mafia_associate_status"},
+		celebrity = {"celebrity_path", "fame_career", "pursuing_fame", "is_famous"},
+		royal = {"royal_path", "is_royalty", "royal_family"},
+		royal_born = {"royal_path", "is_royalty", "royal_family"},
+		crime_empire = {"crime_empire_path", "crime_boss"},
+		superhero = {"superhero_path", "pursuing_powers", "superhero_aspirant", "has_powers",
+			"power_discovered", "superhero_path_started"},
+	}
+	
+	local flagsToRemove = pathFlagPrefixes[pathId] or {}
+	for _, flagName in ipairs(flagsToRemove) do
+		state.Flags[flagName] = nil
+	end
+	
+	-- Reset premium states if leaving that path
+	if pathId == "mafia" and state.MobState then
+		state.MobState.inMob = false
+		state.MobState.familyId = nil
+		state.MobState.rankIndex = 1
+		state.MobState.respect = 0
+		state.MobState.heat = 0
+	end
+	if (pathId == "royal" or pathId == "royal_born") and state.RoyalState then
+		state.RoyalState.isRoyal = false
+	end
+	if pathId == "celebrity" and state.FameState then
+		state.FameState.isFamous = false
+	end
+	
+	-- Clear path action cooldowns
+	state.PathActionCooldowns = {}
+	
+	-- Clear StoryPathProgress
+	state.StoryPathProgress = nil
+	
+	print("[LeavePath] Successfully left path:", pathId)
+	
+	-- Push state update to client
+	self:pushState(player, "🚪 Left the " .. pathId .. " path!")
+	
+	return { success = true, message = "Successfully left the path. You can start a new one anytime!" }
+end
+
 function LifeBackend:startStoryPath(player, pathId)
 	local state = self:getState(player)
 	if not state then
@@ -37485,6 +37680,23 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 		local productId = GamepassSystem:getProductIdForYears(yearsBack)
 
 		if productId and productId > 0 then
+			-- CRITICAL FIX #707: Debounce time machine product prompts!
+			-- BUG: Player clicks 5yr, 10yr, 20yr, baby buttons rapidly on death screen,
+			-- each one fires a product prompt, causing massive spam in logs.
+			-- Only allow ONE time machine product prompt every 5 seconds.
+			self._lastTimeMachineProductPrompt = self._lastTimeMachineProductPrompt or {}
+			local now = os.clock()
+			local lastPrompt = self._lastTimeMachineProductPrompt[player.UserId]
+			if lastPrompt and (now - lastPrompt) < 5 then
+				return { 
+					success = false, 
+					message = "⏰ A purchase dialog is already showing!", 
+					needsProduct = true,
+					productKey = productKey,
+				}
+			end
+			self._lastTimeMachineProductPrompt[player.UserId] = now
+			
 			-- Prompt the developer product purchase (one-time use)
 			self:promptProductPurchase(player, productKey)
 			return { 

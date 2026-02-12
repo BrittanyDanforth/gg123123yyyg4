@@ -767,7 +767,12 @@ GamepassSystem.promptHistory = {}
 -- Problem: After clicking once, users had to wait 30 MINUTES to try again!
 -- Now: 3-second cooldown just to prevent accidental double-clicks
 -- ═══════════════════════════════════════════════════════════════════════════════
-GamepassSystem.PROMPT_COOLDOWN = 3 -- 3 seconds (was 1800 = 30 minutes!)
+-- CRITICAL FIX #708: Increased auto-prompt cooldown from 3s to 60s!
+-- BUG: "CELEBRITY KEEPS SPAM POPPING UP RANDOMLY" - 3 second cooldown meant
+-- every age-up could re-trigger the same prompt. 60s prevents spam while still
+-- allowing the system to naturally re-prompt at the right moments.
+-- NOTE: User-initiated clicks (forceBypassCooldown=true) always bypass this cooldown!
+GamepassSystem.PROMPT_COOLDOWN = 60 -- 60 seconds for auto-prompts (user clicks always bypass)
 
 -- CRITICAL FIX #501: Track if prompt was triggered by direct user click (bypasses cooldown)
 GamepassSystem.COOLDOWN_BYPASS_FLAG = "_user_click"
@@ -1889,8 +1894,21 @@ function GamepassSystem:processProductReceipt(receiptInfo, getPlayerState, execu
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if specialProduct == "GO_BACK" then
 		print("[GamepassSystem] Processing GO_BACK product for:", player.Name)
-		self.pendingGoBack = self.pendingGoBack or {}
-		self.pendingGoBack[player.UserId] = true
+		-- CRITICAL FIX #705: Actually execute GO_BACK by calling LifeBackend!
+		-- Previous implementation just set a flag that was never read.
+		-- Now we call the LifeBackend function to undo the last choice.
+		if self._executeGoBack then
+			local goBackSuccess, goBackResult = pcall(function()
+				return self._executeGoBack(player)
+			end)
+			if goBackSuccess and goBackResult then
+				print("[GamepassSystem] GO_BACK successful for player:", player.Name)
+			else
+				warn("[GamepassSystem] GO_BACK failed:", goBackResult)
+			end
+		else
+			warn("[GamepassSystem] GO_BACK handler not registered!")
+		end
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
 

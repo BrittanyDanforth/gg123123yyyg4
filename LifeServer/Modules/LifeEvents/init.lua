@@ -8185,13 +8185,27 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		
 		-- Also check requiresFlags on premium choices (e.g., must be in mob for mafia options)
 		if choice.requiresFlags then
-			for flagName, requiredValue in pairs(choice.requiresFlags) do
-				local playerHasFlag = flags[flagName]
+			for rFlagName, requiredValue in pairs(choice.requiresFlags) do
+				local playerHasFlag = flags[rFlagName]
 				if requiredValue == true and not playerHasFlag then
+					-- CRITICAL FIX #706: Provide helpful error messages for premium choice flag failures!
+					-- BUG: Player bought MAFIA gamepass but "[Mafia] Have the family 'handle' it"
+					-- fails with generic "You don't meet the requirements" because they haven't
+					-- joined a mafia family yet (no in_mob flag).
+					local helpfulMessage = "You don't meet the requirements for this option."
+					if rFlagName == "in_mob" or rFlagName == "mafia_member" then
+						helpfulMessage = "🔫 You need to join a Mafia family first! Go to Story Paths and start the Mafia path."
+					elseif rFlagName == "is_royalty" or rFlagName == "is_royal" then
+						helpfulMessage = "👑 You need to be royalty first! Start the Royal path in Story Paths."
+					elseif rFlagName == "is_famous" or rFlagName == "fame_career" then
+						helpfulMessage = "⭐ You need to be famous first! Start a fame career in Story Paths."
+					elseif rFlagName == "has_powers" or rFlagName == "superhero_path_started" then
+						helpfulMessage = "⚡ You need superpowers first! Start the Superhero path in Story Paths."
+					end
 					return {
 						success = false,
 						failed = true,
-						failReason = "You don't meet the requirements for this option.",
+						failReason = helpfulMessage,
 						eventId = eventDef.id,
 						choiceIndex = choiceIndex,
 					}
