@@ -6427,12 +6427,17 @@ function OccupationScreen:populateJobs()
 			end
 		end
 		-- CRITICAL FIX: Also check if there's a last career stored in flags
-		local state = self.state or {}
-		if previousJobName == "Unknown Career" and state.Flags then
-			if state.Flags.last_career then
-				previousJobName = state.Flags.last_career
-			elseif state.Flags.previous_job_title then
-				previousJobName = state.Flags.previous_job_title
+		-- BUG FIX: Was using self.state (doesn't exist!) instead of self.playerState
+		-- This caused "Former Unknown Career" for ALL retired players because
+		-- self.state was always {} and state.Flags was always nil
+		local playerFlags = self.playerState and self.playerState.Flags or {}
+		if previousJobName == "Unknown Career" then
+			if playerFlags.last_career then
+				previousJobName = playerFlags.last_career
+			elseif playerFlags.previous_job_title then
+				previousJobName = playerFlags.previous_job_title
+			elseif playerFlags.last_job_name then
+				previousJobName = playerFlags.last_job_name
 			end
 		end
 		local fameState = self:getFameState()
@@ -9232,8 +9237,9 @@ end
 
 function OccupationScreen:addFeed(message)
 	-- Helper to add feed messages
-	if self.state and self.state.PendingFeed then
-		table.insert(self.state.PendingFeed, message)
+	-- BUG FIX: Was using self.state (doesn't exist) instead of self.playerState
+	if self.playerState and self.playerState.PendingFeed then
+		table.insert(self.playerState.PendingFeed, message)
 	end
 	log("FEED: " .. message)
 end
