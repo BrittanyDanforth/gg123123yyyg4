@@ -9319,9 +9319,55 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 			negativeStatCount = negativeStatCount + 1
 		end
 	end
-	-- Only suggest GO_BACK for truly BAD outcomes: 20+ total stat loss across multiple stats
-	-- Single stat drops (like -5 Happiness from a boring event) should NOT trigger this
-	if totalNegativeStats >= 20 and negativeStatCount >= 2 then
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Detect DEATH/PASSING events - these should NEVER offer GO_BACK!
+	-- You can't undo someone dying. Instead, promote God Mode with a "revive" message.
+	-- BUG: "Losing a Parent got undo this and try a different choice! but people passing 
+	-- away shouldn't get undo - they're gonna die anyway"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local eventId = eventDef and eventDef.id or ""
+	local eventTitle = eventDef and eventDef.title or ""
+	local isDeathEvent = false
+	if type(eventId) == "string" then
+		isDeathEvent = eventId:find("passes_away") or eventId:find("death") or eventId:find("dies")
+			or eventId:find("funeral") or eventId:find("deceased") or eventId:find("terminal")
+			or eventId:find("lost_parent") or eventId:find("pet_death") or eventId:find("pet_dies")
+			or eventId:find("losing_parent") or eventId:find("spouse_dies")
+	end
+	if not isDeathEvent and type(eventTitle) == "string" then
+		isDeathEvent = eventTitle:find("Losing a Parent") or eventTitle:find("Passed Away")
+			or eventTitle:find("Death") or eventTitle:find("Funeral") or eventTitle:find("R.I.P")
+	end
+	-- Also check the choice's setFlags for death indicators
+	if not isDeathEvent and choice and choice.setFlags then
+		for flagName, _ in pairs(choice.setFlags) do
+			if type(flagName) == "string" and (
+				flagName:find("deceased") or flagName:find("_died") or flagName:find("lost_both_parents")
+				or flagName:find("recently_bereaved") or flagName:find("orphan")
+				or flagName:find("pet_dead") or flagName:find("_passed")
+			) then
+				isDeathEvent = true
+				break
+			end
+		end
+	end
+	
+	if isDeathEvent then
+		-- Death events: promote God Mode (revive/protect) instead of Go Back
+		if not (state.GamepassOwnership or {}).godMode then
+			table.insert(outcome.suggestedProducts, {
+				key = "GOD_MODE",
+				reason = "death_event",
+				message = "⚡ With God Mode you can protect your loved ones and control fate!",
+				priority = 8,
+				isGamepass = true,
+			})
+		end
+		-- Do NOT offer GO_BACK for death events - you can't undo death
+	elseif totalNegativeStats >= 20 and negativeStatCount >= 2 then
+		-- Only suggest GO_BACK for truly BAD outcomes: 20+ total stat loss across multiple stats
+		-- Single stat drops (like -5 Happiness from a boring event) should NOT trigger this
 		table.insert(outcome.suggestedProducts, {
 			key = "GO_BACK",
 			reason = "bad_outcome",
