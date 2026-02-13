@@ -3284,21 +3284,14 @@ local function calculateEventWeight(event, state)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: BOOST PREMIUM INTEGRATED EVENTS
-	-- User feedback: "my premiumIntegrated events rarely show up for some reason"
-	-- These events tastefully integrate gamepass options and should appear more often
-	-- They drive monetization without being spammy - 2.5x weight boost
-	-- Identified by their ID prefix "premium_"
+	-- Subtle weight nudge for premium integrated events
+	-- These are normal life events with an optional premium choice - NOT purchase popups
+	-- A small 1.4x nudge prevents them from being completely drowned out by the
+	-- 2900+ other events, while keeping them feeling natural and organic
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local eventId = event.id or ""
 	if type(eventId) == "string" and eventId:sub(1, 8) == "premium_" then
-		weight = weight * 2.5 -- 2.5x boost for premium integrated events
-		-- Extra boost if player already has some gamepasses (they see the value!)
-		local hasAnyGamepass = flags.celebrity_gamepass or flags.mafia_gamepass or 
-			flags.royalty_gamepass or flags.god_mode_gamepass
-		if hasAnyGamepass then
-			weight = weight * 1.3 -- Additional 1.3x for existing gamepass holders
-		end
+		weight = weight * 1.4
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -7172,46 +7165,6 @@ function LifeEvents.buildYearQueue(state, options)
 			table.insert(selectedEvents, chosenEvent)
 			recordEventShown(state, chosenEvent)
 			return selectedEvents -- Return early - milestone takes priority
-		end
-	end
-	
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: PREMIUM INTEGRATED EVENT INJECTION
-	-- User feedback: "my premiumIntegrated events rarely show up for some reason"
-	-- Every 3-5 years, guarantee a premium integrated event shows up
-	-- This drives monetization naturally without being spammy
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	local lastPremiumEventAge = flags.last_premium_event_age or 0
-	local yearsSinceLastPremium = age - lastPremiumEventAge
-	-- Trigger premium events every 3-5 years (adults only, age 16+)
-	local premiumInterval = 3 + (RANDOM:NextInteger(0, 2)) -- 3, 4, or 5 years
-	if age >= 16 and yearsSinceLastPremium >= premiumInterval then
-		-- Find eligible premium integrated events
-		local premiumEvents = {}
-		for _, categoryName in ipairs(categories) do
-			local categoryEvents = EventsByCategory[categoryName] or {}
-			for _, event in ipairs(categoryEvents) do
-				local eventId = event.id or ""
-				if type(eventId) == "string" and eventId:sub(1, 8) == "premium_" then
-					if canEventTrigger(event, state) then
-						local occurCount = (history.occurrences[eventId] or 0)
-						-- Allow repeats but prefer unseen events
-						if occurCount == 0 or (not event.oneTime and occurCount < (event.maxOccurrences or 5)) then
-							table.insert(premiumEvents, event)
-						end
-					end
-				end
-			end
-		end
-		
-		if #premiumEvents > 0 then
-			-- Pick a random premium event
-			local chosenEvent = premiumEvents[RANDOM:NextInteger(1, #premiumEvents)]
-			table.insert(selectedEvents, chosenEvent)
-			recordEventShown(state, chosenEvent)
-			-- Track when we last showed a premium event
-			state.Flags.last_premium_event_age = age
-			return selectedEvents
 		end
 	end
 	
