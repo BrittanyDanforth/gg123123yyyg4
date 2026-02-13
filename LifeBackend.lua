@@ -1685,8 +1685,9 @@ local function atomicJobTransition(state, newJob, source)
 		state.Flags.financial_experience = true
 	elseif category == "entertainment" then
 		state.Flags.entertainment_experience = true
-		-- CRITICAL: Only set fame flags if player has celebrity gamepass OR is underground rapper
-		if state.Flags.celebrity_gamepass or jobId == "underground_rapper" then
+		-- CRITICAL FIX: Only set fame flags if player has celebrity gamepass
+		-- ALL celebrity careers now require the gamepass (no more free underground rapper)
+		if state.Flags.celebrity_gamepass then
 			state.Flags.fame_career = true
 			state.Flags.pursuing_fame = true
 		end
@@ -1740,25 +1741,24 @@ local function atomicJobTransition(state, newJob, source)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Content creator/Fame job flags - REQUIRES celebrity_gamepass!
-	-- Exception: underground_rapper is FREE
+	-- CRITICAL FIX: ALL fame/celebrity job flags - REQUIRES celebrity_gamepass!
+	-- No more free exceptions - all celebrity careers are premium
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local isUndergroundRapper = jobId == "underground_rapper"
 	local hasCelebrityGamepass = state.Flags.celebrity_gamepass == true
 	
-	if isUndergroundRapper then
-		-- Underground rapper is FREE - set basic flags
-		state.Flags.underground_rapper = true
-		state.Flags.pursuing_rap = true
-		state.FameState = state.FameState or {}
-		state.FameState.careerPath = "underground_rapper"
-	elseif (jobId:find("creator") or jobId:find("streamer") or jobId:find("youtuber") 
+	if (jobId:find("creator") or jobId:find("streamer") or jobId:find("youtuber") 
 	   or jobId:find("influencer") or jobId:find("rapper")) and hasCelebrityGamepass then
 		-- Premium celebrity content - requires gamepass
 		state.Flags.fame_career = true
 		state.Flags.pursuing_fame = true
 		state.FameState = state.FameState or {}
-		state.FameState.careerPath = true
+		if jobId:find("rapper") then
+			state.Flags.underground_rapper = true
+			state.Flags.pursuing_rap = true
+			state.FameState.careerPath = jobId == "underground_rapper" and "underground_rapper" or "rapper"
+		else
+			state.FameState.careerPath = true
+		end
 	end
 
 	print(string.format("[ATOMIC TRANSITION] ✅ Complete: Now %s at %s",
@@ -8160,12 +8160,13 @@ local JobCatalogList = {
 	-- RAPPER CAREER PATH - REQUIRES CELEBRITY GAMEPASS
 	-- User feedback: "ENSURE IT WORKS FOR BEING A RAPPER OR SOMETHING NOT A YOUTUBER"
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Underground rapper is FREE entry point - no gamepass required!
-	-- This lets players start the rap career path and encourages Celebrity gamepass purchase later
+	-- CRITICAL FIX: Underground rapper now REQUIRES Celebrity gamepass!
+	-- User feedback: "free players can get underground rapper - missed monetization"
+	-- All celebrity career paths (rapper, streamer, influencer) now require the Celebrity gamepass
 	{ id = "underground_rapper", name = "Underground Rapper", company = "Independent", emoji = "🎤", salary = 250, minAge = 14, requirement = nil, category = "entertainment",
 		difficulty = 2, grantsFlags = { "rapper", "underground_artist", "hip_hop_experience", "pursuing_rap" }, isFameCareer = true,
-		-- requiresCelebrityGamepass = false -- FREE entry point to encourage engagement!
-		description = "Starting your rap career from the underground - entry level is FREE" },
+		requiresCelebrityGamepass = true,
+		description = "Starting your rap career from the underground" },
 	{ id = "local_rapper", name = "Local Rapper", company = "Local Scene", emoji = "📍", salary = 3000, minAge = 16, requirement = nil, category = "entertainment",
 		difficulty = 4, requiresFlags = { "underground_artist", "rapper" }, grantsFlags = { "local_fame", "music_industry" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
@@ -8200,70 +8201,82 @@ local JobCatalogList = {
 		requiresCelebrityGamepass = true,
 		description = "A true legend of hip-hop" },
 
-	-- INFLUENCER/CONTENT CREATOR CAREER PATH (FREE - no gamepass required!)
-	-- CRITICAL FIX: Consolidated new_creator and new_influencer into one entry point
+	-- INFLUENCER/CONTENT CREATOR CAREER PATH - REQUIRES CELEBRITY GAMEPASS!
+	-- CRITICAL FIX: ALL celebrity career paths now require Celebrity gamepass!
+	-- User feedback: "free players can get content creator - missed monetization"
 	{ id = "new_influencer", name = "New Content Creator", company = "Instagram/TikTok", emoji = "📱", salary = 0, minAge = 13, requirement = nil, category = "entertainment",
 		difficulty = 1, grantsFlags = { "content_creator", "social_media_presence", "influencer" }, isFameCareer = true,
-		description = "Just starting your content creation journey - entry point to influencer career!" },
+		requiresCelebrityGamepass = true,
+		description = "Just starting your content creation journey - requires Celebrity gamepass!" },
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- INFLUENCER CAREER PATH - COMPLETELY FREE!
-	-- CRITICAL FIX #540: User feedback "FREE PLAYERS CANT GET BORED"
-	-- Influencer is FREE - everyone wants to be an influencer, keeps them playing!
-	-- Celebrity gamepass is for HOLLYWOOD (actors, rappers, musicians)
+	-- INFLUENCER CAREER PATH - REQUIRES CELEBRITY GAMEPASS
+	-- CRITICAL FIX: All celebrity career paths are now premium
+	-- User feedback: "free players getting content creator = missed monetization"
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{ id = "micro_influencer", name = "Micro-Influencer", company = "Social Media", emoji = "📊", salary = 15000, minAge = 14, requirement = nil, category = "entertainment",
 		difficulty = 3, requiresFlags = { "content_creator" }, grantsFlags = { "influencer", "small_following" }, isFameCareer = true,
+		requiresCelebrityGamepass = true,
 		description = "Building a small but engaged following" },
 	-- CRITICAL FIX: Renamed from rising_influencer to growing_influencer to match OccupationScreen
 	-- This is a PROMOTION-ONLY job - you get it when your following grows, not by applying!
 	{ id = "growing_influencer", name = "Growing Influencer", company = "Social Media", emoji = "📈", salary = 50000, minAge = 16, requirement = nil, category = "entertainment",
 		difficulty = 3, requiresFlags = { "influencer", "small_following" }, grantsFlags = { "growing_audience", "brand_potential" }, isFameCareer = true,
+		requiresCelebrityGamepass = true,
 		description = "Your audience is growing fast! (Promotion from Micro-Influencer)" },
 	{ id = "established_influencer", name = "Established Influencer", company = "Brand Partnerships", emoji = "🤝", salary = 150000, minAge = 17, requirement = nil, category = "entertainment",
 		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
 		requiresFlags = { "growing_audience", "influencer", "brand_potential", "content_creator" }, grantsFlags = { "brand_deals", "influencer_marketing" }, isFameCareer = true,
+		requiresCelebrityGamepass = true,
 		description = "Brands want to work with you!" },
 	{ id = "major_influencer", name = "Major Influencer", company = "Management Agency", emoji = "⭐", salary = 750000, minAge = 18, requirement = nil, category = "entertainment",
 		difficulty = 5, -- CRITICAL FIX: Reduced from 7 to 5 for OR logic
 		requiresFlags = { "brand_deals", "influencer_marketing", "growing_audience" }, grantsFlags = { "major_following", "celebrity_status" }, isFameCareer = true,
+		requiresCelebrityGamepass = true,
 		description = "Millions of followers!" },
 	{ id = "mega_influencer", name = "Mega Influencer", company = "Global Brand", emoji = "🌟", salary = 5000000, minAge = 20, requirement = nil, category = "entertainment",
 		difficulty = 5, -- CRITICAL FIX: Reduced from 9 to 5 for OR logic
 		requiresFlags = { "major_following", "celebrity_status", "brand_deals" }, grantsFlags = { "mega_fame", "household_name" }, isFameCareer = true,
+		requiresCelebrityGamepass = true,
 		description = "A household name on social media!" },
 	-- CRITICAL FIX: Added influencer_icon to match OccupationScreen - THE TOP influencer job
 	{ id = "influencer_icon", name = "Social Media Icon", company = "Cultural Icon", emoji = "👑", salary = 50000000, minAge = 24, requirement = nil, category = "entertainment",
 		difficulty = 5,
 		requiresFlags = { "mega_fame", "household_name", "major_following", "celebrity_status" }, grantsFlags = { "social_media_icon", "cultural_icon", "influencer_legend" }, isFameCareer = true,
+		requiresCelebrityGamepass = true,
 		description = "THE TOP - Global social media icon with cultural influence!" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- STREAMER CAREER PATH - COMPLETELY FREE!
-	-- CRITICAL FIX #540: User feedback "FREE PLAYERS CANT GET BORED"
-	-- Streaming is FREE - super popular with young players, keeps them engaged!
-	-- They'll want God Mode when stats are low, or Time Machine for mistakes
+	-- STREAMER CAREER PATH - REQUIRES CELEBRITY GAMEPASS
+	-- CRITICAL FIX: ALL celebrity career paths now require Celebrity gamepass!
+	-- User feedback: "free players getting hobbyist streamer = missed monetization"
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Consolidated hobbyist_streamer and new_streamer into one entry point
 	{ id = "hobbyist_streamer", name = "Hobbyist Streamer", company = "Twitch", emoji = "🎮", salary = 0, minAge = 13, requirement = nil, category = "entertainment",
 		difficulty = 1, grantsFlags = { "streamer", "broadcaster", "pursuing_streaming" }, isFameCareer = true,
-		description = "Stream as a hobby - entry point to streaming career!" },
+		requiresCelebrityGamepass = true,
+		description = "Stream as a hobby - requires Celebrity gamepass!" },
 	{ id = "affiliate_streamer", name = "Affiliate Streamer", company = "Twitch", emoji = "💜", salary = 8000, minAge = 14, requirement = nil, category = "entertainment",
 		difficulty = 3, requiresFlags = { "streamer" }, grantsFlags = { "affiliate", "monetized" }, isFameCareer = true,
+		requiresCelebrityGamepass = true,
 		description = "Earned affiliate status!" },
 	{ id = "partner_streamer", name = "Partner Streamer", company = "Twitch", emoji = "✅", salary = 15000, minAge = 16, requirement = nil, category = "entertainment",
 		difficulty = 5, requiresFlags = { "affiliate" }, grantsFlags = { "partner", "verified_streamer" }, isFameCareer = true,
+		requiresCelebrityGamepass = true,
 		description = "Full partner with perks!" },
 	{ id = "popular_streamer", name = "Popular Streamer", company = "Multi-Platform", emoji = "📺", salary = 150000, minAge = 17, requirement = nil, category = "entertainment",
 		difficulty = 5, -- CRITICAL FIX: Reduced from 6 to 5 for OR logic
 		requiresFlags = { "partner", "verified_streamer", "affiliate", "streamer" }, grantsFlags = { "popular_broadcaster", "streaming_income" }, isFameCareer = true,
+		requiresCelebrityGamepass = true,
 		description = "Thousands watch your streams!" },
 	{ id = "famous_streamer", name = "Famous Streamer", company = "Exclusive Contract", emoji = "⭐", salary = 1000000, minAge = 18, requirement = nil, category = "entertainment",
 		difficulty = 5, -- CRITICAL FIX: Reduced from 8 to 5 for OR logic
 		requiresFlags = { "popular_broadcaster", "streaming_income", "partner" }, grantsFlags = { "famous_streamer", "platform_face" }, isFameCareer = true,
+		requiresCelebrityGamepass = true,
 		description = "One of the biggest streamers!" },
 	{ id = "streaming_legend", name = "Streaming Legend", company = "Hall of Fame", emoji = "👑", salary = 10000000, minAge = 22, requirement = nil, category = "entertainment",
 		difficulty = 5, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
 		requiresFlags = { "famous_streamer", "platform_face", "popular_broadcaster" }, grantsFlags = { "streaming_legend", "icon" }, isFameCareer = true,
+		requiresCelebrityGamepass = true,
 		description = "A legend of the streaming world!" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -24475,19 +24488,18 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		-- CRITICAL FIX: Show a helpful popup FIRST explaining what Time Machine does!
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		if not self:checkGamepassOwnership(player, "TIME_MACHINE") then
-			-- Show helpful popup explaining Time Machine FIRST
+			-- Show helpful popup explaining Time Machine
+			-- The client's suggestion banner has a "Purchase" button - 
+			-- DO NOT auto-prompt the Roblox purchase dialog!
+			-- BUG: "it instantly showed the gamepass purchase, didn't let me click purchase or continue"
+			-- The player needs time to read the info and CHOOSE to purchase.
 			task.delay(0.5, function()
 				if player and player.Parent then
 					self:showTimeMachineOffer(player, "jail")
 				end
 			end)
-			-- CRITICAL FIX: Reduced from 3s to 1.5s - show purchase prompt faster
-			-- Kids in jail are frustrated and want to get out NOW
-			task.delay(1.5, function()
-				if player and player.Parent then
-					self:promptGamepassPurchase(player, "TIME_MACHINE")
-				end
-			end)
+			-- REMOVED: Auto-prompt was too aggressive (1.5s auto-fired Roblox purchase dialog)
+			-- The client banner has a proper "Purchase" button the player can tap when ready
 		end
 	end
 
@@ -28780,6 +28792,36 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Path-unlocked jobs are GUARANTEED to hire you!
+	-- You earned this through story path progression - no random rejection.
+	-- BUG: "I applied for a path job and it said maybe next year - how they gonna reject me??"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if isPathUnlocked then
+		-- Skip the entire interview/rejection system - auto-hire
+		print(string.format("[JOB APPLICATION] PATH-UNLOCKED AUTO-HIRE: %s via %s path", actualJobId, pathId or "unknown"))
+		
+		appHistory.attempts = (appHistory.attempts or 0) + 1
+		appHistory.lastAttempt = state.Age or 0
+		state.JobApplications[actualJobId] = appHistory
+
+		-- Use the atomic job transition system for proper assignment
+		state.CareerInfo = state.CareerInfo or {}
+		state.Career = state.Career or {}
+		atomicJobTransition(state, job, "path_unlocked")
+		
+		local safeSalary = formatMoney(job.salary or 0)
+		local feed = string.format("🎉 You got the job as %s! (Salary: %s/year)", job.name or "employee", safeSalary)
+		self:pushState(player, feed)
+		return { 
+			success = true, 
+			message = feed,
+			jobName = job.name,
+			salary = job.salary,
+			pathUnlocked = true,
+		}
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Realistic job application system
 	-- Job acceptance should NOT be automatic - difficulty matters!
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -29300,28 +29342,21 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #563: Set rapper flags for rapper jobs
-	-- Underground rapper is FREE, all other rappers require celebrity_gamepass
+	-- ALL rapper jobs now require celebrity_gamepass (including underground_rapper)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isUndergroundRapperJob = jobIdLower == "underground_rapper"
 	local hasCelebrityGP = state.Flags.celebrity_gamepass == true
 	
 	if jobIdLower:find("rapper") or jobNameLower:find("rapper") or jobNameLower:find("hip.?hop") then
-		-- Basic rap flags (FREE for underground, requires gamepass for others)
-		if isUndergroundRapperJob then
-			-- Underground rapper is FREE
-			state.Flags.underground_rapper = true
-			state.Flags.pursuing_rap = true
-			state.Flags.hip_hop_experience = true
-			state.FameState.careerPath = "underground_rapper"
-			state.FameState.careerName = job.name
-		elseif hasCelebrityGP then
-			-- Premium rapper - requires gamepass
+		if hasCelebrityGP then
+			-- All rapper jobs - requires gamepass (including underground)
 			state.Flags.rapper = true
+			state.Flags.underground_rapper = isUndergroundRapperJob or state.Flags.underground_rapper
 			state.Flags.pursuing_rap = true
 			state.Flags.hip_hop_experience = true
-			state.Flags.music_experience = true
+			state.Flags.music_experience = not isUndergroundRapperJob or nil
 			state.Flags.pursuing_fame = true
-			state.FameState.careerPath = "rapper"
+			state.FameState.careerPath = isUndergroundRapperJob and "underground_rapper" or "rapper"
 			state.FameState.careerName = job.name
 			state.FameState.isFamous = true
 			-- Initialize stats if they don't exist

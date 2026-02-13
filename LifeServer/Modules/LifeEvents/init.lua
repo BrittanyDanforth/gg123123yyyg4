@@ -3283,6 +3283,10 @@ local function calculateEventWeight(event, state)
 		end
 	end
 	
+	-- NOTE: Premium integrated events get their frequency from the dedicated
+	-- injection check in the event selection function (~25% chance/year for adults).
+	-- No weight boost needed here - they compete normally when not injected.
+	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #65/#66: Age-appropriate milestone boosting
 	-- Boost events based on how appropriate they are for current age
@@ -7055,6 +7059,44 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- PREMIUM INTEGRATED EVENTS - Same pattern as rapper/creator event injection
+	-- These are real life events (health crises, career moments, social situations)
+	-- with an optional premium choice alongside free choices. They're not ads.
+	-- ~25% chance each year for adults (age 18+) to pull from premium pool.
+	-- That works out to roughly 1 premium event every 4 years on average -
+	-- frequent enough that players see gamepass value, rare enough to never feel
+	-- spammy. The events are genuinely fun regardless of whether you buy.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if age >= 18 and RANDOM_LOCAL:NextNumber() < 0.25 then
+		-- Build pool of eligible premium events from ALL categories
+		local eligiblePremium = {}
+		for catName, catEvents in pairs(EventsByCategory) do
+			for _, event in ipairs(catEvents) do
+				if event._source == "PremiumIntegratedEvents" then
+					if canEventTrigger(event, state) then
+						local occ = (history.occurrences[event.id] or 0)
+						if occ == 0 or (not event.oneTime and occ < (event.maxOccurrences or 5)) then
+							-- Prefer unseen events (2x weight) for variety
+							local w = occ == 0 and 2 or 1
+							for _ = 1, w do
+								table.insert(eligiblePremium, event)
+							end
+						end
+					end
+				end
+			end
+		end
+
+		if #eligiblePremium > 0 then
+			local chosen = eligiblePremium[RANDOM_LOCAL:NextInteger(1, #eligiblePremium)]
+			table.insert(selectedEvents, chosen)
+			recordEventShown(state, chosen)
+			return selectedEvents
+		end
+		-- If no eligible premium events, fall through to normal selection
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: ROYALTY GETS ROYAL MILESTONES FIRST!
 	-- User complaint: "THE ROYALTY BARELY CHANGES STUFF BRUH LIKE ENSURE ROYATLTY IN BEGINNING OF LIFE WORKS GREAT"
 	-- Royals should ONLY see royal-specific events, not normal school/life events!
@@ -9277,9 +9319,55 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 			negativeStatCount = negativeStatCount + 1
 		end
 	end
-	-- Only suggest GO_BACK for truly BAD outcomes: 20+ total stat loss across multiple stats
-	-- Single stat drops (like -5 Happiness from a boring event) should NOT trigger this
-	if totalNegativeStats >= 20 and negativeStatCount >= 2 then
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Detect DEATH/PASSING events - these should NEVER offer GO_BACK!
+	-- You can't undo someone dying. Instead, promote God Mode with a "revive" message.
+	-- BUG: "Losing a Parent got undo this and try a different choice! but people passing 
+	-- away shouldn't get undo - they're gonna die anyway"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local eventId = eventDef and eventDef.id or ""
+	local eventTitle = eventDef and eventDef.title or ""
+	local isDeathEvent = false
+	if type(eventId) == "string" then
+		isDeathEvent = eventId:find("passes_away") or eventId:find("death") or eventId:find("dies")
+			or eventId:find("funeral") or eventId:find("deceased") or eventId:find("terminal")
+			or eventId:find("lost_parent") or eventId:find("pet_death") or eventId:find("pet_dies")
+			or eventId:find("losing_parent") or eventId:find("spouse_dies")
+	end
+	if not isDeathEvent and type(eventTitle) == "string" then
+		isDeathEvent = eventTitle:find("Losing a Parent") or eventTitle:find("Passed Away")
+			or eventTitle:find("Death") or eventTitle:find("Funeral") or eventTitle:find("R.I.P")
+	end
+	-- Also check the choice's setFlags for death indicators
+	if not isDeathEvent and choice and choice.setFlags then
+		for flagName, _ in pairs(choice.setFlags) do
+			if type(flagName) == "string" and (
+				flagName:find("deceased") or flagName:find("_died") or flagName:find("lost_both_parents")
+				or flagName:find("recently_bereaved") or flagName:find("orphan")
+				or flagName:find("pet_dead") or flagName:find("_passed")
+			) then
+				isDeathEvent = true
+				break
+			end
+		end
+	end
+	
+	if isDeathEvent then
+		-- Death events: promote God Mode (revive/protect) instead of Go Back
+		if not (state.GamepassOwnership or {}).godMode then
+			table.insert(outcome.suggestedProducts, {
+				key = "GOD_MODE",
+				reason = "death_event",
+				message = "⚡ With God Mode you can protect your loved ones and control fate!",
+				priority = 8,
+				isGamepass = true,
+			})
+		end
+		-- Do NOT offer GO_BACK for death events - you can't undo death
+	elseif totalNegativeStats >= 20 and negativeStatCount >= 2 then
+		-- Only suggest GO_BACK for truly BAD outcomes: 20+ total stat loss across multiple stats
+		-- Single stat drops (like -5 Happiness from a boring event) should NOT trigger this
 		table.insert(outcome.suggestedProducts, {
 			key = "GO_BACK",
 			reason = "bad_outcome",
