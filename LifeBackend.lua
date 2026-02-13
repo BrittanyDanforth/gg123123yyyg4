@@ -28792,6 +28792,36 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Path-unlocked jobs are GUARANTEED to hire you!
+	-- You earned this through story path progression - no random rejection.
+	-- BUG: "I applied for a path job and it said maybe next year - how they gonna reject me??"
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if isPathUnlocked then
+		-- Skip the entire interview/rejection system - auto-hire
+		print(string.format("[JOB APPLICATION] PATH-UNLOCKED AUTO-HIRE: %s via %s path", actualJobId, pathId or "unknown"))
+		
+		appHistory.attempts = (appHistory.attempts or 0) + 1
+		appHistory.lastAttempt = state.Age or 0
+		state.JobApplications[actualJobId] = appHistory
+
+		-- Use the atomic job transition system for proper assignment
+		state.CareerInfo = state.CareerInfo or {}
+		state.Career = state.Career or {}
+		atomicJobTransition(state, job, "path_unlocked")
+		
+		local safeSalary = formatMoney(job.salary or 0)
+		local feed = string.format("🎉 You got the job as %s! (Salary: %s/year)", job.name or "employee", safeSalary)
+		self:pushState(player, feed)
+		return { 
+			success = true, 
+			message = feed,
+			jobName = job.name,
+			salary = job.salary,
+			pathUnlocked = true,
+		}
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Realistic job application system
 	-- Job acceptance should NOT be automatic - difficulty matters!
 	-- ═══════════════════════════════════════════════════════════════════════════════
