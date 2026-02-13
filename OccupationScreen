@@ -402,8 +402,9 @@ local JobCategories = {
 	{ id = "racing", name = "Racing", emoji = "🏎️" },
 	{ id = "hacker", name = "Hacker/Cyber", emoji = "💻🔓" },
 	{ id = "esports", name = "Esports/Gaming", emoji = "🎮" },
-	-- CRITICAL FIX #651-652: CELEBRITY CAREERS (Celebrity Gamepass)
-	{ id = "celebrity", name = "Celebrity/Fame", emoji = "⭐" },
+	-- CRITICAL FIX: Removed duplicate "celebrity" entry that was added at line 385.
+	-- Having two { id = "celebrity" } entries caused the category chip to appear TWICE
+	-- in the filter bar, confusing players.
 }
 
 -- Job Data - Must match server's JobListings IDs exactly!
@@ -6426,12 +6427,17 @@ function OccupationScreen:populateJobs()
 			end
 		end
 		-- CRITICAL FIX: Also check if there's a last career stored in flags
-		local state = self.state or {}
-		if previousJobName == "Unknown Career" and state.Flags then
-			if state.Flags.last_career then
-				previousJobName = state.Flags.last_career
-			elseif state.Flags.previous_job_title then
-				previousJobName = state.Flags.previous_job_title
+		-- BUG FIX: Was using self.state (doesn't exist!) instead of self.playerState
+		-- This caused "Former Unknown Career" for ALL retired players because
+		-- self.state was always {} and state.Flags was always nil
+		local playerFlags = self.playerState and self.playerState.Flags or {}
+		if previousJobName == "Unknown Career" then
+			if playerFlags.last_career then
+				previousJobName = playerFlags.last_career
+			elseif playerFlags.previous_job_title then
+				previousJobName = playerFlags.previous_job_title
+			elseif playerFlags.last_job_name then
+				previousJobName = playerFlags.last_job_name
 			end
 		end
 		local fameState = self:getFameState()
@@ -9231,8 +9237,9 @@ end
 
 function OccupationScreen:addFeed(message)
 	-- Helper to add feed messages
-	if self.state and self.state.PendingFeed then
-		table.insert(self.state.PendingFeed, message)
+	-- BUG FIX: Was using self.state (doesn't exist) instead of self.playerState
+	if self.playerState and self.playerState.PendingFeed then
+		table.insert(self.playerState.PendingFeed, message)
 	end
 	log("FEED: " .. message)
 end
@@ -9430,8 +9437,9 @@ function OccupationScreen:createLockedJobCard(parent, job, order, lockReason)
 			end
 		end)
 		
-		-- Safety: disconnect listener after 60 seconds if no response
-		task.delay(60, function()
+		-- Safety: disconnect listener after 30 seconds if no response
+		-- CRITICAL FIX: Reduced from 60s to 30s to match other safety timeouts
+		task.delay(30, function()
 			if conn then conn:Disconnect() conn = nil end
 		end)
 	end)

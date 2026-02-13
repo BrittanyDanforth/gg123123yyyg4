@@ -4595,17 +4595,19 @@ function LifeBackend:performExtraLifeRevival(player, state)
 
 	print("[LifeBackend] EXTRA_LIFE REVIVAL: Player", player.Name, "continues at age", currentAge, "with 75% health")
 
+	-- CRITICAL BUG FIX: Return values referenced undefined variables!
+	-- fullMessage, newAge, oldAge, actualYearsBack were from the OLD implementation
+	-- that rolled back years. Now we continue at EXACT same age so those don't exist.
+	-- This was causing nil errors in the return payload.
 	return {
 		success = true,
-		message = fullMessage,
+		message = survivalMessage,
 		revived = true,
 		showPopup = true,
 		emoji = "💖",
 		title = "💖 SECOND CHANCE AT LIFE!",
-		body = fullMessage,
-		newAge = newAge,
-		oldAge = oldAge,
-		yearsBack = actualYearsBack,
+		body = survivalMessage,
+		continuedAge = currentAge,
 	}
 end
 
@@ -19860,8 +19862,10 @@ function LifeBackend:checkNaturalDeath(state)
 
 		-- CRITICAL FIX #925: Prompt EXTRA_LIFE purchase for next time!
 		-- They just died - they might want one for their next character
+		-- CRITICAL FIX: Reduced from 2s to 1s - death screen appears fast,
+		-- player is emotionally engaged, don't make them wait!
 		if player and self.gamepassSystem then
-			task.delay(2, function()
+			task.delay(1, function()
 				if player and player.Parent then
 					self.gamepassSystem:promptProduct(player, "EXTRA_LIFE")
 				end
@@ -23597,13 +23601,16 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 		-- CRITICAL FIX: Show helpful popup FIRST explaining what Time Machine does!
 		if not hasTimeMachineGamepass and self.gamepassSystem then
 			-- Show helpful popup explaining Time Machine FIRST
-			task.delay(1, function()
+			task.delay(0.5, function()
 				if player and player.Parent then
 					self:showTimeMachineOffer(player, "death")
 				end
 			end)
-			-- Then prompt purchase after player sees the explanation
-			task.delay(4, function()
+			-- CRITICAL FIX: Reduced from 4s to 2s - kids are FAST!
+			-- 4 seconds felt like an eternity after dying. By then they've
+			-- already clicked "Start New Life" and missed the Time Machine offer.
+			-- 2 seconds gives enough time to read the explanation popup.
+			task.delay(2, function()
 				if player and player.Parent then
 					self.gamepassSystem:promptGamepass(player, "TIME_MACHINE")
 				end
@@ -24070,12 +24077,15 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		if result and result.suggestedProducts and #result.suggestedProducts > 0 and player then
 			local topSuggestion = result.suggestedProducts[1]
 			if topSuggestion and topSuggestion.key then
-				-- Check cooldown: don't show same suggestion more than once per 5 minutes
+				-- Check cooldown: don't show same suggestion too often
+				-- CRITICAL FIX: Reduced from 300s (5 min) to 60s (1 min)
+				-- 5 minutes was too long - players forget about suggestions
+				-- 60s prevents spam while keeping suggestions visible and relevant
 				self._suggestedProductCooldowns = self._suggestedProductCooldowns or {}
 				local cdKey = player.UserId .. "_" .. topSuggestion.key
 				local lastShown = self._suggestedProductCooldowns[cdKey]
 				local now = os.clock()
-				if not lastShown or (now - lastShown) > 300 then -- 5 minute cooldown
+				if not lastShown or (now - lastShown) > 60 then -- 60 second cooldown
 					-- Skip if player already owns this gamepass
 					local shouldShow = true
 					if topSuggestion.isGamepass then
@@ -24471,8 +24481,9 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 					self:showTimeMachineOffer(player, "jail")
 				end
 			end)
-			-- Then prompt purchase after player sees the explanation
-			task.delay(3, function()
+			-- CRITICAL FIX: Reduced from 3s to 1.5s - show purchase prompt faster
+			-- Kids in jail are frustrated and want to get out NOW
+			task.delay(1.5, function()
 				if player and player.Parent then
 					self:promptGamepassPurchase(player, "TIME_MACHINE")
 				end
