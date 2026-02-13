@@ -3077,199 +3077,258 @@ createStatCard({ key = "Looks",     icon = "💄", col = C.Pink   }, statsRight,
 ----------------------------------------------------------------
 
 ;(function()
--- God Mode overlay for in-game editing
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- GOD MODE EDITOR - Fully reworked UI
+-- Modern, centered, mobile-first design. All same functionality preserved.
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+-- Responsive sizing
+local isTiny = Device.IS_TINY_PHONE
+local isSmall = Device.IS_SMALL_PHONE
+local MODAL_W = isTiny and 300 or (isSmall and 340 or 380)
+local SCROLL_H = isTiny and 360 or (isSmall and 420 or 480)
+local PAD = isTiny and 14 or 18
+local GOLD = Color3.fromRGB(234, 179, 8)
+local GOLD_LIGHT = Color3.fromRGB(254, 249, 195)
+local GOLD_DARK = Color3.fromRGB(161, 98, 7)
+
+-- Overlay (dimmed background)
 GodModeUI.overlay = Instance.new("Frame")
 GodModeUI.overlay.Name = "GodModeOverlay"
 GodModeUI.overlay.Size = UDim2.fromScale(1, 1)
 GodModeUI.overlay.BackgroundColor3 = Color3.new(0, 0, 0)
-GodModeUI.overlay.BackgroundTransparency = 0.35
+GodModeUI.overlay.BackgroundTransparency = 0.4
 GodModeUI.overlay.Visible = false
 GodModeUI.overlay.ZIndex = 150
 GodModeUI.overlay.Parent = mainContainer
 
--- CRITICAL FIX #163 & #275: Create God Mode Button in header area
--- CRITICAL FIX #275: Better mobile positioning - centered in header right side
--- CRITICAL FIX #317: Moved button LEFT to avoid overlapping cash display
-local godModeBtnSize = Device.IS_TINY_PHONE and 28 or (Device.IS_SMALL_PHONE and 30 or 34)
+-- Header button (⚡ in top bar)
+local godModeBtnSize = isTiny and 28 or (isSmall and 32 or 36)
 GodModeUI.button = Instance.new("TextButton")
 GodModeUI.button.Name = "GodModeBtn"
 GodModeUI.button.Size = UDim2.new(0, godModeBtnSize, 0, godModeBtnSize)
--- Position: More to the left to avoid cash overlap - increased offset significantly
-local godModeBtnOffset = Device.IS_TINY_PHONE and 95 or (Device.IS_SMALL_PHONE and 110 or 140)
+local godModeBtnOffset = isTiny and 95 or (isSmall and 110 or 140)
 GodModeUI.button.Position = UDim2.new(1, -(godModeBtnSize + godModeBtnOffset), 0.5, 0)
-GodModeUI.button.AnchorPoint = Vector2.new(0, 0.5) -- Center vertically
-GodModeUI.button.BackgroundColor3 = Color3.fromRGB(253, 230, 138)
+GodModeUI.button.AnchorPoint = Vector2.new(0, 0.5)
+GodModeUI.button.BackgroundColor3 = GOLD_LIGHT
 GodModeUI.button.Text = "⚡"
-GodModeUI.button.TextSize = Device.IS_TINY_PHONE and 16 or 18
+GodModeUI.button.TextSize = isTiny and 16 or 20
+GodModeUI.button.Font = Enum.Font.GothamBold
 GodModeUI.button.ZIndex = 8
-GodModeUI.button.Visible = false -- Hidden by default, shown if GamepassCache.godMode
+GodModeUI.button.Visible = false
 GodModeUI.button.Parent = headerBar
-corner(GodModeUI.button, godModeBtnSize/2)
-stroke(GodModeUI.button, 2, 0, Color3.fromRGB(217, 119, 6))
+corner(GodModeUI.button, godModeBtnSize / 2)
+stroke(GodModeUI.button, 2, 0, GOLD)
 
--- God Mode button hover effect
-GodModeUI.button.MouseEnter:Connect(function()
-	GodModeUI.button.BackgroundColor3 = Color3.fromRGB(252, 211, 77)
-end)
-GodModeUI.button.MouseLeave:Connect(function()
-	GodModeUI.button.BackgroundColor3 = Color3.fromRGB(253, 230, 138)
-end)
+GodModeUI.button.MouseEnter:Connect(function() GodModeUI.button.BackgroundColor3 = Color3.fromRGB(253, 224, 71) end)
+GodModeUI.button.MouseLeave:Connect(function() GodModeUI.button.BackgroundColor3 = GOLD_LIGHT end)
 
--- Update God Mode button visibility
 updateGodModeButtonAppearance = function()
 	refreshGodModeStatus()
-	if GodModeUI.button then
-		GodModeUI.button.Visible = GamepassCache.godMode
-	end
+	if GodModeUI.button then GodModeUI.button.Visible = GamepassCache.godMode end
 end
 
--- Create the God Mode Modal
--- CRITICAL FIX #316: Wider modal to fit buttons properly
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- MODAL CARD - Perfectly centered, rounded, with gold accent header
+-- ═══════════════════════════════════════════════════════════════════════════════
 local godModeModal = Instance.new("Frame")
 godModeModal.Name = "GodModeModal"
-godModeModal.Size = UDim2.new(0, Device.IS_TINY_PHONE and 320 or 420, 0, 0)
+godModeModal.Size = UDim2.new(0, MODAL_W, 0, 0)
 godModeModal.AutomaticSize = Enum.AutomaticSize.Y
 godModeModal.AnchorPoint = Vector2.new(0.5, 0.5)
-godModeModal.Position = UDim2.new(0.5, 0, 0.5, 0)
+godModeModal.Position = UDim2.fromScale(0.5, 0.5)
 godModeModal.BackgroundColor3 = C.White
 godModeModal.ZIndex = 151
 godModeModal.Parent = GodModeUI.overlay
-corner(godModeModal, 16)
-stroke(godModeModal, 1, 0.85, C.Gray200)
+corner(godModeModal, 20)
 
--- CRITICAL FIX #316: More padding for better layout
-local modalPad = Instance.new("UIPadding")
-modalPad.PaddingTop = UDim.new(0, 16)
-modalPad.PaddingBottom = UDim.new(0, 16)
-modalPad.PaddingLeft = UDim.new(0, 20)
-modalPad.PaddingRight = UDim.new(0, 20)
-modalPad.Parent = godModeModal
+-- Subtle shadow via stroke
+stroke(godModeModal, 1, 0.7, C.Gray300)
 
+-- Gold accent header bar
+local headerAccent = Instance.new("Frame")
+headerAccent.Name = "HeaderAccent"
+headerAccent.Size = UDim2.new(1, 0, 0, isTiny and 52 or 60)
+headerAccent.BackgroundColor3 = GOLD
+headerAccent.ZIndex = 152
+headerAccent.Parent = godModeModal
+corner(headerAccent, 20)
+-- Bottom clip so only top corners are rounded
+local headerClip = Instance.new("Frame")
+headerClip.Size = UDim2.new(1, 0, 0, 20)
+headerClip.Position = UDim2.new(0, 0, 1, -20)
+headerClip.BackgroundColor3 = GOLD
+headerClip.BorderSizePixel = 0
+headerClip.ZIndex = 152
+headerClip.Parent = headerAccent
+
+-- Title in header
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, -PAD * 2, 1, 0)
+titleLabel.Position = UDim2.new(0, PAD, 0, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextSize = isTiny and 16 or 20
+titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Text = "⚡ God Mode Editor"
+titleLabel.ZIndex = 153
+titleLabel.Parent = headerAccent
+
+-- Close X button in header
+local closeX = Instance.new("TextButton")
+closeX.Size = UDim2.new(0, isTiny and 28 or 34, 0, isTiny and 28 or 34)
+closeX.Position = UDim2.new(1, -(isTiny and 36 or 42), 0.5, 0)
+closeX.AnchorPoint = Vector2.new(0, 0.5)
+closeX.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+closeX.BackgroundTransparency = 0.7
+closeX.Text = "✕"
+closeX.TextColor3 = C.White
+closeX.Font = Enum.Font.GothamBold
+closeX.TextSize = isTiny and 14 or 16
+closeX.ZIndex = 154
+closeX.AutoButtonColor = false
+closeX.Parent = headerAccent
+corner(closeX, (isTiny and 28 or 34) / 2)
+
+-- Scrollable content area
 local modalScroll = Instance.new("ScrollingFrame")
-modalScroll.Size = UDim2.new(1, 0, 0, Device.IS_TINY_PHONE and 350 or 450)
+modalScroll.Size = UDim2.new(1, 0, 0, SCROLL_H)
+modalScroll.Position = UDim2.new(0, 0, 0, isTiny and 52 or 60)
 modalScroll.BackgroundTransparency = 1
-modalScroll.ScrollBarThickness = 4
+modalScroll.ScrollBarThickness = 3
+modalScroll.ScrollBarImageColor3 = GOLD
 modalScroll.CanvasSize = UDim2.new(1, 0, 0, 0)
 modalScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 modalScroll.ZIndex = 152
 modalScroll.Parent = godModeModal
+local scrollPad = Instance.new("UIPadding")
+scrollPad.PaddingTop = UDim.new(0, 12)
+scrollPad.PaddingBottom = UDim.new(0, PAD)
+scrollPad.PaddingLeft = UDim.new(0, PAD)
+scrollPad.PaddingRight = UDim.new(0, PAD)
+scrollPad.Parent = modalScroll
 
 local modalLayout = Instance.new("UIListLayout")
-modalLayout.FillDirection = Enum.FillDirection.Vertical
+modalLayout.Padding = UDim.new(0, isTiny and 10 or 14)
 modalLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-modalLayout.Padding = UDim.new(0, 10)
 modalLayout.Parent = modalScroll
 
--- Title
-local titleLabel = Instance.new("TextLabel")
-titleLabel.Size = UDim2.new(1, 0, 0, 30)
-titleLabel.BackgroundTransparency = 1
-titleLabel.Font = F.Title
-titleLabel.TextSize = textSize(20)
-titleLabel.TextColor3 = C.Gray800
-titleLabel.Text = "⚡ God Mode Editor"
-titleLabel.ZIndex = 153
-titleLabel.LayoutOrder = 0
-titleLabel.Parent = modalScroll
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- STAT SLIDERS - Clean rows with colored fill bars
+-- ═══════════════════════════════════════════════════════════════════════════════
+local sectionTitle1 = Instance.new("TextLabel")
+sectionTitle1.Size = UDim2.new(1, 0, 0, 22)
+sectionTitle1.BackgroundTransparency = 1
+sectionTitle1.Font = Enum.Font.GothamBold
+sectionTitle1.TextSize = isTiny and 13 or 15
+sectionTitle1.TextColor3 = GOLD_DARK
+sectionTitle1.TextXAlignment = Enum.TextXAlignment.Left
+sectionTitle1.Text = "📊 Edit Stats"
+sectionTitle1.ZIndex = 153
+sectionTitle1.LayoutOrder = 1
+sectionTitle1.Parent = modalScroll
 
--- Subtitle
-local subtitleLabel = Instance.new("TextLabel")
-subtitleLabel.Size = UDim2.new(1, 0, 0, 20)
-subtitleLabel.BackgroundTransparency = 1
-subtitleLabel.Font = F.Body
-subtitleLabel.TextSize = textSize(12)
-subtitleLabel.TextColor3 = C.Gray500
-subtitleLabel.Text = "Edit stats, cure diseases, and more!"
-subtitleLabel.ZIndex = 153
-subtitleLabel.LayoutOrder = 1
-subtitleLabel.Parent = modalScroll
-
--- STAT SLIDERS SECTION
 local statSection = Instance.new("Frame")
 statSection.Size = UDim2.new(1, 0, 0, 0)
 statSection.AutomaticSize = Enum.AutomaticSize.Y
-statSection.BackgroundTransparency = 1
+statSection.BackgroundColor3 = C.Gray50 or Color3.fromRGB(249, 250, 251)
 statSection.ZIndex = 152
 statSection.LayoutOrder = 2
 statSection.Parent = modalScroll
+corner(statSection, 12)
+local statPad = Instance.new("UIPadding")
+statPad.PaddingTop = UDim.new(0, 8)
+statPad.PaddingBottom = UDim.new(0, 8)
+statPad.PaddingLeft = UDim.new(0, 10)
+statPad.PaddingRight = UDim.new(0, 10)
+statPad.Parent = statSection
 
 local statLayout = Instance.new("UIListLayout")
-statLayout.Padding = UDim.new(0, 8)
+statLayout.Padding = UDim.new(0, isTiny and 6 or 8)
 statLayout.Parent = statSection
 
 local godModeStatInputs = {}
 local stats = {
-	{ key = "Happiness", emoji = "😊", color = C.Yellow },
-	{ key = "Health", emoji = "❤️", color = C.Red },
-	{ key = "Smarts", emoji = "🧠", color = C.Purple },
-	{ key = "Looks", emoji = "💄", color = C.Pink },
+	{ key = "Happiness", emoji = "😊", color = Color3.fromRGB(234, 179, 8) },
+	{ key = "Health", emoji = "❤️", color = Color3.fromRGB(239, 68, 68) },
+	{ key = "Smarts", emoji = "🧠", color = Color3.fromRGB(139, 92, 246) },
+	{ key = "Looks", emoji = "💄", color = Color3.fromRGB(236, 72, 153) },
 }
 
 for i, stat in ipairs(stats) do
+	local rowH = isTiny and 34 or 40
 	local row = Instance.new("Frame")
-	-- CRITICAL FIX: Better row sizing for mobile
-	local rowHeight = Device.IS_TINY_PHONE and 36 or 42
-	row.Size = UDim2.new(1, 0, 0, rowHeight)
+	row.Size = UDim2.new(1, 0, 0, rowH)
 	row.BackgroundTransparency = 1
 	row.LayoutOrder = i
 	row.ZIndex = 153
 	row.Parent = statSection
-	
+
+	-- Label (emoji + name)
+	local lblW = isTiny and 68 or 82
 	local lbl = Instance.new("TextLabel")
-	-- CRITICAL FIX: Responsive label width for mobile
-	local lblWidth = Device.IS_TINY_PHONE and 70 or 85
-	lbl.Size = UDim2.new(0, lblWidth, 1, 0)
+	lbl.Size = UDim2.new(0, lblW, 1, 0)
 	lbl.BackgroundTransparency = 1
-	lbl.Font = F.Medium
-	lbl.TextSize = Device.IS_TINY_PHONE and 12 or 14
+	lbl.Font = Enum.Font.GothamMedium
+	lbl.TextSize = isTiny and 11 or 13
 	lbl.TextColor3 = C.Gray700
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.Text = stat.emoji .. " " .. stat.key
 	lbl.ZIndex = 154
 	lbl.Parent = row
-	
+
+	-- Value input box (right side)
+	local inputW = isTiny and 34 or 40
+	local inputH = isTiny and 24 or 28
+	local valInput = Instance.new("TextBox")
+	valInput.Size = UDim2.new(0, inputW, 0, inputH)
+	valInput.Position = UDim2.new(1, 0, 0.5, 0)
+	valInput.AnchorPoint = Vector2.new(1, 0.5)
+	valInput.BackgroundColor3 = C.White
+	valInput.Font = Enum.Font.GothamBold
+	valInput.TextSize = isTiny and 11 or 13
+	valInput.TextColor3 = stat.color
+	valInput.Text = "50"
+	valInput.ZIndex = 155
+	valInput.Parent = row
+	corner(valInput, 6)
+	stroke(valInput, 1, 0.8, C.Gray200)
+
+	-- Slider track (between label and input)
+	local sliderGap = 6
+	local sliderH = isTiny and 14 or 18
 	local sliderBg = Instance.new("Frame")
-	-- CRITICAL FIX: Better slider positioning for mobile - centered vertically
-	local sliderOffset = Device.IS_TINY_PHONE and 75 or 90
-	local sliderPadding = Device.IS_TINY_PHONE and 115 or 135
-	local sliderHeight = Device.IS_TINY_PHONE and 18 or 22
-	sliderBg.Size = UDim2.new(1, -sliderPadding, 0, sliderHeight)
-	sliderBg.Position = UDim2.new(0, sliderOffset, 0.5, -sliderHeight/2)
+	sliderBg.Size = UDim2.new(1, -(lblW + inputW + sliderGap * 2), 0, sliderH)
+	sliderBg.Position = UDim2.new(0, lblW + sliderGap, 0.5, 0)
+	sliderBg.AnchorPoint = Vector2.new(0, 0.5)
 	sliderBg.BackgroundColor3 = C.Gray200
 	sliderBg.ZIndex = 154
 	sliderBg.Parent = row
-	corner(sliderBg, 6)
-	
+	corner(sliderBg, sliderH / 2)
+
 	local sliderFill = Instance.new("Frame")
 	sliderFill.Size = UDim2.new(0.5, 0, 1, 0)
 	sliderFill.BackgroundColor3 = stat.color
 	sliderFill.ZIndex = 155
 	sliderFill.Parent = sliderBg
-	corner(sliderFill, 6)
-	
-	local valInput = Instance.new("TextBox")
-	-- CRITICAL FIX: Better input box sizing for mobile - properly centered
-	local inputW = Device.IS_TINY_PHONE and 36 or 42
-	local inputH = Device.IS_TINY_PHONE and 24 or 30
-	valInput.Size = UDim2.new(0, inputW, 0, inputH)
-	valInput.Position = UDim2.new(1, -inputW, 0.5, -inputH/2)
-	valInput.AnchorPoint = Vector2.new(0, 0) -- Explicitly anchor top-left
-	valInput.BackgroundColor3 = C.Gray100
-	valInput.Font = F.Medium
-	valInput.TextSize = Device.IS_TINY_PHONE and 12 or 14
-	valInput.TextColor3 = C.Gray800
-	valInput.Text = "50"
-	valInput.ZIndex = 154
-	valInput.Parent = row
-	corner(valInput, 6)
-	
+	corner(sliderFill, sliderH / 2)
+
 	godModeStatInputs[stat.key] = { input = valInput, fill = sliderFill, bg = sliderBg }
-	
-	-- Slider drag functionality
+
+	-- Drag functionality (works for both mouse and touch)
 	local dragging = false
+	local function updateSlider(posX)
+		local relX = math.clamp((posX - sliderBg.AbsolutePosition.X) / sliderBg.AbsoluteSize.X, 0, 1)
+		local newVal = math.floor(relX * 100)
+		valInput.Text = tostring(newVal)
+		sliderFill.Size = UDim2.new(relX, 0, 1, 0)
+	end
+
 	sliderBg.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging = true
+			updateSlider(input.Position.X)
 		end
 	end)
 	sliderBg.InputEnded:Connect(function(input)
@@ -3279,70 +3338,54 @@ for i, stat in ipairs(stats) do
 	end)
 	sliderBg.InputChanged:Connect(function(input)
 		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-			local relX = math.clamp((input.Position.X - sliderBg.AbsolutePosition.X) / sliderBg.AbsoluteSize.X, 0, 1)
-			local newVal = math.floor(relX * 100)
-			valInput.Text = tostring(newVal)
-			sliderFill.Size = UDim2.new(relX, 0, 1, 0)
+			updateSlider(input.Position.X)
 		end
 	end)
-	
+
 	valInput.FocusLost:Connect(function()
 		local val = math.clamp(tonumber(valInput.Text) or 50, 0, 100)
 		valInput.Text = tostring(val)
-		sliderFill.Size = UDim2.new(val/100, 0, 1, 0)
+		sliderFill.Size = UDim2.new(val / 100, 0, 1, 0)
 	end)
 end
 
--- QUICK ACTIONS SECTION
-local actionsTitle = Instance.new("TextLabel")
-actionsTitle.Size = UDim2.new(1, 0, 0, 30)
-actionsTitle.BackgroundTransparency = 1
-actionsTitle.Font = F.Title
-actionsTitle.TextSize = textSize(16)
-actionsTitle.TextColor3 = C.Gray700
-actionsTitle.Text = "🛠️ Quick Actions"
-actionsTitle.ZIndex = 153
-actionsTitle.LayoutOrder = 3
-actionsTitle.Parent = modalScroll
-
--- CRITICAL FIX: Wrapper frame to center the grid
-local actionsGridWrapper = Instance.new("Frame")
-actionsGridWrapper.Size = UDim2.new(1, 0, 0, 0)
-actionsGridWrapper.AutomaticSize = Enum.AutomaticSize.Y
-actionsGridWrapper.BackgroundTransparency = 1
-actionsGridWrapper.ZIndex = 152
-actionsGridWrapper.LayoutOrder = 4
-actionsGridWrapper.Parent = modalScroll
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- QUICK ACTIONS - Clean 2-column grid of action buttons
+-- ═══════════════════════════════════════════════════════════════════════════════
+local sectionTitle2 = Instance.new("TextLabel")
+sectionTitle2.Size = UDim2.new(1, 0, 0, 22)
+sectionTitle2.BackgroundTransparency = 1
+sectionTitle2.Font = Enum.Font.GothamBold
+sectionTitle2.TextSize = isTiny and 13 or 15
+sectionTitle2.TextColor3 = GOLD_DARK
+sectionTitle2.TextXAlignment = Enum.TextXAlignment.Left
+sectionTitle2.Text = "🛠 Quick Actions"
+sectionTitle2.ZIndex = 153
+sectionTitle2.LayoutOrder = 3
+sectionTitle2.Parent = modalScroll
 
 local actionsGrid = Instance.new("Frame")
 actionsGrid.Size = UDim2.new(1, 0, 0, 0)
 actionsGrid.AutomaticSize = Enum.AutomaticSize.Y
 actionsGrid.BackgroundTransparency = 1
 actionsGrid.ZIndex = 152
-actionsGrid.AnchorPoint = Vector2.new(0.5, 0) -- CRITICAL FIX: Center anchor
-actionsGrid.Position = UDim2.new(0.5, 0, 0, 0) -- CRITICAL FIX: Center position
-actionsGrid.Parent = actionsGridWrapper
+actionsGrid.LayoutOrder = 4
+actionsGrid.Parent = modalScroll
 
--- CRITICAL FIX: Better grid layout for mobile - properly centered cells
+local contentW = MODAL_W - PAD * 2
+local cellGap = isTiny and 6 or 8
+local cellW = math.floor((contentW - cellGap) / 2)
+local cellH = isTiny and 44 or 50
+
 local gridLayout = Instance.new("UIGridLayout")
--- CRITICAL FIX: Calculate cell width based on modal width minus padding (20 on each side = 40 total)
--- Modal is 320 on tiny, 420 on regular. Minus 40 padding = 280 or 380 usable
-local usableWidth = Device.IS_TINY_PHONE and 280 or 380
-local cellPad = 8
--- Two columns: usableWidth = 2*cellWidth + cellPad
-local cellWidth = math.floor((usableWidth - cellPad) / 2)
-local cellHeight = Device.IS_TINY_PHONE and 48 or 52
-gridLayout.CellSize = UDim2.new(0, cellWidth, 0, cellHeight)
-gridLayout.CellPadding = UDim2.new(0, cellPad, 0, cellPad)
--- CRITICAL FIX: Center the grid horizontally
+gridLayout.CellSize = UDim2.new(0, cellW, 0, cellH)
+gridLayout.CellPadding = UDim2.new(0, cellGap, 0, cellGap)
 gridLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-gridLayout.VerticalAlignment = Enum.VerticalAlignment.Top
 gridLayout.FillDirection = Enum.FillDirection.Horizontal
-gridLayout.FillDirectionMaxCells = 2 -- 2 columns
+gridLayout.FillDirectionMaxCells = 2
 gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 gridLayout.Parent = actionsGrid
 
--- CRITICAL FIX #164 + #183: Quick action buttons for God Mode - Expanded list
 local quickActions = {
 	{ id = "cure_diseases", emoji = "💊", name = "Cure Diseases", desc = "Remove all illnesses" },
 	{ id = "remove_addictions", emoji = "🚭", name = "No Addictions", desc = "Remove all addictions" },
@@ -3352,7 +3395,7 @@ local quickActions = {
 	{ id = "full_heal", emoji = "❤️", name = "Full Heal", desc = "Restore health to 100" },
 	{ id = "max_relationships", emoji = "💕", name = "Max Relations", desc = "Max all relationships" },
 	{ id = "jail_break", emoji = "🔓", name = "Jail Break", desc = "Get out of jail free" },
-	{ id = "fresh_start", emoji = "🔄", name = "Fresh Start", desc = "Clear all negative flags" },
+	{ id = "fresh_start", emoji = "🔄", name = "Fresh Start", desc = "Clear negative flags" },
 	{ id = "revive_family", emoji = "✨", name = "Revive Family", desc = "Bring back the dead" },
 }
 
@@ -3360,135 +3403,109 @@ local godModeActionBtns = {}
 for i, action in ipairs(quickActions) do
 	local btn = Instance.new("TextButton")
 	btn.Name = action.id
-	btn.BackgroundColor3 = C.Gray100
+	btn.BackgroundColor3 = C.Gray50 or Color3.fromRGB(249, 250, 251)
 	btn.Text = ""
+	btn.AutoButtonColor = false
 	btn.ZIndex = 153
+	btn.LayoutOrder = i
 	btn.Parent = actionsGrid
 	corner(btn, 10)
-	
-	-- CRITICAL FIX: Add padding inside button for better mobile appearance
-	local btnPad = Instance.new("UIPadding")
-	btnPad.PaddingLeft = UDim.new(0, 6)
-	btnPad.PaddingRight = UDim.new(0, 6)
-	btnPad.Parent = btn
-	
-	local btnContent = Instance.new("Frame")
-	btnContent.Size = UDim2.fromScale(1, 1)
-	btnContent.BackgroundTransparency = 1
-	btnContent.ZIndex = 154
-	btnContent.Parent = btn
-	
-	-- CRITICAL FIX: Better emoji positioning - left aligned, vertically centered
-	local emoji = Instance.new("TextLabel")
-	local emojiSize = Device.IS_TINY_PHONE and 22 or 26
-	emoji.Size = UDim2.new(0, emojiSize, 1, 0)
-	emoji.Position = UDim2.new(0, 2, 0, 0)
-	emoji.BackgroundTransparency = 1
-	emoji.Font = F.Body
-	emoji.TextSize = Device.IS_TINY_PHONE and 14 or 16
-	emoji.Text = action.emoji
-	emoji.TextYAlignment = Enum.TextYAlignment.Center
-	emoji.TextXAlignment = Enum.TextXAlignment.Center
-	emoji.ZIndex = 155
-	emoji.Parent = btnContent
-	
-	-- CRITICAL FIX: Better text positioning - properly aligned and sized
-	local textOffset = Device.IS_TINY_PHONE and 24 or 28
-	local name = Instance.new("TextLabel")
-	name.Size = UDim2.new(1, -textOffset - 4, 0, 16)
-	name.Position = UDim2.new(0, textOffset, 0, Device.IS_TINY_PHONE and 5 or 7)
-	name.BackgroundTransparency = 1
-	name.Font = F.Medium
-	name.TextSize = Device.IS_TINY_PHONE and 9 or 11
-	name.TextColor3 = C.Gray800
-	name.TextXAlignment = Enum.TextXAlignment.Left
-	name.TextTruncate = Enum.TextTruncate.AtEnd -- Prevent overflow
-	name.Text = action.name
-	name.ZIndex = 155
-	name.Parent = btnContent
-	
-	local desc = Instance.new("TextLabel")
-	desc.Size = UDim2.new(1, -textOffset - 4, 0, 12)
-	desc.Position = UDim2.new(0, textOffset, 0, Device.IS_TINY_PHONE and 21 or 25)
-	desc.BackgroundTransparency = 1
-	desc.Font = F.Body
-	desc.TextSize = Device.IS_TINY_PHONE and 8 or 9
-	desc.TextColor3 = C.Gray500
-	desc.TextXAlignment = Enum.TextXAlignment.Left
-	desc.TextTruncate = Enum.TextTruncate.AtEnd -- Prevent overflow
-	desc.Text = action.desc
-	desc.ZIndex = 155
-	desc.Parent = btnContent
-	
-	btn.MouseEnter:Connect(function() btn.BackgroundColor3 = C.Gray200 end)
-	btn.MouseLeave:Connect(function() btn.BackgroundColor3 = C.Gray100 end)
-	
+	stroke(btn, 1, 0.85, C.Gray200)
+
+	-- Emoji circle
+	local emojiCircle = Instance.new("Frame")
+	local circleSize = isTiny and 24 or 28
+	emojiCircle.Size = UDim2.new(0, circleSize, 0, circleSize)
+	emojiCircle.Position = UDim2.new(0, 8, 0.5, 0)
+	emojiCircle.AnchorPoint = Vector2.new(0, 0.5)
+	emojiCircle.BackgroundColor3 = GOLD_LIGHT
+	emojiCircle.ZIndex = 154
+	emojiCircle.Parent = btn
+	corner(emojiCircle, circleSize / 2)
+
+	local emojiLbl = Instance.new("TextLabel")
+	emojiLbl.Size = UDim2.fromScale(1, 1)
+	emojiLbl.BackgroundTransparency = 1
+	emojiLbl.Font = Enum.Font.Gotham
+	emojiLbl.TextSize = isTiny and 12 or 14
+	emojiLbl.Text = action.emoji
+	emojiLbl.ZIndex = 155
+	emojiLbl.Parent = emojiCircle
+
+	-- Text area
+	local textX = circleSize + 14
+	local nameLbl = Instance.new("TextLabel")
+	nameLbl.Size = UDim2.new(1, -textX - 6, 0, isTiny and 14 or 16)
+	nameLbl.Position = UDim2.new(0, textX, 0, isTiny and 6 or 7)
+	nameLbl.BackgroundTransparency = 1
+	nameLbl.Font = Enum.Font.GothamMedium
+	nameLbl.TextSize = isTiny and 10 or 11
+	nameLbl.TextColor3 = C.Gray800
+	nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+	nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
+	nameLbl.Text = action.name
+	nameLbl.ZIndex = 155
+	nameLbl.Parent = btn
+
+	local descLbl = Instance.new("TextLabel")
+	descLbl.Size = UDim2.new(1, -textX - 6, 0, 12)
+	descLbl.Position = UDim2.new(0, textX, 0, isTiny and 20 or 24)
+	descLbl.BackgroundTransparency = 1
+	descLbl.Font = Enum.Font.Gotham
+	descLbl.TextSize = isTiny and 8 or 9
+	descLbl.TextColor3 = C.Gray400
+	descLbl.TextXAlignment = Enum.TextXAlignment.Left
+	descLbl.TextTruncate = Enum.TextTruncate.AtEnd
+	descLbl.Text = action.desc
+	descLbl.ZIndex = 155
+	descLbl.Parent = btn
+
+	-- Hover / press feedback
+	btn.MouseEnter:Connect(function()
+		btn.BackgroundColor3 = GOLD_LIGHT
+		stroke(btn, 1, 0.5, GOLD)
+	end)
+	btn.MouseLeave:Connect(function()
+		btn.BackgroundColor3 = C.Gray50 or Color3.fromRGB(249, 250, 251)
+		stroke(btn, 1, 0.85, C.Gray200)
+	end)
+
 	godModeActionBtns[action.id] = btn
 end
 
--- Error label
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- ERROR LABEL + APPLY BUTTON (full-width gold button at bottom)
+-- ═══════════════════════════════════════════════════════════════════════════════
 local errorLabel = Instance.new("TextLabel")
-errorLabel.Size = UDim2.new(1, 0, 0, 20)
+errorLabel.Size = UDim2.new(1, 0, 0, 18)
 errorLabel.BackgroundTransparency = 1
-errorLabel.Font = F.Body
-errorLabel.TextSize = 12
+errorLabel.Font = Enum.Font.GothamMedium
+errorLabel.TextSize = isTiny and 10 or 12
 errorLabel.TextColor3 = C.Red
 errorLabel.Text = ""
 errorLabel.ZIndex = 153
 errorLabel.LayoutOrder = 5
 errorLabel.Parent = modalScroll
 
--- Button bar
--- CRITICAL FIX: Properly centered button bar with fixed width buttons
-local buttonBar = Instance.new("Frame")
-buttonBar.Size = UDim2.new(1, 0, 0, 55)
-buttonBar.BackgroundTransparency = 1
-buttonBar.ZIndex = 152
-buttonBar.LayoutOrder = 6
-buttonBar.Parent = modalScroll
-
--- CRITICAL FIX: Add padding to center buttons properly
-local buttonBarPad = Instance.new("UIPadding")
-buttonBarPad.PaddingTop = UDim.new(0, 8)
-buttonBarPad.Parent = buttonBar
-
-local buttonLayout = Instance.new("UIListLayout")
-buttonLayout.FillDirection = Enum.FillDirection.Horizontal
-buttonLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-buttonLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-buttonLayout.Padding = UDim.new(0, 16)
-buttonLayout.Parent = buttonBar
-
--- CRITICAL FIX: Calculate button width to fit 2 buttons + padding in modal
--- Modal usable width: 280 (tiny) or 380 (regular) 
--- Two buttons + 16px padding between = width/2 - 8
-local btnWidth = Device.IS_TINY_PHONE and 120 or 150
-local btnHeight = Device.IS_TINY_PHONE and 36 or 40
-
-local closeBtn = Instance.new("TextButton")
-closeBtn.Size = UDim2.new(0, btnWidth, 0, btnHeight)
-closeBtn.BackgroundColor3 = C.Gray300
-closeBtn.Text = "Close"
-closeBtn.TextColor3 = C.Gray700
-closeBtn.TextSize = Device.IS_TINY_PHONE and 14 or 16
-closeBtn.Font = F.Medium
-closeBtn.ZIndex = 153
-closeBtn.Parent = buttonBar
-corner(closeBtn, 10)
-
 local applyBtn = Instance.new("TextButton")
-applyBtn.Size = UDim2.new(0, btnWidth, 0, btnHeight)
-applyBtn.BackgroundColor3 = Color3.fromRGB(253, 230, 138)
-applyBtn.Text = "⚡ Apply"
-applyBtn.TextColor3 = C.Gray800
-applyBtn.TextSize = Device.IS_TINY_PHONE and 14 or 16
-applyBtn.Font = F.Medium
+applyBtn.Size = UDim2.new(1, 0, 0, isTiny and 40 or 46)
+applyBtn.BackgroundColor3 = GOLD
+applyBtn.Text = "⚡ Apply Changes"
+applyBtn.TextColor3 = C.White
+applyBtn.TextSize = isTiny and 14 or 16
+applyBtn.Font = Enum.Font.GothamBold
+applyBtn.AutoButtonColor = false
 applyBtn.ZIndex = 153
-applyBtn.Parent = buttonBar
-corner(applyBtn, 10)
-stroke(applyBtn, 2, 0, Color3.fromRGB(217, 119, 6))
+applyBtn.LayoutOrder = 6
+applyBtn.Parent = modalScroll
+corner(applyBtn, 12)
 
--- Hide/Show functions
+applyBtn.MouseEnter:Connect(function() applyBtn.BackgroundColor3 = Color3.fromRGB(202, 138, 4) end)
+applyBtn.MouseLeave:Connect(function() applyBtn.BackgroundColor3 = GOLD end)
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- SHOW / HIDE LOGIC
+-- ═══════════════════════════════════════════════════════════════════════════════
 destroyGodModeModal = function()
 	GodModeUI.overlay.Visible = false
 end
@@ -3496,28 +3513,23 @@ end
 showGodModeModal = function()
 	refreshGodModeStatus()
 	if not GamepassCache.godMode then
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX #513: Use direct client-side prompt instead of server!
-		-- ═══════════════════════════════════════════════════════════════════════════════
 		promptGamepassDirect("GOD_MODE")
 		return
 	end
-	
-	-- Update stat inputs from current state
+	-- Sync stat inputs from current player state
 	if currentState and currentState.Stats then
 		for key, data in pairs(godModeStatInputs) do
 			local val = currentState.Stats[key] or currentState[key] or 50
 			data.input.Text = tostring(math.floor(val))
-			data.fill.Size = UDim2.new(val/100, 0, 1, 0)
+			data.fill.Size = UDim2.new(val / 100, 0, 1, 0)
 		end
 	end
-	
 	errorLabel.Text = ""
 	GodModeUI.overlay.Visible = true
 end
 
--- Connect buttons
-closeBtn.MouseButton1Click:Connect(destroyGodModeModal)
+-- Connect header button and close X
+closeX.MouseButton1Click:Connect(destroyGodModeModal)
 GodModeUI.button.MouseButton1Click:Connect(showGodModeModal)
 
 -- Connect quick action buttons
@@ -3527,14 +3539,11 @@ for actionId, btn in pairs(godModeActionBtns) do
 			errorLabel.Text = "Server not ready"
 			return
 		end
-		
-		local payload = { quickAction = actionId }
 		local ok, result = pcall(function()
-			return GodModeEdit:InvokeServer(payload)
+			return GodModeEdit:InvokeServer({ quickAction = actionId })
 		end)
-		
 		if ok and result and result.success then
-			addFeedEntry(result.message or ("Applied: " .. actionId))
+			addFeedEntry(result.message or ("✅ " .. actionId))
 			destroyGodModeModal()
 		else
 			errorLabel.Text = (result and result.message) or "Action failed"
@@ -3542,57 +3551,41 @@ for actionId, btn in pairs(godModeActionBtns) do
 	end)
 end
 
--- Apply button
+-- Apply stat changes button
 applyBtn.MouseButton1Click:Connect(function()
 	errorLabel.Text = ""
-	
 	if not GodModeEdit then
-		errorLabel.Text = "Server not ready for God Mode edits."
+		errorLabel.Text = "Server not ready."
 		return
 	end
-	
-	-- Build payload
-	local payload = {
-		stats = {}
-	}
-	
+	local payload = { stats = {} }
 	for key, data in pairs(godModeStatInputs) do
-		local val = math.clamp(tonumber(data.input.Text) or 50, 0, 100)
-		payload.stats[key] = val
+		payload.stats[key] = math.clamp(tonumber(data.input.Text) or 50, 0, 100)
 	end
-	
 	applyBtn.Text = "Applying..."
-	applyBtn.AutoButtonColor = false
-	
-	local ok, result = pcall(function()
-		return GodModeEdit:InvokeServer(payload)
-	end)
-	
+	local ok, result = pcall(function() return GodModeEdit:InvokeServer(payload) end)
 	if ok and result and result.success then
-		addFeedEntry(result.message or "God Mode changes applied!")
+		addFeedEntry(result.message or "⚡ God Mode changes applied!")
 		destroyGodModeModal()
 	else
 		errorLabel.Text = (result and result.message) or "Unable to apply changes."
 	end
-	
 	applyBtn.Text = "⚡ Apply Changes"
-	applyBtn.AutoButtonColor = true
 end)
 
--- Background click to close
+-- Tap overlay background to close (but not the modal itself)
 GodModeUI.overlay.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 		local pos = input.Position
-		local modalPos = godModeModal.AbsolutePosition
-		local modalSize = godModeModal.AbsoluteSize
-		if pos.X < modalPos.X or pos.X > modalPos.X + modalSize.X or
-		   pos.Y < modalPos.Y or pos.Y > modalPos.Y + modalSize.Y then
+		local mPos = godModeModal.AbsolutePosition
+		local mSize = godModeModal.AbsoluteSize
+		if pos.X < mPos.X or pos.X > mPos.X + mSize.X or pos.Y < mPos.Y or pos.Y > mPos.Y + mSize.Y then
 			destroyGodModeModal()
 		end
 	end
 end)
 
--- Update button visibility on state sync
+-- Auto-show button when god mode is owned
 task.spawn(function()
 	task.wait(1)
 	updateGodModeButtonAppearance()
