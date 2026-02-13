@@ -3078,19 +3078,17 @@ createStatCard({ key = "Looks",     icon = "💄", col = C.Pink   }, statsRight,
 
 ;(function()
 -- ═══════════════════════════════════════════════════════════════════════════════
--- GOD MODE EDITOR - Fully reworked UI
--- Modern, centered, mobile-first design. All same functionality preserved.
+-- GOD MODE EDITOR - Clean, modern UI
 -- ═══════════════════════════════════════════════════════════════════════════════
 
--- Responsive sizing
 local isTiny = Device.IS_TINY_PHONE
 local isSmall = Device.IS_SMALL_PHONE
 local MODAL_W = isTiny and 300 or (isSmall and 340 or 380)
-local SCROLL_H = isTiny and 360 or (isSmall and 420 or 480)
+local SCROLL_H = isTiny and 380 or (isSmall and 440 or 500)
 local PAD = isTiny and 14 or 18
-local GOLD = Color3.fromRGB(234, 179, 8)
-local GOLD_LIGHT = Color3.fromRGB(254, 249, 195)
-local GOLD_DARK = Color3.fromRGB(161, 98, 7)
+local ACCENT = Color3.fromRGB(99, 102, 241) -- Indigo
+local ACCENT_LIGHT = Color3.fromRGB(238, 242, 255)
+local ACCENT_DARK = Color3.fromRGB(67, 56, 202)
 
 -- Overlay (dimmed background)
 GodModeUI.overlay = Instance.new("Frame")
@@ -3110,7 +3108,7 @@ GodModeUI.button.Size = UDim2.new(0, godModeBtnSize, 0, godModeBtnSize)
 local godModeBtnOffset = isTiny and 95 or (isSmall and 110 or 140)
 GodModeUI.button.Position = UDim2.new(1, -(godModeBtnSize + godModeBtnOffset), 0.5, 0)
 GodModeUI.button.AnchorPoint = Vector2.new(0, 0.5)
-GodModeUI.button.BackgroundColor3 = GOLD_LIGHT
+GodModeUI.button.BackgroundColor3 = ACCENT_LIGHT
 GodModeUI.button.Text = "⚡"
 GodModeUI.button.TextSize = isTiny and 16 or 20
 GodModeUI.button.Font = Enum.Font.GothamBold
@@ -3118,10 +3116,10 @@ GodModeUI.button.ZIndex = 8
 GodModeUI.button.Visible = false
 GodModeUI.button.Parent = headerBar
 corner(GodModeUI.button, godModeBtnSize / 2)
-stroke(GodModeUI.button, 2, 0, GOLD)
+stroke(GodModeUI.button, 2, 0, ACCENT)
 
-GodModeUI.button.MouseEnter:Connect(function() GodModeUI.button.BackgroundColor3 = Color3.fromRGB(253, 224, 71) end)
-GodModeUI.button.MouseLeave:Connect(function() GodModeUI.button.BackgroundColor3 = GOLD_LIGHT end)
+GodModeUI.button.MouseEnter:Connect(function() GodModeUI.button.BackgroundColor3 = Color3.fromRGB(199, 210, 254) end)
+GodModeUI.button.MouseLeave:Connect(function() GodModeUI.button.BackgroundColor3 = ACCENT_LIGHT end)
 
 updateGodModeButtonAppearance = function()
 	refreshGodModeStatus()
@@ -3129,7 +3127,7 @@ updateGodModeButtonAppearance = function()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- MODAL CARD - Perfectly centered, rounded, with gold accent header
+-- MODAL CARD - Centered, clean white card
 -- ═══════════════════════════════════════════════════════════════════════════════
 local godModeModal = Instance.new("Frame")
 godModeModal.Name = "GodModeModal"
@@ -3140,89 +3138,89 @@ godModeModal.Position = UDim2.fromScale(0.5, 0.5)
 godModeModal.BackgroundColor3 = C.White
 godModeModal.ZIndex = 151
 godModeModal.Parent = GodModeUI.overlay
-corner(godModeModal, 20)
-
--- Subtle shadow via stroke
+corner(godModeModal, 18)
 stroke(godModeModal, 1, 0.7, C.Gray300)
 
--- Gold accent header bar
-local headerAccent = Instance.new("Frame")
-headerAccent.Name = "HeaderAccent"
-headerAccent.Size = UDim2.new(1, 0, 0, isTiny and 52 or 60)
-headerAccent.BackgroundColor3 = GOLD
-headerAccent.ZIndex = 152
-headerAccent.Parent = godModeModal
-corner(headerAccent, 20)
--- Bottom clip so only top corners are rounded
-local headerClip = Instance.new("Frame")
-headerClip.Size = UDim2.new(1, 0, 0, 20)
-headerClip.Position = UDim2.new(0, 0, 1, -20)
-headerClip.BackgroundColor3 = GOLD
-headerClip.BorderSizePixel = 0
-headerClip.ZIndex = 152
-headerClip.Parent = headerAccent
+-- Header row (title + close button, inside the card)
+local headerRow = Instance.new("Frame")
+headerRow.Size = UDim2.new(1, 0, 0, isTiny and 44 or 50)
+headerRow.BackgroundTransparency = 1
+headerRow.ZIndex = 152
+headerRow.Parent = godModeModal
 
--- Title in header
 local titleLabel = Instance.new("TextLabel")
-titleLabel.Size = UDim2.new(1, -PAD * 2, 1, 0)
+titleLabel.Size = UDim2.new(1, -60, 1, 0)
 titleLabel.Position = UDim2.new(0, PAD, 0, 0)
 titleLabel.BackgroundTransparency = 1
 titleLabel.Font = Enum.Font.GothamBold
-titleLabel.TextSize = isTiny and 16 or 20
-titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.TextSize = isTiny and 16 or 19
+titleLabel.TextColor3 = C.Gray900 or Color3.fromRGB(17, 24, 39)
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-titleLabel.Text = "⚡ God Mode Editor"
+titleLabel.Text = "⚡ God Mode"
 titleLabel.ZIndex = 153
-titleLabel.Parent = headerAccent
+titleLabel.Parent = headerRow
 
--- Close X button in header
+-- Close button - simple circle with X text
+local closeBtnSize = isTiny and 28 or 32
 local closeX = Instance.new("TextButton")
-closeX.Size = UDim2.new(0, isTiny and 28 or 34, 0, isTiny and 28 or 34)
-closeX.Position = UDim2.new(1, -(isTiny and 36 or 42), 0.5, 0)
+closeX.Size = UDim2.new(0, closeBtnSize, 0, closeBtnSize)
+closeX.Position = UDim2.new(1, -(PAD + closeBtnSize), 0.5, 0)
 closeX.AnchorPoint = Vector2.new(0, 0.5)
-closeX.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-closeX.BackgroundTransparency = 0.7
-closeX.Text = "✕"
-closeX.TextColor3 = C.White
+closeX.BackgroundColor3 = C.Gray100 or Color3.fromRGB(243, 244, 246)
+closeX.Text = "X"
+closeX.TextColor3 = C.Gray500 or Color3.fromRGB(107, 114, 128)
 closeX.Font = Enum.Font.GothamBold
-closeX.TextSize = isTiny and 14 or 16
+closeX.TextSize = isTiny and 13 or 15
 closeX.ZIndex = 154
 closeX.AutoButtonColor = false
-closeX.Parent = headerAccent
-corner(closeX, (isTiny and 28 or 34) / 2)
+closeX.Parent = headerRow
+corner(closeX, closeBtnSize / 2)
+
+closeX.MouseEnter:Connect(function() closeX.BackgroundColor3 = C.Gray200 end)
+closeX.MouseLeave:Connect(function() closeX.BackgroundColor3 = C.Gray100 or Color3.fromRGB(243, 244, 246) end)
+
+-- Divider line under header
+local divider = Instance.new("Frame")
+divider.Size = UDim2.new(1, -PAD * 2, 0, 1)
+divider.Position = UDim2.new(0, PAD, 0, isTiny and 44 or 50)
+divider.BackgroundColor3 = C.Gray200
+divider.BorderSizePixel = 0
+divider.ZIndex = 152
+divider.Parent = godModeModal
 
 -- Scrollable content area
 local modalScroll = Instance.new("ScrollingFrame")
 modalScroll.Size = UDim2.new(1, 0, 0, SCROLL_H)
-modalScroll.Position = UDim2.new(0, 0, 0, isTiny and 52 or 60)
+modalScroll.Position = UDim2.new(0, 0, 0, (isTiny and 44 or 50) + 1)
 modalScroll.BackgroundTransparency = 1
 modalScroll.ScrollBarThickness = 3
-modalScroll.ScrollBarImageColor3 = GOLD
+modalScroll.ScrollBarImageColor3 = ACCENT
 modalScroll.CanvasSize = UDim2.new(1, 0, 0, 0)
 modalScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 modalScroll.ZIndex = 152
 modalScroll.Parent = godModeModal
 local scrollPad = Instance.new("UIPadding")
-scrollPad.PaddingTop = UDim.new(0, 12)
+scrollPad.PaddingTop = UDim.new(0, 10)
 scrollPad.PaddingBottom = UDim.new(0, PAD)
 scrollPad.PaddingLeft = UDim.new(0, PAD)
 scrollPad.PaddingRight = UDim.new(0, PAD)
 scrollPad.Parent = modalScroll
 
 local modalLayout = Instance.new("UIListLayout")
-modalLayout.Padding = UDim.new(0, isTiny and 10 or 14)
+modalLayout.Padding = UDim.new(0, isTiny and 10 or 12)
 modalLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+modalLayout.SortOrder = Enum.SortOrder.LayoutOrder
 modalLayout.Parent = modalScroll
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- STAT SLIDERS - Clean rows with colored fill bars
+-- SECTION 1: STAT SLIDERS (LayoutOrder 1-3: title, sliders, apply button)
 -- ═══════════════════════════════════════════════════════════════════════════════
 local sectionTitle1 = Instance.new("TextLabel")
-sectionTitle1.Size = UDim2.new(1, 0, 0, 22)
+sectionTitle1.Size = UDim2.new(1, 0, 0, 20)
 sectionTitle1.BackgroundTransparency = 1
 sectionTitle1.Font = Enum.Font.GothamBold
-sectionTitle1.TextSize = isTiny and 13 or 15
-sectionTitle1.TextColor3 = GOLD_DARK
+sectionTitle1.TextSize = isTiny and 12 or 14
+sectionTitle1.TextColor3 = C.Gray600 or Color3.fromRGB(75, 85, 99)
 sectionTitle1.TextXAlignment = Enum.TextXAlignment.Left
 sectionTitle1.Text = "📊 Edit Stats"
 sectionTitle1.ZIndex = 153
@@ -3237,6 +3235,7 @@ statSection.ZIndex = 152
 statSection.LayoutOrder = 2
 statSection.Parent = modalScroll
 corner(statSection, 12)
+stroke(statSection, 1, 0.9, C.Gray200)
 local statPad = Instance.new("UIPadding")
 statPad.PaddingTop = UDim.new(0, 8)
 statPad.PaddingBottom = UDim.new(0, 8)
@@ -3350,18 +3349,37 @@ for i, stat in ipairs(stats) do
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- QUICK ACTIONS - Clean 2-column grid of action buttons
+-- APPLY STATS BUTTON - Right under the stat sliders so it's obvious
+-- ═══════════════════════════════════════════════════════════════════════════════
+local applyBtn = Instance.new("TextButton")
+applyBtn.Size = UDim2.new(0, isTiny and 140 or 160, 0, isTiny and 32 or 36)
+applyBtn.BackgroundColor3 = ACCENT
+applyBtn.Text = "⚡ Apply Stats"
+applyBtn.TextColor3 = C.White
+applyBtn.TextSize = isTiny and 12 or 14
+applyBtn.Font = Enum.Font.GothamBold
+applyBtn.AutoButtonColor = false
+applyBtn.ZIndex = 153
+applyBtn.LayoutOrder = 3
+applyBtn.Parent = modalScroll
+corner(applyBtn, 10)
+
+applyBtn.MouseEnter:Connect(function() applyBtn.BackgroundColor3 = ACCENT_DARK end)
+applyBtn.MouseLeave:Connect(function() applyBtn.BackgroundColor3 = ACCENT end)
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- SECTION 2: QUICK ACTIONS (LayoutOrder 4-5: title, grid)
 -- ═══════════════════════════════════════════════════════════════════════════════
 local sectionTitle2 = Instance.new("TextLabel")
-sectionTitle2.Size = UDim2.new(1, 0, 0, 22)
+sectionTitle2.Size = UDim2.new(1, 0, 0, 20)
 sectionTitle2.BackgroundTransparency = 1
 sectionTitle2.Font = Enum.Font.GothamBold
-sectionTitle2.TextSize = isTiny and 13 or 15
-sectionTitle2.TextColor3 = GOLD_DARK
+sectionTitle2.TextSize = isTiny and 12 or 14
+sectionTitle2.TextColor3 = C.Gray600 or Color3.fromRGB(75, 85, 99)
 sectionTitle2.TextXAlignment = Enum.TextXAlignment.Left
 sectionTitle2.Text = "🛠 Quick Actions"
 sectionTitle2.ZIndex = 153
-sectionTitle2.LayoutOrder = 3
+sectionTitle2.LayoutOrder = 4
 sectionTitle2.Parent = modalScroll
 
 local actionsGrid = Instance.new("Frame")
@@ -3369,7 +3387,7 @@ actionsGrid.Size = UDim2.new(1, 0, 0, 0)
 actionsGrid.AutomaticSize = Enum.AutomaticSize.Y
 actionsGrid.BackgroundTransparency = 1
 actionsGrid.ZIndex = 152
-actionsGrid.LayoutOrder = 4
+actionsGrid.LayoutOrder = 5
 actionsGrid.Parent = modalScroll
 
 local contentW = MODAL_W - PAD * 2
@@ -3418,7 +3436,7 @@ for i, action in ipairs(quickActions) do
 	emojiCircle.Size = UDim2.new(0, circleSize, 0, circleSize)
 	emojiCircle.Position = UDim2.new(0, 8, 0.5, 0)
 	emojiCircle.AnchorPoint = Vector2.new(0, 0.5)
-	emojiCircle.BackgroundColor3 = GOLD_LIGHT
+	emojiCircle.BackgroundColor3 = ACCENT_LIGHT
 	emojiCircle.ZIndex = 154
 	emojiCircle.Parent = btn
 	corner(emojiCircle, circleSize / 2)
@@ -3462,46 +3480,26 @@ for i, action in ipairs(quickActions) do
 
 	-- Hover / press feedback
 	btn.MouseEnter:Connect(function()
-		btn.BackgroundColor3 = GOLD_LIGHT
-		stroke(btn, 1, 0.5, GOLD)
+		btn.BackgroundColor3 = ACCENT_LIGHT
 	end)
 	btn.MouseLeave:Connect(function()
 		btn.BackgroundColor3 = C.Gray50 or Color3.fromRGB(249, 250, 251)
-		stroke(btn, 1, 0.85, C.Gray200)
 	end)
 
 	godModeActionBtns[action.id] = btn
 end
 
--- ═══════════════════════════════════════════════════════════════════════════════
--- ERROR LABEL + APPLY BUTTON (full-width gold button at bottom)
--- ═══════════════════════════════════════════════════════════════════════════════
+-- Error label (shown when actions fail)
 local errorLabel = Instance.new("TextLabel")
-errorLabel.Size = UDim2.new(1, 0, 0, 18)
+errorLabel.Size = UDim2.new(1, 0, 0, 16)
 errorLabel.BackgroundTransparency = 1
 errorLabel.Font = Enum.Font.GothamMedium
-errorLabel.TextSize = isTiny and 10 or 12
+errorLabel.TextSize = isTiny and 10 or 11
 errorLabel.TextColor3 = C.Red
 errorLabel.Text = ""
 errorLabel.ZIndex = 153
-errorLabel.LayoutOrder = 5
+errorLabel.LayoutOrder = 6
 errorLabel.Parent = modalScroll
-
-local applyBtn = Instance.new("TextButton")
-applyBtn.Size = UDim2.new(1, 0, 0, isTiny and 40 or 46)
-applyBtn.BackgroundColor3 = GOLD
-applyBtn.Text = "⚡ Apply Changes"
-applyBtn.TextColor3 = C.White
-applyBtn.TextSize = isTiny and 14 or 16
-applyBtn.Font = Enum.Font.GothamBold
-applyBtn.AutoButtonColor = false
-applyBtn.ZIndex = 153
-applyBtn.LayoutOrder = 6
-applyBtn.Parent = modalScroll
-corner(applyBtn, 12)
-
-applyBtn.MouseEnter:Connect(function() applyBtn.BackgroundColor3 = Color3.fromRGB(202, 138, 4) end)
-applyBtn.MouseLeave:Connect(function() applyBtn.BackgroundColor3 = GOLD end)
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- SHOW / HIDE LOGIC
@@ -3565,12 +3563,12 @@ applyBtn.MouseButton1Click:Connect(function()
 	applyBtn.Text = "Applying..."
 	local ok, result = pcall(function() return GodModeEdit:InvokeServer(payload) end)
 	if ok and result and result.success then
-		addFeedEntry(result.message or "⚡ God Mode changes applied!")
+		addFeedEntry(result.message or "⚡ Stats updated!")
 		destroyGodModeModal()
 	else
 		errorLabel.Text = (result and result.message) or "Unable to apply changes."
 	end
-	applyBtn.Text = "⚡ Apply Changes"
+	applyBtn.Text = "⚡ Apply Stats"
 end)
 
 -- Tap overlay background to close (but not the modal itself)
