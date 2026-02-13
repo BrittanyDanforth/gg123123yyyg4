@@ -78,9 +78,19 @@ local function incarceratePlayer(state, yearsMin, yearsMax, reason)
 	end
 	
 	-- Adult incarceration (18+)
-	-- CRITICAL FIX: Use NextInteger, not NextNumber!
-	-- NextNumber() returns a 0-1 float, NextInteger(min, max) returns proper integer range
-	local years = RANDOM:NextInteger(yearsMin, yearsMax)
+	-- CRITICAL FIX: Use proper float-aware random for jail sentences!
+	-- NextInteger truncates floats, so NextInteger(0.5, 2) becomes NextInteger(0, 2) = potentially 0 years!
+	-- BUG: "assault charges gave me 0 years???"
+	-- FIX: Use NextNumber() range for fractional sentences, ensure minimum 0.5 years (6 months)
+	local years
+	if yearsMin < 1 then
+		-- For short sentences (under 1 year min), use float math
+		years = yearsMin + RANDOM:NextNumber() * (yearsMax - yearsMin)
+		years = math.floor(years * 10) / 10 -- Round to 1 decimal
+	else
+		years = RANDOM:NextInteger(math.ceil(yearsMin), math.max(math.ceil(yearsMin), yearsMax))
+	end
+	years = math.max(0.5, years) -- MINIMUM 6 months - no 0 year sentences!
 	
 	state.InJail = true
 	state.JailYearsLeft = years

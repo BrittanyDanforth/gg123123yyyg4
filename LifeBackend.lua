@@ -24488,19 +24488,18 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		-- CRITICAL FIX: Show a helpful popup FIRST explaining what Time Machine does!
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		if not self:checkGamepassOwnership(player, "TIME_MACHINE") then
-			-- Show helpful popup explaining Time Machine FIRST
+			-- Show helpful popup explaining Time Machine
+			-- The client's suggestion banner has a "Purchase" button - 
+			-- DO NOT auto-prompt the Roblox purchase dialog!
+			-- BUG: "it instantly showed the gamepass purchase, didn't let me click purchase or continue"
+			-- The player needs time to read the info and CHOOSE to purchase.
 			task.delay(0.5, function()
 				if player and player.Parent then
 					self:showTimeMachineOffer(player, "jail")
 				end
 			end)
-			-- CRITICAL FIX: Reduced from 3s to 1.5s - show purchase prompt faster
-			-- Kids in jail are frustrated and want to get out NOW
-			task.delay(1.5, function()
-				if player and player.Parent then
-					self:promptGamepassPurchase(player, "TIME_MACHINE")
-				end
-			end)
+			-- REMOVED: Auto-prompt was too aggressive (1.5s auto-fired Roblox purchase dialog)
+			-- The client banner has a proper "Purchase" button the player can tap when ready
 		end
 	end
 
