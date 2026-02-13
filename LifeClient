@@ -5355,49 +5355,43 @@ showDeathOverlay = function(causeText, age, canContinueAsKid, continueAsKidData)
 	DeathUI.scroll.CanvasPosition = Vector2.new(0, 0)
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- SMOOTH DEATH TRANSITION
-	-- Red flash → fade to dark death screen. Content fades in after.
-	-- The key insight: we use a SEPARATE red frame that covers EVERYTHING,
-	-- then fade it out to reveal the already-set-up death screen behind it.
+	-- DEATH TRANSITION - Polished multi-stage sequence
+	-- 1) Quick red flash pulse + screen shake (impact)
+	-- 2) Brief pause on game screen so it sinks in
+	-- 3) Smooth fade to dark death screen
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	
-	-- Make death overlay fully ready but hidden behind the red transition
-	DeathUI.overlay.BackgroundTransparency = 0
-	DeathUI.overlay.Visible = true
-	
-	-- Hide all content initially (we'll fade it in after the red clears)
-	local contentGroup = DeathUI.scroll
-	contentGroup.ScrollingEnabled = false
-	-- Use a GroupTransparency-like approach: set all direct children transparent
-	-- Since Roblox doesn't have GroupTransparency, we use a covering frame
-	local deathCover = DeathUI.overlay:FindFirstChild("_DeathTransitionCover")
-	if not deathCover then
-		deathCover = Instance.new("Frame")
-		deathCover.Name = "_DeathTransitionCover"
-		deathCover.Size = UDim2.fromScale(1, 1)
-		deathCover.BackgroundColor3 = Color3.fromRGB(139, 0, 0) -- Dark red
-		deathCover.BorderSizePixel = 0
-		deathCover.ZIndex = 130 -- Above everything in the death overlay (120-129)
-		deathCover.Parent = DeathUI.overlay
-	end
-	-- Start fully opaque red
-	deathCover.BackgroundColor3 = Color3.fromRGB(139, 0, 0)
-	deathCover.BackgroundTransparency = 0
-	deathCover.Visible = true
+	-- Keep death overlay hidden during the flash/shake phase
+	-- We show ONLY the background (no content) during the fade-to-dark
+	DeathUI.overlay.Visible = false
+	DeathUI.scroll.Visible = false -- Hide ALL content initially
+	DeathUI.scroll.ScrollingEnabled = false
+	DeathUI.scroll.CanvasPosition = Vector2.new(0, 0)
 	
 	task.spawn(function()
-		-- Hold the red for a beat so the player registers "something happened"
-		task.wait(0.4)
+		-- STAGE 1: Red flash pulse + screen shake on the GAME SCREEN
+		-- Player sees their normal game get hit with impact
+		flashScreen(Color3.fromRGB(200, 30, 30), 0.15, 0.5)
+		shakeScreen(14, 0.5)
 		
-		-- Fade from red → death screen (dark bg shows through)
-		tween(deathCover, TweenInfo.new(1.0, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			BackgroundTransparency = 1
+		-- STAGE 2: Dramatic pause - let the shake settle, player processes what happened
+		task.wait(0.8)
+		
+		-- STAGE 3: Fade to dark - show overlay with transparent bg, fade it in
+		-- Content is still hidden (scroll.Visible = false)
+		DeathUI.overlay.BackgroundTransparency = 1
+		DeathUI.overlay.Visible = true
+		
+		tween(DeathUI.overlay, TweenInfo.new(1.0, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			BackgroundTransparency = 0
 		})
 		
-		-- Wait for red to mostly clear, then enable scrolling
-		task.wait(1.0)
-		contentGroup.ScrollingEnabled = true
-		deathCover.Visible = false
+		-- Wait for screen to go fully dark
+		task.wait(1.1)
+		
+		-- STAGE 4: Now reveal the death memorial content
+		DeathUI.scroll.Visible = true
+		DeathUI.scroll.ScrollingEnabled = true
 	end)
 	
 	-- CRITICAL FIX: Update Time Machine UI based on gamepass ownership
@@ -5857,12 +5851,10 @@ end
 
 hideDeathOverlay = function()
 	DeathUI.overlay.Visible = false
-	DeathUI.overlay.BackgroundTransparency = 0 -- Reset for next time
-	DeathUI.scroll.ScrollingEnabled = true -- Reset for next time
+	DeathUI.overlay.BackgroundTransparency = 0
+	DeathUI.scroll.Visible = true -- Reset for next time
+	DeathUI.scroll.ScrollingEnabled = true
 	DeathUI.restart.Text = "Start New Life"
-	-- Clean up transition cover
-	local cover = DeathUI.overlay:FindFirstChild("_DeathTransitionCover")
-	if cover then cover.Visible = false end
 end
 
 ----------------------------------------------------------------
