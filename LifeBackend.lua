@@ -4595,17 +4595,19 @@ function LifeBackend:performExtraLifeRevival(player, state)
 
 	print("[LifeBackend] EXTRA_LIFE REVIVAL: Player", player.Name, "continues at age", currentAge, "with 75% health")
 
+	-- CRITICAL BUG FIX: Return values referenced undefined variables!
+	-- fullMessage, newAge, oldAge, actualYearsBack were from the OLD implementation
+	-- that rolled back years. Now we continue at EXACT same age so those don't exist.
+	-- This was causing nil errors in the return payload.
 	return {
 		success = true,
-		message = fullMessage,
+		message = survivalMessage,
 		revived = true,
 		showPopup = true,
 		emoji = "💖",
 		title = "💖 SECOND CHANCE AT LIFE!",
-		body = fullMessage,
-		newAge = newAge,
-		oldAge = oldAge,
-		yearsBack = actualYearsBack,
+		body = survivalMessage,
+		continuedAge = currentAge,
 	}
 end
 
