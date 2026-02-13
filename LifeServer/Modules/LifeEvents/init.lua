@@ -3283,16 +3283,9 @@ local function calculateEventWeight(event, state)
 		end
 	end
 	
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- Subtle weight nudge for premium integrated events
-	-- These are normal life events with an optional premium choice - NOT purchase popups
-	-- A small 1.4x nudge prevents them from being completely drowned out by the
-	-- 2900+ other events, while keeping them feeling natural and organic
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	local eventId = event.id or ""
-	if type(eventId) == "string" and eventId:sub(1, 8) == "premium_" then
-		weight = weight * 1.4
-	end
+	-- NOTE: Premium integrated events get their frequency from the dedicated
+	-- injection check in the event selection function (~25% chance/year for adults).
+	-- No weight boost needed here - they compete normally when not injected.
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #65/#66: Age-appropriate milestone boosting
@@ -7065,6 +7058,44 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- PREMIUM INTEGRATED EVENTS - Same pattern as rapper/creator event injection
+	-- These are real life events (health crises, career moments, social situations)
+	-- with an optional premium choice alongside free choices. They're not ads.
+	-- ~25% chance each year for adults (age 18+) to pull from premium pool.
+	-- That works out to roughly 1 premium event every 4 years on average -
+	-- frequent enough that players see gamepass value, rare enough to never feel
+	-- spammy. The events are genuinely fun regardless of whether you buy.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if age >= 18 and RANDOM_LOCAL:NextNumber() < 0.25 then
+		-- Build pool of eligible premium events from ALL categories
+		local eligiblePremium = {}
+		for catName, catEvents in pairs(EventsByCategory) do
+			for _, event in ipairs(catEvents) do
+				if event._source == "PremiumIntegratedEvents" then
+					if canEventTrigger(event, state) then
+						local occ = (history.occurrences[event.id] or 0)
+						if occ == 0 or (not event.oneTime and occ < (event.maxOccurrences or 5)) then
+							-- Prefer unseen events (2x weight) for variety
+							local w = occ == 0 and 2 or 1
+							for _ = 1, w do
+								table.insert(eligiblePremium, event)
+							end
+						end
+					end
+				end
+			end
+		end
+
+		if #eligiblePremium > 0 then
+			local chosen = eligiblePremium[RANDOM_LOCAL:NextInteger(1, #eligiblePremium)]
+			table.insert(selectedEvents, chosen)
+			recordEventShown(state, chosen)
+			return selectedEvents
+		end
+		-- If no eligible premium events, fall through to normal selection
+	end
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: ROYALTY GETS ROYAL MILESTONES FIRST!
 	-- User complaint: "THE ROYALTY BARELY CHANGES STUFF BRUH LIKE ENSURE ROYATLTY IN BEGINNING OF LIFE WORKS GREAT"
