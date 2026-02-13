@@ -760,11 +760,13 @@ local Jobs = {
 	-- User feedback: "Mafia underboss shows Crew Leader - that's confusing!"
 	-- These are SEPARATE from the criminal path jobs, used exclusively by Mafia story path
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	{ id = "mafia_associate", name = "Mafia Associate", company = "The Family", emoji = "🤵", salary = 25000, minAge = 18, requirement = nil, category = "criminal", illegal = true, difficulty = 3 },
-	{ id = "mafia_soldier", name = "Made Man", company = "The Family", emoji = "💪", salary = 75000, minAge = 20, requirement = nil, category = "criminal", illegal = true, difficulty = 4 },
-	{ id = "mafia_capo", name = "Capo", company = "The Family", emoji = "📋", salary = 200000, minAge = 25, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 55 } },
-	{ id = "mafia_underboss", name = "Mafia Underboss", company = "The Family", emoji = "🎩", salary = 400000, minAge = 30, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 60 } },
-	{ id = "mafia_don", name = "The Don", company = "The Family", emoji = "👑", salary = 1000000, minAge = 35, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 70 } },
+	-- CRITICAL FIX: All mafia jobs require Mafia gamepass! Free players should NOT access these.
+	-- User feedback: "free players should not get paid stuff - missed monetization"
+	{ id = "mafia_associate", name = "Mafia Associate", company = "The Family", emoji = "🤵", salary = 25000, minAge = 18, requirement = nil, category = "criminal", illegal = true, difficulty = 3, requiresGamepass = "mafia" },
+	{ id = "mafia_soldier", name = "Made Man", company = "The Family", emoji = "💪", salary = 75000, minAge = 20, requirement = nil, category = "criminal", illegal = true, difficulty = 4, requiresGamepass = "mafia" },
+	{ id = "mafia_capo", name = "Capo", company = "The Family", emoji = "📋", salary = 200000, minAge = 25, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 55 }, requiresGamepass = "mafia" },
+	{ id = "mafia_underboss", name = "Mafia Underboss", company = "The Family", emoji = "🎩", salary = 400000, minAge = 30, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 60 }, requiresGamepass = "mafia" },
+	{ id = "mafia_don", name = "The Don", company = "The Family", emoji = "👑", salary = 1000000, minAge = 35, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 70 }, requiresGamepass = "mafia" },
 
 	{ id = "smuggler", name = "Smuggler", company = "Import/Export", emoji = "📦", salary = 95000, minAge = 21, requirement = nil, category = "criminal", illegal = true, difficulty = 5 },
 	{ id = "fence", name = "Stolen Goods Dealer", company = "Underground Market", emoji = "💎", salary = 85000, minAge = 20, requirement = nil, category = "criminal", illegal = true, difficulty = 4, description = "Buy and sell stolen merchandise" },
@@ -822,23 +824,25 @@ local Jobs = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- STREAMER / CONTENT CREATOR PATH - ALL FREE (NO GAMEPASS REQUIRED)
-	-- User feedback: "YouTuber can stay free" - entire streaming path is free!
+	-- STREAMER / CONTENT CREATOR PATH - REQUIRES CELEBRITY GAMEPASS
+	-- CRITICAL FIX: ALL celebrity career paths now require Celebrity gamepass!
+	-- User feedback: "free players can get hobbyist streamer - there is so much missed monetization"
+	-- Entry-level jobs (hobbyist_streamer etc) are now gated behind the Celebrity gamepass
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Synced streamer jobs with LifeBackend.lua - removed dead jobs (small_streamer,
 	-- growing_streamer, top_streamer) that didn't exist on backend, added missing jobs 
 	-- (popular_streamer, famous_streamer) that backend actually promotes to
-	{ id = "hobbyist_streamer", name = "Hobbyist Streamer", company = "Twitch", emoji = "🎮", salary = 0, minAge = 13, requirement = nil, category = "celebrity", difficulty = 1 },
-	{ id = "affiliate_streamer", name = "Affiliate Streamer", company = "Twitch", emoji = "💜", salary = 8000, minAge = 14, requirement = nil, category = "celebrity", difficulty = 3, requiresExp = "Streaming experience required" },
-	{ id = "partner_streamer", name = "Partner Streamer", company = "Twitch Partner", emoji = "✅", salary = 15000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Affiliate status required" },
-	{ id = "popular_streamer", name = "Popular Streamer", company = "Multi-Platform", emoji = "📺", salary = 150000, minAge = 17, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Partner status required" },
-	{ id = "famous_streamer", name = "Famous Streamer", company = "Exclusive Contract", emoji = "⭐", salary = 1000000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Popular streamer status required" },
-	{ id = "streaming_legend", name = "Streaming Legend", company = "Hall of Fame", emoji = "👑", salary = 10000000, minAge = 22, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Famous streamer status required" },
+	{ id = "hobbyist_streamer", name = "Hobbyist Streamer", company = "Twitch", emoji = "🎮", salary = 0, minAge = 13, requirement = nil, category = "celebrity", difficulty = 1, requiresGamepass = "celebrity" },
+	{ id = "affiliate_streamer", name = "Affiliate Streamer", company = "Twitch", emoji = "💜", salary = 8000, minAge = 14, requirement = nil, category = "celebrity", difficulty = 3, requiresGamepass = "celebrity", requiresExp = "Streaming experience required" },
+	{ id = "partner_streamer", name = "Partner Streamer", company = "Twitch Partner", emoji = "✅", salary = 15000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Affiliate status required" },
+	{ id = "popular_streamer", name = "Popular Streamer", company = "Multi-Platform", emoji = "📺", salary = 150000, minAge = 17, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Partner status required" },
+	{ id = "famous_streamer", name = "Famous Streamer", company = "Exclusive Contract", emoji = "⭐", salary = 1000000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Popular streamer status required" },
+	{ id = "streaming_legend", name = "Streaming Legend", company = "Hall of Fame", emoji = "👑", salary = 10000000, minAge = 22, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Famous streamer status required" },
 
 	-- RAPPER / HIP-HOP PATH
-	-- CRITICAL FIX #MOBILE-9: Underground Rapper is NOW FREE (no gamepass required)!
-	-- This is the entry point to rap career - anyone can try it
-	{ id = "underground_rapper", name = "Underground Rapper", company = "Independent", emoji = "🎤", salary = 0, minAge = 14, requirement = nil, category = "celebrity", difficulty = 1 },
+	-- CRITICAL FIX: Underground Rapper now REQUIRES Celebrity gamepass!
+	-- User feedback: "free players can get underground rapper - missed monetization"
+	{ id = "underground_rapper", name = "Underground Rapper", company = "Independent", emoji = "🎤", salary = 0, minAge = 14, requirement = nil, category = "celebrity", difficulty = 1, requiresGamepass = "celebrity" },
 	{ id = "local_rapper", name = "Local Rapper", company = "City Scene", emoji = "📍", salary = 8000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 2, requiresGamepass = "celebrity", requiresExp = "Underground experience required" },
 	{ id = "buzzing_rapper", name = "Buzzing Artist", company = "Blog Famous", emoji = "📈", salary = 35000, minAge = 17, requirement = nil, category = "celebrity", difficulty = 4, requiresGamepass = "celebrity", requiresExp = "Local scene experience required" },
 	{ id = "signed_rapper", name = "Signed Rapper", company = "Record Label", emoji = "📝", salary = 150000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Industry buzz required" },
@@ -850,18 +854,19 @@ local Jobs = {
 	{ id = "legend_rapper", name = "Hip-Hop Legend", company = "GOAT Status", emoji = "👑", salary = 75000000, minAge = 28, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Superstar status required" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- SOCIAL MEDIA INFLUENCER PATH - ALL FREE (NO GAMEPASS REQUIRED)
-	-- User feedback: "YouTuber can stay free" - entire influencer path is free!
+	-- SOCIAL MEDIA INFLUENCER PATH - REQUIRES CELEBRITY GAMEPASS
+	-- CRITICAL FIX: ALL celebrity career paths now require Celebrity gamepass!
+	-- User feedback: "free players can get content creator - missed monetization"
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	{ id = "new_influencer", name = "New Content Creator", company = "Instagram/TikTok", emoji = "📱", salary = 0, minAge = 13, requirement = nil, category = "celebrity", difficulty = 1 },
-	{ id = "micro_influencer", name = "Micro-Influencer", company = "Social Media", emoji = "📊", salary = 15000, minAge = 14, requirement = nil, category = "celebrity", difficulty = 2, requiresExp = "Content creation experience required" }, -- SYNCED with LifeBackend.lua
-	{ id = "growing_influencer", name = "Growing Influencer", company = "Brand Partnerships", emoji = "📈", salary = 50000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 3, requiresExp = "Micro influencer status required" },
-	{ id = "established_influencer", name = "Established Influencer", company = "Verified Creator", emoji = "✅", salary = 150000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Growing following required" },
+	{ id = "new_influencer", name = "New Content Creator", company = "Instagram/TikTok", emoji = "📱", salary = 0, minAge = 13, requirement = nil, category = "celebrity", difficulty = 1, requiresGamepass = "celebrity" },
+	{ id = "micro_influencer", name = "Micro-Influencer", company = "Social Media", emoji = "📊", salary = 15000, minAge = 14, requirement = nil, category = "celebrity", difficulty = 2, requiresGamepass = "celebrity", requiresExp = "Content creation experience required" }, -- SYNCED with LifeBackend.lua
+	{ id = "growing_influencer", name = "Growing Influencer", company = "Brand Partnerships", emoji = "📈", salary = 50000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 3, requiresGamepass = "celebrity", requiresExp = "Micro influencer status required" },
+	{ id = "established_influencer", name = "Established Influencer", company = "Verified Creator", emoji = "✅", salary = 150000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Growing following required" },
 	-- CRITICAL FIX: Synced influencer difficulty (all to 5) and mega_influencer salary ($5M) with LifeBackend.lua
-	{ id = "major_influencer", name = "Major Influencer", company = "Management Agency", emoji = "⭐", salary = 750000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Established presence required" }, -- CRITICAL FIX: Renamed from famous_influencer to match LifeBackend
-	{ id = "mega_influencer", name = "Mega Influencer", company = "Media Empire", emoji = "💎", salary = 5000000, minAge = 20, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Famous status required" },
+	{ id = "major_influencer", name = "Major Influencer", company = "Management Agency", emoji = "⭐", salary = 750000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Established presence required" }, -- CRITICAL FIX: Renamed from famous_influencer to match LifeBackend
+	{ id = "mega_influencer", name = "Mega Influencer", company = "Media Empire", emoji = "💎", salary = 5000000, minAge = 20, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Famous status required" },
 	-- CRITICAL FIX: Synced influencer_icon difficulty=5 for OR flag logic consistency
-	{ id = "influencer_icon", name = "Social Media Icon", company = "Cultural Icon", emoji = "👑", salary = 50000000, minAge = 24, requirement = nil, category = "celebrity", difficulty = 5, requiresExp = "Mega influencer status required" },
+	{ id = "influencer_icon", name = "Social Media Icon", company = "Cultural Icon", emoji = "👑", salary = 50000000, minAge = 24, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Mega influencer status required" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- ENTERTAINMENT ACTOR PATH (category: entertainment, different from creative actors!)
@@ -7190,6 +7195,9 @@ function OccupationScreen:populateJobs()
 	
 	-- Create guaranteed promotional cards for unpurchased gamepasses
 	-- These are NOT derived from the job catalog - they're dedicated promo cards
+	-- CRITICAL FIX: Position these middle-top, NOT at the bottom!
+	-- User complaint: "purchaseable stuff is at bottom?? NOT MIXED IN NICELY"
+	-- "ENSURE MAFIA AND ROYALTY ARE A BIT LIKE NEAR TOP NOT TOP BUT LIKE MIDDLE TOP"
 	if not hasCelebrity then
 		table.insert(allJobs, {
 			id = "_promo_celebrity",
@@ -7199,6 +7207,7 @@ function OccupationScreen:populateJobs()
 			company = "Fame & Fortune",
 			_isLocked = true,
 			_lockReason = "celebrity",
+			_isPromoCard = true,  -- Flag for special ordering
 			description = "Rapper, Streamer, Actor paths & exclusive fame events!",
 		})
 	end
@@ -7211,6 +7220,7 @@ function OccupationScreen:populateJobs()
 			company = "The Family",
 			_isLocked = true,
 			_lockReason = "mafia",
+			_isPromoCard = true,  -- Flag for special ordering
 			description = "Join a crime family, run operations, rise to Don!",
 		})
 	end
@@ -7228,10 +7238,46 @@ function OccupationScreen:populateJobs()
 		end
 	end
 	
-	-- Sort entire list by salary so promo cards appear naturally among jobs
-	table.sort(allJobs, function(a, b)
+	-- CRITICAL FIX: Separate promo cards from regular jobs, sort regular jobs,
+	-- then INSERT promo cards at upper-middle position
+	-- User complaint: "purchaseable stuff is at bottom NOT MIXED IN NICELY"
+	-- "ENSURE MAFIA AND ROYALTY ARE A BIT LIKE NEAR TOP NOT TOP BUT LIKE MIDDLE TOP"
+	local promoCards = {}
+	local regularJobs = {}
+	for _, job in ipairs(allJobs) do
+		if job._isPromoCard then
+			table.insert(promoCards, job)
+		else
+			table.insert(regularJobs, job)
+		end
+	end
+	
+	-- Sort regular jobs by salary (lowest to highest)
+	table.sort(regularJobs, function(a, b)
 		return (a.salary or 0) < (b.salary or 0)
 	end)
+	
+	-- Insert promo cards at ~30% from top (upper-middle position)
+	-- This ensures they're visible early without being the very first thing
+	allJobs = {}
+	local insertPoint = math.max(3, math.floor(#regularJobs * 0.3))  -- ~30% from top, minimum 3rd position
+	local promoInserted = false
+	for i, job in ipairs(regularJobs) do
+		if i == insertPoint and not promoInserted then
+			-- Insert all promo cards here (Mafia, Celebrity, Royalty)
+			for _, promo in ipairs(promoCards) do
+				table.insert(allJobs, promo)
+			end
+			promoInserted = true
+		end
+		table.insert(allJobs, job)
+	end
+	-- Safety: if list was too short to reach insert point, add promos at end
+	if not promoInserted then
+		for _, promo in ipairs(promoCards) do
+			table.insert(allJobs, promo)
+		end
+	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- SMOOTH BATCHED RENDERING - Show all jobs without lag or Load More button
@@ -9395,6 +9441,8 @@ function OccupationScreen:createLockedJobCard(parent, job, order, lockReason)
 		-- CRITICAL FIX: Listen for purchase completion to refresh the job list!
 		-- BUG: "I purchased the Celebrity gamepass and still says unemployed"
 		-- After buying, the locked card should disappear and new jobs should appear.
+		-- CRITICAL FIX: Auto-assign lowest job AND start story path on purchase!
+		-- BUG: "when purchased mafia it said go to story paths - IT SHOULD AUTOMATICALLY PUT ME ONTO THE MAFIA JOB"
 		local conn
 		conn = MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(plr, gpId, wasPurchased)
 			if conn then conn:Disconnect() conn = nil end
@@ -9405,15 +9453,45 @@ function OccupationScreen:createLockedJobCard(parent, job, order, lockReason)
 				
 				-- Brief delay to let server process the purchase
 				task.delay(0.5, function()
-					-- Show guidance message
+					-- CRITICAL FIX: Auto-start the story path on the server!
+					-- This auto-assigns the lowest job AND activates the path
+					local StartPath = getRemote("StartPath")
+					local pathResult = nil
+					if StartPath then
+						local pathId = nil
+						if lockReason == "mafia" then
+							pathId = "mafia"
+						elseif lockReason == "celebrity" then
+							pathId = "celebrity"
+						elseif lockReason == "royalty" then
+							pathId = "royal"
+						end
+						if pathId then
+							log("Auto-starting story path after purchase:", pathId)
+							local ok, result = pcall(function()
+								return StartPath:InvokeServer(pathId)
+							end)
+							if ok and result then
+								pathResult = result
+								log("Path auto-start result:", result.success, result.message)
+							else
+								log("Path auto-start failed:", tostring(result))
+							end
+						end
+					end
+					
+					-- Show concise success message (not huge text!)
 					if self.showResult then
 						local entryJobHint = ""
 						if lockReason == "celebrity" then
-							entryJobHint = "Start as an Underground Rapper, Hobbyist Streamer, or Content Creator - then get promoted up! Or go to Story Paths to start the Celebrity path."
+							entryJobHint = "You've been set up as a New Content Creator! Work hard and get promoted up the fame ladder."
 						elseif lockReason == "mafia" then
-							entryJobHint = "Go to Story Paths and start the Mafia path to join a crime family!"
+							entryJobHint = "You've joined the family as a Mafia Associate! Rise through the ranks to become The Don."
+						elseif lockReason == "royalty" then
+							entryJobHint = "Your royal journey begins! Check Activities for royal duties."
 						end
-						self:showResult(true, gpName .. " unlocked! " .. entryJobHint, "🎉 " .. gpName .. " Purchased!")
+						-- CRITICAL FIX: Pass just emoji, not long text as emoji param
+						self:showResult(true, entryJobHint, "🎉")
 					end
 					
 					-- Refresh the job list to show newly available jobs
@@ -9423,10 +9501,16 @@ function OccupationScreen:createLockedJobCard(parent, job, order, lockReason)
 							self.playerState.GamepassOwnership.celebrity = true
 							self.playerState.Flags = self.playerState.Flags or {}
 							self.playerState.Flags.celebrity_gamepass = true
+							self.playerState.Flags.pursuing_fame = true
+							self.playerState.Flags.celebrity_aspirant = true
+							self.playerState.Flags.fame_career = true
 						elseif lockReason == "mafia" then
 							self.playerState.GamepassOwnership.mafia = true
 							self.playerState.Flags = self.playerState.Flags or {}
 							self.playerState.Flags.mafia_gamepass = true
+							self.playerState.Flags.pursuing_mafia = true
+							self.playerState.Flags.in_mob = true
+							self.playerState.Flags.mafia_path = true
 						end
 					end
 					-- Re-populate jobs to remove locked card and show available ones
@@ -12954,26 +13038,45 @@ function OccupationScreen:showResult(success, message, emoji)
 	self.resultModal.emojiFrame.BackgroundColor3 = pale
 
 	-- CRITICAL UI FIX: Better default emojis
+	-- CRITICAL FIX: Handle long strings passed as emoji (e.g. "🎉 Mafia Purchased!")
+	-- Only the emoji character should be displayed in the emoji circle, not long text
 	local displayEmoji = emoji
+	local customTitle = nil -- Allow emoji param to set a custom title
 	if not displayEmoji or displayEmoji == "OK" then
 		displayEmoji = success and "🎉" or "😔"
 	elseif displayEmoji == "X" or displayEmoji == "Error" then
 		displayEmoji = "❌"
 	elseif displayEmoji == "Hired!" then
 		displayEmoji = "🎉"
+		customTitle = "You're Hired!"
 	elseif displayEmoji == "Rejected" then
 		displayEmoji = "😔"
 	elseif displayEmoji == "Enrolled!" then
 		displayEmoji = "📚"
+		customTitle = "Enrolled!"
 	elseif displayEmoji == "Failed" then
 		displayEmoji = "📋"
+	elseif displayEmoji == "Not Eligible" then
+		displayEmoji = "⚠️"
+	elseif type(displayEmoji) == "string" and #displayEmoji > 8 then
+		-- CRITICAL FIX: If the emoji string is too long (e.g. "🎉 Mafia Purchased!"),
+		-- extract just the first emoji and use the rest as a custom title.
+		-- This prevents the huge text rendering in the small emoji circle!
+		local firstEmoji = displayEmoji:match("^[%z\1-\127\194-\244][\128-\191]*") or "🎉"
+		-- Try to extract leading emoji (UTF-8 multibyte)
+		if #firstEmoji <= 4 then
+			customTitle = displayEmoji:sub(#firstEmoji + 1):match("^%s*(.+)") or nil
+			displayEmoji = firstEmoji
+		else
+			-- Fallback: just use a default emoji
+			customTitle = displayEmoji
+			displayEmoji = success and "🎉" or "😔"
+		end
 	end
 	self.resultModal.emojiLabel.Text = displayEmoji
 
 	-- CRITICAL UI FIX: More descriptive titles
-	local title = success and "Great News!" or "Uh oh..."
-	if emoji == "Hired!" then title = "You're Hired!" end
-	if emoji == "Enrolled!" then title = "Enrolled!" end
+	local title = customTitle or (success and "Great News!" or "Uh oh...")
 
 	self.resultModal.titleLabel.Text = title
 	self.resultModal.titleLabel.TextColor3 = success and C.GreenDark or C.RedDark
