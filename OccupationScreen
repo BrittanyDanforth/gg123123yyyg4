@@ -5807,12 +5807,19 @@ function OccupationScreen:updateInfoBar()
 			jobName = catalogJob.name
 		end
 
-		-- If not found in local list, use server's job title (story-acquired jobs)
+		-- If not found in local list, use server's job data (story-acquired jobs, promotions, etc.)
+		-- CRITICAL FIX: Server stores job as .name, NOT .title!
+		-- BUG: Only checked .title which the server never sets, so all non-catalog jobs
+		-- showed as generic "Employed" instead of their actual job name.
 		if not jobName then
 			local serverJob = self:getCurrentJobData()
-			if serverJob and serverJob.title then
-				jobName = serverJob.title
-				log("Using server job title:", jobName)
+			if serverJob then
+				jobName = serverJob.name or serverJob.title or serverJob.jobTitle
+				if jobName then
+					log("Using server job name:", jobName)
+				else
+					jobName = "Employed"
+				end
 			else
 				jobName = "Employed"
 			end
@@ -6435,10 +6442,10 @@ function OccupationScreen:populateJobs()
 
 		-- Previous career info
 		local serverJob = self:getCurrentJobData()
-		-- CRITICAL FIX: Check BOTH title AND name fields - jobs can use either!
+		-- CRITICAL FIX: Check .name FIRST (server's format), then .title as fallback
 		local previousJobName = "Unknown Career"
 		if serverJob then
-			previousJobName = serverJob.title or serverJob.name or serverJob.jobTitle or serverJob.position or "Unknown Career"
+			previousJobName = serverJob.name or serverJob.title or serverJob.jobTitle or serverJob.position or "Unknown Career"
 			-- Also check for job ID that might describe the job
 			if previousJobName == "Unknown Career" and serverJob.id then
 				-- Convert job ID to readable name (e.g., "police_officer" -> "Police Officer")
@@ -6581,7 +6588,7 @@ function OccupationScreen:populateJobs()
 			-- CRITICAL: Clone the job data and use SERVER'S salary, not catalog base salary
 			jobData = {
 				id = catalogJob.id,
-				name = serverJob and serverJob.title or catalogJob.name, -- Server may have custom title
+				name = serverJob and (serverJob.name or serverJob.title) or catalogJob.name, -- Server uses .name
 				company = serverJob and serverJob.company or catalogJob.company,
 				emoji = catalogJob.emoji,
 				salary = serverSalary > 0 and serverSalary or catalogJob.salary, -- ALWAYS prefer server salary!
@@ -6595,11 +6602,12 @@ function OccupationScreen:populateJobs()
 		-- If not found in local list, use server's job data directly
 		if not jobData then
 			if serverJob then
-				log("Using server job data - ID:", serverJob.id, "Title:", serverJob.title, "Salary:", serverJob.salary)
+				log("Using server job data - ID:", serverJob.id, "Name:", serverJob.name, "Salary:", serverJob.salary)
 				-- Create a compatible job object from server data
+				-- CRITICAL FIX: Server uses .name, not .title - check .name first
 				jobData = {
 					id = serverJob.id or "unknown",
-					name = serverJob.title or serverJob.name or "Job",
+					name = serverJob.name or serverJob.title or "Job",
 					company = serverJob.company or "Company",
 					emoji = "💼", -- Default emoji
 					salary = serverJob.salary or 0,

@@ -17631,13 +17631,19 @@ function LifeBackend:tickCareer(state)
 	-- User report: "promoted but didn't pay me" was caused by paying old job salary
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local salary = 0
-	-- RE-FETCH catalog job to get post-promotion job (catalogJob was cached before promotion)
-	local currentCatalogJob = state.CurrentJob and JobCatalog[state.CurrentJob.id]
-	if currentCatalogJob and currentCatalogJob.salary then
-		salary = currentCatalogJob.salary
-	elseif state.CurrentJob and state.CurrentJob.salary then
-		-- Use CurrentJob.salary directly - this includes raises/promotions!
+	-- CRITICAL FIX: ALWAYS prefer state.CurrentJob.salary (includes raises!) over catalog base salary.
+	-- BUG: Was using JobCatalog[id].salary as primary, which is the BASE salary from the catalog.
+	-- This ignored all raises the player earned! A player who started at $65K and got raised to
+	-- $80K was still being paid $65K because the catalog base salary was used instead.
+	-- CurrentJob.salary is the AUTHORITATIVE source - it's updated by raises, promotions, etc.
+	if state.CurrentJob and state.CurrentJob.salary and state.CurrentJob.salary > 0 then
 		salary = state.CurrentJob.salary
+	else
+		-- Fallback to catalog salary only if CurrentJob.salary is missing/zero
+		local currentCatalogJob = state.CurrentJob and JobCatalog[state.CurrentJob.id]
+		if currentCatalogJob and currentCatalogJob.salary then
+			salary = currentCatalogJob.salary
+		end
 	end
 
 	if salary > 0 then
