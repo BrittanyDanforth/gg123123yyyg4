@@ -2040,6 +2040,36 @@ function LifeBackend:validateStateConsistency(state)
 		if flags.superhero_stage ~= nil and type(flags.superhero_stage) ~= "number" then
 			flags.superhero_stage = 1
 		end
+		-- ═══════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Retroactive hero_path/villain_path recovery on data load
+		-- BUG: modifyAlignment() had threshold of 30 but initial hero choice only gave +20
+		-- so hero_path/villain_path was never set for many existing players even though
+		-- they explicitly chose "Be a hero!" or "Be a villain!" in the alignment event.
+		-- This auto-repairs on load by checking for hero_mindset/villain_mindset flags
+		-- which ARE set by the explicit choice event's setFlags.
+		-- ═══════════════════════════════════════════════════════════════════════
+		if not flags.hero_path and not flags.villain_path then
+			-- Player has powers but no alignment path set - check for mindset flags
+			if flags.hero_mindset or flags.protected_innocent or flags.first_save then
+				flags.hero_path = true
+				flags.is_hero = true
+				print("[LifeBackend] 🔧 HERO PATH REPAIR: Set hero_path=true from hero_mindset (alignment threshold bug)")
+			elseif flags.villain_mindset or flags.aided_crime or flags.first_crime then
+				flags.villain_path = true
+				flags.is_villain = true
+				print("[LifeBackend] 🔧 VILLAIN PATH REPAIR: Set villain_path=true from villain_mindset (alignment threshold bug)")
+			end
+		end
+		-- Also repair hero_alignment to match hero_path if needed
+		-- This ensures modifyAlignment() doesn't reset the path on next alignment change
+		if flags.hero_path and type(flags.hero_alignment) == "number" and flags.hero_alignment < 20 then
+			flags.hero_alignment = 20
+			print("[LifeBackend] 🔧 HERO ALIGNMENT REPAIR: Bumped hero_alignment to 20 to match hero_path")
+		end
+		if flags.villain_path and type(flags.villain_alignment) == "number" and flags.villain_alignment < 20 then
+			flags.villain_alignment = 20
+			print("[LifeBackend] 🔧 VILLAIN ALIGNMENT REPAIR: Bumped villain_alignment to 20 to match villain_path")
+		end
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════

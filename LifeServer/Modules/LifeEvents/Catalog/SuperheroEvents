@@ -84,22 +84,30 @@ local function safeNumFlag(state, flagName, default)
 end
 
 -- Check if player is on hero path
+-- CRITICAL FIX: Also check hero_mindset/is_hero as fallback for players affected by
+-- the old alignment threshold bug (threshold was 30, initial choice only gave +20)
 local function isHeroPath(state)
 	if not state.Flags then return false end
-	return state.Flags.hero_path == true
+	return state.Flags.hero_path == true or state.Flags.hero_mindset == true or state.Flags.is_hero == true
 end
 
 -- Check if player is on villain path
+-- CRITICAL FIX: Also check villain_mindset/is_villain as fallback
 local function isVillainPath(state)
 	if not state.Flags then return false end
-	return state.Flags.villain_path == true
+	return state.Flags.villain_path == true or state.Flags.villain_mindset == true or state.Flags.is_villain == true
 end
 
 -- Check if player is on antihero path
 local function isAntiheroPath(state)
 	if not state.Flags then return false end
+	-- CRITICAL FIX: Also check hero_mindset/villain_mindset to avoid false antihero classification
+	-- BUG: Player who chose "Be a hero!" had hero_mindset but not hero_path (old threshold bug)
+	-- This would incorrectly classify them as antihero
+	local isHero = state.Flags.hero_path or state.Flags.hero_mindset or state.Flags.is_hero
+	local isVillain = state.Flags.villain_path or state.Flags.villain_mindset or state.Flags.is_villain
 	-- Antihero is anyone with powers who hasn't committed to hero or villain
-	return state.Flags.has_powers and not state.Flags.hero_path and not state.Flags.villain_path
+	return state.Flags.has_powers and not isHero and not isVillain
 end
 
 -- Get player's power type
