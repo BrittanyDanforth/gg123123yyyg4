@@ -25688,24 +25688,25 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			end
 			
 			-- Update stage based on progress thresholds (match StoryPathsScreen)
-			-- awakening: 0, training: 15, rising: 35, renowned: 60, legendary: 100
+			-- StoryPathsScreen stages: awakening(0), training(15), rising(35), renowned(60), legendary(100)
+			-- CRITICAL FIX: Each stage MUST use a unique stage number!
+			-- BUG: Both "rising" and "renowned" were mapped to stage 4, so the check
+			-- currentStage < 4 prevented "renowned" from ever firing after "rising" was reached.
+			-- Fix: rising=4, renowned=5, legendary=6
 			local currentStage = state.Flags.superhero_stage
 			if type(currentStage) ~= "number" then currentStage = 0 end
-			if newProgress >= 100 and currentStage < 5 then
-				state.Flags.superhero_stage = 5
+			if newProgress >= 100 and currentStage < 6 then
+				state.Flags.superhero_stage = 6
 				state.Flags.superhero_current_stage = "legendary"
 				appendFeed(state, "🌟 You've become a LEGENDARY " .. (state.Flags.hero_path and "hero" or "villain") .. "!")
-			elseif newProgress >= 60 and currentStage < 4 then
-				state.Flags.superhero_stage = 4
+			elseif newProgress >= 60 and currentStage < 5 then
+				state.Flags.superhero_stage = 5
 				state.Flags.superhero_current_stage = "renowned"
 				appendFeed(state, "⭐ Your reputation is growing! You're becoming RENOWNED!")
 			elseif newProgress >= 35 and currentStage < 4 then
-				-- Rising stage - publicly known
-				if currentStage < 4 then
-					state.Flags.superhero_stage = 4
-					state.Flags.superhero_current_stage = "exposure"
-					appendFeed(state, "📰 The world knows about your powers now! You're publicly known!")
-				end
+				state.Flags.superhero_stage = 4
+				state.Flags.superhero_current_stage = "exposure"
+				appendFeed(state, "📰 The world knows about your powers now! You're publicly known!")
 			elseif newProgress >= 15 and currentStage < 3 then
 				state.Flags.superhero_stage = 3
 				state.Flags.superhero_current_stage = "training"

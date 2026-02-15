@@ -414,11 +414,13 @@ end
 -- CRITICAL FIX: Stage checking should use power_progress thresholds to match StoryPathsScreen!
 -- StoryPathsScreen StageThresholds:
 --   awakening: 0, training: 15, rising: 35, renowned: 60, legendary: 100
--- We map these to stage numbers for backwards compatibility:
---   Stage 2 = Confirmed (progress 5-14) 
---   Stage 3 = Training (progress 15-34)
---   Stage 4 = Rising/Exposure (progress 35-59)
---   Stage 5 = Renowned/Legendary (progress 60+)
+-- We map these to stage numbers:
+--   Stage 1 = Awakening (progress 0-4, first incident)
+--   Stage 2 = Confirmed (progress 5-14, power type selected) 
+--   Stage 3 = Training (progress 15-34, learning control)
+--   Stage 4 = Rising/Exposure (progress 35-59, publicly known)
+--   Stage 5 = Renowned (progress 60-99, famous/infamous)
+--   Stage 6 = Legendary (progress 100+, world-changing)
 -- ═══════════════════════════════════════════════════════════════════════════════
 
 -- Check if player is at required stage (uses power_progress for compatibility)
@@ -427,8 +429,11 @@ local function requiresStage(state, minStage)
 	local progress = state.Flags and state.Flags.power_progress or 0
 	
 	-- Also check progress thresholds as fallback
+	-- CRITICAL FIX: Each threshold maps to a UNIQUE stage number
+	-- BUG: progress 60+ and 100+ were both mapped to stage 5, so "renowned" was
+	-- indistinguishable from "legendary" in stage checks
 	local progressBasedStage = 0
-	if progress >= 100 then progressBasedStage = 5
+	if progress >= 100 then progressBasedStage = 6
 	elseif progress >= 60 then progressBasedStage = 5
 	elseif progress >= 35 then progressBasedStage = 4
 	elseif progress >= 15 then progressBasedStage = 3
