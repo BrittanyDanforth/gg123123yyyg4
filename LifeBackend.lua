@@ -2040,6 +2040,36 @@ function LifeBackend:validateStateConsistency(state)
 		if flags.superhero_stage ~= nil and type(flags.superhero_stage) ~= "number" then
 			flags.superhero_stage = 1
 		end
+		-- ═══════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Retroactive hero_path/villain_path recovery on data load
+		-- BUG: modifyAlignment() had threshold of 30 but initial hero choice only gave +20
+		-- so hero_path/villain_path was never set for many existing players even though
+		-- they explicitly chose "Be a hero!" or "Be a villain!" in the alignment event.
+		-- This auto-repairs on load by checking for hero_mindset/villain_mindset flags
+		-- which ARE set by the explicit choice event's setFlags.
+		-- ═══════════════════════════════════════════════════════════════════════
+		if not flags.hero_path and not flags.villain_path then
+			-- Player has powers but no alignment path set - check for mindset flags
+			if flags.hero_mindset or flags.protected_innocent or flags.first_save then
+				flags.hero_path = true
+				flags.is_hero = true
+				print("[LifeBackend] 🔧 HERO PATH REPAIR: Set hero_path=true from hero_mindset (alignment threshold bug)")
+			elseif flags.villain_mindset or flags.aided_crime or flags.first_crime then
+				flags.villain_path = true
+				flags.is_villain = true
+				print("[LifeBackend] 🔧 VILLAIN PATH REPAIR: Set villain_path=true from villain_mindset (alignment threshold bug)")
+			end
+		end
+		-- Also repair hero_alignment to match hero_path if needed
+		-- This ensures modifyAlignment() doesn't reset the path on next alignment change
+		if flags.hero_path and type(flags.hero_alignment) == "number" and flags.hero_alignment < 20 then
+			flags.hero_alignment = 20
+			print("[LifeBackend] 🔧 HERO ALIGNMENT REPAIR: Bumped hero_alignment to 20 to match hero_path")
+		end
+		if flags.villain_path and type(flags.villain_alignment) == "number" and flags.villain_alignment < 20 then
+			flags.villain_alignment = 20
+			print("[LifeBackend] 🔧 VILLAIN ALIGNMENT REPAIR: Bumped villain_alignment to 20 to match villain_path")
+		end
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -3773,6 +3803,33 @@ function LifeBackend:validateEducationSystem(state)
 
 	state.EducationData = state.EducationData or {}
 	local edu = state.EducationData
+
+	-- CRITICAL FIX: Clear pre-high-school values from state.Education
+	-- BUG: The education sync code at line ~30710 was copying "elementary" to state.Education,
+	-- which broke LifeState:AdvanceAge() school transitions (they check Education == "none").
+	-- This caused players to be permanently stuck in elementary school at age 27+.
+	if state.Education == "elementary" or state.Education == "middle_school" 
+		or state.Education == "preschool" or state.Education == "kindergarten" then
+		warn("[LifeBackend] 🔧 EDUCATION FIX: Clearing pre-high-school state.Education (was: " .. tostring(state.Education) .. ") for age " .. age)
+		state.Education = "none"
+		fixes = fixes + 1
+		
+		-- If player is 18+ and stuck, force graduate them from high school
+		if age >= 18 and not flags.dropped_out_high_school then
+			state.Education = "high_school"
+			edu.Status = "completed"
+			edu.Level = "high_school"
+			edu.Institution = "High School"
+			flags.graduated_high_school = true
+			flags.high_school_graduate = true
+			flags.has_diploma = true
+			flags.has_ged_or_diploma = true
+			flags.in_school = nil
+			flags.in_high_school = nil
+			warn("[LifeBackend] 🔧 EDUCATION FIX: Force-graduated stuck player (age " .. age .. ") from high school")
+			fixes = fixes + 1
+		end
+	end
 
 	-- Children under 5 can't be in school
 	if age < 5 then
@@ -9973,8 +10030,12 @@ local ActivityCatalog = {
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: ROYAL DUTIES (Was causing "Unknown Activity" errors)
 	-- These activities are called from the Royalty tab in ActivitiesScreen
+	-- CRITICAL FIX: Renamed from "public_appearance" to "royal_public_appearance"
+	-- BUG: Duplicate key collision! Superhero "public_appearance" (defined later)
+	-- was overwriting this royal version. Royal players clicking "Public Appearance"
+	-- would get the superhero handler which requires hero_path, not is_royalty.
 	-- ═══════════════════════════════════════════════════════════════════════════
-	public_appearance = { 
+	royal_public_appearance = { 
 		stats = { Happiness = 5 }, 
 		feed = "made a public appearance and waved to the crowds", 
 		cost = 0,
@@ -15837,7 +15898,10 @@ function LifeBackend:onPlayerAdded(player)
 				-- Clear job/career
 				state.CurrentJob = nil
 				state.CareerInfo = nil
-				state.Education = "None"
+				-- CRITICAL FIX: Must be lowercase "none" to match AdvanceAge checks!
+				-- BUG: Was "None" (capital N) but all education checks compare against "none".
+				-- This mismatch prevented school transitions from working after death-reset.
+				state.Education = "none"
 
 				-- Reset housing to with parents
 				state.HousingState = { status = "with_parents", type = "family_home", rent = 0 }
@@ -15851,8 +15915,73 @@ function LifeBackend:onPlayerAdded(player)
 				state.Flags = { is_alive = true, new_life = true }
 				state.GamepassOwnership = savedGamepasses
 
-				-- Generate new family
+				-- CRITICAL FIX: Generate new family members for the new life!
+				-- BUG: Relationships was set to {} but family was never re-created.
+				-- This caused "No Family Members - Your family will appear here as you
+				-- progress through life" for players who died and auto-started a new life.
+				-- The user couldn't interact with family because there WAS no family.
 				state.Relationships = {}
+				
+				-- Re-create family using same logic as createInitialState
+				local newMaleNames = { "James", "Michael", "David", "John", "Robert", "William", "Liam", "Noah", "Oliver", "Ethan" }
+				local newFemaleNames = { "Emma", "Olivia", "Sophia", "Mia", "Charlotte", "Ava", "Isabella", "Amelia", "Harper", "Evelyn" }
+				local newLastNames = { "Smith", "Johnson", "Williams", "Brown", "Jones", "Davis", "Miller", "Wilson", "Moore", "Taylor" }
+				local function newRandomName(gender)
+					local names = gender == "male" and newMaleNames or newFemaleNames
+					return names[RANDOM:NextInteger(1, #names)]
+				end
+				
+				-- Mother
+				local newMotherAge = 22 + RANDOM:NextInteger(0, 8)
+				state.Relationships["mother"] = {
+					id = "mother",
+					name = newRandomName("female"),
+					type = "family",
+					category = "family",
+					role = "Mother",
+					relationship = 75 + RANDOM:NextInteger(-10, 15),
+					age = newMotherAge,
+					gender = "female",
+					alive = true,
+					isFamily = true,
+				}
+				
+				-- Father
+				local newFatherAge = 24 + RANDOM:NextInteger(0, 10)
+				state.Relationships["father"] = {
+					id = "father",
+					name = newRandomName("male"),
+					type = "family",
+					category = "family",
+					role = "Father",
+					relationship = 70 + RANDOM:NextInteger(-10, 15),
+					age = newFatherAge,
+					gender = "male",
+					alive = true,
+					isFamily = true,
+				}
+				
+				-- Random siblings (0-2)
+				local newNumSiblings = RANDOM:NextInteger(0, 2)
+				for si = 1, newNumSiblings do
+					local isBro = RANDOM:NextNumber() > 0.5
+					local sibId = (isBro and "brother_" or "sister_") .. tostring(si)
+					local sibAge = RANDOM:NextInteger(0, 5) -- Younger than the baby
+					state.Relationships[sibId] = {
+						id = sibId,
+						name = newRandomName(isBro and "male" or "female"),
+						type = "family",
+						category = "family",
+						role = isBro and "Brother" or "Sister",
+						relationship = 60 + RANDOM:NextInteger(0, 20),
+						age = sibAge,
+						gender = isBro and "male" or "female",
+						alive = true,
+						isFamily = true,
+					}
+				end
+				
+				print("[LifeBackend] 👨‍👩‍👧 New family created with mother, father, and", newNumSiblings, "sibling(s)")
 
 				-- Clear special states
 				state.RoyalState = nil
@@ -17502,13 +17631,19 @@ function LifeBackend:tickCareer(state)
 	-- User report: "promoted but didn't pay me" was caused by paying old job salary
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local salary = 0
-	-- RE-FETCH catalog job to get post-promotion job (catalogJob was cached before promotion)
-	local currentCatalogJob = state.CurrentJob and JobCatalog[state.CurrentJob.id]
-	if currentCatalogJob and currentCatalogJob.salary then
-		salary = currentCatalogJob.salary
-	elseif state.CurrentJob and state.CurrentJob.salary then
-		-- Use CurrentJob.salary directly - this includes raises/promotions!
+	-- CRITICAL FIX: ALWAYS prefer state.CurrentJob.salary (includes raises!) over catalog base salary.
+	-- BUG: Was using JobCatalog[id].salary as primary, which is the BASE salary from the catalog.
+	-- This ignored all raises the player earned! A player who started at $65K and got raised to
+	-- $80K was still being paid $65K because the catalog base salary was used instead.
+	-- CurrentJob.salary is the AUTHORITATIVE source - it's updated by raises, promotions, etc.
+	if state.CurrentJob and state.CurrentJob.salary and state.CurrentJob.salary > 0 then
 		salary = state.CurrentJob.salary
+	else
+		-- Fallback to catalog salary only if CurrentJob.salary is missing/zero
+		local currentCatalogJob = state.CurrentJob and JobCatalog[state.CurrentJob.id]
+		if currentCatalogJob and currentCatalogJob.salary then
+			salary = currentCatalogJob.salary
+		end
 	end
 
 	if salary > 0 then
@@ -23097,7 +23232,9 @@ function LifeBackend:handleContinueAsKid(player, childData)
 		GPA = nil,
 		Debt = 0,
 	}
-	newState.Education = childAge >= 18 and "High School" or "None"
+	-- CRITICAL FIX: Must use lowercase IDs to match AdvanceAge checks!
+	-- BUG: Was "High School"/"None" but system uses "high_school"/"none"
+	newState.Education = childAge >= 18 and "high_school" or "none"
 	newState.DegreesEarned = {} -- Clear parent's degrees - child starts fresh!
 	
 	-- Set appropriate education flags based on age
@@ -24963,6 +25100,31 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		-- CRITICAL FIX #ROYAL-1: Handle royalty flag aliases
 		-- Players can be royal via is_royalty, royal_birth, or RoyalState.isRoyal
 		-- Activities that require "is_royalty" or "is_monarch" should accept all valid royal states
+		-- CRITICAL FIX: hero_path/villain_path recovery for players affected by the
+		-- alignment threshold bug (threshold was 30 but initial choice only gave +/-20)
+		-- Accept hero_mindset as alias for hero_path, villain_mindset for villain_path
+		if not hasRequiredFlag then
+			if activity.requiresFlag == "hero_path" then
+				hasRequiredFlag = state.Flags.hero_mindset
+					or state.Flags.is_hero
+					or state.Flags.protected_innocent
+				-- Also fix the flag going forward so future checks work
+				if hasRequiredFlag then
+					state.Flags.hero_path = true
+					state.Flags.is_hero = true
+				end
+			elseif activity.requiresFlag == "villain_path" then
+				hasRequiredFlag = state.Flags.villain_mindset
+					or state.Flags.is_villain
+					or state.Flags.aided_crime
+				-- Also fix the flag going forward so future checks work
+				if hasRequiredFlag then
+					state.Flags.villain_path = true
+					state.Flags.is_villain = true
+				end
+			end
+		end
+
 		if not hasRequiredFlag then
 			if activity.requiresFlag == "is_royalty" then
 				-- Accept multiple ways to be royalty
@@ -25004,7 +25166,11 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		if not hasRequiredFlag then
 			-- Provide helpful messages based on which flag is missing
 			local helpfulMessage = "You don't meet the requirements for this."
-			if activity.requiresFlag == "dropped_out_high_school" then
+			if activity.requiresFlag == "hero_path" then
+				helpfulMessage = "🦸 Choose the Hero path first! Make heroic choices when events appear."
+			elseif activity.requiresFlag == "villain_path" then
+				helpfulMessage = "😈 Choose the Villain path first! Make villainous choices when events appear."
+			elseif activity.requiresFlag == "dropped_out_high_school" then
 				helpfulMessage = "This is only for people who dropped out of high school."
 			elseif activity.requiresFlag == "has_ged_or_diploma" then
 				helpfulMessage = "You need a high school diploma or GED first."
@@ -25619,25 +25785,35 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			state.Flags.power_progress = math.min(100, newProgress) -- Cap at 100
 			state.Flags.superhero_progress = state.Flags.power_progress -- Keep in sync
 			
+			-- CRITICAL FIX: Increment training_sessions when doing training activities!
+			-- BUG: training_sessions was only incremented by SuperheroEvents story events
+			-- but NOT by the Activities tab. Later events require training_sessions >= 2
+			-- to fire (e.g., city_under_attack), blocking story progression for players
+			-- who trained via Activities instead of waiting for random story events.
+			if activityId == "train_powers" or activityId == "meditation" or activityId == "study_powers" then
+				state.Flags.training_sessions = safeNumFlag(state, "training_sessions", 0) + 1
+			end
+			
 			-- Update stage based on progress thresholds (match StoryPathsScreen)
-			-- awakening: 0, training: 15, rising: 35, renowned: 60, legendary: 100
+			-- StoryPathsScreen stages: awakening(0), training(15), rising(35), renowned(60), legendary(100)
+			-- CRITICAL FIX: Each stage MUST use a unique stage number!
+			-- BUG: Both "rising" and "renowned" were mapped to stage 4, so the check
+			-- currentStage < 4 prevented "renowned" from ever firing after "rising" was reached.
+			-- Fix: rising=4, renowned=5, legendary=6
 			local currentStage = state.Flags.superhero_stage
 			if type(currentStage) ~= "number" then currentStage = 0 end
-			if newProgress >= 100 and currentStage < 5 then
-				state.Flags.superhero_stage = 5
+			if newProgress >= 100 and currentStage < 6 then
+				state.Flags.superhero_stage = 6
 				state.Flags.superhero_current_stage = "legendary"
 				appendFeed(state, "🌟 You've become a LEGENDARY " .. (state.Flags.hero_path and "hero" or "villain") .. "!")
-			elseif newProgress >= 60 and currentStage < 4 then
-				state.Flags.superhero_stage = 4
+			elseif newProgress >= 60 and currentStage < 5 then
+				state.Flags.superhero_stage = 5
 				state.Flags.superhero_current_stage = "renowned"
 				appendFeed(state, "⭐ Your reputation is growing! You're becoming RENOWNED!")
 			elseif newProgress >= 35 and currentStage < 4 then
-				-- Rising stage - publicly known
-				if currentStage < 4 then
-					state.Flags.superhero_stage = 4
-					state.Flags.superhero_current_stage = "exposure"
-					appendFeed(state, "📰 The world knows about your powers now! You're publicly known!")
-				end
+				state.Flags.superhero_stage = 4
+				state.Flags.superhero_current_stage = "exposure"
+				appendFeed(state, "📰 The world knows about your powers now! You're publicly known!")
 			elseif newProgress >= 15 and currentStage < 3 then
 				state.Flags.superhero_stage = 3
 				state.Flags.superhero_current_stage = "training"
@@ -30091,10 +30267,22 @@ function LifeBackend:applyJobOffer(state, job, player)
 			tostring(state.CurrentJob.name or "employee"), tostring(state.CurrentJob.company or "a company")))
 	end
 
+	-- CRITICAL FIX: Return BOTH result.job (new format) AND result.jobName/jobTitle/salary
+	-- (legacy format) so the client can read whichever format it expects.
+	-- BUG: Client checked for result.jobName but server only sent result.job,
+	-- causing CurrentJob to never update and showing "Unemployed" after getting hired.
+	local currentJob = state.CurrentJob or {}
 	return {
 		success = true,
-		message = string.format("You're now a %s at %s!", tostring(state.CurrentJob and state.CurrentJob.name or "employee"), tostring(state.CurrentJob and state.CurrentJob.company or "a company")),
-		job = state.CurrentJob,
+		message = string.format("You're now a %s at %s!", tostring(currentJob.name or "employee"), tostring(currentJob.company or "a company")),
+		job = currentJob,
+		-- Legacy fields for backward compatibility with client code
+		jobId = currentJob.id,
+		jobName = currentJob.name,
+		jobTitle = currentJob.name,
+		company = currentJob.company,
+		salary = currentJob.salary,
+		category = currentJob.category,
 	}
 end
 
@@ -30637,11 +30825,28 @@ function LifeBackend:getEducationInfo(player)
 	local educationLevel = state.Education
 	
 	-- FALLBACK 1: Use EducationData.Level if state.Education is nil/none
+	-- CRITICAL FIX: Do NOT copy pre-high-school levels (elementary, middle_school) to state.Education!
+	-- BUG: Copying "elementary" to state.Education broke the automatic school progression system.
+	-- LifeState:AdvanceAge() checks self.Education == "none" to trigger age 11/14/18 transitions.
+	-- If state.Education = "elementary", those checks fail and the player gets PERMANENTLY STUCK
+	-- in elementary school (even at age 27+). Pre-high-school education is tracked via
+	-- EducationData.Level only - state.Education should stay "none" until actual graduation.
 	if (not educationLevel or educationLevel == "none" or educationLevel == "") and edu.Level then
-		educationLevel = edu.Level
-		-- Also fix state.Education for consistency
-		state.Education = educationLevel
-		print("[EDU_FIX] 🔧 Fixed state.Education from EducationData.Level:", educationLevel)
+		local preHighSchoolLevels = {
+			elementary = true, middle_school = true, preschool = true, 
+			kindergarten = true, royal_private = true, prep_school = true,
+		}
+		if not preHighSchoolLevels[edu.Level] then
+			-- Only sync post-high-school education levels to state.Education
+			educationLevel = edu.Level
+			state.Education = educationLevel
+			print("[EDU_FIX] 🔧 Fixed state.Education from EducationData.Level:", educationLevel)
+		else
+			-- Pre-high-school: use the level for display but DON'T set state.Education
+			educationLevel = edu.Level
+			-- state.Education stays "none" to preserve auto-progression
+			print("[EDU_FIX] ℹ️ Pre-high-school level:", edu.Level, "- NOT setting state.Education (preserving auto-progression)")
+		end
 	end
 	
 	-- FALLBACK 2: Derive from education flags if still missing
@@ -36149,6 +36354,23 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 
 	-- Check required flags
 	if action.requiresFlags then
+		-- CRITICAL FIX: Retroactive hero_path/villain_path recovery for existing players
+		-- BUG: modifyAlignment() had threshold of 30 but initial hero/villain choice only gave +/-20
+		-- So hero_path/villain_path was never set even though player explicitly chose hero/villain
+		-- Check hero_mindset/villain_mindset as fallback indicators of explicit choice
+		if action.requiresFlags.hero_path and not state.Flags.hero_path then
+			if state.Flags.hero_mindset or state.Flags.is_hero or state.Flags.protected_innocent then
+				state.Flags.hero_path = true
+				state.Flags.is_hero = true
+			end
+		end
+		if action.requiresFlags.villain_path and not state.Flags.villain_path then
+			if state.Flags.villain_mindset or state.Flags.is_villain or state.Flags.aided_crime then
+				state.Flags.villain_path = true
+				state.Flags.is_villain = true
+			end
+		end
+		
 		for flagName, flagValue in pairs(action.requiresFlags) do
 			if state.Flags[flagName] ~= flagValue then
 				return { success = false, message = "You don't meet the requirements for this action." }
@@ -36323,6 +36545,15 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			-- Update power level based on progress
 			local powerLevel = math.floor(currentProgress / 10) + 1
 			state.Flags.power_level = math.min(10, powerLevel)
+			
+			-- CRITICAL FIX: Increment training_sessions for training-related actions!
+			-- BUG: training_sessions was only incremented by SuperheroEvents (story events)
+			-- but NOT by Activities tab or StoryPath actions. Later story events like
+			-- city_under_attack require training_sessions >= 2 to fire, so players
+			-- who only trained via the Activities tab were stuck with training_sessions = 0.
+			if actionId == "train_powers" or actionId == "meditation" or actionId == "study_powers" then
+				state.Flags.training_sessions = safeNumFlag(state, "training_sessions", 0) + 1
+			end
 		end
 
 		-- Set any flags from the action
@@ -36351,7 +36582,21 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 				newTitle = stageInfo.title
 				
 				-- Update stage tracking
-				state.Flags[pathId .. "_stage"] = i
+				-- CRITICAL FIX: For superhero path, map index-based stages to the custom
+				-- stage numbers used by SuperheroEvents eligibility checks.
+				-- SuperheroEvents checks stage >= 4 for public exposure, >= 5 for renowned, >= 6 for legendary.
+				-- Without this mapping, the index-based stages (1-5) conflict with the custom
+				-- stage numbers (3-6) set by the powersEffect handler, causing inconsistencies.
+				if pathId == "superhero" then
+					-- Map threshold indices to SuperheroEvents stage numbers:
+					-- Index 1 (awakening/0) → stage 1, Index 2 (training/15) → stage 3
+					-- Index 3 (rising/35) → stage 4, Index 4 (renowned/60) → stage 5
+					-- Index 5 (legendary/100) → stage 6
+					local superheroStageMap = { [1] = 1, [2] = 3, [3] = 4, [4] = 5, [5] = 6 }
+					state.Flags.superhero_stage = superheroStageMap[i] or i
+				else
+					state.Flags[pathId .. "_stage"] = i
+				end
 				state.Flags[pathId .. "_current_stage"] = stageInfo.stage
 				
 				-- Set stage-specific flags for event triggers

@@ -5110,9 +5110,23 @@ function OccupationScreen:getEducationDisplayName(levelId)
 	local flags = state and state.Flags or {}
 
 	-- If enrolled somewhere, show that
+	-- CRITICAL FIX: Don't show "In Elementary School" for adults!
+	-- BUG: EducationData could get stuck at Level="elementary" Status="enrolled" even at age 27+
+	-- due to the education sync bug. Sanity-check the level against the player's age.
 	if isEnrolled and enrolledLevel then
 		local loweredLevel = enrolledLevel:lower()
-		if EducationDisplayNames[loweredLevel] then
+		-- Sanity check: pre-high-school levels shouldn't show for adults
+		local isPreHighSchool = (loweredLevel == "elementary" or loweredLevel == "middle_school" 
+			or loweredLevel == "preschool" or loweredLevel == "kindergarten")
+		if isPreHighSchool and age >= 18 then
+			-- This is clearly wrong data - don't show "In Elementary School" for an adult
+			-- Fall through to the age-based fallback below
+		elseif isPreHighSchool and age >= 14 then
+			-- Should be in high school by now, not elementary/middle
+			return "📚 In High School"
+		elseif isPreHighSchool and age >= 11 then
+			return "📚 In Middle School"
+		elseif EducationDisplayNames[loweredLevel] then
 			return "📚 " .. EducationDisplayNames[loweredLevel]
 		elseif enrolledInstitution then
 			return "📚 " .. enrolledInstitution
@@ -5793,12 +5807,19 @@ function OccupationScreen:updateInfoBar()
 			jobName = catalogJob.name
 		end
 
-		-- If not found in local list, use server's job title (story-acquired jobs)
+		-- If not found in local list, use server's job data (story-acquired jobs, promotions, etc.)
+		-- CRITICAL FIX: Server stores job as .name, NOT .title!
+		-- BUG: Only checked .title which the server never sets, so all non-catalog jobs
+		-- showed as generic "Employed" instead of their actual job name.
 		if not jobName then
 			local serverJob = self:getCurrentJobData()
-			if serverJob and serverJob.title then
-				jobName = serverJob.title
-				log("Using server job title:", jobName)
+			if serverJob then
+				jobName = serverJob.name or serverJob.title or serverJob.jobTitle
+				if jobName then
+					log("Using server job name:", jobName)
+				else
+					jobName = "Employed"
+				end
 			else
 				jobName = "Employed"
 			end
@@ -6421,10 +6442,10 @@ function OccupationScreen:populateJobs()
 
 		-- Previous career info
 		local serverJob = self:getCurrentJobData()
-		-- CRITICAL FIX: Check BOTH title AND name fields - jobs can use either!
+		-- CRITICAL FIX: Check .name FIRST (server's format), then .title as fallback
 		local previousJobName = "Unknown Career"
 		if serverJob then
-			previousJobName = serverJob.title or serverJob.name or serverJob.jobTitle or serverJob.position or "Unknown Career"
+			previousJobName = serverJob.name or serverJob.title or serverJob.jobTitle or serverJob.position or "Unknown Career"
 			-- Also check for job ID that might describe the job
 			if previousJobName == "Unknown Career" and serverJob.id then
 				-- Convert job ID to readable name (e.g., "police_officer" -> "Police Officer")
@@ -6567,7 +6588,7 @@ function OccupationScreen:populateJobs()
 			-- CRITICAL: Clone the job data and use SERVER'S salary, not catalog base salary
 			jobData = {
 				id = catalogJob.id,
-				name = serverJob and serverJob.title or catalogJob.name, -- Server may have custom title
+				name = serverJob and (serverJob.name or serverJob.title) or catalogJob.name, -- Server uses .name
 				company = serverJob and serverJob.company or catalogJob.company,
 				emoji = catalogJob.emoji,
 				salary = serverSalary > 0 and serverSalary or catalogJob.salary, -- ALWAYS prefer server salary!
@@ -6581,11 +6602,12 @@ function OccupationScreen:populateJobs()
 		-- If not found in local list, use server's job data directly
 		if not jobData then
 			if serverJob then
-				log("Using server job data - ID:", serverJob.id, "Title:", serverJob.title, "Salary:", serverJob.salary)
+				log("Using server job data - ID:", serverJob.id, "Name:", serverJob.name, "Salary:", serverJob.salary)
 				-- Create a compatible job object from server data
+				-- CRITICAL FIX: Server uses .name, not .title - check .name first
 				jobData = {
 					id = serverJob.id or "unknown",
-					name = serverJob.title or serverJob.name or "Job",
+					name = serverJob.name or serverJob.title or "Job",
 					company = serverJob.company or "Company",
 					emoji = "💼", -- Default emoji
 					salary = serverJob.salary or 0,
@@ -9210,16 +9232,24 @@ function OccupationScreen:finalizeJobApplication(jobId, interviewScore)
 
 	if success then
 		if result and result.success then
-			self:addFeed("🎉 Congratulations! You got the job as " .. (result.jobName or "employee") .. "!")
-			if result.salary then
-				self:addFeed("💵 Starting salary: $" .. tostring(result.salary) .. "/year")
+			-- CRITICAL FIX: Server returns result.job (table), NOT result.jobName (string)!
+			-- BUG: Client checked for result.jobName/result.jobTitle which the server NEVER sent.
+			-- Server sends: { success=true, message="...", job={id, name, company, salary, ...} }
+			-- This mismatch caused CurrentJob to never update on the client after getting hired,
+			-- so the UI showed "Unemployed" even though salary was being paid on age-up.
+			local jobInfo = result.job -- The actual job table from server
+			local displayName = (jobInfo and jobInfo.name) or result.jobName or result.jobTitle or "employee"
+			local displaySalary = (jobInfo and jobInfo.salary) or result.salary
+			
+			self:addFeed("🎉 Congratulations! You got the job as " .. displayName .. "!")
+			if displaySalary then
+				self:addFeed("💵 Starting salary: $" .. tostring(displaySalary) .. "/year")
 			end
 			-- CRITICAL FIX: Update state with NEW job data immediately!
-			-- The server returns job info, use it to update our local state
-			-- before SyncState arrives (prevents race condition where old state shows)
-			if result.jobName or result.jobTitle then
+			-- Check BOTH result.job (server's actual format) AND legacy result.jobName
+			if jobInfo or result.jobName or result.jobTitle then
 				self.playerState = self.playerState or {}
-				self.playerState.CurrentJob = {
+				self.playerState.CurrentJob = jobInfo or {
 					id = result.jobId or result.jobName,
 					name = result.jobName or result.jobTitle,
 					title = result.jobTitle or result.jobName,
@@ -9230,7 +9260,7 @@ function OccupationScreen:finalizeJobApplication(jobId, interviewScore)
 				self.playerState.Flags = self.playerState.Flags or {}
 				self.playerState.Flags.employed = true
 				self.playerState.Flags.has_job = true
-				log("Updated local state with new job:", result.jobName)
+				log("Updated local state with new job:", displayName)
 			end
 			-- CRITICAL FIX: Wait a brief moment for SyncState to arrive, then refresh
 			-- This ensures the UI shows the correct job from server state
@@ -9724,8 +9754,9 @@ function OccupationScreen:applyForPathUnlockedJob(job, pathInfo)
 			if result.success then
 				-- CRITICAL FIX: Update local state with PROPER job object (not just ID!)
 				-- This was causing "shows unemployed" bug because getCurrentJob() expects an object
+				-- CRITICAL FIX: Server returns result.job (table) - use it if available
 				if self.playerState then
-					self.playerState.CurrentJob = {
+					self.playerState.CurrentJob = result.job or {
 						id = result.jobId or job.id,
 						name = result.jobName or job.name,
 						title = result.jobTitle or job.name,
@@ -11875,9 +11906,12 @@ function OccupationScreen:directApplyForJob(jobId)
 			
 			-- CRITICAL FIX: If hired, update local state immediately with job data
 			-- This prevents the race condition where UI shows "unemployed" briefly
-			if result.success and (result.jobName or result.jobTitle) then
+			-- CRITICAL FIX: Server returns result.job (table), NOT result.jobName!
+			-- Same bug as finalizeJobApplication - field name mismatch
+			local directJobInfo = result.job
+			if result.success and (directJobInfo or result.jobName or result.jobTitle) then
 				self.playerState = self.playerState or {}
-				self.playerState.CurrentJob = {
+				self.playerState.CurrentJob = directJobInfo or {
 					id = result.jobId or result.jobName,
 					name = result.jobName or result.jobTitle,
 					title = result.jobTitle or result.jobName,
@@ -11888,7 +11922,7 @@ function OccupationScreen:directApplyForJob(jobId)
 				self.playerState.Flags = self.playerState.Flags or {}
 				self.playerState.Flags.employed = true
 				self.playerState.Flags.has_job = true
-				log("Updated local state with new job:", result.jobName)
+				log("Updated local state with new job:", (directJobInfo and directJobInfo.name) or result.jobName or "unknown")
 				
 				-- Refresh UI after brief delay to allow SyncState to arrive
 				task.delay(0.3, function()

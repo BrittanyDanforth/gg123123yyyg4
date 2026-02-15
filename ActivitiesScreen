@@ -1773,17 +1773,17 @@ local StoryPathData = {
 			{ id = "meditation", name = "Power Meditation", emoji = "🧘", desc = "Focus and control your powers", effect = "+Control +Happiness", stat = "power_progress" },
 			-- CRITICAL FIX: Use hero_path/villain_path (set by SuperheroEvents) instead of hero_alignment/villain_alignment (which are NUMBERs)
 			{ id = "patrol_city", name = "Patrol City", emoji = "🦸", desc = "Protect the innocent", effect = "+Fame (Hero)", stat = "power_progress",
-				requiresFlags = { hero_path = true }, lockedText = "🔒 Choose the Hero path first" },
+				requiresFlags = { hero_path = true }, lockedText = "🔒 Hero Only - pick heroic choices in story events" },
 			{ id = "rescue_mission", name = "Rescue Mission", emoji = "🚨", desc = "Save lives in danger", effect = "+Fame +Progress", stat = "power_progress",
-				requiresFlags = { hero_path = true }, lockedText = "🔒 Choose the Hero path first" },
+				requiresFlags = { hero_path = true }, lockedText = "🔒 Hero Only - pick heroic choices in story events" },
 			{ id = "fight_villain", name = "Fight Villain", emoji = "⚔️", desc = "Battle evil!", effect = "+Fame +Progress", risk = 40, stat = "power_progress",
-				requiresFlags = { hero_path = true }, lockedText = "🔒 Choose the Hero path first" },
+				requiresFlags = { hero_path = true }, lockedText = "🔒 Hero Only - pick heroic choices in story events" },
 			{ id = "plan_scheme", name = "Plan Scheme", emoji = "😈", desc = "Plot your evil plans", effect = "+Smarts -Alignment", stat = "power_progress",
-				requiresFlags = { villain_path = true }, lockedText = "🔒 Choose the Villain path first" },
+				requiresFlags = { villain_path = true }, lockedText = "🔒 Villain Only - pick villainous choices in story events" },
 			{ id = "rob_bank", name = "Rob Bank", emoji = "🏦", desc = "Use your powers for profit", effect = "+$50K-200K", risk = 50, stat = "power_progress",
-				requiresFlags = { villain_path = true }, lockedText = "🔒 Choose the Villain path first" },
+				requiresFlags = { villain_path = true }, lockedText = "🔒 Villain Only - pick villainous choices in story events" },
 			{ id = "intimidate_city", name = "Intimidate City", emoji = "💀", desc = "Make them fear you", effect = "+Fear +Fame", risk = 25, stat = "power_progress",
-				requiresFlags = { villain_path = true }, lockedText = "🔒 Choose the Villain path first" },
+				requiresFlags = { villain_path = true }, lockedText = "🔒 Villain Only - pick villainous choices in story events" },
 			{ id = "secret_identity", name = "Maintain Secret Identity", emoji = "🎭", desc = "Keep your identity hidden", effect = "+Safety", stat = "power_progress" },
 			{ id = "public_appearance", name = "Public Appearance", emoji = "📸", desc = "Show yourself to the public", effect = "+Fame", stat = "power_progress" },
 		}
@@ -8540,8 +8540,10 @@ function ActivitiesScreen:populatePowers()
 	local alignment = flags.moral_alignment or 50
 	-- CRITICAL FIX: hero_alignment/villain_alignment are NUMBERs tracking total actions
 	-- Use hero_path/villain_path (booleans set by SuperheroEvents modifyAlignment)
-	local isHero = flags.hero_path or flags.is_hero
-	local isVillain = flags.villain_path or flags.is_villain
+	-- CRITICAL FIX: Also check hero_mindset/villain_mindset as fallback for players
+	-- affected by the alignment threshold bug (threshold was 30 but choice gave +/-20)
+	local isHero = flags.hero_path or flags.is_hero or flags.hero_mindset or flags.protected_innocent
+	local isVillain = flags.villain_path or flags.is_villain or flags.villain_mindset or flags.aided_crime
 	
 	-- Determine alignment text
 	local alignmentText = "Neutral"
@@ -8684,11 +8686,14 @@ function ActivitiesScreen:populatePowers()
 		end
 	end
 	
-	-- Info card about choosing alignment
+	-- CRITICAL FIX: Improved alignment guidance card for neutral/antihero players
+	-- BUG: Old message said "An event will appear soon" which was vague. Now explains
+	-- exactly what to expect and reassures players that hero/villain activities unlock
+	-- when they make their alignment choice in story events.
 	if not isHero and not isVillain then
 		local alignInfoCard = Instance.new("Frame")
 		alignInfoCard.Name = "AlignInfoCard"
-		alignInfoCard.Size = UDim2.new(1, 0, 0, 70)
+		alignInfoCard.Size = UDim2.new(1, 0, 0, 85)
 		alignInfoCard.BackgroundColor3 = Color3.fromRGB(80, 60, 100)
 		alignInfoCard.LayoutOrder = 999
 		alignInfoCard.ZIndex = 82
@@ -8707,26 +8712,26 @@ function ActivitiesScreen:populatePowers()
 		
 		local alignTitle = Instance.new("TextLabel")
 		alignTitle.Size = UDim2.new(1, -70, 0, 22)
-		alignTitle.Position = UDim2.new(0, 60, 0, 10)
+		alignTitle.Position = UDim2.new(0, 60, 0, 8)
 		alignTitle.BackgroundTransparency = 1
 		alignTitle.Font = F.Title or Enum.Font.GothamBold
 		alignTitle.TextSize = 14
-		alignTitle.TextColor3 = Color3.fromRGB(200, 200, 220)
+		alignTitle.TextColor3 = Color3.fromRGB(220, 200, 255)
 		alignTitle.TextXAlignment = Enum.TextXAlignment.Left
-		alignTitle.Text = "💡 Choose Your Path!"
+		alignTitle.Text = "🦸 Hero or 😈 Villain?"
 		alignTitle.ZIndex = 83
 		alignTitle.Parent = alignInfoCard
 		
 		local alignDesc = Instance.new("TextLabel")
-		alignDesc.Size = UDim2.new(1, -70, 0, 30)
-		alignDesc.Position = UDim2.new(0, 60, 0, 32)
+		alignDesc.Size = UDim2.new(1, -70, 0, 48)
+		alignDesc.Position = UDim2.new(0, 60, 0, 30)
 		alignDesc.BackgroundTransparency = 1
 		alignDesc.Font = F.Body or Enum.Font.Gotham
 		alignDesc.TextSize = 11
-		alignDesc.TextColor3 = Color3.fromRGB(160, 160, 180)
+		alignDesc.TextColor3 = Color3.fromRGB(180, 170, 200)
 		alignDesc.TextXAlignment = Enum.TextXAlignment.Left
 		alignDesc.TextWrapped = true
-		alignDesc.Text = "An event will appear soon to choose between Hero and Villain! Your choice unlocks unique activities."
+		alignDesc.Text = "Keep aging up! A story event will appear asking you to choose Hero or Villain. Your choice unlocks special activities like Patrol City (Hero) or Rob Bank (Villain)!"
 		alignDesc.ZIndex = 83
 		alignDesc.Parent = alignInfoCard
 	end
@@ -9229,6 +9234,20 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	local lockedMsg = self:getGenderAwareTitle(activity.lockedText or "🔒 Requirements not met")
 	local flags = self.playerState and self.playerState.Flags or {}
 	
+	-- CRITICAL FIX: Retroactive hero_path/villain_path recovery for existing players
+	-- BUG: modifyAlignment() had threshold of 30 but initial hero choice only gave +20,
+	-- so hero_path was never set even though player explicitly chose "Be a hero!"
+	-- This fallback detects players who chose hero/villain (via hero_mindset/villain_mindset)
+	-- but never got hero_path/villain_path set due to the old threshold bug.
+	if not flags.hero_path and flags.hero_mindset then
+		flags.hero_path = true
+		flags.is_hero = true
+	end
+	if not flags.villain_path and flags.villain_mindset then
+		flags.villain_path = true
+		flags.is_villain = true
+	end
+	
 	if activity.requiresFlags then
 		for flagName, requiredValue in pairs(activity.requiresFlags) do
 			if requiredValue == true and not flags[flagName] then
@@ -9458,7 +9477,32 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	-- Click handler
 	actionBtn.MouseButton1Click:Connect(function()
 		if isLocked then
-			self:showActivityResult(false, lockedMsg .. "\n\nKeep progressing to unlock this activity!", activity, "🔒")
+			-- CRITICAL FIX: Show clear, specific locked message instead of generic "keep progressing"
+			-- BUG: Old message always said "Keep progressing to unlock this activity!" even when
+			-- the issue was choosing hero/villain alignment, not progression. This confused users
+			-- who had already picked hero but saw "keep progressing" as if they needed more XP.
+			local lockExplanation = lockedMsg
+			-- Add context-specific unlock guidance based on what flag is missing
+			if activity.requiresFlags then
+				if activity.requiresFlags.hero_path then
+					lockExplanation = lockExplanation .. "\n\n🦸 Make heroic choices when story events appear! Choose to help people and protect the innocent."
+				elseif activity.requiresFlags.villain_path then
+					lockExplanation = lockExplanation .. "\n\n😈 Make villainous choices when story events appear! Choose power and self-interest."
+				elseif activity.requiresFlags.is_monarch then
+					lockExplanation = lockExplanation .. "\n\n👑 Keep progressing on the Royal path to become King/Queen!"
+				elseif activity.requiresFlags.married_to_royalty then
+					lockExplanation = lockExplanation .. "\n\n💍 You need to marry into the royal family first!"
+				elseif activity.requiresFlags.heir_apparent_reached then
+					lockExplanation = lockExplanation .. "\n\n📈 Keep gaining royal favor to reach the 'Next to Rule' stage!"
+				elseif activity.requiresFlags.mission_completed then
+					lockExplanation = lockExplanation .. "\n\n🎯 Complete a regular mission first to unlock this!"
+				else
+					lockExplanation = lockExplanation .. "\n\n📈 Keep progressing to unlock this activity!"
+				end
+			else
+				lockExplanation = lockExplanation .. "\n\n📈 Keep progressing to unlock this activity!"
+			end
+			self:showActivityResult(false, lockExplanation, activity, "🔒")
 			return
 		end
 		if isOnCooldown then
@@ -10674,8 +10718,17 @@ function ActivitiesScreen:showActivityResult(success, message, item, emoji, wasC
 	local itemName = item and item.name or "Activity"
 	local itemEmoji = item and item.emoji or emoji or "📋"
 	
+	-- CRITICAL FIX: Distinguish "locked" activities from "failed" activities
+	-- BUG: Clicking a locked activity showed "Activity Failed" which is misleading.
+	-- Users thought the activity broke, not that it's intentionally locked.
+	-- The lock emoji ("🔒") is passed when the activity is locked, so check for it.
+	local isLockedActivity = (emoji == "🔒")
+	
 	-- Determine appropriate title based on the type of activity
-	if wasCaught then
+	if isLockedActivity then
+		-- CRITICAL FIX: Show "Locked" title for locked activities, NOT "Activity Failed"
+		title = "🔒 Not Available Yet"
+	elseif wasCaught then
 		title = "🚔 Busted!"
 	elseif item then
 		-- Check what kind of activity this was
@@ -10699,9 +10752,23 @@ function ActivitiesScreen:showActivityResult(success, message, item, emoji, wasC
 	end
 	
 	-- CRITICAL FIX: Use isActualSuccess for colors (caught = ALWAYS RED)
-	local shellColor = isActualSuccess and C.Green or C.Red
-	local shellStroke = isActualSuccess and C.GreenDark or C.RedDark
-	local pale = isActualSuccess and C.GreenPale or C.RedPale
+	-- CRITICAL FIX: Locked activities show AMBER/WARNING color, not RED failure color
+	-- BUG: Locked activities showed red "Activity Failed" card - looked broken, not locked
+	local shellColor, shellStroke, pale
+	if isLockedActivity then
+		-- Amber/warning color for locked activities
+		shellColor = C.Amber or Color3.fromRGB(245, 158, 11)
+		shellStroke = C.AmberDark or Color3.fromRGB(180, 83, 9)
+		pale = C.AmberPale or Color3.fromRGB(254, 243, 199)
+	elseif isActualSuccess then
+		shellColor = C.Green
+		shellStroke = C.GreenDark
+		pale = C.GreenPale
+	else
+		shellColor = C.Red
+		shellStroke = C.RedDark
+		pale = C.RedPale
+	end
 	
 	-- Update the result modal UI
 	self.resultModal.shell.BackgroundColor3 = shellColor
