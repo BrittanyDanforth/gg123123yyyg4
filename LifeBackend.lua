@@ -36446,7 +36446,21 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 				newTitle = stageInfo.title
 				
 				-- Update stage tracking
-				state.Flags[pathId .. "_stage"] = i
+				-- CRITICAL FIX: For superhero path, map index-based stages to the custom
+				-- stage numbers used by SuperheroEvents eligibility checks.
+				-- SuperheroEvents checks stage >= 4 for public exposure, >= 5 for renowned, >= 6 for legendary.
+				-- Without this mapping, the index-based stages (1-5) conflict with the custom
+				-- stage numbers (3-6) set by the powersEffect handler, causing inconsistencies.
+				if pathId == "superhero" then
+					-- Map threshold indices to SuperheroEvents stage numbers:
+					-- Index 1 (awakening/0) → stage 1, Index 2 (training/15) → stage 3
+					-- Index 3 (rising/35) → stage 4, Index 4 (renowned/60) → stage 5
+					-- Index 5 (legendary/100) → stage 6
+					local superheroStageMap = { [1] = 1, [2] = 3, [3] = 4, [4] = 5, [5] = 6 }
+					state.Flags.superhero_stage = superheroStageMap[i] or i
+				else
+					state.Flags[pathId .. "_stage"] = i
+				end
 				state.Flags[pathId .. "_current_stage"] = stageInfo.stage
 				
 				-- Set stage-specific flags for event triggers
