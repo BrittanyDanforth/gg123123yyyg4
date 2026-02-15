@@ -10030,8 +10030,12 @@ local ActivityCatalog = {
 	-- ═══════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: ROYAL DUTIES (Was causing "Unknown Activity" errors)
 	-- These activities are called from the Royalty tab in ActivitiesScreen
+	-- CRITICAL FIX: Renamed from "public_appearance" to "royal_public_appearance"
+	-- BUG: Duplicate key collision! Superhero "public_appearance" (defined later)
+	-- was overwriting this royal version. Royal players clicking "Public Appearance"
+	-- would get the superhero handler which requires hero_path, not is_royalty.
 	-- ═══════════════════════════════════════════════════════════════════════════
-	public_appearance = { 
+	royal_public_appearance = { 
 		stats = { Happiness = 5 }, 
 		feed = "made a public appearance and waved to the crowds", 
 		cost = 0,
@@ -15894,7 +15898,10 @@ function LifeBackend:onPlayerAdded(player)
 				-- Clear job/career
 				state.CurrentJob = nil
 				state.CareerInfo = nil
-				state.Education = "None"
+				-- CRITICAL FIX: Must be lowercase "none" to match AdvanceAge checks!
+				-- BUG: Was "None" (capital N) but all education checks compare against "none".
+				-- This mismatch prevented school transitions from working after death-reset.
+				state.Education = "none"
 
 				-- Reset housing to with parents
 				state.HousingState = { status = "with_parents", type = "family_home", rent = 0 }
@@ -23219,7 +23226,9 @@ function LifeBackend:handleContinueAsKid(player, childData)
 		GPA = nil,
 		Debt = 0,
 	}
-	newState.Education = childAge >= 18 and "High School" or "None"
+	-- CRITICAL FIX: Must use lowercase IDs to match AdvanceAge checks!
+	-- BUG: Was "High School"/"None" but system uses "high_school"/"none"
+	newState.Education = childAge >= 18 and "high_school" or "none"
 	newState.DegreesEarned = {} -- Clear parent's degrees - child starts fresh!
 	
 	-- Set appropriate education flags based on age
