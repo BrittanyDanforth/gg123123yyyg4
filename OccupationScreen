@@ -9224,16 +9224,24 @@ function OccupationScreen:finalizeJobApplication(jobId, interviewScore)
 
 	if success then
 		if result and result.success then
-			self:addFeed("🎉 Congratulations! You got the job as " .. (result.jobName or "employee") .. "!")
-			if result.salary then
-				self:addFeed("💵 Starting salary: $" .. tostring(result.salary) .. "/year")
+			-- CRITICAL FIX: Server returns result.job (table), NOT result.jobName (string)!
+			-- BUG: Client checked for result.jobName/result.jobTitle which the server NEVER sent.
+			-- Server sends: { success=true, message="...", job={id, name, company, salary, ...} }
+			-- This mismatch caused CurrentJob to never update on the client after getting hired,
+			-- so the UI showed "Unemployed" even though salary was being paid on age-up.
+			local jobInfo = result.job -- The actual job table from server
+			local displayName = (jobInfo and jobInfo.name) or result.jobName or result.jobTitle or "employee"
+			local displaySalary = (jobInfo and jobInfo.salary) or result.salary
+			
+			self:addFeed("🎉 Congratulations! You got the job as " .. displayName .. "!")
+			if displaySalary then
+				self:addFeed("💵 Starting salary: $" .. tostring(displaySalary) .. "/year")
 			end
 			-- CRITICAL FIX: Update state with NEW job data immediately!
-			-- The server returns job info, use it to update our local state
-			-- before SyncState arrives (prevents race condition where old state shows)
-			if result.jobName or result.jobTitle then
+			-- Check BOTH result.job (server's actual format) AND legacy result.jobName
+			if jobInfo or result.jobName or result.jobTitle then
 				self.playerState = self.playerState or {}
-				self.playerState.CurrentJob = {
+				self.playerState.CurrentJob = jobInfo or {
 					id = result.jobId or result.jobName,
 					name = result.jobName or result.jobTitle,
 					title = result.jobTitle or result.jobName,
@@ -9244,7 +9252,7 @@ function OccupationScreen:finalizeJobApplication(jobId, interviewScore)
 				self.playerState.Flags = self.playerState.Flags or {}
 				self.playerState.Flags.employed = true
 				self.playerState.Flags.has_job = true
-				log("Updated local state with new job:", result.jobName)
+				log("Updated local state with new job:", displayName)
 			end
 			-- CRITICAL FIX: Wait a brief moment for SyncState to arrive, then refresh
 			-- This ensures the UI shows the correct job from server state
@@ -9738,8 +9746,9 @@ function OccupationScreen:applyForPathUnlockedJob(job, pathInfo)
 			if result.success then
 				-- CRITICAL FIX: Update local state with PROPER job object (not just ID!)
 				-- This was causing "shows unemployed" bug because getCurrentJob() expects an object
+				-- CRITICAL FIX: Server returns result.job (table) - use it if available
 				if self.playerState then
-					self.playerState.CurrentJob = {
+					self.playerState.CurrentJob = result.job or {
 						id = result.jobId or job.id,
 						name = result.jobName or job.name,
 						title = result.jobTitle or job.name,
@@ -11889,9 +11898,12 @@ function OccupationScreen:directApplyForJob(jobId)
 			
 			-- CRITICAL FIX: If hired, update local state immediately with job data
 			-- This prevents the race condition where UI shows "unemployed" briefly
-			if result.success and (result.jobName or result.jobTitle) then
+			-- CRITICAL FIX: Server returns result.job (table), NOT result.jobName!
+			-- Same bug as finalizeJobApplication - field name mismatch
+			local directJobInfo = result.job
+			if result.success and (directJobInfo or result.jobName or result.jobTitle) then
 				self.playerState = self.playerState or {}
-				self.playerState.CurrentJob = {
+				self.playerState.CurrentJob = directJobInfo or {
 					id = result.jobId or result.jobName,
 					name = result.jobName or result.jobTitle,
 					title = result.jobTitle or result.jobName,
@@ -11902,7 +11914,7 @@ function OccupationScreen:directApplyForJob(jobId)
 				self.playerState.Flags = self.playerState.Flags or {}
 				self.playerState.Flags.employed = true
 				self.playerState.Flags.has_job = true
-				log("Updated local state with new job:", result.jobName)
+				log("Updated local state with new job:", (directJobInfo and directJobInfo.name) or result.jobName or "unknown")
 				
 				-- Refresh UI after brief delay to allow SyncState to arrive
 				task.delay(0.3, function()

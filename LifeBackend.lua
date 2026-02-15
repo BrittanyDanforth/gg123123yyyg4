@@ -30261,10 +30261,22 @@ function LifeBackend:applyJobOffer(state, job, player)
 			tostring(state.CurrentJob.name or "employee"), tostring(state.CurrentJob.company or "a company")))
 	end
 
+	-- CRITICAL FIX: Return BOTH result.job (new format) AND result.jobName/jobTitle/salary
+	-- (legacy format) so the client can read whichever format it expects.
+	-- BUG: Client checked for result.jobName but server only sent result.job,
+	-- causing CurrentJob to never update and showing "Unemployed" after getting hired.
+	local currentJob = state.CurrentJob or {}
 	return {
 		success = true,
-		message = string.format("You're now a %s at %s!", tostring(state.CurrentJob and state.CurrentJob.name or "employee"), tostring(state.CurrentJob and state.CurrentJob.company or "a company")),
-		job = state.CurrentJob,
+		message = string.format("You're now a %s at %s!", tostring(currentJob.name or "employee"), tostring(currentJob.company or "a company")),
+		job = currentJob,
+		-- Legacy fields for backward compatibility with client code
+		jobId = currentJob.id,
+		jobName = currentJob.name,
+		jobTitle = currentJob.name,
+		company = currentJob.company,
+		salary = currentJob.salary,
+		category = currentJob.category,
 	}
 end
 
