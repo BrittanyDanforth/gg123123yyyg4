@@ -8540,8 +8540,10 @@ function ActivitiesScreen:populatePowers()
 	local alignment = flags.moral_alignment or 50
 	-- CRITICAL FIX: hero_alignment/villain_alignment are NUMBERs tracking total actions
 	-- Use hero_path/villain_path (booleans set by SuperheroEvents modifyAlignment)
-	local isHero = flags.hero_path or flags.is_hero
-	local isVillain = flags.villain_path or flags.is_villain
+	-- CRITICAL FIX: Also check hero_mindset/villain_mindset as fallback for players
+	-- affected by the alignment threshold bug (threshold was 30 but choice gave +/-20)
+	local isHero = flags.hero_path or flags.is_hero or flags.hero_mindset or flags.protected_innocent
+	local isVillain = flags.villain_path or flags.is_villain or flags.villain_mindset or flags.aided_crime
 	
 	-- Determine alignment text
 	local alignmentText = "Neutral"
@@ -9228,6 +9230,20 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	-- CRITICAL FIX: Apply gender-aware title conversion to locked messages
 	local lockedMsg = self:getGenderAwareTitle(activity.lockedText or "🔒 Requirements not met")
 	local flags = self.playerState and self.playerState.Flags or {}
+	
+	-- CRITICAL FIX: Retroactive hero_path/villain_path recovery for existing players
+	-- BUG: modifyAlignment() had threshold of 30 but initial hero choice only gave +20,
+	-- so hero_path was never set even though player explicitly chose "Be a hero!"
+	-- This fallback detects players who chose hero/villain (via hero_mindset/villain_mindset)
+	-- but never got hero_path/villain_path set due to the old threshold bug.
+	if not flags.hero_path and flags.hero_mindset then
+		flags.hero_path = true
+		flags.is_hero = true
+	end
+	if not flags.villain_path and flags.villain_mindset then
+		flags.villain_path = true
+		flags.is_villain = true
+	end
 	
 	if activity.requiresFlags then
 		for flagName, requiredValue in pairs(activity.requiresFlags) do

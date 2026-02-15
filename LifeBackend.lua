@@ -24963,6 +24963,31 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		-- CRITICAL FIX #ROYAL-1: Handle royalty flag aliases
 		-- Players can be royal via is_royalty, royal_birth, or RoyalState.isRoyal
 		-- Activities that require "is_royalty" or "is_monarch" should accept all valid royal states
+		-- CRITICAL FIX: hero_path/villain_path recovery for players affected by the
+		-- alignment threshold bug (threshold was 30 but initial choice only gave +/-20)
+		-- Accept hero_mindset as alias for hero_path, villain_mindset for villain_path
+		if not hasRequiredFlag then
+			if activity.requiresFlag == "hero_path" then
+				hasRequiredFlag = state.Flags.hero_mindset
+					or state.Flags.is_hero
+					or state.Flags.protected_innocent
+				-- Also fix the flag going forward so future checks work
+				if hasRequiredFlag then
+					state.Flags.hero_path = true
+					state.Flags.is_hero = true
+				end
+			elseif activity.requiresFlag == "villain_path" then
+				hasRequiredFlag = state.Flags.villain_mindset
+					or state.Flags.is_villain
+					or state.Flags.aided_crime
+				-- Also fix the flag going forward so future checks work
+				if hasRequiredFlag then
+					state.Flags.villain_path = true
+					state.Flags.is_villain = true
+				end
+			end
+		end
+
 		if not hasRequiredFlag then
 			if activity.requiresFlag == "is_royalty" then
 				-- Accept multiple ways to be royalty
@@ -25004,7 +25029,11 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		if not hasRequiredFlag then
 			-- Provide helpful messages based on which flag is missing
 			local helpfulMessage = "You don't meet the requirements for this."
-			if activity.requiresFlag == "dropped_out_high_school" then
+			if activity.requiresFlag == "hero_path" then
+				helpfulMessage = "🦸 Choose the Hero path first! Make heroic choices when events appear."
+			elseif activity.requiresFlag == "villain_path" then
+				helpfulMessage = "😈 Choose the Villain path first! Make villainous choices when events appear."
+			elseif activity.requiresFlag == "dropped_out_high_school" then
 				helpfulMessage = "This is only for people who dropped out of high school."
 			elseif activity.requiresFlag == "has_ged_or_diploma" then
 				helpfulMessage = "You need a high school diploma or GED first."
@@ -36149,6 +36178,23 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 
 	-- Check required flags
 	if action.requiresFlags then
+		-- CRITICAL FIX: Retroactive hero_path/villain_path recovery for existing players
+		-- BUG: modifyAlignment() had threshold of 30 but initial hero/villain choice only gave +/-20
+		-- So hero_path/villain_path was never set even though player explicitly chose hero/villain
+		-- Check hero_mindset/villain_mindset as fallback indicators of explicit choice
+		if action.requiresFlags.hero_path and not state.Flags.hero_path then
+			if state.Flags.hero_mindset or state.Flags.is_hero or state.Flags.protected_innocent then
+				state.Flags.hero_path = true
+				state.Flags.is_hero = true
+			end
+		end
+		if action.requiresFlags.villain_path and not state.Flags.villain_path then
+			if state.Flags.villain_mindset or state.Flags.is_villain or state.Flags.aided_crime then
+				state.Flags.villain_path = true
+				state.Flags.is_villain = true
+			end
+		end
+		
 		for flagName, flagValue in pairs(action.requiresFlags) do
 			if state.Flags[flagName] ~= flagValue then
 				return { success = false, message = "You don't meet the requirements for this action." }

@@ -267,7 +267,13 @@ local function modifyAlignment(state, amount)
 
 	-- Update path flags based on alignment
 	local alignment = getAlignment(state)
-	if alignment >= 30 then
+	-- CRITICAL FIX: Lowered threshold from 30 to 20 so that the FIRST explicit hero/villain
+	-- choice (which gives +20 or -20) immediately sets the path flag.
+	-- BUG: Player picks "I want to HELP people! Be a hero!" -> modifyAlignment(state, 20)
+	-- -> hero_alignment = 20 -> getAlignment() = 20 -> 20 < 30 -> hero_path NEVER SET
+	-- -> Activities like "Patrol City" require hero_path = true -> permanently locked!
+	-- The player explicitly chose hero but the game put them in "antihero" limbo.
+	if alignment >= 20 then
 		-- CRITICAL FIX: Set BOTH sets of flags for compatibility!
 		-- Events use hero_path, Activities use hero_alignment (as boolean)
 		state.Flags.hero_path = true
@@ -275,7 +281,7 @@ local function modifyAlignment(state, amount)
 		state.Flags.villain_path = nil
 		state.Flags.is_villain = nil
 		state.Flags.antihero_path = nil
-	elseif alignment <= -30 then
+	elseif alignment <= -20 then
 		state.Flags.villain_path = true
 		state.Flags.is_villain = true -- Additional compatibility flag
 		state.Flags.hero_path = nil
@@ -1017,30 +1023,40 @@ SuperheroEvents.AlignmentEvents = {
 
 		choices = {
 			{
-				text = "🦸 I want to HELP people! Be a hero!",
-				effects = { Happiness = 15 },
-				setFlags = { powers_path_chosen = true, hero_mindset = true },
-				feedText = "🦸 You've chosen the path of a HERO!",
-				onResolve = function(state)
-					modifyAlignment(state, 20)
-					state.Flags.has_powers = true -- Ensure flag is set
-					-- CRITICAL FIX: Advance to Training stage so training events can fire!
-					advanceToTraining(state)
-					state:AddFeed("🦸 Your heroic journey begins! Time to train and develop your powers!")
-				end,
+			text = "🦸 I want to HELP people! Be a hero!",
+			effects = { Happiness = 15 },
+			setFlags = { powers_path_chosen = true, hero_mindset = true },
+			feedText = "🦸 You've chosen the path of a HERO!",
+			onResolve = function(state)
+				modifyAlignment(state, 20)
+				state.Flags.has_powers = true -- Ensure flag is set
+				-- CRITICAL FIX: Explicitly set hero_path when player makes an unambiguous hero choice!
+				-- BUG: modifyAlignment(20) wasn't reaching the old threshold of 30, so hero_path
+				-- was never set, leaving hero activities (Patrol City, Rescue Mission, etc.) locked
+				-- even though the player literally chose "Be a hero!"
+				state.Flags.hero_path = true
+				state.Flags.is_hero = true
+				-- CRITICAL FIX: Advance to Training stage so training events can fire!
+				advanceToTraining(state)
+				state:AddFeed("🦸 Your heroic journey begins! Time to train and develop your powers!")
+			end,
 			},
 			{
-				text = "😈 I'm going to take what I WANT! Power is freedom!",
-				effects = { Happiness = 15 },
-				setFlags = { powers_path_chosen = true, villain_mindset = true },
-				feedText = "😈 You've chosen the path of a VILLAIN!",
-				onResolve = function(state)
-					modifyAlignment(state, -20)
-					state.Flags.has_powers = true -- Ensure flag is set
-					-- CRITICAL FIX: Advance to Training stage so training events can fire!
-					advanceToTraining(state)
-					state:AddFeed("😈 Your villainous journey begins! Time to master your powers!")
-				end,
+			text = "😈 I'm going to take what I WANT! Power is freedom!",
+			effects = { Happiness = 15 },
+			setFlags = { powers_path_chosen = true, villain_mindset = true },
+			feedText = "😈 You've chosen the path of a VILLAIN!",
+			onResolve = function(state)
+				modifyAlignment(state, -20)
+				state.Flags.has_powers = true -- Ensure flag is set
+				-- CRITICAL FIX: Explicitly set villain_path when player makes an unambiguous villain choice!
+				-- Same bug as hero_path: modifyAlignment(-20) wasn't reaching old threshold of -30
+				state.Flags.villain_path = true
+				state.Flags.is_villain = true
+				-- CRITICAL FIX: Advance to Training stage so training events can fire!
+				advanceToTraining(state)
+				state:AddFeed("😈 Your villainous journey begins! Time to master your powers!")
+			end,
 			},
 			{
 				text = "🎭 I'll use them for myself - quietly, secretly.",
@@ -1095,25 +1111,31 @@ SuperheroEvents.AlignmentEvents = {
 
 		choices = {
 			{
-				text = "🦸 Stop the criminal and save the victim!",
-				effects = { Happiness = 15 },
-				setFlags = { first_alignment_choice = true, protected_innocent = true, first_save = true },
-				feedText = "🦸 You SAVED someone! You're a HERO!",
-				onResolve = function(state)
-					modifyAlignment(state, 25)
-					state:AddFeed("⭐ Your first act as a hero! You protected an innocent person!")
-				end,
+			text = "🦸 Stop the criminal and save the victim!",
+			effects = { Happiness = 15 },
+			setFlags = { first_alignment_choice = true, protected_innocent = true, first_save = true },
+			feedText = "🦸 You SAVED someone! You're a HERO!",
+			onResolve = function(state)
+				modifyAlignment(state, 25)
+				-- CRITICAL FIX: Ensure hero_path is set for explicit heroic action
+				state.Flags.hero_path = true
+				state.Flags.is_hero = true
+				state:AddFeed("⭐ Your first act as a hero! You protected an innocent person!")
+			end,
 			},
 			{
-				text = "😈 Help the criminal and demand a cut!",
-				effects = { Happiness = 5 },
-				setFlags = { first_alignment_choice = true, aided_crime = true, first_crime = true },
-				feedText = "😈 You joined the criminal! Easy money!",
-				onResolve = function(state)
-					modifyAlignment(state, -25)
-					state.Money = (state.Money or 0) + 500
-					state:AddFeed("💰 Your first act as a villain! You took what you wanted!")
-				end,
+			text = "😈 Help the criminal and demand a cut!",
+			effects = { Happiness = 5 },
+			setFlags = { first_alignment_choice = true, aided_crime = true, first_crime = true },
+			feedText = "😈 You joined the criminal! Easy money!",
+			onResolve = function(state)
+				modifyAlignment(state, -25)
+				-- CRITICAL FIX: Ensure villain_path is set for explicit villainous action
+				state.Flags.villain_path = true
+				state.Flags.is_villain = true
+				state.Money = (state.Money or 0) + 500
+				state:AddFeed("💰 Your first act as a villain! You took what you wanted!")
+			end,
 			},
 			{
 				text = "🚶 Walk away - not my problem.",
