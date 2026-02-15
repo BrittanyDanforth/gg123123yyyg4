@@ -25678,6 +25678,15 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			state.Flags.power_progress = math.min(100, newProgress) -- Cap at 100
 			state.Flags.superhero_progress = state.Flags.power_progress -- Keep in sync
 			
+			-- CRITICAL FIX: Increment training_sessions when doing training activities!
+			-- BUG: training_sessions was only incremented by SuperheroEvents story events
+			-- but NOT by the Activities tab. Later events require training_sessions >= 2
+			-- to fire (e.g., city_under_attack), blocking story progression for players
+			-- who trained via Activities instead of waiting for random story events.
+			if activityId == "train_powers" or activityId == "meditation" or activityId == "study_powers" then
+				state.Flags.training_sessions = safeNumFlag(state, "training_sessions", 0) + 1
+			end
+			
 			-- Update stage based on progress thresholds (match StoryPathsScreen)
 			-- awakening: 0, training: 15, rising: 35, renowned: 60, legendary: 100
 			local currentStage = state.Flags.superhero_stage
@@ -36399,6 +36408,15 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			-- Update power level based on progress
 			local powerLevel = math.floor(currentProgress / 10) + 1
 			state.Flags.power_level = math.min(10, powerLevel)
+			
+			-- CRITICAL FIX: Increment training_sessions for training-related actions!
+			-- BUG: training_sessions was only incremented by SuperheroEvents (story events)
+			-- but NOT by Activities tab or StoryPath actions. Later story events like
+			-- city_under_attack require training_sessions >= 2 to fire, so players
+			-- who only trained via the Activities tab were stuck with training_sessions = 0.
+			if actionId == "train_powers" or actionId == "meditation" or actionId == "study_powers" then
+				state.Flags.training_sessions = safeNumFlag(state, "training_sessions", 0) + 1
+			end
 		end
 
 		-- Set any flags from the action
