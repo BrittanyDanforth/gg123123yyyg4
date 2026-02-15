@@ -5110,9 +5110,23 @@ function OccupationScreen:getEducationDisplayName(levelId)
 	local flags = state and state.Flags or {}
 
 	-- If enrolled somewhere, show that
+	-- CRITICAL FIX: Don't show "In Elementary School" for adults!
+	-- BUG: EducationData could get stuck at Level="elementary" Status="enrolled" even at age 27+
+	-- due to the education sync bug. Sanity-check the level against the player's age.
 	if isEnrolled and enrolledLevel then
 		local loweredLevel = enrolledLevel:lower()
-		if EducationDisplayNames[loweredLevel] then
+		-- Sanity check: pre-high-school levels shouldn't show for adults
+		local isPreHighSchool = (loweredLevel == "elementary" or loweredLevel == "middle_school" 
+			or loweredLevel == "preschool" or loweredLevel == "kindergarten")
+		if isPreHighSchool and age >= 18 then
+			-- This is clearly wrong data - don't show "In Elementary School" for an adult
+			-- Fall through to the age-based fallback below
+		elseif isPreHighSchool and age >= 14 then
+			-- Should be in high school by now, not elementary/middle
+			return "📚 In High School"
+		elseif isPreHighSchool and age >= 11 then
+			return "📚 In Middle School"
+		elseif EducationDisplayNames[loweredLevel] then
 			return "📚 " .. EducationDisplayNames[loweredLevel]
 		elseif enrolledInstitution then
 			return "📚 " .. enrolledInstitution

@@ -3804,6 +3804,33 @@ function LifeBackend:validateEducationSystem(state)
 	state.EducationData = state.EducationData or {}
 	local edu = state.EducationData
 
+	-- CRITICAL FIX: Clear pre-high-school values from state.Education
+	-- BUG: The education sync code at line ~30710 was copying "elementary" to state.Education,
+	-- which broke LifeState:AdvanceAge() school transitions (they check Education == "none").
+	-- This caused players to be permanently stuck in elementary school at age 27+.
+	if state.Education == "elementary" or state.Education == "middle_school" 
+		or state.Education == "preschool" or state.Education == "kindergarten" then
+		warn("[LifeBackend] 🔧 EDUCATION FIX: Clearing pre-high-school state.Education (was: " .. tostring(state.Education) .. ") for age " .. age)
+		state.Education = "none"
+		fixes = fixes + 1
+		
+		-- If player is 18+ and stuck, force graduate them from high school
+		if age >= 18 and not flags.dropped_out_high_school then
+			state.Education = "high_school"
+			edu.Status = "completed"
+			edu.Level = "high_school"
+			edu.Institution = "High School"
+			flags.graduated_high_school = true
+			flags.high_school_graduate = true
+			flags.has_diploma = true
+			flags.has_ged_or_diploma = true
+			flags.in_school = nil
+			flags.in_high_school = nil
+			warn("[LifeBackend] 🔧 EDUCATION FIX: Force-graduated stuck player (age " .. age .. ") from high school")
+			fixes = fixes + 1
+		end
+	end
+
 	-- Children under 5 can't be in school
 	if age < 5 then
 		if flags.in_school then
@@ -15881,8 +15908,73 @@ function LifeBackend:onPlayerAdded(player)
 				state.Flags = { is_alive = true, new_life = true }
 				state.GamepassOwnership = savedGamepasses
 
-				-- Generate new family
+				-- CRITICAL FIX: Generate new family members for the new life!
+				-- BUG: Relationships was set to {} but family was never re-created.
+				-- This caused "No Family Members - Your family will appear here as you
+				-- progress through life" for players who died and auto-started a new life.
+				-- The user couldn't interact with family because there WAS no family.
 				state.Relationships = {}
+				
+				-- Re-create family using same logic as createInitialState
+				local newMaleNames = { "James", "Michael", "David", "John", "Robert", "William", "Liam", "Noah", "Oliver", "Ethan" }
+				local newFemaleNames = { "Emma", "Olivia", "Sophia", "Mia", "Charlotte", "Ava", "Isabella", "Amelia", "Harper", "Evelyn" }
+				local newLastNames = { "Smith", "Johnson", "Williams", "Brown", "Jones", "Davis", "Miller", "Wilson", "Moore", "Taylor" }
+				local function newRandomName(gender)
+					local names = gender == "male" and newMaleNames or newFemaleNames
+					return names[RANDOM:NextInteger(1, #names)]
+				end
+				
+				-- Mother
+				local newMotherAge = 22 + RANDOM:NextInteger(0, 8)
+				state.Relationships["mother"] = {
+					id = "mother",
+					name = newRandomName("female"),
+					type = "family",
+					category = "family",
+					role = "Mother",
+					relationship = 75 + RANDOM:NextInteger(-10, 15),
+					age = newMotherAge,
+					gender = "female",
+					alive = true,
+					isFamily = true,
+				}
+				
+				-- Father
+				local newFatherAge = 24 + RANDOM:NextInteger(0, 10)
+				state.Relationships["father"] = {
+					id = "father",
+					name = newRandomName("male"),
+					type = "family",
+					category = "family",
+					role = "Father",
+					relationship = 70 + RANDOM:NextInteger(-10, 15),
+					age = newFatherAge,
+					gender = "male",
+					alive = true,
+					isFamily = true,
+				}
+				
+				-- Random siblings (0-2)
+				local newNumSiblings = RANDOM:NextInteger(0, 2)
+				for si = 1, newNumSiblings do
+					local isBro = RANDOM:NextNumber() > 0.5
+					local sibId = (isBro and "brother_" or "sister_") .. tostring(si)
+					local sibAge = RANDOM:NextInteger(0, 5) -- Younger than the baby
+					state.Relationships[sibId] = {
+						id = sibId,
+						name = newRandomName(isBro and "male" or "female"),
+						type = "family",
+						category = "family",
+						role = isBro and "Brother" or "Sister",
+						relationship = 60 + RANDOM:NextInteger(0, 20),
+						age = sibAge,
+						gender = isBro and "male" or "female",
+						alive = true,
+						isFamily = true,
+					}
+				end
+				
+				print("[LifeBackend] 👨‍👩‍👧 New family created with mother, father, and", newNumSiblings, "sibling(s)")
 
 				-- Clear special states
 				state.RoyalState = nil
@@ -30706,11 +30798,28 @@ function LifeBackend:getEducationInfo(player)
 	local educationLevel = state.Education
 	
 	-- FALLBACK 1: Use EducationData.Level if state.Education is nil/none
+	-- CRITICAL FIX: Do NOT copy pre-high-school levels (elementary, middle_school) to state.Education!
+	-- BUG: Copying "elementary" to state.Education broke the automatic school progression system.
+	-- LifeState:AdvanceAge() checks self.Education == "none" to trigger age 11/14/18 transitions.
+	-- If state.Education = "elementary", those checks fail and the player gets PERMANENTLY STUCK
+	-- in elementary school (even at age 27+). Pre-high-school education is tracked via
+	-- EducationData.Level only - state.Education should stay "none" until actual graduation.
 	if (not educationLevel or educationLevel == "none" or educationLevel == "") and edu.Level then
-		educationLevel = edu.Level
-		-- Also fix state.Education for consistency
-		state.Education = educationLevel
-		print("[EDU_FIX] 🔧 Fixed state.Education from EducationData.Level:", educationLevel)
+		local preHighSchoolLevels = {
+			elementary = true, middle_school = true, preschool = true, 
+			kindergarten = true, royal_private = true, prep_school = true,
+		}
+		if not preHighSchoolLevels[edu.Level] then
+			-- Only sync post-high-school education levels to state.Education
+			educationLevel = edu.Level
+			state.Education = educationLevel
+			print("[EDU_FIX] 🔧 Fixed state.Education from EducationData.Level:", educationLevel)
+		else
+			-- Pre-high-school: use the level for display but DON'T set state.Education
+			educationLevel = edu.Level
+			-- state.Education stays "none" to preserve auto-progression
+			print("[EDU_FIX] ℹ️ Pre-high-school level:", edu.Level, "- NOT setting state.Education (preserving auto-progression)")
+		end
 	end
 	
 	-- FALLBACK 2: Derive from education flags if still missing

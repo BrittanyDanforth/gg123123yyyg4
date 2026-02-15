@@ -318,6 +318,16 @@ function LifeState:AdvanceAge()
 		self.Flags.in_school = true
 	end
 	
+	-- CRITICAL FIX: If state.Education somehow got set to a pre-high-school level,
+	-- reset it to "none" so auto-progression can continue. This fixes existing saves
+	-- where the education sync bug set state.Education = "elementary" permanently.
+	-- BUG: A 27-year-old player was stuck showing "In Elementary School" because
+	-- state.Education was "elementary" and all age-transition checks require "none".
+	if self.Education == "elementary" or self.Education == "middle_school" 
+		or self.Education == "preschool" or self.Education == "kindergarten" then
+		self.Education = "none"
+	end
+	
 	-- Age 11: Middle school transition (automatic, no graduation message)
 	if self.Age == 11 and self.Education == "none" then
 		self.EducationData.Institution = "Middle School"
