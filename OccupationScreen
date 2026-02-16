@@ -6609,8 +6609,9 @@ function OccupationScreen:populateJobs()
 					id = serverJob.id or "unknown",
 					name = serverJob.name or serverJob.title or "Job",
 					company = serverJob.company or "Company",
-					emoji = "💼", -- Default emoji
+					emoji = serverJob.emoji or "💼", -- CRITICAL FIX: Use server emoji if available
 					salary = serverJob.salary or 0,
+					category = serverJob.category,
 					minAge = 0,
 					requirement = nil
 				}
