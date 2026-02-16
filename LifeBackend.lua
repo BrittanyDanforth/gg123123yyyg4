@@ -20453,9 +20453,11 @@ function LifeBackend:replaceTextVariables(text, state)
 	local result = text
 
 	-- Partner name replacement - CRITICAL: Define at function scope so it's available for {partner} replacement later
+	-- CRITICAL FIX: Check BOTH partner AND spouse (partner becomes spouse after marriage!)
 	local partnerName = "your partner"
-	if state.Relationships and state.Relationships.partner then
-		partnerName = state.Relationships.partner.name or "your partner"
+	local partnerRel = state.Relationships and (state.Relationships.partner or state.Relationships.spouse)
+	if partnerRel and type(partnerRel) == "table" then
+		partnerName = partnerRel.name or partnerRel.Name or "your partner"
 		result = result:gsub("{{PARTNER_NAME}}", partnerName)
 		result = result:gsub("{{PARTNER}}", partnerName)
 		-- Word-boundary-safe: prevent "your partnership" -> "Sarahship"
@@ -20549,15 +20551,26 @@ function LifeBackend:replaceTextVariables(text, state)
 	-- Escaped pattern versions (Lua pattern special chars)
 	result = result:gsub("%%{%%{MOTHER_NAME%%}%%}", motherName)
 	result = result:gsub("%%{%%{FATHER_NAME%%}%%}", fatherName)
-	-- Generic parent terms
-	result = result:gsub("Your mother", motherName)
-	result = result:gsub("Your father", fatherName)
-	result = result:gsub("your mother", motherName:lower())
-	result = result:gsub("your father", fatherName:lower())
-	result = result:gsub("Your dad", fatherName)
-	result = result:gsub("your dad", fatherName:lower())
-	result = result:gsub("Your mom", motherName)
-	result = result:gsub("your mom", motherName:lower())
+	-- Generic parent terms - word-boundary-safe and NEVER lowercase the name
+	-- BUG FIX: Was doing motherName:lower() which turned "Patricia" -> "patricia"
+	-- making sentences like "your mom is texting" -> "patricia is texting" (wrong case)
+	-- Also need word boundaries to prevent "your mother-in-law" -> "Patrician-law"
+	result = result:gsub("Your mother(%A)", motherName .. "%1")
+	result = result:gsub("Your mother$", motherName)
+	result = result:gsub("your mother(%A)", motherName .. "%1")
+	result = result:gsub("your mother$", motherName)
+	result = result:gsub("Your father(%A)", fatherName .. "%1")
+	result = result:gsub("Your father$", fatherName)
+	result = result:gsub("your father(%A)", fatherName .. "%1")
+	result = result:gsub("your father$", fatherName)
+	result = result:gsub("Your dad(%A)", fatherName .. "%1")
+	result = result:gsub("Your dad$", fatherName)
+	result = result:gsub("your dad(%A)", fatherName .. "%1")
+	result = result:gsub("your dad$", fatherName)
+	result = result:gsub("Your mom(%A)", motherName .. "%1")
+	result = result:gsub("Your mom$", motherName)
+	result = result:gsub("your mom(%A)", motherName .. "%1")
+	result = result:gsub("your mom$", motherName)
 
 	-- Fallback for friend name if no friend found
 	result = result:gsub("{{FRIEND_NAME}}", "your friend")
@@ -20879,6 +20892,19 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 	-- Skip very short text (likely a title or already-processed snippet)
 	if #processedText < 30 then return processedText end
 
+	-- RULE 7: Skip for young children (ages 0-9) -- personality not formed yet
+	-- A toddler shouldn't get "Your analytical mind is already working the problem"
+	if (state.Age or 0) < 10 then return processedText end
+
+	-- RULE 8: Skip royalty/mafia/celebrity path events (have their own flavor)
+	local eventCategory = eventDef.category or ""
+	if eventCategory == "royalty" or eventCategory == "mafia" or eventCategory == "celebrity" then
+		return processedText
+	end
+	if eventCategory == "superhero" or eventCategory:find("superhero_") then
+		return processedText
+	end
+
 	local flags = state.Flags or {}
 
 	-- ═══════════════════════════════════════════════════════════════════════════
@@ -20910,7 +20936,7 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 		},
 		{
 			name = "creative",
-			flags = { "artistic_prodigy", "creative_talent", "artistic_focus", "artsy_group", "musical_talent", "music_talent", "artistic_interest", "passion_type" },
+			flags = { "artistic_prodigy", "creative_talent", "artistic_focus", "artsy_group", "musical_talent", "music_talent", "artistic_interest", "arts_track" },
 			negative = "You'll probably turn this into art later.",
 			positive = "Your creative eye sees the beauty in this moment.",
 			neutral = "Everything is material. Your brain is already composing.",
