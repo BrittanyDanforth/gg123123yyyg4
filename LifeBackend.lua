@@ -35913,6 +35913,99 @@ function LifeBackend:verifyPathUnlockedJob(state, jobId, pathId)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- SHARED HELPER: Clean up all state for a given path
+-- Used by both leaveStoryPath (leave button) and startStoryPath (path switch).
+-- Clears flags, premium states, cooldowns. Does NOT clear ActivePath itself
+-- (caller handles that) and does NOT push state updates (caller handles that too).
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeBackend:cleanupPathState(state, pathId)
+	if not state or not pathId then return end
+	
+	state.Flags = state.Flags or {}
+	
+	-- Comprehensive flag cleanup for ALL paths.
+	-- CRITICAL: Must clear ALL flags that getActivePath() fallbacks check!
+	local pathFlagPrefixes = {
+		mafia = {
+			"mafia_path", "mafia_path_active", "mafia_gamepass",
+			"in_mob", "mafia_member", "mob_rank", "mob_respect", "mob_heat",
+			"accepted_mob_offer", "approached_by_mob", "eager_recruit", "initiated",
+			"initiation_completed", "mafia_associate_status", "joined_mob",
+		},
+		celebrity = {
+			"celebrity_path", "fame_career", "pursuing_fame", "is_famous",
+		},
+		royal = {
+			"royal_path", "is_royalty", "royal_family",
+			"royal_by_marriage", "married_to_royalty",
+		},
+		royal_born = {
+			"royal_path", "is_royalty", "royal_family",
+		},
+		political = {
+			"political_path", "political_career", "in_politics", "is_politician",
+			"political_influence", "political_progress",
+			"is_mayor", "is_governor", "is_senator", "is_president",
+			"ran_for_office", "elected",
+		},
+		criminal = {
+			"crime_empire_path", "crime_boss", "crime_reputation", "criminal_progress",
+			"criminal_empire", "crime_lord",
+		},
+		superhero = {
+			"superhero_path", "pursuing_powers", "superhero_aspirant", "has_powers",
+			"power_discovered", "superhero_path_started", "superhero_confirmed",
+			"hero_path", "villain_path", "hero_mindset", "villain_mindset",
+			"powers_path_chosen", "power_type", "power_level", "power_control",
+			"power_progress", "superhero_progress", "training_sessions",
+			"last_superhero_event_age",
+		},
+		double_lives = {
+			"double_lives_path_started", "pursuing_secret_life", "double_lives_aspirant",
+			"interested_in_secret_work", "open_to_recruitment",
+			"has_secret_identity", "corporate_spy", "secret_agent", "undercover_operative",
+			"underground_informant", "vigilante", "fixer", "whistleblower", "double_agent",
+			"mission_xp", "double_lives_progress",
+		},
+		hacker = {
+			"hacker_path_started", "hacker_interest", "hacker_discovered",
+			"hacker_aspirant", "script_kiddie", "hacker_progress",
+			"white_hat", "black_hat", "elite_hacker",
+		},
+	}
+	
+	local flagsToRemove = pathFlagPrefixes[pathId] or {}
+	for _, flagName in ipairs(flagsToRemove) do
+		state.Flags[flagName] = nil
+	end
+	
+	-- Reset premium states
+	if pathId == "mafia" and state.MobState then
+		state.MobState.inMob = false
+		state.MobState.familyId = nil
+		state.MobState.rankIndex = 1
+		state.MobState.respect = 0
+		state.MobState.heat = 0
+	end
+	if (pathId == "royal" or pathId == "royal_born") and state.RoyalState then
+		state.RoyalState.isRoyal = false
+		state.RoyalState.title = nil
+		state.RoyalState.isMonarch = nil
+	end
+	if pathId == "celebrity" then
+		if state.FameState then
+			state.FameState.isFamous = false
+			state.FameState.careerPath = nil
+		end
+		state.Fame = math.max(0, (state.Fame or 0) - 30)
+	end
+	
+	-- Clear path action cooldowns and progress
+	state.PathActionCooldowns = {}
+	state.StoryPathProgress = nil
+end
+
 -- CRITICAL FIX #701: Leave/Abandon a story path (server handler)
 -- BUG: "THE LEAVE BUTTON FOR MAFIA STOPPED WORKING" 
 -- Root cause: This handler never existed! The client's LeavePath remote had nothing to call.
@@ -35945,45 +36038,8 @@ function LifeBackend:leaveStoryPath(player, pathId)
 		end
 	end
 	
-	-- Clear path-specific flags
-	state.Flags = state.Flags or {}
-	local pathFlagPrefixes = {
-		mafia = {"mafia_path", "in_mob", "mafia_member", "mob_rank", "mob_respect", "mob_heat",
-			"accepted_mob_offer", "approached_by_mob", "eager_recruit", "initiated", 
-			"initiation_completed", "mafia_associate_status"},
-		celebrity = {"celebrity_path", "fame_career", "pursuing_fame", "is_famous"},
-		royal = {"royal_path", "is_royalty", "royal_family"},
-		royal_born = {"royal_path", "is_royalty", "royal_family"},
-		crime_empire = {"crime_empire_path", "crime_boss"},
-		superhero = {"superhero_path", "pursuing_powers", "superhero_aspirant", "has_powers",
-			"power_discovered", "superhero_path_started"},
-	}
-	
-	local flagsToRemove = pathFlagPrefixes[pathId] or {}
-	for _, flagName in ipairs(flagsToRemove) do
-		state.Flags[flagName] = nil
-	end
-	
-	-- Reset premium states if leaving that path
-	if pathId == "mafia" and state.MobState then
-		state.MobState.inMob = false
-		state.MobState.familyId = nil
-		state.MobState.rankIndex = 1
-		state.MobState.respect = 0
-		state.MobState.heat = 0
-	end
-	if (pathId == "royal" or pathId == "royal_born") and state.RoyalState then
-		state.RoyalState.isRoyal = false
-	end
-	if pathId == "celebrity" and state.FameState then
-		state.FameState.isFamous = false
-	end
-	
-	-- Clear path action cooldowns
-	state.PathActionCooldowns = {}
-	
-	-- Clear StoryPathProgress
-	state.StoryPathProgress = nil
+	-- Use shared cleanup helper for flags, premium states, cooldowns
+	self:cleanupPathState(state, pathId)
 	
 	print("[LeavePath] Successfully left path:", pathId)
 	
@@ -36061,61 +36117,15 @@ function LifeBackend:startStoryPath(player, pathId)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local oldPathId = state.Paths.active or state.ActivePath
 	if oldPathId and oldPathId ~= pathId then
-		state.Flags = state.Flags or {}
 		-- ═══════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: When switching paths, FULLY DEACTIVATE the old path.
-		-- Previous code only cleared "pursuit" flags but left ALL earned flags active,
-		-- which caused superhero events, endorsement deals, and fame to persist
-		-- even after switching to a completely different path like celebrity/royalty.
-		-- 
-		-- Now we clear EVERYTHING path-specific. The player chose to leave that life.
-		-- They can still have memories (event history) but the FLAGS and STATE that
-		-- drive event selection must be cleared.
+		-- CRITICAL FIX: Clean up old path state using cleanupPathState helper.
+		-- Previous code had INCOMPLETE duplicate flag lists that only handled
+		-- superhero and double_lives. All other paths had no cleanup.
 		-- ═══════════════════════════════════════════════════════════════════════════
-		if oldPathId == "superhero" then
-			-- Clear ALL superhero-related flags
-			local superheroFlags = {
-				"pursuing_powers", "superhero_aspirant", "power_interest", "awaiting_powers",
-				"power_eligible", "superhero_path_started", "has_powers", "power_discovered",
-				"superhero_confirmed", "hero_path", "villain_path", "hero_mindset",
-				"villain_mindset", "self_interest", "powers_path_chosen",
-				"strength_power", "speed_power", "telepathy_power", "flight_power",
-				"invisibility_power", "elemental_power", "healing_power", "tech_power",
-				"power_type", "power_level", "power_control", "power_progress",
-				"superhero_progress", "superhero_stage", "training_sessions",
-				"training_intense", "studied_powers", "power_knowledge",
-				"major_crisis_faced", "crisis_phase", "crisis_approach", "crisis_risk",
-				"world_saved", "world_conquered", "in_hero_team", "has_nemesis",
-				"government_ally", "government_registered", "friend_knows_secret",
-				"trusted_friend", "superhero_fan_met", "defeated_mirror",
-				"rising_threat_complete", "last_superhero_event_age",
-			}
-			for _, flag in ipairs(superheroFlags) do
-				state.Flags[flag] = nil
-			end
-			-- Clear superhero-related pending story arcs
-			if state.PendingStoryArcs then
-				for arcId, _ in pairs(state.PendingStoryArcs) do
-					if arcId:find("crisis") or arcId:find("hero") or arcId:find("threat") then
-						state.PendingStoryArcs[arcId] = nil
-					end
-				end
-			end
-			-- Reset Fame gained from superhero path
-			state.Fame = math.max(0, (state.Fame or 0) - 30) -- Lose some fame from leaving hero life
-		elseif oldPathId == "double_lives" then
-			local doubleLivesFlags = {
-				"pursuing_secret_life", "double_lives_aspirant", "interested_in_secret_work",
-				"open_to_recruitment", "double_lives_path_started", "has_secret_identity",
-				"corporate_spy", "secret_agent", "undercover_operative",
-			}
-			for _, flag in ipairs(doubleLivesFlags) do
-				state.Flags[flag] = nil
-			end
-		end
+		self:cleanupPathState(state, oldPathId)
 		-- Clear the old path from Paths table
-		state.Paths[oldPathId] = nil
-		print("[StartPath] FULLY cleared old path state:", oldPathId, "-> switching to:", pathId)
+		if state.Paths then state.Paths[oldPathId] = nil end
+		print("[StartPath] Cleaned up old path:", oldPathId, "-> switching to:", pathId)
 	end
 	
 	state.Paths[pathId] = 0

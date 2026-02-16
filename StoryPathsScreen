@@ -664,39 +664,31 @@ function StoryPathsScreen:getActivePath()
 		return "royal_born"
 	end
 	
-	-- CRITICAL FIX: Mafia membership fallback!
-	-- BUG: Player joins mafia via ActivityScreen JoinMob button but StoryPathsScreen
-	-- shows no active path. This fallback detects mafia membership from flags/MobState
-	-- even if ActivePath wasn't properly set (e.g., existing saves before the fix).
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- FALLBACK DETECTION: For old saves where ActivePath wasn't set properly.
+	-- CRITICAL FIX: These fallbacks are READ-ONLY! They detect state but do NOT
+	-- write back to state.ActivePath. Writing back caused "can't leave path" bug:
+	-- Server cleared ActivePath -> client fallback re-set it from leftover flags.
+	-- Now they just return the detected path for UI purposes without persisting it.
+	-- The server is the source of truth for ActivePath.
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	local flags = state.Flags or {}
+	
+	-- Mafia membership fallback (old saves)
 	if flags.in_mob or flags.mafia_member or flags.mafia_path_active or 
 	   (state.MobState and state.MobState.inMob) then
-		-- Also fix the state so future calls don't need fallback
-		if state.Paths then
-			state.Paths.active = "mafia"
-		end
-		state.ActivePath = "mafia"
 		return "mafia"
 	end
 	
-	-- CRITICAL FIX: Celebrity/fame fallback
-	-- Same issue - player can get fame career via events without ActivePath being set
+	-- Celebrity/fame fallback (old saves)
 	if flags.fame_career or flags.is_famous or (state.FameState and state.FameState.careerPath) then
 		if flags.celebrity_gamepass then
-			if state.Paths then
-				state.Paths.active = "celebrity"
-			end
-			state.ActivePath = "celebrity"
 			return "celebrity"
 		end
 	end
 	
-	-- CRITICAL FIX: Married-into-royalty fallback
+	-- Married-into-royalty fallback
 	if self:isMarriedRoyalty() then
-		if state.Paths then
-			state.Paths.active = "royal"
-		end
-		state.ActivePath = "royal"
 		return "royal"
 	end
 
@@ -3275,6 +3267,31 @@ function StoryPathsScreen:leavePath(pathId)
 					self.playerState.ActivePath = nil
 					if self.playerState.Paths then
 						self.playerState.Paths.active = nil
+						self.playerState.Paths[pathId] = nil
+					end
+					-- CRITICAL FIX: Also clear flags that getActivePath() fallbacks check!
+					-- Without this, the fallback re-detects the path from stale local flags
+					-- before the server state push arrives (race condition).
+					local flags = self.playerState.Flags
+					if flags then
+						-- Clear mafia fallback flags
+						flags.in_mob = nil
+						flags.mafia_member = nil
+						flags.mafia_path_active = nil
+						-- Clear celebrity fallback flags
+						flags.fame_career = nil
+						flags.is_famous = nil
+						-- Clear royal fallback flags
+						flags.royal_by_marriage = nil
+						flags.married_to_royalty = nil
+					end
+					-- Clear MobState
+					if self.playerState.MobState then
+						self.playerState.MobState.inMob = false
+					end
+					-- Clear FameState
+					if self.playerState.FameState then
+						self.playerState.FameState.careerPath = nil
 					end
 				end
 				self.currentPath = nil
@@ -3303,6 +3320,24 @@ function StoryPathsScreen:leavePath(pathId)
 		self.playerState.ActivePath = nil
 		if self.playerState.Paths then
 			self.playerState.Paths.active = nil
+			self.playerState.Paths[pathId] = nil
+		end
+		-- Clear fallback detection flags locally
+		local flags = self.playerState.Flags
+		if flags then
+			flags.in_mob = nil
+			flags.mafia_member = nil
+			flags.mafia_path_active = nil
+			flags.fame_career = nil
+			flags.is_famous = nil
+			flags.royal_by_marriage = nil
+			flags.married_to_royalty = nil
+		end
+		if self.playerState.MobState then
+			self.playerState.MobState.inMob = false
+		end
+		if self.playerState.FameState then
+			self.playerState.FameState.careerPath = nil
 		end
 	end
 	self.currentPath = nil

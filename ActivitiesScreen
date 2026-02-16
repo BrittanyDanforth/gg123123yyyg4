@@ -1801,37 +1801,20 @@ function ActivitiesScreen:getActiveStoryPath()
 		return "royal"
 	end
 	
-	-- CRITICAL FIX: Detect superhero path from has_powers flag
-	-- CRITICAL FIX #2: Only show if superhero is the ACTIVE path, not just if flags exist!
-	-- BUG: "I left hidden powers and joined double lives but powers tab still shows"
+	-- Superhero fallback: only when no active path is set (old saves)
+	-- CRITICAL FIX: Do NOT return superhero for players on other paths!
 	if flags.has_powers or flags.pursuing_powers or flags.superhero_path_started then
-		-- Check if superhero is actually the active path (or was never switched away from)
-		local state = self.playerState
-		local currentActive = state and state.ActivePath or (state and state.Paths and state.Paths.active)
-		if currentActive == "superhero" or currentActive == nil then
-			return "superhero"
-		end
-		-- If another path is active but player HAS powers, still return superhero
-		-- because powers don't go away when you switch paths
-		if flags.has_powers then
-			return "superhero"
-		end
+		return "superhero"
 	end
 	
-	-- CRITICAL FIX: Detect Double Lives path
-	-- BUG: "Double lives legit does absolutely nothing" - path was never detected
-	-- CRITICAL FIX #2: Only show if double_lives is the ACTIVE path!
-	-- BUG: "I see Secrets tab even after I left double lives path"
+	-- Double Lives fallback: only when no active path is set (old saves)
 	if flags.double_lives_path_started or flags.pursuing_secret_life or flags.has_secret_identity then
-		local state = self.playerState
-		local currentActive = state and state.ActivePath or (state and state.Paths and state.Paths.active)
-		if currentActive == "double_lives" or currentActive == nil then
-			return "double_lives"
-		end
-		-- If player has a secret identity, they always have access
-		if flags.has_secret_identity then
-			return "double_lives"
-		end
+		return "double_lives"
+	end
+	
+	-- Hacker fallback: only when no active path is set (old saves)
+	if flags.hacker_path_started or flags.hacker_discovered then
+		return "hacker"
 	end
 	
 	return nil
