@@ -20429,7 +20429,11 @@ end
 -- CRITICAL FIX: Text variable replacement for dynamic content in events
 -- Replaces placeholders like {{PARTNER_NAME}}, {{PLAYER_NAME}}, {{AGE}}, etc.
 -- ============================================================================
-function LifeBackend:replaceTextVariables(text, state)
+-- bodyTextMode: when true, does contextual name introductions for generated characters.
+-- When false (titles, choices, questions), only replaces {{TEMPLATE}} variables
+-- and established character names (parents, partner, sibling).
+-- This prevents choice buttons like "Tell your boss, Mr. Henderson," bloat.
+function LifeBackend:replaceTextVariables(text, state, bodyTextMode)
 	-- CRITICAL FIX: Handle nil state to prevent crashes
 	if not state then
 		return text or ""
@@ -20551,35 +20555,35 @@ function LifeBackend:replaceTextVariables(text, state)
 	-- Escaped pattern versions (Lua pattern special chars)
 	result = result:gsub("%%{%%{MOTHER_NAME%%}%%}", motherName)
 	result = result:gsub("%%{%%{FATHER_NAME%%}%%}", fatherName)
-	-- CRITICAL FIX: Replace compound "mom/dad" and "dad/mom" patterns FIRST!
-	-- BUG: "Your mom/dad sleeps on the couch" -> "Patricia/dad sleeps" because
-	-- the "your mom" gsub matched "your mom/" (slash is %A) and left "/dad" dangling.
-	-- Must replace these slash-compound patterns before the individual replacements.
-	-- NOTE: randomParent must be declared HERE (before use), not later in the function.
+	-- Parent plain-text replacements ("your mom" -> name): BODY TEXT ONLY.
+	-- In choices/titles, "your mom" stays as "your mom" because:
+	-- 1. Choice buttons like "Cry and cling to Patricia" read unnaturally (kids say "mom")
+	-- 2. Titles should stay clean and role-based, not use first names
 	local randomParent = (RANDOM:NextNumber() > 0.5) and motherName or fatherName
-	result = result:gsub("[Yy]our mom/dad", randomParent)
-	result = result:gsub("[Yy]our dad/mom", randomParent)
-	result = result:gsub("[Yy]our mother/father", randomParent)
-	result = result:gsub("[Yy]our father/mother", randomParent)
-
-	-- Generic parent terms - word-boundary-safe and NEVER lowercase the name
-	-- Word boundaries (%A) prevent "your mother-in-law" -> "Patrician-law"
-	result = result:gsub("Your mother(%A)", motherName .. "%1")
-	result = result:gsub("Your mother$", motherName)
-	result = result:gsub("your mother(%A)", motherName .. "%1")
-	result = result:gsub("your mother$", motherName)
-	result = result:gsub("Your father(%A)", fatherName .. "%1")
-	result = result:gsub("Your father$", fatherName)
-	result = result:gsub("your father(%A)", fatherName .. "%1")
-	result = result:gsub("your father$", fatherName)
-	result = result:gsub("Your dad(%A)", fatherName .. "%1")
-	result = result:gsub("Your dad$", fatherName)
-	result = result:gsub("your dad(%A)", fatherName .. "%1")
-	result = result:gsub("your dad$", fatherName)
-	result = result:gsub("Your mom(%A)", motherName .. "%1")
-	result = result:gsub("Your mom$", motherName)
-	result = result:gsub("your mom(%A)", motherName .. "%1")
-	result = result:gsub("your mom$", motherName)
+	if bodyTextMode then
+		-- Replace compound slash patterns FIRST ("your mom/dad" -> one parent name)
+		result = result:gsub("[Yy]our mom/dad", randomParent)
+		result = result:gsub("[Yy]our dad/mom", randomParent)
+		result = result:gsub("[Yy]our mother/father", randomParent)
+		result = result:gsub("[Yy]our father/mother", randomParent)
+		-- Then replace individual parent terms (word-boundary-safe)
+		result = result:gsub("Your mother(%A)", motherName .. "%1")
+		result = result:gsub("Your mother$", motherName)
+		result = result:gsub("your mother(%A)", motherName .. "%1")
+		result = result:gsub("your mother$", motherName)
+		result = result:gsub("Your father(%A)", fatherName .. "%1")
+		result = result:gsub("Your father$", fatherName)
+		result = result:gsub("your father(%A)", fatherName .. "%1")
+		result = result:gsub("your father$", fatherName)
+		result = result:gsub("Your dad(%A)", fatherName .. "%1")
+		result = result:gsub("Your dad$", fatherName)
+		result = result:gsub("your dad(%A)", fatherName .. "%1")
+		result = result:gsub("your dad$", fatherName)
+		result = result:gsub("Your mom(%A)", motherName .. "%1")
+		result = result:gsub("Your mom$", motherName)
+		result = result:gsub("your mom(%A)", motherName .. "%1")
+		result = result:gsub("your mom$", motherName)
+	end
 
 	-- Fallback for friend name if no friend found
 	result = result:gsub("{{FRIEND_NAME}}", "your friend")
@@ -20691,29 +20695,33 @@ function LifeBackend:replaceTextVariables(text, state)
 			end
 		end)
 	end
-	-- "your sibling" -> any sibling name (gender-neutral phrase)
+	-- Template vars: always replace (event authors expect names here)
 	if resolvedSiblingName then
-		result = result:gsub("your sibling(%A)", resolvedSiblingName .. "%1")
-		result = result:gsub("your sibling$", resolvedSiblingName)
-		result = result:gsub("Your sibling(%A)", resolvedSiblingName .. "%1")
-		result = result:gsub("Your sibling$", resolvedSiblingName)
 		result = result:gsub("{{SIBLING_NAME}}", resolvedSiblingName)
 	else
 		result = result:gsub("{{SIBLING_NAME}}", "your sibling")
 	end
-	-- "your brother" -> ONLY a male sibling. If no brother exists, leave as-is.
-	if resolvedBrotherName then
-		result = result:gsub("your brother(%A)", resolvedBrotherName .. "%1")
-		result = result:gsub("your brother$", resolvedBrotherName)
-		result = result:gsub("Your brother(%A)", resolvedBrotherName .. "%1")
-		result = result:gsub("Your brother$", resolvedBrotherName)
-	end
-	-- "your sister" -> ONLY a female sibling. If no sister exists, leave as-is.
-	if resolvedSisterName then
-		result = result:gsub("your sister(%A)", resolvedSisterName .. "%1")
-		result = result:gsub("your sister$", resolvedSisterName)
-		result = result:gsub("Your sister(%A)", resolvedSisterName .. "%1")
-		result = result:gsub("Your sister$", resolvedSisterName)
+	-- Plain-text sibling replacements: BODY TEXT ONLY
+	-- In choices like "Blame your sibling", keeping "your sibling" is clearer than just "Sarah"
+	if bodyTextMode then
+		if resolvedSiblingName then
+			result = result:gsub("your sibling(%A)", resolvedSiblingName .. "%1")
+			result = result:gsub("your sibling$", resolvedSiblingName)
+			result = result:gsub("Your sibling(%A)", resolvedSiblingName .. "%1")
+			result = result:gsub("Your sibling$", resolvedSiblingName)
+		end
+		if resolvedBrotherName then
+			result = result:gsub("your brother(%A)", resolvedBrotherName .. "%1")
+			result = result:gsub("your brother$", resolvedBrotherName)
+			result = result:gsub("Your brother(%A)", resolvedBrotherName .. "%1")
+			result = result:gsub("Your brother$", resolvedBrotherName)
+		end
+		if resolvedSisterName then
+			result = result:gsub("your sister(%A)", resolvedSisterName .. "%1")
+			result = result:gsub("your sister$", resolvedSisterName)
+			result = result:gsub("Your sister(%A)", resolvedSisterName .. "%1")
+			result = result:gsub("Your sister$", resolvedSisterName)
+		end
 	end
 
 	-- BOSS/COWORKER/NEIGHBOR NAMES: Contextual introduction format.
@@ -20751,54 +20759,54 @@ function LifeBackend:replaceTextVariables(text, state)
 		local bossName = state.Flags._bossName or "your boss"
 		local coworkerName = state.Flags._coworkerName or "your coworker"
 
-		-- BOSS: First mention introduces with role, then just name
-		-- "your boss" -> "your boss, Mr. Henderson," (introduced!)
-		-- If text has multiple "your boss", only FIRST gets the intro, rest become just name
-		local bossIntroduced = false
-		result = result:gsub("([Yy]our boss)(%A)", function(match, after)
-			if not bossIntroduced then
-				bossIntroduced = true
-				-- "your boss" -> "your boss, Mr. Henderson,"
-				-- BUT if followed by comma/period already, don't double-punctuate
-				if after == "," or after == "." or after == ":" or after == ";" then
-					return match .. " (" .. bossName .. ")" .. after
-				else
-					return match .. ", " .. bossName .. "," .. after
-				end
-			else
-				-- Subsequent mentions: just the name
-				return bossName .. after
-			end
-		end)
+		-- Template vars: always replace (event authors expect names here)
 		result = result:gsub("{{BOSS_NAME}}", bossName)
-
-		-- COWORKER: Same pattern
-		local coworkerIntroduced = false
-		result = result:gsub("([Yy]our coworker)(%A)", function(match, after)
-			if not coworkerIntroduced then
-				coworkerIntroduced = true
-				if after == "," or after == "." or after == ":" or after == ";" then
-					return match .. " (" .. coworkerName .. ")" .. after
-				else
-					return match .. ", " .. coworkerName .. "," .. after
-				end
-			else
-				return coworkerName .. after
-			end
-		end)
-		result = result:gsub("([Yy]our colleague)(%A)", function(match, after)
-			if not coworkerIntroduced then
-				coworkerIntroduced = true
-				if after == "," or after == "." or after == ":" or after == ";" then
-					return match .. " (" .. coworkerName .. ")" .. after
-				else
-					return match .. ", " .. coworkerName .. "," .. after
-				end
-			else
-				return coworkerName .. after
-			end
-		end)
 		result = result:gsub("{{COWORKER_NAME}}", coworkerName)
+
+		-- Plain-text contextual intro: BODY TEXT ONLY.
+		-- In choices like "Talk to your boss", keeping "your boss" is clear and short.
+		-- In body text: "your boss, Mr. Henderson, caught you slacking" (introduced!)
+		if bodyTextMode then
+			local bossIntroduced = false
+			result = result:gsub("([Yy]our boss)(%A)", function(match, after)
+				if not bossIntroduced then
+					bossIntroduced = true
+					if after == "," or after == "." or after == ":" or after == ";" then
+						return match .. " (" .. bossName .. ")" .. after
+					else
+						return match .. ", " .. bossName .. "," .. after
+					end
+				else
+					return bossName .. after
+				end
+			end)
+
+			local coworkerIntroduced = false
+			result = result:gsub("([Yy]our coworker)(%A)", function(match, after)
+				if not coworkerIntroduced then
+					coworkerIntroduced = true
+					if after == "," or after == "." or after == ":" or after == ";" then
+						return match .. " (" .. coworkerName .. ")" .. after
+					else
+						return match .. ", " .. coworkerName .. "," .. after
+					end
+				else
+					return coworkerName .. after
+				end
+			end)
+			result = result:gsub("([Yy]our colleague)(%A)", function(match, after)
+				if not coworkerIntroduced then
+					coworkerIntroduced = true
+					if after == "," or after == "." or after == ":" or after == ";" then
+						return match .. " (" .. coworkerName .. ")" .. after
+					else
+						return match .. ", " .. coworkerName .. "," .. after
+					end
+				else
+					return coworkerName .. after
+				end
+			end)
+		end
 	else
 		result = result:gsub("{{BOSS_NAME}}", "your boss")
 		result = result:gsub("{{COWORKER_NAME}}", "your coworker")
@@ -20822,19 +20830,21 @@ function LifeBackend:replaceTextVariables(text, state)
 			flags._neighborName = neighborNames[nIdx]
 		end
 		local neighborName = flags._neighborName
-		local neighborIntroduced = false
-		result = result:gsub("([Yy]our neighbor)(%A)", function(match, after)
-			if not neighborIntroduced then
-				neighborIntroduced = true
-				if after == "," or after == "." or after == ":" or after == ";" then
-					return match .. " (" .. neighborName .. ")" .. after
+		if bodyTextMode then
+			local neighborIntroduced = false
+			result = result:gsub("([Yy]our neighbor)(%A)", function(match, after)
+				if not neighborIntroduced then
+					neighborIntroduced = true
+					if after == "," or after == "." or after == ":" or after == ";" then
+						return match .. " (" .. neighborName .. ")" .. after
+					else
+						return match .. ", " .. neighborName .. "," .. after
+					end
 				else
-					return match .. ", " .. neighborName .. "," .. after
+					return neighborName .. after
 				end
-			else
-				return neighborName .. after
-			end
-		end)
+			end)
+		end
 		result = result:gsub("{{NEIGHBOR_NAME}}", neighborName)
 	else
 		result = result:gsub("{{NEIGHBOR_NAME}}", "your neighbor")
@@ -21239,9 +21249,11 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 	end
 
 	-- CRITICAL FIX: Replace text variables with actual names
-	local processedText = self:replaceTextVariables(eventText, state)
-	local processedTitle = self:replaceTextVariables(eventTitle, state)
-	local processedQuestion = self:replaceTextVariables(eventQuestion or "What will you do?", state)
+	-- bodyTextMode=true for event body: does contextual name introductions
+	-- bodyTextMode=false for title/question/choices: only templates + established names
+	local processedText = self:replaceTextVariables(eventText, state, true)
+	local processedTitle = self:replaceTextVariables(eventTitle, state, false)
+	local processedQuestion = self:replaceTextVariables(eventQuestion or "What will you do?", state, false)
 
 	-- RETENTION: Append personality flavor text (safe -- skips premium/milestone events)
 	processedText = self:personalizeEventText(processedText, state, eventDef)
@@ -21280,7 +21292,7 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 	for index, choice in ipairs(choicesList) do
 		local choiceData = {
 			index = index,
-			text = self:replaceTextVariables(choice.text or ("Choice " .. index), state),
+			text = self:replaceTextVariables(choice.text or ("Choice " .. index), state, false),
 			minigame = choice.minigame,
 		}
 
@@ -21412,10 +21424,10 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 	local eventTitle = eventDef.title or "Life Event"
 	local eventQuestion = eventDef.question or "What will you do?"
 
-	-- Replace text variables
-	local processedText = self:replaceTextVariables(eventText, state)
-	local processedTitle = self:replaceTextVariables(eventTitle, state)
-	local processedQuestion = self:replaceTextVariables(eventQuestion, state)
+	-- Replace text variables (bodyTextMode=true only for body text)
+	local processedText = self:replaceTextVariables(eventText, state, true)
+	local processedTitle = self:replaceTextVariables(eventTitle, state, false)
+	local processedQuestion = self:replaceTextVariables(eventQuestion, state, false)
 
 	-- Add retry message to the text
 	processedText = "⚠️ Pick a different option:\n\n" .. processedText
@@ -21454,7 +21466,7 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 
 		local choiceData = {
 			index = index,
-			text = self:replaceTextVariables(choice.text or ("Choice " .. index), state),
+			text = self:replaceTextVariables(choice.text or ("Choice " .. index), state, false),
 			minigame = choice.minigame,
 		}
 
